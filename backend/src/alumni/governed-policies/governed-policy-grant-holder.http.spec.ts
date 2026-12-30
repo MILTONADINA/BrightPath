@@ -123,6 +123,19 @@ describe('J174 request by a stored grant-only holder', () => {
     expect(w.rows('alumni_governed_policy_receipts')).toHaveLength(
       status === 201 ? 1 : 0,
     );
+    // What the approver's card reads comes back from the real projection.
+    const list = await request(app.getHttpServer()).get(
+      '/alumni/cost-owner-approvals',
+    );
+    const stored = {
+      amountMinor: '250000',
+      currency: 'KES',
+      budgetReference: 'budget line 12',
+      expiresAt: null,
+    };
+    expect(list.body.data.map((r: { values: Row }) => r.values)).toEqual(
+      status === 201 ? [expect.objectContaining(stored)] : [],
+    );
     expect(w.rows('user_roles')).toEqual([]);
   });
 });

@@ -6985,7 +6985,93 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
     effect_time_revalidation: ['RELATIONSHIP', 'PROFILE'],
     semantic_digest: 'sem.v1:alumni.wire_prerequisite.publish',
   },
+  ...tenantLifecycleEntries(),
 ];
+
+// Feature 36 J035/J036/J041–J043. Only the initial claim and dry-run routes
+// are described here. No transition or deletion execution is admitted.
+function tenantLifecycleEntries(): CatalogueEntry[] {
+  const entry = (
+    id: string,
+    path: string,
+    requirement: string,
+    purpose: string,
+    projection: string,
+  ): CatalogueEntry => {
+    const read = id === 'tenant.lifecycle.read';
+    return {
+      catalogue_operation_id: id,
+      operation_class: 'BUSINESS_HTTP',
+      artifact_member: 'backend',
+      binding: `${read ? 'GET' : 'POST'} /api/v1/platform/tenants/:tenantId/${path}`,
+      client_versions: [],
+      requirement_id: `${requirement}-001`,
+      acceptance_ids: [`${requirement}-AC-001`],
+      scope_kind: 'TENANT',
+      authentication_class: 'USER',
+      dependencies: [],
+      data_class: 'TENANT_RECORD',
+      effect_class: read ? 'NONE' : 'ZERO_OR_ONE',
+      idempotency: read ? 'NONE' : 'INTENT_ID',
+      gates: [
+        'supabase-session',
+        'recorded-tenant-owner',
+        'tenant-lifecycle-step-up',
+        read ? 'read-only' : 'intent-idempotency',
+        'manifest-admission',
+      ],
+      audit_policy: read ? 'denial-audited-no-payload' : 'mutation-and-denial-audited',
+      signals: ['operation_gate_denied_total'],
+      recovery_path: read
+        ? 'repeat the read with the last returned cursor'
+        : 'retry the same intent and payload for the verified tenant',
+      purpose,
+      resource_scope: 'path tenant must equal the verified session tenant',
+      duty_separation: 'live recorded owner only; no role label confers authority',
+      projection,
+      effect_time_revalidation: ['RELATIONSHIP', 'PROFILE'],
+      deny_only: true,
+      semantic_digest: `sem.v1:${id}`,
+    };
+  };
+  return [
+    entry(
+      'tenant.cancel',
+      'cancellations',
+      'BP-TENANT-CANCEL',
+      'schedule cancellation under approved terms without deleting data',
+      'cancellation schedule, retained paths and billing stop state',
+    ),
+    entry(
+      'tenant.lifecycle.read',
+      'lifecycle',
+      'BP-TENANT-CANCEL',
+      'review service history including cancellation and recovery events',
+      'paged owner timeline without school content',
+    ),
+    entry(
+      'tenant.slug.claim',
+      'slug-claims',
+      'BP-TENANT-SLUG-CLAIM',
+      'reserve an organization address without conferring access',
+      'own slug reservation and expiry',
+    ),
+    entry(
+      'tenant.domain.claim',
+      'domain-claims',
+      'BP-TENANT-DOMAIN-VERIFY',
+      'request a domain challenge without conferring access',
+      'own domain claim and challenge reference',
+    ),
+    entry(
+      'tenant.delete',
+      'deletion-plans',
+      'BP-TENANT-DELETE',
+      'inventory a dry-run plan only; retain and restrict at launch',
+      'owner plan and per-store outcomes; never execution authority',
+    ),
+  ];
+}
 
 /**
  * Legacy generic table sync (spec API table). Catalogued so the binding is

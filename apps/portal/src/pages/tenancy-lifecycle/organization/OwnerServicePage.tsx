@@ -1,0 +1,105 @@
+import { useState } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import Alert from '@mui/material/Alert';
+import Button from '@mui/material/Button';
+import Skeleton from '@mui/material/Skeleton';
+import Stack from '@mui/material/Stack';
+import Typography from '@mui/material/Typography';
+import { useAuth } from '@/contexts/AuthContext';
+import { backendApi } from '@/lib/backend-api';
+import { getTenantSubscription } from '@/lib/entitlements/planService';
+import { DENIED_COPY, OFFLINE_COPY } from '../lifecycle-screen-shared';
+import LifecycleTimelineList from '../platform/LifecycleTimelineList';
+import { timelineQueryKey } from '../platform/LifecycleTimelineList.helpers';
+import TenantCancellationDialog, { type CancellationResult } from '../platform/TenantCancellationDialog';
+import { formatInstant, platformRefusalMessage, UUID_PATTERN } from '../platform/platform-lifecycle-shared';
+import OwnerStepUpGate from './OwnerStepUpGate';
+import { useOnline } from './organization-screen-shared';
+
+export function ServiceHistoryPage() {
+  return <OwnerServicePage action="history" />;
+}
+
+export function CancelServicePage() {
+  return <OwnerServicePage action="cancel" />;
+}
+
+function OwnerServicePage({ action }: { action: 'history' | 'cancel' }) {
+  const { getCurrentTenantId, isLoading } = useAuth();
+  const tenantId = getCurrentTenantId();
+  const online = useOnline();
+  return (
+    <Stack spacing={2} sx={{ p: 3, maxWidth: 880 }}>
+      <Typography component="h1" variant="h4">
+        {action === 'history' ? 'Service history' : 'Cancel service'}
+      </Typography>
+      {isLoading ? <Skeleton aria-label="Loading organization" /> : !tenantId ? (
+        <Alert severity="info">{DENIED_COPY}</Alert>
+      ) : (
+        <OwnerStepUpGate key={tenantId}>
+          {!online && <Alert severity="warning">{OFFLINE_COPY}</Alert>}
+          {action === 'history' ? (
+            <LifecycleTimelineList tenantId={tenantId} online={online} />
+          ) : (
+            <OwnerCancellation tenantId={tenantId} online={online} />
+          )}
+        </OwnerStepUpGate>
+      )}
+    </Stack>
+  );
+}
+
+function OwnerCancellation({ tenantId, online }: { tenantId: string; online: boolean }) {
+  const [open, setOpen] = useState(false);
+  const [result, setResult] = useState<CancellationResult | null>(null);
+  const client = useQueryClient();
+  const details = useQuery({
+    queryKey: ['owner-cancellation', tenantId],
+    retry: false,
+    queryFn: async () => {
+      const [{ data: tenant }, subscription] = await Promise.all([
+        backendApi.get<{ id: string; name: string } | null>('/organization/current'),
+        getTenantSubscription(tenantId),
+      ]);
+      if (tenant?.id !== tenantId || !tenant.name?.trim()) return null;
+      if (!subscription) return { name: tenant.name, subscriptionId: null };
+      if (subscription.tenant_id !== tenantId || !UUID_PATTERN.test(subscription.id)) return null;
+      return { name: tenant.name, subscriptionId: subscription.id };
+    },
+  });
+
+  if (result) return (
+    <Alert severity="success" role="status">
+      Cancellation recorded. Notice ends {formatInstant(result.notice_ends_at)} and appeals close{' '}
+      {formatInstant(result.appeal_ends_at)}. Service ends {formatInstant(result.effective_at)}.
+      Data is kept. Reactivation is possible until {formatInstant(result.reactivation_eligible_until)}.
+      Billing stop: {result.billing_stop_state}.
+    </Alert>
+  );
+  if (details.isPending) return <Skeleton aria-label="Loading subscription" />;
+  if (details.isError) return <Alert severity="error">{platformRefusalMessage(details.error)}</Alert>;
+  if (!details.data) return <Alert severity="info">{DENIED_COPY}</Alert>;
+  const { name, subscriptionId } = details.data;
+  if (!subscriptionId) return <Alert severity="info">There is no subscription to cancel.</Alert>;
+  return (
+    <Stack spacing={2} alignItems="flex-start">
+      <Typography>Review the approved cancellation policy for {name} before continuing. Cancelling service does not delete data.</Typography>
+      <Button variant="outlined" disabled={!online} onClick={() => setOpen(true)}>Review cancellation</Button>
+      {open && (
+        <TenantCancellationDialog
+          key={subscriptionId}
+          open
+          tenantId={tenantId}
+          tenantName={name}
+          subscriptionId={subscriptionId}
+          onClose={() => setOpen(false)}
+          onDone={(recorded) => {
+            setOpen(false);
+            setResult(recorded);
+            void client.invalidateQueries({ queryKey: timelineQueryKey(tenantId) });
+          }}
+        />
+      )}
+    </Stack>
+  );
+}

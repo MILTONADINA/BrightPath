@@ -94,7 +94,17 @@ async function school(tenantId: string): Promise<School> {
   return { tenant: tenantId, id };
 }
 
-async function person(home: string): Promise<string> {
+/**
+ * INV-AUTHZ-355: a platform operator has no tenant and holds a live grant; a
+ * school account holding the row is not one.
+ */
+async function operatorPerson(): Promise<string> {
+  const id = await person(null);
+  await platformOperator(id);
+  return id;
+}
+
+async function person(home: string | null): Promise<string> {
   const id = randomUUID();
   await db.prisma.$executeRaw`INSERT INTO auth.users(id) VALUES (${id}::uuid)`;
   await db.prisma.public_users.create({
@@ -212,15 +222,6 @@ async function untouched(grantId: string): Promise<boolean> {
     row.effective_to === null &&
     facts === 0
   );
-}
-
-/** Who recorded an exit transition: the actor its fence runs as. */
-async function transitionActor(transitionId: string): Promise<string> {
-  const row = await db.prisma.hr_exit_transitions.findFirstOrThrow({
-    where: { id: transitionId },
-    select: { actor_id: true },
-  });
-  return row.actor_id;
 }
 
 async function platformOperator(principal: string): Promise<void> {
@@ -598,7 +599,13 @@ describe('FR-019 a staff exit ends the grants at the school left', () => {
     const successor = await person(t);
     await grant(successor, a, { role: 'school_administrator' });
     // Only a grantor of the role may end it: the recording admin is made one.
-    await platformOperator(await transitionActor(transitionId));
+    // The exit also asks its recorder for the school, as a role row does.
+    const operator = await operatorPerson();
+    await role(operator, { tenant: t, id: null }, 'admin');
+    await db.prisma.hr_exit_transitions.update({
+      where: { id: transitionId },
+      data: { actor_id: operator },
+    });
     await fence(t, transitionId);
     expect(await openGrants(user, t, a.id)).toEqual([]);
   });
@@ -1004,9 +1011,13 @@ describe('FR-019 the access exit fence keeps the administrator rules', () => {
 
   it('ends the administrator grant too when the recorder may', async () => {
     const x = await fencedAdministrator(true);
-    await platformOperator(x.fence.created_by);
+    const fence = { ...x.fence, created_by: await operatorPerson() };
+    await db.prisma.access_exit_fences.update({
+      where: { id: fence.id },
+      data: { created_by: fence.created_by },
+    });
 
-    const result = await runExitFence(db.prisma, x.fence, new Date());
+    const result = await runExitFence(db.prisma, fence, new Date());
 
     expect(result.items.GRANTS).toBe('DONE');
     expect(await openGrants(x.user, x.t, x.a.id)).toEqual([]);

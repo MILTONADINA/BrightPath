@@ -106,6 +106,21 @@
       "file": "release-list-cites-registered-rows.repo-contract.test.ts",
       "old": "pending list without the two reads",
       "new": "two BM-242 rows added"
+    },
+    {
+      "file": "release-catalogue-fr-007.spec.ts",
+      "old": "id-to-binding map without the two reads",
+      "new": "two entries added"
+    },
+    {
+      "file": "common/separation-of-duty.census.spec.ts",
+      "old": "no-second-actor list without them",
+      "new": "both listed as reads"
+    },
+    {
+      "file": "common/tenancy/G3.3.first-half-operations.spec.ts",
+      "old": "SCHOOL rows without them",
+      "new": "both added as SCHOOL rows; the row harness proves them and passes"
     }
   ],
   "catalogue": [
@@ -134,7 +149,10 @@
     "The calendar list is not widened to make academic_year_id optional: it has no catalogue row and the brief asks a new operation to have its own.",
     "A supersede form keeps the reviewed id selectable when the loaded list does not hold it; the server still refuses an unpublished one.",
     "Staff names come from users.first_name and last_name; the read returns id, staff number and name only.",
-    "Grade level code and subject code stay free text: they are codes, not record ids."
+    "Grade level code and subject code stay free text: they are codes, not record ids.",
+    "The rules bar generated-file changes, yet the portal may only call published operations: openapi.json, the operation catalogue and the shared operations were regenerated with their canonical scripts, in their own commit, as the merged finance-pickers piece did.",
+    "A user row of a different, non-null tenant gives 'Name unavailable' instead of a name; a null tenant_id is accepted.",
+    "take = page size is enough for the published calendars: uq_academic_calendar_one_published allows one per tenant, school and year."
   ],
   "owner_questions": [
     {
@@ -143,14 +161,15 @@
     }
   ],
   "join_steps": [
-    "These five censuses fail only because two operations were added; the pins and inventories were not edited (rules). Add academic.year.choices_read and academic.assignment.staff_choices_read to: release-catalogue/release-catalogue-fr-007.spec.ts (id to binding list); common/separation-of-duty.census.spec.ts (classification, read-only); common/tenancy/G3.3.first-half-operations.spec.ts (a row or NOT_PROVEN entry each); release-authority/production-mode-admission-census.spec.ts (its committed matrix).",
-    "common/guards/release-operation-disabled.census.G5.5: pins compiledBindings 3284 -> 3286 and typedCatalogueBindings 212 -> 214.",
-    "node scripts/check-wire-contract-roundtrip.mjs --write (inventory now stale; its two other failures are on the base).",
-    "node scripts/check-portal-release-calls.mjs --write (inventory CURRENT on the base, STALE here: the new calls are NOT-ENABLED rows).",
+    "Pins and inventories, not edited (rules): the four reds in G5.5 (3) and the admission census (1) exist only because two operations were added.",
+    "node scripts/census-pins.mjs --write compiledBindings typedCatalogueBindings (release-operation-disabled.census.G5.5.pins.json: 3284 -> 3286, 212 -> 214).",
+    "docs/security/inventories/production-mode-admission-census.json and .md (and their copies under backend/test/fixtures/canonical-mount): regenerate; one new row per operation. b1229-signup-repair did this on its branch.",
+    "node scripts/check-wire-contract-roundtrip.mjs --write (inventory stale here; its two other failures are on the base).",
+    "node scripts/check-portal-release-calls.mjs --write (--check-fresh is CURRENT on the base, STALE here: the new calls are NOT-ENABLED rows).",
     "packages/dart-sdk contract APIs: bash packages/dart-sdk/tool/regenerate_contract_apis.sh --write (no dart in this container). mobile-dart-sdk.sh --check also needs dart and was not run."
   ],
   "runs": {
-    "backend_folders": "src/academic-versions, src/release-catalogue, src/release-authority, src/common: Tests: 9 failed, 13751 passed, 13760 total (7 suites). 2 tests also fail on the base (FR-008 projected response schema, SEC-F18 timing); 7 are the five censuses above.",
+    "backend_folders": "src/academic-versions, src/release-catalogue, src/release-authority, src/common (final): Test Suites: 4 failed, 879 passed; Tests: 6 failed, 13756 passed, 13762 total. FR-008 and SEC-F18 fail on the base too; G5.5 (3) and admission census (1) are the pin and inventory join steps.",
     "base_same_8_suites_before_pagination_fix": "Tests: 2 failed, 277 passed, 279 total",
     "release_list_repo_contract": "Tests: 35 passed, 35 total",
     "portal": "versions, version-actions, lib/api, tests/lib/api, FR-010.boundScreenEntries, release-route-table.G5.5: Test Files 203 passed (203); Tests 3511 passed (3511). No base run: nothing failed.",
@@ -168,7 +187,10 @@
     "release_catalogue": "entries=221 failures=6, all six platform/pricing routes, same six on the base",
     "wire_contract": "FAIL: two on the base, plus the stale inventory above",
     "openapi_freshness": "PASS: backend/openapi.json exactly matches a fresh deterministic export",
-    "openapi_breaking": "1 breaking change on PUT /user-roles/{id}/account (not this piece); response-schema ratchet asks to be sealed, same on the base"
+    "openapi_breaking": "1 breaking change on PUT /user-roles/{id}/account (not this piece); response-schema ratchet asks to be sealed, same on the base",
+    "backend_repo_contract": "jest.repo-contract.config.js over release-authority, release-catalogue, academic-versions: Tests: 279 passed, 279 total",
+    "release_root_selected_ids": "Tests: 4 passed, 4 total (file unchanged from dev)",
+    "portal_receipts_and_unsaved_input": "Test Files 24 passed (24); Tests 85 passed (85)"
   },
   "commits": [
     "262e108136",
@@ -177,15 +199,23 @@
     "9e4c7fdbbc",
     "734e2dfecf",
     "8fc2a9e794",
-    "26e910f468"
+    "26e910f468",
+    "69b3092956",
+    "f7ac503681",
+    "22ba560aff"
   ],
   "owner_must_add": [
     "Register BP-ACADEMIC-YEAR-CHOICES-001 and BP-ACADEMIC-STAFF-CHOICES-001 (or name other ids) before main."
   ],
   "not_done": [
     "Grant-only J047 end to end: waits for staff admission on dev.",
-    "The join steps above; the five censuses are red until then.",
+    "The join steps above; G5.5 and the admission census are red until then.",
     "Playwright journeys not run.",
-    "Lists in the assignment and cohort tables still show stored ids as columns; nothing there is typed."
+    "The assignment and cohort tables still show stored ids as columns; nothing there is typed."
+  ],
+  "limits": [
+    "A 403 on a choice list reads 'Could not load. Try again.' with a retry.",
+    "The 'Review:' line of the two pending-list rows names this builder report: no verifier report exists yet.",
+    "Staff and year names are proven with doubles, not against a database."
   ]
 }

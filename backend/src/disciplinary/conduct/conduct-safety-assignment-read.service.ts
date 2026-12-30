@@ -1,4 +1,4 @@
-import { ForbiddenException, Injectable } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 import { NamedApproverService } from '../../approver-grants/named-approver.service';
 import { PrismaService } from '../../prisma/prisma.service';
 import type { ConductSafetyAssignmentListQueryDto } from './conduct-safety-assignment-read.dto';
@@ -20,14 +20,12 @@ export class ConductSafetyAssignmentReadService {
     organizationId: string,
     query: ConductSafetyAssignmentListQueryDto,
   ) {
-    const admitted = await this.named.isNamedApprover(
+    // Refuses a support impersonation session too, with the registered codes.
+    await this.named.requireNamedApprover(
       organizationId,
       'conduct.safety_appointments',
       reader.userId,
     );
-    if (!admitted) {
-      throw new ForbiddenException({ code: 'CONDUCT.APPROVER.NOT_NAMED' });
-    }
     const limit = query.limit ?? 20;
     const rows = await this.prisma.conduct_safety_assignments.findMany({
       where: {

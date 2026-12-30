@@ -73,6 +73,8 @@ describe('ADR-007 2a / INV-AUTHZ-045 staging capability projection', () => {
       'BP-EMPLOYMENT-HIRE-001',
       'BP-GRADE-PUBLISH-001',
       'BP-NAMED-CAPABILITY-001',
+      // Registration policy screen entry, pending registration (BM-242).
+      'BP-TERTIARY-REGPOLICY-DRAFTLIST-001',
       ...Object.keys(SCHOOL_CAPABILITIES),
       ...TENANT_OWNER_OPERATION_IDS,
     ].sort();

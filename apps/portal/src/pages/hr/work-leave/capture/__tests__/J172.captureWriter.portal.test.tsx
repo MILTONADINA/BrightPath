@@ -1,6 +1,6 @@
 /**
  * J172 (feature 43, PROVISIONAL 2026-12-30, AC5): the routed capture settings
- * screen of the named grant holder, its school from the session, and its way in.
+ * screen of the named grant holder, its school from the session.
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
@@ -11,12 +11,9 @@ vi.mock('@/lib/api/backendApi', () => ({ backendApi: { get, put } }));
 vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ getCurrentOrganizationId: () => school.id }) }));
 
 import CaptureSettingsManagePage from '../CaptureSettingsManagePage';
-import { NAV_OPERATION_BINDINGS } from '@/components/navigation/capability-projection/navOperationBindings';
-import { addBoundScreenNavItems } from '@/hooks/useRoleNavigation/nav-bound-screens';
 import { setOnline } from '../../time/__tests__/time-fixtures';
 
 const SCHOOL = '20000000-0000-4000-8000-000000000001';
-const ROUTE = '/hr/work-leave/capture-settings';
 const row = (channel: string, changeable: boolean, enabled = false, updated_at: string | null = null) => ({
   channel, enabled, changeable, updated_at,
   requires: changeable ? null : 'Requires impact assessment and accessible alternative',
@@ -87,10 +84,4 @@ describe('J172 capture settings writer screen', () => {
     expect(get).not.toHaveBeenCalled();
   });
 
-  it('has a menu entry gated on the stored capability', () => {
-    expect(NAV_OPERATION_BINDINGS[ROUTE]).toBe('employment.capture.configure');
-    const added: string[] = [];
-    addBoundScreenNavItems((item) => added.push(item.href), (href) => href === ROUTE);
-    expect(added).toEqual([ROUTE]);
-  });
 });

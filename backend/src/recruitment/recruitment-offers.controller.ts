@@ -19,6 +19,7 @@ import {
   ApiTags,
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
+import { AdmitsSchoolGrant } from '../auth/role-grants/school-grant-door.helper';
 import type { RoleScopedRequest } from '../auth/roles.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
@@ -48,6 +49,7 @@ import { RecruitmentOfferViewDto } from './recruitment-offer-response.dto';
 @Controller('recruitment/offers')
 @UseGuards(SupabaseGuard, RolesGuard, RecruitmentCapabilityGuard)
 @RequireRecruitmentCapability('recruitment.offer.issue')
+@AdmitsSchoolGrant('recruitment.offer.issue')
 export class RecruitmentOffersController {
   constructor(private readonly service: RecruitmentOffersService) {}
 
@@ -101,6 +103,7 @@ export class RecruitmentOffersController {
   @HttpCode(HttpStatus.OK)
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
   @RequireRecruitmentCapability('recruitment.offer.withdraw')
+  @AdmitsSchoolGrant('recruitment.offer.withdraw')
   @ApiOperation({ summary: 'Withdraw an issued offer (FR-003)' })
   @ApiParam({ name: 'id', format: 'uuid' })
   @ApiOkResponse({ type: RecruitmentOfferViewDto })

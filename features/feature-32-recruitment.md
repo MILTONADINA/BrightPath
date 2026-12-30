@@ -155,6 +155,7 @@ Recruitment data is employment-sensitive personal data of non-members (applicant
 | **Conflicts** | Reviewer conflicts are declared on the requisition and re-checked at decision time. |
 | **No side-effect access** | Hiring, offer acceptance and conversion never create role grants or sessions; grants stay with feature 30. |
 | **Operator** | The platform operator holds no recruitment capability. |
+| **Stored-grant admission** (PROVISIONAL) | A staff recruitment route admits only a holder of a stored school grant of its capability, at the schools of that grant inside the actor's scope: a grant at one school never reaches another, a revoked or ended grant stops on the next request, a capability that needs a second factor is held only when the session proved one, and a support session holds nothing. A role label alone admits nothing. Public applicant intake stays disabled. |
 | **Delegation ceiling** | A grantor cannot delegate a recruitment capability beyond their own scope or school. |
 
 ---

@@ -1,0 +1,49 @@
+{
+  "verdict": "DONE",
+  "head": "28cb352da9 (last code commit; this report is committed after it)",
+  "base": "origin/feature/build-rest-programmes-20261229 at 3308968fa4, with origin/dev b067e4d1d7 merged (231b02407f). dev moved after the merge and was not merged again.",
+  "built": [
+    "Verifier finding 1 (MEDIUM): the programme draft writer double now awaits programmeDb. Red before: 3 suites, 27 of 33 tests failed (with finding 2). Green after: tertiary-programme-draft suites 26 of 26, draft database contract test 1 of 1, backend tsc exit 0 (it also needed an explicit return type, TS4058).",
+    "Verifier finding 2 (MEDIUM): AC5 no longer applies. Since 4bc326ed68 (FR-025) the DVC thesis list names no programme and its programme link is public.programs. Removed university-programme-in-force.helper.ts and university-dvc-dashboard.helper.spec.ts (7 AC5 tests; the list is covered by university-thesis-read.helper.spec.ts), restored university-dvc-dashboard.helper.ts to dev, corrected the AC5 entry in docs/evidence/programme-writer-report.json.",
+    "Verifier finding 3 (MEDIUM): CatalogueAuthoringPage.test.tsx. Red before: 5 of 9 failed (no QueryClient). Green after: 9 of 9.",
+    "Merge conflict in navOperationBindings.ts: kept both sides, record screens before dev's two owner screens."
+  ],
+  "changed_assertions": [
+    "CatalogueAuthoringPage.test.tsx: renders inside a QueryClientProvider, mocks programmeChoices, the stale-base case picks a programme and now also asserts academic_program_id is sent.",
+    "FR-010.prototypeModulesAbsent.test.ts: the exact bindings list gained the four /records/* entries the branch added (it was red at the branch head: 1 of 356 in the touched portal folders).",
+    "university-dvc-dashboard.helper.spec.ts removed with the unused helper it tested."
+  ],
+  "tests": {
+    "backend release-catalogue + production-mode-admission-census + university": {
+      "head": "Test Suites: 2 failed, 331 passed, 333 total; Tests: 2 failed, 3143 passed, 3145 total",
+      "base_dev_b067e4d1d7": "Test Suites: 2 failed, 331 passed, 333 total; Tests: 2 failed, 3129 passed, 3131 total",
+      "failures": "Same two names on both: FR-007 catalogue_operation_id values are immutable; rows 15-22 entries form one contiguous block. The branch changes nothing in release-catalogue."
+    },
+    "portal navigation, useRoleNavigation, tests/pages/tertiary, pages/tertiary, routes, lib/api": {
+      "head": "Test Files 63 passed (63); Tests 356 passed (356)",
+      "base_dev_b067e4d1d7": "Test Files 63 passed (63); Tests 356 passed (356)"
+    },
+    "backend repo-contract (university, release-catalogue, tenant-owner-routes, release-artifact absence)": "Test Suites: 9 passed, 9 total; Tests: 108 passed, 108 total"
+  },
+  "checks": {
+    "unbounded-queries": "PASS: 8803 backend files, 1843 findMany calls, zero unbounded",
+    "god-files": "PASS: 8402 source files scanned with four per-tree floors",
+    "gate_36_43_44": "all PASS",
+    "portal_typecheck": "0 errors (baseline 0)",
+    "check-domain-persistence-contract": "exit 1. Findings shown are on platform_* pricing tables. The branch adds no file under supabase/, so none is on a table that is not on origin/dev.",
+    "check-migration-rls": "exit 1, same platform_* tables, same reason.",
+    "new_operation_ids": "none"
+  },
+  "missing": [
+    "LOW 4: the replay branch of university-programme-draft.service.ts answers before the school-scope check (predates this branch). A caller outside the school who knows the intent id, school, programme key and programme id gets the stored version number.",
+    "LOW 5: the four record screens have no screen test.",
+    "LOW 6: the four sidebar bindings are not BP-* ids; whether GET /me/capabilities emits each was not checked.",
+    "Grant-only admitting case: waits for staff admission on dev.",
+    "No independent review of the four FR-010 binding entries. The screens also call routes outside their one bound id (the certificate family has no capability in learner-record-authority.port.ts; the staff screen also drafts subject assignments and milestones).",
+    "Generated files were not regenerated or re-checked for freshness. No Docker run."
+  ],
+  "questions": [
+    "AC5 (STRUCT-PROG-003 on the DVC thesis list): default taken is that FR-025 supersedes it and the helper is removed. Should the thesis list show a programme name at all?",
+    "FR-010 list: default taken is to record the four record-screen bindings the branch ships, marked as not reviewed. A reviewer or owner should confirm them before main."
+  ]
+}

@@ -19,6 +19,7 @@ import {
   type CompetencyComponentOutcome,
   type CompetencyRuleVersionView,
   type CompetencyUnitVersionView,
+  type KeysetPage,
   type Paged,
 } from '@/pages/tvet/competency-attempts/competency-contract';
 
@@ -46,8 +47,8 @@ export function useCompetencyUnitVersionOptions(organizationId: string | null) {
 }
 
 /**
- * Proposed read (wiring.md): GET /tvet/competency-rule-versions/:id. Until it
- * exists the query fails and outcome entry stays disabled (deny by default):
+ * GET /tvet/competency-rule-versions/:ruleVersionId. While it is refused (no
+ * stored grant, or not in the school's release) outcome entry stays disabled:
  * the portal never invents a vocabulary or a component list.
  */
 export function useCompetencyRuleVersion(organizationId: string | null, ruleVersionId: string | null) {
@@ -64,7 +65,7 @@ export function useCompetencyRuleVersion(organizationId: string | null, ruleVers
   });
 }
 
-/** Proposed read (wiring.md): every attempt of a learner for a unit, newest first. */
+/** GET /tvet/students/:studentId/units/:unitKey/attempts, newest first. */
 export function useCompetencyAttempts(
   organizationId: string | null,
   studentId: string,
@@ -80,7 +81,7 @@ export function useCompetencyAttempts(
         `/tvet/students/${studentId}/units/${encodeURIComponent(unitKey)}/attempts`,
         { params: { organization_id: organizationId, unit_version_id: unitVersionId, limit: 100 } },
       );
-      return unwrapCompetency<Paged<CompetencyAttempt>>(res.data);
+      return unwrapCompetency<KeysetPage<CompetencyAttempt>>(res.data);
     },
   });
 }

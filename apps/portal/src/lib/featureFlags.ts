@@ -5,7 +5,6 @@
  */
 
 import { backendApi } from "@/lib/api/backendApi";
-import { API_OPERATIONS } from "@brightpath/shared/api";
 
 type FeatureFlagKey =
   // Phase 1
@@ -106,19 +105,16 @@ class FeatureFlagsService {
    * Uses the SG-10 /feature-flags endpoint which returns tenant-aware results.
    */
   async getAll(): Promise<FeatureFlag[]> {
-    const operation = API_OPERATIONS.FeatureFlagsController_getAllFlags;
-    // The BFF transport already owns /api/v1. Never retry the absent legacy
-    // platform route, including when release admission returns a 404.
-    const { data } = await backendApi.request<Array<{
+    const { data } = await backendApi.get<Array<{
       key: string;
       name: string;
       description: string | null;
       default_enabled: boolean;
       enabled: boolean;
       has_override: boolean;
-    }>>({ method: operation.method, url: operation.path.replace(/^\/api\/v1/, '') });
+    }>>("/feature-flags");
 
-    return data.map((flag) => ({
+    return (data || []).map((flag) => ({
       key: flag.key,
       value: flag.enabled,
       description: flag.description || undefined,

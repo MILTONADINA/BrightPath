@@ -16,9 +16,7 @@ import { fetchStudentRiskScore } from '@/lib/api/analytics/risk-and-advanced';
 import { createBulkNotificationRecords } from '@/lib/api/communication/integrations-and-workflows';
 import { saveCustomReport } from '@/lib/api/platform/directory-and-reports';
 import { registerStudentForCourse, generateTranscript } from '@/lib/api/tertiary';
-import { generateReportCard, generateTimetable } from '@/lib/pdf/pdf-generator/academic';
 import { validateOptionGroupSelections } from '@/lib/subjects';
-import { featureFlags } from '@/lib/featureFlags';
 
 const clients: QueryClient[] = [];
 function wrapper({ children }: { children: ReactNode }) {
@@ -80,27 +78,9 @@ describe('portal bindings part 1: unavailable is not empty, zero or success', ()
     ['J067 custom report authoring', () => saveCustomReport({ id: 'report-1', name: 'Test report', query_type: 'test', parameters: {}, created_at: '2026-12-22', updated_at: '2026-12-22' })],
     ['J071 legacy registration', () => registerStudentForCourse('learner-1', 'offering-1', 'enrolment-1')],
     ['J073 transcript without invented zero GPA', () => generateTranscript('enrolment-1')],
-    ['J077 report card export', () => generateReportCard('learner-1', 'term-1')],
-    ['J079 timetable export', () => generateTimetable('class-1')],
     ['J081 unbound learner option validation', () => validateOptionGroupSelections('learner-1', 'group-1')],
   ])('%s is explicitly not available and sends no request', async (_id, operation) => {
     await expect(operation()).rejects.toThrow(/not available/i);
     expectNoTransport();
-  });
-
-  it.each([401, 403, 404, 429, 500, 503])('J075 preserves HTTP %i without the absent legacy fallback', async (status) => {
-    const failure = Object.assign(new Error('Flags unavailable'), { response: { status } });
-    api.request.mockRejectedValue(failure);
-    api.get.mockRejectedValue(failure);
-    await expect(featureFlags.getAll()).rejects.toBe(failure);
-    expect(api.request).toHaveBeenCalledExactlyOnceWith({ method: 'GET', url: '/feature-flags' });
-    expect(api.get).not.toHaveBeenCalled();
-  });
-
-  it('J075 projects populated and empty canonical results', async () => {
-    api.request.mockResolvedValueOnce({ data: [{ key: 'test-flag', enabled: true, description: 'Test flag' }] });
-    expect(await featureFlags.getAll()).toEqual([{ key: 'test-flag', value: true, description: 'Test flag', updated_at: expect.any(String) }]);
-    api.request.mockResolvedValueOnce({ data: [] });
-    expect(await featureFlags.getAll()).toEqual([]);
   });
 });

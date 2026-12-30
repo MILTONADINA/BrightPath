@@ -5,7 +5,7 @@ This source census includes generated mobile operations actually referenced by F
 It is a candidate v1 native operation set, not an enabled profile or custody evidence. Merge/activation waits for the owner-signed ADR-012 A2 (INV-SEC-077).
 Uncatalogued calls remain refused (503); this change adds no catalogue entry. Adapter sites are recorded in JSON.
 
-Operations: 92; catalogued: 17; uncatalogued: 75.
+Operations: 92; catalogued: 19; uncatalogued: 73.
 
 | Screen/feature (source) | Operation | Binding | Catalogued? | Verdict |
 | --- | --- | --- | --- | --- |
@@ -33,7 +33,7 @@ Operations: 92; catalogued: 17; uncatalogued: 75.
 | grades (apps/flutter/lib/features/grades/providers/grade_assessment_loader.dart:40) | backend:GET /api/v1/grades/assessments/list | GET /api/v1/grades/assessments/list | no | REFUSED_UNCATALOGUED |
 | grades (apps/flutter/lib/features/grades/providers/grades_view_provider.dart:97)<br>grades (apps/flutter/lib/features/grades/providers/grades_view_provider.dart:108) | backend:GET /api/v1/grades/student/:studentId | GET /api/v1/grades/student/:studentId | no | REFUSED_UNCATALOGUED |
 | grades (apps/flutter/lib/features/grades/data/grade_scale_loader.dart:23) | backend:GET /api/v1/grading/scale/effective | GET /api/v1/grading/scale/effective | no | REFUSED_UNCATALOGUED |
-| core/capabilities (apps/flutter/lib/core/capabilities/capability_projection_source.dart:168) | backend:GET /api/v1/me/capabilities | GET /api/v1/me/capabilities | no | REFUSED_UNCATALOGUED |
+| core/capabilities (apps/flutter/lib/core/capabilities/capability_projection_source.dart:168) | backend:GET /api/v1/me/capabilities | GET /api/v1/me/capabilities | yes | REFUSED_NOT_INSTALLED_NATIVE |
 | messaging (apps/flutter/lib/features/messaging/repositories/messages_repository.dart:61) | backend:GET /api/v1/messages | GET /api/v1/messages | no | REFUSED_UNCATALOGUED |
 | messaging (apps/flutter/lib/features/messaging/repositories/messages_repository.dart:88) | backend:GET /api/v1/messages/conversations | GET /api/v1/messages/conversations | no | REFUSED_UNCATALOGUED |
 | messaging (apps/flutter/lib/features/messaging/repositories/messages_repository.dart:171) | backend:GET /api/v1/messages/conversations/:id | GET /api/v1/messages/conversations/:id | no | REFUSED_UNCATALOGUED |
@@ -61,7 +61,7 @@ Operations: 92; catalogued: 17; uncatalogued: 75.
 | timetable (apps/flutter/lib/features/timetable/providers/timetable_page_loader.dart:35) | backend:GET /api/v1/timetables/entries | GET /api/v1/timetables/entries | no | REFUSED_UNCATALOGUED |
 | transport (apps/flutter/lib/features/transport/data/transport_api.dart:37) | backend:GET /api/v1/transport/trips/:tripId/manifest | GET /api/v1/transport/trips/:tripId/manifest | no | REFUSED_UNCATALOGUED |
 | transport (apps/flutter/lib/features/transport/data/transport_api.dart:21) | backend:GET /api/v1/transport/trips/today | GET /api/v1/transport/trips/today | no | REFUSED_UNCATALOGUED |
-| core/auth (apps/flutter/lib/core/auth/auth_identity_fetcher.dart:47)<br>core/offline (apps/flutter/lib/core/offline/authenticated_reachability.dart:75)<br>dashboard (apps/flutter/lib/features/dashboard/providers/dashboard_profile_provider.dart:40) | backend:GET /api/v1/users/me/profile | GET /api/v1/users/me/profile | no | REFUSED_UNCATALOGUED |
+| core/auth (apps/flutter/lib/core/auth/auth_identity_fetcher.dart:47)<br>core/offline (apps/flutter/lib/core/offline/authenticated_reachability.dart:75)<br>dashboard (apps/flutter/lib/features/dashboard/providers/dashboard_profile_provider.dart:40) | backend:GET /api/v1/users/me/profile | GET /api/v1/users/me/profile | yes | REFUSED_NOT_INSTALLED_NATIVE |
 | messaging (apps/flutter/lib/features/messaging/repositories/messages_repository.dart:189) | backend:PATCH /api/v1/messages/conversations/:id/read | PATCH /api/v1/messages/conversations/:id/read | no | REFUSED_UNCATALOGUED |
 | core/offline (apps/flutter/lib/core/offline/sync_record_dispatch.dart:14)<br>offline/legacy_replay_gate.dart (apps/flutter/lib/offline/legacy_replay_gate.dart:84) | backend:PATCH /api/v1/sync/record/:table/:id | PATCH /api/v1/sync/record/:table/:id | yes | REFUSED_UNMODELLED_CLASS |
 | core/services (apps/flutter/lib/core/services/file_upload_reconciler.dart:82) | backend:PATCH /api/v1/users/me/profile | PATCH /api/v1/users/me/profile | no | REFUSED_UNCATALOGUED |

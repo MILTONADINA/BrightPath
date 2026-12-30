@@ -25,7 +25,6 @@ import {
 } from '@/lib/api/analytics/risk-and-advanced';
 import { runCustomReport } from '@/lib/api/platform/directory-and-reports';
 import { updateCourseGrade } from '@/lib/api/tertiary';
-import { generateTranscript } from '@/lib/pdf/pdf-generator/academic';
 import { competencyReadUnavailable } from '@/pages/tvet/competency-attempts/competency-contract';
 
 const clients: QueryClient[] = [];
@@ -78,7 +77,6 @@ describe('reads and writes with no published operation refuse without transport'
       'PB-08 course grade write is refused',
       () => updateCourseGrade('registration-1', { marks: 1, grade: 'A', grade_points: 4 }),
     ],
-    ['PB-09 transcript PDF is not built in the browser', () => generateTranscript('learner-1')],
   ])('%s: rejects as not available and sends nothing', async (_name, operation) => {
     await expect(operation()).rejects.toThrow(/not available/i);
     expectNoTransport();

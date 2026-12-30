@@ -28,6 +28,7 @@ import { TenancyLifecycleRenameSchoolDto } from './dto/school-rename.dto';
 import { SchoolRenameService } from './school-rename.service';
 import { TenancyLifecycleAuthority } from './tenancy-lifecycle-authority.port';
 import { SchoolNameVersionView } from './dto/tenancy-lifecycle-response.dto';
+import { AdmitsRecordedTenantOwner } from '../auth/role-grants/recorded-owner-route.helper';
 
 /**
  * BP-SCHOOL-RENAME-001 (feature 36 FR-016): append a display-name version for
@@ -43,6 +44,7 @@ import { SchoolNameVersionView } from './dto/tenancy-lifecycle-response.dto';
 @Controller('organization/schools')
 @UseGuards(SupabaseGuard, RolesGuard)
 @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.OWNER, UserRole.ORG_ADMIN)
+@AdmitsRecordedTenantOwner()
 export class SchoolRenameController {
   constructor(
     private readonly authority: TenancyLifecycleAuthority,

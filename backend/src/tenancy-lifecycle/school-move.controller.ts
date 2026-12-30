@@ -35,6 +35,7 @@ import {
 } from './dto/school-move.dto';
 import { SchoolMoveService } from './school-move.service';
 import { TenancyLifecycleAuthority } from './tenancy-lifecycle-authority.port';
+import { AdmitsRecordedTenantOwner } from '../auth/role-grants/recorded-owner-route.helper';
 
 /**
  * BP-SCHOOL-MOVE-001 (feature 36 FR-015): move a leaf school between group
@@ -55,6 +56,7 @@ import { TenancyLifecycleAuthority } from './tenancy-lifecycle-authority.port';
 @Controller('organization')
 @UseGuards(SupabaseGuard, RolesGuard)
 @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.OWNER, UserRole.ORG_ADMIN)
+@AdmitsRecordedTenantOwner()
 export class SchoolMoveController {
   constructor(
     private readonly authority: TenancyLifecycleAuthority,

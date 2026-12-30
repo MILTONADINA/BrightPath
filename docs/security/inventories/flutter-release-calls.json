@@ -6,7 +6,7 @@
   },
   "activation": "OWNER_SIGNED_ADR012_A2_REQUIRED; inventory is not release approval",
   "operation_count": 92,
-  "catalogued_count": 17,
+  "catalogued_count": 19,
   "operations": [
     {
       "binding": "DELETE /api/v1/notifications/device-token",
@@ -475,10 +475,10 @@
     {
       "binding": "GET /api/v1/me/capabilities",
       "operation": "backend:GET /api/v1/me/capabilities",
-      "catalogue_operation_id": null,
-      "catalogued": false,
-      "operation_class": null,
-      "verdict": "REFUSED_UNCATALOGUED",
+      "catalogue_operation_id": "identity.self.capabilities.read",
+      "catalogued": true,
+      "operation_class": "BUSINESS_HTTP",
+      "verdict": "REFUSED_NOT_INSTALLED_NATIVE",
       "sources": [
         {
           "file": "apps/flutter/lib/core/capabilities/capability_projection_source.dart",
@@ -972,10 +972,10 @@
     {
       "binding": "GET /api/v1/users/me/profile",
       "operation": "backend:GET /api/v1/users/me/profile",
-      "catalogue_operation_id": null,
-      "catalogued": false,
-      "operation_class": null,
-      "verdict": "REFUSED_UNCATALOGUED",
+      "catalogue_operation_id": "identity.self.profile.read",
+      "catalogued": true,
+      "operation_class": "BUSINESS_HTTP",
+      "verdict": "REFUSED_NOT_INSTALLED_NATIVE",
       "sources": [
         {
           "file": "apps/flutter/lib/core/auth/auth_identity_fetcher.dart",

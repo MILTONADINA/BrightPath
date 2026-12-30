@@ -751,7 +751,7 @@ export const TRIAGE_CLASSES = Object.freeze([
 // hash re-measured from the merged triage file.
 // SEC-089: the erasure consent write now carries tenant and consent category, so its by-id
 // allowance row is removed (298 rows); every other identity, class and rationale is unchanged.
-export const TRIAGE_SIZE = 298;
+export const TRIAGE_SIZE = 299;
 // AUTH-004 (SEC-003): two invitation-acceptance citations move line numbers only; identities unchanged.
 // SEC-059: snapshot provider-liveness precheck moves one query citation only;
 // the combined 299 identities, classifications and scope rationales remain pinned.
@@ -771,6 +771,9 @@ export const TRIAGE_SIZE = 298;
 // owner confirms before main.
 // Integration 6: the digest of the joined rows (pull request 983's citation moves with BM-217's);
 // same rows, classes and size. Computed with parseBlindspotTriage.
+// Ledger BM-248: one BASELINE row added (local-operator-profile profiles.createMany), 298 to 299 rows.
+// Review: merge-receipts/verifier-own-profile-read-66ff927618.json; supervisor ruling 2026-12-23,
+// owner confirms before main.
 // Wave a1 join: on top of those, wave a1's principal-approvals citation (:32 -> :49);
 // same 298 identities, classes and rationales.
 // Integration 6 second join: three citations follow their calls (invitation-setup :273 -> :283,
@@ -784,7 +787,7 @@ export const TRIAGE_SIZE = 298;
 // supervisor ruling 2026-12-23, owner confirms before main.
 // Integration 8c join: the invitation-setup upsert citation follows its call (:278); digest from
 // parseBlindspotTriage.
-export const TRIAGE_SHA256 = 'ce31a8094f6245f538d8bd92ac836d3da9776e0f85504b6c1b09edafc8e618af';
+export const TRIAGE_SHA256 = 'f09f41de10be377ad43a3b164c83888cc6a37a70aaf11d04e0ddfa7644257276';
 const MIN_TRIAGE_REASON = 60;
 const TRIAGE_ROW = /^(TENANCY-00[123]\|[^|\n]+\|[^|\n]+\|[^|\n]+) \| ([A-Z_]+) \| (.+)$/;
 const TRIAGE_CITATION = /\b[\w./-]+\.(?:ts|tsx|dart|mjs):\d+\b/;

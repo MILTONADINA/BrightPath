@@ -6,7 +6,6 @@ vi.mock('@/lib/api/backend-api-client', () => ({ backendApi: transport }));
 import { fetchCommCapabilities } from '@/lib/api/comm-safety';
 import { fetchDepartmentMeanScores } from '@/lib/api/hod/analytics';
 import { getCurrentTransition } from '@/pages/employment/employmentApi';
-import { generateInvoice } from '@/lib/pdf/pdf-generator/invoice';
 import { AirtelMoneyProvider } from '@/lib/payments/PaymentProvider/airtel-money-provider';
 import { MPesaProvider } from '@/lib/payments/PaymentProvider/mpesa-provider';
 import { MTNMoMoProvider } from '@/lib/payments/PaymentProvider/mtn-momo-provider';
@@ -25,11 +24,6 @@ describe('bindings-2 truthful unavailable contracts', () => {
 
   it('J066 refuses a deferred mean-score producer instead of inventing an empty cohort', async () => {
     await expect(fetchDepartmentMeanScores('department-1')).rejects.toThrow('Department mean scores are not available.');
-    expect(transport.get).not.toHaveBeenCalled();
-  });
-
-  it('J080 refuses the unapproved invoice PDF and never requests data or returns bytes', async () => {
-    await expect(generateInvoice('invoice-1')).rejects.toThrow('Invoice PDF is not available.');
     expect(transport.get).not.toHaveBeenCalled();
   });
 

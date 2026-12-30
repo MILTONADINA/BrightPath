@@ -8,8 +8,7 @@
 import { Prisma } from '@prisma/client';
 import { writeControlAudit } from '../../cohort-profiles/control-plane-audit.helper';
 
-export type PlatformGrantEndingReason =
-  'user_removal' | 'gdpr_erasure' | 'profile_recreated';
+export type PlatformGrantEndingReason = 'user_removal' | 'gdpr_erasure';
 
 export async function endInertPlatformGrants(
   tx: Prisma.TransactionClient,

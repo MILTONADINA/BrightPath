@@ -116,8 +116,10 @@ import {
   proveTimetable,
 } from './G3.3.school-rows.spec-helper';
 import { proveApproverNomination } from './G3.3.approver-rows.spec-helper';
+import { proveProgressionPolicy } from './G3.3.progression-rows.spec-helper';
 import { proveOperatorClaimsRead } from './G3.3.operator-claims-rows.spec-helper';
 import { proveOperatorDraft } from './G3.3.operator-draft-rows.spec-helper';
+import { proveHireExistingMember } from './G3.3.hire-rows.spec-helper';
 import { proveSchoolCapabilityGrant } from './G3.3.school-capability-grant-rows.spec-helper';
 import {
   proveLearnerRecord,
@@ -141,7 +143,9 @@ import {
   proveSetupCompletion,
 } from './G3.3.other-rows.spec-helper';
 import {
+  proveSelfCapabilities,
   proveSelfPasswordStatus,
+  proveSelfProfile,
   proveSelfRoles,
 } from './G3.3.self-rows.spec-helper';
 import { proveNotificationInbox } from './G3.3.notification-rows.spec-helper';
@@ -166,8 +170,10 @@ const PROVERS = {
   ACADEMIC_READ: proveAcademicRead,
   ROLE_GRANT: proveRoleGrant,
   APPROVER_NOMINATION: proveApproverNomination,
+  PROGRESSION_POLICY: proveProgressionPolicy,
   SCHOOL_RECORD: proveSchoolRecord,
   LEARNER_RECORD: proveLearnerRecord,
+  HIRE_EXISTING_MEMBER: proveHireExistingMember,
   SCHOOL_CAPABILITY_GRANT: proveSchoolCapabilityGrant,
   SUBSCRIPTION_TERMS: proveSubscriptionTerms,
   TENANT_RESTRICTION: proveTenantRestriction,
@@ -183,6 +189,8 @@ const PROVERS = {
   SELF_ROLES: proveSelfRoles,
   SELF_PASSWORD: proveSelfPasswordStatus,
   NOTIFICATION_INBOX: proveNotificationInbox,
+  SELF_PROFILE: proveSelfProfile,
+  SELF_CAPABILITIES: proveSelfCapabilities,
   PROVIDER_CALLBACK: proveProviderCallback,
   SETUP_COMPLETION: proveSetupCompletion,
   DISABLED_CEREMONY: proveDisabledCeremony,
@@ -296,6 +304,7 @@ const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
   PROVISION: ['platform.tenant.provision'],
   TEACHER_GRANT_READ: ['assessments.assessment.read'],
   SCHOOL: [
+    'publication.grade.awaiting.read',
     'publication.grade.draft.cohort.read',
     'enrolment.batch.options.read',
     'identity.invitation.issue',
@@ -384,6 +393,12 @@ const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
     'publication.grade.history.read',
   ],
   ROLE_GRANT: ['access.role_grant.issue', 'access.role_grant.revoke'],
+  PROGRESSION_POLICY: [
+    'progression.policy.version.draft',
+    'progression.policy.version.approve',
+    'progression.policy.versions.list',
+    'progression.policy.version.read',
+  ],
   APPROVER_NOMINATION: [
     'access.named_approver.read',
     'access.named_approver.issue',
@@ -406,6 +421,13 @@ const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
     'learner.team_membership_record.version.draft',
     'learner.record.version.publish',
     'learner.record.version.list',
+  ],
+  // Reason: the two hire routes, proven by G3.3.hire-rows.spec-helper.ts.
+  // Ledger BM-070. Review file: merge-receipts/verifier-projection-follow-ups-645b28868a.json
+  // supervisor ruling 2026-12-23, owner confirms before main
+  HIRE_EXISTING_MEMBER: [
+    'employment.existing_member.candidates.read',
+    'employment.existing_member.hire',
   ],
   SCHOOL_CAPABILITY_GRANT: [
     'access.school_capability.issue',
@@ -448,6 +470,8 @@ const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
     'notification.inbox.unread-count',
     'notification.inbox.mark-read',
   ],
+  SELF_PROFILE: ['identity.self.profile.read'],
+  SELF_CAPABILITIES: ['identity.self.capabilities.read'],
   PROVIDER_CALLBACK: ['finance.provider.callback'],
   SETUP_COMPLETION: ['auth.bff.setup_complete'],
   DISABLED_CEREMONY: ['auth.oauth.provider_callback'],

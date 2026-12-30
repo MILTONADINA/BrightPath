@@ -1,6 +1,6 @@
 import type { RoleCapability } from '../auth/role-grants/first-school-role.catalogue';
-import type { SchoolCapabilityClient } from '../auth/role-grants/school-capability-grants.helper';
 import { SCHOOL_CAPABILITIES } from '../auth/role-grants/school-capability.catalogue';
+import type { SchoolCapabilityClient } from '../auth/role-grants/school-capability-grants.helper';
 import type { ReleaseAuthorityProfileReader } from '../release-authority/release-authority-profile-read.service';
 import { EMPTY_RELEASE_ADMISSION } from '../release-authority/staging-boot-policy.loader';
 import {
@@ -11,6 +11,7 @@ import {
   StagingUxOperationGrants,
   StagingUxReleaseCatalogue,
 } from './staging-release-catalogue.adapter';
+import { TENANT_OWNER_OPERATION_IDS } from '../auth/role-grants/tenant-owner-operations.catalogue';
 import {
   LiveUxOperationGrants,
   uxOperationGrantsFor,
@@ -56,18 +57,24 @@ describe('ADR-007 2a / INV-AUTHZ-045 staging capability projection', () => {
     ).toBeInstanceOf(DenyAllUxOperationGrants);
   });
 
-  it('INV-AUTHZ-045 a signed staging projection selects the staging adapters and publishes exactly its capabilities on the portal', async () => {
+  it('INV-AUTHZ-045 a signed staging projection selects the staging adapters and publishes exactly its capabilities and the owner operations (FR-009d) on the portal', async () => {
     const catalogue = uxReleaseCatalogueFor(reader(false), staging);
     expect(catalogue).toBeInstanceOf(StagingUxReleaseCatalogue);
     expect(uxOperationGrantsFor(prisma, reader(false), staging)).toBeInstanceOf(
       StagingUxOperationGrants,
     );
-    // FR-009a: the named school capabilities are published beside the two
-    // projected ids, and nothing else.
+    // Vocabulary only, grants decide who is answered: the manifest's rows, the
+    // pending ids (FR-009d) and the named capabilities (FR-009a).
     const published = [
       'BP-ATTENDANCE-POLICY-001',
+      // Reason: FR-009d publishes the pending ids here.
+      // Ledger BM-126, BM-139. Review file: merge-receipts/verifier-projection-follow-ups-645b28868a.json
+      // supervisor ruling 2026-12-23, owner confirms before main
+      'BP-EMPLOYMENT-HIRE-001',
       'BP-GRADE-PUBLISH-001',
+      'BP-NAMED-CAPABILITY-001',
       ...Object.keys(SCHOOL_CAPABILITIES),
+      ...TENANT_OWNER_OPERATION_IDS,
     ].sort();
     await expect(catalogue.current('t1')).resolves.toEqual({
       releaseState: 'ADMITTED',

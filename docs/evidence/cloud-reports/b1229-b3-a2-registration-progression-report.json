@@ -1,9 +1,73 @@
 {
-  "verdict": "PARTIAL",
-  "head": "in progress",
-  "base": "origin/dev 351a4297db",
-  "built": [],
-  "already_on_branch": [],
-  "missing": [],
-  "questions": []
+ "verdict": "DONE",
+ "head": "a1d07240dfbe098e9832b3ab7f7046c9509a0092 (last code commit; this report is the commit after it)",
+ "base": "origin/dev 351a4297db, merged at the start; dev has moved since and was not merged again",
+ "built": [
+  "J152",
+  "J153",
+  "J154",
+  "J157",
+  "J158",
+  "J159",
+  "drafts list route",
+  "programme keys route",
+  "capabilities emission of the screen entry",
+  "stored drafter and publisher admission",
+  "registration policy portal screen and menu entry"
+ ],
+ "already_on_branch": [],
+ "missing": [],
+ "questions": [],
+ "commits": [
+  "f7e5a4849d docs(evidence): a2 registration progression report skeleton",
+  "9dfd6068f3 feat(university): port registration policy lifecycles (J152-J154, J157-J159) with stored grants, list routes and pending catalogue rows",
+  "b80cb1e7aa test(university): readers' specs follow the publication ledger",
+  "c013e77303 feat(university): publish the registration policy screen entry to stored policy holders",
+  "00d1cb4c9c chore(api): regenerate the OpenAPI spec and shared operations for registration policies",
+  "a1d07240df feat(portal): registration policy screen, opened only by a stored grant"
+ ],
+ "checks": {
+  "backend_tsc": "clean",
+  "portal_typecheck": "PASS, 0 errors",
+  "portal_lint_ci": "3 react-refresh warnings, all in pages/finance/collection/fee-version-identity.tsx, not touched here",
+  "backend_jest_src_university": "282 suites, 2547 tests pass",
+  "policy_persistence_replay": "PASS (PGlite, whole migration chain)",
+  "release_list_cites_registered_rows": "47/47",
+  "unbounded_queries": "PASS: 8728 backend files, 1810 findMany calls, zero unbounded",
+  "god_files": "PASS: 8365 source files scanned with four per-tree floors"
+ },
+ "known_failing_for_join": [
+  "portal tests/capability-ids/portal-capability-id-census.test.ts (2 cases) and FR-010.everyBoundScreenEntry.test.tsx (2 cases): BP-TERTIARY-REGPOLICY-DRAFTLIST-001 is emitted by the server helper, but scripts/generate-portal-capability-ids.mjs reads no source that can carry a stored-grant id. The script is protected; it needs such a source, then the JSON regenerated.",
+  "backend pin censuses, not edited: common/guards/release-operation-disabled.census.G5.5.spec.ts, common/tenancy/G3.3.catalogue-scope-census.spec.ts, common/tenancy/G3.3.first-half-operations.spec.ts, release-authority/production-mode-admission-census.spec.ts",
+  "backend src/ux-journeys staging-route-admission FR-009d: 3 cases fail the same way on untouched origin/dev"
+ ],
+ "join_steps": [
+  "regenerate packages/dart-sdk (contract APIs and mobile) and the operation catalogue",
+  "wire-contract inventory, migration review declarations and restore notes",
+  "migration 20261222153000 keeps its name: check it against the current migration floor"
+ ],
+ "changed_assertions": [
+  "tertiary-course-draft.spec.ts, tertiary-registration-transition.spec.ts, university-complete-reads.helper.spec.ts, university-registration-late-override.helper.spec.ts, university-tertiary-prisma.spec-helper.ts: old fixtures supplied policy rows directly; new fixtures also supply the publication ledger, since readers now resolve only published policies",
+  "university-stored-grants.http.spec.ts: fake matcher gained `not`; a published workload ledger row was added",
+  "staging-release-catalogue.adapter.spec.ts: expected published vocabulary now includes BP-TERTIARY-REGPOLICY-DRAFTLIST-001",
+  "FR-010.prototypeModulesAbsent.test.ts: reviewed binding list gained ['/university/governance/registration','BP-TERTIARY-REGPOLICY-DRAFTLIST-001']"
+ ],
+ "design_choices": [
+  "Drafter: a named approver of the family, or a holder of the stored school capability tertiary.policy.publish. No new capability id.",
+  "Publisher and withdrawer: named approver of the family, never the drafter of that record.",
+  "The school is the session's leaf school; no organization_id is accepted. A programme key must belong to an academic_programs record.",
+  "The portal route is grant-only: no role label opens it. It is on no release list.",
+  "Nothing from the wave's endNominations was brought over. No new migration, so no migration block is needed."
+ ],
+ "owner_questions": [
+  "PROVISIONAL: is tertiary.policy.publish the right drafter grant for these policies?",
+  "PROVISIONAL: the new policy nominations require no second factor; should publishing require step-up?",
+  "Policy rows with no ledger fact are no longer read by the readers. No stored row was changed."
+ ],
+ "not_done": [
+  "No grant-only admitting case through a real route: waits for staff admission on dev",
+  "dev has no portal screen for naming approvers, so a publisher is named through the API",
+  "The drafts list on the screen shows the first page only and says so",
+  "J155, J156 and the research, examination and qualification families are outside this lane"
+ ]
 }

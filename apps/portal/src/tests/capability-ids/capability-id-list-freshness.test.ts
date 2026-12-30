@@ -19,13 +19,14 @@ describe('the generated capability id list', () => {
   it('feature 41 BP-UX-SURFACE-AUTHORITY-001 FR-009: lists exactly the ids the role catalogue, the platform routes and the owner list declare', () => {
     const catalogue = read('backend/src/auth/role-grants/first-school-role.catalogue.ts');
     const routes = read('backend/src/ux-journeys/platform-operator-operations.helper.ts');
+    const admissions = read('backend/src/auth/role-grants/pending-route-admissions.ts');
     const listed = JSON.parse(read('apps/portal/src/tests/support/capability-ids.generated.json')) as {
       capability_ids: string[];
       roles: Record<string, string[]>;
       staging: Record<string, string[]>;
     };
     const owner = read('backend/src/auth/role-grants/tenant-owner-operations.catalogue.ts');
-    expect(listed.capability_ids).toEqual(capabilityIdsFrom(catalogue, routes, owner));
+    expect(listed.capability_ids).toEqual(capabilityIdsFrom(catalogue, routes, admissions, owner));
     expect(listed.roles).toEqual(roleIdsFrom(catalogue));
     expect(listed.staging).toEqual(stagingIdsFrom(read));
   });

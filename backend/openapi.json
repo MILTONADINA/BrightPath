@@ -23840,7 +23840,8 @@
                 "university.research_supervisor_assignment",
                 "university.research_examiner_appointment",
                 "university.research_result_issue",
-                "university.research_data_grant_issue"
+                "university.research_data_grant_issue",
+                "cohort_section_link"
               ]
             }
           },
@@ -52993,6 +52994,185 @@
         "summary": "Assign a user as Head of Department",
         "tags": [
           "Principal"
+        ]
+      }
+    },
+    "/api/v1/schools/{organizationId}/staff-candidates": {
+      "get": {
+        "operationId": "HireExistingMemberController_candidates",
+        "parameters": [
+          {
+            "name": "after",
+            "required": false,
+            "in": "query",
+            "description": "Threshold: the last id of the previous page",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 50,
+              "type": "number"
+            }
+          },
+          {
+            "name": "organizationId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/StaffCandidatePageDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Not the school administrator of this school, or AUTH.MFA.REQUIRED"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Staff members of this school who have no staff record",
+        "tags": [
+          "Staff"
+        ]
+      }
+    },
+    "/api/v1/schools/{organizationId}/staff-records": {
+      "post": {
+        "operationId": "HireExistingMemberController_hire",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "organizationId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HireExistingMemberDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/HiredStaffRecordDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Not the school administrator of this school, or AUTH.MFA.REQUIRED"
+          },
+          "404": {
+            "description": "Not a live staff member of this school"
+          },
+          "409": {
+            "description": "STAFF.RECORD.ALREADY_EXISTS"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Create the staff record of an existing member; grants nothing",
+        "tags": [
+          "Staff"
         ]
       }
     },
@@ -224272,7 +224452,8 @@
           },
           "hire_date": {
             "type": "string",
-            "format": "date-time"
+            "format": "date-time",
+            "nullable": true
           },
           "probation_end_date": {
             "type": "string",
@@ -233920,7 +234101,8 @@
               "university.research_supervisor_assignment",
               "university.research_examiner_appointment",
               "university.research_result_issue",
-              "university.research_data_grant_issue"
+              "university.research_data_grant_issue",
+              "cohort_section_link"
             ]
           },
           "person_id": {
@@ -234055,7 +234237,8 @@
               "university.research_supervisor_assignment",
               "university.research_examiner_appointment",
               "university.research_result_issue",
-              "university.research_data_grant_issue"
+              "university.research_data_grant_issue",
+              "cohort_section_link"
             ]
           },
           "reason": {
@@ -250590,6 +250773,88 @@
         "required": [
           "department_id",
           "hod_id"
+        ]
+      },
+      "StaffCandidateDto": {
+        "type": "object",
+        "properties": {
+          "userId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "displayName": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "userId",
+          "displayName"
+        ]
+      },
+      "StaffCandidatePageDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StaffCandidateDto"
+            }
+          },
+          "nextCursor": {
+            "type": "string",
+            "nullable": true
+          },
+          "pagination": {
+            "type": "string",
+            "enum": [
+              "LIVE_KEYSET"
+            ]
+          }
+        },
+        "required": [
+          "items",
+          "nextCursor",
+          "pagination"
+        ]
+      },
+      "HireExistingMemberDto": {
+        "type": "object",
+        "properties": {
+          "userId": {
+            "type": "string",
+            "description": "A member chosen from the staff-candidates list",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "userId"
+        ]
+      },
+      "HiredStaffRecordDto": {
+        "type": "object",
+        "properties": {
+          "staffId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "userId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "organizationId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "accessGranted": {
+            "type": "boolean",
+            "description": "A hire grants nothing (FR-013)"
+          }
+        },
+        "required": [
+          "staffId",
+          "userId",
+          "organizationId",
+          "accessGranted"
         ]
       },
       "CreateGradeLevelDto": {

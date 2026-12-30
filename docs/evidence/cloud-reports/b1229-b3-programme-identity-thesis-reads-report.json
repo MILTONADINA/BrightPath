@@ -25,7 +25,7 @@
   ],
   "checks": {
     "backend_tsc": "exit 0",
-    "jest_6_files": "Tests: 139 passed, 139 total (before the last spec-helper return-type annotation); tertiary-programme-draft rerun after it: 26 passed",
+    "jest_6_files": "Tests: 139 passed, 139 total on 40960c7726",
     "repo_contract_tertiary_programme_draft_db": "1 passed",
     "unbounded_queries": "PASS: 8793 backend files, 1827 findMany calls, zero unbounded",
     "god_files": "PASS: 8371 source files scanned with four per-tree floors"

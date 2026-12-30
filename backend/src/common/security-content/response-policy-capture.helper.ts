@@ -14,9 +14,9 @@ import {
   ObservedResponse,
   ResponseKind,
   SecurityHeadersDecision,
-  evaluateCapturedResponse,
   requiredKinds,
 } from './header-policy.helper';
+import { evaluateCapturedResponse } from './captured-response.helper';
 import { headersDigest } from './response-policy-evidence.service';
 
 export { REQUIRED_KINDS } from './header-policy.helper';

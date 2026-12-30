@@ -5,9 +5,9 @@ import {
   HeaderPolicy,
   ObservedResponse,
   SecurityHeadersDecision,
-  evaluateCapturedResponse,
   requiredKinds,
 } from './header-policy.helper';
+import { evaluateCapturedResponse } from './captured-response.helper';
 import { SECURITY_CONTENT_SIGNALS } from './security-content.signals';
 
 export interface CapturedResponse extends ObservedResponse {

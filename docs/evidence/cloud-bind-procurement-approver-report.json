@@ -163,5 +163,84 @@
       "No migration added. The two finance governance migrations keep their branch versions; ask main whether they are renamed at the final join.",
       "The advisor review was unavailable (rate limited)."
     ]
+  },
+  "repair_20261230": {
+    "verdict": "PARTIAL",
+    "base": "d88ecd0b52; origin/dev not merged (dev is now 598cb9de0c)",
+    "repairs": "the three MEDIUM findings of the d88ecd verdict; no HIGH was listed",
+    "spec_map": [
+      {
+        "criterion": "finding 1 (local ValidationPipe)",
+        "clause": "feature 53 FR-002",
+        "test": "backend/src/common/validation/api-dto-errors-fr-002.spec.ts",
+        "red": "+ \"finance/procurement-approver-binding.repo-contract.test.ts::(module):new-validation-pipe\" (Tests: 1 failed, 7 passed, 8 total)",
+        "green": "Tests: 8 passed, 8 total; the binding proof itself: Tests: 2 passed, 2 total",
+        "code": "backend/src/finance/procurement-approver-binding.repo-contract.test.ts uses BrightPathValidationPipe"
+      },
+      {
+        "criterion": "finding 2 (plans screen)",
+        "clause": "feature 19 FR-034-AC-2",
+        "test": "apps/portal/src/tests/pages/platform/SubscriptionPlansManager.test.tsx :: FR-034-AC-2",
+        "red": "Unable to find an element with the text: Not set (Tests 1 failed | 5 passed (6))",
+        "green": "src/tests/pages/platform: Test Files 92 passed (92), Tests 488 passed (488)",
+        "code": "apps/portal/src/pages/platform/SubscriptionPlansManager.tsx"
+      },
+      {
+        "criterion": "finding 3 (no admitting case for fund and provider routes)",
+        "clause": "feature 19 FR-035-AC-6",
+        "test": "backend/src/finance/finance-governance-admission.repo-contract.test.ts",
+        "red": "none: the finding was a missing proof and no product defect. The first run failed on a fault in the test (a fund ending after its policy, 409)",
+        "green": "Tests: 1 passed, 1 total",
+        "code": "no product code"
+      }
+    ],
+    "admitting_case_kind": "ROLE-LABEL case: the drafter and publisher hold seeded user_roles rows because the routes keep their role gate. Their membership and governance grants are written by product routes; the elevation is written by the provider ceremony's writer. A holder of the same publish grants without a role row is refused.",
+    "changed_assertions": [
+      {
+        "test": "SubscriptionPlansManager.test.tsx :: lists each plan with description, USD prices, user cap and status",
+        "old": "getAllByText('$ 0') has length 2 for a plan with no prices",
+        "new": "getAllByText('Not set') has length 2"
+      }
+    ],
+    "design_choices": [
+      "Fixed in the portal, not by adding is_active to the backend response: FR-034 keeps the response field names and the list holds only plans that count as active.",
+      "The Inactive count is shown only when the list carries an active flag; without one the screen cannot know it.",
+      "SubscriptionPlanData.price_annually and currency are now string | null, matching the backend; the edit dialog puts an empty currency where it put null."
+    ],
+    "other_runs": {
+      "backend jest src/finance src/release-catalogue": "Test Suites: 3 failed, 588 passed, 591 total; Tests: 7 failed, 7481 passed, 7488 total. The three suites (finance-defensive-branches-d.coverage-r124, finance-platform-invoice-actions.service, payments.service) are the ones the verdict lists as red on the merge base",
+      "backend repo-contract src/finance src/release-catalogue": "Test Suites: 14 passed, 14 total; Tests: 61 passed, 61 total",
+      "backend jest src/common/validation": "Tests: 1 failed, 370 passed, 371 total (openapi-projected-response, listed by the verdict as red on the merge base)",
+      "backend repo-contract surface-repo-conformance": "Tests: 1 failed, 17 passed, 18 total (FR-011 dart digest, see open)",
+      "portal src/tests/lib/api, pages/platform, hooks": "Test Files 622 passed (622); Tests 7408 passed (7408)",
+      "portal src/tests/components/platform": "Test Files 14 passed (14); Tests 169 passed (169)",
+      "base": "portal src/tests/pages/platform before the change: Test Files 92 passed (92), Tests 487 passed (487). No other base run was made this session; base figures are the verifier's."
+    },
+    "checks": {
+      "typecheck": "backend tsc --noEmit --incremental false: exit 0; portal typecheck: 0 errors (baseline 0)",
+      "gate_36": "PASS: 673 Flutter test files, 0 orphans",
+      "gate_43": "PASS",
+      "gate_44": "PASS (both checkers)",
+      "unbounded_queries": "PASS: 8528 backend files, 1751 findMany calls, zero unbounded",
+      "god_files": "PASS: 8330 source files scanned with four per-tree floors"
+    },
+    "open": [
+      "QUESTION: which stored grant admits a person of an operator-provisioned school to the procurement and governance routes without a role row? Default taken: role gate unchanged, nobody new admitted.",
+      "QUESTION: the FR-011 reviewed dart tree digest (branch-added red) is a protected baseline pin; a join step has to review and move it from a58d77e0... to the digest of the final tree."
+    ],
+    "not_done": [
+      "Grant-only admission over the routes: waits for staff admission on dev.",
+      "The six governed catalogue rows still cite a registered requirement, not a pending id (ruling BM-242); the verdict records it as a follow-up.",
+      "Join steps from the verdict unchanged: persistence-contract registration, wire-contract mapping, regeneration of generated files, migration numbers, dev conflicts.",
+      "The Low follow-ups of the verdict were not changed."
+    ],
+    "commits": [
+      "874f2756 spec",
+      "6420c9df fix(portal)",
+      "217e10ea test(finance)",
+      "9de90c54 test(finance)",
+      "57dd67fd fix(portal)",
+      "then this report"
+    ]
   }
 }

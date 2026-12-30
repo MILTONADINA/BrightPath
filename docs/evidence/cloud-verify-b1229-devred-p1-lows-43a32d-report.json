@@ -1,0 +1,40 @@
+{
+  "verdict": "ACCEPT",
+  "head": "43a32dc5f32e48d0cdb0f13e6e01cfdf4e348930",
+  "base": "dev at 0359a2d4a9; origin/dev is 85449e03ae and differs in none of the changed files, backend/src/auth, backend/src/app.module.ts, backend/src/common/guards or backend/src/common/session-custody",
+  "criteria": [
+    "HOLDS finding 1, the recovery budget case no longer depends on timing: THROTTLE_SHORT '1000' at bff-ceremony-routes.p1-item-2.repo-contract.test.ts:87 is read at module compile (app.module.ts:221-227, throttler-tiers.helper.ts:39). Recovery start overrides only the long tier (recovery-ceremony.controller.ts:74, web-ceremonies.swagger.ts:45), so the short limit of 5 per second is what was lifted.",
+    "HOLDS finding 1, runs: the case alone 4 of 4 green; after the earlier case 3 of 3 green; whole file 4 of 4 green. In a timed whole-file run the case took 99 ms, so its six starts fell inside one second and a limit of 5 would have refused the sixth.",
+    "HOLDS 429 assertions not weakened: test.ts:545 is unchanged ([202,202,202,429]) and is the only 429 assertion in the file. It is the sixth recovery start at most, under the long limit of 10, so it is not a route-throttle refusal. One assertion was added (test.ts:550) and none removed.",
+    "HOLDS finding 2, criterion written: features/feature-01-academic-publication.md:150. BP-ASSESSMENT-READ is found nowhere else on this head outside docs/evidence, and nowhere on origin/dev. Read against fix/983-reds-20261229 at 326b747a98: each clause has a case in assessment-by-id.teacher-grant.spec.ts or, for manifest admission, in release-catalogue-teacher-grant-reads.spec.ts (read, not run).",
+    "HOLDS no product behaviour changed: git diff --name-only 0359a2d4a9..43a32dc5f3 lists the one test file, the one feature row and the repair report.",
+    "HOLDS no tenant or school boundary, permission or sign-in check is weaker than on dev: no product file differs; the throttle lift is inside the test's env() and process.env is restored at test.ts:480.",
+    "HOLDS admitting case: this diff adds no admission. The file boots the whole AppModule and overrides only PrismaService and SearchService (test.ts:464-470), no guard.",
+    "HOLDS repair report claim, cause of item 1: 89f5fa8f4f added the case, is contained in merge 29899ae9ea (#1076), which is contained in 608fe21afb (#1078).",
+    "HOLDS repair report claim, merge with fix/983-reds-20261229: git merge-tree auto-merges feature-01 with the new line directly after BP-GRADE-DRAFT-AC-001; conflicts are in other files.",
+    "HOLDS repair report command counts, reproduced: web-ceremonies 44 suites and 484 tests; its repo-contract 5 and 54; ten contract files 10 and 74; third-party source text 19; masterpiece lifecycle 34; backend tsc exit 0; both subgates PASS.",
+    "NOT REPRODUCED repair report 'red' line for item 1: reproducing it needs an edit to the tracked test. It agrees with the code (short limit 5, ttl 1000 ms, throttler-tiers.helper.ts:36-40)."
+  ],
+  "commands": [
+    "jest src/auth/web-ceremonies: Test Suites: 44 passed, 44 total; Tests: 484 passed, 484 total",
+    "jest -c jest.repo-contract.config.js src/auth/web-ceremonies: Test Suites: 5 passed, 5 total; Tests: 54 passed, 54 total",
+    "jest -c jest.repo-contract.config.js, ten contract files naming features/ or feature-01: Test Suites: 10 passed, 10 total; Tests: 74 passed, 74 total",
+    "node --test scripts/check-third-party-source-text.test.mjs: pass 19, fail 0",
+    "node --test scripts/check-masterpiece-lifecycle.test.mjs: pass 34, fail 0",
+    "backend tsc --noEmit --incremental false: exit 0",
+    "unbounded-queries: PASS: 8601 backend files, 1776 findMany calls, zero unbounded",
+    "god-files: PASS: 8340 source files scanned with four per-tree floors"
+  ],
+  "findings": [],
+  "follow_ups": [
+    "LOW: the comment at bff-ceremony-routes.p1-item-2.repo-contract.test.ts:85-86 says the 429 can only be the budget guard's 'whatever ran before'. The long tier (10 per 60 s) and medium tier (30 per 10 s) still apply. The file sends 8 recovery starts through this case, so about two more would reach the long limit.",
+    "LOW: the added sixth start proves the lift only if the case runs within one second; nothing asserts that. Observed 99 ms.",
+    "The criterion and its route exist together only once fix/983-reds-20261229 lands. If this branch lands first, feature-01 describes a grant path that dev does not serve. The FR-004 sentence for that path is also only on that branch.",
+    "For the verifier of fix/983-reds-20261229: assessment-by-id.teacher-grant.spec.ts calls AssessmentsReadController directly (not the real route), and its pending-registration entry cites ledger BM-241 where the catalogue-row ruling asks for 'Ledger BM-242'."
+  ],
+  "not_done": [
+    "The two specs on fix/983-reds-20261229 were read, not run: they are not on this head.",
+    "A grant-only admitting case over the real route for the assessment read waits for staff admission on dev.",
+    "Gate sections [36], [43] and [44] and both required-check scripts beyond the two subgates were not run (owner order: spec tests only)."
+  ]
+}

@@ -1574,3 +1574,7 @@ Requirement to recovery chain (decision ids from `BLUEPRINT_REQUIREMENT_DECISION
 - Product owner: schedule the communication profile after FIRST_SCHOOL_PORTAL_V1; until then no communication success path is claimed.
 
 **Observation window (cross-spec convention).** For `FIRST_SCHOOL_PORTAL_V1` the controlled-release observation window is 28 days from S3 (the first qualifying teaching day under LB-06-F13, planning 2027-01-11) to S3+28, with paper dual-running and the solo on-call of OWNER-OPS-001-ONCALL; for a row that profile does not enable, PRODUCTION-COMPLETE means the server denial proof stays healthy through that window. A later profile names its own window in its approved profile (planning default 28 days). Platform RPO/RTO follow the OWNER-OPS-001-TARGETS evidence gate (README cross-spec conventions).
+
+## Provisional notes: practice channel stand-ins
+
+- PROVISIONAL practice stand-ins (FR-021, FR-022; cloud build 2026-12-30): SMS, WhatsApp and push each have a practice adapter that opens no socket and never reports a send, an acceptance or a delivery. Each is bound only when the runtime is not release restricted AND its own setting is exactly `true` (`SMS_PRACTICE_ADAPTER`, `WHATSAPP_PRACTICE_ADAPTER`, `PUSH_PRACTICE_ADAPTER`) AND, for SMS and push, no provider is configured. A practised send answers `PRACTICE_ONLY_NOT_SENT`. No admission, consent, budget or entitlement check is skipped, the durable SMS outbox is not drained by a stand-in, and WhatsApp dispatch stays refused.

@@ -5,7 +5,13 @@ import type { SmsRecipient } from './sms-recipients.service';
 import { authorizeSmsDispatch } from './sms-dispatch-governance.helper';
 import type { SmsDispatchContext } from './sms-dispatch-governance.helper';
 import { logSmsBroadcast } from './sms-sender-records.helper';
+import { dispatchThroughAdapter } from './sms-provider-adapter';
 import type { AfricasTalkingClient } from './sms-provider-adapter';
+import {
+  channelPracticeOn,
+  PracticeSmsAdapter,
+  SMS_PRACTICE_SETTING,
+} from '../channel-practice.helper';
 import { sendSmsThroughProvider } from './sms-sender-provider-send.helper';
 import { isExplicitDevelopmentOrTest } from '../../common/runtime-environment';
 import type { CommunicationProviderAdmissionService } from '../communication-provider-admission.service';
@@ -89,6 +95,18 @@ export async function dispatchDirectSms(
             },
           ),
         );
+        continue;
+      }
+
+      if (channelPracticeOn(process.env, SMS_PRACTICE_SETTING)) {
+        const practised = await dispatchThroughAdapter(
+          deps.prisma,
+          new PracticeSmsAdapter(),
+          { tenantId, phone: recipient.phone, message },
+        );
+        results.push({ success: false, error: practised.statusText });
+        if (tenantId)
+          await logSms(deps, tenantId, recipient.phone, message, 'failed');
         continue;
       }
 

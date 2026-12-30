@@ -36,8 +36,8 @@ export const decisionBody = (values: FieldValues, intentId: string, organization
 type Row = Record<string, unknown>;
 
 /** Choices from a server list (first 100), so no id is ever typed. */
-export async function loadChoices(path: string, label: (row: Row) => string) {
-  const { data } = await backendApi.get<Row[] | { data: Row[] }>(path, { params: { limit: 100 } });
+export async function loadChoices(path: string, label: (row: Row) => string, params: { limit?: number } = { limit: 100 }) {
+  const { data } = await backendApi.get<Row[] | { data: Row[] }>(path, { params });
   const rows = Array.isArray(data) ? data : data.data;
   return rows.map((row) => ({ value: String(row.id), label: label(row) }));
 }

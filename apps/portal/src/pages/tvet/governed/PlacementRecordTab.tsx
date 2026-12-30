@@ -30,7 +30,7 @@ export function PlacementRecordTab({ organizationId, mayDraft }: { organizationI
   const [drafting, setDrafting] = useState(false);
   const attachments = useQuery({
     queryKey: ['tvet-governed', 'attachments', organizationId],
-    queryFn: () => loadChoices('/tvet/attachments', (a) => words(a.company_name, a.start_date) || String(a.id)),
+    queryFn: () => loadChoices('/tvet/attachments', (a) => words(a.company_name, a.start_date) || String(a.id), {}),
     retry: false,
   });
   const partners = useQuery({

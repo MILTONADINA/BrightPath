@@ -80,8 +80,10 @@ export async function requirePublishedRequisition(
 export async function assertApplicationNotWithdrawn(
   tx: Prisma.TransactionClient,
   actor: RequisitionActor,
-  applicationId: string,
+  applicationId: string | null,
 ): Promise<void> {
+  // An offer recorded without an application has no withdrawal to read.
+  if (applicationId === null) return;
   const application = await reloadApplication(tx, actor, applicationId);
   if (application.status === APPLICATION_STATUS.WITHDRAWN) {
     throw recruitmentRefusal({

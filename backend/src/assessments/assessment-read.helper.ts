@@ -342,7 +342,11 @@ export async function findReadableAssessments(
       }),
     ]),
   );
-  return { success: true, ...toCursorPage(rows, limit, total) };
+  return {
+    success: true,
+    ...toCursorPage(rows, limit, total),
+    pagination: 'LIVE_KEYSET' as const,
+  };
 }
 
 export async function findReadableGrades(

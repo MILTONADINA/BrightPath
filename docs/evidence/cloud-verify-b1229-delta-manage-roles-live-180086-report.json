@@ -1,0 +1,38 @@
+{
+  "verdict": "ACCEPT",
+  "brief": "lead-b1229-verify-delta-manage-roles-live-180086.md",
+  "ledger": "BM-218",
+  "head": "180086ca60",
+  "accepted_head_compared": "985e74a304",
+  "dev_in_head": "484bfc1aa3",
+  "criteria": [
+    "Delta in the piece's own files (985e74a304..180086ca60): HOLDS. Of the 9 piece files only EditUserRoleDialog.tsx and its test differ. The component differences are dev's unknown-outcome handling (useRoleChangeOutcome, RoleChangeUnconfirmed, ownOutcomeNotice, the tenant_id check before mutate) plus the '|| outcome.unconfirmed' Save lock. No backend piece file differs.",
+    "Nothing of dev or of the piece lost in the join: HOLDS. git diff 484bfc1aa3..HEAD for the dialog shows only the shown_roles field and the Save lock. shown_roles is still the roles first shown, and the controller still passes it to the replacement helper (user-roles.controller.ts:120, users-roles-admin.service.ts:162-171).",
+    "No permission, tenant or money behaviour changed: HOLDS. The join changes no backend file of the piece, no guard and no route, and admits nobody new.",
+    "Two test assertions, both values kept: HOLDS. Each expects shown_roles and { ownOutcomeNotice: true }.",
+    "Save lock from ae19771914 (neither parent has it): RIGHT. 'user' is a snapshot taken at Edit (pages/admin/UsersRoles.tsx), so a retry in the same dialog would send the old shown_roles. If the unanswered save had been applied, changing a box back would then look unchanged, be skipped by the server and still report success. The lock stops that. It only restricts: the flag is set only for no answer, 408 or 5xx (save-outcome.ts), so a coded 4xx or a cancelled step-up (403) does not lock; it clears on close and on the next mutate. Reopening takes a new snapshot after the ['tenant-users'] refetch is requested.",
+    "Lock does not weaken dev's receipt suite: HOLDS. g52-role-dialog-receipt.test.tsx, which mounts this dialog, passes 16/16. The dialog is listed in intentless-writers.json, so the same-intent retry of INV-VERIFY-191 is not asserted for it.",
+    "Lock test: HOLDS by reading and a passing run. It asserts the notice and a disabled Save; the pre-lock condition (isPending only) would leave the button enabled. No mutation was run.",
+    "Generated contract: HOLDS. openapi.json adds only shown_roles as a required array; check-openapi-freshness.mjs PASS (byte match with a fresh export). shared-ts-projection.mjs --check PASS.",
+    "Generated Dart client: HOLDS by reading only. The one tracked file for this model (lib/src/model/update_user_account_dto.dart) gains the required shownRoles field with its serializer and deserializer, matching openapi.json. The Dart generators were not re-run here.",
+    "Pins and renames: no pin, baseline or renamed file in git diff 484bfc1aa3..HEAD.",
+    "Spec tests: HOLDS. EditUserRoleDialog 23/23, user-roles-edit-user.http 7/7, user-roles.controller 6/6, role-grant-boundaries.SEC-117.SEC-118.http 9/9.",
+    "Type checks: HOLDS. Portal typecheck 0 errors (baseline 0), PASS; backend tsc --noEmit exit 0.",
+    "Required checks: unbounded-queries PASS (8506 backend files, 1749 findMany calls, zero unbounded); god-files PASS (8326 source files).",
+    "Merges with current dev: git merge-tree of origin/dev f6c29506a5 and this head reports no conflict (merged tree not tested).",
+    "Admitting case with access_grants only: unchanged from 985e74a304 (the route admits role labels only); reported there for the CTO, not a finding of this join."
+  ],
+  "findings": [],
+  "follow_ups": [
+    "LOW: the lock test is named 'until reopened' but does not assert that reopening unlocks Save.",
+    "LOW: the shared notice says 'before saving again' but does not tell the person to close and reopen, which this dialog now requires (it also blocks name and phone edits until then).",
+    "LOW: a dialog reopened before the refetch finishes is seeded from the cached list, so the stale shown_roles case remains in that window (the cached-list follow-up of the earlier verdict).",
+    "LOW, by reading, not tested: useRoleChangeOutcome is dev's hook; if Edit User is closed mid-save and opened for another person, a late unknown failure may be attributed to that person. With the lock this disables their Save until reopen (fails closed)."
+  ],
+  "not_done": [
+    "Dart generators not re-run and dart analyze not run: no Dart toolchain here.",
+    "Gate sections [36], [43], [44] were not run.",
+    "The tree merged with current dev was not tested or type checked.",
+    "No browser run and no mutants."
+  ]
+}

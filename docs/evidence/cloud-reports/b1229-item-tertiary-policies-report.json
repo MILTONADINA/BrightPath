@@ -1,0 +1,62 @@
+{
+  "verdict": "PARTIAL",
+  "summary": "J157, J158 and J159 already have code on a pushed branch that is not on dev. Under the brief no second implementation was built. Only this report is added.",
+  "base": "origin/dev 598cb9de0c6ebb6960848c087e2a540124958aa3",
+  "existing_work": {
+    "branch": "feature/cloud-wave-c2-r2-fix2-joinfiles-20261222",
+    "head": "47d18b0f7c87b740b68c45299d0d82e653ed584e",
+    "first_commit_of_the_lifecycle": "184efed908",
+    "last_verification": "feature/cloud-verify-wave-c2-joined-20261222 at c0de990172, docs/evidence/cloud-verify-wave-c2-joined-report.json, verdict FIX",
+    "also_on": "feature/cloud-wave-c2-route-tests-20261222 at 3db2fcb0b8 (no difference in backend/src/university/registration-policies, university-registration-policies.controller.ts or university-lifecycles.module.ts)"
+  },
+  "items": {
+    "J157": {
+      "status": "already on branch feature/cloud-wave-c2-r2-fix2-joinfiles-20261222",
+      "family": "waitlist"
+    },
+    "J158": {
+      "status": "already on branch feature/cloud-wave-c2-r2-fix2-joinfiles-20261222",
+      "family": "registration"
+    },
+    "J159": {
+      "status": "already on branch feature/cloud-wave-c2-r2-fix2-joinfiles-20261222",
+      "family": "late_transition"
+    }
+  },
+  "seen_on_that_branch_by_reading": [
+    "Lifecycle: backend/src/university/registration-policies/ (draft, publish, withdraw, current, version)",
+    "Routes: backend/src/university/university-registration-policies.controller.ts, mounted through university-lifecycles.module.ts and university.module.ts",
+    "Catalogue: backend/src/release-catalogue/fragments/wave-c2.entries.ts, area registration_policies",
+    "Generated: the five routes are in backend/openapi.json on 3db2fcb0b8",
+    "Criteria map: docs/evidence/b86-wave-c2-criteria-map.json names backend/src/university/registration-policies/policy-lifecycle.spec.ts for J157, J158 and J159"
+  ],
+  "spec_map": [],
+  "changed_assertions": [],
+  "commits": ["this report"],
+  "questions": [],
+  "migration_numbers_needed": 0,
+  "owner_questions": [
+    {
+      "id": "Q1",
+      "question": "The wave-c2 catalogue rows for these routes cite BP-BLUEPRINT-0505-001, a registered id. The BM-242 rule of 2026-12-29 asks for a new pending id per new operation. Should the join change them?",
+      "default_taken": "Nothing changed; nothing admitted."
+    }
+  ],
+  "owner_must_add": [],
+  "join_notes": [
+    "See finding V1 in the joined verification report: backend/src/approver-grants/approver-grants-ending.helper.ts",
+    "See its follow-up on backend/src/university/university-named-approver.adapters.ts",
+    "Not checked here: the stored-grant admitting case for backend/src/university/university-registration-policies.controller.ts",
+    "Migration 20261222153000_tertiary_policy_lifecycle.sql predates the 20261223210000 floor in the rules; check its number at the join"
+  ],
+  "checks": {
+    "unbounded_queries": "PASS: 8608 backend files, 1776 findMany calls, zero unbounded",
+    "god_files": "PASS: 8345 source files scanned with four per-tree floors"
+  },
+  "not_done": [
+    "Wave c2 was not merged into this branch; the join is a separate step ordered by the CTO.",
+    "No wave-c2 test was run here; what is said about that branch comes from reading it and its reports.",
+    "No type check, folder tests or gate sections [36], [43], [44]: no product file changed.",
+    "J157, J158 and J159 are not on dev."
+  ]
+}

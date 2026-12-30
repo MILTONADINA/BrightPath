@@ -13,7 +13,7 @@ import { PGlite } from '@electric-sql/pglite';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const LEDGER = '20261110124439_18_finance_adjustments_ledger.sql';
-const MIGRATION = '20261223215400_finance_payer_as_text.sql';
+const MIGRATION = '20261229204000_finance_payer_as_text.sql';
 const TABLES = ['ledger_settlements', 'ledger_corrections', 'finance_plan_agreements'];
 
 const uuid = (n) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;

@@ -15,6 +15,7 @@ import {
 } from '../common/organization-scope.helper';
 import { PROGRAM_READ_ROLES } from './programs-policy.roles';
 import { listProgramsPage } from './programs-list-page.helper';
+import { requireCallerId } from './require-caller-id.helper';
 import type { AcademicListPage } from './dto/academic-list-page.dto';
 
 @Injectable()
@@ -22,7 +23,7 @@ export class ProgramsService {
   constructor(private prisma: PrismaService) {}
   async create(userId: string, data: Prisma.programsUncheckedCreateInput) {
     const user = await this.prisma.profiles.findUnique({
-      where: { id: userId },
+      where: { id: requireCallerId(userId, BadRequestException) },
       select: { tenant_id: true },
     });
     if (!user || !user.tenant_id) {
@@ -78,7 +79,7 @@ export class ProgramsService {
   }
   async getEnrollmentCounts(userId: string): Promise<Record<string, number>> {
     const user = await this.prisma.profiles.findUnique({
-      where: { id: userId },
+      where: { id: requireCallerId(userId, BadRequestException) },
       select: { tenant_id: true },
     });
 

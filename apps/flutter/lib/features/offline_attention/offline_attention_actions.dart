@@ -5,11 +5,13 @@ import 'package:go_router/go_router.dart';
 import '../../core/api/api_client.dart';
 import '../../core/auth/auth_service.dart';
 import '../../core/auth/sync_session_fence.dart';
+import '../../core/offline/conflict_resolution_keep_mine.dart'
+    show keepMineRefusal;
+import '../../core/offline/conflict_resolution_retry.dart' show mayTryAgain;
 import '../../core/offline/configured_commit_replay.dart'
     show ApiConfiguredCommitPort;
 import '../../core/offline/native_side_states.dart';
-import '../../core/offline/sync_attendance_commit.dart'
-    show isConfiguredCommit;
+import '../../core/offline/sync_attendance_commit.dart' show isConfiguredCommit;
 import '../../core/offline/sync_attention_state.dart';
 import '../../core/offline/sync_queue.dart';
 import '../../core/offline/sync_queue_conflict_ops.dart';
@@ -86,7 +88,12 @@ class OfflineAttentionActions {
   }
 
   Future<void> _reviewConflict(SyncAttentionItem item) async {
-    final choice = await showConflictReviewSheet(context, item);
+    final choice = await showConflictReviewSheet(
+      context,
+      item,
+      blockedReason: _blockedReason(item.operationId),
+      tryAgainReason: _refusedAddOnly(item.operationId)?.lastError,
+    );
     if (!context.mounted || choice == null) return;
     if (choice == ConflictReviewChoice.copyDetails) {
       return copyAttentionDetails(
@@ -97,20 +104,47 @@ class OfflineAttentionActions {
     }
     final scope = _scope();
     if (scope == null) return _say(_noScope);
-    final requeued = await ref
-        .read(syncQueueProvider)
-        .requeueConflictById(
-          item.operationId,
-          userId: scope.userId,
-          tenantId: scope.tenantId,
-        );
+    final queue = ref.read(syncQueueProvider);
+    final requeued = choice == ConflictReviewChoice.tryAgain
+        ? await queue.tryAgainById(
+            item.operationId,
+            userId: scope.userId,
+            tenantId: scope.tenantId,
+          )
+        : await queue.requeueConflictById(
+            item.operationId,
+            userId: scope.userId,
+            tenantId: scope.tenantId,
+          );
     if (requeued) _drain(force: true);
     _say(
       requeued
           ? 'Your change will be sent again.'
-          : 'This change was already updated. Nothing was deleted.',
+          : _blockedReason(item.operationId) ??
+              'This change was already updated. Nothing was deleted.',
     );
   }
+
+  /// The refused add-only row with this id, which may be tried again.
+  SyncOperation? _refusedAddOnly(String operationId) => ref
+      .read(syncQueueProvider)
+      .all
+      .where(
+        (op) =>
+            op.id == operationId &&
+            op.status == SyncStatus.conflicted &&
+            mayTryAgain(op),
+      )
+      .firstOrNull;
+
+  /// Why sending this row again cannot apply; null when it can be tried.
+  String? _blockedReason(String operationId) => ref
+      .read(syncQueueProvider)
+      .all
+      .where((op) => op.id == operationId && op.status == SyncStatus.conflicted)
+      .map(keepMineRefusal)
+      .nonNulls
+      .firstOrNull;
 
   Future<void> _checkStatus(SyncAttentionItem item) async {
     final queue = ref.read(syncQueueProvider);

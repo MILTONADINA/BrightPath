@@ -25,11 +25,20 @@
  * live in error-contract-v1-rows.ts and join this one registry below.
  */
 import { ErrorCode, ERROR_STATUS_MAP } from './error-codes';
+import { APPROVER_LEGACY_ALIASES } from './error-contract-approver-rows';
 import { AUTH_SIBLING_ERROR_ROWS } from './error-contract-auth-sibling-rows';
 import {
   FIRST_SCHOOL_PORTAL_V1_ERROR_ROWS,
   FIRST_SCHOOL_PORTAL_V1_LEGACY_ALIASES,
 } from './error-contract-v1-rows';
+import {
+  WAVE_A2_ERROR_ROWS,
+  WAVE_A2_LEGACY_ALIASES,
+} from './error-contract-wave-a2-rows';
+import {
+  WAVE_C1_ERROR_ROWS,
+  WAVE_C1_LEGACY_ALIASES,
+} from './error-contract-wave-c1-rows';
 
 /** Envelope major the server emits. Clients treat any other value as unknown. */
 export const ERROR_ENVELOPE_VERSION = 1;
@@ -302,6 +311,8 @@ export const ERROR_REGISTRY: readonly ErrorRegistryEntry[] = Object.freeze([
   }),
   ...FIRST_SCHOOL_PORTAL_V1_ERROR_ROWS,
   ...AUTH_SIBLING_ERROR_ROWS,
+  ...WAVE_A2_ERROR_ROWS,
+  ...WAVE_C1_ERROR_ROWS,
 ]);
 
 /**
@@ -328,7 +339,16 @@ export const LEGACY_CODE_ALIASES: Readonly<Record<string, string>> =
     // Already sent on the wire (403) by the feature-entitlement guards; bound
     // to the registered 403 refusal without renaming the emitted code.
     FEATURE_NOT_ENTITLED: ErrorCode.OPERATION_NOT_PERMITTED,
+    // SEC-028: the global MFA and forced-password guards' wire codes. A policy
+    // that cannot be read is an unreadable authority input: never auto-retried.
+    MFA_REQUIRED: ErrorCode.AUTH_MFA_REQUIRED,
+    FORCE_PASSWORD_CHANGE: ErrorCode.OPERATION_NOT_PERMITTED,
+    MFA_POLICY_UNAVAILABLE: ErrorCode.AUTHORITY_GENERATION_UNAVAILABLE,
+    PASSWORD_POLICY_UNAVAILABLE: ErrorCode.AUTHORITY_GENERATION_UNAVAILABLE,
     ...FIRST_SCHOOL_PORTAL_V1_LEGACY_ALIASES,
+    ...WAVE_A2_LEGACY_ALIASES,
+    ...WAVE_C1_LEGACY_ALIASES,
+    ...APPROVER_LEGACY_ALIASES,
   });
 
 const BY_CODE: ReadonlyMap<string, ErrorRegistryEntry> = new Map(

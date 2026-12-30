@@ -1,0 +1,182 @@
+{
+  "verdict": "DONE",
+  "base": "chore/cloud-base-verify-course-enrolments-forward-20261222 @ 7554073b5f9e5e5b24d69c9f4e0e7f5ba0328c56",
+  "branch": "feature/cloud-course-enrolments-forward-fix1-20261222",
+  "summary": "All 8 findings closed. One new migration (20261223016001), one read wrapper, FR-020 wording and tests. 20261223016000 is unchanged. Nothing is admitted, enabled or activated.",
+  "findings": [
+    {
+      "id": "F1",
+      "severity": "medium",
+      "status": "closed",
+      "test": "course-enrolments-db.verifier.repo-contract.test.ts :: AC1 the backend role holds no UPDATE, DELETE or TRUNCATE; AC1 cannot delete append-only rows from inside a trigger of its own. course-enrolments-db.guards.repo-contract.test.ts :: AC5 the backend role holds SELECT and INSERT and nothing else",
+      "failing_line": "FR-020 independent verifier probes > AC1 the backend role holds no UPDATE, DELETE or TRUNCATE on the append-only tables (Expected - 1, Received + 26); Tests: 3 failed, 2 passed, 5 total",
+      "passing_line": "verifier file: Tests: 5 passed, 5 total; guards file: Tests: 23 passed, 23 total",
+      "commit": "56b96191 (tests 36806eaf)",
+      "why_left": ""
+    },
+    {
+      "id": "F2",
+      "severity": "medium",
+      "status": "closed",
+      "test": "course-enrolments-db.verifier.repo-contract.test.ts :: AC5 deleting a drop transition never brings the dropped enrolment back into force. guards file :: AC5 an ending transition is not deleted from inside another trigger either; AC5 removing a tenant still takes the records (plain and reordered)",
+      "failing_line": "FR-020 independent verifier probes > AC5 deleting a drop transition never brings the dropped enrolment back into force (Expected - 1, Received + 1)",
+      "passing_line": "verifier file: Tests: 5 passed, 5 total; guards file: Tests: 23 passed, 23 total",
+      "commit": "56b96191 (tests 36806eaf)",
+      "why_left": ""
+    },
+    {
+      "id": "F3",
+      "severity": "low",
+      "status": "closed",
+      "test": "course-enrolments-db.verifier.repo-contract.test.ts :: AC7 the enrolment table refuses TRUNCATE by its own guard",
+      "failing_line": "guard removed (trigger tertiary_course_enrolments_no_truncate): 'AC7 the enrolment table refuses TRUNCATE by its own guard, not only the end table' failed; Tests: 1 failed, 39 passed, 40 total",
+      "passing_line": "guard restored: Tests: 40 passed, 40 total (src/course-enrolments repo-contract)",
+      "commit": "36806eaf",
+      "why_left": ""
+    },
+    {
+      "id": "F4",
+      "severity": "low",
+      "status": "closed",
+      "test": "course-enrolments-db.verifier.repo-contract.test.ts :: AC7 a seat that is not reserved when inserted starts no enrolment",
+      "failing_line": "guard removed (WHEN (NEW.outcome = 'reserved')): 'AC7 a seat that is not reserved when inserted starts no enrolment' failed; Tests: 5 failed, 35 passed, 40 total",
+      "passing_line": "guard restored: Tests: 40 passed, 40 total",
+      "commit": "36806eaf",
+      "why_left": ""
+    },
+    {
+      "id": "F5",
+      "severity": "low",
+      "status": "closed",
+      "test": "course-enrolments-db.guards.repo-contract.test.ts (one case per database rule) and offering-registrations.spec.ts :: AC3 an offering with two enrolments in force is listed once",
+      "failing_line": "each rule removed in turn, each KILLED: S11 (add ends), S21/S22/S23 (function REVOKEs), S26/S27 (deny policies), S30/S31 (GRANTs, now the ones in 016001), S32 (unique reservation), S34 (origin check), S35 (reason check), S36 (end->enrolment FK), S37 (end->transition FK), S40 (tenant cascade), S41 (offering FK), T10 (de-duplication: 1 failed, 12 passed, 13 total)",
+      "passing_line": "rules restored: Tests: 40 passed, 40 total; unit: Test Suites: 62 passed, Tests: 665 passed",
+      "commit": "36806eaf, 56b96191",
+      "why_left": ""
+    },
+    {
+      "id": "F6",
+      "severity": "low",
+      "status": "closed",
+      "test": "timetable/FR-020.course-enrolment-projection.spec.ts :: AC7 while tertiary_course_enrolments / tertiary_course_enrolment_ends is not applied, the refusal names its own migration",
+      "failing_line": "+ \"migration\": \"20261110124354_timetable_versions_functions.sql\" (expected 20261223016000_tertiary_course_enrolments.sql); Tests: 2 failed, 1 passed, 3 total",
+      "passing_line": "Tests: 3 passed, 3 total",
+      "commit": "56b96191 (tests 36806eaf)",
+      "why_left": ""
+    },
+    {
+      "id": "F7",
+      "severity": "low",
+      "status": "closed",
+      "test": "guards file :: AC4 the foreign-offering / foreign-learner / foreign-offering-seat / foreign-learner-seat row is refused; AC4 an end fact naming a peer-transition / school-transition is refused",
+      "failing_line": "Expected pattern: /another tenant/ Received string: \"\"",
+      "passing_line": "guards file: Tests: 23 passed, 23 total (the foreign rows are inserted as service_role)",
+      "commit": "56b96191, 3135f781 (tests 36806eaf)",
+      "why_left": ""
+    },
+    {
+      "id": "F8",
+      "severity": "low",
+      "status": "closed",
+      "test": "guards file :: AC5 truncate-seats / truncate-transitions with CASCADE reaches the records and is refused (pins the behaviour the corrected wording states)",
+      "failing_line": "a wording finding, so no failing line before the repair; with both no_truncate guards removed: 'truncate-seats with CASCADE reaches the records and is refused' failed; Tests: 5 failed, 37 passed, 42 total",
+      "passing_line": "guards file: Tests: 23 passed, 23 total",
+      "commit": "8d366c2e (FR-020.2), 56b96191 (correction in the 016001 header)",
+      "why_left": ""
+    }
+  ],
+  "spec_map": [
+    {
+      "criterion": "AC2",
+      "clause": "FR-020.2, features/feature-89-tertiary-timetable.md",
+      "test": "guards file :: AC2 the %s row is refused; AC2 an add transition ends nothing",
+      "red": "unique, check and key rules removed in turn: each killed (F5)",
+      "green": "Tests: 23 passed, 23 total",
+      "code": "supabase/migrations/20261223016000_tertiary_course_enrolments.sql (unchanged)"
+    },
+    {
+      "criterion": "AC3",
+      "clause": "FR-020.3",
+      "test": "offering-registrations.spec.ts :: AC3 an offering with two enrolments in force is listed once",
+      "red": "de-duplication removed: Tests: 1 failed, 12 passed, 13 total",
+      "green": "Tests: 13 passed, 13 total",
+      "code": "backend/src/course-enrolments/offering-registrations.ts"
+    },
+    {
+      "criterion": "AC4",
+      "clause": "FR-020.5 (INV-TENANCY-001)",
+      "test": "guards file :: AC4 ... row is refused",
+      "red": "Expected pattern: /another tenant/ Received string: \"\"",
+      "green": "Tests: 23 passed, 23 total",
+      "code": "supabase/migrations/20261223016001_tertiary_course_enrolment_guards.sql (bp_course_enrolment_scope, bp_course_enrolment_end_scope)"
+    },
+    {
+      "criterion": "AC5",
+      "clause": "FR-020.2, FR-020.5",
+      "test": "verifier file :: AC1 and AC5 cases; guards file :: AC5 cases",
+      "red": "Tests: 3 failed, 2 passed, 5 total (verifier file on 7554073b5f)",
+      "green": "Tests: 40 passed, 40 total (src/course-enrolments repo-contract)",
+      "code": "supabase/migrations/20261223016001_tertiary_course_enrolment_guards.sql (REVOKE, bp_course_enrolment_end_stays)"
+    },
+    {
+      "criterion": "AC6",
+      "clause": "audit item J086",
+      "test": "this report",
+      "red": "verifier verdict on 7554073b5f: FIX",
+      "green": "J086 code complete with these repairs; the wiring owner still moves the pin under owner_must_add",
+      "code": ""
+    },
+    {
+      "criterion": "AC7",
+      "clause": "FR-020.5 (INV-CONTRACT-008)",
+      "test": "FR-020.course-enrolment-projection.spec.ts :: AC7 while %s is not applied, the refusal names its own migration",
+      "red": "Tests: 2 failed, 1 passed, 3 total",
+      "green": "Tests: 3 passed, 3 total",
+      "code": "backend/src/course-enrolments/offering-registrations.ts"
+    }
+  ],
+  "design_choices": [
+    "F2: the verifier preferred dropping the end->transition key. A repair migration here must be additive, so 016001 adds a BEFORE DELETE guard instead. Effect: deleting a transition that ended an enrolment is now REFUSED (it worked before this requirement). No code, script or edge function deletes transitions. To prefer the other behaviour, the owner must allow a constraint drop.",
+    "F2: the first draft of the guard also checked that the learner still exists. No test could make that clause matter (cascades run level by level), so it was removed. The tenant clause is needed and has a failing test.",
+    "F7: two BEFORE INSERT triggers, not composite keys, so no existing table is altered. A row that names nothing is still left to the foreign keys.",
+    "F6: the wrapper sits inside offeringRegistrations, so any later caller gets the same refusal."
+  ],
+  "needs_decision": [],
+  "changed_assertions": [],
+  "test_support_changes": [
+    "course-enrolments-pglite-runner.mjs now applies every file of the 202612230160 block from the migration under test, not only that one.",
+    "FR-020.course-enrolment-projection.spec.ts build() takes an optional table to report as missing.",
+    "course-enrolments-db.verifier.repo-contract.test.ts is copied verbatim from the verifier's branch."
+  ],
+  "sweep": [
+    "F1: both new tables now hold SELECT and INSERT only for service_role; all six functions are closed to PUBLIC, anon and authenticated.",
+    "F1, F2: service_role can still delete a seat or an aggregate, as before, and that takes the enrolment and its end fact with it. FR-020.2 states this.",
+    "F1: service_role can still INSERT an enrolment or an end fact directly (the start and end triggers run as the writer). Direct SQL only; no application path does it.",
+    "F6: the two new tables have one reader, offeringRegistrations."
+  ],
+  "owner_must_add": [
+    "supabase/migrations/tests/preflight-g3-4.helper.mjs:361: census.tables.length 316 -> 318 (from the first migration's two tables; already failing on the base). Measured on this branch with only that line raised: tests 321, pass 321, fail 0. The line was restored.",
+    "Optional: the header of 20261223016000 (lines 12-13) still says a record leaves with its transition and that no delete is refused. Existing migration files were not edited; 016001's header corrects it."
+  ],
+  "checks": [
+    "jest src/timetable src/course-enrolments: Test Suites: 62 passed; Tests: 665 passed",
+    "jest repo-contract src/course-enrolments: Tests: 40 passed, 40 total",
+    "23 other repo-contract files that read supabase/migrations, run in one command: Test Suites: 23 passed; Tests: 125 passed",
+    "backend tsc --noEmit --incremental false: exit 0",
+    "eslint on changed .ts files: no finding; course-enrolments-pglite-runner.mjs gives the same 'not found by the project service' parsing error on the base version; node --check passes",
+    "check-migration-rls, -review, -only-ddl, -order, credential scan, applied-schema-deps, spec-traceability, tenancy-invariants, security-inventories --check, operation catalogue --check, release-catalogue (unmapped_new=0), jest mount scope: all PASS",
+    "Local PostgreSQL 16 probe (stand-in parent tables, both real migration files): transition delete refused; learner delete and tenant delete with the cascades reordered leave enrolments=0 ends=0"
+  ],
+  "commits": [
+    "8d366c2e docs(spec): FR-020 names the backend privileges, what a delete may remove and the scope a row may name",
+    "36806eaf test(course-enrolments): failing proofs for the backend privileges, the transition delete, the row scope and the pending migration",
+    "56b96191 fix(course-enrolments): keep the records append-only for the backend role and in their own scope (FR-020)",
+    "3135f781 test(course-enrolments): prove the tenant scope guard under the backend role",
+    "d868487e test(timetable): number the pending-migration criterion past the brief's own"
+  ],
+  "not_done": [
+    "Not run: scripts/run-r124-finance-postgres-regression.sh and the canonical backend verification with whole coverage (both need Docker).",
+    "Not run: the Semgrep ratchet (semgrep is not installed) and the full scripts/ci-local-gates.sh.",
+    "No staging or hosted database was touched."
+  ]
+}

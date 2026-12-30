@@ -117,8 +117,8 @@ describe('FilesService.getFile non-staff gate (by role)', () => {
     );
   });
 
-  it('an empty role set is not learner-only', async () => {
-    await expect(readAs([])).resolves.toMatchObject({ id: 'file-1' });
+  it('FR-009.a an empty role set is not staff', async () => {
+    await expect(readAs([])).rejects.toThrow('not found');
   });
 
   it('a learner reads a file they uploaded themselves', async () => {

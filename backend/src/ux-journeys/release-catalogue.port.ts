@@ -44,6 +44,11 @@ export interface UxOperationGrantPort {
     tenantId: string,
     actorUserId: string,
     surface: DeliverySurface,
+    /**
+     * The school the session is acting in (FR-009a). Named school capabilities
+     * are answered for it alone; null answers none.
+     */
+    actingSchoolId?: string | null,
   ): Promise<ReadonlySet<string>>;
 
   /**
@@ -57,6 +62,8 @@ export interface UxOperationGrantPort {
     actorUserId: string,
     surface: DeliverySurface,
     published: ReadonlySet<string>,
+    /** The request snapshot's role rows, for a route that also declares a role. */
+    roleRows?: readonly { role: string; organization_id: string | null }[],
   ): Promise<ReadonlySet<string>>;
 }
 

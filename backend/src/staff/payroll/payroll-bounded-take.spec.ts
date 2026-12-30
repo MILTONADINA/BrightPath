@@ -1,8 +1,11 @@
-import { PrismaService } from '../../prisma/prisma.service';
 import { PAYROLL_PAGE_SIZE } from './payroll-complete-read.helper';
 import { memoryPayrollPrisma } from './payroll-memory-prisma.fixture';
-import { PayrollRunRepository } from './payroll-run.repository';
 import { loadRunRows } from './payroll-run-hydrate.helper';
+import {
+  createPayrollFixture,
+  createRunDto,
+  PREPARER,
+} from './payroll-test-fixture';
 
 const T = 't1';
 const O = 'o1';
@@ -25,14 +28,6 @@ function seeded() {
       run_id: RUN,
       employee_id: `e${i}`,
       input_ordinal: i,
-      payee_account_id: `pa${i}`,
-    });
-    t.payroll_payee_accounts.push({
-      id: `pa${i}`,
-      tenant_id: T,
-      organization_id: O,
-      employee_id: `e${i}`,
-      encrypted_account: `enc${i}`,
     });
   }
   return db;
@@ -42,7 +37,7 @@ const takesOf = (spy: jest.SpyInstance) =>
   spy.mock.calls.map((c) => (c[0] as { take?: number }).take);
 
 describe('payroll reads carry an explicit, exact `take`', () => {
-  it('hydration reads payee accounts with take = member count', async () => {
+  it('hydration walks members by page and reads no payee account', async () => {
     const db = seeded();
     const payees = jest.spyOn(db.payroll_payee_accounts, 'findMany');
     const members = jest.spyOn(db.payroll_cohort_members, 'findMany');
@@ -51,42 +46,32 @@ describe('payroll reads carry an explicit, exact `take`', () => {
       { tenantId: T, organizationId: O },
       RUN,
     );
-    expect(rows!.payees).toHaveLength(MEMBERS);
-    expect(takesOf(payees)).toEqual([MEMBERS]);
+    expect(rows!.members).toHaveLength(MEMBERS);
+    expect(payees).not.toHaveBeenCalled();
     // walked rows use the page size, never an unbounded read
     expect(takesOf(members)).toEqual([PAYROLL_PAGE_SIZE]);
   });
 
-  it('sealedPayees reads members by page and payee accounts with take = members.length', async () => {
-    const db = seeded();
-    const payees = jest.spyOn(db.payroll_payee_accounts, 'findMany');
-    const members = jest.spyOn(db.payroll_cohort_members, 'findMany');
-    const repo = new PayrollRunRepository(
-      db as unknown as PrismaService,
-      {} as any,
-    );
-    const sealed = await repo.sealedPayees(
-      { tenantId: T, organizationIds: [O] },
-      RUN,
-    );
-    expect(sealed).toEqual(['enc0', 'enc1', 'enc2', 'enc3']);
-    expect(takesOf(members)).toEqual([PAYROLL_PAGE_SIZE]);
-    expect(takesOf(payees)).toEqual([MEMBERS]);
-    expect(payees.mock.calls[0][0]).toMatchObject({
-      where: { tenant_id: T, id: { in: ['pa0', 'pa1', 'pa2', 'pa3'] } },
-    });
-  });
-
-  it('sealedPayees makes no payee read for an empty cohort', async () => {
-    const db = memoryPayrollPrisma();
-    const payees = jest.spyOn(db.payroll_payee_accounts, 'findMany');
-    const repo = new PayrollRunRepository(
-      db as unknown as PrismaService,
-      {} as any,
-    );
-    expect(
-      await repo.sealedPayees({ tenantId: T, organizationIds: [O] }, RUN),
-    ).toEqual([]);
-    expect(payees).not.toHaveBeenCalled();
+  it('a linked version reads its predecessor members with take = member count', async () => {
+    const f = await createPayrollFixture();
+    try {
+      const dto = createRunDto();
+      const run = await f.controller.createRun(f.req(PREPARER), dto);
+      const members = jest.spyOn(f.db.payroll_cohort_members, 'findMany');
+      dto.members[0].inputsDigest = 'changed';
+      await f.controller.sourceChange(f.req(PREPARER), run.runId, {
+        members: dto.members,
+      });
+      const predecessorReads = members.mock.calls.filter(
+        ([args]) => args?.where?.employee_id !== undefined,
+      );
+      expect(predecessorReads).toHaveLength(1);
+      expect(predecessorReads[0][0]).toMatchObject({
+        where: { run_id: run.runId },
+        take: 2,
+      });
+    } finally {
+      f.restoreEnv();
+    }
   });
 });

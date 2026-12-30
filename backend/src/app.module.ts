@@ -13,6 +13,8 @@ import { MachineCredentialBoundaryGuard } from './common/guards/machine-credenti
 import { AuthModule } from './auth/auth.module';
 import { PrincipalCapabilitiesModule } from './auth/principal-capabilities.module';
 import { RoleGrantsModule } from './auth/role-grants/role-grants.module';
+import { ApproverGrantsHttpModule } from './approver-grants/approver-grants-http.module';
+import { SchoolCapabilityGrantsModule } from './school-capability-grants/school-capability-grants.module';
 import { UsersModule } from './users/users.module';
 import { AcademicModule } from './academic/academic.module';
 import { FinanceModule } from './finance/finance.module';
@@ -96,6 +98,7 @@ import { TertiaryModule } from './tertiary/tertiary.module';
 import { BoardingModule } from './boarding/boarding.module';
 import { DisciplinaryModule } from './disciplinary/disciplinary.module';
 import { TvetModule } from './tvet/tvet.module';
+import { WaveC1WiringModule } from './wiring/wave-c1.wiring.module';
 import { ActivitiesModule } from './activities/activities.module';
 import { CohortProfilesModule } from './cohort-profiles/cohort-profiles.module';
 import { AssetsModule } from './assets/assets.module';
@@ -199,6 +202,7 @@ import { IdentityModule } from './identity/identity.module';
 import { LearnerMembershipModule } from './learner-membership/learner-membership.module';
 import { ApiReplayModule } from './common/api-replay/api-replay.module';
 import { PrivacyRightsModule } from './privacy-rights/privacy-rights.module';
+import { WaveA2WiringModule } from './wiring/wave-a2.wiring.module';
 
 @Module({
   imports: [
@@ -236,6 +240,8 @@ import { PrivacyRightsModule } from './privacy-rights/privacy-rights.module';
     AuthModule,
     PrincipalCapabilitiesModule,
     RoleGrantsModule,
+    ApproverGrantsHttpModule,
+    SchoolCapabilityGrantsModule,
     UsersModule,
     AcademicModule,
     FinanceModule,
@@ -305,6 +311,7 @@ import { PrivacyRightsModule } from './privacy-rights/privacy-rights.module';
     BoardingModule,
     DisciplinaryModule,
     TvetModule,
+    WaveC1WiringModule,
     ActivitiesModule,
     CohortProfilesModule,
     AssetsModule,
@@ -409,6 +416,7 @@ import { PrivacyRightsModule } from './privacy-rights/privacy-rights.module';
     ReleaseAuthorityModule,
     ApiReplayModule,
     PrivacyRightsModule,
+    WaveA2WiringModule,
   ],
   controllers: [AppController],
   providers: [

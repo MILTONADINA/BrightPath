@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
 import '../../core/services/file_upload_service.dart';
+import '../../l10n/sync/sync_l10n.dart';
 import 'image_picker_widget_content.dart';
 import 'image_picker_widget_parts.dart';
 import 'image_picker_widget_state.dart';
@@ -136,7 +137,10 @@ class _ImagePickerWidgetState extends ConsumerState<ImagePickerWidget> {
 
       widget.onUploaded(result.fileUrl);
     } catch (error) {
-      final failure = pickUploadFailureState(error);
+      final failure = pickUploadFailureState(
+        error,
+        nothingSaved: mounted ? context.syncL10n.syncNotSentNothingSaved : null,
+      );
       _updateState(failure);
       // Offline/rate-limit/account-change exceptions all mean the operation is
       // already durable; preserve the service's real recovery guidance.

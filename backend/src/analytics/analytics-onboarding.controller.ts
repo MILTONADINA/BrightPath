@@ -21,7 +21,12 @@ import { Roles, UserRole } from '../auth/roles.decorator';
 import type { OnboardingCaller } from './onboarding-event-write.helper';
 import { CurrentUser } from '../auth/current-user.decorator';
 
-type OnboardingUser = { userId: string; sub?: string; tenant_id?: string };
+type OnboardingUser = {
+  userId: string;
+  sub?: string;
+  tenant_id?: string;
+  impersonationSessionId?: string;
+};
 
 // Same precedence as SupabaseGuard (`sub` first) so identities cannot diverge.
 const callerOf = (user: OnboardingUser): OnboardingCaller => {
@@ -29,7 +34,11 @@ const callerOf = (user: OnboardingUser): OnboardingCaller => {
   if (!userId) {
     throw new UnauthorizedException('Authenticated user context required');
   }
-  return { userId, tenantId: user.tenant_id };
+  return {
+    userId,
+    tenantId: user.tenant_id,
+    impersonationSessionId: user.impersonationSessionId,
+  };
 };
 
 @ApiTags('Analytics')

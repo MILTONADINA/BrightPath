@@ -222,7 +222,7 @@ Anomaly | Instance fix | Tool/cause | Earliest class check | Proof
     }
   ],
   "migrations": [
-    "supabase/migrations/20261222162000_lms_access_decisions.sql"
+    "supabase/migrations/20261229220900_lms_access_decisions.sql"
   ],
   "follow_ups": [
     "Keep operations disabled until shared bindings, server-derived actor/school/requester provenance, reviewed DTO/controller contracts, generated projections and all reader replacements are complete. requestedBy is internal trusted provenance, NOT an arbitrary browser input.",

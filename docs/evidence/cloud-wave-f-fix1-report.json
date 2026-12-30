@@ -92,7 +92,7 @@
       "test": "lms-access-drafts.spec.ts",
       "red": "16 failed",
       "green": "16 passed",
-      "code": "lms/access-grants/lms-access-drafts.service.ts, supabase/migrations/20261223026000_lms_access_drafts.sql"
+      "code": "lms/access-grants/lms-access-drafts.service.ts, supabase/migrations/20261229221800_lms_access_drafts.sql"
     },
     {
       "criterion": "release admission of the 36 lifecycle routes",
@@ -124,12 +124,12 @@
       "test": "docs/evidence/lms-media-version-key-persistence.mjs",
       "red": "Missing expected rejection",
       "green": "PASS: a second row of one chain version is refused",
-      "code": "supabase/migrations/20261223026001_lms_media_version_key.sql, schema.prisma"
+      "code": "supabase/migrations/20261229221900_lms_media_version_key.sql, schema.prisma"
     }
   ],
   "design_choices": [
     "F1: drafting uses the same three POST routes (no draftId drafts, draftId publishes), so no new route or catalogue entry. A drafter needs current staff authority, as for governed records. The draft is immutable and read in its own school-locked transaction before the decision transaction.",
-    "F1: a new append-only table lms_access_drafts (additive migration 20261223026000; no existing row changes).",
+    "F1: a new append-only table lms_access_drafts (additive migration 20261229221800; no existing row changes).",
     "F3: two full copies of the source chain rather than one combined statement, because the existing test expects two statements; a test refuses any difference between them.",
     "F4: reads that decide something refuse over a ceiling with the existing VALIDATION.COLLECTION.TOO_LARGE (session rows 10,000; versions 1,000; reader batches per session 1,000; sessions per batch 100, the DTO cap). Nothing truncates. QR signals are capped per session, so a session with more than 10,000 QR signals refuses further QR reads.",
     "F4: an NFC batch loads only the cards it tapped (at most 100) instead of every card of the school.",
@@ -217,7 +217,7 @@
       "change": "add a decider case (or a guard) per controller named in census_undecided_deciders; CATALOGUED_TENANT_ROUTES 119 to 183"
     },
     {
-      "for": "before applying migration 20261223026001",
+      "for": "before applying migration 20261229221900",
       "change": "confirm no duplicates: SELECT tenant_id, organization_id, material_id, profile_id, version_no FROM public.lms_media_representations GROUP BY 1,2,3,4,5 HAVING count(*) > 1"
     }
   ],

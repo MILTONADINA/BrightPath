@@ -37,7 +37,7 @@
     {"commit": "e14b625468", "subject": "test(portal): wave-2 list 4 replaces render-only tautologies with real assertions", "reason": "marked + but not this work: portal test rewrite; touches no tertiary file"}
   ],
   "conflicts": [],
-  "migrations": "The eight migrations (20261222102000 to 20261223200200) all sort after the batch's last one (20261222091000). None renamed.",
+  "migrations": "The eight migrations (20261229220700 to 20261229222200) all sort after the batch's last one (20261222091000). None renamed.",
   "files_outside": [
     {"file": "docs/architecture/ADR/ADR-DRAFT-TERTIARY-ATTENDANCE-AGGREGATE.md", "reason": "outside the brief's lane list but part of this work (status DRAFT); not on the batch before; the decision test reads it"}
   ],

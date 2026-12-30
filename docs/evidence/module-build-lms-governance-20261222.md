@@ -27,7 +27,7 @@ The decision page's Q1, Q2 and Q7 and standing answers A1-A4 supply the mechanis
 - lms-governance-store.port.ts and lms-governance-store.service.ts: tenant-plus-school queries, compare-and-set, unique-key race resolution, transaction-local audit and no update/delete API.
 - lms-governance.module.ts: exports service, imports existing PrismaModule, default external bindings deny; deliberately not registered outside the lane.
 - schema.prisma: additive lms_governance_versions model only.
-- 20261222161000_lms_governance_versions.sql: additive table, scoped FK, unique intent/version constraints, closed family/state/operation checks, effective window, no-self-approval backstop, RLS and deny-direct policy, SELECT/INSERT-only service role, UPDATE/DELETE/TRUNCATE history guards. No existing migration was changed.
+- 20261229220800_lms_governance_versions.sql: additive table, scoped FK, unique intent/version constraints, closed family/state/operation checks, effective window, no-self-approval backstop, RLS and deny-direct policy, SELECT/INSERT-only service role, UPDATE/DELETE/TRUNCATE history guards. No existing migration was changed.
 
 All relative source/test paths above are under backend/src/lms/governance/ unless stated otherwise.
 
@@ -158,7 +158,7 @@ ports:
 - LMS_GOVERNANCE_STORAGE / TransferPolicyPort.maxBytesFor: exact tenant/school/profile/category storage limit required; default null.
 
 migrations:
-- supabase/migrations/20261222161000_lms_governance_versions.sql
+- supabase/migrations/20261229220800_lms_governance_versions.sql
 
 follow_ups:
 - Register/bind/wire the above and add HTTP/DTO/client round-trip and visible screen proofs in their owned lanes.

@@ -76,7 +76,7 @@
     "Carried from round 1, not re-run this round: migration RLS control-plane allowlist (platform_record_drafts, platform_record_publications)",
     "domain-persistence registry (two content columns, two tenantless platform tables)",
     "migration review STATE registry (webhook_retention_policies entry)",
-    "restore notes of 20261110124412 and 20261110124433 (add 20261223002501)",
+    "restore notes of 20261110124412 and 20261110124433 (add 20261229221700)",
     "backend/operation-catalogue.json regeneration"
   ],
   "not_done": [

@@ -71,7 +71,7 @@
       "red": "lms-source-custody-runner.mjs --drop-guards: 'AssertionError [ERR_ASSERTION]: Missing expected rejection: governance source reference was not refused'",
       "green": "Tests: 1 passed, 1 total; LMS_CUSTODY_HELD for governance source reference and removal, access policy rewrite and removal, measurement rewrite and removal",
       "not_proven": "The only trigger on course_materials in any migration is course_materials_source_guard, which only stops source_kind being cleared. With a published publication-version row present, the database does NOT retain a published material's source:'LMS_CUSTODY_GAP published material source rewrite rows=1' and 'LMS_CUSTODY_GAP published material removal rows=1'. A governance source_ref names no stored source row. lms_discussion_policy_versions, lms_completion_evidence and lms_media_representations have no immutability trigger (only a version-number bump on two of them).",
-      "code": "existing migrations 20261222161000, 20261222162000, 20261110124430; no code change"
+      "code": "existing migrations 20261229220800, 20261229220900, 20261110124430; no code change"
     },
     {
       "criterion": "AC4",

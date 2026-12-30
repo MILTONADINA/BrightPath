@@ -14,9 +14,9 @@
     "plus the commit that carries this report"
   ],
   "new_migrations": [
-    "supabase/migrations/20261223200000_tertiary_attendance_grant_lifecycle.sql",
-    "supabase/migrations/20261223200100_tertiary_attendance_rule_lifecycle.sql",
-    "supabase/migrations/20261223200200_tertiary_engagement_indicator_computation.sql"
+    "supabase/migrations/20261229222000_tertiary_attendance_grant_lifecycle.sql",
+    "supabase/migrations/20261229222100_tertiary_attendance_rule_lifecycle.sql",
+    "supabase/migrations/20261229222200_tertiary_engagement_indicator_computation.sql"
   ],
   "clauses_written": "features/feature-85: subsection 'Supporting record lifecycles of the attendance decision tables' (SL-GRANT, SL-RULE, SL-ENGAGE); no new requirement or invariant id. feature-86 is outside the lane",
   "spec_map": [

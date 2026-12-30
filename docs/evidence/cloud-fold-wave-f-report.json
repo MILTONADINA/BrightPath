@@ -157,7 +157,7 @@
     "Merge origin/dev. Three conflicts previewed at 76dd5762a5: approver-grants-ending.helper.ts (take dev's file whole; it replaces F5), release-catalogue.entries.ts (keep both added lines), backend/operation-catalogue.json (regenerate).",
     "After the merge run ci-local-gates sections [36], [43], [44], both subgates, the catalogue check and the openapi freshness check.",
     "Regenerate packages/** and scripts/wire-contract-inventory.json.",
-    "The fix1 report's other owner_must_add entries stand: the dto-authority-fields baseline, the G3.3 census cases, the duplicate check before migration 20261223026001, and the route to read a pending access draft."
+    "The fix1 report's other owner_must_add entries stand: the dto-authority-fields baseline, the G3.3 census cases, the duplicate check before migration 20261229221900, and the route to read a pending access draft."
   ],
   "gates_on_head": {
     "unbounded_queries": "PASS: 8435 backend files, 1726 findMany calls, zero unbounded",

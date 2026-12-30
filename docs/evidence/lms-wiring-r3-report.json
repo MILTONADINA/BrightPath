@@ -1,6 +1,6 @@
 {
   "verdict": "PARTIAL",
-  "first_line": "OUT-OF-LANE: edited features/feature-66, -67, -69 (engineering sub-clauses, spec first); still needed: approver-grants families (lms.discussion_holds, lms.discussion_retention, lms.offline_quiz_proofs), release catalogue and G5.5 census pins, operation-catalogue.json, OpenAPI and client projections, crypto inventory, restore-path notes in 20261222161000 and 20261222162000",
+  "first_line": "OUT-OF-LANE: edited features/feature-66, -67, -69 (engineering sub-clauses, spec first); still needed: approver-grants families (lms.discussion_holds, lms.discussion_retention, lms.offline_quiz_proofs), release catalogue and G5.5 census pins, operation-catalogue.json, OpenAPI and client projections, crypto inventory, restore-path notes in 20261229220800 and 20261229220900",
   "cto_please_check": "Round 1 (0543cc87ad, reviewed and kept) had left backend/src/common/graph-lms-discussion-unlocking-policy-helper.spec.ts BP-BLUEPRINT-0662-AC-001 red: its veto in lms-prerequisite-graph.helper.ts stopped any override from correcting a revocation. This round removed the veto from the helper and moved the rule to lms-unlocking-state.service.ts: an override selecting an earlier version is dropped only when the later revocation was recorded after it. An override recorded after the revocation now unlocks (FR-014.a), which round 1 forbade.",
   "base_commit": "e7800c1f80",
   "commits": [
@@ -13,8 +13,8 @@
     "J184, J185 and J187 landed together in ea9edffae2 (one shared ledger), not one commit each"
   ],
   "new_migrations": [
-    "supabase/migrations/20261222235000_lms_published_source_custody.sql",
-    "supabase/migrations/20261222235100_lms_governed_records.sql"
+    "supabase/migrations/20261229221400_lms_published_source_custody.sql",
+    "supabase/migrations/20261229221500_lms_governed_records.sql"
   ],
   "audit_ids": {
     "J184": "Coded end to end (ledger, draft, publish, projection into lms_discussion_holds, reads, routes, purge refusal). NOT FULLY CODED for use: the issuer's closed list has no 'lms.discussion_holds' family, so real publication and reads refuse APPROVER_FAMILY_UNKNOWN. No screen. Trace before building: no production writer.",
@@ -61,7 +61,7 @@
       "test": "backend/src/lms/lms-source-custody.repo-contract.test.ts :: retains referenced LMS sources and refuses a revoked grant through real Prisma SQL (in-process PostgreSQL, 740-migration chain)",
       "red": "node src/lms/lms-source-custody-runner.mjs --drop-custody: AssertionError [ERR_ASSERTION]: Missing expected rejection: published material source rewrite was not refused",
       "green": "Tests: 1 passed, 1 total; LMS_CUSTODY_HELD published material source rewrite, removal, object swap, truncate; LMS_CUSTODY_ALLOWS withdrawal, draft discard, uploader reference change, school removal cascade",
-      "code": "supabase/migrations/20261222235000_lms_published_source_custody.sql"
+      "code": "supabase/migrations/20261229221400_lms_published_source_custody.sql"
     },
     {
       "criterion": "AC2",
@@ -77,7 +77,7 @@
       "test": "governed-records/lms-governed-records.spec.ts, lms-governed-routes.spec.ts, lms-discussion-retention-governed.spec.ts, lms-offline-quiz.service.spec.ts",
       "red": "Executor before its change: Tests: 2 failed, 1 passed, 3 total. Quiz reader before its change: Tests: 1 failed, 4 passed, 5 total. Mutants: two-person check removed: 1 failed; named-approver call removed: 1 failed. Honest limit: the lifecycle specs were written before the lifecycle code but first run after it.",
       "green": "Tests: 29 passed (governed-records); persistence: LMS_GOVERNED_WRITES purge completed=1 excepted=hold, hold released, proof recorded withdrawn recorded, service_role grants",
-      "code": "backend/src/lms/governed-records/**, lms-discussion-retention.service.ts, lms-offline-quiz.service.ts, migration 20261222235100"
+      "code": "backend/src/lms/governed-records/**, lms-discussion-retention.service.ts, lms-offline-quiz.service.ts, migration 20261229221500"
     },
     {
       "criterion": "AC4",
@@ -118,7 +118,7 @@
   "red_checks_left": [
     "release-operation-disabled.census.G5.5: 3 tests, expected for uncatalogued routes.",
     "Fixed this round (was this branch's own red from round 1): graph-lms-discussion-unlocking-policy-helper.spec.ts BP-BLUEPRINT-0662-AC-001, line 420 Expected true Received false; now passing with the unlock specs (12 suites, 167 tests). Removing the new stale-override filter fails 2 tests in lms-completion-reader-wiring.spec.ts.",
-    "check-migration-review.mjs: RESTORE_PATH_MISSING for four tables of 20261222161000 and 20261222162000 (joined before this round, committed, not editable). Neither new migration is listed.",
+    "check-migration-review.mjs: RESTORE_PATH_MISSING for four tables of 20261229220800 and 20261229220900 (joined before this round, committed, not editable). Neither new migration is listed.",
     "generate-operation-catalogue.mjs --check: STALE.",
     "k14-reconciliation-freshness: 2 tests report CHECK DRIFT, as in round 2. This round changed nothing under docs/product; not executed on a base checkout.",
     "security-inventories.mjs --check: crypto-inventory.json stale (round 1 showed it stale on the base)."

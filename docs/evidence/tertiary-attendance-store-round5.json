@@ -16,7 +16,7 @@
       "already_built_by": "d93a084c2e",
       "confirmed_at": [
         "backend/prisma/schema.prisma:29549",
-        "supabase/migrations/20261222102000_tertiary_attendance_store.sql:10"
+        "supabase/migrations/20261229220700_tertiary_attendance_store.sql:10"
       ],
       "changed": "Skipped prior schema foundation. No Prisma schema or migration changed. Existing migration byte identity retained."
     },

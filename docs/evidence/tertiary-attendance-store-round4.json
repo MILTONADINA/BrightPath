@@ -42,7 +42,7 @@
   ],
   "files": [
     "backend/prisma/schema.prisma",
-    "supabase/migrations/20261222102000_tertiary_attendance_store.sql",
+    "supabase/migrations/20261229220700_tertiary_attendance_store.sql",
     "docs/evidence/tertiary-attendance-store-persistence.mjs",
     "docs/evidence/tertiary-attendance-store-round4.json"
   ],
@@ -146,7 +146,7 @@
         {
           "phase": "initial",
           "result_line": "FAIL: migration review (FR-007 / FR-015)",
-          "last_line": "  20261222102000_tertiary_attendance_store.sql: course_attendance_receipts: HISTORY_NOT_APPEND_ONLY - financial history needs raising BEFORE UPDATE OR DELETE and BEFORE TRUNCATE triggers or a superseding-version column",
+          "last_line": "  20261229220700_tertiary_attendance_store.sql: course_attendance_receipts: HISTORY_NOT_APPEND_ONLY - financial history needs raising BEFORE UPDATE OR DELETE and BEFORE TRUNCATE triggers or a superseding-version column",
           "exit_code": 1
         },
         {

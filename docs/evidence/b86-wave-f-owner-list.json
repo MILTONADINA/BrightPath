@@ -12,7 +12,7 @@
       "persistence_contract_registrations": "platform_record_drafts and platform_record_publications as tenantless platform tables",
       "json_column_registrations": "platform_record_drafts.content, school_record_drafts.content",
       "migration_review": "delete the webhook_retention_policies STATE entry (now append-only) and re-pin",
-      "restore_notes": "20261110124412 and 20261110124433 must list 20261223002501 (check-restore-note-dependencies.mjs --write)"
+      "restore_notes": "20261110124412 and 20261110124433 must list 20261229221700 (check-restore-note-dependencies.mjs --write)"
     },
     {
       "branch": "LMS wiring round 4 (32f381f907)",

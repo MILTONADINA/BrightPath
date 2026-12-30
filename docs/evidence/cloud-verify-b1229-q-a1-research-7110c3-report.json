@@ -2,9 +2,9 @@
   "verdict": "FIX",
   "head": "7110c386d1",
   "answers": {
-    "1": "No. Every new route sits behind SupabaseGuard and RolesGuard with no role declared, so only the stored school grant opens it (backend/src/auth/roles.guard.ts:135-149, backend/src/auth/role-grants/school-grant-door.helper.ts:38-77). Services predicate tenant and school (backend/src/university/examination-policies/policy-lifecycle.helper.ts:11-26, backend/src/university/panels/research-governance-query.service.ts:24-99). Publish, withdraw and record also require a named approver (backend/src/university/university-research-named-approver.helper.ts:22-46).",
+    "1": "No. Every new route sits behind SupabaseGuard and RolesGuard with no role declared, so only the stored school grant opens it (backend/src/auth/roles.guard.ts:135-149, backend/src/auth/role-grants/school-grant-door.helper.ts:38-77). Services predicate tenant and school (backend/src/university/examination-policies/policy-lifecycle.helper.ts:9-24, backend/src/university/panels/research-governance-query.service.ts:20-82). Publish, withdraw and record also require a named approver (backend/src/university/university-research-named-approver.helper.ts:22-46).",
     "2": "No money. The diff adds no money column or amount handling; 'research.grant.issue' is a data-access capability.",
-    "3": "The second person is enforced: policy publish and withdraw (policy-lifecycle.helper.ts:60-78), the publish trigger (supabase/migrations/20261222152000_research_policy_publication_events.sql), actor differs from subject on decisions (research-governance-authority.helper.ts:22-25, CHECK in 20261222151000). One state rule on ending and revocation is not met: finding M2.",
+    "3": "The second person is enforced: policy publish and withdraw (policy-lifecycle.helper.ts:53-71), the publish trigger (supabase/migrations/20261222152000_research_policy_publication_events.sql), actor differs from subject on decisions (research-governance-authority.helper.ts:22-25, CHECK in 20261222151000). One state rule on ending and revocation is not met: finding M2.",
     "4": "No secret found. One stand-in in a required check: finding M1."
   },
   "findings": [
@@ -20,11 +20,11 @@
     {
       "id": "M2",
       "severity": "MEDIUM",
-      "title": "FR-031 says a recorded ending or revocation stops the authority on the next request. The service accepts only an effective time at or after the server clock and accepts later times, the authority reads honour an ending only from that time, and each base takes one ending. An accepted later-dated ending therefore leaves the authority in force and cannot be replaced through the product; for a row recorded outside the ledger the date has no upper bound.",
+      "title": "FR-031 says a recorded ending or revocation stops the authority on the next request; on this head it does not have to, and a recorded ending cannot be replaced.",
       "where": [
-        "backend/src/university/panels/research-governance.service.ts:78-82",
+        "backend/src/university/panels/research-governance.service.ts:76-80",
         "backend/src/university/panels/research-governance-write.helper.ts:45-90",
-        "backend/src/university/panels/research-governance-read.helper.ts:11-30",
+        "backend/src/university/panels/research-governance-read.helper.ts:25",
         "supabase/migrations/20261222151100_research_governance_out_of_ledger_endings.sql"
       ]
     },
@@ -32,7 +32,9 @@
       "id": "L1",
       "severity": "LOW",
       "title": "A publication scheduled for later is the head: the version in force before it cannot be withdrawn, and no earlier-dated version can follow, until that date.",
-      "where": ["backend/src/university/examination-policies/policy-lifecycle.helper.ts:44-70"]
+      "where": [
+        "backend/src/university/examination-policies/policy-lifecycle.helper.ts:44-70"
+      ]
     },
     {
       "id": "L2",
@@ -47,13 +49,17 @@
       "id": "L3",
       "severity": "LOW",
       "title": "research_policy_events has no TRUNCATE guard; the decisions table has one.",
-      "where": ["supabase/migrations/20261222152000_research_policy_publication_events.sql"]
+      "where": [
+        "supabase/migrations/20261222152000_research_policy_publication_events.sql"
+      ]
     },
     {
       "id": "L4",
       "severity": "LOW",
-      "title": "No test on this head pins the release-restricted refusal for the 13 new operations (rules, BM-242 paragraph).",
-      "where": ["backend/src/release-catalogue/release-list-cites-registered-rows.repo-contract.test.ts:284-376"]
+      "title": "The named-approver helper builds the shared approver service with a request holding only the tenant, so that service's own impersonation refusal cannot apply here. All three new controllers refuse impersonation first, so this is defence in depth only.",
+      "where": [
+        "backend/src/university/university-research-named-approver.helper.ts:27-29"
+      ]
     },
     {
       "id": "JOIN1",

@@ -1,0 +1,40 @@
+{
+  "verdict": "ACCEPT",
+  "verdict_reading": "The repair says PARTIAL. ACCEPT covers only what it claims; findings 1 and the rest of finding 2 stay OPEN and the head is not to be called built.",
+  "head": "fd5bb9a4364d9e27f92c7d7096dd6d144895680d",
+  "verdict_answered": "docs/evidence/cloud-verify-auto-fold-wave-f-report.json (FIX, three MEDIUM, no HIGH) on feature/cloud-verify-auto-fold-wave-f-20261222",
+  "criteria": [
+    "Finding 1 (no real-route or grant-only holder proof): STILL OPEN, as claimed. The flag source is deny-all (tertiary-attendance-admission.service.ts:50) and TERTIARY_ATTENDANCE_GRANTS is empty (common/capabilities/tertiary-attendance.capabilities.ts:25-27), so no stored holder can be admitted.",
+    "Finding 2, supersession half: CLOSED. A publication that would hide another lecturer's current assignment is refused before the first write (tertiary-attendance-prisma-publication.helper.ts:201; prisma-lecturer.helper.ts:56).",
+    "Finding 2, rest: STILL OPEN, as claimed. A two-lecturer timetable cannot be published and a timetabler cannot draft or publish (sessions-flow.helper.ts:387,439).",
+    "Finding 3, correction: CLOSED. Rechecked with FOR SHARE inside the transaction before write or replay (prisma-history.helper.ts:170-178; prisma-access.helper.ts:72).",
+    "Finding 3, NFC batch: CLOSED. Rechecked before the receipt and the write (prisma-nfc.helper.ts:112-113); appendNfcReconciliation delegates here and its one caller applies the same rule first (evidence-write.helper.ts:109).",
+    "Finding 3, publication: CLOSED. The publisher's assignments are locked before receipt replay or write (prisma-publication.helper.ts:151; prisma-lecturer.helper.ts:41).",
+    "Claim, spec tests: REPRODUCED. lecturer-in-transaction 5, lecturer-binding 9, prisma-history 24, prisma-nfc 10, prisma-authority 30, prisma-publication 9, evidence-wiring 16, evidence.service 5, sessions-wiring 28, store.port 29, prisma-store 38, requirement-row-proof 20, error-contract-wave-f 159: all passed.",
+    "Claim, F6 and F5: fr-016-report-rows 6 and messages-sanitized-send 6 passed. approver-grants has no diff against dev (F5 replaced by dev's file); approver-grants-ending.spec.ts 12 passed.",
+    "Claim, type check: REPRODUCED. backend tsc --noEmit --incremental false exit 0.",
+    "Claim, checks: REPRODUCED. Catalogue check count=3422 unclassified=67; openapi freshness PASS; unbounded-queries PASS (8663 files, 1776 findMany, zero unbounded); god-files PASS (8374 files).",
+    "Claim, ratchets: REPRODUCED. [36] PASS, [43] PASS (0/0/0 unapplied), [44] PASS on both checkers. The INV-VERIFY-024-CLASS line on error-contract-wave-f.spec.ts:1 is the gate's own marker with a stated reason.",
+    "Claim, merges of dev: union holds against merge base 484bfc1aa3: no Prisma model, release-catalogue operation id in release-catalogue.entries.ts, operation-catalogue row or app module of dev is missing from the head.",
+    "Claim, changed assertions: acceptable. History, authority and publication doubles answer the new locked read; 'someone-else' replay now expects CAPABILITY.REQUIRED and the version conflict is kept with a changed intent (prisma-publication.helper.spec.ts:163-177). See follow_ups for the lost branch.",
+    "Tenant and school: the new reads predicate tenant_id and organization_id on assignment and staff, plus ended_at and deleted_at (prisma-access.helper.ts:72-95; prisma-lecturer.helper.ts:28-36). No boundary crossing found in the repair.",
+    "Permission and sign-in: the repair commits add refusals only. Admission service and controllers of feature 85 are not changed against dev. A scan of removed product lines found two tenant-predicate sites, both refactored with the predicate kept (files-storage-gc.helper.ts, lms-discussion-retention.service.ts). Every controller file added against dev declares UseGuards and SupabaseGuard (file-level text check only).",
+    "Admitting cases over the real route with access_grants only: NONE EXIST. Six points 1, 2 and 4 are false for draft, publish, correct, NFC batch and both biometric routes; 3 and 5 have no screen; 6 is not verified."
+  ],
+  "findings": [],
+  "follow_ups": [
+    "LOW: prisma-publication.helper.spec.ts no longer reaches the receipt actor_id mismatch branch; 'someone-else' is refused earlier.",
+    "LOW: the control in lecturer-in-transaction.spec.ts:201 asserts only that the error is not the refusal, so any other failure passes it.",
+    "LOW: the draft write does not recheck in its transaction (declared; publication rechecks). The biometric writes do not either; unreachable while FR-009 prerequisites are unapproved.",
+    "LOW/owner question: if another lecturer's assignment in the live publication has ended, a publication may drop those sessions for learners. The spec clause allows it.",
+    "LOW: the earlier verdict's two other LOWs (replay after the assignment ends; no red for the final biometric tests) are not addressed."
+  ],
+  "not_done": [
+    "Finding 1 and the open half of finding 2.",
+    "The red lines in the repair report were not reproduced (that needs reverting code; no mutants under the owner order).",
+    "The new SQL, including FOR SHARE, has not run against a database. No real-route test.",
+    "Earlier wave-f rounds that make up most of the diff against dev were not reviewed.",
+    "origin/dev is now f6c29506a5, past the merge base 484bfc1aa3; not merged, as the brief says.",
+    "packages/** and scripts/wire-contract-inventory.json freshness not checked."
+  ]
+}

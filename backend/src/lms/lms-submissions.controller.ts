@@ -45,10 +45,7 @@ import { requireIdempotencyKey } from './lms-idempotency-header.helper';
 import { OwnActNotImpersonatedGuard } from './request-school-capability.helper';
 
 /**
- * LmsSubmissionsController — the learner side of the assignment model. Student, tenant and
- * school come from the principal, never the client. Submit returns the original receipt
- * on a replay; attempt creation and withdrawal need their exact capability
- * (feature 65 FR-009).
+ * Learner side of the assignment model; tenant, school and student come from the principal.
  */
 @ApiTags('LMS')
 @ApiBearerAuth('supabase-jwt')

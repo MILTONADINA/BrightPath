@@ -1,0 +1,62 @@
+{
+  "verdict": "ACCEPT",
+  "head": "e57d6aa57f",
+  "base_compared": "git diff origin/dev...HEAD, merge base 4146089a4c",
+  "scope_note": "ACCEPT covers the four security questions only. It is not a statement that the nine wave-l items are delivered: the branch's own repair report is PARTIAL and lists them as blocked on owner decisions. The branch adds no route and no caller of the publication service.",
+  "answers": {
+    "1": "No path found. Every command refuses an actorId that is not the signed-in subject (backend/src/platform/catalogue-publication-actor.helper.ts; catalogue-publication.service.ts:60-90; the principal sets sub at backend/src/auth/supabase.strategy.ts:285). School-scoped sources are read inside the session tenant (catalogue-publication-source.helper.ts:183,241; catalogue-publication.helper.ts:35; catalogue-publication.service.ts:78). The school is checked by the stored nomination, resolved with the session tenant and refused under support access (backend/src/approver-grants/named-approver.service.ts:71-106), for reviewer and author again at publish (catalogue-publication.helper.ts:39-52). Platform families are refused for everyone (catalogue-named-review.helper.ts:32). The new tables deny anon and authenticated by RLS and revoke direct grants (supabase/migrations/20261222192000:48-52, 20261222192001:61-68).",
+    "2": "No money amount is read, written or computed. plan_entitlements limits are integer counts (catalogue-publication-validation.helper.ts). Commercial families cannot be staged, decided or loaded from the database source (catalogue-publication-source.helper.ts:105,229-233), the database CHECK on sources excludes them (20261222192001), and PriceListPublicationSource is bound nowhere. Existing plan or map rows are never overwritten (catalogue-publication-write.helper.ts).",
+    "3": "No skip found. The author cannot review or revoke their own source (catalogue-publication-source.helper.ts:188; validation.helper.ts:125; CHECK at 20261222192000:34 and 20261222192001:44). Revoked is terminal and revocation requires an earlier review (source.helper.ts:199). Publication requires the latest decision to be reviewed, read under the same source lock (source.helper.ts:236-246). Publication rows and decisions are append-only by trigger.",
+    "4": "No secret found by pattern search of the diff; the literals found are dummy test values. No stand-in in production code: the unbound defaults refuse. No existing test, gate or baseline is changed. The platform-audit-jobs change moves the same query and 100-row cap into a helper."
+  },
+  "findings": [
+    {
+      "severity": "LOW",
+      "title": "V1: the mapping subject check does not exclude soft-deleted student or staff records",
+      "file": "backend/src/platform/catalogue-publication-write.helper.ts:18-23"
+    },
+    {
+      "severity": "LOW",
+      "title": "V2: the source key is unique across tenants, so a school-family write can answer a conflict that depends on another tenant's key; no route at this head",
+      "file": "backend/src/platform/catalogue-publication-source.helper.ts:154-159; supabase/migrations/20261222192001_governed_catalogue_sources.sql:19; supabase/migrations/20261222192000_governed_catalogue_publications.sql:44"
+    },
+    {
+      "severity": "LOW",
+      "title": "V3: revoking a source after publication does not end or withdraw the rows already projected (for example an identifier mapping)",
+      "file": "backend/src/platform/catalogue-publication-source.helper.ts:169-226"
+    },
+    {
+      "severity": "LOW",
+      "title": "V4: no family can complete a publication in real wiring (no platform reviewer, no video-evidence approver family, mappings need a platform connection publication). This refuses, it does not admit; the branch discloses it as blocked",
+      "file": "backend/src/platform/catalogue-named-review.helper.ts:16-33; backend/src/platform/catalogue-publication-write.helper.ts (identifier_mappings case); docs/evidence/cloud-reports/b1229-fix-routes-wave-l-report.json"
+    },
+    {
+      "severity": "LOW",
+      "title": "V5: the publication binding spec gets school membership from seeded user_roles rows and the branch reports do not name it a role-label case; the grant-only case is not shown",
+      "file": "backend/src/approver-grants/approver-grants.spec-helper.ts:146; backend/src/wiring/wave-l.publication-binding.spec.ts"
+    },
+    {
+      "severity": "LOW",
+      "title": "V6: the two migration versions sort before newer dev migrations and no wave-l report found by search says they are provisional; rename at the final join",
+      "file": "supabase/migrations/20261222192000_governed_catalogue_publications.sql; supabase/migrations/20261222192001_governed_catalogue_sources.sql"
+    }
+  ],
+  "tests_run": {
+    "backend/src/platform/catalogue-publication.spec.ts": "38 passed, 38 total",
+    "backend/src/platform/catalogue-publication-source.spec.ts": "22 passed, 22 total",
+    "backend/src/platform/provider-auth-audit-reader.helper.spec.ts": "9 passed, 9 total",
+    "backend/src/wiring/wave-l.publication-binding.spec.ts": "33 passed, 33 total",
+    "backend/src/wiring/wave-l.routes.spec.ts": "6 passed, 6 total",
+    "backend/src/wiring/wave-l.app-registration.spec.ts": "1 passed, 1 total",
+    "backend/src/wiring/wave-l.wiring.module.spec.ts": "1 passed, 1 total",
+    "backend/src/wiring/wave-l.fragment.repo-contract.test.ts": "2 passed, 2 total",
+    "backend/src/wiring/wave-l.criteria-map.repo-contract.test.ts": "3 passed, 3 total"
+  },
+  "not_done": [
+    "The persistence proofs (docs/evidence/*.test.mjs) were not run. The jest specs run against in-memory fakes, so the SQL predicates and migration constraints were judged by reading only.",
+    "The test files and spec helpers were run and searched, not reviewed line by line.",
+    "The criteria map, the module-build documents and the coverage script under docs/evidence were not reviewed.",
+    "Existing readers of the projected tables were not traced.",
+    "No type check, gate section or quality subgate was run (quick brief)."
+  ]
+}

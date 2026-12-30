@@ -1,4 +1,5 @@
-import { existsSync, readFileSync } from 'node:fs';
+// INV-VERIFY-024-CLASS: Walks every test file under backend/src and docs/evidence and checks each cited criterion test exists by name.
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 /** AC6: the wave l criteria map names every item, and every test it cites is
@@ -16,6 +17,14 @@ const ITEMS = [
   'J195',
   'J197',
 ];
+
+const corpus = new Set(
+  ['backend/src', 'docs/evidence'].flatMap((folder) =>
+    readdirSync(join(ROOT, folder), { recursive: true, encoding: 'utf8' })
+      .filter((file) => /\.(spec|test)\.(ts|mjs)$/.test(file))
+      .map((file) => `${folder}/${file}`),
+  ),
+);
 
 interface Entry {
   item: string;
@@ -65,8 +74,7 @@ function problems(map: unknown): string[] {
     if (entry.test.length === 0 && entry.missing.length === 0)
       found.push(`${entry.item}: no test and nothing declared missing`);
     for (const { file, name } of entry.test)
-      if (!existsSync(join(ROOT, file)))
-        found.push(`${entry.item}: no test file ${file}`);
+      if (!corpus.has(file)) found.push(`${entry.item}: no test file ${file}`);
       else if (!readFileSync(join(ROOT, file), 'utf8').includes(name))
         found.push(`${entry.item}: no test named ${name}`);
     for (const reference of entry.code)

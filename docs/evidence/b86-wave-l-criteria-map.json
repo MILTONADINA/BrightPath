@@ -84,7 +84,7 @@
       },
       {
         "file": "backend/src/wiring/wave-l.publication-binding.spec.ts",
-        "name": "refuses the platform-reviewer family %s: no reviewer source exists"
+        "name": "refuses the platform-reviewer family %s to a person without a reviewer source"
       }
     ],
     "code": [
@@ -129,15 +129,35 @@
       },
       {
         "file": "backend/src/wiring/wave-l.publication-binding.spec.ts",
-        "name": "refuses the platform-reviewer family %s: no reviewer source exists"
+        "name": "refuses the platform-reviewer family %s to a person without a reviewer source"
+      },
+      {
+        "file": "backend/src/export/provider-data-exchange-catalogue.routes.spec.ts",
+        "name": "AC-011-1 two grant holders publish a connection with its evidence"
+      },
+      {
+        "file": "backend/src/export/provider-data-exchange-catalogue.routes.spec.ts",
+        "name": "AC-011-2 refuses %s"
+      },
+      {
+        "file": "backend/src/export/provider-data-exchange-catalogue.routes.spec.ts",
+        "name": "AC-011-2 refuses the author as reviewer"
+      },
+      {
+        "file": "backend/src/export/provider-data-exchange-catalogue.routes.spec.ts",
+        "name": "AC-011-3 revoking the source leaves the connection a candidate"
       }
     ],
     "code": [
       "backend/src/platform/catalogue-publication-write.helper.ts:71",
-      "backend/src/platform/catalogue-named-review.helper.ts:32"
+      "backend/src/platform/catalogue-named-review.helper.ts:32",
+      "backend/src/export/provider-data-exchange-platform-catalogue.controller.ts:53",
+      "backend/src/export/provider-data-exchange-catalogue-lifecycle.helper.ts:76"
     ],
     "missing": [
-      "no platform catalogue reviewer source exists, so no source can be staged or published"
+      "no portal screen or way in",
+      "published evidence cannot be amended after first publication",
+      "not proved against real PostgreSQL"
     ]
   },
   {
@@ -151,15 +171,26 @@
       },
       {
         "file": "backend/src/wiring/wave-l.publication-binding.spec.ts",
-        "name": "refuses the platform-reviewer family %s: no reviewer source exists"
+        "name": "refuses the platform-reviewer family %s to a person without a reviewer source"
+      },
+      {
+        "file": "backend/src/export/provider-data-exchange-catalogue.routes.spec.ts",
+        "name": "AC-012-1 publishes a draft that its reviewer activates"
+      },
+      {
+        "file": "backend/src/export/provider-data-exchange-catalogue.routes.spec.ts",
+        "name": "AC-012-2 refuses the author, then withdraws and never reactivates"
       }
     ],
     "code": [
       "backend/src/platform/catalogue-publication-write.helper.ts:81",
-      "backend/src/platform/catalogue-named-review.helper.ts:32"
+      "backend/src/platform/catalogue-named-review.helper.ts:32",
+      "backend/src/export/provider-data-exchange-platform-catalogue.controller.ts:74",
+      "backend/src/export/provider-data-exchange-catalogue-lifecycle.helper.ts:125"
     ],
     "missing": [
-      "no platform catalogue reviewer source exists, so no source can be staged or published"
+      "no portal screen or way in",
+      "not proved against real PostgreSQL"
     ]
   },
   {
@@ -222,6 +253,22 @@
       {
         "file": "docs/evidence/cloud-wave-l-fix1-persistence.test.mjs",
         "name": "wave l publication refusals on the real schema"
+      },
+      {
+        "file": "backend/src/export/provider-data-exchange-catalogue.routes.spec.ts",
+        "name": "AC-013-1 two named approvers write a mapping in the session tenant and path school"
+      },
+      {
+        "file": "backend/src/export/provider-data-exchange-catalogue.routes.spec.ts",
+        "name": "AC-013-2 refuses %s"
+      },
+      {
+        "file": "backend/src/export/provider-data-exchange-catalogue.routes.spec.ts",
+        "name": "AC-013-3 ends a mapping only with its last day, and never extends it"
+      },
+      {
+        "file": "backend/src/export/provider-data-exchange-catalogue.routes.spec.ts",
+        "name": "AC-014-1 reads a source with its decision and publication, one school only"
       }
     ],
     "code": [
@@ -231,11 +278,13 @@
       "backend/src/platform/catalogue-publication-write.helper.ts:94",
       "backend/src/platform/catalogue-publication-actor.helper.ts:15",
       "backend/src/platform/catalogue-publication.service.ts:60",
-      "backend/src/platform/catalogue-publication-write.helper.ts:12"
+      "backend/src/platform/catalogue-publication-write.helper.ts:12",
+      "backend/src/export/provider-data-exchange-mapping-catalogue.controller.ts:58",
+      "backend/src/export/provider-data-exchange-mapping-catalogue.controller.ts:94"
     ],
     "missing": [
-      "no HTTP route, so no production caller can reach the publication yet",
-      "blocked on J193: a mapping publishes only once its connection has a governed publication, and exchange_connections refuses for want of a platform reviewer",
+      "no portal screen or way in",
+      "a school approver admitted by grant only waits for staff admission",
       "no test against real PostgreSQL through the approver adapter"
     ]
   },
@@ -250,7 +299,7 @@
       },
       {
         "file": "backend/src/wiring/wave-l.publication-binding.spec.ts",
-        "name": "refuses the platform-reviewer family %s: no reviewer source exists"
+        "name": "refuses the platform-reviewer family %s to a person without a reviewer source"
       }
     ],
     "code": [

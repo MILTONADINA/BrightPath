@@ -50,7 +50,6 @@ export class ProviderDataExchangePlatformCatalogueController {
   constructor(
     private readonly catalogue: ProviderDataExchangeCatalogueService,
   ) {}
-
   @Post('connections')
   @ProjectedResponse(ExchangeSourceStateDto, { created: true })
   stageConnection(
@@ -66,7 +65,6 @@ export class ProviderDataExchangePlatformCatalogueController {
       schemaAuthorityRef: dto.schema_authority_ref,
       correctionContractRef: dto.correction_contract_ref,
       disclosureContractRef: dto.disclosure_contract_ref,
-      // Unset class fields are not evidence.
       evidence: Object.fromEntries(
         Object.entries(dto.evidence ?? {}).filter(([, ref]) => ref),
       ),

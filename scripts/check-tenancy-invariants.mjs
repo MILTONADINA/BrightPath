@@ -769,7 +769,10 @@ export const TRIAGE_SIZE = 298;
 // (same rows, classes and rationales; no predicate changed). Review:
 // merge-receipts/verifier-dev-ci-reds-d892096b43.json; supervisor ruling 2026-12-23,
 // owner confirms before main.
-export const TRIAGE_SHA256 = '51d580c7d3c30bddc0414e2b181083377d9389533f5c8ad2eb28af527635dcbe';
+// Ledger BM-239: three citations move to the line that holds the same query now
+// (invitation-setup profiles.upsert, organization-init-authz profiles.findUnique and
+// user_roles.findFirst; line numbers only, moved by pull request 1092).
+export const TRIAGE_SHA256 = '912ce39d6a257bd5a2abdf8e62af96dd7b0888d17f70d845ce67fdc2e5231750';
 const MIN_TRIAGE_REASON = 60;
 const TRIAGE_ROW = /^(TENANCY-00[123]\|[^|\n]+\|[^|\n]+\|[^|\n]+) \| ([A-Z_]+) \| (.+)$/;
 const TRIAGE_CITATION = /\b[\w./-]+\.(?:ts|tsx|dart|mjs):\d+\b/;

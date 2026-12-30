@@ -4,6 +4,8 @@ import {
 } from './lms-content.helper';
 import { PrismaService } from '../prisma/prisma.service';
 import { enrolledAudience } from './lms-material-audience.helper';
+import { currentGuardianGrant } from './access-grants/decision-receipt';
+import { guardianChain } from './access-grants/guardian-context';
 
 /** Bounds on the guardian read set (one guardian identity bounds each). */
 const LINK_LIMIT = 500;
@@ -16,6 +18,8 @@ const GRANT_LIMIT = 1000;
  * grant for that learner/material/purpose, and the learner still being in the
  * material's audience. Every failed check yields nothing, so a removed
  * relationship, wrong school, wrong purpose or revoked grant all deny the same way.
+ * The grant row only nominates: the LATEST decision on its chain decides whether
+ * it still applies and with which projection. A row with no decision yields nothing.
  */
 export async function guardianGrantedProjections(
   prisma: PrismaService,
@@ -30,7 +34,7 @@ export async function guardianGrantedProjections(
       enabled: true,
       guardian_reads_enabled: true,
     },
-    select: { organization_id: true },
+    select: { organization_id: true, release_profile_version: true },
     take: 200,
   });
   if (enabledSchools.length === 0) return allowed;
@@ -68,10 +72,34 @@ export async function guardianGrantedProjections(
       organization_id: true,
       class_id: true,
       course_id: true,
+      publication_version_no: true,
     },
     take: GRANT_LIMIT,
   });
   const byId = new Map(materials.map((m) => [m.id, m]));
+  const chainOf = (grant: (typeof grants)[number]) =>
+    guardianChain({
+      materialId: grant.material_id,
+      studentId: grant.student_id,
+      guardianUserId,
+      purpose: grant.purpose,
+    });
+  // One row per chain: its latest decision.
+  const decisions = await prisma.lms_guardian_grant_decisions.findMany({
+    where: {
+      tenant_id: tenantId,
+      organization_id: { in: enabledSchools.map((s) => s.organization_id) },
+      chain_id: { in: grants.map(chainOf) },
+    },
+    orderBy: [
+      { organization_id: 'asc' },
+      { chain_id: 'asc' },
+      { version_no: 'desc' },
+    ],
+    distinct: ['organization_id', 'chain_id'],
+    take: GRANT_LIMIT,
+  });
+  const now = new Date();
   for (const grant of grants) {
     const material = byId.get(grant.material_id);
     if (!material) continue;
@@ -90,6 +118,22 @@ export async function guardianGrantedProjections(
       },
     );
     if (!verdict.ok) continue;
+    const chain = chainOf(grant);
+    const latest = decisions.find(
+      (row) =>
+        row.organization_id === grant.organization_id && row.chain_id === chain,
+    );
+    const current = latest && currentGuardianGrant(latest, now);
+    const profileVersion = enabledSchools.find(
+      (s) => s.organization_id === grant.organization_id,
+    )?.release_profile_version;
+    if (
+      !current ||
+      current.recordRef !== grant.id ||
+      current.target.publicationVersion !== material.publication_version_no ||
+      current.target.releaseProfileVersion !== profileVersion
+    )
+      continue;
     const audience = await enrolledAudience(prisma, tenantId, [
       grant.student_id,
     ]);
@@ -99,7 +143,10 @@ export async function guardianGrantedProjections(
       (material.class_id === null &&
         material.course_id !== null &&
         audience.courseIds.includes(material.course_id));
-    if (inAudience) allowed.set(material.id, verdict.value.projection);
+    if (!inAudience) continue;
+    // Two linked learners may grant one material: keep the wider projection.
+    if (allowed.get(material.id) !== 'content')
+      allowed.set(material.id, current.target.projection);
   }
   return allowed;
 }

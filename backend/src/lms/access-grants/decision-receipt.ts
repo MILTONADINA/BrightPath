@@ -1,4 +1,5 @@
 import { unavailable } from './access-governance';
+import type { GuardianTarget } from './guardian-context';
 
 function record(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -29,6 +30,39 @@ export function activeDecision(
     row.effective_from <= now &&
     now < row.effective_until
   );
+}
+function isGuardianTarget(value: unknown): value is GuardianTarget {
+  return (
+    record(value) &&
+    typeof value.materialId === 'string' &&
+    typeof value.studentId === 'string' &&
+    typeof value.guardianUserId === 'string' &&
+    typeof value.purpose === 'string' &&
+    (value.projection === 'summary' || value.projection === 'content') &&
+    typeof value.publicationVersion === 'number' &&
+    typeof value.releaseProfileVersion === 'string'
+  );
+}
+/**
+ * What a chain's LATEST guardian decision still grants, or null. Both guardian
+ * reads judge a decision through this, so revocation, the window and a narrower
+ * projection mean the same on each.
+ */
+export function currentGuardianGrant(
+  row: {
+    state: string;
+    effective_from: Date;
+    effective_until: Date;
+    record_ref: string | null;
+    request: string;
+  },
+  now: Date,
+): { recordRef: string; target: GuardianTarget } | null {
+  if (!row.record_ref || !activeDecision(row, now)) return null;
+  const target = receiptTarget(row.request);
+  return isGuardianTarget(target)
+    ? { recordRef: row.record_ref, target }
+    : null;
 }
 export function evidenceIsClear(request: string): boolean {
   const target = receiptTarget(request);

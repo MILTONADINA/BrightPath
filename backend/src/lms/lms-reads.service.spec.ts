@@ -1,3 +1,8 @@
+import {
+  approvedDecision,
+  PROFILE_VERSION,
+  PUBLICATION_VERSION,
+} from './lms-guardian-decision.spec-helper';
 import { Test, TestingModule } from '@nestjs/testing';
 import { LmsReadsService } from './lms-reads.service';
 import { PrismaService } from '../prisma/prisma.service';
@@ -188,28 +193,32 @@ describe('LmsReadsService', () => {
     it('FR-003: a granted guardian reads only the granted, published, in-audience material', async () => {
       prisma.profiles.findUnique.mockResolvedValue({ tenant_id: 't1' });
       prisma.lms_capability_profile.findMany.mockResolvedValue([
-        { organization_id: 'org1' },
+        { organization_id: 'org1', release_profile_version: PROFILE_VERSION },
       ]);
       prisma.student_guardians.findMany.mockResolvedValue([
         { student_id: 'child-1' },
       ]);
-      prisma.lms_material_guardian_grants.findMany.mockResolvedValue([
-        {
-          organization_id: 'org1',
-          material_id: 'child-material',
-          student_id: 'child-1',
-          guardian_user_id: 'parent-user',
-          purpose: 'learning_content',
-          projection: 'content',
-          revoked_at: null,
-        },
-      ]);
+      const grant = {
+        id: 'grant-1',
+        organization_id: 'org1',
+        material_id: 'child-material',
+        student_id: 'child-1',
+        guardian_user_id: 'parent-user',
+        purpose: 'learning_content',
+        projection: 'content',
+        revoked_at: null,
+      };
+      prisma.lms_material_guardian_grants.findMany.mockResolvedValue([grant]);
+      prisma.lms_guardian_grant_decisions = {
+        findMany: jest.fn().mockResolvedValue([approvedDecision(grant)]),
+      };
       prisma.student_enrollments.findMany.mockResolvedValue([
         { class_sections: { class_id: 'child-class' } },
       ]);
       const granted = materialRow({
         id: 'child-material',
         class_id: 'child-class',
+        publication_version_no: PUBLICATION_VERSION,
       });
       prisma.course_materials.findMany.mockResolvedValue([granted]);
 

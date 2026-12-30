@@ -15,7 +15,12 @@ export interface GuardianTarget {
   publicationVersion: number;
   releaseProfileVersion: string;
 }
-export const guardianChain = (input: GuardianTarget): string =>
+export const guardianChain = (
+  input: Pick<
+    GuardianTarget,
+    'materialId' | 'studentId' | 'guardianUserId' | 'purpose'
+  >,
+): string =>
   JSON.stringify([
     input.materialId,
     input.studentId,

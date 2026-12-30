@@ -1,3 +1,8 @@
+import {
+  approvedDecision,
+  PROFILE_VERSION,
+  PUBLICATION_VERSION,
+} from './lms-guardian-decision.spec-helper';
 import { APP_ROLES, type AppRole } from '../auth/app-roles';
 import { PrismaService } from '../prisma/prisma.service';
 import { ENROLLED_STATUSES } from '../students/enrollment-status';
@@ -417,27 +422,35 @@ describe('BPB-LMS-CONTENT D3 server primitives', () => {
   const TENANT = 'tenant-1';
 
   it('BP-BLUEPRINT-0627-AC-001: Remove a guardian relationship before reading a published assignment or material', async () => {
+    const grant = {
+      id: 'grant-1',
+      organization_id: 'school-1',
+      material_id: 'mat-1',
+      student_id: 'stu-1',
+      guardian_user_id: 'guardian-user',
+      purpose: 'learning_content',
+      projection: 'content',
+      revoked_at: null,
+    };
     const prisma: any = {
       lms_capability_profile: {
         findMany: jest
           .fn()
-          .mockResolvedValue([{ organization_id: 'school-1' }]),
+          .mockResolvedValue([
+            {
+              organization_id: 'school-1',
+              release_profile_version: PROFILE_VERSION,
+            },
+          ]),
       },
       student_guardians: {
         findMany: jest.fn().mockResolvedValue([{ student_id: 'stu-1' }]),
       },
       lms_material_guardian_grants: {
-        findMany: jest.fn().mockResolvedValue([
-          {
-            organization_id: 'school-1',
-            material_id: 'mat-1',
-            student_id: 'stu-1',
-            guardian_user_id: 'guardian-user',
-            purpose: 'learning_content',
-            projection: 'content',
-            revoked_at: null,
-          },
-        ]),
+        findMany: jest.fn().mockResolvedValue([grant]),
+      },
+      lms_guardian_grant_decisions: {
+        findMany: jest.fn().mockResolvedValue([approvedDecision(grant)]),
       },
       course_materials: {
         findMany: jest.fn().mockResolvedValue([
@@ -446,6 +459,7 @@ describe('BPB-LMS-CONTENT D3 server primitives', () => {
             organization_id: 'school-1',
             class_id: 'cls-a',
             course_id: null,
+            publication_version_no: PUBLICATION_VERSION,
           },
         ]),
       },

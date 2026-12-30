@@ -1,3 +1,8 @@
+import {
+  approvedDecision,
+  PROFILE_VERSION,
+  PUBLICATION_VERSION,
+} from './lms-guardian-decision.spec-helper';
 import { APP_ROLES } from '../auth/app-roles';
 import { LmsMaterialContentService } from './lms-material-content.service';
 
@@ -71,7 +76,23 @@ function build(world: World) {
     material_type: 'link',
     external_url: LINK,
     publication_state: world.materialState,
+    publication_version_no: PUBLICATION_VERSION,
   });
+  const storedGrants = () =>
+    world.grantRevoked
+      ? []
+      : [
+          {
+            id: 'grant-1',
+            organization_id: world.grantSchool,
+            material_id: 'm1',
+            student_id: 'stu1',
+            guardian_user_id: GUARDIAN_USER,
+            purpose: world.grantPurpose,
+            projection: world.grantProjection,
+            revoked_at: null,
+          },
+        ];
   const prisma: any = {
     students: { findFirst: jest.fn(async () => ({ id: 'stu1' })) },
     student_enrollments: {
@@ -87,25 +108,21 @@ function build(world: World) {
     },
     lms_capability_profile: {
       findMany: jest.fn(async () =>
-        world.profileGuardianReads ? [{ organization_id: SCHOOL }] : [],
+        world.profileGuardianReads
+          ? [
+              {
+                organization_id: SCHOOL,
+                release_profile_version: PROFILE_VERSION,
+              },
+            ]
+          : [],
       ),
     },
     lms_material_guardian_grants: {
-      findMany: jest.fn(async () =>
-        world.grantRevoked
-          ? []
-          : [
-              {
-                organization_id: world.grantSchool,
-                material_id: 'm1',
-                student_id: 'stu1',
-                guardian_user_id: GUARDIAN_USER,
-                purpose: world.grantPurpose,
-                projection: world.grantProjection,
-                revoked_at: null,
-              },
-            ],
-      ),
+      findMany: jest.fn(async () => storedGrants()),
+    },
+    lms_guardian_grant_decisions: {
+      findMany: jest.fn(async () => storedGrants().map(approvedDecision)),
     },
     course_materials: {
       findFirst: jest.fn(async ({ where }: any) =>

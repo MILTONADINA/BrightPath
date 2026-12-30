@@ -1,3 +1,8 @@
+import {
+  approvedDecision,
+  PROFILE_VERSION,
+  PUBLICATION_VERSION,
+} from './lms-guardian-decision.spec-helper';
 import { APP_ROLES } from '../auth/app-roles';
 import { PrismaService } from '../prisma/prisma.service';
 import { guardianGrantedMaterialIds } from './lms-guardian-grant.helper';
@@ -65,23 +70,33 @@ describe('lms material audiences satisfy INV-TRUTH-004', () => {
       { student_id: 'student-late' },
     ];
     prisma.lms_capability_profile = {
-      findMany: jest.fn().mockResolvedValue([{ organization_id: 'school-1' }]),
+      findMany: jest
+        .fn()
+        .mockResolvedValue([
+          {
+            organization_id: 'school-1',
+            release_profile_version: PROFILE_VERSION,
+          },
+        ]),
     };
     prisma.student_guardians.findMany.mockImplementation((query: any) =>
       cap(links, query),
     );
+    const grant = {
+      id: 'grant-1',
+      organization_id: 'school-1',
+      material_id: 'material-1',
+      student_id: 'student-late',
+      guardian_user_id: 'guardian-user',
+      purpose: 'learning_content',
+      projection: 'content',
+      revoked_at: null,
+    };
     prisma.lms_material_guardian_grants = {
-      findMany: jest.fn().mockResolvedValue([
-        {
-          organization_id: 'school-1',
-          material_id: 'material-1',
-          student_id: 'student-late',
-          guardian_user_id: 'guardian-user',
-          purpose: 'learning_content',
-          projection: 'content',
-          revoked_at: null,
-        },
-      ]),
+      findMany: jest.fn().mockResolvedValue([grant]),
+    };
+    prisma.lms_guardian_grant_decisions = {
+      findMany: jest.fn().mockResolvedValue([approvedDecision(grant)]),
     };
     prisma.course_materials = {
       findMany: jest.fn().mockResolvedValue([
@@ -90,6 +105,7 @@ describe('lms material audiences satisfy INV-TRUTH-004', () => {
           organization_id: 'school-1',
           class_id: 'class-late',
           course_id: null,
+          publication_version_no: PUBLICATION_VERSION,
         },
       ]),
     };

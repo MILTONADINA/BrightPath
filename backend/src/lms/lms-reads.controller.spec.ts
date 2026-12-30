@@ -1,3 +1,8 @@
+import {
+  approvedDecision,
+  PROFILE_VERSION,
+  PUBLICATION_VERSION,
+} from './lms-guardian-decision.spec-helper';
 import { Test, TestingModule } from '@nestjs/testing';
 import { LmsReadsController } from './lms-reads.controller';
 import { LmsReadsService } from './lms-reads.service';
@@ -101,10 +106,21 @@ describe('BPB-LMS-CONTENT D4 joined journey', () => {
       organization_id: 'o1',
       class_id: 'k1',
       course_id: null,
+      publication_version_no: PUBLICATION_VERSION,
       visibility: 'students_only',
       file_size_bytes: null,
       created_at: new Date(),
       updated_at: new Date(),
+    };
+    const grant = {
+      id: 'grant-1',
+      organization_id: 'o1',
+      material_id: 'm1',
+      student_id: 'stu1',
+      guardian_user_id: 'g1',
+      purpose: 'learning_content',
+      projection: 'content',
+      revoked_at: null,
     };
     const links: Array<{ student_id: string }> = [{ student_id: 'stu1' }];
     const prisma: any = {
@@ -113,23 +129,20 @@ describe('BPB-LMS-CONTENT D4 joined journey', () => {
       },
       user_roles: { findMany: jest.fn().mockResolvedValue([]) },
       lms_capability_profile: {
-        findMany: jest.fn().mockResolvedValue([{ organization_id: 'o1' }]),
+        findMany: jest
+          .fn()
+          .mockResolvedValue([
+            { organization_id: 'o1', release_profile_version: PROFILE_VERSION },
+          ]),
       },
       student_guardians: {
         findMany: jest.fn(() => Promise.resolve([...links])),
       },
       lms_material_guardian_grants: {
-        findMany: jest.fn().mockResolvedValue([
-          {
-            organization_id: 'o1',
-            material_id: 'm1',
-            student_id: 'stu1',
-            guardian_user_id: 'g1',
-            purpose: 'learning_content',
-            projection: 'content',
-            revoked_at: null,
-          },
-        ]),
+        findMany: jest.fn().mockResolvedValue([grant]),
+      },
+      lms_guardian_grant_decisions: {
+        findMany: jest.fn().mockResolvedValue([approvedDecision(grant)]),
       },
       student_enrollments: {
         findMany: jest

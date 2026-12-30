@@ -1,3 +1,8 @@
+import {
+  approvedDecision,
+  PROFILE_VERSION,
+  PUBLICATION_VERSION,
+} from './lms-guardian-decision.spec-helper';
 import { auditFactsFake } from '../audit/integrity/testing/audit-facts.spec-helper';
 import 'reflect-metadata';
 import { readFileSync } from 'fs';
@@ -89,12 +94,14 @@ describe('feature 66 FR-001 / FR-002 capability separation', () => {
 
 const GUARDIAN = 'g1';
 const MATERIAL = {
+  publication_version_no: PUBLICATION_VERSION,
   id: 'm1',
   organization_id: 'o1',
   class_id: 'cl1',
   course_id: null,
 };
 const GRANT = {
+  id: 'grant-1',
   organization_id: 'o1',
   material_id: 'm1',
   student_id: 's1',
@@ -115,7 +122,11 @@ function guardianPrisma(over: {
     lms_capability_profile: {
       findMany: jest
         .fn()
-        .mockResolvedValue(over.profile ?? [{ organization_id: 'o1' }]),
+        .mockResolvedValue(
+          over.profile ?? [
+            { organization_id: 'o1', release_profile_version: PROFILE_VERSION },
+          ],
+        ),
     },
     student_guardians: {
       findMany: jest
@@ -124,6 +135,15 @@ function guardianPrisma(over: {
     },
     lms_material_guardian_grants: {
       findMany: jest.fn().mockResolvedValue(over.grants ?? [GRANT]),
+    },
+    lms_guardian_grant_decisions: {
+      findMany: jest
+        .fn()
+        .mockResolvedValue(
+          (over.grants ?? [GRANT]).map((g) =>
+            approvedDecision(g as typeof GRANT),
+          ),
+        ),
     },
     course_materials: {
       findMany: jest.fn().mockResolvedValue(over.material ?? [MATERIAL]),

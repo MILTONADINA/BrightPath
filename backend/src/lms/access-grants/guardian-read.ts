@@ -7,7 +7,7 @@ import {
   type AccessActor,
   type AccessAdmissionPort,
 } from './access-governance';
-import { activeDecision, receiptTarget } from './decision-receipt';
+import { currentGuardianGrant } from './decision-receipt';
 import {
   assertGuardianContext,
   guardianChain,
@@ -34,17 +34,13 @@ export async function authorizeGuardian(
         where: { ...accessScope(actor), chain_id: guardianChain(target) },
         orderBy: { version_no: 'desc' },
       });
-      if (
-        !row ||
-        !row.record_ref ||
-        !activeDecision(row, now) ||
-        canonical(receiptTarget(row.request)) !== canonical(target)
-      )
+      const current = row && currentGuardianGrant(row, now);
+      if (!current || canonical(current.target) !== canonical(target))
         unavailable('LMS.ACCESS.GRANT_NOT_ACTIVE');
       const grant = await tx.lms_material_guardian_grants.findFirst({
         where: {
           ...accessScope(actor),
-          id: row.record_ref,
+          id: current.recordRef,
           revoked_at: null,
         },
       });

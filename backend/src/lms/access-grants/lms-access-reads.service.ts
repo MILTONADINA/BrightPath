@@ -27,7 +27,9 @@ interface PolicyRow {
   id: string;
   version_no: number;
   family: string;
-  values: unknown;
+  purposes: string[];
+  projections: string[];
+  accommodation_rules: string[];
   effective_from: Date;
   effective_until: Date;
 }
@@ -44,7 +46,11 @@ const policyView = (row: PolicyRow) => ({
   id: row.id,
   version: row.version_no,
   family: row.family,
-  values: row.values,
+  values: {
+    purposes: row.purposes,
+    projections: row.projections,
+    accommodationRules: row.accommodation_rules,
+  },
   effectiveFrom: row.effective_from,
   effectiveUntil: row.effective_until,
 });

@@ -107,7 +107,9 @@ export class LmsAccessPolicyService {
             ...decisionData(actor, input, policyOperation),
             request,
             family: input.family,
-            values: { ...input.values },
+            purposes: input.values.purposes,
+            projections: input.values.projections,
+            accommodation_rules: input.values.accommodationRules,
           },
         });
         await auditAccess(tx, actor, policyOperation, row.id);

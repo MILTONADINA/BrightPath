@@ -17,11 +17,7 @@ import {
   type NamedApproverPort,
 } from './access-governance';
 import { auditAccess, requireAccessPolicy } from './access-policy.service';
-import {
-  activeDecision,
-  evidenceIsClear,
-  policyAllows,
-} from './decision-receipt';
+import { activeDecision, evidenceIsClear } from './decision-receipt';
 
 export interface AccommodationTarget {
   studentId: string;
@@ -100,9 +96,7 @@ export class LmsAccommodationGrantService {
           'lms_accommodation',
           new Date(),
         );
-        if (
-          !policyAllows(policy.values, 'accommodationRules', input.target.rule)
-        )
+        if (!policy.accommodation_rules.includes(input.target.rule))
           unavailable('LMS.ACCESS.POLICY_DENIED');
         let recordRef: string | null = null;
         if (input.state === 'approved') {

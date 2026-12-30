@@ -97,7 +97,7 @@ try {
     effective_from: past, effective_to: future, values: '{}',
     operation_id: 'lms.governance.lms_transfer_limits.publish',
   });
-  await seed('lms_access_policy_versions', { ...decision, id: policy, intent_id: 'policy-1', family: 'lms_accommodation', values: '{}' });
+  await seed('lms_access_policy_versions', { ...decision, id: policy, intent_id: 'policy-1', family: 'lms_accommodation' });
   await seed('lms_accommodation_decisions', {
     ...decision, intent_id: 'decision-1', chain_id: id(212), policy_id: policy, record_ref: id(213), state: 'approved',
   });
@@ -141,7 +141,7 @@ try {
   // Sources that the database already retains.
   const retained = [
     ['governance source reference', `UPDATE public.lms_governance_versions SET source_ref = 'other'`, /LMS_GOVERNANCE_HISTORY_IMMUTABLE/],
-    ['access policy rewrite', `UPDATE public.lms_access_policy_versions SET values = '{"rewritten":true}'`, /LMS\.ACCESS\.APPEND_ONLY/],
+    ['access policy rewrite', `UPDATE public.lms_access_policy_versions SET purposes = ARRAY['rewritten']`, /LMS\.ACCESS\.APPEND_ONLY/],
     ['measurement rewrite', `UPDATE public.lms_measurement_evidence SET passed = false`, /append-only/],
     ['measurement removal', `DELETE FROM public.lms_measurement_evidence`, /append-only/],
     ['governance version removal', `DELETE FROM public.lms_governance_versions`, /LMS_GOVERNANCE_HISTORY_IMMUTABLE/],
@@ -241,6 +241,7 @@ try {
     prisma,
     { requireNamedApprover: async () => {}, isCurrentStaff: async () => true },
     contributions,
+    { isAdmitted: async () => true },
   );
   const drafter = { tenantId: tenant, schoolId: school, personId: author };
   const publisher = { ...drafter, personId: approver };

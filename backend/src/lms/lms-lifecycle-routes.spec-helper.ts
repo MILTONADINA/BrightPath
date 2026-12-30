@@ -137,7 +137,9 @@ export async function lifecycleApp() {
           ...LIVE,
           id: `${family}-${String(base.id)}`,
           family,
-          values: {},
+          purposes: [],
+          projections: [],
+          accommodation_rules: [],
           request: 'sealed-request',
         });
       const decision = {

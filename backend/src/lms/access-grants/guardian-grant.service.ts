@@ -23,7 +23,6 @@ import {
   guardianChain,
   type GuardianTarget,
 } from './guardian-context';
-import { policyAllows } from './decision-receipt';
 import { authorizeGuardian } from './guardian-read';
 
 export interface GuardianDecisionInput extends DecisionInput {
@@ -100,8 +99,8 @@ export class LmsGuardianGrantService {
         );
         if (
           input.target.purpose !== LMS_GUARDIAN_PURPOSE ||
-          !policyAllows(policy.values, 'purposes', input.target.purpose) ||
-          !policyAllows(policy.values, 'projections', input.target.projection)
+          !policy.purposes.includes(input.target.purpose) ||
+          !policy.projections.includes(input.target.projection)
         )
           unavailable('LMS.ACCESS.POLICY_DENIED');
         let recordRef: string | null = null;

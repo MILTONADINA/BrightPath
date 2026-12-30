@@ -15,7 +15,6 @@ import {
 import {
   activeDecision,
   evidenceIsClear,
-  policyAllows,
   receiptTarget,
 } from './decision-receipt';
 import { assertGuardianContext } from './guardian-context';
@@ -68,6 +67,12 @@ const accommodationValues = {
   projections: [],
   accommodationRules: ['school-rule-1'],
 };
+/** The typed columns a published policy version stores. */
+const columns = (of: typeof values | typeof accommodationValues) => ({
+  purposes: of.purposes,
+  projections: of.projections,
+  accommodation_rules: of.accommodationRules,
+});
 
 function harness() {
   const prisma = new PrismaService();
@@ -76,7 +81,7 @@ function harness() {
   const policy = {
     id: 'policy-1',
     version_no: 1,
-    values,
+    ...columns(values),
     effective_from: decision.effectiveFrom,
     effective_until: decision.effectiveUntil,
   };
@@ -206,7 +211,7 @@ describe('published access policy', () => {
         actor_id: actor.userId,
         operation_id: 'lms.access.policy.publish',
         requested_by: decision.requestedBy,
-        values,
+        ...columns(values),
       }),
     });
     expect(jest.mocked(writeAuditWithFact).mock.calls[0][1]).toEqual({
@@ -227,7 +232,7 @@ describe('published access policy', () => {
       values: accommodationValues,
     });
     expect(h.prisma.lms_access_policy_versions.create).toHaveBeenCalledWith({
-      data: expect.objectContaining({ values: accommodationValues }),
+      data: expect.objectContaining(columns(accommodationValues)),
     });
   });
   it('replays the exact original policy and refuses changed intent', async () => {
@@ -412,7 +417,7 @@ describe('J145 guardian publication lifecycle', () => {
     'refuses purpose/projection outside signed policy: %s',
     async (purpose) => {
       const h = harness();
-      h.policy.values = { ...values, projections: [] };
+      h.policy.projections = [];
       await expect(
         h.guardians.decide(actor, { ...gi(), target: { ...target, purpose } }),
       ).rejects.toMatchObject({
@@ -507,7 +512,7 @@ describe('J145 guardian publication lifecycle', () => {
 describe('J146 protected accommodation lifecycle', () => {
   function world() {
     const h = harness();
-    h.policy.values = accommodationValues;
+    Object.assign(h.policy, columns(accommodationValues));
     return h;
   }
   it('appends protected evidence and returns only the opaque reference', async () => {
@@ -927,8 +932,6 @@ describe('shared fail-closed boundaries', () => {
     expect(() => receiptTarget('{}')).toThrow();
     expect(() => receiptTarget('{"input":null}')).toThrow();
     expect(() => receiptTarget('invalid')).toThrow();
-    expect(policyAllows(null, 'purposes', 'x')).toBe(false);
-    expect(policyAllows({ purposes: 1 }, 'purposes', 'x')).toBe(false);
     expect(evidenceIsClear('{"input":{"target":null}}')).toBe(false);
     expect(
       activeDecision(

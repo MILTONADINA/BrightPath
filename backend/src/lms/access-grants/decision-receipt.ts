@@ -3,17 +3,6 @@ import { unavailable } from './access-governance';
 function record(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
-export function policyAllows(
-  values: unknown,
-  list: string,
-  value: string,
-): boolean {
-  return (
-    record(values) &&
-    Array.isArray(values[list]) &&
-    values[list].includes(value)
-  );
-}
 export function receiptTarget(request: string): unknown {
   const decoded: unknown = JSON.parse(request);
   if (!record(decoded) || !record(decoded.input))

@@ -116,10 +116,8 @@ beforeEach(async () => {
     schools: one({ id: SCHOOL }),
     lms_access_policy_versions: one({
       id: 'policy-1',
-      values: {
-        purposes: ['learning_content'],
-        projections: ['summary', 'content'],
-      },
+      purposes: ['learning_content'],
+      projections: ['summary', 'content'],
     }),
     lms_material_guardian_grants: grants,
     lms_guardian_grant_decisions: {

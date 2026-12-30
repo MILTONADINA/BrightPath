@@ -5,6 +5,7 @@ import { ROLES_KEY } from '../../auth/roles.decorator';
 import { RolesGuard } from '../../auth/roles.guard';
 import { RoleGrantsController } from '../../auth/role-grants/role-grants.controller';
 import { ApproverNominationsController } from '../../approver-grants/approver-nominations.controller';
+import { SchoolCapabilityReadsController } from '../../school-capability-grants/school-capability-reads.controller';
 import { ApproverPathSchoolGuard } from '../../approver-grants/approver-path-school.guard';
 import { HiringAdministratorGuard } from '../../staff/hire/hire-existing-member.authority';
 import { CohortSectionLinkController } from '../../enrolment-read/cohort-section-link.controller';
@@ -170,6 +171,12 @@ export function deciderOf(r: CompiledRoute): Decider | 'NONE' {
     return 'LegacyRefundDelegation';
   if (guards.includes(CommDispatchCapabilityGuard))
     return 'CommDispatchCapabilityGuard';
+  // The three lists of the named grant screen (FR-095 to FR-097).
+  if (
+    r.controller === SchoolCapabilityReadsController &&
+    guards.includes(ApproverPathSchoolGuard)
+  )
+    return 'CapabilityIssuerAuthority';
   if (guards.includes(HiringAdministratorGuard))
     return 'HiringAdministratorGuard';
   if (guards.includes(InstitutionRulesCapabilityGuard))

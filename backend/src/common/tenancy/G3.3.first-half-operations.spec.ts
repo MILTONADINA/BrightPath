@@ -123,6 +123,7 @@ import { proveHireExistingMember } from './G3.3.hire-rows.spec-helper';
 import { proveSectionLink } from './G3.3.section-link-rows.spec-helper';
 import { proveSchoolCapabilityGrant } from './G3.3.school-capability-grant-rows.spec-helper';
 import { proveSchoolGrantDoor } from './G3.3.grant-door-rows.spec-helper';
+import { proveSchoolCapabilityRead } from './G3.3.school-capability-read-rows.spec-helper';
 import {
   proveLearnerRecord,
   proveSchoolRecord,
@@ -178,6 +179,7 @@ const PROVERS = {
   SECTION_LINK: proveSectionLink,
   SCHOOL_CAPABILITY_GRANT: proveSchoolCapabilityGrant,
   SCHOOL_GRANT_DOOR: proveSchoolGrantDoor,
+  SCHOOL_CAPABILITY_READ: proveSchoolCapabilityRead,
   SUBSCRIPTION_TERMS: proveSubscriptionTerms,
   TENANT_RESTRICTION: proveTenantRestriction,
   RELEASE_CONTROL: proveReleaseControl,
@@ -430,6 +432,11 @@ const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
   // Reason: the two hire routes, proven by G3.3.hire-rows.spec-helper.ts.
   // Ledger BM-070. Review file: merge-receipts/verifier-projection-follow-ups-645b28868a.json
   // supervisor ruling 2026-12-23, owner confirms before main
+  SCHOOL_CAPABILITY_READ: [
+    'access.school_capability.catalogue.read',
+    'access.school_capability.grant.read',
+    'access.school_capability.grantee.read',
+  ],
   HIRE_EXISTING_MEMBER: [
     'employment.existing_member.candidates.read',
     'employment.existing_member.hire',

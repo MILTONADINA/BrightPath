@@ -404,6 +404,10 @@ const SINGLE_ACTOR_ENTRIES: readonly string[] = [
   'access.role_grant.revoke',
   // The school's own list of its named approvers; a read, no second actor.
   'access.named_approver.read',
+  // Feature 30 FR-095 to FR-097: the named grant screen only reads.
+  'access.school_capability.catalogue.read',
+  'access.school_capability.grant.read',
+  'access.school_capability.grantee.read',
   'academic.calendar.draft',
   'academic.year.create',
   'academic.calendar.publish',

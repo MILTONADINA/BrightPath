@@ -86,8 +86,8 @@
   "repair_3": {
     "verdict": "PARTIAL",
     "base": "6ab2277e0847f61252c2c47b838dcf6b8fcb71bd",
-    "dev_merged": "484bfc1aa3ff4b98b35623a1fa281af749569ac3",
-    "head_checked": "663725b56b555cfbe23bb4fbbcd227b9d4c0978a",
+    "dev_merged": "388c79bab4cf4c159b6a289d431735fc375c6283",
+    "head_checked": "62cdf09c02fb8107a53e3e64ae0ea760af374085",
     "scope": "HIGH and MEDIUM findings of the verify report (no HIGH; one MEDIUM, F3). F2 is low and outside this scope.",
     "findings": [
       {
@@ -121,6 +121,7 @@
       "F2 (low): its file is now on this branch through the dev merge, so join step 1 in owner_must_add can be done.",
       "Gate sections and both required-check scripts beyond the two above: not run (owner order of 05:45).",
       "No real PostgreSQL, Docker or hosted run. The advisor reviewer was rate-limited, so this repair had no second review."
-    ]
+    ],
+    "final_merge": "Dev moved before the first push and was merged again, without conflict. On that head, re-run: the legal-hold spec (33 passed), tsc (exit 0), unbounded-queries (PASS: 8507 backend files), god-files (PASS: 8326 source files), reachability (same stale path). The other suite lines are from the first merge (dev 484bfc1aa3)."
   }
 }

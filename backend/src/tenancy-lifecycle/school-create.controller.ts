@@ -11,6 +11,7 @@ import {
   ApiTags,
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
+import type { Request } from 'express';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard, type RoleScopedRequest } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
@@ -67,10 +68,10 @@ export class SchoolCreateController {
   })
   async create(
     @Body() dto: TenancyLifecycleCreateSchoolDto,
-    @Req() req: RoleScopedRequest,
+    @Req() req: RoleScopedRequest & Request,
   ): Promise<TenancyLifecycleSchoolCreateResponseDto> {
     const actor = requestGrantPrincipalId(req);
-    await this.authority.assert(actor, 'school.create');
+    await this.authority.assert(actor, 'school.create', req);
     return this.creates.create(
       requireTenantId(req.user?.tenant_id),
       actor,

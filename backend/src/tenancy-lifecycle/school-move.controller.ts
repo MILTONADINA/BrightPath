@@ -22,6 +22,7 @@ import {
   ApiTags,
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
+import type { Request } from 'express';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard, type RoleScopedRequest } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
@@ -68,15 +69,15 @@ export class SchoolMoveController {
   @ApiOkResponse({ type: TenancyLifecycleSchoolTopologyPageDto })
   async topology(
     @Query() query: TenancyLifecycleSchoolTopologyQueryDto,
-    @Req() req: RoleScopedRequest,
+    @Req() req: RoleScopedRequest & Request,
   ): Promise<TenancyLifecycleSchoolTopologyPageDto> {
     const actor = requestGrantPrincipalId(req);
     // Part of the move and transfer operations: readable only with one of
     // their grants (both deny-by-default).
     await this.authority
-      .assertGranted(actor, 'school.move')
+      .assertGranted(actor, 'school.move', req)
       .catch(() =>
-        this.authority.assertGranted(actor, 'staff.school.transfer'),
+        this.authority.assertGranted(actor, 'staff.school.transfer', req),
       );
     return this.moves.topology(
       requireTenantId(req.user?.tenant_id),
@@ -105,10 +106,10 @@ export class SchoolMoveController {
   async move(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: TenancyLifecycleMoveSchoolDto,
-    @Req() req: RoleScopedRequest,
+    @Req() req: RoleScopedRequest & Request,
   ): Promise<TenancyLifecycleSchoolMoveResponseDto> {
     const actor = requestGrantPrincipalId(req);
-    await this.authority.assertGranted(actor, 'school.move');
+    await this.authority.assertGranted(actor, 'school.move', req);
     return this.moves.move(
       requireTenantId(req.user?.tenant_id),
       id,

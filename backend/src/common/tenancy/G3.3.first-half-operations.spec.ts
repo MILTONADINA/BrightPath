@@ -116,6 +116,8 @@ import {
   proveTimetable,
 } from './G3.3.school-rows.spec-helper';
 import { proveApproverNomination } from './G3.3.approver-rows.spec-helper';
+import { proveOperatorClaimsRead } from './G3.3.operator-claims-rows.spec-helper';
+import { proveOperatorDraft } from './G3.3.operator-draft-rows.spec-helper';
 import { proveSchoolCapabilityGrant } from './G3.3.school-capability-grant-rows.spec-helper';
 import {
   proveLearnerRecord,
@@ -143,6 +145,7 @@ import {
   proveSelfRoles,
 } from './G3.3.self-rows.spec-helper';
 import { proveStepUp } from './G3.3.step-up-rows.spec-helper';
+import { proveTeacherGrantRead } from './G3.3.teacher-grant-rows.spec-helper';
 import {
   proveWaveDefinition,
   proveWaveProgramme,
@@ -170,6 +173,8 @@ const PROVERS = {
   RELEASE_CONTROL: proveReleaseControl,
   PLATFORM_INVITATION: provePlatformInvitation,
   OPS_SIGNAL: proveOpsSignal,
+  OPERATOR_DRAFT: proveOperatorDraft,
+  OPERATOR_CLAIMS_READ: proveOperatorClaimsRead,
   OFFLINE_RECOVERY: proveOfflineRecovery,
   ASSET_ALERTS: proveAssetAlerts,
   ASSET_LOT: proveAssetLot,
@@ -179,6 +184,7 @@ const PROVERS = {
   PROVIDER_CALLBACK: proveProviderCallback,
   SETUP_COMPLETION: proveSetupCompletion,
   DISABLED_CEREMONY: proveDisabledCeremony,
+  TEACHER_GRANT_READ: proveTeacherGrantRead,
   ACADEMIC_PROGRAMME: proveWaveProgramme,
   PARTICIPATION_DEFINITION: proveWaveDefinition,
   TVET_REQUEST_LABEL_GATED: proveTvetRequest,
@@ -286,6 +292,7 @@ const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
     'release.authority.lookup',
   ],
   PROVISION: ['platform.tenant.provision'],
+  TEACHER_GRANT_READ: ['assessments.assessment.read'],
   SCHOOL: [
     'publication.grade.draft.cohort.read',
     'enrolment.batch.options.read',
@@ -303,6 +310,10 @@ const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
     'academic.assignment.assign',
     'academic.assignment.supersede',
     'academic.assignment.end',
+    // The read of who may be assigned, beside the assignment write.
+    // Ledger BM-147. Review file: merge-receipts/verifier-assign-holder-0ad48d5fce.json.
+    // supervisor ruling 2026-12-23, owner confirms before main
+    'timetable.assignable_teacher.list',
     'enrolment.prerequisite-policy.draft',
     'enrolment.prerequisite-policy.publish',
     'enrolment.prerequisite.authorize',
@@ -406,6 +417,8 @@ const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
   ],
   PLATFORM_INVITATION: ['identity.platform_administrator.invitation_issue'],
   OPS_SIGNAL: ['operations.signal.journey.read'],
+  OPERATOR_DRAFT: ['profile.locale.evidence_submit', 'release.manifest.draft'],
+  OPERATOR_CLAIMS_READ: ['profile.claims.tenant_read'],
   OFFLINE_RECOVERY: [
     'sync.reconciliation.conflict_read',
     'legacy.sync.table_push',

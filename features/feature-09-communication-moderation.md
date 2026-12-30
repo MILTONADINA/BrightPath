@@ -129,6 +129,8 @@ Every owned row carries the per-row cells of `docs/product/PRODUCT_REQUIREMENT_R
 - Report is malicious or duplicated: one case per reporter and target; an abusive report is not a finding; reporter identity stays minimized.
 - Moderator is the reported person's line manager or the original decider: conflicted; cannot view or hear.
 - Hostile rich content (script, tracking pixel, oversize table) is edited, retracted and moderated: sanitized versions retained; unauthorized viewers see only the permitted projection.
+- A `javascript:`, `vbscript:` or `data:` scheme not preceded by a letter is split by a tag, bracket or other scheme the sanitizer removes: it is not reassembled on any surface, removal is bounded and linear, a second pass changes nothing, and the length cap leaves no half tag or half entity (FR-025; finding SEC-132). Proven by `backend/src/common/security-content/G3.6.rich-text-property.spec.ts`.
+- A caller holding only an allowed role label emails a report card, requests a message approval or reviews one: refused until the capability is granted (`communication.message.send` for the report card and the request, `communication.broadcast.send` for the review), asked for the session's tenant, actor and single school (FR-024; finding SEC-135). Proven by `backend/src/communication/fr-024-outside-census-send-steps.spec.ts` and the send-step census.
 - High priority flag set on an ordinary message: no emergency override, no moderation power, no safeguarding disclosure.
 - Emergency: false alert, absent confirmer, unreachable recipient, feature-phone or offline recipient: documented cancel, exception and manual fallback paths; no claim of safety from provider acceptance.
 - Relationship revoked or opt-out recorded while the job is queued: provider effect suppressed unless a mandatory or emergency basis applies to that exact purpose.
@@ -422,9 +424,22 @@ A moderation capability gives no wider view on these conversation routes;
 evidence is read under the moderation case and evidence-hold operations (FR-004).
 Stored content, versions and held evidence are not changed.
 
-Not closed by this rule: the push preview written to the recipient's
-notification at send time keeps the first 50 characters of the body. Closing it
-needs a change in the notification module.
+The new-message notification stored for a recipient at send time keeps a preview
+of the body, so it is one of these reads. While the restriction is in force, or
+cannot be decided, the notification list (both routes) and both data exports
+MUST give that notification an empty body. A notification of an unrestricted
+message keeps its preview. The notification records the id of its message, so
+only that message's notification is withheld. A notification stored before it
+did records only its conversation: it is withheld while any message of that
+conversation is under a message-scope restriction in force, because which
+message it previews cannot be decided. Nothing stored is rewritten, so lifting
+the restriction restores the preview. A lookup that fails answers with an error,
+never the stored preview. The push itself carries no message text.
+
+An export answered again from a stored idempotent response (the same
+`Idempotency-Key`) is one of these reads. Its notification bodies are projected
+by the same rule as a first export, the body of a notification that can no
+longer be found is empty, and a lookup that fails answers with an error.
 
 ### FR-023 bounded implementation evidence 2026-12-06
 
@@ -467,14 +482,31 @@ does not widen that boundary. No grant source, provider or profile is enabled.
   `MODERATION_RESTRICTED` before any provider effect.
 - `budget` MUST mean that the version covering now admits the message's bytes and
   segments. Budget versions are append-only, so when the covering version is not
-  the one a row was reserved under, the segments accepted and reserved inside its
-  period, counting the row about to be sent, MUST also fit its period allowance:
-  a lowered allowance or a new period MUST suppress and release queued rows as
-  `BUDGET_NOT_CURRENT` until the remainder fits. Under the reserving version the
-  locked reservation already proves the fit and MUST NOT be counted again.
+  the one a row was reserved under, the row MUST be sent only if the segments
+  accepted inside the covering period, the segments held by every other unsettled
+  row (queued, leased, dispatching or indeterminate) whenever it was queued, and
+  its own segments together fit the period allowance. A row that settles while the
+  count is read MUST be counted at least once. A dispatching row's segments may
+  already be among the accepted ones, so a refusal that rests only on dispatching
+  rows MUST NOT suppress: nothing is sent, the row returns to the queue with its
+  reservation and is rechecked after the lease period. Any other overflow MUST
+  suppress and release the row as `BUDGET_NOT_CURRENT`, so a lowered allowance or
+  a new period releases queued rows until the remainder fits. Under the reserving
+  version the locked reservation already proves the fit and MUST NOT be counted
+  again.
+
+**PROVISIONAL (owner questions, 2026-12-29).** Three choices in the `budget`
+rule are safe defaults that move no money and await an owner decision: every
+unsettled row, whenever queued, counts at a dispatch-time recount; a refusal that
+rests only on dispatching rows requeues and does not suppress; and concurrent
+workers over an over-committed allowance are neither locked nor ordered, so both
+may suppress. The reservation-time count is unchanged and still counts only rows
+created inside the period, so a row carried over from an earlier period is not
+seen when a new batch reserves.
 
 Local row proofs are
 `backend/src/communication/outbox/comm-dispatch-effect-gates.fr-023.spec.ts`,
+`comm-dispatch-effect-budget.fr-023.spec.ts`,
 `backend/src/communication/outbox/comm-dispatch-reference.fr-023.spec.ts`,
 `comm-dispatch-accept.row-proof-feature-09-fr-023.spec.ts` and
 `fr-023-gate-recheck.spec.ts` in that directory, with real-PostgreSQL and

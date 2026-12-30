@@ -234,6 +234,7 @@ describe('ManageRolesDialog', () => {
           roles: ['teacher', 'admin'],
           organization_id: ORGANIZATION_ID,
         },
+        { ownOutcomeNotice: true },
       );
     });
   });

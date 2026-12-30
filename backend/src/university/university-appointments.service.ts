@@ -37,6 +37,7 @@ import {
   tertiaryResourceNotFound,
   type TertiaryLeafScope,
 } from './university-tertiary-scope.helper';
+import { callerCursorArgs } from '../common/keyset-pagination.helper';
 
 type Capability = Parameters<typeof requireTertiaryCapability>[1]['capability'];
 
@@ -170,7 +171,7 @@ export class UniversityAppointmentsService {
         ...(query.staff_id ? { staff_id: query.staff_id } : {}),
       },
       orderBy: [{ created_at: 'desc' }, { id: 'desc' }],
-      ...(query.cursor ? { cursor: { id: query.cursor }, skip: 1 } : {}),
+      ...callerCursorArgs(query.cursor),
       take: limit + 1,
     });
     return idPage(rows.map(appointmentView), limit);
@@ -182,6 +183,8 @@ export class UniversityAppointmentsService {
       organizationId: scope.organizationId,
       actorId: scope.actorId,
       capability,
+      secondFactorVerified: scope.secondFactorVerified,
+      impersonated: scope.impersonated,
     });
   }
 }

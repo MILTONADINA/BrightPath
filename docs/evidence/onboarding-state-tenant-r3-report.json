@@ -1,0 +1,117 @@
+{
+  "verdict": "DONE",
+  "piece": "lead-repair-onboarding-state-tenant-r3 (BM-154)",
+  "branch": "fix/onboarding-state-tenant-20261223",
+  "base": "6b940064c0 (the branch head at the start)",
+  "dev_merged": "082bf788e11301dde2aa81b2d1b519b8e6359ced (dev moved during the round: 69ac3027d6 merged first as 2d8c31b57b, then this as 120ac50f99; no conflict either time)",
+  "verified_head": "120ac50f995eef382acacc00ea29a2e094be1c05 (every run below; later commits change only features/feature-37-tenant-isolation.md and this report)",
+  "clause": "API-PAGE-AC-002 (docs/architecture/specs/API_DESIGN_SPEC.md:160), with features/feature-37-tenant-isolation.md FR-004.a",
+  "dev_spec_red_on_merge": {
+    "spec": "backend/src/common/keyset-cursor-seven-routes.route.spec.ts (dev's, not edited)",
+    "red": "GET /onboarding/state and /status, 'refuses another user's id as an unknown one and continues from an own id': Expected: 400 Received: 200. Tests: 2 failed, 11 passed, 13 total",
+    "green": "Tests: 13 passed, 13 total"
+  },
+  "spec_map": [
+    {
+      "criterion": "1: a foreign or unknown cursor answers 400 'Invalid pagination cursor', through dev's scoped keyset helper, with the private pre-check removed",
+      "clause": "API-PAGE-AC-002",
+      "test": "backend/src/onboarding/onboarding-state-tenant.http.spec.ts, 'refuses a cursor naming %s like an absent id' (/state and /status; foreign-tenant row and another user's row); and the dev spec above",
+      "red": "expected 400 \"Bad Request\", got 200 \"OK\" (Tests: 6 failed, 9 passed, 15 total, including the two tenantless cases below)",
+      "green": "Tests: 15 passed, 15 total",
+      "code": "backend/src/onboarding/onboarding-state-page.helper.ts: the pre-check is deleted; cursorArgs marks the cursor and PrismaService (applyCallerCursorScope) resolves it inside {user_id, tenant filter}"
+    },
+    {
+      "criterion": "1, same function: a session with no tenant that sends a cursor",
+      "clause": "API-PAGE-AC-002 (PROVISIONAL)",
+      "test": "same file, 'refuses any cursor from a session with no tenant' (/state and /status)",
+      "red": "expected 400 \"Bad Request\", got 200 \"OK\"",
+      "green": "Tests: 15 passed, 15 total",
+      "code": "backend/src/onboarding/onboarding-state-page.helper.ts, the !scope.tenant_id branch"
+    },
+    {
+      "criterion": "2: rename the invited-administrator case",
+      "clause": "FR-004.a",
+      "test": "backend/src/onboarding/onboarding-state-adoption.http.spec.ts, now 'a label holder whose tenant exists before any row: unchanged'",
+      "red": "none: a title only",
+      "green": "Tests: 17 passed, 17 total",
+      "code": "no product change"
+    },
+    {
+      "criterion": "3: the tenant-scoped reads and the adoption of a user's own NULL-tenant row stay as accepted",
+      "clause": "INV-TENANCY-001, FR-004.a",
+      "test": "the two http specs above and the unit and controller specs under runs",
+      "red": "none: unchanged behaviour",
+      "green": "all passed",
+      "code": "no change"
+    }
+  ],
+  "runs": {
+    "onboarding-state-tenant.http.spec.ts": "Tests: 15 passed, 15 total",
+    "onboarding-state-adoption.http.spec.ts": "Tests: 17 passed, 17 total",
+    "onboarding-otp.service.spec.ts": "Tests: 29 passed, 29 total",
+    "onboarding.service.spec.ts": "Tests: 39 passed, 39 total",
+    "onboarding.controller.spec.ts": "Tests: 18 passed, 18 total",
+    "organization.service.spec.ts": "Tests: 65 passed, 65 total",
+    "organization-onboarding.controller.spec.ts": "Tests: 9 passed, 9 total",
+    "organization.controller.spec.ts": "Tests: 19 passed, 19 total",
+    "organization-init.service.spec.ts": "Tests: 11 passed, 11 total",
+    "analytics-onboarding-state.service.spec.ts": "Tests: 10 passed, 10 total",
+    "analytics-onboarding.controller.spec.ts": "Tests: 6 passed, 6 total",
+    "keyset-cursor-seven-routes.route.spec.ts": "Tests: 13 passed, 13 total",
+    "keyset-cursor-scope.helper.spec.ts": "Tests: 13 passed, 13 total",
+    "keyset-cursor-callers.spec.ts": "Tests: 14 passed, 14 total",
+    "keyset-cursor-cut-list.spec.ts": "Tests: 10 passed, 10 total",
+    "keyset-cursor-impersonation.spec.ts": "Tests: 2 passed, 2 total",
+    "keyset-cursor-raw-sql.spec.ts": "Tests: 3 passed, 3 total",
+    "keyset-pagination.helper.spec.ts": "Tests: 13 passed, 13 total",
+    "prisma-cursor-scope.wiring.spec.ts": "Tests: 2 passed, 2 total",
+    "backend tsc --noEmit --incremental false": "exit 0",
+    "gate [36]": "PASS: 671 Flutter test files — 0 orphans",
+    "gate [43]": "PASS",
+    "gate [44]": "PASS (behavioural proofs) and PASS (cross-surface source proofs)",
+    "unbounded-queries": "PASS: 8358 backend files, 1719 findMany calls, zero unbounded",
+    "god-files": "PASS: 8292 source files scanned with four per-tree floors"
+  },
+  "test_limits": "HTTP through the real controller and services; only SupabaseGuard is replaced, to supply the session. The store is in memory, wrapped in applyCallerCursorScope as PrismaService wraps itself (that wiring is prisma-cursor-scope.wiring.spec.ts). Nothing was run against Postgres (no Docker).",
+  "six_points": {
+    "1_real_route": "holds, with the in-memory store (test_limits)",
+    "2_stored_holder": "holds for the caller's own rows; the onboarding routes are @SkipRoles",
+    "3_capability_ids": "not applicable: no screen",
+    "4_designed_chain": "not shown by the cursor cases, which seed rows directly; the founder cases of the adoption spec save through PATCH /organization/onboarding-state",
+    "5_way_in": "not applicable: no new screen",
+    "6_record_producible": "holds: PATCH /organization/onboarding-state and POST /organization/initialize"
+  },
+  "design_choices": [
+    "No new lookup code: the onboarding helper already built its cursor through callerCursorArgs, so deleting the pre-check is enough for PrismaService to scope it to user and tenant. onboarding_state has no school column, so there is no school predicate.",
+    "A tenantless session owns no row, so a cursor from it is refused with the same 400; without a cursor it still gets the empty page (PROVISIONAL).",
+    "onboarding-otp.service.spec.ts is named in a ledger hash pin (scripts/masterpiece/state.json, onboarding-11). The rules say not to edit a pinned test; the brief orders the removal that one of its cases asserted. The file was already off the pin on this branch (commits b583571378 and 6a14936bf2), so one case was edited in its own commit rather than left red. The pin was not touched."
+  ],
+  "changed_assertions": [
+    "onboarding-state-tenant.http.spec.ts, 'answers a cursor naming %s like an absent id' (200, same empty page as an absent id) -> 'refuses a cursor naming %s like an absent id' (400 'Invalid pagination cursor', same body as an absent id). One case added per route for a tenantless session. The store is now wrapped in applyCallerCursorScope.",
+    "onboarding-otp.service.spec.ts, 'continues from the cursor and reports hasMore when more rows exist': onboarding_state.findFirst toHaveBeenCalledWith({where: {user_id, OR tenant, id}, select: {id}}) -> findFirst not called, and the findMany cursor isCallerCursor (true). The findMany and meta assertions are unchanged.",
+    "onboarding-state-adoption.http.spec.ts: describe title only."
+  ],
+  "owner_questions": [
+    {
+      "question": "What should a session with NO tenant that sends a cursor get?",
+      "default_taken": "PROVISIONAL: 400 'Invalid pagination cursor' (marked in features/feature-37-tenant-isolation.md FR-004.a). It reads nothing either way."
+    }
+  ],
+  "commits": [
+    "2d8c31b57b23b82e3fa3dad3593420682d135d6a merge of origin/dev 69ac3027d6",
+    "bd5c5898 test(onboarding): the state lists refuse a foreign cursor like every list (red)",
+    "fcf4cd14 fix(onboarding): leave the page cursor to the scoped keyset lookup (API-PAGE-AC-002)",
+    "366550e5 test(onboarding): the page cursor is marked for the scoped lookup, not looked up by the helper",
+    "855801a9 test(onboarding): name the tenant-first case as a label holder, unchanged",
+    "120ac50f995eef382acacc00ea29a2e094be1c05 merge of origin/dev 082bf788e1",
+    "b2dad0f4cb637cebceea133df09ef7bee142ffc7 docs(spec): a tenantless session's onboarding cursor is refused (PROVISIONAL)",
+    "one commit adding this report (the branch head)"
+  ],
+  "owner_must_add": [
+    "Join step: repin scripts/masterpiece/state.json onboarding-11 regression_test.body_sha256 (backend/src/onboarding/onboarding-otp.service.spec.ts) with a fresh revert proof. Pinned 56b0e67ad812c409cbf189f0700840c9175a4b058a91819a6899a20a4d1d19df (dev's bytes); branch before this round 05cfc74691ef7ebf79e84eca004ecda88de1a6322006ace3ee2fa84e2eca2011; now 9a5a3ff1d55b0a81e592c75373d8d92fc40d0844297d7ba4f100bbb068ee6537. Gate [66] was not run here; by scripts/masterpiece/ledger_integrity.py it reports the file as changed since CLOSE.",
+    "Join step, carried from the earlier reports: remove 'TENANCY-001|backend/src/onboarding/onboarding-otp.service.ts|onboarding_state.findFirst|where:user_id,completed_at' from scripts/tenancy-invariants-baseline.json. Gate [91] was not run here."
+  ],
+  "not_done": [
+    "The items the r2 report lists under not_done are unchanged by this round."
+  ]
+}

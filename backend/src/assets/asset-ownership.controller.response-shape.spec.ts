@@ -24,6 +24,8 @@ const ASSET = uuid(6);
 function service() {
   const prisma = fakePrisma();
   const categories = { getUserTenant: jest.fn().mockResolvedValue(TENANT) };
+  // The new owner is a school of the tenant.
+  prisma.organizations.findFirst.mockResolvedValue({ id: TARGET });
   return {
     prisma,
     svc: new AssetOwnershipService(prisma as never, categories as never),

@@ -1,0 +1,569 @@
+[
+ {
+  "id": "approver-draft",
+  "code": "backend/src/analytics/participation-definition-lifecycle.service.ts",
+  "spec": "backend/src/analytics/participation-definition-lifecycle.spec.ts",
+  "name": "defaults to refusal",
+  "killed": true,
+  "red": "1 failed: Error: expect(received).rejects.toMatchObject() Received promise resolved instead of rejected Resolved to value: {\"draftId\": \"draft-1\"}",
+  "green": "1 passed, 0 failed (restored)"
+ },
+ {
+  "id": "approver-publish",
+  "code": "backend/src/analytics/participation-definition-lifecycle.service.ts",
+  "spec": "backend/src/analytics/participation-definition-lifecycle.spec.ts",
+  "name": "defaults to refusal",
+  "killed": true,
+  "red": "1 failed: Error: expect(received).rejects.toMatchObject() Received promise resolved instead of rejected Resolved to value: {\"definitionId\": \"draft-1\", \"versionNo\": 1}",
+  "green": "1 passed, 0 failed (restored)"
+ },
+ {
+  "id": "default-port",
+  "code": "backend/src/analytics/participation-definition-approver.port.ts",
+  "spec": "backend/src/analytics/participation-definition-lifecycle.spec.ts",
+  "name": "binds the default refusing approver",
+  "killed": true,
+  "red": "1 failed: Error: expect(received).rejects.toMatchObject(expected) - Expected  - 5 + Received  + 1",
+  "green": "1 passed, 0 failed (restored)"
+ },
+ {
+  "id": "family",
+  "code": "backend/src/analytics/participation-definition-lifecycle.service.ts",
+  "spec": "backend/src/analytics/participation-definition-lifecycle.spec.ts",
+  "name": "binds the school, closed family",
+  "killed": true,
+  "red": "1 failed: Error: expect(jest.fn()).toHaveBeenCalledWith(...expected) Expected: \"school-1\", \"participation_indicator_definition\", \"author-1\" Received: \"school-1\", \"recognition_definition\", \"author-1\"",
+  "green": "1 passed, 0 failed (restored)"
+ },
+ {
+  "id": "self-service",
+  "code": "backend/src/analytics/participation-definition-lifecycle.service.ts",
+  "spec": "backend/src/analytics/participation-definition-lifecycle.spec.ts",
+  "name": "refuses self approval before publication",
+  "killed": true,
+  "red": "1 failed: Error: expect(received).rejects.toMatchObject() Received promise resolved instead of rejected Resolved to value: {\"definitionId\": \"draft-1\", \"versionNo\": 1}",
+  "green": "1 passed, 0 failed (restored)"
+ },
+ {
+  "id": "input-at-service",
+  "code": "backend/src/analytics/participation-definition-lifecycle.service.ts",
+  "spec": "backend/src/analytics/participation-definition-scope.spec.ts",
+  "name": "stores no draft",
+  "killed": true,
+  "red": "4 failed: Error: expect(received).rejects.toMatchObject() Received promise resolved instead of rejected Resolved to value: undefined",
+  "green": "4 passed, 0 failed (restored)"
+ },
+ {
+  "id": "evidence-at-service",
+  "code": "backend/src/analytics/participation-definition-lifecycle.service.ts",
+  "spec": "backend/src/analytics/participation-definition-scope.spec.ts",
+  "name": "publishes nothing on blank approval evidence",
+  "killed": true,
+  "red": "3 failed: Error: expect(received).rejects.toMatchObject() Received promise resolved instead of rejected Resolved to value: undefined",
+  "green": "3 passed, 0 failed (restored)"
+ },
+ {
+  "id": "not-found",
+  "code": "backend/src/analytics/participation-definition-lifecycle.service.ts",
+  "spec": "backend/src/analytics/participation-definition-lifecycle.spec.ts",
+  "name": "preserves an empty/not-found outcome",
+  "killed": true,
+  "red": "1 failed: Error: expect(received).rejects.toMatchObject(expected) - Expected  - 5 + Received  + 1",
+  "green": "1 passed, 0 failed (restored)"
+ },
+ {
+  "id": "intent-time",
+  "code": "backend/src/analytics/participation-definition-lifecycle.service.ts",
+  "spec": "backend/src/analytics/participation-definition-lifecycle.spec.ts",
+  "name": "refuses an absent intent or invalid evaluation timestamp",
+  "killed": true,
+  "red": "2 failed: Error: expect(received).rejects.toMatchObject() Received promise resolved instead of rejected Resolved to value: {\"definitionId\": \"draft-1\", \"versionNo\": 1}",
+  "green": "2 passed, 0 failed (restored)"
+ },
+ {
+  "id": "blank-field",
+  "code": "backend/src/analytics/participation-definition-lifecycle.helper.ts",
+  "spec": "backend/src/analytics/participation-definition-lifecycle.spec.ts",
+  "name": "refuses malformed policy input",
+  "killed": true,
+  "red": "3 failed: Error: expect(received).toThrow(expected) Expected asymmetric matcher: ObjectContaining {\"response\": {\"code\": \"INDICATOR.DEFINITION.INVALID\"}} Received function did not throw",
+  "green": "13 passed, 0 failed (restored)"
+ },
+ {
+  "id": "window-bound",
+  "code": "backend/src/analytics/participation-definition-lifecycle.helper.ts",
+  "spec": "backend/src/analytics/participation-definition-lifecycle.spec.ts",
+  "name": "refuses malformed policy input",
+  "killed": true,
+  "red": "1 failed: Error: expect(received).toThrow(expected) Expected asymmetric matcher: ObjectContaining {\"response\": {\"code\": \"INDICATOR.DEFINITION.INVALID\"}} Received function did not throw",
+  "green": "13 passed, 0 failed (restored)"
+ },
+ {
+  "id": "duplicate-input",
+  "code": "backend/src/analytics/participation-definition-lifecycle.helper.ts",
+  "spec": "backend/src/analytics/participation-definition-lifecycle.spec.ts",
+  "name": "refuses malformed policy input",
+  "killed": true,
+  "red": "1 failed: Error: expect(received).toThrow(expected) Expected asymmetric matcher: ObjectContaining {\"response\": {\"code\": \"INDICATOR.DEFINITION.INVALID\"}} Received function did not throw",
+  "green": "13 passed, 0 failed (restored)"
+ },
+ {
+  "id": "end-after-start",
+  "code": "backend/src/analytics/participation-definition-lifecycle.helper.ts",
+  "spec": "backend/src/analytics/participation-definition-lifecycle.spec.ts",
+  "name": "refuses malformed policy input",
+  "killed": true,
+  "red": "1 failed: Error: expect(received).toThrow(expected) Expected asymmetric matcher: ObjectContaining {\"response\": {\"code\": \"INDICATOR.DEFINITION.INVALID\"}} Received name:    \"UnprocessableEntityException\"",
+  "green": "13 passed, 0 failed (restored)"
+ },
+ {
+  "id": "raw-count-only",
+  "code": "backend/src/analytics/participation-definition-lifecycle.helper.ts",
+  "spec": "backend/src/analytics/participation-definition-lifecycle.spec.ts",
+  "name": "keeps the existing raw-count-only contract",
+  "killed": true,
+  "red": "3 failed: Error: expect(received).toThrow() Received function did not throw",
+  "green": "3 passed, 0 failed (restored)"
+ },
+ {
+  "id": "draft-changed-replay",
+  "code": "backend/src/analytics/participation-definition-prisma.store.ts",
+  "spec": "backend/src/analytics/participation-definition-prisma.store.spec.ts",
+  "name": "replays a draft intent only",
+  "killed": true,
+  "red": "1 failed: Error: expect(received).rejects.toMatchObject() Received promise resolved instead of rejected Resolved to value: {\"draftId\": \"draft-1\"}",
+  "green": "1 passed, 0 failed (restored)"
+ },
+ {
+  "id": "draft-replay",
+  "code": "backend/src/analytics/participation-definition-prisma.store.ts",
+  "spec": "backend/src/analytics/participation-definition-prisma.store.spec.ts",
+  "name": "replays a draft intent only",
+  "killed": true,
+  "red": "1 failed: Error: expect(jest.fn()).not.toHaveBeenCalled() Expected number of calls: 0 Received number of calls: 1",
+  "green": "1 passed, 0 failed (restored)"
+ },
+ {
+  "id": "base-required",
+  "code": "backend/src/analytics/participation-definition-prisma.store.ts",
+  "spec": "backend/src/analytics/participation-definition-prisma.store.spec.ts",
+  "name": "checks the supplied base",
+  "killed": true,
+  "red": "1 failed: Error: expect(received).rejects.toMatchObject() Received promise resolved instead of rejected Resolved to value: {\"draftId\": \"draft-1\"}",
+  "green": "1 passed, 0 failed (restored)"
+ },
+ {
+  "id": "base-approved",
+  "code": "backend/src/analytics/participation-definition-prisma.store.ts",
+  "spec": "backend/src/analytics/participation-definition-scope.spec.ts",
+  "name": "refuses an unapproved definition as a correction base",
+  "killed": true,
+  "red": "1 failed: Error: expect(received).rejects.toMatchObject() Received promise resolved instead of rejected Resolved to value: {\"draftId\": \"new-1\"}",
+  "green": "1 passed, 0 failed (restored)"
+ },
+ {
+  "id": "draft-audit",
+  "code": "backend/src/analytics/participation-definition-prisma.store.ts",
+  "spec": "backend/src/analytics/participation-definition-prisma.store.spec.ts",
+  "name": "inserts a draft and uses",
+  "killed": true,
+  "red": "1 failed: Error: expect(jest.fn()).toHaveBeenCalledWith(...expected) Expected: {\"$executeRaw\": [Function mockConstructor], \"participation_definition_drafts\": {\"create\": [Function mockConstructor], \"findFirst\": [Function mockConstructor]}, \"participation_definition_publications\": {\"create\": [Function mockConstructor], \"findFirst\": [Function mockConstructor]}, \"participation_indicator_definitions\": {\"create\": [Function mockConstructor], \"findFirst\": [Function mockConstructor]}}, {\"data\": ObjectContaining {\"action\": \"participation.definition.drafted\", \"school_id\": \"school-1\", \"tenant_id\": \"tenant-1\", \"user_id\": \"author-1\"}} Number of calls: 0",
+  "green": "1 passed, 0 failed (restored)"
+ },
+ {
+  "id": "self-store",
+  "code": "backend/src/analytics/participation-definition-prisma.store.ts",
+  "spec": "backend/src/analytics/participation-definition-prisma.store.spec.ts",
+  "name": "refuses a missing draft or self approval",
+  "killed": true,
+  "red": "1 failed: Error: expect(received).rejects.toMatchObject() Received promise resolved instead of rejected Resolved to value: {\"definitionId\": \"draft-1\", \"versionNo\": 1}",
+  "green": "1 passed, 0 failed (restored)"
+ },
+ {
+  "id": "receipt-changed",
+  "code": "backend/src/analytics/participation-definition-prisma.store.ts",
+  "spec": "backend/src/analytics/participation-definition-prisma.store.spec.ts",
+  "name": "refuses changed publication intent semantics",
+  "killed": true,
+  "red": "5 failed: Error: expect(received).rejects.toMatchObject() Received promise resolved instead of rejected Resolved to value: {\"definitionId\": \"draft-1\", \"versionNo\": 1}",
+  "green": "5 passed, 0 failed (restored)"
+ },
+ {
+  "id": "publish-replay",
+  "code": "backend/src/analytics/participation-definition-prisma.store.ts",
+  "spec": "backend/src/analytics/participation-definition-prisma.store.spec.ts",
+  "name": "replays after the effective window",
+  "killed": true,
+  "red": "1 failed: ConflictException: Conflict Exception",
+  "green": "1 passed, 0 failed (restored)"
+ },
+ {
+  "id": "half-state",
+  "code": "backend/src/analytics/participation-definition-prisma.store.ts",
+  "spec": "backend/src/analytics/participation-definition-prisma.store.spec.ts",
+  "name": "refuses inconsistent existing definition/receipt state",
+  "killed": true,
+  "red": "1 failed: Error: expect(received).rejects.toMatchObject() Received promise resolved instead of rejected Resolved to value: {\"definitionId\": \"draft-1\", \"versionNo\": 1}",
+  "green": "2 passed, 0 failed (restored)"
+ },
+ {
+  "id": "stale-base",
+  "code": "backend/src/analytics/participation-definition-prisma.store.ts",
+  "spec": "backend/src/analytics/participation-definition-prisma.store.spec.ts",
+  "name": "refuses a stale base or non-later correction",
+  "killed": true,
+  "red": "1 failed: Error: expect(received).rejects.toMatchObject() Received promise resolved instead of rejected Resolved to value: {\"definitionId\": \"draft-1\", \"versionNo\": 1}",
+  "green": "2 passed, 0 failed (restored)"
+ },
+ {
+  "id": "later-correction",
+  "code": "backend/src/analytics/participation-definition-prisma.store.ts",
+  "spec": "backend/src/analytics/participation-definition-prisma.store.spec.ts",
+  "name": "refuses a stale base or non-later correction",
+  "killed": true,
+  "red": "1 failed: Error: expect(received).rejects.toMatchObject() Received promise resolved instead of rejected Resolved to value: {\"definitionId\": \"draft-1\", \"versionNo\": 1}",
+  "green": "2 passed, 0 failed (restored)"
+ },
+ {
+  "id": "backdated",
+  "code": "backend/src/analytics/participation-definition-prisma.store.ts",
+  "spec": "backend/src/analytics/participation-definition-prisma.store.spec.ts",
+  "name": "refuses backdated publication",
+  "killed": true,
+  "red": "1 failed: Error: expect(received).rejects.toMatchObject() Received promise resolved instead of rejected Resolved to value: {\"definitionId\": \"draft-1\", \"versionNo\": 1}",
+  "green": "1 passed, 0 failed (restored)"
+ },
+ {
+  "id": "append-version",
+  "code": "backend/src/analytics/participation-definition-prisma.store.ts",
+  "spec": "backend/src/analytics/participation-definition-prisma.store.spec.ts",
+  "name": "retains a prior version",
+  "killed": true,
+  "red": "1 failed: Error: expect(received).toEqual(expected) // deep equality - Expected  - 1 + Received  + 1",
+  "green": "1 passed, 0 failed (restored)"
+ },
+ {
+  "id": "receipt-written",
+  "code": "backend/src/analytics/participation-definition-prisma.store.ts",
+  "spec": "backend/src/analytics/participation-definition-prisma.store.spec.ts",
+  "name": "publishes by INSERT only",
+  "killed": true,
+  "red": "1 failed: Error: expect(jest.fn()).toHaveBeenCalledWith(...expected) Expected: {\"data\": {\"approved_at\": 2026-12-22T00:00:00.000Z, \"approved_by\": \"reviewer-1\", \"created_by\": \"author-1\", \"evidence_provenance\": \"school\", \"evidence_ref\": \"review-1\", \"id\": \"draft-1\", \"intent_id\": \"publish-intent-1\", \"organization_id\": \"school-1\", \"reason\": \"approved\", \"tenant_id\": \"tenant-1\"}} Number of calls: 0",
+  "green": "1 passed, 0 failed (restored)"
+ },
+ {
+  "id": "publish-audit",
+  "code": "backend/src/analytics/participation-definition-prisma.store.ts",
+  "spec": "backend/src/analytics/participation-definition-prisma.store.spec.ts",
+  "name": "publishes by INSERT only",
+  "killed": true,
+  "red": "1 failed: Error: expect(jest.fn()).toHaveBeenCalledWith(...expected) Expected: {\"$executeRaw\": [Function mockConstructor], \"participation_definition_drafts\": {\"create\": [Function mockConstructor], \"findFirst\": [Function mockConstructor]}, \"participation_definition_publications\": {\"create\": [Function mockConstructor], \"findFirst\": [Function mockConstructor]}, \"participation_indicator_definitions\": {\"create\": [Function mockConstructor], \"findFirst\": [Function mockConstructor]}}, {\"data\": ObjectContaining {\"action\": \"participation.definition.published\", \"changes\": {\"supersedes_id\": null, \"version_no\": 1}}} Number of calls: 0",
+  "green": "1 passed, 0 failed (restored)"
+ },
+ {
+  "id": "draft-lock",
+  "code": "backend/src/analytics/participation-definition-prisma.store.ts",
+  "spec": "backend/src/analytics/participation-definition-scope.spec.ts",
+  "name": "serialises drafting per tenant and school",
+  "killed": true,
+  "red": "1 failed: Error: expect(received).toContain(expected) // indexOf Expected substring: \"school-1\" Received string:    \"participation-definition:[\\\"tenant-1\\\"]\"",
+  "green": "1 passed, 0 failed (restored)"
+ },
+ {
+  "id": "publish-lock",
+  "code": "backend/src/analytics/participation-definition-prisma.store.ts",
+  "spec": "backend/src/analytics/participation-definition-scope.spec.ts",
+  "name": "serialises publication per tenant and school",
+  "killed": true,
+  "red": "1 failed: Error: expect(received).toContain(expected) // indexOf Expected substring: \"school-1\" Received string:    \"participation-definition:[\\\"tenant-1\\\"]\"",
+  "green": "1 passed, 0 failed (restored)"
+ },
+ {
+  "id": "stored-inputs",
+  "code": "backend/src/analytics/participation-definition-persistence.helper.ts",
+  "spec": "backend/src/analytics/participation-definition-prisma.store.spec.ts",
+  "name": "maps a populated read",
+  "killed": true,
+  "red": "1 failed: Error: expect(received).toThrow(expected) Expected substring: \"INDICATOR.DEFINITION.STORED_INPUT_INVALID\" Received function did not throw",
+  "green": "1 passed, 0 failed (restored)"
+ },
+ {
+  "id": "tenant:draft-intent",
+  "code": "backend/src/analytics/participation-definition-prisma.store.ts",
+  "spec": "backend/src/analytics/participation-definition-scope.spec.ts",
+  "name": "another tenant does not replay the home draft intent",
+  "killed": true,
+  "red": "1 failed: Error: expect(received).not.toBe(expected) // Object.is equality Expected: not \"draft-1\"",
+  "green": "1 passed, 0 failed (restored)"
+ },
+ {
+  "id": "school:draft-intent",
+  "code": "backend/src/analytics/participation-definition-prisma.store.ts",
+  "spec": "backend/src/analytics/participation-definition-scope.spec.ts",
+  "name": "another school does not replay the home draft intent",
+  "killed": true,
+  "red": "1 failed: Error: expect(received).not.toBe(expected) // Object.is equality Expected: not \"draft-1\"",
+  "green": "1 passed, 0 failed (restored)"
+ },
+ {
+  "id": "tenant:base",
+  "code": "backend/src/analytics/participation-definition-prisma.store.ts",
+  "spec": "backend/src/analytics/participation-definition-scope.spec.ts",
+  "name": "another tenant cannot take a home definition as its correction base",
+  "killed": true,
+  "red": "1 failed: Error: expect(received).rejects.toMatchObject() Received promise resolved instead of rejected Resolved to value: {\"draftId\": \"new-1\"}",
+  "green": "1 passed, 0 failed (restored)"
+ },
+ {
+  "id": "school:base",
+  "code": "backend/src/analytics/participation-definition-prisma.store.ts",
+  "spec": "backend/src/analytics/participation-definition-scope.spec.ts",
+  "name": "another school cannot take a home definition as its correction base",
+  "killed": true,
+  "red": "1 failed: Error: expect(received).rejects.toMatchObject() Received promise resolved instead of rejected Resolved to value: {\"draftId\": \"new-1\"}",
+  "green": "1 passed, 0 failed (restored)"
+ },
+ {
+  "id": "tenant:find-draft",
+  "code": "backend/src/analytics/participation-definition-prisma.store.ts",
+  "spec": "backend/src/analytics/participation-definition-scope.spec.ts",
+  "name": "another tenant reads no draft of the home school",
+  "killed": true,
+  "red": "1 failed: Error: expect(received).toBeNull() Received: {\"baseDefinitionId\": null, \"code\": \"count\", \"createdBy\": \"author-1\", \"effectiveFrom\": 2027-01-01T00:00:00.000Z, \"effectiveTo\": null, \"evidenceProvenance\": \"institution\", \"evidenceRef\": \"record-1\", \"formulaRef\": \"raw_count_sum\", \"id\": \"draft-1\", \"inputs\": [\"materials_opened\"], \"intentId\": \"draft-intent\", \"permittedUse\": \"school-counts\", \"reason\": \"proposal\", \"windowDays\": 7}",
+  "green": "1 passed, 0 failed (restored)"
+ },
+ {
+  "id": "school:find-draft",
+  "code": "backend/src/analytics/participation-definition-prisma.store.ts",
+  "spec": "backend/src/analytics/participation-definition-scope.spec.ts",
+  "name": "another school reads no draft of the home school",
+  "killed": true,
+  "red": "1 failed: Error: expect(received).toBeNull() Received: {\"baseDefinitionId\": null, \"code\": \"count\", \"createdBy\": \"author-1\", \"effectiveFrom\": 2027-01-01T00:00:00.000Z, \"effectiveTo\": null, \"evidenceProvenance\": \"institution\", \"evidenceRef\": \"record-1\", \"formulaRef\": \"raw_count_sum\", \"id\": \"draft-1\", \"inputs\": [\"materials_opened\"], \"intentId\": \"draft-intent\", \"permittedUse\": \"school-counts\", \"reason\": \"proposal\", \"windowDays\": 7}",
+  "green": "1 passed, 0 failed (restored)"
+ },
+ {
+  "id": "tenant:publish-draft",
+  "code": "backend/src/analytics/participation-definition-prisma.store.ts",
+  "spec": "backend/src/analytics/participation-definition-scope.spec.ts",
+  "name": "another tenant cannot publish the home draft",
+  "killed": true,
+  "red": "1 failed: Error: expect(received).rejects.toMatchObject() Received promise resolved instead of rejected Resolved to value: {\"definitionId\": \"draft-1\", \"versionNo\": 1}",
+  "green": "1 passed, 0 failed (restored)"
+ },
+ {
+  "id": "school:publish-draft",
+  "code": "backend/src/analytics/participation-definition-prisma.store.ts",
+  "spec": "backend/src/analytics/participation-definition-scope.spec.ts",
+  "name": "another school cannot publish the home draft",
+  "killed": true,
+  "red": "1 failed: Error: expect(received).rejects.toMatchObject() Received promise resolved instead of rejected Resolved to value: {\"definitionId\": \"draft-1\", \"versionNo\": 1}",
+  "green": "1 passed, 0 failed (restored)"
+ },
+ {
+  "id": "tenant:receipt",
+  "code": "backend/src/analytics/participation-definition-prisma.store.ts",
+  "spec": "backend/src/analytics/participation-definition-scope.spec.ts",
+  "name": "rows held by another tenant do not claim the home publication intent",
+  "killed": true,
+  "red": "1 failed: Error: expect(received).resolves.toEqual() Received promise rejected instead of resolved Rejected to value: [ConflictException: Conflict Exception]",
+  "green": "1 passed, 0 failed (restored)"
+ },
+ {
+  "id": "school:receipt",
+  "code": "backend/src/analytics/participation-definition-prisma.store.ts",
+  "spec": "backend/src/analytics/participation-definition-scope.spec.ts",
+  "name": "rows held by another school do not claim the home publication intent",
+  "killed": true,
+  "red": "1 failed: Error: expect(received).resolves.toEqual() Received promise rejected instead of resolved Rejected to value: [ConflictException: Conflict Exception]",
+  "green": "1 passed, 0 failed (restored)"
+ },
+ {
+  "id": "tenant:existing",
+  "code": "backend/src/analytics/participation-definition-prisma.store.ts",
+  "spec": "backend/src/analytics/participation-definition-scope.spec.ts",
+  "name": "rows held by another tenant do not count as the home definition",
+  "killed": true,
+  "red": "1 failed: Error: expect(received).resolves.toEqual() Received promise rejected instead of resolved Rejected to value: [ConflictException: Conflict Exception]",
+  "green": "1 passed, 0 failed (restored)"
+ },
+ {
+  "id": "school:existing",
+  "code": "backend/src/analytics/participation-definition-prisma.store.ts",
+  "spec": "backend/src/analytics/participation-definition-scope.spec.ts",
+  "name": "rows held by another school do not count as the home definition",
+  "killed": true,
+  "red": "1 failed: Error: expect(received).resolves.toEqual() Received promise rejected instead of resolved Rejected to value: [ConflictException: Conflict Exception]",
+  "green": "1 passed, 0 failed (restored)"
+ },
+ {
+  "id": "tenant:latest",
+  "code": "backend/src/analytics/participation-definition-prisma.store.ts",
+  "spec": "backend/src/analytics/participation-definition-scope.spec.ts",
+  "name": "rows held by another tenant do not set the home version number or base",
+  "killed": true,
+  "red": "1 failed: Error: expect(received).resolves.toEqual() Received promise rejected instead of resolved Rejected to value: [ConflictException: Conflict Exception]",
+  "green": "1 passed, 0 failed (restored)"
+ },
+ {
+  "id": "school:latest",
+  "code": "backend/src/analytics/participation-definition-prisma.store.ts",
+  "spec": "backend/src/analytics/participation-definition-scope.spec.ts",
+  "name": "rows held by another school do not set the home version number or base",
+  "killed": true,
+  "red": "1 failed: Error: expect(received).resolves.toEqual() Received promise rejected instead of resolved Rejected to value: [ConflictException: Conflict Exception]",
+  "green": "1 passed, 0 failed (restored)"
+ },
+ {
+  "id": "tenant:write-draft",
+  "code": "backend/src/analytics/participation-definition-persistence.helper.ts",
+  "spec": "backend/src/analytics/participation-definition-scope.spec.ts",
+  "name": "another tenant does not replay the home draft intent",
+  "killed": true,
+  "red": "1 failed: Error: expect(received).toMatchObject(expected) - Expected  - 1 + Received  + 0",
+  "green": "1 passed, 0 failed (restored)"
+ },
+ {
+  "id": "tenant:write-definition",
+  "code": "backend/src/analytics/participation-definition-prisma.store.ts",
+  "spec": "backend/src/analytics/participation-definition-scope.spec.ts",
+  "name": "rows held by another tenant do not set the home version number or base",
+  "killed": true,
+  "red": "1 failed: Error: expect(received).toMatchObject(expected) - Expected  - 1 + Received  + 0",
+  "green": "1 passed, 0 failed (restored)"
+ },
+ {
+  "id": "tenant:write-receipt",
+  "code": "backend/src/analytics/participation-definition-prisma.store.ts",
+  "spec": "backend/src/analytics/participation-definition-scope.spec.ts",
+  "name": "rows held by another tenant do not set the home version number or base",
+  "killed": true,
+  "red": "1 failed: Error: expect(received).toMatchObject(expected) - Expected  - 1 + Received  + 0",
+  "green": "1 passed, 0 failed (restored)"
+ },
+ {
+  "id": "school:write-draft",
+  "code": "backend/src/analytics/participation-definition-persistence.helper.ts",
+  "spec": "backend/src/analytics/participation-definition-scope.spec.ts",
+  "name": "another school does not replay the home draft intent",
+  "killed": true,
+  "red": "1 failed: Error: expect(received).toMatchObject(expected) - Expected  - 1 + Received  + 0",
+  "green": "1 passed, 0 failed (restored)"
+ },
+ {
+  "id": "school:write-definition",
+  "code": "backend/src/analytics/participation-definition-prisma.store.ts",
+  "spec": "backend/src/analytics/participation-definition-scope.spec.ts",
+  "name": "rows held by another school do not set the home version number or base",
+  "killed": true,
+  "red": "1 failed: Error: expect(received).toMatchObject(expected) - Expected  - 1 + Received  + 0",
+  "green": "1 passed, 0 failed (restored)"
+ },
+ {
+  "id": "school:write-receipt",
+  "code": "backend/src/analytics/participation-definition-prisma.store.ts",
+  "spec": "backend/src/analytics/participation-definition-scope.spec.ts",
+  "name": "rows held by another school do not set the home version number or base",
+  "killed": true,
+  "red": "1 failed: Error: expect(received).toMatchObject(expected) - Expected  - 1 + Received  + 0",
+  "green": "1 passed, 0 failed (restored)"
+ },
+ {
+  "id": "tenant:draft-audit",
+  "code": "backend/src/analytics/participation-definition-prisma.store.ts",
+  "spec": "backend/src/analytics/participation-definition-scope.spec.ts",
+  "name": "another tenant does not replay the home draft intent",
+  "killed": true,
+  "red": "1 failed: Error: expect(jest.fn()).toHaveBeenCalledWith(...expected) - Expected + Received",
+  "green": "1 passed, 0 failed (restored)"
+ },
+ {
+  "id": "school:draft-audit",
+  "code": "backend/src/analytics/participation-definition-prisma.store.ts",
+  "spec": "backend/src/analytics/participation-definition-scope.spec.ts",
+  "name": "another school does not replay the home draft intent",
+  "killed": true,
+  "red": "1 failed: Error: expect(jest.fn()).toHaveBeenCalledWith(...expected) - Expected + Received",
+  "green": "1 passed, 0 failed (restored)"
+ },
+ {
+  "id": "tenant:publish-audit",
+  "code": "backend/src/analytics/participation-definition-prisma.store.ts",
+  "spec": "backend/src/analytics/participation-definition-scope.spec.ts",
+  "name": "serialises publication per tenant and school",
+  "killed": true,
+  "red": "1 failed: Error: expect(jest.fn()).toHaveBeenCalledWith(...expected) - Expected + Received",
+  "green": "1 passed, 0 failed (restored)"
+ },
+ {
+  "id": "school:publish-audit",
+  "code": "backend/src/analytics/participation-definition-prisma.store.ts",
+  "spec": "backend/src/analytics/participation-definition-scope.spec.ts",
+  "name": "serialises publication per tenant and school",
+  "killed": true,
+  "red": "1 failed: Error: expect(jest.fn()).toHaveBeenCalledWith(...expected) - Expected + Received",
+  "green": "1 passed, 0 failed (restored)"
+ },
+ {
+  "id": "db:history",
+  "code": "supabase/migrations/20261222124000_participation_definition_lifecycle.sql",
+  "spec": "docs/evidence/module-build-institution-analytics-persistence-20261222.mjs",
+  "name": "J117 whole-chain schema",
+  "killed": true,
+  "red": "AssertionError [ERR_ASSERTION]: Missing expected rejection.",
+  "green": "probe pass 1, fail 0 (no mutant)"
+ },
+ {
+  "id": "db:self-approval",
+  "code": "supabase/migrations/20261222124000_participation_definition_lifecycle.sql",
+  "spec": "docs/evidence/module-build-institution-analytics-persistence-20261222.mjs",
+  "name": "J117 whole-chain schema",
+  "killed": true,
+  "red": "AssertionError [ERR_ASSERTION]: Missing expected rejection: self approval must be refused",
+  "green": "probe pass 1, fail 0 (no mutant)"
+ },
+ {
+  "id": "db:leaf-fk",
+  "code": "supabase/migrations/20261222124000_participation_definition_lifecycle.sql",
+  "spec": "docs/evidence/module-build-institution-analytics-persistence-20261222.mjs",
+  "name": "J117 whole-chain schema",
+  "killed": true,
+  "red": "AssertionError [ERR_ASSERTION]: Missing expected rejection: cross-tenant draft must be refused",
+  "green": "probe pass 1, fail 0 (no mutant)"
+ },
+ {
+  "id": "db:receipt-scope-fk",
+  "code": "supabase/migrations/20261222124000_participation_definition_lifecycle.sql",
+  "spec": "docs/evidence/module-build-institution-analytics-persistence-20261222.mjs",
+  "name": "J117 whole-chain schema",
+  "killed": true,
+  "red": "AssertionError [ERR_ASSERTION]: Missing expected rejection: cross-school receipt must be refused",
+  "green": "probe pass 1, fail 0 (no mutant)"
+ },
+ {
+  "id": "db:blank-reason",
+  "code": "supabase/migrations/20261222124000_participation_definition_lifecycle.sql",
+  "spec": "docs/evidence/module-build-institution-analytics-persistence-20261222.mjs",
+  "name": "J117 whole-chain schema",
+  "killed": true,
+  "red": "AssertionError [ERR_ASSERTION]: Missing expected rejection: blank reason must be refused",
+  "green": "probe pass 1, fail 0 (no mutant)"
+ },
+ {
+  "id": "db:rls",
+  "code": "supabase/migrations/20261222124000_participation_definition_lifecycle.sql",
+  "spec": "docs/evidence/module-build-institution-analytics-persistence-20261222.mjs",
+  "name": "J117 whole-chain schema",
+  "killed": true,
+  "red": "AssertionError [ERR_ASSERTION]: row level security must be enabled",
+  "green": "probe pass 1, fail 0 (no mutant)"
+ },
+ {
+  "id": "db:grant",
+  "code": "supabase/migrations/20261222124000_participation_definition_lifecycle.sql",
+  "spec": "docs/evidence/module-build-institution-analytics-persistence-20261222.mjs",
+  "name": "J117 whole-chain schema",
+  "killed": true,
+  "red": "AssertionError [ERR_ASSERTION]: direct client roles must hold no table privilege",
+  "green": "probe pass 1, fail 0 (no mutant)"
+ }
+]

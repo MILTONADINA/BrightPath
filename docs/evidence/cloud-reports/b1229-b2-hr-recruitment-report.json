@@ -1,0 +1,59 @@
+{
+  "verdict": "PARTIAL",
+  "base": "origin/dev 598cb9de0c",
+  "code_head": "f5787f571f95337a70ab6b015ff966fbc8eb63e6",
+  "built": [
+    "P5-40 recruitment half, backend only: stored school grants admit the staff recruitment routes"
+  ],
+  "already_on_branch": [],
+  "checks": {
+    "backend_tsc": "tsc --noEmit --incremental false: no diagnostic",
+    "unbounded_queries": "PASS: 8609 backend files, 1776 findMany calls, zero unbounded",
+    "god_files": "PASS: 8345 source files scanned with four per-tree floors",
+    "tests": "none written and none run (brief: build only)"
+  },
+  "design_choices": [
+    "The grant door (FR-072c) is declared on each recruitment route so a holder with no role label passes RolesGuard. AdmitsSchoolGrant now also takes several capabilities, for the requisition list that two capabilities open.",
+    "The recruitment guards narrow the request's school scope to the schools where the route's capability is held, so a tenant-wide role label with a grant at one school reads that school only.",
+    "Second factor and support-session state travel on the recruitment actor, so the conversion service's re-check uses the same facts as the guard.",
+    "A role label with no stored grant is still refused. No role, route or catalogue pair was added.",
+    "recruitment.offer.approve appears only in a guard spec, not in product code; nothing was added for it."
+  ],
+  "missing": {
+    "P5-40": [
+      "No way in on the portal. The six recruitment screens exist under /portal/staff/recruitment/ but have no menu entry and no capability binding, and GET /me/capabilities emits no recruitment.* id (a named capability is emitted only through a release requirement its catalogue row names). A grant-only holder can use the API but not the screens.",
+      "No release catalogue rows for the existing recruitment routes (they sit in release-catalogue-unmapped.baseline; no baseline was edited).",
+      "Employment, work and leave permission sources are not in this piece (planner note: recruitment half; staff/** not touched). Payroll is held (BM-018). J096, J097, J107 and J163-J167 belong to another builder."
+    ]
+  },
+  "misses": {
+    "P5-40": [
+      "1: route test owed, not written",
+      "3: recruitment ids are not BP-* ids and GET /me/capabilities does not emit them",
+      "5: no menu or screen entry",
+      "6: with no way in, the no-typed-id path is not shown; the screens' pickers were not checked end to end",
+      "2 and 4 are met by reading only, not run: real guards, and grants written by POST access/schools/:organizationId/capabilities"
+    ]
+  },
+  "not_done": [
+    "Grant-only admitting case waits for a test (rules: owed)",
+    "No existing spec was run, including the recruitment and auth folders"
+  ],
+  "not_buildable": [
+    {
+      "item": "P5-40 portal way in",
+      "reason": "needs the owner to admit recruitment to a release (register, profile and catalogue pairs are protected), then nav bindings and the generated capability id list"
+    }
+  ],
+  "changed_assertions": [],
+  "questions": [
+    "QUESTION: may the recruitment.* catalogue rows be given a pending requirement id, with menu bindings added once a release lists it? Default taken: no change, no menu entry."
+  ],
+  "owner_questions": [
+    "Stored-grant admission row in feature-32 is marked PROVISIONAL. Public applicant intake stays disabled."
+  ],
+  "migration_numbers_needed": 0,
+  "commits": [
+    "f5787f571f95337a70ab6b015ff966fbc8eb63e6"
+  ]
+}

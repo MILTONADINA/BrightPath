@@ -160,6 +160,25 @@ describe('SecurityIncidentEvidenceService', () => {
     ).resolves.toBeDefined();
   });
 
+  it('RP-1: ending a policy stops new collection and keeps the expiry of evidence already held', async () => {
+    const { db, evidence } = setup(1);
+    await evidence.record(actorOf(REPORTER), report, t0);
+    db.seed('security_retention_policy_ends', {
+      tenant_id: TENANT,
+      organization_id: SCHOOL_A,
+      policy_id: db.rows('security_retention_policies')[0].id,
+    });
+    await expect(
+      evidence.record(actorOf(REPORTER), { ...report, id: uuid(6) }, t0),
+    ).rejects.toMatchObject({ code: 'SECURITY.RETENTION.UNCONFIGURED' });
+    await expect(
+      evidence.readEvidence(actorOf(REPORTER), INCIDENT, t0),
+    ).resolves.toBeDefined();
+    await expect(
+      evidence.readEvidence(actorOf(REPORTER), INCIDENT, t2),
+    ).rejects.toMatchObject({ code: 'SECURITY.INCIDENT.ACCESS_ENDED' });
+  });
+
   it('FR-006: collects no incident evidence without a retention policy row', async () => {
     const db = new SecurityOpsFakeDb();
     const evidence = new SecurityIncidentEvidenceService(

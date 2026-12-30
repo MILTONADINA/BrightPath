@@ -71,16 +71,20 @@ export function assertNoIncidentInference(payload: object): void {
   }
 }
 
-export async function latestRetentionPolicy(
-  prisma: Pick<
-    PrismaService,
-    'security_retention_policies' | 'security_retention_policy_ends'
-  >,
+type RetentionRecordKind =
+  'incident_evidence' | 'visitor_entry' | 'round_observation';
+
+/**
+ * The period that governs records already held: the latest version, ended or
+ * not. Ending a policy stops new collection and never lifts an expiry (RP-1).
+ */
+function heldRetentionPolicy(
+  prisma: Pick<PrismaService, 'security_retention_policies'>,
   actor: SecurityActor,
-  recordKind: 'incident_evidence' | 'visitor_entry' | 'round_observation',
+  recordKind: RetentionRecordKind,
   retentionClass?: string | null,
 ) {
-  const latest = await prisma.security_retention_policies.findFirst({
+  return prisma.security_retention_policies.findFirst({
     where: {
       tenant_id: actor.tenantId,
       organization_id: actor.schoolId,
@@ -89,6 +93,24 @@ export async function latestRetentionPolicy(
     },
     orderBy: { version: 'desc' },
   });
+}
+
+/** The policy new collection runs under: none once the latest is ended. */
+export async function latestRetentionPolicy(
+  prisma: Pick<
+    PrismaService,
+    'security_retention_policies' | 'security_retention_policy_ends'
+  >,
+  actor: SecurityActor,
+  recordKind: RetentionRecordKind,
+  retentionClass?: string | null,
+) {
+  const latest = await heldRetentionPolicy(
+    prisma,
+    actor,
+    recordKind,
+    retentionClass,
+  );
   if (!latest) return null;
   const ended = await prisma.security_retention_policy_ends.findFirst({
     where: {
@@ -137,7 +159,7 @@ export async function authorizeEvidenceRead(
     take: INCIDENT_ACTOR_READ_CAP,
   });
   const policy = incident.retention_class
-    ? await latestRetentionPolicy(
+    ? await heldRetentionPolicy(
         prisma,
         actor,
         'incident_evidence',

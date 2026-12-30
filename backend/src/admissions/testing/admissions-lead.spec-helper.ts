@@ -171,6 +171,7 @@ export function grantsByUser(
 export async function leadHarness(seed: LeadSeed = {}) {
   const tables: Record<string, LeadRow[]> = {
     admission_lead_policies: seed.policies ?? [publishedPolicy()],
+    admission_lead_policy_ends: [],
     admission_leads: seed.leads ?? [],
     admission_lead_followups: seed.followups ?? [],
     admission_lead_conversions: [],
@@ -186,6 +187,11 @@ export async function leadHarness(seed: LeadSeed = {}) {
       ],
     ),
     admission_lead_policies: table(t('admission_lead_policies'), [], 'policy'),
+    admission_lead_policy_ends: table(
+      t('admission_lead_policy_ends'),
+      [],
+      'end',
+    ),
     admission_leads: table(
       t('admission_leads'),
       [['tenant_id', 'organization_id', 'intake_digest']],

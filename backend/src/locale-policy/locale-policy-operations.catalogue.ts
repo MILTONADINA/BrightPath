@@ -142,49 +142,49 @@ export const LOCALE_POLICY_OPERATIONS = [
   },
   {
     id: 'LOCALE_JURISDICTION_DRAFT',
-    requirement: 'BP-JURISDICTION-PROFILE-PUBLISH-001',
+    requirement: 'BP-RIGHTS-INTAKE-001',
     capability: null,
     idempotency: 'ZERO_OR_ONE',
     admitted: false,
   },
   {
     id: 'LOCALE_JURISDICTION_PUBLISH',
-    requirement: 'BP-JURISDICTION-PROFILE-PUBLISH-001',
+    requirement: 'BP-RIGHTS-INTAKE-001',
     capability: null,
     idempotency: 'ZERO_OR_ONE',
     admitted: false,
   },
   {
     id: 'LOCALE_JURISDICTION_VERSION_READ',
-    requirement: 'BP-JURISDICTION-PROFILE-PUBLISH-001',
+    requirement: 'BP-RIGHTS-INTAKE-001',
     capability: null,
     idempotency: 'NONE',
     admitted: false,
   },
   {
     id: 'PRIVACY_HOLD_DRAFT',
-    requirement: 'BP-PRIVACY-LEGAL-HOLD-001',
+    requirement: 'BP-RIGHTS-ERASE-001',
     capability: 'privacy.erasure.approve',
     idempotency: 'ZERO_OR_ONE',
     admitted: false,
   },
   {
     id: 'PRIVACY_HOLD_PUBLISH',
-    requirement: 'BP-PRIVACY-LEGAL-HOLD-001',
+    requirement: 'BP-RIGHTS-ERASE-001',
     capability: 'privacy.case.read',
     idempotency: 'ZERO_OR_ONE',
     admitted: false,
   },
   {
     id: 'PRIVACY_HOLD_LIFT',
-    requirement: 'BP-PRIVACY-LEGAL-HOLD-001',
+    requirement: 'BP-RIGHTS-ERASE-001',
     capability: 'privacy.case.read',
     idempotency: 'ZERO_OR_ONE',
     admitted: false,
   },
   {
     id: 'PRIVACY_HOLD_READ',
-    requirement: 'BP-PRIVACY-LEGAL-HOLD-001',
+    requirement: 'BP-RIGHTS-ERASE-001',
     capability: 'privacy.case.read',
     idempotency: 'NONE',
     admitted: false,
@@ -236,12 +236,6 @@ const OWNER_SETTLED_ALL_APPLIES = cells([
   1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13,
 ]);
 
-// Set by a builder for two pending requirement ids (LH-1, JP-1), PROVISIONAL.
-// No signed receipt covers these cells: the owner confirms before main.
-const BUILDER_SET_UNSIGNED_ALL_APPLIES = cells([
-  1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13,
-]);
-
 export const LOCALE_POLICY_APPLICABILITY: Record<
   string,
   Record<string, ApplicabilityCell>
@@ -250,8 +244,6 @@ export const LOCALE_POLICY_APPLICABILITY: Record<
   'BP-ACADEMIC-SUBJECT-001': ATOMIC,
   'BP-RIGHTS-ERASE-001': ATOMIC,
   'BP-RIGHTS-INTAKE-001': ATOMIC,
-  'BP-PRIVACY-LEGAL-HOLD-001': BUILDER_SET_UNSIGNED_ALL_APPLIES,
-  'BP-JURISDICTION-PROFILE-PUBLISH-001': BUILDER_SET_UNSIGNED_ALL_APPLIES,
   'BP-SAFEGUARDING-DOMAIN-BOUNDARY-001': cells([13]),
 };
 

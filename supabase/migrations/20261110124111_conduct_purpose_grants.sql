@@ -9,7 +9,9 @@
 --   Reversal is a new migration that removes, in this order, the table conduct_purpose_grants, then
 --   the function conduct_purpose_grants_append_only().
 --   Revert first, newest first, the later migrations that depend on these objects
---   (20261126235000_scoped_access_path_indexes).
+--   (20261229211100_conduct_named_approver_event_guard,
+--   20261229211000_conduct_grant_withdrawal_and_transitions,
+--   20261126235000_scoped_access_path_indexes).
 --   Rows written to this table since apply are lost by the removal, so export them first if they
 --   must be kept.
 -- End of review declarations.

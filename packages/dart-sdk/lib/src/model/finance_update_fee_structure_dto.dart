@@ -20,6 +20,7 @@ part 'finance_update_fee_structure_dto.g.dart';
 /// * [academicYearId] - Academic year ID
 /// * [gradeLevelId] - Grade level ID
 /// * [isActive] - Whether the structure is active
+/// * [replacesFeeStructureId] - Records, once, the fee structure this one replaces (FR-019.a), so it is not billed again
 @BuiltValue()
 abstract class FinanceUpdateFeeStructureDto
     implements
@@ -60,6 +61,10 @@ abstract class FinanceUpdateFeeStructureDto
   /// Whether the structure is active
   @BuiltValueField(wireName: r'is_active')
   bool? get isActive;
+
+  /// Records, once, the fee structure this one replaces (FR-019.a), so it is not billed again
+  @BuiltValueField(wireName: r'replaces_fee_structure_id')
+  String? get replacesFeeStructureId;
 
   FinanceUpdateFeeStructureDto._();
 
@@ -154,6 +159,13 @@ class _$FinanceUpdateFeeStructureDtoSerializer
         specifiedType: const FullType(bool),
       );
     }
+    if (object.replacesFeeStructureId != null) {
+      yield r'replaces_fee_structure_id';
+      yield serializers.serialize(
+        object.replacesFeeStructureId,
+        specifiedType: const FullType(String),
+      );
+    }
   }
 
   @override
@@ -242,6 +254,13 @@ class _$FinanceUpdateFeeStructureDtoSerializer
             specifiedType: const FullType(bool),
           ) as bool;
           result.isActive = valueDes;
+          break;
+        case r'replaces_fee_structure_id':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
+          result.replacesFeeStructureId = valueDes;
           break;
         default:
           unhandled.add(key);

@@ -45,7 +45,7 @@ abstract class FinanceObligationItemResponseDto
 
   @BuiltValueField(wireName: r'refusal_reason')
   FinanceObligationItemResponseDtoRefusalReasonEnum? get refusalReason;
-  // enum refusalReasonEnum {  missing_currency,  duplicate_payer_linkage,  no_payer_linkage,  stale_enrollment,  student_out_of_scope,  existing_obligation,  no_applicable_fee,  };
+  // enum refusalReasonEnum {  missing_currency,  duplicate_payer_linkage,  no_payer_linkage,  stale_enrollment,  student_out_of_scope,  existing_obligation,  no_applicable_fee,  unrecorded_fee_replacement,  };
 
   /// Names of year-wide fees not billed here because this learner was already billed for them
   @BuiltValueField(wireName: r'already_billed_lines')
@@ -332,6 +332,10 @@ class FinanceObligationItemResponseDtoRefusalReasonEnum extends EnumClass {
   static const FinanceObligationItemResponseDtoRefusalReasonEnum
       noApplicableFee =
       _$financeObligationItemResponseDtoRefusalReasonEnum_noApplicableFee;
+  @BuiltValueEnumConst(wireName: r'unrecorded_fee_replacement')
+  static const FinanceObligationItemResponseDtoRefusalReasonEnum
+      unrecordedFeeReplacement =
+      _$financeObligationItemResponseDtoRefusalReasonEnum_unrecordedFeeReplacement;
 
   static Serializer<FinanceObligationItemResponseDtoRefusalReasonEnum>
       get serializer =>

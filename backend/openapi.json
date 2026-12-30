@@ -239557,6 +239557,11 @@
           "grade_level_id": {
             "type": "string",
             "description": "Grade level UUID to scope the fee"
+          },
+          "replaces_fee_structure_id": {
+            "type": "string",
+            "description": "Records, once, the fee structure this one replaces (FR-019.a), so it is not billed again",
+            "format": "uuid"
           }
         },
         "required": [
@@ -239614,6 +239619,11 @@
           "is_active": {
             "type": "boolean",
             "description": "Whether the structure is active"
+          },
+          "replaces_fee_structure_id": {
+            "type": "string",
+            "description": "Records, once, the fee structure this one replaces (FR-019.a), so it is not billed again",
+            "format": "uuid"
           }
         }
       },
@@ -240014,6 +240024,31 @@
             "type": "string",
             "nullable": true,
             "maxLength": 255
+          },
+          "requires_term": {
+            "type": "boolean",
+            "description": "Get only: a line bills per term or is bound to one, so a batch needs a term."
+          },
+          "term_choices": {
+            "type": "array",
+            "maxItems": 20,
+            "items": {
+              "type": "object",
+              "required": [
+                "id",
+                "name"
+              ],
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "name": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "Get only: the terms of the version year, empty unless a term is needed."
           }
         },
         "required": [
@@ -245325,7 +245360,8 @@
               "stale_enrollment",
               "student_out_of_scope",
               "existing_obligation",
-              "no_applicable_fee"
+              "no_applicable_fee",
+              "unrecorded_fee_replacement"
             ],
             "nullable": true
           },

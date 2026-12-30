@@ -20,7 +20,9 @@
 --   20261208020000_profile_tenant_lifecycle_guard,
 --   20261209110100_30_access_grants_release_owner_role,
 --   20261209110300_30_release_owner_grant_revocation, 20261223121000_school_named_approver_grants,
---   20261223215300_30_access_write_fences).
+--   20261223215300_30_access_write_fences, 20261229210600_admission_policy_publication,
+--   20261229211000_conduct_grant_withdrawal_and_transitions,
+--   20261229211100_conduct_named_approver_event_guard).
 --   Rows written to these tables since apply are lost by the removal, so export them first if they
 --   must be kept.
 -- End of review declarations.

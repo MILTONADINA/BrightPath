@@ -3,6 +3,7 @@
 //
 
 // ignore_for_file: unused_element
+import 'package:brightpath_api/src/model/fee_policy_version_read_response_dto_term_choices_inner.dart';
 import 'package:built_collection/built_collection.dart';
 import 'package:built_value/json_object.dart';
 import 'package:built_value/built_value.dart';
@@ -42,6 +43,8 @@ part 'fee_policy_version_read_response_dto.g.dart';
 /// * [academicYearName]
 /// * [cohortGradeLevelName]
 /// * [schoolName]
+/// * [requiresTerm] - Get only: a line bills per term or is bound to one, so a batch needs a term.
+/// * [termChoices] - Get only: the terms of the version year, empty unless a term is needed.
 @BuiltValue()
 abstract class FeePolicyVersionReadResponseDto
     implements
@@ -137,6 +140,14 @@ abstract class FeePolicyVersionReadResponseDto
 
   @BuiltValueField(wireName: r'school_name')
   String? get schoolName;
+
+  /// Get only: a line bills per term or is bound to one, so a batch needs a term.
+  @BuiltValueField(wireName: r'requires_term')
+  bool? get requiresTerm;
+
+  /// Get only: the terms of the version year, empty unless a term is needed.
+  @BuiltValueField(wireName: r'term_choices')
+  BuiltList<FeePolicyVersionReadResponseDtoTermChoicesInner>? get termChoices;
 
   FeePolicyVersionReadResponseDto._();
 
@@ -340,6 +351,21 @@ class _$FeePolicyVersionReadResponseDtoSerializer
             object.schoolName,
             specifiedType: const FullType.nullable(String),
           );
+    if (object.requiresTerm != null) {
+      yield r'requires_term';
+      yield serializers.serialize(
+        object.requiresTerm,
+        specifiedType: const FullType(bool),
+      );
+    }
+    if (object.termChoices != null) {
+      yield r'term_choices';
+      yield serializers.serialize(
+        object.termChoices,
+        specifiedType: const FullType(BuiltList,
+            [FullType(FeePolicyVersionReadResponseDtoTermChoicesInner)]),
+      );
+    }
   }
 
   @override
@@ -580,6 +606,21 @@ class _$FeePolicyVersionReadResponseDtoSerializer
           ) as String?;
           if (valueDes == null) continue;
           result.schoolName = valueDes;
+          break;
+        case r'requires_term':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(bool),
+          ) as bool;
+          result.requiresTerm = valueDes;
+          break;
+        case r'term_choices':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(BuiltList,
+                [FullType(FeePolicyVersionReadResponseDtoTermChoicesInner)]),
+          ) as BuiltList<FeePolicyVersionReadResponseDtoTermChoicesInner>;
+          result.termChoices.replace(valueDes);
           break;
         default:
           unhandled.add(key);

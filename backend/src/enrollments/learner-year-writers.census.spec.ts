@@ -86,6 +86,24 @@ describe('BP-ENROLMENT-CREATE-001 FR-023: the writer census', () => {
     expect(list).not.toMatch(new RegExp(TABLES));
   });
 
+  // Two exemptions rest on who calls: a new caller must be looked at.
+  const callers = (pattern: RegExp) =>
+    [...tree]
+      .filter(([, text]) => pattern.test(code(text)))
+      .map(([file]) => file);
+
+  it('only the FR-014 exit ends a row without the held-year check', () => {
+    expect(callers(/,\s*'allow',?\s*\)/)).toEqual([
+      'enrollments/enrolment-exit-write.helper.ts',
+    ]);
+  });
+
+  it('a first-class row is attached only where the learner is created', () => {
+    expect(callers(/\.attachEnrollment\(/)).toEqual([
+      'students/students-mutations.service.ts',
+    ]);
+  });
+
   it.each([
     'await tx.enrolment_memberships.create({ data });',
     'await db.student_enrollments.updateMany({});',

@@ -414,36 +414,128 @@ describe('BP-ENROLMENT-CREATE-001 FR-023: lock coverage and lock order', () => {
     assertLockedFirst(w, learner, ['students/students-enroll-ops.service.ts']);
   });
 
-  it('withdraw, complete, batch withdrawal and delete', async () => {
-    const acts: [string, (w: World, row: string) => Promise<unknown>][] = [
-      [
-        'enrollments/enrollment-status-guard.ts',
-        (w, row) => mutations().withdraw(w.s.tenantId, row, 'left', w.actorId),
-      ],
-      [
-        'enrollments/enrollment-status-guard.ts',
-        (w, row) => mutations().complete(w.s.tenantId, row, w.actorId),
-      ],
-      [
-        'enrollments/enrollment-batch-withdraw.helper.ts',
-        (w, row) =>
-          new EnrollmentsBulkService(recorded, audit).batchWithdraw(
-            w.s.tenantId,
-            [row],
-            'left',
-            w.actorId,
-          ),
-      ],
-      [
-        'enrollments/enrollment-delete.helper.ts',
-        (w, row) => mutations().delete(w.s.tenantId, row, w.actorId),
-      ],
-    ];
-    for (const [file, act] of acts) {
-      const { w, learner, row } = await legacyLearner();
-      await act(w, row);
-      assertLockedFirst(w, learner, [file]);
+  it.each<[string, string, (w: World, row: string) => Promise<unknown>]>([
+    [
+      'withdraw',
+      'enrollments/enrollment-status-guard.ts',
+      (w, row) => mutations().withdraw(w.s.tenantId, row, 'left', w.actorId),
+    ],
+    [
+      'complete',
+      'enrollments/enrollment-status-guard.ts',
+      (w, row) => mutations().complete(w.s.tenantId, row, w.actorId),
+    ],
+    [
+      'batch withdrawal',
+      'enrollments/enrollment-batch-withdraw.helper.ts',
+      (w, row) =>
+        new EnrollmentsBulkService(recorded, audit).batchWithdraw(
+          w.s.tenantId,
+          [row],
+          'left',
+          w.actorId,
+        ),
+    ],
+    [
+      'delete',
+      'enrollments/enrollment-delete.helper.ts',
+      (w, row) => mutations().delete(w.s.tenantId, row, w.actorId),
+    ],
+  ])('%s', async (_name, file, act) => {
+    const { w, learner, row } = await legacyLearner();
+    await act(w, row);
+    assertLockedFirst(w, learner, [file]);
+  });
+
+  /** Two learners, the later id first, so an unsorted writer shows. */
+  async function reversedPair() {
+    const w = await world();
+    const learners = [await free(w), await free(w)].sort().reverse();
+    const rows: string[] = [];
+    for (const learner of learners)
+      rows.push(await seedLegacy(prisma, w.s, learner));
+    log.length = 0;
+    return { w, learners, rows };
+  }
+  async function reversedFree() {
+    const w = await world();
+    const learners = [await free(w), await free(w)].sort().reverse();
+    log.length = 0;
+    return { w, learners };
+  }
+  /** Each transaction takes its keys, first time each, in sorted order. */
+  function assertSorted(w: World, learners: string[]) {
+    const taken = log
+      .map((events) => [
+        ...new Set(
+          events.filter((e) => e.kind === 'year').map((e) => e.detail),
+        ),
+      ])
+      .filter((keys) => keys.length > 0);
+    expect(taken.length).toBeGreaterThan(0);
+    for (const keys of taken) {
+      expect(keys).toEqual([...keys].sort());
+      expect(keys).toEqual(learners.map((learner) => keyOf(w, learner)).sort());
     }
+  }
+
+  it('bulk enrolment by rows takes two learners in sorted order', async () => {
+    const { w, learners } = await reversedFree();
+    await bulkEnrollRows(
+      recorded,
+      learners.map((learner) => rowFor(w, learner)),
+    );
+    assertSorted(w, learners);
+  });
+
+  it('bulk enrolment by learners takes two learners in sorted order', async () => {
+    const { w, learners } = await reversedFree();
+    await new EnrollmentsBulkService(recorded, audit).bulkEnrollStudents(
+      learners,
+      w.s.sectionId,
+      w.s.gradeLevelId,
+      w.s.yearId,
+      w.s.tenantId,
+    );
+    assertSorted(w, learners);
+  });
+
+  it('section promotion takes two learners in sorted order', async () => {
+    const { w, learners } = await reversedPair();
+    await new EnrollmentsPromotionsService(recorded, audit).promote(
+      w.s.tenantId,
+      w.s.sectionId,
+      w.west,
+      w.s.gradeLevelId,
+      w.s.yearId,
+      w.actorId,
+    );
+    assertSorted(w, learners);
+  });
+
+  it('batch promotion takes two learners in sorted order', async () => {
+    const { w, learners, rows } = await reversedPair();
+    await new EnrollmentsPromotionsService(recorded, audit).batchPromote(
+      w.s.tenantId,
+      rows,
+      w.west,
+      w.s.gradeLevelId,
+      w.s.yearId,
+      w.actorId,
+      w.s.yearId,
+    );
+    assertSorted(w, learners);
+  });
+
+  it('batch withdrawal takes two learners in sorted order', async () => {
+    const { w, learners, rows } = await reversedPair();
+    await new EnrollmentsBulkService(recorded, audit).batchWithdraw(
+      w.s.tenantId,
+      rows,
+      'left',
+      w.actorId,
+    );
+    assertSorted(w, learners);
   });
 
   const authorized = async (w: World, learner: string): Promise<string> =>

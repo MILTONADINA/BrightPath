@@ -4,6 +4,10 @@
 > Base `origin/feature/cloud-platform-payments-egress-fix-fix1-20261222`; FIRST merge the current `origin/dev`. Deliver ONE new branch `feature/cloud-b1229-b3-payment-journal-columns`; push only that branch; open no pull request;
 > merge nothing into dev; no rebase, no force. Call no MCP tool.
 
+FIRST, before retyping: `git diff 6044e217d4..8244a63294` (the sibling branch `feature/cloud-platform-payments-r11-fix2-20261222`; same 30 source
+files and adapters). Take over into your branch the fixes that exist only there (that branch's report names them); list each as file:line in your
+report. That branch is then closed and never joined. Your base stays as above (CTO).
+
 MONEY. An independent table review refused this branch's platform payment tables for dev. Retype them. Items P8-69, P8-70, P8-71, P8-62 wait on it.
 Findings: `platform_payment_journal.entry` (JSON) holds state, ids and queried keys that code and SQL decide on
 (`platform-payment-ledger.ts` about lines 22-37 and 376-432; `platform-payment-settlement.queries.ts` about 34, 48-55, 93;

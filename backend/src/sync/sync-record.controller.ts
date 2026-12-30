@@ -7,6 +7,7 @@ import {
   Request,
   Patch,
   Delete,
+  UseInterceptors,
 } from '@nestjs/common';
 import { Throttle } from '@nestjs/throttler';
 import {
@@ -36,18 +37,18 @@ import {
   ApiSyncOperationDisabled,
   assertSyncReplayAdmitted,
 } from './sync-offline-admission.helper';
+import { SyncConflictContentInterceptor } from './sync-conflict-content.interceptor';
 
 /**
- * Legacy Flutter POST/PATCH/DELETE /sync/record/:table[/:id]. Profile-denied
- * (feature 28 gate + feature 27 admission, RELEASE.OPERATION.DISABLED before
- * any read); kept until Flutter migrates to generated intents (feature 57
- * migration step 4). clinic_visits is never admitted (feature 07).
+ * Legacy Flutter /sync/record writes. Profile-denied (features 28 and 27)
+ * until Flutter uses intents; clinic_visits is never admitted (feature 07).
  */
 @ApiTags('Sync')
 @ApiBearerAuth('supabase-jwt')
 @ApiSyncReplayIdentity()
 @Controller('sync')
 @UseGuards(SupabaseGuard, RolesGuard)
+@UseInterceptors(SyncConflictContentInterceptor)
 // Offline writes are staff-only (was @SkipRoles(): students/parents could forge).
 @Roles(...SYNC_WRITE_ROLES)
 export class SyncRecordController {

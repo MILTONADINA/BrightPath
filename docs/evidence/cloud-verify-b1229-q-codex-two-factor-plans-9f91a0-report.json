@@ -1,0 +1,43 @@
+{
+  "verdict": "FIX",
+  "head": "9f91a003f9",
+  "compared_with": "origin/dev 61347b3ffc (three-dot diff, merge base 1fafd7060c)",
+  "answers": {
+    "1": "No bypass found. The four new routes require a live platform-operator grant (backend/src/platform/plan-entitlement.controller.ts:25), the service checks it again and both write functions check it in the database (supabase/migrations/20261229224101_plan_entitlement_versions.sql); impersonation is refused. The catalogue is global and holds no tenant data. The invoice picker's select leaves out the new school and terms columns (backend/src/owner/owner-invoice.helper.ts:361).",
+    "2": "No money is written, doubled or handled as a JS number by this diff; the activation trigger compares numeric columns (supabase/migrations/20261229224102_subscription_plan_instances.sql:31-50). Both legacy invoice paths refuse an instance with no plan definition. One latent activation risk is F2.",
+    "3": "Second person holds for publication: service (backend/src/platform/plan-entitlement.service.ts:58) and database function refuse the drafter. Plan instances come only from active terms of an approved school offer. Ending an instance on cancellation demands a grant no product route writes (F1).",
+    "4": "No secret or stand-in found and no existing check weakened. PlatformOperatorGrantGuard is narrowed (now refuses impersonation). Catalogue-row convention gap is F3."
+  },
+  "findings": [
+    {
+      "id": "F1",
+      "severity": "MEDIUM",
+      "title": "The cancellation trigger requires a SCHOOL grant carrying saas.subscription.cancel, but no role catalogue, capability list or grant writer on this head can produce it. The only route that records a cancellation admits by ADMIN/OWNER role, so once a contracted instance exists its cancellation rolls back and the instance is never ended (J108). Fails closed. Latent: the route is admitted in no release profile today. Bar points 4 and 6 do not hold. A repair must not add a holder; if a grant source is needed, raise it as a question or missing binding.",
+      "file": "supabase/migrations/20261229224102_subscription_plan_instances.sql:68-77; backend/src/subscriptions/lifecycle/saas-cancellation.controller.ts:33"
+    },
+    {
+      "id": "F2",
+      "severity": "LOW",
+      "title": "The activation trigger re-checks the original activator's live grant and the single-live-school condition at commit. A late paid callback would not commit if either changed while terms were pending, and the refusal is a raw database error rather than a stable code. Latent: reconcileCallback has no product caller on this head.",
+      "file": "supabase/migrations/20261229224102_subscription_plan_instances.sql:28-50; backend/src/tenancy-lifecycle/subscription-activation.service.ts:154"
+    },
+    {
+      "id": "F3",
+      "severity": "LOW",
+      "title": "The four new catalogue rows cite the registered list-C id BP-SAAS-CATALOG-001 instead of a new pending id on PENDING_REGISTRATION (ledger BM-242), and no test pins the release-restricted refusal. By reading, no release selector takes a list-C row.",
+      "file": "backend/src/release-catalogue/release-catalogue.entries.ts:756"
+    },
+    {
+      "id": "F4",
+      "severity": "LOW",
+      "title": "The older tenant plan-cancel routes change the subscription without a cancellation record, so a contracted instance keeps status contracted (its end date is unchanged).",
+      "file": "backend/src/organization/organization-billing.controller.ts:84; supabase/migrations/20261229224102_subscription_plan_instances.sql:83"
+    }
+  ],
+  "not_done": [
+    "Nothing was executed: the branch diff adds or changes no test file, so there were no branch tests to run. Bar points 1 and 2 are therefore unproven.",
+    "Migrations were not applied to a database; trigger and function behaviour is judged by reading.",
+    "No gates, type check or repo-contract tests were run, including route inventories that may need rows for the new controller.",
+    "Portal is untouched by the diff, so bar point 5 (a way in) is not provided by this piece."
+  ]
+}

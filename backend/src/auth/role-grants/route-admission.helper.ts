@@ -5,6 +5,7 @@ import type { PrismaService } from '../../prisma/prisma.service';
 import type { RoleScopedRequest } from '../roles.guard';
 import { admitRecordedTenantOwner } from './recorded-owner-route.helper';
 import { admitGuardian } from './guardian-route';
+import { admitStoredPlatformOperator } from './operator-grant-admission.helper';
 import { admitStaffByGrant } from './staff-grant-route';
 
 /**
@@ -23,6 +24,8 @@ export async function admitOnRoleRefusal(
     !isImpersonatedRequest(request) &&
     (await admitRecordedTenantOwner(deps, context, request, principal))
   )
+    return true;
+  if (await admitStoredPlatformOperator(deps, context, request, principal))
     return true;
   // Never admits a support session either; it answers it the route's refusal.
   if (await admitStaffByGrant(deps, context, request, principal)) return true;

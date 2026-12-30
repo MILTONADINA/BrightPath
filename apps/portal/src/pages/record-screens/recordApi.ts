@@ -6,7 +6,41 @@ import { API_OPERATIONS } from '@brightpath/shared/api';
 import { backendApi } from '@/lib/backend-api';
 import { unwrapEnvelope } from '@/lib/api/academic-versions';
 
-export type OperationKey = keyof typeof API_OPERATIONS;
+// Each operation is named one by one so the production build drops the rest of the
+// catalogue: indexing API_OPERATIONS by a variable ships every path, including
+// those of modules a release excludes (FR-009 artifact test).
+const OPERATIONS = {
+  AcademicProgrammeController_draft: API_OPERATIONS.AcademicProgrammeController_draft,
+  AcademicProgrammeController_drafts: API_OPERATIONS.AcademicProgrammeController_drafts,
+  AcademicProgrammeController_list: API_OPERATIONS.AcademicProgrammeController_list,
+  AcademicProgrammeController_publish: API_OPERATIONS.AcademicProgrammeController_publish,
+  ActivitiesSportsController_getSportsTeams: API_OPERATIONS.ActivitiesSportsController_getSportsTeams,
+  DepartmentMembershipController_draft: API_OPERATIONS.DepartmentMembershipController_draft,
+  DepartmentMembershipController_list: API_OPERATIONS.DepartmentMembershipController_list,
+  DepartmentMembershipController_publish: API_OPERATIONS.DepartmentMembershipController_publish,
+  DepartmentsController_findAll: API_OPERATIONS.DepartmentsController_findAll,
+  LearnerRecordController_draftAchievement: API_OPERATIONS.LearnerRecordController_draftAchievement,
+  LearnerRecordController_draftCertificate: API_OPERATIONS.LearnerRecordController_draftCertificate,
+  LearnerRecordController_draftMembership: API_OPERATIONS.LearnerRecordController_draftMembership,
+  LearnerRecordController_list: API_OPERATIONS.LearnerRecordController_list,
+  LearnerRecordController_publish: API_OPERATIONS.LearnerRecordController_publish,
+  MilestoneDefinitionController_draft: API_OPERATIONS.MilestoneDefinitionController_draft,
+  MilestoneDefinitionController_list: API_OPERATIONS.MilestoneDefinitionController_list,
+  MilestoneDefinitionController_publish: API_OPERATIONS.MilestoneDefinitionController_publish,
+  ParticipationDefinitionController_draft: API_OPERATIONS.ParticipationDefinitionController_draft,
+  ParticipationDefinitionController_listDrafts: API_OPERATIONS.ParticipationDefinitionController_listDrafts,
+  ParticipationDefinitionController_listVersions: API_OPERATIONS.ParticipationDefinitionController_listVersions,
+  ParticipationDefinitionController_publish: API_OPERATIONS.ParticipationDefinitionController_publish,
+  StaffController_findAll: API_OPERATIONS.StaffController_findAll,
+  StudentsController_findAll: API_OPERATIONS.StudentsController_findAll,
+  SubjectAssignmentController_draft: API_OPERATIONS.SubjectAssignmentController_draft,
+  SubjectAssignmentController_list: API_OPERATIONS.SubjectAssignmentController_list,
+  SubjectAssignmentController_publish: API_OPERATIONS.SubjectAssignmentController_publish,
+  SubjectsController_findAll: API_OPERATIONS.SubjectsController_findAll,
+  UniversityDepartmentsController_getDepartments: API_OPERATIONS.UniversityDepartmentsController_getDepartments,
+} as const;
+
+export type OperationKey = keyof typeof OPERATIONS;
 
 export interface CallOptions {
   path?: Record<string, string>;
@@ -16,7 +50,7 @@ export interface CallOptions {
 }
 
 export async function callOperation<T>(key: OperationKey, options: CallOptions = {}): Promise<T> {
-  const operation = API_OPERATIONS[key];
+  const operation = OPERATIONS[key];
   const url = operation.path
     .replace('/api/v1', '')
     .replace(/\{(\w+)\}/g, (_match, name: string) => encodeURIComponent(options.path?.[name] ?? ''));

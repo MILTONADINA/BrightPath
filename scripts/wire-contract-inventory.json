@@ -6,7 +6,7 @@
     "mappedFields": 41,
     "mappings": 44,
     "unmapped": 450,
-    "handlersWithResponseDto": 910
+    "handlersWithResponseDto": 915
   },
   "mapped": [
     {
@@ -710,35 +710,35 @@
       "table": "assessments",
       "field": "date",
       "kind": "Date",
-      "serializer": "backend/src/academic-publication/grade-target.helper.ts:70"
+      "serializer": "backend/src/academic-publication/grade-awaiting-publication-names.helper.ts:27"
     },
     {
       "model": "assessments",
       "table": "assessments",
       "field": "due_date",
       "kind": "Date",
-      "serializer": "backend/src/academic-publication/grade-target.helper.ts:70"
+      "serializer": "backend/src/academic-publication/grade-awaiting-publication-names.helper.ts:27"
     },
     {
       "model": "assessments",
       "table": "assessments",
       "field": "max_marks_exact",
       "kind": "Decimal",
-      "serializer": "backend/src/academic-publication/grade-target.helper.ts:70"
+      "serializer": "backend/src/academic-publication/grade-awaiting-publication-names.helper.ts:27"
     },
     {
       "model": "assessments",
       "table": "assessments",
       "field": "passing_marks",
       "kind": "Decimal",
-      "serializer": "backend/src/academic-publication/grade-target.helper.ts:70"
+      "serializer": "backend/src/academic-publication/grade-awaiting-publication-names.helper.ts:27"
     },
     {
       "model": "assessments",
       "table": "assessments",
       "field": "weight",
       "kind": "Decimal",
-      "serializer": "backend/src/academic-publication/grade-target.helper.ts:70"
+      "serializer": "backend/src/academic-publication/grade-awaiting-publication-names.helper.ts:27"
     },
     {
       "model": "asset_acquisitions",
@@ -1515,14 +1515,14 @@
       "table": "grade_versions",
       "field": "max_value",
       "kind": "Decimal",
-      "serializer": "backend/src/academic-publication/grade-draft-cohort.helper.ts:82"
+      "serializer": "backend/src/academic-publication/grade-awaiting-publication.service.ts:47"
     },
     {
       "model": "grade_versions",
       "table": "grade_versions",
       "field": "value",
       "kind": "Decimal",
-      "serializer": "backend/src/academic-publication/grade-draft-cohort.helper.ts:82"
+      "serializer": "backend/src/academic-publication/grade-awaiting-publication.service.ts:47"
     },
     {
       "model": "grades",

@@ -104,5 +104,67 @@
     "The whole backend src/sync folder was also run once (104 suites, 1151 passed), which is wider than the spec-tests-only order.",
     "The attendance capture grant is stood in (mocked to admit) in the HTTP spec, like the grade write grant.",
     "Some shell commands were chained, against the one-command rule."
-  ]
+  ],
+  "repair_of_verdict_cc4e342b21": {
+    "verdict": "PARTIAL",
+    "base": "cc4e342b21, continued; origin/dev not merged (the join comes later)",
+    "spec_map": [
+      {
+        "criterion": "M1",
+        "clause": "FR-032",
+        "test": "backend/src/sync/sync-conflict-content-read.FR-032.http.spec.ts 'every SyncModule route is listed', 'only these files reach a stored conflict', 'no other controller reaches a stored conflict'",
+        "red": "before the change, each of the three temporary mutations left the old census green: Tests: 63 passed, 63 total ((a) and (c) applied together, (b) alone)",
+        "green": "each mutation alone on the new census: (a) 3 failed of 67; (b) 3 failed of 67; (c) 2 failed of 67. All reverted: Tests: 67 passed, 67 total",
+        "code": "backend/src/sync/sync-conflict-content-read.FR-032.http.spec.ts (test only)"
+      },
+      {
+        "criterion": "M2",
+        "clause": "FR-032",
+        "test": "backend/src/sync/sync-conflict-content-read.FR-032.http.spec.ts 'DELETE /sync/record/students/:id: ids and version values only' and census cell students DELETE",
+        "red": "with the earlier student fixture: Expected: 409 / Received: 404 (2 failed)",
+        "green": "Tests: 67 passed, 67 total",
+        "code": "no product change"
+      }
+    ],
+    "changed_assertions": [
+      {
+        "file": "backend/src/sync/sync-conflict-content-read.FR-032.http.spec.ts",
+        "old": "students DELETE census cell ends in 404",
+        "new": "ends in 409 and runs the ids-only check; the students fixture is a live student of the caller's school"
+      }
+    ],
+    "design_choices": [
+      "The census reads route metadata of every SyncModule controller (and of offline-preload.controller, which reaches a conflict source) and the import reach from the conflict models and throwSyncConflict. No global interceptor and no product change.",
+      "Six controllers reach a conflict source: the three wired ones, and three pull controllers that reach it through SyncHelperService; their routes are pinned.",
+      "The route and file lists are exact, so any new route on those controllers, or a new file importing into the reach, fails until listed. That includes harmless additions.",
+      "Limit: the census does not see a changed body of an already listed handler in a file already listed, nor a module resolved by a computed specifier."
+    ],
+    "checks": {
+      "spec": "Tests: 67 passed, 67 total",
+      "backend_typecheck": "tsc --noEmit --incremental false: exit 0",
+      "unbounded_queries": "PASS: 8511 backend files, 1749 findMany calls, zero unbounded",
+      "god_files": "PASS: 8326 source files scanned with four per-tree floors"
+    },
+    "commits": [
+      "dc9505a5b9"
+    ],
+    "owner_questions": [
+      "QUESTION: the brief asks for admitting cases with access_grants rows only. The /sync/record routes admit only holders of role rows (FR-032 PROVISIONAL), so the students case uses an admin role row. Default taken: admit nobody new."
+    ],
+    "not_done": [
+      "Ratchet sections [36], [43], [44] not rerun: they are tied to merging origin/dev, which this brief defers.",
+      "No Flutter, Docker or PostgreSQL run."
+    ],
+    "code_head": "dc9505a5b9, then one spec-wording commit and this report",
+    "findings_closed": [
+      "M1",
+      "M2"
+    ],
+    "partial_because": "M1 and M2 are closed. Open: the brief asks for admitting cases with access_grants rows only, and none is built; the /sync/record routes admit only holders of role rows. The earlier re-check at cc4e342b21 records that the CTO ruled a grant-only admitting case out of that repair (admit nobody new).",
+    "six_points_students_case": "1 holds (real DELETE route, real RolesGuard; the offline release gates are opened). 2 holds for a role-row holder only. 3 and 5: no screen. 4 does not hold (seeded role row). 6 not applicable.",
+    "relation_to_accept_report": "No product code changed. The one earlier expectation changed, students DELETE ending in 404, is the one the M2 suggested fix replaces.",
+    "join_steps": [
+      "ROUTES and REACH in the census are exact lists taken on this branch, without current origin/dev. A dev file that imports into the reach, or a new route on a listed controller, turns the census red at the join: classify it and add it, as the census intends."
+    ]
+  }
 }

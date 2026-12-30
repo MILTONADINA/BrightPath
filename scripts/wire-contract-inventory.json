@@ -1,12 +1,12 @@
 {
   "totals": {
-    "fields": 491,
-    "decimal": 201,
+    "fields": 492,
+    "decimal": 202,
     "date": 290,
     "mappedFields": 41,
     "mappings": 44,
-    "unmapped": 450,
-    "handlersWithResponseDto": 908
+    "unmapped": 451,
+    "handlersWithResponseDto": 919
   },
   "mapped": [
     {
@@ -2846,6 +2846,13 @@
       "field": "points",
       "kind": "Decimal",
       "serializer": "backend/src/grades/rubrics-scoring-write.helper.ts:91"
+    },
+    {
+      "model": "school_trial_payments",
+      "table": "school_trial_payments",
+      "field": "amount",
+      "kind": "Decimal",
+      "serializer": "NONE"
     },
     {
       "model": "semesters",

@@ -3908,6 +3908,8 @@ import 'package:brightpath_api/src/model/school_record_page_meta_dto.dart';
 import 'package:brightpath_api/src/model/school_record_publish_dto.dart';
 import 'package:brightpath_api/src/model/school_record_version_dto.dart';
 import 'package:brightpath_api/src/model/school_rename_controller_rename201_response.dart';
+import 'package:brightpath_api/src/model/school_standing_controller_read200_response.dart';
+import 'package:brightpath_api/src/model/school_standing_dto.dart';
 import 'package:brightpath_api/src/model/security_api_keys_controller_list200_response.dart';
 import 'package:brightpath_api/src/model/security_audit_approve_grant_dto.dart';
 import 'package:brightpath_api/src/model/security_audit_controller_create201_response.dart';
@@ -4016,7 +4018,17 @@ import 'package:brightpath_api/src/model/setup_default_templates_dto.dart';
 import 'package:brightpath_api/src/model/setup_grading_systems_dto.dart';
 import 'package:brightpath_api/src/model/setup_template_dto.dart';
 import 'package:brightpath_api/src/model/share_support_action_dto.dart';
+import 'package:brightpath_api/src/model/signup_bff_confirm_dto.dart';
+import 'package:brightpath_api/src/model/signup_bff_progress_dto.dart';
+import 'package:brightpath_api/src/model/signup_bff_register_dto.dart';
+import 'package:brightpath_api/src/model/signup_bff_school_dto.dart';
+import 'package:brightpath_api/src/model/signup_bff_school_opened_dto.dart';
 import 'package:brightpath_api/src/model/signup_intents_controller_find_by_token200_response.dart';
+import 'package:brightpath_api/src/model/signup_person_bff_controller_bootstrap200_response.dart';
+import 'package:brightpath_api/src/model/signup_person_bff_controller_school200_response.dart';
+import 'package:brightpath_api/src/model/signup_school_offer_controller_read200_response.dart';
+import 'package:brightpath_api/src/model/signup_school_offer_dto.dart';
+import 'package:brightpath_api/src/model/signup_school_price_dto.dart';
 import 'package:brightpath_api/src/model/slug_claim_controller_reserve201_response.dart';
 import 'package:brightpath_api/src/model/sms_budget_controller_active200_response.dart';
 import 'package:brightpath_api/src/model/sms_budget_response_dto.dart';
@@ -9262,6 +9274,8 @@ part 'serializers.g.dart';
   SchoolRecordPublishDto,
   SchoolRecordVersionDto,
   SchoolRenameControllerRename201Response,
+  SchoolStandingControllerRead200Response,
+  SchoolStandingDto,
   SecurityApiKeysControllerList200Response,
   SecurityAuditApproveGrantDto,
   SecurityAuditControllerCreate201Response,
@@ -9370,7 +9384,17 @@ part 'serializers.g.dart';
   SetupGradingSystemsDto,
   SetupTemplateDto,
   ShareSupportActionDto,
+  SignupBffConfirmDto,
+  SignupBffProgressDto,
+  SignupBffRegisterDto,
+  SignupBffSchoolDto,
+  SignupBffSchoolOpenedDto,
   SignupIntentsControllerFindByToken200Response,
+  SignupPersonBffControllerBootstrap200Response,
+  SignupPersonBffControllerSchool200Response,
+  SignupSchoolOfferControllerRead200Response,
+  SignupSchoolOfferDto,
+  SignupSchoolPriceDto,
   SlugClaimControllerReserve201Response,
   SmsBudgetControllerActive200Response,
   SmsBudgetResponseDto,

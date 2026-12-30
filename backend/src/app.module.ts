@@ -153,6 +153,7 @@ import { WinstonLoggerModule } from './common/logger/winston.config';
 import { SubscriptionModule } from './subscriptions/subscription.module';
 import { SaasLifecycleModule } from './subscriptions/lifecycle/saas-lifecycle.module';
 import { SubscriptionGuard } from './common/guards/subscription.guard';
+import { SchoolReadOnlyGuard } from './school-standing/school-read-only.guard';
 import { AppThrottlerGuard } from './common/guards/app-throttler.guard';
 import { EnumerationSignalInterceptor } from './common/security-signals/enumeration-signal.interceptor';
 import { LoginBudgetGuard } from './common/session-custody/login-budget.guard';
@@ -205,6 +206,8 @@ import { ApiReplayModule } from './common/api-replay/api-replay.module';
 import { PrivacyRightsModule } from './privacy-rights/privacy-rights.module';
 import { WaveA1WiringModule } from './wiring/wave-a1.wiring.module';
 import { PlatformPricingModule } from './platform-pricing/platform-pricing.module';
+import { SignupIntegrationModule } from './signup-integration/signup-integration.module';
+import { CommercialPolicyModule } from './commercial-policies/commercial-policy.module';
 import { WaveA2WiringModule } from './wiring/wave-a2.wiring.module';
 
 @Module({
@@ -241,6 +244,8 @@ import { WaveA2WiringModule } from './wiring/wave-a2.wiring.module';
     NotificationModule,
     CalendarModule,
     AuthModule,
+    SignupIntegrationModule,
+    CommercialPolicyModule,
     PrincipalCapabilitiesModule,
     RoleGrantsModule,
     ApproverGrantsHttpModule,
@@ -487,6 +492,9 @@ import { WaveA2WiringModule } from './wiring/wave-a2.wiring.module';
     { provide: APP_GUARD, useClass: AuthorityFieldGuard },
     // Global subscription enforcement guard (SG-3)
     // Runs after auth guards; skipped for @Public() and @SkipSubscription() routes
+    // INV-AUTHZ-555: a school past its practice trial is read-only. Must stay
+    // ahead of SubscriptionGuard, which it informs for trial schools.
+    { provide: APP_GUARD, useClass: SchoolReadOnlyGuard },
     { provide: APP_GUARD, useClass: SubscriptionGuard },
     // Global forced-password-change enforcement (server-side). 403s a flagged
     // user (profiles.must_change_password) on every route except @Public() and

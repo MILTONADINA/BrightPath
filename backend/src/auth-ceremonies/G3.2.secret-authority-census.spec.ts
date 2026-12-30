@@ -165,6 +165,12 @@ const CLASSIFIED_DTO_FIELDS: Record<string, FieldClass> = {
   'auth-ceremonies/dto/auth-ceremonies-recovery.dto.ts#new_password':
     'PROVIDER_PASSTHROUGH',
   'auth/dto/bff-web-session.dto.ts#password': 'PROVIDER_PASSTHROUGH',
+  // Sign-up register and open-school: the password goes to the identity
+  // provider. Registration keeps one keyed (HMAC) recovery fingerprint of
+  // subject, email and password, `self_signup_registrations.creation_digest`;
+  // it verifies no login.
+  'signup-integration/signup-person-bff.dto.ts#password':
+    'PROVIDER_PASSTHROUGH',
   'auth/web-ceremonies/dto/web-ceremony-link.dto.ts#new_password':
     'PROVIDER_PASSTHROUGH',
   'auth/web-ceremonies/dto/web-ceremony-mfa.dto.ts#password':

@@ -20,6 +20,7 @@ import { SkipRoles } from '../auth/skip-roles.decorator';
 import { SelfDataExportDto } from './dto/self-data-export.dto';
 import { SelfDataErasureDto } from './dto/self-data-erasure.dto';
 import { requireTenantId } from '../common/require-tenant-id';
+import { AllowWhileReadOnly } from '../school-standing/school-standing.decorator';
 import { ReplayedThrough } from '../common/interceptors/idempotency.interceptor';
 import { exportReplayView } from './gdpr-export-replay-view.helper';
 
@@ -52,6 +53,7 @@ export class GdprMeController {
   constructor(private readonly gdprService: GdprService) {}
 
   @Post('data-export')
+  @AllowWhileReadOnly()
   @SkipRoles()
   @ApiOperation({ summary: "Request an export of the caller's own data" })
   @ReplayedThrough(exportReplayView)

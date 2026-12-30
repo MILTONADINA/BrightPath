@@ -1,0 +1,530 @@
+{
+  "verdict": "PARTIAL",
+  "first_paragraph": "The five ceremony entries are out of the shared catalogue (fragment only, citing the proposed id BP-TENANT-SELF-SIGNUP-001, not loaded at runtime), G2.6 and G3.6 green, the five routes UNMAPPED and the catalogue check red for those five (and the four commercial-policy routes already unmapped), signup.school.open out of the single-actor list with its proofs kept; the controller stays in the source but a release-restricted build does not mount it (signup-integration.module.ts, ceremonyRoutes; proven by signup-ceremony-mount.spec.ts).",
+  "release_boot_measured": "ReleaseCatalogueStartupService.check({NODE_ENV: production}) over the test-compiled application (temporary spec, deleted) answers RELEASE.CATALOGUE.REFUSED: MISSING_MAPPING=3066, UNRECOGNIZED_BINDING=11. The whole application already fails this check, so excluding the five routes does not make a release boot succeed; it keeps them unexposed there and out of that count. dev was not measured.",
+  "proposed_id_on_no_release_list": "git grep BP-TENANT-SELF-SIGNUP over docs/product and deploy: no hit, so no register row, release profile, receipt, owner decision or boot policy names it; in backend it appears only in fragments/signup.entries.ts. G2.6 (tenancy-lifecycle/v1-effect-fence.G2-6.spec.ts) and G3.6 (common/validation/G3.6.release-route-validation-census.spec.ts) passed in the 119-spec run.",
+  "owner_step": {
+    "register_row": "1,FULL_SCOPE_PROPOSAL_UNAPPROVED,ATOMIC_REQUIREMENT,BP-TENANT-SELF-SIGNUP-001,BP-TENANT-SELF-SIGNUP-AC-001,BP-TENANCY-001,BLUEPRINT_DERIVED_PENDING_RECONCILIATION,BLUEPRINT.md§4.2,PENDING_INDEPENDENT_SEMANTIC_REVIEW,PENDING,PENDING,PENDING,PENDING,PENDING,PENDING,PENDING,PENDING,PENDING,PENDING,PENDING,PENDING,PENDING",
+    "product_spec_table_row": "| `BP-TENANT-SELF-SIGNUP-001` | A school signs itself up with no operator step: a person registers, confirms their email, creates the school and becomes its administrator; the school works at once on a 30-day free trial and after it is read-only with export until a server-verified payment | `BP-TENANT-SELF-SIGNUP-AC-001`: two schools signing up from an empty database each get their own tenant, school and administrator and neither sees the other; an unconfirmed or abandoned sign-up stays closed; the caller chooses no role, price or trial value; one identity gets no second trial without a recorded operator decision; after 30 server-clock days the school keeps its data, can export it and cannot write; a server-verified payment reopens it |",
+    "decision_recorded_at": "~/Library/Application Support/BrightPath/tools/session-20261127/relaunch-20261206-2135/notes/standing-orders.md lines 190 (O43) and 221 (O46). Nothing under docs/ records it, so it also needs a decision document.",
+    "companion_edits_the_validators_demand": [
+      "docs/product/release-profiles/FIRST_SCHOOL_PORTAL_V1.md lines 62-64: \"618\" rows to 619 and \"613 stay disabled\" to 614 (INV-VERIFY-211, scripts/profile-register-counts.test.mjs)",
+      "docs/product/receipts/PROFILE-R2-FIRST_SCHOOL_PORTAL_V1.md line 222: \"618 such rows exist ... 613\" to 619 and 614 (same test; the file reads DRAFT - NOT SIGNED)",
+      "backend/src/common/full-platform-coverage-register.ts line 20: digest to b04202cabaf1a280ae68e7227076905e5c23752bf0738c660b3a2a9f688f8f87 (value for exactly this row appended as the last line); add the id to the BP-TENANT outcomes after line 479 (FR-001, full-platform-coverage-register.repo-contract.test.ts)",
+      "regenerate FIRST_SCHOOL_PORTAL_V1_SUBSET_RECONCILIATION.json and .md with docs/product/release-profiles/k14-tools/reconcile.py (scripts/k14-reconciliation-freshness.test.mjs: \"reconcile.py --check: CHECK DRIFT\")"
+    ],
+    "also_note": "Red before any row was added, on this branch: atomic_register.py --check (13 findings) and profile-r2-per-id-traceability.mjs --check (CHECK DRIFT). Not compared with dev.",
+    "register_restored_digest": "daf290e3affc43b2b18f0f15dafa224fc3aa521bd82a171b030510176a36a6d2",
+    "then_join": [
+      "move the five entries from SIGNUP_UNJOINED_CEREMONY_ENTRIES into the copied block of fragments/signup.entries.ts and copy it into release-catalogue.entries.ts; their 8 acceptance ids become BP-TENANT-SELF-SIGNUP-AC-001",
+      "remove the ceremonyRoutes condition in signup-integration.module.ts and signup-ceremony-mount.spec.ts cases that expect exclusion",
+      "restore the five FR-007 ids; move G5.5 typed 170 to 175 and G3.4 177/317 to 182/338 (measured before the un-join; measure again)",
+      "list the four ceremony ids in SINGLE_ACTOR_ENTRIES again, and signup.school.open with its five points (commit 910020bd62 holds the text); extend BOOTSTRAP(5) to the requirement id"
+    ]
+  },
+  "head": "032e2dec90fa00331a07091b933c0c2bd9caf190 (the commit that adds this report follows it)",
+  "why_partial": "The branch cannot merge into dev alone. Self sign-up has no register row (owner item), so five ceremony routes are unmapped, as are the four commercial-policy routes; control-plane allowlist and persistence-contract registrations, the public-surface allow-list, the secret census, one admission-matrix row and several pin and inventory files are outside this lane.",
+  "out_of_lane": [
+    "docs/evidence/platform-payments-* and platform-price-list-* copies remain on the branch; their owner should remove them",
+    "scripts/ci-local-gates.sh lines 1503, 1515 and 1517-1523 name removed specs; line 2331 runs docs/evidence/platform-price-list-persistence.test.mjs, which loads deleted code",
+    "scripts/run-preflight-g3-4-postgres.mjs lines 160 and 169 pin 176 and 316; measured 177 and 317",
+    "scripts/check-tenancy-invariants.mjs line 765 TRIAGE_SHA256 (two moved lines in scripts/tenancy-blindspot-triage.md, from round 6)",
+    "scripts/wire-contract-inventory.json is stale, floor 484 is below measured 485, and school_trial_payments.amount is a new unmapped field (needs a mapping or a reviewed entry; none added)"
+  ],
+  "lane_exceptions_authorised_by_cto": [
+    "deploy/selfhost/practice/signup-safeguard-policy.sql (one table name)",
+    "FR-007 id list, G5.5 counts, preflight-g3-4.helper.mjs counts, backend/openapi.json and SDK projections; backend/operation-catalogue.json by the launch correction",
+    "delete of the unmounted backend/src/auth/self-signup controller, module and spec",
+    "separation-of-duty census entries",
+    "PRODUCT_REQUIREMENT_REGISTER.csv proposal row: tried, refused by the validators, nothing changed"
+  ],
+  "spec_map": [
+    {
+      "criterion": "AC1",
+      "clause": "INV-TENANCY-030 (docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md)",
+      "test": "backend/src/signup-integration/signup-tables.repo-contract.test.ts",
+      "red": "AssertionError: no sign-up table may live outside schema public (actual 1, expected 0); mutants: 'signup_safeguard_budgets: row security, one deny-all policy and no PUBLIC grant', 'service_role on signup_safeguard_reservations'",
+      "green": "jest.repo-contract run over the sign-up modules: Test Suites 5 passed, Tests 28 passed",
+      "code": "supabase/migrations/202612221310*..136001",
+      "commit": "47d0669ec2, 5fd0ac6542",
+      "counts": "check-migration-rls: before 24 violations plus 2 unsupported constructs; after 12 unclassified-no-tenant-id only (allowlist). check-migration-review: before POLICY_MISSING/SCOPE_INVALID/INDEX_MISSING/RESTORE_PATH_MISSING/HISTORY_NOT_APPEND_ONLY/DYNAMIC_DDL findings; after PASS, 977 reviewed tables, 0 findings"
+    },
+    {
+      "criterion": "AC2",
+      "clause": "BP-SAAS-TRIAL-001; proposed INV-MONEY clause below",
+      "test": "backend/src/signup-integration/signup-tables.repo-contract.test.ts; backend/src/tenancy-lifecycle/trial-lifecycle-storage.spec.ts :: 'a reference another school holds applies nothing to this one'; backend/src/common/domain-persistence-contract/feature-14-contract-rows.spec.ts",
+      "red": "'Received promise resolved instead of rejected'; before the helper change: 'conflicting key value violates exclusion constraint'; mutant without the constraint: 'Missing expected rejection'",
+      "green": "same repo-contract run; trial-lifecycle-storage and feature-14-contract-rows passed in the module run (2301 passed, its 3 failures in other files, since fixed)",
+      "commit": "47d0669ec2",
+      "code": "supabase/migrations/20261222134000_school_trial_lifecycle.sql, backend/src/tenancy-lifecycle/trial-lifecycle-payment.helper.ts",
+      "how_unique": "Key (tenant_id, provider, merchant_account_id, payment_ref) plus EXCLUDE USING btree (provider, merchant_account_id, payment_ref): platform-wide for one merchant account. The FR-006 scan reads Prisma uniques only and does not see the exclusion constraint; the reviewer should accept it knowingly."
+    },
+    {
+      "criterion": "AC3",
+      "clause": "feature 53 FR-003",
+      "test": "backend/src/commercial-policies/commercial-policy.spec.ts :: 'takes no more retained paths than there are'; dto-invariants, fr-001 route inventory, feature-79 row proofs",
+      "red": "Expected substring: \"retained_paths must contain no more than 7 elements\"",
+      "green": "commercial-policy.spec: 36 passed, 36 total",
+      "commit": "294a74f2ae",
+      "code": "backend/src/commercial-policies/commercial-policy.dto.ts"
+    },
+    {
+      "criterion": "AC4",
+      "clause": "INV-AUTHZ-564",
+      "test": "backend/src/commercial-policies/commercial-policy.spec.ts :: 'refuses a ... that names a tenant', 'takes the scope of every step from the principal'",
+      "red": "9 failed, 27 passed (the four naming-a-tenant cases among them)",
+      "green": "36 passed, 36 total",
+      "commit": "294a74f2ae",
+      "code": "backend/src/commercial-policies/commercial-policy.controller.ts"
+    },
+    {
+      "criterion": "AC5",
+      "clause": "BP-BLUEPRINT-0485; INV-AUTHZ-156",
+      "test": "backend/src/release-authority/scheduled-control-plane-bounds.spec.ts; backend/src/common/graph-workflow-files-offline-jobs-acceptance.spec.ts",
+      "red": "'this.standing?.writeBlockedTenants is not a function', 3 failed; planted own-state field: + \"planted\", 1 failed",
+      "green": "12 passed, 12 total",
+      "commit": "c862dfe476",
+      "code": "specs only"
+    },
+    {
+      "criterion": "AC6",
+      "clause": "INV-AUTHZ-558",
+      "test": "backend/src/export/export-read-only-standing.spec.ts, one block per standing (trial, read_only, paid, grace, restricted)",
+      "red": "mutants: admission removed 39 failed; plan asked again 12 failed (paid, grace, trial, read_only); school grant ignored 5 failed; restricted admitted 15 failed",
+      "green": "101 passed, 101 total",
+      "commit": "df5543d45a",
+      "code": "no product change",
+      "conflict": "The criterion says every standing exports; INV-AUTHZ-558 gives a restricted (suspended) tenant no exemption. Restricted stays refused and is tested as refused. Owner or CTO to decide."
+    },
+    {
+      "criterion": "AC7",
+      "clause": "INV-AUTHZ-563",
+      "test": "backend/src/school-standing/read-only-write-census.spec.ts :: 'INV-AUTHZ-563 payment callbacks and platform jobs' (24 routes listed from the code)",
+      "red": "guard widened to block calls with no signed-in tenant: 24 route tests failed",
+      "green": "school-standing suites with release refusal and approver census: 98 passed, 98 total",
+      "commit": "d6e3cf4f31",
+      "code": "no product change",
+      "limit": "Proves admission past the read-only boundary, not a run of each handler."
+    },
+    {
+      "criterion": "AC8",
+      "clause": "report",
+      "test": "docs/evidence/signup-portal-expectations.md",
+      "red": "n/a (reading task)",
+      "green": "35 removed and 54 added expect lines listed",
+      "commit": "6bb9d0af05",
+      "code": "no portal change",
+      "finding": "The pricing lines rest on the price list branch FR-027/FR-028 and an owner direction, not on any clause on dev."
+    },
+    {
+      "criterion": "AC9",
+      "clause": "brief point 7",
+      "test": "backend/src/signup-integration/signup-port-bindings.spec.ts; git diff origin/dev HEAD",
+      "red": "Cannot find module './signup-trial-terms.port'; permissive default mutant: 1 failed, 4 passed",
+      "green": "signup-port-bindings passed; whole-backend tsc --noEmit exit 0 on the final code",
+      "commit": "4cc8fddb9c, 5dc7dc8e27",
+      "code": "backend/src/signup-integration/signup-trial-terms.port.ts, signup-payment.port.ts"
+    },
+    {
+      "criterion": "AC10",
+      "clause": "INV-AUTHZ-028",
+      "test": "backend/src/signup-integration/signup-release-refusal.spec.ts; backend/src/release-catalogue/fragments/signup.entries.spec.ts; backend/src/signup-integration/signup-ceremony-mount.spec.ts",
+      "red": "release admission off: 10 failed; list A case before the un-join: 1 failed, 6 passed; mount cases before the module change: 4 failed, 3 passed",
+      "green": "mount spec 7 passed, 7 total; release refusal and fragment specs passed",
+      "commit": "81123d9693, 16997461cc, 8b580742d8, 7bbfaa2ee8",
+      "code": "backend/src/release-catalogue/fragments/signup.entries.ts, signup-integration/signup-integration.module.ts"
+    },
+    {
+      "criterion": "signup.school.open classification (CTO rulings E and F)",
+      "clause": "PREFLIGHT G1.6 separation of duty",
+      "test": "deploy/selfhost/practice/signup-integration/served-journey.test.mjs BOOTSTRAP(1)-(4)",
+      "red": "mutants: same-transaction check removed fails (1); operations, role/scope or input-field check removed fails (2); published-terms preflight forced true fails (3b); grace read from terms fails (3c)",
+      "green": "node --test journey.test.mjs served-journey.test.mjs: pass 19, fail 0",
+      "commit": "910020bd62, 0bfee587b0",
+      "status": "Points 1 to 4 proven. Point 5 not met (the requirement row does not exist), so the entry is NOT listed. It is also no longer in the shared catalogue, so the census has nothing to classify and passes."
+    }
+  ],
+  "tests": [
+    {
+      "command": "cd backend && NODE_OPTIONS=--max-old-space-size=16384 npx tsc --noEmit --incremental false",
+      "last_line": "tsc rc=0"
+    },
+    {
+      "command": "npx eslint <every backend file the branch adds or changes>",
+      "last_line": "no findings"
+    },
+    {
+      "command": "npx jest --runTestsByPath <119 specs that read the catalogue, release lists or public surface, plus release-catalogue and sign-up specs>",
+      "last_line": "Test Suites: 5 failed, 114 passed; Tests: 9 failed, 2575 passed (the G5.5 pin was moved after this run: 6 passed, 6 total; the rest are in reds_left)"
+    },
+    {
+      "command": "npx jest src/school-standing src/signup-integration/signup-release-refusal.spec.ts src/signup-integration/signup-approver-census.spec.ts",
+      "last_line": "Tests: 98 passed, 98 total"
+    },
+    {
+      "command": "npx jest -c jest.repo-contract.config.js src/signup-integration src/school-signup src/signup-safeguards src/school-standing src/commercial-policies src/release-catalogue",
+      "last_line": "Tests: 28 passed, 28 total"
+    },
+    {
+      "command": "node --test deploy/selfhost/practice/signup-integration/journey.test.mjs .../served-journey.test.mjs",
+      "last_line": "pass 19, fail 0"
+    },
+    {
+      "command": "check-portal-orphan-tests [36], check-applied-schema-deps [43], scan-unapplied-schema-deps, check-behavioural-proofs [44], check-spec-traceability, check-backend-jest-mount-scope, check-migration-review, check-grant-before-rls, security-inventories --check, check-openapi-freshness",
+      "last_line": "each PASS or current"
+    },
+    {
+      "command": "node scripts/check-cross-surface-source-proofs.mjs",
+      "last_line": "PASS"
+    },
+    {
+      "command": "node scripts/generate-operation-catalogue.mjs --check",
+      "last_line": "count=3336 unclassified=67 check (exit 0)"
+    },
+    {
+      "command": "G3.4 identity-platform, academic and finance proofs on a copy with the twelve allowlist entries",
+      "last_line": "pass 318, fail 2 (school_trial_lifecycle)"
+    }
+  ],
+  "reds_left": [
+    {
+      "check": "scripts/check-release-catalogue.mjs",
+      "cause": "unmapped_new=9: five ceremony routes and four commercial-policy routes have no register row",
+      "red_on_batch_head": "not compared"
+    },
+    {
+      "check": "backend/src/auth/public-surface-allowlist.G25.spec.ts (3 cases) and public-surface-census.G25.spec.ts (2 cases)",
+      "cause": "the public sign-up routes have no allow-list or enumeration entry; files under backend/src/auth",
+      "red_on_batch_head": "not compared"
+    },
+    {
+      "check": "backend/src/auth-ceremonies/G3.2.secret-authority-census.spec.ts (1 case)",
+      "cause": "signup-intent-person.dto.ts#password and signup-person-bff.dto.ts#password are unclassified",
+      "red_on_batch_head": "not compared"
+    },
+    {
+      "check": "backend/src/release-authority/production-mode-admission-census.spec.ts (1 case)",
+      "cause": "the committed matrix has no row for signup.school-standing.read; regenerate with: cd backend && npx jest src/release-authority/production-mode-admission-census.spec.ts -u, then node scripts/vendor-backend-jest-inputs.mjs --write",
+      "red_on_batch_head": "not compared"
+    },
+    {
+      "check": "scripts/check-migration-rls.mjs",
+      "cause": "12 unclassified-no-tenant-id tables need allowlist entries and the ALLOWLIST_SIZE and ALLOWLIST_SHA256 pins (lines 69-70)",
+      "red_on_batch_head": "worse on the batch head: 24 violations"
+    },
+    {
+      "check": "scripts/check-domain-persistence-contract.mjs",
+      "cause": "22 NEW findings: unregistered JSON columns (FR-008) and closed-class tables without a reviewed contract (FR-014)",
+      "red_on_batch_head": "not compared",
+      "findings": [
+        "NEW   FR-008 UNREGISTERED_JSON_EXTENSION commercial_policy_drafts.terms - no versioned extension registration (validator, index plan, migration cases)",
+        "NEW   FR-008 UNREGISTERED_JSON_EXTENSION school_signup_commits.result - no versioned extension registration (validator, index plan, migration cases)",
+        "NEW   FR-008 UNREGISTERED_JSON_EXTENSION school_trial_lifecycle.policy - no versioned extension registration (validator, index plan, migration cases)",
+        "NEW   FR-008 UNREGISTERED_JSON_EXTENSION signup_safeguard_audit.details - no versioned extension registration (validator, index plan, migration cases)",
+        "NEW   FR-008 UNREGISTERED_JSON_EXTENSION signup_safeguard_policies.data - no versioned extension registration (validator, index plan, migration cases)",
+        "NEW   FR-008 UNREGISTERED_JSON_EXTENSION signup_safeguard_registrations.checkpoint - no versioned extension registration (validator, index plan, migration cases)",
+        "NEW   FR-014 CLOSED_CLASS_CONTRACT_UNREVIEWED commercial_policy_drafts - CONTROL_PLANE declared in 20261223204000_commercial_policy_lifecycles.sql without an independently reviewed authorization contract",
+        "NEW   FR-014 CLOSED_CLASS_CONTRACT_UNREVIEWED commercial_policy_publications - CONTROL_PLANE declared in 20261223204000_commercial_policy_lifecycles.sql without an independently reviewed authorization contract",
+        "NEW   FR-014 CLOSED_CLASS_CONTRACT_UNREVIEWED school_signup_operator_decisions - CONTROL_PLANE declared in 20261222132000_school_signup_founder.sql without an independently reviewed authorization contract",
+        "NEW   FR-014 CLOSED_CLASS_CONTRACT_UNREVIEWED school_signup_policy_versions - CONTROL_PLANE declared in 20261222132000_school_signup_founder.sql without an independently reviewed authorization contract",
+        "NEW   FR-014 CLOSED_CLASS_CONTRACT_UNREVIEWED self_signup_budgets - PROVISIONING declared in 20261222131000_self_signup_person_registration.sql without an independently reviewed authorization contract",
+        "NEW   FR-014 CLOSED_CLASS_CONTRACT_UNREVIEWED self_signup_policies - CONTROL_PLANE declared in 20261222131000_self_signup_person_registration.sql without an independently reviewed authorization contract",
+        "NEW   FR-014 CLOSED_CLASS_CONTRACT_UNREVIEWED self_signup_registrations - PROVISIONING declared in 20261222131000_self_signup_person_registration.sql without an independently reviewed authorization contract",
+        "NEW   FR-014 CLOSED_CLASS_CONTRACT_UNREVIEWED signup_pre_school_sessions - PROVISIONING declared in 20261222136001_signup_pre_school_sessions.sql without an independently reviewed authorization contract",
+        "NEW   FR-014 CLOSED_CLASS_CONTRACT_UNREVIEWED signup_safeguard_audit - CONTROL_PLANE declared in 20261222133000_signup_safeguards.sql without an independently reviewed authorization contract",
+        "NEW   FR-014 CLOSED_CLASS_CONTRACT_UNREVIEWED signup_safeguard_budgets - PROVISIONING declared in 20261222133000_signup_safeguards.sql without an independently reviewed authorization contract",
+        "NEW   FR-014 CLOSED_CLASS_CONTRACT_UNREVIEWED signup_safeguard_continuations - PROVISIONING declared in 20261222133000_signup_safeguards.sql without an independently reviewed authorization contract",
+        "NEW   FR-014 CLOSED_CLASS_CONTRACT_UNREVIEWED signup_safeguard_policies - CONTROL_PLANE declared in 20261222133000_signup_safeguards.sql without an independently reviewed authorization contract",
+        "NEW   FR-014 CLOSED_CLASS_CONTRACT_UNREVIEWED signup_safeguard_registrations - PROVISIONING declared in 20261222133000_signup_safeguards.sql without an independently reviewed authorization contract",
+        "NEW   FR-014 CLOSED_CLASS_CONTRACT_UNREVIEWED signup_safeguard_reservations - PROVISIONING declared in 20261222133000_signup_safeguards.sql without an independently reviewed authorization contract",
+        "NEW   FR-014 CLOSED_CLASS_CONTRACT_UNREVIEWED signup_safeguard_sms_spends - PROVISIONING declared in 20261222133000_signup_safeguards.sql without an independently reviewed authorization contract",
+        "NEW   FR-014 CLOSED_CLASS_CONTRACT_UNREVIEWED signup_safeguard_trial_decisions - CONTROL_PLANE declared in 20261222133000_signup_safeguards.sql without an independently reviewed authorization contract"
+      ]
+    },
+    {
+      "check": "scripts/check-tenancy-invariants.mjs",
+      "cause": "blind-spot triage digest",
+      "red_on_batch_head": "inherited from round 6"
+    },
+    {
+      "check": "scripts/check-wire-contract-roundtrip.mjs",
+      "cause": "stale inventory, floor 484 below 485, school_trial_payments.amount unmapped",
+      "red_on_batch_head": "not compared"
+    },
+    {
+      "check": "G3.4 preflight proofs",
+      "cause": "the census throws unclassified until the twelve allowlist entries exist; then school_trial_lifecycle fails the harness rule of one fixture row per school (it is one row per tenant)",
+      "red_on_batch_head": "not compared"
+    },
+    {
+      "check": "scripts/check-new-table.mjs",
+      "cause": "[91], [72], [62], [17], S7b and S7c: the same missing registrations",
+      "red_on_batch_head": "not compared"
+    },
+    {
+      "check": "scripts/ci-local-gates.sh sections [28] and [60]",
+      "cause": "they name removed specs and a proof that loads deleted code (read from the file, not run)",
+      "red_on_batch_head": "no"
+    }
+  ],
+  "for_the_wiring_owner": {
+    "connecting_commit": "fd8381a8b7 added the catalogue copy; 8b580742d8, 7bbfaa2ee8 reduced it to the standing read. The app.module.ts lines are already in a64e092bd7, 3b6240b469 and 8d8f1aa3b7",
+    "error_registry": "No line needed: no new error code. TRIAL_PAYMENT_CLAIMED and SIGNUP_PAYMENT_UNBOUND are thrown as plain errors with no HTTP caller yet.",
+    "bind_at_join": [
+      "SIGNUP_TRIAL_TERMS (SignupTrialTermsSource) to the price list; the SQL it replaces is readPublishedTrialTerms in d9f339df96:backend/src/signup-integration/signup-published-trial-offer.helper.ts",
+      "SignupPaymentEvidencePort and SignupAcceptedQuotePort to payments and price list; the quote SQL is in d9f339df96:backend/src/signup-integration/signup-verified-payment.helper.ts",
+      "COMMERCIAL_POLICY_AUTHORITY stays refusing"
+    ],
+    "deleted_controller_routes": "register and confirm are served by the mounted sign-up BFF (POST practice/signup/register and /confirm); resend is deliberately not offered (the portal calls none; a lost code means starting again)",
+    "pins_file_sections": {
+      "needs_review_of_a_closed_list": "public-surface allowlist, secret census, persistence classes: see reds_left and for_the_security_reviewer",
+      "defects_in_joined_code": "migration lints fixed except the allowlist classifications; the unique key and retained_paths fixed",
+      "test_harness_not_adapted_by_the_joined_branch": "both fixed",
+      "catalogue_blocker": "one of ten routes listed; five ceremony routes wait for a register row; four commercial-policy routes have no row"
+    }
+  },
+  "overlap_files": {
+    "overlap": [
+      "backend/prisma/schema.prisma",
+      "backend/src/finance/subscription-mpesa-provider.helper.ts",
+      "backend/src/finance/subscription-stripe-provider.helper.ts",
+      "backend/src/platform-payments/mpesa-platform-payment.adapter.ts",
+      "backend/src/platform-payments/mpesa-sandbox-subscription.ts",
+      "backend/src/platform-payments/platform-payment-adapters.spec.ts",
+      "backend/src/platform-payments/platform-payment-bindings.spec.ts",
+      "backend/src/platform-payments/platform-payment-callback-boundary.spec.ts",
+      "backend/src/platform-payments/platform-payment-contract.ts",
+      "backend/src/platform-payments/platform-payment-custody.ts",
+      "backend/src/platform-payments/platform-payment-dispatch.ts",
+      "backend/src/platform-payments/platform-payment-helper.ts",
+      "backend/src/platform-payments/platform-payment-ledger.ts",
+      "backend/src/platform-payments/platform-payment-postgres.spec.ts",
+      "backend/src/platform-payments/platform-payment-postgres.ts",
+      "backend/src/platform-payments/platform-payment-quotes.ts",
+      "backend/src/platform-payments/platform-payment-separation.spec.ts",
+      "backend/src/platform-payments/platform-payment-transport.spec.ts",
+      "backend/src/platform-payments/platform-payment-transport.ts",
+      "backend/src/platform-payments/platform-payment.service.spec.ts",
+      "backend/src/platform-payments/platform-payment.service.ts",
+      "backend/src/platform-payments/platform-payment.spec-helper.ts",
+      "backend/src/platform-payments/stripe-platform-payment.adapter.ts",
+      "backend/src/platform-payments/stripe-sandbox-subscription.ts",
+      "backend/src/platform-payments/tsconfig.check.json",
+      "backend/src/platform-pricing/platform-pricing.port.ts",
+      "backend/src/platform-pricing/platform-pricing.service.spec.ts",
+      "backend/src/platform-pricing/platform-pricing.service.ts",
+      "backend/src/platform-pricing/platform-pricing.types.ts",
+      "backend/src/platform-pricing/postgres-pricing.adapter.ts",
+      "docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md",
+      "docs/evidence/platform-payments-20261222.md",
+      "docs/evidence/platform-payments-database.mjs",
+      "docs/evidence/platform-payments-documents.mjs",
+      "docs/evidence/platform-payments-r3-verification.py",
+      "docs/evidence/platform-payments-verification.py",
+      "docs/evidence/platform-price-list-20261222.md",
+      "docs/evidence/platform-price-list-persistence.test.mjs",
+      "docs/security/inventories/crypto-inventory.json",
+      "supabase/migrations/20261222135000_platform_pricing.sql",
+      "supabase/migrations/20261222135001_platform_pricing_seed.sql",
+      "supabase/migrations/20261222191000_platform_payment_journal.sql"
+    ],
+    "removed": [
+      "backend/src/platform-payments/mpesa-platform-payment.adapter.ts",
+      "backend/src/platform-payments/mpesa-sandbox-subscription.ts",
+      "backend/src/platform-payments/platform-payment-adapters.spec.ts",
+      "backend/src/platform-payments/platform-payment-bindings.spec.ts",
+      "backend/src/platform-payments/platform-payment-callback-boundary.spec.ts",
+      "backend/src/platform-payments/platform-payment-contract.ts",
+      "backend/src/platform-payments/platform-payment-custody.ts",
+      "backend/src/platform-payments/platform-payment-dispatch.ts",
+      "backend/src/platform-payments/platform-payment-helper.ts",
+      "backend/src/platform-payments/platform-payment-ledger.ts",
+      "backend/src/platform-payments/platform-payment-postgres.spec.ts",
+      "backend/src/platform-payments/platform-payment-postgres.ts",
+      "backend/src/platform-payments/platform-payment-quotes.ts",
+      "backend/src/platform-payments/platform-payment-separation.spec.ts",
+      "backend/src/platform-payments/platform-payment-transport.spec.ts",
+      "backend/src/platform-payments/platform-payment-transport.ts",
+      "backend/src/platform-payments/platform-payment.service.spec.ts",
+      "backend/src/platform-payments/platform-payment.service.ts",
+      "backend/src/platform-payments/platform-payment.spec-helper.ts",
+      "backend/src/platform-payments/stripe-platform-payment.adapter.ts",
+      "backend/src/platform-payments/stripe-sandbox-subscription.ts",
+      "backend/src/platform-payments/tsconfig.check.json",
+      "backend/src/platform-pricing/platform-pricing.port.ts",
+      "backend/src/platform-pricing/platform-pricing.service.spec.ts",
+      "backend/src/platform-pricing/platform-pricing.service.ts",
+      "backend/src/platform-pricing/platform-pricing.types.ts",
+      "backend/src/platform-pricing/postgres-pricing.adapter.ts",
+      "supabase/migrations/20261222135000_platform_pricing.sql",
+      "supabase/migrations/20261222135001_platform_pricing_seed.sql",
+      "supabase/migrations/20261222191000_platform_payment_journal.sql"
+    ],
+    "still_present": [
+      "backend/prisma/schema.prisma",
+      "backend/src/finance/subscription-mpesa-provider.helper.ts",
+      "backend/src/finance/subscription-stripe-provider.helper.ts",
+      "docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md",
+      "docs/evidence/platform-payments-20261222.md",
+      "docs/evidence/platform-payments-database.mjs",
+      "docs/evidence/platform-payments-documents.mjs",
+      "docs/evidence/platform-payments-r3-verification.py",
+      "docs/evidence/platform-payments-verification.py",
+      "docs/evidence/platform-price-list-20261222.md",
+      "docs/evidence/platform-price-list-persistence.test.mjs",
+      "docs/security/inventories/crypto-inventory.json"
+    ],
+    "differs_from_feature_branch": [
+      "backend/prisma/schema.prisma",
+      "backend/src/finance/subscription-mpesa-provider.helper.ts",
+      "backend/src/finance/subscription-stripe-provider.helper.ts",
+      "backend/src/platform-payments/mpesa-platform-payment.adapter.ts",
+      "backend/src/platform-payments/mpesa-sandbox-subscription.ts",
+      "backend/src/platform-payments/platform-payment-adapters.spec.ts",
+      "backend/src/platform-payments/platform-payment-bindings.spec.ts",
+      "backend/src/platform-payments/platform-payment-contract.ts",
+      "backend/src/platform-payments/platform-payment-dispatch.ts",
+      "backend/src/platform-payments/platform-payment-helper.ts",
+      "backend/src/platform-payments/platform-payment-ledger.ts",
+      "backend/src/platform-payments/platform-payment-postgres.spec.ts",
+      "backend/src/platform-payments/platform-payment-postgres.ts",
+      "backend/src/platform-payments/platform-payment-quotes.ts",
+      "backend/src/platform-payments/platform-payment-separation.spec.ts",
+      "backend/src/platform-payments/platform-payment.service.spec.ts",
+      "backend/src/platform-payments/platform-payment.service.ts",
+      "backend/src/platform-payments/platform-payment.spec-helper.ts",
+      "backend/src/platform-payments/stripe-platform-payment.adapter.ts",
+      "backend/src/platform-payments/stripe-sandbox-subscription.ts",
+      "backend/src/platform-payments/tsconfig.check.json",
+      "docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md",
+      "docs/evidence/platform-payments-20261222.md",
+      "docs/evidence/platform-payments-database.mjs",
+      "docs/evidence/platform-price-list-20261222.md",
+      "docs/evidence/platform-price-list-persistence.test.mjs",
+      "docs/security/inventories/crypto-inventory.json",
+      "supabase/migrations/20261222191000_platform_payment_journal.sql"
+    ]
+  },
+  "for_the_pins": {
+    "moved_here_with_measured_values": "FR-007 one sign-up id; G5.5 compiled 3251, typed 170; G3.4 operations 177, tables 317; openapi.json plus 10 paths and 14 schemas, nothing changed or removed; SDK projections additions only; operation-catalogue.json 3336",
+    "control_plane_allowlist_entries_to_add": [
+      {
+        "table": "school_signup_operator_decisions",
+        "class": "PLATFORM_CONTROL_PLANE",
+        "reason": "Operator-recorded second-school decisions made before any tenant exists; append-only; browser roles denied (20261222132000)."
+      },
+      {
+        "table": "school_signup_policy_versions",
+        "class": "PLATFORM_CONTROL_PLANE",
+        "reason": "Versioned platform sign-up policy; no tenant data; append-only by trigger; service_role read only (20261222132000)."
+      },
+      {
+        "table": "self_signup_budgets",
+        "class": "PLATFORM_CONTROL_PLANE",
+        "reason": "Keyed abuse counters of the pre-login sign-up ceremony; no tenant exists yet; browser roles denied (20261222131000)."
+      },
+      {
+        "table": "self_signup_policies",
+        "class": "PLATFORM_CONTROL_PLANE",
+        "reason": "Versioned practice sign-up limits; no tenant data; append-only by trigger; browser roles denied (20261222131000)."
+      },
+      {
+        "table": "self_signup_registrations",
+        "class": "PLATFORM_CONTROL_PLANE",
+        "reason": "Pre-login person ceremony keyed by a server-reserved subject; no tenant exists yet; browser roles denied (20261222131000)."
+      },
+      {
+        "table": "signup_pre_school_sessions",
+        "class": "PLATFORM_CONTROL_PLANE",
+        "reason": "Pre-school custody keyed by a handle hash; never a principal; no tenant exists yet; browser roles denied (20261222136001)."
+      },
+      {
+        "table": "signup_safeguard_audit",
+        "class": "PLATFORM_CONTROL_PLANE",
+        "reason": "Append-only sign-up safeguard audit before a school exists; browser roles denied (20261222133000)."
+      },
+      {
+        "table": "signup_safeguard_budgets",
+        "class": "PLATFORM_CONTROL_PLANE",
+        "reason": "Keyed cost budgets before a school exists; no raw identifiers; browser roles denied (20261222133000)."
+      },
+      {
+        "table": "signup_safeguard_continuations",
+        "class": "PLATFORM_CONTROL_PLANE",
+        "reason": "Single-use resume digests of a pre-school sign-up; browser roles denied (20261222133000)."
+      },
+      {
+        "table": "signup_safeguard_policies",
+        "class": "PLATFORM_CONTROL_PLANE",
+        "reason": "Versioned safeguard policy; no tenant data; append-only by trigger; browser roles denied (20261222133000)."
+      },
+      {
+        "table": "signup_safeguard_reservations",
+        "class": "PLATFORM_CONTROL_PLANE",
+        "reason": "One reserved provider send of a pre-school sign-up; keyed mailbox digest; browser roles denied (20261222133000)."
+      },
+      {
+        "table": "signup_safeguard_trial_decisions",
+        "class": "PLATFORM_CONTROL_PLANE",
+        "reason": "Operator-recorded second-trial exceptions keyed by digests; browser roles denied (20261222133000)."
+      }
+    ]
+  },
+  "for_the_security_reviewer": [
+    "The five ceremony routes are public. The controller is excluded from release-restricted runtimes by a condition read when the module loads; SWAGGER_EXPORT=true mounts it, and that mode exits before listening (main.ts:38)",
+    "Their unjoined entries declare BUSINESS_HTTP, PUBLIC and INTENT_ID while the routes are marked @SkipIdempotency",
+    "The one-payment-one-school rule is an exclusion constraint, which the FR-006 unique scan does not see",
+    "signup_safeguard_audit identity loosened from ALWAYS to BY DEFAULT",
+    "Two specs gained INV-VERIFY-024-CLASS markers; check that each is a class check over an enumerated corpus",
+    "Until the ceremony entries are joined, the G3.4 census does not cover 21 of the 22 new tables (the proofs in signup-tables.repo-contract.test.ts still do the browser-role checks)"
+  ],
+  "rows_missing": [
+    "Self sign-up (see owner_step).",
+    "Drafting, listing or publishing a commercial policy version (four routes). BP-TENANT-CANCEL-001 and BP-SAAS-CATALOG-001 describe using an approved policy, not authoring it."
+  ],
+  "other_entries_on_a_release_list": "signup.school-standing.read cites BP-SAAS-TRIAL-001, which is on list C (disabled in FIRST_SCHOOL_PORTAL_V1.md:172), not on A or B; it stays joined and disabled. CTO to say if list C counts.",
+  "proposed_clause_text": [
+    "INV-AUTHZ-564, add: \"No request field names a tenant. The policy scope is the authenticated principal's own tenant; a principal without one reaches only the platform default subscription scope and is refused a cancellation draft.\"",
+    "New INV-MONEY clause: \"One merchant account's provider reference MUST open one school on the whole platform. The receipt key carries tenant and merchant account, an exclusion constraint holds (provider, merchant account, reference) across tenants, and a held reference answers TRIAL_PAYMENT_CLAIMED with nothing written.\""
+  ],
+  "changed_assertions": [
+    "commercial-policy.spec.ts: request bodies and queries no longer carry tenant_id; 'publishes the named draft in the named scope' became 'in the principal scope'",
+    "journey.test.mjs: removed trial_terms.length_days === 30 and quote amount_minor === 800000 (price list behaviour); terms and amount are now test constants",
+    "served-journey.test.mjs: the offer approval is compared with the test publication id instead of platform_pricing_publications; unpublished terms are simulated on the terms source instead of the table",
+    "signup-port-bindings.spec.ts: the unconfigured-coordinator case (rejects PROVIDER_NOT_CONFIGURED) became 'verifies nothing while no payments owner is bound'; the SQL-argument checks became a call-argument check; one case added (two rows)",
+    "signup-safeguards.composition.spec.ts and signup-pre-school.spec.ts: offers are built from a terms source; the two published-terms query cases became one refusal table",
+    "trial-lifecycle-storage.spec.ts: the queued insert now returns the stored row; the replay case looks for merchant_account_id",
+    "mounted sign-up route spec (a94f909ea3): the uncatalogued 404 expectation became 503 RELEASE_AUTHORITY_UNAVAILABLE with the admission guard mounted first; the check that the deleted SelfSignupModule is refused in release was replaced with it",
+    "signup.entries.spec.ts: six-joined expectations became one joined and five unjoined"
+  ],
+  "schema_sweep": {
+    "search": "git grep -nE \"signup_safeguards\\.|SCHEMA signup_safeguards|'signup_safeguards'|IN SCHEMA signup\" -- supabase backend/src backend/prisma deploy",
+    "result": "two hits, neither a use of the schema: signup-tables.persistence-runner.cjs:78 asserts the schema is absent, and signup-chain-proof.mjs:24 is a migration file name"
+  },
+  "not_done": [
+    "real-PostgreSQL regression: merge path",
+    "two-connection concurrency for the payment claim",
+    "whole backend and portal suites, portal type check, Docker and canonical verification, the /verify skill before commits",
+    "check-new-table.mjs and the preflight G3.3 to G3.6 runners were not rerun after the last commits (the G3.3 and G3.6 specs were)",
+    "the legacy Dart SDK freshness check"
+  ],
+  "picks": [
+    "Restricted tenants stay refused export (INV-AUTHZ-558 over the brief wording)",
+    "Platform operators have no tenant, so nobody can now draft a tenant cancellation policy: J136 is coded but unusable until a ruling on how the server derives the target tenant",
+    "Safeguard tables moved to public (CTO authorised)",
+    "The safeguard audit identity is now BY DEFAULT so the G3.4 proof can read a permission refusal"
+  ],
+  "follow_up_for_the_owner": "The country claimed at sign-up is not verified, so a school could claim a country with better terms; closing it needs a later rule (verification, or a platform review before paid terms apply).",
+  "LESSONS": [
+    "a schema-level denial made role-refusal assertions pass vacuously: require the table-specific message",
+    "a mutant removing one REVOKE survived: assert the service_role grants as well",
+    "String(factory) could never fail: call it",
+    "deleted own payment bridge with the copied code: diff removed files against the source branches",
+    "run check-new-table.mjs whenever a migration adds a table; no brief names it",
+    "entries cited a list A requirement, found only in the final sweep: assert no new entry cites a list A id",
+    "a test title claimed more than its assertion: check requirement id as well as operation id",
+    "mounted unlisted routes stop a release-restricted boot while test runtimes only warn: assert mounted bindings are catalogued under NODE_ENV=production",
+    "a new register row is refused by count sentences and pinned digests: trial a row before granting the lane",
+    "the cross-surface source-proof gate was first run at the end: run it whenever a spec reads source"
+  ]
+}

@@ -1,166 +1,125 @@
-import { describe, it, expect, vi } from 'vitest';
-import { render, screen, fireEvent } from '@testing-library/react';
-import React from 'react';
-import { MemoryRouter } from 'react-router-dom';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-
-vi.mock('react-router-dom', async () => {
-  const actual = await vi.importActual('react-router-dom');
-  return { ...actual, useNavigate: () => vi.fn(), useParams: () => ({}) };
-});
-
-vi.mock('@/contexts/AuthContext', () => ({
-  useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1' }, roles: [], hasRole: () => false, isLoading: false }),
-}));
-
-vi.mock('@/lib/production-logger', () => ({
-  prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() },
-}));
-
-vi.mock('sonner', () => ({ toast: { error: vi.fn(), success: vi.fn(), info: vi.fn() } }));
-
-vi.mock('@/hooks/useToast', () => ({
-  useToast: () => ({ toast: vi.fn() }),
-}));
-
-vi.mock('@mui/icons-material/Info', () => ({
-  default: () => <span data-testid="info-icon" />,
-}));
-
-// The source file uses InfoIcon without importing it (source bug workaround)
-// We must inject it as a global before the module loads.
-vi.stubGlobal('InfoIcon', () => React.createElement('span', { 'data-testid': 'info-icon' }));
-
-vi.mock('@/components/onboarding/CustomPlanPriceSummary', () => ({
-  CustomPlanPriceSummary: ({ estimatedPrice }: any) => (
-    <div data-testid="price-summary">Estimated: {estimatedPrice}</div>
-  ),
-}));
-
-vi.mock('@/components/ui/card', () => ({
-  Card: ({ children }: any) => <div data-testid="card">{children}</div>,
-  CardContent: ({ children }: any) => <div>{children}</div>,
-  CardDescription: ({ children }: any) => <p>{children}</p>,
-  CardHeader: ({ children }: any) => <div>{children}</div>,
-  CardTitle: ({ children }: any) => <h3>{children}</h3>,
-}));
-
-vi.mock('@/components/ui/button', () => ({
-  Button: ({ children, onClick, disabled, variant }: any) => (
-    <button data-testid="button" onClick={onClick} disabled={disabled} data-variant={variant}>
-      {children}
-    </button>
-  ),
-}));
-
-vi.mock('@/components/ui/checkbox', () => ({
-  Checkbox: ({ id, checked, onCheckedChange, disabled }: any) => (
-    <input
-      data-testid={`checkbox-${id}`}
-      type="checkbox"
-      checked={checked}
-      onChange={(e) => onCheckedChange?.(e.target.checked)}
-      disabled={disabled}
-      id={id}
-    />
-  ),
-}));
-
-vi.mock('@/components/ui/label', () => ({
-  Label: ({ children, htmlFor }: any) => <label htmlFor={htmlFor}>{children}</label>,
-}));
-
-vi.mock('@/components/ui/input', () => ({
-  Input: ({ id, type, min, value, onChange }: any) => (
-    <input data-testid={`input-${id}`} id={id} type={type} min={min} value={value} onChange={onChange} />
-  ),
-}));
-
+import { afterEach, describe, it, expect, vi } from 'vitest';
+import { cleanup, render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { CustomPlanStep } from '@/components/onboarding/CustomPlanStep';
+import { deferred, fakeSignupPort, quoteFixture } from '@/lib/api/self-signup/fixtures.test-helper';
+import type { SignupQuote } from '@/lib/api/self-signup/contract';
 
-const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-const wrap = (ui: React.ReactElement) =>
-  render(<QueryClientProvider client={qc}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>);
+afterEach(cleanup);
 
-describe('CustomPlanStep', () => {
-  it('renders Build Your Custom Plan heading', () => {
-    wrap(<CustomPlanStep onNext={vi.fn()} onBack={vi.fn()} />);
-    expect(screen.getByText('Build Your Custom Plan')).toBeTruthy();
+function renderQuote() {
+  const client = fakeSignupPort();
+  const onNext = vi.fn();
+  const onBack = vi.fn();
+  render(<CustomPlanStep client={client} country="KE" expectedStudents={80} onNext={onNext} onBack={onBack} />);
+  return { client, onNext, onBack };
+}
+
+describe('CustomPlanStep server-quote contract (legacy assertion migration)', () => {
+  it('S01 renders the all-module heading instead of a custom-plan builder', async () => {
+    renderQuote();
+    // Replaces: getByText('Build Your Custom Plan').
+    expect(await screen.findByRole('heading', { name: 'All modules included' })).toBeInTheDocument();
   });
 
-  it('renders Features card', () => {
-    wrap(<CustomPlanStep onNext={vi.fn()} onBack={vi.fn()} />);
-    expect(screen.getByText('Features')).toBeTruthy();
+  it('S02 renders versioned pricing instead of a Features card', async () => {
+    renderQuote();
+    // Replaces: getByText('Features').
+    expect(await screen.findByText('Price version: price-1; region map: region-1')).toBeInTheDocument();
   });
 
-  it('renders Capacity & Limits card', () => {
-    wrap(<CustomPlanStep onNext={vi.fn()} onBack={vi.fn()} />);
-    expect(screen.getByText('Capacity & Limits')).toBeTruthy();
+  it('S03 renders the quoted count and country instead of Capacity & Limits', async () => {
+    renderQuote();
+    // Replaces: getByText('Capacity & Limits').
+    expect(await screen.findByText('80 expected students in KE')).toBeInTheDocument();
   });
 
-  it('renders price summary', () => {
-    wrap(<CustomPlanStep onNext={vi.fn()} onBack={vi.fn()} />);
-    expect(screen.getByTestId('price-summary')).toBeTruthy();
+  it('S04 renders the real server price summary, not a mocked estimate', async () => {
+    renderQuote();
+    // Replaces: getByTestId('price-summary').
+    expect(await screen.findByLabelText('Server price list quote')).toBeInTheDocument();
   });
 
-  it('renders Back button', () => {
-    wrap(<CustomPlanStep onNext={vi.fn()} onBack={vi.fn()} />);
-    expect(screen.getByText('Back')).toBeTruthy();
+  it('S05 renders Back while the price list loads', () => {
+    renderQuote();
+    // Preserves the Back assertion using its accessible role.
+    expect(screen.getByRole('button', { name: 'Back' })).toBeInTheDocument();
   });
 
-  it('renders Continue to Payment button', () => {
-    wrap(<CustomPlanStep onNext={vi.fn()} onBack={vi.fn()} />);
-    expect(screen.getByText('Continue to Payment')).toBeTruthy();
+  it('S06 enables Continue only after a server quote arrives, not payment details', async () => {
+    const pending = deferred<SignupQuote | null>();
+    const client = fakeSignupPort();
+    vi.mocked(client.quote).mockReturnValue(pending.promise);
+    render(<CustomPlanStep client={client} country="KE" expectedStudents={80} onNext={vi.fn()} onBack={vi.fn()} />);
+    // Replaces: getByText('Continue to Payment').
+    expect(screen.getByRole('button', { name: 'Continue' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Continue' })).toBeDisabled();
+    pending.resolve(quoteFixture());
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Continue' })).toBeEnabled());
   });
 
-  it('calls onBack when Back clicked', () => {
-    const onBack = vi.fn();
-    wrap(<CustomPlanStep onNext={vi.fn()} onBack={onBack} />);
-    const buttons = screen.getAllByTestId('button');
-    const backBtn = buttons.find(b => b.textContent === 'Back');
-    fireEvent.click(backBtn!);
-    expect(onBack).toHaveBeenCalled();
+  it('S07 calls onBack when Back is activated by keyboard', async () => {
+    const user = userEvent.setup();
+    const { onBack } = renderQuote();
+    await screen.findByLabelText('Server price list quote');
+    await user.tab();
+    await user.keyboard('{Enter}');
+    // Preserves: expect(onBack).toHaveBeenCalled().
+    expect(onBack).toHaveBeenCalledOnce();
   });
 
-  it('calls onNext when Continue to Payment clicked with valid config', () => {
+  it('S08 calls onNext with the independently confirmed quote, not a local config', async () => {
+    const user = userEvent.setup();
+    const { client, onNext } = renderQuote();
+    await screen.findByLabelText('Server price list quote');
+    await user.click(screen.getByRole('button', { name: 'Continue' }));
+    // Replaces: expect(onNext).toHaveBeenCalled() with exact server-contract handoff.
+    await waitFor(() => expect(onNext).toHaveBeenCalledExactlyOnceWith(quoteFixture()));
+    expect(client.quote).toHaveBeenCalledTimes(2);
+    expect(client.quote).toHaveBeenNthCalledWith(2, { country: 'KE', expectedStudents: 80 });
+  });
+
+  it('S09 includes core and every other module without optional paid toggles', async () => {
+    renderQuote();
+    // Replaces: coreCheckbox.checked === true.
+    expect(await screen.findByRole('heading', { name: 'All modules included' })).toBeInTheDocument();
+    // Replaces: coreCheckbox.disabled === true; no client toggle changes entitlement.
+    expect(screen.queryByRole('checkbox')).not.toBeInTheDocument();
+  });
+
+  it('S10 renders the server SMS allowance instead of an unchecked SMS upsell', async () => {
+    renderQuote();
+    // Replaces: smsCheckbox.checked === false.
+    expect(await screen.findByText('Trial: 30 days; SMS allowance: 12. Additional SMS is charged at cost.')).toBeInTheDocument();
+  });
+
+  it('S11 renders the published rate and minimum instead of a fixed base fee', async () => {
+    renderQuote();
+    // Replaces: /Base platform fee: 2,000 KES\/month/.
+    expect(await screen.findByText('Per student: KES 100.00; minimum: KES 7500.00 per term')).toBeInTheDocument();
+    expect(screen.queryByText(/Base platform fee/i)).not.toBeInTheDocument();
+  });
+
+  it('S12 sends expected students to the quote port instead of editing seat capacity', async () => {
+    const { client } = renderQuote();
+    await screen.findByLabelText('Server price list quote');
+    // Replaces: getByTestId('input-max_seats').
+    expect(client.quote).toHaveBeenCalledExactlyOnceWith({ country: 'KE', expectedStudents: 80 });
+  });
+
+  it('S13 renders server-priced subtotal instead of a locally priced storage input', async () => {
+    renderQuote();
+    // Replaces: getByTestId('input-storage_gb').
+    expect(await screen.findByText('Subtotal: KES 8000.00')).toBeInTheDocument();
+    expect(screen.queryByRole('spinbutton')).not.toBeInTheDocument();
+  });
+
+  it('S14 requires a published quote instead of inviting module selection', async () => {
     const onNext = vi.fn();
-    wrap(<CustomPlanStep onNext={onNext} onBack={vi.fn()} />);
-    const buttons = screen.getAllByTestId('button');
-    const continueBtn = buttons.find(b => b.textContent === 'Continue to Payment');
-    fireEvent.click(continueBtn!);
-    expect(onNext).toHaveBeenCalled();
-  });
-
-  it('renders core_sis checkbox as checked and disabled', () => {
-    wrap(<CustomPlanStep onNext={vi.fn()} onBack={vi.fn()} />);
-    const coreCheckbox = screen.getByTestId('checkbox-core_sis') as HTMLInputElement;
-    expect(coreCheckbox.checked).toBe(true);
-    expect(coreCheckbox.disabled).toBe(true);
-  });
-
-  it('renders sms_comms checkbox as unchecked initially', () => {
-    wrap(<CustomPlanStep onNext={vi.fn()} onBack={vi.fn()} />);
-    const smsCheckbox = screen.getByTestId('checkbox-sms_comms') as HTMLInputElement;
-    expect(smsCheckbox.checked).toBe(false);
-  });
-
-  it('renders base platform fee text', () => {
-    wrap(<CustomPlanStep onNext={vi.fn()} onBack={vi.fn()} />);
-    expect(screen.getByText(/Base platform fee: 2,000 KES\/month/)).toBeTruthy();
-  });
-
-  it('renders Student Seats input', () => {
-    wrap(<CustomPlanStep onNext={vi.fn()} onBack={vi.fn()} />);
-    expect(screen.getByTestId('input-max_seats')).toBeTruthy();
-  });
-
-  it('renders storage input', () => {
-    wrap(<CustomPlanStep onNext={vi.fn()} onBack={vi.fn()} />);
-    expect(screen.getByTestId('input-storage_gb')).toBeTruthy();
-  });
-
-  it('renders select modules description', () => {
-    wrap(<CustomPlanStep onNext={vi.fn()} onBack={vi.fn()} />);
-    expect(screen.getByText('Select the modules you need')).toBeTruthy();
+    render(<CustomPlanStep onNext={onNext} onBack={vi.fn()} />);
+    // Replaces: getByText('Select the modules you need').
+    expect(await screen.findByText('Pricing is not available until a published price list is supplied for this school.')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Continue' })).toBeDisabled();
+    expect(onNext).not.toHaveBeenCalled();
   });
 });

@@ -22,6 +22,7 @@ import {
   ApiTags,
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
+import { AllowWhileReadOnly } from '../school-standing/school-standing.decorator';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard, type RoleScopedRequest } from '../auth/roles.guard';
 import { SkipRoles } from '../auth/skip-roles.decorator';
@@ -54,15 +55,9 @@ import {
   IdentityInvitationAcceptedDto,
 } from './dto/identity-invitation.dto';
 
-/**
- * Feature 21 invitations (US-21.2, US-21.3). Order on every route: release
- * gate (FR-005), then the role-grant capability at the named school
- * (OWNER-GRANT-001 Option A; never a user_roles label), then the
- * purpose-bound fresh re-authentication for authority-widening or revoking
- * operations (FR-025, RecentReauthGuard), before any domain read. A guardian
- * invitation (P3 matrix G-10) additionally answers the guardian purpose row and
- * `relationship.guardian.write` before the relationship is read.
- */
+/** Feature 21 invitations. Every route: release gate (FR-005), role-grant
+ * capability at the named school, fresh re-authentication (FR-025); a guardian
+ * invitation also needs its purpose row and relationship.guardian.write. */
 @ApiTags('Identity')
 @ApiBearerAuth('supabase-jwt')
 @ApiUnauthorizedResponse({ description: 'Unauthorized' })
@@ -105,6 +100,7 @@ export class IdentityInvitationsController {
 
   @Post('accept')
   @HttpCode(HttpStatus.OK)
+  @AllowWhileReadOnly() // INV-AUTHZ-563: none can be issued afterwards.
   @SkipRoles() // The invitee holds no role yet; the hash-bound secret is the authority.
   @ApiOperation({
     summary: 'Accept one pending invitation once (generic refusal)',

@@ -1,7 +1,7 @@
 {
   "verdict": "ACCEPT",
   "head": "1148f62128a5cf7056ae4ee905b7bbc5a037bbcd",
-  "head_moved": "ACCEPT covers 1148f62128 only. During this run origin/fix/census-pin-writers-20261229 moved to 4e4ed31a53. Product code differs from the pinned head (including scripts/census-pins.mjs, its test, the gate [100] floor, the INV-VERIFY-240 text, and communication files brought by a dev merge). None of the new commits is judged here.",
+  "head_moved": "ACCEPT covers 1148f62128 only. During this run origin/fix/census-pin-writers-20261229 moved to 4e4ed31a53. Product code differs from the pinned head (including scripts/census-pins.mjs, its test, the gate [100] floor, the INV-VERIFY-240 text, and communication files brought by a dev merge). None of the new commits is judged here. The newer tip raises the gate [100] floor from 11 to 14, so the floor answer here does not carry over.",
   "compared_with": "origin/dev 608fe21afb (merge base; origin/dev was f6c29506a5 at the end of the run)",
   "criteria": [
     {
@@ -45,12 +45,20 @@
       "answer": "Yes at this head: every pin is named-only in both directions and only --check and --write are modes. No dev spec comment or clause citing these specs was found to give a pin a free direction.",
       "where": [
         "scripts/census-pins.mjs:83",
-        "scripts/census-pins.test.mjs (unnamed and named, growth and shrink)"
+        "scripts/census-pins.test.mjs:86",
+        "scripts/census-pins.test.mjs:102",
+        "scripts/census-pins.test.mjs:114"
       ]
     },
     {
       "question": "Do the node test and both specs pass?",
-      "answer": "Yes. Writer test 11/11 (canonical TAP parser). G5.5 6/6. G3.3 10/10. census-pins --check: PASS compiledBindings=3270 typedCatalogueBindings=198 cataloguedTenantRoutes=137."
+      "answer": "Yes. Writer test 11/11 (canonical TAP parser). G5.5 6/6. G3.3 10/10. census-pins --check: PASS compiledBindings=3270 typedCatalogueBindings=198 cataloguedTenantRoutes=137.",
+      "where": [
+        "scripts/census-pins.test.mjs:35-156",
+        "backend/src/common/guards/release-operation-disabled.census.G5.5.spec.ts:196",
+        "backend/src/common/tenancy/G3.3.catalogue-scope-census.spec.ts:278",
+        "scripts/census-pins.mjs:59"
+      ]
     },
     {
       "question": "Is the gate edit additive, with the floor equal to the measured count?",
@@ -61,7 +69,7 @@
     },
     {
       "question": "Is INV-VERIFY-240 falsifiable and enforced; traceability no worse than dev?",
-      "answer": "The four listed falsifiers are covered by the writer test and --check. 570 clauses, 110 gates, 0 UNENFORCED. The one traceability FAIL (scripts/check-provider-key-custody.test.mjs) and the check-gate-floors FAIL (provider-key-custody files) name files outside this diff.",
+      "answer": "Falsifiable: yes. The four listed falsifiers are enforced by the writer test and --check. Not enforced by gate [100]: that pins are not typed in the specs and are written only by the writer; those rest on review (follow_ups 1 and 2). 570 clauses, 110 gates, 0 UNENFORCED. The traceability FAIL (scripts/check-provider-key-custody.test.mjs) and the check-gate-floors FAIL (provider-key-custody files) name files outside this diff.",
       "where": [
         "docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md:20848"
       ]
@@ -70,7 +78,9 @@
       "question": "Is a pin without a direction rule refused in both directions unless named, and tested?",
       "answer": "Yes, for all five pin shapes, growth and shrink, refused unnamed and written named.",
       "where": [
-        "scripts/census-pins.test.mjs"
+        "scripts/census-pins.test.mjs:86",
+        "scripts/census-pins.test.mjs:102",
+        "scripts/census-pins.test.mjs:135"
       ]
     }
   ],
@@ -83,7 +93,8 @@
     "gate-integrity detector self-tests": "all exit 0",
     "gate mutation proofs": "PASS: 108 gates, no masked status",
     "backend tsc": "exit 0",
-    "eslint, the six TS files and two scripts": "exit 0"
+    "eslint, the six TS files and two scripts": "exit 0",
+    "[84] backend jest mount scope": "FAIL, outside this diff: names only backend/src/common/domain-persistence-contract/wave-c1-json-extensions.spec.ts. No census file is named."
   },
   "findings": [],
   "follow_ups": [
@@ -98,5 +109,6 @@
     "The commits after 1148f62128 on the source branch.",
     "The full scripts/ci-local-gates.sh run; gate [100] was run as its two commands and the test count parsed, not through the script.",
     "The hosted CI path (npm ci in backend, then gate [100]) was not reproduced."
-  ]
+  ],
+  "six_point_bar": "Does not apply: gate tooling, no route or screen."
 }

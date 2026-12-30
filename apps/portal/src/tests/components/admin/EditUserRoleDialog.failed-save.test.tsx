@@ -157,7 +157,10 @@ describe('Edit User after a failed save', () => {
       rolesReadFails = true;
     });
 
-    expect(await screen.findByText('Could not load. Try again.')).toBeInTheDocument();
+    // The app's query defaults retry a lost read three times before it is shown.
+    expect(
+      await screen.findByText('Could not load. Try again.', {}, { timeout: 12_000 })
+    ).toBeInTheDocument();
     expect(save()).toBeDisabled();
     expect(box('teacher')).toBeDisabled();
 
@@ -166,7 +169,7 @@ describe('Edit User after a failed save', () => {
 
     await waitFor(() => expect(save()).toBeEnabled());
     expect(screen.queryByText('Could not load. Try again.')).toBeNull();
-  });
+  }, 20_000);
 
   it('R1d: a reopen after a failed save reads the roles again', async () => {
     await failASaveThatAddsLibrarian(answered(500));

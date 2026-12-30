@@ -1,11 +1,214 @@
 {
  "verdict": "FIX",
- "verdict_line": "FIX (interim, verification still running): 221 backend tests in 7 suites are red on 3953ab3f45 and pass on origin/dev dfc5722320.",
+ "verdict_line": "FIX: the money move and its proofs hold, but 221 backend tests in 7 suites are red on 3953ab3f45 and pass on origin/dev dfc5722320.",
  "head": "3953ab3f4594ca6245d248d34fcbbc3e2265f64e",
+ "compared_with": "origin/dev dfc5722320 (run side by side); diff judged against merge base bf93e069ff; git merge-tree of head with dev reports no conflict",
  "findings": [
   {
    "severity": "HIGH",
-   "title": "The six catalogue rows leave 7 backend suites (221 tests) red that pass on dev (HIGH 1 of the c8122da121 verdict, not repaired)"
+   "title": "The six catalogue rows leave 7 backend suites (221 tests) red that pass on dev (HIGH 1 of the c8122da121 verdict, not repaired)",
+   "detail": {
+    "suites": {
+     "common/tenancy/G3.3.first-half-operations": 210,
+     "platform-pricing/price-list.controller": 6,
+     "common/guards/release-operation-disabled.census.G5.5": 1,
+     "common/separation-of-duty.census": 1,
+     "common/validation/G3.6.release-route-validation-census": 1,
+     "release-authority/production-mode-admission-census": 1,
+     "release-catalogue/release-catalogue-fr-007": 1
+    },
+    "cause": "PlatformPricingModule is not imported by the app, so the six rows bind no live handler; the pinned censuses and the controller spec were not updated. check-release-catalogue.mjs passes because it does not use that graph.",
+    "why_still_open": "The round 3 brief acted on an interim c8122d report that held only the proof-suite HIGH; no backend/src file of this piece changed for it.",
+    "note": "Mounting the module enables it, so the choice (mount, or drop or re-shape the rows) is the CTO's."
+   }
+  },
+  {
+   "severity": "MEDIUM",
+   "title": "The six catalogue rows do not follow the BM-242 ruling: all share registered id BP-SAAS-CATALOG-001",
+   "detail": "The rules require a new pending requirement id of its own per new operation, listed in PENDING_REGISTRATION, on no release list, with its restricted-runtime refusal pinned by a test; round 1 (d) also asked for its own id each. BP-SAAS-CATALOG-001 is an approved register row on a later-tranche profile list; no pending entry was added, and the controller spec that should pin the refusal is one of the red suites. No release selector picks them up today."
+  },
+  {
+   "severity": "MEDIUM",
+   "title": "Condition A fails as written: four merged migrations differ from origin/dev",
+   "detail": {
+    "files": [
+     "20261110124405_91_tvet_competency_versions.sql",
+     "20261110124452_36_tenancy_lifecycle.sql",
+     "20261110124526_62_institution_model_records.sql",
+     "20261223231900_platform_price_list_lifecycle.sql"
+    ],
+    "nature": "comment lines only, written by the generators; no statement changes. 20261223231700 equals dev.",
+    "ruling_needed": "Round 1 (c) and round 2 (g) ordered generator writes; this brief says no merged migration is edited."
+   }
+  },
+  {
+   "severity": "MEDIUM",
+   "title": "The G3.4 preflight pins 205 catalogue operations; this head has 211",
+   "detail": "scripts/run-preflight-g3-4-postgres.mjs:160. Read, not run (needs Docker)."
+  },
+  {
+   "severity": "MEDIUM",
+   "title": "b, e, f and [73] are still red on the head, so the gate repair is not complete",
+   "detail": "see gates"
   }
+ ],
+ "criteria": {
+  "A": {
+   "added_and_backfilled_first": "HOLDS (stored generated columns, then DROP EXPRESSION)",
+   "drop_only_after_count_and_value_check": "HOLDS for the six JSON document columns (payload x4, quote, request); each counts matching rows against all rows before its DROP; tax is CHECKed NULL",
+   "unmapped_key_fails": "HOLDS",
+   "money_integer_minor_units_with_currency": "HOLDS; platform_school_offers.amount_minor was numeric before and stays so",
+   "readers_and_writers_switched": "HOLDS: the replayed function bodies differ from the previous head only in document, quote and request handling; services, Prisma and the proof suites use the typed columns",
+   "pglite_tests": "HOLDS: typed-columns 12/12; each refusal asserts the check's own row-count message",
+   "no_merged_migration_edited": "FAILS (comment lines only; see MEDIUM)"
+  },
+  "B": "all six SAFE; see tables",
+  "C": {
+   "allowlist_comments": "HOLDS: six entries carry a reason, Ledger BM-228, the review file name and the ruling words",
+   "pins": "ALLOWLIST_SIZE 126 to 132 and the SHA were set by hand (the checker has no writer); the lint reports no pin failure",
+   "review_file": "merge-receipts/verifier-price-list-platform-tables.json is cited but not in this head (the CTO files it from this report's tables)",
+   "scope_class_contracts": "match the six tables. Their comment cites a review at 9139bb620b, before the typed columns; this report re-judges the tables at 3953ab3f45.",
+   "deny_all": "HOLDS: DenyAllPriceListAuthority rejects every call and reads no setting. It is only a constructor default; PlatformPricingModule binds OperatorGrantPriceListAuthority, which admits any live platform grant.",
+   "catalogue_rows": "see HIGH and the BM-242 MEDIUM",
+   "review_declarations_and_generated": "declarations --check 0 differ; restore notes PASS; openapi freshness PASS; shared TS projection check PASS; operation catalogue --check prints the same digest and count as dev; per-id receipt CHECK OK; wire inventory not reported stale. Dart clients not regenerated: openapi.json is unchanged."
+  },
+  "functions": "Every new helper is executable by none of anon, authenticated or service_role; every pricing function pins search_path=pg_catalog; publish, version_rows, view and the triggers stay closed to service_role. Read from the replayed catalog.",
+  "prior_proof_HIGH": "CLOSED: repair 31/31, persistence 26/26, lifecycle 12/12 (dev the same). Diff since c8122da121: fixtures moved to typed columns, two invalid-payload cases added, no case removed, no assertion weakened.",
+  "six_point_bar": "No point holds for the price list routes: the module is not mounted and there is no screen."
+ },
+ "tables": {
+  "platform_price_list_versions": {
+   "verdict": "SAFE",
+   "row_security": "enabled; deny policy for anon and authenticated (USING false, WITH CHECK false)",
+   "browser_roles": "no table or column privilege for anon or authenticated; service_role holds SELECT only (read from the replayed catalog)",
+   "writers": "platform_pricing_publish, closed to every role and called by platform_price_approve",
+   "readers": "SECURITY DEFINER price functions; service_role SELECT",
+   "tenant_data": "none (operator ids and catalogue facts only)",
+   "request_chooses_scope": "no; one global catalogue of the deployment"
+  },
+  "platform_region_map_versions": {
+   "verdict": "SAFE",
+   "row_security": "enabled; deny policy for anon and authenticated (USING false, WITH CHECK false)",
+   "browser_roles": "no table or column privilege for anon or authenticated; service_role holds SELECT only (read from the replayed catalog)",
+   "writers": "platform_pricing_publish, closed to every role and called by platform_price_approve",
+   "readers": "SECURITY DEFINER price functions; service_role SELECT",
+   "tenant_data": "none (operator ids and catalogue facts only)",
+   "request_chooses_scope": "no; one global catalogue of the deployment"
+  },
+  "platform_trial_term_versions": {
+   "verdict": "SAFE",
+   "row_security": "enabled; deny policy for anon and authenticated (USING false, WITH CHECK false)",
+   "browser_roles": "no table or column privilege for anon or authenticated; service_role holds SELECT only (read from the replayed catalog)",
+   "writers": "platform_pricing_publish, closed to every role and called by platform_price_approve",
+   "readers": "SECURITY DEFINER price functions; service_role SELECT",
+   "tenant_data": "none (operator ids and catalogue facts only)",
+   "request_chooses_scope": "no; one global catalogue of the deployment"
+  },
+  "platform_pricing_publications": {
+   "verdict": "SAFE",
+   "row_security": "enabled; deny policy for anon and authenticated (USING false, WITH CHECK false)",
+   "browser_roles": "no table or column privilege for anon or authenticated; service_role holds SELECT only (read from the replayed catalog)",
+   "writers": "publication audit trigger only",
+   "readers": "service_role SELECT",
+   "tenant_data": "none (operator ids and catalogue facts only)",
+   "request_chooses_scope": "no; one global catalogue of the deployment"
+  },
+  "platform_price_drafts": {
+   "verdict": "SAFE",
+   "row_security": "enabled; deny policy for anon and authenticated (USING false, WITH CHECK false)",
+   "browser_roles": "no table or column privilege for anon or authenticated; service_role holds SELECT only (read from the replayed catalog)",
+   "writers": "platform_price_draft (service_role EXECUTE)",
+   "readers": "platform_price_version_rows; service_role SELECT",
+   "tenant_data": "none (operator ids and catalogue facts only)",
+   "request_chooses_scope": "no; one global catalogue of the deployment"
+  },
+  "platform_price_approvals": {
+   "verdict": "SAFE",
+   "row_security": "enabled; deny policy for anon and authenticated (USING false, WITH CHECK false)",
+   "browser_roles": "no table or column privilege for anon or authenticated; service_role holds SELECT only (read from the replayed catalog)",
+   "writers": "platform_price_approve (service_role EXECUTE)",
+   "readers": "price read functions; service_role SELECT",
+   "tenant_data": "none (operator ids and catalogue facts only)",
+   "request_chooses_scope": "no; one global catalogue of the deployment"
+  }
+ },
+ "gates": {
+  "a [72]": {
+   "head": "green, 554 of 554 recorded",
+   "dev": "red, 569",
+   "owner": "price list; fixed"
+  },
+  "b check-migration-rls": {
+   "head": "red: dynamic EXECUTE in 20261223231700",
+   "dev": "red: that line and six unclassified tables",
+   "owner": "price list (PR 1058); needs a ruling"
+  },
+  "c restore notes": {
+   "head": "green",
+   "dev": "red, 5 problems",
+   "owner": "price list and TVET 20261229200700; fixed"
+  },
+  "d release catalogue": {
+   "head": "script green; censuses red (HIGH)",
+   "dev": "red, 6 unmapped",
+   "owner": "censuses: this branch"
+  },
+  "e wire contract": {
+   "head": "red: inventoryFloor 485 below 486; unmapped platform_school_offers.amount_minor",
+   "dev": "the same two lines",
+   "owner": "price list; needs the module mounted and the floor updated"
+  },
+  "f openapi": {
+   "head": "freshness green; openapi-projected-response spec red (1)",
+   "dev": "the same",
+   "owner": "price list"
+  },
+  "g [73]": {
+   "head": "red, 4 tables SCOPE_INVALID in 20261223231700",
+   "dev": "red, 6 tables",
+   "owner": "price list"
+  },
+  "h role-grant-rebinding": {
+   "head": "green",
+   "dev": "red",
+   "owner": "price list; fixed"
+  },
+  "check-migration-rls.test.mjs": {
+   "head": "red at test 47",
+   "dev": "red at test 47",
+   "owner": "price list (same cause as b)"
+  },
+  "other red specs on both": {
+   "head": "SEC-F18.run-anchored-pattern, fr-020-no-direct-secret-env, graph-alumni-outcomes-international-acceptance",
+   "dev": "the same",
+   "owner": "dev; not this branch"
+  }
+ },
+ "test_runs": {
+  "jest src/common src/release-authority src/release-catalogue src/platform-pricing src/auth/role-grants": {
+   "head": "11 suites failed, 880 passed; 226 tests failed, 13627 passed",
+   "dev": "5 suites failed, 886 passed; 6 tests failed, 13838 passed"
+  },
+  "PGlite (node --test)": "typed-columns 12/12; repair 31/31; persistence 26/26; lifecycle 12/12 (the last two need node --import tsx)",
+  "backend tsc --noEmit": "exit 0",
+  "[36] selftest": "PASS: classifier selftest, 45 shapes",
+  "[43]": "PASS: 0 RPC / 0 table / 0 column unapplied",
+  "[44]": "PASS (both checkers)",
+  "unbounded-queries": "PASS: 8512 backend files, 1749 findMany calls, zero unbounded",
+  "god-files": "PASS: 8326 source files scanned with four per-tree floors"
+ },
+ "follow_ups": [
+  "platform.pricing.school_offer_approve's catalogue resource_scope says a school is named by the path and its learner count derived; the path names an offer and approval derives no count.",
+  "OperatorGrantPriceListAuthority ignores the capability it is given (unchanged from dev): settle before the module is mounted.",
+  "Accepted-quote amounts are now bigint: a quote above that range is refused at acceptance (fails closed), where the JSON column held it.",
+  "Offer replay and approval now compare text digests, so a number that differs only in scale no longer counts as equal (fails closed).",
+  "The school offer request documents cannot be rebuilt after the move (digests only): export before applying to a database with rows.",
+  "The migration keeps its provisional number 20261229210000."
+ ],
+ "not_done": [
+  "Docker-dependent checks, including G3.4 and the canonical backend verification.",
+  "Backend jest folders outside those listed under test_runs.",
+  "No mutation campaign.",
+  "An admitting case with a grant-only holder over the real route: the module is not mounted; waits for that and for staff admission on dev."
  ]
 }

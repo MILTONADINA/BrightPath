@@ -7002,6 +7002,7 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
     semantic_digest: 'sem.v1:alumni.wire_prerequisite.publish',
   },
   ...hireExistingMemberEntries(),
+  ...publicationPolicyEntries(),
 ];
 
 /**
@@ -7198,6 +7199,86 @@ function progressionPolicyEntries(): CatalogueEntry[] {
       'progression.policy.version.read',
       '/:id',
       'read one policy version of the school',
+    ),
+  ];
+}
+
+function publicationPolicyEntries(): CatalogueEntry[] {
+  // PENDING REGISTRATION (ledger BM-242), J004: school publication policy
+  // template, draft and sign. DISABLED: listing is not enabling, and no id here
+  // is on a release list. Replay is served by the shared idempotency
+  // interceptor when the client sends an Idempotency-Key; no second signer is
+  // enforced yet.
+  const row = (
+    id: string,
+    binding: string,
+    requirement: string,
+    purpose: string,
+    duty: string,
+    projection: string,
+  ): CatalogueEntry => {
+    const write = binding.startsWith('POST ');
+    return {
+      catalogue_operation_id: id,
+      operation_class: 'BUSINESS_HTTP',
+      artifact_member: 'backend',
+      binding,
+      client_versions: [],
+      requirement_id: `BP-${requirement}-001`,
+      acceptance_ids: [`BP-${requirement}-AC-001`],
+      scope_kind: 'TENANT_SCHOOL',
+      authentication_class: 'USER',
+      dependencies: [],
+      data_class: 'TENANT_ACADEMIC_RECORD',
+      effect_class: write ? 'ZERO_OR_ONE' : 'NONE',
+      idempotency: write ? 'INTENT_ID' : 'NONE',
+      gates: [
+        'supabase-session',
+        'school-capability',
+        write ? 'intent-idempotency' : 'read-only',
+        'tenant-school-predicate',
+        'manifest-admission',
+      ],
+      audit_policy: write
+        ? 'append-only-record-and-audit-fact'
+        : 'denial-audited-no-payload',
+      signals: ['operation_gate_denied_total'],
+      recovery_path: write
+        ? 'replay the same Idempotency-Key, or reload the signed policy before retrying'
+        : 'stateless read; no effect to replay',
+      purpose,
+      resource_scope:
+        'one leaf school inside the session tenant, derived from the server-owned profile and live policy capability grants; no caller-selected school',
+      duty_separation: duty,
+      projection,
+      effect_time_revalidation: ['ENTITLEMENT', 'RELATIONSHIP', 'PROFILE'],
+      semantic_digest: `sem.v1:${id}`,
+    };
+  };
+  return [
+    row(
+      'publication.policy.template.read',
+      'GET /api/v1/academic-publication/policy/template',
+      'ASSESSMENT-POLICY-TEMPLATE',
+      'read the v1 prefill for a school publication policy',
+      'read-only; never stores or signs a policy',
+      'the labelled v1 template values only, never a school policy',
+    ),
+    row(
+      'publication.policy.draft.create',
+      'POST /api/v1/academic-publication/policy/drafts',
+      'ASSESSMENT-POLICY-DRAFT',
+      'record an unsigned school publication policy version',
+      'one policy capability holder; a draft is not in force until signed',
+      'the recorded draft version of the caller school only',
+    ),
+    row(
+      'publication.policy.sign',
+      'POST /api/v1/academic-publication/policy/drafts/:id/sign',
+      'ASSESSMENT-POLICY-SIGN',
+      'sign one publication policy draft and supersede the signed version before it',
+      'one policy capability holder; a second signer is not yet enforced',
+      'the signed version of the caller school only',
     ),
   ];
 }

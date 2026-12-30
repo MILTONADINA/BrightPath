@@ -281,6 +281,30 @@ const PENDING_REGISTRATION = [
     binding: 'GET /api/v1/learner-records/:family/versions',
     ledger: 'BM-236',
   },
+  // PENDING REGISTRATION: school publication policy template, draft and sign
+  // (J004). Ledger BM-242. Reason: the only register row for these acts is on
+  // list A, and citing it would grow the practice release root.
+  // Review: verifier report to be named at the join (this cloud build:
+  // docs/evidence/cloud-reports/b1229-b3-enrol-setup-records-report.json)
+  // supervisor ruling 2026-12-23, owner confirms before main
+  {
+    operation: 'publication.policy.template.read',
+    requirement: 'BP-ASSESSMENT-POLICY-TEMPLATE-001',
+    binding: 'GET /api/v1/academic-publication/policy/template',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'publication.policy.draft.create',
+    requirement: 'BP-ASSESSMENT-POLICY-DRAFT-001',
+    binding: 'POST /api/v1/academic-publication/policy/drafts',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'publication.policy.sign',
+    requirement: 'BP-ASSESSMENT-POLICY-SIGN-001',
+    binding: 'POST /api/v1/academic-publication/policy/drafts/:id/sign',
+    ledger: 'BM-242',
+  },
 ] as const;
 
 const product = (path: string): string =>

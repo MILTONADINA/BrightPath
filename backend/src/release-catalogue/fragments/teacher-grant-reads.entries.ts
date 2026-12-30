@@ -4,6 +4,9 @@
  * import), and release-catalogue-teacher-grant-reads.spec.ts holds the two
  * equal. Listing is not enabling: a binding is served only when the active
  * manifest admits its exact operation id.
+ *
+ * PENDING REGISTRATION (ledger BM-241): the read cites its own id, on no
+ * release list, so no root selects it. Not BP-GRADE-DRAFT-001 (list A).
  */
 import type { CatalogueEntry } from '../../common/release-operation-catalogue.helper';
 
@@ -14,8 +17,8 @@ export const TEACHER_GRANT_READ_ENTRIES: readonly CatalogueEntry[] = [
     artifact_member: 'backend',
     binding: 'GET /api/v1/assessments/:id',
     client_versions: [],
-    requirement_id: 'BP-GRADE-DRAFT-001',
-    acceptance_ids: ['BP-GRADE-DRAFT-AC-001'],
+    requirement_id: 'BP-ASSESSMENT-READ-001',
+    acceptance_ids: ['BP-ASSESSMENT-READ-AC-001'],
     scope_kind: 'TENANT',
     authentication_class: 'USER',
     dependencies: [],

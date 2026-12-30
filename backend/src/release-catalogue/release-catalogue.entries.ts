@@ -6270,14 +6270,16 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
   // The by-id assessment read a grant-only teacher is admitted to; a literal
   // copy of fragments/teacher-grant-reads.entries.ts. Its label path holds only
   // the tenant predicate, so the scope is TENANT. Listing is not enabling.
+  // PENDING REGISTRATION (ledger BM-241): its own id, on no release list, so no
+  // root selects the read. Not BP-GRADE-DRAFT-001, which is on list A.
   {
     catalogue_operation_id: 'assessments.assessment.read',
     operation_class: 'BUSINESS_HTTP',
     artifact_member: BACKEND_ARTIFACT_MEMBER,
     binding: 'GET /api/v1/assessments/:id',
     client_versions: [],
-    requirement_id: 'BP-GRADE-DRAFT-001',
-    acceptance_ids: ['BP-GRADE-DRAFT-AC-001'],
+    requirement_id: 'BP-ASSESSMENT-READ-001',
+    acceptance_ids: ['BP-ASSESSMENT-READ-AC-001'],
     scope_kind: 'TENANT',
     authentication_class: 'USER',
     dependencies: [],

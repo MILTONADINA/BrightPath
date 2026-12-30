@@ -40,7 +40,8 @@ export function matches(row: Row, where: Row = {}): boolean {
 
 interface Query {
   where?: Row;
-  orderBy?: Record<string, 'asc' | 'desc'>;
+  orderBy?: Record<string, 'asc' | 'desc'> | Record<string, 'asc' | 'desc'>[];
+  cursor?: { id: string };
   skip?: number;
   take?: number;
 }
@@ -49,7 +50,8 @@ export function table(rows: Row[], prefix = 'row') {
   let seq = 0;
   const select = (query: Query = {}) => {
     const found = rows.filter((row) => matches(row, query.where));
-    const [key, direction] = Object.entries(query.orderBy ?? {})[0] ?? [];
+    const [first] = [query.orderBy ?? {}].flat();
+    const [key, direction] = Object.entries(first ?? {})[0] ?? [];
     if (key) {
       found.sort((a, b) =>
         direction === 'desc'
@@ -57,7 +59,9 @@ export function table(rows: Row[], prefix = 'row') {
           : Number(a[key]) - Number(b[key]),
       );
     }
-    return found;
+    if (!query.cursor) return found;
+    const at = found.findIndex((row) => row.id === query.cursor!.id);
+    return at < 0 ? [] : found.slice(at);
   };
   const insert = (data: Row): Row => {
     seq += 1;

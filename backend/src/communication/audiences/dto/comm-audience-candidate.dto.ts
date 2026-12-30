@@ -1,12 +1,12 @@
 import { ApiProperty } from '@nestjs/swagger';
 import { IsIn, IsUUID } from 'class-validator';
-import { OffsetPaginationQueryDto } from '../../../common/dto/pagination.dto';
+import { CommKeysetQueryDto } from '../comm-keyset';
 import {
   COMM_AUDIENCE_PURPOSES,
   type CommAudiencePurpose,
 } from './comm-audience.dto';
 
-export class CommAudienceCandidateQueryDto extends OffsetPaginationQueryDto {
+export class CommAudienceCandidateQueryDto extends CommKeysetQueryDto {
   @ApiProperty({ format: 'uuid' })
   @IsUUID()
   organization_id!: string;
@@ -25,7 +25,8 @@ export class CommAudienceCandidateDto {
 export class CommAudienceCandidatePageDto {
   @ApiProperty({ type: [CommAudienceCandidateDto] })
   items!: CommAudienceCandidateDto[];
-  @ApiProperty() total!: number;
-  @ApiProperty() page!: number;
-  @ApiProperty() limit!: number;
+  @ApiProperty({ enum: ['LIVE_KEYSET'] })
+  pagination!: 'LIVE_KEYSET';
+  @ApiProperty() has_more!: boolean;
+  @ApiProperty({ nullable: true, type: String }) next_cursor!: string | null;
 }

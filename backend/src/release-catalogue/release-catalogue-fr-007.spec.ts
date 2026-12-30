@@ -20,6 +20,8 @@ const PINNED: Record<string, string> = {
     'GET /api/v1/academic-publication/policy/current',
   'identity.self.roles.read': 'GET /api/v1/auth/roles',
   'identity.self.password_status.read': 'GET /api/v1/users/me/password-status',
+  'identity.self.profile.read': 'GET /api/v1/users/me/profile',
+  'identity.self.capabilities.read': 'GET /api/v1/me/capabilities',
   'platform.tenant.restrict':
     'POST /api/v1/platform/tenants/:tenantId/restrictions',
   'platform.tenant.restriction_lift':
@@ -194,6 +196,13 @@ const PINNED: Record<string, string> = {
     'POST /api/v1/profile/locales/:locale/evidence-submissions',
   'release.manifest.draft': 'POST /api/v1/control/manifest-drafts',
   // Feature 30 approver naming, listed and on no release list.
+  'progression.policy.version.draft':
+    'POST /api/v1/progression/policy-versions',
+  'progression.policy.version.approve':
+    'POST /api/v1/progression/policy-versions/:id/approve',
+  'progression.policy.versions.list': 'GET /api/v1/progression/policy-versions',
+  'progression.policy.version.read':
+    'GET /api/v1/progression/policy-versions/:id',
   'access.named_approver.read':
     'GET /api/v1/access/schools/:organizationId/approvers',
   'access.named_approver.issue':

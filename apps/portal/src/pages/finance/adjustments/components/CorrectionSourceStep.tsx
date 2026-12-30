@@ -62,7 +62,7 @@ export function CorrectionSourceStep(props: {
             ['Reference', `${props.source.reference_namespace}: ${props.source.reference}`],
             ['Date received', props.source.captured_on],
             ['Amount received', formatLedgerMoney(props.source.money)],
-            ['Payer ID', props.source.payer_ref],
+            ['Payer', props.source.payer_text ?? props.source.payer_ref],
             ['Learner ID', props.source.student_id],
           ]}
         />

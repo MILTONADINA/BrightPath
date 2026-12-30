@@ -13,6 +13,11 @@ import type {
 export interface CueScope {
   tenantId: string;
   organizationId: string;
+  /**
+   * When set, the queue and its count cover only these learners. Route reads
+   * set it from `supportCueAudience`; unset is the administrator's whole leaf.
+   */
+  studentIds?: readonly string[];
 }
 
 export interface SupportCueRow {

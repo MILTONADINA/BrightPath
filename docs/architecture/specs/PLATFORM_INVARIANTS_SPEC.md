@@ -16660,6 +16660,17 @@ value, so a service that formats the value itself is outside this proof) and
 compares it with the declared OpenAPI type. The remaining condition is that
 `MASTERPIECE_WORKFLOW.md` row A9 stays PENDING-GATE until both lists are empty;
 until then the clause is met as a ratchet and not as zero mismatches.
+A column published under another name counts as mapped only through a reviewed
+entry of `scripts/wire-contract-renames.json` (model, column, published_as,
+handlers, dto, also_published_by, reason, ledger, review_file): EACH named
+handler's response DTO `dto` declares `published_as` and its service class
+reaches that model's Prisma delegate, and every other column of any type
+claiming that property there (a same-name column of a reached model, or another
+entry) is listed in `also_published_by`: a Decimal or Date column by name and
+counted as mapped, any other with its Prisma type. An entry that lacks that
+evidence, claims a property silently, records a wrong type, names a missing
+model, column, handler or co-claimant, publishes under a column name of its own
+model, repeats a column, lacks a required value or is not needed MUST fail.
 
 **Falsified by:** a NEW Decimal or Date field mismatch (one not in the known-mismatch
 list); a NEW unmapped field; a coverage floor that falls; an OpenAPI type that is
@@ -20969,15 +20980,18 @@ and a tenant's erasure MUST, in the same transaction, end every `platform_operat
 grant of an account that belongs to a tenant, by an appended revocation whose
 reason names the act; a release-owner grant anchored on it dies with it. A platform
 grant MUST NOT count as a surviving membership of an account that belongs to a
-tenant. A profile made again for an account that lost its profile MUST end that
-account's operator grants first, and invitation setup MUST make no profile for an
-account an operator grant names. An account that never had a tenant keeps its
+tenant. The own-profile read MUST write nothing. An account with no profile row
+holds no platform authority, and a writer of a profile row MUST NOT bring a
+platform grant alive: a writer that would make a tenant-less row for an account an
+operator grant names MUST make none. An account that never had a tenant keeps its
 grant through a removal.
 
 **Falsified by:** a principal whose profile names a tenant being admitted to, or
 widened by, any decision above on a grant row; a site above deciding on its own
 grant read; a school-bound holder counted as the other live operator; an account
-that lost its tenant or profile acting on a grant it held while it had one.
+that lost its tenant or profile acting on a grant it held while it had one; a
+read of the own profile writing anything; a profile-row writer bringing a platform
+grant alive.
 
 **Why:** the issue writer refuses a grant to a school-bound profile
 (INV-AUTHZ-174), but a grant can precede the school: a product route that gives a
@@ -21003,7 +21017,9 @@ SELECT count(*) AS inert_grants, count(DISTINCT g.principal_id) AS accounts
 `backend/src/auth/role-grants/platform-operator-tenantless.INV-AUTHZ-355.spec.ts`,
 `backend/src/auth/role-grants/platform-operator-school-holder.INV-AUTHZ-355.spec.ts`,
 `backend/src/users/platform-departure.INV-AUTHZ-355.repo-contract.test.ts` (gate
-[84]) and `backend/src/auth/role-grants/platform-authority-sites.INV-AUTHZ-355.spec.ts`,
+[84]), `backend/src/auth/role-grants/platform-authority-sites.INV-AUTHZ-355.spec.ts`,
+`backend/src/cli/bootstrap-platform-operator.profile-row.spec.ts` and
+`backend/src/auth/role-grants/profile-row-writers-edge.INV-AUTHZ-355.repo-contract.test.ts`,
 discovered by backend Jest.
 
 ### INV-VERIFY-240 — The G5.5 and G3.3 census pins MUST live in their pin files, equal the measured values, and move only by the writer under a named pin

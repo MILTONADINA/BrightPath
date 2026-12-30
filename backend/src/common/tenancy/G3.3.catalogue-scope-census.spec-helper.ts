@@ -23,6 +23,7 @@ import { TvetPlacementRecordController } from '../../tvet/tvet-placement-record.
 import { AlumniDirectoryDisclosurePolicyController } from '../../alumni/governed-policies/directory-disclosure-policy.controller';
 import { AlumniCostApprovalController } from '../../alumni/governed-policies/cost-approval.controller';
 import { AlumniWirePrerequisitesController } from '../../alumni-outcomes/alumni-wire-prerequisites.controller';
+import { ProgressionPoliciesController } from '../../learner-membership/progression-policies.controller';
 import {
   routeGuards,
   type CompiledRoute,
@@ -75,6 +76,7 @@ type Decider =
   | 'InstitutionRulesCapabilityGuard' // live capability grant; leaf checked by rulesContextOf
   | 'NamedApproverOnWrite' // publish asks the school-named approver on its own transaction
   | 'ParticipationDefinitionApprover' // lifecycle service assertApprover in all four methods
+  | 'ProgressionPolicyHandlerAdmission'
   | 'SchoolRecordPortAuthority'; // in-handler drafting source or school-named approver (wave a1 records)
 
 const SCHOOL_RECORD_CONTROLLERS: readonly unknown[] = [
@@ -155,6 +157,8 @@ export function deciderOf(r: CompiledRoute): Decider | 'NONE' {
     return 'NamedApproverOnWrite';
   if (r.controller === ParticipationDefinitionController)
     return 'ParticipationDefinitionApprover';
+  if (r.controller === ProgressionPoliciesController)
+    return 'ProgressionPolicyHandlerAdmission';
   if (SCHOOL_RECORD_CONTROLLERS.includes(r.controller))
     return 'SchoolRecordPortAuthority';
   return namedApproverDeciderOf(r) ?? 'NONE';

@@ -3,6 +3,7 @@
   "sources": [
     "backend/src/auth/role-grants/first-school-role.catalogue.ts",
     "backend/src/ux-journeys/platform-operator-operations.helper.ts",
+    "backend/src/auth/role-grants/tenant-owner-operations.catalogue.ts",
     "backend/src/ux-journeys/staging-operator-publication.helper.ts",
     "backend/src/ux-journeys/approve-duty-publication.helper.ts",
     "backend/src/auth/role-grants/pending-route-admissions.ts"
@@ -59,7 +60,16 @@
     "BP-STATEMENT-VIEW-001",
     "BP-TENANT-PROVISION-001",
     "BP-TENANT-RESTRICT-001",
-    "identity.platform_administrator.invitation_issue"
+    "identity.platform_administrator.invitation_issue",
+    "school.archive",
+    "school.create",
+    "school.move",
+    "school.rename",
+    "staff.school.transfer",
+    "tenant.cancel",
+    "tenant.domain.claim",
+    "tenant.lifecycle.read",
+    "tenant.slug.claim"
   ],
   "pending_admissions": {
     "hire": {

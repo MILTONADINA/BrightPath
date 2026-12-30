@@ -6,14 +6,11 @@
  * release admission are stood in. The database guard under these writers is
  * proven in supabase/migrations/tests/derived_academic_row_guard.test.mjs.
  */
-import {
-  type ExecutionContext,
-  type INestApplication,
-  ValidationPipe,
-} from '@nestjs/common';
+import { type ExecutionContext, type INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import { randomUUID } from 'node:crypto';
 import request from 'supertest';
+import { BrightPathValidationPipe } from '../common/validation/brightpath-validation.pipe';
 import { AcademicCalendarVersionController } from '../academic-versions/academic-calendar-version.controller';
 import { AcademicCalendarVersionService } from '../academic-versions/academic-calendar-version.service';
 import { AcademicGradeLevelsController } from '../academic-grade-levels.controller';
@@ -98,9 +95,7 @@ beforeAll(async () => {
     .useValue({ canActivate: () => true })
     .compile();
   app = module.createNestApplication();
-  app.useGlobalPipes(
-    new ValidationPipe({ whitelist: true, forbidNonWhitelisted: true }),
-  );
+  app.useGlobalPipes(new BrightPathValidationPipe());
   app.useGlobalFilters(new HttpExceptionFilter());
   await app.init();
 });

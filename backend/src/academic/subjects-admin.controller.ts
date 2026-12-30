@@ -30,6 +30,7 @@ import {
   subjectUpdateData,
 } from './subject-department-write.helper';
 import { deleteSubjectSafely } from './subject-delete-guard.helper';
+import { refuseDerivedSubject } from '../common/academic-derived-row.helper';
 import { assertTenantWideOrganizationScope } from '../common/organization-scope.helper';
 import { SUBJECTS_UNAPPLIED_OMIT } from '../common/pending-schema.helper';
 import { requireTenantId } from '../common/require-tenant-id';
@@ -99,6 +100,7 @@ export class SubjectsAdminController {
     // collapse the WHERE to { id } only and overwrite ANY tenant's subject.
     if (!tenantId)
       throw new ForbiddenException('User is not associated with a tenant');
+    await refuseDerivedSubject(this.prisma, id, tenantId);
     // Explicit allowlist mirrors the create path — keeps the write honest if the
     // UpdateSubjectDto and the subjects columns ever drift apart.
     const update = await subjectUpdateData(this.prisma, tenantId, data);

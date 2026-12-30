@@ -16,6 +16,7 @@ describe('HodAnalyticsService', () => {
     subjects: { findMany: jest.Mock };
     assessments: { groupBy: jest.Mock };
     terms: { findFirst: jest.Mock };
+    tenants: { findUnique: jest.Mock };
   };
 
   beforeEach(async () => {
@@ -31,6 +32,7 @@ describe('HodAnalyticsService', () => {
       subjects: { findMany: jest.fn().mockResolvedValue([]) },
       assessments: { groupBy: jest.fn().mockResolvedValue([]) },
       terms: { findFirst: jest.fn().mockResolvedValue(null) },
+      tenants: { findUnique: jest.fn().mockResolvedValue({ timezone: 'UTC' }) },
     };
     const module: TestingModule = await Test.createTestingModule({
       providers: [

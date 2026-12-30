@@ -11,6 +11,7 @@ import {
   hasCurrentTeachingAssignment,
   loadScopedQuiz,
   quizAnchor,
+  quizNotFound,
   quizSchool,
   requireQuizCapability,
   resolveQuizTenant,
@@ -104,7 +105,7 @@ export async function authorizeAuthorForQuiz(
       signal: 'quiz_authority_denied',
       capability: 'lms.quiz.author',
     });
-    throw new DomainException(ErrorCode.QUIZ_NOT_FOUND, 'Quiz not found');
+    throw quizNotFound();
   }
   const scope: QuizScope = { tenantId, organizationId, userId };
   const quiz = await loadScopedQuiz(deps.prisma, scope, quizId);

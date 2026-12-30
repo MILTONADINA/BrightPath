@@ -1,25 +1,29 @@
 import { ForbiddenException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { resolveSubmissionsInclude } from './assignment-submissions-scope.helper';
+import { staffedAt } from '../teacher/teaching-assignee.spec-helper';
 
 describe('resolveSubmissionsInclude teacher scope', () => {
-  const prisma = {
-    lms_assignments: { findFirst: jest.fn() },
-    class_subjects: { findFirst: jest.fn() },
-    classes: {
-      findFirst: jest.fn().mockResolvedValue({ organization_id: 'school-1' }),
-    },
-    user_roles: {
-      findMany: jest
-        .fn()
-        .mockResolvedValue(
-          ['admin', 'teacher', 'class_teacher', 'principal', 'hod'].map(
-            (role) => ({ role, organization_id: null }),
+  const prisma = staffedAt(
+    {
+      lms_assignments: { findFirst: jest.fn() },
+      class_subjects: { findFirst: jest.fn() },
+      classes: {
+        findFirst: jest.fn().mockResolvedValue({ organization_id: 'school-1' }),
+      },
+      user_roles: {
+        findMany: jest
+          .fn()
+          .mockResolvedValue(
+            ['admin', 'teacher', 'class_teacher', 'principal', 'hod'].map(
+              (role) => ({ role, organization_id: null }),
+            ),
           ),
-        ),
+      },
+      students: { findFirst: jest.fn() },
     },
-    students: { findFirst: jest.fn() },
-  } as unknown as PrismaService;
+    'school-1',
+  ) as unknown as PrismaService;
 
   beforeEach(() => jest.clearAllMocks());
 
@@ -46,6 +50,16 @@ describe('resolveSubmissionsInclude teacher scope', () => {
         subject_id: 'subject-other-tag',
         teacher_id: 'teacher-attacker-tag',
         class_sections: { class_id: 'class-other-tag' },
+        AND: [
+          {
+            class_sections: {
+              OR: [
+                { classes: { organization_id: { in: ['school-1'] } } },
+                { programs: { organization_id: { in: ['school-1'] } } },
+              ],
+            },
+          },
+        ],
       },
       select: { id: true },
     });

@@ -15,11 +15,19 @@ import type {
 export const IDS = {
   student: '11111111-1111-4111-8111-111111111111',
   payer: '22222222-2222-4222-8222-222222222222',
-  holder: '33333333-3333-4333-8333-333333333333',
   settlement: '44444444-4444-4444-8444-444444444444',
   correction: '55555555-5555-4555-8555-555555555555',
   export: '66666666-6666-4666-8666-666666666666',
 };
+
+/** The learner the record-settlement screen offers to pick (PAYER-TEXT-6). */
+export const statementStudents = [
+  {
+    id: IDS.student,
+    admission_number: 'ADM-001',
+    profiles: { full_name: 'Ada Learner', email: '', school_id: '99999999-9999-4999-8999-999999999999' },
+  },
+];
 
 export function money(currency: string, minor: string, exponent: number): FinanceAdjustmentsMoney {
   const negative = minor.startsWith('-');
@@ -36,7 +44,8 @@ export const settlement: SettlementRecord = {
   reference_namespace: 'cash_receipt',
   reference: 'RCPT-0042',
   student_id: IDS.student,
-  payer_ref: IDS.payer,
+  payer_ref: null,
+  payer_text: 'Amina Otieno',
   captured_on: '2026-11-10',
   money: money('KES', '150000', 2),
   proposed_obligation_id: null,
@@ -94,6 +103,7 @@ export function report(overrides: Partial<LedgerReport> = {}): LedgerReport {
         kind: 'cash',
         reference: 'RCPT-0042',
         payer_ref: IDS.payer,
+        payer_text: null,
         captured_on: '2026-11-10',
         money: money('KES', '150000', 2),
       },

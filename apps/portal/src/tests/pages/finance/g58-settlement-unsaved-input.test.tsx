@@ -3,7 +3,8 @@ import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import * as client from '@/lib/api/financial/finance-adjustments/client';
 import RecordSettlementPage from '@/pages/finance/adjustments/RecordSettlementPage';
-import { IDS, failure, settlement } from '@/tests/features/feature-18/fr-007-fixtures';
+import { fetchStudentsForStatements } from '@/lib/api/financial/statement-students';
+import { IDS, failure, settlement, statementStudents } from '@/tests/features/feature-18/fr-007-fixtures';
 import {
   ELSEWHERE_TEXT,
   LEAVE_PROBE_NAME,
@@ -21,6 +22,13 @@ vi.mock('@/lib/api/financial/finance-adjustments/client', () => ({
   revokeExport: vi.fn(),
 }));
 
+vi.mock('@/lib/api/financial/statement-students', () => ({
+  fetchStudentsForStatements: vi.fn(),
+}));
+vi.mock('@/contexts/AuthContext', () => ({
+  useAuth: () => ({ getCurrentOrganizationId: () => '99999999-9999-4999-8999-999999999999' }),
+}));
+
 const api = vi.mocked(client);
 
 async function fillSettlement(user: ReturnType<typeof userEvent.setup>) {
@@ -29,15 +37,15 @@ async function fillSettlement(user: ReturnType<typeof userEvent.setup>) {
   await user.type(screen.getByLabelText(/^Date received/), '2026-11-10');
   await user.selectOptions(screen.getByLabelText(/^Currency/), 'KES');
   await user.type(screen.getByLabelText(/^Amount received/), '1500');
-  await user.type(screen.getByLabelText(/^Payer ID/), IDS.payer);
-  await user.type(screen.getByLabelText(/^Learner ID/), IDS.student);
+  await user.type(screen.getByLabelText(/^Payer name/), 'Amina Otieno');
+  await user.selectOptions(await screen.findByLabelText(/^Learner/), IDS.student);
   await user.type(screen.getByLabelText(/^Custody evidence reference/), 'CASHBOOK-12');
-  await user.type(screen.getByLabelText(/^Custody holder ID/), IDS.holder);
 }
 
 describe('G5.8 unsaved input: manual settlement', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    vi.mocked(fetchStudentsForStatements).mockResolvedValue(statementStudents);
   });
 
   it('warns on in-app navigation with typed input, and Stay keeps every field', async () => {

@@ -20,6 +20,7 @@ import {
   ApiTags,
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
+import type { Request } from 'express';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard, type RoleScopedRequest } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
@@ -30,6 +31,7 @@ import {
 } from './dto/school-archive.dto';
 import { SchoolArchiveService } from './school-archive.service';
 import { TenancyLifecycleAuthority } from './tenancy-lifecycle-authority.port';
+import { AdmitsRecordedTenantOwner } from '../auth/role-grants/recorded-owner-route.helper';
 
 /**
  * BP-SCHOOL-ARCHIVE-001 (feature 36 FR-013): archive a leaf school in the
@@ -47,6 +49,7 @@ import { TenancyLifecycleAuthority } from './tenancy-lifecycle-authority.port';
 @Controller('organization/schools')
 @UseGuards(SupabaseGuard, RolesGuard)
 @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.OWNER, UserRole.ORG_ADMIN)
+@AdmitsRecordedTenantOwner()
 export class SchoolArchiveController {
   constructor(
     private readonly authority: TenancyLifecycleAuthority,
@@ -77,10 +80,10 @@ export class SchoolArchiveController {
   async archive(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: TenancyLifecycleArchiveSchoolDto,
-    @Req() req: RoleScopedRequest,
+    @Req() req: RoleScopedRequest & Request,
   ): Promise<TenancyLifecycleSchoolArchiveResponseDto> {
     const actor = requestGrantPrincipalId(req);
-    await this.authority.assert(actor, 'school.archive');
+    await this.authority.assert(actor, 'school.archive', req);
     return this.archives.archive(
       requireTenantId(req.user?.tenant_id),
       id,

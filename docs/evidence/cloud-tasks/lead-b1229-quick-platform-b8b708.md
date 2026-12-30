@@ -15,3 +15,6 @@ services and migrations first and list in `not_done` what you did not read; an u
 only on a finding, never on doubt: say what was not read. The repository is public: name weaknesses by id and file, never with exploit steps.
 Report fields: `verdict`, `head` (`b8b70876ca`), `answers` (1-4), `findings` (severity, title, file:line), `not_done`. Your final message is one line
 starting with the verdict.
+
+SCOPE (CTO 22:45): do NOT judge the J203 retained-report code (POST sync/retained-reports and its service): that copy is dropped at the join in
+favour of lane 8l. A fault in it alone is not a FIX.

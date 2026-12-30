@@ -178,3 +178,6 @@ Commit the JSON file your brief names, on your branch:
 Dev does not yet admit a holder of only a stored grant (that arrives with staff admission): do not fake it with a seeded role label and call it
 admission; a seeded role-label case is NAMED as a role-label case, and the grant-only case is listed under `not_done` as "waits for staff
 admission on dev".
+
+## Catalogue rows (CTO, 2026-12-29)
+CATALOGUE ROW FOR A NEW OPERATION (CTO ruling, ledger BM-242): never cite a list-A requirement (that grows a release list: the practice release root and the hosted allowlist would select the operation). Cite a NEW pending requirement id of its own, minted by you in the repository's id form (domain, verb, number; one criterion id with it), checked to be unused anywhere, added to PENDING_REGISTRATION (release-list-cites-registered-rows) with its reason, "Ledger BM-242", the verifier's report file and the words "supervisor ruling 2026-12-23, owner confirms before main". It is on no release list; in a release-restricted runtime the route answers its not-enabled refusal, pinned by a test; the pinned selected ids of release-root-selected-ids stay byte-identical to dev; no agent edits the requirement register. An operation that today has NO catalogue row gets one the same way, disabled.

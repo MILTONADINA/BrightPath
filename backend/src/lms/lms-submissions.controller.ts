@@ -23,6 +23,7 @@ import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { AuthenticatedRequest } from '../auth/authenticated-request.interface';
+import { LMS_ASSIGNMENT_MODEL_CAPABILITIES as CAP } from '../common/capabilities/lms-assignment-model.capabilities';
 import {
   LmsAssignmentModelAttemptDto,
   LmsAssignmentModelSubmitDto,
@@ -33,6 +34,10 @@ import {
   LmsCapabilityGuard,
   RequireLmsCapability,
 } from './lms-capability.guard';
+import {
+  LmsAssignmentModelCapabilityGuard,
+  RequireLmsAssignmentModelCapability,
+} from './lms-assignment-model-capability.guard';
 import { LmsAttemptSubmitService } from './lms-attempt-submit.service';
 import { LmsAttemptLifecycleService } from './lms-attempt-lifecycle.service';
 import { LmsAttemptWithdrawService } from './lms-attempt-withdraw.service';
@@ -42,8 +47,8 @@ import { OwnActNotImpersonatedGuard } from './request-school-capability.helper';
 /**
  * LmsSubmissionsController — the learner side of the assignment model. Student, tenant and
  * school come from the principal, never the client. Submit returns the original receipt
- * on a replay. Creating and withdrawing one's own attempt is the learner's own right
- * (feature 65 FR-009): no capability gates them; the services decide from the learner's record.
+ * on a replay; attempt creation and withdrawal need their exact capability
+ * (feature 65 FR-009).
  */
 @ApiTags('LMS')
 @ApiBearerAuth('supabase-jwt')
@@ -96,7 +101,8 @@ export class LmsSubmissionsController {
   }
 
   @Post('assignments/:id/attempts')
-  @UseGuards(OwnActNotImpersonatedGuard)
+  @UseGuards(OwnActNotImpersonatedGuard, LmsAssignmentModelCapabilityGuard)
+  @RequireLmsAssignmentModelCapability(CAP.ATTEMPT_CREATE)
   @HttpCode(HttpStatus.CREATED)
   @Throttle({ long: { limit: 20, ttl: 60_000 } })
   @ApiOperation({
@@ -119,7 +125,8 @@ export class LmsSubmissionsController {
   }
 
   @Post('assignments/:id/attempts/:attemptId/withdraw')
-  @UseGuards(OwnActNotImpersonatedGuard)
+  @UseGuards(OwnActNotImpersonatedGuard, LmsAssignmentModelCapabilityGuard)
+  @RequireLmsAssignmentModelCapability(CAP.ATTEMPT_WITHDRAW)
   @HttpCode(HttpStatus.OK)
   @Throttle({ long: { limit: 20, ttl: 60_000 } })
   @ApiOperation({

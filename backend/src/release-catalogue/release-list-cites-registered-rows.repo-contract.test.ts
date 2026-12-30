@@ -316,6 +316,22 @@ const PENDING_REGISTRATION = [
     binding: 'GET /api/v1/learner-records/:family/versions',
     ledger: 'BM-236',
   },
+  // PENDING REGISTRATION, PROVISIONAL (feature 31 FR-021): the two enrolment
+  // prerequisite reads. BP-ENROLMENT-CREATE-001 is on list A and would enable
+  // them in every list-A selector with no one choosing them. Owner confirms
+  // the id and the ledger row before main.
+  {
+    operation: 'enrolment.prerequisite.list',
+    requirement: 'BP-ENROLMENT-PREREQUISITE-READ-001',
+    binding: 'GET /api/v1/enrolment-prerequisites',
+    ledger: 'BM-041',
+  },
+  {
+    operation: 'enrolment.prerequisite-policy.published-kinds',
+    requirement: 'BP-ENROLMENT-PREREQUISITE-READ-001',
+    binding: 'GET /api/v1/enrolment-prerequisite-policies/published-kinds',
+    ledger: 'BM-041',
+  },
   // Feature 38 FR-015: the producer of handover authorities had no row. Ledger
   // BM-242; no verifier report yet (built-not-verified.tsv,
   // feature/build-campus-services-20261229); supervisor ruling 2026-12-23,

@@ -1,6 +1,6 @@
 {
   "schema": "brightpath.operation-catalogue.v1",
-  "digest": "sha256:36c6f409930bc68095335765838b543d229a0c2f6850708f4c5599c6cc7d4878",
+  "digest": "sha256:e0841aed2dc6702620b05a4872bd866c51a5e42b599b35343183676ed9a42afb",
   "count": 3379,
   "unclassified_count": 67,
   "operations": [
@@ -35991,6 +35991,7 @@
       "guards": [
         "LmsAssignmentModelCapabilityGuard",
         "LmsCapabilityGuard",
+        "OwnActNotImpersonatedGuard",
         "RolesGuard",
         "SupabaseGuard"
       ],
@@ -36007,6 +36008,7 @@
       "guards": [
         "LmsAssignmentModelCapabilityGuard",
         "LmsCapabilityGuard",
+        "OwnActNotImpersonatedGuard",
         "RolesGuard",
         "SupabaseGuard"
       ],
@@ -36070,6 +36072,7 @@
       "auth_class": "supabase-session",
       "guards": [
         "LmsCapabilityGuard",
+        "OwnActNotImpersonatedGuard",
         "RolesGuard",
         "SupabaseGuard"
       ],

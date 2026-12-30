@@ -33856,7 +33856,7 @@
                       ]
                     },
                     "data": {
-                      "$ref": "#/components/schemas/FeePolicyVersionResponseDto"
+                      "$ref": "#/components/schemas/FeePolicyVersionReadResponseDto"
                     },
                     "message": {
                       "type": "string"
@@ -238369,6 +238369,169 @@
           "updated_at"
         ]
       },
+      "FeePolicyVersionReadResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "tenant_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "policy_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "draft",
+              "published"
+            ]
+          },
+          "revision": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "version_no": {
+            "type": "integer",
+            "minimum": 1,
+            "nullable": true
+          },
+          "organization_id": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "academic_year_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 255
+          },
+          "cohort_grade_level_id": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "cohort_all_grades": {
+            "type": "boolean"
+          },
+          "currency": {
+            "type": "string",
+            "nullable": true,
+            "example": "KES"
+          },
+          "due_rule": {
+            "type": "string",
+            "enum": [
+              "day_of_month",
+              "days_after_issue"
+            ],
+            "nullable": true
+          },
+          "due_offset": {
+            "type": "integer",
+            "nullable": true,
+            "minimum": 1,
+            "maximum": 366
+          },
+          "discount_precedence": {
+            "maxItems": 10,
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "fee_structure_ids": {
+            "maxItems": 100,
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "type": "array"
+          },
+          "lines": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          },
+          "created_by": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "updated_by": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "published_by": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "published_at": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "academic_year_name": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 100
+          },
+          "cohort_grade_level_name": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 100
+          },
+          "school_name": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 255
+          }
+        },
+        "required": [
+          "id",
+          "tenant_id",
+          "policy_id",
+          "status",
+          "revision",
+          "version_no",
+          "organization_id",
+          "academic_year_id",
+          "name",
+          "cohort_grade_level_id",
+          "cohort_all_grades",
+          "currency",
+          "due_rule",
+          "due_offset",
+          "discount_precedence",
+          "fee_structure_ids",
+          "lines",
+          "created_by",
+          "updated_by",
+          "published_by",
+          "published_at",
+          "created_at",
+          "updated_at",
+          "academic_year_name",
+          "cohort_grade_level_name",
+          "school_name"
+        ]
+      },
       "FeePolicyPageMetaResponseDto": {
         "type": "object",
         "properties": {
@@ -238402,7 +238565,7 @@
           "data": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/FeePolicyVersionResponseDto"
+              "$ref": "#/components/schemas/FeePolicyVersionReadResponseDto"
             }
           },
           "meta": {

@@ -42,11 +42,10 @@ import { LmsAttemptSubmitService } from './lms-attempt-submit.service';
 import { LmsAttemptLifecycleService } from './lms-attempt-lifecycle.service';
 import { LmsAttemptWithdrawService } from './lms-attempt-withdraw.service';
 import { requireIdempotencyKey } from './lms-idempotency-header.helper';
+import { OwnActNotImpersonatedGuard } from './request-school-capability.helper';
 
 /**
- * LmsSubmissionsController — the learner side of the assignment model. Student, tenant and
- * school come from the principal, never the client. Submit returns the original receipt
- * on a replay; attempt creation and withdrawal need their exact capability.
+ * Learner side of the assignment model; tenant, school and student come from the principal.
  */
 @ApiTags('LMS')
 @ApiBearerAuth('supabase-jwt')
@@ -62,6 +61,7 @@ export class LmsSubmissionsController {
   ) {}
 
   @Post('assignments/:id/submit')
+  @UseGuards(OwnActNotImpersonatedGuard)
   @HttpCode(HttpStatus.CREATED)
   @Throttle({ long: { limit: 20, ttl: 60_000 } })
   @ApiOperation({
@@ -98,9 +98,9 @@ export class LmsSubmissionsController {
   }
 
   @Post('assignments/:id/attempts')
-  @HttpCode(HttpStatus.CREATED)
-  @UseGuards(LmsAssignmentModelCapabilityGuard)
+  @UseGuards(OwnActNotImpersonatedGuard, LmsAssignmentModelCapabilityGuard)
   @RequireLmsAssignmentModelCapability(CAP.ATTEMPT_CREATE)
+  @HttpCode(HttpStatus.CREATED)
   @Throttle({ long: { limit: 20, ttl: 60_000 } })
   @ApiOperation({
     summary:
@@ -122,9 +122,9 @@ export class LmsSubmissionsController {
   }
 
   @Post('assignments/:id/attempts/:attemptId/withdraw')
-  @HttpCode(HttpStatus.OK)
-  @UseGuards(LmsAssignmentModelCapabilityGuard)
+  @UseGuards(OwnActNotImpersonatedGuard, LmsAssignmentModelCapabilityGuard)
   @RequireLmsAssignmentModelCapability(CAP.ATTEMPT_WITHDRAW)
+  @HttpCode(HttpStatus.OK)
   @Throttle({ long: { limit: 20, ttl: 60_000 } })
   @ApiOperation({
     summary:

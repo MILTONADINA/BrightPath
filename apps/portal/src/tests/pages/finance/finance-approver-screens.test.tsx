@@ -96,6 +96,7 @@ interface Route_ { url: RegExp; any: string[]; body: (params?: Record<string, un
 const REVERSAL_DECIDE = 'BP-PAYMENT-REVERSAL-001:APPROVE';
 const CORRECTION_DECIDE = 'BP-FIN-CORRECTION-001:APPROVE';
 const READS: Route_[] = [
+  { url: /^\/finance\/ledger-reports\/settlements$/, any: ['BP-FIN-VIEW-001'], body: () => ({ as_of: '2026-12-29T00:00:00.000Z', source_version: '1', cohort_digest: 'd', settlement_count: 0, currency_groups: [], untracked_states: [], rows: [], next_cursor: null, completeness: 'COMPLETE' }) },
   { url: /^\/finance\/reversals$/, any: ['BP-FIN-VIEW-001'], body: () => ({ data: [reversal('requested')], next_cursor: null, complete: true }) },
   { url: /^\/finance\/fee-policy-drafts$/, any: ['BP-FEE-POLICY-DRAFT-001', 'BP-FEE-POLICY-PUBLISH-001'], body: (params) => feePage(params?.status === 'published' ? [] : [draft]) },
   { url: /^\/finance\/corrections$/, any: ['BP-FIN-CORRECTION-001', CORRECTION_DECIDE], body: () => correctionList },

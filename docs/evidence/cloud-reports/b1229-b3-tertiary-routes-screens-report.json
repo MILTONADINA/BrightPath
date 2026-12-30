@@ -1,0 +1,61 @@
+{
+  "verdict": "PARTIAL",
+  "head": "ac7e89b22a10daef444fcd93cac74ba52acc348e (last code commit; this report is the commit after it)",
+  "built": [
+    "J084: portal screen /university/programme-versions (draft, list, publish), sidebar entry",
+    "J094: portal screen /tertiary/academic-periods (draft, list, second-person publish), sidebar entry",
+    "J160: portal screen /tvet/units/rule-publication (rule version request, named review, published history), linked from /tvet/units",
+    "J162: same screen (invalidation request, named review, read and follow-up)"
+  ],
+  "already_on_branch": [
+    "J084: stored-grant source for the institution-rules routes",
+    "J094: period draft and second-person publish routes; migration 20261229213900",
+    "J160, J162: HTTP routes, DTOs and pending catalogue rows",
+    "J086: feature/bindings-locale-timetable-20261223 adds nothing over dev"
+  ],
+  "missing": {
+    "J086": [
+      "No offering-to-section mapping: tertiary_offering_sections has no reference to class_sections",
+      "missing_bindings: the timetable guard takes a role table (bound deny-all) and the school capability catalogue has no timetable capability, so the shared stored-grant reader cannot serve it. Nothing was built"
+    ],
+    "J084": [
+      "The programme draft form reads GET /university/departments, which is role-guarded: a holder of only a stored grant cannot fill the department field",
+      "In a signed-profile runtime the named capability is not published (its catalogue row names no requirement), so the menu entry shows only on a non-restricted stack"
+    ],
+    "J160_J162": [
+      "No sidebar entry: GET /me/capabilities publishes no id for these operations; the way in is the link on /tvet/units",
+      "The routes admit through TVET_COMPETENCY_ROUTE_ROLES, not a stored grant",
+      "The programme, learner and certification-rule pickers use existing reads with their own guards"
+    ],
+    "all": [
+      "The three new portal routes are on no enabled-screens list, so a release-restricted build leaves them out",
+      "Join steps not done: census pins, shared and Dart client projections, pinned navigation-binding lists",
+      "No screen tests (brief: no test suites)",
+      "A portal role-route user without the grant reaches no J084 or J094 entry; a holder of only a grant waits for staff admission on dev"
+    ]
+  },
+  "changed_assertions": [
+    "apps/portal/src/pages/tvet/unit-versions/fr-015.test.tsx: assertions unchanged; render now wraps the page in MemoryRouter because the page has a link (4 of 4 pass)"
+  ],
+  "design_choices": [
+    "J084 entry is bound to the named capability university.curriculum_rule.version (read also admits): no BP id exists for the act",
+    "J160/J162 page is a child of /tvet/units, so no role list changed",
+    "The academic period controller was over the 150-line cap on the base branch: OpenAPI texts and the request context moved to sibling files, values unchanged"
+  ],
+  "questions": [
+    "QUESTION: J086 needs 1 migration number for the offering-to-section mapping table",
+    "QUESTION: J086 which timetable capabilities may a school grant, and to whom?",
+    "QUESTION: J160/J162 should these routes move from the role list to a stored grant, and which capability ids?",
+    "QUESTION: J084 is a named (non-BP) capability id acceptable for a menu entry?"
+  ],
+  "checks": {
+    "portal_typecheck": "portal typecheck: 0 errors (baseline 0, syntax-class 0) ... PASS",
+    "backend_tsc": "exit 0 after the merge and after the controller split",
+    "unbounded_queries": "PASS: 8767 backend files, 1812 findMany calls, zero unbounded",
+    "god_files": "PASS: 8383 source files scanned with four per-tree floors",
+    "openapi_freshness": "NOT VERIFIED: check-openapi-freshness.mjs fails at nest build, src/common/testing/app-module-routes.spec-helper.ts TS2304 Cannot find name 'jest'; the auto-merged backend/openapi.json is unconfirmed"
+  },
+  "incidents": [
+    "The guard refused 'git checkout --theirs backend/operation-catalogue.json' during the dev merge: 'Refusing: git checkout/restore overwrites uncommitted work — needs a human'. The command was not retried in another spelling; the conflicted generated file was rewritten by its own generator, scripts/generate-operation-catalogue.mjs (count 3407)"
+  ]
+}

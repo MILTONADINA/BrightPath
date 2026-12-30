@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, screen } from '@testing-library/react';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { WithdrawLearnerPanel } from '@/pages/enrolment-exit/WithdrawLearnerPanel';
 import { ReversalRequestForm } from '@/pages/finance/collection/ReversalRequestForm';
 import { leaveEditor, mountGuarded, unloadPrevented } from './guard-test-helper';
@@ -15,7 +16,11 @@ const families = [
   { name: 'learner withdrawal', field: /Reason details \(optional\)/,
     element: <WithdrawLearnerPanel enrolmentId="enrolment-1" schoolTimeZone="Africa/Nairobi" /> },
   { name: 'reversal request', field: /^Reason/,
-    element: <ReversalRequestForm initialSettlementId="" onRequested={vi.fn()} /> },
+    element: (
+      <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+        <ReversalRequestForm initialSettlementId="" onRequested={vi.fn()} />
+      </QueryClientProvider>
+    ) },
 ];
 for (const { name, field, element } of families) {
   describe(name, () => {

@@ -13,11 +13,11 @@
   "enabled_requirement_count": 55,
   "catalogue_entry_count": 219,
   "counts": {
-    "OK": 89,
-    "UNCATALOGUED": 4504,
+    "OK": 90,
+    "UNCATALOGUED": 4506,
     "NOT-ENABLED": 621
   },
-  "failures": 5125,
+  "failures": 5127,
   "screens": [
     {
       "route": "/teacher/home",
@@ -1000,7 +1000,7 @@
         "BP-FEE-POLICY-PUBLISH-001"
       ],
       "reason": "List A rows 36-42,47-49: manual finance, drafts and publication. Include mixed legacy entry points; provider, export and refund calls within them are findings, never profile grants.",
-      "call_sites": 20
+      "call_sites": 21
     },
     {
       "route": "/finance/collection/settlements/:settlementId",
@@ -1038,7 +1038,7 @@
         "BP-FEE-POLICY-PUBLISH-001"
       ],
       "reason": "List A rows 36-42,47-49: manual finance, drafts and publication. Include mixed legacy entry points; provider, export and refund calls within them are findings, never profile grants.",
-      "call_sites": 18
+      "call_sites": 20
     },
     {
       "route": "/finance/adjustments/settlements/new",
@@ -50748,7 +50748,7 @@
       "requirement_id": "BP-FEE-POLICY-DRAFT-001",
       "enabled_in_profile": true,
       "verdict": "OK",
-      "location": "apps/portal/src/pages/finance/collection/collection-api.ts:111",
+      "location": "apps/portal/src/pages/finance/collection/collection-api.ts:105",
       "column": 5,
       "source_path": "/finance/fee-policy-drafts/{*}",
       "expression": "backendApi.patch<FeePolicyVersion>(",
@@ -50756,7 +50756,7 @@
         "apps/portal/src/routes/finance.routes.tsx:51",
         "apps/portal/src/pages/finance/collection/FeeDraftsPage.tsx:45",
         "apps/portal/src/pages/finance/collection/FeeDraftEditor.tsx:36",
-        "apps/portal/src/pages/finance/collection/collection-api.ts:104"
+        "apps/portal/src/pages/finance/collection/collection-api.ts:98"
       ],
       "allowlist_reason": null
     },
@@ -50769,7 +50769,7 @@
       "requirement_id": "BP-FEE-POLICY-PUBLISH-001",
       "enabled_in_profile": true,
       "verdict": "OK",
-      "location": "apps/portal/src/pages/finance/collection/collection-api.ts:128",
+      "location": "apps/portal/src/pages/finance/collection/collection-api.ts:122",
       "column": 5,
       "source_path": "/finance/fee-policy-drafts/{*}/publish",
       "expression": "backendApi.post<FeePolicyVersion>(",
@@ -50777,7 +50777,7 @@
         "apps/portal/src/routes/finance.routes.tsx:51",
         "apps/portal/src/pages/finance/collection/FeeDraftsPage.tsx:45",
         "apps/portal/src/pages/finance/collection/FeePublishDialog.tsx:20",
-        "apps/portal/src/pages/finance/collection/collection-api.ts:121"
+        "apps/portal/src/pages/finance/collection/collection-api.ts:115"
       ],
       "allowlist_reason": null
     },
@@ -50790,14 +50790,14 @@
       "requirement_id": null,
       "enabled_in_profile": false,
       "verdict": "UNCATALOGUED",
-      "location": "apps/portal/src/pages/finance/collection/collection-api.ts:80",
+      "location": "apps/portal/src/pages/finance/collection/collection-api.ts:78",
       "column": 5,
       "source_path": "/finance/fee-policy-drafts",
       "expression": "backendApi.get<FeePolicyPage>(COLLECTION_PATHS.feePolicies, { params })",
       "import_chain": [
         "apps/portal/src/routes/finance.routes.tsx:51",
         "apps/portal/src/pages/finance/collection/FeeDraftsPage.tsx:45",
-        "apps/portal/src/pages/finance/collection/collection-api.ts:70"
+        "apps/portal/src/pages/finance/collection/collection-api.ts:68"
       ],
       "allowlist_reason": null
     },
@@ -50810,15 +50810,15 @@
       "requirement_id": "BP-FEE-POLICY-DRAFT-001",
       "enabled_in_profile": true,
       "verdict": "OK",
-      "location": "apps/portal/src/pages/finance/collection/collection-api.ts:91",
+      "location": "apps/portal/src/pages/finance/collection/collection-api.ts:89",
       "column": 5,
       "source_path": "/finance/fee-policy-drafts",
-      "expression": "backendApi.post<FeePolicyVersion>(",
+      "expression": "backendApi.post<FeePolicyVersion>(COLLECTION_PATHS.feePolicies, input, idempotent(intentId))",
       "import_chain": [
         "apps/portal/src/routes/finance.routes.tsx:51",
         "apps/portal/src/pages/finance/collection/FeeDraftsPage.tsx:45",
         "apps/portal/src/pages/finance/collection/FeeDraftEditor.tsx:36",
-        "apps/portal/src/pages/finance/collection/collection-api.ts:86"
+        "apps/portal/src/pages/finance/collection/collection-api.ts:84"
       ],
       "allowlist_reason": null
     },
@@ -51641,15 +51641,36 @@
       "requirement_id": null,
       "enabled_in_profile": false,
       "verdict": "UNCATALOGUED",
-      "location": "apps/portal/src/pages/finance/collection/collection-api.ts:140",
+      "location": "apps/portal/src/pages/finance/collection/collection-api.ts:134",
       "column": 5,
       "source_path": "/finance/fee-policy-drafts/{*}",
-      "expression": "backendApi.get<FeePolicyVersion>(COLLECTION_PATHS.feePolicy(versionId))",
+      "expression": "backendApi.get<FeePolicyVersionRead>(COLLECTION_PATHS.feePolicy(versionId))",
       "import_chain": [
         "apps/portal/src/routes/finance.routes.tsx:52",
-        "apps/portal/src/pages/finance/collection/ObligationIssuePage.tsx:146",
-        "apps/portal/src/pages/finance/collection/ObligationIssuePage.tsx:35",
-        "apps/portal/src/pages/finance/collection/collection-api.ts:138"
+        "apps/portal/src/pages/finance/collection/ObligationIssuePage.tsx:216",
+        "apps/portal/src/pages/finance/collection/ObligationIssuePage.tsx:36",
+        "apps/portal/src/pages/finance/collection/collection-api.ts:132"
+      ],
+      "allowlist_reason": null
+    },
+    {
+      "screen": "ObligationIssuePage",
+      "route": "/finance/collection/issue",
+      "operation": "FinanceFeePolicyController_listFeePolicies",
+      "binding": "GET /api/v1/finance/fee-policy-drafts",
+      "catalogue_id": null,
+      "requirement_id": null,
+      "enabled_in_profile": false,
+      "verdict": "UNCATALOGUED",
+      "location": "apps/portal/src/pages/finance/collection/collection-api.ts:78",
+      "column": 5,
+      "source_path": "/finance/fee-policy-drafts",
+      "expression": "backendApi.get<FeePolicyPage>(COLLECTION_PATHS.feePolicies, { params })",
+      "import_chain": [
+        "apps/portal/src/routes/finance.routes.tsx:52",
+        "apps/portal/src/pages/finance/collection/ObligationIssuePage.tsx:216",
+        "apps/portal/src/pages/finance/collection/PublishedVersionPicker.tsx:42",
+        "apps/portal/src/pages/finance/collection/collection-api.ts:68"
       ],
       "allowlist_reason": null
     },
@@ -51668,8 +51689,8 @@
       "expression": "backendApi.post<ObligationBatch>(",
       "import_chain": [
         "apps/portal/src/routes/finance.routes.tsx:52",
-        "apps/portal/src/pages/finance/collection/ObligationIssuePage.tsx:146",
-        "apps/portal/src/pages/finance/collection/ObligationIssuePage.tsx:35",
+        "apps/portal/src/pages/finance/collection/ObligationIssuePage.tsx:216",
+        "apps/portal/src/pages/finance/collection/ObligationIssuePage.tsx:36",
         "apps/portal/src/pages/finance/collection/collection-batch-api.ts:38"
       ],
       "allowlist_reason": null
@@ -51689,8 +51710,8 @@
       "expression": "backendApi.post<ObligationBatch>(",
       "import_chain": [
         "apps/portal/src/routes/finance.routes.tsx:52",
-        "apps/portal/src/pages/finance/collection/ObligationIssuePage.tsx:146",
-        "apps/portal/src/pages/finance/collection/ObligationIssuePage.tsx:101",
+        "apps/portal/src/pages/finance/collection/ObligationIssuePage.tsx:216",
+        "apps/portal/src/pages/finance/collection/ObligationIssuePage.tsx:169",
         "apps/portal/src/pages/finance/collection/ObligationBatchResults.tsx:24",
         "apps/portal/src/pages/finance/collection/collection-batch-api.ts:58"
       ],
@@ -51711,8 +51732,8 @@
       "expression": "backendApi.get<ObligationBatch>(COLLECTION_BATCH_PATHS.obligationBatch(batchId))",
       "import_chain": [
         "apps/portal/src/routes/finance.routes.tsx:52",
-        "apps/portal/src/pages/finance/collection/ObligationIssuePage.tsx:146",
-        "apps/portal/src/pages/finance/collection/ObligationIssuePage.tsx:101",
+        "apps/portal/src/pages/finance/collection/ObligationIssuePage.tsx:216",
+        "apps/portal/src/pages/finance/collection/ObligationIssuePage.tsx:169",
         "apps/portal/src/pages/finance/collection/collection-batch-api.ts:73"
       ],
       "allowlist_reason": null
@@ -51732,8 +51753,8 @@
       "expression": "backendApi.get<ObligationItemPage>(COLLECTION_BATCH_PATHS.obligationBatchItems(batchId), {",
       "import_chain": [
         "apps/portal/src/routes/finance.routes.tsx:52",
-        "apps/portal/src/pages/finance/collection/ObligationIssuePage.tsx:146",
-        "apps/portal/src/pages/finance/collection/ObligationIssuePage.tsx:101",
+        "apps/portal/src/pages/finance/collection/ObligationIssuePage.tsx:216",
+        "apps/portal/src/pages/finance/collection/ObligationIssuePage.tsx:169",
         "apps/portal/src/pages/finance/collection/collection-batch-api.ts:81"
       ],
       "allowlist_reason": null
@@ -51789,6 +51810,29 @@
         "apps/portal/src/lib/web-session/bff-session-http.ts:49",
         "apps/portal/src/lib/api/auth/web-session-helpers.ts:111",
         "apps/portal/src/lib/api/auth/bff-mfa-http.ts:20"
+      ],
+      "allowlist_reason": null
+    },
+    {
+      "screen": "ReversalsPage",
+      "route": "/finance/collection/reversals",
+      "operation": "FinanceLedgerReportsController_view",
+      "binding": "GET /api/v1/finance/ledger-reports/:kind",
+      "catalogue_id": "finance.report.view",
+      "requirement_id": "BP-FIN-VIEW-001",
+      "enabled_in_profile": true,
+      "verdict": "OK",
+      "location": "apps/portal/src/lib/api/financial/finance-adjustments/client.ts:171",
+      "column": 11,
+      "source_path": "/finance/ledger-reports/settlements",
+      "expression": "backendApi.get(`/finance/ledger-reports/${encodeURIComponent(kind)}`, { params })",
+      "import_chain": [
+        "apps/portal/src/routes/finance.routes.tsx:55",
+        "apps/portal/src/pages/finance/collection/ReversalsPage.tsx:19",
+        "apps/portal/src/pages/finance/collection/ReversalRequestForm.tsx:32",
+        "apps/portal/src/pages/finance/collection/SettlementPicker.tsx:35",
+        "apps/portal/src/pages/finance/collection/SettlementPicker.tsx:29",
+        "apps/portal/src/lib/api/financial/finance-adjustments/client.ts:160"
       ],
       "allowlist_reason": null
     },
@@ -52115,6 +52159,28 @@
     {
       "screen": "ReversalsPage",
       "route": "/finance/collection/reversals",
+      "operation": "FinanceLedgerAllocationController_list",
+      "binding": "GET /api/v1/finance/settlements/:id/allocations",
+      "catalogue_id": null,
+      "requirement_id": null,
+      "enabled_in_profile": false,
+      "verdict": "UNCATALOGUED",
+      "location": "apps/portal/src/pages/finance/collection/collection-api.ts:168",
+      "column": 5,
+      "source_path": "/finance/settlements/{*}/allocations",
+      "expression": "backendApi.get<AllocationPage>(COLLECTION_PATHS.allocations(settlementId), {",
+      "import_chain": [
+        "apps/portal/src/routes/finance.routes.tsx:55",
+        "apps/portal/src/pages/finance/collection/ReversalsPage.tsx:19",
+        "apps/portal/src/pages/finance/collection/ReversalRequestForm.tsx:32",
+        "apps/portal/src/pages/finance/collection/UnwindLinePicker.tsx:37",
+        "apps/portal/src/pages/finance/collection/collection-api.ts:163"
+      ],
+      "allowlist_reason": null
+    },
+    {
+      "screen": "ReversalsPage",
+      "route": "/finance/collection/reversals",
       "operation": "FinanceLedgerReversalController_list",
       "binding": "GET /api/v1/finance/reversals",
       "catalogue_id": "finance.reversal.list",
@@ -52149,7 +52215,7 @@
       "import_chain": [
         "apps/portal/src/routes/finance.routes.tsx:55",
         "apps/portal/src/pages/finance/collection/ReversalsPage.tsx:19",
-        "apps/portal/src/pages/finance/collection/ReversalRequestForm.tsx:30",
+        "apps/portal/src/pages/finance/collection/ReversalRequestForm.tsx:32",
         "apps/portal/src/pages/finance/collection/collection-reversal-api.ts:76"
       ],
       "allowlist_reason": null
@@ -52559,14 +52625,14 @@
       "requirement_id": "BP-FIN-MANUAL-SETTLEMENT-001",
       "enabled_in_profile": true,
       "verdict": "OK",
-      "location": "apps/portal/src/pages/finance/collection/collection-api.ts:160",
+      "location": "apps/portal/src/pages/finance/collection/collection-api.ts:154",
       "column": 5,
       "source_path": "/finance/settlements/{*}",
       "expression": "backendApi.get<Settlement>(COLLECTION_PATHS.settlement(settlementId))",
       "import_chain": [
         "apps/portal/src/routes/finance.routes.tsx:53",
         "apps/portal/src/pages/finance/collection/SettlementAllocationPage.tsx:125",
-        "apps/portal/src/pages/finance/collection/collection-api.ts:158"
+        "apps/portal/src/pages/finance/collection/collection-api.ts:152"
       ],
       "allowlist_reason": null
     },
@@ -52579,14 +52645,14 @@
       "requirement_id": null,
       "enabled_in_profile": false,
       "verdict": "UNCATALOGUED",
-      "location": "apps/portal/src/pages/finance/collection/collection-api.ts:174",
+      "location": "apps/portal/src/pages/finance/collection/collection-api.ts:168",
       "column": 5,
       "source_path": "/finance/settlements/{*}/allocations",
       "expression": "backendApi.get<AllocationPage>(COLLECTION_PATHS.allocations(settlementId), {",
       "import_chain": [
         "apps/portal/src/routes/finance.routes.tsx:53",
         "apps/portal/src/pages/finance/collection/SettlementAllocationPage.tsx:125",
-        "apps/portal/src/pages/finance/collection/collection-api.ts:169"
+        "apps/portal/src/pages/finance/collection/collection-api.ts:163"
       ],
       "allowlist_reason": null
     },
@@ -52599,7 +52665,7 @@
       "requirement_id": "BP-PAYMENT-ALLOCATE-001",
       "enabled_in_profile": true,
       "verdict": "OK",
-      "location": "apps/portal/src/pages/finance/collection/collection-api.ts:191",
+      "location": "apps/portal/src/pages/finance/collection/collection-api.ts:185",
       "column": 5,
       "source_path": "/finance/settlements/{*}/allocations",
       "expression": "backendApi.post<AllocationResult>(",
@@ -52607,7 +52673,7 @@
         "apps/portal/src/routes/finance.routes.tsx:53",
         "apps/portal/src/pages/finance/collection/SettlementAllocationPage.tsx:125",
         "apps/portal/src/pages/finance/collection/AllocationForm.tsx:25",
-        "apps/portal/src/pages/finance/collection/collection-api.ts:185"
+        "apps/portal/src/pages/finance/collection/collection-api.ts:179"
       ],
       "allowlist_reason": null
     },

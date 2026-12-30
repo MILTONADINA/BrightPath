@@ -1,3 +1,4 @@
+import MuiButton from "@mui/material/Button";
 import { useState, useEffect } from "react";
 import BusinessIcon from "@mui/icons-material/Business";
 import HowToRegIcon from "@mui/icons-material/HowToReg";
@@ -10,7 +11,7 @@ import { StaffDirectoryTab } from "@/components/staff/StaffDirectoryTab";
 import { DepartmentsTab } from "@/components/staff/DepartmentsTab";
 import { TeacherAssignmentsTab } from "@/components/staff/TeacherAssignmentsTab";
 import { useCapabilities } from "@/hooks/useCapabilities";
-import { useSearchParams } from "react-router-dom";
+import { Link as RouterLink, useSearchParams } from "react-router-dom";
 import Box from "@mui/material/Box";
 import { portalRouteInBuild } from "@/routes/release-profile-routes";
 
@@ -46,6 +47,9 @@ const Staff = () => {
           <Box component="p" sx={{ color: 'text.secondary', fontSize: { sm: '1rem' }, mt: { sm: 0.5 } }}>
             Manage staff directory, departments, and teacher assignments
           </Box>
+          <MuiButton component={RouterLink} to="/staff/duty-assignments" variant="outlined" sx={{ minHeight: 48, mt: 1 }}>
+            Staff duty assignments
+          </MuiButton>
         </div>
 
         {/* INV-TRUTH-001: failed totals are an error panel, never three zero cards. */}

@@ -166,6 +166,9 @@ export const BoardingLeaveDecisionPage = lazyWithRetry(() => import("@/pages/boa
 export const BoardingCustodyTransitionsPage = lazyWithRetry(() => import("@/pages/boarding/CustodyTransitionsPage"), "BoardingCustodyTransitionsPage");
 export const BoardingReconciliationPage = lazyWithRetry(() => import("@/pages/boarding/ReconciliationPage"), "BoardingReconciliationPage");
 export const BoardingWelfarePage = lazyWithRetry(() => import("@/pages/boarding/WelfarePage"), "BoardingWelfarePage");
+export const WelfareAssignmentsPage = lazyWithRetry(() => import("@/pages/boarding/WelfareAssignmentsPage"), "WelfareAssignmentsPage");
+export const PlacementAssignmentsPage = lazyWithRetry(() => import("@/pages/boarding/PlacementAssignmentsPage"), "PlacementAssignmentsPage");
+export const StaffDutyAssignmentsPage = lazyWithRetry(() => import("@/pages/hr/StaffDutyAssignmentsPage"), "StaffDutyAssignmentsPage");
 /** [path, page] pairs registered through rbacRoute in shared.routes.tsx. */
 export const BOARDING_CUSTODY_ROUTES = [
   ["/boarding/dormitories/:id/dashboard", DormitoryCustodyDashboard],
@@ -176,6 +179,8 @@ export const BOARDING_CUSTODY_ROUTES = [
   ["/boarding/transitions", BoardingCustodyTransitionsPage],
   ["/boarding/reconciliation", BoardingReconciliationPage],
   ["/boarding/welfare", BoardingWelfarePage],
+  ["/boarding/welfare-assignments", WelfareAssignmentsPage],
+  ["/boarding/placement-assignments", PlacementAssignmentsPage],
 ] as const;
 
 // Curriculum

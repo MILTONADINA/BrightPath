@@ -18,7 +18,7 @@ import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
 
 // All lazy-loaded page imports are centralized in shared.routes.imports.ts
 import {
-  DashboardPage, MonitoringDashboardDirect, MessageDetailPage, Students, Staff, StaffDetails,
+  DashboardPage, MonitoringDashboardDirect, MessageDetailPage, Students, Staff, StaffDutyAssignmentsPage, StaffDetails,
   StaffDetailsEdit, Departments, Settings, Reports, Analytics, LibraryPage, Communication, HouseholdsPage,
   CommunicationHub, StudentDetails, Calendar, ClassesManagement, LibraryDashboard, LibraryCatalogue,
   OverdueBooks, BorrowingHistory, LibraryCopiesLicences, LibraryCirculationDesk, LibraryLossDamage,
@@ -107,6 +107,7 @@ export const sharedRoutes: RouteObject[] = [
     element: <RoleBasedLayout />,
     children: [
       { index: true, element: createRBACRoute("/staff", Staff) },
+      { path: "duty-assignments", element: createRBACRoute("/staff/duty-assignments", StaffDutyAssignmentsPage) },
       { path: ":id", element: createRBACRoute("/staff/:id", StaffDetails) },
       { path: ":id/edit", element: createRBACRoute("/staff/:id/edit", StaffDetailsEdit) },
     ],

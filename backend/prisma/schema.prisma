@@ -30822,7 +30822,7 @@ model governed_exam_result_fields {
   student_id      String  @db.Uuid
   subject_id      String  @db.Uuid
   exam_year       Int
-  mean_score      Float?
+  mean_score      Decimal?
   grade           String?
   points          Int?
   stream          String?

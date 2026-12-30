@@ -488,3 +488,86 @@ describe('GR-AC6 governed tables', () => {
     );
   });
 });
+
+describe('b1229 every governed table stays append-only', () => {
+  const TABLES = [
+    'platform_record_drafts',
+    'platform_record_publications',
+    'governed_catalogue_entry_fields',
+    'governed_webhook_retention_fields',
+    'governed_job_retention_fields',
+    'governed_callback_account_drafts',
+    'governed_callback_account_publications',
+    'governed_callback_account_schools',
+    'school_record_drafts',
+    'school_governed_record_publications',
+    'governed_evidence_hold_fields',
+    'governed_exam_result_fields',
+  ];
+  const webhook = () =>
+    new WebhookRetentionPoliciesService(records, operators).draft(
+      DRAFTER,
+      randomUUID(),
+      {
+        outboxRetentionDays: 3,
+        historyRetentionDays: 9,
+        decisionRef: 'synthetic',
+      },
+    );
+
+  it('each table refuses update, delete and truncate by trigger', async () => {
+    const triggers = await sql<{ name: string }>(
+      `SELECT tgname AS name FROM pg_trigger WHERE NOT tgisinternal`,
+    );
+    const names = triggers.map((t) => t.name);
+    for (const table of TABLES) {
+      expect(names).toEqual(
+        expect.arrayContaining([
+          `${table}_append_only`,
+          `${table}_no_truncate`,
+        ]),
+      );
+    }
+  });
+
+  it('refuses a change to a typed value and to a platform draft', async () => {
+    await webhook();
+    await refused(
+      `UPDATE public.governed_webhook_retention_fields SET history_retention_days = 1`,
+      /append-only/,
+    );
+    await refused(
+      `UPDATE public.platform_record_drafts SET version = 9`,
+      /append-only/,
+    );
+  });
+
+  it('refuses a platform publication by its own drafter', async () => {
+    const { id } = await webhook();
+    await refused(
+      `INSERT INTO public.platform_record_publications (draft_id, drafted_by, published_by, intent_id, request_digest)
+       VALUES ('${id}', '${DRAFTER}', '${DRAFTER}', gen_random_uuid(), repeat('0', 64))`,
+      /two_people/,
+    );
+  });
+
+  it('the database keeps one intent id to one draft and one publication', async () => {
+    const [draft] = await sql<{ intent_id: string }>(
+      `SELECT intent_id FROM public.governed_callback_account_drafts LIMIT 1`,
+    );
+    await refused(
+      `INSERT INTO public.platform_record_drafts (family, record_key, version, drafted_by, intent_id, request_digest)
+       VALUES ('webhook_retention', 'reuse', 1, '${DRAFTER}', '${draft.intent_id}', repeat('0', 64))`,
+      /GOVERNED_RECORD.INTENT_USED/,
+    );
+    const [published] = await sql<{ intent_id: string }>(
+      `SELECT intent_id FROM public.governed_callback_account_publications LIMIT 1`,
+    );
+    const { id } = await webhook();
+    await refused(
+      `INSERT INTO public.platform_record_publications (draft_id, drafted_by, published_by, intent_id, request_digest)
+       VALUES ('${id}', '${DRAFTER}', '${APPROVER}', '${published.intent_id}', repeat('0', 64))`,
+      /GOVERNED_RECORD.INTENT_USED/,
+    );
+  });
+});

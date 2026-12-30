@@ -16,7 +16,7 @@
 --
 -- Forward recovery: additive. A fault is corrected by a new migration or by a
 -- new published version. Reversal is a new migration that removes, in this
--- order, the seven field and school tables, school_governed_record_publications,
+-- order, the six field and school tables, school_governed_record_publications,
 -- school_record_drafts, the callback publications and drafts,
 -- platform_record_publications, platform_record_drafts and the three functions
 -- bp_governed_record_*(); export the rows first.
@@ -242,7 +242,7 @@ CREATE TABLE public.governed_exam_result_fields (
   student_id      uuid        NOT NULL,
   subject_id      uuid        NOT NULL,
   exam_year       integer     NOT NULL,
-  mean_score      double precision,
+  mean_score      numeric,
   grade           text,
   points          integer,
   stream          text,

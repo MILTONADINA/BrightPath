@@ -238,7 +238,7 @@ export function schoolContent(row: SchoolFields) {
       studentId: e.student_id,
       subjectId: e.subject_id,
       year: e.exam_year,
-      meanScore: e.mean_score,
+      meanScore: e.mean_score === null ? null : Number(e.mean_score),
       grade: e.grade,
       points: e.points,
       stream: e.stream,

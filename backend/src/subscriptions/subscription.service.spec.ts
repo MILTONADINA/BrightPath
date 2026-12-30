@@ -883,7 +883,8 @@ describe('SubscriptionService', () => {
         tenantId: TENANT,
         status: 'cancelled',
         cancelAtPeriodEnd: true,
-        currentPeriodEnd: new Date('2027-02-15T00:00:00.000Z'),
+        // PBR-4: an earlier cancellation keeps the paid-until date.
+        currentPeriodEnd: new Date('2027-02-28T00:00:00.000Z'),
       });
       expect(status.currentPeriodEnd!.getTime()).toBeGreaterThan(NOW.getTime());
 

@@ -13,11 +13,16 @@ part 'plan_instance_page_dto.g.dart';
 /// PlanInstancePageDto
 ///
 /// Properties:
+/// * [pagination]
 /// * [items]
 /// * [nextAfter]
 @BuiltValue()
 abstract class PlanInstancePageDto
     implements Built<PlanInstancePageDto, PlanInstancePageDtoBuilder> {
+  @BuiltValueField(wireName: r'pagination')
+  PlanInstancePageDtoPaginationEnum get pagination;
+  // enum paginationEnum {  LIVE_KEYSET,  };
+
   @BuiltValueField(wireName: r'items')
   BuiltList<PlanInstanceDto> get items;
 
@@ -53,6 +58,11 @@ class _$PlanInstancePageDtoSerializer
     PlanInstancePageDto object, {
     FullType specifiedType = FullType.unspecified,
   }) sync* {
+    yield r'pagination';
+    yield serializers.serialize(
+      object.pagination,
+      specifiedType: const FullType(PlanInstancePageDtoPaginationEnum),
+    );
     yield r'items';
     yield serializers.serialize(
       object.items,
@@ -90,6 +100,13 @@ class _$PlanInstancePageDtoSerializer
       final key = serializedList[i] as String;
       final value = serializedList[i + 1];
       switch (key) {
+        case r'pagination':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(PlanInstancePageDtoPaginationEnum),
+          ) as PlanInstancePageDtoPaginationEnum;
+          result.pagination = valueDes;
+          break;
         case r'items':
           final valueDes = serializers.deserialize(
             value,
@@ -133,4 +150,20 @@ class _$PlanInstancePageDtoSerializer
     );
     return result.build();
   }
+}
+
+class PlanInstancePageDtoPaginationEnum extends EnumClass {
+  @BuiltValueEnumConst(wireName: r'LIVE_KEYSET')
+  static const PlanInstancePageDtoPaginationEnum LIVE_KEYSET =
+      _$planInstancePageDtoPaginationEnum_LIVE_KEYSET;
+
+  static Serializer<PlanInstancePageDtoPaginationEnum> get serializer =>
+      _$planInstancePageDtoPaginationEnumSerializer;
+
+  const PlanInstancePageDtoPaginationEnum._(String name) : super(name);
+
+  static BuiltSet<PlanInstancePageDtoPaginationEnum> get values =>
+      _$planInstancePageDtoPaginationEnumValues;
+  static PlanInstancePageDtoPaginationEnum valueOf(String name) =>
+      _$planInstancePageDtoPaginationEnumValueOf(name);
 }

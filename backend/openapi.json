@@ -202302,7 +202302,7 @@
         ]
       },
       "get": {
-        "operationId": "PlanInstanceController_list",
+        "operationId": "PlanInstanceReadController_list",
         "parameters": [
           {
             "name": "tenantId",
@@ -202370,12 +202370,6 @@
           },
           "403": {
             "description": "Platform operator authority required"
-          },
-          "404": {
-            "description": "No such tenant, plan or instance"
-          },
-          "409": {
-            "description": "The instance holds other content"
           },
           "503": {
             "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
@@ -354398,6 +354392,12 @@
       "PlatformBillingPeriodPageDto": {
         "type": "object",
         "properties": {
+          "pagination": {
+            "type": "string",
+            "enum": [
+              "LIVE_KEYSET"
+            ]
+          },
           "items": {
             "type": "array",
             "items": {
@@ -354411,6 +354411,7 @@
           }
         },
         "required": [
+          "pagination",
           "items",
           "next_after"
         ]
@@ -354607,6 +354608,12 @@
       "PlanCataloguePageDto": {
         "type": "object",
         "properties": {
+          "pagination": {
+            "type": "string",
+            "enum": [
+              "LIVE_KEYSET"
+            ]
+          },
           "items": {
             "type": "array",
             "items": {
@@ -354619,6 +354626,7 @@
           }
         },
         "required": [
+          "pagination",
           "items",
           "next_after"
         ]
@@ -354682,6 +354690,12 @@
       "PlanInstancePageDto": {
         "type": "object",
         "properties": {
+          "pagination": {
+            "type": "string",
+            "enum": [
+              "LIVE_KEYSET"
+            ]
+          },
           "items": {
             "type": "array",
             "items": {
@@ -354694,6 +354708,7 @@
           }
         },
         "required": [
+          "pagination",
           "items",
           "next_after"
         ]

@@ -50,6 +50,7 @@ export class BillingPeriodReadService {
       : [];
     const paid = new Map(events.map((e) => [e.period_id, e.recorded_at]));
     return {
+      pagination: 'LIVE_KEYSET',
       items: page.map((row) => periodView(row, paid.get(row.id))),
       next_after:
         rows.length > limit

@@ -10955,7 +10955,7 @@ export const API_OPERATIONS = {
     path: '/api/v1/platform/tenants/{tenantId}/plan-instances',
     tags: ['Platform Plan Instances'],
   },
-  PlanInstanceController_list: {
+  PlanInstanceReadController_list: {
     method: 'GET',
     path: '/api/v1/platform/tenants/{tenantId}/plan-instances',
     tags: ['Platform Plan Instances'],

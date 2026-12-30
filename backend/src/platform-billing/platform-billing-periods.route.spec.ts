@@ -283,6 +283,7 @@ describe('GET billing periods (feature 93 BPR-1 to BPR-5)', () => {
 
   it('BPR-AC4 answers an empty list only for no periods; an unreadable period or a failed read is an error', async () => {
     expect(await page(path(scope.tenantId, EMPTY_SCHOOL))).toEqual({
+      pagination: 'LIVE_KEYSET',
       items: [],
       next_after: null,
     });

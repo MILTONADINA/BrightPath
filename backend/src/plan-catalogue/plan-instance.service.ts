@@ -6,19 +6,11 @@ import {
 import { Prisma } from '@prisma/client';
 import { AuditService } from '../audit/audit.service';
 import { PrismaService } from '../prisma/prisma.service';
+import { PLAN_INSTANCE_SELECT } from './plan-instance.select';
 import type {
   CreatePlanInstanceDto,
   PlanInstanceDto,
-  PlanInstancePageDto,
 } from './dto/plan-catalogue.dto';
-
-const SELECT = {
-  id: true,
-  tenant_id: true,
-  plan_definition_id: true,
-  status: true,
-  billing_cycle: true,
-} as const;
 
 /**
  * Feature 93 PLC-4: an instance is only ever `draft` or `cancelled` here. It
@@ -58,7 +50,7 @@ export class PlanInstanceService {
           expires_at: null,
           next_billing_date: null,
         },
-        select: SELECT,
+        select: PLAN_INSTANCE_SELECT,
       });
       this.record(tenantId, row.id, by, 'draft');
       return row;
@@ -96,28 +88,10 @@ export class PlanInstanceService {
     return stored;
   }
 
-  async list(
-    tenantId: string,
-    limit = 25,
-    after?: string,
-  ): Promise<PlanInstancePageDto> {
-    const rows = await this.prisma.plan_instances.findMany({
-      where: { tenant_id: tenantId, ...(after ? { id: { gt: after } } : {}) },
-      orderBy: { id: 'asc' },
-      take: limit + 1,
-      select: SELECT,
-    });
-    const items = rows.slice(0, limit);
-    return {
-      items,
-      next_after: rows.length > limit ? items[items.length - 1].id : null,
-    };
-  }
-
   private find(tenantId: string, id: string): Promise<PlanInstanceDto | null> {
     return this.prisma.plan_instances.findFirst({
       where: { id, tenant_id: tenantId },
-      select: SELECT,
+      select: PLAN_INSTANCE_SELECT,
     });
   }
 

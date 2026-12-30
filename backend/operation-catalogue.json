@@ -1,6 +1,6 @@
 {
   "schema": "brightpath.operation-catalogue.v1",
-  "digest": "sha256:4c21705a95eb2c343621247698c2e6b328e88dc87248bd649a0fc6e830d382da",
+  "digest": "sha256:e549545fe896475ed8c0f3272eb1232196171096fa5bb285749f6232730bcb84",
   "count": 3386,
   "unclassified_count": 67,
   "operations": [
@@ -16105,7 +16105,7 @@
         "SupabaseGuard"
       ],
       "public_marker": false,
-      "source": "backend/src/plan-catalogue/plan-instance.controller.ts"
+      "source": "backend/src/plan-catalogue/plan-instance-read.controller.ts"
     },
     {
       "id": "backend:GET /api/v1/platform/tenants/:tenantId/schools/:schoolId/billing-periods",

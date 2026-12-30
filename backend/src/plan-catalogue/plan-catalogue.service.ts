@@ -110,6 +110,7 @@ export class PlanCatalogueService {
     const rows = await catalogueTable(this.prisma, kind).page(limit + 1, after);
     const items = rows.slice(0, limit);
     return {
+      pagination: 'LIVE_KEYSET',
       items,
       next_after: rows.length > limit ? items[items.length - 1].id : null,
     };

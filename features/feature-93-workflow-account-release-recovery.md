@@ -135,6 +135,7 @@ The orders quoted here were given by the supervising session on 2026-12-22 and a
 - **PLC-3**. A price is an exact decimal string with at most two places, never a floating-point number. Parameter tiers MUST NOT overlap.
 - **PLC-4** (J108). A plan instance is created only as `draft`, for an existing tenant and an active plan definition, with the same `id` replay rule. It confers no entitlement, has no billing date and MUST NOT be invoiced. The only change is `draft` to `cancelled`, and a cancelled instance MUST NOT be invoiced. No route activates an instance. **Open:** the backend invoice generator refuses them; the `generate-subscription-invoice` edge function does not yet.
 - **PLC-5**. Operator lists are keyset-paginated by `id`: 25 by default, at most 100.
+- **PLC-6** (ledger BM-242). Each operator route of these rows and of the billing period read has one release catalogue row citing its own pending requirement id (`BP-PLAN-*-001`, `BP-BILLING-PERIOD-READ-001`, each with `-AC-001`), on no release list; a release-restricted runtime refuses it. Listing enables nothing.
 
 Acceptance criteria:
 
@@ -146,6 +147,8 @@ Acceptance criteria:
 | PLC-AC4 | a numeric price, three decimal places and overlapping tiers are refused | PLC-3 | same |
 | PLC-AC5 | a draft instance is stored, replayed, listed and cancelled; it is refused for an unknown tenant or inactive definition | PLC-4, PLC-5 | `backend/src/plan-catalogue/plan-instances.route.spec.ts` |
 | PLC-AC6 | neither a draft nor a cancelled instance can be invoiced | PLC-4 | same |
+| PLC-AC7 | every operator route has one valid catalogue row with its own pending id | PLC-6 | `backend/src/plan-catalogue/plan-catalogue.release.spec.ts` |
+| PLC-AC8 | a release-restricted runtime refuses every one of those routes | PLC-6 | same |
 
 ### Billing periods: operator read
 

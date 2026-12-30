@@ -13,11 +13,16 @@ part 'plan_catalogue_page_dto.g.dart';
 /// PlanCataloguePageDto
 ///
 /// Properties:
+/// * [pagination]
 /// * [items]
 /// * [nextAfter]
 @BuiltValue()
 abstract class PlanCataloguePageDto
     implements Built<PlanCataloguePageDto, PlanCataloguePageDtoBuilder> {
+  @BuiltValueField(wireName: r'pagination')
+  PlanCataloguePageDtoPaginationEnum get pagination;
+  // enum paginationEnum {  LIVE_KEYSET,  };
+
   @BuiltValueField(wireName: r'items')
   BuiltList<PlanCatalogueEntryDto> get items;
 
@@ -53,6 +58,11 @@ class _$PlanCataloguePageDtoSerializer
     PlanCataloguePageDto object, {
     FullType specifiedType = FullType.unspecified,
   }) sync* {
+    yield r'pagination';
+    yield serializers.serialize(
+      object.pagination,
+      specifiedType: const FullType(PlanCataloguePageDtoPaginationEnum),
+    );
     yield r'items';
     yield serializers.serialize(
       object.items,
@@ -91,6 +101,13 @@ class _$PlanCataloguePageDtoSerializer
       final key = serializedList[i] as String;
       final value = serializedList[i + 1];
       switch (key) {
+        case r'pagination':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(PlanCataloguePageDtoPaginationEnum),
+          ) as PlanCataloguePageDtoPaginationEnum;
+          result.pagination = valueDes;
+          break;
         case r'items':
           final valueDes = serializers.deserialize(
             value,
@@ -134,4 +151,20 @@ class _$PlanCataloguePageDtoSerializer
     );
     return result.build();
   }
+}
+
+class PlanCataloguePageDtoPaginationEnum extends EnumClass {
+  @BuiltValueEnumConst(wireName: r'LIVE_KEYSET')
+  static const PlanCataloguePageDtoPaginationEnum LIVE_KEYSET =
+      _$planCataloguePageDtoPaginationEnum_LIVE_KEYSET;
+
+  static Serializer<PlanCataloguePageDtoPaginationEnum> get serializer =>
+      _$planCataloguePageDtoPaginationEnumSerializer;
+
+  const PlanCataloguePageDtoPaginationEnum._(String name) : super(name);
+
+  static BuiltSet<PlanCataloguePageDtoPaginationEnum> get values =>
+      _$planCataloguePageDtoPaginationEnumValues;
+  static PlanCataloguePageDtoPaginationEnum valueOf(String name) =>
+      _$planCataloguePageDtoPaginationEnumValueOf(name);
 }

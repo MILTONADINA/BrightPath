@@ -165,6 +165,9 @@ export class PlanCatalogueEntryDto {
 }
 
 export class PlanCataloguePageDto {
+  @ApiProperty({ enum: ['LIVE_KEYSET'] })
+  pagination!: 'LIVE_KEYSET';
+
   @ApiProperty({ type: [PlanCatalogueEntryDto] })
   items!: PlanCatalogueEntryDto[];
 
@@ -192,6 +195,9 @@ export class PlanInstanceDto {
 }
 
 export class PlanInstancePageDto {
+  @ApiProperty({ enum: ['LIVE_KEYSET'] })
+  pagination!: 'LIVE_KEYSET';
+
   @ApiProperty({ type: [PlanInstanceDto] })
   items!: PlanInstanceDto[];
 

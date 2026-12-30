@@ -13,6 +13,7 @@ part 'platform_billing_period_page_dto.g.dart';
 /// PlatformBillingPeriodPageDto
 ///
 /// Properties:
+/// * [pagination]
 /// * [items]
 /// * [nextAfter]
 @BuiltValue()
@@ -20,6 +21,10 @@ abstract class PlatformBillingPeriodPageDto
     implements
         Built<PlatformBillingPeriodPageDto,
             PlatformBillingPeriodPageDtoBuilder> {
+  @BuiltValueField(wireName: r'pagination')
+  PlatformBillingPeriodPageDtoPaginationEnum get pagination;
+  // enum paginationEnum {  LIVE_KEYSET,  };
+
   @BuiltValueField(wireName: r'items')
   BuiltList<PlatformBillingPeriodDto> get items;
 
@@ -56,6 +61,11 @@ class _$PlatformBillingPeriodPageDtoSerializer
     PlatformBillingPeriodPageDto object, {
     FullType specifiedType = FullType.unspecified,
   }) sync* {
+    yield r'pagination';
+    yield serializers.serialize(
+      object.pagination,
+      specifiedType: const FullType(PlatformBillingPeriodPageDtoPaginationEnum),
+    );
     yield r'items';
     yield serializers.serialize(
       object.items,
@@ -94,6 +104,14 @@ class _$PlatformBillingPeriodPageDtoSerializer
       final key = serializedList[i] as String;
       final value = serializedList[i + 1];
       switch (key) {
+        case r'pagination':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType:
+                const FullType(PlatformBillingPeriodPageDtoPaginationEnum),
+          ) as PlatformBillingPeriodPageDtoPaginationEnum;
+          result.pagination = valueDes;
+          break;
         case r'items':
           final valueDes = serializers.deserialize(
             value,
@@ -137,4 +155,20 @@ class _$PlatformBillingPeriodPageDtoSerializer
     );
     return result.build();
   }
+}
+
+class PlatformBillingPeriodPageDtoPaginationEnum extends EnumClass {
+  @BuiltValueEnumConst(wireName: r'LIVE_KEYSET')
+  static const PlatformBillingPeriodPageDtoPaginationEnum LIVE_KEYSET =
+      _$platformBillingPeriodPageDtoPaginationEnum_LIVE_KEYSET;
+
+  static Serializer<PlatformBillingPeriodPageDtoPaginationEnum>
+      get serializer => _$platformBillingPeriodPageDtoPaginationEnumSerializer;
+
+  const PlatformBillingPeriodPageDtoPaginationEnum._(String name) : super(name);
+
+  static BuiltSet<PlatformBillingPeriodPageDtoPaginationEnum> get values =>
+      _$platformBillingPeriodPageDtoPaginationEnumValues;
+  static PlatformBillingPeriodPageDtoPaginationEnum valueOf(String name) =>
+      _$platformBillingPeriodPageDtoPaginationEnumValueOf(name);
 }

@@ -1,12 +1,10 @@
 import {
   Body,
   Controller,
-  Get,
   HttpCode,
   Param,
   ParseUUIDPipe,
   Post,
-  Query,
   Req,
   UseGuards,
 } from '@nestjs/common';
@@ -26,9 +24,7 @@ import { SupabaseGuard } from '../auth/supabase.guard';
 import { PlatformOperatorGrantGuard } from '../platform/platform-operator-grant.guard';
 import {
   CreatePlanInstanceDto,
-  PlanCataloguePageQueryDto,
   PlanInstanceDto,
-  PlanInstancePageDto,
 } from './dto/plan-catalogue.dto';
 import { PlanInstanceService } from './plan-instance.service';
 
@@ -64,14 +60,5 @@ export class PlanInstanceController {
     @Req() req: AuthenticatedRequest,
   ): Promise<PlanInstanceDto> {
     return this.instances.cancel(tenantId, id, req.user.sub);
-  }
-
-  @Get()
-  @ApiOkResponse({ type: PlanInstancePageDto })
-  list(
-    @Param('tenantId', ParseUUIDPipe) tenantId: string,
-    @Query() query: PlanCataloguePageQueryDto,
-  ): Promise<PlanInstancePageDto> {
-    return this.instances.list(tenantId, query.limit, query.after);
   }
 }

@@ -11,7 +11,7 @@ import 'package:dio/dio.dart';
 import 'package:brightpath_api/src/api_util.dart';
 import 'package:brightpath_api/src/model/create_plan_instance_dto.dart';
 import 'package:brightpath_api/src/model/plan_instance_controller_create201_response.dart';
-import 'package:brightpath_api/src/model/plan_instance_controller_list200_response.dart';
+import 'package:brightpath_api/src/model/plan_instance_read_controller_list200_response.dart';
 
 class PlatformPlanInstancesApi {
   final Dio _dio;
@@ -226,7 +226,7 @@ class PlatformPlanInstancesApi {
     );
   }
 
-  /// planInstanceControllerList
+  /// planInstanceReadControllerList
   ///
   ///
   /// Parameters:
@@ -240,10 +240,10 @@ class PlatformPlanInstancesApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future] containing a [Response] with a [PlanInstanceControllerList200Response] as data
+  /// Returns a [Future] containing a [Response] with a [PlanInstanceReadControllerList200Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<PlanInstanceControllerList200Response>>
-      planInstanceControllerList({
+  Future<Response<PlanInstanceReadControllerList200Response>>
+      planInstanceReadControllerList({
     required String tenantId,
     num? limit = 25,
     String? after,
@@ -295,7 +295,7 @@ class PlatformPlanInstancesApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    PlanInstanceControllerList200Response? _responseData;
+    PlanInstanceReadControllerList200Response? _responseData;
 
     try {
       final rawResponse = _response.data;
@@ -304,8 +304,8 @@ class PlatformPlanInstancesApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType:
-                  const FullType(PlanInstanceControllerList200Response),
-            ) as PlanInstanceControllerList200Response;
+                  const FullType(PlanInstanceReadControllerList200Response),
+            ) as PlanInstanceReadControllerList200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -316,7 +316,7 @@ class PlatformPlanInstancesApi {
       );
     }
 
-    return Response<PlanInstanceControllerList200Response>(
+    return Response<PlanInstanceReadControllerList200Response>(
       data: _responseData,
       headers: _response.headers,
       isRedirect: _response.isRedirect,

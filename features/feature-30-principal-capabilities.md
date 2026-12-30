@@ -198,6 +198,21 @@ PROVISIONAL: build default under brief b1229 (2026-12-29); the owner confirms be
 - **AS-CC2**: Each of these is refused and writes nothing: a teacher grant at A; no grant; an ended, scheduled or revoked grant; school B; an unknown school; no school; an impersonated session.
 - **AS-CC3**: The label path keeps its answers (`classes.controller.spec.ts`, `roles.guard.spec.ts`): a label administrator creates, a label teacher is refused.
 
+### School set-up doors on a school grant (FR-096, FR-097)
+
+PROVISIONAL: build default under brief b1229 doors 2 (BM-263, BM-264, 2026-12-30); the owner confirms before main.
+
+Who may act: the school administrator of the school, through a live grant holding `BP-ACADEMIC-LEVEL-001`.
+
+- **FR-096 (set the institution level)**: `PUT /organization/institution-level` MUST set `schools.level` of the school named by `organization_id`, admitted only by a live grant holding `BP-ACADEMIC-LEVEL-001` at that school; a role label admits nobody. The value MUST be one of the closed institution levels. The write sets an unset level once, under the tenant and school predicates, with one audit row in the same transaction; the same value again answers the same result and writes nothing; a different value MUST be refused as a conflict and change nothing.
+- **FR-097 (create a grade level)**: Where the role gate would refuse `POST /classes/grade-levels`, a live grant holding `BP-ACADEMIC-LEVEL-001` at the active leaf school named by `organization_id` MUST admit, and the grade level MUST be written to exactly that school and tenant. The role-label path MUST be unchanged, and no other grade-level route admits by this declaration.
+
+- **AS-SD1**: A person with no role label and a live administrator grant at school A sets A's level to `primary`; the calendar draft institution check of A then passes.
+- **AS-SD2**: The same person creates grade level `G4` at A; the cohort publish level check of A then accepts `G4`.
+- **AS-SD3**: Each of these is refused on both routes and writes nothing: a teacher grant; no grant; an ended, scheduled or revoked grant; a sibling school; another tenant's school; an impersonated session; a missing school.
+- **AS-SD4**: A second, different level for A is refused as a conflict and the stored level is unchanged.
+- **AS-SD5**: A release-restricted runtime refuses both routes with nothing admitted.
+
 ### Global acceptance applicability (BP-GLOBAL-AC-013, generated from the register)
 
 Every owned row carries the per-row cells of `docs/product/PRODUCT_REQUIREMENT_REGISTER.csv` columns `BP_GLOBAL_AC_001..013`. Under BP-GLOBAL-AC-013 and PRODUCT_SPEC section 6 an `APPLIES` cell is discharged by this spec's FRs, Gherkin scenarios and Definition of Done (security/isolation in Data Ownership & Isolation and Security, Privacy & Offline; accessibility in UX Content; offline in Security, Privacy & Offline; operations in Observability & Operations; release in Release Status), and a `PENDING` cell is an open owner/reviewer disposition that blocks approval and activation of the row; it is never read as satisfied.

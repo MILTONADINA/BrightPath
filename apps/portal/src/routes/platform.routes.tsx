@@ -9,6 +9,7 @@ import { lazyWithRetry } from "@/utils/lazyWithRetry";
 
 // Platform Admin lazy imports
 const ReleaseActivationPage = lazyWithRetry(() => import("@/pages/platform/release-activation/ReleaseActivationPage"), "ReleaseActivationPage");
+const SchemaVariantsPage = lazyWithRetry(() => import("@/pages/platform/schema-variants/SchemaVariantsPage"), "SchemaVariantsPage");
 const PlatformAdminDashboard = lazyWithRetry(() => import("@/pages/platform/PlatformDashboard"), "PlatformAdminDashboard");
 const Tenants = lazyWithRetry(() => import("@/pages/platform/TenantsManager"), "Tenants");
 const TenantProvisioningStatus = lazyWithRetry(() => import("@/pages/platform/tenant-lifecycle/ProvisioningStatusPage"), "TenantProvisioningStatus");
@@ -101,6 +102,7 @@ export const platformRoutes: RouteObject[] = [
   rbacRoute("/platform-admin/subscriptions", Subscriptions),
   rbacRoute("/platform-admin/transfers", Transfers),
   rbacRoute("/platform-admin/presets", Presets),
+  rbacRoute("/platform-admin/schema-variants", SchemaVariantsPage),
   rbacRoute("/platform-admin/feature-flags", FeatureFlags),
   rbacRoute("/platform-admin/institution-levels", InstitutionLevelManager),
   rbacRoute("/platform-admin/revenue", PlatformRevenueDashboard),

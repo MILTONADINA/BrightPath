@@ -117,6 +117,12 @@ export default function PlatformDashboard() {
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
       <PageHeader title="Platform Admin Dashboard" description="Monitor tenants, billing issues and platform health" />
 
+      <Box>
+        <Button onClick={() => { void navigate("/platform-admin/schema-variants"); }}>
+          Schema variants <ArrowForwardIcon sx={{ ml: 1, height: 16, width: 16 }} />
+        </Button>
+      </Box>
+
       <PlatformSystemHealthCard
         health={systemHealth}
         isLoading={systemHealthLoading}

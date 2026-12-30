@@ -1,0 +1,66 @@
+{
+  "verdict": "FIX",
+  "head": "824bcf42e1eaf635eb6469a44716f1e955f6c286",
+  "judged_since": "e77b74a180c3633aae867201f3309ce729893779 (verdict on origin/feature/cloud-verify-auto-finance-route-tests-20261222)",
+  "dev": "Branch holds dev 9b8518a900. origin/dev was 9552fc3fe6 at verification; product code differs; a trial merge (git merge-tree) is conflict-free; dev was not merged.",
+  "verdict_reason": "Both prior HIGH findings are closed and no tenant, school or permission fault was found. Both prior MEDIUM findings are still open, and the branch is red on gates that pass on its base dev.",
+  "criteria": [
+    "Tenant and school boundary: HOLDS. Fund/provider: guard scopes to granted schools (finance-governance-grant.guard.ts:68-99), body school checked (finance-governance.controller.ts:62), exact family and duty re-checked in SQL (finance-governance-store.helper.ts currentGrantSql). Procurement statements predicate tenant and school or caller scope (procurement-governance-store.helper.ts). Client tenant mismatch refused (guard:65).",
+    "Permission and sign-in not weaker than dev: HOLDS. These controllers do not exist on dev and are not mounted here; no existing controller's guards change. Against the judged head the fund/provider routes drop the admin/finance/bursar label and admit by named grant with a proved second factor (FR-035-AC-6, ordered by the prior HIGH). Disabled profile, revoked session and inactive tenant are refused at authentication (supabase.strategy.ts).",
+    "Money exact, not charged or recorded twice: HOLDS on what was read and run. Intent digest replay (finance-governance-publish.helper.ts:71-72, procurement-governance-publish.helper.ts:47), one live fund per subject and content (publish.helper.ts:113), database-summed totals and Decimal addition (procurement-governance-read.helper.ts). The new take at finance-subscription-catalog-plans.helper.ts cannot truncate: tier is unique.",
+    "Admitting case over the real route with access_grants only: HOLDS for J175 and J196. No guard is overridden, the real SupabaseStrategy verifies a signed token, admitted holders have no user_roles row (runner:372), label-only is refused and a missing second factor answers step-up. Caveats: module declared in the test (runner:99), grants issued through the writer (runner:310), staff and administrator role grants and MFA elevation seeded by SQL (runner:164).",
+    "J175 and J196 six points: 1 holds only through a test-declared module; 2 holds in that wiring, not in the product (FinanceModule does not mount the controller); 3 not applicable (no screen); 4 not held (no grant issued over its product route); 5 not held (no screen or way in); 6 held for the policy prerequisite only.",
+    "J109 and J110 six points: 1 not held (no route admitting case); 2 not held (role-label gate at procurement-governance.controller.ts:56, approver port refuses at procurement-governance.service.ts:54, not mounted); 3 not applicable; 4, 5, 6 not held.",
+    "J100 (legacy plan table) and J106 (reclassified, no runtime change): no new admission, not scored on the six points."
+  ],
+  "findings": [
+    {
+      "severity": "MEDIUM",
+      "title": "Prior MEDIUM still open: grants are not issued over the product route",
+      "file": "backend/src/finance/finance-governed-publication.pglite-runner.mjs:310",
+      "detail": "The test calls grantCapability directly. POST /access/schools/{organizationId}/capabilities exists and its module is mounted (school-capability-grants.controller.ts:34-40), so the test can use it with its recent re-authentication. This is test code only and does not wait for staff admission. Bar point 4 is not held."
+    },
+    {
+      "severity": "MEDIUM",
+      "title": "Prior MEDIUM still open: the governance controllers are in no module, and the release catalogue check is red",
+      "file": "backend/src/finance/finance.module.ts",
+      "detail": "node scripts/check-release-catalogue.mjs exits 1: FinanceGovernanceController is not registered in any @Module controllers array (passes on dev 9b8518a900). generate-operation-catalogue.mjs --check crashes on the same error here; on dev 9b8518a900 it already reports the catalogue STALE. The fix is a join step (WITHHELD_CONTROLLERS, or registration with catalogue rows and regenerated files)."
+    },
+    {
+      "severity": "MEDIUM",
+      "title": "Branch turns gate [72] and the wire-contract check red",
+      "file": "supabase/migrations/20261222122000_finance_governance_publication.sql, 20261223205000_finance_procurement_governance.sql",
+      "detail": "[72] exits 1 here and 0 on dev 9b8518a900: FR-008 UNREGISTERED_JSON_EXTENSION on the content column of finance_governance_drafts, finance_governance_versions, finance_procurement_drafts and finance_procurement_versions. check-wire-contract-roundtrip.mjs exits 1 here and 0 on dev: unmapped money fields finance_procurement_drafts.total_amount and finance_procurement_versions.total_amount, stale inventory and floor. Current dev 9552fc3fe6 has its own, different [72] NEW rows (platform pricing). The repair report lists neither red."
+    }
+  ],
+  "prior_findings": [
+    "HIGH seeded finance label: CLOSED.",
+    "HIGH RolesGuard refuses a grant-only holder: CLOSED (FinanceGovernanceGrantGuard).",
+    "MEDIUM SQL-inserted grants: OPEN (writer only).",
+    "MEDIUM test-declared module: OPEN.",
+    "LOW AC-2 in titles: CLOSED (titles name AC-1/AC-6).",
+    "LOW unbounded-queries red: CLOSED (exit 0)."
+  ],
+  "runs": [
+    "jest src/finance (unit): 549 suites, 546 passed, 3 failed; 6932 tests, 7 failed. All 7 fail the same way on dev 9b8518a900. On dev 9552fc3fe6 only payments.service.spec.ts (1 test) still fails; the other 6 are fixed there by 18aae24ee8, which this branch lacks.",
+    "jest repo-contract src/finance: 9 suites, 15 tests passed, including J175 and J196.",
+    "jest repo-contract, whole config: 119 suites, 116 passed; 794 tests, 3 failed (canonical-mount-inputs, surface-repo-conformance, boot-baseline-v2). The same three test names fail on dev 9b8518a900.",
+    "backend tsc --noEmit --incremental false: exit 0. No portal, shared or Flutter change in the diff.",
+    "[36] PASS 7318 backend suites, 0 orphans. [43] PASS 0 RPC / 0 table / 0 column unapplied. [44] PASS both checks.",
+    "unbounded-queries: PASS, 1745 findMany calls, zero unbounded. god-files: PASS, 8310 files.",
+    "check-migration-rls PASS; restore-note dependencies PASS (293 notes); migration review PASS; review declarations PASS (0 differ); openapi freshness PASS.",
+    "Moved tests: assert counts in the three new runners equal those of the old test files; the two cherry-picks have the same patch-id as 7b6c23ee47 and 04b61a8b80."
+  ],
+  "follow_ups": [
+    "Owner question: the repair lets a stored grant alone admit where a role label was also required. The rules say a repair never widens who is admitted; the prior HIGH and the grant-only admitting rule required it. FR-035-AC-6 is PROVISIONAL.",
+    "procurement-governance.controller.ts:56 still refuses a grant-only holder. Same shape as the closed HIGH; outside the repair's scope and fail-closed while unmounted. Needed before J109/J110 count.",
+    "currentGrantSql does not require delegable = false although the FR-072 reader does; align them.",
+    "Both migration versions are older than dev's newest migration: rename at the final join.",
+    "The guard asks the reader once per capability and candidate school (up to 8 per school on the drafts list); see INV-SCALE-001."
+  ],
+  "not_done": [
+    "Whole backend unit suite outside src/finance (the diff touches no other source test folder).",
+    "Money and boundary code judged by earlier rounds was read for predicates and replay, not mutation-tested; no probes or mutants.",
+    "Gate sections other than [36], [43], [44], [72] and the checks listed."
+  ]
+}

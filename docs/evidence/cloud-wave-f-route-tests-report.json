@@ -183,7 +183,15 @@
     "supersedes": "The top-level not_done, owner_must_add and approver-families owner_question above are superseded: the families are on dev and J147 and J148 are written."
   },
   "repair_round_2": {
-    "verdict": "DONE (the verdict's one HIGH or MEDIUM finding; the earlier deferred items stay open below)",
+    "verdict": "DONE",
+    "verdict_scope": "The verdict's one HIGH or MEDIUM finding; the earlier deferred items stay open below.",
+    "commits": [
+      "52d5d057c8 merge dev 551def0f0a",
+      "f3f5c79d41 test(wave-f): source-corpus marker",
+      "216bbf3d86 docs(wave-f): repair round 2 report",
+      "295fa2b8dc merge dev 608fe21afb",
+      "the report commits after it"
+    ],
     "verdict_repaired": "feature/cloud-verify-b1229-wave-f-route-tests-8f2419: docs/evidence/cloud-verify-b1229-wave-f-route-tests-8f2419-report.json",
     "dev_merged": "551def0f0a first, then 608fe21afb (merge 295fa2b8dc); the spec, type check and every check below were re-run on the last",
     "head": "295fa2b8dc (last dev merge; the last code commit of the repair is f3f5c79d41; only this report changes after)",
@@ -206,7 +214,12 @@
     "changed_assertions": [],
     "owner_questions": [],
     "checks": {
-      "spec_tests": ["error-contract-wave-f.spec.ts: Tests: 159 passed, 159 total"],
+      "spec_tests": [
+        "error-contract-wave-f.spec.ts: Tests: 159 passed, 159 total",
+        "tertiary-lifecycle-chain.route.spec.ts: Tests: 6 passed, 6 total",
+        "tertiary-engagement-compute.route.spec.ts: Tests: 1 passed, 1 total"
+      ],
+      "selftests": "the [36], [43] and both [44] selftests pass on 295fa2b8dc",
       "typecheck": "pnpm --filter backend exec tsc --noEmit --incremental false: exit 0",
       "gate_36": "PASS: 673 Flutter test files — 0 orphans",
       "gate_43": "PASS",
@@ -218,8 +231,7 @@
       "A grant-only admitting case for J147, J148, J149 (deferred by BM-220: needs the staff admission declaration and the grantee rebind).",
       "The earlier verdict's LOW finding (no other-tenant or other-school grant row seeded).",
       "Join step named by the verdict: scripts/check-release-catalogue.mjs was failing at its head; not run here.",
-      "Gate [72], migration RLS, restore-note and wire-contract checks: not run; this repair adds no migration, route or money column.",
-      "The two J147-J149 route specs were not rerun after the dev merge: the repair rule limits reruns to the findings."
+      "Gate [72], migration RLS, restore-note and wire-contract checks: not run; this repair adds no migration, route or money column."
     ]
   }
 }

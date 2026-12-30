@@ -8,6 +8,10 @@ import type { TenantOwnerRecordSource } from '../auth/role-grants/authority-sour
 import { TENANT_OWNER_OPERATION_IDS } from '../auth/role-grants/tenant-owner-operations.catalogue';
 import { capabilitiesVisibleAt } from '../auth/role-grants/school-capability-holding.helper';
 import { SCHOOL_CAPABILITIES } from '../auth/role-grants/school-capability.catalogue';
+import {
+  pendingPublishedTo,
+  pendingVocabulary,
+} from './route-admission-publication.helper';
 import { platformScopeOperations } from './platform-operator-operations.helper';
 import { withApprovalDuties } from './approve-duty-publication.helper';
 import {
@@ -48,6 +52,7 @@ export class StagingUxReleaseCatalogue implements UxReleaseCataloguePort {
     const published = new Set<string>([
       ...withApprovalDuties(this.projection),
       ...Object.keys(SCHOOL_CAPABILITIES),
+      ...pendingVocabulary(), // FR-009d
       ...TENANT_OWNER_OPERATION_IDS,
     ]);
     return Promise.resolve({
@@ -114,14 +119,20 @@ export class StagingUxOperationGrants implements UxOperationGrantPort {
     const admitted = grants
       .filter((g) => askable.includes(g.capability))
       .map((g) => g.capability);
-    const owned = ownSession
+    const pending = await pendingPublishedTo(
+      this.prisma,
+      tenantId,
+      actingSchoolId,
+      actorUserId,
+    ); // FR-009d
+        const owned = ownSession
       ? await tenantOwnerOperations(this.owners, this.prisma, {
           tenantId,
           personId: actorUserId,
           now: new Date(),
         })
       : [];
-    return new Set<string>([...admitted, ...named, ...owned]);
+        return new Set<string>([...admitted, ...named, ...pending, ...owned]);
   }
 
   /**

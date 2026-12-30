@@ -260,7 +260,7 @@ describe('FR-008 every counseling audit fact carries category, scope and purpose
   });
 });
 
-describe('BP-AUDIT-WRITE-001 FR-008: read, write and denial audit facts carry category, scope and purpose but no free text', () => {
+describe('feature 10 BP-AUDIT-WRITE-001 FR-008: read, write and denial audit facts carry category, scope and purpose but no free text', () => {
   it('BP-AUDIT-WRITE-001 FR-008: a denial, a read and a write each emit a minimized fact even when handed note text and a risk label', async () => {
     const log = jest.fn();
     const db = {

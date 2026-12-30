@@ -9,10 +9,8 @@ import {
   ConductReadView,
   projectConductForReader,
 } from './conduct-disclosure.policy';
-import {
-  PurposeGrant,
-  resolvePartitionAccess,
-} from './conduct-partition-grant.policy';
+import { resolvePartitionAccess } from './conduct-partition-grant.policy';
+import { loadPrincipalGrants } from './conduct-purpose-access.helper';
 
 export interface AllegationReadResult {
   view: ConductReadView;
@@ -70,34 +68,19 @@ export class ConductAllegationReadService {
     });
     if (!student) throw new NotFoundException('Allegation not found');
 
-    const grants = await this.prisma.conduct_purpose_grants.findMany({
-      where: {
-        tenant_id: tenantId,
-        principal_id: principalId,
-        organization_id: allegation.organization_id,
-      },
-      select: {
-        partition: true,
-        principal_id: true,
-        tenant_id: true,
-        organization_id: true,
-        expires_at: true,
-      },
-      take: 100,
-    });
+    const grants = await loadPrincipalGrants(
+      this.prisma,
+      tenantId,
+      principalId,
+      allegation.organization_id,
+    );
 
     const decision = resolvePartitionAccess({
       principalId,
       tenantId,
       organizationId: allegation.organization_id,
       requested: [...CONDUCT_PARTITIONS],
-      grants: grants.map((g): PurposeGrant => ({
-        partition: g.partition as ConductPartition,
-        principalId: g.principal_id,
-        tenantId: g.tenant_id,
-        organizationId: g.organization_id,
-        expiresAt: g.expires_at ? g.expires_at.toISOString() : null,
-      })),
+      grants,
       at: new Date(),
     });
 

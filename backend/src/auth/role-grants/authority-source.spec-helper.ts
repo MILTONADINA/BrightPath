@@ -146,5 +146,6 @@ export function rosterFixture(options: RosterOptions = {}) {
       ? []
       : [{ key_id: 'owner-1', algorithm: 'ed25519', signature }],
   });
-  return { current: () => ({ record, anchors }) };
+  const revokedKeyIds: ReadonlySet<string> = new Set();
+  return { current: () => ({ record, anchors, revokedKeyIds }) };
 }

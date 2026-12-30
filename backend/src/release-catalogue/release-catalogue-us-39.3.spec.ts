@@ -69,20 +69,44 @@ describe('US-39.3 only individually declared operations can be executed', () => 
     // The two drafts and the named-tenant claims read stay disabled until they
     // have execution definitions.
     expect(retained.map((e) => e.catalogue_operation_id).sort()).toEqual([
-      // Feature 30 FR-052, ledger BM-237; supervisor ruling 2026-12-23, owner
-      // confirms before main; merge-receipts/verifier-983-reds-fix.json.
+      // Ledger BM-242, order O97; no verifier has run.
+      'ops.signal_inventory.approve',
+      // Ledger BM-242, order O97; no verifier has run.
+      'ops.signal_inventory.draft',
       // Feature 36 tenant lifecycle rows (J035/J036/J041-J043): described,
       // never enabled by a restricted runtime.
       'platform.tenant.cancel',
       'platform.tenant.delete',
+      // Ledger BM-242, order O97; no verifier has run.
+      'profile.budget.record',
+      // Ledger BM-242, order O97; no verifier has run.
+      'profile.claims.check',
+      // Feature 30 FR-052, ledger BM-237; supervisor ruling 2026-12-23, owner
+      // confirms before main; merge-receipts/verifier-983-reds-fix.json.
       'profile.claims.tenant_read',
+      // Ledger BM-242, order O97; no verifier has run.
+      'profile.locale.admit',
       'profile.locale.evidence_submit',
+      // Ledger BM-242, order O97; no verifier has run.
+      'release.cohort.read',
       'release.control.activate_manifest',
       'release.control.admit_manifest',
       'release.control.emergency_disable',
       'release.control.list_receipts',
       'release.control.rollback_manifest',
+      // Ledger BM-242, order O97; no verifier has run.
+      'release.manifest.admit',
       'release.manifest.draft',
+      // Ledger BM-242, order O97; no verifier has run.
+      'release.manifest.read',
+      // Ledger BM-242, order O97; no verifier has run.
+      'release.manifest.transition',
+      // Ledger BM-242, order O97; no verifier has run.
+      'saas.catalog.offer_approve',
+      // Ledger BM-242, order O97; no verifier has run.
+      'saas.catalog.offer_draft',
+      // Ledger BM-242, order O97; no verifier has run.
+      'saas.catalog.offer_list',
       'tenant.domain.claim',
       'tenant.lifecycle.read',
       'tenant.slug.claim',

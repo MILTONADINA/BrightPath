@@ -5,10 +5,8 @@ import type {
   LocalePolicyDraftJurisdictionDto,
   LocalePolicyJurisdictionPageQueryDto,
 } from './dto/locale-policy-jurisdiction-lifecycle.dto';
-import {
-  CONTROL_PLANE_AUTHORITY,
-  type ControlPlaneAuthorityPort,
-} from './locale-policy-authority.ports';
+import type { ControlPlaneAuthorityPort } from './locale-policy-authority.ports';
+import { JURISDICTION_CONTROL_AUTHORITY } from './locale-policy-jurisdiction-authority.service';
 import { runWithTenantIntent } from './locale-policy-control-intent.helper';
 import {
   insertJurisdictionDraft,
@@ -35,7 +33,7 @@ const FAMILY = 'jurisdiction_profiles';
 export class LocalePolicyJurisdictionLifecycleService {
   constructor(
     private readonly prisma: PrismaService,
-    @Inject(CONTROL_PLANE_AUTHORITY)
+    @Inject(JURISDICTION_CONTROL_AUTHORITY)
     private readonly authority: ControlPlaneAuthorityPort,
   ) {}
 

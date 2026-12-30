@@ -346,11 +346,9 @@ export async function domainProof(t, domain) {
     // Integration round 4: 176 measured by b84-integration-repairs-r4-measure-20261222.mjs,
     // adding only publication.policy.current.read; table pins await canonical inventory refresh.
     // 189 = 179 (approver naming) + the school capability grant routes' two + wiring wave a2's eight, all disabled;
-    // 203 = 189 + wiring wave a1's fourteen; 345 tables measured by preflight-g3-4-census.mjs --write.
+    // 333 tables measured by preflight-g3-4-census.mjs --write.
     // Wave c1 adds its sixteen operations and seven tables on top (measured).
     // 190 (written by the same generator) = 189 + timetable.assignable_teacher.list.
-    // 191 = 189 + the two "hire an existing member" operations (BM-070).
-    // 333 tables measured by preflight-g3-4-census.mjs --write.
     // Integration 3 with pull request 983: 198 operations and 338 tables, both measured by --write.
     assert.equal(census.operations.length, 242);
     // asset.alert.list adds stock_movements to the conservative import-closure census.

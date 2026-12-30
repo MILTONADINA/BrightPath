@@ -23,6 +23,7 @@ import { AssetStockLedgerController } from '../../assets/asset-stock-ledger.cont
 import { AcademicProgrammeController } from '../../institution-rules/academic-programme.controller';
 import { InstitutionRulesCapabilityGuard } from '../../institution-rules/institution-rules-capability.guard';
 import { ParticipationDefinitionController } from '../../analytics/participation-definition.controller';
+import { BoardingDietLimitsController } from '../../boarding/boarding-diet-limits.controller';
 import { TvetAssessorQualificationController } from '../../tvet/tvet-assessor-qualification.controller';
 import { TvetPlacementRecordController } from '../../tvet/tvet-placement-record.controller';
 import { AlumniDirectoryDisclosurePolicyController } from '../../alumni/governed-policies/directory-disclosure-policy.controller';
@@ -85,7 +86,9 @@ type Decider =
   | 'NamedApproverOnWrite' // publish asks the school-named approver on its own transaction
   | 'ParticipationDefinitionApprover' // lifecycle service assertApprover in all four methods
   | 'ProgressionPolicyHandlerAdmission'
-  | 'SchoolRecordPortAuthority'; // in-handler drafting source or school-named approver (wave a1 records)
+  | 'SchoolRecordPortAuthority' // in-handler drafting source or school-named approver (wave a1 records)
+  // The three guardian diet-limit routes (feature-06 FR-014):
+  | 'GuardianLinkHandler'; // findCurrentDietLimitGuardian in all three methods
 
 const SCHOOL_RECORD_CONTROLLERS: readonly unknown[] = [
   DepartmentMembershipController,
@@ -189,6 +192,8 @@ export function deciderOf(r: CompiledRoute): Decider | 'NONE' {
     return 'ProgressionPolicyHandlerAdmission';
   if (SCHOOL_RECORD_CONTROLLERS.includes(r.controller))
     return 'SchoolRecordPortAuthority';
+  if (r.controller === BoardingDietLimitsController)
+    return 'GuardianLinkHandler';
   return namedApproverDeciderOf(r) ?? 'NONE';
 }
 

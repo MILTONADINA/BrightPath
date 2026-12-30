@@ -1,0 +1,212 @@
+{
+  "verdict": "ACCEPT",
+  "verdict_line": "ACCEPT: the changes since 80144437fd hold; the four specs that were red now pass, and every red left on the wave head fails by the same name on dev 9139bb620b. This accepts the delta and the join work, not any record item as finished.",
+  "head": "e85cedc2eadac2b0841146a336248ebfa6adfaeb",
+  "judged": "git diff 80144437fd e85cedc2ea: one commit, five files.",
+  "criteria": [
+    {
+      "id": 1,
+      "result": "HOLDS",
+      "evidence": [
+        "departments/school-records/approver-nomination.spec-helper.ts:19,63 and messages/conversation-recipient-directory.governed.spec-helper.ts:204,243,394,436: the six statements are the same SQL text (SET session_replication_role = 'replica' or 'origin'), now tagged $executeRaw. They interpolate nothing, so there is no value to bind.",
+        "The four repo-contract files that import these helpers pass on the head (approver-recheck in departments and in students/learner-records, conversation-recipient-directory, message-class-audience).",
+        "common/security-content/raw-sql-allowlist.ts is unchanged against both 80144437fd and dev 9139bb620b.",
+        "fr-003-raw-sql-allowlist (4 tests), feature-79-row-proofs (20) and us-79-1-hostile-corpus (40) pass."
+      ]
+    },
+    {
+      "id": 2,
+      "result": "HOLDS",
+      "evidence": [
+        "common/validation/controller-contract-baseline.json: one line removed, none added. Against dev the file differs by that one removal. No allowlist changed in the delta.",
+        "controller-response-schema-invariant passes (6 tests).",
+        "The route is compliant only as the scanner defines it: see follow_ups."
+      ]
+    },
+    {
+      "id": 3,
+      "result": "HOLDS",
+      "evidence": [
+        "learner-record-response.dto.ts:67 matches learner-record-list.service.ts:44-46 (order by drafted_at then id, with a cursor).",
+        "preflight-g3-4.helper.mjs:349 matches the asserts: preflight_g3_4_academic.test.mjs on PGlite (G34_POSTGRES_URL unset) 68 pass, 0 fail, with 203 operations and 345 tables asserted; preflight-g3-4-census.mjs --check: PASS operations=203 tables=345."
+      ]
+    },
+    {
+      "id": 4,
+      "result": "NONE OF THE FIVE BLOCKS",
+      "evidence": [
+        "Dart digest: does not block this piece; it is a join step. surface-repo-conformance is red on dev too, but the observed digests differ (head d77b590c..., dev 8b8b6c59...), so repairing dev's pin will not by itself turn the wave green: the reviewed digest must be re-pinned after the join.",
+        "Dummy route class (release-list-cites-registered-rows.repo-contract.test.ts): does not block; dev has the same construct. The per-row half (decideCatalogueGate with nothing admitted) does use the row's binding.",
+        "FR-011 against FR-013/017: does not block; the pending entries mirror the catalogue's requirement_id and binding and the test asserts that match. Which row should own publish and list is a catalogue owner question.",
+        "Ungoverned milestone progress school check: does not block this piece; dev 9139bb620b portal-compat.service.ts:117-119 already checks tenant only. It stays an open school-scope gap (follow_ups).",
+        "Admitting cases: does not block the claim that the wave is wired with drafting refused. Specs still override RolesGuard (principal, exams practice catalogue, learner-records), and none of them is evidence that a stored grant-only holder is admitted. It WOULD block any claim that a record item is finished (six_point_bar). This reading of the admitting-case rule follows the earlier report; the CTO may rule it stricter."
+      ]
+    }
+  ],
+  "findings": [],
+  "follow_ups": [
+    "PrincipalApprovalsListController.pendingLeaveRequests left the baseline because the scanner accepts any @ApiOkResponse by name; this one carries only a description and backend/openapi.json publishes no 200 schema for the route. The ratchet now no longer tracks it. The decorator predates 80144437fd.",
+    "Join step: re-pin the reviewed Dart digest in surface-repo-conformance after the wave is joined.",
+    "Already on dev, not this piece: milestone progress checks an ungoverned milestone by tenant only, not by school (portal-compat.service.ts).",
+    "Before any record item is called finished: an admitting case through the real guard chain with an access_grants-only holder (see history, criterion 5).",
+    "FR-011 is the record model row; learner publish and list are stated by FR-013 and FR-017.",
+    "The release-restricted refusal case builds a dummy route class, so its production half is the same for every row (older than this piece).",
+    "The brief's count of dev reds (six backend suites, two repo-contract files) is below what was measured (seven and three); all ten are on dev."
+  ],
+  "checks": {
+    "backend_jest_touched_folders": "activities, approver-grants, common, departments, exams, hod, institution, messages, principal, record-boundaries, release-authority, release-catalogue, students, wiring, src/app*.spec.ts: suites 7 failed, 1252 passed, 1259 total; tests 56 failed, 17729 passed, 17785 total",
+    "backend_reds_compared_with_dev_9139bb620b": {
+      "method": "The seven red suites were run in a detached checkout of 9139bb620b. Same 56 failing test names; none only on the head, none only on dev.",
+      "suites": {
+        "exams/exams.controller.spec.ts": 2,
+        "release-authority/adr007-cohort-change.spec.ts": 20,
+        "release-authority/adr007-key-revocation.spec.ts": 19,
+        "release-authority/release-authority-control.controller.spec.ts": 12,
+        "common/fr-020-no-direct-secret-env.spec.ts": 1,
+        "common/SEC-F18.run-anchored-pattern.spec.ts": "1 (timing budget; measured times differ)",
+        "common/validation/openapi-projected-response.spec.ts": 1
+      }
+    },
+    "repo_contract_all": "suites 3 failed, 120 passed, 123 total; tests 3 failed, 863 passed, 866 total. The same three fail on 9139bb620b: common/surface-repo-conformance (different observed digest), common/canonical-mount-inputs (22 expected, 24 found), release-authority/boot-baseline-v2",
+    "backend_typecheck": "tsc --noEmit --incremental false: exit 0",
+    "unbounded_queries": "PASS: 8516 backend files, 1764 findMany calls, zero unbounded",
+    "god_files": "PASS: 8322 source files scanned with four per-tree floors"
+  },
+  "six_point_bar": "No wave a1 record item is finished: drafting has no shipped source, so points 2, 4 and 6 do not hold. This report claims nothing further for points 1, 3 and 5.",
+  "history": [
+    {
+      "verdict": "FIX",
+      "verdict_line": "FIX: the hand-written join work holds (criteria 1 to 4), but four backend specs that pass on dev 9139bb620b are red on the wave head. All four were already red at 551af13b06.",
+      "head": "80144437fdf10647eb61a41cba25824bd601205d",
+      "judged": "Hand work since 551af13b06: remerge diffs of 2ceb580edb and 468c8950cf (62aaad6967 has none), and commits c7c7c143cf, 204d3e56c5, 371ea1baaa, de6d9e9fa5, 930b44e7ba, 80144437fd.",
+      "criteria": [
+        {
+          "id": 1,
+          "result": "HOLDS",
+          "evidence": [
+            "Milestone list scope (BM-148): predicates added only. backend/src/institution/services/milestone-definitions/milestone-definition.readers.ts:75-83 scopes existing rows; :94 scopes governed rows. staffSchoolScope (institution-learner-scope.helper.ts:116) is the same call the wave made before. Census snapshot changes add AND and move reads to school-scoped keys; nothing is dropped. Route test institution-school-scope.route.spec.ts covers existing rows; milestone-definition.scenario.spec-helper.ts:150-200 covers governed rows of school B.",
+            "Portal-compat progress (portal-compat.service.ts:114 and :116-121). Newly refused against the wave head: a caller with no admin, teacher or principal role row (403, a grant-only holder included), and school-scoped staff writing a sibling school's learner (404). Newly refused against dev: a governed milestone with no version in force, retired, or of another school (404). Newly admitted against either parent: none. The tenant lookup dev made inline is at readers.ts:142-146.",
+            "LIVE_KEYSET: school-record.lifecycle.ts:300 and learner-record-list.service.ts:66, required in both page DTOs. The fake AND (school-record-fake-db.spec-helper.ts:65-66) is recursive; unknown operators still throw, and before this line an AND threw, so no test passes for a weaker reason.",
+            "ApproverPathSchoolGuard decider is dead: the three nomination routes fall under NominationIssuerAuthority (count 3) and the two grant routes under the guard's other branch. The second import of the guard was a duplicate. G3.3 censuses pass.",
+            "named-approver.service.ts: de6d9e9fa5 removes one blank line and moves nothing; the file is 200 lines. Its other changes since 551af13b06 came from dev with no conflict.",
+            "TRIAGE_SHA256: the checker reports no digest mismatch. The 298 triage rows are identical to 551af13b06, 9b8518a900 and 9139bb620b once line numbers are removed.",
+            "Other join hand work: union pins 3268 and 196 (G5.5) and 142 (G3.3) pass; wire-contract floors are 488 and 38, not lower than either parent (485/35, 487/37); schema.prisma keeps both sides' models and removes no line of dev's; app, error-registry and catalogue conflicts keep both sides. Backend tsc exit 0.",
+            "The three school record lists share one lifecycle (school-record.lifecycle.ts); release-catalogue-list-paging.census.spec.ts is in the release-catalogue folder run here, with no failure."
+          ]
+        },
+        {
+          "id": 2,
+          "result": "HOLDS",
+          "evidence": [
+            "backend/src/release-catalogue/release-list-cites-registered-rows.repo-contract.test.ts:115-220: 9 entries cite SR-001 and 5 cite FR-011, each matching its catalogue requirement_id and binding; ledger BM-236 on each; reason, review file name and ruling words on each of the two groups.",
+            "Neither id is a product register row: the pending test asserts it with registered.has (release-list-cites-registered-rows.repo-contract.test.ts:312) and passes. None of the 14 operation ids appears in a release list or release profile.",
+            "This report is the review those entries cite (merge-receipts/verifier-wave-a1-delta2.json). Criterion 2 holds although the overall verdict is FIX."
+          ]
+        },
+        {
+          "id": 3,
+          "result": "HOLDS",
+          "evidence": [
+            "git ls-tree: the five blob ids at 20261229202500..202900 equal those at 551af13b06. They sort after every other migration, with no duplicate version and no reference to the old names outside docs/evidence.",
+            "git grep of the bare old versions 20261223215700, 215800, 215900, 220000 and 220100 outside docs/evidence finds nothing."
+          ]
+        },
+        {
+          "id": 4,
+          "result": "HOLDS",
+          "evidence": [
+            "subject-assignment.module.ts:25-28 and milestone-definition.module.ts:25-28 bind DenyAllSchoolRecordDrafters.",
+            "Both module specs boot the real module and get no drafting school. milestone-definition.routes.spec.ts:65-90 boots the real module and its controller's draft answers SCHOOL_RECORD.DRAFT_NOT_ALLOWED. These call the controller directly, not over HTTP.",
+            "subject-assignment.routes.spec.ts:62 does the same for subject assignment: real module, controller draft answers SCHOOL_RECORD.DRAFT_NOT_ALLOWED.",
+            "git grep of the port tokens in non-spec files: nothing provides DEPARTMENT_CAPABILITY_GRANTS (only its definition, the two injections and a comment at departments.module.ts:27), so department membership drafting also refuses in the joined app. LearnerRecordsModule binds its own deny-all ACTIVITY_CAPABILITY_GRANTS."
+          ]
+        },
+        {
+          "id": 5,
+          "result": "LISTED (follow-up, does not block)",
+          "evidence": [
+            "wave-a1.drafting-routes.spec-helper.ts:128-139: all drafting ports faked (SupabaseGuard stub allowed).",
+            "learner-record.routes.spec.ts:52 fake authority; :266-271 RolesGuard, StudentSchoolScopeGuard and ParentChildGuard overridden.",
+            "learner-record-membership.spec-helper.ts:79-82: RolesGuard and ParentChildGuard overridden.",
+            "school-record-world.spec-helper.ts:201 and approver-nomination.spec-helper.ts:38: user_roles rows seeded.",
+            "Smallest real-route case: none can be written for drafting today, as no drafting source is shipped (department membership needs a bound DEPARTMENT_CAPABILITY_GRANTS; learner records need a grant source; milestone and subject assignment need a drafting capability). The first one: bind the shared grant reader, issue the grant and the named approver through their product routes to two access_grants-only holders, then draft, publish and list over HTTP with only SupabaseGuard stubbed.",
+            "conversation-recipient-directory.governed.spec-helper.ts:76: user_roles rows seeded.",
+            "RolesGuard is overridden in more than the two specs the builder named. Also: principal-approvals-counts.http.spec.ts:60, principal-approvals-list.controller.spec.ts:25, principal-leave-paging.spec.ts:126, principal-leave-projection.helper.spec.ts:202, principal.controller.spec.ts:42, practice-catalogue-refusal.transport.spec.ts:50 (with ParentChildGuard at :52). The smallest real-route case for each is one request through the real RolesGuard with a stored holder that a product route can write.",
+            "The list comes from a search of the changed spec, spec-helper and test files for guard overrides and user_roles writes; each listed case was not read in full."
+          ]
+        }
+      ],
+      "findings": [
+        {
+          "severity": "HIGH",
+          "title": "Four backend specs are red on the wave head and green on dev 9139bb620b; a required backend jest run cannot pass",
+          "owner": "wave a1 (same four test names fail at 551af13b06, the last judged head, which did not run them)",
+          "red": [
+            "common/security-content/fr-003-raw-sql-allowlist.spec.ts",
+            "common/security-content/feature-79-row-proofs.spec.ts",
+            "common/security-content/us-79-1-hostile-corpus.spec.ts",
+            "common/validation/controller-response-schema-invariant.spec.ts"
+          ],
+          "cause": [
+            "$executeRawUnsafe in departments/school-records/approver-nomination.spec-helper.ts:19,63 and messages/conversation-recipient-directory.governed.spec-helper.ts:204,243,394,436. The scans exempt .spec.ts, .test.ts and testing/ folders, not .spec-helper.ts. The statements are constant strings in test code: no injection path.",
+            "common/validation/controller-contract-baseline.json:615 still lists PrincipalApprovalsListController.pendingLeaveRequests, which the wave made compliant."
+          ],
+          "repair": "Product lane: use $executeRaw with a tagged template in the two helpers. Join step (baseline): remove line 615."
+        }
+      ],
+      "follow_ups": [
+        "Join step: surface-repo-conformance reviewed dart digest is stale on dev too; the wave changes the dart tree again (observed d77b590c...).",
+        "learner-record-list.service.ts orders by drafted_at then id with a Prisma cursor; the DTO comment 'an id keyset' is inaccurate (learner-record-response.dto.ts).",
+        "supabase/migrations/tests/preflight-g3-4.helper.mjs: the comment above the 203 pin still says 189 and 333.",
+        "FR-011 is the record model row; learner publish and list are stated by FR-013 and FR-017. The pending entries mirror the catalogue.",
+        "backend/src/release-catalogue/release-list-cites-registered-rows.repo-contract.test.ts: the release-restricted refusal case builds a dummy route class, so its production half is the same for every row (older than this piece).",
+        "Already on dev, not this piece: milestone progress checks an ungoverned milestone by tenant only, not by school."
+      ],
+      "checks": {
+        "backend_jest_touched_folders": "activities, approver-grants, common, departments, exams, hod, institution, messages, principal, record-boundaries, release-authority, release-catalogue, students, wiring, src/app*.spec.ts: Test Suites: 11 failed, 1243 passed, 1254 total; Tests: 60 failed, 17693 passed, 17753 total",
+        "backend_reds_also_on_dev": {
+          "tests": 56,
+          "note": "Same test names fail on 9139bb620b.",
+          "suites": [
+            "exams/exams.controller.spec.ts",
+            "release-authority/adr007-cohort-change.spec.ts",
+            "release-authority/adr007-key-revocation.spec.ts",
+            "release-authority/release-authority-control.controller.spec.ts",
+            "common/fr-020-no-direct-secret-env.spec.ts",
+            "common/SEC-F18.run-anchored-pattern.spec.ts (timing budget)",
+            "common/validation/openapi-projected-response.spec.ts"
+          ]
+        },
+        "repo_contract_all": "Test Suites: 3 failed, 120 passed, 123 total; Tests: 3 failed, 863 passed, 866 total. All three fail on dev too: common/surface-repo-conformance, common/canonical-mount-inputs (22 expected, 24 found), release-authority/boot-baseline-v2",
+        "backend_typecheck": "tsc --noEmit --incremental false: exit 0",
+        "tenancy_checker": "exit 1: four stale citations (asj-context.helper.ts:59, request-authorization-snapshot.helper.ts:214, principal-approval-scope.helper.ts:43, teacher-grade-refs.guard.ts:115); all four files are identical to dev, so dev's",
+        "price_list_reds_BM_228": "none seen in the folders run",
+        "unbounded_queries": "PASS: 8516 backend files, 1764 findMany calls, zero unbounded",
+        "god_files": "PASS: 8322 source files scanned with four per-tree floors"
+      },
+      "six_point_bar": "No wave a1 record item is finished: drafting has no shipped source, so points 2, 4 and 6 do not hold. This report claims nothing further for points 1, 3 and 5.",
+      "not_done": [
+        "Ledger rows BM-148, BM-228 and BM-236 are not in the repository, so they were not read.",
+        "The 203 operations and 345 tables pins (preflight G3.4) need Postgres and were not run.",
+        "Gate sections [36], [43], [44] and [72], the portal tests of the four portal files, OpenAPI freshness and Dart regeneration were not run.",
+        "No mutant, probe or new test.",
+        "The generated files hand-resolved in 468c8950cf (operation catalogue digest and count 3359, wire-contract inventory, crypto inventory) were not regenerated or checked for freshness.",
+        "The causes of the 56 backend reds shared with dev were not examined."
+      ],
+      "method_notes": [
+        "No MCP tool or connector was called. No pull request. Nothing merged. Only this report file is committed."
+      ]
+    }
+  ],
+  "not_done": [
+    "Gate sections [36], [43], [44] and [72] were not run.",
+    "G3.4 was run for the academic domain only, on PGlite, not on real Postgres.",
+    "Ledger rows (BM-148, BM-191, BM-228, BM-236) are not in this brief's reading and were not used to attribute the dev reds; the reds were confirmed by test name only.",
+    "The causes of the reds shared with dev were not examined.",
+    "Portal tests, OpenAPI freshness and Dart regeneration were not run; the delta changes no portal file and no generated file.",
+    "No mutant, probe or new test."
+  ],
+  "method_notes": [
+    "No MCP tool or connector was called. No pull request. Nothing merged. Only this report file is committed."
+  ]
+}

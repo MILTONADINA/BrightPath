@@ -482,7 +482,14 @@ not draft. The list reads are keyset paged (`LIVE_KEYSET`, `limit` <= 100,
 `after` = the `next_cursor` of the page before). A screen may draft a successor
 of a published version in force (`supersedes_audience_id`); the old version stays
 in force until the successor is published. Establishing a recipient link keeps
-the FR-015 role rule unchanged.
+the FR-015 role rule unchanged. A screen at `/communication/recipient-links`
+establishes a link from a picked learner and guardian; it has no menu entry,
+because no projected capability id opens it. The staging capability projection,
+and no release-restricted runtime, answers
+`BP-COMMS-AUDIENCE-DRAFT-001` and `BP-COMMS-QUIET-HOURS-DRAFT-001` to a holder of
+the stored `communication.dispatch` grant at the acting school, and
+`BP-COMMS-AUDIENCE-PUBLISH-001` or `BP-COMMS-QUIET-HOURS-SIGN-001` to the named
+approver of that family (PROVISIONAL b1229; presentation only).
 
 **FR-023 effect-time gate meaning (2026-12-23).** For the `restriction` and
 `budget` gates of FR-023:

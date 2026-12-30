@@ -4,12 +4,11 @@
  * administrator with no leaf grant sees only explicitly authorized scopes and
  * currencies. Written per the owner order of 2026-11-10; not yet run.
  */
+import { overrideInstitutionAuthorityForTest } from './organization-authority.spec-fixture';
 import { Prisma } from '@prisma/client';
 import {
-  INSTITUTION_AUTHORITY_GRANTS,
   INSTITUTION_AUTHORITY_OPERATIONS as OPS,
-  isAuthorityGranted,
-  overrideInstitutionAuthorityForTest,
+  assertLeafAuthority,
 } from '../common/capabilities/institution-model-authority.capabilities';
 import { OrganizationNetworkReportsService } from './organization-network-reports.service';
 import { OrganizationMerchantBindingsService } from './organization-merchant-bindings.service';
@@ -21,23 +20,27 @@ import {
   TENANT,
   createAuthorityPrisma,
   grantRole,
+  statusOf,
 } from './organization-authority.spec-fixture';
 
 const ADMIN = '10000000-0000-4000-8000-000000000001';
-const actor = { tenantId: TENANT, userId: ADMIN };
+const actor = { tenantId: TENANT, userId: ADMIN, secondFactorVerified: true };
 
 describe('FR-009 separately authorized network reporting', () => {
   let restore: (() => void) | undefined;
   afterEach(() => restore?.());
 
-  it('denies every authority operation by default (OWNER-GRANT-001 undecided)', () => {
-    expect(Object.values(OPS).length).toBeGreaterThan(0);
-    for (const op of Object.values(OPS)) {
-      expect(INSTITUTION_AUTHORITY_GRANTS[op]).toHaveLength(0);
+  it('a role label alone admits no authority operation', async () => {
+    const prisma = createAuthorityPrisma();
+    for (const role of ['admin', 'org_admin', 'owner', 'principal'])
+      grantRole(prisma, ADMIN, LEAF_A, role);
+    for (const op of Object.values(OPS))
       expect(
-        isAuthorityGranted(op, ['admin', 'org_admin', 'owner', 'principal']),
-      ).toBe(false);
-    }
+        await statusOf(assertLeafAuthority(prisma, actor, LEAF_A, op)),
+      ).toEqual({
+        status: 403,
+        code: 'INSTITUTION_AUTHORITY.CAPABILITY.DENIED',
+      });
   });
 
   it('gives a group-root administrator with no leaf grant no operational row', async () => {

@@ -5,10 +5,8 @@
  * entry, staff assignment or payment initiation never creates that authority
  * and no provider or banking ownership fact is assumed. Not yet run.
  */
-import {
-  INSTITUTION_AUTHORITY_OPERATIONS as OPS,
-  overrideInstitutionAuthorityForTest,
-} from '../common/capabilities/institution-model-authority.capabilities';
+import { overrideInstitutionAuthorityForTest } from './organization-authority.spec-fixture';
+import { INSTITUTION_AUTHORITY_OPERATIONS as OPS } from '../common/capabilities/institution-model-authority.capabilities';
 import { OrganizationMerchantBindingsService } from './organization-merchant-bindings.service';
 import {
   GROUP_ROOT,
@@ -25,8 +23,12 @@ const MAKER = '40000000-0000-4000-8000-000000000001';
 const APPROVER = '40000000-0000-4000-8000-000000000002';
 const GROUP_ADMIN = '40000000-0000-4000-8000-000000000003';
 const OP = 'sandbox.collect';
-const maker = { tenantId: TENANT, userId: MAKER };
-const approver = { tenantId: TENANT, userId: APPROVER };
+const maker = { tenantId: TENANT, userId: MAKER, secondFactorVerified: true };
+const approver = {
+  tenantId: TENANT,
+  userId: APPROVER,
+  secondFactorVerified: true,
+};
 
 function setup(admitted: string[] = [OP]) {
   const restore = overrideInstitutionAuthorityForTest(
@@ -135,7 +137,11 @@ describe('FR-013 merchant binding configuration', () => {
   it('a group directory entry or a staff assignment creates no merchant authority', async () => {
     const ctx = setup();
     restore = ctx.restore;
-    const groupAdmin = { tenantId: TENANT, userId: GROUP_ADMIN };
+    const groupAdmin = {
+      tenantId: TENANT,
+      userId: GROUP_ADMIN,
+      secondFactorVerified: true,
+    };
     grantRole(ctx.prisma, GROUP_ADMIN, GROUP_ROOT, 'bursar');
     grantRole(ctx.prisma, GROUP_ADMIN, null, 'bursar');
     ctx.prisma.staff.rows.push({

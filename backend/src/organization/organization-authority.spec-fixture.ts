@@ -7,6 +7,11 @@
 import { randomUUID } from 'node:crypto';
 import { HttpException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
+import {
+  adoptCarriedSnapshot,
+  carrySnapshot,
+} from '../auth/request-authorization-snapshot.helper';
+import { overrideAdmittedMerchantProvidersForTest } from '../common/capabilities/institution-model-authority.capabilities';
 
 type Row = Record<string, unknown>;
 type Where = Record<string, unknown>;
@@ -226,6 +231,27 @@ export function createAuthorityPrisma() {
 
 export type AuthorityPrisma = ReturnType<typeof createAuthorityPrisma>;
 
+/**
+ * Test shorthand: which capabilities the school administrator has granted to
+ * the people a spec calls by a label. The label admits nothing: grantRole
+ * stores real grant rows from this table and the real reader decides on them.
+ */
+let grantsByLabel: Readonly<Record<string, readonly string[]>> = {};
+
+export function overrideInstitutionAuthorityForTest(
+  grants: Readonly<Record<string, readonly string[]>>,
+  admittedProviderOperations: readonly string[] = [],
+): () => void {
+  grantsByLabel = grants;
+  const restore = overrideAdmittedMerchantProvidersForTest(
+    admittedProviderOperations,
+  );
+  return () => {
+    grantsByLabel = {};
+    restore();
+  };
+}
+
 export function grantRole(
   prisma: AuthorityPrisma,
   userId: string,
@@ -240,6 +266,11 @@ export function grantRole(
     organization_id: organizationId,
     role,
   });
+  if (organizationId === null) return;
+  const capabilities = Object.entries(grantsByLabel)
+    .filter(([, labels]) => labels.includes(role))
+    .map(([capability]) => capability);
+  grantNamed(prisma, userId, organizationId, capabilities, {}, tenantId);
 }
 
 /**
@@ -274,7 +305,7 @@ export function grantNamed(
     mfa_condition: 'NONE',
     delegable: false,
     status: 'ACTIVE',
-    effective_from: new Date(Date.now() - 3_600_000),
+    effective_from: new Date('2000-01-01'),
     effective_to: null,
     ...extra,
   });
@@ -283,6 +314,22 @@ export function grantNamed(
     prisma.access_grants.rows.push(
       grant({ operations: [capability], ...overrides }),
     );
+}
+
+/** A signed-in request whose session proved a second factor. */
+export function provenRequest(userId: string, tenantId = TENANT) {
+  const req = { user: { sub: userId, tenant_id: tenantId } };
+  carrySnapshot(req.user, {
+    kind: 'request',
+    subjectId: userId,
+    principalTenantId: tenantId,
+    roleRows: [],
+    profile: { status: 'active' },
+    tenant: { inactive: false },
+    mfa: { sessionProven: true },
+  } as never);
+  adoptCarriedSnapshot(req);
+  return req;
 }
 
 export function assignment(prisma: AuthorityPrisma, row: Row) {

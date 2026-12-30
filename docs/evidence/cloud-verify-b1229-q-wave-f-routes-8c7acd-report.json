@@ -1,0 +1,31 @@
+{
+  "verdict": "ACCEPT",
+  "head": "8c7acd7d7e",
+  "diff_base": "origin/dev 1fafd7060c (merge base 608fe21afb); 385 files",
+  "tests": "jest, the two route specs (tertiary-lifecycle-chain.route, tertiary-engagement-compute.route): Test Suites 2 passed; Tests 7 passed (two of the 7 are it.failing known gaps, RP-5 and RP-6)",
+  "answers": {
+    "1": "No path found. Every new controller carries SupabaseGuard and RolesGuard; the lifecycle routes add a development/test-only runtime guard (backend/src/attendance/tertiary-lifecycle-runtime.guard.ts:14). Grant and rule routes ask the school-named approver before and inside the write (backend/src/attendance/tertiary-grant-lifecycle.service.ts, backend/src/attendance/tertiary-rule-lifecycle.service.ts). LMS @SkipRoles routes resolve tenant and school scope (backend/src/lms/lms-lifecycle-scope.service.ts:36) and then a named approver, current staff, or an admission port that refuses. Named-approver refusals throw where callers only await (backend/src/lms/lms-lifecycle-approvers.ts:45). Platform and school governed records keep refusing authorities or drafting (backend/src/release-control/governed/school-named-record-authority.ts). Reads and writes checked carry tenant and school predicates.",
+    "2": "No money path found: no payment, fee or amount code added to product files. The added Decimals are exam mean score and reader battery percentage.",
+    "3": "No skipped second person or state check found. Rule publication requires a different person and a draft state under the school lock (backend/src/attendance/tertiary-rule-publish.helper.ts); grant revocation is single, guarded by revoked_at and a database trigger (supabase/migrations/20261223200000_tertiary_attendance_grant_lifecycle.sql); governed records refuse self-publication and stale versions (backend/src/release-control/governed/governed-records.service.ts); LMS governed records and access drafts refuse self-approval (backend/src/lms/governed-records/lms-governed-records.service.ts, backend/src/lms/access-grants/lms-access-drafts.service.ts). Capability grants have one named grantor and nobody grants to themselves.",
+    "4": "No secret found in the added lines searched by pattern. Product stand-ins read are refusing ones. The two it.failing tests in backend/src/attendance/tertiary-lifecycle-chain.route.spec.ts record a known gap (V1); no skip, only, todo, as any, eslint-disable or ts-ignore found in added lines searched."
+  },
+  "findings": [
+    {
+      "severity": "LOW",
+      "title": "V1 role-label case: the grantee membership check reads role labels only, scoped by tenant and school. Recorded by RP-5 and RP-6; an earlier verifier rated it medium and the report records ruling BM-220 (not rebound). Rated LOW here: receiving a grant still needs a school-named grantor.",
+      "file": "backend/src/attendance/tertiary-grant-lifecycle.service.ts (user_roles query in grant)"
+    },
+    {
+      "severity": "LOW",
+      "title": "V2 latent: the lms_capability_profile governance publication has no named-approver or second-person check. Not reachable now because the admission and source ports refuse. Needs an authority decision before either is bound.",
+      "file": "backend/src/lms/governance/lms-governance.service.ts:84-94,120-130; backend/src/lms/governance/lms-governance.module.ts:28-29"
+    }
+  ],
+  "not_done": [
+    "Grant-only admitting case: waits for staff admission on dev. The route tests seed role labels and are role-label cases.",
+    "Not read or only searched by pattern: the tertiary-attendance Prisma capture, publication, evidence, roster, signals and NFC helpers (course attendance stays off by DenyAllTertiaryAttendanceFlagSource); most DTOs, views and spec files; docs/evidence; prisma/schema.prisma; evidence-hold, webhook-retention and operation-catalogue item logic beyond their authority ports.",
+    "Migrations were searched for RLS, grants, definer functions and destructive statements; only the source-custody and grant-lifecycle files were read in part. No migration was executed.",
+    "App-wide guards are not mounted by the route specs.",
+    "No check or gate run other than the two route specs (this brief limits runs)."
+  ]
+}

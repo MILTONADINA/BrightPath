@@ -1,5 +1,5 @@
 /**
- * Feature 30 FR-042 / FR-074 (AS-R7-AC3, AC4): the tenant-owner routes over the
+ * Feature 30 FR-090 / FR-074 (AS-R7-AC3, AC4): the tenant-owner routes over the
  * record a real sign-up writes, on the replayed migration chain. Each request
  * is HTTP through the real controller, RolesGuard, validation pipe, lifecycle
  * authority, role-grants providers, step-up verifier, factor and elevation
@@ -10,13 +10,13 @@
 import { randomUUID } from 'node:crypto';
 import {
   Logger,
-  ValidationPipe,
   type ExecutionContext,
   type INestApplication,
   type Provider,
 } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import request from 'supertest';
+import { BrightPathValidationPipe } from '../../../common/validation/brightpath-validation.pipe';
 import { SetupType } from '../../../organization/dto/initialize-org.dto';
 import { PlatformTenantsService } from '../../../platform/platform-tenants.service';
 import { DomainClaimController } from '../../../platform/tenant-lifecycle/domain-claim.controller';
@@ -185,13 +185,7 @@ beforeAll(async () => {
     .compile();
   resolver = module.get(AuthoritySourceResolver);
   app = module.createNestApplication();
-  app.useGlobalPipes(
-    new ValidationPipe({
-      whitelist: true,
-      forbidNonWhitelisted: true,
-      transform: true,
-    }),
-  );
+  app.useGlobalPipes(new BrightPathValidationPipe());
   await app.init();
 });
 beforeAll(async () => {
@@ -294,7 +288,7 @@ async function cancel(who: Founder) {
   });
 }
 
-describe('FR-042 AS-R7-AC4 the founder recorded by sign-up', () => {
+describe('FR-090 AS-R7-AC4 the founder recorded by sign-up', () => {
   it('J039 school.create: stores the new school', async () => {
     const who = await founder();
     const made = await createSchool(who);

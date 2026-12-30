@@ -22,7 +22,6 @@ import { Logger } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import { DomainException } from '../errors/domain.exception';
 import { ErrorCode } from '../errors/error-codes';
-import { RELEASE_AUTHORITY_PROBE_KEY } from '../decorators/release-authority-probe.decorator';
 import { RELEASE_CONTROL_ROUTE_KEY } from '../decorators/release-control-route.decorator';
 import { RELEASE_CATALOGUE_ENTRIES } from '../../release-catalogue/release-catalogue.entries';
 import { ReleaseCatalogueGateService } from '../../release-catalogue/release-catalogue-gate.service';
@@ -39,10 +38,22 @@ import {
   routeContext,
   type CompiledRoute,
 } from '../testing/app-module-routes.spec-helper';
+import { join } from 'node:path';
+import { readCensusPins } from '../testing/census-pins.spec-helper';
+import {
+  isProbe,
+  measureReleaseDisabledCensus,
+  typedBindings,
+  type ReleaseDisabledCensus,
+} from './release-operation-disabled.census.G5.5.spec-helper';
 
 /**
  * Census pins (measured on this tree). A new compiled route, a new catalogue
- * entry or a removed one changes these and must be reviewed here.
+ * entry or a removed one changes these and must be reviewed. The compiled and
+ * typed counts are pinned in the JSON file beside this spec, written only by
+ * `node scripts/census-pins.mjs --write <pin name>` (INV-VERIFY-240: a move in
+ * either direction is written only by name). Explain a new change in its
+ * commit, not here. Earlier history:
  */
 // SEC-017 (75ee849c96): DELETE /api/v1/admin/test-data/cleanup is
 // contract-only unless explicitly enabled in dev/test, not a compiled binding.
@@ -57,21 +68,10 @@ import {
 // FR-012 asset.stock.lot.quarantine_expired adds POST /api/v1/assets/stores/lots/quarantine-expired: 3239 -> 3240.
 // Integration round 4 adds the current publication-policy GET (measured).
 // The three approver naming routes are mounted: 3241 -> 3244 (measured).
-// The three operator draft routes (feature 30 FR-062): 3244 -> 3247.
-// Wave n mounts its four progression policy routes: 3247 -> 3251 (measured).
-// The two school capability grant routes (dev e686d7eb19): 3251 -> 3253 (measured).
 // The school capability grant issue and withdraw routes: 3244 -> 3246 (measured).
 // Wiring wave a2 adds eight routes on top: 3246 -> 3254 (measured).
 // Wave c1 adds its sixteen on top: 3254 -> 3270 (measured).
-// Two operator draft routes mounted (feature 30 FR-062) and wiring wave a2's
-// eight routes: 3246 -> 3256 (measured).
-// The read of who may be assigned adds one: 3254 -> 3255 (measured).
-// The two mounted operator draft routes join them: 3270 -> 3272 (measured).
-// Integration 3 on wave a2: 3261 (measured).
-// Pull request 983 unmounts the signal inventory draft route: 3260 (measured).
-// Integration 7 with integration 3: 3273 -> 3277 (measured).
-const COMPILED_BINDINGS = 3277;
-/** Compiled typed (non-GENERIC_SYNC, non-probe) catalogue bindings. */
+
 // asset.alert.list adds one typed read binding, not a compiled route or admission.
 // Amendment 6: drain, payment-cleanup, subscription-lifecycle, event-feed-retention,
 // comm-outbox, principal-exit-fence, cohort-export-generate, comm-evidence-expiry,
@@ -94,26 +94,12 @@ const COMPILED_BINDINGS = 3277;
 // operator bindings; no new controller or boot exemption.
 // Integration round 4 types only that school-own, effect-free read (measured).
 // Approver naming types its three routes, none admitted: 169 -> 172 (measured).
-// The grant-only teacher's by-id assessment read types one existing compiled
-// binding: 172 -> 173, compiled total unchanged. Listing is not enabling.
-// Three operator draft bindings: 173 -> 176. Listing is not enabling.
-// The two portal shell reads (own profile, own capabilities) are typed: 176 -> 178.
-// The four progression policy rows (pending registration): 178 -> 182.
-// Their two typed rows: 182 -> 184 (measured).
 // School capability grant issue and withdraw, neither admitted: 172 -> 174 (measured).
 // Wiring wave a2 types its eight bindings, all disabled: 174 -> 182 (measured).
 // Wave c1 types its sixteen, none admitted: 182 -> 198 (measured).
-// The grant-only teacher's by-id assessment read and the two mounted operator
-// draft routes type three more, and wiring wave a2 eight, all disabled:
-// 174 -> 185 (measured). Listing is not enabling.
-// The read of who may be assigned, not admitted: 182 -> 183 (measured).
-// The assessment read and the two operator draft routes, none admitted: 198 -> 201 (measured).
-// Integration 3 before wave a2: 184.
-// Wiring wave a2 types its eight bindings, all disabled: 174 -> 182 (measured).
-// Integration 3 on wave a2: 192 (measured).
-// Pull request 983 unmounts the signal inventory draft route: 191 (measured).
-// Integration 7 with integration 3: 202 -> 208 (measured).
-const TYPED_CATALOGUE_BINDINGS = 208;
+const PINS = readCensusPins<ReleaseDisabledCensus>(
+  join(__dirname, 'release-operation-disabled.census.G5.5.pins.json'),
+);
 /**
  * Amendment 4 OD-RUNTIME-4 retains the release-control receipts as deny-only.
  * The two mounted operator draft routes (feature 30 FR-062) are deny-only, like
@@ -123,6 +109,11 @@ const TYPED_CATALOGUE_BINDINGS = 208;
  * merge-receipts/verifier-integration-2-d1ca5a48ad.json.
  */
 const DENY_ONLY_BINDINGS = [
+  // The operator's named-tenant claims read (FR-052), refused in release
+  // runtimes like the query form it replaces (uncatalogued); ledger BM-237;
+  // supervisor ruling 2026-12-23, owner confirms before main; review
+  // merge-receipts/verifier-983-reds-fix.json.
+  'GET /api/v1/profile/claims/tenants/:tenantId',
   'GET /api/v1/release-control/receipts',
   // Draft of a release manifest for another operator to admit; supervisor
   // ruling 2026-12-23, owner confirms before main; verifier-integration-2.
@@ -172,18 +163,6 @@ function guardWith(disabled: boolean): ReleaseOperationGuard {
   );
 }
 
-const typedBindings = new Set(
-  RELEASE_CATALOGUE_ENTRIES.filter(
-    (e) => e.operation_class !== 'GENERIC_SYNC',
-  ).map((e) => e.binding),
-);
-
-const isProbe = (r: CompiledRoute) =>
-  reflector.getAllAndOverride<boolean>(RELEASE_AUTHORITY_PROBE_KEY, [
-    r.handler,
-    r.controller,
-  ]) === true;
-
 const isDisableExempt = (r: CompiledRoute) =>
   isProbe(r) ||
   reflector.getAllAndOverride<boolean>(RELEASE_CONTROL_ROUTE_KEY, [
@@ -232,7 +211,8 @@ beforeEach(() => {
 
 describe('PREFLIGHT G5.5 every compiled binding is refused server-side unless it is a typed catalogue entry', () => {
   it('G5.5 the census covers the whole compiled route graph and the global guard order', () => {
-    expect(routes).toHaveLength(COMPILED_BINDINGS);
+    const measured = measureReleaseDisabledCensus(routes);
+    expect(measured).toEqual(PINS);
     expect(routes.map((route) => route.binding)).not.toContain(
       'DELETE /api/v1/admin/test-data/cleanup',
     );
@@ -265,7 +245,7 @@ describe('PREFLIGHT G5.5 every compiled binding is refused server-side unless it
     }
     expect(wrong).toEqual([]);
     expect(denied).toHaveLength(
-      COMPILED_BINDINGS - TYPED_CATALOGUE_BINDINGS - PROBE_BINDINGS,
+      PINS.compiledBindings - PINS.typedCatalogueBindings - PROBE_BINDINGS,
     );
   });
 
@@ -285,7 +265,7 @@ describe('PREFLIGHT G5.5 every compiled binding is refused server-side unless it
     }
     expect(denyOnly.sort()).toEqual(DENY_ONLY_BINDINGS);
     expect(deferred).toHaveLength(
-      TYPED_CATALOGUE_BINDINGS - DENY_ONLY_BINDINGS.length,
+      PINS.typedCatalogueBindings - DENY_ONLY_BINDINGS.length,
     );
   });
 
@@ -329,6 +309,6 @@ describe('PREFLIGHT G5.5 every compiled binding is refused server-side unless it
     expect(routes.filter(isDisableExempt)).toHaveLength(
       DISABLE_EXEMPT_BINDINGS,
     );
-    expect(refused).toBe(COMPILED_BINDINGS - DISABLE_EXEMPT_BINDINGS);
+    expect(refused).toBe(PINS.compiledBindings - DISABLE_EXEMPT_BINDINGS);
   });
 });

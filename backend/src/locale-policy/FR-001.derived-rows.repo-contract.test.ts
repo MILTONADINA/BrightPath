@@ -6,10 +6,11 @@
  * administrator; subject versions cannot be published through a route yet
  * (register cells pending), so they are driven through the service.
  */
-import { type ExecutionContext, ValidationPipe } from '@nestjs/common';
+import { type ExecutionContext } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import { randomUUID } from 'node:crypto';
 import request from 'supertest';
+import { BrightPathValidationPipe } from '../common/validation/brightpath-validation.pipe';
 import { deleteGradeLevelSafely } from '../academic/academic-delete-guard';
 import { updateGradeLevelWithFeeGuard } from '../academic/grade-level-reparent.helper';
 import { deleteSubjectSafely } from '../academic/subject-delete-guard.helper';
@@ -279,9 +280,7 @@ describe('through the real route, with a grant-only administrator', () => {
       })
       .compile();
     const app = module.createNestApplication();
-    app.useGlobalPipes(
-      new ValidationPipe({ whitelist: true, forbidNonWhitelisted: true }),
-    );
+    app.useGlobalPipes(new BrightPathValidationPipe());
     await app.init();
     try {
       const answer = await request(app.getHttpServer())

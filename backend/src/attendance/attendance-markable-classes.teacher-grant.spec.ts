@@ -243,10 +243,10 @@ describe('FR-002 markable classes for a grant-only teacher', () => {
     const w = world();
     seedLabel(w, 'teacher', SCHOOL_A);
     seedTeacherGrant(w);
-    // Unchanged: the role-row predicate, class by class. It does not read
-    // class_subjects.effective_to, so the ended assignment is still listed here
-    // (the grant path does not list it).
-    expect(ids(await list(w))).toEqual([...OWN, 'class-5-ended']);
+    // The role-row predicate, class by class. Since 7abd99b18f (feature 31
+    // FR-002, BP-ACADEMIC-ASSIGNMENT-001) it ends at class_subjects.effective_to,
+    // so an ended assignment is listed on neither path.
+    expect(ids(await list(w))).toEqual(OWN);
     expect(w.db.class_subjects.findFirst).toHaveBeenCalled();
   });
 

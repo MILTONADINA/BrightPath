@@ -1,0 +1,184 @@
+{
+  "verdict": "PARTIAL",
+  "brief": "docs/evidence/cloud-tasks/lead-build-screens-people.md",
+  "base": "b197fcd8c6 (dev)",
+  "branch": "feature/cloud-screens-people-20261222",
+  "summary": "None of J081, J082 or J172 is CONNECTED. No product code, route, screen, test or migration was written: on this base none of the three has a binding that can admit a stored holder for it (THE BAR b and d). Each is stopped as the brief directs.",
+  "items": [
+    {
+      "id": "J081",
+      "title": "validate an option group",
+      "status": "NOT CONNECTED",
+      "missing": [
+        "Route: POST /students/{studentId}/validate-option-group is not implemented in backend/src and not published; the portal client calls it at apps/portal/src/lib/subjects.ts:171-181.",
+        "Screen: nothing in apps/portal/src calls validateOptionGroupSelections outside its own lib test.",
+        "Spec and holder: no requirement in docs/product/PRODUCT_SPEC.md or features/ says who may validate a learner's option selection (PRODUCT_SPEC elective text is tertiary only), and the provisional grant table has no row for it.",
+        "Data chain: no backend code writes subject_catalog.optional_group_id (backend/prisma/schema.prisma:10043; supabase/migrations/20260610190100_wave_d_billing.sql:312), so no product route puts a subject into a group.",
+        "Label gates: creating a group is @Roles only (backend/src/academic/subjects.controller.ts:99-100) and reading a learner's subject enrolments is @Roles only (backend/src/academic/subjects-enrollments.controller.ts:55-56).",
+        "School predicate: subject_option_groups has tenant_id and no organization_id (backend/prisma/schema.prisma:7727-7735)."
+      ]
+    },
+    {
+      "id": "J082",
+      "title": "current employment transition",
+      "status": "NOT CONNECTED",
+      "missing": [
+        "Route: GET /staff/{id}/employment-transitions/current does not exist; backend/src/staff/employment-transition.controller.ts has only the two POSTs (lines 50 and 74). The portal calls it at apps/portal/src/pages/employment/employmentApi.ts:222-227 and CurrentTransitionField shows 'Not available'.",
+        "Holder: the provisional grant table (docs/owner-grant-001-provisional-20261223 at a43d35e025, line 886) proposes employment.transition.record as a named grant, MFA required, and has no employment.exit.read row. Neither id is in the school capability catalogue; both are still role-label stand-ins (backend/src/common/capabilities/employment.capabilities.ts:28,35,54,63). The POST routes are RolesGuard plus @Roles (backend/src/staff/employment-transition.controller.ts:43,75), closed to a grant-store administrator.",
+        "Host screen: GET /staff/:id is label-gated too (backend/src/staff/staff.controller.ts:103-104), so the staff detail screen that holds the field cannot load for a grant holder."
+      ]
+    },
+    {
+      "id": "J172",
+      "title": "a writer for capture_capabilities",
+      "status": "NOT CONNECTED",
+      "missing": [
+        "Grant source: WORK_LEAVE_GRANTS is bound to DENY_ALL_WORK_LEAVE_GRANTS (backend/src/staff/work-leave/work-leave.module.ts:38; backend/src/common/capabilities/work-and-leave.capabilities.ts:60-61).",
+        "Capability: the provisional grant table (same branch and commit, line 885) proposes employment.capture.configure as a named grant, MFA required, but the id is not in backend/src. employment.capture.read (backend/src/common/capabilities/work-and-leave.capabilities.ts:28) is 'no holder: refused' in that table.",
+        "Decision: features/feature-43-work-and-leave.md:357 (O-43-1) says QR/card capture is not built, location/biometric stay off unless both approval ids exist and the feature is disabled in release 1; backend/src/staff/work-leave/work-leave-capture.helper.ts:40-41 says this build ships no enabling operation. The wave c2 take document (origin/feature/b86-wave-c2-20261222:docs/evidence/module-take-boarding-people-20261222.md, Q7) records no enabling writer."
+      ]
+    }
+  ],
+  "spec_map": [
+    {
+      "criterion": "J081",
+      "clause": "none found; PROVISIONAL note in features/feature-24-locale-policy.md (it owns the /academic/subjects routes)",
+      "test": null,
+      "red": null,
+      "green": null,
+      "code": null
+    },
+    {
+      "criterion": "J082",
+      "clause": "features/feature-16-employment-protected-decisions.md, Screen Requirements 'Staff detail' (line 282); PROVISIONAL note at end of the file",
+      "test": null,
+      "red": null,
+      "green": null,
+      "code": null
+    },
+    {
+      "criterion": "J172",
+      "clause": "features/feature-43-work-and-leave.md O-43-1 (line 357); PROVISIONAL note at end of the file",
+      "test": null,
+      "red": null,
+      "green": null,
+      "code": null
+    }
+  ],
+  "missing_bindings": [
+    {
+      "item": "J081",
+      "module": "none (no module declares it)",
+      "token": "none",
+      "file_line": "apps/portal/src/lib/subjects.ts:179",
+      "need": "A spec sentence naming the holder, a capability id the holder can be given through a product route, and a product writer that links subjects to option groups."
+    },
+    {
+      "item": "J082",
+      "module": "StaffModule (employment protected decisions)",
+      "token": "none: RolesGuard and a static role map, no injectable grant source",
+      "file_line": "backend/src/common/capabilities/employment.capabilities.ts:63",
+      "need": "A read capability for the current transition in the grantable catalogue, a grant source bound to the shared reader, and a grant-reachable GET /staff/:id for the host screen."
+    },
+    {
+      "item": "J172",
+      "module": "WorkLeaveModule",
+      "token": "WORK_LEAVE_GRANTS",
+      "file_line": "backend/src/staff/work-leave/work-leave.module.ts:38",
+      "need": "A decision that reopens O-43-1, a write capability with a named holder, and a grant source that is not deny-all."
+    },
+    {
+      "item": "J082, J172 and any named grant",
+      "module": "auth/role-grants",
+      "token": "SCHOOL_CAPABILITIES",
+      "file_line": "backend/src/auth/role-grants/school-capability.catalogue.ts",
+      "need": "The shared reader, a populated catalogue and the issue route /api/v1/access/schools/{organizationId}/capabilities are now present after merging dev 484bfc1aa3. The catalogue has neither employment.transition.record nor employment.capture.configure, so neither can be granted."
+    }
+  ],
+  "owner_questions": [
+    {
+      "item": "J081",
+      "question": "Who may validate a learner's option-group selection, and how are subjects put into a group and applicable_levels matched to the learner?",
+      "default_taken": "PROVISIONAL: nobody admitted, nothing built. An existing list-A operation (enrolment create or academic subject) was not stretched to cover it."
+    },
+    {
+      "item": "J082",
+      "question": "Who may read a staff member's current employment transition, and which row is current (future-dated, restored)?",
+      "default_taken": "PROVISIONAL: nobody admitted, no route added, the field keeps saying 'Not available'."
+    },
+    {
+      "item": "J172",
+      "question": "The brief asks for a writer and the provisional grant table now proposes employment.capture.configure for it, while O-43-1 and the wave c2 record say there is no enabling writer. Which stands?",
+      "default_taken": "PROVISIONAL: O-43-1 stands; no writer, a missing row stays off."
+    }
+  ],
+  "design_choices": [
+    "No label-gated route was added: self sign-up is off on dev, so it would refuse everyone.",
+    "The shared reader was not bound: none of these items has a row in the school capability catalogue.",
+    "The PROVISIONAL notes are appended at the end of each spec so that cited line numbers do not move. No spec covers J081, so its note is in feature 24, which owns the /academic/subjects routes."
+  ],
+  "changed_assertions": [],
+  "commits": [
+    "9befe2ff54 docs(specs): record the PROVISIONAL defaults for J081, J082 and J172",
+    "5bac2fc027 docs(evidence): report J081, J082 and J172 as not connected, with the missing bindings",
+    "0cee6bd22b docs(specs): move the J081 PROVISIONAL note to feature 24, which owns the subject routes"
+  ],
+  "checks": {
+    "unbounded-queries": "exit 0: PASS: 8322 backend files, 1710 findMany calls, zero unbounded",
+    "god-files": "exit 0: PASS: 8282 source files scanned with four per-tree floors",
+    "features/check_specs.py .": "exit 1 on untouched b197fcd8c6 and on this branch, with identical output (last lines are 'anchor file outside write paths' entries); run only to confirm the three notes add no finding",
+    "tests_and_type_check": "not run: no product code or test changed"
+  },
+  "owner_must_add": [
+    "The answers to the three owner_questions.",
+    "For J082 and J172: a decision that adds the capability ids to the school capability catalogue."
+  ],
+  "not_done": [
+    "J081 route and screen",
+    "J082 read route",
+    "J172 writer",
+    "Roadmap entries were not read: CLAUDE.md says the roadmap is kept outside the repository."
+  ],
+  "seen_outside_this_piece": [
+    "apps/portal/src/lib/subjects.ts:171 calls a path backend/openapi.json does not publish and no screen uses it."
+  ],
+  "repair_2026_12_29": {
+    "verdict": "PARTIAL",
+    "merged_dev": "484bfc1aa3",
+    "note": "Statements named by the findings, and the holder and reader statements, are corrected in place. Other file and line citations above were not rechecked after the merge. 'base' and 'checks' above describe the first build.",
+    "findings": [
+      {
+        "finding": "1 (medium): J081, J082, J172 not built",
+        "result": "Not repaired. Each needs a new route, and J082 and J172 also a new holder; a repair may add neither. No test written and no code changed."
+      },
+      {
+        "finding": "2 (medium): stale grant-table statement for J082",
+        "result": "Corrected in feature 16 and in J082 missing[1]."
+      },
+      {
+        "finding": "3 (medium): stale capability statement for J172",
+        "result": "Corrected in feature 43, J172 missing[1] and the J172 owner question."
+      },
+      {
+        "finding": "4 (low): commits[2] was a description",
+        "result": "Replaced with the hash."
+      }
+    ],
+    "questions": [
+      "QUESTION: J081: may a new round add POST /students/{studentId}/validate-option-group, and who holds it?",
+      "QUESTION: J082: may a new round add GET /staff/{id}/employment-transitions/current, admit a reader, and make GET /staff/:id reachable for that holder?",
+      "QUESTION: J172: does O-43-1 stand, or may a new round add a writer held by employment.capture.configure?"
+    ],
+    "tests": "none: the brief names no test file and only documents changed; no type check, since no compiled surface changed",
+    "checks": {
+      "unbounded-queries": "exit 0: PASS: 8506 backend files, 1749 findMany calls, zero unbounded",
+      "god-files": "exit 0: PASS: 8326 source files scanned with four per-tree floors"
+    },
+    "brief": "docs/evidence/cloud-tasks/lead-b1229-repair-screens-people-0cee6b.md",
+    "commits": [
+      "5bf0441b00 merge of dev 484bfc1aa3",
+      "the spec-note and report commits that follow it on this branch"
+    ],
+    "not_run": "Gate sections [36], [43] and [44] (owner order: no gate sections; nothing is reported as built)."
+  }
+}

@@ -2424,7 +2424,7 @@
           "algorithm": null,
           "count": 1,
           "lines": [
-            175
+            179
           ]
         }
       ],
@@ -2543,7 +2543,7 @@
           "algorithm": "SHA256",
           "count": 1,
           "lines": [
-            262
+            264
           ]
         }
       ],
@@ -3799,8 +3799,8 @@
           "algorithm": "AES-256-GCM",
           "count": 2,
           "lines": [
-            53,
-            80
+            54,
+            82
           ]
         },
         {
@@ -3809,7 +3809,7 @@
           "algorithm": "SHA256",
           "count": 1,
           "lines": [
-            38
+            39
           ]
         },
         {
@@ -3818,7 +3818,7 @@
           "algorithm": null,
           "count": 1,
           "lines": [
-            52
+            53
           ]
         }
       ],
@@ -4661,7 +4661,7 @@
           "algorithm": "SHA256",
           "count": 1,
           "lines": [
-            13
+            39
           ]
         },
         {
@@ -4670,8 +4670,8 @@
           "algorithm": null,
           "count": 2,
           "lines": [
-            35,
-            55
+            61,
+            78
           ]
         }
       ],

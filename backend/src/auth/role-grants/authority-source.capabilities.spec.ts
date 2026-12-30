@@ -106,7 +106,7 @@ afterAll(() => {
   jest.restoreAllMocks();
 });
 
-describe('AS-AC1 closed map (FR-040)', () => {
+describe('AS-AC1 closed map (FR-088)', () => {
   it('names exactly these capabilities, each with its holder class and scope', () => {
     expect(
       Object.entries(AUTHORITY_SOURCES)

@@ -36,7 +36,7 @@ import {
   stepUp,
 } from './authority-source.spec-helper';
 
-/** Feature 30 FR-041..FR-043, FR-046: the three holder-class rules. */
+/** Feature 30 FR-089..FR-091, FR-046: the three holder-class rules. */
 const NAMED = {
   tenantId: 't1',
   schoolId: 's1',
@@ -46,7 +46,7 @@ const NAMED = {
 };
 const later = (ms: number) => new Date(NOW.getTime() + ms);
 
-describe('AS-AC2 school-named holder (FR-041)', () => {
+describe('AS-AC2 school-named holder (FR-089)', () => {
   it('admits a live nomination made by another person of the school', () => {
     expect(nominationRefusal([nomination()], NAMED)).toBeNull();
   });
@@ -84,7 +84,7 @@ describe('AS-AC2 school-named holder (FR-041)', () => {
   });
 });
 
-describe('AS-AC3 tenant owner (FR-042)', () => {
+describe('AS-AC3 tenant owner (FR-090)', () => {
   const OWNED = {
     tenantId: 't1',
     personId: 'p1',
@@ -126,7 +126,7 @@ describe('AS-AC3 tenant owner (FR-042)', () => {
   });
 });
 
-describe('AS-AC4 platform operator roster (FR-043)', () => {
+describe('AS-AC4 platform operator roster (FR-091)', () => {
   const ASK = ['op-1', 'release.manifest.admit', NOW] as const;
   const fixture = rosterFixture();
 

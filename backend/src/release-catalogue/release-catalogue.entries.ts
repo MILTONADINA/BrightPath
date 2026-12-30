@@ -6295,17 +6295,49 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
     deny_only: true,
     semantic_digest: 'sem.v1:release.manifest.draft',
   },
+  // Feature 30 FR-052: the claims of the tenant a platform operator names in the
+  // path. Listing is not enabling.
+  {
+    catalogue_operation_id: 'profile.claims.tenant_read',
+    operation_class: 'BUSINESS_HTTP',
+    artifact_member: BACKEND_ARTIFACT_MEMBER,
+    binding: 'GET /api/v1/profile/claims/tenants/:tenantId',
+    client_versions: [],
+    requirement_id: 'BP-BLUEPRINT-0022-001',
+    acceptance_ids: ['BP-BLUEPRINT-0022-AC-001'],
+    scope_kind: 'PUBLICATION',
+    authentication_class: 'CONTROL_PLANE',
+    dependencies: [],
+    data_class: 'CONTROL_PLANE',
+    effect_class: 'NONE',
+    idempotency: 'NONE',
+    gates: ['supabase-session', 'operator-roster', 'manifest-admission'],
+    audit_policy: 'denial-audited-no-payload',
+    signals: [DENIAL_SIGNAL],
+    recovery_path: 'repeat the read after session or roster refresh',
+    purpose: 'read the reach claims of the one tenant the operator names',
+    resource_scope:
+      'the tenant in the path, under the stored platform grant; no learner or school record',
+    duty_separation:
+      'live profile.claims.read roster entry; a tenant principal cannot name another tenant',
+    projection: 'availability claim cells of that tenant profile',
+    effect_time_revalidation: ['RELATIONSHIP', 'PROFILE'],
+    deny_only: true,
+    semantic_digest: 'sem.v1:profile.claims.tenant_read',
+  },
   // The by-id assessment read a grant-only teacher is admitted to; a literal
   // copy of fragments/teacher-grant-reads.entries.ts. Its label path holds only
   // the tenant predicate, so the scope is TENANT. Listing is not enabling.
+  // PENDING REGISTRATION (ledger BM-241): its own id, on no release list, so no
+  // root selects the read. Not BP-GRADE-DRAFT-001, which is on list A.
   {
     catalogue_operation_id: 'assessments.assessment.read',
     operation_class: 'BUSINESS_HTTP',
     artifact_member: BACKEND_ARTIFACT_MEMBER,
     binding: 'GET /api/v1/assessments/:id',
     client_versions: [],
-    requirement_id: 'BP-GRADE-DRAFT-001',
-    acceptance_ids: ['BP-GRADE-DRAFT-AC-001'],
+    requirement_id: 'BP-ASSESSMENT-READ-001',
+    acceptance_ids: ['BP-ASSESSMENT-READ-AC-001'],
     scope_kind: 'TENANT',
     authentication_class: 'USER',
     dependencies: [],

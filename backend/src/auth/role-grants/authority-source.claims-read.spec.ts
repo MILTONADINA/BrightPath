@@ -2,11 +2,8 @@
  * Feature 30 FR-052 / AS-R2-AC4: a platform operator, who has no tenant, reads
  * another tenant's profile claims through an explicit validated parameter.
  */
-import { Logger, ValidationPipe } from '@nestjs/common';
-import {
-  CohortProfilesClaimsQueryDto,
-  ProfileClaimsController,
-} from '../../cohort-profiles/profile-claims.controller';
+import { Logger, ParseUUIDPipe } from '@nestjs/common';
+import { ProfileClaimsController } from '../../cohort-profiles/profile-claims.controller';
 import { CohortProfilesAccessService } from '../../cohort-profiles/cohort-profiles-access.service';
 import { RoleGrantCohortProfilesGrants } from './role-grant-module-adapters';
 import { NOW, authorityWorld } from './authority-source.world.spec-helper';
@@ -46,7 +43,7 @@ describe('AS-R2-AC4 profile.claims.read', () => {
   it('lets the tenant-less rostered operator read the named tenant', async () => {
     const { controller, claimsForTenant } = setup();
     await expect(
-      controller.read(as('op-1', null), { tenant_id: NAMED }),
+      controller.readTenant(as('op-1', null), NAMED),
     ).resolves.toEqual({ tenantId: NAMED });
     expect(claimsForTenant).toHaveBeenCalledWith(NAMED);
   });
@@ -55,7 +52,7 @@ describe('AS-R2-AC4 profile.claims.read', () => {
     const { controller, claimsForTenant } = setup();
     for (const sub of ['p1', 'op-1']) {
       await expect(
-        controller.read(as(sub, 't1'), { tenant_id: NAMED }),
+        controller.readTenant(as(sub, 't1'), NAMED),
       ).rejects.toMatchObject(notGranted);
     }
     expect(claimsForTenant).not.toHaveBeenCalled();
@@ -67,7 +64,7 @@ describe('AS-R2-AC4 profile.claims.read', () => {
       notGranted,
     );
     await expect(
-      controller.read(as('nobody', null), { tenant_id: NAMED }),
+      controller.readTenant(as('nobody', null), NAMED),
     ).rejects.toMatchObject(notGranted);
     expect(claimsForTenant).not.toHaveBeenCalled();
   });
@@ -79,22 +76,16 @@ describe('AS-R2-AC4 profile.claims.read', () => {
     );
   });
 
-  it('accepts only a UUID and no other field', async () => {
-    const pipe = new ValidationPipe({
-      whitelist: true,
-      forbidNonWhitelisted: true,
-      transform: true,
-    });
-    const validate = (value: object) =>
-      pipe.transform(value, {
-        type: 'query',
-        metatype: CohortProfilesClaimsQueryDto,
-      });
-    await expect(validate({ tenant_id: NAMED })).resolves.toEqual({
-      tenant_id: NAMED,
-    });
-    await expect(validate({})).resolves.toEqual({});
-    await expect(validate({ tenant_id: 't2' })).rejects.toThrow();
-    await expect(validate({ school_id: NAMED })).rejects.toThrow();
+  it('takes the tenant from the path only, as a UUID', () => {
+    const handler = ProfileClaimsController.prototype.readTenant;
+    expect(Reflect.getMetadata('path', handler)).toBe('tenants/:tenantId');
+    const bound = Reflect.getMetadata(
+      '__routeArguments__',
+      ProfileClaimsController,
+      'readTenant',
+    ) as Record<string, { data?: string; pipes: unknown[] }>;
+    expect(
+      Object.values(bound).find((arg) => arg.data === 'tenantId')?.pipes,
+    ).toEqual([ParseUUIDPipe]);
   });
 });

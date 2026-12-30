@@ -4,15 +4,12 @@
  * over the replayed chain, with a grant-only school administrator; only session
  * authentication is stood in.
  */
-import {
-  type ExecutionContext,
-  type INestApplication,
-  ValidationPipe,
-} from '@nestjs/common';
+import { type ExecutionContext, type INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import { randomUUID } from 'node:crypto';
 import request from 'supertest';
 import { TermsService } from '../academic/terms.service';
+import { BrightPathValidationPipe } from '../common/validation/brightpath-validation.pipe';
 import { updateTermSafely } from '../academic/academic-term-write.helper';
 import { deleteTermSafely } from '../academic/academic-delete-guard';
 import { SupabaseGuard } from '../auth/supabase.guard';
@@ -78,9 +75,7 @@ beforeAll(async () => {
     })
     .compile();
   app = module.createNestApplication();
-  app.useGlobalPipes(
-    new ValidationPipe({ whitelist: true, forbidNonWhitelisted: true }),
-  );
+  app.useGlobalPipes(new BrightPathValidationPipe());
   await app.init();
 });
 

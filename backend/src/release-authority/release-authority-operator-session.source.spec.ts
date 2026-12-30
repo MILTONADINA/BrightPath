@@ -5,7 +5,7 @@ import {
   RELEASE_CONTROL_ELEVATION_WINDOW_MS,
 } from '../auth/web-credentials/session-elevation.policy';
 import {
-  livePlatformRoleGrantRead,
+  platformOperatorAuthorityRead,
   liveReleaseOwnerGrantRead,
 } from '../auth/role-grants/role-grant.resolver';
 
@@ -19,11 +19,11 @@ jest.mock('../auth/web-credentials/release-control-elevation.helper', () => ({
   consumeReleaseControlElevation: jest.fn(),
 }));
 jest.mock('../auth/role-grants/role-grant.resolver', () => ({
-  livePlatformRoleGrantRead: jest.fn(),
+  platformOperatorAuthorityRead: jest.fn(),
   liveReleaseOwnerGrantRead: jest.fn(),
 }));
 
-const operatorRead = jest.mocked(livePlatformRoleGrantRead);
+const operatorRead = jest.mocked(platformOperatorAuthorityRead);
 const ownerRead = jest.mocked(liveReleaseOwnerGrantRead);
 const spend = jest.mocked(consumeReleaseControlElevation);
 

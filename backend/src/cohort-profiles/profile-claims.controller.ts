@@ -3,8 +3,9 @@ import {
   Controller,
   Get,
   HttpCode,
+  Param,
+  ParseUUIDPipe,
   Post,
-  Query,
   Req,
   UseGuards,
 } from '@nestjs/common';
@@ -13,16 +14,15 @@ import {
   ApiForbiddenResponse,
   ApiOkResponse,
   ApiOperation,
-  ApiPropertyOptional,
   ApiResponse,
   ApiTags,
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
-import { IsOptional, IsUUID } from 'class-validator';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
 import { SupabaseGuard } from '../auth/supabase.guard';
+import { ProjectedResponse } from '../common/validation/response-projection';
 import {
   requestTenantId,
   requestGrantPrincipalId,
@@ -39,19 +39,10 @@ type IdentityRequest = {
   user?: { sub?: string | null; tenant_id?: string | null };
 };
 
-export class CohortProfilesClaimsQueryDto {
-  @ApiPropertyOptional({
-    format: 'uuid',
-    description: 'Target tenant, for a caller that has no tenant of its own',
-  })
-  @IsOptional()
-  @IsUUID()
-  tenant_id?: string;
-}
-
 /**
  * Feature 30 FR-052: the caller's own tenant, and no other; only a caller
- * with no tenant names one. The grant check that follows decides authority.
+ * with no tenant names one, as the resource in the path. The grant check that
+ * follows decides authority.
  */
 function claimsTenant(req: IdentityRequest, named?: string): string {
   const own = req.user?.tenant_id;
@@ -87,11 +78,23 @@ export class ProfileClaimsController {
       'Availability claims of one tenant cohort profile (EVIDENCED / UNAVAILABLE)',
   })
   @ApiOkResponse({ type: CohortProfilesClaimsViewDto })
-  async read(
+  async read(@Req() req: IdentityRequest) {
+    return this.claimsOf(req, claimsTenant(req));
+  }
+
+  @Get('tenants/:tenantId')
+  @ApiOperation({
+    summary: 'The same claims of the tenant a platform operator names',
+  })
+  @ProjectedResponse(CohortProfilesClaimsViewDto)
+  async readTenant(
     @Req() req: IdentityRequest,
-    @Query() query?: CohortProfilesClaimsQueryDto,
+    @Param('tenantId', ParseUUIDPipe) tenantId: string,
   ) {
-    const tenantId = claimsTenant(req, query?.tenant_id);
+    return this.claimsOf(req, claimsTenant(req, tenantId));
+  }
+
+  private async claimsOf(req: IdentityRequest, tenantId: string) {
     await this.access.requireTenant(
       tenantId,
       requestGrantPrincipalId(req),

@@ -128,12 +128,21 @@ assert.ok(
 // 2), own profile and capability reads +2, progression policy rows +4 (pending
 // registration). Non-catalogued 2751 -> 2748: the assessment read and the two
 // shell reads are now typed.
-const NON_CATALOGUED_BINDINGS = 2748;
-const GENERIC_SYNC_BINDINGS = 5;
 // The two school capability grant routes (dev e686d7eb19) are typed: 171 -> 173.
 // Wiring wave a2 adds eight typed bindings: 173 -> 181 (measured at integration 3).
 // Pull request 983 unmounts the signal inventory draft route: 181 -> 180 (measured).
-const TYPED_CATALOGUE_BINDINGS = 180;
+// Ledger BM-217, measured on the built artifact of dev: typed 158 -> 171. Three
+// approver naming routes (pull request 965), two school capability routes (1003)
+// and eight wave a2 routes, university programmes and participation definitions
+// (1033). Non-catalogued, generic sync and probes are unchanged.
+// Then 171 -> 187: the sixteen wave c1 routes (pull request 1071).
+// Integration 6 (pull requests 983 and 1070, derived legacy rows), measured on the built artifact of
+// the joined tree: typed 187 -> 192; non-catalogued 2751 -> 2750. Generic sync and probes unchanged.
+// Integration 7 (integrations 3 and 6, staff admission, derived terms retire),
+// measured on the built artifact of the joined tree: non-catalogued 2748, typed 198.
+const NON_CATALOGUED_BINDINGS = 2748;
+const GENERIC_SYNC_BINDINGS = 5;
+const TYPED_CATALOGUE_BINDINGS = 198;
 const PROBE_BINDINGS = 2;
 
 /** Placeholder environment (scripts/check-openapi-freshness.mjs), production. */

@@ -1,5 +1,5 @@
 -- Feature 30 FR-074 / FR-075: who owns a tenant. The authority source admits a
--- TENANT_OWNER capability only for the person this record names (FR-042).
+-- TENANT_OWNER capability only for the person this record names (FR-090).
 --   * one live record per tenant;
 --   * backend only: RLS on, a deny-all policy, nothing for anon/authenticated,
 --     SELECT and INSERT for service_role, so nothing changes or ends a record

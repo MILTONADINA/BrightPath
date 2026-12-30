@@ -48,17 +48,11 @@ export async function signUpSchool(prisma: PrismaService) {
     prisma,
     new OrganizationOnboardingService(prisma),
   ).initializeOrganization(dto, person, email, name);
-  // The directory row the invitation and import paths write for an
-  // administrator. Organization sign-up writes none, and the audit log's actor
-  // column references it.
-  await prisma.public_users.create({
-    data: {
-      id: person,
-      tenant_id: made.tenant_id,
-      email,
-      first_name: 'Fixture',
-      last_name: 'Administrator',
-    },
+  // The directory row of the founder. Sign-up writes it (feature 30 FR-075);
+  // the fixture only gives it the name the school tests read.
+  await prisma.public_users.update({
+    where: { id: person },
+    data: { first_name: 'Fixture', last_name: 'Administrator' },
   });
   return { person, tenant: made.tenant_id, school: made.organization_id };
 }

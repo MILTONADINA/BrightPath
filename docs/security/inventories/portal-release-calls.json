@@ -11,13 +11,13 @@
     "docs/security/inventories/portal-release-calls.allow.json"
   ],
   "enabled_requirement_count": 55,
-  "catalogue_entry_count": 215,
+  "catalogue_entry_count": 216,
   "counts": {
-    "OK": 93,
-    "UNCATALOGUED": 4470,
-    "NOT-ENABLED": 649
+    "OK": 89,
+    "UNCATALOGUED": 4472,
+    "NOT-ENABLED": 653
   },
-  "failures": 5119,
+  "failures": 5125,
   "screens": [
     {
       "route": "/teacher/home",
@@ -292,7 +292,7 @@
         "BP-SESSION-REVOKE-001"
       ],
       "reason": "List A rows 9,13,14: administrator staff grant management and staff exit.",
-      "call_sites": 18
+      "call_sites": 19
     },
     {
       "route": "/principal/access/grants",
@@ -35868,14 +35868,56 @@
       "requirement_id": null,
       "enabled_in_profile": false,
       "verdict": "UNCATALOGUED",
-      "location": "apps/portal/src/components/admin/EditUserRoleDialog.tsx:66",
+      "location": "apps/portal/src/components/admin/EditUserRoleDialog.tsx:73",
       "column": 44,
       "source_path": "/user-roles/{*}/account",
       "expression": "backendApi.put(`/user-roles/${user.id}/account`, {",
       "import_chain": [
         "apps/portal/src/routes/admin.routes.tsx:35",
         "apps/portal/src/pages/admin/UsersRoles.tsx:41",
-        "apps/portal/src/components/admin/EditUserRoleDialog.tsx:38"
+        "apps/portal/src/components/admin/EditUserRoleDialog.tsx:45"
+      ],
+      "allowlist_reason": null
+    },
+    {
+      "screen": "UsersRoles",
+      "route": "/admin/users-roles",
+      "operation": "UserRolesController_listAssignableRoles",
+      "binding": "GET /api/v1/user-roles/all",
+      "catalogue_id": null,
+      "requirement_id": null,
+      "enabled_in_profile": false,
+      "verdict": "UNCATALOGUED",
+      "location": "apps/portal/src/components/admin/useEditUserRoleTicks.ts:25",
+      "column": 30,
+      "source_path": "/user-roles/{*}",
+      "expression": "backendApi.get(`/user-roles/${user?.id}`)",
+      "import_chain": [
+        "apps/portal/src/routes/admin.routes.tsx:35",
+        "apps/portal/src/pages/admin/UsersRoles.tsx:41",
+        "apps/portal/src/components/admin/EditUserRoleDialog.tsx:45",
+        "apps/portal/src/components/admin/useEditUserRoleTicks.ts:14"
+      ],
+      "allowlist_reason": null
+    },
+    {
+      "screen": "UsersRoles",
+      "route": "/admin/users-roles",
+      "operation": "UserRolesController_listRoles",
+      "binding": "GET /api/v1/user-roles/:id",
+      "catalogue_id": null,
+      "requirement_id": null,
+      "enabled_in_profile": false,
+      "verdict": "UNCATALOGUED",
+      "location": "apps/portal/src/components/admin/useEditUserRoleTicks.ts:25",
+      "column": 30,
+      "source_path": "/user-roles/{*}",
+      "expression": "backendApi.get(`/user-roles/${user?.id}`)",
+      "import_chain": [
+        "apps/portal/src/routes/admin.routes.tsx:35",
+        "apps/portal/src/pages/admin/UsersRoles.tsx:41",
+        "apps/portal/src/components/admin/EditUserRoleDialog.tsx:45",
+        "apps/portal/src/components/admin/useEditUserRoleTicks.ts:14"
       ],
       "allowlist_reason": null
     },
@@ -66751,9 +66793,9 @@
       "operation": "AssessmentsReadController_findOne",
       "binding": "GET /api/v1/assessments/:id",
       "catalogue_id": "assessments.assessment.read",
-      "requirement_id": "BP-GRADE-DRAFT-001",
-      "enabled_in_profile": true,
-      "verdict": "OK",
+      "requirement_id": "BP-ASSESSMENT-READ-001",
+      "enabled_in_profile": false,
+      "verdict": "NOT-ENABLED",
       "location": "apps/portal/src/lib/api/grades/assessments.ts:39",
       "column": 26,
       "source_path": "/assessments/{*}",
@@ -68528,9 +68570,9 @@
       "operation": "AssessmentsReadController_findOne",
       "binding": "GET /api/v1/assessments/:id",
       "catalogue_id": "assessments.assessment.read",
-      "requirement_id": "BP-GRADE-DRAFT-001",
-      "enabled_in_profile": true,
-      "verdict": "OK",
+      "requirement_id": "BP-ASSESSMENT-READ-001",
+      "enabled_in_profile": false,
+      "verdict": "NOT-ENABLED",
       "location": "apps/portal/src/lib/api/grades/assessments.ts:39",
       "column": 26,
       "source_path": "/assessments/{*}",
@@ -70105,9 +70147,9 @@
       "operation": "AssessmentsReadController_findOne",
       "binding": "GET /api/v1/assessments/:id",
       "catalogue_id": "assessments.assessment.read",
-      "requirement_id": "BP-GRADE-DRAFT-001",
-      "enabled_in_profile": true,
-      "verdict": "OK",
+      "requirement_id": "BP-ASSESSMENT-READ-001",
+      "enabled_in_profile": false,
+      "verdict": "NOT-ENABLED",
       "location": "apps/portal/src/lib/api/grades/assessments.ts:39",
       "column": 26,
       "source_path": "/assessments/{*}",
@@ -118963,9 +119005,9 @@
       "operation": "AssessmentsReadController_findOne",
       "binding": "GET /api/v1/assessments/:id",
       "catalogue_id": "assessments.assessment.read",
-      "requirement_id": "BP-GRADE-DRAFT-001",
-      "enabled_in_profile": true,
-      "verdict": "OK",
+      "requirement_id": "BP-ASSESSMENT-READ-001",
+      "enabled_in_profile": false,
+      "verdict": "NOT-ENABLED",
       "location": "apps/portal/src/lib/api/grades/assessments.ts:39",
       "column": 26,
       "source_path": "/assessments/{*}",

@@ -66,8 +66,12 @@ describe('US-39.3 only individually declared operations can be executed', () => 
       (e) => e.deny_only === true,
     );
     // Named, not counted: a row turning deny-only, or ceasing to be, shows which.
-    // The two drafts stay disabled until they have execution definitions.
+    // The two drafts and the named-tenant claims read stay disabled until they
+    // have execution definitions.
     expect(retained.map((e) => e.catalogue_operation_id).sort()).toEqual([
+      // Feature 30 FR-052, ledger BM-237; supervisor ruling 2026-12-23, owner
+      // confirms before main; merge-receipts/verifier-983-reds-fix.json.
+      'profile.claims.tenant_read',
       'profile.locale.evidence_submit',
       'release.control.activate_manifest',
       'release.control.admit_manifest',

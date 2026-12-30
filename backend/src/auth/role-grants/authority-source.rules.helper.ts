@@ -1,4 +1,4 @@
-/** Feature 30 FR-041 / FR-042: the school-named and tenant-owner rules. */
+/** Feature 30 FR-089 / FR-090: the school-named and tenant-owner rules. */
 import type {
   SchoolNomination,
   TenantOwnerRecord,

@@ -156,7 +156,9 @@ export function ac0642(makeDriver: DriverFactory): Promise<void> {
         subject_id: SUBJECT_X,
       }),
     );
-    expect(codeOf(foreign)).toBe(ErrorCode.QUIZ_ANCHOR_INVALID);
+    // Feature 71 FR-010: the capability is asked at the anchor's school, where
+    // they hold none, so the refusal is the authority one.
+    expect(codeOf(foreign)).toBe(ErrorCode.QUIZ_AUTHORITY_DENIED);
     // Then every request is rejected before any quiz row exists and no attempt is allocated.
     expect(world.rows('lms_quizzes')).toHaveLength(0);
     expect(world.rows('lms_quiz_audit_events')).toHaveLength(0);

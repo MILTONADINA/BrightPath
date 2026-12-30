@@ -20,8 +20,10 @@ import request from 'supertest';
 import { AuditService } from '../audit/audit.service';
 import { requestSnapshotReads } from '../auth/request-snapshot-prisma.spec-helper';
 import { SupabaseGuard } from '../auth/supabase.guard';
+import { ResponseInterceptor } from '../common/interceptors/response.interceptor';
 import { PrismaModule } from '../prisma/prisma.module';
 import { PrismaService } from '../prisma/prisma.service';
+import type { AssignSupervisorDto } from './dto/university-research-supervisor.dto';
 import { supervisionVerdict } from './research-supervisor-facts.helper';
 import { UniversityModule } from './university.module';
 
@@ -256,6 +258,7 @@ async function start(capabilities: string[], session: object = {}) {
       transform: true,
     }),
   );
+  app.useGlobalInterceptors(new ResponseInterceptor());
   await app.init();
 }
 
@@ -270,9 +273,17 @@ const conflicts = (staff = STAFF) =>
   `/university/research/staff/${staff}/conflicts`;
 const PHD = { code: 'PHD', valid_from: '2026-01-01T00:00:00.000Z' };
 
+const assignment: AssignSupervisorDto = {
+  intent_id: '33333333-3333-4333-8333-333333333333',
+  supervisor_id: STAFF,
+  role: 'supervisor',
+  proposal_version: 1,
+  reason: 'assignment under test',
+};
+
 const verdict = () =>
   supervisionVerdict(
-    db as unknown as Prisma.TransactionClient,
+    app.get<Prisma.TransactionClient>(PrismaService),
     TENANT,
     {
       id: 'project-1',
@@ -283,7 +294,7 @@ const verdict = () =>
       proposalVersion: 1,
       programId: 'programme-1',
     },
-    { supervisor_id: STAFF, role: 'supervisor', proposal_version: 1 } as never,
+    assignment,
     Date.now(),
   );
 
@@ -295,14 +306,14 @@ describe('supervisor qualifications (FR-026)', () => {
       code: 'SUPERVISOR_NOT_ELIGIBLE',
     });
     const created = await http().post(qualifications()).send(PHD).expect(201);
-    expect(created.body).toMatchObject({
+    expect(created.body.data).toMatchObject({
       code: 'PHD',
       staff_id: STAFF,
       organization_id: SCHOOL,
       valid_to: null,
     });
     const listed = await http().get(qualifications()).expect(200);
-    expect(listed.body.data).toHaveLength(1);
+    expect(listed.body.data.data).toHaveLength(1);
     await expect(verdict()).resolves.toMatchObject({ ok: true });
     expect(db.audit_logs.rows).toHaveLength(1);
     expect(db.user_roles.rows).toHaveLength(0);
@@ -312,19 +323,19 @@ describe('supervisor qualifications (FR-026)', () => {
     await start([MANAGE]);
     const first = await http().post(qualifications()).send(PHD).expect(201);
     const again = await http().post(qualifications()).send(PHD).expect(201);
-    expect(again.body.id).toBe(first.body.id);
+    expect(again.body.data.id).toBe(first.body.data.id);
     expect(db.staff_research_qualifications.rows).toHaveLength(1);
     expect(db.audit_logs.rows).toHaveLength(1);
   });
 
   it('AS-RQ2 ends once, and the verdict then refuses', async () => {
     await start([MANAGE]);
-    const { body } = await http().post(qualifications()).send(PHD).expect(201);
-    const url = `${qualifications()}/${body.id}/end`;
+    const created = await http().post(qualifications()).send(PHD).expect(201);
+    const url = `${qualifications()}/${created.body.data.id}/end`;
     const ended = await http().post(url).expect(200);
     const again = await http().post(url).expect(200);
-    expect(ended.body.valid_to).not.toBeNull();
-    expect(again.body.valid_to).toBe(ended.body.valid_to);
+    expect(ended.body.data.valid_to).not.toBeNull();
+    expect(again.body.data.valid_to).toBe(ended.body.data.valid_to);
     expect(db.audit_logs.rows).toHaveLength(2);
     await expect(verdict()).resolves.toMatchObject({
       ok: false,
@@ -403,9 +414,9 @@ describe('supervisor conflict declarations (FR-027)', () => {
       .post(conflicts())
       .send({ person_id: STUDENT })
       .expect(201);
-    expect(again.body.id).toBe(first.body.id);
+    expect(again.body.data.id).toBe(first.body.data.id);
     const listed = await http().get(conflicts()).expect(200);
-    expect(listed.body.data).toEqual([
+    expect(listed.body.data.data).toEqual([
       expect.objectContaining({ person_id: STUDENT, staff_id: STAFF }),
     ]);
     expect(db.audit_logs.rows).toHaveLength(2);

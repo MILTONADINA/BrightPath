@@ -25,6 +25,14 @@ export class EnrolmentExitView {
   @ApiProperty({ format: 'uuid' })
   enrolment_id!: string;
 
+  @ApiPropertyOptional({
+    type: String,
+    format: 'date',
+    description:
+      'The civil day the membership ended; present when a membership was withdrawn',
+  })
+  ended_on?: string;
+
   @ApiProperty({ format: 'date-time' })
   effective_at!: string;
 

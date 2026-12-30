@@ -233,10 +233,12 @@ describe.each(ROUTES)(
         () => {
           const prisma = holding(capability);
           prisma.access_grant_revocations.rows.push(
-            ...prisma.access_grants.rows.map((row) => ({
-              tenant_id: TENANT,
-              grant_id: row.id,
-            })),
+            ...prisma.access_grants.rows
+              .filter((row) => row.role === null)
+              .map((row) => ({
+                tenant_id: TENANT,
+                grant_id: row.id,
+              })),
           );
           return prisma;
         },

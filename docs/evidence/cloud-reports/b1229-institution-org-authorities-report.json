@@ -1,6 +1,6 @@
 {
   "verdict": "PARTIAL",
-  "summary": "The organization-module authority routes (network report, staff assignment, composition and dispatch, merchant binding) admit a stored named school grant and no role label. The portal way-in is not built: GET /me/capabilities emits no id for these routes and the catalogue rows that would are outside this piece.",
+  "summary": "The organization-module authority routes (network report, staff assignment, composition and dispatch, merchant binding) admit a stored named school grant and no role label. The portal way-in is not built: the menu test support and the BP-* rule do not cover these ids without a generator and generated-file change.",
   "base": {
     "branch_point": "551def0f0a",
     "merged_dev": "608fe21afb",
@@ -12,8 +12,8 @@
       "points": {
         "1_real_route": "holds for all ten routes over HTTP",
         "2_stored_holder": "holds: real RolesGuard, reader and services over stored access_grants rows in an in-memory database; only SupabaseGuard is stubbed",
-        "3_screen_ids": "does not hold: no BP-* id is emitted for these routes",
-        "4_product_chain": "not proven: the catalogue now lists the ids the school grant route accepts, but no test issues a grant through that route",
+        "3_screen_ids": "does not hold: the screens ask for no id. On a non-restricted staging stack GET /me/capabilities does publish the ten institution-model.* ids to a holder at the acting school (ux-journeys/staging-release-catalogue.adapter.ts), but they are not BP-* ids",
+        "4_product_chain": "not proven by test: by reading, the school grant route accepts any catalogued id (school-capability-grants.authority.helper.ts), but no test issues one of these through it",
         "5_way_in": "does not hold: the three screens have routes but no menu entry or link",
         "6_record_produced": "not proven end to end; every merchant proposal is still refused (no admitted provider operation), so no binding can be produced to approve, revoke or list"
       }
@@ -127,7 +127,9 @@
   ],
   "join_steps": [
     "Add the ten institution-model.* rows to docs/product/owner-decisions/OWNER-GRANT-001-PROVISIONAL-20261223.md.",
-    "Way-in: publish release operation rows for the ten routes (they remain in backend/release-catalogue-unmapped.baseline) under a requirement the release selectors treat correctly; then bind /organization/network/reports, /organization/network/staff-assignments and /organization/network/merchant-bindings in apps/portal/src/components/navigation/capability-projection/navOperationBindings.ts and add their menu entries. There is no portal screen for communication compositions."
+    "Way-in (1): decide whether a screen may ask for institution-model.* ids, or publish release rows with BP-* ids for the ten routes (they remain in backend/release-catalogue-unmapped.baseline).",
+    "Way-in (2), if the named ids are accepted: add backend/src/auth/role-grants/school-capability.catalogue.ts ids to the sources of scripts/generate-portal-capability-ids.mjs and regenerate apps/portal/src/tests/support/capability-ids.generated.json; FR-010.everyBoundScreenEntry.test.tsx drops any id not in that file.",
+    "Way-in (3): in apps/portal/src/components/navigation/capability-projection/navOperationBindings.ts bind '/organization/network/reports' to 'institution-model.network-report.read', '/organization/network/staff-assignments' to 'institution-model.staff-assignment.read', '/organization/network/merchant-bindings' to 'institution-model.merchant-binding.read'; add the three entries to BOUND_SCREENS in apps/portal/src/hooks/useRoleNavigation/nav-bound-screens.ts. There is no portal screen for communication compositions."
   ],
   "owner_questions": [
     {
@@ -137,6 +139,10 @@
     {
       "question": "Which provider operation is admitted for merchant bindings?",
       "default_taken": "None; every proposal is still refused."
+    },
+    {
+      "question": "May a compose grant carry a second-factor condition?",
+      "default_taken": "Dispatch rechecks the author without a proven factor, so such an author grant refuses the dispatch with a step-up code the dispatcher cannot satisfy. It fails closed."
     }
   ],
   "missing_bindings": [
@@ -152,15 +158,17 @@
     "393d69869a feat",
     "9f0acb780a test: existing specs",
     "9e1d6c4bea merge origin/dev",
-    "70dac18f02 style"
+    "70dac18f02 style",
+    "test: revoke only the named grant; report update"
   ],
   "checks": {
     "spec_tests": [
       "organization-authority-named-grants.route.spec.ts: Tests: 64 passed, 64 total",
       "feature 62 authority and related specs (24 suites, one command): all but two suites passed (397 passed); the two, failing to parse after an edit, were fixed and rerun with their neighbours: Tests: 134 passed, 134 total",
-      "three school-capability catalogue and reader specs: Tests: 94 passed, 94 total"
+      "three school-capability catalogue and reader specs: Tests: 94 passed, 94 total",
+      "after tightening the revoked case to the named grant only: route spec with staging-release-catalogue.adapter.spec.ts and named-capability-projection.FR-009a.spec.ts: Test Suites: 3 passed; Tests: 82 passed, 82 total"
     ],
-    "tsc": "backend tsc --noEmit --incremental false: exit 0",
+    "tsc": "backend tsc --noEmit --incremental false: exit 0 (run unpiped)",
     "gate_36": "PASS: 673 Flutter test files — 0 orphans",
     "gate_43": "PASS",
     "gate_44": "PASS",

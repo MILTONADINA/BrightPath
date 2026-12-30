@@ -74,7 +74,11 @@ export class FinanceSettlementsService {
       this.prisma.$transaction(async (tx) => {
         await fenceFinanceEffect(tx, p);
         await assertLearnerInLeaf(tx, p, dto.student_id);
-        await assertPayerForLearner(tx, p, dto.student_id, dto.payer_ref);
+        // PAYER-TEXT-1: a text payer names nobody; only the legacy
+        // guardian reference has a relationship to prove.
+        if (dto.payer_ref !== undefined) {
+          await assertPayerForLearner(tx, p, dto.student_id, dto.payer_ref);
+        }
         if (dto.proposed_obligation_id) {
           await assertObligationMatches(
             tx,
@@ -97,7 +101,8 @@ export class FinanceSettlementsService {
             reference_namespace: dto.reference_namespace,
             reference: dto.reference,
             student_id: dto.student_id,
-            payer_ref: dto.payer_ref,
+            payer_ref: dto.payer_ref ?? null,
+            payer_text: dto.payer_text ?? null,
             captured_on: new Date(`${dto.captured_on}T00:00:00.000Z`),
             amount_minor: amountMinor,
             currency: dto.currency,
@@ -155,6 +160,7 @@ export class FinanceSettlementsService {
       reference: row.reference,
       student_id: row.student_id,
       payer_ref: row.payer_ref,
+      payer_text: row.payer_text,
       captured_on: row.captured_on.toISOString().slice(0, 10),
       money: ledgerMoney(row.amount_minor, row.currency),
       proposed_obligation_id: row.proposed_obligation_id,

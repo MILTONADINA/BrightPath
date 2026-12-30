@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { useFinanceExport, useStatementGeneration } from "@/hooks/useFinanceExport";
 import { ReportExportDialog } from "@/components/finance/ReportExportDialog";
 import { StatementDialog } from "@/components/finance/StatementDialog";
+import { RecordPaymentLink } from "./RecordPaymentLink";
 import { ReportCards } from "@/components/finance/ReportCards";
 
 const FinanceReports = () => {
@@ -96,6 +97,7 @@ const FinanceReports = () => {
       />
 
       <StatementDialog
+        studentAction={selectedStudent ? <RecordPaymentLink studentId={selectedStudent} /> : null}
         open={showStatementDialog}
         onOpenChange={setShowStatementDialog}
         students={students}

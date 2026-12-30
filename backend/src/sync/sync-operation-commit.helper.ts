@@ -10,6 +10,7 @@ import { conflictContractFor } from './sync-operation-conflict-contract';
 import { ValidatedOperation } from './sync-operation-validate.helper';
 import {
   assertBaseCurrentAgainst,
+  assertDeleteBaseIsStoredVersion,
   readRecordUpdatedAt,
 } from './sync-operation-base.helper';
 import { assertOperationTargetInScope } from './sync-operation-school.helper';
@@ -106,6 +107,13 @@ export async function commitOperation(
         dto.base_version,
         true, // FR-032: a delete follows the update rule
       );
+      if (descriptor.action === 'delete') {
+        assertDeleteBaseIsStoredVersion(
+          serverUpdatedAt,
+          dto.record_id,
+          dto.base_version,
+        );
+      }
       if (!(await claimOperationIntent(tx, tenantId, dto, author))) {
         throw new DomainException(
           ErrorCode.SYNC_INTENT_CONFLICT,

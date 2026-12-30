@@ -1,0 +1,11 @@
+{
+ "verdict": "FIX",
+ "head": "c8122da1218875c976a704eda56d527e7ed9bd2b",
+ "status": "INTERIM: pushed at the first HIGH finding; gates still being run",
+ "findings": [
+  {
+   "severity": "HIGH",
+   "title": "The typed-column move breaks two of the price list's money proof suites: platform-price-list-repair 10/31 pass (dev 31/31), platform-price-list-persistence 0/26 pass (dev 26/26); both still write the dropped payload columns"
+  }
+ ]
+}

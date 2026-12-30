@@ -6845,9 +6845,12 @@ function platformPlanEntries(): CatalogueEntry[] {
       ...(writes ? ['intent-idempotency'] : []),
       'manifest-admission',
     ],
-    audit_policy: writes
-      ? 'mutation-logged-and-denial-audited'
-      : 'denial-audited-no-payload',
+    // Global plan catalogue writes reach the service log only (no tenant).
+    audit_policy: !writes
+      ? 'read-not-audited'
+      : suffix.startsWith('instance.')
+        ? 'mutation-audit-log'
+        : 'mutation-service-log-only',
     signals: [DENIAL_SIGNAL],
     recovery_path: writes ? 'repeat the same request' : 'repeat the read',
     purpose: `platform operator ${suffix.replaceAll('.', ' ')}`,

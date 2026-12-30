@@ -1,6 +1,6 @@
 {
   "verdict": "PARTIAL",
-  "head": "18899566e31f9de09755ea76a314f428f324cf66",
+  "head": "9ab274a7919536e4aa7ce516f553737df6a26325",
   "built": [
     "J118",
     "J119",
@@ -19,23 +19,25 @@
     "J128 drafting: the stored school capability privacy.erasure.approve; publish and lift: named approver privacy.legal_hold. No new authority built"
   ],
   "screens": {
-    "/admin/admissions-policies": "J118 J119 J120 J121",
-    "/admin/legal-holds": "J128",
-    "/platform-admin/jurisdiction-profiles": "J127",
-    "/platform-admin/profile-cells": "J124"
+    "/admin/role-grants/admissions-policies": "J118 J119 J120 J121",
+    "/admin/role-grants/legal-holds": "J128",
+    "/platform-admin/signals/jurisdiction-profiles": "J127",
+    "/platform-admin/signals/profile-cells": "J124"
   },
   "way_in": {
-    "school": "buttons on People, School access (/admin/role-grants, menu entry gated on BP-GRANT-REVOKE-001)",
-    "platform": "buttons on Operational signals (/platform-admin/signals, menu entry gated on BP-OPS-SIGNAL-001)"
+    "school": "Buttons on People, School access (/admin/role-grants). The two screens are its child paths, so RBACRoute opens them for the same people: roles admin, school_admin, school_administrator (hooks/useCapabilities/roles-admin.ts), or a live BP-GRANT-REVOKE-001 grant (grantRouting.ts routeAdmittedByGrant). No allowlist or binding was changed.",
+    "platform": "Buttons on Operational signals (/platform-admin/signals), child paths of it: platform_admin role, or a live BP-OPS-SIGNAL-001 grant.",
+    "release_build": "The four paths are not in release/enabled-screens (not edited), so a release build shows no button and does not open them. Development and test builds do."
   },
   "missing": {
     "all": [
       "No menu entry of their own: admission is a named-approver record or an operator grant, and GET /me/capabilities emits no BP id for these operations.",
-      "A named person who cannot open School access (or an operator who cannot open Operational signals) has no way in.",
+      "A named person who is not one of the people in way_in.school (for example a principal) cannot open the school screens; an operator without platform_admin or BP-OPS-SIGNAL-001 cannot open the platform ones.",
       "No test was written and no screen was run against a backend or in a browser. The brief asks for type checks only.",
       "No release-catalogue row or pending requirement id was added for the J118-J121, J124 routes.",
       "The portal has no screen to nominate a named approver (POST /access/schools/{organizationId}/approvers).",
-      "A person who is not named sees 'Could not load. Try again.' where the refusal code is not one the admissions error reader calls denied."
+      "A person who is not named sees 'Could not load. Try again.' where the refusal code is not one the admissions error reader calls denied.",
+      "Writes carry @RequireMfaProof and the forms do not run step-up. On a 403 MFA_REQUIRED the API client sends the person to the MFA page (lib/api/backend-api-client.ts:25-47) and typed input is lost; which refusal code these routes answer was not checked."
     ],
     "J120": "No published list of programmes or periods, so the first capacity value of a pair cannot be chosen; the choices come from the records on the current page.",
     "J121": "Lead-policy backend repair BM-294 and the applicability cells belong to the admissions-finish brief; not touched.",
@@ -54,7 +56,7 @@
   ],
   "questions": [
     "The rules file forbids changing generated files, yet the portal may call only published operations. I ran the pinned generators (openapi.json, operation catalogue, shared TypeScript projection) in their own commit edba06e4f0, as other b1229 builders did. Revert that commit if it was not wanted; the screens then call unpublished paths.",
-    "Should these screens get their own menu entries, and on which capability id? Default: no new id, links from two mounted screens."
+    "Should these screens get their own menu entries, and on which capability id, so that a named person without School access can reach them? Default: no new id and no allowlist change."
   ],
   "changed_assertions": [],
   "merge_choices": [
@@ -66,7 +68,11 @@
     "backend_tsc": "exit 0 after both merges",
     "existing_specs_run": "cohort-profiles pages, role-grants pages and g58: Test Files 11 passed (11), Tests 90 passed (90)",
     "unbounded_queries": "PASS: 8791 backend files, 1821 findMany calls, zero unbounded",
-    "god_files": "PASS: 8399 source files scanned with four per-tree floors"
+    "god_files": "PASS: 8401 source files scanned with four per-tree floors",
+    "eslint": "governed-policies, its routes file, RoleGrantsPage, SignalDashboard: no output (clean)",
+    "prettier": "new files formatted; routes/index.tsx and SignalDashboard.tsx were not rewritten",
+    "openapi_paths": "against the merge before edba06e4f0: no path+method vanished, 35 added",
+    "generators": "operation catalogue --check and shared projection --check pass"
   },
   "migration_numbers_needed": 0
 }

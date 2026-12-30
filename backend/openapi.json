@@ -250881,6 +250881,17 @@
             "minimum": 1,
             "description": "version_no of the mark the caller saw: 1 is the stored mark, n is correction n. A stale base is refused with ATTENDANCE_CORRECTION_CONFLICT."
           },
+          "base_status": {
+            "type": "string",
+            "enum": [
+              "present",
+              "absent",
+              "late",
+              "excused",
+              "half_day"
+            ],
+            "description": "The mark the caller saw at base_version_no. A correction of another mark is refused with ATTENDANCE_CORRECTION_CONFLICT."
+          },
           "status": {
             "type": "string",
             "enum": [
@@ -250901,6 +250912,7 @@
           "intent_id",
           "student_id",
           "base_version_no",
+          "base_status",
           "status",
           "reason"
         ]

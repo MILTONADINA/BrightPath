@@ -15,6 +15,7 @@ part 'correct_register_mark_dto.g.dart';
 /// * [intentId] - Client intent; a replay returns the same version
 /// * [studentId]
 /// * [baseVersionNo] - version_no of the mark the caller saw: 1 is the stored mark, n is correction n. A stale base is refused with ATTENDANCE_CORRECTION_CONFLICT.
+/// * [baseStatus] - The mark the caller saw at base_version_no. A correction of another mark is refused with ATTENDANCE_CORRECTION_CONFLICT.
 /// * [status]
 /// * [reason]
 @BuiltValue()
@@ -30,6 +31,11 @@ abstract class CorrectRegisterMarkDto
   /// version_no of the mark the caller saw: 1 is the stored mark, n is correction n. A stale base is refused with ATTENDANCE_CORRECTION_CONFLICT.
   @BuiltValueField(wireName: r'base_version_no')
   num get baseVersionNo;
+
+  /// The mark the caller saw at base_version_no. A correction of another mark is refused with ATTENDANCE_CORRECTION_CONFLICT.
+  @BuiltValueField(wireName: r'base_status')
+  CorrectRegisterMarkDtoBaseStatusEnum get baseStatus;
+  // enum baseStatusEnum {  present,  absent,  late,  excused,  half_day,  };
 
   @BuiltValueField(wireName: r'status')
   CorrectRegisterMarkDtoStatusEnum get status;
@@ -82,6 +88,11 @@ class _$CorrectRegisterMarkDtoSerializer
     yield serializers.serialize(
       object.baseVersionNo,
       specifiedType: const FullType(num),
+    );
+    yield r'base_status';
+    yield serializers.serialize(
+      object.baseStatus,
+      specifiedType: const FullType(CorrectRegisterMarkDtoBaseStatusEnum),
     );
     yield r'status';
     yield serializers.serialize(
@@ -139,6 +150,13 @@ class _$CorrectRegisterMarkDtoSerializer
           ) as num;
           result.baseVersionNo = valueDes;
           break;
+        case r'base_status':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(CorrectRegisterMarkDtoBaseStatusEnum),
+          ) as CorrectRegisterMarkDtoBaseStatusEnum;
+          result.baseStatus = valueDes;
+          break;
         case r'status':
           final valueDes = serializers.deserialize(
             value,
@@ -180,6 +198,43 @@ class _$CorrectRegisterMarkDtoSerializer
     );
     return result.build();
   }
+}
+
+class CorrectRegisterMarkDtoBaseStatusEnum extends EnumClass {
+  /// The mark the caller saw at base_version_no. A correction of another mark is refused with ATTENDANCE_CORRECTION_CONFLICT.
+  @BuiltValueEnumConst(wireName: r'present')
+  static const CorrectRegisterMarkDtoBaseStatusEnum present =
+      _$correctRegisterMarkDtoBaseStatusEnum_present;
+
+  /// The mark the caller saw at base_version_no. A correction of another mark is refused with ATTENDANCE_CORRECTION_CONFLICT.
+  @BuiltValueEnumConst(wireName: r'absent')
+  static const CorrectRegisterMarkDtoBaseStatusEnum absent =
+      _$correctRegisterMarkDtoBaseStatusEnum_absent;
+
+  /// The mark the caller saw at base_version_no. A correction of another mark is refused with ATTENDANCE_CORRECTION_CONFLICT.
+  @BuiltValueEnumConst(wireName: r'late')
+  static const CorrectRegisterMarkDtoBaseStatusEnum late_ =
+      _$correctRegisterMarkDtoBaseStatusEnum_late_;
+
+  /// The mark the caller saw at base_version_no. A correction of another mark is refused with ATTENDANCE_CORRECTION_CONFLICT.
+  @BuiltValueEnumConst(wireName: r'excused')
+  static const CorrectRegisterMarkDtoBaseStatusEnum excused =
+      _$correctRegisterMarkDtoBaseStatusEnum_excused;
+
+  /// The mark the caller saw at base_version_no. A correction of another mark is refused with ATTENDANCE_CORRECTION_CONFLICT.
+  @BuiltValueEnumConst(wireName: r'half_day')
+  static const CorrectRegisterMarkDtoBaseStatusEnum halfDay =
+      _$correctRegisterMarkDtoBaseStatusEnum_halfDay;
+
+  static Serializer<CorrectRegisterMarkDtoBaseStatusEnum> get serializer =>
+      _$correctRegisterMarkDtoBaseStatusEnumSerializer;
+
+  const CorrectRegisterMarkDtoBaseStatusEnum._(String name) : super(name);
+
+  static BuiltSet<CorrectRegisterMarkDtoBaseStatusEnum> get values =>
+      _$correctRegisterMarkDtoBaseStatusEnumValues;
+  static CorrectRegisterMarkDtoBaseStatusEnum valueOf(String name) =>
+      _$correctRegisterMarkDtoBaseStatusEnumValueOf(name);
 }
 
 class CorrectRegisterMarkDtoStatusEnum extends EnumClass {

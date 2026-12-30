@@ -41,6 +41,16 @@ export class CorrectRegisterMarkDto {
   @Min(1)
   base_version_no!: number;
 
+  // version_no alone does not move when the stored entry is edited in place
+  // (attendance-9), so the caller also names the mark it saw.
+  @ApiProperty({
+    enum: REGISTER_MARK_STATUSES,
+    description:
+      'The mark the caller saw at base_version_no. A correction of another mark is refused with ATTENDANCE_CORRECTION_CONFLICT.',
+  })
+  @IsIn(REGISTER_MARK_STATUSES)
+  base_status!: (typeof REGISTER_MARK_STATUSES)[number];
+
   @ApiProperty({ enum: REGISTER_MARK_STATUSES })
   @IsIn(REGISTER_MARK_STATUSES)
   status!: (typeof REGISTER_MARK_STATUSES)[number];

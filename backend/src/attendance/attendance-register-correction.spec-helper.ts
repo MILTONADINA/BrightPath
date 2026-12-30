@@ -2,6 +2,7 @@
 // Never imported by src. Every model applies the `where` it is sent, so a
 // tenant, school or status predicate that the code drops changes the answer.
 import { randomUUID } from 'node:crypto';
+import { isDate } from 'node:util/types';
 import { Prisma } from '@prisma/client';
 
 export type Row = Record<string, unknown>;
@@ -38,11 +39,12 @@ export const ID = {
 export const DAY_MS = 24 * 60 * 60 * 1000;
 
 function isDateOrNull(value: unknown): value is Date | null {
-  return value === null || value instanceof Date;
+  // structuredClone under jest returns another realm's Date: not instanceof.
+  return value === null || isDate(value);
 }
 
 function comparable(value: unknown): number | string {
-  return value instanceof Date ? value.getTime() : String(value);
+  return isDate(value) ? value.getTime() : String(value);
 }
 
 function same(a: unknown, b: unknown): boolean {
@@ -55,7 +57,7 @@ function isRow(value: unknown): value is Row {
 }
 
 function fieldMatches(value: unknown, condition: unknown): boolean {
-  if (!isRow(condition) || condition instanceof Date) {
+  if (!isRow(condition) || isDate(condition)) {
     return condition === null ? value == null : same(value, condition);
   }
   return Object.entries(condition).every(([op, want]) => {
@@ -93,6 +95,9 @@ const UNIQUE: Record<string, string[][]> = {
 interface Query {
   where?: Row;
   data?: Row;
+  take?: number;
+  create?: Row;
+  update?: Row;
   orderBy?: Record<string, 'asc' | 'desc'>;
   include?: Row;
 }
@@ -166,6 +171,17 @@ function seed(): Record<string, Row[]> {
       },
     ],
     class_sections: [],
+    students: [{ id: ID.STUDENT, tenant_id: ID.TENANT, deleted_at: null }],
+    student_enrollments: [
+      {
+        student_id: ID.STUDENT,
+        tenant_id: ID.TENANT,
+        class_sections: { class_id: ID.CLASS, tenant_id: ID.TENANT },
+        enrollment_date: new Date('2020-01-01'),
+        completion_date: null,
+        deleted_at: null,
+      },
+    ],
     class_subjects: [
       {
         id: 'head-subject',
@@ -226,7 +242,7 @@ export function correctionWorld() {
   const rowsOf = (name: string) => tables[name];
 
   function model(name: string) {
-    const find = ({ where, orderBy, include }: Query) => {
+    const find = ({ where, orderBy, include, take }: Query) => {
       let found = rowsOf(name).filter((row) => matches(row, where));
       if (orderBy) {
         const [[key, direction]] = Object.entries(orderBy);
@@ -235,7 +251,7 @@ export function correctionWorld() {
           comparable(a[key]) > comparable(b[key]) ? sign : -sign,
         );
       }
-      return found.map((row) => {
+      return found.slice(0, take).map((row) => {
         const copy = structuredClone(row);
         if (include?.attendance_entries) {
           copy.attendance_entries = structuredClone(
@@ -274,6 +290,33 @@ export function correctionWorld() {
           );
         }
         rowsOf(name).push(row);
+        return Promise.resolve(structuredClone(row));
+      }),
+      update: jest.fn(({ where, data = {} }: Query) => {
+        const row = rowsOf(name).find((candidate) => matches(candidate, where));
+        Object.assign(
+          row as Row,
+          Object.fromEntries(
+            Object.entries(data).filter(([, value]) => value !== undefined),
+          ),
+        );
+        return Promise.resolve(structuredClone(row));
+      }),
+      // Only the entry's compound key is upserted here; as in Prisma, an
+      // undefined value leaves the column as it is.
+      upsert: jest.fn(({ where = {}, create = {}, update = {} }: Query) => {
+        const { attendance_record_id_student_id: pair, ...rest } = where;
+        const hit = rowsOf(name).find((row) =>
+          matches(row, { ...rest, ...(pair as Row) }),
+        );
+        const data = Object.fromEntries(
+          Object.entries(hit ? update : create).filter(
+            ([, value]) => value !== undefined,
+          ),
+        );
+        const row = hit ?? { id: randomUUID() };
+        Object.assign(row, data);
+        if (!hit) rowsOf(name).push(row);
         return Promise.resolve(structuredClone(row));
       }),
       updateMany: jest.fn(({ where, data = {} }: Query) => {

@@ -101,10 +101,15 @@ export class AttendanceRegisterCorrectionService {
           scope,
           dto.student_id,
         );
-        if (dto.base_version_no !== mark.versionNo) {
+        // An in-place edit changes the mark and leaves version_no, so both
+        // the version and the mark the caller saw must still be current.
+        if (
+          dto.base_version_no !== mark.versionNo ||
+          dto.base_status !== mark.status
+        ) {
           throw new DomainException(
             ErrorCode.ATTENDANCE_CORRECTION_CONFLICT,
-            'This mark was corrected since you reviewed it; reload and review',
+            'This mark changed since you reviewed it; reload and review',
             {
               current_version_no: mark.versionNo,
               current_status: mark.status,

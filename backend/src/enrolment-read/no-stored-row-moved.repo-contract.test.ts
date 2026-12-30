@@ -98,7 +98,7 @@ describe('FR-016 no stored enrolment row is moved or changed', () => {
     const before = await stored();
     expect(before.legacy).toHaveLength(3);
     expect(before.memberships).toHaveLength(3);
-    const client = new Client({ connectionString: process.env.DATABASE_URL });
+    const client = new Client({ connectionString: db.connectionString });
     await client.connect();
     for (const name of SLICE_MIGRATIONS) {
       await client.query(

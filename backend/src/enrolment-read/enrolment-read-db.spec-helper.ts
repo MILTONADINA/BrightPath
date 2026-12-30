@@ -39,12 +39,15 @@ export async function startChainDb() {
       if (line) resolve(Number(line[1]));
     });
   });
-  process.env.DATABASE_URL = `postgresql://postgres@127.0.0.1:${port}/postgres`;
+  const connectionString = `postgresql://postgres@127.0.0.1:${port}/postgres`;
+  process.env.DATABASE_URL = connectionString;
   process.env.PG_POOL_MAX = '1';
   const prisma = new PrismaService();
   await prisma.$connect();
   return {
     prisma,
+    /** For a test that needs its own `pg` client (multi-statement SQL). */
+    connectionString,
     stop: async () => {
       await prisma.$disconnect();
       child.removeAllListeners('exit');

@@ -1,0 +1,42 @@
+{
+  "verdict": "FIX",
+  "head": "15a8b56ab5",
+  "answers": {
+    "1": "One gap (VQ-1). Otherwise no path found. A roster-held capability needs a verified installed roster naming the person for that exact capability, at the recorded order, and a live profile with no tenant (backend/src/auth/role-grants/authority-source.operator.helper.ts:79; binding backend/src/auth/role-grants/role-grants.module.ts:48). The signed roster is the stored grant (FR-091): no access_grants row is asked for, and the two control reads need no step-up (backend/src/cohort-profiles/release-control.controller.ts:124, :143). Commercial offers also keep RolesGuard with PLATFORM_ADMIN (backend/src/tenancy-lifecycle/commercial-offer.controller.ts:47-48), so this branch widens no one there. The newly mounted draft route asks the grant and then the step-up (backend/src/cohort-profiles/operator-drafts.controller.ts:83). The changed code adds no tenant or school read. From reading: InstalledOperatorRosterSource.current() has no test and was not executed.",
+    "2": "No finding. The diff changes no money write. Offer price and tax rate go from validated decimal strings to Prisma.Decimal (backend/src/tenancy-lifecycle/commercial-offer.service.ts:85-86, unchanged); the change to that service adds a paging field only.",
+    "3": "No missing second person or state check found. Offer approval refuses the author and is a compare-and-set on draft (backend/src/tenancy-lifecycle/commercial-offer.service.ts:122, :129). Locale, inventory and manifest approval need a stored drafter who is someone else (backend/src/cohort-profiles/cohort-profiles-access.service.ts:79). Manifest transition checks the admitter and drafters, then the step-up (backend/src/cohort-profiles/release-control.controller.ts:105, :107). The key revocation state check is missing on the roster (VQ-1).",
+    "4": "No secret found in the diff and no check weakened by an edit; the NoOperatorRoster stand-in is replaced by a real source. The roster source takes its anchors from the boot policy alone (backend/src/auth/role-grants/operator-roster.source.ts:66-69), without the runtime key revocations the release control plane applies (VQ-1)."
+  },
+  "findings": [
+    {
+      "id": "VQ-1",
+      "severity": "MEDIUM",
+      "title": "The operator roster does not honour runtime release-key revocations (ADR-007 D-CP-7). FR-091 asks for an unrevoked OWNER_APPROVER key; only the boot policy's static revoked flag is read, while the revocation set the control plane stores (revokedKeyIds) is not. This branch makes the path live by replacing NoOperatorRoster. Fix direction: exclude the target's stored revoked key ids before the roster quorum check, refuse when that set cannot be read, and add a test.",
+      "file": "backend/src/auth/role-grants/operator-roster.source.ts:69; backend/src/auth/role-grants/authority-operator-roster.helper.ts:97; compare backend/src/release-authority/release-authority-control-document.helper.ts:205-216 and backend/src/release-authority/release-authority-revocation.helper.ts:78"
+    },
+    {
+      "id": "VQ-2",
+      "severity": "LOW",
+      "title": "The census spec has 4 red tests on this head (6 tests, 2 pass), all on pinned counts: compiledBindings 3288 to 3289, typedCatalogueBindings 217 to 229. The builder lists the pin update as a join step. The per-binding refusal assertions run before those counts and pass. In the first test, the guard-order assertions after the pin comparison did not run.",
+      "file": "backend/src/common/guards/release-operation-disabled.census.G5.5.spec.ts:251"
+    },
+    {
+      "id": "VQ-3",
+      "severity": "LOW",
+      "title": "Catalogue row text differs from code: the three offer rows do not name the PLATFORM_ADMIN role gate, and offer_approve states INTENT_ID while approve() takes no intent and relies on a state compare-and-set.",
+      "file": "backend/src/release-catalogue/release-catalogue.entries.ts (saas.catalog.offer_* rows); backend/src/tenancy-lifecycle/commercial-offer.service.ts:129"
+    },
+    {
+      "id": "VQ-4",
+      "severity": "LOW",
+      "title": "The PENDING_REGISTRATION comment cites the builder's own report and says no verifier has run. Join step: cite this report, as the catalogue-row rule asks.",
+      "file": "backend/src/release-catalogue/release-list-cites-registered-rows.repo-contract.test.ts:232-236"
+    }
+  ],
+  "not_done": [
+    "Branch tests run: census G5.5 (4 failed, 2 passed, VQ-2); operator-drafts mounting 2/2, with SupabaseGuard, the access service and the draft store stubbed, so it shows mounting and not admission; authority-sources entries 3/3; fr-007 6/6; us-39.3 25/25; release-list-cites repo-contract 46/46.",
+    "Not run: VQ-1 is from reading. No test of the installed roster source or of roster admission on a real route exists on this head (AS-R8, AS-R9-AC2 owed, as the builder says).",
+    "Not read line by line: backend/openapi.json, backend/operation-catalogue.json and the generated packages/shared file beyond their diffs; the builder's freshness claims were not re-run.",
+    "git diff origin/dev...HEAD has two merge bases. academic-publication-policy.p1-58.repo-contract.test.ts appears in it but is identical on origin/dev (61347b3ffc), so it was not reviewed."
+  ]
+}

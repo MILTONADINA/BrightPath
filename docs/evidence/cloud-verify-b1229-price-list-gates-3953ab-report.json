@@ -1,0 +1,11 @@
+{
+ "verdict": "FIX",
+ "verdict_line": "FIX (interim, verification still running): 221 backend tests in 7 suites are red on 3953ab3f45 and pass on origin/dev dfc5722320.",
+ "head": "3953ab3f4594ca6245d248d34fcbbc3e2265f64e",
+ "findings": [
+  {
+   "severity": "HIGH",
+   "title": "The six catalogue rows leave 7 backend suites (221 tests) red that pass on dev (HIGH 1 of the c8122da121 verdict, not repaired)"
+  }
+ ]
+}

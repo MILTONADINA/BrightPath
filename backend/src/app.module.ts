@@ -98,6 +98,7 @@ import { AlumniOutcomesModule } from './alumni-outcomes/alumni-outcomes.module';
 import { TertiaryModule } from './tertiary/tertiary.module';
 import { BoardingModule } from './boarding/boarding.module';
 import { DisciplinaryModule } from './disciplinary/disciplinary.module';
+import { WaveMWiringModule } from './wiring/wave-m.wiring.module';
 import { TvetModule } from './tvet/tvet.module';
 import { WaveC1WiringModule } from './wiring/wave-c1.wiring.module';
 import { ActivitiesModule } from './activities/activities.module';
@@ -314,6 +315,7 @@ import { WaveA2WiringModule } from './wiring/wave-a2.wiring.module';
     TertiaryModule,
     BoardingModule,
     DisciplinaryModule,
+    WaveMWiringModule,
     TvetModule,
     WaveC1WiringModule,
     ActivitiesModule,

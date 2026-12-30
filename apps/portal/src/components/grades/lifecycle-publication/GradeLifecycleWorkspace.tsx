@@ -19,7 +19,7 @@ import type {
   PublishedGradeRow,
 } from '@/lib/api/academic-publication/grade-publication';
 import { AppealsPanel } from './AppealsPanel';
-import { GradeHistoryPanel } from './GradeHistoryPanel';
+import { GradeHistoryPanel, type HeldGradeActs } from './GradeHistoryPanel';
 import { PublishedGradesTable } from './PublishedGradesTable';
 import { publishedGradesKey } from './PublishedGradesTable.helpers';
 
@@ -32,9 +32,11 @@ interface Props {
   /** Server-derived; true only when the signed policy has an appeal stage. */
   appealStageEnabled: boolean;
   learnerLabel?: (learnerId: string) => string;
+  /** FR-023: the acts the person holds (every act when not given). */
+  held?: HeldGradeActs;
 }
 
-export function GradeLifecycleWorkspace({ assessmentId, appealStageEnabled, learnerLabel }: Props) {
+export function GradeLifecycleWorkspace({ assessmentId, appealStageEnabled, learnerLabel, held }: Props) {
   const queryClient = useQueryClient();
   const [tab, setTab] = useState<TabKey>('published');
   const [learnerInput, setLearnerInput] = useState('');
@@ -104,6 +106,7 @@ export function GradeLifecycleWorkspace({ assessmentId, appealStageEnabled, lear
               key={learnerId}
               assessmentId={assessmentId}
               learnerId={learnerId}
+              held={held}
               onLifecycleChange={invalidatePublished}
               onAppeal={
                 appealStageEnabled

@@ -65,7 +65,13 @@ export const ACADEMIC_PUBLICATION_LIST_A: Readonly<
   'academic-publication.grade.awaiting-publication.read':
     'BP-GRADE-PUBLISH-001',
   // INV-AUTHZ-046: the publisher reads back the projection it published.
-  'academic-publication.grade.published.read': 'BP-GRADE-PUBLISH-001',
+  // FR-023 (PROVISIONAL): the corrector and the withdrawer choose the published
+  // grade there; history.read already gives them the same values.
+  'academic-publication.grade.published.read': [
+    'BP-GRADE-PUBLISH-001',
+    'BP-GRADE-CORRECT-001',
+    'BP-GRADE-WITHDRAW-001',
+  ] as const,
   'academic-publication.grade.correct': 'BP-GRADE-CORRECT-001',
   'academic-publication.grade.withdraw': 'BP-GRADE-WITHDRAW-001',
   // INV-AUTHZ-046: every duty that appends a version reads that history back.

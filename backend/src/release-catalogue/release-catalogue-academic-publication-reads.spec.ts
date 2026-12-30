@@ -56,11 +56,15 @@ describe('list A grade staff read-backs in the release operation catalogue', () 
     expect(entry.idempotency).toBe('NONE');
     expect(entry.scope_kind).toBe('TENANT_SCHOOL_RESOURCE');
     expect(validateCatalogueEntry(entry)).toEqual([]);
-    // The requirement is the one duty that admits the module operation, derived
-    // from the role-grant map so the two halves of one admission cannot drift.
+    // The row is listed against the publish duty; feature 01 FR-023 lets the
+    // corrector and the withdrawer read it too (role-grant map, pinned here).
     expect(
       academicPublicationListACapabilities(OPS.GRADE_PUBLISHED_READ),
-    ).toEqual(['BP-GRADE-PUBLISH-001']);
+    ).toEqual([
+      'BP-GRADE-PUBLISH-001',
+      'BP-GRADE-CORRECT-001',
+      'BP-GRADE-WITHDRAW-001',
+    ]);
     expect(entry.requirement_id).toBe('BP-GRADE-PUBLISH-001');
     expect(entry.acceptance_ids).toContain('BP-GRADE-PUBLISH-AC-001');
   });

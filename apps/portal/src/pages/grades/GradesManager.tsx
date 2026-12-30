@@ -87,6 +87,12 @@ function AssessmentsOverview() {
   const { data: grades, isLoading, error: gradesError } = useGrades();
   const [lifecycleAssessmentId, setLifecycleAssessmentId] = useState<string | null>(null);
   const leave = useGuardedLeave();
+  // FR-023: each act is offered on its own admitted operation.
+  const held = {
+    publish: useIsOperationAdmitted("BP-GRADE-PUBLISH-001"),
+    correct: useIsOperationAdmitted("BP-GRADE-CORRECT-001"),
+    withdraw: useIsOperationAdmitted("BP-GRADE-WITHDRAW-001"),
+  };
   // Deny by default: the Appeals tab exists only on an explicit server signal.
   const appealStageEnabled = isAppealStageEnabled(CURRENT_APPEAL_STAGE_SIGNAL);
 
@@ -183,7 +189,7 @@ function AssessmentsOverview() {
             <CardDescription>Published grades are visible to this school&apos;s authorized staff only.</CardDescription>
           </CardHeader>
           <CardContent>
-            <GradeLifecycleWorkspace key={lifecycleAssessment.id} assessmentId={lifecycleAssessment.id} appealStageEnabled={appealStageEnabled} />
+            <GradeLifecycleWorkspace key={lifecycleAssessment.id} assessmentId={lifecycleAssessment.id} appealStageEnabled={appealStageEnabled} held={held} />
           </CardContent>
         </Card>
       )}

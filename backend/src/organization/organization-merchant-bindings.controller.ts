@@ -45,8 +45,8 @@ const IDEMPOTENCY = {
 
 /**
  * FR-013 / FR-014 merchant bindings: maker proposes, a different principal
- * approves the exact reviewed digest. Deny-by-default until OWNER-GRANT-001
- * and until a provider operation is admitted.
+ * approves the exact reviewed digest. Each act needs its named school grant,
+ * and every proposal is refused until a provider operation is admitted.
  */
 @ApiTags('Organization authority')
 @ApiBearerAuth('supabase-jwt')

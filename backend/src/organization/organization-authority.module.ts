@@ -13,7 +13,7 @@ import { OrganizationStaffAssignmentsService } from './organization-staff-assign
 /**
  * Feature 62 separately authorized authorities (FR-009/010/011/013/014):
  * network reports, staff-to-leaf assignments, communication composition and
- * dispatch, merchant bindings. Every operation is deny-by-default
+ * dispatch, merchant bindings. Every operation needs its named school grant
  * (institution-model-authority.capabilities.ts). The sandbox adapter is the
  * only provider path; no live provider is wired.
  */

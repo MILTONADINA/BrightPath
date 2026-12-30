@@ -13,15 +13,16 @@
   ],
   "criteria": [
     "Prior verdict (914c6b, FIX): its findings list was empty. Its one ground (mark-review cases admit by a seeded role label) is ruled debt that dev already carries (join brief; BM-202). Both specs now say NOT_PROVEN in title and comment, no assertion changed: backend/src/hod/review-row-school.FR-073.spec.ts:48-50, backend/src/departments/moved-department-marks.FR-073.spec.ts:42-44. No other tracked file outside the cloud reports names either spec. The review routes are still label-gated (follow_ups).",
-    "Change since 914c6b: that retitle and two merges of dev. The only hand resolution is backend/src/auth/role-grants/named-grant-route.spec-helper.ts (branch side kept). One copy exists, the nine importers are the nine the joiner names, and both dev-side zero-role specs equal the merge base's and are in the folder run with no failure.",
+    "Change since 914c6b: that retitle and two merges of dev. The only hand resolution is backend/src/auth/role-grants/named-grant-route.spec-helper.ts (branch side kept). One copy exists, the nine importers are the nine the joiner names, and both dev-side zero-role specs are textually equal to the merge base's and pass with the branch's helper (their deny cases were not read one by one against its stricter `not`).",
     "No tenant or school boundary crossed, no permission or sign-in check weaker than dev: none found. Stored grants wired: backend/src/communication/communication.module.ts:142. Named-grant path only after a label refusal (backend/src/auth/roles.guard.ts:244,303), only on two routes (backend/src/communication/communication.controller.ts:53,100), refused under impersonation (backend/src/auth/named-grant-admits.helper.ts:41; backend/src/communication/comm-send-permission.guard.ts:208,373). Send reach is checked at the granted school (backend/src/communication/communication-school-reach.helper.ts:49-108).",
     "Dev's no-role broadcast deny (backend/src/communication/communication-policy.ts:44-45) and the grant path do not meet: the named grant admits only the message send and edit routes, never a broadcast route. So a person with no label reaches no broadcast through it.",
-    "Money: no money rule or payment code in the diff; nothing is charged or recorded twice by it.",
+    "Grant source against dev's newer consumers (merged tree): the set of requireCommCapability callers per file equals that at 76dd5762a5. The callers that name a school are the send guard, PATCH guard and push admission (communication.message.send), dispatch and emergency (catalogue mfa REQUIRED: refused with step-up, backend/src/auth/role-grants/school-capability-holding.helper.ts:165-174) and outbox enqueue/read (not in the school catalogue: refused, :104). Dev's outbox and SMS budget changes therefore admit nobody new.",
+    "Money: no money rule or payment code in the diff; nothing is charged or recorded twice by it. The SMS reserve changes dev brought in sit behind dispatch, which these stored grants do not admit (line above).",
     "Admitting cases: the grant-only message send goes over the real route with access_grants only (backend/src/communication/comm-grant-only-sender.FR-073.spec.ts). The mark-review cases are role-label cases, named as such.",
     "Roadmap item 36, communication send by stored grant: points 1, 2, 6 hold; 3 and 5 do not (no BP id, no screen); 4 not shown (tests seed the grant rows).",
     "Department grant binding: points 1, 2, 6 hold; 3 and 5 do not; 4 not shown.",
     "J095, J096, J097: not reached.",
-    "Whole folders at head (assessments, auth, common, communication, departments, grades, hod, messages, notifications, teacher): Test Suites: 9 failed, 1672 passed, 1681 total; Tests: 49 failed, 21406 passed, 21455 total. The nine red suites alone: head 9 failed, 49 tests failed of 105; merge base 8 failed, 46 of 103; dev 9552fc3fe6 4 failed, 4 of 103. The merge base and dev runs cover those nine suites, not the whole folders.",
+    "Whole folders at head (assessments, auth, common, communication, departments, grades, hod, messages, notifications, teacher): Test Suites: 9 failed, 1672 passed, 1681 total; Tests: 49 failed, 21406 passed, 21455 total. The nine red suites alone: head 9 failed, 49 tests failed of 105; merge base 8 failed, 46 of 103; dev 9552fc3fe6 4 failed, 4 of 103. The same folder command on the merge base: Test Suites: 8 failed, 1667 passed, 1675 total; Tests: 46 failed, 21349 passed, 21395 total. The only failing names at head that are not in that base run are the three BM-079 tests. On dev only the nine suites were run.",
     "Reds that are not the branch's (all red at the merge base): role-grant-rebinding enumeration (DenyAllPriceListAuthority, also on dev), fr-020 env-read census (also on dev), SEC-F18 linear-time budget (also on dev), openapi-projected-response (also on dev); ceremony-link.store, ceremony-issue-limit.attack, provider-edge-liveness and teacher-parents-page.helper (red at the merge base, green on current dev).",
     "Spec tests: the files in the joiner's spec_tests are inside the folder run; the only one with a failure is role-grant-rebinding.spec.ts (the enumeration test above).",
     "Cross-repo contract tests (node --test scripts/cross-repo-contracts/*.test.mjs): 186 tests, 181 pass, 5 fail at head and at the merge base, same names (institution-rules SC-004).",
@@ -37,7 +38,7 @@
   ],
   "not_done": [
     "No merged tree with current dev.",
-    "Whole folders not run on the merge base or dev; only the nine red suites.",
+    "Whole folders not run on current dev; only the nine red suites.",
     "No Docker, browser or full gate run; no mutants."
   ]
 }

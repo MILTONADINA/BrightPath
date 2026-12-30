@@ -1,0 +1,198 @@
+{
+  "verdict": "PARTIAL",
+  "branch": "feature/cloud-b1229-item-export-exchange",
+  "base": "origin/dev 598cb9de0c (dev moved to 111eac2725 before the report; not merged again, per the CTO 12-29 19:10 rule)",
+  "items": {
+    "J193": "built at the backend: spec rows, red route test, code, mounted routes, disabled catalogue entries, generated clients, criteria map. Started from origin/feature/cloud-wave-l-fix1-20261222 (plain merge). No screen.",
+    "J194": "built at the backend: spec rows, red route test, code, mounted routes, disabled catalogue entries, generated clients, criteria map. Started from origin/feature/cloud-wave-l-fix1-20261222 (plain merge). No screen.",
+    "J195": "built at the backend: spec rows, red route test, code, mounted routes, disabled catalogue entries, generated clients, criteria map. Started from origin/feature/cloud-wave-l-fix1-20261222 (plain merge). No screen."
+  },
+  "bar_points": {
+    "J193": "1 yes; 2 yes (stored platform_operator grant, only SupabaseGuard and the database stubbed); 3 no; 4 not verified; 5 no; 6 by API only",
+    "J194": "as J193",
+    "J195": "1 yes; 2 yes with the named approver grant (the test world also seeds user_roles rows for the school people; a grant-only school approver waits for staff admission); 3 no; 4 not verified; 5 no; 6 by API only"
+  },
+  "spec_map": [
+    {
+      "criterion": "AC-011-1",
+      "clause": "feature 74 FR-011",
+      "test": "backend/src/export/provider-data-exchange-catalogue.routes.spec.ts :: two grant holders publish a connection with its evidence",
+      "red": "404 before the route existed (13 failed / 13 in the file)",
+      "green": "pass (13 passed / 13)",
+      "code": [
+        "backend/src/export/provider-data-exchange-platform-catalogue.controller.ts:53",
+        "backend/src/export/provider-data-exchange-catalogue.guard.ts:30"
+      ]
+    },
+    {
+      "criterion": "AC-011-2",
+      "clause": "feature 74 FR-011",
+      "test": "backend/src/export/provider-data-exchange-catalogue.routes.spec.ts :: refuses %s; refuses the author as reviewer",
+      "red": "404 before the route existed (13 failed / 13 in the file)",
+      "green": "pass (13 passed / 13)",
+      "code": [
+        "backend/src/export/provider-data-exchange-catalogue.guard.ts:30"
+      ]
+    },
+    {
+      "criterion": "AC-011-3",
+      "clause": "feature 74 FR-011",
+      "test": "backend/src/export/provider-data-exchange-catalogue.routes.spec.ts :: revoking the source leaves the connection a candidate",
+      "red": "404 before the route existed (13 failed / 13 in the file)",
+      "green": "pass (13 passed / 13)",
+      "code": [
+        "backend/src/export/provider-data-exchange-catalogue-lifecycle.helper.ts:76"
+      ]
+    },
+    {
+      "criterion": "AC-012-1",
+      "clause": "feature 74 FR-012",
+      "test": "backend/src/export/provider-data-exchange-catalogue.routes.spec.ts :: publishes a draft that its reviewer activates",
+      "red": "404 before the route existed (13 failed / 13 in the file)",
+      "green": "pass (13 passed / 13)",
+      "code": [
+        "backend/src/export/provider-data-exchange-catalogue-lifecycle.helper.ts:125"
+      ]
+    },
+    {
+      "criterion": "AC-012-2",
+      "clause": "feature 74 FR-012",
+      "test": "backend/src/export/provider-data-exchange-catalogue.routes.spec.ts :: refuses the author, then withdraws and never reactivates",
+      "red": "404 before the route existed (13 failed / 13 in the file)",
+      "green": "pass (13 passed / 13)",
+      "code": [
+        "backend/src/export/provider-data-exchange-catalogue-lifecycle.helper.ts:125",
+        "backend/src/export/provider-data-exchange-catalogue-lifecycle.helper.ts:76"
+      ]
+    },
+    {
+      "criterion": "AC-013-1",
+      "clause": "feature 74 FR-013",
+      "test": "backend/src/export/provider-data-exchange-catalogue.routes.spec.ts :: two named approvers write a mapping in the session tenant and path school",
+      "red": "404 before the route existed (13 failed / 13 in the file)",
+      "green": "pass (13 passed / 13)",
+      "code": [
+        "backend/src/export/provider-data-exchange-mapping-catalogue.controller.ts:94"
+      ]
+    },
+    {
+      "criterion": "AC-013-2",
+      "clause": "feature 74 FR-013",
+      "test": "backend/src/export/provider-data-exchange-catalogue.routes.spec.ts :: refuses %s",
+      "red": "404 before the route existed (13 failed / 13 in the file)",
+      "green": "pass (13 passed / 13)",
+      "code": [
+        "backend/src/export/provider-data-exchange-catalogue.guard.ts:47"
+      ]
+    },
+    {
+      "criterion": "AC-013-3",
+      "clause": "feature 74 FR-013",
+      "test": "backend/src/export/provider-data-exchange-catalogue.routes.spec.ts :: ends a mapping only with its last day, and never extends it",
+      "red": "404 before the route existed (13 failed / 13 in the file)",
+      "green": "pass (13 passed / 13)",
+      "code": [
+        "backend/src/export/provider-data-exchange-catalogue-lifecycle.helper.ts:76"
+      ]
+    },
+    {
+      "criterion": "AC-014-1",
+      "clause": "feature 74 FR-014",
+      "test": "backend/src/export/provider-data-exchange-catalogue.routes.spec.ts :: reads a source with its decision and publication, one school only",
+      "red": "404 before the route existed (13 failed / 13 in the file)",
+      "green": "pass (13 passed / 13)",
+      "code": [
+        "backend/src/export/provider-data-exchange-mapping-catalogue.controller.ts:108"
+      ]
+    }
+  ],
+  "spec_clauses_added": [],
+  "questions": [
+    "QUESTION: migration_numbers_needed = 2 (provisional 20261222192000_governed_catalogue_publications and 20261222192001_governed_catalogue_sources, from wave-l).",
+    "QUESTION: those two migrations turn gate [73] restore notes red (9 problems, lists in check-restore-note-dependencies). The writers edit scripts/migration-review-declarations.json and comments in older migrations; not run here. Run them at the final join, after renaming?",
+    "QUESTION: gate [72] reports FR-014 and FR-008 findings on the governed_catalogue_* tables (nullable tenant_id and organization_id for platform rows, unregistered JSON columns). Closed catalogue class and extension registration, or a schema change?"
+  ],
+  "owner_questions": [
+    "PROVISIONAL: a live platform_operator grant reviews the exchange connection and schema catalogues.",
+    "PROVISIONAL: pending ids BP-EXCHANGE-CATALOGUE-001 (criterion BP-EXCHANGE-CATALOGUE-AC-001) and BP-EXCHANGE-MAPPING-001; operations stay disabled.",
+    "Default taken: published connection evidence is insert-only, so it must be complete at first publication.",
+    "Default taken: a published mapping can be shortened (with its last day), not retracted.",
+    "Default taken: replay is keyed by source reference and version, not an Idempotency-Key header."
+  ],
+  "design_choices": [
+    "Catalogue routes are split into a platform controller and a school controller, so each has one guard and one scope."
+  ],
+  "changed_assertions": [
+    {
+      "file": "backend/src/wiring/wave-l.publication-binding.spec.ts",
+      "old": "refuses the platform-reviewer family %s: no reviewer source exists",
+      "new": "refuses the platform-reviewer family %s to a person without a reviewer source"
+    },
+    {
+      "file": "backend/src/wiring/wave-l.routes.spec.ts",
+      "old": "no served controller reaches the publication classes: []",
+      "new": "exactly the two exchange catalogue controllers reach them"
+    },
+    {
+      "file": "backend/src/platform/catalogue-publication*.spec.ts",
+      "old": "port method isNamedApprover",
+      "new": "isInstitutionReviewer (rename; the FR-029 census read the old name as an approver family)"
+    },
+    {
+      "file": "census tests under backend/src/common",
+      "old": "G5.5 pins 3284 and 212; G3.3 147",
+      "new": "3294 and 222; 151, plus 10 routes with provers and separation-of-duty rows"
+    },
+    {
+      "file": "backend/src/release-catalogue/release-catalogue-fr-007.spec.ts",
+      "old": "pinned id to binding list",
+      "new": "10 exchange ids added"
+    },
+    {
+      "file": "backend/src/wiring/wave-l.criteria-map.repo-contract.test.ts",
+      "old": "cited test file exists (existsSync)",
+      "new": "cited test file is in the walked test corpus, with an INV-VERIFY-024-CLASS marker (gate [44] read it as a source-only proof)"
+    }
+  ],
+  "outside_lane": [
+    "backend/src/platform/catalogue-*: connection evidence projection, a decision hook in the same transaction, platform_operator as platform reviewer.",
+    "Census, pending-registration, release-catalogue entry and wiring test files.",
+    "Merged from wave-l and now in this diff: catalogue publication code, platform module, wave-l wiring and evidence, the two migrations, and the J083 change in backend/src/platform/platform-audit-jobs.service.ts."
+  ],
+  "owner_must_add": [
+    "backend/src/common/surface-repo-conformance.baseline.json: reviewed dart tree digest to the observed value the FR-011 test prints (starts sha256:3389d6e7). There is no writer, so it was not edited.",
+    "scripts/wire-contract-inventory.json: node scripts/check-wire-contract-roundtrip.mjs --write at the join."
+  ],
+  "not_done": [
+    "Portal screens and a way in (bar points 3 and 5).",
+    "Grant-only school approver admission: waits for staff admission.",
+    "No proof against real PostgreSQL: the route tests use an in-memory database.",
+    "Folder test counts were not run again on the base."
+  ],
+  "checks_on_final_code": {
+    "jest src/common src/export src/platform src/wiring src/release-catalogue src/approver-grants": "Test Suites: 2 failed, 898 passed, 900 total; Tests: 2 failed, 12994 passed, 12996 total",
+    "the two failures": "common/validation/openapi-projected-response.spec.ts (FR-008: platform-pricing DTOs, also absent from dev openapi.json) and common/SEC-F18.run-anchored-pattern.spec.ts (timing budget; test and subject untouched; fails alone here too)",
+    "jest repo-contract (whole)": "Tests: 1 failed, 913 passed, 914 total (surface-repo-conformance dart tree digest, see owner_must_add)",
+    "tsc --noEmit": "exit 0",
+    "[36]": "PASS: 673 Flutter test files — 0 orphans",
+    "[43]": "PASS",
+    "[44]": "behavioural proofs: PASS; cross-surface source proofs: PASS",
+    "unbounded-queries": "PASS: 8633 backend files, 1776 findMany calls, zero unbounded",
+    "god-files": "PASS: 8349 source files scanned with four per-tree floors",
+    "[72]": "red: FR-014 platform_pricing findings are on dev; governed_catalogue_* findings come with this branch (see questions)",
+    "check-migration-rls": "FAIL: platform_pricing tables only (same on dev)",
+    "check-restore-note-dependencies": "FAIL: restore-note dependencies - 292 notes, 9 problems (this branch)",
+    "check-release-catalogue": "failures=6 unmapped_new=6 (platform pricing routes, same count on dev)",
+    "check-wire-contract-roundtrip": "FAIL: committed scripts/wire-contract-inventory.json is stale (also inventoryFloor and platform_school_offers.amount_minor, from platform pricing; base run unusable for attribution)",
+    "check-openapi-freshness": "PASS: backend/openapi.json exactly matches a fresh deterministic export"
+  },
+  "commits": [
+    "bd0bf1a2e0 merge wave-l",
+    "f5638241c6 schema closing lines",
+    "42e1decef5 red tests and spec",
+    "7c27c15d18 routes",
+    "74d4526138 entries, contracts, censuses",
+    "774ebf28fd criteria map and controller cap",
+    "64e6c0b55e Dart clients"
+  ]
+}

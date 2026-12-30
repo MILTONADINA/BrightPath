@@ -1,0 +1,134 @@
+{
+  "verdict": "PARTIAL",
+  "base": "dev 598cb9de0c6ebb6960848c087e2a540124958aa3",
+  "branches_that_build_the_items": {
+    "grant_source_and_routes": "feature/auth-authority-sources-20261222 b8e30437f09694cf39fb0c17d5a430098de924e1",
+    "owner_record_binding": "feature/tenant-owner-record-20261223 afb4b101302a035d7bfe1ce46f49a57581ad94c2",
+    "newest_heads_holding_both": [
+      "feature/staff-admission-20261223 ce3d05bec5ea84b85413a3803e948de0a6342136",
+      "feature/q-integration-7-20261229 43f9d2978f84f54474625316df379b40134953d2"
+    ]
+  },
+  "items": [
+    {
+      "item": "J033",
+      "capability": "school.rename",
+      "route": "POST organization/schools/:id/name-versions",
+      "status": "already on branch feature/auth-authority-sources-20261222 (owner record bound on feature/tenant-owner-record-20261223; both in feature/q-integration-7-20261229)",
+      "criteria_map": "docs/evidence/auth-authority-sources-criteria-map.json on those branches",
+      "catalogue_row": "not done: written and reverted, see not_done"
+    },
+    {
+      "item": "J037",
+      "capability": "school.move",
+      "route": "POST organization/schools/:id/move, GET organization/school-topology",
+      "status": "already on branch feature/auth-authority-sources-20261222 (owner record bound on feature/tenant-owner-record-20261223; both in feature/q-integration-7-20261229)",
+      "criteria_map": "docs/evidence/auth-authority-sources-criteria-map.json on those branches",
+      "catalogue_row": "not done: written and reverted, see not_done"
+    },
+    {
+      "item": "J038",
+      "capability": "staff.school.transfer",
+      "route": "POST organization/staff-transfers, GET organization/school-topology",
+      "status": "already on branch feature/auth-authority-sources-20261222 (owner record bound on feature/tenant-owner-record-20261223; both in feature/q-integration-7-20261229)",
+      "criteria_map": "docs/evidence/auth-authority-sources-criteria-map.json on those branches",
+      "catalogue_row": "not done: written and reverted, see not_done"
+    },
+    {
+      "item": "J039",
+      "capability": "school.create",
+      "route": "POST organization/schools",
+      "status": "already on branch feature/auth-authority-sources-20261222 (owner record bound on feature/tenant-owner-record-20261223; both in feature/q-integration-7-20261229)",
+      "criteria_map": "docs/evidence/auth-authority-sources-criteria-map.json on those branches",
+      "catalogue_row": "not done: written and reverted, see not_done"
+    },
+    {
+      "item": "J040",
+      "capability": "school.archive",
+      "route": "POST organization/schools/:id/archive",
+      "status": "already on branch feature/auth-authority-sources-20261222 (owner record bound on feature/tenant-owner-record-20261223; both in feature/q-integration-7-20261229)",
+      "criteria_map": "docs/evidence/auth-authority-sources-criteria-map.json on those branches",
+      "catalogue_row": "not done: written and reverted, see not_done"
+    }
+  ],
+  "checked_how": "Read on the branches: the closed holder map (backend/src/common/capabilities/authority-sources.capabilities.ts, FR-040), the owner record and step-up bindings (backend/src/auth/role-grants/role-grants.module.ts), the criteria map. Their tests were NOT run here. The five routes and their generated clients are already on dev.",
+  "spec_map": [
+    {
+      "criterion": "CR-AC1",
+      "clause": "features/feature-36-tenancy-lifecycle.md at 17a529fd05",
+      "test": "backend/src/release-catalogue/release-catalogue-school-topology.spec.ts",
+      "red": "18 failed, 18 total (all three criteria, six routes)",
+      "green": "18 passed, 18 total",
+      "code": "backend/src/release-catalogue/release-catalogue.entries.ts at 17a529fd05"
+    },
+    {
+      "criterion": "CR-AC2",
+      "clause": "same",
+      "test": "same",
+      "red": "in the 18 failed",
+      "green": "in the 18 passed",
+      "code": "same"
+    },
+    {
+      "criterion": "CR-AC3",
+      "clause": "same",
+      "test": "same",
+      "red": "in the 18 failed",
+      "green": "in the 18 passed",
+      "code": "same"
+    }
+  ],
+  "changed_assertions": [],
+  "commits": [
+    "17a529fd05ec88292492b128434e4db2f2183714 disabled catalogue rows, spec clause, test, pending list",
+    "d576d84df548aa6f9a2c3db0eef74b6a929a7f33 revert of the above, so the branch tip carries no red of its own"
+  ],
+  "owner_must_add": [],
+  "not_done": [
+    {
+      "what": "Catalogue rows for the six routes (none on any pushed branch searched)",
+      "why": "With the rows, 7 tests in 6 existing suites fail because censuses and pins must move. The G3.3 isolation census needs an admitting case per route with a stored holder; that holder source is not on dev, so on this base it would need a faked port.",
+      "join_step": "On a base holding the grant source, cherry-pick 17a529fd05ec88292492b128434e4db2f2183714 (revert of the revert), then do the steps below."
+    },
+    {
+      "step": "backend/src/common/tenancy/G3.3.first-half-operations.spec.ts: one proof row for each of the six operation ids"
+    },
+    {
+      "step": "backend/src/common/tenancy/G3.3.catalogue-scope-census.pins.json and spec: the four TENANT_SCHOOL_RESOURCE writes need a named decider (the authority check is inside the handler), or their scope_kind is reviewed"
+    },
+    {
+      "step": "backend/src/release-catalogue/release-catalogue-fr-007.spec.ts: six pinned id and binding pairs"
+    },
+    {
+      "step": "backend/src/release-catalogue/release-catalogue-list-paging.census.spec.ts: paging mode of GET organization/school-topology (NO_MODE)"
+    },
+    {
+      "step": "backend/src/release-authority/release-auth-envelope-e2e.spec.ts: the rows of school.create and school_topology.read use scope TENANT; change them to TENANT_SCHOOL or move the pin"
+    },
+    {
+      "step": "docs/security/inventories/production-mode-admission-census.json and .md: regenerate with the writer named in backend/src/release-authority/production-mode-admission-census.spec.ts"
+    }
+  ],
+  "questions": [
+    "QUESTION: the brief asks for admission by a stored access_grants row. The built source admits by the stored tenant owner record (feature 30 FR-040, FR-074), not access_grants. Is that accepted? Default taken: no second source was built."
+  ],
+  "owner_questions": [
+    "PROVISIONAL: the six pending requirement ids (BP-SCHOOL-PAIR-OPEN-001, BP-SCHOOL-LEAF-RETIRE-001, BP-SCHOOL-LEAF-REPARENT-001, BP-SCHOOL-NAME-APPEND-001, BP-STAFF-LEAF-REASSIGN-001, BP-SCHOOL-TOPOLOGY-READ-001) live only in the reverted commit."
+  ],
+  "design_choices": [
+    "No plain merge of a holding branch: each tried conflicts in inventories, censuses or baselines that this build may not edit (10, 20 and 27 conflicted files)."
+  ],
+  "migration_numbers_needed": 0,
+  "checks": {
+    "release-catalogue, release-authority and G3.3 jest, base and tip": "Test Suites: 160 passed, 160 total; Tests: 3370 passed, 3370 total",
+    "tsc with the rows applied": "exit 0",
+    "[36]": "PASS: 673 Flutter test files, 0 orphans (last line)",
+    "[43]": "PASS",
+    "[44]": "PASS (both checkers)",
+    "unbounded-queries": "PASS: 8608 backend files, 1776 findMany calls, zero unbounded",
+    "god-files": "PASS: 8345 source files scanned with four per-tree floors"
+  },
+  "other_reds": [
+    "backend/src/release-authority/boot-baseline-v2.repo-contract.test.ts, the 'owner show' test: fails with the rows and after the revert, where the code equals dev."
+  ]
+}

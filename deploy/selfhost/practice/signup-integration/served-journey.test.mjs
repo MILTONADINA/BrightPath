@@ -10,6 +10,7 @@ import { fileURLToPath } from 'node:url';
 import { readFileSync } from 'node:fs';
 import { replayChain } from '../../../../scripts/lib/pglite-whole-chain-replay.mjs';
 import { prismaFake } from './prisma.fake.mjs';
+import { bootApplication } from './booted-app.mjs';
 
 const require = createRequire(new URL('../../../../backend/package.json', import.meta.url));
 require('ts-node').register({ transpileOnly: true,
@@ -47,6 +48,7 @@ const { HttpExceptionFilter } = load('common/filters/http-exception.filter.ts');
 const { Test } = require('@nestjs/testing');
 const { ValidationPipe } = require('@nestjs/common');
 const request = require('supertest');
+const { sign } = require('jsonwebtoken');
 
 const password = ['Test', 'only', '0001', '!'].join('-');
 // The real wiring: sign-up's trial terms binding, resolved from the module, over
@@ -491,6 +493,64 @@ test('served practice runtime opens, guards and safeguards a self sign-up school
     assert.equal((await read().expect(403)).body.error.code, 'MFA_REQUIRED');
     // The admitted owner holds a grant and no role label.
     assert.equal((await pg.query('SELECT count(*)::int n FROM user_roles WHERE user_id=$1', [opened.a.founder_subject])).rows[0].n, 0);
+  });
+
+  // The founder, grant and authorization rows are the ones the served sign-up
+  // route wrote above. Stood in for: the signed-in session (a token signed with
+  // the test secret) and its provider second factor.
+  await t.test('F1 AC3 booted application: the founder reads the school offer through every global guard', async () => {
+    const jwtSecret = 'test-only-user-jwt-secret-of-32-characters';
+    const booted = await bootApplication(pg, { boot: bootFixture(), env: { ...env,
+      NODE_ENV: 'test', AUTH_JWKS_VALIDATION: 'dual', SUPABASE_JWT_SECRET: jwtSecret,
+      ENCRYPTION_KEY: 'test-only-encryption-key-32-characters',
+      EVENT_FEED_CURSOR_SECRET: 'test-only-cursor-secret-32-characters',
+      FRONTEND_URL: 'http://localhost:8080', CRON_SECRET: 'c'.repeat(48) } });
+    t.after(() => booted.close());
+    const signedIn = (subject) => {
+      const session = randomUUID();
+      const token = sign({ sub: subject, role: 'authenticated', session_id: session }, jwtSecret,
+        { algorithm: 'HS256', audience: 'authenticated', issuer: `${PROVIDER}/auth/v1`, expiresIn: 300 });
+      return { subject, session, bearer: `Bearer ${token}` };
+    };
+    const secondFactor = async ({ subject, session }) => {
+      const factor = randomUUID();
+      await pg.query(`INSERT INTO auth.mfa_factors(id,user_id,factor_type,status)
+        VALUES ($1,$2,'totp','verified')`, [factor, subject]);
+      // The product's only writer of assurance (mfa-elevation.helper.ts).
+      const { rows: [elevated] } = await pg.query('SELECT public.auth_mfa_elevate($1,$2,$3) AS ok',
+        [subject, session, factor]);
+      assert.equal(elevated.ok, true);
+    };
+    const read = (who, query = '') => {
+      const call = request(booted.app.getHttpServer()).get(`/api/v1/practice/school-offer${query}`);
+      return who ? call.set('Authorization', who.bearer) : call;
+    };
+    const answer = (reply) => [reply.status, reply.body.error?.code ?? reply.body];
+
+    assert.equal((await read(null)).status, 401);
+    const founder = signedIn(opened.a.founder_subject);
+    assert.deepEqual(answer(await read(founder)), [403, 'MFA_REQUIRED']);
+    await secondFactor(founder);
+    const admitted = await read(founder);
+    assert.equal(admitted.status, 200, JSON.stringify(admitted.body));
+    const offer = admitted.body.data ?? admitted.body;
+    assert.deepEqual([offer.school_ref, offer.trial_days, offer.price.region, offer.price.price_list_version_id],
+      [opened.a.result.schoolId, 30, 'KENYA', versions.price_list]);
+    // Another school's founder reads their own school, whatever they name.
+    const other = signedIn(opened.b.founder_subject);
+    await secondFactor(other);
+    const named = await read(other, `?school_id=${opened.a.result.schoolId}&tenant_id=${opened.a.result.tenantId}`);
+    assert.equal(named.status, 200, JSON.stringify(named.body));
+    assert.equal((named.body.data ?? named.body).school_ref, opened.b.result.schoolId);
+    // A member of school A with no grant is nobody's owner of record.
+    const member = signedIn(randomUUID());
+    await pg.query('INSERT INTO auth.users(id,email,email_confirmed_at) VALUES ($1,$2,now())',
+      [member.subject, 'member@example.test']);
+    await pg.query(`INSERT INTO profiles(id,tenant_id,email) VALUES ($1,$2,'member@example.test')
+      ON CONFLICT (id) DO UPDATE SET tenant_id=EXCLUDED.tenant_id`, [member.subject, opened.a.result.tenantId]);
+    assert.deepEqual(answer(await read(member)), [403, 'SCHOOL_OFFER_NOT_PERMITTED']);
+    assert.equal((await pg.query('SELECT count(*)::int n FROM user_roles WHERE user_id = ANY($1::uuid[])',
+      [[founder.subject, other.subject, member.subject]])).rows[0].n, 0);
   });
 
   await t.test('AC5 budgets, resume, reaper, trial claim and second-trial decision', async () => {

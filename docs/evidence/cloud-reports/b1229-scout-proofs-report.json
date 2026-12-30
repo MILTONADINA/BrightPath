@@ -73,7 +73,7 @@
    "way_in_evidence": "apps/portal/src/hooks/useRoleNavigation/nav-bound-screens.ts:45 \"Grades\" -> /grades/manager",
    "typed_id": "yes: \"Learner id\" (apps/portal/src/components/grades/lifecycle-publication/GradeLifecycleWorkspace.tsx, TextField label)",
    "note": "A published grade needs teacher drafts first, which need a teaching assignment and so a staff row (point 6).",
-   "guard": "backend/src/academic-publication-publication.controller.ts:46,82"
+   "guard": "backend/src/academic-publication/academic-publication-publication.controller.ts:46,82"
   },
   {
    "item": "128 J054 grade withdrawal",
@@ -89,7 +89,7 @@
    "way_in_evidence": "as J053",
    "typed_id": "yes: as J053",
    "note": "As J053.",
-   "guard": "backend/src/academic-publication-publication.controller.ts:46,110"
+   "guard": "backend/src/academic-publication/academic-publication-publication.controller.ts:46,110"
   },
   {
    "item": "120 J046 cohort supersede",

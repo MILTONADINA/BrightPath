@@ -20,6 +20,7 @@ import CardContent from "@mui/material/CardContent";
 import Skeleton from "@mui/material/Skeleton";
 import TextField from "@mui/material/TextField";
 import Typography from "@mui/material/Typography";
+import { Link as RouterLink } from "react-router-dom";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { useAuth } from "@/contexts/AuthContext";
 import { usePrograms } from "@/hooks/useAcademicData";
@@ -71,9 +72,14 @@ export default function CompetencyUnits() {
       description="Author immutable competency-unit versions under the selected curriculum or accreditor rule"
       actions={
         organizationId ? (
-          <Button variant="contained" startIcon={<AddIcon />} onClick={() => setNewTarget({ base: null })}>
-            New unit
-          </Button>
+          <>
+            <Button component={RouterLink} to="/tvet/units/rule-publication" sx={{ minHeight: 48 }}>
+              Rules and invalidations
+            </Button>
+            <Button variant="contained" startIcon={<AddIcon />} onClick={() => setNewTarget({ base: null })}>
+              New unit
+            </Button>
+          </>
         ) : undefined
       }
     />

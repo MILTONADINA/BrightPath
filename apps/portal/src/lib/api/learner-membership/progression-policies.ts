@@ -47,7 +47,7 @@ export async function draftPolicyVersion(body: PolicyDraftBody): Promise<void> {
 
 export async function approvePolicyVersion(
   id: string,
-  body: PolicyRecordRefs & { intent_id: string; base_version_id: string | null },
+  body: PolicyRecordRefs & { intent_id: string; base_version_id: string | null }
 ): Promise<void> {
   await backendApi.post(`/progression/policy-versions/${encodeURIComponent(id)}/approve`, body, {
     headers: { 'Idempotency-Key': body.intent_id },

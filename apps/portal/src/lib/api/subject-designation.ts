@@ -21,7 +21,10 @@ export interface SubjectDesignationPage {
   meta: { total: number; hasMore: boolean; nextCursor: string | null };
 }
 
-export async function fetchSubjectDesignations(school: string, cursor?: string): Promise<SubjectDesignationPage> {
+export async function fetchSubjectDesignations(
+  school: string,
+  cursor?: string
+): Promise<SubjectDesignationPage> {
   const { data } = await backendApi.get<SubjectDesignationPage>('/subject-catalogue/drafts', {
     params: { organization_id: school, ...(cursor ? { cursor } : {}) },
   });
@@ -29,16 +32,28 @@ export async function fetchSubjectDesignations(school: string, cursor?: string):
 }
 
 export async function draftSubjectDesignation(
-  body: { organization_id: string; subject_code: string; is_core: boolean; base_version: number; reason: string },
-  intentId: string,
+  body: {
+    organization_id: string;
+    subject_code: string;
+    is_core: boolean;
+    base_version: number;
+    reason: string;
+  },
+  intentId: string
 ): Promise<void> {
-  await backendApi.post('/subject-catalogue/drafts', body, { headers: { 'Idempotency-Key': intentId } });
+  await backendApi.post('/subject-catalogue/drafts', body, {
+    headers: { 'Idempotency-Key': intentId },
+  });
 }
 
-export async function publishSubjectDesignation(draftId: string, school: string, intentId: string): Promise<void> {
+export async function publishSubjectDesignation(
+  draftId: string,
+  school: string,
+  intentId: string
+): Promise<void> {
   await backendApi.post(
     `/subject-catalogue/drafts/${encodeURIComponent(draftId)}/publish`,
     { organization_id: school },
-    { headers: { 'Idempotency-Key': intentId } },
+    { headers: { 'Idempotency-Key': intentId } }
   );
 }

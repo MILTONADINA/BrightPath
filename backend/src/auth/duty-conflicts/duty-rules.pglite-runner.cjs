@@ -238,18 +238,9 @@ async function main() {
       { kind: 'SCHOOL', tenantId: tenant, organizationId: sibling },
       {},
     );
-    // FR-019: the lock the held-grant read takes, on a real transaction. The
-    // grant rows come from Prisma, which is not part of this replay.
+    // FR-037: the per-person duty lock, on a real transaction.
     const locks = await db.transaction(async (tx) => {
-      await createPrismaGrantStore({
-        ...adapter(tx),
-        access_grants: { findMany: () => Promise.resolve([]) },
-      }).findHeldGrants({
-        tenantId: tenant,
-        principalId: drafter,
-        organizationId: school,
-        at: new Date(),
-      });
+      await createPrismaGrantStore(adapter(tx)).lockPerson(tenant, drafter);
       const held = await tx.query(
         `SELECT count(*)::int AS n FROM pg_locks WHERE locktype = 'advisory'`,
       );

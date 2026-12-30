@@ -1,23 +1,34 @@
 {
   "verdict": "PARTIAL",
   "base": "origin/feature/q-integration-7-20261229 at 714f011b3f (holds f9847a390d and dev 598cb9de0c); chosen for stored-grant staff admission and because J165 lives only there",
-  "merged": ["4db2facca3 (feature/auth-duty-conflicts, J168)", "duty-conflicts directory changes of 4db2facca3..c12d2ffb97 (feature/cloud-wave-d-r2-fix2-20261222); nothing else of wave d"],
+  "merged": [
+    "4db2facca3 (feature/auth-duty-conflicts, J168)",
+    "duty-conflicts directory changes of 4db2facca3..c12d2ffb97 (feature/cloud-wave-d-r2-fix2-20261222); nothing else of wave d"
+  ],
   "head_before_report": "4a35cc0a1c",
   "built": [
-    "J115: controller mounted behind stored grants, disabled catalogue rows, generated OpenAPI/catalogue/shared, portal screen and menu entry",
+    "J115: controller mounted behind stored grants, disabled catalogue rows, generated OpenAPI/catalogue/shared, portal screen with a role-label menu entry (admin)",
     "J168: backend merged and mounted, disabled catalogue rows, generated OpenAPI/catalogue/shared (no screen; no one can draft yet)",
-    "J165: portal screen and menu entry only (backend already on branch)"
+    "J165: portal screen with a role-label menu entry (admin); backend already on branch"
   ],
   "already_on_branch": [
-    { "item": "J165 backend (routes, service, grants, catalogue rows)", "branch": "origin/feature/q-integration-7-20261229", "head": "714f011b3f" }
+    {
+      "item": "J165 backend (routes, service, grants, catalogue rows)",
+      "branch": "origin/feature/q-integration-7-20261229",
+      "head": "714f011b3f"
+    }
   ],
   "missing": {
     "J115": [
       "University module (named in the brief's note): not built.",
       "No writer for the subject_catalog table itself; the governed record is subject_catalogue_drafts/versions, which auto-enrolment already reads (STRUCT-SUBJ-003).",
-      "packages/dart-sdk and packages/dart-sdk/mobile not regenerated (no dart here)."
+      "packages/dart-sdk and packages/dart-sdk/mobile not regenerated (no dart here).",
+      "The brief's second migration pair 2026122321000x belongs to programme versions (J084), not to the designation tables; the designation tables come from 20261223225000_subject_catalogue_versions.sql, already on the base.",
+      "University module: the second-person publication of academic period versions (J094 publish step, docs/evidence/nb-academic-structure-r2-report.json); not built."
     ],
-    "J165": ["The screen approves or drafts only; it has no control for naming an approver."],
+    "J165": [
+      "The screen approves or drafts only; it has no control for naming an approver."
+    ],
     "J168": [
       "No portal screen: mayDraftSchoolRules, isPlatformOperator and the platform step-up are bound to refusing sources, so no one can draft a school or platform rule through the product.",
       "Dart clients not regenerated; criteria-to-test map not extended.",
@@ -28,12 +39,12 @@
     "J115": [
       "(1) real-route test owed",
       "(3) the menu entry is gated by the portal's role route list (admin), not by a BP id from GET /me/capabilities; a grant holder or named approver without the admin role sees no entry",
-      "(4) both grants have product routes (school capability grants, approver nominations) but their portal screens are not on this base (feature/named-permissions-20261223, feature/q-approvers-panel-20261223)",
+      "(3)(5) the menu entry is a role-label entry (roles-admin.ts), not gated on a BP id: the pending ids are on no release list and the route has no navOperationBindings row, so a grant-only holder or named approver without the admin label sees no entry",
       "(5) route is not in enabled-screens.ts (protected), so a release build keeps the screen closed"
     ],
     "J165": [
       "(1) real-route test owed",
-      "(3) menu entry gated by the admin role route list, not a BP capability id",
+      "(3)(5) the menu entry is a role-label entry (roles-admin.ts) for the same reason; a grant-only holder or named approver without the admin label sees no entry",
       "(4) the approver nomination screen is not on this base (feature/q-approvers-panel-20261223)",
       "(5) route is not in enabled-screens.ts, so a release build keeps the screen closed"
     ],
@@ -61,12 +72,22 @@
   "owner_questions": [
     "PROVISIONAL (STRUCT-SUBJ-005): the subject-configuration capability is the grant academic.subject.write.",
     "PROVISIONAL (STRUCT-SUBJ-005): the draft list also admits academic.subject.read and the school-named approver.",
-    "PROVISIONAL: pending requirement ids BP-SUBJECT-DESIGNATION-001 and BP-ACCESS-DUTY-RULE-001 (ledger BM-242, supervisor ruling 2026-12-23, owner confirms before main)."
+    "PROVISIONAL: pending requirement ids BP-SUBJECT-DESIGNATION-001 and BP-ACCESS-DUTY-RULE-001 (ledger BM-242, supervisor ruling 2026-12-23, owner confirms before main).",
+    "From the earlier J115 build (docs/evidence/nb-academic-structure-report.json and -r2-, which hold the full list of picks, J084/J086/J094 included): core designation is school data keyed by subjects.code; a published code overrides the legacy catalogue, unpublished codes behave as before; only is_core is governed.",
+    "From the same list: who publishes academic programmes, course enrolments and semesters is still open (answered for the subject catalogue only)."
   ],
-  "changed_assertions": ["release-list-cites-registered-rows: 11 rows appended to PENDING_REGISTRATION; no assertion changed"],
+  "changed_assertions": [
+    "release-list-cites-registered-rows: 11 rows appended to PENDING_REGISTRATION; no assertion changed"
+  ],
   "join_steps": [
     "Regenerate the Dart contract packages.",
     "Re-measure the census pins and security inventories moved by 11 new routes and the merge (release-operation census, tenancy and separation-of-duty censuses, production-mode admission, crypto inventory: the integration copy was kept in the merge).",
-    "Merged duty-rule specs that use removed helpers or the old grant-store shape may be red; none was run."
+    "Merged duty-rule specs that use removed helpers or the old grant-store shape may be red; none was run.",
+    "backend/openapi.json was exported from the built backend with the freshness script's placeholder environment; the Dart packages are stale, so their freshness check is red until regenerated."
+  ],
+  "risks_for_the_verifier": [
+    "dutyConflicts now reads the published duty-rule tables on grant issue, nomination, capability grant and reinstatement: until 20261222234500_access_duty_rule_versions.sql is applied all of those refuse.",
+    "principal-grant.store.ts and principal-grant-issue.helper.ts were hand-resolved in the merge.",
+    "Specs outside the duty folder whose test doubles do not answer the rule read may be red; their repairs on c12d2ffb97 (31da807318, e5d6cfc868) and the authority-field-denylist declarations (807fcae20d) were not carried."
   ]
 }

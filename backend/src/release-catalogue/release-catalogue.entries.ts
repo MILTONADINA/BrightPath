@@ -7133,6 +7133,9 @@ function pendingRow(row: {
   data: string;
   scope: CatalogueEntry['scope_kind'];
   resource: string;
+  authentication?: CatalogueEntry['authentication_class'];
+  audit?: string;
+  recovery?: string;
 }): CatalogueEntry {
   const write = row.binding.startsWith('POST ');
   return {
@@ -7144,19 +7147,23 @@ function pendingRow(row: {
     requirement_id: `BP-${row.requirement}-001`,
     acceptance_ids: [`BP-${row.requirement}-AC-001`],
     scope_kind: row.scope,
-    authentication_class: 'USER',
+    authentication_class: row.authentication ?? 'USER',
     dependencies: [],
     data_class: row.data,
     effect_class: write ? 'ZERO_OR_ONE' : 'NONE',
     idempotency: write ? 'INTENT_ID' : 'NONE',
     gates: ['supabase-session', ...row.gates, 'manifest-admission'],
     signals: ['operation_gate_denied_total'],
-    audit_policy: write
-      ? 'append-only-record-and-audit-fact'
-      : 'denial-audited-no-payload',
-    recovery_path: write
-      ? 'intent replay returns the first answer'
-      : 'stateless read; no effect to replay',
+    audit_policy:
+      row.audit ??
+      (write
+        ? 'append-only-record-and-audit-fact'
+        : 'denial-audited-no-payload'),
+    recovery_path:
+      row.recovery ??
+      (write
+        ? 'intent replay returns the first answer'
+        : 'stateless read; no effect to replay'),
     purpose: row.purpose,
     duty_separation: row.duty,
     projection: 'declared response fields only',
@@ -7167,30 +7174,42 @@ function pendingRow(row: {
 }
 
 function dutyRuleEntries(): CatalogueEntry[] {
-  const of = (kind: 'platform' | 'school') =>
-    (
-      [
-        ['draft_list', 'GET', '', 'read duty-rule drafts and their state'],
-        ['draft', 'POST', '', 'draft a duty-rule version'],
-        ['approve', 'POST', '/:id/approvals', 'approve a duty-rule draft'],
-        ['publish', 'POST', '/:id/publications', 'publish a duty-rule version'],
-      ] as const
-    ).map(([act, verb, tail, purpose]) =>
+  const of = (kind: 'platform' | 'school') => {
+    const platform = kind === 'platform';
+    const acts = [
+      ['draft_list', 'GET', '', 'read duty-rule drafts and their state'],
+      ['draft', 'POST', '', 'draft a duty-rule version'],
+      ['approve', 'POST', '/:id/approvals', 'approve a duty-rule draft'],
+      ['publish', 'POST', '/:id/publications', 'publish a duty-rule version'],
+    ] as const;
+    const gate = (act: string) => {
+      if (platform) return 'live-platform-operator';
+      if (act === 'draft_list') return 'school-drafter-or-named-approver';
+      if (act === 'draft') return 'school-drafting-authority';
+      return 'school-named-approver';
+    };
+    return acts.map(([act, verb, tail, purpose]) =>
       pendingRow({
         id: `access.duty_rules.${kind}.${act}`,
         binding: `${verb} /api/v1/access/duty-rules/${kind}/drafts${tail}`,
         requirement: 'ACCESS-DUTY-RULE',
-        gates:
-          kind === 'platform'
-            ? ['live-platform-operator']
-            : ['school-drafter-or-named-approver'],
+        gates: verb === 'POST' ? [gate(act), 'recent-reauth'] : [gate(act)],
         purpose: `${purpose} (${kind})`,
-        duty: 'drafter and approver differ; a publication is append-only',
-        data: 'SECURITY_POLICY',
-        scope: kind === 'platform' ? 'CONTROL_PLANE' : 'TENANT_SCHOOL',
-        resource: `the ${kind} duty-rule versions`,
+        duty: platform
+          ? 'the approver differs from the drafter and the publisher from the approver'
+          : 'approval and publication by a school-named approver, never the drafter',
+        data: platform ? 'CONTROL_PLANE' : 'TENANT_IDENTITY_ACCESS_RECORD',
+        scope: platform ? 'CONTROL_PLANE' : 'TENANT_SCHOOL',
+        authentication: platform ? 'CONTROL_PLANE' : 'USER',
+        audit: 'append-only-draft-approval-publication-facts',
+        recovery:
+          'the same intent returns the first fact; a stale base is redrafted',
+        resource: platform
+          ? 'platform rule versions; no tenant or school selector'
+          : 'one school of the session tenant',
       }),
     );
+  };
   return [...of('platform'), ...of('school')];
 }
 

@@ -104,6 +104,7 @@ import {
   routeGuards,
   type CompiledRoute,
 } from '../testing/app-module-routes.spec-helper';
+import { proveAlumniSelf } from './G3.3.alumni-self-rows.spec-helper';
 import {
   requireGuard,
   requireHandler,
@@ -165,6 +166,7 @@ import { proveWirePrerequisite } from './G3.3.wire-rows.spec-helper';
 
 const reflector = new Reflector();
 const PROVERS = {
+  ALUMNI_SELF: proveAlumniSelf,
   SCHOOL: proveSchoolCapability,
   LOCALE: proveLocalePolicy,
   TIMETABLE: proveTimetable,
@@ -219,6 +221,15 @@ type GuardKind = HarnessKind | keyof typeof PROVERS;
 
 /** One id per line: a wave adds its own lines. See "HOW TO ADD A ROW". */
 const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
+  // J181, J182: the closed alumnus subject surface refuses every caller.
+  ALUMNI_SELF: [
+    'alumni.self.profile.read',
+    'alumni.self.purpose_grant.set',
+    'alumni.self.purpose_grant.revoke',
+    'alumni.self.field_visibility.list',
+    'alumni.self.field_visibility.set',
+    'alumni.self.field_visibility.revoke',
+  ],
   // Feature 38 FR-015: no role; the stored named grant alone admits.
   SCHOOL_GRANT_DOOR: [
     'transport.handover_authority.issue',

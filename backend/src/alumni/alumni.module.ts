@@ -82,6 +82,8 @@ import { AlumniSelfConsentController } from './alumni-self-consent.controller';
 import { AlumniSelfProfileController } from './alumni-self-profile.controller';
 import { AlumniStaffConsentController } from './alumni-staff-consent.controller';
 import { AlumniSelfConsentService } from './alumni-self-consent.service';
+import { AlumniSelfVisibilityController } from './alumni-self-visibility.controller';
+import { AlumniSelfVisibilityService } from './alumni-self-visibility.service';
 import { AlumniStaffConsentService } from './alumni-staff-consent.service';
 import { EncryptionService } from '../common/encryption.service';
 import { ApproverGrantsModule } from '../approver-grants/approver-grants.module';
@@ -132,6 +134,7 @@ import {
     // BPB-ALUMNI-PROFILE-CONSENT: static /alumni/me/* routes.
     AlumniSelfConsentController,
     AlumniSelfProfileController,
+    AlumniSelfVisibilityController,
     AlumniContributionsController,
     AlumniContributionModelController,
     AlumniContributionOfferAliasController,
@@ -205,6 +208,7 @@ import {
     // Deny-by-default adapters until the owning features bind real sources.
     ALUMNI_JOBS_GRANT_PROVIDER,
     AlumniSelfConsentService,
+    AlumniSelfVisibilityService,
     AlumniStaffConsentService,
     EncryptionService,
     // Feature 47 FR-007: the approver question goes to the school-named grant.

@@ -1,7 +1,7 @@
 {
   "schema": "brightpath.operation-catalogue.v1",
-  "digest": "sha256:7be6fed823b3bad4a8cc3386009cb437feabe54014eadece3ed419578dc361b7",
-  "count": 3406,
+  "digest": "sha256:d355e9f3c26bab3a3274b60bfcd553d676d0cbd106d5d91f097d91886b7bb825",
+  "count": 3407,
   "unclassified_count": 67,
   "operations": [
     {
@@ -3239,6 +3239,20 @@
       ],
       "public_marker": false,
       "source": "backend/src/alumni/alumni-self-consent.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/alumni/me/visibility",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/alumni/me/visibility",
+      "owning_module": "alumni",
+      "auth_class": "supabase-session",
+      "guards": [
+        "RolesGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/alumni/alumni-self-visibility.controller.ts"
     },
     {
       "id": "backend:GET /api/v1/alumni/outcomes/employment",

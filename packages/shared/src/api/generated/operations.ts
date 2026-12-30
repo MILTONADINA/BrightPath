@@ -1495,6 +1495,11 @@ export const API_OPERATIONS = {
     path: '/api/v1/alumni/me/profile/fields/external-link',
     tags: ['Alumni'],
   },
+  AlumniSelfVisibilityController_visibility: {
+    method: 'GET',
+    path: '/api/v1/alumni/me/visibility',
+    tags: ['Alumni'],
+  },
   AlumniServiceContributionsController_accept: {
     method: 'POST',
     path: '/api/v1/alumni/contributions/{id}/engagement/accept',

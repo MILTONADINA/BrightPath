@@ -13,8 +13,6 @@ DELETE /api/v1/admin/email-whitelist/:id
 DELETE /api/v1/admin/test-data/cleanup
 DELETE /api/v1/alumni/:id
 DELETE /api/v1/alumni/employment/:id
-DELETE /api/v1/alumni/me/grants/:purpose
-DELETE /api/v1/alumni/me/visibility/:field
 DELETE /api/v1/assessments/:id
 DELETE /api/v1/assets/:id
 DELETE /api/v1/assets/categories/:id
@@ -215,7 +213,6 @@ GET /api/v1/alumni/jobs/:id/handoff-notice
 GET /api/v1/alumni/jobs/:id/reports
 GET /api/v1/alumni/jobs/moderation-queue
 GET /api/v1/alumni/journeys
-GET /api/v1/alumni/me/profile
 GET /api/v1/alumni/outcomes/employment
 GET /api/v1/alumni/outcomes/geography
 GET /api/v1/alumni/outcomes/metrics/:metricId
@@ -3025,11 +3022,9 @@ PUT /api/v1/alumni/:id/free-text/biography
 PUT /api/v1/alumni/me/communication-consents/:purpose
 PUT /api/v1/alumni/me/contacts/:kind
 PUT /api/v1/alumni/me/field-publications/:field
-PUT /api/v1/alumni/me/grants/:purpose
 PUT /api/v1/alumni/me/profile/fields/achievements
 PUT /api/v1/alumni/me/profile/fields/biography
 PUT /api/v1/alumni/me/profile/fields/external-link
-PUT /api/v1/alumni/me/visibility/:field
 PUT /api/v1/analytics/validation-rules
 PUT /api/v1/assets/stores/items/:id/class
 PUT /api/v1/boarding/roll-calls/:id

@@ -112,6 +112,23 @@ const PENDING_REGISTRATION = [
       'POST /api/v1/access/schools/:organizationId/capabilities/:id/withdrawals',
     ledger: 'BM-139',
   },
+  // PENDING REGISTRATION: the reads a grant-only teacher is admitted to, each
+  // with its own id. Reason: a list A id would have both release-root selectors
+  // name a row no release has approved, and no other registered id is theirs.
+  // Ledger BM-242. Review: merge-receipts/verifier-teacher-grant-reads.json
+  // supervisor ruling 2026-12-23, owner confirms before main
+  {
+    operation: 'assessments.assessment.read',
+    requirement: 'BP-ASSESSMENT-GRANT-READ-001',
+    binding: 'GET /api/v1/assessments/:id',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'events.feed.read',
+    requirement: 'BP-EVENT-FEED-GRANT-READ-001',
+    binding: 'GET /api/v1/events',
+    ledger: 'BM-242',
+  },
 ] as const;
 
 const product = (path: string): string =>

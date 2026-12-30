@@ -45,6 +45,7 @@ EventsControllerList200Response _generatedEnvelope() {
             'occurred_at': '2026-09-04T12:00:00.000Z',
           },
         ],
+        'pagination': 'LIVE_KEYSET',
         'next_cursor': 'signed_cursor',
         'has_more': false,
         'resync_required': false,

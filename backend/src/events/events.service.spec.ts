@@ -75,6 +75,7 @@ describe('EventsService durable cursor feed [PENDING MIGRATION — NOT DEPLOYED:
 
     expect(result).toMatchObject({
       events: [],
+      pagination: 'LIVE_KEYSET',
       has_more: false,
       resync_required: false,
       retry_after_ms: 10_000,
@@ -107,6 +108,7 @@ describe('EventsService durable cursor feed [PENDING MIGRATION — NOT DEPLOYED:
       },
     ]);
     expect(result).toMatchObject({
+      pagination: 'LIVE_KEYSET',
       has_more: false,
       resync_required: false,
       retry_after_ms: 2_000,

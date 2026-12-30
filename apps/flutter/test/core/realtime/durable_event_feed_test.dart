@@ -128,6 +128,7 @@ void main() {
     final dto = EventFeedResponseDto(
       (builder) => builder
         ..events.replace(const [])
+        ..pagination = EventFeedResponseDtoPaginationEnum.LIVE_KEYSET
         ..nextCursor = ''
         ..hasMore = false
         ..resyncRequired = false

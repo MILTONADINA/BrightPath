@@ -76,6 +76,7 @@ function build(world: World) {
         fn({
           ...tx,
           $executeRaw: jest.fn().mockResolvedValue(1),
+          $queryRaw: jest.fn().mockResolvedValue([]),
           conversation_participants: prisma.conversation_participants,
           comm_user_blocks: prisma.comm_user_blocks,
           comm_moderation_restrictions: prisma.comm_moderation_restrictions,

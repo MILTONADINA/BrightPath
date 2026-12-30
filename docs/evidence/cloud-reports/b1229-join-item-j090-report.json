@@ -1,0 +1,68 @@
+{
+  "verdict": "DONE",
+  "brief": "lead-b1229-join-item-j090-a0529e",
+  "branch": "feature/cloud-item-j090-fix1-20261222",
+  "head": "c7c73b3005",
+  "head_note": "Code head. This report is one commit on top of it.",
+  "started_from": "a0529ec60a",
+  "dev_merged": "608fe21afb (four plain merges: 484bfc1aa3, 388c79bab4, 551def0f0a, 608fe21afb, because dev kept moving).",
+  "product_files_that_conflicted": [],
+  "other_files_that_conflicted": {
+    "specs": [
+      "release-operation-disabled.census.G5.5.spec.ts: both sides; COMPILED_BINDINGS 3273, TYPED_CATALOGUE_BINDINGS 201 (measured)",
+      "separation-of-duty.census.spec.ts: both lists kept",
+      "G3.3.catalogue-scope-census.spec.ts: both sides; CATALOGUED_TENANT_ROUTES 140 (measured)",
+      "G3.3.first-half-operations.spec.ts: both prover sets and row groups kept"
+    ],
+    "generated": [
+      "backend/operation-catalogue.json",
+      "production-mode-admission-census .json and .md, canonical and vendored",
+      "docs/security/inventories/portal-release-calls.json",
+      "scripts/wire-contract-inventory.json"
+    ],
+    "how": "Dev's copy, then the generator."
+  },
+  "migrations": {
+    "added_by_the_branch_in_order": [
+      "20261229202100_boarding_guardian_diet_limits.sql"
+    ],
+    "renamed_from": "20261223232600",
+    "references_updated": [
+      "backend/src/boarding/boarding-diet-limit-authority.helper.ts",
+      "supabase/migrations/tests/boarding_guardian_diet_limits.test.mjs",
+      "docs/evidence/cloud-item-j090-report.json"
+    ],
+    "order_check": "check-migration-order: PASS (768 migrations at HEAD, 1 added vs merge base, base newest 20261229200700)"
+  },
+  "notes": [
+    "The first merge commit cfe39da364 lacked the three diet-limit rows in the production census: jest -u writes the vendored copy, and vendor-backend-jest-inputs --write then copied dev's canonical file over it. Fixed in 414819f900 by writing the canonical file first (PRODUCTION_CENSUS_OUTPUT), then vendoring. The census spec passes without -u.",
+    "Legacy Dart SDK changed once, in sync_batch_item_view.dart, for an OpenAPI schema change that came from dev. It was not rerun after 608fe21afb, whose OpenAPI change seen here is an added 404 response description. The mobile generator was rerun on the final merge."
+  ],
+  "checks": {
+    "run_on": "c7c73b3005",
+    "piece_specs_and_pinned_suites": "Backend (diet-limit specs, G5.5, separation-of-duty, both G3.3, fr-007, production census): Test Suites: 10 passed; Tests: 283 passed, 283 total",
+    "fr_003_route_survival": "Tests: 1 passed, 1 total (jest.repo-contract.config.js)",
+    "portal": "catering.test.ts and catering Dashboard.test.tsx: Tests 24 passed (24)",
+    "migration_test": "# pass 7, # fail 0",
+    "type_checks": "backend tsc exit 0; portal typecheck 0 errors, PASS; shared tsc exit 0",
+    "gate_36": "PASS: 673 Flutter test files, 0 orphans",
+    "gate_43": "PASS",
+    "gate_44": "PASS, PASS",
+    "unbounded_queries": "PASS: 8517 backend files, 1752 findMany calls, zero unbounded",
+    "god_files": "PASS: 8327 source files scanned with four per-tree floors",
+    "gate_72_persistence_contract": "exit 1, same as dev 608fe21afb: NEW   FR-014 MISSING_TENANT_WITHOUT_CLOSED_CLASS platform_trial_term_versions",
+    "check_migration_rls": "exit 1, same as dev: new violation platform_trial_term_versions: unclassified-no-tenant-id",
+    "check_restore_note_dependencies": "exit 1, same as dev: FAIL: restore-note dependencies - 292 notes, 5 problems",
+    "check_release_catalogue": "exit 1, same 6 failures as dev (platform pricing routes unmapped); entries=208 against dev's 205",
+    "check_wire_contract_roundtrip": "exit 1: inventoryFloor 485 is below the measured 486; new unmapped field platform_school_offers.amount_minor. Both are dev's platform pricing field (the branch's inventory totals differ from dev's only in handlersWithResponseDto). The dev-side run could not confirm it directly: it borrowed this tree's generated Prisma client and stopped on boarding_diet_limits."
+  },
+  "owner_must_add": [
+    "Apply migration 20261229202100. The other owner items in docs/evidence/cloud-item-j090-report.json still stand."
+  ],
+  "not_done": [
+    "dev moved again to f6c29506a5 (13 commits, a notification-list change that touches backend/openapi.json) after the last join; it was not chased.",
+    "The five red checks above are dev's platform pricing work, outside this piece; no baseline was edited.",
+    "No Dart or Flutter test was run. The Dart generators were not run with --check.",
+    "Product gaps listed in the J090 build report (no guardian screen yet, and others) are unchanged."
+  ]
+}

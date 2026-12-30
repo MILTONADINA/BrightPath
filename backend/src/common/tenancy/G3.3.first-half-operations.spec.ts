@@ -155,6 +155,7 @@ import {
   proveWaveDefinition,
   proveWaveProgramme,
 } from './G3.3.wave-a2-rows.spec-helper';
+import { proveDietLimit } from './G3.3.diet-limit-rows.spec-helper';
 import { proveAlumniPolicy } from './G3.3.alumni-rows.spec-helper';
 import {
   proveTvetRequest,
@@ -197,6 +198,7 @@ const PROVERS = {
   TEACHER_GRANT_READ: proveTeacherGrantRead,
   ACADEMIC_PROGRAMME: proveWaveProgramme,
   PARTICIPATION_DEFINITION: proveWaveDefinition,
+  GUARDIAN_DIET_LIMIT: proveDietLimit,
   TVET_REQUEST_LABEL_GATED: proveTvetRequest,
   TVET_REVIEW_LABEL_GATED: proveTvetReview,
   ALUMNI_POLICY: proveAlumniPolicy,
@@ -480,6 +482,11 @@ const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
     'analytics.participation_definition.publish',
     'analytics.participation_definition.draft_list',
     'analytics.participation_definition.version_list',
+  ],
+  GUARDIAN_DIET_LIMIT: [
+    'boarding.diet_limit.declare',
+    'boarding.diet_limit.list',
+    'boarding.diet_limit.withdraw',
   ],
   // The three kinds below claim no admission. Reason: RolesGuard reads a role
   // label for the TVET and wire routes, and the activation register refuses

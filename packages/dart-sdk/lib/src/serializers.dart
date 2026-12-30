@@ -988,6 +988,8 @@ import 'package:brightpath_api/src/model/block_user_dto.dart';
 import 'package:brightpath_api/src/model/boarding_bed_allocation_view.dart';
 import 'package:brightpath_api/src/model/boarding_dashboard_controller_dashboard200_response.dart';
 import 'package:brightpath_api/src/model/boarding_departure_view.dart';
+import 'package:brightpath_api/src/model/boarding_diet_limits_controller_declare201_response.dart';
+import 'package:brightpath_api/src/model/boarding_diet_limits_controller_list200_response.dart';
 import 'package:brightpath_api/src/model/boarding_dormitory_dashboard_counts_view.dart';
 import 'package:brightpath_api/src/model/boarding_dormitory_dashboard_view.dart';
 import 'package:brightpath_api/src/model/boarding_exeat_custody_controller_record_departure201_response.dart';
@@ -1668,6 +1670,7 @@ import 'package:brightpath_api/src/model/decide_leave_dto.dart';
 import 'package:brightpath_api/src/model/decide_standing_appeal_dto.dart';
 import 'package:brightpath_api/src/model/decide_transfer_dto.dart';
 import 'package:brightpath_api/src/model/decision_base_versions_dto.dart';
+import 'package:brightpath_api/src/model/declare_diet_limit_dto.dart';
 import 'package:brightpath_api/src/model/declare_exam_conflict_dto.dart';
 import 'package:brightpath_api/src/model/declare_placement_conflict_dto.dart';
 import 'package:brightpath_api/src/model/dedup_guardian_dto.dart';
@@ -1685,6 +1688,8 @@ import 'package:brightpath_api/src/model/departments_update_department_dto.dart'
 import 'package:brightpath_api/src/model/dev_assign_role_dto.dart';
 import 'package:brightpath_api/src/model/diagnostics_admission_view.dart';
 import 'package:brightpath_api/src/model/diagnostics_kill_switch_view.dart';
+import 'package:brightpath_api/src/model/diet_limit_page_view.dart';
+import 'package:brightpath_api/src/model/diet_limit_view.dart';
 import 'package:brightpath_api/src/model/discard_registration_draft_dto.dart';
 import 'package:brightpath_api/src/model/disclosure_decision_dto.dart';
 import 'package:brightpath_api/src/model/disclosure_draft_dto.dart';
@@ -5304,6 +5309,7 @@ import 'package:brightpath_api/src/model/welfare_assignment_decision_dto.dart';
 import 'package:brightpath_api/src/model/withdraw_approver_dto.dart';
 import 'package:brightpath_api/src/model/withdraw_collection_policy_dto.dart';
 import 'package:brightpath_api/src/model/withdraw_course_enrollment_dto.dart';
+import 'package:brightpath_api/src/model/withdraw_diet_limit_dto.dart';
 import 'package:brightpath_api/src/model/withdraw_enrollment_dto.dart';
 import 'package:brightpath_api/src/model/withdraw_participation_dto.dart';
 import 'package:brightpath_api/src/model/withdraw_publication_dto.dart';
@@ -6351,6 +6357,8 @@ part 'serializers.g.dart';
   BoardingBedAllocationView,
   BoardingDashboardControllerDashboard200Response,
   BoardingDepartureView,
+  BoardingDietLimitsControllerDeclare201Response,
+  BoardingDietLimitsControllerList200Response,
   BoardingDormitoryDashboardCountsView,
   BoardingDormitoryDashboardView,
   BoardingExeatCustodyControllerRecordDeparture201Response,
@@ -7031,6 +7039,7 @@ part 'serializers.g.dart';
   DecideStandingAppealDto,
   DecideTransferDto,
   DecisionBaseVersionsDto,
+  DeclareDietLimitDto,
   DeclareExamConflictDto,
   DeclarePlacementConflictDto,
   DedupGuardianDto,
@@ -7048,6 +7057,8 @@ part 'serializers.g.dart';
   DevAssignRoleDto,
   DiagnosticsAdmissionView,
   DiagnosticsKillSwitchView,
+  DietLimitPageView,
+  DietLimitView,
   DiscardRegistrationDraftDto,
   DisclosureDecisionDto,
   DisclosureDraftDto,
@@ -10667,6 +10678,7 @@ part 'serializers.g.dart';
   WithdrawApproverDto,
   WithdrawCollectionPolicyDto,
   WithdrawCourseEnrollmentDto,
+  WithdrawDietLimitDto,
   WithdrawEnrollmentDto,
   WithdrawParticipationDto,
   WithdrawPublicationDto,

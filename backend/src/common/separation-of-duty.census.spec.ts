@@ -294,6 +294,10 @@ const FINDINGS: readonly FindingRow[] = [
 
 /** Entries whose duty-separation text does not name two distinct actors. */
 const SINGLE_ACTOR_ENTRIES: readonly string[] = [
+  // FR-014: one guardian acts on their own learner; no second actor is required.
+  'boarding.diet_limit.declare',
+  'boarding.diet_limit.list',
+  'boarding.diet_limit.withdraw',
   // Wave c1 reads and the cost revocation: the text names no second person.
   'tvet.assessor_qualification_request.list',
   'tvet.placement_record_request.list',

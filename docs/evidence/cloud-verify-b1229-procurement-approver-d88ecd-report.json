@@ -1,6 +1,6 @@
 {
   "verdict": "ACCEPT",
-  "verdict_scope": "ACCEPT of the repair as PARTIAL, on what it claims. It is NOT a statement that J109 or J110 is finished: both are NOT CONNECTED and two MEDIUM findings stay open. Basis: the brief's 'a PARTIAL repair is judged on what it claims, naming what is still open'. The rules file also calls a seeded user_roles row for an admitted holder a FIX in a verdict; AC-5 still seeds one. I took the brief as the narrower text. If the CTO reads the admitting-case rule as overriding it, this verdict is FIX.",
+  "verdict_scope": "ACCEPT of the repair as PARTIAL, on what it claims. It is NOT a statement that J109 or J110 is finished: both are NOT CONNECTED and two MEDIUM findings stay open. Sentence applied (this brief): 'a PARTIAL repair is judged on what it claims, naming what is still open'.",
   "head": "d88ecd0b527ee4d5160b99d4affccf7c62f947bc",
   "repaired_from": "2f721c0b73218f8d34b09cdc5353ac43455b3fec",
   "dev": "merged into the head: 484bfc1aa3. origin/dev at verification: f6c29506a5 (not merged, per brief)",
@@ -14,7 +14,8 @@
     "Claim merge resolution (712a3ec337): HOLDS. Its tree differs from the automatic merge of its parents only in files that conflicted. The three census specs keep both sides; 3276, 204 and 143 pass. Generator checks are current: operation catalogue, security inventories, shared projection, OpenAPI freshness, R2 traceability.",
     "Claim checks: HOLD. tsc exit 0; unbounded-queries and god-files PASS; gates 36, 43, 44 PASS. Gate 72 FAIL: against 484bfc1aa3 the only new findings are the four finance content columns. check-migration-rls and check-release-catalogue FAIL with the same violations as 484bfc1aa3; restore-note FAIL with 5 problems on both. Wire contract FAIL with the three unmapped fields reported (see follow_ups for one line the report omits).",
     "Tenant and school boundaries: NO DEFECT FOUND. Draft read is tenant and school-scope predicated (backend/src/finance/procurement-governance-store.helper.ts:34-46), school lock is tenant predicated (same file:22-32), draft checks scope before the transaction (backend/src/finance/procurement-governance.service.ts draft), approver is asked for the stored draft's school with the caller's tenant before the row lock (backend/src/finance/procurement-governance-publish.helper.ts:42-47). G3.3 per-operation rows pass.",
-    "Permission and sign-in no weaker than dev: HOLDS against the merged dev 484bfc1aa3. backend/src/auth, backend/src/approver-grants and app.module.ts have no diff. The six governed finance operations cite BP-RELEASE-OPERATIONS-001, are refused with nothing admitted (release-catalogue-finance-governance.spec.ts 3/3) and are not reachable by a release list (release-list-cites-registered-rows 19/19).",
+    "Permission and sign-in no weaker than dev: NO WEAKENING FOUND against the merged dev 484bfc1aa3 in what was read. backend/src/auth, backend/src/approver-grants and app.module.ts have no diff; the only guards-folder diff is the G5.5 census counts; the procurement routes are new and role gated. The base piece's edits to existing finance files (for example gateway-operation-admission-status.helper.ts, provider-operation-store.helper.ts) were not read. The six governed finance operations cite BP-RELEASE-OPERATIONS-001, are refused with nothing admitted (release-catalogue-finance-governance.spec.ts 3/3) and are not reachable by a release list (release-list-cites-registered-rows 19/19).",
+    "Production-mode census: the six governed operations show ADMITTED over BFF_SESSION because the census synthetically enables every non-first-release operation to expose adapters (backend/src/release-authority/production-mode-admission-census.spec.ts:737; 80 such rows already on 484bfc1aa3). It is not release admission. All earlier rows are unchanged, none removed; only the six new operations are added.",
     "Admitting case over the real route with access_grants only: DOES NOT HOLD for any successful draft or publish, and cannot while the role gate stands. It holds only for naming (test:289).",
     "Six-point bar, J109 and J110 alike: point 1 holds; 2 holds only for a role-row holder; 3 not applicable (no screen); 4 and 6 fail for an operator-provisioned school; 5 fails (no screen or way in)."
   ],
@@ -36,13 +37,14 @@
     "Join step: origin/dev f6c29506a5 conflicts with this head in two generated files (backend/operation-catalogue.json, scripts/wire-contract-inventory.json). Regenerate, then rerun the AC tests and censuses.",
     "Join step: migrations 20261223204000 and 20261223205000 sort before versions already on dev (latest 20261229200700). Get issued numbers from main.",
     "Low: the six rows marked DISABLED cite a registered id that is on no release list rather than a pending-registration id. They are refused and not enableable today; confirm this meets the provisional-row rule.",
-    "Low: an exception note in backend/src/common/validation/authority-field-denylist.ts:822 names createDraft; the controller method is draft."
+    "Low: an exception note in backend/src/common/validation/authority-field-denylist.ts:822 names createDraft; the controller method is draft.",
+    "For the CTO: the rules file calls a seeded user_roles row for an admitted holder a FIX in a verdict, while this brief judges a PARTIAL repair on its claims. AC-5 is such a row; the brief was applied."
   ],
   "not_done": [
     "No mutants, probes, race test or whole suites (owner order). No Docker or browser section.",
     "The diff of the finance-governance base under this branch was not reviewed line by line; review covered the repair delta, the merge, the approver binding and the procurement routes.",
     "finance.module.spec.ts, finance-governance.spec.ts and finance-governed-routes.spec.ts were not run (not named by the repaired spec rows).",
-    "Nothing was run on current origin/dev. The wire-contract comparison against 484bfc1aa3 in a side worktree was not usable (it loaded this head's installed client), so 'platform_school_offers is dev's' was not re-proved.",
+    "Nothing was run on current origin/dev. The wire-contract comparison against 484bfc1aa3 in a side worktree was not usable (it loaded this head's installed client). That platform_school_offers is dev's rests on the inventory diff instead: from 484bfc1aa3 it adds exactly two fields, both finance_procurement_*.",
     "Gate 72's own test-floor step was not run; only the contract checker."
   ]
 }

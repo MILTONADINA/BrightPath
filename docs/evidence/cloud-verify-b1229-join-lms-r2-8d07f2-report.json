@@ -1,0 +1,40 @@
+{
+  "verdict": "ACCEPT",
+  "verdict_line": "ACCEPT: the repaired finding (F1, MEDIUM) is closed; no HIGH or MEDIUM found. The grant-only admitting case on the staff routes waits and is a follow-up.",
+  "head": "8d07f2f2fbe2108542777a8d300e958442d79424",
+  "compared_with": "356d85e75a (repaired head); merge base 76dd5762a5; origin/dev 9552fc3fe6: no commit under backend/src/lms since the merge base, git merge-tree clean, nothing merged.",
+  "repaired_verdict": "origin/feature/cloud-verify-b1229-join-lms-r2-356d85 (one finding, F1); its repair option (b).",
+  "findings": [],
+  "criteria": [
+    "PASS F1 closed: backend/src/lms/lms-submissions.controller.ts:101-102 and :125-126 carry LmsAssignmentModelCapabilityGuard with ATTEMPT_CREATE and ATTEMPT_WITHDRAW again. Neither id is in the school capability catalogue, on this head or on dev, and auth/role-grants/school-capability-holding.helper.ts answers false for an unlisted id (dev keeps that return, line 104), so both routes refuse every caller as dev does. The only product callers of the two services are these routes.",
+    "PASS F1 spec: features/feature-65-lms-assignment-model.md:76 (FR-009 rewritten, PROVISIONAL, AS-AM9) no longer conflicts with the API Requirements line; the open question is in repair_r2.owner_questions. backend/src/lms/lms-attempt-own-right.route.spec.ts proves the refusal and names itself a role-label case.",
+    "PASS claim restored controller rows: the diff of backend/src/lms/lms-assignment-model.controller.spec.ts against the merge base is now only the lms_assignments fake (line 66 on).",
+    "PASS claim QUIZ_AUTHORITY_DENIED: the BP-BLUEPRINT-0642-AC-001 scenario (features/feature-71-lms-quiz-model.md:427-431) names no code, and its three listed cases still expect QUIZ_ANCHOR_INVALID (lms-quiz-acceptance-scenarios.spec-helper.ts:145-149). The changed line is the extra other-school case (:159-161), recorded at FR-010 (:77). No hash pin on the helper was found under scripts or .github.",
+    "PASS spec tests: the 16 spec files changed against dev, one command each: 16 suites, 118 tests passed. The three suites the report names (assessments.controller, assessments.service, common/graph-lms-quiz-model-acceptance): 3 suites, 118 tests passed.",
+    "PASS type check: backend tsc --noEmit --incremental false, exit 0. No other package changed.",
+    "PASS claim folders: jest src/lms src/assessments src/common gives 917 suites passed, 2 failed; 11222 tests passed, 2 failed, 11224 total, equal to the report.",
+    "PASS claim red_on_dev, by reading, not run on dev: fr-020-no-direct-secret-env fails on university/university-vc-stats-school-scope.repo-contract.test.ts, a file this piece does not change. SEC-F18.run-anchored-pattern is a time budget (917 ms against 250 in the folder run; failed again alone, 13 of 14 passed); this piece changes neither it nor, under backend/src/common, anything but capabilities/lms-assignment-model.capabilities.ts.",
+    "PASS claim checks: [36] '671 Flutter test files, 0 orphans'; [43] exit 0, PASS; [44] both PASS; unbounded-queries '8416 backend files, 1741 findMany calls, zero unbounded'; god-files '8300 source files scanned'; check-openapi-freshness PASS.",
+    "PASS claim catalogue STALE: a regeneration written outside the tree differs only in the digest and OwnActNotImpersonatedGuard on the three learner attempt routes.",
+    "PASS claim attribution lines: d31a1ad15d, cb433ec67f and 10c33ab259 carry them; 8d07f2f2fb does not.",
+    "PASS permission and sign-in not weaker than dev: submit gains an impersonation refusal (lms-submissions.controller.ts:64); create and withdraw keep dev's guard and add the same refusal; lms-assignment-model-capability.guard.ts also requires the assignment's school. Holders of a stored named grant are newly admitted on the other LMS bindings, which is what FR-008, feature 69 FR-013, feature 70 FR-003 and feature 71 FR-010 are for.",
+    "PASS tenant and school, grant reader: lms/request-school-capability.helper.ts refuses impersonation, another person and another tenant; real sign-in sets user.tenant_id (auth/supabase.guard.ts:194).",
+    "PASS tenant and school, by reading: assignment school from the stored row under the tenant (guard, assignmentSchool); quiz authoring and keys from stored class, subject and quiz rows under the tenant (assessments/lms-quiz-model.helper.ts resolveQuizAnchor, quizSchool); offline preload, manifest and media ask at the same school their reads are keyed by (for example lms-offline-preload.service.ts capability.has beside the course_materials read). The repair changes no quiz or offline product code; journey and lease paths rest on the earlier verdict on 356d85e75a.",
+    "HELD AS FOLLOW-UP, admitting cases over the real route with access_grants only: only lms-offline.named-grant.route.spec.ts does it (LMS_OFFLINE_PROFILE overridden). The assignment and quiz route specs replace RolesGuard and are not admission.",
+    "SIX POINTS, carried, unchanged by this repair: item 42: points 1 and 2 only for offline lease revoke under the overridden profile; 3 to 6 not held (4 by reading only). J184: none. J185: none. J187: none."
+  ],
+  "follow_ups": [
+    "waits for staff admission on dev: grant-only admitting case on the assignment publish, extension and lateness routes and the quiz authoring and staff journey routes. Dev's RolesGuard has a grant door (auth/role-grants/school-grant-door.helper.ts) that no LMS route declares.",
+    "lms-assignment.named-grant.route.spec.ts, lms-quiz-authoring.named-grant.route.spec.ts and lms-quiz-journey.named-grant.route.spec.ts do not name themselves role-label cases in their headers, as the rules file asks.",
+    "lms-attempt-own-right.route.spec.ts no longer exercises the impersonation refusal on create and withdraw (only submit). The guard is still declared and the capability refuses there anyway.",
+    "Builder report: the top-level spec_tests count (115) is from before the repair; 118 now. The top-level changed_assertions lists fewer than the base lane changed (noted by the earlier verdict).",
+    "Join step: regenerate backend/operation-catalogue.json; after merging dev, rerun the named-grant route specs, since the grant reader and catalogue moved on dev.",
+    "Still open from earlier verdicts, not examined again: pool reads while a transaction is open; request-scoped consumers of LmsOfflineCapabilityService with application boot unchecked; impersonation on the quiz attempt controllers; feature 65 learner-own-right owner question."
+  ],
+  "not_done": [
+    "Grant-only admitting case on the staff routes: waits for staff admission on dev.",
+    "The report's count at the old head 356d85e75a (5 failed of 11221) and its red-before-code lines were not rerun.",
+    "The two red suites were not run on dev.",
+    "No mutants, probes or added tests; no real database; no application boot; no gate sections beyond [36], [43], [44] and the two required-check scripts."
+  ]
+}

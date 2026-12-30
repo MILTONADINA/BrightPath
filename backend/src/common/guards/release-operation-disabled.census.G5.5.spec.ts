@@ -63,7 +63,8 @@ import {
 // Two operator draft routes mounted (feature 30 FR-062) and wiring wave a2's
 // eight routes: 3246 -> 3256 (measured).
 // The read of who may be assigned adds one: 3254 -> 3255 (measured).
-const COMPILED_BINDINGS = 3273;
+// The operator's named-tenant claims read (FR-052): 3256 -> 3257 (measured).
+const COMPILED_BINDINGS = 3274;
 /** Compiled typed (non-GENERIC_SYNC, non-probe) catalogue bindings. */
 // asset.alert.list adds one typed read binding, not a compiled route or admission.
 // Amendment 6: drain, payment-cleanup, subscription-lifecycle, event-feed-retention,
@@ -94,7 +95,8 @@ const COMPILED_BINDINGS = 3273;
 // draft routes type three more, and wiring wave a2 eight, all disabled:
 // 174 -> 185 (measured). Listing is not enabling.
 // The read of who may be assigned, not admitted: 182 -> 183 (measured).
-const TYPED_CATALOGUE_BINDINGS = 202;
+// and the named-tenant claims read: 185 -> 186 (measured).
+const TYPED_CATALOGUE_BINDINGS = 203;
 /**
  * Amendment 4 OD-RUNTIME-4 retains the release-control receipts as deny-only.
  * The two mounted operator draft routes (feature 30 FR-062) are deny-only, like
@@ -104,6 +106,11 @@ const TYPED_CATALOGUE_BINDINGS = 202;
  * merge-receipts/verifier-integration-2-d1ca5a48ad.json.
  */
 const DENY_ONLY_BINDINGS = [
+  // The operator's named-tenant claims read (FR-052), refused in release
+  // runtimes like the query form it replaces (uncatalogued); ledger BM-237;
+  // supervisor ruling 2026-12-23, owner confirms before main; review
+  // merge-receipts/verifier-983-reds-fix.json.
+  'GET /api/v1/profile/claims/tenants/:tenantId',
   'GET /api/v1/release-control/receipts',
   // Draft of a release manifest for another operator to admit; supervisor
   // ruling 2026-12-23, owner confirms before main; verifier-integration-2.

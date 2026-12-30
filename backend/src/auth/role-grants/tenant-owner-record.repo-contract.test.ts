@@ -47,8 +47,8 @@ beforeAll(async () => {
   jest.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined);
   Object.assign(process.env, {
     ENCRYPTION_KEY: 'test-only-key',
-    BFF_INVITATION_EXPIRY_SECONDS: String(72 * 3600),
-    BFF_SETUP_LINK_SECONDS: String(72 * 3600),
+    BFF_INVITATION_EXPIRY_SECONDS: '86400',
+    BFF_SETUP_LINK_SECONDS: '86400',
     BFF_CEREMONY_ISSUE_LIMIT: '3',
     BFF_CEREMONY_ISSUE_WINDOW_SECONDS: '3600',
     BFF_CEREMONY_CLAIM_ATTEMPTS: '3',

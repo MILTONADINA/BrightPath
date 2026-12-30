@@ -1,5 +1,5 @@
 /**
- * Feature 30 FR-040: the closed map from a capability that no first-school role
+ * Feature 30 FR-088: the closed map from a capability that no first-school role
  * contains to the class of holder and the scope it may be held at. A capability
  * absent here has no authority from this source. An entry is not a grant and
  * admits nothing to a release.

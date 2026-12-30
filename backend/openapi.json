@@ -127063,18 +127063,7 @@
     "/api/v1/profile/claims": {
       "get": {
         "operationId": "ProfileClaimsController_read",
-        "parameters": [
-          {
-            "name": "tenant_id",
-            "required": false,
-            "in": "query",
-            "description": "Target tenant, for a caller that has no tenant of its own",
-            "schema": {
-              "format": "uuid",
-              "type": "string"
-            }
-          }
-        ],
+        "parameters": [],
         "responses": {
           "200": {
             "description": "",
@@ -127124,6 +127113,73 @@
           }
         ],
         "summary": "Availability claims of one tenant cohort profile (EVIDENCED / UNAVAILABLE)",
+        "tags": [
+          "Cohort Profiles"
+        ]
+      }
+    },
+    "/api/v1/profile/claims/tenants/{tenantId}": {
+      "get": {
+        "operationId": "ProfileClaimsController_readTenant",
+        "parameters": [
+          {
+            "name": "tenantId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/CohortProfilesClaimsViewDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "PROFILE.CAPABILITY.NOT_GRANTED"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "The same claims of the tenant a platform operator names",
         "tags": [
           "Cohort Profiles"
         ]

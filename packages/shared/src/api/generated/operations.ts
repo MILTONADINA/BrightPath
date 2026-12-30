@@ -11400,6 +11400,11 @@ export const API_OPERATIONS = {
     path: '/api/v1/profile/claims',
     tags: ['Cohort Profiles'],
   },
+  ProfileClaimsController_readTenant: {
+    method: 'GET',
+    path: '/api/v1/profile/claims/tenants/{tenantId}',
+    tags: ['Cohort Profiles'],
+  },
   ProfileEvidenceController_admitLocale: {
     method: 'POST',
     path: '/api/v1/profile/locales/{locale}/admission',

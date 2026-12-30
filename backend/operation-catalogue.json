@@ -1,7 +1,7 @@
 {
   "schema": "brightpath.operation-catalogue.v1",
-  "digest": "sha256:23b202c3de9c0aa3549979fcd6a159ed898bdb718aa590378a815b2ce0a57aea",
-  "count": 3364,
+  "digest": "sha256:e1782ddbe985502fed5e14942e5ae421555a37539213fc523648e663ed2788bf",
+  "count": 3365,
   "unclassified_count": 67,
   "operations": [
     {
@@ -16394,6 +16394,19 @@
       "surface": "backend-http",
       "method": "GET",
       "path": "/api/v1/profile/claims",
+      "owning_module": "cohort-profiles",
+      "auth_class": "supabase-session",
+      "guards": [
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/cohort-profiles/profile-claims.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/profile/claims/tenants/:tenantId",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/profile/claims/tenants/:tenantId",
       "owning_module": "cohort-profiles",
       "auth_class": "supabase-session",
       "guards": [

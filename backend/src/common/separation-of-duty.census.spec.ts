@@ -311,6 +311,8 @@ const SINGLE_ACTOR_ENTRIES: readonly string[] = [
   // offer authoring/approval are separate operations, no second principal here.
   'platform.tenant.activation_offers_read',
   'platform.tenant.subscription_activate',
+  // Feature 30 FR-052: a read; it writes nothing and names no second actor.
+  'profile.claims.tenant_read',
   // BP-TENANT-RESTRICT-001: feature-36-tenancy-lifecycle.md:99,199,228-229
   // and FIRST_SCHOOL_PORTAL_V1.md:89 name separate operator transitions,
   // not separate principals. The lift's distinct grant is not a second actor.

@@ -1074,7 +1074,13 @@ import 'package:brightpath_api/src/model/case_assignment_dto.dart';
 import 'package:brightpath_api/src/model/case_note_page_dto.dart';
 import 'package:brightpath_api/src/model/case_note_version_dto.dart';
 import 'package:brightpath_api/src/model/case_summary_dto.dart';
+import 'package:brightpath_api/src/model/catalogue_decision_view_dto.dart';
 import 'package:brightpath_api/src/model/catalogue_manifest_item_dto.dart';
+import 'package:brightpath_api/src/model/catalogue_publish_dto.dart';
+import 'package:brightpath_api/src/model/catalogue_receipt_dto.dart';
+import 'package:brightpath_api/src/model/catalogue_source_decision_dto.dart';
+import 'package:brightpath_api/src/model/catalogue_source_view_dto.dart';
+import 'package:brightpath_api/src/model/catalogue_staged_dto.dart';
 import 'package:brightpath_api/src/model/certificate_content_dto.dart';
 import 'package:brightpath_api/src/model/certificate_draft_dto.dart';
 import 'package:brightpath_api/src/model/change_assessment_dto.dart';
@@ -1214,6 +1220,9 @@ import 'package:brightpath_api/src/model/comm_moderation_restriction_item_dto.da
 import 'package:brightpath_api/src/model/comm_moderation_restriction_response_dto.dart';
 import 'package:brightpath_api/src/model/comm_moderation_step_response_dto.dart';
 import 'package:brightpath_api/src/model/comm_moderation_triage_dto.dart';
+import 'package:brightpath_api/src/model/comm_notification_item_dto.dart';
+import 'package:brightpath_api/src/model/comm_notification_list_dto.dart';
+import 'package:brightpath_api/src/model/comm_notification_page_meta_dto.dart';
 import 'package:brightpath_api/src/model/comm_outbox_audience_dto.dart';
 import 'package:brightpath_api/src/model/comm_outbox_controller_enqueue200_response.dart';
 import 'package:brightpath_api/src/model/comm_outbox_controller_list200_response.dart';
@@ -1241,6 +1250,7 @@ import 'package:brightpath_api/src/model/committed_mark_history_entry_dto.dart';
 import 'package:brightpath_api/src/model/committed_mark_version_dto.dart';
 import 'package:brightpath_api/src/model/committed_mark_version_page_dto.dart';
 import 'package:brightpath_api/src/model/committed_session_view_dto.dart';
+import 'package:brightpath_api/src/model/communication_broadcasts_controller_get_notifications200_response.dart';
 import 'package:brightpath_api/src/model/communication_config_controller_allowed_recipients200_response.dart';
 import 'package:brightpath_api/src/model/communication_locale_controller_activate_language201_response.dart';
 import 'package:brightpath_api/src/model/communication_locale_controller_record_template201_response.dart';
@@ -3355,6 +3365,11 @@ import 'package:brightpath_api/src/model/propose_exam_seat_plan_dto.dart';
 import 'package:brightpath_api/src/model/provider_callback_controller_receive200_response.dart';
 import 'package:brightpath_api/src/model/provider_callback_receipts_controller_get200_response.dart';
 import 'package:brightpath_api/src/model/provider_ceremony_controller_start200_response.dart';
+import 'package:brightpath_api/src/model/provider_contract_source_dto.dart';
+import 'package:brightpath_api/src/model/provider_contract_sources_controller_decide201_response.dart';
+import 'package:brightpath_api/src/model/provider_contract_sources_controller_publish201_response.dart';
+import 'package:brightpath_api/src/model/provider_contract_sources_controller_read200_response.dart';
+import 'package:brightpath_api/src/model/provider_contract_sources_controller_stage201_response.dart';
 import 'package:brightpath_api/src/model/provider_custody_binding_change_dto.dart';
 import 'package:brightpath_api/src/model/provider_custody_capability_status_dto.dart';
 import 'package:brightpath_api/src/model/provider_custody_controller_disconnect200_response.dart';
@@ -5216,6 +5231,7 @@ import 'package:brightpath_api/src/model/version_check_error_detail_dto.dart';
 import 'package:brightpath_api/src/model/version_check_error_meta_dto.dart';
 import 'package:brightpath_api/src/model/version_check_error_response_dto.dart';
 import 'package:brightpath_api/src/model/version_check_response_dto.dart';
+import 'package:brightpath_api/src/model/video_evidence_source_dto.dart';
 import 'package:brightpath_api/src/model/video_recording_controller_start200_response.dart';
 import 'package:brightpath_api/src/model/void_assessment_dto.dart';
 import 'package:brightpath_api/src/model/void_invoice_dto.dart';
@@ -6396,7 +6412,13 @@ part 'serializers.g.dart';
   CaseNotePageDto,
   CaseNoteVersionDto,
   CaseSummaryDto,
+  CatalogueDecisionViewDto,
   CatalogueManifestItemDto,
+  CataloguePublishDto,
+  CatalogueReceiptDto,
+  CatalogueSourceDecisionDto,
+  CatalogueSourceViewDto,
+  CatalogueStagedDto,
   CertificateContentDto,
   CertificateDraftDto,
   ChangeAssessmentDto,
@@ -6536,6 +6558,9 @@ part 'serializers.g.dart';
   CommModerationRestrictionResponseDto,
   CommModerationStepResponseDto,
   CommModerationTriageDto,
+  CommNotificationItemDto,
+  CommNotificationListDto,
+  CommNotificationPageMetaDto,
   CommOutboxAudienceDto,
   CommOutboxControllerEnqueue200Response,
   CommOutboxControllerList200Response,
@@ -6563,6 +6588,7 @@ part 'serializers.g.dart';
   CommittedMarkVersionDto,
   CommittedMarkVersionPageDto,
   CommittedSessionViewDto,
+  CommunicationBroadcastsControllerGetNotifications200Response,
   CommunicationConfigControllerAllowedRecipients200Response,
   CommunicationLocaleControllerActivateLanguage201Response,
   CommunicationLocaleControllerRecordTemplate201Response,
@@ -8677,6 +8703,11 @@ part 'serializers.g.dart';
   ProviderCallbackControllerReceive200Response,
   ProviderCallbackReceiptsControllerGet200Response,
   ProviderCeremonyControllerStart200Response,
+  ProviderContractSourceDto,
+  ProviderContractSourcesControllerDecide201Response,
+  ProviderContractSourcesControllerPublish201Response,
+  ProviderContractSourcesControllerRead200Response,
+  ProviderContractSourcesControllerStage201Response,
   ProviderCustodyBindingChangeDto,
   ProviderCustodyCapabilityStatusDto,
   ProviderCustodyControllerDisconnect200Response,
@@ -10538,6 +10569,7 @@ part 'serializers.g.dart';
   VersionCheckErrorMetaDto,
   VersionCheckErrorResponseDto,
   VersionCheckResponseDto,
+  VideoEvidenceSourceDto,
   VideoRecordingControllerStart200Response,
   VoidAssessmentDto,
   VoidInvoiceDto,

@@ -1,0 +1,28 @@
+{
+  "verdict": "ACCEPT",
+  "brief": "docs/evidence/cloud-tasks/lead-b1229-verify-devred-onboarding-5e9286.md",
+  "base": "fix/bm239-onboarding-standin-20261229",
+  "head": "5e928687a1bff889709f22b7652202b77c91fb6b",
+  "criteria": [
+    "HOLDS - the repaired red is closed: onboarding-state-adoption.http.spec.ts 17/17 on the head; on b8d7ce5c5b (separate worktree) 2 failed, 15 passed: 'POST /organization/initialize succeeds and takes the saved row' (expected 201, got 403) and 'POST /organization/initialize (resume) takes nothing' (expected 409, got 403). No separate verdict file for ledger BM-239-note3 was found in docs/evidence, so these two tests are treated as the finding",
+    "HOLDS - no product code or assertion changed: git diff b8d7ce5c5b..5e928687a1 is backend/src/onboarding/onboarding-state-adoption.spec-helper.ts (+5, lines 262-266) and docs/evidence/cloud-reports/b1229-devred-onboarding-standin-report.json. The helper is left out of the build by backend/tsconfig.build.json:9 and has one importer, onboarding-state-adoption.http.spec.ts:15",
+    "HOLDS - the stand-in returns no row the real query would not: spec-helper.ts:263-265 returns {id} only for the stored profile with the bound id, matching the SELECT in platform-profile-lock.helper.ts:11-13. With no profile it returns [], the auth.users read falls to spec-helper.ts:267-269 which returns [], and platform-account-refusal.helper.ts:49 refuses (static trace). This is stricter than a real database for a signed-in user with no profile; no case in the spec reaches it",
+    "HOLDS - cause commits: 4f854beac7 (2026-12-29) adds lockAndAssertNotPlatformAccount with the profile FOR UPDATE read and calls it inside the initialize transaction; 2d7a94f7e8 created the stand-in; 8044e4dd7d is the BM-154 product fix and touches no spec file. All three are ancestors of b8d7ce5c5b and origin/dev. The repair report's correction of its brief (2d7a94f7e8, not 8044e4dd7d, made the stand-in) is right",
+    "HOLDS - report counts reproduced: onboarding folder base 1 failed/51 passed suites, 2 failed/396 passed of 398; head 52/52 suites, 398/398",
+    "HOLDS - report checks reproduced: backend tsc exit 0 (its file list includes the helper); eslint and prettier clean on the changed file; unbounded-queries 'PASS: 8607 backend files, 1776 findMany calls, zero unbounded'; god-files 'PASS: 8340 source files scanned with four per-tree floors'; [36] 'PASS: 673 Flutter test files, 0 orphans'; [43] PASS; [44] PASS and PASS (34 cross-surface selftest cases)",
+    "HOLDS - repo-contract tests found naming onboarding: bff-ceremony-routes.p1-item-2 and sec-log-response-redaction, 2/2 suites, 8/8 tests on the head",
+    "HOLDS - no tenant or school boundary crossed and no permission or sign-in check weaker than dev: the diff has no product file; git diff b8d7ce5c5b..origin/dev (85449e03ae) is empty under backend/src/{onboarding,organization,auth,identity,common}; git merge-tree of origin/dev with the head is clean",
+    "DOES NOT HOLD for this spec, not a finding - access_grants-only admission: the repair adds no admitting case. The existing cases are a founder with no role rows or role-label cases (spec-helper.ts:93-104 bindTenant writes user_roles; spec.ts 'resume' uses the owner label)"
+  ],
+  "findings": [],
+  "follow_ups": [
+    "LOW: spec-helper.ts:263 matches any 'FROM public.profiles ... FOR UPDATE' and returns only {id}. platform-grant-ending.helper.ts:24 selects tenant_id in that shape; its importers (invitation-setup, gdpr erasure, users deprovision and profile) are not wired in createOnboardingApp, so it is unreachable today. Anchor the pattern on 'SELECT id FROM public.profiles WHERE id =' if the store is ever shared",
+    "LOW: profile({ id: undefined }) would match any row (in-memory-where.ts:47); unreachable while the session stub always sets sub",
+    "NOTE: the stand-in $transaction (spec-helper.ts:272-274) has no lock or rollback, so this spec is not evidence for the locking in INV-AUTHZ-356"
+  ],
+  "not_done": [
+    "Grant-only (access_grants) admitting case: waits for staff admission on dev",
+    "dev is at 85449e03ae and was not merged (a join is a separate step); the tests were not run on a merged tree",
+    "The ledger entry BM-239-note3 itself was not read (not in the repository)"
+  ]
+}

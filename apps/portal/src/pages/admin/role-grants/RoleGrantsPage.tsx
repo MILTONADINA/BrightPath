@@ -20,6 +20,7 @@ import { GrantListPanel } from './GrantListPanel';
 import { GrantIssueDialog } from './GrantIssueDialog';
 import { GrantRevokeDialog } from './GrantRevokeDialog';
 import { GrantRequestStatus } from './GrantRequestStatus';
+import { PolicySetupLinks, SCHOOL_POLICY_LINKS } from '@/pages/governed-policies/PolicySetupLinks';
 import { PrincipalSessionRevokePanel } from './PrincipalSessionRevokePanel';
 import { sessionRevokeAdmitted } from './session-revoke-api';
 import { useGuardedLeave, useUnsavedInputGuard } from '@/hooks/useUnsavedInputGuard';
@@ -177,6 +178,7 @@ function GrantWorkspace({
           You can grant only what you can do yourself within your delegation authority. Access
           changes need a connection.
         </Typography>
+        <PolicySetupLinks links={SCHOOL_POLICY_LINKS} />
         {!online && (
           <Alert severity="warning">
             Access changes need a connection. Reconnect before retrying.

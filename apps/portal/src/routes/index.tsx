@@ -32,6 +32,7 @@ import { localePolicyRoutes } from "./locale-policy.routes";
 import { academicVersionRoutes } from "./academic-versions.routes";
 import { cohortExportRoutes } from "./exports.routes";
 import { admissionsRoutes } from "./admissions.routes";
+import { governedPolicyRoutes } from "./governed-policies.routes";
 import { identityPublicRoutes } from "./identity.routes";
 import { routePaths, routesInBuild } from './release-profile-routes';
 import { ClosedScreenGate } from './ClosedScreenGate';
@@ -105,6 +106,7 @@ export function AppRoutes() {
     ...cohortExportRoutes(),
     // Admissions staff screens (feature 04); presentation-gated, backend-authorized
     ...admissionsRoutes,
+    ...governedPolicyRoutes,
   ];
 
   // Screens that need a session: the guarded tree and the public list's protected-layout pages.

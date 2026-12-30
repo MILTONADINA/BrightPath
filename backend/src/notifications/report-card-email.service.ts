@@ -17,6 +17,12 @@ import { reserveReportCardEmail } from './report-card-email-reservation.helper';
 import { assertLearnerGradesPublished } from '../academic-publication/learner-grade-publication.helper';
 import { reportCardCoveredGrades } from './learner-grade-notification-coverage.helper';
 
+/** The one school the send grant was checked at, and how the caller got in. */
+export interface ReportCardSendAuthority {
+  schoolId: string | undefined;
+  byNamedGrant: boolean;
+}
+
 export interface SendReportCardResult {
   success: boolean;
   logId: string;
@@ -52,11 +58,22 @@ export class ReportCardEmailService {
     userId: string,
     dto: SendReportCardDto,
     roles: AppRole[],
+    authority?: ReportCardSendAuthority,
   ): Promise<SendReportCardResult> {
     const tenantId = await this.resolveTenant(userId);
+    // No school was decided: nothing to scope the learner to, so refuse.
+    if (authority && !authority.schoolId) {
+      throw new NotFoundException('Student not found');
+    }
 
     const student = await this.prisma.students.findFirst({
-      where: { id: dto.studentId, tenant_id: tenantId, deleted_at: null },
+      where: {
+        id: dto.studentId,
+        tenant_id: tenantId,
+        deleted_at: null,
+        // A grant at one school never sends another school's report card.
+        ...(authority?.schoolId ? { organization_id: authority.schoolId } : {}),
+      },
       select: {
         id: true,
         first_name: true,
@@ -72,13 +89,17 @@ export class ReportCardEmailService {
       student,
       dto.recipientEmail,
     );
-    await assertReportCardStudentAccess(
-      this.prisma,
-      tenantId,
-      student.id,
-      userId,
-      roles,
-    );
+    // A named grant is the whole authority at its school (feature 30 FR-073);
+    // a label-admitted caller keeps the teacher assignment rule.
+    if (!authority?.byNamedGrant) {
+      await assertReportCardStudentAccess(
+        this.prisma,
+        tenantId,
+        student.id,
+        userId,
+        roles,
+      );
+    }
 
     const term = await this.prisma.terms.findFirst({
       where: { id: dto.termId, tenant_id: tenantId },

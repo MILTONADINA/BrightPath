@@ -27,7 +27,10 @@ describe('ReportCardEmailController', () => {
       recipientEmail: 'parent@example.com',
     };
     const res = await controller.send(dto, req);
-    expect(service.send).toHaveBeenCalledWith(USER, dto, ['teacher']);
+    expect(service.send).toHaveBeenCalledWith(USER, dto, ['teacher'], {
+      schoolId: undefined,
+      byNamedGrant: false,
+    });
     expect(res).toEqual({ success: true, logId: 'l1', status: 'sent' });
   });
 

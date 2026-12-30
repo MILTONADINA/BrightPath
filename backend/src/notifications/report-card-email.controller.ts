@@ -20,8 +20,11 @@ import {
 import { SendReportCardDto } from './dto/send-report-card.dto';
 import {
   CommCapabilityRouteGuard,
+  commGrantOrganizationId,
   RequireCommCapability,
 } from '../communication/comm-send-permission.guard';
+import { NamedGrantAdmits } from '../auth/named-grant-admits.helper';
+import type { RoleScopedRequest } from '../auth/roles.guard';
 
 /**
  * Emails a rendered report-card PDF to a recipient. Tenant comes from the JWT
@@ -50,14 +53,19 @@ export class ReportCardEmailController {
   // FR-024: emailing a report card is a send step; a role label is not enough.
   @UseGuards(CommCapabilityRouteGuard)
   @RequireCommCapability('communication.message.send')
+  @NamedGrantAdmits('communication.message.send')
   send(
     @Body() dto: SendReportCardDto,
-    @Req() req: AuthenticatedRequest,
+    @Req() req: AuthenticatedRequest & RoleScopedRequest,
   ): Promise<SendReportCardResult> {
     return this.service.send(
       req.user.sub,
       dto,
       req.authorizedRoles ?? req.userRoles ?? [],
+      {
+        schoolId: commGrantOrganizationId(req.organizationScope) ?? undefined,
+        byNamedGrant: req.namedGrantAdmitted === true,
+      },
     );
   }
 }

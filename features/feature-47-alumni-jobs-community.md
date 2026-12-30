@@ -99,7 +99,7 @@ Every owned row carries the per-row cells of `docs/product/PRODUCT_REQUIREMENT_R
 
 ### Quiet-hours policy routes (J173)
 
-PROVISIONAL (owner confirms before main; pending requirement BP-ALUMNI-QUIET-HOURS-001). A school-named quiet-hours approver drafts a version; a different one publishes it. A change is a new version, and a version ends at its `effectiveUntil`. The same audience lists and reads. Release admission still refuses every operation.
+PROVISIONAL (owner confirms before main; pending requirement BP-ALUMNI-QUIET-HOURS-001). A school-named quiet-hours approver drafts a version; a different one publishes it. A change is a new version, and a version ends at its `effectiveUntil`. The same audience lists and reads. Release admission still refuses every operation. PROVISIONAL (2026-12-30, merge with dev): no preparer is bound for quiet hours, so nobody can draft until a preparer grant is decided.
 
 ## Assumptions
 

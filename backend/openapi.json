@@ -349381,6 +349381,12 @@
               "$ref": "#/components/schemas/EventFeedItemDto"
             }
           },
+          "pagination": {
+            "type": "string",
+            "enum": [
+              "LIVE_KEYSET"
+            ]
+          },
           "next_cursor": {
             "type": "string",
             "description": "Opaque cursor for the next request"
@@ -349401,6 +349407,7 @@
         },
         "required": [
           "events",
+          "pagination",
           "next_cursor",
           "has_more",
           "resync_required",

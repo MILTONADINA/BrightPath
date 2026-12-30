@@ -1,6 +1,6 @@
 {
   "schema": "brightpath.operation-catalogue.v1",
-  "digest": "sha256:fe92f674f6bf755cf822de01aef1b767295c664ec9033244e64aa98918824833",
+  "digest": "sha256:25a74a9466ec575f231d3a34e00d8832adbe34cc41391f1fd83ae22a8d2f3e12",
   "count": 3361,
   "unclassified_count": 67,
   "operations": [
@@ -4861,8 +4861,8 @@
       "owning_module": "attendance",
       "auth_class": "supabase-session",
       "guards": [
-        "RolesGuard",
-        "SupabaseGuard"
+        "SupabaseGuard",
+        "TeacherGrantReadGuard"
       ],
       "public_marker": false,
       "source": "backend/src/attendance/attendance-markable-classes.controller.ts"

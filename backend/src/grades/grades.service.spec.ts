@@ -30,7 +30,13 @@ jest.mock('../hod/grade-review-target.helper', () => ({
   assertAssessmentReviewable: jest.fn().mockResolvedValue(undefined),
   // Release / batch publish (APPROVE + PUBLISH): proven in
   // hod/grade-release-target.FR-009.spec.ts.
-  assertAssessmentsReviewable: jest.fn().mockResolvedValue(undefined),
+  assertAssessmentsReviewable: jest.fn().mockResolvedValue(['school-a']),
+}));
+
+// The releaser holds approve and publish in the stubbed school.
+jest.mock('../hod/hod-grade-verify-capability.helper', () => ({
+  ...jest.requireActual<object>('../hod/hod-grade-verify-capability.helper'),
+  gradeReviewSchools: jest.fn().mockResolvedValue(['school-a']),
 }));
 
 // ─── transcript aggregate: a Postgres-faithful INTERPRETER, not a re-write ───
@@ -1895,6 +1901,28 @@ describe('GradesService', () => {
             deleted_at: null,
             // R65 CAS: only NOT-yet-verified grades (re-publish is a no-op).
             verified_at: null,
+            AND: [
+              {
+                OR: [
+                  { organization_id: { in: ['school-a'] } },
+                  {
+                    organization_id: null,
+                    class_sections: {
+                      is: {
+                        OR: [
+                          {
+                            classes: { organization_id: { in: ['school-a'] } },
+                          },
+                          {
+                            programs: { organization_id: { in: ['school-a'] } },
+                          },
+                        ],
+                      },
+                    },
+                  },
+                ],
+              },
+            ],
           },
         }),
       );
@@ -3957,6 +3985,28 @@ describe('GradesService', () => {
             tenant_id: 'tenant-1',
             deleted_at: null,
             verified_at: null,
+            AND: [
+              {
+                OR: [
+                  { organization_id: { in: ['school-a'] } },
+                  {
+                    organization_id: null,
+                    class_sections: {
+                      is: {
+                        OR: [
+                          {
+                            classes: { organization_id: { in: ['school-a'] } },
+                          },
+                          {
+                            programs: { organization_id: { in: ['school-a'] } },
+                          },
+                        ],
+                      },
+                    },
+                  },
+                ],
+              },
+            ],
           },
           data: expect.objectContaining({ verified_by: 'releaser-1' }),
         }),

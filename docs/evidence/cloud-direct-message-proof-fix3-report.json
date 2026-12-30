@@ -1,0 +1,107 @@
+{
+  "verdict": "DONE",
+  "brief": "docs/evidence/cloud-tasks/lead-repair-direct-message-admission-fix2.md (branch chore/b86-cloud-briefs-20261222)",
+  "base": "feature/cloud-direct-message-proof-fix2-20261222 @ 9687f36f99d0bc740f203cecace19c432547e68f",
+  "branch": "feature/cloud-direct-message-proof-fix3-20261222",
+  "head": "3ffa4b6c (code head; the commit holding this report sits on top)",
+  "summary": "F2 and F3 are closed at send and start-conversation admission. Nothing is admitted or enabled. No route, DTO, controller, migration, script, baseline or pin changed, so no OpenAPI or catalogue regeneration.",
+  "closed": [
+    {
+      "finding": "F2: a guardian or student pair got no relationship or school check",
+      "test": "backend/src/messages/direct-message-proof.repo-contract.test.ts: 'a guardian messages only staff linked to their own children' (6 cases) and 'the spec names no student pair, so none is admitted' (5 cases)",
+      "failing_line": "the send was accepted (all 11); Tests:       15 failed, 125 passed, 140 total",
+      "passing_line": "Tests:       140 passed, 140 total",
+      "code": "backend/src/messages/conversation-audience.helper.ts admitConversationRecipients; conversation-send-policy.service.ts",
+      "commit": "99c239de (test), 31542133 (code)"
+    },
+    {
+      "finding": "F3: a recipient with every role revoked was accepted and notified",
+      "test": "backend/src/messages/direct-message-proof.repo-contract.test.ts: 'a recipient with no live role in the tenant' (4 cases, each asserts no message, no notification row and no push)",
+      "failing_line": "the send was accepted (all 4); Tests:       15 failed, 125 passed, 140 total",
+      "passing_line": "Tests:       140 passed, 140 total",
+      "code": "backend/src/messages/conversation-audience.helper.ts admitConversationRecipients",
+      "commit": "99c239de (test), 31542133 (code)"
+    }
+  ],
+  "spec_rows_used": [
+    "features/feature-31-record-boundaries.md FR-027: server-derived two-party audience and purpose; an unrelated relationship or revoked participant must not disclose or fabricate delivery.",
+    "features/feature-31-record-boundaries.md FR-029: the audience and relationship-change rules of class and direct messages apply to groups.",
+    "No feature-31 row names a student as a party, a guardian-to-guardian message or a guardian-to-principal message."
+  ],
+  "denied_by_default": [
+    "Guardian to anyone the relationship directory does not return for their own children: other guardians, unlinked teachers, principal, admin, nurse, bursar and other staff.",
+    "Any pair with a student-only party, in either direction, whoever the other party is.",
+    "A recipient with no user_roles row in the tenant, or only unrecognised role labels."
+  ],
+  "not_closed": [],
+  "changed_assertions": [
+    {
+      "file": "backend/src/messages/direct-message-proof.repo-contract.test.ts",
+      "what": "third-member test: its accepted group send was guardian to guardian",
+      "old": "parent, teacher, siblingParent; parent sends; direct refused, group sends 2 notifications",
+      "new": "teacher, parent, hod; teacher sends; direct refused, group sends 2 notifications"
+    },
+    {
+      "file": "backend/src/messages/FR-029.BP-MESSAGE-GROUP-001.spec.ts",
+      "what": "mock only, no assertion changed (the added member u-9 had no role row)",
+      "old": "recipient roles returned for current members only",
+      "new": "recipient roles returned for the ids asked about"
+    },
+    {
+      "file": "backend/src/messages/FR-027.BP-MESSAGE-DIRECT-001.spec.ts",
+      "what": "describe title (no longer true)",
+      "old": "only parent-educator pairs are relationship checked, ...",
+      "new": "a staff sender has no school check, ..."
+    }
+  ],
+  "spec_tests_last_lines": [
+    { "file": "backend/src/messages/direct-message-proof.repo-contract.test.ts", "last_line": "Tests:       140 passed, 140 total" },
+    { "file": "backend/src/messages/conversation-send-policy.service.spec.ts", "last_line": "Tests:       19 passed, 19 total" },
+    { "file": "backend/src/messages/FR-027.BP-MESSAGE-DIRECT-001.spec.ts", "last_line": "Tests:       9 passed, 9 total" },
+    { "file": "backend/src/messages/FR-029.BP-MESSAGE-GROUP-001.spec.ts", "last_line": "Tests:       7 passed, 7 total" },
+    { "file": "backend/src/record-boundaries/messages/FR-027.v1-disabled-guards.spec.ts", "last_line": "Tests:       6 passed, 6 total" },
+    { "file": "backend/src/communication/fr-024-capability-gate.spec.ts", "last_line": "Tests:       9 passed, 9 total" },
+    { "file": "backend/src/communication/moderation/fr-010-restriction-effect.spec.ts", "last_line": "Tests:       10 passed, 10 total" }
+  ],
+  "checks": {
+    "tsc --noEmit --incremental false (backend)": "exit 0, no output",
+    "code-quality-subgates.py unbounded-queries": "PASS: 8271 backend files, 1693 findMany calls, zero unbounded",
+    "code-quality-subgates.py god-files": "PASS: 8231 source files scanned with four per-tree floors"
+  },
+  "design_choices": [
+    "The rule applies to every conversation type. A direct-only rule could be passed by creating a group of two.",
+    "It is a separate admission step. The classifier that history and search also use is unchanged.",
+    "A party whose only role is student is a student. Guardian plus student is judged as a guardian; a staff role with either is judged by the staff rules.",
+    "One inadmissible recipient refuses the whole send, as the relationship and tenant refusals already do.",
+    "Both new refusals reuse MESSAGE_RECIPIENT_UNAVAILABLE and a guardian outside the relationship keeps the existing relationship message, so no error code reaches the contracts.",
+    "The unit cases in conversation-send-policy.service.spec.ts were written after the code; the failing-first lines are the repo-contract ones. A git stash red run was refused by the repository hook."
+  ],
+  "owner_questions": [
+    {
+      "question": "May a guardian message the principal of their child's school?",
+      "default_taken": "No, unless the principal is also linked to the child as a teacher. parents_can_message_principal still refuses when off, but on no longer admits by itself."
+    },
+    {
+      "question": "May a guardian post in a group that also holds other guardians?",
+      "default_taken": "No. That guardian's send to such a group is refused."
+    },
+    {
+      "question": "Should a group with one member who has no live role refuse the send, or skip that member?",
+      "default_taken": "Refuse until the member is removed. No row was changed."
+    }
+  ],
+  "noticed_outside_the_items": [
+    "A SENDER with no live role in the tenant is not refused by this send policy; the route guard was not checked.",
+    "History and search still classify with the old rules, so earlier guardian-to-guardian or student messages stay readable.",
+    "A guardian who also holds an independent staff role is still judged as staff (ledger row F6).",
+    "Other send paths (record-boundaries, notifications) were not checked for the same two gaps."
+  ],
+  "join_steps": [
+    "The join steps of the fix2 report still apply. No merge against the group-send-race branch was tried here."
+  ],
+  "not_done": [
+    "F5, F6, F11 and F15: merge-ledger rows, not repaired (the brief says so).",
+    "No mutants, probes, sweeps, whole suites, lint run, gate sections, Docker or /verify (owner order 05:45 2026-12-23).",
+    "Coverage was not measured."
+  ]
+}

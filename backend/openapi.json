@@ -21418,6 +21418,9 @@
           "403": {
             "description": "Browser proof denied, session creation refused, binding mismatch or elevation required."
           },
+          "404": {
+            "description": "RELEASE.OPERATION.DISABLED: the ceremony is not enabled."
+          },
           "429": {
             "description": "Rate limit or verification budget exceeded (generic, no account hint)."
           },

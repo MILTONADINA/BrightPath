@@ -24,7 +24,7 @@ import {
   writeOwnerInvitation,
 } from '../../domain-persistence/tenant-provisioning-owner-invitation.helper';
 import { SetupType } from '../../organization/dto/initialize-org.dto';
-import type { PrismaService } from '../../prisma/prisma.service';
+import { PrismaService } from '../../prisma/prisma.service';
 import type { ReleaseAuthorityDb } from '../../release-authority/testing/release-authority-pglite.fixtures';
 import { bootstrapFirstPlatformOperator } from './platform-operator-bootstrap.helper';
 import { roleGrantInvitationPorts } from './role-grant-invitation.ports';
@@ -54,6 +54,8 @@ beforeAll(async () => {
     BFF_CEREMONY_CLAIM_ATTEMPTS: '3',
     BFF_VERIFICATION_LIMIT: '3',
     BFF_VERIFICATION_WINDOW_SECONDS: '900',
+    // Room for the refused sign-up's own connection beside the suite's.
+    RELEASE_AUTHORITY_PGLITE_MAX_CONNECTIONS: '2',
   });
   db = await startWholeChain();
   prisma = db.prisma;
@@ -212,9 +214,16 @@ describe('FR-075 AS-R7-AC1sign-up records the founder', () => {
       FOR EACH ROW EXECUTE FUNCTION public.fixture_refuse_owner()`);
     try {
       const before = await prisma.tenants.count();
-      await expect(signUp(prisma)).rejects.toBeDefined();
-      // The test server drops its one connection after a server-side error.
-      await prisma.$queryRaw`SELECT 1`.catch(() => undefined);
+      // After a server-side error the test server can leave one reply too many
+      // on the connection that provoked it, so the next query there may read
+      // another query's answer. The refused sign-up gets its own connection,
+      // closed afterwards; the count is read on one that never saw the error.
+      const refused = new PrismaService();
+      try {
+        await expect(signUp(refused)).rejects.toBeDefined();
+      } finally {
+        await refused.$disconnect();
+      }
       await expect(prisma.tenants.count()).resolves.toBe(before);
     } finally {
       await prisma.$executeRawUnsafe(

@@ -142,5 +142,64 @@
     "Verifier follow-ups 3 to 6 not changed.",
     "The lms-r4 verify reports are on the integration wiring lane, whose head is not part of this branch; not repaired here.",
     "No run against a real database."
-  ]
+  ],
+  "repair_r2": {
+    "verdict": "DONE",
+    "repairs_verdict": "feature/cloud-verify-b1229-join-lms-r2-356d85: F1 (MEDIUM), option (b) of its repair",
+    "start_head": "356d85e75a",
+    "spec_map": [
+      {
+        "criterion": "r2 F1",
+        "clause": "feature 65 FR-009, AS-AM9 (rewritten, PROVISIONAL)",
+        "test": "backend/src/lms/lms-attempt-own-right.route.spec.ts (role-label case: the helper replaces RolesGuard; a refusal test, not admission)",
+        "red": "Expected [403, LMS_CAPABILITY_DENIED], received [201, undefined]",
+        "green": "Tests: 3 passed, 3 total",
+        "code": "backend/src/lms/lms-submissions.controller.ts, createAttempt and withdraw guards"
+      }
+    ],
+    "changed_assertions": [
+      {
+        "file": "backend/src/lms/lms-attempt-own-right.route.spec.ts",
+        "old": "a learner without any grant creates and withdraws (201, 200); impersonated create and withdraw 403",
+        "new": "create and withdraw answer 403 LMS_CAPABILITY_DENIED; neither id is a school capability; impersonated submit still 403"
+      },
+      {
+        "file": "backend/src/lms/lms-assignment-model.controller.spec.ts",
+        "old": "attempt create and withdraw rows removed by this piece",
+        "new": "restored as on dev: two refusal rows and two capability metadata rows"
+      },
+      {
+        "file": "backend/src/assessments/lms-quiz-acceptance-scenarios.spec-helper.ts",
+        "old": "foreign-school teacher: QUIZ_ANCHOR_INVALID",
+        "new": "QUIZ_AUTHORITY_DENIED (feature 71 FR-010); still refused before any row"
+      }
+    ],
+    "found_while_running_folders": "This piece had three red suites that neither the builder nor the verifier ran (assessments.controller.spec, assessments.service.spec, graph-lms-quiz-model-acceptance.spec). Green now.",
+    "folders": "jest src/lms src/assessments src/common: at 356d85e75a 5 failed, 11216 passed, 11221 total; after 2 failed, 11222 passed, 11224 total",
+    "red_on_dev": "src/common/fr-020-no-direct-secret-env.spec.ts and SEC-F18.run-anchored-pattern.spec.ts also fail at 76dd5762a5; not this piece, not changed",
+    "checks": {
+      "backend_tsc": "exit 0",
+      "section_36": "PASS: 671 Flutter test files, 0 orphans",
+      "section_43": "PASS",
+      "section_44": "PASS; PASS",
+      "unbounded_queries": "PASS: 8416 backend files, 1741 findMany calls, zero unbounded",
+      "god_files": "PASS: 8300 source files scanned with four per-tree floors",
+      "openapi_freshness": "PASS",
+      "operation_catalogue": "STALE (generated, not committed)"
+    },
+    "owner_questions": [
+      "r2 F1: is creating and withdrawing one's own assignment attempt the learner's own right? Default taken, PROVISIONAL (feature 65 FR-009): no; both routes keep their capability and refuse every caller, as on dev. If yes, confirm in writing and reconcile the API Requirements line."
+    ],
+    "join_steps": [
+      "Regenerate backend/operation-catalogue.json: the difference is OwnActNotImpersonatedGuard added to the guard list of the three learner attempt routes."
+    ],
+    "not_done": [
+      "origin/dev (now 9514c7b2b2) not merged, by the brief.",
+      "Grant-only admitting case on the staff routes: waits for staff admission on dev."
+    ],
+    "commits": [
+      "d31a1ad15d fix(lms): attempt create and withdraw keep their exact capability (verdict F1)",
+      "cb433ec67f test(lms): a teacher of another school is refused for authority, not for the anchor"
+    ]
+  }
 }

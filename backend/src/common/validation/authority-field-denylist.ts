@@ -115,6 +115,42 @@ export const AUTHORITY_FIELD_DECLARATION_EXCEPTIONS: Readonly<
     check:
       'role-grant-revoke.helper.ts authorize (grant read with this tenant predicate; an administrator must equal the JWT tenant, else operator only)',
   },
+  'communication/audiences/dto/comm-audience.dto.ts::DraftCommAudienceDto.organization_id':
+    {
+      declarationClass: 'SCHOOL_LEAF_SELECTOR',
+      check:
+        'communication/audiences/comm-lifecycle.helper.ts requireCommSchool (line 40: school of the session tenant) + requireCommAuthor (line 54: communication.dispatch at exactly this school) (tested: comm-audience.service.spec.ts FR-004)',
+    },
+  'communication/audiences/dto/comm-audience.dto.ts::PublishCommAudienceDto.organization_id':
+    {
+      declarationClass: 'SCHOOL_LEAF_SELECTOR',
+      check:
+        'communication/audiences/comm-lifecycle.helper.ts requireCommSchool (line 40) + comm-approver.port.ts requireNamedCommApprover (line 51: named approver at exactly this school); the draft is read at session tenant + this school (tested: comm-audience.service.spec.ts FR-004)',
+    },
+  'communication/audiences/dto/comm-audience.dto.ts::CommAudienceListQueryDto.organization_id':
+    {
+      declarationClass: 'SCHOOL_LEAF_SELECTOR',
+      check:
+        'communication/audiences/comm-lifecycle.helper.ts requireCommSchool (line 40), then the named approver or requireCommAuthor (line 54) at exactly this school; every read is predicated on tenant + school (tested: comm-audience.service.spec.ts FR-004)',
+    },
+  'communication/quiet-hours-policy/dto/comm-quiet-hours-policy.dto.ts::DraftCommQuietHoursDto.organization_id':
+    {
+      declarationClass: 'SCHOOL_LEAF_SELECTOR',
+      check:
+        'communication/audiences/comm-lifecycle.helper.ts requireCommSchool (line 40) + requireCommAuthor (line 54: communication.dispatch at exactly this school) (tested: comm-quiet-hours-policy.service.spec.ts FR-004)',
+    },
+  'communication/quiet-hours-policy/dto/comm-quiet-hours-policy.dto.ts::SignCommQuietHoursDto.organization_id':
+    {
+      declarationClass: 'SCHOOL_LEAF_SELECTOR',
+      check:
+        'communication/audiences/comm-lifecycle.helper.ts requireCommSchool (line 40) + comm-approver.port.ts requireNamedCommApprover (line 51: named approver at exactly this school); the draft is read at session tenant + this school (tested: comm-quiet-hours-policy.service.spec.ts FR-004)',
+    },
+  'communication/quiet-hours-policy/dto/comm-quiet-hours-policy.dto.ts::CommQuietHoursListQueryDto.organization_id':
+    {
+      declarationClass: 'SCHOOL_LEAF_SELECTOR',
+      check:
+        'communication/audiences/comm-lifecycle.helper.ts requireCommSchool (line 40), then the named approver or requireCommAuthor (line 54) at exactly this school; every read is predicated on tenant + school (tested: comm-quiet-hours-policy.service.spec.ts FR-004)',
+    },
   'auth/dto/role-context.dto.ts::CreateRoleContextDto.role': {
     declarationClass: 'ADMIN_GRANT_TARGET',
     check:

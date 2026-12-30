@@ -1984,9 +1984,54 @@ model comm_dispatch_audiences {
   purpose             String @db.Text
   locale              String @db.Text
   created_at          DateTime @default(now()) @db.Timestamptz(6)
+  /// Publication facts (migration 20261223011000); NULL only on a row written before it.
+  draft_id               String? @db.Uuid
+  series_id              String? @db.Uuid
+  version                Int?
+  published_by           String? @db.Uuid
+  publish_reason         String? @db.Text
+  publish_intent_id      String? @db.Uuid
+  supersedes_audience_id String? @db.Uuid
 
   @@unique([id, tenant_id, organization_id], map: "comm_dispatch_audiences_scope_key")
+  @@unique([draft_id], map: "comm_dispatch_audiences_draft_key")
+  @@unique([supersedes_audience_id], map: "comm_dispatch_audiences_successor_key")
+  @@unique([tenant_id, publish_intent_id], map: "comm_dispatch_audiences_publish_intent_key")
   @@index([tenant_id, organization_id, sender_principal_id], map: "comm_dispatch_audiences_school_idx")
+  @@schema("public")
+}
+
+/// Drafted, not yet dispatchable audience versions (migration 20261223011000).
+model comm_audience_drafts {
+  id                     String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id              String   @db.Uuid
+  organization_id        String   @db.Uuid
+  series_id              String   @db.Uuid
+  version                Int
+  drafted_by             String   @db.Uuid
+  conversation_id        String   @db.Uuid
+  purpose                String   @db.Text
+  locale                 String   @db.Text
+  supersedes_audience_id String?  @db.Uuid
+  reason                 String   @db.Text
+  intent_id              String   @db.Uuid
+  request_digest         String   @db.Text
+  created_at             DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([id, tenant_id, organization_id], map: "comm_audience_drafts_scope_key")
+  @@unique([tenant_id, intent_id], map: "comm_audience_drafts_intent_key")
+  @@unique([tenant_id, organization_id, series_id, version], map: "comm_audience_drafts_version_key")
+  @@schema("public")
+}
+
+model comm_audience_draft_members {
+  tenant_id                 String @db.Uuid
+  organization_id           String @db.Uuid
+  draft_id                  String @db.Uuid
+  recipient_relationship_id String @db.Uuid
+
+  @@id([draft_id, recipient_relationship_id])
+  @@index([tenant_id, organization_id, draft_id], map: "comm_audience_draft_members_school_idx")
   @@schema("public")
 }
 
@@ -2053,6 +2098,31 @@ model comm_provider_status_events {
   @@schema("public")
 }
 
+/// Drafted, unsigned quiet-hours versions (migration 20261223011010). Never read by the worker.
+model comm_quiet_hours_policy_drafts {
+  id              String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String    @db.Uuid
+  organization_id String    @db.Uuid
+  channel         String    @db.Text
+  version         Int
+  window_kind     String    @db.Text
+  start_minute    Int?
+  end_minute      Int?
+  timezone        String    @db.VarChar(100)
+  effective_from  DateTime  @db.Timestamptz(6)
+  effective_to    DateTime? @db.Timestamptz(6)
+  drafted_by      String    @db.Uuid
+  reason          String    @db.Text
+  intent_id       String    @db.Uuid
+  request_digest  String    @db.Text
+  created_at      DateTime  @default(now()) @db.Timestamptz(6)
+
+  @@unique([id, tenant_id, organization_id], map: "comm_quiet_hours_drafts_scope_key")
+  @@unique([tenant_id, intent_id], map: "comm_quiet_hours_drafts_intent_key")
+  @@unique([tenant_id, organization_id, channel, version], map: "comm_quiet_hours_drafts_version_key")
+  @@schema("public")
+}
+
 /// The school's signed quiet-hours policy per channel (FR-026 AC-006, LB-07 Option A).
 /// window_kind 'none' is an explicit signed value; no row means no signed policy.
 model comm_quiet_hours_policies {
@@ -2071,6 +2141,13 @@ model comm_quiet_hours_policies {
   effective_to    DateTime? @db.Timestamptz(6)
   created_at      DateTime  @default(now()) @db.Timestamptz(6)
 
+  /// Signature facts (migration 20261223011010); NULL only on a row written before it.
+  draft_id        String?   @db.Uuid
+  sign_reason     String?   @db.Text
+  sign_intent_id  String?   @db.Uuid
+
+  @@unique([draft_id], map: "comm_quiet_hours_policies_draft_key")
+  @@unique([tenant_id, sign_intent_id], map: "comm_quiet_hours_policies_sign_intent_key")
   @@unique([tenant_id, organization_id, channel, version], map: "comm_quiet_hours_policies_version_key")
   @@index([tenant_id, organization_id, channel, version(sort: Desc)], map: "comm_quiet_hours_policies_lookup_idx")
   @@schema("public")

@@ -1,0 +1,56 @@
+{
+  "verdict": "PARTIAL",
+  "head": "f39cac0cda9fd111641e0e37d1b48e16d8dd4544",
+  "base": "origin/dev a562202298 (already merged; nothing newer at the last fetch)",
+  "built": [
+    {
+      "item": "P6-53 canary secret-name sources",
+      "what": "INV-SEC-066 / feature 80 FR-010: the canary scan now reads all 9 committed env examples (was 3), reads commented-out assignments, and also applies the key-custody shape rule; publishable and anonymous keys stay excluded. 68 names are canaried (was 17).",
+      "test": "scripts/feature-80-fr-010-secret-canary.test.mjs, four INV-SEC-066 tests",
+      "red": "# pass 10 / # fail 4",
+      "green": "# pass 14 / # fail 0",
+      "gate_76_local": "node scripts/secret-canary-scan.mjs build: PASS portal files=1235 canaries=68; PASS marketing files=327 canaries=68",
+      "code": "scripts/secret-canary-scan.mjs (SECRET_NAME_SOURCES, NAME_LINE, secretNamesIn)"
+    },
+    {
+      "item": "start-now 8, deployed-response evidence: capture, record, verdict (local conformance only)",
+      "what": "Feature 79 FR-011. The capture script existed but nothing wrote response_policy_evidence, so artifactPasses read a table no code filled. Added recordResponsePolicyCapture and a --record flag. Fixed on the way: a wrong status could be recorded as pass; an API capture could never pass (five kinds demanded); a failing row beyond the first 100 could be missed.",
+      "test": "backend/src/common/security-content/fr-011-capture-record.spec.ts (loopback server; the shipped table DDL on PGlite; broad origin and missing no-store both refused)",
+      "red": "Tests: 8 failed, 8 total (against a stub helper)",
+      "green": "Tests: 8 passed, 8 total",
+      "code": "backend/src/common/security-content/response-policy-record.helper.ts, captured-response.helper.ts, response-policy-evidence.service.ts; backend/scripts/capture-response-policy-evidence.ts; docs/runbooks/security-content-headers.md"
+    }
+  ],
+  "six_points": "Not applicable: repository and release tooling only; no route, screen, holder, capability, migration or catalogue row.",
+  "changed_assertions": [],
+  "checks": {
+    "jest_touched_and_required_folders": "security-content, graph-security-content-headers, release-catalogue, production-mode-admission-census: branch 5 failed, 1083 passed, 1088 total; base 5 failed, 1075 passed, 1080 total; the same five test names fail on both",
+    "security_content_repo_contract": "Tests: 10 passed, 10 total",
+    "related_script_tests": "6 files: # pass 41, # fail 0",
+    "backend_typecheck": "tsc --noEmit: exit 0",
+    "ratchets_36_43_44": "PASS on f39cac0cda or its parent code ([43] 0/0/0; [44] both checkers PASS)",
+    "spec_traceability": "PASS",
+    "provider_key_custody": "PASS",
+    "unbounded_queries": "PASS: 8823 backend files, 1845 findMany calls, zero unbounded",
+    "god_files": "PASS: 8405 source files scanned with four per-tree floors",
+    "domain_persistence_contract": "FAIL on base and branch alike (569 findings, 554 recorded debt; the NEW rows are platform_* tables of origin/dev)",
+    "migration_rls": "FAIL on base and branch alike (platform_pricing migration of origin/dev)",
+    "restore_note_dependencies": "FAIL on base and branch alike (292 notes, 20 problems)"
+  },
+  "missing": [
+    "Owed: a capture against the exact deployed CDN and API responses, bound to the deployed artifact digest. No deployed evidence is claimed.",
+    "Owed: --record against a real database. The spec runs the shipped DDL on PGlite behind a stand-in for the two Prisma calls; the Prisma client itself was not exercised.",
+    "Join step: a deployment smoke step in a workflow that runs the capture script with --record.",
+    "Join step: raise the floor of the canary test in scripts/ci-local-gates.sh from 10 to 14.",
+    "Join step: raise the custody test floor in .github/workflows/workflow-guard-tests.yml from 7 to 10 (earlier verdict follow-up 4).",
+    "Not built: INV-SEC-290 says 'deploy script' but the custody check reads only shell and Compose files under deploy/selfhost (earlier verdict follow-up 1); follow-ups 2, 3, 5 and 6 also remain.",
+    "Owner acts, unchanged: portal target CSP promotion (rollout step 5 to 6) and ADR-005 activation.",
+    "Not swept: other start-now items. Items 7, 11 and 38 are recorded as built locally by the earlier P6-53 reports."
+  ],
+  "questions": [
+    "roadmap/roadmap.json is not in the repository, so the P6-53 item text was not read. Scope comes from the brief line and the earlier P6-53 reports.",
+    "PROVISIONAL: --record refuses targets that are not https or that carry credentials, so a local response cannot become release evidence.",
+    "PROVISIONAL: evidence rows are append-only, so one failed capture refuses that artifact id for good; a fix is redeployed and captured under a new id.",
+    "Should INV-SEC-290 cover JavaScript, TypeScript and Python deploy scripts, or be narrowed to shell and Compose?"
+  ]
+}

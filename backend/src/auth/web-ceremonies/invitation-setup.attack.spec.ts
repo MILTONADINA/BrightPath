@@ -94,6 +94,7 @@ function setup(
   const db: InvitationSetupDeps['db'] = Object.assign(Object.create(null), {
     identity_invitations: { findUnique },
     profiles: { upsert },
+    access_grants: { findFirst: jest.fn().mockResolvedValue(null) },
     $queryRaw: queryRaw,
   });
   const ceremony = new InvitationSetupCeremony({
@@ -227,7 +228,7 @@ describe('C17 invitation setup attacks (AUTH-011)', () => {
     await expect(
       deps.ceremony.complete({
         ...input,
-        contactEmail: 'Kim.invitee@school.example.test',
+        contactEmail: '\u212Aim.invitee@school.example.test',
       }),
     ).resolves.toBeUndefined();
     expect(deps.createEmailPasswordSubject).not.toHaveBeenCalled();

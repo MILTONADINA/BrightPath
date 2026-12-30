@@ -13,6 +13,7 @@ const TAG_BYTES = 16;
 const CURSOR_RETENTION_MS = 7 * 24 * 60 * 60 * 1000;
 const MAX_FUTURE_SKEW_MS = 5 * 60 * 1000;
 const AAD = Buffer.from('brightpath:event-feed-cursor:v1', 'utf8');
+const GCM = { authTagLength: TAG_BYTES } as const;
 
 interface CursorEnvelope {
   v: 1;
@@ -50,7 +51,7 @@ export class EventFeedCursorService {
       i: now,
     };
     const iv = randomBytes(IV_BYTES);
-    const cipher = createCipheriv('aes-256-gcm', this.key, iv);
+    const cipher = createCipheriv('aes-256-gcm', this.key, iv, GCM);
     cipher.setAAD(AAD);
     const ciphertext = Buffer.concat([
       cipher.update(JSON.stringify(envelope), 'utf8'),
@@ -77,7 +78,8 @@ export class EventFeedCursorService {
       const iv = bytes.subarray(1, 1 + IV_BYTES);
       const tag = bytes.subarray(1 + IV_BYTES, 1 + IV_BYTES + TAG_BYTES);
       const ciphertext = bytes.subarray(1 + IV_BYTES + TAG_BYTES);
-      const decipher = createDecipheriv('aes-256-gcm', this.key, iv);
+      if (tag.length !== TAG_BYTES) return null;
+      const decipher = createDecipheriv('aes-256-gcm', this.key, iv, GCM);
       decipher.setAAD(AAD);
       decipher.setAuthTag(tag);
       const parsed = JSON.parse(

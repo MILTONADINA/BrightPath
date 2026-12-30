@@ -302,6 +302,7 @@ cp "$REPO_ROOT/scripts/shrink_only_ratchet.py" "$FIXTURE_REPO/scripts/"
 cp "$REPO_ROOT/scripts/semgrep-baseline.py" "$FIXTURE_REPO/scripts/"
 cp "$REPO_ROOT/scripts/semgrep-target-roots.py" "$FIXTURE_REPO/scripts/"
 cp "$REPO_ROOT/scripts/check-flutter-money-scale.py" "$FIXTURE_REPO/scripts/"
+cp "$REPO_ROOT/.semgrep-engine-version" "$FIXTURE_REPO/"
 # The Dart money gate walks apps/flutter/lib and fails closed below its file
 # floor, so the fixture must present a plausible Flutter library rather than an
 # empty directory (an empty walk is not a clean ledger).
@@ -331,6 +332,10 @@ rules:
 YAML
 cat >"$FIXTURE_REPO/fake-bin/semgrep" <<'SH'
 #!/bin/sh
+if [ "${1:-}" = "--version" ]; then
+  printf '%s\n' "${FAKE_SEMGREP_VERSION:-$(cat .semgrep-engine-version)}"
+  exit 0
+fi
 printf '%s\n' "$@" >"$FAKE_SEMGREP_ARGS"
 cat "$FAKE_SEMGREP_REPORT"
 exit "${FAKE_SEMGREP_STATUS:-0}"
@@ -601,6 +606,24 @@ else
 fi
 cp "$CUSTOM_SCALAR_BACKUP" "$CUSTOM_SCALAR"
 cp "$CUSTOM_IDENTITIES_BACKUP" "$CUSTOM_IDENTITIES"
+
+# A planted wrong engine version must be refused by name, before any scan.
+rm -f "$CUSTOM_ARGS"
+if (
+  cd "$FIXTURE_REPO" &&
+    PATH="$FIXTURE_REPO/fake-bin:$PATH" \
+    FAKE_SEMGREP_VERSION=0.0.0 \
+    FAKE_SEMGREP_ARGS="$CUSTOM_ARGS" \
+    FAKE_SEMGREP_REPORT="$GOOD_REPORT" \
+    sh scripts/semgrep-invariants-ratchet.sh >"$CUSTOM_OUTPUT" 2>&1
+); then
+  fail "custom-invariant ratchet accepted an engine other than the recorded one"
+elif grep -q "semgrep engine is 0.0.0, but the baselines were measured with" "$CUSTOM_OUTPUT" \
+    && [ ! -e "$CUSTOM_ARGS" ]; then
+  pass "custom-invariant ratchet refuses a different semgrep engine before scanning"
+else
+  fail "custom-invariant engine refusal did not name the two versions"
+fi
 
 LINE_MOVED_REPORT="$TEST_ROOT/line-moved-report.json"
 make_line_moved_report "$GOOD_REPORT" "$LINE_MOVED_REPORT"

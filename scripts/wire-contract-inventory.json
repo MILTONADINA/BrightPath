@@ -1,12 +1,12 @@
 {
   "totals": {
-    "fields": 488,
+    "fields": 491,
     "decimal": 201,
-    "date": 287,
-    "mappedFields": 38,
-    "mappings": 41,
+    "date": 290,
+    "mappedFields": 41,
+    "mappings": 44,
     "unmapped": 450,
-    "handlersWithResponseDto": 893
+    "handlersWithResponseDto": 908
   },
   "mapped": [
     {
@@ -231,6 +231,16 @@
       "decimalScale": 2
     },
     {
+      "model": "learner_achievement_details",
+      "field": "achievement_date",
+      "kind": "Date",
+      "dto": "LearnerRecordContentDto",
+      "property": "achievement_date",
+      "dtoFile": "backend/src/students/learner-records/dto/learner-record-content.dto.ts",
+      "projected": true,
+      "handler": "backend/src/students/learner-records/learner-record.controller.ts:120"
+    },
+    {
       "model": "learner_batches",
       "field": "effective_from",
       "kind": "Date",
@@ -239,6 +249,26 @@
       "dtoFile": "backend/src/enrollments/enrolment-batch/enrolment-batch-response.dto.ts",
       "projected": true,
       "handler": "backend/src/enrollments/enrolment-batch/enrolment-batch.controller.ts:51"
+    },
+    {
+      "model": "learner_certificate_details",
+      "field": "valid_until",
+      "kind": "Date",
+      "dto": "LearnerRecordContentDto",
+      "property": "valid_until",
+      "dtoFile": "backend/src/students/learner-records/dto/learner-record-content.dto.ts",
+      "projected": true,
+      "handler": "backend/src/students/learner-records/learner-record.controller.ts:120"
+    },
+    {
+      "model": "learner_team_membership_details",
+      "field": "joined_date",
+      "kind": "Date",
+      "dto": "LearnerRecordContentDto",
+      "property": "joined_date",
+      "dtoFile": "backend/src/students/learner-records/dto/learner-record-content.dto.ts",
+      "projected": true,
+      "handler": "backend/src/students/learner-records/learner-record.controller.ts:120"
     },
     {
       "model": "ledger_settlements",
@@ -1961,21 +1991,21 @@
       "table": "leave_requests",
       "field": "days",
       "kind": "Decimal",
-      "serializer": "backend/src/staff/work-leave/work-leave-leave-decision.helper.ts:137"
+      "serializer": "backend/src/principal/principal-approvals.service.ts:102"
     },
     {
       "model": "leave_requests",
       "table": "leave_requests",
       "field": "end_date",
       "kind": "Date",
-      "serializer": "backend/src/staff/work-leave/work-leave-leave-decision.helper.ts:137"
+      "serializer": "backend/src/principal/principal-approvals.service.ts:102"
     },
     {
       "model": "leave_requests",
       "table": "leave_requests",
       "field": "start_date",
       "kind": "Date",
-      "serializer": "backend/src/staff/work-leave/work-leave-leave-decision.helper.ts:137"
+      "serializer": "backend/src/principal/principal-approvals.service.ts:102"
     },
     {
       "model": "ledger_adjustments",
@@ -2556,7 +2586,7 @@
       "table": "practice_test_results",
       "field": "score",
       "kind": "Decimal",
-      "serializer": "backend/src/exams/practice-test-results.service.ts:43"
+      "serializer": "NONE"
     },
     {
       "model": "prefect_board",
@@ -2864,14 +2894,14 @@
       "table": "staff_leave_requests",
       "field": "end_date",
       "kind": "Date",
-      "serializer": "backend/src/principal/principal-approvals-list.service.ts:91"
+      "serializer": "NONE"
     },
     {
       "model": "staff_leave_requests",
       "table": "staff_leave_requests",
       "field": "start_date",
       "kind": "Date",
-      "serializer": "backend/src/principal/principal-approvals-list.service.ts:91"
+      "serializer": "NONE"
     },
     {
       "model": "staff",
@@ -2997,21 +3027,21 @@
       "table": "student_achievements",
       "field": "achievement_date",
       "kind": "Date",
-      "serializer": "backend/src/students/students-profile-records.helper.ts:54"
+      "serializer": "backend/src/students/learner-records/learner-achievement-page.helper.ts:81"
     },
     {
       "model": "student_certificates",
       "table": "student_certificates",
       "field": "issued_date",
       "kind": "Date",
-      "serializer": "backend/src/students/students-profile-records.helper.ts:25"
+      "serializer": "backend/src/students/learner-records/learner-certificate-page.helper.ts:83"
     },
     {
       "model": "student_certificates",
       "table": "student_certificates",
       "field": "valid_until",
       "kind": "Date",
-      "serializer": "backend/src/students/students-profile-records.helper.ts:25"
+      "serializer": "backend/src/students/learner-records/learner-certificate-page.helper.ts:83"
     },
     {
       "model": "student_course_enrollments",

@@ -48,8 +48,8 @@ export function holdsForRequestActor(
 }
 
 /**
- * Feature 65 FR-009: a learner's own act has no capability to refuse it, so the
- * route refuses an impersonated session itself (BM-053).
+ * BM-053: a learner's own attempt routes refuse an impersonated session
+ * themselves; submit has no capability port that would.
  */
 @Injectable()
 export class OwnActNotImpersonatedGuard implements CanActivate {

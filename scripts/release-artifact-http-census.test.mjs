@@ -140,9 +140,12 @@ assert.ok(
 // the joined tree: typed 187 -> 192; non-catalogued 2751 -> 2750. Generic sync and probes unchanged.
 // Integration 7 (integrations 3 and 6, staff admission, derived terms retire),
 // measured on the built artifact of the joined tree: non-catalogued 2748, typed 198.
+// Integration 6 on dev 0359a2d4a9, measured on the built artifact (wave a1 added typed routes without
+// this pin): typed 192 -> 206; non-catalogued, generic sync and probes unchanged.
 const NON_CATALOGUED_BINDINGS = 2748;
 const GENERIC_SYNC_BINDINGS = 5;
-const TYPED_CATALOGUE_BINDINGS = 198;
+// Integration 7 joined with integration 6 again, measured on the built artifact: typed 206 -> 212.
+const TYPED_CATALOGUE_BINDINGS = 212;
 const PROBE_BINDINGS = 2;
 
 /** Placeholder environment (scripts/check-openapi-freshness.mjs), production. */

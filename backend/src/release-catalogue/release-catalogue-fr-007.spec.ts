@@ -312,6 +312,34 @@ const PINNED: Record<string, string> = {
   'assessments.assessment.read': 'GET /api/v1/assessments/:id',
   // Feature 30 FR-052: the operator's named-tenant claims read; listed only.
   'profile.claims.tenant_read': 'GET /api/v1/profile/claims/tenants/:tenantId',
+  // Wave a1: governed school records (feature 62) and learner records (feature 03).
+  'staffing.department_membership.version.draft':
+    'POST /api/v1/staffing/schools/:organizationId/department-memberships/versions',
+  'staffing.department_membership.version.publish':
+    'POST /api/v1/staffing/schools/:organizationId/department-memberships/versions/:versionId/publication',
+  'staffing.department_membership.version.list':
+    'GET /api/v1/staffing/schools/:organizationId/department-memberships/versions',
+  'staffing.subject_assignment.version.draft':
+    'POST /api/v1/staffing/schools/:organizationId/subject-assignments/versions',
+  'staffing.subject_assignment.version.publish':
+    'POST /api/v1/staffing/schools/:organizationId/subject-assignments/versions/:versionId/publication',
+  'staffing.subject_assignment.version.list':
+    'GET /api/v1/staffing/schools/:organizationId/subject-assignments/versions',
+  'institution.milestone_definition.version.draft':
+    'POST /api/v1/institution/schools/:organizationId/pre-primary/milestone-definitions/versions',
+  'institution.milestone_definition.version.publish':
+    'POST /api/v1/institution/schools/:organizationId/pre-primary/milestone-definitions/versions/:versionId/publication',
+  'institution.milestone_definition.version.list':
+    'GET /api/v1/institution/schools/:organizationId/pre-primary/milestone-definitions/versions',
+  'learner.achievement_record.version.draft':
+    'POST /api/v1/learner-records/student-achievement/versions',
+  'learner.certificate_record.version.draft':
+    'POST /api/v1/learner-records/student-certificate/versions',
+  'learner.team_membership_record.version.draft':
+    'POST /api/v1/learner-records/sports-team-membership/versions',
+  'learner.record.version.publish':
+    'POST /api/v1/learner-records/:family/versions/:versionId/publication',
+  'learner.record.version.list': 'GET /api/v1/learner-records/:family/versions',
   // Wiring wave a2: eight immutable bindings, all disabled.
   'university.programme.draft': 'POST /api/v1/university/programmes/drafts',
   'university.programme.publish':

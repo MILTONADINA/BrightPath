@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { replayChain } from '../../../scripts/lib/pglite-whole-chain-replay.mjs';
 
 // BM-085 (PROVISIONAL), feature 31 FR-003: a row written from a published
-// record changes only by publishing. 20261229201200 puts that under every
+// record changes only by publishing. 20261229203900 puts that under every
 // writer of terms, subjects and grade_levels. This proves the database alone:
 // no application check is involved.
 const migrations = join(dirname(fileURLToPath(import.meta.url)), '..');

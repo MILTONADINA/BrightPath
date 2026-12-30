@@ -774,7 +774,11 @@ export const TRIAGE_SIZE = 299;
 // Ledger BM-248: one BASELINE row added (local-operator-profile profiles.createMany), 298 to 299 rows.
 // Review: merge-receipts/verifier-own-profile-read-66ff927618.json; supervisor ruling 2026-12-23,
 // owner confirms before main.
-export const TRIAGE_SHA256 = '1ab2bb16a454cd92a8bc8257e09c6babc2c2a2a1a69cbac7cb46c482b2561e46';
+// Wave a1 join: on top of those, wave a1's principal-approvals citation (:32 -> :49);
+// same 298 identities, classes and rationales.
+// Integration 6 second join: three citations follow their calls (invitation-setup :273 -> :283,
+// organization-init-authz :82 -> :86 and :46 -> :50); same identities, classes and rationales.
+export const TRIAGE_SHA256 = '9187b28fcb125cfe8d8f650bebf03ca66d162257d99d439b7caea69841720094';
 const MIN_TRIAGE_REASON = 60;
 const TRIAGE_ROW = /^(TENANCY-00[123]\|[^|\n]+\|[^|\n]+\|[^|\n]+) \| ([A-Z_]+) \| (.+)$/;
 const TRIAGE_CITATION = /\b[\w./-]+\.(?:ts|tsx|dart|mjs):\d+\b/;

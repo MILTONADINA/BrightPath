@@ -10,6 +10,7 @@ import 'package:dio/dio.dart';
 
 import 'package:brightpath_api/src/api_util.dart';
 import 'package:brightpath_api/src/model/principal_assign_hod_dto.dart';
+import 'package:brightpath_api/src/model/principal_controller_approval_counts200_response.dart';
 
 class PrincipalApi {
   final Dio _dio;
@@ -73,6 +74,11 @@ class PrincipalApi {
   ///
   ///
   /// Parameters:
+  /// * [tenantId] - Tenant id hint (ignored for isolation)
+  /// * [tenantId2] - Tenant id hint, snake_case (ignored for isolation)
+  /// * [schoolId] - School/organization id hint
+  /// * [cursor] - Id of the last leave record of the previous page
+  /// * [limit]
   /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
   /// * [headers] - Can be used to add additional headers to the request
   /// * [extras] - Can be used to add flags to the request
@@ -83,6 +89,11 @@ class PrincipalApi {
   /// Returns a [Future]
   /// Throws [DioException] if API call or serialization fails
   Future<Response<void>> principalApprovalsListControllerPendingLeaveRequests({
+    String? tenantId,
+    String? tenantId2,
+    String? schoolId,
+    String? cursor,
+    num? limit = 100,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -109,9 +120,28 @@ class PrincipalApi {
       validateStatus: validateStatus,
     );
 
+    final _queryParameters = <String, dynamic>{
+      if (tenantId != null)
+        r'tenantId': encodeQueryParameter(
+            _serializers, tenantId, const FullType(String)),
+      if (tenantId2 != null)
+        r'tenant_id': encodeQueryParameter(
+            _serializers, tenantId2, const FullType(String)),
+      if (schoolId != null)
+        r'schoolId': encodeQueryParameter(
+            _serializers, schoolId, const FullType(String)),
+      if (cursor != null)
+        r'cursor':
+            encodeQueryParameter(_serializers, cursor, const FullType(String)),
+      if (limit != null)
+        r'limit':
+            encodeQueryParameter(_serializers, limit, const FullType(num)),
+    };
+
     final _response = await _dio.request<Object>(
       _path,
       options: _options,
+      queryParameters: _queryParameters,
       cancelToken: cancelToken,
       onSendProgress: onSendProgress,
       onReceiveProgress: onReceiveProgress,
@@ -185,9 +215,10 @@ class PrincipalApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [PrincipalControllerApprovalCounts200Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> principalControllerApprovalCounts({
+  Future<Response<PrincipalControllerApprovalCounts200Response>>
+      principalControllerApprovalCounts({
     String? tenantId,
     String? tenantId2,
     String? schoolId,
@@ -238,7 +269,37 @@ class PrincipalApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    PrincipalControllerApprovalCounts200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType:
+                  const FullType(PrincipalControllerApprovalCounts200Response),
+            ) as PrincipalControllerApprovalCounts200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<PrincipalControllerApprovalCounts200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Count assessments awaiting sign-off

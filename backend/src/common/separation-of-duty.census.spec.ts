@@ -242,6 +242,25 @@ const TWO_ACTOR_ENTRIES: readonly TwoActorRow[] = [
     id: 'progression.policy.version.approve',
     proofs: ['src/learner-membership/progression-policies.http.spec.ts'],
   },
+  // Wave a1: the drafter never publishes their own version (SR-003, FR-013).
+  {
+    id: 'staffing.department_membership.version.publish',
+    proofs: ['src/departments/school-records/department-membership.spec.ts'],
+  },
+  {
+    id: 'staffing.subject_assignment.version.publish',
+    proofs: ['src/hod/subject-assignments/subject-assignment.spec.ts'],
+  },
+  {
+    id: 'institution.milestone_definition.version.publish',
+    proofs: [
+      'src/institution/services/milestone-definitions/milestone-definition.spec.ts',
+    ],
+  },
+  {
+    id: 'learner.record.version.publish',
+    proofs: ['src/students/learner-records/learner-record-achievement.spec.ts'],
+  },
   // Feature 30 FR-082: nobody grants to, or withdraws from, themselves.
   { id: 'access.school_capability.issue', proofs: [CAPABILITY_PROOF] },
   { id: 'access.school_capability.withdraw', proofs: [CAPABILITY_PROOF] },
@@ -453,6 +472,17 @@ const SINGLE_ACTOR_ENTRIES: readonly string[] = [
   'asset.alert.list',
   // FR-012 quarantines one expired lot; it names no approving second actor.
   'asset.stock.lot.quarantine_expired',
+  // Wave a1: one actor drafts or reads.
+  'staffing.department_membership.version.draft',
+  'staffing.department_membership.version.list',
+  'staffing.subject_assignment.version.draft',
+  'staffing.subject_assignment.version.list',
+  'institution.milestone_definition.version.draft',
+  'institution.milestone_definition.version.list',
+  'learner.achievement_record.version.draft',
+  'learner.certificate_record.version.draft',
+  'learner.team_membership_record.version.draft',
+  'learner.record.version.list',
 ];
 
 describe('PREFLIGHT G1.6 separation-of-duty census', () => {

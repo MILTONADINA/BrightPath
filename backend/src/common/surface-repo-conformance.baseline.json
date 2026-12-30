@@ -10,6 +10,7 @@
     "SEC-090/092 landing: canonical Dart 7.20.0 regeneration adds only security.lockouts.read and its declared response models/imports. Re-measured the FILES-based digest with readProjectionIdentity after reviewing the whole generated diff and passing pinned regeneration/check; no debt entry, floor or ceiling changes.",
     "OPERATOR-STEPUP-BOUND-A2: canonical Dart 7.20.0 regeneration projects cohort change and the cohort/invitation elevate enum. Reviewed the generated API, models, exports and serializers; re-measured the FILES digest with readProjectionIdentity. No finding, floor or ceiling changes.",
     "Integration 6 (pull requests 983 and 1070, derived legacy rows, on dev bf93e069ff): canonical Dart regeneration of the joined openapi.json, which also adds the notification list models dev's openapi already declared; re-measured the FILES digest with readProjectionIdentity. No finding, floor or ceiling changes.",
+    "Integration 6 on dev 0359a2d4a9: canonical Dart regeneration of the joined openapi.json (sync API); re-measured with readProjectionIdentity. No finding, floor or ceiling changes.",
     "Ledger BM-217: re-measured on dev; the generated Dart tree moved with merged pull requests 1003 and 1033 only. No finding, floor or ceiling changes."
   ],
   "tailwindPaths": [
@@ -45,6 +46,6 @@
     "contract_projection_stale|dart:tree"
   ],
   "projectionTreeDigests": {
-    "dart": "sha256:fab4dd772ab6cc603102562c2c7e2a2cb8cadd62f5b4bbb28309ce61e1c45991"
+    "dart": "sha256:31b11bad52afd2c5972ae8e595096904ee68418232048021ce6a9a6109ad7c0a"
   }
 }

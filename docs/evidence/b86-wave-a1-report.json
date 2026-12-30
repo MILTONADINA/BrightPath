@@ -1,0 +1,124 @@
+{
+  "verdict": "PARTIAL",
+  "why": "Everything is wired, but AC3 is not met on the real tree: the six approver families the branches ask for are not in APPROVER_FAMILIES (backend/src/approver-grants, not this lane), so no person can yet be named and no version published.",
+  "head": "code and test head is the commit 'test(wave-a1): release refusal of learner routes and membership list content'; the commit holding this text follows it",
+  "branches": [
+    {
+      "branch": "approver-grants",
+      "merged_commit": "97bfc55314 (merge 5561dec6c2)",
+      "conflicts": "none; docs/security/inventories/crypto-inventory.json put back to the batch version",
+      "modules_registered": "ApproverGrantsModule imported by the four binding modules",
+      "ports_bound": [],
+      "error_codes_added": "23 APPROVER.NOMINATION.* registry codes, bound to the flat APPROVER_* wire tokens by legacy alias",
+      "casts_removed": "none needed",
+      "note": "its files are unchanged"
+    },
+    {
+      "branch": "nb-staffing",
+      "merged_commit": "1e25013acb (merge ee08277ed4)",
+      "conflicts": "none; crypto-inventory.json put back to the batch version",
+      "modules_registered": "the three feature modules already declared their controllers and providers; their app.module imports are on the owner list",
+      "ports_bound": ["SCHOOL_RECORD_APPROVERS -> school-named grant: staff_department, staff_subject_assignment, developmental_milestone (none listed yet)"],
+      "error_codes_added": "12 SCHOOL_RECORD.*",
+      "casts_removed": "as never (route and edges specs), as PrismaService (fake db), as Type<unknown> (routes spec)",
+      "note": "done: legacy-only readers listed on the owner list, not changed"
+    },
+    {
+      "branch": "nb-students-activities",
+      "merged_commit": "f8da699586 (merge 881ac8f6ae)",
+      "conflicts": "backend/prisma/schema.prisma: both sides added models at the end; both kept. crypto-inventory.json put back to the batch version",
+      "modules_registered": "LearnerRecordsModule imported by StudentsModule and ActivitiesModule",
+      "ports_bound": ["LEARNER_RECORD_AUTHORITY.isNamedApprover -> school-named grant: student-achievement, student-certificate, sports-team-membership (none listed yet)"],
+      "error_codes_added": "7 LEARNER_RECORD.*",
+      "casts_removed": "as unknown[] (memory fake)",
+      "note": "done: LearnerRecordContentDto maps achievement_date, valid_until and joined_date in an inventory probe; the list reads the family's content table; the export is on the owner list"
+    },
+    {
+      "branch": "module-build-school-day",
+      "merged_commit": "ccf87d8947 (merge 5caeafee)",
+      "conflicts": "none",
+      "modules_registered": "no new controller or provider",
+      "ports_bound": [],
+      "ports_left_unbound": ["WORK_LEAVE_GRANTS: a capability grant, not an approver family"],
+      "error_codes_added": "EXAMS.PRACTICE_CATALOGUE.NOT_AVAILABLE (PAGE.CURSOR.INVALID was already registered)",
+      "casts_removed": "as never (leave projection and scoped counts specs), as Record/as keyof/as Args (paging spec)",
+      "note": "done: the removed expectations were read; no legitimate check was lost and none restored. Exams: the removed list mapping, subject and tenant filters, tenant stamp on write and null defaults belong to queries and writes that PEC-1/PEC-2 removed (the specs now assert neither runs); they must return when the catalogue is approved. Principal: every staff_leave_requests predicate was replaced by a leave_requests predicate with tenant, school, provenance, policy and state"
+    }
+  ],
+  "changes_beyond_registration": [
+    "Both publication services ask the approver again inside the writing transaction (the approver report requires a writing consumer to pass its transaction).",
+    "An unlisted family answers no in SchoolNamedApprovers instead of throwing APPROVER_FAMILY_UNKNOWN, so each feature keeps its own refusal code.",
+    "Learner version list: content is typed, and absent instead of null for a revocation. FR-017 in features/feature-03-activities.md does not specify either form and the route has no client yet. It is done because scripts/lib/wire-contract-inventory.mjs:229 does not follow the allOf of a nullable reference; the owner list gives that fix as the alternative."
+  ],
+  "simulation": "The four *.module.spec.ts files replace APPROVER_FAMILIES with jest.mock. A mistyped family name would stay green until those blocks are deleted (owner list).",
+  "existing_tests_changed": [
+    "Four route/wiring specs: moduleRef.get became resolve (the bound services are request-scoped); two titles that said 'binds only refusing ports' renamed; assertions unchanged.",
+    "Two learner scenario assertions: content === null became content === undefined.",
+    "school-record edges spec: a stubbed announcements.create removed, the fake table answers instead.",
+    "Fakes: school-record transactions are serialised; learner content tables no longer invent an id column."
+  ],
+  "spec_map": [
+    { "criterion": "AC1", "clause": "brief (history)", "test": "git log of the branch", "red": "n/a (not a behaviour)", "green": "merges 5561dec6c2, ee08277ed4, 881ac8f6ae, 5caeafee; git diff --name-only 7a0113f30a HEAD over the forbidden paths prints nothing", "code": "merge commits" },
+    { "criterion": "AC2", "clause": "feature-62 SR-003; feature-03 FR-014, FR-016", "test": "students.module.learner-records.spec.ts :: serves achievements from the governed record; activities.module.learner-records.spec.ts :: adds the governed membership to the team roster; the four *.module.spec.ts :: compiles with its real providers and resolves its controller", "red": "without the imports: '+ \"data\": Array []' and '+ \"sports_team_members\": Array []'. The staffing and learner compile tests passed before binding: the branches' modules already declared their controllers", "green": "Tests: 2 passed, 2 total; learner-record-release.spec.ts refuses all five live routes (11 passed with the content spec)", "code": "students.module.ts, activities.module.ts" },
+    { "criterion": "membership content in the version list", "clause": "feature-03 FR-017", "test": "learner-record-content.dto.spec.ts :: lists a membership version with the content of its own table", "red": "mutant reading the certificate table: received [undefined]", "green": "Tests: 11 passed, 11 total", "code": "learner-record-list.service.ts" },
+    { "criterion": "AC3", "clause": "feature-62 SR-003; feature-03 FR-013; feature-30 FR-026", "test": "department-membership, subject-assignment, milestone-definition and learner-records module specs (the closed family list is replaced by jest.mock to hold the six names)", "red": "before binding: 'Expected: true Received: false'; direct binding on the real list: code APPROVER_FAMILY_UNKNOWN", "green": "Tests: 93 passed, 93 total (school record and learner specs)", "code": "departments/school-records/school-named-approvers.ts, learner-record-named-authority.ts, the four modules" },
+    { "criterion": "AC3 (withdrawn before the write)", "clause": "feature-30 FR-026", "test": "department-membership.module.spec.ts and learner-records.module.spec.ts :: refuses when the nomination is withdrawn before the publication is written", "red": "Received promise resolved instead of rejected (both)", "green": "Tests: 12 passed, 12 total", "code": "school-record.lifecycle.ts, learner-record-publication.service.ts" },
+    { "criterion": "AC4", "clause": "BP-ERROR-CONTRACT-001", "test": "common/errors/error-contract-wave-a1.spec.ts", "red": "'APPROVER_FAMILY_UNKNOWN is registered: Received: null'; 'Expected: 409 Received: undefined'", "green": "Test Suites: 9 passed; Tests: 151 passed, 151 total", "code": "error-codes.ts, error-contract-wave-a1-rows.ts, error-contract.registry.ts" },
+    { "criterion": "AC5", "clause": "brief", "test": "grep over the added lines of the wave diff", "red": "as never, as unknown[], as PrismaService, as Type<unknown> on added lines", "green": "no as never/any/unknown, eslint-disable or ts-ignore on added lines. NOT removed: narrowing assertions in branch test fakes (as Row, as T, response.body as T), none in production code", "code": "test helpers and specs" },
+    { "criterion": "AC6", "clause": "brief", "test": "tests below", "red": "see reds_left", "green": "all touched modules pass; tsc exit 0", "code": "-" },
+    { "criterion": "AC7", "clause": "brief", "test": "docs/evidence/b86-wave-a1-owner-list.json", "red": "n/a", "green": "written", "code": "docs/evidence" },
+    { "criterion": "wire contract (branch note)", "clause": "INV-VERIFY-078", "test": "learner-record-content.dto.spec.ts plus a buildInventory probe over the generated schemas", "red": "three learner dates unmapped", "green": "all three mapped to LearnerRecordContentDto", "code": "learner-record-content.dto.ts, learner-record-list.service.ts" }
+  ],
+  "tests": [
+    { "module": "activities", "command": "npx jest src/activities --maxWorkers=2", "last": "Tests: 707 passed, 707 total" },
+    { "module": "departments", "command": "npx jest src/departments --maxWorkers=2", "last": "Test Suites: 19 passed; Tests: 166 passed, 166 total" },
+    { "module": "exams", "command": "npx jest src/exams --maxWorkers=2", "last": "Tests: 589 passed, 589 total" },
+    { "module": "hod", "command": "npx jest src/hod --maxWorkers=2", "last": "Test Suites: 25 passed; Tests: 453 passed, 453 total" },
+    { "module": "institution", "command": "npx jest src/institution --maxWorkers=2", "last": "Tests: 1186 passed, 1186 total" },
+    { "module": "principal", "command": "npx jest src/principal --maxWorkers=2", "last": "Tests: 177 passed, 177 total" },
+    { "module": "students", "command": "npx jest src/students --maxWorkers=2", "last": "Test Suites: 72 passed; Tests: 607 passed, 607 total" },
+    { "module": "registry readers: filters", "command": "npx jest src/common/filters --maxWorkers=2", "last": "Test Suites: 5 passed; Tests: 77 passed, 77 total" },
+    { "module": "registry readers: native offline", "command": "npx jest src/common/graph-native-offline-journeys src/sync/native-offline-journeys --maxWorkers=2", "last": "Test Suites: 4 passed; Tests: 50 passed, 50 total" },
+    { "module": "schema against migrations", "command": "node --test supabase/migrations/tests/whole_chain_prisma_parity.test.mjs", "last": "pass 3, fail 0" },
+    { "module": "coverage, two new folders", "command": "npx jest src/students/learner-records src/departments/school-records --coverage (both folders collected)", "last": "statements 87.85 all files, the figure counting the two repo-contract test files as 0; in this selection the changed production files have every statement covered (school-named-approvers, named authority, list, publication, lifecycle). school-record-payload.helper.ts lines 15-24 are branch code this wave did not change. Base figure not measured: the folders are new" },
+    { "module": "common/errors + approver-grants", "command": "npx jest src/common/errors src/approver-grants --maxWorkers=2", "last": "Tests: 259 passed, 259 total" },
+    { "module": "school records on PGlite", "command": "npx jest -c jest.repo-contract.config.js src/departments/school-records src/hod/subject-assignments src/institution/services/milestone-definitions", "last": "Tests: 31 passed, 31 total (idle-client errors logged at teardown)" },
+    { "module": "learner records on PGlite", "command": "npx jest -c jest.repo-contract.config.js src/students/learner-records", "last": "Tests: 18 passed, 18 total" },
+    { "module": "whole backend types", "command": "NODE_OPTIONS=--max-old-space-size=16384 npx tsc --noEmit --incremental false", "last": "exit 0" },
+    { "module": "gates", "command": "check-backend-jest-mount-scope; check-role-rank-gates; check-domain-persistence-contract", "last": "all PASS; persistence 554 of 554 recorded" }
+  ],
+  "ran_but_did_not_judge": [
+    "check-release-catalogue prints unmapped_new=0, but it reads the committed operation catalogue, which is stale and does not hold the new routes"
+  ],
+  "reds_left": [
+    { "check": "check-tenancy-invariants", "cause": "school-day moved the cited profiles.findUnique from line 32 to 52 of principal-approvals.service.ts; the citation is in scripts/ (owner). With citation and pin changed in a scratch copy: 114 current / 114 recorded", "red_on_batch_head": "no by reading (the query is at line 32 there); not run on it" },
+    { "check": "security-inventories --check", "cause": "crypto inventory changes of three branches left out", "red_on_batch_head": "UNCONFIRMED (not run there)" },
+    { "check": "generate-operation-catalogue --check", "cause": "new routes not catalogued", "red_on_batch_head": "UNCONFIRMED (not run there)" },
+    { "check": "check-wire-contract-roundtrip", "cause": "openapi.json not exported: floor, three unmapped dates, stale inventory", "red_on_batch_head": "no by arithmetic: 487 measured against 484 is exactly the three new dates" },
+    { "check": "release-operation-disabled.census.G5.5.spec.ts (3 tests; other 37 suites of that run passed)", "cause": "five learner routes are now compiled and the pins are the owner's", "red_on_batch_head": "no by arithmetic: 3246 compiled against 3241 pinned is exactly the five learner routes" }
+  ],
+  "findings": [
+    "SCHOOL_RECORD.APPROVER_NOT_NAMED declares details.prompt, but the filter passes details only for provenNoEffect exceptions, so only the message reaches the screen (branch behaviour, unchanged).",
+    "Request scope: the services bound to the approver adapter are now request-scoped."
+  ],
+  "audit_items": {
+    "J096": "wired; blocked by the family list, app.module, catalogue, the unbound department.manage grant source; existing-row reconciliation held",
+    "J107": "wired; blocked by the family list, app.module, catalogue, no drafting capability; legacy-only message readers and SQL function; reconciliation held",
+    "J087": "wired; blocked by the family list, app.module, catalogue, no drafting capability; retention for the owner and counsel",
+    "J098": "wired; blocked by the family list, catalogue, unbound activity grant source, openapi export",
+    "J099": "wired; blocked by the family list, catalogue, no certificate drafting capability, openapi export",
+    "J095": "wired (forward lifecycle); blocked by the family list, catalogue, unbound activity grant source; existing rosters not reconciled",
+    "J097": "dashboard reads coded; blocked by the unbound leave grant, the counts decision, portal work, openapi export",
+    "J089": "server coded and error code registered; portal state and institution readers outstanding",
+    "J086": "not built (held by the branch)"
+  },
+  "owner_list_file": "docs/evidence/b86-wave-a1-owner-list.json",
+  "not_done": [
+    "Real-PostgreSQL regression: merge path",
+    "The approver recheck inside the publish transaction has run only on the in-memory world. The PGlite contract tests use a test double for the approver, so the lock, the clock read and the isolation read are unproved on a real client (the approver report found a defect in that clock read that only a real server showed)",
+    "Coverage was read for the two new folders only, not every touched module, and not against the batch head",
+    "Not run: whole jest.repo-contract config, preflight G3.4, canonical backend verification, swagger export, client generation",
+    "Independent verification of this wave"
+  ],
+  "lessons_appended": 3
+}

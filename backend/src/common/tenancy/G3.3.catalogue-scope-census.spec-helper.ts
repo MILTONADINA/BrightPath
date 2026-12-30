@@ -27,6 +27,10 @@ import {
   routeGuards,
   type CompiledRoute,
 } from '../testing/app-module-routes.spec-helper';
+import { DepartmentMembershipController } from '../../departments/school-records/department-membership.controller';
+import { SubjectAssignmentController } from '../../hod/subject-assignments/subject-assignment.controller';
+import { MilestoneDefinitionController } from '../../institution/services/milestone-definitions/milestone-definition.controller';
+import { LearnerRecordController } from '../../students/learner-records/learner-record.controller';
 
 /** The G3.3 census measurer, shared by the spec and scripts/census-pins.mjs. */
 export interface CatalogueScopeCensus {
@@ -66,7 +70,15 @@ type Decider =
   | 'InstitutionRulesCapabilityGuard' // live capability grant; leaf checked by rulesContextOf
   | 'NamedApproverOnWrite' // publish asks the school-named approver on its own transaction
   | 'ParticipationDefinitionApprover' // lifecycle service assertApprover in all four methods
-  | 'ProgressionPolicyHandlerAdmission';
+  | 'ProgressionPolicyHandlerAdmission'
+  | 'SchoolRecordPortAuthority'; // in-handler drafting source or school-named approver (wave a1 records)
+
+const SCHOOL_RECORD_CONTROLLERS: readonly unknown[] = [
+  DepartmentMembershipController,
+  SubjectAssignmentController,
+  MilestoneDefinitionController,
+  LearnerRecordController,
+];
 /**
  * Matched on the handler, not the controller: another resource route on the
  * same controller stays undecided until its own decider is named here.
@@ -139,6 +151,8 @@ export function deciderOf(r: CompiledRoute): Decider | 'NONE' {
     return 'ParticipationDefinitionApprover';
   if (r.controller === ProgressionPoliciesController)
     return 'ProgressionPolicyHandlerAdmission';
+  if (SCHOOL_RECORD_CONTROLLERS.includes(r.controller))
+    return 'SchoolRecordPortAuthority';
   return namedApproverDeciderOf(r) ?? 'NONE';
 }
 

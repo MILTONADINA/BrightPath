@@ -100,11 +100,17 @@ export function usePrincipalDashboard() {
   const feeCollectionRate = feeStats
     ? (exactMoneyRatioPercent(feeStats.totalCollected, feeStats.totalInvoiced) ?? 0)
     : 0;
-  const pendingCount = approvalsError
-    ? null
-    : (pendingApprovals?.assessments ?? 0) +
-      (pendingApprovals?.expenses ?? 0) +
-      (pendingApprovals?.leaveRequests ?? 0);
+  // DLP-3a / INV-TRUTH-001: a null section was not counted. A sum that is
+  // missing a section is not the total, so no total (and no "All clear") exists.
+  const sections = [
+    pendingApprovals?.assessments,
+    pendingApprovals?.expenses,
+    pendingApprovals?.leaveRequests,
+  ];
+  const pendingCount =
+    !approvalsError && sections.every((count): count is number => typeof count === 'number')
+      ? sections.reduce((total, count) => total + count, 0)
+      : null;
 
   return {
     isLoading,

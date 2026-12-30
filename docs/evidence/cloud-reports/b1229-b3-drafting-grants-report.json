@@ -59,7 +59,7 @@
     "tertiary.hostel.manage or allocate alone does not list hostels; grant tertiary.hostel.view with them",
     "G3.3.accommodation-rows.spec-helper.ts: production grants are now an empty stored source, not the removed deny-all class",
     "Not written: the BM-242 tests that pin the not-enabled answer of the three new operations in a release-restricted runtime",
-    "Specs not run that may still assert the old shape: school-record-authority.module.spec.ts, governed-kcse-results.spec.ts, governed-kcse-results-isolation.spec.ts, governed-evidence-hold-safety.spec.ts, tertiary-accommodation.FR-017-018.spec.ts, the staff-grant route census suites"
+    "Specs not run that may still assert the old shape: school-record-authority.module.spec.ts, governed-kcse-results.spec.ts, governed-kcse-results-isolation.spec.ts, governed-evidence-hold-safety.spec.ts, governed-modules.spec.ts, wave-f.wiring.module.spec.ts, tertiary-accommodation.FR-017-018.spec.ts, the staff-grant route census suites"
   ],
   "pre_existing": [
     "scripts/check-openapi-freshness.mjs failed to export here: guardian-routes.census.ts imports a spec helper that uses jest; openapi.json was exported with a scratch copy of the script that adds jest types. Not confirmed on a clean dev tree."

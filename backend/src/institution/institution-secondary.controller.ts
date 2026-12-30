@@ -14,9 +14,13 @@ import {
   ApiBearerAuth,
 } from '@nestjs/swagger';
 import { SupabaseGuard } from '../auth/supabase.guard';
-import { RolesGuard } from '../auth/roles.guard';
+import { RolesGuard, type RoleScopedRequest } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { AuthenticatedRequest } from '../auth/authenticated-request.interface';
+import {
+  grantedSchoolScope,
+  InstitutionLevelRead,
+} from './institution-level-grant';
 import { SecondaryService } from './services/secondary.service';
 import { CreateSubjectCombinationDto } from './dto/institution.dto';
 
@@ -29,18 +33,23 @@ export class InstitutionSecondaryController {
 
   @Get('secondary/form-streams')
   @Roles(UserRole.ADMIN, UserRole.TEACHER, UserRole.PRINCIPAL)
+  @InstitutionLevelRead('secondary')
   @ApiOperation({ summary: 'Get form streams' })
   @ApiResponse({
     status: 200,
     description: 'Form streams returned successfully',
   })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
-  getFormStreams(@Request() req: AuthenticatedRequest) {
-    return this.secondaryService.getFormStreams(req.user.sub);
+  getFormStreams(@Request() req: RoleScopedRequest) {
+    return this.secondaryService.getFormStreams(
+      req.user.sub,
+      ...grantedSchoolScope(req),
+    );
   }
 
   @Get('secondary/form-rankings')
   @Roles(UserRole.ADMIN, UserRole.TEACHER, UserRole.PRINCIPAL)
+  @InstitutionLevelRead('secondary')
   @ApiOperation({ summary: 'Get form rankings' })
   @ApiResponse({
     status: 200,
@@ -65,14 +74,18 @@ export class InstitutionSecondaryController {
 
   @Get('secondary/subject-combinations')
   @Roles(UserRole.ADMIN, UserRole.TEACHER, UserRole.PRINCIPAL)
+  @InstitutionLevelRead('secondary')
   @ApiOperation({ summary: 'Get subject combinations' })
   @ApiResponse({
     status: 200,
     description: 'Subject combinations returned successfully',
   })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
-  getSubjectCombinations(@Request() req: AuthenticatedRequest) {
-    return this.secondaryService.getSubjectCombinations(req.user.sub);
+  getSubjectCombinations(@Request() req: RoleScopedRequest) {
+    return this.secondaryService.getSubjectCombinations(
+      req.user.sub,
+      ...grantedSchoolScope(req),
+    );
   }
 
   @Post('secondary/subject-combinations')

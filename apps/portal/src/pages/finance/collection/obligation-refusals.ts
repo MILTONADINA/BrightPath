@@ -14,6 +14,8 @@ const REFUSALS: Record<string, string> = {
   stale_enrollment: 'Not issued: the enrolment changed after the learner list was taken.',
   student_out_of_scope: 'Not issued: the learner is outside this school scope.',
   existing_obligation: 'Not issued: this learner already has this obligation.',
+  withdrawn_membership_old_row_enrolled:
+    'Not issued: this learner was withdrawn, but an older enrolment record still says enrolled.',
 };
 
 export function obligationItemText(item: ObligationBatchItem): string {

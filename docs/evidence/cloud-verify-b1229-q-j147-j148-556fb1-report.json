@@ -2,18 +2,18 @@
   "verdict": "FIX",
   "head": "556fb1121e",
   "answers": {
-    "1": "No path found by which a person acts or reads without the required stored authority, or outside their tenant or school, in what was read. backend/src/attendance/tertiary-named-route.guard.ts:36-86 admits a person with no role row only to the schools of their current SCHOOL role grants; the grant and rule services then require the school-named approver (tertiary-grant-lifecycle.service.ts:44,52 and tertiary-rule-lifecycle.service.ts:43,52). Its admission of any school role grant is the builder's PROVISIONAL owner question. Guardian reads now decide from the latest decision (backend/src/lms/lms-guardian-grant.helper.ts).",
+    "1": "No path found by which a person acts or reads without the required stored authority, or outside their tenant or school, in what was read. backend/src/attendance/tertiary-named-route.guard.ts:36-86 admits a person with no role row only to the schools of their current SCHOOL role grants; the grant and rule services then require the school-named approver (tertiary-grant-lifecycle.service.ts:47,54 and tertiary-rule-lifecycle.service.ts:43,52). Its admission of any school role grant is the builder's PROVISIONAL owner question. Guardian reads now decide from the latest decision (backend/src/lms/lms-guardian-grant.helper.ts).",
     "2": "No money path is added or changed in what was read. Provider callback routing reads published account routes (backend/src/integrations/governed-callback-routing.helper.ts:22-48); their writer has no platform operator bound and refuses.",
-    "3": "One gap: M1. The J147/J148 rule publication and grant paths recheck on the writing transaction under the school lock; governed records compare server-derived drafter and publisher (backend/src/release-control/governed/governed-records.service.ts:88, backend/src/lms/governed-records/lms-governed-records.service.ts).",
-    "4": "No secret, type escape, disabled lint or skipped test found in the added lines searched. Some LMS and governed route tests replace RolesGuard (L3); the J147/J148 route test does not."
+    "3": "One gap: M1. The J147/J148 rule publication and grant paths recheck on the writing transaction under the school lock; governed records compare server-derived drafter and publisher (backend/src/release-control/governed/governed-records.service.ts:79, backend/src/lms/governed-records/lms-governed-records.service.ts).",
+    "4": "No secret, type escape, disabled lint or skipped test found in the added lines searched. Removed assertions in pre-existing specs were searched: those seen pin the former disabled tertiary store providers, which this diff replaces with real stores. Some LMS and governed route tests replace RolesGuard (L3); the J147/J148 route test does not."
   },
   "findings": [
     {
       "id": "M1",
       "severity": "MEDIUM",
-      "title": "FR-014.a requires that a completion override's author is not the learner concerned; the refusal does not hold for every accepted written form of the learner id (same class as b1229 M3). Reproduced with a temporary unit probe. No database constraint backs it. Not reachable today: the unlocking enablement source always answers no.",
+      "title": "FR-014.a (a MUST in this diff's spec text) says a completion override's author is not the learner concerned; the refusal added here does not hold for every accepted written form of the learner id. No database constraint backs it. Same class as b1229 M3, which was rated MEDIUM. Reproduced with a temporary unit probe on doubles. Not reachable today: the unlocking enablement source always answers no.",
       "file": "backend/src/lms/lms-unlocking-override.service.ts:41-44 (input accepted at backend/src/lms/dto/lms-discussion-unlocking.dto.ts:235-237)",
-      "repair": "Compare normalised ids (or normalise at the DTO) and add the case to the override spec."
+      "repair": "Compare normalised ids (or normalise at the DTO) and add the case to the override spec. Sweep the sites listed in L1 and L2 the same way."
     },
     {
       "id": "L1",
@@ -24,8 +24,8 @@
     {
       "id": "L2",
       "severity": "LOW",
-      "title": "Same class on the access decision subject comparison (by reading, not probed). Access admission is bound to refuse.",
-      "file": "backend/src/lms/access-grants/access-governance.ts:54; backend/src/lms/access-grants/lms-access.dto.ts (guardianUserId)"
+      "title": "Same comparison on the guardian subject check and the evidence preparer and learner checks (by reading, not probed). The database requires actor differs from requester, not from subject. Guardian decision chains are keyed on the id text as sent; in the paths read, a variant chain is refused or is not read by guardian reads, so no access follows. Access and evidence operations are bound to refuse.",
+      "file": "backend/src/lms/access-grants/access-governance.ts:54; backend/src/lms/access-grants/lms-access-drafts.service.ts:189; backend/src/lms/access-grants/guardian-context.ts (guardianChain); backend/src/lms/evidence/lms-evidence-write.helper.ts:97; backend/src/lms/evidence/lms-completion-evidence-lifecycle.service.ts:58"
     },
     {
       "id": "L3",
@@ -43,6 +43,7 @@
   "not_done": [
     "The diff is about 400 files and 47,600 added lines; it was read by risk, not in full.",
     "Not read or only searched: most migrations and prisma/schema.prisma (including RLS on new tables), the tertiary-attendance Prisma store helpers (feature 85 capture, publication, NFC, biometric), the tertiary decision write recheck helpers, files storage GC and evidence hold apply helper, messages edit/retract, LMS evidence and media lifecycle bodies, governance store, operation catalogue and retention services, the error contract rows, all docs/evidence files.",
+    "The dev helpers the named route guard and school scope call (requestSchoolCapabilityGrants, assertNamedSchoolsGranted, attendanceSchoolScope) were not opened.",
     "The release-list repo-contract tests did not run: the default backend jest config matches .spec.ts files only, and no other config was tried.",
     "Grant-only and role-label admission of the other wave f routes was not judged.",
     "No type check, full folder run or optional checks (the brief asks for none)."

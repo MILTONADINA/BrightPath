@@ -5,12 +5,13 @@
   "summary": "No HIGH tenant or school crossing and no money defect was found by reading. FIX: the 76 new catalogue rows cite unregistered ids and turn a gate [84] suite red; four specs about the piece's own behaviour or changed files are red; the new platform and LMS route specs stub RolesGuard, so no route has an admitting case.",
   "criteria": [
     "Tenant and school boundary: no crossing found in the product files read (three read-only review passes plus spot checks). Governed school records, holds, callbacks, LMS and tertiary queries carry tenant and school predicates (e.g. backend/src/attendance/tertiary-engagement-compute.service.ts:66-69).",
-    "Permission and sign-in against dev: no existing guard is weakened in the hunks read. New: backend/src/tertiary-attendance/tertiary-attendance.module.ts binds the Prisma store outside release runtimes where dev refused; the deny-all admission service still fronts those routes. LMS lifecycle routes are @SkipRoles and decide in services (backend/src/lms/lms-lifecycle-scope.service.ts:49-60).",
-    "Money: the diff adds no charge or amount write of its own. Callback receipts keep the unique key (backend/prisma/schema.prisma:15936); no double record found.",
-    "Release fence: none of the 76 rows is enableable (the 'entry a root can enable' rule passes) and release-root-selected-ids is unchanged and green; the rows' ids are neither registered nor pending (finding 1).",
-    "Admitting case with access_grants only: NOT MET for every route in the piece (finding 3 and follow_ups).",
+    "Permission and sign-in against dev: no existing guard is weakened in the hunks read. New: backend/src/tertiary-attendance/tertiary-attendance.module.ts binds the Prisma store outside release runtimes where dev refused; the deny-all admission service still fronts those routes. LMS lifecycle routes are @SkipRoles and decide in services (backend/src/lms/lms-lifecycle-scope.service.ts:49-60). Modified specs outside lms/: the removed fail-closed store-binding assertions are replaced by backend/src/tertiary-attendance/tertiary-attendance-runtime.helper.spec.ts:22-42; the other hunks read add doubles and hold cases.",
+    "Money: no added line in schema.prisma or the migrations names an amount, price, fee, currency or Decimal column. Callback receipts keep their unique key (backend/prisma/schema.prisma:15936); no double record found.",
+    "Release fence: none of the 76 rows is enableable (backend/src/release-catalogue/release-list-cites-registered-rows.repo-contract.test.ts, 'every entry a root can enable' passes); backend/src/release-authority/release-root-selected-ids.repo-contract.test.ts is not in the diff and passed; the rows' ids are neither registered nor pending (finding 1).",
+    "Admitting case with access_grants only: none for any route in the piece; tertiary shows the refusal (backend/src/attendance/tertiary-lifecycle-chain.route.spec.ts:349-360). Waits for staff admission (follow_ups).",
     "Six points, tertiary J147/J148/J149: 1 yes (route specs, SupabaseGuard stubbed only); 2 no (role-label holders, grant-only refused, waits for staff admission); 3 and 5 no (no portal file in the diff); 4 no; 6 no.",
-    "Six points, LMS J143-J146 and J183-J191: 1 partly (route specs stub RolesGuard: backend/src/lms/lms-lifecycle-routes.spec-helper.ts:206; J188 has no route); 2 no (admission ports refuse); 3, 4, 5, 6 no.",
+    "Six points, LMS J143-J146, J183, J186, J188-J191: 1 partly (route specs stub RolesGuard, backend/src/lms/lms-lifecycle-routes.spec-helper.ts:206; J188 has no route); 2 no (admission ports refuse); 3, 4, 5, 6 no.",
+    "Six points, governed records J184/J185/J187: their families are now listed (backend/src/approver-grants/approver-families.ts:78-80) and no in-service admission fronts them, so the builder's 'not listed' no longer holds. 1 no as admitting proof (handlers called directly, backend/src/lms/governed-records/lms-governed-routes.spec.ts:85-90); 2 not proven (LMS scope needs a role row); 3, 4, 5, 6 no.",
     "Six points, platform and school records J116/J139/J163/J170/J198/J202: 1 no as admitting proof (RolesGuard stubbed: backend/src/release-control/governed/testing/governed-http.spec-helper.ts:44-45); 2 no (operator and compiled-operation ports unbound); 3, 4, 5, 6 no.",
     "Reds new on this branch are listed in checks; reds dev also has are listed separately."
   ],
@@ -29,9 +30,15 @@
     },
     {
       "severity": "MEDIUM",
-      "title": "Route specs replace RolesGuard with a pass-all, and the LMS scope check reads role labels",
-      "file": "backend/src/release-control/governed/testing/governed-http.spec-helper.ts:44-45; backend/src/lms/lms-lifecycle-routes.spec-helper.ts:206; backend/src/lms/lms-lifecycle-scope.service.ts:49-51",
-      "what": "The KCSE, evidence hold, callback account, operation catalogue, retention and LMS lifecycle route specs prove nothing about who the real chain admits. resolveActorOrganizationScope reads user_roles, so a school-named person holding only access_grants is answered 404 before the named-approver check."
+      "title": "Two shrink-only ratchets are turned red and cannot simply be re-pinned at a join",
+      "file": "backend/src/common/validation/dto-invariants.spec.ts:135-140; scripts/check-domain-persistence-contract.mjs:29",
+      "what": "FR-004 gains 9 caller-supplied tenantId/organizationId/schoolId DTO fields on a 'May only shrink' baseline; the school ones are checked against the principal (backend/src/release-control/governed/governed-http.ts:99-115), DraftCallbackAccountDto.tenantId is a named-operator input (integrations/governed-callback-accounts.service.ts:42). Gate [72] gains 15 unregistered JSON columns and 2 tenantless tables. Both need registrations or a reviewed decision. Dev has neither red."
+    },
+    {
+      "severity": "MEDIUM",
+      "title": "Platform and LMS route specs replace RolesGuard with a pass-all or call handlers directly",
+      "file": "backend/src/release-control/governed/testing/governed-http.spec-helper.ts:44-45; backend/src/lms/lms-lifecycle-routes.spec-helper.ts:206; backend/src/lms/governed-records/lms-governed-routes.spec.ts:85-90",
+      "what": "The KCSE, evidence hold, callback account, operation catalogue, retention and LMS lifecycle route specs prove nothing about who the real guard chain admits."
     },
     {
       "severity": "MEDIUM",
@@ -65,7 +72,7 @@
     }
   ],
   "follow_ups": [
-    "Join steps (pins, inventories, generated files) this branch turns red and dev does not: censuses FR-004 authority-field DTOs (9 fields), FR-007, G1.6, G3.3 (3 cases), G5.5 (4 cases, count pins; the 'wrong' list is empty); gate [72] (15 JSON columns, 2 tenantless platform tables); check-migration-rls (platform_record_drafts, platform_record_publications, to be independently reviewed); check-restore-note-dependencies (29 problems against 5 on dev); check-release-catalogue (82 failures against 6 on dev); wire-contract inventory stale; check-migration-review (stale webhook_retention_policies entry).",
+    "Join steps (pins, inventories, generated files) this branch turns red and dev does not: censuses FR-007, G1.6, G3.3 (3 cases), G5.5 (4 cases, count pins; the 'wrong' list is empty); check-migration-rls (platform_record_drafts, platform_record_publications, to be independently reviewed); check-restore-note-dependencies (29 problems against 5 on dev); check-release-catalogue (82 failures against 6 on dev); wire-contract inventory stale; check-migration-review (stale webhook_retention_policies entry).",
     "G3.6 and the list-paging census pass once openapi.json and operation-catalogue.json are regenerated (done in a scratch worktree only).",
     "Migrations are numbered 20261222/23, older than migrations already on dev; rename at the final join.",
     "LMS reads await isNamedApprover and drop the answer (lms-access-reads.service.ts:81, lms-evidence-reads.service.ts:71); safe only because the bound adapter throws.",
@@ -74,7 +81,8 @@
     "20261222162000 and 20261223026000 omit the REVOKE ALL from anon and authenticated that sibling migrations have (RLS deny policies are present).",
     "Some storage delete paths do not consult legal holds (lms-material-object-delete, assignment-file-object-delete, common/storage-object); dev has these too.",
     "Engagement missing count ignores withdrawals; rosterMembers and the scheduled-session read have no ceiling.",
-    "Waits for staff admission on dev: a grant-only admitting case for J147, J148, J149 and the other school routes."
+    "Waits for staff admission on dev: a grant-only admitting case for J147, J148, J149 and the other school routes.",
+    "The LMS scope check reads only user_roles (backend/src/lms/lms-lifecycle-scope.service.ts:49-60, common/organization-scope.helper.ts:73-80), so a grant-only school-named person is answered 404; it needs the staff admission rebind with the grantee check."
   ],
   "checks": {
     "jest_touched_folders_head": "Test Suites: 16 failed, 1611 passed, 1627 total; Tests: 21 failed, 19288 passed, 19309 total",
@@ -87,11 +95,13 @@
     "gate_43": "PASS",
     "gate_44": "PASS (both scripts)",
     "unbounded_queries": "PASS: 8664 backend files, 1776 findMany calls, zero unbounded",
-    "god_files": "PASS: 8374 source files scanned with four per-tree floors"
+    "god_files": "PASS: 8374 source files scanned with four per-tree floors",
+    "jest_backend_src_root_specs": "Test Suites: 31 passed, 31 total; Tests: 725 passed, 725 total (head)",
+    "gate_selftests": "[36] [43] [44] selftests PASS"
   },
   "not_done": [
     "Current origin/dev was not merged and nothing was run on a merged tree.",
-    "Gates [36] [43] [44] and the migration and route checks were run as their checker scripts; their selftests and the rest of ci-local-gates.sh were not run.",
+    "The migration and route checks were run as their checker scripts without selftests; the rest of ci-local-gates.sh was not run.",
     "The persistence runners under docs/evidence were not run; no Docker.",
     "Not read: most new spec files and spec helpers, the .mjs runners, the schema.prisma diff beyond spot checks, unchanged tertiary helpers outside the call paths, and most of the release catalogue rows one by one.",
     "The latent findings were found by reading; no probe or mutant was run for them."

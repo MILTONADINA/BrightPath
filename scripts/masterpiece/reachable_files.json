@@ -6324,6 +6324,7 @@
 "backend/src/auth/role-grants/dto/role-grant-list.dto.ts",
 "backend/src/auth/role-grants/dto/role-grants.dto.ts",
 "backend/src/auth/role-grants/first-school-role.catalogue.ts",
+"backend/src/auth/role-grants/guardian-route.ts",
 "backend/src/auth/role-grants/live-grant-pages.helper.ts",
 "backend/src/auth/role-grants/manifest-transition-authority.ts",
 "backend/src/auth/role-grants/operator-roster-mark.store.ts",

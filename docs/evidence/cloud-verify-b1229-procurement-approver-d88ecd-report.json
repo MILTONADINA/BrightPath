@@ -1,0 +1,48 @@
+{
+  "verdict": "ACCEPT",
+  "verdict_scope": "ACCEPT of the repair as PARTIAL, on what it claims. It is NOT a statement that J109 or J110 is finished: both are NOT CONNECTED and two MEDIUM findings stay open. Basis: the brief's 'a PARTIAL repair is judged on what it claims, naming what is still open'. The rules file also calls a seeded user_roles row for an admitted holder a FIX in a verdict; AC-5 still seeds one. I took the brief as the narrower text. If the CTO reads the admitting-case rule as overriding it, this verdict is FIX.",
+  "head": "d88ecd0b527ee4d5160b99d4affccf7c62f947bc",
+  "repaired_from": "2f721c0b73218f8d34b09cdc5353ac43455b3fec",
+  "dev": "merged into the head: 484bfc1aa3. origin/dev at verification: f6c29506a5 (not merged, per brief)",
+  "criteria": [
+    "Prior finding 1 (medium, route test seeds role rows): PARTLY CLOSED, as claimed. AC-7 adds a grant-only person named through product routes with 0 user_roles rows (backend/src/finance/procurement-approver-binding.repo-contract.test.ts:289). AC-5 still seeds role rows for drafter and approver (same file:141). Open.",
+    "Prior finding 2 (medium, route role gate): NOT CLOSED, as claimed. RolesGuard with role decorators unchanged (backend/src/finance/procurement-governance.controller.ts:56, 69, 80, 96). A grant-only publish gets 403 OPERATION.NOT_PERMITTED and no version is written (test:330). Fails closed.",
+    "Prior finding 3 (medium, stale note): CLOSED. The note now says a staff member by grant can be named and still cannot draft or publish (features/feature-19-finance-collection.md:171-173). AC-5 and AC-6 tests pass on the merged head; dev mounts the naming routes (backend/src/app.module.ts:243).",
+    "Prior finding 4 (low, stale crypto inventory): CLOSED. node scripts/security-inventories.mjs --check: 'security inventories: current'.",
+    "Claim AC-7 and FR-031-AC-5/AC-6 route test: HOLDS. Tests: 2 passed, 2 total. The only double is SupabaseGuard (test:171). The in-transaction admit for the grant-only person is proven by a direct service call, not through a publish route; the spec row says so. The 'red on 2f721c0b' line was not re-run.",
+    "Claim other tests: HOLD. procurement-governance.spec.ts 65/65; module-build-finance.procurement repo-contract 1/1; G5.5 census 6/6; G3.3 catalogue-scope 10/10; G3.3 first-half 216/216; production-mode admission census 3/3 in plain (compare) mode, and its vendored copies are byte-identical.",
+    "Claim merge resolution (712a3ec337): HOLDS. Its tree differs from the automatic merge of its parents only in files that conflicted. The three census specs keep both sides; 3276, 204 and 143 pass. Generator checks are current: operation catalogue, security inventories, shared projection, OpenAPI freshness, R2 traceability.",
+    "Claim checks: HOLD. tsc exit 0; unbounded-queries and god-files PASS; gates 36, 43, 44 PASS. Gate 72 FAIL: against 484bfc1aa3 the only new findings are the four finance content columns. check-migration-rls and check-release-catalogue FAIL with the same violations as 484bfc1aa3; restore-note FAIL with 5 problems on both. Wire contract FAIL with the three unmapped fields reported (see follow_ups for one line the report omits).",
+    "Tenant and school boundaries: NO DEFECT FOUND. Draft read is tenant and school-scope predicated (backend/src/finance/procurement-governance-store.helper.ts:34-46), school lock is tenant predicated (same file:22-32), draft checks scope before the transaction (backend/src/finance/procurement-governance.service.ts draft), approver is asked for the stored draft's school with the caller's tenant before the row lock (backend/src/finance/procurement-governance-publish.helper.ts:42-47). G3.3 per-operation rows pass.",
+    "Permission and sign-in no weaker than dev: HOLDS against the merged dev 484bfc1aa3. backend/src/auth, backend/src/approver-grants and app.module.ts have no diff. The six governed finance operations cite BP-RELEASE-OPERATIONS-001, are refused with nothing admitted (release-catalogue-finance-governance.spec.ts 3/3) and are not reachable by a release list (release-list-cites-registered-rows 19/19).",
+    "Admitting case over the real route with access_grants only: DOES NOT HOLD for any successful draft or publish, and cannot while the role gate stands. It holds only for naming (test:289).",
+    "Six-point bar, J109 and J110 alike: point 1 holds; 2 holds only for a role-row holder; 3 not applicable (no screen); 4 and 6 fail for an operator-provisioned school; 5 fails (no screen or way in)."
+  ],
+  "findings": [
+    {
+      "severity": "medium",
+      "title": "Still open, claimed open: procurement draft and publish routes admit role rows only, so J109/J110 are not connected for an operator-provisioned school (backend/src/finance/procurement-governance.controller.ts:56). Needs the owner's decision on the admitting grant."
+    },
+    {
+      "severity": "medium",
+      "title": "Still open, claimed partly repaired: the AC-5 admitting case seeds user_roles rows for drafter and approver (backend/src/finance/procurement-approver-binding.repo-contract.test.ts:141). Follows from the finding above."
+    }
+  ],
+  "new_high_or_medium": [],
+  "follow_ups": [
+    "Owner decision: which stored grant admits procurement drafting and publication. Then redo the admitting cases with access_grants-only holders throughout.",
+    "Join step: register the four finance content columns for the persistence contract (gate 72, feature 14 FR-008).",
+    "Join step: map finance_procurement_drafts.total_amount and finance_procurement_versions.total_amount, or baseline them. The wire-contract run also prints 'inventoryFloor 485 is below the measured 488', which the repair report does not paste; the committed inventory at 484bfc1aa3 already totals 486, above that floor.",
+    "Join step: origin/dev f6c29506a5 conflicts with this head in two generated files (backend/operation-catalogue.json, scripts/wire-contract-inventory.json). Regenerate, then rerun the AC tests and censuses.",
+    "Join step: migrations 20261223204000 and 20261223205000 sort before versions already on dev (latest 20261229200700). Get issued numbers from main.",
+    "Low: the six rows marked DISABLED cite a registered id that is on no release list rather than a pending-registration id. They are refused and not enableable today; confirm this meets the provisional-row rule.",
+    "Low: an exception note in backend/src/common/validation/authority-field-denylist.ts:822 names createDraft; the controller method is draft."
+  ],
+  "not_done": [
+    "No mutants, probes, race test or whole suites (owner order). No Docker or browser section.",
+    "The diff of the finance-governance base under this branch was not reviewed line by line; review covered the repair delta, the merge, the approver binding and the procurement routes.",
+    "finance.module.spec.ts, finance-governance.spec.ts and finance-governed-routes.spec.ts were not run (not named by the repaired spec rows).",
+    "Nothing was run on current origin/dev. The wire-contract comparison against 484bfc1aa3 in a side worktree was not usable (it loaded this head's installed client), so 'platform_school_offers is dev's' was not re-proved.",
+    "Gate 72's own test-floor step was not run; only the contract checker."
+  ]
+}

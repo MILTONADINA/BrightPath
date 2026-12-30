@@ -181,6 +181,14 @@ Idempotency transport: every mutation requires the `Idempotency-Key` header (SEC
 
 DTO bounds (engineering limits, enforced by class-validator and mirrored by DB CHECKs): ticket `title` 1..120 characters, `description` 0..4,000, `resolution_note` 0..2,000, `category`/`priority`/`status` closed enums from the backend; device `asset_tag` 1..64 `[A-Za-z0-9._-]`, `location` 0..120; service `name` 1..120, `approved_reference` per the OPEN format decision. Error codes are registered in `backend/src/common/errors/error-codes.ts` before use (none exists for ICT today), as `ErrorCode` enum members with `DOMAIN.CATEGORY.SPECIFIC` values, for example `ICT.RESOURCE.NOT_FOUND`, `ICT.VERSION.CONFLICT`, `ICT.INTEGRATION.STALE_BINDING`, `ICT.INTEGRATION.REVIEWER_REQUIRED`, `ICT.CONTENT.REDACTED` (informational, returned with `201`).
 
+### Stored named grants on devices, services and integration changes (FR-007, FR-011, FR-012, FR-013; feature 30 FR-073)
+
+PROVISIONAL (cloud build b1229, owner to confirm): the device, service-inventory and integration-change modules read the
+same stored named school grants as the ticket desk, each for its own capability ids, at the grant's school only. A
+capability that the school catalogue marks as needing a second factor is held only by a session that proved one, and an
+impersonated session holds none. Binding a source admits nobody to a disabled route: the release guard of each of these
+controllers still answers first (FR-005, BP-RELEASE-AC-001).
+
 ### Stored named grants on the ticket desk (FR-014, FR-015; feature 30 FR-073)
 
 The ICT grant source of the ticket desk reads stored named school grants (role NULL, `operations` = [capability id],

@@ -16,8 +16,10 @@ import {
   type IctGrantSource,
   resolveIctCapabilityScope,
 } from '../../common/capabilities/ict-support.capabilities';
+import { requireRequestSnapshot } from '../../auth/request-authorization-snapshot.helper';
 import { DomainException } from '../../common/errors/domain.exception';
 import { ErrorCode } from '../../common/errors/error-codes';
+import { isImpersonatedRequest } from '../../common/request-identity';
 
 /**
  * Feature 20 Data Ownership "Capability separation": the capabilities that
@@ -90,10 +92,15 @@ export class IctAdminCapabilityGuard implements CanActivate {
     const tenantId = request.user?.tenant_id;
     const actorId = request.user?.sub;
     const capability = isIctAdminCapability(required) ? required : undefined;
-    if (capability && tenantId && actorId) {
+    // An impersonated session holds no grant authority: refused before a read.
+    if (capability && tenantId && actorId && !isImpersonatedRequest(request)) {
       const source = this.grants ?? DENY_ALL_ICT_GRANT_SOURCE;
       const scope = resolveIctCapabilityScope(
-        await source.listGrants(tenantId, actorId),
+        await source.listGrants(
+          tenantId,
+          actorId,
+          secondFactorProven(request, actorId),
+        ),
         capability,
       );
       // OPEN (notes.md): a tenant-wide grant alone does not open these admin
@@ -112,6 +119,21 @@ export class IctAdminCapabilityGuard implements CanActivate {
       `ict_admin_capability_denied_total{capability=${capability ?? 'undeclared'}}`,
     );
     throw ictCapabilityDenied();
+  }
+}
+
+/** True only when this session's one snapshot proved a second factor. */
+function secondFactorProven(
+  request: IctAdminScopedRequest,
+  actorId: string,
+): boolean {
+  try {
+    const snapshot = requireRequestSnapshot(request);
+    return (
+      snapshot.subjectId === actorId && snapshot.mfa.sessionProven === true
+    );
+  } catch {
+    return false;
   }
 }
 

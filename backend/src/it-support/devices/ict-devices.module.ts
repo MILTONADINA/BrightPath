@@ -1,12 +1,10 @@
 import { Module } from '@nestjs/common';
-import {
-  DENY_ALL_ICT_GRANT_SOURCE,
-  ICT_GRANT_SOURCE,
-} from '../../common/capabilities/ict-support.capabilities';
+import { ICT_GRANT_SOURCE } from '../../common/capabilities/ict-support.capabilities';
 import { PrismaService } from '../../prisma/prisma.service';
 import { IctDevicesController } from './ict-devices.controller';
 import { IctDevicesReleaseGuard } from './ict-devices-release.guard';
 import { IctDevicesService } from './ict-devices.service';
+import { StoredIctDeviceGrantSource } from '../stored-ict-module-grant-sources';
 import { familyControllersInBuild } from '../../common/department-family-release.helper';
 
 /**
@@ -21,8 +19,8 @@ export const ICT_DEVICES_CONTROLLERS = familyControllersInBuild(
 
 /**
  * BP-ICT-DEVICE-INVENTORY-001. AuditService comes from the @Global AuditModule.
- * The grant source is deny-all until OWNER-GRANT-001 is decided and Feature 21
- * supplies a real source under the same token.
+ * The grant source reads stored named school grants (feature 30 FR-073); the
+ * release guard still answers every route disabled.
  */
 @Module({
   controllers: [...ICT_DEVICES_CONTROLLERS],
@@ -30,7 +28,7 @@ export const ICT_DEVICES_CONTROLLERS = familyControllersInBuild(
     IctDevicesService,
     IctDevicesReleaseGuard,
     PrismaService,
-    { provide: ICT_GRANT_SOURCE, useValue: DENY_ALL_ICT_GRANT_SOURCE },
+    { provide: ICT_GRANT_SOURCE, useClass: StoredIctDeviceGrantSource },
   ],
 })
 export class IctDevicesModule {}

@@ -1,8 +1,5 @@
 import { Module } from '@nestjs/common';
-import {
-  DENY_ALL_ICT_GRANT_SOURCE,
-  ICT_GRANT_SOURCE,
-} from '../../common/capabilities/ict-support.capabilities';
+import { ICT_GRANT_SOURCE } from '../../common/capabilities/ict-support.capabilities';
 import { IctAdminCapabilityGuard } from '../services/ict-admin-capability.guard';
 import { IctReleaseAuthorityGuard } from '../services/ict-release-authority.guard';
 import { IctIntegrationApplyService } from './ict-integration-apply.service';
@@ -12,6 +9,7 @@ import {
   DisabledIctIntegrationProviderAdapter,
   ICT_INTEGRATION_PROVIDER_ADAPTER,
 } from './ict-integration-provider.adapter';
+import { StoredIctAdminGrantSource } from '../stored-ict-module-grant-sources';
 import { familyControllersInBuild } from '../../common/department-family-release.helper';
 
 /**
@@ -27,8 +25,8 @@ export const ICT_INTEGRATION_CHANGES_CONTROLLERS = familyControllersInBuild(
 /**
  * Feature 20 US-20.5 / FR-012. The provider adapter is bound to the disabled
  * implementation (O-20-1: no product route configures a provider).
- * ICT_GRANT_SOURCE is bound to the deny-all source (OWNER-GRANT-001), so every
- * route refuses by default.
+ * ICT_GRANT_SOURCE reads stored named school grants (feature 30 FR-073); the
+ * release guard still answers every route disabled.
  */
 @Module({
   controllers: [...ICT_INTEGRATION_CHANGES_CONTROLLERS],
@@ -37,7 +35,7 @@ export const ICT_INTEGRATION_CHANGES_CONTROLLERS = familyControllersInBuild(
     IctIntegrationApplyService,
     IctAdminCapabilityGuard,
     IctReleaseAuthorityGuard,
-    { provide: ICT_GRANT_SOURCE, useValue: DENY_ALL_ICT_GRANT_SOURCE },
+    { provide: ICT_GRANT_SOURCE, useClass: StoredIctAdminGrantSource },
     {
       provide: ICT_INTEGRATION_PROVIDER_ADAPTER,
       useClass: DisabledIctIntegrationProviderAdapter,

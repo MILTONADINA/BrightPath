@@ -342436,6 +342436,16 @@
           "code": {
             "type": "string",
             "description": "Stable error code of a refused item"
+          },
+          "server_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Refused for a stored record: its id"
+          },
+          "server_updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Refused for a stored record: its current server version"
           }
         },
         "required": [

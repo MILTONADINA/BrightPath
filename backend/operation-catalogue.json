@@ -1,7 +1,7 @@
 {
   "schema": "brightpath.operation-catalogue.v1",
-  "digest": "sha256:7be6fed823b3bad4a8cc3386009cb437feabe54014eadece3ed419578dc361b7",
-  "count": 3406,
+  "digest": "sha256:71da80404b9204a2d6e198eb53980507394ddd8df998ac8f7ff3e5d7aeae65c0",
+  "count": 3407,
   "unclassified_count": 67,
   "operations": [
     {
@@ -14517,6 +14517,20 @@
       ],
       "public_marker": false,
       "source": "backend/src/organization/organization-staff-assignments.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/organization/staff-transfers/candidates",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/organization/staff-transfers/candidates",
+      "owning_module": "tenancy-lifecycle",
+      "auth_class": "supabase-session",
+      "guards": [
+        "RolesGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/tenancy-lifecycle/staff-transfer.controller.ts"
     },
     {
       "id": "backend:GET /api/v1/organization/tax-config",

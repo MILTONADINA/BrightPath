@@ -13447,6 +13447,11 @@ export const API_OPERATIONS = {
     path: '/api/v1/staff/{id}/is-homeroom-teacher/{classId}',
     tags: ['Staff'],
   },
+  StaffTransferController_candidates: {
+    method: 'GET',
+    path: '/api/v1/organization/staff-transfers/candidates',
+    tags: ['Organization'],
+  },
   StaffTransferController_transfer: {
     method: 'POST',
     path: '/api/v1/organization/staff-transfers',

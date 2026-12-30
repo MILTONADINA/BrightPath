@@ -694,14 +694,71 @@ async function staffAt(
   return staff.id;
 }
 
+const candidates = (organizationId: string) =>
+  request(app.getHttpServer())
+    .get('/organization/staff-transfers/candidates')
+    .query({ organizationId });
+
+describe('FR-017a AS-FR-017a-1 the person to transfer is chosen from a list', () => {
+  it('lists the chosen school staff only, to the group founder', async () => {
+    const who = await founder();
+    const from = await createSchool(who);
+    const to = await createSchool(who);
+    const staff = await staffAt(who.tenantId, from.organization_id);
+    await staffAt(who.tenantId, to.organization_id);
+    const response = await candidates(from.organization_id);
+    expect(response.status).toBe(200);
+    expect(response.body.items.map((row: { id: string }) => row.id)).toEqual([
+      staff,
+    ]);
+  });
+
+  it('lists them to the invitation owner, who holds no role label', async () => {
+    const who = await invited();
+    const staff = await staffAt(who.tenantId, who.organizationId);
+    const response = await candidates(who.organizationId);
+    expect(response.status).toBe(200);
+    expect(response.body.items.map((row: { id: string }) => row.id)).toEqual([
+      staff,
+    ]);
+  });
+});
+
 describe('FR-075a AS-R8-AC2 who the owner path refuses', () => {
+  // Every owner act of the schools screen, on the same guard chain.
   const statuses = async (tenantId: string, organizationId: string) => [
     (await rename(organizationId)).status,
     (await archive(organizationId)).status,
     (await topology()).status,
     (await claimSlug(tenantId)).status,
+    (
+      await post('/organization/schools', {
+        group_root_id: organizationId,
+        display_name: 'Refused',
+        school_type: 'secondary',
+        intent_id: randomUUID(),
+      })
+    ).status,
+    (
+      await post(`/organization/schools/${organizationId}/move`, {
+        destination_parent_id: randomUUID(),
+        expected_parent_id: randomUUID(),
+        reason: 'Regional realignment',
+        intent_id: randomUUID(),
+      })
+    ).status,
+    (
+      await post('/organization/staff-transfers', {
+        staff_id: randomUUID(),
+        source_organization_id: organizationId,
+        destination_organization_id: randomUUID(),
+        reason: 'Staffing balance',
+        intent_id: randomUUID(),
+      })
+    ).status,
+    (await candidates(organizationId)).status,
   ];
-  const REFUSED = [403, 403, 403, 403];
+  const REFUSED = [403, 403, 403, 403, 403, 403, 403, 403];
 
   it('refuses an administrator who is not the owner', async () => {
     const who = await invited('none');
@@ -776,6 +833,10 @@ describe('FR-075a AS-R8-AC2 who the owner path refuses', () => {
       theirs.schoolId,
     );
     await both((id) => transfer(myStaff, mine.schoolId, id), theirs.schoolId);
+    const foreignList = await candidates(theirs.schoolId);
+    const unknownList = await candidates(randomUUID());
+    expect(answer(foreignList)).toEqual(answer(unknownList));
+    expect(foreignList.status).toBe(404);
     await both(claimSlug, theirs.tenantId);
     await expect(
       prisma.organizations.findFirst({

@@ -966,7 +966,6 @@ GET /api/v1/organization/network/reports
 GET /api/v1/organization/onboarding-state
 GET /api/v1/organization/onboarding-status
 GET /api/v1/organization/school
-GET /api/v1/organization/school-topology
 GET /api/v1/organization/schools-with-counts
 GET /api/v1/organization/schools/:id/basic
 GET /api/v1/organization/schools/:schoolId/parents
@@ -2496,13 +2495,8 @@ POST /api/v1/organization/onboarding-event
 POST /api/v1/organization/plan/cancel
 POST /api/v1/organization/plan/downgrade
 POST /api/v1/organization/plan/upgrade
-POST /api/v1/organization/schools
-POST /api/v1/organization/schools/:id/archive
-POST /api/v1/organization/schools/:id/move
-POST /api/v1/organization/schools/:id/name-versions
 POST /api/v1/organization/staff-assignments
 POST /api/v1/organization/staff-assignments/:id/revocation
-POST /api/v1/organization/staff-transfers
 POST /api/v1/organization/tax-config
 POST /api/v1/organization/transfer-requests/:id/cancel
 POST /api/v1/organization/transfer-requests/:id/decide

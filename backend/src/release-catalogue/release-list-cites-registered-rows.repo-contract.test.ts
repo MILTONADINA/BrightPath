@@ -45,6 +45,52 @@ const PENDING_REGISTRATION = [
     binding: 'GET /api/v1/academic-publication/grades/awaiting-publication',
     ledger: 'BM-242',
   },
+  // PENDING REGISTRATION: the tenant owner's schools and staff transfer screen
+  // (feature 36 FR-013 to FR-017a). Reason: each row cites its own operation
+  // id; the register rows are the owner's act. Ledger BM-074 (the owner
+  // routes, FR-075a). supervisor ruling 2026-12-23, owner confirms before main
+  {
+    operation: 'organization.school.create',
+    requirement: 'organization.school.create',
+    binding: 'POST /api/v1/organization/schools',
+    ledger: 'BM-074',
+  },
+  {
+    operation: 'organization.school.rename',
+    requirement: 'organization.school.rename',
+    binding: 'POST /api/v1/organization/schools/:id/name-versions',
+    ledger: 'BM-074',
+  },
+  {
+    operation: 'organization.school.archive',
+    requirement: 'organization.school.archive',
+    binding: 'POST /api/v1/organization/schools/:id/archive',
+    ledger: 'BM-074',
+  },
+  {
+    operation: 'organization.school.move',
+    requirement: 'organization.school.move',
+    binding: 'POST /api/v1/organization/schools/:id/move',
+    ledger: 'BM-074',
+  },
+  {
+    operation: 'organization.school.topology_read',
+    requirement: 'organization.school.topology_read',
+    binding: 'GET /api/v1/organization/school-topology',
+    ledger: 'BM-074',
+  },
+  {
+    operation: 'organization.staff.transfer',
+    requirement: 'organization.staff.transfer',
+    binding: 'POST /api/v1/organization/staff-transfers',
+    ledger: 'BM-074',
+  },
+  {
+    operation: 'organization.staff.transfer_candidates_read',
+    requirement: 'organization.staff.transfer_candidates_read',
+    binding: 'GET /api/v1/organization/staff-transfers/candidates',
+    ledger: 'BM-074',
+  },
   {
     operation: 'identity.invitation.reissue',
     requirement: 'BP-INVITATION-REISSUE-001',

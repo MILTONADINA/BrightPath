@@ -16,6 +16,17 @@ import { catalogueDigest } from './release-catalogue.tokens';
 
 /** Pinned id -> binding map: renaming or re-pointing an id must fail here. */
 const PINNED: Record<string, string> = {
+  'organization.school.create': 'POST /api/v1/organization/schools',
+  'organization.school.rename':
+    'POST /api/v1/organization/schools/:id/name-versions',
+  'organization.school.archive':
+    'POST /api/v1/organization/schools/:id/archive',
+  'organization.school.move': 'POST /api/v1/organization/schools/:id/move',
+  'organization.school.topology_read':
+    'GET /api/v1/organization/school-topology',
+  'organization.staff.transfer': 'POST /api/v1/organization/staff-transfers',
+  'organization.staff.transfer_candidates_read':
+    'GET /api/v1/organization/staff-transfers/candidates',
   'publication.grade.awaiting.read':
     'GET /api/v1/academic-publication/grades/awaiting-publication',
   'publication.policy.current.read':

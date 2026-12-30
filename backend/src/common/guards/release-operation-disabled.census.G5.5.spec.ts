@@ -51,9 +51,9 @@ import {
  * Census pins (measured on this tree). A new compiled route, a new catalogue
  * entry or a removed one changes these and must be reviewed. The compiled and
  * typed counts are pinned in the JSON file beside this spec, written only by
- * `node scripts/census-pins.mjs --write`, which refuses a shrink: a reviewed
- * removal is a hand edit of that file. Explain a new change in its commit, not
- * here. Earlier history:
+ * `node scripts/census-pins.mjs --write <pin name>` (INV-VERIFY-240: a move in
+ * either direction is written only by name). Explain a new change in its
+ * commit, not here. Earlier history:
  */
 // SEC-017 (75ee849c96): DELETE /api/v1/admin/test-data/cleanup is
 // contract-only unless explicitly enabled in dev/test, not a compiled binding.

@@ -6481,7 +6481,7 @@ to its domain handler in a release-restricted runtime.
 Without that binding, undeclared service fields can reach clients; an incomplete
 nested DTO can instead discard legitimate alert fields or pagination metadata.
 The G5.5 census named below takes its compiled and typed counts from a pin file
-that `scripts/census-pins.mjs` writes, refusing a shrink.
+that `scripts/census-pins.mjs` writes (INV-VERIFY-240).
 
 **Enforced by:**
 `backend/src/assets/journeys/asj-fr-016-alerts.spec.ts` exercises the real service
@@ -20844,3 +20844,33 @@ data.
 
 **Enforced by:** `backend/src/auth/platform-vendor-authority.INV-AUTHZ-353.spec.ts`,
 discovered by backend Jest.
+
+### INV-VERIFY-240 — The G5.5 and G3.3 census pins MUST live in their pin files, equal the measured values, and move only by the writer under a named pin
+
+**Applies to:** the compiled and typed binding counts of the G5.5 census
+(`backend/src/common/guards/release-operation-disabled.census.G5.5.pins.json`) and the
+tenant route total and per-decider counts of the G3.3 census
+(`backend/src/common/tenancy/G3.3.catalogue-scope-census.pins.json`). Other fixed
+expectations written in those two specs are not pins under this clause.
+
+**Normative:** These pins MUST live in the two pin files, not as numbers in the specs.
+Each pin MUST equal the value measured by the spec's own measuring code, which the
+spec and the writer both call. The files MUST be written only by
+`scripts/census-pins.mjs`. No pin has a free direction: the writer MUST refuse a move
+up or down, a decider appearing or disappearing included, unless it is called with that
+pin's name, and one refused move MUST leave both files unchanged. It MUST refuse an
+unknown pin name, and a catalogued tenant route with no decider even when named.
+
+**Falsified by:** a pin that differs from the measured value passing `--check`; `--write`
+moving a pin it was not called with, in either direction; a refused run changing either
+file; a route with no decider being written.
+
+**Why:** Counts typed into the specs were edited by hand by every piece that added a
+route, and collided at each join. A writer that accepts any measured value would turn
+the census into a record of whatever the tree holds. No gate can tell a hand edit that
+equals the measured value from a written one, so the direction rule binds the writer,
+and a pin file change still needs review.
+
+**Enforced by:** gate `[100]`: `scripts/census-pins.mjs` `--check` and
+`scripts/census-pins.test.mjs` (floor 11).
+

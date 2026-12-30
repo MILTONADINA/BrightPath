@@ -71,9 +71,9 @@ import {
 
 /**
  * The route total and the per-decider partition are pinned in the JSON file
- * beside this spec, written only by `node scripts/census-pins.mjs --write`
- * (no count may shrink). Explain a new change in its commit, not here. Earlier
- * history:
+ * beside this spec, written only by `node scripts/census-pins.mjs --write
+ * <pin name>` (INV-VERIFY-240: a move in either direction is written only by
+ * name). Explain a new change in its commit, not here. Earlier history:
  */
 // Merged-tree measurement: the original 89 tenant routes plus one dispatch
 // and 13 timetable routes; this suite verifies the entire decider partition.

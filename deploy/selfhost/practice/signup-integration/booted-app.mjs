@@ -13,11 +13,11 @@ const require = createRequire(join(backend, 'package.json'));
 const viaPrisma = createRequire(require.resolve('prisma/package.json'));
 const viaDev = createRequire(viaPrisma.resolve('@prisma/dev'));
 
-export async function bootApplication(pg, { env, boot }) {
+export async function bootApplication(pg, { env, boot, maxConnections = 1 }) {
   const { PGLiteSocketServer } = await import(pathToFileURL(viaDev.resolve('@electric-sql/pglite-socket')).href);
   // The pg driver adapter reads now() hours off unless the database is UTC.
   await pg.exec("SET TIME ZONE 'UTC'");
-  const server = new PGLiteSocketServer({ db: pg, port: 0, host: '127.0.0.1' });
+  const server = new PGLiteSocketServer({ db: pg, port: 0, host: '127.0.0.1', maxConnections });
   await server.start();
   const port = Number(String(server.getServerConn()).split(':').pop());
   const saved = { ...process.env };

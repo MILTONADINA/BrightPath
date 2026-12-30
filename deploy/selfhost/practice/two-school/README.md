@@ -26,6 +26,37 @@ migration-chain proof. Do not bind it to a real rehearsal or report its ledger
 as served evidence. The real provider simulators belong to the neighbouring
 billing builder. No new package is required.
 
+## Route binding
+
+    node --test --test-concurrency=1 deploy/selfhost/practice/two-school/served-journey.test.mjs
+
+`stack.routes.mjs` binds the port to the real routes of the whole `AppModule` over
+the replayed migration chain in an in-process PostgreSQL. No Docker or live
+database is used. `stack.clock.mjs` freezes this process's `Date`, which the
+application and the database both read; the host clock is never changed.
+Stand-ins: the identity provider (HTTP double with signed tokens), the practice
+mail capture, the provider second factor, the practice boot policy and search.
+The price list is published through the database functions, not the operator
+routes. The tenant id and trial start are read from the commit row sign-up wrote.
+
+| Port | State |
+| --- | --- |
+| register, receiveConfirmation, confirm, openSchool | real sign-up routes |
+| snapshot | real standing read; guard answer from a write route that writes nothing; no paid period exists |
+| clockRead, clockSet | in-process stack clock |
+| describe | observed; `providers` is empty |
+| writeRecord | read-only refusal is real; a class stops at `ACADEMIC_INSTITUTION_MODEL_UNAVAILABLE` |
+| readRecord, patchRecord, listRecords | `NOT_BOUND`: no class, learner or attendance record can be written |
+| exportRecords | `NOT_BOUND`: no export route and no export grant source (OWNER-EXPORT-001) |
+| quote, checkout, providerCallback | `NOT_BOUND`: no quote or checkout route; the sign-up payment port refuses |
+| requestSecondTrial | `NOT_BOUND`: no route asks for one |
+
+The whole `twoSchoolJourney` therefore stops at `describe`. The served test runs
+the driver's own phases up to the first thing the product cannot do. Still
+needing a later job: a signed-up school's institution level, academic records and
+their isolation, export, a bound payment provider (with the paid, grace and
+repayment stages), and a served stack with a live database, Docker and simulators.
+
 ## Adapter port
 
 `stack.call(operation, { session, body }) -> Promise<result>` is a closed semantic

@@ -12,20 +12,13 @@ export const operations = Object.freeze([
   'patchRecord', 'quote', 'checkout', 'providerCallback', 'requestSecondTrial',
 ]);
 
-export async function twoSchoolJourney({ stack, founders }) {
+// The shared context of the phases below. A binding that cannot run the whole
+// journey runs the phases it can, with the same assertions.
+export async function journeyContext({ stack, founders }) {
   assert.equal(typeof stack?.call, 'function', 'PORT_REQUIRED');
   assert.equal(founders?.length, 2, 'TWO_FOUNDERS_REQUIRED');
   assert.notEqual(founders[0].email, founders[1].email, 'DISTINCT_FOUNDERS_REQUIRED');
   const call = (operation, session, body = {}) => stack.call(operation, { session, body });
-  const description = await call('describe');
-  assert.deepEqual(description, {
-    runtime: 'practice', database: 'empty', clock: 'stack-test-clock',
-    providers: ['mpesa-simulator', 'stripe-simulator'],
-  }, 'PRACTICE_EMPTY_DATABASE_REQUIRED');
-  const start = await call('clockRead');
-  assert.ok(Number.isSafeInteger(start), 'STACK_CLOCK_REQUIRED');
-  const ledger = [];
-  const mark = (point) => ledger.push(point); // No identities, cookies or mail material.
   const move = async (instant) => {
     await call('clockSet', undefined, { instant });
     assert.equal(await call('clockRead'), instant, 'STACK_CLOCK_READBACK');
@@ -42,6 +35,10 @@ export async function twoSchoolJourney({ stack, founders }) {
     }
     return result;
   };
+  return { call, founders, move, readState, state };
+}
+
+export async function openSchools({ call, state, founders }, start) {
   const schools = await Promise.all(founders.map(async (founder, index) => {
     const registration = await call('register', undefined, {
       email: founder.email, password: founder.password, intent: `person-${index}`,
@@ -63,14 +60,15 @@ export async function twoSchoolJourney({ stack, founders }) {
   assert.notEqual(a.session, b.session, 'DISTINCT_SESSIONS');
   assert.notEqual(a.tenantId, b.tenantId, 'DISTINCT_TENANTS');
   assert.notEqual(a.schoolId, b.schoolId, 'DISTINCT_SCHOOLS');
-  mark('two-independent-verified-founders');
   for (const school of schools) await state(school, 'trial');
-  mark('trial-start');
+  return schools;
+}
 
+export async function runWorkloads({ call }, schools, kinds = ['class', 'learner', 'attendance']) {
   // Writes are interleaved; independent reads, lists and exports must agree.
-  const workloads = await Promise.all(schools.map(async (school) => {
+  return Promise.all(schools.map(async (school) => {
     const completed = [];
-    for (const kind of ['class', 'learner', 'attendance']) {
+    for (const kind of kinds) {
       const record = await call('writeRecord', school.session, {
         intent: `record-${school.index}-${kind}`, kind, dependsOn: completed.map((item) => item.id),
         value: `school-work-${school.index}`,
@@ -83,29 +81,61 @@ export async function twoSchoolJourney({ stack, founders }) {
     }
     return completed;
   }));
+}
+
+export async function proveIsolation({ call }, schools, workloads, collections = ['listRecords', 'exportRecords']) {
+  const records = workloads.map((workload) => workload.at(-1));
+  for (const [index, school] of schools.entries()) {
+    const foreign = records[1 - index];
+    const before = await call('readRecord', schools[1 - index].session, { id: foreign.id });
+    for (const operation of ['readRecord', 'patchRecord']) {
+      const result = await call(operation, school.session, {
+        id: foreign.id, tenantId: schools[1 - index].tenantId,
+        schoolId: schools[1 - index].schoolId, value: 'foreign-change',
+      });
+      assert.deepEqual(result, { refused: 'SCOPE_DENIED' }, 'CROSS_SCOPE_REFUSAL');
+    }
+    for (const operation of collections) {
+      assert.deepEqual(await call(operation, school.session, {
+        tenantId: schools[1 - index].tenantId, schoolId: schools[1 - index].schoolId,
+      }), workloads[index], 'COLLECTION_SCOPE_LEAK');
+    }
+    assert.deepEqual(await call('readRecord', schools[1 - index].session, { id: foreign.id }), before,
+      'FOREIGN_WRITE_CHANGED_DATA');
+  }
+}
+
+// Trial end minus one millisecond is still the trial; the end instant is read-only.
+export async function expireTrial({ call, move, state }, school) {
+  await move(school.trialEnd - 1);
+  await state(school, 'trial');
+  await move(school.trialEnd);
+  await state(school, 'read-only');
+  assert.deepEqual(await call('writeRecord', school.session, { intent: 'closed-write', value: 'no' }),
+    { refused: 'READ_ONLY' }, 'READ_ONLY_WRITE_REFUSAL');
+}
+
+export async function twoSchoolJourney({ stack, founders }) {
+  const context = await journeyContext({ stack, founders });
+  const { call, move, readState, state } = context;
+  const description = await call('describe');
+  assert.deepEqual(description, {
+    runtime: 'practice', database: 'empty', clock: 'stack-test-clock',
+    providers: ['mpesa-simulator', 'stripe-simulator'],
+  }, 'PRACTICE_EMPTY_DATABASE_REQUIRED');
+  const start = await call('clockRead');
+  assert.ok(Number.isSafeInteger(start), 'STACK_CLOCK_REQUIRED');
+  const ledger = [];
+  const mark = (point) => ledger.push(point); // No identities, cookies or mail material.
+  const schools = await openSchools(context, start);
+  const [a, b] = schools;
+  mark('two-independent-verified-founders');
+  mark('trial-start');
+
+  const workloads = await runWorkloads(context, schools);
   const records = workloads.map((workload) => workload.at(-1));
   mark('both-schools-run');
-  const isolation = async () => {
-    for (const [index, school] of schools.entries()) {
-      const foreign = records[1 - index];
-      const before = await call('readRecord', schools[1 - index].session, { id: foreign.id });
-      for (const operation of ['readRecord', 'patchRecord']) {
-        const result = await call(operation, school.session, {
-          id: foreign.id, tenantId: schools[1 - index].tenantId,
-          schoolId: schools[1 - index].schoolId, value: 'foreign-change',
-        });
-        assert.deepEqual(result, { refused: 'SCOPE_DENIED' }, 'CROSS_SCOPE_REFUSAL');
-      }
-      for (const operation of ['listRecords', 'exportRecords']) {
-        assert.deepEqual(await call(operation, school.session, {
-          tenantId: schools[1 - index].tenantId, schoolId: schools[1 - index].schoolId,
-        }), workloads[index], 'COLLECTION_SCOPE_LEAK');
-      }
-      assert.deepEqual(await call('readRecord', schools[1 - index].session, { id: foreign.id }), before,
-        'FOREIGN_WRITE_CHANGED_DATA');
-    }
-  };
-  await isolation();
+  await proveIsolation(context, schools, workloads);
   mark('bidirectional-read-write-list-export-isolation');
 
   for (const scope of ['school', 'verified-owner-email']) {
@@ -149,13 +179,8 @@ export async function twoSchoolJourney({ stack, founders }) {
   assert.equal(early.paidStart, b.trialEnd, 'EARLY_PAYMENT_START');
   await state(b, 'trial');
   mark('early-payment-and-duplicate-stripe');
-  await move(a.trialEnd - 1);
-  await state(a, 'trial');
-  await move(a.trialEnd);
-  await state(a, 'read-only');
+  await expireTrial(context, a);
   await state(b, 'paid');
-  assert.deepEqual(await call('writeRecord', a.session, { intent: 'closed-write', value: 'no' }),
-    { refused: 'READ_ONLY' }, 'READ_ONLY_WRITE_REFUSAL');
   assert.deepEqual(await call('exportRecords', a.session), workloads[0], 'READ_ONLY_EXPORT');
   mark('day-thirty-read-only-retained-export');
   await pay(a, 'failed');

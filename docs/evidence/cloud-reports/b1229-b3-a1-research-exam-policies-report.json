@@ -1,7 +1,7 @@
 {
   "brief": "lead-b1229-b3-a1-research-exam-policies",
   "verdict": "PARTIAL",
-  "head": "359dd4076b79c7830d88e16181fbc4c8f01d5fd1",
+  "head": "870de09edc6f5f2dd55e9386b4643a21aad6ad0a",
   "head_note": "last code commit; this report is committed on top of it",
   "built": [
     "A1 research: research and examination policy publications (FR-030), with programme and draft lists and a portal screen",
@@ -38,7 +38,8 @@
       "commits": [
         "eeaaec271e",
         "bb3dba805c",
-        "359dd4076b"
+        "359dd4076b",
+        "870de09edc"
       ],
       "changed_assertions": [
         "release-catalogue-fr-007.spec.ts PINNED: 13 operations appended",
@@ -70,7 +71,8 @@
         "availability and ending services of the wave not ported",
         "wave specs other than policy-validation not ported",
         "no school capability pairs added",
-        "portal tests not run"
+        "portal tests not run",
+        "portal navigation tests that walk NAV_OPERATION_BINDINGS and the bound screen entries (tests/components/navigation, tests/release) were not run; they may need the new entry at join"
       ]
     }
   },
@@ -79,7 +81,7 @@
     "portal_typecheck": "portal typecheck: 0 errors; PASS",
     "unbounded-queries": "PASS: 8781 backend files, 1814 findMany calls, zero unbounded",
     "god-files": "PASS: 8385 source files scanned with four per-tree floors",
-    "jest_note": "run before merging the newer origin/dev, over common, release-catalogue, university and approver-grants: 10 failures of 13890. The G3.3 and G5.5 ones are the pins above; FR-008 projected schema, raw SQL allow-list and SEC-F18 are in files this branch does not change (not re-run on the base)"
+    "jest_note": "run before merging the newer origin/dev, over common, release-catalogue, university and approver-grants: 10 failures of 13890. The G3.3 and G5.5 ones are the pins above; FR-008 projected schema names DTOs already absent from origin/dev's openapi.json (ProfileIdentityDto, PriceListPageDto); raw SQL allow-list and SEC-F18 are in files this branch does not change (not re-run on the base)"
   },
   "migrations": [
     "20261222151000_research_governance_decisions.sql",
@@ -89,8 +91,9 @@
   "migration_numbers_needed": 0,
   "questions": [
     "QUESTION: policy publications are keyed on academic_programs.id (owner, 12-22) but existing research projects are keyed on programs.id, so existing research routes read none of them (fails closed). How should the two be mapped? Safest default: leave unmapped.",
-    "QUESTION: 152000 keeps the wave's name and number, with its programme foreign key changed to academic_programs. Is that number acceptable to the join, or does it need a new block of 3 in this order: 151000, 151100, 152000? Default: keep.",
+    "QUESTION: migration block needed: 0. 152000 keeps the wave's name and number with its programme foreign key changed to academic_programs; if the join wants new numbers, the order is 151000, 151100, 152000.",
     "QUESTION: on origin/dev, nest build fails because auth/role-grants/guardian-routes.census.ts (not excluded by tsconfig.build.json) imports a spec helper that uses jest; openapi.json here was exported with that one file excluded in a scratch copy of the gate script. Who fixes dev? Default: the owner of that file renames or excludes it.",
-    "QUESTION: FR-029 to FR-031 may collide with FR ids on sibling branches (FR-026 to FR-028 are already claimed). Renumber at join if so."
+    "QUESTION: FR-029 to FR-031 may collide with FR ids on sibling branches (FR-026 to FR-028 are already claimed). Renumber at join if so.",
+    "QUESTION: the screen and its menu entry need university.research_policy.read, so a person who holds only the draft or publish capability cannot open it. Default: grant read with either."
   ]
 }

@@ -123,14 +123,16 @@ assert.ok(
 // entry ed8da46331) and POST /api/v1/assets/stores/lots/quarantine-expired
 // asset.stock.lot.quarantine_expired (86ec3c0dc9). Nothing else moved: non-catalogued 2756 -> 2751;
 // typed 151 -> 158; probes and generic sync unchanged.
-const NON_CATALOGUED_BINDINGS = 2751;
+const NON_CATALOGUED_BINDINGS = 2750;
 const GENERIC_SYNC_BINDINGS = 5;
 // Ledger BM-217, measured on the built artifact of dev: typed 158 -> 171. Three
 // approver naming routes (pull request 965), two school capability routes (1003)
 // and eight wave a2 routes, university programmes and participation definitions
 // (1033). Non-catalogued, generic sync and probes are unchanged.
 // Then 171 -> 187: the sixteen wave c1 routes (pull request 1071).
-const TYPED_CATALOGUE_BINDINGS = 187;
+// Integration 6 (pull requests 983 and 1070, derived legacy rows), measured on the built artifact of
+// the joined tree: typed 187 -> 192; non-catalogued 2751 -> 2750. Generic sync and probes unchanged.
+const TYPED_CATALOGUE_BINDINGS = 192;
 const PROBE_BINDINGS = 2;
 
 /** Placeholder environment (scripts/check-openapi-freshness.mjs), production. */

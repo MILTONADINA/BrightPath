@@ -1407,6 +1407,9 @@ export 'package:brightpath_api/src/model/comm_moderation_restriction_item_dto.da
 export 'package:brightpath_api/src/model/comm_moderation_restriction_response_dto.dart';
 export 'package:brightpath_api/src/model/comm_moderation_step_response_dto.dart';
 export 'package:brightpath_api/src/model/comm_moderation_triage_dto.dart';
+export 'package:brightpath_api/src/model/comm_notification_item_dto.dart';
+export 'package:brightpath_api/src/model/comm_notification_list_dto.dart';
+export 'package:brightpath_api/src/model/comm_notification_page_meta_dto.dart';
 export 'package:brightpath_api/src/model/comm_outbox_audience_dto.dart';
 export 'package:brightpath_api/src/model/comm_outbox_controller_enqueue200_response.dart';
 export 'package:brightpath_api/src/model/comm_outbox_controller_list200_response.dart';
@@ -1434,6 +1437,7 @@ export 'package:brightpath_api/src/model/committed_mark_history_entry_dto.dart';
 export 'package:brightpath_api/src/model/committed_mark_version_dto.dart';
 export 'package:brightpath_api/src/model/committed_mark_version_page_dto.dart';
 export 'package:brightpath_api/src/model/committed_session_view_dto.dart';
+export 'package:brightpath_api/src/model/communication_broadcasts_controller_get_notifications200_response.dart';
 export 'package:brightpath_api/src/model/communication_config_controller_allowed_recipients200_response.dart';
 export 'package:brightpath_api/src/model/communication_locale_controller_activate_language201_response.dart';
 export 'package:brightpath_api/src/model/communication_locale_controller_record_template201_response.dart';

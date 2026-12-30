@@ -20939,11 +20939,11 @@ and a tenant's erasure MUST, in the same transaction, end every `platform_operat
 grant of an account that belongs to a tenant, by an appended revocation whose
 reason names the act; a release-owner grant anchored on it dies with it. A platform
 grant MUST NOT count as a surviving membership of an account that belongs to a
-tenant. The own-profile read writes nothing. An account with no profile row holds
-no platform authority, and no writer of a profile row MUST bring a platform grant
-alive: a writer that would make a tenant-less row for an account an operator grant
-names MUST make none. An account that never had a tenant keeps its grant through a
-removal.
+tenant. The own-profile read MUST write nothing. An account with no profile row
+holds no platform authority, and a writer of a profile row MUST NOT bring a
+platform grant alive: a writer that would make a tenant-less row for an account an
+operator grant names MUST make none. An account that never had a tenant keeps its
+grant through a removal.
 
 **Falsified by:** a principal whose profile names a tenant being admitted to, or
 widened by, any decision above on a grant row; a site above deciding on its own

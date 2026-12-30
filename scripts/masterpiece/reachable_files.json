@@ -10500,6 +10500,7 @@
 "backend/src/platform/tenant-lifecycle/dto/deletion-plan.dto.ts",
 "backend/src/platform/tenant-lifecycle/dto/domain-claim.dto.ts",
 "backend/src/platform/tenant-lifecycle/dto/slug-claim.dto.ts",
+"backend/src/platform/tenant-lifecycle/legal-holds/privacy-register-legal-holds.ts",
 "backend/src/platform/tenant-lifecycle/platform-tenant-lifecycle.module.ts",
 "backend/src/platform/tenant-lifecycle/slug-claim-transition.helper.ts",
 "backend/src/platform/tenant-lifecycle/slug-claim.controller.ts",

@@ -179,7 +179,7 @@ export interface PublicationReviewPort<
     personId: string,
     reviewRef: string,
   ): Promise<boolean>;
-  isNamedApprover(
+  isSchoolPublicationApprover(
     tx: Tx,
     schoolOrInstitutionId: string,
     family: PublicationFamily,
@@ -197,7 +197,7 @@ export class NoPublicationReview implements PublicationReviewPort {
   isPlatformReviewer(): Promise<boolean> {
     return Promise.resolve(false);
   }
-  isNamedApprover(): Promise<boolean> {
+  isSchoolPublicationApprover(): Promise<boolean> {
     return Promise.resolve(false);
   }
 }

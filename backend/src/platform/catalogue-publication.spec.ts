@@ -58,9 +58,9 @@ function fixture(p: CatalogueProjection = projectionFixtures()[0]) {
   const tx: PublicationTx = { $queryRaw: query, $executeRaw: execute };
   const load = jest.fn().mockResolvedValue(s);
   const isPlatformReviewer = jest.fn().mockResolvedValue(true);
-  const isNamedApprover = jest.fn().mockResolvedValue(true);
+  const isSchoolPublicationApprover = jest.fn().mockResolvedValue(true);
   const source = { load };
-  const review = { isPlatformReviewer, isNamedApprover };
+  const review = { isPlatformReviewer, isSchoolPublicationApprover };
   const publish = () =>
     publishCatalogueVersion(tx, requestFor(s), source, review, NOW);
   return {
@@ -110,7 +110,7 @@ describe('governed catalogue publication mechanism', () => {
       expect(journal?.values).toContain(f.s.reason);
       expect(journal?.values).toContain(f.s.provenanceRef);
       if ('scope' in p) {
-        expect(f.review.isNamedApprover).toHaveBeenCalledWith(
+        expect(f.review.isSchoolPublicationApprover).toHaveBeenCalledWith(
           f.tx,
           SCHOOL,
           p.family,
@@ -126,7 +126,7 @@ describe('governed catalogue publication mechanism', () => {
           REVIEWER,
           f.s.reviewRef,
         );
-        expect(f.review.isNamedApprover).not.toHaveBeenCalled();
+        expect(f.review.isSchoolPublicationApprover).not.toHaveBeenCalled();
       }
       if (p.family === 'provider_operation_contracts')
         expect(inserts[0].text).toContain('false)');
@@ -144,7 +144,7 @@ describe('governed catalogue publication mechanism', () => {
     'denies $family without its independent reviewer before any write',
     async (p) => {
       const f = fixture(p);
-      f.review.isNamedApprover.mockResolvedValue(false);
+      f.review.isSchoolPublicationApprover.mockResolvedValue(false);
       f.review.isPlatformReviewer.mockResolvedValue(false);
       await expect(f.publish()).rejects.toEqual(
         hasCode(
@@ -235,7 +235,7 @@ describe('governed catalogue publication mechanism', () => {
         NOW,
       ),
     ).rejects.toEqual(hasCode('CATALOGUE_SOURCE_UNAVAILABLE'));
-    expect(f.review.isNamedApprover).not.toHaveBeenCalled();
+    expect(f.review.isSchoolPublicationApprover).not.toHaveBeenCalled();
     expect(f.execute).not.toHaveBeenCalled();
   });
 
@@ -389,9 +389,9 @@ describe('governed catalogue publication mechanism', () => {
     );
     await denied.close();
     await expect(new NoPublicationSource().load()).resolves.toBeNull();
-    await expect(new NoPublicationReview().isNamedApprover()).resolves.toBe(
-      false,
-    );
+    await expect(
+      new NoPublicationReview().isSchoolPublicationApprover(),
+    ).resolves.toBe(false);
     await expect(new NoPublicationReview().isPlatformReviewer()).resolves.toBe(
       false,
     );

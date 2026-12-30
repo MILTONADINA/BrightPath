@@ -63,7 +63,7 @@ function setup(p: CatalogueProjection = projectionFixtures()[2]) {
   const tx: PublicationTx = { $queryRaw: query, $executeRaw: execute };
   const review = {
     isPlatformReviewer: jest.fn().mockResolvedValue(true),
-    isNamedApprover: jest.fn().mockResolvedValue(true),
+    isSchoolPublicationApprover: jest.fn().mockResolvedValue(true),
   };
   const request: SourceDecision & ScopedPublicationRequest = {
     ...requestFor(s),
@@ -109,7 +109,7 @@ describe('persisted authoritative catalogue sources', () => {
     async (p) => {
       const f = setup(p);
       f.review.isPlatformReviewer.mockResolvedValue(false);
-      f.review.isNamedApprover.mockResolvedValue(false);
+      f.review.isSchoolPublicationApprover.mockResolvedValue(false);
       await expect(f.stage()).rejects.toEqual(
         coded(
           'scope' in p
@@ -148,7 +148,8 @@ describe('persisted authoritative catalogue sources', () => {
       expect(locks).toHaveLength(3);
       expect(locks[0][0].values).toEqual(locks[1][0].values);
       expect(locks[1][0].values).toEqual(locks[2][0].values);
-      if ('scope' in p) expect(f.review.isNamedApprover).toHaveBeenCalled();
+      if ('scope' in p)
+        expect(f.review.isSchoolPublicationApprover).toHaveBeenCalled();
       else expect(f.review.isPlatformReviewer).toHaveBeenCalled();
     },
   );
@@ -181,7 +182,7 @@ describe('persisted authoritative catalogue sources', () => {
       coded('CATALOGUE_REVIEWER_REQUIRED'),
     );
     const school = setup(projectionFixtures()[3]);
-    school.review.isNamedApprover.mockResolvedValue(false);
+    school.review.isSchoolPublicationApprover.mockResolvedValue(false);
     await expect(school.stage()).rejects.toEqual(
       coded('CATALOGUE_NAMED_APPROVER_REQUIRED'),
     );

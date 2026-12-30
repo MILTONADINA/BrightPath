@@ -38,13 +38,13 @@ export async function publishCatalogueVersion<Tx extends PublicationTx>(
   // A school family needs both people still named now: the reviewer who
   // approved and the author who publishes, not only when the source was staged.
   const allowed = scope
-    ? (await review.isNamedApprover(
+    ? (await review.isSchoolPublicationApprover(
         tx,
         scope.organizationId,
         request.family,
         s.reviewerId,
       )) &&
-      (await review.isNamedApprover(
+      (await review.isSchoolPublicationApprover(
         tx,
         scope.organizationId,
         request.family,

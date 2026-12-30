@@ -245,10 +245,14 @@
       "unbounded-queries": "PASS: 8515 backend files, 1749 findMany calls, zero unbounded",
       "god-files": "PASS: 8326 source files scanned with four per-tree floors"
     },
-    "owner_questions": [],
+    "owner_questions": [
+      "--expect on a pin not also named is a usage error (PROVISIONAL). Should --expect <pin>=<n> name the pin by itself?",
+      "deciderCounts.NONE is refused even when named, as before. Keep?"
+    ],
     "not_done": [
       "The full scripts/ci-local-gates.sh run",
       "The two provider-key-custody failures are outside this piece; the dev comparison was run on 608fe21afb, before dev moved to f6c29506a5"
-    ]
+    ],
+    "red_notes": "Test 13 failed on its assertion. Tests 12 and 14 failed because parseArgs did not exist yet. The first form of test 12 passed before the code (a matching value is written without --expect too), so it was changed to drive the CLI argument parser before the code commit."
   }
 }

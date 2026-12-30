@@ -282,8 +282,8 @@
       }
     ],
     "verdict_repaired": "origin/feature/cloud-verify-b1229-manage-roles-2-8f0851: R1 (MEDIUM), R2 (MEDIUM); R3 (MEDIUM) not repaired by ruling F3",
-    "dev_head": "388c79bab4",
-    "head_checked": "5e5dc2a37c (this report is the only later change)",
+    "dev_head": "551def0f0a",
+    "head_checked": "29cf080411 (this report is the only later change)",
     "spec_tests": [
       "EditUserRoleDialog.failed-save 6/6",
       "EditUserRoleDialog 23/23",
@@ -300,7 +300,7 @@
     "checks": {
       "portal_typecheck": "0 errors (baseline 0), PASS",
       "backend_tsc": "exit 0",
-      "unbounded_queries": "PASS: 8507 backend files, 1749 findMany calls, zero unbounded",
+      "unbounded_queries": "PASS: 8509 backend files, 1749 findMany calls, zero unbounded",
       "god_files": "PASS: 8329 source files scanned with four per-tree floors",
       "role_rank_gate": "PASS"
     },

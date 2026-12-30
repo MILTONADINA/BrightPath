@@ -7347,6 +7347,8 @@ model terms {
 
   /// Set only on rows written from a published calendar version (BM-085).
   source_calendar_organization_id String? @db.Uuid
+  /// Set when a later calendar version dropped this number (BM-230).
+  retired_at DateTime? @db.Timestamptz(6)
 
   @@unique([academic_year_id, number])
   @@unique([id, tenant_id], map: "terms_id_tenant_key")

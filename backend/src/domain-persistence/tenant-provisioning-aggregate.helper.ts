@@ -45,8 +45,10 @@ export async function requireCountryPreset(
  * OWNER-INVITE-001): the caller writes one pending bootstrap-owner invitation
  * in the same transaction, and the owner's subject, tenant membership and
  * school-administrator grant come into existence only when that invitation
- * is accepted. Nothing selects a curriculum, a trial or a subscription tier:
- * the entitlement stays PENDING on the intent until feature 36 activates it.
+ * is accepted. Nothing here selects a curriculum, a trial or a subscription
+ * tier: the paid entitlement stays PENDING on the intent until feature 36
+ * activates it. The caller's transaction then starts the free trial (ledger
+ * BM-262), which moves the tenant to active / trialing.
  */
 export async function writeProvisioningAggregate(
   tx: Prisma.TransactionClient,

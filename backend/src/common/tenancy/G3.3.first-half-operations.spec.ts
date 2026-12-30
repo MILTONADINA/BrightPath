@@ -162,6 +162,7 @@ import {
   proveTvetReview,
 } from './G3.3.tvet-rows.spec-helper';
 import { proveWirePrerequisite } from './G3.3.wire-rows.spec-helper';
+import { proveResearchCatalogue } from './G3.3.research-catalogue-rows.spec-helper';
 
 const reflector = new Reflector();
 const PROVERS = {
@@ -203,6 +204,7 @@ const PROVERS = {
   TVET_REVIEW_LABEL_GATED: proveTvetReview,
   ALUMNI_POLICY: proveAlumniPolicy,
   WIRE_PREREQUISITE_ADMITS_NOBODY: proveWirePrerequisite,
+  RESEARCH_CATALOGUE_ADMITS_NOBODY: proveResearchCatalogue,
 } satisfies Record<string, Prover>;
 
 /** The kinds proven by the harness of this file rather than by PROVERS. */
@@ -337,6 +339,11 @@ const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
     'enrolment.prerequisite-policy.publish',
     'enrolment.prerequisite.authorize',
     'enrolment.membership.create',
+    // The enrolment reads beside those writes (feature 31 FR-021, FR-042).
+    'enrolment.prerequisite.list',
+    'enrolment.prerequisite-policy.read',
+    'enrolment.prerequisite-policy.published-kinds',
+    'enrolment.membership.list',
     'enrolment.cohort_section_link.draft',
     'enrolment.cohort_section_link.section_options',
     'progression.enrolment.withdraw',
@@ -511,6 +518,12 @@ const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
     'alumni.cost_owner_approval.revoke',
     'alumni.cost_owner_approval.approve',
     'alumni.cost_owner_approval.list',
+  ],
+  // The shipped module binds no school-named approver (feature 77 FR-025).
+  RESEARCH_CATALOGUE_ADMITS_NOBODY: [
+    'university.research_catalogue.activation_list',
+    'university.research_catalogue.activate',
+    'university.research_catalogue.revoke',
   ],
   WIRE_PREREQUISITE_ADMITS_NOBODY: [
     'alumni.wire_prerequisite.list',

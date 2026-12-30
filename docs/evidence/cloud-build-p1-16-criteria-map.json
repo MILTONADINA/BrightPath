@@ -233,7 +233,7 @@
       "disposition": "PENDING",
       "missing": {
         "text": "The duty census lists 5 open findings that do not prove distinct actors; the vocabulary is unsigned (PROFILE-R2).",
-        "at": "backend/src/common/separation-of-duty.census.spec.ts:177",
+        "at": "backend/src/common/separation-of-duty.census.spec.ts:274",
         "contains": "const FINDINGS",
         "read_as": "source",
         "closer": "ENG"
@@ -459,8 +459,8 @@
       "code": "docs/architecture/PREFLIGHT_CHECKLIST.md:315",
       "disposition": "PENDING",
       "missing": {
-        "text": "Not shown for every enabled operation: some catalogue entries still have no scenario row, and no retained run reads the spec against the whole row.",
-        "at": "backend/src/common/tenancy/G3.3.first-half-operations.spec.ts:441",
+        "text": "Not shown for the whole row: every catalogue entry outside the closed unproven list has a scenario row, but relationship and purpose authorization are not read against the row and no independent review exists.",
+        "at": "backend/src/common/tenancy/G3.3.first-half-operations.spec.ts:571",
         "contains": "const NOT_PROVEN:",
         "read_as": "check",
         "closer": "ENG"

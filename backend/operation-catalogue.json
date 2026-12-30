@@ -1,7 +1,7 @@
 {
   "schema": "brightpath.operation-catalogue.v1",
-  "digest": "sha256:3cc4ee366fb61d6cfeeaeee6009c1279549d6ad4d362f80f12e6035b1546fa60",
-  "count": 3375,
+  "digest": "sha256:47f03da5015275519daf94ae7d5aa6ee22ce99291fd9dfa502b8215f50c74426",
+  "count": 3386,
   "unclassified_count": 67,
   "operations": [
     {
@@ -19200,7 +19200,7 @@
       "owning_module": "university",
       "auth_class": "supabase-session",
       "guards": [
-        "RolesGuard",
+        "SchoolCapabilityGuard",
         "SupabaseGuard"
       ],
       "public_marker": false,
@@ -19214,7 +19214,21 @@
       "owning_module": "university",
       "auth_class": "supabase-session",
       "guards": [
-        "RolesGuard",
+        "SchoolCapabilityGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/university/tertiary-academic-period.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/tertiary/academic-periods/drafts",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/tertiary/academic-periods/drafts",
+      "owning_module": "university",
+      "auth_class": "supabase-session",
+      "guards": [
+        "SchoolCapabilityGuard",
         "SupabaseGuard"
       ],
       "public_marker": false,
@@ -20471,6 +20485,34 @@
       "source": "backend/src/tvet/tvet-placement-result.controller.ts"
     },
     {
+      "id": "backend:GET /api/v1/tvet/competency-rule-publications",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/tvet/competency-rule-publications",
+      "owning_module": "tvet",
+      "auth_class": "supabase-session",
+      "guards": [
+        "RolesGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/tvet/tvet-competency-rule.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/tvet/competency-rule-requests",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/tvet/competency-rule-requests",
+      "owning_module": "tvet",
+      "auth_class": "supabase-session",
+      "guards": [
+        "RolesGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/tvet/tvet-competency-rule.controller.ts"
+    },
+    {
       "id": "backend:GET /api/v1/tvet/competency-unit-versions",
       "surface": "backend-http",
       "method": "GET",
@@ -20623,6 +20665,34 @@
       ],
       "public_marker": false,
       "source": "backend/src/tvet/tvet-logbook.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/tvet/outcome-invalidation-requests",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/tvet/outcome-invalidation-requests",
+      "owning_module": "tvet",
+      "auth_class": "supabase-session",
+      "guards": [
+        "RolesGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/tvet/tvet-outcome-invalidation.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/tvet/outcome-invalidations/:invalidationId",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/tvet/outcome-invalidations/:invalidationId",
+      "owning_module": "tvet",
+      "auth_class": "supabase-session",
+      "guards": [
+        "RolesGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/tvet/tvet-outcome-invalidation.controller.ts"
     },
     {
       "id": "backend:GET /api/v1/tvet/partners",
@@ -42136,6 +42206,20 @@
       "source": "backend/src/teacher/teacher-analytics.controller.ts"
     },
     {
+      "id": "backend:POST /api/v1/tertiary/academic-periods/drafts",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/tertiary/academic-periods/drafts",
+      "owning_module": "university",
+      "auth_class": "supabase-session",
+      "guards": [
+        "SchoolCapabilityGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/university/tertiary-academic-period.controller.ts"
+    },
+    {
       "id": "backend:POST /api/v1/tertiary/academic-periods/versions",
       "surface": "backend-http",
       "method": "POST",
@@ -42143,7 +42227,7 @@
       "owning_module": "university",
       "auth_class": "supabase-session",
       "guards": [
-        "RolesGuard",
+        "SchoolCapabilityGuard",
         "SupabaseGuard"
       ],
       "public_marker": false,
@@ -44034,6 +44118,34 @@
       "source": "backend/src/tvet/tvet-certification-decision.controller.ts"
     },
     {
+      "id": "backend:POST /api/v1/tvet/competency-rule-requests",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/tvet/competency-rule-requests",
+      "owning_module": "tvet",
+      "auth_class": "supabase-session",
+      "guards": [
+        "RolesGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/tvet/tvet-competency-rule.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/tvet/competency-rule-requests/:requestId/review",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/tvet/competency-rule-requests/:requestId/review",
+      "owning_module": "tvet",
+      "auth_class": "supabase-session",
+      "guards": [
+        "RolesGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/tvet/tvet-competency-rule.controller.ts"
+    },
+    {
       "id": "backend:POST /api/v1/tvet/competency-units",
       "surface": "backend-http",
       "method": "POST",
@@ -44214,6 +44326,48 @@
       ],
       "public_marker": false,
       "source": "backend/src/tvet/tvet-logbook-evidence.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/tvet/outcome-invalidation-requests",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/tvet/outcome-invalidation-requests",
+      "owning_module": "tvet",
+      "auth_class": "supabase-session",
+      "guards": [
+        "RolesGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/tvet/tvet-outcome-invalidation.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/tvet/outcome-invalidation-requests/:requestId/review",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/tvet/outcome-invalidation-requests/:requestId/review",
+      "owning_module": "tvet",
+      "auth_class": "supabase-session",
+      "guards": [
+        "RolesGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/tvet/tvet-outcome-invalidation.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/tvet/outcome-invalidations/:invalidationId/reviews",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/tvet/outcome-invalidations/:invalidationId/reviews",
+      "owning_module": "tvet",
+      "auth_class": "supabase-session",
+      "guards": [
+        "RolesGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/tvet/tvet-outcome-invalidation.controller.ts"
     },
     {
       "id": "backend:POST /api/v1/tvet/partners",

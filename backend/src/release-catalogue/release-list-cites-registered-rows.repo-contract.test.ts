@@ -218,6 +218,78 @@ const PENDING_REGISTRATION = [
     binding: 'GET /api/v1/learner-records/:family/versions',
     ledger: 'BM-236',
   },
+  // PENDING REGISTRATION: competency rule publication, outcome invalidation and
+  // academic period drafting (J160, J162, J094). Ledger BM-242. Reason: no row
+  // of the product requirement register names these operations, and no
+  // registered id is borrowed; the routes stay disabled. No verifier report yet.
+  // supervisor ruling 2026-12-23, owner confirms before main
+  {
+    operation: 'tvet.competency_rule_request.create',
+    requirement: 'BP-TVET-RULE-PUBLICATION-001',
+    binding: 'POST /api/v1/tvet/competency-rule-requests',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'tvet.competency_rule_request.list',
+    requirement: 'BP-TVET-RULE-PUBLICATION-001',
+    binding: 'GET /api/v1/tvet/competency-rule-requests',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'tvet.competency_rule_request.review',
+    requirement: 'BP-TVET-RULE-PUBLICATION-001',
+    binding: 'POST /api/v1/tvet/competency-rule-requests/:requestId/review',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'tvet.competency_rule_publication.list',
+    requirement: 'BP-TVET-RULE-PUBLICATION-001',
+    binding: 'GET /api/v1/tvet/competency-rule-publications',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'tvet.outcome_invalidation_request.create',
+    requirement: 'BP-TVET-EVIDENCE-INVALIDATION-001',
+    binding: 'POST /api/v1/tvet/outcome-invalidation-requests',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'tvet.outcome_invalidation_request.list',
+    requirement: 'BP-TVET-EVIDENCE-INVALIDATION-001',
+    binding: 'GET /api/v1/tvet/outcome-invalidation-requests',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'tvet.outcome_invalidation_request.review',
+    requirement: 'BP-TVET-EVIDENCE-INVALIDATION-001',
+    binding:
+      'POST /api/v1/tvet/outcome-invalidation-requests/:requestId/review',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'tvet.outcome_invalidation.read',
+    requirement: 'BP-TVET-EVIDENCE-INVALIDATION-001',
+    binding: 'GET /api/v1/tvet/outcome-invalidations/:invalidationId',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'tvet.outcome_invalidation_review.create',
+    requirement: 'BP-TVET-EVIDENCE-INVALIDATION-001',
+    binding: 'POST /api/v1/tvet/outcome-invalidations/:invalidationId/reviews',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'tertiary.academic_period_draft.create',
+    requirement: 'BP-ACADEMIC-PERIOD-DRAFT-001',
+    binding: 'POST /api/v1/tertiary/academic-periods/drafts',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'tertiary.academic_period_draft.list',
+    requirement: 'BP-ACADEMIC-PERIOD-DRAFT-001',
+    binding: 'GET /api/v1/tertiary/academic-periods/drafts',
+    ledger: 'BM-242',
+  },
 ] as const;
 
 const product = (path: string): string =>

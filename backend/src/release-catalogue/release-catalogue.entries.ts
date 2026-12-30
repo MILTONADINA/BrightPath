@@ -7067,16 +7067,6 @@ function waveFEntries(): CatalogueEntry[] {
     };
   }
 
-  /**
-   * BM-242: none of these operations is registered, so each family cites a
-   * pending requirement id of its own with one criterion id. Both are listed in
-   * PENDING_REGISTRATION and are on no release list.
-   */
-  const pending = (stem: string) => ({
-    requirement: `${stem}-001`,
-    accepts: [`${stem}-AC-001`],
-  });
-
   const rows = (family: Family, routes: readonly Route[]) =>
     routes.map((route) => entry(family, route));
 
@@ -7116,7 +7106,7 @@ function waveFEntries(): CatalogueEntry[] {
   });
 
   const lms = (
-    stem: string,
+    requirement: string,
     data: string,
     duty: string,
     resource: string,
@@ -7211,7 +7201,7 @@ function waveFEntries(): CatalogueEntry[] {
   ];
 
   const tertiary = (
-    stem: string,
+    requirement: string,
     data: string,
     authority: string,
     duty: string,
@@ -7225,16 +7215,16 @@ function waveFEntries(): CatalogueEntry[] {
     projection: 'the scoped record the caller may act on',
   });
 
-  const decisions = (stem: string, data: string): Family =>
+  const decisions = (requirement: string, data: string): Family =>
     tertiary(
-      stem,
+      requirement,
       data,
       'school-named-approver',
       'a named person other than the record subject or its drafter',
     );
-  const capture = (stem: string): Family =>
+  const capture = (requirement: string): Family =>
     tertiary(
-      stem,
+      requirement,
       'LEARNER_ATTENDANCE',
       'attendance-capability',
       'nobody corrects or approves a record about themselves',

@@ -23,6 +23,7 @@ import { RolesGuard } from '../auth/roles.guard';
 import { SkipRoles } from '../auth/skip-roles.decorator';
 import { ConversationParticipantsService } from './conversation-participants.service';
 import { AddParticipantsDto } from './dto/conversation-crud.dto';
+import { ConversationGroupSessionGuard } from './conversation-group-session.guard';
 import { requireTenantId } from '../common/require-tenant-id';
 
 interface AuthenticatedRequest {
@@ -34,7 +35,7 @@ interface AuthenticatedRequest {
 @ApiUnauthorizedResponse({ description: 'Unauthorized' })
 @ApiForbiddenResponse({ description: 'Forbidden' })
 @Controller('conversations')
-@UseGuards(SupabaseGuard, RolesGuard)
+@UseGuards(SupabaseGuard, RolesGuard, ConversationGroupSessionGuard)
 @SkipRoles() // Any authenticated participant can manage membership
 export class ConversationParticipantsController {
   constructor(private readonly participants: ConversationParticipantsService) {}

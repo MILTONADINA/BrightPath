@@ -14,6 +14,7 @@ import { MessagesConversationsService } from './messages-conversations.service';
 import { ConversationsParentTeacherService } from './conversations-parent-teacher.service';
 import { ConversationsCrudService } from './conversations-crud.service';
 import { ConversationMessageVersionsService } from './conversation-message-versions.service';
+import { ConversationGroupCreationService } from './conversation-group-creation.service';
 import { ConversationParticipantsService } from './conversation-participants.service';
 import { MessagesSendService } from './messages-send.service';
 import { MessagesReadService } from './messages-read.service';
@@ -27,7 +28,7 @@ import { COMM_CAPABILITY_GRANTS } from '../communication/outbox/comm-capability-
 import { StoredCommCapabilityGrants } from '../communication/outbox/comm-stored-grants';
 import {
   CONVERSATION_GROUP_MANAGE_GRANTS,
-  DenyAllConversationGroupManageGrants,
+  StoredConversationGroupManageGrants,
 } from './conversation-group-manage-grants';
 
 @Module({
@@ -51,6 +52,7 @@ import {
     ConversationsCrudService,
     ConversationMessageVersionsService,
     ConversationParticipantsService,
+    ConversationGroupCreationService,
     MessagesSendService,
     MessagesReadService,
     MessagesMarkReadService,
@@ -59,10 +61,10 @@ import {
     // FR-024 / feature 30 FR-073: the same stored named school grants the
     // communication module binds.
     { provide: COMM_CAPABILITY_GRANTS, useClass: StoredCommCapabilityGrants },
-    // FR-029 rule 1: no grant source gives group management either.
+    // FR-029 rule 1: group management is a stored named school grant.
     {
       provide: CONVERSATION_GROUP_MANAGE_GRANTS,
-      useClass: DenyAllConversationGroupManageGrants,
+      useClass: StoredConversationGroupManageGrants,
     },
     MessageVersionsService,
   ],

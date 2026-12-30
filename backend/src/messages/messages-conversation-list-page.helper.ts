@@ -20,6 +20,7 @@ import {
   isSentInWindow,
   memberAccess,
 } from './conversation-group-window.helper';
+import { groupsHiddenFromViewer } from './conversation-group-school.helper';
 
 /**
  * features/feature-09 FR-001 (BP-COMMS-BLOCK-001): the counterparts hidden from the
@@ -174,7 +175,18 @@ export async function listConversationPage(
     }),
     prisma.conversations.count({ where }),
   ]);
-  const page = toCursorPage(rows, limit, total);
+  const fetched = toCursorPage(rows, limit, total);
+  // FR-029 rule 5: a group of another school is not listed to the viewer.
+  const unseen = await groupsHiddenFromViewer(
+    prisma,
+    tenantId,
+    userId,
+    fetched.data,
+  );
+  const page = {
+    ...fetched,
+    data: fetched.data.filter((conversation) => !unseen.has(conversation.id)),
+  };
   const ids = page.data.map((conversation) => conversation.id);
   // FR-001: previews and unread counts apply blocks AND the relationship check, the
   // same visibility as history; an undecidable view shows no preview and no count.
@@ -268,6 +280,14 @@ export async function countUnreadConversationMessages(
       AND cm.sender_id <> ${userId}::uuid
       AND (c.type IS DISTINCT FROM 'group'
         OR cm.created_at > COALESCE(cp.joined_at, cp.created_at))
+      AND (c.type IS DISTINCT FROM 'group' OR EXISTS (
+        SELECT 1 FROM profiles viewer
+          JOIN profiles creator
+            ON creator.organization_id = viewer.organization_id
+           AND creator.tenant_id = viewer.tenant_id
+         WHERE viewer.id = ${userId}::uuid
+           AND viewer.tenant_id = ${tenantId}::uuid
+           AND creator.id = c.created_by))
       AND (cp.last_read_at IS NULL OR cm.created_at > cp.last_read_at)
       AND NOT EXISTS (
         SELECT 1 FROM comm_message_suppressions cs

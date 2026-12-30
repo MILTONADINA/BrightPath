@@ -12,6 +12,7 @@ import {
   EditConversationMessageDto,
   ConversationType,
 } from './dto/conversation-crud.dto';
+import { ConversationGroupCreationService } from './conversation-group-creation.service';
 import { beforeMessageCursor } from './message-cursor.helper';
 import {
   advanceConversationReadWatermark,
@@ -34,6 +35,7 @@ export class ConversationsCrudService {
     private readonly conversations: MessagesConversationsService,
     private readonly sendService: MessagesSendService,
     private readonly sendPolicy: ConversationSendPolicyService,
+    private readonly groups: ConversationGroupCreationService,
   ) {}
 
   async createConversation(
@@ -62,7 +64,15 @@ export class ConversationsCrudService {
         'Conversation participants are no longer available',
       );
     }
-    await this.sendPolicy.assertCanStartConversation(others, userId, tenantId);
+    if (type === ConversationType.GROUP) {
+      await this.groups.assertCanCreate(others, userId, tenantId);
+    } else {
+      await this.sendPolicy.assertCanStartConversation(
+        others,
+        userId,
+        tenantId,
+      );
+    }
     const memberIds = [...new Set([userId, ...others])];
     const conv = await createConversationWithArbitration(
       this.prisma,

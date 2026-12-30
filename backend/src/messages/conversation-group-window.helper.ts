@@ -1,5 +1,6 @@
 import type { Prisma } from '@prisma/client';
 import type { PrismaService } from '../prisma/prisma.service';
+import { isOutsideSchool } from './conversation-group-school.helper';
 
 /**
  * features/feature-31 FR-029 rules 2 and 3: what a viewer may see of a
@@ -34,7 +35,7 @@ export function isSentInWindow(
 
 /** Access from the viewer's own participant row of one conversation. */
 export async function groupAccess(
-  prisma: Pick<PrismaService, 'conversation_participants'>,
+  prisma: Pick<PrismaService, 'conversation_participants' | 'profiles'>,
   tenantId: string,
   conversationId: string,
   userId: string,
@@ -49,12 +50,20 @@ export async function groupAccess(
       joined_at: true,
       created_at: true,
       left_at: true,
-      conversations: { select: { type: true } },
+      conversations: { select: { type: true, created_by: true } },
     },
     take: 1,
   });
   const row = rows[0];
-  return row?.conversations?.type === 'group' ? memberAccess(row) : null;
+  if (row?.conversations?.type !== 'group') return null;
+  // FR-029 rule 5: a member outside the group's school sees nothing.
+  const outside = await isOutsideSchool(
+    prisma,
+    tenantId,
+    row.conversations.created_by,
+    userId,
+  );
+  return outside ? { after: null } : memberAccess(row);
 }
 
 /** The history where-fragment; `AND` so a page cursor cannot overwrite it. */
@@ -71,7 +80,7 @@ export function groupHistoryWhere(
  * group; in a group only as a current member who had joined when it was sent.
  */
 export async function mayAccessGroupMessage(
-  prisma: Pick<Prisma.TransactionClient, 'conversation_messages'>,
+  prisma: Pick<Prisma.TransactionClient, 'conversation_messages' | 'profiles'>,
   tenantId: string,
   userId: string,
   messageId: string,
@@ -83,6 +92,7 @@ export async function mayAccessGroupMessage(
       conversations: {
         select: {
           type: true,
+          created_by: true,
           conversation_participants: {
             where: { tenant_id: tenantId, user_id: userId },
             select: { joined_at: true, created_at: true, left_at: true },
@@ -94,6 +104,11 @@ export async function mayAccessGroupMessage(
   });
   const conversation = message?.conversations;
   if (conversation?.type !== 'group') return true;
+  if (
+    await isOutsideSchool(prisma, tenantId, conversation.created_by, userId)
+  ) {
+    return false;
+  }
   return isSentInWindow(
     memberAccess(conversation.conversation_participants[0]),
     message?.created_at,

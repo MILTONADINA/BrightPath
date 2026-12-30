@@ -6,6 +6,7 @@ import { assertConversationSendNotRestricted } from '../communication/moderation
 import { resolveBlockSuppression } from '../communication/user-block-rules.helper';
 import { lockMembershipForSend } from './conversation-send-membership-lock.helper';
 import { claimConversationDailySlot } from './conversation-send-policy.helper';
+import { isOutsideSchool } from './conversation-group-school.helper';
 import { assertNoUncoveredMember } from './conversation-send-membership-audience.helper';
 
 /**
@@ -45,9 +46,20 @@ async function assertStillAuthorized(
       tenant_id: tenantId,
       left_at: null,
     },
-    select: { id: true },
+    select: {
+      id: true,
+      conversations: { select: { type: true, created_by: true } },
+    },
   });
-  if (!sender) {
+  const outside =
+    sender?.conversations?.type === 'group' &&
+    (await isOutsideSchool(
+      tx,
+      tenantId,
+      sender.conversations.created_by,
+      senderId,
+    ));
+  if (!sender || outside) {
     throw new DomainException(
       ErrorCode.OPERATION_NOT_PERMITTED,
       'You are not a participant of this conversation',

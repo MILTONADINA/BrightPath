@@ -18,6 +18,7 @@ import {
   TertiaryCapabilityGrants,
 } from './university-capability-grants';
 import { universityTestRequest } from './university-test-context.spec-helper';
+import { publishedLedgerTable } from './university-tertiary-prisma.spec-helper';
 
 /*
  * FR-020 / BP-TERTIARY-COURSE-VERSION-001: immutable same-leaf course draft
@@ -63,6 +64,9 @@ function buildPrisma(state: State) {
       findFirst: ({ where }: { where: Row }) =>
         state.schools.find((s) => matches(s, where)) ?? null,
     },
+    tertiary_policy_facts: publishedLedgerTable(() => ({
+      tertiary_registration_policies: state.policies,
+    })),
     tertiary_registration_policies: {
       findFirst: ({ where }: { where: Row }) =>
         state.policies.find(

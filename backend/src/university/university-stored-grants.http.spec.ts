@@ -32,6 +32,7 @@ const FACULTY = 'f0000000-0000-4000-8000-00000000000f';
 const PLACEMENT = '11111111-1111-4111-8111-111111111111';
 
 const operators: Record<string, (value: unknown, bound: unknown) => boolean> = {
+  not: (value, bound) => value !== bound,
   in: (value, bound) => (bound as unknown[]).includes(value),
   has: (value, bound) => (value as unknown[]).includes(bound),
   isEmpty: (value, bound) => ((value as unknown[]).length === 0) === bound,
@@ -145,6 +146,19 @@ function world(elevated: boolean) {
         effective_from: new Date('2026-01-01T00:00:00Z'),
         max_courses: 4,
         max_credit_hundredths: 1200,
+      },
+    ]),
+    // Readers take the rule only through the publication ledger.
+    tertiary_policy_facts: table([
+      {
+        tenant_id: TENANT,
+        organization_id: SCHOOL,
+        family: 'workload',
+        programme_key: '',
+        revision: 1,
+        kind: 'published',
+        effective_from: new Date('2026-01-01T00:00:00Z'),
+        effective_to: new Date('9999-12-31T00:00:00Z'),
       },
     ]),
     tertiary_lecturer_assignments: table([]),

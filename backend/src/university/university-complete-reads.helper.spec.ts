@@ -117,6 +117,9 @@ describe('university bounded reads pass an exact take', () => {
     const tx = {
       tertiary_course_reservations: { findMany: held },
       course_offerings: offerings,
+      tertiary_policy_facts: {
+        findFirst: jest.fn().mockResolvedValue(null),
+      },
       tertiary_registration_policies: {
         findFirst: jest.fn().mockResolvedValue(null),
       },

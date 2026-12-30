@@ -48,11 +48,16 @@ describe('LMS approver effect-time transaction and invitation recovery', () => {
     });
     expect(pool.db.organizations.findFirst).not.toHaveBeenCalled();
     expect(pool.db.access_grants.findMany).not.toHaveBeenCalled();
-    expect(effect.db.$executeRaw).toHaveBeenCalledTimes(1);
-    expect(effect.db.$executeRaw.mock.invocationCallOrder[0]).toBeLessThan(
+    // Feature-30 FR-037: the school lock then the person lock, before any read.
+    expect(effect.db.$executeRaw.mock.calls).toMatchObject([
+      [{ values: [`access-role-grants:${TENANT}:${SCHOOL}`] }],
+      [{ values: [`access-duty:${TENANT}:${PERSON}`] }],
+    ]);
+    const personLock = effect.db.$executeRaw.mock.invocationCallOrder[1];
+    expect(personLock).toBeLessThan(
       effect.db.organizations.findFirst.mock.invocationCallOrder[0],
     );
-    expect(effect.db.$executeRaw.mock.invocationCallOrder[0]).toBeLessThan(
+    expect(personLock).toBeLessThan(
       effect.db.$queryRaw.mock.invocationCallOrder[0],
     );
     expect(effect.db.access_grants.findMany).toHaveBeenCalledWith(
@@ -62,11 +67,6 @@ describe('LMS approver effect-time transaction and invitation recovery', () => {
           organization_id: SCHOOL,
           operations: { equals: [approverOperation(FAMILY)] },
         }),
-      }),
-    );
-    expect(effect.db.$executeRaw).toHaveBeenCalledWith(
-      expect.objectContaining({
-        values: [`access-role-grants:${TENANT}:${SCHOOL}`],
       }),
     );
   });

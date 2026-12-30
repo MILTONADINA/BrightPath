@@ -22,8 +22,13 @@ it('evidence handoff mutation sentinel: revalidates approval on the effect conne
   // This unit test supplies admission explicitly; production remains refused.
   jest.spyOn(authority, 'isOperationAdmitted').mockResolvedValue(true);
   const order: string[] = [];
-  w.db.$executeRaw.mockImplementation(() => {
-    order.push('lock');
+  w.db.$executeRaw.mockImplementation((...args: unknown[]) => {
+    // A tagged-template call passes its values after the strings array;
+    // a Prisma.sql call carries them on the object.
+    const key = Array.isArray(args[0])
+      ? args[1]
+      : (args[0] as { values: unknown[] }).values[0];
+    order.push(`lock ${String(key)}`);
     return Promise.resolve(1);
   });
   const original = authority.isNamedApprover.bind(authority);
@@ -57,7 +62,13 @@ it('evidence handoff mutation sentinel: revalidates approval on the effect conne
       effect,
     ),
   ).rejects.toThrow('retained proposal absent');
-  expect(order).toEqual(['lock', 'approved', 'lock']);
+  // Feature-30 FR-037: the school lock, then the person, then the audit lock.
+  expect(order).toEqual([
+    `lock access-role-grants:${TENANT}:${SCHOOL}`,
+    `lock access-duty:${TENANT}:${PERSON}`,
+    'approved',
+    `lock audit_facts:${TENANT}`,
+  ]);
   expect(effect).toHaveBeenCalledWith(w.tx);
   expect(w.db.audit_logs.rows).toHaveLength(0);
 });

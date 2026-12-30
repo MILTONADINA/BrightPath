@@ -71,6 +71,23 @@ export class SchoolStanding {
     return this.access.forRequest(request, scope);
   }
 
+  /** Ledger BM-262: the trial of a school the operator provisioned, honoured in
+   * every runtime (PROVISIONAL). Null when the tenant holds none; a practice
+   * sign-up record stays inert outside practice. */
+  async provisionedSnapshot(
+    request: object,
+    tenantId: string,
+  ): Promise<Readonly<TrialAccess> | null> {
+    const rows = await this.sql.query<{ school_id: string }>(Prisma.sql`
+      SELECT l.school_id FROM public.school_trial_lifecycle l
+      WHERE l.tenant_id = ${tenantId}::uuid AND EXISTS (
+        SELECT 1 FROM public.tenant_provisioning_intents i
+        WHERE i.tenant_id = l.tenant_id)`);
+    if (rows.length !== 1) return null;
+    const scope = { tenantId, schoolId: rows[0].school_id };
+    return this.access.forRequest(request, scope);
+  }
+
   /** INV-AUTHZ-559: a write no signed-in user makes. The tenant comes from the
    * authenticated provider account, never from the message. */
   async requireSystemWrite(tenantId: string): Promise<void> {

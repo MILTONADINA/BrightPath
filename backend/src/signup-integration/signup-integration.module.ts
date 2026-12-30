@@ -38,6 +38,8 @@ import {
   SCHOOL_STANDING,
   SchoolStanding,
 } from '../school-standing/school-standing.service';
+import { PROVISIONING_TRIAL } from '../domain-persistence/tenant-provisioning-trial.port';
+import { provisioningTrial } from './signup-provisioning-trial.helper';
 
 /** Routes have a refusing null runtime unless verified practice AND explicit config exist.
  * Global so provider receivers can ask the school standing (INV-AUTHZ-559). */
@@ -70,6 +72,12 @@ import {
       provide: SIGNUP_TRIAL_OFFERS,
       inject: [SIGNUP_TRIAL_TERMS],
       useFactory: signupTrialOffers,
+    },
+    // Ledger BM-262: a provisioned school gets the sign-up trial.
+    {
+      provide: PROVISIONING_TRIAL,
+      inject: [SIGNUP_TRIAL_OFFERS],
+      useFactory: provisioningTrial,
     },
     {
       provide: SCHOOL_STANDING,
@@ -105,6 +113,6 @@ import {
         }),
     },
   ],
-  exports: [SignupApprovalBoundary, SCHOOL_STANDING],
+  exports: [SignupApprovalBoundary, SCHOOL_STANDING, PROVISIONING_TRIAL],
 })
 export class SignupIntegrationModule {}

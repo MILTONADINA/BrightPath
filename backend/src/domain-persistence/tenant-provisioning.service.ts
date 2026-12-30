@@ -1,11 +1,10 @@
-import { Inject, Injectable } from '@nestjs/common';
+import { Inject, Injectable, Optional } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { AuditService } from '../audit/audit.service';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
 import {
   decideProvisioning,
-  SUPPORTED_PROVISIONING_TOPOLOGIES,
   type ProvisioningState,
 } from '../common/graph-domain-persistence-policy-helper';
 import {
@@ -17,10 +16,7 @@ import {
   INVITATION_POLICY_PORTS,
   type InvitationPolicyPorts,
 } from '../identity/identity-invitation.ports';
-import {
-  intentReused,
-  requestDigest,
-} from './domain-persistence-identity.helper';
+import { intentReused } from './domain-persistence-identity.helper';
 import type {
   DomainPersistenceProvisionResultView,
   DomainPersistenceProvisionTenantDto,
@@ -38,10 +34,17 @@ import {
   type IntentRow,
 } from './tenant-provisioning-intent.helper';
 import {
-  bootstrapOwnerHash,
+  assertProvisioningTopology,
+  provisioningRequest,
+} from './tenant-provisioning-request.helper';
+import {
   bootstrapOwnerView,
   deliverOwnerInvitation,
 } from './tenant-provisioning-owner-invitation.helper';
+import {
+  PROVISIONING_TRIAL,
+  type ProvisioningTrial,
+} from './tenant-provisioning-trial.port';
 import { assertProvisioningOperator } from './tenant-provisioning-operator.helper';
 import { assertTenantAcceptsNewEffects } from './tenant-effect-gate.helper';
 import { assertProvisioningInput } from './tenant-provisioning-input.helper';
@@ -59,6 +62,9 @@ export class TenantProvisioningService {
     private readonly audit: AuditService,
     @Inject(INVITATION_POLICY_PORTS)
     private readonly ports: InvitationPolicyPorts,
+    @Optional()
+    @Inject(PROVISIONING_TRIAL)
+    private readonly startTrial?: ProvisioningTrial,
   ) {}
 
   async provision(
@@ -67,27 +73,14 @@ export class TenantProvisioningService {
     elevation?: ProvisioningElevationUse,
   ): Promise<DomainPersistenceProvisionResultView> {
     assertProvisioningInput(dto);
-    if (!SUPPORTED_PROVISIONING_TOPOLOGIES.includes(dto.topology)) {
-      throw new DomainException(
-        ErrorCode.TENANT_PROVISION_PROFILE_INVALID,
-        'Only the standalone topology can be provisioned',
-      );
-    }
+    assertProvisioningTopology(dto);
     const now = new Date();
     await assertProvisioningOperator(this.prisma, operatorId, now);
     if (elevation?.userId !== operatorId) throw elevationRequired();
     await assertProvisioningElevation(this.prisma, elevation, dto);
     const config = requireIdentityCeremonyConfig();
     const preset = await requireCountryPreset(this.prisma, dto.country_code);
-    const subjectHash = bootstrapOwnerHash(dto.owner_contact_email);
-    const digest = requestDigest({
-      country_code: dto.country_code,
-      institution_type: dto.institution_type,
-      institution_name: dto.institution_name,
-      legal_ack: dto.legal_ack,
-      topology: dto.topology,
-      subjectHash,
-    });
+    const { subjectHash, digest } = provisioningRequest(dto);
     const existing = await findProvisioningIntent(this.prisma, dto.intent_id);
     const decision = decideProvisioning(
       existing && {
@@ -133,15 +126,21 @@ export class TenantProvisioningService {
     }
     let commit: Awaited<ReturnType<typeof commitProvisioning>>;
     try {
-      commit = await commitProvisioning(this.prisma, this.audit, this.ports, {
-        intentRowId: intent.id,
-        dto,
-        preset,
-        operatorId,
-        now,
-        config,
-        elevation,
-      });
+      commit = await commitProvisioning(
+        this.prisma,
+        this.audit,
+        this.ports,
+        {
+          intentRowId: intent.id,
+          dto,
+          preset,
+          operatorId,
+          now,
+          config,
+          elevation,
+        },
+        this.startTrial,
+      );
     } catch (error) {
       if (
         error instanceof DomainException &&

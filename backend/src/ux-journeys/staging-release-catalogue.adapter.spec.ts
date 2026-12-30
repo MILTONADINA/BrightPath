@@ -73,6 +73,9 @@ describe('ADR-007 2a / INV-AUTHZ-045 staging capability projection', () => {
       'BP-EMPLOYMENT-HIRE-001',
       'BP-GRADE-PUBLISH-001',
       'BP-NAMED-CAPABILITY-001',
+      // J137, J173, J174, J085, J161: the governed page entries.
+      'alumni.policies.open',
+      'tvet.governed_records.open',
       ...Object.keys(SCHOOL_CAPABILITIES),
       ...TENANT_OWNER_OPERATION_IDS,
     ].sort();

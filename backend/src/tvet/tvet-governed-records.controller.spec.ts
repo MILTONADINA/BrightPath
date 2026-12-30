@@ -8,7 +8,6 @@ import { ROLES_KEY } from '../auth/roles.decorator';
 import { makeTvetPrisma } from './competency/tvet-competency-prisma-mock.spec-helper';
 import { TvetGovernedProducersService } from './competency/tvet-governed-producers.service';
 import type { ProducerSubmissionRow } from './competency/tvet-producer-submission.types';
-import { ATTACHMENT_MANAGE_ROLES } from './tvet-attachment-access';
 import {
   TvetAssessorQualificationRequestDto,
   TvetGovernedQueryDto,
@@ -87,14 +86,16 @@ describe('J161 and J085 governed record routes (FR-022, feature 92 FR-018)', () 
     expect(() => guard.canActivate(context)).toThrow();
   });
 
-  it('AC2: only the placement desk managers may draft a placement record', () => {
+  it('AC2: drafting a placement record asks the stored grant, no role label', () => {
     const handler = Object.getOwnPropertyDescriptor(
       TvetPlacementRecordController.prototype,
       'submit',
     )?.value as () => void;
-    expect(new Reflector().get(ROLES_KEY, handler)).toEqual([
-      ...ATTACHMENT_MANAGE_ROLES,
-    ]);
+    expect(new Reflector().get('tvetGovernedRecordsRoute', handler)).toEqual({
+      family: 'placement_records',
+      act: 'draft',
+    });
+    expect(new Reflector().get(ROLES_KEY, handler)).toBeUndefined();
   });
 
   it('AC2: the author and tenant come from the principal, and no value is defaulted', async () => {

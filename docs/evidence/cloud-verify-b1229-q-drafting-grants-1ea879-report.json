@@ -1,0 +1,82 @@
+{
+  "verdict": "FIX",
+  "head": "1ea8796a9a",
+  "diff_base": "git diff origin/dev...HEAD (merge base 78531b332b)",
+  "answers": {
+    "1": "No path to act or read without a stored grant, or outside tenant or school, was found in what was read. Hostel routes: backend/src/tertiary-accommodation/tertiary-accommodation.guard.ts:35-51 takes schools from stored grants only (grants.ts:18-35, shared reader, staff membership checked) and every hostel, room and allocation read carries tenant and school (tertiary-accommodation.helper.ts hostelScope, findHostel, findRoom, findAllocation). Exam result routes: analytics/governed-kcse-results.controller.ts keeps RolesGuard; drafting is release-control/governed/school-named-record-authority.ts canDraft (holdsCapability), draft options need drafter or named approver (governed-kcse-draft-options.service.ts). The wider merged wave-f areas were not read route by route (see not_done).",
+    "2": "Yes, one double-charge path, finding F2. Amounts are Prisma Decimal (tertiary-accommodation-charge.service.ts) and a repeat of the same hostel charge returns the recorded invoice.",
+    "3": "No skip found in what was read: exam result publication refuses the drafter and a stale or published draft (release-control/governed/governed-records.service.ts publish); tertiary rule publication needs a named second person and a DRAFT (attendance/tertiary-rule-publish.helper.ts); a capability grant refuses self grant and a second revocation (tertiary-grant-lifecycle.service.ts, tertiary-grant-revoke.helper.ts); hostel cancel, check in and check out check state (tertiary-residency.service.ts).",
+    "4": "No secret and no wired stand-in found in the searches made. One check is disabled by a broken file (F1) and several checks are red (F3, F4, F5)."
+  },
+  "findings": [
+    {
+      "id": "F1",
+      "severity": "MEDIUM",
+      "title": "The G3.3 first-half tenancy suite does not compile, so none of its cases run: the list before ACCOMMODATION is never closed (merge error)",
+      "where": "backend/src/common/tenancy/G3.3.first-half-operations.spec.ts:502-506"
+    },
+    {
+      "id": "F2",
+      "severity": "MEDIUM",
+      "title": "A learner charged for accommodation can be charged again from the same fee-policy version by a term batch: the hostel invoice has no term, and the batch duplicate check matches the batch term. Read from code, not reproduced",
+      "where": "backend/src/finance-collection/obligations/finance-obligation-issue.helper.ts:147 (also the query near :82); backend/src/tertiary-accommodation/tertiary-accommodation-charge.service.ts:121"
+    },
+    {
+      "id": "F3",
+      "severity": "MEDIUM",
+      "title": "Required run is red (3 tests): the draft-options list states no paging mode (its subject list also stops at 200 without saying so); the new operation ids are not in the FR-007 pins; the production-mode admission matrix has no rows for them",
+      "where": "backend/src/analytics/governed-kcse-draft-options.service.ts:15,68,72; backend/src/release-catalogue/release-catalogue-fr-007.spec.ts; backend/src/release-authority/production-mode-admission-census.spec.ts:1150"
+    },
+    {
+      "id": "F4",
+      "severity": "MEDIUM",
+      "title": "Branch specs red (9 tests, 5 compiling suites, plus F1). Separation-of-duty census leaves 79 catalogue ids unclassified. Staff-grant census does not list the exam result school lookups (membership is still checked at run time by auth/role-grants/staff-grant-route.ts admit). The exam result route spec, which covers the release refusal, fails to build its module. FR-017/018 spec still expects the deny-all source and 14 routes. One further failure (school-capability sole writer) names a file this diff does not touch",
+      "where": "backend/src/common/separation-of-duty.census.spec.ts; backend/src/auth/role-grants/staff-grant-routes.census.spec.ts:54,79; backend/src/analytics/governed-kcse-results.spec.ts:93; backend/src/tertiary-accommodation/tertiary-accommodation.FR-017-018.spec.ts:204,366,389,416"
+    },
+    {
+      "id": "F5",
+      "severity": "MEDIUM",
+      "title": "check-migration-rls gains two violations over the merge base (platform_record_drafts, platform_record_publications: no tenant id and not classified). Row level security itself is enabled. The merge base already fails on the pricing tables",
+      "where": "supabase/migrations/20261223002500_nb_platform_ops_governed_records.sql:30,46"
+    },
+    {
+      "id": "F6",
+      "severity": "LOW",
+      "title": "check-release-catalogue: failures rise from 16 on the merge base to 31; the extra lines seen are unmapped-baseline entries that are now mapped (STALE_UNMAPPED_BASELINE)",
+      "where": "backend/release-catalogue-unmapped.baseline"
+    },
+    {
+      "id": "F7",
+      "severity": "LOW",
+      "title": "The release-restricted refusal tests for the three new pending operations are not written (also stated in the builder report)",
+      "where": "docs/evidence/cloud-reports/b1229-b3-drafting-grants-report.json"
+    },
+    {
+      "id": "F8",
+      "severity": "LOW",
+      "title": "The fourteen accommodation operations cite BP-BOARDING-PLACE-001 instead of a pending id of their own. No release profile file names that id",
+      "where": "backend/src/release-catalogue/release-catalogue.entries.ts:906-907"
+    },
+    {
+      "id": "F9",
+      "severity": "LOW",
+      "title": "Tertiary attendance keeps its own grant store and decides the grantee's membership from role label rows, so a holder of only a stored grant cannot receive one (fails closed)",
+      "where": "backend/src/attendance/tertiary-grant-lifecycle.service.ts:70"
+    }
+  ],
+  "runs": {
+    "release_catalogue_and_census": "Test Suites: 3 failed, 47 passed, 50 total; Tests: 3 failed, 646 passed, 649 total",
+    "branch_specs_outside_release_catalogue": "Test Suites: 6 failed, 125 passed, 131 total; Tests: 9 failed, 2089 passed, 2098 total",
+    "operation_ids": "93 catalogue ids not found as literals in the merge-base release-catalogue folder; none of the 326 at head has fewer than three segments",
+    "unbounded_queries": "PASS: 8946 backend files, 1848 findMany calls, zero unbounded",
+    "god_files": "PASS: 8439 source files scanned with four per-tree floors",
+    "note": "Failing specs were not rerun on the merge base. The first catalogue run was discarded: the dependency install had not finished"
+  },
+  "not_done": [
+    "Not read route by route: the LMS access, evidence, governance and governed-record services; tertiary attendance session, capture, evidence and engagement code; platform record, callback account, retention and evidence hold services; hostel room service",
+    "Migrations were swept for row level security, grants and definer functions, not read line by line",
+    "Portal screens not read; no portal tests run",
+    "Dart and TypeScript generated clients and openapi.json not checked for freshness (the builder report says openapi.json was exported with a modified script)",
+    "Type check, the gate 72 persistence contract, restore-note, wire-contract and the three ratchet sections not run"
+  ]
+}

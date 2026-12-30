@@ -232,8 +232,9 @@ const PENDING_REGISTRATION = [
   // PENDING REGISTRATION (ledger BM-242, order O97): operator-roster operations
   // of feature 30 FR-091 and FR-093. Reason: no registered id names these acts
   // alone and a list-A id would widen a release list. Review: cloud report
-  // docs/evidence/cloud-reports/b1229-b2-operator-and-release-authority-report.json
-  // (no verifier has run). supervisor ruling 2026-12-23, owner confirms before main
+  // docs/evidence/cloud-reports/b1229-b2-operator-and-release-authority-report.json;
+  // verifier (FIX at 15a8b56ab5): docs/evidence/cloud-verify-b1229-q-operator-release-15a8b5-report.json
+  // on branch feature/cloud-verify-b1229-q-operator-release-15a8b5. supervisor ruling 2026-12-23, owner confirms before main
   {
     operation: 'saas.catalog.offer_list',
     requirement: 'BP-SAAS-OFFER-LIST-001',

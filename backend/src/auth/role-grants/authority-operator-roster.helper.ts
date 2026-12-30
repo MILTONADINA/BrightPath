@@ -1,7 +1,8 @@
 /**
  * Feature 30 FR-091: the platform-operator roster. It reuses the owner-receipt
- * verification (closed envelope, domain-separated payload, an unrevoked
- * OWNER_APPROVER key of the installed boot policy) under its own schema, so a
+ * verification (closed envelope, domain-separated payload, an
+ * OWNER_APPROVER key of the installed boot policy revoked neither there nor at
+ * runtime) under its own schema, so a
  * signature over any other release document never counts as a roster.
  */
 import { createHash } from 'node:crypto';
@@ -99,7 +100,12 @@ export function verifyOperatorRoster(
     OPERATOR_ROSTER_SCHEMA,
     env.body,
     env.signatures,
-    roster.anchors,
+    {
+      ...roster.anchors,
+      keys: roster.anchors.keys.filter(
+        (k) => !roster.revokedKeyIds.has(k.key_id),
+      ),
+    },
   );
   if (findings.length > 0) return null;
   if (!forThisDeployment(roster.anchors, env.body.target)) return null;

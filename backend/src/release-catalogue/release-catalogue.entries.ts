@@ -6942,7 +6942,12 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
     data_class: 'CONTROL_PLANE',
     effect_class: 'NONE',
     idempotency: 'NONE',
-    gates: ['supabase-session', 'operator-roster', 'manifest-admission'],
+    gates: [
+      'supabase-session',
+      'platform-admin-role',
+      'operator-roster',
+      'manifest-admission',
+    ],
     audit_policy: 'denial-audited-no-payload',
     signals: [DENIAL_SIGNAL],
     recovery_path: 'repeat the read after session or roster refresh',
@@ -6971,6 +6976,7 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
     idempotency: 'INTENT_ID',
     gates: [
       'bff-intake',
+      'platform-admin-role',
       'operator-roster',
       'platform-step-up',
       'intent-idempotency',
@@ -7005,9 +7011,11 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
     idempotency: 'INTENT_ID',
     gates: [
       'bff-intake',
+      'platform-admin-role',
       'operator-roster',
       'platform-step-up',
-      'intent-idempotency',
+      // approve() takes no intent: the draft-state compare-and-set bounds it.
+      'draft-state-compare-and-set',
       'manifest-admission',
     ],
     audit_policy: 'atomic-operator-effect-and-control-audit',

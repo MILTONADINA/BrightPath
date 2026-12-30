@@ -8,10 +8,13 @@ import {
   RELEASE_AUTHORITY_BOOT,
   type ReleaseAuthorityBootSource,
 } from '../../release-authority/release-authority-gate.helper';
+import { revokedKeyIds } from '../../release-authority/release-authority-revocation.helper';
+import { deploymentTargetKey } from '../../release-authority/release-authority.types';
 import type {
   OperatorRoster,
   OperatorRosterSource,
 } from './authority-source.ports';
+import type { RoleGrantClient } from './role-grant.resolver';
 
 export const OPERATOR_ROSTER_FILE_ENV =
   'BRIGHTPATH_PLATFORM_OPERATOR_ROSTER_FILE';
@@ -55,7 +58,7 @@ async function readRosterFile(path: string): Promise<string | null> {
 export class InstalledOperatorRosterSource implements OperatorRosterSource {
   constructor(private readonly moduleRef: ModuleRef) {}
 
-  async current(): Promise<OperatorRoster | null> {
+  async current(tx: RoleGrantClient): Promise<OperatorRoster | null> {
     const path = process.env[OPERATOR_ROSTER_FILE_ENV];
     if (!path || !isAbsolute(path)) return null;
     try {
@@ -66,7 +69,13 @@ export class InstalledOperatorRosterSource implements OperatorRosterSource {
       const context = bootControlContext(boot, process.env, new Date());
       if (!context) return null;
       const record = await readRosterFile(path);
-      return record === null ? null : { record, anchors: context.policy };
+      if (record === null) return null;
+      // A set that cannot be read in full refuses: it throws into the catch.
+      const revoked = await revokedKeyIds(
+        tx,
+        deploymentTargetKey(context.target),
+      );
+      return { record, anchors: context.policy, revokedKeyIds: revoked };
     } catch {
       return null;
     }

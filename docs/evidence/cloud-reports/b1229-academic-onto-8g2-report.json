@@ -1,0 +1,150 @@
+{
+ "verdict": "PARTIAL",
+ "head": "8051f44f1c",
+ "built": [
+  "Merged the academic catalogues finish d7ece6c302 onto lane 8g2, then origin/dev a562202298. Base head used: d875093ca0 (one commit past the pinned 97b5699c).",
+  "J115: subject core designation routes, rows and screen from the finish; added a real-guard admit and refuse route spec and a menu entry by stored grant or school naming.",
+  "J165: progression policy screen from the finish; menu entry now follows the school naming, not a role label.",
+  "J168: stored school grant duty_rules.school.draft drafts duty rules (real route spec, red 403 first); new screen /admin/duty-rules with list, draft, approve and publish, and its menu entry."
+ ],
+ "items": {
+  "J115": {
+   "holds": [
+    "real route test (guards real, SupabaseGuard stubbed)",
+    "stored holder admitted",
+    "menu entry shipped"
+   ],
+   "open": [
+    "capability ids are PROVISIONAL",
+    "no dedicated page test for the finish's screen",
+    "rows are disabled and on no release list, so not usable on a signed release"
+   ]
+  },
+  "J165": {
+   "holds": [
+    "menu entry for the school-named approver",
+    "routes and screen exist"
+   ],
+   "open": [
+    "progression routes are not in the compiled enabled set (LEARNER_MEMBERSHIP_ENABLED_OPERATIONS is empty): real wiring answers RELEASE.OPERATION.DISABLED",
+    "a holder of only progression.policy.approve gets no menu entry and no product route writes that grant",
+    "no new real-guard admit and refuse route spec was added by this branch",
+    "no dedicated page test"
+   ]
+  },
+  "J168": {
+   "holds": [
+    "real route test",
+    "stored grant holder admitted to list and draft step-up",
+    "screen with page test",
+    "menu entry"
+   ],
+   "open": [
+    "platform duty-rule standing is still refused",
+    "capability id and mfa NONE are PROVISIONAL"
+   ]
+  }
+ },
+ "missing": [
+  "J165 is not usable in real wiring (see items.J165).",
+  "Approve-duty ids are published by GET /me/capabilities only on a non-restricted stack or under a signed profile that lists the row.",
+  "Real-gate failure: node scripts/check-openapi-freshness.mjs stops with \"Cannot find name 'jest'\" in src/common/testing/app-module-routes.spec-helper.ts, reached from auth/role-grants/guardian-routes.census.ts (present on base and dev). openapi.json was exported through a scratch copy of the script with that type check relaxed, so that export is not gate-verified.",
+  "The three new screens have no G5.2 receipt suites (see join_steps); the receipt census is red on the base as well, and these units add to it."
+ ],
+ "join_steps": [
+  "G5.5 pins (src/common/guards/release-operation-disabled): measured 3349 compiled bindings and 269 typed catalogue bindings against pins 3341 and 261.",
+  "preflight-g3-4 counts (kept at 268/400).",
+  "wire-contract inventory and floors: check-wire-contract-roundtrip fails (489<492, 39<42, unmapped platform_school_offers.amount_minor, stale inventory).",
+  "INV-AUTHZ-167 production-mode admission census inventories (stale for the merged routes).",
+  "openapi-freshness gate build failure above.",
+  "apps/portal receipt-census.json (INV-VERIFY-217) does not list DutyRulesPage.tsx, ProgressionPolicyPage.tsx or SubjectDesignationPage.tsx (also PlaceLearnersForm.tsx, not from this work). No 5xx/408/lost/4xx receipt suites were written and the inventory was not edited."
+ ],
+ "checks": {
+  "unbounded-queries": "PASS: 8902 backend files, 1865 findMany calls, zero unbounded",
+  "god-files": "PASS: 8430 source files scanned with four per-tree floors",
+  "backend_tsc": "exit 0",
+  "portal_typecheck": "0 errors (baseline 0)",
+  "check-domain-persistence-contract": "exit 1: 569 findings against 554 debt; all 15 new are platform_* tables present on origin/dev; none on subject_catalogue or access_duty",
+  "check-migration-rls": "FAIL: platform_pricing migration findings only (on dev)",
+  "check-restore-note-dependencies": "26 problems, same 26 on lane base d875093ca0 (dev has 20)",
+  "check-release-catalogue": "17 failures; 17 also on lane base and on dev"
+ },
+ "spec_map": [
+  {
+   "criterion": "J115 designation admits a stored grant and refuses others",
+   "clause": "STRUCT-SUBJ-005 (features/feature-02)",
+   "test": "backend/src/billing/subject-catalogue.route.spec.ts",
+   "red": "not red first: the guard already existed",
+   "green": "4 passed",
+   "code": "existing guard"
+  },
+  {
+   "criterion": "J168 stored grant drafts school duty rules",
+   "clause": "FR-015 (features/feature-82)",
+   "test": "backend/src/auth/duty-conflicts/duty-rules.drafter.route.spec.ts",
+   "red": "expected 200, got 403",
+   "green": "passed after 272db51a10",
+   "code": "duty-rule-named-approver.authority.ts"
+  },
+  {
+   "criterion": "J168 duty rules screen",
+   "clause": "FR-015",
+   "test": "apps/portal/src/tests/pages/admin/DutyRulesPage.test.tsx",
+   "red": "4 failed on a stub page",
+   "green": "4 passed",
+   "code": "DutyRulesPage.tsx"
+  },
+  {
+   "criterion": "J115, J165, J168 menu entries by stored grant or naming",
+   "clause": "FEATURE-41 FR-009e",
+   "test": "portal navigation tests and portal-capability-id-census.test.ts",
+   "red": "not recorded red first",
+   "green": "navigation, routes and hooks folders passed",
+   "code": "navOperationBindings.ts, nav-bound-screens.ts"
+  }
+ ],
+ "changed_assertions": [
+  "duty-rules.controller.spec.ts: was 'the module binds the refusing authority by default' (resolves false, no args); now the bound authority refuses a drafter with no stored grant, called with (school, person, tenant).",
+  "duty-rules.service.spec.ts: mayDraftSchoolRules was called with (school, drafter); now (school, drafter, tenantId).",
+  "duty-rules.approver-binding.spec.ts: passes the tenant argument; still false.",
+  "staging-release-catalogue.adapter.spec.ts: published list now also holds BP-BLUEPRINT-0420-001:APPROVE, BP-PROGRESSION-POLICY-001:APPROVE, BP-SUBJECT-DESIGNATION-001:APPROVE.",
+  "capability-stand-in.ts: named school ids academic.subject.write and duty_rules.school.draft are emittable.",
+  "FR-010 everyBoundScreenEntry test: three admin routes added to NOT_IN_RELEASE_BUILD.",
+  "portal-capability-id-census.test.ts: five ids listed in HIDDEN_ON_STAGING as published to a named person or grant holder, never by role. PROVISIONAL: confirm this list is the right place.",
+  "FR-010.prototypeModulesAbsent: the reviewed binding list now also holds /admin/core-subjects (academic.subject.write), /admin/progression-policy (BP-PROGRESSION-POLICY-001:APPROVE) and /admin/duty-rules (duty_rules.school.draft). PROVISIONAL."
+ ],
+ "outside_lane_fix": "learner-membership/testing/progression-policy-world.ts: the fake answered duty-rule reads with other rows; 40 progression tests failed on the lane base and pass now.",
+ "lane_reds_not_fixed": [
+  "duty-held.reinstate (2) and duty-held.scope (1): fail on lane base d875093ca0. The issue path has two duty checks with different scope; choosing between them changes FR-019 security behaviour, so it was not changed.",
+  "role-grants.BP-GRANT-ISSUE-001 FR-037 lock order: fails on lane base (the person lock is now taken twice).",
+  "release-catalogue-list-paging census (INV-VERIFY-202): same 12 routes on lane base, including the two duty-rule draft lists; they state no paging mode.",
+  "FR-009e staging-approve-duty-admission: fails on lane base (test double lacks tenant_owner_records).",
+  "portal ManageRolesDialog.pending-save (1) and the census passed-in id useListAdmission: fail on dev too.",
+  "portal: g52 receipt census (2), INV-SEC-047 service-worker grammar (1), portal-version-actions J046 (6): same names on lane base and dev."
+ ],
+ "commits": [
+  "b72d5424a0",
+  "ad08c2afd0",
+  "272db51a10",
+  "f6c02f1d13",
+  "952a04429f",
+  "c057151850",
+  "8051f44f1c"
+ ],
+ "questions": [
+  "PROVISIONAL: is duty_rules.school.draft the right drafting capability id, with mfa NONE (routes still require recent re-auth)?",
+  "PROVISIONAL: which duty check governs FR-019 where the lane's all-schools check and the finish's per-school check differ?",
+  "PROVISIONAL: should a holder of only progression.policy.approve get a menu entry, and which product route records that grant?",
+  "PROVISIONAL: the subject picker reads GET /academic/subjects; its method-level role rule was not verified for a grant-only holder."
+ ],
+ "owner_must_add": [
+  "Release listing for the new disabled catalogue rows, if these items are to be used on a signed release."
+ ],
+ "test_counts": {
+  "backend_touched_folders_head": "29 failed, 10466 passed, 10495 total (16 of 770 suites failed)",
+  "backend_touched_folders_lane_base_d875093ca0": "68 failed, 10400 passed, 10468 total (19 of 767 suites failed)",
+  "backend_fails_on_head_only": "INV-AUTHZ-167 production-mode admission census (stale inventory for merged routes: join step)",
+  "portal_whole_suite_before_last_two_test_fixes": "14 failed, 30226 passed, 30240 total (7 of 3443 files failed)",
+  "portal_after": "not re-run whole; the capability-id census and FR-010 list fixes were re-run in their folders. FR-004 passed alone with a longer timeout. The other failing files fail the same test names on d875093ca0, origin/dev and the merge commit ad08c2afd0."
+ }
+}

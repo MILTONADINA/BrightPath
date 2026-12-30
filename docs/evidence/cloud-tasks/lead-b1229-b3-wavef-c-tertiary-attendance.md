@@ -26,3 +26,7 @@ Your final message is one line starting DONE or PARTIAL.
 
 ALWAYS (CTO 12-30): run the whole `backend/src/release-catalogue` folder and `backend/src/release-authority/production-mode-admission-census.spec.ts`,
 and check that every new operation id has at least three segments. A two-part id stops the production backend from starting.
+
+
+CTO 12-30, THIS GOVERNS: your part of the wave f findings (15 on FR-008, 2 on FR-014) is exactly the list below. The migrations are now numbered 20261229220700 to 20261229222200 (older numbers in this brief are stale), never run, rewritten in place. Routes admitted only by @AdmitsSchoolGrant stay refused in a release build; for the census the grant admission is the decider (as #1143 adds in G3.3.catalogue-scope-census.spec-helper); nobody re-pins NONE above 0.
+YOUR FINDINGS: attendance_capture_signals.signal_data, attendance_nfc_batches.batch_data, attendance_policy_publications.evidence, attendance_qr_challenges.challenge_data, course_attendance.capture_time, course_attendance_corrections.capture_time, course_attendance_receipts.result, course_session_batches.publication_data and .sessions, course_sessions.session_data.

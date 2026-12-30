@@ -1,13 +1,85 @@
 {
   "verdict": "PARTIAL",
-  "base": "origin/dev 598cb9de0c",
-  "built": [],
-  "already_on_branch": [
-    { "item": "P1-54", "branch": "feature/re-enrol-same-cohort-20261229", "head": "8013e1c90f" },
-    { "item": "P1-54", "branch": "feature/cohort-derives-class-20261223", "head": "449f1cc8dc" }
+  "base": "origin/dev 598cb9de0c, plain merge of feature/q-integration-6-20261229 f3bef3c2b7 (f6fba7c8d6). dev has since moved to f673a99282, which includes integration 6; a trial merge of this head with it is clean. dev was not merged again.",
+  "built": [
+    "P1-57 (in part: an operator who holds only the stored grant can draft and approve an offer, with a way in from the menu; activation from the portal is still blocked for that operator, see missing)"
   ],
-  "missing": {},
+  "already_on_branch": [
+    {
+      "item": "P1-3",
+      "branch": "feature/one-open-membership-per-year-20261223",
+      "head": "639d3e1383",
+      "note": "placement of onboarded learners (batch with enrolment) on the roster-batch screen; contains feature/place-learners-20261223 404e3353e9 and the J002 enrolment action. Not on dev. Not re-tested here."
+    },
+    {
+      "item": "P1-54",
+      "branch": "feature/re-enrol-same-cohort-20261229",
+      "head": "8013e1c90f",
+      "note": "readers of one enrolment store (attendance, grades, fees, student list, withdrawal). Not on dev."
+    },
+    {
+      "item": "P1-54",
+      "branch": "feature/cohort-derives-class-20261223",
+      "head": "449f1cc8dc",
+      "note": "cohort-to-class link routes, catalogue rows and generated clients. Not on dev. It has diverged from the re-enrol and one-open branches, so the three need one join. Not re-tested here."
+    }
+  ],
+  "changes": [
+    "backend commercial-offer.controller.ts: the RolesGuard and @Roles(PLATFORM_ADMIN) door is removed. Every handler still asks TenancyLifecycleAuthority (stored grant; step-up on writes).",
+    "portal: Tenant Provisioning opens Commercial offers and Platform access (OperatorSetupSections.tsx); the provisioning result has 'Draft an offer' with the tenant filled in and read-only; approved offers link to the tenant lifecycle; drafting and approving now run the PLATFORM_TENANT_LIFECYCLE step-up the server already required."
+  ],
+  "missing": {
+    "P1-57": [
+      "Activation from the portal: PlatformTenantLifecyclePage.tsx:50-57 reads the tenant name from GET /platform/tenants/:id, which is behind RolesGuard @Roles(PLATFORM_ADMIN) (backend/src/platform/platform-tenants.controller.ts, getTenantById). A grant-only operator is refused, the name stays empty and the activation actions do not render. Read from code, not run.",
+      "No release catalogue row for GET/POST /platform/commercial-offers or POST .../approve, and BP-SAAS-CATALOG-001 is in the profile's disabled list C, so a release-restricted runtime refuses them. No row was added (it would admit nothing).",
+      "No menu entry or route binding of its own for /platform-admin/commercial-offers or /platform-admin/platform-grants: the screens open as sections of Tenant Provisioning, so no enabled-screens or reviewed-binding edit was needed."
+    ],
+    "P1-3": [
+      "Join of the branch above to dev."
+    ],
+    "P1-54": [
+      "One join of the three branches above to dev. Criteria-to-test map not written (the brief asks for no proof)."
+    ]
+  },
+  "misses": {
+    "P1-57": [
+      "1: a test through the real route is owed. No test proves a grant-only operator is admitted.",
+      "2: the grant source and controller guard are read from code only.",
+      "3: the offers section is gated on BP-SAAS-ACTIVATE-001 and the access section on BP-GRANT-ISSUE-001, both as GET /me/capabilities ids; the catalogue ids saas.catalog.* map to no emitted BP id (PROVISIONAL).",
+      "5: the way in is a section of Tenant Provisioning, not a menu entry of its own.",
+      "6: 'Recipient profile ID' and 'Platform grant ID' on Platform access are typed. 'Eligible tenant id' is filled only from a provisioning result in the same visit; for a tenant provisioned earlier it is typed, because the tenant list (GET /platform/tenants) is label-gated."
+    ],
+    "P1-3": [
+      "Not assessed here; branch recorded only."
+    ],
+    "P1-54": [
+      "Not assessed here; branches recorded only."
+    ]
+  },
   "not_buildable": [],
-  "questions": [],
-  "owner_questions": []
+  "questions": [
+    "QUESTION: may a live platform-operator grant admit GET /platform/tenants/:id (or a new narrow tenant-name read admitted by saas.activate)? It widens a legacy label-gated read, so it was not changed. Without it a grant-only operator cannot activate from the portal.",
+    "QUESTION: should BP-SAAS-CATALOG-001 be enabled for the first school (profile list C today)? Without it no approved offer can exist in a release-restricted runtime.",
+    "QUESTION: how is the second operator picked? There is no list of eligible profiles, so the profile id is typed."
+  ],
+  "owner_questions": [
+    "Role door removed from the three commercial-offer routes. Before: a platform_admin label (counted only with a live operator grant) AND the saas.catalog grant. After: the saas.catalog grant alone, so a grant-only operator is now admitted. School administrators and users with no grant are still refused. PROVISIONAL; reverting commit 45d3a3bc17 restores the door."
+  ],
+  "migrations": [],
+  "changed_assertions": [
+    "commercial-offer.BP-SAAS-CATALOG-001.refusal.spec.ts (b) and (b2): old 403 OPERATION.NOT_PERMITTED from RolesGuard; new 403 LIFECYCLE.OPERATION.NOT_GRANTED with no offer read.",
+    "CommercialOffers.FR-008.test.tsx and CommercialOffers.BP-SAAS-CATALOG-001.denied.test.tsx: added a pass-through useStepUp mock; no assertion changed."
+  ],
+  "checks": {
+    "backend_tsc": "tsc --noEmit: no output, exit 0",
+    "portal_typecheck": "PASS (0 errors, baseline 0)",
+    "portal_eslint_platform_and_tenancy_pages": "exit 0",
+    "god_files": "PASS: 8348 source files scanned with four per-tree floors",
+    "unbounded_queries": "PASS: 8656 backend files, 1791 findMany calls, zero unbounded",
+    "specs_run_for_changed_behaviour": "backend: 7 suites, 103 tests passed; portal: capability-projection FR-010, first-school provisioning a11y and tenancy platform tests, 15 files, 135 tests passed",
+    "not_run": "gate sections, ratchets, release catalogue, restore-note and wire-contract checks (no migration, route or money column added)"
+  },
+  "design_choices": [
+    "Sections inside Tenant Provisioning instead of new menu entries: a new bound screen needs an enabled-screens row, which this brief forbids editing."
+  ]
 }

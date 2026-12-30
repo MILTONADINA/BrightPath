@@ -6,7 +6,6 @@ import {
   type CommCapabilityGrantSource,
 } from '../outbox/comm-capability-grants';
 import { ACTIVE_STATES } from '../recipient-link-rules.helper';
-import { assertRecipientLinkSight } from './comm-audience-member.helper';
 import {
   requireCommAuthor,
   requireCommSchool,
@@ -26,7 +25,7 @@ interface CandidateRow {
 
 /**
  * The people a draft of one purpose may name, so no id is typed. Admission is
- * the drafter's own: the dispatch grant and sight of the school's links.
+ * the drafter's own: the stored dispatch grant of that school.
  */
 @Injectable()
 export class CommAudienceCandidatesService {
@@ -43,12 +42,6 @@ export class CommAudienceCandidatesService {
     const { organization_id: schoolId, purpose } = query;
     await requireCommSchool(this.prisma, actor.tenantId, schoolId);
     await requireCommAuthor(this.grants, actor, schoolId);
-    await assertRecipientLinkSight(
-      this.prisma,
-      actor.tenantId,
-      actor.actorId,
-      schoolId,
-    );
     const limit = query.limit ?? 25;
     const page = query.page ?? 1;
     const now = new Date();

@@ -1,38 +1,10 @@
 import { UnprocessableEntityException } from '@nestjs/common';
 import type { Prisma } from '@prisma/client';
-import { UserRole } from '../../auth/roles.decorator';
-import {
-  assertScopeCoversOrganization,
-  resolveActorCapabilityOrganizationScope,
-  type UserRoleScopeReader,
-} from '../../common/organization-scope.helper';
 import { ACTIVE_STATES } from '../recipient-link-rules.helper';
 import { commError } from './comm-lifecycle-errors';
 
 export const COMM_AUDIENCE_MEMBER_NOT_AVAILABLE =
   'COMM_AUDIENCE_MEMBER_NOT_AVAILABLE';
-
-/** The FR-015 recipient-link read rule (recipient-link.controller.ts LINK_ROLES). */
-const RECIPIENT_LINK_READ_ROLES = [
-  UserRole.ADMIN,
-  UserRole.SCHOOL_ADMIN,
-  UserRole.PRINCIPAL,
-];
-
-export async function assertRecipientLinkSight(
-  db: UserRoleScopeReader,
-  tenantId: string,
-  actorId: string,
-  organizationId: string,
-): Promise<void> {
-  const scope = await resolveActorCapabilityOrganizationScope(
-    db,
-    tenantId,
-    actorId,
-    RECIPIENT_LINK_READ_ROLES,
-  );
-  assertScopeCoversOrganization(scope, organizationId);
-}
 
 export type AudienceMemberClient = Pick<
   Prisma.TransactionClient,

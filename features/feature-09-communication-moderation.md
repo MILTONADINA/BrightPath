@@ -472,6 +472,18 @@ The portal component remains unmounted under ROUTE_CLASSIFICATION's APP
 composition families. Its contradictory generic portal screen paragraph above
 does not widen that boundary. No grant source, provider or profile is enabled.
 
+**School audience and quiet-hours lifecycle (J009, J010; PROVISIONAL b1229).**
+Drafting an audience and listing its member candidates are admitted by the
+stored `communication.dispatch` school grant alone, on a session that proved the
+second factor the capability requires. No role row is read: the grant of that
+school is the recipient-link sight for the names the draft may carry (the owner
+confirms this before main). Publishing stays with a school-named approver who did
+not draft. The list reads are keyset paged (`LIVE_KEYSET`, `limit` <= 100,
+`after` = the `next_cursor` of the page before). A screen may draft a successor
+of a published version in force (`supersedes_audience_id`); the old version stays
+in force until the successor is published. Establishing a recipient link keeps
+the FR-015 role rule unchanged.
+
 **FR-023 effect-time gate meaning (2026-12-23).** For the `restriction` and
 `budget` gates of FR-023:
 

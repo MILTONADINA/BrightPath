@@ -11,10 +11,7 @@ import {
   COMM_CAPABILITY_GRANTS,
   type CommCapabilityGrantSource,
 } from '../outbox/comm-capability-grants';
-import {
-  assertAudienceMembers,
-  assertRecipientLinkSight,
-} from './comm-audience-member.helper';
+import { assertAudienceMembers } from './comm-audience-member.helper';
 import { nextAudienceVersion } from './comm-audience-version.helper';
 import {
   COMM_INTENT_REUSED,
@@ -50,12 +47,6 @@ export class CommAudienceDraftService {
     const { tenantId, actorId } = actor;
     await requireCommSchool(this.prisma, tenantId, dto.organization_id);
     await requireCommAuthor(this.grants, actor, dto.organization_id);
-    await assertRecipientLinkSight(
-      this.prisma,
-      tenantId,
-      actorId,
-      dto.organization_id,
-    );
     const digest = idempotencyFingerprint('comm.audience.draft', { ...dto });
     return refuseRacedWrite(
       this.prisma.$transaction(async (tx) => {

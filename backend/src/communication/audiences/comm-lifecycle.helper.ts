@@ -5,6 +5,7 @@ import {
 } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import type { AuthenticatedRequest } from '../../auth/authenticated-request.interface';
+import { requireRequestSnapshot } from '../../auth/request-authorization-snapshot.helper';
 import { requireActorId } from '../../common/require-actor-id';
 import { requireTenantId } from '../../common/require-tenant-id';
 import {
@@ -21,6 +22,20 @@ export const COMM_SCHOOL_NOT_AVAILABLE = 'COMM_SCHOOL_NOT_AVAILABLE';
 export interface CommLifecycleActor {
   tenantId: string;
   actorId: string;
+  /** This session proved a second factor; absent reads as not proved. */
+  secondFactorVerified?: boolean;
+}
+
+/** From the request's authorization snapshot; missing or foreign is false. */
+function secondFactorProven(req: object, actorId: string): boolean {
+  try {
+    const snapshot = requireRequestSnapshot(req);
+    return (
+      snapshot.subjectId === actorId && snapshot.mfa.sessionProven === true
+    );
+  } catch {
+    return false;
+  }
 }
 
 /** An impersonation session can neither draft, approve nor read these records. */
@@ -30,9 +45,11 @@ export function commLifecycleActor(
   if (req.user?.actorSub || req.user?.impersonationSessionId) {
     throw new ForbiddenException(COMM_CAPABILITY_NOT_GRANTED);
   }
+  const actorId = requireActorId(req.user?.sub);
   return {
     tenantId: requireTenantId(req.user?.tenant_id),
-    actorId: requireActorId(req.user?.sub),
+    actorId,
+    secondFactorVerified: secondFactorProven(req, actorId),
   };
 }
 
@@ -61,6 +78,7 @@ export async function requireCommAuthor(
     tenantId: actor.tenantId,
     organizationId,
     capability: 'communication.dispatch',
+    secondFactorVerified: actor.secondFactorVerified === true,
   });
 }
 

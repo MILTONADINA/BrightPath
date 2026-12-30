@@ -188,12 +188,12 @@ describe('AC2 audience draft', () => {
     );
   });
 
-  it('refuses a drafter whose role scope does not cover the school', async () => {
+  it('asks no role row: the stored grant of the school decides', async () => {
     const w = await world();
-    w.rows.user_roles[0].organization_id = IDS.otherSchool;
-    await expect(w.drafts.draft(DRAFTER, draftDto())).rejects.toThrow(
-      'not scoped to that school',
-    );
+    w.rows.user_roles.length = 0;
+    await expect(w.drafts.draft(DRAFTER, draftDto())).resolves.toMatchObject({
+      drafted_by: IDS.drafter,
+    });
   });
 
   it('refuses a school of another tenant', async () => {
@@ -272,10 +272,6 @@ describe('AC2 audience draft', () => {
     await expect(
       w.drafts.draft(DRAFTER, draftDto({ reason: 'Another reason' })),
     ).rejects.toThrow('COMM_INTENT_REUSED');
-    w.rows.user_roles.push({
-      ...w.rows.user_roles[0],
-      user_id: IDS.approver,
-    });
     await expect(w.drafts.draft(APPROVER, draftDto())).rejects.toThrow(
       'COMM_INTENT_REUSED',
     );
@@ -564,7 +560,6 @@ describe('FR-004 the audience school named in a request is checked', () => {
 
   it('draft: refuses another tenant school and a sibling school, writing nothing', async () => {
     const w = await world();
-    w.rows.user_roles[0].organization_id = null;
     await expect(w.drafts.draft(DRAFTER, draftDto(sibling))).rejects.toThrow(
       'COMM_CAPABILITY_NOT_GRANTED',
     );

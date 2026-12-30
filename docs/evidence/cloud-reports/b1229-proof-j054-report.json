@@ -1,0 +1,36 @@
+{
+  "verdict": "BLOCKED proof J054: needs a staff record for the drafting teacher that a grant-only school administrator can create through product routes (staff admission, not on dev)",
+  "item": "128 J054 grade withdrawal",
+  "base": "dev 4f073fbfec0b44fea00e1da5834401056d5b4dac",
+  "head": "the commit that adds this report on feature/cloud-b1229-proof-j054",
+  "test_file": null,
+  "cases": [],
+  "how_the_grant_was_written": "Not exercised. By source, the grant chain can write BP-GRADE-WITHDRAW-001: school_administrator holds it (backend/src/auth/role-grants/first-school-role.catalogue.ts:221) and the platform operator grants that role (:308). The block is not this grant. It is the record the act needs: a PUBLISHED grade version.",
+  "evidence": [
+    "Withdrawal refuses any version that is not published: backend/src/academic-publication/grade-publication.service.ts:127 (route backend/src/academic-publication/academic-publication-publication.controller.ts:109-110). Publication needs an approved version (same service :48).",
+    "A grade version starts at a draft or a bulk draft, and both require a live teaching assignment: backend/src/academic-publication/grade-draft.service.ts:58 and grade-bulk-draft.service.ts:129. BP-GRADE-DRAFT-001 is a teacher capability (first-school-role.catalogue.ts:231); the school administrator grants teacher (:309).",
+    "A live assignment is a class_subjects row or a current timetable entry: backend/src/teacher/teacher-effective-assignment.helper.ts:181 and :199 (the timetable path needs a staff row, :174).",
+    "The product writer of class_subjects found by search is POST /api/v1/timetables/assign-teacher (backend/src/timetable/timetable-teacher-assignment.helper.ts:62). It is grant-admitted but refuses a teacher with no staff row (:58, 'Staff profile not found').",
+    "The staff writers found: backend/src/staff/staff-core-create.helper.ts:120, misc/misc-staff-record.helper.ts:20 and :30, misc/misc-staff-profile-provisioning.helper.ts:107, onboarding/onboarding-principal-invitation.helper.ts:22. Their routes read (staff, imports/staff, import/bulk, onboarding/invitations) are RolesGuard with role labels (for example backend/src/staff/staff.controller.ts:44,52); no AdmitsSchoolGrant door was found under staff, misc, import, onboarding, owner, recruitment or users.",
+    "So an operator-chain school has no product way to make the teacher a staff member, the teacher cannot draft, and no published grade can exist to withdraw. Same block as the J047 proof (feature/cloud-b1229-proof-j047)."
+  ],
+  "method": "Source reading only on the base above. No route was called and no test was run; the brief's STOP line applies. Nothing was seeded and no refusal-only test was written.",
+  "point_6": "Not met, for two separate reasons: the screen takes a typed Learner id (apps/portal/src/components/grades/lifecycle-publication/GradeLifecycleWorkspace.tsx:88), and the published grade cannot be produced on the grant chain. Removing the typed id alone will not make point 6 hold. J054 is not entered.",
+  "not_traced": [
+    "Whether class section, subject, learner enrolment, assessment definition and signed academic policy can each be produced on the grant chain. The trace stopped at the first block."
+  ],
+  "spec_map": [],
+  "changed_assertions": [],
+  "design_choices": [],
+  "commits": [],
+  "owner_questions": [],
+  "owner_must_add": [],
+  "runs": {
+    "unbounded-queries": "PASS: 8608 backend files, 1776 findMany calls, zero unbounded (exit 0)",
+    "god-files": "PASS: 8345 source files scanned with four per-tree floors (exit 0)"
+  },
+  "not_done": [
+    "The proof test (the admitted case and the refusal case).",
+    "Test three times, jest folder runs, backend tsc, ci-local-gates sections 36, 43, 44 and the required-check scripts: no test or product file changed."
+  ]
+}

@@ -23,10 +23,14 @@ export function AssignmentHistory({
 }) {
   if (rows.length === 0) return <Typography color="text.secondary">No decisions yet.</Typography>;
   const describe = (row: AssignmentRow) => {
-    const who = people.find((p) => p.id === (row.staff_user_id ?? row.employment_id))?.label ?? 'Name not loaded';
+    // The server names the row; the picker is only the fallback.
+    const who =
+      row.staff_name ??
+      people.find((p) => p.id === (row.staff_user_id ?? row.employment_id))?.label ??
+      'Name not recorded';
     const where = row.dormitory_id
       ? `${dormitories.find((d) => d.id === row.dormitory_id)?.name ?? 'Dormitory'}, ${CAPABILITY_LABELS[row.capability ?? ''] ?? 'duty'}`
-      : `${row.kind ?? 'assignment'} reference ${(row.target_id ?? '').slice(0, 8)}`;
+      : `${row.kind ?? 'assignment'} ${row.target_name ?? '(name not recorded)'}`;
     return `${who}: ${where}`;
   };
   return (

@@ -23,6 +23,8 @@ export interface AssignmentRow {
   employment_id?: string;
   kind?: string;
   target_id?: string;
+  staff_name?: string | null;
+  target_name?: string | null;
 }
 
 export interface Option {
@@ -54,28 +56,30 @@ export async function decideAssignment(
   await backendApi.post(`${PATHS[area](schoolId)}/decisions`, body, headers);
 }
 
-interface StaffRow {
-  id: string;
-  user_id?: string | null;
-  staff_number?: string | null;
+interface StaffOptionRow {
+  staff_user_id: string;
+  name: string;
   designation?: string | null;
-  profiles?: { full_name?: string | null } | null;
 }
 
-/** Staff of the school, keyed by their sign-in account. */
-export async function fetchStaffOptions(schoolId: string): Promise<Option[]> {
-  const rows = await fetchAllNumberedRows<StaffRow>('/staff', { organizationId: schoolId });
-  return rows
-    .filter((row) => typeof row.user_id === 'string')
-    .map((row) => ({
-      id: row.user_id as string,
-      label: [row.profiles?.full_name?.trim() || row.staff_number || 'Staff member', row.designation]
-        .filter(Boolean)
-        .join(' - '),
-    }));
+/** The named approver's staff picker: this school's live staff only. */
+export async function fetchStaffOptions(
+  area: 'welfare' | 'placement',
+  schoolId: string,
+): Promise<Option[]> {
+  const rows = await fetchAllRows<StaffOptionRow>(
+    (after) =>
+      backendApi.get(`${PATHS[area](schoolId)}/staff-options`, {
+        params: { limit: 100, ...(after ? { after } : {}) },
+      }),
+    { maxRows: 1000, resource: 'Staff' },
+  );
+  return rows.map((row) => ({
+    id: row.staff_user_id,
+    label: [row.name, row.designation].filter(Boolean).join(' - '),
+  }));
 }
 
-/** The employment list carries no person name: dates, status and a reference. */
 export async function fetchEmploymentOptions(schoolId: string): Promise<Option[]> {
   const rows = await fetchAllRows<Record<string, unknown>>(
     (after) => backendApi.get('/hr/employments', { params: { limit: 100, ...(after ? { after } : {}) } }),
@@ -83,10 +87,13 @@ export async function fetchEmploymentOptions(schoolId: string): Promise<Option[]
   );
   return rows
     .filter((row) => row.organization_id === schoolId)
-    .map((row) => ({
-      id: String(row.id),
-      label: `From ${String(row.effective_from ?? 'unknown date')}, ${String(row.status)}, reference ${String(row.id).slice(0, 8)}`,
-    }));
+    .map((row) => {
+      const name = typeof row.staff_name === 'string' ? row.staff_name : 'Name not recorded';
+      return {
+        id: String(row.id),
+        label: `${name}, from ${String(row.effective_from ?? 'unknown date')}, ${String(row.status)}`,
+      };
+    });
 }
 
 const TARGET_PATHS: Record<string, string> = {

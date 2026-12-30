@@ -67,10 +67,6 @@ export function DecisionForm({
       </Typography>
       {area === 'hr' ? (
         <>
-          <Alert severity="info">
-            The employment list does not show names. Check the reference on the staff member&apos;s employment record
-            before saving.
-          </Alert>
           <OptionSelect label="Employment" value={draft.employmentId} query={people} disabled={locked}
             onChange={(employmentId) => set({ employmentId })} />
           <TextField select label="Assign to" value={draft.kind} disabled={targetLocked}

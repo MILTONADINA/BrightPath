@@ -37,8 +37,8 @@ export function DutyAssignmentScreen({ area }: { area: AssignmentArea }) {
   const attempt = useAttemptIntent();
   const dormitories = useCustodyDormitories(area !== 'hr');
   const people = useOptions(
-    [area === 'hr' ? 'employment' : 'staff', schoolId],
-    () => (area === 'hr' ? fetchEmploymentOptions(schoolId) : fetchStaffOptions(schoolId)),
+    [area === 'hr' ? 'employment' : 'staff', area, schoolId],
+    () => (area === 'hr' ? fetchEmploymentOptions(schoolId) : fetchStaffOptions(area, schoolId)),
     schoolId !== '',
   );
   const history = useInfiniteQuery({

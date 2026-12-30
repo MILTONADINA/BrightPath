@@ -57,6 +57,9 @@ import {
 // FR-012 asset.stock.lot.quarantine_expired adds POST /api/v1/assets/stores/lots/quarantine-expired: 3239 -> 3240.
 // Integration round 4 adds the current publication-policy GET (measured).
 // The three approver naming routes are mounted: 3241 -> 3244 (measured).
+// The three operator draft routes (feature 30 FR-062): 3244 -> 3247.
+// Wave n mounts its four progression policy routes: 3247 -> 3251 (measured).
+// The two school capability grant routes (dev e686d7eb19): 3251 -> 3253 (measured).
 // The school capability grant issue and withdraw routes: 3244 -> 3246 (measured).
 // Wiring wave a2 adds eight routes on top: 3246 -> 3254 (measured).
 // Wave c1 adds its sixteen on top: 3254 -> 3270 (measured).
@@ -64,7 +67,10 @@ import {
 // eight routes: 3246 -> 3256 (measured).
 // The read of who may be assigned adds one: 3254 -> 3255 (measured).
 // The two mounted operator draft routes join them: 3270 -> 3272 (measured).
-const COMPILED_BINDINGS = 3273;
+// Integration 3 on wave a2: 3261 (measured).
+// Pull request 983 unmounts the signal inventory draft route: 3260 (measured).
+// Integration 7 with integration 3: 3273 -> 3277 (measured).
+const COMPILED_BINDINGS = 3277;
 /** Compiled typed (non-GENERIC_SYNC, non-probe) catalogue bindings. */
 // asset.alert.list adds one typed read binding, not a compiled route or admission.
 // Amendment 6: drain, payment-cleanup, subscription-lifecycle, event-feed-retention,
@@ -88,6 +94,12 @@ const COMPILED_BINDINGS = 3273;
 // operator bindings; no new controller or boot exemption.
 // Integration round 4 types only that school-own, effect-free read (measured).
 // Approver naming types its three routes, none admitted: 169 -> 172 (measured).
+// The grant-only teacher's by-id assessment read types one existing compiled
+// binding: 172 -> 173, compiled total unchanged. Listing is not enabling.
+// Three operator draft bindings: 173 -> 176. Listing is not enabling.
+// The two portal shell reads (own profile, own capabilities) are typed: 176 -> 178.
+// The four progression policy rows (pending registration): 178 -> 182.
+// Their two typed rows: 182 -> 184 (measured).
 // School capability grant issue and withdraw, neither admitted: 172 -> 174 (measured).
 // Wiring wave a2 types its eight bindings, all disabled: 174 -> 182 (measured).
 // Wave c1 types its sixteen, none admitted: 182 -> 198 (measured).
@@ -96,7 +108,12 @@ const COMPILED_BINDINGS = 3273;
 // 174 -> 185 (measured). Listing is not enabling.
 // The read of who may be assigned, not admitted: 182 -> 183 (measured).
 // The assessment read and the two operator draft routes, none admitted: 198 -> 201 (measured).
-const TYPED_CATALOGUE_BINDINGS = 202;
+// Integration 3 before wave a2: 184.
+// Wiring wave a2 types its eight bindings, all disabled: 174 -> 182 (measured).
+// Integration 3 on wave a2: 192 (measured).
+// Pull request 983 unmounts the signal inventory draft route: 191 (measured).
+// Integration 7 with integration 3: 202 -> 208 (measured).
+const TYPED_CATALOGUE_BINDINGS = 208;
 /**
  * Amendment 4 OD-RUNTIME-4 retains the release-control receipts as deny-only.
  * The two mounted operator draft routes (feature 30 FR-062) are deny-only, like

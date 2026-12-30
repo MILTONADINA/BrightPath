@@ -23,6 +23,7 @@
  * own read/write) are proven per route in G6.3 and the per-feature specs, not
  * here; this census does not claim them.
  */
+import { ProgressionPoliciesController } from '../../learner-membership/progression-policies.controller';
 import { ForbiddenException, Logger, NotFoundException } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import { ErrorCode } from '../errors/error-codes';
@@ -109,6 +110,9 @@ type Decider =
   // Path school guard, then the service's live school_administrator grant at
   // that school (assertNominationReader, nominationAuthority).
   | 'NominationIssuerAuthority'
+  // School-named approver, read in the service (feature 22 FR-012); the rows
+  // are in G3.3.progression-rows.spec-helper.
+  | 'ProgressionPolicyHandlerAdmission'
   // Path school guard, then the live school_administrator grant at that school
   // re-read inside the grant transaction (capabilityIssuer).
   | 'CapabilityIssuerAuthority'
@@ -136,6 +140,7 @@ const DECIDER_COUNTS: Readonly<Record<Decider, number>> = {
   RoleGrantsController: 2,
   SchoolCapabilityGuard: 43,
   CommDispatchCapabilityGuard: 1,
+  ProgressionPolicyHandlerAdmission: 4,
   TimetableCapabilityGuard: 13,
   InstitutionRulesCapabilityGuard: 3,
   NamedApproverOnWrite: 1,
@@ -179,12 +184,15 @@ function namedApproverDeciderOf(r: CompiledRoute): Decider | undefined {
 // attendance reads).
 // Composed measurement: the quarantine effect adds one school-scoped route.
 // Approver naming adds its three school-path routes: 119 -> 122 (measured).
+// Integration 3: the four progression policy rows (pending registration) and the two school
+// capability grant routes: 122 -> 128.
 // School capability grants add their two: 122 -> 124 (measured).
 // Wiring wave a2 adds eight on top: 124 -> 132. Wave c1's five named-approver
 // routes on top of that: 132 -> 137 (measured).
 // Wiring wave a2 adds eight on top: 124 -> 132.
 // The read of who may be assigned adds one: 132 -> 133 (measured).
-const CATALOGUED_TENANT_ROUTES = 138;
+// Integration 7 with integration 3: 138 -> 142 (measured).
+const CATALOGUED_TENANT_ROUTES = 142;
 
 const reflector = new Reflector();
 const NOW = new Date('2026-11-28T12:00:00Z');
@@ -228,6 +236,8 @@ function deciderOf(r: CompiledRoute): Decider | 'NONE' {
     return 'LegacyRefundDelegation';
   if (guards.includes(CommDispatchCapabilityGuard))
     return 'CommDispatchCapabilityGuard';
+  if (r.controller === ProgressionPoliciesController)
+    return 'ProgressionPolicyHandlerAdmission';
   if (guards.includes(InstitutionRulesCapabilityGuard))
     return 'InstitutionRulesCapabilityGuard';
   if (r.handler === AcademicProgrammeController.prototype.publish)

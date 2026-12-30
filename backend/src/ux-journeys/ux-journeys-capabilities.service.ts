@@ -109,6 +109,7 @@ export class UxJourneysCapabilitiesService {
         next_cursor: hasMore ? (page.at(-1) ?? null) : null,
         complete: !hasMore,
       },
+      pagination: 'LIVE_KEYSET',
     };
   }
 

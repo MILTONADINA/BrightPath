@@ -202,7 +202,7 @@
   "repair_b1229_verdict_f379a3": {
     "verdict": "PARTIAL",
     "note": "Appended 2026-12-30. Supersedes repair_b1229 where they differ, including its owner question default 'yes, a school-leaf grant is enough': the default is now that a class assignment is required.",
-    "code_head": "268200eaeb6b5955ca5001bcdaf646e6cca96620",
+    "code_head": "fc0ae5ab7c6ae9e9a41418b800be05efb55ad804",
     "dev_merged": "none (brief: verdict first)",
     "findings": {
       "medium: cue review queue admits a named-grant holder school-wide with no teacher class-assignment check": "REPAIRED on GET /analytics/support-cues, GET /analytics/support-cues/review-queue and POST /analytics/support-cues/:cueId/review."
@@ -212,8 +212,8 @@
         "criterion": "a holder without a school_administrator role grant sees, counts and decides only cues of learners in an assigned class; with no assignment is refused",
         "clause": "feature 63 Data Ownership, Scope; required negative case; open question 6 (PROVISIONAL)",
         "test": "backend/src/analytics/fr-005-review-queue-grant-holder.http.spec.ts",
-        "red": "Tests: 10 failed, 12 passed, 22 total",
-        "green": "passing inside the folder run below (same file, 22 tests)",
+        "red": "Tests: 10 failed, 12 passed, 22 total (before the code); school predicate added afterwards: Tests: 1 failed, 25 passed, 26 total",
+        "green": "Tests: 26 passed, 26 total",
         "code": "backend/src/analytics/support-cue-audience.helper.ts; participation-assignment.helper.ts (assignedSectionIds); support-cues-review-queue.helper.ts; support-cues-review.controller.ts; support-cues-prisma.store.ts"
       }
     ],
@@ -222,7 +222,9 @@
       "Whole leaf only for a live school_administrator role grant in access_grants at that school; every other role, finance roles included, needs an assignment. Nobody sees more than at f379a3438f.",
       "Assignment is this module's existing definition (class teacher, timetable lesson, class subject), over enrolments of the current academic year only.",
       "No assignment at all: both queue reads answer 403, a review answers 404 SUPPORT_CUE.NOT_FOUND. A replayed review is refused once the assignment has ended.",
-      "Over 500 sections or 2000 learners the request is refused, never cut short."
+      "Over 500 sections or 2000 learners the request is refused, never cut short.",
+      "Enrolments are predicated on the cue's school: a holder whose assigned learners are all at another school gets an empty queue.",
+      "A timetable entry counts whether or not its timetable is active, as in the module's existing assignment helper."
     ],
     "admitting_case": "Real route and real capability guard, access_grants rows only, user_roles empty; SupabaseGuard is the only guard overridden; AnalyticsModule scope, so no global APP_GUARD ran. Staff, class and enrolment rows are seeded directly; the product routes that write them were not checked.",
     "changed_assertions": [
@@ -243,11 +245,12 @@
       }
     ],
     "checks": {
-      "folders": "jest src/analytics, src/auth/role-grants, src/common/validation and graph-lms-analytics-recognition-acceptance: base f379a3438f 2 failed, 2098 passed, 2100 total; head 2 failed, 2109 passed, 2111 total. The same two fail on both: role-grant-rebinding (price-list-authority entry) and openapi-projected-response (FR-008).",
-      "wider_run_head_only": "jest src/common src/auth src/release-catalogue: 46 failed, 16277 passed, 16323 total in 8 suites (includes the two above). Not compared with the base; folders not touched by this repair; no failure output names a file of this repair. SEC-F18 fails on a timing budget.",
+      "folders": "jest src/analytics, src/auth/role-grants, src/common/validation and graph-lms-analytics-recognition-acceptance: base f379a3438f 2 failed, 2098 passed, 2100 total; head 2 failed, 2113 passed, 2115 total. The same two fail on both: role-grant-rebinding (price-list-authority entry) and openapi-projected-response (FR-008).",
+      "wider_run_head_only": "jest src/common src/auth src/release-catalogue: 46 failed, 16277 passed, 16323 total in 8 suites (includes the two above). Not compared with the base; folders not touched by this repair; no failure output names a file of this repair. SEC-F18 fails on a timing budget. Run at code head 268200eaeb, before the school predicate.",
       "typecheck": "backend tsc --noEmit --incremental false: exit 0",
       "unbounded-queries": "PASS: 8508 backend files, 1753 findMany calls, zero unbounded",
-      "god-files": "PASS: 8326 source files scanned with four per-tree floors"
+      "god-files": "PASS: 8326 source files scanned with four per-tree floors",
+      "ratchets": "sections [36], [43], [44] and required-check scripts not run (owner order: spec tests only; origin/dev not merged)"
     },
     "owner_questions": [
       "QUESTION: does a school-leaf support_cue.review grant alone let a teacher read and decide cues? PROVISIONAL default taken: no, a current class assignment is required.",
@@ -258,7 +261,17 @@
       "J061 menu entry and routed screen for a grant-only holder",
       "J062",
       "No product chain produces a cue for this queue (bar point f)",
-      "A review of a cue of another school of the same tenant answers 403 where an unknown id answers 404 (low, not in the HIGH/MEDIUM order)"
-    ]
+      "A review of a cue of another school of the same tenant answers 403 where an unknown id answers 404 (low, not in the HIGH/MEDIUM order)",
+      "The grant-only admitting case through the full application waits for staff admission on dev (this one runs at module scope)"
+    ],
+    "passed_before_code": "By design: the administrator case and the reseeded admitting cases. Added after the code and passing at once: the two administrator-grant refusals and the over-bound refusal (section bound; the learner bound has no test).",
+    "bar": {
+      "a": "MET (real route)",
+      "b": "MET for the stored named grant; the class assignment rows are seeded",
+      "c": "NOT MET: no screen; the capability id is dotted, not BP-*",
+      "d": "MET for the grant row by reading (issue route not run); staff, class and enrolment writers not checked",
+      "e": "NOT MET: no menu entry",
+      "f": "NOT MET: no product chain produces a cue for this queue"
+    }
   }
 }

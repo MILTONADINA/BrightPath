@@ -17,6 +17,7 @@ import type {
 } from './dto/restricted-fund.dto';
 
 type Capability = 'finance.fund.allocate' | 'finance.fund.correct';
+const READERS: Capability[] = ['finance.fund.allocate', 'finance.fund.correct'];
 
 const scopeOf = (actor: AlumniOecActor) => ({
   tenant_id: actor.tenantId,
@@ -110,10 +111,7 @@ export class RestrictedFundsService {
   }
 
   async read(actor: AlumniOecActor, id: string) {
-    await this.require(actor, 'fund.read', [
-      'finance.fund.allocate',
-      'finance.fund.correct',
-    ]);
+    await this.require(actor, 'fund.read', READERS);
     const row = await this.prisma.restricted_funds.findFirst({
       where: { ...scopeOf(actor), id },
     });
@@ -122,10 +120,7 @@ export class RestrictedFundsService {
   }
 
   async list(actor: AlumniOecActor, query: RestrictedFundListQueryDto) {
-    await this.require(actor, 'fund.read', [
-      'finance.fund.allocate',
-      'finance.fund.correct',
-    ]);
+    await this.require(actor, 'fund.read', READERS);
     const limit = Math.min(query.limit ?? 25, 100);
     const rows = await this.prisma.restricted_funds.findMany({
       where: {

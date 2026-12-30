@@ -26,6 +26,17 @@ const SCHOOL = '5e1f0002-0000-4000-8000-000000000001';
 const YEAR = '5e1f0003-0000-4000-8000-000000000001';
 const GRADE = '5e1f0004-0000-4000-8000-000000000001';
 
+vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ grantSchools: [SCHOOL] }) }));
+vi.mock('./use-fee-choices', async (original) => ({
+  ...await original<typeof import('./use-fee-choices')>(),
+  useFeeChoices: () => ({
+    schools: { status: 'ready', rows: [{ id: SCHOOL, name: 'Hill School' }] },
+    years: { status: 'ready', rows: [{ id: YEAR, name: '2026' }] },
+    grades: { status: 'ready', rows: [{ id: GRADE, name: 'Grade 7' }] },
+    terms: { status: 'ready', rows: [] },
+  }),
+}));
+
 const v1: FeeItem = {
   id: '11111111-1111-4111-8111-111111111111',
   item_key: '11111111-1111-4111-8111-111111111111',
@@ -96,9 +107,9 @@ describe('BP-FEE-ITEM-001 fee item screen', () => {
     await chooseDueRule('Day of the month (1-31)');
     await userEvent.type(screen.getByLabelText(/^Due offset/), '10');
     await userEvent.type(screen.getByLabelText(/^Currency code/), 'KES');
-    await userEvent.type(screen.getByLabelText(/^School \(UUID\)/), SCHOOL);
-    await userEvent.type(screen.getByLabelText(/^Academic year \(UUID\)/), YEAR);
-    await userEvent.type(screen.getByLabelText(/^Grade level \(UUID\)/), GRADE);
+    expect(screen.getByDisplayValue('Hill School')).toBeDisabled();
+    await userEvent.selectOptions(screen.getByLabelText(/^Academic year/), '2026');
+    await userEvent.selectOptions(screen.getByLabelText(/^Grade level/), 'Grade 7');
     await userEvent.click(screen.getByRole('button', { name: 'Save fee item' }));
 
     expect(await screen.findByText('Fee item saved as version 1.')).toBeInTheDocument();

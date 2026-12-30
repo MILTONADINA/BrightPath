@@ -68,10 +68,10 @@ export function validateFeeItemForm(form: FeeItemForm, options: { creating: bool
   if (offset) errors.due_offset = offset;
   if (!options.creating) return errors;
   if (!CURRENCY.test(form.currency.trim())) errors.currency = 'Enter a three-letter currency code, for example KES.';
-  if (!isUuid(form.organization_id)) errors.organization_id = 'Enter the school as a UUID.';
-  if (!isUuid(form.academic_year_id)) errors.academic_year_id = 'Enter the academic year as a UUID.';
-  if (form.term_id.trim() !== '' && !isUuid(form.term_id)) errors.term_id = 'Enter the term as a UUID, or leave it empty.';
-  if (!isUuid(form.cohort_grade_level_id)) errors.cohort_grade_level_id = 'Enter the grade level as a UUID.';
+  if (!isUuid(form.organization_id)) errors.organization_id = 'Choose a school.';
+  if (!isUuid(form.academic_year_id)) errors.academic_year_id = 'Choose an academic year.';
+  if (form.term_id.trim() !== '' && !isUuid(form.term_id)) errors.term_id = 'Choose a term or the whole year.';
+  if (!isUuid(form.cohort_grade_level_id)) errors.cohort_grade_level_id = 'Choose a grade level.';
   return errors;
 }
 

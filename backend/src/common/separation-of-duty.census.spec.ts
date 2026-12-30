@@ -382,6 +382,8 @@ const SINGLE_ACTOR_ENTRIES: readonly string[] = [
   'enrolment.prerequisite.authorize',
   // Reads the caller's own school standing; changes nothing.
   'signup.school-standing.read',
+  // Reads the owner of record's own school offer; changes nothing.
+  'signup.school-offer.read',
   'enrolment.membership.create',
   'enrolment.existing_batch.validate',
   'enrolment.existing_batch.commit',

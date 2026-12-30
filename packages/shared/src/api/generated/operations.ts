@@ -1275,6 +1275,16 @@ export const API_OPERATIONS = {
     path: '/api/v1/alumni/events/{id}/thanks/{childId}/dispatch',
     tags: ['Alumni event operations'],
   },
+  AlumniEvidenceQueueController_pending: {
+    method: 'GET',
+    path: '/api/v1/alumni/outcomes/schools/{organizationId}/evidence-submissions/{family}',
+    tags: ['Alumni Outcomes'],
+  },
+  AlumniEvidenceQueueController_receipts: {
+    method: 'GET',
+    path: '/api/v1/alumni/outcomes/schools/{organizationId}/evidence-receipts/{family}',
+    tags: ['Alumni Outcomes'],
+  },
   AlumniGeographyEvidenceController_list: {
     method: 'GET',
     path: '/api/v1/alumni/outcomes/evidence/geography',
@@ -5202,6 +5212,16 @@ export const API_OPERATIONS = {
   },
   EnrolmentPrerequisiteController_authorize: {
     method: 'POST',
+    path: '/api/v1/enrolment-prerequisites',
+    tags: ['Enrolment'],
+  },
+  EnrolmentPrerequisiteKindReadsController_published: {
+    method: 'GET',
+    path: '/api/v1/enrolment-prerequisite-policies/published-kinds',
+    tags: ['Enrolment'],
+  },
+  EnrolmentPrerequisiteRecordReadsController_list: {
+    method: 'GET',
     path: '/api/v1/enrolment-prerequisites',
     tags: ['Enrolment'],
   },
@@ -12521,6 +12541,21 @@ export const API_OPERATIONS = {
     method: 'POST',
     path: '/api/v1/reports/report-card',
     tags: ['Reports'],
+  },
+  ResearchCatalogueController_activate: {
+    method: 'POST',
+    path: '/api/v1/university/research-catalogue/{organizationId}/activations',
+    tags: ['University'],
+  },
+  ResearchCatalogueController_list: {
+    method: 'GET',
+    path: '/api/v1/university/research-catalogue/{organizationId}/activations',
+    tags: ['University'],
+  },
+  ResearchCatalogueController_revoke: {
+    method: 'POST',
+    path: '/api/v1/university/research-catalogue/{organizationId}/activations/{activationId}/revoke',
+    tags: ['University'],
   },
   ResearchProjectsController_create: {
     method: 'POST',

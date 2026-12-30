@@ -64,7 +64,10 @@ export class AlumniEvidenceQueueGuard implements CanActivate {
         actor,
       ))
     ) {
-      recordAlumniOutcomesSignal('alumni_capability_denied_total', asked.family);
+      recordAlumniOutcomesSignal(
+        'alumni_capability_denied_total',
+        asked.family,
+      );
       throw new ForbiddenException({
         code: ErrorCode.OPERATION_NOT_PERMITTED,
         message: 'Operation not permitted.',

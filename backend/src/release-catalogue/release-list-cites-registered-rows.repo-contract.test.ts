@@ -508,6 +508,25 @@ const PENDING_REGISTRATION = [
     binding: 'GET /api/v1/transport/handover-authorities',
     ledger: 'BM-242',
   },
+  // J177-J179 queue reads (feature 49). Reason: no register row names a read of
+  // verified receipts or of submissions awaiting publication. Ledger BM-242.
+  // Review file: none yet (cloud build report
+  // docs/evidence/cloud-reports/b1229-alumni-funds-answer-report.json).
+  // supervisor ruling 2026-12-23, owner confirms before main
+  {
+    operation: 'alumni.evidence_receipt.list',
+    requirement: 'BP-ALUMNI-EVIDENCE-RECEIPT-READ-001',
+    binding:
+      'GET /api/v1/alumni/outcomes/schools/:organizationId/evidence-receipts/:family',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'alumni.evidence_submission.pending_list',
+    requirement: 'BP-ALUMNI-EVIDENCE-PENDING-READ-001',
+    binding:
+      'GET /api/v1/alumni/outcomes/schools/:organizationId/evidence-submissions/:family',
+    ledger: 'BM-242',
+  },
 ] as const;
 
 const product = (path: string): string =>

@@ -9,7 +9,12 @@ import {
   Req,
   UseGuards,
 } from '@nestjs/common';
-import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
+import {
+  ApiBearerAuth,
+  ApiOkResponse,
+  ApiOperation,
+  ApiTags,
+} from '@nestjs/swagger';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import type { RoleScopedRequest } from '../auth/roles.guard';
@@ -25,6 +30,7 @@ import {
   AlumniEvidenceListQueryDto,
   AlumniEvidenceSchoolDto,
   AlumniEvidenceSubmitDto,
+  AlumniEvidenceVersionPageView,
 } from './dto/alumni-outcomes-evidence.dto';
 
 const ROW = 'BP-BLUEPRINT-0726-001';
@@ -69,6 +75,7 @@ export class AlumniMetricValuesEvidenceController {
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
   @AlumniOutcomesOperation({ row: ROW, capability: CAP.METRIC_READ })
   @ApiOperation({ summary: 'Versions in force (keyset, <=100)' })
+  @ApiOkResponse({ type: AlumniEvidenceVersionPageView })
   list(
     @Query() query: AlumniEvidenceListQueryDto,
     @Req() req: RoleScopedRequest,

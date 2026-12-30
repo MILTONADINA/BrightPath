@@ -1,7 +1,7 @@
 {
   "schema": "brightpath.operation-catalogue.v1",
-  "digest": "sha256:180923b11836318f4e68865be66ccb23355e5d482f4fa7680388fd99433320b6",
-  "count": 3436,
+  "digest": "sha256:012ec873380381ca8f67cd242733ac84c227ead7ac68fbec3040814b0126680b",
+  "count": 3438,
   "unclassified_count": 67,
   "operations": [
     {
@@ -3404,6 +3404,36 @@
       ],
       "public_marker": false,
       "source": "backend/src/alumni-outcomes/alumni-metrics.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/alumni/outcomes/schools/:organizationId/evidence-receipts/:family",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/alumni/outcomes/schools/:organizationId/evidence-receipts/:family",
+      "owning_module": "alumni-outcomes",
+      "auth_class": "supabase-session",
+      "guards": [
+        "AlumniEvidenceQueueGuard",
+        "ApproverPathSchoolGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/alumni-outcomes/alumni-evidence-queue.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/alumni/outcomes/schools/:organizationId/evidence-submissions/:family",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/alumni/outcomes/schools/:organizationId/evidence-submissions/:family",
+      "owning_module": "alumni-outcomes",
+      "auth_class": "supabase-session",
+      "guards": [
+        "AlumniEvidenceQueueGuard",
+        "ApproverPathSchoolGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/alumni-outcomes/alumni-evidence-queue.controller.ts"
     },
     {
       "id": "backend:GET /api/v1/alumni/quiet-hours-policies",

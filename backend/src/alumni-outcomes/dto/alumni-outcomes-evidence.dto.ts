@@ -40,3 +40,24 @@ export class AlumniEvidenceListQueryDto extends AlumniEvidenceSchoolDto {
   @MaxLength(200)
   after?: string;
 }
+
+export class AlumniEvidenceVersionView {
+  @ApiProperty() subject_key!: string;
+  @ApiProperty() version_id!: string;
+  @ApiProperty() submission_id!: string;
+  @ApiProperty() version!: number;
+  @ApiProperty({ type: String, nullable: true })
+  supersedes_version_id!: string | null;
+  @ApiProperty() policy_version_ref!: string;
+  @ApiProperty({ type: String, format: 'date-time' }) as_of!: Date;
+  @ApiProperty({ type: String, format: 'date-time' }) expires_at!: Date;
+  @ApiProperty() state!: string;
+  @ApiProperty({ type: Object, nullable: true }) data!: object | null;
+}
+
+export class AlumniEvidenceVersionPageView {
+  @ApiProperty({ enum: ['LIVE_KEYSET'] }) pagination!: 'LIVE_KEYSET';
+  @ApiProperty({ type: [AlumniEvidenceVersionView], maxItems: 100 })
+  data!: AlumniEvidenceVersionView[];
+  @ApiProperty({ type: String, nullable: true }) next_cursor!: string | null;
+}

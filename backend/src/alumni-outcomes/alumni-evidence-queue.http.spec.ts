@@ -223,9 +223,7 @@ describe('verified receipts read', () => {
     await start();
     const res = await get('receipts', SCHOOL, 'metric-values', '?limit=2');
     expect(res.status).toBe(200);
-    expect(
-      res.body.data.map((r: Row) => [r.receipt_id, r.submitted]),
-    ).toEqual([
+    expect(res.body.data.map((r: Row) => [r.receipt_id, r.submitted])).toEqual([
       [id(1), true],
       [id(5), false],
     ]);

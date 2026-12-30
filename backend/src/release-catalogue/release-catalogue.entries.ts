@@ -1088,6 +1088,24 @@ const BUILD_ALUMNI_OPERATIONS: readonly {
     write: false,
     purpose: 'read one restricted fund',
   },
+  {
+    id: 'alumni.evidence_receipt.list',
+    binding:
+      'GET /api/v1/alumni/outcomes/schools/:organizationId/evidence-receipts/:family',
+    requirement: 'BP-ALUMNI-EVIDENCE-RECEIPT-READ-001',
+    scope: 'TENANT_SCHOOL',
+    write: false,
+    purpose: 'list verified evidence receipts to submit',
+  },
+  {
+    id: 'alumni.evidence_submission.pending_list',
+    binding:
+      'GET /api/v1/alumni/outcomes/schools/:organizationId/evidence-submissions/:family',
+    requirement: 'BP-ALUMNI-EVIDENCE-PENDING-READ-001',
+    scope: 'TENANT_SCHOOL',
+    write: false,
+    purpose: 'list submissions awaiting publication',
+  },
 ];
 
 const BUILD_ALUMNI_CATALOGUE_ENTRIES: readonly CatalogueEntry[] =

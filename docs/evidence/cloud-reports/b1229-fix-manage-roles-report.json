@@ -238,23 +238,98 @@
       {
         "criterion": "R1a",
         "clause": "clause id needed (apps/portal/src/components/admin/EditUserRoleDialog.tsx): after any failed Edit User save the person's roles are read again, and the next request's shown_roles is that read, so a role the failed save stored can be removed.",
-        "test": "EditUserRoleDialog.failed-save.test.tsx"
+        "test": "EditUserRoleDialog.failed-save.test.tsx",
+        "red": "expected \"vi.fn()\" to be called with arguments: [ '/user-roles/u2' ] (three failure kinds: lost answer, 500, 409)",
+        "green": "Tests 6 passed (6)",
+        "code": "apps/portal/src/components/admin/useEditUserRoleTicks.ts, EditUserRoleDialog.tsx"
       },
       {
         "criterion": "R1b",
         "clause": "clause id needed (apps/portal/src/components/admin/EditUserRoleDialog.tsx): only the boxes the person changed are replayed on the new read; a role removed elsewhere is not written back.",
-        "test": "EditUserRoleDialog.failed-save.test.tsx"
+        "test": "EditUserRoleDialog.failed-save.test.tsx",
+        "red": "expected true to be false (the role removed elsewhere stayed ticked)",
+        "green": "Tests 6 passed (6)",
+        "code": "apps/portal/src/components/admin/useEditUserRoleTicks.ts, EditUserRoleDialog.tsx"
       },
       {
         "criterion": "R1c",
         "clause": "clause id needed (apps/portal/src/components/admin/EditUserRoleDialog.tsx): boxes and Save stay locked until that read is in; a failed read says it could not load and offers a retry (INV-TRUTH-001).",
-        "test": "EditUserRoleDialog.failed-save.test.tsx"
+        "test": "EditUserRoleDialog.failed-save.test.tsx",
+        "red": "Unable to find an element with the text: Could not load. Try again.",
+        "green": "Tests 6 passed (6)",
+        "code": "apps/portal/src/components/admin/useEditUserRoleTicks.ts, EditUserRolesReadStatus.tsx"
       },
       {
         "criterion": "R1d",
         "clause": "clause id needed (apps/portal/src/components/admin/EditUserRoleDialog.tsx): closing and reopening after a failed save also reads the roles again, whatever the list still shows.",
-        "test": "EditUserRoleDialog.failed-save.test.tsx"
+        "test": "EditUserRoleDialog.failed-save.test.tsx",
+        "red": "expected false to be true (the reopened dialog did not show the stored role)",
+        "green": "Tests 6 passed (6)",
+        "code": "apps/portal/src/components/admin/useEditUserRoleTicks.ts, EditUserRoleDialog.tsx"
+      },
+      {
+        "criterion": "R2",
+        "clause": "the head merges with current dev and both sides' behaviour is kept",
+        "test": "the role dialog tests of both sides, listed under spec_tests",
+        "red": "CONFLICT (content) in ManageRolesDialog.tsx and EditUserRoleDialog.test.tsx; after resolving, 7 assertions failed on the added { ownOutcomeNotice: true } argument",
+        "green": "all listed tests pass",
+        "code": "apps/portal/src/components/staff/ManageRolesDialog.tsx"
       }
+    ],
+    "verdict_repaired": "origin/feature/cloud-verify-b1229-manage-roles-2-8f0851: R1 (MEDIUM), R2 (MEDIUM); R3 (MEDIUM) not repaired by ruling F3",
+    "dev_head": "388c79bab4",
+    "head_checked": "5e5dc2a37c (this report is the only later change)",
+    "spec_tests": [
+      "EditUserRoleDialog.failed-save 6/6",
+      "EditUserRoleDialog 22/22",
+      "g52-role-dialog-receipt 16/16",
+      "manage-roles-dialog-reset 9/9",
+      "ManageRolesDialog.stale-roles 6/6",
+      "ManageRolesDialog.pending-save 4/4",
+      "ManageRolesDialog.person-isolation 2/2",
+      "ManageRolesDialog 9/9",
+      "user-roles-edit-user.http 7/7",
+      "user-roles.controller 6/6",
+      "role-grant-boundaries.SEC-117.SEC-118.http 9/9"
+    ],
+    "checks": {
+      "portal_typecheck": "0 errors (baseline 0), PASS",
+      "backend_tsc": "exit 0",
+      "unbounded_queries": "PASS: 8507 backend files, 1749 findMany calls, zero unbounded",
+      "god_files": "PASS: 8329 source files scanned with four per-tree floors",
+      "role_rank_gate": "PASS"
+    },
+    "changed_assertions": [
+      "ManageRolesDialog.stale-roles (3), pending-save (1), person-isolation (1) and one EditUserRoleDialog case: PUT was expected with (url, body); it is now (url, body, { ownOutcomeNotice: true }), which dev added.",
+      "EditUserRoleDialog 'submits profile and roles' (merge conflict): expects both shown_roles ['teacher'] (this branch) and { ownOutcomeNotice: true } (dev)."
+    ],
+    "design_choices": [
+      "After any failed Edit User save the roles are read with GET /user-roles/:id, which has the same school scope as the user list. The dialog stays open so dev's unconfirmed notice stays visible.",
+      "Only the boxes the person changed are replayed on the new read, instead of discarding their edit or keeping the whole old selection (which would write back a role removed elsewhere).",
+      "Manage roles merge: dev's unconfirmed notice and roles-on-record line, with this branch's one instance per opening, save tracking and fresh-read lock. Dev's subject key and clear-on-close effect are covered by the instance key.",
+      "Role boxes moved to EditUserRoleChoices.tsx to keep the dialog under 300 lines; the role ceiling call stays in EditUserRoleDialog.tsx."
+    ],
+    "owner_questions": [
+      "No new one. The questions in repair_bm218_20261229 stand."
+    ],
+    "join_steps": [
+      "Assign a clause id for R1a to R1d in PLATFORM_INVARIANTS_SPEC.md.",
+      "backend/openapi.json and the generated clients still need regenerating for shown_roles."
+    ],
+    "six_point_bar": {
+      "1_real_route_or_screen": "R1 mounts the Users & Roles page and dialog with a transport fake, not through the router. The account route is tested over HTTP.",
+      "2_stored_holder": "Does not hold (R3).",
+      "3_capability_ids": "None asked for.",
+      "4_stored_record_chain": "Does not hold (R3).",
+      "5_way_in": "No new screen; the existing Edit button.",
+      "6_record_producible": "No new record kind."
+    },
+    "not_done": [
+      "R3: no admitting case with a grant-only holder. Ruling F3 (CTO): admit nobody new; not repaired.",
+      "The failed-save memory lasts while the Users & Roles page is mounted. If the page is left while a save is still unanswered, the cached list may be used on return until it is read again (not tested).",
+      "Manage roles: if a newer read differs from the one the ticks were made on, the ticks are dropped while the line still says they show the requested change.",
+      "No expected-state check on PUT /user-roles/:id or /:id/account.",
+      "Gate sections and ratchets were not run (owner order in the rules file); only the two required checks."
     ]
   }
 }

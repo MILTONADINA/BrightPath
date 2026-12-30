@@ -284,6 +284,9 @@ const CONSULTS_STANDING = [
   'assets/journeys/asj-advisories.job.ts',
   'attendance/tertiary-feature-phone.service.ts',
   'attendance/tertiary-notice-dispatch.service.ts',
+  // Ledger BM-262 (PROVISIONAL): the request boundary for a provisioned
+  // school with no paid row, which was refused before; no job or callback.
+  'common/guards/subscription.guard.ts',
   'communication/outbox/comm-outbox-worker.service.ts',
   'integrations/lms-video-webhook.service.ts',
   'queues/job-drain-run.helper.ts',

@@ -109,6 +109,10 @@ describe('INV-AUTHZ-555 read-only school at the global request boundary', () => 
     (statement: { text?: string; values: unknown[] }) => {
       const values = statement.values;
       const known = values.includes(scope.tenantId);
+      // Ledger BM-262: these are self sign-up trials, which no operator
+      // provisioning intent covers, so the provisioned-school read finds none.
+      if (String(statement.text).includes('tenant_provisioning_intents'))
+        return Promise.resolve([]);
       if (String(statement.text).includes('SELECT school_id'))
         return Promise.resolve(known ? [{ school_id: scope.schoolId }] : []);
       reads += 1;

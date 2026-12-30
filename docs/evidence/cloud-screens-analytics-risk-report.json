@@ -1,0 +1,383 @@
+{
+  "verdict": "PARTIAL",
+  "summary": "J061 and J062 are NOT CONNECTED. No route admits a stored holder, so each item stops under the brief's missing-bindings rule. No product code and no test were written. One provisional open question was added to feature 63.",
+  "base": {
+    "used": "b197fcd8c6",
+    "branch": "feature/cloud-screens-analytics-risk-20261222"
+  },
+  "roadmap_entry": "Not found in the repository: `git grep -n -E \"J06[12]\" origin/dev` returns nothing. Earlier portal binding reports on origin/chore/cloud-base-wave-e-portal-20261222 record both as 'not available'. The item names used here are the brief's.",
+  "items": [
+    {
+      "item": "J061 risk scores list",
+      "status": "NOT CONNECTED",
+      "route": "No score list is published: backend/openapi.json has no GET /analytics/risk/scores. The nearest read is GET /analytics/risk/alerts (review cues, no score), label-gated at backend/src/analytics/analytics-risk.controller.ts:47,51-52.",
+      "screen": "/analytics/predictive (apps/portal/src/routes/admin.routes.tsx:161) lists alert cues and support cues. Its reads are closed by the bindings below, so it does not meet the bar.",
+      "missing": "missing_bindings 1 to 6"
+    },
+    {
+      "item": "J062 one risk score",
+      "status": "NOT CONNECTED",
+      "route": "No score read is published: backend/openapi.json has no GET /analytics/risk/scores/{studentId}. POST /analytics/risk/calculate/{studentId} answers one learner's review cue and is label-gated at backend/src/analytics/analytics-risk.controller.ts:47,75-77.",
+      "screen": "No routed screen shows one learner's cue.",
+      "missing": "missing_bindings 1 and 6, and a stored holder for any route that serves one learner"
+    }
+  ],
+  "bar": [
+    {
+      "bar": "a. real route or routed screen test",
+      "status": "BLOCKED",
+      "why": "No admitting case can be written from a record a product route writes."
+    },
+    {
+      "bar": "b. binding admits a stored holder",
+      "status": "NOT MET",
+      "why": "The cue grant source refuses everyone (missing_bindings 2)."
+    },
+    {
+      "bar": "c. screen capability ids emitted by GET /me/capabilities",
+      "status": "NOT MET",
+      "why": "No BP-* id for a score or cue read has a holder (missing_bindings 6)."
+    },
+    {
+      "bar": "d. stored record written by product routes",
+      "status": "NOT MET",
+      "why": "The risk routes read role labels only and no route issues the named cue grants (missing_bindings 1 and 4)."
+    }
+  ],
+  "spec_map": [
+    {
+      "criterion": "J061 risk scores list, THE BAR",
+      "clause": "feature 63 FR-002, FR-005, FR-007, open question 6; feature 30 FR-072",
+      "test": null,
+      "red": null,
+      "green": null,
+      "code": null
+    },
+    {
+      "criterion": "J062 one risk score, THE BAR",
+      "clause": "feature 63 FR-002, FR-005, FR-007, open question 6; feature 30 FR-072",
+      "test": null,
+      "red": null,
+      "green": null,
+      "code": null
+    }
+  ],
+  "missing_bindings": [
+    {
+      "n": 1,
+      "module": "AnalyticsModule",
+      "token": "RolesGuard with RISK_ROLES",
+      "where": "backend/src/analytics/analytics-risk.controller.ts:47 (alerts :51-52, calculate :75-77, calculate-bulk :94-96); backend/src/auth/request-authorization-snapshot.helper.ts:243",
+      "missing": "A grant source. The guard reads user_roles labels only, which the grant store does not write."
+    },
+    {
+      "n": 2,
+      "module": "AnalyticsModule",
+      "token": "AnalyticsCapabilityGrantSource",
+      "where": "backend/src/analytics/analytics.module.ts:187-190 (DenyAllAnalyticsCapabilityGrantSource)",
+      "missing": "A source that admits a holder of analytics.support_cue.review or analytics.support_cue.generate."
+    },
+    {
+      "n": 3,
+      "module": "shared school capability reader",
+      "token": "SCHOOL_CAPABILITIES",
+      "where": "backend/src/auth/role-grants/school-capability.catalogue.ts on origin/feature/shared-capability-grant-reader-20261223 (b096d322bf); the file is not in base b197fcd8c6",
+      "missing": "Catalogue rows. It ships empty, so the reader answers no for every id."
+    },
+    {
+      "n": 4,
+      "module": "school capability issue route",
+      "token": "/access/schools/{school}/capabilities",
+      "where": "backend/openapi.json publishes /api/v1/access/schools/{organizationId}/approvers and no .../capabilities",
+      "missing": "The route that writes the named grant."
+    },
+    {
+      "n": 5,
+      "module": "shared school capability reader",
+      "token": "AnalyticsCapabilityGrantSource.grantedScope",
+      "where": "backend/src/analytics/analytics-capability.guard.ts:28-32 against holdsCapability in school-capability-holding.helper.ts (reader branch)",
+      "missing": "The source asks in which schools a person holds a capability; the reader answers for one named school. grantedScope also passes no impersonation or second-factor input."
+    },
+    {
+      "n": 6,
+      "module": "release capability projection",
+      "token": "BP-* capability id",
+      "where": "backend/src/auth/role-grants/first-school-role.catalogue.ts; docs/product/PRODUCT_REQUIREMENT_REGISTER.csv:527-528 (BP-BLUEPRINT-0669-001, 0670-001, FULL_SCOPE_PROPOSAL_UNAPPROVED)",
+      "missing": "No role holds a BP-* id for a cue or risk read. The feature 63 ids are dotted names and the provisional grant table names none for the legacy /analytics/risk routes."
+    }
+  ],
+  "design_choices": [
+    "No score screen or score route: feature 63 FR-002, FR-007 and decision O-63-1 forbid a composite at-risk score.",
+    "The cue token was not bound to the shared reader: with an empty catalogue and no issue route it would still refuse everyone.",
+    "No 'not available' screen was built: the brief says it does not count.",
+    "No test seeds user_roles or access_grants: the bar says such a test proves nothing."
+  ],
+  "owner_questions": [
+    {
+      "question": "What do J061 and J062 present, given that automatic risk scores may not be shown?",
+      "default_taken": "No score, level or rank is listed or shown and no score route is added. Review-required cues stay the only presentation. Nobody new is admitted.",
+      "marked_in": "features/feature-63-lms-analytics-recognition.md, open question 6 (PROVISIONAL)"
+    }
+  ],
+  "outside_this_item": [
+    "apps/portal/src/lib/api/analytics/risk-and-advanced.ts:74,85,201 still call three unpublished paths and answer [], null or zeros on failure (INV-TRUTH-001). Not edited: it is the lane of the held brief b86-cloud-risk-analytics, and origin/chore/cloud-base-wave-e-portal-20261222 already changes the file."
+  ],
+  "changed_assertions": [],
+  "commits": [
+    "3fc86775f5 docs(feature-63): mark J061/J062 provisional: no score screen, cues only",
+    "the commit that adds this report"
+  ],
+  "checks": {
+    "unbounded-queries": "PASS: 8322 backend files, 1710 findMany calls, zero unbounded",
+    "god-files": "PASS: 8282 source files scanned with four per-tree floors",
+    "tests": "None run: no code changed and no criterion has a test.",
+    "typecheck": "Not run: no package changed.",
+    "dependency_install": "Not run: nothing needed it."
+  },
+  "owner_must_add": [
+    "A decision on what J061 and J062 mean now that scores are forbidden",
+    "analytics.support_cue.* rows in SCHOOL_CAPABILITIES and the /access/schools/{school}/capabilities issue route",
+    "A reader form that lists the schools where a person holds a capability",
+    "A named capability and grant gate for GET /analytics/risk/alerts and POST /analytics/risk/calculate/{studentId}, or their retirement"
+  ],
+  "not_done": [
+    "J061: route or screen that admits a stored holder, and its test",
+    "J062: per-learner cue screen, route binding and test",
+    "No migration was added"
+  ],
+  "repair_b1229": {
+    "verdict": "PARTIAL",
+    "note": "Appended 2026-12-29. Where this block differs from the fields above, this block is current: missing_bindings 3 and 4 are closed on current dev, and binding 2 is closed for the review capability only.",
+    "dev_merged": "484bfc1aa3ff4b98b35623a1fa281af749569ac3",
+    "code_head": "46f723efd9cb019fab2c7f48e892816de808add7",
+    "findings": {
+      "J061 (medium)": "PARTLY REPAIRED: GET /analytics/support-cues and POST /analytics/support-cues/:cueId/review admit a stored grant-only holder through the real guard and the shared reader. No menu way in.",
+      "J062 (medium)": "NOT REPAIRED: see owner_questions.",
+      "stale bindings (low)": "Recorded in this block; not part of the HIGH/MEDIUM order."
+    },
+    "spec_map": [
+      {
+        "criterion": "J061 stored holder admitted over the real route",
+        "clause": "feature 63 FR-005, open question 6; feature 30 FR-072",
+        "test": "backend/src/analytics/fr-005-review-queue-grant-holder.http.spec.ts",
+        "red": "Tests: 2 failed, 9 passed, 11 total (Expected: 200, Received: 403)",
+        "green": "Tests: 11 passed, 11 total",
+        "code": "backend/src/analytics/stored-support-cue-grant.source.ts; analytics.module.ts; analytics-capability.guard.ts"
+      }
+    ],
+    "bar": {
+      "a": "MET (real route)",
+      "b": "MET",
+      "c": "NOT MET: no screen change; the capability id is dotted, not BP-*",
+      "d": "MET for the grant row (school capability issue route, not re-tested here)",
+      "e": "NOT MET: no menu entry",
+      "f": "NOT MET: no product chain checked that produces a cue for a grant holder"
+    },
+    "design_choices": [
+      "The verdict directs binding the shared reader. This admits holders of an already catalogued, already issuable capability on existing routes; no new holder kind, role, route or capability id. Flagged because the rules say a repair never widens admission.",
+      "Only analytics.support_cue.review is bound. Generate and every other analytics capability stay refused.",
+      "The guard now takes the actor from requestGrantPrincipalId, so an impersonated request is refused."
+    ],
+    "owner_questions": [
+      "QUESTION: J061 menu way in needs the portal to bind /analytics/predictive to analytics.support_cue.review, but scripts/generate-portal-capability-ids.mjs does not emit named school capability ids, so the FR-010 every-bound-screen test would reject the binding. Change the script, or give the row a release requirement id? Default: no portal change.",
+      "QUESTION: J062 (one learner's cue) needs either a new read route or a learner reference on the queue row. Default: neither.",
+      "QUESTION: OWNER-GRANT-001 and feature 63 Data Ownership call for a teacher class-assignment check on cue reads in addition to the grant; the existing queue scopes by school only. Is a school-leaf grant enough for this queue? PROVISIONAL default: yes, rows carry no learner identity."
+    ],
+    "changed_assertions": [],
+    "checks": {
+      "unbounded-queries": "PASS: 8507 backend files, 1749 findMany calls, zero unbounded",
+      "god-files": "PASS: 8326 source files scanned with four per-tree floors",
+      "typecheck": "backend tsc --noEmit: no diagnostics",
+      "other_tests_run": "fr-011-capability-grants.spec.ts 10 passed; analytics.module.spec.ts 1 passed",
+      "ratchets": "sections [36], [43], [44] and required-check scripts not run (owner order: spec tests only)"
+    },
+    "outside_this_item": [
+      "auth/role-grants/role-grant-rebinding.spec.ts fails on the inventory entry platform-pricing/price-list-authority.ts#DenyAllPriceListAuthority, which comes from dev and not from this repair."
+    ],
+    "not_done": [
+      "J061 menu entry and routed screen for a grant-only holder",
+      "J062"
+    ]
+  },
+  "repair_b1229_verdict_f379a3": {
+    "verdict": "PARTIAL",
+    "note": "Appended 2026-12-30. Supersedes repair_b1229 where they differ, including its owner question default 'yes, a school-leaf grant is enough': the default is now that a class assignment is required.",
+    "code_head": "fc0ae5ab7c6ae9e9a41418b800be05efb55ad804",
+    "dev_merged": "none (brief: verdict first)",
+    "findings": {
+      "medium: cue review queue admits a named-grant holder school-wide with no teacher class-assignment check": "REPAIRED on GET /analytics/support-cues, GET /analytics/support-cues/review-queue and POST /analytics/support-cues/:cueId/review."
+    },
+    "spec_map": [
+      {
+        "criterion": "a holder without a school_administrator role grant sees, counts and decides only cues of learners in an assigned class; with no assignment is refused",
+        "clause": "feature 63 Data Ownership, Scope; required negative case; open question 6 (PROVISIONAL)",
+        "test": "backend/src/analytics/fr-005-review-queue-grant-holder.http.spec.ts",
+        "red": "Tests: 10 failed, 12 passed, 22 total (before the code); school predicate added afterwards: Tests: 1 failed, 25 passed, 26 total",
+        "green": "Tests: 26 passed, 26 total",
+        "code": "backend/src/analytics/support-cue-audience.helper.ts; participation-assignment.helper.ts (assignedSectionIds); support-cues-review-queue.helper.ts; support-cues-review.controller.ts; support-cues-prisma.store.ts"
+      }
+    ],
+    "design_choices": [
+      "Narrowed rather than returned to deny-all: the grant holder stays admitted for assigned learners.",
+      "Whole leaf only for a live school_administrator role grant in access_grants at that school; every other role, finance roles included, needs an assignment. Nobody sees more than at f379a3438f.",
+      "Assignment is this module's existing definition (class teacher, timetable lesson, class subject), over enrolments of the current academic year only.",
+      "No assignment at all: both queue reads answer 403, a review answers 404 SUPPORT_CUE.NOT_FOUND. A replayed review is refused once the assignment has ended.",
+      "Over 500 sections or 2000 learners the request is refused, never cut short.",
+      "Enrolments are predicated on the cue's school: a holder whose assigned learners are all at another school gets an empty queue.",
+      "A timetable entry counts whether or not its timetable is active, as in the module's existing assignment helper."
+    ],
+    "admitting_case": "Real route and real capability guard, access_grants rows only, user_roles empty; SupabaseGuard is the only guard overridden; AnalyticsModule scope, so no global APP_GUARD ran. Staff, class and enrolment rows are seeded directly; the product routes that write them were not checked.",
+    "changed_assertions": [
+      {
+        "file": "backend/src/analytics/fr-005-review-queue-grant-holder.http.spec.ts",
+        "old": "the holder (teacher role grant, no class rows) lists and reviews the school's cues",
+        "new": "the same cases seed a class assignment; an unassigned holder is refused (new cases)"
+      },
+      {
+        "file": "backend/src/analytics/fr-005-support-cues-spec-path.spec.ts",
+        "old": "controller built with an empty prisma double",
+        "new": "the two cases that reach the store get an administrator role grant double; assertions unchanged"
+      },
+      {
+        "file": "backend/src/analytics/fr-005-review-intent-note.spec.ts",
+        "old": "prisma double with support_cues only",
+        "new": "adds an administrator role grant double; assertions unchanged"
+      }
+    ],
+    "checks": {
+      "folders": "jest src/analytics, src/auth/role-grants, src/common/validation and graph-lms-analytics-recognition-acceptance: base f379a3438f 2 failed, 2098 passed, 2100 total; head 2 failed, 2113 passed, 2115 total. The same two fail on both: role-grant-rebinding (price-list-authority entry) and openapi-projected-response (FR-008).",
+      "wider_run_head_only": "jest src/common src/auth src/release-catalogue: 46 failed, 16277 passed, 16323 total in 8 suites (includes the two above). Not compared with the base; folders not touched by this repair; no failure output names a file of this repair. SEC-F18 fails on a timing budget. Run at code head 268200eaeb, before the school predicate.",
+      "typecheck": "backend tsc --noEmit --incremental false: exit 0",
+      "unbounded-queries": "PASS: 8508 backend files, 1753 findMany calls, zero unbounded",
+      "god-files": "PASS: 8326 source files scanned with four per-tree floors",
+      "ratchets": "sections [36], [43], [44] and required-check scripts not run (owner order: spec tests only; origin/dev not merged)"
+    },
+    "owner_questions": [
+      "QUESTION: does a school-leaf support_cue.review grant alone let a teacher read and decide cues? PROVISIONAL default taken: no, a current class assignment is required.",
+      "QUESTION: J061 menu way in still needs scripts/generate-portal-capability-ids.mjs to emit named school capability ids. Default: no portal change.",
+      "QUESTION: J062 needs a new read route or a learner reference on the queue row. Default: neither."
+    ],
+    "not_done": [
+      "J061 menu entry and routed screen for a grant-only holder",
+      "J062",
+      "No product chain produces a cue for this queue (bar point f)",
+      "A review of a cue of another school of the same tenant answers 403 where an unknown id answers 404 (low, not in the HIGH/MEDIUM order)",
+      "The grant-only admitting case through the full application waits for staff admission on dev (this one runs at module scope)"
+    ],
+    "passed_before_code": "By design: the administrator case and the reseeded admitting cases. Added after the code and passing at once: the two administrator-grant refusals and the over-bound refusal (section bound; the learner bound has no test).",
+    "bar": {
+      "a": "MET (real route)",
+      "b": "MET for the stored named grant; the class assignment rows are seeded",
+      "c": "NOT MET: no screen; the capability id is dotted, not BP-*",
+      "d": "MET for the grant row by reading (issue route not run); staff, class and enrolment writers not checked",
+      "e": "NOT MET: no menu entry",
+      "f": "NOT MET: no product chain produces a cue for this queue"
+    }
+  },
+  "repair_b1229_verdict_a974c0": {
+    "verdict": "PARTIAL",
+    "note": "Appended 2026-12-30, last repair round. The finding is repaired; the earlier open items stay open. Supersedes the earlier design choice that a timetable entry counts whether or not its timetable is active.",
+    "code_head": "354cf5d84f",
+    "dev_merged": "none (brief)",
+    "findings": {
+      "medium: cue audience counts assignments that are not current": "REPAIRED on GET /analytics/support-cues, GET /analytics/support-cues/review-queue and POST /analytics/support-cues/:cueId/review."
+    },
+    "spec_map": [
+      {
+        "criterion": "the queue takes its sections from one function of current teaching; inactive, superseded, ended and future-dated relations give no access",
+        "clause": "feature 63 Data Ownership, Scope; edge case (access ends with the assignment); open question 6 (PROVISIONAL)",
+        "test": "backend/src/analytics/fr-005-review-queue-grant-holder.http.spec.ts",
+        "red": "Tests: 7 failed, 27 passed, 34 total (Expected: 403, Received: 200; replay Expected: 404, Received: 200)",
+        "green": "Tests: 35 passed, 35 total",
+        "code": "backend/src/analytics/teaching-now.helper.ts (sectionsTaughtNow); support-cue-audience.helper.ts; participation-assignment.helper.ts (assignedSectionIds removed)",
+        "pairs": {
+          "inactive lesson": "a lesson of an active timetable",
+          "ended lesson": "a lesson of a timetable that ends later",
+          "future-dated lesson": "a lesson of an active timetable (starts 2020)",
+          "ended class subject": "a live subject of the class; a subject that ends later",
+          "superseded timetable": "follows the successor of a superseded timetable (old section gone, successor section listed, in one case)",
+          "inactive section class teacher": "the homeroom cases"
+        }
+      }
+    ],
+    "passed_before_code": [
+      "the inclusion cases on the lesson and class subject relations, by design",
+      "added after the code and passing at once: a lesson of a timetable that ends later; follows the successor of a superseded timetable (replaces the earlier superseded exclusion, which was red before the code)"
+    ],
+    "changed_assertions": [
+      {
+        "file": "backend/src/analytics/fr-005-review-queue-grant-holder.http.spec.ts",
+        "old": "a timetable lesson with no timetable and a class subject counted, beside the homeroom seed",
+        "new": "each inclusion rests on one relation (no class teacher); the lesson has an active timetable in its window; section rows carry is_active"
+      }
+    ],
+    "design_choices": [
+      "Current means the tenant-local day, with the predicates of loadEffectiveTeachingAssignments for lessons and class subjects. A lesson counts on any weekday while its timetable is in force.",
+      "The class teacher relation is kept, limited to active sections.",
+      "No source was added, so nobody new is admitted. class_subjects has no start date or version column: a future-dated or superseded class subject cannot exist. Those two exclusions are proved on timetable lessons; 'superseded' is a timetable deactivated in favour of another.",
+      "The queue imports only teaching-now.helper.ts for teaching; no support-cue file imports participation-assignment.helper.ts."
+    ],
+    "sweep_unfiltered_helper": {
+      "helper": "backend/src/analytics/participation-assignment.helper.ts isStaffAssignedToSection",
+      "callers": [
+        {
+          "at": "backend/src/analytics/analytics-capability-student.helper.ts:52",
+          "needs_currency_rule": true,
+          "fixed": false,
+          "why": "not changed by this piece; used by the recognition controllers"
+        },
+        {
+          "at": "backend/src/analytics/participation-contest-prisma.store.ts:116",
+          "needs_currency_rule": true,
+          "fixed": false,
+          "why": "not changed by this piece"
+        },
+        {
+          "at": "backend/src/analytics/participation-indicator-prisma.store.ts:47",
+          "needs_currency_rule": true,
+          "fixed": false,
+          "why": "not changed by this piece"
+        }
+      ],
+      "note": "This piece binds only analytics.support_cue.review. Fix these before any of their capabilities is bound.",
+      "reachability": "No support-cue*.ts or stored-support-cue*.ts file imports participation-indicator-prisma.store, participation-contest-prisma.store or analytics-capability-student.helper (grep exit 1)."
+    },
+    "checks": {
+      "folders": "jest src/analytics src/auth/role-grants src/common/validation src/common/graph-lms-analytics-recognition: base a974c0d12d 2 failed, 2118 passed, 2120 total; head 2 failed, 2127 passed, 2129 total",
+      "reds": [
+        "auth/role-grants/role-grant-rebinding.spec.ts (DenyAll source inventory): same on base; dev's, not this piece",
+        "common/validation/openapi-projected-response.spec.ts (FR-008): same on base; not this piece"
+      ],
+      "repo_contract": "participation-definition-db.repo-contract.test.ts: 9 passed, 9 total",
+      "typecheck": "backend tsc --noEmit --incremental false: exit 0",
+      "unbounded-queries": "PASS: 8509 backend files, 1753 findMany calls, zero unbounded",
+      "god-files": "PASS: 8326 source files scanned with four per-tree floors",
+      "ratchets": "sections [36], [43], [44] and required-check scripts not run (origin/dev not merged, verdict first)",
+      "other_specs_that_read_analytics": "31 spec files outside those folders that name analytics paths, head only: Test Suites 31 passed; Tests 968 passed"
+    },
+    "owner_questions": [
+      "QUESTION: should published academic_assignment_versions (cohort-keyed, with start date and supersession) also give a teacher the queue? Default: not read, because it would admit holders the queue does not admit today."
+    ],
+    "not_done": [
+      "J061 menu entry and routed screen for a grant-only holder",
+      "J062",
+      "No product chain produces a cue for this queue (bar point f)",
+      "A review of a cue of another school of the same tenant answers 403 where an unknown id answers 404 (low)",
+      "The grant-only admitting case through the full application waits for staff admission on dev",
+      "The three callers in sweep_unfiltered_helper"
+    ],
+    "bar": {
+      "a": "MET (real route)",
+      "b": "MET for the stored named grant; staff, class and timetable rows are seeded",
+      "c": "NOT MET: no screen; the capability id is dotted, not BP-*",
+      "d": "MET for the grant row by reading (issue route not run); staff, class and timetable writers not checked",
+      "e": "NOT MET: no menu entry",
+      "f": "NOT MET: no product chain produces a cue for this queue"
+    },
+    "commits": [
+      "8ee7a5cc79 fix(analytics): count only current teaching in the support cue queue",
+      "354cf5d84f test(analytics): pair the ended timetable case and prove the superseded successor",
+      "c2b3ece325 and the commit that carries this update: this report"
+    ]
+  }
+}

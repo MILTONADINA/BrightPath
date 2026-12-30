@@ -17,12 +17,13 @@ part 'finance_adjustments_record_settlement_dto.g.dart';
 /// * [referenceNamespace] - Must equal the namespace owned by `kind`
 /// * [reference] - Receipt number or bank reference
 /// * [studentId] - Learner the settlement is for
-/// * [payerRef] - Payer (guardian) id related to the learner
+/// * [payerText] - Payer as written on the receipt. Send it, or payer_ref, never both
+/// * [payerRef] - Legacy guardian reference related to the learner (delegated legacy payment routes)
 /// * [capturedOn] - Date the money was captured
 /// * [amount] - Exact decimal string
 /// * [currency]
 /// * [custodyEvidenceRef] - Opaque custody/evidence reference
-/// * [custodyHolderId] - Staff member holding custody of the money
+/// * [custodyHolderId] - Staff member holding custody of the money; omitted, the signed-in actor's own staff record in the school
 /// * [proposedObligationId] - Obligation (invoice) proposed for allocation; allocation itself is a separate act
 @BuiltValue()
 abstract class FinanceAdjustmentsRecordSettlementDto
@@ -51,9 +52,13 @@ abstract class FinanceAdjustmentsRecordSettlementDto
   @BuiltValueField(wireName: r'student_id')
   String get studentId;
 
-  /// Payer (guardian) id related to the learner
+  /// Payer as written on the receipt. Send it, or payer_ref, never both
+  @BuiltValueField(wireName: r'payer_text')
+  String? get payerText;
+
+  /// Legacy guardian reference related to the learner (delegated legacy payment routes)
   @BuiltValueField(wireName: r'payer_ref')
-  String get payerRef;
+  String? get payerRef;
 
   /// Date the money was captured
   @BuiltValueField(wireName: r'captured_on')
@@ -71,9 +76,9 @@ abstract class FinanceAdjustmentsRecordSettlementDto
   @BuiltValueField(wireName: r'custody_evidence_ref')
   String get custodyEvidenceRef;
 
-  /// Staff member holding custody of the money
+  /// Staff member holding custody of the money; omitted, the signed-in actor's own staff record in the school
   @BuiltValueField(wireName: r'custody_holder_id')
-  String get custodyHolderId;
+  String? get custodyHolderId;
 
   /// Obligation (invoice) proposed for allocation; allocation itself is a separate act
   @BuiltValueField(wireName: r'proposed_obligation_id')
@@ -136,11 +141,20 @@ class _$FinanceAdjustmentsRecordSettlementDtoSerializer
       object.studentId,
       specifiedType: const FullType(String),
     );
-    yield r'payer_ref';
-    yield serializers.serialize(
-      object.payerRef,
-      specifiedType: const FullType(String),
-    );
+    if (object.payerText != null) {
+      yield r'payer_text';
+      yield serializers.serialize(
+        object.payerText,
+        specifiedType: const FullType(String),
+      );
+    }
+    if (object.payerRef != null) {
+      yield r'payer_ref';
+      yield serializers.serialize(
+        object.payerRef,
+        specifiedType: const FullType(String),
+      );
+    }
     yield r'captured_on';
     yield serializers.serialize(
       object.capturedOn,
@@ -162,11 +176,13 @@ class _$FinanceAdjustmentsRecordSettlementDtoSerializer
       object.custodyEvidenceRef,
       specifiedType: const FullType(String),
     );
-    yield r'custody_holder_id';
-    yield serializers.serialize(
-      object.custodyHolderId,
-      specifiedType: const FullType(String),
-    );
+    if (object.custodyHolderId != null) {
+      yield r'custody_holder_id';
+      yield serializers.serialize(
+        object.custodyHolderId,
+        specifiedType: const FullType(String),
+      );
+    }
     if (object.proposedObligationId != null) {
       yield r'proposed_obligation_id';
       yield serializers.serialize(
@@ -235,6 +251,13 @@ class _$FinanceAdjustmentsRecordSettlementDtoSerializer
             specifiedType: const FullType(String),
           ) as String;
           result.studentId = valueDes;
+          break;
+        case r'payer_text':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
+          result.payerText = valueDes;
           break;
         case r'payer_ref':
           final valueDes = serializers.deserialize(

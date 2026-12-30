@@ -7,12 +7,14 @@ import {
   ALL_ICT_CAPABILITIES,
   DENY_ALL_ICT_GRANT_SOURCE,
   ICT_CAPABILITY as C,
+  ICT_GRANT_SOURCE,
   OWNER_GRANT_001_DECIDED,
   resolveIctCapabilityScope,
 } from '../../common/capabilities/ict-support.capabilities';
 import { ItSupportModule } from '../it-support.module';
+import { StoredIctGrantSource } from './stored-ict-grant-source';
 
-describe('FR-014 deny-by-default ICT authority', () => {
+describe('feature 20 BP-ICT-SUPPORT-AUTHORITY-001 FR-014 deny-by-default ICT authority', () => {
   it('OWNER-GRANT-001 is undecided and the shipped grant source returns nothing', async () => {
     expect(OWNER_GRANT_001_DECIDED).toBe(false);
     await expect(
@@ -20,14 +22,16 @@ describe('FR-014 deny-by-default ICT authority', () => {
     ).resolves.toEqual([]);
   });
 
-  it('the module binds the deny-all grant source', () => {
+  // Feature 30 FR-073: the ticket desk reads stored named grants; with none
+  // stored it grants nothing, so the authority stays deny-by-default.
+  it('the module binds the stored named grant source, never a role source', () => {
     const providers = Reflect.getMetadata(
       'providers',
       ItSupportModule,
-    ) as Array<{ provide?: unknown; useValue?: unknown }>;
+    ) as Array<{ provide?: unknown; useClass?: unknown }>;
     expect(
-      providers.find((p) => p && p.useValue === DENY_ALL_ICT_GRANT_SOURCE),
-    ).toBeDefined();
+      providers.find((p) => p && p.provide === ICT_GRANT_SOURCE)?.useClass,
+    ).toBe(StoredIctGrantSource);
   });
 
   it.each([

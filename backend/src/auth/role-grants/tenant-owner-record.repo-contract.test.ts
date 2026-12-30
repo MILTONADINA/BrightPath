@@ -7,172 +7,51 @@
 import { randomUUID } from 'node:crypto';
 import { Logger } from '@nestjs/common';
 import { recordBootstrapOwner } from '../../identity/identity-invitation-owner-record.helper';
-import { acceptIdentityInvitation } from '../../identity/identity-invitation-accept.helper';
-import { requireIdentityCeremonyConfig } from '../../identity/identity-ceremony.config';
-import type { InvitationPolicyPorts } from '../../identity/identity-invitation.ports';
-import type { DomainPersistenceProvisionTenantDto } from '../../domain-persistence/dto/domain-persistence-provision.dto';
 import { digestInvitationContact } from '../../identity/identity-invitation-token.helper';
-import { issuePlatformAdministratorInvitation } from '../../identity/platform-administrator-invitation.helper';
-import {
-  requireCountryPreset,
-  writeProvisioningAggregate,
-} from '../../domain-persistence/tenant-provisioning-aggregate.helper';
-import { createProvisioningIntent } from '../../domain-persistence/tenant-provisioning-intent.helper';
-import {
-  bootstrapOwnerHash,
-  deliverOwnerInvitation,
-  writeOwnerInvitation,
-} from '../../domain-persistence/tenant-provisioning-owner-invitation.helper';
+import { deliverOwnerInvitation } from '../../domain-persistence/tenant-provisioning-owner-invitation.helper';
 import { SetupType } from '../../organization/dto/initialize-org.dto';
 import { PrismaService } from '../../prisma/prisma.service';
 import type { ReleaseAuthorityDb } from '../../release-authority/testing/release-authority-pglite.fixtures';
-import { bootstrapFirstPlatformOperator } from './platform-operator-bootstrap.helper';
-import { roleGrantInvitationPorts } from './role-grant-invitation.ports';
 import {
   ownerRows,
-  providerSubject,
   signUp,
   startWholeChain,
 } from './testing/tenant-owner.spec-helper';
 
+import {
+  accept,
+  platformInvite,
+  provision,
+  PROVISIONING_ENV,
+  provisioningWorld,
+  sandboxPorts,
+  type ProvisioningWorld,
+} from './testing/provisioned-owner.spec-helper';
+
 jest.setTimeout(180_000);
 
-const ORIGIN = 'https://portal.example';
 const saved = { ...process.env };
 let db: ReleaseAuthorityDb;
 let prisma: PrismaService;
 let operator: string;
+let provisioning: ProvisioningWorld;
 
 beforeAll(async () => {
   jest.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined);
-  Object.assign(process.env, {
-    ENCRYPTION_KEY: 'test-only-key',
-    BFF_INVITATION_EXPIRY_SECONDS: '86400',
-    BFF_SETUP_LINK_SECONDS: '86400',
-    BFF_CEREMONY_ISSUE_LIMIT: '3',
-    BFF_CEREMONY_ISSUE_WINDOW_SECONDS: '3600',
-    BFF_CEREMONY_CLAIM_ATTEMPTS: '3',
-    BFF_VERIFICATION_LIMIT: '3',
-    BFF_VERIFICATION_WINDOW_SECONDS: '900',
+  Object.assign(process.env, PROVISIONING_ENV, {
     // Room for the refused sign-up's own connection beside the suite's.
     RELEASE_AUTHORITY_PGLITE_MAX_CONNECTIONS: '2',
   });
   db = await startWholeChain();
   prisma = db.prisma;
-  const person = await providerSubject(prisma);
-  await profileFor(person);
-  operator = person.id;
-  const boot = await bootstrapFirstPlatformOperator(prisma, {
-    principalId: operator,
-    reason: 'fixture operator',
-  });
-  expect(boot).toMatchObject({ ok: true });
+  provisioning = await provisioningWorld(prisma);
+  operator = provisioning.operator;
 });
 afterAll(async () => {
   await db.stop();
   process.env = saved;
   jest.restoreAllMocks();
 });
-
-/** The tenant-less profile the setup step creates before acceptance. */
-function profileFor(person: { id: string; email: string }) {
-  return prisma.profiles.create({
-    data: {
-      id: person.id,
-      email: person.email,
-      full_name: 'Fixture Person',
-      status: 'active',
-    },
-  });
-}
-
-function sandboxPorts(inApp = false): InvitationPolicyPorts {
-  return {
-    ...roleGrantInvitationPorts(prisma),
-    // Sandbox delivery: the existing port shape, no provider.
-    deliver: () => Promise.resolve('sent'),
-    ...(inApp ? { inApp: true } : {}),
-  };
-}
-
-/** Operator provisioning with the product's helpers, one transaction. */
-async function provision(ownerEmail: string) {
-  const intentId = randomUUID();
-  const now = new Date();
-  const dto: DomainPersistenceProvisionTenantDto = {
-    owner_contact_email: ownerEmail,
-    country_code: 'KE',
-    institution_type: 'secondary',
-    institution_name: `Provisioned ${intentId.slice(0, 8)}`,
-    legal_ack: true,
-    topology: 'STANDALONE',
-    intent_id: intentId,
-  };
-  const intent = await createProvisioningIntent(prisma, {
-    dto,
-    subjectHash: bootstrapOwnerHash(ownerEmail),
-    digest: 'a'.repeat(64),
-    operatorId: operator,
-    now,
-  });
-  const preset = await requireCountryPreset(prisma, 'KE');
-  const ports = sandboxPorts();
-  const written = await prisma.$transaction(async (tx) => {
-    const aggregate = await writeProvisioningAggregate(tx, {
-      intentRowId: intent.id,
-      intentId,
-      dto,
-      preset,
-    });
-    const [organizationId] = aggregate.organizationIds;
-    const invitation = await writeOwnerInvitation(tx, ports, {
-      tenantId: aggregate.tenantId,
-      organizationId,
-      operatorId: operator,
-      intentId,
-      contactEmail: ownerEmail,
-      now,
-      config: requireIdentityCeremonyConfig(),
-    });
-    return { tenantId: aggregate.tenantId, organizationId, invitation };
-  });
-  return written;
-}
-
-/** The operator's one-time link for an administrator of that leaf. */
-async function platformInvite(
-  target: { tenantId: string; organizationId: string },
-  email: string,
-): Promise<string> {
-  const issued = await issuePlatformAdministratorInvitation(
-    { prisma, ports: sandboxPorts(true), linkOrigin: ORIGIN },
-    { principalId: operator, impersonated: false, aal2: true },
-    target.tenantId,
-    {
-      intent_id: randomUUID(),
-      leaf_school_id: target.organizationId,
-      contact_email: email,
-    },
-  );
-  const link = 'setup_link' in issued ? String(issued.setup_link) : '';
-  return new URLSearchParams(new URL(link).hash.slice(1)).get('t') ?? '';
-}
-
-async function accept(token: string, email: string): Promise<string> {
-  const person = await providerSubject(prisma, email);
-  await profileFor(person);
-  await acceptIdentityInvitation(
-    { prisma, ports: sandboxPorts(), refusalFloorMs: 0 },
-    {
-      subjectId: person.id,
-      tenantId: null,
-      verifiedEmail: email,
-      now: new Date(),
-    },
-    { token, intent_id: randomUUID() },
-  );
-  return person.id;
-}
 
 const ownerEmail = () => `owner-${randomUUID()}@fixture.example`;
 
@@ -239,9 +118,9 @@ describe('FR-075 AS-R7-AC1sign-up records the founder', () => {
 describe('FR-075 AS-R7-AC2the bootstrap invitation records the owner', () => {
   it('accepting the bootstrap-owner invitation writes it', async () => {
     const email = ownerEmail();
-    const tenant = await provision(email);
+    const tenant = await provision(provisioning, email);
     await expect(ownerRows(prisma, tenant.tenantId)).resolves.toEqual([]);
-    const invitee = await accept(tenant.invitation.token, email);
+    const invitee = await accept(provisioning, tenant.invitation.token, email);
     await expect(ownerRows(prisma, tenant.tenantId)).resolves.toMatchObject([
       {
         owner_person_id: invitee,
@@ -253,11 +132,11 @@ describe('FR-075 AS-R7-AC2the bootstrap invitation records the owner', () => {
 
   it('writes it for the invitation reissued to the same contact', async () => {
     const email = ownerEmail();
-    const tenant = await provision(email);
+    const tenant = await provision(provisioning, email);
     // In-app delivery performs no effect, so the bootstrap row is withdrawn.
     await deliverOwnerInvitation(
       prisma,
-      sandboxPorts(true),
+      sandboxPorts(prisma, true),
       {
         tenantId: tenant.tenantId,
         organizationId: tenant.organizationId,
@@ -266,31 +145,41 @@ describe('FR-075 AS-R7-AC2the bootstrap invitation records the owner', () => {
       },
       tenant.invitation,
     );
-    await expect(accept(tenant.invitation.token, email)).rejects.toBeDefined();
-    const token = await platformInvite(tenant, email.toUpperCase());
-    const invitee = await accept(token, email);
+    await expect(
+      accept(provisioning, tenant.invitation.token, email),
+    ).rejects.toBeDefined();
+    const token = await platformInvite(
+      provisioning,
+      tenant,
+      email.toUpperCase(),
+    );
+    const invitee = await accept(provisioning, token, email);
     await expect(ownerRows(prisma, tenant.tenantId)).resolves.toMatchObject([
       { owner_person_id: invitee },
     ]);
   });
 
   it('writes none for an administrator invitation to another contact', async () => {
-    const tenant = await provision(ownerEmail());
+    const tenant = await provision(provisioning, ownerEmail());
     const other = ownerEmail();
-    await accept(await platformInvite(tenant, other), other);
+    await accept(
+      provisioning,
+      await platformInvite(provisioning, tenant, other),
+      other,
+    );
     await expect(ownerRows(prisma, tenant.tenantId)).resolves.toEqual([]);
   });
 
   it('leaves a tenant that already has a record as it is', async () => {
     const email = ownerEmail();
-    const tenant = await provision(email);
+    const tenant = await provision(provisioning, email);
     const former = randomUUID();
     // No product writer ends a record yet: the ended state is set here.
     await prisma.$executeRaw`
       INSERT INTO public.tenant_owner_records
         (tenant_id, owner_person_id, source, ended_at)
       VALUES (${tenant.tenantId}::uuid, ${former}::uuid, 'SELF_SIGNUP', now())`;
-    await accept(tenant.invitation.token, email);
+    await accept(provisioning, tenant.invitation.token, email);
     await expect(ownerRows(prisma, tenant.tenantId)).resolves.toMatchObject([
       { owner_person_id: former },
     ]);
@@ -298,7 +187,7 @@ describe('FR-075 AS-R7-AC2the bootstrap invitation records the owner', () => {
 
   it('writes none for a ceiling that is not the school administrator', async () => {
     const email = ownerEmail();
-    const tenant = await provision(email);
+    const tenant = await provision(provisioning, email);
     await prisma.$transaction((tx) =>
       recordBootstrapOwner(tx, {
         tenantId: tenant.tenantId,

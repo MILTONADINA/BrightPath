@@ -8,6 +8,7 @@ import { type ExecutionContext, type INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import { randomUUID } from 'node:crypto';
 import request from 'supertest';
+import { TermsService } from '../academic/terms.service';
 import { BrightPathValidationPipe } from '../common/validation/brightpath-validation.pipe';
 import { updateTermSafely } from '../academic/academic-term-write.helper';
 import { deleteTermSafely } from '../academic/academic-delete-guard';
@@ -182,22 +183,106 @@ describe('FR-003 a published calendar writes the term rows', () => {
     expect(await derived(yearId)).toEqual(rows);
   });
 
-  it('a later version updates the same rows and keeps a number it drops', async () => {
-    const yearId = await year('Y-supersede');
+  // BM-230 (PROVISIONAL): a year's derived terms are what its version says.
+  const long = { ...term(1, 'Opening term'), ends_on: '2030-05-01' };
+  const retired = async (yearId: string) =>
+    (
+      await prisma.terms.findMany({
+        where: { tenant_id: tenantId, academic_year_id: yearId },
+        orderBy: { number: 'asc' },
+        select: { retired_at: true },
+      })
+    ).map((r) => r.retired_at !== null);
+  const listed = async (yearId: string) =>
+    (await new TermsService(prisma).findAll(admin, yearId)).data.map(
+      (r) => r.number,
+    );
+
+  it('retires a dropped number that nothing references, and revives it', async () => {
+    const yearId = await year('Y-retire');
     const first = await publish(admin, yearId, [term(1), term(2)]);
     const before = await derived(yearId);
-    const second = await publish(
-      admin,
-      yearId,
-      [term(1, 'Opening term')],
-      first.versionId,
-    );
+    const second = await publish(admin, yearId, [long], first.versionId);
     expect(second.answer.status).toBeLessThan(300);
-    const after = await derived(yearId);
-    expect(after.map((r) => [r.id, r.name])).toEqual([
+    expect((await derived(yearId)).map((r) => [r.id, r.name])).toEqual([
       [before[0].id, 'Opening term'],
       [before[1].id, 'Term 2'],
     ]);
+    expect(await retired(yearId)).toEqual([false, true]);
+    expect(await listed(yearId)).toEqual([1]);
+    const third = await publish(
+      admin,
+      yearId,
+      [term(1), term(2)],
+      second.versionId,
+    );
+    expect(third.answer.status).toBeLessThan(300);
+    expect(await retired(yearId)).toEqual([false, false]);
+    expect((await derived(yearId))[1].id).toBe(before[1].id);
+  });
+
+  it.each(['timetables', 'exam_sessions'] as const)(
+    'refuses whole a publish that drops a number %s reference',
+    async (model) => {
+      const yearId = await year(`Y-used-${model}`);
+      const first = await publish(admin, yearId, [term(1), term(2)]);
+      const before = await derived(yearId);
+      const shared = {
+        tenant_id: tenantId,
+        organization_id: school,
+        academic_year_id: yearId,
+        term_id: before[1].id,
+        name: 'Uses term 2',
+      };
+      if (model === 'timetables')
+        await prisma.timetables.create({
+          data: { ...shared, type: 'class', effective_from: day('2030-04-05') },
+        });
+      else
+        await prisma.exam_sessions.create({
+          data: {
+            ...shared,
+            start_date: day('2030-04-05'),
+            end_date: day('2030-04-06'),
+            created_by: admin,
+          },
+        });
+      const { answer, versionId } = await publish(
+        admin,
+        yearId,
+        [long],
+        first.versionId,
+      );
+      expect([answer.status, answer.body.code]).toEqual([
+        409,
+        'ACADEMIC.TERM_IN_USE',
+      ]);
+      expect(answer.body.message).toContain('Term 2');
+      expect(await derived(yearId)).toEqual(before);
+      expect(await retired(yearId)).toEqual([false, false]);
+      expect(await status(versionId)).toBe('draft');
+    },
+  );
+
+  it('refuses dates that overlap an active term another writer holds in the year', async () => {
+    const yearId = await year('Y-kept');
+    await prisma.terms.create({
+      data: {
+        tenant_id: tenantId,
+        academic_year_id: yearId,
+        name: 'Kept term',
+        number: 7,
+        start_date: day('2030-02-01'),
+        end_date: day('2030-03-01'),
+        source_calendar_organization_id: randomUUID(),
+      },
+    });
+    const { answer } = await publish(admin, yearId, [term(1)]);
+    expect([answer.status, answer.body.code]).toEqual([
+      409,
+      'ACADEMIC.TERM_COLLISION',
+    ]);
+    expect(answer.body.message).toContain('"Kept term"');
   });
 
   it.each([

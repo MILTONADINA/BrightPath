@@ -2,6 +2,8 @@ import {
   BadRequestException,
   ForbiddenException,
   NotFoundException,
+  Param,
+  ParseUUIDPipe,
 } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import type { PrismaService } from '../prisma/prisma.service';
@@ -72,15 +74,28 @@ export function requireWriteLeaf(
   return organizationId;
 }
 
-/** 404 unless the department exists inside the caller's tenant and leaves. */
+/**
+ * 404 unless the department exists inside the caller's tenant and leaves;
+ * answers the department's school.
+ */
 export async function assertDepartmentInScope(
   prisma: Pick<PrismaService, 'departments'>,
   id: string,
   scope: DepartmentLeafScope,
-): Promise<void> {
+): Promise<string | null> {
   const row = await prisma.departments.findFirst({
     where: { id, ...departmentScopeWhere(scope) },
-    select: { id: true },
+    select: { id: true, organization_id: true },
   });
   if (!row) throw new NotFoundException('Department not found');
+  return row.organization_id;
 }
+
+/**
+ * The `:id` of a department route: a UUID, in one letter case past the edge,
+ * since the column that names a department in text is compared as written.
+ */
+export const DepartmentId = () =>
+  Param('id', ParseUUIDPipe, {
+    transform: (id: string): string => id.toLowerCase(),
+  });

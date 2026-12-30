@@ -113,6 +113,9 @@ describe('FR-008 conduct case list', () => {
     ).toEqual({
       tenant_id: TENANT,
       principal_id: PRINCIPAL,
+      organization_id: { in: [SCHOOL_A] },
+      withdrawals: { none: {} },
+      OR: [{ expires_at: null }, { expires_at: { gt: NOW } }],
     });
   });
 

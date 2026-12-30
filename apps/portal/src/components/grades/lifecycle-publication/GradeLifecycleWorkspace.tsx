@@ -116,8 +116,8 @@ export function GradeLifecycleWorkspace({ assessmentId, appealStageEnabled, lear
             />
           ) : (
             <Alert severity="info">
-              Choose a learner from the Published tab or enter a learner id to see the version
-              history, including approved versions waiting for publication.
+              Choose a learner from the Published tab to see the version history. Approved grades
+              that are not published yet are listed under Awaiting publication.
             </Alert>
           )}
         </Box>

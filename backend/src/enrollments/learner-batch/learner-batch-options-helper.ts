@@ -44,6 +44,7 @@ export async function readLearnerBatchOptions(
         tenant_id: actor.tenantId,
         classes: school,
         is_active: true,
+        source_cohort_key: null,
         ...(query.academic_year_id
           ? {
               OR: [

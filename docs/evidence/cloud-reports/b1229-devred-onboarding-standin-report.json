@@ -1,0 +1,46 @@
+{
+  "verdict": "DONE",
+  "brief": "docs/evidence/cloud-tasks/lead-b1229-devred-onboarding-standin.md",
+  "base": "b8d7ce5c5bdb97b6cbe06703f455d4317c5b8222",
+  "head": "1d07b38791a6f2887bf1c54cbd462ba950f82e45 (the fix; this report is the commit after it)",
+  "cause": "4f854beac7 (INV-AUTHZ-356) made a school join read its profile row FOR UPDATE and fall back to auth.users, refusing with 403 'platform account' when neither answers. The spec's stand-in $queryRaw answered [] to both reads. Test double only; no product defect found.",
+  "history_checked": {
+    "4f854beac7": "ancestor of dev; adds the lock and the refusal",
+    "8044e4dd7d": "ancestor of dev; the BM-154 product fix. It does not touch the stand-in",
+    "2d7a94f7e8": "the BM-154 test commit that created the stand-in (the brief names 8044e4dd7d for it)"
+  },
+  "spec_map": [
+    {
+      "criterion": "reproduce on dev, then the stand-in answers the profile FOR UPDATE read with the row it holds",
+      "clause": "INV-AUTHZ-356 (existing, unchanged)",
+      "test": "backend/src/onboarding/onboarding-state-adoption.http.spec.ts: 'POST /organization/initialize succeeds and takes the saved row' and 'POST /organization/initialize (resume) takes nothing'",
+      "red": "Tests: 2 failed, 15 passed, 17 total (expected 201, got 403; expected 409, got 403)",
+      "green": "Tests: 17 passed, 17 total",
+      "code": "backend/src/onboarding/onboarding-state-adoption.spec-helper.ts:262"
+    }
+  ],
+  "onboarding_folder": {
+    "command": "pnpm --filter backend exec jest src/onboarding/ --maxWorkers=2",
+    "base": "Test Suites: 1 failed, 51 passed, 52 total; Tests: 2 failed, 396 passed, 398 total",
+    "head": "Test Suites: 52 passed, 52 total; Tests: 398 passed, 398 total"
+  },
+  "checks": {
+    "backend_tsc": "exit 0, no output",
+    "eslint_and_prettier_changed_file": "clean",
+    "unbounded_queries": "PASS: 8607 backend files, 1776 findMany calls, zero unbounded",
+    "god_files": "PASS: 8340 source files scanned with four per-tree floors",
+    "gate_36": "PASS: 673 Flutter test files — 0 orphans",
+    "gate_43": "PASS",
+    "gate_44": "PASS; PASS: 34 cross-surface source-proof selftest cases, then PASS"
+  },
+  "changed_assertions": [],
+  "commits": ["1d07b38791a6f2887bf1c54cbd462ba950f82e45"],
+  "design_choices": [
+    "The stand-in looks the profile up by the id bound in the query and answers [] when it holds none, so the auth.users fallback still refuses as before",
+    "Cut from dev, as the brief's box says, not from the rules' b85 base"
+  ],
+  "owner_must_add": [],
+  "not_done": [
+    "dev moved to 85449e03ae during the run; not merged (rules: a join is a separate step). b8d7ce5c5b..85449e03ae shows no change under backend/src/onboarding, organization or auth/role-grants"
+  ]
+}

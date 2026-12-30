@@ -45,6 +45,7 @@ async function rejectOverlap(
     where: {
       academic_year_id: yearId,
       tenant_id: tenantId,
+      retired_at: null,
       ...(excludeId ? { id: { not: excludeId } } : {}),
       AND: [{ start_date: { lte: end } }, { end_date: { gte: start } }],
     },

@@ -19,6 +19,7 @@ import {
   UX_OPERATION_GRANTS,
   UX_RELEASE_CATALOGUE,
 } from './release-catalogue.port';
+import { PrismaTenantOwnerRecords } from '../auth/role-grants/tenant-owner-records.store';
 import {
   uxOperationGrantsFor,
   uxReleaseCatalogueFor,
@@ -47,12 +48,14 @@ import {
       inject: [ReleaseAuthorityProfileReader, RELEASE_ADMISSION_SET],
       useFactory: uxReleaseCatalogueFor,
     },
+    PrismaTenantOwnerRecords,
     {
       provide: UX_OPERATION_GRANTS,
       inject: [
         PrismaService,
         ReleaseAuthorityProfileReader,
         RELEASE_ADMISSION_SET,
+        PrismaTenantOwnerRecords,
       ],
       useFactory: uxOperationGrantsFor,
     },

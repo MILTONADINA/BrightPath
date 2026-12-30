@@ -1,5 +1,5 @@
 import { PrismaService } from '../prisma/prisma.service';
-import { taughtByStaff } from '../common/student-taught-by-staff.helper';
+import { taughtByStaffWithMembers } from '../common/student-taught-by-staff.helper';
 
 /**
  * The ONE teaching-relationship check (ADR-006 relationship grant): the actor
@@ -25,14 +25,21 @@ export async function teacherTeachesStudent(
     select: { id: true },
   });
   if (!teacher) return false;
-  // ONE query, the same predicate the lists use (`taughtByStaff`): the student
-  // is enrolled in the CURRENT year in ANY section the teacher is class teacher
-  // of or holds a timetable assignment in. No page loop, no per-row query.
+  // The same predicate the lists use (`taughtByStaffWithMembers`): enrolled in
+  // the CURRENT year, or placed there by a membership, in ANY section the
+  // teacher holds. No page loop, no per-row query.
+  const taughtWhere = await taughtByStaffWithMembers(
+    prisma,
+    tenantId,
+    teacher.id,
+    organizationId,
+    [studentId],
+  );
   const taught = await prisma.students.findFirst({
     where: {
       id: studentId,
       tenant_id: tenantId,
-      ...taughtByStaff(tenantId, teacher.id, organizationId),
+      ...taughtWhere,
     },
     select: { id: true },
   });

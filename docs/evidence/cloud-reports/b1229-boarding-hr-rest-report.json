@@ -1,6 +1,6 @@
 {
  "verdict": "PARTIAL",
- "head": "8b3927d63f",
+ "head": "c4d0711c79",
  "branch": "feature/cloud-b1229-b3-boarding-hr-rest",
  "base": "origin/feature/cloud-b1229-b3-boarding-hr-screens 3e964727f7, with origin/dev a562202298 merged (6e371e3917)",
  "built": [
@@ -14,7 +14,7 @@
    "criterion": "AS-BA-AC11",
    "test": "boarding/assignment-routes.repo-contract.test.ts (grant-only holder, real RolesGuard); boarding/assignment-http.spec.ts (release refusal)",
    "red": "Expected: 200 Received: 404",
-   "green": "35 passed; 160 passed",
+   "green": "35 passed; 160 passed; with the school or the deleted_at predicate removed, both picker cases fail (2 failed, 33 passed)",
    "code": "backend/src/boarding/assignment-staff-options.helper.ts"
   },
   {
@@ -33,8 +33,8 @@
   },
   {
    "criterion": "AS-BA-AC13",
-   "test": "identity/identity-FR-018-FR-009-guardian-self-view.spec.ts",
-   "red": "not observed: code and test were written together",
+   "test": "identity/identity-FR-018-FR-009-guardian-self-view.spec.ts; apps/portal/src/tests/pages/parent/DietLimitsPage.test.tsx (name and fallback)",
+   "red": "observed after the code, by dropping the learner_name line: 1 failed, 23 passed",
    "green": "src/identity 833 of 834 (the one red is on the base)",
    "code": "backend/src/identity/learner-relationship-self-view.helper.ts"
   },
@@ -44,6 +44,13 @@
    "red": "2 failed (2)",
    "green": "2 passed (2)",
    "code": "apps/portal/src/lib/api/duty-assignments.ts"
+  },
+  {
+   "criterion": "AS-BA-AC12 school boundary",
+   "test": "boarding/assignment-names.helper.spec.ts",
+   "red": "school predicate removed: 1 failed, 1 passed",
+   "green": "2 passed",
+   "code": "backend/src/boarding/assignment-names.helper.ts"
   }
  ],
  "outside_lane": [
@@ -55,14 +62,20 @@
   "J122_J123_dormitory_picker": "The staff list is served to any named approver, but the screen's Dormitory picker reads GET /boarding/dormitories, which admits only the boarding welfare read roles. A named approver outside those roles sees 'Could not load' there and cannot yet issue (read from code, not run).",
   "J164_employment_access": "A named approver without employment read still cannot load the employment picker; no new approver-admitted employment read was added (the brief grants the picker list for J122 and J123 only).",
   "J164_subject_picker": "Existing defect, not fixed: the screen offers /academic/subjects ids for kind=subject, but the server expects a subject_assignments id, so a subject assignment from the screen is refused HR_ASSIGNMENT_TARGET_NOT_AVAILABLE (read from code). It needs a subject-assignment list the approver may read.",
-  "admitting_case": "The two staff-options routes are proven with grant-only people in the assignment repo-contract test (not through the global release guards). GET /hr/employments names are proven at the service, not through the route. No screen was run in a browser."
+  "admitting_case": "The two staff-options routes are proven with grant-only people in the assignment repo-contract test (not through the global release guards). GET /hr/employments names are proven at the service, not through the route. No screen was run in a browser.",
+  "menu": "Carried from the base report: no capability-gated sidebar or command entry for these screens; /me/capabilities emits nothing for a school-named approver, a diet-limit guardian or the variant acts.",
+  "J125": "Carried from the base report: not merged; needs its own join. Not in this brief.",
+  "inherited_reds": "Dev files, unchanged here: a:48 import closure (guardian-routes.census.ts), which also blocks the freshness gate; FR-007 pinned ids and rows 15-22 block; identity FR-025."
  },
  "join_steps": [
   "add boarding.welfare_assignments.staff_options and boarding.placement_assignments.staff_options to the read list of common/separation-of-duty.census.spec.ts (G1.6)",
   "add the two staff-options bindings to the G3.3 rows: proveAssignmentApprover accepts handler names decide and list only; add staffOptions",
   "node scripts/census-pins.mjs --write (G5.5, G3.3 pins) and the production-mode admission census matrix",
   "regenerate both Dart clients (stale for the two routes, staff_name, target_name, learner_name); not run by order",
-  "node scripts/check-wire-contract-roundtrip.mjs --update and --write"
+  "node scripts/check-wire-contract-roundtrip.mjs --update and --write",
+  "production-mode admission census matrix and its canonical-mount copy are stale: an update run in a throwaway worktree passed 3 of 3, and showed boarding.welfare_assignments.staff_options as BFF_SESSION ADMITTED 200 (test manifest) and BEARER REFUSED 503, both CONFORMANT or DESIGNED; not committed",
+  "carried from the base report: add the assignment controllers and the diet-limit controller to the G3.3 decider mapping; crypto inventory",
+  "python3 scripts/masterpiece/reachability.py (44 files to add, from this branch and its base); not committed"
  ],
  "checks": {
   "backend_tsc": "0 errors",
@@ -71,16 +84,17 @@
   "god_files": "PASS: 8429 source files scanned with four per-tree floors",
   "jest_whole_folders_head": "boarding 97/97 suites 1019 passed; staff 265/265, 1989; enrollments 75/75, 895; release-catalogue 2 failed of 608; identity 1 failed of 834; auth 6 failed of 5783; approver-grants 1 failed of 323; common 28 failed of 10474; production-mode census 1 failed of 3; repo-contract (release-catalogue, boarding, staff, identity) 182 passed",
   "jest_base_6e371e3917": "same failing test names in release-catalogue, identity, auth, approver-grants, common and the census (boarding 1017 and staff 1987 passed). Inside two already-red census tests (G1.6, G3.3 enumeration) this build adds its two new ids: see join_steps",
-  "portal_vitest": "tests/pages/parent, tests/lib/api, tests/components/duty-assignments: 221 files, 3584 passed; packages/shared: 25 passed",
-  "persistence_contract": "exit 1: NEW findings on platform_* tables, which come from dev migrations; this build adds no migration or table",
-  "migration_rls": "output lists platform_* tables from dev; this build adds none",
-  "restore_notes": "FAIL: 292 notes, 20 problems; no migration added here; not compared with a base run",
-  "release_catalogue_check": "17 failures (unmapped platform pricing and conduct routes); none is a route of this build; not compared with a base run",
+  "portal_vitest": "tests/pages/parent, tests/lib/api, tests/components/duty-assignments, lib/api/identity: 223 files, 3591 passed; on 6e371e3917 (without the two new files): 221 files, 3587 passed",
+  "persistence_contract": "exit 1; output identical to a run on 6e371e3917, and no NEW line outside platform_* (dev tables). This branch's assignment, employment and diet-limit tables have none.",
+  "migration_rls": "FAIL, output identical to the run on 6e371e3917; no violation line outside platform_*",
+  "restore_notes": "FAIL, 20 problems, identical to the run on 6e371e3917; no problem names one of this branch's eight migrations",
+  "release_catalogue_check": "17 failures, the same as on 6e371e3917; the only difference is entries 256 to 258",
   "wire_contract": "FAIL: floors, platform_school_offers.amount_minor (dev), hr_staff_assignments effective_from/to (base branch)",
   "gate_36": "PASS",
   "gate_43": "applied-schema deps: 0 unapplied; PASS",
-  "gate_44": "behavioural proofs PASS; cross-surface FAIL: boarding/placement-route-scope.repo-contract.test.ts 1 > 0, a base-branch file this build did not change",
-  "portal_release_calls": "inventory rewritten and CURRENT; exit 1 on 4647 retained findings"
+  "gate_44": "behavioural proofs PASS; cross-surface PASS after c4d0711c79 added the CLASS marker to the base branch's controller sweep in placement-route-scope.repo-contract.test.ts",
+  "portal_release_calls": "inventory rewritten and CURRENT; exit 1 on 4647 retained findings",
+  "final_head_c4d0711c79": "backend tsc 0 errors; portal typecheck 0 errors; both subgates PASS. The whole-folder jest counts were taken before c4d0711c79, which changes only tests; its new tests were run alone."
  },
  "changed_assertions": [],
  "changed_existing_tests": [
@@ -97,6 +111,15 @@
   "QUESTION: may a named approver also read the school's dormitory names (and for J164 the employment, department, class and subject-assignment lists), so the duty screens work without an admin, principal or deputy role? Default taken: no, only the staff list.",
   "QUESTION: which id should open /platform-admin/schema-variants for a grant-only operator, and who updates the exact binding list in FR-010?",
   "QUESTION: who builds the published institution type list on the variant form: b3-schema-variant-screens?",
-  "PROVISIONAL: learner_name is returned only where the guardian purpose is live; a name with no record falls back to the staff number."
- ]
+  "PROVISIONAL: learner_name is returned only where the guardian purpose is live; a name with no record falls back to the staff number.",
+  "PROVISIONAL: learner_name uses preferred_name before first_name; no existing parent screen was found that shows preferred_name, so the owner or CTO should confirm."
+ ],
+ "openapi_export": "pnpm exec nest build (tsconfig.build.json), then node dist/main with SWAGGER_EXPORT and the freshness script's placeholder environment. check-openapi-freshness.mjs itself exits 1 before comparing; last line: TS2304 Cannot find name 'jest' (src/common/testing/app-module-routes.spec-helper.ts:69), 'Found 2 error(s).' The importer is auth/role-grants/guardian-routes.census.ts, unchanged from dev (a:48 test red on the base too). Freshness is therefore not gate-verified.",
+ "six_points": {
+  "J122": "1 yes (real route, real RolesGuard; the screen test mocks the API). 2 yes. 3 none asked: no capability id. 4 nomination written by the issuer service; the role grants are seeded by the test. 5 links from mounted screens, not capability gated. 6 no for a named approver outside the welfare read roles (dormitory picker).",
+  "J123": "same as J122",
+  "J164": "1 yes for history; employment list name proven at the service only. 2 yes for history. 3 none asked. 4 as J122. 5 linked from Staff. 6 no without employment read; subject kind cannot be issued from the screen.",
+  "J090": "1 service test and screen test with mocks, no real route run for the name. 2 not re-proven. 3 none asked. 4 not examined. 5 linked from the parent dashboard (base branch). 6 not examined.",
+  "J126": "nothing built here"
+ }
 }

@@ -1,0 +1,75 @@
+{
+  "verdict": "FIX",
+  "head": "c398a6221239f0535c0475aaddbe258b836831b9",
+  "verdict_reason": "No tenant, school, sign-in or permission bypass was found and the spec tests pass. Two MEDIUM items of the repaired verdict are still open, both named by the repair itself (PARTIAL). One of them can be closed inside the lane.",
+  "criteria": [
+    "Verdict F1 (impersonated labelled caller) CLOSED: backend/src/attendance/teacher-grant-read.guard.ts:45; specs attendance-markable-classes.teacher-grant.spec.ts:251 and assessment-by-id.teacher-grant.spec.ts:179 pass.",
+    "Verdict F2 (role refusal and its code kept) CLOSED: backend/src/attendance/teacher-grant-read.guard.ts:55; the http spec asserts OPERATION.NOT_PERMITTED.",
+    "Verdict F3 (event feed and markable-classes uncatalogued) OPEN: neither operation id is in backend/src/release-catalogue/release-catalogue.entries.ts; a release-restricted runtime does not serve them. Honestly claimed as left.",
+    "Verdict F4 (join list omitted generators) CLOSED on the report: docs/evidence/cloud-teacher-grant-reads-fix1-report.json owner_must_add. The generators were not re-run here.",
+    "Verdict F5 and F9 (tenant and school predicates) CLOSED: backend/src/attendance/attendance-markable-classes.service.ts:134-136; markable spec 35/35. No mutants run.",
+    "Verdict F6 (departed staff record) CLOSED: backend/src/attendance/attendance-grant-cohort.helper.ts:135.",
+    "Verdict F7 (assessment with no subject) CLOSED: backend/src/assessments/assessment-teacher-grant-read.helper.ts:67-72; by-id spec 27/27.",
+    "Verdict F8 and F10 (event school scope; label wins over grant) CLOSED: backend/src/events/event-feed-teacher-grant.helper.ts; event spec 21/21.",
+    "Verdict F11 (joiner pins, baseline, generated catalogue) OPEN by design (LOW). Those checks were not re-run here.",
+    "Verdict F12 (casts, unbounded reads) CLOSED: keyset pages of 100 in attendance-grant-cohort.helper.ts; a grep of the piece specs for skip, only, casts and suppressions is empty; unbounded-queries passes.",
+    "Verdict follow-up, real-route admitting cases: CLOSED for route guards: backend/src/attendance/teacher-grant-reads.http.spec.ts:97-102 with teacher-grant-read-app.spec-helper.ts; only SupabaseGuard is stubbed and access_grants is the only admitting row. No AppModule APP_GUARD runs, over an in-memory store.",
+    "Verdict follow-up, list-A catalogue row: OPEN, see findings.",
+    "Round-2 claim 'no product code changed': true; 7900b56c57 and a74185846b change specs, a spec helper and one spec file under features/.",
+    "Round-2 claim 'one merge conflict': true; git merge-tree is clean for 156b2ad4d6 and f68fb756e0, and 46ef33eb44 conflicted in release-catalogue.entries.ts, both sides kept.",
+    "Round-2 changed assertions (ended assignment no longer listed): agree with dev commit 7abd99b18f; not a weakening.",
+    "Round-2 spec counts, tsc and the two check lines: reproduced.",
+    "Boundaries: no cross-tenant or cross-school path found. By-id predicates tenant and granted school at assessment-teacher-grant-read.helper.ts:45-56; soft-deleted assessments are excluded by the delegate proxy (assessment-soft-delete.proxy.ts); class list predicates tenant and school at attendance-markable-classes.service.ts:134-135.",
+    "Permission and sign-in against dev: not weaker for labelled callers (RolesGuard decides first, teacher-grant-read.guard.ts:45). Liveness is a 401 and is rethrown. A supplied-tenant mismatch is refused again by SchoolCapabilityGuard. Grant use under impersonation is refused (events.controller.ts:49, event-feed-teacher-grant.helper.ts:43). Statistics and grades of an assessment stay label-only."
+  ],
+  "six_point_bar": {
+    "items": "GET /attendance/markable-classes, GET /assessments/:id, GET /events",
+    "1_real_route": "holds for all three, route guards only",
+    "2_stored_holder_admitted": "holds for all three, in-memory store, no global guard",
+    "3_screen_capability_ids": "does not apply: no screen",
+    "4_record_written_by_product_routes": "not shown for all three: the grant row is seeded; a product writer exists (backend/src/auth/role-grants/role-grant-issue.helper.ts:123) but no test drives it",
+    "5_way_in": "does not apply: no screen",
+    "6_record_producible_by_chain": "not shown for all three, as point 4"
+  },
+  "findings": [
+    {
+      "severity": "MEDIUM",
+      "title": "A PROVISIONAL catalogue row cites a list-A requirement",
+      "file": "backend/src/release-catalogue/release-catalogue.entries.ts",
+      "line": 6138,
+      "what": "assessments.assessment.read is marked PROVISIONAL (features/feature-01-academic-publication.md FR-004) and cites BP-GRADE-DRAFT-001, which is on list A (backend/src/auth/role-grants/first-school-role.catalogue.ts:61). The hosted build allowlist takes every list-A row (backend/scripts/hosted-release-root.cjs:62-72); a signed manifest is still needed to serve it. The rules require a provisional row to cite a pending-registration id, and the default taken (keep) is not the one that admits nobody.",
+      "repair": "Either the owner confirms the citation and the PROVISIONAL mark is removed, or the row and its fragment are dropped until then, with release-catalogue-rows-grade-writes.spec.ts:143 (ALSO_OWNED) and release-catalogue-teacher-grant-reads.spec.ts restored to match. Dropping it keeps the by-id read refused in a release-restricted runtime, as the other two reads are."
+    },
+    {
+      "severity": "MEDIUM",
+      "title": "F3 still open: events.feed.read and attendance.markable_classes.read are uncatalogued",
+      "file": "backend/src/release-catalogue/fragments/teacher-grant-reads.entries.ts",
+      "line": 10,
+      "what": "Needs a generated contract change and a requirement row (owner or joiner). A builder round in this lane cannot close it."
+    }
+  ],
+  "follow_ups": [
+    "LOW: the by-id grant path scopes the school by the class (assessment-teacher-grant-read.helper.ts:49-54), while the draft cohort read scopes legacy rows by assessments.organization_id (academic-publication/grade-target.helper.ts:70-76). A legacy row with no organization_id is readable by id but not gradable.",
+    "LOW: the admitting cases seed the grant; drive the role-grant issue route once to show points 4 and 6.",
+    "LOW: run the three routes once under the AppModule global guards.",
+    "LOW: F10 owner question stays at the narrower default."
+  ],
+  "spec_tests": {
+    "teacher-grant-reads.http.spec.ts": "Tests: 11 passed, 11 total",
+    "attendance-markable-classes.teacher-grant.spec.ts": "Tests: 35 passed, 35 total",
+    "assessment-by-id.teacher-grant.spec.ts": "Tests: 27 passed, 27 total",
+    "event-feed.teacher-grant.spec.ts": "Tests: 21 passed, 21 total",
+    "release-catalogue-teacher-grant-reads.spec.ts": "Tests: 3 passed, 3 total",
+    "release-catalogue-rows-grade-writes.spec.ts": "Tests: 17 passed, 17 total"
+  },
+  "checks": {
+    "tsc_backend": "exit 0",
+    "unbounded_queries": "PASS: 8515 backend files, 1752 findMany calls, zero unbounded",
+    "god_files": "PASS: 8326 source files scanned with four per-tree floors"
+  },
+  "not_done": [
+    "Current dev (f6c29506a5) is ahead of the merged dev head 608fe21afb; not merged or tested, per the brief.",
+    "No mutants, gate sections, whole suites, F11 joiner checks or release-root tests.",
+    "No Docker, PostgreSQL, live or hosted journey."
+  ]
+}

@@ -98,7 +98,7 @@ export function AssignedAssessmentPicker({ organizationId, selectedId, onPick }:
     return <CircularProgress size={24} aria-label="Loading your assignments" />;
   }
   const pairs = assignmentPairs(assignments.items);
-  if (pairs.length === 0) {
+  if (pairs.length === 0 && !assignments.hasNextPage) {
     return <Typography>You have no assigned subject and class.</Typography>;
   }
   const periods = [

@@ -44,9 +44,9 @@ import { buildNavigationItems } from '@/hooks/useRoleNavigation/useRoleNavigatio
 import { ADMISSIONS_PATHS } from '@/pages/admissions/components/ApplicationNav.helpers';
 import { admissionsRoutes, ADMISSIONS_ROUTE_ROOT } from '@/routes/admissions.routes';
 import { emittable } from '@/tests/support/capability-stand-in';
-import type { CapabilityProjection } from './capabilityProjection.types';
-import { routeAdmittedByGrant } from './grantRouting';
-import { NAV_OPERATION_BINDINGS } from './navOperationBindings';
+import type { CapabilityProjection } from '@/components/navigation/capability-projection/capabilityProjection.types';
+import { routeAdmittedByGrant } from '@/components/navigation/capability-projection/grantRouting';
+import { NAV_OPERATION_BINDINGS } from '@/components/navigation/capability-projection/navOperationBindings';
 
 const NOW = 10_000;
 const isAdmissions = (href: string) =>

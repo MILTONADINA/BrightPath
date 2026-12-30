@@ -33,6 +33,7 @@ import {
   TenancyLifecycleSlugClaimResponseDto,
   TenancyLifecycleSlugTransitionDto,
 } from './dto/slug-claim.dto';
+import { AdmitsRecordedTenantOwner } from '../../auth/role-grants/recorded-owner-route.helper';
 
 /**
  * BP-TENANT-SLUG-CLAIM-001 (feature 36 FR-024). `/platform` is a namespace
@@ -51,6 +52,7 @@ import {
 @Controller('platform/tenants/:tenantId/slug-claims')
 @UseGuards(SupabaseGuard, RolesGuard)
 @Roles(UserRole.OWNER)
+@AdmitsRecordedTenantOwner()
 export class SlugClaimController {
   constructor(
     private readonly authority: TenancyLifecycleAuthority,

@@ -13,6 +13,7 @@
 import type { User } from '@supabase/supabase-js';
 import { backendApi } from '../backendApi';
 import { readUserData, type UserDataReadOptions } from '@/lib/auth/user-data-reads';
+import { profileOrNoProfile } from '@/lib/auth/no-profile';
 import { GENERIC_LOGIN_FAILURE } from '../../auth/primary-auth-errors';
 import { AUTH_OPERATION_DISABLED } from '../../auth/authService';
 import {
@@ -48,7 +49,13 @@ export async function fetchUserProfile(userId: string, readOptions: UserDataRead
     // INV-TRUTH-001: a rejected profile read is not "no profile". Propagate it
     // so onboarding callers cannot route an existing user to signup.
     // Concurrent readers (AuthContext, onboarding checks) share one request.
-    const read = async () => (await backendApi.get('/users/me/profile')).data;
+    // Only the named no-profile answer is null (feature 21 OP-4).
+    const read = () =>
+        profileOrNoProfile(async () => {
+            // Called with no expected type, so the data keeps the client's own type.
+            const response = await backendApi.get('/users/me/profile');
+            return response;
+        });
     return readUserData('profile', read, { ...readOptions, subject: userId });
 }
 

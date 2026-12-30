@@ -32,6 +32,7 @@
  */
 import { currentWebSessionPrincipal } from "@/lib/api/auth/web-session";
 import { backendApi } from "@/lib/api/backendApi";
+import { profileOrNoProfile } from "@/lib/auth/no-profile";
 import { retryOnceWhenThrottled } from "@/lib/api/throttle-retry";
 import { resetSessionRoles, readSessionRoles } from "@/lib/auth/session-roles";
 
@@ -152,7 +153,7 @@ export async function fetchUserRoles(userId?: string): Promise<string[]> {
 export function readOwnProfile<T>(options: UserDataReadOptions = {}): Promise<T | null> {
   return readUserData(
     "profile",
-    async () => (await backendApi.get<T | null>("/users/me/profile")).data,
+    () => profileOrNoProfile(() => backendApi.get<T | null>("/users/me/profile")),
     options,
   );
 }

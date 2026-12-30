@@ -21,6 +21,7 @@ import {
 } from './dto/staff-transfer.dto';
 import { StaffTransferService } from './staff-transfer.service';
 import { TenancyLifecycleAuthority } from './tenancy-lifecycle-authority.port';
+import { AdmitsRecordedTenantOwner } from '../auth/role-grants/recorded-owner-route.helper';
 
 /**
  * BP-STAFF-SCHOOL-TRANSFER-001 (feature 36 FR-017): transfer staff between
@@ -41,6 +42,7 @@ import { TenancyLifecycleAuthority } from './tenancy-lifecycle-authority.port';
 @Controller('organization/staff-transfers')
 @UseGuards(SupabaseGuard, RolesGuard)
 @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.OWNER, UserRole.ORG_ADMIN)
+@AdmitsRecordedTenantOwner()
 export class StaffTransferController {
   constructor(
     private readonly authority: TenancyLifecycleAuthority,

@@ -31,6 +31,7 @@ import {
 } from './dto/school-archive.dto';
 import { SchoolArchiveService } from './school-archive.service';
 import { TenancyLifecycleAuthority } from './tenancy-lifecycle-authority.port';
+import { AdmitsRecordedTenantOwner } from '../auth/role-grants/recorded-owner-route.helper';
 
 /**
  * BP-SCHOOL-ARCHIVE-001 (feature 36 FR-013): archive a leaf school in the
@@ -48,6 +49,7 @@ import { TenancyLifecycleAuthority } from './tenancy-lifecycle-authority.port';
 @Controller('organization/schools')
 @UseGuards(SupabaseGuard, RolesGuard)
 @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.OWNER, UserRole.ORG_ADMIN)
+@AdmitsRecordedTenantOwner()
 export class SchoolArchiveController {
   constructor(
     private readonly authority: TenancyLifecycleAuthority,

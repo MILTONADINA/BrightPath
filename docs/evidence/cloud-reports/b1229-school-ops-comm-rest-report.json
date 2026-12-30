@@ -1,15 +1,15 @@
 {
   "verdict": "PARTIAL",
-  "head": "7dc2f3ffa0 (code head; the report commit follows it and also rewords one feature 09 note)",
+  "head": "47e9e8b1f9 (code head; the report commit follows it)",
   "branch": "feature/cloud-b1229-b3-school-ops-comm-rest",
   "base": "origin/feature/cloud-b1229-b3-school-ops-comm b7b1f762a2, plain merge of origin/dev a562202298 (merge 27253f470d)",
   "built": [
     "P5-38: export grants are stored named school grants. Actor (impersonation refused, second factor from the session), per school and purpose visibility predicate, route grant door, and re-authorization at request, generation, issue, retrieval and proxy read. 10 ids for administrative report and data-subject portability, second factor required, PROVISIONAL. Every purpose stays disabled (policy, store and issuer bindings unchanged).",
-    "P5-36: SMS, WhatsApp and push practice stand-ins with their settings SMS_PRACTICE_ADAPTER, WHATSAPP_PRACTICE_ADAPTER, PUSH_PRACTICE_ADAPTER. Off unless the runtime is not release restricted and the setting is exactly true. None reports a send, acceptance or delivery."
+    "P5-36: SMS, WhatsApp and push practice stand-ins with their settings SMS_PRACTICE_ADAPTER, WHATSAPP_PRACTICE_ADAPTER, PUSH_PRACTICE_ADAPTER. Off unless the runtime is not release restricted and the setting is exactly true. They are labelled refusals: no send can be practised to a successful recorded outcome."
   ],
   "missing": {
     "P5-36": [
-      "No menu entry and no initiation screen for /finance/payment-operations: the b2 report records that binding finance.operation.read fails five pinned portal tests. Not retried; no portal file changed.",
+      "No menu entry and no initiation screen for /finance/payment-operations. Retried on this head: adding the binding to navOperationBindings.ts gave 6 failed, 112 passed across the FR-010, capability-id census and release-navigation specs (FR-010.prototypeModulesAbsent reviewed list; FR-010.everyBoundScreenEntry list order and entry; portal-capability-id-census: finance.operation.read is not an emittable id in its stand-in, three tests). Binding reverted; no portal change and no pin edited.",
       "No product route writes provider_operation_decisions, so admission of any messaging or payment provider cannot be recorded",
       "Live SMS, WhatsApp, push and payment providers: need a contracted service, credentials and an owner decision",
       "The durable SMS outbox is not drained by the stand-in (queued rows are left as they are)",
@@ -40,6 +40,14 @@
       "red": "Tests: 8 failed, 6 passed, 14 total (run against stubs that always answer off)",
       "green": "Tests: 14 passed, 14 total",
       "code": "backend/src/communication/channel-practice.helper.ts"
+    },
+    {
+      "criterion": "P5-36: WhatsApp stays refused even if a bound adapter resolves",
+      "clause": "feature 09 FR-021",
+      "test": "backend/src/communication/communication-paid-dispatch-governance.helper.spec.ts",
+      "red": "Tests: 1 failed, 27 passed, 28 total",
+      "green": "Tests: 28 passed, 28 total",
+      "code": "backend/src/communication/communication-paid-dispatch-governance.helper.ts"
     }
   ],
   "changed_assertions": [
@@ -52,14 +60,15 @@
   "whole_folders": {
     "compared_with": "a fresh worktree of the merge 27253f470d; failing test names identical in each folder run on both",
     "src/export": "head 50 suites, 567 passed; base 49 suites, 553 passed",
-    "src/notifications": "head 467 passed; base 467 passed",
-    "src/communication": "head 2 failed suites, 7 failed, 2387 passed; base 2, 7, 2373",
+    "src/notifications": "with storage/sec-100-signed-url-policy.spec.ts: 33 suites, 481 passed",
+    "src/communication": "head 2 failed suites, 7 failed, 2388 passed; base 2, 7, 2373",
     "src/auth": "head and base: 5 failed, 6300 passed",
     "src/common": "head and base: 23 failed, 10435 passed",
     "src/release-catalogue": "head and base: 2 failed, 606 passed",
     "src/school-capability-grants": "head and base: 1 failed, 15 passed",
     "production-mode-admission-census.spec.ts": "3 passed",
-    "note": "folders were run before the last one-line feature 09 wording change"
+    "note": "src/export, src/notifications and src/communication rerun on 47e9e8b1f9. src/auth, src/common, src/release-catalogue, src/school-capability-grants and the single specs ran before the last two communication-only commits.",
+    "single_specs_importing_shared_files": "14 suites: 254 passed, 4 failed (FR-009e, FR-009d, all red on base)"
   },
   "checks": {
     "backend_tsc": "tsc --noEmit --incremental false: exit 0",
@@ -79,15 +88,18 @@
   "questions": [
     "QUESTION: who holds the export capabilities? Default: the school administrator grants them by name, only for administrative report and data-subject portability.",
     "QUESTION: how is a background export act re-authorized when the capability needs a second factor? Default: fail closed.",
-    "QUESTION: with no SMS provider in a development or test runtime and the practice setting off, the existing path still answers success and logs a sent row. Should it be removed now that a practice stand-in exists? Default: unchanged."
+    "QUESTION: with no SMS provider in a development or test runtime and the practice setting off, the existing path still answers success and logs a sent row. Should it be removed now that a practice stand-in exists? Default: unchanged.",
+    "QUESTION: what should a practised send record, if anything more than a refusal? Default: refusal only, no success, acceptance or delivery."
   ],
   "join_steps": [
+    "Cite the 10 export.* ids for FR-009e: a disabled operation catalogue row under a new pending requirement id, or the spec's named list, by its owner",
     "Add the three *_PRACTICE_ADAPTER settings wherever the operator documents settings (no env or settings file was read or edited)",
-    "Three shared files changed outside export and comm: auth/roles.guard.ts, auth/role-grants/school-grant-door.helper.ts, auth/role-grants/school-capability.catalogue.ts"
+    "Shared files changed outside export, communication and notifications: auth/roles.guard.ts, auth/role-grants/school-grant-door.helper.ts, auth/role-grants/school-capability.catalogue.ts, common/capabilities/api-cohort-export.capabilities.ts, common/validation/authority-field-denylist.ts (one description string), features/feature-30 (FR-087 list, 123 to 133)"
   ],
   "not_done": [
     "[36] [43] [44] and the other gate sections not run (owner order in the rules)",
-    "/verify not run: it needs Docker, which the rules forbid here"
+    "/verify not run: it needs Docker, which the rules forbid here",
+    "FR-009e (backend/src/ux-journeys/staging-route-admission.spec.ts) is red on the base with 15 ids cited by no catalogue row; this piece adds its 10 export ids to that list (25). The allowlist in that spec was not edited. The same spec's three FR-009d tests and eight tests of staging-approve-duty-admission.spec.ts fail with the same names on the base."
   ],
   "migration_numbers_needed": 0
 }

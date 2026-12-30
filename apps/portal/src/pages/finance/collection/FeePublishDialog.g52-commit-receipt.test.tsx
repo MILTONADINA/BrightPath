@@ -73,9 +73,15 @@ beforeEach(() => {
 describe('G5.2 fee-policy publish: published only with a server receipt', () => {
   it('shows no published state while the publish awaits its 2xx, then the server receipt', async () => {
     let answer: (value: typeof published) => void = () => undefined;
-    api.publishFeeDraft.mockReturnValue(new Promise((resolve) => { answer = resolve; }));
+    api.publishFeeDraft.mockReturnValue(
+      new Promise((resolve) => {
+        answer = resolve;
+      })
+    );
     const onPublished = vi.fn();
-    render(<FeePublishDialog draft={draft} open onClose={() => undefined} onPublished={onPublished} />);
+    render(
+      <FeePublishDialog draft={draft} open onClose={() => undefined} onPublished={onPublished} />
+    );
 
     await userEvent.click(screen.getByRole('button', { name: 'Publish and freeze' }));
     expect(await screen.findByRole('button', { name: 'Publishing…' })).toBeDisabled();
@@ -89,18 +95,39 @@ describe('G5.2 fee-policy publish: published only with a server receipt', () => 
   it.each([
     ['a network drop (no response)', networkDrop],
     ['a 5xx answer', serverError],
-  ])('leaves %s not confirmed, never published, and retries the same intent', async (_name, failure) => {
-    api.publishFeeDraft.mockRejectedValueOnce(failure()).mockResolvedValueOnce(published);
-    const onPublished = vi.fn();
-    render(<FeePublishDialog draft={draft} open onClose={() => undefined} onPublished={onPublished} />);
+  ])(
+    'leaves %s not confirmed, never published, and retries the same intent',
+    async (_name, failure) => {
+      api.publishFeeDraft.mockRejectedValueOnce(failure()).mockResolvedValueOnce(published);
+      const onPublished = vi.fn();
+      render(
+        <FeePublishDialog draft={draft} open onClose={() => undefined} onPublished={onPublished} />
+      );
 
-    await userEvent.click(screen.getByRole('button', { name: 'Publish and freeze' }));
-    expect(await screen.findByText('Not confirmed yet')).toBeInTheDocument();
-    expect(onPublished).not.toHaveBeenCalled();
+      await userEvent.click(screen.getByRole('button', { name: 'Publish and freeze' }));
+      expect(await screen.findByText('Not confirmed yet')).toBeInTheDocument();
+      expect(onPublished).not.toHaveBeenCalled();
 
-    await userEvent.click(screen.getByRole('button', { name: 'Check again' }));
-    await waitFor(() => expect(onPublished).toHaveBeenCalledWith(published));
-    expect(api.publishFeeDraft).toHaveBeenCalledTimes(2);
-    expect(api.publishFeeDraft.mock.calls[1][0]).toBe(api.publishFeeDraft.mock.calls[0][0]);
+      await userEvent.click(screen.getByRole('button', { name: 'Check again' }));
+      await waitFor(() => expect(onPublished).toHaveBeenCalledWith(published));
+      expect(api.publishFeeDraft).toHaveBeenCalledTimes(2);
+      expect(api.publishFeeDraft.mock.calls[1][0]).toBe(api.publishFeeDraft.mock.calls[0][0]);
+    }
+  );
+});
+
+describe('FR-015.b the publish dialog names the fees that cannot be published', () => {
+  it('FR-015.b BP-FEE-POLICY-PUBLISH-001 lists missing_fees and does not offer publication', () => {
+    const incomplete = {
+      ...draft,
+      preview_incomplete: true,
+      missing_fees: ['Monthly bus (monthly)'],
+    };
+    render(
+      <FeePublishDialog draft={incomplete} open onClose={() => undefined} onPublished={vi.fn()} />
+    );
+
+    expect(screen.getByRole('alert')).toHaveTextContent('Monthly bus (monthly)');
+    expect(screen.getByRole('button', { name: 'Publish and freeze' })).toBeDisabled();
   });
 });

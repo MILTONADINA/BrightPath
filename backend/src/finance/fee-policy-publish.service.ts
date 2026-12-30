@@ -9,6 +9,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { PublishFeePolicyDto } from './dto/fee-policy.dto';
 import {
   assertSeparationOfDuties,
+  lacksFrozenFrequency,
   feePolicyRevisionConflict,
   publishedVersionData,
   writeFeePolicyAudit,
@@ -72,7 +73,7 @@ export class FeePolicyPublishService {
           scope,
           tenantId,
         );
-        if (frozen) return frozen;
+        if (frozen && !lacksFrozenFrequency(frozen.lines)) return frozen;
         throw feePolicyRevisionConflict();
       }
       throw error;
@@ -135,7 +136,14 @@ export class FeePolicyPublishService {
       scope,
       tenantId,
     );
-    if (already) return already;
+    if (already && !lacksFrozenFrequency(already.lines)) return already;
+    // One published row per revision: the replacement takes the next one.
+    const frozen = already
+      ? await tx.fee_policy_versions.update({
+          where: { id, tenant_id: tenantId },
+          data: { revision: { increment: 1 }, updated_at: new Date() },
+        })
+      : draft;
 
     assertFeePolicyPublishable(draft satisfies FeePolicyDraftShape);
     await lockFeeItems(tx, tenantId, draft.organization_id, draft.fee_item_ids);
@@ -163,7 +171,7 @@ export class FeePolicyPublishService {
 
     const version = await tx.fee_policy_versions.create({
       data: publishedVersionData(
-        draft,
+        frozen,
         userId,
         (latest._max.version_no ?? 0) + 1,
         resolved.lines,

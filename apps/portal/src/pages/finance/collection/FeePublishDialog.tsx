@@ -29,7 +29,7 @@ export function FeePublishDialog({
   onPublished: (version: FeePolicyVersion) => void;
 }) {
   const action = useCollectionAction((intentId) =>
-    publishFeeDraft(intentId, draft.id, draft.revision),
+    publishFeeDraft(intentId, draft.id, draft.revision)
   );
   // Only a draft row can publish; a frozen version is listed but never edited.
   const blocked = draft.status !== 'draft';
@@ -46,7 +46,12 @@ export function FeePublishDialog({
   };
 
   return (
-    <Dialog open={open} onClose={close} aria-labelledby="fee-publish-title" aria-describedby="fee-publish-body">
+    <Dialog
+      open={open}
+      onClose={close}
+      aria-labelledby="fee-publish-title"
+      aria-describedby="fee-publish-body"
+    >
       <DialogTitle id="fee-publish-title">Publish this fee version?</DialogTitle>
       <DialogContent>
         <DialogContentText id="fee-publish-body">
@@ -56,6 +61,12 @@ export function FeePublishDialog({
         {blocked && (
           <DialogContentText role="alert" sx={{ mt: 2 }}>
             This fee is already published and cannot be published again.
+          </DialogContentText>
+        )}
+        {!blocked && draft.preview_incomplete && (
+          <DialogContentText role="alert" sx={{ mt: 2 }}>
+            These fees cannot be published: {(draft.missing_fees ?? []).join(', ')}. Change the
+            draft first.
           </DialogContentText>
         )}
         {action.failure && (
@@ -73,7 +84,13 @@ export function FeePublishDialog({
         <Button
           onClick={() => void confirm()}
           variant="contained"
-          disabled={blocked || !action.online || action.phase === 'running' || action.failure?.kind === 'conflict'}
+          disabled={
+            blocked ||
+            draft.preview_incomplete === true ||
+            !action.online ||
+            action.phase === 'running' ||
+            action.failure?.kind === 'conflict'
+          }
           sx={TARGET_SX}
         >
           {action.phase === 'running' ? 'Publishing…' : 'Publish and freeze'}

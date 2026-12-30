@@ -73,9 +73,18 @@ const MESSAGES: Record<CollectionFailureKind, string> = {
   server: 'Something went wrong on our side. Try again later.',
 };
 
+/** Refusals whose server sentence is our own and says what to do. */
+const SENTENCE_CODES = new Set(['FINANCE.FEE_VERSION.UNPUBLISHED', 'FINANCE.SCOPE.INVALID']);
+
+function envelopeMessage(data: unknown): string | null {
+  const body = (data ?? {}) as { error?: { message?: unknown }; message?: unknown };
+  const message = body.error?.message ?? body.message;
+  return typeof message === 'string' && message.length > 0 ? message : null;
+}
+
 export function classifyCollectionError(
   error: unknown,
-  options: { mutation: boolean; online?: boolean },
+  options: { mutation: boolean; online?: boolean }
 ): CollectionFailure {
   const e = (error ?? {}) as ErrorLike;
   const response = e.response;
@@ -102,5 +111,6 @@ export function classifyCollectionError(
   else if (status === 429) kind = 'rate_limited';
   else if (status >= 500 && options.mutation) kind = 'indeterminate';
   else kind = 'server';
-  return { kind, code, requestId, message: MESSAGES[kind] };
+  const sentence = code && SENTENCE_CODES.has(code) ? envelopeMessage(response.data) : null;
+  return { kind, code, requestId, message: sentence ?? MESSAGES[kind] };
 }

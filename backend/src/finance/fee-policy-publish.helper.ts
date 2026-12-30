@@ -43,6 +43,20 @@ export type FeePolicyLine = {
   | { fee_item_id: string }
 );
 
+/**
+ * FR-016: a published version with a structure line that froze no frequency
+ * can issue nothing, so publishing its draft again must make a new version.
+ */
+export function lacksFrozenFrequency(lines: Prisma.JsonValue): boolean {
+  return (
+    Array.isArray(lines) &&
+    lines.some((entry) => {
+      const line = (entry ?? {}) as Record<string, unknown>;
+      return !!line.fee_structure_id && !line.billing_frequency;
+    })
+  );
+}
+
 /** Freezes each fee's name, category and exact amount into the published version. */
 export function snapshotFeeLines(
   fees: ReadonlyArray<{

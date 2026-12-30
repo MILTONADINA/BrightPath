@@ -400,7 +400,7 @@ On 2026-10-09 the owner delegated every open decision raised by these specs ("fo
 
 ### Open question from the cloud screens build (2026-12-23, PROVISIONAL)
 
-- **OQ-SCREENS-90-1** (PROVISIONAL default: nobody new is admitted). Which named capability, held by whom, raises, prepares, issues and reads a university transcript? The provisional OWNER-GRANT-001 catalogue lists no transcript capability, and no product route creates a `transcript_requests` row. The portal also calls `GET /university/transcripts/{enrollmentId}`, which this spec does not name and the API does not publish. Until answered, no route or screen is added.
+- **OQ-SCREENS-90-1** (PROVISIONAL default: nobody new is admitted). May the transcript routes, gated today by role labels only, be bound to named school grants, and which route creates a transcript request? The provisional OWNER-GRANT-001 table (branch `docs/owner-grant-001-provisional-20261223`, `a43d35e025`) lists `transcript.issue` (second factor required, not held with `transcript.prepare`), `transcript.prepare` and `transcript.request.read`, each a named grant. The school-capability catalogue in `backend/src/auth/role-grants` lists none of the three, and no product route creates a `transcript_requests` row. The portal also calls `GET /university/transcripts/{enrollmentId}`, which this spec does not name and the API does not publish. Until answered, no route or screen is added.
 
 ---
 

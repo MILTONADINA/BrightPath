@@ -397,7 +397,7 @@ On 2026-10-09 the owner delegated every open decision raised by these specs ("fo
 
 ### Open question from the cloud screens build (2026-12-23, PROVISIONAL)
 
-- **OQ-SCREENS-88-1** (PROVISIONAL default: nobody new is admitted). Which named capability, held by whom, creates a course registration (`POST /tertiary/registrations/submit`) and changes one (add, drop, swap, withdraw, correct)? These routes are gated by role labels only, and the provisional OWNER-GRANT-001 catalogue lists no capability for them; `TERTIARY_DRAFT_DELEGATE` has no holder there; the learner's own path stays excluded (LB-08). Until answered, the routes are unchanged and no portal screen is built for them.
+- **OQ-SCREENS-88-1** (PROVISIONAL default: nobody new is admitted). May the registration routes (submit, add, drop, swap, withdraw, correct), gated today by role labels only, be bound to named school grants? The provisional OWNER-GRANT-001 table (branch `docs/owner-grant-001-provisional-20261223`, `a43d35e025`) lists `TERTIARY_REGISTRATION_SUBMIT`, `_ADD`, `_DROP`, `_SWAP`, `_WITHDRAW` and `_CORRECT`: a named grant plus the module assignment or relationship check, second factor required. It also lists `TERTIARY_DRAFT_DELEGATE` twice, once as "no holder: refused" and once as a named grant; the owner settles which row stands. The school-capability catalogue in `backend/src/auth/role-grants` lists none of the six registration ids, and no release operation id covers these routes. The learner's own path stays excluded (LB-08). Until answered, the routes are unchanged and no portal screen is built for them.
 
 ---
 

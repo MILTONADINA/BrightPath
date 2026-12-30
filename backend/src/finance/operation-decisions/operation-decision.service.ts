@@ -12,6 +12,7 @@ import type {
   OperationDecisionDraftDto,
   OperationDecisionListQueryDto,
 } from './dto/operation-decision.dto';
+import { canonical, page, scoped } from './operation-decision-rows.helper';
 
 type Payload = Omit<OperationDecisionDraftDto, 'intent_id' | 'organization_id'>;
 
@@ -189,30 +190,4 @@ export class OperationDecisionService {
       { tx },
     );
   }
-}
-
-function scoped(actor: SchoolGrantActor) {
-  return {
-    tenant_id: actor.tenantId,
-    organization_id: { in: actor.scope.organizationIds },
-  };
-}
-
-function page<T extends { id: string }>(rows: T[], limit: number) {
-  const items = rows.slice(0, limit);
-  return {
-    items,
-    next_cursor: rows.length > limit ? items[items.length - 1].id : null,
-  };
-}
-
-/** Key-order independent comparison of two flat draft payloads. */
-function canonical(value: unknown): string {
-  const record = value as Record<string, unknown>;
-  return JSON.stringify(
-    Object.keys(record)
-      .filter((key) => record[key] !== undefined)
-      .sort()
-      .map((key) => [key, record[key]]),
-  );
 }

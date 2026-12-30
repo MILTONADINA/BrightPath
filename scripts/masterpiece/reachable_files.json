@@ -4766,6 +4766,8 @@
 "backend/src/academic-versions/academic-resource-version.controller.ts",
 "backend/src/academic-versions/academic-resource-version.helper.ts",
 "backend/src/academic-versions/academic-resource-version.service.ts",
+"backend/src/academic-versions/academic-term-references.helper.ts",
+"backend/src/academic-versions/academic-term-retire.helper.ts",
 "backend/src/academic-versions/academic-version-common.helper.ts",
 "backend/src/academic-versions/academic-versions-docs.helper.ts",
 "backend/src/academic-versions/academic-versions.module.ts",

@@ -456,14 +456,14 @@
       "table": "academic_calendar_terms",
       "field": "ends_on",
       "kind": "Date",
-      "serializer": "backend/src/academic-versions/academic-calendar-derived-terms.helper.ts:40"
+      "serializer": "backend/src/academic-versions/academic-calendar-derived-terms.helper.ts:42"
     },
     {
       "model": "academic_calendar_terms",
       "table": "academic_calendar_terms",
       "field": "starts_on",
       "kind": "Date",
-      "serializer": "backend/src/academic-versions/academic-calendar-derived-terms.helper.ts:40"
+      "serializer": "backend/src/academic-versions/academic-calendar-derived-terms.helper.ts:42"
     },
     {
       "model": "academic_departments",
@@ -505,14 +505,14 @@
       "table": "academic_years",
       "field": "end_date",
       "kind": "Date",
-      "serializer": "backend/src/academic-versions/academic-calendar-derived-terms.helper.ts:70"
+      "serializer": "backend/src/academic-versions/academic-calendar-derived-terms.helper.ts:72"
     },
     {
       "model": "academic_years",
       "table": "academic_years",
       "field": "start_date",
       "kind": "Date",
-      "serializer": "backend/src/academic-versions/academic-calendar-derived-terms.helper.ts:70"
+      "serializer": "backend/src/academic-versions/academic-calendar-derived-terms.helper.ts:72"
     },
     {
       "model": "accounting_policy_versions",
@@ -3214,14 +3214,14 @@
       "table": "terms",
       "field": "end_date",
       "kind": "Date",
-      "serializer": "backend/src/academic-versions/academic-calendar-derived-terms.helper.ts:110"
+      "serializer": "backend/src/academic-versions/academic-calendar-derived-terms.helper.ts:128"
     },
     {
       "model": "terms",
       "table": "terms",
       "field": "start_date",
       "kind": "Date",
-      "serializer": "backend/src/academic-versions/academic-calendar-derived-terms.helper.ts:110"
+      "serializer": "backend/src/academic-versions/academic-calendar-derived-terms.helper.ts:128"
     },
     {
       "model": "tertiary_academic_period_versions",

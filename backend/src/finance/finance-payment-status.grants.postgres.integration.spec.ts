@@ -5,6 +5,7 @@
  * the admission case registers.
  */
 import type { INestApplication } from '@nestjs/common';
+import { sign } from 'jsonwebtoken';
 import request from 'supertest';
 import { PrismaService } from '../prisma/prisma.service';
 import { FinancePaymentsController } from './finance-payments.controller';
@@ -41,7 +42,7 @@ function registerPostgresProof(): void {
       [FinancePaymentsController],
       [PaymentsService, PaymentsQueryService],
     );
-    const issued = await issueFinancePreparer(app, db, world);
+    const issued = await issueFinancePreparer(app, db, world, sign);
     expect(issued.status).toBe(201);
   });
   afterAll(async () => {
@@ -52,7 +53,7 @@ function registerPostgresProof(): void {
   const read = (person: Person, path: string) =>
     request(app.getHttpServer())
       .get(path)
-      .set('Authorization', bearer(world, person));
+      .set('Authorization', bearer(sign, world, person));
 
   it('AC-SCREENS-J076-1 admits the stored finance grant with no role label', async () => {
     expect(

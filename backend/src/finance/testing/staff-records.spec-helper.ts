@@ -13,7 +13,6 @@ import {
 } from '@nestjs/common';
 import { PassportModule } from '@nestjs/passport';
 import { Test } from '@nestjs/testing';
-import { sign } from 'jsonwebtoken';
 import request from 'supertest';
 import { PrismaService } from '../../prisma/prisma.service';
 import { SupabaseStrategy } from '../../auth/supabase.strategy';
@@ -283,12 +282,37 @@ export async function bootStaffRecordsApp(
     .useMocker(() => ({}))
     .compile();
   const app = moduleRef.createNestApplication({ logger: false });
-  app.useGlobalPipes(new ValidationPipe({ whitelist: true, transform: true }));
+  app.useGlobalPipes(
+    new ValidationPipe({
+      whitelist: true,
+      forbidNonWhitelisted: true,
+      transform: true,
+    }),
+  );
   await app.init();
   return app;
 }
 
-export function bearer(world: StaffRecordsWorld, person: Person): string {
+/**
+ * The spec supplies the signer: only one non-spec source file may import the
+ * JWT library (supabase-token-call-sites contract).
+ */
+export type TestTokenSigner = (
+  payload: object,
+  secret: string,
+  options: {
+    algorithm: 'HS256';
+    audience: string;
+    issuer: string;
+    expiresIn: number;
+  },
+) => string;
+
+export function bearer(
+  sign: TestTokenSigner,
+  world: StaffRecordsWorld,
+  person: Person,
+): string {
   const now = Math.floor(Date.now() / 1000);
   const token = sign(
     {
@@ -315,6 +339,7 @@ export async function issueFinancePreparer(
   app: INestApplication,
   db: PrismaService,
   world: StaffRecordsWorld,
+  sign: TestTokenSigner,
 ): Promise<{ status: number; body: unknown }> {
   // The administrator's fresh password re-authentication (session state).
   await db.session_reauth_proofs.create({
@@ -327,7 +352,7 @@ export async function issueFinancePreparer(
   });
   return request(app.getHttpServer())
     .post('/access/role-grants')
-    .set('Authorization', bearer(world, world.admin))
+    .set('Authorization', bearer(sign, world, world.admin))
     .send({
       intent_id: randomUUID(),
       principal_id: world.clerk.id,

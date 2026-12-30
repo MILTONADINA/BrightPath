@@ -5,6 +5,7 @@
  * the admission case registers.
  */
 import type { INestApplication } from '@nestjs/common';
+import { sign } from 'jsonwebtoken';
 import request from 'supertest';
 import { PrismaService } from '../prisma/prisma.service';
 import { FinanceInvoiceOpsController } from './finance-invoice-ops.controller';
@@ -40,7 +41,7 @@ function registerPostgresProof(): void {
       [FinanceInvoiceOpsController],
       [FinanceInvoiceOpsService],
     );
-    const issued = await issueFinancePreparer(app, db, world);
+    const issued = await issueFinancePreparer(app, db, world, sign);
     expect(issued.status).toBe(201);
   });
   afterAll(async () => {
@@ -51,7 +52,7 @@ function registerPostgresProof(): void {
   const read = (person: Person, invoice: string) =>
     request(app.getHttpServer())
       .get(`/finance/invoices/${invoice}/pdf-data`)
-      .set('Authorization', bearer(world, person));
+      .set('Authorization', bearer(sign, world, person));
 
   it('AC-SCREENS-J080-1 answers the invoice data to the stored finance grant', async () => {
     const res = await read(world.clerk, world.invoice);

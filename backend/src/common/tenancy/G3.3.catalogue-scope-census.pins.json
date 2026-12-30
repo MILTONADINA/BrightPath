@@ -1,5 +1,5 @@
 {
-  "cataloguedTenantRoutes": 137,
+  "cataloguedTenantRoutes": 147,
   "deciderCounts": {
     "AcademicHandlerAdmission": 2,
     "AlumniPolicyNamedApprover": 2,
@@ -17,6 +17,7 @@
     "ParticipationDefinitionApprover": 4,
     "RoleGrantsController": 2,
     "SchoolCapabilityGuard": 42,
+    "SchoolRecordPortAuthority": 10,
     "TimetableCapabilityGuard": 13,
     "TvetProducerNamedApprover": 2,
     "WirePrerequisiteNamedApprover": 1

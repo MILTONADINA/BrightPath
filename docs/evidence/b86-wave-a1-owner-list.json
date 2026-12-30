@@ -1,0 +1,115 @@
+{
+  "wave": "b86-wave-a1",
+  "note": "Since round 2 the wave wires itself: the application imports wiring/wave-a1.wiring.module.ts and the release catalogue holds its 14 entries, none named by any profile, admission set or manifest. What follows is what stays red or unbound.",
+  "connecting_commit": "wiring(wave-a1): connecting lines (backend/src/app.module.ts: one import, one array element; backend/src/release-catalogue/release-catalogue.entries.ts: a literal copy of the fragment and one spread)",
+  "literal_copy_reason": "scripts/check-release-catalogue.mjs loadCatalogueEntries (lines 96-116) evaluates the entries file in a sandbox that refuses any runtime import ('catalogue entries file must not import runtime code (./fragments/wave-a1.entries)'). backend/src/wiring/wave-a1.wiring.module.spec.ts holds copy and fragment equal. A script owner who teaches the loader to follow relative fragments can replace the copy by one import and one spread.",
+  "decisions_needed_before_this_wave_can_merge": [
+    {
+      "check": "common/validation/dto-invariants.spec.ts (static ratchet; nothing is refused at runtime)",
+      "file": "backend/src/common/validation/authority-field-denylist.ts AUTHORITY_FIELD_DECLARATION_EXCEPTIONS",
+      "add": {
+        "departments/school-records/school-record.dto.ts::SchoolRecordPublishDto.school_id": {
+          "declarationClass": "SCHOOL_LEAF_SELECTOR",
+          "check": "departments/school-records/school-record.lifecycle.ts SchoolRecordLifecycle draft and publish (draft: the leaf must be one the drafting port answers and the caller an active staff member there; publish: the caller must be the school-named approver at that leaf; every read and write predicated on tenant + leaf)"
+        },
+        "departments/school-records/school-record.dto.ts::SchoolRecordListQueryDto.school_id": {
+          "declarationClass": "SCHOOL_LEAF_SELECTOR",
+          "check": "departments/school-records/school-record.lifecycle.ts SchoolRecordLifecycle.list (drafting port or school-named approver at that leaf, else READ_NOT_ALLOWED; query predicated on tenant + leaf)"
+        }
+      }
+    },
+    {
+      "check": "release-authority/tcb-import-closure.spec.ts",
+      "cause": "the measured common/errors/error-contract.registry value-imports the unmeasured common/errors/error-contract-wave-a1-rows (commit 09011f004a)",
+      "choice": "CTO: list the rows module in TCB_MODULES (moves a pinned component digest) or allowlist it (shrink-only list)"
+    }
+  ],
+  "censuses_that_need_a_classification": {
+    "common/tenancy/G3.3.catalogue-scope-census.spec.ts": "CATALOGUED_TENANT_ROUTES 119 -> 129; the ten POST routes have decider NONE because authority is decided in the handler's service (drafting port, school-named approver). Proposed decider 'SchoolRecordPortAuthority', count 10, for DepartmentMembershipController, SubjectAssignmentController, MilestoneDefinitionController and LearnerRecordController. The four lists are TENANT_SCHOOL, as publication.policy.current.read is.",
+    "common/tenancy/G3.3.first-half-operations.spec.ts": "appending 14 entries moved the midpoint; six existing ids now lack scenario rows: finance.provider.callback, publication.grade.published.read, publication.grade.history.read, publication.grade.draft.cohort.read, enrolment.batch.options.read, platform.tenant.subscription_activate",
+    "common/separation-of-duty.census.spec.ts": {
+      "TWO_ACTOR_ENTRIES": {
+        "staffing.department_membership.version.publish": "src/departments/school-records/department-membership.spec.ts",
+        "staffing.subject_assignment.version.publish": "src/hod/subject-assignments/subject-assignment.spec.ts",
+        "institution.milestone_definition.version.publish": "src/institution/services/milestone-definitions/milestone-definition.spec.ts",
+        "learner.record.version.publish": "src/students/learner-records/learner-record-achievement.spec.ts"
+      },
+      "SINGLE_ACTOR_ENTRIES": [
+        "staffing.department_membership.version.draft",
+        "staffing.department_membership.version.list",
+        "staffing.subject_assignment.version.draft",
+        "staffing.subject_assignment.version.list",
+        "institution.milestone_definition.version.draft",
+        "institution.milestone_definition.version.list",
+        "learner.achievement_record.version.draft",
+        "learner.certificate_record.version.draft",
+        "learner.team_membership_record.version.draft",
+        "learner.record.version.list"
+      ]
+    }
+  },
+  "joiner_measures_or_regenerates": [
+    "backend/operation-catalogue.json: node scripts/generate-operation-catalogue.mjs (count 3326 -> 3340; the 14 new ids are this wave). Until then check-release-catalogue reports the 14 entries as UNRECOGNIZED_BINDING and the G3.4 census stops on the first of them; against the fresh inventory the check reports entries=190 failures=0 unmapped_new=0.",
+    "supabase/migrations/tests/preflight-g3-4.helper.mjs: census.operations.length 176 -> 190 and census.tables.length 316 -> 327 (with both and the fresh inventory all G3.4 tests passed)",
+    "common/guards/release-operation-disabled.census.G5.5.spec.ts: 3241 -> 3255, 164 -> 178, 3236 -> 3250",
+    "release-catalogue/release-catalogue-fr-007.spec.ts: add the 14 id/binding pairs",
+    "release-authority/production-mode-admission-census: the committed matrix (.json and .md) needs rows for the 14 ids",
+    "backend/openapi.json, the shared TypeScript projection and the Dart SDK (14 new routes, typed learner record content, leave queue cursor and limit, 400/403/503 answers, new registry codes); common/validation/openapi-projected-response and G3.6 release-route-validation censuses stay red until then",
+    "node scripts/check-wire-contract-roundtrip.mjs --write and its floor",
+    "node scripts/security-inventories.mjs --write (crypto-inventory.json)",
+    "scripts/tenancy-blindspot-triage.md: principal-approvals.service.ts citation :32 becomes :52, then re-pin TRIAGE_SHA256 (scratch copy: ba17e4fea5d9d4701937161c5abfd0ecf5ffcccf4a7da52ca24bf4ba463fbcd6, then 114 current / 114 recorded identities)"
+  ],
+  "needs_approver_grants_branch": {
+    "branch_head_read": "2c51fbeb9c in w-bld-approver-grants-1222 (lists all six families of this wave)",
+    "until_merged": "SchoolNamedApprovers answers no for the six families, so no person can be named and nothing can be published",
+    "at_the_join_delete_the_jest_mock_block_in": [
+      "backend/src/departments/school-records/department-membership.module.spec.ts",
+      "backend/src/hod/subject-assignments/subject-assignment.module.spec.ts",
+      "backend/src/institution/services/milestone-definitions/milestone-definition.module.spec.ts",
+      "backend/src/students/learner-records/learner-records.module.spec.ts",
+      "backend/src/departments/school-records/approver-recheck.repo-contract.test.ts",
+      "backend/src/students/learner-records/approver-recheck.repo-contract.test.ts"
+    ],
+    "family_census": "its census helper was run over this branch's sources with its family list: 8 asks, 0 failures"
+  },
+  "new_tables": [
+    "school_record_versions",
+    "school_record_publications",
+    "learner_record_versions",
+    "learner_record_publications",
+    "learner_achievement_details",
+    "learner_certificate_details",
+    "learner_team_membership_details"
+  ],
+  "migrations": [
+    "20261222171000_school_named_approver_grants.sql",
+    "20261223000500_learner_records_core_achievements.sql",
+    "20261223000510_learner_records_certificates.sql",
+    "20261223000520_learner_records_team_memberships.sql",
+    "20261223001500_nb_staffing_school_records.sql"
+  ],
+  "deploy_order": "Apply the migrations before this code is deployed: the existing student achievement, certificate and sports reads and the message recipient queries now read the new tables.",
+  "persistence_contract_registrations": [],
+  "json_column_registrations": [],
+  "unbound_ports": [
+    "DepartmentCapabilityDrafters: DEPARTMENT_CAPABILITY_GRANTS source (feature 30 grant owner)",
+    "SUBJECT_ASSIGNMENT_DRAFTERS: no capability exists",
+    "MILESTONE_DEFINITION_DRAFTERS: no capability exists",
+    "ACTIVITY_CAPABILITY_GRANTS inside LearnerRecordsModule and ActivitiesModule: activity grant owner",
+    "certificate drafting: no capability exists",
+    "WORK_LEAVE_GRANTS (employment.leave.read): work and leave grant owner"
+  ],
+  "owner_picks": [
+    "Catalogue requirement ids: the 14 entries carry feature-spec clause ids (SR-001, FR-011) because neither record set has a requirement-register row (SR-001 is in features/feature-62-institution-model.md, FR-011 in features/feature-03-activities.md). BP-ACADEMIC-ASSIGNMENT-001 is the nearest register row for subject assignment; binding it is a register decision.",
+    "Whether the membership routes join the activities family release gate.",
+    "GET /principal/approvals/counts answers 403 for every caller while no leave grant is bound, assessment and expense counts included.",
+    "The leave queue pages by a bare record id, not an integrity-bound cursor.",
+    "Delete guards (departments/department-delete-guard.ts, academic/subject-delete-guard.helper.ts) count the old tables only; a department or subject with published governed records and no old row is not protected by them."
+  ],
+  "owed_by_other_lanes": [
+    "backend/src/auth/principal-exit-fence.helper.ts and backend/src/gdpr/gdpr-canonical-membership.helper.ts: end nominations by appending (done on the approver-grants branch, 4735def6c9)",
+    "data-subject export and erasure inventories: not extended for the five learner record tables",
+    "portal: page the leave queue, handle 400 PAGE.CURSOR.INVALID and 403, show the practice catalogue as not available; no screen exists for the new records",
+    "backend institution readers of kcpe_prep_modules: decide whether PEC-1 covers them"
+  ]
+}

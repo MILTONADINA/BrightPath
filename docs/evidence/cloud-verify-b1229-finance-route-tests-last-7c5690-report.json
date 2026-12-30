@@ -1,0 +1,44 @@
+{
+  "verdict": "ACCEPT",
+  "verdict_reason": "The one finding this repair had to close (MEDIUM 1: grants not issued over the product route) is closed. No HIGH and no new MEDIUM was found. MEDIUM 2 and 3 stay open as join steps, so the branch cannot join dev until they are done.",
+  "head": "7c56901bbedc74a738fc4459062c6907031ae72a",
+  "base_and_dev": "Head checked as pinned. 824bcf42e1..7c56901bbe changes only the governed-publication test, removes its runner and appends to the builder report; no product code. origin/dev is 598cb9de0c; git merge-tree with it is conflict-free; dev was not merged.",
+  "criteria": [
+    "Repaired verdict, MEDIUM 1 (grants not issued over the product route): CLOSED. finance-governed-publication.repo-contract.test.ts:727-744 posts access/schools/:organizationId/capabilities as the invited administrator after a ROLE_GRANT step-up (:678); :745-754 asserts one teacher role grant and two named grants per holder, all granted_by that administrator; no grantCapability(, seedGrant( or overrideGuard( in the file.",
+    "Repaired verdict, MEDIUM 2 (controller mounted in no module): OPEN, join step. The test adds the controller itself (test:652-656); node scripts/check-release-catalogue.mjs still reports FinanceGovernanceController registered in no @Module.",
+    "Repaired verdict, MEDIUM 3 (gate [72] and wire contract): OPEN, join step. check-wire-contract-roundtrip.mjs still fails on finance_procurement_drafts.total_amount and finance_procurement_versions.total_amount; gate [72] was not rerun here.",
+    "Report claim, whole app and no guard override: HOLDS. AppModule is booted (test:650-662); the two .overrideProvider calls (:658, :660) are PrismaService, replaced by a real PrismaService over PGlite (release-authority/testing/release-authority-pglite.fixtures.ts:44), and SearchService; neither admits anyone.",
+    "Report claim, nothing admitting is seeded: HOLDS. The only seeded role label belongs to the refused person (test:640-648); no access_grants, elevation or reauthentication row is inserted (:578-649).",
+    "Report claim, controls: HOLDS. Label holder and ungranted member get 403 OPERATION.NOT_PERMITTED (test:715-716); a granted holder without a second factor gets 403 SECURITY.STEP_UP.REQUIRED (:756-759).",
+    "Report claim, /me/capabilities answers each holder exactly the granted ids: HOLDS (test:858-869, ran green).",
+    "Report claim, run counts: HOLDS. jest src/finance 549 suites, 546 passed, 3 failed, 6932 tests, 7 failed (payments.service, finance-platform-invoice-actions.service, finance-defensive-branches-d specs, none in the branch diff); repo-contract src/finance 9 suites, 15 tests passed; backend tsc exit 0; [36] 7318 backend suites, 0 orphans; unbounded-queries 1745 calls, zero unbounded; god-files 8310 files PASS.",
+    "Spec tests: PASS. Governed publication 2/2 (J175 201, J196 201); finance-governance.spec 35; procurement-governance.spec 64; finance-governed-routes 8; finance-platform-writes.service 30; finance-subscription-catalog.service 13; finance-adjudication-writes 3; finance-legacy-plan-table 3; module-build-finance-admission 18; [43] and [44] PASS.",
+    "Tenant and school boundary: HOLDS on reading. Guard scopes to the schools where the caller holds a grant (finance-governance-grant.guard.ts:64-99), the body school is checked against that scope (finance-governance.controller.ts:62), and family, duty, tenant and school are re-checked in SQL (finance-governance-store.helper.ts:19-92).",
+    "Permission and sign-in not weaker than dev: HOLDS. No existing controller's guards change in the diff; the governance controllers are new and unmounted. Grant-only admission is the PROVISIONAL FR-035-AC-6 recorded in the repaired verdict.",
+    "Admitting case over the real route with access_grants only: HOLDS for J175 and J196. Holders have zero user_roles rows (test:812-817).",
+    "Release fences: the harness is an ordinary non-restricted test runtime (NODE_ENV test), where ReleaseOperationGuard is report-only for an unadmitted binding (common/guards/release-operation.guard.ts, final report-only return; release-admission.guard.ts:174-188). This does not show the routes are admitted in a release runtime; that is MEDIUM 2.",
+    "J175 and J196 six points: 1 holds only through the test-mounted controller; 2 holds in that wiring, not in the product; 3 no screen, and the granted ids equal the /me/capabilities answer afterwards; 4 holds (every grant written by the product chain); 5 not held (no screen or way in); 6 held, with the tenant and school of the operator invitation seeded (test:461, :474)."
+  ],
+  "findings": [
+    {
+      "severity": "MEDIUM",
+      "title": "Join step, still open: the governance controllers are mounted in no module and the release catalogue check is red (prior MEDIUM 2)"
+    },
+    {
+      "severity": "MEDIUM",
+      "title": "Join step, still open: wire-contract check red on two unmapped money fields; gate [72] red per the prior verdict, not rerun (prior MEDIUM 3)"
+    }
+  ],
+  "follow_ups": [
+    "LOW: the draft-list assertion was loosened from meta.total == 2 to arrayContaining (test:807-810). By reading (not run), readableDraftSql already filters to the reader's own families, so the other item's drafts should not appear and the exact count, which also proved nothing else is listed, could be restored.",
+    "LOW: invitees' profiles and public_users rows are pre-bound to the tenant (test:613-639), so acceptance takes the existing-member branch. The tenant-less binding (identity-invitation-accept.helper.ts:276-286) is not exercised by this chain.",
+    "The ids sent in the grant requests are filtered from the SCHOOL_CAPABILITIES source catalogue by a name pattern (test:719-726). No mounted controller found that lists what an administrator may grant; bar points 3 and 6 need one before a screen can offer these grants.",
+    "The builder report's earlier top-level fields (verdict PARTIAL, missing_bindings, harness.caller, unbounded-queries red) describe the old head; only repair_b1229_grant_issue is current.",
+    "Carried from the repaired verdict: procurement-governance.controller.ts:56 still admits by role label (J109/J110 do not count yet); currentGrantSql does not require delegable = false; both migration versions need renaming at the final join; FR-035-AC-6 grant-only admission awaits owner confirmation."
+  ],
+  "not_done": [
+    "Gate [72], check-migration-rls, restore-note dependencies and openapi freshness not rerun: no product file changed since the head the repaired verdict judged.",
+    "The 7 failing unit tests were not rerun on a base; the prior verdict records them on dev 9b8518a900.",
+    "Money code unchanged since the repaired verdict was not re-audited line by line; no mutants or probes."
+  ]
+}

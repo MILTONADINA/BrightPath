@@ -253,6 +253,34 @@ export const SCHOOL_CAPABILITIES: Readonly<
     spec: '62:387',
     mfa: 'NONE',
   },
+  'institution-model.communication.compose': { spec: '62:388', mfa: 'NONE' },
+  'institution-model.communication.dispatch': {
+    spec: '62:388',
+    mfa: 'REQUIRED',
+  },
+  'institution-model.merchant-binding.approve': {
+    spec: '62:388',
+    mfa: 'REQUIRED',
+  },
+  'institution-model.merchant-binding.propose': {
+    spec: '62:388',
+    mfa: 'REQUIRED',
+  },
+  'institution-model.merchant-binding.read': { spec: '62:388', mfa: 'NONE' },
+  'institution-model.merchant-binding.revoke': {
+    spec: '62:388',
+    mfa: 'REQUIRED',
+  },
+  'institution-model.network-report.read': { spec: '62:388', mfa: 'NONE' },
+  'institution-model.staff-assignment.create': {
+    spec: '62:388',
+    mfa: 'REQUIRED',
+  },
+  'institution-model.staff-assignment.read': { spec: '62:388', mfa: 'NONE' },
+  'institution-model.staff-assignment.revoke': {
+    spec: '62:388',
+    mfa: 'REQUIRED',
+  },
   'institution_model.message_consent.record': {
     spec: '62:373',
     mfa: 'REQUIRED',

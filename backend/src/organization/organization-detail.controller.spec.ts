@@ -1,10 +1,8 @@
+import { overrideInstitutionAuthorityForTest as f62OverrideAuthority } from './organization-authority.spec-fixture';
 import { NotFoundException as F62NotFound } from '@nestjs/common';
 import { plainToInstance as f62PlainToInstance } from 'class-transformer';
 import { validate as f62Validate } from 'class-validator';
-import {
-  INSTITUTION_AUTHORITY_OPERATIONS as F62OPS,
-  overrideInstitutionAuthorityForTest as f62OverrideAuthority,
-} from '../common/capabilities/institution-model-authority.capabilities';
+import { INSTITUTION_AUTHORITY_OPERATIONS as F62OPS } from '../common/capabilities/institution-model-authority.capabilities';
 import { PrismaService as F62PrismaService } from '../prisma/prisma.service';
 import { InstitutionModelOptionalLeafPageQueryDto as F62LeafPageQueryDto } from './dto/organization-authority.dto';
 import { OrganizationNetworkReportsController as F62NetworkReportsController } from './organization-network-reports.controller';

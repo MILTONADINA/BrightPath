@@ -9,10 +9,8 @@
  * (OWNER-GRANT-001); the jest-only seam widens them here.
  * Written per the owner order of 2026-11-10; not yet run.
  */
-import {
-  INSTITUTION_AUTHORITY_OPERATIONS as OPS,
-  overrideInstitutionAuthorityForTest,
-} from '../common/capabilities/institution-model-authority.capabilities';
+import { overrideInstitutionAuthorityForTest } from './organization-authority.spec-fixture';
+import { INSTITUTION_AUTHORITY_OPERATIONS as OPS } from '../common/capabilities/institution-model-authority.capabilities';
 import { OrganizationMerchantBindingsService } from './organization-merchant-bindings.service';
 import {
   assertPaymentInitiationBinding,
@@ -33,8 +31,12 @@ const MAKER = '92000000-0000-4000-8000-000000000001';
 const APPROVER = '92000000-0000-4000-8000-000000000002';
 const GROUP_ADMIN = '92000000-0000-4000-8000-000000000003';
 const OP = 'sandbox.collect';
-const maker = { tenantId: TENANT, userId: MAKER };
-const approver = { tenantId: TENANT, userId: APPROVER };
+const maker = { tenantId: TENANT, userId: MAKER, secondFactorVerified: true };
+const approver = {
+  tenantId: TENANT,
+  userId: APPROVER,
+  secondFactorVerified: true,
+};
 let seq = 0;
 const uuid = () => `92000000-0000-4000-8000-${String(++seq).padStart(12, '0')}`;
 
@@ -95,7 +97,11 @@ it('BP-BLUEPRINT-0501-MERCHANT-CONFIGURE-001 BP-BLUEPRINT-0501-MERCHANT-CONFIGUR
 
   // A group directory entry, a group-root role row or a staff assignment
   // creates no merchant authority.
-  const groupAdmin = { tenantId: TENANT, userId: GROUP_ADMIN };
+  const groupAdmin = {
+    tenantId: TENANT,
+    userId: GROUP_ADMIN,
+    secondFactorVerified: true,
+  };
   grantRole(prisma, GROUP_ADMIN, GROUP_ROOT, 'bursar');
   grantRole(prisma, GROUP_ADMIN, null, 'bursar');
   prisma.staff.rows.push({

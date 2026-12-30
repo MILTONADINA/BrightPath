@@ -17,13 +17,13 @@ jest.mock(
   }),
 );
 
+import { overrideInstitutionAuthorityForTest } from '../organization/organization-authority.spec-fixture';
 import { ForbiddenException, NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import type { PrismaService } from '../prisma/prisma.service';
 import {
   INSTITUTION_AUTHORITY_OPERATIONS as OPS,
   assertCurrentAssignment,
-  overrideInstitutionAuthorityForTest,
 } from './capabilities/institution-model-authority.capabilities';
 import * as im from '../institution-model/institution-model.spec-fixture';
 import type { RecordOutcomeApprovalDto } from '../institution-model/dto/institution-model.dto';
@@ -187,8 +187,16 @@ const appointmentDto = (extra: Record<string, unknown> = {}) => ({
 const MAKER = uuid('50000000', 901);
 const APPROVER = uuid('50000000', 902);
 const OP = 'sandbox.collect';
-const maker = { tenantId: auth.TENANT, userId: MAKER };
-const approver = { tenantId: auth.TENANT, userId: APPROVER };
+const maker = {
+  tenantId: auth.TENANT,
+  userId: MAKER,
+  secondFactorVerified: true,
+};
+const approver = {
+  tenantId: auth.TENANT,
+  userId: APPROVER,
+  secondFactorVerified: true,
+};
 let seq = 950;
 const next = () => uuid('50000000', ++seq);
 const merchantSetup = (admitted: string[] = [OP]) => {
@@ -797,7 +805,11 @@ describe('graph institution-model acceptance', () => {
       ['sandbox.collect'],
     );
     const ADMIN = uuid('60000000', 901);
-    const admin = { tenantId: auth.TENANT, userId: ADMIN };
+    const admin = {
+      tenantId: auth.TENANT,
+      userId: ADMIN,
+      secondFactorVerified: true,
+    };
     // Given a group-root administrator with no leaf grant
     const prisma = auth.createAuthorityPrisma();
     auth.grantRole(prisma, ADMIN, auth.GROUP_ROOT, 'org_admin');
@@ -893,8 +905,16 @@ describe('graph institution-model acceptance', () => {
     });
     const LEAF_ADMIN = uuid('20000000', 901);
     const STAFF = uuid('20000000', 902);
-    const admin = { tenantId: auth.TENANT, userId: LEAF_ADMIN };
-    const staff = { tenantId: auth.TENANT, userId: STAFF };
+    const admin = {
+      tenantId: auth.TENANT,
+      userId: LEAF_ADMIN,
+      secondFactorVerified: true,
+    };
+    const staff = {
+      tenantId: auth.TENANT,
+      userId: STAFF,
+      secondFactorVerified: true,
+    };
     const prisma = auth.createAuthorityPrisma();
     auth.grantRole(prisma, LEAF_ADMIN, auth.LEAF_A, 'principal');
     auth.grantRole(prisma, LEAF_ADMIN, auth.LEAF_B, 'principal');
@@ -954,8 +974,16 @@ describe('graph institution-model acceptance', () => {
     const R2 = uuid('30000000', 932);
     const R3 = uuid('30000000', 933);
     const R_C = uuid('30000000', 934);
-    const author = { tenantId: auth.TENANT, userId: AUTHOR };
-    const dispatcher = { tenantId: auth.TENANT, userId: DISPATCHER };
+    const author = {
+      tenantId: auth.TENANT,
+      userId: AUTHOR,
+      secondFactorVerified: true,
+    };
+    const dispatcher = {
+      tenantId: auth.TENANT,
+      userId: DISPATCHER,
+      secondFactorVerified: true,
+    };
     const prisma = auth.createAuthorityPrisma();
     const sandbox = {
       send: jest.fn((id: string) => ({ receiptRef: `sandbox:${id}` })),
@@ -1303,7 +1331,14 @@ describe('graph institution-model acceptance', () => {
     expect(
       (
         await auth.statusOf(
-          service.propose({ tenantId: auth.TENANT, userId: STAFF }, propose()),
+          service.propose(
+            {
+              tenantId: auth.TENANT,
+              userId: STAFF,
+              secondFactorVerified: true,
+            },
+            propose(),
+          ),
         )
       ).status,
     ).toBe(403);

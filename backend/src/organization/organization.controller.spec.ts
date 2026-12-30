@@ -1,9 +1,9 @@
+import { overrideInstitutionAuthorityForTest as f62OverrideAuthority } from './organization-authority.spec-fixture';
 import { plainToInstance as f62PlainToInstance } from 'class-transformer';
 import { validate as f62Validate } from 'class-validator';
 import {
   INSTITUTION_AUTHORITY_OPERATIONS as F62OPS,
   assertCurrentAssignment as f62AssertCurrentAssignment,
-  overrideInstitutionAuthorityForTest as f62OverrideAuthority,
 } from '../common/capabilities/institution-model-authority.capabilities';
 import { InstitutionModelStaffAssignmentCreateDto as F62AssignmentCreateDto } from './dto/organization-authority.dto';
 import { OrganizationStaffAssignmentsController as F62StaffAssignmentsController } from './organization-staff-assignments.controller';
@@ -261,7 +261,7 @@ it('BP-BLUEPRINT-0501-ASSIGNMENT-001 BP-BLUEPRINT-0501-ASSIGNMENT-AC-001: Only t
     const controller = new F62StaffAssignmentsController(
       new F62StaffAssignmentsService(prisma),
     );
-    const req = { user: { sub: LEAF_ADMIN, tenant_id: F62A.TENANT } } as never;
+    const req = F62A.provenRequest(LEAF_ADMIN) as never;
     const body = (organization_id: string, intent_id: string) =>
       ({
         organization_id,
@@ -285,7 +285,11 @@ it('BP-BLUEPRINT-0501-ASSIGNMENT-001 BP-BLUEPRINT-0501-ASSIGNMENT-AC-001: Only t
       reason: 'moved',
     });
 
-    const staff = { tenantId: F62A.TENANT, userId: STAFF };
+    const staff = {
+      tenantId: F62A.TENANT,
+      userId: STAFF,
+      secondFactorVerified: true,
+    };
     const at = new Date('2026-06-01T00:00:00Z');
     const status = async (leaf: string, op: string) =>
       (

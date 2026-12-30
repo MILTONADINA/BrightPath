@@ -13,8 +13,8 @@ import {
 
 /**
  * FR-009 group network reports. Role labels (including a group-root admin
- * row) authorize nothing here; only exact-leaf grants for the report
- * operation select rows, and the grant table is deny-by-default.
+ * row) authorize nothing here; only the named school grants for the report
+ * operation select rows.
  */
 @ApiTags('Organization authority')
 @Controller('organization/network')

@@ -7,6 +7,11 @@
 import { randomUUID } from 'node:crypto';
 import { HttpException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
+import {
+  adoptCarriedSnapshot,
+  carrySnapshot,
+} from '../auth/request-authorization-snapshot.helper';
+import { overrideAdmittedMerchantProvidersForTest } from '../common/capabilities/institution-model-authority.capabilities';
 
 type Row = Record<string, unknown>;
 type Where = Record<string, unknown>;
@@ -28,6 +33,11 @@ function matchValue(value: unknown, cond: unknown): boolean {
   if (cond instanceof Date)
     return value instanceof Date && value.getTime() === cond.getTime();
   if (typeof cond === 'object' && !Array.isArray(cond)) {
+    if ('is' in cond)
+      return Boolean(value) && matches(value as Row, cond.is as Where);
+    if ('has' in cond) return (value as unknown[]).includes(cond.has);
+    if ('isEmpty' in cond)
+      return ((value as unknown[]).length === 0) === cond.isEmpty;
     if (
       'not' in cond &&
       !(cond.not === null
@@ -73,6 +83,7 @@ export function matches(row: Row, where: Where = {}): boolean {
     if (cond === undefined) return true;
     if (key === 'OR') return (cond as Where[]).some((w) => matches(row, w));
     if (key === 'AND') return (cond as Where[]).every((w) => matches(row, w));
+    if (key === 'NOT') return !matches(row, cond as Where);
     return matchValue(row[key], cond);
   });
 }
@@ -152,21 +163,32 @@ export const LEAF_C = '00000000-0000-4000-8000-0000000000c1';
 export const FOREIGN_LEAF = '00000000-0000-4000-8000-0000000000f1';
 
 export function createAuthorityPrisma() {
-  const organizations = table([
-    { id: GROUP_ROOT, tenant_id: TENANT, name: 'Group', type: 'group' },
-    { id: LEAF_A, tenant_id: TENANT, name: 'School A', type: 'school' },
-    { id: LEAF_B, tenant_id: TENANT, name: 'School B', type: 'school' },
-    { id: LEAF_C, tenant_id: TENANT, name: 'School C', type: 'school' },
-    {
-      id: FOREIGN_LEAF,
-      tenant_id: OTHER_TENANT,
-      name: 'Foreign',
-      type: 'school',
-    },
-  ]);
+  const organizations = table(
+    [
+      { id: GROUP_ROOT, tenant_id: TENANT, name: 'Group', type: 'group' },
+      { id: LEAF_A, tenant_id: TENANT, name: 'School A', type: 'school' },
+      { id: LEAF_B, tenant_id: TENANT, name: 'School B', type: 'school' },
+      { id: LEAF_C, tenant_id: TENANT, name: 'School C', type: 'school' },
+      {
+        id: FOREIGN_LEAF,
+        tenant_id: OTHER_TENANT,
+        name: 'Foreign',
+        type: 'school',
+      },
+    ].map((row) => ({
+      ...row,
+      is_active: true,
+      archived_at: null,
+      parent_organization_id: null,
+      schools: { tenant_id: row.tenant_id, is_active: true },
+    })),
+  );
   const tables = {
     organizations,
     user_roles: table([]),
+    profiles: table([]),
+    access_grants: table([]),
+    access_grant_revocations: table([]),
     staff: table([]),
     staff_leaf_assignments: table([], () => ({
       effective_to: null,
@@ -209,6 +231,27 @@ export function createAuthorityPrisma() {
 
 export type AuthorityPrisma = ReturnType<typeof createAuthorityPrisma>;
 
+/**
+ * Test shorthand: which capabilities the school administrator has granted to
+ * the people a spec calls by a label. The label admits nothing: grantRole
+ * stores real grant rows from this table and the real reader decides on them.
+ */
+let grantsByLabel: Readonly<Record<string, readonly string[]>> = {};
+
+export function overrideInstitutionAuthorityForTest(
+  grants: Readonly<Record<string, readonly string[]>>,
+  admittedProviderOperations: readonly string[] = [],
+): () => void {
+  grantsByLabel = grants;
+  const restore = overrideAdmittedMerchantProvidersForTest(
+    admittedProviderOperations,
+  );
+  return () => {
+    grantsByLabel = {};
+    restore();
+  };
+}
+
 export function grantRole(
   prisma: AuthorityPrisma,
   userId: string,
@@ -223,6 +266,70 @@ export function grantRole(
     organization_id: organizationId,
     role,
   });
+  if (organizationId === null) return;
+  const capabilities = Object.entries(grantsByLabel)
+    .filter(([, labels]) => labels.includes(role))
+    .map(([capability]) => capability);
+  grantNamed(prisma, userId, organizationId, capabilities, {}, tenantId);
+}
+
+/**
+ * What the school administrator's grant routes store: a staff role grant that
+ * makes the person a member of the school, and one named capability grant per
+ * capability. The real reader decides over these rows.
+ */
+export function grantNamed(
+  prisma: AuthorityPrisma,
+  userId: string,
+  organizationId: string,
+  capabilities: readonly string[],
+  overrides: Row = {},
+  tenantId = TENANT,
+) {
+  if (!prisma.profiles.rows.some((row) => row.id === userId))
+    prisma.profiles.rows.push({
+      id: userId,
+      tenant_id: tenantId,
+      status: 'active',
+      archived_at: null,
+    });
+  const grant = (extra: Row) => ({
+    id: randomUUID(),
+    tenant_id: tenantId,
+    organization_id: organizationId,
+    scope_kind: 'SCHOOL',
+    principal_id: userId,
+    role: null,
+    operations: [],
+    purposes: [],
+    mfa_condition: 'NONE',
+    delegable: false,
+    status: 'ACTIVE',
+    effective_from: new Date('2000-01-01'),
+    effective_to: null,
+    ...extra,
+  });
+  prisma.access_grants.rows.push(grant({ role: 'teacher' }));
+  for (const capability of capabilities)
+    prisma.access_grants.rows.push(
+      grant({ operations: [capability], ...overrides }),
+    );
+}
+
+/** A signed-in request whose session proved a second factor. */
+export function provenRequest(userId: string, tenantId = TENANT) {
+  const req = { user: { sub: userId, tenant_id: tenantId } };
+  carrySnapshot(req.user, {
+    kind: 'request',
+    subjectId: userId,
+    principalTenantId: tenantId,
+    roleRows: [],
+    profile: { status: 'active' },
+    tenant: { inactive: false },
+    mfa: { sessionProven: true },
+  } as never);
+  adoptCarriedSnapshot(req);
+  return req;
 }
 
 export function assignment(prisma: AuthorityPrisma, row: Row) {

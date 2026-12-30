@@ -1,0 +1,186 @@
+{
+  "verdict": "PARTIAL",
+  "summary": "The organization-module authority routes (network report, staff assignment, composition and dispatch, merchant binding) admit a stored named school grant and no role label. The portal way-in is not built: the menu test support and the BP-* rule do not cover these ids without a generator and generated-file change.",
+  "base": {
+    "branch_point": "551def0f0a",
+    "merged_dev": "608fe21afb",
+    "contains_92109e27c2": true
+  },
+  "items": [
+    {
+      "item": 44,
+      "points": {
+        "1_real_route": "holds for all ten routes over HTTP",
+        "2_stored_holder": "holds: real RolesGuard, reader and services over stored access_grants rows in an in-memory database; only SupabaseGuard is stubbed",
+        "3_screen_ids": "does not hold: the screens ask for no id. On a non-restricted staging stack GET /me/capabilities does publish the ten institution-model.* ids to a holder at the acting school (ux-journeys/staging-release-catalogue.adapter.ts), but they are not BP-* ids",
+        "4_product_chain": "not proven by test: by reading, the school grant route accepts any catalogued id (school-capability-grants.authority.helper.ts), but no test issues one of these through it",
+        "5_way_in": "does not hold: the three screens have routes but no menu entry or link",
+        "6_record_produced": "not proven end to end; every merchant proposal is still refused (no admitted provider operation), so no binding can be produced to approve, revoke or list"
+      }
+    }
+  ],
+  "spec_map": [
+    {
+      "criterion": "GET /organization/network/reports",
+      "clause": "feature-62 ITEM44-ORG-AUTHORITIES",
+      "test": "backend/src/organization/organization-authority-named-grants.route.spec.ts: ITEM44-ORG-AUTHORITIES institution-model.network-report.read list",
+      "red": "base: the holder case received 403 (run: 19 failed, 45 passed of 64)",
+      "green": "Tests: 64 passed, 64 total",
+      "code": "backend/src/common/capabilities/institution-model-authority.capabilities.ts: authorizedLeafIds, authorityActorOf"
+    },
+    {
+      "criterion": "POST /organization/staff-assignments",
+      "clause": "feature-62 ITEM44-ORG-AUTHORITIES",
+      "test": "backend/src/organization/organization-authority-named-grants.route.spec.ts: ITEM44-ORG-AUTHORITIES institution-model.staff-assignment.create",
+      "red": "base: the holder case received 403 (run: 19 failed, 45 passed of 64)",
+      "green": "Tests: 64 passed, 64 total",
+      "code": "backend/src/common/capabilities/institution-model-authority.capabilities.ts: assertLeafAuthority, authorityActorOf"
+    },
+    {
+      "criterion": "GET /organization/staff-assignments",
+      "clause": "feature-62 ITEM44-ORG-AUTHORITIES",
+      "test": "backend/src/organization/organization-authority-named-grants.route.spec.ts: ITEM44-ORG-AUTHORITIES institution-model.staff-assignment.read",
+      "red": "base: the holder case received 403 (run: 19 failed, 45 passed of 64)",
+      "green": "Tests: 64 passed, 64 total",
+      "code": "backend/src/common/capabilities/institution-model-authority.capabilities.ts: assertLeafAuthority, authorityActorOf"
+    },
+    {
+      "criterion": "POST /organization/staff-assignments/:id/revocation",
+      "clause": "feature-62 ITEM44-ORG-AUTHORITIES",
+      "test": "backend/src/organization/organization-authority-named-grants.route.spec.ts: ITEM44-ORG-AUTHORITIES institution-model.staff-assignment.revoke",
+      "red": "base: the holder case received 403 (run: 19 failed, 45 passed of 64)",
+      "green": "Tests: 64 passed, 64 total",
+      "code": "backend/src/common/capabilities/institution-model-authority.capabilities.ts: assertLeafAuthority, authorityActorOf"
+    },
+    {
+      "criterion": "POST /organization/communication-compositions and GET :id/audience",
+      "clause": "feature-62 ITEM44-ORG-AUTHORITIES",
+      "test": "backend/src/organization/organization-authority-named-grants.route.spec.ts: ITEM44-ORG-AUTHORITIES institution-model.communication.compose",
+      "red": "base: the holder case received 403 (run: 19 failed, 45 passed of 64)",
+      "green": "Tests: 64 passed, 64 total",
+      "code": "backend/src/common/capabilities/institution-model-authority.capabilities.ts: assertLeafAuthority, authorityActorOf"
+    },
+    {
+      "criterion": "POST /organization/communication-compositions/:id/dispatches",
+      "clause": "feature-62 ITEM44-ORG-AUTHORITIES",
+      "test": "backend/src/organization/organization-authority-named-grants.route.spec.ts: ITEM44-ORG-AUTHORITIES institution-model.communication.dispatch",
+      "red": "base: the holder case received 403 (run: 19 failed, 45 passed of 64)",
+      "green": "Tests: 64 passed, 64 total",
+      "code": "backend/src/common/capabilities/institution-model-authority.capabilities.ts: assertLeafAuthority, authorityActorOf"
+    },
+    {
+      "criterion": "POST /organization/merchant-bindings",
+      "clause": "feature-62 ITEM44-ORG-AUTHORITIES",
+      "test": "backend/src/organization/organization-authority-named-grants.route.spec.ts: ITEM44-ORG-AUTHORITIES institution-model.merchant-binding.propose",
+      "red": "base: the holder case received 403 (run: 19 failed, 45 passed of 64)",
+      "green": "Tests: 64 passed, 64 total",
+      "code": "backend/src/common/capabilities/institution-model-authority.capabilities.ts: assertLeafAuthority, authorityActorOf"
+    },
+    {
+      "criterion": "POST /organization/merchant-bindings/:id/approval",
+      "clause": "feature-62 ITEM44-ORG-AUTHORITIES",
+      "test": "backend/src/organization/organization-authority-named-grants.route.spec.ts: ITEM44-ORG-AUTHORITIES institution-model.merchant-binding.approve",
+      "red": "base: the holder case received 403 (run: 19 failed, 45 passed of 64)",
+      "green": "Tests: 64 passed, 64 total",
+      "code": "backend/src/common/capabilities/institution-model-authority.capabilities.ts: assertLeafAuthority, authorityActorOf"
+    },
+    {
+      "criterion": "POST /organization/merchant-bindings/:id/revocation",
+      "clause": "feature-62 ITEM44-ORG-AUTHORITIES",
+      "test": "backend/src/organization/organization-authority-named-grants.route.spec.ts: ITEM44-ORG-AUTHORITIES institution-model.merchant-binding.revoke",
+      "red": "base: the holder case received 403 (run: 19 failed, 45 passed of 64)",
+      "green": "Tests: 64 passed, 64 total",
+      "code": "backend/src/common/capabilities/institution-model-authority.capabilities.ts: assertLeafAuthority, authorityActorOf"
+    },
+    {
+      "criterion": "GET /organization/merchant-bindings",
+      "clause": "feature-62 ITEM44-ORG-AUTHORITIES",
+      "test": "backend/src/organization/organization-authority-named-grants.route.spec.ts: ITEM44-ORG-AUTHORITIES institution-model.merchant-binding.read list",
+      "red": "base: the holder case received 403 (run: 19 failed, 45 passed of 64)",
+      "green": "Tests: 64 passed, 64 total",
+      "code": "backend/src/common/capabilities/institution-model-authority.capabilities.ts: authorizedLeafIds, authorityActorOf"
+    }
+  ],
+  "migrations": [],
+  "changed_assertions": [
+    {
+      "test": "organization-authority-fr-009.spec.ts",
+      "old": "'denies every authority operation by default (OWNER-GRANT-001 undecided)': INSTITUTION_AUTHORITY_GRANTS lists are empty and isAuthorityGranted is false",
+      "new": "'a role label alone admits no authority operation': assertLeafAuthority answers 403 CAPABILITY.DENIED for every operation"
+    },
+    {
+      "test": "organization-authority-rows-009-014.spec.ts: FR-009 row",
+      "old": "isAuthorityGranted(op, labels) is false for operations outside the override",
+      "new": "assertLeafAuthority answers 403 for every operation other than the one granted"
+    }
+  ],
+  "changed_test_support": [
+    "organization-authority.spec-fixture.ts: grantRole now also stores the membership and named grant rows the real reader decides on; overrideInstitutionAuthorityForTest moved here from production code; new grantNamed and provenRequest",
+    "18 specs that imported the removed production seam import it from the fixture; their actors and requests now carry a proven second factor"
+  ],
+  "design_choices": [
+    "The capability id is the existing operation id, so staff_leaf_assignments.operation_id keeps its stored values.",
+    "The decision stays in the services (assertLeafAuthority, authorizedLeafIds) and now reads the grant store; authorityActorOf refuses impersonation and takes the second factor from the session snapshot. No new guard, so the school checked is always the school the service acts on.",
+    "INSTITUTION_AUTHORITY_GRANTS, the role-label readers and the role override seam are removed; only the admitted-provider test seam remains and production admits none.",
+    "No duty pair added: the service already refuses a maker approving their own binding.",
+    "The reader answers only for organizations of type school; before, any non-group organization could have been named (no role was ever granted, so nobody loses access)."
+  ],
+  "join_steps": [
+    "Add the ten institution-model.* rows to docs/product/owner-decisions/OWNER-GRANT-001-PROVISIONAL-20261223.md.",
+    "Way-in (1): decide whether a screen may ask for institution-model.* ids, or publish release rows with BP-* ids for the ten routes (they remain in backend/release-catalogue-unmapped.baseline).",
+    "Way-in (2), if the named ids are accepted: add backend/src/auth/role-grants/school-capability.catalogue.ts ids to the sources of scripts/generate-portal-capability-ids.mjs and regenerate apps/portal/src/tests/support/capability-ids.generated.json; FR-010.everyBoundScreenEntry.test.tsx drops any id not in that file.",
+    "Way-in (3): in apps/portal/src/components/navigation/capability-projection/navOperationBindings.ts bind '/organization/network/reports' to 'institution-model.network-report.read', '/organization/network/staff-assignments' to 'institution-model.staff-assignment.read', '/organization/network/merchant-bindings' to 'institution-model.merchant-binding.read'; add the three entries to BOUND_SCREENS in apps/portal/src/hooks/useRoleNavigation/nav-bound-screens.ts. There is no portal screen for communication compositions."
+  ],
+  "owner_questions": [
+    {
+      "question": "Who holds the ten acts, and which need a second factor?",
+      "default_taken": "PROVISIONAL: a named grant from the school administrator, no role default; second factor for staff-assignment create/revoke, dispatch and merchant propose/approve/revoke; none for the three reads and compose."
+    },
+    {
+      "question": "Which provider operation is admitted for merchant bindings?",
+      "default_taken": "None; every proposal is still refused."
+    },
+    {
+      "question": "May a compose grant carry a second-factor condition?",
+      "default_taken": "Dispatch rechecks the author without a proven factor, so such an author grant refuses the dispatch with a step-up code the dispatcher cannot satisfy. It fails closed."
+    }
+  ],
+  "missing_bindings": [
+    {
+      "port": "RETAINED_PATH_GRANTS, CUSTODY_EXCEPTION_GRANTS",
+      "where": "backend/src/tenancy-lifecycle/tenancy-lifecycle.module.ts",
+      "why": "Not part of this brief; unchanged."
+    }
+  ],
+  "commits": [
+    "0016f388e6 spec",
+    "372698a186 test (red)",
+    "393d69869a feat",
+    "9f0acb780a test: existing specs",
+    "9e1d6c4bea merge origin/dev",
+    "70dac18f02 style",
+    "test: revoke only the named grant; report update"
+  ],
+  "checks": {
+    "spec_tests": [
+      "organization-authority-named-grants.route.spec.ts: Tests: 64 passed, 64 total",
+      "feature 62 authority and related specs (24 suites, one command): all but two suites passed (397 passed); the two, failing to parse after an edit, were fixed and rerun with their neighbours: Tests: 134 passed, 134 total",
+      "three school-capability catalogue and reader specs: Tests: 94 passed, 94 total",
+      "after tightening the revoked case to the named grant only: route spec with staging-release-catalogue.adapter.spec.ts and named-capability-projection.FR-009a.spec.ts: Test Suites: 3 passed; Tests: 82 passed, 82 total"
+    ],
+    "tsc": "backend tsc --noEmit --incremental false: exit 0 (run unpiped)",
+    "gate_36": "PASS: 673 Flutter test files — 0 orphans",
+    "gate_43": "PASS",
+    "gate_44": "PASS",
+    "unbounded-queries": "PASS: 8509 backend files, 1747 findMany calls, zero unbounded",
+    "god-files": "PASS: 8326 source files scanned with four per-tree floors"
+  },
+  "owner_must_add": [
+    "Confirm the ten ids, their holder and second-factor conditions before main."
+  ],
+  "not_done": [
+    "Portal way-in (see join_steps).",
+    "Grant issued through POST /access/schools/{school}/capabilities is not tested.",
+    "Not run, by the owner order: other censuses, OpenAPI freshness (no decorator or DTO changed), Docker sections. No portal file changed, so no portal typecheck."
+  ]
+}

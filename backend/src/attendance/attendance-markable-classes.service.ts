@@ -20,8 +20,8 @@ interface MarkableClassesPage {
 
 /**
  * Lists only the classes (id and name) accepted by the canonical attendance
- * write guard. The name travels with the id because the caller has no other
- * class read in a release build (BM-229).
+ * write guard. The name travels with the id so the marking screen needs no
+ * second class list (BM-229). This route has no release catalogue row.
  *
  * The candidate scan predicates the tenant, the schools where the caller holds
  * a live attendance-capture grant (read from the grant store, never from a

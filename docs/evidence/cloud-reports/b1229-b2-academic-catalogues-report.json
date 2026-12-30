@@ -1,0 +1,72 @@
+{
+  "verdict": "PARTIAL",
+  "base": "origin/feature/q-integration-7-20261229 at 714f011b3f (holds f9847a390d and dev 598cb9de0c); chosen for stored-grant staff admission and because J165 lives only there",
+  "merged": ["4db2facca3 (feature/auth-duty-conflicts, J168)", "duty-conflicts directory changes of 4db2facca3..c12d2ffb97 (feature/cloud-wave-d-r2-fix2-20261222); nothing else of wave d"],
+  "head_before_report": "4a35cc0a1c",
+  "built": [
+    "J115: controller mounted behind stored grants, disabled catalogue rows, generated OpenAPI/catalogue/shared, portal screen and menu entry",
+    "J168: backend merged and mounted, disabled catalogue rows, generated OpenAPI/catalogue/shared (no screen; no one can draft yet)",
+    "J165: portal screen and menu entry only (backend already on branch)"
+  ],
+  "already_on_branch": [
+    { "item": "J165 backend (routes, service, grants, catalogue rows)", "branch": "origin/feature/q-integration-7-20261229", "head": "714f011b3f" }
+  ],
+  "missing": {
+    "J115": [
+      "University module (named in the brief's note): not built.",
+      "No writer for the subject_catalog table itself; the governed record is subject_catalogue_drafts/versions, which auto-enrolment already reads (STRUCT-SUBJ-003).",
+      "packages/dart-sdk and packages/dart-sdk/mobile not regenerated (no dart here)."
+    ],
+    "J165": ["The screen approves or drafts only; it has no control for naming an approver."],
+    "J168": [
+      "No portal screen: mayDraftSchoolRules, isPlatformOperator and the platform step-up are bound to refusing sources, so no one can draft a school or platform rule through the product.",
+      "Dart clients not regenerated; criteria-to-test map not extended.",
+      "The merged branch's parallel held-grant check and its specs were not carried: the integration's own check stays and now reads published rules through dutyConflicts."
+    ]
+  },
+  "misses": {
+    "J115": [
+      "(1) real-route test owed",
+      "(3) the menu entry is gated by the portal's role route list (admin), not by a BP id from GET /me/capabilities; a grant holder or named approver without the admin role sees no entry",
+      "(4) both grants have product routes (school capability grants, approver nominations) but their portal screens are not on this base (feature/named-permissions-20261223, feature/q-approvers-panel-20261223)",
+      "(5) route is not in enabled-screens.ts (protected), so a release build keeps the screen closed"
+    ],
+    "J165": [
+      "(1) real-route test owed",
+      "(3) menu entry gated by the admin role route list, not a BP capability id",
+      "(4) the approver nomination screen is not on this base (feature/q-approvers-panel-20261223)",
+      "(5) route is not in enabled-screens.ts, so a release build keeps the screen closed"
+    ],
+    "J168": [
+      "(1) real-route test owed",
+      "(2)(4) no stored holder can be admitted to draft; approval and publication need a named approver with nothing to approve",
+      "(5) no way in"
+    ]
+  },
+  "not_buildable": [],
+  "checks": [
+    "backend tsc --noEmit: no errors",
+    "portal typecheck: 0 errors (baseline 0), PASS",
+    "unbounded-queries: PASS: 8710 backend files, 1794 findMany calls, zero unbounded",
+    "god-files: PASS: 8360 source files scanned with four per-tree floors",
+    "no jest, vitest or gate section was run (cloud form)"
+  ],
+  "migrations": [
+    "No new migration written. 20261222234500_access_duty_rule_versions.sql arrives with the J168 merge under its provisional version and is renamed at the final join."
+  ],
+  "questions": [
+    "QUESTION: who drafts a school duty rule, and who is a platform operator with step-up for platform rules? Feature 82 FR-015 names an authority to draft for the school, and no capability in the closed catalogue covers it. Default taken: everyone is refused.",
+    "QUESTION: 1 migration version number is needed, to rename 20261222234500_access_duty_rule_versions.sql at the final join."
+  ],
+  "owner_questions": [
+    "PROVISIONAL (STRUCT-SUBJ-005): the subject-configuration capability is the grant academic.subject.write.",
+    "PROVISIONAL (STRUCT-SUBJ-005): the draft list also admits academic.subject.read and the school-named approver.",
+    "PROVISIONAL: pending requirement ids BP-SUBJECT-DESIGNATION-001 and BP-ACCESS-DUTY-RULE-001 (ledger BM-242, supervisor ruling 2026-12-23, owner confirms before main)."
+  ],
+  "changed_assertions": ["release-list-cites-registered-rows: 11 rows appended to PENDING_REGISTRATION; no assertion changed"],
+  "join_steps": [
+    "Regenerate the Dart contract packages.",
+    "Re-measure the census pins and security inventories moved by 11 new routes and the merge (release-operation census, tenancy and separation-of-duty censuses, production-mode admission, crypto inventory: the integration copy was kept in the merge).",
+    "Merged duty-rule specs that use removed helpers or the old grant-store shape may be red; none was run."
+  ]
+}

@@ -7,6 +7,11 @@ import { ExecutionContext, INestApplication } from '@nestjs/common';
 import { APP_FILTER, APP_GUARD } from '@nestjs/core';
 import { Test } from '@nestjs/testing';
 import request = require('supertest');
+import {
+  grantStoreFake,
+  OPERATOR,
+  seedOperator,
+} from '../../auth/role-grants/role-grants.spec-helper';
 import { SupabaseGuard } from '../../auth/supabase.guard';
 import { HttpExceptionFilter } from '../../common/filters/http-exception.filter';
 import { ReleaseAdmissionGuard } from '../../common/guards/release-admission.guard';
@@ -15,6 +20,7 @@ import { validateCatalogueEntry } from '../../common/release-operation-catalogue
 import { OfflineBoundaryAdminController } from '../../offline/offline-boundary-admin.controller';
 import { OfflineBoundaryAdminService } from '../../offline/offline-boundary-admin.service';
 import { PlatformOperatorGrantGuard } from '../../platform/platform-operator-grant.guard';
+import { PrismaService } from '../../prisma/prisma.service';
 import {
   RELEASE_AUTHORITY_BOOT,
   RELEASE_AUTHORITY_GATE,
@@ -33,6 +39,13 @@ import { RELEASE_CATALOGUE_ENTRIES } from '../release-catalogue.entries';
 import { RELEASE_CATALOGUE_ENTRIES_TOKEN } from '../release-catalogue.tokens';
 
 jest.setTimeout(120_000);
+
+/** The real platform guard over a store holding one live operator grant. */
+function operatorStore() {
+  const store = grantStoreFake();
+  seedOperator(store);
+  return store;
+}
 
 const ROOT = '/api/v1/platform/offline-boundaries';
 const BINDINGS = [
@@ -89,6 +102,8 @@ describe('AC-J166-6 the routes in a release-restricted runtime', () => {
       controllers: [OfflineBoundaryAdminController],
       providers: [
         { provide: OfflineBoundaryAdminService, useValue: service },
+        PlatformOperatorGrantGuard,
+        { provide: PrismaService, useValue: operatorStore() },
         // AppModule order: ReleaseAdmissionGuard, then ReleaseOperationGuard.
         { provide: APP_GUARD, useClass: ReleaseAdmissionGuard },
         { provide: APP_GUARD, useClass: ReleaseOperationGuard },
@@ -131,13 +146,11 @@ describe('AC-J166-6 the routes in a release-restricted runtime', () => {
       .useValue({
         canActivate: (context: ExecutionContext) => {
           context.switchToHttp().getRequest<{ user: object }>().user = {
-            sub: 'principal-1',
+            sub: OPERATOR,
           };
           return true;
         },
       })
-      .overrideGuard(PlatformOperatorGrantGuard)
-      .useValue({ canActivate: () => true })
       .compile();
     app = module.createNestApplication();
     app.setGlobalPrefix('api/v1');

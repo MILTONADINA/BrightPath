@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { RoleGrantsController } from './role-grants.controller';
+import { PlatformOperatorCandidatesController } from './platform-operator-candidates.controller';
 import { RoleGrantsService } from './role-grants.service';
 import { RoleGrantResolver } from './role-grant.resolver';
 import {
@@ -23,7 +24,7 @@ import { PrismaTenantOwnerRecords } from './tenant-owner-records.store';
 
 /** OWNER-GRANT-001 Option A role grants on the FEATURE-30 grant store. */
 @Module({
-  controllers: [RoleGrantsController],
+  controllers: [RoleGrantsController, PlatformOperatorCandidatesController],
   providers: [
     RoleGrantsService,
     RoleGrantResolver,

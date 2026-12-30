@@ -28,6 +28,7 @@ import { GrantListPostgresFixture } from './role-grants-list.spec-helper';
 import {
   liveOperatorGrants,
   liveReleaseOwnerGrantRead,
+  platformOperatorAuthorityRead,
   principalHoldsMfaRequiredRole,
   RoleGrantResolver,
 } from './role-grant.resolver';
@@ -308,6 +309,21 @@ describe('INV-AUTHZ-355 every site of platform authority', () => {
     },
   );
 
+  it('refuses a row-less account in the one function itself', async () => {
+    const db = world();
+    // The second filter answers "live", so only the function's own read refuses.
+    jest
+      .spyOn(db.profiles, 'findMany')
+      .mockResolvedValue([
+        { id: ROWLESS, status: 'active', archived_at: null },
+      ]);
+    const held = await platformOperatorAuthorityRead(asRoot(db), {
+      principalId: ROWLESS,
+      now: NOW,
+    });
+    expect(held.rows).toEqual([]);
+  });
+
   it('counts only a holder with authority as a live operator', async () => {
     const rows = await liveOperatorGrants(asRoot(world()), NOW);
     expect(rows.map((r) => r.principal_id)).toEqual([OPERATOR]);
@@ -364,44 +380,88 @@ describe('INV-AUTHZ-355 every site of platform authority', () => {
 });
 
 /**
- * INV-AUTHZ-355: every writer of a profile row, with the property that keeps it
- * from bringing a platform grant alive. A new writer turns this red until its
- * property is decided. The SQL writers are pinned in
- * users/platform-departure.INV-AUTHZ-355.repo-contract.test.ts; the edge
- * function bulk-create-users is outside backend/ and writes the row of the
- * account it has just created, under the caller's tenant.
+ * INV-AUTHZ-355: every writer of a profile row in backend/src, backend/scripts
+ * and backend/prisma, with the property that keeps it from leaving an account
+ * tenant-less with a live platform grant. A new writer turns this red until its
+ * property is decided. Edge functions and SQL functions are pinned in
+ * users/platform-departure.INV-AUTHZ-355.repo-contract.test.ts, which may read
+ * outside backend/. The repository root's scripts/ and seed files are not
+ * censused.
  */
+const BACKEND = join(SOURCE, '..');
 const PROFILE_WRITE =
-  /\bprofiles\s*\??\.\s*(create|createMany|createManyAndReturn|upsert)\b|INSERT INTO (public\.)?"?profiles\b/gi;
+  /\bprofiles\s*\??\.\s*(create|createMany|createManyAndReturn|upsert)\b|from\(\s*['"]profiles['"]\s*\)\s*\.\s*(insert|upsert)\b|INSERT\s+INTO\s+(public\.)?"?profiles\b/gi;
 
-/** [file, writes, why no grant comes alive]. */
+/** [file, writes, the tenant it writes and why no grant comes alive]. */
 const PROFILE_WRITERS: Array<[string, number, string]> = [
   [
-    'auth/role-grants/local-operator-profile.helper.ts',
+    'src/auth/role-grants/local-operator-profile.helper.ts',
     1,
     'tenant-less: refuses an account an operator grant names',
   ],
   [
-    'auth/web-ceremonies/invitation-setup.helper.ts',
+    'src/auth/web-ceremonies/invitation-setup.helper.ts',
     1,
     'tenant-less: makes no row for an account an operator grant names',
   ],
-  ['guardians/guardian-import.helper.ts', 1, 'tenant-bound'],
-  ['misc/misc-staff-import-identity.helper.ts', 1, 'tenant-bound'],
-  ['onboarding/onboarding-invitation-profile.helper.ts', 1, 'tenant-bound'],
-  ['organization/organization-init.steps.ts', 1, 'tenant-bound'],
-  ['staff/staff-identity-attachment.helper.ts', 1, 'tenant-bound'],
-  ['users/users-create-school.helper.ts', 1, 'tenant-bound'],
+  ['src/guardians/guardian-import.helper.ts', 1, "tenant: the caller's"],
+  ['src/misc/misc-staff-import-identity.helper.ts', 1, "tenant: the caller's"],
+  [
+    'src/onboarding/onboarding-invitation-profile.helper.ts',
+    1,
+    "tenant: the invitation's",
+  ],
+  ['src/organization/organization-init.steps.ts', 1, 'tenant: the new one'],
+  ['src/staff/staff-identity-attachment.helper.ts', 1, "tenant: the caller's"],
+  ['src/users/users-create-school.helper.ts', 1, "tenant: the caller's"],
 ];
 
+function writerFiles(dir: string): string[] {
+  return readdirSync(join(BACKEND, dir), { withFileTypes: true }).flatMap(
+    (entry) => {
+      const path = `${dir}/${entry.name}`;
+      if (entry.isDirectory())
+        return /^(testing|node_modules)$/.test(entry.name)
+          ? []
+          : writerFiles(path);
+      return /\.(ts|mjs|cjs|js)$/.test(entry.name) &&
+        !/\.spec\.|\.test\.|spec-helper|fixtures|pglite|^zz-/.test(entry.name)
+        ? [path]
+        : [];
+    },
+  );
+}
+
+const written = (file: string) =>
+  readFileSync(join(BACKEND, file), 'utf8')
+    .replace(/\/\*[\s\S]*?\*\//g, '')
+    .replace(/^\s*\/\/.*$/gm, '');
+
 describe('INV-AUTHZ-355 every writer of a profile row', () => {
+  const trees = ['src', 'scripts', 'prisma'];
+
   it('is in the closed list, the stated number of times', () => {
-    const found = sources(SOURCE)
-      .map((file) => [file, code(file).match(PROFILE_WRITE)?.length ?? 0])
+    const found = trees
+      .flatMap(writerFiles)
+      .map((file) => [file, written(file).match(PROFILE_WRITE)?.length ?? 0])
       .filter(([, writes]) => writes !== 0);
     expect(found.sort()).toEqual(
       PROFILE_WRITERS.map(([file, writes]) => [file, writes]).sort(),
     );
+  });
+
+  it('has the hosted bootstrap refuse any platform grant before its write', () => {
+    const script = written('scripts/bootstrap-hosted-operator.mjs');
+    const read = script.indexOf(
+      "FROM public.access_grants WHERE scope_kind = 'PLATFORM' OR role = 'platform_operator'",
+    );
+    const refusal = script.indexOf(
+      'if (prior.rows[0]?.present !== false) refuse();',
+    );
+    const write = script.indexOf('INSERT INTO public.profiles');
+    expect(read).toBeGreaterThan(-1);
+    expect(refusal).toBeGreaterThan(read);
+    expect(write).toBeGreaterThan(refusal);
   });
 
   it('has no product caller of the SQL helper that can write a tenant-less row', () => {

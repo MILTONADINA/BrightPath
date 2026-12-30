@@ -1,0 +1,11 @@
+{
+  "verdict": "FIX",
+  "head": "a9e5a5f99b5c9b44ed70e8933ff48fe73ad6a122",
+  "status": "INTERIM: pushed at once for the HIGH finding; checks and review continue",
+  "findings": [
+    {
+      "severity": "HIGH",
+      "title": "All 76 wave f catalogue rows cite requirement ids with no register row and no PENDING_REGISTRATION entry; gate [84] suite is red on this head and green on dev 608fe21afb"
+    }
+  ]
+}

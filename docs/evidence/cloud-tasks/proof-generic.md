@@ -25,3 +25,5 @@ RULES OF FORM: PGlite or the in-memory harness only (no PostgreSQL server); the 
 RUNS before your line: the new test green three times in a row; the whole unit and repo-contract jest of the folder you put it in; backend tsc; sections 36, 43, 44; `git diff --stat origin/dev` shows test files and your report only.
 Report `docs/evidence/cloud-reports/b1229-proof-<item>-report.json`: verdict, head, test file, cases, how the grant was written, runs. No attribution lines in commits.
 Your final message is one line: "FOR VERDICT proof <item> <full head>: <test file>; cases; how the grant was written; runs", or the BLOCKED or DEFECT line.
+
+MODEL OF A PASSING PROOF (main, 12-29 21:23; merged, passes all six points): `backend/src/academic-publication/academic-publication-policy.p1-58.repo-contract.test.ts` (branch `feature/proof-p1-58-publication-policy-20261229`, on dev since 21:21). Read it first: `git show origin/dev:<that path>` (or the same path on that branch).

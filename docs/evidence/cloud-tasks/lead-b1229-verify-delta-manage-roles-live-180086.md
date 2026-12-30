@@ -13,3 +13,8 @@ check of each changed package.
 
 Report `verdict` (ACCEPT or FIX), `head` (exactly `180086ca60`), `criteria`, `findings` (HIGH and MEDIUM), `not_done`. Your final message is one line
 starting with the verdict.
+
+The earlier verdict was FIX only because the branch did not merge into dev (one test conflict, openapi). Judge the join that closes that: the two
+test assertions (both values kept), the generated contract and clients (by generators only), AND the merge commit `ae197719142c` pushed by another
+writer, whose resolution disables Save while `outcome.unconfirmed` in `EditUserRoleDialog.tsx` (neither parent has it) with a test: is it right,
+does it lose or weaken anything? Read `docs/evidence/cloud-reports/b1229-join-manage-roles-live-report.json`. Admit nobody new.

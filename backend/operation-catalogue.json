@@ -1,7 +1,7 @@
 {
   "schema": "brightpath.operation-catalogue.v1",
-  "digest": "sha256:7be6fed823b3bad4a8cc3386009cb437feabe54014eadece3ed419578dc361b7",
-  "count": 3406,
+  "digest": "sha256:1ce0986c0de3e9b969d1a88fd79e8e447b500612812d2e453b86532fe6e960ba",
+  "count": 3408,
   "unclassified_count": 67,
   "operations": [
     {
@@ -18134,6 +18134,20 @@
       ],
       "public_marker": false,
       "source": "backend/src/staff/work-leave/work-leave-time.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/staff/capture-settings/:organizationId",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/staff/capture-settings/:organizationId",
+      "owning_module": "staff",
+      "auth_class": "supabase-session",
+      "guards": [
+        "RolesGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/staff/work-leave/work-leave-capture-settings.controller.ts"
     },
     {
       "id": "backend:GET /api/v1/staff/department-presets",
@@ -46678,6 +46692,20 @@
       ],
       "public_marker": false,
       "source": "backend/src/domain-persistence/tenant-config.controller.ts"
+    },
+    {
+      "id": "backend:PUT /api/v1/staff/capture-settings/:organizationId/:channel",
+      "surface": "backend-http",
+      "method": "PUT",
+      "path": "/api/v1/staff/capture-settings/:organizationId/:channel",
+      "owning_module": "staff",
+      "auth_class": "supabase-session",
+      "guards": [
+        "RolesGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/staff/work-leave/work-leave-capture-settings.controller.ts"
     },
     {
       "id": "backend:PUT /api/v1/students/child-consent-policy",

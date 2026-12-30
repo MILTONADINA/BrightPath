@@ -224,6 +224,9 @@ const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
     'transport.handover_authority.issue',
     'transport.handover_authority.revoke',
     'transport.handover_authority.list',
+    // Feature 43 J172: the same door.
+    'employment.capture_setting.read',
+    'employment.capture_setting.change',
   ],
   COLLECTION: [
     'finance.fee_item.create',

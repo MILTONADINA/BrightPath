@@ -79874,6 +79874,179 @@
         ]
       }
     },
+    "/api/v1/staff/capture-settings/{organizationId}": {
+      "get": {
+        "operationId": "WorkLeaveCaptureSettingsController_read",
+        "parameters": [
+          {
+            "name": "organizationId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/CaptureSettingsDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "400": {
+            "description": ""
+          },
+          "401": {
+            "description": ""
+          },
+          "403": {
+            "description": ""
+          },
+          "404": {
+            "description": ""
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Capture settings of one school",
+        "tags": [
+          "Staff Work and Leave"
+        ]
+      }
+    },
+    "/api/v1/staff/capture-settings/{organizationId}/{channel}": {
+      "put": {
+        "operationId": "WorkLeaveCaptureSettingsController_change",
+        "parameters": [
+          {
+            "name": "organizationId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "channel",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "enum": [
+                "QR",
+                "CARD",
+                "LOCATION",
+                "BIOMETRIC"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChangeCaptureSettingDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/CaptureSettingDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "400": {
+            "description": ""
+          },
+          "401": {
+            "description": ""
+          },
+          "403": {
+            "description": ""
+          },
+          "404": {
+            "description": ""
+          },
+          "409": {
+            "description": ""
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Switch one capture channel on or off",
+        "tags": [
+          "Staff Work and Leave"
+        ]
+      }
+    },
     "/api/v1/library/books": {
       "post": {
         "operationId": "LibraryController_createBook",
@@ -270722,6 +270895,70 @@
           "grounds",
           "state",
           "intent_id"
+        ]
+      },
+      "CaptureSettingDto": {
+        "type": "object",
+        "properties": {
+          "channel": {
+            "type": "string"
+          },
+          "enabled": {
+            "type": "boolean"
+          },
+          "changeable": {
+            "type": "boolean",
+            "description": "False when this build cannot switch it on."
+          },
+          "requires": {
+            "type": "string",
+            "nullable": true
+          },
+          "updated_at": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "channel",
+          "enabled",
+          "changeable",
+          "requires",
+          "updated_at"
+        ]
+      },
+      "CaptureSettingsDto": {
+        "type": "object",
+        "properties": {
+          "organization_id": {
+            "type": "string"
+          },
+          "channels": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CaptureSettingDto"
+            }
+          }
+        },
+        "required": [
+          "organization_id",
+          "channels"
+        ]
+      },
+      "ChangeCaptureSettingDto": {
+        "type": "object",
+        "properties": {
+          "enabled": {
+            "type": "boolean"
+          },
+          "expected_updated_at": {
+            "type": "object",
+            "nullable": true,
+            "description": "updated_at the caller read; absent when the channel was never set. Checked only when switching on."
+          }
+        },
+        "required": [
+          "enabled"
         ]
       },
       "CreateBookDto": {

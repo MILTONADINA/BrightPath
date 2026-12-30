@@ -4,6 +4,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { requireTenantId } from '../common/require-tenant-id';
 import { BackupExportResult } from './backup.service';
 import { buildRestoreRow } from './backup-restore-allowlist';
+import { assertNoDerivedRows } from './backup-restore-derived-guard';
 import { assertRestoreFksInTenant } from './backup-restore-fk-guard';
 import {
   assertBackupNamesCaller,
@@ -117,6 +118,7 @@ export class BackupRestoreService {
         // forums, HOD/staff assignments, invoice items…). Abort before touching
         // anything if any of it is live or cannot be verified.
         await assertNoCascadeWipe(tx, tenantId, targets, new Set(targets));
+        await assertNoDerivedRows(tx, tenantId, targets);
         for (const table of BackupRestoreService.RESTORE_ORDER) {
           const isCleared = cleared.has(table);
           const source = rows.get(table);

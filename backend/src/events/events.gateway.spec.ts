@@ -49,6 +49,7 @@ describe('durable event transport boundary (former gateway) [PENDING MIGRATION â
             provide: PrismaService,
             useValue: {
               user_roles: { findMany: roles },
+              access_grants: { findMany: jest.fn().mockResolvedValue([]) },
               realtime_events: { findFirst: jest.fn().mockResolvedValue(null) },
               realtime_event_retention: {
                 findUnique: jest.fn().mockResolvedValue(null),
@@ -137,6 +138,7 @@ describe('durable event transport boundary (former gateway) [PENDING MIGRATION â
 
   it('rebuilds current role context on every service poll', async () => {
     const prisma = {
+      access_grants: { findMany: jest.fn().mockResolvedValue([]) },
       user_roles: {
         findMany: jest
           .fn()

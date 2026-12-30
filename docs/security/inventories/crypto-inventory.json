@@ -19,15 +19,15 @@
   ],
   "note": "Line numbers and per-kind counts are as of generation and are not compared; an entry is one file x category x operation x algorithm kind, and each weak-shape finding is its own entry.",
   "totals": {
-    "files": 692,
+    "files": 696,
     "uses_by_category": {
       "cipher": 13,
       "compare": 38,
-      "hash": 271,
+      "hash": 273,
       "kdf": 9,
       "key-storage": 3,
       "mac": 27,
-      "random": 508,
+      "random": 510,
       "signature": 17,
       "webcrypto": 49
     },
@@ -1139,7 +1139,7 @@
           "algorithm": "SHA256",
           "count": 1,
           "lines": [
-            60
+            61
           ]
         }
       ],
@@ -1697,6 +1697,22 @@
       ]
     },
     {
+      "file": "backend/src/auth/role-grants/authority-operator-roster.helper.ts",
+      "surface": "backend",
+      "uses": [
+        {
+          "category": "hash",
+          "operation": "createHash",
+          "algorithm": "SHA256",
+          "count": 1,
+          "lines": [
+            111
+          ]
+        }
+      ],
+      "key_sources": []
+    },
+    {
       "file": "backend/src/auth/role-grants/platform-operator-bootstrap.helper.ts",
       "surface": "backend",
       "uses": [
@@ -2199,6 +2215,22 @@
       "key_sources": []
     },
     {
+      "file": "backend/src/cohort-profiles/operator-draft.helper.ts",
+      "surface": "backend",
+      "uses": [
+        {
+          "category": "hash",
+          "operation": "createHash",
+          "algorithm": "SHA256",
+          "count": 1,
+          "lines": [
+            31
+          ]
+        }
+      ],
+      "key_sources": []
+    },
+    {
       "file": "backend/src/cohort-profiles/release-manifest-transition.service.ts",
       "surface": "backend",
       "uses": [
@@ -2511,7 +2543,7 @@
           "algorithm": "SHA256",
           "count": 1,
           "lines": [
-            262
+            264
           ]
         }
       ],
@@ -3710,22 +3742,6 @@
       "key_sources": []
     },
     {
-      "file": "backend/src/domain-persistence/tenant-provisioning-owner-invitation.helper.ts",
-      "surface": "backend",
-      "uses": [
-        {
-          "category": "hash",
-          "operation": "createHash",
-          "algorithm": "SHA256",
-          "count": 1,
-          "lines": [
-            44
-          ]
-        }
-      ],
-      "key_sources": []
-    },
-    {
       "file": "backend/src/enrollments/learner-batch/learner-batch-item-commit.helper.ts",
       "surface": "backend",
       "uses": [
@@ -4092,7 +4108,7 @@
           "algorithm": "SHA256",
           "count": 1,
           "lines": [
-            138
+            149
           ]
         }
       ],
@@ -4976,6 +4992,22 @@
       "key_sources": []
     },
     {
+      "file": "backend/src/identity/identity-invitation-owner-record.helper.ts",
+      "surface": "backend",
+      "uses": [
+        {
+          "category": "hash",
+          "operation": "createHash",
+          "algorithm": "SHA256",
+          "count": 1,
+          "lines": [
+            10
+          ]
+        }
+      ],
+      "key_sources": []
+    },
+    {
       "file": "backend/src/identity/invitation-capture-delivery.adapter.ts",
       "surface": "backend",
       "uses": [
@@ -5515,7 +5547,7 @@
           "algorithm": "SHA256",
           "count": 1,
           "lines": [
-            52
+            54
           ]
         }
       ],
@@ -6603,6 +6635,22 @@
           "count": 1,
           "lines": [
             239
+          ]
+        }
+      ],
+      "key_sources": []
+    },
+    {
+      "file": "backend/src/staff/hire/hire-existing-member.service.ts",
+      "surface": "backend",
+      "uses": [
+        {
+          "category": "random",
+          "operation": "csprng-uuid",
+          "algorithm": null,
+          "count": 1,
+          "lines": [
+            155
           ]
         }
       ],
@@ -8921,6 +8969,22 @@
       "key_sources": []
     },
     {
+      "file": "apps/portal/src/components/staff/HireExistingMemberDialog.tsx",
+      "surface": "portal",
+      "uses": [
+        {
+          "category": "random",
+          "operation": "csprng-uuid",
+          "algorithm": null,
+          "count": 1,
+          "lines": [
+            64
+          ]
+        }
+      ],
+      "key_sources": []
+    },
+    {
       "file": "apps/portal/src/components/ux/useEffectConfirmation.ts",
       "surface": "portal",
       "uses": [
@@ -10169,8 +10233,8 @@
           "algorithm": null,
           "count": 2,
           "lines": [
-            188,
-            199
+            189,
+            200
           ]
         }
       ],

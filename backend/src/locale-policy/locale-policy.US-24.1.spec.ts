@@ -8,6 +8,7 @@ import {
   STRUCTURE,
   structureRow,
   withSchoolAndVariant,
+  pinToday,
 } from './locale-policy-fixtures.spec-helper';
 import { LocalePolicyLevelStructureService } from './locale-policy-level-structure.service';
 import { LocalePolicyRefusalException } from './locale-policy-request';
@@ -17,6 +18,8 @@ import { LocalePolicyRefusalException } from './locale-policy-request';
  * Supersede leaves the learner's historical label unchanged; a KCSE-style
  * fixture does not configure a tertiary/TVET institution.
  */
+pinToday();
+
 describe('US-24.1 school grade/level structure as an approved, versioned variant', () => {
   it('[BP-ACADEMIC-LEVEL-001 US-24.1] SC-002 snapshot: superseding changes zero existing level rows or labels', async () => {
     const db = mockPrisma();

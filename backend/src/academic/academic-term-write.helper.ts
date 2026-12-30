@@ -4,6 +4,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
+import { refuseDerivedRow } from '../common/academic-derived-row.helper';
 import { PrismaService } from '../prisma/prisma.service';
 import {
   academicCalendarDate,
@@ -44,6 +45,7 @@ async function rejectOverlap(
     where: {
       academic_year_id: yearId,
       tenant_id: tenantId,
+      retired_at: null,
       ...(excludeId ? { id: { not: excludeId } } : {}),
       AND: [{ start_date: { lte: end } }, { end_date: { gte: start } }],
     },
@@ -127,6 +129,7 @@ export async function updateTermSafely(
       where: { id, tenant_id: tenantId },
     });
     if (!existing) throw new NotFoundException('Term not found');
+    refuseDerivedRow(existing.source_calendar_organization_id);
     const year = await tx.academic_years.findFirst({
       where: { id: existing.academic_year_id, tenant_id: tenantId },
     });

@@ -26,7 +26,7 @@ export class ExamsReportsService {
 
   async getTerms(tenantId: string) {
     return this.prisma.terms.findMany({
-      where: { tenant_id: tenantId },
+      where: { tenant_id: tenantId, retired_at: null },
       take: 100,
       select: { id: true, name: true, is_current: true, number: true },
       orderBy: { number: 'asc' },

@@ -3,6 +3,7 @@ import { SchoolCapabilityGuard } from '../../auth/role-grants/school-capability.
 import { RoleGrantsController } from '../../auth/role-grants/role-grants.controller';
 import { ApproverNominationsController } from '../../approver-grants/approver-nominations.controller';
 import { ApproverPathSchoolGuard } from '../../approver-grants/approver-path-school.guard';
+import { HiringAdministratorGuard } from '../../staff/hire/hire-existing-member.authority';
 import { SchoolCapabilityGrantsController } from '../../school-capability-grants/school-capability-grants.controller';
 import { FinanceCollectionCapabilityGuard } from '../../finance-collection/finance-collection-capability.guard';
 import { FinanceAdjustmentsAdmissionGuard } from '../../finance-adjustments/finance-adjustments-admission.guard';
@@ -22,6 +23,7 @@ import { TvetPlacementRecordController } from '../../tvet/tvet-placement-record.
 import { AlumniDirectoryDisclosurePolicyController } from '../../alumni/governed-policies/directory-disclosure-policy.controller';
 import { AlumniCostApprovalController } from '../../alumni/governed-policies/cost-approval.controller';
 import { AlumniWirePrerequisitesController } from '../../alumni-outcomes/alumni-wire-prerequisites.controller';
+import { ProgressionPoliciesController } from '../../learner-membership/progression-policies.controller';
 import {
   routeGuards,
   type CompiledRoute,
@@ -62,6 +64,11 @@ type Decider =
   // Path school guard, then the service's live school_administrator grant at
   // that school (assertNominationReader, nominationAuthority).
   | 'NominationIssuerAuthority'
+  // The school administrator's live role grant at the path school (D17-HIRE-001).
+  // The two hire routes (feature 17 D17-HIRE, PENDING REGISTRATION BM-070).
+  // Ledger BM-070. Review file: merge-receipts/verifier-projection-follow-ups-645b28868a.json
+  // supervisor ruling 2026-12-23, owner confirms before main
+  | 'HiringAdministratorGuard'
   // Path school guard, then the live school_administrator grant at that school
   // re-read inside the grant transaction (capabilityIssuer).
   | 'CapabilityIssuerAuthority'
@@ -69,6 +76,7 @@ type Decider =
   | 'InstitutionRulesCapabilityGuard' // live capability grant; leaf checked by rulesContextOf
   | 'NamedApproverOnWrite' // publish asks the school-named approver on its own transaction
   | 'ParticipationDefinitionApprover' // lifecycle service assertApprover in all four methods
+  | 'ProgressionPolicyHandlerAdmission'
   | 'SchoolRecordPortAuthority'; // in-handler drafting source or school-named approver (wave a1 records)
 
 const SCHOOL_RECORD_CONTROLLERS: readonly unknown[] = [
@@ -141,12 +149,16 @@ export function deciderOf(r: CompiledRoute): Decider | 'NONE' {
     return 'LegacyRefundDelegation';
   if (guards.includes(CommDispatchCapabilityGuard))
     return 'CommDispatchCapabilityGuard';
+  if (guards.includes(HiringAdministratorGuard))
+    return 'HiringAdministratorGuard';
   if (guards.includes(InstitutionRulesCapabilityGuard))
     return 'InstitutionRulesCapabilityGuard';
   if (r.handler === AcademicProgrammeController.prototype.publish)
     return 'NamedApproverOnWrite';
   if (r.controller === ParticipationDefinitionController)
     return 'ParticipationDefinitionApprover';
+  if (r.controller === ProgressionPoliciesController)
+    return 'ProgressionPolicyHandlerAdmission';
   if (SCHOOL_RECORD_CONTROLLERS.includes(r.controller))
     return 'SchoolRecordPortAuthority';
   return namedApproverDeciderOf(r) ?? 'NONE';

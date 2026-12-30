@@ -30410,8 +30410,29 @@ model alumni_governed_policy_receipts {
 
 model subscription_policy_drafts {
   id                  String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  tenant_id           String?   @db.Uuid
+  tenant_id           String    @db.Uuid
   intent_id           String    @unique(map: "subscription_policy_drafts_intent_key") @db.Uuid
+  grace_period_hours      Int?
+  notice_hours            Int?
+  appeal_window_hours     Int?
+  skew_tolerance_seconds  Int
+  outage_rule             String?  @db.VarChar(16)
+  allows_immediate_cancel Boolean  @default(false)
+  minimum_rights          String[] @default([])
+  effective_at            DateTime @db.Timestamptz(6)
+  reason                  String   @db.VarChar(500)
+  drafted_by          String    @db.Uuid
+  published_policy_id String?   @db.Uuid
+  published_by        String?   @db.Uuid
+  published_at        DateTime? @db.Timestamptz(6)
+  created_at          DateTime  @default(now()) @db.Timestamptz(6)
+
+  @@schema("public")
+}
+
+model platform_default_subscription_policy_drafts {
+  id                  String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  intent_id           String    @unique(map: "platform_default_subscription_policy_drafts_intent_key") @db.Uuid
   grace_period_hours      Int?
   notice_hours            Int?
   appeal_window_hours     Int?

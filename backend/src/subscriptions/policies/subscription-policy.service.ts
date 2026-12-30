@@ -11,6 +11,14 @@ import type {
   SubscriptionPolicyDraftDto,
   SubscriptionPolicyListQueryDto,
 } from './dto/subscription-policy.dto';
+import {
+  createDraft,
+  findDraft,
+  listDrafts,
+  markPublished,
+  page,
+  policyTerms,
+} from './subscription-policy-drafts.helper';
 
 const conflict = (code: string, message: string) =>
   new ConflictException({ code, message });
@@ -27,9 +35,7 @@ export class SubscriptionPolicyService {
 
   async draft(actorId: string, dto: SubscriptionPolicyDraftDto) {
     const { intent_id, tenant_id, ...payload } = dto;
-    const prior = await this.prisma.subscription_policy_drafts.findUnique({
-      where: { intent_id },
-    });
+    const prior = await findDraft(this.prisma, { intent_id });
     if (prior) {
       if (
         prior.drafted_by !== actorId ||
@@ -48,22 +54,17 @@ export class SubscriptionPolicyService {
       });
       if (!tenant) throw new NotFoundException('Record not found');
     }
-    return this.prisma.subscription_policy_drafts.create({
-      data: {
-        intent_id,
-        tenant_id: tenant_id ?? null,
-        drafted_by: actorId,
-        ...policyTerms(payload),
-      },
+    return createDraft(this.prisma, tenant_id ?? null, {
+      intent_id,
+      drafted_by: actorId,
+      ...policyTerms(payload),
     });
   }
 
   async publish(actorId: string, draftId: string) {
     const row = await this.prisma.$transaction(
       async (tx) => {
-        const draft = await tx.subscription_policy_drafts.findUnique({
-          where: { id: draftId },
-        });
+        const draft = await findDraft(tx, { id: draftId });
         if (!draft) throw new NotFoundException('Record not found');
         if (draft.published_at) {
           throw conflict('SAAS.POLICY.ALREADY_PUBLISHED', 'Already published');
@@ -93,13 +94,10 @@ export class SubscriptionPolicyService {
             approved_by: actorId,
           },
         });
-        const marked = await tx.subscription_policy_drafts.updateMany({
-          where: { id: draftId, published_at: null },
-          data: {
-            published_at: new Date(),
-            published_by: actorId,
-            published_policy_id: policy.id,
-          },
+        const marked = await markPublished(tx, draft, {
+          published_at: new Date(),
+          published_by: actorId,
+          published_policy_id: policy.id,
         });
         if (marked.count !== 1) {
           throw conflict('SAAS.POLICY.ALREADY_PUBLISHED', 'Already published');
@@ -114,11 +112,7 @@ export class SubscriptionPolicyService {
 
   async drafts(query: SubscriptionPolicyListQueryDto) {
     const limit = Math.min(query.limit ?? 25, 100);
-    const rows = await this.prisma.subscription_policy_drafts.findMany({
-      where: query.cursor ? { id: { gt: query.cursor } } : {},
-      orderBy: { id: 'asc' },
-      take: limit + 1,
-    });
+    const rows = await listDrafts(this.prisma, query.cursor, limit + 1);
     return page(rows, limit);
   }
 
@@ -131,37 +125,4 @@ export class SubscriptionPolicyService {
     });
     return page(rows, limit);
   }
-}
-
-function page<T extends { id: string }>(rows: T[], limit: number) {
-  const items = rows.slice(0, limit);
-  return {
-    items,
-    next_cursor: rows.length > limit ? items[items.length - 1].id : null,
-  };
-}
-
-/** The terms a draft carries and the published version copies. */
-function policyTerms(row: {
-  grace_period_hours?: number | null;
-  notice_hours?: number | null;
-  appeal_window_hours?: number | null;
-  skew_tolerance_seconds: number;
-  outage_rule?: string | null;
-  allows_immediate_cancel?: boolean;
-  minimum_rights: unknown;
-  effective_at: Date | string;
-  reason: string;
-}) {
-  return {
-    grace_period_hours: row.grace_period_hours ?? null,
-    notice_hours: row.notice_hours ?? null,
-    appeal_window_hours: row.appeal_window_hours ?? null,
-    skew_tolerance_seconds: row.skew_tolerance_seconds,
-    outage_rule: row.outage_rule ?? null,
-    allows_immediate_cancel: row.allows_immediate_cancel ?? false,
-    minimum_rights: row.minimum_rights as string[],
-    effective_at: new Date(row.effective_at),
-    reason: row.reason,
-  };
 }

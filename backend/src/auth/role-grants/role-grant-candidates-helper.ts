@@ -4,7 +4,6 @@ import type { PrismaService } from '../../prisma/prisma.service';
 import { ErrorCode } from '../../common/errors/error-codes';
 import { pageWindow } from '../../common/dto/page-window.dto';
 import type { RoleGrantActor } from './role-grant-rules.helper';
-import { livePlatformRoleGrants } from './role-grant.resolver';
 import { schoolGrantAuthority } from './role-grant-school-authority.helper';
 import type { GrantPrincipalDto } from './dto/role-grant-list.dto';
 import type {
@@ -26,13 +25,6 @@ export async function listRoleGrantCandidates(
     throw new ForbiddenException({ code: ErrorCode.ACCESS_AUTHORITY_DENIED });
   return prisma.$transaction(
     async (tx) => {
-      const platform =
-        (
-          await livePlatformRoleGrants(tx, {
-            principalId: actor.principalId,
-            now,
-          })
-        ).length > 0;
       const authority = schoolGrantAuthority(
         actor,
         Prisma.sql`o.tenant_id`,
@@ -44,7 +36,7 @@ export async function listRoleGrantCandidates(
       AND EXISTS (SELECT 1 FROM public.organizations o
         WHERE o.tenant_id = ${actor.tenantId}::uuid AND o.id = ${query.schoolId}::uuid
           AND o.type = 'school' AND o.is_active = true AND o.archived_at IS NULL
-          AND ${platform ? Prisma.sql`TRUE` : authority})
+          AND ${authority})
       ${query.q ? Prisma.sql`AND strpos(lower(coalesce(p.full_name, '')), lower(${query.q})) > 0` : Prisma.empty}`;
       const { skip, take } = pageWindow(query.page, query.limit ?? 25);
       const counts = await tx.$queryRaw<Array<{ total: bigint }>>(

@@ -10,7 +10,7 @@
  */
 import { APP_ROLES, normalizeRole } from './app-roles';
 import {
-  livePlatformRoleGrants,
+  holdsLivePlatformOperator,
   type RoleGrantClient,
 } from './role-grants/role-grant.resolver';
 
@@ -35,21 +35,7 @@ function isVendorLabel(role: string): boolean {
 const filedInside = (row: PlatformLabelRow): boolean =>
   (row.tenant_id ?? null) !== null || (row.organization_id ?? null) !== null;
 
-/** True only for a tenant-less principal that holds a live operator grant. */
-export async function holdsLivePlatformOperator(
-  client: RoleGrantClient,
-  principalId: string,
-  now: Date = new Date(),
-): Promise<boolean> {
-  if (!principalId) return false;
-  const profile = await client.profiles.findUnique({
-    where: { id: principalId },
-    select: { tenant_id: true },
-  });
-  if (!profile || profile.tenant_id !== null) return false;
-  const grants = await livePlatformRoleGrants(client, { principalId, now });
-  return grants.length > 0;
-}
+export { holdsLivePlatformOperator };
 
 /**
  * For reads made inside one tenant: a platform or vendor label filed under a

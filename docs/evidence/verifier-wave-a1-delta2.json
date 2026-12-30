@@ -8,13 +8,14 @@
       "id": 1,
       "result": "HOLDS",
       "evidence": [
-        "Milestone list scope (BM-148): predicates added only. backend/src/institution/services/milestone-definitions/milestone-definition.readers.ts:75-83 scopes existing rows; :94 scopes governed rows. staffSchoolScope (institution-learner-scope.helper.ts:117) is the same call the wave made before. Census snapshot changes add AND and move reads to school-scoped keys; nothing is dropped. Route test institution-school-scope.route.spec.ts covers existing rows; milestone-definition.scenario.spec-helper.ts:150-200 covers governed rows of school B.",
-        "Portal-compat progress (portal-compat.service.ts:116-123). Newly refused against the wave head: a caller with no admin, teacher or principal role row (403, a grant-only holder included), and school-scoped staff writing a sibling school's learner (404). Newly refused against dev: a governed milestone with no version in force, retired, or of another school (404). Newly admitted against either parent: none. The tenant lookup dev made inline is at readers.ts:142-146.",
-        "LIVE_KEYSET: school-record.lifecycle.ts:300 and learner-record-list.service.ts:74, required in both page DTOs. The fake AND (school-record-fake-db.spec-helper.ts:64-65) is recursive; unknown operators still throw, and before this line an AND threw, so no test passes for a weaker reason.",
+        "Milestone list scope (BM-148): predicates added only. backend/src/institution/services/milestone-definitions/milestone-definition.readers.ts:75-83 scopes existing rows; :94 scopes governed rows. staffSchoolScope (institution-learner-scope.helper.ts:116) is the same call the wave made before. Census snapshot changes add AND and move reads to school-scoped keys; nothing is dropped. Route test institution-school-scope.route.spec.ts covers existing rows; milestone-definition.scenario.spec-helper.ts:150-200 covers governed rows of school B.",
+        "Portal-compat progress (portal-compat.service.ts:114 and :116-121). Newly refused against the wave head: a caller with no admin, teacher or principal role row (403, a grant-only holder included), and school-scoped staff writing a sibling school's learner (404). Newly refused against dev: a governed milestone with no version in force, retired, or of another school (404). Newly admitted against either parent: none. The tenant lookup dev made inline is at readers.ts:142-146.",
+        "LIVE_KEYSET: school-record.lifecycle.ts:300 and learner-record-list.service.ts:66, required in both page DTOs. The fake AND (school-record-fake-db.spec-helper.ts:65-66) is recursive; unknown operators still throw, and before this line an AND threw, so no test passes for a weaker reason.",
         "ApproverPathSchoolGuard decider is dead: the three nomination routes fall under NominationIssuerAuthority (count 3) and the two grant routes under the guard's other branch. The second import of the guard was a duplicate. G3.3 censuses pass.",
         "named-approver.service.ts: de6d9e9fa5 removes one blank line and moves nothing; the file is 200 lines. Its other changes since 551af13b06 came from dev with no conflict.",
         "TRIAGE_SHA256: the checker reports no digest mismatch. The 298 triage rows are identical to 551af13b06, 9b8518a900 and 9139bb620b once line numbers are removed.",
-        "Other join hand work: union pins 3268 and 196 (G5.5) and 142 (G3.3) pass; wire-contract floors are 488 and 38, not lower than either parent (485/35, 487/37); schema.prisma keeps both sides' models and removes no line of dev's; app, error-registry and catalogue conflicts keep both sides. Backend tsc exit 0."
+        "Other join hand work: union pins 3268 and 196 (G5.5) and 142 (G3.3) pass; wire-contract floors are 488 and 38, not lower than either parent (485/35, 487/37); schema.prisma keeps both sides' models and removes no line of dev's; app, error-registry and catalogue conflicts keep both sides. Backend tsc exit 0.",
+        "The three school record lists share one lifecycle (school-record.lifecycle.ts); release-catalogue-list-paging.census.spec.ts is in the release-catalogue folder run here, with no failure."
       ]
     },
     {
@@ -22,33 +23,40 @@
       "result": "HOLDS",
       "evidence": [
         "backend/src/release-catalogue/release-list-cites-registered-rows.repo-contract.test.ts:115-220: 9 entries cite SR-001 and 5 cite FR-011, each matching its catalogue requirement_id and binding; ledger BM-236 on each; reason, review file name and ruling words on each of the two groups.",
-        "Neither id is a product register row. None of the 14 operation ids appears in a release list or release profile. The pending test file passes."
+        "Neither id is a product register row: the pending test asserts it with registered.has (release-list-cites-registered-rows.repo-contract.test.ts:312) and passes. None of the 14 operation ids appears in a release list or release profile.",
+        "This report is the review those entries cite (merge-receipts/verifier-wave-a1-delta2.json). Criterion 2 holds although the overall verdict is FIX."
       ]
     },
     {
       "id": 3,
       "result": "HOLDS",
       "evidence": [
-        "git ls-tree: the five blob ids at 20261229202500..202900 equal those at 551af13b06. They sort after every other migration, with no duplicate version and no reference to the old names outside docs/evidence."
+        "git ls-tree: the five blob ids at 20261229202500..202900 equal those at 551af13b06. They sort after every other migration, with no duplicate version and no reference to the old names outside docs/evidence.",
+        "git grep of the bare old versions 20261223215700, 215800, 215900, 220000 and 220100 outside docs/evidence finds nothing."
       ]
     },
     {
       "id": 4,
       "result": "HOLDS",
       "evidence": [
-        "subject-assignment.module.ts:28-31 and milestone-definition.module.ts:28-31 bind DenyAllSchoolRecordDrafters.",
-        "Both module specs boot the real module and get no drafting school. milestone-definition.routes.spec.ts:65-90 boots the real module and its controller's draft answers SCHOOL_RECORD.DRAFT_NOT_ALLOWED. These call the controller directly, not over HTTP."
+        "subject-assignment.module.ts:25-28 and milestone-definition.module.ts:25-28 bind DenyAllSchoolRecordDrafters.",
+        "Both module specs boot the real module and get no drafting school. milestone-definition.routes.spec.ts:65-90 boots the real module and its controller's draft answers SCHOOL_RECORD.DRAFT_NOT_ALLOWED. These call the controller directly, not over HTTP.",
+        "subject-assignment.routes.spec.ts:62 does the same for subject assignment: real module, controller draft answers SCHOOL_RECORD.DRAFT_NOT_ALLOWED.",
+        "git grep of the port tokens in non-spec files: nothing provides DEPARTMENT_CAPABILITY_GRANTS (only its definition, the two injections and a comment at departments.module.ts:27), so department membership drafting also refuses in the joined app. LearnerRecordsModule binds its own deny-all ACTIVITY_CAPABILITY_GRANTS."
       ]
     },
     {
       "id": 5,
       "result": "LISTED (follow-up, does not block)",
       "evidence": [
-        "wave-a1.drafting-routes.spec-helper.ts:125-139: all drafting ports faked (SupabaseGuard stub allowed).",
-        "learner-record.routes.spec.ts:52 fake authority; :264-271 RolesGuard, StudentSchoolScopeGuard and ParentChildGuard overridden.",
+        "wave-a1.drafting-routes.spec-helper.ts:128-139: all drafting ports faked (SupabaseGuard stub allowed).",
+        "learner-record.routes.spec.ts:52 fake authority; :266-271 RolesGuard, StudentSchoolScopeGuard and ParentChildGuard overridden.",
         "learner-record-membership.spec-helper.ts:79-82: RolesGuard and ParentChildGuard overridden.",
         "school-record-world.spec-helper.ts:201 and approver-nomination.spec-helper.ts:38: user_roles rows seeded.",
-        "Smallest real-route case: none can be written for drafting today, as no drafting source is shipped (department membership needs a bound DEPARTMENT_CAPABILITY_GRANTS; learner records need a grant source; milestone and subject assignment need a drafting capability). The first one: bind the shared grant reader, issue the grant and the named approver through their product routes to two access_grants-only holders, then draft, publish and list over HTTP with only SupabaseGuard stubbed."
+        "Smallest real-route case: none can be written for drafting today, as no drafting source is shipped (department membership needs a bound DEPARTMENT_CAPABILITY_GRANTS; learner records need a grant source; milestone and subject assignment need a drafting capability). The first one: bind the shared grant reader, issue the grant and the named approver through their product routes to two access_grants-only holders, then draft, publish and list over HTTP with only SupabaseGuard stubbed.",
+        "conversation-recipient-directory.governed.spec-helper.ts:76: user_roles rows seeded.",
+        "RolesGuard is overridden in more than the two specs the builder named. Also: principal-approvals-counts.http.spec.ts:60, principal-approvals-list.controller.spec.ts:25, principal-leave-paging.spec.ts:126, principal-leave-projection.helper.spec.ts:202, principal.controller.spec.ts:42, practice-catalogue-refusal.transport.spec.ts:50 (with ParentChildGuard at :52). The smallest real-route case for each is one request through the real RolesGuard with a stored holder that a product route can write.",
+        "The list comes from a search of the changed spec, spec-helper and test files for guard overrides and user_roles writes; each listed case was not read in full."
       ]
     }
   ],
@@ -105,7 +113,9 @@
     "Ledger rows BM-148, BM-228 and BM-236 are not in the repository, so they were not read.",
     "The 203 operations and 345 tables pins (preflight G3.4) need Postgres and were not run.",
     "Gate sections [36], [43], [44] and [72], the portal tests of the four portal files, OpenAPI freshness and Dart regeneration were not run.",
-    "No mutant, probe or new test."
+    "No mutant, probe or new test.",
+    "The generated files hand-resolved in 468c8950cf (operation catalogue digest and count 3359, wire-contract inventory, crypto inventory) were not regenerated or checked for freshness.",
+    "The causes of the 56 backend reds shared with dev were not examined."
   ],
   "method_notes": [
     "No MCP tool or connector was called. No pull request. Nothing merged. Only this report file is committed."

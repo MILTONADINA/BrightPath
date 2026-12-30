@@ -7003,6 +7003,7 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
   },
   ...hireExistingMemberEntries(),
   ...publicationPolicyEntries(),
+  ...commLifecycleEntries(),
 ];
 
 /**
@@ -7279,6 +7280,129 @@ function publicationPolicyEntries(): CatalogueEntry[] {
       'sign one publication policy draft and supersede the signed version before it',
       'one policy capability holder; a second signer is not yet enforced',
       'the signed version of the caller school only',
+    ),
+  ];
+}
+
+function commLifecycleEntries(): CatalogueEntry[] {
+  // PENDING REGISTRATION (ledger BM-242), J009 and J010: communication audiences
+  // and school quiet hours. DISABLED: listing is not enabling, and no id here is
+  // on a release list.
+  const row = (
+    id: string,
+    binding: string,
+    requirement: string,
+    purpose: string,
+    duty: string,
+  ): CatalogueEntry => {
+    const write = binding.startsWith('POST ');
+    return {
+      catalogue_operation_id: id,
+      operation_class: 'BUSINESS_HTTP',
+      artifact_member: 'backend',
+      binding,
+      client_versions: [],
+      requirement_id: `BP-${requirement}-001`,
+      acceptance_ids: [`BP-${requirement}-AC-001`],
+      scope_kind: 'TENANT_SCHOOL',
+      authentication_class: 'USER',
+      dependencies: [],
+      data_class: 'TENANT_COMMUNICATION_RECORD',
+      effect_class: write ? 'ZERO_OR_ONE' : 'NONE',
+      idempotency: write ? 'INTENT_ID' : 'NONE',
+      gates: [
+        'supabase-session',
+        'school-capability',
+        write ? 'intent-idempotency' : 'read-only',
+        'tenant-school-predicate',
+        'manifest-admission',
+      ],
+      audit_policy: write
+        ? 'append-only-record-and-audit-fact'
+        : 'denial-audited-no-payload',
+      signals: ['operation_gate_denied_total'],
+      recovery_path: write
+        ? 'intent replay returns the first answer'
+        : 'stateless read; no effect to replay',
+      purpose,
+      resource_scope:
+        'one school of the session tenant, checked against stored communication grants or the named approver',
+      duty_separation: duty,
+      projection: 'the declared fields of that school only',
+      effect_time_revalidation: ['ENTITLEMENT', 'RELATIONSHIP', 'PROFILE'],
+      semantic_digest: `sem.v1:${id}`,
+    };
+  };
+  return [
+    row(
+      'communication.audience.draft',
+      'POST /api/v1/communication/audiences/drafts',
+      'COMMS-AUDIENCE-DRAFT',
+      'draft an audience for one stated purpose',
+      'a draft is not used until another named person publishes it',
+    ),
+    row(
+      'communication.audience.publish',
+      'POST /api/v1/communication/audiences/drafts/:id/publish',
+      'COMMS-AUDIENCE-PUBLISH',
+      'publish a drafted audience',
+      'the publisher is a school-named approver and not the drafter',
+    ),
+    row(
+      'communication.audience.drafts.list',
+      'GET /api/v1/communication/audiences/drafts',
+      'COMMS-AUDIENCE-DRAFT-LIST',
+      'list the audience drafts of the school',
+      'a read; no second actor',
+    ),
+    row(
+      'communication.audience.draft.members.list',
+      'GET /api/v1/communication/audiences/drafts/:id/members',
+      'COMMS-AUDIENCE-MEMBER-LIST',
+      'list the members of one audience draft',
+      'a read; no second actor',
+    ),
+    row(
+      'communication.audience.versions.list',
+      'GET /api/v1/communication/audiences',
+      'COMMS-AUDIENCE-VERSION-LIST',
+      'list the published audience versions of the school',
+      'a read; no second actor',
+    ),
+    row(
+      'communication.audience.candidates.list',
+      'GET /api/v1/communication/audiences/member-candidates',
+      'COMMS-AUDIENCE-CANDIDATE-LIST',
+      'list who an audience draft of one purpose may name',
+      'a read; no second actor',
+    ),
+    row(
+      'communication.quiet_hours.draft',
+      'POST /api/v1/communication/quiet-hours-policies/drafts',
+      'COMMS-QUIET-HOURS-DRAFT',
+      'draft the quiet-hours policy of the school',
+      'a draft has no effect until another named person signs it',
+    ),
+    row(
+      'communication.quiet_hours.sign',
+      'POST /api/v1/communication/quiet-hours-policies/drafts/:id/sign',
+      'COMMS-QUIET-HOURS-SIGN',
+      'sign a drafted quiet-hours policy',
+      'the signer is a school-named approver and not the drafter',
+    ),
+    row(
+      'communication.quiet_hours.drafts.list',
+      'GET /api/v1/communication/quiet-hours-policies/drafts',
+      'COMMS-QUIET-HOURS-DRAFT-LIST',
+      'list the quiet-hours drafts of the school',
+      'a read; no second actor',
+    ),
+    row(
+      'communication.quiet_hours.versions.list',
+      'GET /api/v1/communication/quiet-hours-policies',
+      'COMMS-QUIET-HOURS-VERSION-LIST',
+      'list the signed quiet-hours versions of the school',
+      'a read; no second actor',
     ),
   ];
 }

@@ -305,6 +305,71 @@ const PENDING_REGISTRATION = [
     binding: 'POST /api/v1/academic-publication/policy/drafts/:id/sign',
     ledger: 'BM-242',
   },
+  // PENDING REGISTRATION: communication audiences and school quiet hours (J009,
+  // J010, feature 09). Ledger BM-242. Reason: no registered row names these acts.
+  // Review: verifier report to be named at the join (this cloud build:
+  // docs/evidence/cloud-reports/b1229-b3-enrol-setup-records-report.json)
+  // supervisor ruling 2026-12-23, owner confirms before main
+  {
+    operation: 'communication.audience.draft',
+    requirement: 'BP-COMMS-AUDIENCE-DRAFT-001',
+    binding: 'POST /api/v1/communication/audiences/drafts',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'communication.audience.publish',
+    requirement: 'BP-COMMS-AUDIENCE-PUBLISH-001',
+    binding: 'POST /api/v1/communication/audiences/drafts/:id/publish',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'communication.audience.drafts.list',
+    requirement: 'BP-COMMS-AUDIENCE-DRAFT-LIST-001',
+    binding: 'GET /api/v1/communication/audiences/drafts',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'communication.audience.draft.members.list',
+    requirement: 'BP-COMMS-AUDIENCE-MEMBER-LIST-001',
+    binding: 'GET /api/v1/communication/audiences/drafts/:id/members',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'communication.audience.versions.list',
+    requirement: 'BP-COMMS-AUDIENCE-VERSION-LIST-001',
+    binding: 'GET /api/v1/communication/audiences',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'communication.audience.candidates.list',
+    requirement: 'BP-COMMS-AUDIENCE-CANDIDATE-LIST-001',
+    binding: 'GET /api/v1/communication/audiences/member-candidates',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'communication.quiet_hours.draft',
+    requirement: 'BP-COMMS-QUIET-HOURS-DRAFT-001',
+    binding: 'POST /api/v1/communication/quiet-hours-policies/drafts',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'communication.quiet_hours.sign',
+    requirement: 'BP-COMMS-QUIET-HOURS-SIGN-001',
+    binding: 'POST /api/v1/communication/quiet-hours-policies/drafts/:id/sign',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'communication.quiet_hours.drafts.list',
+    requirement: 'BP-COMMS-QUIET-HOURS-DRAFT-LIST-001',
+    binding: 'GET /api/v1/communication/quiet-hours-policies/drafts',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'communication.quiet_hours.versions.list',
+    requirement: 'BP-COMMS-QUIET-HOURS-VERSION-LIST-001',
+    binding: 'GET /api/v1/communication/quiet-hours-policies',
+    ledger: 'BM-242',
+  },
 ] as const;
 
 const product = (path: string): string =>

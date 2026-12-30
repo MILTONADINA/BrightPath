@@ -11,13 +11,13 @@
     "docs/security/inventories/portal-release-calls.allow.json"
   ],
   "enabled_requirement_count": 55,
-  "catalogue_entry_count": 230,
+  "catalogue_entry_count": 241,
   "counts": {
-    "OK": 90,
-    "UNCATALOGUED": 4445,
-    "NOT-ENABLED": 654
+    "OK": 96,
+    "UNCATALOGUED": 4455,
+    "NOT-ENABLED": 662
   },
-  "failures": 5099,
+  "failures": 5117,
   "screens": [
     {
       "route": "/teacher/home",
@@ -280,7 +280,7 @@
         "BP-SESSION-REVOKE-001"
       ],
       "reason": "List A rows 9,13,14: administrator staff grant management and staff exit.",
-      "call_sites": 23
+      "call_sites": 31
     },
     {
       "route": "/admin/users-roles",
@@ -567,7 +567,7 @@
         "BP-ACADEMIC-ASSIGNMENT-001"
       ],
       "reason": "List A rows 15,18,19 explicitly named by the versioned route module.",
-      "call_sites": 21
+      "call_sites": 26
     },
     {
       "route": "/academic/staff-assignments",
@@ -615,7 +615,7 @@
         "BP-ENROLMENT-BATCH-001"
       ],
       "reason": "List A rows 50,51,55: learner-only and already-onboarded enrolment batches, no file upload assumed.",
-      "call_sites": 27
+      "call_sites": 34
     },
     {
       "route": "/academic/enrollments/:classId?",
@@ -12359,7 +12359,7 @@
       "expression": "http.get(CAPABILITY_PROJECTION_PATH, {",
       "import_chain": [
         "apps/portal/src/routes/academic-versions.routes.tsx:17",
-        "apps/portal/src/pages/academic/versions/CohortVersionsPage.tsx:37",
+        "apps/portal/src/pages/academic/versions/CohortVersionsPage.tsx:39",
         "apps/portal/src/pages/academic/versions/AcademicTransitionActions.tsx:10",
         "apps/portal/src/pages/academic/versions/VersionTransitionAction.tsx:29",
         "apps/portal/src/pages/academic/versions/VersionTransitionAction.tsx:37",
@@ -12384,7 +12384,7 @@
       "expression": "fetcher()",
       "import_chain": [
         "apps/portal/src/routes/academic-versions.routes.tsx:17",
-        "apps/portal/src/pages/academic/versions/CohortVersionsPage.tsx:37",
+        "apps/portal/src/pages/academic/versions/CohortVersionsPage.tsx:39",
         "apps/portal/src/pages/academic/versions/AcademicTransitionActions.tsx:10",
         "apps/portal/src/pages/academic/versions/VersionTransitionAction.tsx:29",
         "apps/portal/src/pages/academic/versions/VersionTransitionAction.tsx:37",
@@ -12409,7 +12409,7 @@
       "expression": "backendApi.get(url, config)",
       "import_chain": [
         "apps/portal/src/routes/academic-versions.routes.tsx:17",
-        "apps/portal/src/pages/academic/versions/CohortVersionsPage.tsx:37",
+        "apps/portal/src/pages/academic/versions/CohortVersionsPage.tsx:39",
         "apps/portal/src/pages/academic/versions/AcademicTransitionActions.tsx:10",
         "apps/portal/src/pages/academic/versions/VersionTransitionAction.tsx:29",
         "apps/portal/src/pages/academic/versions/VersionTransitionAction.tsx:37",
@@ -12434,7 +12434,7 @@
       "expression": "backendApi.get('/academic/cohorts', {",
       "import_chain": [
         "apps/portal/src/routes/academic-versions.routes.tsx:17",
-        "apps/portal/src/pages/academic/versions/CohortVersionsPage.tsx:37",
+        "apps/portal/src/pages/academic/versions/CohortVersionsPage.tsx:39",
         "apps/portal/src/lib/api/academic-versions.ts:111"
       ],
       "allowlist_reason": null
@@ -12454,7 +12454,7 @@
       "expression": "backendApi.post('/academic/cohorts', body)",
       "import_chain": [
         "apps/portal/src/routes/academic-versions.routes.tsx:17",
-        "apps/portal/src/pages/academic/versions/CohortVersionsPage.tsx:37",
+        "apps/portal/src/pages/academic/versions/CohortVersionsPage.tsx:39",
         "apps/portal/src/lib/api/academic-versions.ts:118"
       ],
       "allowlist_reason": null
@@ -12474,7 +12474,7 @@
       "expression": "backendApi.request({",
       "import_chain": [
         "apps/portal/src/routes/academic-versions.routes.tsx:17",
-        "apps/portal/src/pages/academic/versions/CohortVersionsPage.tsx:37",
+        "apps/portal/src/pages/academic/versions/CohortVersionsPage.tsx:39",
         "apps/portal/src/pages/academic/versions/AcademicTransitionActions.tsx:10",
         "apps/portal/src/lib/api/academic-versions.ts:148"
       ],
@@ -12531,6 +12531,31 @@
         "apps/portal/src/lib/web-session/bff-session-http.ts:49",
         "apps/portal/src/lib/api/auth/web-session-helpers.ts:111",
         "apps/portal/src/lib/api/auth/bff-mfa-http.ts:20"
+      ],
+      "allowlist_reason": null
+    },
+    {
+      "screen": "CohortVersionsPage",
+      "route": "/academic/cohort-versions",
+      "operation": "StudentsController_findAll",
+      "binding": "GET /api/v1/students",
+      "catalogue_id": null,
+      "requirement_id": null,
+      "enabled_in_profile": false,
+      "verdict": "UNCATALOGUED",
+      "location": "apps/portal/src/lib/api/students/list.ts:33",
+      "column": 26,
+      "source_path": "/students",
+      "expression": "backendApi.get<Student[]>('/students', {",
+      "import_chain": [
+        "apps/portal/src/routes/academic-versions.routes.tsx:17",
+        "apps/portal/src/pages/academic/versions/CohortVersionsPage.tsx:39",
+        "apps/portal/src/pages/academic/enrolment/CohortEnrolSection.tsx:23",
+        "apps/portal/src/pages/academic/enrolment/CohortEnrolSection.tsx:29",
+        "apps/portal/src/pages/academic/enrolment/EnrolLearnerForm.tsx:22",
+        "apps/portal/src/pages/academic/enrolment/LearnerPicker.tsx:17",
+        "apps/portal/src/lib/api/students/list.ts:54",
+        "apps/portal/src/lib/api/students/list.ts:28"
       ],
       "allowlist_reason": null
     },
@@ -12851,6 +12876,94 @@
         "apps/portal/src/lib/web-session/bff-session-client.ts:289",
         "apps/portal/src/lib/web-session/bff-session-client.ts:28",
         "apps/portal/src/lib/web-session/session-revocation.ts:10"
+      ],
+      "allowlist_reason": null
+    },
+    {
+      "screen": "CohortVersionsPage",
+      "route": "/academic/cohort-versions",
+      "operation": "EnrolmentPolicyController_published",
+      "binding": "GET /api/v1/enrolment-prerequisite-policies/published",
+      "catalogue_id": "enrolment.prerequisite-policy.read",
+      "requirement_id": "BP-ENROLMENT-CREATE-001",
+      "enabled_in_profile": true,
+      "verdict": "OK",
+      "location": "apps/portal/src/pages/academic/enrolment/CohortEnrolSection.tsx:43",
+      "column": 14,
+      "source_path": "/enrolment-prerequisite-policies/published",
+      "expression": "backendApi.get<{ policy: PolicyView | null }>('/enrolment-prerequisite-policies/published')",
+      "import_chain": [
+        "apps/portal/src/routes/academic-versions.routes.tsx:17",
+        "apps/portal/src/pages/academic/versions/CohortVersionsPage.tsx:39",
+        "apps/portal/src/pages/academic/enrolment/CohortEnrolSection.tsx:23",
+        "apps/portal/src/pages/academic/enrolment/CohortEnrolSection.tsx:29"
+      ],
+      "allowlist_reason": null
+    },
+    {
+      "screen": "CohortVersionsPage",
+      "route": "/academic/cohort-versions",
+      "operation": "EnrolmentMembershipListController_list",
+      "binding": "GET /api/v1/enrolment-memberships",
+      "catalogue_id": "enrolment.membership.list",
+      "requirement_id": "BP-ENROLMENT-CREATE-001",
+      "enabled_in_profile": true,
+      "verdict": "OK",
+      "location": "apps/portal/src/pages/academic/enrolment/CohortMembers.tsx:34",
+      "column": 21,
+      "source_path": "/enrolment-memberships",
+      "expression": "backendApi.get<MemberPage>('/enrolment-memberships', { params })",
+      "import_chain": [
+        "apps/portal/src/routes/academic-versions.routes.tsx:17",
+        "apps/portal/src/pages/academic/versions/CohortVersionsPage.tsx:39",
+        "apps/portal/src/pages/academic/enrolment/CohortEnrolSection.tsx:23",
+        "apps/portal/src/pages/academic/enrolment/CohortEnrolSection.tsx:29",
+        "apps/portal/src/pages/academic/enrolment/CohortMembers.tsx:28"
+      ],
+      "allowlist_reason": null
+    },
+    {
+      "screen": "CohortVersionsPage",
+      "route": "/academic/cohort-versions",
+      "operation": "(no generated operation)",
+      "binding": "POST :dynamic",
+      "catalogue_id": null,
+      "requirement_id": null,
+      "enabled_in_profile": false,
+      "verdict": "UNCATALOGUED",
+      "location": "apps/portal/src/pages/academic/enrolment/useEnrolmentWrite.ts:30",
+      "column": 30,
+      "source_path": "{*}",
+      "expression": "backendApi.post<T>(path, { ...body, intent_id: intent })",
+      "import_chain": [
+        "apps/portal/src/routes/academic-versions.routes.tsx:17",
+        "apps/portal/src/pages/academic/versions/CohortVersionsPage.tsx:39",
+        "apps/portal/src/pages/academic/enrolment/CohortEnrolSection.tsx:23",
+        "apps/portal/src/pages/academic/enrolment/CohortEnrolSection.tsx:29",
+        "apps/portal/src/pages/academic/EnrolmentPolicyPanel.tsx:23",
+        "apps/portal/src/pages/academic/enrolment/useEnrolmentWrite.ts:16"
+      ],
+      "allowlist_reason": null
+    },
+    {
+      "screen": "CohortVersionsPage",
+      "route": "/academic/cohort-versions",
+      "operation": "RoleGrantsController_list",
+      "binding": "GET /api/v1/access/role-grants",
+      "catalogue_id": null,
+      "requirement_id": null,
+      "enabled_in_profile": false,
+      "verdict": "UNCATALOGUED",
+      "location": "apps/portal/src/pages/admin/role-grants/grants-api.ts:98",
+      "column": 46,
+      "source_path": "/access/role-grants",
+      "expression": "backendApi.get<GrantList>('/access/role-grants', { params })",
+      "import_chain": [
+        "apps/portal/src/routes/academic-versions.routes.tsx:17",
+        "apps/portal/src/pages/academic/versions/CohortVersionsPage.tsx:39",
+        "apps/portal/src/pages/academic/enrolment/CohortEnrolSection.tsx:23",
+        "apps/portal/src/pages/academic/enrolment/CohortEnrolSection.tsx:29",
+        "apps/portal/src/pages/admin/role-grants/grants-api.ts:97"
       ],
       "allowlist_reason": null
     },
@@ -13539,6 +13652,27 @@
       "route": "/academic/enrollments/:classId?",
       "operation": "EnrollmentsController_getStats",
       "binding": "GET /api/v1/enrollments/stats",
+      "catalogue_id": null,
+      "requirement_id": null,
+      "enabled_in_profile": false,
+      "verdict": "UNCATALOGUED",
+      "location": "apps/portal/src/lib/api/enrollments/batch.ts:31",
+      "column": 26,
+      "source_path": "/enrollments/{*}",
+      "expression": "backendApi.get<Enrollment | null>(`/enrollments/${id}`)",
+      "import_chain": [
+        "apps/portal/src/routes/shared.routes.imports.ts:96",
+        "apps/portal/src/pages/academic/EnrollmentsManager.tsx:25",
+        "apps/portal/src/hooks/useEnrollments/queries.ts:92",
+        "apps/portal/src/lib/api/enrollments/batch.ts:30"
+      ],
+      "allowlist_reason": null
+    },
+    {
+      "screen": "EnrollmentsManager",
+      "route": "/academic/enrollments/:classId?",
+      "operation": "LearnerBatchListController_list",
+      "binding": "GET /api/v1/enrollments/batches",
       "catalogue_id": null,
       "requirement_id": null,
       "enabled_in_profile": false,
@@ -20667,7 +20801,7 @@
       "requirement_id": null,
       "enabled_in_profile": false,
       "verdict": "UNCATALOGUED",
-      "location": "apps/portal/src/lib/api/staff/crud.ts:133",
+      "location": "apps/portal/src/lib/api/staff/crud.ts:134",
       "column": 26,
       "source_path": "/staff",
       "expression": "backendApi.get('/staff', {",
@@ -20677,8 +20811,8 @@
         "apps/portal/src/pages/admin/AcademicStructure.tsx:21",
         "apps/portal/src/components/academic/ClassSectionsTab.tsx:29",
         "apps/portal/src/hooks/queries/useStaff/staff-core.ts:30",
-        "apps/portal/src/lib/api/staff/crud.ts:139",
-        "apps/portal/src/lib/api/staff/crud.ts:129"
+        "apps/portal/src/lib/api/staff/crud.ts:140",
+        "apps/portal/src/lib/api/staff/crud.ts:130"
       ],
       "allowlist_reason": null
     },
@@ -28690,7 +28824,7 @@
       "requirement_id": null,
       "enabled_in_profile": false,
       "verdict": "UNCATALOGUED",
-      "location": "apps/portal/src/lib/api/staff/crud.ts:133",
+      "location": "apps/portal/src/lib/api/staff/crud.ts:134",
       "column": 26,
       "source_path": "/staff",
       "expression": "backendApi.get('/staff', {",
@@ -28700,7 +28834,7 @@
         "apps/portal/src/components/dashboard/SetupChecklist.tsx:77",
         "apps/portal/src/components/dashboard/SetupChecklist-completion.ts:72",
         "apps/portal/src/hooks/queries/useStaff/staff-core.ts:44",
-        "apps/portal/src/lib/api/staff/crud.ts:129"
+        "apps/portal/src/lib/api/staff/crud.ts:130"
       ],
       "allowlist_reason": null
     },
@@ -32638,6 +32772,27 @@
     {
       "screen": "EnrollmentManager",
       "route": "/admin/enrollments",
+      "operation": "LearnerBatchListController_list",
+      "binding": "GET /api/v1/enrollments/batches",
+      "catalogue_id": null,
+      "requirement_id": null,
+      "enabled_in_profile": false,
+      "verdict": "UNCATALOGUED",
+      "location": "apps/portal/src/lib/api/enrollments/batch.ts:31",
+      "column": 26,
+      "source_path": "/enrollments/{*}",
+      "expression": "backendApi.get<Enrollment | null>(`/enrollments/${id}`)",
+      "import_chain": [
+        "apps/portal/src/routes/admin.routes.tsx:98",
+        "apps/portal/src/pages/admin/EnrollmentManager.tsx:28",
+        "apps/portal/src/hooks/useEnrollments/queries.ts:74",
+        "apps/portal/src/lib/api/enrollments/batch.ts:30"
+      ],
+      "allowlist_reason": null
+    },
+    {
+      "screen": "EnrollmentManager",
+      "route": "/admin/enrollments",
       "operation": "MiscBatchOperationsController_list",
       "binding": "GET /api/v1/enrollments/batch-operations",
       "catalogue_id": null,
@@ -34054,7 +34209,7 @@
       "expression": "http.get(CAPABILITY_PROJECTION_PATH, {",
       "import_chain": [
         "apps/portal/src/routes/admin.routes.tsx:30",
-        "apps/portal/src/pages/admin/role-grants/RoleGrantsPage.tsx:29",
+        "apps/portal/src/pages/admin/role-grants/RoleGrantsPage.tsx:30",
         "apps/portal/src/components/navigation/capability-projection/useCapabilityProjection.ts:56",
         "apps/portal/src/components/navigation/capability-projection/capabilityProjectionClient.ts:73"
       ],
@@ -34075,7 +34230,7 @@
       "expression": "fetcher()",
       "import_chain": [
         "apps/portal/src/routes/admin.routes.tsx:30",
-        "apps/portal/src/pages/admin/role-grants/RoleGrantsPage.tsx:29",
+        "apps/portal/src/pages/admin/role-grants/RoleGrantsPage.tsx:30",
         "apps/portal/src/components/navigation/capability-projection/useCapabilityProjection.ts:56",
         "apps/portal/src/components/navigation/capability-projection/capabilityProjectionStore.ts:99"
       ],
@@ -34096,7 +34251,7 @@
       "expression": "backendApi.get(url, config)",
       "import_chain": [
         "apps/portal/src/routes/admin.routes.tsx:30",
-        "apps/portal/src/pages/admin/role-grants/RoleGrantsPage.tsx:29",
+        "apps/portal/src/pages/admin/role-grants/RoleGrantsPage.tsx:30",
         "apps/portal/src/components/navigation/capability-projection/useCapabilityProjection.ts:56",
         "apps/portal/src/components/navigation/capability-projection/useCapabilityProjection.ts:47"
       ],
@@ -34479,6 +34634,72 @@
     {
       "screen": "RoleGrantsPage",
       "route": "/admin/role-grants",
+      "operation": "ApproverNominationsController_list",
+      "binding": "GET /api/v1/access/schools/:organizationId/approvers",
+      "catalogue_id": "access.named_approver.read",
+      "requirement_id": "BP-NAMED-CAPABILITY-001",
+      "enabled_in_profile": false,
+      "verdict": "NOT-ENABLED",
+      "location": "apps/portal/src/pages/admin/role-grants/approvers-api.ts:34",
+      "column": 54,
+      "source_path": "/access/schools/{*}/approvers",
+      "expression": "backendApi.get<NominationPage>(path(school), {",
+      "import_chain": [
+        "apps/portal/src/routes/admin.routes.tsx:30",
+        "apps/portal/src/pages/admin/role-grants/RoleGrantsPage.tsx:30",
+        "apps/portal/src/pages/admin/role-grants/SchoolAccessTabs.tsx:16",
+        "apps/portal/src/pages/admin/role-grants/ApproversPanel.tsx:27",
+        "apps/portal/src/pages/admin/role-grants/approvers-api.ts:29"
+      ],
+      "allowlist_reason": null
+    },
+    {
+      "screen": "RoleGrantsPage",
+      "route": "/admin/role-grants",
+      "operation": "ApproverNominationsController_name",
+      "binding": "POST /api/v1/access/schools/:organizationId/approvers",
+      "catalogue_id": "access.named_approver.issue",
+      "requirement_id": "BP-NAMED-CAPABILITY-001",
+      "enabled_in_profile": false,
+      "verdict": "NOT-ENABLED",
+      "location": "apps/portal/src/pages/admin/role-grants/approvers-api.ts:46",
+      "column": 9,
+      "source_path": "/access/schools/{*}/approvers",
+      "expression": "backendApi.post(url, request.body, { headers: { 'Idempotency-Key': request.body.intent_id } })",
+      "import_chain": [
+        "apps/portal/src/routes/admin.routes.tsx:30",
+        "apps/portal/src/pages/admin/role-grants/RoleGrantsPage.tsx:30",
+        "apps/portal/src/pages/admin/role-grants/SchoolAccessTabs.tsx:16",
+        "apps/portal/src/pages/admin/role-grants/ApproversPanel.tsx:27",
+        "apps/portal/src/pages/admin/role-grants/approvers-api.ts:44"
+      ],
+      "allowlist_reason": null
+    },
+    {
+      "screen": "RoleGrantsPage",
+      "route": "/admin/role-grants",
+      "operation": "ApproverNominationsController_withdraw",
+      "binding": "POST /api/v1/access/schools/:organizationId/approvers/:id/withdrawals",
+      "catalogue_id": "access.named_approver.withdraw",
+      "requirement_id": "BP-NAMED-CAPABILITY-001",
+      "enabled_in_profile": false,
+      "verdict": "NOT-ENABLED",
+      "location": "apps/portal/src/pages/admin/role-grants/approvers-api.ts:46",
+      "column": 9,
+      "source_path": "/access/schools/{*}/approvers/{*}/withdrawals",
+      "expression": "backendApi.post(url, request.body, { headers: { 'Idempotency-Key': request.body.intent_id } })",
+      "import_chain": [
+        "apps/portal/src/routes/admin.routes.tsx:30",
+        "apps/portal/src/pages/admin/role-grants/RoleGrantsPage.tsx:30",
+        "apps/portal/src/pages/admin/role-grants/SchoolAccessTabs.tsx:16",
+        "apps/portal/src/pages/admin/role-grants/ApproversPanel.tsx:27",
+        "apps/portal/src/pages/admin/role-grants/approvers-api.ts:44"
+      ],
+      "allowlist_reason": null
+    },
+    {
+      "screen": "RoleGrantsPage",
+      "route": "/admin/role-grants",
       "operation": "RoleGrantsController_candidates",
       "binding": "GET /api/v1/access/role-grants/candidates",
       "catalogue_id": null,
@@ -34491,8 +34712,8 @@
       "expression": "backendApi.get<{ data: GrantStaff[]; meta: GrantList['meta'] }>(",
       "import_chain": [
         "apps/portal/src/routes/admin.routes.tsx:30",
-        "apps/portal/src/pages/admin/role-grants/RoleGrantsPage.tsx:29",
-        "apps/portal/src/pages/admin/role-grants/RoleGrantsPage.tsx:65",
+        "apps/portal/src/pages/admin/role-grants/RoleGrantsPage.tsx:30",
+        "apps/portal/src/pages/admin/role-grants/RoleGrantsPage.tsx:63",
         "apps/portal/src/pages/admin/role-grants/grants-api.ts:101"
       ],
       "allowlist_reason": null
@@ -34512,8 +34733,8 @@
       "expression": "backendApi.post<GrantView>(url, request.body, {",
       "import_chain": [
         "apps/portal/src/routes/admin.routes.tsx:30",
-        "apps/portal/src/pages/admin/role-grants/RoleGrantsPage.tsx:29",
-        "apps/portal/src/pages/admin/role-grants/RoleGrantsPage.tsx:65",
+        "apps/portal/src/pages/admin/role-grants/RoleGrantsPage.tsx:30",
+        "apps/portal/src/pages/admin/role-grants/RoleGrantsPage.tsx:63",
         "apps/portal/src/pages/admin/role-grants/grants-api.ts:33"
       ],
       "allowlist_reason": null
@@ -34533,8 +34754,8 @@
       "expression": "backendApi.post<GrantView>(url, request.body, {",
       "import_chain": [
         "apps/portal/src/routes/admin.routes.tsx:30",
-        "apps/portal/src/pages/admin/role-grants/RoleGrantsPage.tsx:29",
-        "apps/portal/src/pages/admin/role-grants/RoleGrantsPage.tsx:65",
+        "apps/portal/src/pages/admin/role-grants/RoleGrantsPage.tsx:30",
+        "apps/portal/src/pages/admin/role-grants/RoleGrantsPage.tsx:63",
         "apps/portal/src/pages/admin/role-grants/grants-api.ts:33"
       ],
       "allowlist_reason": null
@@ -34554,8 +34775,119 @@
       "expression": "backendApi.get<GrantList>('/access/role-grants', { params })",
       "import_chain": [
         "apps/portal/src/routes/admin.routes.tsx:30",
-        "apps/portal/src/pages/admin/role-grants/RoleGrantsPage.tsx:29",
+        "apps/portal/src/pages/admin/role-grants/RoleGrantsPage.tsx:30",
         "apps/portal/src/pages/admin/role-grants/grants-api.ts:97"
+      ],
+      "allowlist_reason": null
+    },
+    {
+      "screen": "RoleGrantsPage",
+      "route": "/admin/role-grants",
+      "operation": "SchoolCapabilityReadsController_catalogue",
+      "binding": "GET /api/v1/access/schools/:organizationId/capabilities/catalogue",
+      "catalogue_id": "access.school_capability.catalogue.read",
+      "requirement_id": "BP-BLUEPRINT-0420-001",
+      "enabled_in_profile": false,
+      "verdict": "NOT-ENABLED",
+      "location": "apps/portal/src/pages/admin/role-grants/named-permissions/named-permissions-api.ts:54",
+      "column": 62,
+      "source_path": "/access/schools/{*}/capabilities/catalogue",
+      "expression": "backendApi.get(`${base(school)}/catalogue`, {",
+      "import_chain": [
+        "apps/portal/src/routes/admin.routes.tsx:30",
+        "apps/portal/src/pages/admin/role-grants/RoleGrantsPage.tsx:30",
+        "apps/portal/src/pages/admin/role-grants/SchoolAccessTabs.tsx:16",
+        "apps/portal/src/pages/admin/role-grants/named-permissions/NamedPermissionsTab.tsx:21",
+        "apps/portal/src/pages/admin/role-grants/named-permissions/named-permissions-api.ts:50"
+      ],
+      "allowlist_reason": null
+    },
+    {
+      "screen": "RoleGrantsPage",
+      "route": "/admin/role-grants",
+      "operation": "SchoolCapabilityReadsController_grants",
+      "binding": "GET /api/v1/access/schools/:organizationId/capabilities/grants",
+      "catalogue_id": "access.school_capability.grant.read",
+      "requirement_id": "BP-BLUEPRINT-0420-001",
+      "enabled_in_profile": false,
+      "verdict": "NOT-ENABLED",
+      "location": "apps/portal/src/pages/admin/role-grants/named-permissions/named-permissions-api.ts:65",
+      "column": 26,
+      "source_path": "/access/schools/{*}/capabilities/grants",
+      "expression": "backendApi.get<Page<NamedPermission>>(`${base(school)}/grants`, {",
+      "import_chain": [
+        "apps/portal/src/routes/admin.routes.tsx:30",
+        "apps/portal/src/pages/admin/role-grants/RoleGrantsPage.tsx:30",
+        "apps/portal/src/pages/admin/role-grants/SchoolAccessTabs.tsx:16",
+        "apps/portal/src/pages/admin/role-grants/named-permissions/NamedPermissionsTab.tsx:21",
+        "apps/portal/src/pages/admin/role-grants/named-permissions/named-permissions-api.ts:64"
+      ],
+      "allowlist_reason": null
+    },
+    {
+      "screen": "RoleGrantsPage",
+      "route": "/admin/role-grants",
+      "operation": "SchoolCapabilityReadsController_people",
+      "binding": "GET /api/v1/access/schools/:organizationId/capabilities/people",
+      "catalogue_id": "access.school_capability.grantee.read",
+      "requirement_id": "BP-BLUEPRINT-0420-001",
+      "enabled_in_profile": false,
+      "verdict": "NOT-ENABLED",
+      "location": "apps/portal/src/pages/admin/role-grants/named-permissions/named-permissions-api.ts:72",
+      "column": 26,
+      "source_path": "/access/schools/{*}/capabilities/people",
+      "expression": "backendApi.get<Page<GrantablePerson>>(`${base(school)}/people`, {",
+      "import_chain": [
+        "apps/portal/src/routes/admin.routes.tsx:30",
+        "apps/portal/src/pages/admin/role-grants/RoleGrantsPage.tsx:30",
+        "apps/portal/src/pages/admin/role-grants/SchoolAccessTabs.tsx:16",
+        "apps/portal/src/pages/admin/role-grants/named-permissions/NamedPermissionsTab.tsx:21",
+        "apps/portal/src/pages/admin/role-grants/named-permissions/NamedPermissionForm.tsx:16",
+        "apps/portal/src/pages/admin/role-grants/named-permissions/named-permissions-api.ts:71"
+      ],
+      "allowlist_reason": null
+    },
+    {
+      "screen": "RoleGrantsPage",
+      "route": "/admin/role-grants",
+      "operation": "SchoolCapabilityGrantsController_grant",
+      "binding": "POST /api/v1/access/schools/:organizationId/capabilities",
+      "catalogue_id": "access.school_capability.issue",
+      "requirement_id": "BP-NAMED-CAPABILITY-001",
+      "enabled_in_profile": false,
+      "verdict": "NOT-ENABLED",
+      "location": "apps/portal/src/pages/admin/role-grants/named-permissions/named-permissions-api.ts:81",
+      "column": 26,
+      "source_path": "/access/schools/{*}/capabilities",
+      "expression": "backendApi.post<NamedPermission>(url, request.body, {",
+      "import_chain": [
+        "apps/portal/src/routes/admin.routes.tsx:30",
+        "apps/portal/src/pages/admin/role-grants/RoleGrantsPage.tsx:30",
+        "apps/portal/src/pages/admin/role-grants/SchoolAccessTabs.tsx:16",
+        "apps/portal/src/pages/admin/role-grants/named-permissions/NamedPermissionsTab.tsx:21",
+        "apps/portal/src/pages/admin/role-grants/named-permissions/named-permissions-api.ts:78"
+      ],
+      "allowlist_reason": null
+    },
+    {
+      "screen": "RoleGrantsPage",
+      "route": "/admin/role-grants",
+      "operation": "SchoolCapabilityGrantsController_withdraw",
+      "binding": "POST /api/v1/access/schools/:organizationId/capabilities/:id/withdrawals",
+      "catalogue_id": "access.school_capability.withdraw",
+      "requirement_id": "BP-NAMED-CAPABILITY-001",
+      "enabled_in_profile": false,
+      "verdict": "NOT-ENABLED",
+      "location": "apps/portal/src/pages/admin/role-grants/named-permissions/named-permissions-api.ts:81",
+      "column": 26,
+      "source_path": "/access/schools/{*}/capabilities/{*}/withdrawals",
+      "expression": "backendApi.post<NamedPermission>(url, request.body, {",
+      "import_chain": [
+        "apps/portal/src/routes/admin.routes.tsx:30",
+        "apps/portal/src/pages/admin/role-grants/RoleGrantsPage.tsx:30",
+        "apps/portal/src/pages/admin/role-grants/SchoolAccessTabs.tsx:16",
+        "apps/portal/src/pages/admin/role-grants/named-permissions/NamedPermissionsTab.tsx:21",
+        "apps/portal/src/pages/admin/role-grants/named-permissions/named-permissions-api.ts:78"
       ],
       "allowlist_reason": null
     },
@@ -34574,8 +34906,8 @@
       "expression": "backendApi.post(`/security/sessions/${encodeURIComponent(userId)}/revoke-all`)",
       "import_chain": [
         "apps/portal/src/routes/admin.routes.tsx:30",
-        "apps/portal/src/pages/admin/role-grants/RoleGrantsPage.tsx:29",
-        "apps/portal/src/pages/admin/role-grants/RoleGrantsPage.tsx:65",
+        "apps/portal/src/pages/admin/role-grants/RoleGrantsPage.tsx:30",
+        "apps/portal/src/pages/admin/role-grants/RoleGrantsPage.tsx:63",
         "apps/portal/src/pages/admin/role-grants/PrincipalSessionRevokePanel.tsx:22",
         "apps/portal/src/pages/admin/role-grants/session-revoke-api.ts:22"
       ],
@@ -40029,6 +40361,28 @@
       "route": "/attendance/mark/:classId",
       "operation": "EnrollmentsController_getStats",
       "binding": "GET /api/v1/enrollments/stats",
+      "catalogue_id": null,
+      "requirement_id": null,
+      "enabled_in_profile": false,
+      "verdict": "UNCATALOGUED",
+      "location": "apps/portal/src/lib/api/enrollments/batch.ts:31",
+      "column": 26,
+      "source_path": "/enrollments/{*}",
+      "expression": "backendApi.get<Enrollment | null>(`/enrollments/${id}`)",
+      "import_chain": [
+        "apps/portal/src/routes/shared.routes.imports.ts:89",
+        "apps/portal/src/pages/MarkAttendance.tsx:261",
+        "apps/portal/src/pages/MarkAttendance.tsx:27",
+        "apps/portal/src/hooks/useEnrollments/queries.ts:74",
+        "apps/portal/src/lib/api/enrollments/batch.ts:30"
+      ],
+      "allowlist_reason": null
+    },
+    {
+      "screen": "MarkAttendance",
+      "route": "/attendance/mark/:classId",
+      "operation": "LearnerBatchListController_list",
+      "binding": "GET /api/v1/enrollments/batches",
       "catalogue_id": null,
       "requirement_id": null,
       "enabled_in_profile": false,
@@ -104338,6 +104692,29 @@
     {
       "screen": "Students",
       "route": "/students",
+      "operation": "LearnerBatchListController_list",
+      "binding": "GET /api/v1/enrollments/batches",
+      "catalogue_id": null,
+      "requirement_id": null,
+      "enabled_in_profile": false,
+      "verdict": "UNCATALOGUED",
+      "location": "apps/portal/src/lib/api/enrollments/batch.ts:31",
+      "column": 26,
+      "source_path": "/enrollments/{*}",
+      "expression": "backendApi.get<Enrollment | null>(`/enrollments/${id}`)",
+      "import_chain": [
+        "apps/portal/src/routes/shared.routes.imports.ts:18",
+        "apps/portal/src/pages/Students.tsx:300",
+        "apps/portal/src/pages/Students.tsx:40",
+        "apps/portal/src/components/students/EnrollStudentDialog.tsx:43",
+        "apps/portal/src/hooks/useEnrollments/mutations.ts:17",
+        "apps/portal/src/lib/api/enrollments/batch.ts:30"
+      ],
+      "allowlist_reason": null
+    },
+    {
+      "screen": "Students",
+      "route": "/students",
       "operation": "MiscBatchOperationsController_list",
       "binding": "GET /api/v1/enrollments/batch-operations",
       "catalogue_id": null,
@@ -108829,7 +109206,7 @@
       "expression": "http.get(CAPABILITY_PROJECTION_PATH, {",
       "import_chain": [
         "apps/portal/src/pages/students/roster-batch/RosterBatchRoute.tsx:20",
-        "apps/portal/src/pages/students/roster-batch/RosterBatchPage.tsx:49",
+        "apps/portal/src/pages/students/roster-batch/RosterBatchPage.tsx:51",
         "apps/portal/src/components/navigation/capability-projection/useCapabilityProjection.ts:56",
         "apps/portal/src/components/navigation/capability-projection/capabilityProjectionClient.ts:73"
       ],
@@ -108850,7 +109227,7 @@
       "expression": "fetcher()",
       "import_chain": [
         "apps/portal/src/pages/students/roster-batch/RosterBatchRoute.tsx:20",
-        "apps/portal/src/pages/students/roster-batch/RosterBatchPage.tsx:49",
+        "apps/portal/src/pages/students/roster-batch/RosterBatchPage.tsx:51",
         "apps/portal/src/components/navigation/capability-projection/useCapabilityProjection.ts:56",
         "apps/portal/src/components/navigation/capability-projection/capabilityProjectionStore.ts:99"
       ],
@@ -108871,7 +109248,7 @@
       "expression": "backendApi.get(url, config)",
       "import_chain": [
         "apps/portal/src/pages/students/roster-batch/RosterBatchRoute.tsx:20",
-        "apps/portal/src/pages/students/roster-batch/RosterBatchPage.tsx:49",
+        "apps/portal/src/pages/students/roster-batch/RosterBatchPage.tsx:51",
         "apps/portal/src/components/navigation/capability-projection/useCapabilityProjection.ts:56",
         "apps/portal/src/components/navigation/capability-projection/useCapabilityProjection.ts:47"
       ],
@@ -108946,7 +109323,7 @@
       "expression": "backendApi.get<RosterOptionsPage>(`${BASE}/options`, { params: base })",
       "import_chain": [
         "apps/portal/src/pages/students/roster-batch/RosterBatchRoute.tsx:20",
-        "apps/portal/src/pages/students/roster-batch/RosterBatchPage.tsx:49",
+        "apps/portal/src/pages/students/roster-batch/RosterBatchPage.tsx:51",
         "apps/portal/src/lib/api/learner-batch-roster-options.ts:38"
       ],
       "allowlist_reason": null
@@ -108966,7 +109343,7 @@
       "expression": "backendApi.get<RosterOptionsPage>(`${BASE}/options`, { params })",
       "import_chain": [
         "apps/portal/src/pages/students/roster-batch/RosterBatchRoute.tsx:20",
-        "apps/portal/src/pages/students/roster-batch/RosterBatchPage.tsx:49",
+        "apps/portal/src/pages/students/roster-batch/RosterBatchPage.tsx:51",
         "apps/portal/src/lib/api/learner-batch-roster-options.ts:38"
       ],
       "allowlist_reason": null
@@ -108980,15 +109357,15 @@
       "requirement_id": null,
       "enabled_in_profile": false,
       "verdict": "UNCATALOGUED",
-      "location": "apps/portal/src/lib/api/learner-batches.ts:158",
+      "location": "apps/portal/src/lib/api/learner-batches.ts:159",
       "column": 26,
       "source_path": "/enrollments/batches",
       "expression": "backendApi.post<LearnerBatchSummary>(BASE, input, {",
       "import_chain": [
         "apps/portal/src/pages/students/roster-batch/RosterBatchRoute.tsx:20",
-        "apps/portal/src/pages/students/roster-batch/RosterBatchPage.tsx:49",
+        "apps/portal/src/pages/students/roster-batch/RosterBatchPage.tsx:51",
         "apps/portal/src/pages/students/roster-batch/useRosterBatchFlow.ts:73",
-        "apps/portal/src/lib/api/learner-batches.ts:155"
+        "apps/portal/src/lib/api/learner-batches.ts:156"
       ],
       "allowlist_reason": null
     },
@@ -109001,15 +109378,15 @@
       "requirement_id": null,
       "enabled_in_profile": false,
       "verdict": "UNCATALOGUED",
-      "location": "apps/portal/src/lib/api/learner-batches.ts:183",
+      "location": "apps/portal/src/lib/api/learner-batches.ts:184",
       "column": 26,
       "source_path": "/enrollments/batches/{*}/commit",
       "expression": "backendApi.post<LearnerBatchSummary>(",
       "import_chain": [
         "apps/portal/src/pages/students/roster-batch/RosterBatchRoute.tsx:20",
-        "apps/portal/src/pages/students/roster-batch/RosterBatchPage.tsx:49",
+        "apps/portal/src/pages/students/roster-batch/RosterBatchPage.tsx:51",
         "apps/portal/src/pages/students/roster-batch/useRosterBatchFlow.ts:73",
-        "apps/portal/src/lib/api/learner-batches.ts:178"
+        "apps/portal/src/lib/api/learner-batches.ts:179"
       ],
       "allowlist_reason": null
     },
@@ -109022,15 +109399,15 @@
       "requirement_id": null,
       "enabled_in_profile": false,
       "verdict": "UNCATALOGUED",
-      "location": "apps/portal/src/lib/api/learner-batches.ts:192",
+      "location": "apps/portal/src/lib/api/learner-batches.ts:193",
       "column": 26,
       "source_path": "/enrollments/batches/{*}",
       "expression": "backendApi.get<LearnerBatchSummary>(`${BASE}/${batchId}`)",
       "import_chain": [
         "apps/portal/src/pages/students/roster-batch/RosterBatchRoute.tsx:20",
-        "apps/portal/src/pages/students/roster-batch/RosterBatchPage.tsx:49",
+        "apps/portal/src/pages/students/roster-batch/RosterBatchPage.tsx:51",
         "apps/portal/src/pages/students/roster-batch/useRosterBatchFlow.ts:73",
-        "apps/portal/src/lib/api/learner-batches.ts:191"
+        "apps/portal/src/lib/api/learner-batches.ts:192"
       ],
       "allowlist_reason": null
     },
@@ -109043,15 +109420,15 @@
       "requirement_id": null,
       "enabled_in_profile": false,
       "verdict": "UNCATALOGUED",
-      "location": "apps/portal/src/lib/api/learner-batches.ts:192",
+      "location": "apps/portal/src/lib/api/learner-batches.ts:193",
       "column": 26,
       "source_path": "/enrollments/batches/{*}",
       "expression": "backendApi.get<LearnerBatchSummary>(`${BASE}/${batchId}`)",
       "import_chain": [
         "apps/portal/src/pages/students/roster-batch/RosterBatchRoute.tsx:20",
-        "apps/portal/src/pages/students/roster-batch/RosterBatchPage.tsx:49",
+        "apps/portal/src/pages/students/roster-batch/RosterBatchPage.tsx:51",
         "apps/portal/src/pages/students/roster-batch/useRosterBatchFlow.ts:73",
-        "apps/portal/src/lib/api/learner-batches.ts:191"
+        "apps/portal/src/lib/api/learner-batches.ts:192"
       ],
       "allowlist_reason": null
     },
@@ -109064,15 +109441,15 @@
       "requirement_id": "BP-BLUEPRINT-0472-001",
       "enabled_in_profile": false,
       "verdict": "NOT-ENABLED",
-      "location": "apps/portal/src/lib/api/learner-batches.ts:192",
+      "location": "apps/portal/src/lib/api/learner-batches.ts:193",
       "column": 26,
       "source_path": "/enrollments/batches/{*}",
       "expression": "backendApi.get<LearnerBatchSummary>(`${BASE}/${batchId}`)",
       "import_chain": [
         "apps/portal/src/pages/students/roster-batch/RosterBatchRoute.tsx:20",
-        "apps/portal/src/pages/students/roster-batch/RosterBatchPage.tsx:49",
+        "apps/portal/src/pages/students/roster-batch/RosterBatchPage.tsx:51",
         "apps/portal/src/pages/students/roster-batch/useRosterBatchFlow.ts:73",
-        "apps/portal/src/lib/api/learner-batches.ts:191"
+        "apps/portal/src/lib/api/learner-batches.ts:192"
       ],
       "allowlist_reason": null
     },
@@ -109085,15 +109462,15 @@
       "requirement_id": null,
       "enabled_in_profile": false,
       "verdict": "UNCATALOGUED",
-      "location": "apps/portal/src/lib/api/learner-batches.ts:202",
+      "location": "apps/portal/src/lib/api/learner-batches.ts:203",
       "column": 26,
       "source_path": "/enrollments/batches/{*}/items",
       "expression": "backendApi.get<LearnerBatchItemPage>(`${BASE}/${batchId}/items`, {",
       "import_chain": [
         "apps/portal/src/pages/students/roster-batch/RosterBatchRoute.tsx:20",
-        "apps/portal/src/pages/students/roster-batch/RosterBatchPage.tsx:49",
+        "apps/portal/src/pages/students/roster-batch/RosterBatchPage.tsx:51",
         "apps/portal/src/pages/students/roster-batch/RosterBatchOutcomeTable.tsx:46",
-        "apps/portal/src/lib/api/learner-batches.ts:197"
+        "apps/portal/src/lib/api/learner-batches.ts:198"
       ],
       "allowlist_reason": null
     },
@@ -109106,15 +109483,15 @@
       "requirement_id": null,
       "enabled_in_profile": false,
       "verdict": "UNCATALOGUED",
-      "location": "apps/portal/src/lib/api/learner-batches.ts:212",
+      "location": "apps/portal/src/lib/api/learner-batches.ts:213",
       "column": 26,
       "source_path": "/enrollments/batches/{*}/cancel",
       "expression": "backendApi.post<LearnerBatchSummary>(",
       "import_chain": [
         "apps/portal/src/pages/students/roster-batch/RosterBatchRoute.tsx:20",
-        "apps/portal/src/pages/students/roster-batch/RosterBatchPage.tsx:49",
+        "apps/portal/src/pages/students/roster-batch/RosterBatchPage.tsx:51",
         "apps/portal/src/pages/students/roster-batch/useRosterBatchFlow.ts:73",
-        "apps/portal/src/lib/api/learner-batches.ts:208"
+        "apps/portal/src/lib/api/learner-batches.ts:209"
       ],
       "allowlist_reason": null
     },
@@ -109127,15 +109504,15 @@
       "requirement_id": null,
       "enabled_in_profile": false,
       "verdict": "UNCATALOGUED",
-      "location": "apps/portal/src/lib/api/learner-batches.ts:226",
+      "location": "apps/portal/src/lib/api/learner-batches.ts:227",
       "column": 26,
       "source_path": "/enrollments/batches/{*}/items/{*}/supersede",
       "expression": "backendApi.post<LearnerBatchSupersession>(",
       "import_chain": [
         "apps/portal/src/pages/students/roster-batch/RosterBatchRoute.tsx:20",
-        "apps/portal/src/pages/students/roster-batch/RosterBatchPage.tsx:49",
+        "apps/portal/src/pages/students/roster-batch/RosterBatchPage.tsx:51",
         "apps/portal/src/pages/students/roster-batch/RosterBatchSupersedeDialog.tsx:55",
-        "apps/portal/src/lib/api/learner-batches.ts:221"
+        "apps/portal/src/lib/api/learner-batches.ts:222"
       ],
       "allowlist_reason": null
     },
@@ -109462,6 +109839,29 @@
     {
       "screen": "RosterBatchRoutePage",
       "route": "/students/roster-batch",
+      "operation": "(no generated operation)",
+      "binding": "POST :dynamic",
+      "catalogue_id": null,
+      "requirement_id": null,
+      "enabled_in_profile": false,
+      "verdict": "UNCATALOGUED",
+      "location": "apps/portal/src/pages/academic/enrolment/useEnrolmentWrite.ts:30",
+      "column": 30,
+      "source_path": "{*}",
+      "expression": "backendApi.post<T>(path, { ...body, intent_id: intent })",
+      "import_chain": [
+        "apps/portal/src/pages/students/roster-batch/RosterBatchRoute.tsx:20",
+        "apps/portal/src/pages/students/roster-batch/RosterBatchPage.tsx:51",
+        "apps/portal/src/pages/students/roster-batch/place-learners/PlaceLearnersSection.tsx:15",
+        "apps/portal/src/pages/students/roster-batch/place-learners/PlaceLearnersForm.tsx:49",
+        "apps/portal/src/pages/academic/EnrolmentPolicyPanel.tsx:23",
+        "apps/portal/src/pages/academic/enrolment/useEnrolmentWrite.ts:16"
+      ],
+      "allowlist_reason": null
+    },
+    {
+      "screen": "RosterBatchRoutePage",
+      "route": "/students/roster-batch",
       "operation": "RoleGrantsController_list",
       "binding": "GET /api/v1/access/role-grants",
       "catalogue_id": null,
@@ -109474,8 +109874,137 @@
       "expression": "backendApi.get<GrantList>('/access/role-grants', { params })",
       "import_chain": [
         "apps/portal/src/pages/students/roster-batch/RosterBatchRoute.tsx:20",
-        "apps/portal/src/pages/students/roster-batch/RosterBatchPage.tsx:49",
+        "apps/portal/src/pages/students/roster-batch/RosterBatchPage.tsx:51",
         "apps/portal/src/pages/admin/role-grants/grants-api.ts:97"
+      ],
+      "allowlist_reason": null
+    },
+    {
+      "screen": "RosterBatchRoutePage",
+      "route": "/students/roster-batch",
+      "operation": "EnrolmentBatchController_items",
+      "binding": "GET /api/v1/enrolment-batches/:batchId/items",
+      "catalogue_id": "enrolment.existing_batch.items",
+      "requirement_id": "BP-ENROLMENT-BATCH-001",
+      "enabled_in_profile": true,
+      "verdict": "OK",
+      "location": "apps/portal/src/pages/students/roster-batch/place-learners/place-learners-api.ts:104",
+      "column": 13,
+      "source_path": "/enrolment-batches/{*}/items",
+      "expression": "backendApi.get(`${BASE}/${batchId}/items`, {",
+      "import_chain": [
+        "apps/portal/src/pages/students/roster-batch/RosterBatchRoute.tsx:20",
+        "apps/portal/src/pages/students/roster-batch/RosterBatchPage.tsx:51",
+        "apps/portal/src/pages/students/roster-batch/place-learners/PlaceLearnersSection.tsx:15",
+        "apps/portal/src/pages/students/roster-batch/place-learners/PlaceLearnersForm.tsx:49",
+        "apps/portal/src/pages/students/roster-batch/place-learners/place-learners-api.ts:99"
+      ],
+      "allowlist_reason": null
+    },
+    {
+      "screen": "RosterBatchRoutePage",
+      "route": "/students/roster-batch",
+      "operation": "AcademicCohortVersionController_list",
+      "binding": "GET /api/v1/academic/cohorts",
+      "catalogue_id": null,
+      "requirement_id": null,
+      "enabled_in_profile": false,
+      "verdict": "UNCATALOGUED",
+      "location": "apps/portal/src/pages/students/roster-batch/place-learners/place-learners-api.ts:56",
+      "column": 28,
+      "source_path": "/academic/cohorts",
+      "expression": "backendApi.get('/academic/cohorts', {",
+      "import_chain": [
+        "apps/portal/src/pages/students/roster-batch/RosterBatchRoute.tsx:20",
+        "apps/portal/src/pages/students/roster-batch/RosterBatchPage.tsx:51",
+        "apps/portal/src/pages/students/roster-batch/place-learners/PlaceLearnersSection.tsx:15",
+        "apps/portal/src/pages/students/roster-batch/place-learners/PlaceLearnersForm.tsx:49",
+        "apps/portal/src/pages/students/roster-batch/place-learners/place-learners-api.ts:52"
+      ],
+      "allowlist_reason": null
+    },
+    {
+      "screen": "RosterBatchRoutePage",
+      "route": "/students/roster-batch",
+      "operation": "EnrolmentBatchController_create",
+      "binding": "POST /api/v1/enrolment-batches",
+      "catalogue_id": "enrolment.existing_batch.validate",
+      "requirement_id": "BP-ENROLMENT-BATCH-001",
+      "enabled_in_profile": true,
+      "verdict": "OK",
+      "location": "apps/portal/src/pages/students/roster-batch/place-learners/place-learners-api.ts:67",
+      "column": 26,
+      "source_path": "/enrolment-batches",
+      "expression": "backendApi.post<PlacementSummary>(BASE, request, {",
+      "import_chain": [
+        "apps/portal/src/pages/students/roster-batch/RosterBatchRoute.tsx:20",
+        "apps/portal/src/pages/students/roster-batch/RosterBatchPage.tsx:51",
+        "apps/portal/src/pages/students/roster-batch/place-learners/PlaceLearnersSection.tsx:15",
+        "apps/portal/src/pages/students/roster-batch/place-learners/PlaceLearnersForm.tsx:49",
+        "apps/portal/src/pages/students/roster-batch/place-learners/place-learners-api.ts:66"
+      ],
+      "allowlist_reason": null
+    },
+    {
+      "screen": "RosterBatchRoutePage",
+      "route": "/students/roster-batch",
+      "operation": "EnrolmentBatchController_commit",
+      "binding": "POST /api/v1/enrolment-batches/:batchId/commit",
+      "catalogue_id": "enrolment.existing_batch.commit",
+      "requirement_id": "BP-ENROLMENT-BATCH-001",
+      "enabled_in_profile": true,
+      "verdict": "OK",
+      "location": "apps/portal/src/pages/students/roster-batch/place-learners/place-learners-api.ts:88",
+      "column": 28,
+      "source_path": "/enrolment-batches/{*}/commit",
+      "expression": "backendApi.post<PlacementSummary>(",
+      "import_chain": [
+        "apps/portal/src/pages/students/roster-batch/RosterBatchRoute.tsx:20",
+        "apps/portal/src/pages/students/roster-batch/RosterBatchPage.tsx:51",
+        "apps/portal/src/pages/students/roster-batch/place-learners/PlaceLearnersSection.tsx:15",
+        "apps/portal/src/pages/students/roster-batch/place-learners/PlaceLearnersForm.tsx:49",
+        "apps/portal/src/pages/students/roster-batch/place-learners/place-learners-api.ts:80"
+      ],
+      "allowlist_reason": null
+    },
+    {
+      "screen": "RosterBatchRoutePage",
+      "route": "/students/roster-batch",
+      "operation": "EnrolmentPolicyController_published",
+      "binding": "GET /api/v1/enrolment-prerequisite-policies/published",
+      "catalogue_id": "enrolment.prerequisite-policy.read",
+      "requirement_id": "BP-ENROLMENT-CREATE-001",
+      "enabled_in_profile": true,
+      "verdict": "OK",
+      "location": "apps/portal/src/pages/students/roster-batch/place-learners/PlaceLearnersForm.tsx:68",
+      "column": 14,
+      "source_path": "/enrolment-prerequisite-policies/published",
+      "expression": "backendApi.get<{ policy: PolicyView | null }>('/enrolment-prerequisite-policies/published')",
+      "import_chain": [
+        "apps/portal/src/pages/students/roster-batch/RosterBatchRoute.tsx:20",
+        "apps/portal/src/pages/students/roster-batch/RosterBatchPage.tsx:51",
+        "apps/portal/src/pages/students/roster-batch/place-learners/PlaceLearnersSection.tsx:15",
+        "apps/portal/src/pages/students/roster-batch/place-learners/PlaceLearnersForm.tsx:49"
+      ],
+      "allowlist_reason": null
+    },
+    {
+      "screen": "RosterBatchRoutePage",
+      "route": "/students/roster-batch",
+      "operation": "LearnerBatchListController_list",
+      "binding": "GET /api/v1/enrollments/batches",
+      "catalogue_id": null,
+      "requirement_id": null,
+      "enabled_in_profile": false,
+      "verdict": "UNCATALOGUED",
+      "location": "apps/portal/src/pages/students/roster-batch/place-learners/SchoolBatchList.tsx:52",
+      "column": 15,
+      "source_path": "/enrollments/batches",
+      "expression": "backendApi.get<BatchPage>('/enrollments/batches', {",
+      "import_chain": [
+        "apps/portal/src/pages/students/roster-batch/RosterBatchRoute.tsx:20",
+        "apps/portal/src/pages/students/roster-batch/RosterBatchPage.tsx:51",
+        "apps/portal/src/pages/students/roster-batch/place-learners/SchoolBatchList.tsx:45"
       ],
       "allowlist_reason": null
     },

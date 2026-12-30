@@ -1,3 +1,4 @@
+import { CanonicalUuid } from '../../../common/validation/canonical-uuid';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
 import { IsIn, IsInt, IsOptional, IsUUID, Max, Min } from 'class-validator';
@@ -15,6 +16,7 @@ export class Feature96LearnerBatchCommitDto {
     description:
       'Intent id of the batch (the id given at validation); a mismatch is refused',
   })
+  @CanonicalUuid()
   @IsUUID('4')
   intent_id!: string;
 }
@@ -22,6 +24,7 @@ export class Feature96LearnerBatchCommitDto {
 /** POST /enrollments/batches/:batchId/cancel — stops further items. */
 export class Feature96LearnerBatchCancelDto {
   @ApiProperty({ description: 'Intent id of the batch' })
+  @CanonicalUuid()
   @IsUUID('4')
   intent_id!: string;
 }
@@ -54,6 +57,7 @@ export class Feature96LearnerBatchItemsQueryDto {
  */
 export class Feature96LearnerBatchSupersedeDto {
   @ApiProperty({ description: 'Intent id of this supersession' })
+  @CanonicalUuid()
   @IsUUID('4')
   intent_id!: string;
 

@@ -1,3 +1,4 @@
+import { CanonicalUuid } from '../../common/validation/canonical-uuid';
 import {
   IsString,
   IsOptional,
@@ -18,6 +19,7 @@ import { IsFamilyLabel } from '../../common/ux/family-label.decorator';
  */
 export class ImportStudentRecordDto {
   @ApiProperty({ description: 'Existing profile identifier', format: 'uuid' })
+  @CanonicalUuid()
   @IsUUID()
   profile_id!: string;
 
@@ -79,6 +81,7 @@ export class ImportStudentRecordDto {
       'Existing guardian to link (same school). Needed to reuse a guardian whose phone or email matches; otherwise 409.',
     format: 'uuid',
   })
+  @CanonicalUuid()
   @IsUUID()
   @IsOptional()
   guardian_id?: string;
@@ -94,6 +97,7 @@ export class ImportStudentRecordDto {
 
 export class AssignStudentClassDto {
   @ApiProperty({ description: 'Class identifier', format: 'uuid' })
+  @CanonicalUuid()
   @IsUUID()
   class_id!: string;
 }

@@ -106,9 +106,16 @@ export function itemTx() {
         .mockResolvedValue({ id: LEARNER, current_status: 'active' }),
       create: jest.fn(),
     },
-    student_enrollments: { create: jest.fn() },
+    student_enrollments: {
+      create: jest.fn(),
+      count: jest.fn().mockResolvedValue(0),
+    },
+    enrolment_membership_ends: {
+      findMany: jest.fn().mockResolvedValue([]),
+    },
     enrolment_memberships: {
       findFirst: jest.fn().mockResolvedValue(null),
+      findMany: jest.fn().mockResolvedValue([]),
       create: jest.fn().mockResolvedValue({
         id: MEMBERSHIP,
         organization_id: SCHOOL,

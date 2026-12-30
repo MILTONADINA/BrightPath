@@ -1,6 +1,7 @@
 import { ConflictException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
+import { isSerializationConflict } from '../common/serialization-conflict.helper';
 
 const SERIALIZABLE_ATTEMPTS = 3;
 
@@ -23,10 +24,7 @@ export async function runStudentSerializableTransaction<T>(
       });
     } catch (error) {
       attempts += 1;
-      const retryable =
-        error instanceof Prisma.PrismaClientKnownRequestError &&
-        error.code === 'P2034';
-      if (!retryable) throw error;
+      if (!isSerializationConflict(error)) throw error;
       if (attempts >= SERIALIZABLE_ATTEMPTS) {
         throw new ConflictException(
           'Student enrollment changed concurrently; retry the request',

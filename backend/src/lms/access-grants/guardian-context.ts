@@ -15,11 +15,12 @@ export interface GuardianTarget {
   publicationVersion: number;
   releaseProfileVersion: string;
 }
+type ChainIdentity = Pick<
+  GuardianTarget,
+  'materialId' | 'studentId' | 'guardianUserId' | 'purpose'
+>;
 export const guardianChain = (
-  input: Pick<
-    GuardianTarget,
-    'materialId' | 'studentId' | 'guardianUserId' | 'purpose'
-  >,
+  input: ChainIdentity & Partial<GuardianTarget>,
 ): string =>
   JSON.stringify([
     input.materialId,

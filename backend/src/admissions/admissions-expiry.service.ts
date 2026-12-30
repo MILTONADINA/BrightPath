@@ -4,6 +4,7 @@ import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
 import { resolveTenantTimezone } from '../common/tenant-timezone.util';
 import { PrismaService } from '../prisma/prisma.service';
+import { inForce } from './admissions-effective-window.helper';
 import { recordAdmissionFact } from './admissions-fact.helper';
 import { releaseOfferReservation } from './admissions-capacity-helper';
 import {
@@ -55,11 +56,12 @@ export class AdmissionsExpiryService {
       return { offer: toExpiryView(offer), transitioned: false };
     }
 
-    const policy = await this.prisma.admission_expiry_policy_versions.findFirst(
-      {
+    const policy = inForce(
+      await this.prisma.admission_expiry_policy_versions.findFirst({
         where: { tenant_id: tenantId, organization_id: organizationId },
         orderBy: { version: 'desc' },
-      },
+      }),
+      now,
     );
     if (!policy) throw policyNotConfigured();
 

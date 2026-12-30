@@ -459,10 +459,10 @@
       "code": "docs/architecture/PREFLIGHT_CHECKLIST.md:315",
       "disposition": "PENDING",
       "missing": {
-        "text": "Not shown for every enabled operation: some catalogue entries still have no scenario row, and no retained run reads the spec against the whole row.",
-        "at": "backend/src/common/tenancy/G3.3.first-half-operations.spec.ts:441",
-        "contains": "const NOT_PROVEN:",
-        "read_as": "check",
+        "text": "Positive, negative and revocation-between-requests scenarios do not cover every enabled operation: the closed NOT_PROVEN list has none.",
+        "at": "backend/src/common/tenancy/G3.3.first-half-operations.spec.ts:541",
+        "contains": "const NOT_PROVEN: Readonly<",
+        "read_as": "source",
         "closer": "ENG"
       },
       "existing_titles": {

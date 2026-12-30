@@ -433,6 +433,60 @@ const PINNED: Record<string, string> = {
     'POST /api/v1/alumni/international/wire-prerequisites',
   'alumni.wire_prerequisite.publish':
     'POST /api/v1/alumni/international/wire-prerequisites/:id/publish',
+  // Wiring wave b (BP-SECURITY-*, audit evidence, report-card delivery, offline refusals): listed, none admitted.
+  'security.entry_procedure.draft.create':
+    'POST /api/v1/security-ops/entry-procedures/drafts',
+  'security.entry_procedure.publish':
+    'POST /api/v1/security-ops/entry-procedures/drafts/:draftId/publish',
+  'security.entry_procedure.draft.read':
+    'GET /api/v1/security-ops/entry-procedures/drafts',
+  'security.entry_procedure.version.read':
+    'GET /api/v1/security-ops/entry-procedures/versions',
+  'security.entry_procedure.in_force.read':
+    'GET /api/v1/security-ops/entry-procedures/in-force',
+  'security.retention_policy.draft.create':
+    'POST /api/v1/security-ops/retention-policies/drafts',
+  'security.retention_policy.publish':
+    'POST /api/v1/security-ops/retention-policies/drafts/:draftId/publish',
+  'security.retention_policy.draft.read':
+    'GET /api/v1/security-ops/retention-policies/drafts',
+  'security.retention_policy.version.read':
+    'GET /api/v1/security-ops/retention-policies/versions',
+  'security.retention_policy.in_force.read':
+    'GET /api/v1/security-ops/retention-policies/in-force',
+  'facility.workorder_type.publish':
+    'POST /api/v1/security-ops/work-order-types',
+  'facility.workorder_type.read': 'GET /api/v1/security-ops/work-order-types',
+  'facility.workorder.safety.record':
+    'POST /api/v1/security-ops/work-orders/:id/safety-decisions',
+  'facility.workorder.safety.read':
+    'GET /api/v1/security-ops/work-orders/:id/safety-decisions',
+  'security.round.assignment.issue':
+    'POST /api/v1/security-ops/round-appointments',
+  'security.round.assignment.read':
+    'GET /api/v1/security-ops/round-appointments',
+  'security.round.assignment.revoke':
+    'POST /api/v1/security-ops/round-appointments/:id/revoke',
+  'security.round.assignment.reassign':
+    'POST /api/v1/security-ops/round-appointments/:id/reassign',
+  'audit.operation_evidence.publish':
+    'POST /api/v1/audit/operation-evidence/publications',
+  'audit.operation_evidence.read':
+    'GET /api/v1/audit/operation-evidence/publications',
+  'reportcard.delivery.policy.draft.create':
+    'POST /api/v1/report-cards/deliveries/policy-drafts',
+  'reportcard.delivery.policy.draft.read':
+    'GET /api/v1/report-cards/deliveries/policy-drafts',
+  'reportcard.delivery.policy.publish':
+    'POST /api/v1/report-cards/deliveries/policy-versions',
+  'reportcard.delivery.policy.version.read':
+    'GET /api/v1/report-cards/deliveries/policy-versions',
+  'reportcard.delivery.observation.record':
+    'POST /api/v1/report-cards/deliveries/observations',
+  'reportcard.delivery.observation.read':
+    'GET /api/v1/report-cards/deliveries/observations',
+  'offline.boundary.manifest.publish': 'POST /api/v1/offline/boundaries',
+  'sync.retained_report.create': 'POST /api/v1/sync/retained-reports',
   // Hire an existing member (BM-070, PENDING REGISTRATION): listed, not admitted.
   // Ledger BM-070. Review file: merge-receipts/verifier-projection-follow-ups-645b28868a.json
   // supervisor ruling 2026-12-23, owner confirms before main

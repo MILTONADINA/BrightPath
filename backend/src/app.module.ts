@@ -214,6 +214,7 @@ import { BoardingAssignmentsModule } from './boarding/boarding-assignments.modul
 import { HrStaffAssignmentsModule } from './staff/hr-staff-assignments.module';
 import { WaveA2WiringModule } from './wiring/wave-a2.wiring.module';
 import { EnrolmentPrerequisiteReadsWiringModule } from './wiring/enrolment-prerequisite-reads.wiring.module';
+import { WaveBWiringModule } from './wiring/wave-b.wiring.module';
 
 @Module({
   imports: [
@@ -439,6 +440,7 @@ import { EnrolmentPrerequisiteReadsWiringModule } from './wiring/enrolment-prere
     HrStaffAssignmentsModule,
     WaveA2WiringModule,
     EnrolmentPrerequisiteReadsWiringModule,
+    WaveBWiringModule,
   ],
   controllers: [AppController],
   providers: [

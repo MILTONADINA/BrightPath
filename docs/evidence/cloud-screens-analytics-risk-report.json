@@ -273,5 +273,87 @@
       "e": "NOT MET: no menu entry",
       "f": "NOT MET: no product chain produces a cue for this queue"
     }
+  },
+  "repair_b1229_verdict_a974c0": {
+    "verdict": "PARTIAL",
+    "note": "Appended 2026-12-30, last repair round. The finding is repaired; the earlier open items stay open. Supersedes the earlier design choice that a timetable entry counts whether or not its timetable is active.",
+    "code_head": "8ee7a5cc79",
+    "dev_merged": "none (brief)",
+    "findings": {
+      "medium: cue audience counts assignments that are not current": "REPAIRED on GET /analytics/support-cues, GET /analytics/support-cues/review-queue and POST /analytics/support-cues/:cueId/review."
+    },
+    "spec_map": [
+      {
+        "criterion": "the queue takes its sections from one function of current teaching; inactive, superseded, ended and future-dated relations give no access",
+        "clause": "feature 63 Data Ownership, Scope; edge case (access ends with the assignment); open question 6 (PROVISIONAL)",
+        "test": "backend/src/analytics/fr-005-review-queue-grant-holder.http.spec.ts",
+        "red": "Tests: 7 failed, 27 passed, 34 total (Expected: 403, Received: 200; replay Expected: 404, Received: 200)",
+        "green": "Tests: 34 passed, 34 total",
+        "code": "backend/src/analytics/teaching-now.helper.ts (sectionsTaughtNow); support-cue-audience.helper.ts; participation-assignment.helper.ts (assignedSectionIds removed)"
+      }
+    ],
+    "passed_before_code": [
+      "the three inclusion cases (active lesson, live class subject, class subject ending later), by design"
+    ],
+    "changed_assertions": [
+      {
+        "file": "backend/src/analytics/fr-005-review-queue-grant-holder.http.spec.ts",
+        "old": "a timetable lesson with no timetable and a class subject counted, beside the homeroom seed",
+        "new": "each inclusion rests on one relation (no class teacher); the lesson has an active timetable in its window; section rows carry is_active"
+      }
+    ],
+    "design_choices": [
+      "Current means the tenant-local day, with the predicates of loadEffectiveTeachingAssignments for lessons and class subjects. A lesson counts on any weekday while its timetable is in force.",
+      "The class teacher relation is kept, limited to active sections.",
+      "No source was added, so nobody new is admitted. class_subjects has no start date or version column: a future-dated or superseded class subject cannot exist. Those two exclusions are proved on timetable lessons; 'superseded' is a timetable deactivated in favour of another.",
+      "The queue imports only teaching-now.helper.ts for teaching; no support-cue file imports participation-assignment.helper.ts."
+    ],
+    "sweep_unfiltered_helper": {
+      "helper": "backend/src/analytics/participation-assignment.helper.ts isStaffAssignedToSection",
+      "callers": [
+        {
+          "at": "backend/src/analytics/analytics-capability-student.helper.ts:52",
+          "needs_currency_rule": true,
+          "fixed": false,
+          "why": "not changed by this piece; used by the recognition controllers"
+        },
+        {
+          "at": "backend/src/analytics/participation-contest-prisma.store.ts:116",
+          "needs_currency_rule": true,
+          "fixed": false,
+          "why": "not changed by this piece"
+        },
+        {
+          "at": "backend/src/analytics/participation-indicator-prisma.store.ts:47",
+          "needs_currency_rule": true,
+          "fixed": false,
+          "why": "not changed by this piece"
+        }
+      ],
+      "note": "This piece binds only analytics.support_cue.review. Fix these before any of their capabilities is bound."
+    },
+    "checks": {
+      "folders": "jest src/analytics src/auth/role-grants src/common/validation src/common/graph-lms-analytics-recognition: base a974c0d12d 2 failed, 2118 passed, 2120 total; head 2 failed, 2126 passed, 2128 total",
+      "reds": [
+        "auth/role-grants/role-grant-rebinding.spec.ts (DenyAll source inventory): same on base; dev's, not this piece",
+        "common/validation/openapi-projected-response.spec.ts (FR-008): same on base; not this piece"
+      ],
+      "repo_contract": "participation-definition-db.repo-contract.test.ts: 9 passed, 9 total",
+      "typecheck": "backend tsc --noEmit --incremental false: exit 0",
+      "unbounded-queries": "PASS: 8509 backend files, 1753 findMany calls, zero unbounded",
+      "god-files": "PASS: 8326 source files scanned with four per-tree floors",
+      "ratchets": "sections [36], [43], [44] and required-check scripts not run (origin/dev not merged, verdict first)"
+    },
+    "owner_questions": [
+      "QUESTION: should published academic_assignment_versions (cohort-keyed, with start date and supersession) also give a teacher the queue? Default: not read, because it would admit holders the queue does not admit today."
+    ],
+    "not_done": [
+      "J061 menu entry and routed screen for a grant-only holder",
+      "J062",
+      "No product chain produces a cue for this queue (bar point f)",
+      "A review of a cue of another school of the same tenant answers 403 where an unknown id answers 404 (low)",
+      "The grant-only admitting case through the full application waits for staff admission on dev",
+      "The three callers in sweep_unfiltered_helper"
+    ]
   }
 }

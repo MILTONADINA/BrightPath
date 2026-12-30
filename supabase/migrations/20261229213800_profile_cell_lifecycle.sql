@@ -4,6 +4,10 @@
 -- (closed class CONTROL_PLANE, as profile_cells itself).
 -- Forward recovery: a new migration drops profile_cell_publications and
 -- profile_cell_drafts.
+-- Scope classes:
+--   profile_cell_drafts  CONTROL_PLANE  owner: release authority (feature 08)
+--   profile_cell_publications  CONTROL_PLANE  owner: release authority (feature 08)
+-- No reviewed closed-catalogue contract is recorded for them yet.
 BEGIN;
 
 CREATE TABLE IF NOT EXISTS public.profile_cell_drafts (

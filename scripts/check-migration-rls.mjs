@@ -78,7 +78,7 @@ const BASELINE_FILE = 'scripts/migration-rls-baseline.json';
 // Approval: supervisor ruling 2026-12-23, owner confirms before main (ledger BM-024, BM-166); review
 // merge-receipts/verifier-integration-2-d1ca5a48ad.json, both entries SAFE; with wiring wave a2 -> 128.
 export const ALLOWLIST_SIZE = 128;
-export const ALLOWLIST_SHA256 = 'b5725e1f1f8404e479f63434061ea42fba00b55bac4286d719f94fd494712bd2';
+export const ALLOWLIST_SHA256 = '061226695ee6153ca5cca59b9c1cd031c46200e9d5e49c430c41b47b2899c6d2';
 const MIN_MIGRATIONS = 150;
 const MIN_PUBLIC_TABLES = 300;
 // The baseline may only shrink: lower this when entries are fixed, never raise.

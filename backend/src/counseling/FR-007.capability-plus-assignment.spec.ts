@@ -1,4 +1,5 @@
 // INV-VERIFY-024-CLASS: Enumerates every counseling controller and asserts none names COUNSELING_ROLES or a role label.
+import { grantWorld } from '../auth/role-grants/named-grant-route.spec-helper';
 import { readdirSync, readFileSync } from 'node:fs';
 import {
   ExecutionContext,
@@ -157,8 +158,10 @@ describe('FR-007: capability plus assignment, never a role label', () => {
     }
   });
 
-  it('the production capability source grants nothing (OWNER-GRANT-001 open)', async () => {
-    const source = new CounselingCapabilityService();
+  it('the production capability source grants nothing without a stored named grant', async () => {
+    const source = new CounselingCapabilityService(
+      grantWorld().db as PrismaService,
+    );
     expect(Array.from(COUNSELING_CAPABILITIES).length).toBeGreaterThan(0);
     for (const id of COUNSELING_CAPABILITIES) {
       await expect(source.has(TENANT, SCHOOL, ACTOR, id)).resolves.toBe(false);

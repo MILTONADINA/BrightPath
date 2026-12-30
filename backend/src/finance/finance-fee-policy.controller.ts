@@ -18,6 +18,7 @@ import {
   FeePolicyListQueryDto,
   FeePolicyPageResponseDto,
   FeePolicyResponses,
+  FeePolicyVersionReadResponseDto,
   FeePolicyVersionResponseDto,
   PublishFeePolicyDto,
   UpdateFeePolicyDto,
@@ -82,7 +83,7 @@ export class FinanceFeePolicyController {
 
   @Get('fee-policy-drafts/:id')
   @ApiOperation({ summary: 'Get a fee policy draft or published version' })
-  @FeePolicyResponses([200, FeePolicyVersionResponseDto], 400, 404)
+  @FeePolicyResponses([200, FeePolicyVersionReadResponseDto], 400, 404)
   @FeePolicyDraftReadAuthority()
   getFeePolicy(
     @Request() req: FeePolicyRequest,

@@ -1,3 +1,4 @@
+import { lockingTx } from '../auth/role-grants/platform-account-lock.spec-helper';
 import { auditFactsTableFake } from '../audit/integrity/testing/audit-facts.spec-helper';
 import { Prisma } from '@prisma/client';
 import { confirmedEmailQuery } from './identity-confirmed-email.spec-helper';
@@ -159,7 +160,7 @@ function harness() {
       count: jest.fn().mockResolvedValue(0),
     },
     $transaction: jest.fn((fn: (t: typeof tx) => unknown) =>
-      Promise.resolve(fn(tx)),
+      Promise.resolve(fn(lockingTx(tx))),
     ),
   };
   return { store, tx, prisma, created, refusals };

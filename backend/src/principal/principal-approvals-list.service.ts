@@ -1,7 +1,17 @@
-import { Injectable } from '@nestjs/common';
+import { Inject, Injectable, Optional } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { maxMarksExactAtResponseEdge } from '../grades/grades-max-exact.helper';
 import { requirePrincipalApprovalScope } from './principal-approval-scope.helper';
+import {
+  DENY_ALL_WORK_LEAVE_GRANTS,
+  WORK_LEAVE_GRANTS,
+  type WorkLeaveGrantPort,
+} from '../common/capabilities/work-and-leave.capabilities';
+import {
+  pendingGovernedLeave,
+  requirePrincipalLeaveScope,
+  type LeaveQueuePage,
+} from './principal-leave-projection.helper';
 
 /** An assessment awaiting principal sign-off. */
 export interface PendingAssessment {
@@ -46,7 +56,12 @@ export interface RecentCommunication {
  */
 @Injectable()
 export class PrincipalApprovalsListService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    @Optional()
+    @Inject(WORK_LEAVE_GRANTS)
+    private readonly leaveGrants: WorkLeaveGrantPort = DENY_ALL_WORK_LEAVE_GRANTS,
+  ) {}
 
   /** Assessments awaiting sign-off (unpublished, pending/submitted). */
   async pendingAssessments(userId: string): Promise<PendingAssessment[]> {
@@ -86,49 +101,16 @@ export class PrincipalApprovalsListService {
   }
 
   /** Staff leave requests awaiting approval, with requester name. */
-  async pendingLeaveRequests(userId: string): Promise<PendingLeaveRequest[]> {
-    const scope = await requirePrincipalApprovalScope(this.prisma, userId);
-    const rows = await this.prisma.staff_leave_requests.findMany({
-      where: {
-        tenant_id: scope.tenantId,
-        status: 'pending',
-        ...(scope.tenantWide
-          ? {}
-          : {
-              staff: {
-                is: { organization_id: { in: scope.organizationIds } },
-              },
-            }),
-      },
-      select: {
-        id: true,
-        start_date: true,
-        end_date: true,
-        leave_type: true,
-        reason: true,
-        status: true,
-        created_at: true,
-        staff: { select: { profiles: { select: { full_name: true } } } },
-      },
-      orderBy: { created_at: 'desc' },
-      take: 1000,
-    });
-    return rows.map((r) => ({
-      id: r.id,
-      start_date: r.start_date,
-      end_date: r.end_date,
-      leave_type: r.leave_type,
-      reason: r.reason,
-      status: r.status ?? 'pending',
-      created_at: r.created_at,
-      staff: r.staff
-        ? {
-            profiles: r.staff.profiles
-              ? { full_name: r.staff.profiles.full_name ?? '' }
-              : null,
-          }
-        : null,
-    }));
+  async pendingLeaveRequests(
+    userId: string,
+    page?: LeaveQueuePage,
+  ): Promise<PendingLeaveRequest[]> {
+    const scope = await requirePrincipalLeaveScope(
+      this.prisma,
+      this.leaveGrants,
+      userId,
+    );
+    return pendingGovernedLeave(this.prisma, scope, page);
   }
 
   /**

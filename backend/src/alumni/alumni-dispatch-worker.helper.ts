@@ -1,4 +1,9 @@
-import { Inject, Injectable, Logger } from '@nestjs/common';
+import { Inject, Injectable, Logger, Optional } from '@nestjs/common';
+import {
+  ALUMNI_DISPATCH_POLICY_PORTS,
+  type AlumniPolicyPorts,
+  REFUSED_ALUMNI_POLICY_PORTS,
+} from './governed-policies/governed-policy.ports';
 import { randomUUID } from 'node:crypto';
 import { AuditService } from '../audit/audit.service';
 import { PrismaService } from '../prisma/prisma.service';
@@ -94,12 +99,16 @@ export class AlumniDispatchWorker {
     private readonly audit: AuditService,
     @Inject(ALUMNI_JOBS_COMMUNITY_PORTS)
     private readonly ports: AlumniJobsCommunityPorts,
+    @Optional()
+    @Inject(ALUMNI_DISPATCH_POLICY_PORTS)
+    private readonly policyPorts: AlumniPolicyPorts = REFUSED_ALUMNI_POLICY_PORTS,
   ) {}
 
   private get deps(): AlumniJcDeps {
     return {
       prisma: this.prisma,
       audit: this.audit,
+      policyPorts: this.policyPorts,
       ports: boundedDispatchPorts(this.ports),
     };
   }

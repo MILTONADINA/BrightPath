@@ -1,0 +1,224 @@
+{
+  "verdict": "PARTIAL",
+  "base": "feature/bindings-lms-20261223 at 089d2840d3; origin/dev merged at 663dc5a435 (38440b7a74), then again when dev moved to 76dd5762a5 (77822258da); no conflicts either time. All spec tests and checks below were run after the second merge.",
+  "items": {
+    "42": {
+      "summary": "The named-grant bindings are now on current dev code with the lms.* catalogue rows, so the six admitting cases the verifier saw red are green. Staff routes behind RolesGuard still refuse a grant-only person.",
+      "points": {
+        "1": "Offline lease revoke: holds (real route, real RolesGuard, only sign-in replaced). Assignment publish, extension, lateness and quiz routes: the tests use the real route but replace RolesGuard, so they do not meet the admitting case.",
+        "2": "Offline: the binding admits a stored named grant with no user_roles row; the release fence LMS_OFFLINE_PROFILE is overridden in the test. Staff assignment and quiz routes: NOT held, backend/src/auth/roles.guard.ts refuses a person with no user_roles row (join_steps 1).",
+        "3": "Not held: LMS capability ids are lms.*; no LMS screen asks for a BP-* id.",
+        "4": "Not proven: dev publishes access/schools/:organizationId/capabilities (school-capability-grants.controller.ts:34) and its catalogue lists the lms.* ids, but the tests of this piece seed access_grants directly.",
+        "5": "Not held: /teacher/assignments is a role route; no entry gated on a BP-* id.",
+        "6": "Not held: assessment routes need lms_capability_profile rows, for which no product writer was found; backend/src/assessments/lms-quiz-journey.module.ts:35-39 keeps draft, answer and accommodation sources unbound."
+      },
+      "capability_sources": {
+        "assignment model (lms.module.ts)": "shared reader",
+        "quiz authoring (assessments.module.ts)": "shared reader",
+        "quiz journey staff (lms-quiz-journey.module.ts)": "shared reader",
+        "offline lease, preload, quiz package": "shared reader",
+        "discussion and unlocking (lms-discussion-capability.service.ts)": "still refuses everyone",
+        "forum (lms.module.ts LMS_FORUM_GRANTS)": "still grants no role anything",
+        "sequential unlocking enablement, file profile": "release fences, outside item 42",
+        "video recording (video-recording.module.ts:29-34), video callbacks": "still refusing or custody ports, not examined further",
+        "quiz draft, answer, accommodation sources; storage policy, retained evidence": "unbound data sources, not capability sources"
+      }
+    },
+    "J184": {
+      "summary": "Not built.",
+      "evidence": [
+        "read: backend/src/lms/lms-discussion-retention.service.ts:139",
+        "route: backend/src/lms/lms-discussion-curation.controller.ts:114 (lms.discussion.retention.execute, catalogued as needing a second factor)",
+        "source: backend/src/lms/lms-discussion-capability.service.ts refuses everyone",
+        "writer: none found in backend/src, supabase or apps/portal/src; docs/evidence/unbuilt-product-audit-20261221/stores-current.json says still_open"
+      ],
+      "points": {
+        "1": false,
+        "2": false,
+        "3": false,
+        "4": false,
+        "5": false,
+        "6": false
+      }
+    },
+    "J185": {
+      "summary": "Not built.",
+      "evidence": [
+        "read: backend/src/lms/lms-discussion-retention.service.ts:73",
+        "route and source: as J184",
+        "writer: none found; stores-current.json says still_open"
+      ],
+      "points": {
+        "1": false,
+        "2": false,
+        "3": false,
+        "4": false,
+        "5": false,
+        "6": false
+      }
+    },
+    "J187": {
+      "summary": "Not built.",
+      "evidence": [
+        "read: backend/src/lms/lms-offline-quiz.service.ts:79",
+        "capability lms.offline.quiz.package is bound to the shared reader through lms-offline-capability.service.ts",
+        "source: backend/src/lms/lms-offline-experience.module.ts:61 binds noOfflineQuizSource",
+        "writer: none found; stores-current.json says still_open; feature 69 line 221 makes the table a release-profile projection"
+      ],
+      "points": {
+        "1": false,
+        "2": false,
+        "3": false,
+        "4": false,
+        "5": false,
+        "6": false
+      }
+    }
+  },
+  "spec_map": [
+    {
+      "criterion": "Verifier follow-up 1: a hidden quiz authoring refusal is logged, alike for absent and not held",
+      "clause": "feature 71 FR-009 (new, provisional); CLAUDE.md rule 8",
+      "test": "backend/src/assessments/lms-quiz-authoring-capability.school.spec.ts :: OWNER-GRANT-001 FR-009",
+      "red": "Tests: 1 failed, 2 passed, 3 total",
+      "green": "Tests: 3 passed, 3 total",
+      "code": "backend/src/assessments/lms-quiz-authority.helper.ts, not-held branch of authorizeAuthorForQuiz"
+    },
+    {
+      "criterion": "Admitting case for the offline grant holder through the real role guard",
+      "clause": "feature 69 FR-013 AS-OG1",
+      "test": "backend/src/lms/lms-offline.named-grant.route.spec.ts",
+      "red": "none: these routes are @SkipRoles, so it passed on the first run once the RolesGuard override was removed",
+      "green": "Tests: 11 passed, 11 total",
+      "code": "no product change"
+    }
+  ],
+  "spec_tests": "16 spec files changed against dev, one command each, all passed, 115 tests in total",
+  "checks": {
+    "backend_tsc": "exit 0",
+    "section_36": "PASS: 671 Flutter test files, 0 orphans",
+    "section_43": "PASS (exit 0)",
+    "section_44": "behavioural proofs PASS; cross-surface source proofs PASS (exit 0)",
+    "unbounded_queries": "PASS: 8416 backend files, 1741 findMany calls, zero unbounded",
+    "god_files": "PASS: 8300 source files scanned with four per-tree floors",
+    "openapi_freshness": "PASS: backend/openapi.json exactly matches a fresh deterministic export",
+    "operation_catalogue": "STALE: backend/operation-catalogue.json does not match source (generated file, not committed here; join_steps 2)"
+  },
+  "design_choices": [
+    "The denial line is written in the authoring helper with a literal message, so the merge with feature/staff-admission-20261223 touches one hunk.",
+    "Staff route admission was not built here: the brief assigns it to a Mac agent."
+  ],
+  "migrations": [],
+  "changed_assertions": [
+    {
+      "file": "backend/src/lms/lms-offline.named-grant.route.spec.ts",
+      "old": "RolesGuard replaced by one that always admits",
+      "new": "real RolesGuard; expected answers unchanged"
+    }
+  ],
+  "join_steps": [
+    "1. Join feature/staff-admission-20261223 (143e8b0e42, contains 089d2840d3): it adds backend/src/auth/role-grants/staff-grant-route.ts and @AdmitsStaffByGrant on backend/src/lms/lms-assignment-model.controller.ts, lms-assignment-audit.controller.ts and backend/src/assessments/lms-quiz-model.controller.ts, lms-quiz-journey.controller.ts. It conflicts with current dev. Against this branch, backend/src/assessments/lms-quiz-authority.helper.ts conflicts: keep the logger.warn and their quizNotFound(). For lms-offline.named-grant.route.spec.ts take theirs.",
+    "2. After the join run: node scripts/generate-operation-catalogue.mjs (on this head the difference is the guard lists of the learner attempt routes).",
+    "3. The key routes (backend/src/assessments/lms-quiz-keys.controller.ts:43-44) are not in the staff grant census seen on that branch: decide whether they should be. The key capabilities need a second factor the port does not pass, so they refuse either way."
+  ],
+  "owner_questions": [
+    "F1 (LOW): backend/src/assessments/lms-quiz-authority.helper.ts, lms-quiz-keys.service.ts. Default taken, PROVISIONAL (feature 71 FR-010): accept the residual the verifier recorded.",
+    "Assignment version stand-in for quiz drafting: kept, PROVISIONAL (feature 71 FR-010), as the verifier ruled; replace before anything compares it.",
+    "J184, J185: who creates lms_discussion_holds and lms_discussion_retention_plan_items, and who holds lms.discussion.retention.execute (it needs a second factor)? Default: nothing built, source stays refusing.",
+    "J187: lms_offline_quiz_proofs is a projection of the signed release profile (feature 69 line 221). Which release step writes it? Default: nothing built.",
+    "Should the discussion, forum and unlocking capabilities (feature 67, 68) be held by named school grant through the shared reader? Default: they stay refusing.",
+    "Which BP-* capability ids should the LMS screens ask for, and under which requirement? Default: none added."
+  ],
+  "commits": [
+    "38440b7a74 merge origin/dev",
+    "fbd0990386 fix(lms): a hidden quiz authoring refusal is logged",
+    "d7803ed1a2 test(lms): offline grant holder through the real role guard",
+    "spec: feature 71 FR-010 and report evidence (the commit holding this line)",
+    "77822258da merge origin/dev 76dd5762a5"
+  ],
+  "not_done": [
+    "Items 42, J184, J185, J187 do not meet the six-point bar (see items).",
+    "Verifier follow-up 7: backend/src/assessments/lms-quiz-attempts.controller.ts, lms-quiz-journey-attempt.controller.ts and backend/src/assignments; not examined, worth its own item.",
+    "Verifier follow-ups 3 to 6 not changed.",
+    "The lms-r4 verify reports are on the integration wiring lane, whose head is not part of this branch; not repaired here.",
+    "No run against a real database."
+  ],
+  "repair_r2": {
+    "verdict": "DONE",
+    "repairs_verdict": "feature/cloud-verify-b1229-join-lms-r2-356d85: F1 (MEDIUM), option (b) of its repair",
+    "start_head": "356d85e75a",
+    "spec_map": [
+      {
+        "criterion": "r2 F1",
+        "clause": "feature 65 FR-009, AS-AM9 (rewritten, PROVISIONAL)",
+        "test": "backend/src/lms/lms-attempt-own-right.route.spec.ts (role-label case: the helper replaces RolesGuard; a refusal test, not admission)",
+        "red": "Expected [403, LMS_CAPABILITY_DENIED], received [201, undefined]",
+        "green": "Tests: 3 passed, 3 total",
+        "code": "backend/src/lms/lms-submissions.controller.ts, createAttempt and withdraw guards"
+      },
+      {
+        "criterion": "BP-BLUEPRINT-0642-AC-001 (suite red on this piece)",
+        "clause": "feature 71 FR-010 (PROVISIONAL sentence added); the Gherkin requires rejection before any row and names no code",
+        "test": "assessments.controller.spec, assessments.service.spec, graph-lms-quiz-model-acceptance.spec",
+        "red": "Expected: \"QUIZ_ANCHOR_INVALID\" Received: \"QUIZ_AUTHORITY_DENIED\"",
+        "green": "Tests: 118 passed, 118 total",
+        "code": "test expectation only: lms-quiz-acceptance-scenarios.spec-helper.ts"
+      }
+    ],
+    "changed_assertions": [
+      {
+        "file": "backend/src/lms/lms-attempt-own-right.route.spec.ts",
+        "old": "a learner without any grant creates and withdraws (201, 200); impersonated create and withdraw 403",
+        "new": "create and withdraw answer 403 LMS_CAPABILITY_DENIED; neither id is a school capability; impersonated submit still 403"
+      },
+      {
+        "file": "backend/src/lms/lms-assignment-model.controller.spec.ts",
+        "old": "attempt create and withdraw rows removed by this piece",
+        "new": "restored as on dev: two refusal rows and two capability metadata rows"
+      },
+      {
+        "file": "backend/src/assessments/lms-quiz-acceptance-scenarios.spec-helper.ts",
+        "old": "foreign-school teacher: QUIZ_ANCHOR_INVALID",
+        "new": "QUIZ_AUTHORITY_DENIED (feature 71 FR-010); still refused before any row"
+      }
+    ],
+    "found_while_running_folders": "This piece had three red suites that neither the builder nor the verifier ran (assessments.controller.spec, assessments.service.spec, graph-lms-quiz-model-acceptance.spec). Green now.",
+    "folders": "jest src/lms src/assessments src/common: at 356d85e75a 5 failed, 11216 passed, 11221 total; after 2 failed, 11222 passed, 11224 total",
+    "red_on_dev": "src/common/fr-020-no-direct-secret-env.spec.ts and SEC-F18.run-anchored-pattern.spec.ts also fail at 76dd5762a5; not this piece, not changed",
+    "checks": {
+      "backend_tsc": "exit 0",
+      "section_36": "PASS: 671 Flutter test files, 0 orphans",
+      "section_43": "PASS",
+      "section_44": "PASS; PASS",
+      "unbounded_queries": "PASS: 8416 backend files, 1741 findMany calls, zero unbounded",
+      "god_files": "PASS: 8300 source files scanned with four per-tree floors",
+      "openapi_freshness": "PASS",
+      "operation_catalogue": "STALE (generated, not committed)"
+    },
+    "owner_questions": [
+      "r2 F1: is creating and withdrawing one's own assignment attempt the learner's own right? Default taken, PROVISIONAL (feature 65 FR-009): no; both routes keep their capability and refuse every caller, as on dev. If yes, confirm in writing and reconcile the API Requirements line.",
+      "The piece changed the create answer for a caller who holds lms.quiz.author only at another school: dev's code answered QUIZ_ANCHOR_INVALID, this head QUIZ_AUTHORITY_DENIED. With dev's shipped grant source (refuses all) the answer was already QUIZ_AUTHORITY_DENIED. Default taken, PROVISIONAL (feature 71 FR-010): keep the authority refusal."
+    ],
+    "join_steps": [
+      "Regenerate backend/operation-catalogue.json: the difference is OwnActNotImpersonatedGuard added to the guard list of the three learner attempt routes."
+    ],
+    "not_done": [
+      "origin/dev (now 9514c7b2b2) not merged, by the brief.",
+      "Grant-only admitting case on the staff routes: waits for staff admission on dev."
+    ],
+    "commits": [
+      "d31a1ad15d",
+      "cb433ec67f",
+      "10c33ab259",
+      "the commit holding this line"
+    ],
+    "follow_ups": [
+      "backend/src/assessments/lms-quiz-authoring-write.helper.ts: on create, an anchor that does not resolve and another school's anchor are answered with different codes; the order of the two checks is the same as on dev. Not changed."
+    ],
+    "design_choices": [
+      "FR-009 was rewritten to the refusing default rather than removed, so the open question has a falsifiable row.",
+      "lms-attempt-own-right.route.spec.ts was kept and turned into a refusal test instead of deleted."
+    ],
+    "attribution_lines": "d31a1ad15d, cb433ec67f and 10c33ab259 carry attribution lines although the rules file asks for none; not rewritten (no amend or rebase). Later commits carry none."
+  }
+}

@@ -30,6 +30,7 @@ import { Type as TransformType } from 'class-transformer';
 
 export {
   FeePolicyPageResponseDto,
+  FeePolicyVersionReadResponseDto,
   FeePolicyVersionResponseDto,
 } from './fee-policy-response.dto';
 

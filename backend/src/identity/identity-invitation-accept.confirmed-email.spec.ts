@@ -1,3 +1,4 @@
+import { lockingTx } from '../auth/role-grants/platform-account-lock.spec-helper';
 import { Test } from '@nestjs/testing';
 import { ErrorCode } from '../common/errors/error-codes';
 import { roleGrantInvitationPorts } from '../auth/role-grants/role-grant-invitation.ports';
@@ -121,7 +122,9 @@ function setup(authUser: AuthUser | null, tenantId: string | null = TENANT_A) {
   const prisma = {
     identity_invitations: { findUnique: found },
     audit_logs: store.audit_logs,
-    $transaction: jest.fn((fn: (t: typeof tx) => Promise<unknown>) => fn(tx)),
+    $transaction: jest.fn((fn: (t: typeof tx) => Promise<unknown>) =>
+      fn(lockingTx(tx)),
+    ),
   };
   const ports: InvitationPolicyPorts = {
     ...roleGrantInvitationPorts(asRoot(store), () => NOW),

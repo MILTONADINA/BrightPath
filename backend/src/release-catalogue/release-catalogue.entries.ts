@@ -7012,7 +7012,8 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
     ],
     audit_policy: 'atomic-operator-effect-and-control-audit',
     signals: [DENIAL_SIGNAL],
-    recovery_path: 'repeat the same intent after session or roster refresh',
+    recovery_path:
+      'read the offer state; an approved offer is immutable and a second approval conflicts',
     purpose: 'approve one draft commercial offer',
     resource_scope:
       'server deployment control-plane records; no learner or school record',
@@ -7035,18 +7036,17 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
     authentication_class: 'CONTROL_PLANE',
     dependencies: [],
     data_class: 'CONTROL_PLANE',
-    effect_class: 'ZERO_OR_ONE',
-    idempotency: 'INTENT_ID',
+    effect_class: 'NONE',
+    idempotency: 'NONE',
     gates: [
       'bff-intake',
       'operator-roster',
       'platform-step-up',
-      'intent-idempotency',
       'manifest-admission',
     ],
-    audit_policy: 'atomic-operator-effect-and-control-audit',
+    audit_policy: 'failed-check-control-audit',
     signals: [DENIAL_SIGNAL],
-    recovery_path: 'repeat the same intent after session or roster refresh',
+    recovery_path: 'repeat the check after session, step-up or roster refresh',
     purpose: 'check public claim text against the reach profile',
     resource_scope:
       'server deployment control-plane records; no learner or school record',

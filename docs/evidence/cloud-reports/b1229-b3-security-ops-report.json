@@ -1,0 +1,61 @@
+{
+  "verdict": "PARTIAL",
+  "head": "292226a28312729adb6c0d034be17eb19c52c47a (last code commit; only this report follows it)",
+  "base": "feature/q-wave-b-20261223 86a1d20a41, then plain merges of feature/q-integration-8l2-20261229 (0f70f800a9: wave b with its dev conflicts already resolved) and origin/dev 78531b332b",
+  "built": [
+    "J129 backend: SECURITY_CAPABILITY_GRANTS bound to the stored school grants (StoredSecurityCapabilityGrants) in SecurityOpsModule and SecurityGovernanceModule; portal page /security/entry-procedures (no way in yet, see missing)",
+    "J131 backend: same grant source; portal page /security/retention-policies (no way in yet)",
+    "J132/J133: the capability gate now admits a stored grant (their writes still refuse, see missing)",
+    "J169: REPORT_CARD_DELIVERY_APPROVERS bound to the school-named approver family report_card_delivery"
+  ],
+  "already_on_branch": [
+    "J130 writer, routes and round approver binding (wave b)",
+    "J134 lifecycle service and tables (wave b)",
+    "J140 publication writer, routes and collectors (wave b)",
+    "J169 delivery routes and their catalogue rows (wave b; listed, not enabled)"
+  ],
+  "missing": {
+    "all_portal": "No menu entry. The sidebar shows only operations /me/capabilities admits, these are on no release list, and the reviewed binding tests (FR-010, capability-id census, FR-003) refuse an unadmitted binding, so none was added. RBACRoute therefore redirects from the two new pages too. Join step when an operation is admitted: NAV_OPERATION_BINDINGS '/security/entry-procedures': 'security.entry_procedure.draft.read' and '/security/retention-policies': 'security.retention_policy.draft.read', plus the two nav-bound-screens entries and those reviewed lists. The ids are catalogue operation ids, not BP-* ids. The four older security screens have no menu entry either.",
+    "J129": "way in (above). No screen or route test written.",
+    "J130": "portal appointment screen: needs a round picker and an officer picker; no published list serves an approver the officers, so it would need typed ids.",
+    "J131": "way in (above). No screen or route test written.",
+    "J132": "work-order type publication refuses: SECURITY_LIFECYCLE_AUTHORITY is unbound (feature 33 FR-016: a named approver grant states no delegation ceiling and may have no end date). Screen not built.",
+    "J133": "safety decision refuses for the same unbound authority. Screen not built.",
+    "J134": "SECURITY_PLATFORM_OPERATORS stays refusing and the routes were removed by CTO ruling (6e2aa180d6) until platform operator authority exists (exact platform execution identity and live operator grant check).",
+    "J140": "publishing needs the evidence pipeline, which is ABSENT_OPERATION_EVIDENCE_PIPELINE. Screen not built.",
+    "J169": "portal screen not built.",
+    "grant_only_holder": "waits for staff admission on dev; the grant source also needs profiles.organization_id (the school the records are scoped to). No admitting case was written.",
+    "rounds_and_incidents": "security-ops rounds/incidents keep RolesGuard, so they need a role label and a stored grant.",
+    "offline_sync": "POST /sync rounds keeps no grant source and refuses, unchanged.",
+    "join_steps": [
+      "census pins (G3.3, G5.5), production-mode admission census, security inventories, portal-release-calls and wire-contract inventories, PROFILE-R2 receipt: conflicts took dev's side and were not regenerated",
+      "Dart SDK generators not run on the final merged tree",
+      "wave b's nine migrations carry the 8l2 names (202612292157xx); check ordering at the final join"
+    ]
+  },
+  "changed_assertions": [
+    "backend/src/security-ops/wave-b-module-wiring.spec.ts: 'SecurityOpsModule/SecurityGovernanceModule binds no SECURITY_CAPABILITY_GRANTS' -> binds StoredSecurityCapabilityGrants",
+    "same file: 'keeps the refusing report-card delivery approver' -> binds the school-named adapter"
+  ],
+  "design_choices": [
+    "The grant is read at the caller's own leaf school only; where RolesGuard set a wider record scope the capability guard narrows it to that school.",
+    "Impersonated requests are refused by the guard and by resolveSecurityActor.",
+    "security.incident.review needs a second factor: passed from the session snapshot, refused when not proven.",
+    "A second factor refusal from the grant source reads as SECURITY.CAPABILITY.REQUIRED, not step-up."
+  ],
+  "checks": {
+    "backend_tsc": "exit 0",
+    "portal_typecheck": "0 errors (baseline 0)",
+    "jest src/security-ops src/record-boundaries/report-cards": "65 suites, 608 passed (run before the scope narrowing)",
+    "jest src/sync": "56 failed, 1130 passed; identical counts at the merged tree before this piece's changes (d1a389edd2~1)",
+    "vitest navigation, capability-ids, release, routes, security-ops": "60 files, 436 passed",
+    "unbounded-queries": "PASS: 8825 backend files, 1830 findMany calls, zero unbounded",
+    "god-files": "PASS: 8393 source files scanned with four per-tree floors",
+    "note": "OpenAPI export needed typeRoots set in a scratch copy of the freshness script: src/auth/role-grants/guardian-routes.census.ts (on dev) pulls a jest helper into the out-of-tree build"
+  },
+  "migration_numbers_needed": 0,
+  "questions": [
+    "QUESTION: who may act as security lifecycle authority (FR-016) so J132/J133 can write?",
+    "QUESTION: which release admits the security.entry_procedure and security.retention_policy operations, so their menu entries can ship?"
+  ]
+}

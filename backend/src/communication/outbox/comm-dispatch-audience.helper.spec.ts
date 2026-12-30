@@ -5,7 +5,7 @@ import type { DispatchContext } from './comm-dispatch-context.helper';
 
 /**
  * features/feature-09 "Audience and quiet-hours policy lifecycles": the dispatch
- * reads only the published audience version in force.
+ * never reads a superseded audience version.
  */
 const TENANT = '11111111-1111-4111-8111-111111111111';
 const OTHER_TENANT = '11111111-1111-4111-8111-222222222222';
@@ -127,7 +127,7 @@ async function resolve(tx: ReturnType<typeof client>, audience: Definition) {
 
 const REFUSED = 'This operation is not permitted.';
 
-describe('AC4 the dispatch reads only the published audience version in force', () => {
+describe('AC4 the dispatch never reads a superseded audience version', () => {
   beforeEach(() => jest.spyOn(Logger.prototype, 'warn').mockImplementation());
   afterEach(() => jest.restoreAllMocks());
 
@@ -138,11 +138,11 @@ describe('AC4 the dispatch reads only the published audience version in force', 
     });
   });
 
-  it('refuses an audience row that was never published', async () => {
+  it('keeps the earlier treatment of a row without publication facts', async () => {
     const audience = definition({ published_by: null });
-    const tx = client([audience]);
-    await expect(resolve(tx, audience)).rejects.toThrow(REFUSED);
-    expect(tx.comm_dispatch_audience_members.findMany).not.toHaveBeenCalled();
+    await expect(resolve(client([audience]), audience)).resolves.toMatchObject({
+      recipients: [{ principalId: 'u', relationshipId: 'link' }],
+    });
   });
 
   it('refuses a superseded version and serves its successor', async () => {

@@ -4179,11 +4179,11 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
   //   19 BP-ACADEMIC-ASSIGNMENT-001 assign + supersede + end (academic-versions)
   //   21 BP-ENROLMENT-CREATE-001    one membership create
   //   22 BP-PROGRESSION-WITHDRAW-001 one enrolment withdrawal
-  // Row 20 (BP-ASSESSMENT-POLICY-001) has no write entry. The delegated
-  // 2026-12-11 decision selects academic-publication policy, but its draft/sign
-  // writers still lack durable intent/replay. The other assessment policy store
-  // stays out. The effect-free current publication-policy read above admits
-  // neither writer and does not resolve their missing effect contract.
+  // Row 20 (BP-ASSESSMENT-POLICY-001) cites no write. The academic-publication
+  // draft and sign writers are listed DISABLED under their own pending ids
+  // (publicationPolicyEntries below). The other assessment policy store stays
+  // out. The effect-free current publication-policy read above admits neither
+  // writer.
   // The legacy unversioned CRUD routes (/academic/grade-levels,
   // /classes/grade-levels, /academic/subjects, /academic/terms,
   // /academic-years) are not this block's rows and stay uncatalogued.
@@ -7207,9 +7207,8 @@ function progressionPolicyEntries(): CatalogueEntry[] {
 function publicationPolicyEntries(): CatalogueEntry[] {
   // PENDING REGISTRATION (ledger BM-242), J004: school publication policy
   // template, draft and sign. DISABLED: listing is not enabling, and no id here
-  // is on a release list. Replay is served by the shared idempotency
-  // interceptor when the client sends an Idempotency-Key; no second signer is
-  // enforced yet.
+  // is on a release list. Draft and sign require an Idempotency-Key and record
+  // the intent with the effect; no second signer is enforced yet.
   const row = (
     id: string,
     binding: string,
@@ -7312,7 +7311,9 @@ function commLifecycleEntries(): CatalogueEntry[] {
       idempotency: write ? 'INTENT_ID' : 'NONE',
       gates: [
         'supabase-session',
-        'school-capability',
+        /\/(publish|sign)$/.test(binding)
+          ? 'school-named-approver'
+          : 'school-capability',
         write ? 'intent-idempotency' : 'read-only',
         'tenant-school-predicate',
         'manifest-admission',

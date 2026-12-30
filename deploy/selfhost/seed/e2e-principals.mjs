@@ -889,7 +889,7 @@ async function signSyntheticPolicy(session, container) {
     return null;
   }
   const draft = await session.request('POST', '/api/v1/academic-publication/policy/drafts', {
-    headers: session.write(),
+    headers: { ...session.write(), 'Idempotency-Key': randomUUID() },
     body: SYNTHETIC_POLICY,
   });
   expectStatus(draft, 201, 'synthetic assessment policy draft');
@@ -898,7 +898,7 @@ async function signSyntheticPolicy(session, container) {
     fail('the synthetic assessment policy draft answered 201 without exactly one unsigned version');
   }
   const sign = await session.request('POST', `/api/v1/academic-publication/policy/drafts/${unsigned.id}/sign`, {
-    headers: session.write(),
+    headers: { ...session.write(), 'Idempotency-Key': randomUUID() },
     body: {},
   });
   expectStatus(sign, 201, 'synthetic assessment policy sign');

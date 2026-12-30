@@ -2,9 +2,9 @@ import { Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { DomainException, ErrorCode } from '../common/errors';
 import { PrismaService } from '../prisma/prisma.service';
-import { appendAuditFact } from '../audit/integrity/audit-fact-writer.helper';
-import { userMutationFact } from '../audit/integrity/user-mutation-fact.helper';
 import type { AcademicPolicyActor } from './academic-publication-policy-actor.helper';
+import { auditPolicy as audit } from './academic-publication-policy-audit.helper';
+import { runPolicyIntentOnce } from './academic-publication-policy-intent.helper';
 import { AcademicPublicationPolicyDraftDto } from './dto/academic-publication-policy.dto';
 
 type Db = Prisma.TransactionClient;
@@ -31,37 +31,6 @@ function conflict(): DomainException {
   return new DomainException(
     ErrorCode.ACADEMIC_POLICY_CONFLICT,
     'The policy changed or is already signed or superseded; reload before retrying',
-  );
-}
-
-async function audit(
-  db: Db,
-  actor: AcademicPolicyActor,
-  id: string,
-  action: string,
-) {
-  await db.audit_logs.create({
-    data: {
-      tenant_id: actor.tenantId,
-      school_id: actor.organizationId,
-      user_id: actor.actorId,
-      action,
-      resource_type: 'AcademicPublicationPolicy',
-      resource_id: id,
-      changes: { policy_id: id },
-      status: 'success',
-    },
-  });
-  // The chained fact, in the same transaction (feature 15 FR-003).
-  await appendAuditFact(
-    db,
-    userMutationFact({
-      tenantId: actor.tenantId,
-      organizationId: actor.organizationId,
-      operation: action,
-      actorId: actor.actorId,
-      targetRef: `academic_publication_policies:${id}`,
-    }),
   );
 }
 
@@ -99,9 +68,10 @@ export class AcademicPublicationPolicyService {
   async draft(
     actor: AcademicPolicyActor,
     values: AcademicPublicationPolicyDraftDto,
+    intentId?: string,
   ) {
     assertV1(values);
-    return this.transaction(async (tx) => {
+    const effect = async (tx: Db) => {
       const latest = await tx.academic_publication_policies.findFirst({
         where: scope(actor),
         orderBy: { version: 'desc' },
@@ -123,11 +93,12 @@ export class AcademicPublicationPolicyService {
       });
       await audit(tx, actor, row.id, 'academic.policy.draft');
       return row;
-    });
+    };
+    return this.once(actor, 'academic.policy.draft', intentId, values, effect);
   }
 
-  async sign(actor: AcademicPolicyActor, id: string) {
-    return this.transaction(async (tx) => {
+  async sign(actor: AcademicPolicyActor, id: string, intentId?: string) {
+    const effect = async (tx: Db) => {
       const row = await tx.academic_publication_policies.findFirst({
         where: { ...scope(actor), id },
       });
@@ -165,7 +136,28 @@ export class AcademicPublicationPolicyService {
       if (updated.count !== 1) throw conflict();
       await audit(tx, actor, id, 'academic.policy.sign');
       return { ...row, signed_at: now, signed_by: actor.actorId };
-    });
+    };
+    return this.once(actor, 'academic.policy.sign', intentId, { id }, effect);
+  }
+
+  /** With a caller intent the effect is recorded with it and replayed. */
+  private once<T extends { id: string }>(
+    actor: AcademicPolicyActor,
+    operation: 'academic.policy.draft' | 'academic.policy.sign',
+    intentId: string | undefined,
+    payload: unknown,
+    effect: (tx: Db) => Promise<T>,
+  ) {
+    if (!intentId) return this.transaction(effect);
+    return runPolicyIntentOnce(
+      this.prisma,
+      actor,
+      operation,
+      intentId,
+      payload,
+      effect,
+      conflict,
+    );
   }
 
   private async transaction<T>(effect: (tx: Db) => Promise<T>): Promise<T> {

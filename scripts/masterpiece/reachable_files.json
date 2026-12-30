@@ -11529,6 +11529,8 @@
 "backend/src/sync/sync-authorization-lease.service.ts",
 "backend/src/sync/sync-conflict-access.helper.ts",
 "backend/src/sync/sync-conflict-apply.helper.ts",
+"backend/src/sync/sync-conflict-content.helper.ts",
+"backend/src/sync/sync-conflict-content.interceptor.ts",
 "backend/src/sync/sync-conflict-read.controller.ts",
 "backend/src/sync/sync-conflict-read.service.ts",
 "backend/src/sync/sync-conflict-resolution.service.ts",

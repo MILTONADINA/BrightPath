@@ -269,7 +269,8 @@ export async function bootStaffRecordsApp(
       UxJourneysCapabilitiesService,
       {
         provide: UX_RELEASE_CATALOGUE,
-        useValue: new StagingUxReleaseCatalogue(published),
+        // No operator release: the platform projection is never asked here.
+        useValue: new StagingUxReleaseCatalogue(published, {}),
       },
       {
         provide: UX_OPERATION_GRANTS,

@@ -1078,6 +1078,9 @@ Guiding question: if this spec is followed strictly, does it produce the PRODUCT
 
 ### PROVISIONAL: wave l publication routes (2026-12-23)
 
+**Not built yet (2026-12-30).** No publication mechanism, table or route for the items
+below is in the product; the text states what a later build must keep.
+
 J091 and J135 (plan entitlements and entitlement operation maps) have no publication
 route. No person holds platform catalogue review, and no source supplies approved plan
 entitlement terms or an operation map (`PlatformPriceListProjectionPort` is unbound).

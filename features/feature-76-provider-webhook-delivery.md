@@ -551,6 +551,9 @@ Detected by the signals above; contained by the profile gate, global/tenant flag
 
 ### PROVISIONAL: wave l publication routes (2026-12-23)
 
+**Not built yet (2026-12-30).** No publication mechanism, table or route for the items
+below is in the product; the text states what a later build must keep.
+
 J197 (outbound webhook event type publication) has no route. No person holds platform
 catalogue review. PROVISIONAL default: publication stays refused for everyone.
 

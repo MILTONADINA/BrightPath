@@ -482,6 +482,9 @@ Detected by the signals and gates above; contained by the release-profile gate, 
 
 ### PROVISIONAL: wave l publication routes (2026-12-23)
 
+**Not built yet (2026-12-30).** No publication mechanism, table or route for the items
+below is in the product; the text states what a later build must keep.
+
 J193 and J194 (exchange connection and schema version publication) have no route. No
 person holds platform catalogue review. PROVISIONAL default: publication stays refused
 for everyone. J195 (identifier mappings) has no route either: a mapping publishes only

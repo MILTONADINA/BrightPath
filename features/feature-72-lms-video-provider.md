@@ -603,6 +603,9 @@ Guiding question: if this spec is followed strictly, does it produce the PRODUCT
 
 ### PROVISIONAL: wave l publication routes (2026-12-23)
 
+**Not built yet (2026-12-30).** No publication mechanism, table or route for the items
+below is in the product; the text states what a later build must keep.
+
 J192 (video provider evidence publication) has no route. No school-named approver family
 names this evidence, and no other family is borrowed. PROVISIONAL default: publication
 stays refused for everyone.

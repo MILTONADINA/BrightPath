@@ -1,0 +1,51 @@
+{
+  "verdict": "ACCEPT",
+  "verdict_line": "ACCEPT: head 46fcf0358d is confirmed and V2 is no regression against origin/dev. V2 stays open as MEDIUM, Ledger BM-246, not blocking by the CTO ruling of 2026-12-29.",
+  "head": "46fcf0358daaf6a956d0081b6ccfe35986a5cd9b",
+  "supersedes": "docs/evidence/cloud-verify-b1229-sync-combined-r2-46fcf0-report.json (FIX on V2, same head)",
+  "base": "feature/cloud-b1229-sync-conflict-answers at the pinned head. origin/dev read at 9552fc3fe6 and not merged; its backend/src/sync and features/feature-57-api-sync.md do not differ from merge base 3304bc3e76.",
+  "dev_confirmation": {
+    "record_route": "origin/dev checks no version. backend/src/sync/sync-record.controller.ts:107-129 takes no base, runs assertCanDelete (line 116) and then softDeleteSafe (line 124); backend/src/sync/sync-soft-delete.helper.ts:12-76 has no version predicate on any table.",
+    "intents_path": "Narrower than the ruling's words 'no version on a sync delete at all': on origin/dev a base that is supplied is compared as later-than (sync-operation-base.helper.ts:85) but none is required for a delete (sync-operation-commit.helper.ts:107, action !== 'delete').",
+    "head": "The head keeps the same comparison and also requires a base: sync-record-conflict.helper.ts, deleteSyncRecordAtBase, on the record route; requireBaseForExisting true at sync-operation-commit.helper.ts:103-108 on the intents path. Authorization still runs first on the record route (sync-record-write.helper.ts, removeSyncRecord).",
+    "conclusion": "No delete base that origin/dev refuses on these two routes is admitted by the head. V2 is no regression."
+  },
+  "criteria": [
+    "Carried. Only one spec file, the builder report and features/feature-57-api-sync.md differ from the accepted product head cc4e342b21: PASS.",
+    "Carried. FR-032, a sync delete follows the update rule (no base, or a stale base, is refused): PASS for those two cases.",
+    "Carried. FR-032, a base that is not the stored version is no base version, on a delete: NOT MET at this head (V2); not blocking by the CTO ruling, Ledger BM-246.",
+    "Carried. FR-032, the same rule on the attendance and grade update paths: PASS by reading.",
+    "Carried. FR-032, a conflict answer carries content only through the table's normal read: PASS by reading and by the 67 tests.",
+    "Carried. Census (repaired verdict M1 and M2): as the census verdict at 46fcf0 left it; the open shape is Ledger BM-243 and does not block, by the CTO ruling.",
+    "Carried. Tenant boundary: no crossing found by reading; the new reads and the conflict lookup carry the token tenant. School boundary: no crossing found by reading; a conflict is filed under the record's school, a round's under its officer's.",
+    "Carried. Sign-in and permission: no guard, role list or capability widened.",
+    "Carried. Routes: none added. backend/openapi.json differs from the merge base by one optional query field and one 409 response, so no catalogue row and none of the new-route checks apply.",
+    "Carried. Six-point bar, attendance and grade conflict content: 1 holds (real routes, release admission opened in the test); 2 and 4 do not hold (seeded role-label case, grant helpers mocked); 3 and 5 not applicable (no screen); 6 not shown.",
+    "Carried. Six-point bar, students conflict answer: 1 holds; 2 for a role-label holder only; 4 does not hold (role-label case); 3, 5 and 6 not applicable.",
+    "Carried. Six-point bar, sync delete: 1 holds for the refusals shown by the spec; 2 and 4 do not hold (role-label case); 3 and 5 not applicable."
+  ],
+  "findings": [],
+  "follow_ups": [
+    "V2, MEDIUM, Ledger BM-246: a sync delete accepts a base later than the stored version, or a valid ISO 8601 week date that parses to no time, where FR-032 says it is no base. Record route: run by the earlier round against the real delete function with an in-memory client. Intents path: read, not run. Suggested repair: on both delete paths refuse unless isStoredVersion, with the later and week-date cases seen failing first.",
+    "Census, MEDIUM, Ledger BM-243: the census does not fail for a further controller class added to an already listed file and mounted outside SyncModule.",
+    "Dart generator join step: run both Dart generators; packages/dart-sdk/lib/src/api/sync_api.dart lacks _base_updated_at on the record delete (by reading; carried).",
+    "Carried, LOW (census verdict): the census import pattern does not follow an index barrel or a .js specifier.",
+    "Carried from cc4e34, MEDIUM, existing on dev: no record-level authority is asked before a KEEP_SERVER conflict resolution.",
+    "Carried from cc4e34, owner question, PROVISIONAL: the content helper does not apply the normal route's release admission.",
+    "Carried from cc4e34: give security_rounds a normal read before a security grant source is bound.",
+    "Carried from cc4e34, owner question: a withdrawn or deleted grade's conflict shows neither version (FR-021 against BM-223).",
+    "Carried from cc4e34, LOW: authored_version is admitted by the server row's read scope; register SYNC.BASE_VERSION.REQUIRED; conflict_id is listed twice in error-contract.registry.ts; a conflict view repeats the normal read per history entry.",
+    "Carried, existing at the merge base: adr007-key-revocation, adr007-cohort-change and release-authority-control.controller specs fail 51 tests with 'jest.spyOn(...).mockResolvedValue / mockImplementation is not a function'."
+  ],
+  "checks": {
+    "head": "git rev-parse --short=10 HEAD: 46fcf0358d",
+    "unbounded_queries": "PASS: 8511 backend files, 1749 findMany calls, zero unbounded",
+    "god_files": "PASS: 8326 source files scanned with four per-tree floors"
+  },
+  "not_done": [
+    "Not re-run in this round, per the brief: spec tests, folder tests, type check, gate sections [36] [43] [44], OpenAPI and shared projection checks. Their results are in the superseded report.",
+    "Grant-only admitting case: waits for staff admission on dev. The admitted holders in the specs are role-label cases.",
+    "Dart SDK freshness, Flutter tests, Docker, PostgreSQL, browser and hosted runs.",
+    "Some read and check commands were chained, against the one-command rule."
+  ]
+}

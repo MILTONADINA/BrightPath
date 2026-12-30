@@ -12,10 +12,11 @@ BUILD ONLY what each row below says is missing (a snapshot: some of it may be on
 - **J086** (row branch `origin/dev`, carrier none): Mapping between tertiary offering ids and the section ids the timetable reads, and a timetable grant source that admits a stored holder (dev binds deny-all).
 - **J094** (row branch `feature/build-tertiary-20261229@20aa0bc2a5`, carrier none): Period draft and publish are on the branch only. Portal screen not written on any branch checked.
 - **J160** (row branch `feature/build-tertiary-20261229@20aa0bc2a5`, carrier none): Writer is on dev; HTTP routes and rows are only on the branch. No screen, tests, clients or census pins.
-- **J161** (row branch `feature/build-tertiary-screens-20261229@eb0fbeaeb6`, carrier none): Writer, routes and rows are on dev. Screen is only on the branch, with no tests and no way in (hidden until /me/capabilities emits the id).
 - **J162** (row branch `feature/build-tertiary-20261229@20aa0bc2a5`, carrier none): Writer is on dev; routes only on the branch. No screen, tests, clients or census pins.
 
-J161 screen is on feature/build-tertiary-screens-20261229: merge it.
+
+
+J161 is NOT yours (its own build).
 
 HOW. Per item: read origin/dev and the row's branch first; continue a partial branch by a plain merge; never write a second build of a thing that
 exists. A missing part that is only a join, a signature, Docker or a recording: record it, build nothing. Write the code, make the type check pass

@@ -8,8 +8,6 @@
 
 BUILD ONLY what each row below says is missing (a snapshot: some of it may be on dev or a branch by now; check, and record instead of rebuilding):
 
-- **J173** (row branch `feature/build-tertiary-alumni-policy-screens-20261229@a2ee155470`, carrier none): Writer is on dev; route and quiet-hours tab are on the branch with no tests or way in. Release admission port still refuses (signed release needed).
-- **J174** (row branch `feature/build-tertiary-alumni-policy-screens-20261229@a2ee155470`, carrier none): Writer and controller are on dev; screen has no tests or way in; port admission is separately on cloud-b1229-b2-alumni 53d6cc033e.
 - **J175** (row branch `feature/build-alumni-20261229@454cd938b0`, carrier none): Reverted from dev by e5cd19f4f0 (gate 72), so a plain merge of the old finance branch brings nothing back. Branch has no tests, screen or regenerated clients, and fund capabilities have no holder.
 - **J176** (row branch `feature/build-alumni-20261229@454cd938b0`, carrier none): Writer is on dev; route is on the branch without tests or screen. Release admission refuses all (legal answer or signature).
 - **J177** (row branch `feature/build-alumni-20261229@454cd938b0`, carrier none): Evidence routes are on the branch without tests, withdraw or screen; receipt reader and release admission refuse; register cells pending legal review (LB-06).
@@ -19,6 +17,8 @@ BUILD ONLY what each row below says is missing (a snapshot: some of it may be on
 - **J182** (row branch `dev`, carrier none): Writer and alumni/me grant routes are on dev; no portal screen calling them found. Main also lists it as needing a legal answer or signature.
 
 Legal answers: the most protective PROVISIONAL default, admission stays refused where a signature is needed. Gate 72 reverted J175 from dev once (commit e5cd19f4f0): do not edit the check.
+
+J173 J174 are NOT yours (their own build).
 
 HOW. Per item: read origin/dev and the row's branch first; continue a partial branch by a plain merge; never write a second build of a thing that
 exists. A missing part that is only a join, a signature, Docker or a recording: record it, build nothing. Write the code, make the type check pass

@@ -47,6 +47,8 @@ async function readRosterFile(path: string): Promise<string | null> {
   }
 }
 
+type RevocationReader = Parameters<typeof revokedKeyIds>[0];
+
 /**
  * Feature 30 FR-092: the signed operator roster as installed on this
  * deployment. Nothing is cached, so a replaced file is seen at the next
@@ -71,8 +73,10 @@ export class InstalledOperatorRosterSource implements OperatorRosterSource {
       const record = await readRosterFile(path);
       if (record === null) return null;
       // A set that cannot be read in full refuses: it throws into the catch.
+      // The callers pass the Prisma client or its transaction, narrowed by type;
+      // one without this table throws too.
       const revoked = await revokedKeyIds(
-        tx,
+        tx as RoleGrantClient & RevocationReader,
         deploymentTargetKey(context.target),
       );
       return { record, anchors: context.policy, revokedKeyIds: revoked };

@@ -23,7 +23,6 @@ export type RoleGrantClient = Pick<
   | 'access_grant_revocations'
   | 'platform_grant_revocations'
   | 'profiles'
-  | 'release_authority_key_revocations'
 >;
 
 export interface RoleGrantRow {

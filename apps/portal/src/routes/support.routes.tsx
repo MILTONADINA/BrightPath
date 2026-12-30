@@ -62,6 +62,7 @@ const LecturerDashboard = lazyWithRetry(() => import("@/pages/university/lecture
 const RegistrarDashboard = lazyWithRetry(() => import("@/pages/university/registrar/Dashboard"), "RegistrarDashboard");
 const DepartmentChairDashboard = lazyWithRetry(() => import("@/pages/university/department-chair/Dashboard"), "DepartmentChairDashboard");
 const DVCDashboard = lazyWithRetry(() => import("@/pages/university/dvc/Dashboard"), "DVCDashboard");
+const AcademicPeriodsPage = lazyWithRetry(() => import("@/pages/tertiary/academic-periods/AcademicPeriodsPage"), "AcademicPeriodsPage");
 const ProgrammeVersionsPage = lazyWithRetry(() => import("@/pages/university/programme-versions/ProgrammeVersionsPage"), "ProgrammeVersionsPage");
 const ResearchSupervisionPage = lazyWithRetry(() => import("@/pages/university/research-supervision/ResearchSupervisionPage"), "ResearchSupervisionPage");
 const ResearchExaminationPage = lazyWithRetry(() => import("@/pages/university/research-examination/ExaminationPage"), "ResearchExaminationPage");
@@ -157,6 +158,7 @@ export const supportRoutes: RouteObject[] = [
   rbacRoute("/tertiary/exams/reports", ExamReportsPage),
   rbacRoute("/tertiary/offerings/publish", TertiaryOfferingPublicationPage),
   rbacRoute("/tertiary/catalogue", TertiaryCatalogueAuthoringPage),
+  rbacRoute("/tertiary/academic-periods", AcademicPeriodsPage),
 
   // University Admin Routes
   rbacRoute("/university/vc/dashboard", VCDashboard),

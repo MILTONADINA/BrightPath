@@ -153,6 +153,9 @@ export const NAV_OPERATION_BINDINGS: Readonly<Record<string, string>> = Object.f
   // J084: POST /university/programmes/drafts needs this stored grant. No BP id
   // is published for the act; the projection answers the named capability.
   '/university/programme-versions': 'university.curriculum_rule.version',
+  // J094: every /tertiary/academic-periods route is
+  // @SchoolCapability('BP-ACADEMIC-CALENDAR-001').
+  '/tertiary/academic-periods': 'BP-ACADEMIC-CALENDAR-001',
 });
 
 /**

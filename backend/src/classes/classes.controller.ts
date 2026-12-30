@@ -2,14 +2,13 @@
 import { Body, Controller, Delete, Get, Param, ParseUUIDPipe, Patch, Post, Query, Req, UseGuards } from '@nestjs/common';
 // prettier-ignore
 import { ApiBearerAuth, ApiOperation, ApiResponse, ApiTags,
-  ApiUnauthorizedResponse,
-  ApiForbiddenResponse,
-} from '@nestjs/swagger';
+  ApiUnauthorizedResponse, ApiForbiddenResponse } from '@nestjs/swagger';
 import { Request } from 'express';
 import { ClassesService } from './classes.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard, type RoleScopedRequest } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
+import { AdmitsBySchoolGrant } from '../auth/role-grants/school-grant-route';
 import { CreateClassDto } from './dto/create-class.dto';
 import { UpdateClassDto } from './dto/update-class.dto';
 import { ListClassesQueryDto } from './dto/list-classes-query.dto';
@@ -33,6 +32,7 @@ export class ClassesController {
   constructor(private readonly classesService: ClassesService) {}
   @Post()
   @Roles(...CLASSES_WRITE_ROLES)
+  @AdmitsBySchoolGrant('BP-ACADEMIC-COHORT-001')
   @ApiOperation({ summary: 'Create a new class' })
   @ApiResponse({ status: 201, description: 'Class created successfully' })
   @ApiResponse({ status: 400, description: 'Bad request - invalid data' })

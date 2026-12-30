@@ -4,8 +4,16 @@
   "head": "4c712b0b033c82c06800378cfa390364f25116e4",
   "head_note": "last merge commit; this report is the one commit after it",
   "in": [
-    { "piece": "wave d", "source": "c12d2ffb97", "merge": "cc4358ed62" },
-    { "piece": "account status effects", "source": "8ce9897de7", "merge": "4c712b0b03" }
+    {
+      "piece": "wave d",
+      "source": "c12d2ffb97",
+      "merge": "cc4358ed62"
+    },
+    {
+      "piece": "account status effects",
+      "source": "8ce9897de7",
+      "merge": "4c712b0b03"
+    }
   ],
   "out": [
     {
@@ -27,8 +35,8 @@
     "backend/src/release-catalogue/release-catalogue.entries.ts:6988 (base rows, then waveDEntries)",
     "backend/src/cohort-profiles/cohort-profiles.module.spec.ts:92-101 (both sides' cases; controller count now 7)",
     "backend/src/auth/role-grants/role-grants.spec-helper.ts:172 (duplicate access_duty_conflicts key removed)",
-    "backend/src/domain-persistence/tenant-provisioning.bp-tenant-provision-001.spec.ts (both imports)",
-    "backend/src/identity: three invitation specs take wave d's $queryRaw line"
+    "backend/src/domain-persistence/tenant-provisioning.bp-tenant-provision-001.spec.ts:2-6 (both imports)",
+    "backend/src/identity: identity-BP-INVITATION-US-21.2-US-21.3-proof.spec.ts:138, identity-US-21.2-US-21.3-invitation-flow.spec.ts:386, identity-feature-21-invitation-rows.spec.ts:143 (wave d's $queryRaw line)"
   ],
   "generators": "security inventories, OpenAPI export, operation catalogue, shared TS projection, census pins (compiledBindings 3292 to 3318, typedCatalogueBindings 223 to 249), both Dart SDK scripts after wave d (Dart 3.14.0; mobile output unchanged). Account status changed no OpenAPI output, so Dart was not rerun for it.",
   "typecheck": "backend tsc exit 0 after each merged piece; packages/shared tsc exit 0",
@@ -43,5 +51,8 @@
       "20261223011010_comm_quiet_hours_policy_lifecycle.sql"
     ]
   },
-  "not_run": "No tests, gate sections or checks, as the brief orders."
+  "not_run": "No tests, gate sections or checks, as the brief orders.",
+  "join_steps": [
+    "G3.4 census pins were not rewritten: node scripts/lib/preflight-g3-4-census.mjs --write refuses with 'unclassified access_duty_platform_rule_approvals' (a table this lane adds). Classify the new tables in scripts/lib/preflight-g3-4-census.mjs, then run --write. Not done here: it is a classification decision in a gate file, not a conflict."
+  ]
 }

@@ -1,0 +1,27 @@
+{
+  "verdict": "BLOCKED proof J047: needs a staff record a grant-only school administrator can create and read through product routes (staff admission, not on dev)",
+  "item": "121 J047 assignment supersede",
+  "base": "dev 85449e03ae2d8188b3a7b54235bfbed31d832e34",
+  "test_file": null,
+  "cases": [],
+  "how_the_grant_was_written": "Not exercised. By source, the grant chain (operator bootstrap, administrator invitation, acceptance) gives school_administrator BP-ACADEMIC-ASSIGNMENT-001 (backend/src/auth/role-grants/first-school-role.catalogue.ts). The block is the staff record, not the grant.",
+  "evidence": [
+    "POST /api/v1/academic/assignments/{key}/supersede needs an existing assignment, and publishing one needs a staff row at the school: backend/src/academic-versions/academic-assignment-version.helper.ts:98.",
+    "POST /api/v1/staff is RolesGuard with @Roles(ADMIN) and has no @AdmitsSchoolGrant door: backend/src/staff/staff.controller.ts:44,52. A holder of access_grants rows only is refused (backend/src/auth/roles.guard.ts, no user_roles rows).",
+    "imports/staff/profile and staff-record (backend/src/misc/misc-staff-import.controller.ts) and import/bulk (backend/src/import/bulk-import.controller.ts) are RolesGuard with role labels.",
+    "owner/schools/:id/invite-principal is @Roles(OWNER); legacy POST /onboarding/invitations is disabled.",
+    "No staff read route behind SchoolCapabilityGuard or @AdmitsSchoolGrant was found that returns a staff id before an assignment exists, so seeding a staff row would still leave the id outside any real answer."
+  ],
+  "method": "Source reading only. No route was called and no test was run; the brief's STOP line applies.",
+  "point_6": "Not met: the screen takes a typed staff UUID and cohort version UUID (apps/portal/src/pages/academic/versions/StaffAssignmentsPage.tsx), and no grant-chain route writes a staff record. J047 is not entered.",
+  "spec_map": [],
+  "changed_assertions": [],
+  "commits": [],
+  "owner_questions": [],
+  "owner_must_add": [],
+  "runs": {},
+  "not_done": [
+    "The proof test (both cases).",
+    "Jest folder runs, backend tsc, ci-local-gates sections 36, 43, 44 and the required-check scripts: no test or product file changed."
+  ]
+}

@@ -55389,6 +55389,157 @@
         "tags": [
           "Enrolment"
         ]
+      },
+      "get": {
+        "operationId": "EnrolmentMembershipListController_list",
+        "parameters": [
+          {
+            "name": "cohort_version_id",
+            "required": true,
+            "in": "query",
+            "description": "A published or superseded version of the cohort to list",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "maximum": 100,
+              "default": 50,
+              "type": "number"
+            }
+          },
+          {
+            "name": "cursor",
+            "required": false,
+            "in": "query",
+            "description": "nextCursor of the previous page",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/EnrolmentMembershipPageView"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Cohort version not found at this school"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "List the memberships of one cohort, across its versions",
+        "tags": [
+          "Enrolment"
+        ]
+      }
+    },
+    "/api/v1/enrolment-prerequisite-policies/published": {
+      "get": {
+        "operationId": "EnrolmentPolicyController_published",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "The published version, or a null policy when there is none.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/PublishedEnrolmentPolicyView"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "409": {
+            "description": "Coded refusal: ENROLMENT_SCHOOL_NOT_SINGLE when the grants name several schools."
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Read the school's current published prerequisite policy",
+        "tags": [
+          "Enrolment"
+        ]
       }
     },
     "/api/v1/enrolment-prerequisite-policies": {
@@ -180866,6 +181017,95 @@
         "tags": [
           "Enrollments"
         ]
+      },
+      "get": {
+        "operationId": "LearnerBatchListController_list",
+        "parameters": [
+          {
+            "name": "organization_id",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 25,
+              "type": "number"
+            }
+          },
+          {
+            "name": "cursor",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "maxLength": 220,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/LearnerBatchListDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "No such school in your grants"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "A school's onboarding batches, newest first",
+        "tags": [
+          "Learner batches"
+        ]
       }
     },
     "/api/v1/enrollments/batches/{batchId}/commit": {
@@ -251742,34 +251982,98 @@
           "created_at"
         ]
       },
-      "CreateEnrolmentPolicyDraftDto": {
+      "EnrolmentMembershipListItem": {
         "type": "object",
         "properties": {
-          "organization_id": {
+          "id": {
             "type": "string",
-            "description": "School (organization) the policy version belongs to",
             "format": "uuid"
           },
-          "prerequisite_kinds": {
-            "description": "Prerequisite kinds that count as an authorized basis for enrolment (school-supplied; no default)",
-            "example": [
-              "ACCEPTED_OFFER"
-            ],
-            "type": "array",
-            "items": {
-              "type": "string"
-            }
-          },
-          "intent_id": {
+          "learner_id": {
             "type": "string",
-            "description": "Client intent id. A retry with the same intent returns the same draft; reusing it for different content is refused.",
             "format": "uuid"
+          },
+          "cohort_version_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "first_name": {
+            "type": "string",
+            "nullable": true
+          },
+          "last_name": {
+            "type": "string",
+            "nullable": true
+          },
+          "admission_number": {
+            "type": "string",
+            "nullable": true
+          },
+          "effective_from": {
+            "type": "string",
+            "format": "date"
+          },
+          "ended_on": {
+            "type": "string",
+            "format": "date",
+            "nullable": true
           }
         },
         "required": [
-          "organization_id",
-          "prerequisite_kinds",
-          "intent_id"
+          "id",
+          "learner_id",
+          "cohort_version_id",
+          "first_name",
+          "last_name",
+          "admission_number",
+          "effective_from",
+          "ended_on"
+        ]
+      },
+      "EnrolmentMembershipPageMeta": {
+        "type": "object",
+        "properties": {
+          "limit": {
+            "type": "integer"
+          },
+          "hasMore": {
+            "type": "boolean"
+          },
+          "nextCursor": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          }
+        },
+        "required": [
+          "limit",
+          "hasMore",
+          "nextCursor"
+        ]
+      },
+      "EnrolmentMembershipPageView": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/EnrolmentMembershipListItem"
+            }
+          },
+          "meta": {
+            "$ref": "#/components/schemas/EnrolmentMembershipPageMeta"
+          },
+          "pagination": {
+            "type": "string",
+            "enum": [
+              "LIVE_KEYSET"
+            ]
+          }
+        },
+        "required": [
+          "data",
+          "meta",
+          "pagination"
         ]
       },
       "EnrolmentPolicyVersionView": {
@@ -251818,6 +252122,53 @@
           "prerequisite_kinds",
           "published_at",
           "created_at"
+        ]
+      },
+      "PublishedEnrolmentPolicyView": {
+        "type": "object",
+        "properties": {
+          "policy": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/EnrolmentPolicyVersionView"
+              }
+            ]
+          }
+        },
+        "required": [
+          "policy"
+        ]
+      },
+      "CreateEnrolmentPolicyDraftDto": {
+        "type": "object",
+        "properties": {
+          "organization_id": {
+            "type": "string",
+            "description": "School (organization) the policy version belongs to",
+            "format": "uuid"
+          },
+          "prerequisite_kinds": {
+            "description": "Prerequisite kinds that count as an authorized basis for enrolment (school-supplied; no default)",
+            "example": [
+              "ACCEPTED_OFFER"
+            ],
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "intent_id": {
+            "type": "string",
+            "description": "Client intent id. A retry with the same intent returns the same draft; reusing it for different content is refused.",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "organization_id",
+          "prerequisite_kinds",
+          "intent_id"
         ]
       },
       "PublishEnrolmentPolicyDto": {
@@ -340667,6 +341018,101 @@
           "intent_id"
         ]
       },
+      "LearnerBatchListCountsDto": {
+        "type": "object",
+        "properties": {
+          "total": {
+            "type": "number",
+            "description": "Learners the batch created"
+          },
+          "placed": {
+            "type": "number",
+            "description": "Of those, holding an open membership"
+          },
+          "unplaced": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "total",
+          "placed",
+          "unplaced"
+        ]
+      },
+      "LearnerBatchListRowDto": {
+        "type": "object",
+        "properties": {
+          "batch_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "created_by_name": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string"
+          },
+          "counts": {
+            "$ref": "#/components/schemas/LearnerBatchListCountsDto"
+          }
+        },
+        "required": [
+          "batch_id",
+          "created_at",
+          "created_by_name",
+          "state",
+          "counts"
+        ]
+      },
+      "LearnerBatchListMetaDto": {
+        "type": "object",
+        "properties": {
+          "limit": {
+            "type": "number"
+          },
+          "hasMore": {
+            "type": "boolean"
+          },
+          "nextCursor": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "limit",
+          "hasMore",
+          "nextCursor"
+        ]
+      },
+      "LearnerBatchListDto": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LearnerBatchListRowDto"
+            }
+          },
+          "pagination": {
+            "type": "string",
+            "enum": [
+              "LIVE_KEYSET"
+            ]
+          },
+          "meta": {
+            "$ref": "#/components/schemas/LearnerBatchListMetaDto"
+          }
+        },
+        "required": [
+          "data",
+          "pagination",
+          "meta"
+        ]
+      },
       "EnrolmentBatchItemDto": {
         "type": "object",
         "properties": {
@@ -340684,14 +341130,14 @@
           },
           "prerequisite_record_id": {
             "type": "string",
-            "format": "uuid"
+            "format": "uuid",
+            "description": "Omit to authorize the existing learner record at commit; the published policy must list EXISTING_LEARNER_RECORD"
           }
         },
         "required": [
           "item_id",
           "learner_id",
-          "learner_number",
-          "prerequisite_record_id"
+          "learner_number"
         ]
       },
       "EnrolmentBatchCreateDto": {

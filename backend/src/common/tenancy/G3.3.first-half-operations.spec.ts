@@ -129,6 +129,7 @@ import {
   proveSubscriptionTerms,
   proveTenantRestriction,
 } from './G3.3.platform-rows.spec-helper';
+import { provePlatformPricing } from './G3.3.pricing-rows.spec-helper';
 import {
   proveAssetAlerts,
   proveAssetLot,
@@ -173,6 +174,7 @@ const PROVERS = {
   RELEASE_CONTROL: proveReleaseControl,
   PLATFORM_INVITATION: provePlatformInvitation,
   OPS_SIGNAL: proveOpsSignal,
+  PLATFORM_PRICING: provePlatformPricing,
   OFFLINE_RECOVERY: proveOfflineRecovery,
   ASSET_ALERTS: proveAssetAlerts,
   ASSET_LOT: proveAssetLot,
@@ -479,6 +481,14 @@ const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
     'alumni.wire_prerequisite.draft',
     'alumni.wire_prerequisite.publish',
   ],
+  PLATFORM_PRICING: [
+    'platform.pricing.version.list',
+    'platform.pricing.version.in_force',
+    'platform.pricing.version.draft',
+    'platform.pricing.version.approve',
+    'platform.pricing.school_offer.draft',
+    'platform.pricing.school_offer.approve',
+  ],
 };
 
 /** Routes that declare RecentReauthGuard: their step-up is proven too. */
@@ -503,6 +513,10 @@ const MFA_PROOF: readonly string[] = [
   'platform.tenant.subscription_activate',
   'platform.tenant.activation_offers_read',
   'identity.platform_administrator.invitation_issue',
+  'platform.pricing.version.draft',
+  'platform.pricing.version.approve',
+  'platform.pricing.school_offer.draft',
+  'platform.pricing.school_offer.approve',
 ];
 
 /** The only ids NOT_PROVEN may hold. Entries leave; none is ever added. */

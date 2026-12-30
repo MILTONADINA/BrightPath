@@ -6,13 +6,13 @@
   "criteria": [
     "Repaired finding (BM-246 verdict note: the Flutter generic record delete sends no _base_updated_at): CLOSED. apps/flutter/lib/offline/legacy_replay_gate.dart:87 and apps/flutter/lib/core/offline/sync_record_dispatch.dart:17 append the query built in sync_operation_base_query.dart:8-12. PASS.",
     "That note's second half (check for a delete producer before any delete is enqueued): no lib code outside switch cases builds SyncOperationType.delete; offline_operation_record_builder.dart:18-22 refuses a record with no catalogue id. PASS by reading.",
-    "Builder's PARTIAL, no generic delete kind catalogued: the default is right. offline_record_schema.dart:58-62 says an operation without a schema cannot form a record, CLAUDE.md rule 6 allows only generated allowlisted records, and FR-032 asks only what a queued delete sends and keeps. Cataloguing one widens what a device may queue and needs its own decision. PASS.",
-    "Claim AC1, the delete carries the stored version: test/core/offline/sync_delete_base_version_test.dart run, 4 of 4 passed. Server reads it at backend/src/sync/sync-record.controller.ts:122 (by reading). PASS.",
+    "Builder's PARTIAL, no generic delete kind catalogued: the default is right. The record catalogue (native_operation_catalogue.dart:57-95) holds create entries only, so catalogueOperationIdOf (:125-133) answers null for every delete and offline_operation_record_builder.dart:18-22 refuses it. offline_record_schema.dart:53-57 says an operation without a schema cannot form a record, CLAUDE.md rule 6 allows only generated allowlisted records, and FR-032 asks only what a queued delete sends and keeps. The delete kinds in intent/intent_catalogue.dart:77-110 belong to the typed intents path, not to this generic record queue. Cataloguing a generic delete widens what a device may queue and needs its own decision. PASS.",
+    "Claim AC1, the delete carries the stored version: test/core/offline/sync_delete_base_version_test.dart run, 4 of 4 passed. The route reads it at backend/src/sync/sync-record.controller.ts:122 (by reading). The accepted delete is the fake's only, see follow_ups. PASS for what the client sends.",
     "Claim AC2, a refused delete is held as a conflict and its row kept: same run; sync_dio_failure_helper.dart, 409 branch. PASS.",
     "Claim AC3, a row with no base is held and keep mine sends the server's version: the client does send it (same run), but the server effect holds against the fake only. See follow_ups. PARTIAL claim.",
     "Claim AC4, dispatchSyncRecord sends the base and has no caller: same run; no call site in apps/flutter/lib. PASS. Its red on 7d58401fef was not re-run.",
     "Claim red before the code (AC1 to AC3): not re-run; the base sends no query by reading of the diff. NOT REPRODUCED.",
-    "Claim, no release profile enables legacy replay: enabledLegacyOperations defaults to empty (sync_service.dart:67) and legacy_replay_gate.dart:46-57 locks before any request. PASS by reading.",
+    "Claim, no release profile enables legacy replay: the three production constructions (app_bootstrap_replays.dart:81, sync_service_providers.dart:30, background_sync.dart:65) pass no enabledLegacyOperations, so it is empty (sync_service.dart:67) and legacy_replay_gate.dart:46-57 locks before any request. PASS by reading.",
     "Claim, a generic delete is refused by the Drift queue store and the legacy migration: offline_operation_record_builder.dart:18-22, sync_queue_drift_store.dart:28, sync_queue_legacy_migration.dart:47. PASS by reading.",
     "Claim whole suite: run at 966f9b8808, 5251 passed, 3 failed (builder 5250 and 3, one test fewer before AC4). The same three files. PASS.",
     "Claim reds left: on origin/dev 598cb9de0c the three files give 15 passed, 2 failed (plaintext purge, sqlite lock); conflict_exit passes there and is red from this base. PASS. Their stated causes were not proven.",
@@ -30,7 +30,7 @@
   "follow_ups": [
     "MEDIUM, predates this delta, fails closed, read and not run against the real route: 'keep mine' on the legacy replay path reuses the refused row's Idempotency-Key. keptMine keeps op.id (conflict_resolution_keep_mine.dart, keptMine) and the replay scope sends it as the key (auth_replay_scope_binding.dart). The global interceptor (app.module.ts:526) keys on the path without the query and fingerprints body, query and params (idempotency.interceptor.ts, intercept; idempotency-effect-digest.helper.ts:83-91). A refusal that is not proven no-effect leaves the key indeterminate (settleHandlerError), and no sync or offline code marks SYNC.CONFLICT proven no-effect or skips idempotency. A resend with a new base therefore gets IDEMPOTENCY_KEY_REUSED_WITH_DIFFERENT_REQUEST, held by the client's plain 409 branch. Update (PATCH) keep mine has the same shape through its body on dev. The existing idempotency.interceptor.spec.ts (65 of 65 passed) covers the mismatch and generic-error rules. Not reachable in a release build. Suggested repair: a new request identity for a resolved row, proven by a test through the real interceptor.",
     "Join step: features/feature-57-api-sync.md FR-032 conflicts with dev (git merge-tree). Dev added the BM-251 sentence at the same place; keep both sentences. No other file conflicts.",
-    "Evidence wording: AC3 of the repair report should say the second send is accepted by the test fake, not by the server.",
+    "Evidence wording: every new test uses table grades, and the real route refuses a grade delete for every caller before any base check (sync-delete-authz.service.ts:88). So the accepted delete (AC1), the 409 (AC2) and the second send (AC3) are the test fake's answers, not the server's. They show what the client sends and holds, nothing about server admission.",
     "Grant-only admitting case: waits for staff admission on dev."
   ],
   "checks": {
@@ -48,6 +48,7 @@
     "Grant-only admitting case: waits for staff admission on dev.",
     "No run of the delete or keep mine against the real server route or a database.",
     "Red-before-code runs and the whole backend src/sync folder were not re-run.",
+    "No whole-suite Flutter count was taken on the base or on dev; only the three red files were run on dev.",
     "Gate sections [36] [43] [44], a dev merge, Docker, device or emulator runs.",
     "Some read, setup and check commands were chained, against the one-command rule."
   ]

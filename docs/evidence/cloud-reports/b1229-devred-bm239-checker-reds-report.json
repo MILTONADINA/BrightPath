@@ -81,7 +81,8 @@
     "3536955f67",
     "155cd7afe5",
     "058830bac9",
-    "8730e75f42"
+    "8730e75f42",
+    "91c1e551d5"
   ],
   "commands": {
     "semgrep 1.190.0 ratchet": "PASS",
@@ -114,5 +115,16 @@
   "not_done": [
     "Sections [36], [43], [44] of scripts/ci-local-gates.sh and the two required-check scripts named with them: not run, because origin/dev was not merged."
   ],
-  "code_head": "8730e75f42e8f34d1465b2eb0a7910147c568a53"
+  "code_head": "8730e75f42e8f34d1465b2eb0a7910147c568a53",
+  "pin_comment_repair": {
+    "brief": "lead-b1229-repair-checker-pin-comment-d7212b",
+    "base_head": "d7212bee72",
+    "code_head": "91c1e551d5",
+    "change": "comment only, scripts/check-tenancy-invariants.mjs above TRIAGE_SHA256: names the review file, its branch and the ruling words; digest and code unchanged",
+    "check-tenancy-invariants --selftest": "selftest OK: 38 probe and ratchet cases hold",
+    "check-tenancy-invariants": "tenancy invariants: 433 findings (TENANCY-001=427, TENANCY-002=6); 111 current / 111 recorded identities; 12 sanctioned IDENTITY_LIFECYCLE decisions; 310 triaged BASELINE; 9478 tenant-scoped calls scanned",
+    "code-quality-subgates unbounded-queries": "PASS: 8519 backend files, 1750 findMany calls, zero unbounded",
+    "code-quality-subgates god-files": "PASS: 8329 source files scanned with four per-tree floors",
+    "note": "The review file and branch cited, as this brief names them, were not on origin when checked. The re-check brief lead-b1229-verify-devred-checkers-d7212b names both with a -d7212b suffix, and that branch was not on origin either. Confirm the name before this merges."
+  }
 }

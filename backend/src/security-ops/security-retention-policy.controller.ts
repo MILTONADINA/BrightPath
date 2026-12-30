@@ -55,7 +55,10 @@ export class SecurityRetentionPolicyController {
   @RequireMfaProof()
   @Throttle({ long: { limit: 30, ttl: 60_000 } })
   @ProjectedResponse(SecurityRetentionPolicyDraftViewDto, { created: true })
-  draft(@Req() req: IdentityRequest, @Body() dto: SecurityRetentionPolicyDraftDto) {
+  draft(
+    @Req() req: IdentityRequest,
+    @Body() dto: SecurityRetentionPolicyDraftDto,
+  ) {
     return this.policies.draft(actorOf(req), dto);
   }
 

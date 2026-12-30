@@ -101,14 +101,16 @@ export class AdmissionsLeadPolicyDraftViewDto {
 }
 
 export class AdmissionsLeadPolicyPageDto {
-  @ApiProperty({ type: [AdmissionsLeadPolicyViewDto] }) data!: AdmissionsLeadPolicyViewDto[];
+  @ApiProperty({ type: [AdmissionsLeadPolicyViewDto] })
+  data!: AdmissionsLeadPolicyViewDto[];
 
   @ApiProperty({ type: NamedLifecyclePageMetaDto })
   meta!: NamedLifecyclePageMetaDto;
 }
 
 export class AdmissionsLeadPolicyDraftPageDto {
-  @ApiProperty({ type: [AdmissionsLeadPolicyDraftViewDto] }) data!: AdmissionsLeadPolicyDraftViewDto[];
+  @ApiProperty({ type: [AdmissionsLeadPolicyDraftViewDto] })
+  data!: AdmissionsLeadPolicyDraftViewDto[];
 
   @ApiProperty({ type: NamedLifecyclePageMetaDto })
   meta!: NamedLifecyclePageMetaDto;

@@ -55,7 +55,10 @@ export class AdmissionsLeadPolicyController {
   @RequireMfaProof()
   @Throttle({ long: { limit: 30, ttl: 60_000 } })
   @ProjectedResponse(AdmissionsLeadPolicyDraftViewDto, { created: true })
-  draft(@Req() req: IdentityRequest, @Body() dto: AdmissionsLeadPolicyDraftDto) {
+  draft(
+    @Req() req: IdentityRequest,
+    @Body() dto: AdmissionsLeadPolicyDraftDto,
+  ) {
     return this.policies.draft(actorOf(req), dto);
   }
 

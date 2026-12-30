@@ -70,7 +70,7 @@ export class ProfileCellLifecycleService {
         data: {
           profile_key: dto.profile_key,
           base_version: await this.head(tx, dto.profile_key),
-          cells: cells as unknown as Prisma.InputJsonValue,
+          cells: cells,
           drafted_by: actorId,
           intent_id: dto.intent_id,
           request_digest: digest,

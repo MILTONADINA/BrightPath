@@ -1,0 +1,29 @@
+{
+  "verdict": "DONE",
+  "head": "f6c24ae727189db2b965663bd3aa6c68aa88cec5",
+  "head_note": "The F1 fix commit. This report is a later, documents-only commit, so it cannot name its own hash.",
+  "base": "origin/feature/cloud-b1229-b2-signup-journey 0cf04e45b6, merged with origin/dev 78531b332b (merge commit 50e0cb3e16)",
+  "built": [
+    "Merged current origin/dev; resolved 8 conflicts by keeping both sides. schema.prisma: dev's models then the branch's (prisma validate passed). operation-catalogue.json regenerated with scripts/generate-operation-catalogue.mjs (count 3403).",
+    "F1: the fixtures in school-standing.spec.ts and export-read-only-standing.spec.ts now answer the BM-262 provisioning-intent query as empty, because their tenants are self sign-up trials. The 500s and the 200-where-402 came from the fixtures; no product code changed.",
+    "F1: read-only-write-census.spec.ts CONSULTS_STANDING now lists common/guards/subscription.guard.ts (see changed_assertions).",
+    "Red before, on the merged head: school-standing.spec.ts 2 failed, 7 passed; export-read-only-standing.spec.ts 15 restricted-school cases failed (TRIAL_SCOPE_UNAVAILABLE); read-only-write-census.spec.ts 1 failed, 52 passed.",
+    "Green after: 9 passed; 102 passed; 53 passed. No assertion, guard or test was removed or skipped.",
+    "Backend tsc --noEmit: exit 0. Portal typecheck: PASS.",
+    "code-quality-subgates unbounded-queries: PASS: 8849 backend files, 1812 findMany calls, zero unbounded",
+    "code-quality-subgates god-files: PASS: 8397 source files scanned with four per-tree floors"
+  ],
+  "changed_assertions": [
+    "backend/src/school-standing/read-only-write-census.spec.ts, 'lets no retention, money, scan or ceremony path read the standing': the expected list gains 'common/guards/subscription.guard.ts'. The comparison is still exact equality. Reason: since BM-262 the guard reads a provisioned school's trial, only when the school has no paid row, a case it refused with 402 before."
+  ],
+  "missing": [
+    "F2 to F7 are LOW and were not touched.",
+    "No test in these three files drives the BM-262 provisioned-school path through the subscription guard (live trial admits, ended trial is read-only).",
+    "Not run, as the brief limits the run to the specs named in the findings: every other spec, including the conflict-resolved separation-of-duty census, G3.3 specs and navigation specs, and the specs that read release-catalogue.entries.ts; whole folders; repo-contract tests; gate sections.",
+    "The branch's migrations still need final-join numbers (as reported by the earlier builder and verifier)."
+  ],
+  "questions": [
+    "Is the subscription guard an accepted standing consumer under INV-AUTHZ-563? Default taken (PROVISIONAL): yes, it is a request boundary, not a retention, money, scan or ceremony path.",
+    "INV-AUTHZ-555 says a runtime without practice sign-up behaves as before, but BM-262 honours a provisioned school's trial in every runtime. The spec text and a clause id are needed (clause id needed: features/feature-36-tenancy-lifecycle.md, BM-262 line). Default: product code left as built."
+  ]
+}

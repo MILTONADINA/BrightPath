@@ -119,12 +119,24 @@ These five rules refine `BP-SAAS-RENEW-001` for school billing periods. They are
 
 The orders quoted here were given by the supervising session on 2026-12-22 and are treated as the owner's. Each row is `PROVISIONAL: awaiting the owner`: where the quoted words do not settle a rule, the row states the default taken, which admits nobody and can be changed later. None of these rows enables billing.
 
-- **BOR-1** (P8 67; "BILLING: count active students from the enrolment store."). `PROVISIONAL: awaiting the owner`. The billed count MUST be read from the enrolment store: the distinct learners of that tenant and school who at the cutoff hold an enrolment dated on or before it and not completed by it. **Default for "active":** the learner record is not deleted and its status is `active`; the enrolment is not deleted and its status is `enrolled`; dates are compared with the cutoff's UTC calendar date. Status is read as it is now, because the store keeps no status history. A failed read is an error, never a count of zero. **Open:** no reader implements this yet, so no period can be counted.
+- **BOR-1** (P8 67; "BILLING: count active students from the enrolment store."). `PROVISIONAL: awaiting the owner`. The billed count MUST be read from the enrolment store: the distinct learners of that tenant and school who at the cutoff hold an enrolment dated on or before it and not completed by it. **Default for "active":** the learner record is not deleted and its status is `active`; the enrolment is not deleted and its status is `enrolled`; dates are compared with the cutoff's UTC calendar date. Status is read as it is now, because the store keeps no status history. A failed read is an error, never a count of zero. **Unsettled, so refused:** the row does not settle four other records of enrolment: the older `active` spelling on an enrolment row, an active enrolment membership, an active programme enrolment and a tertiary enrolment. While a school holds a learner, otherwise countable, whose only enrolment is one of the first three, or holds any tertiary enrolment, the count MUST be refused (`BILLING_ENROLMENT_UNSETTLED`): it is neither left out nor billed. A school that is not a school of the tenant is refused (`BILLING_SCOPE_MISMATCH`). **Open:** nothing calls the reader to bill: the writing billing service is still not provided.
 - **BOR-2** (P8 67; "Added students are charged from the next period."). `PROVISIONAL: awaiting the owner`. A period's count is taken for its start and frozen with it: a learner added later MUST NOT change that period's amount and is counted by the next period. **Default:** a learner who leaves during a period is not refunded.
 - **BOR-3** (P8 68; "Failed payment: reminders, 14 days of full access, then read-only with export."). `PROVISIONAL: awaiting the owner`. A paid school that misses a renewal keeps full access for 14 days, then is read-only and may still export. **Defaults:** the 14 days run from the start of the unpaid period; a reminder is recorded in-app when the period falls due and no email is sent.
 - **BOR-4** (P8 68; "Never delete data for non-payment."). `PROVISIONAL: awaiting the owner`. No billing path MAY delete or archive school data because a payment is missing or failed.
 - **BOR-5** (P8 68; "Payments are idempotent, reconciled and audited."). `PROVISIONAL: awaiting the owner`. One provider charge pays at most once, only server-verified evidence pays, the canonical collection is reconciled, and each payment is recorded in append-only billing history.
 - **BOR-6** (trial; "Every new school gets a 30-day free trial." "the school goes read-only with export, and no data is deleted. Paying reopens it at once, on server-verified payment only."). `PROVISIONAL: awaiting the owner`. A trial that ends unpaid gives no 14 days: the school is read-only with export until a verified payment (PBR-5).
+
+Acceptance criteria for the learner count (test `backend/src/platform-billing/billing-learner-count.repo-contract.test.ts`, real SQL on the replayed migration chain):
+
+| Criterion | Behaviour | Clause |
+|---|---|---|
+| BOR-AC1 | the count is the distinct learners holding a current `enrolled` enrolment at the cutoff's UTC date; two enrolments count once | BOR-1 |
+| BOR-AC2 | a deleted or non-active learner, a deleted, withdrawn, future-dated or completed enrolment, another school and another tenant are not counted | BOR-1 |
+| BOR-AC3 | a learner held only by an `active` spelling, a membership or a programme enrolment, or a school with a tertiary enrolment, refuses the count | BOR-1 |
+| BOR-AC4 | a school that is not the tenant's is refused, and a failed read is an error, never zero | BOR-1 |
+| BOR-AC5 | a learner added after a period is frozen changes only the next count | BOR-2 |
+
+The criteria of BOR-3 to BOR-6 are tested in `billing-period.service.spec.ts`, `billing-period-repair.spec.ts` and `billing-provisional-rules.spec.ts`.
 
 ### Plan catalogue and plan instance lifecycles (J108, J111 to J114)
 

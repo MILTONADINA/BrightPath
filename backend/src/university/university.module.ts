@@ -87,6 +87,8 @@ import { UniversityResearchPublicationService } from './university-research-publ
 import { UniversityResearchPublicationController } from './university-research-publication.controller';
 import { UniversityResearchReminderService } from './university-research-reminders.service';
 import { UniversityResearchReminderController } from './university-research-reminders.controller';
+import { UniversityResearchDecisionVocabularyController } from './university-research-decision-vocabularies.controller';
+import { UniversityResearchDecisionVocabularyService } from './university-research-decision-vocabularies.service';
 import { UniversityResearchReminderRuleService } from './university-research-reminder-rule.service';
 import { UniversityResearchAccessService } from './university-research-access.service';
 import { UniversityResearchAccessController } from './university-research-access.controller';
@@ -150,6 +152,7 @@ const UNIVERSITY_CONTROLLERS = [
   UniversityResearchGrantsController,
   UniversityResearchPublicationController,
   UniversityResearchReminderController,
+  UniversityResearchDecisionVocabularyController,
   UniversityResearchAccessController,
   UniversityResearchCalendarController,
   UniversityResearchProposalVersionController,
@@ -206,6 +209,7 @@ const UNIVERSITY_CONTROLLERS = [
     UniversityResearchPublicationService,
     UniversityResearchReminderService,
     UniversityResearchReminderRuleService,
+    UniversityResearchDecisionVocabularyService,
     UniversityResearchAccessService,
     UniversityResearchCalendarService,
     UniversityResearchTimePolicyService,

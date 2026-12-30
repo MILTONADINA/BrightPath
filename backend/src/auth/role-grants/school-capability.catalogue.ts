@@ -356,6 +356,10 @@ export const SCHOOL_CAPABILITIES: Readonly<
   'recruitment.policy.manage': { spec: '32:18', mfa: 'REQUIRED' },
   'recruitment.protected-evidence.read': { spec: '32:188', mfa: 'REQUIRED' },
   'recruitment.requisition.publish': { spec: '32:184', mfa: 'REQUIRED' },
+  // Feature 77 FR-026..FR-028 governed research rules. Ledger BM-242. Review:
+  // pending, the verifier report of feature/build-research-20261229
+  // supervisor ruling 2026-12-23, owner confirms before main
+  'research.decision_vocabulary.manage': { spec: '77:158', mfa: 'REQUIRED' },
   'safeguarding.boarding.read': { spec: '24:58', mfa: 'REQUIRED' },
   'safeguarding.conduct.read': { spec: '24:58', mfa: 'REQUIRED' },
   'safeguarding.counselling.read': { spec: '24:58', mfa: 'REQUIRED' },

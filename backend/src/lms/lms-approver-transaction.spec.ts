@@ -48,7 +48,8 @@ describe('LMS approver effect-time transaction and invitation recovery', () => {
     });
     expect(pool.db.organizations.findFirst).not.toHaveBeenCalled();
     expect(pool.db.access_grants.findMany).not.toHaveBeenCalled();
-    expect(effect.db.$executeRaw).toHaveBeenCalledTimes(1);
+    // The adapter and the named-approver read each take the same school lock.
+    expect(effect.db.$executeRaw).toHaveBeenCalledTimes(2);
     expect(effect.db.$executeRaw.mock.invocationCallOrder[0]).toBeLessThan(
       effect.db.organizations.findFirst.mock.invocationCallOrder[0],
     );

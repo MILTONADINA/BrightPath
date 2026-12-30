@@ -141,6 +141,8 @@ function versionedEditPrisma() {
       }),
     },
     audit_logs: { create: jest.fn(async () => ({})) },
+    // GR-12: the edit takes the message row lock first.
+    $queryRaw: jest.fn(async () => []),
     $transaction: jest.fn(),
   };
   prisma.$transaction.mockImplementation((fn: (tx: unknown) => unknown) =>

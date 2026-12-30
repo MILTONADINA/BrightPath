@@ -202,6 +202,8 @@ function build(grantTo: (req: CommCapabilityRequest) => boolean) {
     comm_evidence_snapshots: table([], 'snap'),
     comm_evidence_hold_expiries: table([], 'expiry'),
     evidence_holds: { findFirst: jest.fn(async () => null) },
+    // GR-12: the message row lock taken before anything is read.
+    $queryRaw: jest.fn(async () => []),
     message_versions: table([], 'mv'),
     profiles: { findFirst: jest.fn(async () => ({ organization_id: ORG })) },
     user_roles: {

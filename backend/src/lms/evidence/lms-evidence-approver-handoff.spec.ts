@@ -57,7 +57,9 @@ it('evidence handoff mutation sentinel: revalidates approval on the effect conne
       effect,
     ),
   ).rejects.toThrow('retained proposal absent');
-  expect(order).toEqual(['lock', 'approved', 'lock']);
+  // The named-approver read takes the school lock itself, after the writer's
+  // own: approval is still judged under the lock, before the audit lock.
+  expect(order).toEqual(['lock', 'lock', 'approved', 'lock']);
   expect(effect).toHaveBeenCalledWith(w.tx);
   expect(w.db.audit_logs.rows).toHaveLength(0);
 });

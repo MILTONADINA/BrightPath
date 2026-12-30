@@ -49,7 +49,7 @@ const dto = {
   intent_id: '50000000-0000-4000-8000-000000000002',
   user_id: OTHER,
   capability: 'tertiary.attendance.appeal.file' as const,
-  expires_at: '2027-04-01T00:00:00Z',
+  expires_at: '2099-04-01T00:00:00Z',
   reason: 'r',
 };
 

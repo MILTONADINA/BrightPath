@@ -344,7 +344,8 @@
         "base_484bfc1aa3_from_previous_section": "Tests:       7 failed, 6788 passed, 6795 total",
         "after_repair": "Tests:       7 failed, 6788 passed, 6795 total"
       },
-      "repo_contract FR-011.card-credential-canary and legacy-receipt-reference.SEC-121": "Tests:       3 passed, 3 total"
+      "repo_contract FR-011.card-credential-canary and legacy-receipt-reference.SEC-121": "Tests:       3 passed, 3 total",
+      "base_note": "the 7 remaining finance failures are in the three suites and test names the previous section lists as failing on the base"
     },
     "checks": {
       "backend_typecheck": "tsc --noEmit --incremental false: exit 0",
@@ -360,8 +361,20 @@
       "origin/dev not merged; sections [36] [43] [44] not run (verdict first, the join comes later)."
     ],
     "head": {
-      "code": "24600ca7f0",
+      "code": "aead110d00",
       "merged_dev": "484bfc1aa3"
-    }
+    },
+    "found_by_lint": {
+      "file": "backend/src/finance/testing/staff-records.spec-helper.ts",
+      "red": "353:18 warning @typescript-eslint/no-unsafe-argument (lint:ci allows no warning)",
+      "green": "eslint --max-warnings=0 on the helper: no problem; eslint on the two database specs: exit 0",
+      "after": "database specs 4 of 4 and 3 of 3, the two contract specs, tsc, unbounded-queries and god-files rerun green"
+    },
+    "commits": [
+      "24600ca7f0 the two harness findings",
+      "a865456a51 report",
+      "aead110d00 the lint warning",
+      "the commit after these: this report"
+    ]
   }
 }

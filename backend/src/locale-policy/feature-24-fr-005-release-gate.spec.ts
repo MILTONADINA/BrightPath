@@ -21,7 +21,7 @@ import { CRON_JOBS } from '../cli/cron-jobs';
  * client enable flag. No registered cron job resolves a locale-policy
  * controller or provider. Navigation is a portal surface: the real menu
  * builders, filter and grant routing are proved absent in
- * apps/portal/src/components/navigation/capability-projection/
+ * apps/portal/src/tests/components/navigation/capability-projection/
  * BP-RELEASE-AC-001.FR-005.feature-24-navigation.test.ts.
  */
 type Handler = (...args: unknown[]) => unknown;

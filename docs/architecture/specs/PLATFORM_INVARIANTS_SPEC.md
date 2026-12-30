@@ -5730,7 +5730,9 @@ operations from hand-written lists and dependencies, not from the register.
 
 **Normative:** Any change to a controller or DTO MUST be
 accompanied by a regenerated `backend/openapi.json`, and the committed document
-MUST match a deterministic fresh export exactly.
+MUST match a deterministic fresh export exactly. Every
+`{name}` in a path key MUST be declared as an `in: path` parameter at path or
+operation level.
 
 **Falsified by:** changing a controller route, DTO field, validation rule, or
 response schema and obtaining a different fresh OpenAPI export than the
@@ -9161,6 +9163,53 @@ refuses as proof.
 (every table of the replayed schema is compared before and after each real
 lifecycle).
 
+### INV-STRUCT-014 — The governed alumni evidence lifecycle MUST declare no route
+
+**Applies to:** the non-test source of
+`backend/src/alumni-outcomes/governed-evidence`.
+
+**Normative:** That folder MUST NOT declare a Nest controller, module or route
+handler. The lifecycle is reached only through the services the alumni outcomes
+module registers (feature 49 AC5).
+
+**Falsified by:** a `@Controller`, `@Module` or route-handler decorator in that
+folder that the rule does not report. The rule reads that folder only: it says
+nothing about a controller elsewhere that injects the service.
+
+**Why:** Submit and publish of governed evidence have no release admission of
+their own on any route. A route declared beside the lifecycle would open them.
+The rule replaces a unit test that read the folder's source text, which gate
+`[44]` refuses as proof.
+
+**Enforced by:** gate `[8]` — `.claude/semgrep/brightpath-invariants.yml`
+`brightpath-alumni-evidence-lifecycle-has-no-route`; its canaries in gate
+`[30]` (`scripts/test_brightpath_semgrep_rules.py`).
+
+### INV-STRUCT-015 — A school id MUST enter refusal details only at the two approval refusals
+
+**Applies to:** the non-test source of `backend/src`.
+
+**Normative:** A `school_id`, `organization_id` or `organizationId` MUST NOT be
+put into a refusal's details outside
+`backend/src/alumni-outcomes/governed-evidence/evidence-guard.ts` and
+`backend/src/alumni/governed-policies/governed-policy-helper.ts`.
+
+**Falsified by:** an object literal carrying one of those keys, written as the
+`details` property, as an argument of `new DomainException` or as the result of
+a `*Prompt` function, in another non-test file that the rule does not report.
+The rule reads object literals written there: a payload built in a variable and
+passed by name is not reported.
+
+**Why:** An unregistered refusal code passes its details to the caller
+unchanged, so no redaction protects a school id another emitter adds
+(feature 30 FR-027). The rule replaces a unit test that parsed production
+source, which gate `[44]` refuses as proof.
+
+**Enforced by:** gate `[8]` — `.claude/semgrep/brightpath-invariants.yml`
+`brightpath-school-id-in-refusal-details`; its canaries in gate `[30]`
+(`scripts/test_brightpath_semgrep_rules.py`); and the redaction of registered
+codes in `backend/src/common/errors/error-contract-wave-c1-rows.school-id.spec.ts`.
+
 ## INV-SEC — secrets, headers, guards
 
 ### INV-SEC-144 — Production configuration MUST be discoverable and absent cron authentication MUST NOT look ready
@@ -10328,10 +10377,13 @@ The invitee's session status
 is admitted by the SCHOOL cohort its school is assigned to, never by widening
 PUBLICATION. Every intent id the
 practice driver reads back, minted or taken from a signed WIDEN receipt, MUST be
-`sha256:<64 lowercase hex>`: the served lookup binds the intent id itself as its
+`sha256:<64 lowercase hex>`: the served lookup binds such an id itself as its
 step-up idempotency key, and the prerequisite binding accepts only that shape.
 The driver MUST check the shape before any control act, so no effect is
-committed whose outcome cannot be read back.
+committed whose outcome cannot be read back. An intent recorded under any other
+accepted id (a UUID, for example) MUST stay readable: its lookup step-up is
+bound to the sha256 digest of the id, derived by the server, with the evidence
+digest still that of the id itself (finding SEC-126).
 Practice MUST provision first, then sign the SCHOOL profile and cohort-change
 membership for exactly the returned tenant and leaf school using that practice
 root's own keys. Admit-profile, change-cohort and SCHOOL DISABLED -> STAGED
@@ -14733,7 +14785,9 @@ and the file still carries the bytes that process published; rollback MUST NOT
 overwrite a concurrent change. Proposal/bootstrap commands MUST remain
 read-only. Every maintenance or proposal entry point, including helpers whose
 write mode is not spelled `--update`, MUST be registered with either the common
-fail-closed transition implementation or a blocking specialized hostile proof.
+fail-closed transition implementation or a blocking specialized hostile proof. A Semgrep finding or parse-error baseline MUST record the engine version that
+measured it, the workflow MUST pin that version, and the ratchet MUST refuse a
+different running engine before it scans.
 
 **Falsified by:** running a maintenance command on a newly introduced finding
 and observing exit zero plus a widened baseline; letting one improved counter
@@ -19430,9 +19484,9 @@ operator has neither a tenant nor a label, and the tenant redirect stopped it be
 any route guard ran.
 
 **Enforced by:**
-`apps/portal/src/components/navigation/capability-projection/BP-UX-WORKFLOW-SURFACE-001.operatorPageAdmission.test.tsx`
+`apps/portal/src/tests/components/navigation/capability-projection/BP-UX-WORKFLOW-SURFACE-001.operatorPageAdmission.test.tsx`
 and
-`apps/portal/src/components/navigation/capability-projection/BP-UX-WORKFLOW-SURFACE-001.operatorJourney.test.tsx`,
+`apps/portal/src/tests/components/navigation/capability-projection/BP-UX-WORKFLOW-SURFACE-001.operatorJourney.test.tsx`,
 collected by portal Vitest.
 
 ### INV-AUTHZ-344 — The platform projection MUST publish an operator route operation only from the release's own admission of that operation
@@ -20474,7 +20528,7 @@ a lost answer is indeterminate and retried only by the user under the same
 intent, a refusal is definitive and rotates the intent, and offline nothing is
 sent, queued, replayed or stored.
 
-**Enforced by:** `apps/portal/src/pages/settings/locale-policy/BP-ACADEMIC-LEVEL-001.AC-005.degraded.test.tsx`,
+**Enforced by:** `apps/portal/src/tests/pages/settings/locale-policy/BP-ACADEMIC-LEVEL-001.AC-005.degraded.test.tsx`,
 `apps/portal/src/pages/identity/__tests__/BP-INVITATION-ISSUE-001.AC-005.degraded.test.tsx`.
 
 ### INV-AUTHZ-322 — A refused or lost platform invitation issue MUST stop the operator driver visibly

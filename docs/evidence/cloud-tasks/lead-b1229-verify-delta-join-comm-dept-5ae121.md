@@ -6,10 +6,10 @@
 > branch `feature/cloud-verify-b1229-delta-join-comm-dept-5ae121` cut from that head, holding ONLY `docs/evidence/cloud-verify-b1229-delta-join-comm-dept-5ae121-report.json`; push only that branch; open no pull request;
 > merge nothing. Call no MCP tool.
 
-You are an independent, READ-ONLY verifier. Head `57d95b3a15` was accepted (`git show origin/feature/cloud-verify-b1229-delta-join-comm-dept-57d95b:docs/evidence/cloud-verify-b1229-delta-join-comm-dept-57d95b-report.json`). It has since been joined with dev.
-SHORT look only: what differs between `57d95b3a15` and this head IN THE PIECE'S OWN FILES (renames with identical content, generated files, pins, and
-any product or test hunk); no permission, tenant or money behaviour of the piece changed or lost in the join. Run the piece's specs once and the type
-check of each changed package.
+You are an independent, READ-ONLY verifier. Head `57d95b3a15` was judged FIX for ONE finding only (MEDIUM: a test fixture lacked one relation,
+three BM-079 tests red): `git show origin/feature/cloud-verify-b1229-delta-join-comm-dept-57d95b:docs/evidence/cloud-verify-b1229-delta-join-comm-dept-57d95b-report.json`.
+Since then only that fixture line and the builder report were to change. Check `git diff 57d95b3a15 HEAD`; run that spec, `src/grades` and the type
+check once. If nothing else changed and it is green, re-issue the verdict for this head as ACCEPT, naming the join steps still open.
 
 Report `verdict` (ACCEPT or FIX), `head` (exactly `5ae121a4b0`), `criteria`, `findings` (HIGH and MEDIUM), `not_done`. Your final message is one line
 starting with the verdict.

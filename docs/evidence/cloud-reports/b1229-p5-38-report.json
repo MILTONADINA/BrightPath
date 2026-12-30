@@ -18,7 +18,14 @@
   },
   "verifier_reports": "origin/feature/cloud-verify-b1229-p5-38-20a67f: FIX (repaired 12-29). origin/feature/cloud-verify-b1229-p5-38-title-3abc35: FIX (repaired 12-30). The last repair has no verdict yet.",
   "spec_map": [
-    {"criterion": "Row 04 FR-017: navigation to admissions is absent", "clause": "feature 04 FR-017 (BP-RELEASE-AC-001)", "test": "apps/portal/src/components/navigation/capability-projection/BP-RELEASE-AC-001.FR-017.feature-04-navigation.test.tsx", "red": "none: proof-only gap, the product already conformed", "green": "Tests: 3 passed (3)", "code": null},
+    {
+      "criterion": "Row 04 FR-017: navigation to admissions is absent",
+      "clause": "feature 04 FR-017 (BP-RELEASE-AC-001)",
+      "test": "apps/portal/src/components/navigation/capability-projection/BP-RELEASE-AC-001.FR-017.feature-04-navigation.test.tsx",
+      "red": "none: proof-only gap, the product already conformed",
+      "green": "Tests: 3 passed (3)",
+      "code": null
+    },
     {
       "criterion": "Row 52 FR-004: NOT_PROVEN, uncredited; the test covers the service-level bindings only",
       "clause": "feature 52 FR-004 (BP-EXPORT-001)",
@@ -193,6 +200,69 @@
     "not_done": [
       "The six-point bar is still not met for P5#38; no export is enabled and 52 FR-004 stays uncredited.",
       "No database, Docker or browser run."
+    ]
+  },
+  "join_2026_12_30": {
+    "brief": "lead-b1229-join-p5-38-35d896.md",
+    "verdict": "DONE (the rename and join). The feature item stays PARTIAL as above.",
+    "start_head": "35d896731a",
+    "dev_merged": "origin/dev 9552fc3fe6, plain merge 5592a78b01, no conflicts",
+    "rename": {
+      "from": "20261223225500_52_export_data_class_key_custody.sql",
+      "to": "20261229203500_52_export_data_class_key_custody.sql",
+      "proof": "git diff -M100% --summary 35d896731a HEAD -- supabase/migrations: one line, rename (100%); hash-object f5f3ae399a5b64c5920ae5bc55375db8156556a9 before and after",
+      "citations": "git grep for 20261223225500 and the earlier 20261223215400 outside docs/evidence: no hits. No allowlist row, filename constant or replay baseline named either."
+    },
+    "generators": "check-restore-note-dependencies.mjs --write --check, then add-migration-review-declarations.mjs (--check: 293 files, 0 differ). Comment lines in 4 older migrations and the declarations file: 20261110124425 (52 cohort export, this branch's), and three notes that are not this branch's: 20261110124405 (tvet), 20261110124452 (tenancy lifecycle), 20261110124526 (institution model).",
+    "by_hand_beyond_brief": {
+      "change": "The merge brought dev 24240955b7: a test outside src/tests/ is read as application source. The branch's 04 FR-017 navigation test imports the test tree, so it was moved to apps/portal/src/tests/components/navigation/capability-projection/ and its three relative imports became @/ imports. No assertion changed.",
+      "red": "no-api-service-worker-cache.test.ts: 1 failed | 24 passed: production code imports the test tree: @/tests/support/capability-stand-in",
+      "green": "that file and the moved test: 2 files, Tests 28 passed (28)",
+      "commit": "0a75bd91e6ffb0c7b81c071df930ee3dd1a445ab"
+    },
+    "checks": {
+      "migration_order": "selftest PASS (6 repositories); --base origin/dev: PASS (768 migrations at HEAD, 1 added vs merge base, base newest 20261229200700)",
+      "detector_self_tests": [
+        "semgrep-target-roots --selftest: PASS (12 cases), exit 0",
+        "check-flutter-money-scale --selftest: PASS (10 cases), exit 0",
+        "check-spec-traceability --selftest: PASS 32 selftest cases, exit 0",
+        "node --test check-masterpiece-lifecycle.test.mjs: pass 34, fail 0, exit 0",
+        "check-masterpiece-lifecycle: PASS, exit 0",
+        "check-ratchet-maintenance-policy --selftest: PASS (30 shapes), exit 0",
+        "check-ratchet-maintenance-policy: PASS: 31 maintenance/proposal paths are registered and shrink-only, exit 0"
+      ],
+      "gate_36": "PASS, 0 orphans (rerun after the move)",
+      "gate_43": "applied-schema deps: 0 RPC / 0 table / 0 column unapplied (baseline 0/0/0); PASS",
+      "gate_44": "PASS (both scripts, rerun after the move)",
+      "restore_note_dependencies": "PASS: 292 notes, 0 problems",
+      "gate_72": "exit 1: NEW FR-014 MISSING_TENANT_WITHOUT_CLOSED_CLASS platform_trial_term_versions (six platform_* pricing tables shown; none from this branch)",
+      "check_migration_rls": "exit 1: new violation platform_trial_term_versions: unclassified-no-tenant-id (platform pricing only)",
+      "gate_73_check": "exit 1: SCOPE_INVALID on the platform pricing tables of 20261223231700 and 20261223231900 only",
+      "release_catalogue": "exit 1: entries=205 failures=6 unmapped_new=6; the routes shown are platform pricing",
+      "wire_contract": "exit 1: inventoryFloor 485 below measured 486; new unmapped field platform_school_offers.amount_minor",
+      "unbounded_queries": "PASS: 8520 backend files, 1755 findMany calls, zero unbounded",
+      "god_files": "PASS: 8329 source files scanned with four per-tree floors",
+      "note": "The red checks were attributed by the names in their output; they were not rerun on an untouched dev checkout."
+    },
+    "tests": [
+      "history_append_only_guards.test.mjs (whole-chain PGlite replay, seeds export_jobs): 7 passed",
+      "fr-017-admissions-release-gate.spec.ts: 12 passed",
+      "fr-017-whole-row-route-inventory.spec.ts: 1 passed",
+      "feature-52-export-lifecycle-rows.spec.ts: 4 passed",
+      "row check: feature 04 uncredited 0, feature 90 uncredited 0, feature 52 uncredited 1 (FR-004, intended)",
+      "backend tsc: exit 0; portal typecheck: PASS"
+    ],
+    "join_steps_closed": "Review declaration and restore note: done. migration_numbers_needed: 0.",
+    "not_done": [
+      "docs/database-schema.md does not yet list export_jobs.data_classes and key_custody_ref (earlier join step; not edited, the brief says nothing else by hand).",
+      "Whole jest/vitest folders not run: this short join ran the tests listed here.",
+      "No hosted database, Docker or browser run."
+    ],
+    "commits": [
+      "d85fad4c8289cf25b4c57a4fd4ae66e5da65dcd3",
+      "5592a78b019b0cf97141d2cbcb57e3b6ff9a3d0d",
+      "b558acd0c3c19ad4d5897c8e47f09d5a4609f97a",
+      "0a75bd91e6ffb0c7b81c071df930ee3dd1a445ab"
     ]
   }
 }

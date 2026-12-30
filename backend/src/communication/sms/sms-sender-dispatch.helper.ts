@@ -5,7 +5,6 @@ import type { SmsRecipient } from './sms-recipients.service';
 import { authorizeSmsDispatch } from './sms-dispatch-governance.helper';
 import type { SmsDispatchContext } from './sms-dispatch-governance.helper';
 import { logSmsBroadcast } from './sms-sender-records.helper';
-import { dispatchThroughAdapter } from './sms-provider-adapter';
 import type { AfricasTalkingClient } from './sms-provider-adapter';
 import {
   channelPracticeOn,
@@ -99,11 +98,8 @@ export async function dispatchDirectSms(
       }
 
       if (channelPracticeOn(process.env, SMS_PRACTICE_SETTING)) {
-        const practised = await dispatchThroughAdapter(
-          deps.prisma,
-          new PracticeSmsAdapter(),
-          { tenantId, phone: recipient.phone, message },
-        );
+        // Nothing is sent and nothing is accepted, so no evidence is recorded.
+        const practised = await new PracticeSmsAdapter().send();
         results.push({ success: false, error: practised.statusText });
         if (tenantId)
           await logSms(deps, tenantId, recipient.phone, message, 'failed');

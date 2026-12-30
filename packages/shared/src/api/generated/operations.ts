@@ -7020,6 +7020,16 @@ export const API_OPERATIONS = {
     path: '/api/v1/health/students/{studentId}/profile',
     tags: ['Health'],
   },
+  HireExistingMemberController_candidates: {
+    method: 'GET',
+    path: '/api/v1/schools/{organizationId}/staff-candidates',
+    tags: ['Staff'],
+  },
+  HireExistingMemberController_hire: {
+    method: 'POST',
+    path: '/api/v1/schools/{organizationId}/staff-records',
+    tags: ['Staff'],
+  },
   HodAnalyticsController_coursesDetailed: {
     method: 'GET',
     path: '/api/v1/hod/department/{id}/courses',
@@ -10175,6 +10185,16 @@ export const API_OPERATIONS = {
     path: '/api/v1/onboarding/validation',
     tags: ['Onboarding'],
   },
+  OperatorDraftsController_draftManifest: {
+    method: 'POST',
+    path: '/api/v1/control/manifest-drafts',
+    tags: ['Cohort Profiles'],
+  },
+  OperatorDraftsController_submitLocaleEvidence: {
+    method: 'POST',
+    path: '/api/v1/profile/locales/{locale}/evidence-submissions',
+    tags: ['Cohort Profiles'],
+  },
   OpsSignalsController_approve: {
     method: 'POST',
     path: '/api/v1/ops/signal-inventories',
@@ -11455,6 +11475,11 @@ export const API_OPERATIONS = {
     path: '/api/v1/profile/claims',
     tags: ['Cohort Profiles'],
   },
+  ProfileClaimsController_readTenant: {
+    method: 'GET',
+    path: '/api/v1/profile/claims/tenants/{tenantId}',
+    tags: ['Cohort Profiles'],
+  },
   ProfileEvidenceController_admitLocale: {
     method: 'POST',
     path: '/api/v1/profile/locales/{locale}/admission',
@@ -11590,6 +11615,46 @@ export const API_OPERATIONS = {
       'x-brightpath-capabilities': ['progression.reenter'],
       'x-brightpath-effect': 'ZERO_OR_ONE',
       'x-brightpath-operation': 'PROGRESSION_REENTRY_RECORD',
+    },
+  },
+  ProgressionPoliciesController_approve: {
+    method: 'POST',
+    path: '/api/v1/progression/policy-versions/{id}/approve',
+    tags: ['Learner membership'],
+    extensions: {
+      'x-brightpath-capabilities': [],
+      'x-brightpath-effect': 'ZERO_OR_ONE',
+      'x-brightpath-operation': 'PROGRESSION_POLICY_APPROVE',
+    },
+  },
+  ProgressionPoliciesController_draft: {
+    method: 'POST',
+    path: '/api/v1/progression/policy-versions',
+    tags: ['Learner membership'],
+    extensions: {
+      'x-brightpath-capabilities': [],
+      'x-brightpath-effect': 'ZERO_OR_ONE',
+      'x-brightpath-operation': 'PROGRESSION_POLICY_DRAFT',
+    },
+  },
+  ProgressionPoliciesController_list: {
+    method: 'GET',
+    path: '/api/v1/progression/policy-versions',
+    tags: ['Learner membership'],
+    extensions: {
+      'x-brightpath-capabilities': [],
+      'x-brightpath-effect': 'NONE',
+      'x-brightpath-operation': 'PROGRESSION_POLICY_LIST',
+    },
+  },
+  ProgressionPoliciesController_read: {
+    method: 'GET',
+    path: '/api/v1/progression/policy-versions/{id}',
+    tags: ['Learner membership'],
+    extensions: {
+      'x-brightpath-capabilities': [],
+      'x-brightpath-effect': 'NONE',
+      'x-brightpath-operation': 'PROGRESSION_POLICY_READ',
     },
   },
   ProviderCallbackController_receive: {
@@ -14699,6 +14764,11 @@ export const API_OPERATIONS = {
   TimetableStudentController_getStudentSchedule: {
     method: 'GET',
     path: '/api/v1/timetables/student/{studentId}',
+    tags: ['Timetables'],
+  },
+  TimetableTeacherAssignmentController_assignableTeachers: {
+    method: 'GET',
+    path: '/api/v1/timetables/assign-teacher/candidates',
     tags: ['Timetables'],
   },
   TimetableVersionDraftController_create: {

@@ -73,6 +73,7 @@ describe('UxJourneysCapabilitiesService', () => {
       surface: 'portal',
       items: [],
       meta: { limit: 25, has_more: false, next_cursor: null, complete: true },
+      pagination: 'LIVE_KEYSET',
     });
   });
 
@@ -152,6 +153,7 @@ describe('UxJourneysCapabilitiesService', () => {
         },
       ],
       meta: { limit: 25, has_more: false, next_cursor: null, complete: true },
+      pagination: 'LIVE_KEYSET',
     });
     // The grant read is bounded by exactly the published set, not the catalogue.
     expect(grants.grantedPlatformOperations).toHaveBeenCalledWith(
@@ -185,6 +187,7 @@ describe('UxJourneysCapabilitiesService', () => {
       surface: 'portal',
       items: [],
       meta: { limit: 25, has_more: false, next_cursor: null, complete: true },
+      pagination: 'LIVE_KEYSET',
     });
     expect(grants.grantedPlatformOperations).not.toHaveBeenCalled();
   });

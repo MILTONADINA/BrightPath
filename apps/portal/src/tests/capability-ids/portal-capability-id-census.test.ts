@@ -6,6 +6,7 @@
  * through a parameter or a prop must be listed below, with the ask that covers
  * its callers; anything the census cannot read fails the test.
  */
+import { TENANT_OWNER_OPERATIONS } from '@brightpath/shared/capabilities';
 import { readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
@@ -25,6 +26,10 @@ const PASSED_THROUGH: Record<string, string> = {
   // supervisor ruling 2026-12-23, owner confirms before main
   'components/navigation/capability-projection/navOperationBindings.ts id': 'the two tables and entry ids',
   'components/navigation/capability-projection/useCapabilityProjection.ts operationId': 'useIsOperationAdmitted calls',
+  "components/navigation/capability-projection/navOperationBindings.ts TENANT_OWNER_OPERATIONS['school.rename']":
+    'generated owner list (@brightpath/shared/capabilities), checked below',
+  "components/navigation/capability-projection/navOperationBindings.ts TENANT_OWNER_OPERATIONS['tenant.slug.claim']":
+    'generated owner list (@brightpath/shared/capabilities), checked below',
   'pages/academic/versions/VersionTransitionAction.tsx props.operation': 'VersionTransitionAction props',
   'pages/admin/role-grants/grant-access.ts operation': 'projectionAdmits calls',
   'pages/alumni/correction/InKindAcceptanceCorrection.tsx props.operationId': 'InKindAcceptanceCorrection props',
@@ -84,6 +89,12 @@ describe('capability ids the portal asks the projection for', () => {
     expect(found.passed).toEqual(Object.keys(PASSED_THROUGH).sort());
     // The census is not vacuous: the binding table alone holds this many.
     expect(found.ids.length).toBeGreaterThan(40);
+  });
+
+  it('feature 41 BP-UX-SURFACE-AUTHORITY-001 FR-009d: every generated owner id is one the server can emit', () => {
+    const owner = Object.values(TENANT_OWNER_OPERATIONS);
+    expect(owner.length).toBeGreaterThan(0);
+    expect(owner.filter((id) => !EMITTABLE_CAPABILITY_IDS.has(id))).toEqual([]);
   });
 
   it('feature 41 BP-UX-SURFACE-AUTHORITY-001 FR-009: only the projection client reads the endpoint', () => {

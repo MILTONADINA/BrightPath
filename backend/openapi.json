@@ -23835,7 +23835,13 @@
                 "FINANCE_PURCHASE_ORDER",
                 "national_exam_result",
                 "evidence_hold",
-                "employment.assignments"
+                "employment.assignments",
+                "university.research_ethics_approval",
+                "university.research_supervisor_assignment",
+                "university.research_examiner_appointment",
+                "university.research_result_issue",
+                "university.research_data_grant_issue",
+                "cohort_section_link"
               ]
             }
           },
@@ -43898,6 +43904,16 @@
             }
           },
           {
+            "name": "payer_text",
+            "required": false,
+            "in": "query",
+            "description": "Exact payer text of the settlement, case-sensitive",
+            "schema": {
+              "maxLength": 120,
+              "type": "string"
+            }
+          },
+          {
             "name": "student_id",
             "required": false,
             "in": "query",
@@ -52978,6 +52994,185 @@
         "summary": "Assign a user as Head of Department",
         "tags": [
           "Principal"
+        ]
+      }
+    },
+    "/api/v1/schools/{organizationId}/staff-candidates": {
+      "get": {
+        "operationId": "HireExistingMemberController_candidates",
+        "parameters": [
+          {
+            "name": "after",
+            "required": false,
+            "in": "query",
+            "description": "Threshold: the last id of the previous page",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 50,
+              "type": "number"
+            }
+          },
+          {
+            "name": "organizationId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/StaffCandidatePageDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Not the school administrator of this school, or AUTH.MFA.REQUIRED"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Staff members of this school who have no staff record",
+        "tags": [
+          "Staff"
+        ]
+      }
+    },
+    "/api/v1/schools/{organizationId}/staff-records": {
+      "post": {
+        "operationId": "HireExistingMemberController_hire",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "organizationId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HireExistingMemberDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/HiredStaffRecordDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Not the school administrator of this school, or AUTH.MFA.REQUIRED"
+          },
+          "404": {
+            "description": "Not a live staff member of this school"
+          },
+          "409": {
+            "description": "STAFF.RECORD.ALREADY_EXISTS"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Create the staff record of an existing member; grants nothing",
+        "tags": [
+          "Staff"
         ]
       }
     },
@@ -127773,7 +127968,74 @@
             "supabase-jwt": []
           }
         ],
-        "summary": "Availability claims of the caller tenant cohort profile (EVIDENCED / UNAVAILABLE)",
+        "summary": "Availability claims of one tenant cohort profile (EVIDENCED / UNAVAILABLE)",
+        "tags": [
+          "Cohort Profiles"
+        ]
+      }
+    },
+    "/api/v1/profile/claims/tenants/{tenantId}": {
+      "get": {
+        "operationId": "ProfileClaimsController_readTenant",
+        "parameters": [
+          {
+            "name": "tenantId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/CohortProfilesClaimsViewDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "PROFILE.CAPABILITY.NOT_GRANTED"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "The same claims of the tenant a platform operator names",
         "tags": [
           "Cohort Profiles"
         ]
@@ -127901,7 +128163,7 @@
             "description": "Unauthorized"
           },
           "403": {
-            "description": "PROFILE.CAPABILITY.NOT_GRANTED"
+            "description": "PROFILE.CAPABILITY.NOT_GRANTED or LIFECYCLE.STEP_UP.REQUIRED"
           },
           "409": {
             "description": "PROFILE.INTENT.CONFLICT"
@@ -127985,7 +128247,7 @@
             "description": "Unauthorized"
           },
           "403": {
-            "description": "PROFILE.CAPABILITY.NOT_GRANTED"
+            "description": "PROFILE.CAPABILITY.NOT_GRANTED or LIFECYCLE.STEP_UP.REQUIRED"
           },
           "409": {
             "description": "PROFILE.INTENT.CONFLICT"
@@ -128203,7 +128465,7 @@
             "description": "Unauthorized"
           },
           "403": {
-            "description": "PROFILE.CAPABILITY.NOT_GRANTED or RELEASE.KEY.UNKNOWN, RELEASE.KEY.REVOKED, RELEASE.KEY.EXPIRED, RELEASE.SIGNATURE.INVALID, RELEASE.QUORUM.INSUFFICIENT, RELEASE.SEQUENCE.REPLAY, RELEASE.ENV.MISMATCH, RELEASE.WINDOW.INVALID, RELEASE.ROLLBACK.UNAUTHORIZED, RELEASE.PROVENANCE.BROKEN"
+            "description": "PROFILE.CAPABILITY.NOT_GRANTED, LIFECYCLE.STEP_UP.REQUIRED or RELEASE.KEY.UNKNOWN, RELEASE.KEY.REVOKED, RELEASE.KEY.EXPIRED, RELEASE.SIGNATURE.INVALID, RELEASE.QUORUM.INSUFFICIENT, RELEASE.SEQUENCE.REPLAY, RELEASE.ENV.MISMATCH, RELEASE.WINDOW.INVALID, RELEASE.ROLLBACK.UNAUTHORIZED, RELEASE.PROVENANCE.BROKEN"
           },
           "409": {
             "description": "PROFILE.INTENT.CONFLICT"
@@ -128286,7 +128548,7 @@
             "description": "Unauthorized"
           },
           "403": {
-            "description": "PROFILE.CAPABILITY.NOT_GRANTED or RELEASE.KEY.UNKNOWN, RELEASE.KEY.REVOKED, RELEASE.KEY.EXPIRED, RELEASE.SIGNATURE.INVALID, RELEASE.QUORUM.INSUFFICIENT, RELEASE.SEQUENCE.REPLAY, RELEASE.ENV.MISMATCH, RELEASE.WINDOW.INVALID, RELEASE.ROLLBACK.UNAUTHORIZED, RELEASE.PROVENANCE.BROKEN"
+            "description": "PROFILE.CAPABILITY.NOT_GRANTED, LIFECYCLE.STEP_UP.REQUIRED or RELEASE.KEY.UNKNOWN, RELEASE.KEY.REVOKED, RELEASE.KEY.EXPIRED, RELEASE.SIGNATURE.INVALID, RELEASE.QUORUM.INSUFFICIENT, RELEASE.SEQUENCE.REPLAY, RELEASE.ENV.MISMATCH, RELEASE.WINDOW.INVALID, RELEASE.ROLLBACK.UNAUTHORIZED, RELEASE.PROVENANCE.BROKEN"
           },
           "503": {
             "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
@@ -128363,7 +128625,7 @@
             "description": "Unauthorized"
           },
           "403": {
-            "description": "PROFILE.CAPABILITY.NOT_GRANTED or RELEASE.KEY.UNKNOWN, RELEASE.KEY.REVOKED, RELEASE.KEY.EXPIRED, RELEASE.SIGNATURE.INVALID, RELEASE.QUORUM.INSUFFICIENT, RELEASE.SEQUENCE.REPLAY, RELEASE.ENV.MISMATCH, RELEASE.WINDOW.INVALID, RELEASE.ROLLBACK.UNAUTHORIZED, RELEASE.PROVENANCE.BROKEN"
+            "description": "PROFILE.CAPABILITY.NOT_GRANTED, LIFECYCLE.STEP_UP.REQUIRED or RELEASE.KEY.UNKNOWN, RELEASE.KEY.REVOKED, RELEASE.KEY.EXPIRED, RELEASE.SIGNATURE.INVALID, RELEASE.QUORUM.INSUFFICIENT, RELEASE.SEQUENCE.REPLAY, RELEASE.ENV.MISMATCH, RELEASE.WINDOW.INVALID, RELEASE.ROLLBACK.UNAUTHORIZED, RELEASE.PROVENANCE.BROKEN"
           },
           "404": {
             "description": "RELEASE.MANIFEST.NOT_FOUND"
@@ -128448,7 +128710,7 @@
             "description": "Unauthorized"
           },
           "403": {
-            "description": "PROFILE.CAPABILITY.NOT_GRANTED or RELEASE.KEY.UNKNOWN, RELEASE.KEY.REVOKED, RELEASE.KEY.EXPIRED, RELEASE.SIGNATURE.INVALID, RELEASE.QUORUM.INSUFFICIENT, RELEASE.SEQUENCE.REPLAY, RELEASE.ENV.MISMATCH, RELEASE.WINDOW.INVALID, RELEASE.ROLLBACK.UNAUTHORIZED, RELEASE.PROVENANCE.BROKEN"
+            "description": "PROFILE.CAPABILITY.NOT_GRANTED, LIFECYCLE.STEP_UP.REQUIRED or RELEASE.KEY.UNKNOWN, RELEASE.KEY.REVOKED, RELEASE.KEY.EXPIRED, RELEASE.SIGNATURE.INVALID, RELEASE.QUORUM.INSUFFICIENT, RELEASE.SEQUENCE.REPLAY, RELEASE.ENV.MISMATCH, RELEASE.WINDOW.INVALID, RELEASE.ROLLBACK.UNAUTHORIZED, RELEASE.PROVENANCE.BROKEN"
           },
           "503": {
             "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
@@ -128462,6 +128724,158 @@
         "summary": "Cohort membership, newest first (max 100 per page)",
         "tags": [
           "Release Control"
+        ]
+      }
+    },
+    "/api/v1/profile/locales/{locale}/evidence-submissions": {
+      "post": {
+        "operationId": "OperatorDraftsController_submitLocaleEvidence",
+        "parameters": [
+          {
+            "name": "locale",
+            "required": true,
+            "in": "path",
+            "description": "BCP 47 language tag, e.g. en, en-GB, am-Ethi",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CohortProfilesLocaleAdmissionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/CohortProfilesOperatorDraftView"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "PROFILE.CAPABILITY.NOT_GRANTED or LIFECYCLE.STEP_UP.REQUIRED"
+          },
+          "409": {
+            "description": "PROFILE.INTENT.CONFLICT"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Submit locale evidence for another operator to admit",
+        "tags": [
+          "Cohort Profiles"
+        ]
+      }
+    },
+    "/api/v1/control/manifest-drafts": {
+      "post": {
+        "operationId": "OperatorDraftsController_draftManifest",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CohortProfilesDraftManifestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/CohortProfilesOperatorDraftView"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "PROFILE.CAPABILITY.NOT_GRANTED or LIFECYCLE.STEP_UP.REQUIRED"
+          },
+          "409": {
+            "description": "PROFILE.INTENT.CONFLICT"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Draft a release manifest for another operator to admit",
+        "tags": [
+          "Cohort Profiles"
         ]
       }
     },
@@ -161210,6 +161624,352 @@
         "x-brightpath-operation": "TRANSFER_READ"
       }
     },
+    "/api/v1/progression/policy-versions": {
+      "post": {
+        "description": "Needs a person the school named for progression.policy, or the school-issued progression.policy.approve operation grant. The server records the caller as the drafter; tenant and school come from the session. A replay of intent_id answers the stored result.",
+        "operationId": "ProgressionPoliciesController_draft",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Client-generated key (8 to 128 URL-safe characters) bound to this operation, the caller and the request content. Send the same key with the same body to retry.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProgressionPolicyDraftDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "The draft version",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/ProgressionPolicyViewDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "PROGRESSION.CAPABILITY.NOT_GRANTED, PROGRESSION.DECIDER.CONFLICT or PROGRESSION.APPEAL.SAME_REVIEWER"
+          },
+          "404": {
+            "description": "RELEASE.OPERATION.DISABLED when the release profile does not admit the operation; otherwise PROGRESSION.RESOURCE.NOT_FOUND, identical for an absent and an out-of-scope id"
+          },
+          "409": {
+            "description": "IDEMPOTENCY_KEY_REUSED_WITH_DIFFERENT_REQUEST (same key or intent_id, different request; nothing written), IDEMPOTENCY_OUTCOME_INDETERMINATE (an earlier attempt has no recorded outcome; read the resource before using a new key), or a domain conflict named by its code"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Draft a progression policy version for the school",
+        "tags": [
+          "Learner membership"
+        ],
+        "x-brightpath-capabilities": [],
+        "x-brightpath-effect": "ZERO_OR_ONE",
+        "x-brightpath-operation": "PROGRESSION_POLICY_DRAFT"
+      },
+      "get": {
+        "description": "Ascending version order, at most 100 a page. Needs a person the school named for progression.policy, or the school-issued progression.policy.approve operation grant.",
+        "operationId": "ProgressionPoliciesController_list",
+        "parameters": [
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 50,
+              "type": "number"
+            }
+          },
+          {
+            "name": "cursor",
+            "required": false,
+            "in": "query",
+            "description": "next_cursor of the previous page",
+            "schema": {
+              "minimum": 1,
+              "maximum": 2147483647,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "One page of versions",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/ProgressionPolicyPageDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "PROGRESSION.CAPABILITY.NOT_GRANTED, PROGRESSION.DECIDER.CONFLICT or PROGRESSION.APPEAL.SAME_REVIEWER"
+          },
+          "404": {
+            "description": "RELEASE.OPERATION.DISABLED when the release profile does not admit the operation; otherwise PROGRESSION.RESOURCE.NOT_FOUND, identical for an absent and an out-of-scope id"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "List the school progression policy versions",
+        "tags": [
+          "Learner membership"
+        ],
+        "x-brightpath-capabilities": [],
+        "x-brightpath-effect": "NONE",
+        "x-brightpath-operation": "PROGRESSION_POLICY_LIST"
+      }
+    },
+    "/api/v1/progression/policy-versions/{id}/approve": {
+      "post": {
+        "description": "Only a person the school named as an approver for progression.policy, never the drafter: APPROVER_NOT_NAMED_YET, APPROVER_NOT_NAMED, APPROVER_OWN_WORK or APPROVER_WORK_AUTHOR_UNKNOWN (403). No role or administrator grants it.",
+        "operationId": "ProgressionPoliciesController_approve",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Client-generated key (8 to 128 URL-safe characters) bound to this operation, the caller and the request content. Send the same key with the same body to retry.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProgressionPolicyApprovalDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "The approved version",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/ProgressionPolicyViewDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "PROGRESSION.CAPABILITY.NOT_GRANTED, PROGRESSION.DECIDER.CONFLICT or PROGRESSION.APPEAL.SAME_REVIEWER"
+          },
+          "404": {
+            "description": "RELEASE.OPERATION.DISABLED when the release profile does not admit the operation; otherwise PROGRESSION.RESOURCE.NOT_FOUND, identical for an absent and an out-of-scope id"
+          },
+          "409": {
+            "description": "IDEMPOTENCY_KEY_REUSED_WITH_DIFFERENT_REQUEST (same key or intent_id, different request; nothing written), IDEMPOTENCY_OUTCOME_INDETERMINATE (an earlier attempt has no recorded outcome; read the resource before using a new key), or a domain conflict named by its code"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Approve a drafted progression policy version",
+        "tags": [
+          "Learner membership"
+        ],
+        "x-brightpath-capabilities": [],
+        "x-brightpath-effect": "ZERO_OR_ONE",
+        "x-brightpath-operation": "PROGRESSION_POLICY_APPROVE"
+      }
+    },
+    "/api/v1/progression/policy-versions/{id}": {
+      "get": {
+        "description": "Needs a person the school named for progression.policy, or the school-issued progression.policy.approve operation grant. A version outside the school reads as not found.",
+        "operationId": "ProgressionPoliciesController_read",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The version",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/ProgressionPolicyViewDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "PROGRESSION.CAPABILITY.NOT_GRANTED, PROGRESSION.DECIDER.CONFLICT or PROGRESSION.APPEAL.SAME_REVIEWER"
+          },
+          "404": {
+            "description": "RELEASE.OPERATION.DISABLED when the release profile does not admit the operation; otherwise PROGRESSION.RESOURCE.NOT_FOUND, identical for an absent and an out-of-scope id"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Read one progression policy version of the school",
+        "tags": [
+          "Learner membership"
+        ],
+        "x-brightpath-capabilities": [],
+        "x-brightpath-effect": "NONE",
+        "x-brightpath-operation": "PROGRESSION_POLICY_READ"
+      }
+    },
     "/api/v1/university/faculties/{id}/versions": {
       "post": {
         "operationId": "UniversityFacultyVersionsController_createDraft",
@@ -164868,6 +165628,99 @@
           }
         ],
         "summary": "Get available time slots for a class and teacher on a given day",
+        "tags": [
+          "Timetables"
+        ]
+      }
+    },
+    "/api/v1/timetables/assign-teacher/candidates": {
+      "get": {
+        "operationId": "TimetableTeacherAssignmentController_assignableTeachers",
+        "parameters": [
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "description": "Page size (max 100); the endpoint default applies when omitted",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "type": "integer"
+            }
+          },
+          {
+            "name": "after",
+            "required": false,
+            "in": "query",
+            "description": "user_id of the last row held (meta.nextCursor)",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "classId",
+            "required": true,
+            "in": "query",
+            "description": "Class section whose school the list is for",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/AssignableTeacherPageDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Class section not found"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Who may be assigned at the school of a class section",
         "tags": [
           "Timetables"
         ]
@@ -223273,7 +224126,8 @@
           },
           "hire_date": {
             "type": "string",
-            "format": "date-time"
+            "format": "date-time",
+            "nullable": true
           },
           "probation_end_date": {
             "type": "string",
@@ -232916,7 +233770,13 @@
               "FINANCE_PURCHASE_ORDER",
               "national_exam_result",
               "evidence_hold",
-              "employment.assignments"
+              "employment.assignments",
+              "university.research_ethics_approval",
+              "university.research_supervisor_assignment",
+              "university.research_examiner_appointment",
+              "university.research_result_issue",
+              "university.research_data_grant_issue",
+              "cohort_section_link"
             ]
           },
           "person_id": {
@@ -233046,7 +233906,13 @@
               "FINANCE_PURCHASE_ORDER",
               "national_exam_result",
               "evidence_hold",
-              "employment.assignments"
+              "employment.assignments",
+              "university.research_ethics_approval",
+              "university.research_supervisor_assignment",
+              "university.research_examiner_appointment",
+              "university.research_result_issue",
+              "university.research_data_grant_issue",
+              "cohort_section_link"
             ]
           },
           "reason": {
@@ -239155,7 +240021,12 @@
           },
           "payer_ref": {
             "type": "string",
-            "format": "uuid"
+            "format": "uuid",
+            "nullable": true
+          },
+          "payer_text": {
+            "type": "string",
+            "nullable": true
           },
           "captured_on": {
             "type": "string"
@@ -239194,6 +240065,7 @@
           "reference",
           "student_id",
           "payer_ref",
+          "payer_text",
           "captured_on",
           "money",
           "proposed_obligation_id",
@@ -243941,10 +244813,15 @@
             "format": "uuid",
             "description": "Learner the settlement is for"
           },
+          "payer_text": {
+            "type": "string",
+            "maxLength": 120,
+            "description": "Payer as written on the receipt. Send it, or payer_ref, never both"
+          },
           "payer_ref": {
             "type": "string",
             "format": "uuid",
-            "description": "Payer (guardian) id related to the learner"
+            "description": "Legacy guardian reference related to the learner (delegated legacy payment routes)"
           },
           "captured_on": {
             "type": "string",
@@ -244015,7 +244892,7 @@
           "custody_holder_id": {
             "type": "string",
             "format": "uuid",
-            "description": "Staff member holding custody of the money"
+            "description": "Staff member holding custody of the money; omitted, the signed-in actor's own staff record in the school"
           },
           "proposed_obligation_id": {
             "type": "string",
@@ -244029,12 +244906,10 @@
           "reference_namespace",
           "reference",
           "student_id",
-          "payer_ref",
           "captured_on",
           "amount",
           "currency",
-          "custody_evidence_ref",
-          "custody_holder_id"
+          "custody_evidence_ref"
         ]
       },
       "FinanceAdjustmentsPrepareCorrectionDto": {
@@ -244139,6 +245014,11 @@
             "minLength": 1,
             "maxLength": 200,
             "description": "Required for refunds: verified destination reference"
+          },
+          "payer_text": {
+            "type": "string",
+            "maxLength": 120,
+            "description": "Payer as written; omitted, the source settlement's payer"
           }
         },
         "required": [
@@ -244457,7 +245337,12 @@
           },
           "payer_ref": {
             "type": "string",
-            "format": "uuid"
+            "format": "uuid",
+            "nullable": true
+          },
+          "payer_text": {
+            "type": "string",
+            "nullable": true
           },
           "captured_on": {
             "type": "string"
@@ -244471,6 +245356,7 @@
           "kind",
           "reference",
           "payer_ref",
+          "payer_text",
           "captured_on",
           "money"
         ]
@@ -249563,6 +250449,88 @@
           "hod_id"
         ]
       },
+      "StaffCandidateDto": {
+        "type": "object",
+        "properties": {
+          "userId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "displayName": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "userId",
+          "displayName"
+        ]
+      },
+      "StaffCandidatePageDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StaffCandidateDto"
+            }
+          },
+          "nextCursor": {
+            "type": "string",
+            "nullable": true
+          },
+          "pagination": {
+            "type": "string",
+            "enum": [
+              "LIVE_KEYSET"
+            ]
+          }
+        },
+        "required": [
+          "items",
+          "nextCursor",
+          "pagination"
+        ]
+      },
+      "HireExistingMemberDto": {
+        "type": "object",
+        "properties": {
+          "userId": {
+            "type": "string",
+            "description": "A member chosen from the staff-candidates list",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "userId"
+        ]
+      },
+      "HiredStaffRecordDto": {
+        "type": "object",
+        "properties": {
+          "staffId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "userId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "organizationId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "accessGranted": {
+            "type": "boolean",
+            "description": "A hire grants nothing (FR-013)"
+          }
+        },
+        "required": [
+          "staffId",
+          "userId",
+          "organizationId",
+          "accessGranted"
+        ]
+      },
       "CreateGradeLevelDto": {
         "type": "object",
         "properties": {
@@ -252927,6 +253895,14 @@
             "items": {
               "$ref": "#/components/schemas/RecordBoundaryCalendarTermViewDto"
             }
+          },
+          "legacy_terms": {
+            "type": "string",
+            "enum": [
+              "written",
+              "not_written_school_not_standalone"
+            ],
+            "description": "Publish responses only: whether the term rows that journeys read were written. Only a standalone school has them written; other tenants keep their hand-entered terms."
           }
         },
         "required": [
@@ -276598,10 +277574,17 @@
             ]
           },
           "items": {
+            "maxItems": 100,
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/UxJourneysCapabilityItemDto"
             }
+          },
+          "pagination": {
+            "type": "string",
+            "enum": [
+              "LIVE_KEYSET"
+            ]
           },
           "meta": {
             "$ref": "#/components/schemas/UxJourneysPageMetaDto"
@@ -276612,6 +277595,7 @@
           "reason_code",
           "surface",
           "items",
+          "pagination",
           "meta"
         ]
       },
@@ -306378,6 +307362,54 @@
           "next_cursor"
         ]
       },
+      "CohortProfilesOperatorDraftView": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "LOCALE_EVIDENCE",
+              "SIGNAL_INVENTORY",
+              "RELEASE_MANIFEST"
+            ]
+          },
+          "content_digest": {
+            "type": "string"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "content_digest",
+          "created_at"
+        ]
+      },
+      "CohortProfilesDraftManifestDto": {
+        "type": "object",
+        "properties": {
+          "intent_id": {
+            "type": "string",
+            "description": "Stable intent id; a replay with a different body is refused"
+          },
+          "manifest": {
+            "type": "string",
+            "description": "Exact manifest bytes (UTF-8 JSON text) as they will be signed",
+            "maxLength": 65536
+          }
+        },
+        "required": [
+          "intent_id",
+          "manifest"
+        ]
+      },
       "AssetStockMovementDto": {
         "type": "object",
         "properties": {
@@ -328084,6 +329116,202 @@
           "stages_complete"
         ]
       },
+      "ProgressionPolicyDraftDto": {
+        "type": "object",
+        "properties": {
+          "reason_ref": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "evidence_ref": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "provenance_ref": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "intent_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "effective_from": {
+            "type": "string",
+            "format": "date",
+            "example": "2027-01-01"
+          },
+          "effective_to": {
+            "type": "string",
+            "format": "date",
+            "nullable": true,
+            "description": "Half-open end date; omit or null for an open interval"
+          },
+          "rule_ref": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "required_evidence": {
+            "maxItems": 100,
+            "uniqueItems": true,
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "notice_ref": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "appeal_ref": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          }
+        },
+        "required": [
+          "reason_ref",
+          "evidence_ref",
+          "provenance_ref",
+          "intent_id",
+          "effective_from",
+          "rule_ref",
+          "required_evidence",
+          "notice_ref",
+          "appeal_ref"
+        ]
+      },
+      "ProgressionPolicyViewDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "version": {
+            "type": "number"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "draft",
+              "approved",
+              "superseded"
+            ]
+          },
+          "effective_from": {
+            "type": "string",
+            "format": "date"
+          },
+          "effective_to": {
+            "type": "string",
+            "format": "date",
+            "nullable": true
+          },
+          "rule_ref": {
+            "type": "string"
+          },
+          "required_evidence": {
+            "maxItems": 100,
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "notice_ref": {
+            "type": "string",
+            "nullable": true
+          },
+          "appeal_ref": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "version",
+          "status",
+          "effective_from",
+          "effective_to",
+          "rule_ref",
+          "required_evidence",
+          "notice_ref",
+          "appeal_ref"
+        ]
+      },
+      "ProgressionPolicyApprovalDto": {
+        "type": "object",
+        "properties": {
+          "reason_ref": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "evidence_ref": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "provenance_ref": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "intent_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "base_version_id": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "The approved version this one replaces; null when the school has none"
+          }
+        },
+        "required": [
+          "reason_ref",
+          "evidence_ref",
+          "provenance_ref",
+          "intent_id",
+          "base_version_id"
+        ]
+      },
+      "ProgressionPolicyPageDto": {
+        "type": "object",
+        "properties": {
+          "pagination": {
+            "type": "string",
+            "enum": [
+              "LIVE_KEYSET"
+            ]
+          },
+          "data": {
+            "maxItems": 100,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProgressionPolicyViewDto"
+            }
+          },
+          "next_cursor": {
+            "type": "number",
+            "nullable": true
+          },
+          "complete": {
+            "type": "boolean",
+            "description": "True when no further page exists"
+          }
+        },
+        "required": [
+          "pagination",
+          "data",
+          "next_cursor",
+          "complete"
+        ]
+      },
       "InstitutionModelFacultyVersionCreateDto": {
         "type": "object",
         "properties": {
@@ -330684,6 +331912,80 @@
           "day_of_week",
           "start_time",
           "end_time"
+        ]
+      },
+      "AssignableTeacherDto": {
+        "type": "object",
+        "properties": {
+          "user_id": {
+            "type": "string",
+            "description": "What POST /timetables/assign-teacher takes as userId",
+            "format": "uuid"
+          },
+          "staff_id": {
+            "type": "string",
+            "description": "Staff record at the school; null for a grant-only holder",
+            "format": "uuid",
+            "nullable": true
+          },
+          "display_name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "user_id",
+          "staff_id",
+          "display_name"
+        ]
+      },
+      "AssignableTeacherPageMetaDto": {
+        "type": "object",
+        "properties": {
+          "total": {
+            "type": "number"
+          },
+          "limit": {
+            "type": "number"
+          },
+          "hasMore": {
+            "type": "boolean"
+          },
+          "nextCursor": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          }
+        },
+        "required": [
+          "total",
+          "limit",
+          "hasMore",
+          "nextCursor"
+        ]
+      },
+      "AssignableTeacherPageDto": {
+        "type": "object",
+        "properties": {
+          "pagination": {
+            "type": "string",
+            "enum": [
+              "LIVE_KEYSET"
+            ]
+          },
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AssignableTeacherDto"
+            }
+          },
+          "meta": {
+            "$ref": "#/components/schemas/AssignableTeacherPageMetaDto"
+          }
+        },
+        "required": [
+          "pagination",
+          "data",
+          "meta"
         ]
       },
       "AssignTeacherDto": {

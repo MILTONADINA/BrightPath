@@ -13,7 +13,7 @@ import { ProjectedResponse } from '../common/validation/response-projection';
 import { PriceListApproveDto } from '../platform-pricing/dto/price-list.dto';
 import {
   PlanEntitlementDraftDto, PlanEntitlementPageDto, PlanEntitlementQueryDto,
-  PlanEntitlementVersionDto,
+  PlanEntitlementVersionDto, PlanChoicePageDto, PlanChoiceQueryDto,
 } from './dto/plan-entitlement.dto';
 import { PlatformOperatorGrantGuard } from './platform-operator-grant.guard';
 import { PlanEntitlementService } from './plan-entitlement.service';
@@ -32,6 +32,13 @@ export class PlanEntitlementController {
   @ProjectedResponse(PlanEntitlementPageDto)
   list(@Req() req: Request, @Query() query: PlanEntitlementQueryDto) {
     return this.service.list(requestGrantPrincipalId(req), query);
+  }
+
+  @Get('choices')
+  @ApiOperation({ summary: 'Active plan tiers or feature catalogue choices' })
+  @ProjectedResponse(PlanChoicePageDto)
+  choices(@Req() req: Request, @Query() query: PlanChoiceQueryDto) {
+    return this.service.choices(requestGrantPrincipalId(req), query);
   }
 
   @Get(':id')

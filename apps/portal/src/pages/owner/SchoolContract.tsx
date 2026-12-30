@@ -1,0 +1,47 @@
+import { Alert, Button, Card, CardContent, Stack, Typography } from '@mui/material';
+import { useQuery } from '@tanstack/react-query';
+import { useStepUp } from '@/components/web-session/useStepUp';
+import { useAuth } from '@/contexts/AuthContext';
+import { planError, readContract } from '@/lib/api/plan-features';
+
+export function SchoolContract() {
+  const { profile } = useAuth();
+  const { runWithStepUp } = useStepUp();
+  const query = useQuery({
+    queryKey: ['school-contract', profile?.tenant_id, profile?.id],
+    queryFn: () => runWithStepUp('TENANT_LIFECYCLE', readContract),
+    enabled: Boolean(profile?.tenant_id && profile.id),
+    retry: false,
+    gcTime: 0,
+    refetchOnWindowFocus: false,
+  });
+  const plan = query.data;
+  return (
+    <Card variant="outlined">
+      <CardContent>
+        <Stack spacing={1} aria-live="polite">
+          <Typography component="h2" variant="h6">School plan</Typography>
+          {query.isError ? (
+            <Alert severity="error" action={<Button onClick={() => void query.refetch()}>Retry</Button>}>
+              {planError(query.error)}
+            </Alert>
+          ) : query.isPending ? (
+            <Typography>{profile?.tenant_id ? 'Loading contract…' : 'School account unavailable.'}</Typography>
+          ) : (
+            <>
+              {!plan?.in_force && <Typography>No plan is in force.</Typography>}
+              {plan && (
+                <Stack spacing={0.5}>
+                  <Typography fontWeight={600}>{plan.school} · {plan.plan_code}</Typography>
+                  <Typography>State: {plan.status}</Typography>
+                  <Typography>Start: {new Date(plan.started_at).toLocaleString()}</Typography>
+                  <Typography>End: {new Date(plan.expires_at).toLocaleString()}</Typography>
+                </Stack>
+              )}
+            </>
+          )}
+        </Stack>
+      </CardContent>
+    </Card>
+  );
+}

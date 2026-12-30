@@ -1,7 +1,7 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
 import {
-  IsBoolean, IsDateString, IsInt, IsOptional, IsUUID, Matches, Max, MaxLength, Min,
+  IsBoolean, IsDateString, IsIn, IsInt, IsOptional, IsUUID, Matches, Max, MaxLength, Min,
 } from 'class-validator';
 import { PriceListApproveDto } from '../../platform-pricing/dto/price-list.dto';
 
@@ -69,6 +69,23 @@ export class PlanEntitlementVersionDto {
 }
 
 export class PlanEntitlementPageDto {
+  @ApiProperty({ format: 'uuid' }) operator_id!: string;
   @ApiProperty({ type: [PlanEntitlementVersionDto] }) items!: PlanEntitlementVersionDto[];
+  @ApiProperty({ type: String, nullable: true }) next_cursor!: string | null;
+}
+
+export class PlanChoiceQueryDto extends PlanEntitlementQueryDto {
+  @ApiProperty({ enum: ['plan', 'feature'] })
+  @IsIn(['plan', 'feature'])
+  kind!: string;
+}
+
+export class PlanChoiceDto {
+  @ApiProperty() name!: string;
+  @ApiProperty() value!: string;
+}
+
+export class PlanChoicePageDto {
+  @ApiProperty({ type: [PlanChoiceDto] }) items!: PlanChoiceDto[];
   @ApiProperty({ type: String, nullable: true }) next_cursor!: string | null;
 }

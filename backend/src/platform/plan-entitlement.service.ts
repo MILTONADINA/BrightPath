@@ -6,7 +6,7 @@ import { OperatorGrantPriceListAuthority } from '../platform-pricing/price-list-
 import { PrismaService } from '../prisma/prisma.service';
 import type {
   PlanEntitlementDraftDto, PlanEntitlementPageDto, PlanEntitlementQueryDto,
-  PlanEntitlementVersionDto,
+  PlanEntitlementVersionDto, PlanChoiceDto, PlanChoiceQueryDto,
 } from './dto/plan-entitlement.dto';
 
 // Global control plane. No tenant data or operation grants in this projection.
@@ -34,7 +34,25 @@ export class PlanEntitlementService {
       ORDER BY d.id LIMIT ${limit + 1}`);
     const more = items.length > limit;
     if (more) items.pop();
-    return { items, next_cursor: more ? items[limit - 1].id : null };
+    return { operator_id: actor, items, next_cursor: more ? items[limit - 1].id : null };
+  }
+
+  async choices(actor: string, query: PlanChoiceQueryDto) {
+    await this.authority.assert(actor, 'saas.catalog.manage');
+    const limit = Math.min(query.limit ?? 25, 100);
+    const cursor = query.cursor ?? null;
+    const source = query.kind === 'plan'
+      ? Prisma.sql`SELECT id, name, tier AS value FROM public.plan_definitions
+          WHERE status = 'active' AND length(tier) <= 100 AND btrim(tier) <> ''`
+      : Prisma.sql`SELECT id, name, key AS value FROM public.plan_feature_catalog
+          WHERE is_active AND key ~ '^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$'`;
+    const rows = await this.prisma.$queryRaw<(PlanChoiceDto & { id: string })[]>(Prisma.sql`
+      ${source} AND (${cursor}::uuid IS NULL OR id > ${cursor}::uuid)
+      ORDER BY id LIMIT ${limit + 1}`);
+    return {
+      items: rows.slice(0, limit).map(({ name, value }) => ({ name, value })),
+      next_cursor: rows.length > limit ? rows[limit - 1].id : null,
+    };
   }
 
   async read(actor: string, id: string) {

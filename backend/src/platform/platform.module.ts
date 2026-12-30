@@ -1,4 +1,6 @@
 import { Module } from '@nestjs/common';
+import { RoleGrantsModule } from '../auth/role-grants/role-grants.module';
+import { OwnerContractController } from './owner-contract.controller';
 import { PlatformController } from './platform.controller';
 import { OperatorGrantPriceListAuthority } from '../platform-pricing/price-list-authority';
 import { PlanEntitlementController } from './plan-entitlement.controller';
@@ -52,12 +54,13 @@ import { PlatformTenantLifecycleModule } from './tenant-lifecycle/platform-tenan
 @Module({
   // SlugClaimService: tenant create reserves + confirms its slug claim (FR-024).
   // The lifecycle module imports nothing from PlatformModule (no cycle).
-  imports: [PrismaModule, SessionCustodyModule, PlatformTenantLifecycleModule],
+  imports: [PrismaModule, SessionCustodyModule, PlatformTenantLifecycleModule, RoleGrantsModule],
   controllers: [
     // Feature 61 coverage reads first so no `platform/:param` route shadows them.
     FullPlatformCoverageController,
     PlatformSettingsItemsController,
     PlanEntitlementController,
+    OwnerContractController,
     PlatformController,
     PlatformPoliciesController,
     PlatformTenantsController,

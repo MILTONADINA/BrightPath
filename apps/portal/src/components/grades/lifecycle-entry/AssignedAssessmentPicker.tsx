@@ -5,7 +5,7 @@
  * (GET /academic/assessments). A failed read is never shown as an empty list (INV-TRUTH-001).
  */
 import { useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { useInfiniteQuery } from '@tanstack/react-query';
 import Alert from '@mui/material/Alert';
 import Button from '@mui/material/Button';
 import CircularProgress from '@mui/material/CircularProgress';
@@ -55,46 +55,59 @@ function ReadFailure({ error, retry }: { error: unknown; retry: () => void }) {
   );
 }
 
-const MORE_NOTICE = 'Only the first 100 are listed. Use the Assessment ID for any other.';
+/** Keyset pages of one read; the cursor is sent only after the first page. */
+function useKeysetPages<T>(key: string[], path: string, params: object, enabled = true) {
+  return useInfiniteQuery({
+    queryKey: key,
+    enabled,
+    initialPageParam: null as string | null,
+    queryFn: async ({ pageParam }) => {
+      const response = await backendApi.get<KeysetPage<T>>(path, {
+        params: { ...params, limit: 100, ...(pageParam ? { cursor: pageParam } : {}) },
+      });
+      return response.data;
+    },
+    getNextPageParam: (last) => (last.has_more ? last.next_cursor : null),
+  });
+}
+
+function MoreButton({ label, busy, onClick }: { label: string; busy: boolean; onClick: () => void }) {
+  return (
+    <Button variant="outlined" sx={{ minHeight: 48, alignSelf: 'flex-start' }} disabled={busy} onClick={onClick}>
+      {label}
+    </Button>
+  );
+}
 
 export function AssignedAssessmentPicker({ organizationId, selectedId, onPick }: Props) {
   const [periodId, setPeriodId] = useState('');
-  const assignments = useQuery({
-    queryKey: ['grade-entry-assignments', organizationId],
-    queryFn: async () => {
-      const response = await backendApi.get<KeysetPage<AssessmentAssignment>>(
-        '/academic/assessment-assignments',
-        { params: { organization_id: organizationId, limit: 100 } }
-      );
-      return response.data;
-    },
-  });
-  const definitions = useQuery({
-    queryKey: ['assessment-definitions', organizationId, periodId],
-    enabled: periodId !== '',
-    queryFn: async () => {
-      const response = await backendApi.get<KeysetPage<AssessmentDefinitionVersion>>(
-        '/academic/assessments',
-        { params: { organization_id: organizationId, period_id: periodId, limit: 100 } }
-      );
-      return response.data;
-    },
-  });
+  const assignments = useKeysetPages<AssessmentAssignment>(
+    ['grade-entry-assignments', organizationId],
+    '/academic/assessment-assignments',
+    { organization_id: organizationId }
+  );
+  const definitions = useKeysetPages<AssessmentDefinitionVersion>(
+    ['grade-entry-definitions', organizationId, periodId],
+    '/academic/assessments',
+    { organization_id: organizationId, period_id: periodId },
+    periodId !== ''
+  );
 
-  if (assignments.error) {
+  // A failed later page keeps the loaded choices and is reported below them.
+  if (assignments.error && !assignments.data) {
     return <ReadFailure error={assignments.error} retry={() => void assignments.refetch()} />;
   }
   if (!assignments.data) {
     return <CircularProgress size={24} aria-label="Loading your assignments" />;
   }
-  const pairs = assignmentPairs(assignments.data.items);
-  if (pairs.length === 0) {
+  const pairs = assignmentPairs(assignments.data.pages.flatMap((p) => p.items));
+  if (pairs.length === 0 && !assignments.hasNextPage) {
     return <Typography>You have no assigned subject and class.</Typography>;
   }
   const periods = [
     ...new Map(pairs.flatMap((pair) => pair.periods).map((p) => [p.id, p])).values(),
   ];
-  const options = (definitions.data?.items ?? []).map((definition) => {
+  const options = (definitions.data?.pages.flatMap((p) => p.items) ?? []).map((definition) => {
     const key = pairKey(definition.subject_id, definition.cohort_id);
     const pair = pairs.find((candidate) => candidate.key === key);
     return {
@@ -144,11 +157,25 @@ export function AssignedAssessmentPicker({ organizationId, selectedId, onPick }:
       {definitions.error && (
         <ReadFailure error={definitions.error} retry={() => void definitions.refetch()} />
       )}
-      {definitions.data && options.length === 0 && (
+      {definitions.data && options.length === 0 && !definitions.hasNextPage && (
         <Typography>No assessment is defined for your classes in this period.</Typography>
       )}
-      {(assignments.data.has_more || definitions.data?.has_more) && (
-        <Typography variant="body2">{MORE_NOTICE}</Typography>
+      {assignments.error && (
+        <ReadFailure error={assignments.error} retry={() => void assignments.fetchNextPage()} />
+      )}
+      {assignments.hasNextPage && (
+        <MoreButton
+          label="Load more of your classes"
+          busy={assignments.isFetchingNextPage}
+          onClick={() => void assignments.fetchNextPage()}
+        />
+      )}
+      {definitions.hasNextPage && (
+        <MoreButton
+          label="Load more assessments"
+          busy={definitions.isFetchingNextPage}
+          onClick={() => void definitions.fetchNextPage()}
+        />
       )}
     </Stack>
   );

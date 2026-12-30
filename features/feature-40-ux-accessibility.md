@@ -74,6 +74,7 @@
 - **FR-016** (BP-UX-PLAIN-CONTENT-001): Single-part names, non-Western addresses and configurable family labels MUST remain valid; plain-language errors MUST avoid blame; emergency text MUST NOT insert unsupported safety facts.
 - **FR-017** (BP-UX-RESPONSIVE-LAYOUT-001): At each approved portal, tablet and phone width and text scale, data MUST remain reachable without hidden horizontal loss, hover-only action or undersized touch targets; the PWA exposes only its supported journey subset (none in the first profile).
 - **FR-018** (BP-UX-THEME-CONTRACT-001): Semantic theme values (status, focus) MUST stay changeable subject to contrast and cross-script proof on MUI v7 and Flutter; a mockup hex value MUST NOT override readability or freeze an unsupported palette; the API carries semantic status values, never colours.
+- **FR-019** (BP-UX-ACCESSIBILITY-001), PROVISIONAL (cloud slice of P1 55, lane b1229): the shared shell (`AppWrapper` and the hooks it mounts) MUST call no analytics operation other than the signed-in person's own accessibility preferences (`GET` and `POST /users/accessibility`). Those two calls live in `apps/portal/src/lib/api/accessibility-preferences.ts`, outside the analytics folder. Other shell analytics calls are not covered by this row.
 
 ### Global acceptance applicability (BP-GLOBAL-AC-013, generated from the register)
 

@@ -304,8 +304,8 @@ const PENDING_REGISTRATION = [
     ledger: 'BM-236',
   },
   {
-    operation: 'school_records.choices.read',
-    requirement: 'school_records.choices.read',
+    operation: 'school.record_choices.read',
+    requirement: 'school.record_choices.read',
     binding: 'GET /api/v1/school-records/choices',
     ledger: 'BM-236',
   },

@@ -12,7 +12,7 @@ import FormLabel from '@mui/material/FormLabel';
 import Stack from '@mui/material/Stack';
 import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
-import { ChoiceField, Failure, useChoices } from './RecordStates';
+import { ChoiceField, Failure } from './RecordStates';
 import { callOperation, type Choice } from './recordApi';
 import { useRecordAction } from './useRecordAction';
 
@@ -48,10 +48,6 @@ export function ParticipationDefinitionForm({
   const [inputs, setInputs] = useState<string[]>([]);
   const [baseId, setBaseId] = useState('');
   const [message, setMessage] = useState<string | null>(null);
-  const baseQuery = useChoices(`participation-bases:${schoolId}:${corrects.map((c) => c.value).join(',')}`, () =>
-    Promise.resolve(corrects),
-  );
-
   const draft = useRecordAction<object>(
     (body, intent_id) =>
       callOperation('ParticipationDefinitionController_draft', { params: { schoolId }, data: { ...body, intent_id } }),
@@ -117,7 +113,7 @@ export function ParticipationDefinitionForm({
           InputLabelProps={field.type === 'datetime-local' ? { shrink: true } : undefined}
         />
       ))}
-      <ChoiceField label="Corrects version (optional)" value={baseId} onChange={setBaseId} query={baseQuery} optional />
+      <ChoiceField label="Corrects version (optional)" value={baseId} onChange={setBaseId} choices={corrects} optional />
       {message && (
         <Alert severity="success" role="status">
           {message}

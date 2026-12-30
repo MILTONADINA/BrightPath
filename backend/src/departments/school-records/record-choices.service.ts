@@ -82,11 +82,14 @@ export class RecordChoicesService {
       tenantId: actor.tenantId,
       schoolId,
       cursor: query.cursor,
+      q: query.q,
+      ids: query.ids,
       take: limit + 1,
     });
     const data = rows.slice(0, limit);
     return {
       data,
+      pagination: 'LIVE_KEYSET' as const,
       meta: {
         nextCursor: rows.length > limit ? data[data.length - 1].id : null,
       },

@@ -5,6 +5,8 @@ export interface ChoiceScope {
   tenantId: string;
   schoolId: string;
   cursor?: string;
+  q?: string;
+  ids?: string[];
   take: number;
 }
 
@@ -13,10 +15,32 @@ type Read = (
   scope: ChoiceScope,
 ) => Promise<RecordChoiceDto[]>;
 
-const page = ({ cursor, take }: ChoiceScope) => ({
+const page = ({ take }: ChoiceScope) => ({
   orderBy: { id: 'asc' as const },
   take,
-  ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),
+});
+
+/** Keyset and asked rows: they only narrow the scope above them. */
+const narrowed = ({ cursor, ids }: ChoiceScope) =>
+  cursor || ids
+    ? { id: { ...(cursor ? { gt: cursor } : {}), ...(ids ? { in: ids } : {}) } }
+    : {};
+
+/** Each word, up to five, ignoring case. */
+const words = (q?: string) =>
+  (q ?? '').split(/\s+/).filter(Boolean).slice(0, 5);
+
+const has = (word: string) => ({
+  contains: word,
+  mode: 'insensitive' as const,
+});
+
+const personNamed = (word: string) => ({
+  OR: [{ first_name: has(word) }, { last_name: has(word) }],
+});
+
+const titled = (q?: string) => ({
+  AND: words(q).map((word) => ({ name: has(word) })),
 });
 
 const named = (id: string, ...parts: (string | null | undefined)[]) => ({
@@ -36,6 +60,8 @@ export const RECORD_CHOICE_READS: Readonly<Record<RecordChoiceKind, Read>> = {
         tenant_id: scope.tenantId,
         organization_id: scope.schoolId,
         deleted_at: null,
+        ...narrowed(scope),
+        AND: words(scope.q).map((word) => ({ users: personNamed(word) })),
       },
       select: {
         id: true,
@@ -55,6 +81,8 @@ export const RECORD_CHOICE_READS: Readonly<Record<RecordChoiceKind, Read>> = {
         tenant_id: scope.tenantId,
         organization_id: scope.schoolId,
         deleted_at: null,
+        ...narrowed(scope),
+        AND: words(scope.q).map(personNamed),
       },
       select: { id: true, first_name: true, last_name: true },
       ...page(scope),
@@ -67,6 +95,8 @@ export const RECORD_CHOICE_READS: Readonly<Record<RecordChoiceKind, Read>> = {
         tenant_id: scope.tenantId,
         organization_id: scope.schoolId,
         is_active: true,
+        ...narrowed(scope),
+        ...titled(scope.q),
       },
       select: { id: true, name: true },
       ...page(scope),
@@ -75,7 +105,12 @@ export const RECORD_CHOICE_READS: Readonly<Record<RecordChoiceKind, Read>> = {
   },
   async subject(prisma, scope) {
     const rows = await prisma.subjects.findMany({
-      where: { tenant_id: scope.tenantId, is_active: true },
+      where: {
+        tenant_id: scope.tenantId,
+        is_active: true,
+        ...narrowed(scope),
+        ...titled(scope.q),
+      },
       select: { id: true, name: true },
       ...page(scope),
     });
@@ -83,7 +118,12 @@ export const RECORD_CHOICE_READS: Readonly<Record<RecordChoiceKind, Read>> = {
   },
   async team(prisma, scope) {
     const rows = await prisma.sports_teams.findMany({
-      where: { tenant_id: scope.tenantId, is_active: true },
+      where: {
+        tenant_id: scope.tenantId,
+        is_active: true,
+        ...narrowed(scope),
+        ...titled(scope.q),
+      },
       select: { id: true, name: true },
       ...page(scope),
     });

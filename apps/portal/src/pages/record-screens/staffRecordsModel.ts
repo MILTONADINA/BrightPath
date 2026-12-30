@@ -1,5 +1,5 @@
 /** Feature 62 school records: the three families, their fields and wire shapes. */
-import { departmentChoices, staffChoices, subjectChoices, type Choice } from './recordApi';
+import type { ChoiceKind } from './recordApi';
 
 export type StaffFamily = 'department' | 'subject' | 'milestone';
 
@@ -19,11 +19,11 @@ export interface StaffField {
   label: string;
   required?: boolean;
   type?: 'choice' | 'text' | 'number' | 'flag' | 'lines';
-  choices?: { key: string; load: () => Promise<Choice[]> };
+  kind?: ChoiceKind;
   maxLength?: number;
 }
 
-const staff: StaffField = { name: 'staff_id', label: 'Staff member', required: true, type: 'choice', choices: { key: 'staff', load: staffChoices } };
+const staff: StaffField = { name: 'staff_id', label: 'Staff member', required: true, type: 'choice', kind: 'staff' };
 
 export const STAFF_FAMILIES = {
   department: {
@@ -33,7 +33,7 @@ export const STAFF_FAMILIES = {
     publish: 'DepartmentMembershipController_publish',
     fields: [
       staff,
-      { name: 'department_id', label: 'Department', required: true, type: 'choice', choices: { key: 'departments', load: departmentChoices } },
+      { name: 'department_id', label: 'Department', required: true, type: 'choice', kind: 'department' },
       { name: 'role_in_dept', label: 'Role in the department', maxLength: 100 },
       { name: 'is_primary', label: 'Main department', type: 'flag' },
     ],
@@ -45,7 +45,7 @@ export const STAFF_FAMILIES = {
     publish: 'SubjectAssignmentController_publish',
     fields: [
       staff,
-      { name: 'subject_id', label: 'Subject', required: true, type: 'choice', choices: { key: 'subjects', load: subjectChoices } },
+      { name: 'subject_id', label: 'Subject', required: true, type: 'choice', kind: 'subject' },
       { name: 'is_primary', label: 'Main subject', type: 'flag' },
     ],
   },

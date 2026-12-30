@@ -18,8 +18,9 @@ import Typography from '@mui/material/Typography';
 import { useInfiniteQuery } from '@tanstack/react-query';
 import { AcademicEmpty, AcademicLoading, AcademicOfflineBanner } from '@/pages/academic/versions/AcademicVersionStates';
 import { useOnline } from '@/pages/academic/versions/academic-version-helpers';
-import { Failure, useChoices } from './RecordStates';
-import { callOperation, studentChoices } from './recordApi';
+import { Failure } from './RecordStates';
+import { callOperation } from './recordApi';
+import { useChoiceLabels } from './useChoiceLabels';
 import { useRecordAction } from './useRecordAction';
 import { LearnerRecordForm } from './LearnerRecordForm';
 import { FAMILIES, type LearnerFamily, type LearnerRecordRow } from './learnerRecordsModel';
@@ -31,7 +32,6 @@ interface Page {
 
 function FamilyRecords({ family, online }: { family: LearnerFamily; online: boolean }) {
   const [base, setBase] = useState<LearnerRecordRow | null>(null);
-  const students = useChoices('students', studentChoices);
   const records = useInfiniteQuery({
     queryKey: ['learner-records', family],
     enabled: online,
@@ -55,7 +55,8 @@ function FamilyRecords({ family, online }: { family: LearnerFamily; online: bool
   );
 
   const rows = records.data?.pages.flatMap((page) => page.data) ?? [];
-  const learner = (id: string) => students.data?.find((c) => c.value === id)?.label ?? 'Learner';
+  const nameOf = useChoiceLabels('learner', rows.map((row) => row.student_id));
+  const learner = (id: string) => nameOf(id) ?? 'Learner';
   const latest = (row: LearnerRecordRow) => !rows.some((r) => r.record_id === row.record_id && r.version > row.version);
 
   return (

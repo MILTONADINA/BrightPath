@@ -1,6 +1,16 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { Type } from 'class-transformer';
-import { IsIn, IsInt, IsOptional, IsUUID, Max, Min } from 'class-validator';
+import { Transform, Type } from 'class-transformer';
+import {
+  ArrayMaxSize,
+  IsIn,
+  IsInt,
+  IsOptional,
+  IsString,
+  IsUUID,
+  Max,
+  MaxLength,
+  Min,
+} from 'class-validator';
 
 export const RECORD_CHOICE_KINDS = [
   'staff',
@@ -29,6 +39,23 @@ export class RecordChoiceQueryDto {
   @IsOptional()
   @IsUUID()
   cursor?: string;
+
+  /** Words of a name; every word must appear. */
+  @ApiPropertyOptional({ maxLength: 100 })
+  @IsOptional()
+  @IsString()
+  @MaxLength(100)
+  q?: string;
+
+  /** Rows already on screen, to name them. Comma separated, at most 100. */
+  @ApiPropertyOptional({ type: String })
+  @IsOptional()
+  @Transform(({ value }: { value: unknown }) =>
+    typeof value === 'string' ? value.split(',') : value,
+  )
+  @ArrayMaxSize(100)
+  @IsUUID(undefined, { each: true })
+  ids?: string[];
 }
 
 export class RecordChoiceDto {
@@ -45,4 +72,6 @@ export class RecordChoicePageDto {
   @ApiProperty({ type: [RecordChoiceDto] }) data!: RecordChoiceDto[];
   @ApiProperty({ type: RecordChoicePageMetaDto })
   meta!: RecordChoicePageMetaDto;
+  @ApiProperty({ enum: ['LIVE_KEYSET'] })
+  pagination!: 'LIVE_KEYSET';
 }

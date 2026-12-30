@@ -215977,6 +215977,23 @@
               "format": "uuid",
               "type": "string"
             }
+          },
+          {
+            "name": "q",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "maxLength": 100,
+              "type": "string"
+            }
+          },
+          {
+            "name": "ids",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
           }
         ],
         "responses": {
@@ -367196,11 +367213,18 @@
           },
           "meta": {
             "$ref": "#/components/schemas/RecordChoicePageMetaDto"
+          },
+          "pagination": {
+            "type": "string",
+            "enum": [
+              "LIVE_KEYSET"
+            ]
           }
         },
         "required": [
           "data",
-          "meta"
+          "meta",
+          "pagination"
         ]
       },
       "SubjectAssignmentDraftDto": {

@@ -37,50 +37,28 @@ export interface Choice {
 
 type Row = Record<string, unknown>;
 
-/** Rows of a list answer, whether it is a bare array or `{ data }` / `{ items }`. */
-export function rowsOf(body: unknown): Row[] {
-  if (Array.isArray(body)) return body as Row[];
-  const page = (body ?? {}) as { data?: unknown; items?: unknown };
-  if (Array.isArray(page.data)) return page.data as Row[];
-  return Array.isArray(page.items) ? (page.items as Row[]) : [];
-}
-
 const text = (value: unknown) => (typeof value === 'string' ? value : '');
 
-export const personLabel = (row: Row) => {
-  const user = (row.users ?? row.user ?? {}) as Row;
-  const name = [row.first_name ?? user.first_name, row.last_name ?? user.last_name].map(text).join(' ').trim();
-  const number = text(row.admission_number) || text(row.staff_number) || text(row.employee_number);
-  return [name || text(row.full_name) || 'Unnamed person', number].filter(Boolean).join(' · ');
-};
-
-export const namedLabel = (row: Row) =>
-  [text(row.name) || 'Unnamed', text(row.code) || text(row.sport)].filter(Boolean).join(' · ');
-
-/** A server list as choices: the only source of an id a form may send. */
-export async function fetchChoices(
-  key: OperationKey,
-  label: (row: Row) => string,
-  params?: CallOptions['params'],
-): Promise<Choice[]> {
-  const body = await callOperation<unknown>(key, { params });
-  return rowsOf(body).map((row) => ({ value: text(row.id), label: label(row) }));
-}
+export type ChoiceKind = 'staff' | 'learner' | 'department' | 'subject' | 'team';
 
 /**
- * The narrow read of the record screens: id, name and position at the school
- * the session acts in, answered to a drafting grant or a nomination.
+ * One page of the narrow read of the record screens: id, name and position at
+ * the school the session acts in. `q` searches names, `cursor` reads on, `ids`
+ * names rows already on screen.
  */
-export async function recordChoices(kind: 'staff' | 'learner' | 'department' | 'subject' | 'team'): Promise<Choice[]> {
-  const body = await callOperation<unknown>('RecordChoicesController_list', { params: { kind, limit: 100 } });
-  return rowsOf(body).map((row) => ({
-    value: text(row.id),
-    label: [text(row.display_name), text(row.position)].filter(Boolean).join(' · '),
-  }));
+export async function recordChoicePage(
+  kind: ChoiceKind,
+  params: { q?: string; cursor?: string; ids?: string },
+): Promise<{ choices: Choice[]; nextCursor: string | null }> {
+  const body = await callOperation<{ data?: Row[]; meta?: { nextCursor?: string | null } }>(
+    'RecordChoicesController_list',
+    { params: { kind, limit: 100, ...params } },
+  );
+  return {
+    choices: (body?.data ?? []).map((row) => ({
+      value: text(row.id),
+      label: [text(row.display_name), text(row.position)].filter(Boolean).join(' · '),
+    })),
+    nextCursor: body?.meta?.nextCursor ?? null,
+  };
 }
-
-export const studentChoices = () => recordChoices('learner');
-export const staffChoices = () => recordChoices('staff');
-export const departmentChoices = () => recordChoices('department');
-export const subjectChoices = () => recordChoices('subject');
-export const teamChoices = () => recordChoices('team');

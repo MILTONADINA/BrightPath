@@ -16,12 +16,13 @@ import TableHead from '@mui/material/TableHead';
 import TableRow from '@mui/material/TableRow';
 import Tabs from '@mui/material/Tabs';
 import Typography from '@mui/material/Typography';
-import { useInfiniteQuery, useQueries } from '@tanstack/react-query';
+import { useInfiniteQuery } from '@tanstack/react-query';
 import { useAuth } from '@/contexts/AuthContext';
 import { AcademicEmpty, AcademicLoading, AcademicOfflineBanner } from '@/pages/academic/versions/AcademicVersionStates';
 import { useOnline } from '@/pages/academic/versions/academic-version-helpers';
 import { Failure } from './RecordStates';
-import { callOperation } from './recordApi';
+import { callOperation, type ChoiceKind } from './recordApi';
+import { useChoiceLabels } from './useChoiceLabels';
 import { useRecordAction } from './useRecordAction';
 import { StaffRecordForm, type StaffBase } from './StaffRecordForm';
 import { STAFF_FAMILIES, type SchoolRecordRow, type StaffField, type StaffFamily } from './staffRecordsModel';
@@ -35,10 +36,6 @@ function FamilyRecords({ family, organizationId, online }: { family: StaffFamily
   const spec = STAFF_FAMILIES[family];
   const fields: readonly StaffField[] = spec.fields;
   const [base, setBase] = useState<StaffBase | null>(null);
-  const lists = fields.flatMap((f) => (f.choices ? [f] : []));
-  const choices = useQueries({
-    queries: lists.map((f) => ({ queryKey: ['record-choices', f.choices!.key], queryFn: f.choices!.load, retry: false })),
-  });
   const records = useInfiniteQuery({
     queryKey: ['school-records', family, organizationId],
     enabled: online,
@@ -54,11 +51,22 @@ function FamilyRecords({ family, organizationId, online }: { family: StaffFamily
   );
 
   const rows = records.data?.pages.flatMap((page) => page.data) ?? [];
+  const idsOf = (kind: ChoiceKind) =>
+    fields.flatMap((f) => (f.kind === kind ? rows.map((row) => String(row.payload[f.name] ?? '')) : []));
+  const names = {
+    staff: useChoiceLabels('staff', idsOf('staff')),
+    department: useChoiceLabels('department', idsOf('department')),
+    subject: useChoiceLabels('subject', idsOf('subject')),
+  };
   const summary = (row: SchoolRecordRow) =>
     family === 'milestone'
       ? [row.payload.domain, row.payload.milestone_name].join(' · ')
-      : lists
-          .map((f, i) => choices[i]?.data?.find((c) => c.value === row.payload[f.name])?.label ?? f.label)
+      : fields
+          .flatMap((f) =>
+            f.kind === 'staff' || f.kind === 'department' || f.kind === 'subject'
+              ? [names[f.kind](String(row.payload[f.name] ?? '')) ?? f.label]
+              : [],
+          )
           .join(' · ');
   const latest = (row: SchoolRecordRow) => !rows.some((r) => r.record_key === row.record_key && r.version_no > row.version_no);
 

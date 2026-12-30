@@ -5,8 +5,9 @@ import Button from '@mui/material/Button';
 import Stack from '@mui/material/Stack';
 import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
-import { ChoiceField, Failure, useChoices } from './RecordStates';
-import { callOperation, studentChoices, teamChoices } from './recordApi';
+import { Failure } from './RecordStates';
+import { callOperation } from './recordApi';
+import { SearchChoiceField } from './SearchChoiceField';
 import { useRecordAction } from './useRecordAction';
 import { contentOf, FAMILIES, formValuesOf, keptOf, type LearnerFamily, type LearnerRecordRow } from './learnerRecordsModel';
 
@@ -26,8 +27,6 @@ export function LearnerRecordForm({
   const [values, setValues] = useState<Record<string, string>>(base ? formValuesOf(family, base) : {});
   const [reason, setReason] = useState('');
   const [message, setMessage] = useState<string | null>(null);
-  const students = useChoices('students', studentChoices);
-  const teams = useChoices('teams', teamChoices, family === 'sports-team-membership');
 
   const draft = useRecordAction<object>(
     (body, intent_id) => callOperation(spec.draftKey, { data: { ...body, intent_id } }),
@@ -63,15 +62,15 @@ export function LearnerRecordForm({
           Cancel change
         </Button>
       ) : null}
-      <ChoiceField label="Learner" value={studentId} onChange={setStudentId} query={students} />
+      <SearchChoiceField label="Learner" kind="learner" value={studentId} onChange={setStudentId} />
       {spec.fields.map((field) =>
         field.type === 'team' ? (
-          <ChoiceField
+          <SearchChoiceField
             key={field.name}
             label={field.label}
+            kind="team"
             value={values[field.name] ?? ''}
             onChange={(v) => setValues((old) => ({ ...old, [field.name]: v }))}
-            query={teams}
           />
         ) : (
           <TextField

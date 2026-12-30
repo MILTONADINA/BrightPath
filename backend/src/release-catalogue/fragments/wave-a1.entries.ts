@@ -145,12 +145,12 @@ function waveA1SchoolRecord(
 export const WAVE_A1_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
   // SR-011, FR-020: no register row; the act's own id (PENDING_REGISTRATION).
   {
-    catalogue_operation_id: 'school_records.choices.read',
+    catalogue_operation_id: 'school.record_choices.read',
     operation_class: 'BUSINESS_HTTP',
     artifact_member: 'backend',
     binding: 'GET /api/v1/school-records/choices',
     client_versions: [],
-    requirement_id: 'school_records.choices.read',
+    requirement_id: 'school.record_choices.read',
     acceptance_ids: ['SR-AC11', 'LR-AC-8'],
     scope_kind: 'TENANT_SCHOOL',
     authentication_class: 'USER',
@@ -173,7 +173,7 @@ export const WAVE_A1_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
     duty_separation: 'drafters and named approvers of that school only',
     projection: 'at most 100 rows of id, display name and position',
     effect_time_revalidation: ['RELATIONSHIP', 'PROFILE'],
-    semantic_digest: 'sem.v1:school_records.choices.read',
+    semantic_digest: 'sem.v1:school.record_choices.read',
   },
   ...waveA1SchoolRecord(
     'staffing.department_membership.version',

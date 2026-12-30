@@ -7,8 +7,9 @@ import FormControlLabel from '@mui/material/FormControlLabel';
 import Stack from '@mui/material/Stack';
 import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
-import { ChoiceField, Failure, useChoices } from './RecordStates';
+import { Failure } from './RecordStates';
 import { callOperation } from './recordApi';
+import { SearchChoiceField } from './SearchChoiceField';
 import { useRecordAction } from './useRecordAction';
 import {
   STAFF_FAMILIES,
@@ -22,11 +23,6 @@ import {
 export interface StaffBase {
   row: SchoolRecordRow;
   ends: boolean;
-}
-
-function ChoiceInput({ field, value, onChange }: { field: StaffField; value: string; onChange: (v: string) => void }) {
-  const query = useChoices(field.choices!.key, field.choices!.load);
-  return <ChoiceField label={field.label} value={value} onChange={onChange} query={query} />;
 }
 
 export function StaffRecordForm({
@@ -89,7 +85,15 @@ export function StaffRecordForm({
       {fields.map((field) => {
         const value = values[field.name] ?? '';
         if (field.type === 'choice') {
-          return <ChoiceInput key={field.name} field={field} value={value} onChange={(v) => set(field.name, v)} />;
+          return (
+            <SearchChoiceField
+              key={field.name}
+              label={field.label}
+              kind={field.kind!}
+              value={value}
+              onChange={(v) => set(field.name, v)}
+            />
+          );
         }
         if (field.type === 'flag') {
           return (

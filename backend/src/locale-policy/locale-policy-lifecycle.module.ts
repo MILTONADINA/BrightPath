@@ -6,26 +6,30 @@ import { LocalePolicyJurisdictionLifecycleService } from './locale-policy-jurisd
 import {
   CONTROL_PLANE_AUTHORITY,
   NAMED_APPROVER,
-  NoControlPlaneAuthority,
 } from './locale-policy-authority.ports';
+import { PlatformOperatorVariantAuthority } from './locale-policy-control-authority.service';
 import { LocalePolicyLegalHoldService } from './locale-policy-legal-hold.service';
+import { LocalePolicyVariantLifecycleController } from './locale-policy-variant-lifecycle.controller';
 import { LocalePolicyVariantLifecycleService } from './locale-policy-variant-lifecycle.service';
 
 /**
  * The record lifecycles of feature 24 (audit J126, J127, J128), registered
- * through WaveA2WiringModule. No route mounts any of them. A legal hold is
- * published and lifted by a person the school named for the family
- * `privacy.legal_hold`; its routes wait for a registered legal-hold
- * requirement. The schema-variant and jurisdiction-profile controllers return
- * with the platform operator authority piece; no grant source exists for those
- * families, so their port stays on the refusing default.
+ * through WaveA2WiringModule. Only the schema variant catalogue has routes
+ * (SV-1), for platform operators (SV-2). A legal hold is published and lifted
+ * by a person the school named for the family `privacy.legal_hold`; its routes
+ * wait for a registered legal-hold requirement. Jurisdiction profiles have no
+ * route and their family stays refused.
  */
 @Module({
   imports: [PrismaModule, ApproverGrantsModule],
+  controllers: [LocalePolicyVariantLifecycleController],
   providers: [
     { provide: NAMED_APPROVER, useExisting: NamedApproverService },
     LocalePolicyLegalHoldService,
-    { provide: CONTROL_PLANE_AUTHORITY, useClass: NoControlPlaneAuthority },
+    {
+      provide: CONTROL_PLANE_AUTHORITY,
+      useClass: PlatformOperatorVariantAuthority,
+    },
     LocalePolicyVariantLifecycleService,
     LocalePolicyJurisdictionLifecycleService,
   ],

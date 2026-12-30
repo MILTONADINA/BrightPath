@@ -61,12 +61,15 @@ function carriesWitnessData(incident: IncidentLike): boolean {
 async function witnessLeaves(
   prisma: Prisma,
   actor: DisciplineActor,
+  organizationIds: string[],
   at: Date,
 ): Promise<Set<string>> {
   const grants = await loadPrincipalGrants(
     prisma,
     actor.tenantId,
     actor.actorId,
+    organizationIds,
+    at,
   );
   const leaves = new Set<string>();
   for (const grant of grants) {
@@ -91,8 +94,6 @@ async function disclosableStudents(
 ): Promise<Set<string>> {
   const withData = incidents.filter(carriesWitnessData);
   if (withData.length === 0) return new Set();
-  const leaves = await witnessLeaves(prisma, actor, at);
-  if (leaves.size === 0) return new Set();
   const ids = [...new Set(withData.map((i) => i.student_id))].filter(Boolean);
   if (ids.length === 0) return new Set();
   const students = await prisma.students.findMany({
@@ -100,6 +101,13 @@ async function disclosableStudents(
     select: { id: true, organization_id: true },
     take: ids.length,
   });
+  const leaves = await witnessLeaves(
+    prisma,
+    actor,
+    [...new Set(students.map((s) => s.organization_id))],
+    at,
+  );
+  if (leaves.size === 0) return new Set();
   return new Set(
     students.filter((s) => leaves.has(s.organization_id)).map((s) => s.id),
   );

@@ -71,6 +71,12 @@ export class SupportCuesPrismaStore implements SupportCueGenerationStore {
     return { tenant_id: scope.tenantId, organization_id: scope.organizationId };
   }
 
+  private audience(scope: CueScope) {
+    return scope.studentIds
+      ? { student_id: { in: [...scope.studentIds] } }
+      : {};
+  }
+
   async insertCue(scope: CueScope, row: SupportCueRow): Promise<void> {
     try {
       await this.prisma.support_cues.create({
@@ -159,6 +165,7 @@ export class SupportCuesPrismaStore implements SupportCueGenerationStore {
     const rows = await this.prisma.support_cues.findMany({
       where: {
         ...this.leaf(scope),
+        ...this.audience(scope),
         state: { in: OPEN_STATES },
         ...(cursor ? { id: { gt: cursor } } : {}),
       },
@@ -170,7 +177,11 @@ export class SupportCuesPrismaStore implements SupportCueGenerationStore {
 
   async countOpen(scope: CueScope): Promise<number> {
     return this.prisma.support_cues.count({
-      where: { ...this.leaf(scope), state: { in: OPEN_STATES } },
+      where: {
+        ...this.leaf(scope),
+        ...this.audience(scope),
+        state: { in: OPEN_STATES },
+      },
     });
   }
 

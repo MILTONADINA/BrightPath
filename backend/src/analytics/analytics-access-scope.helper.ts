@@ -14,6 +14,7 @@ import {
 import { PrismaService } from '../prisma/prisma.service';
 import { requireActorId } from '../common/require-actor-id';
 import { requireTenantId } from '../common/require-tenant-id';
+import { liveAssignmentOnly } from '../teacher/teaching-assignee.helper';
 
 export interface AnalyticsAccessContext {
   /** Immutable tenant snapshot set by SupabaseStrategy/RolesGuard. */
@@ -149,6 +150,7 @@ async function assertTeacherOwnsOneSection(
       where: {
         tenant_id: context.tenantId,
         teacher_id: context.userId,
+        ...(await liveAssignmentOnly(prisma, context.tenantId, context.userId)),
         class_section_id: { in: sectionIds },
       },
       select: { id: true },

@@ -8,6 +8,7 @@
   ],
   "criteria": [
     "Tenant and school boundary: PASS. get and list keep tenant_id and the school scope (backend/src/finance/fee-policy.service.ts:120, fee-policy-list.helper.ts:26-31). Year, grade and organization relations are composite-keyed on tenant_id (backend/prisma/schema.prisma, model fee_policy_versions); the school row's tenant and the grade's school are checked in backend/src/finance/fee-policy-names.helper.ts.",
+    "The missing-name block does not stop a school's fee: every non-group organization has exactly one schools row by deferred constraint trigger (supabase/migrations/20260904210000_school_authorization_scope.sql, assert_organization_school_pair). A group organization has none, so a version held by one would be blocked (fail-closed).",
     "Permission and sign-in: PASS, not weaker than on dev. No guard, capability, route or catalogue change; finance-fee-policy.controller.ts changes only the declared response type of GET :id (authority at lines 72 and 87 unchanged). The re-read after update keeps the same predicate (fee-policy.service.ts:191).",
     "Money exact, never charged or recorded twice: PASS. POST body and intent code unchanged; amounts are server strings and nothing is summed (fee-version-identity.tsx). The server's refusal of a second obligation for one learner and version is unchanged (backend/src/finance-collection/obligations/finance-obligation-issue.helper.ts:76-88). The cohort is the version's year, grade and school (finance-obligation-capture.helper.ts:153-182), which are what the screen now names.",
     "Admitting case over the real route with access_grants only: PASS 3/3 (backend/src/finance-collection/b1229-finance-picker-reads.admission.spec.ts). Only SupabaseGuard is overridden; domain services are doubles and the release admission is a signed staging set.",
@@ -22,9 +23,10 @@
     "backend_contract_folders": "src/common/validation and src/release-authority: head 52 failed, 2854 passed; base 608fe21afb the same counts and failing test names (openapi-projected-response, adr007-cohort-change, adr007-key-revocation, release-authority-control.controller). dev has them at the merge base.",
     "repo_contract": "The two repo-contract tests in the two finance folders (jest.repo-contract.config.js): 2 suites, 3/3.",
     "type_checks": "backend tsc --noEmit exit 0; portal typecheck 0 errors (baseline 0).",
-    "sections": "[36] orphan-test selftest and run PASS; [43] selftest and run PASS (0/0/0); [44] behavioural-proofs and cross-surface-source-proofs PASS.",
+    "sections": "[36] orphan-test selftest and run PASS (exit 0; portal 3419 files, 0 orphans); [43] selftest and run PASS (0/0/0); [44] behavioural-proofs and cross-surface-source-proofs PASS.",
     "required_checks": "PASS: 8510 backend files, 1749 findMany calls, zero unbounded. PASS: 8331 source files scanned with four per-tree floors.",
-    "freshness": "backend/openapi.json matches a fresh export; packages/shared projection --check PASS."
+    "freshness": "backend/openapi.json matches a fresh export; packages/shared projection --check PASS.",
+    "portal_specs_outside_those_folders": "Four other test files naming the changed modules (unsaved-input r3 and r4, g52-receipt-census, first-school-withdrawal-reversal a11y): 4 files, 21/21."
   },
   "findings": [],
   "follow_ups": [

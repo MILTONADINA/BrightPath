@@ -105,7 +105,7 @@ CREATE TABLE public.lms_governance_resource_entries (
   accessibility_status text NOT NULL CHECK (accessibility_status IN ('approved', 'unreviewed', 'refused')),
   link_status text NOT NULL CHECK (link_status IN ('available', 'unavailable')),
   link_checked_at timestamptz NOT NULL,
-  alternative_url text CHECK (alternative_url LIKE 'https://%'),
+  alternative_url text CHECK (btrim(alternative_url) <> ''),
   CONSTRAINT lms_governance_resource_pkey PRIMARY KEY (tenant_id, organization_id, version_id, position),
   CONSTRAINT lms_governance_resource_identity_key UNIQUE (tenant_id, organization_id, version_id, host, path_prefix),
   FOREIGN KEY (tenant_id, organization_id, version_id, family)

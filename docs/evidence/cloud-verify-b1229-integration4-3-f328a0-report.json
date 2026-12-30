@@ -1,0 +1,45 @@
+{
+  "verdict": "ACCEPT",
+  "head": "f328a0a5515a456bfd6a58e013c36dc1d55c5efb",
+  "base": "feature/q-integration-4-20261223 at the head above; judged: what changed since 00514d7cf1; origin/dev not merged",
+  "criteria": [
+    "H1 closed: the four specs now mock useCapabilityProjection (tests/pages/grades/GradeEntry.test.tsx:15, fr-004.grade-draft-cohort-read.test.tsx:25, fr-018.unknown-state.test.tsx:28, g58-assessment-replacement-unsaved-input.test.tsx:11); only the mock changed, and the four pass (2, 5, 6, 3).",
+    "M1 closed: backend/src/academic-publication/grade-draft-list-to-save.FR-022.spec.ts:42 lists a defined and a legacy assessment over HTTP and saves a draft of each; only SupabaseGuard is replaced (:74).",
+    "M2 closed: the same spec takes each id from the list body, reads its roster, PUTs the draft and checks the stored rows; the portal half saves against the listed id (apps/portal/src/tests/routes/FR-022.grade-entry-list.test.tsx:179).",
+    "M3 closed: a release refusal and a missing grant are told apart by the server's code (apps/portal/src/components/grades/lifecycle-entry/DraftAssessmentList.tsx:23,30,58,65); the global release guards (backend/src/app.module.ts:433,439) run before the controller grant guard (academic-publication-draft-assessments.controller.ts:34), so by reading an unoffered operation answers the release refusal first.",
+    "M4 closed by reading, browser journey not run: apps/portal/e2e/list-a-teacher-grades.ts:35 opens the row by the data-assessment-id that DraftAssessmentList.tsx:105 renders; e2e/grade-fixture-isolation.check.ts 4 pass.",
+    "Repair claim, ruling: holds. 'Not in your school's release' needs an unavailable release authority or a release refusal (apps/portal/src/pages/grades/GradeEntry.tsx:50, DraftAssessmentList.tsx:58); a 403 says no permission (:65).",
+    "Repair claim, prompt placement: holds for a ready projection (GradeEntry.tsx:95,140). A loading or failed projection still shows the prompt with no list, as the report's not_done says.",
+    "Repair claim, checks: portal typecheck 0 errors, backend tsc exit 0, both code-quality subgates PASS, the check scripts of ratchets [36], [43] and [44] PASS (their selftests not run). The counts '132 files, 1003 tests' and '61 suites, 272 tests' were not re-run.",
+    "Tenant and permission: no backend product file changed since 00514d7cf1 (only one spec, one spec helper); the portal change adds no write and the server still decides the list read. The branch as a whole against dev was not re-judged.",
+    "Admitting cases: the new spec is over real controllers and guards with access_grants rows and no user_roles row (grade-draft-list-to-save.FR-022.spec.ts:144); the application-wide release guards are not booted."
+  ],
+  "findings": [],
+  "follow_ups": [
+    "apps/portal/src/pages/grades/GradeEntry.tsx:95: when the capability read fails (load_failed), the screen shows 'Choose an assessment' with no list, no error and no retry (INV-TRUTH-001). Present at 00514d7cf1 and declared by the builder; not introduced by this repair.",
+    "apps/portal/e2e/list-a-teacher-grades.ts:37-40: with more than one page, the wait for the disabled 'Load more' can pass before the button is disabled, and a second click can then wait on a button that goes away. A one-page fixture does not reach it.",
+    "grade-draft-list-to-save.FR-022.spec.ts:116: the sibling-school teacher's empty list comes from having no assignment there, so it does not exercise the school predicate; grade-draft-assessments.FR-022.spec.ts:225 is the case for another school."
+  ],
+  "runs": {
+    "FR-022.grade-entry-list": "Tests 11 passed (11)",
+    "pages/grades/GradeEntry.test": "Tests 2 passed (2)",
+    "fr-004.grade-draft-cohort-read": "Tests 5 passed (5)",
+    "fr-018.unknown-state": "Tests 6 passed (6)",
+    "g58-assessment-replacement-unsaved-input": "Tests 3 passed (3)",
+    "other screens of the same name: pages/GradeEntry.test, GradeEntry.contract.test, pages/teacher/GradeEntry.test": "Tests 6, 3, 3 passed",
+    "grade-draft-list-to-save.FR-022": "Tests 1 passed",
+    "grade-draft-assessments.FR-022": "Tests 6 passed",
+    "grade-chain-route-admission": "Tests 1 passed",
+    "grade-chain-on-definition.journey": "Tests 1 passed",
+    "e2e/grade-fixture-isolation.check": "pass 4, fail 0",
+    "portal typecheck": "portal typecheck: 0 errors (baseline 0, syntax-class 0)",
+    "backend tsc --noEmit": "exit 0",
+    "unbounded-queries": "PASS: 8481 backend files, 1776 findMany calls, zero unbounded",
+    "god-files": "PASS: 8338 source files scanned with four per-tree floors"
+  },
+  "portal_specs_rendering_grade_entry": "5 render pages/grades/GradeEntry (FR-022 through the route; the other four directly); all run.",
+  "not_done": [
+    "Browser (Playwright) journeys were not run.",
+    "The server's release refusals were read, not run: no test boots the application-wide release guards."
+  ]
+}

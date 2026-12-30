@@ -17,6 +17,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { AuditService } from '../audit/audit.service';
 import { ErrorCode } from '../common/errors/error-codes';
 import { CreateGradeDto } from './dto/create-grade.dto';
+import { staffedAt } from '../teacher/teaching-assignee.spec-helper';
 
 /**
  * Grade review capability (BP-GRADE-APPROVE-001 in the assessment's school,
@@ -307,6 +308,7 @@ describe('GradesService', () => {
     $queryRaw: jest.fn(),
     $executeRaw: jest.fn(),
   };
+  staffedAt(mockPrismaService, 'school-a', 'school-b');
 
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
@@ -398,13 +400,18 @@ describe('GradesService', () => {
           {
             class_section_id: sectionId,
             subject_id: subjectId,
-            class_sections: { id: sectionId, class_id: null },
+            class_sections: {
+              classes: { organization_id: 'school-a' },
+              id: sectionId,
+              class_id: null,
+            },
             subjects: { id: subjectId },
           },
           ...parentIds.map((parentId) => ({
             class_section_id: `${sectionId}-${parentId}`,
             subject_id: subjectId,
             class_sections: {
+              classes: { organization_id: 'school-a' },
               id: `${sectionId}-${parentId}`,
               class_id: parentId,
             },
@@ -498,7 +505,10 @@ describe('GradesService', () => {
               student_id: studentId,
               class_section_id: sectionForParent(parentId),
               term_id: termForParent(parentId),
-              class_sections: { class_id: parentId },
+              class_sections: {
+                classes: { organization_id: 'school-a' },
+                class_id: parentId,
+              },
             })),
           ),
         );
@@ -735,7 +745,10 @@ describe('GradesService', () => {
           student_id: studentId,
           class_section_id: sectionId,
           term_id: termId,
-          class_sections: { class_id: 'parent-class-1' },
+          class_sections: {
+            classes: { organization_id: 'school-a' },
+            class_id: 'parent-class-1',
+          },
         },
       ]);
       mockPrismaService.assessments.findFirst.mockResolvedValue({
@@ -1221,7 +1234,11 @@ describe('GradesService', () => {
         {
           class_section_id: 'c1',
           subject_id: 'sub1',
-          class_sections: { id: 'c1', class_id: null },
+          class_sections: {
+            classes: { organization_id: 'school-a' },
+            id: 'c1',
+            class_id: null,
+          },
           subjects: { id: 'sub1' },
         },
       ]);
@@ -2640,7 +2657,11 @@ describe('GradesService', () => {
         {
           class_section_id: 'form-4-section',
           subject_id: 'geography',
-          class_sections: { id: 'form-4-section', class_id: 'form-4' },
+          class_sections: {
+            classes: { organization_id: 'school-a' },
+            id: 'form-4-section',
+            class_id: 'form-4',
+          },
           subjects: { id: 'geography' },
         },
       ]);
@@ -3161,7 +3182,11 @@ describe('GradesService', () => {
         {
           class_section_id: 'section-cs1',
           subject_id: 'sub1',
-          class_sections: { id: 'section-cs1', class_id: 'cs1' },
+          class_sections: {
+            classes: { organization_id: 'school-a' },
+            id: 'section-cs1',
+            class_id: 'cs1',
+          },
           subjects: { id: 'sub1' },
         },
       ]);
@@ -3557,7 +3582,11 @@ describe('GradesService', () => {
         {
           class_section_id: 'section-cs1',
           subject_id: 'sub1',
-          class_sections: { id: 'section-cs1', class_id: 'cs1' },
+          class_sections: {
+            classes: { organization_id: 'school-a' },
+            id: 'section-cs1',
+            class_id: 'cs1',
+          },
           subjects: { id: 'sub1' },
         },
       ]);
@@ -3648,7 +3677,11 @@ describe('GradesService', () => {
         {
           class_section_id: 'section-cs1',
           subject_id: 'sub1',
-          class_sections: { id: 'section-cs1', class_id: 'cs1' },
+          class_sections: {
+            classes: { organization_id: 'school-a' },
+            id: 'section-cs1',
+            class_id: 'cs1',
+          },
           subjects: { id: 'sub1' },
         },
       ]);
@@ -4223,7 +4256,13 @@ describe('GradesService', () => {
           last_name: 'Doe',
           admission_number: 'A001',
           student_enrollments: [
-            { class_sections: { id: 'cs1', name: 'Grade 10A' } },
+            {
+              class_sections: {
+                classes: { organization_id: 'school-a' },
+                id: 'cs1',
+                name: 'Grade 10A',
+              },
+            },
           ],
         }),
       };
@@ -4280,7 +4319,13 @@ describe('GradesService', () => {
           first_name: 'John',
           last_name: 'Doe',
           student_enrollments: [
-            { class_sections: { id: 'cs1', name: 'Grade 10' } },
+            {
+              class_sections: {
+                classes: { organization_id: 'school-a' },
+                id: 'cs1',
+                name: 'Grade 10',
+              },
+            },
           ],
         }),
       };
@@ -4498,7 +4543,13 @@ describe('GradesService', () => {
           last_name: 'Doe',
           admission_number: 'STD001',
           student_enrollments: [
-            { class_sections: { id: 'cs1', name: 'Form 1A' } },
+            {
+              class_sections: {
+                classes: { organization_id: 'school-a' },
+                id: 'cs1',
+                name: 'Form 1A',
+              },
+            },
           ],
         }),
       };
@@ -4585,7 +4636,13 @@ describe('GradesService', () => {
           first_name: 'Jane',
           last_name: 'Doe',
           student_enrollments: [
-            { class_sections: { id: 'cs1', name: 'Form 2A' } },
+            {
+              class_sections: {
+                classes: { organization_id: 'school-a' },
+                id: 'cs1',
+                name: 'Form 2A',
+              },
+            },
           ],
         }),
       };
@@ -5216,7 +5273,15 @@ describe('GradesService', () => {
         first_name: 'Alice',
         last_name: 'Smith',
         admission_number: 'ADM1',
-        student_enrollments: [{ class_sections: { id: 'cs1', name: 'F1A' } }],
+        student_enrollments: [
+          {
+            class_sections: {
+              classes: { organization_id: 'school-a' },
+              id: 'cs1',
+              name: 'F1A',
+            },
+          },
+        ],
       });
       mockPrismaService.terms.findFirst.mockResolvedValue({
         id: 't1',
@@ -5272,7 +5337,15 @@ describe('GradesService', () => {
         first_name: 'Bob',
         last_name: 'Jones',
         admission_number: 'ADM2',
-        student_enrollments: [{ class_sections: { id: 'cs1', name: 'F2A' } }],
+        student_enrollments: [
+          {
+            class_sections: {
+              classes: { organization_id: 'school-a' },
+              id: 'cs1',
+              name: 'F2A',
+            },
+          },
+        ],
       });
       // Line 957: if (!term) continue; — grade with term_id not in termMap
       mockPrismaService.grades.findMany.mockResolvedValue([
@@ -5947,7 +6020,14 @@ describe('GradesService', () => {
     it('generateTranscript adds new subject to existing term (L977 if branch)', async () => {
       mockPrismaService.students.findFirst.mockResolvedValue({
         id: 's1',
-        student_enrollments: [{ class_sections: { name: 'G1' } }],
+        student_enrollments: [
+          {
+            class_sections: {
+              classes: { organization_id: 'school-a' },
+              name: 'G1',
+            },
+          },
+        ],
       });
       mockPrismaService.grades.findMany.mockResolvedValue([
         {

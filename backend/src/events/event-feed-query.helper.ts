@@ -6,13 +6,23 @@ import {
 import type { ActorRoleRow } from '../common/organization-scope.helper';
 import { scopeFromRoleRows } from '../common/organization-scope.helper';
 import { PrismaService } from '../prisma/prisma.service';
-import type { EventFeedPrincipal, EventFeedRow } from './event-feed.types';
+import type {
+  EventFeedPrincipal,
+  EventFeedReader,
+  EventFeedRow,
+} from './event-feed.types';
 
 export const EVENT_FEED_SCAN_LIMIT = 101;
 const EVENT_FEED_MIGRATION = PENDING_MIGRATION.DURABLE_REALTIME_EVENT_FEED;
 
-function untargetedScopeWhere(roleRows: readonly ActorRoleRow[]) {
-  const scope = scopeFromRoleRows(roleRows);
+function untargetedScopeWhere(
+  reader: EventFeedReader,
+  roleRows: readonly ActorRoleRow[],
+) {
+  // A grant-only reader sees the granted schools' rows, never tenant-wide.
+  const scope = reader.teacherSchools
+    ? { tenantWide: false, organizationIds: [...reader.teacherSchools] }
+    : scopeFromRoleRows(roleRows);
   if (scope.tenantWide) return { user_id: null };
   return {
     user_id: null,
@@ -24,11 +34,14 @@ function untargetedScopeWhere(roleRows: readonly ActorRoleRow[]) {
 }
 
 export function eventVisibilityWhere(
-  principal: EventFeedPrincipal,
+  principal: EventFeedReader,
   roleRows: readonly ActorRoleRow[],
 ): Prisma.realtime_eventsWhereInput {
   return {
-    OR: [{ user_id: principal.userId }, untargetedScopeWhere(roleRows)],
+    OR: [
+      { user_id: principal.userId },
+      untargetedScopeWhere(principal, roleRows),
+    ],
   };
 }
 

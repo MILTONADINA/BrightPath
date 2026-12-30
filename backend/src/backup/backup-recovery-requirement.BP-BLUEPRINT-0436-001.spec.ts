@@ -319,6 +319,7 @@ function prismaBoundary() {
   const model = (name: string) => ({
     count: jest.fn().mockResolvedValue(0),
     findMany: jest.fn().mockResolvedValue([]),
+    findFirst: jest.fn().mockResolvedValue(null),
     deleteMany: jest.fn(async () => {
       order.push(`delete:${name}`);
       return { count: 0 };

@@ -769,9 +769,13 @@ export const TRIAGE_SIZE = 298;
 // (same rows, classes and rationales; no predicate changed). Review:
 // merge-receipts/verifier-dev-ci-reds-d892096b43.json; supervisor ruling 2026-12-23,
 // owner confirms before main.
+// Integration 6: the digest of the joined rows (pull request 983's citation moves with BM-217's);
+// same rows, classes and size. Computed with parseBlindspotTriage.
 // Wave a1 join: on top of those, wave a1's principal-approvals citation (:32 -> :49);
 // same 298 identities, classes and rationales.
-export const TRIAGE_SHA256 = 'bbb40c9292e56a60ccf3c036bfc3b7b6d66a51b29185fa1f09c8d4535c08aefe';
+// Integration 6 second join: three citations follow their calls (invitation-setup :273 -> :283,
+// organization-init-authz :82 -> :86 and :46 -> :50); same identities, classes and rationales.
+export const TRIAGE_SHA256 = '2022311037d6bdd7a74f697d7008e5875999dc49a480366c03487ce117c68d29';
 const MIN_TRIAGE_REASON = 60;
 const TRIAGE_ROW = /^(TENANCY-00[123]\|[^|\n]+\|[^|\n]+\|[^|\n]+) \| ([A-Z_]+) \| (.+)$/;
 const TRIAGE_CITATION = /\b[\w./-]+\.(?:ts|tsx|dart|mjs):\d+\b/;

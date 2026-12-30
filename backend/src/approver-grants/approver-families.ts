@@ -93,6 +93,13 @@ export const APPROVER_FAMILIES = [
   'national_exam_result',
   'evidence_hold',
   'employment.assignments',
+  // Research holder families (feature-30 FR-070): each names who performs one
+  // act. A publisher or appointer family above confers none of them.
+  'university.research_ethics_approval',
+  'university.research_supervisor_assignment',
+  'university.research_examiner_appointment',
+  'university.research_result_issue',
+  'university.research_data_grant_issue',
 ] as const;
 export type ApproverFamily = (typeof APPROVER_FAMILIES)[number];
 export const APPROVER_OPERATION_PREFIX = 'school.named_approver.';

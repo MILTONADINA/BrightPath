@@ -44,6 +44,7 @@ vi.mock('@/lib/api/backendApi', () => ({ backendApi: { get: state.get, post: vi.
 import { ProtectedRoute } from '@/components/ProtectedRoute';
 import { RBACRoute } from '@/components/RBACRoute';
 import { AppSidebar } from '@/components/layout/AppSidebar';
+import { portalRouteInBuild } from '@/routes/release-profile-routes';
 import { buildNavigationItems } from '@/hooks/useRoleNavigation/useRoleNavigation';
 import { EMITTABLE_CAPABILITY_IDS, emittable } from '@/tests/support/capability-stand-in';
 import { __resetProjectionStoreForTests } from '@/components/navigation/capability-projection/capabilityProjectionStore';
@@ -57,6 +58,13 @@ const NO_ENTRY: Record<string, string> = {
   '/students/roster-batch': 'reached from the button on the Students page',
   '/principal/reports/projections': 'no page exists at this address, only one per named projection',
 };
+
+/**
+ * Bound screens that are not in a production build: no release requirement names
+ * a tenant owner capability (feature 41 FR-009d/e), so the release runtime refuses
+ * their routes. Enabling one fails the check below and takes it off this list.
+ */
+const NOT_IN_RELEASE_BUILD: readonly string[] = ['/owner/schools/topology', '/owner/settings/domain'];
 
 /** A `:param` binding is a page about one record: it is reached from a list, not a menu. */
 const SCREENS = Object.entries(NAV_OPERATION_BINDINGS)
@@ -129,7 +137,11 @@ describe('FR-010.a every bound screen is offered to the person who holds its cap
       { status: 'ready', admitted, fetchedAtMs: Date.now() },
       { mode: 'production' },
     );
-    expect(items.map((item) => item.href)).toEqual(expect.arrayContaining(SCREENS.map(({ href }) => href)));
+    const released = SCREENS.map(({ href }) => href).filter((href) => !NOT_IN_RELEASE_BUILD.includes(href));
+    expect(items.map((item) => item.href)).toEqual(expect.arrayContaining(released));
+    for (const href of NOT_IN_RELEASE_BUILD) {
+      expect(portalRouteInBuild(href, 'production')).toBe(false);
+    }
   });
 
   it.each(SCREENS)('$href: a person holding only $id sees the entry and follows it', async ({ href, id }) => {

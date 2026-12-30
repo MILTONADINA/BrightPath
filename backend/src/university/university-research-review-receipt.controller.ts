@@ -25,6 +25,7 @@ import {
   ResearchReviewStateDto,
 } from './dto/university-research-review-receipt.dto';
 import { researchAuthorityContext } from './research-impersonation.helper';
+import { ResearchSchoolScopeGuard } from './research-school-scope.guard';
 
 /**
  * UniversityResearchReviewReceiptController - FR-013 / US-77.6. The registrar
@@ -43,6 +44,7 @@ export class UniversityResearchReviewReceiptController {
 
   @Post(':id/examiners/:aid/receipts')
   @SkipRoles()
+  @UseGuards(ResearchSchoolScopeGuard)
   @ApiOperation({
     summary: 'Record an examiner receipt event and return the review state',
   })
@@ -67,6 +69,7 @@ export class UniversityResearchReviewReceiptController {
 
   @Get(':id/examiners/:aid/review-state')
   @SkipRoles()
+  @UseGuards(ResearchSchoolScopeGuard)
   @ApiOperation({
     summary:
       'Read the review state: pending (named reason) or completed, examiner identity minimised',

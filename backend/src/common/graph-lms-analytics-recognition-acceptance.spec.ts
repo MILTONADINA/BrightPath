@@ -110,6 +110,8 @@ class MemoryTable {
   });
 }
 
+import { staffedAt } from '../teacher/teaching-assignee.spec-helper';
+
 const TABLES = [
   'class_sections',
   'staff',
@@ -155,6 +157,7 @@ function memoryPrisma() {
         work(client),
     ),
   });
+  staffedAt(prisma, SCHOOL);
   return { prisma, tables, writes };
 }
 

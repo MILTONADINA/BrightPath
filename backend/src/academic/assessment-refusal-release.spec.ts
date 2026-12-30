@@ -10,6 +10,7 @@ import type {
   PublishAssessmentPolicyDto,
 } from './dto/academic-structure.dto';
 import { auditFactsFake } from '../audit/integrity/testing/audit-facts.spec-helper';
+import { staffedAt } from '../teacher/teaching-assignee.spec-helper';
 
 /**
  * PR #562 finding 1 (IdempotencyInterceptor, backend/src/common). A typed academic refusal raised
@@ -109,76 +110,85 @@ function definitionTx(state: { policies: Row[]; auditFails: boolean }) {
       assessment_date: data.assessment_date,
     })),
   };
-  const tx = {
-    $queryRaw: jest.fn(async () => [{ id: ORG }]),
-    terms: {
-      findFirst: jest.fn(async () => ({ id: PERIOD, academic_year_id: YEAR })),
+  const tx = staffedAt(
+    {
+      $queryRaw: jest.fn(async () => [{ id: ORG }]),
+      terms: {
+        findFirst: jest.fn(async () => ({
+          id: PERIOD,
+          academic_year_id: YEAR,
+        })),
+      },
+      classes: {
+        findFirst: jest.fn(async () => ({ id: CLASS_ID })),
+      },
+      class_subjects: {
+        findFirst: jest.fn(async () => ({ id: 'cs-live' })),
+        // FR-002: ACTOR holds the live subject/cohort/period assignment.
+        findMany: jest.fn(async () => [{ teacher_id: ACTOR }]),
+      },
+      assessment_definition_version_actors: {
+        createMany: creates.actors,
+        findMany: jest.fn(async () => []),
+      },
+      assessment_policy_versions: {
+        findFirst: jest.fn(
+          async ({ where }: { where: Row }) =>
+            state.policies.find((r) => matches(r, where)) ?? null,
+        ),
+      },
+      assessment_definitions: {
+        findMany: jest.fn(async () => []),
+        create: creates.definition,
+      },
+      assessment_definition_versions: {
+        create: creates.version,
+      },
+      academic_effect_intents: {
+        findUnique: jest.fn(async () => null),
+        create: jest.fn(async () => ({})),
+      },
+      ...auditFactsFake(),
+      audit_logs: {
+        create: jest.fn(async () => {
+          if (state.auditFails) throw new Error('audit write interrupted');
+          return {};
+        }),
+      },
     },
-    classes: {
-      findFirst: jest.fn(async () => ({ id: CLASS_ID })),
-    },
-    class_subjects: {
-      findFirst: jest.fn(async () => ({ id: 'cs-live' })),
-      // FR-002: ACTOR holds the live subject/cohort/period assignment.
-      findMany: jest.fn(async () => [{ teacher_id: ACTOR }]),
-    },
-    assessment_definition_version_actors: {
-      createMany: creates.actors,
-      findMany: jest.fn(async () => []),
-    },
-    assessment_policy_versions: {
-      findFirst: jest.fn(
-        async ({ where }: { where: Row }) =>
-          state.policies.find((r) => matches(r, where)) ?? null,
-      ),
-    },
-    assessment_definitions: {
-      findMany: jest.fn(async () => []),
-      create: creates.definition,
-    },
-    assessment_definition_versions: {
-      create: creates.version,
-    },
-    academic_effect_intents: {
-      findUnique: jest.fn(async () => null),
-      create: jest.fn(async () => ({})),
-    },
-    ...auditFactsFake(),
-    audit_logs: {
-      create: jest.fn(async () => {
-        if (state.auditFails) throw new Error('audit write interrupted');
-        return {};
-      }),
-    },
-  };
+    ORG,
+  );
   return { tx, creates };
 }
 
 /** Policy tx stub for publish: `versions` is the school's version history. */
 function policyTx(versions: Row[]) {
-  const tx = {
-    $queryRaw: jest.fn(async () => [{ id: ORG }]),
-    assessment_policy_versions: {
-      findMany: jest.fn(async ({ where }: { where: Row }) =>
-        versions.filter((r) => matches(r, where)),
-      ),
-      // A STALE_BASE_VERSION refusal carries the current policy for the client to reload.
-      findFirst: jest.fn(
-        async ({ where }: { where: Row }) =>
-          versions.find((r) => matches(r, where)) ?? null,
-      ),
-      create: jest.fn(async ({ data }: { data: Row }) => ({
-        ...data,
-        organization_id: ORG,
-      })),
+  const tx = staffedAt(
+    {
+      $queryRaw: jest.fn(async () => [{ id: ORG }]),
+      assessment_policy_versions: {
+        findMany: jest.fn(async ({ where }: { where: Row }) =>
+          versions.filter((r) => matches(r, where)),
+        ),
+        // A STALE_BASE_VERSION refusal carries the current policy for the client to reload.
+        findFirst: jest.fn(
+          async ({ where }: { where: Row }) =>
+            versions.find((r) => matches(r, where)) ?? null,
+        ),
+        create: jest.fn(async ({ data }: { data: Row }) => ({
+          ...data,
+          organization_id: ORG,
+        })),
+      },
+      academic_effect_intents: {
+        findUnique: jest.fn(async () => null),
+        create: jest.fn(async () => ({})),
+      },
+      ...auditFactsFake(),
+      audit_logs: { create: jest.fn(async () => ({})) },
     },
-    academic_effect_intents: {
-      findUnique: jest.fn(async () => null),
-      create: jest.fn(async () => ({})),
-    },
-    ...auditFactsFake(),
-    audit_logs: { create: jest.fn(async () => ({})) },
-  };
+    ORG,
+  );
   return tx;
 }
 
@@ -240,6 +250,7 @@ function installIdempotencyTable() {
       ),
     },
   };
+  staffedAt(prisma, ORG);
   return { prisma, store };
 }
 

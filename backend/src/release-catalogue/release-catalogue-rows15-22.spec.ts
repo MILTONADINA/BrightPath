@@ -451,6 +451,29 @@ describe('FIRST_SCHOOL_PORTAL_V1 rows 15-22 release-catalogue entries', () => {
     );
   });
 
+  it('BP-ACADEMIC-ASSIGNMENT-001 the read of who may be assigned is one effect-free entry', () => {
+    const entries = RELEASE_CATALOGUE_ENTRIES.filter(
+      (entry) =>
+        entry.catalogue_operation_id === 'timetable.assignable_teacher.list',
+    );
+    expect(entries).toHaveLength(1);
+    expect(entries[0]).toMatchObject({
+      binding: 'GET /api/v1/timetables/assign-teacher/candidates',
+      requirement_id: ASSIGNMENT,
+      scope_kind: 'TENANT_SCHOOL_RESOURCE',
+      effect_class: 'NONE',
+      idempotency: 'NONE',
+      dependencies: [],
+    });
+    expect(validateCatalogueEntry(entries[0])).toEqual([]);
+    expect(
+      handlerBindings(
+        TimetableTeacherAssignmentController,
+        timetableTeacher.assignableTeachers,
+      ),
+    ).toEqual([entries[0].binding]);
+  });
+
   it('OPEN-2: no two entries share a route, and sibling and legacy writes stay undeclared', () => {
     const bindings = ENTRIES.map((e) => e.binding);
     expect(new Set(bindings).size).toBe(bindings.length);

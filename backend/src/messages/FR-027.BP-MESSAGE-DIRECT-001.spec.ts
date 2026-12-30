@@ -1,3 +1,4 @@
+import { staffedAt } from '../teacher/teaching-assignee.spec-helper';
 import { Prisma } from '@prisma/client';
 import { ForbiddenException } from '@nestjs/common';
 import { ErrorCode } from '../common/errors/error-codes';
@@ -21,7 +22,11 @@ const stored = {
 interface World {
   senderRows: Array<{ role: string; organization_id: string | null }>;
   recipientRows: Array<{ user_id: string; role: string }>;
-  relationshipRows: Array<{ id: string; full_name: string }>;
+  relationshipRows: Array<{
+    id: string;
+    full_name: string;
+    organization_id: string;
+  }>;
   blocks: Array<{ blocker_id: string; blockee_id: string }>;
   fileRows: Array<{ id: string; path: string }>;
 }
@@ -78,6 +83,8 @@ function build(world: World) {
         }),
     ),
   };
+  // The teacher is employed at school-a (Feature 31 FR-001).
+  staffedAt(prisma, 'school-a');
   const notify = jest.fn();
   const settings = {
     getSettings: jest.fn().mockResolvedValue({
@@ -113,7 +120,13 @@ describe('BP-MESSAGE-DIRECT-001 FR-027 NOT_PROVEN (fixer reported unproven) a di
     world = {
       senderRows: [{ role: 'parent', organization_id: 'school-a' }],
       recipientRows: [{ user_id: 'teacher-1', role: 'teacher' }],
-      relationshipRows: [{ id: 'teacher-1', full_name: 'Assigned Teacher' }],
+      relationshipRows: [
+        {
+          id: 'teacher-1',
+          full_name: 'Assigned Teacher',
+          organization_id: 'school-a',
+        },
+      ],
       blocks: [],
       fileRows: [],
     };

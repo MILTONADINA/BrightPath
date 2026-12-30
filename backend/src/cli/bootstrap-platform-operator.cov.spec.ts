@@ -23,11 +23,14 @@ const DEV = {
   DATABASE_URL: 'postgresql://postgres@127.0.0.1:54322/postgres',
 };
 
+/** No provider subject, so a PRINCIPAL_NOT_FOUND outcome stays refused. */
+const CLIENT = { auth_users: { findUnique: () => Promise.resolve(null) } };
+
 function run(argv: string[], env: Record<string, string | undefined> = DEV) {
   const out: string[] = [];
   const err: string[] = [];
   const close = jest.fn().mockResolvedValue(undefined);
-  const createClient = jest.fn(() => ({ client: {} as never, close }));
+  const createClient = jest.fn(() => ({ client: CLIENT as never, close }));
   const code = runBootstrapCli(argv, {
     createClient,
     out: (l) => out.push(l),
@@ -111,10 +114,10 @@ describe('runBootstrapCli outcome handling', () => {
     const ok = run(ARGS);
     expect(await ok.code).toBe(0);
     expect(JSON.parse(ok.out[0])).toEqual({ ok: true, grant_id: 'g-1' });
-    expect(boot).toHaveBeenCalledWith(
-      {},
-      { principalId: PRINCIPAL, reason: 'first operator' },
-    );
+    expect(boot).toHaveBeenCalledWith(CLIENT, {
+      principalId: PRINCIPAL,
+      reason: 'first operator',
+    });
     const no = run(ARGS);
     expect(await no.code).toBe(1);
     expect(no.err).toEqual(['refused: no profile exists for that principal']);

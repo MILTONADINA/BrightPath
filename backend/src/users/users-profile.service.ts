@@ -6,7 +6,6 @@ import { ProfileRolePageQueryDto } from './dto/profile-role-page.dto';
 import { getProfilesWithRolesPage } from './users-profile-role-page.helper';
 import { getAllTenantProfilesWithRoles } from './users-profile-roles-complete.helper';
 import type { ActorOrganizationScope } from '../common/organization-scope.helper';
-import { endInertPlatformGrants } from '../auth/role-grants/platform-grant-ending.helper';
 import { PROFILE_APPLIED_SELECT } from '../common/applied-schema-selects';
 import { mergeProfileConsents } from './users-consent-merge.helper';
 
@@ -24,38 +23,17 @@ function asJsonObject(value: unknown): Prisma.JsonObject {
 export class UsersProfileService {
   constructor(private prisma: PrismaService) {}
 
+  /**
+   * The read has no effect (features/feature-21, OP-1 and OP-2): the flow that
+   * creates a person writes their row, so a missing one is an answer, not a job.
+   */
   async getProfile(userId: string) {
     const profile = await this.prisma.profiles.findUnique({
       where: { id: userId },
       select: PROFILE_APPLIED_SELECT,
     });
-    if (profile) return profile;
-    const authUser = await this.prisma.auth_users.findUnique({
-      where: { id: userId },
-    });
-    if (!authUser) throw new NotFoundException('Profile not found');
-    return this.prisma.$transaction(async (tx) => {
-      // INV-AUTHZ-355: an account that lost its profile keeps no grant.
-      await endInertPlatformGrants(tx, {
-        userId,
-        actorId: userId,
-        reason: 'profile_recreated',
-      });
-      return tx.profiles.upsert({
-        where: { id: userId },
-        create: {
-          id: userId,
-          email: authUser.email,
-          full_name:
-            (authUser.raw_user_meta_data as { full_name?: string } | null)
-              ?.full_name || '',
-          status: 'active',
-          onboarding_complete: false,
-        },
-        update: {},
-        select: PROFILE_APPLIED_SELECT,
-      });
-    });
+    if (!profile) throw new NotFoundException('Profile not found');
+    return profile;
   }
 
   async updateProfile(userId: string, data: UpdateProfileDto) {

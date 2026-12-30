@@ -1,0 +1,30 @@
+{
+  "verdict": "BUILT, pushed as it stands (supervisor order 08:44); lands with integration 3",
+  "piece": "catalogue entries for the two portal shell reads, and BM-037",
+  "branch": "fix/portal-shell-reads-catalogued-20261223",
+  "delta_for_verifier": "since 797c1a6f9d",
+  "ledger": {
+    "BM-026": "The release list, the requirement register and the acceptance of ADR-007 Amendment 9 are the owner's and block main. PROVISIONAL.",
+    "BM-037": "Fixed: the live provider (useProfileManager.ts) publishes no profile after a failed read and builds none from user metadata. The test that asserted the built profile now asserts none (red 3 failed | 20 passed; green 23 passed)."
+  },
+  "what": [
+    "identity.self.profile.read and identity.self.capabilities.read, BUSINESS_HTTP, TENANT_SCHOOL, on BP-RELEASE-OPERATIONS-001 so no requirement's release list gains an id",
+    "capability answer states pagination LIVE_KEYSET; unmapped baseline shrank by two lines, by its generator",
+    "ADR-007 Amendment 9 draft (8 is the operator elevation draft); spec rows feature 21 OP-5 and feature 41 CR-1 to CR-4, PROVISIONAL",
+    "a tenantless platform operator stays refused in a release runtime (Amendment 9 part B, not built)"
+  ],
+  "tests_green": [
+    "catalogue-shell-own.http.spec.ts 1 (red first: 2 entries, not 4)",
+    "G3.3.first-half-operations 186; catalogue-owner-boundaries 17; release-catalogue-fr-007 6; separation-of-duty census 6",
+    "release-operation-disabled.census.G5.5 6 (typed pin 172 -> 174); production-mode admission census 3 (regenerated)",
+    "ux-journeys-capabilities.service 9; verified-release-catalogue.adapter 30 (exact shapes gained the pagination field)",
+    "portal useProfileManager 23 and seven other files that mount the provider; portal typecheck PASS"
+  ],
+  "generated": "openapi.json, packages/shared operations (unchanged), portal release calls inventory, per-ID traceability (one input hash, by its generator), vendored test inputs",
+  "not_done": [
+    "scripts/release-artifact-http-revocation.test.mjs is updated to the new truth but NOT RUN (waiting for the heavy lane when the order came)",
+    "scripts/release-artifact-http-census.test.mjs not run; its counts are not moved",
+    "legacy and mobile Dart clients not regenerated: the integration regenerates once",
+    "backend whole type check not rerun after the catalogue change; no real database or browser"
+  ]
+}

@@ -8,7 +8,9 @@ import { lazyWithRetry } from '@/utils/lazyWithRetry';
 import { rbacRoute } from './route-helpers';
 
 const LearnerRecordsPage = lazyWithRetry(() => import('@/pages/record-screens/LearnerRecordsPage'), 'LearnerRecordsPage');
+const StaffRecordsPage = lazyWithRetry(() => import('@/pages/record-screens/StaffRecordsPage'), 'StaffRecordsPage');
 
 export const recordScreenRoutes: RouteObject[] = [
   rbacRoute('/records/learners', LearnerRecordsPage),
+  rbacRoute('/records/staff', StaffRecordsPage),
 ];

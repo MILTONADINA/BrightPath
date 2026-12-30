@@ -147,6 +147,9 @@ export const NAV_OPERATION_BINDINGS: Readonly<Record<string, string>> = Object.f
   // Feature 03 LearnerRecordsPage calls /learner-records; drafting is the
   // activity result or participation capability (release-catalogue drafting note).
   '/records/learners': 'activity.result.record',
+  // Feature 62 StaffRecordsPage calls /staffing/schools/:organizationId/... and
+  // the milestone definitions; department membership drafting is department.manage.
+  '/records/staff': 'department.manage',
 });
 
 /**

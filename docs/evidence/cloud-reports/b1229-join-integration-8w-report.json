@@ -1,0 +1,10 @@
+{
+  "verdict": "PARTIAL",
+  "head": "49c6e64297bc095a9e860213b021bf1d15cac6eb",
+  "base": "78531b332b5d65013c2f3a4b6dffdb4253a3e59c",
+  "in": ["1077b3ef6e (institution levels P5-44)"],
+  "out": [],
+  "pending": ["81703bc3c3 (ICT support P5-39)"],
+  "hand_lines": [],
+  "migrations_added": 0
+}

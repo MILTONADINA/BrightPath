@@ -6,6 +6,8 @@ export function alumniFailureMessage(error: unknown, fallback: string): string {
   if (code.includes('RELEASE')) return "This is not available in your school's release.";
   if (code === 'ALUMNI.CAPABILITY.MISSING') return 'You do not have permission to do this.';
   if (code === 'RESOURCE.NOT_FOUND') return 'No matching record was found for your sign-in.';
+  if (code === 'ALUMNI.EVIDENCE.NAMED_APPROVER_REQUIRED')
+    return 'Only a person your school has named as an approver can publish this.';
   if (code === 'ALUMNI.VERSION.STALE') return 'This changed since you loaded it. Reload and try again.';
   return fallback;
 }

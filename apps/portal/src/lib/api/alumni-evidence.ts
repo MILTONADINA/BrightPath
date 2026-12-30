@@ -1,6 +1,6 @@
 // J177, J178, J179: governed evidence in force. Backend: the three
-// alumni-*-evidence controllers. Read only: the server publishes no list of
-// verified receipts or pending submissions to pick from.
+// alumni-*-evidence controllers. No submit call: the server has no store of
+// verified receipts to pick one from.
 import { backendApi } from './backendApi';
 
 export const EVIDENCE_FAMILIES = [
@@ -32,4 +32,35 @@ export async function listEvidenceInForce(
     params: { organization_id: organizationId, limit: 25, ...(after ? { after } : {}) },
   });
   return data;
+}
+
+export interface PendingEvidence {
+  submission_id: string;
+  subject_key: string;
+  reason: string;
+  snapshot_at: string;
+  expires_at: string;
+  submitted_by_me: boolean;
+}
+
+export async function listPendingEvidence(
+  family: EvidenceFamilyKey,
+  organizationId: string,
+  after?: string,
+): Promise<{ data: PendingEvidence[]; next_cursor: string | null }> {
+  const { data } = await backendApi.get<{ data: PendingEvidence[]; next_cursor: string | null }>(
+    `/alumni/outcomes/evidence/${family}/pending/submissions`,
+    { params: { organization_id: organizationId, limit: 25, ...(after ? { after } : {}) } },
+  );
+  return data;
+}
+
+export async function publishEvidence(
+  family: EvidenceFamilyKey,
+  submissionId: string,
+  organizationId: string,
+): Promise<void> {
+  await backendApi.post(`/alumni/outcomes/evidence/${family}/${submissionId}/publish`, {
+    organization_id: organizationId,
+  });
 }

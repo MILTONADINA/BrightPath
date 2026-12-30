@@ -11,6 +11,7 @@ import {
   type GovernedActor,
   type GovernedFamily,
   type GovernedRow,
+  type LmsGovernedAdmission,
   type LmsGovernedAuthority,
 } from './lms-governed-records.contract';
 
@@ -38,6 +39,17 @@ export function lockedWrite<T>(
     },
     { isolationLevel: Prisma.TransactionIsolationLevel.ReadCommitted },
   );
+}
+
+/** Asked on the writing transaction, before anything about a record is read. */
+export async function assertAdmitted(
+  admission: LmsGovernedAdmission,
+  tx: Prisma.TransactionClient,
+  actor: GovernedActor,
+  family: GovernedFamily,
+): Promise<void> {
+  if (!(await admission.isAdmitted(actor, GOVERNED[family].operation, tx)))
+    unavailable('LMS.GOVERNED.OPERATION_NOT_AVAILABLE');
 }
 
 export async function assertDrafter(

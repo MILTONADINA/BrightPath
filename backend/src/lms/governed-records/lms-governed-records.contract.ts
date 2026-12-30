@@ -9,8 +9,8 @@ export type GovernedFamily = (typeof LMS_GOVERNED_FAMILIES)[number];
 
 /**
  * Stored family, the approver family a school names for it and the operation id.
- * The approver families are not yet on the issuer's closed list, so the real
- * grant check refuses them until the approver-grants owner adds them.
+ * Naming a person admits nothing (feature-30 FR-029): every write also needs
+ * the operation admitted.
  */
 export const GOVERNED = {
   'discussion-holds': {
@@ -73,6 +73,19 @@ export interface LmsGovernedAuthority {
   ): Promise<boolean>;
 }
 export const LMS_GOVERNED_AUTHORITY = Symbol('LMS_GOVERNED_AUTHORITY');
+
+/** Whether the release admits one governed operation (feature-67 FR-013.c). */
+export interface LmsGovernedAdmission {
+  isAdmitted(
+    actor: GovernedActor,
+    operation: string,
+    transaction: Prisma.TransactionClient,
+  ): Promise<boolean>;
+}
+export const LMS_GOVERNED_ADMISSION = Symbol('LMS_GOVERNED_ADMISSION');
+export const REFUSE_GOVERNED_ADMISSION: LmsGovernedAdmission = {
+  isAdmitted: () => Promise.resolve(false),
+};
 
 export interface GovernedRow {
   id: string;

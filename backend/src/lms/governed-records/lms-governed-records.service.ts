@@ -20,6 +20,7 @@ import {
 } from './lms-governed-projections.helper';
 import {
   appendRecord,
+  assertAdmitted,
   assertDrafter,
   chainHead,
   lockedWrite,
@@ -28,12 +29,14 @@ import {
 import { governedView } from './lms-governed-records.view';
 import {
   GOVERNED,
+  LMS_GOVERNED_ADMISSION,
   LMS_GOVERNED_AUTHORITY,
   type GovernedActor,
   type GovernedDraftInput,
   type GovernedFamily,
   type GovernedPublishInput,
   type GovernedRow,
+  type LmsGovernedAdmission,
   type LmsGovernedAuthority,
 } from './lms-governed-records.contract';
 
@@ -49,6 +52,8 @@ export class LmsGovernedRecordsService {
     private readonly authority: LmsGovernedAuthority,
     @Inject(LMS_DISCUSSION_CONTRIBUTIONS)
     private readonly contributions: LmsDiscussionContributionPort,
+    @Inject(LMS_GOVERNED_ADMISSION)
+    private readonly admission: LmsGovernedAdmission,
   ) {}
 
   async draft(
@@ -59,6 +64,7 @@ export class LmsGovernedRecordsService {
     const { chainId, payload } = normalize(family, input.payload);
     const request = canonical({ actor, family, input });
     return lockedWrite(this.prisma, actor, async (tx) => {
+      await assertAdmitted(this.admission, tx, actor, family);
       await assertDrafter(this.authority, tx, actor, actor.personId);
       const replay = await replayedRecord(tx, actor, input.intentId, request);
       if (replay) return governedView(replay);
@@ -90,6 +96,7 @@ export class LmsGovernedRecordsService {
   ) {
     const request = canonical({ actor, family, draftId, input });
     return lockedWrite(this.prisma, actor, async (tx) => {
+      await assertAdmitted(this.admission, tx, actor, family);
       await this.authority.requireNamedApprover(
         actor.schoolId,
         GOVERNED[family].approver,

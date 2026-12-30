@@ -34,6 +34,8 @@ function services() {
       w.prisma,
       w.authority,
       w.contributions,
+      // Admission is supplied here; the module binds the refusing port.
+      { isAdmitted: () => Promise.resolve(true) },
     ),
     reads: new LmsGovernedRecordsReads(w.prisma, w.authority),
   };

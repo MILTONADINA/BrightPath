@@ -1,6 +1,21 @@
 /** Routes, request validation and the real authority binding. */
+import type { ExecutionContext, INestApplication } from '@nestjs/common';
 import { ExecutionContextHost } from '@nestjs/core/helpers/execution-context-host';
 import { Test } from '@nestjs/testing';
+import http from 'supertest';
+import { approverOperation } from '../../approver-grants/approver-families';
+import {
+  ADMIN,
+  OTHER,
+  PERSON,
+  SCHOOL,
+  TENANT,
+  world,
+} from '../../approver-grants/approver-grants.spec-helper';
+import { PrismaService } from '../../prisma/prisma.service';
+import { LMS_DISCUSSION_CONTRIBUTIONS } from '../lms-discussion-contribution.port';
+import { memoryTable } from '../lms-lifecycle.spec-helper';
+import { LmsGovernedRecordsModule } from './lms-governed-records.module';
 import { type RoleScopedRequest, RolesGuard } from '../../auth/roles.guard';
 import { SupabaseGuard } from '../../auth/supabase.guard';
 import { BrightPathValidationPipe } from '../../common/validation/brightpath-validation.pipe';
@@ -12,13 +27,16 @@ import { LmsGovernedRecordsReadsController } from './lms-governed-records-reads.
 import { LmsGovernedRecordsReads } from './lms-governed-records-reads.service';
 import { LmsGovernedRecordsController } from './lms-governed-records.controller';
 import { LmsGovernedRecordsService } from './lms-governed-records.service';
-import { GOVERNED } from './lms-governed-records.contract';
 import {
   LmsGovernedPublishDto,
   LmsHoldDraftDto,
   LmsQuizProofDraftDto,
   LmsRetentionPlanDraftDto,
 } from './lms-governed-records.dto';
+
+jest.mock('../../audit/integrity/audit-legacy-with-fact.helper', () => ({
+  writeAuditWithFact: jest.fn().mockResolvedValue({ id: 'audit-1' }),
+}));
 
 const id = '00000000-0000-4000-8000-000000000001';
 const request = new ExecutionContextHost([{}])
@@ -196,19 +214,6 @@ describe('governed publication window', () => {
 });
 
 describe('governed authority binding', () => {
-  it('authority sentinel: the issuer refuses every governed family until it lists it', async () => {
-    const named = new NamedApproverService(asPrisma({}), {
-      user: { tenant_id: 'tenant' },
-    });
-    const authority = new LmsGovernedAuthorityService(named);
-    for (const family of Object.values(GOVERNED))
-      await expect(
-        authority.requireNamedApprover(id, family.approver, 'person'),
-      ).rejects.toMatchObject({
-        response: { code: 'APPROVER_FAMILY_UNKNOWN' },
-      });
-  });
-
   it('passes no time argument with the transaction', async () => {
     const named = { requireNamedApprover: jest.fn() };
     const authority = await authorityOver(named);
@@ -249,4 +254,97 @@ describe('governed authority binding', () => {
     await expect(ask(tx(null, teacher))).resolves.toBe(false);
     await expect(ask(tx({ id: 'person' }, []))).resolves.toBe(false);
   });
+});
+
+/**
+ * Feature-67 FR-013.c: naming a person for a family enables no operation
+ * (feature-30 FR-029). Over the real module, routes, role guard and named
+ * approver adapter; no governed operation is admitted.
+ */
+describe('governed record admission', () => {
+  const HOLD_FAMILY = 'lms.discussion_holds';
+  const stored = {
+    id: '00000000-0000-4000-8000-0000000000d1',
+    tenant_id: TENANT,
+    organization_id: SCHOOL,
+    family: 'discussion_hold',
+    stage: 'draft',
+    chain_id: id,
+    version_no: 1,
+    action: 'place',
+    payload: { contributionId: id, holdRef: 'case' },
+    drafter_id: ADMIN,
+  };
+  let app: INestApplication;
+  let records: ReturnType<typeof memoryTable>;
+  const session = { sub: ADMIN };
+
+  beforeEach(async () => {
+    const w = world();
+    for (const row of w.db.organizations.rows) row.archived_at = null;
+    for (const row of w.db.profiles.rows) row.archived_at = null;
+    for (const row of w.db.user_roles.rows)
+      if (row.user_id === ADMIN) row.role = 'teacher';
+    w.nominated({ operations: [approverOperation(HOLD_FAMILY)] });
+    records = memoryTable([{ ...stored }]);
+    Object.assign(w.db, {
+      lms_governed_records: records,
+      lms_discussion_holds: memoryTable(),
+      schools: memoryTable([{ tenant_id: TENANT, organization_id: SCHOOL }]),
+    });
+    const module = await Test.createTestingModule({
+      imports: [LmsGovernedRecordsModule],
+    })
+      .overrideProvider(PrismaService)
+      .useValue(w.prisma)
+      .overrideProvider(LMS_DISCUSSION_CONTRIBUTIONS)
+      .useValue({
+        findContribution: () =>
+          Promise.resolve({ id, authorId: OTHER, organizationId: SCHOOL }),
+      })
+      .overrideGuard(SupabaseGuard)
+      .useValue({
+        canActivate: (context: ExecutionContext) => {
+          context.switchToHttp().getRequest<{ user: object }>().user = {
+            sub: session.sub,
+            tenant_id: TENANT,
+          };
+          return true;
+        },
+      })
+      .compile();
+    app = module.createNestApplication({ logger: false });
+    app.useGlobalPipes(new BrightPathValidationPipe());
+    await app.init();
+  });
+  afterEach(() => app.close());
+
+  const refusedAs = async (person: string, path: string, body: object) => {
+    session.sub = person;
+    const answer = await http(app.getHttpServer()).post(path).send(body);
+    expect([answer.status, (answer.body as { code?: string }).code]).toEqual([
+      409,
+      'LMS.GOVERNED.OPERATION_NOT_AVAILABLE',
+    ]);
+    expect(records.rows).toHaveLength(1);
+  };
+
+  it('admission sentinel: a staff draft is not stored while nothing admits it', () =>
+    refusedAs(ADMIN, '/lms/governed/discussion-holds/drafts', {
+      ...draft,
+      schoolId: SCHOOL,
+      action: 'place',
+      contributionId: id,
+      holdRef: 'case',
+    }));
+
+  it('admission sentinel: a named approver publishes nothing while nothing admits it', () =>
+    refusedAs(
+      PERSON,
+      `/lms/governed/discussion-holds/drafts/${stored.id}/publication`,
+      {
+        schoolId: SCHOOL,
+        intentId: 'publish-1',
+      },
+    ));
 });

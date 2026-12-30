@@ -217,6 +217,7 @@ const GROUPS: ReadonlyArray<
     'LMS.GOVERNED',
     'LMS.GOVERNED.',
     [
+      ['LMS.GOVERNED.OPERATION_NOT_AVAILABLE', 409, 'refused'],
       ['LMS.GOVERNED.NOT_IN_FORCE', 409, 'refused'],
       ['LMS.GOVERNED.INVALID_RECORD', 409, 'invalid'],
       ['LMS.GOVERNED.NOTHING_IN_FORCE', 409, 'conflict'],

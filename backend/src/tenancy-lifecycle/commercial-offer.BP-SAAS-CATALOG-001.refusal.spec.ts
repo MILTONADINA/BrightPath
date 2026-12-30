@@ -1,8 +1,8 @@
 /**
  * BP-SAAS-CATALOG-001 (feature 36 FR-008/FR-009, Release Status "List C:
  * disabled, Post-launch") - the exact refusal of
- * GET /api/v1/platform/commercial-offers through the real RolesGuard, the
- * real TenancyLifecycleAuthority, the real role-grant lifecycle adapter and
+ * GET /api/v1/platform/commercial-offers through
+ * the real TenancyLifecycleAuthority, the real role-grant lifecycle adapter and
  * the real HttpExceptionFilter.
  *
  * Principals mirror the local staging seed (deploy/selfhost/seed/
@@ -13,8 +13,9 @@
  * in release 1, not that a grant row is missing.
  *
  * Recorded staging answer this pins (backend log, 2026-11-27 05:51 UTC):
- * operator -> 403 errorCode LIFECYCLE.OPERATION.NOT_GRANTED; the RolesGuard
- * ROLE_INSUFFICIENT line on the same route was the school administrator.
+ * operator -> 403 errorCode LIFECYCLE.OPERATION.NOT_GRANTED. The route has no
+ * role door since (a grant-only operator holds no user_roles row), so every
+ * caller is refused or admitted by the grant read alone.
  */
 import { INestApplication } from '@nestjs/common';
 import { APP_FILTER } from '@nestjs/core';
@@ -26,7 +27,6 @@ import { HttpExceptionFilter } from '../common/filters/http-exception.filter';
 import { PrismaService } from '../prisma/prisma.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { SupabaseStrategy } from '../auth/supabase.strategy';
-import { RolesGuard } from '../auth/roles.guard';
 import {
   liveOperatorGrantReads,
   tenantlessProfileReads,
@@ -49,7 +49,7 @@ const OPERATOR = '5e1f000d-0000-4000-8000-000000000001';
 const ADMIN = '5e1f000d-0000-4000-8000-000000000002';
 const NO_ROLE = '5e1f000d-0000-4000-8000-000000000003';
 
-/** Live rows RolesGuard's one request snapshot reads, per seeded principal. */
+/** Live rows per seeded principal. */
 const PRINCIPALS: Record<
   string,
   { tenant: string | null; role: string | null }
@@ -138,7 +138,6 @@ async function build(authenticate: boolean): Promise<INestApplication> {
     controllers: [CommercialOfferController],
     providers: [
       ...(authenticate ? [] : [SupabaseStrategy]),
-      RolesGuard,
       { provide: PrismaService, useValue: snapshotPrisma() },
       { provide: RoleGrantResolver, useValue: resolver },
       RoleGrantTenancyLifecycleGrants,
@@ -222,57 +221,27 @@ describe(`${REQ} GET /platform/commercial-offers refusal (feature 36 FR-009, Lis
     expect(offers.listForOperator).not.toHaveBeenCalled();
   });
 
-  it(`${REQ} (b): a school administrator (no platform role) is refused by RolesGuard with 403 before any grant read`, async () => {
-    app = await build(true);
-    const res = await request(app.getHttpServer())
-      .get(ROUTE)
-      .set('x-test-subject', ADMIN);
-    expect(res.status).toBe(403);
-    expect(res.body.success).toBe(false);
-    // INV-AUTHZ-048: a RolesGuard role refusal carries the registered
-    // capability-refusal code, never the unregistered FORBIDDEN fallback.
-    expect(res.body.error).toEqual({
-      ...envelopeIds(res.body.error),
-      code: 'OPERATION.NOT_PERMITTED',
-      message: 'Insufficient permissions. Required: platform_admin',
-      message_key: 'error.operation.not_permitted',
-      next_action: 'REQUEST_ACCESS',
-      user_key: 'errors.operation.not_permitted',
-      envelope_version: 1,
-      retryable: false,
-      retryability: 'never',
-      reconciliation: 'read_status_by_intent',
-      client_transition: 'unavailable',
-    });
-    expect(JSON.stringify(res.body)).not.toContain('saas.catalog');
-    expect(resolver.holdsOnPlatform).not.toHaveBeenCalled();
-    expect(offers.listForOperator).not.toHaveBeenCalled();
-  });
-
-  it(`${REQ} (b2): a tenant user with no role row at all is refused by RolesGuard with 403 before any grant read`, async () => {
-    app = await build(true);
-    const res = await request(app.getHttpServer())
-      .get(ROUTE)
-      .set('x-test-subject', NO_ROLE);
-    expect(res.status).toBe(403);
-    // Same registered code as (b), with RolesGuard's own message.
-    expect(res.body.error).toEqual({
-      ...envelopeIds(res.body.error),
-      code: 'OPERATION.NOT_PERMITTED',
-      message: 'No roles assigned to this user',
-      message_key: 'error.operation.not_permitted',
-      next_action: 'REQUEST_ACCESS',
-      user_key: 'errors.operation.not_permitted',
-      envelope_version: 1,
-      retryable: false,
-      retryability: 'never',
-      reconciliation: 'read_status_by_intent',
-      client_transition: 'unavailable',
-    });
-    expect(JSON.stringify(res.body)).not.toContain('saas.catalog');
-    expect(resolver.holdsOnPlatform).not.toHaveBeenCalled();
-    expect(offers.listForOperator).not.toHaveBeenCalled();
-  });
+  it.each([
+    ['(b): a school administrator', ADMIN],
+    ['(b2): a tenant user with no role row at all', NO_ROLE],
+  ])(
+    `${REQ} %s gets 403 from the grant read and no offer is read`,
+    async (_name, subject) => {
+      app = await build(true);
+      const res = await request(app.getHttpServer())
+        .get(ROUTE)
+        .set('x-test-subject', subject);
+      expect(res.status).toBe(403);
+      expect(res.body.error).toEqual(
+        expect.objectContaining({
+          code: 'LIFECYCLE.OPERATION.NOT_GRANTED',
+          details: { capability: 'saas.catalog.manage' },
+        }),
+      );
+      expect(resolver.holdsOnPlatform).not.toHaveBeenCalled();
+      expect(offers.listForOperator).not.toHaveBeenCalled();
+    },
+  );
 
   it(`${REQ} (c): no credential is refused 401 AUTH.SESSION.REQUIRED by the real SupabaseGuard`, async () => {
     process.env.SUPABASE_JWT_SECRET = 'commercial-offer-refusal-test-secret';

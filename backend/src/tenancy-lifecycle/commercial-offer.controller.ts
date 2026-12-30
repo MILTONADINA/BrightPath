@@ -22,8 +22,6 @@ import {
 } from '@nestjs/swagger';
 import { Request } from 'express';
 import { SupabaseGuard } from '../auth/supabase.guard';
-import { RolesGuard } from '../auth/roles.guard';
-import { Roles, UserRole } from '../auth/roles.decorator';
 import {
   TenancyLifecycleApproveOfferDto,
   TenancyLifecycleCreateOfferDto,
@@ -44,8 +42,10 @@ import {
   description: 'LIFECYCLE.OPERATION.NOT_GRANTED or LIFECYCLE.STEP_UP.REQUIRED',
 })
 @Controller('platform/commercial-offers')
-@UseGuards(SupabaseGuard, RolesGuard)
-@Roles(UserRole.PLATFORM_ADMIN)
+// No role door: a platform operator holds only a stored PLATFORM grant and no
+// user_roles row (feature 36 FR-032: never a role label). Every handler asks
+// the authority, which reads the grant and, for writes, the step-up.
+@UseGuards(SupabaseGuard)
 export class CommercialOfferController {
   constructor(
     private readonly authority: TenancyLifecycleAuthority,

@@ -765,7 +765,13 @@ export const TRIAGE_SIZE = 298;
 // BM-148 learner routes: six institution citations move line numbers only (same
 // 298 identities, classes and rationales). Review: merge-receipts/
 // verifier-learner-routes-a5358cfff1.json; supervisor ruling 2026-12-23, owner confirms before main.
-export const TRIAGE_SHA256 = '223d1fb503f28a2e9c3f1cb2615d39ccfe2e7ab7d063b0bab17535579f2d0660';
+// Ledger BM-217: four citations move to the line that holds the same query now
+// (same rows, classes and rationales; no predicate changed). Review:
+// merge-receipts/verifier-dev-ci-reds-d892096b43.json; supervisor ruling 2026-12-23,
+// owner confirms before main.
+// Integration 6: the digest of the joined rows (pull request 983's citation moves with BM-217's);
+// same rows, classes and size. Computed with parseBlindspotTriage.
+export const TRIAGE_SHA256 = '60b5d21db4739fed049867779c58fedfb8aef6cba703102434383dc8ee36ba52';
 const MIN_TRIAGE_REASON = 60;
 const TRIAGE_ROW = /^(TENANCY-00[123]\|[^|\n]+\|[^|\n]+\|[^|\n]+) \| ([A-Z_]+) \| (.+)$/;
 const TRIAGE_CITATION = /\b[\w./-]+\.(?:ts|tsx|dart|mjs):\d+\b/;

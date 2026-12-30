@@ -252,10 +252,7 @@ describe('FR-002 markable classes for a grant-only teacher', () => {
     const w = await world();
     seedLabel(w, 'teacher', SCHOOL_A);
     seedTeacherGrant(w);
-    expect(ids(await list(w, { impersonated: true }))).toEqual([
-      ...OWN,
-      'class-5-ended',
-    ]);
+    expect(ids(await list(w, { impersonated: true }))).toEqual(OWN);
   });
 
   it.each([
@@ -329,10 +326,9 @@ describe('FR-002 markable classes for a grant-only teacher', () => {
     const w = await world();
     seedLabel(w, 'teacher', SCHOOL_A);
     seedTeacherGrant(w);
-    // Unchanged: the role-row predicate, class by class. It does not read
-    // class_subjects.effective_to, so the ended assignment is still listed here
-    // (the grant path does not list it).
-    expect(ids(await list(w))).toEqual([...OWN, 'class-5-ended']);
+    // The role-row predicate, class by class. It admits no ended subject
+    // assignment, as the grant path admits none.
+    expect(ids(await list(w))).toEqual(OWN);
     expect(w.db.class_subjects.findFirst).toHaveBeenCalled();
   });
 

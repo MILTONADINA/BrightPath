@@ -11,13 +11,13 @@
     "docs/security/inventories/portal-release-calls.allow.json"
   ],
   "enabled_requirement_count": 55,
-  "catalogue_entry_count": 219,
+  "catalogue_entry_count": 220,
   "counts": {
     "OK": 89,
-    "UNCATALOGUED": 4504,
+    "UNCATALOGUED": 4505,
     "NOT-ENABLED": 621
   },
-  "failures": 5125,
+  "failures": 5126,
   "screens": [
     {
       "route": "/teacher/home",
@@ -792,7 +792,7 @@
         "BP-GRADE-WITHDRAW-001"
       ],
       "reason": "List A rows 20,29-35: staff academic publication; no learner audience, appeals or report-card generation implied.",
-      "call_sites": 22
+      "call_sites": 23
     },
     {
       "route": "/academic/assessment-definitions",
@@ -10991,15 +10991,15 @@
       "requirement_id": "BP-ASSESSMENT-POLICY-001",
       "enabled_in_profile": true,
       "verdict": "OK",
-      "location": "apps/portal/src/lib/api/academic-publication/policy.ts:31",
+      "location": "apps/portal/src/lib/api/academic-publication/policy.ts:35",
       "column": 26,
       "source_path": "/academic-publication/policy/current",
       "expression": "backendApi.get<CurrentPublicationPolicy>('/academic-publication/policy/current')",
       "import_chain": [
         "apps/portal/src/routes/shared.routes.imports.ts:98",
         "apps/portal/src/pages/academic/AssessmentPolicyManager.tsx:290",
-        "apps/portal/src/components/academic-publication-policy/PublicationPolicySection.tsx:12",
-        "apps/portal/src/lib/api/academic-publication/policy.ts:30"
+        "apps/portal/src/components/academic-publication-policy/PublicationPolicySection.tsx:14",
+        "apps/portal/src/lib/api/academic-publication/policy.ts:34"
       ],
       "allowlist_reason": null
     },
@@ -11012,15 +11012,36 @@
       "requirement_id": null,
       "enabled_in_profile": false,
       "verdict": "UNCATALOGUED",
-      "location": "apps/portal/src/lib/api/academic-publication/policy.ts:35",
+      "location": "apps/portal/src/lib/api/academic-publication/policy.ts:39",
+      "column": 26,
+      "source_path": "{*}",
+      "expression": "backendApi.get<PendingPublicationPolicy>(",
+      "import_chain": [
+        "apps/portal/src/routes/shared.routes.imports.ts:98",
+        "apps/portal/src/pages/academic/AssessmentPolicyManager.tsx:290",
+        "apps/portal/src/components/academic-publication-policy/PublicationPolicySection.tsx:14",
+        "apps/portal/src/lib/api/academic-publication/policy.ts:38"
+      ],
+      "allowlist_reason": null
+    },
+    {
+      "screen": "AssessmentPolicyManager",
+      "route": "/academic/assessment-policies",
+      "operation": "(no generated operation)",
+      "binding": "GET :dynamic",
+      "catalogue_id": null,
+      "requirement_id": null,
+      "enabled_in_profile": false,
+      "verdict": "UNCATALOGUED",
+      "location": "apps/portal/src/lib/api/academic-publication/policy.ts:45",
       "column": 26,
       "source_path": "{*}",
       "expression": "backendApi.get<PublicationPolicyBody>(",
       "import_chain": [
         "apps/portal/src/routes/shared.routes.imports.ts:98",
         "apps/portal/src/pages/academic/AssessmentPolicyManager.tsx:290",
-        "apps/portal/src/components/academic-publication-policy/PublicationPolicySection.tsx:12",
-        "apps/portal/src/lib/api/academic-publication/policy.ts:34"
+        "apps/portal/src/components/academic-publication-policy/PublicationPolicySection.tsx:14",
+        "apps/portal/src/lib/api/academic-publication/policy.ts:44"
       ],
       "allowlist_reason": null
     },
@@ -11033,15 +11054,15 @@
       "requirement_id": null,
       "enabled_in_profile": false,
       "verdict": "UNCATALOGUED",
-      "location": "apps/portal/src/lib/api/academic-publication/policy.ts:50",
+      "location": "apps/portal/src/lib/api/academic-publication/policy.ts:60",
       "column": 26,
       "source_path": "{*}",
       "expression": "backendApi.post<PublicationPolicy>(",
       "import_chain": [
         "apps/portal/src/routes/shared.routes.imports.ts:98",
         "apps/portal/src/pages/academic/AssessmentPolicyManager.tsx:290",
-        "apps/portal/src/components/academic-publication-policy/PublicationPolicySection.tsx:12",
-        "apps/portal/src/lib/api/academic-publication/policy.ts:49"
+        "apps/portal/src/components/academic-publication-policy/PublicationPolicySection.tsx:14",
+        "apps/portal/src/lib/api/academic-publication/policy.ts:59"
       ],
       "allowlist_reason": null
     },
@@ -11054,15 +11075,15 @@
       "requirement_id": null,
       "enabled_in_profile": false,
       "verdict": "UNCATALOGUED",
-      "location": "apps/portal/src/lib/api/academic-publication/policy.ts:57",
+      "location": "apps/portal/src/lib/api/academic-publication/policy.ts:67",
       "column": 26,
       "source_path": "{*}",
       "expression": "backendApi.post<PublicationPolicy>(",
       "import_chain": [
         "apps/portal/src/routes/shared.routes.imports.ts:98",
         "apps/portal/src/pages/academic/AssessmentPolicyManager.tsx:290",
-        "apps/portal/src/components/academic-publication-policy/PublicationPolicySection.tsx:12",
-        "apps/portal/src/lib/api/academic-publication/policy.ts:56"
+        "apps/portal/src/components/academic-publication-policy/PublicationPolicySection.tsx:14",
+        "apps/portal/src/lib/api/academic-publication/policy.ts:66"
       ],
       "allowlist_reason": null
     },

@@ -1,0 +1,110 @@
+{
+  "verdict": "DONE",
+  "item": "BM-252",
+  "base": "fix/bm246-sync-delete-exact-version-20261229 @ fd152f1f49; origin/dev not merged (compared at 9552fc3fe6)",
+  "cause": "Both generic replay sites sent DELETE /sync/record/<table>/<id> with no query, so the stored base never reached the server, which (BM-246) refuses such a delete.",
+  "changed": [
+    "apps/flutter/lib/core/offline/sync_operation_base_query.dart (new): query carrying the stored _base_updated_at",
+    "apps/flutter/lib/offline/legacy_replay_gate.dart (the live replay path) and apps/flutter/lib/core/offline/sync_record_dispatch.dart (no caller today): both send it",
+    "sync_operation.dart (part line) and sync_queue.dart (export) so both sites see it",
+    "features/feature-57-api-sync.md FR-032: one sentence for the native app; no new id"
+  ],
+  "spec_map": [
+    {
+      "criterion": "AC1 the delete carries the stored version",
+      "clause": "FR-032",
+      "test": "sync_delete_base_version_test.dart: a delete carries the stored base version",
+      "red": "Expected: {'_base_updated_at': '2026-07-31T08:02:00.000Z'} Actual: {}",
+      "green": "00:00 +3: All tests passed!",
+      "code": "apps/flutter/lib/core/offline/sync_operation_base_query.dart"
+    },
+    {
+      "criterion": "AC2 a refused delete lands in conflict and the queued row is kept",
+      "clause": "FR-032",
+      "test": "sync_delete_base_version_test.dart: a refused delete is held as a conflict and its row is kept",
+      "red": "Expected: {'_base_updated_at': '2026-07-31T08:01:00.000Z'} Actual: {}",
+      "green": "00:00 +3: All tests passed!",
+      "code": "existing 409 handling in sync_dio_failure_helper.dart, unchanged"
+    },
+    {
+      "criterion": "AC3 a row stored with no base is held, and keep mine sends the server's version",
+      "clause": "FR-032",
+      "test": "sync_delete_base_version_test.dart: a delete queued with no base is held, then keep mine sends the version the server named",
+      "red": "Expected: {'_base_updated_at': '2026-07-31T08:02:00.000Z'} Actual: {}",
+      "green": "00:00 +3: All tests passed!",
+      "code": "existing conflict_resolution_keep_mine.dart, unchanged"
+    }
+  ],
+  "test_limits": "The new tests drive the real SyncService and SyncQueueManager with a fake server over the test queue store (not the Drift store), with legacy replay enabled by the test stand-in; no release profile enables it.",
+  "design_choices": [
+    "'Local row kept' means the queued operation record; the app has no separate cached entity row for a generic delete to remove.",
+    "Both call sites keep their literal api.delete path and line, so the generated Flutter release-call census stays byte-identical."
+  ],
+  "findings": [
+    "No native delete kind is in the closed offline catalogue: the Drift queue store refuses to persist a generic delete (OfflineRecordNotAllowlisted) and the legacy migration rejects one, and no lib code builds one. The fix therefore covers the replay path; a production build cannot reach it today. No generated file needed to change."
+  ],
+  "questions": [
+    "QUESTION: should a generic delete become a catalogued offline record kind, and for which tables? Default taken: no, because it widens what a device may queue."
+  ],
+  "commands": [
+    {
+      "command": "flutter test (whole suite, Flutter 3.50.1)",
+      "last_line": "10:13 +5250 -3: Some tests failed."
+    },
+    {
+      "command": "flutter analyze",
+      "last_line": "No issues found!"
+    },
+    {
+      "command": "jest, the 13 backend sync/offline suites that read feature specs",
+      "last_line": "Test Suites: 13 passed, 13 total; Tests: 221 passed, 221 total"
+    },
+    {
+      "command": "node --test check-third-party-source-text, check-masterpiece-lifecycle, library--library-offline-boundary",
+      "last_line": "# pass 56 / # fail 0"
+    },
+    {
+      "command": "node scripts/check-flutter-release-calls.mjs --check",
+      "last_line": "Flutter call census: 89 operations; 13 catalogued; 76 uncatalogued (remain refused)"
+    },
+    {
+      "command": "python3 scripts/code-quality-subgates.py unbounded-queries",
+      "last_line": "PASS: 8511 backend files, 1749 findMany calls, zero unbounded"
+    },
+    {
+      "command": "python3 scripts/code-quality-subgates.py god-files",
+      "last_line": "PASS: 8327 source files scanned with four per-tree floors"
+    }
+  ],
+  "reds_left": [
+    {
+      "test": "local_store_plaintext_purge_test.dart: a purge that cannot delete the plaintext file blocks admission",
+      "whose": "also red on origin/dev here",
+      "cause": "likely the container runs as root, so the delete cannot be made to fail (not proven)",
+      "merge": "none"
+    },
+    {
+      "test": "sync_queue_sqlite_lock_test.dart: SQLite serializes queue mutations across independent engine connections",
+      "whose": "also red on origin/dev here",
+      "cause": "SqliteException(5) database is locked in this container",
+      "merge": "none"
+    },
+    {
+      "test": "conflict_exit_test.dart: a row handled elsewhere while the warning is open is left alone",
+      "whose": "the base branch: red on untouched fd152f1f49, green on origin/dev",
+      "cause": "the base predates dev's fix of this test (21cd947c4c, f480cd944e)",
+      "merge": "goes green when dev is joined"
+    }
+  ],
+  "changed_assertions": [],
+  "commits": [
+    "3b7c0048ae",
+    "7d58401fef",
+    "5cc642831d"
+  ],
+  "owner_must_add": [],
+  "not_done": [
+    "Gate sections 36, 43 and 44 and a dev merge: left to the join step.",
+    "No device or emulator run."
+  ]
+}

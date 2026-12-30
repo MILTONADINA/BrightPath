@@ -1,11 +1,13 @@
 import {
   Body,
   Controller,
+  Get,
   HttpCode,
   Param,
   ParseUUIDPipe,
   Patch,
   Post,
+  Query,
   Req,
   UseGuards,
 } from '@nestjs/common';
@@ -21,6 +23,11 @@ import { SupabaseGuard } from '../auth/supabase.guard';
 import { ProjectResponseOnto } from '../common/validation/response-projection';
 import { accommodationActor } from './tertiary-accommodation.actor';
 import {
+  AllocationOptionsDto,
+  HostelPageDto,
+} from './dto/tertiary-accommodation-options.dto';
+import {
+  AccommodationPageQueryDto,
   AmendHostelDto,
   CreateHostelDto,
 } from './dto/tertiary-accommodation.dto';
@@ -29,6 +36,7 @@ import {
   RequiresAccommodationCapability,
   TertiaryAccommodationGuard,
 } from './tertiary-accommodation.guard';
+import { TertiaryAccommodationOptionsService } from './tertiary-accommodation-options.service';
 import { TertiaryHostelsService } from './tertiary-hostels.service';
 
 /** Feature 06 FR-014 (J088): hostel lifecycle. */
@@ -37,7 +45,40 @@ import { TertiaryHostelsService } from './tertiary-hostels.service';
 @Controller('tertiary/hostels')
 @UseGuards(SupabaseGuard, TertiaryAccommodationGuard)
 export class TertiaryHostelsController {
-  constructor(private readonly hostels: TertiaryHostelsService) {}
+  constructor(
+    private readonly hostels: TertiaryHostelsService,
+    private readonly options: TertiaryAccommodationOptionsService,
+  ) {}
+
+  @Get()
+  @RequiresAccommodationCapability('tertiary.hostel.view')
+  @ProjectResponseOnto(HostelPageDto)
+  @ApiOperation({ summary: 'List hostels in scope (cursor, max 100)' })
+  @ApiResponse({ status: 200, type: HostelPageDto })
+  list(
+    @Query() query: AccommodationPageQueryDto,
+    @Req() req: RoleScopedRequest,
+  ) {
+    return this.options.hostels(accommodationActor(req), query);
+  }
+
+  @Get(':hostelId/allocation-options')
+  @RequiresAccommodationCapability('tertiary.hostel.allocate')
+  @ProjectResponseOnto(AllocationOptionsDto)
+  @ApiOperation({ summary: 'Semesters and learners an allocation can name' })
+  @ApiResponse({ status: 200, type: AllocationOptionsDto })
+  @ApiResponse({ status: 404, description: 'Hostel not found in scope' })
+  allocationOptions(
+    @Param('hostelId', ParseUUIDPipe) hostelId: string,
+    @Query() query: AccommodationPageQueryDto,
+    @Req() req: RoleScopedRequest,
+  ) {
+    return this.options.allocationOptions(
+      accommodationActor(req),
+      hostelId,
+      query,
+    );
+  }
 
   @Post()
   @HttpCode(201)

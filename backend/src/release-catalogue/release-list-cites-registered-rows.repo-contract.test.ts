@@ -751,6 +751,22 @@ const PENDING_REGISTRATION = [
     binding: 'POST /api/v1/tertiary/attendance/biometrics/matches',
     ledger: 'BM-242',
   },
+  // PENDING REGISTRATION: the two accommodation picker reads (J088, J104).
+  // Reason: no registered id covers them; the routes stay disabled. Ledger
+  // BM-242. Review: docs/evidence/cloud-reports/b1229-b3-drafting-grants-report.json
+  // supervisor ruling 2026-12-23, owner confirms before main
+  {
+    operation: 'tertiary.hostel.list',
+    requirement: 'BP-TERTIARY-HOSTEL-READ-001',
+    binding: 'GET /api/v1/tertiary/hostels',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'tertiary.hostel_allocation.options',
+    requirement: 'BP-TERTIARY-HOSTEL-READ-001',
+    binding: 'GET /api/v1/tertiary/hostels/:hostelId/allocation-options',
+    ledger: 'BM-242',
+  },
 ] as const;
 
 const product = (path: string): string =>

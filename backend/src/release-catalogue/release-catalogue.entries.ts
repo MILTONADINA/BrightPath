@@ -7072,6 +7072,34 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
     resourceScope: 'one hostel code in one granted school',
     projection: 'hostel identity, state and totals',
   }),
+  // PENDING REGISTRATION (ledger BM-242): its own requirement, on no release list.
+  {
+    ...tertiaryAccommodationEntry({
+      id: 'tertiary.hostel.list',
+      binding: 'GET /api/v1/tertiary/hostels',
+      effect: 'NONE',
+      purpose: 'read the hostels of the granted schools',
+      resourceScope:
+        'the granted schools of the caller tenant; at most 100 hostels per page',
+      projection: 'hostel identity, state and totals',
+    }),
+    requirement_id: 'BP-TERTIARY-HOSTEL-READ-001',
+    acceptance_ids: ['BP-TERTIARY-HOSTEL-READ-AC-001'],
+  },
+  // PENDING REGISTRATION (ledger BM-242): its own requirement, on no release list.
+  {
+    ...tertiaryAccommodationEntry({
+      id: 'tertiary.hostel_allocation.options',
+      binding: 'GET /api/v1/tertiary/hostels/:hostelId/allocation-options',
+      effect: 'NONE',
+      purpose: 'read the semesters and learners an allocation can name',
+      resourceScope:
+        'one hostel of a granted school; at most 100 learners per page',
+      projection: 'semester names and dates; enrolment id, registration number and learner name',
+    }),
+    requirement_id: 'BP-TERTIARY-HOSTEL-READ-001',
+    acceptance_ids: ['BP-TERTIARY-HOSTEL-READ-AC-001'],
+  },
   tertiaryAccommodationEntry({
     id: 'tertiary.hostel.amend',
     binding: 'PATCH /api/v1/tertiary/hostels/:hostelId',

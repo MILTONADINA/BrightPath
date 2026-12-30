@@ -5150,6 +5150,21 @@ export const API_OPERATIONS = {
     path: '/api/v1/communication/evidence-holds/{id}/snapshot',
     tags: ['Communication'],
   },
+  EvidenceHoldsController_draft: {
+    method: 'POST',
+    path: '/api/v1/evidence-holds/drafts',
+    tags: ['Evidence Holds'],
+  },
+  EvidenceHoldsController_list: {
+    method: 'GET',
+    path: '/api/v1/evidence-holds',
+    tags: ['Evidence Holds'],
+  },
+  EvidenceHoldsController_publish: {
+    method: 'POST',
+    path: '/api/v1/evidence-holds/drafts/{draftId}/publication',
+    tags: ['Evidence Holds'],
+  },
   ExamTimetableSlotsController_createSlot: {
     method: 'POST',
     path: '/api/v1/exams/timetable/slots',
@@ -7995,10 +8010,40 @@ export const API_OPERATIONS = {
     path: '/api/v1/queues/jobs/{jobId}/result',
     tags: ['Queues'],
   },
+  JobRetentionPoliciesController_draft: {
+    method: 'POST',
+    path: '/api/v1/job-retention-policies/drafts',
+    tags: ['Job Retention Policies'],
+  },
+  JobRetentionPoliciesController_list: {
+    method: 'GET',
+    path: '/api/v1/job-retention-policies',
+    tags: ['Job Retention Policies'],
+  },
+  JobRetentionPoliciesController_publish: {
+    method: 'POST',
+    path: '/api/v1/job-retention-policies/drafts/{draftId}/publication',
+    tags: ['Job Retention Policies'],
+  },
   KcseAnalyticsController_getYear: {
     method: 'GET',
     path: '/api/v1/analytics/kcse/{year}',
     tags: ['Analytics'],
+  },
+  KcseResultsController_draft: {
+    method: 'POST',
+    path: '/api/v1/kcse-results/drafts',
+    tags: ['National Exam Results'],
+  },
+  KcseResultsController_list: {
+    method: 'GET',
+    path: '/api/v1/kcse-results',
+    tags: ['National Exam Results'],
+  },
+  KcseResultsController_publish: {
+    method: 'POST',
+    path: '/api/v1/kcse-results/drafts/{draftId}/publication',
+    tags: ['National Exam Results'],
   },
   LabController_createEquipment: {
     method: 'POST',
@@ -8845,6 +8890,66 @@ export const API_OPERATIONS = {
     path: '/api/v1/platform/tenants/{tenantId}/lifecycle',
     tags: ['Tenancy Lifecycle'],
   },
+  LmsAccessController_decideAccommodation: {
+    method: 'POST',
+    path: '/api/v1/lms/access/accommodation-decisions',
+    tags: ['LMS Access'],
+  },
+  LmsAccessController_decideGuardian: {
+    method: 'POST',
+    path: '/api/v1/lms/access/guardian-decisions',
+    tags: ['LMS Access'],
+  },
+  LmsAccessController_guardianAccess: {
+    method: 'GET',
+    path: '/api/v1/lms/access/guardian-access',
+    tags: ['LMS Access'],
+  },
+  LmsAccessController_publishPolicy: {
+    method: 'POST',
+    path: '/api/v1/lms/access/policies',
+    tags: ['LMS Access'],
+  },
+  LmsAccessDecisionReadsController_accommodationHistory: {
+    method: 'GET',
+    path: '/api/v1/lms/access/students/{studentId}/accommodation-decisions/versions',
+    tags: ['LMS Access'],
+  },
+  LmsAccessDecisionReadsController_accommodationVersion: {
+    method: 'GET',
+    path: '/api/v1/lms/access/students/{studentId}/accommodation-decisions/versions/{version}',
+    tags: ['LMS Access'],
+  },
+  LmsAccessDecisionReadsController_currentAccommodation: {
+    method: 'GET',
+    path: '/api/v1/lms/access/students/{studentId}/accommodation-decisions/current',
+    tags: ['LMS Access'],
+  },
+  LmsAccessDecisionReadsController_guardianDecision: {
+    method: 'GET',
+    path: '/api/v1/lms/access/guardian-decisions/{id}',
+    tags: ['LMS Access'],
+  },
+  LmsAccessDecisionReadsController_guardianHistory: {
+    method: 'GET',
+    path: '/api/v1/lms/access/guardian-decisions',
+    tags: ['LMS Access'],
+  },
+  LmsAccessPolicyReadsController_current: {
+    method: 'GET',
+    path: '/api/v1/lms/access/policies/{family}/current',
+    tags: ['LMS Access'],
+  },
+  LmsAccessPolicyReadsController_history: {
+    method: 'GET',
+    path: '/api/v1/lms/access/policies/{family}/versions',
+    tags: ['LMS Access'],
+  },
+  LmsAccessPolicyReadsController_version: {
+    method: 'GET',
+    path: '/api/v1/lms/access/policies/{family}/versions/{version}',
+    tags: ['LMS Access'],
+  },
   LmsAssignmentAuditController_decide: {
     method: 'POST',
     path: '/api/v1/lms/assignments/{id}/lateness/{factId}/consequence',
@@ -8945,6 +9050,21 @@ export const API_OPERATIONS = {
     path: '/api/v1/lms/assignments/{id}',
     tags: ['LMS'],
   },
+  LmsCompletionReadsController_current: {
+    method: 'GET',
+    path: '/api/v1/lms/evidence/completion/current',
+    tags: ['LMS Evidence'],
+  },
+  LmsCompletionReadsController_history: {
+    method: 'GET',
+    path: '/api/v1/lms/evidence/completion/versions',
+    tags: ['LMS Evidence'],
+  },
+  LmsCompletionReadsController_version: {
+    method: 'GET',
+    path: '/api/v1/lms/evidence/completion/versions/{version}',
+    tags: ['LMS Evidence'],
+  },
   LmsContentConfigController_capabilities: {
     method: 'GET',
     path: '/api/v1/lms/capabilities',
@@ -9000,6 +9120,21 @@ export const API_OPERATIONS = {
     path: '/api/v1/lms/topics/{id}/reopen',
     tags: ['LMS Discussion'],
   },
+  LmsDiscussionReadsController_current: {
+    method: 'GET',
+    path: '/api/v1/lms/evidence/discussion-policies/current',
+    tags: ['LMS Evidence'],
+  },
+  LmsDiscussionReadsController_history: {
+    method: 'GET',
+    path: '/api/v1/lms/evidence/discussion-policies/versions',
+    tags: ['LMS Evidence'],
+  },
+  LmsDiscussionReadsController_version: {
+    method: 'GET',
+    path: '/api/v1/lms/evidence/discussion-policies/versions/{version}',
+    tags: ['LMS Evidence'],
+  },
   LmsDiscussionThreadController_correct: {
     method: 'POST',
     path: '/api/v1/lms/contributions/{id}/correct',
@@ -9044,6 +9179,21 @@ export const API_OPERATIONS = {
     method: 'POST',
     path: '/api/v1/lms/contributions/{id}/report',
     tags: ['LMS Discussion'],
+  },
+  LmsEvidenceController_publishDiscussionPolicy: {
+    method: 'POST',
+    path: '/api/v1/lms/evidence/discussion-policies',
+    tags: ['LMS Evidence'],
+  },
+  LmsEvidenceController_recordCompletion: {
+    method: 'POST',
+    path: '/api/v1/lms/evidence/completion',
+    tags: ['LMS Evidence'],
+  },
+  LmsEvidenceController_recordRepresentation: {
+    method: 'POST',
+    path: '/api/v1/lms/evidence/media-representations',
+    tags: ['LMS Evidence'],
   },
   LmsForumLifecycleController_create: {
     method: 'POST',
@@ -9130,6 +9280,66 @@ export const API_OPERATIONS = {
     path: '/api/v1/lms/forums/{forumId}/posts',
     tags: ['LMS'],
   },
+  LmsGovernanceController_current: {
+    method: 'GET',
+    path: '/api/v1/lms/governance/{family}/current',
+    tags: ['LMS Governance'],
+  },
+  LmsGovernanceController_history: {
+    method: 'GET',
+    path: '/api/v1/lms/governance/{family}/versions',
+    tags: ['LMS Governance'],
+  },
+  LmsGovernanceController_publish: {
+    method: 'POST',
+    path: '/api/v1/lms/governance/{family}/versions',
+    tags: ['LMS Governance'],
+  },
+  LmsGovernanceController_version: {
+    method: 'GET',
+    path: '/api/v1/lms/governance/{family}/versions/{version}',
+    tags: ['LMS Governance'],
+  },
+  LmsGovernedRecordsController_draftHold: {
+    method: 'POST',
+    path: '/api/v1/lms/governed/discussion-holds/drafts',
+    tags: ['LMS Governed Records'],
+  },
+  LmsGovernedRecordsController_draftPlan: {
+    method: 'POST',
+    path: '/api/v1/lms/governed/discussion-retention/drafts',
+    tags: ['LMS Governed Records'],
+  },
+  LmsGovernedRecordsController_draftProof: {
+    method: 'POST',
+    path: '/api/v1/lms/governed/offline-quiz-proofs/drafts',
+    tags: ['LMS Governed Records'],
+  },
+  LmsGovernedRecordsController_publish: {
+    method: 'POST',
+    path: '/api/v1/lms/governed/{family}/drafts/{draftId}/publication',
+    tags: ['LMS Governed Records'],
+  },
+  LmsGovernedRecordsReadsController_current: {
+    method: 'GET',
+    path: '/api/v1/lms/governed/{family}/chains/{chainId}/current',
+    tags: ['LMS Governed Records'],
+  },
+  LmsGovernedRecordsReadsController_draft: {
+    method: 'GET',
+    path: '/api/v1/lms/governed/{family}/drafts/{draftId}',
+    tags: ['LMS Governed Records'],
+  },
+  LmsGovernedRecordsReadsController_history: {
+    method: 'GET',
+    path: '/api/v1/lms/governed/{family}/chains/{chainId}/versions',
+    tags: ['LMS Governed Records'],
+  },
+  LmsGovernedRecordsReadsController_version: {
+    method: 'GET',
+    path: '/api/v1/lms/governed/{family}/chains/{chainId}/versions/{version}',
+    tags: ['LMS Governed Records'],
+  },
   LmsMaterialContentController_read: {
     method: 'GET',
     path: '/api/v1/lms/materials/{id}/content',
@@ -9184,6 +9394,21 @@ export const API_OPERATIONS = {
     method: 'GET',
     path: '/api/v1/lms/materials/{id}/download',
     tags: ['LMS'],
+  },
+  LmsMediaReadsController_current: {
+    method: 'GET',
+    path: '/api/v1/lms/evidence/media-representations/current',
+    tags: ['LMS Evidence'],
+  },
+  LmsMediaReadsController_history: {
+    method: 'GET',
+    path: '/api/v1/lms/evidence/media-representations/versions',
+    tags: ['LMS Evidence'],
+  },
+  LmsMediaReadsController_version: {
+    method: 'GET',
+    path: '/api/v1/lms/evidence/media-representations/versions/{version}',
+    tags: ['LMS Evidence'],
   },
   LmsOfflineClaimsController_claims: {
     method: 'GET',
@@ -10229,6 +10454,21 @@ export const API_OPERATIONS = {
     method: 'GET',
     path: '/api/v1/onboarding/validation',
     tags: ['Onboarding'],
+  },
+  OperationCatalogueEntriesController_draft: {
+    method: 'POST',
+    path: '/api/v1/operation-catalogue-entries/drafts',
+    tags: ['Operation Catalogue Entries'],
+  },
+  OperationCatalogueEntriesController_list: {
+    method: 'GET',
+    path: '/api/v1/operation-catalogue-entries',
+    tags: ['Operation Catalogue Entries'],
+  },
+  OperationCatalogueEntriesController_publish: {
+    method: 'POST',
+    path: '/api/v1/operation-catalogue-entries/drafts/{draftId}/publication',
+    tags: ['Operation Catalogue Entries'],
   },
   OperatorDraftsController_draftManifest: {
     method: 'POST',
@@ -11701,6 +11941,21 @@ export const API_OPERATIONS = {
       'x-brightpath-effect': 'NONE',
       'x-brightpath-operation': 'PROGRESSION_POLICY_READ',
     },
+  },
+  ProviderCallbackAccountsController_draft: {
+    method: 'POST',
+    path: '/api/v1/provider-callback-accounts/drafts',
+    tags: ['Provider Callback Accounts'],
+  },
+  ProviderCallbackAccountsController_list: {
+    method: 'GET',
+    path: '/api/v1/provider-callback-accounts',
+    tags: ['Provider Callback Accounts'],
+  },
+  ProviderCallbackAccountsController_publish: {
+    method: 'POST',
+    path: '/api/v1/provider-callback-accounts/drafts/{draftId}/publication',
+    tags: ['Provider Callback Accounts'],
   },
   ProviderCallbackController_receive: {
     method: 'POST',
@@ -14356,6 +14611,21 @@ export const API_OPERATIONS = {
     path: '/api/v1/tertiary/award-classifications',
     tags: ['Tertiary'],
   },
+  TertiaryCapabilityGrantsController_grant: {
+    method: 'POST',
+    path: '/api/v1/tertiary/attendance/capability-grants',
+    tags: ['Tertiary attendance decisions'],
+  },
+  TertiaryCapabilityGrantsController_list: {
+    method: 'GET',
+    path: '/api/v1/tertiary/attendance/capability-grants',
+    tags: ['Tertiary attendance decisions'],
+  },
+  TertiaryCapabilityGrantsController_revoke: {
+    method: 'POST',
+    path: '/api/v1/tertiary/attendance/capability-grants/{grantId}/revocation',
+    tags: ['Tertiary attendance decisions'],
+  },
   TertiaryCataloguePublicationController_publish: {
     method: 'POST',
     path: '/api/v1/tertiary/catalogue-publications',
@@ -14420,6 +14690,11 @@ export const API_OPERATIONS = {
     method: 'GET',
     path: '/api/v1/tertiary/learners/{learnerRef}/programme-status',
     tags: ['Tertiary'],
+  },
+  TertiaryEngagementComputeController_compute: {
+    method: 'POST',
+    path: '/api/v1/tertiary/analytics/engagement/computations',
+    tags: ['Tertiary attendance decisions'],
   },
   TertiaryEnrolmentController_allocate: {
     method: 'POST',
@@ -14516,6 +14791,11 @@ export const API_OPERATIONS = {
     path: '/api/v1/tertiary/hostels/{hostelId}/rooms/{roomId}/reopen',
     tags: ['Tertiary Accommodation'],
   },
+  TertiaryHostelsController_allocationOptions: {
+    method: 'GET',
+    path: '/api/v1/tertiary/hostels/{hostelId}/allocation-options',
+    tags: ['Tertiary Accommodation'],
+  },
   TertiaryHostelsController_amend: {
     method: 'PATCH',
     path: '/api/v1/tertiary/hostels/{hostelId}',
@@ -14523,6 +14803,11 @@ export const API_OPERATIONS = {
   },
   TertiaryHostelsController_create: {
     method: 'POST',
+    path: '/api/v1/tertiary/hostels',
+    tags: ['Tertiary Accommodation'],
+  },
+  TertiaryHostelsController_list: {
+    method: 'GET',
     path: '/api/v1/tertiary/hostels',
     tags: ['Tertiary Accommodation'],
   },
@@ -14590,6 +14875,21 @@ export const API_OPERATIONS = {
     method: 'POST',
     path: '/api/v1/tertiary/policies',
     tags: ['Tertiary'],
+  },
+  TertiaryPolicyRulesController_draft: {
+    method: 'POST',
+    path: '/api/v1/tertiary/attendance/policy-rules',
+    tags: ['Tertiary attendance decisions'],
+  },
+  TertiaryPolicyRulesController_list: {
+    method: 'GET',
+    path: '/api/v1/tertiary/attendance/policy-rules',
+    tags: ['Tertiary attendance decisions'],
+  },
+  TertiaryPolicyRulesController_publish: {
+    method: 'POST',
+    path: '/api/v1/tertiary/attendance/policy-rules/{ruleId}/publication',
+    tags: ['Tertiary attendance decisions'],
   },
   TertiaryPrerequisiteEvaluationController_evaluate: {
     method: 'POST',
@@ -16866,6 +17166,21 @@ export const API_OPERATIONS = {
     method: 'POST',
     path: '/api/v1/auth/web-session/mfa/verify',
     tags: ['Auth'],
+  },
+  WebhookRetentionPoliciesController_draft: {
+    method: 'POST',
+    path: '/api/v1/webhook-retention-policies/drafts',
+    tags: ['Webhook Retention Policies'],
+  },
+  WebhookRetentionPoliciesController_list: {
+    method: 'GET',
+    path: '/api/v1/webhook-retention-policies',
+    tags: ['Webhook Retention Policies'],
+  },
+  WebhookRetentionPoliciesController_publish: {
+    method: 'POST',
+    path: '/api/v1/webhook-retention-policies/drafts/{draftId}/publication',
+    tags: ['Webhook Retention Policies'],
   },
   WelfareRecordsController_create: {
     method: 'POST',

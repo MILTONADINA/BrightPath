@@ -8,7 +8,6 @@ import {
 } from '../../tenancy-lifecycle/testing/two-tenant.fixture';
 import { TertiaryAccommodationGuard } from '../../tertiary-accommodation/tertiary-accommodation.guard';
 import {
-  DenyAllTertiaryAccommodationGrants,
   TertiaryAccommodationGrants,
 } from '../../tertiary-accommodation/tertiary-accommodation.grants';
 import { routeContext } from '../testing/app-module-routes.spec-helper';
@@ -35,9 +34,9 @@ interface Held {
 }
 
 /**
- * The real TertiaryAccommodationGuard. The shipped grant source grants nothing
- * (OWNER-GRANT-001); the positive path binds a source holding exactly the
- * declared capability at A1 to that one port.
+ * The real TertiaryAccommodationGuard. A source with no stored grant admits
+ * nobody; the positive path binds a source holding exactly the declared
+ * capability at A1 to that one port.
  */
 export const proveAccommodation: Prover = async (route) => {
   requireGuard(route, SupabaseGuard);
@@ -80,7 +79,10 @@ export const proveAccommodation: Prover = async (route) => {
   const foreignTenant = await decide();
   held.splice(0, held.length, { tenant: TENANT_A, capability });
   const actual: Record<string, string> = {
-    productionGrants: await decide({}, new DenyAllTertiaryAccommodationGrants()),
+    productionGrants: await decide(
+      {},
+      { schoolsWith: () => Promise.resolve([]) },
+    ),
     positive: await decide(),
     foreignTenant,
   };

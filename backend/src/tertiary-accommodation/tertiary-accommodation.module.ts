@@ -5,9 +5,10 @@ import { TertiaryAccommodationChargeController } from './tertiary-accommodation-
 import { TertiaryAccommodationChargeService } from './tertiary-accommodation-charge.service';
 import { TertiaryAccommodationGuard } from './tertiary-accommodation.guard';
 import {
-  DenyAllTertiaryAccommodationGrants,
+  StoredTertiaryAccommodationGrants,
   TertiaryAccommodationGrants,
 } from './tertiary-accommodation.grants';
+import { TertiaryAccommodationOptionsService } from './tertiary-accommodation-options.service';
 import { TertiaryAllocationsService } from './tertiary-allocations.service';
 import { TertiaryHostelAllocationsController } from './tertiary-hostel-allocations.controller';
 import { TertiaryHostelRoomsController } from './tertiary-hostel-rooms.controller';
@@ -35,9 +36,10 @@ export const TERTIARY_ACCOMMODATION_CONTROLLERS = [
     TertiaryAccommodationGuard,
     {
       provide: TertiaryAccommodationGrants,
-      useClass: DenyAllTertiaryAccommodationGrants,
+      useClass: StoredTertiaryAccommodationGrants,
     },
     TertiaryHostelsService,
+    TertiaryAccommodationOptionsService,
     TertiaryHostelRoomsService,
     TertiaryAllocationsService,
     TertiaryResidencyService,

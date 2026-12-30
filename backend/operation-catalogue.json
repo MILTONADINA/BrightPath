@@ -1,7 +1,7 @@
 {
   "schema": "brightpath.operation-catalogue.v1",
-  "digest": "sha256:65beb0bb07d19f5db69148f86f8d1869ced1346f0ef3d0ddca56e44f77a44e4d",
-  "count": 3471,
+  "digest": "sha256:2d9681764cd809c9ff5c7ff5e8fb31855e693de02305533f27a72af3b4f5ed3c",
+  "count": 3473,
   "unclassified_count": 67,
   "operations": [
     {
@@ -20163,6 +20163,34 @@
       ],
       "public_marker": false,
       "source": "backend/src/tertiary-accommodation/tertiary-hostel-allocations.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/tertiary/hostels",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/tertiary/hostels",
+      "owning_module": "tertiary-accommodation",
+      "auth_class": "supabase-session",
+      "guards": [
+        "SupabaseGuard",
+        "TertiaryAccommodationGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/tertiary-accommodation/tertiary-hostels.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/tertiary/hostels/:hostelId/allocation-options",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/tertiary/hostels/:hostelId/allocation-options",
+      "owning_module": "tertiary-accommodation",
+      "auth_class": "supabase-session",
+      "guards": [
+        "SupabaseGuard",
+        "TertiaryAccommodationGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/tertiary-accommodation/tertiary-hostels.controller.ts"
     },
     {
       "id": "backend:GET /api/v1/tertiary/hostels/:hostelId/rooms",

@@ -1,11 +1,9 @@
 import { Injectable } from '@nestjs/common';
+import { schoolsHolding } from '../auth/role-grants/school-capability-schools.helper';
 import type { TertiaryAccommodationCapability } from '../common/capabilities/tertiary-accommodation.capabilities';
+import { PrismaService } from '../prisma/prisma.service';
 
-/**
- * In which leaf schools of the tenant does the principal hold the capability.
- * No grant source exists yet (OWNER-GRANT-001), so the bound implementation
- * answers none. A real source binds here; tests bind a granting double.
- */
+/** In which leaf schools of the tenant does the principal hold the capability. */
 export abstract class TertiaryAccommodationGrants {
   abstract schoolsWith(
     tenantId: string,
@@ -14,9 +12,24 @@ export abstract class TertiaryAccommodationGrants {
   ): Promise<string[]>;
 }
 
+/** Stored named school grants only (feature 30 FR-072); no role label. */
 @Injectable()
-export class DenyAllTertiaryAccommodationGrants extends TertiaryAccommodationGrants {
-  schoolsWith(): Promise<string[]> {
-    return Promise.resolve([]);
+export class StoredTertiaryAccommodationGrants extends TertiaryAccommodationGrants {
+  constructor(private readonly prisma: PrismaService) {
+    super();
+  }
+
+  schoolsWith(
+    tenantId: string,
+    principalId: string,
+    capability: TertiaryAccommodationCapability,
+  ): Promise<string[]> {
+    return schoolsHolding(
+      tenantId,
+      principalId,
+      capability,
+      new Date(),
+      this.prisma,
+    );
   }
 }

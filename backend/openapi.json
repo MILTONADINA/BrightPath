@@ -115806,6 +115806,82 @@
       }
     },
     "/api/v1/tertiary/hostels": {
+      "get": {
+        "operationId": "TertiaryHostelsController_list",
+        "parameters": [
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 50,
+              "type": "number"
+            }
+          },
+          {
+            "name": "after",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/HostelPageDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "List hostels in scope (cursor, max 100)",
+        "tags": [
+          "Tertiary Accommodation"
+        ]
+      },
       "post": {
         "operationId": "TertiaryHostelsController_create",
         "parameters": [],
@@ -115874,6 +115950,95 @@
           }
         ],
         "summary": "Create one hostel of a school",
+        "tags": [
+          "Tertiary Accommodation"
+        ]
+      }
+    },
+    "/api/v1/tertiary/hostels/{hostelId}/allocation-options": {
+      "get": {
+        "operationId": "TertiaryHostelsController_allocationOptions",
+        "parameters": [
+          {
+            "name": "hostelId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 50,
+              "type": "number"
+            }
+          },
+          {
+            "name": "after",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/AllocationOptionsDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Hostel not found in scope"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Semesters and learners an allocation can name",
         "tags": [
           "Tertiary Accommodation"
         ]
@@ -304912,40 +305077,6 @@
           "conflicting_submissions"
         ]
       },
-      "CreateHostelDto": {
-        "type": "object",
-        "properties": {
-          "organization_id": {
-            "type": "string",
-            "format": "uuid",
-            "description": "Leaf school of the hostel"
-          },
-          "hostel_code": {
-            "type": "string",
-            "maxLength": 50
-          },
-          "hostel_name": {
-            "type": "string",
-            "maxLength": 255
-          },
-          "hostel_type": {
-            "type": "string",
-            "maxLength": 50
-          },
-          "location": {
-            "type": "string",
-            "maxLength": 255
-          },
-          "mess_attached": {
-            "type": "boolean"
-          }
-        },
-        "required": [
-          "organization_id",
-          "hostel_code",
-          "hostel_name"
-        ]
-      },
       "HostelViewDto": {
         "type": "object",
         "properties": {
@@ -304993,6 +305124,166 @@
           "is_active",
           "total_rooms",
           "total_capacity"
+        ]
+      },
+      "AccommodationPageMetaDto": {
+        "type": "object",
+        "properties": {
+          "total": {
+            "type": "number"
+          },
+          "limit": {
+            "type": "number"
+          },
+          "hasMore": {
+            "type": "boolean"
+          },
+          "nextCursor": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "total",
+          "limit",
+          "hasMore",
+          "nextCursor"
+        ]
+      },
+      "HostelPageDto": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/HostelViewDto"
+            }
+          },
+          "meta": {
+            "$ref": "#/components/schemas/AccommodationPageMetaDto"
+          },
+          "pagination": {
+            "type": "string",
+            "enum": [
+              "LIVE_KEYSET"
+            ]
+          }
+        },
+        "required": [
+          "data",
+          "meta",
+          "pagination"
+        ]
+      },
+      "AllocationSemesterDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "semester_name": {
+            "type": "string"
+          },
+          "start_date": {
+            "type": "string",
+            "format": "date"
+          },
+          "end_date": {
+            "type": "string",
+            "format": "date"
+          }
+        },
+        "required": [
+          "id",
+          "semester_name",
+          "start_date",
+          "end_date"
+        ]
+      },
+      "AllocationLearnerDto": {
+        "type": "object",
+        "properties": {
+          "student_program_enrollment_id": {
+            "type": "string"
+          },
+          "registration_number": {
+            "type": "string"
+          },
+          "learner_name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "student_program_enrollment_id",
+          "registration_number",
+          "learner_name"
+        ]
+      },
+      "AllocationOptionsDto": {
+        "type": "object",
+        "properties": {
+          "semesters": {
+            "description": "The 50 newest semesters",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AllocationSemesterDto"
+            }
+          },
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AllocationLearnerDto"
+            }
+          },
+          "meta": {
+            "$ref": "#/components/schemas/AccommodationPageMetaDto"
+          },
+          "pagination": {
+            "type": "string",
+            "enum": [
+              "LIVE_KEYSET"
+            ]
+          }
+        },
+        "required": [
+          "semesters",
+          "data",
+          "meta",
+          "pagination"
+        ]
+      },
+      "CreateHostelDto": {
+        "type": "object",
+        "properties": {
+          "organization_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Leaf school of the hostel"
+          },
+          "hostel_code": {
+            "type": "string",
+            "maxLength": 50
+          },
+          "hostel_name": {
+            "type": "string",
+            "maxLength": 255
+          },
+          "hostel_type": {
+            "type": "string",
+            "maxLength": 50
+          },
+          "location": {
+            "type": "string",
+            "maxLength": 255
+          },
+          "mess_attached": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "organization_id",
+          "hostel_code",
+          "hostel_name"
         ]
       },
       "AmendHostelDto": {
@@ -305055,30 +305346,6 @@
           "block",
           "room_type",
           "is_available"
-        ]
-      },
-      "AccommodationPageMetaDto": {
-        "type": "object",
-        "properties": {
-          "total": {
-            "type": "number"
-          },
-          "limit": {
-            "type": "number"
-          },
-          "hasMore": {
-            "type": "boolean"
-          },
-          "nextCursor": {
-            "type": "string",
-            "nullable": true
-          }
-        },
-        "required": [
-          "total",
-          "limit",
-          "hasMore",
-          "nextCursor"
         ]
       },
       "HostelRoomPageDto": {

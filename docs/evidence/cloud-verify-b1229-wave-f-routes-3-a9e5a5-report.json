@@ -1,0 +1,52 @@
+{
+  "verdict": "ACCEPT",
+  "head": "a9e5a5f99b5c9b44ed70e8933ff48fe73ad6a122",
+  "head_note": "The base branch is at the pinned head. origin/dev is now f6c29506a5 and was not merged (brief). The head contains dev 608fe21afb.",
+  "summary": "The one HIGH or MEDIUM finding of the repaired verdict (ratchet [44] red) is closed and the repair report's claims that were re-run hold. ACCEPT covers the repair only: J147, J148 and J149 still have no grant-only admitting case (deferred under BM-220), so they are not finished under the six-point bar.",
+  "criteria": [
+    {
+      "item": "Repaired MEDIUM: ratchet [44] red on error-contract-wave-f.spec.ts",
+      "result": "CLOSED",
+      "evidence": "backend/src/common/errors/error-contract-wave-f.spec.ts:1 carries the CLASS marker. The spec enumerates source folders (:33-50) and asserts that each collected refusal code has a wire-contract row, which is a source census, not a text-only proof of an invokable behaviour (INV-VERIFY-024, PLATFORM_INVARIANTS_SPEC.md:14125). The named files at :27-30 and :40 are read only to collect codes. Both [44] selftests and scripts pass. git diff 608fe21afb..head shows no change under scripts/ or .github/."
+    },
+    {
+      "item": "Claim: spec tests",
+      "result": "CONFIRMED",
+      "evidence": "error-contract-wave-f.spec.ts 159/159; tertiary-lifecycle-chain.route.spec.ts 6/6; tertiary-engagement-compute.route.spec.ts 1/1."
+    },
+    {
+      "item": "Claim: type check, ratchets and required checks",
+      "result": "CONFIRMED",
+      "evidence": "Backend tsc exit 0; [36] 'PASS: 673 Flutter test files — 0 orphans'; [43] 'PASS'; both [44] 'PASS'; unbounded-queries 'PASS: 8664 backend files, 1776 findMany calls, zero unbounded'; god-files 'PASS: 8374 source files scanned with four per-tree floors'."
+    },
+    {
+      "item": "Claim: dev merges, commits and head",
+      "result": "CONFIRMED",
+      "evidence": "52d5d057c8 (dev 551def0f0a) and 295fa2b8dc (dev 608fe21afb) have empty remerge diffs. f3f5c79d41 adds one comment line. git diff 295fa2b8dc..head is docs/evidence/cloud-wave-f-route-tests-report.json only."
+    },
+    {
+      "item": "Tenant and school boundary; permission and sign-in checks against dev",
+      "result": "NO WEAKENING BY THE REPAIR; no crossing found in what was spot-checked",
+      "evidence": "The repair's own commits change one spec comment and the report. Spot check of the branch's modified (not added) product files against 608fe21afb: retention keeps tenant and organization predicates (backend/src/lms/lms-discussion-retention.service.ts:60-61); published KCSE rows pass the same organization scope filter as legacy rows (backend/src/analytics/kcse-analytics-scope.helper.ts:43-70); the purge row delete keeps tenant_id (backend/src/files/files-storage-gc.helper.ts). No file under backend/src/auth, common/guards or approver-grants differs. backend/src/app.module.ts:399 adds the wave f module; its routes and the rest of the wave f diff were not judged."
+    },
+    {
+      "item": "Admitting cases over the real route with access_grants only",
+      "result": "NOT MET, deferred by ruling; not claimed by the repair",
+      "evidence": "backend/src/attendance/tertiary-lifecycle-chain.route.spec.ts:278, :313 and :327 say they use label holders and are not the admitting case; :349-360 shows the grant-only refusal; :365 and :372 are it.failing. The grantee check still reads user_roles (backend/src/attendance/tertiary-grant-lifecycle.service.ts:70). The repair brief lead-b1229-repair-wave-f-route-tests-e6a74c.md carries the BM-220 text: retitle J149, do not rebind the grantee check."
+    }
+  ],
+  "findings": [],
+  "follow_ups": [
+    "J147, J148 and J149 need the staff admission declaration and the grantee rebind, then a grant-only admitting case, before they are finished (six-point bar, points 2 and 4).",
+    "RP-5 and RP-6 are it.failing, which accepts any failure; the rebind piece should confirm that both flip.",
+    "The earlier LOW finding (no other-tenant or other-school grant row seeded) is still open.",
+    "Join step: node scripts/check-release-catalogue.mjs exits 1 at this head: 'entries=281 failures=82 ... unmapped_new=6'. The failure lines were not compared with dev this time; the repair adds no route."
+  ],
+  "owner_questions": [],
+  "not_done": [
+    "origin/dev f6c29506a5 was not merged and nothing was run on a merged tree.",
+    "The rest of the wave f build (its routes, migrations and catalogue rows) was not judged.",
+    "The failure reasons of RP-5 and RP-6 were not re-probed; no temporary mutant was run.",
+    "Gate [72], the migration RLS, restore-note and wire-contract checks were not run; the repair adds no migration, route or money column."
+  ]
+}

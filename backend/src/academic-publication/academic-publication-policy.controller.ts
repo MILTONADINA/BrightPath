@@ -37,6 +37,7 @@ import { AcademicPublicationPolicyService } from './academic-publication-policy.
 import { AcademicPublicationPolicyDraftDto } from './dto/academic-publication-policy.dto';
 import {
   AcademicPublicationPolicyCurrentDto,
+  AcademicPublicationPolicyPendingDto,
   AcademicPublicationPolicyResponseDto,
   AcademicPublicationPolicyTemplateDto,
 } from './dto/academic-publication-policy-response.dto';
@@ -79,6 +80,18 @@ export class AcademicPublicationPolicyController {
   async template(@Req() req: AcademicPublicationRequest) {
     await admitAcademicPolicy(this.prisma, req);
     return this.policies.template();
+  }
+
+  @Get('drafts/pending')
+  @ApiOperation({
+    summary:
+      'Read the unsigned draft awaiting a second signer, or explicit null',
+  })
+  @ProjectedResponse(AcademicPublicationPolicyPendingDto)
+  async pending(@Req() req: AcademicPublicationRequest) {
+    return this.policies.pendingDraft(
+      await admitAcademicPolicy(this.prisma, req),
+    );
   }
 
   @Post('drafts')

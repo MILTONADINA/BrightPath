@@ -4,6 +4,10 @@ import { DomainException, ErrorCode } from '../common/errors';
 import { PrismaService } from '../prisma/prisma.service';
 import type { AcademicPolicyActor } from './academic-publication-policy-actor.helper';
 import { auditPolicy as audit } from './academic-publication-policy-audit.helper';
+import {
+  assertSecondPerson,
+  findPendingDraft,
+} from './academic-publication-policy-second-person.helper';
 import { runPolicyIntentOnce } from './academic-publication-policy-intent.helper';
 import { AcademicPublicationPolicyDraftDto } from './dto/academic-publication-policy.dto';
 
@@ -52,6 +56,11 @@ export class AcademicPublicationPolicyService {
     return { policy };
   }
 
+  /** PPS-4: the draft awaiting a second person's signature, or null. */
+  pendingDraft(actor: AcademicPolicyActor) {
+    return findPendingDraft(this.prisma, actor);
+  }
+
   /** D3/LB-07: prefill only. Never persists or signs a school policy. */
   template() {
     return {
@@ -68,7 +77,7 @@ export class AcademicPublicationPolicyService {
   async draft(
     actor: AcademicPolicyActor,
     values: AcademicPublicationPolicyDraftDto,
-    intentId?: string,
+    intentId: string,
   ) {
     assertV1(values);
     const effect = async (tx: Db) => {
@@ -97,7 +106,7 @@ export class AcademicPublicationPolicyService {
     return this.once(actor, 'academic.policy.draft', intentId, values, effect);
   }
 
-  async sign(actor: AcademicPolicyActor, id: string, intentId?: string) {
+  async sign(actor: AcademicPolicyActor, id: string, intentId: string) {
     const effect = async (tx: Db) => {
       const row = await tx.academic_publication_policies.findFirst({
         where: { ...scope(actor), id },
@@ -108,6 +117,7 @@ export class AcademicPublicationPolicyService {
           'Policy draft not found',
         );
       if (row.signed_at || row.superseded_at) throw conflict();
+      await assertSecondPerson(tx, actor, id);
       assertV1(row);
       // Serializable predicate reads fence concurrent signs, including the
       // first policy (where there is no existing current row to lock).
@@ -140,15 +150,14 @@ export class AcademicPublicationPolicyService {
     return this.once(actor, 'academic.policy.sign', intentId, { id }, effect);
   }
 
-  /** With a caller intent the effect is recorded with it and replayed. */
+  /** PPS-5: the effect is recorded with the caller's intent and replayed. */
   private once<T extends { id: string }>(
     actor: AcademicPolicyActor,
     operation: 'academic.policy.draft' | 'academic.policy.sign',
-    intentId: string | undefined,
+    intentId: string,
     payload: unknown,
     effect: (tx: Db) => Promise<T>,
   ) {
-    if (!intentId) return this.transaction(effect);
     return runPolicyIntentOnce(
       this.prisma,
       actor,
@@ -158,20 +167,5 @@ export class AcademicPublicationPolicyService {
       effect,
       conflict,
     );
-  }
-
-  private async transaction<T>(effect: (tx: Db) => Promise<T>): Promise<T> {
-    try {
-      return await this.prisma.$transaction(effect, {
-        isolationLevel: Prisma.TransactionIsolationLevel.Serializable,
-      });
-    } catch (error) {
-      if (
-        error instanceof Prisma.PrismaClientKnownRequestError &&
-        (error.code === 'P2002' || error.code === 'P2034')
-      )
-        throw conflict();
-      throw error;
-    }
   }
 }

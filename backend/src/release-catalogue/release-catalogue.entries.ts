@@ -7576,9 +7576,9 @@ function progressionPolicyEntries(): CatalogueEntry[] {
 
 function publicationPolicyEntries(): CatalogueEntry[] {
   // PENDING REGISTRATION (ledger BM-242), J004: school publication policy
-  // template, draft and sign. DISABLED: listing is not enabling, and no id here
-  // is on a release list. Draft and sign require an Idempotency-Key and record
-  // the intent with the effect; no second signer is enforced yet.
+  // template, pending draft, draft and sign. DISABLED: listing is not enabling,
+  // and no id here is on a release list. Draft and sign require an
+  // Idempotency-Key recorded with the effect; the drafter never signs (PPS-2).
   const row = (
     id: string,
     binding: string,
@@ -7635,6 +7635,14 @@ function publicationPolicyEntries(): CatalogueEntry[] {
       'the labelled v1 template values only, never a school policy',
     ),
     row(
+      'publication.policy.pending.read',
+      'GET /api/v1/academic-publication/policy/drafts/pending',
+      'ASSESSMENT-POLICY-PENDING',
+      'read the draft policy awaiting a second signer',
+      'read-only; the drafter is told they cannot sign',
+      'the newest signable draft of the caller school only, or none',
+    ),
+    row(
       'publication.policy.draft.create',
       'POST /api/v1/academic-publication/policy/drafts',
       'ASSESSMENT-POLICY-DRAFT',
@@ -7647,7 +7655,7 @@ function publicationPolicyEntries(): CatalogueEntry[] {
       'POST /api/v1/academic-publication/policy/drafts/:id/sign',
       'ASSESSMENT-POLICY-SIGN',
       'sign one publication policy draft and supersede the signed version before it',
-      'one policy capability holder; a second signer is not yet enforced',
+      'a second policy capability holder; the drafter is refused',
       'the signed version of the caller school only',
     ),
   ];

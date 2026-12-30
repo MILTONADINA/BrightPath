@@ -329,6 +329,12 @@ const PENDING_REGISTRATION = [
     ledger: 'BM-242',
   },
   {
+    operation: 'publication.policy.pending.read',
+    requirement: 'BP-ASSESSMENT-POLICY-PENDING-001',
+    binding: 'GET /api/v1/academic-publication/policy/drafts/pending',
+    ledger: 'BM-242',
+  },
+  {
     operation: 'publication.policy.draft.create',
     requirement: 'BP-ASSESSMENT-POLICY-DRAFT-001',
     binding: 'POST /api/v1/academic-publication/policy/drafts',

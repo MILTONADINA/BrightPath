@@ -420,7 +420,11 @@ describe('FIRST_SCHOOL_PORTAL_V1 rows 15-22 release-catalogue entries', () => {
             ]
           : [],
       );
-      expect(registry.definitions.has(handler)).toBe(false);
+      // A listed write is declared by the execution registry; listed is not
+      // enabled.
+      expect(registry.definitions.has(handler)).toBe(
+        controller === AcademicPublicationPolicyController,
+      );
     }
   });
 

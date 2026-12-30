@@ -9,6 +9,7 @@ import {
   CaptureGrantHolder,
   captureGrantStore,
 } from './attendance-capture-grant.spec-helper';
+import { staffedAt } from '../teacher/teaching-assignee.spec-helper';
 
 /**
  * F-5 of docs/evidence/verify-attendance-sync-authority-20261128.md: a caller
@@ -66,42 +67,48 @@ const CLASSES: Record<string, Record<string, unknown>> = {
 
 function world(grants: CaptureGrantHolder[], assigned: boolean) {
   const writes = jest.fn().mockResolvedValue({ count: 1 });
-  const prisma = {
-    ...captureGrantStore(grants),
-    audit_logs: { create: jest.fn().mockResolvedValue({}) },
-    tenant_lifecycle_transitions: {
-      findFirst: jest.fn().mockResolvedValue(null),
-    },
-    user_roles: {
-      findMany: jest
-        .fn()
-        .mockResolvedValue([{ role: 'teacher', organization_id: 'org-A' }]),
-    },
-    attendance_records: {
-      findFirst: jest.fn(({ where }: { where: Where }) =>
-        Promise.resolve(
-          where.tenant_id === T ? (REGISTERS[String(where.id)] ?? null) : null,
+  const prisma = staffedAt(
+    {
+      ...captureGrantStore(grants),
+      audit_logs: { create: jest.fn().mockResolvedValue({}) },
+      tenant_lifecycle_transitions: {
+        findFirst: jest.fn().mockResolvedValue(null),
+      },
+      user_roles: {
+        findMany: jest
+          .fn()
+          .mockResolvedValue([{ role: 'teacher', organization_id: 'org-A' }]),
+      },
+      attendance_records: {
+        findFirst: jest.fn(({ where }: { where: Where }) =>
+          Promise.resolve(
+            where.tenant_id === T
+              ? (REGISTERS[String(where.id)] ?? null)
+              : null,
+          ),
         ),
-      ),
-      updateMany: writes,
-      deleteMany: writes,
-    },
-    classes: {
-      findFirst: jest.fn(({ where }: { where: Where }) =>
-        Promise.resolve(
-          where.tenant_id === T ? (CLASSES[String(where.id)] ?? null) : null,
+        updateMany: writes,
+        deleteMany: writes,
+      },
+      classes: {
+        findFirst: jest.fn(({ where }: { where: Where }) =>
+          Promise.resolve(
+            where.tenant_id === T ? (CLASSES[String(where.id)] ?? null) : null,
+          ),
         ),
-      ),
+      },
+      staff: { findFirst: jest.fn().mockResolvedValue(null) },
+      class_sections: { findMany: jest.fn().mockResolvedValue([]) },
+      class_subjects: {
+        findFirst: jest
+          .fn()
+          .mockResolvedValue(assigned ? { id: 'assignment-1' } : null),
+      },
+      $transaction: jest.fn(),
     },
-    staff: { findFirst: jest.fn().mockResolvedValue(null) },
-    class_sections: { findMany: jest.fn().mockResolvedValue([]) },
-    class_subjects: {
-      findFirst: jest
-        .fn()
-        .mockResolvedValue(assigned ? { id: 'assignment-1' } : null),
-    },
-    $transaction: jest.fn(),
-  };
+    'org-A',
+    'org-B',
+  );
   prisma.$transaction.mockImplementation(
     (work: (tx: unknown) => Promise<unknown>) => work(prisma),
   );

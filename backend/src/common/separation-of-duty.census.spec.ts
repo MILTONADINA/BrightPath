@@ -212,6 +212,16 @@ const TWO_ACTOR_ENTRIES: readonly TwoActorRow[] = [
   { id: 'publication.grade.decide', proofs: [GRADE_APPROVAL_PROOF] },
   { id: 'publication.grade.publish', proofs: [...GRADE_PUBLICATION_PROOFS] },
   { id: 'access.role_grant.issue', proofs: ROLE_GRANT_PROOFS },
+  // Operator drafts (feature 30 FR-063): these rows are the first actor's half,
+  // as finance.correction.prepare is; the drafter never admits or approves.
+  {
+    id: 'profile.locale.evidence_submit',
+    proofs: ['src/cohort-profiles/operator-approval.FR-063.spec.ts'],
+  },
+  {
+    id: 'release.manifest.draft',
+    proofs: ['src/cohort-profiles/operator-approval.FR-063.spec.ts'],
+  },
   // Wiring wave a2: the drafter or placer never approves their own record.
   { id: 'university.programme.draft', proofs: [PROGRAMME_PROOF] },
   { id: 'university.programme.publish', proofs: [PROGRAMME_PROOF] },
@@ -289,6 +299,8 @@ const SINGLE_ACTOR_ENTRIES: readonly string[] = [
   'scheduler.attendance.notice_dispatch',
   // SEC-090/092: read-only lockout disclosure; no second mutation actor.
   'security.lockouts.read',
+  // Grant-only teacher by-id assessment read: read-only; no second actor.
+  'assessments.assessment.read',
   'meta.health.liveness',
   'meta.health.readiness',
   'meta.version_policy.check',
@@ -318,6 +330,8 @@ const SINGLE_ACTOR_ENTRIES: readonly string[] = [
   // offer authoring/approval are separate operations, no second principal here.
   'platform.tenant.activation_offers_read',
   'platform.tenant.subscription_activate',
+  // Feature 30 FR-052: a read; it writes nothing and names no second actor.
+  'profile.claims.tenant_read',
   // BP-TENANT-RESTRICT-001: feature-36-tenancy-lifecycle.md:99,199,228-229
   // and FIRST_SCHOOL_PORTAL_V1.md:89 name separate operator transitions,
   // not separate principals. The lift's distinct grant is not a second actor.
@@ -396,6 +410,10 @@ const SINGLE_ACTOR_ENTRIES: readonly string[] = [
   'academic.assignment.assign',
   'academic.assignment.supersede',
   'academic.assignment.end',
+  // The read of who may be assigned; a read, no second actor.
+  // Ledger BM-147. Review file: merge-receipts/verifier-assign-holder-0ad48d5fce.json.
+  // supervisor ruling 2026-12-23, owner confirms before main
+  'timetable.assignable_teacher.list',
   'enrolment.prerequisite-policy.draft',
   'enrolment.prerequisite-policy.publish',
   'enrolment.prerequisite.authorize',

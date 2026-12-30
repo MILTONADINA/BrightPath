@@ -10165,6 +10165,16 @@ export const API_OPERATIONS = {
     path: '/api/v1/onboarding/validation',
     tags: ['Onboarding'],
   },
+  OperatorDraftsController_draftManifest: {
+    method: 'POST',
+    path: '/api/v1/control/manifest-drafts',
+    tags: ['Cohort Profiles'],
+  },
+  OperatorDraftsController_submitLocaleEvidence: {
+    method: 'POST',
+    path: '/api/v1/profile/locales/{locale}/evidence-submissions',
+    tags: ['Cohort Profiles'],
+  },
   OpsSignalsController_approve: {
     method: 'POST',
     path: '/api/v1/ops/signal-inventories',
@@ -11443,6 +11453,11 @@ export const API_OPERATIONS = {
   ProfileClaimsController_read: {
     method: 'GET',
     path: '/api/v1/profile/claims',
+    tags: ['Cohort Profiles'],
+  },
+  ProfileClaimsController_readTenant: {
+    method: 'GET',
+    path: '/api/v1/profile/claims/tenants/{tenantId}',
     tags: ['Cohort Profiles'],
   },
   ProfileEvidenceController_admitLocale: {
@@ -14689,6 +14704,11 @@ export const API_OPERATIONS = {
   TimetableStudentController_getStudentSchedule: {
     method: 'GET',
     path: '/api/v1/timetables/student/{studentId}',
+    tags: ['Timetables'],
+  },
+  TimetableTeacherAssignmentController_assignableTeachers: {
+    method: 'GET',
+    path: '/api/v1/timetables/assign-teacher/candidates',
     tags: ['Timetables'],
   },
   TimetableVersionDraftController_create: {

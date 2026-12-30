@@ -5,7 +5,15 @@ import {
   createSubjectEffect,
   supersedeSubjectEffect,
 } from './locale-policy-subject-effects.helper';
+import { deriveSubject } from './locale-policy-derived-rows.helper';
 import { findSubjectVersion } from './locale-policy-subject.helper';
+
+// The derived `subjects` row is proven on a database (FR-001.derived-rows).
+jest.mock('./locale-policy-derived-rows.helper', () => ({
+  assertNotAfterToday: jest.fn().mockResolvedValue(undefined),
+  deriveSubject: jest.fn().mockResolvedValue(undefined),
+  retireDerivedSubject: jest.fn().mockResolvedValue(undefined),
+}));
 
 jest.mock('./locale-policy-level-structure.helper', () => ({
   ...jest.requireActual('./locale-policy-level-structure.helper'),
@@ -52,6 +60,11 @@ describe('subject effects', () => {
     };
     const dto = await createSubjectEffect(tx, scope, createDto, 'mat');
     expect(dto).toEqual({ id: 'row-1' });
+    expect(deriveSubject).toHaveBeenCalledWith(
+      tx,
+      scope,
+      expect.objectContaining({ id: 'row-1', code: 'MAT' }),
+    );
     expect(create).toHaveBeenCalledWith(
       expect.objectContaining({
         data: expect.objectContaining({

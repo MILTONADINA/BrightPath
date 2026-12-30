@@ -10,6 +10,7 @@ import type {
   DepartmentCoverageItem,
 } from './hod-analytics.types';
 import { requireHodAppliedSchema } from './hod-applied-schema.helper';
+import { findCurrentTerm } from '../common/current-term.helper';
 import type { ActorRoleRow } from '../common/organization-scope.helper';
 
 /**
@@ -127,10 +128,7 @@ export class HodAnalyticsService {
         where: { ...base, is_published: true },
         _count: { _all: true },
       }),
-      this.prisma.terms.findFirst({
-        where: { tenant_id: d.tenantId, is_current: true },
-        select: { name: true },
-      }),
+      findCurrentTerm(this.prisma, d.tenantId),
     ]);
     const plannedBy = new Map(
       planned.map((p) => [p.subject_id, p._count._all]),

@@ -9,6 +9,7 @@ import { ConfigService } from '@nestjs/config';
 import { Test } from '@nestjs/testing';
 import { randomUUID } from 'node:crypto';
 import { PrismaService } from '../../prisma/prisma.service';
+import { EncryptionService } from '../../common/encryption.service';
 import { SupabaseService } from '../../supabase/supabase.service';
 import { SupabaseGuard } from '../supabase.guard';
 import { ROLE_CAPABILITIES } from './first-school-role.catalogue';
@@ -28,6 +29,9 @@ const operators: Record<string, (value: unknown, bound: unknown) => boolean> = {
   in: (value, bound) => (bound as unknown[]).includes(value),
   notIn: (value, bound) => !(bound as unknown[]).includes(value),
   has: (value, bound) => (value as unknown[]).includes(bound),
+  some: (value, bound) =>
+    Array.isArray(value) &&
+    value.some((row: Row) => matches(row, bound as Row)),
   isEmpty: (value, bound) => ((value as unknown[]).length === 0) === bound,
   lte: (value, bound) => (value as Date) <= (bound as Date),
   gte: (value, bound) => (value as Date) >= (bound as Date),
@@ -37,7 +41,8 @@ const operators: Record<string, (value: unknown, bound: unknown) => boolean> = {
     bound === null
       ? value === null
       : value !== null && matches(value as Row, bound as Row),
-  not: (value, bound) => value !== bound,
+  // As in SQL: a null column is not "different from" anything.
+  not: (value, bound) => value !== null && value !== bound,
   equals: (value, bound) => value === bound,
 };
 
@@ -58,6 +63,22 @@ export function matches(row: Row, where: Row = {}): boolean {
       condition instanceof Date
     )
       return value === condition;
+    // A to-one relation filtered without `is`: match the joined row.
+    // A relation the row does not have satisfies no filter on it.
+    if (
+      value === null &&
+      typeof condition === 'object' &&
+      !Object.keys(condition).some((name) => name in operators)
+    )
+      return false;
+    if (
+      value !== null &&
+      typeof value === 'object' &&
+      !(value instanceof Date) &&
+      !Array.isArray(value) &&
+      !Object.keys(condition).some((name) => name in operators)
+    )
+      return matches(value as Row, condition as Row);
     return Object.entries(condition).every(([operator, bound]) => {
       const holds = operators[operator];
       if (!holds) throw new Error(`unmodelled operator ${operator}`);
@@ -66,11 +87,27 @@ export function matches(row: Row, where: Row = {}): boolean {
   });
 }
 
-type Query = { where?: Row; take?: number };
+type Query = {
+  where?: Row;
+  take?: number;
+  skip?: number;
+  cursor?: Row;
+  orderBy?: unknown;
+};
 
 export function table(rows: Row[] = []) {
-  const found = ({ where, take }: Query = {}) =>
-    rows.filter((row) => matches(row, where)).slice(0, take);
+  // An ordered or cursored read is by id, the only order a spec here reads.
+  const found = ({ where, take, skip = 0, cursor, orderBy }: Query = {}) => {
+    let hit = rows.filter((row) => matches(row, where));
+    if (cursor || orderBy) {
+      hit = [...hit].sort((a, b) => String(a.id).localeCompare(String(b.id)));
+    }
+    if (cursor) {
+      const at = hit.findIndex((row) => row.id === cursor.id);
+      hit = at < 0 ? [] : hit.slice(at);
+    }
+    return hit.slice(skip, take === undefined ? undefined : skip + take);
+  };
   const first = (query?: Query) => Promise.resolve(found(query)[0] ?? null);
   return {
     rows,
@@ -94,6 +131,10 @@ export function table(rows: Row[] = []) {
       const hit = found({ where });
       hit.forEach((row) => Object.assign(row, data));
       return Promise.resolve({ count: hit.length });
+    },
+    createMany: ({ data }: { data: Row[] }) => {
+      rows.push(...data.map((row) => ({ id: randomUUID(), ...row })));
+      return Promise.resolve({ count: data.length });
     },
   };
 }
@@ -237,9 +278,14 @@ export async function moduleOver(
   const module = await Test.createTestingModule({ imports })
     // Application-wide services the route does not use (queue, encryption,
     // configuration): an empty double, never the binding under test.
-    .useMocker((token) =>
-      token === ConfigService ? { get: () => undefined } : {},
-    )
+    // Only missing classes are doubled; an optional injection token stays
+    // unset, so a runtime environment is read as the process has it.
+    .useMocker((token) => {
+      if (token === ConfigService) return { get: () => undefined };
+      return typeof token === 'function' ? {} : undefined;
+    })
+    .overrideProvider(EncryptionService)
+    .useValue({})
     .overrideProvider(PrismaService)
     .useValue(world.db)
     // No provider client is built: the routes under test send nothing.

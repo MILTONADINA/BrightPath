@@ -188,6 +188,11 @@ const PINNED: Record<string, string> = {
     'POST /api/v1/identity/users/:userId/recovery-link',
   'access.role_grant.issue': 'POST /api/v1/access/role-grants',
   'access.role_grant.revoke': 'POST /api/v1/access/role-grants/:id/revocations',
+  // The two mounted draft routes of the staff permission authority sources
+  // (feature 30 FR-062), listed and not enabled.
+  'profile.locale.evidence_submit':
+    'POST /api/v1/profile/locales/:locale/evidence-submissions',
+  'release.manifest.draft': 'POST /api/v1/control/manifest-drafts',
   // Feature 30 approver naming, listed and on no release list.
   'access.named_approver.read':
     'GET /api/v1/access/schools/:organizationId/approvers',
@@ -226,6 +231,11 @@ const PINNED: Record<string, string> = {
     'POST /api/v1/academic/assignments/:assignmentKey/supersede',
   'academic.assignment.end':
     'POST /api/v1/academic/assignments/:assignmentKey/end',
+  // The read of who may be assigned, under the assignment requirement.
+  // Ledger BM-147. Review file: merge-receipts/verifier-assign-holder-0ad48d5fce.json.
+  // supervisor ruling 2026-12-23, owner confirms before main
+  'timetable.assignable_teacher.list':
+    'GET /api/v1/timetables/assign-teacher/candidates',
   'enrolment.prerequisite-policy.draft':
     'POST /api/v1/enrolment-prerequisite-policies',
   'enrolment.prerequisite-policy.publish':
@@ -288,6 +298,11 @@ const PINNED: Record<string, string> = {
   // FR-012 adds one immutable effect binding; it is not release admission.
   'asset.stock.lot.quarantine_expired':
     'POST /api/v1/assets/stores/lots/quarantine-expired',
+  // The grant-only teacher's by-id assessment read adds one immutable binding;
+  // it is not release admission.
+  'assessments.assessment.read': 'GET /api/v1/assessments/:id',
+  // Feature 30 FR-052: the operator's named-tenant claims read; listed only.
+  'profile.claims.tenant_read': 'GET /api/v1/profile/claims/tenants/:tenantId',
   // Wave a1: governed school records (feature 62) and learner records (feature 03).
   'staffing.department_membership.version.draft':
     'POST /api/v1/staffing/schools/:organizationId/department-memberships/versions',

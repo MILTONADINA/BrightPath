@@ -39,7 +39,7 @@ export default function GradeLevelsManager() {
   }
   const typedLevels = (gradeLevels || []) as GradeLevel[];
   const byEducation = typedLevels.reduce((acc, lvl) => { 
-    const key = lvl.education_level || "Other"; 
+    const key = lvl.education_level || "Not stated"; 
     acc[key] = (acc[key] || 0) + 1; 
     return acc; 
   }, {} as Record<string, number>);
@@ -94,7 +94,7 @@ export default function GradeLevelsManager() {
                     <TableCell sx={{ fontWeight: 500 }}>{lvl.name}</TableCell>
                     <TableCell><Badge variant="outline">{lvl.code}</Badge></TableCell>
                     <TableCell sx={{ textAlign: 'center', fontWeight: 700 }}>{lvl.level}</TableCell>
-                    <TableCell sx={{ textAlign: 'center' }}><Badge variant={levelColors[lvl.education_level?.toLowerCase() || ""]}>{lvl.education_level || "Other"}</Badge></TableCell>
+                    <TableCell sx={{ textAlign: 'center' }}><Badge variant={levelColors[lvl.education_level?.toLowerCase() || ""]}>{lvl.education_level || "Not stated"}</Badge></TableCell>
                   </TableRow>
                 ))}
               </TableBody>

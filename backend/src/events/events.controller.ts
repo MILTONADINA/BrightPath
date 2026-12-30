@@ -16,6 +16,7 @@ import { AuthenticatedRequest } from '../auth/authenticated-request.interface';
 import { RolesGuard } from '../auth/roles.guard';
 import { SkipRoles } from '../auth/skip-roles.decorator';
 import { SupabaseGuard } from '../auth/supabase.guard';
+import { isImpersonatedRequest } from '../common/request-identity';
 import { EventFeedQueryDto, EventFeedResponseDto } from './dto/event-feed.dto';
 import { EventsService } from './events.service';
 
@@ -44,6 +45,10 @@ export class EventsController {
     if (!tenantId || !userId) {
       throw new ForbiddenException('A tenant-bound principal is required');
     }
-    return this.events.list({ tenantId, userId }, query);
+    // FR-007: an impersonated request never reads the subject's grants.
+    const principal = isImpersonatedRequest(request)
+      ? { tenantId, userId, impersonated: true }
+      : { tenantId, userId };
+    return this.events.list(principal, query);
   }
 }

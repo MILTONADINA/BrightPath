@@ -5,7 +5,6 @@
  * about authorization is stood in; callers present a test-signed token.
  */
 import { createHmac, randomBytes, randomUUID } from 'node:crypto';
-import { readdirSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import type { INestApplication } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
@@ -474,23 +473,6 @@ describe('INV-AUTHZ-355 departure from a tenant creates no platform authority', 
     );
     await expect(writeLocalOperatorProfile(prisma, p.id)).resolves.toBe(true);
     expect(await profileOf(p)).toEqual({ tenant_id: null, status: 'active' });
-  });
-
-  it('lists every edge function that writes a profile row', () => {
-    const functions = resolve(__dirname, '../../../supabase/functions');
-    const write =
-      /from\(\s*['"]profiles['"]\s*\)\s*\.\s*(insert|upsert)\b|INSERT\s+INTO\s+(public\.)?"?profiles\b/gi;
-    const found = readdirSync(functions, { recursive: true, encoding: 'utf8' })
-      .filter((file) => /\.ts$/.test(file) && !/test\.ts$/.test(file))
-      .map((file) => [
-        file,
-        readFileSync(resolve(functions, file), 'utf8').match(write)?.length ??
-          0,
-      ])
-      .filter(([, writes]) => writes !== 0);
-    // Tenant: the caller's own, required of the caller's profile. The account is
-    // the one this attempt made, so no earlier grant names it.
-    expect(found).toEqual([['bulk-create-users/index.ts', 1]]);
   });
 
   it('lets no product role run a SQL function that writes a profile row', async () => {

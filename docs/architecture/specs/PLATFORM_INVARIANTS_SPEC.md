@@ -20976,8 +20976,9 @@ SELECT count(*) AS inert_grants, count(DISTINCT g.principal_id) AS accounts
 `backend/src/auth/role-grants/platform-operator-tenantless.INV-AUTHZ-355.spec.ts`,
 `backend/src/auth/role-grants/platform-operator-school-holder.INV-AUTHZ-355.spec.ts`,
 `backend/src/users/platform-departure.INV-AUTHZ-355.repo-contract.test.ts` (gate
-[84]), `backend/src/auth/role-grants/platform-authority-sites.INV-AUTHZ-355.spec.ts`
-and `backend/src/cli/bootstrap-platform-operator.profile-row.spec.ts`,
+[84]), `backend/src/auth/role-grants/platform-authority-sites.INV-AUTHZ-355.spec.ts`,
+`backend/src/cli/bootstrap-platform-operator.profile-row.spec.ts` and
+`backend/src/auth/role-grants/profile-row-writers-edge.INV-AUTHZ-355.repo-contract.test.ts`,
 discovered by backend Jest.
 
 ### INV-VERIFY-240 — The G5.5 and G3.3 census pins MUST live in their pin files, equal the measured values, and move only by the writer under a named pin

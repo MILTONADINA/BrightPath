@@ -383,9 +383,10 @@ describe('INV-AUTHZ-355 every site of platform authority', () => {
  * INV-AUTHZ-355: every writer of a profile row in backend/src, backend/scripts
  * and backend/prisma, with the property that keeps it from leaving an account
  * tenant-less with a live platform grant. A new writer turns this red until its
- * property is decided. Edge functions and SQL functions are pinned in
- * users/platform-departure.INV-AUTHZ-355.repo-contract.test.ts, which may read
- * outside backend/. The repository root's scripts/ and seed files are not
+ * property is decided. Edge functions are pinned in
+ * profile-row-writers-edge.INV-AUTHZ-355.repo-contract.test.ts (it may read
+ * outside backend/) and SQL functions in
+ * users/platform-departure.INV-AUTHZ-355.repo-contract.test.ts. The repository root's scripts/ and seed files are not
  * censused.
  */
 const BACKEND = join(SOURCE, '..');

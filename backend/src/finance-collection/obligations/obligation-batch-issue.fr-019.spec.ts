@@ -39,12 +39,14 @@ const version: PublishedVersion = {
   lines: [
     {
       fee_structure_id: 'fee-a',
+      billing_frequency: 'annual',
       fee_item_id: null,
       name: 'Tuition',
       amount: '1500.00',
     },
     {
       fee_structure_id: 'fee-b',
+      billing_frequency: 'annual',
       fee_item_id: null,
       name: 'Meals',
       amount: '300.50',

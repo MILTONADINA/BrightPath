@@ -57,7 +57,6 @@ function setup(enrolments: Array<{ id: string; student_id: string }> = []) {
       findFirst: jest.fn().mockResolvedValue(versionRow),
       count: jest.fn().mockResolvedValue(0),
     },
-    fee_structures: { findMany: jest.fn().mockResolvedValue([{ id: 'fee-a', billing_frequency: 'annual' }, { id: 'fs', billing_frequency: 'annual' }, { id: 'fee-1', billing_frequency: 'annual' }, { id: 'f1', billing_frequency: 'annual' }]) },
     terms: { findFirst: jest.fn() },
     finance_fee_items: {
       findMany: jest

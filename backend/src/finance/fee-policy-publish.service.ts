@@ -138,12 +138,7 @@ export class FeePolicyPublishService {
     if (already) return already;
 
     assertFeePolicyPublishable(draft satisfies FeePolicyDraftShape);
-    await lockFeeItems(
-      tx,
-      tenantId,
-      draft.organization_id,
-      draft.fee_item_ids,
-    );
+    await lockFeeItems(tx, tenantId, draft.organization_id, draft.fee_item_ids);
     // FR-015.b: the same builder the approver's preview read, on this
     // transaction's rows; a fee it cannot resolve refuses the publication.
     const resolved = (await resolveDraftLines(tx, tenantId, [draft])).get(

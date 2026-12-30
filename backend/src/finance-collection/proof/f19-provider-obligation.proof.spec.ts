@@ -359,12 +359,14 @@ describe('BP-INVOICE-ISSUE-001 FR-019 issue one idempotent obligation per cohort
     lines: [
       {
         fee_structure_id: 'a',
+        billing_frequency: 'annual',
         fee_item_id: null,
         name: 'Tuition',
         amount: '700.25',
       },
       {
         fee_structure_id: 'b',
+        billing_frequency: 'annual',
         fee_item_id: null,
         name: 'Books',
         amount: '99.75',

@@ -92,6 +92,9 @@ describe('legacy fee update catalogue serialization', () => {
         }),
       },
       academic_years: { findFirst: jest.fn() },
+      // The structure is not in use: no invoice line, no published version.
+      invoice_items: { findFirst: jest.fn().mockResolvedValue(null) },
+      fee_policy_versions: { findFirst: jest.fn().mockResolvedValue(null) },
     };
     const prisma = {
       $transaction: jest

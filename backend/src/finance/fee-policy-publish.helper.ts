@@ -38,7 +38,10 @@ export type FeePolicyLine = {
   name: string;
   category: string;
   amount: string;
-} & ({ fee_structure_id: string } | { fee_item_id: string });
+} & (
+  | { fee_structure_id: string; billing_frequency: string }
+  | { fee_item_id: string }
+);
 
 /** Freezes each fee's name, category and exact amount into the published version. */
 export function snapshotFeeLines(
@@ -47,10 +50,13 @@ export function snapshotFeeLines(
     name: string;
     category: string;
     amount: Prisma.Decimal;
+    billing_frequency: string;
   }>,
 ): FeePolicyLine[] {
   return fees.map((fee) => ({
     fee_structure_id: fee.id,
+    // FR-019.a: how often it bills is frozen with the amount.
+    billing_frequency: fee.billing_frequency,
     name: fee.name,
     category: fee.category,
     amount: fee.amount.toFixed(2),

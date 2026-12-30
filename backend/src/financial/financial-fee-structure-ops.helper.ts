@@ -1,6 +1,11 @@
 import type { ActorOrganizationScope } from '../common/organization-scope.helper';
 import { ConflictException } from '@nestjs/common';
 import { assertFeeStructureFksInTenant } from '../finance/fee-structure-fk-guard';
+import type { FinanceUpdateFeeStructureDto } from '../finance/dto/update-fee-structure.dto';
+import {
+  assertFeeStructureNotInUse,
+  changesInterpretation,
+} from '../finance/fee-structure-update.helper';
 import {
   feeStructureReadScopeWhere,
   feeStructureWriteScopeWhere,
@@ -91,9 +96,13 @@ export async function updateLegacyFeeStructure(
         deleted_at: null,
         ...feeStructureWriteScopeWhere(scope),
       },
-      select: { id: true, organization_id: true },
     });
     if (!current) return { count: 0 };
+    // FR-014: the same in-use rule as the finance update path.
+    const patch = data as FinanceUpdateFeeStructureDto;
+    if (changesInterpretation(patch, current, current.organization_id)) {
+      await assertFeeStructureNotInUse(tx, tenantId, id);
+    }
     await assertFeeStructureFksInTenant(
       tx,
       tenantId,

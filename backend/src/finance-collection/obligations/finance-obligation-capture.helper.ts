@@ -28,10 +28,10 @@ export interface FrozenFeeLine {
   term_id: string | null;
   name: string;
   amount: string;
-  /** How often the structure behind a structure line is billed. */
-  period?: BillingPeriod;
-  /** The structure's declared frequency, for a refusal that names it. */
+  /** The structure's frequency as frozen at publication (ledger BM-164). */
   frequency?: string;
+  /** How often that frequency bills; absent on an item line. */
+  period?: BillingPeriod;
 }
 
 export interface PublishedVersion {
@@ -66,7 +66,12 @@ function parseLines(raw: Prisma.JsonValue): FrozenFeeLine[] {
     if (!FINANCE_EXACT_MONEY_PATTERN.test(amount) || !name) {
       throw unpublished('A frozen fee line has no exact amount or name');
     }
+    const frequency =
+      typeof line.billing_frequency === 'string'
+        ? line.billing_frequency
+        : null;
     return {
+      ...(frequency ? { frequency, period: billingPeriod(frequency) } : {}),
       fee_structure_id:
         typeof line.fee_structure_id === 'string'
           ? line.fee_structure_id
@@ -79,6 +84,24 @@ function parseLines(raw: Prisma.JsonValue): FrozenFeeLine[] {
       amount,
     };
   });
+}
+
+/**
+ * FR-019.a (ledger BM-164): a structure line bills by the frequency frozen into
+ * its version. A version published without one is never guessed at.
+ */
+function withFrozenFrequencies(row: {
+  name: string;
+  version_no: number | null;
+  lines: Prisma.JsonValue;
+}): FrozenFeeLine[] {
+  const lines = parseLines(row.lines);
+  if (lines.some((line) => line.fee_structure_id && !line.frequency)) {
+    throw unpublished(
+      `Version ${row.version_no} of the fee policy "${row.name}" was published without its fee frequencies: publish it again and issue the new version`,
+    );
+  }
+  return lines;
 }
 
 /**
@@ -113,38 +136,6 @@ async function withItemScopes(
       grade_level_id: item.cohort_grade_level_id,
       term_id: item.term_id,
     };
-  });
-}
-
-/**
- * FR-019.a (ledger BM-164): each structure line takes its billing period from
- * the structure's declared frequency. A published structure cannot be edited.
- */
-async function withStructurePeriods(
-  tx: Tx,
-  tenantId: string,
-  organizationId: string,
-  lines: FrozenFeeLine[],
-): Promise<FrozenFeeLine[]> {
-  const ids = lines.flatMap((line) => line.fee_structure_id ?? []);
-  if (ids.length === 0) return lines;
-  const rows = await tx.fee_structures.findMany({
-    where: {
-      id: { in: ids },
-      tenant_id: tenantId,
-      OR: [{ organization_id: organizationId }, { organization_id: null }],
-    },
-    select: { id: true, billing_frequency: true },
-    take: ids.length,
-  });
-  const byId = new Map(rows.map((row) => [row.id, row.billing_frequency]));
-  return lines.map((line) => {
-    if (!line.fee_structure_id) return line;
-    const frequency = byId.get(line.fee_structure_id);
-    if (frequency === undefined) {
-      throw unpublished('A frozen fee line has no readable fee structure');
-    }
-    return { ...line, frequency, period: billingPeriod(frequency) };
   });
 }
 
@@ -268,16 +259,11 @@ export async function loadPublishedVersion(
         : null,
     dueRule: row.due_rule,
     dueOffset: row.due_offset,
-    lines: await withStructurePeriods(
+    lines: await withItemScopes(
       tx,
       tenantId,
       row.organization_id,
-      await withItemScopes(
-        tx,
-        tenantId,
-        row.organization_id,
-        parseLines(row.lines),
-      ),
+      withFrozenFrequencies(row),
     ),
   };
 }

@@ -107,6 +107,7 @@ async function chargeFor(tx: Tx, ctx: IssueContext, item: PendingItem) {
       studentId: item.student_id,
       policyId: ctx.version.policyId,
       academicYearId: ctx.batch.academic_year_id,
+      termId: ctx.batch.term_id,
     },
     lines,
   );

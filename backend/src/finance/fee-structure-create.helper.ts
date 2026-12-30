@@ -5,6 +5,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { FinanceCreateFeeStructureDto } from './dto/create-fee-structure.dto';
 import { assertFeeStructureFksInTenant } from './fee-structure-fk-guard';
 import { resolveFeeStructureCreateOrganization } from './fee-structure-organization-scope.helper';
+import { assertFeeStructureNotInUse } from './fee-structure-update.helper';
 import { withFeeCatalogLock } from './fee-catalog-lock.helper';
 import { exactInsensitive } from '../common/exact-identifier.helper';
 
@@ -77,6 +78,8 @@ export function createFinanceFeeStructureSerialized(
         );
       }
       if (existing) {
+        // FR-014: a fee already in use is not brought back under its version.
+        await assertFeeStructureNotInUse(tx, tenantId, existing.id);
         return tx.fee_structures.update({
           where: { id: existing.id, tenant_id: tenantId },
           data: {

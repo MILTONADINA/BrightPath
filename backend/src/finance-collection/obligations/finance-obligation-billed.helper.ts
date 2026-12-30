@@ -13,6 +13,7 @@ export interface LearnerPolicyYear {
   studentId: string;
   policyId: string;
   academicYearId: string;
+  termId: string | null;
 }
 
 /**
@@ -56,8 +57,12 @@ export async function splitAlreadyBilled(
   who: LearnerPolicyYear,
   lines: readonly FrozenFeeLine[],
 ): Promise<{ due: FrozenFeeLine[]; billed: FrozenFeeLine[] }> {
+  // Only an explicit per-term line in a term batch is left to the term check;
+  // every other structure line, whatever it says, is held to once a year.
+  const perTerm = (line: FrozenFeeLine) =>
+    line.period === 'TERM' && who.termId !== null;
   const structureIds = lines.flatMap((line) =>
-    line.period === 'YEAR' ? (line.fee_structure_id ?? []) : [],
+    perTerm(line) ? [] : (line.fee_structure_id ?? []),
   );
   const lineage = await lineageOf(
     tx,
@@ -96,9 +101,7 @@ export async function splitAlreadyBilled(
   );
   const isBilled = (line: FrozenFeeLine) => {
     if (!line.fee_item_id) {
-      return (
-        line.period === 'YEAR' && heldStructures.has(line.fee_structure_id)
-      );
+      return !perTerm(line) && heldStructures.has(line.fee_structure_id);
     }
     const key = keyOf.get(line.fee_item_id);
     return !line.term_id && !!key && heldKeys.has(key);

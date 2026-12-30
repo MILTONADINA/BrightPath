@@ -65,11 +65,15 @@ function harness(
         due_rule: 'days_after_issue',
         due_offset: 30,
         lines: [
-          { fee_structure_id: 'fee-a', name: 'Tuition', amount: '1500.00' },
+          {
+            fee_structure_id: 'fee-a',
+            name: 'Tuition',
+            amount: '1500.00',
+            billing_frequency: 'annual',
+          },
         ],
       }),
     },
-    fee_structures: { findMany: jest.fn().mockResolvedValue([{ id: 'fee-a', billing_frequency: 'annual' }]) },
     finance_obligation_batches: {
       findFirst: jest
         .fn()
@@ -155,6 +159,28 @@ describe('US-19.3 issue a cohort exactly once and resume after a crash', () => {
     );
     expect(result.settled).toBe(false);
     expect(result.counts.issued).toBe(3);
+  });
+
+  it('FR-019.a a resumed batch with a per-term line and no term is refused before any item is decided', async () => {
+    const { service, db } = harness({ pending: ['i2'] });
+    db.fee_policy_versions.findFirst.mockResolvedValue({
+      ...(await db.fee_policy_versions.findFirst()),
+      lines: [
+        {
+          fee_structure_id: 'fee-a',
+          name: 'Tuition',
+          amount: '1500.00',
+          billing_frequency: 'per_term',
+        },
+      ],
+    });
+    db.finance_obligation_batches.findFirst.mockResolvedValue(
+      batchRow({ term_id: null }),
+    );
+    await expect(
+      service.resume(BATCH, TENANT, scope, ACTOR),
+    ).rejects.toMatchObject({ message: expect.stringContaining('term') });
+    expect(db.invoices.create).not.toHaveBeenCalled();
   });
 
   it('a second resume of the same items creates nothing more', async () => {

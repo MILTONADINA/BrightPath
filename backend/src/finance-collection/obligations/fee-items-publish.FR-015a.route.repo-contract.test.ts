@@ -24,6 +24,8 @@ import {
   startReleaseAuthorityDb,
 } from '../../release-authority/testing/release-authority-pglite.fixtures';
 import { SearchService } from '../../search/search.service';
+import { updateLegacyFeeStructure } from '../../financial/financial-fee-structure-ops.helper';
+import { createFinanceFeeStructureSerialized } from '../../finance/fee-structure-create.helper';
 
 /**
  * features/feature-19 FR-015.a and FR-019.a through the shipped wiring: the
@@ -141,13 +143,9 @@ const yearIssuers = [randomUUID(), randomUUID(), randomUUID()];
 /** Enrolled in grade 3 by the two-term case, for term 1 and then term 2. */
 const termLearner = randomUUID();
 /** Issuers for the billing period cases, for the same batch limit. */
-const periodIssuers = Array.from({ length: 6 }, () => randomUUID());
+const periodIssuers = Array.from({ length: 8 }, () => randomUUID());
 /** One structure per declared billing frequency. */
-const [termFee, yearFee, monthFee] = [
-  randomUUID(),
-  randomUUID(),
-  randomUUID(),
-];
+const [termFee, yearFee, monthFee] = [randomUUID(), randomUUID(), randomUUID()];
 /** One structure per policy of the legacy bulk cases. */
 const [mixedLater, droppedLater, keptLater, untouched] = [
   randomUUID(),
@@ -588,8 +586,18 @@ it('FR-015.a BP-FEE-POLICY-DRAFT-001 BP-FEE-POLICY-PUBLISH-001 a grant-only prep
   expect(
     version.lines.sort((a, b) => String(a.name).localeCompare(String(b.name))),
   ).toEqual([
-    { fee_item_id: one, name: 'Tuition G1', category: 'tuition', amount: '100.00' },
-    { fee_item_id: two, name: 'Tuition G2', category: 'tuition', amount: '200.50' },
+    {
+      fee_item_id: one,
+      name: 'Tuition G1',
+      category: 'tuition',
+      amount: '100.00',
+    },
+    {
+      fee_item_id: two,
+      name: 'Tuition G2',
+      category: 'tuition',
+      amount: '200.50',
+    },
   ]);
 });
 
@@ -909,7 +917,9 @@ it('FR-015.a BP-FEE-POLICY-DRAFT-001 BP-FEE-POLICY-PUBLISH-001 items of two term
     draftBody({ fee_item_ids: [early, late] }),
   );
   expect(refused.status).toBe(400);
-  expect(JSON.stringify(refused.body)).toContain('FINANCE.FEE_POLICY.AMBIGUOUS');
+  expect(JSON.stringify(refused.body)).toContain(
+    'FINANCE.FEE_POLICY.AMBIGUOUS',
+  );
   expect(JSON.stringify(refused.body)).toContain('Term 1, Term 2');
   expect(await draftCount()).toBe(before);
 
@@ -1023,8 +1033,7 @@ it('FR-019.a BP-INVOICE-ISSUE-001 a year-wide line billed by a term batch is not
   const { first } = await gradeThreePolicy([yearly]);
   const intent = randomUUID();
   await issue(first, term1, issuer, intent).expect(201);
-  const count = () =>
-    store.invoices.count({ where: { tenant_id: tenant } });
+  const count = () => store.invoices.count({ where: { tenant_id: tenant } });
   const before = await count();
   await issue(first, term1, issuer, intent).expect(201);
   expect(await count()).toBe(before);
@@ -1121,7 +1130,10 @@ async function preview(draftId: string) {
       .get(`/api/v1/finance/${path}`)
       .set('Authorization', bearer(approver));
   const one = await get(`fee-policy-drafts/${draftId}`);
-  expect([one.status, one.status === 200 ? null : one.body]).toEqual([200, null]);
+  expect([one.status, one.status === 200 ? null : one.body]).toEqual([
+    200,
+    null,
+  ]);
   const list = await get(
     `fee-policy-drafts?academic_year_id=${year}&status=draft&limit=100`,
   );
@@ -1168,6 +1180,7 @@ it('FR-015.b BP-FEE-POLICY-DRAFT-001 a draft of structures only is previewed', a
     [
       {
         fee_structure_id: structure,
+        billing_frequency: 'annual',
         name: 'Activity levy',
         category: 'levy',
         amount: '50.00',
@@ -1284,12 +1297,7 @@ it('FR-019.a BP-INVOICE-ISSUE-001 an item superseded before its first bill is st
   expect(late.status).toBe(409);
 });
 
-const supersede = (
-  id: string,
-  version: number,
-  name: string,
-  amount: string,
-) =>
+const supersede = (id: string, version: number, name: string, amount: string) =>
   post(preparer, `fee-items/${id}/supersede`, {
     intent_id: randomUUID(),
     expected_version: version,
@@ -1419,18 +1427,127 @@ it('FR-019.a BP-INVOICE-ISSUE-001 a learner withdrawn before the run is not bill
 it('FR-019.a BP-INVOICE-ISSUE-001 a published version holding a frequency with no billing period is refused at the batch and bills nobody', async () => {
   const issuer = periodIssuers[5];
   const { first } = await structurePolicy(yearFee);
+  const row = await store.fee_policy_versions.findFirstOrThrow({
+    where: { tenant_id: tenant, id: first.id },
+  });
+  const odd = await store.fee_policy_versions.create({
+    data: {
+      ...row,
+      id: randomUUID(),
+      version_no: Number(row.version_no) + 1,
+      revision: row.revision + 1,
+      lines: (row.lines as Array<Record<string, unknown>>).map((line) => ({
+        ...line,
+        billing_frequency: 'per_semester',
+      })) as never,
+    },
+  });
   await moveToTerm(term1);
-  const frequency = (billing_frequency: string) =>
-    store.fee_structures.update({
-      where: { id: yearFee },
-      data: { billing_frequency },
-    });
-  await frequency('per_semester');
-  const refused = await issue(first, term1, issuer);
-  await frequency('Annual');
+  const refused = await issue({ ...first, id: odd.id }, term1, issuer);
   expect(refused.status).toBe(422);
   expect(JSON.stringify(refused.body)).toContain('Annual levy (per_semester)');
-  expect(await billed(first)).toEqual({});
+  expect(await billed({ ...first, id: odd.id })).toEqual({});
+});
+
+/** A structure of this school that no other case touches. */
+async function ownStructure(name: string, billing_frequency: string) {
+  const row = await store.fee_structures.create({
+    data: {
+      tenant_id: tenant,
+      organization_id: school,
+      academic_year_id: year,
+      name,
+      category: 'levy',
+      amount: '25.00',
+      billing_frequency,
+      is_active: true,
+    },
+  });
+  return row.id;
+}
+
+const liveFrequency = (id: string, billing_frequency: string) =>
+  store.fee_structures.update({ where: { id }, data: { billing_frequency } });
+
+it('FR-019.a BP-INVOICE-ISSUE-001 BP-FEE-POLICY-PUBLISH-001 the frequency is frozen at publication: a later change of the live row changes nothing', async () => {
+  const issuer = periodIssuers[6];
+  const id = await ownStructure('Frozen tuition', 'per_term');
+  const { first } = await structurePolicy(id);
+  expect(first.lines).toEqual([
+    expect.objectContaining({ billing_frequency: 'per_term' }),
+  ]);
+  await liveFrequency(id, 'annual');
+  for (const term of [term1, term2]) {
+    await moveToTerm(term);
+    const run = await issue(first, term, issuer);
+    expect(await result(run, learner3)).toMatchObject({
+      outcome: 'issued',
+      billed: ['Frozen tuition'],
+    });
+  }
+});
+
+it('FR-019.a BP-INVOICE-ISSUE-001 a version published without a frozen frequency is refused by name and writes nothing', async () => {
+  const issuer = periodIssuers[7];
+  const { first } = await structurePolicy(
+    await ownStructure('Old levy', 'annual'),
+  );
+  const row = await store.fee_policy_versions.findFirstOrThrow({
+    where: { tenant_id: tenant, id: first.id },
+  });
+  const old = await store.fee_policy_versions.create({
+    data: {
+      ...row,
+      id: randomUUID(),
+      version_no: Number(row.version_no) + 1,
+      revision: row.revision + 1,
+      fee_structure_ids: row.fee_structure_ids,
+      lines: (row.lines as Array<Record<string, unknown>>).map((line) => ({
+        fee_structure_id: line.fee_structure_id,
+        name: line.name,
+        category: line.category,
+        amount: line.amount,
+      })) as never,
+    },
+  });
+  await moveToTerm(term1);
+  const batches = () =>
+    store.finance_obligation_batches.count({ where: { tenant_id: tenant } });
+  const before = await batches();
+  const response = await issue({ ...first, id: old.id }, term1, issuer);
+  expect(response.status).toBe(422);
+  expect(JSON.stringify(response.body)).toContain(
+    `Version ${old.version_no} of the fee policy`,
+  );
+  expect(JSON.stringify(response.body)).toContain('publish it again');
+  expect(await batches()).toBe(before);
+});
+
+it('FR-014 BP-FEE-ITEM-AC-001 a structure held by a published version is changed by neither the legacy update nor a reactivation', async () => {
+  const id = await ownStructure('Held levy', 'annual');
+  await structurePolicy(id);
+  const db = store as never;
+  await expect(
+    updateLegacyFeeStructure(db, tenant, id, { billing_frequency: 'per_term' }),
+  ).rejects.toMatchObject({ status: 409 });
+  await store.fee_structures.update({
+    where: { id },
+    data: { is_active: false },
+  });
+  await expect(
+    createFinanceFeeStructureSerialized(db, tenant, {
+      name: 'Held levy',
+      category: 'levy',
+      amount: '25.00',
+      billing_frequency: 'per_term',
+      academic_year_id: year,
+      organization_id: school,
+    } as never),
+  ).rejects.toMatchObject({ status: 409 });
+  const after = await store.fee_structures.findFirstOrThrow({
+    where: { id, tenant_id: tenant },
+  });
+  expect([after.billing_frequency, after.is_active]).toEqual(['annual', false]);
 });
 
 it('FR-019.a BP-INVOICE-ISSUE-001 BP-FEE-POLICY-PUBLISH-001 a monthly structure marks the preview incomplete by name and frequency and is refused at publication', async () => {

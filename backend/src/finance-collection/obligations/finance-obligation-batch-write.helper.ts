@@ -198,6 +198,8 @@ export async function processPendingChunk(
     actor.scope,
     batch.fee_policy_version_id,
   );
+  // A resumed batch meets the same line rules as a captured one.
+  assertLinesMatchTerm(version.lines, batch.term_id);
   const ctx: IssueContext = {
     tenantId: actor.tenantId,
     actorId: actor.actorId,

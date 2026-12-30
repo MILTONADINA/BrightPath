@@ -861,7 +861,6 @@ describe('FR-004 behaviour: the obligation, bulk-issue and fee-structure writers
           findMany: jest.fn(),
           count: jest.fn(),
         },
-        fee_structures: { findMany: jest.fn().mockResolvedValue([{ id: 'fee-a', billing_frequency: 'annual' }]) },
         fee_policy_versions: {
           findFirst: jest.fn().mockResolvedValue({
             id: 'v1',
@@ -973,6 +972,7 @@ describe('FR-004 behaviour: the obligation, bulk-issue and fee-structure writers
                 lines: [
                   {
                     fee_structure_id: 'fee-a',
+                    billing_frequency: 'annual',
                     fee_item_id: null,
                     name: 'Tuition',
                     amount: '1500.00',

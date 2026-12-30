@@ -51,7 +51,7 @@ type FeeStructureRow = {
 };
 
 /** True when the patch changes how the fee is interpreted (not just activity). */
-function changesInterpretation(
+export function changesInterpretation(
   dto: FinanceUpdateFeeStructureDto,
   current: FeeStructureRow,
   organizationId: string | null,
@@ -80,7 +80,7 @@ function changesInterpretation(
  * superseded by a new fee and a new version instead. (Toggling is_active or
  * is_mandatory does not change an issued obligation.)
  */
-async function assertFeeStructureNotInUse(
+export async function assertFeeStructureNotInUse(
   tx: Prisma.TransactionClient,
   tenantId: string,
   id: string,

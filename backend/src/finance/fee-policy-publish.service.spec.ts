@@ -191,6 +191,7 @@ describe('FeePolicyPublishService (BP-FEE-POLICY-PUBLISH-001)', () => {
         lines: [
           {
             fee_structure_id: FEE_ID,
+            billing_frequency: 'annual',
             name: 'Tuition',
             category: 'tuition',
             amount: '5000.00',

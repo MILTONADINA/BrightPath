@@ -103,10 +103,7 @@ export function usableFeeStructuresWhere(
     academic_year_id: input.academic_year_id,
     deleted_at: null,
     is_active: true,
-    OR: [
-      { organization_id: input.organization_id },
-      { organization_id: null },
-    ],
+    OR: [{ organization_id: input.organization_id }, { organization_id: null }],
   };
 }
 

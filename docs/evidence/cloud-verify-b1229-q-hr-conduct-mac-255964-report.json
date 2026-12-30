@@ -1,0 +1,42 @@
+{
+  "verdict": "ACCEPT",
+  "head": "255964f38b",
+  "compared_with": "origin/dev 598cb9de0c (merge base)",
+  "answers": {
+    "1": "No path found, by reading. Drafting asks a live stored department.manage school grant plus staff membership, tenant predicated (backend/src/departments/department-stored-grants.ts:20-38, backend/src/hod/subject-assignments/subject-assignment.drafters.ts:15-26, backend/src/departments/school-records/school-record.lifecycle.ts:66-84); a support impersonation session is refused (backend/src/departments/school-records/school-record-actor.helper.ts:14). The assignment list requires a current school nomination for conduct.safety_appointments, refuses impersonation and predicates tenant and school (backend/src/disciplinary/conduct/conduct-safety-assignment-read.service.ts:24-47, backend/src/approver-grants/named-approver.service.ts:72).",
+    "2": "No money is read or written in the diff.",
+    "3": "No step is skipped. Publication still needs a school-named approver who is neither drafter nor the person concerned, asked again inside the writing transaction (backend/src/departments/school-records/school-record.lifecycle.ts:153-206). The diff does not change approve, end or revoke.",
+    "4": "No secret or stand-in found. The deny-all drafter for subject assignments is replaced by a stored-grant check (backend/src/hod/subject-assignments/subject-assignment.module.ts:23-26); that widens who may draft, see L1."
+  },
+  "findings": [
+    {
+      "id": "L1",
+      "severity": "LOW",
+      "title": "Owner question resolved by widening: department.manage holders may now draft subject assignments (and read that family's version list) where SR-002 on dev refused everyone. Marked PROVISIONAL; publication still needs a second person. The owner should confirm before main.",
+      "file": "features/feature-62-institution-model.md:130"
+    },
+    {
+      "id": "L2",
+      "severity": "LOW",
+      "title": "The catalogue still says no subject assignment drafting capability exists, so its duty_separation text no longer describes who is admitted.",
+      "file": "backend/src/release-catalogue/release-catalogue.entries.ts:535; backend/src/release-catalogue/fragments/wave-a1.entries.ts:53"
+    },
+    {
+      "id": "L3",
+      "severity": "LOW",
+      "title": "Two existing module specs still describe the drafting port as unbound. Not run; whatever their result, their names no longer match the wiring.",
+      "file": "backend/src/hod/subject-assignments/subject-assignment.module.spec.ts:47; backend/src/departments/school-records/department-membership.module.spec.ts:117"
+    }
+  ],
+  "tests_run": [
+    {
+      "command": "pnpm --filter backend exec jest -c jest.repo-contract.config.js src/release-catalogue/release-list-cites-registered-rows.repo-contract.test.ts --maxWorkers=2",
+      "last_line": "Tests:       34 passed, 34 total"
+    }
+  ],
+  "not_done": [
+    "The branch adds no test of its own for the new list route or the two stored-grant bindings, so no grant-only admitting or refusing case was proven by execution; answers 1 and 3 come from reading the code.",
+    "The two module specs in L3 and all other specs, type check, gates and ratchets were not run, as the brief limits runs to the branch's own test files.",
+    "The advisor review could not run (rate limited)."
+  ]
+}

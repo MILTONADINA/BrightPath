@@ -234,6 +234,7 @@
   - Acceptance `FR-021-AC-002`: without `BP-GRADE-APPROVE-001` there is no "Submitted grades" section and no review read; with no operation there is no entry and the screen is refused.
   - Acceptance `FR-021-AC-003`: a failed read of the periods, the assessments or the older records shows "Could not load. Try again." with a retry and never reads as none.
   - Acceptance `FR-021-AC-004`: over the real routes a person holding only stored access grants reads the assessment list and the review queue of their school; a person without the grant is refused.
+  - Acceptance `FR-021-AC-005` (PROVISIONAL, ledger BM-041; owner confirms before main): the reads `GET /academic-publication/grades/review-queue`, `GET /academic/assessments` and `GET /academic/assessment-assignments/school` are the catalogued operations `publication.grade.review_queue.read`, `academic.assessment_definition.list` and `academic.assessment_assignment.list_school`. A release-restricted runtime refuses each until an active manifest admits that exact id. Each cites its own id pending registration, so none is on a release list. *Verified by:* `backend/src/release-catalogue/release-catalogue-last-piece-reads.spec.ts`.
 
 ### Global acceptance applicability (BP-GLOBAL-AC-013, generated from the register)
 

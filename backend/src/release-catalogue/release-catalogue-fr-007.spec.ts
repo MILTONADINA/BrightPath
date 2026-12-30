@@ -204,6 +204,9 @@ const PINNED: Record<string, string> = {
   'progression.policy.version.read':
     'GET /api/v1/progression/policy-versions/:id',
   'assessments.assessment.list': 'GET /api/v1/assessments',
+  'publication.grade.review_queue.read': 'GET /api/v1/academic-publication/grades/review-queue',
+  'academic.assessment_definition.list': 'GET /api/v1/academic/assessments',
+  'academic.assessment_assignment.list_school': 'GET /api/v1/academic/assessment-assignments/school',
   'access.named_approver.read':
     'GET /api/v1/access/schools/:organizationId/approvers',
   'access.named_approver.issue':

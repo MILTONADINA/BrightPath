@@ -1,3 +1,6 @@
+import { AcademicAssessmentAssignmentsController } from '../academic/academic-assessment-assignments.controller';
+import { AcademicAssessmentReadController } from '../academic/academic-assessment-read.controller';
+import { AcademicPublicationReadsController } from '../academic-publication/academic-publication-reads.controller';
 import { AssessmentsReadController } from '../assessments/assessments-read.controller';
 import { validateCatalogueEntry } from '../common/release-operation-catalogue.helper';
 import { handlerBindings } from './release-catalogue-binding.helper';
@@ -40,12 +43,42 @@ function expectCatalogued(read: {
   expect(verdict(new Set([read.id])).allow).toBe(true);
 }
 
-it('FR-019-AC-006: the assessment chooser read is catalogued and refused until its own id is admitted', () => {
+it('BP-GRADE-PUBLISH-001 FR-019 FR-019-AC-006: the assessment chooser read is catalogued and refused until its own id is admitted', () => {
   expectCatalogued({
     id: 'assessments.assessment.list',
     binding: 'GET /api/v1/assessments',
     requirement: 'BP-ASSESSMENT-LIST-READ-001',
     controller: AssessmentsReadController,
     handler: AssessmentsReadController.prototype.findAll,
+  });
+});
+
+it('BP-GRADE-APPROVE-001 FR-021 FR-021-AC-005: the review queue read is catalogued and refused until its own id is admitted', () => {
+  expectCatalogued({
+    id: 'publication.grade.review_queue.read',
+    binding: 'GET /api/v1/academic-publication/grades/review-queue',
+    requirement: 'BP-GRADE-REVIEW-QUEUE-READ-001',
+    controller: AcademicPublicationReadsController,
+    handler: AcademicPublicationReadsController.prototype.listReviewQueue,
+  });
+});
+
+it('BP-GRADE-APPROVE-001 FR-021 FR-021-AC-005: the assessment definition list is catalogued and refused until its own id is admitted', () => {
+  expectCatalogued({
+    id: 'academic.assessment_definition.list',
+    binding: 'GET /api/v1/academic/assessments',
+    requirement: 'BP-ASSESSMENT-DEFINITION-LIST-001',
+    controller: AcademicAssessmentReadController,
+    handler: AcademicAssessmentReadController.prototype.list,
+  });
+});
+
+it('BP-GRADE-APPROVE-001 FR-021 FR-021-AC-005: the school assignment list is catalogued and refused until its own id is admitted', () => {
+  expectCatalogued({
+    id: 'academic.assessment_assignment.list_school',
+    binding: 'GET /api/v1/academic/assessment-assignments/school',
+    requirement: 'BP-ASSESSMENT-ASSIGNMENT-SCHOOL-LIST-001',
+    controller: AcademicAssessmentAssignmentsController,
+    handler: AcademicAssessmentAssignmentsController.prototype.school,
   });
 });

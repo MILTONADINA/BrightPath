@@ -80,6 +80,7 @@ export class AcademicStructureSchoolAssignmentDto extends AcademicStructureAssig
 }
 
 export class AcademicStructureSchoolAssignmentPageDto {
+  @ApiProperty({ enum: ['LIVE_KEYSET'] }) pagination!: 'LIVE_KEYSET';
   @ApiProperty({ type: [AcademicStructureSchoolAssignmentDto] })
   items!: AcademicStructureSchoolAssignmentDto[];
   @ApiProperty() has_more!: boolean;

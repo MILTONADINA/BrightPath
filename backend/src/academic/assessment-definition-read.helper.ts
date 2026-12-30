@@ -41,7 +41,12 @@ export async function listDefinitions(
         actor.actorId,
       );
   if (pairs !== null && pairs.length === 0) {
-    return { items: [], has_more: false, next_cursor: null };
+    return {
+      items: [],
+      has_more: false,
+      next_cursor: null,
+      pagination: 'LIVE_KEYSET' as const,
+    };
   }
   const limit = query.limit ?? 25;
   const identities = await prisma.assessment_definitions.findMany({
@@ -92,7 +97,7 @@ export async function listDefinitions(
   const items = latest.map(({ identity, row }) =>
     toDefinitionVersionDto(identity, row, actors.get(row.id) ?? []),
   );
-  return { ...page, items };
+  return { ...page, items, pagination: 'LIVE_KEYSET' as const };
 }
 
 export async function listDefinitionVersions(

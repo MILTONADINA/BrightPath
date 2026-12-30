@@ -8,14 +8,10 @@ import {
   refuse,
   type QualificationFamily,
 } from './qualification-contract';
-import {
-  familyColumns,
-  subjectPerson,
-} from './qualification-fact-rules.helper';
+import { admissionBasis, carriedFrom } from './qualification-fact-rules.helper';
 import {
   qualificationAudit,
   qualificationTransaction,
-  requireProgramme,
   requireQualificationApprover,
   scopeOf,
   type QualificationActor,
@@ -40,30 +36,11 @@ export class QualificationFactsService {
     const request = canonical({ ...dto, family, actor: actor.userId });
     return qualificationTransaction(this.prisma, async (tx) => {
       await requireQualificationApprover(tx, this.approvers, actor, family);
-      await requireProgramme(tx, actor.tenantId, dto.programme_id);
       const replay = await tx.university_qualification_facts.findFirst({
         where: { ...scope, intent_id: dto.intent_id },
       });
       if (replay) return replay.request === request ? replay : conflict();
-      const person = await subjectPerson(tx, scope, family, dto.subject_id);
-      if (person === actor.userId)
-        refuse('QUALIFICATION_SELF_APPROVAL_REFUSED');
       const now = new Date();
-      const policy = await tx.university_qualification_policies.findFirst({
-        where: {
-          ...scope,
-          family,
-          programme_id: dto.programme_id,
-          effective_from: { lte: now },
-        },
-        orderBy: { version: 'desc' },
-      });
-      if (!policy || policy.effective_to <= now)
-        refuse('QUALIFICATION_POLICY_NOT_PUBLISHED');
-      if (!policy.codes.includes(dto.criterion))
-        refuse('QUALIFICATION_CODE_NOT_PUBLISHED');
-      if (dto.effective_to <= now || dto.effective_to > policy.effective_to)
-        refuse('QUALIFICATION_WINDOW_INVALID');
       const prior = await tx.university_qualification_facts.findFirst({
         where: {
           ...scope,
@@ -75,19 +52,23 @@ export class QualificationFactsService {
         orderBy: { version: 'desc' },
       });
       if ((dto.supersedes_id ?? null) !== (prior?.id ?? null)) conflict();
-      const extra = await familyColumns(tx, scope, family, dto);
+      if (dto.effective_to <= now) refuse('QUALIFICATION_WINDOW_INVALID');
+      const basis =
+        dto.state === 'revoked' && prior
+          ? carriedFrom(prior)
+          : await admissionBasis(tx, scope, family, dto, now);
+      if (basis.subject_person_id === actor.userId)
+        refuse('QUALIFICATION_SELF_APPROVAL_REFUSED');
       const row = await tx.university_qualification_facts.create({
         data: {
           ...scope,
-          ...extra,
+          ...basis,
           family,
           programme_id: dto.programme_id,
           subject_id: dto.subject_id,
-          subject_person_id: person,
           criterion: dto.criterion,
           version: (prior?.version ?? 0) + 1,
           supersedes_id: prior?.id ?? null,
-          policy_id: policy.id,
           state: dto.state,
           effective_from: now,
           effective_to: dto.effective_to,

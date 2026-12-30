@@ -127,7 +127,10 @@ export async function readAchievementEvidence(
     }));
 }
 
-/** J156: waivers recorded for exactly this rule version. */
+/**
+ * J156: waivers recorded for exactly this rule version. An approval lapses with
+ * the achievement record it rests on.
+ */
 export async function readPrerequisiteWaivers(
   tx: Prisma.TransactionClient,
   leaf: Leaf,
@@ -140,12 +143,21 @@ export async function readPrerequisiteWaivers(
     criterion: { in: courseKeys },
   });
   const now = new Date();
+  const achievements = await latestQualificationFacts(tx, leaf, 'achievement', {
+    subject_id: studentId,
+  });
+  const standing = new Set(
+    achievements
+      .filter((row) => isCurrentlyAccepted(row, now))
+      .map((row) => row.id),
+  );
   return rows
     .filter(
       (row) =>
         row.rule_version === ruleVersion &&
         row.state !== 'revoked' &&
-        row.effective_to > now,
+        row.effective_to > now &&
+        (row.state !== 'accepted' || standing.has(row.evidence_id ?? '')),
     )
     .map((row) => ({
       course_key: row.criterion,

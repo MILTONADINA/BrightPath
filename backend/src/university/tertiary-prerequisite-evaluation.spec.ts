@@ -232,6 +232,7 @@ describe('FR-006 prerequisite decisions (BP-BLUEPRINT-0506-001)', () => {
       course_key: 'PHY101',
       rule_version: version,
       approved: true,
+      evidence_id: tables.university_qualification_facts[0].id,
     });
     tables.university_qualification_facts.push(...[waiver(1)].map(waiverFact));
     expect(
@@ -241,6 +242,10 @@ describe('FR-006 prerequisite decisions (BP-BLUEPRINT-0506-001)', () => {
     const result = await controller.evaluate(body(2), asRegistrar());
     expect(result.decisions[1].outcome).toBe('waived');
     expect(result.outcome).toBe('met');
+    // Withdrawing the record the waiver rests on lapses the waiver.
+    tables.university_qualification_facts[0].state = 'revoked';
+    const lapsed = await controller.evaluate(body(3), asRegistrar());
+    expect(lapsed.decisions[1].outcome).toBe('unmet');
   });
 
   it('FR-006 an unpublished grade and a transfer equivalency corrected mid-evaluation give an appeal outcome with the exact evidence', async () => {

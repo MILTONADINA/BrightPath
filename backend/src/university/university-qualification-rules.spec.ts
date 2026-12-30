@@ -122,4 +122,45 @@ describe('qualification record refusals', () => {
     ).rejects.toMatchObject(code(expected));
     expect(tx.university_qualification_facts.create).not.toHaveBeenCalled();
   });
+
+  it('withdraws a record after its policy lapsed and its subject left', async () => {
+    const prior = {
+      id: 'prior',
+      version: 1,
+      policy_id: 'policy',
+      subject_person_id: 'another-person',
+      rule_version: null,
+      evidence_id: null,
+    };
+    const create = jest.fn().mockResolvedValue({ id: 'withdrawn' });
+    const { facts, tx } = world({
+      students: first(null),
+      university_qualification_policies: first(null),
+      university_qualification_facts: {
+        findFirst: jest
+          .fn()
+          .mockResolvedValueOnce(null)
+          .mockResolvedValueOnce(prior),
+        create,
+      },
+      audit_logs: { create: jest.fn().mockResolvedValue({ id: 'audit' }) },
+    });
+    await facts
+      .record(ACTOR, 'achievement', {
+        ...record,
+        state: 'revoked',
+        supersedes_id: 'prior',
+      })
+      .catch((error: unknown) => {
+        // The audit chain is not modelled here; only the write is asserted.
+        if (create.mock.calls.length === 0) throw error;
+      });
+    expect(create.mock.calls[0][0].data).toMatchObject({
+      state: 'revoked',
+      version: 2,
+      supersedes_id: 'prior',
+      policy_id: 'policy',
+    });
+    expect(tx.students.findFirst).not.toHaveBeenCalled();
+  });
 });

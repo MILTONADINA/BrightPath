@@ -1,10 +1,11 @@
-import type { Prisma } from '@prisma/client';
+import type { Prisma, university_qualification_facts } from '@prisma/client';
 import type { QualificationFactDto } from '../dto/university-qualification.dto';
 import {
   refuse,
   type QualificationFamily,
   type QualificationScope,
 } from './qualification-contract';
+import { requireProgramme } from './qualification-scope.helper';
 
 /** The person behind a subject id, so an id cannot conceal self-approval. */
 export async function subjectPerson(
@@ -96,4 +97,58 @@ export async function familyColumns(
     return { rule_version, evidence_id };
   }
   return {};
+}
+
+/**
+ * A withdrawal rests on the record it ends, so a closed programme, a departed
+ * subject or a lapsed policy cannot keep an accepted record current.
+ */
+export const carriedFrom = (prior: university_qualification_facts) => ({
+  policy_id: prior.policy_id,
+  subject_person_id: prior.subject_person_id,
+  source_kind: prior.source_kind,
+  source_id: prior.source_id,
+  source_version: prior.source_version,
+  passed: prior.passed,
+  transfer_corrected: prior.transfer_corrected,
+  grade_state: prior.grade_state,
+  rule_version: prior.rule_version,
+  evidence_id: prior.evidence_id,
+});
+
+/** What an acceptance or rejection needs: current programme, person and policy. */
+export async function admissionBasis(
+  tx: Prisma.TransactionClient,
+  scope: QualificationScope,
+  family: QualificationFamily,
+  dto: QualificationFactDto,
+  now: Date,
+) {
+  await requireProgramme(tx, scope.tenant_id, dto.programme_id);
+  const subject_person_id = await subjectPerson(
+    tx,
+    scope,
+    family,
+    dto.subject_id,
+  );
+  const policy = await tx.university_qualification_policies.findFirst({
+    where: {
+      ...scope,
+      family,
+      programme_id: dto.programme_id,
+      effective_from: { lte: now },
+    },
+    orderBy: { version: 'desc' },
+  });
+  if (!policy || policy.effective_to <= now)
+    refuse('QUALIFICATION_POLICY_NOT_PUBLISHED');
+  if (!policy.codes.includes(dto.criterion))
+    refuse('QUALIFICATION_CODE_NOT_PUBLISHED');
+  if (dto.effective_to > policy.effective_to)
+    refuse('QUALIFICATION_WINDOW_INVALID');
+  return {
+    ...(await familyColumns(tx, scope, family, dto)),
+    policy_id: policy.id,
+    subject_person_id,
+  };
 }

@@ -45,6 +45,7 @@ export const waiverFact = (row: Row): Row =>
     subject_id: row.student_id,
     criterion: row.course_key,
     rule_version: row.rule_version,
+    evidence_id: row.evidence_id,
     version: row.rule_version,
     state: row.approved === false ? 'rejected' : 'accepted',
   });

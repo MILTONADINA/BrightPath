@@ -132,6 +132,12 @@ import { UniversityRegistrarDashboardService } from './university-registrar-dash
 import { UniversityStructurePagesService } from './university-structure-pages.service';
 import { PrismaModule } from '../prisma/prisma.module';
 import { RoleGrantsModule } from '../auth/role-grants/role-grants.module';
+import { ApproverGrantsModule } from '../approver-grants/approver-grants.module';
+import { QualificationFactsService } from './qualifications/qualification-facts.service';
+import { QualificationLookupsService } from './qualifications/qualification-lookups.service';
+import { QualificationPoliciesService } from './qualifications/qualification-policies.service';
+import { UniversityQualificationFactsController } from './university-qualification-facts.controller';
+import { UniversityQualificationPoliciesController } from './university-qualification-policies.controller';
 
 const UNIVERSITY_CONTROLLERS = [
   UniversityController,
@@ -187,10 +193,12 @@ const UNIVERSITY_CONTROLLERS = [
   UniversityTertiaryWaitlistController,
   TertiaryRegistrationSubmitController,
   TertiaryWaitlistResponseController,
+  UniversityQualificationPoliciesController,
+  UniversityQualificationFactsController,
 ];
 
 @Module({
-  imports: [PrismaModule, RoleGrantsModule],
+  imports: [PrismaModule, RoleGrantsModule, ApproverGrantsModule],
   controllers: [...UNIVERSITY_CONTROLLERS],
   providers: [
     UniversityService,
@@ -271,6 +279,9 @@ const UNIVERSITY_CONTROLLERS = [
       provide: TertiaryCapabilityGrants,
       useClass: StoredTertiaryCapabilityGrants,
     },
+    QualificationPoliciesService,
+    QualificationFactsService,
+    QualificationLookupsService,
     ACTIVE_RELEASE_PROFILE_PROVIDER,
     FamilyRouteAdmissionMiddleware,
   ],

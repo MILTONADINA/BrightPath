@@ -5,6 +5,10 @@ import {
   idCursorArgs,
 } from './university-complete-reads.helper';
 import type { SubmitTertiaryRegistrationDto } from './dto/tertiary-registration-submit.dto';
+import {
+  latestQualificationFacts,
+  readAchievementEvidence,
+} from './qualifications/governed-qualification-reads.helper';
 
 type Leaf = { tenant_id: string; organization_id: string };
 
@@ -114,9 +118,9 @@ export async function loadRegistrationSources(
       orderBy: { publication_version: 'desc' },
       select: { publication_version: true },
     }),
-    tx.tertiary_achievement_evidence.count({
-      where: { ...leaf, student_id: studentId },
-    }),
+    latestQualificationFacts(tx, leaf, 'achievement', {
+      subject_id: studentId,
+    }).then((rows) => rows.length),
     readCompleteSet(
       'the course versions of the requested courses',
       (take, cursorId) =>
@@ -151,23 +155,8 @@ export async function loadRegistrationSources(
   }
   const coreqKeys = [...rules.values()].flatMap((r) => r.corequisites);
   const passed = coreqKeys.length
-    ? await readCompleteSet(
-        'the passed achievement evidence of the learner',
-        (take, cursorId) =>
-          tx.tertiary_achievement_evidence.findMany({
-            where: {
-              ...leaf,
-              student_id: studentId,
-              course_key: { in: coreqKeys },
-              passed: true,
-              grade_state: 'published',
-            },
-            select: { id: true, course_key: true },
-            orderBy: { id: 'asc' },
-            take,
-            ...idCursorArgs(cursorId),
-          }),
-        UNIVERSITY_COMPLETE_READ,
+    ? (await readAchievementEvidence(tx, leaf, studentId, coreqKeys)).filter(
+        (row) => row.passed && row.grade_state === 'published',
       )
     : [];
   const slots = new Map<string, { start: Date; end: Date }>();

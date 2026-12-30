@@ -1,5 +1,6 @@
 import {
   ForbiddenException,
+  Logger,
   NotFoundException,
   ServiceUnavailableException,
 } from '@nestjs/common';
@@ -41,6 +42,17 @@ export function signupRequest(
   runtime.bff.policy.assertRequest(req, handle);
   return { runtime, handle };
 }
+/** P8-64: each new sign-up expires at most 20 abandoned ones. Non-destructive;
+ * a failure is logged and never blocks the new sign-up. */
+async function expireAbandonedSignups(runtime: SignupPersonBffRuntime) {
+  try {
+    await runtime.safeguards?.reaper.reap({ limit: 20, dryRun: false });
+  } catch (error) {
+    new Logger('SignupReaper').warn(
+      `Abandoned sign-up expiry failed: ${error instanceof Error ? error.name : 'unknown'}`,
+    );
+  }
+}
 export async function bootstrapSignup(
   value: SignupPersonBffRuntime | null,
   req: Request,
@@ -56,6 +68,7 @@ export async function bootstrapSignup(
     throw new ForbiddenException('SIGNUP_REQUEST_REFUSED');
   }
   policy.assertAnonymousUnsafe(req);
+  await expireAbandonedSignups(runtime);
   const { handle, session } = await runtime.service.sessions.create();
   res.setHeader(
     'Set-Cookie',

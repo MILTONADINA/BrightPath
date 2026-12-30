@@ -1,0 +1,113 @@
+{
+  "verdict": "DONE",
+  "base": "origin/dev 598cb9de0c",
+  "spec_map": [
+    {
+      "criterion": "ended assignment excluded",
+      "clause": "features/feature-63 FR-011 (current assignment); clause id needed",
+      "test": "backend/src/analytics/participation-assignment.currency.spec.ts :: ended subject assignment; entry of an ended timetable",
+      "red": "Expected: false / Received: true",
+      "green": "Tests: 8 passed, 8 total (the currency spec)",
+      "code": "backend/src/analytics/participation-assignment.helper.ts"
+    },
+    {
+      "criterion": "future-dated assignment excluded",
+      "clause": "features/feature-63 FR-011 (current assignment); clause id needed",
+      "test": "backend/src/analytics/participation-assignment.currency.spec.ts :: entry of a future-dated timetable",
+      "red": "Expected: false / Received: true",
+      "green": "Tests: 8 passed, 8 total (the currency spec)",
+      "code": "backend/src/analytics/participation-assignment.helper.ts"
+    },
+    {
+      "criterion": "superseded assignment excluded",
+      "clause": "features/feature-63 FR-011 (current assignment); clause id needed",
+      "test": "backend/src/analytics/participation-assignment.currency.spec.ts :: inactive timetable; teacher of an inactive section",
+      "red": "Expected: false / Received: true",
+      "green": "Tests: 8 passed, 8 total (the currency spec)",
+      "code": "backend/src/analytics/participation-assignment.helper.ts"
+    },
+    {
+      "criterion": "tenant-local day",
+      "clause": "features/feature-63 FR-011 (current assignment); clause id needed",
+      "test": "backend/src/analytics/participation-assignment.currency.spec.ts :: the day is the tenant-local day, not the server day",
+      "red": "Expected: false / Received: true",
+      "green": "Tests: 8 passed, 8 total (the currency spec)",
+      "code": "backend/src/analytics/participation-assignment.helper.ts"
+    },
+    {
+      "criterion": "inclusion",
+      "clause": "features/feature-63 FR-011 (current assignment); clause id needed",
+      "test": "backend/src/analytics/participation-assignment.currency.spec.ts :: assignments current today count, both ends inclusive",
+      "red": "passes on base by design (the base admits everything this case admits)",
+      "green": "Tests: 8 passed, 8 total (the currency spec)",
+      "code": "backend/src/analytics/participation-assignment.helper.ts"
+    }
+  ],
+  "sweep_callers": [
+    {
+      "caller": "analytics-capability-student.helper.ts assertCapabilityStudentAccess (assignmentBound)",
+      "changes_answer": true,
+      "detail": "Reached by the recognition audience read when the caller holds only recognition.audience.read_assigned (recognition-audience.controller.ts). A non-current assignment is now 403. The unbound callers (recognition.controller.ts publishAward, school-leaf audience read) never call the helper and do not change. School predicate: assertScopeCoversOrganization on the learner's school, before the helper."
+    },
+    {
+      "caller": "participation-contest-prisma.store.ts canRaiseFor",
+      "changes_answer": true,
+      "detail": "A staff raiser with only a non-current assignment is refused (service answers PARTICIPATION.VALUE.NOT_FOUND). The learner's own contest returns before the helper and does not change; an intent replay returns before canRaiseFor. School predicate: the value and learner reads are school scoped."
+    },
+    {
+      "caller": "participation-indicator-prisma.store.ts isStaffAssignedToClass (readClassIndicators)",
+      "changes_answer": true,
+      "detail": "A class indicator read with only a non-current assignment answers ANALYTICS.CLASS.NOT_FOUND. School predicate: the section must belong to the school leaf, checked before the helper."
+    }
+  ],
+  "past_assignment_callers": "None needs past assignments (feature-63 edge case: access ends with the assignment), so no second helper and no flag. No capability was bound.",
+  "design_choices": [
+    "Same boundaries as loadEffectiveTeachingAssignments (teacher/teacher-effective-assignment.helper.ts): tenant-local day, class_subjects.effective_to inclusive, timetable is_active with its effective window.",
+    "Class or homeroom teacher counts only on an active class section, as in loadTeacherAudienceSectionIds.",
+    "The subject-assignment and timetable branches do not test class_sections.is_active, as the canonical loader does not."
+  ],
+  "owner_questions": [
+    {
+      "question": "class_subjects has no start date, so a subject assignment cannot be future-dated.",
+      "default_taken": "PROVISIONAL: current from creation until effective_to. No column or migration added."
+    },
+    {
+      "question": "Class and homeroom teacher columns carry no dates. Should an active section of an ended or not-yet-started academic year still count? Should an inactive parent class stop it?",
+      "default_taken": "PROVISIONAL: section is_active only; academic-year dates and classes.is_active are not read."
+    }
+  ],
+  "changed_assertions": [
+    {
+      "file": "backend/src/analytics/fr-011-capability-grants.spec.ts",
+      "change": "fixture only: added tenants.findUnique to the fake Prisma for the tenant-day lookup; no assertion changed"
+    },
+    {
+      "file": "backend/src/analytics/feature-63-requirement-proofs-shared.spec.ts",
+      "change": "fixture only: added tenants.findUnique to the fake Prisma; no assertion changed"
+    }
+  ],
+  "results": {
+    "jest_src_analytics_base": "Test Suites: 143 passed, 143 total; Tests: 1268 passed, 1268 total",
+    "jest_src_analytics_head": "Test Suites: 144 passed, 144 total; Tests: 1276 passed, 1276 total",
+    "repo_contract_src_analytics": "Tests: 9 passed, 9 total (head only)",
+    "separation_of_duty_census": "Tests: 6 passed, 6 total (head only)",
+    "tsc": "exit 0",
+    "eslint_new_and_changed_source": "exit 0",
+    "gate_36": "PASS: 7440 backend suites - 0 orphans; PASS: 673 Flutter test files - 0 orphans",
+    "gate_43": "PASS",
+    "gate_44": "PASS (behavioural-proofs and cross-surface)",
+    "unbounded_queries": "PASS: 8608 backend files, 1776 findMany calls, zero unbounded",
+    "god_files": "PASS: 8345 source files scanned with four per-tree floors"
+  },
+  "commits": [
+    "8b9f76bb1b fix(analytics): staff section assignment counts only while current today (BM-259)",
+    "e510ab4fe5 docs(feature-63): a staff assignment counts only while current today (FR-011, BM-259)"
+  ],
+  "rule_deviation": "The first two commits carry a Co-Authored-By attribution line, against the no-attribution-lines rule. Left as they are because amend and rebase are forbidden.",
+  "owner_must_add": [
+    "clause id needed: features/feature-63-lms-analytics-recognition.md FR-011 current-assignment sentence"
+  ],
+  "not_done": [
+    "No route-level or grant-only holder case: the change is in the shared helper and its tests are unit tests with a where-applying fake; the grant-only case waits for staff admission on dev."
+  ]
+}

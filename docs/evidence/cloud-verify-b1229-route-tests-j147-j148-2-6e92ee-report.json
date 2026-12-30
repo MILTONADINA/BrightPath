@@ -1,0 +1,47 @@
+{
+  "verdict": "ACCEPT",
+  "brief": "lead-b1229-verify-route-tests-j147-j148-2-6e92ee.md",
+  "head": "6e92ee96f7ad5e5818b2ab938ebef8fbe044959e",
+  "compared_with": "484bfc1aa3 (origin/dev at the time of the check, already merged into the head)",
+  "criteria": [
+    "CLOSED - M1 (MEDIUM, grant-only grantee): the grantee is judged by schoolMember on the granting transaction at the database time (backend/src/attendance/tertiary-grant-lifecycle.service.ts:69-77); over the real route the seeded role row is gone, a grantee with no membership gets 404 and a grantee with only an access_grants role grant gets 201 (backend/src/attendance/tertiary-grant-and-rule.route.spec.ts:251-264).",
+    "HOLDS - M1 repair widens nothing beyond the finding: the old statement was any role row at tenant, school and person with no status test or row lock; the same predicate is kept (backend/src/approver-grants/approver-grants-read.helper.ts:185) and the only addition is a live staff role grant (backend/src/auth/role-grants/school-capability-holding.helper.ts:48-79), which features/feature-85 SL-GRANT and feature-30 FR-022 name.",
+    "HOLDS - earlier findings stay closed: the caller holds only access_grants rows; a nomination without membership gets 403, which also shows no role row reaches the role door (tertiary-grant-and-rule.route.spec.ts:240-241 and :305-306); J147 and J148 then 201.",
+    "HOLDS - report claim: the report file the brief names holds only the first repair round; the M1 round is under repair_of_verdict_eda95f in docs/evidence/cloud-route-tests-j147-j148-report.json (moved by 4f76c7d337).",
+    "HOLDS - report claim: 6 suites, 35 tests (route 2, grant service 12, lifecycle refusals 11, grants controller 4, rules controller 2, approver binding 4), each run as one file, all passed.",
+    "HOLDS - report claim: tsc --noEmit --incremental false for backend exits 0. Backend is the changed package of the repair.",
+    "HOLDS - report claim: section 36 'PASS: 673 Flutter test files - 0 orphans', section 43 PASS, section 44 both scripts PASS.",
+    "HOLDS - report claim: unbounded-queries 'PASS: 8662 backend files, 1776 findMany calls, zero unbounded'; god-files 'PASS: 8374 source files scanned with four per-tree floors'.",
+    "HOLDS - report claim: the schema.prisma merge conflict kept both sides (git show 9f21dd1be0 --remerge-diff); the admitNamedRoute rename is what lets the subclass compile beside dev's RolesGuard (backend/src/attendance/tertiary-named-route.guard.ts:38-41).",
+    "HOLDS - report claim: after the last dev merge 2958fa2b6d only the report and one test title line changed; no script, workflow, baseline or docs/product file differs from 484bfc1aa3.",
+    "HOLDS - no shared check is weaker than dev: backend/src/auth, backend/src/approver-grants, backend/src/common/guards and feature-30 have no diff from origin/dev.",
+    "HOLDS - the named-route guard against dev's new FR-072c door: it reads role grants without a second-factor argument (tertiary-named-route.guard.ts:61-66), as the shared role-grant read does; the one role-grant writer for school roles stores mfa_condition NONE (backend/src/auth/role-grants/role-grant-issue.helper.ts:134), so no stored school role grant requiring a second factor is admitted by it today. Read from code.",
+    "HOLDS - tenant and school: impersonation, liveness and role-row holders fall through to RolesGuard, supplied tenant and named school are checked (tertiary-named-route.guard.ts:43-78); the grantee must be a member at the actor's own tenant and school (tertiary-grant-lifecycle.service.ts:70-76). The guard is used on two controllers that dev does not have, both behind TertiaryLifecycleRuntimeGuard.",
+    "HOLDS - admitting cases go over the real route with access_grants only, caller and grantee: no user_roles row is seeded and no authorization guard is overridden (only PrismaService is replaced)."
+  ],
+  "findings": [],
+  "follow_ups": [
+    "LOW: the named self-grant refusal compares the two ids as text (backend/src/attendance/tertiary-lifecycle.helper.ts requireAnotherPerson); the database constraint tertiary_att_grants_not_self is the backstop. Read from code, not run. Not changed by this repair.",
+    "The route guard admits any school role grant, finance roles included, to the two route groups; only the school's nomination then authorises (PROVISIONAL, already an owner question).",
+    "A grant-only staff member who also has an unrelated role row is judged by RolesGuard and refused (tertiary-named-route.guard.ts:56). Read from code.",
+    "Nominations and role grants are seeded, not written through their routes; the seeded role grant's operations list is not what the product writes, and no code on this path reads it. Six points 4 and 6 stay partial.",
+    "Grant-only revoke, rule publication and the two list routes have no route test.",
+    "Other tertiary attendance decision routes still use RolesGuard, so a grant-only grantee may not reach the routes the capability is for.",
+    "Wave f catalogue rows still name the gate role-guard for these routes."
+  ],
+  "six_points": {
+    "J147": "1 and 2 hold; 3 and 5 not applicable (no screen); 4 partial; 6 partial (a grant-only grantee now works; rows are seeded)",
+    "J148": "1 and 2 hold; 3 and 5 not applicable; 4 and 6 partial"
+  },
+  "checks": {
+    "unbounded_queries": "PASS: 8662 backend files, 1776 findMany calls, zero unbounded",
+    "god_files": "PASS: 8374 source files scanned with four per-tree floors"
+  },
+  "not_done": [
+    "The builder's red lines were not reproduced.",
+    "The full application guard chain (global guards of AppModule) is not mounted by the route spec and was not run.",
+    "The wave f content of the branch outside the two repair rounds was not reviewed.",
+    "The rule, engagement and dependent-write suites the builder ran before the last dev merge were not rerun.",
+    "Gate 72, migration RLS, restore notes, release catalogue and wire contract checks were not run: neither repair round adds a migration, route or money column."
+  ]
+}

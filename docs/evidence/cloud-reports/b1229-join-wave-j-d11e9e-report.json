@@ -99,5 +99,42 @@
     "e6a3951f24 merge origin/dev (9514c7b2b2)",
     "a8eefe33b0 docs(evidence): first report",
     "follow-up: r4 allowlist pattern and report corrections"
-  ]
+  ],
+  "second_pass_d1d236": {
+    "brief": "lead-b1229-join-wave-j-2-d1d236.md",
+    "verdict": "DONE",
+    "verdict_reason": "origin/dev merged without conflict, restore notes and review declarations regenerated, and every check the brief names passes. The reds left (under standing_reds) print the same on origin/dev.",
+    "start_head": "d1d23649b7",
+    "dev_merged": "9552fc3fe6",
+    "code_head": "723d65786564c447788958a91660f7515dd0a5b2",
+    "generators": [
+      "node scripts/check-restore-note-dependencies.mjs --write --check",
+      "node scripts/add-migration-review-declarations.mjs"
+    ],
+    "files_regenerated": "scripts/migration-review-declarations.json and comment lines only in 7 earlier migrations (20261110124212, 124251, 124321, 124405, 124426, 124452, 124526); a second run of each generator changed nothing",
+    "checks": {
+      "restore_note_dependencies": "here: PASS, 292 notes, 0 problems; origin/dev 9552fc3fe6: FAIL, 292 notes, 5 problems (all cleared here by the same regeneration)",
+      "migration_order": "check-migration-order: PASS (771 migrations at HEAD, 4 added vs merge base, base newest 20261229200700)",
+      "detector_selftests": [
+        "PASS: semgrep target-root derivation selftest (12 cases)",
+        "PASS: flutter money-scale selftest (10 cases)",
+        "PASS: 32 selftest cases",
+        "check-masterpiece-lifecycle.test.mjs: pass 34, fail 0",
+        "PASS: masterpiece lifecycle contract brightpath-masterpiece-lifecycle-v2",
+        "PASS: ratchet-maintenance registry selftest (30 hostile mutation shapes, comment-only baseline root)",
+        "PASS: 31 maintenance/proposal paths are registered and shrink-only"
+      ],
+      "gate_36": "exit 0, last line: PASS: 673 Flutter test files — 0 orphans",
+      "gate_43": "exit 0, PASS",
+      "gate_44": "exit 0, PASS (both proofs)",
+      "unbounded_queries": "PASS: 8536 backend files, 1755 findMany calls, zero unbounded",
+      "god_files": "PASS: 8331 source files scanned with four per-tree floors",
+      "type_check": "backend tsc --noEmit: exit 0",
+      "jest_repo_contract_config": "here: 1 failed, 826 passed, 827 total (121 of 122 suites pass); the failure is boot-baseline-v2 'owner show produces exact baseline ...', which also fails on origin/dev 9552fc3fe6 (that file alone: 1 failed, 31 passed)"
+    },
+    "standing_reds": "gate [72] persistence contract, check-migration-rls, check-migration-review (gate [73] script), release catalogue and wire contract exit 1; sorted output of each is identical on origin/dev 9552fc3fe6 (platform pricing items).",
+    "not_done": [
+      "The migration chain was not replayed again, on PGlite or PostgreSQL, after this merge."
+    ]
+  }
 }

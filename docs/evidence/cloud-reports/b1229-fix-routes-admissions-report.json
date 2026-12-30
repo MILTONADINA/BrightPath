@@ -256,9 +256,9 @@
     ],
     "folders": {
       "src/admissions + src/admissions-publication-http, real clock": "81 suites, 698 passed, 698 total",
-      "same, clock read as 2027-01-02": "4 failed, 694 passed, 698 total. All 4 are FR-019 idempotency cases in fr-019-admissions-idempotency.spec.ts and fr-019-lead-idempotency.spec.ts; they fail the same way with the clock setup file at zero offset (src/admissions: 4 failed, 621 passed), so the setup file causes them, not the date. The setup file replaces the global Date and is not committed.",
+      "same, clock read as 2027-01-02": "4 failed, 694 passed, 698 total. All 4 are FR-019 idempotency cases in fr-019-admissions-idempotency.spec.ts and fr-019-lead-idempotency.spec.ts; they fail the same way with the clock setup file at zero offset (src/admissions: 4 failed, 621 passed), so the setup file causes them, not the date. The setup file replaces the global Date and is not committed. The verdict's own 2027-01-02 run had the FR-019 cases green.",
       "repo-contract (release-authority, release-catalogue, FR-003, wave-j)": "28 suites: 1 failed, 281 passed, 282 total (boot-baseline-v2 'owner show ...', red on the base too; same counts as the verdict's run)",
-      "base": "not rerun this round; the verdict's real-clock run at 7aae90013d passed all 1238 (with release-catalogue and wiring)"
+      "base": "not rerun this round: the verdict's real-clock run at 7aae90013d covered the same two folders plus 9 wiring cases (707 = 698 + 9), all passing"
     },
     "type_check": "pnpm --filter backend exec tsc --noEmit --incremental false: exit 0",
     "lint": "prettier --check and eslint on the edited file: no errors",
@@ -272,14 +272,21 @@
       "[44]": "PASS (both scripts)"
     },
     "route_piece_checks": {
-      "[72]": "FAIL: 3 NEW FR-008 UNREGISTERED_JSON_EXTENSION (evidence_provenance)",
+      "[72]": "FAIL: 3 NEW FR-008 UNREGISTERED_JSON_EXTENSION; last line: NEW   FR-008 UNREGISTERED_JSON_EXTENSION admission_policy_versions.evidence_provenance - no versioned extension registration (validator, index plan, migration cases)",
       "migration_rls": "PASS: 1484 public tables in 755 migrations, 126 control-plane exemptions, 0 baselined violations",
       "restore_notes": "FAIL: restore-note dependencies - 292 notes, 12 problems",
       "release_catalogue": "entries=189 failures=0 unmapped_new=0 (the committed catalogue holds none of the 12 routes)",
       "wire_contract": "FAIL: committed scripts/wire-contract-inventory.json is stale"
     },
-    "owner_must_add": "Unchanged: see repair_after_verify_1f19db (join steps).",
-    "owner_questions": "Unchanged: see repair_after_verify_1f19db. No new one.",
+    "owner_must_add": [
+      "Join: register the three evidence_provenance JSON extensions for [72].",
+      "Join: node scripts/check-restore-note-dependencies.mjs --write --check, then node scripts/add-migration-review-declarations.mjs.",
+      "Join: regenerate backend/operation-catalogue.json and scripts/wire-contract-inventory.json, plus the OpenAPI export and clients already listed above."
+    ],
+    "owner_questions": [
+      "QUESTION: the portal screen for J118-J120 needs an OpenAPI export (generated file) and a decided BP-* capability id for a named person. Which signal should show it? Default taken: no screen, nobody new admitted.",
+      "QUESTION: BM-242 gives an operation with no catalogue row a disabled one, but FR-026 says these 12 routes MUST carry no catalogue entry. Default taken: no row (FR-026); the entries test keeps the fragment empty."
+    ],
     "not_done": [
       "Portal screen, way in and capability gate for J118, J119, J120.",
       "The route-piece reds above (join steps).",

@@ -1,0 +1,35 @@
+{
+  "verdict": "ACCEPT",
+  "head": "a9d2674d90",
+  "scope": "git diff origin/dev...HEAD: 4 files, all read (one spec, one feature text, two builder reports). No product code, route, guard, service, migration, catalogue row or operation id.",
+  "answers": {
+    "1": "No. The diff changes no admission. The route the new test drives is guarded at backend/src/academic-versions/academic-year-create.controller.ts:28-31 (SupabaseGuard, SchoolCapabilityGuard, BP-ACADEMIC-CALENDAR-001); the write carries the session tenant (backend/src/academic/academic-year-create-intent.helper.ts). The test refuses no grant and a teacher grant and checks that no year is created (backend/src/academic-versions/academic-year-create-grant.AS-YG1.spec.ts:102-105).",
+    "2": "No. No money is read or written by any of the four files.",
+    "3": "Not applicable. Nothing ends, approves or revokes.",
+    "4": "No secret and no changed or weakened check. Stand-ins are test-only: the session guard stub and in-memory persistence (backend/src/academic-versions/academic-year-create-grant.AS-YG1.spec.ts)."
+  },
+  "findings": [
+    {
+      "severity": "LOW",
+      "title": "AS-YG1 does not mount the global guards, seeds the grant row directly and answers the raw school query with a fixed row, so it shows the route guard decision only, not the full production chain or the standalone-root check (the builder reports list the first two)",
+      "file": "backend/src/academic-versions/academic-year-create-grant.AS-YG1.spec.ts:32"
+    },
+    {
+      "severity": "LOW",
+      "title": "The earlier builder report still says in design_choices that the staff admission hook is not on dev, against its own join_steps (the finish report lists this)",
+      "file": "docs/evidence/cloud-reports/b1229-year-grade-level-grant-report.json"
+    }
+  ],
+  "text_claims_checked": "The new feature-30 paragraph holds: GradeLevelManagement (/admin/grade-levels) creates through /academic/grade-levels (apps/portal/src/hooks/useGradeLevels.ts:64); BulkOperationsManager lists through /classes/grade-levels; no screen calls POST /classes/grade-levels; none of the named controllers declares AdmitsStaffByGrant (backend/src/academic-grade-levels.controller.ts, backend/src/classes/classes-grade-levels.controller.ts, backend/src/academic.controller.ts:67).",
+  "operation_ids": "No new operation id in the diff. The existing academic.year.create has three segments.",
+  "runs": {
+    "src/academic-versions/academic-year-create-grant.AS-YG1.spec.ts": "Test Suites: 1 passed, 1 total; Tests: 3 passed, 3 total",
+    "src/release-catalogue/ + src/release-authority/production-mode-admission-census.spec.ts": "Test Suites: 2 failed, 50 passed, 52 total; Tests: 2 failed, 602 passed, 604 total",
+    "the_two_reds": "release-catalogue-fr-007.spec.ts (catalogue_operation_id immutability list) and release-catalogue-rows15-22.spec.ts (contiguous block order). Both compare catalogue content, which this diff does not change; the builder reports the same two red on origin/dev. Not rerun on the base here."
+  },
+  "not_done": [
+    "No run on the base (the brief allows the branch tests and the ALWAYS runs only).",
+    "The builder reports' typecheck, gate section and persistence check counts were not re-run.",
+    "Grant-only admission through the global guard chain was not run."
+  ]
+}

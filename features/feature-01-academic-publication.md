@@ -237,6 +237,13 @@
   - Acceptance `BP-GRADE-PUBLICATION-LIST-AC-001`: a publisher holding only stored grants reads the approved, unpublished versions of their own school with each assessment's name; another school's, another tenant's and every moved-on chain are absent; a person without the publish grant is refused.
   - Acceptance `FR-022-AC-002`: on the routed `/grades/manager`, a session admitting BP-GRADE-PUBLISH-001 opens "Awaiting publication", chooses a row, confirms the audience and publishes that version with no text entry and no history read; the row then leaves the list.
   - Acceptance `FR-022-AC-003`: a failed or paused read shows "Could not load. Try again." with a retry and never the empty state; a release that does not offer the read shows "This is not available in your school's release."; without the operation admitted there is no section and no read.
+- **FR-023** (BP-REPORT-VIEW-001, FR-020, BP-UX-WORKFLOW-SURFACE-001; unbuilt-product job J066; PROVISIONAL figure definition, the owner or CTO confirms): The department mean score MUST be produced by the FR-020 report projection, with no second route, grant or store. Each row whose assessment's subject belongs to a department of the same tenant, and of the row's school or of no school, carries `department_name`, `department_mean_score` and `department_mean_status`. A row with no such department carries null in all three.
+  - The department figure is the arithmetic mean of all entered current published values of that department's assessments in that school, rounded as FR-020 rounds. It is computed in the database over the whole published set, never over a page and never as a mean of means.
+  - No department mean is shown where those values carry different maxima (`MIXED_MAXIMUM`) or none is entered (`NO_ENTERED_VALUE`). It never counts another school or another tenant.
+  - `/hod/mean-scores` shows this report in place of a not-available notice, to whoever the report admits.
+  - Acceptance `FR-023-AC-001`: a school administrator holding only the stored grant reads, on the real route, each department's mean over the whole published set of that school, also from a page that holds one of the department's assessments.
+  - Acceptance `FR-023-AC-002`: a person without the grant is refused; a sibling school's grades and another school's department never enter a figure.
+  - Acceptance `FR-023-AC-003`: the portal shows the department and its mean, or why it is withheld, on the report and on `/hod/mean-scores`.
 
 ### Global acceptance applicability (BP-GLOBAL-AC-013, generated from the register)
 

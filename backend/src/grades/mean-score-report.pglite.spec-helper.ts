@@ -52,7 +52,11 @@ const SOURCE_TABLES = `
     id uuid PRIMARY KEY, tenant_id uuid NOT NULL, organization_id uuid,
     subject_id uuid, name varchar(255) NOT NULL, deleted_at timestamptz);
   CREATE TABLE public.subjects (
-    id uuid PRIMARY KEY, tenant_id uuid NOT NULL, name varchar(255) NOT NULL);
+    id uuid PRIMARY KEY, tenant_id uuid NOT NULL, name varchar(255) NOT NULL,
+    department_id uuid);
+  CREATE TABLE public.departments (
+    id uuid PRIMARY KEY, tenant_id uuid NOT NULL, organization_id uuid,
+    name text NOT NULL);
 `;
 
 // INV-VERIFY-097: the canonical run mounts only backend/, so these are read from

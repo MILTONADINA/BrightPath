@@ -247,6 +247,9 @@ describe('FR-020 school mean score report (BP-REPORT-VIEW-001)', () => {
         mean_status: 'CALCULATED',
         mean_rounding: 'HALF_UP_2DP',
         decision_use: 'NONE',
+        department_name: null,
+        department_mean_score: null,
+        department_mean_status: null,
       },
     });
     expect(rows[3].detail).toEqual(
@@ -349,5 +352,100 @@ describe('FR-020 school mean score report (BP-REPORT-VIEW-001)', () => {
       `${id(3)}:${SCHOOL_A}`,
       `${id(4)}:${SCHOOL_A}`,
     ]);
+  });
+});
+
+describe('FR-023 department mean score on the school report (BP-REPORT-VIEW-001)', () => {
+  const SCIENCES = id(950);
+  const ELSEWHERE = id(951);
+  const PHYSICS = id(901);
+  const BIOLOGY = id(902);
+
+  beforeAll(async () => {
+    pg = meanScorePostgres();
+    await pg.ready();
+    await seedSchoolFacts();
+    await seedDepartments();
+  }, 60_000);
+  afterAll(() => pg.close());
+  beforeEach(() => new ReportProjectionModule().onModuleInit());
+  afterEach(() => clearReportProjectionsForTest());
+
+  async function seedDepartments() {
+    const department = `INSERT INTO public.departments VALUES ($1,$2,$3,$4)`;
+    await pg.query(department, [SCIENCES, TENANT_A, SCHOOL_A, 'Sciences']);
+    // A department of the sibling school never names a row of school A.
+    await pg.query(department, [ELSEWHERE, TENANT_A, SCHOOL_A2, 'Elsewhere']);
+    const subject = `INSERT INTO public.subjects VALUES ($1,$2,$3,$4)`;
+    await pg.query(subject, [PHYSICS, TENANT_A, 'Physics', SCIENCES]);
+    await pg.query(subject, [BIOLOGY, TENANT_A, 'Biology', ELSEWHERE]);
+    const paper = `INSERT INTO public.assessments VALUES ($1,$2,$3,$4,$5,NULL)`;
+    await pg.query(paper, [id(6), TENANT_A, SCHOOL_A, PHYSICS, 'Mechanics']);
+    await pg.query(paper, [id(7), TENANT_A, SCHOOL_A, PHYSICS, 'Optics']);
+    await pg.query(paper, [id(8), TENANT_A, SCHOOL_A, BIOLOGY, 'Cells']);
+    await grade({ assessment: id(6), value: '50' });
+    await grade({ assessment: id(6), value: '60' });
+    // A mean of the two assessment means would be 62.50; the mean of values is 60.
+    await grade({ assessment: id(7), value: '70' });
+    await grade({ assessment: id(6), value: '0', school: SCHOOL_A2 });
+    await grade({ assessment: id(8), value: '30' });
+  }
+
+  const named = (
+    rows: ReturnType<typeof detailsOf>,
+    assessment: number,
+  ): Record<string, unknown> | undefined =>
+    rows.find((r) => r.id === `${id(assessment)}:${SCHOOL_A}`)?.detail;
+
+  it('FR-023-AC-001: a grant holder reads the department mean over every published value, not a mean of means', async () => {
+    const s = school();
+    await s.grantAdministrator();
+
+    const rows = detailsOf(await s.view(ADMIN));
+
+    for (const assessment of [6, 7]) {
+      expect(named(rows, assessment)).toEqual(
+        expect.objectContaining({
+          department_name: 'Sciences',
+          department_mean_score: '60.00',
+          department_mean_status: 'CALCULATED',
+        }),
+      );
+    }
+  });
+
+  it('FR-023-AC-001: a page holding one assessment still states the whole department', async () => {
+    const s = school();
+    await s.grantAdministrator();
+
+    let cursor: string | undefined;
+    const seen: unknown[] = [];
+    do {
+      const report = await s.view(ADMIN, { limit: 1, cursor });
+      for (const row of detailsOf(report)) {
+        if (row.detail.department_name === 'Sciences') {
+          seen.push(row.detail.department_mean_score);
+        }
+      }
+      cursor = report.meta.nextCursor ?? undefined;
+    } while (cursor);
+
+    expect(seen).toEqual(['60.00', '60.00']);
+  });
+
+  it('FR-023-AC-002: no grant is refused, and another school department names nothing', async () => {
+    const s = school();
+    await s.grantAdministrator();
+
+    await expect(s.view(STAFF)).rejects.toBeInstanceOf(ForbiddenException);
+    const rows = detailsOf(await s.view(ADMIN));
+
+    expect(named(rows, 8)).toEqual(
+      expect.objectContaining({
+        department_name: null,
+        department_mean_score: null,
+        department_mean_status: null,
+      }),
+    );
   });
 });

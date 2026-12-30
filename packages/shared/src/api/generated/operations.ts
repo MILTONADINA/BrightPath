@@ -1145,6 +1145,16 @@ export const API_OPERATIONS = {
     path: '/api/v1/alumni/events/{id}/feedback',
     tags: ['Alumni event operations'],
   },
+  AlumniEventFeedbackGrantController_choose: {
+    method: 'POST',
+    path: '/api/v1/alumni/events/{id}/feedback-grant',
+    tags: ['Alumni event operations'],
+  },
+  AlumniEventFeedbackGrantController_current: {
+    method: 'GET',
+    path: '/api/v1/alumni/events/{id}/feedback-grant',
+    tags: ['Alumni event operations'],
+  },
   AlumniEventMediaController_draft: {
     method: 'POST',
     path: '/api/v1/alumni/events/{id}/media',
@@ -1265,6 +1275,26 @@ export const API_OPERATIONS = {
     path: '/api/v1/alumni/events/{id}/thanks/{childId}/dispatch',
     tags: ['Alumni event operations'],
   },
+  AlumniGeographyEvidenceController_list: {
+    method: 'GET',
+    path: '/api/v1/alumni/outcomes/evidence/geography',
+    tags: ['Alumni Outcomes'],
+  },
+  AlumniGeographyEvidenceController_publish: {
+    method: 'POST',
+    path: '/api/v1/alumni/outcomes/evidence/geography/{id}/publish',
+    tags: ['Alumni Outcomes'],
+  },
+  AlumniGeographyEvidenceController_read: {
+    method: 'GET',
+    path: '/api/v1/alumni/outcomes/evidence/geography/{subjectKey}',
+    tags: ['Alumni Outcomes'],
+  },
+  AlumniGeographyEvidenceController_submit: {
+    method: 'POST',
+    path: '/api/v1/alumni/outcomes/evidence/geography',
+    tags: ['Alumni Outcomes'],
+  },
   AlumniInternationalController_initiateWire: {
     method: 'POST',
     path: '/api/v1/alumni/international/wires',
@@ -1319,6 +1349,26 @@ export const API_OPERATIONS = {
     method: 'POST',
     path: '/api/v1/alumni/jobs/{id}/reports',
     tags: ['Alumni'],
+  },
+  AlumniJourneyEvidenceController_list: {
+    method: 'GET',
+    path: '/api/v1/alumni/outcomes/evidence/journeys',
+    tags: ['Alumni Outcomes'],
+  },
+  AlumniJourneyEvidenceController_publish: {
+    method: 'POST',
+    path: '/api/v1/alumni/outcomes/evidence/journeys/{id}/publish',
+    tags: ['Alumni Outcomes'],
+  },
+  AlumniJourneyEvidenceController_read: {
+    method: 'GET',
+    path: '/api/v1/alumni/outcomes/evidence/journeys/{subjectKey}',
+    tags: ['Alumni Outcomes'],
+  },
+  AlumniJourneyEvidenceController_submit: {
+    method: 'POST',
+    path: '/api/v1/alumni/outcomes/evidence/journeys',
+    tags: ['Alumni Outcomes'],
   },
   AlumniMentorshipController_offer: {
     method: 'POST',
@@ -1380,6 +1430,26 @@ export const API_OPERATIONS = {
     path: '/api/v1/mentorship/relationships/{id}/exit',
     tags: ['Alumni Mentorship'],
   },
+  AlumniMetricValuesEvidenceController_list: {
+    method: 'GET',
+    path: '/api/v1/alumni/outcomes/evidence/metric-values',
+    tags: ['Alumni Outcomes'],
+  },
+  AlumniMetricValuesEvidenceController_publish: {
+    method: 'POST',
+    path: '/api/v1/alumni/outcomes/evidence/metric-values/{id}/publish',
+    tags: ['Alumni Outcomes'],
+  },
+  AlumniMetricValuesEvidenceController_read: {
+    method: 'GET',
+    path: '/api/v1/alumni/outcomes/evidence/metric-values/{subjectKey}',
+    tags: ['Alumni Outcomes'],
+  },
+  AlumniMetricValuesEvidenceController_submit: {
+    method: 'POST',
+    path: '/api/v1/alumni/outcomes/evidence/metric-values',
+    tags: ['Alumni Outcomes'],
+  },
   AlumniMetricsController_activate: {
     method: 'POST',
     path: '/api/v1/alumni/outcomes/metrics',
@@ -1429,6 +1499,26 @@ export const API_OPERATIONS = {
     method: 'GET',
     path: '/api/v1/alumni/outcomes/geography',
     tags: ['Alumni Outcomes'],
+  },
+  AlumniQuietHoursPolicyController_current: {
+    method: 'GET',
+    path: '/api/v1/alumni/quiet-hours-policies/current',
+    tags: ['Alumni Communications'],
+  },
+  AlumniQuietHoursPolicyController_list: {
+    method: 'GET',
+    path: '/api/v1/alumni/quiet-hours-policies',
+    tags: ['Alumni Communications'],
+  },
+  AlumniQuietHoursPolicyController_propose: {
+    method: 'POST',
+    path: '/api/v1/alumni/quiet-hours-policies',
+    tags: ['Alumni Communications'],
+  },
+  AlumniQuietHoursPolicyController_publish: {
+    method: 'POST',
+    path: '/api/v1/alumni/quiet-hours-policies/{id}/publish',
+    tags: ['Alumni Communications'],
   },
   AlumniRegulatorSubmissionsController_correct: {
     method: 'POST',
@@ -12420,6 +12510,36 @@ export const API_OPERATIONS = {
   RestrictedFundAllocationsController_correct: {
     method: 'POST',
     path: '/api/v1/finance/fund-allocations/{id}/corrections',
+    tags: ['Finance restricted funds'],
+  },
+  RestrictedFundsController_approve: {
+    method: 'POST',
+    path: '/api/v1/finance/restricted-funds/{id}/approve',
+    tags: ['Finance restricted funds'],
+  },
+  RestrictedFundsController_close: {
+    method: 'POST',
+    path: '/api/v1/finance/restricted-funds/{id}/close',
+    tags: ['Finance restricted funds'],
+  },
+  RestrictedFundsController_draft: {
+    method: 'POST',
+    path: '/api/v1/finance/restricted-funds',
+    tags: ['Finance restricted funds'],
+  },
+  RestrictedFundsController_list: {
+    method: 'GET',
+    path: '/api/v1/finance/restricted-funds',
+    tags: ['Finance restricted funds'],
+  },
+  RestrictedFundsController_read: {
+    method: 'GET',
+    path: '/api/v1/finance/restricted-funds/{id}',
+    tags: ['Finance restricted funds'],
+  },
+  RestrictedFundsController_update: {
+    method: 'PATCH',
+    path: '/api/v1/finance/restricted-funds/{id}',
     tags: ['Finance restricted funds'],
   },
   ResultMappingController_listMappings: {

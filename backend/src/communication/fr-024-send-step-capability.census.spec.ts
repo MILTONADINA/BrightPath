@@ -22,6 +22,8 @@ import { SmsController } from './sms/sms.controller';
 import { HodAnnouncementsController } from '../hod/hod-announcements.controller';
 import { NotificationBroadcastController } from '../notifications/notification-broadcast.controller';
 import { NotificationTemplatesController } from '../notifications/notification-templates.controller';
+import { ReportCardEmailController } from '../notifications/report-card-email.controller';
+import { CommunicationApprovalsController } from './communication-approvals.controller';
 import {
   COMM_ROUTE_CAPABILITY_KEY,
   COMM_SEND_PERMISSION_KEY,
@@ -44,6 +46,8 @@ const SEND_CONTROLLERS: ControllerClass[] = [
   HodAnnouncementsController,
   NotificationBroadcastController,
   NotificationTemplatesController,
+  ReportCardEmailController,
+  CommunicationApprovalsController,
 ];
 
 /** Reviewed mutations that are not a send step, with the reason. */

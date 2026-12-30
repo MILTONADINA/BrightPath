@@ -1,0 +1,50 @@
+{
+  "verdict": "PARTIAL",
+  "head": "d9f506400bbbdc37d09f3aaa8ea81e8b8efab259",
+  "base": {
+    "branch": "origin/feature/cloud-b1229-b2-operator-and-release-authority 15a8b56ab5",
+    "dev_merged": "78531b332b"
+  },
+  "built": [
+    "P1-57/P5-45 backend admission: CommercialOfferController also admits the holder of the stored platform-operator grant (40d2cdfd28). RolesGuard, @Roles(PLATFORM_ADMIN) and the roster source are kept. Not exercised by any test",
+    "platform administrator invitation revoke and re-issue: plain merge of a16d37be88, operator read now holdsLivePlatformOperator (d9f506400b). Backend only"
+  ],
+  "already_on_branch": [
+    "approver differs from author (commercial-offer.service.ts approve)",
+    "purpose step-up on draft and approve (TenancyLifecycleAuthority.assert)",
+    "catalogue rows saas.catalog.offer_list / offer_draft / offer_approve with pending ids, on no release list"
+  ],
+  "missing": {
+    "P1-57/P5-45": [
+      "menu entry for /platform-admin/commercial-offers: the route is not in apps/portal/src/release/enabled-screens.ts (not editable here) and GET /me/capabilities emits no capability id for saas.catalog.*; needs the requirement registration and a join step",
+      "whether the routed screen opens for a holder of only a stored grant (no role label) was not checked",
+      "test through the real route with a grant-only holder: not written (brief: no tests)",
+      "a release-restricted runtime answers not-enabled on these routes (no release list)",
+      "the three catalogue rows still describe a roster entry only (gates, duty_separation); left as they are (append-only)"
+    ],
+    "administrator-invitation revoke and re-issue": [
+      "no portal screen; no portal client computes the step-up binding",
+      "a release-restricted runtime refuses both routes (INV-AUTHZ-352, intended)"
+    ],
+    "join": [
+      "backend/src/common/guards/release-operation-disabled.census.G5.5.pins.json: the two new compiled routes are not written into the pins; write with scripts/census-pins.mjs --write. Census suite not run",
+      "platform-authority-sites.INV-AUTHZ-355.spec.ts SITES has no row for auth/role-grants/operator-grant-admission.helper.ts (1 call, 0 direct reads) nor identity/platform-administrator-invitation-lifecycle.helper.ts (1, 0)",
+      "scripts/check-openapi-freshness.mjs could not run: its build fails on 'Cannot find name jest' in common/testing/app-module-routes.spec-helper.ts, imported by auth/role-grants/guardian-routes.census.ts (same import on origin/dev). backend/openapi.json is the git auto-merge and is not verified fresh"
+    ]
+  },
+  "questions": [
+    "QUESTION: 'the stored operator grant for that exact capability': a stored platform_operator grant lists only BP ids in operations, never saas.catalog.*. PROVISIONAL default taken: any live platform_operator grant answers exactly saas.catalog.manage and saas.catalog.approve, as OperatorGrantPriceListAuthority already does for the same two names; one operator can therefore draft and another approve. Should the grant instead have to name the capability?",
+    "PROVISIONAL: the second factor is the current session's proven elevation (mfa.sessionProven), required on the list read too; draft and approve also keep the purpose step-up"
+  ],
+  "design_choices": [
+    "the RolesGuard door is opt-in per route (AdmitsStoredPlatformOperator), declared only on CommercialOfferController",
+    "the roster is asked first, the stored grant only when it refuses; no ROLE_CAPABILITIES or list A change, no migration"
+  ],
+  "changed_assertions": [],
+  "checks": {
+    "tsc": "pnpm backend tsc --noEmit --incremental false: exit 0 on d9f506400b",
+    "unbounded-queries": "PASS: 8764 backend files, 1812 findMany calls, zero unbounded",
+    "god-files": "PASS: 8369 source files scanned with four per-tree floors",
+    "tests": "none run (brief)"
+  }
+}

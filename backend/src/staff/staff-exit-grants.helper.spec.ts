@@ -114,6 +114,8 @@ function store(grants: Row[], revoked: string[] = []) {
     },
     platform_grant_revocations: { findMany: jest.fn().mockResolvedValue([]) },
     profiles: {
+      // INV-AUTHZ-355: a grantor through the platform grant has no tenant.
+      findUnique: jest.fn().mockResolvedValue({ tenant_id: null }),
       findMany: jest
         .fn()
         .mockResolvedValue([

@@ -85,6 +85,7 @@ describe('UserRolesController', () => {
       email: 'tagged@example.test',
       phone: '+254700000001',
       roles: ['teacher'],
+      shown_roles: ['hod'],
     });
     expect(mockService.updateUserAccount).toHaveBeenCalledWith(
       'u1',
@@ -97,6 +98,7 @@ describe('UserRolesController', () => {
       'tenant-1',
       'admin-1',
       undefined,
+      ['hod'],
     );
   });
 
@@ -108,6 +110,7 @@ describe('UserRolesController', () => {
     controller.updateAccount(caller, 'u1', {
       full_name: 'School B User',
       roles: ['teacher'],
+      shown_roles: [],
       organization_id: 'school-b',
     });
 
@@ -125,6 +128,7 @@ describe('UserRolesController', () => {
       'tenant-1',
       'admin-1',
       'school-b',
+      [],
     );
   });
 });

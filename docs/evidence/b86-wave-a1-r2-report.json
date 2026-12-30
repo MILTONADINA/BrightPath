@@ -1,0 +1,181 @@
+{
+  "first_line": "PARTIAL. OUT-OF-LANE: backend/src/common/validation/authority-field-denylist.ts (two SCHOOL_LEAF_SELECTOR declarations), TCB import closure (CTO decision) and the census specs under reds_left. CATALOGUE: the 14 entries are plain catalogued-unadmitted entries, so ReleaseOperationGuard now defers these routes and the admission guard refuses them; four release specs changed accordingly; the shared catalogue holds a literal copy because the check cannot follow an import. The production census's synthetic all-enabled signed profile (spec line 733, test fixture, no release authority) answers ADMITTED 201 for a wave operation, as it does for every catalogued one.",
+  "verdict": "PARTIAL",
+  "head": "the last commit of the branch, 'wiring(wave-a1): connecting lines'; this report is committed just before it (code head before it: e29340c7de)",
+  "what_blocks_merging_alone": [
+    "DECISION: authority-field declarations for SchoolRecordPublishDto.school_id and SchoolRecordListQueryDto.school_id (dto-invariants).",
+    "DECISION (CTO): error-contract.registry value-imports the unmeasured error-contract-wave-a1-rows (tcb-import-closure).",
+    "CLASSIFICATIONS in shared censuses: G3.3 decider for the ten writes, G3.3 first-half scenario rows for six existing ids, separation-of-duty class for the 14 ids.",
+    "NUMBERS AND GENERATED FILES: operation catalogue, G3.4 pins, G5.5 counts, FR-007 list, production census matrix, openapi.json and clients, wire contract, security inventories, tenancy triage citation.",
+    "APPROVER-GRANTS MERGE: the six families are not on this branch's closed list, so nothing can be published until it lands (read at 2c51fbeb9c)."
+  ],
+  "spec_map": [
+    {
+      "criterion": "AC1",
+      "clause": "features/feature-62-institution-model.md SR-003; features/feature-03-activities.md FR-013",
+      "test": "school-record-refusal-wire.spec.ts and learner-record-refusal-wire.spec.ts :: sends the not-named code with a message to invite and name an approver through the production error filter",
+      "red": "learner, before the change: received message 'The school has not named you to publish these records.'; the school record message was already worded right, so by mutation: received 'Publishing needs a person the school named as approver.'",
+      "green": "Tests: 1 passed, 1 total (each)",
+      "code": "learner-record.refusal.ts; school-record.types.ts unchanged after the mutation"
+    },
+    {
+      "criterion": "AC2",
+      "clause": "features/feature-62-institution-model.md SR-004, SR-005",
+      "test": "messages/conversation-recipient-directory.repo-contract.test.ts (guardian, teacher, head of department) and record-boundaries/messages/message-class-audience.repo-contract.test.ts :: admits the sender",
+      "red": "before the change: 'Expected: true Received: false' (sender); 'Expected [..001000] Received []' (guardian) and the matching teacher and head of department failures. Predicate mutants: school tie, ends, effective_from and tenant removed each admitted the case it guards",
+      "green": "Tests: 4 passed, 4 total (directory, with the schema probe); Tests: 1 passed, 1 total (sender)",
+      "code": "conversation-recipient-directory.helper.ts, message-class-audience.helper.ts, hod/subject-assignments/subject-assignment.in-force.sql.ts",
+      "membership_note": "Only subject assignments apply: none of the four queries reads department membership (grep -c staff_departments on both helpers: 0 and 0), so there is no membership read to extend."
+    },
+    {
+      "criterion": "AC3",
+      "clause": "features/feature-62-institution-model.md SR-004",
+      "test": "conversation-recipient-directory.repo-contract.test.ts :: finds no database function or view in the migrated schema that reads an old membership or assignment table",
+      "red": "NOT BUILT. 20260817021000_w008_hod_authority_and_scoping.sql:19-34 is a one-time backfill (WITH candidates ... UPDATE public.subjects), not a function; grep over every migration finds no function body reading either table. A planted function is reported by the probe",
+      "green": "no migration added; block 202612230210 unused. Re-running the backfill would rewrite existing rows (standing answer A5)",
+      "code": "none"
+    },
+    {
+      "criterion": "AC4",
+      "clause": "features/feature-62-institution-model.md SR-003; features/feature-03-activities.md FR-013",
+      "test": "departments/school-records/approver-recheck.repo-contract.test.ts and students/learner-records/approver-recheck.repo-contract.test.ts",
+      "red": "in-transaction recheck removed: 'Received promise resolved instead of rejected' (both)",
+      "green": "Tests: 1 passed, 1 total (each), restored; rerun after the last adapter fix",
+      "code": "school-record.lifecycle.ts, learner-record-publication.service.ts (unchanged)"
+    },
+    {
+      "criterion": "AC5",
+      "clause": "brief",
+      "test": "grep over the added lines of git diff 7a0113f30a -- backend/src, before this round and on the final tree",
+      "red": "before: none of the listed strings; asPrisma or asTx in approver-grants.spec-helper.ts, school-record-fake-db.spec-helper.ts, learner-record-memory.spec-helper.ts, principal-approvals-scoped-counts.spec.ts, principal-leave-projection.helper.spec.ts",
+      "green": "final: only the out-of-lane hits approver-grants.spec-helper.ts:3,165,215; principal-approvals-scoped-counts.spec.ts:3,19; principal-leave-projection.helper.spec.ts:4,62,83,94,104,109,126,153,165,172 (two other grep matches are test titles holding 'was never'). The two in-lane doubles are a PrismaService that never connects; the four 'as Request' doubles are typed values. Narrowing assertions on row fields are not doubles and were not touched",
+      "code": "school-record-fake-db.spec-helper.ts, learner-record-memory.spec-helper.ts, school-record-actor.helper.ts and the three controllers"
+    },
+    {
+      "criterion": "AC6",
+      "clause": "brief",
+      "test": "coverage run under tests",
+      "red": "first head run: learner-record-authority.port.ts:66 and learner-records.service.ts:112 (both wave lines) uncovered; tests added",
+      "green": "see coverage",
+      "code": "learner-record.edges.spec.ts"
+    },
+    {
+      "criterion": "W1 the aggregate module boots, resolves and binds the approver ports",
+      "clause": "coordinator order 19:16",
+      "test": "wiring/wave-a1.wiring.module.spec.ts",
+      "red": "LearnerRecordsModule removed from the aggregate: Tests: 3 failed, 1 passed, 4 total",
+      "green": "Tests: 4 passed, 4 total",
+      "code": "wiring/wave-a1.wiring.module.ts"
+    },
+    {
+      "criterion": "W2 one complete catalogue entry per route",
+      "clause": "coordinator order 19:16; BP-RELEASE-AC-005",
+      "test": "release-catalogue/fragments/wave-a1.entries.spec.ts",
+      "red": "list entries removed: MISSING_MAPPING for the list routes",
+      "green": "Tests: 2 passed, 2 total",
+      "code": "release-catalogue/fragments/wave-a1.entries.ts"
+    },
+    {
+      "criterion": "W3 routes and entries connect together",
+      "clause": "coordinator order 19:16",
+      "test": "wiring spec :: is imported by the application exactly when its entries are in the catalogue",
+      "red": "one entry dropped from the shared spread: Tests: 1 failed, 3 passed, 4 total",
+      "green": "Tests: 4 passed, 4 total",
+      "code": "app.module.ts, release-catalogue.entries.ts"
+    },
+    {
+      "criterion": "W4 nothing is admitted",
+      "clause": "features/feature-03-activities.md FR-017; features/feature-62-institution-model.md SR-007",
+      "test": "three *.routes.spec.ts and learner-record-release.spec.ts",
+      "red": "one id admitted: received catalogue 'ADMITTED'",
+      "green": "Tests: 6, 3, 3 and 6 passed",
+      "code": "school-record-route.spec-helper.ts; no other file under backend/src, scripts, docs/product or deploy names any of the 14 ids"
+    },
+    {
+      "criterion": "W5 the approver family census accepts the wave",
+      "clause": "features/feature-30-principal-capabilities.md FR-029 (approver-grants branch)",
+      "test": "their censusFamilies run over this branch's sources (temporary spec, not committed)",
+      "red": "with family typed string: 'school-named-approvers.ts:27 cannot be resolved'",
+      "green": "asks=8 failures=[]",
+      "code": "departments/school-records/school-named-approvers.ts"
+    }
+  ],
+  "existing_tests_changed": [
+    "The four release-refusal specs asked ReleaseOperationGuard alone and expected it to throw RELEASE.OPERATION.DISABLED. A catalogued entry is deferred by that guard, so they now assert the catalogue's verdict through the real admission service (still RELEASE.OPERATION.DISABLED) and the request refusal through both guards (RELEASE_AUTHORITY_UNAVAILABLE, no admitter bound). The full application's answer with the release authority gate was not measured.",
+    "The learner in-memory double gained the assessments delegate that PrismaService's transaction wrapper reads.",
+    "Three route specs pass a typed request value instead of an asserted literal; their controllers now declare that they read only req.user."
+  ],
+  "coverage": {
+    "selector": "the first command under tests",
+    "tree": "statements 1154/1157, branches 547/605, functions 209/209, lines 1021/1021 over 55 files (both new folders, message helpers, governed SQL, milestone definitions, wiring, fragment)",
+    "uncovered": "messages/conversation-recipient-directory.helper.ts:45,54,553: the base's 44, 53 and 523, shifted; no changed line",
+    "base_7a0113f30a": "the two new folders do not exist. Message helpers with jest paths src/messages src/record-boundaries/messages: directory 94.33 stmt / 83.87 branch / 100 func / 100 line, class audience 100 (58 suites, 618 tests). Head with the same paths: 94.44 / 83.87 / 100 / 100 and 100. The head command also excluded *.spec-helper.ts, which matches no collected file at base"
+  },
+  "tests": [
+    { "command": "npx jest src/departments src/hod src/institution src/students src/activities src/messages src/record-boundaries src/principal src/exams src/common/errors src/common/filters src/wiring src/release-catalogue/fragments --maxWorkers=2 --coverage (connected tree)", "last": "Test Suites: 424 passed, 424 total; Tests: 5121 passed, 5121 total" },
+    { "command": "npx jest -c jest.repo-contract.config.js --maxWorkers=2 (connected tree)", "last": "Test Suites: 97 passed, 97 total; Tests: 572 passed, 572 total" },
+    { "command": "NODE_OPTIONS=--max-old-space-size=16384 npx tsc --noEmit --incremental false", "last": "first run: error TS2367 at school-named-approvers.ts:25 (from c0df7fb2b1), fixed in e29340c7de; rerun: exit 0" },
+    { "command": "after e29340c7de, one at a time: the four *.module.spec.ts, the wiring spec, the two approver-recheck contract tests (the two runs above and the criteria map predate that one-statement fix)", "last": "Tests: 5, 3, 3, 7, 4, 1 and 1 passed" },
+    { "command": "eslint on the changed backend files", "last": "exit 0" },
+    { "command": "npx jest src/release-catalogue src/release-authority src/release-control src/release-artifact src/common/guards src/common/validation src/common/tenancy src/common/separation-of-duty.census.spec.ts src/common/feature-39 src/app.module.spec.ts --maxWorkers=2 (connected tree)", "last": "Suites: 221 passed, 10 failed; Tests: 4438 passed, 21 failed: each listed under reds_left" },
+    { "command": "production-mode census and G3.6 again with the regenerated inventory in place", "last": "Tests: 12 passed, 2 failed" },
+    { "command": "node --test \"supabase/migrations/tests/preflight_g3_4_*.test.mjs\" with the regenerated inventory and pins 190 and 327", "last": "all passed (dot reporter, no failure listed)" },
+    { "command": "node scripts/check-release-catalogue.mjs --inventory <regenerated>", "last": "release-catalogue: entries=190 failures=0 catalogue_unmapped_binding_total=3066 unmapped_new=0" },
+    { "command": "node scripts/check-release-catalogue.mjs (committed inventory)", "last": "14 UNRECOGNIZED_BINDING: the inventory is stale" },
+    { "command": "node scripts/check-backend-jest-mount-scope.mjs", "last": "PASS: 7108 backend jest specs read only inside backend/" },
+    { "command": "node --test scripts/script-tests-registered.test.mjs", "last": "pass 15, fail 0" },
+    { "command": "node scripts/check-tenancy-invariants.mjs", "last": "FAIL: stale triage citation (known); in a scratch copy with the citation fixed: 114 current / 114 recorded identities" },
+    { "command": "node scripts/security-inventories.mjs --check", "last": "crypto-inventory.json is stale" }
+  ],
+  "reds_left": [
+    { "check": "dto-invariants", "cause": "two school_id properties are not declared authority inputs (static; nothing is refused at runtime: the guard is opt-in and the DTO whitelists the field)", "red_on_batch_head": "no: the DTOs are not there (not run there)" },
+    { "check": "release-authority/tcb-import-closure", "cause": "error-contract.registry value-imports the unmeasured error-contract-wave-a1-rows (09011f004a)", "red_on_batch_head": "no: the module is not there (not run there)" },
+    { "check": "common/validation/openapi-projected-response", "cause": "openapi.json not exported", "red_on_batch_head": "no by cause; not run there" },
+    { "check": "common/validation/G3.6.release-route-validation-census", "cause": "14 bindings do not resolve while openapi.json is not exported", "red_on_batch_head": "no by cause; not run there" },
+    { "check": "release-authority/production-mode-admission-census (3 tests; 1 with the regenerated inventory)", "cause": "stale inventory, then the committed matrix lacks the 14 ids", "red_on_batch_head": "no by cause; not run there" },
+    { "check": "release-operation-disabled.census.G5.5 (3 tests)", "cause": "3241 -> 3255, 164 -> 178, 3236 -> 3250", "red_on_batch_head": "no by cause; not run there" },
+    { "check": "release-catalogue-fr-007", "cause": "14 new id/binding pairs", "red_on_batch_head": "no by cause; not run there" },
+    { "check": "separation-of-duty census", "cause": "14 ids unclassified", "red_on_batch_head": "no by cause; not run there" },
+    { "check": "G3.3.catalogue-scope-census (2 tests)", "cause": "119 -> 129 and ten handler-decided writes without a named decider", "red_on_batch_head": "no by cause; not run there" },
+    { "check": "G3.3.first-half-operations (7 tests)", "cause": "the midpoint moved; six existing ids lack scenario rows", "red_on_batch_head": "no by cause; not run there" },
+    { "check": "preflight G3.4", "cause": "pins 176 -> 190 and 316 -> 327, stale inventory", "red_on_batch_head": "no by cause; not run there" },
+    { "check": "check-release-catalogue, generate-operation-catalogue --check", "cause": "stale inventory", "red_on_batch_head": "no by cause; not run there" },
+    { "check": "check-wire-contract-roundtrip", "cause": "openapi.json not exported (round 1; not run this round)", "red_on_batch_head": "UNCONFIRMED" },
+    { "check": "check-tenancy-invariants", "cause": "stale triage citation from the school day branch", "red_on_batch_head": "no by reading; not run there" },
+    { "check": "security-inventories --check", "cause": "crypto inventory not regenerated", "red_on_batch_head": "UNCONFIRMED" }
+  ],
+  "for_the_wiring_owner": "docs/evidence/b86-wave-a1-owner-list.json",
+  "criteria_map": "docs/evidence/b86-wave-a1-criteria-map.json (38 rows, 157 test entries, all passed; J086 not built)",
+  "commits": [
+    "84c1f70edc fix(wave-a1): the not-named refusals tell the user to invite an approver",
+    "419d4bad8f fix(wave-a1): message readers see published subject assignments",
+    "caffdf2816 test(wave-a1): prove the in-transaction approver recheck on the migrated schema",
+    "f268764a0f test(wave-a1): build the branch's Prisma doubles without a cast helper",
+    "812837729b test(wave-a1): type the request doubles and assert the assignment SQL",
+    "e60e74e53b style(wave-a1): format the request type changes",
+    "c0df7fb2b1 fix(wave-a1): the approver adapter names the families it asks for",
+    "b112120bc9 feat(wave-a1): aggregate wiring module and catalogue fragment of the wave",
+    "819a1f78a8 test(wave-a1): refuse the wave's routes through both release guards",
+    "cbe86a5d5d test(wave-a1): cover the two learner record lines no test reached",
+    "b27646a455 test(wave-a1): assert the catalogue's refusal beside the request's",
+    "e29340c7de fix(wave-a1): type the approver family list check",
+    "then this report, and 'wiring(wave-a1): connecting lines'"
+  ],
+  "measurement_disclosure": "To measure pins and censuses, backend/operation-catalogue.json was replaced in place by the generator's output (twice) and the two pins of supabase/migrations/tests/preflight-g3-4.helper.mjs were edited in place once; both were put back (copy of the saved file; exact edit) and git status showed neither.",
+  "not_done": [
+    "AC3: no SQL function exists; nothing built",
+    "Real-PostgreSQL regression: merge path",
+    "The lock-wait race of the approver recheck: PGlite has one connection",
+    "openapi.json, client projections, pins, censuses, inventories: the joiner",
+    "The full application's wire answer for the 14 routes in a release runtime with the authority gate",
+    "Independent verification of this wave"
+  ],
+  "lessons": [
+    "brief called a backfill an SQL function | no migration; schema probe | label copied from a grep hit | probe test | planted function reported",
+    "adapter passed family as string, census would fail at the join | closed union type | census lives in another branch | run it before the join | 1 failure then 0",
+    "catalogue check cannot follow an import | literal copy and parity test | sandbox require throws | teach the loader | error quoted",
+    "commit sent with its lint check | follow-up commit | check and commit in one block | read the check first | e60e74e53b",
+    "release specs asked one guard | catalogue verdict plus both guards | helper built one guard | helper answers ADMITTED when admitted | mutant red",
+    "jest passed code that did not type-check | widened the list type | transpile-only tests | whole-backend tsc | TS2367 then exit 0"
+  ]
+}

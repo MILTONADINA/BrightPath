@@ -108,6 +108,7 @@ SyncOperation conflictedOp(
   String schoolId = 'org-a',
   Map<String, dynamic>? data,
   SyncStatus status = SyncStatus.conflicted,
+  ConflictState conflict = const ConflictState(),
 }) =>
     SyncOperation(
       id: id,
@@ -118,6 +119,7 @@ SyncOperation conflictedOp(
       organizationId: schoolId,
       userId: userId,
       status: status,
+      conflict: conflict,
       data: data ?? {'marks_obtained': 88, 'max_marks': 100},
     );
 
@@ -200,6 +202,7 @@ Future<ConflictApp> pumpConflictApp(
   AuthNotifier Function()? auth,
   SyncConflictRefreshRegistry? registry,
   Map<String, dynamic>? gradeData,
+  ConflictState gradeConflict = const ConflictState(),
   List<dynamic> overrides = const [],
 }) async {
   FlutterSecureStorage.setMockInitialValues({});
@@ -212,7 +215,7 @@ Future<ConflictApp> pumpConflictApp(
   addTearDown(() => clearSyncSessionFence(storage));
   final queue = await queueHolding(
     [
-      conflictedOp('grade-row', data: gradeData),
+      conflictedOp('grade-row', data: gradeData, conflict: gradeConflict),
       conflictedOp(
         'attendance-row',
         table: 'attendance_records',

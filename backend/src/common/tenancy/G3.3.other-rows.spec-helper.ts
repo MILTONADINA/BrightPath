@@ -523,6 +523,8 @@ export const proveSetupCompletion: Prover = async (route) => {
             return Promise.resolve({});
           },
         },
+        // INV-AUTHZ-355: no operator grant names the new subject.
+        access_grants: { findFirst: () => Promise.resolve(null) },
         $queryRaw: () => Promise.resolve([]),
       } as never,
       provider: {

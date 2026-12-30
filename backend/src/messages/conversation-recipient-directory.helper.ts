@@ -9,6 +9,7 @@ import {
   roleRowsAuthorizingCapabilities,
   scopeFromRoleRows,
 } from '../common/organization-scope.helper';
+import { governedClassAssignmentsSql } from '../hod/subject-assignments/subject-assignment.in-force.sql';
 import {
   GUARDIAN_PATH_PROJECTION,
   liveRelationshipExistsSql,
@@ -184,6 +185,13 @@ async function recipientsForParent(
         ON assigned_staff.id = assignment.staff_id
        AND assigned_staff.tenant_id = ${tenantId}::uuid
        AND assigned_staff.deleted_at IS NULL
+
+      UNION
+      SELECT child.organization_id, governed.user_id
+      FROM child_sections child
+      JOIN (${governedClassAssignmentsSql(tenantId)}) governed
+        ON governed.class_id = child.class_id
+       AND governed.organization_id = child.organization_id
     )
     SELECT DISTINCT profile.id, profile.full_name
     FROM candidate_teachers candidate
@@ -284,6 +292,15 @@ async function recipientsForTeacher(
        AND section.tenant_id = ${tenantId}::uuid
        AND section.is_active = TRUE
       WHERE assignment.tenant_id = ${tenantId}::uuid
+
+      UNION
+      SELECT section.id
+      FROM (${governedClassAssignmentsSql(tenantId)}) governed
+      JOIN actor_staff actor ON actor.id = governed.staff_id
+      JOIN class_sections section
+        ON section.class_id = governed.class_id
+       AND section.tenant_id = ${tenantId}::uuid
+       AND section.is_active = TRUE
     )
     SELECT DISTINCT
       guardian.user_id AS id,
@@ -394,6 +411,19 @@ async function recipientsForHod(
        AND section.tenant_id = ${tenantId}::uuid
        AND section.is_active = TRUE
       WHERE assignment.tenant_id = ${tenantId}::uuid
+
+      UNION
+      SELECT section.id
+      FROM (${governedClassAssignmentsSql(tenantId)}) governed
+      JOIN subjects subject
+        ON subject.id = governed.subject_id
+       AND subject.tenant_id = ${tenantId}::uuid
+      JOIN actor_departments actor
+        ON actor.department_id = subject.department_id
+      JOIN class_sections section
+        ON section.class_id = governed.class_id
+       AND section.tenant_id = ${tenantId}::uuid
+       AND section.is_active = TRUE
     )
     SELECT DISTINCT
       guardian.user_id AS id,

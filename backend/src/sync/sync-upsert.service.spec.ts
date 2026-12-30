@@ -110,6 +110,8 @@ const existingGrade = (overrides: Record<string, unknown> = {}) => ({
   assessment_id: U.assessment,
   class_section_id: U.section,
   term_id: U.term,
+  // The stored row's school, where the teacher's role row is (FR-032).
+  organization_id: 'organization-1',
   // The version gradeRaw() names: FR-032 writes against the stored one only.
   updated_at: new Date(PAST),
   ...overrides,
@@ -1450,6 +1452,8 @@ describe('SyncUpsertService', () => {
       marks_obtained: 76,
       letter_grade: 'B',
       remarks: 'DELETED-IS-LATER-STATE',
+      // In the school where the teacher's role row is (FR-032).
+      organization_id: 'organization-1',
       deleted_at: deletedAt,
       updated_at: deletedAt,
     };

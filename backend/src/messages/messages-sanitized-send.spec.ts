@@ -56,6 +56,7 @@ function buildService() {
     conversations: { update: jest.fn().mockResolvedValue({}) },
     // FR-029: the send transaction locks and re-reads authority.
     $executeRaw: jest.fn().mockResolvedValue(1),
+    $queryRaw: jest.fn().mockResolvedValue([]),
     comm_user_blocks: { findMany: jest.fn().mockResolvedValue([]) },
     comm_moderation_restrictions: { findMany: jest.fn().mockResolvedValue([]) },
     conversation_participants: {

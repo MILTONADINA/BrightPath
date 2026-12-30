@@ -55,7 +55,7 @@
   ],
   "join_steps": [
     "Menu: append '/finance/payment-operations': 'finance.operation.read' to navOperationBindings.ts and a BOUND_SCREENS entry, with the reviewed pins (FR-010.prototypeModulesAbsent, FR-010.everyBoundScreenEntry, capability-ids stand-in) updated by their owner; the id is emitted only where named grants are shown (verified profiles need a requirement on the row)",
-    "Document PROVIDER_PRACTICE_ADAPTER in the environment inventory (no env file was read or edited)"
+    "The new setting PROVIDER_PRACTICE_ADAPTER is described only in feature-75 (no env file was read or edited); add it wherever the operator documents practice settings"
   ],
   "migration_numbers_needed": 0,
   "questions": [

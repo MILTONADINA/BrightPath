@@ -1,0 +1,84 @@
+{
+  "verdict": "FIX",
+  "head": "30bc49a5ac",
+  "answers": {
+    "1": "No new way to act or read without a stored grant. All three offer routes still require authentication and ask the authority: backend/src/tenancy-lifecycle/commercial-offer.controller.ts:48, :68, :90, :111. In real wiring they admit nobody (finding 1). These are platform routes; no tenant or school predicate is changed by this diff.",
+    "2": "No. The diff changes no money arithmetic or stored money value. The server still stores price and tax rate as Prisma.Decimal (backend/src/tenancy-lifecycle/commercial-offer.service.ts:85) and the body builder of the portal form is unchanged. Finding 4 concerns which tenant a draft is addressed to, not an amount.",
+    "3": "No. The second person and the draft-state check are unchanged (backend/src/tenancy-lifecycle/commercial-offer.service.ts:122 and :129). Both writes still require step-up on the server (commercial-offer.controller.ts:90, :111) and the portal now runs it (apps/portal/src/pages/tenancy-lifecycle/platform/OfferCreateDialog.tsx:81, OfferApprovalDialog.tsx:57).",
+    "4": "No secret found in the diff. A role guard was removed on a justification the code does not support (finding 1). Changed test assertions and test stand-ins are findings 2 and 3."
+  },
+  "findings": [
+    {
+      "id": "1",
+      "severity": "MEDIUM",
+      "title": "The claim that a grant-only platform operator can now draft, approve and list offers is false. saas.catalog.manage and saas.catalog.approve are not in the list A map, so they never read the grant store; they resolve through the operator roster, whose only product binding is NoOperatorRoster. Every caller is refused, before and after this branch. The role door was removed for no admission gain, the new portal section and its draft button lead to a refusal, and the controller comment, the commit subject of 45d3a3bc17 and the build report (built, owner_questions) say otherwise. When a roster source is bound later, the roster alone will admit, without the former role door. The branch has no admitting case; its own refusal test case (a) refuses the operator. Read from code; the admitting case was not run.",
+      "files": [
+        "backend/src/auth/role-grants/role-grants.module.ts:46",
+        "backend/src/auth/role-grants/role-grant-module-adapters.ts:24",
+        "backend/src/auth/role-grants/role-grant-module-adapters.ts:189-192",
+        "backend/src/common/capabilities/authority-sources.capabilities.ts:142-143",
+        "backend/src/auth/role-grants/authority-source.operator.helper.ts:61",
+        "backend/src/auth/role-grants/authority-operator-roster.helper.ts:94",
+        "backend/src/tenancy-lifecycle/commercial-offer.controller.ts:45-48",
+        "backend/src/tenancy-lifecycle/commercial-offer.BP-SAAS-CATALOG-001.refusal.spec.ts:198-222",
+        "docs/evidence/cloud-reports/b1229-b2-first-school-activation-report.json:72"
+      ],
+      "repair": "Either restore the role door until a product source admits these capabilities, or keep the removal and correct the comment and the report: the piece admits nobody, and the grant-only admission is not built. Binding a source is an owner decision and is not part of a repair."
+    },
+    {
+      "id": "2",
+      "severity": "LOW",
+      "title": "Both portal specs replace useStepUp with a pass-through that ignores the purpose, so no test in these two files pins that drafting or approving runs step-up.",
+      "files": [
+        "apps/portal/src/pages/tenancy-lifecycle/platform/__tests__/CommercialOffers.FR-008.test.tsx:12-14",
+        "apps/portal/src/pages/tenancy-lifecycle/platform/__tests__/CommercialOffers.BP-SAAS-CATALOG-001.denied.test.tsx:13-15"
+      ]
+    },
+    {
+      "id": "3",
+      "severity": "LOW",
+      "title": "The assertion that a refused school administrator's body does not name the saas.catalog capability was removed with the role door; the 403 body now carries that capability id. The change is declared in the build report.",
+      "files": [
+        "backend/src/tenancy-lifecycle/commercial-offer.BP-SAAS-CATALOG-001.refusal.spec.ts:224-254"
+      ]
+    },
+    {
+      "id": "4",
+      "severity": "LOW",
+      "title": "After 'Draft an offer' on a provisioning result, the tenant stays set for the page visit: the section's own 'Draft an offer' button then opens with that tenant filled in and read-only, so an offer for another tenant cannot be drafted there without reloading.",
+      "files": [
+        "apps/portal/src/pages/platform/tenant-lifecycle/ProvisioningStatusPage.tsx:17",
+        "apps/portal/src/pages/tenancy-lifecycle/platform/CommercialOffersPage.tsx:178",
+        "apps/portal/src/pages/tenancy-lifecycle/platform/OfferCreateDialog.tsx:120"
+      ]
+    },
+    {
+      "id": "5",
+      "severity": "LOW",
+      "title": "The Commercial offers button is shown on the activation operation binding, while the server asks for the catalogue capabilities.",
+      "files": [
+        "apps/portal/src/pages/platform/tenant-lifecycle/OperatorSetupSections.tsx:18",
+        "apps/portal/src/pages/platform/tenant-lifecycle/OperatorSetupSections.tsx:28-35"
+      ]
+    },
+    {
+      "id": "6",
+      "severity": "LOW",
+      "title": "The build report lists a join step saying the production-mode admission census records RolesGuard on the three commercial-offer routes. A search of that JSON file finds no commercial-offer entry, and the census spec passes at this head.",
+      "files": [
+        "docs/security/inventories/production-mode-admission-census.json"
+      ]
+    }
+  ],
+  "runs": {
+    "backend": "jest src/release-catalogue src/release-authority/production-mode-admission-census.spec.ts src/tenancy-lifecycle/commercial-offer.BP-SAAS-CATALOG-001.refusal.spec.ts: Test Suites: 47 passed, 47 total; Tests: 567 passed, 567 total",
+    "portal": "vitest run CommercialOffers.FR-008 and CommercialOffers.BP-SAAS-CATALOG-001.denied: Test Files 2 passed (2); Tests 8 passed (8)",
+    "operation_ids": "The diff adds no route, catalogue row or operation id, so there is no new id to check for three segments."
+  },
+  "not_done": [
+    "academic-publication-policy.p1-58.repo-contract.test.ts was not read or run: it is already on origin/dev and no commit in origin/dev..HEAD touches it; it shows in the three-dot diff because there are several merge bases.",
+    "No admitting case was run for the commercial offer routes; finding 1 rests on reading the wiring.",
+    "Type checks, lint, gate sections and openapi freshness were not run (quick read-only brief).",
+    "origin/dev was at 2fd083dc0f when read; it was not merged."
+  ]
+}

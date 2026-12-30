@@ -1,5 +1,9 @@
 import { Prisma } from '@prisma/client';
-import { assertApprovedErasureCase } from './gdpr-erasure-case.guard';
+import {
+  approvedErasureCase,
+  assertNoErasureLegalHold,
+  type HoldReader,
+} from './gdpr-erasure-case.guard';
 import { erasureAuditDescription } from './gdpr-erasure-outcome.helper';
 import { emptyErasureCounts } from './gdpr-membership-release.helper';
 import type { GdprActorContext } from './gdpr-subject-organization.guard';
@@ -36,19 +40,37 @@ type CaseOutcomeTx = Pick<
  * Admit a run of `caseId` (an approved ERASURE case for this subject, in the
  * caller's scope; gdpr-erasure-case.guard) and return the outcome recorded when
  * it was fulfilled, or null when this run is to fulfil it. The case row is
- * locked first, so a concurrent twin waits and then sees the record.
+ * locked first, so a concurrent twin waits and then sees the record. A run that
+ * would erase is refused while a legal hold covers the subject; a replay erases
+ * nothing and is not.
  */
 export async function admitErasureCase(
   tx: CaseOutcomeTx &
-    Pick<Prisma.TransactionClient, 'rights_cases' | 'students'>,
+    HoldReader &
+    Pick<Prisma.TransactionClient, 'rights_cases'>,
   tenantId: string,
   subjectUserId: string,
   caseId: string,
   actor?: GdprActorContext,
 ): Promise<ErasureCounts | null> {
   await lockErasureCase(tx, tenantId, caseId);
-  await assertApprovedErasureCase(tx, tenantId, subjectUserId, caseId, actor);
-  return recordedErasureCounts(tx, tenantId, caseId, subjectUserId);
+  const approved = await approvedErasureCase(
+    tx,
+    tenantId,
+    subjectUserId,
+    caseId,
+    actor,
+  );
+  const recorded = await recordedErasureCounts(
+    tx,
+    tenantId,
+    caseId,
+    subjectUserId,
+  );
+  if (!recorded) {
+    await assertNoErasureLegalHold(tx, tenantId, subjectUserId, approved);
+  }
+  return recorded;
 }
 
 /** Serialise runs of one case: a concurrent twin waits, then sees the record. */

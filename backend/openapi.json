@@ -232144,6 +232144,16 @@
               "type": "string"
             }
           },
+          "shown_roles": {
+            "description": "Roles the screen showed before the edit; only changes from it are written",
+            "example": [
+              "teacher"
+            ],
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
           "organization_id": {
             "type": "string",
             "description": "Organization whose profile role set is being replaced",
@@ -232151,7 +232161,8 @@
           }
         },
         "required": [
-          "roles"
+          "roles",
+          "shown_roles"
         ]
       },
       "SetUserRolesDto": {

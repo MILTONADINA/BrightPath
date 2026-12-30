@@ -26,6 +26,7 @@ function subjectReader(organizationId: string | null = 'school-a') {
     },
     students: { findMany: jest.fn().mockResolvedValue([]) },
     staff: { findMany: jest.fn().mockResolvedValue([]) },
+    $queryRaw: jest.fn().mockResolvedValue([]),
   };
 }
 
@@ -65,6 +66,53 @@ describe('GDPR arbitrary-subject organization authority', () => {
     await expect(
       assertGdprSubjectOrganizationAuthority(
         subjectReader(null) as any,
+        'subject',
+        'tenant-1',
+        SCHOOL_A,
+      ),
+    ).rejects.toThrow(NotFoundException);
+  });
+
+  it.each([
+    ['at school B', 'school-b'],
+    ['of tenant scope', null],
+  ])(
+    'denies a school-A principal a subject holding a canonical grant %s',
+    async (_name, organization_id) => {
+      const reader = subjectReader('school-a');
+      reader.$queryRaw.mockResolvedValue([{ organization_id }]);
+
+      await expect(
+        assertGdprSubjectOrganizationAuthority(
+          reader as never,
+          'subject',
+          'tenant-1',
+          SCHOOL_A,
+        ),
+      ).rejects.toThrow(NotFoundException);
+    },
+  );
+
+  it('admits on a covered canonical grant only what the other records admit', async () => {
+    const covered = subjectReader('school-a');
+    covered.$queryRaw.mockResolvedValue([{ organization_id: 'school-a' }]);
+    await expect(
+      assertGdprSubjectOrganizationAuthority(
+        covered as never,
+        'subject',
+        'tenant-1',
+        SCHOOL_A,
+      ),
+    ).resolves.toBeUndefined();
+
+    // A profile with no school and nothing else stays refused: a grant never
+    // supplies the provenance that admits a school-scoped caller.
+    const unplaced = subjectReader(null);
+    unplaced.user_roles.findMany.mockResolvedValue([]);
+    unplaced.$queryRaw.mockResolvedValue([{ organization_id: 'school-a' }]);
+    await expect(
+      assertGdprSubjectOrganizationAuthority(
+        unplaced as never,
         'subject',
         'tenant-1',
         SCHOOL_A,

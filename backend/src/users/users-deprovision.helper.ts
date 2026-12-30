@@ -14,6 +14,7 @@ import {
 import { resolveUserRoleAdminRows } from './user-role-admin-authority.helper';
 import { withUserRoleMembershipTransaction } from './user-role-membership-transaction.helper';
 import { bumpPrincipalAuthority } from '../tenancy-lifecycle/authority-generation-bump.helper';
+import { endInertPlatformGrants } from '../auth/role-grants/platform-grant-ending.helper';
 import { declareProfileTenantBinding } from '../common/profile-tenant-binding.helper';
 import { canonicalErasureSurvivor } from '../gdpr/gdpr-canonical-membership.helper';
 import {
@@ -175,6 +176,12 @@ export async function deprovisionProfile(
         id,
       );
       await assertOwnerRemainsAfterUserRemoval(tx, tenantId, id);
+      // INV-AUTHZ-355: before anything changes the profile's tenant.
+      await endInertPlatformGrants(tx, {
+        userId: id,
+        actorId: actorUserId,
+        reason: 'user_removal',
+      });
       // tenant-scoped: a user may legitimately hold roles in another tenant.
       // INV-TENANCY-002: and school-scoped on top of that when the actor's
       // authority is itself school-scoped — a school-A admin must not strip

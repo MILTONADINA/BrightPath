@@ -32,11 +32,14 @@ export class ConversationSendPolicyService {
   /**
    * Resolves whether the sender may send. The returned set is the recipients whose
    * delivery is suppressed by a block (US-09.1); the caller records and honours it.
+   * A caller that passes `deferDailySlot` is handed the tenant's daily limit and
+   * claims the slot itself, inside its own write transaction.
    */
   async assertCanSend(
     conversationId: string,
     senderId: string,
     tenantId: string,
+    deferDailySlot?: (dailyLimit: number) => void,
   ): Promise<ReadonlySet<string>> {
     // FR-024: the capability is asked before any read (moderation, participants).
     await this.requireSendCapability(senderId, tenantId);
@@ -57,7 +60,9 @@ export class ConversationSendPolicyService {
       recipientIds,
       senderId,
       tenantId,
-      true,
+      deferDailySlot ??
+        ((limit) =>
+          claimConversationDailySlot(this.prisma, tenantId, senderId, limit)),
     );
   }
 
@@ -67,19 +72,14 @@ export class ConversationSendPolicyService {
     tenantId: string,
   ): Promise<void> {
     await this.requireSendCapability(senderId, tenantId);
-    await this.assertCanAddressRecipients(
-      recipientIds,
-      senderId,
-      tenantId,
-      false,
-    );
+    await this.assertCanAddressRecipients(recipientIds, senderId, tenantId);
   }
 
   private async assertCanAddressRecipients(
     recipientIds: readonly string[],
     senderId: string,
     tenantId: string,
-    claimDailySlot: boolean,
+    takeDailySlot?: (dailyLimit: number) => void | Promise<void>,
   ): Promise<ReadonlySet<string>> {
     // FR-024: capability already required by the caller; the checks below still apply.
     const targets = [...new Set(recipientIds.filter((id) => id !== senderId))];
@@ -146,13 +146,8 @@ export class ConversationSendPolicyService {
       }
     }
 
-    if (claimDailySlot && verdict.dailyLimit != null) {
-      await claimConversationDailySlot(
-        this.prisma,
-        tenantId,
-        senderId,
-        verdict.dailyLimit,
-      );
+    if (takeDailySlot && verdict.dailyLimit != null) {
+      await takeDailySlot(verdict.dailyLimit);
     }
     return suppressed;
   }

@@ -14,10 +14,10 @@
   "catalogue_entry_count": 205,
   "counts": {
     "OK": 89,
-    "UNCATALOGUED": 4502,
+    "UNCATALOGUED": 4504,
     "NOT-ENABLED": 621
   },
-  "failures": 5123,
+  "failures": 5125,
   "screens": [
     {
       "route": "/teacher/home",
@@ -292,7 +292,7 @@
         "BP-SESSION-REVOKE-001"
       ],
       "reason": "List A rows 9,13,14: administrator staff grant management and staff exit.",
-      "call_sites": 18
+      "call_sites": 19
     },
     {
       "route": "/principal/access/grants",
@@ -35868,14 +35868,56 @@
       "requirement_id": null,
       "enabled_in_profile": false,
       "verdict": "UNCATALOGUED",
-      "location": "apps/portal/src/components/admin/EditUserRoleDialog.tsx:66",
+      "location": "apps/portal/src/components/admin/EditUserRoleDialog.tsx:73",
       "column": 44,
       "source_path": "/user-roles/{*}/account",
       "expression": "backendApi.put(`/user-roles/${user.id}/account`, {",
       "import_chain": [
         "apps/portal/src/routes/admin.routes.tsx:35",
         "apps/portal/src/pages/admin/UsersRoles.tsx:41",
-        "apps/portal/src/components/admin/EditUserRoleDialog.tsx:38"
+        "apps/portal/src/components/admin/EditUserRoleDialog.tsx:45"
+      ],
+      "allowlist_reason": null
+    },
+    {
+      "screen": "UsersRoles",
+      "route": "/admin/users-roles",
+      "operation": "UserRolesController_listAssignableRoles",
+      "binding": "GET /api/v1/user-roles/all",
+      "catalogue_id": null,
+      "requirement_id": null,
+      "enabled_in_profile": false,
+      "verdict": "UNCATALOGUED",
+      "location": "apps/portal/src/components/admin/useEditUserRoleTicks.ts:25",
+      "column": 30,
+      "source_path": "/user-roles/{*}",
+      "expression": "backendApi.get(`/user-roles/${user?.id}`)",
+      "import_chain": [
+        "apps/portal/src/routes/admin.routes.tsx:35",
+        "apps/portal/src/pages/admin/UsersRoles.tsx:41",
+        "apps/portal/src/components/admin/EditUserRoleDialog.tsx:45",
+        "apps/portal/src/components/admin/useEditUserRoleTicks.ts:14"
+      ],
+      "allowlist_reason": null
+    },
+    {
+      "screen": "UsersRoles",
+      "route": "/admin/users-roles",
+      "operation": "UserRolesController_listRoles",
+      "binding": "GET /api/v1/user-roles/:id",
+      "catalogue_id": null,
+      "requirement_id": null,
+      "enabled_in_profile": false,
+      "verdict": "UNCATALOGUED",
+      "location": "apps/portal/src/components/admin/useEditUserRoleTicks.ts:25",
+      "column": 30,
+      "source_path": "/user-roles/{*}",
+      "expression": "backendApi.get(`/user-roles/${user?.id}`)",
+      "import_chain": [
+        "apps/portal/src/routes/admin.routes.tsx:35",
+        "apps/portal/src/pages/admin/UsersRoles.tsx:41",
+        "apps/portal/src/components/admin/EditUserRoleDialog.tsx:45",
+        "apps/portal/src/components/admin/useEditUserRoleTicks.ts:14"
       ],
       "allowlist_reason": null
     },

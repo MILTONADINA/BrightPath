@@ -10,7 +10,12 @@ const AdmissionsPolicies = lazyWithRetry(
   () => import("@/pages/governed-policies/AdmissionsPoliciesPage"),
   "AdmissionsPolicies",
 );
+const LegalHolds = lazyWithRetry(
+  () => import("@/pages/governed-policies/LegalHoldsPage"),
+  "LegalHolds",
+);
 
 export const governedPolicyRoutes: RouteObject[] = [
   rbacRoute("/admin/admissions-policies", AdmissionsPolicies),
+  rbacRoute("/admin/legal-holds", LegalHolds),
 ];

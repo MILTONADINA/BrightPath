@@ -27,4 +27,5 @@ export function PolicySetupLinks({ links }: { links: SetupLink[] }) {
 
 export const SCHOOL_POLICY_LINKS: SetupLink[] = [
   { to: '/admin/admissions-policies', label: 'Admissions policies' },
+  { to: '/admin/legal-holds', label: 'Legal holds' },
 ];

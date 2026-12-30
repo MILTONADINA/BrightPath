@@ -1,12 +1,12 @@
 // Clause: INV-VERIFY-003 - every verdict below is asserted so it can fail.
 // Spec: features/feature-62-institution-model.md FR-009, FR-010, FR-011, FR-013, FR-014
 // (FR-012 lives in institution-model-rows-012.spec.ts).
+import { overrideInstitutionAuthorityForTest } from './organization-authority.spec-fixture';
 import { Prisma } from '@prisma/client';
 import {
   INSTITUTION_AUTHORITY_OPERATIONS as OPS,
   assertCurrentAssignment,
-  isAuthorityGranted,
-  overrideInstitutionAuthorityForTest,
+  assertLeafAuthority,
 } from '../common/capabilities/institution-model-authority.capabilities';
 import { OrganizationNetworkReportsService } from './organization-network-reports.service';
 import { OrganizationMerchantBindingsService } from './organization-merchant-bindings.service';
@@ -36,7 +36,11 @@ const STAFF = U(2);
 const DISPATCHER = U(3);
 const MAKER = U(4);
 const APPROVER = U(5);
-const as = (userId: string) => ({ tenantId: TENANT, userId });
+const as = (userId: string) => ({
+  tenantId: TENANT,
+  userId,
+  secondFactorVerified: true,
+});
 
 describe('feature 62 authority rows FR-009 FR-010 FR-011 FR-013 FR-014', () => {
   let restore: (() => void) | undefined;
@@ -47,22 +51,20 @@ describe('feature 62 authority rows FR-009 FR-010 FR-011 FR-013 FR-014', () => {
       [OPS.NETWORK_REPORT_READ]: ['org_admin'],
       [OPS.MERCHANT_BINDING_READ]: ['bursar'],
     });
-    // Holding the report grant says nothing about any other operation.
-    const others = Object.values(OPS).filter(
-      (op) =>
-        op !== OPS.NETWORK_REPORT_READ && op !== OPS.MERCHANT_BINDING_READ,
-    );
-    for (const op of others)
-      expect(isAuthorityGranted(op, ['org_admin', 'bursar'])).toBe(false);
-    expect(isAuthorityGranted(OPS.NETWORK_REPORT_READ, ['bursar'])).toBe(false);
-    expect(isAuthorityGranted(OPS.MERCHANT_BINDING_READ, ['org_admin'])).toBe(
-      false,
-    );
-
     const prisma = createAuthorityPrisma();
     grantRole(prisma, ADMIN, GROUP_ROOT, 'org_admin');
     grantRole(prisma, ADMIN, null, 'org_admin');
     grantRole(prisma, ADMIN, LEAF_A, 'org_admin');
+    // Holding the report grant says nothing about any other operation.
+    for (const op of Object.values(OPS).filter(
+      (op) => op !== OPS.NETWORK_REPORT_READ,
+    ))
+      expect(
+        await statusOf(assertLeafAuthority(prisma, as(ADMIN), LEAF_A, op)),
+      ).toEqual({
+        status: 403,
+        code: 'INSTITUTION_AUTHORITY.CAPABILITY.DENIED',
+      });
     grantRole(
       prisma,
       ADMIN,

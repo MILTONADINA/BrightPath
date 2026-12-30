@@ -66,7 +66,7 @@ function SettlementSummaryView({
           <MoneyText money={amount(summary.unallocated, summary.currency)} />
         </Box>
         <Typography component="dt" sx={{ fontWeight: 600 }}>Payer</Typography>
-        <Typography component="dd" sx={{ m: 0 }}>{settlement.payer_ref}</Typography>
+        <Typography component="dd" sx={{ m: 0 }}>{settlement.payer_text ?? settlement.payer_ref}</Typography>
         <Typography component="dt" sx={{ fontWeight: 600 }}>Receipt reference</Typography>
         <Typography component="dd" sx={{ m: 0 }}>{settlement.reference}</Typography>
         <Typography component="dt" sx={{ fontWeight: 600 }}>Recorded</Typography>

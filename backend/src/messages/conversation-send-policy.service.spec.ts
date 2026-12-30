@@ -17,6 +17,8 @@ describe('ConversationSendPolicyService', () => {
     user_roles: { findMany: jest.Mock };
     communication_role_permissions: { findMany: jest.Mock };
     conversation_participants: { findMany: jest.Mock };
+    conversations: { findFirst: jest.Mock };
+    profiles: { findMany: jest.Mock };
     comm_user_blocks: { findMany: jest.Mock };
     comm_moderation_restrictions: { findMany: jest.Mock };
     $queryRaw: jest.Mock;
@@ -42,6 +44,16 @@ describe('ConversationSendPolicyService', () => {
         findMany: jest
           .fn()
           .mockResolvedValue([{ id: 'participant-1', user_id: 'recipient-1' }]),
+      },
+      // Read only when a send has more than one recipient.
+      conversations: {
+        findFirst: jest.fn().mockResolvedValue({ type: 'group' }),
+      },
+      // Every addressed account belongs to this tenant.
+      profiles: {
+        findMany: jest.fn(async ({ where }) =>
+          where.id.in.map((id: string) => ({ id })),
+        ),
       },
       // FR-001: no active block between the sender and the recipient.
       comm_user_blocks: { findMany: jest.fn().mockResolvedValue([]) },
@@ -334,4 +346,34 @@ describe('ConversationSendPolicyService', () => {
     ).rejects.toThrow('MESSAGE_RECIPIENT_UNAVAILABLE');
     expect(prisma.$queryRaw).not.toHaveBeenCalled();
   });
+
+  it.each([
+    ['a guardian to another guardian', 'parent'],
+    ['a guardian to unlinked staff', 'principal'],
+  ])('FR-027: refuses %s', async (_label, recipient) => {
+    senderRows = [{ role: 'parent', organization_id: 'school-a' }];
+    recipientRows = [{ user_id: 'recipient-1', role: recipient }];
+
+    await expect(
+      service.assertCanSend('conversation-1', 'sender-1', 'tenant-1'),
+    ).rejects.toThrow('outside your authorized school relationship');
+  });
+
+  it.each([
+    ['a student sender', 'student', ['teacher']],
+    ['a student recipient', 'admin', ['student']],
+    ['a recipient with no live role', 'admin', []],
+    ['a recipient whose only role label is unknown', 'admin', ['former']],
+  ])(
+    'FR-027: refuses %s before any slot is claimed',
+    async (_label, sender, roles) => {
+      senderRows = [{ role: sender, organization_id: 'school-a' }];
+      recipientRows = roles.map((role) => ({ user_id: 'recipient-1', role }));
+
+      await expect(
+        service.assertCanSend('conversation-1', 'sender-1', 'tenant-1'),
+      ).rejects.toThrow('MESSAGE_RECIPIENT_UNAVAILABLE');
+      expect(prisma.$queryRaw).not.toHaveBeenCalled();
+    },
+  );
 });

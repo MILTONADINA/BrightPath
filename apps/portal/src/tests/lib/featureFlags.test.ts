@@ -50,17 +50,12 @@ describe('featureFlags', () => {
       expect(flags[1]).toMatchObject({ key: 'offline_packs', value: false });
     });
 
-    it('falls back to the legacy endpoint only when the primary route is absent', async () => {
-      mockGet
-        .mockRejectedValueOnce({ response: { status: 404 } })
-        .mockResolvedValueOnce({
-          data: [{ name: 'entitlements_v1', is_enabled: true, conditions: null, description: null, updated_at: null }],
-        });
+    it('propagates a 404 from the canonical route and calls no other route', async () => {
+      const missing = Object.assign(new Error('not found'), { response: { status: 404 } });
+      mockGet.mockRejectedValueOnce(missing);
 
-      const flags = await featureFlags.getAll();
-      expect(flags).toHaveLength(1);
-      expect(flags[0].key).toBe('entitlements_v1');
-      expect(flags[0].value).toBe(true);
+      await expect(featureFlags.getAll()).rejects.toBe(missing);
+      expect(mockGet.mock.calls).toEqual([['/feature-flags']]);
     });
 
     it('propagates a primary service outage without trying an unrelated endpoint', async () => {
@@ -69,15 +64,6 @@ describe('featureFlags', () => {
 
       await expect(featureFlags.getAll()).rejects.toBe(outage);
       expect(mockGet).toHaveBeenCalledTimes(1);
-    });
-
-    it('propagates the legacy error when an allowed fallback also fails', async () => {
-      const fallbackError = Object.assign(new Error('fallback failed'), { response: { status: 503 } });
-      mockGet
-        .mockRejectedValueOnce({ response: { status: 404 } })
-        .mockRejectedValueOnce(fallbackError);
-
-      await expect(featureFlags.getAll()).rejects.toBe(fallbackError);
     });
 
     it('handles null data from API gracefully', async () => {

@@ -1,0 +1,58 @@
+{
+  "verdict": "DONE",
+  "base": "origin/dev 0359a2d4a9 (dev moved to 85449e03ae during the work; not merged, neither file of this lane changed there)",
+  "causes": [
+    {
+      "item": 1,
+      "cause": "The recovery budget case leaned on the earlier case ending over a second before it, so the 5-per-second route throttle had drained.",
+      "commit": "89f5fa8f4f",
+      "merge": "29899ae9ea (train, PR #1076), carried to dev by PR #1078"
+    },
+    {
+      "item": 2,
+      "cause": "BP-ASSESSMENT-READ-AC-001 is cited by a catalogue row and written nowhere.",
+      "commit": "row on fix/983-reds-20261229, not on dev",
+      "merge": "none yet"
+    }
+  ],
+  "spec_map": [
+    {
+      "criterion": "item 1: the case passes independently of the route throttle",
+      "clause": "existing login budget guard assertions, unchanged: [202,202,202,429]",
+      "test": "bff-ceremony-routes.p1-item-2.repo-contract.test.ts, recovery: the login budget guard counts each identifier, known or not",
+      "red": "with a sixth start in the same second, before the lift: Expected: 202 Received: 429 (1 failed, 3 skipped)",
+      "green": "alone: 1 passed, 3 skipped; after the earlier case: 2 passed, 2 skipped; whole file: 4 passed",
+      "code": "THROTTLE_SHORT '1000' in the file's env()"
+    },
+    {
+      "criterion": "item 2: criterion text written",
+      "clause": "feature-01 FR-004 acceptance list",
+      "test": "text only; describes assessment-by-id.teacher-grant.spec.ts and release-catalogue-teacher-grant-reads.spec.ts on fix/983-reds-20261229 (read, not run here)",
+      "red": "none",
+      "green": "none",
+      "code": "features/feature-01-academic-publication.md, the line after BP-GRADE-DRAFT-AC-001"
+    }
+  ],
+  "changed_assertions": [
+    "One assertion added: a second start for other@p1item2.example expects 202. No assertion removed or weakened."
+  ],
+  "commits": ["9c9474a8ab", "cae056aab8"],
+  "commands": [
+    "jest src/auth/web-ceremonies, base and head: Test Suites: 44 passed; Tests: 484 passed",
+    "jest -c jest.repo-contract.config.js src/auth/web-ceremonies, base and head: Test Suites: 5 passed; Tests: 54 passed",
+    "jest -c jest.repo-contract.config.js, the ten contract files that read features/ or sit beside feature-01: Test Suites: 10 passed; Tests: 74 passed (head only)",
+    "node --test scripts/check-third-party-source-text.test.mjs: pass 19, fail 0",
+    "node --test scripts/check-masterpiece-lifecycle.test.mjs: pass 34, fail 0",
+    "backend tsc --noEmit --incremental false: exit 0",
+    "unbounded-queries: PASS: 8601 backend files, 1776 findMany calls, zero unbounded",
+    "god-files: PASS: 8340 source files scanned with four per-tree floors"
+  ],
+  "reds_left": [],
+  "notes": [
+    "The FR-004 wording about BP-ASSESSMENT-READ-001, and the route's grant admission, exist only on fix/983-reds-20261229. The criterion written here describes that behaviour and is true of dev only once that branch lands.",
+    "A trial merge with fix/983-reds-20261229 auto-merges features/feature-01-academic-publication.md. It reports conflicts in other files that this branch does not touch."
+  ],
+  "questions": [],
+  "owner_must_add": [],
+  "not_done": []
+}

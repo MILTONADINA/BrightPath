@@ -84,7 +84,10 @@ export const FAMILIES: Record<
         optional: true,
         options: CHOICE(['external', 'internal', 'none']),
       },
-      list('required_authorities', 'Required authorities (capstone only)', true),
+      {
+        ...list('required_authorities', 'Required authorities (capstone only)', true),
+        helper: 'One per line: ethics, safety, privacy, ip, accessibility, integrity',
+      },
       flag('award_includes_assessment', 'Award includes this assessment'),
     ],
     values: (v) =>

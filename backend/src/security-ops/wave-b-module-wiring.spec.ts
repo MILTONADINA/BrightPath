@@ -32,10 +32,7 @@ import { RedirectAllowlistLifecycleModule } from '../common/security-content/red
 import { SecurityProfileLifecycleModule } from '../common/session-custody/security-profile-lifecycle.module';
 import { PrismaModule } from '../prisma/prisma.module';
 import { PrismaService } from '../prisma/prisma.service';
-import {
-  REFUSE_REPORT_CARD_DELIVERY_APPROVERS,
-  REPORT_CARD_DELIVERY_APPROVERS,
-} from '../record-boundaries/report-cards/report-card-delivery-governance.helper';
+import { REPORT_CARD_DELIVERY_APPROVERS } from '../record-boundaries/report-cards/report-card-delivery-governance.helper';
 import { ReportCardDeliveryDraftController } from '../record-boundaries/report-cards/report-card-delivery-draft.controller';
 import { ReportCardDeliveryObservationController } from '../record-boundaries/report-cards/report-card-delivery-observation.controller';
 import { ReportCardDeliveryPolicyController } from '../record-boundaries/report-cards/report-card-delivery-policy.controller';
@@ -46,6 +43,7 @@ import { SecurityGovernanceModule } from './security-governance.module';
 import { SecurityGovernedController } from './security-governed.controller';
 import { SECURITY_LIFECYCLE_AUTHORITY } from './security-governed-lifecycle.helper';
 import { SECURITY_CAPABILITY_GRANTS } from './security-operations-capability.guard';
+import { StoredSecurityCapabilityGrants } from './stored-security-capability-grants';
 import { SecurityOpsModule } from './security-ops.module';
 import { SecurityRetentionPoliciesController } from './security-retention-policies.controller';
 import { SecurityRoundAssignmentsController } from './security-round-assignments.controller';
@@ -100,6 +98,16 @@ describe('AC2 every wave controller is registered in its feature module', () => 
 });
 
 describe('AC3 a port with no owner stays refusing', () => {
+  it.each([SecurityOpsModule, SecurityGovernanceModule])(
+    '%p binds the stored security grant source',
+    async (module) => {
+      const testing = await compile(module);
+      expect(
+        testing.get(SECURITY_CAPABILITY_GRANTS, { strict: false }),
+      ).toBeInstanceOf(StoredSecurityCapabilityGrants);
+    },
+  );
+
   it.each([
     ['security profile operator', SecurityProfileLifecycleModule],
     ['redirect allowlist operator', RedirectAllowlistLifecycleModule],
@@ -110,11 +118,15 @@ describe('AC3 a port with no owner stays refusing', () => {
     );
   });
 
-  it('keeps the refusing report-card delivery approver: no grant family names it', async () => {
+  it('binds the report-card delivery approver to the school-named adapter', async () => {
     const testing = await compile(ReportCardDeliveryModule);
-    expect(testing.get(REPORT_CARD_DELIVERY_APPROVERS, { strict: false })).toBe(
-      REFUSE_REPORT_CARD_DELIVERY_APPROVERS,
-    );
+    const contextId = ContextIdFactory.create();
+    testing.registerRequestByContextId({ user: {} }, contextId);
+    await expect(
+      testing.resolve(REPORT_CARD_DELIVERY_APPROVERS, contextId, {
+        strict: false,
+      }),
+    ).resolves.toMatchObject({ isNamedApprover: expect.any(Function) });
   });
 
   it('keeps the absent evidence pipeline behind the bound collectors', async () => {
@@ -131,16 +143,15 @@ describe('AC3 a port with no owner stays refusing', () => {
     ).resolves.toMatchObject({ isNamedApprover: expect.any(Function) });
   });
 
-  it.each([
-    [SecurityOpsModule, SECURITY_LIFECYCLE_AUTHORITY],
-    [SecurityOpsModule, SECURITY_CAPABILITY_GRANTS],
-    [SecurityGovernanceModule, SECURITY_CAPABILITY_GRANTS],
-  ])('%p binds no %s', async (module, token) => {
-    const testing = await compile(module);
-    expect(() => testing.get(token, { strict: false })).toThrow(
-      /could not find|does not exist/i,
-    );
-  });
+  it.each([[SecurityOpsModule, SECURITY_LIFECYCLE_AUTHORITY]])(
+    '%p binds no %s',
+    async (module, token) => {
+      const testing = await compile(module);
+      expect(() => testing.get(token, { strict: false })).toThrow(
+        /could not find|does not exist/i,
+      );
+    },
+  );
 });
 
 const VERBS: Partial<Record<RequestMethod, 'get' | 'post'>> = {

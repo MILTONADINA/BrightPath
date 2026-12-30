@@ -19,6 +19,7 @@ export interface PriceListVersionView {
 }
 
 export interface PriceListPage {
+  pagination: 'LIVE_KEYSET';
   items: PriceListVersionView[];
   next_cursor: string | null;
 }

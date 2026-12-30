@@ -1,11 +1,12 @@
 // PREFLIGHT G3.3 / G5.5: the one writer of the census pin files.
 //   node scripts/census-pins.mjs --check
-//   node scripts/census-pins.mjs --write [<pin name> ...]
+//   node scripts/census-pins.mjs --write [<pin name> ...] [--expect <pin>=<n> ...]
 // The counts are measured by the specs' own helpers, inside jest (the AppModule
 // graph needs it). No spec or clause gives any pin a free direction, so --write
 // moves a pin, up or down, only when called with that pin's name (INV-VERIFY-240):
 // compiledBindings, typedCatalogueBindings, cataloguedTenantRoutes,
 // deciderCounts.<Decider>. Nothing permits a route with no decider.
+// --expect also requires the measured value of a named pin to equal n.
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -21,7 +22,7 @@ const SHAPE = Object.freeze({
   g55: ['compiledBindings', 'typedCatalogueBindings'],
   g33: ['cataloguedTenantRoutes', 'deciderCounts'],
 });
-const USAGE = 'usage: census-pins.mjs --check | --write [<pin name> ...]';
+const USAGE = 'usage: census-pins.mjs --check | --write [<pin name> ...] [--expect <pin>=<n> ...]';
 const MEASURER = 'census-pins\\.measure\\.spec-helper\\.ts$';
 
 /** `{ 'name' | 'deciderCounts.Decider': count }`, refusing anything else. */
@@ -55,13 +56,36 @@ const sortKeys = (value) =>
       )
     : value;
 
+/** `--write a --expect a=3` -> { mode, named: ['a'], expected: Map { a => 3 } }. */
+export function parseArgs([mode, ...rest]) {
+  const named = [];
+  const expected = new Map();
+  for (let i = 0; i < rest.length; i += 1) {
+    if (rest[i] !== '--expect') {
+      named.push(rest[i]);
+      continue;
+    }
+    const [, pin, count] = /^([^=]+)=(\d+)$/.exec(rest[(i += 1)] ?? '') ?? [];
+    assert.ok(pin && !expected.has(pin), `${USAGE}\none --expect <pin>=<n> per pin`);
+    expected.set(pin, Number(count));
+  }
+  assert.ok(mode === '--write' || (mode === '--check' && rest.length === 0), USAGE);
+  for (const pin of expected.keys())
+    assert.ok(named.includes(pin), `${USAGE}\n--expect ${pin}: also name the pin`);
+  return { mode, named, expected };
+}
+
 /** Compare measured counts with the pin files; write only if every change is permitted. */
-export function runCensusPins(mode, { root, measured, named = [] }) {
-  assert.ok(mode === '--write' || (mode === '--check' && named.length === 0), USAGE);
+export function runCensusPins(mode, { root, measured, named = [], expected = new Map() }) {
+  assert.ok(
+    mode === '--write' || (mode === '--check' && named.length === 0 && expected.size === 0),
+    USAGE
+  );
   const known = new Set();
   const stale = [];
   const refused = [];
   const summary = [];
+  const values = new Map();
   const plans = Object.entries(PIN_FILES).map(([set, path]) => {
     let pinned;
     try {
@@ -78,6 +102,7 @@ export function runCensusPins(mode, { root, measured, named = [] }) {
       const was = before.get(name) ?? 0;
       const now = after.get(name) ?? 0;
       known.add(name);
+      values.set(name, now);
       if (name === 'deciderCounts.NONE')
         refused.push(`${name}: ${now} catalogued tenant route(s) have no authority decider`);
       else if (mode === '--write' && was !== now && !named.includes(name))
@@ -89,6 +114,9 @@ export function runCensusPins(mode, { root, measured, named = [] }) {
   });
   const unknown = named.filter((name) => !known.has(name));
   assert.deepEqual(unknown, [], `unknown pin name: ${unknown.join(' ')}`);
+  for (const [name, wanted] of expected)
+    if (values.get(name) !== wanted)
+      refused.push(`${name}: measured ${values.get(name)}, expected ${wanted}`);
   const lines = [...stale.map((s) => `STALE ${s}`), ...refused.map((r) => `REFUSED ${r}`)];
   if (refused.length > 0) return { code: 1, lines };
   if (mode === '--check' && stale.length > 0) {
@@ -133,12 +161,11 @@ function measureWithJest(root) {
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  const [mode, ...named] = process.argv.slice(2);
   // Refuse a bad call before the slow measurement.
-  assert.ok(mode === '--write' || (mode === '--check' && named.length === 0), USAGE);
+  const { mode, named, expected } = parseArgs(process.argv.slice(2));
   const root = resolve(import.meta.dirname, '..');
   const measured = measureWithJest(root);
-  const { code, lines } = runCensusPins(mode, { root, measured, named });
+  const { code, lines } = runCensusPins(mode, { root, measured, named, expected });
   console.log(lines.join('\n'));
   process.exitCode = code;
 }

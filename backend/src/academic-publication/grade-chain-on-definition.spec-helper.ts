@@ -27,8 +27,12 @@ const LEARNERS = [
 
 type Row = Record<string, unknown>;
 
-/** One store for the define path, the grant tables and the grade lifecycle. */
-export function world() {
+/**
+ * One store for the define path, the grant tables and the grade lifecycle.
+ * `storedLegacy` answers the legacy `assessments` reads from the query's own
+ * predicates, for a proof that seeds a row there.
+ */
+export function world(options: { storedLegacy?: boolean } = {}) {
   const seed = seedWorld();
   const define = makeTx(seed);
   const db = new FakeAcademicDb();
@@ -158,7 +162,7 @@ export function world() {
                 )
               : define.$queryRaw();
         // The legacy table stays empty; every read answers from its rows.
-        if (key === 'assessments')
+        if (key === 'assessments' && !options.storedLegacy)
           return {
             count: () => Promise.resolve(db.rows('assessments').length),
             findMany: () => Promise.resolve(db.rows('assessments')),

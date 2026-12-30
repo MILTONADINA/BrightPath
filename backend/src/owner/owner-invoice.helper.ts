@@ -207,9 +207,17 @@ export async function runGenerateInvoice(
 
   const row = await prisma.plan_instances.findFirst({
     where: { id: dto.planInstanceId, tenant_id: tenantId },
-    select: { id: true, billing_cycle: true, plan_definition_id: true },
+    select: {
+      id: true,
+      billing_cycle: true,
+      plan_definition_id: true,
+      status: true,
+    },
   });
   if (!row) throw new NotFoundException('Plan instance not found');
+  // Feature 93 PLC-4: a draft or cancelled instance was never put into force.
+  if (row.status === 'draft' || row.status === 'cancelled')
+    throw new ConflictException('PLAN_INSTANCE_NOT_INVOICEABLE');
 
   const periodStart = new Date(dto.billingPeriodStart);
   const periodEnd = new Date(dto.billingPeriodEnd);

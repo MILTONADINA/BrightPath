@@ -132,7 +132,7 @@ export default function StaffAssignmentsPage() {
                 <TableCell>{a.effective_to ?? 'Open-ended'}</TableCell>
                 <TableCell>{a.version_no}</TableCell>
                 <TableCell>{a.status === 'published' && <>
-                  <AssignmentSupersedeAction row={a} online={online} cohorts={cohorts.choices} />
+                  <AssignmentSupersedeAction row={a} online={online} cohorts={cohorts} />
                   <AssignmentEndAction row={a} online={online} />
                 </>}</TableCell>
               </TableRow>

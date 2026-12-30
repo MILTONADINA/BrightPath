@@ -121,7 +121,7 @@ export default function CohortVersionsPage() {
                 <TableCell sx={{ overflowWrap: 'anywhere' }}>
                   <Box component="code">{c.id}</Box>
                 </TableCell>
-                <TableCell>{c.status === 'published' && <CohortSupersedeAction row={c} online={online} calendars={calendars.choices} />}</TableCell>
+                <TableCell>{c.status === 'published' && <CohortSupersedeAction row={c} online={online} calendars={calendars} />}</TableCell>
               </TableRow>
             ))}
           </TableBody>

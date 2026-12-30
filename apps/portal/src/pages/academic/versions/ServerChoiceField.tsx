@@ -17,9 +17,10 @@ interface Props {
   onChange: (value: string) => void;
   list: ServerList & { choices: Choice[] };
   emptyText: string;
+  disabled?: boolean;
 }
 
-export function ServerChoiceField({ label, value, onChange, list, emptyText }: Props) {
+export function ServerChoiceField({ label, value, onChange, list, emptyText, disabled }: Props) {
   const empty = list.loaded && !list.error && !list.hasMore && list.choices.length === 0;
   const notOffered = list.error !== null && academicFailure(list.error).kind === 'disabled';
   return (
@@ -29,6 +30,7 @@ export function ServerChoiceField({ label, value, onChange, list, emptyText }: P
         fullWidth
         label={label}
         value={value}
+        disabled={disabled}
         onChange={(event) => onChange(event.target.value)}
         helperText={list.loading ? 'Loading…' : empty ? emptyText : undefined}
       >
@@ -52,7 +54,7 @@ export function ServerChoiceField({ label, value, onChange, list, emptyText }: P
         </Alert>
       )}
       {list.hasMore && list.error === null && (
-        <Button aria-label={`Show more: ${label}`} onClick={list.more} disabled={list.loading} sx={{ minHeight: 48 }}>
+        <Button aria-label={`Show more: ${label}`} onClick={list.more} disabled={disabled || list.loading} sx={{ minHeight: 48 }}>
           Show more
         </Button>
       )}

@@ -77,8 +77,13 @@ const BASELINE_FILE = 'scripts/migration-rls-baseline.json';
 // no tenant_id, deny-direct, service_role SELECT/INSERT only, update, delete and truncate refused by triggers).
 // Approval: supervisor ruling 2026-12-23, owner confirms before main (ledger BM-024, BM-166); review
 // merge-receipts/verifier-integration-2-d1ca5a48ad.json, both entries SAFE; with wiring wave a2 -> 128.
-export const ALLOWLIST_SIZE = 128;
-export const ALLOWLIST_SHA256 = '061226695ee6153ca5cca59b9c1cd031c46200e9d5e49c430c41b47b2899c6d2';
+// 2026-12-30: +3 PLATFORM_CONTROL_PLANE entries access_duty_platform_rule_approvals and _publications
+// (20261229225800_access_duty_rule_versions.sql) and profile_cell_publications
+// (20261229230000_08_profile_cell_lifecycle.sql); no tenant data, deny-direct, anon/authenticated revoked.
+// Review merge-receipts/review-platform-tables-35d2598f5e.md, those three ENTRY OK; PROVISIONAL, owner
+// confirms before main -> 131. The profile_cell_publications reason is the one in review-platform-tables-1230b.md.
+export const ALLOWLIST_SIZE = 131;
+export const ALLOWLIST_SHA256 = '83511379f8b40e75bf02c6b744c8aaeb0ab77b5c4472497c743569555230a70e';
 const MIN_MIGRATIONS = 150;
 const MIN_PUBLIC_TABLES = 300;
 // The baseline may only shrink: lower this when entries are fixed, never raise.

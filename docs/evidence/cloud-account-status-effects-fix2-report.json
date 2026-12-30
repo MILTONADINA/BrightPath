@@ -1,0 +1,123 @@
+{
+  "verdict": "DONE",
+  "summary": "F4 is closed by removing the read. reachesElsewhere is deleted and the status change reads no row another tenant holds. The one read on the path without a tenant id is the actor's own platform-operator grant read (platform scope, tenant_id null), which predates this round and is unchanged. In its place the change asks a bound custody source whether the identity's one status is the caller's tenant's alone. Production binds none: the shipped source answers false without touching the database, so every new change is refused as a forbidden edge and nothing is written. INV-TENANCY-001 is not amended. Nothing is admitted, enabled or activated.",
+  "base": "46e2fd45bf3202f2180ab9251691e437143f6336",
+  "branch": "feature/cloud-account-status-effects-fix2-20261222",
+  "code_head": "bd8c9bf4",
+  "closed": [
+    {
+      "item": "F4 (high, tenant boundary): no cross-tenant read selects the response of the account status change",
+      "test": [
+        "backend/src/identity/identity-account-status-authority.spec.ts: AC8 'answers and writes the same with <a role in another tenant | a platform role | a canonical grant in another tenant | a canonical platform grant>'",
+        "backend/src/identity/identity-account-status-transition.spec.ts: AC8 'binds a source that answers not proven without touching the database', 'refuses an account with <nothing elsewhere and the four rows above> and writes nothing', 'judges a school actor on the grants in this tenant only'",
+        "backend/src/identity/identity-account-status.pglite.repo-contract.test.ts: 'an account with a role row in another tenant answers like one held here only', 'an account with a canonical grant in another tenant answers like one held here only', 'no school or role of another tenant is read back'"
+      ],
+      "failing_line": {
+        "authority": "-   \"stored\": \"suspended\", | +   \"stored\": \"active\", (4 AC8 cases, each by assertion; received code IDENTITY.STATUS.EDGE_FORBIDDEN, status 422)",
+        "transition": "Received: undefined | Received promise resolved instead of rejected | Received promise rejected instead of resolved -> Tests: 3 failed, 56 passed, 59 total",
+        "pglite": "Expected values to be strictly equal | Received: \"This status change is not allowed.\" -> Tests: 3 failed, 26 passed, 29 total"
+      },
+      "passing_line": {
+        "authority": "Tests:       41 passed, 41 total",
+        "transition": "Tests:       59 passed, 59 total",
+        "pglite": "Tests:       29 passed, 29 total"
+      },
+      "note": "The four 'refuses an account with <row elsewhere>' cases of the transition spec also passed before the change, because the removed read refused them. The red proofs for that block are the 'nothing elsewhere', binding and school-actor cases.",
+      "commit": "6d363d80 (criterion), 096e8449 (failing tests), 58c94c62 (fix)"
+    }
+  ],
+  "not_closed": [],
+  "spec_map": [
+    {
+      "criterion": "AC8",
+      "clause": "INV-TENANCY-001; docs/evidence/account-status-effects-spec.md AC8 (rewritten before its tests)",
+      "test": "see closed[0].test",
+      "red": "see closed[0].failing_line",
+      "green": "see closed[0].passing_line",
+      "code": "identity-account-status-transition.helper.ts (deps.custody call); identity-account-status-edges.token.ts (ACCOUNT_STATUS_CUSTODY_PROVIDER, UNPROVEN_STATUS_CUSTODY); identity.module.ts"
+    }
+  ],
+  "checks": {
+    "tsc": "pnpm --filter backend exec tsc --noEmit --incremental false: no output, exit 0",
+    "unbounded-queries": "PASS: 8276 backend files, 1694 findMany calls, zero unbounded",
+    "god-files": "PASS: 8231 source files scanned with four per-tree floors"
+  },
+  "design_choices": [
+    "Remove the read rather than make the response uniform. On an admitted edge the read selected 'apply' or 'refuse', so no wording of the refusal could make the response the same.",
+    "Bare removal was rejected: profiles.status is one value per identity and the effects end sessions and remembered devices by subject id, so one tenant could end another tenant's access.",
+    "The custody source is bound like the edge table and the reason list. It ships as 'not proven', the value that admits nobody and can be changed later. Production already refused every change (empty edge table), so nothing that works now stops working.",
+    "The source is asked where the read was: under the identity row lock, after a replay is answered and before the edge check. A refusal is the same IDENTITY.STATUS.EDGE_FORBIDDEN as before.",
+    "The routed refusal moved from the service into identity-account-status-check.helper.ts (refuseRoutedStatusChange) to keep the service at 199 lines. No behaviour change."
+  ],
+  "owner_questions": [
+    {
+      "question": "What proves that an identity holds no role or live grant outside one tenant, without a tenant request reading other tenants? A source could be a server-maintained fact stored under the tenant, or a platform-scope operation for identities that act in several tenants.",
+      "default_taken": "No source is bound. No status change applies for anybody; nothing is written."
+    }
+  ],
+  "join_steps": [
+    "Withdraw the two F4 entries of owner_must_add in cloud-account-status-effects-fix1-report.json (the INV-TENANCY-001 fifth flow and the tenancy allowlist entry): no invariant, gate, baseline or allowlist change is needed for F4.",
+    "Feature 21 spec, when it adopts AC7 to AC18: take the new AC8 text.",
+    "Before any edge is admitted (DECISION::BP-ACCOUNT-STATUS-001): a custody source must also be bound at ACCOUNT_STATUS_CUSTODY_PROVIDER in backend/src/identity/identity-account-status-edges.token.ts. Edges and reasons alone now enable nothing."
+  ],
+  "changed_assertions": [
+    {
+      "file": "backend/src/identity/identity-account-status-authority.spec.ts",
+      "old": "AC8 'is byte-identical to the refusal of an edge outside the table': the reach refusal equals the refusal of an edge outside the table",
+      "new": "AC8 'answers and writes the same with <four kinds of other-tenant row>': answer, stored status, audit count and notice count equal those of an account held here only"
+    },
+    {
+      "file": "backend/src/identity/identity-account-status-transition.spec.ts",
+      "old": "AC8 'refuses an account holding <four kinds of other-tenant row>': rejects EDGE_FORBIDDEN, nothing written",
+      "new": "AC8 'refuses an account with <nothing elsewhere and the four kinds> and writes nothing': same code, through the module binding and the service default"
+    },
+    {
+      "file": "backend/src/identity/identity-account-status-transition.spec.ts",
+      "old": "'judges a school actor on the grants in this tenant only': rejects EDGE_FORBIDDEN (from the removed read)",
+      "new": "same name, with a source answering true: resolves to_status 'suspended'"
+    },
+    {
+      "file": "identity-account-status.pglite-runner.cjs and identity-account-status.pglite.repo-contract.test.ts",
+      "old": "'an account with a role row in another tenant is refused', 'an account with a canonical grant in another tenant is refused': EDGE_FORBIDDEN, status stays active",
+      "new": "'... answers like one held here only': the shipped source refuses both accounts identically; a source answering true applies the same change to both"
+    },
+    {
+      "file": "identity-account-status.pglite-runner.cjs",
+      "old": "'no school or role of another tenant is read back': the change rejects EDGE_FORBIDDEN, and no foreign value was read",
+      "new": "the change applies; the no-foreign-value assertion is unchanged"
+    },
+    {
+      "file": "identity-account-status.pglite-runner.cjs and identity-account-status.pglite.repo-contract.test.ts",
+      "old": "'a revoked grant neither raises the ceiling nor counts as reach'",
+      "new": "renamed 'a revoked grant does not raise the ceiling'; assertions unchanged"
+    },
+    {
+      "file": "identity-account-status.spec-helper.ts and identity-account-status.pglite-runner.cjs",
+      "old": "no custody source; the fake answered the reaches_elsewhere query",
+      "new": "effect tests pass a stand-in source answering true; the fake branch for the removed query is deleted"
+    }
+  ],
+  "commits": [
+    "6d363d80 docs(identity): AC8 reads no other tenant and applies only on a proven status custody",
+    "096e8449 test(identity): failing proofs that no cross-tenant read selects a status change response",
+    "58c94c62 fix(identity): no cross-tenant read selects an account status response (F4)",
+    "bd8c9bf4 docs(identity): state exactly which reads the status authority check makes (comment only; no test rerun)",
+    "this report"
+  ],
+  "owner_must_add": [],
+  "notes": [
+    "096e8449 does not type-check on its own: its tests import a type and a constant that 58c94c62 adds. It loaded under transpile-only jest and failed by assertion.",
+    "The PGlite runner imported the shipped source as UNSOURCED_ACCOUNT_STATUS_CUSTODY in 096e8449; 58c94c62 renamed it to UNPROVEN_STATUS_CUSTODY.",
+    "assertStatusChangeAdmissible is no longer exported. A search of backend/src finds no other importer or mock of it.",
+    "F12 of round 1 cites the PGlite test 'a revoked grant neither raises the ceiling nor counts as reach'. That name no longer resolves (now 'a revoked grant does not raise the ceiling'), and the other-tenant half of its setup now proves nothing, because no read can see it."
+  ],
+  "rule_deviations": [
+    "Some steps chained several commands, and files were edited with python scripts.",
+    "/verify was not run before committing: the owner order limits this session to the tests of the listed finding."
+  ],
+  "not_done": [
+    "Only the three test files of F4 were run. Other specs that import the changed service or module (for example identity-account.service.spec.ts) were not run.",
+    "No full suite, Docker verification, gate sections, ESLint or semgrep run",
+    "No real PostgreSQL server; nothing hosted or staging was contacted"
+  ]
+}

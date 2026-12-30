@@ -16,6 +16,8 @@ function makeClient(withTx = true) {
     },
     organizations: { findFirst: jest.fn() },
     access_duty_conflicts: { findMany: jest.fn().mockResolvedValue([]) },
+    // Feature 82 FR-017: no duty-rule version is published.
+    $queryRaw: jest.fn().mockResolvedValue([]),
   };
   if (withTx)
     c.$transaction = jest.fn((fn: (tx: unknown) => unknown) =>

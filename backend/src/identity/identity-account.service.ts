@@ -12,8 +12,6 @@ import {
 import { PrismaService } from '../prisma/prisma.service';
 import type { RoleScopedRequest } from '../auth/roles.guard';
 import { requireTenantId } from '../common/require-tenant-id';
-import { DomainException } from '../common/errors/domain.exception';
-import { ErrorCode } from '../common/errors/error-codes';
 import {
   listContextPage,
   resolveIdentityContextRows,
@@ -24,9 +22,25 @@ import {
   operationDisabled,
 } from './identity-requirement-gate';
 import {
-  isAllowedStatusEdge,
-  isSelfReactivationForbidden,
-  parseAccountStatus,
+  ACCOUNT_STATUS_CUSTODY,
+  ACCOUNT_STATUS_EDGES,
+  ACCOUNT_STATUS_REASONS,
+  UNPROVEN_STATUS_CUSTODY,
+  type AccountStatusCustody,
+  type AccountStatusEdges,
+  type AccountStatusReasons,
+} from './identity-account-status-edges.token';
+import {
+  refuseRoutedStatusChange,
+  resolveStatusCaller,
+} from './identity-account-status-check.helper';
+import {
+  applyAccountStatusTransition,
+  type AccountStatusAnswer,
+} from './identity-account-status-transition.helper';
+import {
+  ACCOUNT_STATUS_REASON_CODES,
+  ALLOWED_STATUS_EDGES,
 } from './identity-account-status.rules';
 import { selectBoundContext } from './identity-context-selection.helper';
 import type {
@@ -41,18 +55,11 @@ import type {
 
 /**
  * Feature 21 account-level operations. Each method calls the release gate
- * first. Where the spec leaves the behaviour to an OPEN decision, the method
- * refuses after the gate instead of inventing the behaviour:
+ * first, then refuses, writing nothing, where an OPEN decision owns it:
  * - bind: DECISION::BP-PRINCIPAL-BIND-001 (ceremony approval);
- * - contact change: FR-027 requires the path absent or server-denied in
- *   FIRST_SCHOOL_PORTAL_V1 (revoke-and-reinvite instead). The routed
- *   ceremony is IdentityContactChangeService (same gate, called first);
- *   changeContact here has no route and stays a denying entry point;
+ * - contact change: FR-027; routed in IdentityContactChangeService, not here;
  * - authority transition: DECISION::BP-ACCOUNT-AGE-TRANSITION-001 (LB-08);
- * - status: DECISION::BP-ACCOUNT-STATUS-001 (the edge table is empty).
- * The records these will write (identity_principals, identity_provider_
- * bindings, identity_account_status_events, identity_authority_transitions)
- * exist empty; no success path writes them until the decision is made.
+ * - status: DECISION::BP-ACCOUNT-STATUS-001 (no edge, reason or custody bound).
  */
 @Injectable()
 export class IdentityAccountService {
@@ -61,6 +68,15 @@ export class IdentityAccountService {
     @Optional()
     @Inject(RELEASE_ADMISSION_SET)
     private readonly release: ReleaseAdmissionSet = EMPTY_RELEASE_ADMISSION,
+    @Optional()
+    @Inject(ACCOUNT_STATUS_EDGES)
+    private readonly statusEdges: AccountStatusEdges = ALLOWED_STATUS_EDGES,
+    @Optional()
+    @Inject(ACCOUNT_STATUS_REASONS)
+    private readonly reasonCodes: AccountStatusReasons = ACCOUNT_STATUS_REASON_CODES,
+    @Optional()
+    @Inject(ACCOUNT_STATUS_CUSTODY)
+    private readonly custody: AccountStatusCustody = UNPROVEN_STATUS_CUSTODY,
   ) {}
 
   bind(_req: RoleScopedRequest, _body: IdentityPrincipalBindingDto): never {
@@ -106,45 +122,31 @@ export class IdentityAccountService {
     principalId: string,
     body: IdentityAccountStatusTransitionDto,
   ): Promise<never> {
-    assertRequirementAdmitted(
-      'BP-ACCOUNT-STATUS-001',
-      this.release.admitted,
-      this.release.cellOverrides,
+    return refuseRoutedStatusChange(
+      this.prisma,
+      resolveStatusCaller(req, this.release, () => this.actor(req)),
+      principalId,
+      body.to_status,
+      this.statusEdges,
     );
-    assertIdentityCapability(
-      req.authorizedRoles ?? [],
-      'account.status.transition',
+  }
+
+  async applyStatusTransition(
+    req: RoleScopedRequest,
+    principalId: string,
+    body: IdentityAccountStatusTransitionDto,
+  ): Promise<AccountStatusAnswer> {
+    return applyAccountStatusTransition(
+      {
+        prisma: this.prisma,
+        edges: this.statusEdges,
+        reasonCodes: this.reasonCodes,
+        custody: this.custody,
+      },
+      resolveStatusCaller(req, this.release, () => this.actor(req)),
+      principalId,
+      body,
     );
-    const tenantId = requireTenantId(req.user?.tenant_id);
-    const actor = this.actor(req);
-    const profile = await this.prisma.profiles.findFirst({
-      where: { id: principalId, tenant_id: tenantId },
-      select: { id: true, status: true },
-    });
-    if (!profile) {
-      throw new DomainException(
-        ErrorCode.RESOURCE_NOT_FOUND,
-        'Account not found.',
-      );
-    }
-    const from = parseAccountStatus(profile.status);
-    if (
-      !from ||
-      isSelfReactivationForbidden(
-        actor === principalId,
-        from,
-        body.to_status,
-      ) ||
-      !isAllowedStatusEdge(from, body.to_status)
-    ) {
-      throw new DomainException(
-        ErrorCode.IDENTITY_STATUS_EDGE_FORBIDDEN,
-        'This status change is not allowed.',
-      );
-    }
-    // Unreachable while ALLOWED_STATUS_EDGES is empty; the write, session fence,
-    // notice and audit land with DECISION::BP-ACCOUNT-STATUS-001.
-    throw operationDisabled();
   }
 
   async listContexts(

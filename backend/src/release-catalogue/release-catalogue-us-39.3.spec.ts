@@ -69,16 +69,31 @@ describe('US-39.3 only individually declared operations can be executed', () => 
     // The two drafts and the named-tenant claims read stay disabled until they
     // have execution definitions.
     expect(retained.map((e) => e.catalogue_operation_id).sort()).toEqual([
+      // Wave d platform rows: no execution definition; CTO ruling 2026-12-30,
+      // owner confirms before main.
+      'access.duty_rules.platform.approve',
+      'access.duty_rules.platform.draft',
+      'access.duty_rules.platform.draft_list',
+      'access.duty_rules.platform.publish',
+      'profile.cells.draft',
+      'profile.cells.draft_list',
+      'profile.cells.publication_list',
+      'profile.cells.publish',
       // Feature 30 FR-052, ledger BM-237; supervisor ruling 2026-12-23, owner
       // confirms before main; merge-receipts/verifier-983-reds-fix.json.
       'profile.claims.tenant_read',
       'profile.locale.evidence_submit',
+      'release.cohort_membership.draft',
+      'release.cohort_membership.draft_list',
+      'release.cohort_membership.publish',
+      'release.cohort_membership.version_list',
       'release.control.activate_manifest',
       'release.control.admit_manifest',
       'release.control.emergency_disable',
       'release.control.list_receipts',
       'release.control.rollback_manifest',
       'release.manifest.draft',
+      'security.release_evidence.record',
     ]);
     for (const entry of retained) {
       expect(

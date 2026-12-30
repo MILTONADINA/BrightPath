@@ -875,7 +875,76 @@ const WAVE_A2_OPERATIONS: readonly WaveA2Operation[] = [
 const WAVE_A2_CATALOGUE_ENTRIES: readonly CatalogueEntry[] =
   WAVE_A2_OPERATIONS.map(waveA2Entry);
 
+/** Feature 38 FR-015, pending registration (ledger BM-242): listed, never enabled. */
+function handoverAuthorityEntry(
+  id: string,
+  binding: string,
+  writes: boolean,
+  purpose: string,
+): CatalogueEntry {
+  return {
+    catalogue_operation_id: id,
+    operation_class: 'BUSINESS_HTTP',
+    artifact_member: BACKEND_ARTIFACT_MEMBER,
+    binding,
+    client_versions: [],
+    requirement_id: 'BP-TRANSPORT-HANDOVER-AUTHORITY-001',
+    acceptance_ids: ['BP-TRANSPORT-HANDOVER-AUTHORITY-AC-001'],
+    scope_kind: 'TENANT_SCHOOL_RESOURCE',
+    authentication_class: 'USER',
+    dependencies: [],
+    data_class: 'TENANT_LEARNER_RECORD',
+    effect_class: writes ? 'ZERO_OR_ONE' : 'NONE',
+    idempotency: writes ? 'INTENT_ID' : 'NONE',
+    gates: [
+      'supabase-session',
+      'tenant-school-predicate',
+      'named-school-grant',
+      'manifest-admission',
+      ...(writes ? ['intent-idempotency'] : []),
+    ],
+    audit_policy: writes
+      ? 'atomic-record-version-and-audit'
+      : 'denial-audited-no-payload',
+    signals: [DENIAL_SIGNAL],
+    recovery_path: writes
+      ? 'repeat the request; revoke and issue anew, never rewrite history'
+      : 'repeat the read',
+    purpose,
+    resource_scope: 'one learner of a school the named grant covers',
+    duty_separation: 'holders of the named grant with a second factor only',
+    projection: writes
+      ? 'the one authority written'
+      : 'at most 100 authorities of one learner',
+    effect_time_revalidation: ['RELATIONSHIP', 'PROFILE'],
+    semantic_digest: `sem.v1:${id}`,
+  };
+}
+
+const HANDOVER_AUTHORITY_ENTRIES: readonly CatalogueEntry[] = [
+  handoverAuthorityEntry(
+    'transport.handover_authority.issue',
+    'POST /api/v1/transport/handover-authorities',
+    true,
+    'issue one dated handover authority',
+  ),
+  handoverAuthorityEntry(
+    'transport.handover_authority.revoke',
+    'POST /api/v1/transport/handover-authorities/:id/revocation',
+    // Revocation is idempotent on the record itself.
+    true,
+    'end one handover authority',
+  ),
+  handoverAuthorityEntry(
+    'transport.handover_authority.list',
+    'GET /api/v1/transport/handover-authorities',
+    false,
+    "list one learner's handover authorities",
+  ),
+];
+
 export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
+  ...HANDOVER_AUTHORITY_ENTRIES,
   // Amendment 6: scheduler.jobs.drain; closed list membership is not admission.
   {
     catalogue_operation_id: 'scheduler.jobs.drain',
@@ -4884,6 +4953,73 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
     effect_time_revalidation: ['ENTITLEMENT', 'RELATIONSHIP', 'PROFILE'],
     semantic_digest: 'sem.v1:enrolment.membership.create',
   },
+  // Feature 31 FR-041/FR-042, kept equal to fragments/enrolment-reads.entries.ts.
+  {
+    catalogue_operation_id: 'enrolment.prerequisite-policy.read',
+    operation_class: 'BUSINESS_HTTP',
+    artifact_member: BACKEND_ARTIFACT_MEMBER,
+    binding: 'GET /api/v1/enrolment-prerequisite-policies/published',
+    client_versions: [],
+    requirement_id: 'BP-ENROLMENT-CREATE-001',
+    acceptance_ids: ['BP-ENROLMENT-CREATE-AC-001'],
+    scope_kind: 'TENANT_SCHOOL_RESOURCE',
+    authentication_class: 'USER',
+    dependencies: [],
+    data_class: 'TENANT_ACADEMIC_RECORD',
+    effect_class: 'NONE',
+    idempotency: 'NONE',
+    gates: [
+      'supabase-session',
+      'school-capability',
+      'tenant-school-predicate',
+      'read-only',
+      'manifest-admission',
+    ],
+    audit_policy: 'denial-audited-no-payload',
+    signals: [DENIAL_SIGNAL],
+    recovery_path: 'stateless read; no effect to replay',
+    purpose: "read the school's current published prerequisite policy",
+    resource_scope:
+      'the one leaf school of the caller school grant inside the session tenant',
+    duty_separation:
+      'reading a policy neither drafts nor publishes one; those are separate operations',
+    projection: 'the policy version view, or a null policy',
+    effect_time_revalidation: ['ENTITLEMENT', 'RELATIONSHIP', 'PROFILE'],
+    semantic_digest: 'sem.v1:enrolment.prerequisite-policy.read',
+  },
+  {
+    catalogue_operation_id: 'enrolment.membership.list',
+    operation_class: 'BUSINESS_HTTP',
+    artifact_member: BACKEND_ARTIFACT_MEMBER,
+    binding: 'GET /api/v1/enrolment-memberships',
+    client_versions: [],
+    requirement_id: 'BP-ENROLMENT-CREATE-001',
+    acceptance_ids: ['BP-ENROLMENT-CREATE-AC-001'],
+    scope_kind: 'TENANT_SCHOOL_RESOURCE',
+    authentication_class: 'USER',
+    dependencies: [],
+    data_class: 'TENANT_ACADEMIC_RECORD',
+    effect_class: 'NONE',
+    idempotency: 'NONE',
+    gates: [
+      'supabase-session',
+      'school-capability',
+      'tenant-school-predicate',
+      'read-only',
+      'manifest-admission',
+    ],
+    audit_policy: 'denial-audited-no-payload',
+    signals: [DENIAL_SIGNAL],
+    recovery_path: 'stateless read; no effect to replay',
+    purpose: 'list the memberships of one cohort, with any recorded end',
+    resource_scope:
+      'one cohort of a school of the caller school grant inside the session tenant, keyset pages of at most 100',
+    duty_separation:
+      'listing changes nothing; enrolment and withdrawal are separate operations',
+    projection: 'the declared membership list fields only',
+    effect_time_revalidation: ['ENTITLEMENT', 'RELATIONSHIP', 'PROFILE'],
+    semantic_digest: 'sem.v1:enrolment.membership.list',
+  },
   {
     catalogue_operation_id: 'progression.enrolment.withdraw',
     operation_class: 'BUSINESS_HTTP',
@@ -6578,6 +6714,140 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
   },
   ...progressionPolicyEntries(),
   ...WAVE_A1_CATALOGUE_ENTRIES,
+  // Feature 96 FR-013: fragments/cohort-section-links.entries.ts, PENDING REGISTRATION.
+  {
+    operation_class: 'BUSINESS_HTTP',
+    artifact_member: BACKEND_ARTIFACT_MEMBER,
+    client_versions: [],
+    requirement_id: 'BP-ENROLMENT-SECTION-LINK-001',
+    acceptance_ids: ['BP-ENROLMENT-SECTION-LINK-AC-001'],
+    scope_kind: 'TENANT_SCHOOL_RESOURCE',
+    authentication_class: 'USER',
+    dependencies: [],
+    data_class: 'TENANT_ACADEMIC_RECORD',
+    signals: [DENIAL_SIGNAL],
+    effect_time_revalidation: ['ENTITLEMENT', 'RELATIONSHIP', 'PROFILE'],
+    catalogue_operation_id: 'enrolment.cohort_section_link.draft',
+    binding:
+      'POST /api/v1/enrolment/schools/:organizationId/cohort-section-links',
+    effect_class: 'ZERO_OR_ONE',
+    gates: [
+      'supabase-session',
+      'school-capability',
+      'tenant-school-predicate',
+      'intent-idempotency',
+      'manifest-admission',
+    ],
+    audit_policy: 'append-only-versioned-record',
+    recovery_path: 'a repeated draft returns the same open draft',
+    purpose: 'draft the link of one cohort version to one class section',
+    resource_scope:
+      'one draft link at the path school, covered by the caller school grant',
+    duty_separation: 'the drafter never publishes the draft',
+    projection: 'the declared link fields only',
+    semantic_digest: 'sem.v1:enrolment.cohort_section_link.draft',
+    idempotency: 'INTENT_ID',
+  },
+  {
+    operation_class: 'BUSINESS_HTTP',
+    artifact_member: BACKEND_ARTIFACT_MEMBER,
+    client_versions: [],
+    requirement_id: 'BP-ENROLMENT-SECTION-LINK-001',
+    acceptance_ids: ['BP-ENROLMENT-SECTION-LINK-AC-001'],
+    scope_kind: 'TENANT_SCHOOL_RESOURCE',
+    authentication_class: 'USER',
+    dependencies: [],
+    data_class: 'TENANT_ACADEMIC_RECORD',
+    signals: [DENIAL_SIGNAL],
+    effect_time_revalidation: ['ENTITLEMENT', 'RELATIONSHIP', 'PROFILE'],
+    catalogue_operation_id: 'enrolment.cohort_section_link.publish',
+    binding:
+      'POST /api/v1/enrolment/schools/:organizationId/cohort-section-links/:linkId/publication',
+    effect_class: 'ZERO_OR_ONE',
+    gates: [
+      'supabase-session',
+      'named-approver',
+      'tenant-school-predicate',
+      'intent-idempotency',
+      'manifest-admission',
+    ],
+    audit_policy: 'append-only-versioned-record',
+    recovery_path:
+      'a repeated publication is refused; the list shows the published link',
+    purpose: 'publish a drafted cohort-to-section link',
+    resource_scope: 'one link (path id) of the path school',
+    duty_separation:
+      'only the person the school named for cohort_section_link, never the drafter',
+    projection: 'the declared link fields only',
+    semantic_digest: 'sem.v1:enrolment.cohort_section_link.publish',
+    idempotency: 'INTENT_ID',
+  },
+  {
+    operation_class: 'BUSINESS_HTTP',
+    artifact_member: BACKEND_ARTIFACT_MEMBER,
+    client_versions: [],
+    requirement_id: 'BP-ENROLMENT-SECTION-LINK-001',
+    acceptance_ids: ['BP-ENROLMENT-SECTION-LINK-AC-001'],
+    scope_kind: 'TENANT_SCHOOL_RESOURCE',
+    authentication_class: 'USER',
+    dependencies: [],
+    data_class: 'TENANT_ACADEMIC_RECORD',
+    signals: [DENIAL_SIGNAL],
+    effect_time_revalidation: ['ENTITLEMENT', 'RELATIONSHIP', 'PROFILE'],
+    catalogue_operation_id: 'enrolment.cohort_section_link.list',
+    binding:
+      'GET /api/v1/enrolment/schools/:organizationId/cohort-section-links',
+    effect_class: 'NONE',
+    gates: [
+      'supabase-session',
+      'school-capability-or-named-approver',
+      'read-only',
+      'tenant-school-predicate',
+      'manifest-admission',
+    ],
+    audit_policy: 'denial-audited-no-payload',
+    recovery_path: 'stateless read; no effect to replay',
+    purpose: 'list the cohort-to-section links of one school',
+    resource_scope: 'the links of the path school of the session tenant',
+    duty_separation:
+      'a holder of the enrolment capability or the named approver',
+    projection: 'the declared link page fields only',
+    semantic_digest: 'sem.v1:enrolment.cohort_section_link.list',
+    idempotency: 'NONE',
+  },
+  {
+    operation_class: 'BUSINESS_HTTP',
+    artifact_member: BACKEND_ARTIFACT_MEMBER,
+    client_versions: [],
+    requirement_id: 'BP-ENROLMENT-SECTION-LINK-001',
+    acceptance_ids: ['BP-ENROLMENT-SECTION-LINK-AC-001'],
+    scope_kind: 'TENANT_SCHOOL_RESOURCE',
+    authentication_class: 'USER',
+    dependencies: [],
+    data_class: 'TENANT_ACADEMIC_RECORD',
+    signals: [DENIAL_SIGNAL],
+    effect_time_revalidation: ['ENTITLEMENT', 'RELATIONSHIP', 'PROFILE'],
+    catalogue_operation_id: 'enrolment.cohort_section_link.section_options',
+    binding:
+      'GET /api/v1/enrolment/schools/:organizationId/cohort-section-links/section-options',
+    effect_class: 'NONE',
+    idempotency: 'NONE',
+    gates: [
+      'supabase-session',
+      'school-capability',
+      'read-only',
+      'tenant-school-predicate',
+      'manifest-admission',
+    ],
+    audit_policy: 'denial-audited-no-payload',
+    recovery_path: 'stateless read; no effect to replay',
+    purpose: 'list the sections of one school a cohort version may link to',
+    resource_scope:
+      'the sections of the path school in the cohort version academic year',
+    duty_separation: 'a holder of the enrolment capability',
+    projection: 'section id, section name and class name only',
+    semantic_digest: 'sem.v1:enrolment.cohort_section_link.section_options',
+  },
   ...WAVE_A2_CATALOGUE_ENTRIES,
   // Wave c1: the same literals as fragments/wave-c1.entries.ts (kept equal by its spec).
   {
@@ -7001,8 +7271,325 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
     effect_time_revalidation: ['RELATIONSHIP', 'PROFILE'],
     semantic_digest: 'sem.v1:alumni.wire_prerequisite.publish',
   },
+  ...waveDEntries(),
   ...hireExistingMemberEntries(),
 ];
+
+/**
+ * The wave d rows, all DISABLED: no boot rule, admitted by no manifest.
+ * Literal data, because the build checks evaluate this file alone; kept equal
+ * to fragments/wave-d.entries.ts by fragments/wave-d.entries.spec.ts.
+ */
+function waveDEntries(): CatalogueEntry[] {
+  type Family = Pick<
+    CatalogueEntry,
+    | 'requirement_id'
+    | 'acceptance_ids'
+    | 'scope_kind'
+    | 'authentication_class'
+    | 'data_class'
+    | 'audit_policy'
+    | 'recovery_path'
+    | 'resource_scope'
+    | 'duty_separation'
+  >;
+  // Not BP-GRANT-ISSUE-001: a list A id would put the rows in the first release.
+  const dutyPlatform: Family = {
+    requirement_id: 'BP-BLUEPRINT-0420-001',
+    acceptance_ids: ['BP-BLUEPRINT-0420-AC-001'],
+    scope_kind: 'CONTROL_PLANE',
+    authentication_class: 'CONTROL_PLANE',
+    data_class: 'CONTROL_PLANE',
+    audit_policy: 'append-only-draft-approval-publication-facts',
+    recovery_path:
+      'the same intent returns the first fact; a stale base is redrafted',
+    resource_scope: 'platform rule versions; no tenant or school selector',
+    duty_separation:
+      'the approver differs from the drafter and the publisher from the approver',
+  };
+  const dutySchool: Family = {
+    ...dutyPlatform,
+    scope_kind: 'TENANT_SCHOOL',
+    authentication_class: 'USER',
+    data_class: 'TENANT_IDENTITY_ACCESS_RECORD',
+    resource_scope: 'one school of the session tenant',
+    duty_separation:
+      'approval and publication by a school-named approver, never the drafter',
+  };
+  const releaseEvidence: Family = {
+    requirement_id: 'BP-BLUEPRINT-0430-001',
+    acceptance_ids: ['BP-BLUEPRINT-0430-AC-001'],
+    scope_kind: 'CONTROL_PLANE',
+    authentication_class: 'CONTROL_PLANE',
+    data_class: 'CONTROL_PLANE',
+    audit_policy: 'atomic-record-and-control-plane-audit-fact',
+    recovery_path:
+      'the same intent returns the stored record; a correction supersedes it',
+    resource_scope: 'one admitted release manifest and surface',
+    duty_separation: 'only an authorised producer; no role label makes one',
+  };
+  const profileCells: Family = {
+    requirement_id: 'BP-BLUEPRINT-0022-001',
+    acceptance_ids: ['BP-BLUEPRINT-0022-AC-001'],
+    scope_kind: 'CONTROL_PLANE',
+    authentication_class: 'CONTROL_PLANE',
+    data_class: 'CONTROL_PLANE',
+    audit_policy: 'append-only-draft-publication-facts',
+    recovery_path:
+      'the same intent returns the first result; a new version supersedes',
+    resource_scope: 'one profile key; platform scope with no tenant',
+    duty_separation: 'a named approver publishes, never the drafter',
+  };
+  const cohortMembership: Family = {
+    ...profileCells,
+    requirement_id: 'BP-RELEASE-TRUST-001',
+    acceptance_ids: ['BP-RELEASE-AC-006'],
+    resource_scope: 'one tenant and cohort named by a platform-scope person',
+    duty_separation:
+      'a named approver with a verified change receipt, never the drafter',
+  };
+  const communication: Family = {
+    requirement_id: 'BP-COMMS-PROVIDER-CHANNEL-001',
+    acceptance_ids: ['BP-BLUEPRINT-0301-R02-AC-001'],
+    scope_kind: 'TENANT_SCHOOL',
+    authentication_class: 'USER',
+    data_class: 'TENANT_RECORD',
+    audit_policy: 'atomic-write-and-audit-row-no-recipient-identifiers',
+    recovery_path:
+      'the same intent returns the first result; a new version supersedes',
+    resource_scope: 'one school of the session tenant',
+    duty_separation: 'a school-named approver publishes, never the drafter',
+  };
+  const row = (
+    family: Family,
+    id: string,
+    binding: string,
+    purpose: string,
+    ...gates: string[]
+  ): CatalogueEntry => {
+    const write = binding.startsWith('POST ');
+    return {
+      catalogue_operation_id: id,
+      operation_class: 'BUSINESS_HTTP',
+      artifact_member: BACKEND_ARTIFACT_MEMBER,
+      binding,
+      client_versions: [],
+      ...family,
+      // A platform row has no execution definition yet, so it is refused outright
+      // in a release-restricted runtime.
+      ...(family.scope_kind === 'CONTROL_PLANE' ? { deny_only: true } : {}),
+      duty_separation: /\.(approve|publish|sign)$/.test(id)
+        ? family.duty_separation
+        : 'one authorised actor; this operation decides no draft',
+      dependencies: [],
+      effect_class: write ? 'ZERO_OR_ONE' : 'NONE',
+      idempotency: write ? 'INTENT_ID' : 'NONE',
+      gates: ['supabase-session', ...gates, 'manifest-admission'],
+      signals: [DENIAL_SIGNAL],
+      purpose,
+      projection: 'declared response fields only; no request digest or intent',
+      effect_time_revalidation: ['ENTITLEMENT', 'RELATIONSHIP', 'PROFILE'],
+      semantic_digest: `sem.v1:${id}`,
+    };
+  };
+  const platformRules = 'access/duty-rules/platform/drafts';
+  const schoolRules = 'access/duty-rules/school/drafts';
+  const cells = 'profile/cells';
+  const memberships = 'control/cohort-memberships';
+  const audiences = 'communication/audiences';
+  const quiet = 'communication/quiet-hours-policies';
+  return [
+    row(
+      dutyPlatform,
+      'access.duty_rules.platform.draft_list',
+      `GET /api/v1/${platformRules}`,
+      'read platform duty-rule drafts and their state',
+      'live-platform-operator',
+    ),
+    row(
+      dutyPlatform,
+      'access.duty_rules.platform.draft',
+      `POST /api/v1/${platformRules}`,
+      'draft a platform duty-rule version',
+      'live-platform-operator',
+      'recent-reauth',
+    ),
+    row(
+      dutyPlatform,
+      'access.duty_rules.platform.approve',
+      `POST /api/v1/${platformRules}/:id/approvals`,
+      'approve a platform duty-rule draft',
+      'live-platform-operator',
+      'recent-reauth',
+    ),
+    row(
+      dutyPlatform,
+      'access.duty_rules.platform.publish',
+      `POST /api/v1/${platformRules}/:id/publications`,
+      'publish an approved platform duty-rule version',
+      'live-platform-operator',
+      'recent-reauth',
+    ),
+    row(
+      dutySchool,
+      'access.duty_rules.school.draft_list',
+      `GET /api/v1/${schoolRules}`,
+      'read a school’s duty-rule drafts and their state',
+      'school-drafter-or-named-approver',
+    ),
+    row(
+      dutySchool,
+      'access.duty_rules.school.draft',
+      `POST /api/v1/${schoolRules}`,
+      'draft a school duty-rule version',
+      'school-drafting-authority',
+      'recent-reauth',
+    ),
+    row(
+      dutySchool,
+      'access.duty_rules.school.approve',
+      `POST /api/v1/${schoolRules}/:id/approvals`,
+      'approve a school duty-rule draft',
+      'school-named-approver',
+      'recent-reauth',
+    ),
+    row(
+      dutySchool,
+      'access.duty_rules.school.publish',
+      `POST /api/v1/${schoolRules}/:id/publications`,
+      'publish an approved school duty-rule version',
+      'school-named-approver',
+      'recent-reauth',
+    ),
+    row(
+      releaseEvidence,
+      'security.release_evidence.record',
+      'POST /api/v1/security/release-evidence',
+      'append one release evidence record',
+      'release-evidence-producer',
+    ),
+    row(
+      profileCells,
+      'profile.cells.draft',
+      `POST /api/v1/${cells}/drafts`,
+      'draft a profile cell set',
+      'named-platform-drafter',
+    ),
+    row(
+      profileCells,
+      'profile.cells.publish',
+      `POST /api/v1/${cells}/drafts/:draftId/publication`,
+      'publish a profile cell set as the next version',
+      'named-platform-approver',
+    ),
+    row(
+      profileCells,
+      'profile.cells.draft_list',
+      `GET /api/v1/${cells}/drafts`,
+      'read profile cell drafts',
+      'named-platform-drafter-or-approver',
+    ),
+    row(
+      profileCells,
+      'profile.cells.publication_list',
+      `GET /api/v1/${cells}/publications`,
+      'read profile cell publications',
+      'named-platform-drafter-or-approver',
+    ),
+    row(
+      cohortMembership,
+      'release.cohort_membership.draft',
+      `POST /api/v1/${memberships}/drafts`,
+      'draft a cohort membership change',
+      'named-platform-drafter',
+    ),
+    row(
+      cohortMembership,
+      'release.cohort_membership.publish',
+      `POST /api/v1/${memberships}/drafts/:draftId/publication`,
+      'publish a cohort membership change',
+      'named-platform-approver',
+      'verified-change-receipt',
+    ),
+    row(
+      cohortMembership,
+      'release.cohort_membership.draft_list',
+      `GET /api/v1/${memberships}/drafts`,
+      'read cohort membership drafts',
+      'named-platform-drafter-or-approver',
+    ),
+    row(
+      cohortMembership,
+      'release.cohort_membership.version_list',
+      `GET /api/v1/${memberships}/versions`,
+      'read cohort membership versions',
+      'named-platform-drafter-or-approver',
+    ),
+    row(
+      communication,
+      'communication.audience.draft',
+      `POST /api/v1/${audiences}/drafts`,
+      'draft a purpose-bound audience',
+      'communication-dispatch-capability',
+    ),
+    row(
+      communication,
+      'communication.audience.publish',
+      `POST /api/v1/${audiences}/drafts/:id/publish`,
+      'publish an audience a second person drafted',
+      'school-named-approver',
+    ),
+    row(
+      communication,
+      'communication.audience.draft_list',
+      `GET /api/v1/${audiences}/drafts`,
+      'read a school’s audience drafts',
+      'named-approver-or-author',
+    ),
+    row(
+      communication,
+      'communication.audience.draft_member_list',
+      `GET /api/v1/${audiences}/drafts/:id/members`,
+      'read the members of an audience draft',
+      'named-approver-or-author',
+    ),
+    row(
+      communication,
+      'communication.audience.list',
+      `GET /api/v1/${audiences}`,
+      'read a school’s published audiences',
+      'named-approver-or-author',
+    ),
+    row(
+      communication,
+      'communication.quiet_hours.draft',
+      `POST /api/v1/${quiet}/drafts`,
+      'draft a school quiet-hours policy',
+      'communication-dispatch-capability',
+    ),
+    row(
+      communication,
+      'communication.quiet_hours.sign',
+      `POST /api/v1/${quiet}/drafts/:id/sign`,
+      'sign a quiet-hours policy a second person drafted',
+      'school-named-approver',
+    ),
+    row(
+      communication,
+      'communication.quiet_hours.draft_list',
+      `GET /api/v1/${quiet}/drafts`,
+      'read a school’s quiet-hours drafts',
+      'named-approver-or-author',
+    ),
+    row(
+      communication,
+      'communication.quiet_hours.list',
+      `GET /api/v1/${quiet}`,
+      'read a school’s signed quiet-hours policies',
+      'named-approver-or-author',
+    ),
+  ];
+}
 
 /**
  * Legacy generic table sync (spec API table). Catalogued so the binding is

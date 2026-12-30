@@ -765,31 +765,6 @@ export const API_OPERATIONS = {
     path: '/api/v1/leads/{id}/follow-ups',
     tags: ['Admissions'],
   },
-  AdmissionsLeadPolicyController_draft: {
-    method: 'POST',
-    path: '/api/v1/admissions/lead-policies/drafts',
-    tags: ['Admissions'],
-  },
-  AdmissionsLeadPolicyController_drafts: {
-    method: 'GET',
-    path: '/api/v1/admissions/lead-policies/drafts',
-    tags: ['Admissions'],
-  },
-  AdmissionsLeadPolicyController_end: {
-    method: 'POST',
-    path: '/api/v1/admissions/lead-policies/{id}/end',
-    tags: ['Admissions'],
-  },
-  AdmissionsLeadPolicyController_list: {
-    method: 'GET',
-    path: '/api/v1/admissions/lead-policies',
-    tags: ['Admissions'],
-  },
-  AdmissionsLeadPolicyController_publish: {
-    method: 'POST',
-    path: '/api/v1/admissions/lead-policies/drafts/{id}/publish',
-    tags: ['Admissions'],
-  },
   AdmissionsLeadPublicController_submit: {
     method: 'POST',
     path: '/api/v1/public/leads',
@@ -3455,21 +3430,6 @@ export const API_OPERATIONS = {
     path: '/api/v1/calendar/export/ical',
     tags: ['Calendar'],
   },
-  CapacityPublicationController_list: {
-    method: 'GET',
-    path: '/api/v1/admissions/schools/{organizationId}/capacity/records',
-    tags: ['Admissions policy set-up'],
-  },
-  CapacityPublicationController_publish: {
-    method: 'POST',
-    path: '/api/v1/admissions/schools/{organizationId}/capacity/publications',
-    tags: ['Admissions policy set-up'],
-  },
-  CapacityPublicationController_record: {
-    method: 'POST',
-    path: '/api/v1/admissions/schools/{organizationId}/capacity/records',
-    tags: ['Admissions policy set-up'],
-  },
   ChildConsentPolicyController_getPolicy: {
     method: 'GET',
     path: '/api/v1/students/child-consent-policy',
@@ -3650,6 +3610,26 @@ export const API_OPERATIONS = {
     path: '/api/v1/clinical/screening-observations',
     tags: ['Clinical Screening'],
   },
+  CohortMembershipsController_draft: {
+    method: 'POST',
+    path: '/api/v1/control/cohort-memberships/drafts',
+    tags: ['Release Control'],
+  },
+  CohortMembershipsController_drafts: {
+    method: 'GET',
+    path: '/api/v1/control/cohort-memberships/drafts',
+    tags: ['Release Control'],
+  },
+  CohortMembershipsController_publish: {
+    method: 'POST',
+    path: '/api/v1/control/cohort-memberships/drafts/{draftId}/publication',
+    tags: ['Release Control'],
+  },
+  CohortMembershipsController_versions: {
+    method: 'GET',
+    path: '/api/v1/control/cohort-memberships/versions',
+    tags: ['Release Control'],
+  },
   CohortProfileReleaseControlController_admit: {
     method: 'POST',
     path: '/api/v1/control/manifests',
@@ -3669,6 +3649,51 @@ export const API_OPERATIONS = {
     method: 'POST',
     path: '/api/v1/control/manifests/{id}/transitions',
     tags: ['Release Control'],
+  },
+  CohortSectionLinkController_draft: {
+    method: 'POST',
+    path: '/api/v1/enrolment/schools/{organizationId}/cohort-section-links',
+    tags: ['Enrolment'],
+  },
+  CohortSectionLinkController_list: {
+    method: 'GET',
+    path: '/api/v1/enrolment/schools/{organizationId}/cohort-section-links',
+    tags: ['Enrolment'],
+  },
+  CohortSectionLinkController_publish: {
+    method: 'POST',
+    path: '/api/v1/enrolment/schools/{organizationId}/cohort-section-links/{linkId}/publication',
+    tags: ['Enrolment'],
+  },
+  CohortSectionLinkController_sectionOptions: {
+    method: 'GET',
+    path: '/api/v1/enrolment/schools/{organizationId}/cohort-section-links/section-options',
+    tags: ['Enrolment'],
+  },
+  CommAudienceController_draft: {
+    method: 'POST',
+    path: '/api/v1/communication/audiences/drafts',
+    tags: ['Communication'],
+  },
+  CommAudienceController_listDraftMembers: {
+    method: 'GET',
+    path: '/api/v1/communication/audiences/drafts/{id}/members',
+    tags: ['Communication'],
+  },
+  CommAudienceController_listDrafts: {
+    method: 'GET',
+    path: '/api/v1/communication/audiences/drafts',
+    tags: ['Communication'],
+  },
+  CommAudienceController_listPublished: {
+    method: 'GET',
+    path: '/api/v1/communication/audiences',
+    tags: ['Communication'],
+  },
+  CommAudienceController_publish: {
+    method: 'POST',
+    path: '/api/v1/communication/audiences/drafts/{id}/publish',
+    tags: ['Communication'],
   },
   CommDispatchAcceptController_accept: {
     method: 'POST',
@@ -3773,6 +3798,26 @@ export const API_OPERATIONS = {
   CommPreferenceController_set: {
     method: 'POST',
     path: '/api/v1/communication/preferences',
+    tags: ['Communication'],
+  },
+  CommQuietHoursPolicyController_draft: {
+    method: 'POST',
+    path: '/api/v1/communication/quiet-hours-policies/drafts',
+    tags: ['Communication'],
+  },
+  CommQuietHoursPolicyController_listDrafts: {
+    method: 'GET',
+    path: '/api/v1/communication/quiet-hours-policies/drafts',
+    tags: ['Communication'],
+  },
+  CommQuietHoursPolicyController_listSigned: {
+    method: 'GET',
+    path: '/api/v1/communication/quiet-hours-policies',
+    tags: ['Communication'],
+  },
+  CommQuietHoursPolicyController_sign: {
+    method: 'POST',
+    path: '/api/v1/communication/quiet-hours-policies/drafts/{id}/sign',
     tags: ['Communication'],
   },
   CommercialOfferController_approve: {
@@ -5105,6 +5150,11 @@ export const API_OPERATIONS = {
     path: '/api/v1/enrollments/{id}/exit/corrections',
     tags: ['Enrollments'],
   },
+  EnrolmentMembershipListController_list: {
+    method: 'GET',
+    path: '/api/v1/enrolment-memberships',
+    tags: ['Enrolment'],
+  },
   EnrolmentPolicyController_draft: {
     method: 'POST',
     path: '/api/v1/enrolment-prerequisite-policies',
@@ -5113,6 +5163,11 @@ export const API_OPERATIONS = {
   EnrolmentPolicyController_publish: {
     method: 'POST',
     path: '/api/v1/enrolment-prerequisite-policies/{id}/publish',
+    tags: ['Enrolment'],
+  },
+  EnrolmentPolicyController_published: {
+    method: 'GET',
+    path: '/api/v1/enrolment-prerequisite-policies/published',
     tags: ['Enrolment'],
   },
   EnrolmentPrerequisiteController_authorize: {
@@ -5179,21 +5234,6 @@ export const API_OPERATIONS = {
     method: 'GET',
     path: '/api/v1/events',
     tags: ['Events'],
-  },
-  EvidenceCriteriaPublicationController_list: {
-    method: 'GET',
-    path: '/api/v1/admissions/schools/{organizationId}/evidence-criteria/records',
-    tags: ['Admissions policy set-up'],
-  },
-  EvidenceCriteriaPublicationController_publish: {
-    method: 'POST',
-    path: '/api/v1/admissions/schools/{organizationId}/evidence-criteria/publications',
-    tags: ['Admissions policy set-up'],
-  },
-  EvidenceCriteriaPublicationController_record: {
-    method: 'POST',
-    path: '/api/v1/admissions/schools/{organizationId}/evidence-criteria/records',
-    tags: ['Admissions policy set-up'],
   },
   EvidenceHoldController_place: {
     method: 'POST',
@@ -5339,21 +5379,6 @@ export const API_OPERATIONS = {
     method: 'PATCH',
     path: '/api/v1/exams/sessions/{id}',
     tags: ['Exams'],
-  },
-  ExpiryPolicyPublicationController_list: {
-    method: 'GET',
-    path: '/api/v1/admissions/schools/{organizationId}/expiry-policy/records',
-    tags: ['Admissions policy set-up'],
-  },
-  ExpiryPolicyPublicationController_publish: {
-    method: 'POST',
-    path: '/api/v1/admissions/schools/{organizationId}/expiry-policy/publications',
-    tags: ['Admissions policy set-up'],
-  },
-  ExpiryPolicyPublicationController_record: {
-    method: 'POST',
-    path: '/api/v1/admissions/schools/{organizationId}/expiry-policy/records',
-    tags: ['Admissions policy set-up'],
   },
   ExportController_getStaffJson: {
     method: 'GET',
@@ -8165,6 +8190,11 @@ export const API_OPERATIONS = {
     path: '/api/v1/enrollments/batches/options',
     tags: ['Enrollments'],
   },
+  LearnerBatchListController_list: {
+    method: 'GET',
+    path: '/api/v1/enrollments/batches',
+    tags: ['Learner batches'],
+  },
   LearnerBatchSupersedeController_supersede: {
     method: 'POST',
     path: '/api/v1/enrollments/batches/{batchId}/items/{itemIndex}/supersede',
@@ -9460,51 +9490,6 @@ export const API_OPERATIONS = {
     path: '/api/v1/integrations/video/webhooks/{accountRef}',
     tags: ['Integrations - Video'],
   },
-  LocalePolicyJurisdictionLifecycleController_draft: {
-    method: 'POST',
-    path: '/api/v1/platform/jurisdiction-profiles/drafts',
-    tags: ['Locale Policy'],
-  },
-  LocalePolicyJurisdictionLifecycleController_drafts: {
-    method: 'GET',
-    path: '/api/v1/platform/jurisdiction-profiles/drafts',
-    tags: ['Locale Policy'],
-  },
-  LocalePolicyJurisdictionLifecycleController_publish: {
-    method: 'POST',
-    path: '/api/v1/platform/jurisdiction-profiles/drafts/{id}/publish',
-    tags: ['Locale Policy'],
-  },
-  LocalePolicyJurisdictionLifecycleController_published: {
-    method: 'GET',
-    path: '/api/v1/platform/jurisdiction-profiles',
-    tags: ['Locale Policy'],
-  },
-  LocalePolicyLegalHoldController_draft: {
-    method: 'POST',
-    path: '/api/v1/privacy/legal-holds/drafts',
-    tags: ['Locale Policy'],
-  },
-  LocalePolicyLegalHoldController_drafts: {
-    method: 'GET',
-    path: '/api/v1/privacy/legal-holds/drafts',
-    tags: ['Locale Policy'],
-  },
-  LocalePolicyLegalHoldController_lift: {
-    method: 'POST',
-    path: '/api/v1/privacy/legal-holds/{id}/lift',
-    tags: ['Locale Policy'],
-  },
-  LocalePolicyLegalHoldController_list: {
-    method: 'GET',
-    path: '/api/v1/privacy/legal-holds',
-    tags: ['Locale Policy'],
-  },
-  LocalePolicyLegalHoldController_publish: {
-    method: 'POST',
-    path: '/api/v1/privacy/legal-holds/drafts/{id}/publish',
-    tags: ['Locale Policy'],
-  },
   LocalePolicyLevelStructureController_create: {
     method: 'POST',
     path: '/api/v1/academic/level-structures',
@@ -10254,21 +10239,6 @@ export const API_OPERATIONS = {
     method: 'POST',
     path: '/api/v1/auth/oauth/start',
     tags: ['Auth ceremonies'],
-  },
-  OfferTermsPublicationController_list: {
-    method: 'GET',
-    path: '/api/v1/admissions/schools/{organizationId}/offer-terms/records',
-    tags: ['Admissions policy set-up'],
-  },
-  OfferTermsPublicationController_publish: {
-    method: 'POST',
-    path: '/api/v1/admissions/schools/{organizationId}/offer-terms/publications',
-    tags: ['Admissions policy set-up'],
-  },
-  OfferTermsPublicationController_record: {
-    method: 'POST',
-    path: '/api/v1/admissions/schools/{organizationId}/offer-terms/records',
-    tags: ['Admissions policy set-up'],
   },
   OfflineBoundariesController_manifest: {
     method: 'GET',
@@ -11240,6 +11210,26 @@ export const API_OPERATIONS = {
     path: '/api/v1/platform/settings/{key}',
     tags: ['Platform Admin'],
   },
+  PlatformDutyRulesController_approve: {
+    method: 'POST',
+    path: '/api/v1/access/duty-rules/platform/drafts/{id}/approvals',
+    tags: ['Access - Duty rules'],
+  },
+  PlatformDutyRulesController_draft: {
+    method: 'POST',
+    path: '/api/v1/access/duty-rules/platform/drafts',
+    tags: ['Access - Duty rules'],
+  },
+  PlatformDutyRulesController_list: {
+    method: 'GET',
+    path: '/api/v1/access/duty-rules/platform/drafts',
+    tags: ['Access - Duty rules'],
+  },
+  PlatformDutyRulesController_publish: {
+    method: 'POST',
+    path: '/api/v1/access/duty-rules/platform/drafts/{id}/publications',
+    tags: ['Access - Duty rules'],
+  },
   PlatformHodAuditController_assignHod: {
     method: 'POST',
     path: '/api/v1/platform/hod-audit/assign',
@@ -11640,24 +11630,24 @@ export const API_OPERATIONS = {
     path: '/api/v1/privacy/restrictions',
     tags: ['privacy'],
   },
-  ProfileCellLifecycleController_draft: {
+  ProfileCellsController_draft: {
     method: 'POST',
-    path: '/api/v1/platform/profile-cells/drafts',
+    path: '/api/v1/profile/cells/drafts',
     tags: ['Cohort Profiles'],
   },
-  ProfileCellLifecycleController_drafts: {
+  ProfileCellsController_drafts: {
     method: 'GET',
-    path: '/api/v1/platform/profile-cells/drafts',
+    path: '/api/v1/profile/cells/drafts',
     tags: ['Cohort Profiles'],
   },
-  ProfileCellLifecycleController_list: {
+  ProfileCellsController_publications: {
     method: 'GET',
-    path: '/api/v1/platform/profile-cells',
+    path: '/api/v1/profile/cells/publications',
     tags: ['Cohort Profiles'],
   },
-  ProfileCellLifecycleController_publish: {
+  ProfileCellsController_publish: {
     method: 'POST',
-    path: '/api/v1/platform/profile-cells/drafts/{id}/publish',
+    path: '/api/v1/profile/cells/drafts/{draftId}/publication',
     tags: ['Cohort Profiles'],
   },
   ProfileClaimsController_check: {
@@ -12477,6 +12467,11 @@ export const API_OPERATIONS = {
     path: '/api/v1/release-control/rollbacks',
     tags: ['Release Control'],
   },
+  ReleaseEvidenceController_record: {
+    method: 'POST',
+    path: '/api/v1/security/release-evidence',
+    tags: ['Security Keys and Supply Chain'],
+  },
   ReleaseOperationsController_list: {
     method: 'GET',
     path: '/api/v1/platform/release/operations',
@@ -12836,6 +12831,26 @@ export const API_OPERATIONS = {
     method: 'POST',
     path: '/api/v1/organization/schools',
     tags: ['Organization'],
+  },
+  SchoolDutyRulesController_approve: {
+    method: 'POST',
+    path: '/api/v1/access/duty-rules/school/drafts/{id}/approvals',
+    tags: ['Access - Duty rules'],
+  },
+  SchoolDutyRulesController_draft: {
+    method: 'POST',
+    path: '/api/v1/access/duty-rules/school/drafts',
+    tags: ['Access - Duty rules'],
+  },
+  SchoolDutyRulesController_list: {
+    method: 'GET',
+    path: '/api/v1/access/duty-rules/school/drafts',
+    tags: ['Access - Duty rules'],
+  },
+  SchoolDutyRulesController_publish: {
+    method: 'POST',
+    path: '/api/v1/access/duty-rules/school/drafts/{id}/publications',
+    tags: ['Access - Duty rules'],
   },
   SchoolMoveController_move: {
     method: 'POST',
@@ -13216,31 +13231,6 @@ export const API_OPERATIONS = {
     method: 'PUT',
     path: '/api/v1/security/user-preferences',
     tags: ['Security'],
-  },
-  SecurityRetentionPolicyController_draft: {
-    method: 'POST',
-    path: '/api/v1/security-ops/retention-policies/drafts',
-    tags: ['SecurityOps'],
-  },
-  SecurityRetentionPolicyController_drafts: {
-    method: 'GET',
-    path: '/api/v1/security-ops/retention-policies/drafts',
-    tags: ['SecurityOps'],
-  },
-  SecurityRetentionPolicyController_end: {
-    method: 'POST',
-    path: '/api/v1/security-ops/retention-policies/{id}/end',
-    tags: ['SecurityOps'],
-  },
-  SecurityRetentionPolicyController_list: {
-    method: 'GET',
-    path: '/api/v1/security-ops/retention-policies',
-    tags: ['SecurityOps'],
-  },
-  SecurityRetentionPolicyController_publish: {
-    method: 'POST',
-    path: '/api/v1/security-ops/retention-policies/drafts/{id}/publish',
-    tags: ['SecurityOps'],
   },
   SecurityRoundObservationsController_get: {
     method: 'GET',
@@ -15365,6 +15355,21 @@ export const API_OPERATIONS = {
     method: 'GET',
     path: '/api/v1/transport/fuel-logs',
     tags: ['Transport'],
+  },
+  TransportHandoverAuthoritiesController_issue: {
+    method: 'POST',
+    path: '/api/v1/transport/handover-authorities',
+    tags: ['Transport handover authorities'],
+  },
+  TransportHandoverAuthoritiesController_list: {
+    method: 'GET',
+    path: '/api/v1/transport/handover-authorities',
+    tags: ['Transport handover authorities'],
+  },
+  TransportHandoverAuthoritiesController_revoke: {
+    method: 'POST',
+    path: '/api/v1/transport/handover-authorities/{id}/revocation',
+    tags: ['Transport handover authorities'],
   },
   TransportOfficerStatsController_officerStats: {
     method: 'GET',

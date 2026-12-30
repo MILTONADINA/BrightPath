@@ -183,6 +183,35 @@ export const LOCALE_SCHEMA_VARIANT_CONTRACTS: readonly ReviewedClosedCatalogueCo
     },
   ];
 
+/**
+ * Platform duty-rule approvals and publications (feature 82) and profile cell
+ * publications (feature 08). An independent reviewer that wrote none of the
+ * code judged class, scope and grants; the draft tables were refused there and
+ * wait for a second look. Supervisor ruling, owner confirms before main.
+ */
+export const PLATFORM_RULE_AND_CELL_CONTRACTS: readonly ReviewedClosedCatalogueContract[] =
+  [
+    [
+      'access_duty_platform_rule_approvals',
+      'features/feature-82-security-principal-threat.md#closed-catalogue-class-control_plane-platform-duty-rule-approvals-and-publications',
+    ],
+    [
+      'access_duty_platform_rule_publications',
+      'features/feature-82-security-principal-threat.md#closed-catalogue-class-control_plane-platform-duty-rule-approvals-and-publications',
+    ],
+    [
+      'profile_cell_publications',
+      'features/feature-08-cohort-profiles.md#closed-catalogue-class-control_plane-profile_cell_publications',
+    ],
+  ].map(([table, contract]) => ({
+    table,
+    scopeClass: 'CONTROL_PLANE' as const,
+    contract,
+    reviewedBy:
+      'merge-receipts/review-platform-tables-35d2598f5e.md (profile cell publications: also review-platform-tables-1230b.md)',
+    reviewedOn: '2026-12-29',
+  }));
+
 /** Only application tables are in scope; Supabase-owned `auth` tables are not. */
 export const SCOPE_CHECKED_SCHEMAS: readonly string[] = ['public'];
 
@@ -246,6 +275,7 @@ export function reviewModelScope(
       ...RELEASE_CONTROL_PENDING_ELEVATION_CONTRACTS,
       ...PLATFORM_OPERATOR_AUTHORITY_CONTRACTS,
       ...LOCALE_SCHEMA_VARIANT_CONTRACTS,
+      ...PLATFORM_RULE_AND_CELL_CONTRACTS,
     ].find(
       (entry) =>
         entry.table === model.table && entry.scopeClass === verdict.scopeClass,

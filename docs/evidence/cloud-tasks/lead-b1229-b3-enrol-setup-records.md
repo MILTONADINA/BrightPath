@@ -9,12 +9,10 @@
 BUILD ONLY what each row below says is missing (a snapshot: some of it may be on dev or a branch by now; check, and record instead of rebuilding):
 
 - **J004** (row branch `feature/cloud-wave-o-fix3-20261222@a6c4eb0208`, carrier none): Draft/sign routes and portal section are on dev; release catalogue rows for template, drafts and sign exist only on wave-o-fix3 (earlier rounds judged FIX; no verdict found for this head).
-- **J049** (row branch `feature/cloud-b1229-locale-variant-route@a39435ba26`, carrier none): Operator-only variant routes on an unverified PARTIAL head; no school-side listing or operator screen, no catalogue rows.
-- **J050** (row branch `feature/cloud-b1229-locale-variant-route@a39435ba26`, carrier none): That head's report says the subject variant stays refused (its question 3); no screen path a holder can use.
 - **J009** (row branch `feature/cloud-wave-d-r2-fix2-20261222@c12d2ffb97`, carrier none): Backend writer and controller only on that head (not dev, not in join-comm-dept 5ae121a4b0). No portal screen and no release catalogue row found.
 - **J010** (row branch `feature/cloud-wave-d-r2-fix2-20261222@c12d2ffb97`, carrier none): Backend writer and controller only on that head (not dev, not in join-comm-dept 5ae121a4b0). No portal screen and no release catalogue row found.
 
-J004: take the release catalogue rows from feature/cloud-wave-o-fix3-20261222 (that head was judged FIX: take rows and what they need only). J009 J010 start from feature/cloud-wave-d-r2-fix2-20261222; J049 J050 from feature/cloud-b1229-locale-variant-route. J001-J003, J046-J048 and J052-J054 are NOT yours.
+J004: take the release catalogue rows from feature/cloud-wave-o-fix3-20261222 (that head was judged FIX: take rows and what they need only). J009 J010 start from feature/cloud-wave-d-r2-fix2-20261222; J049 J050 are NOT yours (Codex has them). J001-J003, J046-J048 and J052-J054 are NOT yours.
 
 HOW. Per item: read origin/dev and the row's branch first; continue a partial branch by a plain merge; never write a second build of a thing that
 exists. A missing part that is only a join, a signature, Docker or a recording: record it, build nothing. Write the code, make the type check pass

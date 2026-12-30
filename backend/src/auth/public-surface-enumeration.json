@@ -1,5 +1,5 @@
 {
-  "status": "REVIEWED by the CTO 2026-12-01 under the owner's recorded delegation: 43 public operations, 39 with a boundary proof, 4 with no effect by construction; no release approval is implied",
+  "status": "REVIEWED by the CTO 2026-12-01 under the owner's recorded delegation: 43 public operations, 39 with a boundary proof, 4 with no effect by construction; no release approval is implied. NOT YET REVIEWED: the five practice sign-up operations added by the sign-up integration, each with a boundary proof",
   "selection": "public_marker == true OR auth_class != supabase-session",
   "no_effect_by_construction": [
     {
@@ -446,6 +446,13 @@
     {
       "id": "backend:GET /api/v1/organization/locales",
       "auth_class": "supabase-session",
+      "public_marker": true,
+      "review_obligation": "Explicit public/pre-auth marker in generated inventory; route-specific credential/capability and refusal proof required before approval."
+    },
+    {
+      "id": "backend:GET /api/v1/practice/signup/resume",
+      "proof": "public-surface-practice-signup.G25.spec.ts:resume: no custody or a dead handle is refused and reads only the custody table",
+      "auth_class": "none-declared",
       "public_marker": true,
       "review_obligation": "Explicit public/pre-auth marker in generated inventory; route-specific credential/capability and refusal proof required before approval."
     },
@@ -1190,6 +1197,34 @@
       "id": "backend:POST /api/v1/payments/providers/:operationId/callbacks",
       "proof": "public-surface-part4c.G25.spec.ts:POST payments/providers/:operationId/callbacks: anonymous, wrong, expired and foreign callbacks get the same acknowledgement; only a known admitted operation writes its one reason-classed rejection audit row, scoped by the server",
       "auth_class": "other-guards",
+      "public_marker": true,
+      "review_obligation": "Explicit public/pre-auth marker in generated inventory; route-specific credential/capability and refusal proof required before approval."
+    },
+    {
+      "id": "backend:POST /api/v1/practice/signup/bootstrap",
+      "proof": "public-surface-practice-signup.G25.spec.ts:bootstrap: an anonymous caller creates only pre-school custody, and a held session, a bearer or a foreign origin writes nothing",
+      "auth_class": "none-declared",
+      "public_marker": true,
+      "review_obligation": "Explicit public/pre-auth marker in generated inventory; route-specific credential/capability and refusal proof required before approval."
+    },
+    {
+      "id": "backend:POST /api/v1/practice/signup/confirm",
+      "proof": "public-surface-practice-signup.G25.spec.ts:confirm: a dead handle or a sign-up with no challenge is refused before the provider",
+      "auth_class": "none-declared",
+      "public_marker": true,
+      "review_obligation": "Explicit public/pre-auth marker in generated inventory; route-specific credential/capability and refusal proof required before approval."
+    },
+    {
+      "id": "backend:POST /api/v1/practice/signup/register",
+      "proof": "public-surface-practice-signup.G25.spec.ts:register: no custody, no CSRF or a dead handle reaches neither the person service nor another table",
+      "auth_class": "none-declared",
+      "public_marker": true,
+      "review_obligation": "Explicit public/pre-auth marker in generated inventory; route-specific credential/capability and refusal proof required before approval."
+    },
+    {
+      "id": "backend:POST /api/v1/practice/signup/school",
+      "proof": "public-surface-practice-signup.G25.spec.ts:school: without custody and CSRF, or naming a tenant, nothing opens",
+      "auth_class": "none-declared",
       "public_marker": true,
       "review_obligation": "Explicit public/pre-auth marker in generated inventory; route-specific credential/capability and refusal proof required before approval."
     },

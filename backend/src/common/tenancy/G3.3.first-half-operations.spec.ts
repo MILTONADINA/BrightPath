@@ -141,7 +141,10 @@ import {
 import {
   proveSelfPasswordStatus,
   proveSelfRoles,
+  proveSelfSchoolOffer,
+  proveSelfSchoolStanding,
 } from './G3.3.self-rows.spec-helper';
+import { proveSignupCeremony } from './G3.3.signup-rows.spec-helper';
 import { proveStepUp } from './G3.3.step-up-rows.spec-helper';
 import {
   proveWaveDefinition,
@@ -176,6 +179,9 @@ const PROVERS = {
   SECURITY_LOCKOUTS: proveSecurityLockouts,
   SELF_ROLES: proveSelfRoles,
   SELF_PASSWORD: proveSelfPasswordStatus,
+  SELF_SCHOOL_STANDING: proveSelfSchoolStanding,
+  SELF_SCHOOL_OFFER: proveSelfSchoolOffer,
+  SIGNUP_CEREMONY: proveSignupCeremony,
   PROVIDER_CALLBACK: proveProviderCallback,
   SETUP_COMPLETION: proveSetupCompletion,
   DISABLED_CEREMONY: proveDisabledCeremony,
@@ -419,6 +425,15 @@ const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
   SECURITY_LOCKOUTS: ['security.lockouts.read'],
   SELF_ROLES: ['identity.self.roles.read'],
   SELF_PASSWORD: ['identity.self.password_status.read'],
+  SELF_SCHOOL_STANDING: ['signup.school-standing.read'],
+  SELF_SCHOOL_OFFER: ['signup.school-offer.read'],
+  SIGNUP_CEREMONY: [
+    'signup.intent.bootstrap',
+    'signup.intent.resume',
+    'signup.person.register',
+    'signup.person.confirm',
+    'signup.school.open',
+  ],
   PROVIDER_CALLBACK: ['finance.provider.callback'],
   SETUP_COMPLETION: ['auth.bff.setup_complete'],
   DISABLED_CEREMONY: ['auth.oauth.provider_callback'],

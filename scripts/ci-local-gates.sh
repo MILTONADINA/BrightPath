@@ -418,6 +418,8 @@ node_test_floor 'hosted operator bootstrap binding real step-up' scripts/hosted-
 [ $? -ne 0 ] && fail=1
 node_test_floor 'hosted operator bootstrap PostgreSQL platform-lock contention (initdb and pg_ctl required)' scripts/hosted-operator-concurrency.test.mjs 1
 [ $? -ne 0 ] && fail=1
+node_test_floor 'sign-up one provider payment opens one school, two PostgreSQL connections (INV-MONEY-072; initdb and pg_ctl required)' scripts/signup-trial-payment-concurrency.test.mjs 1
+[ $? -ne 0 ] && fail=1
 node backend/scripts/hosted-operator-factor-mutations.mjs
 [ $? -ne 0 ] && fail=1
 node_test_floor 'hosted release-root production boot and shipping' scripts/hosted-release-shipping.test.mjs 5
@@ -1145,6 +1147,18 @@ hr; echo "[21] Web surfaces build from this tree and their real suites pass."
 node scripts/test-portal-vitest-discovery.mjs --selftest && node scripts/test-portal-vitest-discovery.mjs
 [ $? -ne 0 ] && fail=1
 
+# INV-VERIFY-086 / ADR-005: joined signup screens and their cookie/CSRF transport.
+pnpm --filter @brightpath/portal exec vitest run --no-coverage --maxWorkers=3 \
+  src/lib/api/self-signup/client.test.ts \
+  src/lib/api/self-signup/practice-person-client.test.ts \
+  src/pages/signup/PracticePersonSignupPage.test.tsx \
+  src/pages/signup/SelfSignupPage.test.tsx \
+  src/components/onboarding/TrialStandingBanner.test.tsx \
+  src/components/onboarding/CustomPlanStep.self-signup.test.tsx \
+  src/tests/components/onboarding/CustomPlanStep.test.tsx \
+  src/tests/components/onboarding/CustomPlanPriceSummary.test.tsx
+[ $? -ne 0 ] && fail=1
+
 # R124 then exposed the larger hole: the local CI mirror never RAN the portal
 # suite at all. A delegated portal lane could break a test and still be called
 # clean. Run the complete Vitest corpus in isolated, bounded shard processes.
@@ -1484,6 +1498,49 @@ else
 fi
 
 hr; echo "[28] Canonical backend verification receipt is fail-closed and current."
+# INV-VERIFY-086: explicit joined signup registration complements canonical discovery.
+pnpm --filter backend exec jest --maxWorkers=3 --runTestsByPath \
+  src/auth/self-signup/signup-boundaries.spec.ts \
+  src/auth/self-signup/signup-recovery.spec.ts \
+  src/signup-integration/signup-ceremony-mount.spec.ts \
+  src/auth/self-signup/signup.service.spec.ts \
+  src/auth/self-signup/signup.store.spec.ts \
+  src/school-signup/school-signup.spec.ts \
+  src/school-signup/school-signup-persistence.spec.ts \
+  src/school-signup/school-signup-trial.spec.ts \
+  src/signup-safeguards/signup-budgets-progress.spec.ts \
+  src/signup-safeguards/signup-continuation-reaper.spec.ts \
+  src/signup-safeguards/signup-trial-postgres.spec.ts \
+  src/tenancy-lifecycle/trial-lifecycle-state.spec.ts \
+  src/tenancy-lifecycle/trial-lifecycle.service.spec.ts \
+  src/tenancy-lifecycle/trial-lifecycle-storage.spec.ts \
+  src/platform-pricing/platform-pricing.service.spec.ts \
+  src/approver-grants/approver-grants.spec.ts \
+  src/platform-payments/platform-payment-adapters.spec.ts \
+  src/platform-payments/platform-payment-bindings.spec.ts \
+  src/platform-payments/platform-payment-callback-boundary.spec.ts \
+  src/platform-payments/platform-payment-postgres.spec.ts \
+  src/platform-payments/platform-payment-separation.spec.ts \
+  src/platform-payments/platform-payment-transport.spec.ts \
+  src/platform-payments/platform-payment.service.spec.ts \
+  src/signup-integration/signup-pre-school.spec.ts \
+  src/signup-integration/signup-person-bff.http.spec.ts \
+  src/signup-integration/signup-port-bindings.spec.ts \
+  src/signup-integration/signup-school-handoff.spec.ts \
+  src/school-standing/school-standing.spec.ts \
+  src/export/export-read-only-standing.spec.ts \
+  src/school-standing/read-only-write-census.spec.ts \
+  src/school-standing/read-only-notices.spec.ts \
+  src/queues/job-gate.standing.spec.ts \
+  src/commercial-policies/commercial-policy.spec.ts \
+  src/commercial-policies/commercial-policy-readers.spec.ts \
+  src/school-standing/read-only-app-module.spec.ts \
+  src/signup-integration/signup-approver-census.spec.ts \
+  src/signup-integration/signup-safeguards.composition.spec.ts
+[ $? -ne 0 ] && fail=1
+pnpm --filter backend exec jest --config jest.repo-contract.config.js --maxWorkers=3 \
+  --runTestsByPath src/school-signup/school-signup.persistence.repo-contract.test.ts
+[ $? -ne 0 ] && fail=1
 echo "     INV-TENANCY-013: the specs run in the canonical backend jest run this receipt binds;"
 echo "     here every spec the clause names must at least exist on disk."
 tenancy013_missing=$(node -e '
@@ -2264,6 +2321,17 @@ node scripts/check-gate-floors.mjs
 [ $? -ne 0 ] && fail=1
 
 hr; echo "[60] Migrations rebuild the schema from empty and match Prisma (INV-DATA-001)."
+# INV-DATA-001: host-only proofs replay the committed chain, outside backend's mount.
+node docs/evidence/signup-person-registration-persistence-20261222.mjs
+[ $? -ne 0 ] && fail=1
+node --import tsx backend/src/signup-safeguards/signup-chain-proof.mjs
+[ $? -ne 0 ] && fail=1
+node --import tsx backend/src/commercial-policies/commercial-policy-chain-proof.mjs
+[ $? -ne 0 ] && fail=1
+node --import tsx --test --test-concurrency=1 docs/evidence/trial-lifecycle-persistence-20261222.test.mjs
+[ $? -ne 0 ] && fail=1
+node --import tsx --test --test-concurrency=1 docs/evidence/platform-price-list-persistence.test.mjs
+[ $? -ne 0 ] && fail=1
 # First the Docker-free specs: the drift diff (every mutation kind incl. @ignore) and
 # the replay script's fail-closed paths (dead daemon, failed stop, empty/partial log).
 # scripts/pglite-whole-chain-replay.test.mjs proves the PGlite-tier replay's corpus floor (gate [35]).
@@ -2556,6 +2624,27 @@ node_test_floor 'restore drill container prefix stays inside the caller project 
 node_test_floor 'practice runbook and README commands match their code (INV-VERIFY-086)' deploy/selfhost/tests/practice-runbook-commands.test.mjs 9
 [ $? -ne 0 ] && fail=1
 node_test_floor 'memory-only practice custodian (INV-SEC-266)' deploy/selfhost/tests/custodian-run.test.mjs 15
+[ $? -ne 0 ] && fail=1
+# INV-VERIFY-086: practice providers and two-school driver never count a fake as served evidence.
+node_test_floor 'practice Stripe simulator' deploy/selfhost/practice/simulators/stripe.test.mjs 5
+[ $? -ne 0 ] && fail=1
+node_test_floor 'practice M-Pesa simulator' deploy/selfhost/practice/simulators/mpesa.test.mjs 4
+[ $? -ne 0 ] && fail=1
+node_test_floor 'practice email capture' deploy/selfhost/practice/simulators/email.test.mjs 3
+[ $? -ne 0 ] && fail=1
+node_test_floor 'practice SMS sink' deploy/selfhost/practice/simulators/sms.test.mjs 3
+[ $? -ne 0 ] && fail=1
+node_test_floor 'practice simulator runtime custody' deploy/selfhost/practice/simulators/runtime.test.mjs 4
+[ $? -ne 0 ] && fail=1
+node_test_floor 'two-school practice journey' deploy/selfhost/practice/two-school/journey.test.mjs 31
+[ $? -ne 0 ] && fail=1
+node_test_floor 'joined signup persistence and simulator handoffs' deploy/selfhost/practice/signup-integration/journey.test.mjs 2
+[ $? -ne 0 ] && fail=1
+node_test_floor 'served practice signup runtime (INV-AUTHZ-553, INV-AUTHZ-554, INV-AUTHZ-561, INV-AUTHZ-562)' deploy/selfhost/practice/signup-integration/served-journey.test.mjs 11
+[ $? -ne 0 ] && fail=1
+node deploy/selfhost/practice/simulators/mutation-proof.mjs
+[ $? -ne 0 ] && fail=1
+node deploy/selfhost/practice/two-school/mutation-proof.mjs
 [ $? -ne 0 ] && fail=1
 node_test_floor 'runtime package-manager exclusion (INV-SEC-264)' scripts/runtime-toolchain.test.mjs 19
 [ $? -ne 0 ] && fail=1

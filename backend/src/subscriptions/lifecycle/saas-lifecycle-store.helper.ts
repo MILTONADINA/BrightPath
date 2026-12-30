@@ -192,10 +192,16 @@ export async function loadEffectivePolicy(
       OR: [{ tenant_id: tenantId }, { tenant_id: null }],
       effective_at: { lte: now },
     },
-    orderBy: [{ effective_at: 'desc' }, { policy_version: 'desc' }],
-    take: 20,
+    // INV-AUTHZ-565: tenant rows first, so newer platform defaults can never
+    // push the tenant's own version out of the window.
+    orderBy: [
+      { tenant_id: { sort: 'asc', nulls: 'last' } },
+      { effective_at: 'desc' },
+      { policy_version: 'desc' },
+    ],
+    take: 1,
   });
-  const row = rows.find((r) => r.tenant_id === tenantId) ?? rows[0];
+  const row = rows[0];
   if (!row) return null;
   return {
     id: row.id,

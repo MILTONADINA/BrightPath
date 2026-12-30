@@ -1,0 +1,85 @@
+{
+  "note": "One entry per roadmap or audit item sign-up carries. Paths are relative to the checkout root. Every route is refused in a release runtime, so no item is admitted or activated.",
+  "items": [
+    {
+      "item": "P8-59",
+      "clause": "INV-AUTHZ-561",
+      "criterion": "A person registers and confirms their email",
+      "test": "backend/src/signup-integration/signup-person-bff.http.spec.ts :: 'transfers exact registration fields and holds the challenge outside the browser'; deploy/selfhost/practice/signup-integration/served-journey.test.mjs :: 'served practice runtime opens, guards and safeguards a self sign-up school'",
+      "code": "backend/src/signup-integration/signup-person-bff.controller.ts",
+      "missing": "Admission in a release runtime, which the item names: the entries are disabled and no test admits them"
+    },
+    {
+      "item": "P8-60",
+      "clause": "INV-AUTHZ-554, INV-AUTHZ-556",
+      "criterion": "The school is added with its expected student count and first administrator",
+      "test": "backend/src/school-signup/school-signup.spec.ts :: 'creates school, membership, scoped grant and trial together; replay changes nothing'; backend/src/school-signup/school-signup.persistence.repo-contract.test.ts",
+      "code": "backend/src/school-signup/school-signup.service.ts",
+      "missing": "A test that the school is created closed, which the item's wording asks: the current behaviour opens it on a trial"
+    },
+    {
+      "item": "P8-61",
+      "clause": "INV-AUTHZ-554; school offer read: clause id needed",
+      "criterion": "Trial terms of a new school are read on the server from the approved, published price list version (ApprovedPriceReader.require()); nothing comes from the request; with none published sign-up answers SCHOOL_TRIAL_OFFER_UNAVAILABLE and creates nothing. The school's owner of record reads that school's offer: its stored trial terms and the approved price of its country's region; no identifier is accepted and another school's offer is never returned. PROVISIONAL: the price shown is the version in force at read time, verbatim, with no computed amount",
+      "test": "deploy/selfhost/practice/signup-integration/served-journey.test.mjs :: 'F1 AC1 with no approved published version the route refuses before the provider', 'F1 AC2 a new school gets the terms of the published version', 'F1 AC3 the owner of record reads only their own school offer', 'F1 AC3 booted application: the founder reads the school offer through every global guard'",
+      "code": "backend/src/signup-integration/signup-price-list-terms.helper.ts, signup-school-offer.service.ts, signup-school-offer.controller.ts",
+      "missing": "A mounted operator route to publish the price list in a running application (the pricing module is not registered); a portal screen for the offer; admission in a release runtime"
+    },
+    {
+      "item": "P8-62",
+      "clause": "INV-AUTHZ-555",
+      "criterion": "A school reopens only on a server-verified payment, applied once to one school",
+      "test": "backend/src/tenancy-lifecycle/trial-lifecycle-storage.spec.ts :: 'a reference another school holds applies nothing to this one'; backend/src/signup-integration/signup-tables.repo-contract.test.ts",
+      "code": "backend/src/tenancy-lifecycle/trial-lifecycle-payment.helper.ts, supabase/migrations/20261223221700_school_trial_lifecycle.sql",
+      "missing": "A bound provider: the verified-payment port refuses until the payments branch binds it"
+    },
+    {
+      "item": "P8-63",
+      "clause": "INV-AUTHZ-555",
+      "criterion": "An unpaid school is read-only and an unfinished sign-up resumes at its saved step; a school exports its own data in every standing except restricted (INV-AUTHZ-558)",
+      "test": "backend/src/school-standing/school-standing.spec.ts :: 'refuses every write route at the end instant and keeps reads and export'; backend/src/export/export-read-only-standing.spec.ts :: 'AC6 (export NOT_PROVEN): only the restricted standing is refused for billing'; backend/src/signup-safeguards/signup-continuation-reaper.spec.ts :: 'single use continuation resumes the exact saved step and references after a service restart; it grants no session'",
+      "code": "backend/src/school-standing/school-read-only.guard.ts, backend/src/signup-safeguards/signup-continuation.service.ts",
+      "missing": "NOT_PROVEN, export half: billing and standing do not refuse, but no holder is admitted to any export route (the owner of record holds a grant and no user_roles row; no export grant source exists, OWNER-EXPORT-001)"
+    },
+    {
+      "item": "P8-64",
+      "clause": "INV-AUTHZ-553",
+      "criterion": "Rate limits, duplicate schools and abandoned sign-ups are bounded",
+      "test": "backend/src/signup-safeguards/signup-budgets-progress.spec.ts :: 'interleaves independent instances without overspending a global reservation'; backend/src/school-signup/school-signup.spec.ts :: 'refuses the same school submitted again by the same founder or owner email with its own code'; backend/src/signup-safeguards/signup-continuation-reaper.spec.ts :: 'bounded dry-run previews every action, live reaper audits both expiry kinds exactly once and never deletes'",
+      "code": "backend/src/signup-safeguards/",
+      "missing": "A scheduled job that runs the reaper; an automated-client challenge beyond the budgets"
+    },
+    {
+      "item": "P8-65",
+      "clause": "INV-AUTHZ-555, INV-TENANCY-030",
+      "criterion": "Schools opened together stay isolated from creation",
+      "test": "deploy/selfhost/practice/signup-integration/journey.test.mjs :: 'joined signup, persisted atomic school trial, simulator readback, expiry and isolated reopening'; backend/src/signup-integration/signup-tables.repo-contract.test.ts",
+      "code": "backend/src/school-signup/, supabase/migrations/20261223221400_school_signup_founder.sql",
+      "missing": "A multi-connection PostgreSQL concurrency run: PGlite holds one backend"
+    },
+    {
+      "item": "P8-73",
+      "clause": "INV-AUTHZ-561",
+      "criterion": "Two schools sign up from an empty database and neither sees the other",
+      "test": "deploy/selfhost/practice/signup-integration/journey.test.mjs; deploy/selfhost/practice/signup-integration/served-journey.test.mjs; deploy/selfhost/practice/two-school/journey.test.mjs",
+      "code": "deploy/selfhost/practice/",
+      "missing": "The same journey in a release runtime, and a successful payment through a real provider binding"
+    },
+    {
+      "item": "J136",
+      "clause": "INV-AUTHZ-564",
+      "criterion": "Tenant cancellation policies are drafted by one operator and published by another",
+      "test": "backend/src/commercial-policies/commercial-policy.spec.ts :: 'never lets the drafter publish, in the service or in the database'; 'takes the scope of every step from the principal'",
+      "code": "backend/src/commercial-policies/",
+      "missing": "A bound authority, a register row and catalogue entry, and a way for an operator to draft for another tenant (the scope is now the principal's)"
+    },
+    {
+      "item": "J201",
+      "clause": "INV-AUTHZ-564, INV-AUTHZ-565",
+      "criterion": "Subscription policies are published as new versions and the effective one is read",
+      "test": "backend/src/commercial-policies/commercial-policy.spec.ts :: 'keeps the platform default and a tenant subscription policy apart'; backend/src/commercial-policies/commercial-policy-readers.spec.ts :: 'keeps a tenant version however many newer defaults exist'",
+      "code": "backend/src/commercial-policies/, backend/src/subscriptions/lifecycle/saas-lifecycle-store.helper.ts",
+      "missing": "A bound authority, a register row and catalogue entry"
+    }
+  ]
+}

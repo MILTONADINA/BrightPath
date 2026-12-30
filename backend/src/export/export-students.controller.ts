@@ -48,6 +48,7 @@ import {
 import { requireTenantId } from '../common/require-tenant-id';
 import { setDownloadHeaders } from '../common/security-content/download-headers.helper';
 import { LegacyExportQueryDto } from './dto/legacy-export-query.dto';
+import { SchoolDataExport } from '../school-standing/school-standing.decorator';
 
 @ApiTags('Export')
 @ApiBearerAuth('supabase-jwt')
@@ -77,6 +78,7 @@ export class ExportStudentsController {
   ) {}
 
   @Get('students/:format')
+  @SchoolDataExport()
   @ExportLifecycleDataset('students')
   @ApiOperation({
     summary: 'Export students in CSV, Excel, or PDF format',

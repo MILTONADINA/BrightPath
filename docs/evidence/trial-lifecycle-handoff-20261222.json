@@ -1,0 +1,80 @@
+{
+  "verdict": "PARTIAL",
+  "commits": [],
+  "built": [
+    {
+      "point": 1,
+      "description": "Practice-only stored trial from approved versioned offer; existing tenant_trials, trialStateAt and BP-SAAS-TRIAL-001 reused; immutable policy, eligibility and SMS cap added.",
+      "tests": ["trial-lifecycle.service.spec.ts", "trial-lifecycle-storage.spec.ts", "trial-lifecycle-persistence-20261222.test.mjs"],
+      "evidence_command": "node --import tsx --test docs/evidence/trial-lifecycle-persistence-20261222.test.mjs",
+      "evidence_log_line": "TRIAL_PERSISTENCE PASS start=30d replay=unchanged boundary=read_only export=allowed retained=1"
+    },
+    {
+      "point": 2,
+      "description": "One clock-based access calculation and request/write adapter, without cross-request cache; actual global guard and authorization snapshot wiring remains an integration task.",
+      "tests": ["trial-lifecycle-state.spec.ts", "trial-lifecycle-persistence-20261222.test.mjs"],
+      "evidence_command": "node docs/evidence/trial-lifecycle-verification-20261222.mjs tests /Users/milton/.hermes/cache/scratch/trial-lifecycle-jest-final.json",
+      "evidence_log_line": "TRIAL_RESTORED_PASS new_suites=3 new_tests=51 failures=0"
+    },
+    {
+      "point": 3,
+      "description": "Expired trial and post-grace write refusal with SUBSCRIPTION.INACTIVE, authorized read/export projection, retained school; policy-driven grace and renewal reminders.",
+      "tests": ["trial-lifecycle-state.spec.ts", "trial-lifecycle-persistence-20261222.test.mjs"],
+      "evidence_command": "node --import tsx --test docs/evidence/trial-lifecycle-persistence-20261222.test.mjs",
+      "evidence_log_line": "TRIAL_PAYMENT PASS verified=reopened replay=unchanged audit=1 rollback=atomic restriction=preserved grace=14d"
+    },
+    {
+      "point": 4,
+      "description": "Server-verified payment port, durable receipt replay fence, atomic subscription/audit, early payment anchored at trial end.",
+      "tests": ["trial-lifecycle.service.spec.ts", "trial-lifecycle-storage.spec.ts", "trial-lifecycle-persistence-20261222.test.mjs"],
+      "evidence_command": "node --import tsx --test docs/evidence/trial-lifecycle-persistence-20261222.test.mjs",
+      "evidence_log_line": "TRIAL_EARLY_PAYMENT PASS paid_start=trial_end full_trial=retained"
+    },
+    {
+      "point": 5,
+      "description": "Days-left/exact-end read and durable lazy in-app reminder materialization with scoped database deduplication.",
+      "tests": ["trial-lifecycle-storage.spec.ts", "trial-lifecycle-persistence-20261222.test.mjs"],
+      "evidence_command": "node --import tsx --test docs/evidence/trial-lifecycle-persistence-20261222.test.mjs",
+      "evidence_log_line": "TRIAL_REMINDERS PASS points=7,3,1 unique=3 sms_capped=20 policy=immutable"
+    }
+  ],
+  "not_built": [
+    { "point": 1, "why": "Operator-recorded second-trial exception and group-school entitlement model are not implemented; repeats and existing group tenants safely refuse." },
+    { "point": 2, "why": "Existing global SubscriptionGuard and request authorization snapshot are outside this lane and unchanged; candidate adapter is not registered." },
+    { "point": 3, "why": "Actual authenticated export download and BFF/MFA journey are integration/surface work; current proof covers the billing access projection and persistence." },
+    { "point": 4, "why": "Provider verification/simulators and anchor-exact calendar terms come from payments/pricing ports; retired accepted-offer reconciliation remains explicit follow-up." },
+    { "point": 5, "why": "No portal controller/client, scheduled reminder worker or email sender; reminders materialize lazily on read and sending remains off." }
+  ],
+  "ports": [
+    "TrialOpeningPort.verifiedOwner(scope): verified founder subject and stable canonical verified-mailbox identity",
+    "TrialOpeningPort.policy(scope): immutable approved offer/version, grace, SMS allowance and reminder points",
+    "ServerVerifiedSchoolPaymentPort.verify(scope,paymentRef): server-established collection, quote, merchant, amount, currency, school and effect; null fails closed",
+    "TrialDatabasePort and PrismaTrialDatabase: parameterized SQL and same-transaction execution",
+    "TrialRuntimePort.assertPractice(): integration owner must bind a fail-closed practice-only assertion",
+    "TrialClock.now(): server clock",
+    "TrialLifecycleAccess: common request snapshot/write-check adapter, retaining independent authentication, capability, tenant restriction and effect fences"
+  ],
+  "catalogue_entries_needed": [
+    "Owner-approved practice binding of BP-SAAS-TRIAL-001 for founder-to-open",
+    "Owner-classified school trial/status/reminder read and provider-verified collection child effect",
+    "Owner-classified SMS reservation/worker paths if exposed",
+    "New table review/restore declarations, normative clause citations and canonical schema/contract checks; no release ids or admission were added here"
+  ],
+  "module_registration_needed": [
+    "Practice composition root: TrialLifecycleService, TrialLifecycleAccess and PrismaTrialDatabase with explicit founder/policy/payment/runtime/clock ports",
+    "Wire existing subscription guard and request authorization snapshot together; classify reads/exports through reviewed operation metadata, not raw HTTP method",
+    "No first-school profile enablement or production registration"
+  ],
+  "migrations": ["supabase/migrations/20261223221700_school_trial_lifecycle.sql"],
+  "follow_ups": [
+    "The commits field is intentionally empty in this pre-commit artifact; the final response supplies the actual one-commit identity.",
+    "Run the real PostgreSQL finance/schema regression and independent multi-connection race proofs in the owning job; this lane prohibits Docker.",
+    "Wire and exercise the served founder-to-trial-to-expiry-to-payment-to-BFF/MFA/export journey, preserving all release/authorization boundaries.",
+    "Supply real versioned 30-day/14-day policy, approved SMS budget, quote/active-student/country pricing and module entitlements; fixture values are not production configuration.",
+    "Add an operator-recorded repeat-trial/history contract before allowing a second trial; do not mutate existing eligibility silently.",
+    "Resolve retired accepted-offer callbacks and exact calendar-period anchors with the payments/pricing builders.",
+    "Register the cross-tree PGlite proof in the integration owner's CI section, without adding repository reads to backend Jest specs.",
+    "Repair the inherited v1-effect-fence.G2-6.spec.ts:511 route pin and stale crypto inventory in their owning lanes; never raise a baseline.",
+    "Read docs/evidence/trial-lifecycle-20261222.md for commands, raw results, failed-first/mutation evidence, coverage comparison and LESSONS."
+  ]
+}

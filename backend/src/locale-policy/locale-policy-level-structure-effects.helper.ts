@@ -7,6 +7,10 @@ import type {
 } from './dto/locale-policy-level-structure.dto';
 import { writeLocalePolicyAudit } from './locale-policy-audit.helper';
 import {
+  assertNotAfterToday,
+  deriveGradeLevels,
+} from './locale-policy-derived-rows.helper';
+import {
   admittedVariant,
   insertStructureVersion,
   isoDate,
@@ -45,6 +49,7 @@ export async function createStructureEffect(
     where: { tenant_id: scope.tenantId, organization_id: scope.organizationId },
   });
   if (existing > 0) throw new LocalePolicyRefusalException('STRUCTURE_EXISTS');
+  await assertNotAfterToday(tx, scope.tenantId, input.effectiveFrom);
   const row = await insertStructureVersion(tx, {
     tenantId: scope.tenantId,
     organizationId: scope.organizationId,
@@ -56,6 +61,7 @@ export async function createStructureEffect(
     actorId: scope.actorId,
     levels: input.levels,
   });
+  await deriveGradeLevels(tx, scope, input.levels);
   await writeLocalePolicyAudit(tx, {
     tenantId: scope.tenantId,
     organizationId: scope.organizationId,
@@ -102,6 +108,7 @@ export async function supersedeStructureEffect(
       input.effectiveFrom,
     ),
   );
+  await assertNotAfterToday(tx, scope.tenantId, input.effectiveFrom);
   const closed = await tx.academic_level_structures.updateMany({
     where: { id, ...where, status: 'current', version_no: dto.base_version_no },
     data: {
@@ -122,6 +129,7 @@ export async function supersedeStructureEffect(
     actorId: scope.actorId,
     levels: input.levels,
   });
+  await deriveGradeLevels(tx, scope, input.levels);
   await writeLocalePolicyAudit(tx, {
     tenantId: scope.tenantId,
     organizationId: scope.organizationId,

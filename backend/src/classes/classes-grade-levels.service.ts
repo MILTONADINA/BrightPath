@@ -5,6 +5,7 @@ import {
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { Prisma } from '@prisma/client';
+import { refuseDerivedRow } from '../common/academic-derived-row.helper';
 import {
   assertOrganizationInTenant,
   resolveActorCapabilityOrganizationId,
@@ -123,6 +124,7 @@ export class ClassesGradeLevelsService {
       CLASSES_WRITE_ROLES,
       'the grade-level school',
     );
+    refuseDerivedRow(existing.source_record);
     // A level anchors classes, enrolments, fee structures, and exam timetable
     // entries. Archiving is atomic and preserves every current/future child FK.
     return this.prisma.grade_levels.updateMany({

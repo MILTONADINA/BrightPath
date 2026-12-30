@@ -71,8 +71,7 @@ export async function startLifecycleDatabase() {
     );
   }
 
-  // The socket server drops the connection on an SQL error, so a refusal is
-  // caught inside the database and returned as its message.
+  // A refusal is caught inside the database and returned as its message.
   await pool.query(`CREATE FUNCTION public.bp_test_refusal(statement text) RETURNS text
     LANGUAGE plpgsql AS $$ BEGIN EXECUTE statement; RETURN 'accepted';
     EXCEPTION WHEN OTHERS THEN RETURN SQLERRM; END $$`);
@@ -86,6 +85,8 @@ export async function startLifecycleDatabase() {
           [statement],
         )
       ).rows[0].message,
+    /** One wire connection, for a test that reads the protocol itself. */
+    connect: () => pool.connect(),
     files: ready.files,
     failures: ready.failures,
     sql: async (text: string, params: unknown[] = []) =>

@@ -12,6 +12,7 @@ import { attendanceMarkAuthorizationFromRequest } from './attendance-mark-author
 import { PrismaService } from '../prisma/prisma.service';
 import * as bulkPolicy from './attendance-bulk-policy.helper';
 import { AuditService } from '../audit/audit.service';
+import { staffedAt } from '../teacher/teaching-assignee.spec-helper';
 
 /*
  * Behaviour tests for committing a class register through the real
@@ -154,35 +155,42 @@ function createFakeDb(serializationAborts = 0) {
     },
   };
 
-  const tx = {
-    tenants: {
-      findUnique: async () => ({ timezone: 'Africa/Nairobi' }),
+  const tx = staffedAt(
+    {
+      tenants: {
+        findUnique: async () => ({ timezone: 'Africa/Nairobi' }),
+      },
+      classes: {
+        findFirst: async ({ where }: { where: Row }) =>
+          classes.find((c) => matches(c, where)) ?? null,
+      },
+      class_sections: { findMany: async () => [] },
+      class_subjects: {
+        // The assigned subject teacher of class-a only.
+        findFirst: async ({ where }: { where: Row }) =>
+          where.teacher_id === 'teacher-a' && where.tenant_id === TENANT
+            ? { id: 'cs-1' }
+            : null,
+      },
+      staff: { findFirst: async () => null },
+      student_enrollments: {
+        findMany: async ({ where }: { where: Row }) =>
+          (where.student_id.in as string[]).map((student_id) => ({
+            student_id,
+          })),
+      },
+      students: {
+        findMany: async ({ where }: { where: Row }) =>
+          students.filter((s) => matches(s, where)),
+      },
+      student_guardians: { findMany: async () => [] },
+      attendance_records,
+      attendance_entries,
     },
-    classes: {
-      findFirst: async ({ where }: { where: Row }) =>
-        classes.find((c) => matches(c, where)) ?? null,
-    },
-    class_sections: { findMany: async () => [] },
-    class_subjects: {
-      // The assigned subject teacher of class-a only.
-      findFirst: async ({ where }: { where: Row }) =>
-        where.teacher_id === 'teacher-a' && where.tenant_id === TENANT
-          ? { id: 'cs-1' }
-          : null,
-    },
-    staff: { findFirst: async () => null },
-    student_enrollments: {
-      findMany: async ({ where }: { where: Row }) =>
-        (where.student_id.in as string[]).map((student_id) => ({ student_id })),
-    },
-    students: {
-      findMany: async ({ where }: { where: Row }) =>
-        students.filter((s) => matches(s, where)),
-    },
-    student_guardians: { findMany: async () => [] },
-    attendance_records,
-    attendance_entries,
-  };
+    'org-a',
+    'org-b',
+    'org-x',
+  );
 
   // Serial execution stands in for Serializable isolation on this unit. Each
   // configured abort rolls back before any write, like a PostgreSQL 40001.

@@ -1,36 +1,40 @@
 import { ForbiddenException } from '@nestjs/common';
 import { assertCanGradeAssignment } from './assignment-grade-authz';
+import { staffedAt } from '../teacher/teaching-assignee.spec-helper';
 
 function hodPrisma(subjectDepartment: string) {
-  return {
-    classes: {
-      findFirst: jest.fn().mockResolvedValue({ organization_id: 'school-a' }),
+  return staffedAt(
+    {
+      classes: {
+        findFirst: jest.fn().mockResolvedValue({ organization_id: 'school-a' }),
+      },
+      user_roles: {
+        findMany: jest
+          .fn()
+          .mockResolvedValue([{ role: 'hod', organization_id: 'school-a' }]),
+      },
+      class_subjects: { findFirst: jest.fn().mockResolvedValue(null) },
+      tenants: {
+        findUnique: jest.fn().mockResolvedValue({ timezone: 'Africa/Nairobi' }),
+      },
+      hod_assignments: {
+        findMany: jest
+          .fn()
+          .mockResolvedValue([
+            { id: 'headship-1', department_id: 'science', created_at: null },
+          ]),
+      },
+      staff: { findFirst: jest.fn().mockResolvedValue(null) },
+      departments: { findMany: jest.fn().mockResolvedValue([]) },
+      trade_departments: { findMany: jest.fn().mockResolvedValue([]) },
+      subjects: {
+        findFirst: jest
+          .fn()
+          .mockResolvedValue({ department_id: subjectDepartment }),
+      },
     },
-    user_roles: {
-      findMany: jest
-        .fn()
-        .mockResolvedValue([{ role: 'hod', organization_id: 'school-a' }]),
-    },
-    class_subjects: { findFirst: jest.fn().mockResolvedValue(null) },
-    tenants: {
-      findUnique: jest.fn().mockResolvedValue({ timezone: 'Africa/Nairobi' }),
-    },
-    hod_assignments: {
-      findMany: jest
-        .fn()
-        .mockResolvedValue([
-          { id: 'headship-1', department_id: 'science', created_at: null },
-        ]),
-    },
-    staff: { findFirst: jest.fn().mockResolvedValue(null) },
-    departments: { findMany: jest.fn().mockResolvedValue([]) },
-    trade_departments: { findMany: jest.fn().mockResolvedValue([]) },
-    subjects: {
-      findFirst: jest
-        .fn()
-        .mockResolvedValue({ department_id: subjectDepartment }),
-    },
-  } as any;
+    'school-a',
+  ) as any;
 }
 
 const assignment = {

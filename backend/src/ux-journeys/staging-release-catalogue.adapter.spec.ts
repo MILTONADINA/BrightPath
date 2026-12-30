@@ -11,6 +11,7 @@ import {
   StagingUxOperationGrants,
   StagingUxReleaseCatalogue,
 } from './staging-release-catalogue.adapter';
+import { TENANT_OWNER_OPERATION_IDS } from '../auth/role-grants/tenant-owner-operations.catalogue';
 import {
   LiveUxOperationGrants,
   uxOperationGrantsFor,
@@ -56,7 +57,7 @@ describe('ADR-007 2a / INV-AUTHZ-045 staging capability projection', () => {
     ).toBeInstanceOf(DenyAllUxOperationGrants);
   });
 
-  it('INV-AUTHZ-045 a signed staging projection selects the staging adapters and publishes exactly its capabilities on the portal', async () => {
+  it('INV-AUTHZ-045 a signed staging projection selects the staging adapters and publishes exactly its capabilities and the owner operations (FR-009d) on the portal', async () => {
     const catalogue = uxReleaseCatalogueFor(reader(false), staging);
     expect(catalogue).toBeInstanceOf(StagingUxReleaseCatalogue);
     expect(uxOperationGrantsFor(prisma, reader(false), staging)).toBeInstanceOf(
@@ -68,6 +69,7 @@ describe('ADR-007 2a / INV-AUTHZ-045 staging capability projection', () => {
       'BP-ATTENDANCE-POLICY-001',
       'BP-GRADE-PUBLISH-001',
       ...Object.keys(SCHOOL_CAPABILITIES),
+      ...TENANT_OWNER_OPERATION_IDS,
     ].sort();
     await expect(catalogue.current('t1')).resolves.toEqual({
       releaseState: 'ADMITTED',

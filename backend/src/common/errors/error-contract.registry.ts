@@ -27,6 +27,7 @@
 import { ErrorCode, ERROR_STATUS_MAP } from './error-codes';
 import { APPROVER_LEGACY_ALIASES } from './error-contract-approver-rows';
 import { AUTH_SIBLING_ERROR_ROWS } from './error-contract-auth-sibling-rows';
+import { COHORT_CLASS_ERROR_ROWS } from './error-contract-cohort-class-rows';
 import { WAVE_B_ERROR_ROWS } from './error-contract-wave-b-rows';
 import {
   FIRST_SCHOOL_PORTAL_V1_ERROR_ROWS,
@@ -342,6 +343,7 @@ export const ERROR_REGISTRY: readonly ErrorRegistryEntry[] = Object.freeze([
   ...FIRST_SCHOOL_PORTAL_V1_ERROR_ROWS,
   ...AUTH_SIBLING_ERROR_ROWS,
   ...WAVE_A1_ERROR_ROWS,
+  ...COHORT_CLASS_ERROR_ROWS,
   ...WAVE_A2_ERROR_ROWS,
   ...WAVE_C1_ERROR_ROWS,
   ...WAVE_B_ERROR_ROWS,

@@ -67,7 +67,7 @@ const observationBody = {
   ...words,
 };
 
-describe('FR-045 and FR-046 delivery routes', () => {
+describe('FR-050 and FR-051 delivery routes', () => {
   let app: INestApplication;
   let store: ReturnType<typeof deliveryStore>;
   let session = { sub: A, tenant_id: T };

@@ -40,7 +40,7 @@ import { ReportCardDeliveryLifecycleService } from './report-card-delivery-lifec
 import { ReportCardDeliveryReadService } from './report-card-delivery-read.service';
 import { observationView } from './report-card-delivery.view.helper';
 
-/** FR-042 / FR-046 delivery observations. Deny by default, like the policy. */
+/** FR-047 / FR-051 delivery observations. Deny by default, like the policy. */
 @ApiTags('Report card deliveries')
 @ApiBearerAuth('supabase-jwt')
 @ApiUnauthorizedResponse({ description: 'Unauthorized' })

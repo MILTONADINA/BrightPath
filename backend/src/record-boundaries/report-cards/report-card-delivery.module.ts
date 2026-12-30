@@ -10,7 +10,7 @@ import { ReportCardDeliveryLifecycleService } from './report-card-delivery-lifec
 import { ReportCardDeliveryReadService } from './report-card-delivery-read.service';
 
 /**
- * FR-045 / FR-046. The approver is the person the school named for the
+ * FR-050 / FR-051. The approver is the person the school named for the
  * `report_card_delivery` family (feature 30 FR-025..FR-028).
  */
 @Module({

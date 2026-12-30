@@ -19,7 +19,7 @@
   ],
   "note": "Line numbers and per-kind counts are as of generation and are not compared; an entry is one file x category x operation x algorithm kind, and each weak-shape finding is its own entry.",
   "totals": {
-    "files": 694,
+    "files": 696,
     "uses_by_category": {
       "cipher": 13,
       "compare": 38,
@@ -27,7 +27,7 @@
       "kdf": 9,
       "key-storage": 3,
       "mac": 27,
-      "random": 508,
+      "random": 510,
       "signature": 17,
       "webcrypto": 49
     },
@@ -503,7 +503,7 @@
           "algorithm": null,
           "count": 1,
           "lines": [
-            537
+            540
           ]
         }
       ],
@@ -979,7 +979,7 @@
           "algorithm": "SHA256",
           "count": 1,
           "lines": [
-            83
+            94
           ]
         }
       ],
@@ -3719,7 +3719,7 @@
           "algorithm": "SHA256",
           "count": 1,
           "lines": [
-            137
+            143
           ]
         }
       ],
@@ -4108,7 +4108,7 @@
           "algorithm": "SHA256",
           "count": 1,
           "lines": [
-            138
+            149
           ]
         }
       ],
@@ -6641,6 +6641,22 @@
       "key_sources": []
     },
     {
+      "file": "backend/src/staff/hire/hire-existing-member.service.ts",
+      "surface": "backend",
+      "uses": [
+        {
+          "category": "random",
+          "operation": "csprng-uuid",
+          "algorithm": null,
+          "count": 1,
+          "lines": [
+            155
+          ]
+        }
+      ],
+      "key_sources": []
+    },
+    {
       "file": "backend/src/staff/payroll/payroll-digest.ts",
       "surface": "backend",
       "uses": [
@@ -8953,6 +8969,22 @@
       "key_sources": []
     },
     {
+      "file": "apps/portal/src/components/staff/HireExistingMemberDialog.tsx",
+      "surface": "portal",
+      "uses": [
+        {
+          "category": "random",
+          "operation": "csprng-uuid",
+          "algorithm": null,
+          "count": 1,
+          "lines": [
+            64
+          ]
+        }
+      ],
+      "key_sources": []
+    },
+    {
       "file": "apps/portal/src/components/ux/useEffectConfirmation.ts",
       "surface": "portal",
       "uses": [
@@ -10201,8 +10233,8 @@
           "algorithm": null,
           "count": 2,
           "lines": [
-            188,
-            199
+            189,
+            200
           ]
         }
       ],

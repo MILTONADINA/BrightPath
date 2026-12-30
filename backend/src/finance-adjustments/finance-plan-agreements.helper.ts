@@ -43,7 +43,12 @@ export function appendPlanEvent(
 export async function createPlanTerms(
   tx: Tx,
   p: FinanceAdjustmentsPrincipal,
-  base: { student_id: string; payer_ref: string; currency: string },
+  base: {
+    student_id: string;
+    payer_ref: string | null;
+    payer_text?: string | null;
+    currency: string;
+  },
   installments: FinanceAdjustmentsPlanInstallmentDto[],
   supersedesId: string | null,
 ) {
@@ -56,7 +61,9 @@ export async function createPlanTerms(
     data: {
       ...leafWhere(p),
       student_id: base.student_id,
+      // PAYER-TEXT-1: successors keep whichever payer the terms already name.
       payer_ref: base.payer_ref,
+      payer_text: base.payer_text ?? null,
       currency: base.currency,
       total_minor: total,
       installments: minor,

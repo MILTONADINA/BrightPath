@@ -211,6 +211,7 @@ describe('feature 63 shared requirements', () => {
         findFirst: jest.fn().mockResolvedValue({ id: UUID }),
       },
       staff: { findFirst: jest.fn().mockResolvedValue({ id: 'staff-1' }) },
+      tenants: { findUnique: jest.fn().mockResolvedValue(null) },
       timetable_entries: { findFirst: jest.fn().mockResolvedValue(null) },
       class_subjects: { findFirst: jest.fn().mockResolvedValue(null) },
     };

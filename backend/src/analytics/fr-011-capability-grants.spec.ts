@@ -257,6 +257,7 @@ describe('FR-011 capability grants for feature-63 operations', () => {
               opts.sections.map((class_section_id) => ({ class_section_id })),
             ),
         },
+        tenants: { findUnique: jest.fn().mockResolvedValue(null) },
         staff: { findFirst: jest.fn().mockResolvedValue({ id: 'staff-1' }) },
         class_sections: {
           findFirst: jest.fn(async ({ where }: { where: { id: string } }) =>

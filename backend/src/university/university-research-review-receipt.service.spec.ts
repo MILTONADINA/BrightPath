@@ -73,6 +73,7 @@ describe('FR-013 / US-77.6 review receipts (UniversityResearchReviewReceiptServi
   };
   const mockPrisma = {
     research_projects: { findFirst: jest.fn() },
+    research_governance_decisions: { findFirst: jest.fn() },
     research_capability_grants: { findMany: jest.fn() },
     examiner_appointments: { findFirst: jest.fn() },
     examiner_rules: { findFirst: jest.fn() },

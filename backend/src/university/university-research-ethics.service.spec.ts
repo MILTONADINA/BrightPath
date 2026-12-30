@@ -97,6 +97,7 @@ describe('FR-007 / US-77.4 ethics scope gate (UniversityResearchEthicsService)',
     // FR-064: the drafter lookup; the researcher is another account than USER.
     staff: { findFirst: jest.fn() },
     students: { findFirst: jest.fn() },
+    research_governance_decisions: { findFirst: jest.fn() },
     research_capability_grants: { findMany: jest.fn() },
     research_ethics_approvals: {
       findFirst: jest.fn(),

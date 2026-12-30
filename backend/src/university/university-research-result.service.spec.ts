@@ -81,6 +81,7 @@ describe('FR-016 / US-77.9 research result (UniversityResearchResultService)', (
 
   const mockPrisma = {
     research_projects: { findFirst: jest.fn() },
+    research_governance_decisions: { findFirst: jest.fn() },
     research_capability_grants: { findMany: jest.fn() },
     research_results: { findFirst: jest.fn() },
     ...auditFactsFake(),

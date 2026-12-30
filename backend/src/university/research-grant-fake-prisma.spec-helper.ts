@@ -80,6 +80,7 @@ export function fakeResearchPrisma() {
   const db = {
     research_projects: table([]),
     research_capability_grants: table([]),
+    research_governance_decisions: table([]),
     research_data_grants: table([]),
     user_roles: table([]),
     ...auditFactsFake(),

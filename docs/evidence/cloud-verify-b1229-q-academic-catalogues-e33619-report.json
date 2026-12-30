@@ -1,0 +1,57 @@
+{
+  "verdict": "FIX",
+  "head": "e336190be9",
+  "compared_with": "git diff origin/dev...HEAD (56 files; merge base 714f011b3f)",
+  "answers": {
+    "1": "No path found to act or read without authority or across tenant or school. Subject draft and list need a stored grant or the school-named approver and refuse impersonation (backend/src/billing/subject-catalogue.guards.ts:45-95). Publish has no guard; the service reads the draft by tenant and school, refuses the drafter and asks the named approver on the writing transaction (backend/src/billing/subject-catalogue.service.ts:105-124). Duty-rule routes check standing before any draft read (backend/src/auth/duty-conflicts/duty-rules-access.helper.ts:56-70, duty-rules.service.ts:173-181); school statements carry tenant and school (duty-rules-school.repository.ts); the platform and school-drafting authorities refuse everyone (duty-rule-named-approver.authority.ts:25-35). The portal menu entries are role-label display only (apps/portal/src/hooks/useCapabilities/roles-admin.ts).",
+    "2": "No money is read or written in the diff.",
+    "3": "No second person or state check is skipped. Subject publication: service.ts:110, database check in supabase/migrations/20261223225000_subject_catalogue_versions.sql:42-43 (already on the base), base-version compare-and-set in subject-catalogue-publish.helper.ts. Duty rules: supabase/migrations/20261222234500_access_duty_rule_versions.sql:55,72,107,126 and duty-rules-decisions.helper.ts. Reinstatement applies the duty rules in force (backend/src/auth/principal-grant-transitions.service-duty.helper.ts). The database checks of the new migration were NOT proven by a run at this head (finding F1).",
+    "4": "No secret, double cast, lint or type suppression, or skipped test found in added lines. The refusing duty-rule authority is a fail-closed default. Two of the branch's own test files do not work at this head (findings F1, F2)."
+  },
+  "findings": [
+    {
+      "id": "F1",
+      "severity": "MEDIUM",
+      "title": "All 6 real-database duty-rule cases fail (second person, append-only, tenant and school scope, direct-client closure, held-grant lock): the runner's $executeRaw double does not accept the Prisma.sql object that lockPersonDuties passes on this base (TypeError: parts.reduce is not a function)",
+      "file": "backend/src/auth/duty-conflicts/duty-rules.pglite-runner.cjs:16-22; backend/src/auth/person-duty-lock.helper.ts:21-23; backend/src/auth/duty-conflicts/duty-rules.pglite.repo-contract.test.ts",
+      "fix": "Make the runner's $executeRaw accept a Prisma.sql object, then run the file and keep the passing line. The defect is in the test double; no product defect was shown by it."
+    },
+    {
+      "id": "F2",
+      "severity": "MEDIUM",
+      "title": "The pending-migration refusal test cannot load: it imports a helper that is not in this tree, on origin/dev or on 4db2facca3, so the behaviour it pins is unproven. The repo-contract gate runs this configuration",
+      "file": "backend/src/auth/duty-conflicts/duty-rules-pending-migration.repo-contract.test.ts:9",
+      "fix": "Carry the helper (or use one present on this base) and run the file."
+    },
+    {
+      "id": "F3",
+      "severity": "LOW",
+      "title": "Deploy order: every grant issue, reinstatement, nomination and named-approver check now reads the new duty-rule tables and is refused (503) until the migration is applied. It fails closed; the join must apply the migration before this backend",
+      "file": "backend/src/auth/principal-grant.store.ts:281-287; backend/src/auth/duty-conflicts/duty-rules-in-force.helper.ts:16-24"
+    },
+    {
+      "id": "F4",
+      "severity": "LOW",
+      "title": "Feature 82 FR-019 says a school rule does not bind two tenant-wide grants; the shared check applies each held school's rules to the tenant-wide duties too. It over-refuses only",
+      "file": "backend/src/auth/principal-grant-issue.helper.ts:49-57; features/feature-82-security-principal-threat.md (FR-019)"
+    },
+    {
+      "id": "F5",
+      "severity": "LOW",
+      "title": "Subject publication answers not-found or self-publish before the named-approver check, so a same-tenant signed-in person can tell whether a draft id exists",
+      "file": "backend/src/billing/subject-catalogue.service.ts:106-110"
+    }
+  ],
+  "tests_run": [
+    "jest src/auth/duty-conflicts release-list-cites-registered-rows billing/subject-catalogue (default config, *.spec.ts): Test Suites: 9 passed, 9 total; Tests: 112 passed, 112 total",
+    "jest -c jest.repo-contract.config.js src/auth/duty-conflicts release-list-cites-registered-rows: Test Suites: 2 failed, 1 passed, 3 total; Tests: 6 failed, 49 passed, 55 total"
+  ],
+  "not_done": [
+    "Generated files not read line by line: backend/openapi.json, backend/operation-catalogue.json, packages/shared operations.",
+    "New spec files and docs/evidence files of the merged branches not read line by line.",
+    "No portal test or type check run: the diff adds no portal test file, so the two new screens have none.",
+    "No specs outside the branch's own test files, no gate sections, no probes (quick brief); the builder's warning about red specs elsewhere is unchecked.",
+    "Progression-policy backend routes are not part of the diff and were not re-verified.",
+    "Admitting case with a grant-only holder through the real guard chain was not run."
+  ]
+}

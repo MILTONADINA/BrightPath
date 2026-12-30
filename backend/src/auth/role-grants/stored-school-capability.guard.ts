@@ -22,7 +22,7 @@ export const StoredSchoolCapability = (...capabilities: string[]) =>
 /** True only when this session's one snapshot proved a second factor. */
 function secondFactorProven(req: SchoolCapabilityRequest): boolean {
   try {
-    const snapshot = requireRequestSnapshot(req as never);
+    const snapshot = requireRequestSnapshot(req);
     return (
       snapshot.subjectId === req.user?.sub &&
       snapshot.mfa.sessionProven === true

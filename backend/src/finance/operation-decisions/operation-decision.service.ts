@@ -63,7 +63,7 @@ export class OperationDecisionService {
           organization_id,
           intent_id,
           drafted_by: actor.userId,
-          payload: { ...payload } as Prisma.InputJsonObject,
+          payload: { ...payload },
         },
       });
       await this.record(tx, actor, 'CREATE', row.id, organization_id);

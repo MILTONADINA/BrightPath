@@ -54,7 +54,7 @@ export class SubscriptionPolicyService {
         intent_id,
         tenant_id: tenant_id ?? null,
         drafted_by: actorId,
-        payload: { ...payload } as Prisma.InputJsonObject,
+        payload: { ...payload },
       },
     });
   }

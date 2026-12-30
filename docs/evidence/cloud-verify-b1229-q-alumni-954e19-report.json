@@ -1,0 +1,38 @@
+{
+  "verdict": "ACCEPT",
+  "head": "954e199122",
+  "answers": {
+    "1": "No. Judged at merge-base 598cb9de0c; dev is now 351a4297db and was not re-merged. Policy ports: the preparer and the acting school come from stored grants under the token's tenant (backend/src/alumni/governed-policies/governed-policy-approver.binding.ts:81, :88, :99); impersonation is refused before any read (governed-policy-http.helper.ts:34); admission is closed in a release-restricted runtime (binding.ts:83). The only callers of the two opened services are their two controllers, which take the actor from policyActorFrom. Route doors: the nine doors ask for the capability their service or guard checks, the door scopes the request to the schools holding it (backend/src/auth/roles.guard.ts:135-139; auth/role-grants/school-grant-door.helper.ts), and resolveStaffActor still refuses impersonation and a school outside that scope (alumni/alumni-onboarding-events-contribution.helper.ts:118, :121). A search of the door'd handler helpers found no decision from a role label. Both branch spec files pass: policy-admission.spec.ts 11/11, alumni-48-route-doors.spec.ts 13/13.",
+    "2": "No. The cost amount is validated decimal text of minor units (alumni/governed-policies/cost-approval-helper.ts:23, :40-41), stored as BigInt (governed-policy-stored.ts:42). Decisions are append-only receipts with a version check inside a locked transaction (governed-policy-helper.ts:222); approving one's own request is refused (:103) and the named approver is asked again in the writing transaction (:201).",
+    "3": "No. Approval needs a named approver who is not the requester (alumni/governed-policies/cost-approval.service.ts:69). Revocation needs a named approver (:108) and a current approval (:122), which is what features/feature-47-alumni-jobs-community.md asks. The diff changes no service code. See finding L1 for re-approval of an earlier request.",
+    "4": "No secret found: a pattern search of the added lines matched nothing. The admission switch in binding.ts:81-86 is a written PROVISIONAL rule (features 45 DP-3 and 47 CO-3), not a stand-in. The hand edits in common/validation/authority-field-denylist.ts change explanatory text of three existing entries only. No existing test or check was changed."
+  },
+  "findings": [
+    {
+      "severity": "LOW",
+      "title": "L1: approval does not check whether the named request was already decided or revoked, so a named approver can act on it again as a new decision. Code unchanged by this diff, newly reachable through it. Two different people are still involved.",
+      "file": "backend/src/alumni/governed-policies/cost-approval.service.ts:65-69"
+    },
+    {
+      "severity": "LOW",
+      "title": "L2: both new preparer capabilities are catalogued without a second factor, the cost-owner request among them. Nothing takes effect without a different named approver. Recorded by the builder as an open owner question.",
+      "file": "backend/src/auth/role-grants/school-capability.catalogue.ts:99, :102"
+    },
+    {
+      "severity": "LOW",
+      "title": "L3: two ids were added by hand to a catalogue whose header says it is generated from the OWNER-GRANT-001 table. The builder lists the table update as a join step.",
+      "file": "backend/src/auth/role-grants/school-capability.catalogue.ts:7"
+    },
+    {
+      "severity": "LOW",
+      "title": "L4: the branch tests do not run the real route or guard chain. The door spec reads decorator metadata only and the policy spec stubs the grant reader, the approver service and the database. Six-point bar points 1, 2 and 4 are not shown.",
+      "file": "backend/src/alumni/alumni-48-route-doors.spec.ts:13-18; backend/src/alumni/governed-policies/policy-admission.spec.ts"
+    }
+  ],
+  "not_done": [
+    "Only the two branch spec files were run: no whole folder, repo-contract test, type check, gate or check script.",
+    "Grant-only holder through the real routes: not tested (waits for staff admission on dev).",
+    "The domain queries behind the nine door'd handlers are unchanged by the diff and were not re-audited for tenant and school predicates.",
+    "Portal screens and menu entries: none in this diff (six-point bar points 3, 5 and 6 are not met for any item)."
+  ]
+}

@@ -1214,6 +1214,9 @@ import 'package:brightpath_api/src/model/comm_moderation_restriction_item_dto.da
 import 'package:brightpath_api/src/model/comm_moderation_restriction_response_dto.dart';
 import 'package:brightpath_api/src/model/comm_moderation_step_response_dto.dart';
 import 'package:brightpath_api/src/model/comm_moderation_triage_dto.dart';
+import 'package:brightpath_api/src/model/comm_notification_item_dto.dart';
+import 'package:brightpath_api/src/model/comm_notification_list_dto.dart';
+import 'package:brightpath_api/src/model/comm_notification_page_meta_dto.dart';
 import 'package:brightpath_api/src/model/comm_outbox_audience_dto.dart';
 import 'package:brightpath_api/src/model/comm_outbox_controller_enqueue200_response.dart';
 import 'package:brightpath_api/src/model/comm_outbox_controller_list200_response.dart';
@@ -1241,6 +1244,7 @@ import 'package:brightpath_api/src/model/committed_mark_history_entry_dto.dart';
 import 'package:brightpath_api/src/model/committed_mark_version_dto.dart';
 import 'package:brightpath_api/src/model/committed_mark_version_page_dto.dart';
 import 'package:brightpath_api/src/model/committed_session_view_dto.dart';
+import 'package:brightpath_api/src/model/communication_broadcasts_controller_get_notifications200_response.dart';
 import 'package:brightpath_api/src/model/communication_config_controller_allowed_recipients200_response.dart';
 import 'package:brightpath_api/src/model/communication_locale_controller_activate_language201_response.dart';
 import 'package:brightpath_api/src/model/communication_locale_controller_record_template201_response.dart';
@@ -2319,6 +2323,8 @@ import 'package:brightpath_api/src/model/initialize_org_dto.dart';
 import 'package:brightpath_api/src/model/initiate_mpesa_payment_dto.dart';
 import 'package:brightpath_api/src/model/initiate_subscription_mpesa_payment_dto.dart';
 import 'package:brightpath_api/src/model/initiate_subscription_stripe_payment_dto.dart';
+import 'package:brightpath_api/src/model/institution_level_controller_set200_response.dart';
+import 'package:brightpath_api/src/model/institution_level_response_dto.dart';
 import 'package:brightpath_api/src/model/institution_model_age_policy_dto.dart';
 import 'package:brightpath_api/src/model/institution_model_append_taxonomy_dto.dart';
 import 'package:brightpath_api/src/model/institution_model_appointment_dto.dart';
@@ -3975,6 +3981,7 @@ import 'package:brightpath_api/src/model/session_page_info_dto.dart';
 import 'package:brightpath_api/src/model/session_page_response_dto.dart';
 import 'package:brightpath_api/src/model/session_with_details_dto.dart';
 import 'package:brightpath_api/src/model/set_exam_mode_dto.dart';
+import 'package:brightpath_api/src/model/set_institution_level_dto.dart';
 import 'package:brightpath_api/src/model/set_invigilator_policy_dto.dart';
 import 'package:brightpath_api/src/model/set_message_consent_dto.dart';
 import 'package:brightpath_api/src/model/set_sms_budget_dto.dart';
@@ -6536,6 +6543,9 @@ part 'serializers.g.dart';
   CommModerationRestrictionResponseDto,
   CommModerationStepResponseDto,
   CommModerationTriageDto,
+  CommNotificationItemDto,
+  CommNotificationListDto,
+  CommNotificationPageMetaDto,
   CommOutboxAudienceDto,
   CommOutboxControllerEnqueue200Response,
   CommOutboxControllerList200Response,
@@ -6563,6 +6573,7 @@ part 'serializers.g.dart';
   CommittedMarkVersionDto,
   CommittedMarkVersionPageDto,
   CommittedSessionViewDto,
+  CommunicationBroadcastsControllerGetNotifications200Response,
   CommunicationConfigControllerAllowedRecipients200Response,
   CommunicationLocaleControllerActivateLanguage201Response,
   CommunicationLocaleControllerRecordTemplate201Response,
@@ -7641,6 +7652,8 @@ part 'serializers.g.dart';
   InitiateMpesaPaymentDto,
   InitiateSubscriptionMpesaPaymentDto,
   InitiateSubscriptionStripePaymentDto,
+  InstitutionLevelControllerSet200Response,
+  InstitutionLevelResponseDto,
   InstitutionModelAgePolicyDto,
   InstitutionModelAppendTaxonomyDto,
   InstitutionModelAppointmentDto,
@@ -9297,6 +9310,7 @@ part 'serializers.g.dart';
   SessionPageResponseDto,
   SessionWithDetailsDto,
   SetExamModeDto,
+  SetInstitutionLevelDto,
   SetInvigilatorPolicyDto,
   SetMessageConsentDto,
   SetSmsBudgetDto,

@@ -6328,6 +6328,8 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
   },
   // Feature 30 FR-096 and FR-097: the school set-up doors, DISABLED (pending
   // requirement ids of their own, ledger BM-242; on no release list).
+  // INTENT_ID is the only value an effectful row may declare: neither route
+  // replays an intent id yet, so that must be built before either is admitted.
   {
     catalogue_operation_id: 'academic.institution_level.set',
     operation_class: 'BUSINESS_HTTP',
@@ -6341,7 +6343,7 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
     dependencies: [],
     data_class: 'TENANT_ACADEMIC_RECORD',
     effect_class: 'ZERO_OR_ONE',
-    idempotency: 'NONE',
+    idempotency: 'INTENT_ID',
     gates: [
       'supabase-session',
       'tenant-school-predicate',
@@ -6372,7 +6374,7 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
     dependencies: [],
     data_class: 'TENANT_ACADEMIC_RECORD',
     effect_class: 'ZERO_OR_ONE',
-    idempotency: 'NONE',
+    idempotency: 'INTENT_ID',
     gates: [
       'supabase-session',
       'tenant-school-predicate',

@@ -17,6 +17,7 @@ import SchoolIcon from "@mui/icons-material/School";
 import { useNavigate, useLocation } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
 import { useCapabilities } from "@/hooks/useCapabilities";
+import { useMenuOpeners } from "@/components/navigation/capability-projection/useMenuOpeners";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { ScrollArea } from "@/components/ui/scroll-area";
@@ -82,6 +83,7 @@ export function FloatingMenu() {
   const [open, setOpen] = useState(false);
   const { signOut } = useAuth();
   const { canAccessRoute } = useCapabilities();
+  const openersAdmitted = useMenuOpeners();
   const navigate = useNavigate();
   const location = useLocation();
 
@@ -94,7 +96,7 @@ export function FloatingMenu() {
 
     // Check route access capability
     if (item.url !== "#") {
-      return canAccessRoute(item.url);
+      return canAccessRoute(item.url) && openersAdmitted(item.url);
     }
 
     return false;

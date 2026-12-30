@@ -41,7 +41,7 @@ describe('INV-SEC-300 enabled screens default closed', () => {
   });
 
   it('retains enabled navigation only with a fresh admitted operation', () => {
-    const items = [{ href: '/students', operationId: 'BP-REPORT-VIEW-001' }];
+    const items = [{ href: '/students/onboard', operationId: 'BP-REPORT-VIEW-001' }];
     expect(filterNavigation(items, projection, { nowMs: 100, mode: 'production' }).items).toEqual(items);
     expect(filterNavigation(items, { ...projection, admitted: new Set() }, { nowMs: 100, mode: 'production' }).items).toEqual([]);
     expect(portalRouteInBuild('/new-screen', 'development')).toBe(true);

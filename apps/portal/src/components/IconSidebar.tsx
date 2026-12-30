@@ -15,6 +15,7 @@ import PeopleIcon from "@mui/icons-material/People";
 import SchoolIcon from "@mui/icons-material/School";
 import { useAuth } from "@/contexts/AuthContext";
 import { useCapabilities } from "@/hooks/useCapabilities";
+import { useMenuOpeners } from "@/components/navigation/capability-projection/useMenuOpeners";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { Box, type SvgIconProps } from "@mui/material";
 
@@ -81,6 +82,7 @@ export function IconSidebar({ isExpanded }: IconSidebarProps) {
   const location = useLocation();
   const { signOut } = useAuth();
   const { canAccessRoute } = useCapabilities();
+  const openersAdmitted = useMenuOpeners();
 
   const isActive = (url: string) => location.pathname === url;
 
@@ -93,7 +95,7 @@ export function IconSidebar({ isExpanded }: IconSidebarProps) {
 
     // Check route access capability
     if (item.url !== "#") {
-      return canAccessRoute(item.url);
+      return canAccessRoute(item.url) && openersAdmitted(item.url);
     }
 
     return false;

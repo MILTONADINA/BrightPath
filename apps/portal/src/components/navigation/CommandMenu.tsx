@@ -25,6 +25,7 @@ import {
 } from "@/components/ui/command";
 import { useAuth } from "@/contexts/AuthContext";
 import { useCapabilities } from "@/hooks/useCapabilities";
+import { useMenuOpeners } from "@/components/navigation/capability-projection/useMenuOpeners";
 import { portalRouteInBuild } from "@/routes/release-profile-routes";
 
 interface MenuCommand {
@@ -43,6 +44,7 @@ export function CommandMenu() {
   const navigate = useNavigate();
   const { user, isLoading: authLoading } = useAuth();
   const { canAccessRoute, isCapabilityLoading } = useCapabilities();
+  const openersAdmitted = useMenuOpeners();
 
   useEffect(() => {
     const down = (e: KeyboardEvent) => {
@@ -131,7 +133,7 @@ export function CommandMenu() {
 
   if (authLoading || isCapabilityLoading || !user) return null;
   const visibleCommands = commands.filter((item) =>
-    item.everyone ? portalRouteInBuild(item.path) : canAccessRoute(item.path));
+    item.everyone ? portalRouteInBuild(item.path) : canAccessRoute(item.path) && openersAdmitted(item.path));
   const normalizedQuery = query.trim().toLowerCase();
   const filteredCommands = visibleCommands.filter((item) =>
     !normalizedQuery ||

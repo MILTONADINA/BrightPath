@@ -7,6 +7,7 @@ import PeopleIcon from "@mui/icons-material/People";
 import SettingsIcon from "@mui/icons-material/Settings";
 import { useAuth } from "@/contexts/AuthContext";
 import { useCapabilities } from "@/hooks/useCapabilities";
+import { useMenuOpeners } from "@/components/navigation/capability-projection/useMenuOpeners";
 import { Box } from "@mui/material";
 
 interface NavItem {
@@ -21,6 +22,7 @@ export function BottomNav() {
   const navigate = useNavigate();
   const { hasAnyRole } = useAuth();
   const { canAccessRoute } = useCapabilities();
+  const openersAdmitted = useMenuOpeners();
 
   const navItems: NavItem[] = [
     {
@@ -61,7 +63,7 @@ export function BottomNav() {
     }
 
     // Check route access
-    return canAccessRoute(item.path);
+    return canAccessRoute(item.path) && openersAdmitted(item.path);
   });
 
   const isActive = (path: string) => {

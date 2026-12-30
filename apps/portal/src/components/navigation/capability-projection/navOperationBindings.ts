@@ -1,3 +1,6 @@
+import { isNonReleaseBuildMode } from '@/routes/release-profile-routes';
+import { NAV_OPENER_OPERATIONS } from './navOpenerOperations';
+
 /**
  * Explicit bindings from FIRST_SCHOOL_PORTAL_V1 list A. Other navigation
  * entries remain absent until an accepted operation is bound. Role labels
@@ -160,4 +163,19 @@ export const NAV_ALSO_ADMITS: Readonly<Record<string, string>> = Object.freeze({
 export function opensRoute(route: string, bound: string, admitted: ReadonlySet<string>): boolean {
   const also = Object.prototype.hasOwnProperty.call(NAV_ALSO_ADMITS, route) ? NAV_ALSO_ADMITS[route] : undefined;
   return [bound, also].some((id) => id !== undefined && admitted.has(id));
+}
+
+/**
+ * May a menu offer `href`, given the reads it opens with (ledger BM-209)? Always
+ * in a development or test build. `admitted` is null when the projection is unusable.
+ */
+export function openersAdmitted(
+  href: string,
+  admitted: ReadonlySet<string> | null,
+  mode?: string,
+  openers: Readonly<Record<string, readonly string[] | null>> = NAV_OPENER_OPERATIONS,
+): boolean {
+  if (!Object.prototype.hasOwnProperty.call(openers, href) || isNonReleaseBuildMode(mode)) return true;
+  const reads = openers[href];
+  return reads !== null && admitted !== null && reads.every((id) => admitted.has(id));
 }

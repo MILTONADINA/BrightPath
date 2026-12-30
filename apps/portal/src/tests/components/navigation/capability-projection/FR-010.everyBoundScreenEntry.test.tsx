@@ -49,6 +49,7 @@ import { EMITTABLE_CAPABILITY_IDS, emittable } from '@/tests/support/capability-
 import { __resetProjectionStoreForTests } from '@/components/navigation/capability-projection/capabilityProjectionStore';
 import { filterNavigation } from '@/components/navigation/capability-projection/filterNavigation';
 import { NAV_ALSO_ADMITS, NAV_OPERATION_BINDINGS } from '@/components/navigation/capability-projection/navOperationBindings';
+import { NAV_OPENER_OPERATIONS } from '@/components/navigation/capability-projection/navOpenerOperations';
 
 const TENANT = '00000000-0000-4000-8000-000000000001';
 
@@ -122,14 +123,25 @@ describe('FR-010.a every bound screen is offered to the person who holds its cap
     for (const href of Object.keys(NO_ENTRY)) expect(Object.keys(NAV_OPERATION_BINDINGS)).toContain(href);
   });
 
-  it('keeps every entry in a production build', () => {
+  const inProduction = (openers?: Record<string, string[]>) => {
     const admitted = emittable(SCREENS.map(({ id }) => id));
     const { items } = filterNavigation(
       buildNavigationItems(() => true, 'production'),
       { status: 'ready', admitted, fetchedAtMs: Date.now() },
-      { mode: 'production' },
+      { mode: 'production', openers },
     );
-    expect(items.map((item) => item.href)).toEqual(expect.arrayContaining(SCREENS.map(({ href }) => href)));
+    return items.map((item) => item.href);
+  };
+
+  it('keeps every entry in a production build whose opening reads are admitted', () => {
+    expect(inProduction({})).toEqual(expect.arrayContaining(SCREENS.map(({ href }) => href)));
+  });
+
+  it('keeps every other entry in a production build, and not those with no admitted reads (BM-209)', () => {
+    const unread = Object.keys(NAV_OPENER_OPERATIONS);
+    const offered = inProduction();
+    expect(offered).toEqual(expect.arrayContaining(SCREENS.map(({ href }) => href).filter((h) => !unread.includes(h))));
+    for (const href of unread) expect(offered).not.toContain(href);
   });
 
   it.each(SCREENS)('$href: a person holding only $id sees the entry and follows it', async ({ href, id }) => {

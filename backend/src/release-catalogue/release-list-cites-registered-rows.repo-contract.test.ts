@@ -218,6 +218,15 @@ const PENDING_REGISTRATION = [
     binding: 'GET /api/v1/learner-records/:family/versions',
     ledger: 'BM-236',
   },
+  // Supervisor ruling 2026-12-23, owner confirms before main. Built
+  // 2026-12-29, not yet verified: no verifier report exists.
+  {
+    operation: 'conduct.safety_assignment.list',
+    requirement: 'BP-CONDUCT-SAFETY-ASSIGNMENT-READ-001',
+    binding:
+      'GET /api/v1/disciplinary/conduct/schools/:organizationId/safety-assignments',
+    ledger: 'BM-242',
+  },
 ] as const;
 
 const product = (path: string): string =>

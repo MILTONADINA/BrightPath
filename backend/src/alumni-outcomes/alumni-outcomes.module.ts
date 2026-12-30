@@ -17,6 +17,7 @@ import { AlumniWirePrerequisitesController } from './alumni-wire-prerequisites.c
 import { AlumniWirePrerequisitesService } from './alumni-wire-prerequisites.service';
 import { AlumniMetricValuesEvidenceController } from './alumni-metric-values-evidence.controller';
 import { AlumniGeographyEvidenceController } from './alumni-geography-evidence.controller';
+import { AlumniJourneyEvidenceController } from './alumni-journey-evidence.controller';
 import {
   ALUMNI_OUTCOME_GRANT_READER,
   NoAlumniOutcomeGrantsReader,

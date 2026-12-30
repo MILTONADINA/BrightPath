@@ -8,6 +8,8 @@
  *
  * Calls (backend/openapi.json): GET /academic/cohorts, POST /academic/cohorts and
  * GET /academic/calendar-years (the published calendars to choose from).
+ *
+ * The enrolment acts (BP-ENROLMENT-CREATE-001, FR-039) are their own section.
  */
 import { useState, type FormEvent } from 'react';
 import Alert from '@mui/material/Alert';
@@ -33,6 +35,7 @@ import { useOnline } from './academic-version-helpers';
 import { useCalendarChoices } from './academic-choice-hooks';
 import { ServerChoiceField } from './ServerChoiceField';
 import { CohortSupersedeAction } from './AcademicTransitionActions';
+import { CohortEnrolSection } from '../enrolment/CohortEnrolSection';
 
 const LEVEL_CODE = /^[A-Za-z0-9_-]{1,32}$/;
 
@@ -163,6 +166,7 @@ export default function CohortVersionsPage() {
           </Button>
         </Stack>
       </Box>
+      <CohortEnrolSection cohorts={rows} online={online} />
     </Box>
   );
 }

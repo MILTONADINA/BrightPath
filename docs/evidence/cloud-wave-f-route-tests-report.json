@@ -181,5 +181,45 @@
       "The drafter's and publisher's school membership for their nomination rests on the seeded role label."
     ],
     "supersedes": "The top-level not_done, owner_must_add and approver-families owner_question above are superseded: the families are on dev and J147 and J148 are written."
+  },
+  "repair_round_2": {
+    "verdict": "DONE (the verdict's one HIGH or MEDIUM finding; the earlier deferred items stay open below)",
+    "verdict_repaired": "feature/cloud-verify-b1229-wave-f-route-tests-8f2419: docs/evidence/cloud-verify-b1229-wave-f-route-tests-8f2419-report.json",
+    "dev_merged": "551def0f0a, merged first and fetched again before the final checks (already up to date)",
+    "head": "f3f5c79d41 (last code commit; only this report changes after it)",
+    "findings": {
+      "medium_ratchet_44": "Fixed. backend/src/common/errors/error-contract-wave-f.spec.ts enumerates the wave f LMS folders to collect the codes they send, so it carries the INV-VERIFY-024-CLASS marker the gate provides for a source-corpus check. It is an exemption, not a new behavioural proof; no assertion, baseline or gate script changed."
+    },
+    "spec_map": [
+      {
+        "criterion": "Ratchet [44] green",
+        "clause": "INV-VERIFY-024",
+        "test": "node scripts/check-cross-surface-source-proofs.mjs",
+        "red": "backend backend/src/common/errors/error-contract-wave-f.spec.ts: 1 > 0",
+        "green": "PASS",
+        "code": "backend/src/common/errors/error-contract-wave-f.spec.ts:1"
+      }
+    ],
+    "design_choices": [
+      "Marker rather than invoking the subjects: the census is over every source file of the folders, so that a new code cannot be forgotten. Three fixed files are read through the same helper and fall under the same marker."
+    ],
+    "changed_assertions": [],
+    "owner_questions": [],
+    "checks": {
+      "spec_tests": ["error-contract-wave-f.spec.ts: Tests: 159 passed, 159 total"],
+      "typecheck": "pnpm --filter backend exec tsc --noEmit --incremental false: exit 0",
+      "gate_36": "PASS: 673 Flutter test files — 0 orphans",
+      "gate_43": "PASS",
+      "gate_44": "PASS (both scripts)",
+      "unbounded_queries": "PASS: 8664 backend files, 1776 findMany calls, zero unbounded",
+      "god_files": "PASS: 8374 source files scanned with four per-tree floors"
+    },
+    "not_done": [
+      "A grant-only admitting case for J147, J148, J149 (deferred by BM-220: needs the staff admission declaration and the grantee rebind).",
+      "The earlier verdict's LOW finding (no other-tenant or other-school grant row seeded).",
+      "Join step named by the verdict: scripts/check-release-catalogue.mjs was failing at its head; not run here.",
+      "Gate [72], migration RLS, restore-note and wire-contract checks: not run; this repair adds no migration, route or money column.",
+      "The two J147-J149 route specs were not rerun after the dev merge: the repair rule limits reruns to the findings."
+    ]
   }
 }

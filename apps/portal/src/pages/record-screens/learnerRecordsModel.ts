@@ -92,3 +92,13 @@ export function contentOf(family: LearnerFamily, values: Record<string, string>)
       .map((field) => [field.name, field.type === 'number' ? Number(values[field.name]) : values[field.name].trim()]),
   );
 }
+
+/** Stored achievement fields the form does not show. */
+export function keptOf(row: LearnerRecordRow | null): Record<string, string | number> {
+  return Object.fromEntries(
+    ['academic_year_id', 'term_id'].flatMap((key) => {
+      const value = row?.content?.[key];
+      return value ? [[key, value]] : [];
+    }),
+  );
+}

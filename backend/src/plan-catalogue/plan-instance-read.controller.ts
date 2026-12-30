@@ -9,10 +9,10 @@ import {
 import {
   ApiBearerAuth,
   ApiForbiddenResponse,
-  ApiOkResponse,
   ApiTags,
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
+import { ProjectedResponse } from '../common/validation/response-projection';
 import { SkipRoles } from '../auth/skip-roles.decorator';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { PlatformOperatorGrantGuard } from '../platform/platform-operator-grant.guard';
@@ -34,7 +34,7 @@ export class PlanInstanceReadController {
   constructor(private readonly instances: PlanInstanceReadService) {}
 
   @Get()
-  @ApiOkResponse({ type: PlanInstancePageDto })
+  @ProjectedResponse(PlanInstancePageDto)
   list(
     @Param('tenantId', ParseUUIDPipe) tenantId: string,
     @Query() query: PlanCataloguePageQueryDto,

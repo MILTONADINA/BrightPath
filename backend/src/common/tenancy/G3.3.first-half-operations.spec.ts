@@ -129,6 +129,7 @@ import {
   proveSubscriptionTerms,
   proveTenantRestriction,
 } from './G3.3.platform-rows.spec-helper';
+import { provePlanOperator } from './G3.3.plan-rows.spec-helper';
 import {
   proveAssetAlerts,
   proveAssetLot,
@@ -169,6 +170,7 @@ const PROVERS = {
   TENANT_RESTRICTION: proveTenantRestriction,
   RELEASE_CONTROL: proveReleaseControl,
   PLATFORM_INVITATION: provePlatformInvitation,
+  PLAN_OPERATOR: provePlanOperator,
   OPS_SIGNAL: proveOpsSignal,
   OFFLINE_RECOVERY: proveOfflineRecovery,
   ASSET_ALERTS: proveAssetAlerts,
@@ -405,6 +407,19 @@ const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
     'release.control.list_receipts',
   ],
   PLATFORM_INVITATION: ['identity.platform_administrator.invitation_issue'],
+  PLAN_OPERATOR: [
+    'platform.plan.catalogue.feature.create',
+    'platform.plan.catalogue.parameter.create',
+    'platform.plan.catalogue.addon.create',
+    'platform.plan.catalogue.pricing_rule.create',
+    'platform.plan.catalogue.entry.list',
+    'platform.plan.catalogue.entry.activate',
+    'platform.plan.catalogue.entry.retire',
+    'platform.plan.instance.create',
+    'platform.plan.instance.list',
+    'platform.plan.instance.cancel',
+    'platform.plan.billing_period.list',
+  ],
   OPS_SIGNAL: ['operations.signal.journey.read'],
   OFFLINE_RECOVERY: [
     'sync.reconciliation.conflict_read',

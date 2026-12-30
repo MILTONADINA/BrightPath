@@ -17,6 +17,7 @@ import {
   MinLength,
   ValidateNested,
 } from 'class-validator';
+import { IsRuleConfigShape } from './rule-config-shape.validator';
 
 export const PLAN_CATALOGUE_KINDS = [
   'features',
@@ -128,6 +129,7 @@ export class CreatePlanPricingRuleDto extends CatalogueIntentDto {
 
   @ApiProperty({ type: 'object', additionalProperties: true })
   @IsObject()
+  @IsRuleConfigShape()
   config!: Record<string, unknown>;
 }
 

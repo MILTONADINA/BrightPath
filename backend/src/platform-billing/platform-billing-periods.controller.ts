@@ -10,11 +10,11 @@ import {
   ApiBearerAuth,
   ApiForbiddenResponse,
   ApiNotFoundResponse,
-  ApiOkResponse,
   ApiOperation,
   ApiTags,
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
+import { ProjectedResponse } from '../common/validation/response-projection';
 import { SkipRoles } from '../auth/skip-roles.decorator';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { PlatformOperatorGrantGuard } from '../platform/platform-operator-grant.guard';
@@ -42,7 +42,7 @@ export class PlatformBillingPeriodsController {
   @ApiOperation({
     summary: "List one school's stored billing periods (keyset, at most 100)",
   })
-  @ApiOkResponse({ type: PlatformBillingPeriodPageDto })
+  @ProjectedResponse(PlatformBillingPeriodPageDto)
   @ApiNotFoundResponse({ description: 'No such school in that tenant' })
   list(
     @Param('tenantId', ParseUUIDPipe) tenantId: string,

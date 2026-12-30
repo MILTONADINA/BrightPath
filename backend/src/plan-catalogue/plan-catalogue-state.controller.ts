@@ -14,12 +14,12 @@ import {
   ApiBearerAuth,
   ApiForbiddenResponse,
   ApiNotFoundResponse,
-  ApiOkResponse,
   ApiParam,
   ApiTags,
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
 import type { AuthenticatedRequest } from '../auth/authenticated-request.interface';
+import { ProjectedResponse } from '../common/validation/response-projection';
 import { SkipRoles } from '../auth/skip-roles.decorator';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { PlatformOperatorGrantGuard } from '../platform/platform-operator-grant.guard';
@@ -54,7 +54,7 @@ export class PlanCatalogueStateController {
   constructor(private readonly catalogue: PlanCatalogueService) {}
 
   @Get()
-  @ApiOkResponse({ type: PlanCataloguePageDto })
+  @ProjectedResponse(PlanCataloguePageDto)
   list(
     @Kind() kind: PlanCatalogueKind,
     @Query() query: PlanCataloguePageQueryDto,
@@ -64,7 +64,7 @@ export class PlanCatalogueStateController {
 
   @Post(':id/activate')
   @HttpCode(200)
-  @ApiOkResponse({ type: PlanCatalogueEntryDto })
+  @ProjectedResponse(PlanCatalogueEntryDto)
   activate(
     @Kind() kind: PlanCatalogueKind,
     @Param('id', ParseUUIDPipe) id: string,
@@ -75,7 +75,7 @@ export class PlanCatalogueStateController {
 
   @Post(':id/retire')
   @HttpCode(200)
-  @ApiOkResponse({ type: PlanCatalogueEntryDto })
+  @ProjectedResponse(PlanCatalogueEntryDto)
   retire(
     @Kind() kind: PlanCatalogueKind,
     @Param('id', ParseUUIDPipe) id: string,

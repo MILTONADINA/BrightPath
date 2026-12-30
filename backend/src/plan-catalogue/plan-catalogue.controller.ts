@@ -2,12 +2,12 @@ import { Body, Controller, Post, Req, UseGuards } from '@nestjs/common';
 import {
   ApiBearerAuth,
   ApiConflictResponse,
-  ApiCreatedResponse,
   ApiForbiddenResponse,
   ApiTags,
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
 import type { AuthenticatedRequest } from '../auth/authenticated-request.interface';
+import { ProjectedResponse } from '../common/validation/response-projection';
 import { SkipRoles } from '../auth/skip-roles.decorator';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { PlatformOperatorGrantGuard } from '../platform/platform-operator-grant.guard';
@@ -33,7 +33,7 @@ export class PlanCatalogueController {
   constructor(private readonly catalogue: PlanCatalogueService) {}
 
   @Post('features')
-  @ApiCreatedResponse({ type: PlanCatalogueEntryDto })
+  @ProjectedResponse(PlanCatalogueEntryDto, { created: true })
   feature(
     @Body() dto: CreatePlanFeatureDto,
     @Req() req: AuthenticatedRequest,
@@ -42,7 +42,7 @@ export class PlanCatalogueController {
   }
 
   @Post('parameters')
-  @ApiCreatedResponse({ type: PlanCatalogueEntryDto })
+  @ProjectedResponse(PlanCatalogueEntryDto, { created: true })
   parameter(
     @Body() dto: CreatePlanParameterDto,
     @Req() req: AuthenticatedRequest,
@@ -51,7 +51,7 @@ export class PlanCatalogueController {
   }
 
   @Post('addons')
-  @ApiCreatedResponse({ type: PlanCatalogueEntryDto })
+  @ProjectedResponse(PlanCatalogueEntryDto, { created: true })
   addon(
     @Body() dto: CreatePlanAddonDto,
     @Req() req: AuthenticatedRequest,
@@ -60,7 +60,7 @@ export class PlanCatalogueController {
   }
 
   @Post('pricing-rules')
-  @ApiCreatedResponse({ type: PlanCatalogueEntryDto })
+  @ProjectedResponse(PlanCatalogueEntryDto, { created: true })
   pricingRule(
     @Body() dto: CreatePlanPricingRuleDto,
     @Req() req: AuthenticatedRequest,

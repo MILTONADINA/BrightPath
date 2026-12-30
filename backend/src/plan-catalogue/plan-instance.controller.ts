@@ -11,14 +11,13 @@ import {
 import {
   ApiBearerAuth,
   ApiConflictResponse,
-  ApiCreatedResponse,
   ApiForbiddenResponse,
   ApiNotFoundResponse,
-  ApiOkResponse,
   ApiTags,
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
 import type { AuthenticatedRequest } from '../auth/authenticated-request.interface';
+import { ProjectedResponse } from '../common/validation/response-projection';
 import { SkipRoles } from '../auth/skip-roles.decorator';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { PlatformOperatorGrantGuard } from '../platform/platform-operator-grant.guard';
@@ -42,7 +41,7 @@ export class PlanInstanceController {
   constructor(private readonly instances: PlanInstanceService) {}
 
   @Post()
-  @ApiCreatedResponse({ type: PlanInstanceDto })
+  @ProjectedResponse(PlanInstanceDto, { created: true })
   create(
     @Param('tenantId', ParseUUIDPipe) tenantId: string,
     @Body() dto: CreatePlanInstanceDto,
@@ -53,7 +52,7 @@ export class PlanInstanceController {
 
   @Post(':id/cancel')
   @HttpCode(200)
-  @ApiOkResponse({ type: PlanInstanceDto })
+  @ProjectedResponse(PlanInstanceDto)
   cancel(
     @Param('tenantId', ParseUUIDPipe) tenantId: string,
     @Param('id', ParseUUIDPipe) id: string,

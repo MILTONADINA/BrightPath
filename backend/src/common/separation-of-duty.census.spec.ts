@@ -327,6 +327,19 @@ const SINGLE_ACTOR_ENTRIES: readonly string[] = [
   // FIRST_SCHOOL_PORTAL_V1.md:133: redacted read, not inventory approval
   // or the manifest author/approver separation at feature-08:157.
   'operations.signal.journey.read',
+  // Feature 93 PLC-1 to PLC-6: one platform operator; no row or clause names
+  // a second actor for these disabled routes (owner question).
+  'platform.plan.catalogue.feature.create',
+  'platform.plan.catalogue.parameter.create',
+  'platform.plan.catalogue.addon.create',
+  'platform.plan.catalogue.pricing_rule.create',
+  'platform.plan.catalogue.entry.list',
+  'platform.plan.catalogue.entry.activate',
+  'platform.plan.catalogue.entry.retire',
+  'platform.plan.instance.create',
+  'platform.plan.instance.list',
+  'platform.plan.instance.cancel',
+  'platform.plan.billing_period.list',
   'release.authority.admit_artifact',
   'release.authority.admit_profile',
   'release.authority.change_cohort',

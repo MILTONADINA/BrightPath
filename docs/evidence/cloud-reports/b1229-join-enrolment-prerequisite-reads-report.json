@@ -1,12 +1,11 @@
 {
   "verdict": "DONE",
-  "head": "31b30ab902c22fcac7fa13957443ba4d943d42f6",
-  "head_note": "code head; this report is the one commit after it",
-  "dev_merged": "484bfc1aa3 (merged twice, e7b44ea5a9 then 484bfc1aa3, because dev moved during the round)",
+  "head": "3a85c0ee3ab02a141953cae2efbec99238f357a5",
+  "dev_merged": "9552fc3fe6 (dev moved during the round; merged in turn: e7b44ea5a9, 484bfc1aa3, 608fe21afb, f6c29506a5, dfc5722320, 9552fc3fe6)",
   "product_files_that_conflicted": [
-    "backend/src/release-catalogue/release-catalogue.entries.ts (second merge; both sides kept: the two prerequisite reads' spread and dev's wave c1 literals)"
+    "backend/src/release-catalogue/release-catalogue.entries.ts (the 484bfc1aa3 merge; both sides kept)"
   ],
-  "generated_files": "backend/operation-catalogue.json conflicted in both merges, scripts/wire-contract-inventory.json in the second. Dev's copies were taken and the generators run (openapi.json too). The inventory differs from dev by handlersWithResponseDto only, +2 for the two reads.",
+  "generated_files": "Conflicts in operation-catalogue.json and wire-contract-inventory.json were settled with dev's copy plus the generator. Regenerated and committed for the two reads: openapi.json, operation-catalogue.json, packages/shared operations.ts, the dart-sdk contract client, wire-contract-inventory.json (handler count), the production admission census with its vendored copy (rows added, counts moved, none removed) and the PROFILE-R2 traceability receipt. The mobile SDK generator ran and changed nothing. The last dart run was on the dfc5722320 merge; 9552fc3fe6 left openapi.json unchanged.",
   "migrations": [],
   "checks": [
     {
@@ -59,47 +58,74 @@
     },
     {
       "check": "unbounded-queries",
-      "last_line": "PASS: 8517 backend files, 1750 findMany calls, zero unbounded"
+      "last_line": "PASS: 8531 backend files, 1756 findMany calls, zero unbounded"
     },
     {
       "check": "god-files",
-      "last_line": "PASS: 8330 source files scanned with four per-tree floors"
+      "last_line": "PASS: 8333 source files scanned with four per-tree floors"
     },
     {
       "check": "[72] persistence contract",
       "last_line": "NEW   FR-014 MISSING_TENANT_WITHOUT_CLOSED_CLASS platform_trial_term_versions - no tenant_id and no closed catalogue class declared in a migration header",
-      "status": "red, output identical on untouched origin/dev 484bfc1aa3; dev's platform pricing/offer and TVET work, none of it in this piece"
+      "status": "red, output identical on untouched origin/dev 9552fc3fe6; none of it from this piece"
     },
     {
       "check": "check-migration-rls",
       "last_line": "new violation platform_trial_term_versions: unclassified-no-tenant-id",
-      "status": "red, output identical on untouched origin/dev 484bfc1aa3; dev's platform pricing/offer and TVET work, none of it in this piece"
+      "status": "red, output identical on untouched origin/dev 9552fc3fe6; none of it from this piece"
     },
     {
       "check": "check-restore-note-dependencies",
       "last_line": "FAIL: restore-note dependencies - 292 notes, 5 problems",
-      "status": "red, output identical on untouched origin/dev 484bfc1aa3; dev's platform pricing/offer and TVET work, none of it in this piece"
+      "status": "red, output identical on untouched origin/dev 9552fc3fe6; none of it from this piece"
     },
     {
       "check": "check-release-catalogue",
       "last_line": "entries=207 failures=6 unmapped_new=6 (six /api/v1/platform/pricing routes)",
-      "status": "red with the same six failures on untouched origin/dev 484bfc1aa3 (entries 205 there, 207 here)"
+      "status": "red with the same six failures on untouched origin/dev 9552fc3fe6 (entries 205 there, 207 here)"
     },
     {
       "check": "check-wire-contract-roundtrip",
       "last_line": "FAIL: new unmapped field not in baseline: platform_school_offers.amount_minor (also: inventoryFloor 485 below measured 486)",
-      "status": "red, output identical on untouched origin/dev 484bfc1aa3; dev's platform pricing/offer and TVET work, none of it in this piece"
+      "status": "red, output identical on untouched origin/dev 9552fc3fe6; none of it from this piece"
     },
     {
       "check": "wire-contract-roundtrip jest",
       "last_line": "Tests:       6 passed, 6 total"
+    },
+    {
+      "check": "dto-invariants spec",
+      "last_line": "Tests:       7 passed, 7 total"
+    },
+    {
+      "check": "G3.6 release route validation census",
+      "last_line": "Tests:       11 passed, 11 total"
+    },
+    {
+      "check": "production-mode admission census spec",
+      "last_line": "Tests:       3 passed, 3 total"
+    },
+    {
+      "check": "packages/shared typecheck",
+      "last_line": "exit 0"
+    },
+    {
+      "check": "node scripts/census-pins.mjs --check",
+      "last_line": "FAIL: stale census pins",
+      "status": "red because of this piece; see not_done"
     }
   ],
   "not_done": [
-    "The five dev reds above are not repaired: they need pricing/TVET changes and baseline updates outside this piece.",
-    "Pin specs and the join steps in the earlier wiring-fix1 report were not re-measured or applied (pins are not a builder's to edit, and no pin spec was run).",
-    "The G3.6 release route validation census and dto-invariants specs were not rerun on this head.",
-    "No whole suites, other gate sections, Docker, browser or deployment runs.",
-    "The owner items of the fix round are still open: register BP-ENROLMENT-PREREQUISITE-READ-001 and -AC-001 (or admit the reads with enrolment), and record both operations on the blocks-main ledger."
-  ]
+    "CENSUS PINS, so the G5.5 and G3.3 census specs are expected red on this branch until moved (pins are not a builder's to change): compiledBindings 3270->3272, typedCatalogueBindings 198->200, cataloguedTenantRoutes 137->139, deciderCounts.SchoolCapabilityGuard 42->44. Command: node scripts/census-pins.mjs --write compiledBindings typedCatalogueBindings cataloguedTenantRoutes deciderCounts.SchoolCapabilityGuard",
+    "Other pins named by the earlier wiring-fix1 report, not run or re-measured here: release-catalogue-fr-007.spec.ts PINNED (two ids), separation-of-duty.census.spec.ts SINGLE_ACTOR_ENTRIES (two ids), G3.3.first-half-operations.spec.ts GUARD_IDS length, supabase/migrations/tests/preflight-g3-4.helper.mjs operations.length (+2).",
+    "The catalogue text change moves catalogueDigest(RELEASE_CATALOGUE_ENTRIES); any profile or approval bound to the old digest must be made against the new one.",
+    "The five red dev commands are not repaired (platform pricing and TVET work and their baselines).",
+    "No whole suites, other gate sections, Flutter analyze or test, Docker, browser or deployment runs.",
+    "Owner items still open: register BP-ENROLMENT-PREREQUISITE-READ-001 and -AC-001 (or admit the reads with enrolment), and record both operations on the blocks-main ledger."
+  ],
+  "deviations": [
+    "The rules say not to commit generated inventories; the brief says to run the generators at this join. The wire-contract inventory and production census were regenerated and committed on that reading.",
+    "A Dart 3.14.0 SDK (checksum verified) in the scratchpad and the rsync package were installed in the container to run the Dart generators."
+  ],
+  "head_note": "code head; this report is the one commit after it"
 }

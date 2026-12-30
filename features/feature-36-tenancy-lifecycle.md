@@ -114,7 +114,8 @@ PROVISIONAL (ledger BM-228, 2026-12-29; owner confirms before main):
 
 1. The six global price list tables are allowlisted as `GLOBAL_REFERENCE` (RLS lint) and reviewed as `PLATFORM_CATALOGUE` (persistence contract); the class is the owner's choice.
 2. Migration `20261229210000` moves the stored rows of append-only pricing history from JSON into typed columns, value for value, checked before each JSON column is dropped.
-3. The six pricing routes are catalogued, disabled, under `BP-SAAS-CATALOG-001`, the school offer routes included although FR-034 cites `BP-SAAS-ACTIVATE-001`.
+3. That move (CTO ruling, 2026-12-29) adds and backfills the typed columns first, drops a JSON column only after every row's typed values are counted equal to it, and fails, changing nothing, on a key with no typed column, a value of another JSON type, or offer entitlements the commercial offer no longer holds. Money stays integer minor units beside its currency column. Pinned by `docs/evidence/platform-price-list-typed-columns.test.mjs`.
+4. The six pricing routes are catalogued, disabled, under `BP-SAAS-CATALOG-001`, the school offer routes included although FR-034 cites `BP-SAAS-ACTIVATE-001`.
 
 ### Global acceptance contract (register cells, `BP-GLOBAL-AC-001`..`013`)
 

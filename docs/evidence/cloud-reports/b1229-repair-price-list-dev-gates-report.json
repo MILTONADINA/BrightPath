@@ -39,7 +39,7 @@
     "  new violation platform_trial_term_versions: unclassified-no-tenant-id"
    ],
    "after": [
-    "PASS: migration RLS lint \u2014 1500 public tables in 768 migrations, 132 control-plane exemptions, 0 baselined violations"
+    "PASS: migration RLS lint — 1500 public tables in 768 migrations, 132 control-plane exemptions, 0 baselined violations"
    ]
   },
   "c": {
@@ -147,7 +147,7 @@
  "sql_proof": "Scratch PostgreSQL 16 with stub parent tables, not the full chain and not committed: applied the eight pricing migrations, made drafts, approvals, an offer and an accepted quote, applied 20261229210000. All read documents were byte-identical before and after; replay, approval, accept and new drafts of all three kinds worked; the new CHECKs refused bad rows.",
  "guard_refusal": "One command was refused: \"[guard-dangerous-bash] Refusing: rm -rf outside temp/build dirs needs a human\". The deletion was unneeded cleanup; nothing was deleted and a new mktemp directory was used instead.",
  "checks_on_final_head": {
-  "[36]": "PASS: 673 Flutter test files \u2014 0 orphans",
+  "[36]": "PASS: 673 Flutter test files — 0 orphans",
   "[43]": "PASS",
   "[44]": "PASS",
   "unbounded-queries": "PASS: 8506 backend files, 1749 findMany calls, zero unbounded",
@@ -168,5 +168,74 @@
   "(b) was not committed last: later commits store the quote amounts and rename the migration. The allowlist entries do not depend on migration content.",
   "Merge commit feebc87724 also carries the rename to 20261229210000, the regenerated per-id receipt and the restore notes.",
   "Besides 20261110124452, the generator rewrote two other restore notes after the dev merge: each now lists dev's 20261229200700_tvet_typed_publication_and_invalidation_reviews."
- ]
+ ],
+ "round_2": {
+  "brief": "lead-b1229-repair-price-list-dev-gates-2.md",
+  "verdict": "PARTIAL",
+  "base": "origin/dev 484bfc1aa3, already contained in the branch (no dev merge needed). Merged the branch's own late commit afe454f1ac, pushed while this round ran.",
+  "ruling_1": {
+   "kept": "20261229210000 keeps its name. Typed columns are added and backfilled before any drop.",
+   "defect_found": "platform_school_offers.request was dropped with no check: an unknown key was lost silently, and changed entitlements survived only as a digest.",
+   "fix": "Every table now counts matching rows before its drop and names 'N of M rows'. The offer request must hold exactly its seven keys, the same six values with the same JSON type, and entitlements equal to the commercial offer's.",
+   "test": "docs/evidence/platform-price-list-typed-columns.test.mjs (PGlite, whole chain to the previous head, rows seeded through the SQL functions)",
+   "red": "quote/payload/draft cases: rejection message had no row count. Offer request unknown key, other JSON type, changed entitlements: 'Missing expected rejection.'",
+   "green": "# pass 12 # fail 0",
+   "note": "platform_school_offers.amount_minor predates this move and stays numeric (computed from integers); not changed."
+  },
+  "ruling_2": "20261223231700 restored byte for byte; git diff --quiet origin/dev exits 0. The literal publish function is already replaced forward in 20261229210000.",
+  "ruling_3": "The six entries carry 'Ledger BM-228', the review file and 'supervisor ruling 2026-12-23, owner confirms before main'. Entries and pins untouched in this round.",
+  "red_before": {
+   "f": "openapi-projected-response.spec.ts: Tests: 1 failed, 2 passed (PriceList* and SchoolOfferViewDto absent)",
+   "g": "[73]: six SCOPE_INVALID lines; add-migration-review-declarations --check: 3 files differ (dev: 0, so round 1 introduced it)",
+   "h": "role-grant-rebinding.spec.ts: 1 failed, 12 passed (DenyAllPriceListAuthority unlisted)",
+   "e": "inventoryFloor 485 below 486; new unmapped platform_school_offers.amount_minor; inventory stale"
+  },
+  "after": {
+   "a [72]": "domain persistence contract: 554 findings (FR-001=21, FR-006=5, FR-008=302, FR-014=226); 554 recorded debt",
+   "b RLS": "FAIL: 20261223231700_platform_pricing.sql: dynamic or non-literal EXECUTE inside a function or procedure body cannot be replayed; use literal DDL",
+   "c restore notes": "PASS: restore-note dependencies - 292 notes, 0 problems",
+   "d release catalogue": "entries=211 failures=0 unmapped_new=0",
+   "e wire contract": "FAIL: inventoryFloor 485 is below the measured 486 | FAIL: new unmapped field not in baseline: platform_school_offers.amount_minor (stale-inventory line gone; --update: 'refusing baseline growth or identity replacement')",
+   "f openapi": "freshness PASS (export identical, so TS projection PASS and Dart clients not regenerated); projected-response spec still 1 failed, 2 passed",
+   "g [73]": "FAIL: four SCOPE_INVALID lines, all in 20261223231700; drafts and approvals cleared; declarations --check 0 differ; FR-007 test 39/39",
+   "h": "rebinding 14/14; price-list-authority 4/4",
+   "[36]": "PASS: 673 Flutter test files - 0 orphans",
+   "[43]": "PASS",
+   "[44]": "PASS",
+   "unbounded-queries": "PASS: 8506 backend files, 1749 findMany calls, zero unbounded",
+   "god-files": "PASS: 8326 source files scanned with four per-tree floors",
+   "backend tsc": "exit 0",
+   "lifecycle (PGlite)": "768 migrations replayed, failures=0; 12/12",
+   "lifecycle mutations": "SURVIVORS: 0; UNMUTATED EXIT: 0"
+  },
+  "deny_all_admits": "DenyAllPriceListAuthority rejects every actor and capability and reads no runtime setting. It is only the services' constructor default. PlatformPricingModule (not mounted) binds OperatorGrantPriceListAuthority, which admits any principal holding a live platform grant, for both capabilities. Not added to REBOUND.",
+  "questions": [
+   "QUESTION: (b) check-migration-rls judges 20261223231700 by itself and refuses its two format() EXECUTEs. A merged migration is not edited and the script and its legacy list were not touched, so it stays red. Default: red. A frozen-legacy entry for that file, or your allowance to edit it, closes it.",
+   "QUESTION: (g) [73] reads a table's class only from the file that creates it, so clearing the four tables of 20261223231700 means inserting comment lines into it, which ruling 2 forbids. Default: not done. If comment-only lines are acceptable: add platform_price_list_versions, platform_region_map_versions, platform_trial_term_versions and platform_pricing_publications to 'scope' in scripts/migration-review-declarations.json (as for platform_price_drafts, file 20261223231700) and run node scripts/add-migration-review-declarations.mjs. The restore-note and drafts/approvals updates above are such generator-written comment lines in merged migrations.",
+   "QUESTION: (e) and (f) need PlatformPricingModule in the exported app, and mounting enables it. Default: not mounted, both stay red. The other route is listing the two pricing controllers in ABSENT_FROM_BUILD in openapi-projected-response.spec.ts (a test exemption, not taken), which would not close (e).",
+   "QUESTION: ruling 3 says the pins move only by the checker's own writer, but check-migration-rls.mjs has none ('The gate has no write mode'). Round 1 set ALLOWLIST_SIZE and ALLOWLIST_SHA256 by hand. Left as they were; the later independent review should cover them."
+  ],
+  "commits": [
+   "7b18346611 chore: carry the de-duplicated revert-first note into its migration by the generator (BM-228)",
+   "6b497b048c Merge remote-tracking branch 'origin/fix/price-list-dev-gates-20261229' into fix/price-list-dev-gates-20261229",
+   "0815280258 chore: regenerate the wire-contract inventory by its own writer (BM-228)",
+   "9342b4ef05 test(authz): put the price list's deny-all default on the closed list and prove an unlisted authority fails (BM-228)",
+   "19846bf875 chore: declare the scope class of the price draft and approval tables by the generator, comment lines only (FR-014, BM-228)",
+   "e9aa038cb4 chore: write the regenerated revert-first notes into their migrations by the generator, comment lines only (BM-228)",
+   "db81dfb2a0 fix(pricing): fail the typed-column move when a stored offer request would be lost, and report row counts (FR-008, BM-228)",
+   "1b2bd73ff9 fix(pricing): restore the merged platform_pricing migration byte for byte; the publish function is replaced forward (BM-228)",
+   "afe454f1ac docs: record mutation proof and deviations; drop a duplicate restore-note entry (BM-228)",
+   "(this commit) docs: round 2 report and feature 36 wording"
+  ],
+  "not_done": [
+   "(b), (e), (f) red and (g) partly red, per the questions above.",
+   "Docker-dependent checks not run.",
+   "The feature 36 wording of ruling 1 was written after its test, not before."
+  ],
+  "changed_assertions": [
+   "backend/src/auth/role-grants/role-grant-rebinding.spec.ts: inventory gained DenyAllPriceListAuthority; the scan moved into denyAllDefinitions; one made-up-authority test added.",
+   "backend/src/platform-pricing/price-list-authority.spec.ts: one test added."
+  ],
+  "migrations": "No new migration and no rename in this round. 20261229210000 is edited (unmerged); 20261223231900, 20261110124405, 20261110124452 and 20261110124526 have generator-written comment lines only; 20261223231700 equals dev."
+ }
 }

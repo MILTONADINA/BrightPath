@@ -1,0 +1,52 @@
+{
+  "verdict": "FIX",
+  "head": "4dca75a633",
+  "base": "origin/dev f673a99282 (merge base 598cb9de0c)",
+  "answers": {
+    "1": "No route admits without a stored school grant, and no cross-tenant path was found in what was read. Each staff controller declares the grant door and a recruitment capability guard (for example backend/src/recruitment/recruitment-offers.controller.ts:50-52 and :105-106). The guards narrow the request to the schools holding the capability inside the actor's scope (recruitment-capability.guard.ts:46-61, recruitment-stored-grant.source.ts:69-81). The reader carries the tenant and school predicates, expiry, revocation and second factor (backend/src/auth/role-grants/school-capability-holding.helper.ts:123-200). A support session holds nothing (recruitment-stored-grant.source.ts:73). One low residual on intent replay: F2.",
+    "2": "No path found. The diff changes no money code. Offer terms are written once with a terms digest and only the state moves, by compare-and-set (recruitment-offer-state.helper.ts:77-103); compensation leaves as strings (recruitment-offer-model.helper.ts:149-150).",
+    "3": "Yes for one state check: offer acceptance and conversion do not check that the application was withdrawn (F1). The other offer state checks and the decision conflict check are present. No separate second person was found to be required by feature 32 for the acts read.",
+    "4": "No secret or stand-in found. The deny-all binding is replaced by the stored-grant source (recruitment.module.ts:70-73). One low bookkeeping gap: F3."
+  },
+  "findings": [
+    {
+      "id": "F1",
+      "severity": "MEDIUM",
+      "title": "Offer acceptance and employment conversion do not read the application's withdrawn state, although feature 32 says processing stops when an applicant withdraws; offer issue, check recording and decision recording do read it. The service code predates this diff, and this diff is what makes its routes reachable. Repair: refuse both acts, inside their transaction, when the application is withdrawn, with a test.",
+      "files": [
+        "backend/src/recruitment/recruitment-offers.service.ts:145-160",
+        "backend/src/recruitment/recruitment-conversion.service.ts:56-58",
+        "backend/src/recruitment/recruitment-offer-issue.helper.ts:40 (the check that exists on issue)",
+        "features/feature-32-recruitment.md:129"
+      ]
+    },
+    {
+      "id": "F2",
+      "severity": "LOW",
+      "title": "Some intent replays look up the stored record by tenant and intent without the school or actor predicate (digest and target must still match; the decision race path compares neither). Predates this diff; reachable now.",
+      "files": [
+        "backend/src/recruitment/recruitment-decisions.service.ts:66-74",
+        "backend/src/recruitment/recruitment-decisions.service.ts:85-90",
+        "backend/src/recruitment/recruitment-assessments.service.ts:83-88",
+        "backend/src/recruitment/recruitment-accommodations.service.ts:67-72",
+        "backend/src/recruitment/recruitment-appeals.service.ts:154-157"
+      ]
+    },
+    {
+      "id": "F3",
+      "severity": "LOW",
+      "title": "The deny-all rebinding inventory does not record that recruitment is now rebound, and its spec would not notice because the class's own definition counts as a reference (read, not run). Comments in the acceptance spec still say deny-all is the bound source.",
+      "files": [
+        "backend/src/auth/role-grants/role-grant-rebinding.spec.ts:32",
+        "backend/src/common/graph-recruitment-acceptance.spec.ts:428"
+      ]
+    }
+  ],
+  "not_done": [
+    "No test was run: the branch adds or changes no test file, and the brief allows no other run. Existing recruitment, auth and staff specs are unrun on this head.",
+    "No admitting-case test with a grant-only holder through the real guard chain exists on the branch; the admission answers above are by reading.",
+    "The two code-quality subgates were not run here (the brief allows no other run).",
+    "Not read, or read only by search: DTOs, the public intake controller and its guard, the application inbox, requisition reads, requisition review and supersession services, part of the application submit and correction services, and the migrations (the diff adds none; a search of them found no trigger for F1).",
+    "origin/dev is ahead of the merge base; its newer changes were not judged."
+  ]
+}

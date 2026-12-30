@@ -22,6 +22,7 @@ import {
 } from './dto/school-create.dto';
 import { SchoolCreateService } from './school-create.service';
 import { TenancyLifecycleAuthority } from './tenancy-lifecycle-authority.port';
+import { AdmitsRecordedTenantOwner } from '../auth/role-grants/recorded-owner-route.helper';
 
 /**
  * BP-SCHOOL-CREATE-001 (feature 36 FR-014): atomic leaf/profile create under a
@@ -40,6 +41,7 @@ import { TenancyLifecycleAuthority } from './tenancy-lifecycle-authority.port';
 @Controller('organization/schools')
 @UseGuards(SupabaseGuard, RolesGuard)
 @Roles(UserRole.OWNER, UserRole.ORG_ADMIN)
+@AdmitsRecordedTenantOwner()
 export class SchoolCreateController {
   constructor(
     private readonly authority: TenancyLifecycleAuthority,

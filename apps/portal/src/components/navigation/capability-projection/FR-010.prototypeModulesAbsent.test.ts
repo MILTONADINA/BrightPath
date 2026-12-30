@@ -160,6 +160,13 @@ describe('FR-010 prototype modules stay absent', () => {
       // Review: merge-receipts/verifier-portal-finance-approvals-843446f789.json.
       // supervisor ruling 2026-12-23, owner confirms before main
       ['/finance/reports', 'BP-STATEMENT-VIEW-001'],
+      // Reviewed FR-009e (CTO ruling 2026-12-23): the tenant owner's screens.
+      // SchoolTopologySettingsPage reads /organization/school-topology and calls the
+      // school routes; TenantClaimsPage calls the slug and domain claim routes. Each
+      // asserts its owner capability with the TENANT_LIFECYCLE step-up. The ids are
+      // published only by a non-restricted runtime, to the live owner of record (FR-009d).
+      ['/owner/schools/topology', 'school.rename'],
+      ['/owner/settings/domain', 'tenant.slug.claim'],
     ]);
     for (const item of prototypeItems) {
       expect(Object.keys(NAV_OPERATION_BINDINGS)).not.toContain(item.href);

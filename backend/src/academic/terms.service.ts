@@ -44,7 +44,11 @@ export class TermsService {
       );
     }
 
-    const where: Prisma.termsWhereInput = { tenant_id: user.tenant_id };
+    // A retired term is history, not a choice (BM-230).
+    const where: Prisma.termsWhereInput = {
+      tenant_id: user.tenant_id,
+      retired_at: null,
+    };
     if (academicYearId) {
       where.academic_year_id = academicYearId;
     }

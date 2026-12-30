@@ -1,0 +1,32 @@
+{
+  "verdict": "DONE",
+  "head": "11cc8d0322657ca1ad485dc37641819fce7d7772",
+  "head_note": "the merge commit; this report is the one commit on top of it",
+  "base": "origin/dev 351a4297dbb8f80f6b816b81af29baa1eef09eea",
+  "in": [
+    "P1-16 rows: tests and evidence, 4e752d8c824985442f45ae948c1ee74af734a7ca"
+  ],
+  "out": [],
+  "hand_lines": [
+    "apps/portal/src/components/staff/ManageRolesDialog.tsx (whole file): dev's version kept. The piece's copy equals e7989d0a07, already an ancestor of dev; dev repaired the same file further (BM-048).",
+    "apps/portal/src/tests/components/staff/manage-roles-dialog-reset.test.tsx (whole file): dev's version kept, which also has the phone staff-card case.",
+    "docs/architecture/PREFLIGHT_CHECKLIST.md:277: the piece's sentence taken; dev's line read as two sentences run together.",
+    "docs/architecture/PREFLIGHT_CHECKLIST.md:315: dev's G3.3 row kept.",
+    "docs/evidence/cloud-build-p1-16-criteria-map.json:461-467: dev's G3.3 'missing' entry kept, matching the checklist row."
+  ],
+  "product_lines_brought_in": [
+    "apps/portal/src/lib/queryClient.ts:35-37: mutations use networkMode 'always', so a write made offline fails instead of being queued (from 91d0c44f78)."
+  ],
+  "generators": "none run: the merge changes no controller, DTO, catalogue or schema source",
+  "migrations_added": 0,
+  "type_checks": {
+    "backend": "tsc --noEmit --incremental false: exit 0",
+    "portal": "portal typecheck: 0 errors (baseline 0, syntax-class 0); PASS"
+  },
+  "not_done": [
+    "No tests, gate sections or checks were run (brief rule 1)."
+  ],
+  "noticed": [
+    "The G3.3 row cites G3.3.first-half-operations.spec.ts:441, but 'const NOT_PROVEN' is at line 541 on this head. The row is dev's text, left unchanged."
+  ]
+}

@@ -7,9 +7,15 @@ import {
   IsUUID,
   Length,
   Matches,
+  ValidateBy,
+  ValidateIf,
 } from 'class-validator';
 import { Transform } from 'class-transformer';
 import { LEDGER_CURRENCIES } from '../finance-adjustments-money.helper';
+import {
+  PayerText,
+  PAYER_TEXT_MAX_LENGTH,
+} from './finance-adjustments-payer.decorator';
 
 export const SETTLEMENT_KINDS = ['cash', 'bank'] as const;
 export type SettlementKind = (typeof SETTLEMENT_KINDS)[number];
@@ -60,12 +66,37 @@ export class FinanceAdjustmentsRecordSettlementDto {
   @IsUUID('4')
   student_id!: string;
 
-  @ApiProperty({
-    format: 'uuid',
-    description: 'Payer (guardian) id related to the learner',
+  @ApiPropertyOptional({
+    maxLength: PAYER_TEXT_MAX_LENGTH,
+    description:
+      'Payer as written on the receipt. Send it, or payer_ref, never both',
   })
+  @ValidateIf(
+    (o: FinanceAdjustmentsRecordSettlementDto) => o.payer_text !== undefined,
+  )
+  @PayerText()
+  @ValidateBy({
+    name: 'onePayer',
+    validator: {
+      validate: (_value, args) =>
+        (args?.object as FinanceAdjustmentsRecordSettlementDto).payer_ref ===
+        undefined,
+      defaultMessage: () => 'Send payer_text or payer_ref, not both',
+    },
+  })
+  payer_text?: string;
+
+  @ApiPropertyOptional({
+    format: 'uuid',
+    description:
+      'Legacy guardian reference related to the learner (delegated legacy payment routes)',
+  })
+  @ValidateIf(
+    (o: FinanceAdjustmentsRecordSettlementDto) =>
+      o.payer_ref !== undefined || o.payer_text === undefined,
+  )
   @IsUUID('4')
-  payer_ref!: string;
+  payer_ref?: string;
 
   @ApiProperty({
     example: '2026-11-10',
@@ -95,12 +126,17 @@ export class FinanceAdjustmentsRecordSettlementDto {
   @Length(1, 200)
   custody_evidence_ref!: string;
 
-  @ApiProperty({
+  @ApiPropertyOptional({
     format: 'uuid',
-    description: 'Staff member holding custody of the money',
+    description:
+      "Staff member holding custody of the money; omitted, the signed-in actor's own staff record in the school",
   })
+  @ValidateIf(
+    (o: FinanceAdjustmentsRecordSettlementDto) =>
+      o.custody_holder_id !== undefined,
+  )
   @IsUUID('4')
-  custody_holder_id!: string;
+  custody_holder_id?: string;
 
   @ApiPropertyOptional({
     format: 'uuid',
@@ -126,7 +162,10 @@ export class FinanceAdjustmentsSettlementResponseDto {
   @ApiProperty() reference_namespace!: string;
   @ApiProperty() reference!: string;
   @ApiProperty({ format: 'uuid' }) student_id!: string;
-  @ApiProperty({ format: 'uuid' }) payer_ref!: string;
+  @ApiProperty({ type: String, format: 'uuid', nullable: true })
+  payer_ref!: string | null;
+  @ApiProperty({ type: String, nullable: true })
+  payer_text!: string | null;
   @ApiProperty() captured_on!: string;
   @ApiProperty({ type: FinanceAdjustmentsMoneyDto })
   money!: FinanceAdjustmentsMoneyDto;

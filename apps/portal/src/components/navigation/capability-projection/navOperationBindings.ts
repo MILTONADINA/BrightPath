@@ -1,3 +1,5 @@
+import { TENANT_OWNER_OPERATIONS } from '@brightpath/shared/capabilities';
+
 /**
  * Explicit bindings from FIRST_SCHOOL_PORTAL_V1 list A. Other navigation
  * entries remain absent until an accepted operation is bound. Role labels
@@ -157,6 +159,10 @@ export const NAV_OPERATION_BINDINGS: Readonly<Record<string, string>> = Object.f
   // STRUCT-PROG AcademicProgrammesPage calls /university/programmes; its reads
   // are guarded by university.curriculum_rule.read (academic-programme.controller).
   '/records/academic-programmes': 'university.curriculum_rule.read',
+  // Feature 41 FR-009e: the tenant owner's screens, admitted by the operations
+  // the projection answers for the recorded owner (FR-009d). Appended last.
+  '/owner/schools/topology': TENANT_OWNER_OPERATIONS['school.rename'],
+  '/owner/settings/domain': TENANT_OWNER_OPERATIONS['tenant.slug.claim'],
 });
 
 /**

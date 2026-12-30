@@ -7,12 +7,13 @@ import {
   CanActivate,
   ExecutionContext,
   INestApplication,
+  Logger,
   ValidationPipe,
 } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
 import { ConfigModule } from '@nestjs/config';
 import { Test } from '@nestjs/testing';
-import { RolesGuard } from '../auth/roles.guard';
+import { requestSnapshotReads } from '../auth/request-snapshot-prisma.spec-helper';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { PrismaService } from '../prisma/prisma.service';
 import { SupabaseModule } from '../supabase/supabase.module';
@@ -73,7 +74,10 @@ const table = (rows: Row[]) => {
   };
 };
 
-const at = (days: number) => new Date(Date.now() + days * 86_400_000);
+// Fixed instants: a suite may freeze the clock, and a grant built when the file
+// loads must be in force at whatever instant the case then runs.
+const STARTED = new Date('2026-01-01T00:00:00Z');
+const ENDED = new Date('2026-02-01T00:00:00Z');
 
 /** A live named grant of one capability; a test changes one fact of it. */
 export const namedGrant = (capability: string, overrides: Row = {}): Row => ({
@@ -88,7 +92,7 @@ export const namedGrant = (capability: string, overrides: Row = {}): Row => ({
   delegable: false,
   mfa_condition: 'NONE',
   status: 'ACTIVE',
-  effective_from: at(-30),
+  effective_from: STARTED,
   effective_to: null,
   ...overrides,
 });
@@ -134,6 +138,19 @@ export function grantTables(
   };
 }
 
+/** The denial lines written while `act` runs (feature 06: one per refusal). */
+export async function denialsDuring<T>(
+  act: () => Promise<T>,
+): Promise<{ result: T; denials: number }> {
+  const warn = jest.spyOn(Logger.prototype, 'warn');
+  const result = await act();
+  const denials = warn.mock.calls.filter((call) =>
+    String(call[0]).includes('"event":"authz_denied"'),
+  ).length;
+  warn.mockRestore();
+  return { result, denials };
+}
+
 /**
  * The refusals every binding shows, each one fact away from the admitting set
  * of a staff role grant and a named grant of `capability`.
@@ -165,7 +182,7 @@ export function refusals(
     ],
     ['a grant at the sibling school', one({ organization_id: SIBLING })],
     ['a grant of another tenant', one({ tenant_id: 'tenant-2' })],
-    ['an ended grant', one({ effective_to: at(-1) })],
+    ['an ended grant', one({ effective_to: ENDED })],
     [
       'a revoked grant',
       {
@@ -239,17 +256,53 @@ export interface Signed {
   impersonationSessionId?: string;
 }
 
-/** The real LmsModule; only the database and the sign-in are replaced. */
+/**
+ * What RolesGuard's principal snapshot reads. No user_roles row unless a test
+ * supplies one: an invited staff member holds access_grants rows only.
+ */
+export function withPrincipalReads(
+  prisma: object,
+  labels: Row[] = [],
+  at: { tenant: string; school: string } = { tenant: TENANT, school: SCHOOL },
+): object {
+  const reads = requestSnapshotReads({
+    tenantId: at.tenant,
+    organizationId: at.school,
+    roles: labels as never,
+  });
+  const client = prisma as Record<string, unknown>;
+  for (const [key, value] of Object.entries(reads))
+    if (!(key in client)) client[key] = value;
+  client.user_roles = reads.user_roles;
+  const stored = client.profiles as {
+    findUnique?: (query: unknown) => unknown;
+  };
+  client.profiles = Object.assign(Object.create(stored ?? {}), {
+    findUnique: async (query: unknown) => ({
+      tenant_id: at.tenant,
+      organization_id: at.school,
+      status: 'active',
+      updated_at: new Date('2026-01-01T00:00:00Z'),
+      must_change_password: false,
+      ...((await stored?.findUnique?.(query)) as Row | null),
+    }),
+  });
+  return client;
+}
+
+/**
+ * The real LmsModule with its real guards; only the database and the sign-in are
+ * replaced. No role row and no role is injected.
+ */
 export async function bootLmsRoutes(
   prisma: object,
   person: Signed,
+  labels: Row[] = [],
 ): Promise<INestApplication> {
   const signIn: CanActivate = {
     canActivate: (context: ExecutionContext) => {
       const req = context.switchToHttp().getRequest<Record<string, unknown>>();
       req.user = { tenant_id: TENANT, ...person };
-      req.tenantId = TENANT;
-      req.authorizedRoleRows = [{ role: 'admin', organization_id: null }];
       return true;
     },
   };
@@ -261,13 +314,11 @@ export async function bootLmsRoutes(
     ],
   })
     .overrideProvider(PrismaService)
-    .useValue(prisma)
+    .useValue(withPrincipalReads(prisma, labels))
     .overrideProvider(SupabaseService)
     .useValue({})
     .overrideGuard(SupabaseGuard)
     .useValue(signIn)
-    .overrideGuard(RolesGuard)
-    .useValue({ canActivate: () => true })
     .compile();
   const app = moduleRef.createNestApplication({ logger: false });
   app.useGlobalPipes(

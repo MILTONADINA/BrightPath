@@ -11,13 +11,13 @@
     "docs/security/inventories/portal-release-calls.allow.json"
   ],
   "enabled_requirement_count": 55,
-  "catalogue_entry_count": 205,
+  "catalogue_entry_count": 221,
   "counts": {
     "OK": 109,
-    "UNCATALOGUED": 4504,
+    "UNCATALOGUED": 4506,
     "NOT-ENABLED": 621
   },
-  "failures": 5125,
+  "failures": 5127,
   "screens": [
     {
       "route": "/teacher/home",
@@ -292,7 +292,7 @@
         "BP-SESSION-REVOKE-001"
       ],
       "reason": "List A rows 9,13,14: administrator staff grant management and staff exit.",
-      "call_sites": 18
+      "call_sites": 19
     },
     {
       "route": "/principal/access/grants",
@@ -36306,14 +36306,56 @@
       "requirement_id": null,
       "enabled_in_profile": false,
       "verdict": "UNCATALOGUED",
-      "location": "apps/portal/src/components/admin/EditUserRoleDialog.tsx:66",
+      "location": "apps/portal/src/components/admin/EditUserRoleDialog.tsx:73",
       "column": 44,
       "source_path": "/user-roles/{*}/account",
       "expression": "backendApi.put(`/user-roles/${user.id}/account`, {",
       "import_chain": [
         "apps/portal/src/routes/admin.routes.tsx:35",
         "apps/portal/src/pages/admin/UsersRoles.tsx:41",
-        "apps/portal/src/components/admin/EditUserRoleDialog.tsx:38"
+        "apps/portal/src/components/admin/EditUserRoleDialog.tsx:45"
+      ],
+      "allowlist_reason": null
+    },
+    {
+      "screen": "UsersRoles",
+      "route": "/admin/users-roles",
+      "operation": "UserRolesController_listAssignableRoles",
+      "binding": "GET /api/v1/user-roles/all",
+      "catalogue_id": null,
+      "requirement_id": null,
+      "enabled_in_profile": false,
+      "verdict": "UNCATALOGUED",
+      "location": "apps/portal/src/components/admin/useEditUserRoleTicks.ts:25",
+      "column": 30,
+      "source_path": "/user-roles/{*}",
+      "expression": "backendApi.get(`/user-roles/${user?.id}`)",
+      "import_chain": [
+        "apps/portal/src/routes/admin.routes.tsx:35",
+        "apps/portal/src/pages/admin/UsersRoles.tsx:41",
+        "apps/portal/src/components/admin/EditUserRoleDialog.tsx:45",
+        "apps/portal/src/components/admin/useEditUserRoleTicks.ts:14"
+      ],
+      "allowlist_reason": null
+    },
+    {
+      "screen": "UsersRoles",
+      "route": "/admin/users-roles",
+      "operation": "UserRolesController_listRoles",
+      "binding": "GET /api/v1/user-roles/:id",
+      "catalogue_id": null,
+      "requirement_id": null,
+      "enabled_in_profile": false,
+      "verdict": "UNCATALOGUED",
+      "location": "apps/portal/src/components/admin/useEditUserRoleTicks.ts:25",
+      "column": 30,
+      "source_path": "/user-roles/{*}",
+      "expression": "backendApi.get(`/user-roles/${user?.id}`)",
+      "import_chain": [
+        "apps/portal/src/routes/admin.routes.tsx:35",
+        "apps/portal/src/pages/admin/UsersRoles.tsx:41",
+        "apps/portal/src/components/admin/EditUserRoleDialog.tsx:45",
+        "apps/portal/src/components/admin/useEditUserRoleTicks.ts:14"
       ],
       "allowlist_reason": null
     },
@@ -66996,8 +67038,7 @@
       "expression": "http.get(CAPABILITY_PROJECTION_PATH, {",
       "import_chain": [
         "apps/portal/src/routes/shared.routes.imports.ts:73",
-        "apps/portal/src/pages/grades/GradeEntry.tsx:41",
-        "apps/portal/src/components/navigation/capability-projection/useCapabilityProjection.ts:96",
+        "apps/portal/src/pages/grades/GradeEntry.tsx:42",
         "apps/portal/src/components/navigation/capability-projection/useCapabilityProjection.ts:56",
         "apps/portal/src/components/navigation/capability-projection/capabilityProjectionClient.ts:73"
       ],
@@ -67018,8 +67059,7 @@
       "expression": "fetcher()",
       "import_chain": [
         "apps/portal/src/routes/shared.routes.imports.ts:73",
-        "apps/portal/src/pages/grades/GradeEntry.tsx:41",
-        "apps/portal/src/components/navigation/capability-projection/useCapabilityProjection.ts:96",
+        "apps/portal/src/pages/grades/GradeEntry.tsx:42",
         "apps/portal/src/components/navigation/capability-projection/useCapabilityProjection.ts:56",
         "apps/portal/src/components/navigation/capability-projection/capabilityProjectionStore.ts:99"
       ],
@@ -67040,8 +67080,7 @@
       "expression": "backendApi.get(url, config)",
       "import_chain": [
         "apps/portal/src/routes/shared.routes.imports.ts:73",
-        "apps/portal/src/pages/grades/GradeEntry.tsx:41",
-        "apps/portal/src/components/navigation/capability-projection/useCapabilityProjection.ts:96",
+        "apps/portal/src/pages/grades/GradeEntry.tsx:42",
         "apps/portal/src/components/navigation/capability-projection/useCapabilityProjection.ts:56",
         "apps/portal/src/components/navigation/capability-projection/useCapabilityProjection.ts:47"
       ],
@@ -67062,7 +67101,7 @@
       "expression": "backendApi.put<GradeVersionView>(",
       "import_chain": [
         "apps/portal/src/routes/shared.routes.imports.ts:73",
-        "apps/portal/src/pages/grades/GradeEntry.tsx:41",
+        "apps/portal/src/pages/grades/GradeEntry.tsx:42",
         "apps/portal/src/components/grades/lifecycle-entry/GradeLifecycleEntry.tsx:43",
         "apps/portal/src/components/grades/lifecycle-entry/use-grade-draft-cells.ts:76",
         "apps/portal/src/lib/api/academic-publication/grade-drafts.ts:159"
@@ -67084,7 +67123,7 @@
       "expression": "backendApi.post<GradeIntentVersions>(",
       "import_chain": [
         "apps/portal/src/routes/shared.routes.imports.ts:73",
-        "apps/portal/src/pages/grades/GradeEntry.tsx:41",
+        "apps/portal/src/pages/grades/GradeEntry.tsx:42",
         "apps/portal/src/components/grades/lifecycle-entry/GradeLifecycleEntry.tsx:43",
         "apps/portal/src/components/grades/lifecycle-entry/use-grade-submission.ts:39",
         "apps/portal/src/lib/api/academic-publication/grade-drafts.ts:176"
@@ -67106,7 +67145,7 @@
       "expression": "backendApi.post<BulkDraftPreview>(",
       "import_chain": [
         "apps/portal/src/routes/shared.routes.imports.ts:73",
-        "apps/portal/src/pages/grades/GradeEntry.tsx:41",
+        "apps/portal/src/pages/grades/GradeEntry.tsx:42",
         "apps/portal/src/components/grades/lifecycle-entry/GradeLifecycleEntry.tsx:43",
         "apps/portal/src/components/grades/lifecycle-entry/BulkDraftPanel.tsx:46",
         "apps/portal/src/lib/api/academic-publication/grade-drafts.ts:192"
@@ -67128,7 +67167,7 @@
       "expression": "backendApi.post<GradeIntentVersions>(",
       "import_chain": [
         "apps/portal/src/routes/shared.routes.imports.ts:73",
-        "apps/portal/src/pages/grades/GradeEntry.tsx:41",
+        "apps/portal/src/pages/grades/GradeEntry.tsx:42",
         "apps/portal/src/components/grades/lifecycle-entry/GradeLifecycleEntry.tsx:43",
         "apps/portal/src/components/grades/lifecycle-entry/BulkDraftPanel.tsx:46",
         "apps/portal/src/lib/api/academic-publication/grade-drafts.ts:204"
@@ -67150,7 +67189,7 @@
       "expression": "backendApi.get<GradeDraftCohort>(",
       "import_chain": [
         "apps/portal/src/routes/shared.routes.imports.ts:73",
-        "apps/portal/src/pages/grades/GradeEntry.tsx:41",
+        "apps/portal/src/pages/grades/GradeEntry.tsx:42",
         "apps/portal/src/lib/api/academic-publication/grade-drafts.ts:246"
       ],
       "allowlist_reason": null
@@ -67170,8 +67209,8 @@
       "expression": "backendApi.get<{ items: DraftAssessment[]; next_cursor: string | null }>(",
       "import_chain": [
         "apps/portal/src/routes/shared.routes.imports.ts:73",
-        "apps/portal/src/pages/grades/GradeEntry.tsx:41",
-        "apps/portal/src/components/grades/lifecycle-entry/DraftAssessmentList.tsx:17",
+        "apps/portal/src/pages/grades/GradeEntry.tsx:42",
+        "apps/portal/src/components/grades/lifecycle-entry/DraftAssessmentList.tsx:32",
         "apps/portal/src/lib/api/academic-publication/grade-drafts.ts:265"
       ],
       "allowlist_reason": null

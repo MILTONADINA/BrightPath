@@ -640,7 +640,23 @@
           "algorithm": null,
           "count": 1,
           "lines": [
-            151
+            160
+          ]
+        }
+      ],
+      "key_sources": []
+    },
+    {
+      "file": "backend/src/alumni/alumni-domain-error.helper.ts",
+      "surface": "backend",
+      "uses": [
+        {
+          "category": "hash",
+          "operation": "createHash",
+          "algorithm": "SHA256",
+          "count": 1,
+          "lines": [
+            39
           ]
         }
       ],
@@ -729,23 +745,7 @@
           "algorithm": "SHA256",
           "count": 1,
           "lines": [
-            177
-          ]
-        }
-      ],
-      "key_sources": []
-    },
-    {
-      "file": "backend/src/alumni/alumni-onboarding-events-contribution.helper.ts",
-      "surface": "backend",
-      "uses": [
-        {
-          "category": "hash",
-          "operation": "createHash",
-          "algorithm": "SHA256",
-          "count": 1,
-          "lines": [
-            113
+            180
           ]
         }
       ],
@@ -1821,7 +1821,7 @@
           "algorithm": null,
           "count": 1,
           "lines": [
-            102
+            127
           ]
         }
       ],
@@ -2392,7 +2392,7 @@
           "algorithm": null,
           "count": 1,
           "lines": [
-            154
+            179
           ]
         }
       ],
@@ -3783,8 +3783,8 @@
           "algorithm": "AES-256-GCM",
           "count": 2,
           "lines": [
-            53,
-            80
+            54,
+            82
           ]
         },
         {
@@ -3793,7 +3793,7 @@
           "algorithm": "SHA256",
           "count": 1,
           "lines": [
-            38
+            39
           ]
         },
         {
@@ -3802,7 +3802,7 @@
           "algorithm": null,
           "count": 1,
           "lines": [
-            52
+            53
           ]
         }
       ],
@@ -4645,7 +4645,7 @@
           "algorithm": "SHA256",
           "count": 1,
           "lines": [
-            13
+            39
           ]
         },
         {
@@ -4654,8 +4654,8 @@
           "algorithm": null,
           "count": 2,
           "lines": [
-            35,
-            55
+            61,
+            78
           ]
         }
       ],

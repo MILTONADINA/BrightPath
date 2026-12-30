@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { livePlatformRoleGrants } from '../auth/role-grants/role-grant.resolver';
+import { holdsLivePlatformOperator } from '../auth/role-grants/role-grant.resolver';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
 import { PrismaService } from '../prisma/prisma.service';
@@ -36,7 +36,8 @@ export class DenyAllPriceListAuthority implements PriceListAuthorityPort {
 
 /**
  * INV-AUTHZ-044: a LIVE platform-operator grant in the grant store, read on
- * every request. A role label alone never admits.
+ * every request. A role label alone never admits, nor does a grant held by an
+ * account with a tenant (INV-AUTHZ-355).
  */
 @Injectable()
 export class OperatorGrantPriceListAuthority implements PriceListAuthorityPort {
@@ -46,10 +47,7 @@ export class OperatorGrantPriceListAuthority implements PriceListAuthorityPort {
     actorId: string,
     capability: PriceListCapability,
   ): Promise<void> {
-    const grants = await livePlatformRoleGrants(this.prisma, {
-      principalId: actorId,
-      now: new Date(),
-    });
-    if (grants.length === 0) throw refused(capability);
+    if (!(await holdsLivePlatformOperator(this.prisma, actorId, new Date())))
+      throw refused(capability);
   }
 }

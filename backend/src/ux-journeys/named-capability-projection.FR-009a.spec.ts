@@ -141,9 +141,7 @@ function database(grants: Row[], acting = SCHOOL) {
         role: 'teacher',
       },
     ]),
-    tenants: table([
-      { id: TENANT, status: 'active', is_active: true },
-    ]),
+    tenants: table([{ id: TENANT, status: 'active', is_active: true }]),
     tenant_security_settings: table(),
     public_users: table(),
     user_sessions: table(),

@@ -11,6 +11,7 @@ import {
   structureRow,
   TENANT,
   withSchoolAndVariant,
+  pinToday,
 } from './locale-policy-fixtures.spec-helper';
 import { LocalePolicyLevelStructureService } from './locale-policy-level-structure.service';
 
@@ -19,6 +20,8 @@ import { LocalePolicyLevelStructureService } from './locale-policy-level-structu
  * its audit fact on the same transaction client as the effect, with opaque
  * identifiers only.
  */
+pinToday();
+
 describe('FR-004 atomic, identifier-only audit', () => {
   it('names every audit event the spec requires', () => {
     for (const event of [

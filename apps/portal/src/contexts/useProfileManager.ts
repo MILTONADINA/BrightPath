@@ -4,10 +4,7 @@ import { prodConsole } from "@/lib/production-logger";
 import { clearRolesCache, fetchRolesWithRetry } from "./useProfileManager.roles";
 import { signOutUser } from "./auth-helpers";
 import type { Profile, UserRole } from "./auth-types";
-import {
-  fetchProfileForUser,
-  ProfileIdentityMismatchError,
-} from "./profile-request";
+import { fetchProfileForUser } from "./profile-request";
 
 interface ProfileManagerCallbacks {
   user: User | null;
@@ -77,7 +74,6 @@ async function fetchProfileWithRetry(
  * Hook that provides the fetchUserData callback for loading profile + roles.
  */
 export function useProfileManager({
-  user,
   setProfile,
   setRoles,
   setGrantSchools,
@@ -86,15 +82,9 @@ export function useProfileManager({
   setIsLoading,
   navigate,
 }: ProfileManagerCallbacks) {
-  // Keep the latest `user` in a ref so fetchUserData can read user_metadata
-  // fallbacks WITHOUT listing `user` in its deps. Depending on `user` made
-  // fetchUserData a brand-new function on every auth-state change; because
-  // useSessionManager's effect depends on fetchUserData AND calls setUser, that
-  // produced an infinite re-subscribe/re-fetch loop (thousands of
-  // /users/me/profile requests → ERR_INSUFFICIENT_RESOURCES, dashboard stuck
-  // on "Loading…"). Reading from a ref makes fetchUserData stable.
-  const userRef = useRef(user);
-  userRef.current = user;
+  // `user` is deliberately not a dependency of fetchUserData: depending on it
+  // made a new function on every auth-state change, and useSessionManager's
+  // effect then re-subscribed and re-fetched without end.
   const requestGenerationRef = useRef(0);
 
   const invalidateUserDataRequests = useCallback(() => {
@@ -104,7 +94,7 @@ export function useProfileManager({
   const fetchUserData = useCallback(
     async (
       userId: string,
-      userEmail?: string,
+      _userEmail?: string,
       accessToken?: string,
       options: UserDataLoadOptions = {},
     ): Promise<UserDataLoadResult | undefined> => {
@@ -134,31 +124,10 @@ export function useProfileManager({
         let nextProfile: Profile | null = null;
 
         if (profileError) {
-          const isNotFound = (profileError as unknown as { response?: { status?: number } })?.response?.status === 404;
-          if (!isNotFound) {
-            prodConsole.error("Failed to fetch user profile:", profileError.message);
-          }
-          const activeUser =
-            userRef.current?.id === userId ? userRef.current : null;
-          if (activeUser && !(profileError instanceof ProfileIdentityMismatchError)) {
-            prodConsole.warn('[AuthContext] No profile found in DB for user:', userId);
-            const metaTenantId = activeUser.user_metadata?.tenant_id || null;
-            const metaSchoolId = activeUser.user_metadata?.school_id || null;
-            nextProfile = {
-              id: userId,
-              tenant_id: metaTenantId,
-              school_id: metaSchoolId,
-              full_name: activeUser.user_metadata?.full_name || activeUser.email?.split('@')[0] || 'User',
-              email: userEmail || activeUser.email || '',
-              phone: '',
-              gender: '',
-              avatar_url: '',
-              status: 'active',
-              archived_at: null,
-              created_at: new Date().toISOString(),
-              onboarding_complete: false,
-            } as Profile;
-          }
+          // features/feature-21 OP-4: a failed read (a release refusal too) is
+          // unavailable, never "no profile". Publish none, and build none from
+          // user metadata, which the user can write.
+          prodConsole.error("Failed to fetch user profile:", profileError.message);
         } else if (profileData) {
           // Check user status - prevent suspended/archived users from accessing
           if (profileData.status === "suspended" || profileData.status === "archived") {

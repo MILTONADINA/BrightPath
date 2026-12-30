@@ -25,6 +25,7 @@ import type { AuthenticatedRequest } from '../auth/authenticated-request.interfa
 import { AttendanceService } from './attendance.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
+import { AdmitsGuardian, readerOf } from '../auth/role-grants/guardian-route';
 import { ParentChildGuard } from '../common/guards/parent-child.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { ATTENDANCE_WRITE_ROLES, capturePrincipal } from './attendance-access';
@@ -52,8 +53,6 @@ import { JOURNEY_ATTENDANCE_001 } from '../common/guards/release-journey.registr
 export class AttendanceController {
   constructor(private readonly attendanceService: AttendanceService) {}
 
-  // ============ QUERIES ============
-
   @Get('records')
   @Roles(...ATTENDANCE_WRITE_ROLES)
   @ApiOperation({ summary: 'List attendance records with optional filters' })
@@ -74,6 +73,7 @@ export class AttendanceController {
   }
 
   @Get('student/:studentId/records')
+  @AdmitsGuardian()
   @Roles(...ATTENDANCE_WRITE_ROLES, UserRole.PARENT, UserRole.STUDENT)
   @UseGuards(ParentChildGuard)
   @ApiStudentAttendanceRecords()
@@ -89,7 +89,7 @@ export class AttendanceController {
       query.toDate ? new Date(query.toDate) : undefined,
       query.page ?? 1,
       query.limit ?? 25,
-      req.authorizedRoles ?? req.userRoles ?? [],
+      ...readerOf(req),
     );
   }
 

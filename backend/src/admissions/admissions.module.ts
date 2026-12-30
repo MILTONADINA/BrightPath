@@ -15,6 +15,8 @@ import { AdmissionsWithdrawalModule } from './admissions-withdrawal.module';
  * AdmissionsApplicationReadModule. The FR-021 notice relay cron is
  * AdmissionsOutboxRelayModule. Evidence response items in private file custody
  * (FR-002, BP-APPLICATION-EVIDENCE-REQUEST-001) are AdmissionsEvidenceItemModule.
+ * The internal policy publishers (FR-022..FR-024) are
+ * AdmissionsPolicyPublicationModule, connected through WaveJWiringModule.
  */
 @Module({
   imports: [

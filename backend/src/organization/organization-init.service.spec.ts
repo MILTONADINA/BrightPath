@@ -1,3 +1,4 @@
+import { lockingTx } from '../auth/role-grants/platform-account-lock.spec-helper';
 import { Test, TestingModule } from '@nestjs/testing';
 import { ForbiddenException } from '@nestjs/common';
 import { OrganizationInitService } from './organization-init.service';
@@ -32,8 +33,14 @@ describe('OrganizationInitService — /organization/initialize authorization', (
       create: jest.Mock;
     };
     tenants: { update: jest.Mock };
-    profiles: { upsert: jest.Mock; findUnique: jest.Mock };
+    profiles: {
+      upsert: jest.Mock;
+      findUnique: jest.Mock;
+      findFirst: jest.Mock;
+    };
+    public_users: { findFirst: jest.Mock; createMany: jest.Mock };
     onboarding_state: { findFirst: jest.Mock; create: jest.Mock };
+    access_grants: { findMany: jest.Mock };
     $queryRaw: jest.Mock;
     $executeRaw: jest.Mock;
     $transaction: jest.Mock;
@@ -48,6 +55,7 @@ describe('OrganizationInitService — /organization/initialize authorization', (
 
   beforeEach(async () => {
     prisma = {
+      access_grants: { findMany: jest.fn(() => Promise.resolve([])) },
       country_presets: {
         findUnique: jest.fn().mockResolvedValue({
           id: 'KE',
@@ -74,7 +82,10 @@ describe('OrganizationInitService — /organization/initialize authorization', (
       profiles: {
         upsert: jest.fn(),
         findUnique: jest.fn().mockResolvedValue({ tenant_id: null }),
+        findFirst: jest.fn(),
       },
+      // FR-075: the founder's actor row, read before it is written.
+      public_users: { findFirst: jest.fn(), createMany: jest.fn() },
       onboarding_state: {
         findFirst: jest.fn().mockResolvedValue(null),
         create: jest.fn().mockResolvedValue({ id: 'onb-1' }),
@@ -85,7 +96,9 @@ describe('OrganizationInitService — /organization/initialize authorization', (
           { tenant_id: 'tenant-new', organization_id: 'org-new' },
         ]),
       $executeRaw: jest.fn().mockResolvedValue(1),
-      $transaction: jest.fn((cb: (tx: unknown) => unknown) => cb(prisma)),
+      $transaction: jest.fn((cb: (tx: unknown) => unknown) =>
+        cb(lockingTx(prisma)),
+      ),
     };
 
     const module: TestingModule = await Test.createTestingModule({

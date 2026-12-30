@@ -1,0 +1,196 @@
+{
+  "verdict": "DONE",
+  "verdict_scope": "Both mediums and the high finding are closed, as are F4, F6, F8 and F9. F5 and F7 (low) are LEFT because they need files outside the lane; by the repair rules an open finding makes the re-verify FIX, so they are stated here rather than counted as closed. Nothing is admitted, enabled or activated.",
+  "base": "c8876713a4b1fb7304e3523d53a55ff735093066",
+  "branch": "feature/cloud-erasure-legal-hold-fix1-20261222",
+  "findings": [
+    {
+      "id": "F1",
+      "severity": "high",
+      "status": "closed",
+      "test": "backend/src/gdpr/gdpr-erasure-legal-hold.repo-contract.test.ts 'FR-013 (database): a hold at a school reached only by a canonical grant refuses' (grant written by the production writeRoleGrant, no user_roles row at that school); also '... a scheduled canonical grant counts ...', '... a tenant-scope grant is held by a hold at any school', '... a revoked grant, an ended status, another tenant or another person adds no school'; unit 'AC1 honours the hold of another school where the person has a canonical grant' and '... a grant of tenant scope'",
+      "failing_line": "Expected: {\"body\": ObjectContaining {\"code\": \"RIGHTS.ERASURE.LEGAL_HOLD\"}, \"status\": 409} Received: \"ERASURE ADMITTED\" (3 database tests, on this head before the repair)",
+      "passing_line": "Tests: 37 passed, 37 total (jest repo-contract, src/gdpr and legal-holds)",
+      "commit": "aa158ae8 (red), f2bd9061 (fix)",
+      "why_left": ""
+    },
+    {
+      "id": "F2",
+      "severity": "medium",
+      "status": "closed",
+      "test": "backend/src/gdpr/gdpr-erasure-legal-hold.spec.ts 'AC1 honours a hold on the user id when the case names the learner record'",
+      "failing_line": "guard line removed (subjectUserId from subjectRefs): Received: \"ERASURE ADMITTED\"; Tests: 1 failed, 28 passed, 29 total",
+      "passing_line": "line restored: Tests: 31 passed, 31 total",
+      "commit": "f2bd9061",
+      "why_left": ""
+    },
+    {
+      "id": "F3",
+      "severity": "medium",
+      "status": "closed",
+      "test": "gdpr-erasure-legal-hold.spec.ts 'AC1 honours the hold of another school where the person has the approved case itself' and '... has their profile'",
+      "failing_line": "`approved,` removed, and separately the profile spread removed: each Received: \"ERASURE ADMITTED\"; Tests: 1 failed, 28 passed, 29 total",
+      "passing_line": "lines restored: Tests: 31 passed, 31 total",
+      "commit": "f2bd9061",
+      "why_left": ""
+    },
+    {
+      "id": "F4",
+      "severity": "low",
+      "status": "closed",
+      "test": "gdpr-erasure-legal-hold.spec.ts 'AC3 reads no %s row of another tenant' (learner, staff, guardian, role, profile, clinic-visit)",
+      "failing_line": "tenant_id removed from each of the six reads in turn: the matching test fails ('Received promise rejected instead of resolved'); Tests: 1 failed per mutant",
+      "passing_line": "predicates restored: Tests: 31 passed, 31 total",
+      "commit": "f2bd9061",
+      "why_left": ""
+    },
+    {
+      "id": "F5",
+      "severity": "low",
+      "status": "left",
+      "test": "",
+      "failing_line": "",
+      "passing_line": "",
+      "commit": "",
+      "why_left": "The envelope takes message_key, retryability and client_transition only from the registry under backend/src/common/errors/**, which is outside the lane (error-envelope.helper.ts answers an unregistered code with retryability 'never'). See owner_must_add 1."
+    },
+    {
+      "id": "F6",
+      "severity": "low",
+      "status": "closed",
+      "test": "gdpr-erasure-legal-hold.repo-contract.test.ts 'FR-013 (database): the erasure still holds a SHARE lock on the register when it records completion'; unit 'locks the register against new holds before reading it' and 'AC4 refuses as unreadable, reading nothing, when the register cannot be locked'",
+      "failing_line": "Expected value: \"ShareLock\" Received array: [\"AccessShareLock\"]; unit: Expected 503 RIGHTS.ERASURE.LEGAL_HOLD_UNREADABLE, Received: \"ERASURE ADMITTED\"",
+      "passing_line": "Tests: 37 passed, 37 total (database); Tests: 31 passed, 31 total (unit)",
+      "commit": "7bd6ca1a (red), 3eb148f7 (fix), 913dfd16 (same lock issued through $queryRaw)",
+      "why_left": "Closed by lock mode, not by two concurrent sessions: the PGlite fixture has one connection. The database test reads pg_locks from a trigger on the completion write; that SHARE blocks an insert is PostgreSQL's lock table, not something tested here."
+    },
+    {
+      "id": "F7",
+      "severity": "low",
+      "status": "left",
+      "test": "",
+      "failing_line": "",
+      "passing_line": "",
+      "commit": "",
+      "why_left": "backend/src/privacy-rights/rights-case-legal-hold.helper.ts is outside the lane and does not exist on this head (it is on origin/dev only). Narrowing the execution check to match it would let held people be erased, so the gdpr side is unchanged. See owner_must_add 2."
+    },
+    {
+      "id": "F8",
+      "severity": "low",
+      "status": "closed",
+      "test": "Source check, no runtime test: git grep -n -E \" as (Row|unknown|string|any|never)|eslint-disable|ts-ignore\" on gdpr-erasure-legal-hold.spec.ts",
+      "failing_line": "at c8876713a: 11 matching lines, first 'spec.ts:41: ... return (cond as Row[]).some(...)'",
+      "passing_line": "at head: no match; tsc --noEmit exit 0",
+      "commit": "f2bd9061",
+      "why_left": "The five prisma-scan-allow-unbounded annotations in the guard stay: capping an identity read could omit the school or id a hold names and erase a held person. No new annotation was added. The other fact recorded in the finding (nothing weakened or lowered) needs no change."
+    },
+    {
+      "id": "F9",
+      "severity": "low",
+      "status": "closed",
+      "test": "backend/src/gdpr/gdpr-subject-organization.guard.spec.ts 'denies a school-A principal a subject holding a canonical grant at school B' / 'of tenant scope' and 'admits on a covered canonical grant only what the other records admit'; repo-contract 'ADR-006 (database): a canonical grant at another school puts the person out of a school administrator reach'",
+      "failing_line": "Received promise resolved instead of rejected (2 unit, 1 database, before the repair)",
+      "passing_line": "Tests: 37 passed, 37 total (database); guard spec 8 of 8",
+      "commit": "2c525a37 (red), 28769acd (fix)",
+      "why_left": ""
+    }
+  ],
+  "spec_map": [
+    {
+      "criterion": "AC1: a held person's erasure is refused, including when the held school is reached only by a canonical grant",
+      "clause": "features/feature-83-security-privacy-telemetry.md FR-013 'A legal hold wins over erasure'",
+      "test": "gdpr-erasure-legal-hold.repo-contract.test.ts canonical-grant tests (F1)",
+      "red": "Received: \"ERASURE ADMITTED\"",
+      "green": "database 37 of 37",
+      "code": "backend/src/gdpr/gdpr-canonical-membership.helper.ts:23; backend/src/gdpr/gdpr-erasure-case.guard.ts:170"
+    },
+    {
+      "criterion": "No hold is recorded between the read and the commit",
+      "clause": "FR-013, 'no hold can be recorded between that read and the commit'",
+      "test": "'FR-013 (database): the erasure still holds a SHARE lock ...'",
+      "red": "Received array: [\"AccessShareLock\"]",
+      "green": "database 37 of 37",
+      "code": "backend/src/platform/tenant-lifecycle/legal-holds/privacy-register-legal-holds.ts:36"
+    },
+    {
+      "criterion": "A school-scoped caller cannot act on a person holding a canonical grant outside their scope",
+      "clause": "FR-013, 'Canonical grants bind a school-scoped caller' (ADR-006)",
+      "test": "gdpr-subject-organization.guard.spec.ts and 'ADR-006 (database): ...' (F9)",
+      "red": "Received promise resolved instead of rejected",
+      "green": "guard spec 8 of 8; database 37 of 37",
+      "code": "backend/src/gdpr/gdpr-subject-organization.guard.ts:95"
+    }
+  ],
+  "mutation_proofs": "Each line was removed in turn, the named test failed, and the file was restored byte for byte: user-id ref, case school, profile school, six identity-read tenant predicates, grant schools not added, tenant-scope grant ignored, grant principal / tenant / status / revocation predicates, grants dropped from the authority guard, register lock removed.",
+  "design_choices": [
+    {
+      "choice": "The grant set is exactly the set the erasure ends: status ACTIVE and no revocation row. Scheduled grants, and grants past effective_to that are still ACTIVE, count. Revoked grants do not.",
+      "reason": "One SQL predicate (endableGrants) now serves the cascade and both guards, so they cannot drift."
+    },
+    {
+      "choice": "In the school-authority guard a grant can only refuse, never admit a subject the other records would refuse.",
+      "reason": "The repair must not widen any caller's reach. A person with only canonical grants and no profile, role, learner or staff row is still refused to a school-scoped caller."
+    },
+    {
+      "choice": "The register is locked with LOCK TABLE ... IN SHARE MODE, not an advisory lock.",
+      "reason": "It binds any writer, including a direct insert, with no cooperation from a writer that does not exist yet. Cost: a hold insert or release in any tenant waits while an erasure is in flight, and an erasure that cannot get the lock before the transaction times out answers 503."
+    },
+    {
+      "choice": "The lock is sent through $queryRaw rather than $executeRaw.",
+      "reason": "It returns no rows either way. The existing gdpr-erasure.service.spec.ts pins the cascade's $executeRaw count (11) and positions; this leaves those expectations untouched."
+    },
+    {
+      "choice": "A failed lock is reported as RIGHTS.ERASURE.LEGAL_HOLD_UNREADABLE (503).",
+      "reason": "The register could not be checked; nothing is erased."
+    }
+  ],
+  "needs_decision": [],
+  "sweep": [
+    "backend/src/gdpr/gdpr-subject-organization.guard.ts: same defect, fixed (F9). Export, consent and erasure all go through this guard.",
+    "backend/src/gdpr/gdpr-erasure-subject.guard.ts:39: tenant membership reads user_roles and profiles only. A member known only by a canonical grant is refused as not found (fail closed, no hold or scope gap). Left.",
+    "backend/src/gdpr/gdpr-subject-organization.guard.ts: the 'User not found' test also ignores grants, so a canonical-only person with no other record is 404 even for a tenant-wide caller (fail closed). Left.",
+    "backend/src/gdpr/gdpr-self-erasure-case.helper.ts:67: picks the filing school from user_roles only, so a canonical-only parent or staff member's self case may be filed without a school. It erases nothing; the hold and authority checks read the grants at execution. Left."
+  ],
+  "changed_assertions": [
+    "No existing assertion changed.",
+    "Fixture only: backend/src/gdpr/gdpr-consent-memory.spec-helper.ts answers the canonical-grant read with no rows (SEC-089 failed with 'db.$queryRaw is not a function').",
+    "Fixture only: backend/src/gdpr/gdpr-subject-organization.guard.spec.ts subjectReader() gains the same empty $queryRaw.",
+    "Within this piece's own new specs: casts replaced by type guards (F8); tests only added."
+  ],
+  "final_runs": [
+    "jest src/gdpr src/platform/tenant-lifecycle/legal-holds src/common/errors: Test Suites: 32 passed, 32 total; Tests: 337 passed, 337 total",
+    "jest -c jest.repo-contract.config.js src/gdpr src/platform/tenant-lifecycle/legal-holds: Test Suites: 5 passed, 5 total; Tests: 37 passed, 37 total (PGlite with the replayed migrations, not PostgreSQL)",
+    "tsc --noEmit --incremental false: exit 0",
+    "eslint on each changed backend file: no diagnostics (one synckit Node warning); prettier --check on the lane: clean",
+    "PASS: unbounded queries, capped-result completeness, unbounded materialization, spec traceability, guard preservation, skip ratchet, wire contract, applied-schema deps, behavioural proofs, cross-surface source proofs, masterpiece lifecycle tests (34 of 34); tenancy invariants completed with 114 current / 114 recorded identities"
+  ],
+  "test_harness_notes": [
+    "At f2bd9061 the database spec failed its AC4 and FR-015 tests: PGlite's socket server desynchronises the single pooled connection after a failed extended-protocol statement. From 3eb148f7 the statement that fails when the table is renamed is the LOCK, sent without bind values, and the spec passed on every later run. No expectation or settle() bound was changed.",
+    "Consequence: the database AC4 test now exercises a failed LOCK, not a failed read. Both reach the same catch. The failed read on its own is still covered by the unit spec 'AC4 refuses, with its own code and no database text in the log ...'.",
+    "Intermediate commits 3eb148f7 and 28769acd leave one existing test red (the pinned $executeRaw count) until 913dfd16. Verify the branch head."
+  ],
+  "owner_must_add": [
+    "1 (F5): backend/src/common/errors/error-codes.ts: add RIGHTS_ERASURE_LEGAL_HOLD = 'RIGHTS.ERASURE.LEGAL_HOLD' and RIGHTS_ERASURE_LEGAL_HOLD_UNREADABLE = 'RIGHTS.ERASURE.LEGAL_HOLD_UNREADABLE' beside line 1029, and ERROR_STATUS_MAP rows 409 and 503 beside line 2357; register both in the error-contract registry rows (503 with retryability 'with_backoff', client_transition 'retry_later'; 409 with retryability 'never'); then throw DomainException at backend/src/gdpr/gdpr-erasure-case.guard.ts:203-212.",
+    "2 (F7): on dev, backend/src/privacy-rights/rights-case-legal-hold.helper.ts registerHoldBasis: replace its subjectRefs() and single-school filter with the rule in assertNoErasureLegalHold (gdpr-erasure-case.guard.ts:122): add the user id and staff and guardian record ids, and take the case school plus the learner, staff, role, profile, clinic-visit and canonical-grant schools, any school for a tenant-wide role or grant. Export one resolver from the gdpr guard and call it from both, after this branch joins dev.",
+    "3 (F6): on the deployed database confirm the backend role may take the lock: SELECT has_table_privilege(current_user, 'public.privacy_legal_holds', 'UPDATE') (or DELETE or TRUNCATE). Without it every erasure answers 503. Only the test harness's copy of the service_role grant was checked.",
+    "4: a future writer of privacy_legal_holds must expect to wait for in-flight erasures, and should insert the hold before taking other row locks."
+  ],
+  "commits": [
+    "6f224a87 spec(feature-83): canonical grants and the register lock in the legal-hold rule",
+    "aa158ae8 test(gdpr): a hold at a school reached by a canonical grant must refuse (failing)",
+    "f2bd9061 fix(gdpr): count canonical grant schools in the erasure legal-hold check",
+    "7bd6ca1a test(gdpr): no hold may be recorded between the read and the erasure commit (failing)",
+    "3eb148f7 fix(gdpr): lock the legal-hold register until the erasure commits",
+    "2c525a37 test(gdpr): a canonical grant elsewhere must refuse a school-scoped caller (failing)",
+    "28769acd fix(gdpr): a canonical grant elsewhere refuses a school-scoped caller",
+    "913dfd16 fix(gdpr): take the register lock as a query so the cascade's statements are unchanged",
+    "plus the commit that adds this report"
+  ],
+  "not_done": [
+    "F5 and F7 (see findings and owner_must_add).",
+    "No real PostgreSQL run and no two-session race; database proofs ran on PGlite.",
+    "Not run: Docker or canonical backend verification (forbidden by the rules), the full backend test suite, the full scripts/ci-local-gates.sh, the Semgrep ratchet (semgrep not installed).",
+    "Not merged with or tested against origin/dev.",
+    "Holds kept by other modules are still not read (unchanged from the builder report)."
+  ]
+}

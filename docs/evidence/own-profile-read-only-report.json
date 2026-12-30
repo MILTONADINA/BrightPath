@@ -1,0 +1,28 @@
+{
+  "verdict": "BUILT",
+  "piece": "catalogue-owner pass 3: the own-profile read writes nothing",
+  "branch": "fix/own-profile-read-only-20261223",
+  "base": "origin/dev 897a851405, merged in (09bcd2ded4)",
+  "commits": ["3b242b3f36 spec", "3892e55ce4 failing tests", "637de20c64 code", "e89b162d2e portal type fix"],
+  "not_done_here": "No catalogue entry, no change to release-catalogue-unmapped.baseline or to the artifact test: both reads are still refused by a release runtime. Ledger BM-026: the release list, the register and the acceptance of the ADR-007 amendment are the owner's and block main.",
+  "who_relied_on_the_upsert": "Every app flow that creates a person already writes their row. The only reliers were the local first-operator CLI run by hand in dev (it refuses a principal with no row; it now writes it for a live provider subject) and a sign-up made directly at the provider (enable_signup is true in the local config), which now gets the named no-profile answer and goes to onboarding.",
+  "spec_map": [
+    {"criterion": "OP-1 and OP-2: no write; 404 NOT_FOUND without a row", "test": "backend/src/users/own-profile-read.effect-free.spec.ts", "red": "Expected: 404 / Received: 200", "green": "Tests: 7 passed, 7 total"},
+    {"criterion": "OP-3: each creating flow writes the row first", "test": "same file, five flow writers (guards: they passed before the change)", "green": "Tests: 7 passed, 7 total"},
+    {"criterion": "OP-3: the local first-operator ceremony writes the missing row", "test": "backend/src/cli/bootstrap-platform-operator.profile-row.spec.ts", "red": "Expected: 0 / Received: 1", "green": "Tests: 4 passed, 4 total"},
+    {"criterion": "OP-4: only the named answer is no profile", "test": "apps/portal/src/lib/auth/own-profile-no-profile.test.ts", "red": "6 failed | 8 passed (14)", "green": "14 passed (14)"}
+  ],
+  "changed_assertions": [
+    "backend/src/release-catalogue/catalogue-owner-boundaries.spec.ts: the one test that asserted the upsert now asserts no write and the no-profile answer (CTO ruling). The exclusion list is unchanged.",
+    "backend/src/users/users.service.spec.ts: the lazy-create test now asserts the refusal and no write; the test of the null-metadata arm of the removed create is deleted, since that code no longer exists.",
+    "backend/src/cli/bootstrap-platform-operator.cov.spec.ts: the fake client gained a provider-subject lookup that finds nobody; the same assertion now names that client instead of an empty object.",
+    "backend/src/auth/role-grants/role-grants.spec-helper.ts: an empty auth_users table added to the store double."
+  ],
+  "other_spec_runs": [
+    "users.service.spec.ts 40 passed; catalogue-owner-boundaries.spec.ts 19; catalogue-shell-own.http.spec.ts 1",
+    "bootstrap-platform-operator: BP-GRANT-BOOTSTRAP-001 8, cov 6, GRANT-REV-F6 16",
+    "portal: auth.test 28; principal-data-bounded 2; fr-018 7; us-42-3 14; BffAuthProvider.refresh 3; BP-ACCOUNT-MULTITENANT-001 5 and 2; useOnboardingStatus 10 and 7"
+  ],
+  "checks": "backend tsc --noEmit exit 0 (needs NODE_OPTIONS max-old-space-size=12288 on this Mac; it ran out of heap at the default and at 6656); portal typecheck ratchet PASS; eslint --max-warnings=0 on the changed files; unbounded-queries and god-files PASS",
+  "not_run": "Canonical battery and gatekeeper of /verify (owner order of 05:45: this spec's tests only; another verifier judges). No closure is claimed. No real database."
+}

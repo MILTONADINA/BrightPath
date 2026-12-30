@@ -35,10 +35,16 @@ import {
 import {
   LmsAssignmentModelCapabilityGuard,
   RequireLmsAssignmentModelCapability,
+  assignmentCapabilityDenied,
 } from './lms-assignment-model-capability.guard';
 import { LmsAssignmentPublishService } from './lms-assignment-publish.service';
 import { LmsAssignmentExtensionService } from './lms-assignment-extension.service';
 import { requireIdempotencyKey } from './lms-idempotency-header.helper';
+import {
+  AdmitsStaffByGrant,
+  reachRows,
+} from '../auth/role-grants/staff-grant-route';
+import { assignmentSchool } from '../auth/role-grants/staff-route-schools';
 
 /**
  * Staff operations of the LMS assignment model: publish and reasoned extension. Every route needs its exact capability (deny-by-default, OWNER-GRANT-001)
@@ -61,6 +67,7 @@ export class LmsAssignmentModelController {
     private readonly extensionService: LmsAssignmentExtensionService,
   ) {}
 
+  @AdmitsStaffByGrant(assignmentSchool, assignmentCapabilityDenied)
   @Post('assignments/:id/publish')
   @HttpCode(HttpStatus.OK)
   @RequireLmsAssignmentModelCapability(CAP.PUBLISH)
@@ -89,14 +96,10 @@ export class LmsAssignmentModelController {
     @Req() req: RoleScopedRequest,
   ) {
     requireIdempotencyKey(req.headers);
-    return this.publishService.publish(
-      req.user.sub,
-      id,
-      dto,
-      req.authorizedRoleRows ?? [],
-    );
+    return this.publishService.publish(req.user.sub, id, dto, reachRows(req));
   }
 
+  @AdmitsStaffByGrant(assignmentSchool, assignmentCapabilityDenied)
   @Post('assignments/:id/extensions')
   @HttpCode(HttpStatus.OK)
   @RequireLmsAssignmentModelCapability(CAP.EXTEND)
@@ -112,11 +115,6 @@ export class LmsAssignmentModelController {
     @Req() req: RoleScopedRequest,
   ): Promise<LmsAssignmentPublishViewDto> {
     requireIdempotencyKey(req.headers);
-    return this.extensionService.extend(
-      req.user.sub,
-      id,
-      dto,
-      req.authorizedRoleRows ?? [],
-    );
+    return this.extensionService.extend(req.user.sub, id, dto, reachRows(req));
   }
 }

@@ -170,12 +170,13 @@ describe('BP-GLOBAL-AC-008 FR-007 feature 19 keyboard operation and names', () =
     const reject = screen.getByRole('button', { name: 'Reject reversal rev-1' });
     const controls = [
       ...screen.getAllByRole('textbox'),
+      screen.getByRole('combobox', { name: /Payment to reverse/ }),
       screen.getByRole('button', { name: 'Request reversal' }),
       apply,
       reject,
     ];
     for (const control of controls) expect(control).toHaveAccessibleName();
-    expect(screen.getByRole('textbox', { name: /Settlement ID/ })).toBeInTheDocument();
+    expect(screen.queryByRole('textbox', { name: /Settlement/ })).toBeNull();
     expect(screen.getByRole('table', { name: 'Requested reversals' })).toBeInTheDocument();
     const seen = new Set<Element>();
     for (let i = 0; i < 14; i += 1) {

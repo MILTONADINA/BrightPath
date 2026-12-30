@@ -265,6 +265,11 @@ export const API_OPERATIONS = {
     path: '/api/v1/academic-publication/grades/appeals/{appealId}/resolution',
     tags: ['Academic Publication'],
   },
+  AcademicPublicationAwaitingController_list: {
+    method: 'GET',
+    path: '/api/v1/academic-publication/grades/awaiting-publication',
+    tags: ['Academic Publication'],
+  },
   AcademicPublicationBulkController_bulkMark: {
     method: 'POST',
     path: '/api/v1/academic-publication/attendance/sessions/{sessionId}/bulk-mark',
@@ -4015,6 +4020,21 @@ export const API_OPERATIONS = {
     path: '/api/v1/disciplinary/hearings/{id}/appeals',
     tags: ['Disciplinary'],
   },
+  ConductAuthorityController_issuePurpose: {
+    method: 'POST',
+    path: '/api/v1/disciplinary/conduct/purpose-grants',
+    tags: ['Disciplinary'],
+  },
+  ConductAuthorityController_renewPurpose: {
+    method: 'POST',
+    path: '/api/v1/disciplinary/conduct/purpose-grants/{id}/renewals',
+    tags: ['Disciplinary'],
+  },
+  ConductAuthorityController_withdrawPurpose: {
+    method: 'POST',
+    path: '/api/v1/disciplinary/conduct/purpose-grants/{id}/withdrawals',
+    tags: ['Disciplinary'],
+  },
   ConductCaseFactController_listFacts: {
     method: 'GET',
     path: '/api/v1/disciplinary/incidents/{id}/facts',
@@ -4133,6 +4153,21 @@ export const API_OPERATIONS = {
   ConductRetentionController_placeHold: {
     method: 'POST',
     path: '/api/v1/disciplinary/evidence/{id}/legal-holds',
+    tags: ['Disciplinary'],
+  },
+  ConductSafetyAssignmentController_appoint: {
+    method: 'POST',
+    path: '/api/v1/disciplinary/conduct/safety-assignments',
+    tags: ['Disciplinary'],
+  },
+  ConductSafetyAssignmentController_reinstate: {
+    method: 'POST',
+    path: '/api/v1/disciplinary/conduct/safety-assignments/{id}/reinstatements',
+    tags: ['Disciplinary'],
+  },
+  ConductSafetyAssignmentController_revoke: {
+    method: 'POST',
+    path: '/api/v1/disciplinary/conduct/safety-assignments/{id}/revocations',
     tags: ['Disciplinary'],
   },
   ConductWitnessStatementController_listWitnessStatements: {
@@ -4479,6 +4514,21 @@ export const API_OPERATIONS = {
     method: 'GET',
     path: '/api/v1/platform/tenants/{tenantId}/deletion-plans/{planId}',
     tags: ['Tenancy Lifecycle'],
+  },
+  DepartmentMembershipController_draft: {
+    method: 'POST',
+    path: '/api/v1/staffing/schools/{organizationId}/department-memberships/versions',
+    tags: ['Departments'],
+  },
+  DepartmentMembershipController_list: {
+    method: 'GET',
+    path: '/api/v1/staffing/schools/{organizationId}/department-memberships/versions',
+    tags: ['Departments'],
+  },
+  DepartmentMembershipController_publish: {
+    method: 'POST',
+    path: '/api/v1/staffing/schools/{organizationId}/department-memberships/versions/{versionId}/publication',
+    tags: ['Departments'],
   },
   DepartmentsController_create: {
     method: 'POST',
@@ -6995,6 +7045,16 @@ export const API_OPERATIONS = {
     path: '/api/v1/health/students/{studentId}/profile',
     tags: ['Health'],
   },
+  HireExistingMemberController_candidates: {
+    method: 'GET',
+    path: '/api/v1/schools/{organizationId}/staff-candidates',
+    tags: ['Staff'],
+  },
+  HireExistingMemberController_hire: {
+    method: 'POST',
+    path: '/api/v1/schools/{organizationId}/staff-records',
+    tags: ['Staff'],
+  },
   HodAnalyticsController_coursesDetailed: {
     method: 'GET',
     path: '/api/v1/hod/department/{id}/courses',
@@ -8044,6 +8104,31 @@ export const API_OPERATIONS = {
     method: 'POST',
     path: '/api/v1/schools/{organizationId}/learner-onboarding',
     tags: ['Enrolment'],
+  },
+  LearnerRecordController_draftAchievement: {
+    method: 'POST',
+    path: '/api/v1/learner-records/student-achievement/versions',
+    tags: ['Learner records'],
+  },
+  LearnerRecordController_draftCertificate: {
+    method: 'POST',
+    path: '/api/v1/learner-records/student-certificate/versions',
+    tags: ['Learner records'],
+  },
+  LearnerRecordController_draftMembership: {
+    method: 'POST',
+    path: '/api/v1/learner-records/sports-team-membership/versions',
+    tags: ['Learner records'],
+  },
+  LearnerRecordController_list: {
+    method: 'GET',
+    path: '/api/v1/learner-records/{family}/versions',
+    tags: ['Learner records'],
+  },
+  LearnerRecordController_publish: {
+    method: 'POST',
+    path: '/api/v1/learner-records/{family}/versions/{versionId}/publication',
+    tags: ['Learner records'],
   },
   LearnerRelationshipsController_establish: {
     method: 'POST',
@@ -9385,6 +9470,26 @@ export const API_OPERATIONS = {
     path: '/api/v1/academic/subject-versions/in-force',
     tags: ['Locale Policy'],
   },
+  LocalePolicyVariantLifecycleController_draft: {
+    method: 'POST',
+    path: '/api/v1/platform/institution-schema-variants/drafts',
+    tags: ['Locale Policy'],
+  },
+  LocalePolicyVariantLifecycleController_drafts: {
+    method: 'GET',
+    path: '/api/v1/platform/institution-schema-variants/drafts',
+    tags: ['Locale Policy'],
+  },
+  LocalePolicyVariantLifecycleController_publish: {
+    method: 'POST',
+    path: '/api/v1/platform/institution-schema-variants/drafts/{id}/publish',
+    tags: ['Locale Policy'],
+  },
+  LocalePolicyVariantLifecycleController_published: {
+    method: 'GET',
+    path: '/api/v1/platform/institution-schema-variants',
+    tags: ['Locale Policy'],
+  },
   LogsController_logDebug: {
     method: 'POST',
     path: '/api/v1/logs/debug',
@@ -9614,6 +9719,21 @@ export const API_OPERATIONS = {
     method: 'POST',
     path: '/api/v1/auth/mfa/replace',
     tags: ['Auth ceremonies'],
+  },
+  MilestoneDefinitionController_draft: {
+    method: 'POST',
+    path: '/api/v1/institution/schools/{organizationId}/pre-primary/milestone-definitions/versions',
+    tags: ['Institution'],
+  },
+  MilestoneDefinitionController_list: {
+    method: 'GET',
+    path: '/api/v1/institution/schools/{organizationId}/pre-primary/milestone-definitions/versions',
+    tags: ['Institution'],
+  },
+  MilestoneDefinitionController_publish: {
+    method: 'POST',
+    path: '/api/v1/institution/schools/{organizationId}/pre-primary/milestone-definitions/versions/{versionId}/publication',
+    tags: ['Institution'],
   },
   MiscAdminController_createOverride: {
     method: 'POST',
@@ -10109,6 +10229,16 @@ export const API_OPERATIONS = {
     method: 'GET',
     path: '/api/v1/onboarding/validation',
     tags: ['Onboarding'],
+  },
+  OperatorDraftsController_draftManifest: {
+    method: 'POST',
+    path: '/api/v1/control/manifest-drafts',
+    tags: ['Cohort Profiles'],
+  },
+  OperatorDraftsController_submitLocaleEvidence: {
+    method: 'POST',
+    path: '/api/v1/profile/locales/{locale}/evidence-submissions',
+    tags: ['Cohort Profiles'],
   },
   OpsSignalsController_approve: {
     method: 'POST',
@@ -11390,6 +11520,11 @@ export const API_OPERATIONS = {
     path: '/api/v1/profile/claims',
     tags: ['Cohort Profiles'],
   },
+  ProfileClaimsController_readTenant: {
+    method: 'GET',
+    path: '/api/v1/profile/claims/tenants/{tenantId}',
+    tags: ['Cohort Profiles'],
+  },
   ProfileEvidenceController_admitLocale: {
     method: 'POST',
     path: '/api/v1/profile/locales/{locale}/admission',
@@ -11525,6 +11660,46 @@ export const API_OPERATIONS = {
       'x-brightpath-capabilities': ['progression.reenter'],
       'x-brightpath-effect': 'ZERO_OR_ONE',
       'x-brightpath-operation': 'PROGRESSION_REENTRY_RECORD',
+    },
+  },
+  ProgressionPoliciesController_approve: {
+    method: 'POST',
+    path: '/api/v1/progression/policy-versions/{id}/approve',
+    tags: ['Learner membership'],
+    extensions: {
+      'x-brightpath-capabilities': [],
+      'x-brightpath-effect': 'ZERO_OR_ONE',
+      'x-brightpath-operation': 'PROGRESSION_POLICY_APPROVE',
+    },
+  },
+  ProgressionPoliciesController_draft: {
+    method: 'POST',
+    path: '/api/v1/progression/policy-versions',
+    tags: ['Learner membership'],
+    extensions: {
+      'x-brightpath-capabilities': [],
+      'x-brightpath-effect': 'ZERO_OR_ONE',
+      'x-brightpath-operation': 'PROGRESSION_POLICY_DRAFT',
+    },
+  },
+  ProgressionPoliciesController_list: {
+    method: 'GET',
+    path: '/api/v1/progression/policy-versions',
+    tags: ['Learner membership'],
+    extensions: {
+      'x-brightpath-capabilities': [],
+      'x-brightpath-effect': 'NONE',
+      'x-brightpath-operation': 'PROGRESSION_POLICY_LIST',
+    },
+  },
+  ProgressionPoliciesController_read: {
+    method: 'GET',
+    path: '/api/v1/progression/policy-versions/{id}',
+    tags: ['Learner membership'],
+    extensions: {
+      'x-brightpath-capabilities': [],
+      'x-brightpath-effect': 'NONE',
+      'x-brightpath-operation': 'PROGRESSION_POLICY_READ',
     },
   },
   ProviderCallbackController_receive: {
@@ -13392,6 +13567,21 @@ export const API_OPERATIONS = {
     path: '/api/v1/students/{id}/transcript-info',
     tags: ['Students'],
   },
+  SubjectAssignmentController_draft: {
+    method: 'POST',
+    path: '/api/v1/staffing/schools/{organizationId}/subject-assignments/versions',
+    tags: ['HOD'],
+  },
+  SubjectAssignmentController_list: {
+    method: 'GET',
+    path: '/api/v1/staffing/schools/{organizationId}/subject-assignments/versions',
+    tags: ['HOD'],
+  },
+  SubjectAssignmentController_publish: {
+    method: 'POST',
+    path: '/api/v1/staffing/schools/{organizationId}/subject-assignments/versions/{versionId}/publication',
+    tags: ['HOD'],
+  },
   SubjectsAdminController_create: {
     method: 'POST',
     path: '/api/v1/academic/subjects',
@@ -14619,6 +14809,11 @@ export const API_OPERATIONS = {
   TimetableStudentController_getStudentSchedule: {
     method: 'GET',
     path: '/api/v1/timetables/student/{studentId}',
+    tags: ['Timetables'],
+  },
+  TimetableTeacherAssignmentController_assignableTeachers: {
+    method: 'GET',
+    path: '/api/v1/timetables/assign-teacher/candidates',
     tags: ['Timetables'],
   },
   TimetableVersionDraftController_create: {

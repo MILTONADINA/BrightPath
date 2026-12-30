@@ -5,6 +5,7 @@ describe('TimetableOptionsService', () => {
     class_sections: { findMany: jest.fn(), count: jest.fn() },
     subjects: { findMany: jest.fn(), count: jest.fn() },
     staff: { findMany: jest.fn(), count: jest.fn() },
+    tenants: { findUnique: jest.fn() },
     user_roles: { findMany: jest.fn() },
   } as any;
   const service = new TimetableOptionsService(prisma);

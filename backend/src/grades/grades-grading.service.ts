@@ -16,6 +16,7 @@ import type { GradeReadCaller } from './grades-read-authorization.helper';
 import { calculateStudentGradeAverage } from './grades-student-average.helper';
 import { assertAssessmentsReviewable } from '../hod/grade-review-target.helper';
 import { GRADE_PUBLISH_CAPABILITIES } from '../hod/hod-grade-verify-capability.helper';
+import { gradeAtSchools } from '../hod/grade-row-school.helper';
 
 /** The batch lock's own missing answer, byte for byte (no existence oracle). */
 const batchNotFound = () =>
@@ -131,7 +132,7 @@ export class GradesGradingService {
     userId: string,
     roles?: string[],
   ) {
-    await assertAssessmentsReviewable(
+    const schools = await assertAssessmentsReviewable(
       this.prisma,
       tenantId,
       assessmentIds,
@@ -153,6 +154,7 @@ export class GradesGradingService {
           tenant_id: tenantId,
           deleted_at: null,
           verified_at: null, // R65 CAS: don't re-stamp already-verified grades (keep original verifier)
+          AND: [gradeAtSchools(schools)],
         },
         data: { verified_by: userId, verified_at: now, updated_at: now },
       });

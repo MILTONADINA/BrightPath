@@ -1,0 +1,262 @@
+{
+  "verdict": "DONE",
+  "verdict_scope": "The four rules of this brief. FR-029 built-and-enabled standing stays NOT_PROVEN and disabled in V1; nothing is admitted, enabled or activated.",
+  "branch": "feature/cloud-build-group-messaging-fr029-20261222",
+  "base_branch": "feature/cloud-direct-message-proof-fix3-20261222",
+  "base_head": "70cc621d7bd2a15376ababbceb213352c37610de",
+  "code_head": "9f5ea2ee (the report update is the one commit after it)",
+  "spec_map": [
+    {
+      "criterion": "rule 1",
+      "clause": "features/feature-31-record-boundaries.md FR-029 rule 1 (manager)",
+      "test": "backend/src/messages/group-message-rules.repo-contract.test.ts :: rule 1 role label",
+      "red": "Received promise resolved instead of rejected / Resolved to value: {\"added\": 1, \"success\": true}",
+      "green": "Tests:       15 passed, 15 total (the whole file)",
+      "code": "backend/src/messages/conversation-group-authority.helper.ts:41; backend/src/messages/conversation-participants.service.ts:41,90"
+    },
+    {
+      "criterion": "rule 1",
+      "clause": "features/feature-31-record-boundaries.md FR-029 rule 1 (manager)",
+      "test": "backend/src/messages/group-message-rules.repo-contract.test.ts :: rule 1 staff path",
+      "red": "toHaveBeenCalledWith ... Number of calls: 0",
+      "green": "Tests:       15 passed, 15 total (the whole file)",
+      "code": "backend/src/messages/conversation-group-authority.helper.ts:41"
+    },
+    {
+      "criterion": "rule 1",
+      "clause": "features/feature-31-record-boundaries.md FR-029 rule 1 (manager)",
+      "test": "backend/src/messages/group-message-rules.repo-contract.test.ts :: rule 1 product binding",
+      "red": "expect(received).toBeDefined() / Received: undefined",
+      "green": "Tests:       15 passed, 15 total (the whole file)",
+      "code": "backend/src/messages/messages.module.ts; backend/src/messages/conversation-group-manage-grants.ts"
+    },
+    {
+      "criterion": "rule 2",
+      "clause": "features/feature-31-record-boundaries.md FR-029 rule 2 (join boundary)",
+      "test": "backend/src/messages/group-message-rules.repo-contract.test.ts :: rule 2 new member",
+      "red": "Expected [] / Received [ <id of the message sent before the join> ]",
+      "green": "Tests:       15 passed, 15 total (the whole file)",
+      "code": "backend/src/messages/message-visibility.helper.ts:176; backend/src/messages/messages-conversation-list-page.helper.ts:123,209,270"
+    },
+    {
+      "criterion": "rule 2",
+      "clause": "features/feature-31-record-boundaries.md FR-029 rule 2 (join boundary)",
+      "test": "backend/src/messages/group-message-rules.repo-contract.test.ts :: rule 2 added again",
+      "red": "Expected [] / Received [ <id of the message sent before the new join> ]",
+      "green": "Tests:       15 passed, 15 total (the whole file)",
+      "code": "backend/src/messages/conversation-membership-change.helper.ts:16 (joined_at reset); backend/src/messages/conversation-group-window.helper.ts"
+    },
+    {
+      "criterion": "rule 2",
+      "clause": "features/feature-31-record-boundaries.md FR-029 rule 2 (join boundary)",
+      "test": "backend/src/messages/group-message-rules.repo-contract.test.ts :: rule 2 notification",
+      "red": "Received + \"30000000-0000-4000-8000-000000000003\" (the later joiner)",
+      "green": "Tests:       15 passed, 15 total (the whole file)",
+      "code": "backend/src/messages/messages-send-suppression.helper.ts; backend/src/messages/messages-participant-read.helper.ts"
+    },
+    {
+      "criterion": "rule 2",
+      "clause": "features/feature-31-record-boundaries.md FR-029 rule 2 (join boundary)",
+      "test": "backend/src/messages/group-message-rules.repo-contract.test.ts :: rule 2 read acknowledgement",
+      "red": "Received promise resolved instead of rejected / Resolved to value: {\"readAt\": ..., \"success\": true}",
+      "green": "Tests:       15 passed, 15 total (the whole file)",
+      "code": "backend/src/messages/messages-mark-read.service.ts:49"
+    },
+    {
+      "criterion": "rule 2",
+      "clause": "features/feature-31-record-boundaries.md FR-029 rule 2 (join boundary)",
+      "test": "backend/src/messages/group-message-rules.repo-contract.test.ts :: rule 2 event feed",
+      "red": "Expected [] / Received the new_message event",
+      "green": "Tests:       15 passed, 15 total (the whole file)",
+      "code": "backend/src/events/event-feed-authorization.helper.ts:95"
+    },
+    {
+      "criterion": "rule 2",
+      "clause": "features/feature-31-record-boundaries.md FR-029 rule 2 (join boundary)",
+      "test": "backend/src/messages/group-message-rules.repo-contract.test.ts :: rule 2 version history",
+      "red": "Received promise resolved instead of rejected / Resolved to value: {\"data\": [], \"next_before_version\": null}",
+      "green": "Tests:       15 passed, 15 total (the whole file)",
+      "code": "backend/src/messages/conversation-message-versions.service.ts:50; backend/src/messages/message-versions/message-versions.service.ts:134"
+    },
+    {
+      "criterion": "rule 2",
+      "clause": "features/feature-31-record-boundaries.md FR-029 rule 2 (join boundary), at effect time for a queued delivery",
+      "test": "backend/src/communication/outbox/comm-dispatch-group-join-boundary.spec.ts :: refuses delivery to a group member who joined after the message",
+      "red": "Expected: false / Received: true (Tests: 1 failed, 2 passed, 3 total)",
+      "green": "Tests:       3 passed, 3 total",
+      "code": "backend/src/communication/outbox/comm-dispatch-effect-authority.helper.ts:117-122"
+    },
+    {
+      "criterion": "rule 3",
+      "clause": "features/feature-31-record-boundaries.md FR-029 rule 3 (removal)",
+      "test": "backend/src/messages/group-message-rules.repo-contract.test.ts :: rule 3 own messages",
+      "red": "Received promise resolved instead of rejected (editMessage resolved with content \"Changed\")",
+      "green": "Tests:       15 passed, 15 total (the whole file)",
+      "code": "backend/src/messages/conversation-message-history.helper.ts:85"
+    },
+    {
+      "criterion": "rule 3",
+      "clause": "features/feature-31-record-boundaries.md FR-029 rule 3 (removal)",
+      "test": "backend/src/messages/group-message-rules.repo-contract.test.ts :: rule 3 durable edit and retraction",
+      "red": "Received promise resolved instead of rejected (retraction resolved)",
+      "green": "Tests:       15 passed, 15 total (the whole file)",
+      "code": "backend/src/messages/message-versions/message-edit.helper.ts:74; backend/src/messages/message-versions/message-retract.helper.ts:23"
+    },
+    {
+      "criterion": "rule 3",
+      "clause": "features/feature-31-record-boundaries.md FR-029 rule 3 (removal)",
+      "test": "backend/src/messages/group-message-rules.repo-contract.test.ts :: rule 3 notification",
+      "red": "Expected substring: not \"Confidential\"",
+      "green": "Tests:       15 passed, 15 total (the whole file)",
+      "code": "backend/src/messages/messages-send-suppression.helper.ts:55-70"
+    },
+    {
+      "criterion": "rule 4",
+      "clause": "features/feature-31-record-boundaries.md FR-029 rule 4 (record)",
+      "test": "backend/src/messages/group-message-rules.repo-contract.test.ts :: rule 4 creation",
+      "red": "Expected 3 conversation.member.add rows / Received []",
+      "green": "Tests:       15 passed, 15 total (the whole file)",
+      "code": "backend/src/messages/conversation-write-concurrency.helper.ts:47; backend/src/messages/conversation-membership-record.helper.ts:23"
+    },
+    {
+      "criterion": "rule 4",
+      "clause": "features/feature-31-record-boundaries.md FR-029 rule 4 (record)",
+      "test": "backend/src/messages/group-message-rules.repo-contract.test.ts :: rule 4 changes",
+      "red": "Expected 4 add/remove rows / Received []",
+      "green": "Tests:       15 passed, 15 total (the whole file)",
+      "code": "backend/src/messages/conversation-membership-change.helper.ts:16,66"
+    },
+    {
+      "criterion": "rule 2",
+      "clause": "features/feature-31-record-boundaries.md FR-029 rule 2 (no report of a message sent before the join)",
+      "test": "backend/src/messages/group-message-rules.repo-contract.test.ts :: rule 2 report",
+      "red": "Received promise resolved instead of rejected (Tests: 1 failed, 14 passed, 15 total)",
+      "green": "Tests:       15 passed, 15 total (the whole file)",
+      "code": "backend/src/communication/message-report.service.ts (mayAccessGroupMessage after the message lookup)"
+    }
+  ],
+  "tests_run": {
+    "backend/src/messages/group-message-rules.repo-contract.test.ts": "Tests:       15 passed, 15 total",
+    "backend/src/communication/outbox/comm-dispatch-group-join-boundary.spec.ts": "Tests:       3 passed, 3 total",
+    "backend/src/record-boundaries/messages/FR-029.v1-disabled-refusal.spec.ts": "Tests:       65 passed, 65 total",
+    "backend/src/record-boundaries/messages/message-v1-release-gate.spec.ts": "Tests:       97 passed, 97 total",
+    "backend/src/record-boundaries/messages/FR-029.group-message.spec.ts": "Tests:       3 passed, 3 total",
+    "backend/src/record-boundaries/messages/message-audience.row-proof-w15-31.spec.ts": "Tests:       2 passed, 2 total",
+    "backend/src/messages/FR-029.BP-MESSAGE-GROUP-001.spec.ts": "Tests:       7 passed, 7 total",
+    "backend/src/messages/conversation-participants.service.spec.ts": "Tests:       11 passed, 11 total",
+    "backend/src/messages/conversations-crud.service.spec.ts": "Tests:       18 passed, 18 total",
+    "backend/src/messages/direct-message-proof.repo-contract.test.ts": "Tests:       140 passed, 140 total",
+    "backend/src/communication/message-report.spec.ts": "Tests:       13 passed, 13 total",
+    "backend/src/events/event-feed-authorization.helper.spec.ts": "Tests:       8 passed, 8 total",
+    "backend/src/communication/outbox/comm-outbox-worker.cov.spec.ts": "Tests:       3 passed, 3 total",
+    "backend/src/communication/cross-cutting/fr-026.spec.ts": "Tests:       67 passed, 67 total"
+  },
+  "type_check": "pnpm --filter backend exec tsc --noEmit --incremental false: exit 0",
+  "check_unbounded_queries": "PASS: 8276 backend files, 1695 findMany calls, zero unbounded",
+  "check_god_files": "PASS: 8231 source files scanned with four per-tree floors",
+  "changed_assertions": [
+    {
+      "file": "backend/src/messages/FR-029.BP-MESSAGE-GROUP-001.spec.ts",
+      "old": "conversation created_by 'creator'; teacher-a managed through the role label 'admin'",
+      "new": "created_by 'teacher-a': teacher-a manages as the creator"
+    },
+    {
+      "file": "backend/src/messages/FR-029.BP-MESSAGE-GROUP-001.spec.ts",
+      "old": "removal: expect($transaction).not.toHaveBeenCalled()",
+      "new": "toHaveBeenCalledTimes(1) (removal plus its record) and conversation_messages.create not called"
+    },
+    {
+      "file": "backend/src/messages/FR-029.BP-MESSAGE-GROUP-001.spec.ts",
+      "old": "member outside the caller's school relationship: default conversation mock",
+      "new": "created_by 'parent-1', type 'group', so the relationship rule is still what refuses"
+    },
+    {
+      "file": "backend/src/messages/conversation-participants.service.spec.ts",
+      "old": "default created_by 'creator'; role-label admin manages",
+      "new": "default created_by 'u-1': the creator manages; mocks added for the lock, record and school lookup"
+    },
+    {
+      "file": "backend/src/messages/conversation-participants.service.spec.ts",
+      "old": "reactivation data {left_at: null, role: 'member'}",
+      "new": "also joined_at: expect.any(Date)"
+    },
+    {
+      "file": "backend/src/messages/conversation-participants.service.spec.ts",
+      "old": "plain member refused: 'Only a conversation admin can change its membership' (two tests)",
+      "new": "'Only the creator or a group manager can change this membership'"
+    },
+    {
+      "file": "backend/src/messages/conversation-participants.service.spec.ts",
+      "old": "creator lookup select {created_by: true}",
+      "new": "select {created_by: true, type: true}"
+    },
+    {
+      "file": "backend/src/messages/conversation-participants.service.spec.ts",
+      "old": "'not a participant' with another creator",
+      "new": "the caller is the creator and no longer a participant; same 'not a participant' assertion"
+    },
+    {
+      "file": "backend/src/messages/conversations-crud.service.spec.ts",
+      "old": "no profiles.findFirst or audit_logs mock",
+      "new": "mocks added for the creation record; no assertion changed"
+    },
+    {
+      "file": "backend/src/messages/direct-message-proof.repo-contract.test.ts",
+      "old": "setup: participant role 'admin' lets the teacher try to add a third member",
+      "new": "setup: conversations.created_by = teacher; both assertions unchanged"
+    }
+  ],
+  "commits": [
+    "d17ee04a docs(spec): FR-029 group rules - manager, join boundary, removal, record",
+    "85f4c645 test(messages): FR-029 group rules 1-4 against the replayed schema (failing)",
+    "0551f4e9 feat(messages): FR-029 group management, join boundary, removal and membership record",
+    "ffd07144 fix(events): apply the FR-029 group window to conversation-message feed events (outside lane)",
+    "c598bd0e fix(communication): refuse queued group delivery to a member who joined later (outside lane)",
+    "9b90e501 docs(evidence): FR-029 group messaging build report",
+    "06062f8c docs(spec): FR-029 rule 2 also bars reporting a message sent before the join",
+    "34f5e0c2 test: FR-029 report join boundary (failing) and drop a cast in the dispatch spec",
+    "9f5ea2ee fix(communication): a group message sent before the reporter joined cannot be reported (outside lane)"
+  ],
+  "outside_lane": [
+    "backend/src/events/event-feed-authorization.helper.ts",
+    "backend/src/communication/outbox/comm-dispatch-context.helper.ts",
+    "backend/src/communication/outbox/comm-dispatch-effect-authority.helper.ts",
+    "backend/src/communication/outbox/comm-dispatch-group-join-boundary.spec.ts (new)",
+    "backend/src/communication/message-report.service.ts"
+  ],
+  "owner_must_add": [
+    "A grant source for the group-manage operation (CONVERSATION_GROUP_MANAGE_GRANTS binds deny-all). Until then the staff path refuses, and a group whose creator has left can have no member added or removed by anyone else; members can still leave.",
+    "Adding a member also passes the unchanged send policy, whose capability has no grant source either, so adds refuse in the product today."
+  ],
+  "owner_questions": [
+    {
+      "question": "May a member leave a group on their own behalf? Rule 1 says nobody but a manager adds or removes.",
+      "default_taken": "Yes, kept: it removes only the caller's own access and admits nobody."
+    },
+    {
+      "question": "May group notifications and push carry a message preview?",
+      "default_taken": "No message text ('You have a new group message'), so none stays with a removed member. A preview can return once the notification list checks membership at read time."
+    }
+  ],
+  "design_choices": [
+    "Rule 4 uses audit_logs (conversation.member.add / .remove, actor, member, school, same transaction): no migration, so no migration version to report.",
+    "Conversations have no school column: a group's school is the creator's profiles.organization_id. Unknown school refuses the staff path. No school predicate can be put on conversation, participant or message rows.",
+    "A lane-local deny-all grant port rather than a new capability (no capability change is allowed here).",
+    "The creator must be a current member to manage.",
+    "Join boundary is strictly after joined_at (created_at when joined_at is null); with neither, nothing is visible.",
+    "Rules 2 to 4 apply to conversations of type 'group' only. Rule 1 also applies to removing another member of a direct conversation: the role label no longer allows it.",
+    "Durable edit/retraction and the sender edit/delete gate at effect time, inside the transaction."
+  ],
+  "not_done": [
+    "No search over conversation messages exists (inbox search reads the legacy messages table), so rule 2 has nothing to filter there.",
+    "SMS accept-time audience estimate may still count a later joiner; delivery is refused at effect time.",
+    "A replayed clientMessageId after rejoining returns the sender's own earlier message; the conversation lastMessageAt can still show a time before the join.",
+    "The D4 coverage row's message-group.record-boundary.spec.ts does not exist.",
+    "A removal committed between send's membership check and its insert can still let that one message through: the insert transaction does not re-read membership. The group-send-race briefs own this path (lead-group-send-race.md, lead-build-fold-group-send.md) and it is left to them.",
+    "Per the owner order, other specs importing changed files were not run (for example messages.service, messages-send.service, FR-027/FR-028, conversation-message-history, message-versions coverage, fr-016-report-rows, fr-024-capability-gate, fr-026-register). The type check passes."
+  ],
+  "operation_catalogue_check": "node scripts/generate-operation-catalogue.mjs --check: exit 0, count=3326 unclassified=67; no route or controller changed",
+  "join_steps": [
+    "The group-send-race branches change messages-send.service.ts and conversation-participants.service.ts too: expect merge conflicts, keep both the in-transaction re-check and these FR-029 rules, then rerun both sets of tests."
+  ]
+}

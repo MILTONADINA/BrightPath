@@ -1,0 +1,258 @@
+{
+  "verdict": "PARTIAL",
+  "partial_reason": "clause id needed for the G3.3 census: no clause cites backend/src/common/tenancy/G3.3.catalogue-scope-census.spec.ts by path, so its writer sentence was not written",
+  "head": "de63bfecbc",
+  "base": "484bfc1aa3",
+  "pins_moved": {
+    "backend/src/common/guards/release-operation-disabled.census.G5.5.pins.json": [
+      "compiledBindings=3270",
+      "typedCatalogueBindings=198"
+    ],
+    "backend/src/common/tenancy/G3.3.catalogue-scope-census.pins.json": [
+      "cataloguedTenantRoutes=137",
+      "deciderCounts (19 deciders, sum 137)"
+    ]
+  },
+  "pins_left_in_source": [
+    "PROBE_BINDINGS",
+    "DISABLE_EXEMPT_BINDINGS",
+    "DENY_ONLY_BINDINGS",
+    "GENERIC_SYNC_BINDINGS"
+  ],
+  "writer_rules": {
+    "may_grow": "all four kinds",
+    "may_shrink": "none; --write exits 1 naming the count and writes neither file; no flag overrides. A reviewed removal is a hand edit of the pin file",
+    "also_refused": "any deciderCounts.NONE (route with no authority decider)",
+    "sources": {
+      "compiledBindings, typedCatalogueBindings": "PROVISIONAL: G5.5 spec 'Census pins' comment says a removed route or entry must be reviewed; it does not forbid it",
+      "cataloguedTenantRoutes, deciderCounts.*": "PROVISIONAL: no direction in the G3.3 spec; follows scripts/lib/preflight-g3-4-census.mjs:170-184 (expansion only)"
+    }
+  },
+  "design_choices": [
+    "The writer runs jest on backend/src/common/testing/census-pins.measure.spec-helper.ts (not matched by the normal testRegex): the AppModule graph needs jest. It calls the same measuring functions as the specs",
+    "The first G5.5 case now compares measureReleaseDisabledCensus(routes) with the pin file (compiled and typed) in place of the compiled length alone",
+    "Probe, disable-exempt, deny-only and generic-sync pins stay hand-written: the brief names compiled, typed, tenant routes and per-guard counts"
+  ],
+  "red_then_green": [
+    {
+      "test": "scripts/census-pins.test.mjs",
+      "red": "against a stub writer: # pass 0, # fail 6",
+      "green": "# pass 6, # fail 0"
+    },
+    {
+      "test": "real tree, compiledBindings and SchoolCapabilityGuard pinned one low",
+      "red": "G5.5 spec 3 failed of 6; G3.3 spec 1 failed of 10; --check exit 1 naming both",
+      "green": "--write exit 0 restored both; G5.5 6 passed; G3.3 10 passed"
+    },
+    {
+      "test": "real tree, compiledBindings pinned one high",
+      "red": "REFUSED compiledBindings: may not shrink (pinned 3271, measured 3270), exit 1, file unchanged",
+      "green": "restored by hand; --check exit 0"
+    }
+  ],
+  "checks": {
+    "census_pins_check": "PASS: census pins compiledBindings=3270 typedCatalogueBindings=198 cataloguedTenantRoutes=137 mode=--check",
+    "G5.5 spec": "Tests: 6 passed, 6 total",
+    "G3.3 spec": "Tests: 10 passed, 10 total",
+    "backend tsc": "exit 0",
+    "eslint on the six changed or new TS files": "exit 0 at the final head (one unused import found and removed first)",
+    "ratchet-maintenance policy": "PASS: 31 maintenance/proposal paths are registered and shrink-only (same count before and after; the writer is not listed)",
+    "[36]": "PASS: 673 Flutter test files — 0 orphans",
+    "[43]": "PASS",
+    "[44]": "PASS; PASS (both scripts)",
+    "gate-integrity detector self-tests": "all PASS (semgrep target roots, flutter money scale, spec traceability selftest, masterpiece lifecycle 34/0, ratchet policy)",
+    "unbounded-queries": "PASS: 8510 backend files, 1749 findMany calls, zero unbounded",
+    "god-files": "PASS: 8326 source files scanned with four per-tree floors",
+    "check-spec-traceability (full run, extra)": "FAIL on one line outside this piece: scripts/check-provider-key-custody.test.mjs is run by a workflow but cited by no clause"
+  },
+  "changed_assertions": [
+    "backend/src/common/guards/release-operation-disabled.census.G5.5.spec.ts first case: toHaveLength(COMPILED_BINDINGS) -> measured toEqual(pin file)"
+  ],
+  "commits": [
+    "b15f69a8aa",
+    "411448c811",
+    "de63bfecbc"
+  ],
+  "entries_note": [
+    "Not safe as a plain split: loadCatalogueEntries (scripts/check-release-catalogue.mjs:96-111) runs the one file in a vm and throws on any runtime import.",
+    "scripts/preflight-g3-4-evidence.mjs:27, the portal call check, the R2 traceability script and others name that single path and would each need the file list.",
+    "Safe only with a loader for a closed, ordered file list plus a duplicate/omission check; the aggregator's list would still conflict, on one line per feature."
+  ],
+  "questions": [
+    "QUESTION: should scripts/census-pins.mjs be registered in the ratchet-maintenance inventory? The policy passes without it, so it does not see this writer.",
+    "QUESTION: should a gate run the writer? Nothing executes scripts/census-pins.test.mjs or --check today. Naming the script under Enforced by made check-spec-traceability fail ('cites scripts/census-pins.mjs, but no gate/workflow/hook executes it'), so the INV-CONTRACT-044 sentence sits under Why.",
+    "QUESTION: confirm no-shrink for all counts (PROVISIONAL). It also refuses a route that moves from one decider to another.",
+    "Branch name is fix/*, which CLAUDE.md lists as rejected for pull requests; used because the brief names it."
+  ],
+  "not_done": [
+    "clause id needed: backend/src/common/tenancy/G3.3.catalogue-scope-census.spec.ts",
+    "Join step if a gate is wanted: in scripts/ci-local-gates.sh add `node --test scripts/census-pins.test.mjs` and `node scripts/census-pins.mjs --check` (needs installed backend dependencies; about 100 s cold), and cite them in a clause",
+    "origin/dev moved to 388c79bab4 and was not merged (the brief says not to chase it); its delta touches neither census spec nor release-catalogue.entries.ts, git merge-tree reports no conflict, and the checks above ran unmerged. After the join run node scripts/census-pins.mjs --write (or --check)",
+    "scripts/release-artifact-http-census.test.mjs keeps its own typed count (158); not one of the two specs"
+  ],
+  "cto_ruling_repair": {
+    "verdict": "DONE",
+    "supersedes": [
+      "partial_reason",
+      "writer_rules",
+      "questions[0..2]",
+      "not_done[0..2]"
+    ],
+    "head": "8d90daa8b7",
+    "base": "origin/dev 608fe21afb (plain merge; counts did not move)",
+    "pins_moved": [
+      "compiledBindings",
+      "typedCatalogueBindings",
+      "cataloguedTenantRoutes",
+      "deciderCounts.* (19 deciders): in pin files; values unchanged by this repair (3270, 198, 137)"
+    ],
+    "writer_rules": {
+      "may_grow": "none: no pin's spec comment or clause on origin/dev says 'may grow, never shrink'. The no-shrink wording on this branch was the earlier builder's own PROVISIONAL choice",
+      "named_only": "every pin, both directions: --write <pin name> ...; one unnamed move writes neither file",
+      "also_refused": [
+        "unknown pin name",
+        "deciderCounts.NONE, even when named"
+      ]
+    },
+    "spec_map": [
+      {
+        "criterion": "INV-VERIFY-240 unnamed growth refused",
+        "test": "scripts/census-pins.test.mjs 'an unnamed growth of any pin is refused'",
+        "red": "not ok 3",
+        "green": "11/11 pass",
+        "code": "scripts/census-pins.mjs"
+      },
+      {
+        "criterion": "a named shrink is written",
+        "test": "'a shrink of a pin is written when the writer is called with its name'",
+        "red": "not ok 6",
+        "green": "11/11 pass",
+        "code": "scripts/census-pins.mjs"
+      },
+      {
+        "criterion": "unknown name is an error",
+        "test": "'a name that is no pin is an error'",
+        "red": "not ok 8",
+        "green": "11/11 pass",
+        "code": "scripts/census-pins.mjs"
+      },
+      {
+        "criterion": "--check takes no name",
+        "test": "'only --check and --write are accepted, and --check takes no pin name'",
+        "red": "not ok 11",
+        "green": "11/11 pass",
+        "code": "scripts/census-pins.mjs"
+      }
+    ],
+    "changed_assertions": [
+      "census-pins.test.mjs: '--write fixes a stale pin' now passes the pin names",
+      "census-pins.test.mjs: 'a shrink of any count is refused' replaced by unnamed growth/shrink refused and named growth/shrink written",
+      "census-pins.test.mjs: 'NONE' case now names deciderCounts.NONE and is still refused"
+    ],
+    "gate": "[100] in scripts/ci-local-gates.sh (additive, floor 11); the section run alone: PASS (11/11), census --check PASS, gate_fail=0",
+    "checks": {
+      "G5.5 spec": "Tests: 6 passed, 6 total",
+      "G3.3 spec": "Tests: 10 passed, 10 total",
+      "writer test": "# pass 11, # fail 0",
+      "[36]": "PASS: 673 Flutter test files — 0 orphans",
+      "[43]": "PASS",
+      "[44]": "PASS; PASS",
+      "backend tsc": "exit 0",
+      "eslint on the two census specs": "exit 0",
+      "gate-integrity detector self-tests": "all exit 0",
+      "gate mutation proofs": "PASS: 108 gates, no masked status",
+      "no gate without a clause / traceability": "570 clauses, 110 gates, 0 UNENFORCED (origin/dev: 569, 109, 0); the one FAIL line, check-provider-key-custody.test.mjs cited by no clause, is identical on origin/dev",
+      "check-gate-floors (extra)": "FAIL naming only scripts/check-provider-key-custody.mjs and .test.mjs, outside this piece",
+      "unbounded-queries": "PASS: 8513 backend files, 1749 findMany calls, zero unbounded",
+      "god-files": "PASS: 8326 source files scanned with four per-tree floors"
+    },
+    "owner_questions": [
+      "All pins are named-only (PROVISIONAL). Should any be allowed to grow without its name?",
+      "A hand edit of a pin file that equals the measured value passes the gate, so the direction rule binds only the writer; review of the pin file is the control.",
+      "Should scripts/census-pins.mjs be registered in the ratchet-maintenance inventory? Not changed (the brief orders no such change)."
+    ],
+    "not_done": [
+      "The full scripts/ci-local-gates.sh run (only [36], [43], [44] and [100] sections' commands)",
+      "origin/dev already fails traceability and check-gate-floors on the provider-key-custody scripts"
+    ]
+  },
+  "cto_ruling_repair_3": {
+    "verdict": "DONE",
+    "brief": "lead-b1229-repair-census-pin-writers-3.md",
+    "head": "6cf5d9ff18 (last code or merge commit; this report commit follows it)",
+    "base": "origin/dev f6c29506a5 (plain merge; census pins did not move, no --write run)",
+    "spec_map": [
+      {
+        "criterion": "every pin is named-only, and the clause says so",
+        "clause": "INV-VERIFY-240",
+        "test": "scripts/census-pins.test.mjs unnamed growth/shrink cases (already on the branch)",
+        "red": "see cto_ruling_repair",
+        "green": "ok 3, ok 5, ok 7",
+        "code": "scripts/census-pins.mjs"
+      },
+      {
+        "criterion": "--expect equal writes the named pin",
+        "clause": "INV-VERIFY-240",
+        "test": "'--expect equal to the measured value writes the named pin'",
+        "red": "not ok 12",
+        "green": "# pass 14, # fail 0",
+        "code": "scripts/census-pins.mjs parseArgs, runCensusPins"
+      },
+      {
+        "criterion": "--expect unequal refuses naming measured and expected; files unchanged",
+        "clause": "INV-VERIFY-240",
+        "test": "'--expect unequal to the measured value refuses, naming both, and writes nothing'",
+        "red": "not ok 13",
+        "green": "# pass 14, # fail 0",
+        "code": "scripts/census-pins.mjs runCensusPins"
+      },
+      {
+        "criterion": "--expect repeatable; bad or misplaced forms are usage errors",
+        "clause": "INV-VERIFY-240",
+        "test": "'--expect parses repeated, and does not stand in for a pin name'",
+        "red": "not ok 14",
+        "green": "# pass 14, # fail 0",
+        "code": "scripts/census-pins.mjs parseArgs"
+      }
+    ],
+    "changed_assertions": [],
+    "commits": [
+      "3b7ddc1a52",
+      "7bcbe509bb",
+      "39c5cafe90",
+      "d8af1b453a",
+      "6cf5d9ff18"
+    ],
+    "gate_floor": "gate [100] node-test floor 11 -> 14 (measured); the clause's Enforced by says 14",
+    "design_choices": [
+      "--expect does not name a pin: the pin is also given by name, and --expect on an unnamed pin is a usage error (the stricter reading of 'moves the named pin only if')",
+      "An unequal --expect refuses even when the pin did not move, and one refusal writes neither file",
+      "n is a whole number, 0 allowed (a decider that disappears measures 0); two --expect for one pin is a usage error",
+      "deciderCounts.NONE stays refused even when named"
+    ],
+    "checks": {
+      "writer test": "# pass 14, # fail 0",
+      "G5.5 spec": "Tests: 6 passed, 6 total",
+      "G3.3 spec": "Tests: 10 passed, 10 total",
+      "census-pins --check": "PASS: census pins compiledBindings=3270 typedCatalogueBindings=198 cataloguedTenantRoutes=137 mode=--check",
+      "[36]": "PASS: 673 Flutter test files — 0 orphans (every selftest and tree PASS)",
+      "[43]": "PASS",
+      "[44]": "PASS; PASS",
+      "gate-integrity detector self-tests": "all exit 0",
+      "gate mutation proofs": "PASS: INV-VERIFY-001 — 108 gates, no masked status",
+      "traceability": "570 clauses, 110 gates, 0 UNENFORCED (dev 608fe21afb: 569, 109, 0); exit 1 on check-provider-key-custody.test.mjs cited by no clause, the same line as on dev 608fe21afb",
+      "check-gate-floors": "exit 1 naming only check-provider-key-custody.mjs and .test.mjs, the same as on dev 608fe21afb",
+      "unbounded-queries": "PASS: 8515 backend files, 1749 findMany calls, zero unbounded",
+      "god-files": "PASS: 8326 source files scanned with four per-tree floors"
+    },
+    "owner_questions": [
+      "--expect on a pin not also named is a usage error (PROVISIONAL). Should --expect <pin>=<n> name the pin by itself?",
+      "deciderCounts.NONE is refused even when named, as before. Keep?"
+    ],
+    "not_done": [
+      "The full scripts/ci-local-gates.sh run",
+      "The two provider-key-custody failures are outside this piece; the dev comparison was run on 608fe21afb, before dev moved to f6c29506a5"
+    ],
+    "red_notes": "Test 13 failed on its assertion. Tests 12 and 14 failed because parseArgs did not exist yet. The first form of test 12 passed before the code (a matching value is written without --expect too), so it was changed to drive the CLI argument parser before the code commit."
+  }
+}

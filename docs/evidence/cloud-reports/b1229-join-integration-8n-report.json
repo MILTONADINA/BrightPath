@@ -9,9 +9,9 @@
   ],
   "out": [],
   "hand_lines": [
-    "backend/src/auth/role-grants/route-admission.helper.ts: both sides kept in admitOnRoleRefusal: admitRecordedTenantOwner (not for an impersonated session), then admitStaffByGrant, then admitSchoolGrant",
-    "backend/src/auth/roles.guard.ts: comment above admittedOtherwise names both FR-075a and FR-095",
-    "backend/src/auth/roles.guard.ts: removed the second import of admitOnRoleRefusal that the merge added (duplicate identifier)",
+    "backend/src/auth/role-grants/route-admission.helper.ts:4-32: both sides kept in admitOnRoleRefusal: admitRecordedTenantOwner (not for an impersonated session), then admitStaffByGrant, then admitSchoolGrant",
+    "backend/src/auth/roles.guard.ts:260: comment above admittedOtherwise names both FR-075a and FR-095",
+    "backend/src/auth/roles.guard.ts:49: removed the second import of admitOnRoleRefusal that the merge added (duplicate identifier)",
     "scripts/masterpiece/reachable_files.json: conflict settled by taking the base file and rerunning its writer"
   ],
   "migrations_added": 0,

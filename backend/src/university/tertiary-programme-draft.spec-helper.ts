@@ -77,7 +77,7 @@ const SEEDS: Seed[] = [
   },
 ];
 
-export function programmeTables() {
+export function programmeTables(): ReturnType<typeof programmeDb> {
   const published = SEEDS.filter((s) => s.from);
   return programmeDb({
     faculties: SEEDS.map((s) => ({

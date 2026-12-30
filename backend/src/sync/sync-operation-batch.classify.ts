@@ -24,6 +24,9 @@ export interface SyncBatchItemOutcome {
   status: SyncBatchItemStatus;
   /** Stable error code only; never the message, which may name protected data. */
   code?: string;
+  /** FR-032: the stored record and its version, when the refusal names them. */
+  server_id?: string;
+  server_updated_at?: string;
 }
 
 /**
@@ -34,14 +37,24 @@ export interface SyncBatchItemOutcome {
  */
 export function classifySyncBatchError(err: unknown): SyncBatchItemOutcome {
   if (err instanceof DomainException) {
-    const byCode = classifyByDomainCode(err.code);
-    if (byCode) return { status: byCode, code: err.code };
-    return { status: classifyByHttpStatus(err.getStatus()), code: err.code };
+    const status =
+      classifyByDomainCode(err.code) ?? classifyByHttpStatus(err.getStatus());
+    return { status, code: err.code, ...serverVersionOf(err) };
   }
   if (err instanceof HttpException) {
     return { status: classifyByHttpStatus(err.getStatus()) };
   }
   return { status: 'INDETERMINATE' };
+}
+
+/** The refusal was built after authorization; only these two keys are copied. */
+function serverVersionOf(
+  err: DomainException,
+): Pick<SyncBatchItemOutcome, 'server_id' | 'server_updated_at'> {
+  const { server_id, server_updated_at } = err.details ?? {};
+  return typeof server_id === 'string' && typeof server_updated_at === 'string'
+    ? { server_id, server_updated_at }
+    : {};
 }
 
 function classifyByDomainCode(code: ErrorCode): SyncBatchItemStatus | null {

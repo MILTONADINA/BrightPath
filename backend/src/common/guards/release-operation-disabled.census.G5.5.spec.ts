@@ -22,7 +22,6 @@ import { Logger } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import { DomainException } from '../errors/domain.exception';
 import { ErrorCode } from '../errors/error-codes';
-import { RELEASE_AUTHORITY_PROBE_KEY } from '../decorators/release-authority-probe.decorator';
 import { RELEASE_CONTROL_ROUTE_KEY } from '../decorators/release-control-route.decorator';
 import { RELEASE_CATALOGUE_ENTRIES } from '../../release-catalogue/release-catalogue.entries';
 import { ReleaseCatalogueGateService } from '../../release-catalogue/release-catalogue-gate.service';
@@ -39,10 +38,22 @@ import {
   routeContext,
   type CompiledRoute,
 } from '../testing/app-module-routes.spec-helper';
+import { join } from 'node:path';
+import { readCensusPins } from '../testing/census-pins.spec-helper';
+import {
+  isProbe,
+  measureReleaseDisabledCensus,
+  typedBindings,
+  type ReleaseDisabledCensus,
+} from './release-operation-disabled.census.G5.5.spec-helper';
 
 /**
  * Census pins (measured on this tree). A new compiled route, a new catalogue
- * entry or a removed one changes these and must be reviewed here.
+ * entry or a removed one changes these and must be reviewed. The compiled and
+ * typed counts are pinned in the JSON file beside this spec, written only by
+ * `node scripts/census-pins.mjs --write <pin name>` (INV-VERIFY-240: a move in
+ * either direction is written only by name). Explain a new change in its
+ * commit, not here. Earlier history:
  */
 // SEC-017 (75ee849c96): DELETE /api/v1/admin/test-data/cleanup is
 // contract-only unless explicitly enabled in dev/test, not a compiled binding.
@@ -59,8 +70,7 @@ import {
 // The three approver naming routes are mounted: 3241 -> 3244 (measured).
 // The school capability grant issue and withdraw routes: 3244 -> 3246 (measured).
 // Wiring wave a2 adds eight routes on top: 3246 -> 3254 (measured).
-const COMPILED_BINDINGS = 3254;
-/** Compiled typed (non-GENERIC_SYNC, non-probe) catalogue bindings. */
+// Wave c1 adds its sixteen on top: 3254 -> 3270 (measured).
 // asset.alert.list adds one typed read binding, not a compiled route or admission.
 // Amendment 6: drain, payment-cleanup, subscription-lifecycle, event-feed-retention,
 // comm-outbox, principal-exit-fence, cohort-export-generate, comm-evidence-expiry,
@@ -85,7 +95,10 @@ const COMPILED_BINDINGS = 3254;
 // Approver naming types its three routes, none admitted: 169 -> 172 (measured).
 // School capability grant issue and withdraw, neither admitted: 172 -> 174 (measured).
 // Wiring wave a2 types its eight bindings, all disabled: 174 -> 182 (measured).
-const TYPED_CATALOGUE_BINDINGS = 182;
+// Wave c1 types its sixteen, none admitted: 182 -> 198 (measured).
+const PINS = readCensusPins<ReleaseDisabledCensus>(
+  join(__dirname, 'release-operation-disabled.census.G5.5.pins.json'),
+);
 /** Amendment 4 OD-RUNTIME-4 retains these typed receipts as deny-only. */
 const DENY_ONLY_BINDINGS = [
   'GET /api/v1/release-control/receipts',
@@ -130,18 +143,6 @@ function guardWith(disabled: boolean): ReleaseOperationGuard {
     gate,
   );
 }
-
-const typedBindings = new Set(
-  RELEASE_CATALOGUE_ENTRIES.filter(
-    (e) => e.operation_class !== 'GENERIC_SYNC',
-  ).map((e) => e.binding),
-);
-
-const isProbe = (r: CompiledRoute) =>
-  reflector.getAllAndOverride<boolean>(RELEASE_AUTHORITY_PROBE_KEY, [
-    r.handler,
-    r.controller,
-  ]) === true;
 
 const isDisableExempt = (r: CompiledRoute) =>
   isProbe(r) ||
@@ -191,7 +192,8 @@ beforeEach(() => {
 
 describe('PREFLIGHT G5.5 every compiled binding is refused server-side unless it is a typed catalogue entry', () => {
   it('G5.5 the census covers the whole compiled route graph and the global guard order', () => {
-    expect(routes).toHaveLength(COMPILED_BINDINGS);
+    const measured = measureReleaseDisabledCensus(routes);
+    expect(measured).toEqual(PINS);
     expect(routes.map((route) => route.binding)).not.toContain(
       'DELETE /api/v1/admin/test-data/cleanup',
     );
@@ -224,7 +226,7 @@ describe('PREFLIGHT G5.5 every compiled binding is refused server-side unless it
     }
     expect(wrong).toEqual([]);
     expect(denied).toHaveLength(
-      COMPILED_BINDINGS - TYPED_CATALOGUE_BINDINGS - PROBE_BINDINGS,
+      PINS.compiledBindings - PINS.typedCatalogueBindings - PROBE_BINDINGS,
     );
   });
 
@@ -244,7 +246,7 @@ describe('PREFLIGHT G5.5 every compiled binding is refused server-side unless it
     }
     expect(denyOnly.sort()).toEqual(DENY_ONLY_BINDINGS);
     expect(deferred).toHaveLength(
-      TYPED_CATALOGUE_BINDINGS - DENY_ONLY_BINDINGS.length,
+      PINS.typedCatalogueBindings - DENY_ONLY_BINDINGS.length,
     );
   });
 
@@ -288,6 +290,6 @@ describe('PREFLIGHT G5.5 every compiled binding is refused server-side unless it
     expect(routes.filter(isDisableExempt)).toHaveLength(
       DISABLE_EXEMPT_BINDINGS,
     );
-    expect(refused).toBe(COMPILED_BINDINGS - DISABLE_EXEMPT_BINDINGS);
+    expect(refused).toBe(PINS.compiledBindings - DISABLE_EXEMPT_BINDINGS);
   });
 });

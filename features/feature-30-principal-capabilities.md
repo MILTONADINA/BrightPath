@@ -101,6 +101,7 @@
 - **FR-041** (BP-GRANT-REVOKE-001, INV-AUTHZ-350): Revoking or expiring the platform-operator grant MUST end platform access on the next request, including cross-school money and tenant writes, without changing or deleting the role row.
 - **FR-042** (BP-BLUEPRINT-0135-001, INV-AUTHZ-350): Every direct reader of role rows (role-mutation ceilings, control-plane capability reads, the current-authority projection) MUST apply the same rule as the request snapshot, and a dropped label MUST NOT remove the second-factor requirement it carried.
 - **FR-043** (BP-BLUEPRINT-0128-001, INV-AUTHZ-353): `vendor` is a platform role with platform-wide aggregate reads only. A `vendor` row MUST create authority only for a tenant-less principal on a row with no tenant and no school, and a vendor MUST be admitted to the platform metrics, the subscription summary and the plan catalogue reads and to no route that returns per-school or personal data, including the principal transfer list. These reads are the one exception to FR-040.
+- **FR-045** (BP-GRANT-BOOTSTRAP-001, INV-AUTHZ-356, PROVISIONAL): A principal holding a live platform-operator grant MUST NOT initialize an organization or accept a school invitation of any purpose. The refusal MUST say it is a platform account and a separate account is needed for a school; nothing is written and the invitation stays pending.
 
 #### School-named approvers
 

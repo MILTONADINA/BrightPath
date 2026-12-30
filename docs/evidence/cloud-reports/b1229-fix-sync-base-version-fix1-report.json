@@ -1,0 +1,167 @@
+{
+  "verdict": "PARTIAL",
+  "verdict_reason": "The HIGH and the MEDIUM (F6) findings are closed by backend tests and by the merge. PARTIAL because F6's Flutter test was not run (no flutter or dart) and the low F8 is outside this brief.",
+  "branch": "feature/cloud-sync-base-version-fix1-20261222",
+  "base": "origin/dev 58f36fce26, merged into f8cecab9c2 (0 commits behind at the time of the checks)",
+  "findings": [
+    {
+      "id": "HIGH (record content in a conflict answer)",
+      "status": "closed",
+      "clause": "features/feature-57-api-sync.md FR-032 (last sentence)",
+      "test": "backend/src/sync/sync-conflict-content-read.FR-032.http.spec.ts (6 cases, real routes, real RolesGuard)",
+      "red": "Tests: 4 failed, 2 passed, 6 total (the 2 passing are the admitting cases)",
+      "green": "Tests: 6 passed, 6 total",
+      "code": "backend/src/sync/sync-conflict-content.helper.ts, sync-conflict-content.interceptor.ts; @UseInterceptors on sync-operation, sync-record and sync-conflict-read controllers"
+    },
+    {
+      "id": "F6 (medium)",
+      "status": "closed by the dev merge",
+      "evidence": "git grep _base_updated_at at HEAD: conflict_resolution_keep_mine.dart:72 sets the base to the conflict's server version; sync_queue_conflict_mutations.dart no longer names it",
+      "test": "apps/flutter/test/core/offline/conflict_resolution_keep_mine_test.dart NOT RUN (no flutter or dart)"
+    }
+  ],
+  "dev_has_the_leak_today": {
+    "answer": "yes, by reading dev 58f36fce26; not executed against dev or any hosted service",
+    "routes": [
+      "GET /sync/conflicts/:conflictId (server_version; this route has no release gate of its own)",
+      "POST /sync/conflicts/:conflictId/resolution (server_version)",
+      "POST and PATCH /sync/record/:table (409 server_record; behind the release-profile gate)"
+    ],
+    "not_on": "POST /sync/intents on dev: its error redaction does not pass server_version. The unrepaired branch head did pass it.",
+    "lines": [
+      "backend/src/sync/sync-conflict-access.helper.ts (school and operation checks only)",
+      "backend/src/sync/sync-upsert.runners.ts, upsertGrade: the stale-base answer is built before assertUpdatable"
+    ]
+  },
+  "design_choices": [
+    "One interceptor on the three sync controllers filters what leaves; the stored conflict keeps both versions for a resolver who may read them.",
+    "The read predicate is gradeReadScopeWhere (the grade list scope) plus tenant and id. Its lifecycle filters (deleted grade or student) are not applied, so an admitted writer still receives a tombstone's version.",
+    "The dev merge brought another FR-030 and FR-031 into feature 57, so this branch's sync base-version requirement is renumbered FR-032 (spec row, comments, test names, spec file name)."
+  ],
+  "owner_questions": [
+    "PROVISIONAL: record id and server version time stay in the answer for a caller who may not read the row; only the record content is withheld.",
+    "A writer whose normal read does not admit the row (for example a tombstone outside their list scope) now gets no record content. Default taken: withhold.",
+    "PROVISIONAL (from fix1): applying a retained conflict does not overwrite a record changed since.",
+    "This branch is public and carries the regression test while dev still has the leak: join it soon."
+  ],
+  "changed_assertions": [],
+  "commits": [
+    "13eb752623 merge of origin/dev, FR-030 renumbered FR-032",
+    "74e4fc0253 fix(sync): conflict content by read right",
+    "plus the commit that adds this report"
+  ],
+  "checks": {
+    "tests": [
+      "sync-conflict-content-read.FR-032.http: 6 passed",
+      "sync-no-base-version.FR-032: 37 passed",
+      "sync-upsert.service: 74 passed",
+      "sync-conflict-resolution.service: 11 passed",
+      "sync-conflict-apply.helper.cov: 2 passed",
+      "sync-operation-batch: 6 passed",
+      "sync-fr021-conflict-resolution: 2 passed",
+      "sync-operation.controller: 9 passed",
+      "sync-operation.controller.response-shape: 3 passed",
+      "sync-record.controller: 20 passed",
+      "sync-online-only-old-intent.FR-006.http: 4 passed",
+      "sync-batch-item-validation.F-2.http: 12 passed",
+      "sync-security-round-capability.FR-007: 24 passed",
+      "sync-security-round-race: 2 passed",
+      "error-contract.redaction.cov: 6 passed",
+      "error-contract-structured-details.SEC-028: 8 passed"
+    ],
+    "typecheck": "backend tsc --noEmit: exit 0",
+    "gate_36": "exit 0; PASS: 672 Flutter test files, 0 orphans",
+    "gate_43": "exit 0; PASS",
+    "gate_44": "exit 0; PASS (both scripts)",
+    "openapi": "PASS: backend/openapi.json exactly matches a fresh deterministic export",
+    "unbounded_queries": "PASS: 8422 backend files, 1743 findMany calls, zero unbounded",
+    "god_files": "PASS: 8306 source files scanned with four per-tree floors"
+  },
+  "owner_must_add": [
+    "Regenerate the Dart SDK projections if their freshness check is stale (no dart here).",
+    "F8 (low, not in this brief): register SYNC.BASE_VERSION.REQUIRED."
+  ],
+  "not_done": [
+    "Flutter tests; F8.",
+    "Attendance conflict reads by a resolver other than the author were not assessed (the finding is about grades).",
+    "No Docker, PostgreSQL or hosted run.",
+    "In the new test the grade write grant and ownership checks are stand-ins that admit; the read predicate and RolesGuard are real. The sync routes require a role row, so the admitting case seeds one."
+  ],
+  "process_note": "While making the merge commit I ran one git commit --amend with no content change on that unpushed merge commit, against the no-amend rule. No pushed commit was rewritten.",
+  "repair_of_verdict_df32cc": {
+    "verdict": "PARTIAL",
+    "verdict_reason": "The HIGH and the first MEDIUM are closed. The second MEDIUM (admitting cases) needs a change to who the sync routes admit; see QUESTION.",
+    "findings": [
+      {
+        "id": "HIGH (register on conflict read and resolution)",
+        "status": "closed",
+        "clause": "features/feature-57-api-sync.md FR-032",
+        "test": "backend/src/sync/sync-conflict-content-read.FR-032.http.spec.ts: teacher of the class, teacher of another class, resolution for another class",
+        "red": "Tests: 3 failed, 7 passed, 10 total",
+        "green": "Tests: 12 passed, 12 total (after two more cases)",
+        "code": "backend/src/sync/sync-conflict-content.helper.ts mayRead (attendanceRecordReadWhere)"
+      },
+      {
+        "id": "MEDIUM (authored_version)",
+        "status": "closed",
+        "test": "same file: 'an unreadable row gives no authored version' and the two other-class register cases",
+        "red": "included in the 3 failed above",
+        "green": "Tests: 12 passed, 12 total",
+        "code": "sync-conflict-content.helper.ts redactConflictBody",
+        "added_after_the_code": "An unreadable resolutions[] entry, and a conflict with no retained server record: both passed on their first run; no red line."
+      },
+      {
+        "id": "MEDIUM (admitting cases)",
+        "status": "open",
+        "why": "RolesGuard refuses a caller with no user_roles row on the sync routes, as on dev, so a grant-only holder cannot be admitted without changing who those routes admit. The new conflict read cases use no grade write stand-in and their routes carry no release gate, but they still seed a teacher role row."
+      }
+    ],
+    "QUESTION": "Admitting-case rule for the sync routes: waive it for this piece, or order a change to who the routes admit? Default taken: admission unchanged.",
+    "design_choices": [
+      "authored_version is emptied to {} (not null): the published shape is a required object, so openapi.json and the clients are unchanged.",
+      "The read rule stays in one function, mayRead, for the branch that builds on top of this one."
+    ],
+    "owner_questions": [
+      "PROVISIONAL (FR-032): the author of a conflict who cannot read the record, or whose conflict retains no server record, gets no authored content either (CTO rule: nothing at all for a row the caller could not read).",
+      "A security round conflict is still asked as a grade (existing LOW), so its authored version is now withheld too."
+    ],
+    "changed_assertions": [],
+    "checks": {
+      "tests": [
+        "sync-conflict-content-read.FR-032.http: 12 passed",
+        "sync-no-base-version.FR-032: 37 passed",
+        "sync-upsert.service: 74 passed",
+        "sync-conflict-resolution.service: 11 passed",
+        "sync-conflict-apply.helper.cov: 2 passed",
+        "sync-operation-batch: 6 passed",
+        "sync-fr021-conflict-resolution: 2 passed",
+        "sync-operation.controller: 9 passed",
+        "sync-operation.controller.response-shape: 3 passed",
+        "sync-record.controller: 20 passed",
+        "sync-online-only-old-intent.FR-006.http: 4 passed",
+        "sync-batch-item-validation.F-2.http: 12 passed",
+        "sync-security-round-capability.FR-007: 24 passed",
+        "sync-security-round-race: 2 passed",
+        "error-contract.redaction.cov: 6 passed",
+        "error-contract-structured-details.SEC-028: 8 passed"
+      ],
+      "typecheck": "backend tsc --noEmit: exit 0",
+      "gate_36": "PASS: 673 Flutter test files, 0 orphans",
+      "gate_43": "PASS",
+      "gate_44": "PASS (both scripts)",
+      "unbounded_queries": "PASS: 8440 backend files, 1743 findMany calls, zero unbounded",
+      "god_files": "PASS: 8314 source files scanned with four per-tree floors"
+    },
+    "not_done": [
+      "The second MEDIUM.",
+      "F8 and the other verdict follow-ups (LOW, or existing on dev).",
+      "GET /sync/conflicts/:table/:id returns a current row under its own delete-authority check; it was not part of a finding and was not changed or assessed.",
+      "No Flutter, Docker, PostgreSQL or hosted run."
+    ],
+    "commits": [
+      "see git log: 'fix(sync): a conflict read gives registers and authored content only to a caller who may read the record' (spec row, tests and code together; the FR-032 row has no commit of its own)",
+      "b63114c85a merge of origin/dev",
+      "the evidence and test commits after it"
+    ]
+  }
+}

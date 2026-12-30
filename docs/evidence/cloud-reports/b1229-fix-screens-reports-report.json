@@ -1,0 +1,64 @@
+{
+  "verdict": "DONE",
+  "summary": "The three medium findings of the FIX verdict are repaired: the J077, J078 and J079 spec notes now state what blocks each read on dev 6044e217d4. Documentation only. J077, J078 and J079 stay unbuilt and admit nobody; none of the six points holds for any of them.",
+  "branch": "feature/cloud-screens-reports-20261222",
+  "started_at_head": "f7872209dba98dd600ba5cb07d0af2104f4d1de1",
+  "verdict_repaired": "origin/feature/cloud-verify-auto-screens-reports-20261222:docs/evidence/cloud-verify-auto-screens-reports-report.json",
+  "dev_merged": "6044e217d4eb76016595f7750566c0e2f5d57c4d",
+  "head_checked": "099f51a4a6 (the commits after it add only this report)",
+  "type_check": "Not run: git diff --stat origin/dev HEAD shows four documentation files only (one evidence JSON and three feature specs).",
+  "spec_map": [
+    {
+      "criterion": "Finding 1 (J079 timetable note stale)",
+      "clause": "OWNER-GRANT-001-PROVISIONAL addendum-timetable (89:172)",
+      "test": "git grep over features/ for the stale phrase (a text check; no product spec test exists for a spec note)",
+      "red": "features/feature-89-tertiary-timetable.md:300:table lists no timetable capability",
+      "green": "no match",
+      "code": "features/feature-89-tertiary-timetable.md:300"
+    },
+    {
+      "criterion": "Finding 2 (J077 report card note stale)",
+      "clause": "OWNER-GRANT-001-PROVISIONAL addendum-records (31:72)",
+      "test": "git grep over features/ for the stale phrase (text check)",
+      "red": "features/feature-31-record-boundaries.md:350:table lists no report card capability",
+      "green": "no match",
+      "code": "features/feature-31-record-boundaries.md:350"
+    },
+    {
+      "criterion": "Finding 3 (J078 transcript note stale)",
+      "clause": "OWNER-GRANT-001-PROVISIONAL addendum-records (90:88, 90:247, 90:299)",
+      "test": "git grep over features/ for the stale phrase (text check)",
+      "red": "features/feature-90-transcript-gpa.md:377:no transcript read capability has a holder in the first-school role catalogue or the provisional OWNER-GRANT-001 table",
+      "green": "no match",
+      "code": "features/feature-90-transcript-gpa.md:377"
+    }
+  ],
+  "changed_assertions": [],
+  "commits": [
+    "1d24061c62 Merge remote-tracking branch 'origin/dev' into feature/cloud-screens-reports-20261222",
+    "7d9f65ceac docs(specs): restate the J077-J079 notes against the current grant table",
+    "099f51a4a6 docs(evidence): restate the grant-table claims in the J077-J079 report",
+    "this report"
+  ],
+  "checks": {
+    "section_36": "PASS: 673 Flutter test files — 0 orphans",
+    "section_43": "PASS",
+    "section_44_behavioural": "PASS",
+    "section_44_cross_surface": "PASS",
+    "unbounded_queries": "PASS: 8438 backend files, 1743 findMany calls, zero unbounded",
+    "god_files": "PASS: 8314 source files scanned with four per-tree floors"
+  },
+  "migrations": "None added. The number 20261223233300 issued to this brief is unused.",
+  "design_choices": [
+    "The provisional grant table is not on dev, so each note cites its file and branch.",
+    "Current origin/dev was merged into the branch before the checks, as the rules require before reporting a head; the facts in the notes were re-read on the merged tree.",
+    "The same stale grant-table claims in docs/evidence/cloud-screens-reports-report.json were restated in place, marked 'Restated 2026-12-29'."
+  ],
+  "owner_questions": [],
+  "owner_must_add": [],
+  "not_done": [
+    "Low finding (builder report wording on attendance projections): out of scope, this brief covers high and medium only.",
+    "Low finding (Reports Bulk tab still offers report card generation that calls an unpublished path): out of scope; still open.",
+    "No product test or type check was run: the piece has no spec test and this repair changed no TypeScript."
+  ]
+}

@@ -53,11 +53,11 @@ let app: INestApplication;
 let factors: MfaBindingStore;
 let elevations: SessionElevationStore;
 /** The session the BFF would have admitted for the next request. */
-let acting = {
-  userId: '',
-  tenantId: '',
-  sessionId: '',
-  actorSub: undefined as string | undefined,
+let acting: {
+  userId: string;
+  tenantId: string;
+  sessionId: string;
+  actorSub: string | undefined;
 };
 
 beforeAll(async () => {

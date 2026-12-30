@@ -1,4 +1,4 @@
-import { Injectable, Optional } from '@nestjs/common';
+import { Inject, Injectable, Optional } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { MessagesConversationsService } from './messages-conversations.service';
@@ -38,7 +38,11 @@ export class ConversationsCrudService {
     private readonly sendService: MessagesSendService,
     private readonly sendPolicy: ConversationSendPolicyService,
     @Optional()
-    private readonly groups: ConversationGroupCreationService = NO_GROUP_CREATION as never,
+    @Inject(ConversationGroupCreationService)
+    private readonly groups: Pick<
+      ConversationGroupCreationService,
+      'assertCanCreate'
+    > = NO_GROUP_CREATION,
   ) {}
 
   createConversation(

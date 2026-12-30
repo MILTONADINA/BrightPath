@@ -20,7 +20,7 @@ export async function openConversation(
   services: {
     prisma: PrismaService;
     sendPolicy: ConversationSendPolicyService;
-    groups: ConversationGroupCreationService;
+    groups: Pick<ConversationGroupCreationService, 'assertCanCreate'>;
   },
   request: { dto: CreateConversationDto; userId: string; tenantId: string },
 ): Promise<ConversationWriteResult> {

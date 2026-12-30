@@ -4,6 +4,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { withNaturalKeyLock } from '../common/natural-key-lock.helper';
 import { assertScopeCoversOrganization } from '../common/organization-scope.helper';
 import { enrolmentGrantScope } from './enrolment-grant-scope.helper';
+import { readPublishedPolicyView } from './enrolment-published-policy.helper';
 import { CreateEnrolmentPolicyDraftDto } from './dto/create-enrolment-policy-draft.dto';
 import { PublishEnrolmentPolicyDto } from './dto/publish-enrolment-policy.dto';
 import {
@@ -36,6 +37,10 @@ export class EnrolmentPolicyService {
     private readonly prisma: PrismaService,
     private readonly audit: AuditService,
   ) {}
+
+  published(tenantId: string, schools: readonly string[]) {
+    return readPublishedPolicyView(this.prisma, tenantId, schools);
+  }
 
   async draft(
     tenantId: string,

@@ -64,6 +64,9 @@ export async function publishLmsQuiz(
     actorId,
     'lms.quiz.publish',
   );
+  // FR-003: without the named grant there is no quiz, for a first call and a
+  // replay alike, and nothing of the draft or a publication is read.
+  if (!capability) throw lmsQuizNotFound();
   try {
     return await prisma.$transaction(async (tx) => {
       const replay = await tx.lms_quiz_publications.findFirst({

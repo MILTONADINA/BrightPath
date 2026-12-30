@@ -16,6 +16,8 @@ import {
 import {
   pendingPublishedTo,
   pendingVocabulary,
+  stagingDutiesOf,
+  stagingDutyVocabulary,
 } from './route-admission-publication.helper';
 import { platformScopeOperations } from './platform-operator-operations.helper';
 import { withApprovalDuties } from './approve-duty-publication.helper';
@@ -60,6 +62,7 @@ export class StagingUxReleaseCatalogue implements UxReleaseCataloguePort {
       ...pendingVocabulary(), // FR-009d
       ...recordScreenVocabulary(),
       ...TENANT_OWNER_OPERATION_IDS,
+      ...stagingDutyVocabulary(), // FR-009e
     ]);
     return Promise.resolve({
       releaseState: 'ADMITTED',
@@ -144,12 +147,19 @@ export class StagingUxOperationGrants implements UxOperationGrantPort {
           now: new Date(),
         })
       : [];
+    const duties = await stagingDutiesOf(
+      this.prisma,
+      tenantId,
+      actingSchoolId,
+      actorUserId,
+    ); // FR-009e
     return new Set<string>([
       ...admitted,
       ...named,
       ...pending,
       ...records,
       ...owned,
+      ...duties,
     ]);
   }
 

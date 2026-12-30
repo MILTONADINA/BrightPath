@@ -3,11 +3,9 @@ import { requireAppliedSchema } from '../common/pending-schema.helper';
 import { type HandoverAuthority } from '../common/graph-transport-policy-helper';
 import { Db, TRANSPORT_SCHEMA } from './transport-core.helper';
 
-// OPEN (feature 38, owner/spec decision before D4): the specification lists no
-// operation that CREATES or REVOKES a handover authority, yet boarding and
-// release depend on one, so rows enter only through a reviewed school
-// procedure today. Its endpoint, capability and the custody/consent model
-// (LB-08) are not invented here.
+// Rows are issued and revoked through TransportHandoverAuthoritiesService
+// (feature 38 FR-015, PROVISIONAL); the guardian custody and consent model
+// (open question 1, LB-08) is still open.
 /**
  * The authorities that decide one question, read exactly instead of as an
  * arbitrary prefix: the CURRENT row (revocation and window in the predicate),

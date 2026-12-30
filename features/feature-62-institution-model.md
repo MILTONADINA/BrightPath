@@ -396,15 +396,30 @@ On 2026-10-09 the owner delegated every open decision raised by these specs ("fo
 
 - **ITEM44-ROUTE-GRANTS** (PROVISIONAL, owner to confirm). No sentence above names who holds these acts and each act is inside one school, so the school administrator MAY grant each capability below to a staff member of that school under feature 30 FR-080 to FR-086. Each `/institution-model/*` route MUST admit only a person who holds its capability at the named school through the one reader of feature 30 FR-072; a role label MUST NOT admit, and an impersonated request MUST be refused. A capability marked REQUIRED is answered only after the current session proved a second factor. None of these is a role default, and listing one admits no operation to a release. The school the capability is checked at MUST be taken from the same source the route's handler declares (the query of the two `GET` routes, the body of the five `POST` routes), never from a choice made on the request method: a request whose query and body name different schools MUST be decided on the school the handler runs for, on every method the framework serves the route on (a `GET` route also answers `HEAD`).
 
+| Route | Capability | Second factor | Requirement |
+|-------|------------|---------------|-------------|
+| `POST /institution-model/source-claims` | `institution_model.source_claim.record` | NONE | BP-BLUEPRINT-0494-001 |
+| `GET /institution-model/source-claims/replay` | `institution_model.source_claim.replay` | NONE | BP-BLUEPRINT-0494-001 |
+| `POST /institution-model/outcome-approvals` | `institution_model.outcome_approval.record` | REQUIRED | BP-BLUEPRINT-0493-001 |
+| `GET /institution-model/outcomes/{outcome}/access` | `institution_model.outcome_access.read` | NONE | BP-BLUEPRINT-0493-001 |
+| `POST /institution-model/message-consents` | `institution_model.message_consent.record` | REQUIRED | BP-BLUEPRINT-0501-COMMUNICATION-COMPOSE-001 |
+| `POST /institution-model/thank-you-messages` | `institution_model.thank_you.queue` | NONE | BP-BLUEPRINT-0501-COMMUNICATION-COMPOSE-001 |
+| `POST /institution-model/thank-you-messages/{id}/dispatch` | `institution_model.thank_you.dispatch` | REQUIRED | BP-BLUEPRINT-0501-COMMUNICATION-COMPOSE-001 |
+
+### Named grants for the institution level reads (PROVISIONAL 2026-12-30, roadmap item 44)
+
+- **ITEM44-LEVEL-GRANTS** (PROVISIONAL, owner to confirm). No sentence names who holds the school-wide reads of the `/institution/<level>/*` routes, so the school administrator MAY grant each capability below to a staff member of that school under feature 30 FR-080 to FR-086. A route below MUST also admit, beside its existing role door, a person who holds its capability through the one reader of feature 30 FR-072 (FR-072c). A person admitted by the grant MUST be answered only with records of the schools that hold the capability (and records that name no school), MUST NOT need a `user_roles` row, and MUST NOT thereby reach any other route. An impersonated request MUST get nothing from a grant. The level admission of feature 61 FR-003 stays in front: a level the profile has not admitted answers `RELEASE.OPERATION.DISABLED` to a holder too. None of these is a role default, and listing one admits no operation to a release. No register row names a level read, so these four capabilities name no requirement id (requirement id needed) and no release profile lists them.
+
 | Route | Capability | Second factor |
 |-------|------------|---------------|
-| `POST /institution-model/source-claims` | `institution_model.source_claim.record` | NONE |
-| `GET /institution-model/source-claims/replay` | `institution_model.source_claim.replay` | NONE |
-| `POST /institution-model/outcome-approvals` | `institution_model.outcome_approval.record` | REQUIRED |
-| `GET /institution-model/outcomes/{outcome}/access` | `institution_model.outcome_access.read` | NONE |
-| `POST /institution-model/message-consents` | `institution_model.message_consent.record` | REQUIRED |
-| `POST /institution-model/thank-you-messages` | `institution_model.thank_you.queue` | NONE |
-| `POST /institution-model/thank-you-messages/{id}/dispatch` | `institution_model.thank_you.dispatch` | REQUIRED |
+| `GET /institution/pre-primary/stats` | `institution.pre_primary.read` | NONE |
+| `GET /institution/primary/stats` | `institution.primary.read` | NONE |
+| `GET /institution/primary/homework` | `institution.primary.read` | NONE |
+| `GET /institution/junior-secondary/stats` | `institution.junior_secondary.read` | NONE |
+| `GET /institution/secondary/stats` | `institution.secondary.read` | NONE |
+| `GET /institution/secondary/form-streams` | `institution.secondary.read` | NONE |
+| `GET /institution/secondary/form-rankings` | `institution.secondary.read` | NONE |
+| `GET /institution/secondary/subject-combinations` | `institution.secondary.read` | NONE |
 
 
 ---

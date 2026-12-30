@@ -1,6 +1,11 @@
 import { ConflictException } from '@nestjs/common';
 import type { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
+import {
+  GRADE_PUBLISH_CAPABILITIES,
+  gradeReviewSchools,
+} from '../hod/hod-grade-verify-capability.helper';
+import { gradeAtSchools } from '../hod/grade-row-school.helper';
 
 /**
  * The source-status predicate for a compare-and-set. `assessments.status` is
@@ -16,6 +21,24 @@ function sourceStatusWhere(from: (string | null)[]) {
 }
 
 /**
+ * The schools a releaser holds approve AND publish in now; undefined for a
+ * release with no person behind it, which nothing narrows.
+ */
+export async function releaseSchools(
+  prisma: PrismaService,
+  tenantId: string,
+  releasedBy: string | undefined,
+): Promise<string[] | undefined> {
+  if (!releasedBy) return undefined;
+  return gradeReviewSchools(
+    prisma,
+    tenantId,
+    releasedBy,
+    GRADE_PUBLISH_CAPABILITIES,
+  );
+}
+
+/**
  * Release evidence on the official grade rows (INV-AUTHZ-023): every live,
  * not-yet-verified grade of the assessment is stamped with the release instant
  * and releaser. Shared by the named release path and the generic status PATCH
@@ -28,6 +51,8 @@ export async function stampReleasedGradeEvidence(
     tenantId: string;
     releasedBy?: string;
     now: Date;
+    /** releaseSchools of the releaser: only these schools' grades. */
+    schools?: readonly string[];
   },
 ): Promise<void> {
   await tx.grades.updateMany({
@@ -36,6 +61,7 @@ export async function stampReleasedGradeEvidence(
       tenant_id: args.tenantId,
       deleted_at: null,
       verified_at: null,
+      ...(args.schools ? { AND: [gradeAtSchools(args.schools)] } : {}),
     },
     data: {
       verified_at: args.now,
@@ -56,6 +82,10 @@ export async function transitionAssessmentWithGradeLock(
     releasedBy?: string;
   },
 ) {
+  const schools =
+    args.to === 'released'
+      ? await releaseSchools(prisma, args.tenantId, args.releasedBy)
+      : undefined;
   return prisma.$transaction(async (tx) => {
     const now = new Date();
     const claimed = await tx.assessments.updateMany({
@@ -85,6 +115,7 @@ export async function transitionAssessmentWithGradeLock(
         tenantId: args.tenantId,
         releasedBy: args.releasedBy,
         now,
+        schools,
       });
     }
     return tx.assessments.findFirst({

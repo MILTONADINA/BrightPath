@@ -28,6 +28,12 @@ import {
   T1,
 } from './direct-message-proof.spec-helper';
 import { ConversationMessageVersionsService } from './conversation-message-versions.service';
+import { ConversationGroupCreationService } from './conversation-group-creation.service';
+import {
+  CONVERSATION_GROUP_MANAGE_GRANTS,
+  type ConversationGroupManageGrantSource,
+  StoredConversationGroupManageGrants,
+} from './conversation-group-manage-grants';
 import { ConversationParticipantsService } from './conversation-participants.service';
 import { ConversationsCrudService } from './conversations-crud.service';
 import { ConversationType } from './dto/conversation-crud.dto';
@@ -190,8 +196,14 @@ async function send(
   return message;
 }
 
-/** `grants` stands in for the group-manage source; omit it for the product's. */
-const participants = (grants?: { isGranted: jest.Mock }) =>
+/** The stored group grant is held by the teacher alone unless a test says. */
+const teacherManages: ConversationGroupManageGrantSource = {
+  isGranted: ({ actorId }) => Promise.resolve(actorId === id('teacher')),
+};
+
+const participants = (
+  grants: ConversationGroupManageGrantSource = teacherManages,
+) =>
   new ConversationParticipantsService(
     db.prisma,
     path.conversations,
@@ -213,6 +225,11 @@ const crud = () =>
     path.conversations,
     path.service,
     path.policy,
+    new ConversationGroupCreationService(
+      db.prisma,
+      path.policy,
+      teacherManages,
+    ),
   );
 const reads = () => new MessagesReadService(db.prisma, path.conversations);
 
@@ -269,7 +286,7 @@ async function admitted<T>(run: () => Promise<T>): Promise<T> {
 const actor = (key: PersonKey) => ({ id: id(key), tenantId: T1 });
 
 describe(`${TITLE} rule 1: who manages a group`, () => {
-  it(`${TITLE} rule 1 role label: a participant labelled admin who is not the creator adds and removes nobody, the creator does both`, async () => {
+  it(`${TITLE} rule 1 role label: a participant labelled admin without the grant adds and removes nobody, the grant holder does both`, async () => {
     const conversation = await group(['teacher', 'hod', 'unrelated'], {
       hod: 'admin',
     });
@@ -319,16 +336,15 @@ describe(`${TITLE} rule 1: who manages a group`, () => {
     expect(await members(conversation)).toEqual(ids('teacher', 'hod'));
   });
 
-  it(`${TITLE} rule 1 product binding: the module binds a group-manage source that gives nothing`, async () => {
+  it(`${TITLE} rule 1 product binding: the module binds the stored group grant`, () => {
     const providers = Reflect.getMetadata(
       'providers',
       RealTimeMessagesModule,
-    ) as Array<{ useClass?: new () => { isGranted(): Promise<boolean> } }>;
-    const bound = providers.find(
-      (p) => p.useClass?.name === 'DenyAllConversationGroupManageGrants',
-    );
-    expect(bound?.useClass).toBeDefined();
-    await expect(new bound!.useClass!().isGranted()).resolves.toBe(false);
+    ) as unknown[];
+    expect(providers).toContainEqual({
+      provide: CONVERSATION_GROUP_MANAGE_GRANTS,
+      useClass: StoredConversationGroupManageGrants,
+    });
   });
 });
 

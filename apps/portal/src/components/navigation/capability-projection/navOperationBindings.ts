@@ -132,4 +132,6 @@ export const NAV_OPERATION_BINDINGS: Readonly<Record<string, string>> = Object.f
   '/grades/class-entry': 'BP-GRADE-DRAFT-001',
   // PlatformAdministratorInvitationsController.issue: POST /platform/tenants/:tenantId/administrator-invitations (PlatformInvitationGate).
   '/platform-admin/administrator-invitations': 'BP-INVITATION-ISSUE-001',
+  // No server row emits this id yet: the entry stays hidden until one does.
+  '/university/governance/research': 'university.research_policy.read',
 });

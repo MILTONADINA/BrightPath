@@ -27,6 +27,7 @@ import TimelineIcon from "@mui/icons-material/Timeline";
 import type { AddItemFn, CanAccessRouteFn } from "./types";
 
 export function addSupportNavItems(addItem: AddItemFn, canAccessRoute: CanAccessRouteFn): void {
+  if (canAccessRoute("/university/governance/research")) addItem({ label: "Research Policies", href: "/university/governance/research", icon: DescriptionIcon });
   // Nurse
   if (canAccessRoute("/nurse/dashboard")) {
     addItem({

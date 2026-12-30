@@ -1,7 +1,7 @@
 {
   "schema": "brightpath.operation-catalogue.v1",
-  "digest": "sha256:b89b78514db8b53a677fd4db5ab8c33aabe3e71b1aa4cf6c193fe328c12d9666",
-  "count": 3420,
+  "digest": "sha256:34b59b56c3b805780c3cef1bef08635ae52bff4d14e21dd4a2f29af9b717a526",
+  "count": 3421,
   "unclassified_count": 67,
   "operations": [
     {
@@ -3240,6 +3240,21 @@
       ],
       "public_marker": false,
       "source": "backend/src/alumni-outcomes/alumni-international.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/alumni/me/event-registrations",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/alumni/me/event-registrations",
+      "owning_module": "alumni",
+      "auth_class": "supabase-session",
+      "guards": [
+        "AlumniOecReleaseGuard",
+        "RolesGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/alumni/alumni-own-registrations.controller.ts"
     },
     {
       "id": "backend:GET /api/v1/alumni/me/profile",

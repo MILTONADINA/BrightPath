@@ -68,6 +68,7 @@ import { AlumniEventPublicationController } from './alumni-event-publication.con
 import { AlumniEventCheckInController } from './alumni-event-checkin.controller';
 import { AlumniEventMediaController } from './alumni-event-media.controller';
 import { AlumniEventFeedbackGrantController } from './alumni-event-feedback-grant.controller';
+import { AlumniOwnRegistrationsController } from './alumni-own-registrations.controller';
 import { AlumniEventFeedbackController } from './alumni-event-feedback.controller';
 import { AlumniEventThanksController } from './alumni-event-thanks.controller';
 import {
@@ -129,6 +130,7 @@ import {
     AlumniEventMediaController,
     AlumniEventFeedbackController,
     AlumniEventFeedbackGrantController,
+    AlumniOwnRegistrationsController,
     AlumniEventThanksController,
     // FR-002 invitation expiry job route (internal/cron); flag-gated, disabled.
     AlumniInvitationExpiryCronController,

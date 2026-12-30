@@ -99767,6 +99767,74 @@
         ]
       }
     },
+    "/api/v1/alumni/me/event-registrations": {
+      "get": {
+        "operationId": "AlumniOwnRegistrationsController_list",
+        "parameters": [
+          {
+            "name": "organization_id",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/AlumniOwnRegistrationsDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "My own alumni event registrations",
+        "tags": [
+          "Alumni event operations"
+        ]
+      }
+    },
     "/api/v1/alumni/events/{id}/thanks": {
       "post": {
         "operationId": "AlumniEventThanksController_compose",
@@ -286593,6 +286661,44 @@
           "receiptId",
           "version",
           "audience"
+        ]
+      },
+      "AlumniOwnRegistrationDto": {
+        "type": "object",
+        "properties": {
+          "participant_id": {
+            "type": "string"
+          },
+          "event_id": {
+            "type": "string"
+          },
+          "event_name": {
+            "type": "string"
+          },
+          "event_date": {
+            "type": "string",
+            "description": "ISO calendar date"
+          }
+        },
+        "required": [
+          "participant_id",
+          "event_id",
+          "event_name",
+          "event_date"
+        ]
+      },
+      "AlumniOwnRegistrationsDto": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AlumniOwnRegistrationDto"
+            }
+          }
+        },
+        "required": [
+          "data"
         ]
       },
       "AlumniEventOpsThanksDto": {

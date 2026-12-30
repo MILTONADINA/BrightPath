@@ -322,6 +322,12 @@ const PENDING_REGISTRATION = [
     ledger: 'BM-242',
   },
   {
+    operation: 'alumni.event_registration.own_list',
+    requirement: 'BP-ALUMNI-OWN-REGISTRATION-READ-001',
+    binding: 'GET /api/v1/alumni/me/event-registrations',
+    ledger: 'BM-242',
+  },
+  {
     operation: 'alumni.metric_values_evidence.submit',
     requirement: 'BP-ALUMNI-METRIC-EVIDENCE-001',
     binding: 'POST /api/v1/alumni/outcomes/evidence/metric-values',

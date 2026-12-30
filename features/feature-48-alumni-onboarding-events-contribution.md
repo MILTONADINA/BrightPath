@@ -225,6 +225,8 @@ Error contract: 400 (unknown field such as `tax_deductible`, `audience`), 401, 4
 
 PROVISIONAL (owner confirms before main; pending requirement BP-ALUMNI-FEEDBACK-GRANT-001). The participant, bound to their own registration, grants, withdraws and reads their feedback consent. No staff role acts for them.
 
+PROVISIONAL (owner confirms before main; pending requirement BP-ALUMNI-OWN-REGISTRATION-READ-001, criterion BP-ALUMNI-OWN-REGISTRATION-READ-AC-001): a signed-in graduate lists only their own registrations (identity binding), newest 100, so the consent screen takes no typed id. Ledger BM-242, supervisor ruling 2026-12-23, owner confirms before main.
+
 ### Restricted fund catalogue lifecycle (J175)
 
 PROVISIONAL (owner confirms before main). A `finance.fund.allocate` holder drafts a fund (purpose reference, currency) and may edit only their own draft. A different person holding `finance.fund.correct` approves it; only an approved (`ACTIVE`) fund takes allocations. A `finance.fund.correct` holder closes it. An approved fund's purpose and currency never change. Either holder lists and reads.

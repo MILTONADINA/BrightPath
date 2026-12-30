@@ -937,6 +937,14 @@ const BUILD_ALUMNI_OPERATIONS: readonly {
     purpose: 'read my own feedback grant in force',
   },
   {
+    id: 'alumni.event_registration.own_list',
+    binding: 'GET /api/v1/alumni/me/event-registrations',
+    requirement: 'BP-ALUMNI-OWN-REGISTRATION-READ-001',
+    scope: 'TENANT_SCHOOL_RESOURCE',
+    write: false,
+    purpose: 'list my own alumni event registrations',
+  },
+  {
     id: 'alumni.metric_values_evidence.submit',
     binding: 'POST /api/v1/alumni/outcomes/evidence/metric-values',
     requirement: 'BP-ALUMNI-METRIC-EVIDENCE-001',

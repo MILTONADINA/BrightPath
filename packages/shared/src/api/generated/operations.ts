@@ -1500,6 +1500,11 @@ export const API_OPERATIONS = {
     path: '/api/v1/alumni/outcomes/geography',
     tags: ['Alumni Outcomes'],
   },
+  AlumniOwnRegistrationsController_list: {
+    method: 'GET',
+    path: '/api/v1/alumni/me/event-registrations',
+    tags: ['Alumni event operations'],
+  },
   AlumniQuietHoursPolicyController_current: {
     method: 'GET',
     path: '/api/v1/alumni/quiet-hours-policies/current',

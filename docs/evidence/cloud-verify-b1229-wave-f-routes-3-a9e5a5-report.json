@@ -27,7 +27,7 @@
     {
       "item": "Tenant and school boundary; permission and sign-in checks against dev",
       "result": "NO WEAKENING BY THE REPAIR; no crossing found in what was spot-checked",
-      "evidence": "The repair's own commits change one spec comment and the report. Spot check of the branch's modified (not added) product files against 608fe21afb: retention keeps tenant and organization predicates (backend/src/lms/lms-discussion-retention.service.ts:60-61); published KCSE rows pass the same organization scope filter as legacy rows (backend/src/analytics/kcse-analytics-scope.helper.ts:43-70); the purge row delete keeps tenant_id (backend/src/files/files-storage-gc.helper.ts). No file under backend/src/auth, common/guards or approver-grants differs. backend/src/app.module.ts:399 adds the wave f module; its routes and the rest of the wave f diff were not judged."
+      "evidence": "The repair's own commits change one spec comment and the report. Spot check of the branch's modified (not added) product files against 608fe21afb: retention keeps tenant and organization predicates (backend/src/lms/lms-discussion-retention.service.ts:60-61); published KCSE rows pass the same organization scope filter as legacy rows (backend/src/analytics/kcse-analytics-scope.helper.ts:43-70); the purge row delete keeps tenant_id (backend/src/files/files-storage-gc.helper.ts:468). No file under backend/src/auth, common/guards or approver-grants differs. backend/src/app.module.ts:399 adds the wave f module; its routes and the rest of the wave f diff were not judged."
     },
     {
       "item": "Admitting cases over the real route with access_grants only",

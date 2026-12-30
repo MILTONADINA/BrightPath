@@ -132,6 +132,8 @@ import {
   LegacyRefundDelegationService,
 } from './legacy-refund-delegation.service';
 
+import { RestrictedFundsController } from './restricted-funds.controller';
+import { RestrictedFundsService } from './restricted-funds.service';
 import { RestrictedFundAllocationsController } from './restricted-fund-allocations.controller';
 import { ALUMNI_OEC_PROVIDERS } from '../alumni/alumni-oec.providers';
 
@@ -152,6 +154,7 @@ import { ALUMNI_OEC_PROVIDERS } from '../alumni/alumni-oec.providers';
     FinancePaymentsExtraController,
     // Feature 48: static 'finance/fund-allocations' prefix, no param clash.
     RestrictedFundAllocationsController,
+    RestrictedFundsController,
     FinanceReconciliationCandidatesController,
     FinanceInvoiceOpsController,
     // Static sub-routes (invoices/:id/cancel|void|send-reminder, receipts/:id/
@@ -203,6 +206,7 @@ import { ALUMNI_OEC_PROVIDERS } from '../alumni/alumni-oec.providers';
     SubscriptionPaymentInitiationController,
   ],
   providers: [
+    RestrictedFundsService,
     ...ALUMNI_OEC_PROVIDERS,
     FeeStructuresService,
     FeePolicyService,

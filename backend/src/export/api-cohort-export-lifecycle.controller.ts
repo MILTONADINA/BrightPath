@@ -27,11 +27,8 @@ import type { Response } from 'express';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles } from '../auth/roles.decorator';
 import { SupabaseGuard } from '../auth/supabase.guard';
-import { AdmitsAnySchoolGrant } from '../auth/role-grants/school-grant-door.helper';
-import {
-  COHORT_EXPORT_ROUTE_ROLES,
-  cohortExportDoorCapabilities,
-} from '../common/capabilities/api-cohort-export.capabilities';
+import { COHORT_EXPORT_ROUTE_ROLES } from '../common/capabilities/api-cohort-export.capabilities';
+import { CohortExportDoor } from './cohort-export-door.decorator';
 import { CohortExportLifecycleService } from './cohort-export-lifecycle.service';
 import { CohortExportRetrievalService } from './cohort-export-retrieval.service';
 import {
@@ -50,9 +47,8 @@ import {
 
 /**
  * BPB-API-COHORT-EXPORT cancel, revoke, proxy read and physical issue (FR-005,
- * FR-012, FR-013, FR-014, FR-016).
- * Revoke stops future access only: the response and the runbook state that delivered
- * bytes cannot be recalled. The proxy re-authorizes before every chunk.
+ * FR-012..FR-014, FR-016). Revoke stops future access only; delivered bytes cannot
+ * be recalled. The proxy re-authorizes before every chunk.
  */
 @ApiTags('Cohort Exports')
 @ApiBearerAuth('supabase-jwt')
@@ -71,7 +67,7 @@ export class ApiCohortExportLifecycleController {
   ) {}
 
   @Post(':id/cancel')
-  @AdmitsAnySchoolGrant(cohortExportDoorCapabilities('CANCEL'))
+  @CohortExportDoor('CANCEL')
   @HttpCode(200)
   @ApiHeader({ name: 'Idempotency-Key', required: true })
   @ApiOperation({ summary: 'Cancel before READY; terminal and replay-safe' })
@@ -86,7 +82,7 @@ export class ApiCohortExportLifecycleController {
   }
 
   @Post(':id/revoke')
-  @AdmitsAnySchoolGrant(cohortExportDoorCapabilities('REVOKE'))
+  @CohortExportDoor('REVOKE')
   @HttpCode(200)
   @ApiHeader({ name: 'Idempotency-Key', required: true })
   @ApiOperation({
@@ -103,8 +99,7 @@ export class ApiCohortExportLifecycleController {
     return this.lifecycle.revoke(cohortExportActor(req), id);
   }
 
-  /** FR-016: deny-by-default; no V1 profile enables physical issue (open question). */
-  @Post(':id/physical-issues')
+    @Post(':id/physical-issues')
   @HttpCode(200)
   @ApiHeader({ name: 'Idempotency-Key', required: true })
   @ApiOperation({ summary: 'Record a physical issue with custody (disabled)' })
@@ -119,7 +114,7 @@ export class ApiCohortExportLifecycleController {
   }
 
   @Get(':id/content')
-  @AdmitsAnySchoolGrant(cohortExportDoorCapabilities('RETRIEVE'))
+  @CohortExportDoor('RETRIEVE')
   @ReleaseOperationDisabled('cohort.export.content.read')
   @ApiProduces('application/octet-stream')
   @ApiOperation({

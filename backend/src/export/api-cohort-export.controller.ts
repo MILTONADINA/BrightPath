@@ -25,11 +25,8 @@ import {
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles } from '../auth/roles.decorator';
 import { SupabaseGuard } from '../auth/supabase.guard';
-import { AdmitsAnySchoolGrant } from '../auth/role-grants/school-grant-door.helper';
-import {
-  COHORT_EXPORT_ROUTE_ROLES,
-  cohortExportDoorCapabilities,
-} from '../common/capabilities/api-cohort-export.capabilities';
+import { COHORT_EXPORT_ROUTE_ROLES } from '../common/capabilities/api-cohort-export.capabilities';
+import { CohortExportDoor } from './cohort-export-door.decorator';
 import { CohortExportService } from './cohort-export.service';
 import { CohortExportRetrievalService } from './cohort-export-retrieval.service';
 import {
@@ -69,7 +66,7 @@ export class ApiCohortExportController {
   ) {}
 
   @Post()
-  @AdmitsAnySchoolGrant(cohortExportDoorCapabilities('REQUEST'))
+  @CohortExportDoor('REQUEST')
   @ApiHeader({ name: 'Idempotency-Key', required: true })
   @ApiOperation({
     summary: 'Request a purpose-specific export (FR-004, FR-005)',
@@ -86,7 +83,7 @@ export class ApiCohortExportController {
   }
 
   @Get()
-  @AdmitsAnySchoolGrant(cohortExportDoorCapabilities('READ'))
+  @CohortExportDoor('READ')
   @ApiOperation({
     summary: 'List my and my confirmed-recipient exports (keyset, max 100)',
   })
@@ -99,7 +96,7 @@ export class ApiCohortExportController {
   }
 
   @Get(':id')
-  @AdmitsAnySchoolGrant(cohortExportDoorCapabilities('READ'))
+  @CohortExportDoor('READ')
   @ApiOperation({
     summary: 'Export state, completeness and truncation evidence',
   })
@@ -112,7 +109,7 @@ export class ApiCohortExportController {
   }
 
   @Post(':id/retrievals')
-  @AdmitsAnySchoolGrant(cohortExportDoorCapabilities('RETRIEVE'))
+  @CohortExportDoor('RETRIEVE')
   @ApiHeader({ name: 'Idempotency-Key', required: true })
   @ApiOperation({
     summary: 'Obtain a one-purpose proxy retrieval grant (FR-011, FR-014)',

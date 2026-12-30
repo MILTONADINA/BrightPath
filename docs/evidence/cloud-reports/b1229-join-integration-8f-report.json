@@ -35,7 +35,7 @@
   "checks": {
     "backend tsc --noEmit": "exit 0",
     "portal typecheck": "PASS, 0 errors",
-    "migration order": "PASS vs 714f011b3f (0 added by the script's count) and vs origin/dev (8 added)",
+    "migration order": "PASS vs 714f011b3f (4 added) and vs origin/dev (12 added)",
     "[36]": "PASS (0 orphans)",
     "[43]": "PASS (0 RPC / 0 table / 0 column unapplied)",
     "[44]": "PASS (both scripts and selftests)",
@@ -53,7 +53,7 @@
   "tooling": "Installed for the generators only: Dart SDK 3.14.0 (checksum verified) in the session scratchpad, and rsync.",
   "not_done": [
     "No test suites run (brief). release-root-selected-ids and the other specs changed on both sides were merged but not run.",
-    "Gate [72], restore notes aside (run: PASS, 292 notes), and check-migration-review were not run: outside the brief's check list.",
+    "Gate [72] and check-migration-review were not run: outside the brief's check list. check-restore-note-dependencies was run: PASS, 292 notes.",
     "No pull request, nothing merged into dev."
   ]
 }

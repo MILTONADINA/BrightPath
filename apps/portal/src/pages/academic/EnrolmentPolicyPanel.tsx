@@ -1,16 +1,16 @@
-import { useMemo, useRef, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useUnsavedDraft } from '@/components/unsaved-input/useUnsavedDraft';
 import { Alert, Button, Stack, TextField, Typography } from '@mui/material';
-import { backendApi } from '@/lib/api/backend-api-client';
+import { useEnrolmentWrite } from './enrolment/useEnrolmentWrite';
 
 /**
  * School administrator panel for the enrolment-prerequisite policy
  * (BP-ENROLMENT-CREATE-001, LB-07-ACADEMIC). Drafts a version from the kinds the
  * school names (no default), then publishes that draft. Publish stays disabled
- * until a draft exists. Each action keeps its client intent id so a retry after a
- * lost response resolves to the same version.
+ * until a draft exists. An unknown outcome keeps the intent, so the same press
+ * resolves to the same version (feature 31 FR-040).
  */
-type PolicyView = {
+export type PolicyView = {
   id: string;
   version_no: number;
   status: string;
@@ -18,40 +18,27 @@ type PolicyView = {
 };
 
 const KIND_PATTERN = /^[A-Z][A-Z0-9_]{0,63}$/;
-
-const REFUSAL_MESSAGES: Record<string, string> = {
-  ENROLMENT_POLICY_INTENT_REUSED:
-    'This draft was already saved with different kinds. Refresh and try again.',
-  ENROLMENT_POLICY_NOT_DRAFT:
-    'This version is already published. Draft a new version to change the policy.',
-  ENROLMENT_POLICY_NOT_PUBLISHABLE:
-    'This draft cannot be published as configured. Check the kinds and try again.',
-  ENROLMENT_POLICY_PUBLISH_INTENT_REUSED:
-    'This publication request was already used for another version. Refresh and try again.',
-};
-
-function refusalMessage(error: unknown): string {
-  const code = (error as { response?: { data?: { code?: string } } })?.response
-    ?.data?.code;
-  return (
-    (code && REFUSAL_MESSAGES[code]) ||
-    'The policy could not be saved. Nothing changed. Try again.'
-  );
-}
+const targetSx = { minBlockSize: 48 } as const;
 
 export function EnrolmentPolicyPanel({
   organizationId,
+  current = null,
+  onPublished,
 }: {
   organizationId: string;
+  /** The school's published policy as read, or null when none is known. */
+  current?: PolicyView | null;
+  onPublished?: (policy: PolicyView) => void;
 }) {
   const [kindsText, setKindsText] = useState('');
   const [draft, setDraft] = useState<PolicyView | null>(null);
   const [published, setPublished] = useState<PolicyView | null>(null);
-  const [message, setMessage] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
-  const markSaved = useUnsavedDraft(kindsText, busy);
-  const draftIntent = useRef<{ key: string; intent: string } | null>(null);
-  const publishIntent = useRef<{ key: string; intent: string } | null>(null);
+  const [notice, setNotice] = useState<{ severity: 'info' | 'error'; text: string } | null>(null);
+  const drafting = useEnrolmentWrite<PolicyView>();
+  const publishing = useEnrolmentWrite<PolicyView>();
+  const busy = drafting.state === 'busy' || publishing.state === 'busy';
+  const unresolved = drafting.state === 'unknown' || publishing.state === 'unknown';
+  const markSaved = useUnsavedDraft(kindsText, busy || unresolved);
 
   const kinds = useMemo(
     () =>
@@ -63,56 +50,33 @@ export function EnrolmentPolicyPanel({
   );
   const kindsValid =
     kinds.length > 0 && kinds.every((kind) => KIND_PATTERN.test(kind));
+  const inForce = published ?? current;
 
   async function saveDraft() {
-    setBusy(true);
-    setMessage(null);
-    const key = JSON.stringify({ organizationId, kinds });
-    const existing = draftIntent.current;
-    const intent =
-      existing?.key === key ? existing.intent : crypto.randomUUID();
-    draftIntent.current = { key, intent };
-    try {
-      const response = await backendApi.post('/enrolment-prerequisite-policies', {
-        organization_id: organizationId,
-        prerequisite_kinds: kinds,
-        intent_id: intent,
-      });
-      setDraft(response.data as PolicyView);
-      markSaved(kindsText);
-      setMessage('Draft saved. Publish it when the kinds are final.');
-    } catch (error) {
-      setMessage(refusalMessage(error));
-    } finally {
-      setBusy(false);
-    }
+    setNotice(null);
+    const result = await drafting.send('/enrolment-prerequisite-policies', {
+      organization_id: organizationId,
+      prerequisite_kinds: kinds,
+    });
+    if (!result) return;
+    if (result.saved === false) return setNotice({ severity: 'error', text: result.problem });
+    setDraft(result.data);
+    markSaved(kindsText);
+    setNotice({ severity: 'info', text: 'Draft saved. Publish it when the kinds are final.' });
   }
 
   async function publishDraft() {
     if (!draft) return;
-    setBusy(true);
-    setMessage(null);
-    const key = draft.id;
-    const existing = publishIntent.current;
-    const intent =
-      existing?.key === key ? existing.intent : crypto.randomUUID();
-    publishIntent.current = { key, intent };
-    try {
-      const response = await backendApi.post(
-        `/enrolment-prerequisite-policies/${draft.id}/publish`,
-        {
-          organization_id: organizationId,
-          intent_id: intent,
-        },
-      );
-      setPublished(response.data as PolicyView);
-      setDraft(null);
-      setMessage('Policy published. Enrolment now uses these kinds.');
-    } catch (error) {
-      setMessage(refusalMessage(error));
-    } finally {
-      setBusy(false);
-    }
+    setNotice(null);
+    const result = await publishing.send(`/enrolment-prerequisite-policies/${draft.id}/publish`, {
+      organization_id: organizationId,
+    });
+    if (!result) return;
+    if (result.saved === false) return setNotice({ severity: 'error', text: result.problem });
+    setPublished(result.data);
+    setDraft(null);
+    onPublished?.(result.data);
+    setNotice({ severity: 'info', text: 'Policy published. Enrolment now uses these kinds.' });
   }
 
   return (
@@ -124,10 +88,10 @@ export function EnrolmentPolicyPanel({
         Name the prerequisite kinds that count as an authorized basis for
         enrolment. No kind is assumed until you enter one.
       </Typography>
-      {published ? (
+      {inForce ? (
         <Alert severity="success">
-          Version {published.version_no} is published with{' '}
-          {published.prerequisite_kinds.join(', ')}.
+          Version {inForce.version_no} is published with{' '}
+          {inForce.prerequisite_kinds.join(', ')}.
         </Alert>
       ) : null}
       <TextField
@@ -136,21 +100,23 @@ export function EnrolmentPolicyPanel({
         value={kindsText}
         onChange={(event) => setKindsText(event.target.value)}
         error={kindsText.length > 0 && !kindsValid}
-        disabled={busy}
+        disabled={busy || unresolved}
         fullWidth
       />
       <Stack direction="row" spacing={2}>
         <Button
           variant="outlined"
           onClick={() => { void saveDraft(); }}
-          disabled={busy || !kindsValid}
+          disabled={busy || publishing.state === 'unknown' || !kindsValid}
+          sx={targetSx}
         >
           Save draft
         </Button>
         <Button
           variant="contained"
           onClick={() => { void publishDraft(); }}
-          disabled={busy || !draft}
+          disabled={busy || drafting.state === 'unknown' || !draft}
+          sx={targetSx}
         >
           Publish draft
         </Button>
@@ -160,9 +126,9 @@ export function EnrolmentPolicyPanel({
           Draft version {draft.version_no}: {draft.prerequisite_kinds.join(', ')}
         </Typography>
       ) : null}
-      {message ? (
-        <Alert role="status" severity={draft || published ? 'info' : 'warning'}>
-          {message}
+      {notice ? (
+        <Alert role={notice.severity === 'error' ? 'alert' : 'status'} severity={notice.severity}>
+          {notice.text}
         </Alert>
       ) : null}
     </Stack>

@@ -105,6 +105,21 @@ Three tables of this feature are read by product code and had no production writ
 - **LC-007 (where an intent lives).** A row that belongs to one tenant lives only in a table with `tenant_id`, and no table holds both platform-wide and per-tenant rows. The stored intent of a jurisdiction write lives in `locale_policy_jurisdiction_intents`: `tenant_id NOT NULL` with its foreign key, unique per tenant, operator, operation and intent, row security on, client roles granted nothing, append-only while its tenant exists: a row leaves only with the removal of its tenant row, and every other update, delete and truncate is refused (LC-008 says which records refuse the removal itself). Only the backend reads or writes it, for the control-plane operator the authority port admits, and always inside the tenant the write names; no school or tenant actor reads it. `locale_policy_control_intents` holds the intents of the platform-wide writes (schema variants) and refuses every other operation. An intent of one tenant is never read, listed, replayed or completed through another tenant.
 - **LC-008 (removal of a tenant; 2026-12-23, default pending the owner and counsel).** Whether a tenant's published jurisdiction history may leave with its tenant is a retention question on the owner and counsel list. Until it is answered the history is RETAINED and removal of such a tenant is REFUSED. The refusal is deliberate. No product route removes a tenant. No append-only guard is weakened and no deletion path is added for it.
 
+#### Schema variant routes (audit J049, J050) PROVISIONAL
+
+J049 and J050 name a schema variant and no route created one. These rows refine LC-002 and LC-006 for `institution_schema_variants` only; jurisdiction profiles keep no route and the refusing port. The variant catalogue has no tenant and no school: every school reads it, so no school or tenant actor writes it.
+
+- **SV-1 (routes).** Under `platform/institution-schema-variants`: draft, publish a draft, list drafts and list publications (keyset, at most 100), on the existing lifecycle service. No new table and no new stored operation id.
+- **SV-2 (who, PROVISIONAL).** The holder of the variant family is a person with a live platform-operator grant in the grant store and no tenant (INV-AUTHZ-044). A school administrator grant, a `platform_admin` label alone, an ended or revoked grant and an impersonated session are refused. The publisher is a different operator from the drafter (LC-002). Writes need a second factor, as the price-list writes do.
+- **SV-3 (release).** The requirement id of these operations is `BP-SCHEMA-VARIANT-PUBLISH-001` (criterion `BP-SCHEMA-VARIANT-PUBLISH-AC-001`), pending registration (ledger BM-242, supervisor ruling 2026-12-23, owner confirms before main) and on no release list. In a release-restricted runtime every route answers `RELEASE.OPERATION.DISABLED`.
+
+Acceptance criteria, each proven through the real routes with the real admission guard, operator guard, service and authority port over stored grant rows (only the identity step is a stand-in):
+
+- **SV-AC1** One operator drafts and a second publishes; the published variant is admitted for its institution type and listed for schools of that type. The drafter's own publish is refused with `LOCALE.CONTROL.SAME_OPERATOR`.
+- **SV-AC2** A school administrator grant, a role label without a grant, a revoked or ended operator grant, a tenant-bound holder and an impersonated session are refused on all four routes and nothing is written.
+- **SV-AC3** Invalid bodies, a page over 100 and a key that differs from `intent_id` are refused with 400.
+- **SV-AC4** In a release-restricted runtime all four routes answer `RELEASE.OPERATION.DISABLED`.
+
 The wave's tenant tables that refuse the removal, measured on the whole migration chain with the finance generation fix of pull request 930 applied:
 
 | Table | Refused by | Code | Why |

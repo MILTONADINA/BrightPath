@@ -1,0 +1,34 @@
+{
+  "verdict": "ACCEPT",
+  "head": "c3f469010e46d62ec47b538238ca022b0311a4f8",
+  "branch": "feature/cloud-verify-b1229-devred-backend-c3f469",
+  "compared_with": "dfc57223207f11db514bdc206b4d0d1b9a978acf (the dev head the repair was cut from); the repair changes five test files and its report, no product file",
+  "criteria": [
+    "Exams red closed, stale test: backend/src/exams/exams.controller.spec.ts:209 and :410 now send the authorizing role; role admission refuses when no row authorizes (backend/src/auth/roles.guard.ts:323-327) and publishes authorizedRoles (:292). Base: 2 failed, 537 passed; head folder: 541 passed. HOLDS.",
+    "Exams no-role behaviour is now pinned: backend/src/exams/exams.controller.spec.ts:224 and :425 expect learnerOnly true. Expected values of the two delegation tests are unchanged. HOLDS.",
+    "Payments red closed, stale test: backend/src/finance/payments.service.spec.ts:1626 passes ['finance']; assertions unchanged. No-role payment scoping stays covered at backend/src/common/guards/zero-role-service-reads.FR-009.spec.ts:142 (22 passed). Base: 'guardianRows is not iterable', 1 failed, 4945 passed; head folder: 4946 passed. HOLDS.",
+    "Transport crash closed, stale fixtures: backend/src/transport/transport.controller.spec.ts:40 and transport-routes.controller.spec.ts:44 add authorizedRoles ['admin'] to the default request only; the driver, officer, parent and teacher requests build their own and are unchanged. No-role driver restriction stays pinned at backend/src/common/guards/zero-role-service-reads.FR-009.spec.ts:205-206. Base: 2 suites crashed, 1430 passed; head folder: 1484 passed. HOLDS.",
+    "FR-020 red closed at source: backend/src/university/university-vc-stats-school-scope.repo-contract.test.ts:207 uses the existing test fixture, as other boot-sign-in repo contracts do; no scan, allowlist or baseline changed; titles and assertions unchanged. fr-020 spec: 8 passed; this repo contract: 8 passed on PGlite. HOLDS.",
+    "Repair report folder counts reproduced on head: exams 541, finance 4946, transport 1484, university 2457 passed; common 4 failed, 10220 passed. Base re-run for exams, finance, transport and common matches too. HOLDS.",
+    "Repair report repo-contract counts: finance, transport, common and exams filters together 93 passed on head; university file 8 passed. HOLDS.",
+    "Repair report checks: backend tsc --noEmit --incremental false exit 0; unbounded-queries 'PASS: 8516 backend files, 1749 findMany calls, zero unbounded'; god-files 'PASS: 8329 source files scanned with four per-tree floors'. HOLDS.",
+    "Repair report reds left: the four failures in backend/src/common (graph-alumni-outcomes-international acceptance x2, openapi-projected-response, SEC-F18 linear-time; 761 ms against 250 ms here) fail the same way on the base. They are dev reds at dfc5722320, not from this repair. Their stated causes and owners were not re-checked. HOLDS for the reds themselves.",
+    "Repair report merge attribution: 586a908f9a is pull request #1035 and contains 7341aa02c8 and 511720d633; c6b68627e7 is pull request #953 and contains c85808d9be. HOLDS.",
+    "Tenant, school, permission and sign-in: no product, migration, guard, catalogue or gate file differs from the base, so nothing is weaker than on dev at dfc5722320. HOLDS.",
+    "Admitting case over the real route with access_grants only: none added and none needed for a test-only repair that changes no admission. The changed cases are controller-direct or service-direct role-label cases, not admission proofs. NOT APPLICABLE; the six-point bar is not in play."
+  ],
+  "findings": [],
+  "follow_ups": [
+    "The new test comments say the real guard always publishes authorizing roles. That is true for role admission; the school-grant door (backend/src/auth/roles.guard.ts, admitByGrant) publishes none. No exams, transport or finance controller carries AdmitsSchoolGrant today. Revisit when such a route gets a grant door.",
+    "backend/src/transport/transport-routes.controller.ts:93 derives includeRoster from assigned userRoles rather than authorizedRoles; unchanged from dev and not analysed here.",
+    "The university repo contract logs 'Postgres idle client error: Connection terminated unexpectedly' at teardown and passes; the base file logs the same.",
+    "origin/dev moved to 9552fc3fe6 after the repair base. It changes none of the five repaired test files and a trial merge (git merge-tree) is clean. No merge was made and no test was run on the merged tree."
+  ],
+  "not_done": [
+    "Grant-only holder admission case: waits for staff admission on dev.",
+    "Postgres-only integration specs were not run (no PostgreSQL server).",
+    "The university folder was not re-run on the base.",
+    "The repair report's date for the last change of the FR-020 scan and secret inventory (2026-11-29) was not confirmed; the scan spec's last commit is dated 2026-11-27. It does not affect the attribution.",
+    "No mutation or probe runs (owner order: spec tests only)."
+  ]
+}

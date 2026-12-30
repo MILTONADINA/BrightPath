@@ -1,5 +1,5 @@
-import { ApiProperty } from '@nestjs/swagger';
-import { IsIn, IsUUID } from 'class-validator';
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { IsIn, IsISO8601, IsOptional, IsUUID } from 'class-validator';
 import { ALLOWED_SYNC_TABLES } from '../sync-helper.service';
 import type { ConflictReadableTable } from '../sync-conflict-read.service';
 
@@ -32,6 +32,18 @@ export class SyncRowParamsDto extends SyncTableParamsDto {
   @ApiProperty()
   @IsUUID('all')
   id!: string;
+}
+
+/** DELETE /sync/record/:table/:id */
+export class SyncRecordDeleteQueryDto {
+  @ApiPropertyOptional({
+    format: 'date-time',
+    description:
+      'Server updated_at the delete was authored against (FR-032). Required to delete an existing record.',
+  })
+  @IsOptional()
+  @IsISO8601({ strict: true })
+  _base_updated_at?: string;
 }
 
 /** GET /sync/conflicts/:table/:id */

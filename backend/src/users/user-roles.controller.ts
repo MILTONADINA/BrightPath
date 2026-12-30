@@ -117,6 +117,7 @@ export class UserRolesController {
       user.tenant_id,
       user.sub,
       dto.organization_id,
+      dto.shown_roles,
     );
   }
 

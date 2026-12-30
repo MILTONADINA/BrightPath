@@ -6,6 +6,7 @@ import { ProfileRolePageQueryDto } from './dto/profile-role-page.dto';
 import { getProfilesWithRolesPage } from './users-profile-role-page.helper';
 import { getAllTenantProfilesWithRoles } from './users-profile-roles-complete.helper';
 import type { ActorOrganizationScope } from '../common/organization-scope.helper';
+import { endInertPlatformGrants } from '../auth/role-grants/platform-grant-ending.helper';
 import { PROFILE_APPLIED_SELECT } from '../common/applied-schema-selects';
 import { mergeProfileConsents } from './users-consent-merge.helper';
 
@@ -33,19 +34,27 @@ export class UsersProfileService {
       where: { id: userId },
     });
     if (!authUser) throw new NotFoundException('Profile not found');
-    return this.prisma.profiles.upsert({
-      where: { id: userId },
-      create: {
-        id: userId,
-        email: authUser.email,
-        full_name:
-          (authUser.raw_user_meta_data as { full_name?: string } | null)
-            ?.full_name || '',
-        status: 'active',
-        onboarding_complete: false,
-      },
-      update: {},
-      select: PROFILE_APPLIED_SELECT,
+    return this.prisma.$transaction(async (tx) => {
+      // INV-AUTHZ-355: an account that lost its profile keeps no grant.
+      await endInertPlatformGrants(tx, {
+        userId,
+        actorId: userId,
+        reason: 'profile_recreated',
+      });
+      return tx.profiles.upsert({
+        where: { id: userId },
+        create: {
+          id: userId,
+          email: authUser.email,
+          full_name:
+            (authUser.raw_user_meta_data as { full_name?: string } | null)
+              ?.full_name || '',
+          status: 'active',
+          onboarding_complete: false,
+        },
+        update: {},
+        select: PROFILE_APPLIED_SELECT,
+      });
     });
   }
 

@@ -81,6 +81,11 @@ const CALLER_SCOPED_DETAIL_KEYS: ReadonlySet<string> = new Set([
   'server_id',
   'server_updated_at',
   'server_record',
+  // FR-021: the same record as the versioned conflict result names it, and the
+  // retained conflict's own id, which the resolution route takes.
+  'server_version',
+  // Feature 57 FR-032: the stored conflict the caller may read and resolve.
+  'conflict_id',
   // FR-009: the caller's own intent identity (catalogue operation, intent and
   // effect ids) an indeterminate outcome is reconciled by (apiReplayIndeterminate).
   'reconciliation_identity',

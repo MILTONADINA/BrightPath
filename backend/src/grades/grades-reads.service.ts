@@ -19,6 +19,8 @@ import {
 } from './grades-read-authorization.helper';
 
 export interface GradesReadFilters {
+  /** One row of this same list (the sync conflict answer). */
+  gradeId?: string;
   studentId?: string;
   subjectId?: string;
   classId?: string;
@@ -66,6 +68,7 @@ export class GradesReadsService {
       students: { deleted_at: null },
       ...learnerGradeVisibilityWhere(filters?.learnerOnly === true),
     };
+    if (filters?.gradeId) where.id = filters.gradeId;
     if (filters?.studentId) where.student_id = filters.studentId;
     if (filters?.subjectId) where.subject_id = filters.subjectId;
     if (filters?.classId) where.class_section_id = filters.classId;

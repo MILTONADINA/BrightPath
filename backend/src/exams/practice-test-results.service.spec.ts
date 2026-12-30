@@ -38,23 +38,17 @@ describe('PracticeTestResultsService', () => {
 
   afterEach(() => jest.clearAllMocks());
 
-  it('persists a result stamped with the caller tenant', async () => {
+  it('refuses results for owner-gated content without persisting them', async () => {
     prisma.profiles.findUnique.mockResolvedValue({ tenant_id: TENANT });
     prisma.students.findFirst.mockResolvedValue({ id: STUDENT });
     prisma.practice_test_results.create.mockResolvedValue({ id: 'res-1' });
 
-    const result = await service.submit(USER, dto, SCOPE);
-
-    expect(result).toEqual({ id: 'res-1' });
-    expect(prisma.practice_test_results.create).toHaveBeenCalledWith({
-      data: expect.objectContaining({
-        tenant_id: TENANT,
-        exam_type: 'kcse',
-        student_id: STUDENT,
-        score: 85,
-        time_spent_minutes: 30,
+    await expect(service.submit(USER, dto, SCOPE)).rejects.toMatchObject({
+      response: expect.objectContaining({
+        code: 'EXAMS.PRACTICE_CATALOGUE.NOT_AVAILABLE',
       }),
     });
+    expect(prisma.practice_test_results.create).not.toHaveBeenCalled();
   });
 
   it('excludes soft-deleted students via the canonical guard', async () => {
@@ -62,7 +56,9 @@ describe('PracticeTestResultsService', () => {
     prisma.students.findFirst.mockResolvedValue({ id: STUDENT });
     prisma.practice_test_results.create.mockResolvedValue({ id: 'res-3' });
 
-    await service.submit(USER, dto, SCOPE);
+    await expect(service.submit(USER, dto, SCOPE)).rejects.toMatchObject({
+      status: 503,
+    });
 
     expect(prisma.students.findFirst).toHaveBeenCalledWith({
       where: {
@@ -75,20 +71,20 @@ describe('PracticeTestResultsService', () => {
     });
   });
 
-  it('defaults moduleId and timeSpentMinutes to null when omitted', async () => {
+  it('does not bypass refusal when moduleId and timeSpentMinutes are omitted', async () => {
     prisma.profiles.findUnique.mockResolvedValue({ tenant_id: TENANT });
     prisma.students.findFirst.mockResolvedValue({ id: STUDENT });
     prisma.practice_test_results.create.mockResolvedValue({ id: 'res-2' });
 
-    await service.submit(
-      USER,
-      { examType: 'kcpe', studentId: STUDENT, score: 50 },
-      SCOPE,
-    );
-
-    const call = prisma.practice_test_results.create.mock.calls[0][0];
-    expect(call.data.module_id).toBeNull();
-    expect(call.data.time_spent_minutes).toBeNull();
+    await expect(
+      service.submit(
+        USER,
+        { examType: 'kcpe', studentId: STUDENT, score: 50 },
+        SCOPE,
+      ),
+    ).rejects.toMatchObject({ status: 503 });
+    expect(prisma.practice_test_results.create).not.toHaveBeenCalled();
+    expect(prisma.students.findFirst).toHaveBeenCalledTimes(1);
   });
 
   it('throws BadRequest when caller has no tenant', async () => {

@@ -1,4 +1,5 @@
 import { Prisma } from '@prisma/client';
+import { lockingTx } from '../auth/role-grants/platform-account-lock.spec-helper';
 import { ErrorCode } from '../common/errors/error-codes';
 import { roleGrantInvitationPorts } from '../auth/role-grants/role-grant-invitation.ports';
 import {
@@ -181,7 +182,7 @@ function world(opts: { inApp?: boolean } = {}) {
   store.$transaction = jest.fn(async (fn: (tx: unknown) => unknown) => {
     const snapshot = tables().map((t) => t.rows.map((r) => ({ ...r })));
     try {
-      return await fn(store);
+      return await fn(lockingTx(store));
     } catch (error) {
       tables().forEach((t, i) =>
         t.rows.splice(0, t.rows.length, ...snapshot[i]),

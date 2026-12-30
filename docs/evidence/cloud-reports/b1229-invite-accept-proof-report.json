@@ -1,85 +1,23 @@
 {
-  "verdict": "DONE",
-  "base": "dev 663dc5a435 (origin/dev had not moved)",
-  "items": [
+  "piece": "P1 item 2: invitation acceptance, recovery and TOTP step-up through the BFF",
+  "supersedes": "the round 1 text of this file (test-only piece with a doubled SupabaseGuard)",
+  "tests": [
     {
-      "item": "P1 item 2: one route test admitting invitation acceptance",
-      "points": {
-        "1_real_route": "HOLDS: POST /api/v1/auth/web-session/setup/complete and POST /api/v1/identity/invitations/accept over AppModule with its global and route guards.",
-        "2_stored_holder_admitted": "HOLDS under a staging release root: the issuer is admitted from access_grants only and the invitee ends with access_grants rows only. See owner_questions for the release-restricted runtime.",
-        "3_screen_capability_ids": "Outside this piece; the brief states the item lacked only the route test.",
-        "4_designed_chain": "HOLDS with one limit: the first administrator's invitation is written by issuePlatformAdministratorInvitation (helper, not the operator route); later invitations are issued over POST /api/v1/identity/invitations; grants are written by the two acceptance routes.",
-        "5_way_in": "Outside this piece; the brief states the item lacked only the route test.",
-        "6_record_produced_by_chain": "HOLDS for invitations and grants. Tenant, billing row and leaf schools are seeded fixtures; the issuer's second factor and re-authentication proof are supplied as session state."
-      }
+      "file": "backend/src/identity/identity-invitation-accept.route.b1229.spec.ts",
+      "covers": "operator grant written by bootstrapFirstPlatformOperator; platform administrator invitation over its HTTP route; setup/complete; school invitation; invitations/accept (bearer); both doors refused while cell 005 is PENDING",
+      "doubles": "identity provider admin call; in-memory database including the BFF session functions; SearchService; no guard overridden"
+    },
+    {
+      "file": "backend/src/auth/web-ceremonies/bff-ceremony-routes.p1-item-2.repo-contract.test.ts",
+      "covers": "recovery start and complete; login budget per identifier; TOTP enroll, verify, challenge and elevate with wrong and replayed codes refused; invitations/accept with the BFF session cookie and CSRF token",
+      "doubles": "identity provider and mail provider HTTP APIs; SearchService; PostgreSQL is PGlite with the whole migration chain; no guard overridden"
     }
   ],
-  "spec_map": [
-    {
-      "criterion": "A new invitee is admitted by setup/complete",
-      "clause": "US-21.3, BP-INVITATION-ACCEPT-AC-001, OWNER-INVITE-001, OWNER-GRANT-001",
-      "test": "backend/src/identity/identity-invitation-accept.route.b1229.spec.ts :: setup/complete admits a new invitee",
-      "red": "none: test-only piece, the product already satisfied it",
-      "green": "Tests: 4 passed, 4 total (one file run)",
-      "code": "backend/src/auth/web-ceremonies/first-school-invitation-setup.helper.ts"
-    },
-    {
-      "criterion": "A signed-in invitee with an account is admitted by invitations/accept",
-      "clause": "US-21.3, BP-INVITATION-ACCEPT-AC-001",
-      "test": "same file :: invitations/accept admits a signed-in invitee who already has an account",
-      "red": "none: test-only",
-      "green": "Tests: 4 passed, 4 total",
-      "code": "backend/src/identity/identity-invitations.controller.ts:106"
-    },
-    {
-      "criterion": "Another subject holding the link is refused and nothing is granted",
-      "clause": "BP-INVITATION-ACCEPT-AC-001, FR-026",
-      "test": "same file :: refuses another signed-in subject holding the same link",
-      "red": "none: refusing case",
-      "green": "409 IDENTITY.INVITATION.REFUSED, no grant row",
-      "code": "backend/src/identity/identity-invitation-accept.helper.ts"
-    },
-    {
-      "criterion": "An inviter with no grant admits nobody on either route",
-      "clause": "BP-INVITATION-ACCEPT-AC-001 (narrowed inviter)",
-      "test": "same file :: refuses both routes once the inviter holds no grant",
-      "red": "none: refusing case",
-      "green": "409 IDENTITY.INVITATION.REFUSED on both, no grant row",
-      "code": "backend/src/auth/role-grants/role-grant-invitation.ports.ts"
-    }
-  ],
-  "checks": {
-    "spec_test": "pnpm --filter backend exec jest src/identity/identity-invitation-accept.route.b1229.spec.ts --maxWorkers=2 -> Tests: 4 passed, 4 total",
-    "typecheck": "pnpm --filter backend exec tsc --noEmit --incremental false -> exit 0",
-    "unbounded_queries": "PASS: 8356 backend files, 1719 findMany calls, zero unbounded",
-    "god_files": "PASS: 8292 source files scanned with four per-tree floors",
-    "three_ratchets": "NOT RUN: the 2026-12-23 owner order (no gate sections) takes precedence over the text below it."
-  },
-  "test_doubles": "SupabaseGuard (session); the identity provider's admin account call (fetch); an in-memory database that evaluates the sent predicates; SearchService. Request limiter queries answer 'within budget'. Release admission goes through resolveStagingReleaseAdmission over a throwaway signed manifest the test writes.",
-  "design_choices": [
-    "setup/complete is the web-session route (the invitation-token branch); the auth-ceremonies route of the same name does not handle invitations.",
-    "No new spec row: US-21.3 and BP-INVITATION-ACCEPT-AC-001 already state the criteria.",
-    "Two invitations are used because setup/complete already consumes and grants for a new account."
-  ],
-  "migrations": [],
-  "changed_assertions": [],
-  "join_steps": [],
-  "owner_questions": [
-    "BP-INVITATION-ACCEPT-001 has global cell 005 PENDING (backend/src/identity/identity-requirement-gate.ts), so invitations/accept is admitted only where a staging manifest sets it. PROVISIONAL default taken: change nothing.",
-    "The setup/complete acceptance path (backend/src/auth/web-ceremonies/first-school-invitation-setup.helper.ts) does not itself call the per-requirement check that identity-invitations.controller.ts applies to invitations/accept. Its behaviour in a release-restricted runtime was not tested here. Please confirm this is intended. PROVISIONAL default taken: change nothing.",
-    "With the inviter's grant gone, setup/complete (backend/src/auth/web-ceremonies/first-school-invitation-setup.helper.ts) answers the acceptance refusal (409), after the account and profile already exist; the last test relies on that account. Please confirm this is intended. PROVISIONAL default taken: change nothing."
-  ],
-  "commits": [
-    "71294a2d816c209b6d53228020adc873181386f2 test",
-    "this report"
-  ],
-  "owner_must_add": [],
-  "not_done": [
-    "invitations/accept for a signed-in account with no tenant is not exercised over the route.",
-    "The release-restricted runtime is not exercised.",
-    "No real database: constraints, RLS and concurrency are not proved.",
-    "The guardian-purpose invitation is not exercised.",
-    "No pull request, per the brief.",
-    "A non-restricted runtime without a manifest is not exercised."
+  "product_change": "BM-193: the invitation branch of setup/complete applies BP-INVITATION-ACCEPT-001 as invitations/accept does; its 404 is now declared",
+  "not_proven": [
+    "a release-restricted runtime over the whole application",
+    "a server PostgreSQL",
+    "the portal in a browser",
+    "expired or revoked invitation, tenant-less accept and guardian purpose over these routes"
   ]
 }

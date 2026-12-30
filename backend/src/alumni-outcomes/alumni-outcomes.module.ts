@@ -15,6 +15,7 @@ import { AlumniJourneysService } from './alumni-journeys.service';
 import { AlumniWiresService } from './alumni-wires.service';
 import { AlumniWirePrerequisitesController } from './alumni-wire-prerequisites.controller';
 import { AlumniWirePrerequisitesService } from './alumni-wire-prerequisites.service';
+import { AlumniMetricValuesEvidenceController } from './alumni-metric-values-evidence.controller';
 import {
   ALUMNI_OUTCOME_GRANT_READER,
   NoAlumniOutcomeGrantsReader,
@@ -51,6 +52,7 @@ import { evidenceApprovers } from './governed-evidence/evidence-approver.binding
     AlumniChaptersController,
     AlumniInternationalController,
     AlumniWirePrerequisitesController,
+    AlumniMetricValuesEvidenceController,
   ],
   providers: [
     AlumniOutcomesActivationGuard,

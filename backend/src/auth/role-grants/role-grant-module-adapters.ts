@@ -172,7 +172,7 @@ export const FINANCE_ADJUSTMENTS_LIST_A: Readonly<
 /**
  * Tenancy lifecycle: list A rows 2 and 3 are platform-operator operations.
  * Every other capability is answered by the feature 30 authority source
- * (FR-040), which refuses what its closed map does not name.
+ * (FR-088), which refuses what its closed map does not name.
  */
 @Injectable()
 export class RoleGrantTenancyLifecycleGrants implements TenancyLifecycleGrantPort {

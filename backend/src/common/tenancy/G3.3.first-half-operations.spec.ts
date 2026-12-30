@@ -116,6 +116,7 @@ import {
   proveTimetable,
 } from './G3.3.school-rows.spec-helper';
 import { proveApproverNomination } from './G3.3.approver-rows.spec-helper';
+import { proveOperatorClaimsRead } from './G3.3.operator-claims-rows.spec-helper';
 import { proveOperatorDraft } from './G3.3.operator-draft-rows.spec-helper';
 import { proveSchoolCapabilityGrant } from './G3.3.school-capability-grant-rows.spec-helper';
 import {
@@ -161,6 +162,7 @@ const PROVERS = {
   PLATFORM_INVITATION: provePlatformInvitation,
   OPS_SIGNAL: proveOpsSignal,
   OPERATOR_DRAFT: proveOperatorDraft,
+  OPERATOR_CLAIMS_READ: proveOperatorClaimsRead,
   OFFLINE_RECOVERY: proveOfflineRecovery,
   ASSET_ALERTS: proveAssetAlerts,
   ASSET_LOT: proveAssetLot,
@@ -378,6 +380,7 @@ const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
   PLATFORM_INVITATION: ['identity.platform_administrator.invitation_issue'],
   OPS_SIGNAL: ['operations.signal.journey.read'],
   OPERATOR_DRAFT: ['profile.locale.evidence_submit', 'release.manifest.draft'],
+  OPERATOR_CLAIMS_READ: ['profile.claims.tenant_read'],
   OFFLINE_RECOVERY: [
     'sync.reconciliation.conflict_read',
     'legacy.sync.table_push',

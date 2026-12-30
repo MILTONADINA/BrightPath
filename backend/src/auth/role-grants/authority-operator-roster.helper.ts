@@ -1,5 +1,5 @@
 /**
- * Feature 30 FR-043: the platform-operator roster. It reuses the owner-receipt
+ * Feature 30 FR-091: the platform-operator roster. It reuses the owner-receipt
  * verification (closed envelope, domain-separated payload, an unrevoked
  * OWNER_APPROVER key of the installed boot policy) under its own schema, so a
  * signature over any other release document never counts as a roster.

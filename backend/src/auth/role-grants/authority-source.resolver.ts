@@ -59,7 +59,7 @@ export type AuthorityDecision =
   { granted: true } | { granted: false; reason: AuthorityRefusal };
 
 /**
- * Feature 30 FR-040..FR-047: the one answer for a capability outside the
+ * Feature 30 FR-044..FR-047 and FR-088..FR-091: the one answer for a capability outside the
  * first-school grant list. Nothing is cached, so a revocation is seen at the
  * next check. The only write is the roster mark of a newer roster, through its
  * port and on a write path only (FR-056); a retry changes nothing.

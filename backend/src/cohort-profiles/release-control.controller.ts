@@ -26,7 +26,7 @@ import { ReleaseControlReadService } from './release-control-read.service';
 import { ReleaseManifestAdmissionService } from './release-manifest-admission.service';
 import { ReleaseManifestTransitionService } from './release-manifest-transition.service';
 import {
-  ApiManifestAdmitted,
+  ApiManifestAdmittedCreated,
   ApiManifestTransitionCreated,
   RELEASE_CONTROL_REFUSALS,
 } from './release-control-docs.helper';
@@ -69,7 +69,7 @@ export class CohortProfileReleaseControlController {
     summary:
       'Verify and admit a signed release manifest (idempotent by intent_id)',
   })
-  @ApiManifestAdmitted()
+  @ApiManifestAdmittedCreated()
   async admit(
     @Req() req: IdentityRequest,
     @Body() dto: CohortProfilesAdmitManifestDto,

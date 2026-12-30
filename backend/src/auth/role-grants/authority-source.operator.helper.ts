@@ -1,5 +1,5 @@
 /**
- * Feature 30 FR-043 / FR-053 / FR-056 / FR-067: may this person act as a
+ * Feature 30 FR-091 / FR-053 / FR-056 / FR-067: may this person act as a
  * rostered operator. Only a write path records the roster order, only for a
  * caller the roster names, and only a bounded step ahead; a read admits only
  * the roster that is exactly the recorded mark.

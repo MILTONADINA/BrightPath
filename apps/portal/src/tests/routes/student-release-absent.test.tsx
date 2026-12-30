@@ -18,6 +18,7 @@ const STUDENT_ROUTES = [
   "/student/attendance",
   "/student/timetable",
   "/student/materials",
+  "/student/thesis",
   "/student/fees",
   "/student/announcements",
   "/student/counseling",

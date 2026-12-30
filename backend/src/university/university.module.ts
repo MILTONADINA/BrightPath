@@ -1,3 +1,7 @@
+import { UniversityResearchMineController } from './university-research-mine.controller';
+import { UniversityResearchMineService } from './university-research-mine.service';
+import { UniversityThesisListController } from './university-thesis-list.controller';
+import { UniversityThesisPageService } from './university-thesis-page.service';
 import { MiddlewareConsumer, Module, NestModule } from '@nestjs/common';
 import { FamilyRouteAdmissionMiddleware } from '../common/family-route-admission.middleware';
 import { ACTIVE_RELEASE_PROFILE_PROVIDER } from '../common/active-release-profile';
@@ -134,6 +138,8 @@ import { PrismaModule } from '../prisma/prisma.module';
 import { RoleGrantsModule } from '../auth/role-grants/role-grants.module';
 
 const UNIVERSITY_CONTROLLERS = [
+  UniversityResearchMineController,
+  UniversityThesisListController,
   UniversityController,
   UniversityFacultyController,
   UniversityFacultyDirectoryController,
@@ -194,6 +200,8 @@ const UNIVERSITY_CONTROLLERS = [
   controllers: [...UNIVERSITY_CONTROLLERS],
   providers: [
     UniversityService,
+    UniversityResearchMineService,
+    UniversityThesisPageService,
     UniversityChairSectionsService,
     UniversityCoursesReadService,
     UniversityWriteService,

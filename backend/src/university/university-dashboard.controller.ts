@@ -114,20 +114,6 @@ export class UniversityDashboardController {
     );
   }
 
-  @Get('dvc/thesis')
-  @Roles(...DVC_ROLES)
-  @ApiOperation({ summary: 'Get thesis submissions' })
-  @ApiResponse({
-    status: 200,
-    description: 'Thesis submissions returned successfully',
-  })
-  @ApiResponse({ status: 401, description: 'Unauthorized' })
-  async getThesisSubmissions(@Req() req: RoleScopedRequest) {
-    return this.universityService.getThesisSubmissions(
-      universityAuthorizationContext(req),
-    );
-  }
-
   @Get('research')
   @Roles(
     UserRole.ADMIN,

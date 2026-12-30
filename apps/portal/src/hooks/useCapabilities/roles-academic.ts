@@ -153,6 +153,7 @@ export const ACADEMIC_ROLES: Record<string, RoleCapabilities> = {
       '/student/attendance',
       '/student/timetable',
       '/student/materials',
+      '/student/thesis',
       '/student/fees',
       '/student/announcements',
     ],

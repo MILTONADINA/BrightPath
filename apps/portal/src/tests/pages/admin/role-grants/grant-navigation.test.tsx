@@ -4,7 +4,7 @@ import { afterEach } from 'vitest';
 import { addAdminNavItems } from '@/hooks/useRoleNavigation/nav-admin';
 import { capabilityOwnersForRoute } from '@/hooks/useCapabilities/capability-route-policy';
 import { filterNavigation } from '@/components/navigation/capability-projection/filterNavigation';
-import { grantAdmission, soleGrantSchool } from './grant-access';
+import { grantAdmission, soleGrantSchool } from '@/pages/admin/role-grants/grant-access';
 import type { NavItem } from '@/hooks/useRoleNavigation/types';
 
 vi.mock('@/utils/lazyWithRetry', () => ({ lazyWithRetry: () => () => <div>Grant route component</div> }));

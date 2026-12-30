@@ -48,8 +48,8 @@ vi.mock('@/lib/api/learner-batches', async (importOriginal) => ({
   ...api,
 }));
 
-import RosterBatchPage from './RosterBatchPage';
-import { RosterBatchEntryButton } from './RosterBatchRoute';
+import RosterBatchPage from '@/pages/students/roster-batch/RosterBatchPage';
+import { RosterBatchEntryButton } from '@/pages/students/roster-batch/RosterBatchRoute';
 import { emittable } from '@/tests/support/capability-stand-in';
 
 const BATCH = '11111111-1111-4111-8111-111111111111';

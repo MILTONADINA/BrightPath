@@ -2,7 +2,6 @@
 // version, and a refused delete is held as a conflict with its row kept.
 
 import 'package:brightpath/core/offline/sync_queue_conflict_ops.dart';
-import 'package:brightpath/core/offline/sync_operation.dart';
 import 'package:brightpath/core/offline/sync_queue.dart';
 import 'package:brightpath/core/offline/sync_service.dart';
 import 'package:dio/dio.dart';
@@ -75,8 +74,10 @@ void main() {
     await _drain(server, queue);
 
     expect(server.deletes.single.path, '/sync/record/grades/grade-1');
-    expect(server.deletes.single.queryParameters,
-        {'_base_updated_at': _stored});
+    expect(
+      server.deletes.single.queryParameters,
+      {'_base_updated_at': _stored},
+    );
     expect(server.effects, 1);
     expect(queue.conflictedCount, 0);
     expect(queue.pendingCount, 0);
@@ -89,8 +90,7 @@ void main() {
 
     await _drain(server, queue);
 
-    expect(server.deletes.single.queryParameters,
-        {'_base_updated_at': _older});
+    expect(server.deletes.single.queryParameters, {'_base_updated_at': _older});
     expect(server.effects, 0);
     final kept = queue.all.single;
     expect(kept.status, SyncStatus.conflicted);
@@ -108,12 +108,17 @@ void main() {
     expect(server.deletes.single.hasQuery, isFalse);
     expect(queue.all.single.status, SyncStatus.conflicted);
 
-    expect(await queue.requeueConflictById('op-d',
-            userId: _me, tenantId: 'tenant-1'), isTrue);
+    expect(
+      await queue.requeueConflictById(
+        'op-d',
+        userId: _me,
+        tenantId: 'tenant-1',
+      ),
+      isTrue,
+    );
     await _drain(server, queue);
 
-    expect(server.deletes.last.queryParameters,
-        {'_base_updated_at': _stored});
+    expect(server.deletes.last.queryParameters, {'_base_updated_at': _stored});
     expect(server.effects, 1);
     expect(queue.pendingCount, 0);
     expect(queue.conflictedCount, 0);

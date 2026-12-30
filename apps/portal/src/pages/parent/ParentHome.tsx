@@ -24,6 +24,7 @@ import { useStudentFeeSummaryDashboard } from "@/hooks/useStudents";
 import { useStudentAttendanceStats } from "@/hooks/useAttendanceStats";
 import { learnerCapabilities } from "@/lib/relationships/learner-purposes";
 import Box from "@mui/material/Box";
+import Button from "@mui/material/Button";
 import {
   normalizeCurrencyCode,
   type FeeCurrencyResolution,
@@ -178,6 +179,11 @@ export default function ParentHome() {
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
       <PageHeader title="Parent Dashboard" description="Track your child's progress" />
+      <Box>
+        <Button onClick={() => { void navigate("/parent/diet-limits"); }} sx={{ minHeight: 48 }}>
+          Diet limits
+        </Button>
+      </Box>
 
       {criticalError && (
         <ErrorState

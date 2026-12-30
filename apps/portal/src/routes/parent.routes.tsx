@@ -20,6 +20,7 @@ import { rbacRoute } from "./route-helpers";
 import { routesInBuild } from "./release-profile-routes";
 
 // Parent lazy imports
+const DietLimitsPage = lazyWithRetry(() => import("@/pages/parent/DietLimitsPage"), "DietLimitsPage");
 const ParentHome = lazyWithRetry(() => import("@/pages/parent/ParentHome"), "ParentHome");
 const ParentGrades = lazyWithRetry(() => import("@/pages/parent/ChildGrades"), "ParentGrades");
 const ParentAttendance = lazyWithRetry(() => import("@/pages/parent/ChildAttendance"), "ParentAttendance");
@@ -35,6 +36,7 @@ export const parentRoutes: RouteObject[] = routesInBuild([
   rbacRoute("/parent/child-grades", ParentGrades),
   rbacRoute("/parent/child-attendance", ParentAttendance),
   rbacRoute("/parent/child-fees", ParentFees),
+  rbacRoute("/parent/diet-limits", DietLimitsPage),
   rbacRoute("/parent/messages", ParentMessages),
   rbacRoute("/parent/profile", ParentProfile),
   rbacRoute("/parent/consent", ParentalConsent),

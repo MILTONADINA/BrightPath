@@ -32,6 +32,10 @@ import {
   FIRST_SCHOOL_PORTAL_V1_LEGACY_ALIASES,
 } from './error-contract-v1-rows';
 import {
+  WAVE_A1_ERROR_ROWS,
+  WAVE_A1_LEGACY_ALIASES,
+} from './error-contract-wave-a1-rows';
+import {
   WAVE_A2_ERROR_ROWS,
   WAVE_A2_LEGACY_ALIASES,
 } from './error-contract-wave-a2-rows';
@@ -179,6 +183,7 @@ export const ERROR_REGISTRY: readonly ErrorRegistryEntry[] = Object.freeze([
       'conflict_id',
       'fields',
       'tombstone_token',
+      'conflict_id',
     ],
     retryability: 'after_user_action',
     reconciliation: 'resolve_conflict',
@@ -311,8 +316,31 @@ export const ERROR_REGISTRY: readonly ErrorRegistryEntry[] = Object.freeze([
     client_transition: 'show_field_errors',
     disclosure: 'opaque',
   }),
+  entry({
+    code: ErrorCode.RIGHTS_ERASURE_LEGAL_HOLD,
+    status: ERROR_STATUS_MAP[ErrorCode.RIGHTS_ERASURE_LEGAL_HOLD],
+    meaning: 'A legal hold covers this person; nothing was erased',
+    message_key: 'error.rights.erasure.legal_hold',
+    details: [],
+    retryability: 'never',
+    reconciliation: 'none',
+    client_transition: 'unavailable',
+    disclosure: 'opaque',
+  }),
+  entry({
+    code: ErrorCode.RIGHTS_ERASURE_LEGAL_HOLD_UNREADABLE,
+    status: ERROR_STATUS_MAP[ErrorCode.RIGHTS_ERASURE_LEGAL_HOLD_UNREADABLE],
+    meaning: 'Legal holds could not be read, so nothing was erased',
+    message_key: 'error.rights.erasure.legal_hold_unreadable',
+    details: [],
+    retryability: 'with_backoff',
+    reconciliation: 'replay_same_intent',
+    client_transition: 'retry_later',
+    disclosure: 'opaque',
+  }),
   ...FIRST_SCHOOL_PORTAL_V1_ERROR_ROWS,
   ...AUTH_SIBLING_ERROR_ROWS,
+  ...WAVE_A1_ERROR_ROWS,
   ...WAVE_A2_ERROR_ROWS,
   ...WAVE_C1_ERROR_ROWS,
 ]);
@@ -351,6 +379,7 @@ export const LEGACY_CODE_ALIASES: Readonly<Record<string, string>> =
     ...WAVE_A2_LEGACY_ALIASES,
     ...WAVE_C1_LEGACY_ALIASES,
     ...APPROVER_LEGACY_ALIASES,
+    ...WAVE_A1_LEGACY_ALIASES,
   });
 
 const BY_CODE: ReadonlyMap<string, ErrorRegistryEntry> = new Map(

@@ -115,6 +115,7 @@ function mirrorTables(tenantId: string | null, email = INVITEE_EMAIL) {
 function prismaHarness(inviteeTenant = 't-1') {
   const created: Array<Record<string, unknown>> = [];
   const tx = {
+    access_grants: { findMany: jest.fn(() => Promise.resolve([])) },
     tenants: {
       findUnique: jest.fn(async () => ({
         id: 't',

@@ -20,7 +20,7 @@ describe('PrincipalController', () => {
     countsForUser: jest.fn(),
     assessmentsCount: jest.fn(),
     assessmentsCountForUser: jest.fn(),
-    expensesCount: jest.fn(),
+    expensesCountForUser: jest.fn(),
     leaveRequestsCount: jest.fn(),
     leaveRequestsCountForUser: jest.fn(),
   };
@@ -128,19 +128,17 @@ describe('PrincipalController', () => {
 
   describe('expensesCount', () => {
     it('returns the expense count', async () => {
-      mockApprovals.expensesCount.mockReturnValue({ count: 0 });
+      mockApprovals.expensesCountForUser.mockResolvedValue({ count: 0 });
       const result = await controller.expensesCount(req, {});
-      expect(mockApprovals.expensesCount).toHaveBeenCalledWith('tenant-1');
+      expect(mockApprovals.expensesCountForUser).toHaveBeenCalledWith('user-1');
       expect(result).toEqual({ count: 0 });
     });
 
-    it('handles a request with no user (?? fallback)', async () => {
-      mockApprovals.expensesCount.mockReturnValue({ count: 0 });
-      await controller.expensesCount({} as never, {});
-      expect(mockPrincipal.resolveTenantId).toHaveBeenCalledWith(
-        undefined,
-        undefined,
+    it('refuses with a 401 for a request with no user', async () => {
+      await expect(controller.expensesCount({} as never, {})).rejects.toThrow(
+        UnauthorizedException,
       );
+      expect(mockApprovals.expensesCountForUser).not.toHaveBeenCalled();
     });
   });
 

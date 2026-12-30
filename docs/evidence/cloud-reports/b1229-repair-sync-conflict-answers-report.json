@@ -1,0 +1,170 @@
+{
+  "verdict": "PARTIAL",
+  "head": "6cd3416453 (code head; this report is the next commit)",
+  "branch": "feature/cloud-b1229-sync-conflict-answers",
+  "base": "3304bc3e76, plain merge of 79c9d8abaa (34b8b3ec12); origin/dev 484bfc1aa3 already contained",
+  "partial_because": "security_rounds has no readable conflict content for anyone (no capability grant source is bound), students and classes have no sync conflict content, and GET /sync/conflicts/grades/:id admits nobody through its existing delete gate. So 'an admitted caller gets exactly what the normal read gives' is proved for attendance_records and grades only.",
+  "tables_covered": {
+    "attendance_records": "no content to a non-admitted caller; admitted caller gets exactly GET /attendance/records/:id at 5 places (intents, PATCH record, conflict read, resolution, table/id read)",
+    "grades": "no content to a non-admitted caller; admitted caller gets exactly the GET /grades row at 4 places (intents, PATCH record, conflict read, resolution); table/id read answers 403",
+    "security_rounds": "no content at any place",
+    "students": "no content at any place",
+    "classes": "no content at any place"
+  },
+  "spec_map": [
+    {
+      "criterion": "non-admitted caller gets no row content",
+      "clause": "FR-032",
+      "test": "sync-conflict-content-read.FR-032.http.spec.ts 'FR-032 census: no table gives a caller content it cannot read' (5 tables x 7 places, each with its expected status; 200, 201 and 409 cells also assert ids kept and row absent)",
+      "red": "one cell failed before the code (attendance_records GET /sync/conflicts/:table/:id); the rest passed on the merged base and are regression cover, many of them refusals before any conflict",
+      "green": "Tests: 63 passed, 63 total",
+      "code": "backend/src/sync/sync-conflict-content.helper.ts"
+    },
+    {
+      "criterion": "admitted caller gets exactly the normal read",
+      "clause": "FR-032",
+      "test": "same file, 'FR-032 census: an admitted caller gets exactly the normal read'",
+      "red": "Tests: 8 failed, 54 passed, 62 total (7 of the 8 are these cells)",
+      "green": "Tests: 63 passed, 63 total",
+      "code": "backend/src/sync/sync-conflict-content.helper.ts, backend/src/sync/sync-conflict-content.interceptor.ts"
+    },
+    {
+      "criterion": "one way to build a conflict answer (census)",
+      "clause": "FR-032",
+      "test": "same file, 'FR-032 census: one way to build a conflict answer' (files naming server rows; every SyncModule controller classified; the raw row read calls the helper)",
+      "red": "none: structural guard. It reads file text and controller metadata, so it does not prove that no future handler returns a raw row without naming server_record or server_version.",
+      "green": "Tests: 63 passed, 63 total",
+      "code": "NORMAL_READS is a Record over SyncableTable, so a new table does not compile without an entry"
+    },
+    {
+      "criterion": "earlier findings stay closed",
+      "clause": "FR-032",
+      "test": "sync-record-grade-authz.FR-032.http.spec.ts; sync-record-conflict-id.FR-032.spec.ts; sync-no-base-version.FR-032.spec.ts; sync-upsert.service.spec.ts",
+      "red": "not rerun red",
+      "green": "12 passed; 23 passed; 37 passed; 74 passed",
+      "code": "unchanged"
+    }
+  ],
+  "changed_assertions": [
+    {
+      "file": "sync-conflict-read.service.spec.ts",
+      "old": "attendance lookup called with {where, include}",
+      "new": "called with {where, select: {id, updated_at}}"
+    },
+    {
+      "file": "sync-conflict-read.service.spec.ts",
+      "old": "grade lookup called with {where}",
+      "new": "called with {where, select: {id, updated_at}}"
+    },
+    {
+      "file": "sync-conflict-read.service.spec.ts",
+      "old": "read resolves the row the lookup found",
+      "new": "read resolves the normal read's row (helper mocked), plus a new case: a refused caller gets {id, updated_at}"
+    },
+    {
+      "file": "sync-conflict-content-read.FR-032.http.spec.ts",
+      "old": "serve(conflictOn(grade({})), state)",
+      "new": "serve(conflictOn(grade({})), [], state); fixtures extended; no other earlier assertion changed"
+    }
+  ],
+  "design_choices": [
+    "PROVISIONAL: the content is the CURRENT row from the normal read, not the retained snapshot passed through a filter; ids and version times stay those of the conflict. The stored conflict is unchanged.",
+    "Grade normal read is GET /grades narrowed by id (new gradeId filter on GradesReadsService.findAll), so its relations (learner identity, subject) and tenant_id now appear in the conflict record. A grade of a soft-deleted assessment is now withheld, as the list withholds it.",
+    "Attendance normal read is GET /attendance/records/:id. Release admission of the normal routes is not part of the helper: it decides what is offered, not who may read.",
+    "The table comes from the route's :table, the intent's catalogue operation or the stored conflict's operation, never from the row's shape.",
+    "GET /sync/conflicts/:table/:id keeps its school scope and delete authority in front; a caller the normal read refuses gets {id, updated_at}."
+  ],
+  "checks": {
+    "backend_typecheck": "tsc --noEmit --incremental false: exit 0 (rerun on 6cd3416453)",
+    "36": "PASS: 673 Flutter test files, 0 orphans (selftest PASS: 45 shapes)",
+    "43": "selftest PASS: 29 selftest cases; check last line PASS",
+    "44": "behavioural proofs PASS; cross-surface source proofs PASS (selftests PASS)",
+    "unbounded_queries": "PASS: 8511 backend files, 1749 findMany calls, zero unbounded",
+    "god_files": "PASS: 8326 source files scanned with four per-tree floors",
+    "openapi_freshness": "PASS: backend/openapi.json exactly matches a fresh deterministic export",
+    "eslint_note": "eslint over src/sync reports one warning in sync-record-grade-route.spec-helper.ts:249 (arrived with the merged branch) and a project-service parse error for an .mjs file; neither is from this repair"
+  },
+  "commits": [
+    "34b8b3ec12 merge of 79c9d8abaa",
+    "bf80567015 repair (also carries the change outside sync: backend/src/grades/grades-reads.service.ts, the gradeId filter; it should have been its own commit)",
+    "1ca57a5b14 first report",
+    "6cd3416453 stronger census, own-property check, spec wording"
+  ],
+  "owner_must_add": [],
+  "owner_questions": [
+    "Current row or retained snapshot in a conflict answer? Default taken: current row through the normal read. Effect: after a later change, a resolver sees the newer row and APPLY_AUTHORED is still refused against the retained version. Resolution results and history entries show the row as it is now, after an applied resolution the applied row.",
+    "record_id and server version time stay in a filtered answer, and the author of a conflict who cannot read the row gets an empty authored_version (both carried from the earlier branch).",
+    "PROVISIONAL: the helper applies the normal route's role, relationship and row rules but not its release admission. Sync routes have their own release gates; applying a second one inside the helper was not done."
+  ],
+  "not_done": [
+    "F3 as ruled: nobody new is admitted and no grant-only admitting case is built.",
+    "security_rounds: the officer entitled to a round gets no server version (earlier verdict F3), pending a bound grant source.",
+    "Resolving a conflict (KEEP_SERVER) still asks no record-level authority (existing on dev, not a content answer).",
+    "Flutter client not checked against the changed GET /sync/conflicts/:table/:id projection; no Flutter, Docker or PostgreSQL run.",
+    "The whole backend src/sync folder was also run once (104 suites, 1151 passed), which is wider than the spec-tests-only order.",
+    "The attendance capture grant is stood in (mocked to admit) in the HTTP spec, like the grade write grant.",
+    "Some shell commands were chained, against the one-command rule."
+  ],
+  "repair_of_verdict_cc4e342b21": {
+    "verdict": "PARTIAL",
+    "base": "cc4e342b21, continued; origin/dev not merged (the join comes later)",
+    "spec_map": [
+      {
+        "criterion": "M1",
+        "clause": "FR-032",
+        "test": "backend/src/sync/sync-conflict-content-read.FR-032.http.spec.ts 'every SyncModule route is listed', 'only these files reach a stored conflict', 'no other controller reaches a stored conflict'",
+        "red": "before the change, each of the three temporary mutations left the old census green: Tests: 63 passed, 63 total ((a) and (c) applied together, (b) alone)",
+        "green": "each mutation alone on the new census: (a) 3 failed of 67; (b) 3 failed of 67; (c) 2 failed of 67. All reverted: Tests: 67 passed, 67 total",
+        "code": "backend/src/sync/sync-conflict-content-read.FR-032.http.spec.ts (test only)"
+      },
+      {
+        "criterion": "M2",
+        "clause": "FR-032",
+        "test": "backend/src/sync/sync-conflict-content-read.FR-032.http.spec.ts 'DELETE /sync/record/students/:id: ids and version values only' and census cell students DELETE",
+        "red": "with the earlier student fixture: Expected: 409 / Received: 404 (2 failed)",
+        "green": "Tests: 67 passed, 67 total",
+        "code": "no product change"
+      }
+    ],
+    "changed_assertions": [
+      {
+        "file": "backend/src/sync/sync-conflict-content-read.FR-032.http.spec.ts",
+        "old": "students DELETE census cell ends in 404",
+        "new": "ends in 409 and runs the ids-only check; the students fixture is a live student of the caller's school"
+      }
+    ],
+    "design_choices": [
+      "The census reads route metadata of every SyncModule controller (and of offline-preload.controller, which reaches a conflict source) and the import reach from the conflict models and throwSyncConflict. No global interceptor and no product change.",
+      "Six controllers reach a conflict source: the three wired ones, and three pull controllers that reach it through SyncHelperService; their routes are pinned.",
+      "The route and file lists are exact, so any new route on those controllers, or a new file importing into the reach, fails until listed. That includes harmless additions.",
+      "Limit: the census does not see a changed body of an already listed handler in a file already listed, nor a module resolved by a computed specifier."
+    ],
+    "checks": {
+      "spec": "Tests: 67 passed, 67 total",
+      "backend_typecheck": "tsc --noEmit --incremental false: exit 0",
+      "unbounded_queries": "PASS: 8511 backend files, 1749 findMany calls, zero unbounded",
+      "god_files": "PASS: 8326 source files scanned with four per-tree floors"
+    },
+    "commits": [
+      "dc9505a5b9"
+    ],
+    "owner_questions": [
+      "QUESTION: the brief asks for admitting cases with access_grants rows only. The /sync/record routes admit only holders of role rows (FR-032 PROVISIONAL), so the students case uses an admin role row. Default taken: admit nobody new."
+    ],
+    "not_done": [
+      "Ratchet sections [36], [43], [44] not rerun: they are tied to merging origin/dev, which this brief defers.",
+      "No Flutter, Docker or PostgreSQL run."
+    ],
+    "code_head": "dc9505a5b9, then one spec-wording commit and this report",
+    "findings_closed": [
+      "M1",
+      "M2"
+    ],
+    "partial_because": "M1 and M2 are closed. Open: the brief asks for admitting cases with access_grants rows only, and none is built; the /sync/record routes admit only holders of role rows. The earlier re-check at cc4e342b21 records that the CTO ruled a grant-only admitting case out of that repair (admit nobody new).",
+    "six_points_students_case": "1 holds (real DELETE route, real RolesGuard; the offline release gates are opened). 2 holds for a role-row holder only. 3 and 5: no screen. 4 does not hold (seeded role row). 6 not applicable.",
+    "relation_to_accept_report": "No product code changed. The one earlier expectation changed, students DELETE ending in 404, is the one the M2 suggested fix replaces.",
+    "join_steps": [
+      "ROUTES and REACH in the census are exact lists taken on this branch, without current origin/dev. A dev file that imports into the reach, or a new route on a listed controller, turns the census red at the join: classify it and add it, as the census intends."
+    ]
+  }
+}

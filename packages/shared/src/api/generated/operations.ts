@@ -4480,6 +4480,21 @@ export const API_OPERATIONS = {
     path: '/api/v1/platform/tenants/{tenantId}/deletion-plans/{planId}',
     tags: ['Tenancy Lifecycle'],
   },
+  DepartmentMembershipController_draft: {
+    method: 'POST',
+    path: '/api/v1/staffing/schools/{organizationId}/department-memberships/versions',
+    tags: ['Departments'],
+  },
+  DepartmentMembershipController_list: {
+    method: 'GET',
+    path: '/api/v1/staffing/schools/{organizationId}/department-memberships/versions',
+    tags: ['Departments'],
+  },
+  DepartmentMembershipController_publish: {
+    method: 'POST',
+    path: '/api/v1/staffing/schools/{organizationId}/department-memberships/versions/{versionId}/publication',
+    tags: ['Departments'],
+  },
   DepartmentsController_create: {
     method: 'POST',
     path: '/api/v1/departments',
@@ -8045,6 +8060,31 @@ export const API_OPERATIONS = {
     path: '/api/v1/schools/{organizationId}/learner-onboarding',
     tags: ['Enrolment'],
   },
+  LearnerRecordController_draftAchievement: {
+    method: 'POST',
+    path: '/api/v1/learner-records/student-achievement/versions',
+    tags: ['Learner records'],
+  },
+  LearnerRecordController_draftCertificate: {
+    method: 'POST',
+    path: '/api/v1/learner-records/student-certificate/versions',
+    tags: ['Learner records'],
+  },
+  LearnerRecordController_draftMembership: {
+    method: 'POST',
+    path: '/api/v1/learner-records/sports-team-membership/versions',
+    tags: ['Learner records'],
+  },
+  LearnerRecordController_list: {
+    method: 'GET',
+    path: '/api/v1/learner-records/{family}/versions',
+    tags: ['Learner records'],
+  },
+  LearnerRecordController_publish: {
+    method: 'POST',
+    path: '/api/v1/learner-records/{family}/versions/{versionId}/publication',
+    tags: ['Learner records'],
+  },
   LearnerRelationshipsController_establish: {
     method: 'POST',
     path: '/api/v1/relationships',
@@ -9614,6 +9654,21 @@ export const API_OPERATIONS = {
     method: 'POST',
     path: '/api/v1/auth/mfa/replace',
     tags: ['Auth ceremonies'],
+  },
+  MilestoneDefinitionController_draft: {
+    method: 'POST',
+    path: '/api/v1/institution/schools/{organizationId}/pre-primary/milestone-definitions/versions',
+    tags: ['Institution'],
+  },
+  MilestoneDefinitionController_list: {
+    method: 'GET',
+    path: '/api/v1/institution/schools/{organizationId}/pre-primary/milestone-definitions/versions',
+    tags: ['Institution'],
+  },
+  MilestoneDefinitionController_publish: {
+    method: 'POST',
+    path: '/api/v1/institution/schools/{organizationId}/pre-primary/milestone-definitions/versions/{versionId}/publication',
+    tags: ['Institution'],
   },
   MiscAdminController_createOverride: {
     method: 'POST',
@@ -13391,6 +13446,21 @@ export const API_OPERATIONS = {
     method: 'GET',
     path: '/api/v1/students/{id}/transcript-info',
     tags: ['Students'],
+  },
+  SubjectAssignmentController_draft: {
+    method: 'POST',
+    path: '/api/v1/staffing/schools/{organizationId}/subject-assignments/versions',
+    tags: ['HOD'],
+  },
+  SubjectAssignmentController_list: {
+    method: 'GET',
+    path: '/api/v1/staffing/schools/{organizationId}/subject-assignments/versions',
+    tags: ['HOD'],
+  },
+  SubjectAssignmentController_publish: {
+    method: 'POST',
+    path: '/api/v1/staffing/schools/{organizationId}/subject-assignments/versions/{versionId}/publication',
+    tags: ['HOD'],
   },
   SubjectsAdminController_create: {
     method: 'POST',

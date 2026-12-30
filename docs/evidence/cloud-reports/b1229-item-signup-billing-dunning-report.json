@@ -1,0 +1,164 @@
+{
+ "verdict": "PARTIAL",
+ "brief": "docs/evidence/cloud-tasks/lead-b1229-item-signup-billing-dunning.md",
+ "branch": "feature/cloud-b1229-item-signup-billing-dunning",
+ "base": "origin/dev at 598cb9de0c",
+ "merged": [
+  "origin/feature/cloud-b1229-billing at c991cf513f (plain merge; schema.prisma kept both sides; operation-catalogue.json rewritten by its generator)"
+ ],
+ "code_head": "c782613c28 (this report is committed after it)",
+ "items": {
+  "P8-67": {
+   "status": "already on branch feature/cloud-b1229-billing (periods, freeze, next-period charging, minimum); built here: the learner count reader over the enrolment rows",
+   "not_done_why": "The writing billing service is still not provided: its scope, price, standing and payment ports and a term calendar publisher have no real source. No school-side route or capability."
+  },
+  "P8-68": {
+   "status": "already on branch: rules (reminder record, 14 days, read-only, export kept, no deletion, verified payment) in feature/cloud-b1229-billing (merged here); read-only enforcement, own-school export and reminders in feature/cloud-b1229-signup-repair at 71a9d47017 (NOT merged)",
+   "not_done_why": "Nothing connects the billing standing projection to the signup read-only guard. That branch conflicts with dev in gate scripts, inventories and census specs this brief may not edit, so no third standing implementation was built."
+  }
+ },
+ "bar_six_points": {
+  "P8-67 count reader": "none of the six: no route or screen calls it",
+  "billing periods read (from the merged branch)": "1 and 2 hold in its module test (bootstrapped operator grant, real guards; AppModule not booted); 3 not applicable; 4, 5, 6 open",
+  "P8-68": "not judged on this branch"
+ },
+ "spec_map": [
+  {
+   "criterion": "BOR-AC1",
+   "clause": "BOR-1",
+   "test": "backend/src/platform-billing/billing-learner-count.repo-contract.test.ts 'BOR-AC1: counts distinct enrolled learners, once each'",
+   "red": "Tests: 6 failed, 6 total (against a stub reader)",
+   "green": "Tests: 6 passed, 6 total",
+   "code": "backend/src/platform-billing/billing-learner-count.reader.ts and billing-learner-count.sql.ts"
+  },
+  {
+   "criterion": "BOR-AC2",
+   "clause": "BOR-1",
+   "test": "backend/src/platform-billing/billing-learner-count.repo-contract.test.ts 'BOR-AC2: leaves out ineligible rows, sibling schools and tenants'",
+   "red": "Tests: 6 failed, 6 total (against a stub reader)",
+   "green": "Tests: 6 passed, 6 total",
+   "code": "backend/src/platform-billing/billing-learner-count.reader.ts and billing-learner-count.sql.ts"
+  },
+  {
+   "criterion": "BOR-AC3",
+   "clause": "BOR-1",
+   "test": "backend/src/platform-billing/billing-learner-count.repo-contract.test.ts 'BOR-AC3: refuses while a record the row does not settle exists'",
+   "red": "Tests: 6 failed, 6 total (against a stub reader)",
+   "green": "Tests: 6 passed, 6 total",
+   "code": "backend/src/platform-billing/billing-learner-count.reader.ts and billing-learner-count.sql.ts"
+  },
+  {
+   "criterion": "BOR-AC4",
+   "clause": "BOR-1",
+   "test": "backend/src/platform-billing/billing-learner-count.repo-contract.test.ts 'BOR-AC4: refuses a school that is not the tenant's; a failed read is an error'",
+   "red": "Tests: 6 failed, 6 total (against a stub reader)",
+   "green": "Tests: 6 passed, 6 total",
+   "code": "backend/src/platform-billing/billing-learner-count.reader.ts and billing-learner-count.sql.ts"
+  },
+  {
+   "criterion": "BOR-AC5",
+   "clause": "BOR-2",
+   "test": "backend/src/platform-billing/billing-learner-count.repo-contract.test.ts 'BOR-AC5: a learner dated after a period start waits for the next'",
+   "red": "Tests: 6 failed, 6 total (against a stub reader)",
+   "green": "Tests: 6 passed, 6 total",
+   "code": "backend/src/platform-billing/billing-learner-count.reader.ts and billing-learner-count.sql.ts"
+  }
+ ],
+ "changed_assertions": [
+  {
+   "file": "backend/src/subscriptions/subscription.service.spec.ts",
+   "old": "cancelled status has currentPeriodEnd 2027-02-15 (the effective time)",
+   "new": "2027-02-28 (the paid-until date, PBR-4 from the merged branch)"
+  },
+  {
+   "file": "backend/src/subscriptions/subscription-cache.service.spec.ts",
+   "old": "current_period_end equals dto.effective_at",
+   "new": "2027-02-28 (PBR-4)"
+  }
+ ],
+ "commits": [
+  "c11e4194a6 merge of the billing branch",
+  "eadc735127 learner count reader, spec and test",
+  "04312fd1d1 and 27b5580aea: catalogue row and paging mode attempt, BOTH REVERTED by ff4b4cbbde and ff90f7f0df (net change nothing)",
+  "c782613c28 two old assertions updated"
+ ],
+ "design_choices": [
+  "The count refuses (BILLING_ENROLMENT_UNSETTLED) instead of leaving out or billing a learner held only by a record BOR-1 does not settle: it moves no money.",
+  "Billing catalogue row not kept: it needs census pins and a generated admission inventory changed, which builders may not edit."
+ ],
+ "tests": {
+  "folders_head": "src/common release-authority release-catalogue platform-billing auth plan-catalogue subscriptions owner: Tests: 9 failed, 20009 passed, 20018 total",
+  "folders_base_dev": "same folders without platform-billing and plan-catalogue (not on dev): Tests: 4 failed, 19904 passed, 19908 total",
+  "red_on_base_too": [
+   "role-grant-rebinding (DenyAll sources)",
+   "supabase-token-call-sites",
+   "SEC-F18 linear time",
+   "openapi-projected-response"
+  ],
+  "red_new_on_this_branch_all_from_the_merged_billing_branch": [
+   "G5.5 release-operation-disabled census, 3 tests (pinned binding counts)",
+   "response-projection-route-wide (ceiling 3151, measured 3160)",
+   "feature-14-contract-rows FR-006 (platform_billing_quote_charges unique provider_ref)"
+  ],
+  "billing_repo_contract": "Tests: 32 passed, 32 total",
+  "type_check": "backend tsc --noEmit: exit 0",
+  "features_check_specs": "same output as dev"
+ },
+ "checks_last_lines": {
+  "[36]": "PASS: classifier selftest - 45 shapes classified correctly",
+  "[43]": "PASS",
+  "[44]": "PASS (both commands)",
+  "unbounded_queries": "PASS: 8641 backend files, 1783 findMany calls, zero unbounded",
+  "god_files": "PASS: 8353 source files scanned with four per-tree floors",
+  "openapi_freshness": "PASS",
+  "operation_catalogue_check": "exit 0",
+  "[72] persistence": "FAIL (exit 1); dev also fails. Added by the billing merge: FR-006 x2 on platform_billing_quote_charges, FR-008 on billing JSON columns, FR-014 billing_term_calendars",
+  "migration_rls": "FAIL (exit 1); the six platform pricing violations are also on dev",
+  "restore_notes": "FAIL - 292 notes, 3 problems (billing migrations; dev passes)",
+  "release_catalogue": "FAIL unmapped_new=17 (dev: 6; the billing merge adds 11)",
+  "wire_contract": "FAIL; dev also fails. Added by the billing merge: stale baseline line plan_addon_catalog.price and stale inventory"
+ },
+ "migrations": [
+  "from the merged branch, not renamed: 20261223231300, 20261223231400, 20261223231500, 20261223231600"
+ ],
+ "migration_numbers_needed": 4,
+ "gate_changes_carried_by_the_merge": [
+  "scripts/check-migration-rls.mjs and scripts/migration-rls-control-plane-allowlist.json: allowlist 126 to 127 (billing_term_calendars). Made on the billing branch, not by this session; please confirm at the join."
+ ],
+ "join_steps": [
+  "Give the 11 billing and plan routes catalogue rows. For GET .../billing-periods: pending id (suggested BP-SAAS-BILLING-READ-001), add pagination LIVE_KEYSET to its page DTO (INV-VERIFY-202), then the id pin (FR-007 spec), G1.6 and G3.3 rows, G5.5 counts and the production-mode admission inventory.",
+  "Settle the [72], restore-note, wire-contract, G5.5 and projection-ceiling items above with their writers.",
+  "Connect BillingStandingPort to the signup standing after that branch is on dev."
+ ],
+ "questions": [
+  "QUESTION: a billing standing store of its own would need 1 migration; none was added. Should the signup trial lifecycle be the standing sink instead?",
+  "QUESTION: 4 migration version numbers are needed for the merged billing migrations."
+ ],
+ "owner_questions": [
+  {
+   "question": "Does an enrolment row with the older status `active` count as enrolled?",
+   "default_taken": "Count refused while such a learner exists."
+  },
+  {
+   "question": "Do enrolment memberships (what the current enrol route writes), programme enrolments and tertiary enrolments count toward the bill?",
+   "default_taken": "Count refused while one exists that the enrolment rows do not cover. Until answered, a school using the current enrol route cannot be counted."
+  },
+  {
+   "question": "Grace differs: billing runs 14 days from the start of the unpaid period; signup runs a policy number of days after the paid end. Which one rules?",
+   "default_taken": "Neither changed."
+  },
+  {
+   "question": "PBR-1 to PBR-5 (merged branch) are still provisional; PBR-4 changed what a cancellation shows as paid-until.",
+   "default_taken": "Kept as on that branch."
+  }
+ ],
+ "owner_must_add": [],
+ "not_done": [
+  "Wiring the count reader into a mounted caller",
+  "Price, scope, payment and standing bindings; term calendar publisher",
+  "School-side billing route, capability and screen; grant-only school admission waits for staff admission on dev",
+  "Catalogue row for the billing periods read",
+  "Connection to read-only enforcement",
+  "New reds listed under tests"
+ ]
+}

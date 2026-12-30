@@ -1,0 +1,62 @@
+{
+  "verdict": "FIX",
+  "head": "97ca80d02b",
+  "compared_with": "origin/dev (merge base 78531b332b)",
+  "answers": {
+    "1": "In the code read, no path was found that acts or reads without a stored grant, named approver or existing role, or outside the caller's tenant or school. Capability gate reads stored school grants at the caller's own leaf school and narrows any wider role scope to it (backend/src/security-ops/security-operations-capability.guard.ts:98-113; stored-security-capability-grants.ts). Impersonated subjects are refused (security-operations.helper.ts:37; guard line 85). Entry procedure, retention, round and evidence routes check a capability or a school-named approver in the service; records are predicated on tenant and school. Report-card delivery routes are gated by role labels but refuse at a hard-coded admission check (backend/src/record-boundaries/report-cards/report-card-delivery-governance.helper.ts:13). Work-order type, safety decision, platform operator and evidence pipeline writes refuse (no source bound).",
+    "2": "No money is read or written by the code read.",
+    "3": "Entry procedure and retention publication require a named approver other than the drafter, re-checked in the write transaction, with a version check and a database two-person check (security-entry-procedure-publish.helper.ts, security-retention-publish.helper.ts, migrations 20261229215400 and 20261229215500). Round revoke and reassign use one named approver who is not the officer. Profile and redirect publication are two-person behind a refusing operator port. One latent gap: report-card delivery approval is checked outside the write transaction (finding F3).",
+    "4": "No secret found by a pattern scan of added lines; no new 'as any', eslint-disable, ts-ignore, skip or only. Stand-ins found all refuse: report-card admission returns false, evidence pipeline is absent, platform operator ports refuse. Two of the branch's own tests are red (F1, F2)."
+  },
+  "findings": [
+    {
+      "id": "F1",
+      "severity": "MEDIUM",
+      "title": "Production-mode admission census is red: the committed matrix has no rows for this diff's 28 new operations (56 rows missing, 0 rows changed, 0 removed in a scratch regeneration)",
+      "at": "backend/src/release-authority/production-mode-admission-census.spec.ts:1158; docs/security/inventories/production-mode-admission-census.json and its copy under backend/test/fixtures/canonical-mount"
+    },
+    {
+      "id": "F2",
+      "severity": "MEDIUM",
+      "title": "G3.3 authority spec is red: 20 of 266 fail, on wave-b operations. The differing field in each is the impersonated case: the code refuses, and the rows expect an older code or an admit. Stale expectations, not an open route, but the proof of those rows does not pass",
+      "at": "backend/src/common/tenancy/G3.3.first-half-operations.spec.ts:1271; backend/src/common/tenancy/G3.3.security-wave-rows.spec-helper.ts:826"
+    },
+    {
+      "id": "F3",
+      "severity": "LOW",
+      "title": "Report-card delivery approver is asked outside the write transaction and its port takes no transaction, so a concurrent withdrawal is not serialized with the write. Not reachable while the admission check returns false; fix before admission",
+      "at": "backend/src/record-boundaries/report-cards/report-card-delivery-lifecycle.service.ts:52 and :129; report-card-delivery-governance.helper.ts:18-24"
+    },
+    {
+      "id": "F4",
+      "severity": "LOW",
+      "title": "A retention draft for incident evidence can never be admitted: the governance path passes no second-factor proof and security.incident.review requires one. Fails closed",
+      "at": "backend/src/security-ops/security-governance-access.service.ts:32-41; security-retention-policies.service.ts:31"
+    },
+    {
+      "id": "F5",
+      "severity": "LOW",
+      "title": "An officer whose round assignment was revoked cannot be appointed to that round again: the occupied check counts revoked rows",
+      "at": "backend/src/security-ops/security-round-assignment-persistence.helper.ts:47-56"
+    },
+    {
+      "id": "F6",
+      "severity": "LOW",
+      "title": "Site-safety decision excludes the assignee and completer but not the order creator (stated in the catalogue row). The write refuses today: no authority source is bound",
+      "at": "backend/src/security-ops/facility-safety-decision.service.ts (self-decision check)"
+    }
+  ],
+  "runs": [
+    "jest src/release-catalogue + production-mode-admission-census.spec.ts: 50 suites, 1 failed; 575 tests, 1 failed (F1)",
+    "jest, the diff's *.spec.ts files (38 suites): 2 failed, 36 passed; 757 tests, 21 failed, 736 passed (F1 one, F2 twenty)",
+    "jest repo-contract, the diff's 3 *.repo-contract.test.ts files: 3 suites, 41 passed",
+    "operation ids: the 28 ids in release-catalogue/fragments/wave-b.entries.ts each have at least three segments"
+  ],
+  "not_done": [
+    "Not read or only partly read: generated Dart SDK, shared projection, OpenAPI and operation catalogue; DTOs and view helpers; Prisma schema; error contract rows; security profile column and strength helpers; sync signed-address helper; portal retention page; feature documents and earlier evidence reports",
+    "No portal tests run: the diff adds none",
+    "Census and G3.3 were not run on origin/dev; the failing operations are all added by this diff",
+    "Grant-only holder admitting case: waits for staff admission on dev, as the build report states",
+    "The advisor review was unavailable (rate limited)"
+  ]
+}

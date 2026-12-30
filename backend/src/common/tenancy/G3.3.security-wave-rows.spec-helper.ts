@@ -811,19 +811,20 @@ const around = (
 });
 
 /**
- * A governed draft: the capability drafts. The actor resolution reads `sub`
- * only, so under impersonation it decides for the subject (as the locale rows).
+ * A governed draft: the capability drafts. No security route decides for an
+ * impersonated subject: the capability guard reads no grant for one, and the
+ * actor resolution refuses one.
  */
 const drafted = around(A1, NO_CAPABILITY, {
   shipped: NO_CAPABILITY,
   sibling: A2,
-  impersonated: A1,
+  impersonated: NO_SCHOOL,
 });
 /** A publication: only the named approver, never the drafter, never impersonated. */
 const published = around(A1, '403', {
   shipped: '403',
   sibling: NOT_FOUND,
-  impersonated: '403',
+  impersonated: NO_SCHOOL,
   ownWork: '403',
   ...OTHER_RECORDS,
   ...ELSEWHERE('403'),
@@ -833,19 +834,19 @@ const governedRead = (own: string, sibling: string) =>
   around(own, NO_CAPABILITY, {
     shipped: NO_CAPABILITY,
     sibling,
-    impersonated: NO_CAPABILITY,
+    impersonated: NO_SCHOOL,
     ...ELSEWHERE(NO_CAPABILITY),
   });
 const namedRead = around('ADMIT:own', '403', {
   shipped: '403',
   sibling: 'ADMIT:sibling',
-  impersonated: '403',
+  impersonated: NO_SCHOOL,
   ...ELSEWHERE('403'),
 });
 const namedById = around(A1, '403', {
   shipped: '403',
   sibling: NOT_FOUND,
-  impersonated: '403',
+  impersonated: NO_SCHOOL,
   ...OTHER_RECORDS,
   ...ELSEWHERE('403'),
 });
@@ -867,7 +868,7 @@ const EXPECTED: Record<string, Record<string, string>> = {
   'security.round.assignment.issue': around(A1, '403', {
     shipped: '403',
     sibling: A2,
-    impersonated: '403',
+    impersonated: NO_SCHOOL,
     ...ELSEWHERE('403'),
   }),
   'security.round.assignment.read': namedRead,
@@ -876,7 +877,7 @@ const EXPECTED: Record<string, Record<string, string>> = {
   'audit.operation_evidence.publish': around(A1, '403', {
     shipped: '503',
     sibling: A2,
-    impersonated: '403',
+    impersonated: NO_SCHOOL,
     ownWork: '403',
     siblingRecord: '403',
     foreignRecord: '403',
@@ -889,19 +890,20 @@ const EXPECTED: Record<string, Record<string, string>> = {
     // The sibling school already holds version 5 of this type.
     sibling: '409',
     foreignClaim: NO_CAPABILITY,
+    impersonated: NO_CAPABILITY,
   },
   'facility.workorder_type.read': {
     ...around('ADMIT:own', NO_CAPABILITY, {
       shipped: NO_CAPABILITY,
       sibling: 'ADMIT:sibling',
-      impersonated: 'ADMIT:own',
+      impersonated: NO_CAPABILITY,
     }),
     foreignClaim: NO_CAPABILITY,
   },
   'facility.workorder.safety.record': around(A1, '403', {
     shipped: '503',
     sibling: NOT_FOUND,
-    impersonated: A1,
+    impersonated: NO_SCHOOL,
     ownWork: '403',
     ...OTHER_RECORDS,
   }),
@@ -909,7 +911,7 @@ const EXPECTED: Record<string, Record<string, string>> = {
     ...around('ADMIT:own', NO_CAPABILITY, {
       shipped: NO_CAPABILITY,
       sibling: NOT_FOUND,
-      impersonated: 'ADMIT:own',
+      impersonated: NO_CAPABILITY,
       ...OTHER_RECORDS,
     }),
     foreignClaim: NO_CAPABILITY,

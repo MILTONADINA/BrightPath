@@ -1,4 +1,5 @@
 import { ForbiddenException, Injectable, Logger } from '@nestjs/common';
+import { canonicalPersonId } from '../auth/canonical-ids.helper';
 import { lockSchoolGrants } from '../auth/role-grants/role-grant-rules.helper';
 import { LMS_DISCUSSION_CAPABILITY } from '../common/capabilities/lms-discussion.capabilities';
 import { PrismaService } from '../prisma/prisma.service';
@@ -35,12 +36,19 @@ export class LmsUnlockingOverrideService {
   async override(
     actor: LmsDiscussionActor,
     courseId: string,
-    dto: LmsUnlockingOverrideDto,
+    input: LmsUnlockingOverrideDto,
   ) {
+    // One spelling before any comparison, digest, query or write (feature-30 FR-034).
+    const dto = input.learner_id
+      ? { ...input, learner_id: canonicalPersonId(input.learner_id) }
+      : input;
     const org = assertLmsSchoolInScope(actor, dto.organization_id);
     // Nobody waives their own completion.
     if (dto.kind === 'completion' && dto.learner_id) {
-      assertLmsSeparateModerator(actor.actorId, dto.learner_id);
+      assertLmsSeparateModerator(
+        canonicalPersonId(actor.actorId),
+        dto.learner_id,
+      );
     }
     const digest = lmsRequestDigest('override', { courseId, ...dto });
     return this.prisma.$transaction(async (tx) => {

@@ -45,6 +45,20 @@ describe('LmsUnlockingOverrideService.override', () => {
     ).rejects.toBeInstanceOf(DomainException);
   });
 
+  it("refuses a learner's own id spelled in capitals (feature-30 FR-034)", async () => {
+    const { svc, tx } = setup();
+    await expect(
+      svc.override(actor, 'c1', {
+        ...base,
+        kind: 'completion',
+        learner_id: 'U1',
+      } as never),
+    ).rejects.toMatchObject({
+      code: expect.stringContaining('SEPARATION_OF_DUTIES'),
+    });
+    expect(tx.lms_unlock_overrides.create).not.toHaveBeenCalled();
+  });
+
   it('replays an identical prior intent', async () => {
     const { svc, tx } = setup();
     const digest = lmsRequestDigest('override', { courseId: 'c1', ...base });

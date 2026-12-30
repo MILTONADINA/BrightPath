@@ -19,7 +19,7 @@ const READS = [
   {
     id: 'assessments.assessment.read',
     binding: 'GET /api/v1/assessments/:id',
-    requirement: 'BP-GRADE-DRAFT-001',
+    requirement: 'BP-ASSESSMENT-READ-001',
     controller: AssessmentsReadController,
     handler: AssessmentsReadController.prototype.findOne,
   },

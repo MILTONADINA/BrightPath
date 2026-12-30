@@ -131,12 +131,6 @@ const SELECTED = [
   'academic.year.create',
   'access.role_grant.issue',
   'access.role_grant.revoke',
-  // The one assessment a teacher reads before marking it. Requirement
-  // BP-GRADE-DRAFT-001 (feature 01 FR-004, a list-A requirement) owns this read
-  // beside the draft write (release-catalogue-rows-grade-writes ALSO_OWNED).
-  // Ledger BM-237. Review file: merge-receipts/verifier-983-reds-fix.json.
-  // supervisor ruling 2026-12-23, owner confirms before main
-  'assessments.assessment.read',
   'attendance.commit.read',
   'attendance.mark.correct',
   'attendance.policy.current',

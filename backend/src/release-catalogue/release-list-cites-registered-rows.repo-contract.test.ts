@@ -112,6 +112,17 @@ const PENDING_REGISTRATION = [
       'POST /api/v1/access/schools/:organizationId/capabilities/:id/withdrawals',
     ledger: 'BM-139',
   },
+  // PENDING REGISTRATION: the by-id assessment read (BM-241, feature 01
+  // FR-004). Reason: the draft requirement is on list A, so citing it would put
+  // the read in a release root that only the owner's signed profile may widen.
+  // Review: merge-receipts/verifier-983-reds-fix.json
+  // supervisor ruling 2026-12-23, owner confirms before main
+  {
+    operation: 'assessments.assessment.read',
+    requirement: 'BP-ASSESSMENT-READ-001',
+    binding: 'GET /api/v1/assessments/:id',
+    ledger: 'BM-241',
+  },
 ] as const;
 
 const product = (path: string): string =>

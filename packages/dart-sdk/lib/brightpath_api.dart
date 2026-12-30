@@ -2083,6 +2083,9 @@ export 'package:brightpath_api/src/model/enrolment_membership_view.dart';
 export 'package:brightpath_api/src/model/enrolment_policy_controller_draft201_response.dart';
 export 'package:brightpath_api/src/model/enrolment_policy_version_view.dart';
 export 'package:brightpath_api/src/model/enrolment_prerequisite_controller_authorize201_response.dart';
+export 'package:brightpath_api/src/model/enrolment_prerequisite_kind_reads_controller_published200_response.dart';
+export 'package:brightpath_api/src/model/enrolment_prerequisite_record_page_view.dart';
+export 'package:brightpath_api/src/model/enrolment_prerequisite_record_reads_controller_list200_response.dart';
 export 'package:brightpath_api/src/model/enrolment_prerequisite_record_view.dart';
 export 'package:brightpath_api/src/model/enter_result_mark_dto.dart';
 export 'package:brightpath_api/src/model/entitlement_suspension_controller_suspend201_response.dart';
@@ -3615,6 +3618,7 @@ export 'package:brightpath_api/src/model/publish_recruitment_requisition_dto.dar
 export 'package:brightpath_api/src/model/publish_result_dto.dart';
 export 'package:brightpath_api/src/model/publish_route_dto.dart';
 export 'package:brightpath_api/src/model/publish_schedule_version_dto.dart';
+export 'package:brightpath_api/src/model/published_prerequisite_kinds_view.dart';
 export 'package:brightpath_api/src/model/pwa_install_dto.dart';
 export 'package:brightpath_api/src/model/queue_thank_you_dto.dart';
 export 'package:brightpath_api/src/model/raise_participation_contest_dto.dart';

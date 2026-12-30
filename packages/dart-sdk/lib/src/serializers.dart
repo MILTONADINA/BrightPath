@@ -1891,6 +1891,9 @@ import 'package:brightpath_api/src/model/enrolment_membership_view.dart';
 import 'package:brightpath_api/src/model/enrolment_policy_controller_draft201_response.dart';
 import 'package:brightpath_api/src/model/enrolment_policy_version_view.dart';
 import 'package:brightpath_api/src/model/enrolment_prerequisite_controller_authorize201_response.dart';
+import 'package:brightpath_api/src/model/enrolment_prerequisite_kind_reads_controller_published200_response.dart';
+import 'package:brightpath_api/src/model/enrolment_prerequisite_record_page_view.dart';
+import 'package:brightpath_api/src/model/enrolment_prerequisite_record_reads_controller_list200_response.dart';
 import 'package:brightpath_api/src/model/enrolment_prerequisite_record_view.dart';
 import 'package:brightpath_api/src/model/enter_result_mark_dto.dart';
 import 'package:brightpath_api/src/model/entitlement_suspension_controller_suspend201_response.dart';
@@ -3423,6 +3426,7 @@ import 'package:brightpath_api/src/model/publish_recruitment_requisition_dto.dar
 import 'package:brightpath_api/src/model/publish_result_dto.dart';
 import 'package:brightpath_api/src/model/publish_route_dto.dart';
 import 'package:brightpath_api/src/model/publish_schedule_version_dto.dart';
+import 'package:brightpath_api/src/model/published_prerequisite_kinds_view.dart';
 import 'package:brightpath_api/src/model/pwa_install_dto.dart';
 import 'package:brightpath_api/src/model/queue_thank_you_dto.dart';
 import 'package:brightpath_api/src/model/raise_participation_contest_dto.dart';
@@ -7185,6 +7189,9 @@ part 'serializers.g.dart';
   EnrolmentPolicyControllerDraft201Response,
   EnrolmentPolicyVersionView,
   EnrolmentPrerequisiteControllerAuthorize201Response,
+  EnrolmentPrerequisiteKindReadsControllerPublished200Response,
+  EnrolmentPrerequisiteRecordPageView,
+  EnrolmentPrerequisiteRecordReadsControllerList200Response,
   EnrolmentPrerequisiteRecordView,
   EnterResultMarkDto,
   EntitlementSuspensionControllerSuspend201Response,
@@ -8717,6 +8724,7 @@ part 'serializers.g.dart';
   PublishResultDto,
   PublishRouteDto,
   PublishScheduleVersionDto,
+  PublishedPrerequisiteKindsView,
   PwaInstallDto,
   QueueThankYouDto,
   RaiseParticipationContestDto,

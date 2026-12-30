@@ -81,11 +81,9 @@ export class QualificationLookupsService {
     cursor?: string,
   ): Promise<Choice[]> {
     const scope = scopeOf(actor);
-    const page = {
-      orderBy: { id: 'asc' as const },
-      take,
-      ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),
-    };
+    const seek: { cursor?: { id: string }; skip?: number } = cursor
+      ? { cursor: { id: cursor }, skip: 1 }
+      : {};
     if (family === 'achievement' || family === 'prerequisite_waiver') {
       const rows = await tx.students.findMany({
         where: { ...scope, deleted_at: null, current_status: 'active' },
@@ -95,7 +93,9 @@ export class QualificationLookupsService {
           last_name: true,
           admission_number: true,
         },
-        ...page,
+        orderBy: { id: 'asc' },
+        take,
+        ...seek,
       });
       return rows.map((s) => ({
         id: s.id,
@@ -106,14 +106,18 @@ export class QualificationLookupsService {
       const rows = await tx.profiles.findMany({
         where: { ...scope, archived_at: null, status: 'active' },
         select: { id: true, full_name: true },
-        ...page,
+        orderBy: { id: 'asc' },
+        take,
+        ...seek,
       });
       return rows.map((p) => ({ id: p.id, label: p.full_name ?? 'Unnamed' }));
     }
     const rows = await tx.staff.findMany({
       where: { ...scope, deleted_at: null, employment_status: 'active' },
       select: { id: true, staff_number: true, user_id: true },
-      ...page,
+      orderBy: { id: 'asc' },
+      take,
+      ...seek,
     });
     const names = await tx.profiles.findMany({
       where: {

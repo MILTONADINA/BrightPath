@@ -1,0 +1,48 @@
+{
+  "verdict": "FIX",
+  "verdict_line": "FIX: the repaired HIGH is closed and holds on real PostgreSQL, but the piece's admitting cases seed user_roles rows for the admitted holder, which the ADMITTING CASE rule makes a FIX (one MEDIUM, test files only).",
+  "head": "d11e9ef24546f92bbe0095f88cccf4df4f98a29d",
+  "repaired_verdict": "eae0178b6b docs/evidence/cloud-verify-auto-wave-j-fix2-report.json (one HIGH, no MEDIUM)",
+  "dev_compared": "484bfc1aa3 (merged into the head). origin/dev is now f6c29506a5 and was not merged; 484bfc1aa3..f6c29506a5 changes no file whose path names admissions or approver-grants.",
+  "criteria": [
+    "PASS repaired HIGH (three jsonb evidence_provenance columns): supabase/migrations/20261222181000_admission_publication_provenance.sql:8-29 adds four typed lists per table; backend/prisma/schema.prisma version models match; check-domain-persistence-contract on the head and on 484bfc1aa3 give identical output (569 findings, 554 recorded debt), no admission line.",
+    "PASS the in-place migration edit is safe for dev: 20261222181000 is not on origin/dev; 20261223233500 is unused.",
+    "PASS database guard (same file:31-60): empty, over 100, unequal length, NULL element, blank, non-finite and over 240 characters are refused for all four kinds on real PostgreSQL 16 (docs/evidence/b86-wave-j-persistence.mjs: 771 migrations, 0 failures, last line 'PASS wave j persistence: 24 authorship rows, 47 audit rows'); UPDATE and DELETE stay refused by the earlier history/append-only triggers (20261222104000:111, 20261110124251:59, 20261110124321:52).",
+    "PASS replay and audit: backend/src/admissions/admissions-publication-provenance.helper.ts:65-88 compares each list in order and length; admissions-policy-publication.service.ts:125 puts the four lists in the publication audit fact.",
+    "PASS repair report, spec results: the 12 named spec files pass with the counts it gives (223 tests in 10 *.spec.ts files run one per command; the two repo-contract files run together with -c jest.repo-contract.config.js, 12 = 5 + 7); backend tsc --noEmit exit 0.",
+    "PASS repair report, checks: [36] [43] [44] pass; unbounded-queries and god-files PASS; persistence, migration RLS and release catalogue (failures=6) output identical to 484bfc1aa3; restore-note 17 problems against 5, the 12 extra lines all naming this piece's admissions migrations; wire contract red with the two lines quoted.",
+    "PASS repair report, commits and changed assertions: the three repair commits touch no script, baseline, pin, workflow or generated file; both merges show no combined-diff hunk; 67d0cf0514 and d11e9ef245 touch only the report; the clock and duty-store fixture edits keep each assertion's meaning.",
+    "PASS tenant and school boundary: admissions-publication-grant.helper.ts:56-100 requires tenant, school, person, family and a live nomination; admissions-publication-preconditions.helper.ts:20-52 requires membership and the server's re-authentication proof; admissions-policy-publication-store.helper.ts:21-58 scopes intent and version reads by tenant and school.",
+    "PASS no permission or sign-in check weaker than dev: the piece removes no guard; publication has no HTTP route (wiring/wave-j.wiring.spec.ts 'this wave has no HTTP route'); the changed consumers only add refusals (effective window, school lock, school-scoped replay); access_duty_conflicts is still read (approver-grants-duty.helper.ts:18), only the test double was added.",
+    "NOT APPLICABLE admitting cases over the real route: the wave has no HTTP route (lead-wave-j.md item 3 allows this). lead-build-connect-admissions.md item 3 and lead-build-bind-admissions-routes.md own the routes.",
+    "FAIL admitting cases with access_grants only: see finding M1."
+  ],
+  "findings": [
+    {
+      "severity": "MEDIUM",
+      "title": "M1: every committed admitting case gives the admitted holder a user_roles row",
+      "detail": "docs/evidence/b86-wave-j-persistence.mjs:159 inserts user_roles 'teacher' for the approver and author; backend/src/admissions/admissions-policy-publication.spec-helper.ts:139-145 answers membership from a user_roles double; admissions-named-publication.spec.ts and admissions-publication-authority.spec.ts run on label rows (admissions-named-publication.spec-helper.ts:159). b86-cloud-RULES.md 'THE ADMITTING CASE' names this a FIX. approver-grants/approver-grants-read.helper.ts:215 (dev code, unchanged here) accepts any such row as membership before it looks for a staff grant, so no committed wave-j test shows that a grant-only person can publish.",
+      "behaviour": "Not a product defect on the evidence: a scratch copy of the persistence script with each user_roles insert replaced by an access_grants 'teacher' role grant (none committed) passed every step, ending 'PASS wave j persistence: 24 authorship rows, 47 audit rows'.",
+      "repair": "Seed staff role grants in access_grants instead of user_roles for admitted holders in the persistence script and at least the admitting cases of the publication specs. No product change.",
+      "reading_note": "If the rule is meant only for cases that run a guard chain (this wave has none), M1 falls and the verdict is ACCEPT."
+    }
+  ],
+  "six_points": {
+    "1_real_route_or_screen": "no: no route or screen",
+    "2_stored_holder_in_real_wiring": "holds at service level on real PostgreSQL (with my uncommitted grant-only copy too)",
+    "3_bp_capability_ids": "not applicable: no screen",
+    "4_admitting_record_by_product_route": "the nomination is written by ApproverGrantsService; no product route was exercised by this piece",
+    "5_way_in": "not applicable: no screen",
+    "6_record_producible_on_chain": "not shown: no production caller can reach publication yet"
+  },
+  "follow_ups": [
+    "docs/evidence/module-admissions-publication-persistence.mjs still writes and reads evidence_provenance, a column that no longer exists; no gate or workflow runs it.",
+    "Join steps the repair report already lists stay open: restore-note dependencies and migration review declarations; wire-contract inventory floor and platform_school_offers.amount_minor.",
+    "[72], migration RLS and release catalogue are red on dev itself (platform pricing)."
+  ],
+  "not_done": [
+    "The repair's failing-first lines were not reproduced.",
+    "The persistence script's --mutate runs, gate selftests, eslint, other gate sections and Docker verification.",
+    "No staging or hosted service."
+  ]
+}

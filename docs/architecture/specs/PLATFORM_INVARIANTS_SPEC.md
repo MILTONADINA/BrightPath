@@ -6480,6 +6480,8 @@ to its domain handler in a release-restricted runtime.
 **Why:** A Swagger response declaration alone does not bind runtime projection.
 Without that binding, undeclared service fields can reach clients; an incomplete
 nested DTO can instead discard legitimate alert fields or pagination metadata.
+The G5.5 census named below takes its compiled and typed counts from a pin file
+that `scripts/census-pins.mjs` writes, refusing a shrink.
 
 **Enforced by:**
 `backend/src/assets/journeys/asj-fr-016-alerts.spec.ts` exercises the real service

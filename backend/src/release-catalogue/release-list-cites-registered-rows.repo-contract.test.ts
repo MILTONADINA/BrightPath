@@ -338,6 +338,24 @@ const PENDING_REGISTRATION = [
     binding: 'GET /api/v1/transport/handover-authorities',
     ledger: 'BM-242',
   },
+  // PENDING REGISTRATION: the staff-id bank file (J167, feature 29 AC-J167-8).
+  // Reason: the registered bank-export requirement is not borrowed for a row,
+  // and its register text still names a payee projection (D29-NOPAYEE).
+  // Ledger BM-242. Review: verifier report to be named at the join (this cloud
+  // build: docs/evidence/cloud-reports/b1229-j167-report.json)
+  // supervisor ruling 2026-12-23, owner confirms before main
+  {
+    operation: 'payroll.bank_export.generate',
+    requirement: 'BP-PAYROLL-STAFF-EXPORT-001',
+    binding: 'POST /api/v1/payroll/runs/:runId/bank-exports',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'payroll.bank_export.retrieve',
+    requirement: 'BP-PAYROLL-STAFF-EXPORT-001',
+    binding: 'GET /api/v1/payroll/runs/:runId/bank-exports/:exportId',
+    ledger: 'BM-242',
+  },
 ] as const;
 
 const product = (path: string): string =>

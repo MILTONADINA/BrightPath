@@ -2595,6 +2595,11 @@ export const API_OPERATIONS = {
     path: '/api/v1/attendance/commits/{id}/corrections',
     tags: ['Attendance'],
   },
+  AttendanceCorrectionController_list: {
+    method: 'GET',
+    path: '/api/v1/attendance/commits',
+    tags: ['Attendance'],
+  },
   AttendanceMarkableClassesController_findMarkableClasses: {
     method: 'GET',
     path: '/api/v1/attendance/markable-classes',

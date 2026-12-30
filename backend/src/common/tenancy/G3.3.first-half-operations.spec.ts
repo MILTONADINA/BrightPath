@@ -350,6 +350,8 @@ const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
     'attendance.policy.list',
     'attendance.policy.current',
     'attendance.commit.read',
+    // Feature 31 FR-044, pending registration (ledger BM-242).
+    'attendance.commit.list',
     // School-scoped read behind the capability guard (feature 31 FR-039).
     // Ledger BM-128; review merge-receipts/verifier-class-list-b1381a0371.json;
     // supervisor ruling 2026-12-23, owner confirms before main.

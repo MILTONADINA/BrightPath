@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import { AttendanceCorrectionController } from './attendance-correction.controller';
 import { AttendanceCorrectionService } from './attendance-correction.service';
+import { AttendanceCommitListService } from './attendance-commit-list.service';
 import { AttendanceConfiguredSessionController } from './attendance-configured-session.controller';
 import { AttendanceConfiguredSessionService } from './attendance-configured-session.service';
 import { AttendanceConfiguredCommitController } from './attendance-configured-commit.controller';
@@ -29,6 +30,7 @@ import { AttendanceCommitReadService } from './attendance-commit-read.service';
     AttendanceConfiguredCommitService,
     AttendancePolicyService,
     AttendanceCorrectionService,
+    AttendanceCommitListService,
   ],
 })
 export class AttendanceConfiguredModule {}

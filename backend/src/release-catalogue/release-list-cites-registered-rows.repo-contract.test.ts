@@ -33,6 +33,18 @@ import { RELEASE_CATALOGUE_ENTRIES } from './release-catalogue.entries';
  * leaves this list in the change that registers its requirement.
  */
 const PENDING_REGISTRATION = [
+  // PENDING REGISTRATION: the committed sessions a corrector may open (feature
+  // 31 FR-044). Ledger BM-242. Reason: no registered id covers this list; the
+  // correction row is on list A and would grow it. Review: verifier report to
+  // be named at the join (this cloud build:
+  // docs/evidence/cloud-reports/b1229-unavailable-means-transcript-report.json)
+  // supervisor ruling 2026-12-23, owner confirms before main
+  {
+    operation: 'attendance.commit.list',
+    requirement: 'BP-ATTENDANCE-REGISTERLIST-001',
+    binding: 'GET /api/v1/attendance/commits',
+    ledger: 'BM-242',
+  },
   // PENDING REGISTRATION: the publisher's list of approved, unpublished grades
   // (feature 01 FR-022). Ledger BM-242. Reason: no registered id covers a read
   // of unpublished versions; the publish row is on list A and would grow it.

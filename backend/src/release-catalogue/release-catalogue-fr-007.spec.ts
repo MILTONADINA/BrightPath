@@ -282,6 +282,10 @@ const PINNED: Record<string, string> = {
   'attendance.mark.correct': 'POST /api/v1/attendance/commits/:id/corrections',
   'attendance.policy.list': 'GET /api/v1/attendance/policies',
   'attendance.policy.current': 'GET /api/v1/attendance/policies/current',
+  'attendance.commit.list': 'GET /api/v1/attendance/commits',
+  'enrolment.membership.list': 'GET /api/v1/enrolment-memberships',
+  'enrolment.prerequisite-policy.read':
+    'GET /api/v1/enrolment-prerequisite-policies/published',
   'attendance.commit.read':
     'GET /api/v1/attendance/configured-sessions/:id/commit',
   'attendance.session.list': 'GET /api/v1/attendance/configured-sessions',

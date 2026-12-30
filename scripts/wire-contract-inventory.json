@@ -6,7 +6,7 @@
     "mappedFields": 42,
     "mappings": 45,
     "unmapped": 450,
-    "handlersWithResponseDto": 928
+    "handlersWithResponseDto": 929
   },
   "mapped": [
     {
@@ -937,7 +937,7 @@
       "table": "attendance_sessions",
       "field": "session_date",
       "kind": "Date",
-      "serializer": "backend/src/attendance/attendance-configured-commit.service.ts:56"
+      "serializer": "backend/src/attendance/attendance-commit-list.service.ts:41"
     },
     {
       "model": "attendance",

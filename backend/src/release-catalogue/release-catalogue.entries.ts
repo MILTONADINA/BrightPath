@@ -7579,6 +7579,42 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
     effect_time_revalidation: ['RELATIONSHIP', 'PROFILE'],
     semantic_digest: 'sem.v1:alumni.wire_prerequisite.publish',
   },
+  // Feature 31 FR-044, pending registration (ledger BM-242): listed, never enabled.
+  {
+    catalogue_operation_id: 'attendance.commit.list',
+    operation_class: 'BUSINESS_HTTP',
+    artifact_member: BACKEND_ARTIFACT_MEMBER,
+    binding: 'GET /api/v1/attendance/commits',
+    client_versions: [],
+    requirement_id: 'BP-ATTENDANCE-REGISTERLIST-001',
+    acceptance_ids: ['BP-ATTENDANCE-REGISTERLIST-AC-001'],
+    scope_kind: 'TENANT_SCHOOL_RESOURCE',
+    authentication_class: 'USER',
+    dependencies: ['attendance.session.commit'],
+    data_class: 'TENANT_ACADEMIC_RECORD',
+    effect_class: 'NONE',
+    idempotency: 'NONE',
+    gates: [
+      'supabase-session',
+      'release-evidence-admission',
+      'school-capability',
+      'tenant-school-predicate',
+      'manifest-admission',
+    ],
+    audit_policy: 'denial-audited-no-payload',
+    signals: [DENIAL_SIGNAL],
+    recovery_path: 'stateless read; no effect to replay',
+    purpose:
+      'list the committed sessions a corrector may open, so no id is typed',
+    resource_scope:
+      'committed sessions of the classes the stored grant and assignments cover',
+    duty_separation:
+      'holders of the correction capability only; reading changes nothing',
+    projection:
+      'at most 100 sessions with class name, date and configured session',
+    effect_time_revalidation: ['RELATIONSHIP', 'PROFILE'],
+    semantic_digest: 'sem.v1:attendance.commit.list',
+  },
   ...NOTIFICATION_INBOX_CATALOGUE_ENTRIES,
   ...hireExistingMemberEntries(),
 ];

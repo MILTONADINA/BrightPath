@@ -11,7 +11,7 @@
     "docs/security/inventories/portal-release-calls.allow.json"
   ],
   "enabled_requirement_count": 55,
-  "catalogue_entry_count": 251,
+  "catalogue_entry_count": 252,
   "counts": {
     "OK": 99,
     "UNCATALOGUED": 3977,
@@ -86306,7 +86306,7 @@
       "expression": "backendApi.get<ReportProjectionResponse>(",
       "import_chain": [
         "apps/portal/src/routes/principal.routes.tsx:20",
-        "apps/portal/src/pages/principal/ReportProjectionView.tsx:44",
+        "apps/portal/src/pages/principal/ReportProjectionView.tsx:45",
         "apps/portal/src/lib/api/tenant-isolation-reports.ts:105"
       ],
       "allowlist_reason": null
@@ -86326,7 +86326,7 @@
       "expression": "backendApi.get<ReportProjectionResponse>(",
       "import_chain": [
         "apps/portal/src/routes/principal.routes.tsx:20",
-        "apps/portal/src/pages/principal/ReportProjectionView.tsx:44",
+        "apps/portal/src/pages/principal/ReportProjectionView.tsx:45",
         "apps/portal/src/lib/api/tenant-isolation-reports.ts:105"
       ],
       "allowlist_reason": null

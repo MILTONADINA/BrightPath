@@ -203,11 +203,7 @@ describe('FR-005 support cues by learner (J062)', () => {
     const w = asAdministrator(
       world({
         students: [student(TAUGHT, 'Asha'), student(UNTAUGHT, 'Brian', other)],
-        support_cues: [
-          cue(1, TAUGHT),
-          cue(2, TAUGHT, other),
-          cue(3, UNTAUGHT),
-        ],
+        support_cues: [cue(1, TAUGHT), cue(2, TAUGHT, other), cue(3, UNTAUGHT)],
       }),
     );
     const res = await (await over(w)).get(PATH);

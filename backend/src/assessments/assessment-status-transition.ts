@@ -1,6 +1,9 @@
 import { ConflictException, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
-import { stampReleasedGradeEvidence } from '../grades/grades-assessment-transition.helper';
+import {
+  releaseSchools,
+  stampReleasedGradeEvidence,
+} from '../grades/grades-assessment-transition.helper';
 import {
   assertCallerCanMutateAssessment,
   type AssessmentCaller,
@@ -81,6 +84,10 @@ export async function transitionAssessmentStatus(
   // A release stamps the grade rows' release evidence in the SAME transaction
   // (INV-AUTHZ-023), exactly as the named release path does; a rejected CAS
   // stamps nothing.
+  const schools =
+    data.status === 'released'
+      ? await releaseSchools(prisma, tenantId, caller?.userId)
+      : undefined;
   const claimed = await prisma.$transaction(async (tx) => {
     const result = await tx.assessments.updateMany({
       where: {
@@ -98,6 +105,7 @@ export async function transitionAssessmentStatus(
         tenantId,
         releasedBy: caller?.userId,
         now: data.updated_at,
+        schools,
       });
     }
     return result;

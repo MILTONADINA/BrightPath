@@ -11,7 +11,8 @@ export interface GradeLevel {
     name: string;
     code: string;
     level: number;
-    education_level: string;
+    /** NULL on a level written from a level structure, which states none. */
+    education_level: string | null;
     tenant_id: string;
     organization_id?: string;
     created_at: string;

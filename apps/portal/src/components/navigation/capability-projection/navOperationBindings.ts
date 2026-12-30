@@ -1,3 +1,5 @@
+import { TENANT_OWNER_OPERATIONS } from '@brightpath/shared/capabilities';
+
 /**
  * Explicit bindings from FIRST_SCHOOL_PORTAL_V1 list A. Other navigation
  * entries remain absent until an accepted operation is bound. Role labels
@@ -144,6 +146,10 @@ export const NAV_OPERATION_BINDINGS: Readonly<Record<string, string>> = Object.f
   // /finance/students/list-for-statements and /finance/students/:id/statement,
   // both @SchoolCapability('BP-STATEMENT-VIEW-001').
   '/finance/reports': 'BP-STATEMENT-VIEW-001',
+  // Feature 41 FR-009e: the tenant owner's screens, admitted by the operations
+  // the projection answers for the recorded owner (FR-009d). Appended last.
+  '/owner/schools/topology': TENANT_OWNER_OPERATIONS['school.rename'],
+  '/owner/settings/domain': TENANT_OWNER_OPERATIONS['tenant.slug.claim'],
   // P8-61 (PROVISIONAL): the founder's own school offer. The read is GET
   // /practice/school-offer, which admits only the sign-up founder; the entry
   // uses an operation that founder's grant holds. Appended last: no grant home moves.

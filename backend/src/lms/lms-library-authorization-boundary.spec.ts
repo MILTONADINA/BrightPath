@@ -15,6 +15,7 @@ import { LmsMaterialsController } from './lms-materials.controller';
 import { LmsMaterialsWriteController } from './lms-materials-write.controller';
 import { LmsReadsService } from './lms-reads.service';
 import { assertLmsSubmitAllowed } from './lms-submit-policy.helper';
+import { staffedAt } from '../teacher/teaching-assignee.spec-helper';
 
 const NOW = new Date('2026-08-25T00:00:00.000Z');
 const TEACHER_A = [{ role: 'teacher', organization_id: 'school-a' }];
@@ -301,37 +302,41 @@ describe('R123 U011 library/LMS authorization boundaries', () => {
   });
 
   it('r123-000428 ignores non-route privilege and retains the assignment class snapshot', async () => {
-    const prisma: any = {
-      profiles: {
-        findUnique: jest.fn().mockResolvedValue({ tenant_id: 'tenant-1' }),
+    const prisma: any = staffedAt(
+      {
+        profiles: {
+          findUnique: jest.fn().mockResolvedValue({ tenant_id: 'tenant-1' }),
+        },
+        lms_assignments: {
+          findFirst: jest
+            .fn()
+            .mockResolvedValueOnce(assignmentRow())
+            .mockResolvedValueOnce(assignmentRow({ title: 'Changed' })),
+          update: jest
+            .fn()
+            .mockResolvedValue(assignmentRow({ title: 'Changed' })),
+          updateMany: jest.fn().mockResolvedValue({ count: 1 }),
+        },
+        classes: {
+          findFirst: jest.fn().mockResolvedValue({
+            id: 'class-b',
+            organization_id: 'school-b',
+          }),
+        },
+        courses: { findFirst: jest.fn() },
+        course_offerings: { findFirst: jest.fn() },
+        subjects: {
+          findFirst: jest.fn().mockResolvedValue({
+            id: 'subject-b',
+            departments: { organization_id: 'school-b' },
+          }),
+        },
+        user_roles: { findMany: jest.fn() },
+        class_subjects: { findFirst: jest.fn() },
       },
-      lms_assignments: {
-        findFirst: jest
-          .fn()
-          .mockResolvedValueOnce(assignmentRow())
-          .mockResolvedValueOnce(assignmentRow({ title: 'Changed' })),
-        update: jest
-          .fn()
-          .mockResolvedValue(assignmentRow({ title: 'Changed' })),
-        updateMany: jest.fn().mockResolvedValue({ count: 1 }),
-      },
-      classes: {
-        findFirst: jest.fn().mockResolvedValue({
-          id: 'class-b',
-          organization_id: 'school-b',
-        }),
-      },
-      courses: { findFirst: jest.fn() },
-      course_offerings: { findFirst: jest.fn() },
-      subjects: {
-        findFirst: jest.fn().mockResolvedValue({
-          id: 'subject-b',
-          departments: { organization_id: 'school-b' },
-        }),
-      },
-      user_roles: { findMany: jest.fn() },
-      class_subjects: { findFirst: jest.fn() },
-    };
+      'school-a',
+      'school-b',
+    );
     const controller = new LmsAssignmentsController(
       new LmsAssignmentsService(prisma),
     );
@@ -483,40 +488,46 @@ describe('R123 U011 library/LMS authorization boundaries', () => {
   });
 
   it('r123-000430 admits only a teacher assigned to the target class and subject', async () => {
-    const prisma: any = {
-      profiles: {
-        findUnique: jest.fn().mockResolvedValue({ tenant_id: 'tenant-1' }),
+    const prisma: any = staffedAt(
+      {
+        profiles: {
+          findUnique: jest.fn().mockResolvedValue({ tenant_id: 'tenant-1' }),
+        },
+        classes: {
+          findFirst: jest.fn().mockResolvedValue({
+            id: 'class-b',
+            organization_id: 'school-b',
+          }),
+        },
+        subjects: {
+          findFirst: jest.fn().mockResolvedValue({
+            id: 'subject-b',
+            departments: { organization_id: 'school-b' },
+          }),
+        },
+        courses: { findFirst: jest.fn() },
+        course_offerings: { findFirst: jest.fn() },
+        user_roles: { findMany: jest.fn().mockResolvedValue(TEACHER_B) },
+        staff: { findFirst: jest.fn().mockResolvedValue(null) },
+        // FR-002: the teaching-assignment lookup reads the tenant-local day
+        // (startOfTenantLocalDay -> tenants.timezone), so the mock must stub it.
+        tenants: {
+          findUnique: jest
+            .fn()
+            .mockResolvedValue({ timezone: 'Africa/Nairobi' }),
+        },
+        class_subjects: { findMany: jest.fn().mockResolvedValue([]) },
+        lms_assignments: {
+          create: jest
+            .fn()
+            .mockResolvedValue(
+              assignmentRow({ created_by: 'teacher-b', is_published: true }),
+            ),
+        },
       },
-      classes: {
-        findFirst: jest.fn().mockResolvedValue({
-          id: 'class-b',
-          organization_id: 'school-b',
-        }),
-      },
-      subjects: {
-        findFirst: jest.fn().mockResolvedValue({
-          id: 'subject-b',
-          departments: { organization_id: 'school-b' },
-        }),
-      },
-      courses: { findFirst: jest.fn() },
-      course_offerings: { findFirst: jest.fn() },
-      user_roles: { findMany: jest.fn().mockResolvedValue(TEACHER_B) },
-      staff: { findFirst: jest.fn().mockResolvedValue(null) },
-      // FR-002: the teaching-assignment lookup reads the tenant-local day
-      // (startOfTenantLocalDay -> tenants.timezone), so the mock must stub it.
-      tenants: {
-        findUnique: jest.fn().mockResolvedValue({ timezone: 'Africa/Nairobi' }),
-      },
-      class_subjects: { findMany: jest.fn().mockResolvedValue([]) },
-      lms_assignments: {
-        create: jest
-          .fn()
-          .mockResolvedValue(
-            assignmentRow({ created_by: 'teacher-b', is_published: true }),
-          ),
-      },
-    };
+      'school-a',
+      'school-b',
+    );
     const service = new LmsAssignmentsService(prisma);
     const dto = {
       title: 'Work',

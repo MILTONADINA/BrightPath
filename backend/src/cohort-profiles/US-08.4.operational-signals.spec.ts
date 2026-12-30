@@ -3,6 +3,10 @@ import { validate } from 'class-validator';
 import { ErrorCode } from '../common/errors/error-codes';
 import type { CohortProfileCapability } from '../common/capabilities/cohort-profiles.capabilities';
 import { CohortProfilesAccessService } from './cohort-profiles-access.service';
+import {
+  draftedByAnother,
+  steppedUp,
+} from './testing/operator-write.spec-helper';
 import { OpsSignalEmitterService } from './ops-signal-emitter.service';
 import { signalExpiresAt } from './ops-signal-retention.helper';
 import { OpsSignalsController } from './ops-signals.controller';
@@ -108,11 +112,15 @@ function store(
     },
   );
   prisma.operational_signal_drops.groupBy.mockResolvedValue([]);
-  const access = new CohortProfilesAccessService({
-    platformGranted: (a: string, c: CohortProfileCapability) =>
-      Promise.resolve(a === PLATFORM && granted.includes(c)),
-    tenantGranted: () => Promise.resolve(false),
-  });
+  const access = new CohortProfilesAccessService(
+    {
+      platformGranted: (a: string, c: CohortProfileCapability) =>
+        Promise.resolve(a === PLATFORM && granted.includes(c)),
+      tenantGranted: () => Promise.resolve(false),
+    },
+    steppedUp,
+    draftedByAnother,
+  );
   const service = new OpsSignalsService(prisma as never);
   const controller = new OpsSignalsController(access, service);
   const emitter = new OpsSignalEmitterService(prisma as never);

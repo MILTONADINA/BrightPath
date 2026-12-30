@@ -16,6 +16,7 @@ part 'finance_adjustments_report_row_dto.g.dart';
 /// * [kind]
 /// * [reference]
 /// * [payerRef]
+/// * [payerText]
 /// * [capturedOn]
 /// * [money]
 @BuiltValue()
@@ -33,7 +34,10 @@ abstract class FinanceAdjustmentsReportRowDto
   String get reference;
 
   @BuiltValueField(wireName: r'payer_ref')
-  String get payerRef;
+  String? get payerRef;
+
+  @BuiltValueField(wireName: r'payer_text')
+  String? get payerText;
 
   @BuiltValueField(wireName: r'captured_on')
   String get capturedOn;
@@ -87,10 +91,19 @@ class _$FinanceAdjustmentsReportRowDtoSerializer
       specifiedType: const FullType(String),
     );
     yield r'payer_ref';
-    yield serializers.serialize(
-      object.payerRef,
-      specifiedType: const FullType(String),
-    );
+    yield object.payerRef == null
+        ? null
+        : serializers.serialize(
+            object.payerRef,
+            specifiedType: const FullType.nullable(String),
+          );
+    yield r'payer_text';
+    yield object.payerText == null
+        ? null
+        : serializers.serialize(
+            object.payerText,
+            specifiedType: const FullType.nullable(String),
+          );
     yield r'captured_on';
     yield serializers.serialize(
       object.capturedOn,
@@ -150,9 +163,18 @@ class _$FinanceAdjustmentsReportRowDtoSerializer
         case r'payer_ref':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(String),
-          ) as String;
+            specifiedType: const FullType.nullable(String),
+          ) as String?;
+          if (valueDes == null) continue;
           result.payerRef = valueDes;
+          break;
+        case r'payer_text':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(String),
+          ) as String?;
+          if (valueDes == null) continue;
+          result.payerText = valueDes;
           break;
         case r'captured_on':
           final valueDes = serializers.deserialize(

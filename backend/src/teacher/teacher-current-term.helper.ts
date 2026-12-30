@@ -1,18 +1,10 @@
-import { startOfTenantLocalDay } from '../common/tenant-timezone.util';
+import { findCurrentTerm } from '../common/current-term.helper';
 import { PrismaService } from '../prisma/prisma.service';
 
-/** Tenant-local current-term lookup shared by the teacher facade. */
-export async function findTeacherCurrentTerm(
+/** The teacher facade's current term: the one definition (feature 31 FR-003). */
+export function findTeacherCurrentTerm(
   prisma: PrismaService,
   tenantId: string,
 ) {
-  const startOfToday = await startOfTenantLocalDay(prisma, tenantId);
-  return prisma.terms.findFirst({
-    where: {
-      tenant_id: tenantId,
-      start_date: { lte: startOfToday },
-      end_date: { gte: startOfToday },
-    },
-    orderBy: { start_date: 'desc' },
-  });
+  return findCurrentTerm(prisma, tenantId);
 }

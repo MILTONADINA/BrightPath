@@ -1,0 +1,56 @@
+{
+  "verdict": "FIX",
+  "verdict_line": "FIX: one MEDIUM. The census still stays green for one shape of new controller (V1). The three changes as the earlier verdict wrote them now fail it, M2 is closed, no product code changed, and no HIGH was found.",
+  "head": "46fcf0358daaf6a956d0081b6ccfe35986a5cd9b",
+  "base": "feature/cloud-b1229-sync-conflict-answers at the pinned head. origin/dev was f6c29506a5 at the look and was not merged.",
+  "method": "Read of cc4e342b21..46fcf0358d, both earlier verdicts, the repair brief and report; temporary mutations on the census spec, each reverted and the tree confirmed clean; spec tests, backend type check, the two required checks. No MCP tool.",
+  "criteria": [
+    "Repaired verdict M1, way (a), a new handler on a SyncModule controller classified false that calls the upsert service: CLOSED. Mutation on backend/src/sync/sync.controller.ts: 3 failed, 64 passed, 67 total (route list, file reach, reaching controllers; spec :1108, :1124, :1128).",
+    "Repaired verdict M1, way (b), a new handler returning stored conflict rows without naming the column: CLOSED. Mutation on backend/src/sync/sync-repair-advisory.controller.ts: 3 failed, 64 passed, 67 total.",
+    "Repaired verdict M1, way (c), a controller outside SyncModule in a new file that uses the conflict services: CLOSED. New temporary file under backend/src/offline: 2 failed, 65 passed, 67 total.",
+    "Repaired verdict M1, way (c), a further controller class in a file the census already lists, outside SyncModule: NOT CLOSED, 67 passed (finding V1).",
+    "Repaired verdict M2: CLOSED. sync-conflict-content-read.FR-032.http.spec.ts:746-764 answers 409 on DELETE /sync/record/students/:id with exactly server_id and server_updated_at and no name; the census cell at :694 ends 409. RolesGuard and SyncDeleteAuthzService are real; SupabaseGuard supplies the session (:360) and the release gate is opened (:368).",
+    "Repair claim, no product code changed: PASS. git diff --name-status cc4e342b21..46fcf0358d lists one spec file, the builder report and features/feature-57-api-sync.md; nothing under apps, packages, supabase, scripts or backend/openapi.json.",
+    "Repair claim, feature 57 FR-032 (features/feature-57-api-sync.md:125): the census half is NOT fully met (V1: a controller outside SyncModule that reaches a conflict source does not always fail it). The students sentence is met.",
+    "Repair claim, green counts: PASS, 67 passed reproduced. Repair claim, old census stayed green under the three changes and the old student fixture ended 404: NOT RE-RUN (the old ENDS value 404 is visible in the diff).",
+    "Repair claim, six controllers reach a conflict source and their routes are pinned: PASS, spec :930, :1032, :1108-1134 green.",
+    "Repair claim, stated limit (changed body of a listed handler, computed specifier): INCOMPLETE, it does not name V1.",
+    "Repair claim changed_assertions (students DELETE 404 to 409): PASS, the one earlier expectation changed.",
+    "Other conditions of the earlier verdicts: still hold. Product code is byte-identical to cc4e342b21 and the spec tests below pass.",
+    "Tenant and school boundary, permission and sign-in against the accepted head cc4e342b21: unchanged, no product file differs; against dev the judgment of the accepted re-check at cc4e342b21 is carried, not re-derived.",
+    "Admitting case over the real route with access_grants rows only: NOT MET, as ruled for this repair (admit nobody new). The students case uses a seeded admin role row. Not counted as a finding.",
+    "Six-point bar, students case: 1 holds (real route, real RolesGuard, release gate opened); 2 for a role-row holder only; 3 and 5 no screen; 4 does not hold (seeded role row); 6 not applicable."
+  ],
+  "findings": [
+    {
+      "severity": "MEDIUM",
+      "id": "V1",
+      "title": "The census does not fail for a further controller class added to a file it already lists and mounted outside SyncModule",
+      "detail": "backend/src/sync/sync-conflict-content-read.FR-032.http.spec.ts: the route list (:1116) is built from SyncModule's registered controllers plus one named offline controller, and the reach and controller checks (:1124-1134) compare file names only, with module wiring files left out (:896). A further controller class in an already listed controller file changes none of these, so the census stays at 67 passed although FR-032 now says a new route, a new handler or a controller outside SyncModule fails it until classified. Run twice: not mounted (type check exit 0), and mounted by a temporary module outside SyncModule (census only: not type-checked, dependencies not supplied, boot not shown). No file on this head holds two controller classes, so no route on this head does this.",
+      "suggested_fix": "Test only: for each file in REACHING_CONTROLLERS, pin every exported class that carries controller metadata (or require exactly one controller decorator per file) and pin its routes; then repeat this mutation and see it fail."
+    }
+  ],
+  "follow_ups": [
+    "LOW, by reading: the census import pattern (:870) follows single-quoted relative and src/ specifiers to a .ts file of that name; an index barrel or a .js specifier would not be followed. No such bridge into the reach was found by search on this head.",
+    "The follow-ups and owner questions of the two earlier verdicts stand unchanged."
+  ],
+  "spec_tests": [
+    "sync-conflict-content-read.FR-032.http.spec.ts: 67 passed, 67 total",
+    "sync-record-grade-authz.FR-032.http.spec.ts: 12 passed, 12 total",
+    "sync-record-conflict-id.FR-032.spec.ts: 23 passed, 23 total",
+    "sync-no-base-version.FR-032.spec.ts: 37 passed, 37 total",
+    "sync-upsert.service.spec.ts: 74 passed, 74 total",
+    "sync-conflict-read.service.spec.ts: 7 passed, 7 total",
+    "sync-record.controller.spec.ts: 20 passed, 20 total"
+  ],
+  "checks": {
+    "typecheck": "backend tsc --noEmit --incremental false: exit 0. backend/tsconfig.json leaves out spec files, and the only changed source file is a spec, so this does not cover the delta; jest ran it.",
+    "unbounded_queries": "PASS: 8511 backend files, 1749 findMany calls, zero unbounded",
+    "god_files": "PASS: 8326 source files scanned with four per-tree floors"
+  },
+  "not_done": [
+    "Ratchet sections [36], [43], [44] and the required-check ratchets tied to merging origin/dev: not run (dev is not merged in this look).",
+    "No Flutter, Docker, PostgreSQL, browser or hosted run.",
+    "Some commands were chained or looped, against the one-command rule; one mutation loop passed the tool's time limit, finished in the background and reverted its own changes."
+  ]
+}

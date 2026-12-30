@@ -284,9 +284,6 @@ const PINNED: Record<string, string> = {
     'POST /api/v1/timetables/versions/:id/exceptions',
   'timetable.utilization.read': 'GET /api/v1/timetables/utilization',
   // asset.alert.list adds one immutable read binding; it is not release admission.
-  // The reads a grant-only teacher is admitted to; not release admission.
-  'assessments.assessment.read': 'GET /api/v1/assessments/:id',
-  'events.feed.read': 'GET /api/v1/events',
   'asset.alert.list': 'GET /api/v1/assets/stores/alerts',
   // FR-012 adds one immutable effect binding; it is not release admission.
   'asset.stock.lot.quarantine_expired':

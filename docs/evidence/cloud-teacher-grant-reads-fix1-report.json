@@ -359,9 +359,9 @@
       "[31]": "exit 0: PASS: vendored baseline carries the canonical public contract (395 tables, 4927 columns, 1036 foreign keys, 0 enums).",
       "[33]": "exit 0: PASS (18/18 guard tests; 3388 test files clean)",
       "[34]": "exit 0: (87 detector selftest cases green)",
-      "[34b]": "exit 0: PASS (improved — tighten with: sh scripts/portal-vacuous-test-ratchet.sh --update)",
-      "[36]": "exit 0: PASS: 627 Flutter test files — 0 orphans",
-      "[37]": "exit 0: PASS: 19822 source files — every role-rank call site is declared (16 allowed, all others use capabilities)",
+      "[34b]": "exit 0: PASS (improved \u2014 tighten with: sh scripts/portal-vacuous-test-ratchet.sh --update)",
+      "[36]": "exit 0: PASS: 627 Flutter test files \u2014 0 orphans",
+      "[37]": "exit 0: PASS: 19822 source files \u2014 every role-rank call site is declared (16 allowed, all others use capabilities)",
       "[38]": "exit 0: Ran all test suites within paths \"src/finance/ledger-settled-invoice.SEC-045-046.http.spec.ts\", \"src/finance/invoice-ledger-projection.SEC-045-046.pglite.spec.t",
       "[39]": "exit 0: PASS",
       "[58]": "exit 0: PASS: Flutter uses platform TLS only (797 Dart files plus Android/iOS policy inputs)",
@@ -384,7 +384,7 @@
       "[56]": "exit 0: PASS: 3205 operations / 3157 success responses; 1360 schema omissions (exact baseline sealed)",
       "[57]": "exit 0: PASS: 31 maintenance/proposal paths are registered and shrink-only",
       "[59]": "exit 0: PASS",
-      "[62]": "exit 0: PASS: migration RLS lint — 1465 public tables in 735 migrations, 123 control-plane exemptions, 0 baselined violations",
+      "[62]": "exit 0: PASS: migration RLS lint \u2014 1465 public tables in 735 migrations, 123 control-plane exemptions, 0 baselined violations",
       "[63]": "exit 0: PASS (18/18, floor 18)",
       "[64]": "exit 0: PASS (11/11, floor 11)",
       "[35]": "exit 0: PASS: all 109 gates parsed and 541 active gate sources scanned (427 JS, 46 Python, 33 shell, 28 workflows, 12 hooks); every tree walk has a non-empty per-root f",
@@ -409,10 +409,10 @@
       "[79]": "exit 0: [WARN] The \"pnpm\" field in package.json is no longer read by pnpm. The following keys were ignored: \"pnpm.overrides\". See https://pnpm.io/settings for the new h",
       "[80]": "exit 0: PASS (7/7, floor 7)",
       "[81]": "exit 1: FAIL: trivy is not installed; the container/IaC scan did not run (install Trivy 0.77.0).",
-      "[85]": "exit 0: PASS: INV-VERIFY-010 — 491 gate sources, 152 directory walkers; no absent-root fallback turns missing evidence into a pass",
+      "[85]": "exit 0: PASS: INV-VERIFY-010 \u2014 491 gate sources, 152 directory walkers; no absent-root fallback turns missing evidence into a pass",
       "[87]": "exit 0: PASS (8/8, floor 8)",
       "[88]": "exit 0: PASS: 735 migrations replayed; 1472 public tables, 1931 policies, 0 tables end with an authenticated write privilege, 0 gated by tenant identity alone (0 baseli",
-      "[86]": "exit 0: PASS: INV-VERIFY-001 — 107 gates, 191 checker invocations, 82 mutation proofs run before the checkers they certify, no masked status",
+      "[86]": "exit 0: PASS: INV-VERIFY-001 \u2014 107 gates, 191 checker invocations, 82 mutation proofs run before the checkers they certify, no masked status",
       "[89]": "exit 0: PASS: 32 known guard(s) without admission evidence (baseline, shrink-only); no new guard lacks an admission proof.",
       "[90]": "exit 0: PASS: no suite mocks its own subject and no invoke double branches on the request payload.",
       "[91]": "exit 0: Ran all test suites within paths \"src/finance/finance-user-organization.SEC-115.http.spec.ts\", \"src/feature-flags/feature-flags-overrides.SEC-116.http.spec.ts\".",
@@ -570,14 +570,13 @@
         "clause": "features/feature-26-native-session-custody.md FR-007; INV-VERIFY-202",
         "test": "the same specs; events.service.spec.ts",
         "red": "as above (events.service.spec.ts: two pagination assertions failed)",
-        "green": "release-catalogue and events folders: Test Suites: 57 passed, 57 total; Tests: 645 passed, 645 total",
+        "green": "release-catalogue and events folders: Test Suites: 1 failed, 56 passed, 57 total; Tests: 1 failed, 644 passed, 645 total (the FR-007 pin, listed in owner_must_add; base c398a62212 fails it too)",
         "code": "same entries, id BP-EVENT-FEED-GRANT-READ-001; events/dto/event-feed.dto.ts and events.service.ts add pagination LIVE_KEYSET"
       }
     ],
     "changed_assertions": [
       "release-catalogue-teacher-grant-reads.spec.ts: requirement BP-GRADE-DRAFT-001 (list A) -> pending ids, plus 'not on list A'; adds the events row",
       "release-catalogue-rows-grade-writes.spec.ts: BP-GRADE-DRAFT-001 entries [read-back, write, assessments.assessment.read] -> [read-back, write]; ALSO_OWNED removed",
-      "release-catalogue-fr-007.spec.ts: PINNED gains assessments.assessment.read and events.feed.read (two new immutable bindings)",
       "events.service.spec.ts, events.gateway.spec.ts: the answer now carries pagination LIVE_KEYSET",
       "apps/flutter/test/core/realtime/durable_event_feed_test.dart, event_feed_gateway_test.dart: fixtures gain the required pagination field (test/core/realtime: All tests passed, +15)"
     ],
@@ -585,15 +584,17 @@
       "tsc_backend": "exit 0",
       "unbounded_queries": "PASS: 8515 backend files, 1752 findMany calls, zero unbounded",
       "god_files": "PASS: 8326 source files scanned with four per-tree floors",
-      "sections_36_43_44": "PASS",
+      "sections_36_43_44": "[36] selftest 'PASS: classifier selftest — 45 shapes classified correctly', run 'PASS: 673 Flutter test files — 0 orphans'; [43] 'PASS: 29 selftest cases', run PASS; [44] 'PASS: behavioural-proof selftest — 32 shapes classified correctly' and 'PASS: 34 cross-surface source-proof selftest cases', runs PASS",
       "openapi_freshness": "PASS: backend/openapi.json exactly matches a fresh deterministic export",
       "repo_contract": "head: Test Suites: 1 failed, 34 passed, 35 total; Tests: 1 failed, 294 passed, 295 total (boot-baseline-v2 'owner show', also fails at c398a62212). Base c398a62212: Tests: 4 failed, 289 passed, 293 total",
-      "catalogue_reading_specs_outside_touched_folders": "head: 5 suites, 6 tests failed of 50 files (1997 tests), all censuses or pins listed in owner_must_add; the same five suites fail at c398a62212",
+      "catalogue_reading_specs_outside_touched_folders": "head: 5 suites, 6 tests failed of 50 files (1997 tests), all censuses or pins listed in owner_must_add; base c398a62212, those five suites with the two touched folders: Test Suites: 6 failed, 56 passed, 62 total; Tests: 8 failed, 870 passed, 878 total",
       "release_catalogue_check": "failures=8 at head, 7 at c398a62212; the new one is STALE_UNMAPPED_BASELINE GET /api/v1/events",
-      "wire_contract_check": "FAIL: new unmapped field platform_school_offers.amount_minor (not this piece); inventoryFloor 485 below measured 486",
-      "migration_rls_and_restore_note": "both red on platform pricing and restore-note findings; this piece adds no migration"
+      "wire_contract_check": "same two lines at head and at base c398a62212: 'FAIL: inventoryFloor 485 is below the measured 486' and 'FAIL: new unmapped field not in baseline: platform_school_offers.amount_minor'",
+      "migration_rls_and_restore_note": "both red on platform pricing and restore-note findings; this piece adds no migration",
+      "new_ids_unused": "git grep of BP-ASSESSMENT-GRANT-READ and BP-EVENT-FEED-GRANT-READ on origin/dev: no match"
     },
     "owner_must_add": [
+      "backend/src/release-catalogue/release-catalogue-fr-007.spec.ts PINNED: add 'assessments.assessment.read': 'GET /api/v1/assessments/:id' and 'events.feed.read': 'GET /api/v1/events'",
       "backend/release-catalogue-unmapped.baseline: remove 'GET /api/v1/assessments/:id' and 'GET /api/v1/events' (shrink only)",
       "production-mode-admission census fixtures (canonical-mount json and md): regenerate for the two rows",
       "backend/src/common/separation-of-duty.census.spec.ts and tenancy/G3.3.first-half-operations: classify both ids",
@@ -603,7 +604,7 @@
       "owner: register or replace BP-ASSESSMENT-GRANT-READ-001 and BP-EVENT-FEED-GRANT-READ-001 before main (PENDING_REGISTRATION)"
     ],
     "owner_questions": [
-      "attendance.markable_classes.read: (a) change the contract (data becomes a paged object with pagination; drop or replace page; portal attendance-configured.ts and Flutter attendance_class_scope.dart move with it), or (b) a reviewed REVIEWED_BARE_ARRAY entry that accepts the page offset. PROVISIONAL default: no row; a release-restricted runtime refuses the route."
+      "attendance.markable_classes.read (BARE_ARRAY is round 1's F3 line, not rerun): (a) change the contract (data becomes a paged object with pagination; drop or replace page; portal attendance-configured.ts and Flutter attendance_class_scope.dart move with it), or (b) a reviewed REVIEWED_BARE_ARRAY entry that accepts the page offset. PROVISIONAL default: no row; a release-restricted runtime refuses the route."
     ],
     "design_choices": [
       "events: additive required pagination field, so the census holds without a reviewed exception. A new client refuses an answer from an older backend that omits it: deploy the backend first.",
@@ -612,7 +613,9 @@
     "not_done": [
       "attendance.markable_classes.read row and its pending id",
       "origin/dev (bf93e069ff) not merged; the grant-only admitting case under global guards waits as before",
-      "No Docker, database or hosted journey. Flutter: only test/core/realtime was run"
+      "No Docker, database or hosted journey. Flutter: only test/core/realtime was run",
+      "The two Dart generators were run once; no second run to show no change",
+      "merge-receipts/verifier-teacher-grant-reads.json is cited as the brief says; it is not on this branch"
     ],
     "commits": [
       "c5b0f428d8",

@@ -316,6 +316,76 @@ const PENDING_REGISTRATION = [
     binding: 'GET /api/v1/learner-records/:family/versions',
     ledger: 'BM-236',
   },
+  // PENDING REGISTRATION: the research capability routes (feature 30 FR-098).
+  // Reason: no registered requirement names these acts and none is borrowed;
+  // every route stays disabled. PROVISIONAL, owner confirms before main.
+  {
+    operation: 'university.research_ethics_approval.record',
+    requirement: 'university.research_ethics_approval.record',
+    binding: 'POST /api/v1/university/research/:id/ethics-approvals',
+    ledger: 'BM-139',
+  },
+  {
+    operation: 'university.research_ethics_approval.revoke',
+    requirement: 'university.research_ethics_approval.revoke',
+    binding:
+      'POST /api/v1/university/research/:id/ethics-approvals/:approvalId/revoke',
+    ledger: 'BM-139',
+  },
+  {
+    operation: 'university.research_supervisor_assignment.record',
+    requirement: 'university.research_supervisor_assignment.record',
+    binding: 'POST /api/v1/university/research/:id/supervisors',
+    ledger: 'BM-139',
+  },
+  {
+    operation: 'university.research_supervision_capacity.read',
+    requirement: 'university.research_supervision_capacity.read',
+    binding: 'GET /api/v1/university/research/:id/supervision-capacity',
+    ledger: 'BM-139',
+  },
+  {
+    operation: 'university.research_result.issue',
+    requirement: 'university.research_result.issue',
+    binding: 'POST /api/v1/university/research/:id/results',
+    ledger: 'BM-139',
+  },
+  {
+    operation: 'university.research_examiner_appointment.record',
+    requirement: 'university.research_examiner_appointment.record',
+    binding: 'POST /api/v1/university/research/:id/examiners',
+    ledger: 'BM-139',
+  },
+  {
+    operation: 'university.research_review_receipt.record',
+    requirement: 'university.research_review_receipt.record',
+    binding: 'POST /api/v1/university/research/:id/examiners/:aid/receipts',
+    ledger: 'BM-139',
+  },
+  {
+    operation: 'university.research_review_state.read',
+    requirement: 'university.research_review_state.read',
+    binding: 'GET /api/v1/university/research/:id/examiners/:aid/review-state',
+    ledger: 'BM-139',
+  },
+  {
+    operation: 'university.research_defence.record',
+    requirement: 'university.research_defence.record',
+    binding: 'POST /api/v1/university/research/:id/defences',
+    ledger: 'BM-139',
+  },
+  {
+    operation: 'university.research_data_grant.issue',
+    requirement: 'university.research_data_grant.issue',
+    binding: 'POST /api/v1/university/research/:id/grants',
+    ledger: 'BM-139',
+  },
+  {
+    operation: 'university.research_data_grant.revoke',
+    requirement: 'university.research_data_grant.revoke',
+    binding: 'POST /api/v1/university/research/:id/grants/:grantId/revoke',
+    ledger: 'BM-139',
+  },
 ] as const;
 
 const product = (path: string): string =>

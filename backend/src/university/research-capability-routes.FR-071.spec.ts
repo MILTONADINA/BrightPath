@@ -18,6 +18,7 @@ import {
   SIBLING_PROJECT,
   SUPERVISOR,
   WITHOUT_IT,
+  alsoInSibling,
   approvalBody,
   campus,
   leaveSchool,
@@ -27,6 +28,7 @@ import {
 } from '../auth/role-grants/testing/authority-source.school-nomination.spec-helper';
 import { SKIP_ROLES_KEY } from '../auth/skip-roles.decorator';
 import {
+  ADMIN,
   END,
   FOREIGN,
   OTHER,
@@ -35,6 +37,7 @@ import {
   SIBLING,
   TENANT,
 } from '../approver-grants/approver-grants.spec-helper';
+import { RELEASE_CATALOGUE_ENTRIES } from '../release-catalogue/release-catalogue.entries';
 import { ResearchSchoolScopeGuard } from './research-school-scope.guard';
 import { UniversityModule } from './university.module';
 
@@ -52,6 +55,8 @@ const REFUSED = [
 
 interface Act {
   act: string;
+  /** FR-098: the catalogue operation that binds the route. */
+  operation: string;
   family: string;
   path: string;
   /** Absent for a read. */
@@ -73,6 +78,7 @@ const intent = () => ({ intent_id: randomUUID() });
 const ACTS: Act[] = [
   {
     act: 'records an ethics approval',
+    operation: 'university.research_ethics_approval.record',
     family: ETHICS_FAMILY,
     path: `${BASE}/ethics-approvals`,
     body: approvalBody,
@@ -81,6 +87,7 @@ const ACTS: Act[] = [
   },
   {
     act: 'revokes an ethics approval',
+    operation: 'university.research_ethics_approval.revoke',
     family: ETHICS_FAMILY,
     path: `${BASE}/ethics-approvals/${APPROVAL}/revoke`,
     body: intent,
@@ -90,6 +97,7 @@ const ACTS: Act[] = [
   },
   {
     act: 'assigns a supervisor',
+    operation: 'university.research_supervisor_assignment.record',
     family: SUPERVISOR_FAMILY,
     path: `${BASE}/supervisors`,
     body: () => ({
@@ -104,6 +112,7 @@ const ACTS: Act[] = [
   },
   {
     act: "reads a supervisor's capacity",
+    operation: 'university.research_supervision_capacity.read',
     family: SUPERVISOR_FAMILY,
     path: `${BASE}/supervision-capacity?supervisor_id=${SUPERVISOR}`,
     outcome: { project_id: PROJECT, supervisor_id: SUPERVISOR },
@@ -111,6 +120,7 @@ const ACTS: Act[] = [
   },
   {
     act: 'issues a research result',
+    operation: 'university.research_result.issue',
     family: RESULT_FAMILY,
     path: `${BASE}/results`,
     body: () => ({
@@ -123,6 +133,7 @@ const ACTS: Act[] = [
   },
   {
     act: 'appoints an examiner',
+    operation: 'university.research_examiner_appointment.record',
     family: EXAMINER_FAMILY,
     path: `${BASE}/examiners`,
     body: () => ({ ...intent(), examiner_id: EXAMINER, external: false }),
@@ -131,6 +142,7 @@ const ACTS: Act[] = [
   },
   {
     act: 'records a review receipt',
+    operation: 'university.research_review_receipt.record',
     family: EXAMINER_FAMILY,
     path: `${BASE}/examiners/${APPOINTMENT}/receipts`,
     body: () => ({
@@ -144,6 +156,7 @@ const ACTS: Act[] = [
   },
   {
     act: 'reads a review state',
+    operation: 'university.research_review_state.read',
     family: EXAMINER_FAMILY,
     path: `${BASE}/examiners/${APPOINTMENT}/review-state`,
     outcome: { appointment_id: APPOINTMENT },
@@ -151,6 +164,7 @@ const ACTS: Act[] = [
   },
   {
     act: 'records a defence',
+    operation: 'university.research_defence.record',
     family: EXAMINER_FAMILY,
     path: `${BASE}/defences`,
     body: () => ({
@@ -165,6 +179,7 @@ const ACTS: Act[] = [
   },
   {
     act: 'issues a data grant',
+    operation: 'university.research_data_grant.issue',
     family: GRANT_FAMILY,
     path: `${BASE}/grants`,
     body: () => ({
@@ -178,6 +193,7 @@ const ACTS: Act[] = [
   },
   {
     act: 'revokes a data grant',
+    operation: 'university.research_data_grant.revoke',
     family: GRANT_FAMILY,
     path: `${BASE}/grants/${DATA_GRANT}/revoke`,
     body: intent,
@@ -220,8 +236,9 @@ describe('research capability routes (feature 30 FR-070, FR-071)', () => {
     body?: () => object,
     caller = PERSON,
     tenant = TENANT,
+    session: { actorSub?: string } = {},
   ) => {
-    app = await universityOver(at, caller, tenant);
+    app = await universityOver(at, caller, tenant, session);
     const server = app.getHttpServer() as Parameters<typeof request>[0];
     const response = body
       ? await request(server).post(path).send(body())
@@ -233,7 +250,7 @@ describe('research capability routes (feature 30 FR-070, FR-071)', () => {
 
   describe.each(ACTS)(
     'AS-R5 $act',
-    ({ family, path, body, outcome, state, arrange }) => {
+    ({ operation, family, path, body, outcome, state, arrange }) => {
       beforeEach(() => arrange?.(at));
 
       it('AS-R6-AC1 admits a named holder of the school', async () => {
@@ -247,6 +264,60 @@ describe('research capability routes (feature 30 FR-070, FR-071)', () => {
       it('refuses a member of the school who was not named', async () => {
         const before = rows(state);
         await expect(send(path, body)).resolves.toEqual(REFUSED);
+        expect(rows(state)).toEqual(before);
+      });
+
+      it('AS-R10-AC1 is bound by its own catalogue row', () => {
+        const route = path.split('?')[0];
+        const bound = RELEASE_CATALOGUE_ENTRIES.filter((entry) => {
+          const [method, pattern] = entry.binding.split(' ');
+          return (
+            method === (body ? 'POST' : 'GET') &&
+            new RegExp(`^${pattern.replace(/:[A-Za-z]+/g, '[^/]+')}$`).test(
+              `/api/v1${route}`,
+            )
+          );
+        });
+        expect(bound.map((entry) => entry.catalogue_operation_id)).toEqual([
+          operation,
+        ]);
+        expect(bound[0]?.boot_rule).toBeUndefined();
+      });
+
+      it('AS-R10-AC2 refuses a person named at a sibling school only', async () => {
+        alsoInSibling(at, PERSON);
+        await name(at, PERSON, family, SIBLING);
+        const before = rows(state);
+        await expect(send(path, body)).resolves.toEqual(REFUSED);
+        expect(rows(state)).toEqual(before);
+      });
+
+      it('AS-R10-AC2 refuses a support session of a named holder', async () => {
+        await name(at, PERSON, family);
+        const before = rows(state);
+        await expect(
+          send(path, body, PERSON, TENANT, { actorSub: ADMIN }),
+        ).resolves.toEqual([
+          403,
+          expect.objectContaining({ code: 'AUTH.IMPERSONATION.DENIED' }),
+        ]);
+        expect(rows(state)).toEqual(before);
+      });
+    },
+  );
+
+  describe.each(ACTS.filter((row) => row.family === GRANT_FAMILY))(
+    'AS-R10-AC3 $act',
+    ({ family, path, body, state, arrange }) => {
+      it('refuses a named holder with no granting role label', async () => {
+        arrange?.(at);
+        at.db.user_roles.rows.forEach((row) => {
+          if (row.user_id === PERSON) row.role = 'lecturer';
+        });
+        await name(at, PERSON, family);
+        const before = rows(state);
+        const [status] = await send(path, body);
+        expect(status).toBe(403);
         expect(rows(state)).toEqual(before);
       });
     },

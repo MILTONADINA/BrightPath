@@ -361,6 +361,31 @@ Added 2026-12-23: a route with no role list passed the role guard before the sch
 - **AS-R6-AC2**: The same holder is refused on another school's project and another tenant's; a member with no capability is refused; a caller whose role row has ended and a disabled account are refused.
 - **AS-R6-AC3**: Every research handler that skips the role list carries the school-row guard.
 
+### Research capability operations (FR-098, FR-099)
+
+Added 2026-12-30: the routes that assert a research capability had no release catalogue row, and the refusals of another school's nomination and of a support session were not proven route by route.
+
+- **FR-098 (catalogue rows)**: Each route of the table below MUST have its own release catalogue row under the operation id shown. The row cites that id as its requirement and acceptance id, is listed as PENDING REGISTRATION and is named by no release list, so a release runtime refuses the route until a signed manifest lists it (an owner act). A supervisor reading their own capacity needs no capability (feature 77 FR-003); the row covers that route as a whole.
+- **FR-099 (refusals on each route)**: On each route of the table a person named for the holder family at a sibling school only MUST be refused with `RESEARCH.AUTHORITY.MISSING`, and a support session of a named holder MUST be refused with `AUTH.IMPERSONATION.DENIED`; neither writes a row. PROVISIONAL (owner confirms before main): the two data grant routes keep their role list of feature 77 FR-024, which only narrows, so a named holder with no granting role label is refused there.
+
+| Operation id | Route | Capability |
+| --- | --- | --- |
+| `university.research_ethics_approval.record` | `POST /university/research/:id/ethics-approvals` | `research.ethics.approve` |
+| `university.research_ethics_approval.revoke` | `POST /university/research/:id/ethics-approvals/:approvalId/revoke` | `research.ethics.approve` |
+| `university.research_supervisor_assignment.record` | `POST /university/research/:id/supervisors` | `research.supervisor.assign` |
+| `university.research_supervision_capacity.read` | `GET /university/research/:id/supervision-capacity` | `research.supervisor.assign` |
+| `university.research_result.issue` | `POST /university/research/:id/results` | `research.result.issue` |
+| `university.research_examiner_appointment.record` | `POST /university/research/:id/examiners` | `research.examiner.appoint` |
+| `university.research_review_receipt.record` | `POST /university/research/:id/examiners/:aid/receipts` | `research.examiner.appoint` |
+| `university.research_review_state.read` | `GET /university/research/:id/examiners/:aid/review-state` | `research.examiner.appoint` |
+| `university.research_defence.record` | `POST /university/research/:id/defences` | `research.examiner.appoint` |
+| `university.research_data_grant.issue` | `POST /university/research/:id/grants` | `research.grant.issue` |
+| `university.research_data_grant.revoke` | `POST /university/research/:id/grants/:grantId/revoke` | `research.grant.issue` |
+
+- **AS-R10-AC1**: Each route of the FR-098 table is bound by exactly one catalogue row with that operation id, and that row has no boot rule.
+- **AS-R10-AC2**: On each of those routes a person named at a sibling school only and a support session of a named holder are refused, and no row is written.
+- **AS-R10-AC3**: A named holder whose only role label grants nothing is refused on both data grant routes, and no grant row changes.
+
 ### Tenant owner record (FR-074, FR-075)
 
 These clauses define the record FR-090 reads.

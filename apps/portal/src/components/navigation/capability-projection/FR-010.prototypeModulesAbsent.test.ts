@@ -160,6 +160,17 @@ describe('FR-010 prototype modules stay absent', () => {
       // Review: merge-receipts/verifier-portal-finance-approvals-843446f789.json.
       // supervisor ruling 2026-12-23, owner confirms before main
       ['/finance/reports', 'BP-STATEMENT-VIEW-001'],
+      // Record screens (audit item J084). Added by the builder; not yet independently
+      // reviewed. These are operation ids, not BP-* ids. Learner records: drafting is
+      // checked per family in learner-record-authority.port.ts. Staff records:
+      // department membership drafting is department.manage
+      // (department-capability.drafters.ts). Participation definitions: the catalogued
+      // analytics.participation_definition.version_list. Academic programmes: both
+      // reads in academic-programme.controller.ts require university.curriculum_rule.read.
+      ['/records/learners', 'activity.result.record'],
+      ['/records/staff', 'department.manage'],
+      ['/records/participation-indicators', 'analytics.participation_definition.version_list'],
+      ['/records/academic-programmes', 'university.curriculum_rule.read'],
       // Reviewed FR-009e (CTO ruling 2026-12-23): the tenant owner's screens.
       // SchoolTopologySettingsPage reads /organization/school-topology and calls the
       // school routes; TenantClaimsPage calls the slug and domain claim routes. Each

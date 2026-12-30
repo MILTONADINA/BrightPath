@@ -1,0 +1,65 @@
+{
+  "verdict": "ACCEPT",
+  "verdict_line": "ACCEPT: the HIGH and the MEDIUM of the f2d03e verdict are closed and no boundary, permission or money fault was found in the diff; this is not a merge clearance: the join conditions in follow_ups turn tests red that current dev does not have.",
+  "head": "a408fcc537551f2bbc8d1e733b0239ba795c68a4",
+  "judged_before": "feature/cloud-verify-b1229-price-list-binding-f2d03e (head f2d03ed0c9, FIX)",
+  "dev": "9552fc3fe6fe5ca433b41a1945b2ba2a6149c0cf now; merge base of this head 6044e217d4",
+  "change_since_judged_head": "Plain merges of dev (which carries the price list and migration 20261223232400), one test commit and evidence. origin/dev...HEAD is 21 files: the module registration, DTO bounds, list paging mode, six catalogue rows, tests and generated files.",
+  "criteria": [
+    "Previous findings: HOLDS, both closed. HIGH sibling-school billing: supabase/migrations/20261223232400_platform_school_offer_school_scope.sql:46-49 counts on tenant_id and the offered school's organization_id; backend/src/platform-pricing/platform-pricing.app.repo-contract.test.ts:260 passes with an archived sibling seeded (platform-pricing.pglite-server.mjs:101-109). MEDIUM version.list: same test file :321 admits it over the real route.",
+    "Tenant and school boundary: HOLDS. The school is named by an operator in the path and must be live (20261223232400:25-27), another unarchived school in the tenant refuses the draft (:28-31), and the operator body carries no school, tenant, price or count (app test :341). commercial_offers.eligible_tenant_id maps to tenant_id (migration 20261118160001), so the tenant offer reads stay predicated.",
+    "Permission and sign-in: HOLDS against the merge with dev. All six routes carry SupabaseGuard and PlatformOperatorGrantGuard (price-list.controller.ts:43, school-offer.controller.ts:38), writes require MFA (:62, :71; :43, :57), no sign-in is 401 and a school account 403 (app test :225, :230). Current dev tightens the operator question to a principal with no tenant (INV-AUTHZ-355) in files this branch does not change, so the merge takes dev's rule; this head alone still has the older rule (follow_ups).",
+    "Money exact and never charged or recorded twice: HOLDS for this diff. 3 learners at 12345 minor gives 37035 and '370.35' (app test :260), an unapproved newer price is ignored, price and count are derived in the database, draft and approval are idempotent on intent_id, and two distinct operators are required. Nothing in the diff charges money.",
+    "Admitting cases over the real route with access_grants only: HOLDS. AppModule is booted with only SearchService overridden, no guard stubbed, operators have a grant row and no user_roles row (platform-pricing.pglite-server.mjs, operator()).",
+    "Disabled rows: HOLDS. All six answer 503 RELEASE_AUTHORITY_UNAVAILABLE when release-restricted (app test :206); release-root-selected-ids, practice and staging release root repo-contract tests pass.",
+    "P8-61 (the one roadmap item), six points: 1 holds; 2 holds in the unrestricted test runtime, not in a release-restricted one (no execution identity, ruled by BM-215); 3 not applicable, no screen; 4 not exercised, the test seeds the operator grant by SQL (the f2d03e verdict judged the product route by reading); 5 not applicable, no screen; 6 holds for price, region map, trial terms and offer, while school, enrolments and subscription are seeded."
+  ],
+  "findings": [],
+  "follow_ups": [
+    "JOIN CONDITION, red on this head and green on dev (old base and current): src/common/guards/release-operation-disabled.census.G5.5.spec.ts (3 tests; binding counts 6 higher than pinned).",
+    "JOIN CONDITION, red on this head and green on dev: src/release-authority/production-mode-admission-census.spec.ts (1 test; UNCLASSIFIED REFUSAL platform.pricing.school_offer.approve). BM-215 forbids an execution registry entry, so the join classifies the six in the gap list and regenerates the inventories.",
+    "JOIN CONDITION, red on this head and green on dev: src/release-catalogue/release-catalogue-fr-007.spec.ts (1 test; six id-to-binding pins missing).",
+    "JOIN CONDITION, red on this head and green on dev: shared-ts-projection --check (6 operations stale) and reachability.py --check (1 file missing: dto/pricing-map.validator.ts). Dart projections were not checked.",
+    "JOIN CONDITION: a trial merge with current dev conflicts in separation-of-duty.census.spec.ts, G3.3.first-half-operations.spec.ts, release-catalogue.entries.ts and PROFILE-R2-PER-ID-TRACEABILITY.md. The merged tree was not built or tested; re-run the pricing app test there, on dev's operator guard.",
+    "The six rows cite the list C id BP-SAAS-CATALOG-001, not a new pending id as BM-242 now asks. The rows were committed before that ruling; no selector admits them today. The join or owner decides.",
+    "Until the join, this head alone admits a tenant-carrying account that holds a live platform grant; dev's INV-AUTHZ-355 refuses it. Do not ship this head without dev.",
+    "F1 stays open on current dev: check-migration-rls, check-migration-review and check-domain-persistence-contract ([72]) are red on pricing tables. F2 (SQL money proofs run by no gate), F3 (approval does not recount) and F4 stay as recorded."
+  ],
+  "test_results": {
+    "platform-pricing.app.repo-contract.test.ts": "Tests: 8 passed, 8 total",
+    "platform-pricing.entries.spec.ts": "Tests: 8 passed, 8 total",
+    "G3.3.first-half-operations.spec.ts": "Tests: 200 passed, 200 total",
+    "price-list.controller.spec.ts": "Tests: 55 passed, 55 total",
+    "price-list.service.spec.ts": "Tests: 17 passed, 17 total",
+    "release-catalogue-list-paging census": "Tests: 17 passed, 17 total",
+    "G3.6.release-route-validation census": "Tests: 11 passed, 11 total",
+    "separation-of-duty.census.spec.ts": "Tests: 6 passed, 6 total",
+    "folders src/platform-pricing, src/release-catalogue, G3.3, separation-of-duty": "Test Suites: 1 failed, 52 passed; Tests: 1 failed, 872 passed, 873 total (the failure is FR-007)",
+    "folders src/common, src/release-authority": "Test Suites: 7 failed, 820 passed; Tests: 57 failed, 12372 passed, 12429 total",
+    "src/app*.spec.ts": "Test Suites: 8 passed, 8 total; Tests: 76 passed",
+    "repo-contract src/common, src/release-authority, src/release-catalogue": "Test Suites: 3 failed, 46 passed; Tests: 3 failed, 343 passed, 346 total",
+    "backend tsc --noEmit": "exit 0; no other package has a source change",
+    "[36]": "PASS (673 Flutter test files, 0 orphans)",
+    "[43]": "PASS",
+    "[44]": "PASS (both scripts and selftests)",
+    "unbounded-queries": "PASS: 8441 backend files, 1743 findMany calls, zero unbounded",
+    "god-files": "PASS: 8314 source files scanned",
+    "openapi freshness": "PASS",
+    "operation catalogue --check": "count=3345 unclassified=67 check",
+    "release catalogue": "entries=195 failures=0 unmapped_new=0"
+  },
+  "reds_and_dev": {
+    "src/common and release-authority, 57": "4 are head only (G5.5 3, admission census 1). The other 53 (adr007-cohort-change, adr007-key-revocation, release-authority-control.controller, fr-020, SEC-F18) are red on the old base 6044e217d4 too; on current dev only fr-020 and SEC-F18 are still red.",
+    "repo-contract, 3": "canonical-mount-inputs and surface-repo-conformance are red on the old base and green on current dev; boot-baseline-v2 is red on both.",
+    "check-migration-rls, check-migration-review, [72], restore-note dependencies, wire contract": "dev has each, old base and current (the wire failure names platform_school_offers.amount_minor on dev too).",
+    "shared projection, reachability": "head only; dev passes.",
+    "release-catalogue-fr-007": "head only; dev passes."
+  },
+  "not_done": [
+    "No Docker or real PostgreSQL; no concurrency proof.",
+    "No mutation of the school predicate; the red line is the builder's record.",
+    "scripts/release-artifact-http-census.test.mjs (the builder reports it red), semgrep (not installed), Dart freshness and the docs/evidence SQL proofs were not run.",
+    "The merge with current dev was not resolved or tested.",
+    "Grant-only admitting case in a release-restricted runtime waits for an admission decision (BM-215)."
+  ]
+}

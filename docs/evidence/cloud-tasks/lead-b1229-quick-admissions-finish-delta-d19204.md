@@ -4,8 +4,7 @@
 > THIS BRIEF WINS. Base branch `feature/cloud-b1229-b3-admissions-finish`; `git rev-parse --short=10 HEAD` must print `d19204157a`, else stop and report. Deliver ONE new branch `feature/cloud-verify-b1229-q-admissions-finish-delta-d19204`
 > cut from that head, holding ONLY `docs/evidence/cloud-verify-b1229-q-admissions-finish-delta-d19204-report.json`; push only that branch; open no pull request. Call no MCP tool.
 
-READ-ONLY and QUICK: about 20 minutes. Read the whole diff against `origin/dev` (`git diff origin/dev...HEAD`); run at most the branch's own test
-files. No other runs, no style, coverage or optional-check findings. Answer four questions, each with file:line:
+READ-ONLY and QUICK: about 20 minutes. THIS IS A DELTA check. An earlier verifier answered FIX at `e2c4c7dc64` (report on `origin/feature/cloud-verify-b1229-q-admissions-build-e2c4c7`). Read only that report, the fix commit `git show 12761ae194`, and `git show 0d45e50524`, plus how the merge `ab25b67991` resolved conflicts in product files. For each earlier HIGH and MEDIUM finding say fixed or not, with file:line. Run the branch's touched test files only. Answer four questions, each with file:line:
 1. Can anyone act or read without a stored grant, or outside their tenant or school?
 2. Can money be lost, doubled, changed unseen, or handled as a number?
 3. Does ending, approving or revoking skip the second person or the state check its feature asks for?

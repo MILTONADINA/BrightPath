@@ -5,7 +5,7 @@
 > cut from that head, holding ONLY `docs/evidence/cloud-verify-b1229-q-integrations-56b4b6-report.json`; push only that branch; open no pull request. Call no MCP tool.
 
 READ-ONLY and QUICK: about 20 minutes. Read the whole diff against `origin/dev` (`git diff origin/dev...HEAD`); run at most the branch's own test
-files. No other runs, no style, coverage or optional-check findings. Answer four questions, each with file:line:
+files. No other runs, no style, coverage or optional-check findings. Start with the J138 and J192 routes, guards, services, catalogue rows and migrations (`git log origin/dev..HEAD`; the builder report is under docs/evidence/cloud-reports). Answer four questions, each with file:line:
 1. Can anyone act or read without a stored grant, or outside their tenant or school?
 2. Can money be lost, doubled, changed unseen, or handled as a number?
 3. Does ending, approving or revoking skip the second person or the state check its feature asks for?

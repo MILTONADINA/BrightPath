@@ -264,6 +264,27 @@ const TWO_ACTOR_ENTRIES: readonly TwoActorRow[] = [
   // Feature 30 FR-082: nobody grants to, or withdraws from, themselves.
   { id: 'access.school_capability.issue', proofs: [CAPABILITY_PROOF] },
   { id: 'access.school_capability.withdraw', proofs: [CAPABILITY_PROOF] },
+  // Feature 04 FR-023: nobody publishes values they wrote.
+  {
+    id: 'admissions.evidence_criteria.version.publish',
+    proofs: [
+      'src/admissions-publication-http/evidence-criteria-offer-terms.http.spec.ts',
+    ],
+  },
+  {
+    id: 'admissions.offer_terms.version.publish',
+    proofs: [
+      'src/admissions-publication-http/evidence-criteria-offer-terms.http.spec.ts',
+    ],
+  },
+  {
+    id: 'admissions.expiry_policy.version.publish',
+    proofs: ['src/admissions-publication-http/expiry-policy.http.spec.ts'],
+  },
+  {
+    id: 'admissions.capacity.version.publish',
+    proofs: ['src/admissions-publication-http/capacity.http.spec.ts'],
+  },
 ];
 
 /** Open rules and policy-dependent principal separation. Printed, not failed. */
@@ -290,6 +311,15 @@ const SINGLE_ACTOR_ENTRIES: readonly string[] = [
   'alumni.cost_owner_approval.list',
   'alumni.cost_owner_approval.revoke',
   'alumni.wire_prerequisite.list',
+  // FR-026 reads and authoring: the text names no second person.
+  'admissions.evidence_criteria.record.list',
+  'admissions.evidence_criteria.record.create',
+  'admissions.offer_terms.record.list',
+  'admissions.offer_terms.record.create',
+  'admissions.expiry_policy.record.list',
+  'admissions.expiry_policy.record.create',
+  'admissions.capacity.record.list',
+  'admissions.capacity.record.create',
   // FR-014: one guardian acts on their own learner; no second actor is required.
   'boarding.diet_limit.declare',
   'boarding.diet_limit.list',

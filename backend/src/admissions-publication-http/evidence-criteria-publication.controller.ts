@@ -14,8 +14,10 @@ import { Throttle } from '@nestjs/throttler';
 import { AdmissionsIdempotencyKeyGuard } from '../admissions/admissions-idempotency-key.guard';
 import { AdmissionsPolicyPublicationService } from '../admissions/admissions-policy-publication.service';
 import { AdmissionsPublicationAuthorshipService } from '../admissions/admissions-publication-authorship.service';
+import { ApproverPathSchoolGuard } from '../approver-grants/approver-path-school.guard';
 import type { AuthenticatedRequest } from '../auth/authenticated-request.interface';
 import { SupabaseGuard } from '../auth/supabase.guard';
+import { DurableMutation } from '../common/durable-process/durable-mutation.decorator';
 import { ProjectedResponse } from '../common/validation/response-projection';
 import {
   PublishEvidenceCriteriaDto,
@@ -37,7 +39,7 @@ import { AdmissionsPublicationRecordsService } from './publication-records.servi
 @ApiTags('Admissions policy set-up')
 @ApiBearerAuth('supabase-jwt')
 @Controller('admissions/schools/:organizationId/evidence-criteria')
-@UseGuards(SupabaseGuard)
+@UseGuards(SupabaseGuard, ApproverPathSchoolGuard)
 export class EvidenceCriteriaPublicationController {
   constructor(
     private readonly records: AdmissionsPublicationRecordsService,
@@ -57,6 +59,7 @@ export class EvidenceCriteriaPublicationController {
 
   @Post('records')
   @UseGuards(AdmissionsIdempotencyKeyGuard)
+  @DurableMutation('admissions.evidence_criteria.record.create')
   @Throttle(PUBLICATION_WRITE_LIMIT)
   @ApiOperation({ summary: "Record the caller's authored evidence criteria" })
   @ProjectedResponse(PublicationRecordDto, { created: true })
@@ -73,6 +76,7 @@ export class EvidenceCriteriaPublicationController {
 
   @Post('publications')
   @UseGuards(AdmissionsIdempotencyKeyGuard)
+  @DurableMutation('admissions.evidence_criteria.version.publish')
   @Throttle(PUBLICATION_WRITE_LIMIT)
   @ApiOperation({ summary: 'Publish evidence criteria another person wrote' })
   @ProjectedResponse(PublishedPolicyVersionDto, { created: true })

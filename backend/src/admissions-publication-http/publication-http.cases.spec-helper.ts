@@ -39,7 +39,10 @@ export function publicationRouteCases(kind: PublicationKind): void {
     const authorGrantId = await http.w.name(AUTHOR, kind);
     http.as(AUTHOR);
     await http
-      .record(kind, { intent_id: 'authored-1', ...valuesOf(kind) })
+      .record(kind, {
+        intent_id: '00000000-0000-4000-8000-000000000001',
+        ...valuesOf(kind),
+      })
       .expect(201);
     http.as(APPROVER);
     return { grantId, authorGrantId };
@@ -53,7 +56,10 @@ export function publicationRouteCases(kind: PublicationKind): void {
 
       http.as(AUTHOR);
       const authored = await http
-        .record(kind, { intent_id: 'authored-1', ...valuesOf(kind) })
+        .record(kind, {
+          intent_id: '00000000-0000-4000-8000-000000000001',
+          ...valuesOf(kind),
+        })
         .expect(201);
       expect(authored.body).toMatchObject({
         organization_id: SCHOOL,
@@ -112,7 +118,11 @@ export function publicationRouteCases(kind: PublicationKind): void {
       http.as(ADMIN);
       for (const attempt of [
         () => http.list(kind),
-        () => http.record(kind, { intent_id: 'authored-9', ...valuesOf(kind) }),
+        () =>
+          http.record(kind, {
+            intent_id: '00000000-0000-4000-8000-000000000009',
+            ...valuesOf(kind),
+          }),
         () => http.publish(kind, approvalOf(kind, grantId)),
       ]) {
         const res = await attempt().expect(403);
@@ -126,7 +136,11 @@ export function publicationRouteCases(kind: PublicationKind): void {
       http = await publicationHttp();
       for (const attempt of [
         () => http.list(kind),
-        () => http.record(kind, { intent_id: 'authored-1', ...valuesOf(kind) }),
+        () =>
+          http.record(kind, {
+            intent_id: '00000000-0000-4000-8000-000000000001',
+            ...valuesOf(kind),
+          }),
       ]) {
         const res = await attempt().expect(403);
         expect(res.body.code).toBe('APPROVER_NOT_NAMED_YET');
@@ -149,7 +163,10 @@ export function publicationRouteCases(kind: PublicationKind): void {
         method: 'password',
       });
       http.as(APPROVER, over);
-      const record = { intent_id: 'authored-9', ...valuesOf(kind) };
+      const record = {
+        intent_id: '00000000-0000-4000-8000-000000000009',
+        ...valuesOf(kind),
+      };
       for (const attempt of [
         () => http.list(kind, '', school),
         () => http.record(kind, record, school),
@@ -197,7 +214,7 @@ export function publicationRouteCases(kind: PublicationKind): void {
       const { grantId } = await recorded();
       await http
         .record(kind, {
-          intent_id: 'authored-9',
+          intent_id: '00000000-0000-4000-8000-000000000009',
           ...valuesOf(kind),
           [field]: value,
         })
@@ -212,7 +229,13 @@ export function publicationRouteCases(kind: PublicationKind): void {
     it('requires an Idempotency-Key on both writes', async () => {
       const { grantId } = await recorded();
       const writes = [
-        ['records', { intent_id: 'authored-9', ...valuesOf(kind) }],
+        [
+          'records',
+          {
+            intent_id: '00000000-0000-4000-8000-000000000009',
+            ...valuesOf(kind),
+          },
+        ],
         ['publications', approvalOf(kind, grantId)],
       ] as const;
       for (const [tail, body] of writes) {
@@ -228,7 +251,10 @@ export function publicationRouteCases(kind: PublicationKind): void {
       http.as(AUTHOR);
       for (const n of [2, 3])
         await http
-          .record(kind, { intent_id: `authored-${n}`, ...valuesOf(kind) })
+          .record(kind, {
+            intent_id: `00000000-0000-4000-8000-00000000000${n}`,
+            ...valuesOf(kind),
+          })
           .expect(201);
       const first = await http.list(kind, '?limit=2').expect(200);
       expect(first.body.data).toHaveLength(2);
@@ -254,7 +280,11 @@ export function publicationRouteCases(kind: PublicationKind): void {
     reads.mockClear();
     for (const attempt of [
       () => http.list(kind),
-      () => http.record(kind, { intent_id: 'authored-1', ...valuesOf(kind) }),
+      () =>
+        http.record(kind, {
+          intent_id: '00000000-0000-4000-8000-000000000001',
+          ...valuesOf(kind),
+        }),
       () => http.publish(kind, approvalOf(kind, grantId)),
     ]) {
       const res = await attempt().expect(503);

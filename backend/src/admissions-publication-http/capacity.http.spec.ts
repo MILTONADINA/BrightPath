@@ -27,12 +27,15 @@ describe('CAPACITY policy set-up routes', () => {
       http.as(AUTHOR);
       await http
         .record('CAPACITY', {
-          intent_id: 'place-1',
+          intent_id: '00000000-0000-4000-8000-0000000000a1',
           ...valuesOf('CAPACITY'),
         })
         .expect(201);
       await http
-        .record('CAPACITY', { intent_id: 'place-2', ...other })
+        .record('CAPACITY', {
+          intent_id: '00000000-0000-4000-8000-0000000000a2',
+          ...other,
+        })
         .expect(201);
       http.as(APPROVER);
       await http

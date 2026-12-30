@@ -11,7 +11,8 @@ import { AdmissionsPublicationRecordsService } from './publication-records.servi
 /**
  * Feature 04 FR-026: school policy set-up routes, apart from the publisher
  * module so a module that only asks for the publisher mounts no route. No
- * catalogue entry, so a release-restricted runtime refuses every one.
+ * profile admits their catalogue entries, so a release-restricted runtime
+ * refuses every one.
  */
 @Module({
   imports: [

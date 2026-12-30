@@ -14,8 +14,10 @@ import { Throttle } from '@nestjs/throttler';
 import { AdmissionsIdempotencyKeyGuard } from '../admissions/admissions-idempotency-key.guard';
 import { AdmissionsPolicyPublicationService } from '../admissions/admissions-policy-publication.service';
 import { AdmissionsPublicationAuthorshipService } from '../admissions/admissions-publication-authorship.service';
+import { ApproverPathSchoolGuard } from '../approver-grants/approver-path-school.guard';
 import type { AuthenticatedRequest } from '../auth/authenticated-request.interface';
 import { SupabaseGuard } from '../auth/supabase.guard';
+import { DurableMutation } from '../common/durable-process/durable-mutation.decorator';
 import { ProjectedResponse } from '../common/validation/response-projection';
 import { PublishCapacityDto, RecordCapacityDto } from './dto/capacity.dto';
 import {
@@ -34,7 +36,7 @@ import { AdmissionsPublicationRecordsService } from './publication-records.servi
 @ApiTags('Admissions policy set-up')
 @ApiBearerAuth('supabase-jwt')
 @Controller('admissions/schools/:organizationId/capacity')
-@UseGuards(SupabaseGuard)
+@UseGuards(SupabaseGuard, ApproverPathSchoolGuard)
 export class CapacityPublicationController {
   constructor(
     private readonly records: AdmissionsPublicationRecordsService,
@@ -54,6 +56,7 @@ export class CapacityPublicationController {
 
   @Post('records')
   @UseGuards(AdmissionsIdempotencyKeyGuard)
+  @DurableMutation('admissions.capacity.record.create')
   @Throttle(PUBLICATION_WRITE_LIMIT)
   @ApiOperation({ summary: "Record the caller's authored capacity" })
   @ProjectedResponse(PublicationRecordDto, { created: true })
@@ -70,6 +73,7 @@ export class CapacityPublicationController {
 
   @Post('publications')
   @UseGuards(AdmissionsIdempotencyKeyGuard)
+  @DurableMutation('admissions.capacity.version.publish')
   @Throttle(PUBLICATION_WRITE_LIMIT)
   @ApiOperation({ summary: 'Publish a capacity another person wrote' })
   @ProjectedResponse(PublishedPolicyVersionDto, { created: true })

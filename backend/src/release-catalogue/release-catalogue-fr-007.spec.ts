@@ -207,6 +207,31 @@ const PINNED: Record<string, string> = {
   'progression.policy.versions.list': 'GET /api/v1/progression/policy-versions',
   'progression.policy.version.read':
     'GET /api/v1/progression/policy-versions/:id',
+  // Feature 04 FR-026 school policy set-up, listed and on no release list.
+  'admissions.evidence_criteria.record.list':
+    'GET /api/v1/admissions/schools/:organizationId/evidence-criteria/records',
+  'admissions.evidence_criteria.record.create':
+    'POST /api/v1/admissions/schools/:organizationId/evidence-criteria/records',
+  'admissions.evidence_criteria.version.publish':
+    'POST /api/v1/admissions/schools/:organizationId/evidence-criteria/publications',
+  'admissions.offer_terms.record.list':
+    'GET /api/v1/admissions/schools/:organizationId/offer-terms/records',
+  'admissions.offer_terms.record.create':
+    'POST /api/v1/admissions/schools/:organizationId/offer-terms/records',
+  'admissions.offer_terms.version.publish':
+    'POST /api/v1/admissions/schools/:organizationId/offer-terms/publications',
+  'admissions.expiry_policy.record.list':
+    'GET /api/v1/admissions/schools/:organizationId/expiry-policy/records',
+  'admissions.expiry_policy.record.create':
+    'POST /api/v1/admissions/schools/:organizationId/expiry-policy/records',
+  'admissions.expiry_policy.version.publish':
+    'POST /api/v1/admissions/schools/:organizationId/expiry-policy/publications',
+  'admissions.capacity.record.list':
+    'GET /api/v1/admissions/schools/:organizationId/capacity/records',
+  'admissions.capacity.record.create':
+    'POST /api/v1/admissions/schools/:organizationId/capacity/records',
+  'admissions.capacity.version.publish':
+    'POST /api/v1/admissions/schools/:organizationId/capacity/publications',
   'access.named_approver.read':
     'GET /api/v1/access/schools/:organizationId/approvers',
   'access.named_approver.issue':

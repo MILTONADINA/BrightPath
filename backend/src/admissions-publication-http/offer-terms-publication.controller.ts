@@ -14,8 +14,10 @@ import { Throttle } from '@nestjs/throttler';
 import { AdmissionsIdempotencyKeyGuard } from '../admissions/admissions-idempotency-key.guard';
 import { AdmissionsPolicyPublicationService } from '../admissions/admissions-policy-publication.service';
 import { AdmissionsPublicationAuthorshipService } from '../admissions/admissions-publication-authorship.service';
+import { ApproverPathSchoolGuard } from '../approver-grants/approver-path-school.guard';
 import type { AuthenticatedRequest } from '../auth/authenticated-request.interface';
 import { SupabaseGuard } from '../auth/supabase.guard';
+import { DurableMutation } from '../common/durable-process/durable-mutation.decorator';
 import { ProjectedResponse } from '../common/validation/response-projection';
 import {
   PublishOfferTermsDto,
@@ -37,7 +39,7 @@ import { AdmissionsPublicationRecordsService } from './publication-records.servi
 @ApiTags('Admissions policy set-up')
 @ApiBearerAuth('supabase-jwt')
 @Controller('admissions/schools/:organizationId/offer-terms')
-@UseGuards(SupabaseGuard)
+@UseGuards(SupabaseGuard, ApproverPathSchoolGuard)
 export class OfferTermsPublicationController {
   constructor(
     private readonly records: AdmissionsPublicationRecordsService,
@@ -57,6 +59,7 @@ export class OfferTermsPublicationController {
 
   @Post('records')
   @UseGuards(AdmissionsIdempotencyKeyGuard)
+  @DurableMutation('admissions.offer_terms.record.create')
   @Throttle(PUBLICATION_WRITE_LIMIT)
   @ApiOperation({ summary: "Record the caller's authored offer terms" })
   @ProjectedResponse(PublicationRecordDto, { created: true })
@@ -73,6 +76,7 @@ export class OfferTermsPublicationController {
 
   @Post('publications')
   @UseGuards(AdmissionsIdempotencyKeyGuard)
+  @DurableMutation('admissions.offer_terms.version.publish')
   @Throttle(PUBLICATION_WRITE_LIMIT)
   @ApiOperation({ summary: 'Publish offer terms another person wrote' })
   @ProjectedResponse(PublishedPolicyVersionDto, { created: true })

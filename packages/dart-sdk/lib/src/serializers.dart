@@ -1214,6 +1214,9 @@ import 'package:brightpath_api/src/model/comm_moderation_restriction_item_dto.da
 import 'package:brightpath_api/src/model/comm_moderation_restriction_response_dto.dart';
 import 'package:brightpath_api/src/model/comm_moderation_step_response_dto.dart';
 import 'package:brightpath_api/src/model/comm_moderation_triage_dto.dart';
+import 'package:brightpath_api/src/model/comm_notification_item_dto.dart';
+import 'package:brightpath_api/src/model/comm_notification_list_dto.dart';
+import 'package:brightpath_api/src/model/comm_notification_page_meta_dto.dart';
 import 'package:brightpath_api/src/model/comm_outbox_audience_dto.dart';
 import 'package:brightpath_api/src/model/comm_outbox_controller_enqueue200_response.dart';
 import 'package:brightpath_api/src/model/comm_outbox_controller_list200_response.dart';
@@ -1241,6 +1244,7 @@ import 'package:brightpath_api/src/model/committed_mark_history_entry_dto.dart';
 import 'package:brightpath_api/src/model/committed_mark_version_dto.dart';
 import 'package:brightpath_api/src/model/committed_mark_version_page_dto.dart';
 import 'package:brightpath_api/src/model/committed_session_view_dto.dart';
+import 'package:brightpath_api/src/model/communication_broadcasts_controller_get_notifications200_response.dart';
 import 'package:brightpath_api/src/model/communication_config_controller_allowed_recipients200_response.dart';
 import 'package:brightpath_api/src/model/communication_locale_controller_activate_language201_response.dart';
 import 'package:brightpath_api/src/model/communication_locale_controller_record_template201_response.dart';
@@ -1918,6 +1922,19 @@ import 'package:brightpath_api/src/model/evidence_hold_controller_read_snapshot2
 import 'package:brightpath_api/src/model/evidence_hold_response_dto.dart';
 import 'package:brightpath_api/src/model/evidence_snapshot_response_dto.dart';
 import 'package:brightpath_api/src/model/exam_clock_provenance_dto.dart';
+import 'package:brightpath_api/src/model/exchange_connection_evidence_dto.dart';
+import 'package:brightpath_api/src/model/exchange_connection_source_dto.dart';
+import 'package:brightpath_api/src/model/exchange_decision_view_dto.dart';
+import 'package:brightpath_api/src/model/exchange_mapping_decision_dto.dart';
+import 'package:brightpath_api/src/model/exchange_mapping_source_dto.dart';
+import 'package:brightpath_api/src/model/exchange_platform_decision_dto.dart';
+import 'package:brightpath_api/src/model/exchange_platform_publication_dto.dart';
+import 'package:brightpath_api/src/model/exchange_publication_receipt_dto.dart';
+import 'package:brightpath_api/src/model/exchange_schema_activation_dto.dart';
+import 'package:brightpath_api/src/model/exchange_schema_source_dto.dart';
+import 'package:brightpath_api/src/model/exchange_source_key_dto.dart';
+import 'package:brightpath_api/src/model/exchange_source_state_dto.dart';
+import 'package:brightpath_api/src/model/exchange_source_view_dto.dart';
 import 'package:brightpath_api/src/model/exeat_reason_dto.dart';
 import 'package:brightpath_api/src/model/execute_retention_plan_dto.dart';
 import 'package:brightpath_api/src/model/exit_enrollment_dto.dart';
@@ -3391,6 +3408,11 @@ import 'package:brightpath_api/src/model/provider_data_exchange_import_refusal_d
 import 'package:brightpath_api/src/model/provider_data_exchange_list_controller_export_snapshots200_response.dart';
 import 'package:brightpath_api/src/model/provider_data_exchange_list_controller_recipients200_response.dart';
 import 'package:brightpath_api/src/model/provider_data_exchange_list_controller_submissions200_response.dart';
+import 'package:brightpath_api/src/model/provider_data_exchange_platform_catalogue_controller_activate201_response.dart';
+import 'package:brightpath_api/src/model/provider_data_exchange_platform_catalogue_controller_decide201_response.dart';
+import 'package:brightpath_api/src/model/provider_data_exchange_platform_catalogue_controller_publish201_response.dart';
+import 'package:brightpath_api/src/model/provider_data_exchange_platform_catalogue_controller_read200_response.dart';
+import 'package:brightpath_api/src/model/provider_data_exchange_platform_catalogue_controller_stage_connection201_response.dart';
 import 'package:brightpath_api/src/model/provider_data_exchange_receipt_view_dto.dart';
 import 'package:brightpath_api/src/model/provider_data_exchange_recipient_page_dto.dart';
 import 'package:brightpath_api/src/model/provider_data_exchange_recipient_view_dto.dart';
@@ -6536,6 +6558,9 @@ part 'serializers.g.dart';
   CommModerationRestrictionResponseDto,
   CommModerationStepResponseDto,
   CommModerationTriageDto,
+  CommNotificationItemDto,
+  CommNotificationListDto,
+  CommNotificationPageMetaDto,
   CommOutboxAudienceDto,
   CommOutboxControllerEnqueue200Response,
   CommOutboxControllerList200Response,
@@ -6563,6 +6588,7 @@ part 'serializers.g.dart';
   CommittedMarkVersionDto,
   CommittedMarkVersionPageDto,
   CommittedSessionViewDto,
+  CommunicationBroadcastsControllerGetNotifications200Response,
   CommunicationConfigControllerAllowedRecipients200Response,
   CommunicationLocaleControllerActivateLanguage201Response,
   CommunicationLocaleControllerRecordTemplate201Response,
@@ -7240,6 +7266,19 @@ part 'serializers.g.dart';
   EvidenceHoldResponseDto,
   EvidenceSnapshotResponseDto,
   ExamClockProvenanceDto,
+  ExchangeConnectionEvidenceDto,
+  ExchangeConnectionSourceDto,
+  ExchangeDecisionViewDto,
+  ExchangeMappingDecisionDto,
+  ExchangeMappingSourceDto,
+  ExchangePlatformDecisionDto,
+  ExchangePlatformPublicationDto,
+  ExchangePublicationReceiptDto,
+  ExchangeSchemaActivationDto,
+  ExchangeSchemaSourceDto,
+  ExchangeSourceKeyDto,
+  ExchangeSourceStateDto,
+  ExchangeSourceViewDto,
   ExeatReasonDto,
   ExecuteRetentionPlanDto,
   ExitEnrollmentDto,
@@ -8713,6 +8752,11 @@ part 'serializers.g.dart';
   ProviderDataExchangeListControllerExportSnapshots200Response,
   ProviderDataExchangeListControllerRecipients200Response,
   ProviderDataExchangeListControllerSubmissions200Response,
+  ProviderDataExchangePlatformCatalogueControllerActivate201Response,
+  ProviderDataExchangePlatformCatalogueControllerDecide201Response,
+  ProviderDataExchangePlatformCatalogueControllerPublish201Response,
+  ProviderDataExchangePlatformCatalogueControllerRead200Response,
+  ProviderDataExchangePlatformCatalogueControllerStageConnection201Response,
   ProviderDataExchangeReceiptViewDto,
   ProviderDataExchangeRecipientPageDto,
   ProviderDataExchangeRecipientViewDto,

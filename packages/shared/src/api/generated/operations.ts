@@ -16736,6 +16736,11 @@ export const API_OPERATIONS = {
     path: '/api/v1/university/research/{id}/grants/{grantId}/revoke',
     tags: ['University'],
   },
+  UniversityResearchOwnProjectsController_list: {
+    method: 'GET',
+    path: '/api/v1/university/research/own/projects',
+    tags: ['University'],
+  },
   UniversityResearchProgressController_createCheckIn: {
     method: 'POST',
     path: '/api/v1/university/research/{id}/progress',

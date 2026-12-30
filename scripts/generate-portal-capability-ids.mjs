@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * Feature 41 FR-009.a: the ids GET /me/capabilities can emit, generated for the
- * portal tests from the backend's two sources of truth. Never edit the JSON by
+ * portal tests from the backend's sources of truth. Never edit the JSON by
  * hand.
  *
  *   node scripts/generate-portal-capability-ids.mjs --write   regenerate
@@ -30,6 +30,7 @@ const ROLE_CATALOGUE = 'backend/src/auth/role-grants/first-school-role.catalogue
 const PLATFORM_ROUTES = 'backend/src/ux-journeys/platform-operator-operations.helper.ts';
 const STAGING_OPERATOR = 'backend/src/ux-journeys/staging-operator-publication.helper.ts';
 const APPROVE_DUTIES = 'backend/src/ux-journeys/approve-duty-publication.helper.ts';
+const ADMISSIONS = 'backend/src/auth/role-grants/pending-route-admissions.ts';
 const OUTPUT = 'apps/portal/src/tests/support/capability-ids.generated.json';
 
 const ts = createRequire(path.join(ROOT, 'apps/portal/package.json'))('typescript');
@@ -100,13 +101,16 @@ export function stagingIdsFrom(read) {
   const duties = new Set(read(APPROVE_DUTIES).includes('FINANCE_APPROVAL_CAPABILITIES')
     ? literals(declared(ROLE_CATALOGUE, catalogueText, 'FINANCE_APPROVAL_CAPABILITIES'), 'FINANCE_APPROVAL_CAPABILITIES')
     : []);
+  // FR-009d: a holder of the role is also answered the pending ids its guard admits.
+  const pending = Object.values(admissionsFrom(read(ADMISSIONS)).pending_admissions);
   return Object.fromEntries(roles.properties.map((property) => {
     const role = property.name.getText();
     const ids = literals(unwrap(property.initializer), `ROLE_CAPABILITIES.${role}`);
     const published = role === 'platform_operator'
       ? [...ids.filter((id) => !hidden.has(id)), ...routes]
       : ids.filter((id) => !id.includes(':') || duties.has(id));
-    return [role, published.sort()];
+    const admitted = pending.filter((row) => row.role === role).map((row) => row.id);
+    return [role, [...new Set([...published, ...admitted])].sort()];
   }));
 }
 
@@ -127,8 +131,35 @@ function literals(node, where) {
   });
 }
 
-/** The sorted ids the two source texts declare. */
-export function capabilityIdsFrom(catalogueText, routesText) {
+/** The name and value of each plain entry of a declared object literal. */
+function entries(node, where) {
+  if (!ts.isObjectLiteralExpression(node)) throw new Error(`${where}: expected an object literal`);
+  return node.properties.map((property) => {
+    if (!ts.isPropertyAssignment(property)) throw new Error(`${where}: expected plain entries`);
+    return [property.name.getText(), unwrap(property.initializer)];
+  });
+}
+
+function literal(node, where) {
+  if (!ts.isStringLiteral(node)) throw new Error(`${where}: ${node.getText()} is not a string literal`);
+  return node.text;
+}
+
+/** FR-009d: the pending admissions. */
+export function admissionsFrom(admissionsText) {
+  const pending = entries(declared(ADMISSIONS, admissionsText, 'PENDING_SCHOOL_ADMISSIONS'), 'PENDING_SCHOOL_ADMISSIONS');
+  return {
+    pending_admissions: Object.fromEntries(
+      pending.map(([key, row]) => {
+        const columns = Object.fromEntries(entries(row, key).map(([name, value]) => [name, literal(value, key)]));
+        return [key, { id: columns.id, role: columns.role }];
+      }),
+    ),
+  };
+}
+
+/** The sorted ids the source texts declare. */
+export function capabilityIdsFrom(catalogueText, routesText, admissionsText) {
   const roles = declared(ROLE_CATALOGUE, catalogueText, 'ROLE_CAPABILITIES');
   if (!ts.isObjectLiteralExpression(roles)) throw new Error('ROLE_CAPABILITIES: expected an object literal');
   const ids = roles.properties.flatMap((property) => {
@@ -137,17 +168,21 @@ export function capabilityIdsFrom(catalogueText, routesText) {
   });
   const routes = declared(PLATFORM_ROUTES, routesText, 'PLATFORM_ROUTE_OPERATION_IDS');
   ids.push(...literals(routes, 'PLATFORM_ROUTE_OPERATION_IDS'));
+  const admissions = admissionsFrom(admissionsText);
+  ids.push(...Object.values(admissions.pending_admissions).map((row) => row.id));
   if (ids.length === 0) throw new Error('no capability id found');
   return [...new Set(ids)].sort();
 }
 
 function main(mode) {
   const read = (file) => readFileSync(path.join(ROOT, file), 'utf8');
+  const sources = [ROLE_CATALOGUE, PLATFORM_ROUTES, ADMISSIONS];
   const text = `${JSON.stringify(
     {
       generated_by: 'scripts/generate-portal-capability-ids.mjs',
-      sources: [ROLE_CATALOGUE, PLATFORM_ROUTES, STAGING_OPERATOR, APPROVE_DUTIES],
-      capability_ids: capabilityIdsFrom(read(ROLE_CATALOGUE), read(PLATFORM_ROUTES)),
+      sources: [ROLE_CATALOGUE, PLATFORM_ROUTES, STAGING_OPERATOR, APPROVE_DUTIES, ADMISSIONS],
+      capability_ids: capabilityIdsFrom(read(ROLE_CATALOGUE), read(PLATFORM_ROUTES), read(ADMISSIONS)),
+      ...admissionsFrom(read(ADMISSIONS)),
       roles: roleIdsFrom(read(ROLE_CATALOGUE)),
       staging: stagingIdsFrom(read),
     },

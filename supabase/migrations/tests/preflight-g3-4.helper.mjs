@@ -349,7 +349,8 @@ export async function domainProof(t, domain) {
     // 203 = 189 + wiring wave a1's fourteen; 345 tables measured by preflight-g3-4-census.mjs --write.
     // Wave c1 adds its sixteen operations and seven tables on top (measured).
     // 190 (written by the same generator) = 189 + timetable.assignable_teacher.list.
-    assert.equal(census.operations.length, 224);
+    // 191 = 189 + the two "hire an existing member" operations (BM-070).
+    assert.equal(census.operations.length, 226);
     // asset.alert.list adds stock_movements to the conservative import-closure census.
     // 302 = 238 + the tables reached by the ten scheduler.* entries' import closure (INV-AUTHZ-156).
     // 303 = 302 + control_plane_pending_elevations (PR #911, ADR-007 A4 sections 6-7): its Prisma model makes the

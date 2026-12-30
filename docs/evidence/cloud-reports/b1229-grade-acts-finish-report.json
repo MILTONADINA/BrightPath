@@ -65,22 +65,30 @@
     "29329f392e G3.3 rows and extra tests"
   ],
   "owner_must_add": [
-    "common/.../release-operation-disabled.census.G5.5.pins.json: typedCatalogueBindings 250 -> 252.",
+    "backend/src/common/guards/release-operation-disabled.census.G5.5.pins.json: typedCatalogueBindings 250 -> 252 (node scripts/census-pins.mjs --write). compiledBindings stays 3320; the other two count failures derive from this field.",
     "backend/release-catalogue-unmapped.baseline: delete 'GET /api/v1/grades/gpa-rules/current' and 'GET /api/v1/grades/scale-versions/current' (check-release-catalogue: 19 failures here, 17 on dev; the extra two are these stale lines).",
     "Regenerate docs/security/inventories/portal-release-calls.json and .md (node script with --write); the check reports STALE.",
     "Regenerate backend/openapi.json and the packages projections (and Dart client) for learner_name and class_name.",
-    "Regenerate scripts/wire-contract-inventory.json (reported stale on this head)."
+    "Regenerate scripts/wire-contract-inventory.json (reported stale on this head).",
+    "docs/security/inventories/production-mode-admission-census.json and .md: regenerate so the matrix holds rows for grading.scale_version.current.read and grading.gpa_rule.current.read on each channel, with the inherited missing rows.",
+    "Inherited from the merged base: add UUID/enum pipes for GET /api/v1/assessments query after, status, type; validate LocalePolicySubjectListQueryDto.include_history; drop the stale assessments findAll limit entry from the G4.1 exception ledger."
   ],
   "checks": {
     "backend_folders": "release-catalogue, admission census, common, academic-publication, grades: head 21 suites/36 tests failed of 1001/13344; merged base f1a0f22b29 20 suites/33; origin/dev 17 suites/29. Head-only against merged base: the three G5.5 tests only.",
-    "inherited_reds": "Red on merged base, green on dev (from build-last-pieces): G3.6 (2 tests), INV-AUTHZ-167, G4.1. The other reds are on dev too.",
+    "inherited_reds": "Red on merged base f1a0f22b29, green on origin/dev (not run on build-last-pieces alone, so not attributed): G3.6 keyed params (assessments query after, status, type have no pipe) and nested shape (subject-versions include_history accepts a hostile value); G4.1 (exception ledger still lists an assessments findAll limit finding that is no longer live); INV-AUTHZ-167 (matrix lacks rows, first failure academic.assessment_assignment.list_mine). The other reds are on dev too.",
     "portal_folders": "head 116 files/552 passed; merged base 115/546 passed. typecheck PASS. lint:ci: 3 warnings, all in untouched pages/finance/collection/fee-version-identity.tsx.",
-    "backend_tsc": "0 errors",
+    "backend_tsc": "0 errors at 29329f392e",
     "god_files": "PASS: 8407 source files scanned with four per-tree floors",
     "unbounded_queries": "PASS: 8825 backend files, 1846 findMany calls, zero unbounded",
     "persistence_and_migration_rls": "Both exit 1 on the same four platform pricing tables, which are on origin/dev. This branch adds no table or migration.",
-    "ci_local_sections": "[36] PASS, 0 orphans; [43] PASS 0/0/0; [44] PASS",
-    "other_red_on_dev": "restore-note (20 problems), wire-contract-roundtrip"
+    "ci_local_sections": "Last lines: [36] 'PASS: 674 Flutter test files — 0 orphans'; [43] 'PASS'; [44] 'PASS' and 'PASS'",
+    "other_red_on_dev": "restore-note (20 problems), wire-contract-roundtrip",
+    "admission_census": "INV-AUTHZ-167 stops at its first unmatched row (an inherited one), so it never reaches this branch's two operations. They are not in the committed matrix either: see owner_must_add.",
+    "g33_enumeration": "Red with the same 7 missing ids as the base; neither new id is among them.",
+    "required_checks": [
+      "PASS: 8407 source files scanned with four per-tree floors",
+      "PASS: 8825 backend files, 1846 findMany calls, zero unbounded"
+    ]
   },
   "not_done": [
     "Grant-only case on the two configuration reads: waits for staff admission on dev."

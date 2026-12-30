@@ -60,6 +60,15 @@ import {
   routeGuards,
   type CompiledRoute,
 } from '../testing/app-module-routes.spec-helper';
+import { TertiaryAccommodationGuard } from '../../tertiary-accommodation/tertiary-accommodation.guard';
+import {
+  DenyAllTertiaryAccommodationGrants,
+  TertiaryAccommodationGrants,
+} from '../../tertiary-accommodation/tertiary-accommodation.grants';
+import {
+  TERTIARY_ACCOMMODATION_CAPABILITIES,
+  type TertiaryAccommodationCapability,
+} from '../capabilities/tertiary-accommodation.capabilities';
 import { join } from 'node:path';
 import { readCensusPins } from '../testing/census-pins.spec-helper';
 import {
@@ -428,6 +437,92 @@ describe('PREFLIGHT G3.3 per-operation positive and negative scope proofs (real 
       } finally {
         jest.useRealTimers();
       }
+    }
+  });
+});
+
+/** Stands in for a stored grant: one principal of tenant A at school A1. */
+class GrantAtA1 extends TertiaryAccommodationGrants {
+  readonly asked: TertiaryAccommodationCapability[] = [];
+
+  schoolsWith(
+    tenantId: string,
+    principalId: string,
+    capability: TertiaryAccommodationCapability,
+  ): Promise<string[]> {
+    this.asked.push(capability);
+    const held = tenantId === TENANT_A && principalId === PRINCIPAL_A1;
+    return Promise.resolve(held ? [LEAF_A1] : []);
+  }
+}
+
+const accommodationRoutes = () =>
+  routes.filter((r) => deciderOf(r) === 'TertiaryAccommodationGuard');
+
+const accommodationDecision = (
+  grants: TertiaryAccommodationGrants,
+  r: CompiledRoute,
+  req: Req,
+) =>
+  new TertiaryAccommodationGuard(reflector, grants).canActivate(
+    routeContext(r, req),
+  );
+
+describe('PREFLIGHT G3.3 per-operation scope proofs (real TertiaryAccommodationGuard, where applied)', () => {
+  it('G3.3 tertiary positive: a grant at A1 admits, asks a declared accommodation capability and scopes to exactly [A1], whatever sibling school is named', async () => {
+    expect(accommodationRoutes().length).toBeGreaterThan(0);
+    for (const r of accommodationRoutes()) {
+      const grants = new GrantAtA1();
+      const req = request({ query: { organization_id: LEAF_A2 } });
+      await expect(accommodationDecision(grants, r, req)).resolves.toBe(true);
+      expect([r.binding, req.organizationScope]).toEqual([
+        r.binding,
+        { tenantWide: false, organizationIds: [LEAF_A1] },
+      ]);
+      expect(grants.asked).toHaveLength(1);
+      expect(TERTIARY_ACCOMMODATION_CAPABILITIES).toContain(grants.asked[0]);
+    }
+  });
+
+  it('G3.3 tertiary negative: the unbound source refuses even a role label, and another tenant is refused', async () => {
+    expect(accommodationRoutes().length).toBeGreaterThan(0);
+    for (const r of accommodationRoutes()) {
+      const labelled = request({
+        user: { sub: PRINCIPAL_A1, tenant_id: TENANT_A, role: 'super_admin' },
+        userRoles: ['super_admin', 'school_administrator'],
+      });
+      await expect(
+        accommodationDecision(
+          new DenyAllTertiaryAccommodationGrants(),
+          r,
+          labelled,
+        ),
+      ).rejects.toThrow(ForbiddenException);
+      const foreign = request({
+        user: { sub: PRINCIPAL_A1, tenant_id: TENANT_B },
+      });
+      await expect(
+        accommodationDecision(new GrantAtA1(), r, foreign),
+      ).rejects.toThrow(ForbiddenException);
+    }
+  });
+
+  it('G3.3 tertiary negative: an impersonated session is refused before any grant read', async () => {
+    expect(accommodationRoutes().length).toBeGreaterThan(0);
+    for (const r of accommodationRoutes()) {
+      const grants = new GrantAtA1();
+      const impersonated = request({
+        user: {
+          sub: PRINCIPAL_A1,
+          tenant_id: TENANT_A,
+          actorSub: ADMIN_A,
+          impersonationSessionId: 'imp-1',
+        },
+      });
+      await expect(
+        accommodationDecision(grants, r, impersonated),
+      ).rejects.toThrow(ForbiddenException);
+      expect([r.binding, grants.asked]).toEqual([r.binding, []]);
     }
   });
 });

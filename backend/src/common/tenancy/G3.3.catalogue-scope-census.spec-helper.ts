@@ -1,4 +1,5 @@
 import { RELEASE_CATALOGUE_ENTRIES } from '../../release-catalogue/release-catalogue.entries';
+import { TertiaryAccommodationGuard } from '../../tertiary-accommodation/tertiary-accommodation.guard';
 import { SchoolCapabilityGuard } from '../../auth/role-grants/school-capability.guard';
 import { RoleGrantsController } from '../../auth/role-grants/role-grants.controller';
 import { ApproverNominationsController } from '../../approver-grants/approver-nominations.controller';
@@ -77,7 +78,10 @@ type Decider =
   | 'NamedApproverOnWrite' // publish asks the school-named approver on its own transaction
   | 'ParticipationDefinitionApprover' // lifecycle service assertApprover in all four methods
   | 'ProgressionPolicyHandlerAdmission'
-  | 'SchoolRecordPortAuthority'; // in-handler drafting source or school-named approver (wave a1 records)
+  | 'SchoolRecordPortAuthority' // in-handler drafting source or school-named approver (wave a1 records)
+  // Exact accommodation capability from TertiaryAccommodationGrants, scoping
+  // the request to the granted schools. The bound source denies all.
+  | 'TertiaryAccommodationGuard';
 
 const SCHOOL_RECORD_CONTROLLERS: readonly unknown[] = [
   DepartmentMembershipController,
@@ -125,6 +129,8 @@ export function deciderOf(r: CompiledRoute): Decider | 'NONE' {
     return 'LocalePolicyCapabilityGuard';
   if (guards.includes(TimetableCapabilityGuard))
     return 'TimetableCapabilityGuard';
+  if (guards.includes(TertiaryAccommodationGuard))
+    return 'TertiaryAccommodationGuard';
   if (r.controller === RoleGrantsController) return 'RoleGrantsController';
   if (
     r.controller === ApproverNominationsController &&

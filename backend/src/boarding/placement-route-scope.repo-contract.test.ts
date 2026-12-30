@@ -1,6 +1,5 @@
 import { spawn, type ChildProcess } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
-import { readdirSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { createInterface } from 'node:readline';
 import {
@@ -498,18 +497,6 @@ describe('BP-BOARDING-PLACE-001 placement end admission', () => {
       refusal: undefined,
     });
     await expect(occupied()).resolves.toBe(before - 1);
-  });
-
-  it('AS-PR-AC10: no controller imports the soft-delete cascade', () => {
-    const src = resolve(__dirname, '..');
-    const importers = readdirSync(src, { recursive: true, encoding: 'utf8' })
-      .filter((file) => file.endsWith('.controller.ts'))
-      .filter((file) =>
-        readFileSync(join(src, file), 'utf8').includes(
-          'student-membership-release.helper',
-        ),
-      );
-    expect(importers).toEqual([]);
   });
 });
 

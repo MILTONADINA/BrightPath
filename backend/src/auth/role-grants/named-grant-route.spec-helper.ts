@@ -57,6 +57,14 @@ export function matches(row: Row, where: Row = {}): boolean {
       return (condition as Row[]).some((part) => matches(row, part));
     if (key === 'NOT') return !matches(row, condition as Row);
     const value = row[key] ?? null;
+    const text = condition as { equals?: string; mode?: string } | null;
+    // `mode: 'insensitive'` compares without case, as ILIKE does.
+    if (text?.mode === 'insensitive' && typeof text.equals === 'string')
+      return (
+        typeof value === 'string' &&
+        value.toLowerCase() ===
+          text.equals.replace(/\\([\\%_])/g, '$1').toLowerCase()
+      );
     if (
       condition === null ||
       typeof condition !== 'object' ||
@@ -68,7 +76,7 @@ export function matches(row: Row, where: Row = {}): boolean {
     if (
       value === null &&
       typeof condition === 'object' &&
-      !Object.keys(condition).some((name) => name in operators)
+      !Object.keys(condition as Row).some((name) => name in operators)
     )
       return false;
     if (

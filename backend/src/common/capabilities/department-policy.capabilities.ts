@@ -6,9 +6,9 @@
  * assigns the final domain.resource.action names with each
  * catalogue_operation_id. No name creates authority by itself.
  *
- * Grants are deny-by-default under OWNER-GRANT-001: no grant source exists yet,
- * so every capability-gated department route refuses
- * (DEPARTMENT_CAPABILITY_REQUIRED) until one is bound. A `HOD`, `PRINCIPAL` or
+ * Grants are deny-by-default under OWNER-GRANT-001: a capability-gated
+ * department route answers only a stored named school grant (Feature 30
+ * FR-073) and otherwise refuses (DEPARTMENT_CAPABILITY_REQUIRED). A `HOD`, `PRINCIPAL` or
  * `ADMIN` label and a `hod_assignments` row are descriptive facts and never
  * satisfy a capability (O-13-3).
  */

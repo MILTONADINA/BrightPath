@@ -1,6 +1,7 @@
 import {
   BadRequestException,
   ConflictException,
+  ForbiddenException,
   NotFoundException,
 } from '@nestjs/common';
 import { createHash } from 'crypto';
@@ -38,6 +39,16 @@ export const LMS_QUIZ_STAFF_ROLES = [
   UserRole.DEPUTY_ACADEMICS,
   UserRole.DIRECTOR_OF_STUDIES,
 ] as const;
+
+/** The role gate's own refusal, which the staff list answers a caller it does not admit. */
+export function quizListRefused(): ForbiddenException {
+  return new ForbiddenException({
+    statusCode: 403,
+    error: 'Forbidden',
+    code: ErrorCode.OPERATION_NOT_PERMITTED,
+    message: `Insufficient permissions. Required: ${LMS_QUIZ_STAFF_ROLES.join(' or ')}`,
+  });
+}
 
 /** Learner routes: the learner relationship is checked per request, never from the role. */
 export const LMS_QUIZ_LEARNER_ROLES = [UserRole.STUDENT] as const;

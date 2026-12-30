@@ -1,4 +1,5 @@
 import type { HttpException } from '@nestjs/common';
+import { quizListRefused } from '../../assessments/lms-quiz-journey.helper';
 import {
   quizCreateDenied,
   quizNotFound,
@@ -21,6 +22,8 @@ export type StaffGrantRouteCheck = {
   | { capability: string; checkedBy: 'service' }
   /** No capability: membership of the path school admits, the service checks the nomination. */
   | { checkedBy: 'membership' }
+  /** No capability: the spec row rests on a relationship, named here. */
+  | { relationship: string; checkedBy: 'relationship' }
 );
 
 /**
@@ -30,6 +33,12 @@ export type StaffGrantRouteCheck = {
 export const STAFF_GRANT_ROUTES: Readonly<
   Record<string, StaffGrantRouteCheck>
 > = {
+  'GET /api/v1/lms/quizzes': {
+    relationship:
+      'a live staff member of the school with a live teaching assignment (feature 70 FR-003a)',
+    checkedBy: 'relationship',
+    refuse: quizListRefused,
+  },
   'GET /api/v1/lms/assignments/:id/lateness': {
     capability: 'lms.assignment.lateness.read',
     checkedBy: 'guard',

@@ -200,6 +200,8 @@ describe.each(ROUTES)(
 
     it("answers another school's holder with none of this school", async () => {
       const built = world();
+      // Staff of the sibling school, holding the grant there.
+      built.grant({ organization_id: SIBLING, role: 'teacher' });
       built.named(capability, { organization_id: SIBLING });
       const answer = await get(built, path);
       expect(answer.status).toBe(200);
@@ -208,13 +210,14 @@ describe.each(ROUTES)(
       expect(named.status).toBe(404);
     });
 
-    it.each(
-      refusals(capability).filter(([name]) => !name.includes('sibling')),
-    )('refuses %s', async (_name, arrange) => {
-      const built = world();
-      arrange(built);
-      expect((await get(built, path)).status).toBe(403);
-    });
+    it.each(refusals(capability).filter(([name]) => !name.includes('sibling')))(
+      'refuses %s',
+      async (_name, arrange) => {
+        const built = world();
+        arrange(built);
+        expect((await get(built, path)).status).toBe(403);
+      },
+    );
 
     it('refuses the grant of another act', async () => {
       const built = world();
@@ -232,12 +235,7 @@ describe.each(ROUTES)(
     it('stays behind level admission', async () => {
       const built = world();
       built.named(capability);
-      const answer = await get(
-        built,
-        path,
-        {},
-        UNSIGNED_EMPTY_RELEASE_PROFILE,
-      );
+      const answer = await get(built, path, {}, UNSIGNED_EMPTY_RELEASE_PROFILE);
       expect(answer.status).toBe(404);
     });
   },

@@ -160,7 +160,7 @@
     "changed_assertions": "None; two describe titles only.",
     "lane": "The portal test file is new and outside the earlier lane.",
     "commit": "77c48b6f3da2c33beb21b56f92ca7b99a165c465",
-    "dev": "origin/dev 551def0f0a merged (plain merge f0ab5a015d, no conflicts); unchanged at the second merge.",
+    "dev": "origin/dev 551def0f0a merged (plain merge f0ab5a015d, no conflicts); then origin/dev 608fe21afb merged before the final line (f22b4a50f6, no conflicts); the four spec files, both type checks, row check, [36] [43] [44] and both required checks rerun on it with the same results. The migration check lines below are from 551def0f0a.",
     "other_spec_runs": [
       "fr-017-admissions-release-gate.spec.ts: 12 passed",
       "fr-017-whole-row-route-inventory.spec.ts: 1 passed",

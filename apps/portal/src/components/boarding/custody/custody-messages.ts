@@ -153,7 +153,6 @@ export const CUSTODY_MESSAGES = {
   'nav.transitions': 'Departures, handovers and returns',
   'nav.reconciliation': 'Reconciliation',
   'nav.placementAssignments': 'Placement duty assignments',
-  'nav.welfareAssignments': 'Welfare duty assignments',
   'nav.dormitoryDashboards': 'Dormitory custody dashboards',
   'learner.reference': 'Learner {ref}',
   'staff.reference': 'Staff {ref}',

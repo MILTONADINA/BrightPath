@@ -17,9 +17,8 @@ const LINKS = [
   { to: '/boarding/leave', label: 'nav.leave' },
   { to: '/boarding/transitions', label: 'nav.transitions' },
   { to: '/boarding/reconciliation', label: 'nav.reconciliation' },
-  // Duty assignments hold no welfare content; only a school-named approver can use them.
+  // Only a school-named approver can use it; the sibling duty screen is linked from it.
   { to: '/boarding/placement-assignments', label: 'nav.placementAssignments' },
-  { to: '/boarding/welfare-assignments', label: 'nav.welfareAssignments' },
 ] as const satisfies readonly { to: string; label: Parameters<typeof msg>[0] }[];
 
 export function CustodyNavLinks({ dormitories }: { dormitories: { id: string; name: string }[] }) {

@@ -3,6 +3,7 @@
  * pages) and one decision form. The server decides who may act. Online only.
  */
 import { useState } from 'react';
+import { Link as RouterLink } from 'react-router-dom';
 import { useInfiniteQuery } from '@tanstack/react-query';
 import Alert from '@mui/material/Alert';
 import Box from '@mui/material/Box';
@@ -87,6 +88,12 @@ export function DutyAssignmentScreen({ area }: { area: AssignmentArea }) {
           {AREAS[area].title}
         </Typography>
         <Typography color="text.secondary">{AREAS[area].intro}</Typography>
+        {/* The boarding overview never links to welfare (BP-BOARDING-WELFARE-001): the way in is here. */}
+        {area === 'placement' ? (
+          <Button component={RouterLink} to="/boarding/welfare-assignments" sx={{ minHeight: 48 }}>
+            Welfare duty assignments
+          </Button>
+        ) : null}
       </Box>
       {saved ? <Alert severity="success">Decision saved.</Alert> : null}
       <DecisionForm area={area} draft={draft} people={people} saving={saving} error={error}

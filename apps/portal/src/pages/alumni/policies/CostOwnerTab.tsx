@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import { Box, Button } from '@mui/material';
 import { backendApi } from '@/lib/api/backendApi';
+import { LEDGER_CURRENCIES } from '@/lib/api/financial/finance-adjustments/money';
+import { InputRefusal } from '@/components/governed/describe-refusal';
 import { FieldsDialog } from '@/components/governed/FieldsDialog';
 import { GovernedPager } from '@/components/governed/GovernedPager';
 import { formatMinor, toIso, toMinorUnits } from '@/components/governed/values';
@@ -10,6 +12,15 @@ import { ReceiptCard } from './ReceiptCard';
 const KEY = ['alumni-policy', 'cost-owner'] as const;
 const PURPOSES = ['NEWSLETTER', 'EVENT_REMINDER', 'EMERGENCY', 'FUNDRAISING'].map((v) => ({ value: v, label: v }));
 const CHANNELS = ['SMS', 'WHATSAPP'].map((v) => ({ value: v, label: v }));
+const CURRENCIES = LEDGER_CURRENCIES.map((v) => ({ value: v, label: v }));
+
+/** What a request or decision is about, as the approver reads it. */
+function terms({ values }: PolicyReceipt): string {
+  const { amountMinor, currency, budgetReference, expiresAt } = values;
+  if (typeof amountMinor !== 'string') return '';
+  const expiry = typeof expiresAt === 'string' ? `expires ${new Date(expiresAt).toLocaleString()}` : 'no expiry';
+  return `${formatMinor(amountMinor, String(currency))}, budget ${String(budgetReference)}, ${expiry}`;
+}
 
 /** Decisions of one purpose and channel form one versioned stream. */
 const stream = (rows: PolicyReceipt[], row: PolicyReceipt) =>
@@ -32,13 +43,12 @@ export function CostOwnerTab({ mayRequest }: { mayRequest: boolean }) {
           const version = latestVersion(decisions);
           const approved = row.operation === 'COST_APPROVE';
           const pending = row.operation === 'COST_REQUEST' && !decisions.some((r) => r.values.requestId === row.id);
-          const { purpose, channel, amountMinor, currency } = row.values;
-          const amount = typeof amountMinor === 'string' ? formatMinor(amountMinor, String(currency)) : '';
+          const { purpose, channel } = row.values;
           return (
             <ReceiptCard
               row={row}
               title={`${row.operation.replace('COST_', '').toLowerCase()}: ${String(purpose)} by ${String(channel)}`}
-              detail={amount}
+              detail={terms(row)}
               actions={pending ? (
                 <Button onClick={() => setDecision({ row, expectedVersion: version, kind: 'approve' })}>Approve</Button>
               ) : approved && row.version === version ? (
@@ -56,18 +66,20 @@ export function CostOwnerTab({ mayRequest }: { mayRequest: boolean }) {
             { name: 'purpose', label: 'Purpose', type: 'select', options: PURPOSES },
             { name: 'channel', label: 'Channel', type: 'select', options: CHANNELS },
             { name: 'budgetReference', label: 'Budget reference' },
-            { name: 'currency', label: 'Currency (ISO 4217)' },
+            { name: 'currency', label: 'Currency (ISO 4217)', type: 'select', options: CURRENCIES },
             { name: 'amount', label: 'Amount' },
             { name: 'expiresAt', label: 'Expires', type: 'datetime', optional: true },
             ...EVIDENCE_FIELDS,
           ]}
           onSubmit={(v, intentId) => {
-            const currency = v.currency.trim().toUpperCase();
-            const amountMinor = toMinorUnits(v.amount, currency);
-            // The server's own validation answers an amount this cannot convert.
+            const amountMinor = toMinorUnits(v.amount, v.currency);
+            if (amountMinor === null) {
+              return Promise.reject(new InputRefusal('Check the amount',
+                `Enter an amount above zero with no more decimal places than ${v.currency} has.`));
+            }
             return backendApi.post(COST_PATH, {
               ...evidence(v, intentId), purpose: v.purpose, channel: v.channel,
-              budgetReference: v.budgetReference, currency, amountMinor: amountMinor ?? v.amount,
+              budgetReference: v.budgetReference, currency: v.currency, amountMinor,
               expiresAt: toIso(v.expiresAt),
             });
           }}

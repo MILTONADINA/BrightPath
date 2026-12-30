@@ -1,7 +1,16 @@
 import { errorCode } from '@/lib/api/comm-safety';
 
+/** The screen's own refusal of a value it will not send. */
+export class InputRefusal extends Error {
+  constructor(public readonly title: string, message: string) {
+    super(message);
+    this.name = 'InputRefusal';
+  }
+}
+
 /** Turns a typed refusal into text; the server's code decides, never a role. */
 export function describeRefusal(error: unknown): { title: string; text: string } {
+  if (error instanceof InputRefusal) return { title: error.title, text: error.message };
   const code = errorCode(error);
   const status = (error as { response?: { status?: number } } | null)?.response?.status;
   const suffix = code ? ` (${code})` : '';

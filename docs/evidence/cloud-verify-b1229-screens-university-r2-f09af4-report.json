@@ -1,0 +1,49 @@
+{
+  "verdict": "ACCEPT",
+  "head": "f09af4d25e7fd2c4684c6ae7f0466b7815995838",
+  "verdict_scope": "ACCEPT covers the partial repair as claimed: two stale spec paragraphs corrected and the builder report appended. It does not prove or close J071, J072 or J073. The high finding stays open. The brief says a partial repair is judged on what it claims; the earlier FIX verdict held that no unbuilt criterion could be accepted, and this report follows the brief.",
+  "criteria": [
+    "HIGH (J071 to J073 not built): NOT CLOSED, and the repair does not claim it. docs/evidence/cloud-screens-university-report.json, repair.findings[0]. Bar points: none holds for any of the three.",
+    "MEDIUM (feature 88 OQ-SCREENS-88-1 stale): CLOSED. features/feature-88-tertiary-registration.md:400. The six registration ids are at lines 894-899 of the grant table at a43d35e025, and TERTIARY_DRAFT_DELEGATE is at lines 658 and 893, as the paragraph says. None of the six is in backend/src/auth/role-grants/school-capability.catalogue.ts.",
+    "MEDIUM (feature 90 OQ-SCREENS-90-1 stale): CLOSED. features/feature-90-transcript-gpa.md:403. transcript.issue, transcript.prepare and transcript.request.read are at lines 862-864 of the same table with the stated factor and duty pair; the catalogue has none; a search of backend/src, supabase/functions and supabase/migrations found no product writer of transcript_requests.",
+    "Claim, routes are role-label gated: HOLDS. tertiary-registration-submit.controller.ts:42,47; tertiary-registration.controller.ts:50; tertiary-registration-seat.controller.ts:51,82; tertiary-registration-transition.controller.ts:51,83,114; transcript-issuance.controller.ts:29; transcript-label.controller.ts:37; transcript-disclosure.controller.ts:43,58. None declares @AdmitsSchoolGrant, the FR-072c grant door in roles.guard.ts:135, and RolesGuard's role rows come from user_roles (request-authorization-snapshot.helper.ts:254).",
+    "Claim, shared reader, catalogue and issue route are on the merged dev: HOLDS. school-capability.catalogue.ts; school-capability-grants.controller.ts:34; app.module.ts:244.",
+    "Claim, no BP-* operation id: HOLDS. backend/release-catalogue-unmapped.baseline:2237 and 2837, 2839-2841, 2843-2845. The cited range 2837-2845 also spans two routes outside this piece (2838, 2842).",
+    "Claim, portal state: HOLDS. apps/portal/src/pages/tertiary/CourseRegistration.tsx:236-245 (disabled, Coming soon); apps/portal/src/lib/api/tertiary.ts:201, 228 and 245 call operations backend/openapi.json does not publish; tertiary.ts:247 returns an empty transcript on failure; no page caller of useTranscript was found.",
+    "Claim, text only and merge clean: HOLDS. git diff --stat 551def0f0a f09af4d25e shows the builder report and the two feature files; 505683f5dc differs from its dev parent in those same three files only.",
+    "Claim, the stop: HOLDS. Closing J071 to J073 needs stored-grant holders admitted to existing routes, which the rules forbid a repair to do (no new holder, role or route), and J073 also needs routes that do not exist.",
+    "Tenant and school boundaries, permission and sign-in checks: no code, migration, guard, route, catalogue, baseline or profile differs from dev 551def0f0a, so nothing is weaker than on that dev.",
+    "Admitting cases with access_grants only: NONE EXIST. No test was written and no admission is claimed.",
+    "Line citations into the two specs: HOLD. The inserted paragraphs start after line 395, and the catalogue's 88: citations are all at or below line 90, so no cited line moved."
+  ],
+  "findings": [
+    {
+      "severity": "high",
+      "status": "open, carried from the verdict on 78f99b22f6; not introduced by this repair",
+      "title": "J071 (create a course registration), J072 (change a course registration) and J073 (university transcript) are not built"
+    }
+  ],
+  "follow_ups": [
+    "Join: origin/dev is 9552fc3fe6, past the merged 551def0f0a, with product code and a J078 paragraph in feature 90. A trial merge (git merge-tree) is clean. That paragraph agrees with OQ-SCREENS-90-1 on the three ids and the missing catalogue entries. No registration or transcript id from this piece is in dev's role-grants folder, and the cited routes have no grant door there.",
+    "Repair QUESTION 4: the catalogue-row ruling (ledger BM-242, added to the rules file at 2026-12-29 19:17 CST, after this head at 00:17 UTC on 2026-12-30) says how a next round may add a disabled row. It does not by itself admit a holder.",
+    "The older sections of the builder report still say the shared reader is not on dev and that no registration or transcript capability is listed. The repair note says its own section wins, so this is not a finding.",
+    "A grant-only admitting case for these routes waits for staff admission on dev and for the route bindings.",
+    "Outside this piece: TERTIARY_OFFERING_CREATE has second-factor condition NONE in backend/src/auth/role-grants/school-capability.catalogue.ts:38 and REQUIRED at line 652 of the grant table at a43d35e025. The catalogue says it is generated from that table. Someone should confirm which is intended.",
+    "Outside this piece: apps/portal/src/lib/api/tertiary.ts:247 (INV-TRUTH-001), already reported by the builder."
+  ],
+  "checks": {
+    "spec_tests": "None run: the briefs name none and the repair added none.",
+    "type_check": "None run: no package changed.",
+    "unbounded_queries": "PASS: 8509 backend files, 1749 findMany calls, zero unbounded",
+    "god_files": "PASS: 8326 source files scanned with four per-tree floors",
+    "gate_36": "selftest and check exit 0; check last line: PASS: 673 Flutter test files — 0 orphans",
+    "gate_43": "selftest PASS: 29 selftest cases; check exit 0, 0 RPC / 0 table / 0 column unapplied, PASS",
+    "gate_44": "both selftests PASS (32 and 34 cases); both checks exit 0, PASS"
+  },
+  "not_done": [
+    "J071, J072, J073: screens, route bindings, BP-* operation ids, the transcript request route and the university transcript read. Bar points: none holds.",
+    "No jest or vitest folder run: the repair changes no code or test, and this branch adds only this report.",
+    "origin/dev not merged, as the brief says.",
+    "The roadmap entries for J071 to J073 are not in the repository, so the mapping of items to routes rests on the briefs and features 88 and 90."
+  ]
+}

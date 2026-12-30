@@ -1,0 +1,65 @@
+{
+  "verdict": "FIX",
+  "head": "45d3a3bc17",
+  "scope": "git diff origin/dev...HEAD (merge base f3bef3c2b7; origin/dev at f673a99282). The only product change is backend/src/tenancy-lifecycle/commercial-offer.controller.ts.",
+  "answers": {
+    "1": "Nobody is admitted today, so no present cross-tenant or cross-school access was found. But these routes no longer require a stored platform-operator grant. saas.catalog.* is not in TENANCY_LIFECYCLE_LIST_A (backend/src/auth/role-grants/role-grant-module-adapters.ts:24), so admission is the signed operator roster plus a live tenantless profile (backend/src/auth/role-grants/authority-source.operator.helper.ts:61-64), and access_grants is not read. The roster is bound to NoOperatorRoster (backend/src/auth/role-grants/role-grants.module.ts:46), so every caller is refused, a grant-only operator included. See F2. Account, session and tenant liveness remain in SupabaseStrategy.",
+    "2": "No money path is changed. Price and tax stay validated decimal strings stored as Prisma.Decimal (backend/src/tenancy-lifecycle/commercial-offer.service.ts, createDraft; dto/commercial-offer.dto.ts).",
+    "3": "No. Approval still refuses the author and updates only a draft row not authored by the actor (commercial-offer.service.ts:122 and :129). Writes still call authority.assert, which needs a step-up (commercial-offer.controller.ts:90 and :111).",
+    "4": "No secret and no stand-in was added. A check was weakened: the RolesGuard door was removed (F2) and two refusal tests were loosened (F3, F4)."
+  },
+  "findings": [
+    {
+      "id": "F1",
+      "severity": "HIGH",
+      "title": "INV-AUTHZ-350 closed list not updated: the three commercial-offer routes are now under /platform/ with no RolesGuard and no listed admission, so two closure assertions cannot hold at this head (found by reading; spec not run)",
+      "where": [
+        "backend/src/tenancy-lifecycle/commercial-offer.controller.ts:48",
+        "backend/src/auth/platform-operator-authority.routes.spec-helper.ts:38",
+        "backend/src/auth/platform-operator-authority.routes.spec-helper.ts:114-115",
+        "backend/src/auth/platform-operator-authority.INV-AUTHZ-350.spec.ts:67-85",
+        "backend/src/auth/platform-routes-outside-roles-guard.spec-helper.ts (no commercial-offers entry)"
+      ]
+    },
+    {
+      "id": "F2",
+      "severity": "MEDIUM",
+      "title": "Removing RolesGuard drops the live, unrevoked platform-operator grant condition on these routes; once a roster source is bound, the roster alone admits. The controller comment and the commit title say a stored PLATFORM grant is read and reaches the routes; neither is so. Sibling operator routes (restriction, suspension) keep RolesGuard",
+      "where": [
+        "backend/src/tenancy-lifecycle/commercial-offer.controller.ts:45-48",
+        "backend/src/auth/role-grants/role-grant-module-adapters.ts:191",
+        "backend/src/auth/role-grants/role-grants.module.ts:46"
+      ]
+    },
+    {
+      "id": "F3",
+      "severity": "MEDIUM",
+      "title": "No admitting case, and the refusal cases cannot tell a grant decision from a missing source: the test module provides no AuthoritySourceResolver, so the adapter answers false for every subject, and asserting holdsOnPlatform was not called proves nothing about a grant read",
+      "where": [
+        "backend/src/tenancy-lifecycle/commercial-offer.BP-SAAS-CATALOG-001.refusal.spec.ts:17-18",
+        "backend/src/tenancy-lifecycle/commercial-offer.BP-SAAS-CATALOG-001.refusal.spec.ts:143",
+        "backend/src/tenancy-lifecycle/commercial-offer.BP-SAAS-CATALOG-001.refusal.spec.ts:228-241"
+      ]
+    },
+    {
+      "id": "F4",
+      "severity": "LOW",
+      "title": "Exact error envelope replaced by objectContaining and the assertion that the body does not name saas.catalog was removed; any signed-in tenant user now receives the capability id in the refusal",
+      "where": ["backend/src/tenancy-lifecycle/commercial-offer.BP-SAAS-CATALOG-001.refusal.spec.ts:236"]
+    },
+    {
+      "id": "F5",
+      "severity": "LOW",
+      "title": "The branch build report says built: [] and records neither this change nor its changed assertions",
+      "where": ["docs/evidence/cloud-reports/b1229-b2-first-school-activation-report.json"]
+    }
+  ],
+  "tests_run": [
+    "pnpm --filter backend exec jest src/tenancy-lifecycle/commercial-offer.BP-SAAS-CATALOG-001.refusal.spec.ts --maxWorkers=2 -> Test Suites: 1 passed, 1 total; Tests: 4 passed, 4 total"
+  ],
+  "not_done": [
+    "platform-operator-authority.INV-AUTHZ-350.spec.ts and INV-AUTHZ-353 were not run (not the branch's own tests); F1 comes from reading them.",
+    "academic-publication-policy.p1-58.repo-contract.test.ts was read but not run: it is identical to origin/dev and appears in the diff only through the multiple merge bases (the default jest testMatch did not select it).",
+    "The second merge base (598cb9de0c) view was not reviewed file by file; the two-dot diff against origin/dev shows no other product change from this branch."
+  ]
+}

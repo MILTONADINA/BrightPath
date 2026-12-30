@@ -16,10 +16,14 @@ import { catalogueDigest } from './release-catalogue.tokens';
 
 /** Pinned id -> binding map: renaming or re-pointing an id must fail here. */
 const PINNED: Record<string, string> = {
+  'publication.grade.awaiting.read':
+    'GET /api/v1/academic-publication/grades/awaiting-publication',
   'publication.policy.current.read':
     'GET /api/v1/academic-publication/policy/current',
   'identity.self.roles.read': 'GET /api/v1/auth/roles',
   'identity.self.password_status.read': 'GET /api/v1/users/me/password-status',
+  'identity.self.profile.read': 'GET /api/v1/users/me/profile',
+  'identity.self.capabilities.read': 'GET /api/v1/me/capabilities',
   'platform.tenant.restrict':
     'POST /api/v1/platform/tenants/:tenantId/restrictions',
   'platform.tenant.restriction_lift':
@@ -188,7 +192,19 @@ const PINNED: Record<string, string> = {
     'POST /api/v1/identity/users/:userId/recovery-link',
   'access.role_grant.issue': 'POST /api/v1/access/role-grants',
   'access.role_grant.revoke': 'POST /api/v1/access/role-grants/:id/revocations',
+  // The two mounted draft routes of the staff permission authority sources
+  // (feature 30 FR-062), listed and not enabled.
+  'profile.locale.evidence_submit':
+    'POST /api/v1/profile/locales/:locale/evidence-submissions',
+  'release.manifest.draft': 'POST /api/v1/control/manifest-drafts',
   // Feature 30 approver naming, listed and on no release list.
+  'progression.policy.version.draft':
+    'POST /api/v1/progression/policy-versions',
+  'progression.policy.version.approve':
+    'POST /api/v1/progression/policy-versions/:id/approve',
+  'progression.policy.versions.list': 'GET /api/v1/progression/policy-versions',
+  'progression.policy.version.read':
+    'GET /api/v1/progression/policy-versions/:id',
   'access.named_approver.read':
     'GET /api/v1/access/schools/:organizationId/approvers',
   'access.named_approver.issue':
@@ -226,6 +242,11 @@ const PINNED: Record<string, string> = {
     'POST /api/v1/academic/assignments/:assignmentKey/supersede',
   'academic.assignment.end':
     'POST /api/v1/academic/assignments/:assignmentKey/end',
+  // The read of who may be assigned, under the assignment requirement.
+  // Ledger BM-147. Review file: merge-receipts/verifier-assign-holder-0ad48d5fce.json.
+  // supervisor ruling 2026-12-23, owner confirms before main
+  'timetable.assignable_teacher.list':
+    'GET /api/v1/timetables/assign-teacher/candidates',
   'enrolment.prerequisite-policy.draft':
     'POST /api/v1/enrolment-prerequisite-policies',
   'enrolment.prerequisite-policy.publish':
@@ -288,6 +309,11 @@ const PINNED: Record<string, string> = {
   // FR-012 adds one immutable effect binding; it is not release admission.
   'asset.stock.lot.quarantine_expired':
     'POST /api/v1/assets/stores/lots/quarantine-expired',
+  // The grant-only teacher's by-id assessment read adds one immutable binding;
+  // it is not release admission.
+  'assessments.assessment.read': 'GET /api/v1/assessments/:id',
+  // Feature 30 FR-052: the operator's named-tenant claims read; listed only.
+  'profile.claims.tenant_read': 'GET /api/v1/profile/claims/tenants/:tenantId',
   // Wave a1: governed school records (feature 62) and learner records (feature 03).
   'staffing.department_membership.version.draft':
     'POST /api/v1/staffing/schools/:organizationId/department-memberships/versions',
@@ -364,6 +390,13 @@ const PINNED: Record<string, string> = {
     'POST /api/v1/alumni/international/wire-prerequisites',
   'alumni.wire_prerequisite.publish':
     'POST /api/v1/alumni/international/wire-prerequisites/:id/publish',
+  // Hire an existing member (BM-070, PENDING REGISTRATION): listed, not admitted.
+  // Ledger BM-070. Review file: merge-receipts/verifier-projection-follow-ups-645b28868a.json
+  // supervisor ruling 2026-12-23, owner confirms before main
+  'employment.existing_member.candidates.read':
+    'GET /api/v1/schools/:organizationId/staff-candidates',
+  'employment.existing_member.hire':
+    'POST /api/v1/schools/:organizationId/staff-records',
 };
 
 describe('FR-007 closed, versioned operation catalogue', () => {

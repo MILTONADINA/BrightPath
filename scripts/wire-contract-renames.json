@@ -1,0 +1,13 @@
+[
+  {
+    "model": "progression_policy_intents",
+    "column": "answered_effective_to",
+    "published_as": "effective_to",
+    "handlers": ["ProgressionPoliciesController.draft", "ProgressionPoliciesController.approve"],
+    "dto": "ProgressionPolicyViewDto",
+    "also_published_by": ["progression_policy_versions.effective_to"],
+    "reason": "Replay storage of the end date a policy intent first answered; a replay returns it as effective_to. supervisor ruling 2026-12-23, owner confirms before main",
+    "ledger": "Ledger BM-201",
+    "review_file": "merge-receipts/verifier-wire-contract-rename.json"
+  }
+]

@@ -1,0 +1,133 @@
+{
+  "verdict": "PARTIAL",
+  "why_partial": "The three acceptance criteria pass. Bar points 4 and 6 are not proven. Three census specs stay red until the join updates pinned counts and a committed matrix, and the Dart SDK and wire inventory were not regenerated.",
+  "base": "dev b8d7ce5c5b (merge of pull request 1105). dev had moved to 598cb9de0c by the end and was not merged (verdict-first rule).",
+  "branch": "feature/cloud-b1229-grade-first-publish",
+  "roadmap": "items 127 and 128; the brief names J053/J054. In the repository J052 is publish, J053 correct, J054 withdraw. This piece changes the way to the first publication (J052).",
+  "spec_map": [
+    {
+      "criterion": "BP-GRADE-PUBLICATION-LIST-AC-001 a grant-only publisher reads the approved, unpublished versions of their school",
+      "clause": "feature-01 FR-022",
+      "test": "backend/src/academic-publication/fr-022.awaiting-publication.route.spec.ts (3 cases; real module controllers and guard, stored grant only, selection SQL run in PGlite; hydration is an in-memory fake; SupabaseGuard stubbed)",
+      "red": "Expected: 200 Received: 404 / Tests: 3 failed, 3 total",
+      "green": "3 of 3 pass",
+      "code": "backend/src/academic-publication/grade-awaiting-publication.service.ts; academic-publication-awaiting.controller.ts"
+    },
+    {
+      "criterion": "FR-022-AC-002 and AC-003 publish from the routed screen with no typed id; failed, paused, empty, release-unavailable and not-admitted states",
+      "clause": "feature-01 FR-022 and Screen Requirements, Awaiting publication",
+      "test": "apps/portal/src/tests/routes/FR-022.awaiting-publication-route.test.tsx (7 cases)",
+      "red": "Tests 6 failed | 1 passed (7). The one that passed is the not-admitted case: a negative passes without the feature. It was then strengthened to open the screen and wait for the projection.",
+      "green": "Tests 7 passed (7)",
+      "code": "apps/portal/src/components/grades/lifecycle-publication/AwaitingPublicationPanel.tsx; apps/portal/src/pages/grades/GradesManager.tsx"
+    }
+  ],
+  "six_points": {
+    "1_real_route_or_routed_screen": "holds: HTTP test on the route; the portal test uses the /grades/manager route element",
+    "2_stored_holder_real_wiring": "holds with limits: the test mounts the module controllers without the app global guards; real SchoolCapabilityGuard and admitAcademicOperation over an access_grants row and no user_roles row; Prisma is an in-memory fake; SupabaseGuard stubbed",
+    "3_bp_ids_from_me_capabilities": "the tab asks BP-GRADE-PUBLISH-001; the portal test answers /me/capabilities with the capability stand-in, the real emitter was not run",
+    "4_record_written_by_product_routes": "not proven: the test seeds the grant",
+    "5_way_in": "existing Grades Manager menu entry (bound to BP-GRADE-PUBLISH-001 in navOperationBindings) and the new Awaiting publication tab; the menu entry was not re-tested",
+    "6_record_producible_on_chain": "not proven: an APPROVED version comes from the existing draft, submit and decision routes; this piece did not drive them"
+  },
+  "design_choices": [
+    "A new read, not the review queue: the queue needs BP-GRADE-APPROVE-001, takes one assessment and mixes states.",
+    "School-wide, not per assessment: the Assessments tab lists older assessment records only, so a per-assessment list would not reach defined assessments.",
+    "Newest version first, then state APPROVED: an old approval of a published or withdrawn chain never reappears.",
+    "The History tab keeps its typed Learner id box. A typed id there still reaches Publish (the J052 cases drive it); it is kept because in a release-restricted runtime the new read is refused, so it is the only working route there, and it is the only way to a withdrawn grade. Its hint no longer says to type an id for approved versions.",
+    "New pending requirement BP-GRADE-PUBLICATION-LIST-001 (criterion BP-GRADE-PUBLICATION-LIST-AC-001), ledger BM-242, catalogue operation publication.grade.awaiting.read, on no release list."
+  ],
+  "owner_questions": [
+    {
+      "question": "FR-009 says no list may expose an unpublished value. May a holder of BP-GRADE-PUBLISH-001 alone read the values of approved, unpublished grades in this list? They cannot read history.",
+      "default_taken": "PROVISIONAL: yes, with the value, because the publish confirmation shows it and the publish response returns it. The route is off in a release-restricted runtime."
+    },
+    {
+      "question": "Rows name the learner by id, as the published list does. Should the publisher see learner names?",
+      "default_taken": "PROVISIONAL: no names; no new learner data is disclosed. Until then rows of one assessment are told apart only by id."
+    }
+  ],
+  "changed_assertions": [
+    {
+      "file": "backend/src/release-catalogue/release-catalogue-fr-007.spec.ts",
+      "old": "PINNED id -> binding map without publication.grade.awaiting.read",
+      "new": "one added line for that id; no existing line changed"
+    },
+    {
+      "file": "backend/src/release-catalogue/release-list-cites-registered-rows.repo-contract.test.ts",
+      "old": "PENDING_REGISTRATION without this operation",
+      "new": "one added row, as the BM-242 ruling requires; the verifier report file is still to be named in its comment"
+    },
+    {
+      "file": "backend/src/common/separation-of-duty.census.spec.ts",
+      "old": "SINGLE_ACTOR_ENTRIES without publication.grade.awaiting.read",
+      "new": "one added id"
+    },
+    {
+      "file": "backend/src/common/tenancy/G3.3.first-half-operations.spec.ts",
+      "old": "SCHOOL rows without publication.grade.awaiting.read",
+      "new": "one added id, as the file header says to do"
+    }
+  ],
+  "deviations": [
+    "backend/openapi.json and backend/operation-catalogue.json were regenerated with the pinned generators, against the rules' 'no generated file'. Without the catalogue the backend build fails ('built route ... is not in the catalogue'), and the portal may only call a published path. They are alone in commit c26d31518a so the join can drop or redo them.",
+    "Some commands chained several steps.",
+    "A first base run was stopped because files changed under it; base counts come from a separate clean worktree of dev.",
+    "packages/shared/src/api/generated/operations.ts was also regenerated (own commit): the portal release-call check listed the new call as having no generated operation."
+  ],
+  "commits": [
+    "e722b5fc7e spec",
+    "5f49d8366a backend read",
+    "c26d31518a generated openapi.json and operation catalogue",
+    "4b268510f4 portal",
+    "013b63a567 portal test",
+    "1d74edbf17 first report",
+    "then: shared projection, census rows, this report update"
+  ],
+  "migrations": [],
+  "checks": {
+    "backend_tsc": "exit 0",
+    "portal_typecheck": "portal typecheck: 0 errors (baseline 0) PASS",
+    "portal_lint": "lint:ci clean",
+    "backend_folders": "head: Tests: 2 failed, 2076 passed, 2078 total. base: 2 failed, 2073 passed, 2075 total (1707 in the touched folders plus 368 in common/validation). Same two reds: role-grant-rebinding DenyAll inventory and openapi-projected-response.",
+    "repo_contract": "head: 24 suites, 273 passed. base: 1 failed, 271 passed, 272 total; the failing base test was not identified.",
+    "portal_folders": "head: 599 passed (121 files); base: 592 passed (120 files)",
+    "openapi_freshness": "PASS",
+    "operation_catalogue_check": "count=3376 check, exit 0",
+    "gate_36": "PASS: 673 Flutter test files, 0 orphans",
+    "gate_43": "PASS",
+    "gate_44": "PASS (both scripts)",
+    "unbounded_queries": "PASS: 8611 backend files, 1780 findMany calls, zero unbounded",
+    "god_files": "PASS: 8344 source files scanned with four per-tree floors",
+    "gate_72": "FAIL, output identical to base (platform pricing tables), last line: NEW FR-014 MISSING_TENANT_WITHOUT_CLOSED_CLASS platform_trial_term_versions",
+    "check_migration_rls": "FAIL, output identical to base (same six platform pricing tables)",
+    "restore_note_dependencies": "PASS: 292 notes, 0 problems",
+    "release_catalogue": "FAIL as on base: failures=6 unmapped_new=6 (platform pricing routes); entries 219 to 220",
+    "wire_contract": "FAIL: committed scripts/wire-contract-inventory.json is stale (this piece). Base also fails: inventoryFloor 488 below 489, platform_school_offers.amount_minor.",
+    "shared_projection": "PASS after regeneration",
+    "portal_release_calls": "NOT-ENABLED /grades/manager GradesManager AcademicPublicationAwaitingController_list (expected: on no release list); inventory CURRENT; exit 1 with findings=5126, not compared with base",
+    "other_backend_readers": "55 specs outside the touched folders that read the catalogue or the operations: first head run 8 failed, 2140 passed (5 suites, all from this piece; the four G5.5, G1.6 and G3.3 suites and the production-mode census; base of those: 281 passed). G1.6 and G3.3 rows were then added (231 passed). Still red from this piece: G5.5 census and G3.3 catalogue-scope census (pins), production-mode admission census (committed matrix). With the two pins files changed as in join_steps, then put back, G5.5 and G3.3 scope passed.",
+    "portal_other_readers": "3 specs outside the run folders that name GradesManager or grades/manager: 18 passed",
+    "feature_spec_check": "features/check_specs.py: exit 1 on head and base, output identical",
+    "gate_36_43_44_and_subgates": "rerun on the final code head: all PASS, same counts"
+  },
+  "join_steps": [
+    "bash packages/dart-sdk/tool/regenerate_contract_apis.sh --write",
+    "bash scripts/mobile-dart-sdk.sh --write",
+    "node scripts/check-wire-contract-roundtrip.mjs --write",
+    "Name the verifier report in the PENDING_REGISTRATION comment; the owner registers BP-GRADE-PUBLICATION-LIST-001 before main.",
+    "backend/src/common/guards/release-operation-disabled.census.G5.5.pins.json: compiledBindings 3284 to 3285, typedCatalogueBindings 212 to 213",
+    "backend/src/common/tenancy/G3.3.catalogue-scope-census.pins.json: cataloguedTenantRoutes 147 to 148, SchoolCapabilityGuard 42 to 43",
+    "Regenerate the production-mode census matrix: jest src/release-authority/production-mode-admission-census.spec.ts --maxWorkers=3 --updateSnapshot (review the one added row, publication.grade.awaiting.read)"
+  ],
+  "owner_must_add": [
+    "register row BP-GRADE-PUBLICATION-LIST-001"
+  ],
+  "not_done": [
+    "Six-point bar 4 and 6 (grant issued through product routes; approved version produced through product routes).",
+    "Dart SDK freshness not run; a new operation is expected to make it stale.",
+    "Playwright journey and whole-repository suites not run.",
+    "The typed-id route to Publish (History tab) still exists.",
+    "Full-chain grant-only admitting case: waits for staff admission on dev."
+  ]
+}

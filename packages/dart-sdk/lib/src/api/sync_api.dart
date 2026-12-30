@@ -1390,6 +1390,7 @@ class SyncApi {
   /// * [id]
   /// * [xSyncUserID] - Original durable-queue owner. When supplied, it must match the authenticated JWT subject.
   /// * [xTenantID] - Original durable-queue tenant. When supplied, it must match the authenticated JWT tenant.
+  /// * [baseUpdatedAt] - Server updated_at the delete was authored against (FR-032). Required to delete an existing record.
   /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
   /// * [headers] - Can be used to add additional headers to the request
   /// * [extras] - Can be used to add flags to the request
@@ -1404,6 +1405,7 @@ class SyncApi {
     required String id,
     String? xSyncUserID,
     String? xTenantID,
+    DateTime? baseUpdatedAt,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -1440,9 +1442,16 @@ class SyncApi {
       validateStatus: validateStatus,
     );
 
+    final _queryParameters = <String, dynamic>{
+      if (baseUpdatedAt != null)
+        r'_base_updated_at': encodeQueryParameter(
+            _serializers, baseUpdatedAt, const FullType(DateTime)),
+    };
+
     final _response = await _dio.request<Object>(
       _path,
       options: _options,
+      queryParameters: _queryParameters,
       cancelToken: cancelToken,
       onSendProgress: onSendProgress,
       onReceiveProgress: onReceiveProgress,

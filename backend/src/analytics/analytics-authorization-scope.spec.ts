@@ -10,6 +10,7 @@ import { getScopedNetworkAnalytics } from './network-analytics-scope.helper';
 import { StatsTenantAnalyticsService } from './stats-tenant-analytics.service';
 import { DASHBOARD_STATS_ROLES } from './dashboard-stats-roles';
 import { AnalyticsPlatformMetricsController } from './analytics-platform-metrics.controller';
+import { staffedAt } from '../teacher/teaching-assignee.spec-helper';
 
 const SCHOOL_A = '00000000-0000-4000-8000-00000000000a';
 const SCHOOL_B = '00000000-0000-4000-8000-00000000000b';
@@ -50,6 +51,7 @@ describe('analytics same-row organization authorization', () => {
       },
       grades: { count: jest.fn().mockResolvedValue(0) },
     };
+    staffedAt(prisma, SCHOOL_A, SCHOOL_B);
     const caller = context([
       { role: 'admin', organization_id: SCHOOL_A },
       { role: 'teacher', organization_id: SCHOOL_B },
@@ -81,6 +83,7 @@ describe('analytics same-row organization authorization', () => {
         }),
       },
     };
+    staffedAt(prisma, SCHOOL_A, SCHOOL_B);
 
     await expect(
       assertAnalyticsStudentAccess(
@@ -109,6 +112,7 @@ describe('analytics same-row organization authorization', () => {
       staff: { findFirst: jest.fn().mockResolvedValue(null) },
       class_subjects: { findFirst: jest.fn().mockResolvedValue(null) },
     };
+    staffedAt(prisma, SCHOOL_A, SCHOOL_B);
 
     await expect(
       assertAnalyticsStudentAccess(
@@ -133,6 +137,7 @@ describe('analytics same-row organization authorization', () => {
         findFirst: jest.fn().mockResolvedValue({ id: 'assignment-a' }),
       },
     };
+    staffedAt(prisma, SCHOOL_A, SCHOOL_B);
 
     await expect(
       assertAnalyticsClassSectionAccess(
@@ -147,6 +152,7 @@ describe('analytics same-row organization authorization', () => {
     const prisma = {
       organizations: { findFirst: jest.fn() },
     };
+    staffedAt(prisma, SCHOOL_A, SCHOOL_B);
 
     await expect(
       getScopedNetworkAnalytics(
@@ -177,6 +183,7 @@ describe('analytics same-row organization authorization', () => {
       schools: { count: jest.fn().mockResolvedValue(2) },
       students: { count: jest.fn().mockResolvedValue(20) },
     };
+    staffedAt(prisma, SCHOOL_A, SCHOOL_B);
 
     await expect(
       getScopedNetworkAnalytics(

@@ -18,7 +18,16 @@ import ExportsPage from '@/pages/finance/adjustments/ExportsPage';
 import AidDisabledPage from '@/pages/finance/adjustments/AidDisabledPage';
 import PaymentPlansDisabledPage from '@/pages/finance/adjustments/PaymentPlansDisabledPage';
 import CollectionDisabledPage from '@/pages/finance/adjustments/CollectionDisabledPage';
-import { IDS, correction, exportRecord, failure, report, settlement } from './fr-007-fixtures';
+import { fetchStudentsForStatements } from '@/lib/api/financial/statement-students';
+import {
+  IDS,
+  correction,
+  exportRecord,
+  failure,
+  report,
+  settlement,
+  statementStudents,
+} from './fr-007-fixtures';
 
 expect.extend(toHaveNoViolations);
 
@@ -31,6 +40,13 @@ vi.mock('@/lib/api/financial/finance-adjustments/client', () => ({
   generateExport: vi.fn(),
   getExportSnapshot: vi.fn(),
   revokeExport: vi.fn(),
+}));
+
+vi.mock('@/lib/api/financial/statement-students', () => ({
+  fetchStudentsForStatements: vi.fn(),
+}));
+vi.mock('@/contexts/AuthContext', () => ({
+  useAuth: () => ({ getCurrentOrganizationId: () => '99999999-9999-4999-8999-999999999999' }),
 }));
 
 const api = vi.mocked(client);
@@ -63,14 +79,14 @@ async function fillSettlement(user: ReturnType<typeof userEvent.setup>) {
   await user.type(screen.getByLabelText(/^Date received/), '2026-11-10');
   await user.selectOptions(screen.getByLabelText(/^Currency/), 'KES');
   await user.type(screen.getByLabelText(/^Amount received/), '1500');
-  await user.type(screen.getByLabelText(/^Payer ID/), IDS.payer);
-  await user.type(screen.getByLabelText(/^Learner ID/), IDS.student);
+  await user.type(screen.getByLabelText(/^Payer name/), 'Amina Otieno');
+  await user.selectOptions(await screen.findByLabelText(/^Learner/), IDS.student);
   await user.type(screen.getByLabelText(/^Custody evidence reference/), 'CASHBOOK-12');
-  await user.type(screen.getByLabelText(/^Custody holder ID/), IDS.holder);
 }
 
 beforeEach(() => {
   vi.clearAllMocks();
+  vi.mocked(fetchStudentsForStatements).mockResolvedValue(statementStudents);
   setOnline(true);
 });
 

@@ -45,8 +45,7 @@ export class MessagesSendService {
       tenantId,
     };
 
-    // Looked up before the membership check: a stored intent is answered even
-    // after the sender left. R70-02: keyed on clientMessageId, never content.
+    // R70-02: before the membership check, so a stored intent is still answered.
     if (dto.clientMessageId) {
       const existing = await findStoredSend(this.prisma, scope, {
         attachments: {
@@ -109,13 +108,10 @@ export class MessagesSendService {
               reply_to_id: dto.replyToId || null,
               attachments: attachments as Prisma.InputJsonValue,
               // Real idempotency key (also mirrored in attachments). The DB
-              // partial-unique index on (conversation_id, sender_id,
-              // client_message_id) makes the ATOMIC guarantee the lookup above
-              // cannot: of two concurrent offline replays only one row
-              // persists, and the loser hits P2002, caught below.
+              // partial-unique index makes the ATOMIC guarantee: of two
+              // concurrent replays the loser hits P2002, caught below.
               client_message_id: dto.clientMessageId || null,
             },
-            include: { users: true },
           }),
         );
         const msg = sent.inserted;
@@ -174,6 +170,7 @@ export class MessagesSendService {
       suppressed,
       message.id,
       admitted.covered,
+      message.created_at,
     ).catch((e) =>
       this.logger.warn(`Message notification failed (non-fatal): ${e}`),
     );
@@ -189,11 +186,12 @@ export class MessagesSendService {
     suppressedRecipientIds: ReadonlySet<string> = new Set(),
     messageId?: string,
     covered?: ReadonlySet<string>,
+    sentAt?: Date | null,
   ) {
     await notifyConversationRecipients(
       this.prisma,
       pushOnlyTo(this.notificationService, covered),
-      { conversationId, senderId, tenantId, content, messageId },
+      { conversationId, senderId, tenantId, content, messageId, sentAt },
       suppressedRecipientIds,
     );
   }

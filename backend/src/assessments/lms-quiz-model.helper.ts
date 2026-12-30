@@ -75,29 +75,43 @@ export async function resolveQuizAnchor(
   });
 }
 
-/** The leaf school in which the capability is currently granted, or a denial. */
+/** The capability held at that school, or a denial. */
 export async function requireQuizCapability(
   grants: LmsQuizCapabilityGrantPort,
-  tenantId: string,
+  scope: { tenantId: string; organizationId: string },
   userId: string,
   capability: LmsQuizCapability,
   signal = 'quiz_authority_denied',
-): Promise<string> {
-  const organizationId = await grants.grantedOrganizationId(
-    tenantId,
-    userId,
-    capability,
+): Promise<void> {
+  if (await grants.holds(scope, userId, capability)) return;
+  throw quizCapabilityDenied(capability, signal);
+}
+
+/** The one refusal of a quiz capability, said the same for a quiz that is absent. */
+export function quizCapabilityDenied(
+  capability: LmsQuizCapability,
+  signal = 'quiz_authority_denied',
+): DomainException {
+  logger.warn({ signal, capability });
+  return new DomainException(
+    capability === 'lms.quiz.author'
+      ? ErrorCode.QUIZ_AUTHORITY_DENIED
+      : ErrorCode.KEY_ACCESS_DENIED,
+    'Not authorized for this quiz operation',
   );
-  if (!organizationId) {
-    logger.warn({ signal, capability });
-    throw new DomainException(
-      capability === 'lms.quiz.author'
-        ? ErrorCode.QUIZ_AUTHORITY_DENIED
-        : ErrorCode.KEY_ACCESS_DENIED,
-      'Not authorized for this quiz operation',
-    );
-  }
-  return organizationId;
+}
+
+/** The school of a stored quiz of this tenant, or null. */
+export async function quizSchool(
+  prisma: PrismaService,
+  tenantId: string,
+  quizId: string,
+): Promise<string | null> {
+  const quiz = await prisma.lms_quizzes.findFirst({
+    where: { id: quizId, tenant_id: tenantId },
+    select: { organization_id: true },
+  });
+  return quiz?.organization_id ?? null;
 }
 
 /** Current (effective-dated) teaching assignment on the exact class + subject. */

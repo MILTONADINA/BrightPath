@@ -63,6 +63,12 @@ async function buildApp(grants: object): Promise<INestApplication> {
       {
         provide: PrismaService,
         useValue: {
+          // FR-008: the guard asks the school of the assignment named.
+          lms_assignments: {
+            findFirst: jest
+              .fn()
+              .mockResolvedValue({ organization_id: 'school-1' }),
+          },
           lms_capability_profile: {
             findMany: jest.fn().mockResolvedValue([
               {

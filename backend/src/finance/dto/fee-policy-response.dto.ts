@@ -1,4 +1,5 @@
 import { ApiProperty } from '@nestjs/swagger';
+import { IsOptional, IsString, MaxLength } from 'class-validator';
 
 /** One fee policy version as returned by every fee-policy operation (a full row). */
 export class FeePolicyVersionResponseDto {
@@ -46,6 +47,30 @@ export class FeePolicyVersionResponseDto {
   @ApiProperty({ type: String, format: 'date-time' }) updated_at!: string;
 }
 
+/**
+ * B1229-AC6: what the get and list reads return, the version row plus the names
+ * of what it is for. Mutations do not return these.
+ */
+export class FeePolicyVersionReadResponseDto extends FeePolicyVersionResponseDto {
+  @ApiProperty({ type: String, nullable: true, maxLength: 100 })
+  @IsOptional()
+  @IsString()
+  @MaxLength(100)
+  academic_year_name!: string | null;
+
+  @ApiProperty({ type: String, nullable: true, maxLength: 100 })
+  @IsOptional()
+  @IsString()
+  @MaxLength(100)
+  cohort_grade_level_name!: string | null;
+
+  @ApiProperty({ type: String, nullable: true, maxLength: 255 })
+  @IsOptional()
+  @IsString()
+  @MaxLength(255)
+  school_name!: string | null;
+}
+
 export class FeePolicyPageMetaResponseDto {
   @ApiProperty({ minimum: 0 }) total!: number;
   @ApiProperty({ minimum: 1, maximum: 100 }) limit!: number;
@@ -54,8 +79,8 @@ export class FeePolicyPageMetaResponseDto {
 }
 
 export class FeePolicyPageResponseDto {
-  @ApiProperty({ type: [FeePolicyVersionResponseDto] })
-  data!: FeePolicyVersionResponseDto[];
+  @ApiProperty({ type: [FeePolicyVersionReadResponseDto] })
+  data!: FeePolicyVersionReadResponseDto[];
   @ApiProperty({ type: FeePolicyPageMetaResponseDto })
   meta!: FeePolicyPageMetaResponseDto;
 }

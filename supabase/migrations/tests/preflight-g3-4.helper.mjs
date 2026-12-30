@@ -362,7 +362,7 @@ export async function domainProof(t, domain) {
     // 86ec3c0dc9 reaches stock_reservations and f72f82cb42's own-session and
     // journey-signal bindings reach eight existing tables; see measure.log.
     // Wave c1 adds its sixteen operations and seven tables on top (measured).
-    assert.equal(census.tables.length, 373);
+    assert.equal(census.tables.length, 374);
 
     const rows = census.tables.filter((r) => r.domain === domain);
     assert.ok(rows.length > 0);

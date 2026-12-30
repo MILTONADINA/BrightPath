@@ -131,8 +131,7 @@ and which version a reader may use. It enables, admits and activates nothing.
 - **GR-09 National exam results** are school records about one learner, subject and year. The
   learner must be a current learner of that school. A published version supersedes the earlier
   one for that learner, subject and year; a published withdrawal removes it. Reads keep the
-  existing student scope rules. No grade or points vocabulary is defined here. A learner or
-  subject identifier names the same record in any letter case: it is stored and keyed lower case.
+  existing student scope rules. No grade or points vocabulary is defined here. A learner or subject identifier names the same record in any letter case: it is stored and keyed lower case.
 - **GR-10 Routes.** Every route has a validated DTO, lists are keyset-paginated at 100 at most,
   and every route is refused in a release runtime until the operation catalogue admits it.
 - **GR-11 No delete under a hold.** The legacy purge and the rejected-upload delete remove no

@@ -1,0 +1,74 @@
+{
+  "verdict": "FIX",
+  "verdict_line": "FIX: one MEDIUM besides BM-243. A sync delete accepts a base version that is not the stored one (a later time, or an ISO week date that parses to no time) and deletes, where FR-032 says such a base is no base.",
+  "head": "46fcf0358daaf6a956d0081b6ccfe35986a5cd9b",
+  "base": "feature/cloud-b1229-sync-conflict-answers at the pinned head. origin/dev was bf93e069ff at the look and was not merged; a no-commit trial merge (git merge-tree) reported no conflict.",
+  "method": "Read of both earlier verdicts, of cc4e342b21..46fcf0358d and of the product diff against merge base 3304bc3e76; the seven spec files; whole sync, grades and common/errors folders; repo-contract and release folders; checks below; one small script in the session scratch space that calls the real delete function with an in-memory client. No product, test or check file changed. No MCP tool.",
+  "criteria": [
+    "Only one spec file, the builder report and features/feature-57-api-sync.md differ from the accepted product head cc4e342b21: PASS (git diff --name-status).",
+    "FR-032, a sync delete follows the update rule (no base, or a stale base, is refused): PASS for those two cases (sync-record-conflict-id.FR-032.spec.ts).",
+    "FR-032, a base that is not the stored version is no base version, on a delete: FAIL (finding V2).",
+    "FR-032, the same rule on the attendance and grade update paths: PASS by reading (sync-upsert.runners.ts attendance compare-and-swap on the exact version; isStoredVersion for grades).",
+    "FR-032, a conflict answer carries content only through the table's normal read: PASS by reading of sync-conflict-content.helper.ts and the interceptor, and by the 67 tests.",
+    "Census (repaired verdict M1 and M2): as the census verdict at 46fcf0 left it; the open shape is follow-up 1 and does not block, by the CTO ruling.",
+    "Tenant boundary: no crossing found by reading; the new reads and the conflict lookup carry the token tenant. School boundary: no crossing found by reading; a conflict is filed under the record's school, a round's under its officer's.",
+    "Sign-in and permission: no guard, role list or capability widened.",
+    "Routes: none added. backend/openapi.json differs from the merge base by one optional query field and one 409 response, so no catalogue row and none of the new-route checks apply.",
+    "Six-point bar, attendance and grade conflict content: 1 holds (real routes, release admission opened in the test); 2 and 4 do not hold (seeded role-label case, grant helpers mocked); 3 and 5 not applicable (no screen); 6 not shown.",
+    "Six-point bar, students conflict answer: 1 holds; 2 for a role-label holder only; 4 does not hold (role-label case); 3, 5 and 6 not applicable.",
+    "Six-point bar, sync delete: 1 holds for the refusals shown by the spec; 2 and 4 do not hold (role-label case); 3 and 5 not applicable."
+  ],
+  "findings": [
+    {
+      "severity": "MEDIUM",
+      "id": "V2",
+      "title": "A sync delete deletes the record when its base is later than the stored version, or is a valid ISO 8601 week date",
+      "detail": "backend/src/sync/sync-record-conflict.helper.ts:145 refuses only when the stored updated_at is greater than Date.parse(base). features/feature-57-api-sync.md FR-032 says a base that is not the stored version (unparseable, older or later) is no base version, that a delete follows the update rule, and that without a base it MUST be refused. Run of the real deleteSyncRecordAtBase, stored version 2026-12-01T10:00:00.000Z, table security_rounds: no base refused; 2026-11-01 refused; stored version deleted; 2099-01-01T00:00:00.000Z DELETED; 2026-W01-1 DELETED. Both odd values pass @IsISO8601({ strict: true }) as checked with the validator package; Date.parse('2026-W01-1') is NaN, so the comparison is false. The intents path has the same comparison (sync-operation-base.helper.ts, assertBaseCurrentAgainst, reached from sync-operation-commit.helper.ts for a delete, which then calls softDeleteSafe with no further version check): read, not run. No spec file tries a later or unparseable base on a delete. Reach: only a caller already authorized to delete the row, so no tenant, school or permission crossing; what is lost is the stale-delete refusal, for example when an offline client stamps its own clock as the base. Not a regression: on dev the record delete checks no version at all.",
+      "suggested_fix": "Delete paths only: refuse unless the base names the stored version exactly (the existing isStoredVersion), in deleteSyncRecordAtBase and for action delete on the intents path. Add the two cases, later and week date, to the FR-032 delete tests and see them fail first."
+    }
+  ],
+  "follow_ups": [
+    "1. MEDIUM, ledger BM-243, not blocking by the CTO ruling: the census does not fail for a further controller class added to an already listed file and mounted outside SyncModule. The census will read the booted application's route table and assert the one helper per registered sync route. Shown by the census verdict at 46fcf0; not re-run.",
+    "2. Join step: packages/dart-sdk/lib/src/api/sync_api.dart has no _base_updated_at parameter on syncRecordControllerSyncRecordDelete although backend/openapi.json now publishes it, so that SDK looks stale (by reading; dart is not installed here). Run both Dart generators at the join. Flutter only POSTs to /sync/record, so no shipped caller of the delete was found.",
+    "3. From the census verdict, LOW: the census import pattern does not follow an index barrel or a .js specifier.",
+    "4. From cc4e34, MEDIUM, existing on dev: no record-level authority is asked before a KEEP_SERVER conflict resolution.",
+    "5. From cc4e34, owner question, PROVISIONAL: the content helper does not apply the normal route's release admission.",
+    "6. From cc4e34: give security_rounds a normal read before a security grant source is bound.",
+    "7. From cc4e34, owner question: a withdrawn or deleted grade's conflict shows neither version (FR-021 against BM-223).",
+    "8. From cc4e34, LOW: authored_version is admitted by the server row's read scope; register SYNC.BASE_VERSION.REQUIRED (still logged as registry_unknown_code); conflict_id is listed twice in error-contract.registry.ts; a conflict view repeats the normal read per history entry.",
+    "9. Existing at the merge base: adr007-key-revocation, adr007-cohort-change and release-authority-control.controller specs fail 51 tests with 'jest.spyOn(...).mockResolvedValue / mockImplementation is not a function'."
+  ],
+  "spec_tests": [
+    "sync-conflict-content-read.FR-032.http.spec.ts: 67 passed, 67 total",
+    "sync-record-grade-authz.FR-032.http.spec.ts: 12 passed, 12 total",
+    "sync-record-conflict-id.FR-032.spec.ts: 23 passed, 23 total",
+    "sync-no-base-version.FR-032.spec.ts: 37 passed, 37 total",
+    "sync-upsert.service.spec.ts: 74 passed, 74 total",
+    "sync-conflict-read.service.spec.ts: 7 passed, 7 total",
+    "sync-record.controller.spec.ts: 20 passed, 20 total"
+  ],
+  "folder_tests": [
+    "head, src/sync + src/grades + src/common/errors: Test Suites 304 passed, 304 total; Tests 4103 passed, 4103 total",
+    "head, release-authority, release-catalogue and the repo-contract files that read the touched folders: Test Suites 3 failed, 154 passed, 157 total; Tests 51 failed, 3056 passed, 3107 total",
+    "merge base 3304bc3e76, the 3 failed suites alone: Test Suites 3 failed, 3 total; Tests 51 failed, 8 passed, 59 total"
+  ],
+  "checks": {
+    "typecheck": "backend tsc --noEmit --incremental false: exit 0",
+    "unbounded_queries": "PASS: 8511 backend files, 1749 findMany calls, zero unbounded",
+    "god_files": "PASS: 8326 source files scanned with four per-tree floors",
+    "36": "PASS: 673 Flutter test files, 0 orphans (backend line: 7367 backend suites, 0 orphans)",
+    "43": "PASS",
+    "44": "PASS",
+    "openapi": "PASS: backend/openapi.json exactly matches a fresh deterministic export",
+    "shared_projection": "PASS: packages/shared/src/api/generated/operations.ts matches backend/openapi.json",
+    "dart_sdk": "not checked: 'FAIL: dart is required' from both generator scripts in --check mode"
+  },
+  "not_done": [
+    "Grant-only admitting case: waits for staff admission on dev. The admitted holders in the specs are role-label cases.",
+    "The intents-path half of V2 was read, not run; the run of the record path used an in-memory client, not the HTTP route.",
+    "Base-side run only for the three failing suites, not for the folders that passed on the head.",
+    "Dart SDK freshness, Flutter tests, Docker, PostgreSQL, browser and hosted runs.",
+    "No mutation was run; no advisor second review of the verdict (rate limited).",
+    "Some read and check commands were chained, against the one-command rule."
+  ]
+}

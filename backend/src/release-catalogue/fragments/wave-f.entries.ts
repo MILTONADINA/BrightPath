@@ -61,13 +61,22 @@ function entry(family: Family, [id, route, purpose]: Route): CatalogueEntry {
   };
 }
 
+/**
+ * BM-242: none of these operations is registered, so each family cites a
+ * pending requirement id of its own with one criterion id. Both are listed in
+ * PENDING_REGISTRATION and are on no release list.
+ */
+const pending = (stem: string) => ({
+  requirement: `${stem}-001`,
+  accepts: [`${stem}-AC-001`],
+});
+
 const rows = (family: Family, routes: readonly Route[]) =>
   routes.map((route) => entry(family, route));
 
 /** Platform control-plane records: two named operators (feature 55 GR-02). */
-const operatorRecord = (clause: string, data: string): Family => ({
-  requirement: `feature-55:${clause}`,
-  accepts: [`feature-55:${clause}`, 'feature-55:GR-02'],
+const operatorRecord = (stem: string, data: string): Family => ({
+  ...pending(stem),
   scope: 'CONTROL_PLANE',
   data,
   authority: 'named-platform-operator',
@@ -90,9 +99,8 @@ const platformRoutes = (
   ],
 ];
 
-const schoolRecord = (clause: string, data: string): Family => ({
-  requirement: `feature-55:${clause}`,
-  accepts: [`feature-55:${clause}`, 'feature-55:GR-02'],
+const schoolRecord = (stem: string, data: string): Family => ({
+  ...pending(stem),
   scope: 'TENANT_SCHOOL_RESOURCE',
   data,
   authority: 'school-named-approver',
@@ -102,13 +110,12 @@ const schoolRecord = (clause: string, data: string): Family => ({
 });
 
 const lms = (
-  requirement: string,
+  stem: string,
   data: string,
   duty: string,
   resource: string,
 ): Family => ({
-  requirement,
-  accepts: [requirement],
+  ...pending(stem),
   scope: 'TENANT_SCHOOL_RESOURCE',
   data,
   authority: 'school-named-approver',
@@ -121,61 +128,55 @@ const nobodySelf = 'nobody decides on their own request or their own record';
 const oneSchool = 'records of one leaf school in the caller tenant';
 
 const access = lms(
-  'feature-66:FR-009.b',
+  'BP-LMS-ACCESS-DECIDE',
   'LEARNER_ACCESS_DECISION',
   nobodySelf,
   oneSchool,
 );
 const completion = lms(
-  'feature-67:FR-014.a',
+  'BP-LMS-COMPLETION-RECORD',
   'LEARNER_COMPLETION_EVIDENCE',
   nobodySelf,
   oneSchool,
 );
 const discussion = lms(
-  'feature-67:FR-013',
+  'BP-LMS-DISCUSSION-RECORD',
   'INSTITUTION_DISCUSSION_POLICY',
   nobodySelf,
   oneSchool,
 );
 const media = lms(
-  'feature-66:FR-008',
+  'BP-LMS-MEDIA-RECORD',
   'INSTITUTION_MEDIA_EVIDENCE',
   nobodySelf,
   oneSchool,
 );
 const governance = lms(
-  'feature-66:FR-007',
+  'BP-LMS-GOVERNANCE-PUBLISH',
   'INSTITUTION_LMS_GOVERNANCE',
   nobodySelf,
   oneSchool,
 );
 const holds = lms(
-  'feature-67:FR-013.a',
+  'BP-LMS-HOLD-PUBLISH',
   'SAFEGUARDING_EVIDENCE_HOLD',
   'drafted by current staff, published by a different named person who is not the author',
   oneSchool,
 );
 const retention = lms(
-  'feature-67:FR-013.b',
+  'BP-LMS-RETENTION-PUBLISH',
   'INSTITUTION_RETENTION_PLAN',
   'drafted by current staff, published by a different named person who has no item in the plan',
   oneSchool,
 );
 const proofs = lms(
-  'feature-69:FR-002.a',
+  'BP-LMS-QUIZ-PROOF',
   'OFFLINE_QUIZ_PROOF_RECEIPT',
   'drafted by current staff, published by a different named person',
   oneSchool,
 );
 const governed: Family = {
   ...holds,
-  requirement: 'feature-67:FR-013.a',
-  accepts: [
-    'feature-67:FR-013.a',
-    'feature-67:FR-013.b',
-    'feature-69:FR-002.a',
-  ],
   data: 'GOVERNED_LMS_RECORD',
   duty: 'the publisher is a different named person from the drafter',
 };
@@ -199,13 +200,12 @@ const evidenceRoutes = (
 ];
 
 const tertiary = (
-  requirement: string,
+  stem: string,
   data: string,
   authority: string,
   duty: string,
 ): Family => ({
-  requirement,
-  accepts: [requirement],
+  ...pending(stem),
   scope: 'TENANT_SCHOOL_RESOURCE',
   data,
   authority,
@@ -214,16 +214,16 @@ const tertiary = (
   projection: 'the scoped record the caller may act on',
 });
 
-const decisions = (requirement: string, data: string): Family =>
+const decisions = (stem: string, data: string): Family =>
   tertiary(
-    requirement,
+    stem,
     data,
     'school-named-approver',
     'a named person other than the record subject or its drafter',
   );
-const capture = (requirement: string): Family =>
+const capture = (stem: string): Family =>
   tertiary(
-    requirement,
+    stem,
     'LEARNER_ATTENDANCE',
     'attendance-capability',
     'nobody corrects or approves a record about themselves',
@@ -234,7 +234,7 @@ const CAPTURE = 'tertiary/attendance';
 export const WAVE_F_ENTRIES: readonly CatalogueEntry[] = [
   // ------------------------------------------------ platform operations
   ...rows(
-    operatorRecord('GR-05', 'PLATFORM_PROVIDER_ACCOUNT'),
+    operatorRecord('BP-PLATFORM-CALLBACK-RECORD', 'PLATFORM_PROVIDER_ACCOUNT'),
     platformRoutes(
       'integration.provider_callback_account',
       'provider-callback-accounts',
@@ -242,7 +242,10 @@ export const WAVE_F_ENTRIES: readonly CatalogueEntry[] = [
     ),
   ),
   ...rows(
-    operatorRecord('GR-08', 'PLATFORM_OPERATION_CATALOGUE'),
+    operatorRecord(
+      'BP-PLATFORM-CATALOGUE-RECORD',
+      'PLATFORM_OPERATION_CATALOGUE',
+    ),
     platformRoutes(
       'release.operation_catalogue_entry',
       'operation-catalogue-entries',
@@ -250,7 +253,7 @@ export const WAVE_F_ENTRIES: readonly CatalogueEntry[] = [
     ),
   ),
   ...rows(
-    operatorRecord('GR-06', 'PLATFORM_RETENTION_POLICY'),
+    operatorRecord('BP-PLATFORM-RETENTION-RECORD', 'PLATFORM_RETENTION_POLICY'),
     platformRoutes(
       'platform.webhook_retention_policy',
       'webhook-retention-policies',
@@ -258,7 +261,7 @@ export const WAVE_F_ENTRIES: readonly CatalogueEntry[] = [
     ),
   ),
   ...rows(
-    operatorRecord('GR-06', 'PLATFORM_RETENTION_POLICY'),
+    operatorRecord('BP-PLATFORM-RETENTION-RECORD', 'PLATFORM_RETENTION_POLICY'),
     platformRoutes(
       'platform.job_retention_policy',
       'job-retention-policies',
@@ -266,11 +269,11 @@ export const WAVE_F_ENTRIES: readonly CatalogueEntry[] = [
     ),
   ),
   ...rows(
-    schoolRecord('GR-07', 'EVIDENCE_HOLD_RECORD'),
+    schoolRecord('BP-FILES-HOLD-RECORD', 'EVIDENCE_HOLD_RECORD'),
     platformRoutes('files.evidence_hold', 'evidence-holds', 'an evidence hold'),
   ),
   ...rows(
-    schoolRecord('GR-09', 'LEARNER_EXAM_RESULT'),
+    schoolRecord('BP-ANALYTICS-RESULT-RECORD', 'LEARNER_EXAM_RESULT'),
     platformRoutes(
       'analytics.national_exam_result',
       'kcse-results',
@@ -400,7 +403,7 @@ export const WAVE_F_ENTRIES: readonly CatalogueEntry[] = [
   ]),
 
   // ------------------------------------------------ tertiary attendance
-  ...rows(decisions('feature-85:SL-GRANT', 'ATTENDANCE_CAPABILITY_GRANT'), [
+  ...rows(decisions('BP-TERTIARY-GRANT-ISSUE', 'ATTENDANCE_CAPABILITY_GRANT'), [
     [
       'tertiary.capability.list',
       `GET ${CAPTURE}/capability-grants`,
@@ -417,7 +420,7 @@ export const WAVE_F_ENTRIES: readonly CatalogueEntry[] = [
       'revoke one capability grant',
     ],
   ]),
-  ...rows(decisions('feature-85:SL-RULE', 'ATTENDANCE_POLICY_RULE'), [
+  ...rows(decisions('BP-TERTIARY-RULE-PUBLISH', 'ATTENDANCE_POLICY_RULE'), [
     [
       'tertiary.policy_rule.list',
       `GET ${CAPTURE}/policy-rules`,
@@ -436,7 +439,7 @@ export const WAVE_F_ENTRIES: readonly CatalogueEntry[] = [
   ]),
   ...rows(
     tertiary(
-      'feature-85:SL-ENGAGE',
+      'BP-TERTIARY-ENGAGEMENT-COMPUTE',
       'LEARNER_ENGAGEMENT_INDICATOR',
       'attendance-capability',
       'an indicator decides nothing about a learner',
@@ -449,7 +452,7 @@ export const WAVE_F_ENTRIES: readonly CatalogueEntry[] = [
       ],
     ],
   ),
-  ...rows(capture('feature-85:FR-008'), [
+  ...rows(capture('BP-TERTIARY-SESSION-PUBLISH'), [
     [
       'tertiary.attendance.session.draft',
       `POST ${CAPTURE}/session-batches`,
@@ -461,7 +464,7 @@ export const WAVE_F_ENTRIES: readonly CatalogueEntry[] = [
       'publish a drafted batch of course sessions',
     ],
   ]),
-  ...rows(capture('feature-85:FR-005'), [
+  ...rows(capture('BP-TERTIARY-SESSION-READ'), [
     [
       'tertiary.attendance.session.list',
       `GET ${CAPTURE}/sessions`,
@@ -478,7 +481,7 @@ export const WAVE_F_ENTRIES: readonly CatalogueEntry[] = [
       'read the roster of one session',
     ],
   ]),
-  ...rows(capture('feature-85:FR-006'), [
+  ...rows(capture('BP-TERTIARY-ATTENDANCE-RECORD'), [
     [
       'tertiary.attendance.signal.submit',
       `POST ${CAPTURE}/sessions/:id/signals`,
@@ -500,7 +503,7 @@ export const WAVE_F_ENTRIES: readonly CatalogueEntry[] = [
       'write the remark of one attendance record',
     ],
   ]),
-  ...rows(capture('feature-85:FR-011'), [
+  ...rows(capture('BP-TERTIARY-QR-CAPTURE'), [
     [
       'tertiary.attendance.qr.issue',
       `POST ${CAPTURE}/sessions/:id/qr-challenges`,
@@ -512,7 +515,7 @@ export const WAVE_F_ENTRIES: readonly CatalogueEntry[] = [
       'answer a QR challenge as an enrolled learner',
     ],
   ]),
-  ...rows(capture('feature-85:FR-012'), [
+  ...rows(capture('BP-TERTIARY-NFC-CAPTURE'), [
     [
       'tertiary.attendance.nfc.batch',
       `POST ${CAPTURE}/nfc/batches`,
@@ -524,7 +527,7 @@ export const WAVE_F_ENTRIES: readonly CatalogueEntry[] = [
       'revoke a lost or shared card',
     ],
   ]),
-  ...rows(capture('feature-85:FR-009'), [
+  ...rows(capture('BP-TERTIARY-BIOMETRIC-CAPTURE'), [
     [
       'tertiary.attendance.biometric.enrol',
       `POST ${CAPTURE}/biometrics/enrolments`,

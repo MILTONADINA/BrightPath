@@ -1,16 +1,24 @@
 {
   "verdict": "PARTIAL",
   "head": "c9a0ac1da48afbfe83826ba58bd77f0fa6bcb8ce",
+  "head_note": "the merge commit; later commits add the reachable manifest and this report",
   "in": ["school set-up doors 2 6a7e92d723 (merge c9a0ac1da4)"],
-  "out": [],
-  "pending": ["research J020 J021 cb8fc07918 (next head)"],
+  "out": [
+    "research J020 J021 cb8fc07918: census-pins --write answers 'REFUSED deciderCounts.NONE: 4 catalogued tenant route(s) have no authority decider', which blocks every pin write; the 4 are the publish and end POST routes under /api/v1/university/research/governance/decision-vocabularies and /examiner-rules (TENANT_SCHOOL_RESOURCE), and naming their decider in backend/src/common/tenancy/G3.3.catalogue-scope-census.spec-helper.ts is a repair. Merge aborted, nothing of it committed."
+  ],
+  "research_j022_drop_touch_points": [
+    "delete university-research-family-activations.{controller,service,http.spec}.ts and their university.module.ts imports and entries",
+    "dto/university-research-governance.dto.ts: ActivateResearchFamilyDto, ResearchFamilyActivationView and Page, RESEARCH_FAMILIES and its imports",
+    "research-governance-access.helper.ts FAMILY_ACTIVATION; school-capability.catalogue.ts research.family_activation.manage",
+    "three family_activation rows each in release-catalogue.entries.ts, release-catalogue-fr-007.spec.ts, release-list-cites-registered-rows PENDING_REGISTRATION and the impersonation census spec"
+  ],
   "migrations_added": 0,
-  "tsc": "backend tsc --noEmit: exit 0",
+  "tsc": "backend tsc --noEmit on the doors 2 merge: exit 0",
   "hand_lines": [
     "backend/src/release-catalogue/release-catalogue.entries.ts:6517-6719 kept both: the integration rows (waveC2Entries to progressionPolicyEntries), then the two set-up door rows",
     "backend/src/auth/roles.guard.ts:49 both sides import admitOnRoleRefusal at different positions; one import kept",
     "features/feature-30-principal-capabilities.md:201 kept both: the integration text, then the FR-096/FR-097 section",
-    "NOT DONE backend/release-catalogue-unmapped.baseline: the stale entry 'POST /api/v1/classes/grade-levels' stays; check-release-catalogue --tighten refuses while 6 platform/pricing routes are unmapped and not in the baseline, and the file is not edited by hand. check-release-catalogue ends failures=7 unmapped_new=6 (the 6 pricing routes and that stale entry)",
+    "backend/release-catalogue-unmapped.baseline unchanged: the stale entry 'POST /api/v1/classes/grade-levels' stays; 'release-catalogue: ERROR --tighten refused: 6 new unmapped route(s)' (platform/pricing routes, not from this piece); not edited by hand. check-release-catalogue: failures=7 unmapped_new=6",
     "BP-GRANT-REBIND ratchet red is left under BM-280; nothing added to the allowlist and the ratchet was not run"
   ]
 }

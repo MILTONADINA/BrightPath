@@ -75,6 +75,8 @@ function buildPrisma() {
     $transaction: jest.fn(),
     // The send takes the conversation membership lock (feature-31 FR-029).
     $executeRaw: jest.fn().mockResolvedValue(0),
+    // FR-029: the send's uncovered-member statement finds nobody.
+    $queryRaw: jest.fn().mockResolvedValue([]),
     conversations: { update: jest.fn().mockResolvedValue({}) },
     conversation_participants: {
       findMany: jest.fn().mockResolvedValue([{ id: 'p-1', user_id: READER }]),

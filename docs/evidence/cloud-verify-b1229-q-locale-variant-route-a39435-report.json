@@ -1,0 +1,31 @@
+{
+  "verdict": "ACCEPT",
+  "head": "a39435ba26",
+  "answers": {
+    "1": "No path found. All four routes run admission, sign-in, then a live platform-operator grant check (backend/src/locale-policy/locale-policy-control-routes.decorator.ts:31-35); the service port repeats it and refuses every other family (backend/src/locale-policy/locale-policy-control-authority.service.ts:31-32). The grant read requires a tenant-less principal and honours window and revocation (backend/src/auth/role-grants/role-grant.resolver.ts:228-240, 305-335). Impersonated sessions are refused on all four (backend/src/locale-policy/locale-policy-variant-lifecycle.controller.ts:56, 73, 83, 96). The catalogue is platform-wide, so there is no tenant or school predicate to apply.",
+    "2": "Not applicable: the diff reads and writes no money value.",
+    "3": "No. A different operator must publish (backend/src/locale-policy/locale-policy-variant-lifecycle.helper.ts:161-162) and the database checks published_by <> drafted_by (supabase/migrations/20261223224700_24_schema_variant_lifecycle.sql:57-58). Already-published, version-taken, stale-base and effective-date checks are at the same helper file:163-183, backed by unique keys (migration:50-63).",
+    "4": "No secret found. The only test stand-in is the identity step (SupabaseGuard) over an in-memory database. The refusing control-plane authority is replaced by a grant-backed one for the variant family only. Three operations leave UNMOUNTED_LOCALE_OPERATIONS (backend/src/locale-policy/locale-policy-operations.catalogue.ts:202-211), which opens them outside a release-restricted runtime; inside one they stay refused (backend/src/locale-policy/locale-policy-variant-routes.route.spec.ts:250-264)."
+  },
+  "findings": [
+    {
+      "severity": "LOW",
+      "title": "SV-3 names requirement BP-SCHEMA-VARIANT-PUBLISH-001 for these operations, but the code does not carry it: the three locale operation rows still cite BP-ACADEMIC-LEVEL-001, and the release catalogue and PENDING_REGISTRATION rows are deferred to the join. A release-restricted runtime refuses the routes meanwhile. Complete the join step before main.",
+      "file": "backend/src/locale-policy/locale-policy-operations.catalogue.ts:122-143; features/feature-24-locale-policy.md:113"
+    },
+    {
+      "severity": "LOW",
+      "title": "The builder report records repo-level checks failing on this head from this change (G5.5 census pins, openapi freshness, wire-contract inventory), listed as join steps. Read from the report, not re-run here.",
+      "file": "docs/evidence/cloud-reports/b1229-locale-variant-route-report.json (checks, join_steps)"
+    }
+  ],
+  "tests_run": [
+    "locale-policy-variant-routes.route.spec.ts: 10 passed, 10 total",
+    "locale-policy-lifecycle.spec.ts: 6 passed, 6 total",
+    "locale-policy.ADM-1.non-restricted-admission.spec.ts: 14 passed, 14 total"
+  ],
+  "not_done": [
+    "No runs beyond the branch's three test files: no type check, repo-contract tests, gate sections, or the unbounded-queries and god-files scripts (the brief says no other runs).",
+    "Routes were not exercised through the full application's global guards or against a real database; the second-factor requirement on the two writes is checked by the branch test as metadata only and was confirmed by reading backend/src/auth/mfa-policy.guard.ts."
+  ]
+}

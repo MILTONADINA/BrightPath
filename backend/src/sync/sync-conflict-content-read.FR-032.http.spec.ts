@@ -11,9 +11,14 @@
  * sync-grade-draft-grant.FR-004.spec.ts). The offline release gates are opened:
  * they decide whether a route is offered, not who may read a record.
  */
-import { ExecutionContext, INestApplication } from '@nestjs/common';
+import {
+  ExecutionContext,
+  INestApplication,
+  RequestMethod,
+} from '@nestjs/common';
+import { METHOD_METADATA, PATH_METADATA } from '@nestjs/common/constants';
 import { readdirSync, readFileSync } from 'node:fs';
-import { join, relative } from 'node:path';
+import { dirname, join, relative } from 'node:path';
 import { Test } from '@nestjs/testing';
 import request = require('supertest');
 import { AttendanceController } from '../attendance/attendance.controller';
@@ -28,6 +33,7 @@ import { BrightPathValidationPipe } from '../common/validation/brightpath-valida
 import { GradesReadController } from '../grades/grades-read.controller';
 import { GradesReadsService } from '../grades/grades-reads.service';
 import { GradesService } from '../grades/grades.service';
+import { OfflinePreloadController } from '../offline/offline-preload.controller';
 import { OfflineRecoveryAdmissionGuard } from '../offline/offline-recovery.helper';
 import { PrismaService } from '../prisma/prisma.service';
 import { withOperationDefaults } from '../../test/support/sync-operation-prisma-mock';
@@ -236,7 +242,14 @@ function world(
         id: ID.section,
         classes: { organization_id: SCHOOL },
       }),
-      students: one({ id: ID.student }),
+      // A live student of the caller's school: the admin's delete authority
+      // admits it, and its name is content no conflict answer may carry.
+      students: one({
+        id: ID.student,
+        organization_id: SCHOOL,
+        updated_at: SERVER,
+        first_name: SENTINEL,
+      }),
       student_enrollments: {
         findMany: jest.fn().mockResolvedValue(
           [
@@ -678,7 +691,7 @@ const ENDS: Record<SyncableTable, number[]> = {
   attendance_records: [200, 201, 200, 409, 409, 409, 409],
   grades: [200, 201, 403, 409, 409, 409, 403],
   security_rounds: [200, 201, 400, 403, 403, 403, 403],
-  students: [404, 404, 400, 400, 400, 400, 404],
+  students: [404, 404, 400, 400, 400, 400, 409],
   classes: [404, 404, 400, 400, 400, 400, 409],
 };
 
@@ -727,6 +740,26 @@ describe('FR-032 census: no table gives a caller content it cannot read', () => 
     if ([200, 201, 409].includes(status)) expectIdsOnly(status, res.body);
     expect(res.text).not.toContain(SENTINEL);
     expect(res.text).not.toContain(HIDDEN);
+  });
+});
+
+describe('FR-032 census: a students conflict answer', () => {
+  it('DELETE /sync/record/students/:id: ids and version values only', async () => {
+    const http = await serve(null, [], {}, 'admin');
+
+    const res = await http.delete(
+      `/sync/record/students/${ID.student}?_base_updated_at=${STALE}`,
+    );
+
+    expect(res.status).toBe(409);
+    expect((res.body as { error: Row }).error).toMatchObject({
+      code: 'SYNC.CONFLICT',
+    });
+    expect((res.body as { error: { details: Row } }).error.details).toEqual({
+      server_id: ID.student,
+      server_updated_at: SERVER.toISOString(),
+    });
+    expect(res.text).not.toContain(SENTINEL);
   });
 });
 
@@ -831,6 +864,180 @@ function sources(dir: string): string[] {
   });
 }
 
+/** A conflict store, or the helper that throws the refusal with its row. */
+const CONFLICT_SOURCE =
+  /\b(sync_conflicts|sync_conflict_resolutions|throwSyncConflict)\b/;
+const IMPORT = /(?:\bfrom|\bimport|\brequire\()\s*\(?\s*'((?:\.|src\/)[^']*)'/g;
+
+/**
+ * The files that can reach a stored conflict: those naming a source, and every
+ * file that imports one of them, however far. A module file only wires classes
+ * and answers nothing, so reach stops there.
+ */
+function conflictReach(files: { name: string; text: string }[]): string[] {
+  const imports = files.map((file) => ({
+    name: file.name,
+    targets: [...file.text.matchAll(IMPORT)].map(([, spec]) => {
+      const target = spec.startsWith('src/')
+        ? spec.slice(4)
+        : join(dirname(file.name), spec);
+      return `${target}.ts`;
+    }),
+  }));
+  const reach = new Set(
+    files
+      .filter((file) => CONFLICT_SOURCE.test(file.text))
+      .map((file) => file.name),
+  );
+  let size = 0;
+  while (size !== reach.size) {
+    size = reach.size;
+    for (const file of imports) {
+      if (file.name.endsWith('.module.ts')) continue;
+      if (file.targets.some((target) => reach.has(target))) {
+        reach.add(file.name);
+      }
+    }
+  }
+  return [...reach].sort();
+}
+
+/** Every route a controller class answers, inherited handlers included. */
+function routesOf(controller: { prototype: object }): string[] {
+  const routes: string[] = [];
+  let proto: object | null = controller.prototype;
+  while (proto && proto !== Object.prototype) {
+    for (const name of Object.getOwnPropertyNames(proto)) {
+      const handler = Object.getOwnPropertyDescriptor(proto, name)
+        ?.value as unknown;
+      if (typeof handler !== 'function') continue;
+      const verb = Reflect.getMetadata(METHOD_METADATA, handler) as
+        RequestMethod | undefined;
+      if (verb === undefined) continue;
+      const path = Reflect.getMetadata(PATH_METADATA, handler) as string;
+      routes.push(`${RequestMethod[verb]} ${path} ${name}`);
+    }
+    proto = Object.getPrototypeOf(proto) as object | null;
+  }
+  return routes.sort();
+}
+
+/**
+ * Every route of SyncModule, and of the one controller outside it that reaches a
+ * conflict source. A new one fails until it is listed here, which
+ * means deciding whether it can answer a conflict and, if so, proving it above.
+ */
+const ROUTES: Record<string, string[]> = {
+  SyncConflictReadController: [
+    'GET :conflictId getConflict',
+    'GET :table/:id read',
+    'POST :conflictId/resolution resolve',
+  ],
+  NativeOfflineJourneysController: [
+    'GET error-registry registry',
+    'GET intents/:intentId status',
+    'POST intents register',
+  ],
+  SyncRetainedReportController: ['GET :reportId read'],
+  SyncRepairAdvisoryController: ['POST / acknowledge'],
+  SyncDatasetPreloadController: [
+    'GET datasets/:datasetId/preload preload',
+    'POST leases/:leaseId/renew renew',
+  ],
+  SyncOfflineController: ['POST offline-pack getOfflinePack'],
+  SyncRecordController: [
+    'DELETE record/:table/:id syncRecordDelete',
+    'PATCH record/:table/:id syncRecordUpdate',
+    'POST record/:table syncRecordCreate',
+  ],
+  TypedOperationIntakeController: ['POST operations submit'],
+  SyncOperationController: [
+    'GET intents/:intentId/status status',
+    'POST intents submit',
+    'POST intents/batch submitBatch',
+  ],
+  SyncController: ['POST :table refuseTableEnvelope'],
+  OfflinePreloadController: ['GET preload preload'],
+};
+
+/**
+ * Every file that can reach a stored conflict. A new one fails until listed.
+ */
+const REACH: string[] = [
+  'common/graph-api-sync-policy-helper.ts',
+  'offline/offline-preload-attendance.util.ts',
+  'offline/offline-preload-collections.helper.ts',
+  'offline/offline-preload-profile-gate.helper.ts',
+  'offline/offline-preload.controller.ts',
+  'offline/offline-preload.service.ts',
+  'sync/dto/sync-operation-batch-item.dto.ts',
+  'sync/dto/sync-operation-batch.dto.ts',
+  'sync/dto/sync-operation-record.dto.ts',
+  'sync/dto/sync-params.dto.ts',
+  'sync/sync-clinic.runner.ts',
+  'sync/sync-conflict-access.helper.ts',
+  'sync/sync-conflict-apply.helper.ts',
+  'sync/sync-conflict-content.helper.ts',
+  'sync/sync-conflict-content.interceptor.ts',
+  'sync/sync-conflict-read.controller.ts',
+  'sync/sync-conflict-read.service.ts',
+  'sync/sync-conflict-resolution.service.ts',
+  'sync/sync-conflict-store.helper.ts',
+  'sync/sync-conflict-view.helper.ts',
+  'sync/sync-dataset-preload-page.helper.ts',
+  'sync/sync-dataset-preload.controller.ts',
+  'sync/sync-dataset-preload.helper.ts',
+  'sync/sync-dataset-preload.service.ts',
+  'sync/sync-delete-authz.service.ts',
+  'sync/sync-grade-authority.helper.ts',
+  'sync/sync-helper.service.ts',
+  'sync/sync-intent-replay-policy.helper.ts',
+  'sync/sync-offline-pack.helper.ts',
+  'sync/sync-offline-profile.ts',
+  'sync/sync-offline.controller.ts',
+  'sync/sync-operation-admission.helper.ts',
+  'sync/sync-operation-authority.helper.ts',
+  'sync/sync-operation-base.helper.ts',
+  'sync/sync-operation-batch.service.ts',
+  'sync/sync-operation-catalogue.ts',
+  'sync/sync-operation-commit.helper.ts',
+  'sync/sync-operation-conflict-contract.ts',
+  'sync/sync-operation-conflict-replay.helper.ts',
+  'sync/sync-operation-conflict-result.ts',
+  'sync/sync-operation-intent.helper.ts',
+  'sync/sync-operation-journey.ts',
+  'sync/sync-operation-school.helper.ts',
+  'sync/sync-operation-status.service.ts',
+  'sync/sync-operation-validate.helper.ts',
+  'sync/sync-operation.controller.ts',
+  'sync/sync-operation.service.ts',
+  'sync/sync-push-body.decorator.ts',
+  'sync/sync-record-conflict.helper.ts',
+  'sync/sync-record-scope.helper.ts',
+  'sync/sync-record-write.helper.ts',
+  'sync/sync-record.controller.ts',
+  'sync/sync-security-round.runner.ts',
+  'sync/sync-soft-delete.helper.ts',
+  'sync/sync-upsert-authz.ts',
+  'sync/sync-upsert.helpers.ts',
+  'sync/sync-upsert.runners.ts',
+  'sync/sync-upsert.service.ts',
+];
+
+/**
+ * The controllers among them. The first three answer conflicts and are wired;
+ * the others reach SyncHelperService for their pulls only, and their routes are
+ * listed above so none gains a handler unseen.
+ */
+const REACHING_CONTROLLERS = [
+  'sync/sync-conflict-read.controller.ts',
+  'sync/sync-operation.controller.ts',
+  'sync/sync-record.controller.ts',
+  'offline/offline-preload.controller.ts',
+  'sync/sync-dataset-preload.controller.ts',
+  'sync/sync-offline.controller.ts',
+];
+
 /**
  * Every controller of SyncModule: true when its answers can carry a stored row
  * of a sync conflict, so it must use the interceptor. The others: offline pack
@@ -896,6 +1103,34 @@ describe('FR-032 census: one way to build a conflict answer', () => {
         CONTROLLERS[controller.name],
       ]);
     }
+  });
+
+  it('every SyncModule route is listed', () => {
+    const registered = Reflect.getMetadata('controllers', SyncModule) as {
+      name: string;
+      prototype: object;
+    }[];
+
+    expect(
+      Object.fromEntries(
+        [...registered, OfflinePreloadController].map((c) => [
+          c.name,
+          routesOf(c),
+        ]),
+      ),
+    ).toEqual(ROUTES);
+  });
+
+  it('only these files reach a stored conflict', () => {
+    expect(conflictReach(files)).toEqual(REACH);
+  });
+
+  it('no other controller reaches a stored conflict', () => {
+    const controllers = conflictReach(files).filter((name) =>
+      /@Controller\(/.test(files.find((file) => file.name === name)!.text),
+    );
+
+    expect(controllers).toEqual([...REACHING_CONTROLLERS].sort());
   });
 
   it('the raw row conflict read builds its row through the helper', () => {

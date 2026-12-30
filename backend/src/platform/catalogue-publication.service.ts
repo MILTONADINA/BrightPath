@@ -11,6 +11,7 @@ import {
   DatabasePublicationSource,
   stageCatalogueSource,
   decideCatalogueSource,
+  readCatalogueSource,
   type CatalogueSourceDraft,
   type SourceDecision,
 } from './catalogue-publication-source.helper';
@@ -28,7 +29,7 @@ import {
   refusePublication,
 } from './catalogue-publication-validation.helper';
 
-/** Internal publication mechanism, not an HTTP route or release authority.
+/** The publication mechanism behind the source routes; not release authority.
  * The default commercial-source and reviewer bindings refuse. Other source
  * families resolve persisted reviewed imports. No role label
  * grants approval; tenant families require the institution's named approver.
@@ -57,14 +58,14 @@ export class CataloguePublicationService {
     return this.prisma.$transaction(work).catch(refuseConstraintViolation);
   }
 
-  async publish(request: PublicationRequest) {
+  async publish(request: PublicationRequest, schoolId?: string) {
     const { tenantId } = requireSignedInActor(this.caller, request.actorId);
     // Failure (including a lost commit response) is not reported as success.
     // Retry the same authoritative source version; the retained fact resolves it.
     return this.command((tx) =>
       publishCatalogueVersion(
         tx,
-        { ...request, tenantId },
+        { ...request, tenantId, schoolId },
         this.source,
         this.review,
         new Date(),
@@ -82,12 +83,19 @@ export class CataloguePublicationService {
     );
   }
 
-  async decideSource(decision: SourceDecision) {
+  async readSource(request: PublicationRequest, schoolId?: string) {
+    const { tenantId } = requireSignedInActor(this.caller, request.actorId);
+    return this.command((tx) =>
+      readCatalogueSource(tx, { ...request, tenantId, schoolId }, this.review),
+    );
+  }
+
+  async decideSource(decision: SourceDecision, schoolId?: string) {
     const { tenantId } = requireSignedInActor(this.caller, decision.actorId);
     return this.command((tx) =>
       decideCatalogueSource(
         tx,
-        { ...decision, tenantId },
+        { ...decision, tenantId, schoolId },
         this.review,
         new Date(),
       ),

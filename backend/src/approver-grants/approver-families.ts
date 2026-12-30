@@ -52,6 +52,7 @@ export const APPROVER_FAMILIES = [
   'institution.programme',
   'analytics.participation_definition',
   'exchange.external_identifiers',
+  'lms.video_provider_evidence',
   // Asked for by the module lifecycles (FR-029). A listed family only lets a
   // school name a person; it enables no operation and supplies no rule.
   'staff_department',

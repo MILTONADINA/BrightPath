@@ -45,14 +45,7 @@ import { PlatformHodAuditService } from './platform-hod-audit.service';
 import { PrismaModule } from '../prisma/prisma.module';
 import { SessionCustodyModule } from '../common/session-custody/session-custody.module';
 import { PlatformTenantLifecycleModule } from './tenant-lifecycle/platform-tenant-lifecycle.module';
-import { ApproverGrantsModule } from '../approver-grants/approver-grants.module';
-import { CataloguePublicationService } from './catalogue-publication.service';
-import { NamedPublicationReview } from './catalogue-named-review.helper';
-import { DatabasePublicationSource } from './catalogue-publication-source.helper';
-import {
-  PUBLICATION_REVIEW_PORT,
-  PUBLICATION_SOURCE_PORT,
-} from './catalogue-publication.types';
+import { CataloguePublicationModule } from './catalogue-publication.module';
 
 @Module({
   // SlugClaimService: tenant create reserves + confirms its slug claim (FR-024).
@@ -61,7 +54,7 @@ import {
     PrismaModule,
     SessionCustodyModule,
     PlatformTenantLifecycleModule,
-    ApproverGrantsModule,
+    CataloguePublicationModule,
   ],
   controllers: [
     // Feature 61 coverage reads first so no `platform/:param` route shadows them.
@@ -112,13 +105,7 @@ import {
     FULL_PLATFORM_COVERAGE_REGISTER_PROVIDER,
     ACTIVE_RELEASE_PROFILE_PROVIDER,
     PlatformReleaseReadinessReader,
-    // Reviewed catalogue publications: no route. The persisted source serves
-    // the noncommercial families; the commercial price list stays unbound.
-    CataloguePublicationService,
-    NamedPublicationReview,
-    { provide: PUBLICATION_REVIEW_PORT, useExisting: NamedPublicationReview },
-    { provide: PUBLICATION_SOURCE_PORT, useClass: DatabasePublicationSource },
   ],
-  exports: [PlatformService, CataloguePublicationService],
+  exports: [PlatformService, CataloguePublicationModule],
 })
 export class PlatformModule {}

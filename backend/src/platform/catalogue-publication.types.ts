@@ -11,6 +11,9 @@ export interface PublicationRequest {
  * session's own and never a caller's value. `null` sees no school's evidence. */
 export interface ScopedPublicationRequest extends PublicationRequest {
   tenantId: string | null;
+  /** The school of the route's path. Given, a school family is read only inside
+   * it; a route that serves a school always gives it. */
+  schoolId?: string;
 }
 export const PUBLICATION_FAMILIES = [
   'plan_entitlements',

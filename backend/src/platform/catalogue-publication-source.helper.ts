@@ -55,9 +55,12 @@ async function lockSource(tx: PublicationTx, r: PublicationRequest) {
 /** A school family is read only inside the session's tenant (`null` matches no
  * row); every other family only in the platform scope. */
 function readableScope(r: ScopedPublicationRequest) {
-  return SCHOOL_SCOPED_FAMILIES.includes(r.family)
-    ? Prisma.sql`tenant_id = ${r.tenantId}::uuid`
-    : Prisma.sql`scope_key = 'platform'`;
+  if (!SCHOOL_SCOPED_FAMILIES.includes(r.family))
+    return Prisma.sql`scope_key = 'platform'`;
+  const tenant = Prisma.sql`tenant_id = ${r.tenantId}::uuid`;
+  return r.schoolId === undefined
+    ? tenant
+    : Prisma.sql`${tenant} AND organization_id = ${r.schoolId}::uuid`;
 }
 /** `scopeKey` is the tenant and school of the source already read. */
 async function latestDecision(
@@ -221,6 +224,27 @@ export async function decideCatalogueSource<Tx extends PublicationTx>(
       ${(previous?.decision_version ?? 0) + 1}, ${r.decision}, ${r.actorId}::uuid, ${r.reviewRef}, ${r.reason}, ${now})
     RETURNING decision_version, decision, actor_id, review_ref, reason, decided_at`);
   return decisions[0];
+}
+/** One exact source version with its latest decision, for the person about to
+ * review or publish it. Only the holders of the family may read it, and a
+ * version outside the reader's scope answers as a missing one. */
+export async function readCatalogueSource<Tx extends PublicationTx>(
+  tx: Tx,
+  r: ScopedPublicationRequest,
+  review: PublicationReviewPort<Tx>,
+) {
+  validatePublicationRequest(r);
+  nonCommercial(r);
+  await lockSource(tx, r);
+  const rows = await tx.$queryRaw<SourceRow[]>(Prisma.sql`
+    SELECT body FROM public.governed_catalogue_sources WHERE family = ${r.family}
+      AND source_ref = ${r.sourceRef} AND source_version = ${r.sourceVersion}
+      AND ${readableScope(r)}`);
+  if (!rows.length) refusePublication('CATALOGUE_SOURCE_UNAVAILABLE');
+  const body = rows[0].body;
+  await authorized(tx, body.projection, r.actorId, r.sourceRef, review);
+  const scopeKey = scopeKeyOf(body.projection);
+  return { body, decision: (await latestDecision(tx, r, scopeKey)) ?? null };
 }
 /** Concrete default source binding: only the persisted, independently reviewed
  * exact version, not caller assertions. Commercial terms have a separate port. */

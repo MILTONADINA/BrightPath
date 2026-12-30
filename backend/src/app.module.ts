@@ -205,6 +205,7 @@ import { PrivacyRightsModule } from './privacy-rights/privacy-rights.module';
 import { WaveA1WiringModule } from './wiring/wave-a1.wiring.module';
 import { WaveLWiringModule } from './wiring/wave-l.wiring.module';
 import { WaveA2WiringModule } from './wiring/wave-a2.wiring.module';
+import { GovernedCatalogueSourcesModule } from './integrations/governed-catalogue-sources.module';
 
 @Module({
   imports: [
@@ -421,6 +422,7 @@ import { WaveA2WiringModule } from './wiring/wave-a2.wiring.module';
     WaveA1WiringModule,
     WaveLWiringModule,
     WaveA2WiringModule,
+    GovernedCatalogueSourcesModule,
   ],
   controllers: [AppController],
   providers: [

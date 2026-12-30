@@ -218,6 +218,59 @@ const PENDING_REGISTRATION = [
     binding: 'GET /api/v1/learner-records/:family/versions',
     ledger: 'BM-236',
   },
+  // PENDING REGISTRATION: the J138 and J192 source routes (feature 55 CS-AC,
+  // feature 72 VE-AC). Ledger BM-242. Reason: no register row names these acts
+  // and no registered id is borrowed; every route stays disabled.
+  // Review: no verifier report yet.
+  // supervisor ruling 2026-12-23, owner confirms before main
+  {
+    operation: 'platform.provider_contract.source.stage',
+    requirement: 'BP-CALLBACK-CONTRACT-DRAFT-001',
+    binding: 'POST /api/v1/platform/provider-contracts/sources',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'platform.provider_contract.source.read',
+    requirement: 'BP-CALLBACK-CONTRACT-READ-001',
+    binding: 'GET /api/v1/platform/provider-contracts/sources/:sourceRef/versions/:sourceVersion',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'platform.provider_contract.source.decide',
+    requirement: 'BP-CALLBACK-CONTRACT-REVIEW-001',
+    binding: 'POST /api/v1/platform/provider-contracts/sources/:sourceRef/versions/:sourceVersion/decisions',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'platform.provider_contract.source.publish',
+    requirement: 'BP-CALLBACK-CONTRACT-PUBLISH-001',
+    binding: 'POST /api/v1/platform/provider-contracts/sources/:sourceRef/versions/:sourceVersion/publications',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'lms.video_evidence.source.stage',
+    requirement: 'BP-VIDEO-EVIDENCE-DRAFT-001',
+    binding: 'POST /api/v1/integrations/video/schools/:organizationId/evidence-sources',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'lms.video_evidence.source.read',
+    requirement: 'BP-VIDEO-EVIDENCE-READ-001',
+    binding: 'GET /api/v1/integrations/video/schools/:organizationId/evidence-sources/:sourceRef/versions/:sourceVersion',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'lms.video_evidence.source.decide',
+    requirement: 'BP-VIDEO-EVIDENCE-REVIEW-001',
+    binding: 'POST /api/v1/integrations/video/schools/:organizationId/evidence-sources/:sourceRef/versions/:sourceVersion/decisions',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'lms.video_evidence.source.publish',
+    requirement: 'BP-VIDEO-EVIDENCE-PUBLISH-001',
+    binding: 'POST /api/v1/integrations/video/schools/:organizationId/evidence-sources/:sourceRef/versions/:sourceVersion/publications',
+    ledger: 'BM-242',
+  },
 ] as const;
 
 const product = (path: string): string =>

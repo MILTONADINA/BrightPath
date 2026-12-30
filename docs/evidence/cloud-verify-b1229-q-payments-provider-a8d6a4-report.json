@@ -1,0 +1,57 @@
+{
+  "verdict": "FIX",
+  "head": "a8d6a4ab83",
+  "answers": {
+    "1": "No path found. Stored grants decide all nine routes in the bound wiring (backend/src/finance/provider-money-messages-identity.module.ts:69-72, provider-operation-stored-grants.ts:17-28, provider-money-messages-identity.helper.ts:67-96). The reader predicates tenant, school, person, live staff membership, revocation and second factor (backend/src/auth/role-grants/school-capability-holding.helper.ts:92-184). Id routes look up by tenant and the admitted school scope (provider-operation-store.helper.ts findScopedIntent); the list predicates tenant and school (provider-operations-read.service.ts). Impersonation is refused (provider-operation-actor.ts:41, backend/src/common/request-identity.ts). All six calls of the now-async check are awaited. A role label alone admits nothing. The global release guard is unchanged and registered (backend/src/app.module.ts:435; common/guards/release-admission.guard.ts:95-126); the diff changes no operation catalogue. Read, not run through the real route.",
+    "2": "No loss or double send found. Amounts stay minor-unit string and bigint; the dispatch claim is conditional and in the reservation transaction (provider-operation-dispatch.helper.ts, dispatchOnce and reserveAndClaim); payout and school mandate still deny before the adapter (provider-operation-reservation.helper.ts, unresolved defaults). The practice adapter writes no settlement and is bound only outside a release-restricted runtime with the setting exactly 'true' (provider-operation-simulated.adapter.ts:95-101).",
+    "3": "No. Payout approval needs finance.payout.approve, refuses the preparer and dispatches only a REQUESTED intent (provider-payout-approval.helper.ts; dispatch claim). The create and approve pair is refused at grant issue (backend/src/auth/role-grants/school-capability.catalogue.ts:496; school-capability-grants.authority.helper.ts:140-146). Mandate revoke keeps its state check (provider-mandate-revoke.helper.ts).",
+    "4": "No secret. One weakened check, finding F1. The stand-in itself is fenced correctly in the code as it stands."
+  },
+  "findings": [
+    {
+      "id": "F1",
+      "severity": "MEDIUM",
+      "title": "The FR-010 binding assertion was narrowed from unconditional no-live to no-live in the test process's own environment, and no spec on the branch pins the new fence of the practice stand-in: release-restricted with the setting on gives no-live, and only the exact value true turns it on (stated at features/feature-75-provider-money-messages-identity.md:88). Repair: assert both cases on providerOperationAdapterFor with a given env record, in both directions.",
+      "file": "backend/src/common/FR-010.fixture-only-provider.spec.ts:260-270; backend/src/finance/provider-operation-simulated.adapter.ts:95-101"
+    },
+    {
+      "id": "F2",
+      "severity": "LOW",
+      "title": "payer_id is checked for UUID shape only, not against the tenant or school. The code predates this diff; stored holders can now reach it.",
+      "file": "backend/src/finance/provider-operation-submit.helper.ts (submitProviderOperation); backend/src/finance/dto/provider-money-messages-identity.dto.ts:77,100,116"
+    },
+    {
+      "id": "F3",
+      "severity": "LOW",
+      "title": "A simulated successful prompt leaves its invoice reservation HELD, as no settlement writer runs; practice runtimes only (builder's known limit).",
+      "file": "backend/src/finance/provider-operation-simulated.adapter.ts:28-40; backend/src/finance/provider-operation-reservation.helper.ts (releaseReservation)"
+    },
+    {
+      "id": "F4",
+      "severity": "LOW",
+      "title": "The grant is read before and outside the effect transaction and the reader takes no lock, so a revocation can race the act. No money moves today through payout or mandate.",
+      "file": "backend/src/auth/role-grants/school-capability-holding.helper.ts:1-8; backend/src/finance/provider-money-messages-identity.helper.ts:67-96"
+    },
+    {
+      "id": "F5",
+      "severity": "LOW",
+      "title": "The role-table branch stays in the production check, chosen by shape; no module binds it.",
+      "file": "backend/src/finance/provider-money-messages-identity.helper.ts:79-92"
+    },
+    {
+      "id": "F6",
+      "severity": "LOW",
+      "title": "The authority descriptions still say the capability comes from roles.",
+      "file": "backend/src/common/validation/authority-field-denylist.ts:810,816"
+    }
+  ],
+  "tests_run": [
+    "pnpm --filter backend exec jest src/common/FR-010.fixture-only-provider.spec.ts --maxWorkers=2 -> Tests: 4 passed, 4 total"
+  ],
+  "bar_points": "Of P5-36 as a finished item: point 1 (real route test) not shown; point 2 holds by reading only; points 3, 5 and 6 are open, as the builder's report says; point 4: grants have a product route, provider decision rows have none. The grant-only admitting case was not run.",
+  "not_done": [
+    "No route, type, gate or whole-folder run (brief).",
+    "Branch has no new test file for stored-grant admission, the impersonation refusal or the practice adapter; only the one changed spec was run.",
+    "Read only in part or searched only: provider-operation-records.helper.ts, provider-mandate-lapse.helper.ts, the provider policy helper, the DTOs, the grant-issue service."
+  ]
+}

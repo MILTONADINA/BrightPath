@@ -24,6 +24,7 @@ import { platformRoutes } from "./platform.routes";
 import { ownerRoutes } from "./owner.routes";
 import { examRoutes } from "./exam.routes";
 import { tertiaryAttendanceRoutes } from "./tertiary-attendance.routes";
+import { researchGovernanceRoutes } from "./research-governance.routes";
 import { hodRoutes } from "./hod.routes";
 import { supportRoutes, nurseRoutes, counselorRoutes } from "./support.routes";
 import { sharedRoutes } from "./shared.routes";
@@ -98,6 +99,7 @@ export function AppRoutes() {
     ...ownerRoutes,
     ...examRoutes,
     ...tertiaryAttendanceRoutes,
+    ...researchGovernanceRoutes,
     ...hodRoutes,
     ...supportRoutes,
     ...vendorRoutes,

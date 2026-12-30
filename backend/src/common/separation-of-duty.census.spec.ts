@@ -236,6 +236,31 @@ const TWO_ACTOR_ENTRIES: readonly TwoActorRow[] = [
     proofs: [PARTICIPATION_PROOF],
   },
   ...WAVE_C1_TWO_ACTOR_ENTRIES,
+  // Feature 77 FR-029 / FR-031: nobody decides their own draft or appointment.
+  {
+    id: 'university.research_policy.publish',
+    proofs: ['src/university/examination-policies/policy-validation.spec.ts'],
+  },
+  {
+    id: 'university.research_policy.withdraw',
+    proofs: ['src/university/examination-policies/policy-validation.spec.ts'],
+  },
+  {
+    id: 'university.research_decision.record',
+    proofs: ['src/university/examination-policies/policy-validation.spec.ts'],
+  },
+  {
+    id: 'university.research_decision.end',
+    proofs: ['src/university/examination-policies/policy-validation.spec.ts'],
+  },
+  {
+    id: 'university.research_decision.issue',
+    proofs: ['src/university/examination-policies/policy-validation.spec.ts'],
+  },
+  {
+    id: 'university.research_decision.revoke',
+    proofs: ['src/university/examination-policies/policy-validation.spec.ts'],
+  },
   // Feature 30 FR-021: nobody names, or withdraws, their own nomination
   // (APPROVER_SELF_NAMING in the proof, for both).
   { id: 'access.named_approver.issue', proofs: [APPROVER_PROOF] },
@@ -497,6 +522,14 @@ const SINGLE_ACTOR_ENTRIES: readonly string[] = [
   // supervisor ruling 2026-12-23, owner confirms before main
   'employment.existing_member.candidates.read',
   'employment.existing_member.hire',
+  // Feature 77 FR-029..FR-031: drafting and reading name no second actor.
+  'university.research_policy.draft',
+  'university.research_policy.read',
+  'university.research_policy.list_drafts',
+  'university.research_policy.current',
+  'university.research_policy.version',
+  'university.research_decision.read',
+  'university.research_decision.version',
 ];
 
 describe('PREFLIGHT G1.6 separation-of-duty census', () => {

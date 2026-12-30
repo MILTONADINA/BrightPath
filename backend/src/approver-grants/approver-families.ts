@@ -102,6 +102,11 @@ export const APPROVER_FAMILIES = [
   'university.research_data_grant_issue',
   // Feature 96 FR-013: who publishes a cohort to class-section link.
   'cohort_section_link',
+  // Feature 77 FR-029: who publishes or withdraws one research policy family.
+  'decision_vocabularies',
+  'examiner_rules',
+  'supervision_rules',
+  'capstone_rules',
 ] as const;
 export type ApproverFamily = (typeof APPROVER_FAMILIES)[number];
 export const APPROVER_OPERATION_PREFIX = 'school.named_approver.';

@@ -57,6 +57,7 @@ describe('FR-018 / FR-022 / US-77.2 supervision read (UniversityResearchSupervis
 
   const mockPrisma = {
     research_projects: { findFirst: jest.fn(), findMany: jest.fn() },
+    research_governance_decisions: { findFirst: jest.fn() },
     research_capability_grants: { findMany: jest.fn() },
     staff: { findFirst: jest.fn(), findMany: jest.fn() },
     supervision_rules: { findFirst: jest.fn() },

@@ -36,6 +36,7 @@ describe('FR-022 relationship-based research access (UniversityResearchAccessSer
   const mockPrisma = {
     research_projects: { findFirst: jest.fn() },
     staff: { findFirst: jest.fn() },
+    research_governance_decisions: { findFirst: jest.fn() },
     research_panel_members: { findFirst: jest.fn() },
   };
 

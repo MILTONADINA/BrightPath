@@ -737,6 +737,44 @@ const WAVE_A2_REACH: Readonly<Record<WaveA2Family, string>> = {
     'records of one leaf school inside the session tenant; the server checks the school',
 };
 
+function planEntitlementEntries(): CatalogueEntry[] {
+  const operations = [
+    ['list', 'GET', '', 'list drafts and publications by cursor'],
+    ['read', 'GET', '/:id', 'read one draft and publication'],
+    ['draft', 'POST', '', 'draft a plan feature under approved pricing'],
+    ['publish', 'POST', '/:id/publish', 'publish a separately drafted plan feature'],
+  ] as const;
+  return operations.map(([action, method, path, purpose]): CatalogueEntry => {
+    const id = `platform.plan_entitlements.${action}`;
+    const write = method === 'POST';
+    return {
+      catalogue_operation_id: id,
+      operation_class: 'BUSINESS_HTTP',
+      artifact_member: BACKEND_ARTIFACT_MEMBER,
+      binding: `${method} /api/v1/platform/plan-entitlements${path}`,
+      client_versions: [],
+      requirement_id: 'BP-SAAS-CATALOG-001',
+      acceptance_ids: ['BP-SAAS-CATALOG-AC-001'],
+      scope_kind: 'PUBLICATION',
+      authentication_class: 'CONTROL_PLANE',
+      dependencies: [],
+      data_class: 'PLAN_ENTITLEMENT_VERSION',
+      effect_class: write ? 'ZERO_OR_ONE' : 'NONE',
+      idempotency: write ? 'INTENT_ID' : 'NONE',
+      gates: ['supabase-session', 'live-platform-grant', ...(write ? ['aal2'] : []), 'manifest-admission'],
+      audit_policy: write ? 'immutable-draft-or-publication-fact' : 'denial-audited-no-payload',
+      signals: [DENIAL_SIGNAL],
+      recovery_path: write ? 'retry the same actor and intent' : 'repeat the read',
+      purpose,
+      resource_scope: 'deployment catalogue only; no tenant activation or school data',
+      duty_separation: 'a different live platform operator must publish the draft',
+      projection: 'feature version, approval and pricing provenance; no intent keys',
+      effect_time_revalidation: ['ENTITLEMENT', 'RELATIONSHIP', 'PROFILE'],
+      semantic_digest: `sem.v1:${id}`,
+    };
+  });
+}
+
 function waveA2Entry(op: WaveA2Operation): CatalogueEntry {
   const platform = op.family === 'PLATFORM';
   return {
@@ -3479,6 +3517,7 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
     effect_time_revalidation: ['ENTITLEMENT', 'RELATIONSHIP', 'PROFILE'],
     semantic_digest: 'sem.v1:platform.tenant.activation_offers_read',
   },
+  ...planEntitlementEntries(),
 
   // ------------- INVITATIONS AND ROLE GRANTS (FIRST_SCHOOL_PORTAL_V1 rows 10-14)
   //

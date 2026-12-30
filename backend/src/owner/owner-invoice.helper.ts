@@ -361,6 +361,19 @@ export async function listPlanInstances(
 
   const instances = await prisma.plan_instances.findMany({
     where: { tenant_id: tenantId, ...(status ? { status } : {}) },
+    // The invoice picker never projects school activation or terms identifiers.
+    select: {
+      id: true,
+      tenant_id: true,
+      plan_definition_id: true,
+      status: true,
+      started_at: true,
+      expires_at: true,
+      billing_cycle: true,
+      next_billing_date: true,
+      created_at: true,
+      updated_at: true,
+    },
     orderBy: { created_at: 'desc' },
     take: Math.min(Math.max(1, limit), 100),
   });

@@ -1,5 +1,8 @@
 import { Module } from '@nestjs/common';
 import { PlatformController } from './platform.controller';
+import { OperatorGrantPriceListAuthority } from '../platform-pricing/price-list-authority';
+import { PlanEntitlementController } from './plan-entitlement.controller';
+import { PlanEntitlementService } from './plan-entitlement.service';
 import { FullPlatformCoverageController } from './full-platform-coverage.controller';
 import {
   FULL_PLATFORM_COVERAGE_REGISTER_PROVIDER,
@@ -54,6 +57,7 @@ import { PlatformTenantLifecycleModule } from './tenant-lifecycle/platform-tenan
     // Feature 61 coverage reads first so no `platform/:param` route shadows them.
     FullPlatformCoverageController,
     PlatformSettingsItemsController,
+    PlanEntitlementController,
     PlatformController,
     PlatformPoliciesController,
     PlatformTenantsController,
@@ -67,6 +71,8 @@ import { PlatformTenantLifecycleModule } from './tenant-lifecycle/platform-tenan
     PlatformReleaseReadinessController,
   ],
   providers: [
+    OperatorGrantPriceListAuthority,
+    PlanEntitlementService,
     PlatformService,
     PlatformStatsService,
     PlatformInsightsService,

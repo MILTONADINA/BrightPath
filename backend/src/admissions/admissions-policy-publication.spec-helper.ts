@@ -126,6 +126,8 @@ export async function harness() {
     $queryRaw: jest.fn((query: unknown) => {
       if (!Array.isArray(query))
         return [{ epoch_ms: Date.now(), isolation: 'read committed' }];
+      // The duty-rule reads (feature 82 FR-017): no version is published here.
+      if (query.join('?').includes('_rule_publications')) return [];
       return controls.school ? [{ id: SCHOOL }] : [];
     }),
     organizations: {

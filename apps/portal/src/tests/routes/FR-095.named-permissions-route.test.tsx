@@ -57,6 +57,7 @@ interface Stored {
 let stored: Stored[] = [];
 let releaseDisabled = false;
 let ownRole = 'school_administrator';
+let appointmentEnd: string | null = null;
 
 function refusal(code: string, status: number) {
   const config = { headers: new AxiosHeaders() };
@@ -92,7 +93,7 @@ function signIn() {
     if (url === '/access/role-grants') {
       return Promise.resolve({ data: { data: [{
         id: 'own-grant', principal_id: ME, principal_display_name: 'Test Administrator', role: ownRole,
-        school_id: SCHOOL, operations: [], effective_from: '2026-01-01T00:00:00.000Z', effective_to: null,
+        school_id: SCHOOL, operations: [], effective_from: '2026-01-01T00:00:00.000Z', effective_to: appointmentEnd,
         granted_by: { id: 'x', display_name: null }, granted_at: '2026-01-01T00:00:00.000Z', state: 'ACTIVE',
         revoked_at: null, revocation_reason: null,
       }], meta: { total: 1, page: 1, limit: 100, hasMore: false } } });
@@ -182,6 +183,7 @@ beforeEach(() => {
   stored = [];
   releaseDisabled = false;
   ownRole = 'school_administrator';
+  appointmentEnd = null;
   __resetProjectionStoreForTests();
   vi.stubEnv('VITE_PORTAL_SESSION_MODE', 'bff');
   vi.stubGlobal('fetch', fetchMock);
@@ -237,6 +239,22 @@ describe('FR-095 to FR-097 named permissions', () => {
     expect(await screen.findByText('Permission withdrawn.', {}, PAGE_LOAD)).toBeInTheDocument();
     expect(post.mock.calls[2][0]).toBe(`${BASE}/grant-1/withdrawals`);
     await waitFor(() => expect(within(table).getByRole('row', { name: /Amina Staff/ })).toHaveTextContent('Withdrawn'), PAGE_LOAD);
+  }, SLOW);
+
+  it('ends a grant at the exact instant the administrator appointment ends, not later that day', async () => {
+    appointmentEnd = `${inDays(10)}T10:00:00.000Z`;
+    openScreen();
+    fireEvent.click(await screen.findByRole('tab', { name: 'Named permissions' }, PAGE_LOAD));
+    await pick(/Person/, 'Amina Staff');
+    await pick(/Permission/, 'View departments');
+    expect(screen.getByLabelText(/Until/)).toHaveAttribute('max', inDays(10));
+    expect(screen.getByText(`At the latest ${inDays(10)} 10:00 UTC, when your appointment ends`)).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText(/Until/), { target: { value: inDays(10) } });
+    fireEvent.change(screen.getByLabelText(/Reason/), { target: { value: 'Cover until my term ends' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Grant permission' }));
+
+    expect(await screen.findByText('Permission granted.', {}, PAGE_LOAD)).toBeInTheDocument();
+    expect(post.mock.calls[0][1].effective_to).toBe(appointmentEnd);
   }, SLOW);
 
   it('offers no end date past a year and shows what a permission needs', async () => {

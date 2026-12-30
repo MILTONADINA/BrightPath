@@ -1,0 +1,37 @@
+{
+  "verdict": "PARTIAL",
+  "head": "d1b984364f is the last product head; this report is the one commit after it",
+  "branch": "feature/q-integration-8p-20261229",
+  "base": "origin/dev at 69af72fa8f. feature/q-integration-7-20261229 has merged (714f011b3f is in dev) and its ref is gone, so the brief's fallback applies. 1fafd7060c is already in that head, so step 0 needed no merge.",
+  "in": [
+    {
+      "piece": "routes wave l e57d6aa57f",
+      "merge_commit": "d1b984364f",
+      "tsc": "backend tsc --noEmit: exit 0, no errors. Portal typecheck not run: the piece changes no portal file.",
+      "generators": "OpenAPI export, operation catalogue, shared projection, portal capability ids and the profile R2 traceability writer ran; none changed a tracked file. census-pins --check passed and security-inventories --check said current, so no pin was written. The two Dart SDK generators were not run to completion: their input, backend/openapi.json, is byte-identical to dev's."
+    }
+  ],
+  "out": [
+    {
+      "piece": "fold wave f 199bad164c",
+      "reason": "Creates a second public.school_record_publications table with a different shape (20261223002500_nb_platform_ops_governed_records.sql:80) from the one dev already has (20261229202800_nb_staffing_school_records.sql:67), so the migration chain and the Prisma schema both fail; renaming one is a repair."
+    }
+  ],
+  "hand_lines": [
+    "backend/src/app.module.ts:206-207 (both imports kept: WaveA1WiringModule, WaveLWiringModule)",
+    "backend/src/app.module.ts:423-424 (both module entries kept)",
+    "backend/prisma/schema.prisma:30031-30508 (dev's models kept, then wave l's three governed_catalogue models; one closing '@@schema' block added between them)"
+  ],
+  "migrations": {
+    "added": 2,
+    "order": [
+      "20261222192000_governed_catalogue_publications.sql",
+      "20261222192001_governed_catalogue_sources.sql"
+    ],
+    "note": "Names and bytes unchanged. Both sort before migrations already on dev; the CTO renumbers them at merge."
+  },
+  "not_done": [
+    "fold wave f: left out, see out. Its merge conflicted in operation-catalogue.json, schema.prisma, lms.module.ts, release-catalogue.entries.ts and release-list-cites-registered-rows.repo-contract.test.ts; the merge was aborted.",
+    "No tests, gate sections, ratchets or subgate checks were run: the brief's rule 1 says nothing else runs."
+  ]
+}

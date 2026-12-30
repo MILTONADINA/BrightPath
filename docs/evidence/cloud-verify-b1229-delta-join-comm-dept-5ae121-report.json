@@ -1,0 +1,33 @@
+{
+  "verdict": "ACCEPT",
+  "head": "5ae121a4b0",
+  "judged": "git diff 57d95b3a15..HEAD, the change since the head judged FIX (feature/cloud-verify-b1229-delta-join-comm-dept-57d95b). Three linear commits, no merge. Files changed: backend/src/grades/grade-row-school.spec-helper.ts (one added line) and docs/evidence/cloud-reports/b1229-join-comm-dept-report.json. No product file and no assertion changed.",
+  "run_at_this_head": {
+    "spec": "src/grades/grade-row-school.BM-079.spec.ts: Test Suites: 1 passed, 1 total; Tests: 6 passed, 6 total",
+    "folder": "src/grades/: Test Suites: 190 passed, 190 total; Tests: 1940 passed, 1940 total",
+    "type_check": "backend tsc --noEmit --incremental false: exit 0 (8 GB heap)",
+    "unbounded-queries": "PASS: 8442 backend files, 1748 findMany calls, zero unbounded",
+    "god-files": "PASS: 8311 source files scanned with four per-tree floors"
+  },
+  "criteria": [
+    "57d95b MEDIUM (three BM-079 tests red): closed. The assessment fixture now carries its joined class (classA at schoolA, agreeing with the fixture's classes table) and the spec is 6 of 6. The helper is imported only by that spec.",
+    "Nothing else changed apart from the builder report.",
+    "Carried from the 57d95b report, not measured again: its criteria lines, including the six-point states (communication send by stored grant and department grant binding: points 1, 2, 6 hold; 3 and 5 do not; 4 not shown), its whole-folder comparison and its ratchet results.",
+    "LOW, read only, not a finding: the sibling-school refusal case in grade-row-school.BM-079.spec.ts moves each assessment to schoolB/classB but leaves the new `classes` relation at classA/schoolA. The row is still outside the teacher's school by organization_id; setting `classes` to classB/schoolB there would keep the double consistent."
+  ],
+  "findings": [],
+  "join_steps_open": [
+    "Merge current dev. At 85449e03ae (merge base bbd700918d) git merge-tree reports three conflicts: backend/src/departments/departments-stats.helper.ts, backend/src/departments/departments.module.ts and features/feature-30-principal-capabilities.md. backend/src/auth/roles.guard.ts auto-merges. This replaces the earlier note of one document conflict with dev 9552fc3fe6.",
+    "On the joined tree: rerun the departments, auth, communication and messages folders and the backend type check.",
+    "On the joined tree: run gate sections [36], [43], [44] and both required-check scripts.",
+    "BM-202: the mark-review routes are role-gated and take no stored grant. Their grant-only admitting case waits for staff admission on dev; the current cases are role-label cases.",
+    "Before release: check stored rows for grades with no school, since grade draft and review acts on such an assessment are refused (57d95b follow-up).",
+    "Carried follow-ups F2, F3, F5, F6 from the 914c6b verdict, as listed in the 57d95b report."
+  ],
+  "not_done": [
+    "No merged tree with current dev was built or tested; merge-tree only.",
+    "src/grades not run on the base. The base state of the BM-079 spec (3 failed, 3 passed at 57d95b3a15) is the 57d95b record.",
+    "Other touched folders, [36], [43], [44] and the cross-repo contract tests not rerun: the brief limits this look to the spec, src/grades and the type check.",
+    "No Docker, browser or full gate run; no mutants."
+  ]
+}

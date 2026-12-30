@@ -8,12 +8,12 @@ import {
   IsDefined,
   IsIn,
   IsInt,
-  IsObject,
   IsOptional,
   IsUUID,
   Matches,
   Max,
   Min,
+  ValidateBy,
   ValidateIf,
   ValidateNested,
 } from 'class-validator';
@@ -26,6 +26,26 @@ export const PRICING_KINDS = [
   'region_map',
   'trial_terms',
 ] as const;
+
+const REGIONS: readonly unknown[] = ['KENYA', 'AFRICA', 'WORLD'];
+
+/** Mirrors platform_pricing_valid_payload: ISO code keys, region values. */
+const IsCountryRegionMap = () =>
+  ValidateBy({
+    name: 'isCountryRegionMap',
+    validator: {
+      validate: (value: unknown) =>
+        typeof value === 'object' &&
+        value !== null &&
+        !Array.isArray(value) &&
+        Object.entries(value).every(
+          ([code, region]) =>
+            /^[A-Z]{2}$/.test(code) && REGIONS.includes(region),
+        ),
+      defaultMessage: () =>
+        'countries must map two-letter codes to KENYA, AFRICA or WORLD',
+    },
+  });
 
 export class PriceListRegionPriceDto {
   @ApiProperty({ enum: ['KES', 'USD'] })
@@ -122,7 +142,7 @@ export class PriceListDraftDto {
   })
   @ValidateIf((dto: PriceListDraftDto) => dto.kind === 'region_map')
   @IsDefined()
-  @IsObject()
+  @IsCountryRegionMap()
   countries?: Record<string, string>;
 
   @ApiPropertyOptional({ type: PriceListTrialTermsDto })
@@ -209,7 +229,10 @@ export class PriceListVersionDto {
 }
 
 export class PriceListPageDto {
-  @ApiProperty({ type: [PriceListVersionDto] })
+  @ApiProperty({ enum: ['LIVE_KEYSET'] })
+  pagination!: 'LIVE_KEYSET';
+
+  @ApiProperty({ type: [PriceListVersionDto], maxItems: 100 })
   items!: PriceListVersionDto[];
 
   @ApiProperty({ type: String, format: 'uuid', nullable: true })

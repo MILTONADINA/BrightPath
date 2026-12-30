@@ -167,6 +167,14 @@ const TWO_ACTOR_ENTRIES: readonly TwoActorRow[] = [
       'src/identity/platform-administrator-invitation.BP-INVITATION-ISSUE-001.spec.ts',
     ],
   },
+  {
+    id: 'platform.pricing.version.approve',
+    proofs: ['src/platform-pricing/price-list.service.spec.ts'],
+  },
+  {
+    id: 'platform.pricing.school_offer.approve',
+    proofs: ['src/platform-pricing/price-list.service.spec.ts'],
+  },
   { id: 'finance.settlement.record_manual', proofs: [FR_011, REVERSAL_PROOF] },
   { id: 'finance.correction.prepare', proofs: [FR_011] },
   { id: 'finance.correction.approve', proofs: [FR_011] },
@@ -497,6 +505,11 @@ const SINGLE_ACTOR_ENTRIES: readonly string[] = [
   // supervisor ruling 2026-12-23, owner confirms before main
   'employment.existing_member.candidates.read',
   'employment.existing_member.hire',
+  // Platform pricing: one operator drafts or reads; the approvals are above.
+  'platform.pricing.version.list',
+  'platform.pricing.version.in_force_read',
+  'platform.pricing.version.draft',
+  'platform.pricing.school_offer.draft',
 ];
 
 describe('PREFLIGHT G1.6 separation-of-duty census', () => {

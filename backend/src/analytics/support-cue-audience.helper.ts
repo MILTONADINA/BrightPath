@@ -45,6 +45,10 @@ export async function supportCueAudience(
       status: { in: ENROLLED_STATUSES },
       deleted_at: null,
       academic_years: { is: { tenant_id: tenantId, is_current: true } },
+      // The learner's school: an assignment elsewhere reaches nobody here.
+      students: {
+        is: { tenant_id: tenantId, organization_id: organizationId },
+      },
     },
     select: { student_id: true },
     distinct: ['student_id'],

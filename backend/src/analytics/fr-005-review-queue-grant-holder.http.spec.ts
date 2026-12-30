@@ -61,6 +61,7 @@ const enrolment = (
   student_id: string,
   class_section_id: string,
   academic_years: Row = CURRENT,
+  school: string = SCHOOL,
 ): Row => ({
   id: `${student_id}:${class_section_id}`,
   tenant_id: TENANT,
@@ -69,6 +70,7 @@ const enrolment = (
   status: 'active',
   deleted_at: null,
   academic_years,
+  students: { tenant_id: TENANT, organization_id: school },
 });
 
 /** The holder is class teacher of the section TAUGHT sits in, and no other. */
@@ -296,5 +298,43 @@ describe('FR-005 support cue review queue: stored grant-only holder', () => {
     expect((await http.post(path).send(review(3))).status).toBe(200);
     w.rows('class_sections')[0].class_teacher_id = null;
     expect((await http.post(path).send(review(3))).status).toBe(404);
+  });
+
+  it('gives no learner for an assignment at another school', async () => {
+    const w = twoLearners({
+      ...teaching(),
+      student_enrollments: [enrolment(TAUGHT, SECTION, CURRENT, SIBLING)],
+    });
+    w.named(CAPABILITY);
+    const res = await (await over(w)).get(QUEUE);
+    expect(res.status).toBe(200);
+    expect(ids(res.body)).toEqual([]);
+    expect(res.body.totalOpen).toBe(0);
+  });
+
+  it.each([
+    ['at a sibling school', { organization_id: SIBLING }],
+    ['that has ended', { effective_to: new Date('2020-01-01T00:00:00Z') }],
+  ])(
+    'refuses an unassigned holder with an administrator grant %s',
+    async (_name, overrides) => {
+      const w = twoLearners({});
+      w.named(CAPABILITY);
+      w.grant({ role: 'school_administrator', ...overrides });
+      const res = await (await over(w)).get(QUEUE);
+      expect(res.status).toBe(403);
+    },
+  );
+
+  it('refuses rather than cutting short an over-bound assignment list', async () => {
+    const w = twoLearners({
+      ...teaching(),
+      class_sections: Array.from({ length: 501 }, (_, n) =>
+        section(`section-${n}`, STAFF),
+      ),
+    });
+    w.named(CAPABILITY);
+    const res = await (await over(w)).get(QUEUE);
+    expect(res.status).toBe(403);
   });
 });

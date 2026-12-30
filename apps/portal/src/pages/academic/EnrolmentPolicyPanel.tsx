@@ -31,8 +31,15 @@ const REFUSAL_MESSAGES: Record<string, string> = {
 };
 
 function refusalMessage(error: unknown): string {
-  const code = (error as { response?: { data?: { code?: string } } })?.response
-    ?.data?.code;
+  const response = (
+    error as { response?: { status?: number; data?: { code?: string } } }
+  )?.response;
+  const code = response?.data?.code;
+  // INV-VERIFY-191: no answer, a 408 or a 5xx leaves the outcome unknown.
+  const status = response?.status;
+  if (!code && (!status || status === 408 || status >= 500)) {
+    return 'Not confirmed: the answer did not arrive. Try again with the same kinds; it will not be saved twice.';
+  }
   return (
     (code && REFUSAL_MESSAGES[code]) ||
     'The policy could not be saved. Nothing changed. Try again.'

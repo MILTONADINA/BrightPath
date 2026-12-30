@@ -272,6 +272,17 @@ Accessibility: WCAG 2.2 AA; register grid operable by keyboard and screen reader
 
 ---
 
+### Enrol learner screen (b1229, J002; BP-ENROLMENT-CREATE-001, FR-021)
+
+Portal path `/students/enrol`, menu entry "Enrol Learner". Online only; nothing is queued. PROVISIONAL (owner questions, not owner-signed): the screen records the prerequisite authorization (J003's existing route) as the first step of an enrolment, and the administrator types the prerequisite kind code because no operation reads the published policy's kinds.
+
+- **B1229-ENR-AC1**: the entry and the page open only when `GET /me/capabilities` admits `BP-ENROLMENT-CREATE-001`; no role label opens them.
+- **B1229-ENR-AC2**: learner and class (with its level code) are chosen from `GET /students` (server search, one page of at most 100) and `GET /academic/cohorts`; no id is typed. The school is the profile's school, else the single school of the caller's own active grants.
+- **B1229-ENR-AC3**: a failed read shows "Could not load. Try again." with a retry, never an empty list; a release refusal shows "This is not available in your school's release."
+- **B1229-ENR-AC4**: saving calls `POST /enrolment-prerequisites` then `POST /enrolment-memberships` with the record id the first answer returned; success is shown only from the membership answer.
+- **B1229-ENR-AC5**: a coded refusal is announced with its reason and no success. A lost answer, 408 or 5xx is "not confirmed": the retry reuses the same intent ids, and a refused create keeps the authorized prerequisite intent.
+- **B1229-ENR-AC6**: the school's prerequisite policy can be drafted and published from the same screen (the existing policy panel, not a second one).
+
 ## Data Model Requirements
 
 **Scope columns and delivery path (cross-spec conventions 8, 9 and 18).** Every tenant-scoped table this file proposes or changes (parent, child, fact, event, grant and projection tables alike) carries `tenant_id` and, when school-scoped, the ADR-006 leaf `organization_id`, with composite same-scope foreign keys, even where a row below lists only its distinguishing columns; a `NULL` `organization_id` is never a wildcard, and a table without `tenant_id` must name a proposed closed catalogue class with server-derived scope and independent review. A row below that omits these columns is a defect, not an exemption. Migrations go only through `supabase/migrations/` with RLS enabled; because no D2-D5 task in `PRODUCT_DEVELOPMENT_TASKS.json` declares `supabase/migrations/**`, `backend/prisma/schema.prisma`, `backend/openapi.json` or `packages/**`, delivering any table, column or regenerated client here needs the catalogue-level GRAPH-TASKS rebind first (graph scope rejects undeclared paths; `new_paths` does not widen it).

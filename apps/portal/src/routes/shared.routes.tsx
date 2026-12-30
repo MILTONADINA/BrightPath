@@ -29,7 +29,7 @@ import {
   ReportCardGenerator, ClassGradeEntry, RubricsManager, ReportCardsGenerator, GradesManager,
   AssessmentDetail, GradeVerificationPage, GradeScaleSnapshotPage, AttendanceTracker,
   AttendanceStatsDashboard, AttendanceSessionDetail, AttendancePolicyAdmin, ConfiguredSessionMark,
-  GradeLevelsManager, AcademicCalendarManager, AcademicDataManager, CourseCreditsPage, EnrollmentsManager,
+  EnrolLearnerPage, GradeLevelsManager, AcademicCalendarManager, AcademicDataManager, CourseCreditsPage, EnrollmentsManager,
   WithdrawLearnerPage, AssessmentPolicyManager, AssessmentDefinitionsPage, CountriesManager,
   SecuritySettingsPage, AccessibilitySettings, NotificationPreferencesPage, SessionManagement,
   LocaleSettingsPage, TranslationsManager, CountryPresetPage, ValidationRulesPage, PrivacySettingsPage,
@@ -100,6 +100,8 @@ export const sharedRoutes: RouteObject[] = [
       { path: "roster-batch", element: createRBACRoute("/students/roster-batch", RosterBatchRoutePage) },
       // BP-LEARNER-ONBOARD-001: one typed learner, checked then saved.
       { path: "onboard", element: createRBACRoute("/students/onboard", LearnerOnboardPage) },
+      // BP-ENROLMENT-CREATE-001 (J002): one learner into one class.
+      { path: "enrol", element: createRBACRoute("/students/enrol", EnrolLearnerPage) },
     ],
   },
   {

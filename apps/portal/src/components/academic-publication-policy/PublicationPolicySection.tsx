@@ -4,15 +4,20 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Alert, Button, Checkbox, Dialog, DialogActions, DialogContent, DialogTitle,
   FormControlLabel, Stack, Typography } from '@mui/material';
 import {
-  draftPublicationPolicy, fetchCurrentPublicationPolicy, fetchPublicationPolicyTemplate,
+  draftPublicationPolicy, fetchCurrentPublicationPolicy, fetchPendingPublicationPolicy,
+  fetchPublicationPolicyTemplate,
   newIntentId, policyFailure, signPublicationPolicy,
   type PublicationPolicy, type PublicationPolicyBody,
 } from '@/lib/api/academic-publication/policy';
+import { PendingPolicyDraft } from './PendingPolicyDraft';
 
 export function PublicationPolicySection({ organizationId }: { organizationId: string }) {
   const cache = useQueryClient();
   const queryKey = ['publication-policy', organizationId];
   const current = useQuery({ queryKey, queryFn: fetchCurrentPublicationPolicy, retry: false });
+  const pendingKey = ['publication-policy-pending', organizationId];
+  const pending = useQuery({ queryKey: pendingKey, queryFn: fetchPendingPublicationPolicy, retry: false });
+  const [reviewing, setReviewing] = useState<PublicationPolicy | null>(null);
   const [body, setBody] = useState<PublicationPolicyBody | null>(null);
   const [draft, setDraft] = useState<PublicationPolicy | null>(null);
   const [busy, setBusy] = useState(false);
@@ -40,14 +45,17 @@ export function PublicationPolicySection({ organizationId }: { organizationId: s
           throw new Error('Draft receipt missing');
         }
         setDraft(saved);
+        void cache.invalidateQueries({ queryKey: pendingKey });
         setMessage(`Draft version ${saved.version} saved. It is not signed.`);
-      } else if (action === 'sign' && draft) {
-        const signed = await signPublicationPolicy(draft.id, signIntentId);
+      } else if (action === 'sign' && reviewing) {
+        const signed = await signPublicationPolicy(reviewing.id, signIntentId);
         // A malformed success response is not a signature receipt either.
-        if (signed.id !== draft.id || !signed.signed_at || !signed.signed_by || signed.superseded_at) {
+        if (signed.id !== reviewing.id || !signed.signed_at || !signed.signed_by || signed.superseded_at) {
           throw new Error('Signature receipt missing');
         }
         cache.setQueryData(queryKey, { policy: signed });
+        cache.setQueryData(pendingKey, { draft: null });
+        setReviewing(null);
         setDraft(null);
         setBody(null);
         setMessage(`Publication policy version ${signed.version} signed.`);
@@ -78,6 +86,13 @@ export function PublicationPolicySection({ organizationId }: { organizationId: s
     setSignIntentId(newIntentId());
   }
 
+  function review(next: PublicationPolicy) {
+    // One signing intent per reviewed draft: the server refuses a key reused on another draft.
+    if (reviewing && reviewing.id !== next.id) setSignIntentId(newIntentId());
+    setReviewing(next);
+    setConfirming(true);
+  }
+
   const signed = current.data?.policy;
   return (
     <Stack spacing={2} sx={{ p: 3 }} aria-label="Publication policy">
@@ -94,7 +109,7 @@ export function PublicationPolicySection({ organizationId }: { organizationId: s
       <Button disabled={busy || current.isFetching || !navigator.onLine} onClick={() => void current.refetch()}>Reload signed policy</Button>
       {!navigator.onLine && <Alert severity="warning">Online only. Nothing is saved locally.</Alert>}
       {message && <Alert severity={uncertain || refused ? 'warning' : 'info'} role="status">{message}</Alert>}
-      {uncertain && <Typography>Unresolved attempt: draft {draft?.id ?? 'id not received'}; draft request {intentId}; sign request {signIntentId}. Keep these references for reconciliation. Creating or signing another draft here is blocked.</Typography>}
+      {uncertain && <Typography>Unresolved attempt: draft {reviewing?.id ?? draft?.id ?? 'id not received'}; draft request {intentId}; sign request {signIntentId}. Keep these references for reconciliation. Creating or signing another draft here is blocked.</Typography>}
       <Button disabled={blocked || Boolean(draft)} onClick={() => void perform('template')}>Load template as prefill</Button>
       {body && (
         <Stack spacing={1}>
@@ -108,13 +123,13 @@ export function PublicationPolicySection({ organizationId }: { organizationId: s
           {!draft && <Button variant="contained" disabled={blocked || refused} onClick={() => void perform('draft')}>Save publication policy draft</Button>}
         </Stack>
       )}
-      {draft && <Button variant="contained" disabled={blocked || refused} onClick={() => setConfirming(true)}>Review and sign draft version {draft.version}</Button>}
+      <PendingPolicyDraft query={pending} disabled={blocked || refused} onReview={review} />
       {refused && !uncertain && <Button disabled={busy} onClick={prepareNewDraft}>Prepare a new draft after review</Button>}
       <Dialog open={confirming} onClose={() => !busy && setConfirming(false)} aria-labelledby="publication-policy-confirm">
-        <DialogTitle id="publication-policy-confirm">Sign publication policy version {draft?.version}?</DialogTitle>
+        <DialogTitle id="publication-policy-confirm">Sign publication policy version {reviewing?.version}?</DialogTitle>
         <DialogContent>
-          <Typography>This signs draft {draft?.id} and supersedes the previously signed publication policy. Confirm these are the school’s written rules. Existing grade history is retained.</Typography>
-          <Typography component="pre" sx={{ whiteSpace: 'pre-wrap' }}>{JSON.stringify(draft, null, 2)}</Typography>
+          <Typography>This signs draft {reviewing?.id} and supersedes the previously signed publication policy. Confirm these are the school’s written rules. Existing grade history is retained.</Typography>
+          <Typography component="pre" sx={{ whiteSpace: 'pre-wrap' }}>{JSON.stringify(reviewing, null, 2)}</Typography>
         </DialogContent>
         <DialogActions>
           <Button disabled={busy} onClick={() => setConfirming(false)}>Cancel</Button>

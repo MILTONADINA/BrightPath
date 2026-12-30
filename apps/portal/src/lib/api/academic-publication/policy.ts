@@ -19,6 +19,10 @@ export interface PublicationPolicy extends PublicationPolicyBody {
   signed_by: string | null;
   superseded_at: string | null;
 }
+/** PPS-4: what a second holder reviews before signing. */
+export interface PendingPublicationPolicy {
+  draft: (PublicationPolicy & { drafted_by: string | null; drafted_by_you: boolean }) | null;
+}
 // Round-2 read is deliberately hand-written until its generated operation/type exists.
 export interface CurrentPublicationPolicy { policy: PublicationPolicy | null }
 
@@ -29,6 +33,12 @@ export function newIntentId(): string { return crypto.randomUUID(); }
 
 export async function fetchCurrentPublicationPolicy(): Promise<CurrentPublicationPolicy> {
   const { data } = await backendApi.get<CurrentPublicationPolicy>('/academic-publication/policy/current');
+  return data;
+}
+export async function fetchPendingPublicationPolicy(): Promise<PendingPublicationPolicy> {
+  const { data } = await backendApi.get<PendingPublicationPolicy>(
+    relativePath(operations.AcademicPublicationPolicyController_pending.path),
+  );
   return data;
 }
 export async function fetchPublicationPolicyTemplate(): Promise<PublicationPolicyBody> {
@@ -68,4 +78,9 @@ export function policyFailure(error: unknown): { unknown: boolean; message: stri
     return { unknown: true, message: 'Outcome indeterminate: the server may have saved the change. Do not repeat it. Reload the signed policy to check; an unsigned draft may need administrator reconciliation.' };
   }
   return { unknown: false, message: `Refused: ${failure.code ?? failure.status}. ${failure.message ?? 'No change confirmed.'}${failure.code === 'ACADEMIC.POLICY.CONFLICT' ? ' The draft is stale; reload before preparing a new draft.' : ''}` };
+}
+
+export function policyFailureCode(error: unknown): string | null | undefined {
+  const failure = readGradeFailure(error);
+  return 'code' in failure ? failure.code : undefined;
 }

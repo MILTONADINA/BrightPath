@@ -1,0 +1,52 @@
+{
+  "verdict": "ACCEPT",
+  "head": "e5bf7a6185",
+  "answers": {
+    "1": "Holds. Stored grant only: the controller declares no role (backend/src/transport/transport-handover-authorities.controller.ts:59-76), RolesGuard refuses a route with no role policy and then opens only the grant door (backend/src/auth/roles.guard.ts:136-147, 201-219). The capability is in the closed catalogue with a required second factor (backend/src/auth/role-grants/school-capability.catalogue.ts:427) and no role in first-school-role.catalogue.ts holds it. Own school and tenant only, cursor lookup included (backend/src/transport/transport-handover-learners.service.ts:33-37, 53-58, 70-75). Keyset on last_name, first_name, id with matching order; the two name keys are non-null in the schema (service.ts:60-74). Answers only id, full_name, admission_number (service.ts:76-82). A support session is refused (backend/src/common/request-identity.ts:35-55; test at transport-handover-authorities.http.spec.ts:129-135, passed).",
+    "2": "Holds. The assembled route table is filtered by routesInBuild (apps/portal/src/routes/index.tsx:143) and the path is not an enabled screen, so a release build does not route it; the menu entry is a department family entry (apps/portal/src/routes/release-profile-families.ts:47). The backend controller is in the family controller list, so a release-restricted runtime does not register it (backend/src/transport/transport.module.ts:41-49). The production-mode census runs under the gate doubles and records admission evidence only, not mounting. The lazy import may still emit a chunk, as for the other transport pages; no portal production build was run.",
+    "3": "Narrowed to the requirement's scope, not a loosened release check. features/feature-13-department-policy.md:38 reads: \"A department-family operation id that is absent from the active release profile MUST be absent from the router, OpenAPI and navigation (LB-06-F15) and MUST still be denied by the guard if it is compiled in.\" (the rest of FR-003 concerns the release catalogue and the release build). The replacement (apps/portal/src/tests/release/FR-003.department-family-navigation.test.ts:52-55) fails if any bound family path passes portalRouteInBuild or navigationEntryInBuild in production mode. It is weaker than before outside release builds: a binding for a family path is now allowed in the table.",
+    "4": "No way found to act or read without a stored grant or outside the caller's tenant or school. No secret or stand-in seen in the diff. Other changed checks were read and are additive for the one new route: FR-010 reviewed bindings, fr-007 PINNED, the G3.3 row and scope pins (165 routes, SchoolGrantDoor 4), the G5.5 binding pins, PENDING_REGISTRATION, the census inventories (one operation, two requests, no other row moved in the hunks) and openapi.json (one path, two schemas). grantRouting.ts:73-77 narrows: the page opens by grant only."
+  },
+  "findings": [
+    {
+      "severity": "LOW",
+      "title": "The new catalogue row uses its operation id as requirement and criterion id, not the domain-verb-number form of the 2026-12-29 catalogue ruling; feature 38 FR-015.a names BP-TRANSPORT-HANDOVER-AUTHORITY-001 instead; the pending-list comment names no verifier report file. It is on no release list (contract test passed).",
+      "file": "backend/src/release-catalogue/release-catalogue.entries.ts:952-953; backend/src/release-catalogue/release-list-cites-registered-rows.repo-contract.test.ts:341-348"
+    },
+    {
+      "severity": "LOW",
+      "title": "Search (q), the cursor and the page order of the learner read have no route test; the test world sorts by id only and models no contains operator. The second-factor refusal is tested on issue only, not on this read. Code judged by reading.",
+      "file": "backend/src/transport/transport-handover-authorities.http.spec.ts:108-135"
+    },
+    {
+      "severity": "LOW",
+      "title": "New Revoke, Retry, Load more and dialog buttons set no 48 px minimum height.",
+      "file": "apps/portal/src/pages/transport/handover/LearnerAuthorities.tsx:39,55,63; apps/portal/src/pages/transport/handover/RevokeHandoverDialog.tsx:42-43"
+    },
+    {
+      "severity": "LOW",
+      "title": "Failed-load and release-refusal wording differs from the standard copy in the cloud rules.",
+      "file": "apps/portal/src/lib/api/transport/handover-authorities.ts:69-86"
+    },
+    {
+      "severity": "LOW",
+      "title": "Changing the chosen learner remounts the form and drops a held unknown-outcome request, so a later issue carries a new intent id (the server overlap rule still applies to the same recipient and period).",
+      "file": "apps/portal/src/pages/transport/TransportHandoverAuthorities.tsx:67; apps/portal/src/pages/transport/handover/IssueHandoverForm.tsx:19"
+    }
+  ],
+  "tests_run": {
+    "portal": "TransportHandoverAuthorities.test.tsx, FR-003 and FR-010: Test Files 3 passed (3); Tests 14 passed (14)",
+    "backend": "handover http spec, fr-007 and G3.3 first half: Test Suites: 2 failed, 1 passed, 3 total; Tests: 2 failed, 268 passed, 270 total",
+    "repo_contract": "release-list-cites-registered-rows: Test Suites: 1 passed; Tests: 49 passed, 49 total",
+    "inherited_reds": "fr-007 (PINNED) and G3.3 (every catalogue entry has a row) fail only on enrolment.membership.list and enrolment.prerequisite-policy.read. This diff does not add those operations; base 111eac2725 declares them in fragments/enrolment-reads.entries.ts while neither spec names them. Judged by inspection, no base run. Not caused by this branch.",
+    "unbounded_queries": "PASS: 8802 backend files, 1843 findMany calls, zero unbounded",
+    "god_files": "PASS: 8393 source files scanned with four per-tree floors"
+  },
+  "not_done": [
+    "No type check, portal production build, gate section or OpenAPI freshness check (quick read-only brief).",
+    "No base-commit run of the two red specs.",
+    "No join with current dev.",
+    "No run of the real GET /me/capabilities for a grant holder; by reading, the staging adapter publishes and answers the named capability at the acting school (backend/src/ux-journeys/staging-release-catalogue.adapter.ts:54-60, 117-124).",
+    "Admission of a holder of only a stored grant on a deployed dev waits for staff admission on dev."
+  ]
+}

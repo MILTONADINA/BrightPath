@@ -140,5 +140,36 @@
     "No portal screen or menu entry (points 3 and 5).",
     "backend/src/auth/roles.guard.spec.ts was not run: the owner order limits this run to the spec's tests, though roles.guard.ts changed. A joiner or verifier should run it.",
     "No live provider adapter."
-  ]
+  ],
+  "repair_of_verify_57d95b": {
+    "verdict": "DONE",
+    "judged_head": "57d95b3a15",
+    "code_head": "db09c2649f",
+    "findings": "One MEDIUM, no HIGH. BM-079 test-double gap in backend/src/grades/grade-row-school.spec-helper.ts: the assessment fixture now carries its joined class. No product change, no assertion change, no new spec row (no behaviour changed).",
+    "spec_map": [
+      {
+        "criterion": "verify 57d95b MEDIUM",
+        "clause": "feature-30 FR-073 (BM-079)",
+        "test": "backend/src/grades/grade-row-school.BM-079.spec.ts",
+        "red": "Tests:       3 failed, 3 passed, 6 total",
+        "green": "Tests:       6 passed, 6 total",
+        "code": "backend/src/grades/grade-row-school.spec-helper.ts (seedGradeSchools, assessment)"
+      }
+    ],
+    "folder_run": {
+      "backend/src/grades": "Test Suites: 190 passed, 190 total; Tests: 1940 passed, 1940 total"
+    },
+    "cross_repo_contracts": "node --test scripts/cross-repo-contracts/*.test.mjs: 186 tests, 181 pass, 5 fail. Base not rerun here; the verdict records the same counts at head and merge base.",
+    "checks": {
+      "backend_tsc": "exit 0",
+      "unbounded-queries": "PASS: 8442 backend files, 1748 findMany calls, zero unbounded",
+      "god-files": "PASS: 8311 source files scanned with four per-tree floors"
+    },
+    "changed_assertions": [],
+    "not_done": [
+      "origin/dev not merged (brief: join comes later); the verdict notes one document conflict with dev 9552fc3fe6.",
+      "[36], [43], [44] not rerun: the change is one test fixture line, and the owner order excludes gate sections from a repair.",
+      "The verdict's follow_ups and the earlier not_done items stay open."
+    ]
+  }
 }

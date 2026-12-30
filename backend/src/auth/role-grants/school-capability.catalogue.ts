@@ -14,6 +14,8 @@ export interface SchoolCapabilityEntry {
   readonly spec: string;
   /** REQUIRED: the reader answers yes only after a proven second factor. */
   readonly mfa: 'REQUIRED' | 'NONE';
+  /** The registered requirement the row is released under (FR-009a). */
+  readonly requirement?: string;
 }
 
 export const SCHOOL_CAPABILITIES: Readonly<
@@ -233,19 +235,61 @@ export const SCHOOL_CAPABILITIES: Readonly<
   'ict.ticket.list': { spec: '20:28', mfa: 'NONE' },
   'ict.ticket.read': { spec: '20:28', mfa: 'NONE' },
   'ict.ticket.status': { spec: '20:28', mfa: 'NONE' },
+  'institution.junior_secondary.read': {
+    spec: '62:387',
+    mfa: 'NONE',
+    requirement: 'BP-BLUEPRINT-0766-001',
+  },
+  'institution.pre_primary.read': {
+    spec: '62:387',
+    mfa: 'NONE',
+    requirement: 'BP-BLUEPRINT-0766-001',
+  },
+  'institution.primary.read': {
+    spec: '62:387',
+    mfa: 'NONE',
+    requirement: 'BP-BLUEPRINT-0766-001',
+  },
+  'institution.secondary.read': {
+    spec: '62:387',
+    mfa: 'NONE',
+    requirement: 'BP-BLUEPRINT-0766-001',
+  },
   'institution_model.message_consent.record': {
     spec: '62:373',
     mfa: 'REQUIRED',
+    requirement: 'BP-BLUEPRINT-0501-COMMUNICATION-COMPOSE-001',
   },
-  'institution_model.outcome_access.read': { spec: '62:373', mfa: 'NONE' },
+  'institution_model.outcome_access.read': {
+    spec: '62:373',
+    mfa: 'NONE',
+    requirement: 'BP-BLUEPRINT-0493-001',
+  },
   'institution_model.outcome_approval.record': {
     spec: '62:373',
     mfa: 'REQUIRED',
+    requirement: 'BP-BLUEPRINT-0493-001',
   },
-  'institution_model.source_claim.record': { spec: '62:373', mfa: 'NONE' },
-  'institution_model.source_claim.replay': { spec: '62:373', mfa: 'NONE' },
-  'institution_model.thank_you.dispatch': { spec: '62:373', mfa: 'REQUIRED' },
-  'institution_model.thank_you.queue': { spec: '62:373', mfa: 'NONE' },
+  'institution_model.source_claim.record': {
+    spec: '62:373',
+    mfa: 'NONE',
+    requirement: 'BP-BLUEPRINT-0494-001',
+  },
+  'institution_model.source_claim.replay': {
+    spec: '62:373',
+    mfa: 'NONE',
+    requirement: 'BP-BLUEPRINT-0494-001',
+  },
+  'institution_model.thank_you.dispatch': {
+    spec: '62:373',
+    mfa: 'REQUIRED',
+    requirement: 'BP-BLUEPRINT-0501-COMMUNICATION-COMPOSE-001',
+  },
+  'institution_model.thank_you.queue': {
+    spec: '62:373',
+    mfa: 'NONE',
+    requirement: 'BP-BLUEPRINT-0501-COMMUNICATION-COMPOSE-001',
+  },
   'library.catalogue.write': { spec: '23:204', mfa: 'NONE' },
   'library.copy.write': { spec: '23:205', mfa: 'NONE' },
   'library.fine.assess': { spec: '23:211', mfa: 'REQUIRED' },

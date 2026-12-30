@@ -49,7 +49,11 @@ import { MfaBindingStore } from './mfa-binding.store';
 import { MfaCeremony } from './mfa-ceremony.helper';
 import { ProviderAttemptStore } from './provider-attempt.store';
 import { ProviderCeremonyFlow } from './provider-ceremony.helper';
-import { FirstSchoolInvitationSetup } from './first-school-invitation-setup.helper';
+import {
+  FirstSchoolInvitationSetup,
+  invitationSetupAdmission,
+} from './first-school-invitation-setup.helper';
+import type { ReleaseAdmissionSet } from '../../release-authority/staging-boot-policy.loader';
 import { roleGrantInvitationPorts } from '../role-grants/role-grant-invitation.ports';
 import { RecoveryCeremony } from './recovery-ceremony.helper';
 import { fenceCredentialChange } from '../credential-change-fence.helper';
@@ -71,6 +75,8 @@ export interface WebCeremoniesRuntime {
   readonly recovery: RecoveryCeremony;
   /** OWNER-INVITE-001: the setup step of an invitation (its own token). */
   readonly invitationSetup: Pick<FirstSchoolInvitationSetup, 'complete'>;
+  /** BM-193: throws unless invitation acceptance is admitted in this runtime. */
+  readonly admitInvitationSetup: ReturnType<typeof invitationSetupAdmission>;
   readonly mfa: MfaCeremony;
   readonly elevation: ElevationProofCeremony;
   /** FR-009: live purpose-bound elevation check for the elevation guards. */
@@ -102,6 +108,8 @@ export function createWebCeremoniesRuntime(
   mailer?: CeremonyLinkMailPort,
   /** Amendment 4 point 10; absent means only the boot baseline admits. */
   beyondBaseline?: BeyondBaselineAdmission,
+  /** The startup admission set; absent means no invitation is accepted. */
+  release?: ReleaseAdmissionSet,
 ): WebCeremoniesRuntime | null {
   if (!bff || !webCeremoniesRegistered(env)) return null;
   const config = loadBffConfig(env);
@@ -179,6 +187,7 @@ export function createWebCeremoniesRuntime(
         ),
       origin,
     }),
+    admitInvitationSetup: invitationSetupAdmission(release),
     invitationSetup: new FirstSchoolInvitationSetup({
       prisma,
       provider,

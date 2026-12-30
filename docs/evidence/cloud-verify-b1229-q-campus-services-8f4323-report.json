@@ -4,9 +4,9 @@
   "diff": "git diff origin/dev...HEAD (merge base 598cb9de0c)",
   "answers": {
     "1": "No. The three routes declare no role, so only the stored school grant admits, with a second factor: backend/src/transport/transport-handover-authorities.controller.ts:55,60,72,88; backend/src/auth/roles.guard.ts:131-161. The capability is in no role bundle (backend/src/auth/role-grants/school-capability.catalogue.ts:427). Tenant and held-school predicates: backend/src/transport/transport-handover-authorities.service.ts:46-64,114-126,146-150.",
-    "2": "Not applicable. The diff reads, writes and computes no money.",
-    "3": "No. FR-015 (features/feature-38-transport.md:100) asks for no second person. Revoke checks the stored state and updates only an unrevoked row, in a serializable transaction: backend/src/transport/transport-handover-authorities.service.ts:119-127,181. The database trigger admits revocation only: supabase/migrations/20261023000100_transport_evidence_history_and_guards.sql (bpa_transport_guard_authority_update).",
-    "4": "No secret found and no check weakened. Test doubles are confined to test files. The census pins rise with the three new routes (backend/src/common/guards/release-operation-disabled.census.G5.5.pins.json; backend/src/common/tenancy/G3.3.catalogue-scope-census.pins.json); the new decider kind requires RolesGuard, the grant door and no declared role (backend/src/common/tenancy/G3.3.catalogue-scope-census.spec-helper.ts:117-123)."
+    "2": "Not applicable. The diff reads, writes and computes no money; the authority row has no amount field (backend/prisma/schema.prisma:7922-7939; backend/src/transport/dto/transport-handover-authorities.dto.ts:18-66).",
+    "3": "No. FR-015 (features/feature-38-transport.md:100) asks for no second person. Revoke checks the stored state and updates only an unrevoked row, in a serializable transaction: backend/src/transport/transport-handover-authorities.service.ts:119-127,181. The database trigger admits revocation only: supabase/migrations/20261023000100_transport_evidence_history_and_guards.sql:173-193.",
+    "4": "No secret found and no check weakened. Test doubles are confined to test files. The census pins rise with the three new routes (backend/src/common/guards/release-operation-disabled.census.G5.5.pins.json:2-3; backend/src/common/tenancy/G3.3.catalogue-scope-census.pins.json:2,20); the new decider kind requires RolesGuard, the grant door and no declared role (backend/src/common/tenancy/G3.3.catalogue-scope-census.spec-helper.ts:117-123). The HTTP spec's harness replaces the session guard and the data clients, not RolesGuard, and gives the admitted person no user_roles row (backend/src/auth/role-grants/named-grant-route.spec-helper.ts, moduleOver and grantWorld)."
   },
   "findings": [
     {
@@ -16,7 +16,7 @@
     },
     {
       "severity": "LOW",
-      "title": "Re-issuing after revocation with the same valid_from meets the grant unique constraint and is answered as a concurrent change to retry (by inspection)",
+      "title": "Re-issuing for the same learner and recipient with the same valid_from after a revocation can never succeed (the grant unique key ignores revoked_at), yet the answer says to retry; a different valid_from works, so it fails closed (by inspection)",
       "file": "backend/src/transport/transport-handover-authorities.service.ts:185; supabase/migrations/20261023000100_transport_evidence_history_and_guards.sql:166"
     },
     {
@@ -27,9 +27,11 @@
   ],
   "notes": [
     "For the owner, not a defect against FR-015 (PROVISIONAL): the spec sets no separation between issuing an authority and recording a release under it.",
-    "Branch test files run on the head: 5 suites passed, 289 tests passed (transport-handover-authorities.http.spec.ts, G3.3.first-half-operations.spec.ts, G3.3.catalogue-scope-census specs, release-catalogue-fr-007.spec.ts, release-list-cites-registered-rows.repo-contract.test.ts)."
+    "Branch test files run on the head: 5 suites passed, 289 tests passed (transport-handover-authorities.http.spec.ts, G3.3.first-half-operations.spec.ts, G3.3.catalogue-scope-census specs, release-catalogue-fr-007.spec.ts, release-list-cites-registered-rows.repo-contract.test.ts).",
+    "scripts/code-quality-subgates.py: unbounded-queries 'PASS: 8613 backend files, 1777 findMany calls, zero unbounded'; god-files 'PASS: 8347 source files scanned with four per-tree floors'."
   ],
   "not_done": [
+    "Who may issue the new named grant (backend/src/school-capability-grants/, unchanged by the diff) was not reviewed; of the other consumers of SCHOOL_CAPABILITIES (backend/src/ux-journeys/*release-catalogue.adapter.ts) only the matching lines were searched.",
     "Generated backend/openapi.json was not read; backend/operation-catalogue.json was read for the three new entries and its header only.",
     "No freshness, type check, lint, gate section, whole-folder or real-database run; no base comparison run."
   ]

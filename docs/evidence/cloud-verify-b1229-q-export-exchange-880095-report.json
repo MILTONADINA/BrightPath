@@ -1,0 +1,59 @@
+{
+  "verdict": "FIX",
+  "head": "880095de39",
+  "compared_with": "merge-base 598cb9de0c (origin/dev had moved on; not merged)",
+  "answers": {
+    "1": "No route found that admits an act or a read without a stored grant or outside the tenant or school. Platform routes need a tenant-less session and a live platform_operator grant (backend/src/export/provider-data-exchange-catalogue.guard.ts:30-41). School routes need a named approver of the path school in the session tenant (guard.ts:47-60); the lifecycle reads carry the scope key (provider-data-exchange-catalogue-lifecycle.helper.ts:39-70). One LOW namespace point, F5.",
+    "2": "No money column, amount or price path is added. The commercial families are refused (backend/src/platform/catalogue-publication-source.helper.ts, nonCommercial).",
+    "3": "Review and revocation refuse the author (catalogue-publication-source.helper.ts:193, and the actor_id <> author_id check in migration 20261222192001). Activation needs the reviewer of record of a still-reviewed source (lifecycle.helper.ts:125-140). One exception on the end of a published mapping, F2.",
+    "4": "No secret, skipped test, eslint-disable, ts-ignore or double cast found in the added lines. The route tests stand in only the database and SupabaseGuard; guards and the named-approver reader are real (provider-data-exchange-catalogue.spec-helper.ts, bootCatalogue). Census pins move by the ten new routes. See F1, F3, F4."
+  },
+  "findings": [
+    {
+      "id": "F1",
+      "severity": "HIGH",
+      "title": "The required census production-mode-admission-census.spec.ts (INV-AUTHZ-167) is red at head and green at the merge-base. It stops at UNCLASSIFIED REFUSAL for exchange.catalogue_source.decide on BFF_SESSION (EXECUTION_IDENTITY_UNRESOLVED). The platform entries use scope_kind PUBLICATION on signed-in business routes, for which the execution registry resolves no scope. The census stops at the first such row, so the other new ids were not determined. No file under backend/test (committed matrix) changed, and the builder report does not list this run.",
+      "where": "backend/src/release-catalogue/release-catalogue.entries.ts:904; backend/src/release-authority/release-authority-execution-registry.helper.ts:58; backend/src/release-authority/production-mode-admission-census.spec.ts:624",
+      "head_run": "Test Suites: 1 failed, 1 total | Tests: 1 failed, 2 passed, 3 total",
+      "base_run": "Test Suites: 1 passed, 1 total | Tests: 3 passed, 3 total"
+    },
+    {
+      "id": "F2",
+      "severity": "MEDIUM",
+      "title": "State check: a replayed revocation returns the recorded decision but still runs the end hook, so the end day of a published mapping can move earlier after the terminal decision with no new fact. The end day is in no append-only record. It can only shorten, and only the same approver can do it.",
+      "where": "backend/src/platform/catalogue-publication-source.helper.ts:197-202; backend/src/platform/catalogue-publication.service.ts:99; backend/src/export/provider-data-exchange-catalogue-lifecycle.helper.ts:113-118"
+    },
+    {
+      "id": "F3",
+      "severity": "LOW",
+      "title": "Both persistence tests that the branch carries are red at head (2 of 2 fail): their review double still has the old port method name. They are the only real-schema proof of these migrations and publications.",
+      "where": "docs/evidence/cloud-wave-l-fix1-persistence.test.mjs:70; docs/evidence/module-build-platform-integrations-persistence.test.mjs:62,122"
+    },
+    {
+      "id": "F4",
+      "severity": "LOW",
+      "title": "The admitted school approvers in the route tests also hold seeded user_roles rows, and the test names do not say these are role-label cases. The builder report does say it.",
+      "where": "backend/src/approver-grants/approver-grants.spec-helper.ts:146-153; backend/src/export/provider-data-exchange-catalogue.routes.spec.ts (AC-013-1, AC-013-3, AC-014-1)"
+    },
+    {
+      "id": "F5",
+      "severity": "LOW",
+      "title": "The source key is global across scopes, so a key held by another school answers differently from a free one and cannot be used.",
+      "where": "supabase/migrations/20261222192001_governed_catalogue_sources.sql (primary key); backend/src/platform/catalogue-publication-source.helper.ts:164"
+    }
+  ],
+  "operation_ids": "All ten new catalogue operation ids have three segments: pass (release-catalogue.entries.ts, EXCHANGE_CATALOGUE_ENTRIES).",
+  "runs": {
+    "branch spec files (11, backend jest)": "Test Suites: 11 passed, 11 total | Tests: 369 passed, 369 total",
+    "src/release-catalogue plus the census": "Test Suites: 1 failed, 42 passed, 43 total | Tests: 1 failed, 554 passed, 555 total (the failure is F1)",
+    "src/release-catalogue at merge-base": "Test Suites: 42 passed, 42 total | Tests: 552 passed, 552 total",
+    "repo-contract release-catalogue and wave-l": "Test Suites: 7 passed, 7 total | Tests: 74 passed, 74 total",
+    "node --test, the two persistence files": "tests 2 | pass 0 | fail 2"
+  },
+  "not_done": [
+    "Not read line by line: generated Dart and TypeScript clients, openapi.json, operation-catalogue.json, the large platform and wiring spec files, the evidence documents.",
+    "Approver-grants readers already on dev were read only where the new guards call them.",
+    "Restore-note, wire-contract and surface-conformance reds that the builder report lists were not rerun.",
+    "No proof against real PostgreSQL."
+  ]
+}

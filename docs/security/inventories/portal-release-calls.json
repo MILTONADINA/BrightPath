@@ -11,7 +11,7 @@
     "docs/security/inventories/portal-release-calls.allow.json"
   ],
   "enabled_requirement_count": 55,
-  "catalogue_entry_count": 236,
+  "catalogue_entry_count": 238,
   "counts": {
     "OK": 90,
     "UNCATALOGUED": 4445,
@@ -20667,7 +20667,7 @@
       "requirement_id": null,
       "enabled_in_profile": false,
       "verdict": "UNCATALOGUED",
-      "location": "apps/portal/src/lib/api/staff/crud.ts:133",
+      "location": "apps/portal/src/lib/api/staff/crud.ts:134",
       "column": 26,
       "source_path": "/staff",
       "expression": "backendApi.get('/staff', {",
@@ -20677,8 +20677,8 @@
         "apps/portal/src/pages/admin/AcademicStructure.tsx:21",
         "apps/portal/src/components/academic/ClassSectionsTab.tsx:29",
         "apps/portal/src/hooks/queries/useStaff/staff-core.ts:30",
-        "apps/portal/src/lib/api/staff/crud.ts:139",
-        "apps/portal/src/lib/api/staff/crud.ts:129"
+        "apps/portal/src/lib/api/staff/crud.ts:140",
+        "apps/portal/src/lib/api/staff/crud.ts:130"
       ],
       "allowlist_reason": null
     },
@@ -28690,7 +28690,7 @@
       "requirement_id": null,
       "enabled_in_profile": false,
       "verdict": "UNCATALOGUED",
-      "location": "apps/portal/src/lib/api/staff/crud.ts:133",
+      "location": "apps/portal/src/lib/api/staff/crud.ts:134",
       "column": 26,
       "source_path": "/staff",
       "expression": "backendApi.get('/staff', {",
@@ -28700,7 +28700,7 @@
         "apps/portal/src/components/dashboard/SetupChecklist.tsx:77",
         "apps/portal/src/components/dashboard/SetupChecklist-completion.ts:72",
         "apps/portal/src/hooks/queries/useStaff/staff-core.ts:44",
-        "apps/portal/src/lib/api/staff/crud.ts:129"
+        "apps/portal/src/lib/api/staff/crud.ts:130"
       ],
       "allowlist_reason": null
     },

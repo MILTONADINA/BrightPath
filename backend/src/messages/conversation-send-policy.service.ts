@@ -19,6 +19,11 @@ import {
   conversationRelationshipsNeedPolicy,
 } from './conversation-send-policy.helper';
 import { conversationMatrixVerdict } from './conversation-send-matrix.helper';
+import {
+  admitConversationRecipients,
+  assertNoThirdParty,
+  assertRecipientsInTenant,
+} from './conversation-audience.helper';
 
 @Injectable()
 export class ConversationSendPolicyService {
@@ -55,6 +60,12 @@ export class ConversationSendPolicyService {
       conversationId,
       senderId,
       tenantId,
+    );
+    await assertNoThirdParty(
+      this.prisma,
+      conversationId,
+      tenantId,
+      recipientIds,
     );
     return this.assertCanAddressRecipients(
       recipientIds,
@@ -113,6 +124,12 @@ export class ConversationSendPolicyService {
           distinct: ['user_id', 'role'],
         })
       : [];
+    // FR-027: deny by default, before any settings or relationship read.
+    const guardianTargets = admitConversationRecipients(
+      senderRows,
+      targets,
+      recipientRows,
+    );
     const relationships = classifyConversationRelationshipTargets(
       senderRows,
       recipientRows,
@@ -126,6 +143,7 @@ export class ConversationSendPolicyService {
 
     const relationshipTargets = [
       ...new Set([
+        ...guardianTargets,
         ...relationships.parentToEducator,
         ...relationships.educatorToParent,
       ]),
@@ -145,6 +163,9 @@ export class ConversationSendPolicyService {
         );
       }
     }
+
+    // FR-027: after the relationship refusals, so those keep their answer.
+    await assertRecipientsInTenant(this.prisma, targets, tenantId);
 
     if (takeDailySlot && verdict.dailyLimit != null) {
       await takeDailySlot(verdict.dailyLimit);

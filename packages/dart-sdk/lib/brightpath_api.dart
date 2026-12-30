@@ -2425,6 +2425,10 @@ export 'package:brightpath_api/src/model/health_admin_controller_check_rls_polic
 export 'package:brightpath_api/src/model/health_controller_get_database_connectivity200_response.dart';
 export 'package:brightpath_api/src/model/health_controller_get_database_health200_response.dart';
 export 'package:brightpath_api/src/model/health_controller_get_health200_response.dart';
+export 'package:brightpath_api/src/model/hire_existing_member_controller_candidates200_response.dart';
+export 'package:brightpath_api/src/model/hire_existing_member_controller_hire201_response.dart';
+export 'package:brightpath_api/src/model/hire_existing_member_dto.dart';
+export 'package:brightpath_api/src/model/hired_staff_record_dto.dart';
 export 'package:brightpath_api/src/model/hold_dto.dart';
 export 'package:brightpath_api/src/model/hold_page_dto.dart';
 export 'package:brightpath_api/src/model/hr_assignment_decision_dto.dart';
@@ -4210,6 +4214,8 @@ export 'package:brightpath_api/src/model/slug_claim_controller_reserve201_respon
 export 'package:brightpath_api/src/model/sms_budget_controller_active200_response.dart';
 export 'package:brightpath_api/src/model/sms_budget_response_dto.dart';
 export 'package:brightpath_api/src/model/sms_recipient_dto.dart';
+export 'package:brightpath_api/src/model/staff_candidate_dto.dart';
+export 'package:brightpath_api/src/model/staff_candidate_page_dto.dart';
 export 'package:brightpath_api/src/model/staff_controller_create201_response.dart';
 export 'package:brightpath_api/src/model/staff_controller_update200_response.dart';
 export 'package:brightpath_api/src/model/staff_hire_record_response_dto.dart';

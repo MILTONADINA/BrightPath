@@ -27,7 +27,8 @@ export interface Staff {
   emergency_contact_name?: string;
   emergency_contact_phone?: string;
   emergency_contact_relationship?: string;
-  hire_date: string;
+  /** Empty for a record made from an existing member (feature 17 D17-HIRE-004). */
+  hire_date: string | null;
   probation_end_date?: string;
   employment_status: 'active' | 'on_leave' | 'suspended' | 'terminated' | 'probation';
   contract_end_date?: string;

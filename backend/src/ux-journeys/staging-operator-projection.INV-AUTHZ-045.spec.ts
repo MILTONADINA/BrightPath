@@ -304,14 +304,19 @@ describe('INV-AUTHZ-045 FR-009b the staging projection for the platform operator
     );
   });
 
-  it('INV-AUTHZ-045: the school administrator is answered exactly what it was before', async () => {
+  it('INV-AUTHZ-045: the school administrator is answered what it was before and the pending ids (FR-009d)', async () => {
     await expect(answered({ sub: ADMIN, tenant_id: TENANT })).resolves.toEqual([
       'BP-ACADEMIC-COHORT-001',
       'BP-AUDIT-SEARCH-001',
+      // Reason: FR-009d answers the administrator the pending hire and named ids.
+      // Ledger BM-126, BM-139. Review file: merge-receipts/verifier-projection-follow-ups-645b28868a.json
+      // supervisor ruling 2026-12-23, owner confirms before main
+      'BP-EMPLOYMENT-HIRE-001',
       'BP-ENROLMENT-CREATE-001',
       'BP-GRANT-ISSUE-001',
       'BP-GRANT-REVOKE-001',
       'BP-INVITATION-ISSUE-001',
+      'BP-NAMED-CAPABILITY-001',
       'BP-SESSION-REVOKE-001',
     ]);
   });

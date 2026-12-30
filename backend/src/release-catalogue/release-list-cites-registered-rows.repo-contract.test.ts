@@ -305,6 +305,15 @@ const PENDING_REGISTRATION = [
     binding: 'GET /api/v1/academic/assessment-assignments/school',
     ledger: 'BM-296',
   },
+  // PENDING REGISTRATION: a screen's supporting read (ledger BM-296). Reason:
+  // no id of its own is registered, and citing the duty's list-A row would put
+  // the read in a release root that only the owner's signed profile may widen.
+  {
+    operation: 'academic.assignment.list',
+    requirement: 'BP-ACADEMIC-ASSIGNMENT-LIST-001',
+    binding: 'GET /api/v1/academic/assignments',
+    ledger: 'BM-296',
+  },
 ] as const;
 
 const product = (path: string): string =>

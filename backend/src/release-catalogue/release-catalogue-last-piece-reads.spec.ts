@@ -1,6 +1,7 @@
 import { AcademicAssessmentAssignmentsController } from '../academic/academic-assessment-assignments.controller';
 import { AcademicAssessmentReadController } from '../academic/academic-assessment-read.controller';
 import { AcademicPublicationReadsController } from '../academic-publication/academic-publication-reads.controller';
+import { AcademicAssignmentVersionController } from '../academic-versions/academic-assignment-version.controller';
 import { AssessmentsReadController } from '../assessments/assessments-read.controller';
 import { validateCatalogueEntry } from '../common/release-operation-catalogue.helper';
 import { handlerBindings } from './release-catalogue-binding.helper';
@@ -80,5 +81,15 @@ it('BP-GRADE-APPROVE-001 FR-021 FR-021-AC-005: the school assignment list is cat
     requirement: 'BP-ASSESSMENT-ASSIGNMENT-SCHOOL-LIST-001',
     controller: AcademicAssessmentAssignmentsController,
     handler: AcademicAssessmentAssignmentsController.prototype.school,
+  });
+});
+
+it('BP-ACADEMIC-ASSIGNMENT-001 FR-001: the assignment list read is catalogued and refused until its own id is admitted', () => {
+  expectCatalogued({
+    id: 'academic.assignment.list',
+    binding: 'GET /api/v1/academic/assignments',
+    requirement: 'BP-ACADEMIC-ASSIGNMENT-LIST-001',
+    controller: AcademicAssignmentVersionController,
+    handler: AcademicAssignmentVersionController.prototype.list,
   });
 });

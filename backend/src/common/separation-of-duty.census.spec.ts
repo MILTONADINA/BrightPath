@@ -313,6 +313,8 @@ const SINGLE_ACTOR_ENTRIES: readonly string[] = [
   'academic.assessment_definition.list',
   // Supporting read of a screen: read-only; no second actor.
   'academic.assessment_assignment.list_school',
+  // Supporting read of a screen: read-only; no second actor.
+  'academic.assignment.list',
   'meta.health.liveness',
   'meta.health.readiness',
   'meta.version_policy.check',

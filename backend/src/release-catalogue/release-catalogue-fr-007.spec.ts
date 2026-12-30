@@ -207,6 +207,7 @@ const PINNED: Record<string, string> = {
   'publication.grade.review_queue.read': 'GET /api/v1/academic-publication/grades/review-queue',
   'academic.assessment_definition.list': 'GET /api/v1/academic/assessments',
   'academic.assessment_assignment.list_school': 'GET /api/v1/academic/assessment-assignments/school',
+  'academic.assignment.list': 'GET /api/v1/academic/assignments',
   'access.named_approver.read':
     'GET /api/v1/access/schools/:organizationId/approvers',
   'access.named_approver.issue':

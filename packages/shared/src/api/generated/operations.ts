@@ -15126,6 +15126,21 @@ export const API_OPERATIONS = {
     path: '/api/v1/transport/fuel-logs',
     tags: ['Transport'],
   },
+  TransportHandoverAuthoritiesController_issue: {
+    method: 'POST',
+    path: '/api/v1/transport/handover-authorities',
+    tags: ['Transport handover authorities'],
+  },
+  TransportHandoverAuthoritiesController_list: {
+    method: 'GET',
+    path: '/api/v1/transport/handover-authorities',
+    tags: ['Transport handover authorities'],
+  },
+  TransportHandoverAuthoritiesController_revoke: {
+    method: 'POST',
+    path: '/api/v1/transport/handover-authorities/{id}/revocation',
+    tags: ['Transport handover authorities'],
+  },
   TransportOfficerStatsController_officerStats: {
     method: 'GET',
     path: '/api/v1/transport/officer-stats',

@@ -1,0 +1,45 @@
+{
+  "verdict": "ACCEPT",
+  "head": "301431d3a5",
+  "verdict_scope": "The four security questions only. ACCEPT is not 'joinable': F1 must be cleared by a join step, and the feature admits nobody on this head.",
+  "answers": {
+    "1": "No. The only new route reads the caller's own capability ids and grants nothing. It is behind SupabaseGuard (backend/src/communication/safety-capabilities/comm-safety-capabilities.controller.ts:36), takes tenant and actor from the verified session only (:51-52), and checks a named school with id plus tenant_id (comm-safety-capabilities.service.ts:79-80). No school named or a failed lookup yields 'undetermined' (:109). Release-restricted refusal holds (no release marker; catalogue requirement is on no release list).",
+    "2": "No. Read-only, no money value, no write (backend/src/release-catalogue/release-catalogue.entries.ts:962 effect_class NONE); no migration in the diff.",
+    "3": "No. Nothing is ended, approved or revoked. Each operation still decides for itself; the projection only asks the same grant and admission sources (comm-safety-capability-answer.helper.ts:29, :54).",
+    "4": "No secret found (grep of added non-evidence lines for keys, suppressions, skip/only/todo and casts: no hit). Production wiring still refuses everyone (backend/src/communication/communication.module.ts:146, :151), which is pre-existing on dev; held cases rest on test doubles (comm-safety-capabilities.spec-helper.ts FakeGrants, FakeAdmission). Changed census pins are one-route increments. G3.3 moved the first half from floor to ceil (backend/src/common/tenancy/G3.3.first-half-operations.spec.ts:116): the half grows by one, no case is dropped. The route's controller spec stubs only SupabaseGuard (comm-safety-capabilities.controller.spec.ts:116). The production-mode census ADMITTED row comes from the harness's own all-operations manifest (backend/src/release-authority/production-mode-admission-census.spec.ts:841), not from a release list."
+  },
+  "tests_run": {
+    "command": "pnpm --filter backend exec jest src/communication/safety-capabilities src/common/tenancy/G3.3 src/common/guards/release-operation-disabled.census.G5.5.spec.ts src/common/separation-of-duty.census.spec.ts src/release-catalogue/release-catalogue-fr-007.spec.ts --maxWorkers=2",
+    "result": "Test Suites: 11 passed, 11 total; Tests: 245 passed, 245 total",
+    "note": "The filter also ran the other G3.3 specs. One 'Connection terminated unexpectedly' line appeared in the output; no suite failed."
+  },
+  "findings": [
+    {
+      "id": "F1",
+      "severity": "low",
+      "title": "Join blocker: backend suite dto-invariants is reported red on the piece's own query field. From the builder's report, NOT rerun here. No scope hole: the field is tenant-checked. Clearing it needs an exception entry, a join step agents did not add.",
+      "file": "backend/src/communication/safety-capabilities/comm-safety-capabilities.dto.ts:57"
+    },
+    {
+      "id": "F2",
+      "severity": "low",
+      "title": "The new catalogue row borrows the registered requirement BP-COMMS-REPORT-001 (profile section C, on no release list) instead of a new pending id as in the BM-242 ruling. A later admission of message report would also select this read. Move it to a pending id at the join.",
+      "file": "backend/src/release-catalogue/release-catalogue.entries.ts:956"
+    },
+    {
+      "id": "F3",
+      "severity": "low",
+      "title": "The named-school check is tenant-wide, so a signed-in tenant member can learn whether a school id belongs to their own tenant. No grant or data follows from it.",
+      "file": "backend/src/communication/safety-capabilities/comm-safety-capabilities.service.ts:79"
+    }
+  ],
+  "six_point_bar": "Not met as a finished item: the bound grant source refuses everyone (point 2) and the diff has no screen or way in (point 5).",
+  "not_done": [
+    "Admitting case with a grant-only holder: waits for staff admission on dev; also needs a real grant source bound for communication (missing binding).",
+    "dto-invariants not rerun (not a branch test file).",
+    "Generated output not reviewed line by line: backend/openapi.json, packages/dart-sdk, packages/shared, operation catalogue body beyond the new row.",
+    "The re-pinned Dart tree digest in backend/src/common/surface-repo-conformance.baseline.json was not recomputed.",
+    "Builder evidence JSON files read in part only.",
+    "Not checked against current origin/dev: the base is far behind it, and release-list-cites-registered-rows and release-root-selected-ids tests are not on this head. The joiner must run them."
+  ]
+}

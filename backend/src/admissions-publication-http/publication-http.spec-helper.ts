@@ -244,7 +244,7 @@ export function approvalOf(
   const dto = command(kind);
   return {
     ...valuesOf(kind),
-    intent_id: dto.intent_id,
+    intent_id: '00000000-0000-4000-8000-0000000000b1',
     base_version: baseVersion,
     grant_id: grantId,
     signoff_ref: dto.signoff_ref,

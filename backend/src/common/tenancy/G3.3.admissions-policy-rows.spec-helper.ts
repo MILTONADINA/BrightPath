@@ -15,6 +15,7 @@ import { CapacityPublicationController } from '../../admissions-publication-http
 import { EvidenceCriteriaPublicationController } from '../../admissions-publication-http/evidence-criteria-publication.controller';
 import { ExpiryPolicyPublicationController } from '../../admissions-publication-http/expiry-policy-publication.controller';
 import { OfferTermsPublicationController } from '../../admissions-publication-http/offer-terms-publication.controller';
+import { sessionOf } from '../../admissions/admissions-named-publication.spec-helper';
 import type { PublicationKind } from '../../admissions/admissions-policy-publication-input.helper';
 import { ApproverPathSchoolGuard } from '../../approver-grants/approver-path-school.guard';
 import {
@@ -62,6 +63,15 @@ export const proveAdmissionsPolicy: Prover = async (route) => {
     try {
       const grantId = await http.w.name(APPROVER, kind);
       await http.w.name(AUTHOR, kind);
+      // A fresh sign-in in the other tenant too, so that case is refused for
+      // the tenant and not for a missing re-authentication.
+      http.w.proofs.push({
+        tenant_id: FOREIGN,
+        user_id: APPROVER,
+        session_id: sessionOf(APPROVER),
+        authenticated_at: new Date(),
+        method: 'password',
+      });
       const record = { intent_id: RECORD_INTENT, ...valuesOf(kind) };
       if (method === 'publish') {
         http.as(AUTHOR);

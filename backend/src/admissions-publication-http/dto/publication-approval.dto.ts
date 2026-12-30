@@ -43,10 +43,8 @@ export class EvidenceProvenanceDto {
 
 /** An author's own intent; the values come from the family's DTO. */
 export class RecordIntentDto {
-  @ApiProperty({ maxLength: 120 })
-  @IsString()
-  @IsNotEmpty()
-  @MaxLength(120)
+  @ApiProperty({ format: 'uuid' })
+  @IsUUID()
   intent_id!: string;
 }
 

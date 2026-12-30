@@ -173,3 +173,8 @@ Commit the JSON file your brief names, on your branch:
 - Before your final line run the WHOLE jest (or vitest) folder of every folder your diff touches, and the repo-contract tests that read those
   folders, not only the specs you wrote; a changed component runs every spec that renders it. Paste the counts beside a run on the base.
 - Verdict first: do not merge `origin/dev` again just to be current. A join is a separate later step, ordered by the CTO.
+
+## Admitting case until staff admission is on dev (CTO, 2026-12-29 19:20 CST)
+Dev does not yet admit a holder of only a stored grant (that arrives with staff admission): do not fake it with a seeded role label and call it
+admission; a seeded role-label case is NAMED as a role-label case, and the grant-only case is listed under `not_done` as "waits for staff
+admission on dev".

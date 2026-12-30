@@ -314,6 +314,7 @@ it('release-restricted school shell reads return only the authenticated subject 
         profile.id,
         'portal',
         null,
+        true,
       );
     }
     // No label, no grant: their own profile, and an empty capability list read

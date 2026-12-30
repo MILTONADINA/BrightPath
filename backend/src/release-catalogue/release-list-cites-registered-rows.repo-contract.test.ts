@@ -444,6 +444,26 @@ const PENDING_REGISTRATION = [
     binding: 'GET /api/v1/transport/handover-authorities',
     ledger: 'BM-242',
   },
+  // PENDING REGISTRATION: a screen's supporting read (ledger BM-242). Reason:
+  // no id of its own is registered and the handler is role gated; citing a
+  // list-A row would put it in a release root. Verifier report: none yet.
+  // Supervisor ruling 2026-12-23, owner confirms before main.
+  {
+    operation: 'grading.scale_version.current.read',
+    requirement: 'BP-GRADING-SCALE-CURRENT-READ-001',
+    binding: 'GET /api/v1/grades/scale-versions/current',
+    ledger: 'BM-242',
+  },
+  // PENDING REGISTRATION: a screen's supporting read (ledger BM-242). Reason:
+  // no id of its own is registered and the handler is role gated; citing a
+  // list-A row would put it in a release root. Verifier report: none yet.
+  // Supervisor ruling 2026-12-23, owner confirms before main.
+  {
+    operation: 'grading.gpa_rule.current.read',
+    requirement: 'BP-GPA-RULE-CURRENT-READ-001',
+    binding: 'GET /api/v1/grades/gpa-rules/current',
+    ledger: 'BM-242',
+  },
 ] as const;
 
 const product = (path: string): string =>

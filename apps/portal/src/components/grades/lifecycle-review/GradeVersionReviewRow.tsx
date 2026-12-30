@@ -3,6 +3,7 @@
  * (FR-007, FR-008): the moderation form, the approval form, or no action.
  * Recorded decisions are shown with reviewer provenance.
  */
+import Alert from '@mui/material/Alert';
 import Box from '@mui/material/Box';
 import Paper from '@mui/material/Paper';
 import type {
@@ -19,6 +20,7 @@ interface GradeVersionReviewRowProps {
   item: GradeReviewQueueItem;
   policy: GradeReviewPolicy | null;
   onRecorded: () => void;
+  moderationOffered: boolean;
 }
 
 function displayValue(item: GradeReviewQueueItem): string {
@@ -28,7 +30,7 @@ function displayValue(item: GradeReviewQueueItem): string {
     : `${v.value} / ${v.max_value}`;
 }
 
-export function GradeVersionReviewRow({ item, policy, onRecorded }: GradeVersionReviewRowProps) {
+export function GradeVersionReviewRow({ item, policy, onRecorded, moderationOffered }: GradeVersionReviewRowProps) {
   const v = item.version;
   const stage = eligibleStage(policy, v.state);
   return (
@@ -50,7 +52,14 @@ export function GradeVersionReviewRow({ item, policy, onRecorded }: GradeVersion
         <ReviewStatusChips state={v.state} />
       </Box>
       <AssessmentWorkflowComments reviews={item.reviews} />
-      {stage === 'MODERATION' && <ModerationForm item={item} onRecorded={onRecorded} />}
+      {stage === 'MODERATION' && moderationOffered && (
+        <ModerationForm item={item} onRecorded={onRecorded} />
+      )}
+      {stage === 'MODERATION' && !moderationOffered && (
+        <Alert severity="info" role="status">
+          Moderation is not available in your school&apos;s release.
+        </Alert>
+      )}
       {stage === 'APPROVAL' && <ApprovalDecisionForm item={item} onRecorded={onRecorded} />}
     </Paper>
   );

@@ -13,6 +13,8 @@ import { apiError, renderWithClient } from './scale/feature90TestUtils';
 const { get, post } = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn() }));
 vi.mock('@/lib/api/backendApi', () => ({ backendApi: { get, post } }));
 vi.mock('@/hooks/useGrades', () => ({ useGrades: () => ({ data: [], isLoading: false, error: null }) }));
+// The editors are under test, so their writes are on (the screen keeps them off: FR-025).
+vi.mock('./grade-screen-offers', () => ({ GRADE_CONFIG_WRITES_OFFERED: true, GRADE_MODERATION_OFFERED: true }));
 // The published-grades tab (FR-019) is not under test here: not admitted.
 vi.mock('@/components/navigation/capability-projection/useCapabilityProjection', () => ({ useIsOperationAdmitted: () => false }));
 

@@ -22,13 +22,18 @@ import {
 import { describeLifecycleError } from './lifecycle-errors';
 import { LifecycleErrorAlert, OneCurrentStateBanner } from './LifecycleAlerts';
 import { formatGradeValue } from './LifecycleAlerts.helpers';
-import { publishedGradesKey, PUBLISHED_COLUMNS } from './PublishedGradesTable.helpers';
+import {
+  classDisplay,
+  learnerDisplay,
+  publishedGradesKey,
+  PUBLISHED_COLUMNS,
+} from './PublishedGradesTable.helpers';
 
 export const PUBLISHED_PAGE_SIZE = 50;
 
 interface Props {
   assessmentId: string;
-  /** Resolves a learner id to a display label; defaults to the id. */
+  /** Overrides the name the published read returns. */
   learnerLabel?: (learnerId: string) => string;
   onOpenHistory: (row: PublishedGradeRow) => void;
 }
@@ -73,11 +78,12 @@ export function PublishedGradesTable({ assessmentId, learnerLabel, onOpenHistory
           <TableBody>
             {rows.map((row) => (
               <TableRow key={row.learner_id} data-testid={`published-row-${row.learner_id}`}>
-                <TableCell>{learnerLabel ? learnerLabel(row.learner_id) : row.learner_id}</TableCell>
+                <TableCell>{learnerLabel ? learnerLabel(row.learner_id) : learnerDisplay(row.learner_name)}</TableCell>
+                <TableCell>{classDisplay(row.class_name)}</TableCell>
                 <TableCell>v{row.version}</TableCell>
                 <TableCell>{formatGradeValue(row.value, row.max_value)}</TableCell>
                 <TableCell>
-                  <Button size="small" onClick={() => onOpenHistory(row)}>
+                  <Button size="small" sx={{ minHeight: 48 }} onClick={() => onOpenHistory(row)}>
                     History &amp; actions
                   </Button>
                 </TableCell>

@@ -58,7 +58,8 @@ export async function loadAssessmentNames(
 
 /**
  * Display names of the listed learners, inside the actor's tenant and school:
- * the profile name, else the admission number. A learner outside them has none.
+ * the profile name, else the student record's name, else the admission number.
+ * A learner outside them has none.
  */
 export async function loadLearnerNames(
   db: Prisma.TransactionClient,
@@ -75,14 +76,40 @@ export async function loadLearnerNames(
     select: {
       id: true,
       admission_number: true,
+      first_name: true,
+      last_name: true,
       profiles: { select: { full_name: true } },
     },
     take: learnerIds.length,
   });
   return new Map(
     students.flatMap((s) => {
-      const name = s.profiles?.full_name?.trim() || s.admission_number;
+      const name =
+        s.profiles?.full_name?.trim() ||
+        [s.first_name, s.last_name].filter(Boolean).join(' ').trim() ||
+        s.admission_number;
       return name ? [[s.id, name] as const] : [];
     }),
   );
+}
+
+/**
+ * Name of the section or class one assessment was set for. The caller has
+ * already loaded that assessment inside the actor's tenant and school.
+ */
+export async function loadClassName(
+  db: Prisma.TransactionClient,
+  actor: AcademicActor,
+  classReferenceId: string,
+): Promise<string | null> {
+  const section = await db.class_sections.findFirst({
+    where: { id: classReferenceId, tenant_id: actor.tenantId },
+    select: { name: true },
+  });
+  if (section) return section.name;
+  const parent = await db.classes.findFirst({
+    where: { id: classReferenceId, ...versionScope(actor) },
+    select: { name: true },
+  });
+  return parent?.name ?? null;
 }

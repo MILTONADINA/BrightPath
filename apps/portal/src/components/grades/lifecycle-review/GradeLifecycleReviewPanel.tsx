@@ -28,7 +28,13 @@ const PAGE_SIZE = 25;
 export const STAFF_ONLY_NOTICE =
   'Staff only: no learner or guardian sees these grades through BrightPath in this release.';
 
-export function GradeLifecycleReviewPanel({ assessmentId }: { assessmentId: string }) {
+interface Props {
+  assessmentId: string;
+  /** FR-025: false where no release row and grant admits moderation. */
+  moderationOffered?: boolean;
+}
+
+export function GradeLifecycleReviewPanel({ assessmentId, moderationOffered = true }: Props) {
   const [cursors, setCursors] = useState<Array<string | null>>([null]);
   const guardedLeave = useGuardedLeave();
   const cursor = cursors[cursors.length - 1];
@@ -97,6 +103,7 @@ export function GradeLifecycleReviewPanel({ assessmentId }: { assessmentId: stri
               item={item}
               policy={policy}
               onRecorded={reload}
+              moderationOffered={moderationOffered}
             />
           ))}
         </Box>

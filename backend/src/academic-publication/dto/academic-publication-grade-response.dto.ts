@@ -68,6 +68,8 @@ export class AcademicPublicationAppealViewDto {
 /** One row of `GradePublishedReadService.listPublished`. */
 export class AcademicPublicationPublishedItemDto {
   @ApiProperty({ type: String, format: 'uuid' }) learner_id!: string;
+  @ApiProperty({ type: String, nullable: true }) learner_name!: string | null;
+  @ApiProperty({ type: String, nullable: true }) class_name!: string | null;
   @ApiProperty({ type: String, format: 'uuid' }) assessment_id!: string;
   @ApiProperty({ type: String, format: 'uuid' }) grade_version_id!: string;
   @ApiProperty({ type: 'integer' }) version!: number;

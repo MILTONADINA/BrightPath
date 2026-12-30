@@ -1,0 +1,210 @@
+{
+  "verdict": "PARTIAL",
+  "first_line": "OUT-OF-LANE: a migration for published material source custody (AC3), release catalogue and G5.5 census pins, operation-catalogue.json, OpenAPI and client projections, one invariant clause for the grant check",
+  "cto_decision_needed": "The three access decision writes (policy, guardian, accommodation) moved from Serializable to Read Committed so that the grant recheck can see a revocation committed during the lock wait. The school grant lock serializes approval writes of one school, and unique keys back the version and intent checks. The reads that lose snapshot protection against writers that do not take that lock: students (subject lookup), and in assertGuardianContext lms_capability_profile, course_materials, student_guardians and student_enrollments or student_course_enrollments. A change to one of those committed mid-transaction can now be seen between statements and no longer aborts the decision. Guardian reads (guardian-read.ts) stay Serializable. Accept, or ask for another design.",
+  "base_commit": "0543cc87ad",
+  "commits": [
+    "b5f08b7b10 revalidate the named approver inside the governance append transaction",
+    "e44f506a6d lifecycle routes and readers; grant check time taken after the lock",
+    "0528765b02 source custody and grant check probe on the replayed migration chain",
+    "b19c8c3cb0 unknown drafter refusal test",
+    "plus the commit that adds this report"
+  ],
+  "new_migrations": [],
+  "migration_note": "This brief reserves no migration block and supabase/migrations is outside its lane, so none was written.",
+  "standing_answers_applied": ["A2 (school-named approver, nobody approves own work)", "A3 (append-only, supersede)", "A5 (nothing imported or rewritten)", "A6 (uncatalogued, refused in release)"],
+  "bound_ports": "Unchanged from round 1 (docs/evidence/lms-wiring-20261222.json). New admission token LMS_ACCESS_ADMISSION, bound to the refusing default.",
+  "routes": [
+    ["POST", "/lms/governance/:family/versions", "governance publish or withdraw (registry and transfer limits only)"],
+    ["GET", "/lms/governance/:family/current", "governance current"],
+    ["GET", "/lms/governance/:family/versions", "governance history"],
+    ["GET", "/lms/governance/:family/versions/:version", "governance exact"],
+    ["POST", "/lms/access/policies", "access policy publish"],
+    ["POST", "/lms/access/guardian-decisions", "guardian approve or revoke"],
+    ["POST", "/lms/access/accommodation-decisions", "accommodation approve or revoke"],
+    ["GET", "/lms/access/guardian-access", "guardian's own current grant"],
+    ["GET", "/lms/access/policies/:family/current", "access policy current"],
+    ["GET", "/lms/access/policies/:family/versions", "access policy history"],
+    ["GET", "/lms/access/policies/:family/versions/:version", "access policy exact"],
+    ["GET", "/lms/access/students/:studentId/accommodation-decisions/current", "accommodation current"],
+    ["GET", "/lms/access/students/:studentId/accommodation-decisions/versions", "accommodation history"],
+    ["GET", "/lms/access/students/:studentId/accommodation-decisions/versions/:version", "accommodation exact"],
+    ["GET", "/lms/access/guardian-decisions", "guardian chain history"],
+    ["GET", "/lms/access/guardian-decisions/:id", "guardian exact decision"],
+    ["POST", "/lms/evidence/discussion-policies", "discussion policy publish"],
+    ["POST", "/lms/evidence/completion", "completion record or revoke"],
+    ["POST", "/lms/evidence/media-representations", "media representation record"],
+    ["GET", "/lms/evidence/discussion-policies/current", "discussion current"],
+    ["GET", "/lms/evidence/discussion-policies/versions", "discussion history"],
+    ["GET", "/lms/evidence/discussion-policies/versions/:version", "discussion exact"],
+    ["GET", "/lms/evidence/completion/current", "completion current"],
+    ["GET", "/lms/evidence/completion/versions", "completion history"],
+    ["GET", "/lms/evidence/completion/versions/:version", "completion exact"],
+    ["GET", "/lms/evidence/media-representations/current", "media current"],
+    ["GET", "/lms/evidence/media-representations/versions", "media history"],
+    ["GET", "/lms/evidence/media-representations/versions/:version", "media exact"]
+  ],
+  "readers_wired": "New current, history and exact-version readers for the seven families above plus governance. Round 1's completion-revocation reader is unchanged.",
+  "readers_left": "Every legacy consumer listed in round 1's readers_left still reads its legacy projection (content config, guardian material reads, accommodation partitions, offline transfer limits, claims, media, channel). No route here replaces those reads.",
+  "spec_map": [
+    {
+      "criterion": "AC1",
+      "clause": "BP-BLUEPRINT-0627-001, 0631-001, 0633-001 (features/feature-66-lms-content.md)",
+      "test": "backend/src/lms/lms-lifecycle-routes.spec.ts :: route sentinel and isolation sentinel cases",
+      "red": "Before the routes: 'Tests: 39 failed, 31 passed, 70 total' (governance was already built in that run). Tenant predicate removed: 'Tests: 25 failed, 45 passed, 70 total'. School predicate removed: 'Tests: 25 failed, 45 passed, 70 total'. School-of-tenant check removed: 'Tests: 17 failed, 53 passed, 70 total'.",
+      "green": "Tests: 138 passed, 138 total (routes, release, race, wiring and completion-reader files)",
+      "code": "backend/src/lms/{lms-lifecycle-scope.service.ts,governance,access-grants,evidence}"
+    },
+    {
+      "criterion": "AC2",
+      "clause": "BP-BLUEPRINT-0633-001 (FR-009)",
+      "test": "backend/src/lms/lms-lifecycle-routes.spec.ts :: version sentinel",
+      "red": "Exact-version filter ignored: 'Tests: 18 failed, 52 passed, 70 total' (all nine version sentinels fail)",
+      "green": "Tests: 138 passed, 138 total",
+      "code": "lms-governance-reads.service.ts, lms-access-reads.service.ts, lms-evidence-reads.service.ts"
+    },
+    {
+      "criterion": "AC3",
+      "status": "PARTIAL",
+      "clause": "BP-BLUEPRINT-0632-001, 0633-001",
+      "test": "backend/src/lms/lms-source-custody.repo-contract.test.ts :: retains referenced LMS sources and refuses a revoked grant through real Prisma SQL",
+      "red": "lms-source-custody-runner.mjs --drop-guards: 'AssertionError [ERR_ASSERTION]: Missing expected rejection: governance source reference was not refused'",
+      "green": "Tests: 1 passed, 1 total; LMS_CUSTODY_HELD for governance source reference and removal, access policy rewrite and removal, measurement rewrite and removal",
+      "not_proven": "The only trigger on course_materials in any migration is course_materials_source_guard, which only stops source_kind being cleared. With a published publication-version row present, the database does NOT retain a published material's source:'LMS_CUSTODY_GAP published material source rewrite rows=1' and 'LMS_CUSTODY_GAP published material removal rows=1'. A governance source_ref names no stored source row. lms_discussion_policy_versions, lms_completion_evidence and lms_media_representations have no immutability trigger (only a version-number bump on two of them).",
+      "code": "existing migrations 20261222161000, 20261222162000, 20261110124430; no code change"
+    },
+    {
+      "criterion": "AC4",
+      "clause": "BP-BLUEPRINT-0627-001; standing answer A2",
+      "test": "backend/src/lms/lms-approver-revocation-race.spec.ts :: race sentinel cases",
+      "red": "Before the governance fix: 'Tests: 1 failed, 2 passed, 3 total'. All in-transaction rechecks removed: 'Tests: 5 failed, 5 total'.",
+      "green": "Tests: 5 passed, 5 total; final file 16 passed",
+      "code": "lms-governance-store.service.ts, lms-governance.service.ts"
+    },
+    {
+      "criterion": "AC5",
+      "clause": "standing answer A6; BP-BLUEPRINT-0625-001",
+      "test": "backend/src/lms/lms-lifecycle-release.spec.ts :: release sentinel (28 routes plus a census)",
+      "red": "One route marked as a release-authority probe: 'Tests: 1 failed, 28 passed, 29 total'",
+      "green": "Tests: 138 passed, 138 total",
+      "code": "no catalogue entry added; the real ReleaseOperationGuard refuses all 28"
+    },
+    {
+      "criterion": "AC6",
+      "clause": "BP-BLUEPRINT-0625-001, 0627-001",
+      "test": "lms-lifecycle-wiring.spec.ts (registration, binding sentinels) and lms-completion-reader-wiring.spec.ts (revocation and capped history)",
+      "red": "Module imports, approver calls and revocation veto removed: 'Tests: 11 failed, 11 passed, 22 total'. Offline evidence import and capped-history refusal removed: 'Tests: 2 failed, 20 passed, 22 total'.",
+      "green": "Tests: 138 passed, 138 total",
+      "code": "round 1 (0543cc87ad)"
+    },
+    {
+      "criterion": "AC7",
+      "clause": "Coordinator security finding; standing answer A2. No invariant clause exists yet (see owners).",
+      "test": "backend/src/lms/lms-approver-revocation-race.spec.ts :: lock wait sentinel cases",
+      "red": "Before the fix: 'Tests: 11 failed, 5 passed, 16 total'. Access policy set back to Serializable alone: 'Tests: 2 failed, 14 skipped, 16 total'.",
+      "green": "Tests: 16 passed, 16 total; real Prisma on the replayed chain: 'LMS_GRANT_CHECK held=NAMED_APPROVER future_dated_revocation=refused'",
+      "code": "approver-grants/named-approver.service.ts:69-97, approver-grants/approver-grants-read.helper.ts:55,86, access-grants/{access-policy,guardian-grant,accommodation-grant}.service.ts"
+    }
+  ],
+  "ac7_finding": {
+    "real": true,
+    "cause": "The caller's Date was captured before the school lock (lms-lifecycle-approvers.ts, named-approver.service.ts) and revocations with a later revoked_at were ignored.",
+    "second_cause_found": "The three access decision writes ran Serializable. PostgreSQL fixes that snapshot before the lock wait, so a revocation committed during the wait was invisible whatever time was used. They now run Read Committed, serialized by the school lock and the unique version and intent keys. The lock order is unchanged.",
+    "limit": "PGlite has one connection: real two-session lock contention is modelled in the fake, not proven against a server.",
+    "approver_grants_owner": [
+      "approver-grants is in this brief's lane, so the fix was made there: take over named-approver.service.ts:69-97 and approver-grants-read.helper.ts:55,86 on the approver-grants branch so a later join does not revert it.",
+      "approver-grants.spec-helper.ts gained a $queryRaw double; approver-grants-transaction.spec.ts no longer expects a revoked_at filter on the in-transaction lookup.",
+      "Principal exit and GDPR paths that revoke grants do not take the school lock (carried over from round 1)."
+    ]
+  },
+  "tests": [
+    {"command": "jest src/lms src/approver-grants (with coverage)", "last_lines": "Test Suites: 172 passed, 172 total; Tests: 1754 passed, 1754 total (before the last added drafter test)"},
+    {"command": "jest lifecycle routes, release, race, wiring, completion-reader", "last_lines": "Test Suites: 5 passed, 5 total; Tests: 138 passed, 138 total"},
+    {"command": "jest src/common/validation/response-projection-route-wide src/common/separation-of-duty.census src/lms src/approver-grants", "last_lines": "Test Suites: 174 passed, 174 total; Tests: 1763 passed, 1763 total"},
+    {"command": "jest -c jest.repo-contract.config.js src/lms src/approver-grants", "last_lines": "Test Suites: 3 passed, 3 total; Tests: 3 passed, 3 total"},
+    {"command": "node --test docs/evidence/approver-grants-persistence.test.mjs", "last_lines": "pass 4; fail 0"},
+    {"command": "tsc --noEmit --incremental false (backend)", "last_lines": "exit 0, no output"},
+    {"command": "eslint src/lms/**/*.ts src/approver-grants/*.ts --max-warnings=0", "last_lines": "no output"},
+    {"command": "check-backend-jest-mount-scope.mjs", "last_lines": "PASS: 7089 backend jest specs read only inside backend/ (INV-VERIFY-097)"},
+    {"command": "script-tests-registered.test.mjs", "last_lines": "pass 15; fail 0"},
+    {"command": "check-tenancy-invariants.mjs", "last_lines": "436 findings; 114 current / 114 recorded identities"},
+    {"command": "check-release-catalogue.mjs", "last_lines": "entries=176 failures=0 unmapped_new=0. NOT a pass for these routes: the unmapped total did not move with 28 new routes, so the count likely reads the stale generated catalogue."},
+    {"command": "bash -n scripts/ci-local-gates.sh", "last_lines": "no output"},
+    {"command": "node --test on the 17 faster tests that name ci-local-gates.sh", "last_lines": "tests 223; pass 221; fail 2 (both k14-reconciliation-freshness, see red_checks_left)"},
+    {"command": "node --test check-pr-spec-contract, backend-build-receipt, g62-flutter-workflow", "last_lines": "tests 133; pass 133; fail 0"},
+    {"command": "node --test scripts/checker-removal-wiring.test.mjs", "last_lines": "tests 45; pass 45; fail 0"},
+    {"command": "sh scripts/semgrep-invariants-ratchet.sh (no --update)", "last_lines": "scan errors 0; 2 findings against baseline 0, both in portal test files outside this diff"},
+    {"command": "jest lifecycle release and routes specs, after the review-gap edits (exact binding per route, the application's own BrightPathValidationPipe)", "last_lines": "Test Suites: 2 passed; Tests: 100 passed, 100 total"},
+    {"command": "jest repo-contract lms-source-custody, with a published publication-version row", "last_lines": "Tests: 1 passed; LMS_CUSTODY_GAP published material source rewrite rows=1; removal rows=1"},
+    {"command": "node src/lms/governance/lms-governance.persistence-proof.mjs <root>", "last_lines": "PERSISTENCE_PASS, ATOMIC_AUDIT_PASS, WITHDRAWAL_PASS for three families; HISTORY_RLS_PASS"},
+    {"command": "node docs/evidence/module-build-lms-access-persistence.mjs", "last_lines": "PASS: required audit failure rolls back the production partition and decision writes"},
+    {"command": "jest src/common/guards/machine-routes.http.spec.ts (compiles the whole AppModule)", "last_lines": "Tests: 90 passed, 90 total"}
+  ],
+  "coverage": {
+    "comparison_note": "NOT like-for-like: round 1's selector also ran repo-contract files, this one did not. The base was not re-measured with this selector.",
+    "round_1_head_modules":"Statements 98.32% (7585/7714), branches 88.94%",
+    "this_head_modules": "Statements 98.36% (8144/8279), branches 87.77%, functions 98.57%, lines 98.79%",
+    "uncovered_changed": "One line (lms-lifecycle-scope.service.ts:67) at measurement time; the drafter sentinel added afterwards covers it and was proven by mutation."
+  },
+  "red_checks_left": [
+    "release-operation-disabled.census.G5.5: 28 more compiled bindings (3241 to 3269, 3070 to 3098, 3236 to 3264). Expected for new uncatalogued routes; pins are the catalogue owner's.",
+    "generate-operation-catalogue.mjs --check: STALE: backend/operation-catalogue.json does not match source.",
+    "security-inventories.mjs --check: crypto-inventory.json stale (round 1 showed it stale on the base).",
+    "UNPROVEN, outside the pass criteria: release-catalogue-list-paging census INV-VERIFY-202 (four attendance routes NO_MODE) and release-catalogue-rows-views row 41. The failing routes and files are not in this branch's diff, but they were NOT reproduced on the base commit, so they are not claimed as inherited.",
+    "k14-reconciliation-freshness: 2 of its tests report CHECK DRIFT. git diff 0543cc87ad over every directory and script it reads is empty, so its inputs are the base's; the test was not executed on the base commit.",
+    "semgrep-invariants-ratchet: brightpath-portal-export-owner in apps/portal/src/pages/platform/BackupRestoreConfirmation.test.tsx:23 and BackupRestoreTransport.test.tsx:20. No portal file is in this diff; not executed on the base commit.",
+    "Not run: preflight_g3_4 (no migration or catalogue change), the whole repo-contract battery, any Docker or whole-suite run, and these tests that name ci-local-gates.sh: masterpiece/run-round (timed out at 600 s in round 1), test-verification-workflow-guards.py (inherited red in round 1), test-branch-graph-recurrence.py, test_brightpath_semgrep_rules.py, masterpiece/test_*.py.",
+    "The route specs override SupabaseGuard and RolesGuard, so real authentication and role resolution are not exercised; the AppModule compile proves only that they resolve.",
+    "The independent verification-gatekeeper review was not run; no closure is claimed."
+  ],
+  "catalogue_entries_needed": [
+    "lms.governance.lms_capability_profile.read",
+    "lms.governance.lms_external_resource_registry.publish",
+    "lms.governance.lms_external_resource_registry.read",
+    "lms.governance.lms_transfer_limits.publish",
+    "lms.governance.lms_transfer_limits.read",
+    "lms.access.policy.publish",
+    "lms.access.policy.read (new id)",
+    "lms.access.guardian.decide",
+    "lms.access.guardian.read",
+    "lms.access.guardian.history.read (new id)",
+    "lms.access.accommodation.decide",
+    "lms.access.accommodation.read",
+    "lms.access.accommodation.history.read (new id)",
+    "lms.discussion.policy.publish",
+    "lms.discussion.policy.read (new id)",
+    "lms.completion.evidence.record",
+    "lms.completion.evidence.read (new id)",
+    "lms.media.representation.record",
+    "lms.media.representation.read (new id)"
+  ],
+  "regeneration_needed": ["operation catalogue", "backend/openapi.json", "shared TypeScript projection", "Dart contract and mobile projections", "crypto inventory"],
+  "rows_not_built": [
+    "Draft routes: no draft store exists. Writes publish a retained source or a named drafter's proposal in one step.",
+    "Governance withdraw is publishing a source whose state is withdrawn; there is no separate route.",
+    "Capability profile publish: release-owned, and the service asks no approver for it, so a school route would let any member publish. Read routes only.",
+    "Measurement evidence: control-plane table that no tenant route writes, so no route.",
+    "SMS and USSD channel authorization: owner decision; the refusing service has no route.",
+    "Access policy and evidence reads are for the family's named approver only. A wider audience (teachers, learners) needs a decision."
+  ],
+  "what_owners_must_do": {
+    "cto_or_migration_owner": "AC3 needs an additive migration: a BEFORE UPDATE OR DELETE trigger on course_materials that refuses removal, or a change of file_url, external_url or source_kind, when lms_material_publication_versions has a 'published' row for that tenant and material; decide its interaction with erasure and draft discard. Also append-only triggers for lms_discussion_policy_versions, lms_completion_evidence and lms_media_representations, and a retained governance source table referenced by source_ref.",
+    "spec_owner": "Add an invariant clause: an approver grant used by a write is rechecked inside that write's transaction, after the school grant lock, at the database clock, counting every committed revocation, under an isolation level that can see commits made during the wait. Enforced by gate [28] lms-approver-revocation-race.spec.ts. The spec file is outside this lane.",
+    "catalogue_owner": "Catalogue the ids above and move the G5.5 census pins.",
+    "regeneration_owner": "Regenerate the items in regeneration_needed.",
+    "portal_and_native_owners": "Screens for publish, approve, revoke and version history; the invite-and-name-approver prompt from recovery.action; the LMS_COMPLETION_READ_INCOMPLETE recovery state (carried from round 1). No screen was built.",
+    "gate_owner": "Consider a check that runs backend jest with a shifted clock so near-dated fixtures fail early."
+  },
+  "surprises": [
+    "Round 1's binding sentinels would have failed from 2026-12-23T10:00Z and the access lifecycle spec from 2027-01-01. Fixed; the LMS and approver folders passed with the clock set to 2027-06-01.",
+    "The session scratchpad is shared with other jobs: a commit message file was overwritten after use.",
+    "The brief has no reserved migration block."
+  ],
+  "LESSONS": [
+    "Grant check used a pre-lock time | lock first, then database clock, any revocation counts | the check accepted a caller's Date for an in-transaction read (named-approver.service.ts) | lock wait sentinels | 11 failed before, 16 passed after",
+    "Serializable snapshot hid a revocation committed during the lock wait | Read Committed for the three access writes | isolation chosen without the advisory lock in mind | lock wait sentinel with a snapshot model | 2 failed with Serializable restored",
+    "Near-dated test fixtures | open-ended grants and 2099 windows | approver-grants.spec-helper.ts nominated() defaults to an end one day away | only a one-off shifted-clock run, no committed check | 9 then 16 failures under a 2027 clock, 0 after",
+    "Shared scratchpad file overwritten by another job | own subfolder | one scratchpad path across jobs | none added | git log showed the right commit message",
+    "New routes counted as unprojected | per-handler response projection | routes declared Swagger types only | existing FR-006 ratchet caught it | 3179 over 3151 before, pass after"
+  ]
+}

@@ -27,6 +27,7 @@ jest.mock(
 
 import { MessageVersionsService } from './message-versions.service';
 import { ErrorCode } from '../../common/errors/error-codes';
+import { asPrisma } from '../../release-control/governed/testing/governed-memory.spec-helper';
 
 const TENANT = '00000000-0000-4000-8000-000000000001';
 const ORG = '00000000-0000-4000-8000-000000000a01';
@@ -103,6 +104,8 @@ function makePrisma() {
     },
     audit_logs: { create: jest.fn().mockResolvedValue({}) },
     $transaction: jest.fn(),
+    // The row lock a retraction takes first (feature 55 GR-12).
+    $queryRaw: jest.fn().mockResolvedValue([]),
   };
   prisma.$transaction.mockImplementation((fn: (tx: unknown) => unknown) =>
     fn(prisma),
@@ -230,5 +233,73 @@ describe('FR-014 message retract', () => {
         sender,
       ),
     ).rejects.toMatchObject({ code: ErrorCode.RESOURCE_NOT_FOUND });
+  });
+
+  // ── Feature 55 GR-12: a hold published during a retraction is not missed ──
+
+  it('locks the message row before it reads anything (GR-12)', async () => {
+    const prisma = makePrisma();
+    await new MessageVersionsService(asPrisma(prisma)).retract(
+      MSG,
+      INTENT,
+      sender,
+    );
+    const [sql, ...values] = prisma.$queryRaw.mock.calls[0];
+    expect(sql.join('?')).toMatch(/conversation_messages[\s\S]*FOR UPDATE/);
+    expect(values).toEqual([MSG, TENANT]);
+    const locked = prisma.$queryRaw.mock.invocationCallOrder[0];
+    for (const read of [
+      prisma.conversation_messages.findFirst,
+      prisma.evidence_holds.findFirst,
+    ])
+      expect(read.mock.invocationCallOrder[0]).toBeGreaterThan(locked);
+    // A snapshot taken before the lock wait would hide the committed hold.
+    expect(prisma.$transaction.mock.calls[0][1]).toEqual({
+      isolationLevel: 'ReadCommitted',
+    });
+  });
+
+  it('does not miss a hold published between its read and its write (GR-12)', async () => {
+    const prisma = makePrisma();
+    let rowLocked = false;
+    const waiting: (() => void)[] = [];
+    const holds: string[] = [];
+    let heldAtWrite: boolean | undefined;
+    /** A hold publication: it takes the message row lock, then inserts. */
+    const publishHold = () => {
+      const insert = () => holds.push('hold-1');
+      if (rowLocked) waiting.push(insert);
+      else insert();
+    };
+    prisma.$queryRaw.mockImplementation(() => {
+      rowLocked = true;
+      return Promise.resolve([]);
+    });
+    prisma.$transaction.mockImplementation(
+      async (fn: (tx: unknown) => unknown) => {
+        try {
+          return await fn(prisma);
+        } finally {
+          rowLocked = false;
+          waiting.splice(0).forEach((insert) => insert());
+        }
+      },
+    );
+    prisma.evidence_holds.findFirst.mockImplementation(() => {
+      const found = holds.length ? { id: holds[0] } : null;
+      publishHold();
+      return Promise.resolve(found);
+    });
+    prisma.conversation_messages.updateMany.mockImplementation(() => {
+      heldAtWrite = holds.length > 0;
+      return Promise.resolve({ count: 1 });
+    });
+    const result = await new MessageVersionsService(asPrisma(prisma)).retract(
+      MSG,
+      INTENT,
+      sender,
+    );
+    expect(heldAtWrite).toBe(result.evidence_held);
+    expect(holds).toEqual(['hold-1']);
   });
 });

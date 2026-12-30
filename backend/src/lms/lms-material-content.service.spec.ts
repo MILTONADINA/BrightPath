@@ -90,6 +90,8 @@ function build(world: World) {
         world.profileGuardianReads ? [{ organization_id: SCHOOL }] : [],
       ),
     },
+    // No decision chain: every seeded grant keeps its own rule (FR-009.d).
+    lms_guardian_grant_decisions: { findMany: jest.fn(async () => []) },
     lms_material_guardian_grants: {
       findMany: jest.fn(async () =>
         world.grantRevoked

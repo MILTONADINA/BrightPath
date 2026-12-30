@@ -8,6 +8,7 @@ import {
   SCHOOL as F67_SCHOOL,
   TENANT as F67_TENANT,
   actorOf as f67ActorOf,
+  holdsCapability,
   uuid as f67Uuid,
 } from './lms-discussion.spec-helper';
 import { LmsUnlockingGraphService } from './lms-unlocking-graph.service';
@@ -171,7 +172,10 @@ describe('BPB-LMS-DISCUSSION-UNLOCKING D3 server primitives', () => {
     const db = new MemoryDb();
     const graphs = new LmsUnlockingGraphService(db.prisma());
     const states = new LmsUnlockingStateService(db.prisma());
-    const overrides = new LmsUnlockingOverrideService(db.prisma());
+    const overrides = new LmsUnlockingOverrideService(
+      db.prisma(),
+      holdsCapability,
+    );
     const reads = new LmsUnlockingReadService(
       db.prisma(),
       states,
@@ -262,13 +266,18 @@ describe('BPB-LMS-DISCUSSION-UNLOCKING D3 server primitives', () => {
 
     // And an authorized override corrects the completion version, with
     // history retained (append-only, superseding chain).
+    // The two overrides below must not share a millisecond: the database clock
+    // is finer, and a tie would order them by their random ids.
+    let tick = 0;
+    db.databaseNow = () => new Date(Date.now() + (tick += 1));
+    db.tables.lms_completion_evidence.push(evidence(3, false));
     const first = await overrides.override(teacher, course, {
       intent_id: f67Uuid(),
       organization_id: F67_SCHOOL,
       kind: 'completion',
       module_id: B,
       learner_id: learnerId,
-      corrected_version: 1,
+      corrected_version: 3,
       reason: 'Revocation recorded in error',
     });
     const opened = await states.state(learner, course, {

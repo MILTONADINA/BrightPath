@@ -1,0 +1,38 @@
+KILLED findBatchByKey -> FAIL findBatchByKey: foreign scope read {"batchId":"34d56a29-d684-4092-b97e-5640014065f6","idempotencyKey":"idem-0001","offeringId":"37e27a96-fcca-42ac-960d-0c51256cdddf","periodId":"9d399b2e-c3be-4477-a7d9-40c4a70f43b2","timetableVersion":1
+KILLED currentTimetableVersion -> FAIL currentTimetableVersion: foreign scope read 1
+KILLED offeringFacts -> FAIL offeringFacts: foreign scope read {"offeringId":"f03ea170-4b48-4b0c-a612-ebfd92f8ca93","periodId":"567622bd-f9a4-482b-99c5-57a2c977f9f6","periodStartIso":"2026-12-31T21:00:00.000Z","periodEndIso":"2027-06-30T21:00:00.000Z","timetableVe
+KILLED staffAssignment -> FAIL staffAssignment: foreign scope read {"staffId":"5688ca7c-e85c-4438-8b44-c2f1dc3804a9","offeringId":"0eaaf1c2-321f-4c01-bc52-525aae4ffd71","effectiveFromIso":"2027-01-01T00:00:00.000Z","effectiveToIso":null,"active":true}
+KILLED createDraftBatch -> FAIL createDraftBatch: Expected values to be strictly equal: / + actual - expected
+KILLED findBatch -> FAIL findBatch: foreign scope read {"batchId":"f04200b9-d611-4c4e-80e2-e747435ca11d","idempotencyKey":"idem-0001","offeringId":"6e6ee40c-d690-4ee0-bd07-081d26ab92b9","periodId":"3146a752-a6ed-49cb-a70c-44cb05b18c76","timetableVersion":1
+KILLED findPublicationByKey -> FAIL findPublicationByKey: Expected values to be strictly equal: / 'x' !== 'published'
+KILLED publicationVersions -> FAIL publicationVersions: foreign scope read [{"batchId":"638ddf42-e172-4bcd-9182-84756859d1e2","version":1,"status":"published","deliveryByRecipient":{}}]
+KILLED recordAggregate -> FAIL recordAggregate: Expected values to be strictly deep-equal: / + actual - expected
+KILLED commitPublication -> FAIL commitPublication: Missing expected rejection.
+KILLED listPublishedSessions -> FAIL listPublishedSessions: Expected values to be strictly equal: / 1 !== 0
+KILLED sessionHistory -> FAIL sessionHistory: foreign scope read [{"sessionId":"ac3d4dae-2c15-49b5-b565-a47ed90db62f","version":1,"state":"draft","supersedesVersion":null,"changedBy":"88888888-8888-4888-8888-888888888888","reason":null,"changedAtIso":"2026-12-22T15:
+KILLED sessionTransitionPolicy -> FAIL sessionTransitionPolicy: Expected values to be strictly deep-equal: / + actual - expected
+KILLED appendSessionVersion -> FAIL appendSessionVersion: Expected values to be strictly deep-equal: / + actual - expected
+KILLED sessionRoster -> FAIL sessionRoster: Expected values to be strictly equal: / + actual - expected
+KILLED commitRecordAggregate -> FAIL commitRecordAggregate: Version conflict: reload and re-apply
+KILLED appendSignal -> FAIL appendSignal: Expected values to be strictly deep-equal: / + actual - expected
+KILLED captureSessionFacts -> FAIL captureSessionFacts: Expected values to be strictly equal: / true !== false
+KILLED commitCaptureRecord -> FAIL commitCaptureRecord: Version conflict: reload and re-apply
+KILLED captureRecord -> FAIL captureRecord: Expected values to be strictly equal: / true !== false
+KILLED appendCaptureCorrection -> FAIL appendCaptureCorrection: Expected values to be strictly equal: / + actual - expected
+KILLED remarkApproval -> FAIL remarkApproval: Expected values to be strictly deep-equal: / + actual - expected
+KILLED writeRemark -> FAIL writeRemark: The input did not match the regular expression /Version conflict/. Input: / 'PrismaClientKnownRequestError: \n' +
+KILLED qrIssueContext -> FAIL qrIssueContext: Expected values to be strictly deep-equal: / + actual - expected
+KILLED issueQrChallenge -> FAIL issueQrChallenge: Expected values to be strictly deep-equal: / + actual - expected
+KILLED qrChallenge -> FAIL qrChallenge: foreign scope read {"challengeId":"77777777-7777-4777-8777-777777777777","tenantId":"11111111-1111-4111-8111-111111111111","schoolId":"22222222-2222-4222-8222-222222222222","sessionId":"983c81d3-a07c-4bc5-b483-049fb6a768
+KILLED appendQrResponse -> FAIL appendQrResponse: Missing expected rejection.
+KILLED qrLearnerContext -> FAIL qrLearnerContext: Expected values to be strictly equal: / false !== true
+KILLED nfcReader -> FAIL nfcReader: foreign scope read {"readerId":"55555555-5555-4555-8555-555555555555","tenantId":"11111111-1111-4111-8111-111111111111","schoolId":"22222222-2222-4222-8222-222222222222","registered":true,"attested":true,"revoked":false,
+KILLED nfcCard -> FAIL nfcCard: foreign scope read {"cardUid":"card-1","principalId":"aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1","revoked":false,"shared":false}
+KILLED appendNfcBatch -> FAIL appendNfcBatch: Expected values to be strictly equal: / 0 !== 1
+KILLED nfcContext -> FAIL nfcContext: Expected values to be strictly deep-equal: / + actual - expected
+KILLED appendNfcReconciliation -> FAIL appendNfcReconciliation: Cannot read properties of undefined (reading 'outcome')
+KILLED revokeNfcCard -> FAIL revokeNfcCard: Expected values to be strictly deep-equal: / + actual - expected
+KILLED publishing needs a named approver -> FAIL publishing needs a named approver: Expected values to be strictly deep-equal: / + actual - expected
+KILLED in-flight session keeps its policy version -> FAIL in-flight session keeps its policy version: Expected values to be strictly deep-equal: / + actual - expected
+KILLED seal -> FAIL committed facts are append-only: Missing expected rejection: course_attendance update
+PASS r8 mutations: 37/37 killed

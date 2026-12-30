@@ -23,11 +23,14 @@ import {
   callbackRejected,
   callbackUnavailable,
 } from './provider-callback-outcome.helper';
-import {
-  isPrismaUniqueViolation,
-  loadRoutingCandidates,
-} from './provider-callback-routing.helper';
+import { isPrismaUniqueViolation } from './provider-callback-routing.helper';
 import { persistVerifiedCallback } from './provider-callback-receipt-store.helper';
+import { loadGovernedRoutingCandidates } from './governed-callback-routing.helper';
+import {
+  GOVERNED_CALLBACK_ROUTES,
+  NO_GOVERNED_CALLBACK_ROUTES,
+  type GovernedCallbackRoutes,
+} from './governed-callback-routes.helper';
 
 export interface ProviderCallbackAck {
   status: number;
@@ -63,6 +66,9 @@ export class ProviderCallbackService {
     @Optional()
     @Inject(PROVIDER_CALLBACK_PROFILE_PORT)
     profile?: ProviderCallbackProfilePort,
+    @Optional()
+    @Inject(GOVERNED_CALLBACK_ROUTES)
+    private readonly governedRoutes?: GovernedCallbackRoutes,
   ) {
     this.catalogue = catalogue ?? PROVIDER_CALLBACK_CATALOGUE;
     this.keys = keys ?? new NoProviderCallbackKeys();
@@ -76,10 +82,11 @@ export class ProviderCallbackService {
     nowMs = Date.now(),
   ): Promise<ProviderCallbackAck> {
     const contract = await this.admit(providerOperation);
-    const candidates = await loadRoutingCandidates(
+    const candidates = await loadGovernedRoutingCandidates(
       this.prisma,
       this.keys,
       contract,
+      this.governedRoutes ?? NO_GOVERNED_CALLBACK_ROUTES,
     );
     const verdict = verifyProviderCallback({
       contract,

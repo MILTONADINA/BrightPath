@@ -180,7 +180,11 @@ export async function writeCaptureRemark(
   );
   if (!record || !record.actorMayWriteRemark)
     hiddenResource(logger, CAPTURE_OPERATIONS.remark);
-  if ((record.remark?.version ?? null) !== dto.prior_version)
+  // A replayed intent carries the version it saw then; the store answers it.
+  if (
+    !record.remarkIntentIds?.includes(dto.intent_id) &&
+    (record.remark?.version ?? null) !== dto.prior_version
+  )
     versionConflict('remark_version_mismatch');
   const approval = await store.remarkApproval(scope, recordId);
   const verdict = evaluateRemark(approval, {
@@ -202,6 +206,9 @@ export async function writeCaptureRemark(
     authorId: actor.actorId,
     text: dto.text,
     priorVersion: dto.prior_version,
+    intentId: dto.intent_id,
+    correctionReason:
+      dto.prior_version === null ? null : (dto.correction_reason ?? null),
   });
   if (written.version !== verdict.version)
     versionConflict('remark_version_mismatch');

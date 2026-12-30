@@ -1,0 +1,108 @@
+import { INestApplication } from '@nestjs/common';
+import { randomUUID } from 'crypto';
+import request from 'supertest';
+import { PrismaService } from '../../prisma/prisma.service';
+import { MemoryTable } from '../../release-control/governed/testing/governed-memory.spec-helper';
+import {
+  governedApp,
+  servedInRelease,
+} from '../../release-control/governed/testing/governed-http.spec-helper';
+import { EvidenceHoldsController } from './governed-evidence-holds.controller';
+import { EvidenceHoldsService } from './governed-evidence-holds.service';
+
+const TENANT = randomUUID();
+const PERSON = randomUUID();
+const SCHOOL = randomUUID();
+const FOREIGN_SCHOOL = randomUUID();
+const organizations = new MemoryTable();
+organizations.rows.push(
+  { id: SCHOOL, tenant_id: TENANT },
+  { id: FOREIGN_SCHOOL, tenant_id: randomUUID() },
+);
+const service = {
+  list: jest.fn().mockResolvedValue({ items: [], nextCursor: null }),
+  draft: jest.fn().mockResolvedValue({ id: 'd' }),
+  publish: jest.fn().mockResolvedValue({ id: 'd' }),
+};
+const body = {
+  organizationId: SCHOOL,
+  action: 'PLACE',
+  targetType: 'file_object',
+  targetId: randomUUID(),
+  holdRef: 'case-1',
+  purpose: 'inquiry',
+  legalHold: false,
+};
+
+describe('J163 routes (GR-AC4, GR-AC5)', () => {
+  let app: INestApplication;
+  let reach = { tenantWide: true, organizationIds: [] as string[] };
+  const http = () => request(app.getHttpServer());
+  const draft = (payload: object) =>
+    http()
+      .post('/evidence-holds/drafts')
+      .set('Idempotency-Key', randomUUID())
+      .send(payload);
+
+  beforeAll(async () => {
+    app = await governedApp(
+      EvidenceHoldsController,
+      [
+        { provide: EvidenceHoldsService, useValue: service },
+        { provide: PrismaService, useValue: { organizations } },
+      ],
+      () => ({
+        user: { sub: PERSON, tenant_id: TENANT },
+        organizationScope: reach,
+      }),
+    );
+  });
+  afterAll(() => app.close());
+  beforeEach(() => {
+    reach = { tenantWide: true, organizationIds: [] };
+    jest.clearAllMocks();
+  });
+
+  it('passes the server-derived scope to draft, publish and list', async () => {
+    const scope = { tenantId: TENANT, organizationId: SCHOOL };
+    await draft(body).expect(201);
+    expect(service.draft.mock.calls[0].slice(0, 2)).toEqual([scope, PERSON]);
+    await http()
+      .post(`/evidence-holds/drafts/${randomUUID()}/publication`)
+      .set('Idempotency-Key', randomUUID())
+      .send({ organizationId: SCHOOL })
+      .expect(201);
+    await http().get(`/evidence-holds?organizationId=${SCHOOL}`).expect(200);
+    expect(service.list.mock.calls[0][0]).toEqual(scope);
+  });
+
+  it('answers 404 for another tenant school and for a school out of reach', async () => {
+    await draft({ ...body, organizationId: FOREIGN_SCHOOL }).expect(404);
+    // No role row at all: the role guard refuses before any school is named.
+    reach = { tenantWide: false, organizationIds: [] };
+    await draft(body).expect(403);
+    // A role row for another school only: this school is not found.
+    reach = { tenantWide: false, organizationIds: [randomUUID()] };
+    await draft(body).expect(404);
+    await http().get(`/evidence-holds?organizationId=${SCHOOL}`).expect(404);
+    reach = { tenantWide: false, organizationIds: [SCHOOL] };
+    await draft(body).expect(201);
+    expect(service.draft).toHaveBeenCalledTimes(1);
+    expect(service.list).not.toHaveBeenCalled();
+  });
+
+  it('refuses malformed input and an oversize page', async () => {
+    await draft({ ...body, targetType: 'conversation' }).expect(400);
+    await draft({ ...body, purpose: '  ' }).expect(400);
+    await draft({ ...body, tenantId: TENANT }).expect(400);
+    await http().get('/evidence-holds').expect(400);
+    await http()
+      .get(`/evidence-holds?organizationId=${SCHOOL}&limit=101`)
+      .expect(400);
+    expect(service.draft).not.toHaveBeenCalled();
+  });
+
+  it('serves no route in a release runtime', async () => {
+    expect(await servedInRelease(EvidenceHoldsController)).toEqual([]);
+  });
+});

@@ -11,6 +11,7 @@ import { assertFilesUseOperationEnabled } from './files-use-profile.guard';
 import { lockFileObjectState } from './files-use-scope.helper';
 import {
   claimCandidate,
+  claimStillCoversDelete,
   CleanupCandidate,
   CleanupClaim,
   CLEANUP_BLOCKED_DELAY_MS,
@@ -114,6 +115,9 @@ export class FilesCleanupService {
     });
     if (blocked === 'STATE_CHANGED') return this.close(claim, blocked, 0);
     if (blocked) return this.close(claim, blocked, CLEANUP_BLOCKED_DELAY_MS);
+    // A hold published once this claim lapses would not see it (GR-07).
+    if (!claimStillCoversDelete(claim))
+      return this.close(claim, 'INDETERMINATE', CLEANUP_RETRY_DELAY_MS);
 
     const removal = await removeExactStoredObject(
       this.supabase.getClient(),

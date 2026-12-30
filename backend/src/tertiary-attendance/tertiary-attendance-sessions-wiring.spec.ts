@@ -72,6 +72,9 @@ function mockStore(
   const store: Record<string, jest.Mock> = {};
   for (const n of names)
     store[n] = jest.fn().mockRejectedValue(new Error(`unexpected ${n}`));
+  // The caller is the assigned lecturer unless a case says otherwise.
+  store.isAssignedLecturer = jest.fn().mockResolvedValue(true);
+  store.holdsStaffAssignments = jest.fn().mockResolvedValue(true);
   for (const [n, impl] of Object.entries(overrides))
     store[n] = jest.fn(impl as never);
   return store as unknown as TertiaryAttendanceStore &
@@ -542,6 +545,8 @@ describe('FR-008 publish keeps the prior version and only the live one is visibl
       admitAll,
       store,
     ).listSessions(actor(), { organization_id: ORG, limit: 500 });
+    // INV-VERIFY-202: a catalogued list read states its paging mode.
+    expect(page.pagination).toBe('LIVE_KEYSET');
     expect(page.data).toHaveLength(1);
     expect(page.data[0]).toMatchObject({
       batch_id: BATCH,
@@ -667,6 +672,7 @@ describe('FR-002 / US-85.2 roster uses the exact policy and no default threshold
       admitAll,
       store,
     ).openRoster(actor(), SESSION, { organization_id: ORG });
+    expect(r.pagination).toBe('LIVE_KEYSET');
     expect(r).toMatchObject({
       roster_version: 2,
       policy_id: 'p1',

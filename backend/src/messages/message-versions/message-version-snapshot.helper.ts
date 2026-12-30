@@ -2,6 +2,7 @@ import { createHash } from 'crypto';
 import { Prisma, type message_versions } from '@prisma/client';
 import { DomainException } from '../../common/errors/domain.exception';
 import { ErrorCode } from '../../common/errors/error-codes';
+import { isSerializationConflict } from '../../transport/transport-assignment-idempotency.helper';
 
 export type MessageVersionRow = message_versions;
 type Tx = Prisma.TransactionClient;
@@ -163,10 +164,15 @@ export async function ensureOriginalMessageVersion(
   });
 }
 
+/**
+ * A duplicate version key, or a serialization abort in any shape: a locking
+ * read that waited for a concurrent writer reports it as a raw query failure.
+ */
 export function isVersionRace(error: unknown): boolean {
   return (
-    error instanceof Prisma.PrismaClientKnownRequestError &&
-    (error.code === 'P2002' || error.code === 'P2034')
+    isSerializationConflict(error) ||
+    (error instanceof Prisma.PrismaClientKnownRequestError &&
+      error.code === 'P2002')
   );
 }
 

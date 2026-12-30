@@ -1,0 +1,37 @@
+{
+  "base": "879da0ba19",
+  "spec": "features/feature-85-tertiary-attendance-capture.md",
+  "probe": "docs/evidence/tertiary-attendance-store-r8-persistence.mjs (one check per method, named as the method)",
+  "red_sources": {
+    "ten_new": "docs/evidence/tertiary-attendance-store-r8-red.txt (run before the code existed)",
+    "fifteen_built": "docs/evidence/tertiary-attendance-store-r8-mutations.txt (behaviour removed in memory)"
+  },
+  "green": "PASS <method> for every row, then PASS r8 persistence: all checks",
+  "method_map": [
+    {"method":"findBatchByKey","kind":"built","clause":"FR-008","red":"FAIL findBatchByKey: foreign scope read {batchId...}","green":"PASS findBatchByKey"},
+    {"method":"currentTimetableVersion","kind":"built","clause":"FR-004","red":"FAIL currentTimetableVersion: foreign scope read 1","green":"PASS currentTimetableVersion"},
+    {"method":"offeringFacts","kind":"built","clause":"FR-004","red":"FAIL offeringFacts: foreign scope read {offeringId...}","green":"PASS offeringFacts"},
+    {"method":"staffAssignment","kind":"built","clause":"FR-004","red":"FAIL staffAssignment: foreign scope read {staffId...}","green":"PASS staffAssignment"},
+    {"method":"createDraftBatch","kind":"built","clause":"FR-008","red":"FAIL createDraftBatch: Expected values to be strictly equal","green":"PASS createDraftBatch"},
+    {"method":"findBatch","kind":"built","clause":"FR-008","red":"FAIL findBatch: foreign scope read {batchId...}","green":"PASS findBatch"},
+    {"method":"findPublicationByKey","kind":"built","clause":"FR-008","red":"FAIL findPublicationByKey: Expected values to be strictly equal: / 'x' !== 'published'","green":"PASS findPublicationByKey"},
+    {"method":"publicationVersions","kind":"built","clause":"FR-008","red":"FAIL publicationVersions: foreign scope read [{batchId...}]","green":"PASS publicationVersions"},
+    {"method":"sessionHistory","kind":"built","clause":"FR-005","red":"FAIL sessionHistory: foreign scope read [{sessionId...}]","green":"PASS sessionHistory"},
+    {"method":"sessionTransitionPolicy","kind":"built","clause":"FR-005","red":"FAIL sessionTransitionPolicy: Expected values to be strictly deep-equal","green":"PASS sessionTransitionPolicy"},
+    {"method":"appendSessionVersion","kind":"built","clause":"FR-005","red":"FAIL appendSessionVersion: Expected values to be strictly deep-equal","green":"PASS appendSessionVersion"},
+    {"method":"recordAggregate","kind":"built","clause":"FR-006","red":"FAIL recordAggregate: Expected values to be strictly deep-equal","green":"PASS recordAggregate"},
+    {"method":"qrChallenge","kind":"built","clause":"FR-011","red":"FAIL qrChallenge: foreign scope read {challengeId...}","green":"PASS qrChallenge"},
+    {"method":"issueQrChallenge","kind":"built","clause":"FR-011","red":"FAIL issueQrChallenge: Expected values to be strictly deep-equal","green":"PASS issueQrChallenge"},
+    {"method":"nfcReader","kind":"built","clause":"FR-012","red":"FAIL nfcReader: foreign scope read {readerId...}","green":"PASS nfcReader"},
+    {"method":"commitPublication","kind":"new","clause":"FR-004, FR-008","red":"FAIL commitPublication: unexpected refusal: Cannot read properties of undefined (reading 'batchId') (a cascade of the missing draft); own behaviour: FAIL commitPublication: Missing expected rejection.","green":"PASS commitPublication"},
+    {"method":"listPublishedSessions","kind":"new","clause":"FR-008","red":"FAIL listPublishedSessions: Tertiary course attendance is not enabled","green":"PASS listPublishedSessions"},
+    {"method":"sessionRoster","kind":"new","clause":"FR-002, FR-006","red":"FAIL sessionRoster: Tertiary course attendance is not enabled","green":"PASS sessionRoster"},
+    {"method":"commitRecordAggregate","kind":"new","clause":"FR-006, FR-007","red":"FAIL commitRecordAggregate: Tertiary course attendance is not enabled","green":"PASS commitRecordAggregate"},
+    {"method":"appendSignal","kind":"new","clause":"FR-006, FR-007","red":"FAIL appendSignal: unexpected refusal: Tertiary course attendance is not enabled","green":"PASS appendSignal"},
+    {"method":"qrLearnerContext","kind":"new","clause":"FR-011","red":"FAIL qrLearnerContext: Tertiary course attendance is not enabled","green":"PASS qrLearnerContext"},
+    {"method":"nfcContext","kind":"new","clause":"FR-012","red":"FAIL nfcContext: Tertiary course attendance is not enabled","green":"PASS nfcContext"},
+    {"method":"appendNfcBatch","kind":"new","clause":"FR-012","red":"FAIL appendNfcBatch: unexpected refusal: Tertiary course attendance is not enabled","green":"PASS appendNfcBatch"},
+    {"method":"remarkApproval","kind":"new","clause":"FR-007","red":"FAIL remarkApproval: Tertiary course attendance is not enabled","green":"PASS remarkApproval"},
+    {"method":"writeRemark","kind":"new","clause":"FR-007","red":"FAIL writeRemark: unexpected refusal: Tertiary course attendance is not enabled","green":"PASS writeRemark"}
+  ]
+}

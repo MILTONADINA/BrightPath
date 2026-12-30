@@ -58,6 +58,16 @@ const REFUSING = [
   'POST :id/grants/:grantId/revoke',
   'GET :id/participant-data/access',
   'GET :id/drafts/:draftId/capability',
+  // FR-026..FR-028 governed research rules
+  'POST governance/decision-vocabularies',
+  'POST governance/decision-vocabularies/:id/end',
+  'GET governance/decision-vocabularies',
+  'POST governance/examiner-rules',
+  'POST governance/examiner-rules/:id/end',
+  'GET governance/examiner-rules',
+  'POST governance/family-activations',
+  'POST governance/family-activations/:id/revoke',
+  'GET governance/family-activations',
 ].sort();
 
 const RANK_3_OPEN = [

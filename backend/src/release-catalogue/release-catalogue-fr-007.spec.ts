@@ -44,6 +44,25 @@ const PINNED: Record<string, string> = {
   'scheduler.communication.evidence_expiry':
     'GET /api/v1/internal/cron/comm-evidence-expiry',
   'scheduler.audit.integrity': 'GET /api/v1/internal/cron/audit-integrity',
+  // Feature 77 FR-026..FR-028 (ledger BM-242)
+  'research.decision_vocabulary.publish':
+    'POST /api/v1/university/research/governance/decision-vocabularies',
+  'research.decision_vocabulary.end':
+    'POST /api/v1/university/research/governance/decision-vocabularies/:id/end',
+  'research.decision_vocabulary.list':
+    'GET /api/v1/university/research/governance/decision-vocabularies',
+  'research.examiner_rule.publish':
+    'POST /api/v1/university/research/governance/examiner-rules',
+  'research.examiner_rule.end':
+    'POST /api/v1/university/research/governance/examiner-rules/:id/end',
+  'research.examiner_rule.list':
+    'GET /api/v1/university/research/governance/examiner-rules',
+  'research.family_activation.activate':
+    'POST /api/v1/university/research/governance/family-activations',
+  'research.family_activation.revoke':
+    'POST /api/v1/university/research/governance/family-activations/:id/revoke',
+  'research.family_activation.list':
+    'GET /api/v1/university/research/governance/family-activations',
   'scheduler.attendance.notice_dispatch':
     'GET /api/v1/internal/cron/tertiary-notice-dispatch',
   // SEC-090/092: immutable binding for the tenant-only, identifier-free read.

@@ -218,6 +218,69 @@ const PENDING_REGISTRATION = [
     binding: 'GET /api/v1/learner-records/:family/versions',
     ledger: 'BM-236',
   },
+  // PENDING REGISTRATION: governed research rules (feature 77 FR-026..FR-028).
+  // Ledger BM-242. Reason: no register row covers these lifecycles; no
+  // registered id is borrowed; the routes stay disabled.
+  // Review: pending, the verifier report of feature/build-research-20261229
+  // supervisor ruling 2026-12-23, owner confirms before main
+  {
+    operation: 'research.decision_vocabulary.publish',
+    requirement: 'BP-RESEARCH-DECISION-VOCABULARY-001',
+    binding:
+      'POST /api/v1/university/research/governance/decision-vocabularies',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'research.decision_vocabulary.end',
+    requirement: 'BP-RESEARCH-DECISION-VOCABULARY-001',
+    binding:
+      'POST /api/v1/university/research/governance/decision-vocabularies/:id/end',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'research.decision_vocabulary.list',
+    requirement: 'BP-RESEARCH-DECISION-VOCABULARY-001',
+    binding: 'GET /api/v1/university/research/governance/decision-vocabularies',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'research.examiner_rule.publish',
+    requirement: 'BP-RESEARCH-EXAMINER-RULE-001',
+    binding: 'POST /api/v1/university/research/governance/examiner-rules',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'research.examiner_rule.end',
+    requirement: 'BP-RESEARCH-EXAMINER-RULE-001',
+    binding:
+      'POST /api/v1/university/research/governance/examiner-rules/:id/end',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'research.examiner_rule.list',
+    requirement: 'BP-RESEARCH-EXAMINER-RULE-001',
+    binding: 'GET /api/v1/university/research/governance/examiner-rules',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'research.family_activation.activate',
+    requirement: 'BP-RESEARCH-FAMILY-ACTIVATION-001',
+    binding: 'POST /api/v1/university/research/governance/family-activations',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'research.family_activation.revoke',
+    requirement: 'BP-RESEARCH-FAMILY-ACTIVATION-001',
+    binding:
+      'POST /api/v1/university/research/governance/family-activations/:id/revoke',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'research.family_activation.list',
+    requirement: 'BP-RESEARCH-FAMILY-ACTIVATION-001',
+    binding: 'GET /api/v1/university/research/governance/family-activations',
+    ledger: 'BM-242',
+  },
 ] as const;
 
 const product = (path: string): string =>

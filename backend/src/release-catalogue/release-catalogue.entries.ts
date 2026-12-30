@@ -875,6 +875,112 @@ const WAVE_A2_OPERATIONS: readonly WaveA2Operation[] = [
 const WAVE_A2_CATALOGUE_ENTRIES: readonly CatalogueEntry[] =
   WAVE_A2_OPERATIONS.map(waveA2Entry);
 
+// Feature 77 FR-026..FR-028: governed research rules. Each cites a PENDING
+// requirement id of its own (ledger BM-242), so no release root selects it.
+// supervisor ruling 2026-12-23, owner confirms before main
+function researchGovernanceEntry(
+  id: string,
+  binding: string,
+  requirement: string,
+  subject: string,
+): CatalogueEntry {
+  const writes = binding.startsWith('POST ');
+  return {
+    catalogue_operation_id: id,
+    operation_class: 'BUSINESS_HTTP',
+    artifact_member: BACKEND_ARTIFACT_MEMBER,
+    binding,
+    client_versions: [],
+    requirement_id: `${requirement}-001`,
+    acceptance_ids: [`${requirement}-AC-001`],
+    scope_kind: writes ? 'TENANT_SCHOOL_RESOURCE' : 'TENANT_SCHOOL',
+    authentication_class: 'USER',
+    dependencies: [],
+    data_class: 'TENANT_RECORD',
+    effect_class: writes ? 'ZERO_OR_ONE' : 'NONE',
+    idempotency: writes ? 'INTENT_ID' : 'NONE',
+    gates: [
+      'supabase-session',
+      'tenant-school-predicate',
+      'school-capability-grant',
+      'manifest-admission',
+      ...(writes ? ['intent-idempotency'] : []),
+    ],
+    audit_policy: writes
+      ? 'atomic-record-change-and-audit'
+      : 'denial-audited-no-payload',
+    signals: [DENIAL_SIGNAL],
+    recovery_path: writes
+      ? 'repeat the same request; correct by a new version, never rewrite history'
+      : 'repeat the read',
+    purpose: `${id.split('.').at(-1)} a ${subject}`,
+    resource_scope:
+      'the tenant of the verified principal and one school leaf of it',
+    duty_separation: 'the holder of the stored manage grant of that school',
+    projection: writes ? 'the changed record' : 'records of one school',
+    effect_time_revalidation: ['ENTITLEMENT', 'RELATIONSHIP', 'PROFILE'],
+    boot_rule: 'MANIFEST_ADMITTED',
+    semantic_digest: `sem.v1:${id}`,
+  };
+}
+
+const RESEARCH_GOVERNANCE_ENTRIES: readonly CatalogueEntry[] = [
+  researchGovernanceEntry(
+    'research.decision_vocabulary.publish',
+    'POST /api/v1/university/research/governance/decision-vocabularies',
+    'BP-RESEARCH-DECISION-VOCABULARY',
+    'programme decision vocabulary',
+  ),
+  researchGovernanceEntry(
+    'research.decision_vocabulary.end',
+    'POST /api/v1/university/research/governance/decision-vocabularies/:id/end',
+    'BP-RESEARCH-DECISION-VOCABULARY',
+    'programme decision vocabulary',
+  ),
+  researchGovernanceEntry(
+    'research.decision_vocabulary.list',
+    'GET /api/v1/university/research/governance/decision-vocabularies',
+    'BP-RESEARCH-DECISION-VOCABULARY',
+    'programme decision vocabulary',
+  ),
+  researchGovernanceEntry(
+    'research.examiner_rule.publish',
+    'POST /api/v1/university/research/governance/examiner-rules',
+    'BP-RESEARCH-EXAMINER-RULE',
+    'programme examiner rule',
+  ),
+  researchGovernanceEntry(
+    'research.examiner_rule.end',
+    'POST /api/v1/university/research/governance/examiner-rules/:id/end',
+    'BP-RESEARCH-EXAMINER-RULE',
+    'programme examiner rule',
+  ),
+  researchGovernanceEntry(
+    'research.examiner_rule.list',
+    'GET /api/v1/university/research/governance/examiner-rules',
+    'BP-RESEARCH-EXAMINER-RULE',
+    'programme examiner rule',
+  ),
+  researchGovernanceEntry(
+    'research.family_activation.activate',
+    'POST /api/v1/university/research/governance/family-activations',
+    'BP-RESEARCH-FAMILY-ACTIVATION',
+    'research family activation',
+  ),
+  researchGovernanceEntry(
+    'research.family_activation.revoke',
+    'POST /api/v1/university/research/governance/family-activations/:id/revoke',
+    'BP-RESEARCH-FAMILY-ACTIVATION',
+    'research family activation',
+  ),
+  researchGovernanceEntry(
+    'research.family_activation.list',
+    'GET /api/v1/university/research/governance/family-activations',
+    'BP-RESEARCH-FAMILY-ACTIVATION',
+    'research family activation',
+  ),
+];
+
 export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
   // Amendment 6: scheduler.jobs.drain; closed list membership is not admission.
   {
@@ -6328,6 +6434,7 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
   },
   ...WAVE_A1_CATALOGUE_ENTRIES,
   ...WAVE_A2_CATALOGUE_ENTRIES,
+  ...RESEARCH_GOVERNANCE_ENTRIES,
   // Wave c1: the same literals as fragments/wave-c1.entries.ts (kept equal by its spec).
   {
     catalogue_operation_id: 'tvet.assessor_qualification_request.create',

@@ -96708,7 +96708,36 @@
         ],
         "responses": {
           "200": {
-            "description": ""
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/AlumniEvidenceVersionPageView"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
           },
           "401": {
             "description": "Unauthorized"
@@ -96989,7 +97018,36 @@
         ],
         "responses": {
           "200": {
-            "description": ""
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/AlumniEvidenceVersionPageView"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
           },
           "401": {
             "description": "Unauthorized"
@@ -97270,7 +97328,36 @@
         ],
         "responses": {
           "200": {
-            "description": ""
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/AlumniEvidenceVersionPageView"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
           },
           "401": {
             "description": "Unauthorized"
@@ -242050,6 +242137,12 @@
               "$ref": "#/components/schemas/RestrictedFundView"
             }
           },
+          "pagination": {
+            "type": "string",
+            "enum": [
+              "LIVE_KEYSET"
+            ]
+          },
           "next_cursor": {
             "type": "string",
             "nullable": true
@@ -242057,6 +242150,7 @@
         },
         "required": [
           "data",
+          "pagination",
           "next_cursor"
         ]
       },
@@ -285993,6 +286087,84 @@
           "organization_id"
         ]
       },
+      "AlumniEvidenceVersionView": {
+        "type": "object",
+        "properties": {
+          "subject_key": {
+            "type": "string"
+          },
+          "version_id": {
+            "type": "string"
+          },
+          "submission_id": {
+            "type": "string"
+          },
+          "version": {
+            "type": "number"
+          },
+          "supersedes_version_id": {
+            "type": "string",
+            "nullable": true
+          },
+          "policy_version_ref": {
+            "type": "string"
+          },
+          "as_of": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "expires_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "state": {
+            "type": "string"
+          },
+          "data": {
+            "type": "object",
+            "additionalProperties": true,
+            "nullable": true
+          }
+        },
+        "required": [
+          "subject_key",
+          "version_id",
+          "submission_id",
+          "version",
+          "supersedes_version_id",
+          "policy_version_ref",
+          "as_of",
+          "expires_at",
+          "state",
+          "data"
+        ]
+      },
+      "AlumniEvidenceVersionPageView": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AlumniEvidenceVersionView"
+            }
+          },
+          "pagination": {
+            "type": "string",
+            "enum": [
+              "LIVE_KEYSET"
+            ]
+          },
+          "next_cursor": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "data",
+          "pagination",
+          "next_cursor"
+        ]
+      },
       "AlumniEvidencePendingView": {
         "type": "object",
         "properties": {
@@ -286040,6 +286212,12 @@
               "$ref": "#/components/schemas/AlumniEvidencePendingView"
             }
           },
+          "pagination": {
+            "type": "string",
+            "enum": [
+              "LIVE_KEYSET"
+            ]
+          },
           "next_cursor": {
             "type": "string",
             "nullable": true
@@ -286047,6 +286225,7 @@
         },
         "required": [
           "data",
+          "pagination",
           "next_cursor"
         ]
       },

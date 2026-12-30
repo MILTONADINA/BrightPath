@@ -1,5 +1,5 @@
 import type { Prisma, restricted_funds } from '@prisma/client';
-import type { AuditService } from '../audit/audit.service';
+import type { PolicyAuditWriter } from '../alumni/governed-policies/governed-policy-audit';
 import type { AlumniOecActor } from '../alumni/alumni-onboarding-events-contribution.helper';
 import type { RestrictedFundView } from './dto/restricted-fund.dto';
 
@@ -17,7 +17,7 @@ export const view = (row: restricted_funds): RestrictedFundView => ({
 
 /** J175-c: the audit row of one fund change, in the change's transaction. */
 export function recordFundChange(
-  audit: AuditService,
+  audit: PolicyAuditWriter,
   tx: Prisma.TransactionClient,
   actor: AlumniOecActor,
   action: 'CREATE' | 'UPDATE',

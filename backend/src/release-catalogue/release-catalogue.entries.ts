@@ -955,8 +955,6 @@ const BUILD_ALUMNI_OPERATIONS: readonly {
   scope: 'TENANT_SCHOOL' | 'TENANT_SCHOOL_RESOURCE';
   write: boolean;
   purpose: string;
-  /** A write that takes no intent id: a version or a receipt guards it. */
-  noIntent?: true;
   duty?: string;
 }[] = [
   {
@@ -1023,7 +1021,6 @@ const BUILD_ALUMNI_OPERATIONS: readonly {
     scope: 'TENANT_SCHOOL',
     write: true,
     purpose: 'submit a verified evidence receipt for review',
-    noIntent: true,
   },
   {
     id: 'alumni.metric_values_evidence.publish',
@@ -1032,7 +1029,6 @@ const BUILD_ALUMNI_OPERATIONS: readonly {
     scope: 'TENANT_SCHOOL_RESOURCE',
     write: true,
     purpose: 'publish one submitted evidence receipt',
-    noIntent: true,
   },
   {
     id: 'alumni.metric_values_evidence.list',
@@ -1057,7 +1053,6 @@ const BUILD_ALUMNI_OPERATIONS: readonly {
     scope: 'TENANT_SCHOOL',
     write: true,
     purpose: 'submit a verified evidence receipt for review',
-    noIntent: true,
   },
   {
     id: 'alumni.geography_evidence.publish',
@@ -1066,7 +1061,6 @@ const BUILD_ALUMNI_OPERATIONS: readonly {
     scope: 'TENANT_SCHOOL_RESOURCE',
     write: true,
     purpose: 'publish one submitted evidence receipt',
-    noIntent: true,
   },
   {
     id: 'alumni.geography_evidence.list',
@@ -1091,7 +1085,6 @@ const BUILD_ALUMNI_OPERATIONS: readonly {
     scope: 'TENANT_SCHOOL',
     write: true,
     purpose: 'submit a verified evidence receipt for review',
-    noIntent: true,
   },
   {
     id: 'alumni.journey_evidence.publish',
@@ -1100,7 +1093,6 @@ const BUILD_ALUMNI_OPERATIONS: readonly {
     scope: 'TENANT_SCHOOL_RESOURCE',
     write: true,
     purpose: 'publish one submitted evidence receipt',
-    noIntent: true,
   },
   {
     id: 'alumni.journey_evidence.list',
@@ -1157,7 +1149,6 @@ const BUILD_ALUMNI_OPERATIONS: readonly {
     scope: 'TENANT_SCHOOL_RESOURCE',
     write: true,
     purpose: 'edit my own draft fund',
-    noIntent: true,
   },
   {
     id: 'finance.restricted_fund.approve',
@@ -1166,7 +1157,6 @@ const BUILD_ALUMNI_OPERATIONS: readonly {
     scope: 'TENANT_SCHOOL_RESOURCE',
     write: true,
     purpose: 'approve another person’s draft fund',
-    noIntent: true,
   },
   {
     id: 'finance.restricted_fund.close',
@@ -1175,7 +1165,6 @@ const BUILD_ALUMNI_OPERATIONS: readonly {
     scope: 'TENANT_SCHOOL_RESOURCE',
     write: true,
     purpose: 'close a fund to new allocations',
-    noIntent: true,
   },
   {
     id: 'finance.restricted_fund.list',
@@ -1209,9 +1198,8 @@ const BUILD_ALUMNI_CATALOGUE_ENTRIES: readonly CatalogueEntry[] =
     dependencies: [],
     data_class: 'TENANT_RECORD',
     effect_class: op.write ? 'ZERO_OR_ONE' : 'NONE',
-    idempotency: op.write && !op.noIntent ? 'INTENT_ID' : 'NONE',
-    gates:
-      op.write && !op.noIntent
+    idempotency: op.write ? 'INTENT_ID' : 'NONE',
+    gates: op.write
         ? ['supabase-session', 'intent-idempotency', 'manifest-admission']
         : ['supabase-session', 'manifest-admission'],
     audit_policy: op.write

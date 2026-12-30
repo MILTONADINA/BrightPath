@@ -46,6 +46,7 @@ export async function pendingEvidence(
       ...row,
       submitted_by_me: submitted_by === ctx.actorId,
     })),
+    pagination: 'LIVE_KEYSET' as const,
     next_cursor: rows.length > size ? page[page.length - 1].id : null,
   };
 }

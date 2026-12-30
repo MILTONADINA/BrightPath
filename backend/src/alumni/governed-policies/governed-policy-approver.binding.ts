@@ -86,11 +86,6 @@ export function alumniPolicyPorts(
           ),
       ),
     canPreparePolicy: (actor, family) => {
-      // PROVISIONAL (J173): quiet hours has no preparer capability in the closed
-      // catalogue, so only a school-named quiet-hours approver drafts, and a
-      // different one publishes.
-      if (family === 'alumni.quiet_hours')
-        return isNamedApprover(actor.organizationId, family, actor.userId);
       const capability = PREPARER[family];
       return capability
         ? prepares(

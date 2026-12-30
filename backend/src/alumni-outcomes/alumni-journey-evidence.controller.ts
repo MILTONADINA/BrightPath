@@ -28,6 +28,7 @@ import {
   AlumniEvidencePendingQueryDto,
   AlumniEvidenceSchoolDto,
   AlumniEvidenceSubmitDto,
+  AlumniEvidenceVersionPageView,
 } from './dto/alumni-outcomes-evidence.dto';
 
 const ROW = 'BP-BLUEPRINT-0729-001';
@@ -72,6 +73,7 @@ export class AlumniJourneyEvidenceController {
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
   @AlumniOutcomesOperation({ row: ROW, capability: CAP.JOURNEY_EVIDENCE_READ })
   @ApiOperation({ summary: 'Versions in force (keyset, <=100)' })
+  @ProjectedResponse(AlumniEvidenceVersionPageView)
   list(
     @Query() query: AlumniEvidenceListQueryDto,
     @Req() req: RoleScopedRequest,

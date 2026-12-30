@@ -28,6 +28,7 @@ import {
   AlumniEvidencePendingQueryDto,
   AlumniEvidenceSchoolDto,
   AlumniEvidenceSubmitDto,
+  AlumniEvidenceVersionPageView,
 } from './dto/alumni-outcomes-evidence.dto';
 
 const ROW = 'BP-BLUEPRINT-0728-001';
@@ -72,6 +73,7 @@ export class AlumniGeographyEvidenceController {
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
   @AlumniOutcomesOperation({ row: ROW, capability: CAP.GEOGRAPHY_READ })
   @ApiOperation({ summary: 'Versions in force (keyset, <=100)' })
+  @ProjectedResponse(AlumniEvidenceVersionPageView)
   list(
     @Query() query: AlumniEvidenceListQueryDto,
     @Req() req: RoleScopedRequest,

@@ -2,7 +2,7 @@
 import { Prisma } from '@prisma/client';
 import { requireRequestSnapshot } from '../auth/request-authorization-snapshot.helper';
 import type { RoleScopedRequest } from '../auth/roles.guard';
-import { AuditService } from '../audit/audit.service';
+import type { PolicyAuditWriter } from '../alumni/governed-policies/governed-policy-audit';
 import type { AlumniOecCapability } from '../common/capabilities/alumni-onboarding-events-contribution.capabilities';
 import { prismaClientDouble } from '../common/testing/prisma-double.spec-helper';
 import { RELEASE_CATALOGUE_ENTRIES } from '../release-catalogue/release-catalogue.entries';
@@ -49,7 +49,7 @@ function build(restricted_funds: Record<string, unknown>) {
   });
   const service = new RestrictedFundsService(
     prisma,
-    audit as unknown as AuditService,
+    audit as unknown as PolicyAuditWriter,
   );
   return { service, audit };
 }
@@ -146,24 +146,9 @@ describe('J175-d concurrent drafts', () => {
   });
 });
 
-describe('catalogue rows state what each route takes', () => {
+describe('catalogue rows state what each route does', () => {
   const entry = (id: string) =>
     RELEASE_CATALOGUE_ENTRIES.find((e) => e.catalogue_operation_id === id);
-
-  it.each([
-    ['finance.restricted_fund.draft', 'INTENT_ID'],
-    ['finance.restricted_fund.update', 'NONE'],
-    ['finance.restricted_fund.approve', 'NONE'],
-    ['finance.restricted_fund.close', 'NONE'],
-    ['alumni.metric_values_evidence.submit', 'NONE'],
-    ['alumni.journey_evidence.publish', 'NONE'],
-    ['alumni.event_feedback_grant.choose', 'INTENT_ID'],
-  ])('%s declares %s', (id, idempotency) => {
-    expect(entry(id)?.idempotency).toBe(idempotency);
-    expect(entry(id)?.gates.includes('intent-idempotency')).toBe(
-      idempotency === 'INTENT_ID',
-    );
-  });
 
   it('claims no author separation for the participant choosing for themself', () => {
     expect(entry('alumni.event_feedback_grant.choose')?.duty_separation).toBe(

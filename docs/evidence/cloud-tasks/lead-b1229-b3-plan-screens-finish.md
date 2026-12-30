@@ -1,0 +1,15 @@
+# b1229 cloud finish: plan-screens-finish (J091 J105 J108)
+
+> CLOUD FORM (CTO, 2026-12-30). Rules: `git show origin/chore/b86-cloud-briefs-20261222:docs/evidence/cloud-tasks/b86-cloud-RULES.md`; THIS BRIEF WINS.
+> Base `origin/feature/codex-plan-screens-20261229` (40dfb28d1ffbd0c39ef18d36246aa7c1fd5e8c7f). Deliver ONE new branch `feature/cloud-b1229-b3-plan-screens-finish`; push only that branch; open no pull request;
+> merge nothing into dev; no rebase, no force. Call no MCP tool.
+
+The branch holds a plan-features screen for operators and the school's contracted plan on the owner's billing page. Its builder was cut off after the commit: no report, no tests. In ONE round:
+1. Merge current `origin/dev` (expected clashes only operation-catalogue.json and crypto-inventory.json, both generated: rebuild them with their own generators, never by hand).
+2. BM-287 (MEDIUM): the cancellation trigger asks for a SCHOOL grant `saas.subscription.cancel` that nothing issues, so no cancellation can commit. Either make it a grant a school can really give through the EXISTING grant writer, with that writer's approval rules, or bind the trigger to the grant the owner's cancel route already requires. No second writer of access_grants. A new migration if needed, never an edit of an applied one.
+3. Prove the way in with real-route tests: an operator with a live grant and step-up drafts, a SECOND operator publishes; refused for the drafter, without grant, without step-up and in a support session. The owner reads only the own school's contract; another school and another tenant are refused; no contract shows "no plan in force".
+4. Read `platform-operator-grant.guard.ts`: it now takes the principal from `requestGrantPrincipalId`. Say in the report what a support session resolves to there, and prove by test that it is refused.
+5. `plan_entitlement_drafts` has no tenant_id: list it, and any other new table without one, in the report under `tables` with columns and grants, for an independent review. No allowlist, class or baseline edit.
+No price is computed in the portal; money on the wire as decimal strings; nothing on a release list; new catalogue rows disabled with their own pending requirement ids (at least three segments). Menu entry and pickers, no typed ids; MUI; file limits (service 200, controller 150, portal 300). Requirement row and acceptance criteria first, failing test, code. A question: deny-by-default, mark PROVISIONAL, name it, do not wait.
+Always run the whole `backend/src/release-catalogue` folder, `backend/src/release-authority/production-mode-admission-census.spec.ts`, `node scripts/check-domain-persistence-contract.mjs` and `node scripts/check-migration-rls.mjs`. No `as any`; no gate, baseline, workflow, release profile, register or protected file edit; never regenerate the Dart client. The repository is public: no secret or personal data; never read .env or settings files.
+Report `docs/evidence/cloud-reports/b1229-plan-screens-finish-report.json`: `verdict` (DONE or PARTIAL), `head`, `built`, `missing`, `tables`, `questions`. Your final message is one line starting DONE or PARTIAL.

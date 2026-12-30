@@ -875,6 +875,73 @@ const WAVE_A2_OPERATIONS: readonly WaveA2Operation[] = [
 const WAVE_A2_CATALOGUE_ENTRIES: readonly CatalogueEntry[] =
   WAVE_A2_OPERATIONS.map(waveA2Entry);
 
+// Literal copy of fragments/enrolment-prerequisite-reads.entries.ts (the build
+// check refuses a runtime import here); its spec holds the two equal.
+// PENDING REGISTRATION (ledger BM-041, PROVISIONAL): the reads' own id. Not
+// BP-ENROLMENT-CREATE-001: that is on list A and would join the first release.
+/** FR-021 reads. Listing is not admission: nothing below is enabled. */
+const ENROLMENT_PREREQUISITE_READ_ACCEPTANCE: readonly string[] = [
+  'BP-ENROLMENT-PREREQUISITE-READ-AC-001',
+];
+
+function enrolmentPrerequisiteReadEntry(
+  id: string,
+  binding: string,
+  purpose: string,
+  resourceScope: string,
+  projection: string,
+): CatalogueEntry {
+  return {
+    catalogue_operation_id: id,
+    operation_class: 'BUSINESS_HTTP',
+    artifact_member: BACKEND_ARTIFACT_MEMBER,
+    binding,
+    client_versions: [],
+    requirement_id: 'BP-ENROLMENT-PREREQUISITE-READ-001',
+    acceptance_ids: ENROLMENT_PREREQUISITE_READ_ACCEPTANCE,
+    scope_kind: 'TENANT_SCHOOL_RESOURCE',
+    authentication_class: 'USER',
+    dependencies: [],
+    data_class: 'TENANT_ACADEMIC_RECORD',
+    effect_class: 'NONE',
+    idempotency: 'NONE',
+    gates: [
+      'supabase-session',
+      'school-capability',
+      'tenant-school-predicate',
+      'read-only',
+      'manifest-admission',
+    ],
+    audit_policy: 'denial-audited-no-payload',
+    signals: [DENIAL_SIGNAL],
+    recovery_path: 'stateless read; no effect to replay',
+    purpose,
+    resource_scope: resourceScope,
+    duty_separation: 'read-only; no record is changed by this read',
+    projection,
+    effect_time_revalidation: ['ENTITLEMENT', 'RELATIONSHIP', 'PROFILE'],
+    semantic_digest: `sem.v1:${id}`,
+  };
+}
+
+const ENROLMENT_PREREQUISITE_READ_CATALOGUE_ENTRIES: readonly CatalogueEntry[] =
+  [
+    enrolmentPrerequisiteReadEntry(
+      'enrolment.prerequisite.list',
+      'GET /api/v1/enrolment-prerequisites',
+      'list the unused prerequisite records of one learner that enrolment would accept now',
+      'records of one learner at the one school of the caller school grant inside the session tenant; the learner is re-read at that school',
+      'a keyset page of at most 100 prerequisite record views',
+    ),
+    enrolmentPrerequisiteReadEntry(
+      'enrolment.prerequisite-policy.published-kinds',
+      'GET /api/v1/enrolment-prerequisite-policies/published-kinds',
+      'read the prerequisite kinds of one school published enrolment-prerequisite policy',
+      'the published policy version of the one school of the caller school grant inside the session tenant; never a draft',
+      'the policy version id and its prerequisite kinds only',
+    ),
+  ];
+
 export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
   // Amendment 6: scheduler.jobs.drain; closed list membership is not admission.
   {
@@ -7017,6 +7084,7 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
     recovery_path:
       'resume the same intent_id and content; revocation is appended once and never rewritten',
   }),
+  ...ENROLMENT_PREREQUISITE_READ_CATALOGUE_ENTRIES,
 ];
 
 /**

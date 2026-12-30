@@ -1,7 +1,7 @@
 {
   "schema": "brightpath.operation-catalogue.v1",
-  "digest": "sha256:30cbc36fe0c3e32763d4fcf5af8749675c55c7542f5cef01d85bd85234f5a80b",
-  "count": 3392,
+  "digest": "sha256:0279f3761d2e4d3011299e4521b332a1692445ab30795ab530d979995c980cd9",
+  "count": 3394,
   "unclassified_count": 67,
   "operations": [
     {
@@ -7520,6 +7520,35 @@
       ],
       "public_marker": false,
       "source": "backend/src/enrollments/enrolment-batch/enrolment-batch.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/enrolment-prerequisite-policies/published-kinds",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/enrolment-prerequisite-policies/published-kinds",
+      "owning_module": "enrolment-prerequisite-reads",
+      "auth_class": "supabase-session",
+      "guards": [
+        "NoQueryKeysGuard",
+        "SchoolCapabilityGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/enrolment-prerequisite-reads/enrolment-prerequisite-kind-reads.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/enrolment-prerequisites",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/enrolment-prerequisites",
+      "owning_module": "enrolment-prerequisite-reads",
+      "auth_class": "supabase-session",
+      "guards": [
+        "SchoolCapabilityGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/enrolment-prerequisite-reads/enrolment-prerequisite-record-reads.controller.ts"
     },
     {
       "id": "backend:GET /api/v1/entitlements",

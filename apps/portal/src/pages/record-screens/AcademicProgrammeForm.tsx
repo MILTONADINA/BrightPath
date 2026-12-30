@@ -8,7 +8,7 @@ import Stack from '@mui/material/Stack';
 import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
 import { ChoiceField, Failure, useChoices } from './RecordStates';
-import { callOperation, departmentChoices } from './recordApi';
+import { callOperation, academicDepartmentChoices } from './recordApi';
 import { useRecordAction } from './useRecordAction';
 import type { ProgrammeItem } from './programmeApi';
 
@@ -51,7 +51,7 @@ export function AcademicProgrammeForm({
   const [departmentId, setDepartmentId] = useState('');
   const [offered, setOffered] = useState(base?.is_offered ?? true);
   const [message, setMessage] = useState<string | null>(null);
-  const departments = useChoices('departments', departmentChoices);
+  const departments = useChoices('academic-departments', academicDepartmentChoices);
 
   const draft = useRecordAction<object>(
     (body, intent) =>

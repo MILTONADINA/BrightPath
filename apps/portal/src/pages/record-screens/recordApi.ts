@@ -72,3 +72,5 @@ export const staffChoices = () => fetchChoices('StaffController_findAll', person
 export const departmentChoices = () => fetchChoices('DepartmentsController_findAll', namedLabel, { limit: 100 });
 export const subjectChoices = () => fetchChoices('SubjectsController_findAll', namedLabel, { limit: 100 });
 export const teamChoices = () => fetchChoices('ActivitiesSportsController_getSportsTeams', namedLabel);
+/** A programme belongs to an academic (faculty) department, not a staff department. */
+export const academicDepartmentChoices = () => fetchChoices('UniversityDepartmentsController_getDepartments', namedLabel);

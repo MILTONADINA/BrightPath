@@ -359,9 +359,9 @@
       "[31]": "exit 0: PASS: vendored baseline carries the canonical public contract (395 tables, 4927 columns, 1036 foreign keys, 0 enums).",
       "[33]": "exit 0: PASS (18/18 guard tests; 3388 test files clean)",
       "[34]": "exit 0: (87 detector selftest cases green)",
-      "[34b]": "exit 0: PASS (improved \u2014 tighten with: sh scripts/portal-vacuous-test-ratchet.sh --update)",
-      "[36]": "exit 0: PASS: 627 Flutter test files \u2014 0 orphans",
-      "[37]": "exit 0: PASS: 19822 source files \u2014 every role-rank call site is declared (16 allowed, all others use capabilities)",
+      "[34b]": "exit 0: PASS (improved — tighten with: sh scripts/portal-vacuous-test-ratchet.sh --update)",
+      "[36]": "exit 0: PASS: 627 Flutter test files — 0 orphans",
+      "[37]": "exit 0: PASS: 19822 source files — every role-rank call site is declared (16 allowed, all others use capabilities)",
       "[38]": "exit 0: Ran all test suites within paths \"src/finance/ledger-settled-invoice.SEC-045-046.http.spec.ts\", \"src/finance/invoice-ledger-projection.SEC-045-046.pglite.spec.t",
       "[39]": "exit 0: PASS",
       "[58]": "exit 0: PASS: Flutter uses platform TLS only (797 Dart files plus Android/iOS policy inputs)",
@@ -384,7 +384,7 @@
       "[56]": "exit 0: PASS: 3205 operations / 3157 success responses; 1360 schema omissions (exact baseline sealed)",
       "[57]": "exit 0: PASS: 31 maintenance/proposal paths are registered and shrink-only",
       "[59]": "exit 0: PASS",
-      "[62]": "exit 0: PASS: migration RLS lint \u2014 1465 public tables in 735 migrations, 123 control-plane exemptions, 0 baselined violations",
+      "[62]": "exit 0: PASS: migration RLS lint — 1465 public tables in 735 migrations, 123 control-plane exemptions, 0 baselined violations",
       "[63]": "exit 0: PASS (18/18, floor 18)",
       "[64]": "exit 0: PASS (11/11, floor 11)",
       "[35]": "exit 0: PASS: all 109 gates parsed and 541 active gate sources scanned (427 JS, 46 Python, 33 shell, 28 workflows, 12 hooks); every tree walk has a non-empty per-root f",
@@ -409,10 +409,10 @@
       "[79]": "exit 0: [WARN] The \"pnpm\" field in package.json is no longer read by pnpm. The following keys were ignored: \"pnpm.overrides\". See https://pnpm.io/settings for the new h",
       "[80]": "exit 0: PASS (7/7, floor 7)",
       "[81]": "exit 1: FAIL: trivy is not installed; the container/IaC scan did not run (install Trivy 0.77.0).",
-      "[85]": "exit 0: PASS: INV-VERIFY-010 \u2014 491 gate sources, 152 directory walkers; no absent-root fallback turns missing evidence into a pass",
+      "[85]": "exit 0: PASS: INV-VERIFY-010 — 491 gate sources, 152 directory walkers; no absent-root fallback turns missing evidence into a pass",
       "[87]": "exit 0: PASS (8/8, floor 8)",
       "[88]": "exit 0: PASS: 735 migrations replayed; 1472 public tables, 1931 policies, 0 tables end with an authenticated write privilege, 0 gated by tenant identity alone (0 baseli",
-      "[86]": "exit 0: PASS: INV-VERIFY-001 \u2014 107 gates, 191 checker invocations, 82 mutation proofs run before the checkers they certify, no masked status",
+      "[86]": "exit 0: PASS: INV-VERIFY-001 — 107 gates, 191 checker invocations, 82 mutation proofs run before the checkers they certify, no masked status",
       "[89]": "exit 0: PASS: 32 known guard(s) without admission evidence (baseline, shrink-only); no new guard lacks an admission proof.",
       "[90]": "exit 0: PASS: no suite mocks its own subject and no invoke double branches on the request payload.",
       "[91]": "exit 0: Ran all test suites within paths \"src/finance/finance-user-organization.SEC-115.http.spec.ts\", \"src/feature-flags/feature-flags-overrides.SEC-116.http.spec.ts\".",
@@ -453,5 +453,85 @@
     "Isolation proofs run against the in-memory fake, which was not compared with PostgreSQL.",
     "The joiner changes were checked in throwaway worktrees only for the items that say so; they were not applied together.",
     "The merged tree with origin/dev was not built or tested."
-  ]
+  ],
+  "round_2": {
+    "brief": "lead-b1229-repair-teacher-grant-reads-c471d1",
+    "verdict": "PARTIAL",
+    "verdict_reason": "The real-route admitting cases are in place. F3 needs a generated contract change and a requirement row, and the list A citation of the by-id row is an owner decision; both are QUESTION below.",
+    "origin_dev_merged": "608fe21afb2840505e8348cebeee2f6857e7c46c",
+    "merge": "One conflict, release-catalogue.entries.ts: both sides kept.",
+    "findings": [
+      {
+        "id": "verdict follow-up, admitting cases (medium)",
+        "status": "closed",
+        "test": "backend/src/attendance/teacher-grant-reads.http.spec.ts",
+        "failing_line": "the same spec on origin/dev 388c79bab4 in a throwaway worktree: Tests: 5 failed, 6 passed, 11 total (the 6 that pass there are refusals)",
+        "passing_line": "Tests: 11 passed, 11 total",
+        "how": "Real controllers, services, route guards and live authorization snapshot; only SupabaseGuard stubbed; access_grants rows only, no user_roles row. In-memory store.",
+        "limit": "No AppModule global (APP_GUARD) guard runs. The fake ignores select, so the new helper projects the class reads."
+      },
+      {
+        "id": "F3 (medium)",
+        "status": "left",
+        "why_left": "QUESTION: events.feed.read and attendance.markable_classes.read are still uncatalogued after the dev merge. Cataloguing them needs backend/openapi.json regenerated and a requirement row; a builder may do neither, and it would widen what a release-restricted runtime serves. Default taken: left uncatalogued."
+      },
+      {
+        "id": "verdict follow-up, list A citation (medium)",
+        "status": "left",
+        "why_left": "QUESTION: assessments.assessment.read cites BP-GRADE-DRAFT-001 (list A) while the build brief asked for DISABLED. No id on the pending-registration list fits, and none was invented. Default taken: row unchanged, marked PROVISIONAL in features/feature-01-academic-publication.md FR-004, and the catalogue spec header no longer says it stays disabled."
+      }
+    ],
+    "owner_questions": [
+      {
+        "question": "Keep assessments.assessment.read on BP-GRADE-DRAFT-001 (list A), move it to a new pending id, or drop the row until decided?",
+        "default_taken": "Keep, PROVISIONAL; decide before the join."
+      },
+      {
+        "question": "Catalogue events.feed.read and attendance.markable_classes.read (needs_decision F3 above)?",
+        "default_taken": "Not catalogued."
+      }
+    ],
+    "changed_assertions": [
+      {
+        "file": "backend/src/attendance/attendance-markable-classes.teacher-grant.spec.ts",
+        "test": "FR-002 a labelled teacher under impersonation is decided by the role rows",
+        "old": "[...OWN, 'class-5-ended']",
+        "new": "OWN",
+        "why": "origin/dev 7abd99b18f: an ended subject assignment no longer admits on the label path. The old expectation asserted that defect."
+      },
+      {
+        "file": "backend/src/attendance/attendance-markable-classes.teacher-grant.spec.ts",
+        "test": "FR-002 the labelled teacher keeps the role-row answer",
+        "old": "[...OWN, 'class-5-ended']",
+        "new": "OWN",
+        "why": "Same."
+      }
+    ],
+    "design_choices": [
+      "The HTTP wiring is a new helper file (teacher-grant-read-app.spec-helper.ts) so the existing 402-line helper does not grow."
+    ],
+    "last_lines": {
+      "attendance-markable-classes.teacher-grant.spec.ts": "Tests: 35 passed, 35 total",
+      "assessment-by-id.teacher-grant.spec.ts": "Tests: 27 passed, 27 total",
+      "event-feed.teacher-grant.spec.ts": "Tests: 21 passed, 21 total",
+      "teacher-grant-reads.http.spec.ts": "Tests: 11 passed, 11 total",
+      "release-catalogue-teacher-grant-reads.spec.ts": "Tests: 3 passed, 3 total",
+      "release-catalogue-rows-grade-writes.spec.ts": "Tests: 17 passed, 17 total"
+    },
+    "not_done": [
+      "F3 and the list A decision, above.",
+      "F11 (low): joiner pins, baseline and generated files are untouched; the counts and line numbers in owner_must_add predate this dev merge.",
+      "No gate sections, [36] [43] [44] included (owner order 12-23 05:45). No Docker, PostgreSQL or hosted journey."
+    ],
+    "checks": {
+      "tsc_backend": "exit 0",
+      "unbounded_queries": "PASS: 8515 backend files, 1752 findMany calls, zero unbounded",
+      "god_files": "PASS: 8326 source files scanned with four per-tree floors"
+    },
+    "commits": [
+      "46ef33eb44",
+      "7900b56c57",
+      "a74185846b"
+    ]
+  }
 }

@@ -1,0 +1,51 @@
+import { AssessmentsReadController } from '../assessments/assessments-read.controller';
+import { validateCatalogueEntry } from '../common/release-operation-catalogue.helper';
+import { handlerBindings } from './release-catalogue-binding.helper';
+import {
+  buildGateIndex,
+  decideCatalogueGate,
+} from './release-catalogue-gate.helper';
+import { RELEASE_CATALOGUE_ENTRIES } from './release-catalogue.entries';
+
+/**
+ * Reads a journey screen needs, classed in the operation catalogue and left
+ * disabled: each cites its own id pending registration (ledger BM-041), is on
+ * no release list, and is served only when the active manifest admits its own
+ * operation id.
+ */
+const index = buildGateIndex(RELEASE_CATALOGUE_ENTRIES);
+
+function expectCatalogued(read: {
+  id: string;
+  binding: string;
+  requirement: string;
+  controller: unknown;
+  handler: unknown;
+}): void {
+  const entry = index.get(read.binding);
+  expect(entry?.catalogue_operation_id).toBe(read.id);
+  expect(entry!.requirement_id).toBe(read.requirement);
+  expect(entry!.operation_class).toBe('BUSINESS_HTTP');
+  expect(entry!.effect_class).toBe('NONE');
+  expect(entry!.idempotency).toBe('NONE');
+  expect(entry!.boot_rule).toBeUndefined();
+  expect(validateCatalogueEntry(entry!)).toEqual([]);
+  expect(handlerBindings(read.controller, read.handler)).toEqual([
+    read.binding,
+  ]);
+  const verdict = (admitted: ReadonlySet<string> | null) =>
+    decideCatalogueGate({ binding: read.binding, index, admitted });
+  expect(verdict(null).allow).toBe(false);
+  expect(verdict(new Set()).allow).toBe(false);
+  expect(verdict(new Set([read.id])).allow).toBe(true);
+}
+
+it('FR-019-AC-006: the assessment chooser read is catalogued and refused until its own id is admitted', () => {
+  expectCatalogued({
+    id: 'assessments.assessment.list',
+    binding: 'GET /api/v1/assessments',
+    requirement: 'BP-ASSESSMENT-LIST-READ-001',
+    controller: AssessmentsReadController,
+    handler: AssessmentsReadController.prototype.findAll,
+  });
+});

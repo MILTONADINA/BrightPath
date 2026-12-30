@@ -13,9 +13,10 @@
     "Claim '4 FR-019 reds under the builder's clock setup file were caused by that file': not reproducible as written (the file is not committed). An independent clock shim at zero offset and at three future dates gave no FR-019 red.",
     "Claim 'type check exit 0; unbounded-queries and god-files PASS; [36] [43] [44] PASS': confirmed by rerun (8449 backend files, 1744 findMany calls; 8312 source files).",
     "Claim 'route-piece reds': confirmed: [72] 3 new FR-008 findings, restore notes 292 notes 12 problems, wire inventory stale, OpenAPI stale on the new paths; migration RLS PASS (755 migrations); release catalogue entries=189 failures=0 unmapped_new=0, which says nothing about the 12 routes.",
-    "Tenant and school: school from the path, tenant and person from the session (backend/src/admissions-publication-http/capacity-publication.controller.ts:40-86 and the three sibling controllers, publication-request.helper.ts:5-7). Exact-school membership and the school's own nomination are required (publication-records.service.ts:56-67, admissions-publication-authorship.service.ts:52-60, admissions-policy-publication.service.ts:60-72); the queries read there carry tenant and school.",
-    "Sign-in and permission: every new controller uses SupabaseGuard; publish also requires the server's own recent re-authentication proof (admissions-publication-preconditions.helper.ts:39-56) and the named grant, live, unrevoked, with its ISSUED fact and not self-granted (admissions-publication-grant.helper.ts:54-100). Dev's change to named-approver.service.ts since the merge base swaps the impersonation test for isImpersonatedRequest, which tests the same two fields (backend/src/common/request-identity.ts:24-26).",
+    "Tenant and school: school from the path, tenant and person from the session (backend/src/admissions-publication-http/capacity-publication.controller.ts:40-86 and the three sibling controllers, publication-request.helper.ts:5-7). Exact-school membership and the school's own nomination are required (publication-records.service.ts:49-61, admissions-publication-authorship.service.ts:49-56, admissions-policy-publication.service.ts:60-72); the queries read there carry tenant and school.",
+    "Sign-in and permission: every new controller uses SupabaseGuard; publish also requires the server's own recent re-authentication proof (admissions-publication-preconditions.helper.ts:33-51) and the named grant, live, unrevoked, with its ISSUED fact and not self-granted (admissions-publication-grant.helper.ts:54-100). Dev's change to named-approver.service.ts since the merge base swaps the impersonation test for isImpersonatedRequest, which tests the same two fields (backend/src/common/request-identity.ts:24-26 on origin/dev).",
     "Admitting case over the real route with access_grants only: holds. user_roles is emptied (publication-http.spec-helper.ts:119) and asserted empty (publication-http.cases.spec-helper.ts:89); only SupabaseGuard, Prisma and AuditService are replaced; staff grants and nominations are written through their product routes. The administrator's own grant is seeded and AppModule's global guards are not mounted.",
+    "Claim 'prettier and eslint clean on the edited file': confirmed on admissions-publication-provenance.spec.ts.",
     "Release-restricted runtime refuses the routes with 503 before anything is read or written (publication-http.cases.spec-helper.ts:249-260), with ReleaseAdmissionGuard only mounted."
   ],
   "findings": [],
@@ -53,6 +54,7 @@
     "No run on the base commit; base comparisons are the earlier verdict's and the repair report's.",
     "No real PostgreSQL run of the migrations and triggers, no Docker, no full backend suite.",
     "The 12 routes were not exercised through a full AppModule.",
+    "Dev's changes since the merge base under backend/src/auth/role-grants (grant issue, rules, resolver, school capability catalogue) and under backend/src/common/guards (census spec and pins) were not reviewed.",
     "Product code unchanged since the last verdict: the dependent-operation window checks it cited were not re-read line by line."
   ],
   "the_bar": {

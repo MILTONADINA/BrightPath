@@ -17,6 +17,8 @@ import {
   type AlumniJobsCommunityPorts,
 } from './alumni-jobs-community.ports';
 import { createJobPosting } from './alumni-job-postings.helper';
+import { prismaClientDouble } from '../common/testing/prisma-double.spec-helper';
+import { auditOver } from './alumni-doubles.spec-helper';
 import {
   findVisiblePosting,
   listVisibleJobs,
@@ -35,6 +37,10 @@ import {
   publishCommunityLink,
   readCommunitySpace,
 } from './alumni-community-link.helper';
+import {
+  ADMITTED_PORTS,
+  quietReceipt,
+} from './governed-policies/governed-policy.spec-helper';
 
 const T = '00000000-0000-4000-8000-000000000001';
 const ORG = '00000000-0000-4000-8000-0000000000a1';
@@ -54,7 +60,7 @@ const MODELS = [
   'alumni_job_reports',
   'alumni_job_handoffs',
   'alumni_purpose_consents',
-  'alumni_quiet_hours_policies',
+  'alumni_governed_policy_receipts',
   'alumni_cost_owner_approvals',
   'alumni_newsletters',
   'alumni_newsletter_items',
@@ -115,11 +121,17 @@ function setup(portOverrides: Partial<AlumniJobsCommunityPorts> = {}) {
     deliver: jest.fn(async () => 'SENT' as const),
     ...portOverrides,
   };
+  const deps: AlumniJcDeps = {
+    prisma: prismaClientDouble(prisma),
+    audit: auditOver(audit.logAwait),
+    ports,
+    policyPorts: ADMITTED_PORTS,
+  };
   return {
     prisma,
     audit,
     ports,
-    deps: { prisma, audit, ports } as unknown as AlumniJcDeps,
+    deps,
   };
 }
 
@@ -415,12 +427,7 @@ describe('feature 47 requirement rows: newsletters and consent', () => {
     withdrawn_at: null,
     ...over,
   });
-  const quiet = {
-    timezone: 'UTC',
-    start_minute: 22 * 60,
-    end_minute: 6 * 60,
-    effective_from: new Date('2026-01-01'),
-  };
+  const quiet = quietReceipt(22 * 60, 6 * 60);
   const job = { tenantId: T, organizationId: ORG, approverUserId: MOD };
 
   function arrange(
@@ -437,7 +444,7 @@ describe('feature 47 requirement rows: newsletters and consent', () => {
     s.prisma.alumni_newsletters.findFirst.mockResolvedValue({
       status: extra.status ?? 'APPROVED',
     });
-    s.prisma.alumni_quiet_hours_policies.findFirst.mockResolvedValue(quiet);
+    s.prisma.alumni_governed_policy_receipts.findFirst.mockResolvedValue(quiet);
     return s;
   }
   const droppedReason = (s: ReturnType<typeof setup>) =>
@@ -618,6 +625,11 @@ describe('feature 47 requirement rows: newsletters and consent', () => {
       reference_id: 'r1',
       alumni_ids: [ALUM],
     };
+    // The governed decision points at an approval row the table no longer yields.
+    const decision = { operation: 'COST_APPROVE', target_id: 'a1' };
+    prisma.alumni_governed_policy_receipts.findFirst.mockResolvedValue(
+      decision,
+    );
     await expect(
       enqueuePurposeMessage(
         deps,
@@ -626,6 +638,13 @@ describe('feature 47 requirement rows: newsletters and consent', () => {
         NOW,
       ),
     ).rejects.toMatchObject(code('ALUMNI.COMMS.COST_APPROVAL_REQUIRED'));
+    expect(
+      prisma.alumni_governed_policy_receipts.findFirst.mock.calls[0][0].where,
+    ).toMatchObject({
+      tenant_id: T,
+      organization_id: ORG,
+      stream: 'cost:FUNDRAISING:SMS',
+    });
     expect(
       prisma.alumni_cost_owner_approvals.findFirst.mock.calls[0][0].where,
     ).toMatchObject({
@@ -638,6 +657,9 @@ describe('feature 47 requirement rows: newsletters and consent', () => {
     const ok = setup({
       hasCapability: async (_t, _u, _o, c) => c === 'alumni.comms.emergency',
     });
+    ok.prisma.alumni_governed_policy_receipts.findFirst.mockResolvedValue(
+      decision,
+    );
     ok.prisma.alumni_cost_owner_approvals.findFirst.mockResolvedValue({
       id: 'a1',
     });

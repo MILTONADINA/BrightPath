@@ -1,7 +1,6 @@
 import {
   Body,
   Controller,
-  ForbiddenException,
   Get,
   HttpCode,
   HttpStatus,
@@ -29,6 +28,7 @@ import {
   assertPublishableDraft,
   draftAcademicPeriod,
   listAcademicPeriodDrafts,
+  periodContext,
 } from './university-academic-period-draft.helper';
 import {
   AcademicPeriodQueryDto,
@@ -36,34 +36,12 @@ import {
 } from './dto/tertiary-academic-period.dto';
 import { UniversityAcademicPeriodService } from './university-academic-period.service';
 import { UniversityAcademicPeriodReadService } from './university-academic-period-read.service';
-import type { UniversityAuthorizationContext } from './university-authorization-context.helper';
 import {
   UniversityTertiaryAcademicPeriodVersionView,
   UniversityTertiaryAcademicPeriodWriteView,
 } from './dto/university-tertiary-response.dto';
 
-/** The scope is the schools of the caller's stored grant, never a role label. */
-function periodContext(
-  req: SchoolCapabilityRequest,
-): UniversityAuthorizationContext {
-  const tenantId = req.tenantId;
-  const userId = req.user?.sub;
-  if (!tenantId || !userId || !req.organizationScope) {
-    throw new ForbiddenException('Academic period context is missing');
-  }
-  return {
-    tenantId,
-    userId,
-    roleRows: [],
-    organizationScope: req.organizationScope,
-  };
-}
-
-/**
- * TertiaryAcademicPeriodController — FR-002 / BP-BLUEPRINT-0504-001.
- * Academic periods are effective-dated versions chosen by the institution, not
- * inferred from labels. Publishing a calendar date never publishes results.
- */
+/** FR-002 / BP-BLUEPRINT-0504-001: a calendar date never publishes results. */
 @ApiTags('Tertiary Academic Periods')
 @ApiBearerAuth('supabase-jwt')
 @Controller('tertiary/academic-periods')
@@ -99,11 +77,7 @@ export class TertiaryAcademicPeriodController {
     @Query() query: AcademicPeriodQueryDto,
     @Req() req: SchoolCapabilityRequest,
   ) {
-    return listAcademicPeriodDrafts(
-      this.prisma,
-      periodContext(req),
-      query.organization_id,
-    );
+    return listAcademicPeriodDrafts(this.prisma, periodContext(req), query);
   }
 
   @Post('versions')

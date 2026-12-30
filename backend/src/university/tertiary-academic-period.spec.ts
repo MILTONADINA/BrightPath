@@ -443,6 +443,20 @@ describe('FR-002 academic period versions (BP-BLUEPRINT-0504-001, US-88.2)', () 
     expect(JSON.stringify(state)).toBe(snapshot);
   });
 
+  it('FR-002 lists the drafts of the named school only', async () => {
+    await drafted(semesterBody());
+
+    const response = await request(app.getHttpServer())
+      .get(`${BASE}/drafts`)
+      .set('x-test-user', PUBLISHER)
+      .query({ organization_id: SCHOOL })
+      .expect(200);
+
+    expect(response.body).toEqual([
+      expect.objectContaining({ intent_id: 'period-1', author_id: AUTHOR }),
+    ]);
+  });
+
   it('FR-002 refuses publication by the author of the draft', async () => {
     const snapshot = await drafted(semesterBody());
 

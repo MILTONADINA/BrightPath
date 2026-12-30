@@ -5,10 +5,28 @@ import {
 } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { writeAuditWithFact } from '../audit/integrity/audit-legacy-with-fact.helper';
+import type { SchoolCapabilityRequest } from '../auth/role-grants/school-capability.guard';
 import { scopeCoversOrganization } from '../common/organization-scope.helper';
 import type { PrismaService } from '../prisma/prisma.service';
 import type { CreateAcademicPeriodVersionDto } from './dto/tertiary-academic-period.dto';
 import type { UniversityAuthorizationContext } from './university-authorization-context.helper';
+
+/** The scope is the schools of the caller's stored grant, never a role label. */
+export function periodContext(
+  req: SchoolCapabilityRequest,
+): UniversityAuthorizationContext {
+  const tenantId = req.tenantId;
+  const userId = req.user?.sub;
+  if (!tenantId || !userId || !req.organizationScope) {
+    throw new ForbiddenException('Academic period context is missing');
+  }
+  return {
+    tenantId,
+    userId,
+    roleRows: [],
+    organizationScope: req.organizationScope,
+  };
+}
 
 export interface DraftRow {
   intent_id: string;
@@ -134,7 +152,7 @@ export async function assertPublishableDraft(
 export function listAcademicPeriodDrafts(
   prisma: PrismaService,
   context: UniversityAuthorizationContext,
-  organizationId: string,
+  { organization_id: organizationId }: { organization_id: string },
 ) {
   requireSchool(context, organizationId);
   return prisma.$queryRaw<DraftRow[]>(Prisma.sql`

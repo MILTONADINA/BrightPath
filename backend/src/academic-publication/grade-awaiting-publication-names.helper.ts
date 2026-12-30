@@ -94,22 +94,31 @@ export async function loadLearnerNames(
 }
 
 /**
- * Name of the section or class one assessment was set for. The caller has
- * already loaded that assessment inside the actor's tenant and school.
+ * Name of the section or class one assessment was set for. One query, through
+ * the class, so it carries the tenant and the school. A section that hangs off
+ * no class of this school has no name here.
  */
 export async function loadClassName(
   db: Prisma.TransactionClient,
   actor: AcademicActor,
   classReferenceId: string,
 ): Promise<string | null> {
-  const section = await db.class_sections.findFirst({
-    where: { id: classReferenceId, tenant_id: actor.tenantId },
-    select: { name: true },
+  const found = await db.classes.findFirst({
+    where: {
+      ...versionScope(actor),
+      OR: [
+        { id: classReferenceId },
+        { class_sections: { some: { id: classReferenceId } } },
+      ],
+    },
+    select: {
+      name: true,
+      class_sections: {
+        where: { id: classReferenceId, tenant_id: actor.tenantId },
+        select: { name: true },
+        take: 1,
+      },
+    },
   });
-  if (section) return section.name;
-  const parent = await db.classes.findFirst({
-    where: { id: classReferenceId, ...versionScope(actor) },
-    select: { name: true },
-  });
-  return parent?.name ?? null;
+  return found?.class_sections?.[0]?.name ?? found?.name ?? null;
 }

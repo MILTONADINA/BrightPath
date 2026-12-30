@@ -119,8 +119,14 @@ function seed() {
     learner(LEARNER_B, SCHOOL_A2, 'Sibling School Learner'),
     learner(GONE, SCHOOL_A, 'Removed Learner', true),
   ];
-  db.tables.class_sections = [
-    { id: CLASS, tenant_id: TENANT_A, name: 'Form 2 East' },
+  db.tables.classes = [
+    {
+      id: randomUUID(),
+      tenant_id: TENANT_A,
+      organization_id: SCHOOL_A,
+      name: 'Form 2',
+      class_sections: [{ name: 'Form 2 East' }],
+    },
   ];
   return db;
 }

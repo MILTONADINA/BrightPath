@@ -1,10 +1,10 @@
 {
   "verdict": "PARTIAL",
-  "base": "dev 598cb9de0c",
+  "base": "dev 598cb9de0c (dev had moved to 78531b332b by the end; not merged again, per the rules)",
   "branch": "feature/cloud-b1229-item-integrations",
   "items": {
     "J138": "built: source routes for provider_operation_contracts over the wave l publication mechanism; catalogue entries disabled and on no release list; published rows are stored enabled=false",
-    "J139": "already on branch origin/feature/cloud-fold-wave-f-20261222 at 1c18d91a79 (controller, service, module, spec, catalogue, openapi, docs/evidence/b86-wave-f-criteria-map.json). Not merged and not rebuilt. Its platform operator authority is unbound there and owned by the held operator-binding brief",
+    "J139": "already on branch origin/feature/cloud-fold-wave-f-20261222 at 1c18d91a79 when read (branch head was 199bad164c at report time, the files are still there; not on dev) (controller, service, module, spec, catalogue, openapi, docs/evidence/b86-wave-f-criteria-map.json). Not merged and not rebuilt. Its platform operator authority is unbound there and owned by the held operator-binding brief",
     "J192": "built: source routes for lms_video_provider_profiles over the same mechanism; catalogue entries disabled and on no release list"
   },
   "continued_from": "origin/feature/cloud-routes-wave-l-20261222 at e57d6aa57f (publication mechanism and migrations 20261222192000 and 20261222192001), plain merge 4b664cb60b",

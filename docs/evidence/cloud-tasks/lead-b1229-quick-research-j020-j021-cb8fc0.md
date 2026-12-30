@@ -15,3 +15,6 @@ services and migrations first and list in `not_done` what you did not read; an u
 only on a finding, never on doubt: say what was not read. The repository is public: name weaknesses by id and file, never with exploit steps.
 Report fields: `verdict`, `head` (`cb8fc07918`), `answers` (1-4), `findings` (severity, title, file:line), `not_done`. Your final message is one line
 starting with the verdict.
+
+SCOPE (CTO 22:42): judge J020 (decision vocabularies) and J021 (examiner rules) only. The J022 family-activation code on this branch is dropped at
+the join in favour of the accepted one: do not judge it, and a fault in it alone is not a FIX.

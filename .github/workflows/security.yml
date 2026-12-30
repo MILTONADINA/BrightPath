@@ -177,7 +177,7 @@ jobs:
       - name: Install node for the concurrency cases
         shell: sh
         run: |
-          apk add --no-cache nodejs
+          apk add --no-cache nodejs=24.24.0-r0
           node --version
       - name: Semgrep gate regression tests
         shell: sh

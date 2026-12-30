@@ -36,7 +36,7 @@ export default function SchoolQuietHoursPage() {
         <QuietHoursForm busy={draft.busy} onChange={draft.changed}
           onSave={(values) => void draft.run((id) => draftQuietHours(organizationId, values, id), 'Draft saved. It has no effect until signed.')} />
         <LifecycleList<QuietHoursVersion> title="Drafts" empty="No drafts." queryKey={[...queryKey, 'drafts']}
-          load={(page) => fetchQuietHours('drafts', organizationId, page)}
+          load={(after) => fetchQuietHours('drafts', organizationId, after)}
           render={(item) => (
             <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1} sx={{ width: '100%', justifyContent: 'space-between' }}>
               <Typography>{describe(item)}</Typography>
@@ -44,7 +44,7 @@ export default function SchoolQuietHoursPage() {
             </Stack>
           )} />
         <LifecycleList<QuietHoursVersion> title="Signed versions" empty="No signed version." queryKey={[...queryKey, 'signed']}
-          load={(page) => fetchQuietHours('signed', organizationId, page)}
+          load={(after) => fetchQuietHours('signed', organizationId, after)}
           render={(item) => <Typography>{describe(item)}{item.in_force ? ' — in force' : ''}</Typography>} />
       </Stack>
       {signing && (

@@ -23,10 +23,10 @@ export interface QuietHoursVersion extends QuietHoursValues {
 
 const BASE = '/communication/quiet-hours-policies';
 
-export async function fetchQuietHours(kind: 'drafts' | 'signed', organizationId: string, page: number) {
+export async function fetchQuietHours(kind: 'drafts' | 'signed', organizationId: string, after?: string) {
   const { data } = await backendApi.get<SchoolPage<QuietHoursVersion>>(
     kind === 'drafts' ? `${BASE}/drafts` : BASE,
-    { params: { organization_id: organizationId, page, limit: 25 } },
+    { params: { organization_id: organizationId, after, limit: 25 } },
   );
   return data;
 }

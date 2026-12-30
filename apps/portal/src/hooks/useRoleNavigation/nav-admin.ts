@@ -152,6 +152,11 @@ export function addAdminNavItems(addItem: AddItemFn, canAccessRoute: CanAccessRo
     });
   }
 
+  // Feature 09 (FR-015): admin and school admin reach it under /communication.
+  if (canAccessRoute("/communication/recipient-links")) {
+    addItem({ label: "Recipient Links", href: "/communication/recipient-links", icon: PeopleIcon });
+  }
+
   // Principal
   if (canAccessRoute("/principal/dashboard")) {
     addItem({

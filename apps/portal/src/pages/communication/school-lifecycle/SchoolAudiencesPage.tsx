@@ -20,6 +20,7 @@ export default function SchoolAudiencesPage() {
   const draft = useSchoolWrite(queryKey);
   const publish = useSchoolWrite(queryKey);
   const [publishing, setPublishing] = useState<AudienceVersion | null>(null);
+  const [replacing, setReplacing] = useState<AudienceVersion | null>(null);
 
   if (!organizationId) return <Alert severity="warning">Your account has no school selected.</Alert>;
   const message = publish.message ?? draft.message;
@@ -28,10 +29,13 @@ export default function SchoolAudiencesPage() {
       <Stack spacing={3}>
         <Typography variant="h5" component="h1">School audiences</Typography>
         {message && <Alert severity={message.ok ? 'success' : 'error'} role="alert">{message.text}</Alert>}
-        <AudienceDraftForm organizationId={organizationId} busy={draft.busy} onChange={draft.changed}
-          onSave={(values) => void draft.run((id) => draftAudience(organizationId, values, id), 'Draft saved. It is not used until published.')} />
+        <AudienceDraftForm key={replacing?.id ?? 'new'} organizationId={organizationId} busy={draft.busy} onChange={draft.changed}
+          replaces={replacing} onCancelReplace={() => { draft.changed(); setReplacing(null); }}
+          onSave={(values) => void draft
+            .run((id) => draftAudience(organizationId, values, id), 'Draft saved. It is not used until published.')
+            .then((saved) => { if (saved) setReplacing(null); })} />
         <LifecycleList<AudienceVersion> title="Drafts" empty="No drafts." queryKey={[...queryKey, 'drafts']}
-          load={(page) => fetchAudiences('drafts', organizationId, page)}
+          load={(after) => fetchAudiences('drafts', organizationId, after)}
           render={(item) => (
             <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1} sx={{ width: '100%', justifyContent: 'space-between' }}>
               <Typography>{describe(item)}: {item.reason}</Typography>
@@ -39,8 +43,16 @@ export default function SchoolAudiencesPage() {
             </Stack>
           )} />
         <LifecycleList<AudienceVersion> title="Published versions" empty="Nothing published." queryKey={[...queryKey, 'published']}
-          load={(page) => fetchAudiences('published', organizationId, page)}
-          render={(item) => <Typography>{describe(item)}{item.in_force ? ' — in force' : ' — superseded'}</Typography>} />
+          load={(after) => fetchAudiences('published', organizationId, after)}
+          render={(item) => (
+            <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1} sx={{ width: '100%', justifyContent: 'space-between' }}>
+              <Typography>{describe(item)}{item.in_force ? ' — in force' : ' — superseded'}</Typography>
+              {item.in_force && (
+                <Button sx={{ minHeight: 48 }} aria-label={`Replace version ${item.version}`}
+                  onClick={() => { draft.changed(); setReplacing(item); }}>Replace</Button>
+              )}
+            </Stack>
+          )} />
       </Stack>
       {publishing && (
         <ReasonDialog title={`Publish version ${publishing.version}?`} confirmLabel="Publish" busy={publish.busy}

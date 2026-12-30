@@ -1,9 +1,9 @@
 /** Shared by the school audience and quiet-hours screens (feature 09). */
 export interface SchoolPage<T> {
   items: T[];
-  total: number;
-  page: number;
-  limit: number;
+  pagination: 'LIVE_KEYSET';
+  has_more: boolean;
+  next_cursor: string | null;
 }
 
 interface Refusal {

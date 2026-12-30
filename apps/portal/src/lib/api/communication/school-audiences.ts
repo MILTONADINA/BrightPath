@@ -32,21 +32,23 @@ export interface AudienceDraftValues {
   locale: string;
   member_relationship_ids: string[];
   reason: string;
+  /** The published version in force that this draft replaces. */
+  supersedes_audience_id?: string;
 }
 
 const BASE = '/communication/audiences';
 
-export async function fetchAudiences(kind: 'drafts' | 'published', organizationId: string, page: number) {
+export async function fetchAudiences(kind: 'drafts' | 'published', organizationId: string, after?: string) {
   const { data } = await backendApi.get<SchoolPage<AudienceVersion>>(
     kind === 'drafts' ? `${BASE}/drafts` : BASE,
-    { params: { organization_id: organizationId, page, limit: 25 } },
+    { params: { organization_id: organizationId, after, limit: 25 } },
   );
   return data;
 }
 
-export async function fetchAudienceCandidates(organizationId: string, purpose: AudiencePurpose, page: number) {
+export async function fetchAudienceCandidates(organizationId: string, purpose: AudiencePurpose, after?: string) {
   const { data } = await backendApi.get<SchoolPage<AudienceCandidate>>(`${BASE}/member-candidates`,
-    { params: { organization_id: organizationId, purpose, page, limit: 50 } });
+    { params: { organization_id: organizationId, purpose, after, limit: 50 } });
   return data;
 }
 

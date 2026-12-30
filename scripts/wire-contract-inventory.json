@@ -6,7 +6,7 @@
     "mappedFields": 41,
     "mappings": 44,
     "unmapped": 450,
-    "handlersWithResponseDto": 910
+    "handlersWithResponseDto": 911
   },
   "mapped": [
     {
@@ -1109,7 +1109,7 @@
       "table": "conduct_hearing_receipts",
       "field": "delivered_on",
       "kind": "Date",
-      "serializer": "backend/src/disciplinary/conduct/conduct-fair-process-read.service.ts:86"
+      "serializer": "backend/src/disciplinary/conduct/conduct-fair-process-read.service.ts:100"
     },
     {
       "model": "contract_overrides",

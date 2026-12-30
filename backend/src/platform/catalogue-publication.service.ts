@@ -58,7 +58,11 @@ export class CataloguePublicationService {
   }
 
   async publish(request: PublicationRequest) {
-    const { tenantId } = requireSignedInActor(this.caller, request.actorId);
+    const { tenantId } = requireSignedInActor(
+      this.caller,
+      request.actorId,
+      request.family,
+    );
     // Failure (including a lost commit response) is not reported as success.
     // Retry the same authoritative source version; the retained fact resolves it.
     return this.command((tx) =>
@@ -73,7 +77,11 @@ export class CataloguePublicationService {
   }
 
   async stageSource(actorId: string, draft: CatalogueSourceDraft) {
-    const { tenantId } = requireSignedInActor(this.caller, actorId);
+    const { tenantId } = requireSignedInActor(
+      this.caller,
+      actorId,
+      draft.projection.family,
+    );
     const scope = publicationScope(draft.projection);
     if (scope && scope.tenantId !== tenantId)
       refusePublication('CATALOGUE_NAMED_APPROVER_REQUIRED');
@@ -83,7 +91,11 @@ export class CataloguePublicationService {
   }
 
   async decideSource(decision: SourceDecision) {
-    const { tenantId } = requireSignedInActor(this.caller, decision.actorId);
+    const { tenantId } = requireSignedInActor(
+      this.caller,
+      decision.actorId,
+      decision.family,
+    );
     return this.command((tx) =>
       decideCatalogueSource(
         tx,

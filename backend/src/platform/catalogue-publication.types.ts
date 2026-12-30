@@ -6,6 +6,9 @@ export interface PublicationRequest {
   sourceRef: string;
   sourceVersion: number;
   actorId: string;
+  /** The school the caller names for a school family. It confers nothing: the
+   * caller's own named-approver grant there is proved before any read. */
+  organizationId?: string;
 }
 /** The request as the service passes it on: the tenant is the signed-in
  * session's own and never a caller's value. `null` sees no school's evidence. */

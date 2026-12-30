@@ -150,6 +150,10 @@ export const NAV_OPERATION_BINDINGS: Readonly<Record<string, string>> = Object.f
   // the projection answers for the recorded owner (FR-009d). Appended last.
   '/owner/schools/topology': TENANT_OWNER_OPERATIONS['school.rename'],
   '/owner/settings/domain': TENANT_OWNER_OPERATIONS['tenant.slug.claim'],
+  // Feature 09 (J009, J010). Pending registration: admitted to no one until a
+  // release profile publishes these ids.
+  '/communication/audiences': 'BP-COMMS-AUDIENCE-DRAFT-001',
+  '/communication/quiet-hours': 'BP-COMMS-QUIET-HOURS-DRAFT-001',
 });
 
 /**
@@ -160,6 +164,8 @@ export const NAV_OPERATION_BINDINGS: Readonly<Record<string, string>> = Object.f
 export const NAV_ALSO_ADMITS: Readonly<Record<string, string>> = Object.freeze({
   '/finance/collection/reversals': 'BP-PAYMENT-REVERSAL-001:APPROVE',
   '/finance/collection/fee-drafts': 'BP-FEE-POLICY-PUBLISH-001',
+  '/communication/audiences': 'BP-COMMS-AUDIENCE-PUBLISH-001',
+  '/communication/quiet-hours': 'BP-COMMS-QUIET-HOURS-SIGN-001',
 });
 
 /** Does `admitted` open `route`, whose binding is `bound`? */

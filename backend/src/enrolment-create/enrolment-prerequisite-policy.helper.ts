@@ -14,6 +14,13 @@ import {
 export const ENROLMENT_PREREQUISITE_POLICY_VERSION = 1;
 
 /**
+ * Reserved kind the platform defines for "an existing learner record"
+ * (feature 96 FR-017). Never a default: it counts only while the school's
+ * published policy lists it.
+ */
+export const EXISTING_LEARNER_RECORD_KIND = 'EXISTING_LEARNER_RECORD';
+
+/**
  * Learner record statuses that permit a new membership in the period. Every other
  * status is excluded: a single create is refused, a batch item is `conflicted`.
  */

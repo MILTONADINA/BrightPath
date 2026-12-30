@@ -10,10 +10,11 @@ import Typography from '@mui/material/Typography';
 import { useAuth } from '@/contexts/AuthContext';
 import { EVIDENCE_FAMILIES, listEvidenceInForce, type EvidenceFamilyKey } from '@/lib/api/alumni-evidence';
 import { FailureAlert } from '../FailureAlert';
+import { EvidenceQueue } from './EvidenceQueue';
 
 /** J177-J179: the evidence versions in force, one family at a time. */
 export default function EvidencePanel() {
-  const { getCurrentOrganizationId } = useAuth();
+  const { user, getCurrentOrganizationId } = useAuth();
   const organizationId = getCurrentOrganizationId?.() ?? null;
   const [family, setFamily] = useState<EvidenceFamilyKey>('metric-values');
   const list = useInfiniteQuery({
@@ -32,6 +33,8 @@ export default function EvidencePanel() {
         onChange={(e) => setFamily(e.target.value as EvidenceFamilyKey)}>
         {EVIDENCE_FAMILIES.map((f) => <MenuItem key={f.key} value={f.key}>{f.label}</MenuItem>)}
       </TextField>
+      <EvidenceQueue key={family} family={family} organizationId={organizationId} userId={user?.id} />
+      <Typography variant="h6">In force</Typography>
       {list.isLoading && <CircularProgress aria-label="Loading evidence" />}
       {list.error && <FailureAlert error={list.error} onRetry={() => void list.refetch()} />}
       {!list.error && list.data && rows.length === 0 && <Typography>No evidence is in force.</Typography>}

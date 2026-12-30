@@ -14,6 +14,8 @@ vi.mock('@/lib/backend-api', () => ({ backendApi: api }));
 vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({}) }));
 vi.mock('@/components/navigation/capability-projection/useCapabilityProjection', () => ({
   useIsOperationAdmitted: () => true,
+  // The page also mounts the enrolment section, which stays hidden while the projection loads.
+  useCapabilityProjection: () => ({ status: 'loading' }),
 }));
 
 import CalendarVersionsPage from './CalendarVersionsPage';

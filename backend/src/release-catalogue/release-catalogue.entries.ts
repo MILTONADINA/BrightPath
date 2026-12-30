@@ -875,6 +875,145 @@ const WAVE_A2_OPERATIONS: readonly WaveA2Operation[] = [
 const WAVE_A2_CATALOGUE_ENTRIES: readonly CatalogueEntry[] =
   WAVE_A2_OPERATIONS.map(waveA2Entry);
 
+/**
+ * J196 provider operation decisions (feature 75) and J201 subscription policy
+ * versions (feature 93), all DISABLED: listing is not enabling. Both requirement
+ * ids are PENDING REGISTRATION (ledger BM-242); the register is the owner's.
+ */
+function platformDecisionEntries(): CatalogueEntry[] {
+  const shared = {
+    operation_class: 'BUSINESS_HTTP',
+    artifact_member: BACKEND_ARTIFACT_MEMBER,
+    client_versions: [],
+    dependencies: [],
+    signals: [DENIAL_SIGNAL],
+    effect_time_revalidation: ['RELATIONSHIP', 'PROFILE'],
+  } as const;
+  const school = {
+    ...shared,
+    requirement_id: 'BP-OPERATION-DECISION-001',
+    acceptance_ids: ['BP-OPERATION-DECISION-AC-001'],
+    scope_kind: 'TENANT_SCHOOL_RESOURCE',
+    authentication_class: 'USER',
+    data_class: 'TENANT_FINANCE_GOVERNANCE_RECORD',
+    resource_scope:
+      'decisions and drafts of the schools the caller holds the capability at',
+  } as const;
+  const platform = {
+    ...shared,
+    requirement_id: 'BP-SUBSCRIPTION-POLICY-001',
+    acceptance_ids: ['BP-SUBSCRIPTION-POLICY-AC-001'],
+    scope_kind: 'PUBLICATION',
+    authentication_class: 'CONTROL_PLANE',
+    data_class: 'PLATFORM_COMMERCIAL_POLICY',
+    resource_scope: 'platform default and school subscription policy versions',
+  } as const;
+  const row = (
+    base: typeof school | typeof platform,
+    id: string,
+    binding: string,
+    purpose: string,
+    duty: string,
+  ): CatalogueEntry => {
+    const write = binding.startsWith('POST ');
+    return {
+      ...base,
+      catalogue_operation_id: id,
+      binding,
+      effect_class: write ? 'ZERO_OR_ONE' : 'NONE',
+      idempotency: write ? 'INTENT_ID' : 'NONE',
+      gates: [
+        'supabase-session',
+        base.authentication_class === 'USER'
+          ? 'school-capability'
+          : 'live-platform-grant',
+        'aal2',
+        write ? 'intent-idempotency' : 'read-only',
+        'manifest-admission',
+      ],
+      audit_policy: write
+        ? 'mutation-and-denial-audited'
+        : 'denial-audited-no-payload',
+      recovery_path: write
+        ? 'repeat for the same record; a repeat never applies a second effect'
+        : 'stateless read; no effect to replay',
+      purpose,
+      duty_separation: duty,
+      projection: 'the declared record fields only',
+      semantic_digest: `sem.v1:${id}`,
+    };
+  };
+  const read = 'a read; no second actor';
+  const second = 'the publisher is not the drafter';
+  const DECISIONS = '/api/v1/finance/operation-decisions';
+  const POLICIES = '/api/v1/platform/subscription-policies';
+  return [
+    row(
+      school,
+      'finance.provider_decision.list',
+      `GET ${DECISIONS}`,
+      'list provider operation decisions',
+      read,
+    ),
+    row(
+      school,
+      'finance.provider_decision.draft.list',
+      `GET ${DECISIONS}/drafts`,
+      'list provider operation decision drafts',
+      read,
+    ),
+    row(
+      school,
+      'finance.provider_decision.draft.create',
+      `POST ${DECISIONS}/drafts`,
+      'draft one provider operation decision',
+      'a draft takes no effect until another person publishes it',
+    ),
+    row(
+      school,
+      'finance.provider_decision.draft.publish',
+      `POST ${DECISIONS}/drafts/:draftId/publication`,
+      'publish one drafted decision',
+      second,
+    ),
+    row(
+      school,
+      'finance.provider_decision.revoke',
+      `POST ${DECISIONS}/:id/revocation`,
+      'revoke one published decision once',
+      'held by the publish capability; revocation only removes authority',
+    ),
+    row(
+      platform,
+      'platform.subscription_policy.version.list',
+      `GET ${POLICIES}`,
+      'list published subscription policy versions',
+      read,
+    ),
+    row(
+      platform,
+      'platform.subscription_policy.draft.list',
+      `GET ${POLICIES}/drafts`,
+      'list subscription policy drafts',
+      read,
+    ),
+    row(
+      platform,
+      'platform.subscription_policy.draft.create',
+      `POST ${POLICIES}/drafts`,
+      'draft one subscription policy',
+      'a draft takes no effect until another operator publishes it',
+    ),
+    row(
+      platform,
+      'platform.subscription_policy.draft.publish',
+      `POST ${POLICIES}/drafts/:draftId/publication`,
+      'publish one drafted subscription policy',
+      second,
+    ),
+  ];
+}
+
 export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
   // Amendment 6: scheduler.jobs.drain; closed list membership is not admission.
   {
@@ -7002,6 +7141,7 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
     semantic_digest: 'sem.v1:alumni.wire_prerequisite.publish',
   },
   ...hireExistingMemberEntries(),
+  ...platformDecisionEntries(),
 ];
 
 /**

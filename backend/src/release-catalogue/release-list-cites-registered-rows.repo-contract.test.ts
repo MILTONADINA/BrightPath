@@ -281,6 +281,72 @@ const PENDING_REGISTRATION = [
     binding: 'GET /api/v1/learner-records/:family/versions',
     ledger: 'BM-236',
   },
+  // PENDING REGISTRATION: provider operation decisions of a school (J196). Ledger BM-242.
+  // Reason: no registered requirement id covers these routes.
+  // Review: verifier report to be named at the join (this cloud build:
+  // docs/evidence/cloud-reports/b1229-b3-platform-contracts-report.json)
+  // supervisor ruling 2026-12-23, owner confirms before main
+  {
+    operation: 'finance.provider_decision.list',
+    requirement: 'BP-OPERATION-DECISION-001',
+    binding: 'GET /api/v1/finance/operation-decisions',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'finance.provider_decision.draft.list',
+    requirement: 'BP-OPERATION-DECISION-001',
+    binding: 'GET /api/v1/finance/operation-decisions/drafts',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'finance.provider_decision.draft.create',
+    requirement: 'BP-OPERATION-DECISION-001',
+    binding: 'POST /api/v1/finance/operation-decisions/drafts',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'finance.provider_decision.draft.publish',
+    requirement: 'BP-OPERATION-DECISION-001',
+    binding:
+      'POST /api/v1/finance/operation-decisions/drafts/:draftId/publication',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'finance.provider_decision.revoke',
+    requirement: 'BP-OPERATION-DECISION-001',
+    binding: 'POST /api/v1/finance/operation-decisions/:id/revocation',
+    ledger: 'BM-242',
+  },
+  // PENDING REGISTRATION: subscription policy versions (J201). Ledger BM-242.
+  // Reason: no registered requirement id covers these routes.
+  // Review: verifier report to be named at the join (this cloud build:
+  // docs/evidence/cloud-reports/b1229-b3-platform-contracts-report.json)
+  // supervisor ruling 2026-12-23, owner confirms before main
+  {
+    operation: 'platform.subscription_policy.version.list',
+    requirement: 'BP-SUBSCRIPTION-POLICY-001',
+    binding: 'GET /api/v1/platform/subscription-policies',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'platform.subscription_policy.draft.list',
+    requirement: 'BP-SUBSCRIPTION-POLICY-001',
+    binding: 'GET /api/v1/platform/subscription-policies/drafts',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'platform.subscription_policy.draft.create',
+    requirement: 'BP-SUBSCRIPTION-POLICY-001',
+    binding: 'POST /api/v1/platform/subscription-policies/drafts',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'platform.subscription_policy.draft.publish',
+    requirement: 'BP-SUBSCRIPTION-POLICY-001',
+    binding:
+      'POST /api/v1/platform/subscription-policies/drafts/:draftId/publication',
+    ledger: 'BM-242',
+  },
 ] as const;
 
 const product = (path: string): string =>

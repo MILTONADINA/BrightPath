@@ -1,0 +1,79 @@
+{
+  "verdict": "ACCEPT",
+  "head": "22b385301a05e939e5ee6711acde7262826caa02",
+  "base_branch": "feature/cloud-b1229-join-payroll (still at the pinned head when read)",
+  "dev": "origin/dev f6c29506a5 when run; merge base with the head is 484bfc1aa3. dev was not merged (brief). No difference between that merge base and dev under backend/src/staff, backend/src/auth/role-grants, backend/src/approver-grants or supabase/migrations.",
+  "accept_scope": "The money, tenant-scope and permission behaviour of the piece. This is not a release or join approval: payroll stays off, six-point items 3, 5 and 6 are open, and the join steps below leave CI checks red.",
+  "criteria": [
+    "Rule a, adjacent runs (verdict 0e3949 H1): CLOSED. Each line is the cumulative calendar-day share of the monthly figure (backend/src/staff/payroll/payroll-period-share.ts:52-100; applied at payroll-calculation.ts:133-134). Four weekly runs equal one monthly run for unchanged terms and rules (payroll-period-once.spec.ts:426-432). Sub-minor-unit limit in follow_ups.",
+    "Rule a, overlap (M2): CLOSED. Unequal overlap is refused in the writing transaction behind an advisory lock (payroll-period.ts:72-91); an equal period falls to payroll_runs_period_version_key. The lock is modelled in memory only.",
+    "Rule a, later versions (M1): CLOSED. Initiation instructs net less every non-returned instruction of the other versions (payroll-period.ts:190-214, payroll-initiation-run.helper.ts). A superseded version gains nothing: approval invalidated, run revision compare-and-set.",
+    "Rule a, frequency and dates: HOLDS. A rule set without MONTHLY freezes, instructs and exports nothing (payroll-period.ts:53-64); an inverted or non-existent date writes nothing (payroll-period.ts:41-49).",
+    "Rule b, binding (H2): CLOSED. The signed statement is return:<returnId>:<instructionId>:<employeeId>:<amount>:<currency>, built from the stored instruction (payroll-return.ts:18-23, payroll-payment.service.ts:135). No delimiter reinterpretation onto another instruction of the run was found by reading.",
+    "Rule b, once: HOLDS for sequential requests (payroll-return.ts:26-48; reconciliation payroll-reconciliation.service.ts:89-90). Two runs posting one return id at the same moment are not serialised (follow_ups).",
+    "Bank files (B1 and rule b netting): CLOSED. A file nets each instruction on this and other versions, and a period has one channel: no file beside instructions, no instruction beside a file, one file (payroll-period.ts:95-184).",
+    "Figures come from stored approved records: HOLDS for a run. The request names school and period only; pay terms and rule sets are read with tenant and school predicates, approver and digest checked (payroll-stored-sources.ts:52-165). The correction request still carries deltaNet (follow_ups).",
+    "Repair report claims: HOLD for those checked. Test counts, tsc, [36] count, unbounded-queries and god-files reproduce. Red lines before the code and the 87-suite extra run were not re-run.",
+    "Tenant and school boundary: no crossing found by reading. Run reads, overlap reads, return-id lookup, stored sources and pay terms all name tenant and school; the new table is deny-direct RLS.",
+    "Permission and sign-in: no sign-in guard changed. The capability guard refuses impersonation and passes this session's second factor (payroll-capability.guard.ts:87-117). Approval needs a school-named approver and is never the preparer, both stricter than dev. dev bound DenyAll grants; this piece binds the stored named school grants (D29-GRANTS, work-leave D43-GRANTS), which is its purpose.",
+    "Admitting cases over the real route with access_grants only: HOLDS. payroll-grant-world.spec-helper.ts:131 has an empty user_roles table and :214 is the only guard override (SupabaseGuard). The reconciliation route admits a grant holder over HTTP (payroll-grant-binding.spec.ts); its SETTLED and RETURNED recording is proven by direct controller calls only (follow_ups)."
+  ],
+  "findings": [],
+  "follow_ups": [
+    "JOIN, new with this piece and not listed by the builder: check-restore-note-dependencies fails because the note of 20261110124529_29_payroll_core.sql does not say to revert 20261223231200_29_payroll_stored_figures first.",
+    "JOIN, new with this piece and not listed by the builder: check-domain-persistence-contract reports payroll_pay_terms.document as UNREGISTERED_JSON_EXTENSION (FR-008).",
+    "JOIN, new with this piece: check-wire-contract-roundtrip reports payroll_pay_terms.effective_from and effective_to unmapped and the committed inventory stale.",
+    "JOIN, listed by the builder: backend/openapi.json is stale. It still requires countryCode, currency, ruleSets and members on PayrollRunCreateDto and describes the old return signature. The freshness check fails; its first difference is not in payroll, so dev-inherited drift was not separated.",
+    "RESTART rules ask a piece that adds a migration to paste the persistence, RLS, restore-note, release-catalogue and wire-contract last lines; the builder report has none of them.",
+    "Rule a, sub-unit: each part-month run is rounded down on its own cumulative figure, so a set covering only part of a month (for example the second half) can exceed the exact day-weighted amount by under one minor unit per line, also after a terms change inside the month. A whole month with unchanged terms is exact.",
+    "A period has no upper length. A preparer can freeze several future months or years and, once approved, all of them can be instructed; a very long period also makes calculation slow. Consider a maximum and a not-yet-earned rule.",
+    "BM-200: POST /payroll/runs/:runId/corrections takes deltaNet from the request (dto/payroll-correction.dto.ts:32). It creates no instruction and no file today; it must not move money without a stored-record source.",
+    "The reconciliation success path has no HTTP test, and provider evidence has no route (payroll-provider-evidence.service.ts), so only a test can produce it.",
+    "Batch acceptance signs batchId|evidenceRef|environment, naming no run, so one acceptance can be replayed onto another run (dev behaviour, payroll-evidence.ts). It releases no value.",
+    "The return route has no step-up (same as dev; FR-032 does not list it).",
+    "By reading: a date with month 13 passes the DTO pattern and reaches Prisma as an invalid Date before requireRealPeriod, so it is likely an unmapped 500 with nothing written.",
+    "Carried from the builder: return id uniqueness across runs has no database constraint; the FR-011 oracle does not check shares; runs frozen before this change keep request-supplied figures (their rule sets name no frequency, so they are not instructed or exported)."
+  ],
+  "six_points": {
+    "40 payroll": {
+      "1": "holds",
+      "2": "holds for grant-only holders; sign-in guard, database, step-up reader and limit counter replaced",
+      "3": "does not hold: no screen",
+      "4": "holds by reading for the grants; does not hold for rule sets and pay terms (no product route writes them)",
+      "5": "does not hold: no way in",
+      "6": "does not hold"
+    },
+    "40 work leave": {
+      "1": "holds for the catalogued ids tested",
+      "2": "holds; database, audit writer and sign-in guard replaced",
+      "3": "not applicable: no screen",
+      "4": "holds by reading for the catalogued ids",
+      "5": "does not hold",
+      "6": "does not hold"
+    },
+    "J167": {
+      "1": "holds",
+      "2": "holds, same replacements as payroll",
+      "3": "does not hold",
+      "4": "holds by reading",
+      "5": "does not hold",
+      "6": "does not hold"
+    }
+  },
+  "runs": {
+    "spec": "payroll-period-once 30/30; fr-017 9/9; fr-019 3/3; payment journey 2/2; rows 017-022 6/6; fr-020 2/2; return response-shape 1/1; stored-figures 18/18; grant-binding 46/46; work-leave-grant-binding 8/8; stored-approver 12/12; own-work 4/4; no-payee-account 8/8",
+    "tsc": "backend tsc --noEmit exit 0",
+    "[36]": "PASS: 673 Flutter test files — 0 orphans (portal check also run)",
+    "[43]": "PASS",
+    "[44]": "PASS (both scripts)",
+    "unbounded-queries": "PASS: 8516 backend files, 1751 findMany calls, zero unbounded",
+    "god-files": "PASS: 8326 source files scanned with four per-tree floors",
+    "other_checks_head_vs_dev": "check-migration-rls, check-migration-review and check-release-catalogue fail on both with no head-only line. check-restore-note-dependencies, check-domain-persistence-contract and check-wire-contract-roundtrip fail on both and carry the head-only payroll lines in follow_ups."
+  },
+  "not_done": [
+    "No PostgreSQL, Docker or full suite: the advisory lock, the date filters and the migration have not run on PostgreSQL.",
+    "packages/dart-sdk changed in the piece and was not type checked: no dart or flutter in this container.",
+    "No eslint. No mutation or probe tests (owner order), so the follow_ups marked by reading are not demonstrated.",
+    "Ratchets ran on the head itself, without merging current origin/dev."
+  ]
+}

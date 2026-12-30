@@ -194,6 +194,8 @@ describe('INV-CONTRACT-008 — shipped code depends only on the applied schema',
           },
           staff: { findFirst: jest.fn() },
           departments: { findFirst, update },
+          // A PATCH naming the school locks the department row.
+          $queryRaw: jest.fn().mockResolvedValue([]),
         }),
       );
 

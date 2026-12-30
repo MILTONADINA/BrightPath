@@ -4,7 +4,7 @@
 > THIS BRIEF WINS. Base branch `feature/cloud-b1229-b3-academic-catalogues-finish`; `git rev-parse --short=10 HEAD` must print `d7ece6c302`, else stop and report. Deliver ONE new branch `feature/cloud-verify-b1229-q-academic-finish-delta-d7ece6`
 > cut from that head, holding ONLY `docs/evidence/cloud-verify-b1229-q-academic-finish-delta-d7ece6-report.json`; push only that branch; open no pull request. Call no MCP tool.
 
-READ-ONLY and QUICK: about 20 minutes. Read the whole diff against `origin/dev` (`git diff origin/dev...HEAD`); run at most the branch's own test
+READ-ONLY and QUICK: about 20 minutes. DELTA ONLY: an earlier verifier judged `e336190be9` (FIX, tests red); judge only what the finish added: `git log --first-parent` from the dev merge `db61ca0e7e` to HEAD (`git diff db61ca0e7e..HEAD`), plus any conflict resolution in that merge (`git show db61ca0e7e`). Check that no assertion or guard was weakened; run at most the branch's own test
 files. No other runs, no style, coverage or optional-check findings. Answer four questions, each with file:line:
 1. Can anyone act or read without a stored grant, or outside their tenant or school?
 2. Can money be lost, doubled, changed unseen, or handled as a number?

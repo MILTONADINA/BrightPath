@@ -25,6 +25,7 @@ import { Throttle } from '@nestjs/throttler';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard, type RoleScopedRequest } from '../auth/roles.guard';
 import { Roles } from '../auth/roles.decorator';
+import { AdmitsSchoolGrant } from '../auth/role-grants/school-grant-door.helper';
 import { ProviderMandateRevoker } from './provider-mandate-revoke.helper';
 import {
   PROVIDER_OPERATION_ROUTE_ROLES,
@@ -62,6 +63,7 @@ export class ProviderMandateRevokeController {
   @Post('mandates/:id/revoke')
   @HttpCode(HttpStatus.OK)
   @Roles(...PROVIDER_OPERATION_ROUTE_ROLES)
+  @AdmitsSchoolGrant('finance.mandate.revoke')
   @Throttle(MANDATE_REVOKE_LIMIT)
   @ApiOperation({
     summary:

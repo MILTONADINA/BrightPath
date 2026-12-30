@@ -4,7 +4,7 @@ import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
 import {
   PROVIDER_OPERATION_GRANTS,
-  type ProviderOperationGrantTable,
+  type ProviderOperationGrants,
 } from '../common/capabilities/provider-money-messages-identity.capabilities';
 import {
   type OperationState,
@@ -96,7 +96,7 @@ export class ProviderMandateRevoker {
     @Inject(PROVIDER_OPERATION_ADAPTER)
     private readonly adapter: ProviderOperationAdapter,
     @Inject(PROVIDER_OPERATION_GRANTS)
-    private readonly grants: ProviderOperationGrantTable,
+    private readonly grants: ProviderOperationGrants,
   ) {}
 
   async revoke(
@@ -114,7 +114,7 @@ export class ProviderMandateRevoker {
       id,
     );
     if (intent.operation !== 'MANDATE') throw notFound();
-    assertCapabilityInSchool(
+    await assertCapabilityInSchool(
       actor,
       this.grants,
       'finance.mandate.revoke',

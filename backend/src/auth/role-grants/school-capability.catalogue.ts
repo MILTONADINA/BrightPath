@@ -434,6 +434,14 @@ export const SCHOOL_CAPABILITIES: Readonly<
   'webhook.revoke': { spec: '76:18', mfa: 'REQUIRED' },
   'webhook.rotate': { spec: '76:18', mfa: 'REQUIRED' },
   'webhook.verify': { spec: '76:18', mfa: 'REQUIRED' },
+  'finance.mandate.create': { spec: '30:FR-087', mfa: 'REQUIRED' },
+  'finance.mandate.revoke': { spec: '30:FR-087', mfa: 'REQUIRED' },
+  'finance.operation.read': { spec: '30:FR-087', mfa: 'REQUIRED' },
+  'finance.operation.reconcile': { spec: '30:FR-087', mfa: 'REQUIRED' },
+  'finance.payout.approve': { spec: '30:FR-087', mfa: 'REQUIRED' },
+  'finance.payout.create': { spec: '30:FR-087', mfa: 'REQUIRED' },
+  'finance.prompt.send': { spec: '30:FR-087', mfa: 'REQUIRED' },
+  'finance.tokenize.start': { spec: '30:FR-087', mfa: 'REQUIRED' },
 });
 
 /** Never held by one person at one school, in either order (FR-084). */
@@ -485,6 +493,7 @@ export const SCHOOL_CAPABILITY_PAIRS: ReadonlyArray<readonly [string, string]> =
     ['progression.appeal.review', 'progression.promote'],
     ['progression.appeal.review', 'progression.repeat'],
     ['recognition.definition.approve', 'recognition.definition.author'],
+    ['finance.payout.approve', 'finance.payout.create'],
   ]);
 
 export type SchoolCapability = string;

@@ -81,6 +81,13 @@
 - **FR-014** (BP-BLUEPRINT-0450-MANDATE-001): Money-bearing provider effects MUST reserve an authoritative entitlement before dispatch and MUST revalidate current authority before every delayed effect (INV-AUTHZ-008).
 - **FR-015** (derived from BP-INT-PROVIDER-001 and BP-BLUEPRINT-0019-R01-AC-001, owned by feature 73; not an ac_map requirement of this feature and not separately anchored here): Messaging channels (SMS, email, WhatsApp, push) and identity factors in the communication and auth modules MUST apply the same exact-operation admission, so approval of one channel or factor never admits another.
 
+### Practice adapter and stored-grant admission
+
+PROVISIONAL (roadmap item P5-36, 2026-12-30; the safest default on each open point; the owner confirms before main). Neither line enables an operation in any release profile.
+
+- **Practice adapter**: the production binding stays the no-live adapter. A simulated adapter that opens no socket is bound only when the runtime is not release restricted AND `PROVIDER_PRACTICE_ADAPTER` is exactly `true`; every other case answers `NOT_SENT`. It acts only on `SANDBOX` requests, derives each reference from the effect id, and supports dispatch, query and mandate revocation. A minor-unit amount ending in `408` answers a post-send timeout, so reconciliation by query can be practised. It binds no payout or mandate entitlement, so those still deny before the adapter.
+- **Stored-grant admission**: the eight `finance.mandate.*`, `finance.payout.*`, `finance.prompt.send`, `finance.tokenize.start` and `finance.operation.*` capabilities are named school grants (feature 30 FR-087), each needing a second factor, with `finance.payout.create` and `finance.payout.approve` never held by one person. The school administrator grants them by name. A role label admits nothing; an impersonated session is refused.
+
 ### Global acceptance applicability (BP-GLOBAL-AC-013, generated from the register)
 
 Every owned row carries the per-row cells of `docs/product/PRODUCT_REQUIREMENT_REGISTER.csv` columns `BP_GLOBAL_AC_001..013`. Under BP-GLOBAL-AC-013 and PRODUCT_SPEC section 6 an `APPLIES` cell is discharged by this spec's FRs, Gherkin scenarios and Definition of Done (security/isolation in Data Ownership & Isolation and Security, Privacy & Offline; accessibility in UX Content; offline in Security, Privacy & Offline; operations in Observability & Operations; release in Release Status), and a `PENDING` cell is an open owner/reviewer disposition that blocks approval and activation of the row; it is never read as satisfied.

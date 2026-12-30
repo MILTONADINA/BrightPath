@@ -3,7 +3,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { EncryptionService } from '../common/encryption.service';
 import {
   PROVIDER_OPERATION_GRANTS,
-  type ProviderOperationGrantTable,
+  type ProviderOperationGrants,
 } from '../common/capabilities/provider-money-messages-identity.capabilities';
 import {
   PROVIDER_OPERATION_ADAPTER,
@@ -42,7 +42,7 @@ export class ProviderOperationsReadService {
     @Inject(PROVIDER_OPERATION_ADAPTER)
     private readonly adapter: ProviderOperationAdapter,
     @Inject(PROVIDER_OPERATION_GRANTS)
-    private readonly grants: ProviderOperationGrantTable,
+    private readonly grants: ProviderOperationGrants,
   ) {}
 
   async get(
@@ -50,7 +50,7 @@ export class ProviderOperationsReadService {
     id: string,
   ): Promise<ProviderOperationView> {
     const intent = await this.scoped(actor, id);
-    assertCapabilityInSchool(
+    await assertCapabilityInSchool(
       actor,
       this.grants,
       'finance.operation.read',
@@ -63,7 +63,7 @@ export class ProviderOperationsReadService {
     actor: ProviderOperationActor,
     query: ProviderOperationListQueryDto,
   ): Promise<{ items: ProviderOperationView[]; next_cursor: string | null }> {
-    assertCapabilityInSchool(
+    await assertCapabilityInSchool(
       actor,
       this.grants,
       'finance.operation.read',
@@ -102,7 +102,7 @@ export class ProviderOperationsReadService {
     id: string,
   ): Promise<ProviderOperationView> {
     const intent = await this.scoped(actor, id);
-    assertCapabilityInSchool(
+    await assertCapabilityInSchool(
       actor,
       this.grants,
       'finance.operation.reconcile',

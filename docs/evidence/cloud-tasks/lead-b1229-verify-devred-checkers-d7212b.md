@@ -16,3 +16,14 @@ school boundary can be crossed and no permission or sign-in check is weaker than
 
 Report `verdict` (ACCEPT or FIX), `head`, `criteria`, `findings` (HIGH and MEDIUM, each with severity and title), `follow_ups`, `not_done`. A HIGH
 finding: commit and push the report at once, then go on. Your final message is one line starting with the verdict.
+
+## CTO ruling on commit 155cd7afe5 (a gate script's pin): ALLOWED as its own commit, if each condition holds
+
+State each one separately in `criteria`; any that fails means FIX.
+1. The triage file keeps the same identities, classes and rationales and the same number of rows; only the line numbers inside the three
+   citations change.
+2. Each of the three new line numbers is the line that holds the SAME query with the SAME predicate on this head (open each file at that line);
+   no predicate changed, no row added, removed or reclassified.
+3. The digest is the output of the check's own parser (`parseBlindspotTriage`), not typed by hand: recompute it.
+4. The comment beside the pin names ledger BM-239, your report file, and the words "supervisor ruling 2026-12-23, owner confirms before main"
+   (rule 1 form, as the BM-217 comment does on dev). If any of the three is missing, say so: it is fixed by one small commit and a re-check.

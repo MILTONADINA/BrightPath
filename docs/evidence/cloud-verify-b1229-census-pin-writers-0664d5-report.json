@@ -33,12 +33,15 @@
       "unbounded-queries": "PASS: 8510 backend files, 1749 findMany calls, zero unbounded",
       "god-files": "PASS: 8326 source files scanned with four per-tree floors",
       "check-spec-traceability": "FAIL on scripts/check-provider-key-custody.test.mjs cited by no clause; that file is outside this diff"
-    }
+    },
+    "environment": "The writer's jest run and the specs inherit the same ambient environment, and both specs load the graph before the G5.5 beforeEach changes it; a divergent environment would make a spec red (pinned differs from measured), not green",
+    "old_constant_readers": "git grep of the whole tree at HEAD: no hash entry or parser reads the old constants or the spec files; other hits are comments and docs. scripts/release-artifact-http-census.test.mjs:128 keeps its own typed count and does not read the spec",
+    "six_point_bar": "Does not apply: no route, screen or capability changes"
   },
   "findings": [],
   "follow_ups": [
-    "LOW: nothing runs scripts/census-pins.test.mjs or --check in ci-local-gates.sh or a workflow, so the writer's refusals can regress unseen. The specs still enforce measured = pinned in the backend suite. Builder disclosed this; CTO ruling",
     "LOW: a move to another decider offset by an added route is written with exit 0. Review the pin diff per decider; a per-binding pin would be needed to refuse it",
+    "LOW: nothing runs scripts/census-pins.test.mjs or --check in ci-local-gates.sh or a workflow, so the writer's refusals can regress unseen. The specs still enforce measured = pinned in the backend suite. Builder disclosed this; CTO ruling",
     "LOW: the advice 'On a merge conflict keep the side with the larger counts' (scripts/census-pins.mjs:68) can drop the other side's growth from the baseline, so a route lost in that same merge would not be refused. Prefer the per-line maximum, then run --write and compare the result with both parents",
     "LOW: DECIDER_COUNTS was typed Record<Decider, number>; the JSON pin drops the compile-time check of decider names (G3.3 spec-helper:27 and :149). Run-time equality still fails on an unknown or missing name",
     "LOW: a NONE key left in a pin file is refused even when 0 routes are measured, with a message naming 0 routes (scripts/census-pins.mjs:77-78); cosmetic",

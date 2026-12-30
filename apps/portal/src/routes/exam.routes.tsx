@@ -18,6 +18,9 @@ const ExamSeatingPage = lazyWithRetry(() => import("@/pages/exam/ExamSeatingPage
 const InvigilatorSchedule = lazyWithRetry(() => import("@/pages/exam/InvigilatorSchedule").then(module => ({ default: module.InvigilatorSchedulePage })), "InvigilatorSchedule");
 const TertiaryExamsDashboard = lazyWithRetry(() => import("@/pages/exams/TertiaryExamsDashboard"), "TertiaryExamsDashboard");
 
+const NationalExamResultsPage = lazyWithRetry(() => import("@/pages/exams/national-results/NationalExamResultsPage"), "NationalExamResultsPage");
+const TertiaryHostelsPage = lazyWithRetry(() => import("@/pages/tertiary/hostels/TertiaryHostelsPage"), "TertiaryHostelsPage");
+
 export const examRoutes: RouteObject[] = [
   rbacRoute("/exam/dashboard", ExamDashboard),
   rbacRoute("/exam/assessments-manager", AssessmentsManager),
@@ -28,4 +31,6 @@ export const examRoutes: RouteObject[] = [
   rbacRoute("/exams/:id/seating", ExamSeatingPage),
   rbacRoute("/exams/invigilation", InvigilatorSchedule),
   rbacRoute("/exams/tertiary", TertiaryExamsDashboard),
+  rbacRoute("/exams/national-results", NationalExamResultsPage),
+  rbacRoute("/tertiary/hostels", TertiaryHostelsPage),
 ];

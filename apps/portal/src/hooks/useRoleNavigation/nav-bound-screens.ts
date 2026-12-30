@@ -18,6 +18,7 @@ import FactCheckIcon from "@mui/icons-material/FactCheck";
 import ForwardToInboxIcon from "@mui/icons-material/ForwardToInbox";
 import GradingIcon from "@mui/icons-material/Grading";
 import GroupsIcon from "@mui/icons-material/Groups";
+import HotelIcon from "@mui/icons-material/Hotel";
 import HowToRegIcon from "@mui/icons-material/HowToReg";
 import LayersIcon from "@mui/icons-material/Layers";
 import ListAltIcon from "@mui/icons-material/ListAlt";
@@ -63,6 +64,8 @@ const BOUND_SCREENS: readonly NavItem[] = [
   // FR-009e: the tenant owner's screens, shown only to the live owner of record.
   { label: "School records", href: "/owner/schools/topology", icon: AccountBalanceIcon },
   { label: "Web address and domain", href: "/owner/settings/domain", icon: DomainIcon },
+  { label: "National Exam Results", href: "/exams/national-results", icon: GradingIcon },
+  { label: "Hostels", href: "/tertiary/hostels", icon: HotelIcon },
 ];
 
 export function addBoundScreenNavItems(addItem: AddItemFn, canAccessRoute: CanAccessRouteFn): void {

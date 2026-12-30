@@ -24,6 +24,11 @@ export interface ProjectionViewer {
    * subject.
    */
   impersonated?: boolean;
+  /**
+   * The tenant owner's own session: only then are the owner's operations
+   * asked for (feature 41 FR-009d).
+   */
+  ownSession?: boolean;
   /** Role rows of a tenant-less request's authorization snapshot. */
   roleRows?: readonly { role: string; organization_id: string | null }[];
 }
@@ -156,6 +161,7 @@ export class UxJourneysCapabilitiesService {
               userId,
               surface,
               actingSchoolId,
+              viewer.ownSession ?? false,
             )
           : new Set<string>(),
     };

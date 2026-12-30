@@ -63,6 +63,7 @@ import {
 // Two operator draft routes mounted (feature 30 FR-062) and wiring wave a2's
 // eight routes: 3246 -> 3256 (measured).
 // The read of who may be assigned adds one: 3254 -> 3255 (measured).
+// The two mounted operator draft routes join them: 3270 -> 3272 (measured).
 const COMPILED_BINDINGS = 3273;
 /** Compiled typed (non-GENERIC_SYNC, non-probe) catalogue bindings. */
 // asset.alert.list adds one typed read binding, not a compiled route or admission.
@@ -94,6 +95,7 @@ const COMPILED_BINDINGS = 3273;
 // draft routes type three more, and wiring wave a2 eight, all disabled:
 // 174 -> 185 (measured). Listing is not enabling.
 // The read of who may be assigned, not admitted: 182 -> 183 (measured).
+// The assessment read and the two operator draft routes, none admitted: 198 -> 201 (measured).
 const TYPED_CATALOGUE_BINDINGS = 202;
 /**
  * Amendment 4 OD-RUNTIME-4 retains the release-control receipts as deny-only.

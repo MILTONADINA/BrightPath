@@ -6,7 +6,7 @@
     "mappedFields": 35,
     "mappings": 38,
     "unmapped": 451,
-    "handlersWithResponseDto": 888
+    "handlersWithResponseDto": 887
   },
   "mapped": [
     {
@@ -258,7 +258,7 @@
       "property": "deduction_points",
       "dtoFile": "backend/src/lms/dto/lms-assignment-model-response.dto.ts",
       "projected": false,
-      "handler": "backend/src/lms/lms-assignment-audit.controller.ts:113",
+      "handler": "backend/src/lms/lms-assignment-audit.controller.ts:115",
       "decimalScale": 3
     },
     {

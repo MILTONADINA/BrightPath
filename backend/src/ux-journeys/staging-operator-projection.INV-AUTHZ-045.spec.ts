@@ -202,6 +202,8 @@ function database({ grants, userRoles = [] }: World = {}) {
     user_roles: table(userRoles),
     tenants: table([{ id: TENANT, status: 'active', is_active: true }]),
     tenant_security_settings: table(),
+    // FR-009d: no owner record, so these cases are answered as before.
+    tenant_owner_records: table(),
     public_users: table([
       { id: OPERATOR, tenant_id: null, status: 'active', deleted_at: null },
       { id: NOBODY, tenant_id: null, status: 'active', deleted_at: null },
@@ -301,9 +303,7 @@ describe('INV-AUTHZ-045 FR-009b the staging projection for the platform operator
   });
 
   it('INV-AUTHZ-045: the school administrator is answered exactly what it was before', async () => {
-    await expect(
-      answered({ sub: ADMIN, tenant_id: TENANT }),
-    ).resolves.toEqual([
+    await expect(answered({ sub: ADMIN, tenant_id: TENANT })).resolves.toEqual([
       'BP-ACADEMIC-COHORT-001',
       'BP-AUDIT-SEARCH-001',
       'BP-ENROLMENT-CREATE-001',
@@ -391,7 +391,9 @@ describe('INV-AUTHZ-045 FR-009b the staging projection for the platform operator
   const WALK: Record<string, (who: Who, world?: World) => Promise<boolean>> = {
     'BP-TENANT-PROVISION-001': (who, world) =>
       admits(() =>
-        new TenantProvisioningOperatorGuard(prisma(world)).canActivate(context(who)),
+        new TenantProvisioningOperatorGuard(prisma(world)).canActivate(
+          context(who),
+        ),
       ),
     'BP-TENANT-RESTRICT-001': (who, world) =>
       admits(async () => {
@@ -405,16 +407,19 @@ describe('INV-AUTHZ-045 FR-009b the staging projection for the platform operator
     'BP-OPS-SIGNAL-001': (who, world) =>
       admits(() =>
         new CohortProfilesAccessService(
-          new RoleGrantCohortProfilesGrants(new RoleGrantResolver(prisma(world))),
+          new RoleGrantCohortProfilesGrants(
+            new RoleGrantResolver(prisma(world)),
+          ),
         ).requirePlatform(who.sub, 'ops.signal.read'),
       ),
     'BP-GRANT-ISSUE-001': grantor,
     'BP-GRANT-REVOKE-001': grantor,
     'BP-AUDIT-SEARCH-001': (who, world) =>
       admits(() =>
-        new AuditSearchAuthorityGuard(new Reflector(), prisma(world)).canActivate(
-          context(who),
-        ),
+        new AuditSearchAuthorityGuard(
+          new Reflector(),
+          prisma(world),
+        ).canActivate(context(who)),
       ),
     [INVITE]: async (who, world) =>
       (await admits(() =>
@@ -429,9 +434,7 @@ describe('INV-AUTHZ-045 FR-009b the staging projection for the platform operator
   };
 
   const LABELLED: World = {
-    userRoles: [
-      { user_id: OPERATOR, tenant_id: null, role: 'platform_admin' },
-    ],
+    userRoles: [{ user_id: OPERATOR, tenant_id: null, role: 'platform_admin' }],
   };
 
   it.each([
@@ -492,9 +495,9 @@ describe('INV-AUTHZ-045 FR-009b the staging projection for the platform operator
 
   it('INV-AUTHZ-045 FR-009c: an approve id follows its manifest row, and a preparer is never answered one', async () => {
     const onlyReversal = staging(['BP-PAYMENT-REVERSAL-001']);
-    await expect(
-      answered(APPROVER_SESSION, {}, onlyReversal),
-    ).resolves.toEqual(['BP-PAYMENT-REVERSAL-001:APPROVE']);
+    await expect(answered(APPROVER_SESSION, {}, onlyReversal)).resolves.toEqual(
+      ['BP-PAYMENT-REVERSAL-001:APPROVE'],
+    );
     const grants = [grant(APPROVER, { role: 'finance_preparer' })];
     await expect(answered(APPROVER_SESSION, { grants })).resolves.toEqual([
       'BP-FIN-CORRECTION-001',
@@ -507,17 +510,18 @@ describe('INV-AUTHZ-045 FR-009b the staging projection for the platform operator
     [
       'the profile lists the rows',
       ['BP-PAYMENT-REVERSAL-001', 'BP-FIN-CORRECTION-001'],
-      [
-        'BP-FIN-CORRECTION-001:APPROVE',
-        'BP-PAYMENT-REVERSAL-001:APPROVE',
-      ],
+      ['BP-FIN-CORRECTION-001:APPROVE', 'BP-PAYMENT-REVERSAL-001:APPROVE'],
     ],
     [
       'the profile lists one row',
       ['BP-FIN-CORRECTION-001'],
       ['BP-FIN-CORRECTION-001:APPROVE'],
     ],
-    ['the profile lists neither', ['BP-STATEMENT-VIEW-001'], ['BP-STATEMENT-VIEW-001']],
+    [
+      'the profile lists neither',
+      ['BP-STATEMENT-VIEW-001'],
+      ['BP-STATEMENT-VIEW-001'],
+    ],
   ])(
     'INV-AUTHZ-045 FR-009c: on a verified release, when %s',
     async (_case, listed, expected) => {

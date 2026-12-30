@@ -122,6 +122,17 @@ PROVISIONAL (ledger BM-072): without it a bootstrap operator opens none of its o
 PROVISIONAL (ledger BM-072): the approval routes require `<id>:APPROVE`, and no projection ever answered it, so no approver is shown an approval action.
 
 - **FR-009c (BP-UX-SURFACE-AUTHORITY-001, INV-AUTHZ-045, approve duties)**: `GET /me/capabilities` MUST answer `<id>:APPROVE` to a person whose live school grant's role holds that approve duty in the role catalogue, and to nobody else: on a staging stack when the signed manifest names `<id>`, and on a release runtime only when the profile selected for that school lists `<id>`, on the surfaces `<id>` is published for. Holding `<id>` gives no approve id, and with no signed input none is answered. An impersonated session is answered none (FR-009b).
+### Tenant owner operations in the projection (FR-009d and FR-009e, PROVISIONAL)
+
+PROVISIONAL (CTO ruling 2026-12-23): no line said how the portal learns that a person is the tenant owner.
+
+- **FR-009d (owner operations)**: For a person who holds the live owner record of the session's tenant (feature 30 FR-074), `GET /me/capabilities` MUST also answer, on the portal surface, the capability ids whose holder class is the tenant owner, except `tenant.delete`, whose effect stays refused (feature 30 FR-048). Showing is never admission: each act still asserts its capability and takes its step-up. No role label enters. It answers none for an impersonated session, for an ended record and for another tenant's record.
+  - On a non-restricted runtime (signed local staging manifest), these ids are published and answered.
+  - On a release runtime (verified profiles), such an id is answered only through a requirement that a signed profile lists. No owner capability names one today, so a release runtime answers none.
+- **FR-009e (owner screens)**: The portal MUST admit the school topology and the address and domain screens by these ids, offer each from the sidebar, and take the `TENANT_LIFECYCLE` step-up before the screen's first call, because the backend answers an owner without it as not granted. A lapsed step-up MUST be shown as a request to confirm again, never as no access. The topology screen MUST list a school with no parent group as a school, with archive and move off, as the backend refuses both for it.
+- **AS-UX9d-1**: The recorded owner with no owner role label is answered the ids. An administrator who is not the owner, an owner of another tenant, an ended record and an impersonated session are answered none.
+- **AS-UX9d-2**: A release runtime answers the recorded owner none of them.
+- **AS-UX9e-1**: The recorded owner follows the sidebar entry, confirms the step-up and renames or archives a school. An administrator who is not the owner sees no entry and cannot open the screen.
 
 ### Global acceptance applicability (BP-GLOBAL-AC-013, generated from the register)
 

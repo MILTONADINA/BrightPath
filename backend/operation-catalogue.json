@@ -1,7 +1,7 @@
 {
   "schema": "brightpath.operation-catalogue.v1",
-  "digest": "sha256:8d9ed7766172f60337eb69dde046a475f8fda9be30d48ea48a52b680ae86958d",
-  "count": 3439,
+  "digest": "sha256:92dac371362cd849b7fff4c2e11c521ae7bbca7aba110cead6cb3a25a532ed7a",
+  "count": 3440,
   "unclassified_count": 67,
   "operations": [
     {
@@ -17336,6 +17336,19 @@
       ],
       "public_marker": false,
       "source": "backend/src/security-ops/security-retention-policies.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/security-ops/round-appointment-options",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/security-ops/round-appointment-options",
+      "owning_module": "security-ops",
+      "auth_class": "supabase-session",
+      "guards": [
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/security-ops/security-round-options.controller.ts"
     },
     {
       "id": "backend:GET /api/v1/security-ops/round-appointments",

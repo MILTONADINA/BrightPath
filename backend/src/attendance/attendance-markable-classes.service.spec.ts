@@ -19,9 +19,9 @@ describe('AttendanceMarkableClassesService', () => {
     jest.clearAllMocks();
     service = new AttendanceMarkableClassesService(prisma as never);
     prisma.classes.findMany.mockResolvedValue([
-      { id: 'class-homeroom' },
-      { id: 'class-subject' },
-      { id: 'class-foreign-school' },
+      { id: 'class-homeroom', name: 'Grade 4 Blue' },
+      { id: 'class-subject', name: 'Grade 5 Red' },
+      { id: 'class-foreign-school', name: 'Grade 6 Gold' },
     ]);
     prisma.classes.findFirst.mockImplementation(
       ({ where }: { where: { id: string } }) =>
@@ -47,7 +47,7 @@ describe('AttendanceMarkableClassesService', () => {
     );
   });
 
-  it('returns only IDs accepted by the canonical attendance write guard', async () => {
+  it('returns only classes accepted by the canonical attendance write guard, each with its name (BM-229)', async () => {
     const result = await service.findPage(
       'teacher-a',
       'tenant-a',
@@ -57,7 +57,10 @@ describe('AttendanceMarkableClassesService', () => {
     );
 
     expect(result).toEqual({
-      data: [{ id: 'class-homeroom' }, { id: 'class-subject' }],
+      data: [
+        { id: 'class-homeroom', name: 'Grade 4 Blue' },
+        { id: 'class-subject', name: 'Grade 5 Red' },
+      ],
       meta: { page: 1, limit: 100, hasMore: false, nextCursor: null },
     });
     expect(prisma.classes.findMany).toHaveBeenCalledWith({
@@ -66,7 +69,7 @@ describe('AttendanceMarkableClassesService', () => {
         organization_id: { in: ['school-a'] },
         academic_years: { tenant_id: 'tenant-a', is_current: true },
       },
-      select: { id: true },
+      select: { id: true, name: true },
       orderBy: { id: 'asc' },
       take: 100,
     });
@@ -132,7 +135,7 @@ describe('AttendanceMarkableClassesService', () => {
         academic_years: { tenant_id: 'tenant-a', is_current: true },
         id: { gt: 'foreign-99' },
       },
-      select: { id: true },
+      select: { id: true, name: true },
       orderBy: { id: 'asc' },
       take: 100,
     });

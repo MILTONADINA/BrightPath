@@ -9,7 +9,7 @@ import { resolveAttendanceClassOrganizationFromSnapshot } from './attendance-cla
 import { requireAttendanceCaptureGrants } from './attendance-capture-grant.helper';
 
 interface MarkableClassesPage {
-  data: Array<{ id: string }>;
+  data: Array<{ id: string; name: string }>;
   meta: {
     page: number;
     limit: number;
@@ -19,13 +19,15 @@ interface MarkableClassesPage {
 }
 
 /**
- * Lists only class ids accepted by the canonical attendance write guard.
+ * Lists only the classes (id and name) accepted by the canonical attendance
+ * write guard. The name travels with the id because the caller has no other
+ * class read in a release build (BM-229).
  *
  * The candidate scan predicates the tenant, the schools where the caller holds
  * a live attendance-capture grant (read from the grant store, never from a
  * client value) and the tenant's current academic year; a caller with no grant
  * is refused before any class is read. The answer is a keyset (class id)
- * cursor page of at most `limit` ids. Authorization is not reimplemented
+ * cursor page of at most `limit` classes. Authorization is not reimplemented
  * here: every returned id has passed the same predicate as `assertCanMarkClass`
  * (used by online marking and offline replay), evaluated against one per-request
  * snapshot of the caller's role rows instead of one lookup per class. Raw candidates are scanned in
@@ -56,7 +58,7 @@ export class AttendanceMarkableClassesService {
     const targetStart = cursor ? 0 : Math.max(0, page - 1) * normalizedLimit;
     const targetCount = targetStart + normalizedLimit + 1;
     const batchSize = 100;
-    const authorized: Array<{ id: string }> = [];
+    const authorized: Array<{ id: string; name: string }> = [];
     // The caller's role rows are one fact per request: fetch once, then apply
     // the same class predicate to every candidate (was one query per class).
     const roleRows: ActorRoleRow[] = await resolveActorRoleRows(
@@ -75,7 +77,7 @@ export class AttendanceMarkableClassesService {
           academic_years: { tenant_id: tenantId, is_current: true },
           ...(lastId ? { id: { gt: lastId } } : {}),
         },
-        select: { id: true },
+        select: { id: true, name: true },
         orderBy: { id: 'asc' },
         take: batchSize,
       });

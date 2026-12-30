@@ -35,10 +35,6 @@ BUILD these roadmap items (finished feature code is the goal; this is not a repa
   What is missing: wiring, catalogue entry, generated clients and the criteria-to-test map
   Audit note (unreviewed, check it): The portal calls GET /api/v1/university/transcripts/:param at apps/portal/src/lib/api/tertiary.ts:241; no same-method static source or stored route match was found.
   Lane: `apps/portal/src/lib/api/tertiary.ts`, `backend/src/**`
-- **J075** (Half-coded): Resolve portal binding GET /api/v1/platform/feature-flags
-  What is missing: wiring, catalogue entry, generated clients and the criteria-to-test map
-  Audit note (unreviewed, check it): The portal calls GET /api/v1/platform/feature-flags at apps/portal/src/lib/featureFlags.ts:136; no same-method static source or stored route match was found.
-  Lane: `apps/portal/src/lib/featureFlags.ts`, `backend/src/**`
 
 FIRST, for each item: read `origin/dev` AND the pushed branches (`git branch -r`, `git log --all --oneline --grep`, `git grep` on candidate
 branches). If a branch already builds it, do not build a second one: name the branch and head in the report and go to the next item. If a branch

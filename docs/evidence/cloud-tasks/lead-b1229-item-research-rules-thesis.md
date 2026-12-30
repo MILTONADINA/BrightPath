@@ -7,18 +7,11 @@
 
 BUILD these roadmap items (finished feature code is the goal; this is not a repair, proof or scout):
 
-- **J020** (Half-coded): Supply the governed decision_vocabularies lifecycle
-  What is missing: wiring, catalogue entry, generated clients and the criteria-to-test map
-  Audit note (unreviewed, check it): decision_vocabularies is read at backend/src/university/university-research-decision.service.ts:109, but no non-test/non-seed runtime, edge or migration DML writer was detected; this is a reviewed static gap.
-  Lane: `backend/src/university/**`, `backend/src/university/university-research-decision.service.ts`, `backend/src/university/university-research-defence.service.ts`
-- **J021** (Half-coded): Supply the governed examiner_rules lifecycle
-  What is missing: wiring, catalogue entry, generated clients and the criteria-to-test map
-  Audit note (unreviewed, check it): examiner_rules is read at backend/src/university/university-research-examiner.service.ts:98, but no non-test/non-seed runtime, edge or migration DML writer was detected; this is a reviewed static gap.
-  Lane: `backend/src/university/**`, `backend/src/university/university-research-examiner.service.ts`, `backend/src/university/university-research-review-receipt.helper.ts`
 - **J101** (Not started): Supply the governed thesis_submissions lifecycle
   What is missing: no code on any branch
   Audit note (unreviewed, check it): thesis_submissions is read at backend/src/university/university-dvc-dashboard.helper.ts:47, but no non-test/non-seed runtime, edge or migration DML writer was detected; this is an unreviewed candidate, not proof of missing production data.
   Lane: `backend/src/university/**`, `backend/src/university/university-dvc-dashboard.helper.ts`, `backend/src/university/university-dvc-pending.helper.ts`
+
 
 FIRST, for each item: read `origin/dev` AND the pushed branches (`git branch -r`, `git log --all --oneline --grep`, `git grep` on candidate
 branches). If a branch already builds it, do not build a second one: name the branch and head in the report and go to the next item. If a branch

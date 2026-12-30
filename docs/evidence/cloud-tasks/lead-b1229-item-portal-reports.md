@@ -7,14 +7,6 @@
 
 BUILD these roadmap items (finished feature code is the goal; this is not a repair, proof or scout):
 
-- **J077** (Half-coded): Resolve portal binding GET /api/v1/reports/report-card-data/:param/:param
-  What is missing: wiring, catalogue entry, generated clients and the criteria-to-test map
-  Audit note (unreviewed, check it): The portal calls GET /api/v1/reports/report-card-data/:param/:param at apps/portal/src/lib/pdf/pdf-generator/academic.ts:25; no same-method static source or stored route match was found.
-  Lane: `apps/portal/src/lib/pdf/pdf-generator/academic.ts`, `backend/src/**`
-- **J079** (Half-coded): Resolve portal binding GET /api/v1/reports/timetable-data/:param
-  What is missing: wiring, catalogue entry, generated clients and the criteria-to-test map
-  Audit note (unreviewed, check it): The portal calls GET /api/v1/reports/timetable-data/:param at apps/portal/src/lib/pdf/pdf-generator/academic.ts:196; no same-method static source or stored route match was found.
-  Lane: `apps/portal/src/lib/pdf/pdf-generator/academic.ts`, `backend/src/**`
 - **J081** (Half-coded): Resolve portal binding POST /api/v1/students/:param/validate-option-group
   What is missing: wiring, catalogue entry, generated clients and the criteria-to-test map
   Audit note (unreviewed, check it): The portal calls POST /api/v1/students/:param/validate-option-group at apps/portal/src/lib/subjects.ts:178; no same-method static source or stored route match was found.
@@ -23,6 +15,7 @@ BUILD these roadmap items (finished feature code is the goal; this is not a repa
   What is missing: a round is running now; then wiring, catalogue entry, generated clients and the criteria-to-test map
   Audit note (unreviewed, check it): The portal calls GET /api/v1/staff/:param/employment-transitions/current at apps/portal/src/pages/employment/employmentApi.ts:223; no same-method static source or stored route match was found.
   Lane: `apps/portal/src/pages/employment/employmentApi.ts`, `backend/src/**`
+
 
 FIRST, for each item: read `origin/dev` AND the pushed branches (`git branch -r`, `git log --all --oneline --grep`, `git grep` on candidate
 branches). If a branch already builds it, do not build a second one: name the branch and head in the report and go to the next item. If a branch

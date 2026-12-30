@@ -234,6 +234,75 @@ const TWO_ACTOR_ENTRIES: readonly TwoActorRow[] = [
     proofs: [PARTICIPATION_PROOF],
   },
   ...WAVE_C1_TWO_ACTOR_ENTRIES,
+  // Wiring wave b: each named rule is refused in the listed specs.
+  {
+    id: 'security.entry_procedure.draft.create',
+    proofs: [
+      'src/security-ops/security-entry-procedures.service.spec.ts',
+      'src/security-ops/security-approver-binding.spec.ts',
+    ],
+  },
+  {
+    id: 'security.entry_procedure.publish',
+    proofs: [
+      'src/security-ops/security-entry-procedures.service.spec.ts',
+      'src/security-ops/security-approver-binding.spec.ts',
+    ],
+  },
+  {
+    id: 'security.retention_policy.draft.create',
+    proofs: [
+      'src/security-ops/security-retention-policies.service.spec.ts',
+      'src/security-ops/security-approver-binding.spec.ts',
+    ],
+  },
+  {
+    id: 'security.retention_policy.publish',
+    proofs: [
+      'src/security-ops/security-retention-policies.service.spec.ts',
+      'src/security-ops/security-approver-binding.spec.ts',
+    ],
+  },
+  {
+    id: 'security.round.assignment.issue',
+    proofs: ['src/security-ops/security-round-assignment-lifecycle.spec.ts'],
+  },
+  {
+    id: 'security.round.assignment.revoke',
+    proofs: ['src/security-ops/security-round-assignment-lifecycle.spec.ts'],
+  },
+  {
+    id: 'security.round.assignment.reassign',
+    proofs: ['src/security-ops/security-round-assignment-lifecycle.spec.ts'],
+  },
+  {
+    id: 'audit.operation_evidence.publish',
+    proofs: [
+      'src/audit/operation-evidence-lifecycle.spec.ts',
+      'src/security-ops/security-approver-binding.spec.ts',
+    ],
+  },
+  {
+    id: 'reportcard.delivery.policy.draft.create',
+    proofs: [
+      'src/record-boundaries/report-cards/report-card-delivery.controller.FR-046.spec.ts',
+      'src/record-boundaries/report-cards/report-card-delivery-lifecycle.spec.ts',
+    ],
+  },
+  {
+    id: 'reportcard.delivery.policy.publish',
+    proofs: [
+      'src/record-boundaries/report-cards/report-card-delivery.controller.FR-046.spec.ts',
+      'src/record-boundaries/report-cards/report-card-delivery-lifecycle.spec.ts',
+    ],
+  },
+  {
+    id: 'reportcard.delivery.observation.record',
+    proofs: [
+      'src/record-boundaries/report-cards/report-card-delivery.controller.FR-046.spec.ts',
+      'src/record-boundaries/report-cards/report-card-delivery-lifecycle.spec.ts',
+    ],
+  },
   // Feature 30 FR-021: nobody names, or withdraws, their own nomination
   // (APPROVER_SELF_NAMING in the proof, for both).
   { id: 'access.named_approver.issue', proofs: [APPROVER_PROOF] },
@@ -279,6 +348,10 @@ const FINDINGS: readonly FindingRow[] = [
   { id: 'timetable.draft.create', note: TIMETABLE_PRINCIPAL_GAP },
   { id: 'timetable.draft.publish', note: TIMETABLE_PRINCIPAL_GAP },
   { id: 'timetable.version.exception_record', note: TIMETABLE_PRINCIPAL_GAP },
+  {
+    id: 'facility.workorder.safety.record',
+    note: 'FINDING the assignee and the completer are refused (src/security-ops/security-governed-lifecycle.spec.ts), but the creator of a work order can still certify it; SECURITY_LIFECYCLE_AUTHORITY is unbound, so the write refuses today',
+  },
 ];
 
 /** Entries whose duty-separation text does not name two distinct actors. */
@@ -483,6 +556,23 @@ const SINGLE_ACTOR_ENTRIES: readonly string[] = [
   'learner.certificate_record.version.draft',
   'learner.team_membership_record.version.draft',
   'learner.record.version.list',
+  // Wiring wave b: reads, one appointed publication and the two refusal-only routes.
+  'security.entry_procedure.draft.read',
+  'security.entry_procedure.version.read',
+  'security.entry_procedure.in_force.read',
+  'security.retention_policy.draft.read',
+  'security.retention_policy.version.read',
+  'security.retention_policy.in_force.read',
+  'facility.workorder_type.publish',
+  'facility.workorder_type.read',
+  'facility.workorder.safety.read',
+  'security.round.assignment.read',
+  'audit.operation_evidence.read',
+  'reportcard.delivery.policy.draft.read',
+  'reportcard.delivery.policy.version.read',
+  'reportcard.delivery.observation.read',
+  'offline.boundary.manifest.publish',
+  'sync.retained_report.create',
 ];
 
 describe('PREFLIGHT G1.6 separation-of-duty census', () => {

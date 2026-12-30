@@ -1,4 +1,5 @@
 import type { PrismaService } from '../prisma/prisma.service';
+import { requireUnrevokedRoundAssignment } from './security-round-assignment-lifecycle.helper';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
 import {
@@ -51,7 +52,10 @@ export type RoundObservationRow = {
  * outside the school, or none at all, is the non-disclosing 404.
  */
 export async function requireOwnRoundAssignment(
-  prisma: Pick<PrismaService, 'security_round_assignments'>,
+  prisma: Pick<
+    PrismaService,
+    'security_round_assignments' | 'security_round_assignment_revocations'
+  >,
   actor: SecurityActor,
   roundId: string,
 ): Promise<RoundAssignmentRow> {
@@ -59,7 +63,10 @@ export async function requireOwnRoundAssignment(
   const own = await prisma.security_round_assignments.findFirst({
     where: { ...scope, round_id: roundId, officer_id: actor.userId },
   });
-  if (own) return own;
+  if (own) {
+    await requireUnrevokedRoundAssignment(prisma, actor, own.id);
+    return own;
+  }
   const other = await prisma.security_round_assignments.findFirst({
     where: { ...scope, round_id: roundId },
     select: { id: true },

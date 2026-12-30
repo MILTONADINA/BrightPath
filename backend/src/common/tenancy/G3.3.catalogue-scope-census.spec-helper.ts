@@ -27,6 +27,12 @@ import {
   routeGuards,
   type CompiledRoute,
 } from '../testing/app-module-routes.spec-helper';
+import { RolesGuard } from '../../auth/roles.guard';
+import { SecurityOperationsCapabilityGuard } from '../../security-ops/security-operations-capability.guard';
+import { SecurityRoundAssignmentsController } from '../../security-ops/security-round-assignments.controller';
+import { ReportCardDeliveryDraftController } from '../../record-boundaries/report-cards/report-card-delivery-draft.controller';
+import { ReportCardDeliveryObservationController } from '../../record-boundaries/report-cards/report-card-delivery-observation.controller';
+import { ReportCardDeliveryPolicyController } from '../../record-boundaries/report-cards/report-card-delivery-policy.controller';
 import { DepartmentMembershipController } from '../../departments/school-records/department-membership.controller';
 import { SubjectAssignmentController } from '../../hod/subject-assignments/subject-assignment.controller';
 import { MilestoneDefinitionController } from '../../institution/services/milestone-definitions/milestone-definition.controller';
@@ -71,7 +77,22 @@ type Decider =
   | 'NamedApproverOnWrite' // publish asks the school-named approver on its own transaction
   | 'ParticipationDefinitionApprover' // lifecycle service assertApprover in all four methods
   | 'ProgressionPolicyHandlerAdmission'
-  | 'SchoolRecordPortAuthority'; // in-handler drafting source or school-named approver (wave a1 records)
+  | 'SchoolRecordPortAuthority' // in-handler drafting source or school-named approver (wave a1 records)
+  // Wiring wave b. Grant proofs live in the named feature specs.
+  // Capability guard; the two writes also ask the school appointment authority.
+  | 'SecurityOperationsCapabilityGuard'
+  // In-handler: the school-named round approver (security.round_assignments).
+  | 'SecurityRoundApproverHandler'
+  // RolesGuard over record-boundary roles (no role holds them today), then the
+  // one-school scope and, to publish or observe, the school-named approver.
+  | 'ReportCardDeliveryRolesGuard';
+
+const REPORT_CARD_DELIVERY_CONTROLLERS: readonly CompiledRoute['controller'][] =
+  [
+    ReportCardDeliveryDraftController,
+    ReportCardDeliveryObservationController,
+    ReportCardDeliveryPolicyController,
+  ];
 
 const SCHOOL_RECORD_CONTROLLERS: readonly unknown[] = [
   DepartmentMembershipController,
@@ -153,6 +174,15 @@ export function deciderOf(r: CompiledRoute): Decider | 'NONE' {
     return 'ProgressionPolicyHandlerAdmission';
   if (SCHOOL_RECORD_CONTROLLERS.includes(r.controller))
     return 'SchoolRecordPortAuthority';
+  if (guards.includes(SecurityOperationsCapabilityGuard))
+    return 'SecurityOperationsCapabilityGuard';
+  if (r.controller === SecurityRoundAssignmentsController)
+    return 'SecurityRoundApproverHandler';
+  if (
+    REPORT_CARD_DELIVERY_CONTROLLERS.includes(r.controller) &&
+    guards.includes(RolesGuard)
+  )
+    return 'ReportCardDeliveryRolesGuard';
   return namedApproverDeciderOf(r) ?? 'NONE';
 }
 

@@ -32,6 +32,7 @@ import {
 import { APP_GUARD, APP_INTERCEPTOR, Reflector } from '@nestjs/core';
 import { BffResponseFenceInterceptor } from './release-response-scope.interceptor';
 import { Test } from '@nestjs/testing';
+import { PATH_METADATA } from '@nestjs/common/constants';
 import { of } from 'rxjs';
 import request = require('supertest');
 import type { Request } from 'express';
@@ -851,9 +852,16 @@ describe('INV-AUTHZ-167 production-mode admission census', () => {
           .filter((route) => route.controller === controller)
           .map((route) => (route.binding.match(/:/g) ?? []).length),
       );
+    // Among equals the longer fixed path goes first: sync/retained-reports has
+    // its own parameter route, yet must register before POST sync/:table.
+    const fixedDepth = (controller: CompiledRoute['controller']) =>
+      String(reflector.get(PATH_METADATA, controller)).split('/').length;
     const controllers = [
       ...new Set(routes.map((route) => route.controller)),
-    ].sort((a, b) => specificity(a) - specificity(b));
+    ].sort(
+      (a, b) =>
+        specificity(a) - specificity(b) || fixedDepth(b) - fixedDepth(a),
+    );
     const bootLogs = jest.spyOn(Logger.prototype, 'log');
     const builder = Test.createTestingModule({
       imports: [ReleaseAuthorityModule],

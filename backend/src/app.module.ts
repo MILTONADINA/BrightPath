@@ -205,6 +205,7 @@ import { ApiReplayModule } from './common/api-replay/api-replay.module';
 import { PrivacyRightsModule } from './privacy-rights/privacy-rights.module';
 import { WaveA1WiringModule } from './wiring/wave-a1.wiring.module';
 import { WaveA2WiringModule } from './wiring/wave-a2.wiring.module';
+import { WaveBWiringModule } from './wiring/wave-b.wiring.module';
 
 @Module({
   imports: [
@@ -421,6 +422,7 @@ import { WaveA2WiringModule } from './wiring/wave-a2.wiring.module';
     PrivacyRightsModule,
     WaveA1WiringModule,
     WaveA2WiringModule,
+    WaveBWiringModule,
   ],
   controllers: [AppController],
   providers: [

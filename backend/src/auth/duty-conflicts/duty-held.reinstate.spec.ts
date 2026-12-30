@@ -10,6 +10,8 @@ import {
 } from './duty-held.spec-helper';
 
 const revoked = { status: 'REVOKED' as const, version: 2 };
+/** A duty no rule here pairs, so only the version and the state are judged. */
+const apart = { operations: ['access.grant.read'] };
 
 describe('J168 r2 AC2 reinstatement checks the rules in force (FR-019)', () => {
   pinClockToNow();
@@ -60,7 +62,7 @@ describe('J168 r2 AC2 reinstatement checks the rules in force (FR-019)', () => {
   });
 
   it('J168 r2 AC2 a stale version is still answered as a version conflict', async () => {
-    const target = schoolGrant(revoked);
+    const target = schoolGrant({ ...revoked, ...apart });
     const data = database({ platform: [RULE], held: [tenantGrant(), target] });
     await expect(services(data).reinstate(target, 1)).rejects.toMatchObject({
       code: 'ACCESS.GRANT.VERSION_CONFLICT',
@@ -68,10 +70,21 @@ describe('J168 r2 AC2 reinstatement checks the rules in force (FR-019)', () => {
   });
 
   it('J168 r2 AC2 a grant that is not revoked is still answered as a version conflict', async () => {
-    const target = schoolGrant({ version: 2 });
+    const target = schoolGrant({ version: 2, ...apart });
     const data = database({ platform: [RULE], held: [tenantGrant(), target] });
     await expect(services(data).reinstate(target)).rejects.toMatchObject({
       code: 'ACCESS.GRANT.VERSION_CONFLICT',
     });
+  });
+
+  it('J168 r2 AC2 a conflicting stale request is refused and writes nothing', async () => {
+    const target = schoolGrant(revoked);
+    const data = database({ platform: [RULE], held: [tenantGrant(), target] });
+    await expect(services(data).reinstate(target, 1)).rejects.toMatchObject(
+      CONFLICT,
+    );
+    expect(target).toMatchObject(revoked);
+    expect(data.events).toEqual([]);
+    expect(data.db.access_grants.updateMany).not.toHaveBeenCalled();
   });
 });

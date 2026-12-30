@@ -58,8 +58,9 @@ export class OperationDecisionDraftDto {
   @MaxLength(120)
   account_ref!: string;
 
-  @ApiProperty({ enum: ['SANDBOX', 'LIVE'] })
-  @IsIn(['SANDBOX', 'LIVE'])
+  /** PROVISIONAL: LIVE is refused until the holder of these acts is ruled. */
+  @ApiProperty({ enum: ['SANDBOX'] })
+  @IsIn(['SANDBOX'])
   environment!: string;
 
   @ApiProperty({ example: 'KE' })

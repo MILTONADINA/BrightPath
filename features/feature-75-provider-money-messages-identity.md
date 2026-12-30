@@ -524,4 +524,4 @@ Detected by the signals above; contained by profile gating, per-operation flags 
 
 ## PROVISIONAL 2026-12-29: operation decision lifecycle (J196)
 
-- **FR-033** (PROVISIONAL): A holder of `finance.governance.provider.draft` with second factor MAY draft a money operation decision for a granted school; a different holder of `finance.governance.provider.publish` publishes it; a publisher MAY revoke it once; a change is a new decision. Lists hold 100 at most. Messaging and identity decisions have no writer yet.
+- **FR-033** (PROVISIONAL): A holder of `finance.governance.provider.draft` with second factor MAY draft a money operation decision for a granted school; a different holder of `finance.governance.provider.publish` publishes it; a publisher MAY revoke it once; a change is a new decision. Lists hold 100 at most. This route drafts `SANDBOX` decisions only: no source names who may admit a `LIVE` money operation, so `LIVE` is refused until ruled. Messaging and identity decisions have no writer yet.

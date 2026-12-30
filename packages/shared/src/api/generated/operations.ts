@@ -3725,6 +3725,26 @@ export const API_OPERATIONS = {
     path: '/api/v1/control/manifests/{id}/transitions',
     tags: ['Release Control'],
   },
+  CohortSectionLinkController_draft: {
+    method: 'POST',
+    path: '/api/v1/enrolment/schools/{organizationId}/cohort-section-links',
+    tags: ['Enrolment'],
+  },
+  CohortSectionLinkController_list: {
+    method: 'GET',
+    path: '/api/v1/enrolment/schools/{organizationId}/cohort-section-links',
+    tags: ['Enrolment'],
+  },
+  CohortSectionLinkController_publish: {
+    method: 'POST',
+    path: '/api/v1/enrolment/schools/{organizationId}/cohort-section-links/{linkId}/publication',
+    tags: ['Enrolment'],
+  },
+  CohortSectionLinkController_sectionOptions: {
+    method: 'GET',
+    path: '/api/v1/enrolment/schools/{organizationId}/cohort-section-links/section-options',
+    tags: ['Enrolment'],
+  },
   CommDispatchAcceptController_accept: {
     method: 'POST',
     path: '/api/v1/communication/dispatches',
@@ -5160,6 +5180,11 @@ export const API_OPERATIONS = {
     path: '/api/v1/enrollments/{id}/exit/corrections',
     tags: ['Enrollments'],
   },
+  EnrolmentMembershipListController_list: {
+    method: 'GET',
+    path: '/api/v1/enrolment-memberships',
+    tags: ['Enrolment'],
+  },
   EnrolmentPolicyController_draft: {
     method: 'POST',
     path: '/api/v1/enrolment-prerequisite-policies',
@@ -5168,6 +5193,11 @@ export const API_OPERATIONS = {
   EnrolmentPolicyController_publish: {
     method: 'POST',
     path: '/api/v1/enrolment-prerequisite-policies/{id}/publish',
+    tags: ['Enrolment'],
+  },
+  EnrolmentPolicyController_published: {
+    method: 'GET',
+    path: '/api/v1/enrolment-prerequisite-policies/published',
     tags: ['Enrolment'],
   },
   EnrolmentPrerequisiteController_authorize: {
@@ -8189,6 +8219,11 @@ export const API_OPERATIONS = {
     method: 'GET',
     path: '/api/v1/enrollments/batches/options',
     tags: ['Enrollments'],
+  },
+  LearnerBatchListController_list: {
+    method: 'GET',
+    path: '/api/v1/enrollments/batches',
+    tags: ['Learner batches'],
   },
   LearnerBatchSupersedeController_supersede: {
     method: 'POST',
@@ -15315,6 +15350,21 @@ export const API_OPERATIONS = {
     method: 'GET',
     path: '/api/v1/transport/fuel-logs',
     tags: ['Transport'],
+  },
+  TransportHandoverAuthoritiesController_issue: {
+    method: 'POST',
+    path: '/api/v1/transport/handover-authorities',
+    tags: ['Transport handover authorities'],
+  },
+  TransportHandoverAuthoritiesController_list: {
+    method: 'GET',
+    path: '/api/v1/transport/handover-authorities',
+    tags: ['Transport handover authorities'],
+  },
+  TransportHandoverAuthoritiesController_revoke: {
+    method: 'POST',
+    path: '/api/v1/transport/handover-authorities/{id}/revocation',
+    tags: ['Transport handover authorities'],
   },
   TransportOfficerStatsController_officerStats: {
     method: 'GET',

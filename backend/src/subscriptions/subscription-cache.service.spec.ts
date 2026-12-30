@@ -138,7 +138,8 @@ describe('SubscriptionCacheService', () => {
       tenant_id: TENANT,
       status: 'cancelled',
       cancel_at_period_end: true,
-      current_period_end: new Date(dto.effective_at),
+      // PBR-4: the paid-until date never moves back on cancellation.
+      current_period_end: new Date('2027-02-28T00:00:00Z'),
     });
     expect((f.state.sub.current_period_end as Date).getTime()).toBeGreaterThan(
       NOW.getTime(),

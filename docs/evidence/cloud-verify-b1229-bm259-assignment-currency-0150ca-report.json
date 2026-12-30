@@ -1,0 +1,48 @@
+{
+  "verdict": "FIX",
+  "head": "0150cac94b37cb34a76608b99a39029d90cd7d16",
+  "base_compared": "origin/dev 598cb9de0c (the merge base; dev has not moved past it)",
+  "criteria": [
+    "Repaired verdict: the repair brief names only BM-259 (ended, future-dated, superseded); git grep found no separate verdict file, so judged against those three.",
+    "Ended: HOLDS. participation-assignment.helper.ts:51 (timetable window) and :62 (class_subjects.effective_to).",
+    "Future-dated: HOLDS for timetables (participation-assignment.helper.ts:50). class_subjects has no start date and homeroom columns have no dates.",
+    "Superseded: PARTIAL. Inactive timetable (helper.ts:49) and inactive homeroom section (:32) are excluded; a deactivated section still counts through class_subjects and timetable_entries (finding M1).",
+    "No current assignment refused: HOLDS for assignments product routes write. Boundaries match teacher/teacher-effective-assignment.helper.ts (both ends inclusive, tenant-local day). One latent case is follow-up 1.",
+    "Caller 1, analytics-capability-student.helper.ts:52: reached bound only from recognition-audience.controller.ts:108 (assignmentBound when the school-wide read is not held). recognition.controller.ts:73 passes no assignmentBound, so it returns before the helper. Report claim HOLDS.",
+    "Caller 2, participation-contest-prisma.store.ts:116 (canRaiseFor): the learner's own contest returns first; the learner and value reads are school scoped. Report claim HOLDS.",
+    "Caller 3, participation-indicator-prisma.store.ts:47: the section's school leaf is checked first (:38-45); no is_active check there (see M1). Report claim HOLDS apart from M1.",
+    "No capability bound: HOLDS. The diff is 6 files (helper, 3 specs, feature spec, report); no module or guard. analytics.module.ts:193 still binds DenyAllAnalyticsCapabilityGrantSource, so every affected route refuses on this head.",
+    "Tenant and school boundary, permission strength against dev: HOLDS. The helper diff only adds predicates (plus a tenant-keyed timezone read); tenant_id stays on every assignment query and on the nested timetable filter.",
+    "Admitting case over the real route with access_grants only: NOT MET and not possible on this head (deny-all grant source). No role label was seeded in its place. The repair report lists it under not_done.",
+    "Builder default 1 (class_subjects has no start date): SAFE. The only writer (timetable/timetable-teacher-assignment.helper.ts:62) takes effect at once; no weaker than dev.",
+    "Builder default 2 (class and homeroom columns carry no dates, section is_active only): SAFE against dev, strictly narrower. A still-active section of a past academic year counts (follow-up 3, owner question).",
+    "Report claim, red before the code: CONFIRMED. The currency spec against dev's helper gives 6 failed, 2 passed; the 2 are inclusion and cross-tenant.",
+    "Report claim, green: currency 8/8; fr-011-capability-grants 10/10; feature-63-requirement-proofs-shared 3/3; src/analytics 144 suites and 1276 tests; repo-contract analytics 9/9; separation-of-duty census 6/6; backend tsc exit 0.",
+    "Report claim, ratchets: [36] 0 orphans (7440 backend, 673 Flutter), [43] 0/0/0 unapplied, [44] both scripts PASS; unbounded-queries PASS (8608 files); god-files PASS (8345 files).",
+    "Report claim, changed_assertions: CONFIRMED fixture-only (tenants.findUnique added to two fakes).",
+    "Report claim, rule_deviation: CONFIRMED. e510ab4fe5 and 8b9f76bb1b carry a Co-Authored-By line.",
+    "Spec text: features/feature-63 FR-011 matches the code, marked PROVISIONAL; INV clause id still needed."
+  ],
+  "findings": [
+    {
+      "id": "M1",
+      "severity": "MEDIUM",
+      "title": "A deleted (deactivated) class section still counts for its subject and timetable teachers",
+      "detail": "Deleting a class only sets class_sections.is_active and classes.is_active to false (classes/class-soft-delete.helper.ts:18-22, also used by the offline delete path); class_subjects rows, timetable entries and enrolments survive. participation-assignment.helper.ts:41-64 does not read the section's is_active on those two branches, and participation-indicator-prisma.store.ts:38-45 does not either. Such a teacher passes all three callers for that section's enrolled learners, and the class indicator read also writes indicator values. A probe with the homeroom query matching nothing returned true for each of the two branches alone, and neither query references class_sections. The same person as homeroom teacher of that section is refused.",
+      "scope": "Latent (all routes refuse under the deny-all grant source). Not weaker than dev. The canonical loader has the same gap, and the repair report discloses following it (design_choices 3).",
+      "fix": "Require an active section for every branch (class_sections: { is: { is_active: true } } on the timetable_entries and class_subjects queries), add one test per branch, and drop the homeroom-only wording in FR-011."
+    }
+  ],
+  "follow_ups": [
+    "1. timetable/timetable-teacher-assignment.helper.ts:62-75 upsert changes teacher_id but never clears effective_to, so a reassigned teacher would inherit a past end date and be refused. Latent: no product code writes class_subjects.effective_to, which also means a subject assignment cannot be ended through the product.",
+    "2. loadEffectiveTeachingAssignments (teacher/teacher-effective-assignment.helper.ts) also ignores section is_active on the subject and timetable paths; it serves live teacher authorization and needs its own piece.",
+    "3. Academic-year or term end is not read: an active section or open-ended active timetable of a past year still counts.",
+    "4. staff.employment_status and termination_date are not read, and staff offboarding does not touch class_subjects or timetable_entries; confirm a terminated teacher loses access through grants."
+  ],
+  "not_done": [
+    "No route-level or grant-only admitting case: waits for a bound grant source and staff admission on dev.",
+    "src/analytics on dev not re-run (the report's 143 suites and 1268 tests); the head counts differ from it by exactly the new spec (1 suite, 8 tests).",
+    "eslint claim not re-run.",
+    "No MCP tool or connector called; no product file changed (a temporary untracked copy of dev's helper and the currency spec was run and removed)."
+  ]
+}

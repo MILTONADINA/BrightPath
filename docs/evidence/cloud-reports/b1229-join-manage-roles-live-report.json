@@ -1,0 +1,69 @@
+{
+  "verdict": "PARTIAL",
+  "brief": "lead-b1229-join-manage-roles-live-985e74a304.md",
+  "ledger": "BM-218",
+  "head": "0a9138a2678c7eb866402cc5dbd95713df8a0ae9",
+  "dev_merged": "484bfc1aa3ff4b98b35623a1fa281af749569ac3",
+  "why_partial": "Every check on the head passes. The branch also holds a hand edit in product code that this brief does not allow, pushed by another writer while this join ran. This session did not make it and did not judge it beyond its own spec test.",
+  "open_item": {
+    "commit": "ae197719142cc0197abbf7a571073e17646089c0",
+    "file": "apps/portal/src/components/admin/EditUserRoleDialog.tsx:290",
+    "change": "The Save button is also disabled while the save outcome is unconfirmed (outcome.unconfirmed). Neither parent of that merge commit has this condition. The same commit adds a test for it.",
+    "decision_needed": "Keep it (and have it verified) or take it out in a new commit."
+  },
+  "conflicts": [
+    {
+      "kind": "textual",
+      "file": "apps/portal/src/tests/components/admin/EditUserRoleDialog.test.tsx",
+      "resolution": "The assertion expects both the shown_roles field (branch) and the { ownOutcomeNotice: true } option (dev). No product file conflicted."
+    },
+    {
+      "kind": "semantic",
+      "file": "apps/portal/src/tests/components/admin/EditUserRoleDialog.test.tsx",
+      "test": "keeps sending the roles first shown after a box is changed",
+      "old_assertion": "toHaveBeenCalledWith('/user-roles/user1/account', expect.objectContaining({ roles, shown_roles }))",
+      "new_assertion": "toHaveBeenCalledWith('/user-roles/user1/account', expect.objectContaining({ roles, shown_roles }), { ownOutcomeNotice: true })",
+      "red": "After the textual resolution only: line 289, Tests 1 failed | 21 passed (22).",
+      "green": "Tests 22 passed (22)",
+      "commit": "cc79a9b56b2e70d27631c1ab9571f07b4c2652dd"
+    },
+    {
+      "kind": "concurrent_push",
+      "detail": "origin/fix/manage-roles-edit-user-20261229 moved from 985e74a304 to 3e65f813b4 (two merges of dev, the same two assertions resolved the same way, no contract regeneration, no report). Merged plainly and cleanly into this work; nothing was forced or rewritten."
+    }
+  ],
+  "commits": [
+    "8bee34364dfb24bca8cebb261d8dfbc50aead921 merge of dev 484bfc1aa3",
+    "cc79a9b56b2e70d27631c1ab9571f07b4c2652dd second assertion expects the request option",
+    "9ce758ea11ac02060fb0fb3b34f2f0c81c6ae196 regenerated backend/openapi.json and packages/dart-sdk update_user_account_dto.dart",
+    "0a9138a2678c7eb866402cc5dbd95713df8a0ae9 merge of the remote branch head 3e65f813b4"
+  ],
+  "checks": {
+    "portal_spec_EditUserRoleDialog": "Tests 23 passed (23)",
+    "backend_spec_user-roles-edit-user.http": "Tests: 7 passed, 7 total",
+    "backend_spec_user-roles.controller": "Tests: 6 passed, 6 total",
+    "backend_spec_role-grant-boundaries.SEC-117.SEC-118.http": "Tests: 9 passed, 9 total",
+    "portal_typecheck": "portal typecheck: 0 errors (baseline 0, syntax-class 0) ... PASS",
+    "backend_tsc": "exit 0, no diagnostics",
+    "dart_sdk_changed_file": "Scratch copy of packages/dart-sdk at 9ce758ea11, part file built, dart analyze on update_user_account_dto.dart: No issues found!",
+    "openapi_freshness": "PASS: backend/openapi.json exactly matches a fresh deterministic export",
+    "detector_self_tests": [
+      "PASS: semgrep target-root derivation selftest (12 cases)",
+      "PASS: flutter money-scale selftest (10 cases)",
+      "PASS: 32 selftest cases",
+      "check-masterpiece-lifecycle.test.mjs: # tests 34, # pass 34, # fail 0",
+      "PASS: masterpiece lifecycle contract brightpath-masterpiece-lifecycle-v2 sha256=88a1ea72f1726b305cba07ff84e76aa312b987ab938259973d55a384ef62f5f9",
+      "PASS: ratchet-maintenance registry selftest (30 hostile mutation shapes, comment-only baseline root)",
+      "PASS: 31 maintenance/proposal paths are registered and shrink-only"
+    ],
+    "unbounded_queries": "PASS: 8506 backend files, 1749 findMany calls, zero unbounded",
+    "god_files": "PASS: 8326 source files scanned with four per-tree floors"
+  },
+  "generators": "operation catalogue, shared TypeScript projection and mobile Dart SDK ran with no change; only backend/openapi.json and one legacy Dart model changed. Dart 3.14.0 came from the official archive (sha256 matched); rsync was installed with apt. The first two legacy SDK runs ended with no output; a later run completed with no source change.",
+  "not_done": [
+    "dev moved to 608fe21afb during the join; it is not merged, because the brief pins 484bfc1aa3.",
+    "A second run of the two Dart generators (idempotence) was not done; the legacy run takes about 30 minutes.",
+    "Gate sections [36], [43], [44] and the required-check scripts were not run; the brief does not list them.",
+    "No browser run."
+  ]
+}

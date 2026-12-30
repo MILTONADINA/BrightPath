@@ -1,0 +1,80 @@
+{
+  "verdict": "PARTIAL",
+  "base": {
+    "branch": "origin/dev",
+    "head": "598cb9de0c"
+  },
+  "built": [],
+  "already_on_branch": [
+    {
+      "item": "J063",
+      "branch": "origin/feature/j063-comm-capability-projection-20261222",
+      "head": "65c83bb07c",
+      "related_heads": {
+        "origin/feature/cloud-verify-j063-comm-capabilities-20261222": "77e3cfb0d7",
+        "origin/feature/cloud-j063-mount-20261222": "301431d3a5"
+      },
+      "note": "Capability projection (FR-027) with proof lines exists on these branches, not on dev. dev's fetchCommCapabilities (apps/portal/src/lib/api/comm-safety.ts:124-129) is a stub that returns an empty set; the audit note's call at line 127 no longer exists on dev. Not built again here; the join is a later CTO step."
+    },
+    {
+      "item": "J061",
+      "branch": "origin/feature/cloud-screens-analytics-risk-20261222",
+      "head": "dabc46c49b",
+      "note": "Only the cue-review part exists (commit 46f723efd9 on related branches; report commit dfe7d62ff5 says PARTIAL, no admitting binding; 3fc86775f5 says no score screen, cues only). No GET /analytics/risk/scores route exists on any branch."
+    }
+  ],
+  "missing": [
+    {
+      "item": "J059",
+      "route": "GET /api/v1/tvet/accommodations",
+      "state_on_dev": "POST /tvet/accommodations exists (backend/src/tvet/tvet-competency-attempts.controller.ts:124, service TvetCompetencyAccommodationsService). No GET. backend/openapi.json on dev publishes only the post method for this path.",
+      "reason_not_built": "Who may read approved learner accommodations is a permission design choice (brief stop rule). The POST's guards do not settle read admission."
+    },
+    {
+      "item": "J061",
+      "route": "GET /api/v1/analytics/risk/scores",
+      "state_on_dev": "analytics-risk.controller.ts has only the alerts route. apps/portal/src/lib/api/analytics/risk-and-advanced.ts:74-77 says predictive-risk scoring is a documented product deferral and degrades to an empty list.",
+      "reason_not_built": "A scores endpoint needs a scoring source and product logic that does not exist. Not mechanical."
+    },
+    {
+      "item": "J063",
+      "route": "GET /api/v1/communication/capabilities",
+      "state_on_dev": "Not present on dev. The portal call the audit cites is absent on dev (stub at comm-safety.ts:124-129).",
+      "reason_not_built": "Already on branch (see already_on_branch). Not built a second time."
+    },
+    {
+      "item": "J066",
+      "route": "GET /api/v1/hod/department/:id/analytics/mean-scores",
+      "state_on_dev": "No mean-scores route under backend/src/hod or backend/src/grades on dev or on any remote branch (pickaxe over remote history for 'analytics/mean-scores' found none). Portal caller: apps/portal/src/lib/api/hod/analytics.ts:112. Dev has hod analytics routes for coverage, not mean-scores. The grades report projection 'assessment-mean-scores' exists (backend/src/grades/mean-score-report.projection.ts) and is a different operation.",
+      "reason_not_built": "Adding a route versus repointing the portal to an existing projection is a design choice. Not mechanical."
+    }
+  ],
+  "not_buildable": [
+    { "item": "J059", "reason": "Read admission for learner accommodations is a permission design choice; stopped." },
+    { "item": "J061", "reason": "Scores need a scoring source and product logic not present on dev; stopped." },
+    { "item": "J063", "reason": "Already built on branch feature/j063-comm-capability-projection-20261222; no second build." },
+    { "item": "J066", "reason": "Route versus repoint is a design choice; stopped." }
+  ],
+  "questions": [
+    "J059: which role or grant may read GET /tvet/accommodations, and does it reuse the POST's guard chain?",
+    "J061: is there a product definition and a stored source for student risk scores, or is it still deferred?",
+    "J066: add GET /hod/department/:id/analytics/mean-scores, or repoint the portal to the existing grades projection?"
+  ],
+  "owner_questions": [
+    "J063: the join of feature/j063-comm-capability-projection-20261222 onto dev is a CTO join step; the audit note's portal call no longer exists on dev."
+  ],
+  "misses": {
+    "J059": ["point 1 owed (no test written)", "not built: no admitting binding for read"],
+    "J061": ["point 1 owed", "point 2 unmet: no scores source", "point 4 unmet: no stored scores", "point 5 unmet: no entry for a scores screen"],
+    "J063": ["point 1 owed on the branch build", "not built on dev"],
+    "J066": ["point 1 owed", "point 2 unmet: no route", "point 3 not checked: no route to read"]
+  },
+  "checks": {
+    "unbounded-queries": "not run: no code changed on this branch",
+    "god-files": "not run: no code changed on this branch"
+  },
+  "not_done": [
+    "No code built. Items J059, J061, J066 stopped; J063 already on branch.",
+    "Gate and check runs not needed: no code changed."
+  ]
+}

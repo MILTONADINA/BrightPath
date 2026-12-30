@@ -198,6 +198,24 @@ describe('FR-005 support cues by learner (J062)', () => {
     expect(learners(res.body)).toEqual([UNTAUGHT]);
   });
 
+  it('reads no learner, cue or name of another tenant', async () => {
+    const other = { tenant_id: '10000000-0000-4000-8000-000000000002' };
+    const w = asAdministrator(
+      world({
+        students: [student(TAUGHT, 'Asha'), student(UNTAUGHT, 'Brian', other)],
+        support_cues: [
+          cue(1, TAUGHT),
+          cue(2, TAUGHT, other),
+          cue(3, UNTAUGHT),
+        ],
+      }),
+    );
+    const res = await (await over(w)).get(PATH);
+    expect(res.status).toBe(200);
+    expect(learners(res.body)).toEqual([TAUGHT]);
+    expect(res.body.rows[0].cues).toHaveLength(1);
+  });
+
   it.each(refusals(CAPABILITY))('refuses %s', async (_name, arrange) => {
     const w = world();
     arrange(w);

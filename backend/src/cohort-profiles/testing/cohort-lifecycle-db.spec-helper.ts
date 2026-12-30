@@ -14,7 +14,7 @@ import {
  * query makes the pool open a fresh one before the next assertion.
  */
 export async function reconnect(db: ReleaseAuthorityDb): Promise<void> {
-  await db.prisma.$queryRawUnsafe('SELECT 1').catch(() => undefined);
+  await db.prisma.$queryRaw`SELECT 1`.catch(() => undefined);
 }
 
 export function startCohortLifecycleDb(): Promise<ReleaseAuthorityDb> {

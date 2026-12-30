@@ -20885,6 +20885,7 @@ or widen what the holder may do. Each path is under `backend/src/`:
   `auth/platform-operator-authority.helper.ts` (platform role labels, and through it
   `finance/credit-note-apply.helper.ts` and `platform/platform-hod-audit.service.ts`);
   `audit/audit-search-authority.guard.ts`;
+  `platform-pricing/price-list-authority.ts`;
   `domain-persistence/tenant-provisioning-operator.helper.ts`;
   `identity/platform-administrator-invitation.helper.ts`;
 - grant issue, revoke and the ceilings built on them:

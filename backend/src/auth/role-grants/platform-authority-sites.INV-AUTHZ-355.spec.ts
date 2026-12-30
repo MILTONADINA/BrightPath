@@ -219,6 +219,7 @@ const OWN =
 /** [file, calls that reach the one function, direct platform-grant reads]. */
 const SITES: Array<[string, number, number]> = [
   ['platform/platform-operator-grant.guard.ts', 1, 0],
+  ['platform-pricing/price-list-authority.ts', 1, 0],
   ['auth/platform-operator-authority.helper.ts', 1, 0],
   ['finance/credit-note-apply.helper.ts', 1, 0],
   ['platform/platform-hod-audit.service.ts', 1, 0],

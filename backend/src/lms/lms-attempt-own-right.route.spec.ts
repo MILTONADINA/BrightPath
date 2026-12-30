@@ -1,8 +1,8 @@
 /**
  * Feature 65 FR-009 (PROVISIONAL): creating and withdrawing an attempt keep
  * their exact capability, which nothing holds, so both refuse every caller.
- * A ROLE-LABEL case, not admission: the shared helper replaces RolesGuard. The
- * capability guards and services are real.
+ * A ROLE-LABEL case, not admission: the learner holds a STUDENT role row, and
+ * every guard, capability guard and service is real.
  */
 import 'reflect-metadata';
 import { GUARDS_METADATA } from '@nestjs/common/constants';
@@ -19,6 +19,8 @@ import {
   bootLmsRoutes,
   intent,
   lmsWorld,
+  SCHOOL,
+  TENANT,
 } from './lms-named-grant.spec-helper';
 import { LmsSubmissionsController } from './lms-submissions.controller';
 import { OwnActNotImpersonatedGuard } from './request-school-capability.helper';
@@ -53,7 +55,11 @@ describe('LMS attempt create and withdraw stay capability gated (FR-009)', () =>
 
   it('OWNER-GRANT-001 FR-009 AS-AM9: a learner who can submit is refused create and withdraw', async () => {
     const world = lmsWorld();
-    const server = await bootLmsRoutes(world.prisma, { sub: 'u-student' });
+    // The STUDENT role row lets the real role gate admit the learner, so the
+    // capability guard is what refuses.
+    const server = await bootLmsRoutes(world.prisma, { sub: 'u-student' }, [
+      { role: 'STUDENT', tenant_id: TENANT, organization_id: SCHOOL },
+    ]);
     app = server;
     const http = () => request(server.getHttpServer());
     const attempts = world.tables.lms_assignment_attempts.rows;

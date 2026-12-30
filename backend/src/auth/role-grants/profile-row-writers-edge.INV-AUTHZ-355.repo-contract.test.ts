@@ -2,7 +2,7 @@
 // Reason: that no unlisted Edge Function writes a profile row is a fact about
 // the source that no behavioural case can prove; backend jest cannot run Deno.
 // Ledger BM-248; review file
-// merge-receipts/verifier-own-profile-read-66ff927618.json;
+// merge-receipts/verifier-own-profile-read-delta-de62d60135.json;
 // supervisor ruling 2026-12-23, owner confirms before main
 import { readdirSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';

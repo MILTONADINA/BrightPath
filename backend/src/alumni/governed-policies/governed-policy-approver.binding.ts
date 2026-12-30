@@ -1,6 +1,8 @@
 import { APPROVER_FAMILIES } from '../../approver-grants/approver-families';
 import type { NamedApproverService } from '../../approver-grants/named-approver.service';
 import { holdsCapability } from '../../auth/role-grants/school-capability-holding.helper';
+import { DomainException } from '../../common/errors/domain.exception';
+import { ErrorCode } from '../../common/errors/error-codes';
 import { isReleaseRestrictedRuntime } from '../../common/guards/release-admission.guard';
 import type { PrismaService } from '../../prisma/prisma.service';
 import {
@@ -63,7 +65,15 @@ export function alumniPolicyPorts(
       userId,
       new Date(),
       prisma,
-    );
+    ).catch((error: unknown) => {
+      // No factor can be passed here, so a grant that needs one is not held.
+      if (
+        error instanceof DomainException &&
+        error.code === ErrorCode.SECURITY_STEP_UP_REQUIRED
+      )
+        return false;
+      throw error;
+    });
 
   return {
     ...REFUSED_ALUMNI_POLICY_PORTS,

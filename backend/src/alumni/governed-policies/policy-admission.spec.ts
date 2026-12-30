@@ -1,6 +1,7 @@
 /** Feature 45 DP-1..DP-3 and feature 47 CO-1..CO-3: the policy port binding. */
 import * as holding from '../../auth/role-grants/school-capability-holding.helper';
-import type { PrismaService } from '../../prisma/prisma.service';
+import { DomainException } from '../../common/errors/domain.exception';
+import { ErrorCode } from '../../common/errors/error-codes';
 import { alumniPolicyPorts } from './governed-policy-approver.binding';
 import { policyActorFrom } from './governed-policy-http.helper';
 
@@ -29,7 +30,7 @@ function ports(
   };
   return {
     named,
-    bound: alumniPolicyPorts(named, prisma as never as PrismaService, env),
+    bound: alumniPolicyPorts(named, prisma as never, env),
   };
 }
 
@@ -82,6 +83,19 @@ describe.each(FAMILIES)('%s', (family, capability) => {
       bound.actingOrganizationId(TENANT, PERSON, family),
     ).resolves.toBe(SIBLING);
     named.isNamedApprover.mockResolvedValue(true);
+    await expect(
+      bound.actingOrganizationId(TENANT, PERSON, family),
+    ).resolves.toBeNull();
+  });
+
+  it('treats a grant that needs a second factor as not held', async () => {
+    jest
+      .spyOn(holding, 'holdsCapability')
+      .mockRejectedValue(
+        new DomainException(ErrorCode.SECURITY_STEP_UP_REQUIRED, 'step up'),
+      );
+    const { bound } = ports();
+    await expect(bound.canPreparePolicy(actor, family)).resolves.toBe(false);
     await expect(
       bound.actingOrganizationId(TENANT, PERSON, family),
     ).resolves.toBeNull();

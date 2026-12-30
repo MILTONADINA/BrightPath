@@ -132,6 +132,7 @@ import { ItSupportModule } from './it-support/it-support.module';
 import { LogsModule } from './logs/logs.module';
 import { ConsentsModule } from './consents/consents.module';
 import { SyncModule } from './sync/sync.module';
+import { SubscriptionPolicyModule } from './subscriptions/policies/subscription-policy.module';
 import { EntitlementsModule } from './entitlements/entitlements.module';
 import { TenancyLifecycleModule } from './tenancy-lifecycle/tenancy-lifecycle.module';
 import { AuthorityGenerationGuard } from './tenancy-lifecycle/authority-generation.guard';
@@ -359,6 +360,7 @@ import { WaveA2WiringModule } from './wiring/wave-a2.wiring.module';
     LogsModule,
     ConsentsModule,
     SyncModule,
+    SubscriptionPolicyModule,
     EntitlementsModule,
     TenancyLifecycleModule,
     PlatformTenantLifecycleModule,

@@ -30357,3 +30357,34 @@ model alumni_governed_policy_receipts {
   @@unique([id, tenant_id, organization_id, stream], map: "alumni_policy_receipt_scope")
   @@schema("public")
 }
+
+model subscription_policy_drafts {
+  id                  String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id           String?   @db.Uuid
+  intent_id           String    @unique(map: "subscription_policy_drafts_intent_key") @db.Uuid
+  payload             Json
+  drafted_by          String    @db.Uuid
+  published_policy_id String?   @db.Uuid
+  published_by        String?   @db.Uuid
+  published_at        DateTime? @db.Timestamptz(6)
+  created_at          DateTime  @default(now()) @db.Timestamptz(6)
+
+  @@schema("public")
+}
+
+model provider_operation_decision_drafts {
+  id              String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String    @db.Uuid
+  organization_id String    @db.Uuid
+  intent_id       String    @db.Uuid
+  payload         Json
+  drafted_by      String    @db.Uuid
+  decision_id     String?   @db.Uuid
+  published_by    String?   @db.Uuid
+  published_at    DateTime? @db.Timestamptz(6)
+  created_at      DateTime  @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, intent_id], map: "provider_operation_decision_drafts_intent_key")
+  @@index([tenant_id, organization_id, id], map: "idx_provider_operation_decision_drafts_scope")
+  @@schema("public")
+}

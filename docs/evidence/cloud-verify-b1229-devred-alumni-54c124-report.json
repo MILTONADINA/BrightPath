@@ -1,0 +1,42 @@
+{
+  "verdict": "FIX",
+  "head": "54c12427ca82471af229cbebc6584824c518fd69",
+  "scope_of_fix": "Report text only. The test-fixture change is correct and needs no edit.",
+  "criteria": [
+    "Repaired verdict / brief (alumni spec red 2 of 8 on dev): closed; backend/src/common/graph-alumni-outcomes-international-acceptance.spec.ts:234-252, run on head: Tests 8 passed, 8 total.",
+    "Claim, stated cause is aa5a5b237a: FALSE; see finding M1.",
+    "Claim, mechanism (reader finds no region columns, publishedRegions refuses): holds; evidence-stored-shape.ts:99 returns regions null without region_codes, evidence-published.ts:17 refuses it.",
+    "Claim, reached dev through PR #1056 (566b752c78) and PR #1071 (484bfc1aa3): holds for the true cause commit 2e572ac862, which is an ancestor of both.",
+    "Claim, d9c833ad4a is not the cause: holds; its hunks in this spec change client doubles and their call sites only.",
+    "Claim, not the calendar: holds; spec NOW is the current time and LATER is NOW + 30 days (backend/src/common/graph-alumni-outcomes-international-acceptance.spec.ts, constants NOW and LATER).",
+    "Claim, fixture uses the production writer: holds; spec:243 calls frozenValues (evidence-stored-shape.ts:47), the writer used at evidence-steps.ts:183.",
+    "Claim, no product code, assertion or spec row changed: holds; git diff 9552fc3fe6..54c12427ca lists only the spec (fixture and one import) and the repair report.",
+    "Claim, hides no product fault: holds; publish writes the typed columns (evidence-steps.ts:183) and the read takes the same columns (evidence-steps.ts:273, evidence-stored-shape.ts:81-108).",
+    "Claim, src/common folder: reproduced on head: Test Suites 3 failed, 689 passed, 692 total; Tests 3 failed, 10227 passed, 10230 total; the same three files (fr-020, openapi-projected-response, SEC-F18). Their red on origin/dev was not re-run; the diff touches none of them.",
+    "Claim, both required checks pass: holds; unbounded-queries PASS (8520 backend files, zero unbounded), god-files PASS (8329 source files).",
+    "Claim, backend tsc exit 0: the project excludes *.spec.ts, so it does not cover the changed file. Checked separately with a temporary config naming the spec (removed afterwards): exit 0.",
+    "Tenant and school boundary: unchanged against the repair base; no product file differs.",
+    "Permission and sign-in checks: unchanged against the repair base; no product file differs.",
+    "Admitting case over the real route with access_grants only: not applicable; the diff has no route, guard or holder."
+  ],
+  "findings": [
+    {
+      "id": "M1",
+      "severity": "MEDIUM",
+      "title": "The repair report names the wrong commit as the cause of both reds: 2e572ac862, not aa5a5b237a",
+      "file": "docs/evidence/cloud-reports/b1229-devred-bm239-alumni-outcomes-report.json (spec_map[0].cause, spec_map[1].cause)",
+      "evidence": "At aa5a5b237a publish still wrote the projection JSON column (storedProjection) and publishedData returned it unchanged for GEOGRAPHY, so the old fixture's projection.regions was still read. region_codes and region_counts first appear in 2e572ac862 (2026-12-23 14:04 CST, 'no id, state or queried value stays in the wave c1 JSON'), which removed the projection column and did not update this spec. Established from git history; old trees were not run.",
+      "fix": "In both cause strings replace aa5a5b237a with 2e572ac862 (or record the correction from this report)."
+    }
+  ],
+  "follow_ups": [
+    "LOW: the geography fixture passes only regions, so the row has no level or filter_key; publish writes both and the CHECK in supabase/migrations/20261229200200_alumni_governed_evidence_lifecycle.sql requires all four on an AVAILABLE geography row. The fixture is therefore less than the stored shape its comment names (spec:238).",
+    "LOW, predates the repair: the suppression assertions of 0728 and 0733 would also hold for a version with empty region arrays (projectGeography withholds a zero total the same way), so they do not prove the counts are read.",
+    "LOW: METRIC_VALUES publication fixtures in this spec carry no typed columns; harmless while the metric reader takes numbers from alumni_metric_values.",
+    "origin/dev is now 0359a2d4a9; from 9552fc3fe6 it changes neither this spec nor backend/src/alumni-outcomes (schema.prisma only gains lines)."
+  ],
+  "not_done": [
+    "The three red src/common files were not re-run on origin/dev.",
+    "The trees before and after 2e572ac862 were not run; M1 rests on the code at those commits."
+  ]
+}

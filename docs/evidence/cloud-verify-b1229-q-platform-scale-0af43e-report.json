@@ -1,0 +1,72 @@
+{
+  "verdict": "FIX",
+  "head": "0af43ed947",
+  "base": "git diff origin/dev...HEAD; two merge bases, git used 78531b332b; origin/dev was b067e4d1d7 at review",
+  "answers": {
+    "1": "No act or read without a stored grant, or outside the tenant or school, found in the code read. Grant door scopes a request to the schools that hold the capability (backend/src/auth/role-grants/school-grant-door.helper.ts:75). The quiet-hours controller does not refuse impersonation itself, but every path reaches the named-approver adapter, which does (backend/src/approver-grants/named-approver.service.ts:72) and takes the tenant from the request. Event feedback grant operations stay refused by the admitted port (backend/src/alumni/governed-policies/governed-policy-approver.binding.ts:81). The evidence routes J177 to J179 keep their existing activation guard.",
+    "2": "No path found that loses, doubles or silently changes money, or handles it as a number. Allocation still requires an ACTIVE fund (backend/src/common/graph-alumni-onboarding-events-contribution-policy-helper.ts:276), so a DRAFT fund takes nothing. Cost-owner amounts are decimal text of minor units (backend/src/alumni/governed-policies/cost-approval.dto.ts).",
+    "3": "No skipped second person or state check found. Fund approval excludes the author and requires DRAFT plus the expected version (backend/src/finance/restricted-funds.service.ts:97). Fund close needs no second person, as features/feature-48 (J175) states, and requires DRAFT or ACTIVE (:108). Merchant-binding approval refuses the maker (backend/src/organization/organization-merchant-bindings-transitions.helper.ts:136) and checks state and digest.",
+    "4": "No secret or stand-in seen. The two new named-grant route specs override only SupabaseGuard. No product check was weakened in the code read. Three tests that pass on the base fail on this head (findings F1 to F3)."
+  },
+  "findings": [
+    {
+      "id": "F1",
+      "severity": "MEDIUM",
+      "title": "A spec still imports the removed INSTITUTION_AUTHORITY_GRANTS and fails on this head (passes 1/1 on the base). It is not in the builder's join steps; spec files are excluded from the type check. Replace the assertion with the stored-grant equivalent; do not delete it.",
+      "file": "backend/src/organization/organization-institutions-row-021.spec.ts:59"
+    },
+    {
+      "id": "F2",
+      "severity": "MEDIUM",
+      "title": "Required release-catalogue folder is red: the pinned operation id map lacks the 24 new ids.",
+      "file": "backend/src/release-catalogue/release-catalogue-fr-007.spec.ts:423"
+    },
+    {
+      "id": "F3",
+      "severity": "MEDIUM",
+      "title": "Required admission census is red: the committed matrix (docs/security/inventories/production-mode-admission-census.json and .md) has no rows for the new operations. If the CTO treats this generated inventory as a join step, it is not listed as one in the builder report.",
+      "file": "backend/src/release-authority/production-mode-admission-census.spec.ts:1150"
+    },
+    {
+      "id": "F4",
+      "severity": "LOW",
+      "title": "Two identical fund drafts sent at once: the loser hits the unique index and the conflict is not mapped to a replay answer. No double write.",
+      "file": "backend/src/finance/restricted-funds.service.ts:50"
+    },
+    {
+      "id": "F5",
+      "severity": "LOW",
+      "title": "Fund routes admit nobody today: both fund capabilities need a second factor and the grant source passes none (failed closed; spec AO-4).",
+      "file": "backend/src/finance/restricted-funds.service.ts:19"
+    },
+    {
+      "id": "F6",
+      "severity": "LOW",
+      "title": "The organization spec fixture's grantRole seeds a user_roles row beside the named grants; role-label cases built on it are not named as such. The grant-only admitting case exists in organization-authority-named-grants.route.spec.ts.",
+      "file": "backend/src/organization/organization-authority.spec-fixture.ts:255"
+    },
+    {
+      "id": "F7",
+      "severity": "LOW",
+      "title": "The 8 new tertiary grant doors have no route test (builder declares this). Read statically only.",
+      "file": "backend/src/university/tertiary-section-allocation.controller.ts"
+    }
+  ],
+  "runs": {
+    "operation_ids": "24 new release catalogue operation ids, all with at least three segments",
+    "release_catalogue_and_census_head": "Test Suites: 2 failed, 47 passed, 49 total; Tests: 2 failed, 568 passed, 570 total",
+    "release_catalogue_and_census_base_78531b332b": "Test Suites: 49 passed, 49 total; Tests: 570 passed, 570 total",
+    "release_list_repo_contract_head": "Tests: 65 passed, 65 total (separate config: jest.repo-contract.config.js)",
+    "release_list_repo_contract_base": "Tests: 41 passed, 41 total",
+    "branch_tests_named_grants_doors_organization": "Test Suites: 1 failed, 84 passed, 85 total; Tests: 1 failed, 820 passed, 821 total (the failure is F1)",
+    "graph_acceptance_and_row_021": "Tests: 1 failed, 19 passed, 20 total (the failure is F1)"
+  },
+  "not_done": [
+    "Portal files and portal tests: not read or run.",
+    "openapi.json does not publish the new routes (builder join step); not checked further.",
+    "Builder declares 4 failures in a grants run and 6 in a university and validation run (route and DTO censuses among them), with no base run; not reproduced here.",
+    "Tertiary services behind the new doors: scope lines searched, not read in full. Alumni feature 48 doors: resolveStaffActor read, the per-route services not.",
+    "Edited organization specs: run, their changed assertions not compared one by one.",
+    "operation-catalogue.json and the migration restore note, RLS and persistence gates: not checked."
+  ]
+}

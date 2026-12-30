@@ -39,6 +39,7 @@ import {
   capabilityOwnersForRoute,
   isUniversalAuthenticatedRoute,
 } from '@/hooks/useCapabilities/capability-route-policy';
+import type { NavItem } from '@/hooks/useRoleNavigation';
 import { buildNavigationItems } from '@/hooks/useRoleNavigation/useRoleNavigation';
 import { ADMISSIONS_PATHS } from '@/pages/admissions/components/ApplicationNav.helpers';
 import { admissionsRoutes, ADMISSIONS_ROUTE_ROOT } from '@/routes/admissions.routes';
@@ -50,6 +51,9 @@ import { NAV_OPERATION_BINDINGS } from './navOperationBindings';
 const NOW = 10_000;
 const isAdmissions = (href: string) =>
   href === ADMISSIONS_ROUTE_ROOT || href.startsWith(`${ADMISSIONS_ROUTE_ROOT}/`);
+
+const hrefsOf = (items: readonly NavItem[]): string[] =>
+  items.flatMap((item) => [item.href, ...hrefsOf(item.children ?? [])]);
 
 /** Every admissions screen, as mounted and as the screens themselves address it. */
 const PATHS = [
@@ -75,7 +79,7 @@ const SOURCES = import.meta.glob<string>(
 
 describe('feature 04 BP-RELEASE-AC-001 FR-017 admissions navigation is absent', () => {
   it('feature 04 BP-RELEASE-AC-001 FR-017: no role menu or bound-screen entry offers an admissions screen, even with every route allowed', () => {
-    const offered = buildNavigationItems(() => true).map((item) => item.href);
+    const offered = hrefsOf(buildNavigationItems(() => true));
     expect(offered).toContain('/students');
     expect(offered.filter(isAdmissions)).toEqual([]);
   });
@@ -83,12 +87,16 @@ describe('feature 04 BP-RELEASE-AC-001 FR-017 admissions navigation is absent', 
   it('feature 04 BP-RELEASE-AC-001 FR-017: the command palette offers no admissions command', () => {
     render(<CommandMenu />);
     fireEvent.keyDown(document, { key: 'k', ctrlKey: true });
-    const commands = within(screen.getByRole('dialog')).getAllByRole('button');
-    for (const command of commands) {
-      fireEvent.click(command);
+    // Choosing a command closes the palette, so each one is looked up again after it reopens.
+    const offered = () => within(screen.getByRole('dialog')).getAllByRole('button');
+    const count = offered().length;
+    for (let index = 0; index < count; index += 1) {
+      fireEvent.click(offered()[index]);
       fireEvent.keyDown(document, { key: 'k', ctrlKey: true });
     }
     const targets = navigate.mock.calls.map(([path]) => String(path));
+    expect(count).toBeGreaterThan(1);
+    expect(targets).toHaveLength(count);
     expect(targets).toContain('/students');
     expect(targets.filter(isAdmissions)).toEqual([]);
   });

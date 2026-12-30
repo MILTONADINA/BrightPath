@@ -97,7 +97,7 @@ isolation, coverage floors and two Jest workers; this is not a replacement
 receipt or a weaker suite. It is the cheapest existing correct producer, not
 a second implementation of backend verification.
 
-Workflow guards installs Semgrep 1.172.0 into its job-local venv and exports
+Workflow guards installs Semgrep 1.190.0 into its job-local venv and exports
 that bin directory before the proof step: the custody store proofs spawn it
 as well as the later ratchet regression.
 

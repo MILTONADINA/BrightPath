@@ -415,10 +415,7 @@ describe('FR-072 staff membership of a school', () => {
       'a staff role at a sibling school',
       [staffGrant({ organization_id: 'school-2' })],
     ],
-    [
-      'a staff role in another tenant',
-      [staffGrant({ tenant_id: 'tenant-b' })],
-    ],
+    ['a staff role in another tenant', [staffGrant({ tenant_id: 'tenant-b' })]],
     ['an ended staff role', [staffGrant({ effective_to: NOW })]],
     ['a staff role not yet started', [staffGrant({ effective_from: at(1) })]],
     ['a superseded staff role', [staffGrant({ status: 'SUPERSEDED' })]],
@@ -444,15 +441,12 @@ describe('FR-072 the shipped catalogue', () => {
     typeof import('./school-capability.catalogue')
   >('./school-capability.catalogue');
 
-  it.each([
-    UNLISTED,
-    'constructor',
-    '__proto__',
-    'toString',
-    'hasOwnProperty',
-  ])('does not list %s', (id) => {
-    expect(shipped.isSchoolCapability(id)).toBe(false);
-  });
+  it.each([UNLISTED, 'constructor', '__proto__', 'toString', 'hasOwnProperty'])(
+    'does not list %s',
+    (id) => {
+      expect(shipped.isSchoolCapability(id)).toBe(false);
+    },
+  );
 });
 
 describe('FR-072 the list forms of the reader', () => {
@@ -525,7 +519,9 @@ describe('FR-072 the list forms of the reader', () => {
 
   it('AS-SC5 demands step-up only when no school holds without it, naming none', async () => {
     const needs = { grants: [grant({ mfa_condition: 'REQUIRED' })] };
-    const error = await schools(store(needs)).catch((caught: unknown) => caught);
+    const error = await schools(store(needs)).catch(
+      (caught: unknown) => caught,
+    );
     expect(error).toMatchObject(STEP_UP);
     expect(JSON.stringify(error)).not.toContain(SCHOOL);
     await expect(
@@ -604,7 +600,9 @@ describe('FR-072 the list forms of the reader', () => {
       grant({ id: `g-${index}` }),
     );
     await expect(at1(store({ grants }))).resolves.toEqual([]);
-    expect(warned).toHaveBeenCalledWith('school_capability_list_over_bound_total');
+    expect(warned).toHaveBeenCalledWith(
+      'school_capability_list_over_bound_total',
+    );
   });
 });
 

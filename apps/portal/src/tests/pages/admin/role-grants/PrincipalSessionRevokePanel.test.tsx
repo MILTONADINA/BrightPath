@@ -7,8 +7,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { PrincipalSessionRevokePanel } from './PrincipalSessionRevokePanel';
-import { revokedCount, sessionRevokeAdmitted } from './session-revoke-api';
+import { PrincipalSessionRevokePanel } from '@/pages/admin/role-grants/PrincipalSessionRevokePanel';
+import { revokedCount, sessionRevokeAdmitted } from '@/pages/admin/role-grants/session-revoke-api';
 import { emittable } from '@/tests/support/capability-stand-in';
 
 const mocks = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn() }));

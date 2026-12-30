@@ -26,7 +26,7 @@
       "Live Resend account, key, verified sender and a recorded delivery (owner)."
     ],
     "join_steps": [
-      "Against dev 111eac2725 a trial merge conflicts in CohortVersionsPage.tsx (dev's join 8a changed it) and backend/operation-catalogue.json (regenerate). release-list-cites-registered-rows and feature-31 auto-merge.",
+      "Against dev 111eac2725 a trial merge conflicts in four files: CohortVersionsPage.tsx (dev's join 8a changed it), backend/operation-catalogue.json (regenerate), release-list-cites-registered-rows.repo-contract.test.ts (append the rows) and features/feature-31-record-boundaries.md.",
       "From the pickers branch, still owed: census pins, the production-mode admission census, wire-contract inventory, portal release-call inventory, Dart SDK (see its report). Its G5.5 and admission census reds remain until then."
     ]
   },
@@ -39,9 +39,13 @@
     "portal_typecheck": "0 errors (baseline 0) PASS",
     "picker_test": "BP-GRADE-DRAFT-001.assessment-picker.test.tsx: Tests 5 passed (5). The new paging has no test of its own.",
     "operation_catalogue": "--check: count=3398",
-    "openapi": "scripts/check-openapi-freshness.mjs as written fails to build with two TS2304 'jest' errors: backend/src/auth/role-grants/guardian-routes.census.ts (on the base and on dev 111eac2725, not touched here) imports a spec helper. A scratch copy of the script excluding only that file: PASS. 'pnpm --filter backend build' was not run; it may hit the same error.",
+    "openapi": "scripts/check-openapi-freshness.mjs was run unmodified on the merged branch only: the build fails with two TS2304 'jest' errors, because backend/src/auth/role-grants/guardian-routes.census.ts imports a spec helper. That import is untouched here and is also on dev 111eac2725, but the script was not run on a clean base. A scratch copy of the script excluding only that file: PASS. 'pnpm --filter backend build' was not run; it may hit the same error.",
     "unbounded_queries": "PASS: 8764 backend files, 1815 findMany calls, zero unbounded",
     "god_files": "PASS: 8373 source files scanned with four per-tree floors",
     "not_run": "No other tests, gate sections or suites (brief). The merged pickers tests were not rerun."
-  }
+  },
+  "deviations": [
+    "Some commands chained several steps or used a loop.",
+    "The openapi check passed only with a scratch copy of the script (outside the repository) that excludes one file."
+  ]
 }

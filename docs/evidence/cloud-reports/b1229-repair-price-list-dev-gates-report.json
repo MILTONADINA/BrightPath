@@ -326,5 +326,96 @@
    "The verdict was interim; findings from its remaining gate runs were not available."
   ],
   "guard_refusal": "One command was refused: \"[guard-dangerous-bash] Refusing: git checkout/restore overwrites uncommitted work — needs a human\" (it would have moved a scratch worktree of dev to the newer head). Not retried."
+ },
+ "round4": {
+  "verdict": "PARTIAL",
+  "brief": "lead-b1229-repair-price-list-final-3953ab (ledger BM-228)",
+  "start": "3953ab3f45",
+  "code_head": "e19d4a3996 (only this report follows it)",
+  "compared_with": "origin/dev 9552fc3fe6 in a detached worktree, not merged; git merge-tree of the head with it reports no conflict",
+  "commits": [
+   "b4d650a2ba docs(pricing): feature 36 records the six routes uncatalogued and unmounted",
+   "e19d4a3996 fix(release): drop the six pricing catalogue rows"
+  ],
+  "spec_map": [
+   {
+    "criterion": "the six catalogue rows are out and every list they touched is back to its earlier value",
+    "clause": "features/feature-36-tenancy-lifecycle.md, PROVISIONAL item 4 (rewritten first)",
+    "test": "the seven suites the verdict listed",
+    "red": "Test Suites: 7 failed, 7 total; Tests: 221 failed, 70 passed, 291 total",
+    "green": "Test Suites: 7 passed, 7 total; Tests: 291 passed, 291 total",
+    "code": "backend/src/release-catalogue/release-catalogue.entries.ts and the generated PROFILE-R2-PER-ID-TRACEABILITY.md: git diff from merge base bf93e069ff is empty for both"
+   }
+  ],
+  "writers": "Only the per-id receipt was regenerated (profile-r2-per-id-traceability.mjs --write). This branch had moved no census pin and no G3.4 count, so none was rewritten. The catalogue now has 205 entries, which is the G3.4 pin (read, not run).",
+  "changed_assertions": [],
+  "test_runs": {
+   "jest src/common src/release-authority src/release-catalogue src/platform-pricing src/auth/role-grants src/ux-journeys": "head: 4 suites failed, 897 passed; 5 tests failed, 13966 passed. The same 4 suites run on dev fail the same 5 test names.",
+   "repo-contract (all)": "head: 1 suite failed, 117 passed; 1 test failed, 793 passed. The same suite on dev fails the same test.",
+   "PGlite price list proofs": "lifecycle 12/12, persistence 26/26, repair 31/31, typed-columns 12/12",
+   "node tests under scripts/ that read the catalogue, plus the RLS lint and wire contract tests": "head and dev have the same failing test names (listed in reds)",
+   "backend tsc --noEmit": "exit 0"
+  },
+  "reds": [
+   {
+    "what": "common/SEC-F18.run-anchored-pattern (1 test), common/fr-020-no-direct-secret-env (1), common/graph-alumni-outcomes-international-acceptance (2), common/validation/openapi-projected-response (1)",
+    "owner": "dev (same on dev; the earlier verdict attributes the openapi spec to the price list work already on dev)"
+   },
+   {
+    "what": "release-authority/boot-baseline-v2.repo-contract, 1 test (owner show)",
+    "owner": "dev"
+   },
+   {
+    "what": "check-release-catalogue: the six unmapped pricing routes; check-release-catalogue-unmapped.test 8 and 9",
+    "owner": "dev; open under BM-228 and BM-244, not closed here"
+   },
+   {
+    "what": "release-artifact-http-census test 5 and release-artifact-http-revocation test 4 (run on built dist)",
+    "owner": "dev (same on dev)"
+   },
+   {
+    "what": "check-migration-rls: dynamic EXECUTE in 20261223231700; check-migration-rls.test 47",
+    "owner": "dev (merged migration)"
+   },
+   {
+    "what": "[73] check-migration-review: four SCOPE_INVALID lines in 20261223231700 (dev has six)",
+    "owner": "dev (merged migration)"
+   },
+   {
+    "what": "check-wire-contract-roundtrip: inventoryFloor 485 below 486; unmapped platform_school_offers.amount_minor",
+    "owner": "price list; the same two lines on dev. The brief lists this repair as staying, but the head does not turn the check green. Not closed: it needs a baseline change, which the rules forbid."
+   }
+  ],
+  "final_checks": {
+   "[72]": "554 findings; 554 recorded debt, exit 0",
+   "check-migration-rls": "exit 1: 20261223231700_platform_pricing.sql dynamic or non-literal EXECUTE",
+   "restore notes": "PASS: 293 notes, 0 problems",
+   "release catalogue": "entries=205 failures=6 unmapped_new=6",
+   "wire contract": "exit 1: the two lines above",
+   "operation catalogue": "matches the built artifact, count=3361",
+   "review declarations --check": "295 files, 0 differ",
+   "[36]": "selftest PASS (45 shapes); run 0 orphans",
+   "[43]": "selftest PASS (29 cases); run PASS",
+   "[44]": "selftests PASS (32 shapes, 34 cases); runs PASS",
+   "per-id receipt --check": "CHECK OK",
+   "unbounded-queries": "PASS: 8512 backend files, 1749 findMany calls, zero unbounded",
+   "god-files": "PASS: 8326 source files scanned with four per-tree floors"
+  },
+  "join_notes": [
+   "dev has since changed the price list authority (0baa367d3d, 6f8d074686, INV-AUTHZ-355). The merge is textually clean; the merged tree was not tested.",
+   "Four merged migrations still differ from dev by generator-written comment lines (verdict MEDIUM, condition A): not changed, needs a ruling.",
+   "merge-receipts/verifier-price-list-platform-tables.json is still not in the head.",
+   "The migration keeps its provisional number 20261229210000."
+  ],
+  "not_done": [
+   "The six pricing routes stay unmapped (BM-228, BM-244).",
+   "The wire contract, RLS lint and [73] reds above.",
+   "Docker checks (G3.4, canonical backend verification).",
+   "Backend jest folders outside those listed.",
+   "The grant-only admitting case: the module is not mounted; waits for staff admission on dev."
+  ],
+  "owner_questions": [
+   "Class of the six pricing tables: GLOBAL_REFERENCE in the allowlist, PLATFORM_CATALOGUE in the migration header. Default kept."
+  ]
  }
 }

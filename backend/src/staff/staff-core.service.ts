@@ -50,13 +50,14 @@ export class StaffCoreService {
     tenantId?: string,
     operationId = '',
     authorizingRoles?: readonly string[],
+    grantedSchool?: string,
   ) {
     assertStaffHireDatePresent(createStaffDto);
     // School scope + role ceiling from the issuing route's own @Roles rows
     // (SEC-F5-REV), before any invitation needs compensation.
     const context = await provisioning.resolveAuthorizedStaffProvisioning(
       this.prisma,
-      { creatorId, tenantId, dto: createStaffDto, authorizingRoles },
+      { creatorId, tenantId, dto: createStaffDto, authorizingRoles, grantedSchool }, // prettier-ignore
     );
     tenantId = context.tenantId;
 
@@ -80,7 +81,7 @@ export class StaffCoreService {
     });
     if (begun.status === 'completed') {
       const existing = await this.prisma.staff.findFirst({
-        where: { tenant_id: tenantId, user_id: begun.accountId },
+        where: { tenant_id: tenantId, organization_id: context.organizationId, user_id: begun.accountId }, // prettier-ignore
       });
       if (existing) return existing;
       throw new ConflictException('Completed staff provisioning is incomplete');

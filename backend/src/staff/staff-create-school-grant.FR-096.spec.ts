@@ -244,7 +244,7 @@ describe('FR-096 POST /staff on a school grant', () => {
   const create = (over: Row = {}) =>
     request(app.getHttpServer())
       .post('/staff')
-      .set('Idempotency-Key', 'hire-grace-1')
+      .set('Idempotency-Key', 'e0000000-0000-4000-8000-000000000001')
       .send({
         fullName: 'Grace Teacher',
         email: 'grace@school.example',
@@ -267,9 +267,7 @@ describe('FR-096 POST /staff on a school grant', () => {
   });
 
   describe('with a profile admitting employment_terms (test seam, not current wiring)', () => {
-    beforeAll(() =>
-      bindStaffV1ProfileSource(() => EMPLOYMENT_TERMS_PROFILE),
-    );
+    beforeAll(() => bindStaffV1ProfileSource(() => EMPLOYMENT_TERMS_PROFILE));
     afterAll(() => bindStaffV1ProfileSource(null));
 
     const hire = (over: Row = {}) =>

@@ -236,6 +236,13 @@ export const ApiStaffExitOkContract = () =>
     }),
   );
 
+/** FR-096: the trailing create arguments, present only on a grant admission. */
+export function staffGrantArguments(req: {
+  schoolGrantSchool?: string;
+}): [authorizingRoles?: undefined, grantedSchool?: string] {
+  return req.schoolGrantSchool ? [undefined, req.schoolGrantSchool] : [];
+}
+
 /** Wrap any create outcome with the explicit no-access statement (US-17.2). */
 export function withNoAccessGranted<T extends object>(
   created: T,

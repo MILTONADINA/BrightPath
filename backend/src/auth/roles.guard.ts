@@ -82,6 +82,8 @@ export interface RoleScopedRequest extends AuthenticatedRequest {
   authorizedRoleRows?: ActorRoleRow[];
   /** The schools the route-authorizing rows grant authority in. */
   organizationScope?: ActorOrganizationScope;
+  /** FR-095/096: set only when a school grant, not a role label, admitted. */
+  schoolGrantSchool?: string;
   /**
    * Feature 21 FR-021 (P3 matrix P-02): what admitted a purpose-bound finance
    * read (`guardian`, `payer` or the learner's own `self` record). Absent on

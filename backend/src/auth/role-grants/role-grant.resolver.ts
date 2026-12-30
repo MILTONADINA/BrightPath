@@ -232,7 +232,7 @@ export async function platformOperatorAuthorityRead(
   const none = { rows: [], complete: true };
   if (!input.principalId) return none;
   const profile = await client.profiles.findUnique({
-    where: { id: input.principalId },
+    where: { id: input.principalId, tenant_id: null },
     select: { tenant_id: true },
   });
   if (!profile || profile.tenant_id !== null) return none;

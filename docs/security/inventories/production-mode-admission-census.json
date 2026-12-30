@@ -1,11 +1,11 @@
 {
   "schema": "brightpath.production-mode-admission-census.v1",
   "runtime": "production",
-  "catalogue_entries": 242,
-  "request_count": 474,
+  "catalogue_entries": 251,
+  "request_count": 492,
   "summary": {
-    "ADMITTED/OK": 207,
-    "REFUSED/EXECUTION_IDENTITY_UNRESOLVED": 207,
+    "ADMITTED/OK": 216,
+    "REFUSED/EXECUTION_IDENTITY_UNRESOLVED": 216,
     "REFUSED/RELEASE.OPERATION.DISABLED": 46,
     "REFUSED/NOT_ENABLED": 14
   },

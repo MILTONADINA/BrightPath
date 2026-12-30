@@ -51,8 +51,11 @@
     "unbounded_queries": "PASS: 8822 backend files, 1845 findMany calls, zero unbounded",
     "god_files": "PASS: 8405 source files scanned with four per-tree floors",
     "persistence_contract": "exit 1, the same 15 NEW findings on untouched dev (platform pricing tables); this branch adds no table",
-    "migration_rls": "exit 1, the same 6 unclassified-no-tenant-id violations on untouched dev",
-    "release_catalogue_and_admission_census": "Tests: 2 failed, 609 passed, 611 total; same on untouched dev (FR-007 one per binding; rows 15-22 contiguous block)"
+    "migration_rls": "exit 1, 6 violations on the branch and the same 6 on untouched dev",
+    "release_catalogue_and_admission_census": "Tests: 2 failed, 609 passed, 611 total; same on untouched dev (FR-007 one per binding; rows 15-22 contiguous block)",
+    "repo_contract_suite": "head: Test Suites: 8 failed, 164 passed, 172 total; Tests: 39 failed, 1326 passed, 1365 total. The 8 red files were rerun on detached origin/dev: 7 suites failed, 38 tests failed, 180 passed of 218. The one difference, staff-grant-admission.app FR-003 'refuses once the staff grant has ended' (Expected 403, Received 429), fails the same way when run alone on dev (1 failed, 7 passed), so no red is from this branch.",
+    "touched_folder": "backend/src/platform-payments: 15 passed of 15; the folder does not exist on dev.",
+    "gate_selftests": "the four --selftest runs for sections 36, 43 and 44 exit 0"
   },
   "commits": [
     "1fbf3f89a4 test(platform-payments): make the P8-72 census true of dev",

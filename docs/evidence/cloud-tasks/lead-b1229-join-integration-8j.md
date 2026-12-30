@@ -11,12 +11,13 @@ Merge these pieces, in this order, ONE merge commit per piece:
 - manage roles rows: `5d9561da16`
 
 RULES (SIMPLE AND FAST):
+0. FIRST merge `origin/dev` (1fafd7060c or later: staff admission is on it) into the new branch.
 1. Per piece: `git merge`; the generators and pin writers (never by hand); tsc; commit; push. NOTHING ELSE runs: no tests, sections or checks.
 2. Lists and the prisma schema keep both sides' entries; a product line changed on both sides is kept together when both effects fit; list each as
    file:line. No guard, predicate or test is dropped. No conflict marker staged.
 3. A piece that conflicts in product code for more than about 15 minutes, or whose rules contradict another's, or needs more than conflicts,
    generated files and join-made type errors: LEAVE IT OUT with one line why and go on. That fix is a repair and waits.
-4. This lane carries no new migration; if one turns up, leave that piece out and say so.
+4. KEEP the migrations' present names (bytes unchanged); in READY say how many the lane adds and in which order: the CTO renumbers them at merge.
 5. The moment the branch holds two or three pieces (or your list ends), stop and report; do not wait for anything.
 The repository is public: no secret or personal data; never read .env or settings files.
 Report `docs/evidence/cloud-reports/b1229-join-integration-8j-report.json`: `verdict` (DONE or PARTIAL), `head`, `in`, `out` (reason), `hand_lines`.

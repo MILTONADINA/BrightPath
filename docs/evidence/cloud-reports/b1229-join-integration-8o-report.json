@@ -1,11 +1,19 @@
 {
   "verdict": "DONE",
   "head": "14cfe1c5363ea0979158cddf3f8b7949987c7228",
-  "head_note": "last code commit; the commit holding this report follows it",
+  "head_note": "last join code commit; later commits refresh the canonical census matrix and this report. The branch tip is the head to fetch.",
   "base": "origin/dev 1fafd7060c (feature/q-integration-7-20261229 was deleted from origin; its head 714f011b3f is in dev). dev had moved to 351a4297db by the end and was not merged.",
   "in": [
-    { "piece": "locale variant route J049/J050", "sha": "a39435ba26", "merge_commit": "e05543838d" },
-    { "piece": "grade first publication J053/J054", "sha": "d2b25a4eda", "merge_commit": "03b52d0dc0" }
+    {
+      "piece": "locale variant route J049/J050",
+      "sha": "a39435ba26",
+      "merge_commit": "e05543838d"
+    },
+    {
+      "piece": "grade first publication J053/J054",
+      "sha": "d2b25a4eda",
+      "merge_commit": "03b52d0dc0"
+    }
   ],
   "out": [],
   "hand_lines": [],
@@ -20,10 +28,13 @@
     "node scripts/census-pins.mjs --write, naming each moved pin",
     "jest src/release-authority/production-mode-admission-census.spec.ts --updateSnapshot (grade piece; adds publication.grade.awaiting.read, two requests)",
     "bash packages/dart-sdk/tool/regenerate_contract_apis.sh --write (Dart 3.14.0, one commit after both merges)",
-    "bash scripts/mobile-dart-sdk.sh --write (no change)"
+    "bash scripts/mobile-dart-sdk.sh --write (no change)",
+    "the same matrix writer with PRODUCTION_CENSUS_OUTPUT on docs/security/inventories (canonical copy), then node scripts/vendor-backend-jest-inputs.mjs --write (PASS: 24 inputs; the vendored copy did not change)"
   ],
   "census_pins": {
-    "locale": { "compiledBindings": "3292 to 3296" },
+    "locale": {
+      "compiledBindings": "3292 to 3296"
+    },
     "grade": {
       "compiledBindings": "3296 to 3297",
       "typedCatalogueBindings": "223 to 224",
@@ -36,8 +47,17 @@
     "portal_typecheck": "0 errors (baseline 0) PASS, after the grade piece",
     "not_run": "no tests, gate sections or checks, as the brief orders; the matrix writer above is a jest run (3 passed)"
   },
-  "migrations": { "count": 0, "order": [] },
-  "commits": ["e05543838d", "03b52d0dc0", "14cfe1c536", "the commit holding this report"],
+  "migrations": {
+    "count": 0,
+    "order": []
+  },
+  "commits": [
+    "e05543838d",
+    "03b52d0dc0",
+    "14cfe1c536",
+    "8ab1c48dcb (first report)",
+    "the commit holding this text"
+  ],
   "owner_must_add": [
     "Register BP-SCHEMA-VARIANT-PUBLISH-001 and BP-GRADE-PUBLICATION-LIST-001."
   ],
@@ -45,5 +65,12 @@
     "Locale: the four platform variant routes have no release catalogue rows, PENDING_REGISTRATION rows or census rows (hand-authored join steps in the piece report, not generator output). Expect the release catalogue check to report them as unmapped.",
     "Grade: the verifier report file is not yet named in the PENDING_REGISTRATION comment.",
     "The reds the two piece reports list as pre-existing were not rechecked."
+  ],
+  "matrix_review": "publication.grade.awaiting.read: BFF_SESSION ADMITTED, BEARER REFUSED, the same shape as access.named_approver.read and progression.policy.version.read",
+  "deviations": [
+    "The Dart SDK is a third, non-merge commit, so merge commits e05543838d and 03b52d0dc0 each carry a stale Dart SDK.",
+    "Dart 3.14.0 was downloaded and rsync installed in the container to run the SDK generators.",
+    "The canonical census matrix under docs/security was refreshed after the grade merge commit, not inside it.",
+    "backend/openapi.json came from swagger:export; the freshness check itself was not run."
   ]
 }

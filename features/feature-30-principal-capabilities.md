@@ -188,6 +188,16 @@ PROVISIONAL (roadmap item 43, 2026-12-29; safest default on each open point; the
 - **AS-SC8**: Over the real route a person with `access_grants` rows only (no `user_roles` row) is admitted by a live named grant at the school.
 - **AS-SC9**: The same request is refused for a sibling school, after revocation, with no named grant, and, for a second-factor capability, without an elevated session.
 
+### Class section creation on a school grant (FR-095)
+
+PROVISIONAL: build default under brief b1229 (2026-12-29); the owner confirms before main.
+
+- **FR-095 (class create admission)**: Where the role gate would refuse `POST /classes`, a live school_administrator grant holding `BP-ACADEMIC-COHORT-001` at the active leaf school named by `organization_id` MUST admit, and the request school scope MUST be exactly that school. No role label row is needed. Membership alone (a teacher or finance grant), a grant at another school, an ended, scheduled or revoked grant, an impersonated session and a missing or malformed school MUST be refused as before. The role-label path MUST be unchanged, and no other route admits by this declaration.
+
+- **AS-CC1**: A person with no role label and a live administrator grant at school A creates a class at A; its default section is one the learner batch options of A offer.
+- **AS-CC2**: Each of these is refused and writes nothing: a teacher grant at A; no grant; an ended, scheduled or revoked grant; school B; an unknown school; no school; an impersonated session.
+- **AS-CC3**: The label path keeps its answers (`classes.controller.spec.ts`, `roles.guard.spec.ts`): a label administrator creates, a label teacher is refused.
+
 ### Global acceptance applicability (BP-GLOBAL-AC-013, generated from the register)
 
 Every owned row carries the per-row cells of `docs/product/PRODUCT_REQUIREMENT_REGISTER.csv` columns `BP_GLOBAL_AC_001..013`. Under BP-GLOBAL-AC-013 and PRODUCT_SPEC section 6 an `APPLIES` cell is discharged by this spec's FRs, Gherkin scenarios and Definition of Done (security/isolation in Data Ownership & Isolation and Security, Privacy & Offline; accessibility in UX Content; offline in Security, Privacy & Offline; operations in Observability & Operations; release in Release Status), and a `PENDING` cell is an open owner/reviewer disposition that blocks approval and activation of the row; it is never read as satisfied.

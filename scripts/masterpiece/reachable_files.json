@@ -6349,6 +6349,7 @@
 "backend/src/auth/role-grants/school-capability.catalogue.ts",
 "backend/src/auth/role-grants/school-capability.guard.ts",
 "backend/src/auth/role-grants/school-grant-door.helper.ts",
+"backend/src/auth/role-grants/school-grant-route.ts",
 "backend/src/auth/role-grants/session-elevation-owner-step-up.ts",
 "backend/src/auth/role-grants/staff-grant-route.ts",
 "backend/src/auth/role-grants/staff-route-schools.ts",

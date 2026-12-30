@@ -1,0 +1,36 @@
+{
+  "verdict": "ACCEPT",
+  "head": "8f43238f8b",
+  "diff": "git diff origin/dev...HEAD (merge base 598cb9de0c)",
+  "answers": {
+    "1": "No. The three routes declare no role, so only the stored school grant admits, with a second factor: backend/src/transport/transport-handover-authorities.controller.ts:55,60,72,88; backend/src/auth/roles.guard.ts:131-161. The capability is in no role bundle (backend/src/auth/role-grants/school-capability.catalogue.ts:427). Tenant and held-school predicates: backend/src/transport/transport-handover-authorities.service.ts:46-64,114-126,146-150.",
+    "2": "Not applicable. The diff reads, writes and computes no money.",
+    "3": "No. FR-015 (features/feature-38-transport.md:100) asks for no second person. Revoke checks the stored state and updates only an unrevoked row, in a serializable transaction: backend/src/transport/transport-handover-authorities.service.ts:119-127,181. The database trigger admits revocation only: supabase/migrations/20261023000100_transport_evidence_history_and_guards.sql (bpa_transport_guard_authority_update).",
+    "4": "No secret found and no check weakened. Test doubles are confined to test files. The census pins rise with the three new routes (backend/src/common/guards/release-operation-disabled.census.G5.5.pins.json; backend/src/common/tenancy/G3.3.catalogue-scope-census.pins.json); the new decider kind requires RolesGuard, the grant door and no declared role (backend/src/common/tenancy/G3.3.catalogue-scope-census.spec-helper.ts:117-123)."
+  },
+  "findings": [
+    {
+      "severity": "LOW",
+      "title": "Some date forms the DTO accepts parse to an invalid date, which the window check does not refuse; expected to fail later at the database client as a server error instead of 400 (parse confirmed, server response not run)",
+      "file": "backend/src/transport/transport-handover-authorities.helper.ts:20-33; backend/src/transport/dto/transport-handover-authorities.dto.ts:37,41"
+    },
+    {
+      "severity": "LOW",
+      "title": "Re-issuing after revocation with the same valid_from meets the grant unique constraint and is answered as a concurrent change to retry (by inspection)",
+      "file": "backend/src/transport/transport-handover-authorities.service.ts:185; supabase/migrations/20261023000100_transport_evidence_history_and_guards.sql:166"
+    },
+    {
+      "severity": "LOW",
+      "title": "A replayed intent_id with a different verification_ref or reason returns the first record instead of an intent conflict (by inspection)",
+      "file": "backend/src/transport/transport-handover-authorities.helper.ts:36-43"
+    }
+  ],
+  "notes": [
+    "For the owner, not a defect against FR-015 (PROVISIONAL): the spec sets no separation between issuing an authority and recording a release under it.",
+    "Branch test files run on the head: 5 suites passed, 289 tests passed (transport-handover-authorities.http.spec.ts, G3.3.first-half-operations.spec.ts, G3.3.catalogue-scope-census specs, release-catalogue-fr-007.spec.ts, release-list-cites-registered-rows.repo-contract.test.ts)."
+  ],
+  "not_done": [
+    "Generated backend/openapi.json was not read; backend/operation-catalogue.json was read for the three new entries and its header only.",
+    "No freshness, type check, lint, gate section, whole-folder or real-database run; no base comparison run."
+  ]
+}

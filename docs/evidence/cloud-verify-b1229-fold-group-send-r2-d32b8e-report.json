@@ -1,0 +1,38 @@
+{
+  "verdict": "ACCEPT",
+  "head": "d32b8e3f9775faa8540b9a2e9d22e99126d0cf8f",
+  "brief": "docs/evidence/cloud-tasks/lead-b1229-reverify-fold-group-send-d32b8e.md",
+  "earlier_verdict": "feature/cloud-verify-b1229-fold-group-send-d32b8e: FIX, on the same head",
+  "dev_compared": "f6c29506a5. git merge-tree reports no conflict. Nothing was merged.",
+  "summary": "The one finding of the earlier FIX is the missing admitting case, which the CTO ruling holds until staff admission is on dev. Nothing else open was found. The accepted piece finishes no roadmap item: no real wiring admits a sender.",
+  "criteria": [
+    "Head is the one the earlier verdict judged. Its findings on the two repaired MEDIUMs were not re-derived; the spec and folder tests were rerun.",
+    "Seeded role-label case named as one: HOLDS. The 'FR-029 refused send through POST /messages' cases are ROLE-LABEL cases, not admission: the sender carries a seeded user_roles label 'admin' (which selects the matrix row that sets the daily limit) and the capability grant port is faked with isGranted true. No test title or spec line calls them an admitting case; the comment above serve() says no real wiring admits a sender, and the repair report names both the faked port and the seeded label (six_points 2 and 4).",
+    "No caller admitted who was refused on dev: HOLDS. messages.module.ts still binds the deny-all grant source; no guard, catalogue, profile or flag is touched by the branch. assertCanSend has one product caller, which now claims the daily slot inside the insert transaction; an over-limit send throws there and is rolled back (429 case passed). Delivery only narrows (pushOnlyTo).",
+    "No route that answered on dev now refuses a caller it should serve: HOLDS by reading and the tests. The one new refusal is the 409 for a member who joined after the send check. The covered read (messages-participant-read.helper.ts) and the uncovered statement (conversation-send-membership-audience.helper.ts) use the same tenant, conversation and left_at predicates and exclude the same sender, so without a concurrent change it cannot repeat. The added recipient read applies no ceiling the policy did not already apply on dev. POST /messages and POST /conversations/:id/messages reach the same service and the same global IdempotencyInterceptor; neither declares an API replay policy, so the key release applies to both.",
+    "Raw statement: '<> ALL(${array}::uuid[])' binds in the same way as the '= ANY(${array}::uuid[])' statements already used across backend/src. Read, not executed against PostgreSQL.",
+    "Tests on head: jest src/messages src/communication src/record-boundaries/messages: 267 suites, 3030 tests passed. sec-log-response-redaction repo-contract: 4 passed. All green, so no base run was made.",
+    "Backend tsc --noEmit --incremental false: no output.",
+    "unbounded-queries: 'PASS: 8419 backend files, 1743 findMany calls, zero unbounded'. god-files: 'PASS: 8306 source files scanned with four per-tree floors'.",
+    "Six points for the refused-send behaviour: 1 holds for POST /messages; 2 does not hold (faked grant port); 3 not applicable (no screen); 4 does not hold (seeded label and grant); 5 not applicable (no screen); 6 does not hold."
+  ],
+  "findings": [],
+  "follow_ups": [
+    "held: waits for staff admission on dev. No admitting case over the real route on stored grants: the route test fakes the grant port and seeds a role label, and messages.module.ts binds deny-all. Needs a grant-backed source for communication.message.send bound to the shared reader, then the route case with access_grants only and no user_roles row.",
+    "dev now holds a school-grant door in backend/src/auth/roles.guard.ts (not on this head). These send routes are @SkipRoles; whoever builds the grant-only case should build it on the joined head.",
+    "For the grant source piece (already so on dev): comm-send-permission.guard.ts admits a sender with no user_roles rows with no daily limit, so a grant-only holder never reaches the slot claim.",
+    "LOW: a member removed and re-added between the covered read and the policy's own read is delivered to unchecked.",
+    "LOW: the recipient read now runs before the capability is asked, so under deny-all a refused participant's send still reads the audience.",
+    "LOW: STATE.CONFLICT has no error registry row, so the 'Try again' 409 goes out as not retryable. The builder report records that the Flutter offline queue marks a plain 409 as conflicted for user review, so a queued send hit by this refusal waits for the user instead of resending itself.",
+    "A keyed send refused with 429, or for removal or restriction, still marks its key indeterminate (disclosed by the builder).",
+    "By reading only: a limited sender's concurrent sends wait on the rate_limit row inside an interactive transaction; a wait past the transaction timeout would surface as 503.",
+    "Join steps: the reachable manifest for the audience helper and the semgrep ratchet."
+  ],
+  "not_done": [
+    "Grant-only admitting case: waits for staff admission on dev.",
+    "Uncovered-member statement and in-transaction slot claim not run against PostgreSQL.",
+    "POST /conversations/:id/messages not driven over HTTP for this refusal.",
+    "Gate sections [36], [43], [44] not rerun (the earlier verdict records them passing on this same head).",
+    "Red lines before the fix not reproduced. No mutants or probes."
+  ]
+}

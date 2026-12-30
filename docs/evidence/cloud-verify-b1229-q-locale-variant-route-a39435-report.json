@@ -10,7 +10,7 @@
   "findings": [
     {
       "severity": "LOW",
-      "title": "SV-3 names requirement BP-SCHEMA-VARIANT-PUBLISH-001 for these operations, but the code does not carry it: the three locale operation rows still cite BP-ACADEMIC-LEVEL-001, and the release catalogue and PENDING_REGISTRATION rows are deferred to the join. A release-restricted runtime refuses the routes meanwhile. Complete the join step before main.",
+      "title": "SV-3 names requirement BP-SCHEMA-VARIANT-PUBLISH-001 for these operations, but the code does not carry it: the three locale operation rows still cite BP-ACADEMIC-LEVEL-001, and the release catalogue and PENDING_REGISTRATION rows are deferred to the join. A release-restricted runtime refuses the routes meanwhile. Complete the join step before main. Checked: the locale rows' requirement field is read only by the locale admission guard and operationAdmitted, not by a release selector; only the new controller declares the three operations.",
       "file": "backend/src/locale-policy/locale-policy-operations.catalogue.ts:122-143; features/feature-24-locale-policy.md:113"
     },
     {

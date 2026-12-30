@@ -12,7 +12,7 @@
   ],
   "conflicts_left": [],
   "migrations_added": 0,
-  "generators": "operation catalogue, shared TypeScript projection, portal capability ids run; only packages/shared/src/api/generated/operations.ts changed, adding dev's enrolment and research catalogue operations that dev's committed copy did not have; census pins --check PASS; Dart client not regenerated",
+  "generators": "operation catalogue, shared TypeScript projection, portal capability ids run; only packages/shared/src/api/generated/operations.ts changed, adding dev's enrolment and research catalogue operations that dev's committed copy did not have; census pins --check PASS; wire-contract and portal release-call writers run with no diff (the release-call writer reports CURRENT and exits 1 on its findings); Dart client not regenerated",
   "openapi": "backend build and export with placeholder settings left backend/openapi.json unchanged. scripts/check-openapi-freshness.mjs itself fails to build its export (jest globals in backend/src/common/testing/app-module-routes.spec-helper.ts, imported by backend/src/auth/role-grants/guardian-routes.census.ts; neither file is changed by this lane)",
   "type_checks": "backend tsc exit 0 on the joined head; portal typecheck PASS, 0 errors",
   "persistence_bar": "check-domain-persistence-contract exit 1 (15 NEW findings) and check-migration-rls exit 1 (6 new violations), all on platform_* pricing, offer and quote tables that come from origin/dev; this lane adds no migration and no table, so none was changed or registered",

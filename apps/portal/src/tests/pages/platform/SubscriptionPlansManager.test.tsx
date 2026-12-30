@@ -6,7 +6,7 @@ type Plan = {
   name: string;
   description?: string;
   price_monthly?: string;
-  price_annually?: string;
+  price_annually?: string | null;
   is_active?: boolean;
   max_users?: number;
 };
@@ -90,7 +90,7 @@ describe('SubscriptionPlansManager', () => {
     expect(within(basicRow).getByText('50')).toBeInTheDocument();
     expect(within(basicRow).getByText('Active')).toBeInTheDocument();
     expect(within(legacyRow).getByText('-')).toBeInTheDocument();
-    expect(within(legacyRow).getAllByText('$ 0')).toHaveLength(2);
+    expect(within(legacyRow).getAllByText('Not set')).toHaveLength(2);
     expect(within(legacyRow).getByText('∞')).toBeInTheDocument();
     expect(within(legacyRow).getByText('Inactive')).toBeInTheDocument();
   });
@@ -102,5 +102,18 @@ describe('SubscriptionPlansManager', () => {
     expect(within(statCard('Active')).getByText('2')).toBeInTheDocument();
     expect(within(statCard('Inactive')).getByText('1')).toBeInTheDocument();
     expect(screen.getByText('3 subscription plans')).toBeInTheDocument();
+  });
+
+  it('FR-034-AC-2 shows a price-list row as listed: active, no invented annual price or inactive count', () => {
+    // The exact shape GET /finance/subscription-plans returns for a plan with no definition.
+    hook.plans = [{ id: 'plan-listed', name: 'Listed', price_monthly: '10.00', price_annually: null }];
+    render(<SubscriptionPlansManager />);
+    const row = screen.getByText('Listed').closest('tr');
+    if (!row) throw new Error('row missing');
+    expect(within(row).getByText('Not set')).toBeInTheDocument();
+    expect(within(row).queryByText('$ 0')).toBeNull();
+    expect(within(row).getByText('Active')).toBeInTheDocument();
+    expect(within(statCard('Active')).getByText('1')).toBeInTheDocument();
+    expect(screen.queryByText('Inactive')).toBeNull();
   });
 });

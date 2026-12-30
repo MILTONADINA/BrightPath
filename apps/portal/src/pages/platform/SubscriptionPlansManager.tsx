@@ -20,7 +20,10 @@ import Box from "@mui/material/Box";
 import { formatMoneyWithCurrencySymbol } from '@/lib/currency-code-display';
 import { PLAN_CATALOG_CURRENCY } from '@/lib/platform-billing';
 
-interface SubscriptionPlan { id: string; name: string; description?: string; price_monthly?: string; price_annually?: string; is_active?: boolean; max_users?: number }
+interface SubscriptionPlan { id: string; name: string; description?: string; price_monthly?: string; price_annually?: string | null; is_active?: boolean; max_users?: number }
+
+const price = (value: string | null | undefined) =>
+  value == null ? 'Not set' : formatMoneyWithCurrencySymbol(value, PLAN_CATALOG_CURRENCY);
 
 export default function SubscriptionPlansManager() {
   const { data: plans, isLoading, error, } = useSubscriptionPlans();
@@ -42,7 +45,9 @@ export default function SubscriptionPlansManager() {
     );
   }
   const typedPlans = (plans || []) as SubscriptionPlan[];
-  const activePlans = typedPlans.filter(p => p.is_active);
+  // The price list returns only plans that count as active and may send no flag (FR-034).
+  const activePlans = typedPlans.filter(p => p.is_active !== false);
+  const hasActiveFlags = typedPlans.some(p => p.is_active !== undefined);
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
@@ -63,13 +68,15 @@ export default function SubscriptionPlansManager() {
           </CardHeader>
           <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'green.600' }}>{activePlans.length}</Box></CardContent>
         </Card>
-        <Card>
-          <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
-            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Inactive</CardTitle>
-            <StarIcon sx={{ height: 16, width: 16, color: 'text.secondary' }} />
-          </CardHeader>
-          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'gray.600' }}>{typedPlans.length - activePlans.length}</Box></CardContent>
-        </Card>
+        {hasActiveFlags && (
+          <Card>
+            <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+              <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Inactive</CardTitle>
+              <StarIcon sx={{ height: 16, width: 16, color: 'text.secondary' }} />
+            </CardHeader>
+            <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'gray.600' }}>{typedPlans.length - activePlans.length}</Box></CardContent>
+          </Card>
+        )}
       </Box>
 
       <Card>
@@ -83,10 +90,10 @@ export default function SubscriptionPlansManager() {
                   <TableRow key={p.id}>
                     <TableCell sx={{ fontWeight: 500 }}>{p.name}</TableCell>
                     <TableCell sx={{ maxWidth: '200px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{p.description || "-"}</TableCell>
-                    <TableCell sx={{ textAlign: 'right' }}>{formatMoneyWithCurrencySymbol(p.price_monthly ?? '0.00', PLAN_CATALOG_CURRENCY)}</TableCell>
-                    <TableCell sx={{ textAlign: 'right' }}>{formatMoneyWithCurrencySymbol(p.price_annually ?? '0.00', PLAN_CATALOG_CURRENCY)}</TableCell>
+                    <TableCell sx={{ textAlign: 'right' }}>{price(p.price_monthly)}</TableCell>
+                    <TableCell sx={{ textAlign: 'right' }}>{price(p.price_annually)}</TableCell>
                     <TableCell sx={{ textAlign: 'center' }}>{p.max_users || "∞"}</TableCell>
-                    <TableCell sx={{ textAlign: 'center' }}><Badge className={p.is_active ? "bg-green-100 text-green-800" : "bg-gray-100 text-gray-800"}>{p.is_active ? "Active" : "Inactive"}</Badge></TableCell>
+                    <TableCell sx={{ textAlign: 'center' }}><Badge className={p.is_active !== false ? "bg-green-100 text-green-800" : "bg-gray-100 text-gray-800"}>{p.is_active !== false ? "Active" : "Inactive"}</Badge></TableCell>
                     <TableCell sx={{ textAlign: 'center' }}>
                       <Tooltip title="Delete Plan">
                         <IconButton

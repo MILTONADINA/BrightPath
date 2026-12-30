@@ -19,8 +19,8 @@ export interface SubscriptionPlanData {
   description?: string;
   tier: string;
   price_monthly: string;
-  price_annually: string;
-  currency: string;
+  price_annually: string | null;
+  currency: string | null;
   max_students?: number;
   max_staff?: number;
 }

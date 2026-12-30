@@ -1,0 +1,20 @@
+{
+  "verdict": "ACCEPT",
+  "head": "14bfa02472",
+  "criteria": [
+    "Delta is the builder report only: holds. git diff 54c12427ca HEAD lists only docs/evidence/cloud-reports/b1229-devred-bm239-alumni-outcomes-report.json (2 lines changed, spec_map[0].cause and spec_map[1].cause); one commit, 14bfa02472; 54c12427ca is an ancestor of the head.",
+    "Both causes name 2e572ac862: holds. No aa5a5b237a remains in the report.",
+    "2e572ac862 is the cause in git history: holds. Its diff against its parent removes the publication's projection column (schema.prisma, migration 20261223225700), adds region_codes and region_counts, replaces storedProjection with frozenValues (evidence-steps.ts) and reads the typed columns (evidence-stored-shape.ts). The alumni outcomes spec is not among its changed files.",
+    "Reached dev through PR #1056 (566b752c78) and PR #1071 (484bfc1aa3): holds; 2e572ac862 is an ancestor of both.",
+    "Alumni outcomes spec run once on this head: backend/src/common/graph-alumni-outcomes-international-acceptance.spec.ts, Tests: 8 passed, 8 total.",
+    "M1 of the 54c12427ca verdict: closed. The other claims of that verdict carry over, as no product or test file differs.",
+    "Required checks: unbounded-queries PASS: 8520 backend files, 1755 findMany calls, zero unbounded. god-files PASS: 8329 source files scanned with four per-tree floors."
+  ],
+  "findings": [],
+  "not_done": [
+    "The trees before and after 2e572ac862 were not run; the cause rests on the diff and ancestry. The clone is shallow.",
+    "The src/common folder and its three reds named in the earlier report were not re-run; the brief orders the one spec, and the delta touches no code or test folder.",
+    "The six-point bar and the admitting case do not apply: the delta has no route, guard, screen or holder.",
+    "The LOW follow-ups of the 54c12427ca verdict stand unchanged."
+  ]
+}

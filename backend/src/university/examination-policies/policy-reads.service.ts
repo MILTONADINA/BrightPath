@@ -77,6 +77,7 @@ export class ExaminationPolicyReadsService {
     const page = rows.slice(0, limit);
     return {
       pagination: 'LIVE_KEYSET' as const,
+      head_id: head?.id ?? null,
       items: page.map((row) => ({
         id: row.id,
         family: row.family,

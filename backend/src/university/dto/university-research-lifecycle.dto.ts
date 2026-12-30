@@ -235,6 +235,12 @@ export class ResearchPolicyDraftListView {
   @ValidateNested({ each: true })
   @Type(() => ResearchPolicyDraftView)
   items!: ResearchPolicyDraftView[];
+  @ApiProperty({
+    type: String,
+    nullable: true,
+    description: 'Latest publication or withdrawal, in force or not yet.',
+  })
+  head_id!: string | null;
   @ApiProperty({ type: Number, nullable: true })
   next_before_revision!: number | null;
 }

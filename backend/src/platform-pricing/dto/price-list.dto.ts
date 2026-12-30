@@ -8,7 +8,6 @@ import {
   IsDefined,
   IsIn,
   IsInt,
-  IsObject,
   IsOptional,
   IsUUID,
   Matches,
@@ -17,6 +16,7 @@ import {
   ValidateIf,
   ValidateNested,
 } from 'class-validator';
+import { IsCountryRegionMap } from './pricing-map.validator';
 
 export const PRICING_INTENT_PATTERN = /^[A-Za-z0-9._:-]{1,128}$/;
 /** Mirrors platform_pricing_valid_payload: positive minor units as text. */
@@ -110,7 +110,10 @@ export class PriceListDraftDto {
   intent_id!: string;
 
   @ApiPropertyOptional({ type: PriceListRegionsDto })
-  @ValidateIf((dto: PriceListDraftDto) => dto.kind === 'price_list')
+  @ValidateIf(
+    (dto: PriceListDraftDto) =>
+      dto.kind === 'price_list' || dto.prices !== undefined,
+  )
   @IsDefined()
   @ValidateNested()
   @Type(() => PriceListRegionsDto)
@@ -120,13 +123,19 @@ export class PriceListDraftDto {
     type: Object,
     description: 'Country code to KENYA, AFRICA or WORLD',
   })
-  @ValidateIf((dto: PriceListDraftDto) => dto.kind === 'region_map')
+  @ValidateIf(
+    (dto: PriceListDraftDto) =>
+      dto.kind === 'region_map' || dto.countries !== undefined,
+  )
   @IsDefined()
-  @IsObject()
+  @IsCountryRegionMap()
   countries?: Record<string, string>;
 
   @ApiPropertyOptional({ type: PriceListTrialTermsDto })
-  @ValidateIf((dto: PriceListDraftDto) => dto.kind === 'trial_terms')
+  @ValidateIf(
+    (dto: PriceListDraftDto) =>
+      dto.kind === 'trial_terms' || dto.terms !== undefined,
+  )
   @IsDefined()
   @ValidateNested()
   @Type(() => PriceListTrialTermsDto)
@@ -214,6 +223,9 @@ export class PriceListPageDto {
 
   @ApiProperty({ type: String, format: 'uuid', nullable: true })
   next_cursor!: string | null;
+
+  @ApiProperty({ enum: ['LIVE_KEYSET'] })
+  pagination!: 'LIVE_KEYSET';
 }
 
 export class PriceListInForceDto {

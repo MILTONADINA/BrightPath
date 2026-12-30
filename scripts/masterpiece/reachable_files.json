@@ -10486,6 +10486,7 @@
 "backend/src/parents/parents.service.ts",
 "backend/src/platform-pricing/approved-price.reader.ts",
 "backend/src/platform-pricing/dto/price-list.dto.ts",
+"backend/src/platform-pricing/dto/pricing-map.validator.ts",
 "backend/src/platform-pricing/dto/school-offer.dto.ts",
 "backend/src/platform-pricing/platform-pricing.module.ts",
 "backend/src/platform-pricing/platform-pricing.types.ts",

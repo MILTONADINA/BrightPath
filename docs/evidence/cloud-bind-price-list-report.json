@@ -1,0 +1,285 @@
+{
+  "verdict": "PARTIAL",
+  "verdict_line": "The brief's behaviour is built and its own tests pass. PARTIAL: (1) the six routes cannot be admitted even by a signed manifest until the release-authority execution registry names them, and (2) pins, generated projections and inventories that this piece may not edit are red until the join steps run.",
+  "task": "lead-build-wire-price-list (P8-61)",
+  "base": "feature/cloud-price-list-r3-fix2-20261222 @ d9c68165fbc100355b819141520686afc7675b4f",
+  "dev_merged": "9b8518a90048c30c8a0b52059be83e6705215fae",
+  "branch": "feature/cloud-bind-price-list-20261222",
+  "enabled_or_activated": "nothing. Six catalogue rows cite a list C requirement; no profile, manifest, capability, role, flag or seed changed. No pull request, no push to dev or main.",
+  "migrations": "none added by this piece",
+  "spec_map": [
+    {
+      "criterion": "the built application serves the price-list and school-offer routes through the real guard chain",
+      "clause": "FR-031, FR-032, FR-034",
+      "test": "backend/src/platform-pricing/platform-pricing.app.repo-contract.test.ts",
+      "red": "Tests: 7 failed, 7 total (every route 404 before the module was registered)",
+      "green": "Tests: 7 passed, 7 total",
+      "code": "backend/src/app.module.ts (PlatformPricingModule)"
+    },
+    {
+      "criterion": "while unadmitted each route answers the registered release refusal (503 RELEASE_AUTHORITY_UNAVAILABLE in a restricted runtime)",
+      "clause": "ADR-007 release admission",
+      "test": "backend/src/platform-pricing/platform-pricing.app.repo-contract.test.ts; backend/src/release-catalogue/fragments/platform-pricing.entries.spec.ts",
+      "red": "app test: 404 before registration; fragment spec against an empty fragment: 7 failed, 1 passed, 8 total",
+      "green": "app test 7/7; fragment spec 8 passed, 8 total",
+      "code": "backend/src/release-catalogue/fragments/platform-pricing.entries.ts and the literal copy in release-catalogue.entries.ts"
+    },
+    {
+      "criterion": "the school offer shows the exact price from the current approved version, and nothing when none is approved",
+      "clause": "FR-033, FR-034",
+      "test": "backend/src/platform-pricing/platform-pricing.app.repo-contract.test.ts",
+      "red": "404 before registration",
+      "green": "7/7: 370.35 KES (37035 minor, 3 students); a newer unapproved price is ignored; 409 SAAS.OFFER.UNAVAILABLE with no price_amount when nothing is approved",
+      "code": "existing services and database functions; no constant price added"
+    },
+    {
+      "criterion": "a caller cannot choose the school, the price or the version",
+      "clause": "FR-034",
+      "test": "backend/src/platform-pricing/platform-pricing.app.repo-contract.test.ts",
+      "red": "404 before registration",
+      "green": "7/7: forged school_id, tenant_id, price, currency, count and version id answer 400; an unknown school 404",
+      "code": "dto/school-offer.dto.ts, strict pipe"
+    },
+    {
+      "criterion": "another tenant or school is refused",
+      "clause": "FR-032",
+      "test": "backend/src/platform-pricing/platform-pricing.app.repo-contract.test.ts; backend/src/common/tenancy/G3.3.pricing-rows.spec-helper.ts",
+      "red": "404 before registration; G3.3 had no row for the six ids",
+      "green": "7/7: a school account with no platform grant gets 403 on all six; G3.3 200 passed, 200 total",
+      "code": "SupabaseGuard + PlatformOperatorGrantGuard"
+    },
+    {
+      "criterion": "publishing needs two distinct operators",
+      "clause": "FR-032",
+      "test": "backend/src/platform-pricing/platform-pricing.app.repo-contract.test.ts",
+      "red": "404 before registration",
+      "green": "7/7: self-approval 409 for both the price version and the offer",
+      "code": "unchanged service and database"
+    },
+    {
+      "criterion": "the list read states its paging mode",
+      "clause": "INV-VERIFY-202",
+      "test": "release-catalogue-list-paging.census.spec.ts; price-list.service.spec.ts",
+      "red": "NO_MODE; service spec 1 failed, 16 passed",
+      "green": "passes",
+      "code": "price-list.service.ts adds pagination LIVE_KEYSET"
+    },
+    {
+      "criterion": "free-form request fields refuse a hostile nested shape",
+      "clause": "G3.6",
+      "test": "G3.6.release-route-validation-census.spec.ts; price-list.controller.spec.ts",
+      "red": "four fields unvalidated; controller spec 6 failed, 49 passed",
+      "green": "platform-pricing suites and the census pass (15 suites, 457 tests together)",
+      "code": "dto/pricing-map.validator.ts, dto/price-list.dto.ts, dto/school-offer.dto.ts"
+    }
+  ],
+  "routes": [
+    "GET /api/v1/platform/pricing/versions  platform.pricing.version.list",
+    "GET /api/v1/platform/pricing/versions/in-force  platform.pricing.version.in_force",
+    "POST /api/v1/platform/pricing/versions  platform.pricing.version.draft",
+    "POST /api/v1/platform/pricing/versions/:draftId/approve  platform.pricing.version.approve",
+    "POST /api/v1/platform/pricing/schools/:schoolId/offers  platform.pricing.school_offer.draft",
+    "POST /api/v1/platform/pricing/school-offers/:offerId/approve  platform.pricing.school_offer.approve"
+  ],
+  "lane": [
+    "backend/openapi.json",
+    "backend/operation-catalogue.json",
+    "backend/src/app.module.ts",
+    "backend/src/common/separation-of-duty.census.spec.ts",
+    "backend/src/common/tenancy/G3.3.first-half-operations.spec.ts",
+    "backend/src/common/tenancy/G3.3.pricing-rows.spec-helper.ts",
+    "backend/src/platform-pricing/dto/price-list.dto.ts",
+    "backend/src/platform-pricing/dto/pricing-map.validator.ts",
+    "backend/src/platform-pricing/dto/school-offer.dto.ts",
+    "backend/src/platform-pricing/platform-pricing.app.repo-contract.test.ts",
+    "backend/src/platform-pricing/platform-pricing.module.ts",
+    "backend/src/platform-pricing/platform-pricing.pglite-server.mjs",
+    "backend/src/platform-pricing/price-list.controller.spec.ts",
+    "backend/src/platform-pricing/price-list.service.spec.ts",
+    "backend/src/platform-pricing/price-list.service.ts",
+    "backend/src/platform-pricing/price-list.types.ts",
+    "backend/src/release-catalogue/fragments/platform-pricing.entries.spec.ts",
+    "backend/src/release-catalogue/fragments/platform-pricing.entries.ts",
+    "backend/src/release-catalogue/release-catalogue.entries.ts",
+    "features/feature-36-tenancy-lifecycle.md",
+    "docs/product/receipts/PROFILE-R2-PER-ID-TRACEABILITY.md",
+    "docs/evidence/cloud-bind-price-list-report.json"
+  ],
+  "changed_assertions": [
+    "price-list.controller.spec.ts: 'a release-restricted runtime refuses %s %s until it is catalogued' became '... while no manifest admits it': without the row the operation guard answers RELEASE.OPERATION.DISABLED; with it, that guard defers and ReleaseAdmissionGuard throws 503."
+  ],
+  "commits": [
+    "6774e5653f merge: current dev (76dd5762a5) into the price list connection branch",
+    "012b1416b8 test(platform-pricing): the built application serves the price list and school offers through the real guards",
+    "b28b364154 feat(platform-pricing): register the price list module, state its paging mode, bound its free-form fields",
+    "a3f74b5214 feat(release-catalogue): six price list and school offer operations, disabled until a manifest admits them",
+    "f13bee1166 test(census): prove the authority and duty separation of the six pricing operations",
+    "1210e94015 chore(contract): regenerate backend/openapi.json for the price list routes",
+    "eabb273835 Merge remote-tracking branch 'origin/dev' into feature/cloud-bind-price-list-20261222",
+    "a47d8b00a1 chore(catalogue): regenerate the operation catalogue after merging current dev",
+    "98e3457591 chore(traceability): regenerate the per-id receipt for the new catalogue rows"
+  ],
+  "check_lines": {
+    "operation_catalogue": "sha256:159b8abaf3bc51d72b860b130a0b4d4f40322aa24f9bc39c65ac220f3d2378d3 count=3345 unclassified=67 check",
+    "openapi": "PASS: backend/openapi.json exactly matches a fresh deterministic export",
+    "release_catalogue": "release-catalogue: entries=195 failures=0 catalogue_unmapped_binding_total=3066 unmapped_new=0",
+    "unbounded_queries": "PASS: 8436 backend files, 1743 findMany calls, zero unbounded",
+    "god_files": "PASS: 8311 source files scanned with four per-tree floors",
+    "gate_36": "PASS: 672 Flutter test files — 0 orphans (classifier selftest run earlier: 45 shapes)",
+    "gate_43": "PASS",
+    "gate_44": "PASS (behavioural proofs and cross-surface source proofs)",
+    "typecheck": "tsc --noEmit: exit 0; eslint on the changed TypeScript: exit 0",
+    "semgrep": "SKIP: semgrep not installed",
+    "traceability_receipt": "regenerated by scripts/profile-r2-per-id-traceability.mjs --write (one hash line)",
+    "release_authority_readiness": "PASS (verdict BLOCKED, fail-closed, unchanged in kind)"
+  },
+  "red_gates": {
+    "from_this_piece_need_a_join_step": {
+      "shared projection": "FAIL: packages/shared/src/api/generated/operations.ts is stale against backend/openapi.json (6 new operations)",
+      "[93] wire contract": "platform_school_offers.amount_minor unmapped and scripts/wire-contract-inventory.json stale (the base report's O11)",
+      "reachability manifest": "python3 scripts/masterpiece/reachability.py --check: 13 files missing, first backend/src/platform-pricing/approved-price.reader.ts (current dev alone passes)",
+      "G5.5 release-operation-disabled census": "backend/src/common/guards/release-operation-disabled.census.G5.5.spec.ts: 3 failed. Line 62 COMPILED_BINDINGS 3254 -> 3260; line 88 TYPED_CATALOGUE_BINDINGS 182 -> 188",
+      "FR-007 immutable ids": "backend/src/release-catalogue/release-catalogue-fr-007.spec.ts: 1 failed; add the six id-to-binding pairs listed under routes to PINNED",
+      "INV-AUTHZ-167 admission census": "backend/src/release-authority/production-mode-admission-census.spec.ts: UNCLASSIFIED REFUSAL platform.pricing.school_offer.approve BFF_SESSION EXECUTION_IDENTITY_UNRESOLVED (the run stops at the first; the other five are expected to do the same)",
+      "release artifact HTTP census": "scripts/release-artifact-http-census.test.mjs: 2 failed, 177 !== 158 after a rebuild; the gap is larger than this piece's six, so the pin already lagged"
+    },
+    "same_output_on_current_dev": [
+      "check-tenancy-invariants",
+      "check-spec-traceability",
+      "scan-unbounded-materialization",
+      "check-gate-floors"
+    ],
+    "also_stale_on_current_dev": [
+      "security-inventories --check (crypto-inventory.json)",
+      "operation-catalogue.json (regenerated here because the brief requires the check to pass)"
+    ],
+    "reported_by_the_base_and_not_re_run": "sections [6], [62], [72], [73]; base findings F1 (blocker, patch docs/evidence/platform-price-list-f1-owner.patch), F2, F3, F4, F6 as recorded in cloud-price-list-r3-fix2-report.json (F6, the module registration, is closed here)",
+    "consumers_run": "92 unit spec files and 12 repo-contract files that read the catalogue or the compiled routes: 89 + 12 suites pass, 3 unit suites red (above); 2659 passed, 5 failed; repo-contract 121 passed"
+  },
+  "join_steps": [
+    "Decide first how the six routes are admitted. PUBLICATION scope has no generic execution identity (scopeKindOf returns null): add exact-binding definitions to backend/src/release-authority/release-authority-execution-registry.helper.ts as platformActivationEntry does, with its invariant clause (as INV-AUTHZ-175). If they are to stay unadmittable, add the six ids to GAP_OPERATIONS at production-mode-admission-census.spec.ts:513 instead. Either way regenerate docs/security/inventories/production-mode-admission-census.{json,md} and its copy under backend/test/fixtures/canonical-mount/",
+    "move the pins named under red_gates (G5.5 lines 62 and 88, FR-007 PINNED, the artifact census)",
+    "node scripts/shared-ts-projection.mjs --write",
+    "bash packages/dart-sdk/tool/regenerate_contract_apis.sh --write and bash scripts/mobile-dart-sdk.sh --write (dart is not installed here, so staleness is unverified)",
+    "wire contract [93]: find why scripts/lib/wire-contract-inventory.mjs does not map platform_school_offers.amount_minor to SchoolOfferViewDto.amount_minor (not investigated), fix the mapping, then node scripts/check-wire-contract-roundtrip.mjs --write; do not grow the unmapped list",
+    "regenerate the reachability manifest (scripts/masterpiece/reachability.py)"
+  ],
+  "waits_on": [
+    "P8-61 is still blocked: there is no school-facing read of an offer or price; both offer routes are operator writes",
+    "the execution-registry decision in join_steps: a signed manifest alone does not admit these routes today",
+    "a signed release manifest and the owner's requirement decision before any of the six routes runs in a restricted runtime",
+    "brief lead-build-bind-reviewers-and-prices: the price-list port binding for entitlements",
+    "sign-up (another line): import PlatformPricingModule, inject ApprovedPriceReader and call require() for the approved price list, region map and trial terms; refuse when it throws SAAS.OFFER.UNAVAILABLE",
+    "the base findings listed above, F1 first"
+  ],
+  "six_point_bar": {
+    "1_real_route": "holds",
+    "2_stored_holder_admitted": "does NOT hold in a release-restricted runtime (EXECUTION_IDENTITY_UNRESOLVED, above). Holds in the unrestricted test runtime, where operators hold only access_grants rows",
+    "3_screen_capability_ids": "not applicable, no screen",
+    "4_admitting_record_by_product_chain": "not proven for the operator grants, which the test seeds by SQL; price approvals and offers are written through the routes",
+    "5_screen_way_in": "not applicable, no screen",
+    "6_needed_records_producible": "price, region map, trial terms and offer: yes, through the routes. School, enrolments and subscription are seeded"
+  },
+  "design_choices": [
+    "Merged current dev into this branch (the base was far behind it) so the three ratchets measure what will land.",
+    "All six rows cite BP-SAAS-CATALOG-001 (list C, disabled); FR-034 is tagged BP-SAAS-ACTIVATE-001, which is list A and would enable the offer routes. Marked PROVISIONAL in feature-36.",
+    "entitlements is bounded to a flat object of boolean, number or string values: no approved vocabulary exists. A nested value that was accepted before now answers 400.",
+    "A prices, countries or terms field is now validated whenever it is sent, not only for its own kind.",
+    "Edits outside the price-list module, needed because the new rows turned censuses red: separation-of-duty census, G3.3 rows and a new prover helper.",
+    "The first dev merge conflicted only in backend/operation-catalogue.json and docs/security/inventories/crypto-inventory.json; both were resolved by taking dev's file and running its generator.",
+    "The offer rows cite the registered list C id rather than a new pending id: the pending-registration list lives in release-list-cites-registered-rows.repo-contract.test.ts and each entry there carries a review receipt.",
+    "No execution-registry entry was added: it widens what a manifest can admit, the brief admits nothing, and it needs an invariant clause this piece may not write."
+  ],
+  "owner_questions": [
+    "Which requirement should admit the two school-offer routes: BP-SAAS-CATALOG-001 (chosen, stays disabled) or BP-SAAS-ACTIVATE-001?",
+    "What entitlement keys and value types may an offer carry?",
+    "The brief says merge nothing; the rules require merging current dev before the three ratchets. Current dev was merged into this branch only. Is that what was meant?",
+    "Should the six operator routes be admittable in a restricted runtime now (execution registry change), or wait?"
+  ],
+  "owner_must_add": [
+    "a signed release manifest admitting the six operations, when wanted"
+  ],
+  "not_done": [
+    "the generated client projections and inventories listed under join_steps",
+    "no school-facing price or offer read; no sign-up change; no entitlement port binding",
+    "semgrep and the Dart freshness checks did not run"
+  ],
+  "repair_b1229_f2d03e": {
+    "step_one_evidence": {
+      "question": "Does origin/dev bill an archived sibling school's learners through another school's offer?",
+      "answer": "dev does not",
+      "dev_head": "bbd700918d1c7515b0e1fed32c8e8476da80af12",
+      "count_query": "supabase/migrations/20261223232400_platform_school_offer_school_scope.sql:46-51: count(DISTINCT e.student_id) over student_enrollments joined to students, filtered on tenant_id AND st.organization_id = the offered school's leaf organisation, status enrolled or active, not deleted",
+      "live_school_lookup": "same file :25-27: the offered school must have archived_at IS NULL and is_active not false, or the draft answers not_found",
+      "last_definition": "20261223232400 is the last of the three definitions of platform_school_offer_draft on dev (232000, 232200, 232400)",
+      "stored_count": "approval does not recount; no other writer of platform_school_offers.active_students or amount_minor was found on dev",
+      "test_on_dev": "docs/evidence/platform-price-list-repair.test.mjs:542 (FR-034); spec row features/feature-36-tenancy-lifecycle.md:111 (not re-run for this step)",
+      "other_learner_counts": "supabase/functions/compute-usage-snapshot/index.ts:86 and backend/src/owner/owner-billing.service.ts:79 count a whole tenant; a grep found no charged amount derived from either. Outside this piece, not changed.",
+      "fix_branch": "not cut: the brief cuts fix/billable-learners-live-schools-20261229 only if dev has the defect",
+      "this_branch": "has the defect at f2d03ed0c9 (20261223211003:47-51); repaired below",
+      "quote_count": "supabase/migrations/20261223231700_platform_pricing.sql:205-235 (platform_pricing_quote) takes the learner count as an argument and counts nothing; its only caller class, PlatformPricingService (platform-pricing.service.ts:42), is referenced by no other non-spec source file"
+    },
+    "verdict": "PARTIAL",
+    "verdict_judged": "feature/cloud-verify-b1229-price-list-binding-f2d03e at dd8498ac97",
+    "dev_merged": "9139bb620b first (176b619356), e7b44ea5a9 (98a5fb845b), then 6044e217d4 (703ef63fc5); 6044e217d4 was still the dev head at the final check",
+    "findings": [
+      {
+        "finding": "HIGH: a school's offer bills an archived sibling school's learners",
+        "state": "repaired by merging dev (migration 20261223232400); no new migration",
+        "test": "platform-pricing.app.repo-contract.test.ts 'prices an offer exactly from the version a second operator approved', with an archived sibling school and two current learners seeded in platform-pricing.pglite-server.mjs",
+        "red": "at f2d03ed0c9: Expected active_students 3, amount_minor 37035; Received 5, 61725",
+        "green": "Tests: 8 passed, 8 total; platform-price-list-repair.test.mjs 31 pass 0 fail (ok 17 FR-034)",
+        "mid_period_archive": "FR-034: a draft and its approval are refused when the school is no longer live. No row covers an offer already approved when its school is archived; see owner_questions."
+      },
+      {
+        "finding": "HIGH: F1, migration RLS lint and migration review red for the six pricing tables",
+        "state": "NOT repaired, still red on the merged head and inherited from dev",
+        "question": "QUESTION: F1 needs the owner patch (brief lead-b1229-price-list-f1-patch), which changes protected checks. Not applied here."
+      },
+      {
+        "finding": "MEDIUM: platform.pricing.version.list had no admitting case over the real route",
+        "state": "repaired (test only)",
+        "test": "platform-pricing.app.repo-contract.test.ts 'lists the price versions to an operator who holds only a grant'",
+        "red": "none: it was a missing test, not a product defect. Its first run failed only on the test's own expected list, which left out the seeded unapproved version."
+      },
+      {
+        "finding": "MEDIUM: F2, the SQL money proofs are run by no gate",
+        "state": "NOT repaired",
+        "question": "QUESTION: adding them to a gate needs scripts/ci-local-gates.sh, outside a builder lane."
+      }
+    ],
+    "design_choices": [
+      "The failing test was written and run before the dev merge, because the merge itself carries the fix.",
+      "Merge conflicts: FR-034 takes dev's school-scope text plus this branch's PROVISIONAL note; the two generated files took dev's side of each conflict hunk and were rewritten by their generators. A git checkout of those two files was refused by the guard ('git checkout/restore overwrites uncommitted work'); the hunks were resolved as an ordinary merge edit instead."
+    ],
+    "changed_assertions": [],
+    "owner_questions": [
+      "F1 and F2 above.",
+      "An offer approved before its school is archived: should anything be credited or stopped mid-period? Default taken: no money rule added or changed."
+    ],
+    "checks": {
+      "platform-pricing.app.repo-contract.test.ts": "Tests: 8 passed, 8 total",
+      "price-list.controller.spec.ts": "Tests: 55 passed, 55 total",
+      "price-list.service.spec.ts": "Tests: 17 passed, 17 total",
+      "platform-pricing.entries.spec.ts": "Tests: 8 passed, 8 total",
+      "platform-price-list-repair.test.mjs": "# tests 31 / # pass 31 / # fail 0",
+      "backend tsc --noEmit": "no diagnostics",
+      "openapi freshness": "PASS",
+      "[36]": "PASS: 673 Flutter test files — 0 orphans",
+      "[43]": "PASS",
+      "[44]": "PASS (both scripts and their selftests)",
+      "unbounded-queries": "PASS: 8441 backend files, 1743 findMany calls, zero unbounded",
+      "god-files": "PASS: 8311 source files scanned with four per-tree floors"
+    },
+    "not_done": [
+      "The join steps and red gates listed earlier in this report were not re-run or changed."
+    ],
+    "verified_code_head": "703ef63fc5 (only this report follows it): app repo-contract 8 passed, 8 total; backend tsc exit 0; [36] [43] [44], unbounded-queries and god-files PASS. The other spec test lines under checks ran at merge 176b619356.",
+    "commits": [
+      "f9b16a7f65 step one evidence",
+      "test(pricing) commit before the first dev merge (product code as f2d03ed0c9; the red line is from it)",
+      "176b619356, 98a5fb845b, 703ef63fc5 plain merges of origin/dev"
+    ],
+    "six_point_bar": "platform.pricing.version.list now holds points 1 and 2 in the unrestricted test runtime; still not admitted when release-restricted (BM-215)"
+  }
+}

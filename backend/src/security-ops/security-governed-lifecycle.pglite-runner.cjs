@@ -100,7 +100,12 @@ async function main() {
     assert.equal(published.publication.version, 1);
     assert.equal((await configuration.publishWorkOrderType(actor, first, now)).replayed, true);
     await assert.rejects(configuration.publishWorkOrderType(actor, { ...first, id: id(2) }, now), { response: { code: 'SECURITY_LIFECYCLE_STALE_OR_REUSED' } });
-    await orders.create(actor, { id: id(3), type_code: 'repair', title: 'Repair', location_label: 'Block A' }, now);
+    // Raised by another person: nobody certifies work they raised (FR-018).
+    const raiser = '10000000-0000-4000-8000-0000000000aa';
+    await db.query('INSERT INTO auth.users (id) VALUES ($1)', [raiser]);
+    await db.query("INSERT INTO public.users (id, tenant_id, email, first_name, last_name) VALUES ($1, $2, 'raiser@example.test', 'Raiser', 'Proof')", [raiser, actor.tenantId]);
+    await db.query("INSERT INTO public.profiles (id, tenant_id, organization_id, full_name, email) VALUES ($1, $2, $3, 'Raiser Proof', 'raiser@example.test')", [raiser, actor.tenantId, actor.schoolId]);
+    await orders.create({ ...actor, userId: raiser }, { id: id(3), type_code: 'repair', title: 'Repair', location_label: 'Block A' }, now);
     // The doer is a second member: nobody records safety for their own work.
     const doer = '10000000-0000-4000-8000-000000000003';
     await db.query('INSERT INTO auth.users (id) VALUES ($1)', [doer]);

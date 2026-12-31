@@ -30,9 +30,8 @@ export function lifecycleAppointmentsFrom(
 ): SecurityLifecycleAuthoritySource {
   return {
     // Only chooses which refusal is worded; it never admits anyone.
-    hasNamedApprover: async (schoolId, operation, personId, tx) => {
-      const family = familyOf(operation);
-      if (!family || !personId) return true;
+    hasNamedApprover: async (schoolId, family, personId, tx) => {
+      if (!personId) return true;
       return (
         (await named.decision(schoolId, family, personId, tx)) !==
         'APPROVER_NOT_NAMED_YET'

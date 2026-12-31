@@ -5,6 +5,7 @@ import {
   Logger,
   ServiceUnavailableException,
 } from '@nestjs/common';
+import type { ApproverFamily } from '../approver-grants/approver-families';
 import type { Prisma } from '@prisma/client';
 import { isUUID } from 'class-validator';
 import {
@@ -67,7 +68,7 @@ export function validAuthorityReference(value: string): boolean {
 export interface NamedApproverDirectory {
   hasNamedApprover?(
     schoolOrInstitutionId: string,
-    family: string,
+    family: ApproverFamily,
     personId?: string,
     tx?: Prisma.TransactionClient,
   ): Promise<boolean>;
@@ -77,7 +78,7 @@ export interface NamedApproverDirectory {
 export async function requireSomeoneNamed(
   source: NamedApproverDirectory,
   schoolId: string,
-  family: string,
+  family: ApproverFamily,
   code: string,
   personId?: string,
   tx?: Prisma.TransactionClient,
@@ -96,6 +97,13 @@ export async function requireSomeoneNamed(
     });
 }
 
+/** The approver family each lifecycle act is named under. */
+const LIFECYCLE_FAMILIES: Record<SecurityLifecycleOperation, ApproverFamily> = {
+  'security.entry_procedure.publish': 'security.entry_procedures',
+  'facility.workorder_type.publish': 'security.work_order_types',
+  'facility.workorder.safety.record': 'security.facility_safety',
+};
+
 export async function requireLifecycleAuthority(
   source: SecurityLifecycleAuthoritySource | undefined,
   tx: Prisma.TransactionClient,
@@ -108,7 +116,7 @@ export async function requireLifecycleAuthority(
   await requireSomeoneNamed(
     source,
     actor.schoolId,
-    operation,
+    LIFECYCLE_FAMILIES[operation],
     'SECURITY_LIFECYCLE_APPOINTEE_NOT_NAMED',
     actor.userId,
     tx,

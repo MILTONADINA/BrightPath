@@ -358,6 +358,7 @@ const policy = (record_kind = 'visitor_entry') => ({
   retention_class: 'class-a',
   period_days: 7,
 });
+const retentionKind = () => policy().record_kind;
 const publication = () => ({ intent_id: randomUUID(), reason: 'approved' });
 
 describe.each([
@@ -379,6 +380,40 @@ describe.each([
       caller = SECOND;
       await http().post(publish).send(publication()).expect(201);
       expect(w.db.user_roles.rows).toEqual([]);
+    });
+
+    const reads = () => {
+      const kind = base === RETENTION ? retentionKind() : null;
+      return [
+        `${base}/drafts`,
+        kind ? `${base}/versions?record_kind=${kind}` : `${base}/versions`,
+        kind
+          ? `${base}/in-force?record_kind=${kind}&retention_class=class-a`
+          : `${base}/in-force`,
+      ];
+    };
+
+    it('admits the reads of a grant holder and of the named publisher', async () => {
+      holds(PERSON, 'security.visitor.record');
+      await name(family, SECOND);
+      for (const who of [PERSON, SECOND]) {
+        caller = who;
+        for (const url of reads()) await http().get(url).expect(200);
+      }
+    });
+
+    it('refuses the reads with no grant, at another school, or in a support session', async () => {
+      caller = PERSON;
+      for (const url of reads()) await http().get(url).expect(403);
+      holds(PERSON, 'security.visitor.record', SIBLING);
+      for (const url of reads()) await http().get(url).expect(403);
+      holds(OTHER, 'security.visitor.record');
+      caller = OTHER;
+      session = {
+        actorSub: ADMIN,
+        impersonationSessionId: '60000000-0000-4000-8000-000000000001',
+      };
+      for (const url of reads()) await http().get(url).expect(403);
     });
 
     it('refuses a draft with no grant, a grant at another school, or in a support session', async () => {

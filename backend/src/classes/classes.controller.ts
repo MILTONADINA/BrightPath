@@ -97,12 +97,8 @@ export class ClassesController {
     @Body() data: UpdateClassDto,
     @Req() req: RoleScopedRequest,
   ) {
-    return this.classesService.update(
-      id,
-      tenantOf(req),
-      data,
-      requestScope(req),
-    ); // DTO→Prisma type bridge
+    // prettier-ignore
+    return this.classesService.update(id, tenantOf(req), data, requestScope(req));
   }
 
   @Get(':id/student-count')
@@ -118,11 +114,8 @@ export class ClassesController {
     @Param('id', ParseUUIDPipe) id: string,
     @Req() req: RoleScopedRequest,
   ) {
-    return this.classesService.getStudentCount(
-      id,
-      tenantOf(req),
-      requestScope(req),
-    );
+    // prettier-ignore
+    return this.classesService.getStudentCount(id, tenantOf(req), requestScope(req));
   }
 
   @Get(':id/timetable')
@@ -135,11 +128,8 @@ export class ClassesController {
     @Param('id', ParseUUIDPipe) id: string,
     @Req() req: RoleScopedRequest,
   ) {
-    return this.classesService.getTimetable(
-      id,
-      tenantOf(req),
-      requestScope(req),
-    );
+    // prettier-ignore
+    return this.classesService.getTimetable(id, tenantOf(req), requestScope(req));
   }
 
   @Delete(':id')

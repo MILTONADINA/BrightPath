@@ -1,0 +1,129 @@
+{
+ "verdict": "PARTIAL",
+ "head": "a3fac143210e12a634c17926ed362a3988b1b6db (product head; the commit after it carries only this report)",
+ "base": "origin/feature/q-integration-8ac4-20261231 (900f48c0e8) with origin/dev e2c85bb443 merged",
+ "questions": [
+  "QUESTION (blocks P8-60): price-list-authority.ts on 8ac4 needs saas.catalog.manage / saas.catalog.approve on the live platform grant. platform-grant-issue.helper.ts:172 writes only ROLE_CAPABILITIES.platform_operator, which has neither, and no other product writer was found. So no grant issued through the product can draft, approve or list the price list. Fixing it widens who is admitted, so nothing was changed. Which designed chain should give these two ids?",
+  "PROVISIONAL, carried over: the Price List entry is gated on BP-SAAS-ACTIVATE-001, so an operator without the two ids sees the entry and is then refused. School Plan is gated on BP-INVITATION-ISSUE-001. The pre-school price shows only to a confirmed pre-school session. The price answer carries every region.",
+  "The wire-contract ratchet cannot close without growing its unmapped list: platform_school_offers.amount_minor (served through SQL functions, which the inventory cannot trace) and school_trial_payments.amount (served by no API). Accept two baseline entries, or change the inventory rule?"
+ ],
+ "items": [
+  {
+   "item": "P8-60 operator price list",
+   "state": "missing: admits nobody through product grants (see questions)",
+   "code": [
+    "apps/portal/src/pages/platform/price-list/PriceListPage.tsx:30",
+    "backend/src/platform-pricing/price-list-authority.ts:45",
+    "backend/src/auth/role-grants/platform-grant-issue.helper.ts:172"
+   ],
+   "self_check": {
+    "menu": "yes (Price List)",
+    "picked_from_lists": "yes",
+    "route_mounted": "yes /platform-admin/price-list",
+    "stored_grant": "NO",
+    "catalogue_rows": "yes, pending ids from 8ac4; FR-007 passes",
+    "guard_chain_test": "RED published-then-signup.test.mjs:145 (403)",
+    "typecheck": "pass",
+    "no_made_up_values": "yes"
+   }
+  },
+  {
+   "item": "P8-61 School Plan and pre-school price",
+   "state": "done",
+   "code": [
+    "apps/portal/src/pages/signup/SchoolOfferPage.tsx:20",
+    "backend/src/signup-integration/signup-price-preview.helper.ts:9",
+    "apps/portal/src/pages/signup/PracticeSignupPrice.tsx:6"
+   ],
+   "self_check": {
+    "menu": "yes (School Plan)",
+    "picked_from_lists": "yes (country is typed as a code, not an identifier)",
+    "route_mounted": "yes /school-plan",
+    "stored_grant": "founder grant",
+    "catalogue_rows": "yes",
+    "guard_chain_test": "served-journey.test.mjs passes; the other-school and support-session refusals were not separately checked",
+    "typecheck": "pass",
+    "no_made_up_values": "yes"
+   }
+  },
+  {
+   "item": "P8-59, P8-62, P8-63, P8-64",
+   "state": "only what the c7ce4ef7a5..a9dca378e5 delta carried (standing banner, trial-terms seed, trial reaper schedule, tests); not assessed item by item"
+  },
+  {
+   "item": "clauses INV-AUTHZ-590..593",
+   "state": "done",
+   "code": [
+    "docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md"
+   ]
+  },
+  {
+   "item": "renumber migrations",
+   "state": "done: 14 to 20261230011000..012300, the two comm ones to 013000 and 013100; only comment references inside them changed",
+   "code": [
+    "supabase/migrations"
+   ]
+  },
+  {
+   "item": "feature 77 FR-026/FR-027 clash",
+   "state": "already absent on the base: FR-033/FR-034 present; nothing changed"
+  },
+  {
+   "item": "FR-007 and FR-008 reds",
+   "state": "done"
+  },
+  {
+   "item": "FR-006 red",
+   "state": "missing: unprojected routes 3186 against ceiling 3151; dev alone is 3172, 8ac4 alone 3173. The 14 over dev are plan-catalogue, platform-billing periods, capture settings and handover learners routes; none come from this delta"
+  },
+  {
+   "item": "wire-contract red",
+   "state": "partial: baseline shrunk and floors raised by hand (the --update helper refuses while growth is present); 2 new unmapped fields remain",
+   "code": [
+    "scripts/wire-contract-baseline.json"
+   ]
+  }
+ ],
+ "tests": {
+  "portal: 9 files (price list, school offer, signup price, founder enrolment, auth, standing banner, two FR-010, capability id list)": "Test Files 9 passed (9), Tests 132 passed (132)",
+  "backend: fr-007, openapi-projected-response, price spec, reaper schedule": "Test Suites: 4 passed; Tests: 19 passed",
+  "node --test published-then-signup, served-journey, trial-terms-seed": "tests 21, pass 20, fail 1 (published-then-signup: 403 !== 201)",
+  "node --test journey.test.mjs": "tests 2, pass 2",
+  "response-projection-route-wide.spec.ts": "FAIL Expected <= 3151, Received 3186",
+  "wire-contract-roundtrip.repo-contract.test.ts": "FAIL 3 of 6: 4 new type mismatches on enrolment_membership_ends and hr_staff_assignment* columns (not in this delta; not run on the base)",
+  "release-list-cites-registered-rows.repo-contract.test.ts": "pass"
+ },
+ "checks": {
+  "backend tsc --noEmit": "exit 0",
+  "portal typecheck": "0 errors (baseline 0)",
+  "unbounded-queries": "PASS: 9167 backend files, zero unbounded",
+  "god-files": "PASS: 8557 source files",
+  "gates [36] [43] [44]": "PASS",
+  "gitleaks git --log-opts=origin/dev..HEAD": "no leaks found (rerun after the report commit before push)",
+  "dev migrations": "no file of dev changed; 16 added",
+  "banned commits": "none of the four is an ancestor",
+  "check-migration-rls": "2 violations (signup_safeguard_reservations, signup_safeguard_trial_decisions unclassified-no-tenant-id); output identical on 8ac4",
+  "check-restore-note-dependencies": "FAIL 41 problems; 8ac4 has 40, the extra one names dev's 20261230003400",
+  "gate [72] persistence contract": "FAIL (billing, pricing and subscription_policy_drafts findings); not compared with the base",
+  "check-openapi-freshness": "cannot run: its build pulls app-module-routes.spec-helper.ts (jest globals) through auth/role-grants/guardian-routes.census.ts, present on dev too. openapi.json was exported from the normal build with the gate's env values"
+ },
+ "changed_assertions": [
+  "release-catalogue-fr-007.spec.ts: PINNED gains 14 communication.* and publication.policy.* ids already in the catalogue",
+  "openapi-projected-response.spec.ts: ABSENT_FROM_BUILD gains the deliberately unregistered commercial-policy controller, with an assertion that the module registers no controller",
+  "FR-010.prototypeModulesAbsent.test.ts: expected bindings gain capture-settings, two communication entries (missing on the base) and the two delta entries",
+  "FR-010.everyBoundScreenEntry.test.tsx, Auth.test.tsx, PracticeFounderEnrolment.test.tsx: as carried by the delta",
+  "capability-id-list-freshness.test.ts: passes the sixth argument (dev merge broke the type check)",
+  "published-then-signup.test.mjs: made-up secrets replaced with 'x'.repeat(40)"
+ ],
+ "join_steps": [
+  "Dart clients not regenerated",
+  "separation-of-duty and G3.3 censuses fail: rows missing for communication.*, publication.policy.*, research qualification/conflict and two dev ids (gaps exist on the parents)",
+  "release-operation-disabled.census.G5.5.pins.json was left at dev's 3391/300; measured 3437/340",
+  "Add /platform-admin/price-list to docs/architecture/ROUTE_CLASSIFICATION.md"
+ ],
+ "design_choices": [
+  "Only the tests the brief and the delta name were run, not whole folders (the brief overrides the rules)",
+  "No migration added"
+ ],
+ "migration_numbers_needed": 0
+}

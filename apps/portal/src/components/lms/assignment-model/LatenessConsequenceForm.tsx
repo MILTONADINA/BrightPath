@@ -3,6 +3,7 @@
  * separate consequence record (never a penalised score on the submission). Deduction
  * points are a decimal string; the reason is 1..500 characters.
  */
+import { useSingleFlightMutation } from "@/hooks/useSingleFlightMutation";
 import { useEffect, useState } from "react";
 import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
@@ -35,6 +36,7 @@ function consequenceProblems(decision: "none" | "deduction", points: string, rea
 
 export function LatenessConsequenceForm({ assignmentId, factId, onCancel, onRecorded }: Props) {
   const decide = useDecideLatenessConsequence(assignmentId);
+  const send = useSingleFlightMutation(decide.mutate);
   const [intentId, renewIntent] = useLmsIntent();
   const [decision, setDecision] = useState<"none" | "deduction">("none");
   const [points, setPoints] = useState("");
@@ -49,7 +51,7 @@ export function LatenessConsequenceForm({ assignmentId, factId, onCancel, onReco
 
   const submit = () => {
     if (problems.length > 0) return;
-    decide.mutate(
+    send(
       {
         factId,
         input: {
@@ -66,7 +68,7 @@ export function LatenessConsequenceForm({ assignmentId, factId, onCancel, onReco
   return (
     <Box sx={{ display: "flex", flexDirection: "column", gap: 2, pl: 2 }}>
       <LmsErrorSummary error={decide.error ?? null} title="The decision was not recorded" />
-      <Box component="fieldset" sx={{ border: 0, p: 0, m: 0 }}>
+      <Box component="fieldset" disabled={decide.isPending} sx={{ border: 0, p: 0, m: 0 }}>
         <FormLabel component="legend">Decision</FormLabel>
         <RadioGroup row value={decision} onChange={(e) => setDecision(e.target.value as "none" | "deduction")} name={`lms-decision-${factId}`}>
           <FormControlLabel value="none" control={<Radio sx={TOUCH_TARGET_SX} />} label="No consequence" />
@@ -74,7 +76,7 @@ export function LatenessConsequenceForm({ assignmentId, factId, onCancel, onReco
         </RadioGroup>
       </Box>
       {decision === "deduction" && (
-        <TextField
+        <TextField disabled={decide.isPending}
           label="Deduction points"
           required
           value={points}
@@ -83,7 +85,7 @@ export function LatenessConsequenceForm({ assignmentId, factId, onCancel, onReco
           sx={{ maxWidth: 240 }}
         />
       )}
-      <TextField
+      <TextField disabled={decide.isPending}
         label="Reason"
         required
         multiline
@@ -110,7 +112,7 @@ export function LatenessConsequenceForm({ assignmentId, factId, onCancel, onReco
         >
           {decide.isPending ? "Recording..." : "Record decision"}
         </Button>
-        <Button onClick={onCancel} sx={TOUCH_TARGET_SX}>
+        <Button disabled={decide.isPending} onClick={onCancel} sx={TOUCH_TARGET_SX}>
           Cancel
         </Button>
       </Box>

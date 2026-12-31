@@ -16,6 +16,7 @@ part 'record_choice_page_dto.g.dart';
 /// Properties:
 /// * [data]
 /// * [meta]
+/// * [pagination]
 @BuiltValue()
 abstract class RecordChoicePageDto
     implements Built<RecordChoicePageDto, RecordChoicePageDtoBuilder> {
@@ -24,6 +25,10 @@ abstract class RecordChoicePageDto
 
   @BuiltValueField(wireName: r'meta')
   RecordChoicePageMetaDto get meta;
+
+  @BuiltValueField(wireName: r'pagination')
+  RecordChoicePageDtoPaginationEnum get pagination;
+  // enum paginationEnum {  LIVE_KEYSET,  };
 
   RecordChoicePageDto._();
 
@@ -63,6 +68,11 @@ class _$RecordChoicePageDtoSerializer
     yield serializers.serialize(
       object.meta,
       specifiedType: const FullType(RecordChoicePageMetaDto),
+    );
+    yield r'pagination';
+    yield serializers.serialize(
+      object.pagination,
+      specifiedType: const FullType(RecordChoicePageDtoPaginationEnum),
     );
   }
 
@@ -104,6 +114,13 @@ class _$RecordChoicePageDtoSerializer
           ) as RecordChoicePageMetaDto;
           result.meta.replace(valueDes);
           break;
+        case r'pagination':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(RecordChoicePageDtoPaginationEnum),
+          ) as RecordChoicePageDtoPaginationEnum;
+          result.pagination = valueDes;
+          break;
         default:
           unhandled.add(key);
           unhandled.add(value);
@@ -131,4 +148,20 @@ class _$RecordChoicePageDtoSerializer
     );
     return result.build();
   }
+}
+
+class RecordChoicePageDtoPaginationEnum extends EnumClass {
+  @BuiltValueEnumConst(wireName: r'LIVE_KEYSET')
+  static const RecordChoicePageDtoPaginationEnum LIVE_KEYSET =
+      _$recordChoicePageDtoPaginationEnum_LIVE_KEYSET;
+
+  static Serializer<RecordChoicePageDtoPaginationEnum> get serializer =>
+      _$recordChoicePageDtoPaginationEnumSerializer;
+
+  const RecordChoicePageDtoPaginationEnum._(String name) : super(name);
+
+  static BuiltSet<RecordChoicePageDtoPaginationEnum> get values =>
+      _$recordChoicePageDtoPaginationEnumValues;
+  static RecordChoicePageDtoPaginationEnum valueOf(String name) =>
+      _$recordChoicePageDtoPaginationEnumValueOf(name);
 }

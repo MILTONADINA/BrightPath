@@ -12,6 +12,7 @@ import {
   type LmsAssignmentAnchor,
 } from './lms-assignment-anchor.helper';
 import { emitLmsSignal } from './lms-assignment-model-access.helper';
+import { beforeWrite } from '../common/errors/before-write.helper';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
 import { assertNoMutablePolicyFields } from './lms-assignment-mutable-fields.guard';
@@ -31,6 +32,24 @@ export async function createLmsAssignmentDraft(
   dto: CreateLmsAssignmentDto,
   roleRows: readonly ActorRoleRow[],
 ): Promise<LmsAssignmentView> {
+  const data = await beforeWrite(() =>
+    draftRow(prisma, tenantId, userId, dto, roleRows),
+  );
+  const created = await prisma.lms_assignments.create({
+    data,
+    omit: LMS_ASSIGNMENT_PENDING_OMIT,
+  });
+  return mapAssignment(created);
+}
+
+/** Every check and read of a new draft; it writes nothing. */
+async function draftRow(
+  prisma: PrismaService,
+  tenantId: string,
+  userId: string,
+  dto: CreateLmsAssignmentDto,
+  roleRows: readonly ActorRoleRow[],
+): Promise<Prisma.lms_assignmentsUncheckedCreateInput> {
   const denied = (error: unknown): never => logAnchorDenial(tenantId, error);
   let anchor: LmsAssignmentAnchor;
   try {
@@ -63,32 +82,28 @@ export async function createLmsAssignmentDraft(
     anchor,
     scope.effectiveRoles,
   );
-  const created = await prisma.lms_assignments.create({
-    data: {
-      tenant_id: tenantId,
-      organization_id: scope.organizationId,
-      anchor_kind: anchor.kind,
-      creator_assignment_version: creatorVersion,
-      lifecycle_state: 'draft',
-      created_by: userId,
-      course_id: null,
-      course_offering_id:
-        anchor.kind === 'course_offering' ? anchor.course_offering_id : null,
-      class_id: anchor.kind === 'class_subject' ? anchor.class_id : null,
-      subject_id: anchor.kind === 'class_subject' ? anchor.subject_id : null,
-      title: dto.title,
-      description: dto.description,
-      instructions: dto.instructions ?? null,
-      submission_format: dto.submission_format ?? null,
-      max_score:
-        dto.max_score == null ? undefined : new Prisma.Decimal(dto.max_score),
-      due_date: dto.due_date
-        ? await resolveTenantInstant(prisma, tenantId, dto.due_date)
-        : null,
-    },
-    omit: LMS_ASSIGNMENT_PENDING_OMIT,
-  });
-  return mapAssignment(created);
+  return {
+    tenant_id: tenantId,
+    organization_id: scope.organizationId,
+    anchor_kind: anchor.kind,
+    creator_assignment_version: creatorVersion,
+    lifecycle_state: 'draft',
+    created_by: userId,
+    course_id: null,
+    course_offering_id:
+      anchor.kind === 'course_offering' ? anchor.course_offering_id : null,
+    class_id: anchor.kind === 'class_subject' ? anchor.class_id : null,
+    subject_id: anchor.kind === 'class_subject' ? anchor.subject_id : null,
+    title: dto.title,
+    description: dto.description,
+    instructions: dto.instructions ?? null,
+    submission_format: dto.submission_format ?? null,
+    max_score:
+      dto.max_score == null ? undefined : new Prisma.Decimal(dto.max_score),
+    due_date: dto.due_date
+      ? await resolveTenantInstant(prisma, tenantId, dto.due_date)
+      : null,
+  };
 }
 
 /**

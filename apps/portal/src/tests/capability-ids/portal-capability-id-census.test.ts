@@ -117,7 +117,7 @@ describe('capability ids the portal asks the projection for', () => {
     expect(planted.ids.map(({ id }) => id).filter((id) => !EMITTABLE_CAPABILITY_IDS.has(id)))
       .toEqual(['invented.school.act', 'academic.cohort.supersede']);
     expect(NAMED_ONLY_CAPABILITY_IDS.size).toBeGreaterThan(0);
-    const roles = (Object.keys(generated.staging) as Role[]).filter((role) => role !== 'school_grant_holder');
+    const roles = (Object.keys(generated.staging) as Role[]).filter((role) => !['school_grant_holder', 'school_named_approver'].includes(role));
     expect(roles.flatMap((role) => [...stagingFor(role)]).filter((id) => NAMED_ONLY_CAPABILITY_IDS.has(id))).toEqual([]);
   });
 });

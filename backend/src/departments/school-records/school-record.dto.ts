@@ -69,6 +69,20 @@ export class SchoolRecordVersionDto {
   published_at!: string | null;
 }
 
+export class SchoolRecordInForceDto {
+  @ApiProperty() version_no!: number;
+  @ApiProperty({ type: 'object', additionalProperties: true })
+  payload!: object;
+  @ApiProperty() ends!: boolean;
+}
+
+/** A listed version; a draft also carries what its review needs (SR-014). */
+export class SchoolRecordListItemDto extends SchoolRecordVersionDto {
+  @ApiPropertyOptional() drafted_by_name?: string;
+  @ApiPropertyOptional({ type: () => SchoolRecordInForceDto })
+  in_force?: SchoolRecordInForceDto;
+}
+
 export class SchoolRecordPageMetaDto {
   @ApiProperty() limit!: number;
   @ApiProperty({ format: 'uuid', nullable: true, type: String })
@@ -76,8 +90,8 @@ export class SchoolRecordPageMetaDto {
 }
 
 export class SchoolRecordPageDto {
-  @ApiProperty({ type: [SchoolRecordVersionDto] })
-  data!: SchoolRecordVersionDto[];
+  @ApiProperty({ type: [SchoolRecordListItemDto] })
+  data!: SchoolRecordListItemDto[];
   @ApiProperty({ type: SchoolRecordPageMetaDto })
   meta!: SchoolRecordPageMetaDto;
   // INV-VERIFY-202: an id keyset over live rows.

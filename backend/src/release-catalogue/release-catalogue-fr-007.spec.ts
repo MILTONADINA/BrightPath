@@ -684,6 +684,19 @@ const PINNED: Record<string, string> = {
     'GET /api/v1/communication/quiet-hours-policies/drafts',
   'communication.quiet_hours.list':
     'GET /api/v1/communication/quiet-hours-policies',
+  // Feature 09 J009 (ledger BM-242, PENDING REGISTRATION).
+  'communication.audience.candidates.list':
+    'GET /api/v1/communication/audiences/member-candidates',
+  'communication.recipient_link.establish':
+    'POST /api/v1/communication/recipient-links',
+  'communication.recipient_link.change':
+    'PATCH /api/v1/communication/recipient-links/:id',
+  'communication.recipient_link.check':
+    'GET /api/v1/communication/recipient-links/dispatchable',
+  'communication.recipient_link.learner_candidates':
+    'GET /api/v1/communication/recipient-links/learner-candidates',
+  'communication.recipient_link.guardian_candidates':
+    'GET /api/v1/communication/recipient-links/guardian-candidates',
   // Staff recruitment (feature 32, ledger BM-242, PENDING REGISTRATION).
   'recruitment.staff.policy.draft': 'POST /api/v1/recruitment/policies',
   'recruitment.staff.policy.publish':

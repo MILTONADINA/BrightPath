@@ -11,8 +11,8 @@ import { loadTeacherAssignedCohortIds } from './attendance-grant-cohort.helper';
 
 interface MarkableClassesPage {
   data: Array<{ id: string }>;
+  pagination: 'LIVE_KEYSET';
   meta: {
-    page: number;
     limit: number;
     hasMore: boolean;
     nextCursor: string | null;
@@ -42,7 +42,6 @@ export class AttendanceMarkableClassesService {
     userId: string,
     tenantId: string,
     roles: readonly AppRole[],
-    page: number,
     limit: number,
     cursor?: string,
   ): Promise<MarkableClassesPage> {
@@ -53,9 +52,7 @@ export class AttendanceMarkableClassesService {
       tenantId,
     );
     const schoolIds = [...new Set(captureGrants.map((g) => g.organizationId))];
-    // A cursor names where the page starts; `page` only offsets without one.
-    const targetStart = cursor ? 0 : Math.max(0, page - 1) * normalizedLimit;
-    const targetCount = targetStart + normalizedLimit + 1;
+    const targetCount = normalizedLimit + 1;
     const batchSize = 100;
     const authorized: Array<{ id: string }> = [];
     // The caller's role rows are one fact per request: fetch once, then apply
@@ -101,7 +98,7 @@ export class AttendanceMarkableClassesService {
       }
     }
 
-    return toPage(authorized.slice(targetStart), page, normalizedLimit);
+    return toPage(authorized, normalizedLimit);
   }
 
   /**
@@ -112,7 +109,6 @@ export class AttendanceMarkableClassesService {
   async findAssignedPage(
     userId: string,
     tenantId: string,
-    page: number,
     limit: number,
     cursor?: string,
   ): Promise<MarkableClassesPage> {
@@ -138,25 +134,23 @@ export class AttendanceMarkableClassesService {
       },
       select: { id: true },
       orderBy: { id: 'asc' },
-      skip: cursor ? 0 : Math.max(0, page - 1) * normalizedLimit,
       take: normalizedLimit + 1,
     });
-    return toPage(rows, page, normalizedLimit);
+    return toPage(rows, normalizedLimit);
   }
 }
 
 /** One page from the rows that start at it, with one look-ahead row. */
 function toPage(
   rows: ReadonlyArray<{ id: string }>,
-  page: number,
   limit: number,
 ): MarkableClassesPage {
   const data = rows.slice(0, limit);
   const hasMore = rows.length > limit;
   return {
     data,
+    pagination: 'LIVE_KEYSET',
     meta: {
-      page,
       limit,
       hasMore,
       nextCursor: hasMore ? data[data.length - 1].id : null,

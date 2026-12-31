@@ -56,7 +56,6 @@ export class AttendanceMarkableClassesController {
       ? await this.markable.findAssignedPage(
           actorId,
           tenantId,
-          query.page,
           query.limit,
           query.cursor,
         )
@@ -64,7 +63,6 @@ export class AttendanceMarkableClassesController {
           actorId,
           tenantId,
           req.authorizedRoles ?? req.userRoles ?? [],
-          query.page,
           query.limit,
           query.cursor,
         );

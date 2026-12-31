@@ -1,6 +1,6 @@
 import { ForbiddenException } from '@nestjs/common';
 import { JoinableDbClient } from '../common/joined-transaction.helper';
-import { AuditService } from '../audit/audit.service';
+import type { AuditRecorder } from '../audit/audit-recorder.port';
 import { startOfTenantLocalDay } from '../common/tenant-timezone.util';
 import {
   createdAtCursorArgs,
@@ -237,7 +237,7 @@ export async function assertHodDepartmentAuthority(
  */
 export async function assertHodAuthorityAudited(
   prisma: JoinableDbClient,
-  audit: Pick<AuditService, 'record'>,
+  audit: AuditRecorder,
   params: {
     userId: string;
     tenantId: string;
@@ -269,7 +269,7 @@ export async function assertHodAuthorityAudited(
  */
 export async function assertHodSubjectAuthorityAudited(
   prisma: JoinableDbClient,
-  _audit: Pick<AuditService, 'record'>,
+  _audit: AuditRecorder,
   params: {
     userId: string;
     tenantId: string;

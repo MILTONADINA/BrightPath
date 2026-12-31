@@ -28,6 +28,7 @@ import { SessionPicker, type CohortOption } from './configured/SessionPicker';
 import { RosterMarkList } from './configured/RosterMarkList';
 import { CommitPanel } from './configured/CommitPanel';
 import { CommittedMarksCorrection } from './configured/CommittedMarksCorrection';
+import { ReopenedRegister } from './configured/ReopenedRegister';
 import { useConfiguredMarking } from './configured/useConfiguredMarking';
 import { useGuardedLeave, useUnsavedInputGuard } from '@/hooks/useUnsavedInputGuard';
 
@@ -150,6 +151,7 @@ export default function ConfiguredSessionMark() {
                 marks={state.marks}
               />
             )}
+            {state.phase === 'closed' && <ReopenedRegister sessionId={state.session.id} />}
           </CardContent>
         </Card>
       )}

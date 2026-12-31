@@ -56,10 +56,11 @@ describe('FR-015 transport handover authorities', () => {
   async function boot(
     arrange: (world: GrantWorld) => unknown,
     secondFactor = true,
+    user: Record<string, unknown> = {},
   ) {
     const world = grantWorld({
       students: [
-        { id: STUDENT, tenant_id: TENANT, organization_id: SCHOOL, deleted_at: null }, // prettier-ignore
+        { id: STUDENT, tenant_id: TENANT, organization_id: SCHOOL, deleted_at: null, first_name: 'Amani', middle_name: null, last_name: 'Otieno', admission_number: 'A-1', guardian_name: 'Not to be shown' }, // prettier-ignore
         { id: AWAY, tenant_id: TENANT, organization_id: SIBLING, deleted_at: null }, // prettier-ignore
       ],
     });
@@ -72,6 +73,7 @@ describe('FR-015 transport handover authorities', () => {
     arrange(world);
     app = await moduleOver(world, [TransportModule, Validation], {
       sessionId: 's-1',
+      ...user,
     });
     return { world, http: request(app.getHttpServer()) };
   }
@@ -99,6 +101,37 @@ describe('FR-015 transport handover authorities', () => {
       'transport.handover_authority.issue',
       'transport.handover_authority.revoke',
     ]);
+  });
+
+  const LEARNERS = `${BASE}/learners`;
+
+  it('FR-015.a lists only id, name and admission number of covered schools', async () => {
+    const { http } = await boot(granted);
+    const page = await http.get(LEARNERS).expect(200);
+    expect(page.body).toEqual({
+      pagination: 'LIVE_KEYSET',
+      data: [
+        { id: STUDENT, full_name: 'Amani Otieno', admission_number: 'A-1' },
+      ],
+      next_cursor: null,
+    });
+    await http.get(`${LEARNERS}?limit=101`).expect(400);
+  });
+
+  it.each(refusals(CAPABILITY))(
+    'FR-015.a refuses the learner list: %s',
+    async (_label, arrange) => {
+      const { http } = await boot(arrange);
+      await http.get(LEARNERS).expect(403);
+    },
+  );
+
+  it('FR-015.a refuses the learner list in a support session', async () => {
+    const { http } = await boot(granted, true, {
+      actorSub: '30000000-0000-4000-8000-000000000009',
+    });
+    await http.get(LEARNERS).expect(403);
+    await http.post(BASE).send(body()).expect(403);
   });
 
   it.each(refusals(CAPABILITY))('refuses %s', async (_label, arrange) => {

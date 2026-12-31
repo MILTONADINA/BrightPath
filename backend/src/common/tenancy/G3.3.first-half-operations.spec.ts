@@ -261,6 +261,7 @@ const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
     'transport.handover_authority.issue',
     'transport.handover_authority.revoke',
     'transport.handover_authority.list',
+    'transport.handover_authority.learner.list',
   ],
   COLLECTION: [
     'finance.fee_item.create',

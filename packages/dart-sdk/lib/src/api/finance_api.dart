@@ -95,6 +95,7 @@ import 'package:brightpath_api/src/model/finance_refunds_controller_find_all_ref
 import 'package:brightpath_api/src/model/finance_reports_controller_report_by_term200_response.dart';
 import 'package:brightpath_api/src/model/finance_student_finance_controller_get_student_financial_summary200_response.dart';
 import 'package:brightpath_api/src/model/finance_student_finance_controller_get_student_unpaid_invoices200_response.dart';
+import 'package:brightpath_api/src/model/finance_students_controller_list_for_statements200_response.dart';
 import 'package:brightpath_api/src/model/finance_students_controller_statement200_response.dart';
 import 'package:brightpath_api/src/model/finance_subscriptions_controller_invoices200_response.dart';
 import 'package:brightpath_api/src/model/finance_subscriptions_controller_payments200_response.dart';
@@ -10166,9 +10167,6 @@ class FinanceApi {
   /// Parameters:
   /// * [limit] - Number of items per page
   /// * [after] - Cursor for forward pagination (opaque string from previous response)
-  /// * [before] - Cursor for backward pagination
-  /// * [page] - Page number (1-based) — use for offset pagination on admin screens
-  /// * [sort] - Sort field and direction (e.g., created_at:desc)
   /// * [studentId] - Filter by student id
   /// * [status] - Filter by status (comma-separated, e.g. pending,completed)
   /// * [method] - Filter by one or more payment methods
@@ -10187,9 +10185,6 @@ class FinanceApi {
       financePaymentsControllerFindAllPayments({
     int? limit = 25,
     String? after,
-    String? before,
-    int? page,
-    String? sort,
     String? studentId,
     String? status,
     String? method,
@@ -10228,14 +10223,6 @@ class FinanceApi {
       if (after != null)
         r'after':
             encodeQueryParameter(_serializers, after, const FullType(String)),
-      if (before != null)
-        r'before':
-            encodeQueryParameter(_serializers, before, const FullType(String)),
-      if (page != null)
-        r'page': encodeQueryParameter(_serializers, page, const FullType(int)),
-      if (sort != null)
-        r'sort':
-            encodeQueryParameter(_serializers, sort, const FullType(String)),
       if (studentId != null)
         r'student_id': encodeQueryParameter(
             _serializers, studentId, const FullType(String)),
@@ -14182,6 +14169,8 @@ class FinanceApi {
   ///
   /// Parameters:
   /// * [studentId]
+  /// * [limit] - Page size (max 100); the endpoint default applies when omitted
+  /// * [after] - Opaque cursor from the previous response (nextCursor)
   /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
   /// * [headers] - Can be used to add additional headers to the request
   /// * [extras] - Can be used to add flags to the request
@@ -14196,6 +14185,8 @@ class FinanceApi {
               FinanceStudentFinanceControllerGetStudentUnpaidInvoices200Response>>
       financeStudentFinanceControllerGetStudentUnpaidInvoices({
     required String studentId,
+    int? limit,
+    String? after,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -14227,9 +14218,19 @@ class FinanceApi {
       validateStatus: validateStatus,
     );
 
+    final _queryParameters = <String, dynamic>{
+      if (limit != null)
+        r'limit':
+            encodeQueryParameter(_serializers, limit, const FullType(int)),
+      if (after != null)
+        r'after':
+            encodeQueryParameter(_serializers, after, const FullType(String)),
+    };
+
     final _response = await _dio.request<Object>(
       _path,
       options: _options,
+      queryParameters: _queryParameters,
       cancelToken: cancelToken,
       onSendProgress: onSendProgress,
       onReceiveProgress: onReceiveProgress,
@@ -14541,9 +14542,6 @@ class FinanceApi {
   /// Parameters:
   /// * [limit] - Number of items per page
   /// * [after] - Cursor for forward pagination (opaque string from previous response)
-  /// * [before] - Cursor for backward pagination
-  /// * [page] - Page number (1-based) — use for offset pagination on admin screens
-  /// * [sort] - Sort field and direction (e.g., created_at:desc)
   /// * [schoolId] - School selected by the finance portal
   /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
   /// * [headers] - Can be used to add additional headers to the request
@@ -14552,14 +14550,12 @@ class FinanceApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [FinanceStudentsControllerListForStatements200Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> financeStudentsControllerListForStatements({
+  Future<Response<FinanceStudentsControllerListForStatements200Response>>
+      financeStudentsControllerListForStatements({
     int? limit = 25,
     String? after,
-    String? before,
-    int? page,
-    String? sort,
     String? schoolId,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -14594,14 +14590,6 @@ class FinanceApi {
       if (after != null)
         r'after':
             encodeQueryParameter(_serializers, after, const FullType(String)),
-      if (before != null)
-        r'before':
-            encodeQueryParameter(_serializers, before, const FullType(String)),
-      if (page != null)
-        r'page': encodeQueryParameter(_serializers, page, const FullType(int)),
-      if (sort != null)
-        r'sort':
-            encodeQueryParameter(_serializers, sort, const FullType(String)),
       if (schoolId != null)
         r'school_id': encodeQueryParameter(
             _serializers, schoolId, const FullType(String)),
@@ -14616,7 +14604,37 @@ class FinanceApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    FinanceStudentsControllerListForStatements200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                  FinanceStudentsControllerListForStatements200Response),
+            ) as FinanceStudentsControllerListForStatements200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<FinanceStudentsControllerListForStatements200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Search students for fee lookup

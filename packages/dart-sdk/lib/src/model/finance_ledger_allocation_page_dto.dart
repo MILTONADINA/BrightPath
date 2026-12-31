@@ -14,6 +14,7 @@ part 'finance_ledger_allocation_page_dto.g.dart';
 /// FinanceLedgerAllocationPageDto
 ///
 /// Properties:
+/// * [pagination]
 /// * [data]
 /// * [nextCursor] - Opaque cursor for the next page, bound to this endpoint, filters, tenant and school scope; null on the last page
 /// * [complete]
@@ -23,6 +24,10 @@ abstract class FinanceLedgerAllocationPageDto
     implements
         Built<FinanceLedgerAllocationPageDto,
             FinanceLedgerAllocationPageDtoBuilder> {
+  @BuiltValueField(wireName: r'pagination')
+  FinanceLedgerAllocationPageDtoPaginationEnum get pagination;
+  // enum paginationEnum {  LIVE_KEYSET,  };
+
   @BuiltValueField(wireName: r'data')
   BuiltList<FinanceLedgerAllocationResponseDto> get data;
 
@@ -66,6 +71,12 @@ class _$FinanceLedgerAllocationPageDtoSerializer
     FinanceLedgerAllocationPageDto object, {
     FullType specifiedType = FullType.unspecified,
   }) sync* {
+    yield r'pagination';
+    yield serializers.serialize(
+      object.pagination,
+      specifiedType:
+          const FullType(FinanceLedgerAllocationPageDtoPaginationEnum),
+    );
     yield r'data';
     yield serializers.serialize(
       object.data,
@@ -114,6 +125,14 @@ class _$FinanceLedgerAllocationPageDtoSerializer
       final key = serializedList[i] as String;
       final value = serializedList[i + 1];
       switch (key) {
+        case r'pagination':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType:
+                const FullType(FinanceLedgerAllocationPageDtoPaginationEnum),
+          ) as FinanceLedgerAllocationPageDtoPaginationEnum;
+          result.pagination = valueDes;
+          break;
         case r'data':
           final valueDes = serializers.deserialize(
             value,
@@ -171,4 +190,22 @@ class _$FinanceLedgerAllocationPageDtoSerializer
     );
     return result.build();
   }
+}
+
+class FinanceLedgerAllocationPageDtoPaginationEnum extends EnumClass {
+  @BuiltValueEnumConst(wireName: r'LIVE_KEYSET')
+  static const FinanceLedgerAllocationPageDtoPaginationEnum LIVE_KEYSET =
+      _$financeLedgerAllocationPageDtoPaginationEnum_LIVE_KEYSET;
+
+  static Serializer<FinanceLedgerAllocationPageDtoPaginationEnum>
+      get serializer =>
+          _$financeLedgerAllocationPageDtoPaginationEnumSerializer;
+
+  const FinanceLedgerAllocationPageDtoPaginationEnum._(String name)
+      : super(name);
+
+  static BuiltSet<FinanceLedgerAllocationPageDtoPaginationEnum> get values =>
+      _$financeLedgerAllocationPageDtoPaginationEnumValues;
+  static FinanceLedgerAllocationPageDtoPaginationEnum valueOf(String name) =>
+      _$financeLedgerAllocationPageDtoPaginationEnumValueOf(name);
 }

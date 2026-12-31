@@ -106,7 +106,7 @@ describe("Payment Providers", () => {
       expect(result.error).toContain("Invalid phone number");
     });
 
-    it("should get payment status from backend", async () => {
+    it("keeps the payment outcome unknown without requesting a guessed status identity", async () => {
       mockGet.mockResolvedValue({
         data: {
           status: "completed",
@@ -116,10 +116,14 @@ describe("Payment Providers", () => {
         status: 200,
       });
 
-      const result = await provider.getStatus("test-transaction-id");
-
-      expect(result.status).toBe("success");
-      expect(result.amount).toBe('1000.00');
+      await expect(provider.getStatus("test-transaction-id")).rejects.toMatchObject({
+        name: 'VerificationError',
+        code: 'PAYMENT_STATUS_NOT_AVAILABLE',
+        provider: 'mpesa',
+        message: 'Payment status is not available. The payment outcome is unknown; do not initiate another charge.',
+      });
+      expect(mockGet).not.toHaveBeenCalled();
+      expect(mockPost).not.toHaveBeenCalled();
     });
   });
 

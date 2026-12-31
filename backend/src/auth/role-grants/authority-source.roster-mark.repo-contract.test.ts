@@ -13,6 +13,7 @@ import {
 } from '../../release-authority/testing/release-authority-pglite.fixtures';
 import type { OperatorRoster } from './authority-source.ports';
 import { AuthoritySourceResolver } from './authority-source.resolver';
+import { operatorGrantTables } from './authority-source.operator-grant.spec-helper';
 import { rosterFixture } from './authority-source.spec-helper';
 import { PrismaOperatorRosterMark } from './operator-roster-mark.store';
 
@@ -59,8 +60,15 @@ function roster(sequence: number, personId = 'op-1'): OperatorRoster {
 
 function ask(current: OperatorRoster, capability: string) {
   const profile = { status: 'active', archived_at: null };
+  const stored = operatorGrantTables(() => ['op-1']); // FR-094
   return new AuthoritySourceResolver(
-    { profiles: { findFirst: () => Promise.resolve(profile) } } as never,
+    {
+      ...stored,
+      profiles: {
+        ...stored.profiles,
+        findFirst: () => Promise.resolve(profile),
+      },
+    } as never,
     undefined,
     undefined,
     undefined,

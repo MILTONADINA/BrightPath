@@ -80,6 +80,7 @@ function buildPrisma(options: { prior?: unknown; links?: unknown[] } = {}) {
         conversation_id: CONVERSATION,
         purpose: 'guardian_messaging',
         locale: 'en',
+        published_by: 'school-named-publisher',
       })),
     },
     comm_dispatch_audience_members: {

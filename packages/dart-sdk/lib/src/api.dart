@@ -19,6 +19,7 @@ import 'package:brightpath_api/src/api/academic_structure_api.dart';
 import 'package:brightpath_api/src/api/academic_timetable_api.dart';
 import 'package:brightpath_api/src/api/academic_versions_api.dart';
 import 'package:brightpath_api/src/api/access_administration_api.dart';
+import 'package:brightpath_api/src/api/access_duty_rules_api.dart';
 import 'package:brightpath_api/src/api/access_grants_api.dart';
 import 'package:brightpath_api/src/api/access_named_approvers_api.dart';
 import 'package:brightpath_api/src/api/access_role_grants_api.dart';
@@ -27,6 +28,7 @@ import 'package:brightpath_api/src/api/activities_api.dart';
 import 'package:brightpath_api/src/api/admin_api.dart';
 import 'package:brightpath_api/src/api/admin_db_browser_api.dart';
 import 'package:brightpath_api/src/api/admissions_api.dart';
+import 'package:brightpath_api/src/api/admissions_policy_set_up_api.dart';
 import 'package:brightpath_api/src/api/advanced_analytics_api.dart';
 import 'package:brightpath_api/src/api/aid_api.dart';
 import 'package:brightpath_api/src/api/alumni_api.dart';
@@ -149,6 +151,7 @@ import 'package:brightpath_api/src/api/plan_templates_api.dart';
 import 'package:brightpath_api/src/api/platform_api.dart';
 import 'package:brightpath_api/src/api/platform_admin_api.dart';
 import 'package:brightpath_api/src/api/platform_job_schedules_api.dart';
+import 'package:brightpath_api/src/api/platform_pricing_api.dart';
 import 'package:brightpath_api/src/api/platform_privacy_incidents_api.dart';
 import 'package:brightpath_api/src/api/platform_release_api.dart';
 import 'package:brightpath_api/src/api/platform_release_activation_api.dart';
@@ -337,6 +340,12 @@ class BrightpathApi {
     return AccessAdministrationApi(dio, serializers);
   }
 
+  /// Get AccessDutyRulesApi instance, base route and serializer can be overridden by a given but be careful,
+  /// by doing that all interceptors will not be executed
+  AccessDutyRulesApi getAccessDutyRulesApi() {
+    return AccessDutyRulesApi(dio, serializers);
+  }
+
   /// Get AccessGrantsApi instance, base route and serializer can be overridden by a given but be careful,
   /// by doing that all interceptors will not be executed
   AccessGrantsApi getAccessGrantsApi() {
@@ -383,6 +392,12 @@ class BrightpathApi {
   /// by doing that all interceptors will not be executed
   AdmissionsApi getAdmissionsApi() {
     return AdmissionsApi(dio, serializers);
+  }
+
+  /// Get AdmissionsPolicySetUpApi instance, base route and serializer can be overridden by a given but be careful,
+  /// by doing that all interceptors will not be executed
+  AdmissionsPolicySetUpApi getAdmissionsPolicySetUpApi() {
+    return AdmissionsPolicySetUpApi(dio, serializers);
   }
 
   /// Get AdvancedAnalyticsApi instance, base route and serializer can be overridden by a given but be careful,
@@ -1115,6 +1130,12 @@ class BrightpathApi {
   /// by doing that all interceptors will not be executed
   PlatformJobSchedulesApi getPlatformJobSchedulesApi() {
     return PlatformJobSchedulesApi(dio, serializers);
+  }
+
+  /// Get PlatformPricingApi instance, base route and serializer can be overridden by a given but be careful,
+  /// by doing that all interceptors will not be executed
+  PlatformPricingApi getPlatformPricingApi() {
+    return PlatformPricingApi(dio, serializers);
   }
 
   /// Get PlatformPrivacyIncidentsApi instance, base route and serializer can be overridden by a given but be careful,

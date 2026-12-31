@@ -15,6 +15,8 @@ import { getAuthenticatedUserId } from "@/lib/api/authenticated-user";
 import { prodConsole } from "@/lib/production-logger";
 import Box from "@mui/material/Box";
 import { PlanStepAdapter } from "@/components/onboarding/PlanStepAdapter";
+import AdminDashboard from './AdminDashboard';
+import { isNonReleaseBuildMode } from '@/routes/release-profile-routes';
 
 // Lazy load steps to avoid circular dependencies and dynamic import failures
 const OrgBasicsStep = lazy(() => import("@/components/onboarding/steps/OrgBasicsStep").then(m => ({ default: m.OrgBasicsStep })));
@@ -83,6 +85,12 @@ function ErrorStep({ stepId }: { stepId: string }) {
 
 // Adapt existing plan selection to new interface
 export default function OwnerOnboarding() {
+  // Candidate setup is optional and never marks the school ready or activates it.
+  // The release route and its legacy implementation remain unchanged pending owner wiring.
+  return isNonReleaseBuildMode() ? <AdminDashboard /> : <LegacyOwnerOnboarding />;
+}
+
+function LegacyOwnerOnboarding() {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const resumeCompleted = searchParams.get("guided") === "true";

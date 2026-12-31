@@ -80,8 +80,8 @@ const request = (user: Record<string, unknown> = {}) =>
 describe('INV-AUTHZ-046 grade draft cohort read: admission', () => {
   it('INV-AUTHZ-046 the cohort read is bound to BP-GRADE-DRAFT-001 and nothing else', () => {
     expect(ACADEMIC_PUBLICATION_LIST_A[COHORT]).toBe('BP-GRADE-DRAFT-001');
-    // The draft grant admits no other read: the history and published read-backs
-    // are bound to the duties that produce their rows, never to the draft.
+    // The draft grant admits no other duty's read: the history and published
+    // read-backs are bound to the duties that produce their rows, never to the draft.
     expect(
       academicPublicationListACapabilities(OPS.GRADE_HISTORY_READ),
     ).not.toContain('BP-GRADE-DRAFT-001');

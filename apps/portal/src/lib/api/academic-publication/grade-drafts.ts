@@ -252,3 +252,26 @@ export async function fetchGradeDraftCohort(
   return data;
 }
 
+/** One assessment of the signed-in teacher's own assignments (FR-023). */
+export interface DraftAssessment {
+  id: string;
+  name: string;
+  subject_name: string;
+  class_name: string;
+  max_value: string | null;
+}
+
+/** One keyset page of the teacher's own assessments; at most 100 rows. */
+export async function listDraftAssessments(
+  cursor?: string | null,
+): Promise<{ items: DraftAssessment[]; next_cursor: string | null }> {
+  const { data } = await backendApi.get<{ items: DraftAssessment[]; next_cursor: string | null }>(
+    '/academic-publication/grades/draft-assessments',
+    { params: { limit: 50, ...(cursor ? { cursor } : {}) } },
+  );
+  return {
+    items: Array.isArray(data?.items) ? data.items : [],
+    next_cursor: data?.next_cursor ?? null,
+  };
+}
+

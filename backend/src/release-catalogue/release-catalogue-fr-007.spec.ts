@@ -563,6 +563,10 @@ const PINNED: Record<string, string> = {
     'POST /api/v1/university/research/staff/:staffId/conflicts',
   'university.research_conflicts.list':
     'GET /api/v1/university/research/staff/:staffId/conflicts',
+  'payroll.bank_export.generate':
+    'POST /api/v1/payroll/runs/:runId/bank-exports',
+  'payroll.bank_export.retrieve':
+    'GET /api/v1/payroll/runs/:runId/bank-exports/:exportId',
 };
 
 describe('FR-007 closed, versioned operation catalogue', () => {

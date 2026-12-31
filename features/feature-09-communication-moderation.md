@@ -506,16 +506,19 @@ second factor the capability requires. No role row is read: the grant of that
 school is the recipient-link sight for the names the draft may carry (the owner
 confirms this before main). Publishing stays with a school-named approver who did
 not draft. The list reads are keyset paged (`LIVE_KEYSET`, `limit` <= 100,
-`after` = the `next_cursor` of the page before). A screen may draft a successor
+`cursor` = the `next_cursor` of the page before). A screen may draft a successor
 of a published version in force (`supersedes_audience_id`); the old version stays
 in force until the successor is published. Establishing a recipient link keeps
-the FR-015 role rule, and (PROVISIONAL, lane 2 finish) the stored
-`communication.dispatch` school grant also establishes a link, on a session that
-proved the second factor and never in a support session; the learner is of the
-grant's school. Dispute, narrow and revoke stay role-only, and so do the learner
-and guardian pickers of the screen. A screen at `/communication/recipient-links`
-establishes a link from a picked learner and guardian; it has no menu entry,
-because its pickers do not yet admit the stored grant. The staging capability projection,
+the FR-015 role rule, and (PROVISIONAL, lane 2) the stored
+`communication.dispatch` school grant also establishes, disputes, narrows and
+revokes a link, on a session that proved the second factor and never in a
+support session; the learner is of the grant's school. The same grant reads the
+two pickers of the screen (`learner-candidates`, `guardian-candidates`): names
+and admission number only, learners of the grant's school, guardians of one such
+learner. The dispatchable recheck stays role-only. A screen at
+`/communication/recipient-links` establishes a link from a picked learner and
+guardian and has a menu entry gated on `communication.dispatch`; it offers no
+dispute, narrow or revoke control. The staging capability projection,
 and no release-restricted runtime, answers
 `BP-COMMS-AUDIENCE-DRAFT-001` and `BP-COMMS-QUIET-HOURS-DRAFT-001` to a holder of
 the stored `communication.dispatch` grant at the acting school, and
@@ -599,10 +602,10 @@ Acceptance criteria of this section:
   one audience for exactly one purpose, one conversation they are a current
   participant of, one reviewed locale, and its members. The drafter is the only
   person who may later dispatch with it (`sender_principal_id`).
-- Member: a recipient relationship the drafter can already see under the FR-015
-  recipient-link read rule (a school role scope that covers the learner's school),
-  of the same tenant and purpose, current and dispatchable, of a learner of that
-  school, naming a guardian of that tenant. Anything else is refused
+- Member: a recipient relationship of a learner of the school whose
+  `communication.dispatch` grant the drafter holds (PROVISIONAL, J009: the grant
+  is the recipient-link sight), of the same tenant and purpose, current and
+  dispatchable, naming a guardian of that tenant. Anything else is refused
   `COMM_AUDIENCE_MEMBER_NOT_AVAILABLE` with one answer for every reason.
 - Publish: a person the school named for family `communication.audience`, never
   the drafter. Members are checked again. With no such person named the publish

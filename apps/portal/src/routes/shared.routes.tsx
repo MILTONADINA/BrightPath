@@ -221,7 +221,6 @@ export const sharedRoutes: RouteObject[] = [
   rbacRoute("/grades/report-cards", ReportCardsGenerator),
   // J169: no role route grant and no catalogue admission yet (deny by default).
   rbacRoute("/grades/report-card-deliveries", ReportCardDeliveries),
-  rbacRoute("/grades/manager", GradesManager),
   rbacRoute("/grades/manager", GradesManager, "/grades/manager"),
   rbacRoute("/grades/assessment/:id", AssessmentDetail),
 

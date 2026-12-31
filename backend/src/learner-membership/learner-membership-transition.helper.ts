@@ -62,6 +62,11 @@ export async function loadPolicyInForce(
   policyVersionId: string,
   effectiveFrom: Date,
 ): Promise<{ id: string; requiredEvidence: string[] }> {
+  // Shared with the publisher: a policy cannot change between validation and effect.
+  const policyLock = `progression-policy-school:${JSON.stringify([scope.tenantId, scope.organizationId])}`;
+  await tx.$executeRaw(
+    Prisma.sql`SELECT pg_advisory_xact_lock(hashtextextended(${policyLock}, 0))`,
+  );
   const policy = await tx.progression_policy_versions.findFirst({
     where: {
       id: policyVersionId,
@@ -73,6 +78,7 @@ export async function loadPolicyInForce(
       status: true,
       programme_type: true,
       effective_from: true,
+      effective_to: true,
       required_evidence: true,
     },
   });
@@ -80,7 +86,14 @@ export async function loadPolicyInForce(
   if (!SUPPORTED_PROGRAMME_TYPES.has(policy.programme_type)) {
     throw programmeUnavailable();
   }
-  if (policy.status !== 'approved' || policy.effective_from > effectiveFrom) {
+  const eligibleStatus =
+    policy.status === 'approved' ||
+    (policy.status === 'superseded' && policy.effective_to != null);
+  if (
+    !eligibleStatus ||
+    policy.effective_from > effectiveFrom ||
+    (policy.effective_to != null && policy.effective_to <= effectiveFrom)
+  ) {
     throw policyNotCurrent();
   }
   return {

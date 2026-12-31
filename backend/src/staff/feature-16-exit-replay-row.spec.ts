@@ -10,6 +10,7 @@
 import { ConflictException } from '@nestjs/common';
 import { EmploymentExitFenceTrigger } from './employment-exit-fence.helper';
 import { scheduleExitIn } from './employment-relationships-exit.helper';
+import { noCanonicalGrants } from './no-canonical-grants.spec-helper';
 
 jest.mock('../auth/tenant-owner-continuity.guard', () => ({
   assertOwnerRemainsAfterUserRemoval: jest.fn().mockResolvedValue(undefined),
@@ -101,7 +102,7 @@ function world() {
     $queryRaw: jest.fn().mockResolvedValue([{ generation: BigInt(1) }]),
   };
   const prisma = {
-    ...tx,
+    ...noCanonicalGrants(tx),
     $transaction: jest.fn((fn: (t: typeof tx) => unknown) => fn(tx)),
   };
   const exitService = {

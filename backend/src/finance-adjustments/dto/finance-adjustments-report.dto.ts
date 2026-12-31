@@ -14,6 +14,10 @@ import {
   Min,
 } from 'class-validator';
 import { FinanceAdjustmentsMoneyDto } from './finance-adjustments-settlement.dto';
+import {
+  PayerText,
+  PAYER_TEXT_MAX_LENGTH,
+} from './finance-adjustments-payer.decorator';
 
 export const REPORT_KINDS = ['settlements'] as const;
 export type ReportKind = (typeof REPORT_KINDS)[number];
@@ -56,6 +60,14 @@ export class FinanceAdjustmentsReportQueryDto {
   @IsUUID('4')
   payer_ref?: string;
 
+  @ApiPropertyOptional({
+    maxLength: PAYER_TEXT_MAX_LENGTH,
+    description: 'Exact payer text of the settlement, case-sensitive',
+  })
+  @IsOptional()
+  @PayerText()
+  payer_text?: string;
+
   @ApiPropertyOptional({ format: 'uuid' })
   @IsOptional()
   @IsUUID('4')
@@ -90,7 +102,10 @@ export class FinanceAdjustmentsReportRowDto {
   @ApiProperty({ format: 'uuid' }) settlement_id!: string;
   @ApiProperty() kind!: string;
   @ApiProperty() reference!: string;
-  @ApiProperty({ format: 'uuid' }) payer_ref!: string;
+  @ApiProperty({ type: String, format: 'uuid', nullable: true })
+  payer_ref!: string | null;
+  @ApiProperty({ type: String, nullable: true })
+  payer_text!: string | null;
   @ApiProperty() captured_on!: string;
   @ApiProperty({ type: FinanceAdjustmentsMoneyDto })
   money!: FinanceAdjustmentsMoneyDto;

@@ -22,6 +22,7 @@ import {
 } from './lms-assignment-file-reservation.helper';
 import type { LmsSubmitView } from './lms-attempt-view.helper';
 import { committedSubmitView } from './lms-attempt-commit.helper';
+import { staffedAt } from '../teacher/teaching-assignee.spec-helper';
 import {
   buildFakePrisma,
   FakeTable,
@@ -73,6 +74,7 @@ export const FILE_POLICY = {
 /** Staff side: a draft assignment in school X, an admin creator, publish and extend. */
 export function staffWorld(opts: { filesEnabled?: boolean } = {}) {
   const { prisma, tables } = buildFakePrisma();
+  staffedAt(prisma, 'school-x');
   const classes = new FakeTable('classes');
   const subjects = new FakeTable('subjects');
   classes.rows.push({
@@ -187,6 +189,7 @@ export function learnerWorld(
   opts: { filesEnabled?: boolean; port?: LmsLearnerPortFactory } = {},
 ) {
   const { prisma, tables } = buildFakePrisma();
+  staffedAt(prisma, 'school-x');
   seedPublishedAssignment(tables, policy);
   const profile = { filePurposesEnabled: opts.filesEnabled ?? false };
   const services: LmsLearnerServices = {
@@ -260,47 +263,50 @@ export async function scenario0634(
     .mockImplementation(() => undefined);
   try {
     const D = new Date('2026-11-01T00:00:00Z');
-    const prisma = {
-      tenants: {
-        findUnique: jest.fn().mockResolvedValue({ timezone: 'UTC' }),
-      },
-      profiles: {
-        findUnique: jest.fn().mockResolvedValue({ tenant_id: 't1' }),
-      },
-      user_roles: { findMany: jest.fn().mockResolvedValue(ADMIN_ROWS) },
-      class_subjects: { findMany: jest.fn().mockResolvedValue([]) },
-      course_offerings: {
-        findFirst: jest.fn().mockResolvedValue({ id: 'co1' }),
-      },
-      // Given I teach class 7A in school X ...
-      classes: {
-        findFirst: jest
-          .fn()
-          .mockResolvedValue({ id: 'cl-7a', organization_id: 'school-x' }),
-      },
-      // ... and subject "Physics" belongs to school Y of the same tenant.
-      subjects: {
-        findFirst: jest.fn().mockResolvedValue({
-          id: 'sub-physics',
-          departments: { organization_id: 'school-y' },
-        }),
-      },
-      lms_assignments: {
-        create: jest.fn(({ data }: { data: Record<string, unknown> }) =>
-          Promise.resolve({
-            id: 'asg-new',
-            created_at: D,
-            updated_at: D,
-            is_published: false,
-            allow_late_submission: false,
-            late_penalty_percent: null,
-            assignment_version: 1,
-            policy_version: null,
-            ...data,
+    const prisma = staffedAt(
+      {
+        tenants: {
+          findUnique: jest.fn().mockResolvedValue({ timezone: 'UTC' }),
+        },
+        profiles: {
+          findUnique: jest.fn().mockResolvedValue({ tenant_id: 't1' }),
+        },
+        user_roles: { findMany: jest.fn().mockResolvedValue(ADMIN_ROWS) },
+        class_subjects: { findMany: jest.fn().mockResolvedValue([]) },
+        course_offerings: {
+          findFirst: jest.fn().mockResolvedValue({ id: 'co1' }),
+        },
+        // Given I teach class 7A in school X ...
+        classes: {
+          findFirst: jest
+            .fn()
+            .mockResolvedValue({ id: 'cl-7a', organization_id: 'school-x' }),
+        },
+        // ... and subject "Physics" belongs to school Y of the same tenant.
+        subjects: {
+          findFirst: jest.fn().mockResolvedValue({
+            id: 'sub-physics',
+            departments: { organization_id: 'school-y' },
           }),
-        ),
+        },
+        lms_assignments: {
+          create: jest.fn(({ data }: { data: Record<string, unknown> }) =>
+            Promise.resolve({
+              id: 'asg-new',
+              created_at: D,
+              updated_at: D,
+              is_published: false,
+              allow_late_submission: false,
+              late_penalty_percent: null,
+              assignment_version: 1,
+              policy_version: null,
+              ...data,
+            }),
+          ),
+        },
       },
-    };
+      'school-x',
+    );
     const service = new LmsAssignmentsService(prisma as never);
     const body = {
       title: 'Forces homework',

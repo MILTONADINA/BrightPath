@@ -14,6 +14,8 @@ import type { LocalePolicyCapabilityId } from '../common/capabilities/locale-pol
  * O-24-5). Changing `admitted` requires a signed release receipt, never a flag.
  * In a release-restricted runtime `admitted` is not consulted: the signed
  * ADR-007 manifest decides (INV-AUTHZ-190, LocalePolicyAdmissionGuard).
+ * PROVISIONAL (feature 24 ADM-1, BM-057): outside a restricted runtime the
+ * guard admits a row with no PENDING cell whatever its flag says.
  */
 export type IdempotencyContract = 'NONE' | 'ZERO_OR_ONE';
 
@@ -113,10 +115,100 @@ export const LOCALE_POLICY_OPERATIONS = [
     idempotency: 'ZERO_OR_ONE',
     admitted: false,
   },
+  // Record lifecycles (LC-006). The control-plane operations carry no school
+  // capability: platform-operator grant plus the family authority port.
+  // Only the variant routes are mounted (SV-1); the jurisdiction and hold
+  // services keep their ids for intent records.
+  {
+    id: 'LOCALE_VARIANT_DRAFT',
+    requirement: 'BP-ACADEMIC-LEVEL-001',
+    capability: null,
+    idempotency: 'ZERO_OR_ONE',
+    admitted: false,
+  },
+  {
+    id: 'LOCALE_VARIANT_PUBLISH',
+    requirement: 'BP-ACADEMIC-LEVEL-001',
+    capability: null,
+    idempotency: 'ZERO_OR_ONE',
+    admitted: false,
+  },
+  {
+    id: 'LOCALE_VARIANT_VERSION_READ',
+    requirement: 'BP-ACADEMIC-LEVEL-001',
+    capability: null,
+    idempotency: 'NONE',
+    admitted: false,
+  },
+  {
+    id: 'LOCALE_JURISDICTION_DRAFT',
+    requirement: 'BP-RIGHTS-INTAKE-001',
+    capability: null,
+    idempotency: 'ZERO_OR_ONE',
+    admitted: false,
+  },
+  {
+    id: 'LOCALE_JURISDICTION_PUBLISH',
+    requirement: 'BP-RIGHTS-INTAKE-001',
+    capability: null,
+    idempotency: 'ZERO_OR_ONE',
+    admitted: false,
+  },
+  {
+    id: 'LOCALE_JURISDICTION_VERSION_READ',
+    requirement: 'BP-RIGHTS-INTAKE-001',
+    capability: null,
+    idempotency: 'NONE',
+    admitted: false,
+  },
+  {
+    id: 'PRIVACY_HOLD_DRAFT',
+    requirement: 'BP-RIGHTS-ERASE-001',
+    capability: 'privacy.erasure.approve',
+    idempotency: 'ZERO_OR_ONE',
+    admitted: false,
+  },
+  {
+    id: 'PRIVACY_HOLD_PUBLISH',
+    requirement: 'BP-RIGHTS-ERASE-001',
+    capability: 'privacy.case.read',
+    idempotency: 'ZERO_OR_ONE',
+    admitted: false,
+  },
+  {
+    id: 'PRIVACY_HOLD_LIFT',
+    requirement: 'BP-RIGHTS-ERASE-001',
+    capability: 'privacy.case.read',
+    idempotency: 'ZERO_OR_ONE',
+    admitted: false,
+  },
+  {
+    id: 'PRIVACY_HOLD_READ',
+    requirement: 'BP-RIGHTS-ERASE-001',
+    capability: 'privacy.case.read',
+    idempotency: 'NONE',
+    admitted: false,
+  },
 ] as const satisfies readonly LocalePolicyOperation[];
 
 export type LocalePolicyOperationId =
   (typeof LOCALE_POLICY_OPERATIONS)[number]['id'];
+
+/**
+ * No route mounts these (their controllers are not part of the join); the
+ * services keep the ids for intent records. Admission refuses them in every
+ * runtime.
+ */
+export const UNMOUNTED_LOCALE_OPERATIONS: ReadonlySet<LocalePolicyOperationId> =
+  new Set([
+    'LOCALE_JURISDICTION_DRAFT',
+    'LOCALE_JURISDICTION_PUBLISH',
+    'LOCALE_JURISDICTION_VERSION_READ',
+    'PRIVACY_HOLD_DRAFT',
+    'PRIVACY_HOLD_PUBLISH',
+    'PRIVACY_HOLD_LIFT',
+    'PRIVACY_HOLD_READ',
+  ]);
 
 export function localePolicyOperation(
   id: LocalePolicyOperationId,

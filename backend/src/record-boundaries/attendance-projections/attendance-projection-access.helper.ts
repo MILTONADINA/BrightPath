@@ -8,6 +8,10 @@ import {
   type RecordBoundaryDb,
 } from '../record-boundary-common.helper';
 import type { ProjectionScope } from './attendance-projection-source.helper';
+import {
+  liveAssignmentOnly,
+  type AssignmentReaderClient,
+} from '../../teacher/teaching-assignee.helper';
 
 /**
  * Who may see which attendance projection (FR-015). A learner sees only their
@@ -25,7 +29,8 @@ type AccessReader = Pick<
   | 'staff'
   | 'class_sections'
   | 'class_subjects'
->;
+> &
+  AssignmentReaderClient;
 
 /** The learner's school when the caller IS the learner or a linked guardian. */
 export async function resolveOwnLearner(
@@ -107,6 +112,7 @@ export async function resolveAssignedCohort(
       where: {
         tenant_id: tenantId,
         teacher_id: actorId,
+        ...(await liveAssignmentOnly(prisma, tenantId, actorId)),
         class_sections: { tenant_id: tenantId, class_id: cohortId },
       },
       select: { id: true },

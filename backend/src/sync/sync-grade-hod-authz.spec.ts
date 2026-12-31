@@ -4,6 +4,7 @@ import {
   assertSyncGradeMutable,
 } from './sync-upsert.helpers';
 import { assertHodOwnsSubject } from '../grades/hod-department-guard';
+import { staffedAt } from '../teacher/teaching-assignee.spec-helper';
 
 jest.mock('../grades/hod-department-guard', () => ({
   isHodDeptBound: jest.fn((roles?: string[]) => (roles ?? []).includes('hod')),
@@ -11,9 +12,13 @@ jest.mock('../grades/hod-department-guard', () => ({
 }));
 
 const dto = { class_section_id: 'cs1', subject_id: 'sub1' };
-const prismaWith = (assigned: unknown) => ({
-  class_subjects: { findFirst: jest.fn().mockResolvedValue(assigned) },
-});
+const prismaWith = (assigned: unknown) =>
+  staffedAt(
+    {
+      class_subjects: { findFirst: jest.fn().mockResolvedValue(assigned) },
+    },
+    'school-1',
+  );
 
 describe('assertSyncGradeAuthorized (offline grade write)', () => {
   beforeEach(() => jest.clearAllMocks());
@@ -60,6 +65,16 @@ describe('assertSyncGradeAuthorized (offline grade write)', () => {
       class_section_id: 'cs1',
       subject_id: 'sub1',
       teacher_id: 'u1',
+      AND: [
+        {
+          class_sections: {
+            OR: [
+              { classes: { organization_id: { in: ['school-1'] } } },
+              { programs: { organization_id: { in: ['school-1'] } } },
+            ],
+          },
+        },
+      ],
     });
     await expect(
       assertSyncGradeAuthorized(

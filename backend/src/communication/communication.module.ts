@@ -78,10 +78,8 @@ import {
   COMM_SMS_OUTBOX_ADAPTER,
   CommOutboxWorkerService,
 } from './outbox/comm-outbox-worker.service';
-import {
-  COMM_CAPABILITY_GRANTS,
-  DenyAllCommCapabilityGrants,
-} from './outbox/comm-capability-grants';
+import { COMM_CAPABILITY_GRANTS } from './outbox/comm-capability-grants';
+import { StoredCommCapabilityGrants } from './outbox/comm-stored-grants';
 import { CommDispatchStateService } from './outbox/comm-dispatch-state.service';
 import { CommDispatchStateController } from './outbox/comm-dispatch-state.controller';
 import { CommDispatchAcceptService } from './outbox/comm-dispatch-accept.service';
@@ -95,6 +93,8 @@ import {
 } from './provider-callback/comm-provider-status-verifier';
 import { CommSignalsController } from './cross-cutting/comm-signals.controller';
 import { CommunicationProviderAdmissionService } from './communication-provider-admission.service';
+import { CommSafetyCapabilitiesController } from './safety-capabilities/comm-safety-capabilities.controller';
+import { CommSafetyCapabilitiesService } from './safety-capabilities/comm-safety-capabilities.service';
 
 @Module({
   imports: [
@@ -140,8 +140,8 @@ import { CommunicationProviderAdmissionService } from './communication-provider-
     CommPreferenceService,
     CommModerationService,
     CommModerationCaseListService,
-    // OWNER-GRANT-001: no grant source exists yet, so every capability is denied.
-    { provide: COMM_CAPABILITY_GRANTS, useClass: DenyAllCommCapabilityGrants },
+    // Feature 30 FR-073: the stored named school grants.
+    { provide: COMM_CAPABILITY_GRANTS, useClass: StoredCommCapabilityGrants },
     CommEmergencyService,
     // FR-003 / O-53-4: no release profile admits emergency communication.
     {
@@ -168,6 +168,8 @@ import { CommunicationProviderAdmissionService } from './communication-provider-
     },
     // FR-015: provider-operation admission for every channel dispatcher.
     CommunicationProviderAdmissionService,
+    // FR-027: reads the same grant and admission providers the operations use.
+    CommSafetyCapabilitiesService,
   ],
   controllers: [
     MessagesController,
@@ -203,6 +205,7 @@ import { CommunicationProviderAdmissionService } from './communication-provider-
     CommDispatchAcceptController,
     CommProviderCallbackController,
     CommSignalsController,
+    CommSafetyCapabilitiesController,
   ],
   exports: [
     CommunicationService,

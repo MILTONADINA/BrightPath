@@ -218,6 +218,24 @@ describe('HOD organization-aware authorization (R123 U011)', () => {
         tenant_id: TENANT,
         verified_at: null,
         subjects: { is: { department_id: DEPT_A } },
+        AND: [
+          {
+            OR: [
+              { organization_id: { in: [ORG_A] } },
+              {
+                organization_id: null,
+                class_sections: {
+                  is: {
+                    OR: [
+                      { classes: { organization_id: { in: [ORG_A] } } },
+                      { programs: { organization_id: { in: [ORG_A] } } },
+                    ],
+                  },
+                },
+              },
+            ],
+          },
+        ],
       },
     });
   });

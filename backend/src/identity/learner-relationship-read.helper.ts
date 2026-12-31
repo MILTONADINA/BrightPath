@@ -9,6 +9,7 @@ import type {
   IdentityLearnerRelationshipListQueryDto,
   IdentityLearnerRelationshipPageDto,
 } from './dto/identity-learner-relationship.dto';
+import { callerCursorArgs } from '../common/keyset-pagination.helper';
 
 /**
  * Bounded, scoped reads of learner relationships (FR-001, FR-002).
@@ -104,7 +105,7 @@ export async function listLearnerRelationships(
       ...(query.purpose ? { purpose: query.purpose } : {}),
     },
     orderBy: [{ created_at: 'asc' }, { id: 'asc' }],
-    ...(query.cursor ? { cursor: { id: query.cursor }, skip: 1 } : {}),
+    ...callerCursorArgs(query.cursor),
     take: limit + 1,
     select: SELECT,
   });

@@ -16,6 +16,7 @@ import {
   schoolCtx,
   type RecordedCall,
 } from './institution-model.spec-fixture';
+import { guardFor } from './institution-model-guard.spec-fixture';
 
 const INTENT = (n: number) =>
   `84000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
@@ -157,15 +158,11 @@ describe('FR-020 explicit tenant, school and resource predicates', () => {
     });
   });
 
-  it('FR-020 BP-BLUEPRINT-0501-ASSIGNMENT-001: a school-scoped role for another school grants no query in this school', async () => {
-    const model = buildInstitutionModel({
-      roles: [{ role: 'principal', organization_id: OTHER_SCHOOL }],
-    });
-    await expect(model.claims.replay(schoolCtx, 10, 1)).rejects.toBeInstanceOf(
-      ForbiddenException,
-    );
-    expect(
-      model.calls.filter((c) => c.model.startsWith('institution_')),
-    ).toEqual([]);
+  it('FR-020 BP-BLUEPRINT-0501-ASSIGNMENT-001: a named grant at another school admits no query in this school', async () => {
+    const capability = 'institution_model.source_claim.replay';
+    await expect(
+      guardFor(capability, OTHER_SCHOOL, SCHOOL),
+    ).rejects.toBeInstanceOf(ForbiddenException);
+    await expect(guardFor(capability, SCHOOL, SCHOOL)).resolves.toBe(true);
   });
 });

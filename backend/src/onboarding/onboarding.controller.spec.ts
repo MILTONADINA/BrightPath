@@ -278,7 +278,12 @@ describe('OnboardingController', () => {
             tenantId: '',
           },
         ]),
-      [{ method: 'mockService.getIncompleteState', args: [['']] }],
+      [
+        {
+          method: 'mockService.getIncompleteState',
+          args: [[{ sub: '', tenant_id: '', id: '', tenantId: '' }]],
+        },
+      ],
       true,
     );
   });
@@ -294,7 +299,12 @@ describe('OnboardingController', () => {
             tenantId: '',
           },
         ]),
-      [{ method: 'mockService.getOnboardingState', args: [['', undefined]] }],
+      [
+        {
+          method: 'mockService.getOnboardingState',
+          args: [[{ sub: '', tenant_id: '', id: '', tenantId: '' }, undefined]],
+        },
+      ],
       true,
     );
   });
@@ -310,7 +320,12 @@ describe('OnboardingController', () => {
             tenantId: '',
           },
         ]),
-      [{ method: 'mockService.getOnboardingState', args: [['', undefined]] }],
+      [
+        {
+          method: 'mockService.getOnboardingState',
+          args: [[{ sub: '', tenant_id: '', id: '', tenantId: '' }, undefined]],
+        },
+      ],
       true,
     );
   });

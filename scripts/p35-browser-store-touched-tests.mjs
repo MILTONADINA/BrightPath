@@ -60,7 +60,7 @@ const tests = [
   'src/tests/pages/attendance/g52-commit-receipt.test.tsx',
   'src/pages/employment/__tests__/US-16.6.exit-checklist.test.tsx',
   'src/pages/students/roster-batch/feature96-FR-004.roster-batch-intent.test.ts',
-  'src/pages/students/roster-batch/feature96-US-96.1.roster-batch-screen.test.tsx',
+  'src/tests/pages/students/roster-batch/feature96-US-96.1.roster-batch-screen.test.tsx',
   'src/routes/__tests__/finance-payment-plans.route.test.tsx',
   'src/tests/a11y/comprehensive-accessibility.test.tsx',
   'src/tests/a11y/route-accessibility.test.tsx',

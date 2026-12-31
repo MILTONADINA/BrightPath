@@ -72,4 +72,14 @@ describe('mapPrismaError', () => {
     );
     expect(mapPrismaError(leaky)?.message).not.toContain('tenant_id');
   });
+
+  it('maps the derived-row write guard to its declared refusal', () => {
+    const raised = new Error(
+      'Database error. Code: `23514`. Message: `academic.derived_row_guard`',
+    );
+    expect(mapPrismaError(raised)).toMatchObject({
+      status: HttpStatus.CONFLICT,
+      code: 'ACADEMIC.ROW_DERIVED',
+    });
+  });
 });

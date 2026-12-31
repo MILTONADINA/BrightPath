@@ -30,6 +30,11 @@ function service() {
   const prisma = fakePrisma();
   const categories = { getUserTenant: jest.fn().mockResolvedValue(TENANT) };
   prisma.profiles.findFirst.mockResolvedValue({ id: uuid(7) });
+  // The destination is a school of the tenant that the caller covers.
+  prisma.organizations.findFirst.mockResolvedValue({ id: DST });
+  prisma.user_roles.findMany.mockResolvedValue([
+    { role: 'admin', organization_id: null },
+  ]);
   return {
     prisma,
     svc: new AssetCustodyService(prisma as never, categories as never),

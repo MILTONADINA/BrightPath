@@ -89,6 +89,9 @@ function table(rows: Row[]) {
       .slice(0, args.take ?? rows.length);
   return {
     rows,
+    count: jest.fn((args: { where?: Row }) =>
+      Promise.resolve(pick({ where: args.where }).length),
+    ),
     findMany: jest.fn((args: { where?: Row; take?: number }) =>
       Promise.resolve(pick(args)),
     ),
@@ -171,6 +174,7 @@ function world(input: { grants?: Row[]; revoked?: string[] } = {}) {
       ASSESSMENTS.map(([id, tenant, org]) => ({
         id,
         tenant_id: tenant,
+        organization_id: org,
         subjects: subject(tenant, org),
       })),
     ),
@@ -186,6 +190,7 @@ function world(input: { grants?: Row[]; revoked?: string[] } = {}) {
         max_marks: 100,
         letter_grade: 'C',
         remarks: null,
+        organization_id: org,
         subjects: subject(tenant, org),
         class_sections: {
           classes: { organization_id: org },

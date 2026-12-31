@@ -78,12 +78,15 @@ describe('platform operator operations', () => {
 });
 
 describe('staging projection for a platform operator', () => {
-  it('INV-AUTHZ-044 the operator projects its platform grant issue/revoke on the portal', async () => {
+  it('INV-AUTHZ-044 the operator projects its platform grant issue/revoke on the portal, in the platform scope and never a tenant scope', async () => {
     seedOperator(db, { principal_id: OPERATOR });
     const grants = new StagingUxOperationGrants(asRoot(db), PROJECTION);
     await expect(
-      grants.grantedOperations(TENANT_A, OPERATOR, 'portal'),
+      grants.grantedPlatformOperations(OPERATOR, 'portal', PUBLISHED),
     ).resolves.toEqual(new Set(['BP-GRANT-ISSUE-001', 'BP-GRANT-REVOKE-001']));
+    await expect(
+      grants.grantedOperations(TENANT_A, OPERATOR, 'portal'),
+    ).resolves.toEqual(new Set());
   });
 
   it('INV-AUTHZ-044 no platform operation is projected on a non-portal surface', async () => {
@@ -156,14 +159,21 @@ describe('PLATFORM scope projection for a tenant-less principal', () => {
     ).resolves.toEqual(new Set());
   });
 
-  it('the grants port publishes the platform scope on the portal only, bounded by the published set', async () => {
+  it('the grants port publishes the platform scope on the portal only, bounded by the published set, and a role-ruled id only with its snapshot role row', async () => {
     seedOperator(db, { principal_id: OPERATOR });
     const grants = new StagingUxOperationGrants(
       asRoot(db),
       new Set<RoleCapability>(),
     );
+    const unruled = new Set(ALL_PLATFORM);
+    unruled.delete('BP-TENANT-RESTRICT-001');
     await expect(
       grants.grantedPlatformOperations(OPERATOR, 'portal', ALL_PLATFORM),
+    ).resolves.toEqual(unruled);
+    await expect(
+      grants.grantedPlatformOperations(OPERATOR, 'portal', ALL_PLATFORM, [
+        { role: 'platform_admin', organization_id: null },
+      ]),
     ).resolves.toEqual(ALL_PLATFORM);
     await expect(
       grants.grantedPlatformOperations(

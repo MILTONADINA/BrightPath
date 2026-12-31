@@ -33,10 +33,10 @@ void main() {
 
         final api = RecordingApiClient();
         final processed = await SyncService(
-                enabledLegacyOperations: kTestEnabledLegacyReplays,
-                api: api,
-                queue: resumed,)
-            .processQueue();
+          enabledLegacyOperations: kTestEnabledLegacyReplays,
+          api: api,
+          queue: resumed,
+        ).processQueue();
 
         expect(processed, 2);
         expect(resumed.pendingCount, 0);
@@ -53,7 +53,7 @@ void main() {
         final storage = FakeSecureStorage();
         final seed = isolatedSyncQueue(storage: storage);
         await seed.init();
-        await seed.enqueue(makeOp(id: 'fg-3', table: 'clinic_visits'));
+        await seed.enqueue(makeOp(id: 'fg-3', table: 'messages'));
 
         // Background flush (the shared runQueueFlush wiring) on this queue.
         final bgApi = RecordingApiClient();
@@ -61,6 +61,7 @@ void main() {
         final bgProcessed = await runQueueFlush(
           api: bgApi,
           queue: bgQueue,
+          messageReplay: (op) async => bgApi.post<void>('/messages'),
         );
         // A typed-path op: the background wiring never enables a legacy
         // generic replay (FR-003), so convergence is proved on a typed replay.
@@ -71,12 +72,15 @@ void main() {
         final fgStorage = FakeSecureStorage();
         final fgSeed = isolatedSyncQueue(storage: fgStorage);
         await fgSeed.init();
-        await fgSeed.enqueue(makeOp(id: 'fg-3', table: 'clinic_visits'));
+        await fgSeed.enqueue(makeOp(id: 'fg-3', table: 'messages'));
         final fgApi = RecordingApiClient();
         final fgQueue = isolatedSyncQueue(storage: fgStorage);
         await fgQueue.init();
-        final fgProcessed =
-            await SyncService(api: fgApi, queue: fgQueue).processQueue();
+        final fgProcessed = await SyncService(
+          api: fgApi,
+          queue: fgQueue,
+          messageReplay: (op) async => fgApi.post<void>('/messages'),
+        ).processQueue();
 
         expect(fgProcessed, bgProcessed);
         expect(fgQueue.pendingCount, bgQueue.pendingCount);

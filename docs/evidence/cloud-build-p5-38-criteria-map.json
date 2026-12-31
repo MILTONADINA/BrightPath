@@ -1,0 +1,26 @@
+{
+  "items": [
+    {
+      "item": "P5#38",
+      "clause": "features/feature-52-api-cohort-export.md:53 FR-004 (BP-EXPORT-001)",
+      "criterion": "AC1: Row 52 FR-004 counts because the title or file of backend/src/common/graph-provider-data-exchange-fr-004-legacy-export.spec.ts names feature 52.",
+      "test": {
+        "file": "backend/src/common/graph-provider-data-exchange-fr-004-legacy-export.spec.ts",
+        "name": "BP-BLUEPRINT-0458-001 FR-004 legacy exports under BP-EXPORT-001 (unchanged)"
+      },
+      "code": null,
+      "missing": "Not done on purpose. The test proves the legacy-route refusals (feature 74 FR-004), not the 52 FR-004 lifecycle and bindings. export_jobs (backend/prisma/schema.prisma:24031) and export_artifacts (:24076) have no data-class and no encryption or key-custody field, and backend/src/export/feature-52-export-lifecycle-rows.spec.ts:188 says so in a title that is still true. Naming feature 52 would credit the row beside that NOT_PROVEN title."
+    },
+    {
+      "item": "P5#38",
+      "clause": "features/feature-04-admissions.md, features/feature-52-api-cohort-export.md, features/feature-90-transcript-gpa.md (FR rows)",
+      "criterion": "AC2: Every row with no title holding its label and a requirement id, or only a NOT_PROVEN one, is listed and gets one test; a row that waits for an owner decision is reported, not built.",
+      "test": {
+        "file": "docs/evidence/cloud-build-p5-38-row-check.mjs",
+        "name": "row check over 21 + 18 + 28 rows"
+      },
+      "code": null,
+      "missing": "One row is listed: feature 52 FR-004. It waits for an owner key-custody decision and a migration, so it is reported and no test was added. Features 04 (21 rows) and 90 (28 rows) have no listed row."
+    }
+  ]
+}

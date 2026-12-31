@@ -14,6 +14,7 @@ describe('processDueStaffExits', () => {
   let prisma: {
     hr_exit_transitions: typeof transitions;
     $transaction: jest.Mock;
+    audit_logs: { create: jest.Mock };
   };
   let errorSpy: jest.SpyInstance;
 
@@ -24,6 +25,7 @@ describe('processDueStaffExits', () => {
       $transaction: jest.fn((fn: (tx: unknown) => unknown) =>
         fn({ hr_exit_transitions: transitions }),
       ),
+      audit_logs: { create: jest.fn().mockResolvedValue({}) },
     };
     errorSpy = jest.spyOn(Logger.prototype, 'error').mockImplementation();
   });

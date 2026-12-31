@@ -75,6 +75,7 @@ export class ConductFairProcessReadService {
       tenantId,
       principalId,
       schoolId,
+      now,
     );
     requirePurposeGrant(
       decidePartitions(grants, principalId, tenantId, schoolId, now),

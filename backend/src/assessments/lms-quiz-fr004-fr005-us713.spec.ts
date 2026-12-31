@@ -19,6 +19,7 @@ function keyPrisma(): any {
     lms_quizzes: {
       findFirst: jest.fn().mockResolvedValue({
         id: 'quiz-1',
+        organization_id: X,
         status: 'DRAFT',
         created_at: new Date(0),
         updated_at: new Date(0),
@@ -49,7 +50,9 @@ function keyPrisma(): any {
 }
 
 const grants = (org: string | null) => ({
-  grantedOrganizationId: jest.fn().mockResolvedValue(org),
+  holds: jest.fn((scope: { organizationId: string }) =>
+    Promise.resolve(scope.organizationId === org),
+  ),
 });
 
 describe('FR-004 protected key partition', () => {

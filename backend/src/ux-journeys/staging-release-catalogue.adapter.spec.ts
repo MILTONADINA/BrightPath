@@ -1,4 +1,5 @@
 import type { RoleCapability } from '../auth/role-grants/first-school-role.catalogue';
+import { SCHOOL_CAPABILITIES } from '../auth/role-grants/school-capability.catalogue';
 import type { SchoolCapabilityClient } from '../auth/role-grants/school-capability-grants.helper';
 import type { ReleaseAuthorityProfileReader } from '../release-authority/release-authority-profile-read.service';
 import { EMPTY_RELEASE_ADMISSION } from '../release-authority/staging-boot-policy.loader';
@@ -10,6 +11,7 @@ import {
   StagingUxOperationGrants,
   StagingUxReleaseCatalogue,
 } from './staging-release-catalogue.adapter';
+import { TENANT_OWNER_OPERATION_IDS } from '../auth/role-grants/tenant-owner-operations.catalogue';
 import {
   LiveUxOperationGrants,
   uxOperationGrantsFor,
@@ -55,18 +57,35 @@ describe('ADR-007 2a / INV-AUTHZ-045 staging capability projection', () => {
     ).toBeInstanceOf(DenyAllUxOperationGrants);
   });
 
-  it('INV-AUTHZ-045 a signed staging projection selects the staging adapters and publishes exactly its capabilities on the portal', async () => {
+  it('INV-AUTHZ-045 a signed staging projection selects the staging adapters and publishes exactly its capabilities and the owner operations (FR-009d) on the portal', async () => {
     const catalogue = uxReleaseCatalogueFor(reader(false), staging);
     expect(catalogue).toBeInstanceOf(StagingUxReleaseCatalogue);
     expect(uxOperationGrantsFor(prisma, reader(false), staging)).toBeInstanceOf(
       StagingUxOperationGrants,
     );
+    // Vocabulary only, grants decide who is answered: the manifest's rows, the
+    // pending ids (FR-009d) and the named capabilities (FR-009a).
+    const published = [
+      'BP-ATTENDANCE-POLICY-001',
+      // Reason: FR-009d publishes the pending ids here.
+      // Ledger BM-126, BM-139. Review file: merge-receipts/verifier-projection-follow-ups-645b28868a.json
+      // supervisor ruling 2026-12-23, owner confirms before main
+      'BP-EMPLOYMENT-HIRE-001',
+      // Reason: FR-009e publishes the pending duty beside its route's catalogue row.
+      // Ledger BM-147. Review file: merge-receipts/verifier-section-link-pending-id-b3695919f9.json
+      // supervisor ruling 2026-12-23, owner confirms before main
+      'BP-ENROLMENT-SECTION-LINK-001:APPROVE',
+      'BP-GRADE-PUBLISH-001',
+      'BP-NAMED-CAPABILITY-001',
+      ...Object.keys(SCHOOL_CAPABILITIES),
+      ...TENANT_OWNER_OPERATION_IDS,
+    ].sort();
     await expect(catalogue.current('t1')).resolves.toEqual({
       releaseState: 'ADMITTED',
-      published: [
-        { operationId: 'BP-ATTENDANCE-POLICY-001', surfaces: ['portal'] },
-        { operationId: 'BP-GRADE-PUBLISH-001', surfaces: ['portal'] },
-      ],
+      published: published.map((operationId) => ({
+        operationId,
+        surfaces: ['portal'],
+      })),
     });
   });
 
@@ -86,20 +105,22 @@ describe('ADR-007 2a / INV-AUTHZ-045 staging capability projection', () => {
     });
   });
 
-  it('INV-AUTHZ-045 the staging platform scope publishes only the platform-operator operations its projection names', async () => {
-    await expect(
-      new StagingUxReleaseCatalogue(projection).currentPlatform(),
-    ).resolves.toEqual({ releaseState: 'ADMITTED', published: [] });
-    const withOperator = new StagingUxReleaseCatalogue(
-      new Set<RoleCapability>([
-        'BP-ATTENDANCE-POLICY-001',
+  it('INV-AUTHZ-045 FR-009b: the staging platform scope publishes the operator ids a route admits, whichever school capabilities the manifest names', async () => {
+    const platform = await (
+      uxReleaseCatalogueFor(reader(false), staging) as StagingUxReleaseCatalogue
+    ).currentPlatform();
+    expect(platform.releaseState).toBe('ADMITTED');
+    expect(platform.published).toEqual(
+      [
+        'BP-AUDIT-SEARCH-001',
         'BP-GRANT-ISSUE-001',
-      ]),
+        'BP-GRANT-REVOKE-001',
+        'BP-OPS-SIGNAL-001',
+        'BP-SAAS-ACTIVATE-001',
+        'BP-TENANT-PROVISION-001',
+        'BP-TENANT-RESTRICT-001',
+      ].map((operationId) => ({ operationId, surfaces: ['portal'] })),
     );
-    await expect(withOperator.currentPlatform()).resolves.toEqual({
-      releaseState: 'ADMITTED',
-      published: [{ operationId: 'BP-GRANT-ISSUE-001', surfaces: ['portal'] }],
-    });
   });
 
   it('INV-AUTHZ-045 the staging platform grants answer nothing its projection does not publish', async () => {

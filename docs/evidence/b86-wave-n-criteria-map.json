@@ -1,0 +1,93 @@
+[
+  {
+    "item": "J165",
+    "clause": "features/feature-22-learner-membership.md FR-012 policy publication (J165); feature-30 FR-026..028 school-named approver",
+    "criterion": "The school's progression policy lifecycle (draft, approve, list, read) is served by the application, approved only by a person the school named for progression.policy and never the drafter, scoped to the server-resolved school, with one effect per intent, lists of at most 100 and every route refused in a release runtime.",
+    "test": [
+      {
+        "file": "backend/src/learner-membership/progression-policies.http.spec.ts",
+        "name": "drafts, then a second named person approves; tenant, school and drafter come from the server"
+      },
+      {
+        "file": "backend/src/learner-membership/progression-policies.http.spec.ts",
+        "name": "refuses the drafter approving their own version although the school named them"
+      },
+      {
+        "file": "backend/src/learner-membership/progression-policies.http.spec.ts",
+        "name": "refuses a person the school did not name, a school administrator included, and hides whether the draft exists"
+      },
+      {
+        "file": "backend/src/learner-membership/progression-policies.http.spec.ts",
+        "name": "answers not found to a named approver of a sibling school or another tenant, and lists nothing of theirs"
+      },
+      {
+        "file": "backend/src/learner-membership/progression-policies.http.spec.ts",
+        "name": "refuses a caller-supplied tenant or school id in a body or a query, with no effect"
+      },
+      {
+        "file": "backend/src/learner-membership/progression-policies.http.spec.ts",
+        "name": "gives a replayed draft and a replayed approval exactly one effect"
+      },
+      {
+        "file": "backend/src/learner-membership/progression-policies.http.spec.ts",
+        "name": "pages the list at most 100 at a time and reads one version by id"
+      },
+      {
+        "file": "backend/src/learner-membership/progression-policies.http.spec.ts",
+        "name": "lets two school-named people draft, list, read and approve with no older operation grant"
+      },
+      {
+        "file": "backend/src/learner-membership/progression-policy-tenancy.spec.ts",
+        "name": "lists and reads only the own school"
+      },
+      {
+        "file": "backend/src/learner-membership/progression-policy-publication.spec.ts",
+        "name": "answers not named yet, then not named, and grants nothing to the drafting grant"
+      },
+      {
+        "file": "backend/src/learner-membership/progression-policies.repo-contract.test.ts",
+        "name": "drafts, refuses the drafter and an unnamed person, and is approved by a second named person on PostgreSQL"
+      },
+      {
+        "file": "backend/src/learner-membership/progression-policy-actor.helper.spec.ts",
+        "name": "is refused with %s, releasing the key"
+      },
+      {
+        "file": "backend/src/learner-membership/progression-policies.release-gate.spec.ts",
+        "name": "release guard refuses %s with the compiled catalogue, and would admit a planted entry"
+      },
+      {
+        "file": "backend/src/learner-membership/progression-policies.release-gate.spec.ts",
+        "name": "answers disabled to %s %s"
+      },
+      {
+        "file": "backend/src/wiring/wave-n.wiring.module.spec.ts",
+        "name": "compiles with its real providers and binds the publisher to the named-approver check"
+      },
+      {
+        "file": "backend/src/wiring/wave-n.wiring.module.spec.ts",
+        "name": "is imported by AppModule"
+      },
+      {
+        "file": "backend/src/wiring/wave-n.fragment.repo-contract.test.ts",
+        "name": "accounts for each served policy route exactly once, as an entry or as \"no row\""
+      }
+    ],
+    "code": [
+      "backend/src/learner-membership/progression-policies.controller.ts",
+      "backend/src/learner-membership/progression-policy-versions.service.ts",
+      "backend/src/learner-membership/progression-policy.module.ts",
+      "backend/src/learner-membership/dto/progression-policy.dto.ts",
+      "backend/src/wiring/wave-n.wiring.module.ts",
+      "backend/src/release-catalogue/fragments/wave-n.entries.ts",
+      "supabase/migrations/20261229204100_progression_policy_drafter.sql"
+    ],
+    "missing": [
+      "Two-connection real-database proof of draft, approval and revocation races (needs Docker).",
+      "Release catalogue entries: no requirement register row describes policy publication, so all four routes are listed as \"no row\".",
+      "Public contracts: backend/openapi.json and the generated TypeScript and Dart projections are stale and were not regenerated.",
+      "Screens: none in this round.",
+      "No HTTP route appoints a school-named approver at this head (backend/src/approver-grants has no controller), so no production caller can be named for progression.policy yet."
+    ]
+  }
+]

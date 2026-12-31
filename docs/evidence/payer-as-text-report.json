@@ -1,0 +1,141 @@
+{
+  "brief": "docs/evidence/cloud-tasks/lead-build-payer-as-text.md (ledger BM-084, PROVISIONAL)",
+  "verdict": "DONE",
+  "verdict_scope": "The brief's build steps 1 to 5 are built and its spec tests pass. Six-point bar items that do not hold are listed per item in 'bar'; bar 5 (way in) does not hold and bar 6 is unproven.",
+  "base": "dev at bda452757984236f26bac25ec92f208b0f66abb4, its head when the branch was cut. dev moved to d01e226a during the work; no file changed on both sides; not merged.",
+  "branch": "feature/payer-as-text-20261223",
+  "head": "12adb6e352e83b24ffc07610fedccbce5cc66a22 is the last code commit; this report is the one commit after it",
+  "migration_version": "20261223215400 (first written as 20261223210100; dev has since taken that version and added 20261223215300)",
+  "spec_map": [
+    {
+      "criterion": "PAYER-TEXT-1 payer is free text, trimmed, 1..120, no control characters; exactly one of text or legacy reference per row; stored rows unchanged",
+      "clause": "features/feature-19-finance-collection.md",
+      "test": "backend/src/finance-adjustments/payer-as-text.real-route.spec.ts; supabase/migrations/tests/finance_payer_as_text.test.mjs",
+      "red": "backend: Tests: 15 failed, 15 total (final spec file against the base product code). migration: ENOENT on the migration file",
+      "green": "backend: Tests: 15 passed, 15 total. migration: # pass 1 / # fail 0",
+      "code": "supabase/migrations/20261223215400_finance_payer_as_text.sql; backend/prisma/schema.prisma; backend/src/finance-adjustments/dto/*"
+    },
+    {
+      "criterion": "PAYER-TEXT-2 no guardian record needed; a correction keeps the source payer unless new text is written",
+      "clause": "features/feature-19-finance-collection.md",
+      "test": "payer-as-text.real-route.spec.ts (record then allocate; correction payer)",
+      "red": "Tests: 15 failed, 15 total",
+      "green": "Tests: 15 passed, 15 total",
+      "code": "finance-settlements.service.ts; finance-corrections.service.ts; finance-corrections-headroom.helper.ts"
+    },
+    {
+      "criterion": "PAYER-TEXT-3 the approval limit sums per learner (two spellings, and two guardians, count as one sum)",
+      "clause": "features/feature-19-finance-collection.md",
+      "test": "payer-as-text.real-route.spec.ts",
+      "red": "on base the second approval of the two-guardians case was allowed",
+      "green": "403 FINANCE.APPROVAL.LIMIT_EXCEEDED in both cases",
+      "code": "finance-approval-policy-gate.helper.ts"
+    },
+    {
+      "criterion": "PAYER-TEXT-4 report filtered by exact payer text, same tenant and school predicates",
+      "clause": "features/feature-19-finance-collection.md",
+      "test": "payer-as-text.real-route.spec.ts (report filter)",
+      "red": "Tests: 15 failed, 15 total",
+      "green": "Tests: 15 passed, 15 total",
+      "code": "finance-report-projection.helper.ts; finance-reports.service.ts; dto/finance-adjustments-report.dto.ts"
+    },
+    {
+      "criterion": "PAYER-TEXT-5 no custody holder named means the signed-in actor's own staff record",
+      "clause": "features/feature-19-finance-collection.md",
+      "test": "payer-as-text.real-route.spec.ts",
+      "red": "Expected: 404 Received: 400",
+      "green": "Tests: 15 passed, 15 total",
+      "code": "finance-settlement-custody-holder.helper.ts"
+    },
+    {
+      "criterion": "PAYER-TEXT-6 record screen: typed payer, picked learner, failed read and release-disabled copy",
+      "clause": "features/feature-19-finance-collection.md",
+      "test": "apps/portal/src/tests/features/feature-19/payer-as-text.test.tsx",
+      "red": "Tests 3 failed (3) (final test file against the base product code)",
+      "green": "Tests 3 passed (3)",
+      "code": "RecordSettlementPage.tsx; useStatementLearners.ts; components/LearnerPicker.tsx; settlement-form-helper.ts"
+    }
+  ],
+  "test_honesty": [
+    "Red lines for the backend and portal were re-taken after two fixes to my own tests, by running the final test files in a detached worktree of commit e623d0ef (base product code).",
+    "Fix 1: the in-memory learner and obligation seed lacked relations the real predicates read, so the learner list came back empty.",
+    "Fix 2: the portal test took the first role=alert, which is the existing unsaved-input notice.",
+    "The backend spec overrides no guard and seeds no user_roles row for the preparer. It does override PrismaService (in-memory, not Postgres) and RELEASE_ADMISSION_SET (release configuration). Its impersonation case gives the support actor a user_roles row."
+  ],
+  "verifier_reads_first": [
+    "supabase/migrations/20261223215400_finance_payer_as_text.sql: it drops NOT NULL on three append-only fact tables and adds the one-payer checks.",
+    "backend/src/finance-adjustments/finance-approval-policy-gate.helper.ts: the money rule changed from per payer to per learner.",
+    "backend/src/finance-adjustments/finance-settlement-custody-holder.helper.ts: an omitted holder resolves to the actor; a named holder that does not resolve is never replaced.",
+    "backend/src/finance-adjustments/dto/finance-adjustments-settlement.dto.ts: exactly one of payer_text or payer_ref.",
+    "backend/src/finance-adjustments/finance-report-projection.helper.ts: corrections are filtered through the source settlement's payer text (new Prisma relation on the existing composite foreign key)."
+  ],
+  "bar": {
+    "1_real_route_or_routed_screen": "HOLDS for the backend routes. PARTIAL for the screen: the component is rendered directly, not through the route table.",
+    "2_stored_holder_admitted_in_real_wiring": "HOLDS with a stored access_grants holder and the real guard chain, over an in-memory database.",
+    "3_capability_ids_emitted_by_me_capabilities": "NOT PROVEN. The screen uses BP-FIN-MANUAL-SETTLEMENT-001 and BP-STATEMENT-VIEW-001; both are in the finance_preparer catalogue; GET /me/capabilities was not exercised.",
+    "4_admitting_record_written_by_product_route": "NOT PROVEN. The test writes the access_grants rows directly; the grant-issue route was not exercised.",
+    "5_way_in_the_product_shows": "DOES NOT HOLD. I found no menu entry, sidebar item or link from a mounted screen to /finance/adjustments/settlements/new (only the route, the capability binding and enabled-screens).",
+    "6_needed_records_producible_on_the_chain": "NOT PROVEN and doubtful. The preparer needs their own active staff record in the school. The staff-creating routes I looked at (POST /staff, imports/staff/*, import/bulk) are behind RolesGuard; the tests seed the staff row. The learner and obligation are seeded too."
+  },
+  "design_choices": [
+    "The legacy guardian reference is still accepted on a manual settlement: backend/src/finance/legacy-settlement-delegation.service.ts sends it on dev.",
+    "The portal sends no custody holder id; the server resolves it from the sign-in, because the session in the portal holds no staff id. The API still accepts a named holder.",
+    "The report text match is exact and case-sensitive after trimming. The existing payer_ref filter is kept.",
+    "The plan-agreement request is unchanged. Plan terms copy whichever payer they hold, and acceptance is refused when there is no guardian reference.",
+    "Report digests are byte-identical for unfiltered cohorts and for payer_ref filters."
+  ],
+  "owner_questions": [
+    "PROVISIONAL: how is a payment plan with a text payer accepted? Until decided, no route proposes one.",
+    "PROVISIONAL: the screen now always records the preparer as custody holder. If another staff member holds the cash, the screen cannot name them.",
+    "PROVISIONAL (ledger BM-084): the approval limit sums by learner, per the brief's ruling."
+  ],
+  "to_regenerate": [
+    "backend/openapi.json",
+    "packages/shared projection",
+    "packages/dart-sdk contract APIs and packages/dart-sdk/mobile",
+    "docs/security/inventories/portal-release-calls.json and .md (the record screen now reads the statement learner list)",
+    "scripts/masterpiece/reachable_files.json (new files)"
+  ],
+  "join_steps_not_checked": [
+    "scripts/migration-review-declarations.json may need an entry for 20261223215400; the migration review gate was not run.",
+    "The portal sends payer_text before backend/openapi.json publishes it."
+  ],
+  "changed_assertions": [
+    {"file": "backend/src/finance-adjustments/rows/FR-011.inv-truth-004.spec.ts", "old": "approval aggregate where has payer_ref: PAYER", "new": "has student_id: STUDENT"},
+    {"file": "backend/src/finance-adjustments/rows/FR-024.spec.ts", "old": "split requests for the same payer; input payer_ref", "new": "for the same learner; input student_id"},
+    {"file": "backend/src/finance-adjustments/rows/requirement-proofs-b.spec.ts", "old": "approval input payer_ref: PAYER", "new": "student_id: STUDENT"},
+    {"file": "backend/src/finance-adjustments/finance-settlement-custody-holder.spec-helper.ts", "old": "(type only)", "new": "fake row carries payer_ref and payer_text"},
+    {"file": "apps/portal/src/tests/features/feature-18/FR-007.test.tsx, apps/portal/src/tests/pages/finance/g52-settlement-receipt.test.tsx, g58-settlement-unsaved-input.test.tsx", "old": "type Payer ID, Learner ID and Custody holder ID", "new": "type Payer name and pick the learner"},
+    {"file": "apps/portal/src/tests/features/feature-18/fr-007-fixtures.ts", "old": "settlement payer_ref: IDS.payer; IDS.holder", "new": "payer_ref: null with payer_text; statement learner fixture; IDS.holder removed"},
+    {"file": "apps/portal/src/pages/finance/collection/SettlementNextSteps.fr-022.test.tsx", "old": "(type only)", "new": "payer_text in the record and a learner label prop"},
+    {"file": "apps/portal/e2e/list-a-finance.spec.ts", "old": "fill Payer ID, Learner ID, Custody holder ID", "new": "fill Payer name, select Learner (not run)"}
+  ],
+  "other_checks": {
+    "backend_type_check": "tsc --noEmit --incremental false: no output (clean)",
+    "portal_type_check": "portal typecheck: 0 errors (baseline 0, syntax-class 0) PASS",
+    "domain_persistence_contract": "domain persistence contract: 554 findings (FR-001=21, FR-006=5, FR-008=302, FR-014=226); 554 recorded debt (exit 0)",
+    "unbounded_queries": "PASS: 8329 backend files, 1714 findMany calls, zero unbounded",
+    "god_files": "PASS: 8285 source files scanned with four per-tree floors",
+    "existing_tests_run": "7 backend spec files that touch changed behaviour: 80 passed. FR-007, g52, g58: 32 passed. SettlementNextSteps.fr-022: 2 passed."
+  },
+  "commits": [
+    "4e4cfdf5 spec",
+    "e623d0ef failing tests",
+    "07097373 test seed fix",
+    "cf30771a backend, migration",
+    "57a8ab82 approval-limit assertions",
+    "461d3ad5 portal",
+    "abf1f839 screen tests and e2e",
+    "38f91d50 next-steps fixture",
+    "12adb6e3 migration version"
+  ],
+  "owner_must_add": [],
+  "not_done": [
+    "No menu entry or link to the record screen (bar 5).",
+    "Legacy payment routes still send a guardian reference and so still need a guardian link.",
+    "The plan-agreement code change has no test: no route proposes a plan with a text payer.",
+    "The learner picker's empty-list and no-school states have no test.",
+    "The e2e spec was updated and type-checked, not run.",
+    "Other existing tests that import changed files were not run (owner order: spec tests only), so they are not proven green."
+  ]
+}

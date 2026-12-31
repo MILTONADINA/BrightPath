@@ -64,3 +64,15 @@ export function FailureState({ error }: { error: unknown }) {
     </Alert>
   );
 }
+
+/** FR-006: shown outside the create form, which goes while the list is unread. */
+export function UnconfirmedSubject({ listCurrent }: { listCurrent: boolean }) {
+  return (
+    <Alert severity="warning" role="status" sx={{ mb: 2 }}>
+      We could not confirm whether the subject was created.{' '}
+      {listCurrent
+        ? 'Press Create subject again with the same entries to check. Nothing is created twice.'
+        : 'Reload the list to check. Nothing is created twice.'}
+    </Alert>
+  );
+}

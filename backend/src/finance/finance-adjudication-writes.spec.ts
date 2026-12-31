@@ -10,6 +10,7 @@ import { FinancePdfService } from './finance-pdf.service';
 import { FinancePlatformWritesService } from './finance-platform-writes.service';
 import { AuditService } from '../audit/audit.service';
 import { PrismaService } from '../prisma/prisma.service';
+import { liveOperatorReads } from '../auth/live-operator.spec-helper';
 import { withApprovedReminderPolicy } from './fee-reminder-policy.spec-helper';
 
 const U = 'user-1';
@@ -86,6 +87,8 @@ describe('adjudication repro: subscription invoice resend ignores its idempotenc
     // as the real unique index does.
     const store = new Map<string, any>();
     const prisma: any = {
+      // INV-AUTHZ-350: the caller is a live platform operator.
+      ...liveOperatorReads(U),
       user_roles: {
         findFirst: jest
           .fn()

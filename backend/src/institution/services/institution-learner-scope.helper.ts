@@ -1,6 +1,11 @@
+import { ForbiddenException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { APP_ROLES } from '../../auth/app-roles';
-import { resolveActorCapabilityOrganizationScope } from '../../common/organization-scope.helper';
+import {
+  type ActorOrganizationScope,
+  requiredOrganizationRecordScopeWhere,
+  resolveActorCapabilityOrganizationScope,
+} from '../../common/organization-scope.helper';
 import { assertStudentInSchoolScope } from '../../counseling/counseling.helpers';
 import { PrismaService } from '../../prisma/prisma.service';
 import { studentSchoolScopeWhere } from './secondary-career-scope.helper';
@@ -28,12 +33,14 @@ export async function learnerListScopeWhere(
   tenantId: string,
   userId: string,
   staffRoles: readonly string[] = INSTITUTION_STAFF_ROLES,
+  granted?: ActorOrganizationScope,
 ): Promise<{ tenant_id: string; students?: Prisma.studentsWhereInput }> {
-  const scope = await resolveActorCapabilityOrganizationScope(
+  const scope = await staffSchoolScope(
     prisma,
     tenantId,
     userId,
     staffRoles,
+    granted,
   );
   return studentSchoolScopeWhere(tenantId, scope);
 }
@@ -105,4 +112,90 @@ export async function learnerRosterScopeWhere(
     staffRoles,
   );
   return { tenant_id: tenantId, ...(students ?? {}) };
+}
+
+/**
+ * The caller's schools for a route over school records: what the grant door
+ * answered, else from the principal's role rows.
+ */
+export function staffSchoolScope(
+  prisma: PrismaService,
+  tenantId: string,
+  userId: string,
+  staffRoles: readonly string[] = INSTITUTION_STAFF_ROLES,
+  granted?: ActorOrganizationScope,
+): Promise<ActorOrganizationScope> {
+  if (granted) return Promise.resolve(granted);
+  return resolveActorCapabilityOrganizationScope(
+    prisma,
+    tenantId,
+    userId,
+    staffRoles,
+  );
+}
+
+/** Homework belongs to the school of its class, or the one it names. */
+export function homeworkSchoolWhere(
+  scope: ActorOrganizationScope,
+): Prisma.lms_assignmentsWhereInput {
+  if (scope.tenantWide) return {};
+  const own = requiredOrganizationRecordScopeWhere(scope);
+  // Under AND, so a caller's own OR (the due-date status) is not replaced.
+  return { AND: [{ OR: [{ classes: { is: own } }, own] }] };
+}
+
+/** A record reached through its class belongs to that class's school. */
+export async function classSchoolWhere(
+  prisma: PrismaService,
+  tenantId: string,
+  userId: string,
+  granted?: ActorOrganizationScope,
+) {
+  const scope = await staffSchoolScope(
+    prisma,
+    tenantId,
+    userId,
+    INSTITUTION_STAFF_ROLES,
+    granted,
+  );
+  if (scope.tenantWide) return {};
+  return { classes: { is: requiredOrganizationRecordScopeWhere(scope) } };
+}
+
+/**
+ * The school a new school record is filed in: none for tenant-wide staff, else
+ * the caller's one school. Staff of several schools cannot say which here.
+ */
+export function soleSchoolOf(scope: ActorOrganizationScope): string | null {
+  if (scope.tenantWide) return null;
+  if (scope.organizationIds.length === 1) return scope.organizationIds[0];
+  throw new ForbiddenException('Name the school this record belongs to');
+}
+
+/** `organization_id` of the caller's schools, for a record that must have one. */
+export async function ownSchoolWhere(
+  prisma: PrismaService,
+  tenantId: string,
+  userId: string,
+) {
+  return requiredOrganizationRecordScopeWhere(
+    await staffSchoolScope(prisma, tenantId, userId),
+  );
+}
+
+export async function ownHomeworkWhere(
+  prisma: PrismaService,
+  tenantId: string,
+  userId: string,
+  granted?: ActorOrganizationScope,
+) {
+  return homeworkSchoolWhere(
+    await staffSchoolScope(
+      prisma,
+      tenantId,
+      userId,
+      INSTITUTION_STAFF_ROLES,
+      granted,
+    ),
+  );
 }

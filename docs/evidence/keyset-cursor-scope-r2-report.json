@@ -1,0 +1,202 @@
+{
+  "verdict": "DONE",
+  "item": "BM-062 / API-PAGE-AC-002, repair of verifier finding F1: the scoped cursor lookup never cuts a list short",
+  "summary": "The lookup now drops row state wherever it sits, and a cursor row it still cannot find is refused with 400 'Invalid pagination cursor' instead of answered with an empty page. Done for this repair only: three of the seven reachable routes (and GET /invitations) still hand an unchecked cursor to Prisma, as the brief leaves them to the second branch.",
+  "base": "fix/keyset-cursor-scope-20261223 at 1f956f0bbbe5f37e02e60cc1ed824b1799e9fa83",
+  "branch": "fix/keyset-cursor-scope-r2-20261223",
+  "code_head": "74b03673",
+  "behaviour_change": "A foreign, sibling-school or unknown cursor id on a list that uses the codec answered 200 with no rows; it now answers 400. All three still answer identically.",
+  "spec_map": [
+    {
+      "criterion": "Spec written first: the general rule",
+      "clause": "API-PAGE-AC-002",
+      "test": "n/a (spec text)",
+      "red": "n/a",
+      "green": "n/a",
+      "code": "docs/architecture/specs/API_DESIGN_SPEC.md (API-PAGE-AC-002)"
+    },
+    {
+      "criterion": "Exclusion 1, is_archived, on the messages list",
+      "clause": "API-PAGE-AC-002",
+      "test": "keyset-cursor-seven-routes.route.spec.ts, GET /messages/conversations 'keeps the rest of the list when the first unseen row changes state'",
+      "red": "- Array [...two ids] + Array []",
+      "green": "passed (file: Tests: 13 passed, 13 total)",
+      "code": "backend/src/common/keyset-cursor-state.helper.ts:45 and :90"
+    },
+    {
+      "criterion": "Exclusion 2, NOT { status }, on the real communications list (CommunicationsPagesService.findPage)",
+      "clause": "API-PAGE-AC-002",
+      "test": "keyset-cursor-cut-list.spec.ts 'keeps the rest of the list when the first unseen row is deleted'",
+      "red": "- Array [\"r4\", \"r5\"] + Array []",
+      "green": "passed (file: Tests: 10 passed, 10 total)",
+      "code": "backend/src/common/keyset-cursor-state.helper.ts:45"
+    },
+    {
+      "criterion": "Exclusion 3, deleted_at inside a relation filter, on the real exeat list (listExeatRequests)",
+      "clause": "API-PAGE-AC-002",
+      "test": "keyset-cursor-cut-list.spec.ts 'keeps the rest of the list when the first unseen learner is removed'",
+      "red": "- Array [\"r4\", \"r5\"] + Array []",
+      "green": "passed",
+      "code": "backend/src/common/keyset-cursor-state.helper.ts:45"
+    },
+    {
+      "criterion": "A miss that no state filter explains is an error, never an empty complete page (hard delete, moved school, unknown filter, relation status, OR branch, mixed NOT, caller left a conversation)",
+      "clause": "API-PAGE-AC-002",
+      "test": "keyset-cursor-cut-list.spec.ts 'a miss is an error' (7 cases incl. the positive AND/OR/relation one); seven-routes 'answers an error, not an empty page, when the caller left the first unseen conversation'",
+      "red": "Received promise resolved instead of rejected; over HTTP: Expected: 400 Received: 200",
+      "green": "passed",
+      "code": "backend/src/common/keyset-cursor-scope.helper.ts:31-49"
+    },
+    {
+      "criterion": "A last-returned (version 1/2) cursor whose row left the list skips no row",
+      "clause": "API-PAGE-AC-002",
+      "test": "keyset-cursor-cut-list.spec.ts 'skips no row when that row is soft-deleted between pages'",
+      "red": "expected r3, r4, r5; r3 was missing",
+      "green": "passed",
+      "code": "backend/src/common/keyset-cursor-scope.helper.ts:65-68"
+    },
+    {
+      "criterion": "GET /messages/conversations: foreign tenant and another user's row answer as an unknown id",
+      "clause": "API-PAGE-AC-002",
+      "test": "keyset-cursor-seven-routes.route.spec.ts, same route name",
+      "red": "Expected: 400 Received: 200",
+      "green": "passed",
+      "code": "backend/src/common/keyset-cursor-scope.helper.ts:49"
+    },
+    {
+      "criterion": "GET /notifications: foreign tenant and another user; state change, including unreadOnly",
+      "clause": "API-PAGE-AC-002",
+      "test": "keyset-cursor-seven-routes.route.spec.ts, same route name",
+      "red": "foreign: Expected: 400 Received: 200. The two state-change cases passed before the code (deleted_at and status were already dropped): non-regression guards",
+      "green": "passed",
+      "code": "backend/src/common/keyset-cursor-scope.helper.ts:49"
+    },
+    {
+      "criterion": "GET /finance/students/list-for-statements: foreign tenant and sibling school; state change",
+      "clause": "API-PAGE-AC-002",
+      "test": "keyset-cursor-seven-routes.route.spec.ts, same route name (grant-only holder, real FinanceStudentStatementGuard)",
+      "red": "foreign: Expected: 400 Received: 200. State change passed before the code (non-regression guard)",
+      "green": "passed",
+      "code": "backend/src/common/keyset-cursor-scope.helper.ts:49"
+    },
+    {
+      "criterion": "GET /assessments: foreign tenant and sibling school; state change",
+      "clause": "API-PAGE-AC-002",
+      "test": "keyset-cursor-seven-routes.route.spec.ts, same route name (grant-only holder, real AssessmentListReadGuard)",
+      "red": "foreign: Expected: 400 Received: 200. State change passed before the code (non-regression guard)",
+      "green": "passed",
+      "code": "backend/src/common/keyset-cursor-scope.helper.ts:49"
+    },
+    {
+      "criterion": "GET /onboarding/state, OPEN here",
+      "clause": "API-PAGE-AC-002",
+      "test": "keyset-cursor-seven-routes.route.spec.ts 'GET /onboarding/state (foreign cursor still OPEN here: second branch)'",
+      "red": "none: unknown-id and own-id behaviour only",
+      "green": "passed",
+      "code": "backend/src/onboarding/onboarding-list-page.helper.ts:19 (unchanged)"
+    },
+    {
+      "criterion": "GET /onboarding/status, OPEN here",
+      "clause": "API-PAGE-AC-002",
+      "test": "keyset-cursor-seven-routes.route.spec.ts 'GET /onboarding/status (foreign cursor still OPEN here: second branch)'",
+      "red": "none: unknown-id and own-id behaviour only",
+      "green": "passed",
+      "code": "backend/src/onboarding/onboarding-list-page.helper.ts:19 (unchanged)"
+    },
+    {
+      "criterion": "GET /enrollments/batches/options, OPEN here",
+      "clause": "API-PAGE-AC-002",
+      "test": "keyset-cursor-seven-routes.route.spec.ts 'GET /enrollments/batches/options (foreign cursor still OPEN here: second branch)'",
+      "red": "none: unknown-id and own-id behaviour only",
+      "green": "passed",
+      "code": "backend/src/enrollments/learner-batch/learner-batch-options-helper.ts:56 (unchanged)"
+    }
+  ],
+  "get_invitations": "Yes: GET /invitations still hands an unchecked cursor to Prisma (invitations-list-page.helper.ts:29 through onboarding-list-page.helper.ts:19, a raw {id} with no callerCursor mark). By reading, not run.",
+  "spec_runs": {
+    "keyset-cursor-cut-list.spec.ts": "Tests: 10 passed, 10 total",
+    "keyset-cursor-seven-routes.route.spec.ts": "Tests: 13 passed, 13 total",
+    "keyset-cursor-scope.helper.spec.ts": "Tests: 13 passed, 13 total",
+    "prisma-cursor-scope.wiring.spec.ts": "Tests: 2 passed, 2 total",
+    "boarding-cursor-scope.route.spec.ts": "Tests: 3 passed, 3 total",
+    "ict-devices-cursor-scope.route.spec.ts": "Tests: 3 passed, 3 total",
+    "keyset-pagination.helper.spec.ts": "Tests: 13 passed, 13 total",
+    "release-catalogue-list-paging.census.spec.ts": "Tests: 17 passed, 17 total",
+    "prisma.service.spec.ts": "Tests: 9 passed, 9 total"
+  },
+  "type_check": "tsc --noEmit --incremental false: exit=0",
+  "check_lines": [
+    "PASS: 8330 backend files, 1714 findMany calls, zero unbounded",
+    "PASS: 8282 source files scanned with four per-tree floors"
+  ],
+  "changed_assertions": [
+    {
+      "file": "common/keyset-cursor-scope.helper.spec.ts",
+      "tests": "another tenant row id; sibling school row id; soft-deleted foreign row",
+      "old": "foreign page equals unknown page, ids []",
+      "new": "foreign and unknown both reject with 'Invalid pagination cursor'"
+    },
+    {
+      "file": "common/keyset-cursor-scope.helper.spec.ts",
+      "tests": "inside an interactive transaction; cursor id outside the codec; recognition audience",
+      "old": "resolves to []",
+      "new": "rejects with 'Invalid pagination cursor'"
+    },
+    {
+      "file": "prisma/prisma-cursor-scope.wiring.spec.ts",
+      "tests": "cursor outside the where (renamed 'refuses a cursor outside the where without reading a page')",
+      "old": "rows equal []",
+      "new": "rejects with 'Invalid pagination cursor'; findMany still not called"
+    },
+    {
+      "file": "boarding/boarding-cursor-scope.route.spec.ts and it-support/devices/ict-devices-cursor-scope.route.spec.ts",
+      "tests": "another tenant and sibling school",
+      "old": "equals unknown, 200, data []",
+      "new": "equals unknown, 400, 'Invalid pagination cursor' (boarding compares without request id and clock)"
+    }
+  ],
+  "design_choices": [
+    "Every miss is refused, with no out-of-scope or unknown split. An empty page for a 'clean' miss would still cut a list when the first unseen row is hard deleted or moves school, and telling the cases apart would need a second, wider existence probe.",
+    "State dropped: deleted_at and is_archived anywhere positive (top level, AND, OR, relation filters); status and is_active on the listed row only. Inside a relation they may be the caller's membership or assignment, so a change there is refused instead.",
+    "A NOT that holds only state goes whole; a mixed NOT, none and isNot are left alone; an OR with a branch that is only state is left whole. Each narrows or errors, never widens beyond state.",
+    "The conversation list holds only is_archived of the three exclusions, so NOT { status } and the relation deleted_at are proven on the real lists that have them (communications, exeat requests).",
+    "A cursor row found only without state gets skip 0, so a version 1 or 2 cursor does not drop the next row. Version 3 already had skip 0.",
+    "The classification lives in a new file, common/keyset-cursor-state.helper.ts.",
+    "No route, DTO or migration changed, so nothing was regenerated."
+  ],
+  "owner_questions": [
+    {
+      "question": "Is a 400 right for every cursor the lookup cannot find, including a foreign or unknown id that used to answer an empty page?",
+      "default_taken": "PROVISIONAL yes. It admits nobody and can be changed later."
+    },
+    {
+      "question": "Are status and is_active inside a relation filter the caller's scope?",
+      "default_taken": "PROVISIONAL yes: not dropped, so such a change is refused, never cut."
+    },
+    {
+      "question": "May a row hidden by a dropped state filter (including a relation deleted_at) still position a page for a caller who holds its id?",
+      "default_taken": "PROVISIONAL yes. The page query keeps the full where, so the hidden row is never returned."
+    }
+  ],
+  "six_points": {
+    "1_real_route_test": "holds: all seven routes through real controller, service and list helper",
+    "2_stored_holder_in_real_wiring": "holds for list-for-statements, assessments and batches/options: access_grants rows only, real capability guards, only SupabaseGuard stubbed, Prisma double. The other four routes need no capability. The older boarding and ICT route specs still override an authorization guard.",
+    "3_to_6": "not applicable: no screen, capability id, way in or new record"
+  },
+  "commits": [
+    "ee5896f4 docs(spec)",
+    "acb72e1d test(pagination): failing specs",
+    "74b03673 fix(pagination)",
+    "this report commit"
+  ],
+  "owner_must_add": [
+    "Join step, still open from the first piece: a PLATFORM_INVARIANTS_SPEC clause for API-PAGE-AC-002."
+  ],
+  "not_done": [
+    "GET /enrollments/batches/options, GET /onboarding/state, GET /onboarding/status and GET /invitations still hand an unchecked cursor id to Prisma (second branch).",
+    "A row that leaves a list by another marker (for example is_deleted, archived_at, read_at, revoked_at, a date window) now refuses the next page; it does not continue it.",
+    "Server loops that decode their own nextCursor (the six in the verifier's follow_ups) now get a 400, not an early end, if such a marker changes mid-scan.",
+    "The portal's handling of a refused next page was not checked.",
+    "Not run on PostgreSQL or a real PrismaClient delegate. No whole suite, lint, gate, Docker or browser run."
+  ]
+}

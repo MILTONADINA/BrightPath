@@ -50,6 +50,21 @@ function wrap(ui: ReactElement, path = '/finance/collection/reversals') {
 
 const emptyPage = { data: { data: [], next_cursor: null, complete: true } };
 
+/** The payment list read (B1229), answered apart from the reversal queue. */
+const REPORT = '/finance/ledger-reports/settlements';
+const emptyReport = {
+  data: {
+    as_of: '2026-12-29T00:00:00.000Z', source_version: '1', cohort_digest: 'd', settlement_count: 0,
+    currency_groups: [], untracked_states: [], rows: [], next_cursor: null, completeness: 'COMPLETE',
+  },
+};
+const serveQueue = (...pages: unknown[]) => {
+  let call = 0;
+  http.get.mockImplementation((path: string) =>
+    Promise.resolve(path === REPORT ? emptyReport : pages[Math.min(call++, pages.length - 1)]),
+  );
+};
+
 beforeEach(() => {
   online.value = true;
   http.get.mockReset();
@@ -58,12 +73,12 @@ beforeEach(() => {
 
 describe('FR-028 BP-PAYMENT-REVERSAL-001 reversal screen', () => {
   it('BP-PAYMENT-REVERSAL-001 row FR-028: request posts the declared DTO with the intent in body and header, settlement preselected from the link', async () => {
-    http.get.mockResolvedValue(emptyPage);
+    serveQueue(emptyPage);
     http.post.mockResolvedValue({ data: record('requested') });
     wrap(<ReversalsPage />, `/finance/collection/reversals?settlement=${SETTLEMENT}`);
 
     expect(screen.getByRole('heading', { name: 'Reverse a payment' })).toBeInTheDocument();
-    expect(screen.getByLabelText(/Settlement ID/)).toHaveValue(SETTLEMENT);
+    expect(screen.getByLabelText(/Payment to reverse/)).toHaveValue(SETTLEMENT);
     await userEvent.type(screen.getByLabelText(/Amount to reverse/), '500.00');
     await userEvent.type(screen.getByLabelText(/Currency/), 'kes');
     await userEvent.type(screen.getByLabelText(/Reason/), 'Cheque returned unpaid');
@@ -95,7 +110,7 @@ describe('FR-028 BP-PAYMENT-REVERSAL-001 reversal screen', () => {
     };
     expect(reversalFieldError(base)).toBeNull();
     expect(reversalFieldError({ ...base, amount: '500' })).toMatch(/two decimal places/);
-    expect(reversalFieldError({ ...base, settlementId: 'abc' })).toMatch(/UUID/);
+    expect(reversalFieldError({ ...base, settlementId: 'abc' })).toBe('Choose the payment to reverse.');
     expect(reversalFieldError({ ...base, unwindObligation: OBLIGATION })).toMatch(/unwind amount/);
     expect(reversalFieldError({ ...base, unwindObligation: OBLIGATION, unwindAmount: '200.00' })).toBeNull();
     expect(toReversalInput(base)).not.toHaveProperty('unwind');
@@ -105,7 +120,7 @@ describe('FR-028 BP-PAYMENT-REVERSAL-001 reversal screen', () => {
   });
 
   it('BP-PAYMENT-REVERSAL-001 row FR-028 (decide): the queue lists requested reversals and Apply posts the decision route', async () => {
-    http.get.mockResolvedValue({ data: { data: [record('requested')], next_cursor: null, complete: true } });
+    serveQueue({ data: { data: [record('requested')], next_cursor: null, complete: true } });
     http.post.mockResolvedValue({ data: record('applied') });
     wrap(<ReversalsPage />);
 
@@ -123,9 +138,7 @@ describe('FR-028 BP-PAYMENT-REVERSAL-001 reversal screen', () => {
   });
 
   it('BP-PAYMENT-REVERSAL-001 row FR-028 (approval): the recorded decision stays on screen after the decided row leaves the requested queue', async () => {
-    http.get
-      .mockResolvedValueOnce({ data: { data: [record('requested')], next_cursor: null, complete: true } })
-      .mockResolvedValue({ data: { data: [], next_cursor: null, complete: true } });
+    serveQueue({ data: { data: [record('requested')], next_cursor: null, complete: true } }, emptyPage);
     http.post.mockResolvedValue({ data: record('applied') });
     wrap(<ReversalsPage />);
 
@@ -135,7 +148,7 @@ describe('FR-028 BP-PAYMENT-REVERSAL-001 reversal screen', () => {
   });
 
   it('BP-PAYMENT-REVERSAL-001 row FR-028 (separation of duties): a 403 for the requester deciding is shown as Not permitted', async () => {
-    http.get.mockResolvedValue({ data: { data: [record('requested')], next_cursor: null, complete: true } });
+    serveQueue({ data: { data: [record('requested')], next_cursor: null, complete: true } });
     http.post.mockRejectedValue({
       isAxiosError: true,
       response: { status: 403, data: { message: 'Requester cannot decide' }, headers: {} },
@@ -150,14 +163,14 @@ describe('FR-028 BP-PAYMENT-REVERSAL-001 reversal screen', () => {
 
   it('BP-PAYMENT-REVERSAL-001 row FR-006: offline, the request is not sent', async () => {
     online.value = false;
-    http.get.mockResolvedValue(emptyPage);
+    serveQueue(emptyPage);
     wrap(<ReversalsPage />);
     expect(screen.getByRole('button', { name: 'Request reversal' })).toBeDisabled();
     expect(http.post).not.toHaveBeenCalled();
   });
 
   it('BP-PAYMENT-REVERSAL-001 row FR-028 (saved after answer): a request is not shown as saved until the server answers', async () => {
-    http.get.mockResolvedValue(emptyPage);
+    serveQueue(emptyPage);
     let answer: (value: unknown) => void = () => undefined;
     http.post.mockReturnValue(
       new Promise((resolve) => {
@@ -179,7 +192,7 @@ describe('FR-028 BP-PAYMENT-REVERSAL-001 reversal screen', () => {
   });
 
   it('BP-PAYMENT-REVERSAL-001 row FR-028 (decided after answer): Apply is shown as recorded only after the decision route answers', async () => {
-    http.get.mockResolvedValue({ data: { data: [record('requested')], next_cursor: null, complete: true } });
+    serveQueue({ data: { data: [record('requested')], next_cursor: null, complete: true } });
     let answer: (value: unknown) => void = () => undefined;
     http.post.mockReturnValue(
       new Promise((resolve) => {

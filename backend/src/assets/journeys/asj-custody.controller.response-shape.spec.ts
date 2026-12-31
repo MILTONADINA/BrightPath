@@ -43,6 +43,7 @@ describe('INV-CONTRACT-023 asset custody journey responses match their published
       custody_version: 2,
       status: 'in_use',
     });
+    prisma.profiles.findFirst.mockResolvedValue({ id: RECIPIENT });
     const svc = new AssetJourneyHandoverService(prisma as never);
     const body = {
       organizationId: SCHOOL,
@@ -140,6 +141,7 @@ describe('INV-CONTRACT-023 asset custody journey responses match their published
             })
           : null,
       );
+      prisma.profiles.findFirst.mockResolvedValue({ id: toHolderId });
       const svc = new AssetJourneyTransitionsService(prisma as never);
       const body = {
         organizationId: SCHOOL,

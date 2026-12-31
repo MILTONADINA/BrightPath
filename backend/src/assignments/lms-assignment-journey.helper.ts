@@ -14,6 +14,7 @@ import {
   type LmsJourneyCapability,
   journeyCapabilitiesForRoles,
 } from '../common/capabilities/lms-assignment-journey.capabilities';
+import { liveAssignmentOnly } from '../teacher/teaching-assignee.helper';
 
 /**
  * Feature 64 shared scope and idempotency helpers (FR-004, FR-008, FR-013, FR-014).
@@ -161,6 +162,7 @@ export async function hasCurrentStaffAssignment(
     where: {
       tenant_id: scope.tenantId,
       teacher_id: userId,
+      ...(await liveAssignmentOnly(prisma, scope.tenantId, userId)),
       ...(scope.subjectId ? { subject_id: scope.subjectId } : {}),
       OR: [
         { effective_to: null },

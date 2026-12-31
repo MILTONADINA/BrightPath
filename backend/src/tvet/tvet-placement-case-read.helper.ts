@@ -4,6 +4,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { PlacementCaseListQueryDto } from './dto/placement-case.dto';
 import { PlacementGrantSource } from './tvet-placement-capability.guard';
 import { loadPlacementForCase } from './tvet-placement-case-scope.helper';
+import { callerCursorArgs } from '../common/keyset-pagination.helper';
 
 const DEFAULT_PAGE = 20;
 const MAX_PAGE = 100;
@@ -40,7 +41,7 @@ export async function listPlacementCases(
     },
     orderBy: [{ created_at: 'desc' }, { id: 'desc' }],
     take: take + 1,
-    ...(query.cursor ? { cursor: { id: query.cursor }, skip: 1 } : {}),
+    ...callerCursorArgs(query.cursor),
   });
   const page = rows.slice(0, take);
   return {

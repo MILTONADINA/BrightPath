@@ -1,0 +1,127 @@
+{
+  "verdict": "PARTIAL",
+  "verdict_scope": "F1 is closed. F2 (low) and F3 (medium) are left, so the re-verify will judge FIX unless the two join steps in owner_must_add are applied. Nothing is admitted, enabled or activated.",
+  "base": "af992f5198db6b4c5b790eb3c1e02994dcd49439",
+  "branch": "feature/cloud-erasure-legal-hold-fix2-20261222",
+  "findings": [
+    {
+      "id": "F1",
+      "severity": "low",
+      "status": "closed",
+      "test": "backend/src/gdpr/gdpr-erasure-legal-hold.spec.ts 'the wire envelope of %s is the registered one' (both codes, through the real HttpExceptionFilter)",
+      "failing_line": "Expected \"message_key\": \"error.rights.erasure.legal_hold\", Received: \"error.unregistered\" (and the same for _unreadable, with retryability \"never\"); Tests: 2 failed, 31 passed, 33 total",
+      "passing_line": "Tests: 33 passed, 33 total",
+      "commit": "6b862374 (red), 2f767284 (fix)",
+      "why_left": ""
+    },
+    {
+      "id": "F2",
+      "severity": "low",
+      "status": "left",
+      "test": "",
+      "failing_line": "",
+      "passing_line": "",
+      "commit": "",
+      "why_left": "backend/src/privacy-rights/rights-case-legal-hold.helper.ts does not exist on this head (it is on origin/dev only), and this brief's box says to cut from the pinned head and merge nothing. See owner_must_add 1."
+    },
+    {
+      "id": "F3",
+      "severity": "medium",
+      "status": "left",
+      "test": "",
+      "failing_line": "reachability.py --check on this head: reachable manifest is stale (expected 12679 paths but recorded 12678; missing backend/src/platform/tenant-lifecycle/legal-holds/privacy-register-legal-holds.ts)",
+      "passing_line": "",
+      "commit": "",
+      "why_left": "scripts/masterpiece/reachable_files.json is a generated inventory; the rules say a builder lists it as a join step. See owner_must_add 2."
+    }
+  ],
+  "spec_map": [
+    {
+      "criterion": "F1: the two legal-hold refusals are registered error codes",
+      "clause": "BP-ERROR-CONTRACT-001 (feature 25, FR-001/FR-002); FR-013 of feature 83",
+      "test": "gdpr-erasure-legal-hold.spec.ts 'the wire envelope of %s is the registered one'",
+      "red": "Received: \"error.unregistered\"",
+      "green": "Tests: 33 passed, 33 total",
+      "code": "backend/src/common/errors/error-codes.ts, error-contract.registry.ts; backend/src/gdpr/gdpr-erasure-case.guard.ts:201-210"
+    }
+  ],
+  "design_choices": [
+    "409 RIGHTS.ERASURE.LEGAL_HOLD: retryability never, reconciliation none, transition unavailable, opaque.",
+    "503 RIGHTS.ERASURE.LEGAL_HOLD_UNREADABLE: with_backoff, replay_same_intent (the transaction rolls back, so nothing was erased), retry_later, opaque.",
+    "The rows sit in error-contract.registry.ts, not in the V1 rows file, which holds only V1-reachable codes."
+  ],
+  "lane_note": "Out-of-lane product files, under the standing answer 'Work outside your lane: product code and tests, YES': backend/src/common/errors/error-codes.ts and error-contract.registry.ts (commit 2f767284).",
+  "sweep": [
+    "git grep \"code: '\" over backend/src/gdpr: no other thrown refusal with an inline code (the one hit, gdpr-export-withheld.helper.ts:31, is a reason_code in a response body)."
+  ],
+  "needs_decision": [],
+  "changed_assertions": [
+    "No existing assertion changed. While writing the new F1 test, a wrong expectation of my own ('registered: true', a key the filter does not send) was removed in the fix commit."
+  ],
+  "owner_must_add": [
+    "1 (F2), after this branch joins dev: move the school and reference collection of assertNoErasureLegalHold (backend/src/gdpr/gdpr-erasure-case.guard.ts, from the learners read to the readSubjectLegalHold call) into an exported resolver returning {subjectRefs, organizationIds|null}. In backend/src/privacy-rights/rights-case-legal-hold.helper.ts registerHoldBasis, call it for each profile id that subjectRefs() finds (and for subjectRef itself when it is a profile id), union the references and schools with the case school, and drop the organization filter if any answer is null. A failed read must stay HOLDS_UNKNOWN. Test first: a hold at a second school, and a hold naming the staff record, must give a basis at decision and at completion.",
+    "2 (F3), on the tree joined with dev: python3 scripts/masterpiece/reachability.py --write, then commit scripts/masterpiece/reachable_files.json."
+  ],
+  "commits": [
+    "6b862374 test(gdpr): the legal-hold refusals must be registered error codes (failing)",
+    "2f767284 fix(errors): register the erasure legal-hold refusal codes and throw them as domain errors",
+    "plus the commit that adds this report"
+  ],
+  "checks": [
+    "jest src/gdpr src/platform/tenant-lifecycle/legal-holds src/common/errors: Test Suites: 32 passed; Tests: 339 passed, 339 total",
+    "jest -c jest.repo-contract.config.js src/gdpr src/platform/tenant-lifecycle/legal-holds: Test Suites: 5 passed; Tests: 37 passed, 37 total (PGlite)",
+    "tsc --noEmit --incremental false: exit 0",
+    "eslint --max-warnings=0 on the four changed files: no diagnostics (one synckit Node warning)",
+    "unbounded-queries: PASS: 8271 backend files, 1698 findMany calls, zero unbounded",
+    "god-files: PASS: 8231 source files scanned with four per-tree floors",
+    "generate-operation-catalogue.mjs --check: exit 0 (count=3326 unclassified=67)",
+    "check-openapi-freshness.mjs: PASS: backend/openapi.json exactly matches a fresh deterministic export"
+  ],
+  "not_done": [
+    "F2 and F3 (see findings and owner_must_add).",
+    "Gate sections, including [36], [43], [44], were not run: the owner order of 05:45 and this brief's 'What to run' say no gate sections.",
+    "Not merged with or tested against origin/dev (76dd5762).",
+    "No real PostgreSQL run."
+  ],
+  "repair_3": {
+    "verdict": "PARTIAL",
+    "base": "6ab2277e0847f61252c2c47b838dcf6b8fcb71bd",
+    "dev_merged": "388c79bab4cf4c159b6a289d431735fc375c6283",
+    "head_checked": "62cdf09c02fb8107a53e3e64ae0ea760af374085",
+    "scope": "HIGH and MEDIUM findings of the verify report (no HIGH; one MEDIUM, F3). F2 is low and outside this scope.",
+    "findings": [
+      {
+        "id": "F3",
+        "severity": "medium",
+        "status": "not repaired",
+        "last_line": "reachability.py --check after merging dev: expected 12925 paths but recorded 12924; missing backend/src/platform/tenant-lifecycle/legal-holds/privacy-register-legal-holds.ts"
+      }
+    ],
+    "questions": [
+      "QUESTION: F3 needs `python3 scripts/masterpiece/reachability.py --write` and a commit of scripts/masterpiece/reachable_files.json, a generated inventory read by a check. This session may not write it. Should the joiner do it on the joined tree?"
+    ],
+    "merge": {
+      "conflict": "backend/src/gdpr/gdpr-canonical-membership.helper.ts: both sides added a module-level helper; both kept.",
+      "semantic_break": "dev's erasure now ends approver nominations (an access_grants.findMany read). The branch's legal-hold test double lacked it: Tests: 11 failed, 22 passed, 33 total. The double now holds no nomination; no assertion changed.",
+      "read_only_note": "By reading the code, the nominations dev ends are a subset of the grants whose schools the hold check already reads (ACTIVE and unrevoked). No test with a held nomination was added."
+    },
+    "changed_assertions": [],
+    "checks": [
+      "jest src/gdpr/gdpr-erasure-legal-hold.spec.ts: Tests: 33 passed, 33 total",
+      "jest src/gdpr/gdpr-erasure.service.spec.ts: Tests: 31 passed, 31 total",
+      "jest src/gdpr/gdpr.service.spec.ts: Tests: 27 passed, 27 total",
+      "jest src/gdpr/gdpr-subject-organization.guard.spec.ts: Tests: 8 passed, 8 total",
+      "jest -c jest.repo-contract.config.js src/gdpr/gdpr-erasure-legal-hold.repo-contract.test.ts: Tests: 11 passed, 11 total (PGlite)",
+      "tsc --noEmit --incremental false: exit 0",
+      "unbounded-queries: PASS: 8506 backend files, 1754 findMany calls, zero unbounded",
+      "god-files: PASS: 8326 source files scanned with four per-tree floors"
+    ],
+    "not_done": [
+      "F3 (see questions).",
+      "F2 (low): its file is now on this branch through the dev merge, so join step 1 in owner_must_add can be done.",
+      "Gate sections and both required-check scripts beyond the two above: not run (owner order of 05:45).",
+      "No real PostgreSQL, Docker or hosted run. The advisor reviewer was rate-limited, so this repair had no second review."
+    ],
+    "final_merge": "Dev moved before the first push and was merged again, without conflict. On that head, re-run: the legal-hold spec (33 passed), tsc (exit 0), unbounded-queries (PASS: 8507 backend files), god-files (PASS: 8326 source files), reachability (same stale path). The other suite lines are from the first merge (dev 484bfc1aa3)."
+  }
+}

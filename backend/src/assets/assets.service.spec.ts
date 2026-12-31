@@ -2022,6 +2022,10 @@ it('BP-BLUEPRINT-0753-001 BP-BLUEPRINT-0753-AC-001: Custody handover never chang
       { role: 'admin', organization_id: D3_SCHOOL_A },
       { role: 'admin', organization_id: D3_SCHOOL_B },
     ]),
+    // The destination is a school of the tenant (INV-TENANCY-100).
+    organizations: {
+      findFirst: jest.fn().mockResolvedValue({ id: D3_SCHOOL_B }),
+    },
     asset_custody_handovers: {
       findFirst: jest.fn().mockResolvedValue(null),
       create: jest.fn(({ data }: { data: Record<string, unknown> }) =>

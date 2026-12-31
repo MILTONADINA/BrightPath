@@ -4,6 +4,7 @@ import { LmsAssignmentModelController } from './lms-assignment-model.controller'
 import { LmsAssignmentPublishService } from './lms-assignment-publish.service';
 import { currentCreatorAssignmentVersion } from './lms-creator-assignment-version.helper';
 import { buildFakePrisma } from './lms-model-fake-prisma.spec-helper';
+import { staffedAt } from '../teacher/teaching-assignee.spec-helper';
 
 /** INV-CONTRACT-023: assignment publication publishes what its service returns. */
 const TENANT = '00000000-0000-4000-8000-0000000000e1';
@@ -15,6 +16,7 @@ const ADMIN_ROWS = [{ role: 'admin', organization_id: null }];
 
 async function world() {
   const { prisma, tables } = buildFakePrisma();
+  staffedAt(prisma, SCHOOL);
   tables.tenants.rows.push({ id: TENANT, timezone: 'Africa/Nairobi' });
   tables.lms_accommodation_partitions.rows.push({
     id: PARTITION,

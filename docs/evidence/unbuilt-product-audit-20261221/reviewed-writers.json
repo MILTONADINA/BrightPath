@@ -1,0 +1,12 @@
+{
+  "alumni_field_visibility_grants": [
+    ["backend/src/alumni/alumni-field-visibility.helper.ts", "table: 'alumni_field_visibility_grants',"],
+    ["backend/src/alumni/alumni-grant-versioning.helper.ts", "const table = grantTable(tx, spec.table);"],
+    ["backend/src/alumni/alumni-grant-versioning.helper.ts", "const created = await table.create({"]
+  ],
+  "alumni_purpose_grants": [
+    ["backend/src/alumni/alumni-directory-state.helper.ts", "table: 'alumni_purpose_grants',"],
+    ["backend/src/alumni/alumni-grant-versioning.helper.ts", "const table = grantTable(tx, spec.table);"],
+    ["backend/src/alumni/alumni-grant-versioning.helper.ts", "const created = await table.create({"]
+  ]
+}

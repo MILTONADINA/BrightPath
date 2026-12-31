@@ -1,0 +1,55 @@
+{
+  "verdict": "DONE",
+  "task": "lead-repair-price-list-school-predicate",
+  "base": "d9c68165fbc100355b819141520686afc7675b4f",
+  "branch": "feature/cloud-price-list-r3-fix3-20261222",
+  "head": "d56ccee3cbe25c836fe7b247ee824291ffc87ceb (the last code commit; only this report follows it)",
+  "enabled_or_activated": "nothing. No pull request, no merge.",
+  "migrations": [
+    "supabase/migrations/20261223232400_platform_school_offer_school_scope.sql (one function replaced; no table, column or row changes)"
+  ],
+  "spec_map": [
+    {
+      "criterion": "Two schools in one tenant, one archived: the offer counts the remaining school's learners only",
+      "clause": "FR-034 (features/feature-36-tenancy-lifecycle.md), amended first; ADR-006 points 4 and 5 for the learner to school link",
+      "test": "docs/evidence/platform-price-list-repair.test.mjs:542 'FR-034 a school is billed for its own learners, not an archived sibling school'",
+      "red": "not ok 1 - FR-034 a school is billed for its own learners, not an archived sibling school: '150' !== '100'",
+      "green": "ok 17 - FR-034 a school is billed for its own learners, not an archived sibling school",
+      "code": "supabase/migrations/20261223232400_platform_school_offer_school_scope.sql:25 and :49"
+    }
+  ],
+  "spec_tests": [
+    {
+      "command": "node --test --test-reporter=tap --test-concurrency=1 docs/evidence/platform-price-list-repair.test.mjs",
+      "last_lines": "# tests 31 / # pass 31 / # fail 0 / # skipped 0 / # duration_ms 13619.4229"
+    },
+    {
+      "command": "TSX_TSCONFIG_PATH=backend/tsconfig.json node --import tsx --test --test-reporter=tap --test-concurrency=1 docs/evidence/platform-price-list-lifecycle.test.mjs",
+      "last_lines": "# tests 12 / # pass 12 / # fail 0 / # skipped 0 / # duration_ms 28257.6689"
+    }
+  ],
+  "type_check": "NODE_OPTIONS=--max-old-space-size=8192 pnpm --filter backend exec tsc --noEmit --incremental false: exit 0, no diagnostics",
+  "check_lines": [
+    "unbounded-queries: PASS: 8283 backend files, 1694 findMany calls, zero unbounded",
+    "god-files: PASS: 8235 source files scanned with four per-tree floors"
+  ],
+  "changed_assertions": [],
+  "commits": [
+    "dbdaad8e docs(pricing): FR-034 counts the offered school's learners only",
+    "53a37afd test(pricing): an archived sibling school's learners are not billed",
+    "d56ccee3 fix(pricing): the school offer counts that school's learners only"
+  ],
+  "design_choices": [
+    "The school predicate is students.organization_id = schools.organization_id, the school's unique leaf organisation (ADR-006). student_enrollments carries no school column, and grade_levels.organization_id is nullable.",
+    "The migration version is 20261223232400: after 20261223215000, one minute apart.",
+    "The function body is the one in 20261223232200 with only the school lookup and the count changed, so the text the two older mutation harnesses match is unchanged."
+  ],
+  "owner_questions": [
+    "PROVISIONAL (marked in FR-034): a current learner held on any organisation other than the offered school's leaf (a group root or a legacy unpaired organisation) is counted for no school. Default taken: bill fewer learners, never another school's. Whether such rows exist in tracked data was not checked.",
+    "An offer drafted before this migration keeps the count it was priced with and can still be approved; approval does not recount. Default taken: no stored row changed and the approval rule unchanged. If the earlier price list migrations were applied anywhere that holds drafts, redraft those offers before approving them."
+  ],
+  "owner_must_add": [],
+  "not_done": [
+    "No other test, mutant, gate section or scan was run (owner order 05:45 CST 2026-12-23). The open findings of the r3-fix2 report were not touched, and the F1 patch was not applied."
+  ]
+}

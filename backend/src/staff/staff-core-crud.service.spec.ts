@@ -23,6 +23,7 @@ import type { RecruitmentCapability } from '../common/capabilities/recruitment.c
 import { RecruitmentGrantSource } from '../recruitment/recruitment-capability.guard';
 import { RecruitmentConversionService } from '../recruitment/recruitment-conversion.service';
 import type { RequisitionActor } from '../recruitment/recruitment-requisition-model.helper';
+import { noCanonicalGrants } from './no-canonical-grants.spec-helper';
 
 describe('StaffCoreCrudService', () => {
   let service: StaffCoreCrudService;
@@ -113,6 +114,7 @@ describe('StaffCoreCrudService', () => {
 
     service = module.get(StaffCoreCrudService);
     prisma = module.get(PrismaService);
+    noCanonicalGrants(prisma);
     exitService = module.get(EmploymentRelationshipsExitService);
   });
 

@@ -1,4 +1,5 @@
 import { PrismaService } from '../prisma/prisma.service';
+import { callerCursorArgs } from '../common/keyset-pagination.helper';
 
 export const MAX_SESSION_PAGE_SIZE = 100;
 
@@ -44,7 +45,7 @@ export async function fetchActiveSessionPage(
     },
     orderBy: [{ last_active_at: 'desc' }, { id: 'desc' }],
     take: limit + 1,
-    ...(query.cursor ? { cursor: { id: query.cursor }, skip: 1 } : {}),
+    ...callerCursorArgs(query.cursor, ['ended_at']),
     select: {
       id: true,
       user_id: true,

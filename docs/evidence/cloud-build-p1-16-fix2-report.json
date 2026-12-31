@@ -1,0 +1,149 @@
+{
+  "verdict": "PARTIAL",
+  "verdict_line": "PARTIAL: F1, F2 and F3 are all still open. [36] green, [43] green, [44] green, own tests green.",
+  "base": "f2c22a52429939bfb2be4ec9ae66421f0ce3efa4",
+  "branch": "feature/cloud-build-p1-16-fix2-20261222",
+  "code_head_checked": "39e1a936b4b3d20c5008b7ca34327acee8aaa4de",
+  "findings": [
+    {
+      "id": "F1",
+      "severity": "high",
+      "status": "left",
+      "progress": "Rows with no counting test title went from 54 of 58 to 52 (30 to 28 among rows not closed by an owner). G5.2 and G2.5 gained titles. The original report still said 54; corrected to 52. G5.2 also had a real defect: both role dialogs showed an unanswered or 5xx save as a refusal. The dialogs now warn that the outcome is unknown. For 500-504 the fix is incomplete: the shared client (apps/portal/src/lib/api/backend-api-client.ts, serverError) still toasts 'Something went wrong. Our team has been notified.' beside the warning, and INV-VERIFY-191 names that text as a falsifier. No per-call option suppresses it. A lost answer (which gets its own 'Connection lost' toast) and a 408 do not get that text. The dialogs also send no Idempotency-Key (they replace the whole role set), so the clause's same-intent retry is not met by them. All 58 rows stay PENDING.",
+      "test": "apps/portal/src/tests/components/staff/g52-role-dialog-receipt.test.tsx: 'G5.2 BP-GRANT-REVOKE-001 manage roles: %s is unconfirmed, never a refusal, and the roles are read again' and 'G5.2 BP-GRANT-ISSUE-001 edit user: %s is unconfirmed, never a refusal, and the dialog stays open'; backend/src/auth/public-surface-guard-paths.G25.spec.ts: the two G2.5 titles; docs/evidence/cloud-build-p1-16-ledger.test.mjs: 'NOT_PROVEN repair2 F1: the map lists counting titles that exist, and G2.5 and G5.2 have one'; 'NOT_PROVEN repair2 F1: the builder report counts the untitled rows as the map does'",
+      "failing_line": "G5.2 before the fix: 'Tests 12 failed | 2 passed (14)'. Ledger test before the map update: '# pass 72 # fail 1'. G2.5 passed on the base because the behaviour was already right; with the two guards removed it gave 'Tests: 2 failed, 2 total'. Report count test before the correction: 'expected: 52 actual: 54'.",
+      "passing_line": "'Tests 14 passed (14)'; 'Tests: 2 passed, 2 total'; '# pass 74 # fail 0'",
+      "commit": "9fe2927f, c1b26f03, a8a9e896, 67763fdf, de6f110d, 0831131b, 98073332, 72386ed1, 39e1a936",
+      "why_left": "52 rows have no counting title: 24 wait on an owner decision (OWNER); 8 are DOCKER rows (G0.3, G3.1, G3.2, G4.7, G6.1, G6.3, G7.3, G8.2): the canonical backend runner requires Docker (CLAUDE.md, Verification battery) and the rules forbid it; this container's PostgreSQL 16 was not tried for any of them. 5 need a deployed host (G3.7, G3.8, G7.1, G7.5, G7.7); 2 need an independent reviewer (G1.4, G1.7); G5.3 needs a production-build browser spec that gate [32]'s exact inventory would reject without a join step; 12 are ENG rows, listed one by one in not_done."
+    },
+    {
+      "id": "F2",
+      "severity": "low",
+      "status": "left",
+      "test": "none added",
+      "failing_line": "git grep -n -E 'cloud-build-p1-16-ledger|docs/evidence/.*\\.test\\.mjs' -- scripts .github package.json printed nothing: no gate or workflow runs the ledger test.",
+      "passing_line": "none",
+      "commit": "",
+      "why_left": "Closing it means editing scripts/ci-local-gates.sh and the invariants spec. The rules class gate files and invariant specs as join steps. The exact change is in owner_must_add."
+    },
+    {
+      "id": "F3",
+      "severity": "low",
+      "status": "left",
+      "test": "docs/evidence/cloud-build-p1-16-ledger.test.mjs: 'NOT_PROVEN repair F9: a row that reopens a recorded N/A says so where it does' (existing)",
+      "failing_line": "No owner ruling on G7.6 found in docs/product or docs/architecture on origin/dev.",
+      "passing_line": "none",
+      "commit": "",
+      "why_left": "Only an owner ruling closes it. See owner_questions."
+    }
+  ],
+  "spec_map": [
+    {
+      "clause": "INV-VERIFY-191 (preflight G5.2)",
+      "requirement_ids": [
+        "BP-GRANT-ISSUE-001",
+        "BP-GRANT-REVOKE-001"
+      ],
+      "test": "apps/portal/src/tests/components/staff/g52-role-dialog-receipt.test.tsx",
+      "code": [
+        "apps/portal/src/components/staff/useRoleChangeOutcome.ts",
+        "apps/portal/src/components/staff/RoleChangeUnconfirmed.tsx",
+        "apps/portal/src/components/staff/ManageRolesDialog.tsx",
+        "apps/portal/src/components/admin/EditUserRoleDialog.tsx"
+      ]
+    },
+    {
+      "clause": "preflight G2.5",
+      "requirement_ids": [
+        "BP-PAYMENT-SETTLE-001",
+        "BP-PAYMENT-CALLBACK-001"
+      ],
+      "test": "backend/src/auth/public-surface-guard-paths.G25.spec.ts",
+      "code": []
+    }
+  ],
+  "design_choices": [
+    "A lost answer, 408 or 5xx on a role change shows a warning alert, re-reads the affected queries and keeps the dialog open. A coded 4xx stays a refusal. A cancelled step-up rethrows the original 403, so it stays a refusal too.",
+    "The classifier is the existing isSaveOutcomeUnknown. The hook and the alert are two files so the hook file does not trip the react-refresh lint rule.",
+    "The G2.5 spec adds no product code. The mutation proof removed the no-secret check in backend/src/common/guards/service-role-bearer.guard.ts and the contract guard on backend/src/finance-collection/provider/provider-callback.controller.ts, then restored both; git diff showed no change to either file.",
+    "The shared transport's 5xx toast was left as it is: it serves every screen and has no per-call opt-out."
+  ],
+  "needs_decision": [
+    "G7.6: keep the recorded NOT APPLICABLE for the portal profile, or reopen it because Amendment A2 ships Flutter at launch."
+  ],
+  "owner_questions": [
+    {
+      "question": "Does G7.6 stay NOT APPLICABLE, or does it reopen because Flutter ships at launch (Amendment A2)?",
+      "default_taken": "The ledger keeps G7.6 PENDING. It admits nothing and can be changed later."
+    }
+  ],
+  "changed_assertions": [],
+  "owner_must_add": [
+    "F2, scripts/ci-local-gates.sh gate [41], next to the G1.5 node_test_floor (line 2010): node_test_floor 'P1#16 V1 preflight row ledger' docs/evidence/cloud-build-p1-16-ledger.test.mjs 74 ; then [ $? -ne 0 ] && fail=1",
+    "F2, docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md: a new clause at the next free id (the highest seen is INV-VERIFY-223): 'The V1 preflight row ledger MUST agree with its criteria map and cited lines.' Enforced by gate [41]. Note: the ledger pins citations to lines, so an edit to a cited file turns it red until the row is read again.",
+    "G5.3: add an end-to-end spec titled with G5.3 and BP-PORTAL-OFFLINE-BOUNDARY-001 (production build, seed the legacy offline databases and cache, assert the purge), with its entry in scripts/portal-e2e-manifest.mjs and scripts/verify-portal-security-report.mjs.",
+    "INV-VERIFY-191 follow-up: give backend-api-client.ts serverError a per-request opt-out for screens that show their own unknown-outcome warning, use it in ManageRolesDialog and EditUserRoleDialog, and prove it with the real client against a 500."
+  ],
+  "observations": [
+    "The role checkboxes in ManageRolesDialog do not take their label as their accessible name. Not changed."
+  ],
+  "sweep": "Writers of /user-roles in apps/portal/src: ManageRolesDialog and EditUserRoleDialog. Both fixed. Both are in the intent-less writers list, not receipt census units, so the census count is unchanged.",
+  "commits": [
+    "13125fa0 docs(p1-16): fix2 report skeleton",
+    "9fe2927f test(portal): G5.2 a role change with no usable answer must not read as refused",
+    "c1b26f03 fix(portal): show an unanswered or 5xx role change as unconfirmed, not refused (INV-VERIFY-191)",
+    "a8a9e896 test(backend): G2.5 prove both machine guard paths in their refusing configuration",
+    "67763fdf test(p1-16): G2.5 and G5.2 must list counting titles that exist in the tree",
+    "de6f110d docs(p1-16): record the new G2.5 and G5.2 titles and narrow the G2.5 gap",
+    "0831131b style(portal): format the role-change outcome hook and its receipt suite",
+    "ff279ed8 docs(p1-16): fix2 report, PARTIAL",
+    "98073332 test(p1-16): the builder report must count untitled rows as the map does",
+    "72386ed1 docs(p1-16): 52 untitled rows, with G2.5 and G5.2 now titled",
+    "39e1a936 test(portal): say what the role-change receipt suite does not cover",
+    "plus the commit that updates this report"
+  ],
+  "not_done": [
+    "G5.2 on 500-504: the generic 'Something went wrong' toast still shows on the two role dialogs.",
+    "G1.2: not done. The manifest validator accepts any requirement_id matching its pattern and existing fixtures use R1 and R2. Tightening it needs a decision on the id form.",
+    "G1.5: not done. The row also asks for an independent review of the examples.",
+    "G1.6: not done. It needs a distinct-actor policy and a signed duty vocabulary (PROFILE-R2).",
+    "G2.1: not done. Unmapped route bindings sit under a baseline and the graph needs an independent review.",
+    "G2.2: not done. No release candidate is selected, so there is no candidate build receipt to retain.",
+    "G3.3: not attempted, out of budget for this session. The proofs would have to cover every enabled operation.",
+    "G3.4: not attempted, out of budget for this session. It needs a service-role query-class census and a real-PostgreSQL denial run.",
+    "G3.6: not done. It needs an independent review or a parser-differential test, and the backend declares no HTML parser dependency.",
+    "G4.1: not done. The work lowers a DEBT exceptions ledger, which this piece may not change.",
+    "G6.2: not done. The missing mutation proofs are in gate scripts, which this piece may not change.",
+    "G6.4: not done. It moves the assertion-free spec baseline, which this piece may not change.",
+    "G8.1: not done. It needs the loop ledger in scripts/masterpiece/state.json worked down.",
+    "Not run: Docker suites, host, device and browser runs, semgrep, the full gate script."
+  ],
+  "checks": {
+    "type_check_backend": "tsc --noEmit --incremental false: exit 0",
+    "type_check_portal": "portal typecheck: 0 errors (baseline 0); PASS",
+    "lint": "eslint on the changed portal files and the new backend spec: no errors",
+    "format": "New files formatted with prettier. The two dialogs were already unformatted on the base and were not reformatted.",
+    "gate_36": "last line: PASS: 627 Flutter test files — 0 orphans; portal line: PASS: 3389 portal test files — 0 orphans",
+    "gate_43": "applied-schema deps: 0 RPC / 0 table / 0 column unapplied (baseline 0/0/0) over 8565 files",
+    "gate_44": "PASS (behavioural proofs); PASS (cross-surface source proofs)",
+    "ledger_test": "# pass 74 # fail 0",
+    "preflight_completion_test": "# pass 10 # fail 0",
+    "preflight_completion": "PASS: checklist, classification, inventory, dated record and the V1 completion record agree; 58 row bindings, 104 cited paths and 8 fact anchors verified",
+    "g15_stale_examples": "# pass 7 # fail 0",
+    "backend_own_tests": "Test Suites: 3 passed, 3 total; Tests: 28 passed, 28 total",
+    "portal_own_tests": "Test Files 13 passed (13); Tests 116 passed (116)",
+    "unbounded_queries": "PASS: 8273 backend files, 1695 findMany calls, zero unbounded",
+    "god_files": "PASS: 8233 source files scanned with four per-tree floors",
+    "operation_catalogue": "sha256:030ce0a11de08162a0d34d8df52950a76019b7191fdefefaf0eea8c808b93ecf count=3326 unclassified=67 check",
+    "features_check_specs": "\"problems\": 19 (exit 1; the same count the earlier reports give for the base)",
+    "prettier_ledger_files": "All matched files use Prettier code style!",
+    "banned_tokens": "grep of the changed .ts, .tsx and .mjs files for as any, as unknown as, as never, eslint-disable, @ts-ignore, @ts-expect-error, .skip, .only, todo, xit: no match"
+  },
+  "gates_on_head": "green: [36, 43, 44, and the piece's own tests]",
+  "environment_notes": [
+    "Some shell steps were chained or piped, against the one-plain-command rule.",
+    "The repository hook refused 'git checkout -b'; the branch was made with 'git switch -c' on a clean tree, as the hook's comment directs.",
+    "No MCP tool or connector was called. No Docker, hosted database or deployment was used. No pull request was opened.",
+    "Earlier reports record red checks on the base (preflight_totals.py stale source evidence; a reconcile step that needs ssh-keygen). Not run again here."
+  ]
+}

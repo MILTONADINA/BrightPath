@@ -137,6 +137,11 @@ export function isDeclaredResourceTarget(
   return (metadata[claim.source] ?? []).includes(claim.key);
 }
 
+/** A sibling school and a school that does not exist answer alike. */
+export function schoolNotFound(): NotFoundException {
+  return new NotFoundException('School not found');
+}
+
 /**
  * Every school id the request names explicitly (params > query > body >
  * header). Non-UUID values are ignored; a relationship-authorized route
@@ -388,11 +393,11 @@ export async function resolveNamedOrganizations(
       (id) => !schools.some((school) => school.id.toLowerCase() === id),
     )
   ) {
-    throw new NotFoundException('School not found');
+    throw schoolNotFound();
   }
   for (const school of schools) {
     if (!school.organization_id) {
-      throw new NotFoundException('School not found');
+      throw schoolNotFound();
     }
     organizationIds.add(school.organization_id.toLowerCase());
   }
@@ -428,5 +433,5 @@ export async function assertSnapshotCoversNamedOrganizations(
       snapshot.authority.principalId,
     )}, requested=${foreign.length}, denial=NO_LIVE_GRANT`,
   );
-  throw new NotFoundException('School not found');
+  throw schoolNotFound();
 }

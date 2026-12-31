@@ -1,0 +1,23 @@
+{
+  "piece": "P1 item 2: invitation acceptance, recovery and TOTP step-up through the BFF",
+  "supersedes": "the round 1 text of this file (test-only piece with a doubled SupabaseGuard)",
+  "tests": [
+    {
+      "file": "backend/src/identity/identity-invitation-accept.route.b1229.spec.ts",
+      "covers": "operator grant written by bootstrapFirstPlatformOperator; platform administrator invitation over its HTTP route; setup/complete; school invitation; invitations/accept (bearer); both doors refused while cell 005 is PENDING",
+      "doubles": "identity provider admin call; in-memory database including the BFF session functions; SearchService; no guard overridden"
+    },
+    {
+      "file": "backend/src/auth/web-ceremonies/bff-ceremony-routes.p1-item-2.repo-contract.test.ts",
+      "covers": "recovery start and complete; login budget per identifier; TOTP enroll, verify, challenge and elevate with wrong and replayed codes refused; invitations/accept with the BFF session cookie and CSRF token",
+      "doubles": "identity provider and mail provider HTTP APIs; SearchService; PostgreSQL is PGlite with the whole migration chain; no guard overridden"
+    }
+  ],
+  "product_change": "BM-193: the invitation branch of setup/complete applies BP-INVITATION-ACCEPT-001 as invitations/accept does; its 404 is now declared",
+  "not_proven": [
+    "a release-restricted runtime over the whole application",
+    "a server PostgreSQL",
+    "the portal in a browser",
+    "expired or revoked invitation, tenant-less accept and guardian purpose over these routes"
+  ]
+}

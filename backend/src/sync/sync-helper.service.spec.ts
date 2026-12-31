@@ -46,6 +46,8 @@ describe('SyncHelperService [PENDING MIGRATION — NOT DEPLOYED: transport_trip_
       $executeRaw: jest.fn().mockResolvedValue(1),
       // the class cascade deactivates the class and its sections in one tx
       classes: {
+        // The cascade reads the row's cohort marker: NULL on a typed class.
+        findFirst: jest.fn().mockResolvedValue({ source_cohort_key: null }),
         update: jest.fn().mockResolvedValue({ id: 'id-1' }),
         updateMany: jest.fn().mockResolvedValue({ count: 1 }),
       },
@@ -419,6 +421,17 @@ describe('SyncHelperService [PENDING MIGRATION — NOT DEPLOYED: transport_trip_
       });
       // The cascade runs in a transaction and touches class_sections too.
       expect(prisma.$transaction).toHaveBeenCalled();
+    });
+
+    it('FR-005.b refuses the offline delete of a class derived from a cohort', async () => {
+      tx.classes.findFirst.mockResolvedValueOnce({ source_cohort_key: 'k-1' });
+
+      await expect(
+        service.softDeleteSafe('classes', 'id-1', 't-1'),
+      ).rejects.toMatchObject({ code: 'ACADEMIC.CLASS.DERIVED_READ_ONLY' });
+
+      expect(tx.classes.update).not.toHaveBeenCalled();
+      expect(tx.class_sections.updateMany).not.toHaveBeenCalled();
     });
 
     it('does not touch a class belonging to another tenant', async () => {

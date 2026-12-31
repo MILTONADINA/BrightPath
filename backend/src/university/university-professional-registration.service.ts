@@ -174,6 +174,8 @@ export class UniversityProfessionalRegistrationService {
       organizationId: scope.organizationId,
       actorId: scope.actorId,
       capability,
+      secondFactorVerified: scope.secondFactorVerified,
+      impersonated: scope.impersonated,
     });
   }
 }

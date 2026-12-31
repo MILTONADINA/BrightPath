@@ -1,3 +1,4 @@
+import { staffedAt } from '../../teacher/teaching-assignee.spec-helper';
 /** Shared fixture for the feature-31 attendance projection proofs (real service, doubled DB). */
 export const TENANT = '00000000-0000-4000-8000-0000000000a1';
 export const SCHOOL = '00000000-0000-4000-8000-0000000000b1';
@@ -107,5 +108,5 @@ export function projectionDb(opts: {
   prisma.$transaction.mockImplementation((work: (tx: unknown) => unknown) =>
     Promise.resolve(work(prisma)),
   );
-  return prisma;
+  return staffedAt(prisma, SCHOOL);
 }

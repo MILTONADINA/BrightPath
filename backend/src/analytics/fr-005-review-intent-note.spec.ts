@@ -426,6 +426,9 @@ describe('FR-005 the review route passes intent_id and the note through', () => 
       support_cues: {
         findFirst: jest.fn().mockResolvedValue({ organization_id: SCHOOL }),
       },
+      // An administrator role grant: the whole school leaf.
+      access_grants: { findMany: async () => [{ id: 'grant-1' }] },
+      access_grant_revocations: { findMany: async () => [] },
     };
     const controller = new SupportCuesReviewController(
       cues as never,

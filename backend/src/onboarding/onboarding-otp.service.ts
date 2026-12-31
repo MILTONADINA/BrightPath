@@ -15,7 +15,11 @@ import {
 } from './onboarding-otp-code.helper';
 import { consumeOnboardingOtpChallenge } from './onboarding-otp-consume.helper';
 import type { OnboardingListQueryDto } from './dto/list-query.dto';
-import { findOnboardingStatePage } from './onboarding-state-page.helper';
+import {
+  findIncompleteOnboardingState,
+  findOnboardingStatePage,
+  type SessionScope,
+} from './onboarding-state-page.helper';
 
 /**
  * OnboardingOtpService — OTP + state methods split from OnboardingService.
@@ -182,15 +186,11 @@ export class OnboardingOtpService {
     return consumeOnboardingOtpChallenge(this.prisma, verificationId);
   }
 
-  async getIncompleteState(userId: string) {
-    const state = await this.prisma.onboarding_state.findFirst({
-      where: { user_id: userId, completed_at: null },
-      orderBy: { created_at: 'desc' },
-    });
-    return state || null;
+  getIncompleteState(scope: SessionScope) {
+    return findIncompleteOnboardingState(this.prisma, scope);
   }
 
-  async getOnboardingState(userId: string, query: OnboardingListQueryDto = {}) {
-    return findOnboardingStatePage(this.prisma, userId, query);
+  getOnboardingState(scope: SessionScope, query: OnboardingListQueryDto = {}) {
+    return findOnboardingStatePage(this.prisma, scope, query);
   }
 }

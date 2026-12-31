@@ -19,6 +19,7 @@ import {
   assertStudentCourseStudentScope,
 } from '../academic/student-course-enrollment-scope.helper';
 import { toCursorPage } from '../common/keyset-pagination.helper';
+import { termBinding, termFilter } from './grades-enrollments-period.helper';
 import {
   cappedListWindow,
   type CappedListPage,
@@ -67,7 +68,7 @@ export class GradesEnrollmentsService {
     const where = {
       tenant_id: tenantId,
       student_id: studentId,
-      ...(termId ? { semester_id: termId } : {}),
+      ...(await termFilter(this.prisma, tenantId, studentId, termId)),
     };
     const { limit, take, cursorArgs } = cappedListWindow(page);
     const [rows, total] = await Promise.all([
@@ -113,15 +114,13 @@ export class GradesEnrollmentsService {
       select: { id: true },
     });
     if (!course) throw new NotFoundException('Course not found');
-    // Only bind a semester when it is a real tenant semester; else leave null.
-    const semesterId =
-      dto.termId &&
-      (await this.prisma.semesters.findFirst({
-        where: { id: dto.termId, tenant_id: tenantId },
-        select: { id: true },
-      }))
-        ? dto.termId
-        : null;
+    const term = await termBinding(
+      this.prisma,
+      tenantId,
+      studentId,
+      dto.courseId,
+      dto.termId,
+    );
     // Idempotent enrol: a double-submit / offline replay must not insert a
     // duplicate (student, course, term) row — a second graded copy would
     // double-count credit hours in GPA. Mirror the sibling enrol paths
@@ -131,7 +130,7 @@ export class GradesEnrollmentsService {
       tenant_id: tenantId,
       student_id: studentId,
       course_id: dto.courseId,
-      semester_id: semesterId,
+      ...term,
     };
     const existing = await this.prisma.student_course_enrollments.findFirst({
       where: naturalKey,

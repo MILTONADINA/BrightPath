@@ -24,6 +24,7 @@ import {
 } from '@nestjs/swagger';
 import { Request } from 'express';
 import { SupabaseGuard } from '../auth/supabase.guard';
+import { AdmitsSchoolGrant } from '../auth/role-grants/school-grant-door.helper';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles } from '../auth/roles.decorator';
 import { requireActorId } from '../common/require-actor-id';
@@ -88,6 +89,7 @@ export class TvetPlacementCaseController {
     return this.cases.open(id, tenant(req), actor(req), dto, scope(req));
   }
 
+  @AdmitsSchoolGrant('placement.case.read')
   @Get('attachments/:id/cases')
   @Roles(...ATTACHMENT_READ_ROLES)
   @ApiOperation(docs.LIST_OP)

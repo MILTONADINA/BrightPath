@@ -1,0 +1,19 @@
+diff --git a/backend/src/common/graph-conduct-due-process-acceptance.spec.ts b/backend/src/common/graph-conduct-due-process-acceptance.spec.ts
+index fc05d2d5df..1cda320a99 100644
+--- a/backend/src/common/graph-conduct-due-process-acceptance.spec.ts
++++ b/backend/src/common/graph-conduct-due-process-acceptance.spec.ts
+@@ -68,6 +68,14 @@ type Relation = {
+   foreign: string;
+ };
+ const RELATIONS: Record<string, Record<string, Relation>> = {
++  conduct_purpose_grants: {
++    withdrawals: {
++      table: 'conduct_purpose_withdrawals',
++      kind: 'many',
++      local: 'id',
++      foreign: 'grant_id',
++    },
++  },
+   conduct_protective_measures: {
+     conduct_measure_reviews: {
+       table: 'conduct_measure_reviews',

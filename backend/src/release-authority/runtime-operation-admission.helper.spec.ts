@@ -280,11 +280,14 @@ describe('INV-AUTHZ-190 feature-24 LocalePolicyAdmissionGuard', () => {
       );
   });
 
-  it('(c) development/test: the static `admitted: false` flag still refuses, whatever the request carries', () => {
+  it('(c) development/test: the request is not read; ADM-1 admits a row with no PENDING cell and the register term still refuses one with', () => {
     development();
-    jest.spyOn(localeCatalogue, 'requirementActivatable').mockReturnValue(true);
-    const context = http(request(LEVEL, LEVEL));
-    expect(refusal(() => guard().canActivate(context))).toBe(
+    const context = http(request(LEVEL, null));
+    expect(guard().canActivate(context)).toBe(true);
+    const subject = new LocalePolicyAdmissionGuard({
+      getAllAndOverride: () => 'LOCALE_SUBJECT_CREATE',
+    } as unknown as Reflector);
+    expect(refusal(() => subject.canActivate(context))).toBe(
       ErrorCode.RELEASE_OPERATION_DISABLED,
     );
     expect(context.switchToHttp().getRequest).not.toHaveBeenCalled();

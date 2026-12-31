@@ -1,10 +1,10 @@
 import { assertWithinApprovalPolicy } from '../finance-approval-policy-gate.helper';
 import { approvedAggregate } from './correction-fixtures';
-import { prismaMock, principal, CORRECTION, PAYER } from './row-fixtures';
+import { prismaMock, principal, CORRECTION, STUDENT } from './row-fixtures';
 
 const correction = {
   id: CORRECTION,
-  payer_ref: PAYER,
+  student_id: STUDENT,
   currency: 'KES',
   amount_minor: 30000n,
 };
@@ -21,7 +21,7 @@ describe('FR-024 approval thresholds only from reviewed, versioned, currency-awa
     });
   });
 
-  it('aggregates split requests for the same payer inside the window', async () => {
+  it('aggregates split requests for the same learner inside the window', async () => {
     const prisma = prismaMock();
     prisma.finance_approval_policies.findFirst.mockResolvedValue({
       single_approver_limit_minor: 50000n,

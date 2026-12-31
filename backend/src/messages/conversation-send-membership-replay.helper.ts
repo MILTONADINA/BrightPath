@@ -29,7 +29,6 @@ export function findStoredSend(
       sender_id: senderId,
       tenant_id: tenantId,
     },
-    include: { users: true },
   });
 }
 

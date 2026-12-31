@@ -1,7 +1,11 @@
+import { canonicalId } from '../common/validation/canonical-uuid';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
 import { PrismaService } from '../prisma/prisma.service';
 import { Prisma } from '@prisma/client';
+import { membershipRoster } from '../enrolment-read/membership-roster.helper';
+import type { MembershipReader } from '../enrolment-read/membership-store';
+import { excludingSuperseded } from '../enrolment-read/superseded.helper';
 
 export const CONFIGURED_SESSION_SELECT = {
   id: true,
@@ -91,32 +95,49 @@ export function policyConfiguresSession(
  * would let a commit omit learners, so this read is complete.
  */
 export async function loadConfiguredRoster(
-  prisma: Pick<PrismaService | Prisma.TransactionClient, 'student_enrollments'>,
+  prisma: Pick<
+    PrismaService | Prisma.TransactionClient,
+    'student_enrollments'
+  > &
+    MembershipReader,
   tenantId: string,
   organizationId: string,
   cohortId: string,
   sessionDate: Date,
 ): Promise<string[]> {
+  const members = await membershipRoster(
+    prisma,
+    { tenantId, organizationId, asOf: sessionDate },
+    (m) => m.classId === canonicalId(cohortId),
+  );
   const enrolled = await prisma.student_enrollments.findMany({
     // prisma-scan-allow-unbounded -- roster completeness: a page would let a
     // commit omit enrolled learners. distinct on student_id bounds duplicates.
-    where: {
-      tenant_id: tenantId,
-      class_sections: { class_id: cohortId, tenant_id: tenantId },
-      students: { tenant_id: tenantId, organization_id: organizationId },
-      enrollment_date: { lte: sessionDate },
-      OR: [
-        { completion_date: null },
-        { completion_date: { gte: sessionDate } },
-      ],
-      AND: [
-        { OR: [{ deleted_at: null }, { deleted_at: { gte: sessionDate } }] },
-      ],
-    },
+    where: excludingSuperseded(
+      {
+        tenant_id: tenantId,
+        class_sections: { class_id: cohortId, tenant_id: tenantId },
+        students: { tenant_id: tenantId, organization_id: organizationId },
+        enrollment_date: { lte: sessionDate },
+        OR: [
+          { completion_date: null },
+          { completion_date: { gte: sessionDate } },
+        ],
+        AND: [
+          { OR: [{ deleted_at: null }, { deleted_at: { gte: sessionDate } }] },
+        ],
+      },
+      members.superseded,
+    ),
     select: { student_id: true },
     distinct: ['student_id'],
   });
-  return [...new Set(enrolled.map((e) => e.student_id))].sort();
+  return [
+    ...new Set([
+      ...enrolled.map((e) => e.student_id),
+      ...members.placed.map((m) => m.learnerId),
+    ]),
+  ].sort();
 }
 
 /** Find a session by open intent, inside the caller's tenant AND school. */

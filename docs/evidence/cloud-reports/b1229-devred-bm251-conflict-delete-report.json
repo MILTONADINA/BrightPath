@@ -1,0 +1,44 @@
+{
+  "verdict": "DONE",
+  "branch": "fix/bm251-conflict-delete-version-20261229",
+  "base": "fix/bm246-sync-delete-exact-version-20261229 at fd152f1f49; origin/dev not merged",
+  "finding": "Ledger BM-251",
+  "spec_map": [
+    {
+      "criterion": "Applying a retained delete conflict deletes only on the exact version the conflict retained",
+      "clause": "Feature 57 FR-032",
+      "test": "backend/src/sync/sync-delete-exact-version.FR-032.http.spec.ts, 'FR-032 applying a retained delete conflict: the exact stored version'",
+      "red": "a record changed since, an earlier version, no retained version: Expected 409, Received 201 (Tests: 3 failed, 13 passed, 16 total)",
+      "green": "covered by the sync folder run: Tests: 1169 passed, 1169 total",
+      "code": "backend/src/sync/sync-conflict-apply.helper.ts, applyAuthoredVersion delete branch; backend/src/sync/sync-record-conflict.helper.ts, assertDeleteAtStoredVersion (shared with DELETE /sync/record)"
+    }
+  ],
+  "cause_and_merge": "The delete branch of applyAuthoredVersion compared no version. No merge was needed.",
+  "design_choices": [
+    "A conflict that retains no server version is refused while the record exists.",
+    "The check sits after the delete authorization and inside the resolution's serializable transaction.",
+    "The answer is 409 SYNC.CONFLICT with the server version and no new conflict id, as for a refused upsert resolution."
+  ],
+  "changed_assertions": [],
+  "commits": [
+    "b18b88a3ac spec(feature-57): applying a retained delete conflict needs the exact stored version (FR-032, BM-251)",
+    "e57f09c70d test(sync): a retained delete conflict on a changed record is refused (FR-032, BM-251, red)",
+    "ff3dc39295 fix(sync): applying a delete conflict proceeds only on the retained version (FR-032, BM-251)"
+  ],
+  "checks": {
+    "sync_folder": "pnpm exec jest src/sync: Test Suites: 104 passed, 104 total; Tests: 1169 passed, 1169 total (base per the BM-246 report: 104 suites, 1165 tests; not rerun here)",
+    "outside_specs_that_read_it": "39 spec files found by reference search: Test Suites: 39 passed; Tests: 978 passed, 978 total",
+    "repo_contracts": "jest.repo-contract.config.js, gdpr plus the sync folder's: Test Suites: 5 passed; Tests: 24 passed, 24 total",
+    "backend_tsc": "tsc --noEmit --incremental false: exit 0",
+    "unbounded_queries": "PASS: 8511 backend files, 1749 findMany calls, zero unbounded",
+    "god_files": "PASS: 8326 source files scanned with four per-tree floors"
+  },
+  "reds_left": [],
+  "questions": [],
+  "owner_questions": [],
+  "owner_must_add": [],
+  "not_done": [
+    "Grant-only admitting case: waits for staff admission on dev. The case here is a role-label case (teacher role row).",
+    "Lint, gate sections [36] [43] [44], Docker, PostgreSQL, integration, e2e and hosted runs."
+  ]
+}

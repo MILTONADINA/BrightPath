@@ -5,6 +5,7 @@ import '../../auth/auth_service.dart';
 import '../../database/database_provider.dart';
 import '../connectivity_monitor.dart';
 import '../sync_service.dart' show syncQueueProvider;
+import 'device_key_intent_sealer.dart';
 import 'intent_author.dart';
 import 'intent_bind_lease.dart';
 import 'intent_capture_lease.dart';
@@ -24,9 +25,10 @@ final intentReleaseGateProvider = Provider<IntentReleaseGate>(
   (ref) => const IntentReleaseGate.disabled(),
 );
 
-/// At-rest sealer. Refuses until an at-rest representation is approved.
+/// At-rest sealer (PROVISIONAL, feature 57). Sealing admits nothing on its
+/// own: capture and send stay behind [intentReleaseGateProvider].
 final intentPayloadSealerProvider = Provider<IntentPayloadSealer>(
-  (ref) => const RefusingIntentSealer(),
+  (ref) => const DeviceKeyIntentSealer(),
 );
 
 /// The signed-in partition read at the moment of the call (FR-010).

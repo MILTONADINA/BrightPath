@@ -35,7 +35,7 @@ const RELATION_BOUND_ROLES = new Set<string>([
   UserRole.HOD,
 ]);
 
-const canonicalAssignedRoles = (roles: readonly string[]): AppRole[] => [
+export const canonicalAssignedRoles = (roles: readonly string[]): AppRole[] => [
   ...new Set(
     roles
       .map((role) => normalizeRole(role))
@@ -165,7 +165,7 @@ export function assertConversationTenantPolicy(
 }
 
 export async function claimConversationDailySlot(
-  prisma: PrismaService,
+  prisma: Pick<PrismaService, '$queryRaw'>,
   tenantId: string,
   senderId: string,
   limit: number,

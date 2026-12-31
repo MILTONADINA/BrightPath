@@ -19,6 +19,7 @@ import {
   TENANT_B,
   NOW,
 } from '../tenancy-lifecycle/testing/offer-db.fixture';
+import { staffedAt } from '../teacher/teaching-assignee.spec-helper';
 
 // Real tenant-timezone resolver, with only the database boundary doubled.
 describe('targeted invariant regressions', () => {
@@ -33,7 +34,10 @@ describe('targeted invariant regressions', () => {
       jest.useFakeTimers().setSystemTime(new Date(instant));
       const tenants = { findUnique: jest.fn().mockResolvedValue({ timezone }) };
       const class_subjects = { findMany: jest.fn().mockResolvedValue([]) };
-      const prisma = { tenants, class_subjects } as unknown as PrismaService;
+      const prisma = staffedAt(
+        { tenants, class_subjects },
+        'school-1',
+      ) as unknown as PrismaService;
       await expect(todayAsDate(prisma, 'tenant')).resolves.toEqual(
         new Date(`${day}T00:00:00.000Z`),
       );

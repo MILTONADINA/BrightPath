@@ -58,6 +58,7 @@ export class FinanceReportsService {
     const filter: CohortFilter = {
       asOf: resolveAsOf(q.as_of, q.after),
       payerRef: q.payer_ref,
+      payerText: q.payer_text,
       studentId: q.student_id,
     };
     const limit = boundedLimit(q.limit);
@@ -91,7 +92,8 @@ export function toReportRow(row: {
   id: string;
   kind: string;
   reference: string;
-  payer_ref: string;
+  payer_ref: string | null;
+  payer_text: string | null;
   captured_on: Date;
   amount_minor: bigint;
   currency: string;
@@ -101,6 +103,7 @@ export function toReportRow(row: {
     kind: row.kind,
     reference: row.reference,
     payer_ref: row.payer_ref,
+    payer_text: row.payer_text,
     captured_on: row.captured_on.toISOString().slice(0, 10),
     money: ledgerMoney(row.amount_minor, row.currency),
   };

@@ -21,6 +21,7 @@ import {
   reportRequestDigest,
   toReportResponse,
 } from './message-report-rules.helper';
+import { mayAccessGroupMessage } from '../messages/conversation-group-window.helper';
 
 const REPORT_MESSAGE_UNAVAILABLE = 'REPORT_MESSAGE_UNAVAILABLE';
 
@@ -79,6 +80,17 @@ export class MessageReportService {
     // An undated message cannot yield a stable evidence digest, so it is not reportable.
     const createdAt = message?.created_at;
     if (!message || !createdAt) {
+      throw new NotFoundException(REPORT_MESSAGE_UNAVAILABLE);
+    }
+    // FR-029: a group message sent before the reporter joined is not theirs to report.
+    if (
+      !(await mayAccessGroupMessage(
+        this.prisma,
+        tenantId,
+        reporterId,
+        dto.message_id,
+      ))
+    ) {
       throw new NotFoundException(REPORT_MESSAGE_UNAVAILABLE);
     }
     if (message.sender_id === reporterId) {

@@ -1,4 +1,3 @@
-/* eslint-disable no-console */
 import { PrismaClient } from '@prisma/client';
 import { Pool } from 'pg';
 import { PrismaPg } from '@prisma/adapter-pg';
@@ -59,20 +58,36 @@ async function main() {
   });
   console.log('  Tenant:', tenant.name);
 
-  // ── 2. Organization ──────────────────────────────────
-  const org = await prisma.organizations.upsert({
-    where: { id: ID.ORGANIZATION },
-    update: {},
-    create: {
-      id: ID.ORGANIZATION,
-      tenant_id: ID.TENANT,
-      name: 'Demo Main Campus',
-      type: 'main_campus',
-      code: 'DEMO',
-      created_at: new Date(),
-      updated_at: new Date(),
-    },
-  });
+  // ── 2. Organization and its school profile ───────────
+  // One transaction: the database refuses a school organization that commits
+  // without exactly one school profile.
+  const [org] = await prisma.$transaction([
+    prisma.organizations.upsert({
+      where: { id: ID.ORGANIZATION },
+      update: {},
+      create: {
+        id: ID.ORGANIZATION,
+        tenant_id: ID.TENANT,
+        name: 'Demo Main Campus',
+        type: 'school',
+        code: 'DEMO',
+        created_at: new Date(),
+        updated_at: new Date(),
+      },
+    }),
+    // Keyed on the organization: supabase/seed.sql may already have made
+    // this school profile under another id.
+    prisma.schools.upsert({
+      where: { organization_id: ID.ORGANIZATION },
+      update: {},
+      create: {
+        tenant_id: ID.TENANT,
+        organization_id: ID.ORGANIZATION,
+        name: 'Demo Main Campus',
+        code: 'DEMO',
+      },
+    }),
+  ]);
   console.log('  Organization:', org.name);
 
   // ── 3. User Profiles (public_users) ──────────────────
@@ -119,6 +134,15 @@ async function main() {
   console.log('  Parent user:', parentUser.email);
 
   // ── 4. Academic Year ─────────────────────────────────
+  // One current year per tenant: supabase/seed.sql may already hold one.
+  await prisma.academic_years.updateMany({
+    where: {
+      tenant_id: ID.TENANT,
+      is_current: true,
+      id: { not: ID.ACADEMIC_YEAR },
+    },
+    data: { is_current: false },
+  });
   const academicYear = await prisma.academic_years.upsert({
     where: { id: ID.ACADEMIC_YEAR },
     update: {},

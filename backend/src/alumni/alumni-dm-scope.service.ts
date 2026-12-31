@@ -3,6 +3,7 @@ import type { Request } from 'express';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
 import { requireActorId } from '../common/require-actor-id';
+import { isImpersonatedRequest } from '../common/request-identity';
 import { requireTenantId } from '../common/require-tenant-id';
 import type { AlumniDmCapability } from '../common/capabilities/alumni-directory-mentorship.capabilities';
 import {
@@ -36,11 +37,10 @@ export class AlumniDmScopeService {
   ): Promise<AlumniDmScope> {
     const tenantId = requireTenantId(req.user?.tenant_id);
     const actorId = requireActorId(req.user?.sub ?? req.user?.userId);
-    const organizationId = await this.grants.grantedOrganizationId(
-      tenantId,
-      actorId,
-      capability,
-    );
+    // `sub` is the impersonated person; their grants are never read.
+    const organizationId = isImpersonatedRequest(req)
+      ? null
+      : await this.grants.grantedOrganizationId(tenantId, actorId, capability);
     if (!organizationId) {
       throw new DomainException(
         ErrorCode.ALUMNI_DM_CAPABILITY_NOT_GRANTED,

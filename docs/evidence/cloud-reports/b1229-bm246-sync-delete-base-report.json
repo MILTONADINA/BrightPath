@@ -1,0 +1,55 @@
+{
+  "verdict": "DONE",
+  "branch": "fix/bm246-sync-delete-exact-version-20261229",
+  "base": "feature/cloud-b1229-sync-conflict-answers at 46fcf0358d; origin/dev not merged, per the brief",
+  "finding": "Ledger BM-246 (V2)",
+  "spec_map": [
+    {
+      "criterion": "DELETE /sync/record: a delete proceeds only on the exact stored version",
+      "clause": "Feature 57 FR-032",
+      "test": "backend/src/sync/sync-delete-exact-version.FR-032.http.spec.ts, 'FR-032 DELETE /sync/record: the exact stored version'",
+      "red": "a later base: Expected 409, Received 200; an ISO week-date base: Expected 409, Received 200",
+      "green": "Tests: 12 passed, 12 total (whole file)",
+      "code": "backend/src/sync/sync-record-conflict.helper.ts, deleteSyncRecordAtBase"
+    },
+    {
+      "criterion": "POST /sync/intents delete: a delete proceeds only on the exact stored version",
+      "clause": "Feature 57 FR-032",
+      "test": "backend/src/sync/sync-delete-exact-version.FR-032.http.spec.ts, 'FR-032 POST /sync/intents delete: the exact stored version'",
+      "red": "a later base: Expected 409, Received 201; an ISO week-date base: Expected 409, Received 201",
+      "green": "Tests: 12 passed, 12 total (whole file)",
+      "code": "backend/src/sync/sync-operation-base.helper.ts, assertDeleteBaseIsStoredVersion; called in sync-operation-commit.helper.ts"
+    }
+  ],
+  "case_notes": [
+    "No base and older base already refused before this change: they are regression pins with no red claimed.",
+    "An unparseable (non-ISO) base is refused by the DTO pipe with 400 before the handler, on both paths, before and after this change. The DTOs are unchanged.",
+    "The admitted holder is a role-label case (teacher role row); the capture grant is a test store. SupabaseGuard supplies the session only; RolesGuard is real; the offline release gates are opened.",
+    "The record is a draft attendance register. Grade and security-round sync deletes are refused for everyone before any base check."
+  ],
+  "design_choices": [
+    "Intents path, no base: stays 400 SYNC.BASE_VERSION.REQUIRED, the code FR-032 names for that path.",
+    "Intents path, later or unreadable base: answered as a stale base, so the wire shows 409 SYNC.CONFLICT with conflict_id, the same as an older base.",
+    "The delete check sits after the table's delete authorization and before the intent claim. The update path is unchanged."
+  ],
+  "changed_assertions": [],
+  "commits": ["5892db8f9d", "f49338b385", "cbb2a0d3ba"],
+  "checks": {
+    "sync_folder_base": "Test Suites: 103 passed; Tests: 1153 passed, 1153 total",
+    "sync_folder_head": "Test Suites: 104 passed; Tests: 1165 passed, 1165 total",
+    "tests_outside_sync_that_read_it": "54 paths given (51 found by reference search plus 3 offline specs); Test Suites: 52 passed; Tests: 1190 passed, 1190 total. Run on the head only.",
+    "backend_tsc": "tsc --noEmit --incremental false: exit 0",
+    "unbounded_queries": "PASS: 8511 backend files, 1749 findMany calls, zero unbounded",
+    "god_files": "PASS: 8326 source files scanned with four per-tree floors"
+  },
+  "owner_questions": [],
+  "owner_must_add": [],
+  "follow_ups": [
+    "backend/src/sync/sync-conflict-apply.helper.ts, applyAuthoredVersion: the delete branch of a conflict resolution compares no version. It is outside the two paths of this brief and unchanged; read, not run.",
+    "Join step: the descriptions in backend/src/sync/dto/sync-params.dto.ts (SyncRecordDeleteQueryDto) and backend/src/sync/sync-record.controller.ts (409 response, 'missing or older') should say 'not the stored version'. Editing them changes backend/openapi.json, so neither was touched."
+  ],
+  "not_done": [
+    "Grant-only admitting case: waits for staff admission on dev.",
+    "Lint, gate sections, Flutter and Dart, Docker, PostgreSQL and hosted runs."
+  ]
+}

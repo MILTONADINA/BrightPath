@@ -177,8 +177,8 @@ export function privilegedRunnerProblems(path, workflow, workflows = new Map()) 
 export const RUNNER_EXPRESSION = '${{ fromJSON(vars.BP_LINUX_RUNNER || \'"ubuntu-latest"\') }}';
 export const HOSTED_EXEMPTIONS = new Map([
   ['.github/workflows/e2e-tests.yml#e2e-backend',
-    'secret-free (postgres service container, literal test values) but services: containers and the ' +
-    'seed step are unproven on a bp-local runner; kept hosted by CTO ruling R-CILA-1'],
+    'secret-free (local database containers, literal test values) but services: containers, ' +
+    '`supabase db start` and the seed step are unproven on a bp-local runner; kept hosted by CTO ruling R-CILA-1'],
   ['.github/workflows/schema-validation.yml#generated-types-freshness',
     '`supabase db start` and `supabase gen types --local` start the full Supabase container set ' +
     'on linux-arm64 through the colima bp-ci socket; no bp-local run is recorded, so it stays hosted'],

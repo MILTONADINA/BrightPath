@@ -5,6 +5,10 @@ import { listAuthorizedRelationshipConversationRecipientIds } from './conversati
 import { classifyConversationRelationshipTargets } from './conversation-send-policy.helper';
 import { findRestrictedMessageIds } from '../communication/moderation/comm-moderation-restriction-enforce.helper';
 import { restoredVersionContents } from './message-restored-version.helper';
+import {
+  groupAccess,
+  groupHistoryWhere,
+} from './conversation-group-window.helper';
 
 /**
  * features/feature-09 FR-001 (BP-COMMS-BLOCK-001, BP-BLUEPRINT-0284-R03-AC-001).
@@ -144,7 +148,8 @@ const NO_ROWS: Prisma.conversation_messagesWhereInput = {
 
 /**
  * The where fragment for one conversation's history as the viewer may currently see
- * it: not suppressed for the viewer, and not sent by a hidden counterpart.
+ * it: not suppressed for the viewer, not sent by a hidden counterpart, and in a
+ * group only what was sent after the viewer joined (FR-029).
  */
 export async function visibleConversationHistoryWhere(
   prisma: PrismaService,
@@ -168,6 +173,9 @@ export async function visibleConversationHistoryWhere(
   return {
     suppressions: { none: { recipient_id: viewerId } },
     sender_id: { notIn: hidden },
+    ...groupHistoryWhere(
+      await groupAccess(prisma, tenantId, conversationId, viewerId),
+    ),
   };
 }
 

@@ -1,15 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
-import {
-  createdAtCursorArgs,
-  decodeCreatedAtCursor,
-  toCursorPage,
-  type CreatedAtCursor,
-} from '../common/keyset-pagination.helper';
-import {
-  assertMaterializationWithinLimit,
-  materializedPageWeight,
-} from '../common/materialization-limit.helper';
+import { completeStaffCourses } from './hod-staff-courses.helper';
 import {
   HOD_ANALYTICS_CAP as CAP,
   resolveHeadedDepartment,
@@ -52,7 +43,8 @@ export class HodDepartmentStaffService {
       orderBy: { created_at: 'asc' },
       take: CAP,
     });
-    const assignments = await this.completeAssignments(
+    const assignments = await completeStaffCourses(
+      this.prisma,
       d.tenantId,
       rows.map(({ id }) => id),
     );
@@ -68,49 +60,6 @@ export class HodDepartmentStaffService {
       email: s.profiles?.email ?? '',
       courses: [...(coursesByStaff.get(s.id) ?? [])],
     }));
-  }
-
-  private async completeAssignments(tenantId: string, staffIds: string[]) {
-    if (staffIds.length === 0) return [];
-    const assignments: Array<{
-      id: string;
-      staff_id: string;
-      created_at: Date | null;
-      subjects: { name: string };
-    }> = [];
-    let materializedRows = 0;
-    let cursor: CreatedAtCursor | null = null;
-    for (;;) {
-      // INV-TRUTH-004: the old nested take ran before course-name de-duplication,
-      // so duplicate assignments consumed the cap and hid later subjects. Exhaust
-      // stable pages for the final staff set before treating its Set as complete.
-      const page = toCursorPage(
-        await this.prisma.staff_subject_assignments.findMany({
-          ...createdAtCursorArgs(cursor),
-          where: { tenant_id: tenantId, staff_id: { in: staffIds } },
-          select: {
-            id: true,
-            staff_id: true,
-            created_at: true,
-            subjects: { select: { name: true } },
-          },
-          orderBy: { id: 'asc' },
-          take: CAP + 1,
-        }),
-        CAP,
-        0,
-      );
-      const incomingRows = materializedPageWeight(page.data, () => 1);
-      assertMaterializationWithinLimit(
-        materializedRows,
-        incomingRows,
-        'HOD staff-subject assignments',
-      );
-      materializedRows += incomingRows;
-      assignments.push(...page.data);
-      if (!page.meta.nextCursor) return assignments;
-      cursor = decodeCreatedAtCursor(page.meta.nextCursor);
-    }
   }
 
   async delegationOptions(

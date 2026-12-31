@@ -8,12 +8,10 @@
  * never add one. The role label is returned for display only.
  */
 import { useMemo } from 'react';
-import AccessibilityNewIcon from '@mui/icons-material/AccessibilityNew';
 import { useRoleNavigation } from '@/hooks/useRoleNavigation';
 import type { NavItem } from '@/hooks/useRoleNavigation';
 import type { UxOutcome } from '@/components/states/view-state';
 import { filterNavigation } from './filterNavigation';
-import { EXAM_ACCOMMODATIONS } from './navOperationBindings';
 import { useCapabilityProjection } from './useCapabilityProjection';
 
 export type ProjectedNavItem = NavItem & { operationId?: string };
@@ -32,10 +30,7 @@ export function useProjectedNavigation(): ProjectedNavigation {
   const { navigationItems: candidates, primaryRole } = useRoleNavigation();
   const projection = useCapabilityProjection();
   return useMemo(() => {
-    const { items, notice } = filterNavigation<ProjectedNavItem>([
-      ...candidates,
-      { label: 'Exam accommodations', ...EXAM_ACCOMMODATIONS, icon: AccessibilityNewIcon },
-    ], projection);
+    const { items, notice } = filterNavigation(candidates as ProjectedNavItem[], projection);
     return {
       navigationItems: items,
       primaryRole,

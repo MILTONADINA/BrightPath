@@ -1,3 +1,4 @@
+import { staffedAt } from '../teacher/teaching-assignee.spec-helper';
 // Test-only grant store for BP-ATTENDANCE-CAPTURE-001 (feature 01 FR-002).
 // Never imported by src. The attendance write paths now read the capture
 // grant (attendance-capture-grant.helper) before any class read; a spec that
@@ -33,6 +34,11 @@ function inList(want: unknown, have: unknown): boolean {
 export function captureGrantStore(holders: CaptureGrantHolder[]) {
   const grantId = (i: number) => `capture-grant-${i}`;
   return {
+    // The class check reads the school's calendar day (assignment end). A spec
+    // that needs another zone declares its own `tenants` after spreading this.
+    tenants: {
+      findUnique: jest.fn().mockResolvedValue({ timezone: 'UTC' }),
+    },
     access_grants: {
       findMany: jest.fn((args: { where: Where }) => {
         const where = args.where;
@@ -117,11 +123,14 @@ export const ORGANIZATION_1_TEACHER_CAPTURE: CaptureGrantHolder[] = [
  * subject is not the grant or the assignment.
  */
 export function capturingTeacher(holders: CaptureGrantHolder[]) {
-  return {
-    staff: { findFirst: jest.fn().mockResolvedValue(null) },
-    class_subjects: {
-      findFirst: jest.fn().mockResolvedValue({ id: 'capture-assignment' }),
+  return staffedAt(
+    {
+      staff: { findFirst: jest.fn().mockResolvedValue(null) },
+      class_subjects: {
+        findFirst: jest.fn().mockResolvedValue({ id: 'capture-assignment' }),
+      },
+      ...captureGrantStore(holders),
     },
-    ...captureGrantStore(holders),
-  };
+    ...holders.map((holder) => holder.organizationId),
+  );
 }

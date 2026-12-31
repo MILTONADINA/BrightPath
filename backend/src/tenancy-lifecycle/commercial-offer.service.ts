@@ -17,6 +17,7 @@ import {
   lifecycleRequestDigest,
   replayOrRefuse,
 } from './tenancy-lifecycle-intent.helper';
+import { callerCursorArgs } from '../common/keyset-pagination.helper';
 
 export type TenantOfferView =
   | { status: 'unavailable' }
@@ -145,12 +146,13 @@ export class CommercialOfferService {
     const rows = await this.prisma.commercial_offers.findMany({
       orderBy: { id: 'asc' },
       take: take + 1,
-      ...(query.cursor ? { cursor: { id: query.cursor }, skip: 1 } : {}),
+      ...callerCursorArgs(query.cursor),
     });
     const page = rows.slice(0, take);
     return {
       items: page,
       next_cursor: rows.length > take ? page[page.length - 1].id : null,
+      pagination: 'LIVE_KEYSET' as const,
     };
   }
 

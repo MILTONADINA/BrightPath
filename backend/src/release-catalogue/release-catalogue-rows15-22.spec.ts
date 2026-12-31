@@ -17,6 +17,7 @@ import { LocalePolicyLevelStructureController } from '../locale-policy/locale-po
 import { LocalePolicySubjectController } from '../locale-policy/locale-policy-subject.controller';
 import { MiscEnrollmentHistoryController } from '../misc/misc-enrollment-history.controller';
 import { MiscStaffClassTeacherController } from '../misc/misc-staff-class-teacher.controller';
+import { ClassTeacherController } from '../academic-versions/class-teacher.controller';
 import { TimetableTeacherAssignmentController } from '../timetable/timetable-teacher-assignment.controller';
 import {
   buildExecutionRegistry,
@@ -56,6 +57,7 @@ const policies = AcademicAssessmentPolicyController.prototype;
 const publicationPolicies = AcademicPublicationPolicyController.prototype;
 const legacyLevels = AcademicGradeLevelsController.prototype;
 const classTeacher = MiscStaffClassTeacherController.prototype;
+const classTeachers = ClassTeacherController.prototype;
 const timetableTeacher = TimetableTeacherAssignmentController.prototype;
 const prerequisites = EnrolmentPrerequisiteController.prototype;
 const prerequisitePolicies = EnrolmentPolicyController.prototype;
@@ -186,6 +188,28 @@ const ENTRIES = [
     controller: AcademicAssignmentVersionController,
     handler: assignments.end,
     dependencies: ['academic.assignment.assign'],
+  },
+  // Reason: the two class teacher write rows of member class teacher
+  // (edb1da921a). Ledger BM-172.
+  // Review file: merge-receipts/verifier-integration4-744e86ccf6.json.
+  // supervisor ruling 2026-12-23, owner confirms before main
+  {
+    row: 19,
+    requirement: ASSIGNMENT,
+    id: 'academic.class_teacher.assign',
+    binding: 'PUT /api/v1/academic/class-teachers/:sectionId',
+    controller: ClassTeacherController,
+    handler: classTeachers.assign,
+    dependencies: [],
+  },
+  {
+    row: 19,
+    requirement: ASSIGNMENT,
+    id: 'academic.class_teacher.clear',
+    binding: 'DELETE /api/v1/academic/class-teachers/:sectionId',
+    controller: ClassTeacherController,
+    handler: classTeachers.clear,
+    dependencies: [],
   },
   {
     row: 21,
@@ -449,6 +473,29 @@ describe('FIRST_SCHOOL_PORTAL_V1 rows 15-22 release-catalogue entries', () => {
         authentication: 'USER',
       },
     );
+  });
+
+  it('BP-ACADEMIC-ASSIGNMENT-001 the read of who may be assigned is one effect-free entry', () => {
+    const entries = RELEASE_CATALOGUE_ENTRIES.filter(
+      (entry) =>
+        entry.catalogue_operation_id === 'timetable.assignable_teacher.list',
+    );
+    expect(entries).toHaveLength(1);
+    expect(entries[0]).toMatchObject({
+      binding: 'GET /api/v1/timetables/assign-teacher/candidates',
+      requirement_id: ASSIGNMENT,
+      scope_kind: 'TENANT_SCHOOL_RESOURCE',
+      effect_class: 'NONE',
+      idempotency: 'NONE',
+      dependencies: [],
+    });
+    expect(validateCatalogueEntry(entries[0])).toEqual([]);
+    expect(
+      handlerBindings(
+        TimetableTeacherAssignmentController,
+        timetableTeacher.assignableTeachers,
+      ),
+    ).toEqual([entries[0].binding]);
   });
 
   it('OPEN-2: no two entries share a route, and sibling and legacy writes stay undeclared', () => {

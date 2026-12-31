@@ -1,0 +1,149 @@
+{
+  "verdict": "PARTIAL",
+  "verdict_reason": "Verdict findings 1 and 3 are repaired and proved red then green. Finding 2 (the admitting case) is only partly repaired: the grade record route now runs the real RolesGuard and real grade authority over HTTP, but its admitted holder still needs a user_roles row, because RolesGuard admits nothing else. Changing that would admit people, so it was not done.",
+  "branch": "feature/cloud-sync-conflict-id-20261222",
+  "head_before": "cf69c33ece",
+  "dev_merged": "4146089a4cf0dae6a91c3bfed866f46970073f15",
+  "clause_renumbered": "This piece's FR-030 is now FR-032: dev took FR-030 and FR-031 for pull and preload. The brief and verdict say FR-030. The renumber (spec, comments, the two spec file names, one openapi.json description) is in the merge commit 3c6ce5d71f. docs/evidence reports keep the old number as history.",
+  "spec_map": [
+    {
+      "criterion": "Finding 1: no answer or stored conflict about a grade before the stored grade's own authorization",
+      "clause": "features/feature-57-api-sync.md FR-032",
+      "test": "backend/src/sync/sync-record-grade-authz.FR-032.http.spec.ts: borrowed id (no base, stale base), colleague's grade for my learner, and two POST /sync/intents cases",
+      "red": "Expected: 403 Received: 409 (Tests: 5 failed, 2 passed, 7 total)",
+      "green": "Tests: 7 passed, 7 total",
+      "code": "backend/src/sync/sync-upsert.runners.ts:379 findStoredGrade, :435 assertUpdatable before admitted() and every 409"
+    },
+    {
+      "criterion": "Finding 3: keep mine works on a natural-key conflict (attendance_records, grades)",
+      "clause": "FR-032; FR-021",
+      "test": "backend/src/sync/sync-record-conflict-id.FR-032.spec.ts: keep mine on a natural-key conflict",
+      "red": "DomainException: Record was modified by another client (Tests: 2 failed, 21 passed, 23 total)",
+      "green": "Tests: 23 passed, 23 total",
+      "code": "backend/src/sync/sync-conflict-apply.helper.ts:73"
+    },
+    {
+      "criterion": "Finding 2: admitting case through the real guard chain",
+      "clause": "b86-cloud-RULES THE ADMITTING CASE; SIX POINTS 1, 2, 4; FR-032 PROVISIONAL sentence",
+      "test": "sync-record-grade-authz.FR-032.http.spec.ts: the caller's own grade without a base (admitted); a holder of the stored grant alone is refused",
+      "red": "None: both passed before the code. They are guards, not red-to-green proofs.",
+      "green": "Tests: 7 passed, 7 total",
+      "code": "no product change. Point 1 holds for POST /sync/record/grades only; points 2 and 4 do not hold"
+    }
+  ],
+  "test_doubles": [
+    "SupabaseGuard: session only (allowed)",
+    "OfflineRecoveryAdmissionGuard overridden and assertSyncReplayAdmitted spied: release admission, which the compiled profile denies for every sync route; without both nothing is reachable"
+  ],
+  "regression": "51 sync and grades suites that drive the two changed files, run in one jest command: Test Suites: 51 passed, 51 total; Tests: 810 passed, 810 total",
+  "checks": {
+    "typecheck": "pnpm --filter backend exec tsc --noEmit --incremental false: exit 0",
+    "36": "PASS: 671 Flutter test files — 0 orphans (selftest PASS)",
+    "43": "PASS (selftest PASS: 29 cases)",
+    "44": "check-behavioural-proofs: PASS; check-cross-surface-source-proofs: PASS",
+    "unbounded_queries": "PASS: 8421 backend files, 1743 findMany calls, zero unbounded",
+    "god_files": "PASS: 8305 source files scanned with four per-tree floors",
+    "openapi": "PASS: backend/openapi.json exactly matches a fresh deterministic export",
+    "shared_projection": "PASS: packages/shared/src/api/generated/operations.ts matches backend/openapi.json",
+    "operation_catalogue": "STALE: backend/operation-catalogue.json does not match source. The file and backend/src/academic are identical to dev 4146089a4c; regenerating adds SchoolCapabilityGuard to an academic route. Not this piece's; not committed."
+  },
+  "changed_assertions": [],
+  "commits": [
+    "3c6ce5d71f merge origin/dev; renumber FR-030 to FR-032",
+    "3edf370dfa docs(spec): FR-032 rows for the findings",
+    "53c5a81f0a test(sync): failing proofs",
+    "5208d114b8 fix(sync): authorize a stored grade first; keep mine on a natural-key conflict",
+    "plus the commit that adds this report"
+  ],
+  "design_choices": [
+    "The stored grade is authorized on every push that reaches an existing row, inside the write transaction, before admitted(). A caller PATCH would refuse now gets 403 where they got GRADE_LOCKED, a withdrawn or a stale 409.",
+    "The out-of-range marks check now runs inside that transaction, after authorization.",
+    "Keep mine takes the current version from the record the stored conflict names only when the authored id names no record."
+  ],
+  "owner_questions": [
+    "Should a holder of access_grants rows alone use the sync routes, and read or resolve a conflict? RolesGuard and conflict access read user_roles only. PROVISIONAL default taken: no, admits nobody new."
+  ],
+  "missing_bindings": [
+    "SyncModule binds no SECURITY_CAPABILITY_GRANTS provider, so real wiring admits nobody to security round writes."
+  ],
+  "owner_must_add": [],
+  "not_done": [
+    "Admitting case for a grant-only holder (needs the owner question above).",
+    "No real-guard-chain HTTP case for attendance POST or DELETE 409, or for security rounds; those stay on the direct-call spec with its stand-ins.",
+    "The verdict's LOW findings (null-school round, later-than base on delete, unregistered SYNC.BASE_VERSION.REQUIRED) were not in scope.",
+    "Join steps from the builder, still open: Dart SDK regeneration, Flutter sending the delete base and recording conflict_id, conflict_id on batch item results."
+  ],
+  "process_deviations": "Some commands chained or looped several steps. The regression run put 51 suites in one command. backend/openapi.json's one description was edited by hand for the renumber (the freshness gate passes). The operation catalogue was regenerated to see its diff, then put back by editing the two lines.",
+  "repair_round_2": {
+    "verdict": "PARTIAL",
+    "reason": "F1 (HIGH) and F2 (MEDIUM) repaired, red then green. F3 (MEDIUM) not closed: it needs a permission change (QUESTION).",
+    "verdict_repaired": "docs/evidence/cloud-verify-b1229-sync-conflict-id-48c075-report.json",
+    "stacked_on": "origin/feature/cloud-sync-base-version-fix1-20261222 df32cc30d0 (plain merge)",
+    "dev_merged": "9139bb620b",
+    "dev_has_the_high_today": "yes, by reading origin/dev 9139bb620b, not executed. POST /sync/intents (backend/src/sync/sync-operation.controller.ts:80) and POST|PATCH /sync/record/:table (sync-record.controller.ts:61,80, behind the release gate) reach sync-upsert.runners.ts:500,525,543, which answer before assertUpdatable at :501,526,560; the tombstone narrowing has no school check (sync-upsert.helpers.ts:257). GET /sync/conflicts/:conflictId (sync-conflict-read.controller.ts:64) serves the retained version.",
+    "spec_map": [
+      {
+        "criterion": "F1: a deleted grade of another school gets nothing",
+        "clause": "feature 57 FR-032",
+        "test": "sync-record-grade-authz.FR-032.http.spec.ts: a deleted grade of another school is not answered (soft-deleted, withdrawn)",
+        "red": "Expected: 403 Received: 409",
+        "green": "Tests: 12 passed, 12 total",
+        "code": "backend/src/sync/sync-grade-authority.helper.ts, assertUpdatable tombstone branch"
+      },
+      {
+        "criterion": "CTO ruling: no content of a row the normal read does not return",
+        "clause": "FR-032",
+        "test": "same file: in the administrator's own school; sync-conflict-content-read.FR-032.http.spec.ts: soft-deleted, withdrawn, withdrawn learner",
+        "red": "Tests: 3 failed, 6 passed, 9 total (content-read); own-school cases returned server_record",
+        "green": "Tests: 9 passed, 9 total",
+        "code": "backend/src/sync/sync-conflict-content.helper.ts, mayRead"
+      },
+      {
+        "criterion": "F2: a programme-section grade conflict is filed in its school",
+        "clause": "FR-032",
+        "test": "sync-record-grade-authz.FR-032.http.spec.ts: stores the programme's school, never none",
+        "red": "Expected: \"22222222-2222-4222-8222-222222222222\" Received: null",
+        "green": "Tests: 12 passed, 12 total",
+        "code": "backend/src/sync/sync-operation-school.helper.ts, readRecordSchool and readNewRecordSchool"
+      }
+    ],
+    "merge_resolution": "Base is fix1's: the stored version only (isStoredVersion), and applying a conflict uses the server version the conflict retained (this replaces this branch's earlier current-version read; the natural-key keep-mine tests still pass). This branch's order is kept: the stored grade is authorized before any answer.",
+    "spec_tests": [
+      "sync-record-grade-authz.FR-032.http: 12 passed",
+      "sync-conflict-content-read.FR-032.http: 9 passed",
+      "sync-record-conflict-id.FR-032: 23 passed",
+      "sync-no-base-version.FR-032: 37 passed",
+      "sync-upsert.service: 74 passed",
+      "sync-record.controller: 20 passed",
+      "sync-security-round-race: 2 passed",
+      "sync-security-round-capability.FR-007: 24 passed",
+      "sync-grade-draft-grant.FR-004: 47 passed (run before the last dev merge)"
+    ],
+    "changed_assertions": [],
+    "changed_fixtures": [
+      "sync-upsert.service.spec.ts: tombstone rows now carry organization_id of the teacher's role row; no assertion changed",
+      "sync-record-grade-route.spec-helper.ts: a second school, organization_id and students on the stored grade, roleRows returned",
+      "sync-conflict-content-read.FR-032.http.spec.ts: students on the grade row; serve() takes the stored row's state"
+    ],
+    "checks": {
+      "typecheck": "backend tsc --noEmit: exit 0",
+      "unbounded_queries": "PASS: 8443 backend files, 1743 findMany calls, zero unbounded",
+      "god_files": "PASS: 8311 source files scanned with four per-tree floors",
+      "36": "PASS: 673 Flutter test files, 0 orphans (both checker runs)",
+      "43": "PASS",
+      "44": "PASS (both scripts)",
+      "openapi": "PASS: exactly matches"
+    },
+    "owner_questions": [
+      "QUESTION: F3. The sync routes still refuse a holder of access_grants rows alone. dev now has a grant door (FR-072c, @AdmitsSchoolGrant), but declaring a capability on a sync route admits new people and the checks behind it read role rows. PROVISIONAL default: admit nobody new; no grant-only admitting case exists.",
+      "QUESTION: for a deleted grade, a caller the write authorization admits still gets the record id, server version time, conflict id and, where offered, the revival token, never the content. A literal 'nothing at all' would also remove these and end revival over sync. PROVISIONAL default: keep them.",
+      "QUESTION: BM-223 now withholds a withdrawn grade's content over HTTP; FR-021 / CTO 09:44 said the withdrawn row is the server version the resolver sees. PROVISIONAL default: withhold (the stored conflict keeps it)."
+    ],
+    "not_done": [
+      "F3 (above).",
+      "A programme with no school still files the conflict with no school.",
+      "Attendance conflicts were not assessed for deleted or withdrawn rows.",
+      "Flutter tests; no Docker or PostgreSQL run."
+    ]
+  }
+}

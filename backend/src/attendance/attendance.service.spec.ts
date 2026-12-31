@@ -3,7 +3,7 @@ import { ForbiddenException, NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { AttendanceService } from './attendance.service';
 import { AttendanceRecordsService } from './attendance-records.service';
-import { ATTENDANCE_ENTRIES_INCLUDE } from './attendance-entries-include';
+import { attendanceEntriesInclude } from './attendance-entries-include';
 import { AttendanceBulkService } from './attendance-bulk.service';
 import { AttendanceMarkService } from './attendance-mark.service';
 import { AttendanceStatsService } from './attendance-stats.service';
@@ -15,6 +15,7 @@ import { createAttendanceMarkAuthorization } from './attendance-mark-authorizati
 
 import * as bulkPolicy from './attendance-bulk-policy.helper';
 import { captureGrantStore } from './attendance-capture-grant.spec-helper';
+import { staffedAt } from '../teacher/teaching-assignee.spec-helper';
 
 // These specs exercise the bulk commit for a school that approved bulk marking
 // (BP-ATTENDANCE-BULK-001); the refusal path is covered in attendance-mark.service.spec.ts.
@@ -31,124 +32,127 @@ afterEach(() => {
 describe('AttendanceService', () => {
   let service: AttendanceService;
 
-  const mockPrismaService = {
-    // FR-002: the caller holds the capture grant in organization-1 (the
-    // organizations mock below answers it as an active leaf school).
-    ...captureGrantStore([{ organizationId: 'organization-1' }]),
-    $queryRaw: jest.fn().mockResolvedValue([
-      {
-        total_sessions: 0,
-        marked_sessions: 0,
-        present_entries: 0,
-        total_entries: 0,
-      },
-    ]),
-    // R75: attendance-trends weekday label resolves the tenant timezone.
-    tenants: { findUnique: jest.fn().mockResolvedValue({ timezone: 'UTC' }) },
-    organizations: {
-      findMany: jest.fn().mockResolvedValue([
+  const mockPrismaService = staffedAt(
+    {
+      // FR-002: the caller holds the capture grant in organization-1 (the
+      // organizations mock below answers it as an active leaf school).
+      ...captureGrantStore([{ organizationId: 'organization-1' }]),
+      $queryRaw: jest.fn().mockResolvedValue([
         {
-          id: 'organization-1',
-          type: 'school',
-          is_active: true,
-          archived_at: null,
+          total_sessions: 0,
+          marked_sessions: 0,
+          present_entries: 0,
+          total_entries: 0,
         },
       ]),
+      // R75: attendance-trends weekday label resolves the tenant timezone.
+      tenants: { findUnique: jest.fn().mockResolvedValue({ timezone: 'UTC' }) },
+      organizations: {
+        findMany: jest.fn().mockResolvedValue([
+          {
+            id: 'organization-1',
+            type: 'school',
+            is_active: true,
+            archived_at: null,
+          },
+        ]),
+      },
+      attendance_records: {
+        findMany: jest.fn(),
+        findFirst: jest.fn(),
+        findUnique: jest.fn(),
+        create: jest.fn(),
+        update: jest.fn(),
+        updateMany: jest.fn(),
+        upsert: jest.fn(),
+        count: jest.fn().mockResolvedValue(0),
+      },
+      attendance: {
+        findMany: jest.fn(),
+      },
+      // attendance-5: a discard writes its audit fact in the same transaction.
+      audit_logs: { create: jest.fn().mockResolvedValue({}) },
+      attendance_entries: {
+        findMany: jest.fn(),
+        upsert: jest.fn(),
+        create: jest.fn(),
+        createMany: jest.fn(),
+        update: jest.fn(),
+        count: jest.fn(),
+        aggregate: jest.fn(),
+        groupBy: jest.fn().mockResolvedValue([]),
+      },
+      profiles: {
+        findUnique: jest.fn().mockResolvedValue({
+          tenant_id: 'tenant-1',
+          organization_id: 'organization-1',
+        }),
+        findMany: jest.fn().mockResolvedValue([]),
+      },
+      // The single-entry upsert now runs the SAME enrolment check as the bulk
+      // path, so this delegate must exist. Default echoes the queried students
+      // back as enrolled, so suites about OTHER concerns are unaffected; the
+      // not-enrolled rejection is asserted by tests that override it.
+      student_enrollments: {
+        findMany: jest.fn(
+          (args: { where?: { student_id?: { in?: string[] } } }) =>
+            Promise.resolve(
+              (args?.where?.student_id?.in ?? []).map((student_id: string) => ({
+                student_id,
+              })),
+            ),
+        ),
+      },
+      class_sections: {
+        findFirst: jest.fn(),
+        // validateStudentEnrollments resolves the class's sections first (classId
+        // is a classes.id; enrollments key on class_section_id). Default: one
+        // section so enrollment validation runs.
+        findMany: jest.fn().mockResolvedValue([{ id: 'sec-1' }]),
+      },
+      // Object-level authz (assertCanMarkClass): default to the caller being an
+      // assigned subject teacher so the mark path proceeds.
+      class_subjects: {
+        findFirst: jest.fn().mockResolvedValue({ id: 'cs-1' }),
+      },
+      staff: {
+        findFirst: jest.fn().mockResolvedValue(null),
+      },
+      classes: {
+        findFirst: jest.fn().mockResolvedValue({
+          class_teacher_id: null,
+          organization_id: 'organization-1',
+        }),
+      },
+      user_roles: {
+        findMany: jest.fn().mockResolvedValue([
+          { role: 'admin', organization_id: null },
+          { role: 'teacher', organization_id: null },
+          { role: 'hod', organization_id: null },
+        ]),
+      },
+      class_enrollments: {
+        findMany: jest.fn(),
+      },
+      // R16-01: the entry-write guard resolves these to confirm the referenced
+      // record + student are in-tenant. Default to all-owned (echo the ids back).
+      students: {
+        findMany: jest.fn().mockImplementation(({ where }: any) => {
+          const ids = where.id?.in ?? [];
+          return Promise.resolve(ids.map((id: string) => ({ id })));
+        }),
+        findFirst: jest
+          .fn()
+          .mockResolvedValue({ organization_id: 'organization-1' }),
+      },
+      // FR-014: the labelled projection reads policy + counts in one snapshot.
+      attendance_policy_versions: {
+        findFirst: jest.fn().mockResolvedValue(null),
+      },
+      $transaction: jest.fn(),
     },
-    attendance_records: {
-      findMany: jest.fn(),
-      findFirst: jest.fn(),
-      findUnique: jest.fn(),
-      create: jest.fn(),
-      update: jest.fn(),
-      updateMany: jest.fn(),
-      upsert: jest.fn(),
-      count: jest.fn().mockResolvedValue(0),
-    },
-    attendance: {
-      findMany: jest.fn(),
-    },
-    // attendance-5: a discard writes its audit fact in the same transaction.
-    audit_logs: { create: jest.fn().mockResolvedValue({}) },
-    attendance_entries: {
-      findMany: jest.fn(),
-      upsert: jest.fn(),
-      create: jest.fn(),
-      createMany: jest.fn(),
-      update: jest.fn(),
-      count: jest.fn(),
-      aggregate: jest.fn(),
-      groupBy: jest.fn().mockResolvedValue([]),
-    },
-    profiles: {
-      findUnique: jest.fn().mockResolvedValue({
-        tenant_id: 'tenant-1',
-        organization_id: 'organization-1',
-      }),
-      findMany: jest.fn().mockResolvedValue([]),
-    },
-    // The single-entry upsert now runs the SAME enrolment check as the bulk
-    // path, so this delegate must exist. Default echoes the queried students
-    // back as enrolled, so suites about OTHER concerns are unaffected; the
-    // not-enrolled rejection is asserted by tests that override it.
-    student_enrollments: {
-      findMany: jest.fn(
-        (args: { where?: { student_id?: { in?: string[] } } }) =>
-          Promise.resolve(
-            (args?.where?.student_id?.in ?? []).map((student_id: string) => ({
-              student_id,
-            })),
-          ),
-      ),
-    },
-    class_sections: {
-      findFirst: jest.fn(),
-      // validateStudentEnrollments resolves the class's sections first (classId
-      // is a classes.id; enrollments key on class_section_id). Default: one
-      // section so enrollment validation runs.
-      findMany: jest.fn().mockResolvedValue([{ id: 'sec-1' }]),
-    },
-    // Object-level authz (assertCanMarkClass): default to the caller being an
-    // assigned subject teacher so the mark path proceeds.
-    class_subjects: {
-      findFirst: jest.fn().mockResolvedValue({ id: 'cs-1' }),
-    },
-    staff: {
-      findFirst: jest.fn().mockResolvedValue(null),
-    },
-    classes: {
-      findFirst: jest.fn().mockResolvedValue({
-        class_teacher_id: null,
-        organization_id: 'organization-1',
-      }),
-    },
-    user_roles: {
-      findMany: jest.fn().mockResolvedValue([
-        { role: 'admin', organization_id: null },
-        { role: 'teacher', organization_id: null },
-        { role: 'hod', organization_id: null },
-      ]),
-    },
-    class_enrollments: {
-      findMany: jest.fn(),
-    },
-    // R16-01: the entry-write guard resolves these to confirm the referenced
-    // record + student are in-tenant. Default to all-owned (echo the ids back).
-    students: {
-      findMany: jest.fn().mockImplementation(({ where }: any) => {
-        const ids = where.id?.in ?? [];
-        return Promise.resolve(ids.map((id: string) => ({ id })));
-      }),
-      findFirst: jest
-        .fn()
-        .mockResolvedValue({ organization_id: 'organization-1' }),
-    },
-    // FR-014: the labelled projection reads policy + counts in one snapshot.
-    attendance_policy_versions: {
-      findFirst: jest.fn().mockResolvedValue(null),
-    },
-    $transaction: jest.fn(),
-  };
+    'organization-1',
+  );
   const defaultTransaction = (work: (tx: unknown) => unknown) =>
     Promise.resolve(work(mockPrismaService));
   mockPrismaService.$transaction.mockImplementation(defaultTransaction);
@@ -221,6 +225,8 @@ describe('AttendanceService', () => {
     tx.class_sections ??= mockPrismaService.class_sections;
     tx.class_subjects ??= mockPrismaService.class_subjects;
     tx.staff ??= mockPrismaService.staff;
+    // The class check reads the school's day (assignment end).
+    tx.tenants ??= mockPrismaService.tenants;
     tx.user_roles ??= mockPrismaService.user_roles;
     // FR-002: the capture-grant read runs on the transaction client too.
     tx.access_grants ??= mockPrismaService.access_grants;
@@ -1432,7 +1438,7 @@ describe('AttendanceService', () => {
         mockPrismaService.attendance_records.findFirst,
       ).toHaveBeenCalledWith({
         where: { id: 'rec-1', tenant_id: 'tenant-1' },
-        include: { attendance_entries: ATTENDANCE_ENTRIES_INCLUDE },
+        include: { attendance_entries: attendanceEntriesInclude('tenant-1') },
       });
     });
 

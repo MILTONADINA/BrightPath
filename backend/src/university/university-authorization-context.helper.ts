@@ -1,5 +1,6 @@
 import { ForbiddenException } from '@nestjs/common';
 import type { RoleScopedRequest } from '../auth/roles.guard';
+import { requireRequestSnapshot } from '../auth/request-authorization-snapshot.helper';
 import {
   scopeFromRoleRows,
   type ActorOrganizationScope,
@@ -16,6 +17,19 @@ export interface UniversityAuthorizationContext {
   readonly userId: string;
   readonly roleRows: readonly ActorRoleRow[];
   readonly organizationScope: ActorOrganizationScope;
+  /** FR-072c: set only from this request's session elevation. */
+  readonly secondFactorVerified?: boolean;
+  readonly impersonated?: boolean;
+}
+
+/** The elevation of this request's session, from its one snapshot; else no. */
+function sessionSecondFactorProven(request: object, userId: string): boolean {
+  try {
+    const snapshot = requireRequestSnapshot(request);
+    return snapshot.subjectId === userId && snapshot.mfa.sessionProven === true;
+  } catch {
+    return false;
+  }
 }
 
 export function universityAuthorizationContext(
@@ -36,6 +50,12 @@ export function universityAuthorizationContext(
   );
   const scope = scopeFromRoleRows(immutableRows);
   return Object.freeze({
+    ...(sessionSecondFactorProven(request, userId)
+      ? { secondFactorVerified: true }
+      : {}),
+    ...(request.user?.actorSub || request.user?.impersonationSessionId
+      ? { impersonated: true }
+      : {}),
     tenantId,
     userId,
     roleRows: Object.freeze(immutableRows),

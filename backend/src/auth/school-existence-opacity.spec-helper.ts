@@ -1,3 +1,4 @@
+import { staffedAt } from '../teacher/teaching-assignee.spec-helper';
 import type { ExecutionContext } from '@nestjs/common';
 import { requestSnapshotReads } from './request-snapshot-prisma.spec-helper';
 import { matches, type Row } from '../common/testing/in-memory-where';
@@ -47,7 +48,7 @@ export function opacityWorld(role = 'admin') {
     { id: SIBLING, tenant_id: TENANT, organization_id: SIBLING_SCHOOL },
     { id: FOREIGN, tenant_id: FOREIGN_TENANT, organization_id: FOREIGN_SCHOOL },
   ];
-  return {
+  const world = {
     ...requestSnapshotReads({
       tenantId: TENANT,
       organizationId: SCHOOL,
@@ -87,6 +88,8 @@ export function opacityWorld(role = 'admin') {
       findFirst: jest.fn().mockResolvedValue({ id: 'taught-learner' }),
     },
   };
+  // The teacher is employed at SCHOOL (Feature 31 FR-001).
+  return staffedAt(world, SCHOOL);
 }
 
 // Authentication is synthetic; route authorization, controllers, services and

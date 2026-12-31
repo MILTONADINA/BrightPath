@@ -3,15 +3,15 @@
 // Real code under lib/ is exercised: the Drift store on an in-memory or
 // file-backed NativeDatabase, the preload repository, lease custody, dataset
 // labelling, retained-report custody, the receipt-transfer checkpoint and the
-// typed intent store. Faked: the HTTP boundary, the wall clock and, in the
-// intent tests, the at-rest intent sealer (`FakeSealer`). Production has only
-// `RefusingIntentSealer` until the native custody ADR is approved, so the
-// FR-007 test, which seals successfully, is titled NOT_PROVEN; FR-006 uses the
-// fake only behind a disabled release gate that refuses before any seal.
+// typed intent store. Faked: the HTTP boundary, the wall clock and the platform
+// keystore channel. FR-007 seals with the production default sealer; FR-006
+// uses `FakeSealer` only behind a disabled release gate that refuses before any
+// seal.
 import 'dart:io';
 
 import 'package:brightpath/core/api/file_transfer_capability.dart';
 import 'package:brightpath/core/database/app_database.dart' hide SyncOperation;
+import 'package:brightpath/core/database/local_store_key.dart';
 import 'package:brightpath/core/offline/intent/intent_author.dart';
 import 'package:brightpath/core/offline/intent/intent_record.dart';
 import 'package:brightpath/core/offline/intent/intent_refusal.dart';
@@ -38,6 +38,7 @@ import 'package:flutter_test/flutter_test.dart';
 import '../core/offline/intent/intent_test_support.dart';
 import '../core/offline/pull/pull_fakes.dart';
 import '../helpers/fake_secure_storage.dart';
+import '../helpers/production_intent_sealer.dart';
 
 const _preload = 'BP-OFFLINE-PRELOAD-001';
 const _custody = 'BP-OFFLINE-DOCUMENT-CUSTODY-001';
@@ -762,17 +763,18 @@ void main() {
   });
 
   test(
-      '$_intentReq FR-007 NOT_PROVEN (production at-rest intent sealer pending the native custody ADR, the test fakes it; production RefusingIntentSealer refuses every seal, so no intent is retained): a supported mutation is retained atomically with a '
+      '$_intentReq FR-007: a supported mutation is retained atomically with a '
       'stable intent id and scope before the UI may say queued, keeps that '
       'identity across restart, and a transport request id never becomes its '
       'identity', () async {
+    final sealer = await productionIntentSealer();
     final dir = Directory.systemTemp.createTempSync('bp57_fr007_');
     addTearDown(() => dir.deleteSync(recursive: true));
     final file = File('${dir.path}/intents.sqlite');
     const now = 1000;
 
     var db = AppDatabase(NativeDatabase(file));
-    var store = IntentStore(db, FakeSealer(), clock: () => now);
+    var store = IntentStore(db, sealer, clock: () => now);
     var author = IntentAuthor(store: store, gate: gateAll);
 
     final first = await author.author(
@@ -794,6 +796,9 @@ void main() {
     expect(rows.single.schoolId, partitionA.schoolId);
     expect(rows.single.baseVersion, _baseV7);
     expect(rows.single.state, IntentState.queued.name);
+    // At rest the request is ciphertext, not the roster.
+    expect(rows.single.sealedRequest, isNot(contains(studentA)));
+    expect(rows.single.sealedRequest, isNot(contains('present')));
 
     // A transport request id is not an identity field: the key is derived from
     // the intent id and the wire record carries no request id.
@@ -825,11 +830,16 @@ void main() {
     // Process death: reopen the same bytes in a new database and store. The
     // identity, key, digest, sequence, base and dependency versions are
     // unchanged.
+    // Schema migration: the file is stamped as schema 8, the first version
+    // with typed intents, so the reopen below runs the real upgrade steps.
+    await db.customStatement('PRAGMA user_version = 8');
     await db.close();
     db = AppDatabase(NativeDatabase(file));
-    store = IntentStore(db, FakeSealer(), clock: () => now);
+    store = IntentStore(db, resolveProductionSealer(), clock: () => now);
     author = IntentAuthor(store: store, gate: gateAll);
     final restored = await store.load(partitionA);
+    final version = await db.customSelect('PRAGMA user_version').getSingle();
+    expect(version.data.values.single, db.schemaVersion);
     expect(restored.locked, isEmpty);
     expect(restored.intents, hasLength(2));
     expect(restored.intents.first.intentId, first.intentId);
@@ -841,9 +851,46 @@ void main() {
     expect(restored.intents.last.dependencies, [first.intentId]);
     expect(restored.intents.last.baseVersion, _baseV8);
 
-    // A key/encryption failure refuses before anything is written; the store
-    // still holds exactly the two retained intents.
-    final noKey = IntentStore(db, FakeSealer(failing: true), clock: () => now);
+    // Another principal, or the same one in another school, cannot open the
+    // rows even if their partition columns are rewritten: they stay, locked.
+    await db.customStatement(
+      "UPDATE offline_intents SET school_id = 'school-2' WHERE record_id = ?",
+      [recordB],
+    );
+    final moved = await store.load(partitionOtherSchool);
+    expect(moved.intents, isEmpty);
+    expect(moved.locked.single.reason, 'seal');
+    await db.customStatement(
+      "UPDATE offline_intents SET school_id = 'school-1' WHERE record_id = ?",
+      [recordB],
+    );
+    expect((await store.load(partitionA)).locked, isEmpty);
+
+    // A changed ciphertext does not authenticate: locked and kept.
+    final sealed = (await db.select(db.offlineIntents).get())
+        .singleWhere((row) => row.recordId == recordB)
+        .sealedRequest;
+    final at = sealed.length ~/ 2;
+    final changed =
+        sealed.replaceRange(at, at + 1, sealed[at] == 'A' ? 'B' : 'A');
+    const setSealed =
+        'UPDATE offline_intents SET sealed_request = ? WHERE record_id = ?';
+    await db.customStatement(setSealed, [changed, recordB]);
+    final tampered = await store.load(partitionA);
+    expect(tampered.intents.single.recordId, recordA);
+    expect(tampered.locked.single.reason, 'seal');
+    expect(await db.select(db.offlineIntents).get(), hasLength(2));
+    await db.customStatement(setSealed, [sealed, recordB]);
+
+    // A lost key refuses before anything is written, never makes a new key,
+    // and the two retained intents stay, locked.
+    final custodian = SecureLocalStoreKeyCustodian();
+    await custodian.delete();
+    // The sealer reads the key once per database open (BM-205), so the loss
+    // is met at the next open.
+    await db.close();
+    db = AppDatabase(NativeDatabase(file));
+    final noKey = IntentStore(db, sealer, clock: () => now);
     await expectLater(
       IntentAuthor(store: noKey, gate: gateAll).author(
         partition: partitionA,
@@ -860,6 +907,27 @@ void main() {
       ),
     );
     expect(await db.select(db.offlineIntents).get(), hasLength(2));
+    expect(await custodian.read(), isNull);
+    expect((await noKey.load(partitionA)).locked, hasLength(2));
+    // A replaced key opens nothing either.
+    await custodian.createVerified();
+    expect((await noKey.load(partitionA)).locked, hasLength(2));
+    await db.customStatement('DELETE FROM offline_intents');
+    store = IntentStore(db, sealer, clock: () => now);
+    author = IntentAuthor(store: store, gate: gateAll);
+    final kept = await author.author(
+      partition: partitionA,
+      operationId: 'attendance_records.upsert',
+      recordId: recordA,
+      payload: attendancePayload(),
+    );
+    final keptDependent = await author.author(
+      partition: partitionA,
+      operationId: 'attendance_records.upsert',
+      recordId: recordB,
+      payload: attendancePayload(status: 'absent'),
+      dependencies: [kept.intentId],
+    );
 
     // Storage pressure on the atomic write refuses explicitly too, and the
     // restart afterwards still shows exactly the two retained intents.
@@ -880,10 +948,11 @@ void main() {
       ),
     );
     db = AppDatabase(NativeDatabase(file));
-    store = IntentStore(db, FakeSealer(), clock: () => now);
+    store = IntentStore(db, sealer, clock: () => now);
     final afterPressure = await store.load(partitionA);
     expect(afterPressure.intents, hasLength(2));
-    expect(afterPressure.intents.first.intentId, first.intentId);
+    expect(afterPressure.intents.first.intentId, kept.intentId);
+    expect(afterPressure.intents.last.intentId, keptDependent.intentId);
     await db.close();
   });
 }

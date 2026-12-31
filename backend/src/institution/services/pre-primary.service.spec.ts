@@ -1118,28 +1118,21 @@ describe('PrePrimaryService', () => {
   });
 
   describe('restored omitted-argument calls', () => {
-    it('getMilestones forwards an omitted caller lookup and returns its tenant milestones', async () => {
+    it('getMilestones refuses a call that names no caller: no school can be derived', async () => {
       mockPrismaService.profiles.findUnique.mockResolvedValue({
         tenant_id: 'tenant-1',
       });
-      const milestones = [{ id: 'milestone-1' }];
-      mockPrismaService.developmental_milestones.findMany.mockResolvedValue(
-        milestones,
-      );
+      mockPrismaService.developmental_milestones.findMany.mockClear();
 
       await expect(
         Reflect.apply(service.getMilestones, service, []),
-      ).resolves.toEqual(milestones);
+      ).rejects.toBeInstanceOf(ForbiddenException);
       expect(mockPrismaService.profiles.findUnique).toHaveBeenCalledWith({
         where: { id: undefined },
       });
       expect(
         mockPrismaService.developmental_milestones.findMany,
-      ).toHaveBeenCalledWith({
-        where: { tenant_id: 'tenant-1', domain: undefined },
-        orderBy: { age_range_months_min: 'asc' },
-        take: 100,
-      });
+      ).not.toHaveBeenCalled();
     });
 
     it.each([
@@ -1436,10 +1429,11 @@ describe('PrePrimaryService', () => {
         }),
       );
 
-      // @db.Date: the default is the tenant-local calendar day (YYYY-MM-DD from
-      // resolveTenantLocalDate), never the raw instant.
-      const written = progress.create.mock.calls[0][0].data.observed_date;
-      expect(written).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+      // @db.Date: the default is the tenant-local calendar day at UTC midnight
+      // (the client refuses a bare string), never the raw instant.
+      const written = progress.create.mock.calls[0][0].data
+        .observed_date as Date;
+      expect(written.toISOString()).toMatch(/T00:00:00\.000Z$/);
     });
   });
 });

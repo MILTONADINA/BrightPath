@@ -278,14 +278,15 @@ void main() {
         final api = _OneShotRateLimitedApiClient(missingDeadline.headers);
         final queue = await makeQueue([
           makeOp(id: 'rate-limited'),
-          makeOp(id: 'later', table: 'clinic_visits'),
+          makeOp(id: 'later', table: 'messages'),
         ]);
 
         final processed = await SyncService(
-                enabledLegacyOperations: kTestEnabledLegacyReplays,
-                api: api,
-                queue: queue,)
-            .processQueue();
+          enabledLegacyOperations: kTestEnabledLegacyReplays,
+          api: api,
+          queue: queue,
+          messageReplay: (op) async => api.post<void>('/messages'),
+        ).processQueue();
 
         expect(api.calls, hasLength(2));
         expect(processed, 1);
@@ -310,9 +311,10 @@ void main() {
       );
       final queue = await makeQueue([makeOp(id: 'op-1')]);
       final service = SyncService(
-          enabledLegacyOperations: kTestEnabledLegacyReplays,
-          api: api,
-          queue: queue,);
+        enabledLegacyOperations: kTestEnabledLegacyReplays,
+        api: api,
+        queue: queue,
+      );
 
       await service.processQueue();
 
@@ -332,9 +334,10 @@ void main() {
         makeOp(id: 'op-2'),
       ]);
       final service = SyncService(
-          enabledLegacyOperations: kTestEnabledLegacyReplays,
-          api: api,
-          queue: queue,);
+        enabledLegacyOperations: kTestEnabledLegacyReplays,
+        api: api,
+        queue: queue,
+      );
 
       await service.processQueue();
 
@@ -394,14 +397,13 @@ void main() {
       );
 
       await queue.enqueue(
-        makeOp(id: 'clinic-1', table: 'clinic_visits')
-            .copyWith(userId: 'user-a'),
+        makeOp(id: 'grade-2', table: 'grades').copyWith(userId: 'user-a'),
       );
       await queue.enqueue(
         makeOp(id: 'message-2', table: 'messages').copyWith(userId: 'user-a'),
       );
       expect(
-        queue.all.singleWhere((op) => op.id == 'clinic-1').retryNotBeforeAt,
+        queue.all.singleWhere((op) => op.id == 'grade-2').retryNotBeforeAt,
         isNull,
       );
       expect(
@@ -418,15 +420,11 @@ void main() {
       expect(messageCalls, 1);
       expect(
         api.calls,
-        ['POST /sync/record/grades', 'POST /clinic-visits'],
+        ['POST /sync/record/grades', 'POST /sync/record/grades'],
       );
       expect(
         queue.all.map((op) => op.id).toSet(),
-        {'message-1', 'clinic-1', 'message-2'},
-      );
-      expect(
-        queue.all.singleWhere((op) => op.id == 'clinic-1').status,
-        SyncStatus.committed,
+        {'message-1', 'message-2'},
       );
     });
 
@@ -716,10 +714,10 @@ void main() {
       ]);
 
       await SyncService(
-              enabledLegacyOperations: kTestEnabledLegacyReplays,
-              api: api,
-              queue: queue,)
-          .processQueue();
+        enabledLegacyOperations: kTestEnabledLegacyReplays,
+        api: api,
+        queue: queue,
+      ).processQueue();
 
       expect(api.calls, 2);
       expect(queue.all.every((op) => op.status == SyncStatus.pending), isTrue);
@@ -751,10 +749,10 @@ void main() {
       final api = RecordingApiClient();
 
       await SyncService(
-              enabledLegacyOperations: kTestEnabledLegacyReplays,
-              api: api,
-              queue: queue,)
-          .processQueue(force: true);
+        enabledLegacyOperations: kTestEnabledLegacyReplays,
+        api: api,
+        queue: queue,
+      ).processQueue(force: true);
 
       final after = DateTime.now().millisecondsSinceEpoch;
       final rebased = queue.all.single.retryNotBeforeAt!;
@@ -779,10 +777,10 @@ void main() {
       final api = RecordingApiClient();
 
       await SyncService(
-              enabledLegacyOperations: kTestEnabledLegacyReplays,
-              api: api,
-              queue: queue,)
-          .processQueue(force: true);
+        enabledLegacyOperations: kTestEnabledLegacyReplays,
+        api: api,
+        queue: queue,
+      ).processQueue(force: true);
 
       expect(api.calls, isEmpty);
       expect(queue.all.single.retryNotBeforeAt, absoluteDeadline);

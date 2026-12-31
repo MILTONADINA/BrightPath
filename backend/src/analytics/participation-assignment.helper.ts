@@ -1,4 +1,5 @@
 import type { PrismaService } from '../prisma/prisma.service';
+import { liveAssignmentOnly } from '../teacher/teaching-assignee.helper';
 
 /**
  * FR-011: a staff member is assigned to a class section when they are its
@@ -47,6 +48,7 @@ export async function isStaffAssignedToSection(
       where: {
         tenant_id: tenantId,
         teacher_id: actorId,
+        ...(await liveAssignmentOnly(prisma, tenantId, actorId)),
         class_section_id: classSectionId,
       },
       select: { id: true },

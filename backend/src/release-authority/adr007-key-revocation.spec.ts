@@ -5,6 +5,7 @@
  */
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
+import { stubDelegateMethod } from '../common/testing/stub-delegate-method.spec-helper';
 import type { AdmissionContext } from './manifest-admission.helper';
 import { sha256Digest } from './release-authority-canonical.helper';
 import { KEY_REVOCATION_SCHEMA } from './release-authority-control-document.helper';
@@ -256,7 +257,7 @@ function fakeTx(
     ]);
   for (const [model, methods] of Object.entries(models))
     for (const [method, impl] of Object.entries(methods))
-      jest.spyOn(Reflect.get(tx, model), method).mockImplementation(impl);
+      stubDelegateMethod(Reflect.get(tx, model), method, impl);
   return { db, tx };
 }
 
@@ -513,7 +514,7 @@ describe('ADR007 D-CP-7 key revocation', () => {
     jest
       .spyOn(prisma, '$queryRaw')
       .mockResolvedValue([{ now: new Date('2026-06-02Z') }]);
-    const revoked = jest.spyOn(
+    const revoked = stubDelegateMethod(
       prisma.release_authority_key_revocations,
       'findMany',
     );

@@ -15,6 +15,8 @@ part 'sync_batch_item_view.g.dart';
 /// * [intentId]
 /// * [status]
 /// * [code] - Stable error code of a refused item
+/// * [serverId] - Refused for a stored record: its id
+/// * [serverUpdatedAt] - Refused for a stored record: its current server version
 @BuiltValue()
 abstract class SyncBatchItemView
     implements Built<SyncBatchItemView, SyncBatchItemViewBuilder> {
@@ -28,6 +30,14 @@ abstract class SyncBatchItemView
   /// Stable error code of a refused item
   @BuiltValueField(wireName: r'code')
   String? get code;
+
+  /// Refused for a stored record: its id
+  @BuiltValueField(wireName: r'server_id')
+  String? get serverId;
+
+  /// Refused for a stored record: its current server version
+  @BuiltValueField(wireName: r'server_updated_at')
+  DateTime? get serverUpdatedAt;
 
   SyncBatchItemView._();
 
@@ -70,6 +80,20 @@ class _$SyncBatchItemViewSerializer
       yield serializers.serialize(
         object.code,
         specifiedType: const FullType(String),
+      );
+    }
+    if (object.serverId != null) {
+      yield r'server_id';
+      yield serializers.serialize(
+        object.serverId,
+        specifiedType: const FullType(String),
+      );
+    }
+    if (object.serverUpdatedAt != null) {
+      yield r'server_updated_at';
+      yield serializers.serialize(
+        object.serverUpdatedAt,
+        specifiedType: const FullType(DateTime),
       );
     }
   }
@@ -117,6 +141,20 @@ class _$SyncBatchItemViewSerializer
             specifiedType: const FullType(String),
           ) as String;
           result.code = valueDes;
+          break;
+        case r'server_id':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
+          result.serverId = valueDes;
+          break;
+        case r'server_updated_at':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(DateTime),
+          ) as DateTime;
+          result.serverUpdatedAt = valueDes;
           break;
         default:
           unhandled.add(key);

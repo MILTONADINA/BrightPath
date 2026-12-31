@@ -10,6 +10,8 @@ import { assertDepartmentFksInTenant } from './department-fk-guard';
 import { getDepartmentStats } from './departments-stats.helper';
 import { DEPARTMENTS_UNAPPLIED_OMIT } from '../common/pending-schema.helper';
 import { findDepartmentPage } from './departments-page.helper';
+import { findDepartmentDetail } from './departments-detail.helper';
+import { lockAndAssertMovable } from './department-move-guard';
 import {
   DEPARTMENT_AUDIT_ACTION,
   auditedDepartmentWrite,
@@ -46,10 +48,15 @@ export class DepartmentsService {
   ) {
     const organizationId = requireWriteLeaf(scope, data.school_id);
     // R15-02: reject a cross-tenant head_of_department_id / school_id before write.
-    await assertDepartmentFksInTenant(this.prisma, scope.tenantId, {
-      head_of_department_id: data.head_of_department_id,
-      school_id: organizationId,
-    });
+    await assertDepartmentFksInTenant(
+      this.prisma,
+      scope.tenantId,
+      {
+        head_of_department_id: data.head_of_department_id,
+        school_id: organizationId,
+      },
+      organizationId,
+    );
 
     // BP-AUDIT-WRITE-001: the row and its department.created fact commit together.
     return auditedDepartmentWrite(
@@ -72,10 +79,15 @@ export class DepartmentsService {
   async createBulk(items: BulkDepartmentItemDto[], scope: DepartmentLeafScope) {
     const leaves = items.map((d) => requireWriteLeaf(scope, d.school_id));
     for (const [i, d] of items.entries()) {
-      await assertDepartmentFksInTenant(this.prisma, scope.tenantId, {
-        head_of_department_id: d.head_of_department_id,
-        school_id: leaves[i],
-      });
+      await assertDepartmentFksInTenant(
+        this.prisma,
+        scope.tenantId,
+        {
+          head_of_department_id: d.head_of_department_id,
+          school_id: leaves[i],
+        },
+        leaves[i],
+      );
     }
 
     const data = items.map((d, i) =>
@@ -99,33 +111,7 @@ export class DepartmentsService {
   }
 
   async findOne(id: string, scope: DepartmentLeafScope) {
-    const department = await this.prisma.departments.findFirst({
-      where: { id, ...departmentScopeWhere(scope) },
-      omit: DEPARTMENTS_UNAPPLIED_OMIT,
-      include: {
-        staff_departments: {
-          // R70: hide soft-deleted staff (membership row survives, no cascade).
-          where: { tenant_id: scope.tenantId, staff: { deleted_at: null } },
-          include: {
-            // PII clamp: identity fields only, never salary/PII.
-            staff: {
-              select: {
-                id: true,
-                staff_number: true,
-                designation: true,
-                profiles: { select: { full_name: true } },
-              },
-            },
-          },
-        },
-      },
-    });
-
-    if (!department) {
-      throw new NotFoundException('Department not found');
-    }
-
-    return department;
+    return findDepartmentDetail(this.prisma, id, scope);
   }
 
   async update(
@@ -133,16 +119,21 @@ export class DepartmentsService {
     data: DepartmentsUpdateDepartmentDto,
     scope: DepartmentLeafScope,
   ) {
-    await assertDepartmentInScope(this.prisma, id, scope);
+    const school = await assertDepartmentInScope(this.prisma, id, scope);
     if (data.school_id !== undefined) {
       requireWriteLeaf(scope, data.school_id);
     }
 
     // R15-02: validate any newly-supplied FK belongs to this tenant before write.
-    await assertDepartmentFksInTenant(this.prisma, scope.tenantId, {
-      head_of_department_id: data.head_of_department_id,
-      school_id: data.school_id,
-    });
+    await assertDepartmentFksInTenant(
+      this.prisma,
+      scope.tenantId,
+      {
+        head_of_department_id: data.head_of_department_id,
+        school_id: data.school_id,
+      },
+      data.school_id ?? school,
+    );
 
     // Extended unique where: the write itself carries tenant + leaf scope; the
     // department.updated fact names the supplied fields, never their values.
@@ -150,12 +141,16 @@ export class DepartmentsService {
       this.prisma,
       scope,
       DEPARTMENT_AUDIT_ACTION.updated,
-      (tx) =>
-        tx.departments.update({
+      async (tx) => {
+        if (data.school_id !== undefined) {
+          await lockAndAssertMovable(tx, id, scope, data);
+        }
+        return tx.departments.update({
           where: { id, AND: [departmentScopeWhere(scope)] },
           data: departmentUpdateData(data),
           omit: DEPARTMENTS_UNAPPLIED_OMIT,
-        }),
+        });
+      },
       suppliedFieldNames(data),
     );
   }
@@ -180,6 +175,6 @@ export class DepartmentsService {
 
   async getStats(departmentId: string, scope: DepartmentLeafScope) {
     await assertDepartmentInScope(this.prisma, departmentId, scope);
-    return getDepartmentStats(this.prisma, departmentId, scope.tenantId);
+    return getDepartmentStats(this.prisma, departmentId, scope);
   }
 }

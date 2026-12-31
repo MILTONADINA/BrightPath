@@ -97,6 +97,7 @@
 - **FR-012** (BP-TRANSPORT-ROUTE-001): Changing a route MUST preserve the history of trips already assigned to earlier versions; stop reordering and deletion use the existing guarded helpers and never orphan assignments.
 - **FR-013** (BP-TRANSPORT-VEHICLE-001): A vehicle record MUST carry capacity and the school-required safety evidence (insurance expiry, service due, inspection as configured); a vehicle with stale capacity or missing required evidence MUST NOT receive new assignments.
 - **FR-014** (BP-TRANSPORT-VEHICLE-001): The software MUST NOT certify physical fitness or replace manual safety checks; status text says "records complete" or "records incomplete", never "safe".
+- **FR-015** (BP-TRANSPORT-HANDOVER-AUTHORITY-001, PROVISIONAL): A handover authority MUST be issued, listed and revoked only by a school staff member holding the named grant `transport.handover_authority.manage` at the learner's school with a proven second factor; no role label admits it. An authority names one learner of that school and one recipient reference, MUST end (at most 366 days after it starts), MUST NOT be backdated more than five minutes, and MUST NOT overlap an unrevoked authority of the same learner and recipient. It is never edited: a change is a revocation and a new authority. Issue is applied once per `intent_id`; a repeated revocation answers the revoked record; each effect writes its audit row, with the reason and the verification reference, in the same transaction. Who may lawfully be a recipient (guardian custody and consent, open question 1, LB-08) is decided by the school and is not certified by the software.
 
 ### Global acceptance applicability (BP-GLOBAL-AC-013, generated from the register)
 
@@ -177,6 +178,9 @@ Existing prototype routes under `/transport` (vehicles, drivers, routes, stops, 
 | `GET` | `/transport/routes/:id/versions` | officer | Version history |
 | `POST` | `/transport/assignments` | `transport.assignment.create` | Assign learner (serializable; capacity, consent) |
 | `POST` | `/transport/trips/:tripId/boardings` | `transport.trip.board` | Record boarding (idempotent per learner and trip) |
+| `POST` | `/transport/handover-authorities` | `transport.handover_authority.manage` | Issue one dated authority for a learner and recipient (FR-015) |
+| `POST` | `/transport/handover-authorities/:id/revocation` | `transport.handover_authority.manage` | End it; history is kept (FR-015) |
+| `GET` | `/transport/handover-authorities?student_id=` | `transport.handover_authority.manage` | One learner's authorities, newest first, at most 100 (FR-015) |
 | `POST` | `/transport/trips/:tripId/alightings` | `transport.trip.alight` | Record release with recipient verification |
 | `GET` | `/transport/trips/:tripId/manifest` | operator on that trip | Minimum manifest; never other trips |
 | `POST` | `/transport/incidents` | `transport.incident.record` | Record a report; no external effect |

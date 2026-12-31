@@ -2,16 +2,21 @@ import { ForbiddenException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { GradesOwnershipService } from '../grades/grades-ownership.service';
 import { assertClassSubjectAccess } from './teacher-grade-refs.guard';
+import { staffedAt } from './teaching-assignee.spec-helper';
 
 function prismaMock() {
-  return {
-    classes: { findFirst: jest.fn() },
-    user_roles: { findMany: jest.fn() },
-    class_subjects: { findMany: jest.fn() },
-    staff: { findFirst: jest.fn().mockResolvedValue(null) },
-    timetable_entries: { findMany: jest.fn().mockResolvedValue([]) },
-    tenants: { findUnique: jest.fn().mockResolvedValue({ timezone: 'UTC' }) },
-  };
+  return staffedAt(
+    {
+      classes: { findFirst: jest.fn() },
+      user_roles: { findMany: jest.fn() },
+      class_subjects: { findMany: jest.fn() },
+      staff: { findFirst: jest.fn().mockResolvedValue(null) },
+      timetable_entries: { findMany: jest.fn().mockResolvedValue([]) },
+      tenants: { findUnique: jest.fn().mockResolvedValue({ timezone: 'UTC' }) },
+    },
+    'school-a',
+    'school-b',
+  );
 }
 
 describe('assessment-class grade write authorization', () => {
@@ -28,6 +33,7 @@ describe('assessment-class grade write authorization', () => {
         class_section_id: 'section-uuid',
         subject_id: 'subject-uuid',
         class_sections: {
+          classes: { organization_id: 'school-a' },
           id: 'section-uuid',
           class_id: 'parent-class-uuid',
         },

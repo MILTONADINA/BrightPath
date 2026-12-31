@@ -1,4 +1,11 @@
 import type { Prisma } from '@prisma/client';
+import {
+  assigneesCountingAt,
+  type AssignmentReaderClient,
+} from '../teacher/teaching-assignee.helper';
+
+/** Sections of one cohort are few; more assignees than this are not examined. */
+const ASSIGNEE_BOUND = 200;
 
 /**
  * BP-ASSESSMENT-DEFINE-001 (feature-02 FR-002; authorization predicate at feature-02
@@ -16,7 +23,8 @@ import type { Prisma } from '@prisma/client';
  * `organizationId` (FR-004). Every predicate carries tenant_id (service_role bypasses RLS).
  */
 export async function hasLiveDefinableAssignment(
-  tx: Pick<Prisma.TransactionClient, 'class_subjects' | 'terms'>,
+  tx: Pick<Prisma.TransactionClient, 'class_subjects' | 'terms'> &
+    AssignmentReaderClient,
   tenantId: string,
   cohortId: string,
   subjectId: string,
@@ -28,23 +36,42 @@ export async function hasLiveDefinableAssignment(
     select: { academic_year_id: true },
   });
   if (!period) return false;
-  const row = await tx.class_subjects.findFirst({
-    where: {
+  const where = {
+    tenant_id: tenantId,
+    subject_id: subjectId,
+    teacher_id: { not: null },
+    class_sections: {
+      is_active: true,
+      class_id: cohortId,
       tenant_id: tenantId,
-      subject_id: subjectId,
-      teacher_id: { not: null },
-      class_sections: {
-        is_active: true,
-        class_id: cohortId,
+      classes: {
+        organization_id: organizationId,
         tenant_id: tenantId,
-        classes: {
-          organization_id: organizationId,
-          tenant_id: tenantId,
-          academic_year_id: period.academic_year_id,
-        },
+        academic_year_id: period.academic_year_id,
       },
     },
-    select: { id: true },
+  } satisfies Prisma.class_subjectsWhereInput;
+  const row = await tx.class_subjects.findFirst({
+    where,
+    select: { id: true, teacher_id: true },
   });
-  return row !== null;
+  if (row === null) return false;
+  // Feature 31 FR-001: the pair is taught only while one assignment counts.
+  const counts = async (teacherIds: (string | null)[]) =>
+    (
+      await assigneesCountingAt(
+        tx,
+        tenantId,
+        organizationId,
+        teacherIds.filter((id): id is string => id !== null),
+      )
+    ).size > 0;
+  if (await counts([row.teacher_id])) return true;
+  const others = await tx.class_subjects.findMany({
+    where,
+    select: { teacher_id: true },
+    distinct: ['teacher_id'],
+    take: ASSIGNEE_BOUND,
+  });
+  return counts(others.map((other) => other.teacher_id));
 }

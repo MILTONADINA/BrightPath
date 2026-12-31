@@ -46,13 +46,23 @@ export function prismaDouble(
     academic_years: model(),
     academic_calendar_versions: model(),
     academic_calendar_terms: model(),
+    // Publishing a calendar writes the term rows the journeys read (BM-085).
+    terms: model(),
     academic_cohort_versions: model(),
     academic_assignment_versions: model(),
     academic_resource_versions: model(),
     enrolment_memberships: model(),
     grade_levels: model(),
+    // FR-005.b: cohort answers read whether the version has its derived class.
+    classes: model(),
+    // The level check also reads the structure in force, on the school's date.
+    academic_level_structures: model(),
+    tenants: model(),
     staff: model(),
     $executeRaw: jest.fn().mockResolvedValue(1),
+    // A standalone school: its root row is found and no other school counted.
+    organizations: model(),
+    $queryRaw: jest.fn().mockResolvedValue([{ id: SCHOOL }]),
   };
   for (const [name, fns] of Object.entries(overrides)) {
     db[name] = { ...(db[name] as object), ...fns };

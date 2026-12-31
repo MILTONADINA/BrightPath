@@ -1626,7 +1626,7 @@ describe('PaymentsService', () => {
     it('findByInvoiceIds dedupes + queries invoice_id IN', async () => {
       mockPrisma.profiles.findUnique.mockResolvedValue({ tenant_id: 't-1' });
       mockPrisma.payments.findMany.mockResolvedValue([]);
-      await service.findByInvoiceIds('u-1', ['a', 'a', 'b', '']);
+      await service.findByInvoiceIds('u-1', ['a', 'a', 'b', ''], ['finance']);
       const args = mockPrisma.payments.findMany.mock.calls.at(-1)[0];
       expect(args.where.invoice_id.in).toEqual(['a', 'b']);
       expect(args.where.deleted_at).toBeNull();

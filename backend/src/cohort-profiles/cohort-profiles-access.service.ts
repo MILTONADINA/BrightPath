@@ -1,4 +1,5 @@
-import { Inject, Injectable } from '@nestjs/common';
+import { Inject, Injectable, Optional } from '@nestjs/common';
+import type { Request } from 'express';
 import {
   COHORT_PROFILE_PLATFORM_CAPABILITIES,
   type CohortProfileCapability,
@@ -7,30 +8,100 @@ import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
 import {
   COHORT_PROFILE_CAPABILITY_GRANTS,
+  COHORT_PROFILE_STEP_UP,
+  NoCohortProfilesStepUp,
   type CohortProfilesCapabilityGrantPort,
+  type CohortProfilesStepUpPort,
 } from './cohort-profiles-capability.port';
+import type {
+  OperatorDraftContent,
+  OperatorDrafterSource,
+} from './operator-draft.helper';
+import { OperatorDraftsService } from './operator-drafts.service';
+
+/** A real request has headers; anything else names no acting session. */
+function isHttpRequest(value: unknown): value is Request {
+  return typeof value === 'object' && value !== null && 'headers' in value;
+}
 
 /**
  * Authorization for feature 08 (FR-009, INV-AUTHZ-001, INV-AUTHZ-025): the
  * tenant comes from the verified token, control-plane scope is never caller
  * selected, and no role label confers authority. Unknown and unauthorized
- * callers receive the same refusal, before any domain read.
+ * callers receive the same refusal, before any domain read. An operator write
+ * also needs a step-up (feature 30 FR-061), and an approval a stored drafter
+ * who is someone else (FR-063).
  */
 @Injectable()
 export class CohortProfilesAccessService {
   constructor(
     @Inject(COHORT_PROFILE_CAPABILITY_GRANTS)
     private readonly grants: CohortProfilesCapabilityGrantPort,
+    @Optional()
+    @Inject(COHORT_PROFILE_STEP_UP)
+    private readonly stepUp: CohortProfilesStepUpPort = new NoCohortProfilesStepUp(),
+    @Optional()
+    @Inject(OperatorDraftsService)
+    private readonly drafts?: OperatorDrafterSource,
   ) {}
 
   async requirePlatform(
     actorUserId: string,
     capability: CohortProfileCapability,
+    drafterId?: string,
   ): Promise<void> {
     const granted =
       COHORT_PROFILE_PLATFORM_CAPABILITIES.has(capability) &&
-      (await this.grants.platformGranted(actorUserId, capability));
+      (await this.grants.platformGranted(actorUserId, capability, drafterId));
     if (!granted) throw this.denied();
+  }
+
+  /** The grant first, so a missing one reveals nothing else; then the step-up. */
+  async requireOperatorWrite(
+    actorUserId: string,
+    capability: CohortProfileCapability,
+    request: unknown,
+    drafterId?: string,
+  ): Promise<void> {
+    await this.requirePlatform(actorUserId, capability, drafterId);
+    await this.requireStepUp(actorUserId, capability, request);
+  }
+
+  /** An approval of exactly this content, by someone who did not draft it. */
+  async requireApproval(
+    actorUserId: string,
+    capability: CohortProfileCapability,
+    content: OperatorDraftContent,
+    request: unknown,
+  ): Promise<void> {
+    const drafterId = await this.drafts?.drafterFor(actorUserId, content);
+    // Held here as well, so no grant binding admits without a drafter.
+    if (!drafterId || drafterId === actorUserId) throw this.denied();
+    await this.requireOperatorWrite(
+      actorUserId,
+      capability,
+      request,
+      drafterId,
+    );
+  }
+
+  async requireStepUp(
+    actorUserId: string,
+    capability: CohortProfileCapability,
+    request: unknown,
+  ): Promise<void> {
+    const fresh = await this.stepUp.hasFreshElevation(
+      actorUserId,
+      capability,
+      isHttpRequest(request) ? request : undefined,
+    );
+    if (fresh !== true) {
+      throw new DomainException(
+        ErrorCode.LIFECYCLE_STEP_UP_REQUIRED,
+        'A fresh step-up for this operation is required',
+        { capability },
+      );
+    }
   }
 
   async requireTenant(

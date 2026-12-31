@@ -1,0 +1,73 @@
+{
+  "verdict": "PARTIAL",
+  "base": "dev; branch cut at 663dc5a435, then origin/dev 76dd5762a5 merged in (current head at push time)",
+  "items": [
+    {
+      "item": "P6 46",
+      "row": "spec 78 FR-005",
+      "built": "The portal saved any download as the evidence file, including an artifact the server ended with a `stopped` line or one with no trailer. It now saves only an artifact whose last line is its `end` line and announces anything else.",
+      "six_points": {
+        "1_real_route_or_routed_screen": "NO. GET /audit-logs/exports/:id/download carries @ReleaseOperationDisabled, so it answers 404 before any guard in every runtime; no admitting case over the real route can exist. The new test renders AuditExportResult (a part of the routed screen) with only the HTTP client faked.",
+        "2_binding_admits_stored_holder": "NO. SECURITY_AUDIT_CAPABILITY_SOURCE is deniedByDefaultSecurityAuditCapabilities, and the routes use RolesGuard, which refuses a person with access_grants rows only.",
+        "3_screen_asks_BP_ids": "NO. The route is gated by role lists (apps/portal/src/hooks/useCapabilities/roles-admin.ts).",
+        "4_stored_record_written_by_product_chain": "NO. No product route writes a record that admits an audit export.",
+        "5_way_in": "NO. No menu entry, link or command to /admin/security/audit-evidence was found in apps/portal/src.",
+        "6_record_producible_in_product": "NOT ASSESSED. Creating a snapshot is refused by the same deny-by-default source."
+      }
+    }
+  ],
+  "spec_map": [
+    {
+      "criterion": "An artifact that ends `stopped`, is cut mid-line, has no trailer, has an unterminated `end` line or is empty is announced as incomplete and not saved",
+      "clause": "features/feature-78-security-audit.md FR-005 (new sentences), with FR-002",
+      "test": "apps/portal/src/pages/security/audit-evidence/AuditExportResult.incomplete.test.tsx: FR-005 an artifact that %s is announced as incomplete and not saved (5 cases)",
+      "red": "TestingLibraryElementError: Unable to find role=\"alert\" / Tests 5 failed | 1 passed (6)",
+      "green": "Tests  6 passed (6)",
+      "code": "apps/portal/src/lib/api/auditEvidence-artifact.ts:33"
+    },
+    {
+      "criterion": "Control: a complete artifact is still saved with no error (passed before the code; guards against false refusal, not counted as proof)",
+      "clause": "FR-005",
+      "test": "same file: FR-005 an artifact whose last line is its end line is saved with no error",
+      "red": "none (control)",
+      "green": "Tests  6 passed (6)",
+      "code": "apps/portal/src/lib/api/auditEvidence.ts"
+    }
+  ],
+  "other_runs": {
+    "AuditExportResult.test.tsx": "Tests  4 passed (4) (before the dev merge)",
+    "portal typecheck": "portal typecheck: 0 errors (baseline 0, syntax-class 0) ... PASS",
+    "unbounded-queries": "PASS: 8410 backend files, 1741 findMany calls, zero unbounded",
+    "god-files": "PASS: 8301 source files scanned with four per-tree floors"
+  },
+  "migrations": [],
+  "changed_assertions": [],
+  "design_choices": [
+    "An incomplete artifact is discarded, not saved under a 'partial' name: nothing incomplete can then be handed on as evidence. PROVISIONAL, marked in FR-005.",
+    "The trailer is checked in the browser from the last 4096 bytes. It is a completeness check, not an integrity check; integrity stays with the signed manifest and verification.",
+    "FileReader rather than Blob.text(), which the test environment does not provide.",
+    "The three ratchets [36], [43], [44] were not run: the 05:45 owner order says no gate sections, and no backend file changed."
+  ],
+  "join_steps": [
+    "Only if the owner enables audit export. None was done here: (a) backend/src/audit/security-audit.controller.ts:119 remove @ReleaseOperationDisabled('audit.export.download'); (b) backend/src/audit/audit.module.ts:86-87 replace the deny-all source with one bound to the shared grant reader (backend/src/auth/role-grants/school-capability-holding.helper.ts); (c) add the audit export capability to school-capability.catalogue.ts, which has none today; (d) replace @Roles admission on the export routes so a grant-only holder can pass; (e) give the screen a way in gated on the BP-* id. A tenant-wide export has no school-scoped grant that could cover it."
+  ],
+  "owner_questions": [
+    "Should a stopped artifact be discarded (default taken) or saved, clearly named as partial?",
+    "OWNER-GRANT-001: who holds audit export, including for a tenant-wide export?",
+    "OWNER-EXPORT-001: exports are off in FIRST_SCHOOL_PORTAL_V1; does release 1 keep them off (default: yes)?",
+    "What is the 'current legal/retention state' that retrieval must re-check (BP-EXPORT-DOWNLOAD-001)? No hold record is bound to an export."
+  ],
+  "commits": [
+    "b7133e3c84 docs(spec): feature 78 FR-005 says only an artifact with its end line is presented as complete",
+    "76966314c9 test(portal): an incomplete audit export download is announced and not saved (FR-005)",
+    "ca01b58434 fix(portal): save an audit export only when its artifact ends with the end line (FR-005)",
+    "aec87b2cae merge origin/dev 76dd5762a5",
+    "(the commit adding this report)"
+  ],
+  "not_done": [
+    "Admitting case over the real route with access_grants only: impossible while the operation is release-disabled and the capability source denies all.",
+    "Owner acts, not attempted: the four owner_questions; checkpoint signing key and write-once mirror (O-78-6); data-class and key-custody binding for BP-EXPORT-001 (needs a migration and a custody decision); PENDING global acceptance cells 005 and 009 for BP-AUDIT-EXPORT-001.",
+    "Not run: canonical backend battery, any real PostgreSQL proof (no Docker), coverage, a browser check.",
+    "The score audit (12-17) the brief cites was not found in the repository or the briefs branch, so what it counted as unproven could not be compared."
+  ]
+}

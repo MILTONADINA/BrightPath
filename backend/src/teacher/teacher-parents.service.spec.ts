@@ -1,6 +1,7 @@
 import { PrismaService } from '../prisma/prisma.service';
 import { TeacherClassesService } from './teacher-classes.service';
 import { TeacherParentsService } from './teacher-parents.service';
+import { staffedAt } from './teaching-assignee.spec-helper';
 
 describe('TeacherParentsService INV-TRUTH-004 complete reads', () => {
   const tenantId = 'tenant-1';
@@ -24,29 +25,34 @@ describe('TeacherParentsService INV-TRUTH-004 complete reads', () => {
   });
 
   beforeEach(() => {
-    prisma = {
-      student_enrollments: { findMany: jest.fn() },
-      student_guardians: { findMany: jest.fn() },
-      class_sections: {
-        findFirst: jest.fn().mockImplementation(({ where }: any) => ({
-          id: where.id,
-          class_id: null,
-          classes: { organization_id: 'school-a' },
-          programs: null,
-        })),
-        findMany: jest.fn().mockResolvedValue([]),
+    prisma = staffedAt(
+      {
+        student_enrollments: { findMany: jest.fn() },
+        student_guardians: { findMany: jest.fn() },
+        class_sections: {
+          findFirst: jest.fn().mockImplementation(({ where }: any) => ({
+            id: where.id,
+            class_id: null,
+            classes: { organization_id: 'school-a' },
+            programs: null,
+          })),
+          findMany: jest.fn().mockResolvedValue([]),
+        },
+        classes: { findFirst: jest.fn().mockResolvedValue(null) },
+        user_roles: {
+          findMany: jest
+            .fn()
+            .mockResolvedValue([{ role: 'admin', organization_id: null }]),
+        },
+        class_subjects: { findMany: jest.fn().mockResolvedValue([]) },
+        timetable_entries: { findMany: jest.fn().mockResolvedValue([]) },
+        tenants: {
+          findUnique: jest.fn().mockResolvedValue({ timezone: 'UTC' }),
+        },
+        staff: { findFirst: jest.fn().mockResolvedValue(null) },
       },
-      classes: { findFirst: jest.fn().mockResolvedValue(null) },
-      user_roles: {
-        findMany: jest
-          .fn()
-          .mockResolvedValue([{ role: 'admin', organization_id: null }]),
-      },
-      class_subjects: { findMany: jest.fn().mockResolvedValue([]) },
-      timetable_entries: { findMany: jest.fn().mockResolvedValue([]) },
-      tenants: { findUnique: jest.fn().mockResolvedValue({ timezone: 'UTC' }) },
-      staff: { findFirst: jest.fn().mockResolvedValue(null) },
-    };
+      'school-a',
+    );
     classesService = {
       getMyClasses: jest.fn(),
       getParentAudienceClassIds: jest
@@ -133,6 +139,7 @@ describe('TeacherParentsService INV-TRUTH-004 complete reads', () => {
       class_sections: {
         id: index === 100 ? 'class-late' : `class-${index}`,
         name: `Class ${index}`,
+        classes: { organization_id: 'school-a' },
         grade_levels: null,
         _count: { student_enrollments: 1 },
       },
@@ -141,6 +148,7 @@ describe('TeacherParentsService INV-TRUTH-004 complete reads', () => {
     prisma.staff = {
       findFirst: jest.fn().mockResolvedValue({ id: 'staff-1' }),
     };
+    staffedAt(prisma, 'school-a');
     prisma.user_roles.findMany.mockResolvedValue([
       { role: 'teacher', organization_id: null },
     ]);

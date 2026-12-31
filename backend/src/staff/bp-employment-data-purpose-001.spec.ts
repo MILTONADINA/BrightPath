@@ -72,6 +72,9 @@ function makePrisma() {
     hr_staff_assignments: {
       findMany: jest.fn().mockResolvedValue([{ id: 'a1', kind: 'class' }]),
     },
+    hr_staff_assignment_endings: {
+      findMany: jest.fn().mockResolvedValue([]),
+    },
     audit_logs: { create: jest.fn().mockResolvedValue({}) },
     ...tables,
     $transaction: jest.fn(),

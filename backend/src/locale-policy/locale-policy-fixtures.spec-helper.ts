@@ -14,6 +14,34 @@ export const STRUCTURE = '88888888-8888-4888-8888-888888888888';
 export const SUBJECT = '99999999-9999-4999-8999-999999999999';
 export const CASE = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
 
+/**
+ * A version that starts after today is refused (BM-085). Cases that publish
+ * fixed later dates to prove something else pin today after them; only `Date`
+ * is faked, so timers and promises behave as usual.
+ */
+export function pinToday(now = '2030-01-01T12:00:00.000Z'): void {
+  beforeAll(() => {
+    jest.useFakeTimers({
+      now: new Date(now),
+      doNotFake: [
+        'hrtime',
+        'nextTick',
+        'performance',
+        'queueMicrotask',
+        'setImmediate',
+        'clearImmediate',
+        'setInterval',
+        'clearInterval',
+        'setTimeout',
+        'clearTimeout',
+      ],
+    });
+  });
+  afterAll(() => {
+    jest.useRealTimers();
+  });
+}
+
 export const actorInSchool = (organizationId = SCHOOL) => ({
   tenantId: TENANT,
   actorId: ACTOR,
@@ -37,10 +65,12 @@ export function mockPrisma() {
     tenants: model(),
     organizations: model(),
     institution_schema_variants: model(),
+    institution_schema_variant_publications: model(),
     academic_level_structures: model(),
     academic_levels: model(),
     academic_subject_versions: model(),
     jurisdiction_profiles: model(),
+    jurisdiction_profile_publications: model(),
     locale_policy_effect_intents: model(),
     privacy_rights_cases: model(),
     privacy_rights_case_requests: model(),
@@ -50,6 +80,10 @@ export function mockPrisma() {
     privacy_correction_facts: model(),
     students: model(),
     audit_logs: model(),
+    // Publishing also writes the rows the journeys read (BM-085).
+    grade_levels: model(),
+    subjects: model(),
+    $executeRaw: jest.fn().mockResolvedValue(1),
     $transaction: jest.fn(),
   };
   db.$transaction.mockImplementation((fn: (tx: typeof db) => unknown) =>
@@ -78,6 +112,20 @@ export function withSchoolAndVariant(
     admitted_by_decision: 'LB-07-ACADEMIC',
   });
 }
+
+/** The provisional neutral variant (feature 24 VR-1), for a `school` leaf. */
+export const neutralVariantRow = (over: Record<string, unknown> = {}) => ({
+  id: VARIANT,
+  kind: 'curriculum',
+  code: 'SCHOOL-DEFINED',
+  name: 'School-defined structure',
+  version: '1',
+  institution_types: ['school'],
+  status: 'admitted',
+  admitted_by_decision:
+    'CTO provisional decision 2026-12-23, ledger BM-092, owner confirms before main',
+  ...over,
+});
 
 export const structureRow = (over: Record<string, unknown> = {}) => ({
   id: STRUCTURE,

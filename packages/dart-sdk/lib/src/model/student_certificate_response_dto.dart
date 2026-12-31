@@ -30,6 +30,8 @@ part 'student_certificate_response_dto.g.dart';
 /// * [metadata]
 /// * [createdAt]
 /// * [updatedAt]
+/// * [sourceVersionId] - Version a governed record in force was read from
+/// * [sourceVersion]
 /// * [students]
 @BuiltValue()
 abstract class StudentCertificateResponseDto
@@ -83,6 +85,13 @@ abstract class StudentCertificateResponseDto
 
   @BuiltValueField(wireName: r'updated_at')
   DateTime get updatedAt;
+
+  /// Version a governed record in force was read from
+  @BuiltValueField(wireName: r'source_version_id')
+  String? get sourceVersionId;
+
+  @BuiltValueField(wireName: r'source_version')
+  int? get sourceVersion;
 
   @BuiltValueField(wireName: r'students')
   StudentRecordOwnerResponseDto get students;
@@ -214,6 +223,20 @@ class _$StudentCertificateResponseDtoSerializer
       object.updatedAt,
       specifiedType: const FullType(DateTime),
     );
+    if (object.sourceVersionId != null) {
+      yield r'source_version_id';
+      yield serializers.serialize(
+        object.sourceVersionId,
+        specifiedType: const FullType(String),
+      );
+    }
+    if (object.sourceVersion != null) {
+      yield r'source_version';
+      yield serializers.serialize(
+        object.sourceVersion,
+        specifiedType: const FullType(int),
+      );
+    }
     yield r'students';
     yield serializers.serialize(
       object.students,
@@ -364,6 +387,20 @@ class _$StudentCertificateResponseDtoSerializer
             specifiedType: const FullType(DateTime),
           ) as DateTime;
           result.updatedAt = valueDes;
+          break;
+        case r'source_version_id':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
+          result.sourceVersionId = valueDes;
+          break;
+        case r'source_version':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(int),
+          ) as int;
+          result.sourceVersion = valueDes;
           break;
         case r'students':
           final valueDes = serializers.deserialize(

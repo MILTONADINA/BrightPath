@@ -280,10 +280,18 @@ describe('useProfileManager', () => {
       },
     );
 
-    it('should use fallback profile from user metadata on profile error', async () => {
-      vi.mocked(backendApi.get)
-        .mockRejectedValueOnce(new Error('Network error')) // profile fails
-        .mockResolvedValueOnce({ data: { roles: ['admin'] } } as any); // roles succeed
+    // features/feature-21 OP-4: a failed read is unavailable, never "no
+    // profile", and no profile is built from user metadata in its place.
+    const refusal = (status: number, code: string) =>
+      Object.assign(new Error(code), { response: { status, data: { error: { code } } } });
+
+    it.each([
+      ['a release refusal', refusal(404, 'RELEASE.OPERATION.DISABLED')],
+      ['an unavailable release authority', refusal(503, 'RELEASE_AUTHORITY_UNAVAILABLE')],
+      ['a lost connection', new Error('Network Error')],
+      ['the named no-profile answer', refusal(404, 'NOT_FOUND')],
+    ])('publishes no profile after %s', async (_name, failure) => {
+      vi.mocked(backendApi.get).mockRejectedValueOnce(failure);
 
       const { result } = renderHook(() => useProfileManager(defaultCallbacks));
 
@@ -291,13 +299,7 @@ describe('useProfileManager', () => {
         await result.current.fetchUserData('user1', 'test@test.com');
       });
 
-      // Should set a fallback profile from user metadata
-      expect(mockSetProfile).toHaveBeenCalledWith(
-        expect.objectContaining({
-          id: 'user1',
-          full_name: 'Test User',
-        })
-      );
+      expect(mockSetProfile.mock.calls).toEqual([[null]]);
     });
 
     it('reads roles from the live session read, never from a persisted entry', async () => {

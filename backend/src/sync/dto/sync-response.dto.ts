@@ -76,6 +76,20 @@ export class SyncBatchItemView {
     description: 'Stable error code of a refused item',
   })
   code?: string;
+  @ApiProperty({
+    type: String,
+    format: 'uuid',
+    required: false,
+    description: 'Refused for a stored record: its id',
+  })
+  server_id?: string;
+  @ApiProperty({
+    type: String,
+    format: 'date-time',
+    required: false,
+    description: 'Refused for a stored record: its current server version',
+  })
+  server_updated_at?: string;
 }
 
 /**

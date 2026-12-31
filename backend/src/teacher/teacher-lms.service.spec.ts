@@ -1,50 +1,54 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { TeacherLmsService } from './teacher-lms.service';
 import { PrismaService } from '../prisma/prisma.service';
+import { staffedAt } from './teaching-assignee.spec-helper';
 
 describe('TeacherLmsService', () => {
   let service: TeacherLmsService;
 
-  const mockPrismaService = {
-    $queryRaw: jest.fn(),
-    user_roles: {
-      findMany: jest.fn(),
+  const mockPrismaService = staffedAt(
+    {
+      $queryRaw: jest.fn(),
+      user_roles: {
+        findMany: jest.fn(),
+      },
+      lms_assignments: {
+        findMany: jest.fn(),
+        create: jest.fn(),
+        count: jest.fn(),
+      },
+      assignment_submissions: {
+        findMany: jest.fn(),
+        count: jest.fn(),
+      },
+      course_materials: {
+        count: jest.fn(),
+      },
+      // R12-04 sibling: createHomework now FK-validates class_id + subject_id.
+      classes: {
+        findFirst: jest.fn(),
+      },
+      subjects: {
+        findFirst: jest.fn(),
+      },
+      staff: {
+        findFirst: jest.fn(),
+      },
+      tenants: {
+        findUnique: jest.fn(),
+      },
+      timetable_entries: {
+        findMany: jest.fn(),
+      },
+      class_sections: {
+        findFirst: jest.fn(),
+      },
+      class_subjects: {
+        findMany: jest.fn(),
+      },
     },
-    lms_assignments: {
-      findMany: jest.fn(),
-      create: jest.fn(),
-      count: jest.fn(),
-    },
-    assignment_submissions: {
-      findMany: jest.fn(),
-      count: jest.fn(),
-    },
-    course_materials: {
-      count: jest.fn(),
-    },
-    // R12-04 sibling: createHomework now FK-validates class_id + subject_id.
-    classes: {
-      findFirst: jest.fn(),
-    },
-    subjects: {
-      findFirst: jest.fn(),
-    },
-    staff: {
-      findFirst: jest.fn(),
-    },
-    tenants: {
-      findUnique: jest.fn(),
-    },
-    timetable_entries: {
-      findMany: jest.fn(),
-    },
-    class_sections: {
-      findFirst: jest.fn(),
-    },
-    class_subjects: {
-      findMany: jest.fn(),
-    },
-  };
+    'school-1',
+  );
 
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
@@ -332,7 +336,7 @@ describe('TeacherLmsService', () => {
           class_sections: {
             id: 'section-form-4',
             class_id: 'form-4',
-            classes: { organization_id: null, class_teacher_id: null },
+            classes: { organization_id: 'school-1', class_teacher_id: null },
           },
           subjects: { id: 'geography', name: 'Geography', code: 'GEO' },
         },

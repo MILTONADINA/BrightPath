@@ -1,0 +1,133 @@
+{
+  "verdict": "PARTIAL",
+  "why_partial": "F1 (high) needs apps/portal, which is outside the lane. A tested patch is committed as docs/evidence/approval-counts-portal-f1.patch. It must land in the same join as this branch.",
+  "base_head": "800cc367ea4201ae66fb2b74d1f45b9a8d5328c8",
+  "findings": [
+    {
+      "id": "F1",
+      "severity": "high",
+      "status": "left",
+      "test": "apps/portal/src/tests/hooks/usePrincipalDashboard.test.ts :: reports no total when a section was not counted and {every counted figure is zero | a counted figure is not zero} (in the patch, run in a scratch clone)",
+      "failing_line": "AssertionError: expected +0 to be null ; AssertionError: expected 6 to be null ; Tests 2 failed | 13 passed (15)",
+      "passing_line": "Tests 15 passed (15) (scratch clone with the patch applied; NOT applied on this branch)",
+      "commit": "66d6cdb9e3f3206fd88b8c366ad13d63949536a9 (patch file only)",
+      "why_left": "apps/portal is outside the lane (backend/src/principal/**, features/feature-43-work-and-leave.md, docs/evidence/approval-counts-*). See owner_must_add[0]. No backend-only change closes it without breaking AC1 or AC3, which require the nulls."
+    },
+    {
+      "id": "F2",
+      "severity": "medium",
+      "status": "closed",
+      "test": "backend/src/principal/principal-approvals-counts.http.spec.ts :: DLP-3b refuses the single expense count to a school-scoped caller without reading it; ... to a caller with no approval scope; DLP-3b answers the single expense count to a tenant-wide caller",
+      "failing_line": "Expected: 403 / Received: 200 (both refusal tests) ; Tests: 2 failed, 4 passed, 6 total",
+      "passing_line": "Tests: 6 passed, 6 total",
+      "commit": "84dd875ef0c75055f26d2fbe21dd62b39ccc4ad1",
+      "why_left": ""
+    },
+    {
+      "id": "F3",
+      "severity": "low",
+      "status": "left",
+      "test": "backend/src/common/validation/openapi-projected-response.spec.ts :: BP-BLUEPRINT-0387-001 FR-008 publishes the schema of every @ProjectedResponse DTO",
+      "failing_line": "Tests: 1 failed, 11 passed, 12 total (with response-projection-route-wide and separation-of-duty.census)",
+      "passing_line": "",
+      "commit": "",
+      "why_left": "backend/openapi.json and the projections are generated files outside the lane. openapi.json is also stale for unrelated routes (check-openapi-freshness first difference at line 10346, a learner-records path), so a regeneration here would carry other waves' changes. See owner_must_add[1]."
+    },
+    {
+      "id": "F4",
+      "severity": "low",
+      "status": "closed",
+      "test": "git grep -nE \"asPrisma|as never| as [A-Z]\" -- backend/src/principal/principal-approvals-sections.spec.ts ; the 12 tests of that file",
+      "failing_line": "principal-approvals-sections.spec.ts:49: counts: new PrincipalApprovalsService(asPrisma(prisma), grants), (also lines 50 and 79)",
+      "passing_line": "the grep prints nothing ; Tests: 12 passed, 12 total. With the service and leave helper of 9b3cb2198b put back: Tests: 5 failed, 7 passed, 12 total",
+      "commit": "c1170360337850d50a715d587cfb4885a5550239",
+      "why_left": ""
+    },
+    {
+      "id": "F5",
+      "severity": "low",
+      "status": "closed",
+      "test": "backend/src/principal/principal-approvals-sections.spec.ts :: a tenant mismatch with the leave-side tenant unresolved is refused before any count is read",
+      "failing_line": "guard mutated to 'if (leave.tenantId && scope.tenantId !== leave.tenantId)': Tests: 1 failed, 11 passed, 12 total",
+      "passing_line": "guard restored: Tests: 12 passed, 12 total",
+      "commit": "f21e0d1646be7081d98b5b83d98ee380dbde6c23",
+      "why_left": ""
+    },
+    {
+      "id": "F6",
+      "severity": "low",
+      "status": "closed",
+      "test": "backend/src/principal/principal-approvals.service.spec.ts :: refuses an empty tenant instead of answering ... (4 tests: assessmentsCount, expensesCount, leaveRequestsCount, counts)",
+      "failing_line": "Received promise resolved instead of rejected (x4) ; Tests: 4 failed, 13 passed, 17 total",
+      "passing_line": "Tests: 17 passed, 17 total",
+      "commit": "603635c938f6eb3dc2fabc3503448c6accdb5780",
+      "why_left": ""
+    }
+  ],
+  "spec_map": [
+    {
+      "criterion": "AC6 (new): the single expense count answers only a tenant-wide approval scope",
+      "clause": "DLP-3b, features/feature-43-work-and-leave.md:229",
+      "test": "principal-approvals-counts.http.spec.ts :: DLP-3b (3 tests); principal.controller.spec.ts :: expensesCount (2 tests)",
+      "red": "Expected: 403 / Received: 200",
+      "green": "Tests: 6 passed, 6 total ; Tests: 14 passed, 14 total",
+      "code": "backend/src/principal/principal-approvals.service.ts:173, backend/src/principal/principal.controller.ts:100"
+    },
+    {
+      "criterion": "AC7 (new): no count is made without a tenant",
+      "clause": "DLP-3a, features/feature-43-work-and-leave.md:228",
+      "test": "principal-approvals.service.spec.ts :: refuses an empty tenant ... (4 tests)",
+      "red": "Received promise resolved instead of rejected",
+      "green": "Tests: 17 passed, 17 total",
+      "code": "backend/src/principal/principal-approvals.service.ts:61,84,101"
+    }
+  ],
+  "needs_decision": [],
+  "design_choices": [
+    "F2 refuses with 403 AUTH.CAPABILITY.DENIED instead of answering {count: null}. It matches the single leave count, which keeps its 403 while the aggregate says unavailable. It keeps the published {count} response. And the portal fallback reads 'count ?? 0', so a 200 with null would have become a zero.",
+    "F2 resolves scope from server-held profile and role rows (as the aggregate does), not from the JWT tenant claim the route used before. A caller with no approval scope is now refused too.",
+    "F6 throws the existing requireTenantId refusal rather than returning nulls: PrincipalApprovalCountsDto.assessments is not nullable.",
+    "F1 patch shows no total when any section is uncounted, which restores the base behaviour ('Unavailable'). While no leave grant source is bound, the tile reads Unavailable for every caller."
+  ],
+  "changed_assertions": [
+    { "test": "principal.controller.spec.ts :: expensesCount returns the expense count", "old": "expect(mockApprovals.expensesCount).toHaveBeenCalledWith('tenant-1')", "new": "expect(mockApprovals.expensesCountForUser).toHaveBeenCalledWith('user-1')" },
+    { "test": "principal.controller.spec.ts :: expensesCount handles a request with no user (?? fallback)", "old": "expect(mockPrincipal.resolveTenantId).toHaveBeenCalledWith(undefined, undefined)", "new": "renamed 'refuses with a 401 for a request with no user': rejects UnauthorizedException and expensesCountForUser is not called" },
+    { "test": "principal-approvals.service.spec.ts :: assessmentsCount empty tenant", "old": "expect(await service.assessmentsCount('')).toEqual({ count: 0 })", "new": "rejects ForbiddenException" },
+    { "test": "principal-approvals.service.spec.ts :: expensesCount empty tenant", "old": "resolves.toEqual({ count: 0 })", "new": "rejects ForbiddenException, $queryRaw not called" },
+    { "test": "principal-approvals.service.spec.ts :: leaveRequestsCount empty tenant", "old": "expect(await service.leaveRequestsCount('')).toEqual({ count: 0 })", "new": "rejects ForbiddenException" },
+    { "test": "principal-approvals.service.spec.ts :: counts empty tenant", "old": "toEqual({ assessments: 0, expenses: 0, leaveRequests: 0 })", "new": "rejects ForbiddenException, no table read" }
+  ],
+  "owner_must_add": [
+    "F1, join together with this branch: git apply docs/evidence/approval-counts-portal-f1.patch. It changes apps/portal/src/hooks/usePrincipalDashboard.ts (a total only when all three sections are numbers), lib/api/principal-portal/dashboard.ts and lib/api/principal.ts (expenses and leaveRequests are number | null) and the hook test. 'git apply --check' passes on this head and on feature/cloud-wave-e-portal-r2-20261222. In a scratch clone on this branch: related portal tests 83 passed (5 files), hook test 15 passed, eslint on the 4 files silent, portal typecheck PASS with 0 errors.",
+    "F3, on the assembled wave: cd backend && npm run swagger:export; node scripts/shared-ts-projection.mjs --write; bash packages/dart-sdk/tool/regenerate_contract_apis.sh --write; bash scripts/mobile-dart-sdk.sh --write.",
+    "scripts/tenancy-blindspot-triage.md:357: change the citation backend/src/principal/principal-approvals.service.ts:32 to :49. check-tenancy-invariants output is identical on 800cc367 and on this head, so the failure is inherited.",
+    "Portal copy, for bld-portal-lifecycle-followups-1222: an uncounted section currently renders as 'Unavailable / Unable to load' (components/principal/PrincipalStatsGrid.tsx:112-120), which also shows briefly while the request is pending. Per-section 'not available' copy needs that component."
+  ],
+  "sibling_sweep": [
+    "Not changed (no clause in this brief covers them): GET /principal/recipient-counts (principal.controller.ts:55, principal.service.ts:67) counts tenant-wide staff, students and parents for a school-scoped principal. Whether broadcast audiences are school-scoped needs its own clause.",
+    "Not changed: principal-approvals-list.service.ts:125 answers [] for recent communications to a school-scoped caller, an unread list shown as empty (INV-TRUTH-001).",
+    "Not changed, unreachable because the controller requires a tenant: principal.service.ts:68 answers three zeros and :109 answers [] without a tenant.",
+    "Not changed: apps/portal/src/lib/api/principal-portal/dashboard.ts fallback still reads 'count ?? 0' on a malformed answer."
+  ],
+  "tenancy_citation": "backend/src/principal/principal-approvals.service.ts:49 (profiles.findUnique)",
+  "verification": [
+    "jest src/principal with coverage (principal/** only): 25 suites, 195 passed; statements 478/504 (94.84%) against 477/503 on 800cc367 as the verifier measured; no uncovered statement in the two changed source files, and their partial branches are on unchanged lines.",
+    "platform-admin-school-content-denial and fr-002-operator-content-denied: 426 passed. jest.repo-contract.config.js principal: 1 passed.",
+    "backend tsc --noEmit --incremental false: exit 0. eslint on the 6 changed backend .ts files: silent.",
+    "check-release-catalogue: failures=0 unmapped_new=0. check-backend-jest-mount-scope: PASS.",
+    "operation-catalogue (STALE) and security inventories (crypto-inventory stale): generated in scratch clones of 800cc367 and of this head, byte-identical, so this branch adds nothing to either."
+  ],
+  "commits": [
+    "f21e0d1646be7081d98b5b83d98ee380dbde6c23",
+    "84dd875ef0c75055f26d2fbe21dd62b39ccc4ad1",
+    "603635c938f6eb3dc2fabc3503448c6accdb5780",
+    "c1170360337850d50a715d587cfb4885a5550239",
+    "66d6cdb9e3f3206fd88b8c366ad13d63949536a9"
+  ],
+  "not_done": [
+    "F1 is not applied to apps/portal; F3 is not regenerated.",
+    "Real PostgreSQL, Docker, staging and devices: not run. No schema, migration or SQL text changed.",
+    "Canonical whole-backend verification and coverage: not run.",
+    "Nothing enabled, admitted or activated."
+  ]
+}

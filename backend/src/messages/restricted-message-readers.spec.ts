@@ -98,7 +98,10 @@ function buildPrisma() {
     versions,
     failures,
     $transaction: jest.fn(),
-    $queryRaw: jest.fn().mockResolvedValue([{ id: SEEDED }]),
+    // FR-029: the send's uncovered-member statement finds nobody.
+    $queryRaw: jest.fn(async (query?: { sql?: string }) =>
+      query?.sql?.includes('user_id <> ALL') ? [] : [{ id: SEEDED }],
+    ),
     // FR-029: the send transaction takes the membership lock and re-reads blocks.
     $executeRaw: jest.fn().mockResolvedValue(1),
     comm_user_blocks: { findMany: jest.fn().mockResolvedValue([]) },
@@ -125,6 +128,7 @@ function buildPrisma() {
     },
     conversation_participants: {
       findFirst: jest.fn().mockResolvedValue({ id: 'participant-1' }),
+      findMany: jest.fn().mockResolvedValue([]),
     },
     conversation_messages: {
       findFirst: jest.fn(async ({ where }: { where: Row }) => find(where)),

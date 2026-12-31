@@ -7,6 +7,7 @@ import type { ActorOrganizationScope } from '../common/organization-scope.helper
 import { assertRoundOwnership } from '../security-ops/security-round-ownership.guard';
 import { assertSecurityPrincipalInScope } from '../security-ops/security-record-scope.helper';
 import { SyncPushSecurityRoundDto } from './dto/sync-push-security-round.dto';
+import { throwSyncConflict } from './sync-upsert.helpers';
 import { SyncUpsertResult } from './sync-upsert.runners';
 import { NO_TARGET_ANSWER, SyncTargetAdmitted } from './sync-target-admitted';
 
@@ -25,6 +26,27 @@ export function refuseSecurityRoundRewrite(): DomainException {
   );
 }
 
+/** Whether a create-shaped replay carries what the stored round holds. An
+ *  omitted field means the create's default; an omitted round_time was set by
+ *  the database, so there is nothing to compare. */
+function isSameRound(
+  stored: {
+    checkpoint: string;
+    status: string;
+    notes: string | null;
+    round_time: Date;
+  },
+  dto: SyncPushSecurityRoundDto,
+  capturedAt: Date | undefined,
+): boolean {
+  return (
+    stored.checkpoint === dto.checkpoint &&
+    stored.status === (dto.status ?? 'clear') &&
+    stored.notes === (dto.notes ?? null) &&
+    (!capturedAt || stored.round_time.getTime() === capturedAt.getTime())
+  );
+}
+
 /**
  * Offline security patrol round, admitted by exactly the rules of the direct
  * route POST /security-ops/rounds (SecurityRoundsService.create). The caller
@@ -33,9 +55,10 @@ export function refuseSecurityRoundRewrite(): DomainException {
  * Here: the officer's campus must be in the caller's school scope
  * (assertSecurityPrincipalInScope); a replay of an existing id must come from
  * the round's own officer or a narrowing-privileged role in scope
- * (assertRoundOwnership) and answers the stored round unchanged; an edit (a
- * base version on an existing round) is refused, as no direct route offers
- * it. tenant_id and officer_id are server-derived.
+ * (assertRoundOwnership) and, carrying the stored content, answers the stored
+ * round unchanged; different content without a base is a conflict (feature 57
+ * FR-032); an edit (a base version on an existing round) is refused, as no
+ * direct route offers it. tenant_id and officer_id are server-derived.
  */
 export async function upsertSecurityRound(
   prisma: JoinableDbClient,
@@ -72,10 +95,11 @@ export async function upsertSecurityRound(
     );
     assertRoundOwnership(existing, userId, roles);
     await admitted();
-    // A create-shaped replay of a committed id gets the direct route's
-    // idempotent answer: the stored round, never re-applied over a later
-    // correction. A real edit carries a base version: no direct route.
+    // A real edit carries a base version: no direct route.
     if (dto._base_updated_at) throw refuseSecurityRoundRewrite();
+    // FR-032: only the stored content replays without a base. Different
+    // content is refused with the server version, never answered as written.
+    if (!isSameRound(existing, dto, capturedAt)) throwSyncConflict(existing);
     return {
       success: true,
       id: existing.id,

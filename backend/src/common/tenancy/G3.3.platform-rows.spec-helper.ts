@@ -3,6 +3,12 @@
  * issue. Where OWNER-GRANT-001 leaves a port that grants nothing, the refusal
  * of the shipped source is proven and the positive path binds a test source.
  */
+import { RoleGrantResolver } from '../../auth/role-grants/role-grant.resolver';
+import {
+  RoleGrantCohortProfilesGrants,
+  RoleGrantTenancyLifecycleGrants,
+} from '../../auth/role-grants/role-grant-module-adapters';
+import { asPrisma } from '../testing/prisma-double.spec-helper';
 import { SubscriptionCacheService } from '../../subscriptions/subscription-cache.service';
 import { OpsSignalsController } from '../../cohort-profiles/ops-signals.controller';
 import { OpsSignalsService } from '../../cohort-profiles/ops-signals.service';
@@ -32,6 +38,7 @@ import {
 } from '../../auth/role-grants/role-grants.spec-helper';
 import { RoleGrantsController } from '../../auth/role-grants/role-grants.controller';
 import { RoleGrantsService } from '../../auth/role-grants/role-grants.service';
+import { liveOperatorReads } from '../../auth/live-operator.spec-helper';
 import { RolesGuard } from '../../auth/roles.guard';
 import { SupabaseGuard } from '../../auth/supabase.guard';
 import { attachSnapshot } from '../../auth-ceremonies/authorization-snapshot.helper';
@@ -97,6 +104,9 @@ function roleWorld(tenantId: string | null) {
       findMany: () => Promise.resolve([]),
     },
     schools: table([], []),
+    // INV-AUTHZ-350: a platform label counts only for a tenant-less account
+    // with a live operator grant.
+    ...(tenantId === null ? liveOperatorReads(PRINCIPAL_A1) : {}),
   });
   const give = (role: string) =>
     rows.push({
@@ -122,6 +132,46 @@ function grantSet(...held: string[]) {
       Promise.resolve(set.has(`${who}:${capability}`)),
   };
 }
+
+/**
+ * The real grant source over a world where the operator and a school account
+ * each hold a live PLATFORM grant (INV-AUTHZ-355).
+ */
+function realGrantResolver(): RoleGrantResolver {
+  const people = [
+    [PRINCIPAL_A1, null],
+    [ADMIN_A, TENANT_A],
+  ] as const;
+  return new RoleGrantResolver(
+    asPrisma({
+      profiles: table(
+        people.map(([id, tenant_id]) => ({ id, tenant_id, status: 'active' })),
+        [],
+      ),
+      access_grants: table(
+        people.map(([principal_id]) => ({
+          id: `grant-${principal_id}`,
+          principal_id,
+          tenant_id: null,
+          organization_id: null,
+          scope_kind: 'PLATFORM',
+          role: 'platform_operator',
+          status: 'ACTIVE',
+          effective_from: new Date('2020-01-01T00:00:00.000Z'),
+          effective_to: null,
+        })),
+        [],
+      ),
+      platform_grant_revocations: table([], []),
+      access_grant_revocations: table([], []),
+    }),
+  );
+}
+
+/** A school account on its own session: the grant row must not admit it. */
+const SCHOOL_ACCOUNT: Extra = {
+  user: { sub: ADMIN_A, tenant_id: TENANT_A, sessionId: SESSION_ID },
+};
 
 async function lifecycleAuthority(
   grants: object | null,
@@ -203,10 +253,15 @@ export const proveSubscriptionTerms: Prover = async (route) => {
   };
   live.set.clear();
   actual.afterRevocation = await decide(live);
+  const real = new RoleGrantTenancyLifecycleGrants(realGrantResolver());
+  actual.realOperator = await decide(real);
+  actual.schoolAccountWithGrant = await decide(real, SCHOOL_ACCOUNT);
   const admit = `ADMIT:${TENANT_B}`;
   return {
     actual,
     expected: {
+      realOperator: admit,
+      schoolAccountWithGrant: NOT_GRANTED,
       productionSource: NOT_GRANTED,
       positive: admit,
       anotherPrincipal: NOT_GRANTED,
@@ -399,14 +454,19 @@ export const proveOpsSignal: Prover = async (route) => {
       Promise.resolve(held.has(`${who}:${capability}`)),
     tenantGranted: () => Promise.resolve(true),
   };
-  const decide = async (extra: Extra = PLATFORM_USER, production = false) => {
+  const real = new RoleGrantCohortProfilesGrants(realGrantResolver());
+  const decide = async (
+    extra: Extra = PLATFORM_USER,
+    production = false,
+    grants: object = source,
+  ) => {
     const access = await fromModule(CohortProfilesAccessService, {}, [
       production
         ? {
             provide: COHORT_PROFILE_CAPABILITY_GRANTS,
             useClass: DenyAllCohortProfilesCapabilityGrants,
           }
-        : { provide: COHORT_PROFILE_CAPABILITY_GRANTS, useValue: source },
+        : { provide: COHORT_PROFILE_CAPABILITY_GRANTS, useValue: grants },
     ]);
     const controller = await fromModule(OpsSignalsController, {}, [
       { provide: CohortProfilesAccessService, useValue: access },
@@ -430,10 +490,14 @@ export const proveOpsSignal: Prover = async (route) => {
   };
   held.clear();
   actual.afterRevocation = await decide();
+  actual.realOperator = await decide(PLATFORM_USER, false, real);
+  actual.schoolAccountWithGrant = await decide(SCHOOL_ACCOUNT, false, real);
   const refused = `403 ${ErrorCode.PROFILE_CAPABILITY_NOT_GRANTED}`;
   return {
     actual,
     expected: {
+      realOperator: 'ADMIT',
+      schoolAccountWithGrant: refused,
       productionSource: refused,
       positive: 'ADMIT',
       anotherPrincipal: refused,

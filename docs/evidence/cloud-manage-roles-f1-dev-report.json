@@ -1,0 +1,48 @@
+{
+  "verdict": "DONE",
+  "brief": "lead-repair-manage-roles-f1-dev.md",
+  "base": "dev at b197fcd8c6 (not moved)",
+  "branch": "feature/cloud-manage-roles-f1-dev-20261222",
+  "spec_map": [
+    {
+      "criterion": "Ticks made for one person are not shown or saved for the next after Escape or a backdrop close",
+      "clause": "ledger BM-048",
+      "test": "apps/portal/src/tests/components/staff/ManageRolesDialog.person-isolation.test.tsx: 'does not carry ticks to the next person after Escape' and 'does not carry ticks to the next person after a backdrop click'",
+      "red": "Error: expect(element).toBeChecked() - Received element is not checked: id=\"role-hod\" (test line 98); Tests  2 failed (2)",
+      "green": "Test Files  1 passed (1); Tests  2 passed (2)",
+      "code": "apps/portal/src/components/staff/ManageRolesDialog.tsx:126-135"
+    }
+  ],
+  "close_paths": {
+    "Cancel": "already cleared before this change",
+    "successful save": "already cleared before this change",
+    "Escape": "cleared by this change, tested",
+    "backdrop click": "cleared by this change, tested",
+    "see_also": "not_done[0]: a save still pending at close time"
+  },
+  "six_point_bar": {
+    "1_real_route_or_screen": "Partly: the real StaffTable screen, dialog and checkboxes, with useAllStaff and backendApi faked. Not mounted through a router route.",
+    "2_to_6": "Not assessed. This repair changes no binding, capability id, grant, screen entry or product route."
+  },
+  "checks": {
+    "portal_typecheck": "portal typecheck: 0 errors (baseline 0, syntax-class 0) ... PASS",
+    "unbounded_queries": "PASS: 8322 backend files, 1710 findMany calls, zero unbounded",
+    "god_files": "PASS: 8282 source files scanned with four per-tree floors"
+  },
+  "design_choices": [
+    "The reset is in the dialog's handleOpenChange, not a key in StaffTable: it covers both callers (StaffTable and EmploymentTabsContainer) and changes one product file."
+  ],
+  "changed_assertions": [],
+  "commits": [
+    "3e917765 test(portal): show Manage roles carries one person's ticks to the next (BM-048)",
+    "e780dddc fix(portal): discard unsaved role ticks on every Manage roles close (BM-048)",
+    "the commit that adds this report"
+  ],
+  "owner_must_add": [],
+  "owner_questions": [],
+  "not_done": [
+    "Read from source, not reproduced: a save that is still pending when the dialog is closed can be re-aimed at the next person. Escape and backdrop still close while saving (only the buttons are disabled). mutationFn and onSuccess close over userId. TanStack Query 5.108.4 hands a pending mutation the latest options (mutationObserver.ts:126-127) and reads mutationFn when it runs (mutation.ts:316-321), and the app leaves mutations at the default networkMode. So a save for A paused offline and resumed after the dialog reopens for B could PUT A's role set to B. Separately, A's onSuccess would close B's dialog and invalidate B's key instead of A's. A rechecker may count this against 'after any close path'. Candidate change for its own brief: pass userId and organizationId in the mutation variables. Not changed here because the brief limits the repair to the unsaved ticks.",
+    "Outside this piece: StaffTable's mobile branch returns before the dialog is mounted, so the card view's Manage roles action opens nothing.",
+    "Not run, per the owner order: the existing ManageRolesDialog.test.tsx and StaffTable.test.tsx."
+  ]
+}

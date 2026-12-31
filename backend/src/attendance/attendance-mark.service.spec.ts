@@ -8,6 +8,7 @@ import { createAttendanceMarkAuthorization } from './attendance-mark-authorizati
 import * as bulkPolicy from './attendance-bulk-policy.helper';
 import * as guardianNoticePolicy from './attendance-guardian-notice-policy.helper';
 import * as absenceAlert from './attendance-absence-alert.helper';
+import { staffedAt } from '../teacher/teaching-assignee.spec-helper';
 
 describe('AttendanceMarkService', () => {
   let service: AttendanceMarkService;
@@ -16,96 +17,107 @@ describe('AttendanceMarkService', () => {
   let alerts: jest.SpyInstance;
 
   beforeEach(async () => {
-    prisma = {
-      student_enrollments: { findMany: jest.fn() },
-      // validateStudentEnrollments resolves the class's sections first (classId
-      // is a classes.id; enrollments key on class_section_id). Default: one
-      // section so the enrollment lookup runs.
-      class_sections: {
-        findMany: jest.fn().mockResolvedValue([{ id: 'sec-1' }]),
-      },
-      // Object-level authz (assertCanMarkClass): default to the caller being an
-      // assigned SUBJECT teacher of the class so the happy path proceeds; the
-      // ownership tests override to null (not assigned).
-      class_subjects: {
-        findFirst: jest.fn().mockResolvedValue({ id: 'cs-1' }),
-      },
-      staff: { findFirst: jest.fn().mockResolvedValue(null) },
-      user_roles: {
-        findMany: jest
-          .fn()
-          .mockResolvedValue([{ role: 'teacher', organization_id: null }]),
-      },
-      classes: {
-        findFirst: jest.fn().mockResolvedValue({
-          class_teacher_id: null,
-          organization_id: 'organization-1',
-        }),
-      },
-      profiles: { findUnique: jest.fn() },
-      // R113-37: markBulkAttendance now rejects a day that is future on the
-      // TENANT's calendar (assertNotFutureTenantDay → resolveTenantLocalDate),
-      // so the tenant's IANA zone has to resolve. EAT is the schema default.
-      tenants: {
-        findUnique: jest.fn().mockResolvedValue({ timezone: 'Africa/Nairobi' }),
-      },
-      attendance_records: {
-        findUnique: jest.fn(),
-        create: jest.fn(),
-        upsert: jest.fn(),
-        updateMany: jest.fn().mockResolvedValue({ count: 1 }),
-        // R16-01: bulkUpsertEntries FK-guards the referenced record; echo the
-        // requested ids back (all owned) so the mark path reaches the write.
-        findMany: jest.fn().mockImplementation(({ where }: any) => {
-          const ids = where.id?.in ?? [];
-          return Promise.resolve(ids.map((id: string) => ({ id })));
-        }),
-      },
-      attendance_entries: {
-        findMany: jest.fn(),
-        update: jest.fn(),
-        upsert: jest.fn(),
-      },
-      // R16-01: echo student ids back (all owned) for the entry FK guard.
-      students: {
-        findMany: jest.fn().mockImplementation(({ where }: any) => {
-          const ids = where.id?.in ?? [];
-          return Promise.resolve(ids.map((id: string) => ({ id })));
-        }),
-      },
-      // Absence notifications resolve recipients via guardians, NOT the student.
-      // Default to no guardian links; the notification tests override this.
-      student_guardians: {
-        findMany: jest.fn().mockResolvedValue([]),
-      },
-      $transaction: jest.fn().mockImplementation(async (cb: any) =>
-        cb({
-          classes: prisma.classes,
-          class_sections: prisma.class_sections,
-          class_subjects: prisma.class_subjects,
-          staff: prisma.staff,
-          student_enrollments: prisma.student_enrollments,
-          attendance_records: {
-            upsert: prisma.attendance_records.upsert,
-            findMany: jest.fn().mockImplementation(({ where }: any) =>
-              (where.id?.in ?? []).map((id: string) => ({
-                id,
-                // FR-016: the register's resolved school leaf.
-                organization_id: 'organization-1',
-                status: 'draft',
-                updated_at: new Date('2026-08-24T07:00:00.000Z'),
-              })),
+    prisma = staffedAt(
+      {
+        student_enrollments: { findMany: jest.fn() },
+        // validateStudentEnrollments resolves the class's sections first (classId
+        // is a classes.id; enrollments key on class_section_id). Default: one
+        // section so the enrollment lookup runs.
+        class_sections: {
+          findMany: jest.fn().mockResolvedValue([{ id: 'sec-1' }]),
+        },
+        // Object-level authz (assertCanMarkClass): default to the caller being an
+        // assigned SUBJECT teacher of the class so the happy path proceeds; the
+        // ownership tests override to null (not assigned).
+        class_subjects: {
+          findFirst: jest.fn().mockResolvedValue({ id: 'cs-1' }),
+        },
+        staff: { findFirst: jest.fn().mockResolvedValue(null) },
+        user_roles: {
+          findMany: jest
+            .fn()
+            .mockResolvedValue([{ role: 'teacher', organization_id: null }]),
+        },
+        classes: {
+          findFirst: jest.fn().mockResolvedValue({
+            class_teacher_id: null,
+            organization_id: 'organization-1',
+          }),
+        },
+        profiles: { findUnique: jest.fn() },
+        // R113-37: markBulkAttendance now rejects a day that is future on the
+        // TENANT's calendar (assertNotFutureTenantDay → resolveTenantLocalDate),
+        // so the tenant's IANA zone has to resolve. EAT is the schema default.
+        tenants: {
+          findUnique: jest
+            .fn()
+            .mockResolvedValue({ timezone: 'Africa/Nairobi' }),
+        },
+        attendance_records: {
+          findUnique: jest.fn(),
+          create: jest.fn(),
+          upsert: jest.fn(),
+          updateMany: jest.fn().mockResolvedValue({ count: 1 }),
+          // R16-01: bulkUpsertEntries FK-guards the referenced record; echo the
+          // requested ids back (all owned) so the mark path reaches the write.
+          findMany: jest.fn().mockImplementation(({ where }: any) => {
+            const ids = where.id?.in ?? [];
+            return Promise.resolve(ids.map((id: string) => ({ id })));
+          }),
+        },
+        attendance_entries: {
+          findMany: jest.fn(),
+          update: jest.fn(),
+          upsert: jest.fn(),
+        },
+        // R16-01: echo student ids back (all owned) for the entry FK guard.
+        students: {
+          findMany: jest.fn().mockImplementation(({ where }: any) => {
+            const ids = where.id?.in ?? [];
+            return Promise.resolve(ids.map((id: string) => ({ id })));
+          }),
+        },
+        // Absence notifications resolve recipients via guardians, NOT the student.
+        // Default to no guardian links; the notification tests override this.
+        student_guardians: {
+          findMany: jest.fn().mockResolvedValue([]),
+        },
+        $transaction: jest.fn().mockImplementation(async (cb: any) =>
+          cb(
+            staffedAt(
+              {
+                classes: prisma.classes,
+                class_sections: prisma.class_sections,
+                class_subjects: prisma.class_subjects,
+                tenants: prisma.tenants,
+                staff: prisma.staff,
+                student_enrollments: prisma.student_enrollments,
+                attendance_records: {
+                  upsert: prisma.attendance_records.upsert,
+                  findMany: jest.fn().mockImplementation(({ where }: any) =>
+                    (where.id?.in ?? []).map((id: string) => ({
+                      id,
+                      // FR-016: the register's resolved school leaf.
+                      organization_id: 'organization-1',
+                      status: 'draft',
+                      updated_at: new Date('2026-08-24T07:00:00.000Z'),
+                    })),
+                  ),
+                  updateMany: prisma.attendance_records.updateMany,
+                },
+                attendance_entries: {
+                  findMany: prisma.attendance_entries.findMany,
+                  update: prisma.attendance_entries.update,
+                  upsert: prisma.attendance_entries.upsert,
+                },
+              },
+              'organization-1',
             ),
-            updateMany: prisma.attendance_records.updateMany,
-          },
-          attendance_entries: {
-            findMany: prisma.attendance_entries.findMany,
-            update: prisma.attendance_entries.update,
-            upsert: prisma.attendance_entries.upsert,
-          },
-        }),
-      ),
-    };
+          ),
+        ),
+      },
+      'organization-1',
+    );
     audit = { log: jest.fn() };
     alerts = jest.spyOn(absenceAlert, 'enqueueAbsenceAlerts');
 

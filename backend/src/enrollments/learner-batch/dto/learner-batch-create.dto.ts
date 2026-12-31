@@ -1,3 +1,4 @@
+import { CanonicalUuid } from '../../../common/validation/canonical-uuid';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Transform, Type } from 'class-transformer';
 import {
@@ -63,6 +64,7 @@ export class Feature96LearnerBatchItemDto {
       'Legacy placement metadata; not used for learner-only onboarding',
   })
   @IsOptional()
+  @CanonicalUuid()
   @IsUUID('4')
   grade_level_id?: string;
 
@@ -71,6 +73,7 @@ export class Feature96LearnerBatchItemDto {
       'Legacy placement metadata; not used for learner-only onboarding',
   })
   @IsOptional()
+  @CanonicalUuid()
   @IsUUID('4')
   class_section_id?: string;
 
@@ -99,16 +102,19 @@ export class Feature96LearnerBatchItemDto {
 /** POST /enrollments/batches — the no-effect validation pass (FR-004). */
 export class Feature96LearnerBatchCreateDto {
   @ApiProperty({ description: 'Client intent id (OWNER-API-001)' })
+  @CanonicalUuid()
   @IsUUID('4')
   intent_id!: string;
 
   @ApiProperty({ description: 'Leaf school (organization) the batch targets' })
+  @CanonicalUuid()
   @IsUUID('4')
   organization_id!: string;
 
   @ApiProperty({
     description: 'Batch reference period; onboarding creates no membership',
   })
+  @CanonicalUuid()
   @IsUUID('4')
   academic_year_id!: string;
 

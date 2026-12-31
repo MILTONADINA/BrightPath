@@ -1,3 +1,4 @@
+import { liveStaffWhere } from '../teacher/teaching-assignee.helper';
 import { Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PaginationQueryDto } from '../common/dto/pagination.dto';
@@ -119,9 +120,11 @@ export class TimetableOptionsService {
     );
     const limit = Math.min(Math.max(query.limit ?? 100, 1), 100);
     const search = query.search?.trim();
+    // FR-001: a slot names a staff record, and only a live one.
+    const live = await liveStaffWhere(this.prisma, tenantId);
     const baseWhere: Prisma.staffWhereInput = {
       tenant_id: tenantId,
-      deleted_at: null,
+      ...live,
       ...(scope.tenantWide
         ? {}
         : { organization_id: { in: scope.organizationIds } }),

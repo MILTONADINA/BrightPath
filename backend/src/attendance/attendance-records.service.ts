@@ -5,9 +5,7 @@ import {
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { Prisma } from '@prisma/client';
-import { ATTENDANCE_ENTRIES_INCLUDE } from './attendance-entries-include';
 import { runAttendanceSerializableTransaction } from './attendance-serializable-transaction.helper';
-import { ATTENDANCE_RECORD_STATUS } from './attendance-record-status';
 import {
   resolveMutableAttendanceRecordLeaf,
   resolveUpdatableAttendanceRecordLeaf,
@@ -20,6 +18,7 @@ import { assertSingleEntryEnrolled } from './attendance-entries-enrollment.helpe
 import {
   assertRegisterEntriesEnrolledOnDate,
   auditRegisterApproval,
+  overwritableRegisterStatus,
 } from './attendance-register-update.helper';
 import { discardDraftAttendanceRegister } from './attendance-register-discard.helper';
 import { assertCanApproveAttendanceRecord } from './attendance-approval-authz.helper';
@@ -28,6 +27,7 @@ import {
   findAttendanceRecord,
   findAttendanceRecords,
   findStudentAttendanceRecords,
+  findUpdatedAttendanceRecord,
 } from './attendance-record-read.helper';
 
 @Injectable()
@@ -87,6 +87,7 @@ export class AttendanceRecordsService {
     page = 1,
     limit = 25,
     roles: string[] = [],
+    onlySchool?: string,
   ) {
     return findStudentAttendanceRecords(this.prisma, userId, studentId, {
       fromDate,
@@ -94,6 +95,7 @@ export class AttendanceRecordsService {
       page,
       limit,
       roles,
+      onlySchool,
     });
   }
   // Narrow allowlist (no spread) — a phantom field can never reach Prisma.
@@ -110,20 +112,15 @@ export class AttendanceRecordsService {
     const leaf = { tenant_id: tenantId, organization_id };
     // INV-AUTHZ-037: approving is a leadership act in the register's own school.
     await assertCanApproveAttendanceRecord(this.prisma, id, leaf, userId, data.status, roles); // prettier-ignore
-    // An approved register is the official record and is never edited. The
-    // status predicate sits in the UPDATE itself and reads the pre-update status,
-    // so the transition INTO approved stays allowed. A moved day re-runs the
+    // The status predicate (overwritableRegisterStatus) sits in the UPDATE and
+    // reads the pre-update status, so entering approved stays allowed. A moved day re-runs the
     // enrolment check (INV-TIME-004) in the same Serializable unit (INV-CONC-001).
     const updated = await runAttendanceSerializableTransaction(
       this.prisma,
       async (tx) => {
         if (data.date !== undefined) await assertRegisterEntriesEnrolledOnDate(tx, id, leaf, new Date(data.date)); // prettier-ignore
         const result = await tx.attendance_records.updateMany({
-          where: {
-            id,
-            ...leaf,
-            status: { not: ATTENDANCE_RECORD_STATUS.APPROVED },
-          },
+          where: { id, ...leaf, status: overwritableRegisterStatus(data.status) }, // prettier-ignore
           data: {
             ...(data.date !== undefined ? { date: new Date(data.date) } : {}),
             ...(data.status !== undefined ? { status: data.status } : {}),
@@ -136,20 +133,10 @@ export class AttendanceRecordsService {
     );
     if (updated.count === 0) {
       throw new ConflictException(
-        'Attendance register is approved or changed concurrently and cannot be changed',
+        'Attendance register is approved, changed concurrently, or committed (a committed register does not return to draft)',
       );
     }
-    const record = await this.prisma.attendance_records.findFirst({
-      where: { id, ...leaf },
-      include: {
-        classes: true,
-        attendance_entries: ATTENDANCE_ENTRIES_INCLUDE,
-      },
-    });
-    if (!record) {
-      throw new ConflictException('Attendance register changed concurrently');
-    }
-    return record;
+    return findUpdatedAttendanceRecord(this.prisma, id, leaf);
   }
   async removeRecord(
     id: string,

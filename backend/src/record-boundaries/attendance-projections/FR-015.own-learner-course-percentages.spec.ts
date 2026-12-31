@@ -6,6 +6,7 @@ import { DomainException } from '../../common/errors/domain.exception';
 import { ErrorCode } from '../../common/errors/error-codes';
 import { RecordBoundariesAttendanceProjectionsService } from './attendance-projections.service';
 import { attendanceWarningsDisplayable } from './attendance-projection-view.helper';
+import { staffedAt } from '../../teacher/teaching-assignee.spec-helper';
 
 /**
  * FR-015 (BP-ATTENDANCE-PROJECTION-001, BP-BLUEPRINT-0535-AC-001,
@@ -28,66 +29,69 @@ const POLICY = '00000000-0000-4000-8000-000000000301';
 const QUERY = { from: '2026-09-01', to: '2026-09-30' };
 
 function db(overrides: Record<string, unknown> = {}) {
-  const prisma: Record<string, any> = {
-    tenants: {
-      findUnique: jest.fn().mockResolvedValue({ timezone: 'Africa/Nairobi' }),
+  const prisma: Record<string, any> = staffedAt(
+    {
+      tenants: {
+        findUnique: jest.fn().mockResolvedValue({ timezone: 'Africa/Nairobi' }),
+      },
+      attendance_policy_versions: {
+        findFirst: jest.fn().mockResolvedValue({ id: POLICY, version_no: 2 }),
+      },
+      students: {
+        findFirst: jest.fn().mockResolvedValue({
+          organization_id: SCHOOL_A,
+          profile_id: LEARNER_USER,
+        }),
+      },
+      student_guardians: { findFirst: jest.fn().mockResolvedValue(null) },
+      classes: {
+        findMany: jest
+          .fn()
+          .mockResolvedValue([{ id: COHORT, name: 'Form 2 East' }]),
+        findFirst: jest.fn().mockResolvedValue(null),
+      },
+      staff: { findFirst: jest.fn().mockResolvedValue(null) },
+      class_sections: { findFirst: jest.fn().mockResolvedValue(null) },
+      class_subjects: { findFirst: jest.fn().mockResolvedValue(null) },
+      student_enrollments: { findMany: jest.fn().mockResolvedValue([]) },
+      attendance_sessions: {
+        findMany: jest.fn().mockResolvedValue([
+          { id: SESSION_1, cohort_id: COHORT },
+          { id: SESSION_2, cohort_id: COHORT },
+        ]),
+      },
+      attendance_session_marks: {
+        findMany: jest.fn().mockResolvedValue([
+          { session_id: SESSION_1, learner_id: LEARNER },
+          { session_id: SESSION_2, learner_id: LEARNER },
+        ]),
+      },
+      attendance_commits: {
+        findMany: jest.fn().mockResolvedValue([
+          {
+            id: COMMIT_1,
+            session_id: SESSION_1,
+            effect_id: 'effect-1',
+            policy_version_id: POLICY,
+          },
+        ]),
+      },
+      attendance_commit_marks: {
+        findMany: jest.fn().mockResolvedValue([
+          {
+            commit_id: COMMIT_1,
+            session_id: SESSION_1,
+            learner_id: LEARNER,
+            status: 'PRESENT',
+          },
+        ]),
+      },
+      attendance_corrections: { findMany: jest.fn().mockResolvedValue([]) },
+      $transaction: jest.fn(),
+      ...overrides,
     },
-    attendance_policy_versions: {
-      findFirst: jest.fn().mockResolvedValue({ id: POLICY, version_no: 2 }),
-    },
-    students: {
-      findFirst: jest.fn().mockResolvedValue({
-        organization_id: SCHOOL_A,
-        profile_id: LEARNER_USER,
-      }),
-    },
-    student_guardians: { findFirst: jest.fn().mockResolvedValue(null) },
-    classes: {
-      findMany: jest
-        .fn()
-        .mockResolvedValue([{ id: COHORT, name: 'Form 2 East' }]),
-      findFirst: jest.fn().mockResolvedValue(null),
-    },
-    staff: { findFirst: jest.fn().mockResolvedValue(null) },
-    class_sections: { findFirst: jest.fn().mockResolvedValue(null) },
-    class_subjects: { findFirst: jest.fn().mockResolvedValue(null) },
-    student_enrollments: { findMany: jest.fn().mockResolvedValue([]) },
-    attendance_sessions: {
-      findMany: jest.fn().mockResolvedValue([
-        { id: SESSION_1, cohort_id: COHORT },
-        { id: SESSION_2, cohort_id: COHORT },
-      ]),
-    },
-    attendance_session_marks: {
-      findMany: jest.fn().mockResolvedValue([
-        { session_id: SESSION_1, learner_id: LEARNER },
-        { session_id: SESSION_2, learner_id: LEARNER },
-      ]),
-    },
-    attendance_commits: {
-      findMany: jest.fn().mockResolvedValue([
-        {
-          id: COMMIT_1,
-          session_id: SESSION_1,
-          effect_id: 'effect-1',
-          policy_version_id: POLICY,
-        },
-      ]),
-    },
-    attendance_commit_marks: {
-      findMany: jest.fn().mockResolvedValue([
-        {
-          commit_id: COMMIT_1,
-          session_id: SESSION_1,
-          learner_id: LEARNER,
-          status: 'PRESENT',
-        },
-      ]),
-    },
-    attendance_corrections: { findMany: jest.fn().mockResolvedValue([]) },
-    $transaction: jest.fn(),
-    ...overrides,
-  };
+    SCHOOL_A,
+  );
   prisma.$transaction.mockImplementation((work: (tx: unknown) => unknown) =>
     Promise.resolve(work(prisma)),
   );

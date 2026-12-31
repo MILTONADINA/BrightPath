@@ -17,7 +17,8 @@ import 'offline_copy.dart';
 /// administrator) and kept on the device — never sent, never dropped.
 ///
 /// Typed replays that already have their own endpoint (file uploads, chat
-/// messages, security round observations, clinic-visit create) keep their path.
+/// messages, security round observations) keep their path. A clinic visit has
+/// none: every clinical operation is online-only (feature 07 FR-009).
 
 /// Legacy catalogue id naming one generic table write, e.g.
 /// `legacy.sync.record.update.attendance`.
@@ -37,10 +38,7 @@ bool _isTypedLegacyPath(SyncOperation op) =>
     isConfiguredCommit(op) || // feature 31: one configured-session aggregate
     op.table == 'file_uploads' ||
     op.table == 'messages' ||
-    op.table == SecurityObservationOperation.table || // FR-012 typed replay
-    (op.table == 'clinic_visits' &&
-        op.type == SyncOperationType.create &&
-        !op.data.containsKey('_base_updated_at'));
+    op.table == SecurityObservationOperation.table; // FR-012 typed replay
 
 /// True when [op] would be sent as a generic table write and the profile
 /// does not enable it. Checked BEFORE any network call (including the create
@@ -77,10 +75,6 @@ Future<void> executeLegacyOperation(
     await replayConfiguredCommit(ApiConfiguredCommitPort(api), op);
     return;
   }
-  if (_isTypedLegacyPath(op)) {
-    await api.post<void>('/clinic-visits', data: op.data);
-    return;
-  }
   ensureLegacyReplayAllowed(op, enabledLegacy);
   switch (op.type) {
     case SyncOperationType.create:
@@ -90,6 +84,6 @@ Future<void> executeLegacyOperation(
       await api.patch<void>('/sync/record/${op.table}/$id', data: op.data);
     case SyncOperationType.delete:
       final id = op.data['id'];
-      await api.delete<void>('/sync/record/${op.table}/$id');
+      await api.delete<void>('/sync/record/${op.table}/$id${op.baseQuery}');
   }
 }

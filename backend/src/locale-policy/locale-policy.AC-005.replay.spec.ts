@@ -22,6 +22,7 @@ import {
   subjectRow,
   VARIANT,
   withSchoolAndVariant,
+  pinToday,
 } from './locale-policy-fixtures.spec-helper';
 import { LocalePolicyLevelStructureService } from './locale-policy-level-structure.service';
 import { LocalePolicyRefusalException } from './locale-policy-request';
@@ -85,6 +86,8 @@ const levelService = (db: MockPrisma) =>
   serviceWith(LocalePolicyLevelStructureService, db);
 const subjectService = (db: MockPrisma) =>
   serviceWith(LocalePolicySubjectService, db);
+
+pinToday();
 
 describe('AC-005 lost-response replay: level structures (BP-ACADEMIC-LEVEL-001)', () => {
   it('[BP-GLOBAL-AC-005 BP-ACADEMIC-LEVEL-001 FR-006] a lost level-structure create response retries under the same intent and replays the first version without a second version row', async () => {

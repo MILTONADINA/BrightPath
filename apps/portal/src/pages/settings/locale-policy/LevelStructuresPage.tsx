@@ -17,15 +17,13 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '@/contexts/AuthContext';
 import {
   createLevelStructure,
-  fetchLevelStructureInForce,
-  fetchLevelStructures,
   fetchLocalePolicyView,
   localePolicyErrorKind,
-  localePolicyResponseLost,
   newLocalePolicyIntentId,
 } from '@/lib/api/locale-policy';
 import { EmptyState, FailureState, LoadingState, OfflineBanner } from './LocalePolicyScreenState';
-import { useOnline } from './LocalePolicyScreenState.helpers';
+import { writeOutcomeUnknown } from './degradedRules';
+import { useLevelReads } from './useLevelReads';
 import { LevelSupersedeAction } from './LocaleTransitionActions';
 
 const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
@@ -53,7 +51,6 @@ function parseLevels(text: string) {
 export default function LevelStructuresPage() {
   const { getCurrentOrganizationId } = useAuth();
   const organizationId = getCurrentOrganizationId();
-  const online = useOnline();
   const queryClient = useQueryClient();
   const [variantId, setVariantId] = useState('');
   const [effectiveFrom, setEffectiveFrom] = useState('');
@@ -65,38 +62,33 @@ export default function LevelStructuresPage() {
   // One intent per open form: a retry after a lost response reuses it.
   const [intentId, setIntentId] = useState(newLocalePolicyIntentId);
 
-  const structures = useQuery({
-    queryKey: ['locale-level-structures', organizationId],
-    enabled: Boolean(organizationId) && online,
-    queryFn: () => fetchLevelStructures(organizationId as string),
-    retry: false,
-  });
+  const reads = useLevelReads(organizationId);
+  const { online, structures, inForce, rows, listCurrent } = reads;
+
   const view = useQuery({
     queryKey: ['locale-policy-view', organizationId],
     enabled: Boolean(organizationId) && online,
     queryFn: () => fetchLocalePolicyView(organizationId as string),
     retry: false,
   });
-  // The version in force today, decided on the school's calendar date (BP-GLOBAL-AC-006).
-  const inForce = useQuery({
-    queryKey: ['locale-level-in-force', organizationId],
-    enabled: Boolean(organizationId) && online,
-    queryFn: () => fetchLevelStructureInForce(organizationId as string),
-    retry: false,
-  });
   const available = (view.data?.variants ?? []).filter((v) => v.availability === 'available');
+
+  const reread = () => {
+    void queryClient.invalidateQueries({ queryKey: ['locale-level-structures', organizationId] });
+    void queryClient.invalidateQueries({ queryKey: ['locale-level-in-force', organizationId] });
+  };
 
   const create = useMutation({
     mutationFn: createLevelStructure,
     onSuccess: (row) => {
       setIntentId(newLocalePolicyIntentId());
       setSavedVersion(row.version_no);
-      void queryClient.invalidateQueries({ queryKey: ['locale-level-structures', organizationId] });
-      void queryClient.invalidateQueries({ queryKey: ['locale-level-in-force', organizationId] });
+      reread();
     },
     onError: (error) => {
-      if (localePolicyResponseLost(error)) {
+      if (writeOutcomeUnknown(error)) {
         setSaveUnconfirmed(true);
+        reread();
         return;
       }
       // A refusal names its own cause; "check the values" is only for an invalid entry.
@@ -112,7 +104,8 @@ export default function LevelStructuresPage() {
     setSaveUnconfirmed(false);
     setSavedVersion(null);
     const levels = parseLevels(levelsText);
-    if (!organizationId || !online) return;
+    // Nothing is written against a list that was not read in this online period.
+    if (!organizationId || !listCurrent) return;
     if (!variantId) return setFormError('Choose the variant your school has adopted.');
     if (!DATE_PATTERN.test(effectiveFrom)) return setFormError('Enter the effective date as YYYY-MM-DD.');
     if (levels.length === 0 || levels.some((l) => !l.code || !l.name)) {
@@ -127,7 +120,6 @@ export default function LevelStructuresPage() {
     }, { onSuccess: () => markSaved(draft) });
   };
 
-  const rows = structures.data?.data ?? [];
   const current = rows.find((s) => s.status === 'current');
   return (
     <Box component="main" aria-labelledby="level-structure-title" sx={{ p: { xs: 2, md: 3 } }}>
@@ -135,6 +127,15 @@ export default function LevelStructuresPage() {
         Level structure
       </Typography>
       <OfflineBanner online={online} />
+      {/* FR-006: outside the form, which goes while the list is unread or once the write shows in it. */}
+      {saveUnconfirmed && (
+        <Alert severity="warning" role="status" sx={{ mb: 2 }}>
+          We could not confirm whether the level structure was saved.{' '}
+          {!listCurrent && 'Reload the list to check. Nothing is saved twice.'}
+          {listCurrent && rows.length > 0 && 'The list shows what is saved now.'}
+          {listCurrent && rows.length === 0 && 'Press Save again with the same entries to check. Nothing is saved twice.'}
+        </Alert>
+      )}
       {savedVersion !== null && (
         <Alert severity="success" role="status" sx={{ mb: 2 }}>
           Level structure saved as version {savedVersion}.
@@ -146,17 +147,41 @@ export default function LevelStructuresPage() {
           configure your school by default.
         </Alert>
       )}
-      {online && inForce.data?.on_date && (
+      {reads.answer && (
         <Typography variant="body2" role="status" sx={{ mb: 2 }}>
-          {inForce.data.version
-            ? `In force on ${inForce.data.on_date} (school date): version ${inForce.data.version.version_no}.`
-            : `No level structure version is in force on ${inForce.data.on_date} (school date).`}
+          {reads.answer.version
+            ? `In force on ${reads.answer.on_date} (school date): version ${reads.answer.version.version_no}.`
+            : `No level structure version is in force on ${reads.answer.on_date} (school date).`}
         </Typography>
       )}
-      {structures.isLoading && <LoadingState label="Loading level structure versions" />}
-      {structures.isError && <FailureState error={structures.error} />}
-      {structures.isSuccess && rows.length === 0 && <EmptyState>No levels yet.</EmptyState>}
-      {online && rows.length > 0 && (
+      {reads.checking && (
+        <Typography variant="body2" role="status" sx={{ mb: 2 }}>
+          Checking which version is in force today…
+        </Typography>
+      )}
+      {/* One alert when both reads fail: the list's own says it. */}
+      {reads.failed && !structures.isError && (
+        <Box sx={{ mb: 2 }}>
+          <FailureState error={inForce.error} />
+          <Button size="small" onClick={() => void inForce.refetch()}>
+            Check in force again
+          </Button>
+        </Box>
+      )}
+      {online && !listCurrent && !structures.isError && organizationId && (
+        <LoadingState label="Loading level structure versions" />
+      )}
+      {structures.isError && (
+        <>
+          <FailureState error={structures.error} />
+          <Button size="small" onClick={() => void structures.refetch()}>
+            Reload the list
+          </Button>
+        </>
+      )}
+      {/* FR-006: empty is stated only by a read that succeeded and is not being asked again. */}
+      {listCurrent && !structures.isFetching && rows.length === 0 && <EmptyState>No levels yet.</EmptyState>}
+      {listCurrent && rows.length > 0 && (
         <Stack component="ol" aria-label="Level structure versions" spacing={2} sx={{ pl: 0, listStyle: 'none' }}>
           {rows.map((s) => (
             <Box component="li" key={s.id} sx={{ border: 1, borderColor: 'divider', borderRadius: 1, p: 2 }}>
@@ -180,7 +205,9 @@ export default function LevelStructuresPage() {
       )}
       {/* Outside the list, which is hidden offline: an open draft must stay on screen. */}
       {current && organizationId && <LevelSupersedeAction key={current.id} row={current}
-        organizationId={organizationId} online={online} variants={available} />}
+        organizationId={organizationId} online={listCurrent} variants={available} onUnknown={reread}
+        // The dialog is keyed by the current row and goes with it: the page keeps the confirmation.
+        onConfirmed={(row) => { setSavedVersion(row.version_no); reread(); }} />}
       {structures.isSuccess && rows.length === 0 && (
         <Box component="form" noValidate onSubmit={submit} aria-labelledby="create-structure-title" sx={{ mt: 3 }}>
           <Typography id="create-structure-title" component="h2" variant="h6" gutterBottom>
@@ -218,13 +245,7 @@ export default function LevelStructuresPage() {
                 {formError}
               </Alert>
             )}
-            {saveUnconfirmed && (
-              <Alert severity="warning" role="status">
-                We could not confirm whether the level structure was saved. Press Save again with the same
-                entries to check. Nothing is saved twice.
-              </Alert>
-            )}
-            <Button type="submit" variant="contained" disabled={!online || create.isPending}>
+            <Button type="submit" variant="contained" disabled={!listCurrent || create.isPending}>
               {create.isPending ? 'Saving…' : 'Save level structure'}
             </Button>
           </Stack>

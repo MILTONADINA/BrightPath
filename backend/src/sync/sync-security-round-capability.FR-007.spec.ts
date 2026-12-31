@@ -422,7 +422,7 @@ describe('FR-007 sync security round replay of an existing id and edits', () => 
     const replay = (id: string) =>
       upsert.upsert(
         'security_rounds',
-        { id, checkpoint: 'Gate A' },
+        { id, checkpoint: 'ORIGINAL' },
         ADMIN_A,
         T,
         ['admin'],
@@ -468,19 +468,24 @@ describe('FR-007 sync security round replay of an existing id and edits', () => 
 
   it('answers the owner’s create-shaped replay of a committed round with the stored round (record path), unchanged', async () => {
     const { db, upsert } = world();
-    await expect(
+    const push = (checkpoint: string) =>
       upsert.upsert(
         'security_rounds',
-        { id: ID.officerRound, checkpoint: 'REPLAYED' },
+        { id: ID.officerRound, checkpoint },
         OFFICER,
         T,
         ['security'],
-      ),
-    ).resolves.toEqual({
+      );
+    await expect(push('ORIGINAL')).resolves.toEqual({
       success: true,
       id: ID.officerRound,
       created: false,
       server_updated_at: CAPTURED.toISOString(),
+    });
+    // Feature 57 FR-032: different content without a base is a conflict.
+    await expect(push('REPLAYED')).rejects.toMatchObject({
+      code: 'SYNC.CONFLICT',
+      details: { server_updated_at: CAPTURED.toISOString() },
     });
     expect(db.security_rounds.rows[0]).toMatchObject({
       checkpoint: 'ORIGINAL',

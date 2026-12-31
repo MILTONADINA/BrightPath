@@ -105,8 +105,8 @@ void main() {
   );
 
   test(
-    'BP-FILE-TRANSFER-001 FR-012 NOT_PROVEN '
-    '(legacy FileUploadProtocol still persists signed capabilities and paths)',
+    'BP-FILE-TRANSFER-001 FR-012: the durable upload checkpoint keeps only '
+    'the reservation reference, offset and owner, never a URL or a token',
     () async {
       final h = _Harness();
       await h.upload();

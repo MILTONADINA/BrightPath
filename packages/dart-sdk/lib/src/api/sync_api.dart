@@ -29,7 +29,7 @@ import 'package:brightpath_api/src/model/sync_operation_result_view.dart';
 import 'package:brightpath_api/src/model/sync_record_controller_sync_record_create_request.dart';
 import 'package:brightpath_api/src/model/sync_repair_advisory_controller_acknowledge201_response.dart';
 import 'package:brightpath_api/src/model/sync_repair_advisory_dto.dart';
-import 'package:brightpath_api/src/model/sync_retained_report_controller_read200_response.dart';
+import 'package:brightpath_api/src/model/sync_retained_report_controller_create201_response.dart';
 import 'package:brightpath_api/src/model/typed_offline_operation_intake_dto.dart';
 import 'package:brightpath_api/src/model/typed_operation_intake_controller_submit200_response.dart';
 
@@ -1390,6 +1390,7 @@ class SyncApi {
   /// * [id]
   /// * [xSyncUserID] - Original durable-queue owner. When supplied, it must match the authenticated JWT subject.
   /// * [xTenantID] - Original durable-queue tenant. When supplied, it must match the authenticated JWT tenant.
+  /// * [baseUpdatedAt] - Server updated_at the delete was authored against (FR-032). Required to delete an existing record.
   /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
   /// * [headers] - Can be used to add additional headers to the request
   /// * [extras] - Can be used to add flags to the request
@@ -1404,6 +1405,7 @@ class SyncApi {
     required String id,
     String? xSyncUserID,
     String? xTenantID,
+    DateTime? baseUpdatedAt,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -1440,9 +1442,16 @@ class SyncApi {
       validateStatus: validateStatus,
     );
 
+    final _queryParameters = <String, dynamic>{
+      if (baseUpdatedAt != null)
+        r'_base_updated_at': encodeQueryParameter(
+            _serializers, baseUpdatedAt, const FullType(DateTime)),
+    };
+
     final _response = await _dio.request<Object>(
       _path,
       options: _options,
+      queryParameters: _queryParameters,
       cancelToken: cancelToken,
       onSendProgress: onSendProgress,
       onReceiveProgress: onReceiveProgress,
@@ -1648,6 +1657,88 @@ class SyncApi {
     );
   }
 
+  /// Create a retained report (not available)
+  ///
+  ///
+  /// Parameters:
+  /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
+  /// * [headers] - Can be used to add additional headers to the request
+  /// * [extras] - Can be used to add flags to the request
+  /// * [validateStatus] - A [ValidateStatus] callback that can be used to determine request success based on the HTTP status of the response
+  /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
+  /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
+  ///
+  /// Returns a [Future] containing a [Response] with a [SyncRetainedReportControllerCreate201Response] as data
+  /// Throws [DioException] if API call or serialization fails
+  Future<Response<SyncRetainedReportControllerCreate201Response>>
+      syncRetainedReportControllerCreate({
+    CancelToken? cancelToken,
+    Map<String, dynamic>? headers,
+    Map<String, dynamic>? extra,
+    ValidateStatus? validateStatus,
+    ProgressCallback? onSendProgress,
+    ProgressCallback? onReceiveProgress,
+  }) async {
+    final _path = r'/api/v1/sync/retained-reports';
+    final _options = Options(
+      method: r'POST',
+      headers: <String, dynamic>{
+        ...?headers,
+      },
+      extra: <String, dynamic>{
+        'secure': <Map<String, String>>[
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
+        ],
+        ...?extra,
+      },
+      validateStatus: validateStatus,
+    );
+
+    final _response = await _dio.request<Object>(
+      _path,
+      options: _options,
+      cancelToken: cancelToken,
+      onSendProgress: onSendProgress,
+      onReceiveProgress: onReceiveProgress,
+    );
+
+    SyncRetainedReportControllerCreate201Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType:
+                  const FullType(SyncRetainedReportControllerCreate201Response),
+            ) as SyncRetainedReportControllerCreate201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<SyncRetainedReportControllerCreate201Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
+  }
+
   /// Read a retained offline report as-of identity; lock and purge at expiry or revocation (FR-005)
   ///
   ///
@@ -1660,9 +1751,9 @@ class SyncApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future] containing a [Response] with a [SyncRetainedReportControllerRead200Response] as data
+  /// Returns a [Future] containing a [Response] with a [SyncRetainedReportControllerCreate201Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<SyncRetainedReportControllerRead200Response>>
+  Future<Response<SyncRetainedReportControllerCreate201Response>>
       syncRetainedReportControllerRead({
     required String reportId,
     CancelToken? cancelToken,
@@ -1702,7 +1793,7 @@ class SyncApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    SyncRetainedReportControllerRead200Response? _responseData;
+    SyncRetainedReportControllerCreate201Response? _responseData;
 
     try {
       final rawResponse = _response.data;
@@ -1711,8 +1802,8 @@ class SyncApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType:
-                  const FullType(SyncRetainedReportControllerRead200Response),
-            ) as SyncRetainedReportControllerRead200Response;
+                  const FullType(SyncRetainedReportControllerCreate201Response),
+            ) as SyncRetainedReportControllerCreate201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -1723,7 +1814,7 @@ class SyncApi {
       );
     }
 
-    return Response<SyncRetainedReportControllerRead200Response>(
+    return Response<SyncRetainedReportControllerCreate201Response>(
       data: _responseData,
       headers: _response.headers,
       isRedirect: _response.isRedirect,

@@ -30,6 +30,7 @@ import { StudentsImportRowController } from './students-import-row.controller';
 import { StudentSeatReservation } from './student-seat-reservation.helper';
 import { TenancyLifecycleModule } from '../tenancy-lifecycle/tenancy-lifecycle.module';
 import { CounselingAuthorityModule } from '../counseling/counseling-authority.module';
+import { LearnerRecordsModule } from './learner-records/learner-records.module';
 
 @Module({
   // FR-002: the canonical student sink holds seats through
@@ -42,6 +43,8 @@ import { CounselingAuthorityModule } from '../counseling/counseling-authority.mo
     EntitlementsModule,
     TenancyLifecycleModule,
     CounselingAuthorityModule,
+    // Feature 03 FR-014: binds the governed reader into the record lists.
+    LearnerRecordsModule,
   ],
   providers: [
     StudentsService,

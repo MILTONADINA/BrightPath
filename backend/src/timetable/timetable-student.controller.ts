@@ -19,6 +19,7 @@ import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles } from '../auth/roles.decorator';
 import { ParentChildGuard } from '../common/guards/parent-child.guard';
+import { AdmitsGuardian, onlySchool } from '../auth/role-grants/guardian-route';
 import { TIMETABLE_STUDENT_READ_ROLES } from './timetable-policy.roles';
 
 /**
@@ -34,6 +35,7 @@ export class TimetableStudentController {
   constructor(private readonly service: TimetableStudentService) {}
 
   @Get('student/:studentId')
+  @AdmitsGuardian()
   @Roles(...TIMETABLE_STUDENT_READ_ROLES)
   @UseGuards(ParentChildGuard)
   @ApiOperation({
@@ -49,6 +51,11 @@ export class TimetableStudentController {
     @Param('studentId', ParseUUIDPipe) studentId: string,
     @Req() req: AuthenticatedRequest,
   ) {
-    return this.service.getStudentSchedule(req.user.sub, studentId);
+    const school = onlySchool(req);
+    return this.service.getStudentSchedule(
+      req.user.sub,
+      studentId,
+      ...(school ? [school] : []),
+    );
   }
 }

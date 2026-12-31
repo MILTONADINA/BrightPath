@@ -19,6 +19,7 @@ part 'finance_adjustments_settlement_response_dto.g.dart';
 /// * [reference]
 /// * [studentId]
 /// * [payerRef]
+/// * [payerText]
 /// * [capturedOn]
 /// * [money]
 /// * [proposedObligationId]
@@ -48,7 +49,10 @@ abstract class FinanceAdjustmentsSettlementResponseDto
   String get studentId;
 
   @BuiltValueField(wireName: r'payer_ref')
-  String get payerRef;
+  String? get payerRef;
+
+  @BuiltValueField(wireName: r'payer_text')
+  String? get payerText;
 
   @BuiltValueField(wireName: r'captured_on')
   String get capturedOn;
@@ -129,10 +133,19 @@ class _$FinanceAdjustmentsSettlementResponseDtoSerializer
       specifiedType: const FullType(String),
     );
     yield r'payer_ref';
-    yield serializers.serialize(
-      object.payerRef,
-      specifiedType: const FullType(String),
-    );
+    yield object.payerRef == null
+        ? null
+        : serializers.serialize(
+            object.payerRef,
+            specifiedType: const FullType.nullable(String),
+          );
+    yield r'payer_text';
+    yield object.payerText == null
+        ? null
+        : serializers.serialize(
+            object.payerText,
+            specifiedType: const FullType.nullable(String),
+          );
     yield r'captured_on';
     yield serializers.serialize(
       object.capturedOn,
@@ -234,9 +247,18 @@ class _$FinanceAdjustmentsSettlementResponseDtoSerializer
         case r'payer_ref':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(String),
-          ) as String;
+            specifiedType: const FullType.nullable(String),
+          ) as String?;
+          if (valueDes == null) continue;
           result.payerRef = valueDes;
+          break;
+        case r'payer_text':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(String),
+          ) as String?;
+          if (valueDes == null) continue;
+          result.payerText = valueDes;
           break;
         case r'captured_on':
           final valueDes = serializers.deserialize(

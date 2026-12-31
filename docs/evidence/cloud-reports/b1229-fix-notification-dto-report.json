@@ -1,0 +1,61 @@
+{
+  "verdict": "DONE",
+  "verdict_scope": "The one MEDIUM finding (no HIGH) of the verdict on ae487831b4 is repaired as the verdict prescribes. The six-point bar does not fully hold for this route (see six_points and owner_questions). The verdict's LOW finding is join work and is still open, so gates [56] and [93] are expected red until the join.",
+  "branch": "feature/cloud-notification-dto-20261222",
+  "started_from": "ae487831b4ace11761c9830043796b4a47a1b68f",
+  "dev_merged": "6044e217d4eb76016595f7750566c0e2f5d57c4d",
+  "spec_map": [
+    {
+      "criterion": "Finding 1 (medium): the real role guard decides the route",
+      "clause": "Rules 'THE ADMITTING CASE' and 'THE BAR' point 2; feature 53 US-53.2 spec row (no INV clause id used or written)",
+      "spec_row": "features/feature-53-api-dto-errors.md, Edge Cases",
+      "test": "backend/src/communication/communication-notification-list.http.spec.ts: 'refuses a caller with no role row, before any notification is read'; the four existing cases are the admitting side, now over a stored teacher row",
+      "red": "expected 403 \"Forbidden\", got 200 \"OK\" (guard stubs still in place; Tests: 1 failed, 4 passed, 5 total)",
+      "green": "Tests: 5 passed, 5 total (rerun after the dev merge)",
+      "code": "Test only. RolesGuard and CommSendPermissionGuard overrides removed; only SupabaseGuard is stubbed, for the session. No product file changed."
+    }
+  ],
+  "six_points": {
+    "1_real_route": "Holds",
+    "2_stored_holder_real_wiring": "Holds for a stored role row. A grant-only holder is not admitted, as on the base.",
+    "3_capability_ids": "Not applicable: no screen asks for one",
+    "4_designed_record_chain": "Not shown: the route admits by role labels, which per the rules product routes write only for a self-signed-up founder",
+    "5_way_in": "Not applicable: no new screen (no screen reads this route)",
+    "6_record_producible": "Not assessed: read-shape change only"
+  },
+  "owner_questions": [
+    "The rules' ADMITTING CASE forbids seeding a user_roles row for the admitted holder, while the verdict asked for a stored role row. GET /communication/notifications is gated by @Roles and RolesGuard refuses a caller with no user_roles row (backend/src/auth/roles.guard.ts: 'No roles assigned to this user'), so a grant-only admitting case needs an authorization change outside this repair. Default taken: keep the role row and change no authorization (admits nobody new)."
+  ],
+  "design_choices": [
+    "CommSendPermissionGuard is real and is built with the controller, so the spec provides its COMM_CAPABILITY_GRANTS port as an inert {}. The guard decorates POST broadcasts only and never runs on this GET."
+  ],
+  "changed_assertions": [],
+  "commits": [
+    "791a983f61 test(communication): run the real role guard on the notification list route",
+    "260cac58b0 merge of origin/dev (no conflict)",
+    "plus the commit that adds this report"
+  ],
+  "checks": {
+    "communication-notification-list.http.spec.ts": "Tests: 5 passed, 5 total",
+    "communication.controller.spec.ts": "Tests: 41 passed, 41 total",
+    "portal tests/lib/api/communication.test.ts": "Tests  79 passed (79)",
+    "backend tsc --noEmit": "exit 0",
+    "portal typecheck": "portal typecheck: 0 errors (baseline 0, syntax-class 0); identities PASS",
+    "gate [36]": "selftest PASS: 45 shapes; checker: PASS: 673 Flutter test files — 0 orphans (last line of the output)",
+    "gate [43]": "selftest PASS: 29 cases; checker: PASS",
+    "gate [44]": "behavioural proofs: PASS; cross-surface source proofs: PASS",
+    "unbounded-queries": "PASS: 8440 backend files, 1743 findMany calls, zero unbounded",
+    "god-files": "PASS: 8314 source files scanned with four per-tree floors",
+    "prettier and eslint on the edited spec": "clean"
+  },
+  "owner_must_add": [
+    "Join (LOW finding): delete the 'GET /api/v1/communication/notifications 200' line from scripts/.openapi-response-schema-baseline.json (gate [56]).",
+    "Join (LOW finding): regenerate scripts/wire-contract-inventory.json on the merged tree with node scripts/check-wire-contract-roundtrip.mjs --write (gate [93]).",
+    "Join (LOW finding): regenerate packages/dart-sdk with bash packages/dart-sdk/tool/regenerate_contract_apis.sh --write, then check bash scripts/mobile-dart-sdk.sh --check."
+  ],
+  "not_done": [
+    "backend/openapi.json was text-merged with dev without conflict; its freshness was not re-run on the merged tree.",
+    "Gates [56], [93] and Dart SDK freshness were not run.",
+    "No pull request opened, per the brief."
+  ]
+}

@@ -10,6 +10,8 @@ import {
 import type { LocalePolicyLevelStructureDto } from './dto/locale-policy-level-structure.dto';
 import { toPage } from './dto/locale-policy-common.dto';
 import { localePolicyNotFound, throwIfRefused } from './locale-policy-request';
+import { variantWithheld } from './locale-policy-variant-lifecycle.helper';
+import { isWithheldVariant } from './provisional-schema-variants';
 
 type Tx = Prisma.TransactionClient;
 
@@ -70,22 +72,30 @@ export async function schoolInstitutionType(
 
 /** FR-009: the variant must be explicitly admitted for this institution type. */
 export async function admittedVariant(
-  tx: Pick<Tx, 'institution_schema_variants'>,
+  tx: Pick<
+    Tx,
+    'institution_schema_variants' | 'institution_schema_variant_publications'
+  >,
   variantId: string,
   institutionType: string,
 ): Promise<SchemaVariant> {
-  const row = await tx.institution_schema_variants.findUnique({
-    where: { id: variantId },
-  });
-  const variant: SchemaVariant | null = row
-    ? {
-        id: row.id,
-        kind: row.kind as VariantKind,
-        institution_types: row.institution_types,
-        admitted_by_decision: row.admitted_by_decision,
-        status: row.status === 'admitted' ? 'admitted' : 'unavailable',
-      }
-    : null;
+  // LC-004: only the version in force at the transaction time may be selected.
+  const row = (await variantWithheld(tx, variantId, new Date()))
+    ? null
+    : await tx.institution_schema_variants.findUnique({
+        where: { id: variantId },
+      });
+  // VR-1: a withheld provisional variant is refused as if it were not there.
+  const variant: SchemaVariant | null =
+    row && !isWithheldVariant(row)
+      ? {
+          id: row.id,
+          kind: row.kind as VariantKind,
+          institution_types: row.institution_types,
+          admitted_by_decision: row.admitted_by_decision,
+          status: row.status === 'admitted' ? 'admitted' : 'unavailable',
+        }
+      : null;
   return throwIfRefused(admitVariantForInstitution(variant, institutionType));
 }
 
@@ -125,10 +135,10 @@ export async function insertStructureVersion(
       effective_from: new Date(`${data.effectiveFrom}T00:00:00.000Z`),
       prior_version_id: data.priorVersionId,
       created_by: data.actorId,
+      // tenant_id, organization_id and structure_id come from the composite
+      // relation to this row; Prisma refuses them in the nested input.
       academic_levels: {
         create: data.levels.map((l) => ({
-          tenant_id: data.tenantId,
-          organization_id: data.organizationId,
           code: l.code,
           name: l.name.normalize('NFC'),
           ordinal: l.ordinal,
@@ -147,6 +157,7 @@ export async function listStructures(
   limit: number,
   after?: string,
 ): Promise<{
+  pagination: 'LIVE_KEYSET';
   data: LocalePolicyLevelStructureDto[];
   meta: { nextCursor: string | null; complete: boolean };
 }> {
@@ -161,7 +172,11 @@ export async function listStructures(
     include: STRUCTURE_INCLUDE,
   });
   const page = toPage(rows, Math.min(limit, 100));
-  return { data: page.data.map(toStructureDto), meta: page.meta };
+  return {
+    pagination: 'LIVE_KEYSET',
+    data: page.data.map(toStructureDto),
+    meta: page.meta,
+  };
 }
 
 export async function getStructure(

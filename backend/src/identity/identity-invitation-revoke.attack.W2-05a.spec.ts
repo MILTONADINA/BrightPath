@@ -113,6 +113,8 @@ function fixture(
     access_grant_revocations: { findMany: jest.fn().mockResolvedValue([]) },
     platform_grant_revocations: { findMany: jest.fn().mockResolvedValue([]) },
     profiles: {
+      // The caller is a school account (INV-AUTHZ-355: it has a tenant).
+      findUnique: jest.fn().mockResolvedValue({ tenant_id: ctx.tenantId }),
       findMany: jest
         .fn()
         .mockResolvedValue([
@@ -199,29 +201,18 @@ describe('W2-05a invitation revocation ceiling and opacity', () => {
     expect(f.denialAudit).not.toHaveBeenCalled();
   });
 
-  it('W2-05a: a live platform grant can revoke an administrator-ceiling invitation', async () => {
+  it('W2-05a: a school account holding a platform grant cannot revoke an administrator-ceiling invitation (INV-AUTHZ-355)', async () => {
     const f = fixture(
       'ceiling:school_administrator',
       'school-a',
       'platform_operator',
     );
-    await expect(f.svc.revoke(ctx, f.row.id, body)).resolves.toMatchObject({
-      state: 'revoked',
-      version: 2,
+    await expect(f.svc.revoke(ctx, f.row.id, body)).rejects.toMatchObject({
+      status: 403,
     });
-    expect(f.row).toMatchObject({
-      state: 'revoked',
-      version: 2,
-      revoke_intent_id: body.intent_id,
-    });
-    expect(f.ceilingCheck).toHaveBeenCalledWith({
-      tenantId: ctx.tenantId,
-      inviterId: ctx.actorUserId,
-      organizationId: 'school-a',
-      capabilityCeilingRef: 'ceiling:school_administrator',
-    });
-    expect(f.audit).toHaveBeenCalledTimes(1);
-    expect(f.denialAudit).not.toHaveBeenCalled();
+    expect(f.row).toMatchObject({ state: 'pending', version: 1 });
+    expect(f.updateMany).not.toHaveBeenCalled();
+    expect(f.audit).not.toHaveBeenCalled();
   });
 
   it('W2-05a: absent or unconfigured policy fails closed with the uniform module refusal', async () => {

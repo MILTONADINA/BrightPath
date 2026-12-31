@@ -1,3 +1,7 @@
+import {
+  correctedMarkShifts,
+  effectiveCount,
+} from '../attendance/attendance-effective-mark.helper';
 import { PrismaService } from '../prisma/prisma.service';
 import {
   analyticsInvoiceCurrencyScope,
@@ -34,12 +38,13 @@ export async function gatherInsightsTenantData(
   // capped findMany page would be an unordered, biased sample.
   const [
     studentCount,
-    totalPresent,
-    totalAbsent,
+    storedPresent,
+    storedAbsent,
     gradeStats,
     failingStudents,
     invoiceStats,
     overdueCount,
+    shifts,
   ] = await Promise.all([
     prisma.students.count({
       where: {
@@ -69,15 +74,18 @@ export async function gatherInsightsTenantData(
     prisma.invoices.count({
       where: { ...invoiceWhere, status: 'overdue' },
     }),
+    correctedMarkShifts(prisma, tenantId, attendanceWindow),
   ]);
+  const totalPresent = effectiveCount(storedPresent, shifts, 'present');
+  const totalAbsent = effectiveCount(storedAbsent, shifts, 'absent');
 
   const attendanceRate =
     totalPresent + totalAbsent > 0
       ? Math.round((totalPresent / (totalPresent + totalAbsent)) * 100)
-      : 0;
+      : null; // FR-019: no records is unmeasured, never 0%.
   const gradeCount = gradeStats._count._all;
   const avgScore =
-    gradeCount > 0 ? Math.round(Number(gradeStats._avg.percentage || 0)) : 0;
+    gradeCount > 0 ? Math.round(Number(gradeStats._avg.percentage || 0)) : null;
   const totalInvoiced = analyticsMoneyDecimal(invoiceStats._sum.total_amount);
   const totalCollected = analyticsMoneyDecimal(invoiceStats._sum.amount_paid);
 
@@ -89,7 +97,9 @@ export async function gatherInsightsTenantData(
     totalAbsent,
     avgScore,
     gradeCount,
-    collectionRate: exactCollectionRate(totalCollected, totalInvoiced),
+    collectionRate: totalInvoiced.greaterThan(0)
+      ? exactCollectionRate(totalCollected, totalInvoiced)
+      : null,
     totalInvoiced: totalInvoiced.toFixed(2),
     totalCollected: totalCollected.toFixed(2),
     outstanding: totalInvoiced.minus(totalCollected).toFixed(2),

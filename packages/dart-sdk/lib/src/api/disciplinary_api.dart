@@ -10,6 +10,7 @@ import 'package:dio/dio.dart';
 
 import 'package:brightpath_api/src/api_util.dart';
 import 'package:brightpath_api/src/model/append_custody_dto.dart';
+import 'package:brightpath_api/src/model/appoint_conduct_authority_dto.dart';
 import 'package:brightpath_api/src/model/assign_investigator_dto.dart';
 import 'package:brightpath_api/src/model/complete_action_dto.dart';
 import 'package:brightpath_api/src/model/complete_sanction_dto.dart';
@@ -18,6 +19,8 @@ import 'package:brightpath_api/src/model/conduct_appeal_controller_appeal_projec
 import 'package:brightpath_api/src/model/conduct_appeal_controller_create_policy201_response.dart';
 import 'package:brightpath_api/src/model/conduct_appeal_controller_decide_appeal201_response.dart';
 import 'package:brightpath_api/src/model/conduct_appeal_controller_file_appeal201_response.dart';
+import 'package:brightpath_api/src/model/conduct_authority_ceremony_dto.dart';
+import 'package:brightpath_api/src/model/conduct_authority_controller_issue_purpose201_response.dart';
 import 'package:brightpath_api/src/model/conduct_case_fact_controller_list_facts200_response.dart';
 import 'package:brightpath_api/src/model/conduct_case_fact_controller_record_fact201_response.dart';
 import 'package:brightpath_api/src/model/conduct_case_list_controller_list_cases200_response.dart';
@@ -42,6 +45,7 @@ import 'package:brightpath_api/src/model/conduct_restoration_controller_record_r
 import 'package:brightpath_api/src/model/conduct_restoration_controller_restoration_status200_response.dart';
 import 'package:brightpath_api/src/model/conduct_retention_controller_learner_status200_response.dart';
 import 'package:brightpath_api/src/model/conduct_retention_controller_place_hold201_response.dart';
+import 'package:brightpath_api/src/model/conduct_safety_assignment_read_controller_list200_response.dart';
 import 'package:brightpath_api/src/model/conduct_witness_statement_controller_list_witness_statements200_response.dart';
 import 'package:brightpath_api/src/model/create_action_dto.dart';
 import 'package:brightpath_api/src/model/create_case_fact_dto.dart';
@@ -55,12 +59,14 @@ import 'package:brightpath_api/src/model/create_protective_measure_dto.dart';
 import 'package:brightpath_api/src/model/create_sanction_dto.dart';
 import 'package:brightpath_api/src/model/decide_appeal_dto.dart';
 import 'package:brightpath_api/src/model/execute_retention_plan_dto.dart';
+import 'package:brightpath_api/src/model/issue_conduct_purpose_dto.dart';
 import 'package:brightpath_api/src/model/place_legal_hold_dto.dart';
 import 'package:brightpath_api/src/model/record_allegation_decision_dto.dart';
 import 'package:brightpath_api/src/model/record_conflict_check_dto.dart';
 import 'package:brightpath_api/src/model/record_hearing_outcome_dto.dart';
 import 'package:brightpath_api/src/model/record_restoration_dto.dart';
 import 'package:brightpath_api/src/model/register_evidence_dto.dart';
+import 'package:brightpath_api/src/model/renew_conduct_purpose_dto.dart';
 import 'package:brightpath_api/src/model/update_action_dto.dart';
 import 'package:brightpath_api/src/model/update_counseling_session_dto.dart';
 import 'package:brightpath_api/src/model/update_hearing_dto.dart';
@@ -668,6 +674,331 @@ class DisciplinaryApi {
     }
 
     return Response<ConductAppealControllerFileAppeal201Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
+  }
+
+  /// Issue an immutable purpose grant under the school-named issuer mandate
+  ///
+  ///
+  /// Parameters:
+  /// * [issueConductPurposeDto]
+  /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
+  /// * [headers] - Can be used to add additional headers to the request
+  /// * [extras] - Can be used to add flags to the request
+  /// * [validateStatus] - A [ValidateStatus] callback that can be used to determine request success based on the HTTP status of the response
+  /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
+  /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
+  ///
+  /// Returns a [Future] containing a [Response] with a [ConductAuthorityControllerIssuePurpose201Response] as data
+  /// Throws [DioException] if API call or serialization fails
+  Future<Response<ConductAuthorityControllerIssuePurpose201Response>>
+      conductAuthorityControllerIssuePurpose({
+    required IssueConductPurposeDto issueConductPurposeDto,
+    CancelToken? cancelToken,
+    Map<String, dynamic>? headers,
+    Map<String, dynamic>? extra,
+    ValidateStatus? validateStatus,
+    ProgressCallback? onSendProgress,
+    ProgressCallback? onReceiveProgress,
+  }) async {
+    final _path = r'/api/v1/disciplinary/conduct/purpose-grants';
+    final _options = Options(
+      method: r'POST',
+      headers: <String, dynamic>{
+        ...?headers,
+      },
+      extra: <String, dynamic>{
+        'secure': <Map<String, String>>[
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
+        ],
+        ...?extra,
+      },
+      contentType: 'application/json',
+      validateStatus: validateStatus,
+    );
+
+    dynamic _bodyData;
+
+    try {
+      const _type = FullType(IssueConductPurposeDto);
+      _bodyData =
+          _serializers.serialize(issueConductPurposeDto, specifiedType: _type);
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    final _response = await _dio.request<Object>(
+      _path,
+      data: _bodyData,
+      options: _options,
+      cancelToken: cancelToken,
+      onSendProgress: onSendProgress,
+      onReceiveProgress: onReceiveProgress,
+    );
+
+    ConductAuthorityControllerIssuePurpose201Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                  ConductAuthorityControllerIssuePurpose201Response),
+            ) as ConductAuthorityControllerIssuePurpose201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<ConductAuthorityControllerIssuePurpose201Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
+  }
+
+  /// Renew by creating a new independently authorized purpose grant
+  ///
+  ///
+  /// Parameters:
+  /// * [id]
+  /// * [renewConductPurposeDto]
+  /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
+  /// * [headers] - Can be used to add additional headers to the request
+  /// * [extras] - Can be used to add flags to the request
+  /// * [validateStatus] - A [ValidateStatus] callback that can be used to determine request success based on the HTTP status of the response
+  /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
+  /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
+  ///
+  /// Returns a [Future] containing a [Response] with a [ConductAuthorityControllerIssuePurpose201Response] as data
+  /// Throws [DioException] if API call or serialization fails
+  Future<Response<ConductAuthorityControllerIssuePurpose201Response>>
+      conductAuthorityControllerRenewPurpose({
+    required String id,
+    required RenewConductPurposeDto renewConductPurposeDto,
+    CancelToken? cancelToken,
+    Map<String, dynamic>? headers,
+    Map<String, dynamic>? extra,
+    ValidateStatus? validateStatus,
+    ProgressCallback? onSendProgress,
+    ProgressCallback? onReceiveProgress,
+  }) async {
+    final _path = r'/api/v1/disciplinary/conduct/purpose-grants/{id}/renewals'
+        .replaceAll(
+            '{' r'id' '}',
+            encodeQueryParameter(_serializers, id, const FullType(String))
+                .toString());
+    final _options = Options(
+      method: r'POST',
+      headers: <String, dynamic>{
+        ...?headers,
+      },
+      extra: <String, dynamic>{
+        'secure': <Map<String, String>>[
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
+        ],
+        ...?extra,
+      },
+      contentType: 'application/json',
+      validateStatus: validateStatus,
+    );
+
+    dynamic _bodyData;
+
+    try {
+      const _type = FullType(RenewConductPurposeDto);
+      _bodyData =
+          _serializers.serialize(renewConductPurposeDto, specifiedType: _type);
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    final _response = await _dio.request<Object>(
+      _path,
+      data: _bodyData,
+      options: _options,
+      cancelToken: cancelToken,
+      onSendProgress: onSendProgress,
+      onReceiveProgress: onReceiveProgress,
+    );
+
+    ConductAuthorityControllerIssuePurpose201Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                  ConductAuthorityControllerIssuePurpose201Response),
+            ) as ConductAuthorityControllerIssuePurpose201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<ConductAuthorityControllerIssuePurpose201Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
+  }
+
+  /// Append an immediate withdrawal of exactly one purpose grant
+  ///
+  ///
+  /// Parameters:
+  /// * [id]
+  /// * [conductAuthorityCeremonyDto]
+  /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
+  /// * [headers] - Can be used to add additional headers to the request
+  /// * [extras] - Can be used to add flags to the request
+  /// * [validateStatus] - A [ValidateStatus] callback that can be used to determine request success based on the HTTP status of the response
+  /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
+  /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
+  ///
+  /// Returns a [Future] containing a [Response] with a [ConductAuthorityControllerIssuePurpose201Response] as data
+  /// Throws [DioException] if API call or serialization fails
+  Future<Response<ConductAuthorityControllerIssuePurpose201Response>>
+      conductAuthorityControllerWithdrawPurpose({
+    required String id,
+    required ConductAuthorityCeremonyDto conductAuthorityCeremonyDto,
+    CancelToken? cancelToken,
+    Map<String, dynamic>? headers,
+    Map<String, dynamic>? extra,
+    ValidateStatus? validateStatus,
+    ProgressCallback? onSendProgress,
+    ProgressCallback? onReceiveProgress,
+  }) async {
+    final _path =
+        r'/api/v1/disciplinary/conduct/purpose-grants/{id}/withdrawals'
+            .replaceAll(
+                '{' r'id' '}',
+                encodeQueryParameter(_serializers, id, const FullType(String))
+                    .toString());
+    final _options = Options(
+      method: r'POST',
+      headers: <String, dynamic>{
+        ...?headers,
+      },
+      extra: <String, dynamic>{
+        'secure': <Map<String, String>>[
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
+        ],
+        ...?extra,
+      },
+      contentType: 'application/json',
+      validateStatus: validateStatus,
+    );
+
+    dynamic _bodyData;
+
+    try {
+      const _type = FullType(ConductAuthorityCeremonyDto);
+      _bodyData = _serializers.serialize(conductAuthorityCeremonyDto,
+          specifiedType: _type);
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    final _response = await _dio.request<Object>(
+      _path,
+      data: _bodyData,
+      options: _options,
+      cancelToken: cancelToken,
+      onSendProgress: onSendProgress,
+      onReceiveProgress: onReceiveProgress,
+    );
+
+    ConductAuthorityControllerIssuePurpose201Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                  ConductAuthorityControllerIssuePurpose201Response),
+            ) as ConductAuthorityControllerIssuePurpose201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<ConductAuthorityControllerIssuePurpose201Response>(
       data: _responseData,
       headers: _response.headers,
       isRedirect: _response.isRedirect,
@@ -3085,6 +3416,436 @@ class DisciplinaryApi {
     }
 
     return Response<ConductRetentionControllerPlaceHold201Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
+  }
+
+  /// Appoint a safety authority or separately authorized retention operator
+  ///
+  ///
+  /// Parameters:
+  /// * [appointConductAuthorityDto]
+  /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
+  /// * [headers] - Can be used to add additional headers to the request
+  /// * [extras] - Can be used to add flags to the request
+  /// * [validateStatus] - A [ValidateStatus] callback that can be used to determine request success based on the HTTP status of the response
+  /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
+  /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
+  ///
+  /// Returns a [Future] containing a [Response] with a [ConductAuthorityControllerIssuePurpose201Response] as data
+  /// Throws [DioException] if API call or serialization fails
+  Future<Response<ConductAuthorityControllerIssuePurpose201Response>>
+      conductSafetyAssignmentControllerAppoint({
+    required AppointConductAuthorityDto appointConductAuthorityDto,
+    CancelToken? cancelToken,
+    Map<String, dynamic>? headers,
+    Map<String, dynamic>? extra,
+    ValidateStatus? validateStatus,
+    ProgressCallback? onSendProgress,
+    ProgressCallback? onReceiveProgress,
+  }) async {
+    final _path = r'/api/v1/disciplinary/conduct/safety-assignments';
+    final _options = Options(
+      method: r'POST',
+      headers: <String, dynamic>{
+        ...?headers,
+      },
+      extra: <String, dynamic>{
+        'secure': <Map<String, String>>[
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
+        ],
+        ...?extra,
+      },
+      contentType: 'application/json',
+      validateStatus: validateStatus,
+    );
+
+    dynamic _bodyData;
+
+    try {
+      const _type = FullType(AppointConductAuthorityDto);
+      _bodyData = _serializers.serialize(appointConductAuthorityDto,
+          specifiedType: _type);
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    final _response = await _dio.request<Object>(
+      _path,
+      data: _bodyData,
+      options: _options,
+      cancelToken: cancelToken,
+      onSendProgress: onSendProgress,
+      onReceiveProgress: onReceiveProgress,
+    );
+
+    ConductAuthorityControllerIssuePurpose201Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                  ConductAuthorityControllerIssuePurpose201Response),
+            ) as ConductAuthorityControllerIssuePurpose201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<ConductAuthorityControllerIssuePurpose201Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
+  }
+
+  /// Reinstate under fresh appointing authority, never self-reinstatement
+  ///
+  ///
+  /// Parameters:
+  /// * [id]
+  /// * [conductAuthorityCeremonyDto]
+  /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
+  /// * [headers] - Can be used to add additional headers to the request
+  /// * [extras] - Can be used to add flags to the request
+  /// * [validateStatus] - A [ValidateStatus] callback that can be used to determine request success based on the HTTP status of the response
+  /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
+  /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
+  ///
+  /// Returns a [Future] containing a [Response] with a [ConductAuthorityControllerIssuePurpose201Response] as data
+  /// Throws [DioException] if API call or serialization fails
+  Future<Response<ConductAuthorityControllerIssuePurpose201Response>>
+      conductSafetyAssignmentControllerReinstate({
+    required String id,
+    required ConductAuthorityCeremonyDto conductAuthorityCeremonyDto,
+    CancelToken? cancelToken,
+    Map<String, dynamic>? headers,
+    Map<String, dynamic>? extra,
+    ValidateStatus? validateStatus,
+    ProgressCallback? onSendProgress,
+    ProgressCallback? onReceiveProgress,
+  }) async {
+    final _path =
+        r'/api/v1/disciplinary/conduct/safety-assignments/{id}/reinstatements'
+            .replaceAll(
+                '{' r'id' '}',
+                encodeQueryParameter(_serializers, id, const FullType(String))
+                    .toString());
+    final _options = Options(
+      method: r'POST',
+      headers: <String, dynamic>{
+        ...?headers,
+      },
+      extra: <String, dynamic>{
+        'secure': <Map<String, String>>[
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
+        ],
+        ...?extra,
+      },
+      contentType: 'application/json',
+      validateStatus: validateStatus,
+    );
+
+    dynamic _bodyData;
+
+    try {
+      const _type = FullType(ConductAuthorityCeremonyDto);
+      _bodyData = _serializers.serialize(conductAuthorityCeremonyDto,
+          specifiedType: _type);
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    final _response = await _dio.request<Object>(
+      _path,
+      data: _bodyData,
+      options: _options,
+      cancelToken: cancelToken,
+      onSendProgress: onSendProgress,
+      onReceiveProgress: onReceiveProgress,
+    );
+
+    ConductAuthorityControllerIssuePurpose201Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                  ConductAuthorityControllerIssuePurpose201Response),
+            ) as ConductAuthorityControllerIssuePurpose201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<ConductAuthorityControllerIssuePurpose201Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
+  }
+
+  /// Revoke an assignment with a versioned audited transition
+  ///
+  ///
+  /// Parameters:
+  /// * [id]
+  /// * [conductAuthorityCeremonyDto]
+  /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
+  /// * [headers] - Can be used to add additional headers to the request
+  /// * [extras] - Can be used to add flags to the request
+  /// * [validateStatus] - A [ValidateStatus] callback that can be used to determine request success based on the HTTP status of the response
+  /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
+  /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
+  ///
+  /// Returns a [Future] containing a [Response] with a [ConductAuthorityControllerIssuePurpose201Response] as data
+  /// Throws [DioException] if API call or serialization fails
+  Future<Response<ConductAuthorityControllerIssuePurpose201Response>>
+      conductSafetyAssignmentControllerRevoke({
+    required String id,
+    required ConductAuthorityCeremonyDto conductAuthorityCeremonyDto,
+    CancelToken? cancelToken,
+    Map<String, dynamic>? headers,
+    Map<String, dynamic>? extra,
+    ValidateStatus? validateStatus,
+    ProgressCallback? onSendProgress,
+    ProgressCallback? onReceiveProgress,
+  }) async {
+    final _path =
+        r'/api/v1/disciplinary/conduct/safety-assignments/{id}/revocations'
+            .replaceAll(
+                '{' r'id' '}',
+                encodeQueryParameter(_serializers, id, const FullType(String))
+                    .toString());
+    final _options = Options(
+      method: r'POST',
+      headers: <String, dynamic>{
+        ...?headers,
+      },
+      extra: <String, dynamic>{
+        'secure': <Map<String, String>>[
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
+        ],
+        ...?extra,
+      },
+      contentType: 'application/json',
+      validateStatus: validateStatus,
+    );
+
+    dynamic _bodyData;
+
+    try {
+      const _type = FullType(ConductAuthorityCeremonyDto);
+      _bodyData = _serializers.serialize(conductAuthorityCeremonyDto,
+          specifiedType: _type);
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    final _response = await _dio.request<Object>(
+      _path,
+      data: _bodyData,
+      options: _options,
+      cancelToken: cancelToken,
+      onSendProgress: onSendProgress,
+      onReceiveProgress: onReceiveProgress,
+    );
+
+    ConductAuthorityControllerIssuePurpose201Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                  ConductAuthorityControllerIssuePurpose201Response),
+            ) as ConductAuthorityControllerIssuePurpose201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<ConductAuthorityControllerIssuePurpose201Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
+  }
+
+  /// List safety and retention assignments of a school
+  ///
+  ///
+  /// Parameters:
+  /// * [organizationId]
+  /// * [limit]
+  /// * [after] - nextCursor of the previous page
+  /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
+  /// * [headers] - Can be used to add additional headers to the request
+  /// * [extras] - Can be used to add flags to the request
+  /// * [validateStatus] - A [ValidateStatus] callback that can be used to determine request success based on the HTTP status of the response
+  /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
+  /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
+  ///
+  /// Returns a [Future] containing a [Response] with a [ConductSafetyAssignmentReadControllerList200Response] as data
+  /// Throws [DioException] if API call or serialization fails
+  Future<Response<ConductSafetyAssignmentReadControllerList200Response>>
+      conductSafetyAssignmentReadControllerList({
+    required String organizationId,
+    num? limit = 20,
+    String? after,
+    CancelToken? cancelToken,
+    Map<String, dynamic>? headers,
+    Map<String, dynamic>? extra,
+    ValidateStatus? validateStatus,
+    ProgressCallback? onSendProgress,
+    ProgressCallback? onReceiveProgress,
+  }) async {
+    final _path =
+        r'/api/v1/disciplinary/conduct/schools/{organizationId}/safety-assignments'
+            .replaceAll(
+                '{' r'organizationId' '}',
+                encodeQueryParameter(
+                        _serializers, organizationId, const FullType(String))
+                    .toString());
+    final _options = Options(
+      method: r'GET',
+      headers: <String, dynamic>{
+        ...?headers,
+      },
+      extra: <String, dynamic>{
+        'secure': <Map<String, String>>[
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
+        ],
+        ...?extra,
+      },
+      validateStatus: validateStatus,
+    );
+
+    final _queryParameters = <String, dynamic>{
+      if (limit != null)
+        r'limit':
+            encodeQueryParameter(_serializers, limit, const FullType(num)),
+      if (after != null)
+        r'after':
+            encodeQueryParameter(_serializers, after, const FullType(String)),
+    };
+
+    final _response = await _dio.request<Object>(
+      _path,
+      options: _options,
+      queryParameters: _queryParameters,
+      cancelToken: cancelToken,
+      onSendProgress: onSendProgress,
+      onReceiveProgress: onReceiveProgress,
+    );
+
+    ConductSafetyAssignmentReadControllerList200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                  ConductSafetyAssignmentReadControllerList200Response),
+            ) as ConductSafetyAssignmentReadControllerList200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<ConductSafetyAssignmentReadControllerList200Response>(
       data: _responseData,
       headers: _response.headers,
       isRedirect: _response.isRedirect,

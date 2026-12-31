@@ -6,6 +6,7 @@ import {
   prismaSqlDouble,
   mockPrismaTransaction,
 } from '../../common/testing/prisma-sql.spec-helper';
+import { stubDelegateMethod } from '../../common/testing/stub-delegate-method.spec-helper';
 
 /** Configured values for this suite (the store reads no constant, FR-013). */
 const LIMITS: WebCeremonyLimits = {
@@ -46,9 +47,10 @@ function build() {
     updateMany: jest
       .spyOn(db.bff_ceremony_links, 'updateMany')
       .mockResolvedValue({ count: 1 }),
-    findMany: jest
-      .spyOn(db.bff_ceremony_links, 'findMany')
-      .mockResolvedValue([]),
+    findMany: stubDelegateMethod(
+      db.bff_ceremony_links,
+      'findMany',
+    ).mockResolvedValue([]),
     create: jest
       .spyOn(db.bff_ceremony_links, 'create')
       .mockResolvedValue(linkRow({ id: 'new-link' })),

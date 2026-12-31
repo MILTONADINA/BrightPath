@@ -6,6 +6,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
 import { captureGrantStore } from './attendance-capture-grant.spec-helper';
+import { staffedAt } from '../teacher/teaching-assignee.spec-helper';
 
 const knownRequestError = (code: string) =>
   new Prisma.PrismaClientKnownRequestError(code, {
@@ -16,45 +17,49 @@ const knownRequestError = (code: string) =>
 describe('AttendanceSessionsService', () => {
   let service: AttendanceSessionsService;
 
-  const prisma = {
-    // FR-002: callers hold the capture grant in the classes' school.
-    ...captureGrantStore([{ organizationId: 'org-s' }]),
-    profiles: {
-      findUnique: jest.fn(),
-      findMany: jest.fn(),
+  const prisma = staffedAt(
+    {
+      // FR-002: callers hold the capture grant in the classes' school.
+      ...captureGrantStore([{ organizationId: 'org-s' }]),
+      profiles: {
+        findUnique: jest.fn(),
+        findMany: jest.fn(),
+      },
+      attendance_records: {
+        findMany: jest.fn(),
+        findFirst: jest.fn(),
+        count: jest.fn().mockResolvedValue(0),
+        create: jest.fn(),
+      },
+      attendance_entries: {
+        findMany: jest.fn().mockResolvedValue([]),
+        groupBy: jest.fn(),
+      },
+      class_sections: {
+        findFirst: jest.fn(),
+        findMany: jest.fn(),
+      },
+      class_subjects: {
+        findFirst: jest.fn(),
+      },
+      staff: {
+        findFirst: jest.fn(),
+      },
+      classes: {
+        findFirst: jest.fn(),
+      },
+      user_roles: {
+        findMany: jest.fn(),
+      },
+      // R113-37 (completion): createSession now rejects a day that is future on
+      // the TENANT's calendar (assertNotFutureTenantDay → resolveTenantLocalDate),
+      // so the tenant's IANA zone has to resolve on every create.
+      tenants: {
+        findUnique: jest.fn(),
+      },
     },
-    attendance_records: {
-      findMany: jest.fn(),
-      findFirst: jest.fn(),
-      count: jest.fn().mockResolvedValue(0),
-      create: jest.fn(),
-    },
-    attendance_entries: {
-      groupBy: jest.fn(),
-    },
-    class_sections: {
-      findFirst: jest.fn(),
-      findMany: jest.fn(),
-    },
-    class_subjects: {
-      findFirst: jest.fn(),
-    },
-    staff: {
-      findFirst: jest.fn(),
-    },
-    classes: {
-      findFirst: jest.fn(),
-    },
-    user_roles: {
-      findMany: jest.fn(),
-    },
-    // R113-37 (completion): createSession now rejects a day that is future on
-    // the TENANT's calendar (assertNotFutureTenantDay → resolveTenantLocalDate),
-    // so the tenant's IANA zone has to resolve on every create.
-    tenants: {
-      findUnique: jest.fn(),
-    },
-  };
+    'org-s',
+  );
 
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
@@ -421,6 +426,20 @@ describe('AttendanceSessionsService', () => {
             class_id: 'class-subject',
             tenant_id: 'tenant-1',
           },
+          AND: [
+            {
+              class_sections: {
+                OR: [
+                  { classes: { organization_id: { in: ['org-s'] } } },
+                  { programs: { organization_id: { in: ['org-s'] } } },
+                ],
+              },
+            },
+          ],
+          OR: [
+            { effective_to: null },
+            { effective_to: { gte: expect.any(Date) } },
+          ],
         },
         select: { id: true },
       });

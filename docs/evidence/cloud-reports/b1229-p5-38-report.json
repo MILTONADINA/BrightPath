@@ -1,0 +1,268 @@
+{
+  "verdict": "PARTIAL",
+  "base": "feature/cloud-build-p5-38-20261222 at 8fc1f582c0; plain merges of origin/dev 663dc5a435, then 76dd5762a5 (dev moved during the session); no conflicts. Spec test, tsc, row check, [36] [43] [44] and both required checks rerun on 76dd5762a5.",
+  "items": {
+    "P5#38": {
+      "rows": "Features 04 and 90 have no uncredited row in docs/evidence/cloud-build-p5-38-row-check.mjs. Feature 52 has one: FR-004, NOT_PROVEN (see repair). The check is a static reconstruction of the roadmap counter.",
+      "six_points": {
+        "1_real_route_or_screen": "Not established for 52 FR-004: the test drives the request and generation services over an in-memory store, not the HTTP route.",
+        "2_stored_holder_admitted": "Does not hold for exports: the grant table is role-keyed and empty (export.module.ts COHORT_EXPORT_GRANT_TABLE).",
+        "3_bp_capability_ids": "Not established: no export screen was built or checked.",
+        "4_record_written_by_product_chain": "Does not hold for exports: no product route grants an export capability.",
+        "5_way_in": "Does not hold for exports: no export screen or entry was built.",
+        "6_record_producible": "Does not hold for exports: policy, artifact store and issuer are unconfigured, so every purpose is refused.",
+        "note": "The admissions, timetable, report card and transcript parts of the item were not re-judged against the six points."
+      },
+      "limit": "The custody reference is recorded on the job only: CohortExportArtifactStore.put never receives it, and artifact rows are shared by (tenant, digest), so nothing ties stored bytes to the named arrangement."
+    }
+  },
+  "verifier_reports": "origin/feature/cloud-verify-b1229-p5-38-20a67f: FIX (repaired 12-29). origin/feature/cloud-verify-b1229-p5-38-title-3abc35: FIX (repaired 12-30). The last repair has no verdict yet.",
+  "spec_map": [
+    {
+      "criterion": "Row 04 FR-017: navigation to admissions is absent",
+      "clause": "feature 04 FR-017 (BP-RELEASE-AC-001)",
+      "test": "apps/portal/src/components/navigation/capability-projection/BP-RELEASE-AC-001.FR-017.feature-04-navigation.test.tsx",
+      "red": "none: proof-only gap, the product already conformed",
+      "green": "Tests: 3 passed (3)",
+      "code": null
+    },
+    {
+      "criterion": "Row 52 FR-004: NOT_PROVEN, uncredited; the test covers the service-level bindings only",
+      "clause": "feature 52 FR-004 (BP-EXPORT-001)",
+      "test": "backend/src/export/feature-52-export-lifecycle-rows.spec.ts: 'FR-004: the lifecycle has every named state ... becomes READY'",
+      "red": "toMatchObject diff, \"- Expected - 5 / + Received + 0\", missing lines: -   \"data_classes\": Array [ / -     \"LEARNER_IDENTITY\", / -     \"ENROLMENT_STATUS\", / -   ], / -   \"key_custody_ref\": \"custody/test-ref-v1\",",
+      "green": "Tests: 4 passed, 4 total",
+      "code": "backend/src/export/cohort-export.service.ts (request binds), backend/prisma/schema.prisma (export_jobs)"
+    },
+    {
+      "criterion": "A purpose naming no data class or no custody reference is refused and writes no job",
+      "clause": "feature 52 FR-004, PROVISIONAL note",
+      "test": "backend/src/export/feature-52-export-lifecycle-rows.spec.ts: 'refused at request and writes no job'",
+      "red": "Received promise resolved instead of rejected",
+      "green": "Tests: 4 passed, 4 total",
+      "code": "backend/src/export/cohort-export-ports.ts isCustodyBound; cohort-export.service.ts"
+    },
+    {
+      "criterion": "A job without both bindings never becomes READY and stores no bytes",
+      "clause": "feature 52 FR-004, PROVISIONAL note",
+      "test": "backend/src/export/feature-52-export-lifecycle-rows.spec.ts: 'never becomes READY and stores no bytes'",
+      "red": "Expected: \"FAILED\" Received: \"READY\"",
+      "green": "Tests: 4 passed, 4 total",
+      "code": "backend/src/export/cohort-export-generation.service.ts runOnce"
+    },
+    {
+      "criterion": "Row 04 FR-017 is credited again after the dev merge",
+      "clause": "feature 04 FR-017",
+      "test": "backend/src/admissions/fr-017-*.spec.ts (titles only)",
+      "red": "feature 4: rows 21, uncredited 1 / FR-017 NOT_PROVEN titles=0 other-feature titles=13",
+      "green": "feature 4: rows 21, uncredited 0; Tests: 12 passed and 1 passed",
+      "code": null
+    }
+  ],
+  "other_spec_runs": [
+    "cohort-export-generation.service.spec.ts: 18 passed",
+    "cohort-export-proof-52-fr-006-fr-010.spec.ts: 12 passed",
+    "cohort-export.service.cov.spec.ts: 12 passed",
+    "cohort-export-fr-008-fr-009-fr-010.spec.ts: 32 passed",
+    "cohort-export-us-52-2-fr-004-fr-007.spec.ts: 30 passed",
+    "cohort-export-proof-52-fr-001-fr-003.spec.ts: 10 passed",
+    "cohort-export-us-52-1-fr-001-fr-002.spec.ts: 12 passed"
+  ],
+  "checks": {
+    "typecheck": "backend tsc --noEmit --incremental false: no output, exit 0",
+    "gate_36": "Unpiped, exit 0: 3407 portal test files, 61 Playwright, 10 marketing, 7296 backend, 671 Flutter: 0 orphans",
+    "gate_43": "applied-schema deps: 0 RPC / 0 table / 0 column unapplied (baseline 0/0/0); PASS",
+    "gate_44": "PASS (both behavioural-proof scripts)",
+    "unbounded_queries": "PASS: 8410 backend files, 1741 findMany calls, zero unbounded (exit 0)",
+    "god_files": "PASS: 8300 source files scanned with four per-tree floors (exit 0)",
+    "prettier": "prettier --check on the edited backend files: all pass"
+  },
+  "migrations": [
+    {
+      "version": "20261223225500",
+      "file": "supabase/migrations/20261223225500_52_export_data_class_key_custody.sql",
+      "note": "Two new export_jobs columns and one NOT VALID check constraint. Not applied to any database and not executed here."
+    }
+  ],
+  "changed_assertions": [
+    {
+      "file": "backend/src/export/feature-52-export-lifecycle-rows.spec.ts",
+      "old": "describe title 'NOT_PROVEN (see the test titles): feature 52 BP-EXPORT-001 export lifecycle rows'",
+      "new": "'feature 52 BP-EXPORT-001 export lifecycle rows'; the FR-005 and all three FR-004 titles carry their own NOT_PROVEN"
+    },
+    {
+      "file": "backend/src/export/feature-52-export-lifecycle-rows.spec.ts",
+      "old": "FR-004 NOT_PROVEN test: schema field names listed; no data_class/encrypt/key_custody/kms field exists (toEqual([]))",
+      "new": "three FR-004 tests: the READY job written by the real request and generation services holds every binding; unbound policy and unbound job are refused"
+    },
+    {
+      "file": "cohort-export-generation.service.spec.ts, cohort-export-proof-52-fr-006-fr-010.spec.ts, cohort-export.service.cov.spec.ts",
+      "old": "job or policy fixtures without data_classes and key_custody_ref",
+      "new": "fixtures carry both; no assertion changed"
+    },
+    {
+      "file": "backend/src/admissions/fr-017-admissions-release-gate.spec.ts, fr-017-whole-row-route-inventory.spec.ts",
+      "old": "describe titles without a feature number",
+      "new": "titles start 'feature 04'"
+    }
+  ],
+  "design_choices": [
+    "Data classes and the custody reference sit on the purpose policy, beside limits and retention, and are copied to the job like row_limit.",
+    "A missing binding reuses the existing PURPOSE_DISABLED refusal; no new error code, DTO field or OpenAPI change.",
+    "No data-class vocabulary exists for exports, so the values are the profile's strings; none is invented outside test fixtures."
+  ],
+  "missing_bindings": [
+    "COHORT_EXPORT_GRANT_TABLE is role-keyed, not the shared capability grant reader (b729ca2410). cohort-export-generation.helper.ts currentlyHoldsCapability decides from user_roles rows. Both must change before an export purpose is enabled."
+  ],
+  "join_steps": [
+    "scripts/migration-review-declarations.json and scripts/add-migration-review-declarations.mjs: add the review declaration for 20261223225500 (gate 73; not run here).",
+    "docs/database-schema.md: add export_jobs.data_classes and export_jobs.key_custody_ref.",
+    "No pinned inventory or database test names the edited specs or seeds export_jobs (git grep), so none was changed for that."
+  ],
+  "owner_questions": [
+    "PROVISIONAL: what is the export key-custody arrangement? Default taken: a non-secret reference on the job, none configured, every purpose stays disabled.",
+    "CohortExportArtifactStore.put does not receive the job's custody reference, and artifacts are shared by digest. A real store adapter needs both decided before enablement.",
+    "PROVISIONAL: which data classes does each export purpose carry? Default: none named, so disabled.",
+    "Feature 52 FR-005 has a proven title and a NOT_PROVEN title; decide which stands (both left as they were)."
+  ],
+  "owner_must_add": [],
+  "commits": [
+    "a2a75691a99cd1c2b810c565d3b5ffdd8ec4eb51 Merge remote-tracking branch 'origin/dev' into feature/cloud-b1229-p5-38",
+    "df7c039f10308682da7f6ab312e46eaecc93d95d test(p5-38): name feature 04 in the FR-017 release-gate titles",
+    "6566d973e5c7864dd01c849217ad3ee087434ee9 feat(p5-38): bind data classes and key custody to an export job (52 FR-004, PROVISIONAL)",
+    "836453ec1e354200c1c1bdf658149ba58234d779 docs(p5-38): b1229 report, PARTIAL",
+    "9bcffbd59fc730a727be0cb7bcf78f544d2995f3 Merge remote-tracking branch 'origin/dev' into feature/cloud-b1229-p5-38",
+    "f0fce0a90b7b9c941a92b2a1eae3e7a347c0e9e9 chore(p5-38): order the export custody migration after current dev",
+    "100208a0d724968c24bc2cc6fe23807fb7f7d997 docs(p5-38): b1229 report on the newer dev head",
+    "c9af6504a35fe6e1617946642d37f0446edfaef4 test(p5-38): put 52 FR-004 back to NOT_PROVEN",
+    "77c48b6f3da2c33beb21b56f92ca7b99a165c465 test(p5-38): assert admissions navigation is absent (04 FR-017)",
+    "5c37ab8ffe200f999d737f72e23802e7a9457163 test(p5-38): check every palette command and nested menu entry (04 FR-017)",
+    "plus the merge and report commits on the branch"
+  ],
+  "not_done": [
+    "The six-point bar is not met for P5#38 (see items).",
+    "Migration not applied to a database; gate 73 and the migration tests not run.",
+    "No export is enabled.",
+    "The custody reference is recorded on the job only: CohortExportArtifactStore.put never receives it, and artifact rows are shared by (tenant, digest), so nothing ties stored bytes to the named arrangement."
+  ],
+  "lane": "The 12-22 p5-38 brief listed backend/src/export both in its lane and as held; the b1229 brief's held list does not include it. Edited: backend/src/export, two backend/src/admissions spec titles, features/feature-52, and (outside the 12-22 lane) backend/prisma/schema.prisma and one migration.",
+  "repair_2026_12_29": {
+    "verdict_repaired": "origin/feature/cloud-verify-b1229-p5-38-20a67f: FIX",
+    "change": "All three FR-004 titles in backend/src/export/feature-52-export-lifecycle-rows.spec.ts now start 'NOT_PROVEN (no real route or grant-only holder; no encryption or key custody beyond a recorded name): '. All three, because any one unmarked title credits the row. No test body, product code or migration changed.",
+    "real_route_alternative": "Not attempted: it needs owner decisions (grant source, key custody) and the shared grant reader.",
+    "row_check_before": "feature 52: rows 18, uncredited 0",
+    "row_check_after": "feature 52: rows 18, uncredited 1 / FR-004 BP-EXPORT-001 NOT_PROVEN titles=3 other-feature titles=5 (exit 1, expected)",
+    "test": "jest src/export/feature-52-export-lifecycle-rows.spec.ts: Tests: 4 passed, 4 total",
+    "typecheck": "backend tsc --noEmit --incremental false: exit 0",
+    "unbounded_queries": "PASS: 8410 backend files, 1741 findMany calls, zero unbounded",
+    "god_files": "PASS: 8300 source files scanned with four per-tree floors",
+    "commit": "c9af6504a35fe6e1617946642d37f0446edfaef4",
+    "correction": "The join_steps line saying no database test seeds export_jobs is wrong: supabase/migrations/tests/history_append_only_guards.test.mjs:143 does. That test was not run.",
+    "dev": "origin/dev has moved to fe0c5f2ae0. Not merged, and [36] [43] [44] not rerun: the brief limits this repair to the one title finding."
+  },
+  "repair_2026_12_30": {
+    "verdict_repaired": "origin/feature/cloud-verify-b1229-p5-38-title-3abc35: FIX (one MEDIUM, no HIGH): 04 FR-017 credited while no title asserted navigation.",
+    "criterion": "feature 04 FR-017: navigation to admissions is absent",
+    "test": "apps/portal/src/components/navigation/capability-projection/BP-RELEASE-AC-001.FR-017.feature-04-navigation.test.tsx (3 tests, titled feature 04 BP-RELEASE-AC-001 FR-017)",
+    "covers": "Role-menu and bound-screen builder with every route allowed, command palette, role route allowlists, universal routes, grant routing with every bound operation admitted, and a source scan for links to /admissions outside the admissions screens, their route module and API client. /tertiary/admissions is feature 84 and is not covered.",
+    "red": "None. This was a proof gap: the product already conformed, so the test passed on its first run. No product code changed and no mutant was run (owner order). Each absence assertion sits beside a positive control on /students or the admissions route module.",
+    "green": "vitest, that one file: Tests 3 passed (3)",
+    "change": "The two backend FR-017 describe titles now name the portal file (the feature 24 pattern).",
+    "changed_assertions": "None; two describe titles only.",
+    "lane": "The portal test file is new and outside the earlier lane.",
+    "commit": "77c48b6f3da2c33beb21b56f92ca7b99a165c465 and 5c37ab8ffe200f999d737f72e23802e7a9457163 (the second makes the palette test click every command and the menu test read nested entries; the portal test, portal typecheck, [36] [43] [44] and both required checks rerun after it)",
+    "dev": "origin/dev 551def0f0a merged (plain merge f0ab5a015d, no conflicts); then origin/dev 608fe21afb merged before the final line (f22b4a50f6, no conflicts); the four spec files, both type checks, row check, [36] [43] [44] and both required checks rerun on it with the same results. The five migration check lines were also rerun on it with the same last lines.",
+    "other_spec_runs": [
+      "fr-017-admissions-release-gate.spec.ts: 12 passed",
+      "fr-017-whole-row-route-inventory.spec.ts: 1 passed",
+      "feature-52-export-lifecycle-rows.spec.ts: 4 passed"
+    ],
+    "row_check": "feature 4: rows 21, uncredited 0; feature 90: rows 28, uncredited 0; feature 52: rows 18, uncredited 1 (FR-004, NOT_PROVEN, as intended), so the script exits 1.",
+    "typecheck": "backend tsc --noEmit: exit 0. portal typecheck: 0 errors (baseline 0); PASS",
+    "gate_36": "PASS, 0 orphans",
+    "gate_43": "applied-schema deps: 0 RPC / 0 table / 0 column unapplied (baseline 0/0/0); PASS",
+    "gate_44": "PASS (both behavioural-proof scripts)",
+    "unbounded_queries": "PASS: 8509 backend files, 1749 findMany calls, zero unbounded",
+    "god_files": "PASS: 8326 source files scanned with four per-tree floors",
+    "migration_checks": {
+      "gate_72": "exit 1; last line: NEW FR-014 MISSING_TENANT_WITHOUT_CLOSED_CLASS platform_trial_term_versions. No line names export_jobs or this branch's migration.",
+      "check_migration_rls": "exit 1; last line: new violation platform_trial_term_versions: unclassified-no-tenant-id. No line names this branch's work.",
+      "check_restore_note_dependencies": "FAIL, 6 problems. ONE IS THIS BRANCH'S: R1 20261110124425_52_cohort_export_lifecycle.sql must name 20261223225500_52_export_data_class_key_custody in Revert first. The fix is in scripts/ and a generated comment block, so it is a join step. The other five name other migrations.",
+      "check_release_catalogue": "failures=6, unmapped_new=6; no line names export. The routes shown are platform pricing.",
+      "wire_contract": "FAIL: new unmapped field not in baseline: platform_school_offers.amount_minor (and an inventory floor line). Not this branch's.",
+      "note": "The failures not caused here were not re-run on an untouched dev checkout; they are attributed by the names in their output."
+    },
+    "join_steps": [
+      "After the migration gets its final number: node scripts/check-restore-note-dependencies.mjs --write --check, then node scripts/add-migration-review-declarations.mjs."
+    ],
+    "migration_numbers_needed": 1,
+    "migration_note": "20261223225500 now sorts before dev's latest (20261229200700). It is provisional and is renamed at the final join.",
+    "not_done": [
+      "The six-point bar is still not met for P5#38; no export is enabled and 52 FR-004 stays uncredited.",
+      "No database, Docker or browser run."
+    ]
+  },
+  "join_2026_12_30": {
+    "brief": "lead-b1229-join-p5-38-35d896.md",
+    "verdict": "DONE (the rename and join). The feature item stays PARTIAL as above.",
+    "start_head": "35d896731a",
+    "dev_merged": "origin/dev 9552fc3fe6, plain merge 5592a78b01, no conflicts",
+    "rename": {
+      "from": "20261223225500_52_export_data_class_key_custody.sql",
+      "to": "20261229203500_52_export_data_class_key_custody.sql",
+      "proof": "git diff -M100% --summary 35d896731a HEAD -- supabase/migrations: one line, rename (100%); hash-object f5f3ae399a5b64c5920ae5bc55375db8156556a9 before and after",
+      "citations": "git grep for 20261223225500 and the earlier 20261223215400 outside docs/evidence: no hits. No allowlist row, filename constant or replay baseline named either."
+    },
+    "generators": "check-restore-note-dependencies.mjs --write --check, then add-migration-review-declarations.mjs (--check: 293 files, 0 differ). Comment lines in 4 older migrations and the declarations file: 20261110124425 (52 cohort export, this branch's), and three notes that are not this branch's: 20261110124405 (tvet), 20261110124452 (tenancy lifecycle), 20261110124526 (institution model).",
+    "by_hand_beyond_brief": {
+      "change": "The merge brought dev 24240955b7: a test outside src/tests/ is read as application source. The branch's 04 FR-017 navigation test imports the test tree, so it was moved to apps/portal/src/tests/components/navigation/capability-projection/ and its three relative imports became @/ imports. No assertion changed.",
+      "red": "no-api-service-worker-cache.test.ts: 1 failed | 24 passed: production code imports the test tree: @/tests/support/capability-stand-in",
+      "green": "that file and the moved test: 2 files, Tests 28 passed (28)",
+      "commit": "0a75bd91e6ffb0c7b81c071df930ee3dd1a445ab"
+    },
+    "checks": {
+      "migration_order": "selftest PASS (6 repositories); --base origin/dev: PASS (768 migrations at HEAD, 1 added vs merge base, base newest 20261229200700)",
+      "detector_self_tests": [
+        "semgrep-target-roots --selftest: PASS (12 cases), exit 0",
+        "check-flutter-money-scale --selftest: PASS (10 cases), exit 0",
+        "check-spec-traceability --selftest: PASS 32 selftest cases, exit 0",
+        "node --test check-masterpiece-lifecycle.test.mjs: pass 34, fail 0, exit 0",
+        "check-masterpiece-lifecycle: PASS, exit 0",
+        "check-ratchet-maintenance-policy --selftest: PASS (30 shapes), exit 0",
+        "check-ratchet-maintenance-policy: PASS: 31 maintenance/proposal paths are registered and shrink-only, exit 0"
+      ],
+      "gate_36": "PASS, 0 orphans (rerun after the move)",
+      "gate_43": "applied-schema deps: 0 RPC / 0 table / 0 column unapplied (baseline 0/0/0); PASS",
+      "gate_44": "PASS (both scripts, rerun after the move)",
+      "restore_note_dependencies": "PASS: 292 notes, 0 problems",
+      "gate_72": "exit 1: NEW FR-014 MISSING_TENANT_WITHOUT_CLOSED_CLASS platform_trial_term_versions (six platform_* pricing tables shown; none from this branch)",
+      "check_migration_rls": "exit 1: new violation platform_trial_term_versions: unclassified-no-tenant-id (platform pricing only)",
+      "gate_73_check": "exit 1: SCOPE_INVALID on the platform pricing tables of 20261223231700 and 20261223231900 only",
+      "release_catalogue": "exit 1: entries=205 failures=6 unmapped_new=6; the routes shown are platform pricing",
+      "wire_contract": "exit 1: inventoryFloor 485 below measured 486; new unmapped field platform_school_offers.amount_minor",
+      "unbounded_queries": "PASS: 8520 backend files, 1755 findMany calls, zero unbounded",
+      "god_files": "PASS: 8329 source files scanned with four per-tree floors",
+      "note": "The red checks were attributed by the names in their output; they were not rerun on an untouched dev checkout."
+    },
+    "tests": [
+      "history_append_only_guards.test.mjs (whole-chain PGlite replay, seeds export_jobs): 7 passed",
+      "fr-017-admissions-release-gate.spec.ts: 12 passed",
+      "fr-017-whole-row-route-inventory.spec.ts: 1 passed",
+      "feature-52-export-lifecycle-rows.spec.ts: 4 passed",
+      "row check: feature 04 uncredited 0, feature 90 uncredited 0, feature 52 uncredited 1 (FR-004, intended)",
+      "backend tsc: exit 0; portal typecheck: PASS"
+    ],
+    "join_steps_closed": "Review declaration and restore note: done. migration_numbers_needed: 0.",
+    "not_done": [
+      "docs/database-schema.md does not yet list export_jobs.data_classes and key_custody_ref (earlier join step; not edited, the brief says nothing else by hand).",
+      "Whole jest/vitest folders not run: this short join ran the tests listed here.",
+      "No hosted database, Docker or browser run."
+    ],
+    "commits": [
+      "d85fad4c8289cf25b4c57a4fd4ae66e5da65dcd3",
+      "5592a78b019b0cf97141d2cbcb57e3b6ff9a3d0d",
+      "b558acd0c3c19ad4d5897c8e47f09d5a4609f97a",
+      "0a75bd91e6ffb0c7b81c071df930ee3dd1a445ab"
+    ]
+  }
+}

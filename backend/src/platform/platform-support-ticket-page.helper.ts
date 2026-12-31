@@ -18,9 +18,9 @@ export async function listSupportTicketPage(
   const take = limit + 1;
   const cursor = decodeCreatedAtCursor(query.after);
   const clauses: Prisma.Sql[] = [];
+  const pattern = `%${query.search}%`;
   if (query.status) clauses.push(Prisma.sql`st.status = ${query.status}`);
   if (query.search) {
-    const pattern = `%${query.search}%`;
     clauses.push(Prisma.sql`(
       st.subject ILIKE ${pattern}
       OR COALESCE(st.description, '') ILIKE ${pattern}
@@ -41,9 +41,20 @@ export async function listSupportTicketPage(
             st.created_at IS NULL OR (st.created_at, st.id) < (cursor_row.created_at, cursor_row.id)
           ))
         )`;
+    // API-PAGE-AC-002: platform-wide list, so the cursor row's scope is the
+    // search alone. Status is a row state: a ticket may change it between pages.
+    const searched = query.search
+      ? Prisma.sql`AND (
+          cursor_row.subject ILIKE ${pattern}
+          OR COALESCE(cursor_row.description, '') ILIKE ${pattern}
+          OR COALESCE(cursor_tenant.name, '') ILIKE ${pattern}
+        )`
+      : Prisma.empty;
     clauses.push(Prisma.sql`EXISTS (
       SELECT 1 FROM support_tickets cursor_row
+      LEFT JOIN tenants cursor_tenant ON cursor_tenant.id = cursor_row.tenant_id
       WHERE cursor_row.id = CAST(${cursor.id} AS uuid)
+        ${searched}
         AND ${boundary}
     )`);
   }

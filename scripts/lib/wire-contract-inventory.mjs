@@ -20,9 +20,18 @@
  *   Anything else is `unmapped`, with the file:line of the first Prisma call on the
  *   model (the place its row is read/written and so serialised), or NONE when no
  *   backend source touches the model.
+ *
+ * A REVIEWED RENAME (scripts/wire-contract-renames.json) is the one exception to
+ * the name match. The entry names its `handlers` (Controller.method) and response
+ * `dto`; EACH named handler must publish `published_as` on that DTO and its
+ * service class must reach the entry's model. Every other column that claims the
+ * same property there (a same-name column of ANY type on a reached model, or
+ * another entry) must be listed in `also_published_by`: a Decimal/@db.Date one
+ * by name, and mapped itself; any other as {column, type}. A bad, unused or
+ * silent claim is returned in `renameProblems`, which the checker fails on.
  */
 import { createRequire } from 'node:module';
-import { readFileSync, readdirSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join, relative, resolve } from 'node:path';
 import ts from 'typescript';
 
@@ -244,7 +253,128 @@ function projectedDtos(dtos, schemas, classes) {
   return result;
 }
 
-export function buildInventory({ repoRoot, dmmfModels, schemaText, openapi }) {
+export const RENAMES_PATH = 'scripts/wire-contract-renames.json';
+const RENAME_KEYS = ['model', 'column', 'published_as', 'dto', 'reason', 'ledger', 'review_file'];
+
+function readRenames(root) {
+  const path = join(root, RENAMES_PATH);
+  if (!existsSync(path)) return [];
+  const entries = JSON.parse(readFileSync(path, 'utf8'));
+  if (!Array.isArray(entries)) throw new Error(`${RENAMES_PATH} must be an array of entries`);
+  return entries;
+}
+
+/** The entries that may be applied, and a message for each that may not. */
+function reviewRenames(entries, fields, dmmfModels) {
+  const usable = [];
+  const problems = [];
+  const seen = new Set();
+  for (const entry of entries) {
+    const name = `${entry?.model}.${entry?.column}`;
+    const text = (v) => typeof v === 'string' && v.trim() !== '';
+    const missing = RENAME_KEYS.filter((k) => !text(entry?.[k]));
+    if (!(Array.isArray(entry?.handlers) && entry.handlers.length > 0 && entry.handlers.every(text))) {
+      missing.push('handlers');
+    }
+    const claim = (v) => text(v) || (text(v?.column) && text(v?.type));
+    if (!(Array.isArray(entry?.also_published_by) && entry.also_published_by.every(claim))) {
+      missing.push('also_published_by');
+    }
+    const model = dmmfModels.find((m) => m.name === entry?.model);
+    if (missing.length > 0) {
+      problems.push(`rename entry ${name} lacks ${missing.join(', ')}`);
+    } else if (seen.has(name)) {
+      problems.push(`two entries name ${name} in ${RENAMES_PATH}`);
+    } else if (!model) {
+      problems.push(`rename entry ${name}: model ${entry.model} does not exist (stale entry)`);
+    } else if (!fields.some((f) => f.model === entry.model && f.field === entry.column)) {
+      problems.push(`rename entry ${name}: Decimal/@db.Date column ${name} does not exist (stale entry)`);
+    } else if (model.fields.some((f) => f.name === entry.published_as)) {
+      problems.push(`rename entry ${name}: ${entry.published_as} is a column of its own model; that column is the plain one`);
+    } else {
+      usable.push(entry);
+    }
+    seen.add(name);
+  }
+  return { usable, problems };
+}
+
+/**
+ * Applies each usable entry at the handlers it names, then fails every claim on
+ * its property that the entry does not state.
+ */
+function applyRenames(usable, reached, byModel, ownName, map, mapped, dmmfModels) {
+  // Every column of any type, keyed by model then name; relations are not columns.
+  const columns = new Map(dmmfModels.map((m) => [m.name,
+    new Map(m.fields.filter((f) => f.kind !== 'object').map((f) => [f.name, f.type]))]));
+  const problems = [];
+  const claims = [];
+  for (const entry of usable) {
+    const { model, column, published_as: published, dto } = entry;
+    const name = `${model}.${column}`;
+    if (ownName.has(name)) {
+      problems.push(`rename entry ${name}: the column is also mapped by its own name (unneeded entry)`);
+      continue;
+    }
+    // co-claimant -> null when inventoried (Decimal/@db.Date), else its Prisma type
+    const others = new Map();
+    for (const handler of entry.handlers) {
+      const at = reached.filter((r) => `${r.h.cls.name}.${r.h.name}` === handler);
+      if (at.length !== 1) {
+        problems.push(`rename entry ${name}: ${handler} is not a single controller handler with a response DTO`);
+        continue;
+      }
+      const [{ h, found, dtos }] = at;
+      const on = dtos.get(dto);
+      if (!on?.props.has(published)) {
+        problems.push(`rename entry ${name}: ${handler} does not publish "${published}" on ${dto}`);
+      } else if (!found.has(model)) {
+        problems.push(`rename entry ${name}: the service class of ${handler} does not reach prisma.${lowerFirst(model)}`);
+      } else {
+        map(h, dto, on.projected, byModel.get(model).find((f) => f.field === column), published);
+      }
+      for (const m of found) {
+        const type = columns.get(m)?.get(published);
+        if (type === undefined) continue;
+        const inventoried = (byModel.get(m) ?? []).some((f) => f.field === published);
+        others.set(`${m}.${published}`, inventoried ? null : type);
+      }
+      for (const other of usable) {
+        if (other !== entry && other.published_as === published && found.has(other.model)) {
+          others.set(`${other.model}.${other.column}`, null);
+        }
+      }
+    }
+    claims.push({ name, entry, others });
+  }
+  const counted = new Set([...mapped.values()].map((m) => `${m.model}.${m.field}`));
+  for (const { name, entry, others } of claims) {
+    const declared = new Map(entry.also_published_by.map((v) =>
+      (typeof v === 'string' ? [v, null] : [v.column, v.type])));
+    for (const other of others.keys()) {
+      if (!declared.has(other)) {
+        problems.push(`rename entry ${name}: "${entry.published_as}" is also published by ${other}, which the entry does not declare`);
+      }
+    }
+    for (const [other, recorded] of declared) {
+      const type = others.get(other);
+      if (!others.has(other)) {
+        problems.push(`rename entry ${name}: it declares ${other}, which does not publish "${entry.published_as}" at its handlers`);
+      } else if (type === null && recorded !== null) {
+        problems.push(`rename entry ${name}: ${other} is a Decimal/@db.Date column and must be declared by name`);
+      } else if (type === null && !counted.has(other)) {
+        problems.push(`rename entry ${name}: declared co-claimant ${other} is not counted as mapped`);
+      } else if (type !== null && recorded === null) {
+        problems.push(`rename entry ${name}: ${other} is outside the inventory and must be declared with its type ${type}`);
+      } else if (type !== recorded) {
+        problems.push(`rename entry ${name}: ${other} is ${type}, the entry records ${recorded}`);
+      }
+    }
+  }
+  return problems;
+}
+
+export function buildInventory({ repoRoot, dmmfModels, schemaText, openapi, renames }) {
   const root = resolve(repoRoot);
   const fields = schemaFields(dmmfModels, schemaText);
   const delegates = new Map(dmmfModels.map((m) => [lowerFirst(m.name), m.name]));
@@ -257,34 +387,41 @@ export function buildInventory({ repoRoot, dmmfModels, schemaText, openapi }) {
     list.push(f);
     byModel.set(f.model, list);
   }
+  const { usable, problems } = reviewRenames(renames ?? readRenames(root), fields, dmmfModels);
   const mapped = new Map();
+  const ownName = new Set();
+  const reached = [];
   let handlerCount = 0;
+  const map = (h, dto, projected, f, property) => {
+    const key = `${f.model}.${f.field}|${dto}.${property}`;
+    if (mapped.has(key)) return;
+    const dtoClasses = classes.get(dto) ?? [];
+    mapped.set(key, {
+      model: f.model, field: f.field, kind: f.kind, dto, property,
+      dtoFile: dtoClasses.length === 1 ? dtoClasses[0].file : 'AMBIGUOUS',
+      projected, handler: h.at,
+      ...(f.decimalScale !== undefined ? { decimalScale: f.decimalScale } : {}),
+    });
+  };
   for (const h of handlers(classes)) {
     handlerCount += 1;
-    const calls = h.cls.methods.get(h.name);
     const found = new Set();
     modelsReached(classes, delegates, h.cls, h.name, 0, new Set(), found);
-    if (found.size === 0 || !calls) continue;
+    const dtos = new Map();
+    reached.push({ h, found, dtos });
     for (const [dto, projected] of projectedDtos(h.dtos, schemas, classes)) {
       const props = schemas[dto]?.properties;
       if (!props) continue;
+      dtos.set(dto, { projected, props: new Set(Object.keys(props)) });
       for (const prop of Object.keys(props)) {
         const owners = [...found].flatMap((m) => (byModel.get(m) ?? []).filter((f) => f.field === prop));
         if (owners.length !== 1) continue;
-        const f = owners[0];
-        const key = `${f.model}.${f.field}|${dto}.${prop}`;
-        if (!mapped.has(key)) {
-          const dtoClasses = classes.get(dto) ?? [];
-          mapped.set(key, {
-            model: f.model, field: f.field, kind: f.kind, dto, property: prop,
-            dtoFile: dtoClasses.length === 1 ? dtoClasses[0].file : 'AMBIGUOUS',
-            projected, handler: h.at,
-            ...(f.decimalScale !== undefined ? { decimalScale: f.decimalScale } : {}),
-          });
-        }
+        ownName.add(`${owners[0].model}.${owners[0].field}`);
+        map(h, dto, projected, owners[0], prop);
       }
     }
   }
+  problems.push(...applyRenames(usable, reached, byModel, ownName, map, mapped, dmmfModels));
   const mappedFields = new Set([...mapped.values()].map((m) => `${m.model}.${m.field}`));
   const unmapped = fields
     .filter((f) => !mappedFields.has(`${f.model}.${f.field}`))
@@ -298,6 +435,7 @@ export function buildInventory({ repoRoot, dmmfModels, schemaText, openapi }) {
   const sortBy = (a, b) => (a.model + a.field + (a.dto ?? '') + (a.property ?? ''))
     .localeCompare(b.model + b.field + (b.dto ?? '') + (b.property ?? ''));
   return {
+    ...(problems.length > 0 ? { renameProblems: problems } : {}),
     totals: {
       fields: fields.length,
       decimal: fields.filter((f) => f.kind === 'Decimal').length,

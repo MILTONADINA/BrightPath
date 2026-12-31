@@ -55,7 +55,7 @@ export class OnboardingController {
     summary: 'Get incomplete onboarding state for the current user',
   })
   async getIncompleteState(@CurrentUser() user: AuthenticatedUser) {
-    return await this.onboardingService.getIncompleteState(user.sub);
+    return await this.onboardingService.getIncompleteState(user);
   }
 
   /**
@@ -74,7 +74,7 @@ export class OnboardingController {
     @CurrentUser() user: AuthenticatedUser,
     @Query() query: OnboardingListQueryDto,
   ) {
-    return await this.onboardingService.getOnboardingState(user.sub, query);
+    return await this.onboardingService.getOnboardingState(user, query);
   }
 
   /**
@@ -93,7 +93,7 @@ export class OnboardingController {
     @CurrentUser() user: AuthenticatedUser,
     @Query() query: OnboardingListQueryDto,
   ) {
-    return await this.onboardingService.getOnboardingState(user.sub, query);
+    return await this.onboardingService.getOnboardingState(user, query);
   }
 
   @Post('otp/send')

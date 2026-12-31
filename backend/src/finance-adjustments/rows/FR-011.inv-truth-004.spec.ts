@@ -3,7 +3,7 @@ import { settlementHeadroom } from '../finance-corrections-headroom.helper';
 import { approvedAggregate } from './correction-fixtures';
 import {
   CORRECTION,
-  PAYER,
+  STUDENT,
   SCHOOL,
   SETTLEMENT,
   TENANT,
@@ -88,7 +88,7 @@ describe('FR-011 / FR-024 correction totals are database aggregates (INV-TRUTH-0
     });
     const correction = {
       id: CORRECTION,
-      payer_ref: PAYER,
+      student_id: STUDENT,
       currency: 'KES',
       amount_minor: 10000n,
     };
@@ -100,7 +100,7 @@ describe('FR-011 / FR-024 correction totals are database aggregates (INV-TRUTH-0
     ).toMatchObject({
       tenant_id: TENANT,
       organization_id: SCHOOL,
-      payer_ref: PAYER,
+      student_id: STUDENT,
       currency: 'KES',
       id: { not: CORRECTION },
     });

@@ -91,7 +91,15 @@ describe('role grant target scope (INV-TENANCY-002)', () => {
 
 describe('deprovision survivor keeps the tenant boundary (INV-TENANCY-002)', () => {
   it('a tenant-A school admin leaves only the proven surviving tenant context', async () => {
+    // The leaver and the admin hold role rows only: the grant tables are empty,
+    // so ending grants finds nothing and no grant keeps the identity.
+    const grants: Row[] = [];
     const client: Record<string, any> = {
+      access_grants: {
+        findMany: jest.fn(async ({ where }: { where: Where }) =>
+          grants.filter((row) => matches(row, where)),
+        ),
+      },
       user_roles: {
         findMany: jest.fn(async ({ where }: { where: { user_id: string } }) =>
           where.user_id === 'admin-a'
@@ -117,6 +125,9 @@ describe('deprovision survivor keeps the tenant boundary (INV-TENANCY-002)', () 
         create: jest.fn().mockResolvedValue({}),
       },
       ...assuranceTxModels(),
+      // INV-AUTHZ-355: a removal ends any operator grant and records it.
+      control_plane_audit_facts: { create: jest.fn() },
+      session_elevations: { updateMany: jest.fn() },
       $executeRaw: jest.fn().mockResolvedValue(1),
       $queryRaw: authorityAwareQueryRaw([
         { target_is_owner: false, owner_would_remain: true },

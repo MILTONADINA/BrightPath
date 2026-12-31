@@ -4,6 +4,11 @@ import { EmailModule } from '../communication/email/email.module';
 import { ReportCardsModule } from '../academic/report-cards/report-cards.module';
 import { ReportCardEmailService } from './report-card-email.service';
 import { ReportCardEmailController } from './report-card-email.controller';
+import { CommCapabilityRouteGuard } from '../communication/comm-send-permission.guard';
+import {
+  COMM_CAPABILITY_GRANTS,
+  DenyAllCommCapabilityGrants,
+} from '../communication/outbox/comm-capability-grants';
 
 /**
  * POST /notifications/send-report-card — render + email a report-card PDF.
@@ -11,7 +16,12 @@ import { ReportCardEmailController } from './report-card-email.controller';
  */
 @Module({
   imports: [PrismaModule, EmailModule, ReportCardsModule],
-  providers: [ReportCardEmailService],
+  providers: [
+    ReportCardEmailService,
+    CommCapabilityRouteGuard,
+    // FR-024 / OWNER-GRANT-001: no grant source is decided, so deny.
+    { provide: COMM_CAPABILITY_GRANTS, useClass: DenyAllCommCapabilityGrants },
+  ],
   controllers: [ReportCardEmailController],
   exports: [ReportCardEmailService],
 })

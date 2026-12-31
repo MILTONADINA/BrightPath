@@ -8,7 +8,7 @@ import { Reflector } from '@nestjs/core';
 import { PrismaService } from '../prisma/prisma.service';
 import { requestGrantPrincipalId } from '../common/request-identity';
 import { ROLE_CAPABILITIES } from '../auth/role-grants/first-school-role.catalogue';
-import { livePlatformRoleGrants } from '../auth/role-grants/role-grant.resolver';
+import { holdsLivePlatformOperator } from '../auth/role-grants/role-grant.resolver';
 import {
   SchoolCapabilityGuard,
   type SchoolCapabilityRequest,
@@ -67,13 +67,9 @@ export class AuditSearchAuthorityGuard extends SchoolCapabilityGuard {
     const operatorHolds = (
       ROLE_CAPABILITIES.platform_operator as readonly string[]
     ).includes(AUDIT_SEARCH_CAPABILITY);
-    const grants = operatorHolds
-      ? await livePlatformRoleGrants(this.db, {
-          principalId: actorId,
-          now: new Date(),
-        })
-      : [];
-    if (grants.length === 0) {
+    const admitted =
+      operatorHolds && (await holdsLivePlatformOperator(this.db, actorId));
+    if (!admitted) {
       this.laneLogger.warn(
         `denied capability=${AUDIT_SEARCH_CAPABILITY} lane=platform`,
       );

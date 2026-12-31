@@ -1,5 +1,6 @@
 import { ConflictException, NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
+import { refuseDerivedSubject } from '../common/academic-derived-row.helper';
 import { assertSafeIdentifier } from '../common/safe-sql-identifier.helper';
 import { PrismaService } from '../prisma/prisma.service';
 import { deleteParentWithLockedGuard } from '../common/locked-parent-delete.helper';
@@ -151,6 +152,7 @@ export function deleteSubjectSafely(
     tenantId,
     () => new NotFoundException('Subject not found'),
     async (tx) => {
+      await refuseDerivedSubject(tx, id, tenantId);
       const dependents = await countSubjectDependents(tx, id, tenantId);
       if (dependents > 0) {
         throw new ConflictException(

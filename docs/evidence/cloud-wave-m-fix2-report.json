@@ -1,0 +1,37 @@
+{
+  "verdict": "DONE",
+  "base": "99173a113bb8a73a1efd60e5e89746a63ecf9e2f",
+  "findings": [
+    {
+      "id": "F1",
+      "severity": "high",
+      "status": "closed",
+      "test": "backend/src/common/graph-conduct-due-process-acceptance.spec.ts (BP-BLUEPRINT-0738-AC-001, 0740-AC-001, 0741-AC-001) and backend/src/communication/outbox/sec019-future-clock.spec.ts 'runs the historical fixtures and the fixed-expiry sweep in isolated realms'",
+      "failing_line": "graph spec: Tests: 3 failed, 13 passed, 16 total ; sweep: Tests: 1 failed, 3 passed, 4 total",
+      "passing_line": "graph spec: Tests: 16 passed, 16 total ; sweep: Tests: 4 passed, 4 total",
+      "commit": "473714adad0d0f774d66d33a2361929bdfc5035c",
+      "why_left": ""
+    }
+  ],
+  "spec_map": [],
+  "needs_decision": [],
+  "changed_assertions": [],
+  "outside_lane": [
+    "backend/src/common/graph-conduct-due-process-acceptance.spec.ts: test fake only, one relation (conduct_purpose_grants.withdrawals) added, no expectation changed. Applied from docs/evidence/b86-wave-m-graph-fake-joiner.patch under the standing answer that allows test code outside the lane as its own commit. The joiner must not apply that patch again."
+  ],
+  "design_choices": [
+    "Applied the existing patch unchanged: the defect was a gap in the test fake, so no product code changed."
+  ],
+  "owner_questions": [],
+  "owner_must_add": [],
+  "commits": ["473714adad0d0f774d66d33a2361929bdfc5035c"],
+  "checks": {
+    "tsc": "NODE_OPTIONS=--max-old-space-size=8192 pnpm --filter backend exec tsc --noEmit --incremental false: exit 0",
+    "unbounded_queries": "PASS: 8292 backend files, 1697 findMany calls, zero unbounded",
+    "god_files": "PASS: 8237 source files scanned with four per-tree floors"
+  },
+  "not_done": [
+    "No gate sections, ratchets, whole suites, Docker or real-PostgreSQL run (owner order).",
+    "The verifier's follow_ups are not findings and were not worked on."
+  ]
+}

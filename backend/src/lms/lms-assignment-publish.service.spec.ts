@@ -4,6 +4,7 @@ import { LmsAssignmentPublishService } from './lms-assignment-publish.service';
 import { LmsAssignmentExtensionService } from './lms-assignment-extension.service';
 import { currentCreatorAssignmentVersion } from './lms-creator-assignment-version.helper';
 import { buildFakePrisma } from './lms-model-fake-prisma.spec-helper';
+import { staffedAt } from '../teacher/teaching-assignee.spec-helper';
 
 const ADMIN_ROWS = [{ role: 'admin', organization_id: null }];
 const intent = (n: number) =>
@@ -33,6 +34,7 @@ async function setup(
   } = {},
 ) {
   const { prisma, tables } = buildFakePrisma({ timezone: opts.timezone });
+  staffedAt(prisma, 'school-x', 'school-y');
   tables.profiles.rows.push({ id: 'u-teacher', tenant_id: 'tenant-1' });
   tables.user_roles.rows.push({
     user_id: 'u-teacher',

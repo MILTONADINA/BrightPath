@@ -24,6 +24,7 @@ import { RecognitionController } from './recognition.controller';
 import { RecognitionDefinitionsController } from './recognition-definitions.controller';
 import { SupportCuesReviewController } from './support-cues-review.controller';
 import { SupportCuesController } from './support-cues.controller';
+import { staffedAt } from '../teacher/teaching-assignee.spec-helper';
 
 /**
  * FR-011 (feature 63, CTO 10:20): authority for the indicator, cue, contest,
@@ -243,29 +244,33 @@ describe('FR-011 capability grants for feature-63 operations', () => {
       sections: string[];
       assignedSection: string | null;
     }) {
-      return {
-        students: {
-          findFirst: jest.fn().mockResolvedValue({
-            id: 's1',
-            organization_id: opts.organizationId,
-          }),
-        },
-        student_enrollments: {
-          findMany: jest
-            .fn()
-            .mockResolvedValue(
-              opts.sections.map((class_section_id) => ({ class_section_id })),
+      return staffedAt(
+        {
+          students: {
+            findFirst: jest.fn().mockResolvedValue({
+              id: 's1',
+              organization_id: opts.organizationId,
+            }),
+          },
+          student_enrollments: {
+            findMany: jest
+              .fn()
+              .mockResolvedValue(
+                opts.sections.map((class_section_id) => ({ class_section_id })),
+              ),
+          },
+          staff: { findFirst: jest.fn().mockResolvedValue({ id: 'staff-1' }) },
+          class_sections: {
+            findFirst: jest.fn(async ({ where }: { where: { id: string } }) =>
+              where.id === opts.assignedSection ? { id: where.id } : null,
             ),
+          },
+          timetable_entries: { findFirst: jest.fn().mockResolvedValue(null) },
+          class_subjects: { findFirst: jest.fn().mockResolvedValue(null) },
         },
-        staff: { findFirst: jest.fn().mockResolvedValue({ id: 'staff-1' }) },
-        class_sections: {
-          findFirst: jest.fn(async ({ where }: { where: { id: string } }) =>
-            where.id === opts.assignedSection ? { id: where.id } : null,
-          ),
-        },
-        timetable_entries: { findFirst: jest.fn().mockResolvedValue(null) },
-        class_subjects: { findFirst: jest.fn().mockResolvedValue(null) },
-      };
+        'school-a',
+        'school-b',
+      );
     }
 
     const input = (assignmentBound: boolean) => ({

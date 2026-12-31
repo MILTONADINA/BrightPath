@@ -7,6 +7,7 @@ import {
   decodeCreatedAtCursor,
   toCursorPage,
 } from '../common/keyset-pagination.helper';
+import { withholdRestrictedPreviews } from './notification-message-preview.helper';
 
 @Injectable()
 export class NotificationRecordsService {
@@ -36,7 +37,12 @@ export class NotificationRecordsService {
       this.prisma.notifications.count({ where: whereClause }),
     ]);
     const page = toCursorPage(notifications, limit, total);
-    const data: Notification[] = page.data.map((n) => ({
+    const visible = await withholdRestrictedPreviews(
+      this.prisma,
+      tenantId,
+      page.data,
+    );
+    const data: Notification[] = visible.map((n) => ({
       id: n.id,
       tenantId,
       userId: n.recipient_id,
@@ -53,11 +59,12 @@ export class NotificationRecordsService {
     return { data, meta: page.meta };
   }
 
+  /** `true` only when the caller's own row is now recorded as read (NI-4). */
   async markAsRead(
     notificationId: string,
     userId: string,
     tenantId: string,
-  ): Promise<void> {
+  ): Promise<true | undefined> {
     const existing = await this.prisma.notifications.findFirst({
       where: {
         id: notificationId,
@@ -79,6 +86,7 @@ export class NotificationRecordsService {
     this.logger.log(
       `Notification ${notificationId} marked as read by ${userId}`,
     );
+    return true;
   }
 
   async markAllAsRead(userId: string, tenantId: string): Promise<void> {

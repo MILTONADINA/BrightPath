@@ -41,6 +41,10 @@ import 'package:brightpath_api/src/model/publish_placement_requirement_dto.dart'
 import 'package:brightpath_api/src/model/publish_plan_obligations_dto.dart';
 import 'package:brightpath_api/src/model/record_placement_evidence_dto.dart';
 import 'package:brightpath_api/src/model/start_attachment_dto.dart';
+import 'package:brightpath_api/src/model/tvet_assessor_qualification_controller_list200_response.dart';
+import 'package:brightpath_api/src/model/tvet_assessor_qualification_controller_review200_response.dart';
+import 'package:brightpath_api/src/model/tvet_assessor_qualification_controller_submit201_response.dart';
+import 'package:brightpath_api/src/model/tvet_assessor_qualification_request_dto.dart';
 import 'package:brightpath_api/src/model/tvet_competency_approve_accommodation_dto.dart';
 import 'package:brightpath_api/src/model/tvet_competency_attempts_controller_approve_accommodation201_response.dart';
 import 'package:brightpath_api/src/model/tvet_competency_attempts_controller_open_attempt201_response.dart';
@@ -56,6 +60,7 @@ import 'package:brightpath_api/src/model/tvet_competency_programmes_controller_c
 import 'package:brightpath_api/src/model/tvet_competency_record_outcome_dto.dart';
 import 'package:brightpath_api/src/model/tvet_competency_units_controller_create_version201_response.dart';
 import 'package:brightpath_api/src/model/tvet_competency_units_controller_list_unit_versions200_response.dart';
+import 'package:brightpath_api/src/model/tvet_governed_review_dto.dart';
 import 'package:brightpath_api/src/model/tvet_logbook_attest_controller_attest_entry201_response.dart';
 import 'package:brightpath_api/src/model/tvet_logbook_evidence_controller_attach_evidence201_response.dart';
 import 'package:brightpath_api/src/model/tvet_logbook_evidence_controller_correct_entry201_response.dart';
@@ -77,6 +82,7 @@ import 'package:brightpath_api/src/model/tvet_placement_evidence_controller_reco
 import 'package:brightpath_api/src/model/tvet_placement_log_sync_entry_dto.dart';
 import 'package:brightpath_api/src/model/tvet_placement_outcome_controller_list200_response.dart';
 import 'package:brightpath_api/src/model/tvet_placement_outcome_controller_record201_response.dart';
+import 'package:brightpath_api/src/model/tvet_placement_record_request_dto.dart';
 import 'package:brightpath_api/src/model/tvet_placement_result_appeal_controller_list200_response.dart';
 import 'package:brightpath_api/src/model/tvet_placement_result_appeal_controller_open201_response.dart';
 import 'package:brightpath_api/src/model/tvet_placement_result_controller_history200_response.dart';
@@ -671,6 +677,327 @@ class TVETApi {
     );
 
     return _response;
+  }
+
+  /// List assessor qualification requests
+  ///
+  ///
+  /// Parameters:
+  /// * [organizationId]
+  /// * [afterId]
+  /// * [limit]
+  /// * [own]
+  /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
+  /// * [headers] - Can be used to add additional headers to the request
+  /// * [extras] - Can be used to add flags to the request
+  /// * [validateStatus] - A [ValidateStatus] callback that can be used to determine request success based on the HTTP status of the response
+  /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
+  /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
+  ///
+  /// Returns a [Future] containing a [Response] with a [TvetAssessorQualificationControllerList200Response] as data
+  /// Throws [DioException] if API call or serialization fails
+  Future<Response<TvetAssessorQualificationControllerList200Response>>
+      tvetAssessorQualificationControllerList({
+    required String organizationId,
+    String? afterId,
+    num? limit,
+    String? own,
+    CancelToken? cancelToken,
+    Map<String, dynamic>? headers,
+    Map<String, dynamic>? extra,
+    ValidateStatus? validateStatus,
+    ProgressCallback? onSendProgress,
+    ProgressCallback? onReceiveProgress,
+  }) async {
+    final _path = r'/api/v1/tvet/assessor-qualification-requests';
+    final _options = Options(
+      method: r'GET',
+      headers: <String, dynamic>{
+        ...?headers,
+      },
+      extra: <String, dynamic>{
+        'secure': <Map<String, String>>[
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
+        ],
+        ...?extra,
+      },
+      validateStatus: validateStatus,
+    );
+
+    final _queryParameters = <String, dynamic>{
+      r'organization_id': encodeQueryParameter(
+          _serializers, organizationId, const FullType(String)),
+      if (afterId != null)
+        r'after_id':
+            encodeQueryParameter(_serializers, afterId, const FullType(String)),
+      if (limit != null)
+        r'limit':
+            encodeQueryParameter(_serializers, limit, const FullType(num)),
+      if (own != null)
+        r'own': encodeQueryParameter(_serializers, own, const FullType(String)),
+    };
+
+    final _response = await _dio.request<Object>(
+      _path,
+      options: _options,
+      queryParameters: _queryParameters,
+      cancelToken: cancelToken,
+      onSendProgress: onSendProgress,
+      onReceiveProgress: onReceiveProgress,
+    );
+
+    TvetAssessorQualificationControllerList200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                  TvetAssessorQualificationControllerList200Response),
+            ) as TvetAssessorQualificationControllerList200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<TvetAssessorQualificationControllerList200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
+  }
+
+  /// Publish or reject a qualification request
+  ///
+  ///
+  /// Parameters:
+  /// * [requestId]
+  /// * [tvetGovernedReviewDto]
+  /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
+  /// * [headers] - Can be used to add additional headers to the request
+  /// * [extras] - Can be used to add flags to the request
+  /// * [validateStatus] - A [ValidateStatus] callback that can be used to determine request success based on the HTTP status of the response
+  /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
+  /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
+  ///
+  /// Returns a [Future] containing a [Response] with a [TvetAssessorQualificationControllerReview200Response] as data
+  /// Throws [DioException] if API call or serialization fails
+  Future<Response<TvetAssessorQualificationControllerReview200Response>>
+      tvetAssessorQualificationControllerReview({
+    required String requestId,
+    required TvetGovernedReviewDto tvetGovernedReviewDto,
+    CancelToken? cancelToken,
+    Map<String, dynamic>? headers,
+    Map<String, dynamic>? extra,
+    ValidateStatus? validateStatus,
+    ProgressCallback? onSendProgress,
+    ProgressCallback? onReceiveProgress,
+  }) async {
+    final _path =
+        r'/api/v1/tvet/assessor-qualification-requests/{requestId}/review'
+            .replaceAll(
+                '{' r'requestId' '}',
+                encodeQueryParameter(
+                        _serializers, requestId, const FullType(String))
+                    .toString());
+    final _options = Options(
+      method: r'POST',
+      headers: <String, dynamic>{
+        ...?headers,
+      },
+      extra: <String, dynamic>{
+        'secure': <Map<String, String>>[
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
+        ],
+        ...?extra,
+      },
+      contentType: 'application/json',
+      validateStatus: validateStatus,
+    );
+
+    dynamic _bodyData;
+
+    try {
+      const _type = FullType(TvetGovernedReviewDto);
+      _bodyData =
+          _serializers.serialize(tvetGovernedReviewDto, specifiedType: _type);
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    final _response = await _dio.request<Object>(
+      _path,
+      data: _bodyData,
+      options: _options,
+      cancelToken: cancelToken,
+      onSendProgress: onSendProgress,
+      onReceiveProgress: onReceiveProgress,
+    );
+
+    TvetAssessorQualificationControllerReview200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                  TvetAssessorQualificationControllerReview200Response),
+            ) as TvetAssessorQualificationControllerReview200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<TvetAssessorQualificationControllerReview200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
+  }
+
+  /// Draft an assessor qualification change
+  ///
+  ///
+  /// Parameters:
+  /// * [tvetAssessorQualificationRequestDto]
+  /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
+  /// * [headers] - Can be used to add additional headers to the request
+  /// * [extras] - Can be used to add flags to the request
+  /// * [validateStatus] - A [ValidateStatus] callback that can be used to determine request success based on the HTTP status of the response
+  /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
+  /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
+  ///
+  /// Returns a [Future] containing a [Response] with a [TvetAssessorQualificationControllerSubmit201Response] as data
+  /// Throws [DioException] if API call or serialization fails
+  Future<Response<TvetAssessorQualificationControllerSubmit201Response>>
+      tvetAssessorQualificationControllerSubmit({
+    required TvetAssessorQualificationRequestDto
+        tvetAssessorQualificationRequestDto,
+    CancelToken? cancelToken,
+    Map<String, dynamic>? headers,
+    Map<String, dynamic>? extra,
+    ValidateStatus? validateStatus,
+    ProgressCallback? onSendProgress,
+    ProgressCallback? onReceiveProgress,
+  }) async {
+    final _path = r'/api/v1/tvet/assessor-qualification-requests';
+    final _options = Options(
+      method: r'POST',
+      headers: <String, dynamic>{
+        ...?headers,
+      },
+      extra: <String, dynamic>{
+        'secure': <Map<String, String>>[
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
+        ],
+        ...?extra,
+      },
+      contentType: 'application/json',
+      validateStatus: validateStatus,
+    );
+
+    dynamic _bodyData;
+
+    try {
+      const _type = FullType(TvetAssessorQualificationRequestDto);
+      _bodyData = _serializers.serialize(tvetAssessorQualificationRequestDto,
+          specifiedType: _type);
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    final _response = await _dio.request<Object>(
+      _path,
+      data: _bodyData,
+      options: _options,
+      cancelToken: cancelToken,
+      onSendProgress: onSendProgress,
+      onReceiveProgress: onReceiveProgress,
+    );
+
+    TvetAssessorQualificationControllerSubmit201Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                  TvetAssessorQualificationControllerSubmit201Response),
+            ) as TvetAssessorQualificationControllerSubmit201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<TvetAssessorQualificationControllerSubmit201Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Approve an attachment placement (idempotent by intent_id; checks base_version and proposer)
@@ -6261,6 +6588,325 @@ class TVETApi {
     }
 
     return Response<TvetPlacementOutcomeControllerRecord201Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
+  }
+
+  /// List placement record requests
+  ///
+  ///
+  /// Parameters:
+  /// * [organizationId]
+  /// * [afterId]
+  /// * [limit]
+  /// * [own]
+  /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
+  /// * [headers] - Can be used to add additional headers to the request
+  /// * [extras] - Can be used to add flags to the request
+  /// * [validateStatus] - A [ValidateStatus] callback that can be used to determine request success based on the HTTP status of the response
+  /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
+  /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
+  ///
+  /// Returns a [Future] containing a [Response] with a [TvetAssessorQualificationControllerList200Response] as data
+  /// Throws [DioException] if API call or serialization fails
+  Future<Response<TvetAssessorQualificationControllerList200Response>>
+      tvetPlacementRecordControllerList({
+    required String organizationId,
+    String? afterId,
+    num? limit,
+    String? own,
+    CancelToken? cancelToken,
+    Map<String, dynamic>? headers,
+    Map<String, dynamic>? extra,
+    ValidateStatus? validateStatus,
+    ProgressCallback? onSendProgress,
+    ProgressCallback? onReceiveProgress,
+  }) async {
+    final _path = r'/api/v1/tvet/placement-record-requests';
+    final _options = Options(
+      method: r'GET',
+      headers: <String, dynamic>{
+        ...?headers,
+      },
+      extra: <String, dynamic>{
+        'secure': <Map<String, String>>[
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
+        ],
+        ...?extra,
+      },
+      validateStatus: validateStatus,
+    );
+
+    final _queryParameters = <String, dynamic>{
+      r'organization_id': encodeQueryParameter(
+          _serializers, organizationId, const FullType(String)),
+      if (afterId != null)
+        r'after_id':
+            encodeQueryParameter(_serializers, afterId, const FullType(String)),
+      if (limit != null)
+        r'limit':
+            encodeQueryParameter(_serializers, limit, const FullType(num)),
+      if (own != null)
+        r'own': encodeQueryParameter(_serializers, own, const FullType(String)),
+    };
+
+    final _response = await _dio.request<Object>(
+      _path,
+      options: _options,
+      queryParameters: _queryParameters,
+      cancelToken: cancelToken,
+      onSendProgress: onSendProgress,
+      onReceiveProgress: onReceiveProgress,
+    );
+
+    TvetAssessorQualificationControllerList200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                  TvetAssessorQualificationControllerList200Response),
+            ) as TvetAssessorQualificationControllerList200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<TvetAssessorQualificationControllerList200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
+  }
+
+  /// Publish or reject a placement record request
+  ///
+  ///
+  /// Parameters:
+  /// * [requestId]
+  /// * [tvetGovernedReviewDto]
+  /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
+  /// * [headers] - Can be used to add additional headers to the request
+  /// * [extras] - Can be used to add flags to the request
+  /// * [validateStatus] - A [ValidateStatus] callback that can be used to determine request success based on the HTTP status of the response
+  /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
+  /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
+  ///
+  /// Returns a [Future] containing a [Response] with a [TvetAssessorQualificationControllerReview200Response] as data
+  /// Throws [DioException] if API call or serialization fails
+  Future<Response<TvetAssessorQualificationControllerReview200Response>>
+      tvetPlacementRecordControllerReview({
+    required String requestId,
+    required TvetGovernedReviewDto tvetGovernedReviewDto,
+    CancelToken? cancelToken,
+    Map<String, dynamic>? headers,
+    Map<String, dynamic>? extra,
+    ValidateStatus? validateStatus,
+    ProgressCallback? onSendProgress,
+    ProgressCallback? onReceiveProgress,
+  }) async {
+    final _path = r'/api/v1/tvet/placement-record-requests/{requestId}/review'
+        .replaceAll(
+            '{' r'requestId' '}',
+            encodeQueryParameter(
+                    _serializers, requestId, const FullType(String))
+                .toString());
+    final _options = Options(
+      method: r'POST',
+      headers: <String, dynamic>{
+        ...?headers,
+      },
+      extra: <String, dynamic>{
+        'secure': <Map<String, String>>[
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
+        ],
+        ...?extra,
+      },
+      contentType: 'application/json',
+      validateStatus: validateStatus,
+    );
+
+    dynamic _bodyData;
+
+    try {
+      const _type = FullType(TvetGovernedReviewDto);
+      _bodyData =
+          _serializers.serialize(tvetGovernedReviewDto, specifiedType: _type);
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    final _response = await _dio.request<Object>(
+      _path,
+      data: _bodyData,
+      options: _options,
+      cancelToken: cancelToken,
+      onSendProgress: onSendProgress,
+      onReceiveProgress: onReceiveProgress,
+    );
+
+    TvetAssessorQualificationControllerReview200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                  TvetAssessorQualificationControllerReview200Response),
+            ) as TvetAssessorQualificationControllerReview200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<TvetAssessorQualificationControllerReview200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
+  }
+
+  /// Draft a placement record version
+  ///
+  ///
+  /// Parameters:
+  /// * [tvetPlacementRecordRequestDto]
+  /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
+  /// * [headers] - Can be used to add additional headers to the request
+  /// * [extras] - Can be used to add flags to the request
+  /// * [validateStatus] - A [ValidateStatus] callback that can be used to determine request success based on the HTTP status of the response
+  /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
+  /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
+  ///
+  /// Returns a [Future] containing a [Response] with a [TvetAssessorQualificationControllerSubmit201Response] as data
+  /// Throws [DioException] if API call or serialization fails
+  Future<Response<TvetAssessorQualificationControllerSubmit201Response>>
+      tvetPlacementRecordControllerSubmit({
+    required TvetPlacementRecordRequestDto tvetPlacementRecordRequestDto,
+    CancelToken? cancelToken,
+    Map<String, dynamic>? headers,
+    Map<String, dynamic>? extra,
+    ValidateStatus? validateStatus,
+    ProgressCallback? onSendProgress,
+    ProgressCallback? onReceiveProgress,
+  }) async {
+    final _path = r'/api/v1/tvet/placement-record-requests';
+    final _options = Options(
+      method: r'POST',
+      headers: <String, dynamic>{
+        ...?headers,
+      },
+      extra: <String, dynamic>{
+        'secure': <Map<String, String>>[
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
+        ],
+        ...?extra,
+      },
+      contentType: 'application/json',
+      validateStatus: validateStatus,
+    );
+
+    dynamic _bodyData;
+
+    try {
+      const _type = FullType(TvetPlacementRecordRequestDto);
+      _bodyData = _serializers.serialize(tvetPlacementRecordRequestDto,
+          specifiedType: _type);
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    final _response = await _dio.request<Object>(
+      _path,
+      data: _bodyData,
+      options: _options,
+      cancelToken: cancelToken,
+      onSendProgress: onSendProgress,
+      onReceiveProgress: onReceiveProgress,
+    );
+
+    TvetAssessorQualificationControllerSubmit201Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                  TvetAssessorQualificationControllerSubmit201Response),
+            ) as TvetAssessorQualificationControllerSubmit201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<TvetAssessorQualificationControllerSubmit201Response>(
       data: _responseData,
       headers: _response.headers,
       isRedirect: _response.isRedirect,

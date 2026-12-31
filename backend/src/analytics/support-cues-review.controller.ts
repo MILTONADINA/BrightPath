@@ -38,6 +38,7 @@ import {
   LmsAnalyticsSupportCueReviewResultDto,
 } from './dto/support-cue-response.dto';
 import { normaliseReviewNote } from './support-cue-review-intent.helper';
+import { supportCueAudience } from './support-cue-audience.helper';
 import { readSupportCueReviewQueue } from './support-cues-review-queue.helper';
 import { SupportCuesService } from './support-cues.service';
 
@@ -65,7 +66,7 @@ export class SupportCuesReviewController {
     @Query() query: SupportCueQueueQueryDto,
     @Req() req: CapabilityScopedRequest,
   ) {
-    return readSupportCueReviewQueue(this.cues, query, req);
+    return readSupportCueReviewQueue(this.cues, this.prisma, query, req);
   }
 
   @Get('review-queue')
@@ -77,7 +78,7 @@ export class SupportCuesReviewController {
     @Query() query: SupportCueQueueQueryDto,
     @Req() req: CapabilityScopedRequest,
   ) {
-    return readSupportCueReviewQueue(this.cues, query, req);
+    return readSupportCueReviewQueue(this.cues, this.prisma, query, req);
   }
 
   @Post(':cueId/review')
@@ -104,7 +105,7 @@ export class SupportCuesReviewController {
     const context = capabilityAccessContext(req);
     const cue = await this.prisma.support_cues.findFirst({
       where: { id: cueId, tenant_id: context.tenantId },
-      select: { organization_id: true },
+      select: { organization_id: true, student_id: true },
     });
     if (!cue) {
       throw new NotFoundException({ code: 'SUPPORT_CUE.NOT_FOUND' });
@@ -114,6 +115,16 @@ export class SupportCuesReviewController {
       cue.organization_id,
       'that school',
     );
+    // Before the service: it replays a recorded intent without loading the cue.
+    const audience = await supportCueAudience(
+      this.prisma,
+      context.tenantId,
+      cue.organization_id,
+      req.user.sub,
+    );
+    if (audience !== null && !audience?.includes(cue.student_id)) {
+      throw new NotFoundException({ code: 'SUPPORT_CUE.NOT_FOUND' });
+    }
     return this.cues.reviewCue(
       { tenantId: context.tenantId, organizationId: cue.organization_id },
       req.user.sub,

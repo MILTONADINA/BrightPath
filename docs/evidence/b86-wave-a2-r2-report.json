@@ -1,0 +1,127 @@
+{
+  "verdict": "PARTIAL",
+  "verdict_reason": "AC1 to AC6 are done and the wave wires its own modules, all disabled. It cannot merge alone yet: see blockers.",
+  "head": "e89faa0af9 is the code head and the only commit of this round's wiring that touches shared files; the evidence commit after it touches only the fragment spec and docs/evidence",
+  "commits": [
+    "76fdfd9397 AC1 policies and recovery note",
+    "eec978f8d5 AC2 FR-020 and migration 20261223022000",
+    "4bfd01ce21 AC3 bind the two approver ports inside the writing transaction",
+    "74471933ce AC3 sibling: programme and participation ports ask by listed names",
+    "1b72a9a174 AC4 VALIDATION.UNPROCESSABLE row",
+    "5b056c8724 AC5 typed doubles, lifecycle module spec",
+    "4261a672b5 aggregate module and catalogue fragment",
+    "a0c36c6496 drop the status fragment (it widened the measured import closure)",
+    "cc5400cdb7 evidence",
+    "e89faa0af9 wiring(wave-a2): connecting lines",
+    "then: fragment spec tightened and this report"
+  ],
+  "red_between_commits": "1b72a9a174 to cc5400cdb7: the new 422 row has no status (error-contract-rows.spec.ts FR-002) and the aggregate and fragment specs lack their shared lines; e89faa0af9 makes them pass",
+  "blockers": [
+    "Census pins and generated files of 24 new operations are the joiner's (for_the_wiring_owner).",
+    "Approver-grants round 4 must list privacy.legal_hold and academic.subject_catalogue; until then both ports answer 403 APPROVER_FAMILY_UNKNOWN.",
+    "Review, not a count: G3.3 scope census finds no recognised route-level decider for 11 school routes.",
+    "Review, not a count: dto-invariants FR-004 refuses 8 round 1 DTO fields that take a school or tenant selector.",
+    "Review, not a count: round 1's error rows file must be added to TCB_MODULES (release-authority), which changes a composite digest.",
+    "Owner: which requirement row the 4 variant and 3 core-subject entries belong to."
+  ],
+  "spec_map": [
+    {
+      "criterion": "AC1",
+      "clause": "check-migration-review FR-007 and check-migration-rls",
+      "test": "node scripts/check-migration-review.mjs :: node scripts/check-migration-rls.mjs",
+      "red": "participation_definition_drafts: POLICY_MISSING - no CREATE POLICY; RESTORE_PATH_MISSING (both tables); new violation participation_definition_drafts: no-policy",
+      "green": "PASS: migration review - 968 reviewed tables, 0 baselined findings; the row-security lint names no participation table (3 locale control-plane lines remain, the joiner's)",
+      "code": "supabase/migrations/20261222124000_participation_definition_lifecycle.sql (comment and CREATE POLICY lines only)"
+    },
+    {
+      "criterion": "AC2",
+      "clause": "feature 63 FR-020 (new)",
+      "test": "backend/src/analytics/participation-definition-db.repo-contract.test.ts :: refuses another school definition as a correction base or as a publication; refuses an update, delete or truncate of an approved definition",
+      "red": "Expected substring: \"participation_definition_drafts_base_school\" Received string: \"accepted\"; Expected substring: \"INDICATOR.DEFINITION.HISTORY_IMMUTABLE\" Received string: \"accepted\"; both guard exceptions proven by mutation",
+      "green": "Tests: 4 passed, 4 total",
+      "code": "supabase/migrations/20261223022000_participation_definition_scope_immutability.sql"
+    },
+    {
+      "criterion": "AC3",
+      "clause": "feature 30 FR-026; feature 24 LC-002; feature 02 STRUCT-SUBJ-002",
+      "test": "backend/src/billing/subject-catalogue.wiring.spec.ts; backend/src/locale-policy/locale-policy-legal-hold.wiring.spec.ts",
+      "red": "binding absent: Only an approver named by the school can publish / The school has not named you to publish this; transaction removed: Expected: > 0 Received: 0, and Received promise resolved instead of rejected (publish and lift)",
+      "green": "Tests: 3 passed, 3 total (each file)",
+      "code": "billing.module.ts, subject-catalogue.service.ts, subject-catalogue.ports.ts, locale-policy-lifecycle.module.ts, locale-policy-legal-hold.helper.ts, locale-policy-authority.ports.ts"
+    },
+    {
+      "criterion": "AC4",
+      "clause": "BP-ERROR-CONTRACT-001 FR-001/FR-002",
+      "test": "backend/src/common/errors/error-contract-wave-a2.spec.ts :: documents for %s the status sent",
+      "red": "Expected: 422 Received: 400 (the four codes); with no status for the new row, error-contract-rows.spec.ts FR-002: Expected: 422 Received: 500",
+      "green": "Tests: 118 passed, 118 total",
+      "code": "error-contract-wave-a2-rows.ts, error-codes.ts (connecting lines)"
+    },
+    {
+      "criterion": "AC5",
+      "clause": "repository rule: no cast funnel",
+      "test": "git diff 7a0113f30a -- backend/src, added lines searched for as never, as any, as unknown as, as object as, eslint-disable, @ts-ignore, @ts-expect-error, asDouble, asPrisma, asTx",
+      "red": "before: `} as never,` in feature-24-fr-002-endpoint-inputs.spec.ts; asPrisma/asTx in billing (controller spec, spec-helper), institution-rules spec-helper, locale-policy lifecycle specs and scenarios, approver-grants spec-helper, two grades specs, one settings spec",
+      "green": "after: only approver-grants spec-helper (lines 3, 165, 215), grades (two specs) and settings (one spec), all outside the lane",
+      "code": "in-lane doubles now go through grades/prisma-stub.spec-helper.ts (Nest useValue, no cast). Plain narrowings remain in wiring/wave-a2.wiring.module.spec.ts line 25 (Reflect metadata is any) and line 65 (a module token that may be a symbol, passed to a Type parameter); neither builds a double"
+    },
+    {
+      "criterion": "AC6",
+      "clause": "scripts/check-restore-note-dependencies.mjs (gate 73)",
+      "test": "node scripts/check-restore-note-dependencies.mjs --check",
+      "red": "FAIL: restore-note dependencies - 292 notes, 11 problems",
+      "green": "on a scratch copy of the declarations after --write: PASS: restore-note dependencies - 292 notes, 0 problems (the checkout's file is unchanged)",
+      "code": "exact lines in the owner list"
+    },
+    {
+      "criterion": "wiring (owner order 19:16)",
+      "clause": "one aggregate module, one disabled catalogue entry per operation",
+      "test": "backend/src/wiring/wave-a2.wiring.module.spec.ts; backend/src/release-catalogue/fragments/wave-a2.entries.spec.ts",
+      "red": "AppModule imports lacked WaveA2WiringModule; shared catalogue held no entry (Received: Array [])",
+      "green": "Tests: 3 passed, 3 total; Tests: 4 passed, 4 total (refusal reason NOT_ADMITTED); check-release-catalogue on a regenerated inventory: entries=200 failures=0 unmapped_new=0",
+      "code": "wave-a2.wiring.module.ts, fragments/wave-a2.entries.ts, app.module.ts, release-catalogue.entries.ts"
+    }
+  ],
+  "tests": [
+    {"command": "one jest run at the end over analytics, billing, institution-rules, locale-policy, common, settings, grades, approver-grants, release-catalogue, release-authority, release-control, wiring and the specs that load AppModule, --maxWorkers=2 --coverage on changed files", "last_line": "Test Suites: 10 failed, 1538 passed, 1548 total; Tests: 26 failed, 18915 passed, 18941 total"},
+    {"command": "after the error code became an ErrorCode member: jest src/common/errors src/common/ux src/common/graph-ux-accessibility src/release-authority/tcb-import-closure", "last_line": "Test Suites: 1 failed, 25 passed, 26 total; Tests: 1 failed, 430 passed, 431 total (the closure item of round 1)"},
+    {"command": "same change, one file each: graph-native-offline-journeys-policy-helper.spec.ts; http-exception.filter.spec.ts; graph-policy-barrel-reexports.spec.ts; bff-error-reachability.SEC-028.spec.ts", "last_line": "7, 50, 18 and 1 tests passed"},
+    {"command": "jest -c jest.repo-contract.config.js src/release-catalogue src/release-artifact src/release-authority src/analytics src/billing src/institution-rules", "last_line": "Test Suites: 25 passed, 25 total; Tests: 271 passed, 271 total"},
+    {"command": "jest -c jest.repo-contract.config.js, the three locale-policy lifecycle files one per command", "last_line": "11, 13 and 11 tests passed"},
+    {"command": "node --test whole_chain_prisma_parity.test.mjs lms_analytics_recognition_projections.test.mjs", "last_line": "tests 8, pass 8, fail 0"},
+    {"command": "node --test supabase/migrations/tests/preflight_g3_4_*.test.mjs", "last_line": "tests 3, pass 0, fail 3 (first new route is not in the committed inventory)"},
+    {"command": "coverage of the changed files, from the end-of-round run", "last_line": "changed non-test lines covered; participation-definition-approver.port.ts line 37 (unchanged) is not"},
+    {"command": "eslint --max-warnings=0 on the changed backend files", "last_line": "no output"},
+    {"command": "node scripts/check-tenancy-invariants.mjs", "last_line": "114 current / 114 recorded identities"},
+    {"command": "node scripts/check-backend-jest-mount-scope.mjs", "last_line": "PASS: 7103 backend jest specs read only inside backend/"},
+    {"command": "approver-grants family census run from scratch over this checkout with that job's list", "last_line": "before: 4 failures; after: asks 9, failures []"},
+    {"command": "NODE_OPTIONS=--max-old-space-size=16384 npx tsc --noEmit --incremental false (run again after the last source change outside specs)", "last_line": "exit 0, no diagnostics"}
+  ],
+  "reds_left": [
+    {"check": "separation-of-duty census, FR-007 pins, G5.5 counts", "cause": "24 new catalogue entries and mounted routes", "red_on_batch_head": "not run there; every finding names a route of this wave"},
+    {"check": "production-mode admission census, G3.6 route census, openapi-projected-response, preflight_g3_4 (3), check-release-catalogue (24 UNRECOGNIZED_BINDING), generate-operation-catalogue --check", "cause": "operation-catalogue.json and openapi.json are not regenerated", "red_on_batch_head": "not run there; the routes do not exist on it"},
+    {"check": "G3.3 first-half and catalogue-scope censuses", "cause": "catalogue growth, and 11 school routes with no recognised decider", "red_on_batch_head": "not run there; caused by this wave's entries"},
+    {"check": "dto-invariants FR-004", "cause": "8 round 1 DTO fields", "red_on_batch_head": "not run there; all 8 are this wave's DTOs"},
+    {"check": "tcb-import-closure", "cause": "round 1 error rows imported by a measured module", "red_on_batch_head": "not run there; the rows file is this wave's"},
+    {"check": "check-migration-rls, check-domain-persistence-contract, check-restore-note-dependencies, security-inventories --check", "cause": "allowlists, registrations, older headers and a generated inventory", "red_on_batch_head": "not run there; the tables and migrations named are this wave's"}
+  ],
+  "for_the_wiring_owner": "the owner list, in full, is docs/evidence/b86-wave-a2-owner-list.json",
+  "criteria_map": "docs/evidence/b86-wave-a2-criteria-map.json",
+  "not_done": [
+    "real-PostgreSQL regression: merge path",
+    "canonical Docker backend run and whole-backend coverage gate; no independent verifier; no closure is claimed",
+    "coverage comparison per module against the batch head",
+    "the whole repo-contract configuration (catalogue, release and wave folders only)",
+    "semgrep ratchet, swagger export, client projections",
+    "agent-lessons.jsonl not appended: outside the only writable checkout"
+  ],
+  "lessons": [
+    "a binding change left a module spec expecting the refusing default | updated it | only new specs ran after binding | grep specs for the replaced class before committing a binding | locale-policy-lifecycle.spec failed on get() of a scoped provider, then 9 passed",
+    "ports asked by spec spellings the closed list lacks | aligned to listed names | round 1 mapped at the module, which the approver-grants census rejects | that census | 4 failures before, 0 after",
+    "the catalogue build check cannot follow a fragment | literal copy held equal by the fragment spec | loadCatalogueEntries (scripts/check-release-catalogue.mjs) refuses runtime imports: allow fragments/*.entries.ts there | fragment spec 'is carried unchanged' | Array [] before the copy, passing after",
+    "a disabled-operation assertion passed for an unlisted binding too | assert reason NOT_ADMITTED | decideCatalogueGate refuses both | assert the reason, not only allow:false | 4 passed; an unlisted binding answers UNLISTED_BINDING",
+    "a status fragment added an unmeasured import to a measured module | replaced by an ErrorCode member | error-codes.ts is in the ADR-007 measured closure | tcb-import-closure.spec | the status item left its list",
+    "appending catalogue entries moves the G3.3 first-half boundary | listed | that spec keys on floor(N/2): key it on ids | none added (not this job's file) | 11 missing rows after +24",
+    "a background node check sat suspended (state TN) for over 18 minutes under the load governor | stopped my own task and ran it again | the 10-minute bound did not resume it: log the pid and resume it | none | ps showed TN with 0:01.79 CPU"
+  ]
+}

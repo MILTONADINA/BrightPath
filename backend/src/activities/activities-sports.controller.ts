@@ -6,7 +6,14 @@ import {
   UseGuards,
   Req,
   ParseUUIDPipe,
+  Optional,
 } from '@nestjs/common';
+import { requestSchoolScope } from '../common/guards/school-scoped-resource.guards';
+import { LearnerRecordReader } from '../students/learner-records/learner-record-reader';
+import {
+  statsWithMembers,
+  teamsWithMembers,
+} from '../students/learner-records/learner-record-roster.helper';
 import {
   ApiTags,
   ApiOperation,
@@ -19,7 +26,7 @@ import { Request } from 'express';
 import { ActivitiesService } from './activities.service';
 import { ActivitiesSportsFacadeService } from './activities-sports-facade.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
-import { RolesGuard } from '../auth/roles.guard';
+import { RolesGuard, type RoleScopedRequest } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { ParentChildGuard } from '../common/guards/parent-child.guard';
 import {
@@ -42,6 +49,8 @@ export class ActivitiesSportsController {
   constructor(
     private readonly activitiesService: ActivitiesService,
     private readonly sportsFacade: ActivitiesSportsFacadeService,
+    /** Bound by importing LearnerRecordsModule (feature 03 FR-016). */
+    @Optional() private readonly records?: LearnerRecordReader,
   ) {}
   @Get('students/:studentId')
   @Roles(
@@ -80,17 +89,23 @@ export class ActivitiesSportsController {
   @Get('sports/stats')
   @Roles(...ACTIVITIES_OPERATOR_ROLES)
   @ApiOperation({ summary: 'Get sports statistics' })
-  getSportsStats(@Req() req: Request) {
+  getSportsStats(@Req() req: RoleScopedRequest) {
     const tenantId = requireTenantId(req.user?.tenant_id);
-    return this.sportsFacade.getSportsStats(tenantId);
+    const stats = this.sportsFacade.getSportsStats(tenantId);
+    if (!this.records) return stats;
+    const scope = requestSchoolScope(req);
+    return statsWithMembers(stats, this.records.memberships(tenantId, scope));
   }
 
   @Get('sports/teams')
   @Roles(...ACTIVITIES_OPERATOR_ROLES)
   @ApiOperation({ summary: 'List sports teams' })
-  getSportsTeams(@Req() req: Request) {
+  getSportsTeams(@Req() req: RoleScopedRequest) {
     const tenantId = requireTenantId(req.user?.tenant_id);
-    return this.sportsFacade.getSportsTeams(tenantId);
+    const teams = this.sportsFacade.getSportsTeams(tenantId);
+    if (!this.records) return teams;
+    const scope = requestSchoolScope(req);
+    return teamsWithMembers(teams, this.records.memberships(tenantId, scope));
   }
 
   @Get('sports/events')

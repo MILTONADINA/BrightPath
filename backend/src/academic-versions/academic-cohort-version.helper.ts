@@ -1,7 +1,13 @@
 import type { Prisma } from '@prisma/client';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
+import {
+  resolveTenantTimezone,
+  tenantCalendarDate,
+} from '../common/tenant-timezone.util';
+import { levelStructureInForce } from '../locale-policy/locale-policy-in-force.helper';
 import type { PrismaService } from '../prisma/prisma.service';
+import { withClassDerivation } from './academic-cohort-class-state.helper';
 import {
   ACADEMIC_VERSION_PAGE_MAX,
   academicVersionNotFound,
@@ -54,9 +60,41 @@ export function toCohortView(row: CohortRow): CohortView {
 }
 
 /**
- * A cohort lives in exactly one published period of this school, at an active grade
- * level of this school (FR-005). A NULL grade-level school is never a wildcard, and
- * a sibling school's period or level is simply not found here.
+ * Feature 24 migration order step 4 ("dual-read",
+ * features/feature-24-locale-policy.md:320): a level code is this school's when
+ * it is an active legacy grade level, or a level of the school's structure in
+ * force on the school's calendar date. Step 5 drops the legacy read. Tenant AND
+ * school predicates on both; a NULL-school grade level is never a wildcard.
+ */
+export async function schoolHasLevel(
+  db: Db,
+  tenantId: string,
+  organizationId: string,
+  code: string,
+  now: Date,
+): Promise<boolean> {
+  const legacy = await db.grade_levels.findFirst({
+    where: {
+      tenant_id: tenantId,
+      organization_id: organizationId,
+      code,
+      is_active: true,
+    },
+    select: { id: true },
+  });
+  if (legacy) return true;
+  const structure = await levelStructureInForce(
+    db,
+    tenantId,
+    organizationId,
+    tenantCalendarDate(await resolveTenantTimezone(db, tenantId), now),
+  );
+  return structure?.levels.some((level) => level.code === code) ?? false;
+}
+
+/**
+ * A cohort lives in exactly one published period of this school, at a level of
+ * this school (FR-005). A sibling school's period or level is simply not found.
  */
 export async function assertCohortInputs(
   db: Db,
@@ -79,16 +117,15 @@ export async function assertCohortInputs(
       'A cohort can only be placed in the published calendar version of its period.',
     );
   }
-  const level = await db.grade_levels.findFirst({
-    where: {
-      tenant_id: tenantId,
-      organization_id: organizationId,
-      code: dto.level_code,
-      is_active: true,
-    },
-    select: { id: true },
-  });
-  if (!level) {
+  if (
+    !(await schoolHasLevel(
+      db,
+      tenantId,
+      organizationId,
+      dto.level_code,
+      new Date(),
+    ))
+  ) {
     throw new DomainException(
       ErrorCode.ACADEMIC_COHORT_LEVEL_INVALID,
       'This level is not an active grade level of this school.',
@@ -152,7 +189,8 @@ export async function listCohorts(
   const hasMore = rows.length > limit;
   const data = (hasMore ? rows.slice(0, limit) : rows).map(toCohortView);
   return {
-    data,
+    pagination: 'LIVE_KEYSET' as const,
+    data: await withClassDerivation(db, tenantId, organizationId, data),
     meta: {
       limit,
       hasMore,
@@ -167,7 +205,7 @@ export async function cohortHistory(
   tenantId: string,
   organizationId: string,
   cohortKey: string,
-): Promise<CohortView[]> {
+): ReturnType<typeof withClassDerivation> {
   const rows = await db.academic_cohort_versions.findMany({
     where: {
       tenant_id: tenantId,
@@ -179,5 +217,10 @@ export async function cohortHistory(
     take: ACADEMIC_VERSION_PAGE_MAX,
   });
   if (rows.length === 0) throw academicVersionNotFound('Cohort');
-  return rows.map(toCohortView);
+  return withClassDerivation(
+    db,
+    tenantId,
+    organizationId,
+    rows.map(toCohortView),
+  );
 }

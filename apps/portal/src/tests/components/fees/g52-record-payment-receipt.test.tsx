@@ -22,6 +22,7 @@ const toastApi = vi.hoisted(() => ({
   warning: vi.fn(),
 }));
 const recordPayment = vi.hoisted(() => vi.fn());
+const followUps = vi.hoisted(() => ({ pdf: vi.fn(), sms: vi.fn(), email: vi.fn(), profile: vi.fn() }));
 
 vi.mock('sonner', () => ({ toast: toastApi }));
 vi.mock('@/contexts/AuthContext', () => ({
@@ -29,19 +30,38 @@ vi.mock('@/contexts/AuthContext', () => ({
 }));
 vi.mock('@/hooks/useFees', () => ({
   useRecordPayment: () => ({ mutateAsync: recordPayment, isPending: false }),
-  useSendReceiptEmail: () => ({ mutateAsync: vi.fn(), isPending: false }),
-  useGenerateReceiptPDF: () => ({ mutate: vi.fn(), isPending: false }),
+  useSendReceiptEmail: () => ({ mutateAsync: followUps.email, isPending: false }),
+  useGenerateReceiptPDF: () => ({ mutate: followUps.pdf, isPending: false }),
 }));
-vi.mock('@/hooks/useSMS', () => ({ useSMS: () => ({ sendSMSAsync: vi.fn() }) }));
+vi.mock('@/hooks/useSMS', () => ({ useSMS: () => ({ sendSMSAsync: followUps.sms }) }));
 vi.mock('@/hooks/useTenantConfig', () => ({
   useTenantConfig: () => ({ locale: { timezone: 'Africa/Nairobi' }, isLoading: false }),
 }));
-vi.mock('@/lib/api/financial', () => ({ fetchInvoiceStudentProfile: vi.fn() }));
+vi.mock('@/lib/api/financial', () => ({ fetchInvoiceStudentProfile: followUps.profile }));
 vi.mock('@/components/fees/RecordPaymentForm', () => ({
-  RecordPaymentForm: () => <div data-testid="record-payment-form" />,
+  RecordPaymentForm: ({ formData, onFormDataChange }: {
+    formData: Record<string, unknown>;
+    onFormDataChange: (next: Record<string, unknown>) => void;
+  }) => (
+    <>
+      <button type="button" onClick={() => onFormDataChange({ ...formData, method: 'bank_transfer' })}>
+        Switch to bank transfer
+      </button>
+      <button type="button" onClick={() => onFormDataChange({ ...formData, phone_number: '+254700000000' })}>
+        Add phone
+      </button>
+    </>
+  ),
 }));
 vi.mock('@/components/fees/ReceiptOptions', () => ({
-  ReceiptOptions: () => <div data-testid="receipt-options" />,
+  ReceiptOptions: ({ onSendEmailReceiptChange, onSendSMSReceiptChange }: {
+    onSendEmailReceiptChange: (checked: boolean) => void;
+    onSendSMSReceiptChange: (checked: boolean) => void;
+  }) => (
+    <button type="button" onClick={() => { onSendEmailReceiptChange(true); onSendSMSReceiptChange(true); }}>
+      Ask for email and SMS
+    </button>
+  ),
 }));
 
 import { RecordPaymentDialog } from '@/components/fees/RecordPaymentDialog';
@@ -120,6 +140,76 @@ describe('G5.2 finance payment record: recorded only with a server receipt', () 
     const references = recordPayment.mock.calls.map(([body]) => body.payment_reference);
     expect(references).toHaveLength(2);
     expect(references[0]).toBe(references[1]);
+    // The server builds the payment's intent id from receipt_number
+    // (legacy-settlement-delegation.service.ts), not from payment_reference.
+    const receipts = recordPayment.mock.calls.map(([body]) => body.receipt_number as string);
+    expect(receipts[1]).toBe(receipts[0]);
+    expect(receipts[0]).toMatch(/^[A-Za-z0-9][A-Za-z0-9\-/._]{0,63}$/);
+  });
+
+  it('gives the next payment its own receipt number once one is recorded', async () => {
+    recordPayment.mockResolvedValue({ id: 'pay-1' });
+    renderDialog();
+    submit();
+    await vi.waitFor(() => expect(toastApi.success).toHaveBeenCalledTimes(1));
+    await vi.waitFor(() => expect(screen.queryByTestId('payment-pending')).toBeNull());
+    submit();
+    await vi.waitFor(() => expect(recordPayment).toHaveBeenCalledTimes(2));
+    const [first, second] = recordPayment.mock.calls.map(([body]) => body.receipt_number);
+    expect(second).not.toBe(first);
+  });
+
+  it('never reports a replayed answer as a new record, then records a separate payment as its own', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-12-28T09:00:00.000Z'));
+    recordPayment
+      .mockRejectedValueOnce(networkDrop())
+      .mockResolvedValueOnce({ id: 'pay-1', replayed: true })
+      .mockResolvedValue({ id: 'pay-2', replayed: false });
+    const onOpenChange = vi.fn();
+    render(<RecordPaymentDialog open onOpenChange={onOpenChange} invoice={invoice} balance="8000.00" />);
+    fireEvent.click(screen.getByRole('button', { name: 'Add phone' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Ask for email and SMS' }));
+    submit();
+    await screen.findByTestId('payment-unconfirmed');
+
+    submit();
+    await vi.waitFor(() =>
+      expect(toastApi.warning).toHaveBeenCalledWith(
+        "This payment was already recorded earlier. Nothing new was added and no receipt was sent. If this is a separate payment, check the invoice's payment history, then record it again.",
+        { duration: Infinity, closeButton: true },
+      ),
+    );
+    expect(toastApi.success).not.toHaveBeenCalled();
+    expect(onOpenChange).toHaveBeenCalledWith(false);
+    expect(screen.queryByTestId('payment-unconfirmed')).toBeNull();
+    expect(screen.queryByTestId('payment-pending')).toBeNull();
+    for (const followUp of Object.values(followUps)) expect(followUp).not.toHaveBeenCalled();
+
+    vi.setSystemTime(new Date('2026-12-29T09:00:00.000Z'));
+    submit();
+    await vi.waitFor(() => expect(toastApi.success).toHaveBeenCalledWith('Payment recorded'));
+    const bodies = recordPayment.mock.calls.map(([body]) => body);
+    expect(bodies[1].receipt_number).toBe(bodies[0].receipt_number);
+    expect(bodies[2].receipt_number).not.toBe(bodies[1].receipt_number);
+    expect(bodies.map((body) => body.payment_date)).toEqual(['2026-12-28', '2026-12-28', '2026-12-29']);
+    vi.useRealTimers();
+  });
+
+  it('does not resend an unconfirmed cash payment as a bank transfer', async () => {
+    recordPayment.mockRejectedValueOnce(networkDrop()).mockResolvedValue({ id: 'pay-1' });
+    renderDialog();
+    submit();
+    await screen.findByTestId('payment-unconfirmed');
+    fireEvent.click(screen.getByRole('button', { name: 'Switch to bank transfer' }));
+    submit();
+
+    await vi.waitFor(() =>
+      expect(toastApi.error).toHaveBeenCalledWith(
+        "An unconfirmed payment may already be recorded. Check the invoice's payment history before recording it another way.",
+      ),
+    );
+    expect(recordPayment).toHaveBeenCalledTimes(1);
   });
 
   it('says a 4xx refusal recorded nothing, not that it is unconfirmed', async () => {

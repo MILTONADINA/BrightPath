@@ -1,0 +1,561 @@
+{
+ "wave": "c1",
+ "note": "Each row lists every test its pattern matched; all passed in the run named in last_passing_line.",
+ "run": {
+  "at": "2026-12-22 21:20 CST",
+  "numTotalTests": 14228,
+  "numPassedTests": 14210,
+  "numFailedTests": 18
+ },
+ "rows": [
+  {
+   "item": "J160",
+   "criterion": "A school-named approver other than the author publishes an appended rule version with its mapping provenance (feature 91 FR-018)",
+   "test_file": "backend/src/tvet/competency/tvet-rule-publication.spec.ts",
+   "tests": [
+    "J160 immutable competency rule publication appends an exact upstream mapping and a same-transaction audit, without editing earlier evaluations"
+   ],
+   "last_passing_line": "passed 1/1 (jest, 2026-12-22 21:20 CST): J160 immutable competency rule publication appends an exact upstream mapping and a same-transaction audit, without editing earlier evaluations"
+  },
+  {
+   "item": "J160",
+   "criterion": "Without a named approver nothing is published",
+   "test_file": "backend/src/tvet/competency/tvet-rule-publication.spec.ts",
+   "tests": [
+    "J160 immutable competency rule publication refuses an unbound approver by default, without writing"
+   ],
+   "last_passing_line": "passed 1/1 (jest, 2026-12-22 21:20 CST): J160 immutable competency rule publication refuses an unbound approver by default, without writing"
+  },
+  {
+   "item": "J160",
+   "criterion": "A version outside its window serves no new unit or award; history keeps it (FR-019)",
+   "test_file": "backend/src/tvet/competency/tvet-rule-publication-window.spec.ts",
+   "tests": [
+    "J160 effective adoption without retroactive reclassification BP-BLUEPRINT-0612-001 FR-019: outside its window a version serves no new unit or award, and recorded evidence still reads it"
+   ],
+   "last_passing_line": "passed 1/1 (jest, 2026-12-22 21:20 CST): J160 effective adoption without retroactive reclassification BP-BLUEPRINT-0612-001 FR-019: outside its window a version serves no new unit or award, and recorded evidence still reads it"
+  },
+  {
+   "item": "J160",
+   "criterion": "The approver question is asked on the writing transaction (feature 30 FR-026)",
+   "test_file": "backend/src/tvet/tvet.module.approvers.spec.ts",
+   "tests": [
+    "AC3 each TVET writing consumer passes its transaction AC3 competency rule publication"
+   ],
+   "last_passing_line": "passed 1/1 (jest, 2026-12-22 21:20 CST): AC3 each TVET writing consumer passes its transaction AC3 competency rule publication"
+  },
+  {
+   "item": "J160",
+   "criterion": "Producer SQL never crosses tenant or school",
+   "test_file": "backend/src/tvet/competency/tvet-producer-scope.pglite.spec.ts",
+   "tests": [
+    "J160/J162 producer SQL against a real database, two tenants and two schools a request or row of another tenant BP-BLUEPRINT-0612-001 FR-017: cannot read, decide, replay or list a home request and writes nothing",
+    "J160/J162 producer SQL against a real database, two tenants and two schools a request or row of another school BP-BLUEPRINT-0612-001 FR-017: cannot read, decide, replay or list a home request and writes nothing"
+   ],
+   "last_passing_line": "passed 2/2 (jest, 2026-12-22 21:20 CST): J160/J162 producer SQL against a real database, two tenants and two schools a request or row of another school BP-BLUEPRINT-0612-001 FR-017: cannot read, decide, replay or list a home request and writes nothing"
+  },
+  {
+   "item": "J162",
+   "criterion": "An independently authorized invalidation is appended and the outcome is retained (FR-020)",
+   "test_file": "backend/src/tvet/competency/tvet-outcome-invalidation.spec.ts",
+   "tests": [
+    "J162 append-only outcome invalidation appends an independently authorized invalidation and retains provenance with a downstream review signal"
+   ],
+   "last_passing_line": "passed 1/1 (jest, 2026-12-22 21:20 CST): J162 append-only outcome invalidation appends an independently authorized invalidation and retains provenance with a downstream review signal"
+  },
+  {
+   "item": "J162",
+   "criterion": "Self correction and unsupported windows are refused",
+   "test_file": "backend/src/tvet/competency/tvet-outcome-invalidation.spec.ts",
+   "tests": [
+    "J162 append-only outcome invalidation refuses self correction and unsupported windows",
+    "J162 append-only outcome invalidation refuses self correction and unsupported windows",
+    "J162 append-only outcome invalidation refuses self correction and unsupported windows"
+   ],
+   "last_passing_line": "passed 3/3 (jest, 2026-12-22 21:20 CST): J162 append-only outcome invalidation refuses self correction and unsupported windows"
+  },
+  {
+   "item": "J162",
+   "criterion": "The downstream human review is retained without rewriting awards (FR-021)",
+   "test_file": "backend/src/tvet/competency/tvet-invalidation-review.spec.ts",
+   "tests": [
+    "J162 retained downstream human review appends reason, evidence and separate award follow-up without overwriting outcomes or awards"
+   ],
+   "last_passing_line": "passed 1/1 (jest, 2026-12-22 21:20 CST): J162 retained downstream human review appends reason, evidence and separate award follow-up without overwriting outcomes or awards"
+  },
+  {
+   "item": "J162",
+   "criterion": "Both writes ask on the writing transaction (feature 30 FR-026)",
+   "test_file": "backend/src/tvet/tvet.module.approvers.spec.ts",
+   "tests": [
+    "AC3 each TVET writing consumer passes its transaction AC3 outcome invalidation",
+    "AC3 each TVET writing consumer passes its transaction AC3 downstream invalidation review"
+   ],
+   "last_passing_line": "passed 2/2 (jest, 2026-12-22 21:20 CST): AC3 each TVET writing consumer passes its transaction AC3 downstream invalidation review"
+  },
+  {
+   "item": "J161",
+   "criterion": "A draft has no effect; publication appends the requested values with the reviewer as grantor (FR-022)",
+   "test_file": "backend/src/tvet/competency/tvet-assessor-qualification.spec.ts",
+   "tests": [
+    "J161 governed assessor qualifications (feature 91 FR-022, FR-023) AC2: a draft has no effect; publication appends exactly the requested values with the reviewer as grantor"
+   ],
+   "last_passing_line": "passed 1/1 (jest, 2026-12-22 21:20 CST): J161 governed assessor qualifications (feature 91 FR-022, FR-023) AC2: a draft has no effect; publication appends exactly the requested values with the reviewer as grantor"
+  },
+  {
+   "item": "J161",
+   "criterion": "The assessor concerned neither drafts nor publishes their own qualification",
+   "test_file": "backend/src/tvet/competency/tvet-assessor-qualification.spec.ts",
+   "tests": [
+    "J161 governed assessor qualifications (feature 91 FR-022, FR-023) AC2: the assessor concerned can neither draft nor publish their own qualification"
+   ],
+   "last_passing_line": "passed 1/1 (jest, 2026-12-22 21:20 CST): J161 governed assessor qualifications (feature 91 FR-022, FR-023) AC2: the assessor concerned can neither draft nor publish their own qualification"
+  },
+  {
+   "item": "J161",
+   "criterion": "A withdrawal applies from its own instant and changes no grant row (FR-023)",
+   "test_file": "backend/src/tvet/competency/tvet-assessor-qualification.spec.ts",
+   "tests": [
+    "J161 governed assessor qualifications (feature 91 FR-022, FR-023) AC3: a withdrawal applies from its own instant, and the grant row is not changed"
+   ],
+   "last_passing_line": "passed 1/1 (jest, 2026-12-22 21:20 CST): J161 governed assessor qualifications (feature 91 FR-022, FR-023) AC3: a withdrawal applies from its own instant, and the grant row is not changed"
+  },
+  {
+   "item": "J161",
+   "criterion": "Another school or tenant is not used",
+   "test_file": "backend/src/tvet/competency/tvet-assessor-qualification.spec.ts",
+   "tests": [
+    "J161 governed assessor qualifications (feature 91 FR-022, FR-023) AC4: staff, rule version, grant and withdrawal of another tenant are not used",
+    "J161 governed assessor qualifications (feature 91 FR-022, FR-023) AC4: staff, rule version, grant and withdrawal of another school are not used"
+   ],
+   "last_passing_line": "passed 2/2 (jest, 2026-12-22 21:20 CST): J161 governed assessor qualifications (feature 91 FR-022, FR-023) AC4: staff, rule version, grant and withdrawal of another school are not used"
+  },
+  {
+   "item": "J161",
+   "criterion": "The named approver family is bound; author, unnamed and another school are refused (this round AC2)",
+   "test_file": "backend/src/tvet/tvet.module.approvers.spec.ts",
+   "tests": [
+    "AC2 the pending TVET families are bound AC2 competency_assessor_qualifications admits the named person and refuses the author, the unnamed and another school"
+   ],
+   "last_passing_line": "passed 1/1 (jest, 2026-12-22 21:20 CST): AC2 the pending TVET families are bound AC2 competency_assessor_qualifications admits the named person and refuses the author, the unnamed and another school"
+  },
+  {
+   "item": "J161",
+   "criterion": "A nomination withdrawn before the write refuses it (this round AC3)",
+   "test_file": "backend/src/tvet/tvet.module.approvers.spec.ts",
+   "tests": [
+    "AC3 the TVET binding asks on the transaction it is given AC3 competency_assessor_qualifications: a nomination withdrawn while the write waits is refused",
+    "AC3 each TVET writing consumer passes its transaction AC3 assessor qualification publication"
+   ],
+   "last_passing_line": "passed 2/2 (jest, 2026-12-22 21:20 CST): AC3 each TVET writing consumer passes its transaction AC3 assessor qualification publication"
+  },
+  {
+   "item": "J161",
+   "criterion": "Routes are refused in a release runtime",
+   "test_file": "backend/src/tvet/tvet-governed-records.controller.spec.ts",
+   "tests": [
+    "J161 and J085 governed record routes (FR-022, feature 92 FR-018) AC5: [Function TvetAssessorQualificationController] submit is refused in a release runtime",
+    "J161 and J085 governed record routes (FR-022, feature 92 FR-018) AC5: [Function TvetAssessorQualificationController] list is refused in a release runtime",
+    "J161 and J085 governed record routes (FR-022, feature 92 FR-018) AC5: [Function TvetAssessorQualificationController] review is refused in a release runtime"
+   ],
+   "last_passing_line": "passed 3/3 (jest, 2026-12-22 21:20 CST): J161 and J085 governed record routes (FR-022, feature 92 FR-018) AC5: [Function TvetAssessorQualificationController] review is refused in a release runtime"
+  },
+  {
+   "item": "J085",
+   "criterion": "A draft changes nothing; publication appends one version (feature 92 FR-018)",
+   "test_file": "backend/src/tvet/tvet-placement-record.spec.ts",
+   "tests": [
+    "J085 governed placement records (feature 92 FR-018, FR-019) AC2: a draft changes nothing; publication appends one version"
+   ],
+   "last_passing_line": "passed 1/1 (jest, 2026-12-22 21:20 CST): J085 governed placement records (feature 92 FR-018, FR-019) AC2: a draft changes nothing; publication appends one version"
+  },
+  {
+   "item": "J085",
+   "criterion": "The learner concerned neither drafts nor publishes; partner contradiction and stale base are refused",
+   "test_file": "backend/src/tvet/tvet-placement-record.spec.ts",
+   "tests": [
+    "J085 governed placement records (feature 92 FR-018, FR-019) AC2: the learner concerned can neither draft nor publish; a contradicting site partner and a stale base are refused"
+   ],
+   "last_passing_line": "passed 1/1 (jest, 2026-12-22 21:20 CST): J085 governed placement records (feature 92 FR-018, FR-019) AC2: the learner concerned can neither draft nor publish; a contradicting site partner and a stale base are refused"
+  },
+  {
+   "item": "J085",
+   "criterion": "Future, expired and draft versions are not in force (FR-019)",
+   "test_file": "backend/src/tvet/tvet-placement-record.spec.ts",
+   "tests": [
+    "J085 governed placement records (feature 92 FR-018, FR-019) AC3: a future, expired or draft version is not in force, and a withdrawn record does not come back"
+   ],
+   "last_passing_line": "passed 1/1 (jest, 2026-12-22 21:20 CST): J085 governed placement records (feature 92 FR-018, FR-019) AC3: a future, expired or draft version is not in force, and a withdrawn record does not come back"
+  },
+  {
+   "item": "J085",
+   "criterion": "A school-scoped caller sees only that school",
+   "test_file": "backend/src/tvet/tvet-placement-record.spec.ts",
+   "tests": [
+    "J085 governed placement records (feature 92 FR-018, FR-019) AC4: a caller scoped to one school sees only the records of that school"
+   ],
+   "last_passing_line": "passed 1/1 (jest, 2026-12-22 21:20 CST): J085 governed placement records (feature 92 FR-018, FR-019) AC4: a caller scoped to one school sees only the records of that school"
+  },
+  {
+   "item": "J085",
+   "criterion": "The named approver family is bound (this round AC2)",
+   "test_file": "backend/src/tvet/tvet.module.approvers.spec.ts",
+   "tests": [
+    "AC2 the pending TVET families are bound AC2 placement_records admits the named person and refuses the author, the unnamed and another school"
+   ],
+   "last_passing_line": "passed 1/1 (jest, 2026-12-22 21:20 CST): AC2 the pending TVET families are bound AC2 placement_records admits the named person and refuses the author, the unnamed and another school"
+  },
+  {
+   "item": "J085",
+   "criterion": "A nomination withdrawn before the write refuses it (this round AC3)",
+   "test_file": "backend/src/tvet/tvet.module.approvers.spec.ts",
+   "tests": [
+    "AC3 the TVET binding asks on the transaction it is given AC3 placement_records: a nomination withdrawn while the write waits is refused",
+    "AC3 each TVET writing consumer passes its transaction AC3 placement record publication"
+   ],
+   "last_passing_line": "passed 2/2 (jest, 2026-12-22 21:20 CST): AC3 each TVET writing consumer passes its transaction AC3 placement record publication"
+  },
+  {
+   "item": "J085",
+   "criterion": "Routes are refused in a release runtime",
+   "test_file": "backend/src/tvet/tvet-governed-records.controller.spec.ts",
+   "tests": [
+    "J161 and J085 governed record routes (FR-022, feature 92 FR-018) AC5: [Function TvetPlacementRecordController] submit is refused in a release runtime",
+    "J161 and J085 governed record routes (FR-022, feature 92 FR-018) AC5: [Function TvetPlacementRecordController] list is refused in a release runtime",
+    "J161 and J085 governed record routes (FR-022, feature 92 FR-018) AC5: [Function TvetPlacementRecordController] review is refused in a release runtime"
+   ],
+   "last_passing_line": "passed 3/3 (jest, 2026-12-22 21:20 CST): J161 and J085 governed record routes (FR-022, feature 92 FR-018) AC5: [Function TvetPlacementRecordController] review is refused in a release runtime"
+  },
+  {
+   "item": "J137",
+   "criterion": "Drafted, then published by a different named person; a replay applies once (feature 45 FR-004)",
+   "test_file": "backend/src/alumni/governed-policies/directory-disclosure.spec.ts",
+   "tests": [
+    "AC2 J137 drafts, publishes by a different named person, and applies a replay once"
+   ],
+   "last_passing_line": "passed 1/1 (jest, 2026-12-22 21:20 CST): AC2 J137 drafts, publishes by a different named person, and applies a replay once"
+  },
+  {
+   "item": "J137",
+   "criterion": "Only the published version in force is read; nothing is disclosed without one",
+   "test_file": "backend/src/alumni/governed-policies/directory-disclosure.spec.ts",
+   "tests": [
+    "AC3 J137 the reader takes only the published version in force, never a draft or the newest row",
+    "AC3 J137 with no policy in force search and count disclose exactly what they did before: nothing"
+   ],
+   "last_passing_line": "passed 2/2 (jest, 2026-12-22 21:20 CST): AC3 J137 with no policy in force search and count disclose exactly what they did before: nothing"
+  },
+  {
+   "item": "J137",
+   "criterion": "Every query keeps its tenant and school",
+   "test_file": "backend/src/alumni/governed-policies/directory-disclosure.spec.ts",
+   "tests": [
+    "AC4 J137 keeps every query to its own tenant and school"
+   ],
+   "last_passing_line": "passed 1/1 (jest, 2026-12-22 21:20 CST): AC4 J137 keeps every query to its own tenant and school"
+  },
+  {
+   "item": "J137",
+   "criterion": "The named approver family is bound and a withdrawal before the write refuses it",
+   "test_file": "backend/src/alumni/alumni.module.approvers.spec.ts",
+   "tests": [
+    "AC2 the pending alumni families are bound AC2 alumni.directory_disclosure admits the named person and refuses the author, the unnamed and another school",
+    "AC3 the alumni binding asks on the transaction it is given AC3 alumni.directory_disclosure: a nomination withdrawn while the write waits is refused",
+    "AC3 each alumni writing consumer passes its transaction AC3 directory disclosure publication"
+   ],
+   "last_passing_line": "passed 3/3 (jest, 2026-12-22 21:20 CST): AC3 each alumni writing consumer passes its transaction AC3 directory disclosure publication"
+  },
+  {
+   "item": "J137",
+   "criterion": "Routes are refused in a release runtime",
+   "test_file": "backend/src/alumni/alumni.module.wiring.spec.ts",
+   "tests": [
+    "AlumniModule new routes AC2 [Function AlumniDirectoryDisclosurePolicyController] propose is refused in a release runtime",
+    "AlumniModule new routes AC2 [Function AlumniDirectoryDisclosurePolicyController] publish is refused in a release runtime",
+    "AlumniModule new routes AC2 [Function AlumniDirectoryDisclosurePolicyController] list is refused in a release runtime"
+   ],
+   "last_passing_line": "passed 3/3 (jest, 2026-12-22 21:20 CST): AlumniModule new routes AC2 [Function AlumniDirectoryDisclosurePolicyController] list is refused in a release runtime"
+  },
+  {
+   "item": "J174",
+   "criterion": "A different named person approves exact minor units (feature 47 FR-007)",
+   "test_file": "backend/src/alumni/governed-policies/cost-approval.spec.ts",
+   "tests": [
+    "AC2 J174 approves by a different named person with exact minor units, and applies a replay once"
+   ],
+   "last_passing_line": "passed 1/1 (jest, 2026-12-22 21:20 CST): AC2 J174 approves by a different named person with exact minor units, and applies a replay once"
+  },
+  {
+   "item": "J174",
+   "criterion": "A revocation needs a named approver and a standing approval",
+   "test_file": "backend/src/alumni/governed-policies/cost-approval.spec.ts",
+   "tests": [
+    "AC2 J174 revocation needs a named approver and a standing approval"
+   ],
+   "last_passing_line": "passed 1/1 (jest, 2026-12-22 21:20 CST): AC2 J174 revocation needs a named approver and a standing approval"
+  },
+  {
+   "item": "J174",
+   "criterion": "Only the latest approval in force counts",
+   "test_file": "backend/src/alumni/governed-policies/cost-approval.spec.ts",
+   "tests": [
+    "AC3 J174 counts only the latest approval in force: not a request, a superseded or a revoked one"
+   ],
+   "last_passing_line": "passed 1/1 (jest, 2026-12-22 21:20 CST): AC3 J174 counts only the latest approval in force: not a request, a superseded or a revoked one"
+  },
+  {
+   "item": "J174",
+   "criterion": "Another school or tenant cannot use it",
+   "test_file": "backend/src/alumni/governed-policies/cost-approval.spec.ts",
+   "tests": [
+    "AC4 J174 keeps every query to its own tenant and school",
+    "AC4 J174 another school's or tenant's later decision never decides this school's",
+    "AC4 J174 never honours an approval row of another tenant, school, purpose or channel"
+   ],
+   "last_passing_line": "passed 3/3 (jest, 2026-12-22 21:20 CST): AC4 J174 never honours an approval row of another tenant, school, purpose or channel"
+  },
+  {
+   "item": "J174",
+   "criterion": "The named approver family is bound and a withdrawal before either write refuses it",
+   "test_file": "backend/src/alumni/alumni.module.approvers.spec.ts",
+   "tests": [
+    "AC2 the pending alumni families are bound AC2 alumni.cost_owner admits the named person and refuses the author, the unnamed and another school",
+    "AC3 the alumni binding asks on the transaction it is given AC3 alumni.cost_owner: a nomination withdrawn while the write waits is refused",
+    "AC3 each alumni writing consumer passes its transaction AC3 cost approval",
+    "AC3 each alumni writing consumer passes its transaction AC3 cost revocation"
+   ],
+   "last_passing_line": "passed 4/4 (jest, 2026-12-22 21:20 CST): AC3 each alumni writing consumer passes its transaction AC3 cost revocation"
+  },
+  {
+   "item": "J174",
+   "criterion": "Routes are refused in a release runtime",
+   "test_file": "backend/src/alumni/alumni.module.wiring.spec.ts",
+   "tests": [
+    "AlumniModule new routes AC2 [Function AlumniCostApprovalController] request is refused in a release runtime",
+    "AlumniModule new routes AC2 [Function AlumniCostApprovalController] revoke is refused in a release runtime",
+    "AlumniModule new routes AC2 [Function AlumniCostApprovalController] approve is refused in a release runtime",
+    "AlumniModule new routes AC2 [Function AlumniCostApprovalController] list is refused in a release runtime"
+   ],
+   "last_passing_line": "passed 4/4 (jest, 2026-12-22 21:20 CST): AlumniModule new routes AC2 [Function AlumniCostApprovalController] list is refused in a release runtime"
+  },
+  {
+   "item": "J173",
+   "criterion": "Dispatch reads the published quiet-hours version in force (feature 47 FR-007)",
+   "test_file": "backend/src/alumni/governed-policies/consumer-wiring.spec.ts",
+   "tests": [
+    "AC2 dispatch reads quiet hours through current() AC2 after a correction the superseded row is never used",
+    "AC2 dispatch reads quiet hours through current() AC2 with nothing published, or an expired version, the message is dropped as not configured"
+   ],
+   "last_passing_line": "passed 2/2 (jest, 2026-12-22 21:20 CST): AC2 dispatch reads quiet hours through current() AC2 with nothing published, or an expired version, the message is dropped as not configured"
+  },
+  {
+   "item": "J173",
+   "criterion": "A school-named person publishes quiet hours, never the drafter",
+   "test_file": "backend/src/alumni/alumni.module.wiring.spec.ts",
+   "tests": [
+    "AlumniModule wiring (feature 45, feature 47 FR-007) AC3 quiet hours admits the person the school named and refuses the drafter"
+   ],
+   "last_passing_line": "passed 1/1 (jest, 2026-12-22 21:20 CST): AlumniModule wiring (feature 45, feature 47 FR-007) AC3 quiet hours admits the person the school named and refuses the drafter"
+  },
+  {
+   "item": "J173",
+   "criterion": "Publication asks on the writing transaction",
+   "test_file": "backend/src/alumni/alumni.module.approvers.spec.ts",
+   "tests": [
+    "AC3 each alumni writing consumer passes its transaction AC3 quiet hours publication"
+   ],
+   "last_passing_line": "passed 1/1 (jest, 2026-12-22 21:20 CST): AC3 each alumni writing consumer passes its transaction AC3 quiet hours publication"
+  },
+  {
+   "item": "J176",
+   "criterion": "Feedback is written only under the current grant; a withdrawal refuses it (feature 48 FR-013)",
+   "test_file": "backend/src/alumni/governed-policies/consumer-wiring.spec.ts",
+   "tests": [
+    "AC1 event feedback is validated and written under the current grant AC1 the current governed grant authorizes one response",
+    "AC1 event feedback is validated and written under the current grant AC1 feedback after a withdrawal is refused and writes nothing",
+    "AC1 event feedback is validated and written under the current grant AC1 a withdrawal committed after the first checks and before the write lock is refused",
+    "AC1 event feedback is validated and written under the current grant AC1 without bound policy ports the submission is refused and writes nothing"
+   ],
+   "last_passing_line": "passed 4/4 (jest, 2026-12-22 21:20 CST): AC1 event feedback is validated and written under the current grant AC1 without bound policy ports the submission is refused and writes nothing"
+  },
+  {
+   "item": "J176",
+   "criterion": "Another school or tenant reads no grant and writes nothing",
+   "test_file": "backend/src/alumni/governed-policies/consumer-wiring.spec.ts",
+   "tests": [
+    "AC4 tenant and school isolation for both consumers AC4 feedback from another school reads no grant and writes nothing",
+    "AC4 tenant and school isolation for both consumers AC4 feedback from another tenant reads no grant and writes nothing"
+   ],
+   "last_passing_line": "passed 2/2 (jest, 2026-12-22 21:20 CST): AC4 tenant and school isolation for both consumers AC4 feedback from another tenant reads no grant and writes nothing"
+  },
+  {
+   "item": "J177",
+   "criterion": "The creator submits and a different named approver publishes metric values (feature 49 FR-004)",
+   "test_file": "backend/src/alumni-outcomes/governed-evidence/evidence-lifecycle.spec.ts",
+   "tests": [
+    "METRIC_VALUES creator to reviewer lifecycle AC1 the creator submits without any approver and nothing becomes visible",
+    "METRIC_VALUES creator to reviewer lifecycle AC1 a different school-named approver publishes version 1",
+    "METRIC_VALUES creator to reviewer lifecycle AC1 with no approver named it refuses with what the screen needs",
+    "METRIC_VALUES creator to reviewer lifecycle AC1 refuses the creator publishing their own work, named or not",
+    "METRIC_VALUES creator to reviewer lifecycle AC2 another tenant cannot publish or read it, and every query is scoped",
+    "METRIC_VALUES creator to reviewer lifecycle AC2 another school cannot publish or read it, and every query is scoped",
+    "METRIC_VALUES creator to reviewer lifecycle AC3 a correction supersedes with a new version and leaves the old one as it was",
+    "METRIC_VALUES creator to reviewer lifecycle AC3 refuses a second version that does not name the one in force",
+    "METRIC_VALUES creator to reviewer lifecycle AC3 refuses a correction whose snapshot is not newer than the one in force",
+    "METRIC_VALUES creator to reviewer lifecycle AC3 work in flight keeps the policy version it was submitted under",
+    "METRIC_VALUES creator to reviewer lifecycle AC3 a receipt whose dates changed after submission is a different source",
+    "METRIC_VALUES creator to reviewer lifecycle AC4 the consumer read returns only the in-force version for the school",
+    "METRIC_VALUES creator to reviewer lifecycle AC4 an expired version is no longer in force and no older one returns",
+    "METRIC_VALUES creator to reviewer lifecycle AC5 the default bindings refuse every step before any read or write"
+   ],
+   "last_passing_line": "passed 14/14 (jest, 2026-12-22 21:20 CST): METRIC_VALUES creator to reviewer lifecycle AC5 the default bindings refuse every step before any read or write"
+  },
+  {
+   "item": "J177",
+   "criterion": "The named approver family is bound, asked on a guard under the school lock",
+   "test_file": "backend/src/alumni-outcomes/alumni-outcomes.module.approvers.spec.ts",
+   "tests": [
+    "AC2 the evidence families are bound AC2 METRIC_VALUES admits the named person and refuses the author, the unnamed and another school",
+    "AC3 a serializable publication holds the question on a guard AC3 METRIC_VALUES publication asks under the school lock until the write commits",
+    "AC3 a serializable publication holds the question on a guard AC3 METRIC_VALUES publication is refused when the nomination is withdrawn first",
+    "AC3 the evidence binding asks on the transaction it is given AC3 METRIC_VALUES: a nomination withdrawn while the publication waits is refused"
+   ],
+   "last_passing_line": "passed 4/4 (jest, 2026-12-22 21:20 CST): AC3 the evidence binding asks on the transaction it is given AC3 METRIC_VALUES: a nomination withdrawn while the publication waits is refused"
+  },
+  {
+   "item": "J178",
+   "criterion": "The creator submits and a different named approver publishes geography",
+   "test_file": "backend/src/alumni-outcomes/governed-evidence/evidence-lifecycle.spec.ts",
+   "tests": [
+    "GEOGRAPHY creator to reviewer lifecycle AC1 the creator submits without any approver and nothing becomes visible",
+    "GEOGRAPHY creator to reviewer lifecycle AC1 a different school-named approver publishes version 1",
+    "GEOGRAPHY creator to reviewer lifecycle AC1 with no approver named it refuses with what the screen needs",
+    "GEOGRAPHY creator to reviewer lifecycle AC1 refuses the creator publishing their own work, named or not",
+    "GEOGRAPHY creator to reviewer lifecycle AC2 another tenant cannot publish or read it, and every query is scoped",
+    "GEOGRAPHY creator to reviewer lifecycle AC2 another school cannot publish or read it, and every query is scoped",
+    "GEOGRAPHY creator to reviewer lifecycle AC3 a correction supersedes with a new version and leaves the old one as it was",
+    "GEOGRAPHY creator to reviewer lifecycle AC3 refuses a second version that does not name the one in force",
+    "GEOGRAPHY creator to reviewer lifecycle AC3 refuses a correction whose snapshot is not newer than the one in force",
+    "GEOGRAPHY creator to reviewer lifecycle AC3 work in flight keeps the policy version it was submitted under",
+    "GEOGRAPHY creator to reviewer lifecycle AC3 a receipt whose dates changed after submission is a different source",
+    "GEOGRAPHY creator to reviewer lifecycle AC4 the consumer read returns only the in-force version for the school",
+    "GEOGRAPHY creator to reviewer lifecycle AC4 an expired version is no longer in force and no older one returns",
+    "GEOGRAPHY creator to reviewer lifecycle AC5 the default bindings refuse every step before any read or write"
+   ],
+   "last_passing_line": "passed 14/14 (jest, 2026-12-22 21:20 CST): GEOGRAPHY creator to reviewer lifecycle AC5 the default bindings refuse every step before any read or write"
+  },
+  {
+   "item": "J178",
+   "criterion": "The named approver family is bound; withdrawal before the write refuses it",
+   "test_file": "backend/src/alumni-outcomes/alumni-outcomes.module.approvers.spec.ts",
+   "tests": [
+    "AC2 the evidence families are bound AC2 GEOGRAPHY admits the named person and refuses the author, the unnamed and another school",
+    "AC3 the evidence binding asks on the transaction it is given AC3 GEOGRAPHY: a nomination withdrawn while the publication waits is refused"
+   ],
+   "last_passing_line": "passed 2/2 (jest, 2026-12-22 21:20 CST): AC3 the evidence binding asks on the transaction it is given AC3 GEOGRAPHY: a nomination withdrawn while the publication waits is refused"
+  },
+  {
+   "item": "J179",
+   "criterion": "The creator submits and a different named approver publishes journey evidence",
+   "test_file": "backend/src/alumni-outcomes/governed-evidence/evidence-lifecycle.spec.ts",
+   "tests": [
+    "JOURNEY creator to reviewer lifecycle AC1 the creator submits without any approver and nothing becomes visible",
+    "JOURNEY creator to reviewer lifecycle AC1 a different school-named approver publishes version 1",
+    "JOURNEY creator to reviewer lifecycle AC1 with no approver named it refuses with what the screen needs",
+    "JOURNEY creator to reviewer lifecycle AC1 refuses the creator publishing their own work, named or not",
+    "JOURNEY creator to reviewer lifecycle AC2 another tenant cannot publish or read it, and every query is scoped",
+    "JOURNEY creator to reviewer lifecycle AC2 another school cannot publish or read it, and every query is scoped",
+    "JOURNEY creator to reviewer lifecycle AC3 a correction supersedes with a new version and leaves the old one as it was",
+    "JOURNEY creator to reviewer lifecycle AC3 refuses a second version that does not name the one in force",
+    "JOURNEY creator to reviewer lifecycle AC3 refuses a correction whose snapshot is not newer than the one in force",
+    "JOURNEY creator to reviewer lifecycle AC3 work in flight keeps the policy version it was submitted under",
+    "JOURNEY creator to reviewer lifecycle AC3 a receipt whose dates changed after submission is a different source",
+    "JOURNEY creator to reviewer lifecycle AC4 the consumer read returns only the in-force version for the school",
+    "JOURNEY creator to reviewer lifecycle AC4 an expired version is no longer in force and no older one returns",
+    "JOURNEY creator to reviewer lifecycle AC5 the default bindings refuse every step before any read or write"
+   ],
+   "last_passing_line": "passed 14/14 (jest, 2026-12-22 21:20 CST): JOURNEY creator to reviewer lifecycle AC5 the default bindings refuse every step before any read or write"
+  },
+  {
+   "item": "J179",
+   "criterion": "The named approver family is bound; withdrawal before the write refuses it",
+   "test_file": "backend/src/alumni-outcomes/alumni-outcomes.module.approvers.spec.ts",
+   "tests": [
+    "AC2 the evidence families are bound AC2 JOURNEY admits the named person and refuses the author, the unnamed and another school",
+    "AC3 the evidence binding asks on the transaction it is given AC3 JOURNEY: a nomination withdrawn while the publication waits is refused"
+   ],
+   "last_passing_line": "passed 2/2 (jest, 2026-12-22 21:20 CST): AC3 the evidence binding asks on the transaction it is given AC3 JOURNEY: a nomination withdrawn while the publication waits is refused"
+  },
+  {
+   "item": "J180",
+   "criterion": "Draft, publish by a different named approver and list wire prerequisites (feature 49 FR-018)",
+   "test_file": "backend/src/alumni-outcomes/alumni-wire-prerequisites.spec.ts",
+   "tests": [
+    "FR-018 wire prerequisite lifecycle AC3 AC4 a draft supplies no authority; the named second person publishes it",
+    "FR-018 wire prerequisite lifecycle AC3 the drafter cannot publish and is told to invite and name an approver",
+    "FR-018 wire prerequisite lifecycle AC3 a one-person school drafts, and only the publish step is refused by the default approver binding",
+    "FR-018 wire prerequisite lifecycle AC3 a draft that does not supersede the version in force is refused at publish",
+    "FR-018 wire prerequisite lifecycle AC3 a draft whose stored values no longer match, or has lapsed, is not published",
+    "FR-018 wire prerequisite lifecycle AC3 a draft with an unsupported currency or an impossible window is refused and stores nothing"
+   ],
+   "last_passing_line": "passed 6/6 (jest, 2026-12-22 21:20 CST): FR-018 wire prerequisite lifecycle AC3 a draft with an unsupported currency or an impossible window is refused and stores nothing"
+  },
+  {
+   "item": "J180",
+   "criterion": "Refusals before any effect",
+   "test_file": "backend/src/alumni-outcomes/alumni-wire-prerequisites.spec.ts",
+   "tests": [
+    "FR-018 wire prerequisite lifecycle AC4 with nothing published the wire is refused with the same reasons, row and audit as before",
+    "FR-018 wire prerequisite lifecycle AC3 AC4 a draft supplies no authority; the named second person publishes it",
+    "FR-018 wire prerequisite lifecycle AC4 a newer draft changes nothing; its publication supersedes without editing",
+    "FR-018 wire prerequisite lifecycle AC4 a lapsed latest version is stale and an older one does not return",
+    "FR-018 wire prerequisite lifecycle AC4 a row that no publication names is never used"
+   ],
+   "last_passing_line": "passed 5/5 (jest, 2026-12-22 21:20 CST): FR-018 wire prerequisite lifecycle AC4 a row that no publication names is never used"
+  },
+  {
+   "item": "J180",
+   "criterion": "Another school or tenant is isolated",
+   "test_file": "backend/src/alumni-outcomes/alumni-wire-prerequisites.spec.ts",
+   "tests": [
+    "AC5 FR-018 isolation from another school the wire never reads its publication",
+    "AC5 FR-018 isolation from another school the wire never reads its prerequisite row",
+    "AC5 FR-018 isolation from another school its draft is neither a replay nor publishable here",
+    "AC5 FR-018 isolation from another school its publication is neither a replay nor the version in force here",
+    "AC5 FR-018 isolation from another school its rows never appear in, or change, this list",
+    "AC5 FR-018 isolation from another tenant the wire never reads its publication",
+    "AC5 FR-018 isolation from another tenant the wire never reads its prerequisite row",
+    "AC5 FR-018 isolation from another tenant its draft is neither a replay nor publishable here",
+    "AC5 FR-018 isolation from another tenant its publication is neither a replay nor the version in force here",
+    "AC5 FR-018 isolation from another tenant its rows never appear in, or change, this list"
+   ],
+   "last_passing_line": "passed 10/10 (jest, 2026-12-22 21:20 CST): AC5 FR-018 isolation from another tenant its rows never appear in, or change, this list"
+  },
+  {
+   "item": "J180",
+   "criterion": "The named approver family is bound, asked on a guard under the school lock",
+   "test_file": "backend/src/alumni-outcomes/alumni-outcomes.module.approvers.spec.ts",
+   "tests": [
+    "AC2 the evidence families are bound AC2 WIRE_PREREQUISITE admits the named person and refuses the author, the unnamed and another school",
+    "AC3 a serializable publication holds the question on a guard AC3 WIRE_PREREQUISITE publication asks under the school lock until the write commits",
+    "AC3 a serializable publication holds the question on a guard AC3 WIRE_PREREQUISITE publication is refused when the nomination is withdrawn first",
+    "AC3 the evidence binding asks on the transaction it is given AC3 WIRE_PREREQUISITE: a nomination withdrawn while the publication waits is refused"
+   ],
+   "last_passing_line": "passed 4/4 (jest, 2026-12-22 21:20 CST): AC3 the evidence binding asks on the transaction it is given AC3 WIRE_PREREQUISITE: a nomination withdrawn while the publication waits is refused"
+  },
+  {
+   "item": "J180",
+   "criterion": "Routes are validated, scoped and refused while the register row is not activatable",
+   "test_file": "backend/src/alumni-outcomes/alumni-wire-prerequisites.controller.spec.ts",
+   "tests": [
+    "FR-018 wire prerequisite routes AC6 a complete draft validates and every missing or blank element is refused",
+    "FR-018 wire prerequisite routes AC6 the list takes at most 100 rows a page",
+    "FR-018 wire prerequisite routes AC6 each route passes the caller tenant and leaf school to the lifecycle",
+    "FR-018 wire prerequisite routes AC6 each route projects exactly what the lifecycle returns onto its response DTO",
+    "FR-018 wire prerequisite routes AC6 every route is refused while its register row is not activatable",
+    "FR-018 wire prerequisite routes AC6 the module registers the routes over refusing default bindings"
+   ],
+   "last_passing_line": "passed 6/6 (jest, 2026-12-22 21:20 CST): FR-018 wire prerequisite routes AC6 the module registers the routes over refusing default bindings"
+  }
+ ]
+}

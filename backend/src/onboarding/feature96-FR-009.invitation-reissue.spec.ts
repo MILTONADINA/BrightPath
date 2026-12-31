@@ -1,4 +1,5 @@
 import { InvitationReissueService } from './invitation-reissue.service';
+import * as revokeHelper from './invitation-revoke.helper';
 import { InvitationsManagementService } from './invitations-management.service';
 import { existsSync } from 'fs';
 import { join } from 'path';
@@ -47,9 +48,19 @@ interface Options {
   replay?: Record<string, unknown> | null;
   casWins?: boolean;
   delivered?: boolean;
+  /** Run the real actor check instead of the operator stand-in. */
+  realAuthority?: boolean;
 }
 
 function reissuePrisma(opts: Options = {}) {
+  // INV-AUTHZ-350: only an operator may re-issue the re-issuable roles, and
+  // this tenant route has no way to recognise one. The mechanics cases stand
+  // in for that decision; every authority case sets `realAuthority`.
+  if (!opts.realAuthority) {
+    jest
+      .spyOn(revokeHelper, 'assertActorMayRevoke')
+      .mockResolvedValue(undefined);
+  }
   const created = {
     id: NEW_INVITATION,
     expires_at: new Date(Date.now() + INVITATION_EXPIRY_MS),
@@ -105,6 +116,8 @@ function reissuePrisma(opts: Options = {}) {
 }
 
 describe('Feature 96 FR-009 (BP-INVITATION-REVOKE-001): re-send is revoke plus re-issue', () => {
+  afterEach(() => jest.restoreAllMocks());
+
   it('revokes the pending row by CAS and creates a NEW row in one transaction', async () => {
     const { prisma, tx, service } = reissuePrisma();
     const result = await service.reissue(actor, INVITATION, revokeBody);
@@ -202,6 +215,7 @@ describe('Feature 96 FR-009 (BP-INVITATION-REVOKE-001): re-send is revoke plus r
   it('applies the same authority and ceiling re-check as revoke (FR-011)', async () => {
     const { service, prisma } = reissuePrisma({
       roles: [{ role: 'admin', organization_id: SCHOOL }],
+      realAuthority: true,
     });
     await expect(
       service.reissue(actor, INVITATION, revokeBody),
@@ -211,9 +225,24 @@ describe('Feature 96 FR-009 (BP-INVITATION-REVOKE-001): re-send is revoke plus r
     expect(prisma.$transaction).not.toHaveBeenCalled();
   });
 
+  it('a platform role row filed in a school cannot re-issue an administrator invitation (INV-AUTHZ-350)', async () => {
+    const { service, prisma, email } = reissuePrisma({
+      roles: OPERATOR,
+      realAuthority: true,
+    });
+    await expect(
+      service.reissue(actor, INVITATION, revokeBody),
+    ).rejects.toMatchObject({
+      code: 'INVITATION.NOT_REVOCABLE',
+    });
+    expect(prisma.$transaction).not.toHaveBeenCalled();
+    expect(email.sendEmail).not.toHaveBeenCalled();
+  });
+
   it('applies the same class gate as revoke: guardian invitations are refused (FR-012)', async () => {
     const { service, prisma } = reissuePrisma({
       invitation: adminInvitation({ role: 'parent', organization_id: SCHOOL }),
+      realAuthority: true,
     });
     await expect(
       service.reissue(actor, INVITATION, revokeBody),
@@ -276,6 +305,7 @@ describe('Feature 96 FR-009 (BP-INVITATION-REVOKE-001): re-send is revoke plus r
 
   it('SEC-022 sweep: reissue replay also requires the current delegation ceiling', async () => {
     const { service, prisma, email } = reissuePrisma({
+      realAuthority: true,
       roles: [{ role: 'admin', organization_id: SCHOOL }],
       invitation: adminInvitation({ status: 'revoked' }),
       replay: {

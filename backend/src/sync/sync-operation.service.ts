@@ -15,7 +15,10 @@ import {
 } from './sync-offline-profile';
 import { validateOperation } from './sync-operation-validate.helper';
 import { readConflictServerRecord } from './sync-operation-base.helper';
-import { resolveOperationScope } from './sync-operation-school.helper';
+import {
+  readConflictSchool,
+  resolveOperationScope,
+} from './sync-operation-school.helper';
 import {
   persistOperationConflict,
   readConflictByIntent,
@@ -165,7 +168,18 @@ export class SyncOperationService {
     const stored = await persistOperationConflict(this.prisma, {
       tenantId,
       principalId: run.userId,
-      organizationId: run.organizationId,
+      // A round has no school column: filed under its officer's school.
+      organizationId:
+        descriptor.table === 'security_rounds'
+          ? await readConflictSchool(
+              this.prisma,
+              descriptor.table,
+              dto.record_id,
+              payload,
+              tenantId,
+              run.userId,
+            )
+          : run.organizationId,
       table: descriptor.table,
       dto,
       payload,

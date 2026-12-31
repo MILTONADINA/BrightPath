@@ -20,8 +20,11 @@ import 'package:brightpath_api/src/model/create_practical_assessment_dto.dart';
 import 'package:brightpath_api/src/model/create_primary_homework_dto.dart';
 import 'package:brightpath_api/src/model/create_subject_combination_dto.dart';
 import 'package:brightpath_api/src/model/create_university_application_dto.dart';
+import 'package:brightpath_api/src/model/department_membership_controller_draft201_response.dart';
+import 'package:brightpath_api/src/model/department_membership_controller_list200_response.dart';
 import 'package:brightpath_api/src/model/join_club_dto.dart';
 import 'package:brightpath_api/src/model/leave_club_dto.dart';
+import 'package:brightpath_api/src/model/milestone_definition_draft_dto.dart';
 import 'package:brightpath_api/src/model/portal_daily_report_dto.dart';
 import 'package:brightpath_api/src/model/portal_milestone_progress_dto.dart';
 import 'package:brightpath_api/src/model/portal_reading_assessment_dto.dart';
@@ -33,6 +36,7 @@ import 'package:brightpath_api/src/model/record_practical_score_dto.dart';
 import 'package:brightpath_api/src/model/record_reading_assessment_dto.dart';
 import 'package:brightpath_api/src/model/record_toilet_log_dto.dart';
 import 'package:brightpath_api/src/model/register_subject_combination_dto.dart';
+import 'package:brightpath_api/src/model/school_record_publish_dto.dart';
 import 'package:brightpath_api/src/model/select_pathway_dto.dart';
 import 'package:brightpath_api/src/model/send_daily_report_dto.dart';
 import 'package:brightpath_api/src/model/update_club_dto.dart';
@@ -4341,6 +4345,341 @@ class InstitutionApi {
     );
 
     return _response;
+  }
+
+  /// Draft a developmental milestone version
+  ///
+  ///
+  /// Parameters:
+  /// * [organizationId]
+  /// * [milestoneDefinitionDraftDto]
+  /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
+  /// * [headers] - Can be used to add additional headers to the request
+  /// * [extras] - Can be used to add flags to the request
+  /// * [validateStatus] - A [ValidateStatus] callback that can be used to determine request success based on the HTTP status of the response
+  /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
+  /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
+  ///
+  /// Returns a [Future] containing a [Response] with a [DepartmentMembershipControllerDraft201Response] as data
+  /// Throws [DioException] if API call or serialization fails
+  Future<Response<DepartmentMembershipControllerDraft201Response>>
+      milestoneDefinitionControllerDraft({
+    required String organizationId,
+    required MilestoneDefinitionDraftDto milestoneDefinitionDraftDto,
+    CancelToken? cancelToken,
+    Map<String, dynamic>? headers,
+    Map<String, dynamic>? extra,
+    ValidateStatus? validateStatus,
+    ProgressCallback? onSendProgress,
+    ProgressCallback? onReceiveProgress,
+  }) async {
+    final _path =
+        r'/api/v1/institution/schools/{organizationId}/pre-primary/milestone-definitions/versions'
+            .replaceAll(
+                '{' r'organizationId' '}',
+                encodeQueryParameter(
+                        _serializers, organizationId, const FullType(String))
+                    .toString());
+    final _options = Options(
+      method: r'POST',
+      headers: <String, dynamic>{
+        ...?headers,
+      },
+      extra: <String, dynamic>{
+        'secure': <Map<String, String>>[
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
+        ],
+        ...?extra,
+      },
+      contentType: 'application/json',
+      validateStatus: validateStatus,
+    );
+
+    dynamic _bodyData;
+
+    try {
+      const _type = FullType(MilestoneDefinitionDraftDto);
+      _bodyData = _serializers.serialize(milestoneDefinitionDraftDto,
+          specifiedType: _type);
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    final _response = await _dio.request<Object>(
+      _path,
+      data: _bodyData,
+      options: _options,
+      cancelToken: cancelToken,
+      onSendProgress: onSendProgress,
+      onReceiveProgress: onReceiveProgress,
+    );
+
+    DepartmentMembershipControllerDraft201Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                  DepartmentMembershipControllerDraft201Response),
+            ) as DepartmentMembershipControllerDraft201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<DepartmentMembershipControllerDraft201Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
+  }
+
+  /// List milestone versions of a school
+  ///
+  ///
+  /// Parameters:
+  /// * [organizationId]
+  /// * [limit]
+  /// * [cursor]
+  /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
+  /// * [headers] - Can be used to add additional headers to the request
+  /// * [extras] - Can be used to add flags to the request
+  /// * [validateStatus] - A [ValidateStatus] callback that can be used to determine request success based on the HTTP status of the response
+  /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
+  /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
+  ///
+  /// Returns a [Future] containing a [Response] with a [DepartmentMembershipControllerList200Response] as data
+  /// Throws [DioException] if API call or serialization fails
+  Future<Response<DepartmentMembershipControllerList200Response>>
+      milestoneDefinitionControllerList({
+    required String organizationId,
+    num? limit = 50,
+    String? cursor,
+    CancelToken? cancelToken,
+    Map<String, dynamic>? headers,
+    Map<String, dynamic>? extra,
+    ValidateStatus? validateStatus,
+    ProgressCallback? onSendProgress,
+    ProgressCallback? onReceiveProgress,
+  }) async {
+    final _path =
+        r'/api/v1/institution/schools/{organizationId}/pre-primary/milestone-definitions/versions'
+            .replaceAll(
+                '{' r'organizationId' '}',
+                encodeQueryParameter(
+                        _serializers, organizationId, const FullType(String))
+                    .toString());
+    final _options = Options(
+      method: r'GET',
+      headers: <String, dynamic>{
+        ...?headers,
+      },
+      extra: <String, dynamic>{
+        'secure': <Map<String, String>>[
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
+        ],
+        ...?extra,
+      },
+      validateStatus: validateStatus,
+    );
+
+    final _queryParameters = <String, dynamic>{
+      if (limit != null)
+        r'limit':
+            encodeQueryParameter(_serializers, limit, const FullType(num)),
+      if (cursor != null)
+        r'cursor':
+            encodeQueryParameter(_serializers, cursor, const FullType(String)),
+    };
+
+    final _response = await _dio.request<Object>(
+      _path,
+      options: _options,
+      queryParameters: _queryParameters,
+      cancelToken: cancelToken,
+      onSendProgress: onSendProgress,
+      onReceiveProgress: onReceiveProgress,
+    );
+
+    DepartmentMembershipControllerList200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType:
+                  const FullType(DepartmentMembershipControllerList200Response),
+            ) as DepartmentMembershipControllerList200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<DepartmentMembershipControllerList200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
+  }
+
+  /// Publish a developmental milestone version
+  ///
+  ///
+  /// Parameters:
+  /// * [organizationId]
+  /// * [versionId]
+  /// * [schoolRecordPublishDto]
+  /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
+  /// * [headers] - Can be used to add additional headers to the request
+  /// * [extras] - Can be used to add flags to the request
+  /// * [validateStatus] - A [ValidateStatus] callback that can be used to determine request success based on the HTTP status of the response
+  /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
+  /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
+  ///
+  /// Returns a [Future] containing a [Response] with a [DepartmentMembershipControllerDraft201Response] as data
+  /// Throws [DioException] if API call or serialization fails
+  Future<Response<DepartmentMembershipControllerDraft201Response>>
+      milestoneDefinitionControllerPublish({
+    required String organizationId,
+    required String versionId,
+    required SchoolRecordPublishDto schoolRecordPublishDto,
+    CancelToken? cancelToken,
+    Map<String, dynamic>? headers,
+    Map<String, dynamic>? extra,
+    ValidateStatus? validateStatus,
+    ProgressCallback? onSendProgress,
+    ProgressCallback? onReceiveProgress,
+  }) async {
+    final _path =
+        r'/api/v1/institution/schools/{organizationId}/pre-primary/milestone-definitions/versions/{versionId}/publication'
+            .replaceAll(
+                '{' r'organizationId' '}',
+                encodeQueryParameter(
+                        _serializers, organizationId, const FullType(String))
+                    .toString())
+            .replaceAll(
+                '{' r'versionId' '}',
+                encodeQueryParameter(
+                        _serializers, versionId, const FullType(String))
+                    .toString());
+    final _options = Options(
+      method: r'POST',
+      headers: <String, dynamic>{
+        ...?headers,
+      },
+      extra: <String, dynamic>{
+        'secure': <Map<String, String>>[
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
+        ],
+        ...?extra,
+      },
+      contentType: 'application/json',
+      validateStatus: validateStatus,
+    );
+
+    dynamic _bodyData;
+
+    try {
+      const _type = FullType(SchoolRecordPublishDto);
+      _bodyData =
+          _serializers.serialize(schoolRecordPublishDto, specifiedType: _type);
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    final _response = await _dio.request<Object>(
+      _path,
+      data: _bodyData,
+      options: _options,
+      cancelToken: cancelToken,
+      onSendProgress: onSendProgress,
+      onReceiveProgress: onReceiveProgress,
+    );
+
+    DepartmentMembershipControllerDraft201Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                  DepartmentMembershipControllerDraft201Response),
+            ) as DepartmentMembershipControllerDraft201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<DepartmentMembershipControllerDraft201Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Record milestone progress for a child

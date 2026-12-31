@@ -13,10 +13,12 @@ import 'sync_replay_actions.dart';
 /// operation, so it can never be admitted, queued or stored. Listing a kind
 /// here admits nothing; admission comes only from the release profile
 /// (`NativeOfflineBoundary`), which admits no operation in V1.
+///
+/// Clinic visits are deliberately absent: every clinical operation is
+/// online-only (feature 07 FR-009), so no clinical record kind may be listed.
 abstract final class NativeCatalogueOperation {
   static const attendanceCommit = 'attendance.capture.commit';
   static const gradeRecord = 'grade.entry.record';
-  static const clinicVisitRecord = 'clinic.visit.record';
   static const securityRoundRecord = 'security.round.record';
   static const securityIncidentReport = 'security.incident.report';
   static const conversationStart = 'messaging.conversation.start';
@@ -58,11 +60,6 @@ const List<NativeCatalogueEntry> nativeOperationCatalogue = [
   NativeCatalogueEntry(
     catalogueOperationId: NativeCatalogueOperation.gradeRecord,
     table: 'grades',
-    type: SyncOperationType.create,
-  ),
-  NativeCatalogueEntry(
-    catalogueOperationId: NativeCatalogueOperation.clinicVisitRecord,
-    table: 'clinic_visits',
     type: SyncOperationType.create,
   ),
   NativeCatalogueEntry(

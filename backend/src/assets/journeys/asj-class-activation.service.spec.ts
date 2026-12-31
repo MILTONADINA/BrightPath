@@ -58,6 +58,8 @@ describe('FR-011 class activation recording', () => {
       },
     };
     prisma = {
+      // The body school is a school of the tenant (INV-TENANCY-100).
+      organizations: { findFirst: jest.fn().mockResolvedValue({ id: 'o1' }) },
       asset_class_activation_inputs: {
         findFirst: jest.fn().mockResolvedValue(null),
       },

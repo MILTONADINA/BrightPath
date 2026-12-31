@@ -6,7 +6,7 @@
  * server replays the first outcome.
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { ReactElement } from 'react';
@@ -114,7 +114,7 @@ describe('BP-GLOBAL-AC-005 rows 16 and 17: lost-response states on the level and
     mockGet.mockImplementation((url: string) =>
       Promise.resolve(url === '/settings/locale-policy' ? envelope(VIEW) : envelope({ data: [], meta: PAGE_META })),
     );
-    mockPost.mockRejectedValueOnce({ response: { status: 500, data: {}, headers: {} } });
+    mockPost.mockRejectedValueOnce({ response: { status: 400, data: {}, headers: {} } });
     renderScreen(<LevelStructuresPage />);
     expect(await screen.findByRole('button', { name: 'Save level structure' })).toBeInTheDocument();
     await fillLevelForm(user);
@@ -122,6 +122,25 @@ describe('BP-GLOBAL-AC-005 rows 16 and 17: lost-response states on the level and
 
     expect(await screen.findByText('The level structure was not saved. Check the values and try again.')).toBeInTheDocument();
     expect(screen.queryByText(/could not confirm/)).not.toBeInTheDocument();
+  });
+
+  it('[BP-GLOBAL-AC-005 BP-ACADEMIC-LEVEL-001 FR-006] a level-structure save answered by a server error is indeterminate and read again', async () => {
+    const user = userEvent.setup();
+    mockGet.mockImplementation((url: string) =>
+      Promise.resolve(url === '/settings/locale-policy' ? envelope(VIEW) : envelope({ data: [], meta: PAGE_META })),
+    );
+    mockPost.mockRejectedValueOnce({ response: { status: 500, data: {}, headers: {} } });
+    renderScreen(<LevelStructuresPage />);
+    expect(await screen.findByRole('button', { name: 'Save level structure' })).toBeInTheDocument();
+    await fillLevelForm(user);
+    const listReads = () => mockGet.mock.calls.filter(([url]) => url === '/academic/level-structures').length;
+    const before = listReads();
+    await user.click(screen.getByRole('button', { name: 'Save level structure' }));
+
+    expect(await screen.findByText(/could not confirm/)).toBeInTheDocument();
+    expect(screen.queryByText(/was not saved/)).not.toBeInTheDocument();
+    await waitFor(() => expect(listReads()).toBeGreaterThan(before));
+    expect(mockPost).toHaveBeenCalledTimes(1);
   });
 
   it('[BP-GLOBAL-AC-005 BP-ACADEMIC-LEVEL-001 FR-006] the level-structure saved message waits for the server answer', async () => {

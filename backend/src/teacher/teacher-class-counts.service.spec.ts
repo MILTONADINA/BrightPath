@@ -1,6 +1,7 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { TeacherClassCountsService } from './teacher-class-counts.service';
 import { PrismaService } from '../prisma/prisma.service';
+import { staffedAt } from './teaching-assignee.spec-helper';
 
 const T = 'tenant-1';
 const OWNED = 'class-owned';
@@ -12,49 +13,64 @@ describe('TeacherClassCountsService.getStudentCountForClasses', () => {
   let prisma: any;
 
   beforeEach(async () => {
-    prisma = {
-      staff: { findFirst: jest.fn().mockResolvedValue({ id: 'staff-1' }) },
-      user_roles: {
-        findMany: jest.fn().mockImplementation(({ where }: any) => [
-          {
-            role: where.user_id === 'admin-1' ? 'admin' : 'teacher',
-            organization_id: null,
-          },
-        ]),
-      },
-      class_subjects: { findMany: jest.fn().mockResolvedValue([]) },
-      class_sections: {
-        findMany: jest
-          .fn()
-          .mockImplementation(({ where }: any) =>
-            where.OR ? [] : (where.id?.in ?? []).map((id: string) => ({ id })),
-          ),
-      },
-      tenants: { findUnique: jest.fn().mockResolvedValue({ timezone: 'UTC' }) },
-      timetable_entries: {
-        findMany: jest.fn().mockResolvedValue([
-          {
-            class_section_id: OWNED,
-            subject_id: 'subject-owned',
-            class_sections: { id: OWNED, class_id: null },
-            subjects: { id: 'subject-owned' },
-          },
-          {
-            class_section_id: OWNED_EMPTY,
-            subject_id: 'subject-empty',
-            class_sections: { id: OWNED_EMPTY, class_id: null },
-            subjects: { id: 'subject-empty' },
-          },
-        ]),
-      },
-      student_enrollments: {
-        groupBy: jest
-          .fn()
-          .mockResolvedValue([
-            { class_section_id: OWNED, _count: { _all: 3 } },
+    prisma = staffedAt(
+      {
+        staff: { findFirst: jest.fn().mockResolvedValue({ id: 'staff-1' }) },
+        user_roles: {
+          findMany: jest.fn().mockImplementation(({ where }: any) => [
+            {
+              role: where.user_id === 'admin-1' ? 'admin' : 'teacher',
+              organization_id: null,
+            },
           ]),
+        },
+        class_subjects: { findMany: jest.fn().mockResolvedValue([]) },
+        class_sections: {
+          findMany: jest
+            .fn()
+            .mockImplementation(({ where }: any) =>
+              where.OR
+                ? []
+                : (where.id?.in ?? []).map((id: string) => ({ id })),
+            ),
+        },
+        tenants: {
+          findUnique: jest.fn().mockResolvedValue({ timezone: 'UTC' }),
+        },
+        timetable_entries: {
+          findMany: jest.fn().mockResolvedValue([
+            {
+              class_section_id: OWNED,
+              subject_id: 'subject-owned',
+              class_sections: {
+                id: OWNED,
+                class_id: null,
+                classes: { organization_id: 'school-1' },
+              },
+              subjects: { id: 'subject-owned' },
+            },
+            {
+              class_section_id: OWNED_EMPTY,
+              subject_id: 'subject-empty',
+              class_sections: {
+                id: OWNED_EMPTY,
+                class_id: null,
+                classes: { organization_id: 'school-1' },
+              },
+              subjects: { id: 'subject-empty' },
+            },
+          ]),
+        },
+        student_enrollments: {
+          groupBy: jest
+            .fn()
+            .mockResolvedValue([
+              { class_section_id: OWNED, _count: { _all: 3 } },
+            ]),
+        },
       },
-    };
+      'school-1',
+    );
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         TeacherClassCountsService,

@@ -5,6 +5,7 @@ import {
   assignmentListScopeWhere,
   resolveScopedAssignmentTarget,
 } from './assignment-organization-scope.helper';
+import { staffedAt } from '../teacher/teaching-assignee.spec-helper';
 
 // Mirrors enrolledClassBranch(tenant-1, user-1): the by-id and list learner
 // paths must require the same class enrolment.
@@ -48,6 +49,7 @@ describe('assignment organization scope', () => {
         ]),
       },
     } as any;
+    staffedAt(prisma, 'school-a', 'school-b');
 
     await expect(
       assignmentListScopeWhere(prisma, 'tenant-1', 'user-1', [
@@ -76,6 +78,7 @@ describe('assignment organization scope', () => {
           ]),
       },
     } as any;
+    staffedAt(prisma, 'school-a', 'school-b');
 
     await expect(
       assignmentListScopeWhere(prisma, 'tenant-1', 'user-1', ['student']),
@@ -108,6 +111,7 @@ describe('assignment organization scope', () => {
         ]),
       },
     } as any;
+    staffedAt(prisma, 'school-a', 'school-b');
 
     await expect(
       assignmentListScopeWhere(prisma, 'tenant-1', 'teacher-1', ['teacher']),
@@ -142,6 +146,7 @@ describe('assignment organization scope', () => {
           .mockResolvedValue([{ role: 'admin', organization_id: 'school-a' }]),
       },
     } as any;
+    staffedAt(prisma, 'school-a', 'school-b');
 
     await expect(
       resolveScopedAssignmentTarget(
@@ -172,6 +177,7 @@ describe('assignment organization scope', () => {
           .mockResolvedValue([{ role: 'admin', organization_id: null }]),
       },
     } as any;
+    staffedAt(prisma, 'school-a', 'school-b');
 
     const target = await resolveScopedAssignmentTarget(
       prisma,
@@ -202,6 +208,7 @@ describe('assignment organization scope', () => {
           .mockResolvedValue([{ role: 'admin', organization_id: 'school-a' }]),
       },
     } as any;
+    staffedAt(prisma, 'school-a', 'school-b');
 
     await expect(
       resolveScopedAssignmentTarget(

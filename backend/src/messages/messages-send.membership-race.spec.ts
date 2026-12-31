@@ -1,5 +1,14 @@
+import { type ExecutionContext, type INestApplication } from '@nestjs/common';
+import { APP_INTERCEPTOR } from '@nestjs/core';
 import { Test } from '@nestjs/testing';
 import { Prisma } from '@prisma/client';
+import request from 'supertest';
+import type { App } from 'supertest/types';
+import { RolesGuard } from '../auth/roles.guard';
+import { SupabaseGuard } from '../auth/supabase.guard';
+import { BrightPathValidationPipe } from '../common/validation/brightpath-validation.pipe';
+import { HttpExceptionFilter } from '../common/filters/http-exception.filter';
+import { IdempotencyInterceptor } from '../common/interceptors/idempotency.interceptor';
 import { CommunicationSettingsService } from '../communication/communication-settings.service';
 import { COMM_CAPABILITY_GRANTS } from '../communication/outbox/comm-capability-grants';
 import { ErrorCode } from '../common/errors/error-codes';
@@ -11,6 +20,10 @@ import { ConversationSendPolicyService } from './conversation-send-policy.servic
 import { advanceConversationReadWatermark } from './conversation-write-concurrency.helper';
 import { ContentType, CreateMessageDto } from './dto/create-message.dto';
 import { MessagesConversationsService } from './messages-conversations.service';
+import { RealTimeMessagesController } from './messages.controller';
+import { MessagesService } from './messages.service';
+import { MessagesMarkReadService } from './messages-mark-read.service';
+import { MessagesReadService } from './messages-read.service';
 import { MessagesSendService } from './messages-send.service';
 
 /**
@@ -24,6 +37,7 @@ import { MessagesSendService } from './messages-send.service';
  * - a transaction advisory lock is queued: a new shared request waits behind a
  *   waiting exclusive one;
  * - the message insert trigger writes one realtime event per active member;
+ * - the uncovered-member statement applies only the predicates its SQL states;
  * - writes made inside a send transaction are visible only if it commits.
  */
 
@@ -193,6 +207,16 @@ async function buildWorld(initialBlocks: Block[] = []) {
     if (inject?.at === current) await inject.run();
   };
 
+  /** rate_limit: one daily-slot upsert, refused past the limit it names. */
+  let dailySlots = 0;
+  const isSlotClaim = (query: Prisma.Sql) =>
+    query.sql.includes('INSERT INTO public.rate_limit');
+  const claimSlot = (query: Prisma.Sql, write: (apply: () => void) => void) => {
+    if (dailySlots >= Number(query.values[query.values.length - 1])) return [];
+    write(() => (dailySlots += 1));
+    return [{ count: dailySlots + 1 }];
+  };
+
   const findParticipant = async ({ where }: { where: ParticipantWhere }) =>
     participants.find((row) => matches(row, where)) ?? null;
   const findParticipants = async ({ where }: { where: ParticipantWhere }) =>
@@ -234,6 +258,20 @@ async function buildWorld(initialBlocks: Block[] = []) {
           row.client_message_id === where.attachments.equals),
     ) ?? null;
 
+  const findUncovered = ({ sql, values }: Prisma.Sql) => {
+    const covered = values.find((value) => Array.isArray(value)) ?? [];
+    return participants
+      .filter(
+        (row) =>
+          (!/conversation_id = /.test(sql) ||
+            values.includes(row.conversation_id)) &&
+          (!/tenant_id = /.test(sql) || values.includes(row.tenant_id)) &&
+          (!/left_at IS NULL/.test(sql) || row.left_at === null) &&
+          !covered.includes(row.user_id),
+      )
+      .slice(0, 1);
+  };
+
   const updateParticipants = async ({
     where,
     data,
@@ -273,6 +311,10 @@ async function buildWorld(initialBlocks: Block[] = []) {
       },
       $queryRaw: async (query: Prisma.Sql) => {
         await statement();
+        if (isSlotClaim(query)) {
+          return claimSlot(query, (apply) => staged.push(apply));
+        }
+        if (/user_id <> ALL/.test(query.sql)) return findUncovered(query);
         if (!/FOR (SHARE|UPDATE)/.test(query.sql)) return [];
         const rows = participants.filter(
           (row) =>
@@ -434,6 +476,10 @@ async function buildWorld(initialBlocks: Block[] = []) {
 
   const prisma = {
     $transaction: jest.fn(transaction),
+    /** Outside a transaction the slot claim commits at once. */
+    $queryRaw: jest.fn(async (query: Prisma.Sql) =>
+      isSlotClaim(query) ? claimSlot(query, (apply) => apply()) : [],
+    ),
     /** The mark-read statement: it waits while the member's row is held. */
     $executeRaw: jest.fn(async (query: Prisma.Sql) => {
       const row = () =>
@@ -532,6 +578,7 @@ async function buildWorld(initialBlocks: Block[] = []) {
     send,
     removals,
     steps: () => step,
+    dailySlots: () => dailySlots,
     /** Keeps the next send's transaction open until the returned call. */
     holdNextSend: () => {
       let release: () => void = () => undefined;
@@ -1145,5 +1192,233 @@ describe('FR-006: a replay never returns a withheld body', () => {
       content: 'the restored version',
       attachmentUrl: 'https://storage/signed',
     });
+  });
+});
+
+describe('FR-029 repair: a member the send check did not cover never receives the message', () => {
+  const join = (w: World, other: Partial<Participant> = {}) => {
+    w.participants.push({ ...member('parent-4'), ...other });
+  };
+
+  const sendWithFile = (w: World) =>
+    w.send.sendMessage(
+      dto({ attachmentFileId: 'file-1' }),
+      'teacher-a',
+      TENANT,
+    );
+
+  it.each<[string, (w: World) => void]>([
+    [
+      'while the policy decides',
+      (w) => {
+        w.prisma.communication_role_permissions.findMany = async () => {
+          join(w);
+          return [];
+        };
+      },
+    ],
+    ['before the lock is taken', (w) => w.during(0, () => join(w))],
+    ['as the insert runs', (w) => w.during(1, () => join(w))],
+    ['after the insert wrote its events', (w) => w.onInserted(() => join(w))],
+  ])(
+    'F3: a member added %s refuses the send and nothing is stored',
+    async (_label, arrange) => {
+      const w = await buildWorld();
+      arrange(w);
+
+      await expect(sendWithFile(w)).rejects.toMatchObject({
+        code: ErrorCode.STATE_CONFLICT,
+      });
+
+      await expectNothingStored(w);
+      expect(w.events).toEqual([]);
+    },
+  );
+
+  it('F3: the retry is checked with the new member and stored once', async () => {
+    const w = await buildWorld();
+    w.during(0, () => join(w));
+    await expect(sendWithFile(w)).rejects.toMatchObject({
+      code: ErrorCode.STATE_CONFLICT,
+    });
+
+    await sendWithFile(w);
+
+    expect(w.messages).toHaveLength(1);
+    expect(await w.pushed()).toEqual([
+      'parent-1',
+      'parent-2',
+      'parent-3',
+      'parent-4',
+    ]);
+  });
+
+  it.each<[string, Partial<Participant>]>([
+    ['to another conversation', { conversation_id: 'g2' }],
+    ['in another tenant', { tenant_id: 't2' }],
+    ['and already gone', { left_at: new Date('2026-12-22T08:00:00Z') }],
+  ])('F3: a row added %s does not refuse the send', async (_label, other) => {
+    const w = await buildWorld();
+    w.during(0, () => join(w, other));
+
+    await sendWithFile(w);
+
+    expect(w.messages).toHaveLength(1);
+  });
+
+  it('F3: a member added after the audience check and before the push gets no push', async () => {
+    const w = await buildWorld();
+    const release = w.holdNextSend();
+    const open = sendWithFile(w);
+    await settle();
+    join(w);
+    release();
+    await open;
+
+    expect(await w.pushed()).toEqual(['parent-1', 'parent-2', 'parent-3']);
+  });
+});
+
+describe('FR-029 refused send through POST /messages and the idempotency interceptor', () => {
+  const GROUP = 'a1b2c3d4-e5f6-4890-abcd-ef1234567890';
+  let app: INestApplication<App> | undefined;
+
+  afterEach(async () => {
+    await app?.close();
+  });
+
+  /** idempotency_keys: a unique key, and writes conditional on the claim. */
+  const idempotencyKeys = () => {
+    interface Row {
+      key: string;
+      response: unknown;
+    }
+    const rows = new Map<string, Row>();
+    const held = (where: { key: string; response?: { equals: unknown } }) => {
+      const row = rows.get(where.key);
+      if (!row || !where.response) return row;
+      return JSON.stringify(row.response) ===
+        JSON.stringify(where.response.equals)
+        ? row
+        : undefined;
+    };
+    type Where = Parameters<typeof held>[0];
+    return {
+      create: async ({ data }: { data: Row }) => {
+        if (rows.has(data.key)) {
+          throw new Prisma.PrismaClientKnownRequestError('unique', {
+            code: 'P2002',
+            clientVersion: 'test',
+          });
+        }
+        rows.set(data.key, { ...data });
+        return data;
+      },
+      findFirst: async ({ where }: { where: Where }) => held(where) ?? null,
+      update: async ({ where, data }: { where: Where; data: object }) =>
+        Object.assign(rows.get(where.key) as Row, data),
+      updateMany: async ({ where, data }: { where: Where; data: object }) => {
+        const row = held(where);
+        if (row) Object.assign(row, data);
+        return { count: row ? 1 : 0 };
+      },
+      deleteMany: async ({ where }: { where: Where }) => ({
+        count: held(where) && rows.delete(where.key) ? 1 : 0,
+      }),
+    };
+  };
+
+  /**
+   * The real controller, services, RolesGuard, interceptor and filter. Only the
+   * session is stubbed. The capability grant port is the world's fake: the
+   * module binds deny-all, so no real wiring admits a sender yet.
+   */
+  async function serve(dailyLimit: number) {
+    const w = await buildWorld();
+    w.participants.forEach((row) => (row.conversation_id = GROUP));
+    w.prisma.communication_role_permissions.findMany = async () =>
+      [
+        {
+          role: 'admin',
+          channel: 'in_app',
+          can_send: true,
+          can_broadcast: true,
+          requires_approval: false,
+          daily_limit: dailyLimit,
+        },
+      ] as never[];
+    Object.assign(w.prisma, { idempotency_keys: idempotencyKeys() });
+    const module = await Test.createTestingModule({
+      controllers: [RealTimeMessagesController],
+      providers: [
+        MessagesService,
+        { provide: MessagesSendService, useValue: w.send },
+        { provide: MessagesConversationsService, useValue: {} },
+        { provide: MessagesReadService, useValue: {} },
+        { provide: MessagesMarkReadService, useValue: {} },
+        { provide: PrismaService, useValue: w.db },
+        RolesGuard,
+        { provide: APP_INTERCEPTOR, useClass: IdempotencyInterceptor },
+      ],
+    })
+      .overrideGuard(SupabaseGuard)
+      .useValue({
+        canActivate: (context: ExecutionContext) => {
+          context.switchToHttp().getRequest<{ user: object }>().user = {
+            sub: 'teacher-a',
+            tenant_id: TENANT,
+          };
+          return true;
+        },
+      })
+      .compile();
+    app = module.createNestApplication();
+    app.useGlobalPipes(new BrightPathValidationPipe());
+    app.useGlobalFilters(new HttpExceptionFilter());
+    await app.init();
+    const server = app.getHttpServer();
+    const post = (key: string, clientMessageId = 'intent-1') =>
+      request(server)
+        .post('/messages')
+        .set('Idempotency-Key', key)
+        .send({ conversationId: GROUP, content: 'hello', clientMessageId });
+    return { w, post };
+  }
+
+  it('a resend under the same key after the 409 is checked again and stored once, using one daily slot', async () => {
+    const { w, post } = await serve(5);
+    w.during(0, () => {
+      w.participants.push({ ...member('parent-4'), conversation_id: GROUP });
+    });
+
+    const refused = await post('key-1');
+    expect(refused.status).toBe(409);
+    expect(refused.body).toMatchObject({ error: { code: 'STATE.CONFLICT' } });
+    expect(w.messages).toEqual([]);
+    const slotsAfterRefusal = w.dailySlots();
+
+    const resent = await post('key-1');
+    expect({ status: resent.status, body: resent.body }).toMatchObject({
+      status: 201,
+    });
+    expect(slotsAfterRefusal).toBe(0);
+    expect(w.messages).toHaveLength(1);
+    expect(w.dailySlots()).toBe(1);
+    expect(await w.pushed()).toEqual([
+      'parent-1',
+      'parent-2',
+      'parent-3',
+      'parent-4',
+    ]);
+  });
+
+  it('the daily limit still refuses a send past it and stores nothing for it', async () => {
+    const { w, post } = await serve(1);
+    expect((await post('key-1')).status).toBe(201);
+
+    expect((await post('key-2', 'intent-2')).status).toBe(429);
+
+    expect(w.messages).toHaveLength(1);
+    expect(w.dailySlots()).toBe(1);
   });
 });

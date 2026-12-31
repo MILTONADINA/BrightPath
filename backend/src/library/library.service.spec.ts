@@ -1221,6 +1221,7 @@ const D4_COPY = 'a4000000-0000-4000-8000-000000000002';
 const D4_LICENCE = 'a4000000-0000-4000-8000-000000000003';
 const D4_STUDENT_A = 'a4000000-0000-4000-8000-000000000011';
 const D4_STUDENT_B = 'a4000000-0000-4000-8000-000000000012';
+const D4_THIRD_HOLDER = 'a4000000-0000-4000-8000-000000000099';
 const D4_STUDENT_S2 = 'a4000000-0000-4000-8000-000000000013';
 const d4Intent = (n: number) =>
   `a4000000-0000-4000-8000-0000000001${String(n).padStart(2, '0')}`;
@@ -1281,6 +1282,14 @@ function d4LicenceDb(touched: string[]) {
     {
       library_licences: d4Table([licence]),
       library_licence_seats: seats,
+      // The seat holders are user accounts of the school (INV-TENANCY-100).
+      profiles: d4Table(
+        [D4_STUDENT_A, D4_STUDENT_B, D4_THIRD_HOLDER].map((id) => ({
+          id,
+          tenant_id: D4_TENANT,
+          organization_id: D4_S1,
+        })),
+      ),
       library_intents: d4IntentTable(),
       audit_logs: audits,
       library_titles: d4Untouchable(touched, 'library_titles'),
@@ -1698,7 +1707,7 @@ describe('Library D4 joined journey', () => {
     await grant(D4_LICENCE, D4_STUDENT_A, 22);
     await grant(D4_LICENCE, D4_STUDENT_B, 23);
     expect(
-      await d4Refusal(grant(D4_LICENCE, D4_STUDENT_S2, 24)),
+      await d4Refusal(grant(D4_LICENCE, D4_THIRD_HOLDER, 24)),
     ).toBeInstanceOf(ForbiddenException);
     expect(seats.rows).toHaveLength(2);
 
@@ -1709,9 +1718,9 @@ describe('Library D4 joined journey', () => {
       d4Req(),
     );
     expect(released).toMatchObject({ released_at: expect.any(Date) });
-    expect(await d4Refusal(grant(D4_LICENCE, D4_STUDENT_S2, 26))).toMatchObject(
-      { message: 'Licence is not active' },
-    );
+    expect(
+      await d4Refusal(grant(D4_LICENCE, D4_THIRD_HOLDER, 26)),
+    ).toMatchObject({ message: 'Licence is not active' });
     expect(seats.rows.filter((r) => r.released_at === null)).toHaveLength(1);
     expect(touched).toEqual([]);
   });

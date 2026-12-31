@@ -2,13 +2,16 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { mountGuarded, unloadPrevented } from '@/tests/unsaved-input/guard-test-helper';
+import { EMITTABLE_CAPABILITY_IDS, emittable } from '@/tests/support/capability-stand-in';
 
 const transport = vi.hoisted(() => ({ get: vi.fn(), request: vi.fn(), post: vi.fn() }));
 const admission = vi.hoisted(() => ({ operations: new Set<string>() }));
 vi.mock('@/lib/backend-api', () => ({ backendApi: transport }));
 vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ getCurrentOrganizationId: () => '10000000-0000-4000-8000-000000000001' }) }));
 vi.mock('@/components/navigation/capability-projection/useCapabilityProjection', () => ({
-  useIsOperationAdmitted: (operation: string) => admission.operations.has(operation),
+  useIsOperationAdmitted: (operation: string) => emittable(admission.operations).has(operation),
+  // The cohort screen also mounts the enrol section; these cases are not about it.
+  useCapabilityProjection: () => ({ status: 'loading' }),
 }));
 
 import { NEXT, ORG, VIEW, scenarios, type Scenario } from './version-action-fixtures';
@@ -71,12 +74,15 @@ describe('J049 offline (feature 24, Security, Privacy & Offline)', () => {
 });
 
 for (const scenario of scenarios) describe(scenario.id, () => {
-  it('visibility admits exactly this operation and fails closed without it', async () => {
+  it('feature 41 BP-UX-SURFACE-AUTHORITY-001 FR-009: visibility admits exactly this capability and fails closed without it', async () => {
+    // Every capability the server can emit except the one the route requires.
+    for (const id of EMITTABLE_CAPABILITY_IDS) if (id !== scenario.operation) admission.operations.add(id);
     const { client } = mount(scenario);
     await screen.findByText(scenario.original, { exact: true });
     expect(screen.queryByRole('button', { name: scenario.label })).not.toBeInTheDocument();
     cleanup();
     client.clear();
+    admission.operations.clear();
     admission.operations.add(scenario.operation);
     mount(scenario);
     expect(await screen.findByRole('button', { name: scenario.label })).toBeEnabled();

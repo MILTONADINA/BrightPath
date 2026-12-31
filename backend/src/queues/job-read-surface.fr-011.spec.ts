@@ -1,4 +1,5 @@
 import { ForbiddenException, NotFoundException } from '@nestjs/common';
+import { liveOperatorReads } from '../auth/live-operator.spec-helper';
 import { QueueStatusService } from './queue-status.service';
 import { QueueStatusController } from './queue-status.controller';
 import { JobResultController } from './job-result.controller';
@@ -70,6 +71,8 @@ describe('FR-011 job read surfaces', () => {
     const count = jest.fn().mockResolvedValue(2);
     const findMany = jest.fn();
     const svc = new QueueStatusService({
+      // INV-AUTHZ-350: a live platform operator.
+      ...liveOperatorReads('op'),
       job_queue: { count, findMany },
       user_roles: roleRows([
         { role: 'platform_admin', organization_id: null, tenant_id: null },

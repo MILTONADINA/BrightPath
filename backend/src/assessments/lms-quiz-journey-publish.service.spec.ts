@@ -94,8 +94,17 @@ describe('FR-001 publish an immutable quiz version to the server-derived cohort'
     expect(tx.audit_logs.create).not.toHaveBeenCalled();
   });
 
-  it('FR-001: refuses a stale assignment, missing capability, ambiguous window and empty cohort together', async () => {
+  it('FR-003: without the capability there is no quiz, and nothing is read or written', async () => {
     const { tx, service } = setup(approvedDraft(), false);
+    await expect(
+      service.publish(TEACHER, QUIZ, dto(), SCOPE, TENANT),
+    ).rejects.toBeInstanceOf(NotFoundException);
+    expect(tx.lms_quiz_publications.findFirst).not.toHaveBeenCalled();
+    expect(tx.lms_quiz_publications.create).not.toHaveBeenCalled();
+  });
+
+  it('FR-001: refuses a stale assignment, ambiguous window and empty cohort together', async () => {
+    const { tx, service } = setup();
     tx.class_subjects.findFirst.mockResolvedValue(null);
     tx.student_enrollments.findMany.mockResolvedValue([]);
     const error = await refusal(
@@ -116,7 +125,6 @@ describe('FR-001 publish an immutable quiz version to the server-derived cohort'
     expect(details).toEqual(
       expect.arrayContaining([
         'authority:ASSIGNMENT_STALE',
-        'authority:CAPABILITY_MISSING',
         'window:WINDOW_AMBIGUOUS',
         'cohort:COHORT_EMPTY',
       ]),

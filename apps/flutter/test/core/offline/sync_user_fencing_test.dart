@@ -17,7 +17,7 @@ import '../../helpers/isolated_sync_queue.dart';
 SyncOperation _userOp(String id, String userId) => SyncOperation(
       id: id,
       type: SyncOperationType.create,
-      table: 'clinic_visits',
+      table: 'grades',
       entityId: 'entity-$id',
       data: {'id': 'entity-$id'},
       tenantId: 'tenant-1',
@@ -56,8 +56,12 @@ void main() {
       await queue.enqueue(_userOp('op-1', 'user-A'));
 
       // Session is user B.
-      final service =
-          SyncService(api: api, queue: queue, currentUserId: () => 'user-B');
+      final service = SyncService(
+        enabledLegacyOperations: kTestEnabledLegacyReplays,
+        api: api,
+        queue: queue,
+        currentUserId: () => 'user-B',
+      );
       final processed = await service.processQueue();
 
       expect(processed, 0, reason: 'foreign-user op must be skipped');
@@ -71,12 +75,16 @@ void main() {
       await queue.init();
       await queue.enqueue(_userOp('op-1', 'user-A'));
 
-      final service =
-          SyncService(api: api, queue: queue, currentUserId: () => 'user-A');
+      final service = SyncService(
+        enabledLegacyOperations: kTestEnabledLegacyReplays,
+        api: api,
+        queue: queue,
+        currentUserId: () => 'user-A',
+      );
       final processed = await service.processQueue();
 
       expect(processed, 1);
-      expect(api.calls, contains('POST /clinic-visits'));
+      expect(api.calls, contains('POST /sync/record/grades'));
       expect(queue.pendingCount, 0);
     });
 
@@ -87,8 +95,12 @@ void main() {
       await queue.init();
       await queue.enqueue(_userOp('op-1', 'user-A'));
 
-      final service =
-          SyncService(api: api, queue: queue, currentUserId: () => null);
+      final service = SyncService(
+        enabledLegacyOperations: kTestEnabledLegacyReplays,
+        api: api,
+        queue: queue,
+        currentUserId: () => null,
+      );
       final processed = await service.processQueue();
 
       expect(processed, 0);
@@ -104,8 +116,12 @@ void main() {
       await queue.init();
       await queue.enqueue(_userOp('op-1', '')); // no creator recorded
 
-      final service =
-          SyncService(api: api, queue: queue, currentUserId: () => 'user-B');
+      final service = SyncService(
+        enabledLegacyOperations: kTestEnabledLegacyReplays,
+        api: api,
+        queue: queue,
+        currentUserId: () => 'user-B',
+      );
       final processed = await service.processQueue();
       expect(processed, 1);
     });
@@ -118,7 +134,11 @@ void main() {
       await queue.enqueue(_userOp('op-1', 'user-A'));
 
       // No currentUserId → backward-compatible behaviour (drains everything).
-      final service = SyncService(api: api, queue: queue);
+      final service = SyncService(
+        enabledLegacyOperations: kTestEnabledLegacyReplays,
+        api: api,
+        queue: queue,
+      );
       expect(await service.processQueue(), 1);
     });
   });

@@ -172,3 +172,33 @@ test('INV-AUTHZ-045 verify refuses a tampered manifest whose Ed25519 signature n
     discard(directory);
   }
 });
+
+// The LIST_A token reads the first-school operation list from the role catalogue,
+// so a regenerated staging root keeps admitting what the running stack admits.
+// Staging only: the one reader of this root refuses it in a release-restricted
+// runtime, and the APPLIES the generator writes for every cell (the finance rows
+// with pending register cells included) means nothing anywhere else.
+// BP-PAYER-LINK-001 is LIST_C_DISABLED on the identity register; naming it here
+// admits it on a local staging stack and nowhere else (ledger BM-123).
+const walked = readFileSync(new URL('./fixtures/staging-walked-ids.txt', import.meta.url), 'utf8')
+  .split('\n')
+  .filter((line) => line.startsWith('BP-'));
+const regeneration = ['LIST_A', 'BP-GUARDIAN-LINK-001', 'BP-PAYER-LINK-001'];
+
+test('INV-AUTHZ-045 LIST_A regeneration differs from the walked staging ids in exactly two named ids, and verifies', () => {
+  const { directory, digest, manifest } = generate(regeneration);
+  try {
+    const admitted = manifest.payload.admitted_requirements;
+    assert.equal(walked.length, 57);
+    assert.equal(new Set(admitted).size, admitted.length);
+    // Added: on the first-school list, not yet named by the running stack.
+    assert.deepEqual(admitted.filter((id) => !walked.includes(id)), ['BP-ENROLMENT-BATCH-001']);
+    // Lost: not on the first-school list, and the staging loader drops it today.
+    assert.deepEqual(walked.filter((id) => !admitted.includes(id)), ['BP-PRIVACY-RIGHTS-001']);
+    const verified = spawnSync('bash', [script, '--verify', directory, digest], { encoding: 'utf8' });
+    assert.equal(verified.status, 0, verified.stderr);
+    assert.match(verified.stdout, new RegExp(`admitted_requirements=${admitted.length}$`, 'm'));
+  } finally {
+    discard(directory);
+  }
+});

@@ -222,6 +222,36 @@ function domainCode(error: unknown): string | undefined {
 }
 
 describe('BP-APPLICATION-EXPIRE-001 (FR-010)', () => {
+  it('a replacement policy affects later evaluations, never issued dates or earlier expiry facts', async () => {
+    const laterOffer = { ...baseOffer('ISSUED'), id: 'later-offer' };
+    const { service, double, audit } = await buildService({
+      policies: [POLICY_V1],
+      extraOffers: [laterOffer],
+    });
+    await service.evaluateOfferExpiry(TENANT, SCHOOL, OFFER, LOCAL_DAY_ENDED);
+    const firstFact = structuredClone(audit.logAwait.mock.calls[0][0]);
+    double.tables.admission_expiry_policy_versions.push(POLICY_V2);
+    await service.evaluateOfferExpiry(
+      TENANT,
+      SCHOOL,
+      'later-offer',
+      LOCAL_DAY_ENDED,
+    );
+    expect(audit.logAwait.mock.calls[0][0]).toEqual(firstFact);
+    expect(firstFact.changes).toMatchObject({
+      deadline_policy_version: 1,
+      deadline_policy_ref: 'EXPIRY-POLICY-1',
+    });
+    expect(audit.logAwait.mock.calls[1][0].changes).toMatchObject({
+      deadline_policy_version: 2,
+      deadline_policy_ref: 'EXPIRY-POLICY-2',
+    });
+    for (const offer of double.tables.admission_offers) {
+      expect(offer.expires_at).toEqual(EXPIRES_AT);
+      expect(offer.local_deadline).toEqual(LOCAL_DAY);
+      expect(offer.terms_version).toBe('TERMS-2026-1');
+    }
+  });
   it('expires an ISSUED offer once the expiry and the school-local deadline day have both ended, keeping expired_at and writing audit', async () => {
     const { service, double, audit } = await buildService({
       policies: [POLICY_V1],

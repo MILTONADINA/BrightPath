@@ -17,7 +17,8 @@ jest.mock('./lms-quiz-key-answer-schema.helper', () => ({
 jest.mock('./lms-quiz-model.helper', () => ({
   ...jest.requireActual('./lms-quiz-model.helper'),
   resolveQuizTenant: jest.fn().mockResolvedValue('t'),
-  requireQuizCapability: jest.fn().mockResolvedValue('o'),
+  quizSchool: jest.fn().mockResolvedValue('o'),
+  requireQuizCapability: jest.fn().mockResolvedValue(undefined),
   loadScopedQuiz: jest.fn().mockResolvedValue({ id: 'q1', status: 'DRAFT' }),
   writeQuizAudit: jest.fn(),
 }));

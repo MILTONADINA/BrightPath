@@ -104,6 +104,8 @@ function termHarness(options: HarnessOptions = {}) {
     student_enrollments: { count: delegateCount },
     invoices: { count: delegateCount },
     terms: {
+      // A typed term: the guard goes on to count its children (BM-085).
+      findFirst: jest.fn(async () => null),
       deleteMany: jest.fn(async (args: unknown) => {
         order.push('delete');
         return deleteMany(args as never);

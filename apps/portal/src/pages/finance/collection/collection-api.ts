@@ -40,6 +40,7 @@ import type {
   FeePolicyStatus,
   FeePolicyUpdateInput,
   FeePolicyVersion,
+  FeePolicyVersionRead,
   ProviderIntent,
   ReconcileResult,
   Settlement,
@@ -50,14 +51,11 @@ export const COLLECTION_PAGE_LIMIT = 25;
 export const COLLECTION_PATHS = {
   feePolicies: '/finance/fee-policy-drafts',
   feePolicy: (id: string) => `/finance/fee-policy-drafts/${encodeURIComponent(id)}`,
-  publishFeePolicy: (id: string) =>
-    `/finance/fee-policy-drafts/${encodeURIComponent(id)}/publish`,
+  publishFeePolicy: (id: string) => `/finance/fee-policy-drafts/${encodeURIComponent(id)}/publish`,
   settlement: (id: string) => `/finance/settlements/${encodeURIComponent(id)}`,
-  allocations: (id: string) =>
-    `/finance/settlements/${encodeURIComponent(id)}/allocations`,
+  allocations: (id: string) => `/finance/settlements/${encodeURIComponent(id)}/allocations`,
   intents: '/payments/intents',
-  reconcile: (id: string) =>
-    `/payments/intents/${encodeURIComponent(id)}/reconcile`,
+  reconcile: (id: string) => `/payments/intents/${encodeURIComponent(id)}/reconcile`,
 } as const;
 
 const idempotent = (intentId: string) => ({
@@ -69,7 +67,7 @@ const afterCursor = (cursor: string | null) => (cursor ? { after: cursor } : {})
 /** GET fee-policy-drafts: keyset page; `after` is the opaque meta.nextCursor. */
 export async function listFeePolicies(
   cursor: string | null,
-  filter: { academic_year_id?: string; status?: FeePolicyStatus } = {},
+  filter: { academic_year_id?: string; status?: FeePolicyStatus } = {}
 ): Promise<FeePolicyPage> {
   const params: FeePolicyListQuery = {
     limit: COLLECTION_PAGE_LIMIT,
@@ -77,7 +75,7 @@ export async function listFeePolicies(
     ...afterCursor(cursor),
   };
   const { data } = await collectionRead(() =>
-    backendApi.get<FeePolicyPage>(COLLECTION_PATHS.feePolicies, { params }),
+    backendApi.get<FeePolicyPage>(COLLECTION_PATHS.feePolicies, { params })
   );
   return data;
 }
@@ -85,14 +83,10 @@ export async function listFeePolicies(
 /** POST fee-policy-drafts (CreateFeePolicyDto); the intent is header-only. */
 export async function createFeeDraft(
   intentId: string,
-  input: FeePolicyCreateInput,
+  input: FeePolicyCreateInput
 ): Promise<FeePolicyVersion> {
   const { data } = await collectionMutation(intentId, () =>
-    backendApi.post<FeePolicyVersion>(
-      COLLECTION_PATHS.feePolicies,
-      input,
-      idempotent(intentId),
-    ),
+    backendApi.post<FeePolicyVersion>(COLLECTION_PATHS.feePolicies, input, idempotent(intentId))
   );
   return data;
 }
@@ -105,14 +99,14 @@ export async function updateFeeDraft(
   intentId: string,
   draftId: string,
   expectedRevision: number,
-  input: FeePolicyUpdateInput,
+  input: FeePolicyUpdateInput
 ): Promise<FeePolicyVersion> {
   const { data } = await collectionMutation(intentId, () =>
     backendApi.patch<FeePolicyVersion>(
       COLLECTION_PATHS.feePolicy(draftId),
       { ...input, expected_revision: expectedRevision },
-      idempotent(intentId),
-    ),
+      idempotent(intentId)
+    )
   );
   return data;
 }
@@ -121,23 +115,23 @@ export async function updateFeeDraft(
 export async function publishFeeDraft(
   intentId: string,
   draftId: string,
-  expectedRevision: number,
+  expectedRevision: number
 ): Promise<FeePolicyVersion> {
   const body: FeePolicyPublishInput = { expected_revision: expectedRevision };
   const { data } = await collectionMutation(intentId, () =>
     backendApi.post<FeePolicyVersion>(
       COLLECTION_PATHS.publishFeePolicy(draftId),
       body,
-      idempotent(intentId),
-    ),
+      idempotent(intentId)
+    )
   );
   return data;
 }
 
 /** GET fee-policy-drafts/:id: a draft revision or a published version. */
-export async function getFeePolicy(versionId: string): Promise<FeePolicyVersion> {
+export async function getFeePolicy(versionId: string): Promise<FeePolicyVersionRead> {
   const { data } = await collectionRead(() =>
-    backendApi.get<FeePolicyVersion>(COLLECTION_PATHS.feePolicy(versionId)),
+    backendApi.get<FeePolicyVersionRead>(COLLECTION_PATHS.feePolicy(versionId))
   );
   return data;
 }
@@ -149,7 +143,7 @@ export async function getFeePolicy(versionId: string): Promise<FeePolicyVersion>
  */
 export async function listPublishedVersions(
   academicYearId: string,
-  cursor: string | null,
+  cursor: string | null
 ): Promise<FeePolicyPage> {
   return listFeePolicies(cursor, { academic_year_id: academicYearId, status: 'published' });
 }
@@ -157,7 +151,7 @@ export async function listPublishedVersions(
 /** GET finance/settlements/:id: the recorded settlement fact. */
 export async function getSettlement(settlementId: string): Promise<Settlement> {
   const { data } = await collectionRead(() =>
-    backendApi.get<Settlement>(COLLECTION_PATHS.settlement(settlementId)),
+    backendApi.get<Settlement>(COLLECTION_PATHS.settlement(settlementId))
   );
   return data;
 }
@@ -168,12 +162,12 @@ export async function getSettlement(settlementId: string): Promise<Settlement> {
  */
 export async function listSettlementAllocations(
   settlementId: string,
-  cursor: string | null,
+  cursor: string | null
 ): Promise<AllocationPage> {
   const { data } = await collectionRead(() =>
     backendApi.get<AllocationPage>(COLLECTION_PATHS.allocations(settlementId), {
       params: { limit: COLLECTION_PAGE_LIMIT, ...(cursor ? { cursor } : {}) },
-    }),
+    })
   );
   return data;
 }
@@ -185,27 +179,30 @@ export async function listSettlementAllocations(
 export async function allocateSettlement(
   intentId: string,
   settlementId: string,
-  input: AllocationInput,
+  input: AllocationInput
 ): Promise<AllocationResult> {
   const { data } = await collectionMutation(intentId, (id) =>
     backendApi.post<AllocationResult>(
       COLLECTION_PATHS.allocations(settlementId),
       { ...input, intent_id: id },
-      idempotent(id),
-    ),
+      idempotent(id)
+    )
   );
   return data;
 }
 
 /** Operator list of still-indeterminate provider intents. */
 export async function listIndeterminateIntents(
-  cursor: string | null,
+  cursor: string | null
 ): Promise<CollectionPage<ProviderIntent>> {
   const { data } = await collectionRead(() =>
-    backendApi.get<CollectionPage<ProviderIntent>>(
-      COLLECTION_PATHS.intents,
-      { params: { limit: COLLECTION_PAGE_LIMIT, ...(cursor ? { cursor } : {}), state: 'indeterminate' } },
-    ),
+    backendApi.get<CollectionPage<ProviderIntent>>(COLLECTION_PATHS.intents, {
+      params: {
+        limit: COLLECTION_PAGE_LIMIT,
+        ...(cursor ? { cursor } : {}),
+        state: 'indeterminate',
+      },
+    })
   );
   return data;
 }
@@ -217,14 +214,14 @@ export async function listIndeterminateIntents(
  */
 export async function reconcileIntent(
   intentId: string,
-  providerIntentId: string,
+  providerIntentId: string
 ): Promise<ReconcileResult> {
   const { data } = await collectionMutation(intentId, (id) =>
     backendApi.post<ReconcileResult>(
       COLLECTION_PATHS.reconcile(providerIntentId),
       { intent_id: id },
-      idempotent(id),
-    ),
+      idempotent(id)
+    )
   );
   return data;
 }

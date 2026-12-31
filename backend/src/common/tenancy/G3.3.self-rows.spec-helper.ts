@@ -11,6 +11,12 @@ import { SecurityService } from '../../security/security.service';
 import { UsersProfileService } from '../../users/users-profile.service';
 import { UsersController } from '../../users/users.controller';
 import { UsersService } from '../../users/users.service';
+import { UxJourneysCapabilitiesController } from '../../ux-journeys/ux-journeys-capabilities.controller';
+import { UxJourneysCapabilitiesService } from '../../ux-journeys/ux-journeys-capabilities.service';
+import {
+  UX_OPERATION_GRANTS,
+  UX_RELEASE_CATALOGUE,
+} from '../../ux-journeys/release-catalogue.port';
 import { table } from '../../auth/role-grants/role-grants.spec-helper';
 import {
   ADMIN_A,
@@ -35,7 +41,7 @@ import {
   type RowResult,
 } from './G3.3.row-kit.spec-helper';
 
-async function sessionGuard(route: CompiledRoute): Promise<RowResult> {
+export async function sessionGuard(route: CompiledRoute): Promise<RowResult> {
   const answers = await controlAuthorityMatrix(route, 'SESSION');
   return {
     actual: Object.fromEntries(
@@ -192,6 +198,93 @@ export const proveSelfPasswordStatus: Prover = async (route) => {
       ...guard.expected,
       ownFlag: 'false',
       otherAccountsOwnFlag: 'true',
+    },
+  };
+};
+
+/** GET own profile: the handler reads the session's own row only, and writes none. */
+export const proveSelfProfile: Prover = async (route) => {
+  requireHandler(route, UsersController, 'getMyProfile');
+  const guard = await sessionGuard(route);
+  const profiles = table(
+    [
+      { id: PRINCIPAL_A1, tenant_id: TENANT_A },
+      { id: ADMIN_A, tenant_id: TENANT_A },
+    ],
+    [],
+  );
+  const users = await fromModule(UsersService, { profiles }, [
+    UsersProfileService,
+    { provide: 'SUPABASE_CLIENT', useValue: {} },
+  ]);
+  const controller = await fromModule(UsersController, {}, [
+    { provide: UsersService, useValue: users },
+    { provide: SecurityService, useValue: {} },
+  ]);
+  const read = async (sub: string) =>
+    String(
+      ((await controller.getMyProfile({ sub })) as { id: string }).id === sub,
+    );
+  return {
+    actual: {
+      ...guard.actual,
+      ownRow: await read(PRINCIPAL_A1),
+      otherAccountsOwnRow: await read(ADMIN_A),
+      rowsAfter: String(profiles.rows.length),
+    },
+    expected: {
+      ...guard.expected,
+      ownRow: 'true',
+      otherAccountsOwnRow: 'true',
+      rowsAfter: '2',
+    },
+  };
+};
+
+/** GET own capability projection: tenant and subject come from the session. */
+export const proveSelfCapabilities: Prover = async (route) => {
+  requireHandler(route, UxJourneysCapabilitiesController, 'project');
+  const guard = await sessionGuard(route);
+  const asked: string[] = [];
+  const controller = await fromModule(UxJourneysCapabilitiesController, {}, [
+    UxJourneysCapabilitiesService,
+    {
+      provide: UX_RELEASE_CATALOGUE,
+      useValue: {
+        current: (tenantId: string) => {
+          asked.push(`profile:${tenantId}`);
+          return Promise.resolve({ releaseState: 'ADMITTED', published: [] });
+        },
+      },
+    },
+    {
+      provide: UX_OPERATION_GRANTS,
+      useValue: {
+        grantedOperations: (tenantId: string, userId: string) => {
+          asked.push(`grants:${tenantId}:${userId}`);
+          return Promise.resolve(new Set<string>());
+        },
+      },
+    },
+  ]);
+  const read = async (extra: Extra = {}) => {
+    asked.length = 0;
+    await controller.project(
+      { surface: 'portal' },
+      sessionRequest(route, extra) as never,
+    );
+    return asked.join(' ');
+  };
+  const own = `profile:${TENANT_A} grants:${TENANT_A}:${PRINCIPAL_A1}`;
+  const actual: Record<string, string> = { positive: await read() };
+  for (const [name, extra] of Object.entries(NAMES_SIBLING))
+    actual[name] = await read(extra);
+  return {
+    actual: { ...guard.actual, ...actual },
+    expected: {
+      ...guard.expected,
+      positive: own,
+      ...same(Object.keys(NAMES_SIBLING), own),
     },
   };
 };

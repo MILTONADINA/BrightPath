@@ -1,0 +1,180 @@
+{
+  "verdict": "PARTIAL",
+  "status": "partial",
+  "job_id": "20261222-042906-codex-bld-module-conduct-r3-1222",
+  "base": "2c83e869bb",
+  "completion_state": "IN_LANE_FIX_VERIFIED; SHARED_RUNNER_REGISTRATION_PENDING; REAL_POSTGRES_UNRUN; NOT_RELEASE_READY",
+  "contradictions": [],
+  "commit_snapshot": "Resolve this continuation's single commit with git log -1 --format=%H -- docs/evidence/module-conduct-r3-20261222.json. No previous commit is amended.",
+  "files": [
+    "backend/src/disciplinary/conduct/conduct-authority-race.postgres.integration.spec.ts",
+    "backend/src/disciplinary/conduct/conduct-authority-postgres-admission.spec.ts",
+    "docs/evidence/module-conduct-r3-audit.mjs",
+    "docs/evidence/module-conduct-r3-20261222.json"
+  ],
+  "built": [
+    {
+      "job_id": "J141/J142 continuation",
+      "what": "Repair only the real-PostgreSQL test's environment admission. The absence of CONDUCT_TEST_DATABASE_URL registers a clear admission-refusal case, not either database race. A supplied URL registers both existing capability races. Dedicated local database validation and every race assertion remain intact.",
+      "evidence_command": "node docs/evidence/module-conduct-r3-audit.mjs",
+      "evidence_log_line": "CONDUCT R3 PRESERVATION: 6 original race assertions retained; database statements structurally identical"
+    }
+  ],
+  "patterns": [
+    {
+      "citation": "backend/src/onboarding/onboarding-invitation-reissue.postgres.integration.spec.ts:35-49",
+      "what": "Missing dedicated URL runs the admission-refusal assertion; describePg is a no-op instead of describe.skip. The real runner floors behavioral cases.",
+      "evidence_command": "node docs/evidence/module-conduct-r3-audit.mjs",
+      "evidence_log_line": "CONDUCT R3 PATTERN: backend/src/onboarding/onboarding-invitation-reissue.postgres.integration.spec.ts:47; absent URL runs admission; database cases are not registered"
+    },
+    {
+      "citation": "backend/src/common/natural-key-lock.postgres.integration.spec.ts:28-42",
+      "what": "Same conditional registration and explicit absent-database admission pattern. No literal Jest skip and no ambient database fallback.",
+      "evidence_command": "node docs/evidence/module-conduct-r3-audit.mjs",
+      "evidence_log_line": "CONDUCT R3 PATTERN: backend/src/common/natural-key-lock.postgres.integration.spec.ts:40; absent URL runs admission; database cases are not registered"
+    }
+  ],
+  "remaining_integration_review": {
+    "predecessor": "docs/evidence/module-conduct-20261222.json:658-782; predecessor commit 2c83e869bb retained as instructed",
+    "in_lane": "The known URL-less harness defect is repaired. No additional lifecycle integration edit is identified by the predecessor's remaining-work list inside the authorized lane.",
+    "out_of_lane": "Shared runner registration, G5.5 census, operation metadata/catalogue, canonical projections and the stale shared capability comment remain owned by their shared lanes. No catalogue entry, baseline, pin or generator output is changed.",
+    "standing_answers": "A2/A6 behavior remains as committed: existing exact school-policy/target-bound canonical grants; neither role-derived authority nor a new issuer is introduced. All new ceremonies remain release-disabled. No new policy values or approval families are invented.",
+    "evidence_command": "node docs/evidence/module-conduct-r3-audit.mjs",
+    "evidence_log_line": "CONDUCT R3 SCOPE: no production source, schema, migration, controller or DTO changes from 2c83e869bb"
+  },
+  "tests": [
+    {
+      "kind": "fail",
+      "what": "Reproduced original absent-variable defect before editing.",
+      "command": "env -u CONDUCT_TEST_DATABASE_URL DOTENV_CONFIG_PATH=\"$TMPDIR/conduct-r3-no-env\" NODE_PATH=\"$PWD/node_modules/.pnpm/tslib@2.8.1/node_modules\" nice -n 10 pnpm --filter backend exec jest src/disciplinary/conduct/conduct-authority-race.postgres.integration.spec.ts --maxWorkers=2",
+      "result_line": "Tests:       2 failed, 2 total",
+      "error_line": "    CONDUCT_TEST_DATABASE_URL must name an owned local bp_job_conduct_* database"
+    },
+    {
+      "kind": "mutation",
+      "what": "Replace the describePg environment condition with true, admitting both races without a database. Expected failure; then restore the condition.",
+      "command": "env -u CONDUCT_TEST_DATABASE_URL DOTENV_CONFIG_PATH=\"$TMPDIR/conduct-r3-no-env\" NODE_PATH=\"$PWD/node_modules/.pnpm/tslib@2.8.1/node_modules\" nice -n 10 pnpm --filter backend exec jest src/disciplinary/conduct/conduct-authority-postgres-admission.spec.ts --maxWorkers=2",
+      "result_line": "Tests:       2 failed, 5 passed, 7 total"
+    },
+    {
+      "kind": "pass",
+      "what": "Restored registration tests: absent/empty variable with ambient URLs present, all three loopback forms, both capability cases, exact timeouts, remote-host and non-job refusal before database imports are used. A VM evaluates actual spec registration, not fabricated database results.",
+      "command": "env -u CONDUCT_TEST_DATABASE_URL DOTENV_CONFIG_PATH=\"$TMPDIR/conduct-r3-no-env\" NODE_PATH=\"$PWD/node_modules/.pnpm/tslib@2.8.1/node_modules\" nice -n 10 pnpm --filter backend exec jest src/disciplinary/conduct/conduct-authority-postgres-admission.spec.ts --maxWorkers=2 --verbose",
+      "result_line": "Tests:       7 passed, 7 total",
+      "last_line": "Ran all test suites matching src/disciplinary/conduct/conduct-authority-postgres-admission.spec.ts."
+    },
+    {
+      "kind": "pass",
+      "what": "Ordinary absent-URL run executes admission only. This is not a PostgreSQL race pass.",
+      "command": "env -u CONDUCT_TEST_DATABASE_URL DOTENV_CONFIG_PATH=\"$TMPDIR/conduct-r3-no-env\" NODE_PATH=\"$PWD/node_modules/.pnpm/tslib@2.8.1/node_modules\" nice -n 10 pnpm --filter backend exec jest src/disciplinary/conduct/conduct-authority-race.postgres.integration.spec.ts --maxWorkers=2 --verbose",
+      "result_line": "Tests:       1 passed, 1 total",
+      "last_line": "Ran all test suites matching src/disciplinary/conduct/conduct-authority-race.postgres.integration.spec.ts."
+    },
+    {
+      "kind": "pass",
+      "what": "Absent-URL admission also passes under the real-database runner's integration Jest configuration; no PostgreSQL race is claimed.",
+      "command": "env -u CONDUCT_TEST_DATABASE_URL DOTENV_CONFIG_PATH=\"$TMPDIR/conduct-r3-no-env\" NODE_PATH=\"$PWD/node_modules/.pnpm/tslib@2.8.1/node_modules\" nice -n 10 pnpm --filter backend exec jest --config ./test/jest-integration.json --runTestsByPath src/disciplinary/conduct/conduct-authority-race.postgres.integration.spec.ts --maxWorkers=2",
+      "result_line": "Tests:       1 passed, 1 total",
+      "last_line": "Ran all test suites within paths \"src/disciplinary/conduct/conduct-authority-race.postgres.integration.spec.ts\"."
+    },
+    {
+      "kind": "fail",
+      "what": "Initial changed-file lint caught formatting introduced by suite nesting; fixed through patches before the passing rerun.",
+      "command": "cd backend && DOTENV_CONFIG_PATH=\"$TMPDIR/conduct-r3-no-env\" NODE_OPTIONS=--max-old-space-size=16384 nice -n 10 pnpm exec eslint src/disciplinary/conduct/conduct-authority-race.postgres.integration.spec.ts src/disciplinary/conduct/conduct-authority-postgres-admission.spec.ts --max-warnings=0",
+      "result_line": "✖ 7 problems (7 errors, 0 warnings)"
+    },
+    {
+      "kind": "pass",
+      "command": "cd backend && DOTENV_CONFIG_PATH=\"$TMPDIR/conduct-r3-no-env\" NODE_OPTIONS=--max-old-space-size=16384 nice -n 10 pnpm exec eslint src/disciplinary/conduct/conduct-authority-race.postgres.integration.spec.ts src/disciplinary/conduct/conduct-authority-postgres-admission.spec.ts --max-warnings=0 && printf '%s\\n' 'CONDUCT R3 ESLINT: 2 changed backend specs passed'",
+      "result_line": "CONDUCT R3 ESLINT: 2 changed backend specs passed"
+    },
+    {
+      "kind": "pass",
+      "command": "cd backend && DOTENV_CONFIG_PATH=\"$TMPDIR/conduct-r3-no-env\" NODE_OPTIONS=--max-old-space-size=16384 nice -n 10 npx tsc --noEmit --incremental false -p tsconfig.json && printf '%s\\n' 'CONDUCT R3 TYPECHECK: tsc --noEmit --incremental false passed'",
+      "result_line": "CONDUCT R3 TYPECHECK: tsc --noEmit --incremental false passed"
+    },
+    {
+      "kind": "pass",
+      "command": "node scripts/check-backend-jest-mount-scope.mjs",
+      "result_line": "PASS: 7060 backend jest specs read only inside backend/ (INV-VERIFY-097)"
+    },
+    {
+      "kind": "pass",
+      "command": "node --test scripts/script-tests-registered.test.mjs",
+      "result_line": "ℹ pass 15",
+      "last_line": "ℹ duration_ms 257.725917"
+    },
+    {
+      "kind": "pass",
+      "command": "node --check docs/evidence/module-conduct-r3-audit.mjs && node docs/evidence/module-conduct-r3-audit.mjs",
+      "result_line": "CONDUCT R3 AUDIT: PASS"
+    }
+  ],
+  "coverage": {
+    "applicability": "No backend non-test statement or function is added or modified. Whole-module coverage and the predecessor's no-self/withdrawal/version mutations are not rerun or newly claimed, as the continuation explicitly retains committed/proven J141/J142 work.",
+    "unchanged_receipt": "docs/evidence/module-conduct-20261222.json:65-280"
+  },
+  "migrations": [],
+  "catalogue_entries_needed": {
+    "new_in_this_continuation": [],
+    "unchanged_predecessor_requirements": "docs/evidence/module-conduct-20261222.json:593-657; six route bindings and nine distinct school-named authority operations remain uncatalogued and disabled"
+  },
+  "regen_needed": {
+    "new_in_this_continuation": [],
+    "unchanged_predecessor_requirements": "docs/evidence/module-conduct-20261222.json:658-679; shared owner must handle canonical metadata and projection generation"
+  },
+  "ports": [],
+  "rows_not_built": [],
+  "proposed_clauses": [
+    {
+      "id": null,
+      "proposal": "A real-database spec with no dedicated URL runs an explicit no-ambient-fallback admission assertion and does not register persistence cases. Its owning database runner supplies a validated disposable local URL, requires every behavioral case and rejects missing/skipped tests. An admission pass is never a persistence pass.",
+      "existing_basis": "INV-VERIFY-014 and the two cited in-repository admission patterns",
+      "enforced_by": "backend/src/disciplinary/conduct/conduct-authority-postgres-admission.spec.ts",
+      "remaining_enforcement": "Shared owner must register the exact database proof and its behavioral floor in scripts/run-r124-finance-postgres-regression.sh. No canonical invariant file is edited in this lane."
+    }
+  ],
+  "follow_ups": [
+    {
+      "path": "scripts/run-r124-finance-postgres-regression.sh",
+      "owner": "Shared real-database runner owner",
+      "registration": "Add src/disciplinary/conduct/conduct-authority-race.postgres.integration.spec.ts with exact behavioral floor 2. Clone the freshly replayed whole-chain writer database to an isolated bp_job_conduct_* database before finance fixtures modify it; supply CONDUCT_TEST_DATABASE_URL to a separate bounded invocation using backend/test/jest-integration.json. Require exit 0, both cases passed and no omissions/skips. Do not count the URL-less admission case as a race. Add a registration wiring assertion in the shared test lane. The existing guarded-history template copy at runner lines 905-914 and Jest floor at lines 133-147 are the runner patterns.",
+      "evidence_command": "node docs/evidence/module-conduct-r3-audit.mjs",
+      "evidence_log_line": "CONDUCT R3 FOLLOW_UP: scripts/run-r124-finance-postgres-regression.sh; register src/disciplinary/conduct/conduct-authority-race.postgres.integration.spec.ts; CONDUCT_TEST_DATABASE_URL; owned local bp_job_conduct_* whole-chain database; floor=2; zero skips; shared-owner edit pending"
+    },
+    {
+      "what": "Carry forward predecessor shared-lane integration, generated projections, real-PostgreSQL execution and canonical verification without enabling or admitting Conduct.",
+      "details": "docs/evidence/module-conduct-20261222.json:658-782"
+    }
+  ],
+  "unrun": [
+    {
+      "command": "CONDUCT_TEST_DATABASE_URL=\"$OWNED_CONDUCT_TEST_DATABASE_URL\" nice -n 10 pnpm --filter backend exec jest --config ./test/jest-integration.json --runTestsByPath src/disciplinary/conduct/conduct-authority-race.postgres.integration.spec.ts --maxWorkers=2",
+      "reason": "Requires a runner-owned local PostgreSQL database with the full chain already replayed. This task prohibits Docker and migration apply; the shared runner list is outside this lane. Only registration/admission behavior is claimed here."
+    },
+    {
+      "command": "bash scripts/run-r124-finance-postgres-regression.sh",
+      "reason": "Docker is explicitly prohibited in this lane; no schema or migration is modified in this continuation."
+    },
+    {
+      "command": "node scripts/canonical-backend-verification.mjs run",
+      "reason": "Docker and whole-backend execution are explicitly prohibited in this lane. No canonical/backend-wide/production-ready pass is claimed."
+    }
+  ],
+  "LESSONS": [
+    {
+      "anomaly": "A database-only proof registered unconditional failing cases in ordinary backend collection.",
+      "instance_fix": "conduct-authority-race.postgres.integration.spec.ts:12-43 validates the dedicated URL, runs admission when absent and conditionally registers the races.",
+      "tool_cause": "The predecessor spec's original top-level it.each registered two cases before checking its required URL inside each callback; existing repository real-database patterns already separate these paths.",
+      "class_check": "conduct-authority-postgres-admission.spec.ts evaluates actual registration in a VM for absent/empty/local/unsafe inputs, ensuring both real cases are retained when supplied a URL.",
+      "proof": "Gate removed: Tests:       2 failed, 5 passed, 7 total. Restored: Tests:       7 passed, 7 total. Ordinary absent-URL run: Tests:       1 passed, 1 total."
+    },
+    {
+      "anomaly": "Nesting a formerly top-level test changed its formatter layout.",
+      "instance_fix": "Patched the exact ESLint-reported wrapping and indentation; no suppressions or assertion changes.",
+      "tool_cause": "Suite nesting in conduct-authority-race.postgres.integration.spec.ts changed available line width; the regression test also needed wrapped parameter declarations.",
+      "class_check": "Per-package ESLint on both changed specs before committing.",
+      "proof": "Initial: ✖ 7 problems (7 errors, 0 warnings). Corrected: CONDUCT R3 ESLINT: 2 changed backend specs passed."
+    }
+  ]
+}

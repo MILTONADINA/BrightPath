@@ -27,6 +27,10 @@ import type {
 } from './dto/academic-structure.dto';
 import { appendAuditFact } from '../audit/integrity/audit-fact-writer.helper';
 import { userMutationFact } from '../audit/integrity/user-mutation-fact.helper';
+import {
+  liveAssignmentOnly,
+  type AssignmentReaderClient,
+} from '../teacher/teaching-assignee.helper';
 
 /**
  * Shared authority, refusal and mapping helpers for BPA-ACADEMIC-STRUCTURE (feature 02).
@@ -230,7 +234,8 @@ export async function writeAcademicAudit(
  * sibling school of the same tenant never satisfies a definition written under `organizationId`.
  */
 export async function hasLiveSubjectCohortAssignment(
-  tx: Pick<Prisma.TransactionClient, 'class_subjects' | 'terms'>,
+  tx: Pick<Prisma.TransactionClient, 'class_subjects' | 'terms'> &
+    AssignmentReaderClient,
   tenantId: string,
   userId: string,
   cohortId: string,
@@ -248,6 +253,7 @@ export async function hasLiveSubjectCohortAssignment(
       tenant_id: tenantId,
       subject_id: subjectId,
       teacher_id: userId,
+      ...(await liveAssignmentOnly(tx, tenantId, userId)),
       class_sections: {
         is_active: true,
         class_id: cohortId,

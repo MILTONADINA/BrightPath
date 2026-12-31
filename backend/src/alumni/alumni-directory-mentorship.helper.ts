@@ -174,7 +174,11 @@ export function pageUnderPolicy(
   };
 }
 
-/** The open disclosure policy for the leaf, or null (deny). */
+/**
+ * The leaf's policy version in force, or null (deny): the latest published
+ * version that has started, and nothing once that one ends (an earlier version
+ * never revives).
+ */
 export async function currentDisclosurePolicy(
   prisma: PrismaService,
   scope: AlumniDmScope,
@@ -185,11 +189,11 @@ export async function currentDisclosurePolicy(
       tenant_id: scope.tenantId,
       organization_id: scope.organizationId,
       effective_from: { lte: at },
-      OR: [{ effective_to: null }, { effective_to: { gt: at } }],
     },
-    orderBy: { effective_from: 'desc' },
-    select: { min_cohort: true, mode: true },
+    orderBy: [{ version: 'desc' }, { effective_from: 'desc' }],
+    select: { min_cohort: true, mode: true, effective_to: true },
   });
   if (!row || row.mode !== 'DENY') return null;
+  if (row.effective_to && row.effective_to <= at) return null;
   return { minCohort: row.min_cohort, mode: 'DENY' };
 }

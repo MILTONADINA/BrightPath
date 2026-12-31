@@ -146,10 +146,24 @@ describe('G3.6 release catalogue route census', () => {
       for (const prop of validatedProperties(dto)) {
         // A5 contact_email is required for invitation-shaped setup tokens.
         // Exercise that branch, not its intentionally inapplicable legacy form.
-        const conditional =
-          dto.name === 'WebCeremonyLinkCompleteDto'
-            ? { token: 'a'.repeat(64) }
-            : {};
+        // Likewise the qualification fields that apply to one action only:
+        // qualification_id to a withdrawal, the others to a grant.
+        const branch: Record<string, object> = {
+          WebCeremonyLinkCompleteDto: { token: 'a'.repeat(64) },
+          // Each pricing payload applies to one kind only.
+          PriceListDraftDto: {
+            kind:
+              prop === 'prices'
+                ? 'price_list'
+                : prop === 'terms'
+                  ? 'trial_terms'
+                  : 'region_map',
+          },
+          TvetAssessorQualificationRequestDto: {
+            action: prop === 'qualification_id' ? 'withdraw' : 'grant',
+          },
+        };
+        const conditional = branch[dto.name] ?? {};
         const issues = issuePaths(
           await rejection({ ...conditional, [prop]: HOSTILE_VALUE }, arg),
         );

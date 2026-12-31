@@ -12,7 +12,7 @@ import {
 
 type ErasureAuthorityReader = Pick<
   PrismaService,
-  'profiles' | 'user_roles' | 'students' | 'staff'
+  'profiles' | 'user_roles' | 'students' | 'staff' | '$queryRaw'
 >;
 
 /** Keep subject membership and school authority inside the erasure tx. */
@@ -39,7 +39,14 @@ export async function assertGdprErasureAuthority(
  */
 export async function admitAuthorizedErasureCase(
   prisma: ErasureAuthorityReader &
-    Pick<PrismaService, '$queryRaw' | 'rights_cases' | 'security_audit_events'>,
+    Pick<
+      PrismaService,
+      | 'rights_cases'
+      | 'security_audit_events'
+      | 'privacy_legal_holds'
+      | 'guardians'
+      | 'clinic_visits'
+    >,
   userId: string,
   tenantId: string,
   caseId: string,

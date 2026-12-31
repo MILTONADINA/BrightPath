@@ -1,3 +1,5 @@
+import { lockingTx } from '../auth/role-grants/platform-account-lock.spec-helper';
+
 /**
  * AUTH-004: acceptance reads the provider-confirmed address inside its
  * transaction (auth.users.email_confirmed_at IS NOT NULL). A transaction
@@ -15,6 +17,8 @@ export function confirmedEmailQuery(email: string | null) {
  */
 export function unconfirmedAcceptTransaction() {
   const tx = {
+    // INV-AUTHZ-356: the accepting person holds no platform grant.
+    access_grants: { findMany: jest.fn(() => Promise.resolve([])) },
     tenants: {
       findUnique: jest.fn(() =>
         Promise.resolve({ id: 't', status: 'active', is_active: true }),
@@ -25,5 +29,5 @@ export function unconfirmedAcceptTransaction() {
     tenant_cancellations: { findFirst: jest.fn(() => Promise.resolve(null)) },
     $queryRaw: confirmedEmailQuery(null),
   };
-  return jest.fn((fn: (t: typeof tx) => Promise<unknown>) => fn(tx));
+  return jest.fn((fn: (t: typeof tx) => Promise<unknown>) => fn(lockingTx(tx)));
 }

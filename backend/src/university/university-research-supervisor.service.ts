@@ -112,16 +112,19 @@ export class UniversityResearchSupervisorService {
         organization_id: project.organizationId,
         deleted_at: null,
       },
-      select: { id: true },
+      select: { id: true, user_id: true },
     });
-    const verdict = supervisor
-      ? await supervisionVerdict(tx, tenantId, project, dto, now)
-      : {
-          ok: false as const,
-          code: 'SUPERVISOR_NOT_ELIGIBLE' as const,
-          pendingDecision: null,
-          continuityRequired: false,
-        };
+    // Nobody appoints themselves (FR-069). The appointee's account is read from
+    // the store, so the letter case of the sent id cannot matter.
+    const verdict =
+      supervisor && supervisor.user_id.toLowerCase() !== userId.toLowerCase()
+        ? await supervisionVerdict(tx, tenantId, project, dto, now)
+        : {
+            ok: false as const,
+            code: 'SUPERVISOR_NOT_ELIGIBLE' as const,
+            pendingDecision: null,
+            continuityRequired: false,
+          };
     if (!verdict.ok) {
       await tx.audit_logs.create({
         data: {

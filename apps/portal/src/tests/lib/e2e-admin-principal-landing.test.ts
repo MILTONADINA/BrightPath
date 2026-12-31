@@ -18,6 +18,7 @@ import { grantHomeRoute, routeAdmittedByGrant } from '@/components/navigation/ca
 import { makeAuthContext } from '@/tests/hooks/authContextMock';
 import { normalizeRoles } from '@/contexts/auth-utils';
 import type { CapabilityProjection } from '@/components/navigation/capability-projection/capabilityProjection.types';
+import { emittable } from '@/tests/support/capability-stand-in';
 
 const fetchHodCapabilities = vi.hoisted(() => vi.fn());
 vi.mock('@/lib/api/hod', () => ({ fetchHodCapabilities }));
@@ -53,7 +54,7 @@ function renderFor(labels: string[]) {
 const NOW = 1_800_000_000_000;
 const ready = (ids: string[]): CapabilityProjection => ({
   status: 'ready',
-  admitted: new Set(ids),
+  admitted: emittable(ids),
   fetchedAtMs: NOW,
 });
 

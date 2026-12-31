@@ -1,6 +1,12 @@
+import { Test } from '@nestjs/testing';
 import { auditFactsTableFake } from '../audit/integrity/testing/audit-facts.spec-helper';
+import { PrismaService } from '../prisma/prisma.service';
 import { ErrorCode } from '../common/errors/error-codes';
 import { confirmedEmailQuery } from './identity-confirmed-email.spec-helper';
+import {
+  confirmedEmailAndDutyReads,
+  pairWithin,
+} from '../auth/duty-conflicts/duty-reads.spec-helper';
 import {
   digestInvitationContact,
   hashInvitationToken,
@@ -115,6 +121,7 @@ function mirrorTables(tenantId: string | null, email = INVITEE_EMAIL) {
 function prismaHarness(inviteeTenant = 't-1') {
   const created: Array<Record<string, unknown>> = [];
   const tx = {
+    access_grants: { findMany: jest.fn(() => Promise.resolve([])) },
     tenants: {
       findUnique: jest.fn(async () => ({
         id: 't',
@@ -376,6 +383,7 @@ describe('US-21.3 / FR-019 / FR-026 acceptance', () => {
       access_grant_revocations: store.access_grant_revocations,
       access_grant_events: store.access_grant_events,
       access_duty_conflicts: store.access_duty_conflicts,
+      $queryRaw: confirmedEmailAndDutyReads(store, INVITEE_EMAIL),
       organizations: store.organizations,
       $executeRaw: store.$executeRaw,
     });
@@ -417,6 +425,27 @@ describe('US-21.3 / FR-019 / FR-026 acceptance', () => {
       ]);
     },
   );
+
+  it('feature 82 FR-019: a published duty rule still refuses the invited grant and rolls the acceptance back', async () => {
+    const { h, store, ports } = grantStoreSetup();
+    store.dutyRules.platform = [pairWithin('teacher')];
+    h.prisma.identity_invitations.findUnique.mockResolvedValue(
+      grantRow('ceiling:teacher'),
+    );
+    const module = await Test.createTestingModule({
+      providers: [{ provide: PrismaService, useValue: h.prisma }],
+    }).compile();
+    await expect(
+      acceptIdentityInvitation(
+        { prisma: module.get(PrismaService), ports },
+        grantSession,
+        { intent_id: INTENT, token: TOKEN },
+      ),
+    ).rejects.toMatchObject({ code: ErrorCode.RELEASE_OPERATION_DISABLED });
+    expect(
+      store.access_grants.rows.filter((r) => r.principal_id === 's-1'),
+    ).toEqual([]);
+  });
 
   it.each(['ceiling:librarian', 'ceiling:platform_operator', 'teacher'])(
     'a ceiling naming no first-school school role (%s) still rolls back (no bare accept)',

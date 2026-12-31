@@ -7,6 +7,10 @@ import {
   OnboardingEvent,
   persistOnboardingEvent,
 } from '../analytics/onboarding-event-write.helper';
+import {
+  assertNoUnreachableRow,
+  ownTenantFilter,
+} from '../onboarding/onboarding-state-adoption.helper';
 
 @Injectable()
 export class OrganizationOnboardingService {
@@ -47,18 +51,22 @@ export class OrganizationOnboardingService {
     userId: string,
     data: UpdateOnboardingStateDto,
     tenantId?: string,
+    impersonationSessionId?: string,
   ) {
     const persona = data.persona || 'school_admin';
+    // FR-004.a: with a tenant, the caller's row from before it is theirs too.
+    const own = tenantId
+      ? ownTenantFilter(tenantId, impersonationSessionId)
+      : {};
 
     let state = await this.prisma.onboarding_state.findFirst({
-      where: {
-        user_id: userId,
-        persona,
-        ...(tenantId ? { tenant_id: tenantId } : {}),
-      },
+      where: { user_id: userId, persona, ...own },
     });
 
     if (!state) {
+      if (tenantId) {
+        await assertNoUnreachableRow(this.prisma, userId, persona, tenantId);
+      }
       state = await this.prisma.onboarding_state.create({
         data: {
           user_id: userId,
@@ -74,8 +82,10 @@ export class OrganizationOnboardingService {
       return state;
     }
 
-    const updateData: Prisma.onboarding_stateUpdateInput = {
+    const updateData: Prisma.onboarding_stateUncheckedUpdateInput = {
       last_updated_at: new Date(),
+      // Adoption: the tenant is set in the same statement as the change.
+      ...(tenantId ? { tenant_id: tenantId } : {}),
     };
 
     if (data.current_step !== undefined)
@@ -94,7 +104,7 @@ export class OrganizationOnboardingService {
     }
 
     return this.prisma.onboarding_state.update({
-      where: { id: state.id, ...(tenantId ? { tenant_id: tenantId } : {}) },
+      where: { id: state.id, ...own },
       data: updateData,
     });
   }
@@ -103,24 +113,30 @@ export class OrganizationOnboardingService {
     userId: string,
     persona = 'school_admin',
     tenantId?: string,
+    impersonationSessionId?: string,
   ) {
+    const own = tenantId
+      ? ownTenantFilter(tenantId, impersonationSessionId)
+      : {};
     const state = await this.prisma.onboarding_state.findFirst({
-      where: {
-        user_id: userId,
-        persona,
-        ...(tenantId ? { tenant_id: tenantId } : {}),
-      },
+      where: { user_id: userId, persona, ...own },
     });
 
-    if (!state) throw new NotFoundException('Onboarding state not found');
+    if (!state) {
+      if (tenantId) {
+        await assertNoUnreachableRow(this.prisma, userId, persona, tenantId);
+      }
+      throw new NotFoundException('Onboarding state not found');
+    }
 
     await this.prisma.$transaction([
       this.prisma.onboarding_state.update({
-        where: {
-          id: state.id,
+        where: { id: state.id, ...own },
+        data: {
+          completed_at: new Date(),
+          last_updated_at: new Date(),
           ...(tenantId ? { tenant_id: tenantId } : {}),
         },
-        data: { completed_at: new Date(), last_updated_at: new Date() },
       }),
       this.prisma.profiles.update({
         where: { id: userId, ...(tenantId ? { tenant_id: tenantId } : {}) },

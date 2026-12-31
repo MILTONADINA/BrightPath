@@ -1,0 +1,81 @@
+{
+  "verdict": "DONE",
+  "brief": "lead-repair-manage-roles-f1-dev-r2.md",
+  "base": "feature/cloud-manage-roles-f1-dev-20261222 at 670467c469",
+  "branch": "feature/cloud-manage-roles-f1-dev-r2-20261222",
+  "dev_head": "db162397 (moved from 8dfddb4aa0 named in the rules file)",
+  "merges_on_its_own": "git merge-tree --write-tree origin/dev HEAD exits 0 with no conflict at eb15fc74 on db162397. dev changes nothing in components/staff, components/ui, tests/components/staff, lib/queryClient.ts, lib/web-session, lib/constants, apps/portal/package.json or backend/src/users since b197fcd8c6.",
+  "spec_map": [
+    {
+      "criterion": "A save paused offline is sent to the person and school it was pressed for, never the next one",
+      "clause": "ledger BM-048 (recheck finding, HIGH)",
+      "test": "ManageRolesDialog.pending-save.test.tsx: 'sends a save paused offline to the person it was pressed for, never the next one'",
+      "red": "AssertionError: expected \"vi.fn()\" to be called with arguments: [ '/user-roles/user-a', ... ]; Received: \"/user-roles/user-b\"",
+      "green": "Tests  4 passed (4)",
+      "code": "apps/portal/src/components/staff/ManageRolesDialog.tsx:34-44, 86-94, 129-130"
+    },
+    {
+      "criterion": "A late success does not close the next person's dialog, and invalidates the saved person's key",
+      "clause": "ledger BM-048 (recheck follow-up 1)",
+      "test": "ManageRolesDialog.pending-save.test.tsx: 'leaves the next person's dialog open when the earlier save answers'",
+      "red": "AssertionError: expected null not to be null",
+      "green": "Tests  4 passed (4)",
+      "code": "apps/portal/src/components/staff/ManageRolesDialog.tsx:95-103, 131-137"
+    },
+    {
+      "criterion": "A pending or late save does not change the next person's boxes or ticks",
+      "clause": "brief RECHECK-ONLY line",
+      "test": "ManageRolesDialog.pending-save.test.tsx: 'keeps the next person's boxes usable and their ticks, before and after the answer'",
+      "red": "expect(element).toBeEnabled() - Received element is not enabled",
+      "green": "Tests  4 passed (4)",
+      "code": "apps/portal/src/components/staff/ManageRolesDialog.tsx:41-44"
+    },
+    {
+      "criterion": "Reopening a person whose save is still pending finds them locked, as before this change",
+      "clause": "regression guard for the per-person instance",
+      "test": "ManageRolesDialog.pending-save.test.tsx: 'keeps a person locked while their own save is pending, after another was opened'",
+      "red": "TestingLibraryElementError: Unable to find role=\"button\" and name \"Saving...\" (run against the per-person instance before the lock was added; that intermediate state is not committed)",
+      "green": "Tests  4 passed (4)",
+      "code": "apps/portal/src/components/staff/ManageRolesDialog.tsx:82-84, 88"
+    }
+  ],
+  "dialog_tests": [
+    "ManageRolesDialog.pending-save.test.tsx: Test Files  1 passed (1); Tests  4 passed (4)",
+    "ManageRolesDialog.person-isolation.test.tsx: Test Files  1 passed (1); Tests  2 passed (2)",
+    "ManageRolesDialog.test.tsx: Test Files  1 passed (1); Tests  9 passed (9)"
+  ],
+  "checks": {
+    "portal_typecheck": "portal typecheck: 0 errors (baseline 0, syntax-class 0) ... PASS",
+    "unbounded_queries": "PASS: 8322 backend files, 1710 findMany calls, zero unbounded",
+    "god_files": "PASS: 8282 source files scanned with four per-tree floors"
+  },
+  "six_point_bar": {
+    "1_real_route_or_screen": "Partly: the real StaffTable, dialog, checkboxes and query client, with useAllStaff and backendApi faked. Not mounted through a router route.",
+    "2_stored_holder": "Not assessed: no backend binding changes.",
+    "3_capability_ids": "Not assessed: no capability id is asked for.",
+    "4_stored_record_chain": "Not assessed: no record or grant changes.",
+    "5_way_in": "Not assessed: no new screen.",
+    "6_record_producible": "Not assessed: no product route changes."
+  },
+  "design_choices": [
+    "Both options the brief offers. The person and school travel in the mutation variables, and the dialog body is keyed by them, so each person has their own mutation observer. Variables alone would leave the next person's boxes disabled by the earlier save and leave the close callback pointed at the shared parent setter.",
+    "The close and tick reset moved to the per-call mutate callback, which TanStack Query skips once the instance is unmounted. The toast and cache invalidation stay on the mutation, so they still run for a late success.",
+    "Escape and backdrop still close while saving. Blocking them would trap an administrator in the dialog for as long as they are offline.",
+    "The key sits inside ManageRolesDialog, not in StaffTable, so it covers both callers and changes one product file."
+  ],
+  "changed_assertions": [],
+  "commits": [
+    "43b41fc6 test(portal): show a pending role save moves to the next person opened (BM-048)",
+    "eb15fc74 fix(portal): keep a pending role save with the person it was pressed for (BM-048)",
+    "the commit that adds this report"
+  ],
+  "owner_must_add": [],
+  "owner_questions": [],
+  "not_done": [
+    "Not fixed: a late error toast from one person's save can appear while another person's dialog is open, and it does not name the person. It does not send, close or change anything in that dialog.",
+    "Not tested: the EmploymentTabsContainer caller. It renders the same component.",
+    "Outside this piece, from the recheck report: a paused (offline) roles read shows every box unticked, so a tick and Save would replace the role set with only that tick (INV-TRUTH-001).",
+    "Outside this piece, from the recheck report: StaffTable's mobile branch returns before the dialog is mounted, so the card view's Manage roles action opens nothing.",
+    "Not run, per the owner order: related tests beyond the dialog's three files, lint and gate sections."
+  ]
+}

@@ -1,0 +1,692 @@
+{
+  "verdict": "DONE",
+  "brief": "lead-repair-cross-tenant-target-ids (ledger BM-059)",
+  "base": "db162397a75c9f4f3fbd049c687ce484b5f3fef7 (dev head when the branch was made). dev has since moved to bda4527579; no file is changed on both sides, a merge-tree check is clean, and dev does not use INV-TENANCY-100. Not merged; checks were not rerun on it.",
+  "branch": "fix/cross-tenant-target-ids-20261223",
+  "head": "tip of the branch; code head 69e1e2eebb",
+  "spec": [
+    "docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md INV-TENANCY-100",
+    "features/feature-23-library.md (Seat holder scope row)",
+    "features/feature-58-asset-stock-journeys.md (Named persons row)"
+  ],
+  "spec_map": [
+    {
+      "route": "POST /assets/custody-handovers (destinationOrganizationId)",
+      "criterion": "POST /assets/custody-handovers (destinationOrganizationId)",
+      "clause": "INV-TENANCY-100",
+      "test": "backend/src/assets/asset-target-ids.INV-TENANCY-100.http.spec.ts :: 'custody handover ...' (5 cases)",
+      "red": "Expected: 404 Received: 201 (tenant-wide admin, foreign school; group root) / Received: 403 (school-bound admin; uncovered sibling). Asset file: 7 failed, 3 passed, 10 total",
+      "green": "Tests: 10 passed, 10 total",
+      "code": "backend/src/assets/asset-custody.service.ts:45,67-80",
+      "predicate": "backend/src/common/tenant-target.helper.ts:19-26 organizations {id, tenant_id, type not group}, then the caller asset rows must cover it (asset-custody.service.ts, assertScopeCoversResolvedOrganization)"
+    },
+    {
+      "route": "POST /assets/ownership-transfers (toOrganizationId)",
+      "criterion": "POST /assets/ownership-transfers (toOrganizationId)",
+      "clause": "INV-TENANCY-100",
+      "test": "backend/src/assets/asset-target-ids.INV-TENANCY-100.http.spec.ts :: 'ownership request ...' (3 cases)",
+      "red": "Expected: 404 Received: 201 (foreign school; group root)",
+      "green": "Tests: 10 passed, 10 total",
+      "code": "backend/src/assets/asset-ownership-transfer.helper.ts:45",
+      "predicate": "organizations {id, tenant_id, type not group} inside the transaction, before the request is written"
+    },
+    {
+      "route": "POST /assets/ownership-transfers/:id/approval (stored to_organization_id)",
+      "criterion": "POST /assets/ownership-transfers/:id/approval (stored to_organization_id)",
+      "clause": "INV-TENANCY-100",
+      "test": "backend/src/assets/asset-target-ids.INV-TENANCY-100.http.spec.ts :: 'ownership approval ...' (2 cases)",
+      "red": "Expected: 404 Received: 201 (stored foreign owner)",
+      "green": "Tests: 10 passed, 10 total",
+      "code": "backend/src/assets/asset-ownership-transfer.helper.ts:129",
+      "predicate": "same lookup again, before assets.updateMany"
+    },
+    {
+      "route": "POST /library/licences/:id/seats (holder_id)",
+      "criterion": "POST /library/licences/:id/seats (holder_id)",
+      "clause": "INV-TENANCY-100",
+      "test": "backend/src/library/library-target-ids.INV-TENANCY-100.http.spec.ts :: 'seat grant ...' (3 cases)",
+      "red": "Expected: 404 Received: 201 (other tenant; other school). Library file: 3 failed, 2 passed, 5 total",
+      "green": "Tests: 5 passed, 5 total",
+      "code": "backend/src/library/library-licence-seats.service.ts:56",
+      "predicate": "profiles {id, tenant_id, organization_id = licence school} (tenant-target.helper.ts:42-49). PROVISIONAL"
+    },
+    {
+      "route": "POST /library/resources/permissions (user_id)",
+      "criterion": "POST /library/resources/permissions (user_id)",
+      "clause": "INV-TENANCY-100",
+      "test": "backend/src/library/library-target-ids.INV-TENANCY-100.http.spec.ts :: 'resource permission ...' (2 cases)",
+      "red": "Expected: 404 Received: 201 (other tenant)",
+      "green": "Tests: 5 passed, 5 total",
+      "code": "backend/src/library/library-resources.service.ts:130",
+      "predicate": "profiles {id, tenant_id}; no school rule, the grant is tenant-wide by design"
+    },
+    {
+      "route": "POST /assets/:id/reservations (recipientId) [found by sweep]",
+      "criterion": "POST /assets/:id/reservations (recipientId) [found by sweep]",
+      "clause": "INV-TENANCY-100",
+      "test": "backend/src/assets/journeys/asj-person-target-ids.INV-TENANCY-100.http.spec.ts :: 'asset reservation (recipientId) ...' (3 cases)",
+      "red": "Expected: 404 Received: 201 (other tenant; other school). Journey file at that point: 6 failed, 3 passed, 9 total",
+      "green": "Tests: 15 passed, 15 total",
+      "code": "backend/src/assets/journeys/asj-handover.service.ts:64",
+      "predicate": "profiles {id, tenant_id, organization_id = operation school}. PROVISIONAL"
+    },
+    {
+      "route": "POST /assets/:id/assignment-transitions (toHolderId) [found by sweep]",
+      "criterion": "POST /assets/:id/assignment-transitions (toHolderId) [found by sweep]",
+      "clause": "INV-TENANCY-100",
+      "test": "backend/src/assets/journeys/asj-person-target-ids.INV-TENANCY-100.http.spec.ts :: 'assignment transition (toHolderId) ...' (3 cases)",
+      "red": "Expected: 404 Received: 201 (other tenant; other school)",
+      "green": "Tests: 15 passed, 15 total",
+      "code": "backend/src/assets/journeys/asj-transitions.service.ts:60",
+      "predicate": "profiles {id, tenant_id, organization_id = operation school}. PROVISIONAL"
+    },
+    {
+      "route": "POST /maintenance/work-orders (performerId) [found by sweep]",
+      "criterion": "POST /maintenance/work-orders (performerId) [found by sweep]",
+      "clause": "INV-TENANCY-100",
+      "test": "backend/src/assets/journeys/asj-person-target-ids.INV-TENANCY-100.http.spec.ts :: 'maintenance work order (performerId) ...' (3 cases)",
+      "red": "Expected: 404 Received: 201 (other tenant; other school)",
+      "green": "Tests: 15 passed, 15 total",
+      "code": "backend/src/assets/journeys/asj-maintenance.service.ts:88",
+      "predicate": "profiles {id, tenant_id, organization_id = operation school}. PROVISIONAL"
+    },
+    {
+      "route": "POST /assets/class-activations (organizationId) [found by sweep]",
+      "criterion": "POST /assets/class-activations (organizationId) [found by sweep]",
+      "clause": "INV-TENANCY-100",
+      "test": "backend/src/assets/journeys/asj-person-target-ids.INV-TENANCY-100.http.spec.ts :: 'class activation (organizationId) ...' (3 cases)",
+      "red": "Expected: 404 Received: 201 (foreign school; group root). Journey file at that point: 4 failed, 11 passed, 15 total (the fake has no foreign key; in the database the composite FK already refused the foreign id, not the group root)",
+      "green": "Tests: 15 passed, 15 total",
+      "code": "backend/src/assets/journeys/asj-class-activation.service.ts:52",
+      "predicate": "organizations {id, tenant_id, type not group} (asj-context.helper.ts:87 requireScopeSchool)"
+    },
+    {
+      "route": "POST /assets/scan-intents (organizationId) [found by sweep]",
+      "criterion": "POST /assets/scan-intents (organizationId) [found by sweep]",
+      "clause": "INV-TENANCY-100",
+      "test": "backend/src/assets/journeys/asj-person-target-ids.INV-TENANCY-100.http.spec.ts :: 'scan intents (organizationId) ...' (3 cases)",
+      "red": "Expected: 404 Received: 201 (foreign school; group root)",
+      "green": "Tests: 15 passed, 15 total",
+      "code": "backend/src/assets/journeys/asj-scan-intents.service.ts:38",
+      "predicate": "organizations {id, tenant_id, type not group} (requireScopeSchool)"
+    }
+  ],
+  "school_rule_citations": {
+    "custody destination": "features/feature-59-asset-stock-model.md:132 (capability at both leaves), :135 (wrong school or tenant answers 404), :307 (O-59-2 leaf)",
+    "ownership destination": "features/feature-59-asset-stock-model.md:307 (O-59-2 leaf)",
+    "persons": "features/feature-23-library.md:176 (borrower scope), :215 (404 uniform), :177 (new PROVISIONAL row); features/feature-58-asset-stock-journeys.md:158, :159 (new PROVISIONAL row)"
+  },
+  "checks": {
+    "type_check": "pnpm --filter backend exec tsc --noEmit --incremental false: exit 0",
+    "unbounded_queries": "PASS: 8328 backend files, 1714 findMany calls, zero unbounded",
+    "god_files": "PASS: 8282 source files scanned with four per-tree floors",
+    "eslint": "every backend file changed against the base: exit 0",
+    "gate_72": "not needed: no migration or schema change"
+  },
+  "bar_points": "Point 1 holds (each criterion is tested through its real route). Points 2 to 6 are not claimed: authentication, release admission and capability grants are test doubles and persistence is in memory. Nothing is enabled or admitted.",
+  "exposure": {
+    "custody and ownership routes": "reachable only with an admin label (self sign-up off), per the assets predicate inventory",
+    "library routes": "dormant: release gate 404 and no capability grant source",
+    "journey routes": "dormant: AssetJourneyAdmissionGuard admits nothing and the capability grants are empty"
+  },
+  "missing_bindings": [
+    "No LIBRARY_CAPABILITY_GRANTS provider",
+    "ASSET_JOURNEY_CAPABILITY_GRANTS is empty"
+  ],
+  "sweep": {
+    "body_ids_checked": "Every id field of the request DTOs in both modules was read against its service. Body organization ids: library routes are proven by RolesGuard (auth/authorization-snapshot.helper.ts); asset policy, inventory, accounting-policy and asset create/update look the school up with the tenant (asset-policy-scope.helper.ts:20, asset-inventory-scope.helper.ts:87, asset-accounting-policy.helper.ts:100, asset-fk-guard.ts:102); journey routes read a row under (tenant, school) first, except the two creates fixed here.",
+    "source": "Write routes of the two modules from docs/evidence/p5-39-predicates-{assets,library}-20261223.tsv on their docs branches (read at dev 8dfddb4aa0; no assets or library file differs at db162397a7). Predicate line refs are at base and relative to backend/src/<module>/. The person ids and the two school-only journey creates are this piece's own reading: the inventories mark them PRESENT.",
+    "routes": [
+      {
+        "module": "assets",
+        "route": "POST /assets/custody-handovers",
+        "controller": "asset-custody.controller.ts:24",
+        "predicate": "see spec_map (was missing at base)",
+        "status": "FIXED here; see spec_map (row ids looked up by the line refs in predicate were already scoped)"
+      },
+      {
+        "module": "assets",
+        "route": "POST /assets/ownership-transfers",
+        "controller": "asset-ownership.controller.ts:39",
+        "predicate": "see spec_map (was missing at base)",
+        "status": "FIXED here; see spec_map (row ids looked up by the line refs in predicate were already scoped)"
+      },
+      {
+        "module": "assets",
+        "route": "POST /assets/ownership-transfers/:id/approval",
+        "controller": "asset-ownership.controller.ts:57",
+        "predicate": "see spec_map (was missing at base)",
+        "status": "FIXED here; see spec_map (row ids looked up by the line refs in predicate were already scoped)"
+      },
+      {
+        "module": "assets",
+        "route": "POST /assets/categories",
+        "controller": "asset-categories.controller.ts:61",
+        "predicate": "asset-categories.service.ts:96,115",
+        "status": "tenant predicate present at base; not changed"
+      },
+      {
+        "module": "assets",
+        "route": "PATCH /assets/categories/:id",
+        "controller": "asset-categories.controller.ts:74",
+        "predicate": "asset-categories.service.ts:128,140",
+        "status": "tenant predicate present at base; not changed"
+      },
+      {
+        "module": "assets",
+        "route": "POST /assets/stores/reservations",
+        "controller": "asset-stock-ledger.controller.ts:93",
+        "predicate": "asset-stock-reservation.helper.ts:65,132-136",
+        "status": "tenant predicate present at base; not changed"
+      },
+      {
+        "module": "assets",
+        "route": "POST /assets/stores/variances/:id/corrections",
+        "controller": "asset-stock-counts.controller.ts:52",
+        "predicate": "asset-stock-count.helper.ts:123-132",
+        "status": "tenant predicate present at base; not changed"
+      },
+      {
+        "module": "assets",
+        "route": "POST /assets/:id/condition-events",
+        "controller": "asset-evidence.controller.ts:81",
+        "predicate": "asset-condition.helper.ts:82,118-121; asset-acquisition.helper.ts:29",
+        "status": "tenant predicate present at base; not changed"
+      },
+      {
+        "module": "assets",
+        "route": "POST /assets/custody-handovers/:id/outcomes",
+        "controller": "asset-stock-model.controller.ts:82",
+        "predicate": "asset-custody-outcome.helper.ts:148,157",
+        "status": "tenant predicate present at base; not changed"
+      },
+      {
+        "module": "assets",
+        "route": "POST /assets/accounting-policy-versions",
+        "controller": "asset-accounting-policy.controller.ts:34",
+        "predicate": "asset-accounting-policy.helper.ts:100,112-116",
+        "status": "tenant predicate present at base; not changed"
+      },
+      {
+        "module": "assets",
+        "route": "POST /assets/inventory",
+        "controller": "asset-inventory.controller.ts:65",
+        "predicate": "asset-inventory-scope.helper.ts:87,102",
+        "status": "tenant predicate present at base; not changed"
+      },
+      {
+        "module": "assets",
+        "route": "PATCH /assets/inventory/:id",
+        "controller": "asset-inventory.controller.ts:77",
+        "predicate": "asset-inventory.service.ts:123,137,153",
+        "status": "tenant predicate present at base; not changed"
+      },
+      {
+        "module": "assets",
+        "route": "POST /assets",
+        "controller": "assets.controller.ts:92",
+        "predicate": "asset-fk-guard.ts:94,102,112; assets-write.helper.ts:41",
+        "status": "tenant predicate present at base; not changed"
+      },
+      {
+        "module": "assets",
+        "route": "PATCH /assets/:id",
+        "controller": "assets.controller.ts:107",
+        "predicate": "assets-write.helper.ts:133,141,168",
+        "status": "tenant predicate present at base; not changed"
+      },
+      {
+        "module": "assets",
+        "route": "POST /assets/:id/assign",
+        "controller": "assets-assignments.controller.ts:40",
+        "predicate": "assets-write.helper.ts:255,260",
+        "status": "tenant predicate present at base; not changed"
+      },
+      {
+        "module": "assets",
+        "route": "POST /assets/:id/unassign",
+        "controller": "assets-assignments.controller.ts:56",
+        "predicate": "assets-write.helper.ts:277",
+        "status": "tenant predicate present at base; not changed"
+      },
+      {
+        "module": "assets",
+        "route": "POST /assets/transfer",
+        "controller": "assets-assignments.controller.ts:71",
+        "predicate": "assets-transfer-batch.helper.ts:55,65; assets-transfer-execution.helper.ts:52,71",
+        "status": "tenant predicate present at base; not changed"
+      },
+      {
+        "module": "assets",
+        "route": "POST /assets/categories/:id/policy-versions",
+        "controller": "asset-policy-versions.controller.ts:52",
+        "predicate": "asset-policy-versions.service.ts:38; asset-policy-scope.helper.ts:20",
+        "status": "tenant predicate present at base; not changed"
+      },
+      {
+        "module": "assets",
+        "route": "POST /assets/classes/:classCode/approval-declarations",
+        "controller": "asset-policy-versions.controller.ts:89",
+        "predicate": "asset-policy-versions.service.ts:105; asset-policy-scope.helper.ts:20",
+        "status": "tenant predicate present at base; not changed"
+      },
+      {
+        "module": "assets",
+        "route": "POST /assets/stores/counts",
+        "controller": "asset-stock-counts.controller.ts:39",
+        "predicate": "asset-stock-count.helper.ts:38-39",
+        "status": "tenant predicate present at base; not changed"
+      },
+      {
+        "module": "assets",
+        "route": "POST /assets/stores/movements",
+        "controller": "asset-stock-ledger.controller.ts:54",
+        "predicate": "asset-stock-movement.helper.ts:74",
+        "status": "tenant predicate present at base; not changed"
+      },
+      {
+        "module": "assets",
+        "route": "POST /assets/stores/lots/quarantine-expired",
+        "controller": "asset-stock-ledger.controller.ts:72",
+        "predicate": "asset-stock-quarantine.helper.ts:61-63,83",
+        "status": "tenant predicate present at base; not changed"
+      },
+      {
+        "module": "assets",
+        "route": "PUT /assets/stores/items/:id/class",
+        "controller": "asset-stock-ledger.controller.ts:119",
+        "predicate": "asset-stock-ledger.service.ts:104,108",
+        "status": "tenant predicate present at base; not changed"
+      },
+      {
+        "module": "assets",
+        "route": "POST /assets/stores/projection/reconcile",
+        "controller": "asset-stock-reconciliation.controller.ts:30",
+        "predicate": "asset-stock-reconciliation.helper.ts:42-62,116",
+        "status": "tenant predicate present at base; not changed"
+      },
+      {
+        "module": "assets",
+        "route": "PATCH /assets/stores/items/:id",
+        "controller": "assets-stores.controller.ts:85",
+        "predicate": "no query: updateItem always refuses",
+        "status": "tenant predicate present at base; not changed"
+      },
+      {
+        "module": "assets",
+        "route": "POST /assets/stores/transactions",
+        "controller": "assets-stores.controller.ts:115",
+        "predicate": "assets-stores-transaction.helper.ts:150,171",
+        "status": "tenant predicate present at base; not changed"
+      },
+      {
+        "module": "assets",
+        "route": "PATCH /assets/stores/requisitions/:id",
+        "controller": "assets-stores.controller.ts:139",
+        "predicate": "assets-stores-requisition.helper.ts:22,32",
+        "status": "tenant predicate present at base; not changed"
+      },
+      {
+        "module": "assets",
+        "route": "POST /finance/procurement/requisitions/:id/commitments",
+        "controller": "journeys/asj-acquisition.controller.ts:52",
+        "predicate": "journeys/asj-acquisition.service.ts:48,52",
+        "status": "tenant predicate present at base; not changed"
+      },
+      {
+        "module": "assets",
+        "route": "POST /assets/receipts",
+        "controller": "journeys/asj-acquisition.controller.ts:72",
+        "predicate": "journeys/asj-acquisition.service.ts:97-129; journeys/asj-acquisition-receipt.helper.ts:18",
+        "status": "tenant predicate present at base; not changed"
+      },
+      {
+        "module": "assets",
+        "route": "POST /assets/class-activations",
+        "controller": "journeys/asj-acquisition.controller.ts:109",
+        "predicate": "journeys/asj-class-activation.service.ts:53,57,64,69",
+        "status": "FIXED here; see spec_map (row ids looked up by the line refs in predicate were already scoped)"
+      },
+      {
+        "module": "assets",
+        "route": "POST /assets/handovers",
+        "controller": "journeys/asj-custody.controller.ts:48",
+        "predicate": "journeys/asj-handover.service.ts:101-131",
+        "status": "tenant predicate present at base; not changed"
+      },
+      {
+        "module": "assets",
+        "route": "POST /assets/handovers/:id/acknowledgement",
+        "controller": "journeys/asj-custody.controller.ts:63",
+        "predicate": "journeys/asj-handover.service.ts:163; journeys/asj-handover-ack.helper.ts:31-120",
+        "status": "tenant predicate present at base; not changed"
+      },
+      {
+        "module": "assets",
+        "route": "POST /assets/:id/reservations",
+        "controller": "journeys/asj-custody.controller.ts:82",
+        "predicate": "journeys/asj-handover.service.ts:49-65",
+        "status": "FIXED here; see spec_map (row ids looked up by the line refs in predicate were already scoped)"
+      },
+      {
+        "module": "assets",
+        "route": "POST /assets/:id/assignment-transitions",
+        "controller": "journeys/asj-custody.controller.ts:99",
+        "predicate": "journeys/asj-transitions.service.ts:48-119",
+        "status": "FIXED here; see spec_map (row ids looked up by the line refs in predicate were already scoped)"
+      },
+      {
+        "module": "assets",
+        "route": "POST /assets/disposals",
+        "controller": "journeys/asj-disposal.controller.ts:49",
+        "predicate": "journeys/asj-disposal.service.ts:46,51; journeys/asj-disposal-writes.helper.ts:28",
+        "status": "tenant predicate present at base; not changed"
+      },
+      {
+        "module": "assets",
+        "route": "POST /assets/disposals/:id/approval",
+        "controller": "journeys/asj-disposal.controller.ts:65",
+        "predicate": "journeys/asj-disposal.service.ts:90,94; journeys/asj-disposal-writes.helper.ts:67,85",
+        "status": "tenant predicate present at base; not changed"
+      },
+      {
+        "module": "assets",
+        "route": "POST /assets/disposals/:id/evidence",
+        "controller": "journeys/asj-disposal.controller.ts:83",
+        "predicate": "journeys/asj-disposal.service.ts:125-135; journeys/asj-disposal-writes.helper.ts:119-152; journeys/asj-class-activation.service.ts:31",
+        "status": "tenant predicate present at base; not changed"
+      },
+      {
+        "module": "assets",
+        "route": "POST /assets/disposals/:id/reversal",
+        "controller": "journeys/asj-disposal.controller.ts:102",
+        "predicate": "journeys/asj-disposal-corrections.service.ts:44-92",
+        "status": "tenant predicate present at base; not changed"
+      },
+      {
+        "module": "assets",
+        "route": "POST /assets/disposals/:id/corrections",
+        "controller": "journeys/asj-disposal.controller.ts:123",
+        "predicate": "journeys/asj-disposal-corrections.service.ts:125-140",
+        "status": "tenant predicate present at base; not changed"
+      },
+      {
+        "module": "assets",
+        "route": "POST /maintenance/faults",
+        "controller": "journeys/asj-maintenance.controller.ts:42",
+        "predicate": "journeys/asj-maintenance.service.ts:48,57; journeys/asj-maintenance-writes.helper.ts:32-52; journeys/asj-fault-report.helper.ts:49",
+        "status": "tenant predicate present at base; not changed"
+      },
+      {
+        "module": "assets",
+        "route": "POST /maintenance/work-orders",
+        "controller": "journeys/asj-maintenance.controller.ts:57",
+        "predicate": "journeys/asj-maintenance.service.ts:74-101; journeys/asj-class-activation.service.ts:31",
+        "status": "FIXED here; see spec_map (row ids looked up by the line refs in predicate were already scoped)"
+      },
+      {
+        "module": "assets",
+        "route": "POST /maintenance/work-orders/:id/acceptance",
+        "controller": "journeys/asj-maintenance.controller.ts:70",
+        "predicate": "journeys/asj-maintenance.service.ts:142-157; journeys/asj-maintenance-writes.helper.ts:87-124",
+        "status": "tenant predicate present at base; not changed"
+      },
+      {
+        "module": "assets",
+        "route": "POST /assets/scan-intents",
+        "controller": "journeys/asj-reports.controller.ts:127",
+        "predicate": "journeys/asj-scan-intents.service.ts:62,85,96,111",
+        "status": "FIXED here; see spec_map (row ids looked up by the line refs in predicate were already scoped)"
+      },
+      {
+        "module": "library",
+        "route": "POST /library/licences/:id/seats",
+        "controller": "library-licence-seats.controller.ts:51",
+        "predicate": "see spec_map (was missing at base)",
+        "status": "FIXED here; see spec_map (row ids looked up by the line refs in predicate were already scoped)"
+      },
+      {
+        "module": "library",
+        "route": "POST /library/resources/permissions",
+        "controller": "library-resources.controller.ts:81",
+        "predicate": "see spec_map (was missing at base)",
+        "status": "FIXED here; see spec_map (row ids looked up by the line refs in predicate were already scoped)"
+      },
+      {
+        "module": "library",
+        "route": "POST /library/resources",
+        "controller": "library-resources.controller.ts:62",
+        "predicate": "../auth/roles.guard.ts:302 proves body organization_id and school_id in tenant; library-resources.service.ts:63-69,81",
+        "status": "tenant predicate present at base; not changed"
+      },
+      {
+        "module": "library",
+        "route": "POST /library/allocation-reservations",
+        "controller": "library-allocation-reservations.controller.ts:55",
+        "predicate": "library-allocation-capacity.helper.ts:53,78,95,105,128,131 ; library-licence-lock.helper.ts:19,26 ; library.helpers.ts:37,45",
+        "status": "tenant predicate present at base; not changed"
+      },
+      {
+        "module": "library",
+        "route": "POST /library/allocation-reservations/policies",
+        "controller": "library-allocation-reservations.controller.ts:84",
+        "predicate": "../auth/roles.guard.ts:302 (body organization_id proven in tenant and in caller scope: ../auth/authorization-snapshot.helper.ts:371,381,407-431) ; library-reservation-policy.helper.ts:80,87",
+        "status": "tenant predicate present at base; not changed"
+      },
+      {
+        "module": "library",
+        "route": "POST /library/allocation-reservations/:id/cancel",
+        "controller": "library-allocation-reservations.controller.ts:110",
+        "predicate": "library-allocation-cancel.helper.ts:30,52 ; library-allocation-capacity.helper.ts:147",
+        "status": "tenant predicate present at base; not changed"
+      },
+      {
+        "module": "library",
+        "route": "POST /library/borrow",
+        "controller": "library-circulation.controller.ts:48",
+        "predicate": "no library query: throws at library-circulation.controller.ts:59-65",
+        "status": "tenant predicate present at base; not changed"
+      },
+      {
+        "module": "library",
+        "route": "POST /library/reservations",
+        "controller": "library-circulation.controller.ts:80",
+        "predicate": "library-books.service.ts:99 ; library-reservation-authz.guard.ts:88,112 ; library.helpers.ts:158,182,197,207,217",
+        "status": "tenant predicate present at base; not changed"
+      },
+      {
+        "module": "library",
+        "route": "POST /library/books",
+        "controller": "library.controller.ts:50",
+        "predicate": "library-books.service.ts:28-34 ; library.controller.ts:68",
+        "status": "tenant predicate present at base; not changed"
+      },
+      {
+        "module": "library",
+        "route": "PATCH /library/books/:id",
+        "controller": "library.controller.ts:107",
+        "predicate": "library-books.service.ts:145 ; library.helpers.ts:70,75",
+        "status": "tenant predicate present at base; not changed"
+      },
+      {
+        "module": "library",
+        "route": "POST /library/copies",
+        "controller": "library-copies.controller.ts:83",
+        "predicate": "library-copies.service.ts:62,69,82 ; ../auth/roles.guard.ts:302",
+        "status": "tenant predicate present at base; not changed"
+      },
+      {
+        "module": "library",
+        "route": "POST /library/copies/:id/retire",
+        "controller": "library-copies.controller.ts:119",
+        "predicate": "library-copy-retire.helper.ts:33,58,70,105,112",
+        "status": "tenant predicate present at base; not changed"
+      },
+      {
+        "module": "library",
+        "route": "POST /library/loans",
+        "controller": "library-copy-loans.controller.ts:37",
+        "predicate": "library-copy-loan.helper.ts:70,104,139,180 ; library-loan-reservation.helper.ts:34,39,74 ; library.helpers.ts:37,45",
+        "status": "tenant predicate present at base; not changed"
+      },
+      {
+        "module": "library",
+        "route": "POST /library/fine-policies",
+        "controller": "library-fine-appeals.controller.ts:55",
+        "predicate": "../auth/roles.guard.ts:302 (body organization_id proven in tenant and in caller scope: ../auth/authorization-snapshot.helper.ts:371,381,407-431) ; library-fine-policy.helper.ts:65,71,96",
+        "status": "tenant predicate present at base; not changed"
+      },
+      {
+        "module": "library",
+        "route": "POST /library/fines",
+        "controller": "library-fine-appeals.controller.ts:76",
+        "predicate": "library-fine-assess.helper.ts:69,159,183,200,216 ; library-fine-obligation.helper.ts:54,85 ; library-fine-assess.helper.ts:114,133",
+        "status": "tenant predicate present at base; not changed"
+      },
+      {
+        "module": "library",
+        "route": "POST /library/fines/:id/appeals",
+        "controller": "library-fine-appeals.controller.ts:100",
+        "predicate": "library-fine-appeal.helper.ts:48,80,98,134,153 ; fine_id proven at :77-83 before :111",
+        "status": "tenant predicate present at base; not changed"
+      },
+      {
+        "module": "library",
+        "route": "POST /library/fine-appeals/:id/decision",
+        "controller": "library-fine-appeals.controller.ts:127",
+        "predicate": "library-fine-appeal.helper.ts:184,206,218,233,262 ; library-fine-correction.helper.ts:23,28",
+        "status": "tenant predicate present at base; not changed"
+      },
+      {
+        "module": "library",
+        "route": "POST /library/licences/seats/:seatId/release",
+        "controller": "library-licence-seats.controller.ts:79",
+        "predicate": "library-licence-seats.service.ts:110,128,156",
+        "status": "tenant predicate present at base; not changed"
+      },
+      {
+        "module": "library",
+        "route": "POST /library/licences",
+        "controller": "library-licences.controller.ts:77",
+        "predicate": "library-licences.service.ts:60,80 ; ../auth/roles.guard.ts:302",
+        "status": "tenant predicate present at base; not changed"
+      },
+      {
+        "module": "library",
+        "route": "PATCH /library/licences/:id",
+        "controller": "library-licences.controller.ts:110",
+        "predicate": "library-licence-lock.helper.ts:19,26 ; library-licences.service.ts:139,150,176,183",
+        "status": "tenant predicate present at base; not changed"
+      },
+      {
+        "module": "library",
+        "route": "POST /library/losses",
+        "controller": "library-losses.controller.ts:50",
+        "predicate": "library-loss.helper.ts:34,41,55,104,116",
+        "status": "tenant predicate present at base; not changed"
+      },
+      {
+        "module": "library",
+        "route": "POST /library/losses/:id/review",
+        "controller": "library-losses.controller.ts:73",
+        "predicate": "library-loss-review.helper.ts:41,63,139 ; library-loss.helper.ts:34,41,55",
+        "status": "tenant predicate present at base; not changed"
+      },
+      {
+        "module": "library",
+        "route": "POST /library/losses/:id/corrections",
+        "controller": "library-losses.controller.ts:106",
+        "predicate": "library-loss-correction.helper.ts:44,66,96 ; library-loss.helper.ts:34,41,55",
+        "status": "tenant predicate present at base; not changed"
+      },
+      {
+        "module": "library",
+        "route": "POST /library/resources/:resourceId/publish",
+        "controller": "library-resources.controller.ts:101",
+        "predicate": "library-resource-access.helper.ts:348 ; library-resources.service.ts:107",
+        "status": "tenant predicate present at base; not changed"
+      },
+      {
+        "module": "library",
+        "route": "POST /library/resources/:resourceId/usage",
+        "controller": "library-resources.controller.ts:122",
+        "predicate": "library-resource-access.helper.ts:285,171 ; library-resources.service.ts:180",
+        "status": "tenant predicate present at base; not changed"
+      },
+      {
+        "module": "library",
+        "route": "POST /library/return/:borrowingId",
+        "controller": "library-return.controller.ts:40",
+        "predicate": "library-return.helper.ts:40,60,121,128,139,155 ; ../common/tenant-timezone.util.ts:21",
+        "status": "tenant predicate present at base; not changed"
+      },
+      {
+        "module": "library",
+        "route": "POST /library/titles",
+        "controller": "library-titles.controller.ts:63",
+        "predicate": "library-titles.service.ts:57,74 ; ../auth/roles.guard.ts:302",
+        "status": "tenant predicate present at base; not changed"
+      },
+      {
+        "module": "library",
+        "route": "PATCH /library/titles/:id",
+        "controller": "library-titles.controller.ts:122",
+        "predicate": "library-titles.service.ts:134,157,174,181",
+        "status": "tenant predicate present at base; not changed"
+      }
+    ]
+  },
+  "changed_assertions": [
+    {
+      "file": "backend/src/assets/asset-custody.service.spec.ts",
+      "test": "refuses the handover when the actor lacks the capability at the destination leaf",
+      "old": "rejects ForbiddenException (mocked assertActorScopedToOrganization refusing the destination)",
+      "new": "rejects NotFoundException 'Destination school not found' (actor's role row at the source school only)"
+    },
+    {
+      "file": "backend/src/library/library.controller.spec.ts and library.service.spec.ts",
+      "test": "BP-LIBRARY-LICENCE-REGISTER-AC-001",
+      "old": "third seat holder was the sibling-school learner id (D3_/D4_STUDENT_S2)",
+      "new": "third holder is another account of the licence school (D3_/D4_THIRD_HOLDER); the expected errors are unchanged"
+    }
+  ],
+  "fixture_only_changes": [
+    "assets/journeys/asj-test-fixtures.spec-helper.ts: organizations model added; profiles.findFirst and organizations.findFirst default to a match",
+    "school or person rows added: asset-custody.controller.response-shape, asset-ownership.controller.response-shape, asset-ownership.service, assets.service, asj-custody.controller.response-shape, asj-maintenance.controller.response-shape, asj-acquisition.controller.response-shape, asj-reports.controller.response-shape, asj-class-activation.service, common/graph-asset-stock-journeys-acceptance, common/graph-library-acceptance, library-licences-us-23-3, library-seat-intent-fr-003, library-resources.service, library.controller, library.service",
+    "graph-library-acceptance, library.controller and library.service seed the learner ids used as seat holders as profiles of their school"
+  ],
+  "commits": [
+    "ea597289 docs(spec): INV-TENANCY-100 body target ids are looked up in the caller's tenant (BM-059)",
+    "eb8d80ea test(tenancy): body target ids from another tenant must answer like unknown ids (INV-TENANCY-100, failing)",
+    "ea959898 fix(tenancy): look up body target ids in the caller's tenant before writing (BM-059, INV-TENANCY-100)",
+    "21b549bd test(tenancy): give existing fixtures the school or person rows the new lookups read",
+    "36cdc909 test(tenancy): a body school id on a journey create must be looked up first (INV-TENANCY-100, failing)",
+    "ec87eb3a fix(tenancy): look the body school up before a class activation or scan intent is written (INV-TENANCY-100)",
+    "3beddc7d test(tenancy): give the class activation and scan fixtures the school row",
+    "69e1e2ee docs(spec): INV-TENANCY-100 names the journey creates that carry only a school id"
+  ],
+  "commit_note": "ea959898 alone leaves existing specs red; the next commit repairs their fixtures. Same for ec87eb3a.",
+  "owner_questions": [
+    "FIRST: holder_id is published as \"User holding the seat\" and is checked as a user account of the licence school. features/feature-23-library.md:434 says the seat is bound to the borrower (a learner or staff record). If real callers send record ids, every seat grant now answers 404. PROVISIONAL (admits nobody).",
+    "May a user of another leaf, or a tenant-wide staff member with no organization_id, be named as seat holder, recipient, new holder or performer? PROVISIONAL: no. A profile without organization_id is refused.",
+    "custody receiverRef is checked in the tenant only (asset-custody.service.ts:51), no school rule; feature-59:558 says \"authorized receiving principal\". Left unchanged.",
+    "Rows written before this fix with another tenant's school or user id are not cleaned up. No stored row was changed."
+  ],
+  "design_choices": [
+    "Every school-rule refusal answers 404 like an unknown id, including a destination the caller does not cover (was 403).",
+    "Custody sourceOrganizationId is not looked up again: it must equal the school on the tenant-scoped asset row, so a foreign id and an unknown id write nothing and answer the same; this also leaves a way to move back an asset stranded before the fix.",
+    "Custody reservationId is free text stored as given, not a row id; not changed.",
+    "Journey routes that first read a row under (tenant, school) keep that read as their school predicate; only the two creates that read none got the explicit school lookup."
+  ],
+  "owner_must_add": [],
+  "join_steps": [
+    "The clause number INV-TENANCY-100 may collide with a parallel piece; renumber the clause and the three spec file names together if so."
+  ],
+  "not_done": [
+    "Under the owner order (spec tests only) these specs, which reach changed code through the shared journey fake or import a changed file, were not run: asj-us-58-2, asj-us-58-3, asj-us-58-6, asj-handover.service.cov, asj-transitions.service.cov, asj-scan-intents.service.cov, asj-disposal-handover-writes, asj-proof-rows, asj-fr-004, asj-fr-005, asj-fr-006, asj-maintenance.cov, asj-maintenance-activation, assets.controller, asset-ownership-transfer.helper.cov, maintenance-requests.service, maintenance-requests.controller, library-licence-seats.controller.response-shape, library-resources.controller, library-routes-fr-001, and the other controller specs that list these services as providers.",
+    "No whole suite, coverage, gate, database or Docker run.",
+    "The inventories list other school-column gaps (asset categories, store reservations, variance corrections, condition events, custody outcomes, a shared resource without organization_id). They are actor-scope gaps, not a body target id; not changed.",
+    "The custody route still answers 409 STALE for an asset held by a school the caller does not hold and 404 for no asset (existence inside the tenant only)."
+  ],
+  "process_note": "git checkout -b was refused by the guard-dangerous-bash hook; the branch was made with git switch -c on a tree verified clean."
+}

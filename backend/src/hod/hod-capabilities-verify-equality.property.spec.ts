@@ -202,6 +202,7 @@ function world(input: {
         deleted_at: null,
         verified_at: null,
         entered_by: 'teacher-of-record',
+        organization_id: org,
         subjects: {
           tenant_id: tenant,
           department_id: dept,

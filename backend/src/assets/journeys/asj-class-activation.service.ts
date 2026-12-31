@@ -6,6 +6,7 @@ import { ErrorCode } from '../../common/errors/error-codes';
 import {
   assertIntentReplay,
   intentDigest,
+  requireScopeSchool,
   resolveJourneyScope,
   scopeWhere,
   writeJourneyAudit,
@@ -48,6 +49,7 @@ export class AssetJourneyClassActivationService {
       'asset.class.activate',
       dto.organizationId,
     );
+    await requireScopeSchool(this.prisma, scope);
     const where = scopeWhere(scope);
     const digest = intentDigest({ ...dto });
     const replay = await this.prisma.asset_class_activation_inputs.findFirst({

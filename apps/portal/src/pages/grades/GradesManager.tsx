@@ -8,6 +8,7 @@
  * version, the GPA rule version and GPA projections.
  */
 import { useState } from "react";
+import { Link as RouterLink } from "react-router-dom";
 import { useGuardedLeave } from '@/hooks/useUnsavedInputGuard';
 import Button from "@mui/material/Button";
 import Tab from "@mui/material/Tab";
@@ -31,27 +32,45 @@ import { useGrades } from "@/hooks/useGrades";
 import type { Assessment } from "@/lib/api/grades";
 import {
   CURRENT_APPEAL_STAGE_SIGNAL,
+  AwaitingPublicationPanel,
   GradeLifecycleWorkspace,
   isAppealStageEnabled,
 } from "@/components/grades/lifecycle-publication";
+import GradesTable from "@/components/assessments/GradesTable";
+import { SubmittedGradesPanel } from "@/components/grades/lifecycle-review/SubmittedGradesPanel";
+import { useIsOperationAdmitted } from "@/components/navigation/capability-projection/useCapabilityProjection";
 
 import Box from "@mui/material/Box";
 
-type ManagerTab = "assessments" | "scale" | "gpa";
+type ManagerTab = "assessments" | "submitted" | "awaiting" | "published" | "scale" | "gpa";
 
 export default function GradesManager() {
-  const [tab, setTab] = useState<ManagerTab>("assessments");
+  const [chosenTab, setTab] = useState<ManagerTab>("assessments");
   const leave = useGuardedLeave();
+  // FR-019: the grade list is offered on the admitted operation, never a role
+  // label. A projection that stops admitting it takes the list away again.
+  const listAdmitted = useIsOperationAdmitted("BP-GRADE-PUBLISH-001");
+  // FR-021: the approver's section.
+  const reviewAdmitted = useIsOperationAdmitted("BP-GRADE-APPROVE-001");
+  const publisherTab = chosenTab === "awaiting" || chosenTab === "published";
+  const offered = (!publisherTab || listAdmitted) && (chosenTab !== "submitted" || reviewAdmitted);
+  const tab = offered ? chosenTab : "assessments";
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
       <PageHeader title="Grades Manager" description="View and manage student grades" />
       <Tabs value={tab} onChange={(_, value: ManagerTab) => { void leave(async () => setTab(value)); }} aria-label="Grades manager sections">
         <Tab value="assessments" label="Assessments" id="grades-tab-assessments" aria-controls="grades-panel-assessments" />
+        {reviewAdmitted && <Tab value="submitted" label="Submitted grades" id="grades-tab-submitted" aria-controls="grades-panel-submitted" />}
+        {listAdmitted && <Tab value="awaiting" label="Awaiting publication" id="grades-tab-awaiting" aria-controls="grades-panel-awaiting" />}
+        {listAdmitted && <Tab value="published" label="Published grades" id="grades-tab-published" aria-controls="grades-panel-published" />}
         <Tab value="scale" label="Grading scale" id="grades-tab-scale" aria-controls="grades-panel-scale" />
         <Tab value="gpa" label="GPA rule and projections" id="grades-tab-gpa" aria-controls="grades-panel-gpa" />
       </Tabs>
       <Box role="tabpanel" id={`grades-panel-${tab}`} aria-labelledby={`grades-tab-${tab}`}>
         {tab === "assessments" && <AssessmentsOverview />}
+        {tab === "submitted" && <SubmittedGradesPanel />}
+        {tab === "awaiting" && <AwaitingPublicationPanel />}
+        {tab === "published" && <GradesTable searchQuery="" />}
         {tab === "scale" && <GradingScaleEditor />}
         {tab === "gpa" && (
           <Box sx={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
@@ -69,6 +88,9 @@ function AssessmentsOverview() {
   const { data: grades, isLoading, error: gradesError } = useGrades();
   const [lifecycleAssessmentId, setLifecycleAssessmentId] = useState<string | null>(null);
   const leave = useGuardedLeave();
+  // FR-021: the way into an assessment's approval screen, offered on the
+  // admitted operation alone.
+  const mayApprove = useIsOperationAdmitted("BP-GRADE-APPROVE-001");
   // Deny by default: the Appeals tab exists only on an explicit server signal.
   const appealStageEnabled = isAppealStageEnabled(CURRENT_APPEAL_STAGE_SIGNAL);
 
@@ -138,7 +160,8 @@ function AssessmentsOverview() {
             <Table>
               <TableHeader><TableRow><TableHead>Assessment</TableHead><TableHead>Type</TableHead><TableHead sx={{ textAlign: 'center' }}>Max Marks</TableHead><TableHead sx={{ textAlign: 'center' }}>Weight</TableHead><TableHead sx={{ textAlign: 'center' }}>Status</TableHead><TableHead sx={{ textAlign: 'center' }}>Publication</TableHead></TableRow></TableHeader>
               <TableBody>
-                {typedGrades.slice(0, 30).map((a) => (
+                {/* FR-021: every listed assessment keeps its way in; none is cut off. */}
+                {typedGrades.map((a) => (
                   <TableRow key={a.id}>
                     <TableCell sx={{ fontWeight: 500 }}>{a.name}</TableCell>
                     <TableCell><Badge variant={typeColors[a.type] || "outline"}>{a.type}</Badge></TableCell>
@@ -149,6 +172,11 @@ function AssessmentsOverview() {
                       <Button size="small" variant={lifecycleAssessmentId === a.id ? "contained" : "outlined"} onClick={() => { void leave(async () => setLifecycleAssessmentId(a.id)); }} aria-label={`Manage publication for ${a.name}`}>
                         Manage
                       </Button>
+                      {mayApprove && (
+                        <Button size="small" component={RouterLink} to={`/grades/assessment/${a.id}`} aria-label={`Review approvals for ${a.name}`} sx={{ ml: 1 }}>
+                          Approvals
+                        </Button>
+                      )}
                     </TableCell>
                   </TableRow>
                 ))}

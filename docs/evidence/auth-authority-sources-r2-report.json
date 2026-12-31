@@ -1,0 +1,175 @@
+{
+  "verdict": "PARTIAL",
+  "out_of_lane": [
+    "OUT-OF-LANE: backend/operation-catalogue.json is STALE because of this branch (RolesGuard removed from 5 routes); regenerate, measured digest sha256:7674c38a3185b45109d2d2f7ff8c64ed3225b86c19d135652688d1ba91a8860c, count 3326, unclassified 67",
+    "OUT-OF-LANE: backend/openapi.json, shared TypeScript and Dart projections need regeneration (new optional tenant_id query on GET /profile/claims, two summaries); no generator was run",
+    "OUT-OF-LANE: apps/portal/src/pages/tenancy-lifecycle/platform/{TenantCancellationDialog,DeletionPlanViewer,LifecycleTimelineList}.tsx are platform-operator screens calling routes that now admit only the tenant's recorded owner (they admitted nobody before); apps/portal/src/hooks/cohort-profiles/useProfileClaims.ts must send tenant_id for a tenant-less operator",
+    "OUT-OF-LANE (test edits, not role-gate assertions, forced by AC1/AC2): tenancy-lifecycle-controllers.cov.spec.ts (call now carries req, and the tenant for cancel and timeline; FR-049/FR-050), deletion-plan.controller.spec.ts and lifecycle-timeline.controller.cov.spec.ts (request now has tenant_id, call carries req and tenant; FR-050), session-elevation-step-up.BP-TENANT-RESTRICT-001.spec.ts ('trial stays refused' now uses school.rename as the unmapped capability; FR-049 gives saas.trial.start a purpose)"
+  ],
+  "items": {
+    "J005": "PARTIAL: route, rule, step-up and author refusal coded; no durable roster mark and no roster binder; role label PLATFORM_ADMIN still fronts commercial-offer.controller.ts:48",
+    "J011": "PARTIAL: source coded; hand to university owner: backend/src/university/university-research-capability.service.ts:32",
+    "J012": "PARTIAL: same file and line as J011",
+    "J013": "PARTIAL: same file and line as J011",
+    "J014": "PARTIAL: same file and line as J011",
+    "J015": "PARTIAL: same file and line as J011",
+    "J023": "PARTIAL: route and rule coded (tenant-less operator with tenant_id); operator roster mark has no durable store and the roster has no binder",
+    "J024": "PARTIAL: route and rule coded; roster mark store and roster binder missing",
+    "J025": "PARTIAL: route and rule coded; roster mark store and roster binder missing",
+    "J026": "PARTIAL: as J025, and profile-evidence.controller.ts:92 passes no drafter; no drafter record was found",
+    "J027": "PARTIAL: as J025, and ops-signals.controller.ts:76 passes no drafter; no drafter record was found",
+    "J028": "PARTIAL: as J025, and release-control.controller.ts:86 passes no drafter; admission records only the admitter, there is no earlier drafted item",
+    "J029": "PARTIAL: check built and tested (manifest-transition-authority.ts) and the old port path now refuses; release-control.controller.ts:107 must call it; roster mark store and binder missing",
+    "J030": "PARTIAL: route and rule coded; roster mark store and roster binder missing",
+    "J031": "PARTIAL: route and rule coded; roster mark store and roster binder missing",
+    "J032": "PARTIAL: source and step-up coded; roster mark store and binder missing; role label PLATFORM_ADMIN at tenant-subscription-terms.controller.ts:127",
+    "J033": "PARTIAL: tenancy-lifecycle/school-rename.controller.ts:71 passes no request, so it admits nobody",
+    "J034": "PARTIAL: source and step-up coded; roster mark store and binder missing; role label at entitlement-suspension.controller.ts:54",
+    "J035": "FULLY CODED; admits once TENANT_OWNER_RECORD_SOURCE is bound (sign-up owner, backend/src/signup-integration/**)",
+    "J036": "FULLY CODED for the deletion-plan read and timeline routes; same binder as J035",
+    "J037": "PARTIAL: tenancy-lifecycle/school-move.controller.ts:77 and :111 pass no request",
+    "J038": "PARTIAL: tenancy-lifecycle/school-move.controller.ts:79 and staff-transfer.controller.ts:69 pass no request",
+    "J039": "FULLY CODED; owner record binder outstanding; role label OWNER/ORG_ADMIN at school-create.controller.ts:42 is still a precondition",
+    "J040": "FULLY CODED; owner record binder outstanding; role label gate at school-archive.controller.ts:50 is still a precondition",
+    "J041": "PARTIAL: platform/tenant-lifecycle/slug-claim.controller.ts:62 passes no request",
+    "J042": "PARTIAL: platform/tenant-lifecycle/domain-claim.controller.ts:67 passes no request",
+    "J043": "FULLY CODED (authority only, as ordered); execution still answers RELEASE.OPERATION.DISABLED; same binder as J035"
+  },
+  "what_other_owners_must_change": [
+    "university: inject AuthoritySourceResolver (exported by RoleGrantsModule; import that module) in university-research-capability.service.ts and at line 32 answer with holdsResearchCapability(context, capability, organizationId); the SCHOOL_NOMINATION_SOURCE port also needs its binder",
+    "tenancy-lifecycle and platform owners: add the acting request as third argument: school-rename.controller.ts:71 assertGranted(actor, 'school.rename', req); school-move.controller.ts:77, :79, :111; staff-transfer.controller.ts:69; slug-claim.controller.ts:62; domain-claim.controller.ts:67 (type the parameter RoleScopedRequest & Request)",
+    "cohort-profiles: release-control.controller.ts:107 must call ManifestTransitionAuthority.transitionGranted(actorId, params.id) and answer PROFILE.CAPABILITY.NOT_GRANTED on false, instead of access.requirePlatform (cohort-profiles-access.service.ts:26; if it goes through the port instead, add the method at cohort-profiles-capability.port.ts:15). Keep the list-A/port path for other bindings in mind. When wired, release_manifests becomes reachable and the G3.4 table pin (preflight-g3-4.helper.mjs:361) moves 316 to 317",
+    "release authority owner: bind OPERATOR_ROSTER_SOURCE and OPERATOR_ROSTER_MARK. The mark needs a new tenant-less control-plane table (sequence, digest; RLS, service_role only) with pins in scripts/migration-rls-control-plane-allowlist.json and its hash, the migration review declarations and the preflight census; Postgres regression needs Docker",
+    "drafter records for profile.locale.admit and ops.signal_inventory.approve do not exist in the two routes' data; their owners must record a drafter before those routes can pass one (profile-evidence.controller.ts:92, ops-signals.controller.ts:76)",
+    "sign-up owner: bind TENANT_OWNER_RECORD_SOURCE"
+  ],
+  "spec_map": [
+    {
+      "criterion": "AC1",
+      "clause": "FR-049 / AS-R2-AC1, features/feature-30-principal-capabilities.md",
+      "test": "backend/src/auth/role-grants/authority-source.route-step-up.spec.ts :: AS-R2-AC1 <route> admits the granted holder with a fresh step-up",
+      "red": "Rejected to value: [DomainException: This lifecycle operation is not granted] (10 failed, 14 passed, before code); request removed from nine call sites: 9 failed, 15 passed; eight purposes removed: 10 failed, 14 passed",
+      "green": "Test Suites: 126 passed, 126 total; Tests: 1191 passed, 1191 total (role-grants, tenancy-lifecycle, platform/tenant-lifecycle)",
+      "code": "backend/src/tenancy-lifecycle/session-elevation-step-up.adapter.ts, the seven controllers, backend/src/auth/role-grants/session-elevation-owner-step-up.ts"
+    },
+    {
+      "criterion": "AC2",
+      "clause": "FR-050 / AS-R2-AC2",
+      "test": "authority-source.tenant-routes.spec.ts :: AS-R2-AC2 <route>",
+      "red": "Expected value: not [Function RolesGuard] (13 failed, 36 passed, before code); path comparison removed: 5 failed, 20 passed ('Resolved to value: {\"ok\": true}')",
+      "green": "Tests: 1191 passed, 1191 total",
+      "code": "tenant-cancellation.controller.ts, deletion-plan.controller.ts, lifecycle-timeline.controller.ts, tenancy-lifecycle-authority.port.ts, platform-tenant-lifecycle.module.ts"
+    },
+    {
+      "criterion": "AC3",
+      "clause": "FR-051 / AS-R2-AC3",
+      "test": "authority-source.drafter.spec.ts :: AS-R2-AC3 manifest transition drafter",
+      "red": "TypeError: adapter.transitionGranted is not a function; a check with no drafter returned granted: true (5 failed, 5 total)",
+      "green": "Test Suites: 51 passed, 51 total; Tests: 688 passed (role-grants)",
+      "code": "backend/src/auth/role-grants/manifest-transition-authority.ts, backend/src/common/capabilities/authority-sources.capabilities.ts"
+    },
+    {
+      "criterion": "AC4",
+      "clause": "FR-052 / AS-R2-AC4",
+      "test": "authority-source.claims-read.spec.ts :: AS-R2-AC4 profile.claims.read",
+      "red": "Rejected to value: [ForbiddenException: Tenant context required] (4 failed, 1 passed)",
+      "green": "Test Suites: 39 passed, 39 total; Tests: 262 passed (claims-read spec and cohort-profiles)",
+      "code": "backend/src/cohort-profiles/profile-claims.controller.ts"
+    },
+    {
+      "criterion": "AC5",
+      "clause": "FR-053 / AS-R2-AC5",
+      "test": "authority-source.roster-sequence.spec.ts :: AS-R2-AC5 roster sequence",
+      "red": "- \"granted\": true, + \"reason\": \"OPERATOR_ROSTER_UNVERIFIED\" (5 failed, 6 passed)",
+      "green": "Tests: 264 passed, 264 total",
+      "code": "authority-operator-roster.helper.ts, authority-source.operator.helper.ts, authority-source.ports.ts"
+    },
+    {
+      "criterion": "AC6",
+      "clause": "FR-054 / AS-R2-AC6",
+      "test": "authority-source.profile-reads.spec.ts and node scripts/check-tenancy-invariants.mjs",
+      "red": "tenant predicate removed from the operator read: NEW TENANCY-001|...authority-source.profile.helper.ts|profiles.findFirst|where:id,archived_at grew 0 -> 1 (115 current / 114 recorded)",
+      "green": "tenancy invariants: 114 current / 114 recorded identities (9289 tenant-scoped calls scanned, two more than before); selftest OK: 38 cases",
+      "code": "backend/src/auth/role-grants/authority-source.profile.helper.ts"
+    },
+    {
+      "criterion": "AC7",
+      "clause": "FR-040, the brief's AC7",
+      "test": "this report's items and what_other_owners_must_change",
+      "red": "not a code criterion",
+      "green": "not a code criterion",
+      "code": "docs/evidence/auth-authority-sources-r2-report.json"
+    }
+  ],
+  "commits": [
+    "c18ac38d78 (AC5 and AC6 together: the specs share fixtures)",
+    "b4b33f2475 (AC1 and AC2)",
+    "23e5280f66 (AC3)",
+    "ebb5131510 (AC4)",
+    "af7d47522d (crypto inventory)",
+    "ad20839cfd (caller-tenant predicate, extra proofs)",
+    "95a2283359 (type fix)",
+    "e9081e9eec (drafter check moved out of the shared resolver)",
+    "5f73c8e415 (first version of this report)",
+    "571a0c5a2e (wiring proof for the shipped owner step-up)",
+    "plus this report update"
+  ],
+  "changed_round1_expectations": [
+    "authority-source.capabilities.spec.ts: the six-row 'current route blockers' block (granted, but authority.assert has no step-up) is deleted; FR-049 gave those capabilities a purpose",
+    "same file, AS-AC5 rows moved from ADMITS to NO_REQUEST (school.rename, school.move, staff.school.transfer, tenant.slug.claim, tenant.domain.claim; FR-049/FR-054) and release.manifest.transition to NO_TARGET (FR-051)",
+    "same file, 'refused to the owner of another tenant' now asks the lifecycle authority with a t2 request, and the unreadable-profile case passes a request (FR-054)",
+    "authority-source.world.spec-helper.ts: ask() supplies a drafter (FR-051), the operator fixture has no tenant (FR-052), the profile fake honours the tenant predicate (FR-054)",
+    "authority-source.wiring.spec.ts: findFirst instead of findMany, and the bound-port case passes a request (FR-054)",
+    "authority-source.release.spec.ts: the failing read is findFirst (FR-054)",
+    "authority-source.rules.spec.ts: a local wrapper composes verifyOperatorRoster and operatorEntryRefusal in place of the removed operatorRosterRefusal (FR-053)"
+  ],
+  "proposed_invariant_clause": [
+    "A route that names a tenant in its path for a tenant-owner operation MUST refuse, before any read, a tenant other than the caller's verified tenant, and MUST NOT carry a role-name gate as its authority. Enforced by: backend/src/auth/role-grants/authority-source.tenant-routes.spec.ts.",
+    "A signed authority roster MUST carry a signed order; a consumer MUST refuse a roster below the highest verified one, another roster at the same order, and any roster while that mark is unknown. Enforced by: backend/src/auth/role-grants/authority-source.roster-sequence.spec.ts."
+  ],
+  "reachability": "J035, J036, J039, J040, J043: an owner session can request TENANT_LIFECYCLE because the elevation ceremony accepts any ELEVATION_PURPOSES value (web-ceremony-mfa.dto.ts, elevation-ceremony.controller.ts:85); elevation-purpose-routes.ts is consulted by the elevation guards, not by these routes, so no entry is needed. Read from code; no end-to-end ceremony was run. The shipped step-up source is now resolved through Nest in authority-source.wiring.spec.ts.",
+  "round1_importers": "backend/src/auth/role-grants/role-grant.resolver.ts is identical to the base 6224309197. Specs outside the four folders that use changed code (fr-009, auth-041, first-school platform and entitlement, control-plane prerequisites, identity step-up, release-control elevation, audit search authority, operator session source, operator bootstrap): 10 suites, 218 passed. Postgres and repo-contract variants beyond the repo-contract run were not run.",
+  "migrations": [],
+  "ports": [
+    { "port": "SCHOOL_NOMINATION_SOURCE", "default": "NoSchoolNominations (refuses)", "binder": "school approver nomination module" },
+    { "port": "TENANT_OWNER_RECORD_SOURCE", "default": "NoTenantOwnerRecords (refuses)", "binder": "sign-up owner" },
+    { "port": "TENANT_OWNER_STEP_UP_SOURCE", "default": "NoTenantOwnerStepUp (resolver default)", "binder": "bound in this branch to SessionElevationTenantOwnerStepUp; refuses without request, session and live elevation" },
+    { "port": "OPERATOR_ROSTER_SOURCE", "default": "NoOperatorRoster (refuses)", "binder": "release authority owner" },
+    { "port": "OPERATOR_ROSTER_MARK", "default": "NoOperatorRosterMark (unknown mark refuses)", "binder": "release authority owner: durable store shared by all instances" }
+  ],
+  "picks_for_the_owner": [
+    "Owner operations use the tenant purpose TENANT_LIFECYCLE; operator operations use PLATFORM_TENANT_LIFECYCLE.",
+    "A platform purpose also needs a live platform_operator role grant at use, so a rostered operator needs both. This reverses the round 1 pick that the grant is not needed.",
+    "The owner step-up is bound to the purpose, not to one capability; the record the adapter returns is synthesized from the verifier's verdict (verified at the decision instant).",
+    "Reading the lifecycle timeline and deletion plan needs the owner's step-up too (FR-042).",
+    "Platform operators can no longer cancel, plan deletion for, or read the timeline of any tenant.",
+    "A rostered operator whose profile has a tenant is refused.",
+    "Role labels still front school create/archive, suspensions, offers and trials; they narrow and never grant. Remove them if a rostered operator or owner without the label must get in.",
+    "The admitter of a manifest cannot make any transition on it, including disable or rollback.",
+    "The roster mark is raised inside the check, so a read route can write it once per new roster. The durable store is a port, not a table, because a new tenant-less table needs pins this job does not own.",
+    "Roster schema stays v1 with a required sequence: no roster has been issued.",
+    "The operator's tenant_id parameter is validated as a UUID only; existence of the tenant is not checked."
+  ],
+  "catalogue_entries_needed": "No route added. All these operations stay refused in a release runtime until catalogued.",
+  "module_registration_needed": "None outside the lanes.",
+  "pins_to_move": "operation-catalogue.json (digest above). G3.4 table pin unchanged at 316 on this branch. Security crypto inventory regenerated and committed.",
+  "checks": {
+    "tsc": "npx tsc --noEmit --incremental false, 16 GB heap: first run 2 errors, fixed; rerun clean; clean again after the last code change",
+    "module_tests": "164 suites, 1448 tests passed with coverage (role-grants, tenancy-lifecycle, platform/tenant-lifecycle, cohort-profiles), before the last two commits; role-grants rerun after: 51 suites, 688 passed; after the last commit, role-grants, tenancy-lifecycle and platform/tenant-lifecycle: 126 suites, 1191 passed, and tsc clean",
+    "coverage": "Every changed statement is covered. session-elevation-step-up.adapter.ts:80 (existing catch, not changed) is uncovered. A few changed lines have partial branch coverage. Base-commit module coverage was not measured. The coverage run preceded the move of the drafter read into manifest-transition-authority.ts, which the drafter spec exercises.",
+    "shared_suites": "release-catalogue, G5.5 census, response projection, separation of duty: 38 suites 459 passed; jest.repo-contract: 89 suites 516 passed; preflight_g3_4: 319 of 319; check-release-catalogue: unmapped_new=0; mount scope PASS; script registration 15 pass; feature spec check 0 problems; security inventories current. The census, repo-contract and mount-scope runs preceded some of the last three commits; release-catalogue, role-grants, preflight_g3_4, tsc, tenancy and inventory checks were rerun after them",
+    "red":"generate-operation-catalogue --check: STALE (this branch, see out_of_lane)",
+    "eslint": "changed backend files, --max-warnings=0: clean",
+    "not_run": "scripts/run-r124-finance-postgres-regression.sh (no migration or schema change on this branch, and no Docker)"
+  },
+  "not_done": [
+    "Everything listed in what_other_owners_must_change.",
+    "No durable roster mark store.",
+    "The portal screens were not changed."
+  ],
+  "lessons": [
+    "A Prisma read in a shared resolver moved the preflight table census | moved to its own injectable | brief asks for preflight only on route changes | preflight_g3_4 tests | 317 !== 316, then 319 pass",
+    "A faked step-up port made five routes look admitted | rows relabelled, real chain specs | world helper faked what the shipped adapter needs | route specs drive the real adapters | nine call-site mutants fail",
+    "Transpile-only jest hid a type error and a dangling call | fixed | ts-jest | whole-backend tsc | TS2345, then clean"
+  ]
+}

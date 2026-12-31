@@ -8,6 +8,7 @@ lib/src/api/attendance_api.dart
 lib/src/api/auth_api.dart
 lib/src/api/events_api.dart
 lib/src/api/grades_api.dart
+lib/src/api/notifications_api.dart
 lib/src/api_util.dart
 lib/src/auth/api_key_auth.dart
 lib/src/auth/auth.dart
@@ -40,6 +41,14 @@ lib/src/model/native_revocation_dto.dart
 lib/src/model/native_revocation_response_dto.dart
 lib/src/model/native_session_controller_bind200_response.dart
 lib/src/model/native_session_controller_logout200_response.dart
+lib/src/model/notification_controller_get_notifications200_response.dart
+lib/src/model/notification_controller_get_unread_count200_response.dart
+lib/src/model/notification_inbox_item_dto.dart
+lib/src/model/notification_inbox_meta_dto.dart
+lib/src/model/notification_inbox_page_dto.dart
+lib/src/model/notification_read_receipt_dto.dart
+lib/src/model/notification_route_dto.dart
+lib/src/model/notification_unread_count_dto.dart
 lib/src/model/page_meta_dto.dart
 lib/src/serializers.dart
 pubspec.yaml

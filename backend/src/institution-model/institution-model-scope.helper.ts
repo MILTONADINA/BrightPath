@@ -2,8 +2,6 @@ import { createHash } from 'node:crypto';
 import { ConflictException, NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
-import { UserRole } from '../auth/roles.decorator';
-import { assertActorScopedToOrganization } from '../common/organization-scope.helper';
 import { requireActorId } from '../common/require-actor-id';
 import { requireTenantId } from '../common/require-tenant-id';
 
@@ -21,13 +19,6 @@ export const INSTITUTION_MODEL_MIGRATION =
 export const INSTITUTION_MODEL_SCHEMA = [
   'Institution model records',
   INSTITUTION_MODEL_MIGRATION,
-] as const;
-
-/** Only school administrators act on their own school's institution records. */
-export const INSTITUTION_MODEL_ROLES = [
-  UserRole.ADMIN,
-  UserRole.SCHOOL_ADMIN,
-  UserRole.PRINCIPAL,
 ] as const;
 
 export type Db = PrismaService | Prisma.TransactionClient;
@@ -50,18 +41,14 @@ export function institutionActorOf(
   };
 }
 
-/** Role authority is checked per school; a row for another school adds nothing. */
+/**
+ * The school must be one of the session tenant. Who may act there is decided
+ * before the handler by InstitutionModelCapabilityGuard, never by a role label.
+ */
 export async function assertInstitutionScope(
   prisma: PrismaService,
   ctx: InstitutionModelContext,
 ): Promise<void> {
-  await assertActorScopedToOrganization(
-    prisma,
-    ctx.tenantId,
-    ctx.userId,
-    ctx.organizationId,
-    INSTITUTION_MODEL_ROLES,
-  );
   const school = await prisma.organizations.findFirst({
     where: { id: ctx.organizationId, tenant_id: ctx.tenantId },
     select: { id: true },

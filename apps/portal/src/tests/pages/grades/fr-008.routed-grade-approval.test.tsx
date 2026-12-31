@@ -36,6 +36,7 @@ vi.mock('@/components/layout/RoleBasedLayout', () => ({ RoleBasedLayout: () => <
 vi.mock('@/components/DashboardLayout', () => ({ DashboardLayout: ({ children }: any) => <div>{children}</div> }));
 
 import { sharedRoutes } from '@/routes/shared.routes';
+import { emittable } from '@/tests/support/capability-stand-in';
 
 const APPROVE_OPERATION = 'BP-GRADE-APPROVE-001';
 const PREPARER = 'teacher-3';
@@ -58,7 +59,7 @@ function serve(admitted: string[]) {
     if (url === '/me/capabilities') {
       return Promise.resolve({ data: {
         release_state: 'ADMITTED', reason_code: 'admitted', surface: 'portal',
-        items: admitted.map((operation_id) => ({ operation_id, release_state: 'ADMITTED' })),
+        items: [...emittable(admitted)].map((operation_id) => ({ operation_id, release_state: 'ADMITTED' })),
         meta: { has_more: false, complete: true, next_cursor: null },
       } });
     }

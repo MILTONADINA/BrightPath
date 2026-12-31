@@ -44,6 +44,7 @@ describe('DepartmentsService', () => {
     staff: {
       count: jest.fn(),
       findFirst: jest.fn(),
+      findMany: jest.fn(),
     },
     organizations: {
       findFirst: jest.fn(),
@@ -53,9 +54,11 @@ describe('DepartmentsService', () => {
     },
     hod_assignments: {
       count: jest.fn(),
+      findMany: jest.fn(),
     },
     department_delegations: {
       count: jest.fn(),
+      findMany: jest.fn(),
     },
     subjects: {
       count: jest.fn(),
@@ -112,6 +115,9 @@ describe('DepartmentsService', () => {
     });
     mockPrismaService.departments.findFirst.mockResolvedValue({ id: 'dept-1' });
     mockPrismaService.departments.count.mockResolvedValue(0);
+    // A move to another school reads these; an empty department by default.
+    mockPrismaService.hod_assignments.findMany.mockResolvedValue([]);
+    mockPrismaService.department_delegations.findMany.mockResolvedValue([]);
     mockPrismaService.subjects.count.mockResolvedValue(0);
     mockPrismaService.assessments.count.mockResolvedValue(0);
     mockPrismaService.grades.count.mockResolvedValue(0);
@@ -636,6 +642,16 @@ describe('DepartmentsService', () => {
       expect(mockPrismaService.assessments.count).toHaveBeenCalledWith({
         where: {
           tenant_id: 'tenant-1',
+          OR: [
+            {
+              organization_id: 'school-1',
+              OR: [
+                { class_section_id: null },
+                { classes: { organization_id: 'school-1' } },
+              ],
+            },
+            { organization_id: null, classes: { organization_id: IN_SCOPE } },
+          ],
           is_published: true,
           subjects: {
             is: { tenant_id: 'tenant-1', department_id: 'dept-1' },
@@ -645,6 +661,20 @@ describe('DepartmentsService', () => {
       expect(mockPrismaService.grades.count).toHaveBeenNthCalledWith(1, {
         where: {
           tenant_id: 'tenant-1',
+          OR: [
+            { organization_id: IN_SCOPE },
+            {
+              organization_id: null,
+              class_sections: {
+                is: {
+                  OR: [
+                    { classes: { organization_id: IN_SCOPE } },
+                    { programs: { organization_id: IN_SCOPE } },
+                  ],
+                },
+              },
+            },
+          ],
           deleted_at: null,
           verified_at: null,
           subjects: {

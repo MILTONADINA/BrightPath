@@ -1,0 +1,83 @@
+{
+  "verdict": "DONE",
+  "base": "origin/dev 9552fc3fe6",
+  "spec_map": [
+    {
+      "criterion": "BP-BLUEPRINT-0728-AC-001",
+      "clause": "feature-49 (the spec file's own anchor)",
+      "test": "backend/src/common/graph-alumni-outcomes-international-acceptance.spec.ts :: a precise person map is refused and a suppressed projection never creates chapter membership",
+      "red": "ServiceUnavailableException: Not available until the institution supplies current approved evidence. (at publishedRegions, evidence-published.ts)",
+      "green": "Tests: 8 passed, 8 total",
+      "code": "backend/src/common/graph-alumni-outcomes-international-acceptance.spec.ts geographyWorld",
+      "cause": "2e572ac862 (2026-12-23, wave c1) removed the publication's projection JSON column and moved published geography cells to the typed columns region_codes and region_counts (evidence-stored-shape.ts) and did not update this spec's fixture, which still put the cells in projection. The reader found no region columns, so publishedRegions refused. It reached dev with wave c1: PR #1056 (train merge 566b752c78), in train PR #1071 (484bfc1aa3). Found from git history; the tree before 2e572ac862 was not run."
+    },
+    {
+      "criterion": "BP-BLUEPRINT-0733-AC-001",
+      "clause": "feature-49 (the spec file's own anchor)",
+      "test": "backend/src/common/graph-alumni-outcomes-international-acceptance.spec.ts :: every enabled journey passes the withdrawal inference identity capacity refund moderation and device loss matrix",
+      "red": "ServiceUnavailableException: Not available until the institution supplies current approved evidence. (at publishedRegions, evidence-published.ts)",
+      "green": "Tests: 8 passed, 8 total",
+      "code": "backend/src/common/graph-alumni-outcomes-international-acceptance.spec.ts geographyWorld",
+      "cause": "2e572ac862 (2026-12-23, wave c1) removed the publication's projection JSON column and moved published geography cells to the typed columns region_codes and region_counts (evidence-stored-shape.ts) and did not update this spec's fixture, which still put the cells in projection. The reader found no region columns, so publishedRegions refused. It reached dev with wave c1: PR #1056 (train merge 566b752c78), in train PR #1071 (484bfc1aa3). Found from git history; the tree before 2e572ac862 was not run."
+    }
+  ],
+  "ruled_out": {
+    "d9c833ad4a": "Not the cause. In this spec it changed only the client doubles; the failure is in the stored-shape reader, not an approver refusal.",
+    "calendar": "Not the cause. The fixture's expiry is relative to the current time (NOW + 30 days)."
+  },
+  "what_changed": "Test fixture only: geographyWorld builds the stored columns with the production writer frozenValues. No product code, assertion or spec row changed.",
+  "changed_assertions": [],
+  "commits": [
+    "7753eb06d8 test(alumni-outcomes): the geography fixture stores cells in the typed publication columns"
+  ],
+  "commands": [
+    {
+      "cmd": "jest src/common/graph-alumni-outcomes-international-acceptance.spec.ts (before)",
+      "last": "Tests: 2 failed, 6 passed, 8 total"
+    },
+    {
+      "cmd": "same (after)",
+      "last": "Tests: 8 passed, 8 total"
+    },
+    {
+      "cmd": "pnpm --filter backend exec tsc --noEmit --incremental false",
+      "last": "exit 0"
+    },
+    {
+      "cmd": "jest src/common --maxWorkers=4 (branch)",
+      "last": "Test Suites: 3 failed, 689 passed, 692 total; Tests: 3 failed, 10227 passed, 10230 total"
+    },
+    {
+      "cmd": "jest <the 3 red files> on origin/dev",
+      "last": "Test Suites: 3 failed; Tests: 3 failed, 22 passed, 25 total"
+    },
+    {
+      "cmd": "python3 scripts/code-quality-subgates.py unbounded-queries",
+      "last": "PASS: 8520 backend files, 1755 findMany calls, zero unbounded"
+    },
+    {
+      "cmd": "python3 scripts/code-quality-subgates.py god-files",
+      "last": "PASS: 8329 source files scanned with four per-tree floors"
+    }
+  ],
+  "reds_left": [
+    {
+      "test": "common/fr-020-no-direct-secret-env.spec.ts",
+      "cause": "An unrecorded read: university/university-vc-stats-school-scope.repo-contract.test.ts::DATABASE_URL",
+      "whose": "dev, not this piece (fails on origin/dev)"
+    },
+    {
+      "test": "common/validation/openapi-projected-response.spec.ts",
+      "cause": "A @ProjectedResponse DTO has no schema in openapi.json",
+      "whose": "dev, not this piece (fails on origin/dev)"
+    },
+    {
+      "test": "common/SEC-F18.run-anchored-pattern.spec.ts",
+      "cause": "Timing bound of 250 ms exceeded (1172 ms measured on origin/dev in this container); whether it is the machine or the pattern was not established",
+      "whose": "dev, not this piece (fails on origin/dev)"
+    }
+  ],
+  "questions": [],
+  "owner_must_add": [],
+  "not_done": []
+}

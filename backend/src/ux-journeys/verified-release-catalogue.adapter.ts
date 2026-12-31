@@ -1,23 +1,25 @@
 import { Injectable } from '@nestjs/common';
-import { examSchools } from '../tertiary-accommodation/stored-exam-grants';
-import {
-  EXAM_READ,
-  EXAM_APPROVE,
-} from '../common/capabilities/tertiary-accommodation.capabilities';
 import { releaseAuthorityUnavailable } from '../common/guards/release-admission.guard';
 import type {
   DeliverySurface,
   PublishedOperation,
 } from '../common/graph-ux-journeys-policy-helper';
 import {
+  FINANCE_APPROVAL_CAPABILITIES,
   ROLE_CAPABILITIES,
   SCHOOL_ROLES,
   type RoleCapability,
 } from '../auth/role-grants/first-school-role.catalogue';
+import type { TenantOwnerRecordSource } from '../auth/role-grants/authority-source.ports';
 import {
   schoolCapabilityGrants,
   type SchoolCapabilityClient,
 } from '../auth/role-grants/school-capability-grants.helper';
+import {
+  capabilitiesVisibleAt,
+  releaseRequirementOf,
+} from '../auth/role-grants/school-capability-holding.helper';
+import { SCHOOL_CAPABILITIES as NAMED_CAPABILITIES } from '../auth/role-grants/school-capability.catalogue';
 import type { ReleaseAuthorityProfileReader } from '../release-authority/release-authority-profile-read.service';
 import {
   EMPTY_RELEASE_ADMISSION,
@@ -27,6 +29,12 @@ import {
   StagingUxOperationGrants,
   StagingUxReleaseCatalogue,
 } from './staging-release-catalogue.adapter';
+import type { StagingOperatorRelease } from './staging-operator-publication.helper';
+import { rowOfCapability } from './approve-duty-publication.helper';
+import {
+  approverDutiesOf,
+  approverDutyVocabulary,
+} from './route-admission-publication.helper';
 import {
   openedRouteOperations,
   platformOperatorOperations,
@@ -93,6 +101,22 @@ export class VerifiedUxReleaseCatalogue implements UxReleaseCataloguePort {
         surfaces.set(id, set);
       }
     }
+    // FR-009c: a listed row also publishes its approve duty on the same
+    // surfaces; only a holder of the duty is ever granted it.
+    for (const duty of FINANCE_APPROVAL_CAPABILITIES) {
+      const on = surfaces.get(rowOfCapability(duty));
+      if (on) surfaces.set(duty, on);
+    }
+    // FR-009e: the approve duty of a named-approver family, on its row's surfaces.
+    for (const [row, duty] of approverDutyVocabulary((r) => surfaces.has(r)))
+      surfaces.set(duty, surfaces.get(row)!);
+    // FR-009a: a named school capability is published only on the surfaces of
+    // the requirement its catalogue row names, when a profile lists it.
+    for (const id of Object.keys(NAMED_CAPABILITIES)) {
+      const requirement = releaseRequirementOf(id);
+      const on = requirement ? surfaces.get(requirement) : undefined;
+      if (on) surfaces.set(id, on);
+    }
     const published: PublishedOperation[] = [...surfaces.keys()]
       .sort()
       .map((operationId) => ({
@@ -147,6 +171,7 @@ export class LiveUxOperationGrants implements UxOperationGrantPort {
     tenantId: string,
     actorUserId: string,
     surface: DeliverySurface,
+    actingSchoolId: string | null = null,
   ): Promise<ReadonlySet<string>> {
     const read = await this.reader.admittedProfiles(tenantId);
     // The catalogue was admitted a moment ago; a refusal now is the registered
@@ -177,25 +202,51 @@ export class LiveUxOperationGrants implements UxOperationGrantPort {
       capabilities: SCHOOL_CAPABILITIES,
     });
     const school = grants
-      .filter((g) => admittedAt.get(g.organizationId)?.has(g.capability))
+      // A profile lists rows; an approve duty is admitted through its row.
+      .filter((g) =>
+        admittedAt.get(g.organizationId)?.has(rowOfCapability(g.capability)),
+      )
       .map((g) => g.capability);
-    const result = new Set<string>([...school, ...platform]);
-    const examList = 'tertiary.exam_accommodation.list';
-    if (surface === 'portal' && publishedForSurface.has(examList)) {
-      for (const permission of [EXAM_READ, EXAM_APPROVE] as const) {
-        const schools = await examSchools(
-          this.prisma,
-          tenantId,
-          actorUserId,
-          permission,
-        );
-        if (schools.some((id) => admittedAt.get(id)?.has(examList))) {
-          result.add(examList);
-          break;
-        }
-      }
-    }
-    return result;
+    const named = await this.namedAt(
+      tenantId,
+      actorUserId,
+      actingSchoolId,
+      actingSchoolId ? admittedAt.get(actingSchoolId) : undefined,
+    );
+    return new Set<string>([...school, ...named, ...platform]);
+  }
+
+  /**
+   * FR-009a: named capabilities of the acting school, display only, each kept
+   * only through the requirement its row names in that school's profile.
+   */
+  private async namedAt(
+    tenantId: string,
+    actorUserId: string,
+    school: string | null,
+    admitted: ReadonlySet<string> | undefined,
+  ): Promise<string[]> {
+    if (!school || !admitted) return [];
+    const visible = await capabilitiesVisibleAt(
+      tenantId,
+      school,
+      actorUserId,
+      new Date(),
+      this.prisma,
+    );
+    const duties = await approverDutiesOf(
+      this.prisma,
+      tenantId,
+      school,
+      actorUserId,
+      (row) => admitted.has(row),
+    ); // FR-009e
+    return visible
+      .filter((id) => {
+        const requirement = releaseRequirementOf(id);
+        return requirement !== undefined && admitted.has(requirement);
+      })
+      .concat(duties);
   }
 
   /**
@@ -218,6 +269,10 @@ export class LiveUxOperationGrants implements UxOperationGrantPort {
   }
 }
 
+/** What the staging adapters read of the resolved admission set. */
+type StagingAdmission = Pick<ReleaseAdmissionSet, 'projection'> &
+  StagingOperatorRelease;
+
 /**
  * Bound by configuration, never by a mode switch: only a boot source installed
  * from the protected AC-012 inputs (verified and durably recorded at boot)
@@ -226,23 +281,24 @@ export class LiveUxOperationGrants implements UxOperationGrantPort {
  */
 export function uxReleaseCatalogueFor(
   reader: ReleaseAuthorityProfileReader,
-  admission: Pick<ReleaseAdmissionSet, 'projection'> = EMPTY_RELEASE_ADMISSION,
+  admission: StagingAdmission = EMPTY_RELEASE_ADMISSION,
 ): UxReleaseCataloguePort {
   if (reader.installed()) return new VerifiedUxReleaseCatalogue(reader);
   // ADR-007 2a: a verified LOCAL staging manifest only; never resolved in a
   // release-restricted runtime, and an installed production source always wins.
   return admission.projection.size > 0
-    ? new StagingUxReleaseCatalogue(admission.projection)
+    ? new StagingUxReleaseCatalogue(admission.projection, admission)
     : new UnsignedUxReleaseCatalogue();
 }
 
 export function uxOperationGrantsFor(
   prisma: SchoolCapabilityClient,
   reader: ReleaseAuthorityProfileReader,
-  admission: Pick<ReleaseAdmissionSet, 'projection'> = EMPTY_RELEASE_ADMISSION,
+  admission: StagingAdmission = EMPTY_RELEASE_ADMISSION,
+  owners?: TenantOwnerRecordSource,
 ): UxOperationGrantPort {
   if (reader.installed()) return new LiveUxOperationGrants(prisma, reader);
   return admission.projection.size > 0
-    ? new StagingUxOperationGrants(prisma, admission.projection)
+    ? new StagingUxOperationGrants(prisma, admission.projection, owners)
     : new DenyAllUxOperationGrants();
 }

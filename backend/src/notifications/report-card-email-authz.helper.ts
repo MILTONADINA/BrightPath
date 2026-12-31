@@ -8,6 +8,7 @@ import {
 import { exactInsensitive } from '../common/exact-identifier.helper';
 import { PrismaService } from '../prisma/prisma.service';
 import { ENROLLED_STATUSES } from '../students/enrollment-status';
+import { liveAssignmentOnly } from '../teacher/teaching-assignee.helper';
 
 const REPORT_CARD_TENANT_ROLES = new Set<AppRole>([
   APP_ROLES.ADMIN,
@@ -157,6 +158,7 @@ export async function assertReportCardStudentAccess(
     where: {
       tenant_id: tenantId,
       teacher_id: userId,
+      ...(await liveAssignmentOnly(prisma, tenantId, userId)),
       class_section_id: { in: sectionIds },
     },
     select: { id: true },

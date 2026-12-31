@@ -1,6 +1,12 @@
 import { ConflictException } from '@nestjs/common';
 import { transitionAssessmentStatus } from './assessment-status-transition';
 
+// The releaser holds approve and publish in the assessment's school.
+jest.mock('../hod/hod-grade-verify-capability.helper', () => ({
+  ...jest.requireActual<object>('../hod/hod-grade-verify-capability.helper'),
+  gradeReviewSchools: jest.fn().mockResolvedValue(['school-a']),
+}));
+
 // The release grant (BP-GRADE-APPROVE-001 + BP-GRADE-PUBLISH-001 in the
 // assessment's school) is stubbed as held; it is proven against a
 // predicate-applying fake in hod/grade-release-target.FR-009.spec.ts. This

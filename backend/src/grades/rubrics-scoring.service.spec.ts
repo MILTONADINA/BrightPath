@@ -7,6 +7,7 @@ import {
 import { RubricsScoringService } from './rubrics-scoring.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { SaveRubricScoreDto } from './dto/save-rubric-score.dto';
+import { staffedAt } from '../teacher/teaching-assignee.spec-helper';
 
 describe('RubricsScoringService', () => {
   let service: RubricsScoringService;
@@ -31,46 +32,53 @@ describe('RubricsScoringService', () => {
   });
 
   beforeEach(async () => {
-    prisma = {
-      profiles: {
-        findUnique: jest.fn().mockResolvedValue({ tenant_id: 't1' }),
+    prisma = staffedAt(
+      {
+        profiles: {
+          findUnique: jest.fn().mockResolvedValue({ tenant_id: 't1' }),
+        },
+        assignment_submissions: { findFirst: jest.fn() },
+        classes: {
+          findFirst: jest
+            .fn()
+            .mockResolvedValue({ organization_id: 'school-a' }),
+        },
+        user_roles: {
+          findMany: jest
+            .fn()
+            .mockResolvedValue([
+              { role: 'teacher', organization_id: 'school-a' },
+            ]),
+        },
+        subjects: {
+          findFirst: jest
+            .fn()
+            .mockResolvedValue({ department_id: 'dept-science' }),
+        },
+        class_subjects: { findFirst: jest.fn() },
+        tenants: {
+          findUnique: jest.fn().mockResolvedValue({ timezone: 'UTC' }),
+        },
+        hod_assignments: { findMany: jest.fn().mockResolvedValue([]) },
+        staff: { findFirst: jest.fn().mockResolvedValue(null) },
+        departments: { findMany: jest.fn().mockResolvedValue([]) },
+        trade_departments: { findMany: jest.fn().mockResolvedValue([]) },
+        staff_subject_assignments: {
+          findMany: jest.fn().mockResolvedValue([]),
+        },
+        staff_departments: { findMany: jest.fn().mockResolvedValue([]) },
+        rubric_criteria: { findFirst: jest.fn(), findMany: jest.fn() },
+        rubric_levels: { findFirst: jest.fn(), findMany: jest.fn() },
+        submission_rubric_scores: {
+          findMany: jest.fn(),
+          findFirst: jest.fn(),
+          create: jest.fn(),
+          update: jest.fn(),
+        },
+        $queryRaw: jest.fn().mockResolvedValue([{ id: 'atomic-score' }]),
       },
-      assignment_submissions: { findFirst: jest.fn() },
-      classes: {
-        findFirst: jest.fn().mockResolvedValue({ organization_id: 'school-a' }),
-      },
-      user_roles: {
-        findMany: jest
-          .fn()
-          .mockResolvedValue([
-            { role: 'teacher', organization_id: 'school-a' },
-          ]),
-      },
-      subjects: {
-        findFirst: jest
-          .fn()
-          .mockResolvedValue({ department_id: 'dept-science' }),
-      },
-      class_subjects: { findFirst: jest.fn() },
-      tenants: {
-        findUnique: jest.fn().mockResolvedValue({ timezone: 'UTC' }),
-      },
-      hod_assignments: { findMany: jest.fn().mockResolvedValue([]) },
-      staff: { findFirst: jest.fn().mockResolvedValue(null) },
-      departments: { findMany: jest.fn().mockResolvedValue([]) },
-      trade_departments: { findMany: jest.fn().mockResolvedValue([]) },
-      staff_subject_assignments: { findMany: jest.fn().mockResolvedValue([]) },
-      staff_departments: { findMany: jest.fn().mockResolvedValue([]) },
-      rubric_criteria: { findFirst: jest.fn(), findMany: jest.fn() },
-      rubric_levels: { findFirst: jest.fn(), findMany: jest.fn() },
-      submission_rubric_scores: {
-        findMany: jest.fn(),
-        findFirst: jest.fn(),
-        create: jest.fn(),
-        update: jest.fn(),
-      },
-      $queryRaw: jest.fn().mockResolvedValue([{ id: 'atomic-score' }]),
-    };
+      'school-a',
+    );
 
     const module: TestingModule = await Test.createTestingModule({
       providers: [

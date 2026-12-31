@@ -1,4 +1,5 @@
 import { findReadableAssessments } from './assessment-read.helper';
+import { staffedAt } from '../teacher/teaching-assignee.spec-helper';
 
 /**
  * Adjudication repro (INV-TENANCY-013 / INV-AUTHZ-021; cycle-1 r4 medium,
@@ -9,28 +10,31 @@ import { findReadableAssessments } from './assessment-read.helper';
  */
 describe('teacher list scope with a null class_id', () => {
   function prismaWithAssignments(assignments: unknown[]) {
-    return {
-      user_roles: {
-        findMany: jest
-          .fn()
-          .mockResolvedValue([{ role: 'teacher', organization_id: null }]),
+    return staffedAt(
+      {
+        user_roles: {
+          findMany: jest
+            .fn()
+            .mockResolvedValue([{ role: 'teacher', organization_id: null }]),
+        },
+        class_subjects: {
+          findMany: jest.fn().mockResolvedValue(assignments),
+          findFirst: jest.fn().mockResolvedValue(null),
+        },
+        classes: { findFirst: jest.fn().mockResolvedValue(null) },
+        tenants: {
+          findUnique: jest.fn().mockResolvedValue({ timezone: 'UTC' }),
+        },
+        hod_assignments: { findMany: jest.fn().mockResolvedValue([]) },
+        staff: { findFirst: jest.fn().mockResolvedValue(null) },
+        assessments: {
+          count: jest.fn().mockResolvedValue(0),
+          findMany: jest.fn().mockResolvedValue([]),
+        },
+        $queryRaw: jest.fn(),
       },
-      class_subjects: {
-        findMany: jest.fn().mockResolvedValue(assignments),
-        findFirst: jest.fn().mockResolvedValue(null),
-      },
-      classes: { findFirst: jest.fn().mockResolvedValue(null) },
-      tenants: {
-        findUnique: jest.fn().mockResolvedValue({ timezone: 'UTC' }),
-      },
-      hod_assignments: { findMany: jest.fn().mockResolvedValue([]) },
-      staff: { findFirst: jest.fn().mockResolvedValue(null) },
-      assessments: {
-        count: jest.fn().mockResolvedValue(0),
-        findMany: jest.fn().mockResolvedValue([]),
-      },
-      $queryRaw: jest.fn(),
-    } as never;
+      'school-1',
+    ) as never;
   }
 
   function scopeOr(prisma: unknown): Array<Record<string, unknown>> {
@@ -43,7 +47,13 @@ describe('teacher list scope with a null class_id', () => {
 
   it('never admits class_section_id IS NULL into the teacher read predicate', async () => {
     const prisma = prismaWithAssignments([
-      { subject_id: 's1', class_sections: { class_id: null } },
+      {
+        subject_id: 's1',
+        class_sections: {
+          classes: { organization_id: 'school-1' },
+          class_id: null,
+        },
+      },
     ]);
 
     await findReadableAssessments(
@@ -70,7 +80,11 @@ describe('teacher list scope with a null class_id', () => {
       {
         class_section_id: 'sec-unlinked',
         subject_id: 's1',
-        class_sections: { id: 'sec-unlinked', class_id: null },
+        class_sections: {
+          classes: { organization_id: 'school-1' },
+          id: 'sec-unlinked',
+          class_id: null,
+        },
       },
     ]);
 
@@ -89,12 +103,20 @@ describe('teacher list scope with a null class_id', () => {
       {
         class_section_id: 'sec-unlinked',
         subject_id: 's1',
-        class_sections: { id: 'sec-unlinked', class_id: null },
+        class_sections: {
+          classes: { organization_id: 'school-1' },
+          id: 'sec-unlinked',
+          class_id: null,
+        },
       },
       {
         class_section_id: 'sec-2',
         subject_id: 's2',
-        class_sections: { id: 'sec-2', class_id: 'c2' },
+        class_sections: {
+          classes: { organization_id: 'school-1' },
+          id: 'sec-2',
+          class_id: 'c2',
+        },
       },
     ]);
 

@@ -7,6 +7,7 @@ import { AuditService } from '../audit/audit.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { ApprovalDecision } from './dto/comm-approval.dto';
+import { seededCommCapabilityProviders } from './comm-seeded-grants.spec-helper';
 
 const TENANT = '00000000-0000-4000-8000-000000000001';
 const USER = '00000000-0000-4000-8000-000000000002';
@@ -43,6 +44,10 @@ describe('CommunicationApprovalsController', () => {
       providers: [
         { provide: CommunicationApprovalsService, useValue: service },
         { provide: AuditService, useValue: audit },
+        ...seededCommCapabilityProviders(TENANT, USER, [
+          'communication.message.send',
+          'communication.broadcast.send',
+        ]),
       ],
     })
       .overrideGuard(SupabaseGuard)

@@ -11,6 +11,15 @@ import type { LearnerMembershipCapabilityGrantPort } from '../learner-membership
  * the callback throws, so atomicity (effect + audit) is observable.
  */
 export const FEATURE_22_TABLES = [
+  'organizations',
+  'profiles',
+  'access_grants',
+  'access_grant_events',
+  'access_grant_revocations',
+  // Read by the school-named approver check (feature-82 FR-017): the pairs of
+  // duties one person may not hold together.
+  'access_duty_conflicts',
+  'progression_policy_intents',
   'students',
   'student_guardians',
   'academic_cohort_versions',
@@ -44,6 +53,15 @@ function comparable(value: unknown): unknown {
 function matches(row: FakeRow, where: FakeRow | undefined): boolean {
   if (!where) return true;
   return Object.entries(where).every(([key, expected]) => {
+    if (key === 'OR' && Array.isArray(expected)) {
+      return expected.some((branch: FakeRow) => matches(row, branch));
+    }
+    if (key === 'AND' && Array.isArray(expected)) {
+      return expected.every((branch: FakeRow) => matches(row, branch));
+    }
+    if (key === 'NOT' && expected && typeof expected === 'object') {
+      return !matches(row, expected as FakeRow);
+    }
     const actual = row[key];
     if (expected === undefined) return true;
     if (expected === null) return actual === null || actual === undefined;
@@ -51,9 +69,23 @@ function matches(row: FakeRow, where: FakeRow | undefined): boolean {
       return comparable(actual) === expected.getTime();
     if (typeof expected === 'object' && !Array.isArray(expected)) {
       const operators = expected as FakeRow;
+      // A to-one relation filter: the related record rides on the row.
+      if ('is' in operators)
+        return (
+          !!actual &&
+          typeof actual === 'object' &&
+          matches(actual as FakeRow, operators.is as FakeRow)
+        );
       if ('in' in operators)
         return (operators.in as unknown[]).includes(actual);
-      if ('gt' in operators) return String(actual) > String(operators.gt);
+      if ('equals' in operators)
+        return JSON.stringify(actual) === JSON.stringify(operators.equals);
+      if ('gt' in operators)
+        return comparable(actual)! > comparable(operators.gt)!;
+      if ('lt' in operators)
+        return comparable(actual)! < comparable(operators.lt)!;
+      if ('lte' in operators)
+        return comparable(actual)! <= comparable(operators.lte)!;
       if (actual && typeof actual === 'object')
         return matches(actual as FakeRow, operators);
       return false;
@@ -75,6 +107,7 @@ function sortRows(rows: FakeRow[], orderBy: FakeRow | undefined): FakeRow[] {
 }
 
 const UNIQUE_KEYS: Record<string, string[][]> = {
+  progression_policy_intents: [['tenant_id', 'organization_id', 'intent_id']],
   progression_decisions: [['tenant_id', 'intent_id']],
   progression_decision_corrections: [['tenant_id', 'intent_id']],
   progression_reentries: [['tenant_id', 'intent_id']],

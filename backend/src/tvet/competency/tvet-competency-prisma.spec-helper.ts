@@ -68,6 +68,8 @@ export function makeTvetCompetencyPrisma() {
     audit_logs: model(),
     ...auditFactsFake(),
     $transaction: jest.fn(),
+    // FR-023: no withdrawal unless a test says so.
+    $queryRaw: jest.fn().mockResolvedValue([]),
   };
   prisma.organizations.findFirst.mockResolvedValue({ id: 'org-1' });
   prisma.staff.findFirst.mockResolvedValue({ id: 'staff-1' });

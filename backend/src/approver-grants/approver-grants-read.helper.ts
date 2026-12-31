@@ -6,7 +6,12 @@ import {
   canonicalTenantId,
 } from '../auth/canonical-ids.helper';
 import type { GrantRecord } from '../auth/principal-grant.store';
+import {
+  isStaffMemberOfSchool,
+  type CapabilityHoldingClient,
+} from '../auth/role-grants/school-capability-holding.helper';
 import { approverOperation } from './approver-families';
+import { databaseNow } from './approver-grants-clock.helper';
 import { allPresent, requirePresent } from './approver-grants-ids.helper';
 
 export type ApproverClient = Pick<
@@ -17,6 +22,10 @@ export type ApproverClient = Pick<
   | 'organizations'
   | 'user_roles'
 >;
+/** What a membership decision reads: the role grants and the database clock. */
+export type MembershipClient = ApproverClient &
+  CapabilityHoldingClient &
+  Pick<Prisma.TransactionClient, '$queryRaw'>;
 type DatabaseGrant = NonNullable<
   Awaited<ReturnType<ApproverClient['access_grants']['findFirst']>>
 >;
@@ -101,7 +110,11 @@ async function unrevoked(
     const excluded = new Set(revoked.map((row) => row.grant_id));
     live.push(...rows.filter((row) => !excluded.has(row.id)));
     if (live.length > LOOKUP_CEILING)
-      throw new ConflictException({ code: 'APPROVER_LOOKUP_INCOMPLETE' });
+      throw new ConflictException({
+        code: 'APPROVER_LOOKUP_INCOMPLETE',
+        message:
+          'Too many live grants to check: more than 200 are held, so nothing is written',
+      });
     if (rows.length < PAGE) return live;
     after = rows[rows.length - 1].id;
   }
@@ -168,36 +181,57 @@ export async function tenantDuties(
   return rows.map(tenantGrant);
 }
 
-/** Exact-school membership, not merely a profile in the same tenant. The row's
- * role label is never read: membership is not approval authority.
+/**
+ * Transitional (feature-30 FR-022), to be removed: a role label row at exactly
+ * this tenant and school also makes a member, so nobody who is one today loses
+ * it. The row's role label is never read: membership is not approval authority.
  */
-export async function schoolMember(
+async function labelledAtSchool(
   client: ApproverClient,
   tenantId: string,
   organizationId: string,
-  personId: string,
-) {
-  if (!allPresent(tenantId, organizationId, personId)) return false;
+  personIds: string[],
+): Promise<boolean> {
   return (
     (await client.user_roles.findFirst({
       where: {
         tenant_id: tenantId,
         organization_id: organizationId,
-        user_id: personId,
+        user_id: { in: personIds },
       },
       select: { id: true },
     })) !== null
   );
 }
 
+/** Exact-school membership, not merely a profile in the same tenant: a staff
+ * member by the one reader (FR-072) at `at`, or by the database clock when the
+ * caller has no evaluation time of its own. No usable clock, no grant answer.
+ */
+export async function schoolMember(
+  client: MembershipClient,
+  tenantId: string,
+  organizationId: string,
+  personId: string,
+  at?: Date,
+) {
+  if (!allPresent(tenantId, organizationId, personId)) return false;
+  if (await labelledAtSchool(client, tenantId, organizationId, [personId]))
+    return true;
+  const now = at ?? (await databaseNow(client));
+  if (!now) return false;
+  return isStaffMemberOfSchool(tenantId, organizationId, personId, now, client);
+}
+
 /** Whether any of these nominees could still approve: an active person who is a
  * member of exactly this school (FR-027). The list is capped by nominations().
  */
 export async function anyUsableNominee(
-  client: ApproverClient,
+  client: MembershipClient,
   tenantId: string,
   organizationId: string,
   personIds: string[],
+  at: Date,
 ) {
   if (personIds.length === 0) return false;
   const active = await client.profiles.findMany({
@@ -211,16 +245,13 @@ export async function anyUsableNominee(
     take: 200,
   });
   if (active.length === 0) return false;
-  return (
-    (await client.user_roles.findFirst({
-      where: {
-        tenant_id: tenantId,
-        organization_id: organizationId,
-        user_id: { in: active.map((person) => person.id) },
-      },
-      select: { id: true },
-    })) !== null
-  );
+  const ids = active.map((person) => person.id);
+  if (await labelledAtSchool(client, tenantId, organizationId, ids))
+    return true;
+  for (const id of ids)
+    if (await isStaffMemberOfSchool(tenantId, organizationId, id, at, client))
+      return true;
+  return false;
 }
 
 export async function activePerson(

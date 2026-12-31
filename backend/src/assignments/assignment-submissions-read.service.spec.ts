@@ -1,6 +1,7 @@
 import { ForbiddenException, NotFoundException } from '@nestjs/common';
 import { AssignmentSubmissionsReadService } from './assignment-submissions-read.service';
 import { PrismaService } from '../prisma/prisma.service';
+import { staffedAt } from '../teacher/teaching-assignee.spec-helper';
 
 type Mock = ReturnType<typeof jest.fn>;
 
@@ -15,25 +16,28 @@ interface PrismaMock {
 }
 
 function buildPrisma(): PrismaMock {
-  return {
-    profiles: { findUnique: jest.fn(), findMany: jest.fn() },
-    students: { findFirst: jest.fn() },
-    class_subjects: { findFirst: jest.fn() },
-    classes: {
-      findFirst: jest.fn().mockResolvedValue({ organization_id: 'school-1' }),
-    },
-    user_roles: {
-      findMany: jest
-        .fn()
-        .mockResolvedValue(
-          ['admin', 'teacher', 'class_teacher', 'principal', 'hod'].map(
-            (role) => ({ role, organization_id: null }),
+  return staffedAt(
+    {
+      profiles: { findUnique: jest.fn(), findMany: jest.fn() },
+      students: { findFirst: jest.fn() },
+      class_subjects: { findFirst: jest.fn() },
+      classes: {
+        findFirst: jest.fn().mockResolvedValue({ organization_id: 'school-1' }),
+      },
+      user_roles: {
+        findMany: jest
+          .fn()
+          .mockResolvedValue(
+            ['admin', 'teacher', 'class_teacher', 'principal', 'hod'].map(
+              (role) => ({ role, organization_id: null }),
+            ),
           ),
-        ),
+      },
+      submission_files: { findMany: jest.fn() },
+      assignment_submissions: { findFirst: jest.fn(), findMany: jest.fn() },
     },
-    submission_files: { findMany: jest.fn() },
-    assignment_submissions: { findFirst: jest.fn(), findMany: jest.fn() },
-  };
+    'school-1',
+  );
 }
 
 const fullRow = () => ({

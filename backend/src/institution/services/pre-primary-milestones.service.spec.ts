@@ -227,7 +227,9 @@ describe('PrePrimaryMilestonesService', () => {
         // truncated to 2026-07-24 in the @db.Date column.
         expect(mockPrisma.child_milestone_progress.create).toHaveBeenCalledWith(
           expect.objectContaining({
-            data: expect.objectContaining({ observed_date: '2026-07-25' }),
+            data: expect.objectContaining({
+              observed_date: new Date('2026-07-25'),
+            }),
           }),
         );
       });
@@ -246,7 +248,9 @@ describe('PrePrimaryMilestonesService', () => {
         expect(mockPrisma.child_milestone_progress.update).toHaveBeenCalledWith(
           expect.objectContaining({
             where: { id: 'progress-1', tenant_id: tenantId },
-            data: expect.objectContaining({ observed_date: '2026-07-25' }),
+            data: expect.objectContaining({
+              observed_date: new Date('2026-07-25'),
+            }),
           }),
         );
       });

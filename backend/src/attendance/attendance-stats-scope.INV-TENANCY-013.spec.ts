@@ -1,3 +1,4 @@
+import { staffedAt } from '../teacher/teaching-assignee.spec-helper';
 import { ForbiddenException, NotFoundException } from '@nestjs/common';
 import { AttendanceStatsService } from './attendance-stats.service';
 import { findStudentAttendanceRecords } from './attendance-record-read.helper';
@@ -110,7 +111,7 @@ function buildPrisma(
   prisma.$transaction.mockImplementation((work: (tx: unknown) => unknown) =>
     work(prisma),
   );
-  return prisma;
+  return staffedAt(prisma, SCHOOL_A);
 }
 
 const TEACHER_A = [{ role: 'teacher', organization_id: SCHOOL_A }];

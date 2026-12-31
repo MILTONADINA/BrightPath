@@ -10,6 +10,10 @@ import {
 } from './dto/fee-policy.dto';
 import { listFeePolicyPage } from './fee-policy-list.helper';
 import {
+  FEE_POLICY_NAMES_INCLUDE,
+  withFeePolicyNames,
+} from './fee-policy-names.helper';
+import {
   assertFeePolicyDraftShape,
   definedFields,
   draftShapeFromCreate,
@@ -114,9 +118,10 @@ export class FeePolicyService {
   ) {
     const row = await this.prisma.fee_policy_versions.findFirst({
       where: { id, tenant_id: tenantId, ...feePolicyReadScopeWhere(scope) },
+      include: FEE_POLICY_NAMES_INCLUDE,
     });
     if (!row) throw new NotFoundException('Fee policy not found');
-    return row;
+    return withFeePolicyNames(row, scope, tenantId);
   }
 
   /** Edits the working draft only; prior published interpretation is preserved. */
@@ -181,6 +186,11 @@ export class FeePolicyService {
         action: 'finance.fee_policy.draft_updated',
       });
     });
-    return this.findOne(id, scope, tenantId);
+    // The mutation returns the bare row: the names belong to the reads only.
+    const updated = await this.prisma.fee_policy_versions.findFirst({
+      where: { id, tenant_id: tenantId, ...feePolicyReadScopeWhere(scope) },
+    });
+    if (!updated) throw new NotFoundException('Fee policy not found');
+    return updated;
   }
 }

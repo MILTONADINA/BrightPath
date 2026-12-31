@@ -6,35 +6,41 @@ import {
   isPrivilegedGrader,
 } from './assignment-grade-authz';
 import { ENROLLED_STATUSES } from '../students/enrollment-status';
+import { staffedAt } from '../teacher/teaching-assignee.spec-helper';
 
 describe('assignment-grade-authz', () => {
   let prisma: any;
 
   beforeEach(() => {
-    prisma = {
-      class_subjects: { findFirst: jest.fn() },
-      student_enrollments: { findFirst: jest.fn() },
-      assignment_submissions: { findFirst: jest.fn() },
-      classes: {
-        findFirst: jest.fn().mockResolvedValue({ organization_id: 'school-1' }),
+    prisma = staffedAt(
+      {
+        class_subjects: { findFirst: jest.fn() },
+        student_enrollments: { findFirst: jest.fn() },
+        assignment_submissions: { findFirst: jest.fn() },
+        classes: {
+          findFirst: jest
+            .fn()
+            .mockResolvedValue({ organization_id: 'school-1' }),
+        },
+        user_roles: {
+          findMany: jest.fn().mockImplementation(({ where }: any) =>
+            Promise.resolve([
+              {
+                role: 'teacher',
+                organization_id: 'school-1',
+                user_id: where.user_id,
+              },
+              {
+                role: 'principal',
+                organization_id: 'school-1',
+                user_id: where.user_id,
+              },
+            ]),
+          ),
+        },
       },
-      user_roles: {
-        findMany: jest.fn().mockImplementation(({ where }: any) =>
-          Promise.resolve([
-            {
-              role: 'teacher',
-              organization_id: 'school-1',
-              user_id: where.user_id,
-            },
-            {
-              role: 'principal',
-              organization_id: 'school-1',
-              user_id: where.user_id,
-            },
-          ]),
-        ),
-      },
-    };
+      'school-1',
+    );
   });
 
   afterEach(() => jest.clearAllMocks());

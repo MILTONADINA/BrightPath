@@ -23,7 +23,6 @@ import 'package:brightpath/core/offline/intent/intent_dispatcher.dart';
 import 'package:brightpath/core/offline/intent/intent_record.dart';
 import 'package:brightpath/core/offline/intent/intent_store.dart';
 import 'package:brightpath/core/offline/session_generation_fence.dart';
-import 'package:brightpath/core/offline/sync_payloads_field_ops.dart';
 import 'package:brightpath/core/offline/sync_queue.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -60,12 +59,19 @@ String _entry(String refresh, String generation) => jsonEncode({
       'bp_generation': generation,
     });
 
-SyncOperation _visit() => SyncFieldPayloads.clinicVisitOp(
-      visitId: 'v1',
-      studentId: 's1',
-      complaint: 'fever',
+/// A queued chat message: a typed replay that dispatches while custody holds.
+SyncOperation _message() => SyncOperation(
+      id: 'msg-1',
+      type: SyncOperationType.create,
+      table: 'messages',
+      entityId: 'conversation-1',
       tenantId: 'tenant-1',
       userId: 'teacher-a',
+      data: const {
+        'conversationId': 'conversation-1',
+        'content': 'fever',
+        'clientMessageId': 'msg-1',
+      },
     );
 
 /// Captures one intent under gen-A, then the custody entry moves to
@@ -79,7 +85,7 @@ Future<(SyncQueueManager, _RecordingApi, int)> _flushAfter(
     ..seed(nativeSessionPersistKey(), _entry('refresh-A', 'gen-A'));
   final queue = isolatedSyncQueue(storage: storage);
   await queue.init();
-  await queue.enqueue(_visit());
+  await queue.enqueue(_message());
   expect(queue.pending.single.captureGeneration, 'gen-A');
   storage.seed(
     nativeSessionPersistKey(),
@@ -92,6 +98,7 @@ Future<(SyncQueueManager, _RecordingApi, int)> _flushAfter(
     currentUserId: () => storage.rawRead(syncUserIdKey),
     currentTenantId: () => storage.rawRead(syncTenantIdKey),
     currentGeneration: () => persistedSessionGeneration(storage),
+    messageReplay: (op) async => api.post<void>('/messages', data: op.data),
   );
   return (queue, api, processed);
 }
@@ -102,11 +109,11 @@ void main() {
   test(
       'ADR-012 F7: queuedIntentMayDispatch allows only the capture generation; '
       'a stale or missing capture generation is refused', () {
-    final current = _visit().copyWith(captureGeneration: 'gen-A');
+    final current = _message().copyWith(captureGeneration: 'gen-A');
     expect(queuedIntentMayDispatch(current, 'gen-A'), isTrue);
     // Negative cases.
     expect(queuedIntentMayDispatch(current, 'gen-B'), isFalse);
-    expect(queuedIntentMayDispatch(_visit(), 'gen-B'), isFalse);
+    expect(queuedIntentMayDispatch(_message(), 'gen-B'), isFalse);
   });
 
   test(

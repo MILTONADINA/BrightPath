@@ -118,6 +118,15 @@ export function StaffTable({ searchQuery, roleFilter }: StaffTableProps) {
     );
   }
 
+  const rolesDialog = selectedUserId && (
+    <ManageRolesDialog
+      open={isRolesDialogOpen}
+      onOpenChange={setIsRolesDialogOpen}
+      userId={selectedUserId}
+      organizationId={selectedOrganizationId}
+    />
+  );
+
   // Mobile card view
   if (isMobile) {
     return (
@@ -127,6 +136,7 @@ export function StaffTable({ searchQuery, roleFilter }: StaffTableProps) {
             <StaffCard key={member.id} member={member} onManageRoles={handleManageRoles} />
           ))}
         </Box>
+        {rolesDialog}
       </>
     );
   }
@@ -233,14 +243,7 @@ export function StaffTable({ searchQuery, roleFilter }: StaffTableProps) {
         </Box>
       </Box>
 
-      {selectedUserId && (
-        <ManageRolesDialog
-          open={isRolesDialogOpen}
-          onOpenChange={setIsRolesDialogOpen}
-          userId={selectedUserId}
-          organizationId={selectedOrganizationId}
-        />
-      )}
+      {rolesDialog}
     </>
   );
 }

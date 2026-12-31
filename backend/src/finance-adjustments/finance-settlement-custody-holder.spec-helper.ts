@@ -122,6 +122,8 @@ export async function custodyHarness(rows: HolderRow[]) {
           const row: ledger_settlements = {
             id: '88888888-8888-4888-8888-888888888888',
             ...data,
+            payer_ref: data.payer_ref ?? null,
+            payer_text: data.payer_text ?? null,
             captured_on: new Date(data.captured_on),
             amount_minor: BigInt(data.amount_minor),
             proposed_obligation_id: data.proposed_obligation_id ?? null,

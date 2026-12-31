@@ -24,6 +24,9 @@ import { gdprErasureToken } from './gdpr-erasure-token.helper';
 // guarded versions or intents is restricted, not deleted (feature 07; LB-08
 // pending). One audit row per fulfilled case names both (caseOutcome, C1).
 
+// It pages every nomination: more than the client's 5 s (feature-30 FR-036).
+const ERASURE_TRANSACTION = { timeout: 60_000 };
+
 @Injectable()
 export class GdprErasureService {
   constructor(private prisma: PrismaService) {}
@@ -190,7 +193,7 @@ export class GdprErasureService {
         counts,
       });
       return counts;
-    });
+    }, ERASURE_TRANSACTION);
 
     return erasureOutcome(outcome);
   }

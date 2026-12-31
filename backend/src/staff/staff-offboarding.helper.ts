@@ -36,6 +36,9 @@ import {
 import { requireTenantId } from '../common/require-tenant-id';
 import { requireActorId } from '../common/require-actor-id';
 import { staffMutationIntent } from './staff-mutation-contract.helper';
+import { endDueGrants } from './staff-exit-grants.helper';
+import { isRetryableSerializationError } from '../users/user-role-membership-transaction.helper';
+import { assertAdministratorRemovable } from '../auth/principal-exit-role-grants.helper';
 
 const logger = new Logger('StaffOffboarding');
 
@@ -48,17 +51,15 @@ const DUE_EXIT_BATCH_MAX = 100;
  * US-17.2 / FR-013 (BP-EMPLOYMENT-ACCOUNT-BOUNDARY-001): staff exit never
  * erases authority as a side effect of the employment change.
  *
- * DELETE /staff/:id used to tombstone the staff row and deleteMany the user's
- * grants in the same call. It now only SCHEDULES the durable, cancellable exit
- * transition (`hr_exit_transitions`, via EmploymentRelationshipsExitService)
- * with an effective instant. Until that instant grants and sessions keep
- * working and the exit can be cancelled through DELETE /hr/employments/:id/exit.
+ * DELETE /staff/:id only SCHEDULES the durable, cancellable exit transition
+ * (`hr_exit_transitions`, via EmploymentRelationshipsExitService) with an
+ * effective instant. Until then grants and sessions keep working, and DELETE
+ * /hr/employments/:id/exit cancels the exit.
  *
- * At the effective boundary `fenceStaffExit` is the explicit grant/session
- * revocation transition. In one serializable transaction it:
+ * At that instant `fenceStaffExit`, in one serializable transaction:
  *  - re-checks the scheduling actor's authority and the owner-continuity rule;
- *  - fences only THIS tenant's grants (and only the actor's schools for a
- *    school-scoped actor) — other tenants' grants are never touched;
+ *  - fences THIS tenant's role rows (only the actor's schools when scoped) and
+ *    ends the access grants at this record's school (FR-019), never others;
  *  - ends this tenant's sessions (all sessions only when no grant remains in
  *    any tenant, which also archives the profile and later bans the identity;
  *    the tenant-visible outcome is the same either way — INV-TENANCY-001,
@@ -121,6 +122,14 @@ export async function scheduleStaffExit(
 
   // Ceiling at scheduling time: nobody schedules a fence they could not apply.
   await authorizeStaffExit(prisma, tenantId, actorUserId, staff.user_id, staff);
+  if (staff.user_id)
+    await assertAdministratorRemovable(prisma, {
+      tenantId,
+      organizationId: staff.organization_id,
+      principalId: staff.user_id,
+      actorId: actorUserId,
+      now,
+    });
 
   const employmentId = await resolveExitEmployment(
     prisma,
@@ -306,13 +315,14 @@ export async function fenceStaffExit(
       const fenced = await tx.user_roles.deleteMany({
         where: fencedGrantWhere(tenantId, userId, scope),
       });
-      grantsFenced = fenced.count;
+      const exit = await endDueGrants(tx, transition, userId, scope, now);
+      grantsFenced = fenced.count + exit.ended;
       // Deliberately cross-tenant READ: global identity state may be disabled
       // only after proving no legitimate grant remains in any tenant.
       const remaining = await tx.user_roles.count({
         where: { user_id: userId },
       });
-      const globallyDisabled = remaining === 0;
+      const globallyDisabled = remaining === 0 && !(await exit.survives());
       if (globallyDisabled) {
         await tx.profiles.updateMany({
           where: { id: userId },
@@ -439,9 +449,33 @@ export async function processDueStaffExits(
       logger.error(
         `Staff exit fence refused for transition ${row.id}: ${name}`,
       );
+      await recordRefusedExit(prisma, row, name);
     }
   }
   return { fenced, refused };
+}
+
+/** An operator sees a refused exit in the school's audit trail (FR-019). */
+async function recordRefusedExit(
+  prisma: PrismaService,
+  row: { id: string; tenant_id: string },
+  cause: string,
+): Promise<void> {
+  try {
+    await prisma.audit_logs.create({
+      data: {
+        tenant_id: row.tenant_id,
+        action: 'staff.exit.fence_refused',
+        resource_type: 'hr_exit_transition',
+        resource_id: row.id,
+        status: 'failure',
+        changes: { cause },
+      },
+    });
+  } catch {
+    // The batch goes on; the transition stays 'scheduled' and is tried again.
+    logger.error(`Staff exit refusal not recorded for transition ${row.id}`);
+  }
 }
 
 /** End active memberships that point at the staff row; history is retained. */
@@ -479,10 +513,7 @@ async function runSerializable<T>(
       });
     } catch (error) {
       attempts += 1;
-      const retryable =
-        error instanceof Prisma.PrismaClientKnownRequestError &&
-        error.code === 'P2034';
-      if (!retryable) throw error;
+      if (!isRetryableSerializationError(error)) throw error;
       if (attempts >= SERIALIZABLE_ATTEMPTS) {
         throw new ConflictException(
           'Staff access changed concurrently; retry the request',

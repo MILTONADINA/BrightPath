@@ -4,6 +4,7 @@ import * as helpers from '../../counseling/counseling.helpers';
 
 jest.mock('../../counseling/counseling.helpers', () => ({
   assertStudentInTenant: jest.fn(),
+  assertStudentInSchoolScope: jest.fn(),
 }));
 const assertStudentInTenant = helpers.assertStudentInTenant as jest.Mock;
 
@@ -14,6 +15,12 @@ describe('InstitutionJssPathwayService', () => {
   let service: InstitutionJssPathwayService;
   const prisma = {
     profiles: { findUnique: jest.fn() },
+    // The caller: tenant-wide staff, so every school predicate is empty.
+    user_roles: {
+      findMany: jest
+        .fn()
+        .mockResolvedValue([{ role: 'principal', organization_id: null }]),
+    },
     academic_years: { findFirst: jest.fn() },
     student_pathway_selections: { findFirst: jest.fn(), create: jest.fn() },
     $queryRaw: jest.fn(),

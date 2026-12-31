@@ -28,6 +28,22 @@ export interface CohortExportPurposePolicy {
   retention_seconds: number;
   generation_timeout_ms: number;
   official_document: boolean;
+  /** FR-004: the data classes this purpose's artifact carries. */
+  data_classes: readonly string[];
+  /** FR-004: non-secret name of the custody arrangement, never key material. */
+  key_custody_ref: string;
+}
+
+/** FR-004: a policy or job that names no data class or no key custody binds nothing. */
+export function isCustodyBound(bound: {
+  data_classes?: readonly string[] | null;
+  key_custody_ref?: string | null;
+}): boolean {
+  return (
+    !!bound.data_classes?.length &&
+    bound.data_classes.every((c) => c.trim() !== '') &&
+    !!bound.key_custody_ref?.trim()
+  );
 }
 
 export interface CohortExportPolicy {

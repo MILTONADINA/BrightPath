@@ -119,7 +119,8 @@ export async function assertStaffEmployedFor(
     .sort();
   const employmentEnd = ends[0];
   const outside =
-    from < fromDbDate(staff.hire_date) ||
+    // An empty hire date is unknown, never a bound (feature 17 D17-HIRE-004).
+    (staff.hire_date && from < fromDbDate(staff.hire_date)) ||
     (employmentEnd !== undefined && (to === undefined || to > employmentEnd));
   if (outside) {
     throw new DomainException(
@@ -175,6 +176,7 @@ export async function listAssignments(
   const hasMore = rows.length > limit;
   const data = (hasMore ? rows.slice(0, limit) : rows).map(toAssignmentView);
   return {
+    pagination: 'LIVE_KEYSET' as const,
     data,
     meta: {
       limit,

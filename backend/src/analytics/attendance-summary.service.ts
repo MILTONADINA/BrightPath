@@ -12,6 +12,11 @@ import {
   shiftDate,
 } from './attendance-summary.util';
 import {
+  effectiveMarkSql,
+  REGISTER_CORRECTIONS,
+} from '../attendance/attendance-effective-mark.helper';
+import { requireAppliedSchema } from '../common/pending-schema.helper';
+import {
   AnalyticsAccessContext,
   analyticsOrganizationSql,
   analyticsOrganizationWhere,
@@ -61,22 +66,27 @@ export class AttendanceSummaryService {
             : {}),
         },
       }),
-      this.prisma.$queryRaw<AttendanceDailyRow[]>(Prisma.sql`
+      requireAppliedSchema(...REGISTER_CORRECTIONS, () =>
+        this.prisma.$queryRaw<AttendanceDailyRow[]>(Prisma.sql`
           SELECT to_char(ar.date, 'YYYY-MM-DD') as day,
-            lower(ae.status) as status, COUNT(*)::int as count
+            lower(m.status) as status, COUNT(*)::int as count
           FROM attendance_entries ae
+          CROSS JOIN LATERAL (SELECT ${effectiveMarkSql('ae')} AS status) AS m
           JOIN attendance_records ar ON ar.id = ae.attendance_record_id
           JOIN students s ON s.id = ae.student_id AND s.tenant_id = ae.tenant_id
           WHERE ae.tenant_id = ${tenantId}::uuid
             AND ar.date >= ${windowStart}::date
             ${organizationFilter}
-          GROUP BY ar.date, lower(ae.status)
+          GROUP BY ar.date, lower(m.status)
           ORDER BY ar.date
         `),
-      this.prisma.$queryRaw<AttendanceStudentRateRow[]>(Prisma.sql`
+      ),
+      requireAppliedSchema(...REGISTER_CORRECTIONS, () =>
+        this.prisma.$queryRaw<AttendanceStudentRateRow[]>(Prisma.sql`
           SELECT COUNT(*)::int as total,
-            COUNT(*) FILTER (WHERE lower(ae.status) = 'present')::int as present
+            COUNT(*) FILTER (WHERE lower(m.status) = 'present')::int as present
           FROM attendance_entries ae
+          CROSS JOIN LATERAL (SELECT ${effectiveMarkSql('ae')} AS status) AS m
           JOIN attendance_records ar ON ar.id = ae.attendance_record_id
           JOIN students s ON s.id = ae.student_id AND s.tenant_id = ae.tenant_id
           WHERE ae.tenant_id = ${tenantId}::uuid
@@ -84,6 +94,7 @@ export class AttendanceSummaryService {
             ${organizationFilter}
           GROUP BY ae.student_id
         `),
+      ),
     ]);
 
     return assembleAttendanceSummary({

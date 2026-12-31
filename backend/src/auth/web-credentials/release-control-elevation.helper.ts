@@ -1,6 +1,6 @@
 import type { Prisma } from '@prisma/client';
 import {
-  livePlatformRoleGrantRead,
+  platformOperatorAuthorityRead,
   liveReleaseOwnerGrantRead,
 } from '../role-grants/role-grant.resolver';
 import {
@@ -78,7 +78,7 @@ export async function consumeReleaseControlElevation(
   )
     return false;
   const authority = { principalId: use.userId, now };
-  const operator = await livePlatformRoleGrantRead(tx, authority);
+  const operator = await platformOperatorAuthorityRead(tx, authority);
   const owner = await liveReleaseOwnerGrantRead(tx, authority);
   if (
     !operator.complete ||

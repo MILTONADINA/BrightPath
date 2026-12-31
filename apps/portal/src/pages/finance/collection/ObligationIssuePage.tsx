@@ -6,6 +6,7 @@
  * version can issue; the server freezes the cohort at capture.
  */
 import { useState } from 'react';
+import Alert from '@mui/material/Alert';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import Paper from '@mui/material/Paper';
@@ -13,26 +14,32 @@ import Typography from '@mui/material/Typography';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link as RouterLink, useSearchParams } from 'react-router-dom';
 import { useOnlineStatus } from '@/hooks/useOnlineStatus';
-import { getFeePolicy, getObligationBatch, issueObligationBatch, listObligationItems } from './collection-api';
+import {
+  getFeePolicy,
+  getObligationBatch,
+  issueObligationBatch,
+  listObligationItems,
+} from './collection-api';
 import { classifyCollectionError } from './collection-errors';
-import type { FeePolicyVersion } from './collection-types';
 import {
   CollectionCommitNotices,
-  CollectionEmpty,
   CollectionFailureNotice,
   CollectionLoading,
   CollectionOfflineBanner,
 } from './CollectionStates';
 import { TARGET_SX } from './CollectionStates.helpers';
 import { ObligationBatchResults } from './ObligationBatchResults';
+import { PublishedVersionPicker } from './PublishedVersionPicker';
+import { FeeLines, publishedText, versionReference, versionScope } from './fee-version-identity';
 import { useCollectionAction } from './use-collection-action';
 
-const cohortText = (version: FeePolicyVersion): string =>
-  version.cohort_all_grades
-    ? 'All grade levels'
-    : version.cohort_grade_level_id ?? 'Not set';
-
-function VersionPreview({ versionId, onIssued }: { versionId: string; onIssued: (batchId: string) => void }) {
+function VersionPreview({
+  versionId,
+  onIssued,
+}: {
+  versionId: string;
+  onIssued: (batchId: string) => void;
+}) {
   const online = useOnlineStatus();
   const version = useQuery({
     queryKey: ['finance-collection', 'fee-policy', versionId],
@@ -52,6 +59,7 @@ function VersionPreview({ versionId, onIssued }: { versionId: string; onIssued: 
   }
   const v = version.data;
   const published = v.status === 'published';
+  const scope = versionScope(v);
   const start = async () => {
     const batch = await issue.execute();
     if (batch) onIssued(batch.id);
@@ -61,18 +69,72 @@ function VersionPreview({ versionId, onIssued }: { versionId: string; onIssued: 
       <Typography id="issue-preview-title" variant="h6" component="h2">
         {published ? `Fee version ${v.version_no ?? '—'} (frozen)` : 'Draft fee revision'}
       </Typography>
-      <Box component="dl" sx={{ display: 'grid', gridTemplateColumns: 'max-content 1fr', columnGap: 2, m: 0, mb: 2 }}>
-        <Typography component="dt" sx={{ fontWeight: 600 }}>Fee</Typography>
-        <Typography component="dd" sx={{ m: 0 }}>{v.name}</Typography>
-        <Typography component="dt" sx={{ fontWeight: 600 }}>Learner group</Typography>
-        <Typography component="dd" sx={{ m: 0 }}>{cohortText(v)}</Typography>
-        <Typography component="dt" sx={{ fontWeight: 600 }}>Currency</Typography>
-        <Typography component="dd" sx={{ m: 0 }}>{v.currency ?? 'Not set'}</Typography>
+      <Box
+        component="dl"
+        sx={{ display: 'grid', gridTemplateColumns: 'max-content 1fr', columnGap: 2, m: 0, mb: 2 }}
+      >
+        <Typography component="dt" sx={{ fontWeight: 600 }}>
+          Fee
+        </Typography>
+        <Typography component="dd" sx={{ m: 0 }}>
+          {v.name}
+        </Typography>
+        <Typography component="dt" sx={{ fontWeight: 600 }}>
+          Academic year
+        </Typography>
+        <Typography component="dd" sx={{ m: 0 }}>
+          {scope.year}
+        </Typography>
+        <Typography component="dt" sx={{ fontWeight: 600 }}>
+          Grade level
+        </Typography>
+        <Typography component="dd" sx={{ m: 0 }}>
+          {scope.grade}
+        </Typography>
+        <Typography component="dt" sx={{ fontWeight: 600 }}>
+          School
+        </Typography>
+        <Typography component="dd" sx={{ m: 0 }}>
+          {scope.school}
+        </Typography>
+        <Typography component="dt" sx={{ fontWeight: 600 }}>
+          Currency
+        </Typography>
+        <Typography component="dd" sx={{ m: 0 }}>
+          {v.currency ?? 'Not set'}
+        </Typography>
+        {published && (
+          <>
+            <Typography component="dt" sx={{ fontWeight: 600 }}>
+              Published
+            </Typography>
+            <Typography component="dd" sx={{ m: 0 }}>
+              {publishedText(v)}
+            </Typography>
+            <Typography component="dt" sx={{ fontWeight: 600 }}>
+              Version reference
+            </Typography>
+            <Typography component="dd" sx={{ m: 0 }}>
+              {versionReference(v)}
+            </Typography>
+            <Typography component="dt" sx={{ fontWeight: 600 }}>
+              Fee lines
+            </Typography>
+            <Typography component="dd" sx={{ m: 0 }}>
+              <FeeLines version={v} />
+            </Typography>
+          </>
+        )}
       </Box>
       {!published && (
         <Typography role="status" color="text.secondary" sx={{ mb: 2 }}>
           This fee is still a draft revision. Publish it before issuing invoices.
         </Typography>
+      )}
+      {published && scope.blocked && (
+        <Alert severity="warning" sx={{ mb: 2 }}>
+          {scope.blocked}.
+        </Alert>
       )}
       <Typography color="text.secondary" sx={{ mb: 2 }}>
         The learner list is taken once when issuing starts. Later enrolment changes do not alter
@@ -88,7 +150,13 @@ function VersionPreview({ versionId, onIssued }: { versionId: string; onIssued: 
       {issue.phase === 'running' && <CollectionCommitNotices running />}
       <Button
         variant="contained"
-        disabled={!online || !published || issue.phase === 'running' || !v.currency}
+        disabled={
+          !online ||
+          !published ||
+          issue.phase === 'running' ||
+          !v.currency ||
+          scope.blocked !== null
+        }
         onClick={() => void start()}
         sx={TARGET_SX}
       >
@@ -136,7 +204,9 @@ function BatchView({ batchId }: { batchId: string }) {
       batch={batch.data}
       items={items.data}
       onChanged={() =>
-        void queryClient.invalidateQueries({ queryKey: ['finance-collection', 'obligation-batch', batchId] })
+        void queryClient.invalidateQueries({
+          queryKey: ['finance-collection', 'obligation-batch', batchId],
+        })
       }
       onNextPage={() => setCursor(items.data.next_cursor)}
     />
@@ -161,9 +231,7 @@ export default function ObligationIssuePage() {
         ) : versionId ? (
           <VersionPreview versionId={versionId} onIssued={(id) => setParams({ batch: id })} />
         ) : (
-          <CollectionEmpty title="Choose a published fee version">
-            Open Fee drafts and versions and choose “Issue invoices” on a published version.
-          </CollectionEmpty>
+          <PublishedVersionPicker onPick={(id) => setParams({ version: id })} />
         )}
         {!batchId && !versionId && (
           <Box sx={{ textAlign: 'center' }}>

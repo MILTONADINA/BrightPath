@@ -1,0 +1,51 @@
+{
+  "verdict": "DONE",
+  "brief": "docs/evidence/cloud-tasks/lead-repair-cursor-join-gate43.md",
+  "base": "feature/cursor-scope-joined-20261223 at 22c0fe1796",
+  "dev_merged": "e686d7eb19 (merge commit e77de80264, no conflict)",
+  "head_tested": "cc1b9377",
+  "cause": "backend/src/assessments/assessment-soft-delete.proxy.ts is byte-identical to origin/dev. The cursor join changed the last line of the PrismaService constructor to applyAssessmentSoftDelete(applyCallerCursorScope(this)). The gate [43] selftest requires the literal 'return applyAssessmentSoftDelete(this);', so it no longer recognised the proxy as guarding the assessment delegate calls.",
+  "spec_map": [
+    {
+      "criterion": "Gate [43] passes with the assessment proxy recognised as a pending-schema guard",
+      "clause": "INV-CONTRACT-008",
+      "test": "scripts/check-applied-schema-deps.mjs --selftest: assessment proxy is a canonical pending-schema guard for its delegate calls",
+      "red": "SELFTEST FAILED: assessment proxy is a canonical pending-schema guard for its delegate calls",
+      "green": "PASS: 29 selftest cases",
+      "code": "backend/src/prisma/prisma.service.ts:68"
+    },
+    {
+      "criterion": "The caller cursor scope still holds, below the soft-delete proxy",
+      "clause": "API-PAGE-AC-002",
+      "test": "backend/src/prisma/prisma-cursor-scope.wiring.spec.ts; backend/src/common/keyset-cursor-seven-routes.route.spec.ts",
+      "red": "none: these passed on the base and are kept green; the repair changes no runtime behaviour",
+      "green": "wiring: Tests: 2 passed, 2 total; seven routes: Tests: 13 passed, 13 total",
+      "code": "backend/src/prisma/prisma.service.ts:23"
+    }
+  ],
+  "gate_sections": {
+    "36": "PASS: 671 Flutter test files — 0 orphans (all other lines of the section also PASS)",
+    "43": "PASS: 29 selftest cases; applied-schema deps: 0 RPC / 0 table / 0 column unapplied (baseline 0/0/0) over 8641 files; PASS",
+    "44": "behavioural proofs: PASS; cross-surface source proofs: PASS"
+  },
+  "required_checks": {
+    "unbounded-queries": "PASS: 8346 backend files, 1719 findMany calls, zero unbounded",
+    "god-files": "PASS: 8289 source files scanned with four per-tree floors"
+  },
+  "type_check": "pnpm --filter backend exec tsc --noEmit --incremental false: exit 0, no output",
+  "six_points": "Not applicable: a gate repair. No route, screen, capability, grant or stored row changed.",
+  "design_choices": [
+    "The cursor scope moved into an exported base class, CursorScopedPrismaClient, so PrismaService can hand 'this' straight to the soft-delete proxy. The wrapper order is unchanged: soft-delete outside, cursor scope inside, so cursor lookups stay inside the pending-schema guard and see the live-row filter.",
+    "Swapping the two wrappers was rejected: the row-state-free cursor lookup would then pass through the soft-delete proxy and regain deleted_at: null, so a list could not be positioned at a soft-deleted cursor row.",
+    "No new jest case: runtime behaviour is unchanged, so a new case would have passed before the edit. The failing case is the gate selftest. No jest case drives a pending-schema error through the composed PrismaService; the proxy spec covers the guard on the proxy alone (not rerun, file unchanged).",
+    "Not run, under the owner order to run only the named tests: backend/src/prisma/prisma.service.spec.ts and every other spec that constructs PrismaService beyond the two cursor specs above."
+  ],
+  "changed_assertions": [],
+  "commits": [
+    "e77de80264 merge origin/dev",
+    "cc1b9377 fix(prisma): restore the pinned assessment proxy return with the cursor scope below it"
+  ],
+  "owner_questions": [],
+  "owner_must_add": [],
+  "not_done": []
+}

@@ -9,6 +9,7 @@ import { requiredOrganizationRecordScopeWhere } from '../common/organization-sco
 import { auditLibraryMutation } from './library-audit.helper';
 import { resolveLibraryActorScope } from './library-organization-scope.helper';
 import { lockLicence } from './library-licence-lock.helper';
+import { requireTenantPerson } from '../common/tenant-target.helper';
 import { libraryIntentDigest, runLibraryIntent } from './library-intent.helper';
 
 /**
@@ -51,6 +52,14 @@ export class LibraryLicenceSeatsService {
           holder_id: holderId,
         }),
         async () => {
+          // INV-TENANCY-100: the holder is a user of the licence's school.
+          await requireTenantPerson(
+            tx,
+            tenantId,
+            holderId,
+            'Seat holder not found',
+            licence.organization_id,
+          );
           if (licence.expires_at.getTime() <= Date.now()) {
             throw new ForbiddenException('Licence is not active');
           }

@@ -117,6 +117,7 @@ describe('OrganizationController', () => {
         'u1',
         'signed@example.test',
         'Admin',
+        undefined,
       );
     });
 
@@ -203,6 +204,7 @@ describe('OrganizationController', () => {
         'u1',
         'signed@example.test',
         'Admin',
+        undefined,
       );
     });
   });

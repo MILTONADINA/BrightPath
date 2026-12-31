@@ -399,3 +399,29 @@ CONTROL_PLANE list, (b) the creating migration's header declares
 principal column (`learner_*`, `student_*`, `principal_*`, `user_*`, `guardian_*`, `parent_*`,
 `enrolment_*`, `member_*`). RLS, a policy and provenance (a row version plus an operation column)
 are still required; the table currently lacks provenance, so the gate still refuses it.
+
+
+## Closed catalogue class PLATFORM_CATALOGUE: schema variant lifecycle (feature 24)
+
+Migration `20261223224700_24_schema_variant_lifecycle.sql`. `institution_schema_variant_drafts` and
+`institution_schema_variant_publications` have no `tenant_id` or `organization_id`: they are the
+closed catalogue class `PLATFORM_CATALOGUE` (STRUCT-CLOSED-CLASS). Owner: platform operations
+(feature 24). They hold the unpublished proposals and the publication record of the global schema
+variant catalogue. Scope is server-derived: actor ids come from the authenticated operator and no
+caller-supplied tenant or school decides a row; no tenant route writes them. RLS is on and
+deny-by-default for `anon` and `authenticated`, both revoked; rows are append-only (triggers).
+Independent review: `docs/evidence/review-wave-a2-closed-classes-1739dcc14c.md`. Review again when a
+real control-plane authority is bound.
+
+
+## Closed catalogue class CONTROL_PLANE: `locale_policy_control_intents` (feature 24)
+
+Migration `20261223224700_24_schema_variant_lifecycle.sql`. `locale_policy_control_intents` has no
+`tenant_id` or `organization_id`: it is the closed catalogue class `CONTROL_PLANE`
+(STRUCT-CLOSED-CLASS). Owner: platform operations (feature 24). It is the operator idempotency record
+of platform-wide schema-variant writes only: a CHECK refuses every other operation, and writes that
+are about one tenant use `locale_policy_jurisdiction_intents`, which carries `tenant_id`. Actor ids
+come from the authenticated operator; no tenant route reads or writes it. RLS is on and
+deny-by-default for `anon` and `authenticated`, both revoked; rows are append-only (triggers).
+Independent review: `docs/evidence/review-wave-a2-closed-classes-1739dcc14c.md` (second look on
+commit 358f7d1766). Review again when a real control-plane authority is bound.

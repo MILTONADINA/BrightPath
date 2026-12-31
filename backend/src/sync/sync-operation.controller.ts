@@ -7,6 +7,7 @@ import {
   UseGuards,
   Request,
   BadRequestException,
+  UseInterceptors,
 } from '@nestjs/common';
 import { Throttle } from '@nestjs/throttler';
 import {
@@ -48,6 +49,7 @@ import {
   SyncBatchItemResult,
   SyncOperationBatchService,
 } from './sync-operation-batch.service';
+import { SyncConflictContentInterceptor } from './sync-conflict-content.interceptor';
 
 /**
  * POST /sync/intents: the only offline write path (feature 57 FR-008). Accepts
@@ -68,6 +70,7 @@ import {
 @ApiSyncReplayIdentity()
 @Controller('sync')
 @UseGuards(SupabaseGuard, RolesGuard)
+@UseInterceptors(SyncConflictContentInterceptor)
 // Offline writes (attendance/grades/students/classes) are staff-only.
 @Roles(...SYNC_WRITE_ROLES)
 export class SyncOperationController {

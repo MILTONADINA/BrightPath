@@ -1,0 +1,202 @@
+{
+  "verdict": "PARTIAL",
+  "verdict_line": "PARTIAL: no row is proven in whole. G1.2 and G1.6 gained a counting title for one part each. 10 rows gained none. G1.2 has an open defect. All 12 rows stay PENDING.",
+  "base": "938a1fcd82547c883754b551ed003e42eade0627",
+  "code_head_checked": "26d53567c8445ca49f26447e0eaf258055da505e",
+  "branch": "feature/cloud-p1-16-rows-gates01-20261222",
+  "rows_proven_in_whole": [],
+  "rows_titled_for_one_part": {
+    "G1.2": "Only: a family label given as an operation id does not switch anything on at admission. Not proven: atomicity of requirements and ACs; the requirement_id field (defect D1).",
+    "G1.6": "Only: the preparer of a grade cannot decide it, through the decision route. Not proven: the glossary, the capability/scope matrix, the other operations, the five open census findings."
+  },
+  "spec_map": [
+    {
+      "criterion": "G1.2 (part)",
+      "clause": "PRODUCT_SPEC.md:8415 BP-BLUEPRINT-0071-R01-AC-001 (owner BP-RELEASE-ACTIVATION-001): a family label cannot authorize columns or operations",
+      "test": "backend/src/release-control/g12-family-label-admission.row-proof.spec.ts: G1.2 BP-RELEASE-ACTIVATION-001 a family label given as an operation id is refused UNKNOWN_OPERATION at manifest admission and nothing is stored, unlike a catalogued operation id",
+      "red": "none: the behaviour is present on the base, and the 05:45 owner order allows no mutant",
+      "green": "Tests:       1 passed, 1 total",
+      "code": "backend/src/common/release-manifest-validation.helper.ts:243"
+    },
+    {
+      "criterion": "G1.6 (part)",
+      "clause": "release-catalogue.entries.ts publication.grade.decide (BP-GRADE-APPROVE-001) duty_separation: the preparer of a grade cannot decide it",
+      "test": "backend/src/academic-publication/g16-grade-decision-self.row-proof.spec.ts: G1.6 BP-GRADE-APPROVE-001 the preparer of a grade who also holds an approving grant is refused at the decision route with nothing appended, and another approver is admitted",
+      "red": "none: the behaviour is present on the base, and the 05:45 owner order allows no mutant",
+      "green": "Tests:       1 passed, 1 total",
+      "code": "backend/src/academic-publication/grade-review.helper.ts (assertGradeReviewable, GRADE_SELF_APPROVAL_FORBIDDEN)"
+    }
+  ],
+  "defects": [
+    {
+      "id": "D1",
+      "row": "G1.2",
+      "severity": "medium, latent",
+      "where": "backend/src/common/release-manifest-validation.helper.ts:237-240 (checkRequirements takes any requirement_id; it only refuses duplicates)",
+      "what": "A manifest may name a family label (BP-DEPT-LIBRARY-001) or a retired parent alias (BP-PRIV-TELEM-001) as a requirement_id grouping catalogued operations. The validator returns ok with no refusal.",
+      "spec": "For the family label BP-DEPT-LIBRARY-001: PRODUCT_SPEC.md:8415 (a family label cannot authorize columns or operations) and PREFLIGHT_CHECKLIST Gate 1 (parent family labels are not release switches). For the retired alias BP-PRIV-TELEM-001: PRODUCT_SPEC.md:1729-1730 (none of these aliases may appear as an enabled requirement or operation).",
+      "latent_because": "release-control-runtime.helper.ts has an empty key registry and a required-requirement sentinel, so the running service refuses every manifest today.",
+      "failing_line": "Expected: false  Received: true   (Tests: 2 failed, 2 total)",
+      "why_not_fixed": "The brief says a defect-finding test stays failing only in this report. A fix also needs an approved atomic requirement register as a validator input, which does not exist as one.",
+      "reproduce": "Save the lines below as backend/src/release-control/<name>.spec.ts and run it with jest.",
+      "test_source": [
+        "import {",
+        "  RELEASE_MANIFEST_SCHEMA_VERSION,",
+        "  validateManifest,",
+        "  type ManifestContext,",
+        "  type ReleaseManifest,",
+        "} from '../common/release-manifest-validation.helper';",
+        "",
+        "const OP = 'access.role_grant.issue';",
+        "",
+        "function verdict(requirementId: string) {",
+        "  const manifest: ReleaseManifest = {",
+        "    schema_version: RELEASE_MANIFEST_SCHEMA_VERSION,",
+        "    manifest_id: 'm-g12',",
+        "    generation: 1,",
+        "    environment: 'test',",
+        "    tenant_ids: ['t-1'],",
+        "    artifact_digest: 'sha256:a',",
+        "    catalogue_digest: 'sha256:c',",
+        "    requirements: [",
+        "      { requirement_id: requirementId, operation_ids: [OP], dependencies: [], evidence: [] },",
+        "    ],",
+        "    activate_operation_ids: [OP],",
+        "    profile: {",
+        "      jurisdiction: 'x', institution: 'x', locale: 'x', device: 'x',",
+        "      identity: 'x', provider: 'x', journey_owner: 'x', data_owner: 'x',",
+        "    },",
+        "    effective_from: '2026-01-01T00:00:00Z',",
+        "    effective_to: '2099-01-01T00:00:00Z',",
+        "    authority: { authority_id: 'a', expires_at: '2099-01-01T00:00:00Z' },",
+        "    signatures: [{ key_id: 'k', signature: 's' }],",
+        "  };",
+        "  const ctx: ManifestContext = {",
+        "    now: new Date('2026-12-23T00:00:00Z'),",
+        "    expected_artifact_digest: 'sha256:a',",
+        "    expected_catalogue_digest: 'sha256:c',",
+        "    expected_environment: 'test',",
+        "    expected_tenant_id: 't-1',",
+        "    required_requirement_ids: [],",
+        "    catalogue_ids: new Set([OP]),",
+        "    keys: new Map([['k', { key_id: 'k', identity_class: 'TEST_ISOLATED', revoked: false }]]),",
+        "    revoked_authorities: new Set(),",
+        "    quorum: 1,",
+        "    current_generation: 0,",
+        "    seen_manifest_ids: new Set(),",
+        "    audit_receipt_retainable: true,",
+        "    production_admission_accepted: false,",
+        "    verify: () => true,",
+        "  };",
+        "  return validateManifest(manifest, ctx);",
+        "}",
+        "",
+        "describe('G1.2 requirement id', () => {",
+        "  it.each(['BP-DEPT-LIBRARY-001', 'BP-PRIV-TELEM-001'])(",
+        "    'G1.2 BP-RELEASE-ACTIVATION-001 a family label %s given as a requirement_id is refused',",
+        "    (label) => {",
+        "      expect(verdict('BP-GRANT-ISSUE-001')).toEqual({ ok: true, refusals: [] });",
+        "      expect(verdict(label).ok).toBe(false);",
+        "    },",
+        "  );",
+        "});"
+      ],
+      "repro_reach": "The lines below call validateManifest directly with a hand-built context (empty required set, test key, verify returns true). The running service cannot reach this state today."
+    }
+  ],
+  "rows_without_title": [
+    {
+      "row": "G0.1",
+      "needs": "OWNER: select the candidate artifact set (OWNER-ARTIFACT-001), then run scripts/candidate-input-inventory.mjs at that commit and retain it. The tool's own tests prove the tool, not the row.",
+      "evidence": "docs/product/owner-decisions/OWNER-ARTIFACT-001.md:7"
+    },
+    {
+      "row": "G0.2",
+      "needs": "OWNER: host, first-school topology (LB-04) and artifact set.",
+      "evidence": "docs/product/owner-decisions/LB-04-FIRST-SCHOOL-TOPOLOGY.md:7"
+    },
+    {
+      "row": "G0.3",
+      "needs": "DOCKER: canonical backend receipt and the real-PostgreSQL migration replay at the candidate tree.",
+      "evidence": "docs/evidence/b85-backend-suite/README.md:14"
+    },
+    {
+      "row": "G0.4",
+      "needs": "OWNER: a selected candidate to separate earlier changes from.",
+      "evidence": "docs/product/owner-decisions/OWNER-ARTIFACT-001.md:7"
+    },
+    {
+      "row": "G0.5",
+      "needs": "OWNER: signature of PROFILE-R2.",
+      "evidence": "docs/product/receipts/PROFILE-R2-FIRST_SCHOOL_PORTAL_V1.md:3"
+    },
+    {
+      "row": "G1.1",
+      "needs": "OWNER: a signed outcome and acceptance packet with thresholds, then a semantic review receipt.",
+      "evidence": "docs/product/receipts/PROFILE-R2-FIRST_SCHOOL_PORTAL_V1.md:3"
+    },
+    {
+      "row": "G1.3",
+      "needs": "OWNER: dispositions for the open applicability cells.",
+      "evidence": "docs/product/release-profiles/FIRST_SCHOOL_PORTAL_V1_SUBSET_RECONCILIATION.md:21"
+    },
+    {
+      "row": "G1.4",
+      "needs": "REVIEW: an independent span-bound review of the Blueprint reconciliation. A builder cannot supply it.",
+      "evidence": "docs/architecture/BLUEPRINT_RECONCILIATION.md:7"
+    },
+    {
+      "row": "G1.5",
+      "needs": "A BP- or API- requirement id for the document-example rule (only INV-VERIFY-175 covers it, and it already has its test); OWNER: the host contradiction in the register's section C; REVIEW: agent, UX, native and operations examples.",
+      "evidence": "docs/release/G1_5_SUPERSEDED_EXAMPLES.md section C; docs/evidence/preflight-v1-classification-20261217.md:65"
+    },
+    {
+      "row": "G1.7",
+      "needs": "REVIEW: an independent delta review of BLUEPRINT_RECONCILIATION.json.",
+      "evidence": "docs/product/receipts/profile-r1/ERRATA-2026-11-25.md:18"
+    }
+  ],
+  "changed_assertions": [],
+  "commits": [
+    "a130aec851 test(release-control): G1.2 family label is not an operation switch at manifest admission",
+    "dd2e1b3bb3 test(academic-publication): G1.6 the preparer of a grade is refused at the decision route",
+    "26d53567c8 docs(p1-16): report for the Gate 0 and Gate 1 row proofs, PARTIAL"
+  ],
+  "checks": {
+    "tests": [
+      "backend/src/release-control/g12-family-label-admission.row-proof.spec.ts -> Tests:       1 passed, 1 total",
+      "backend/src/academic-publication/g16-grade-decision-self.row-proof.spec.ts -> Tests:       1 passed, 1 total"
+    ],
+    "backend_tsc": "pnpm --filter backend exec tsc --noEmit --incremental false (NODE_OPTIONS=--max-old-space-size=8192) -> exit 0, no output",
+    "unbounded_queries": "PASS: 8273 backend files, 1695 findMany calls, zero unbounded",
+    "god_files": "PASS: 8233 source files scanned with four per-tree floors"
+  },
+  "design_choices": [
+    "The brief names .claude/skills/row-proof/SKILL.md. It is on neither the base, the briefs branch nor dev: `ls .claude/skills/row-proof/` -> No such file or directory. A counting title was taken to be what the ledger test 'repair2 F1' checks: the row id, a BP- or API- id, no NOT_PROVEN, present in the file.",
+    "G1.2 calls ReleaseControlService.admit, not the HTTP route: the route's capability check refuses every caller with 403 before the validator runs, so it cannot tell a family label from anything else. Admission writes its REFUSED receipt and stores no manifest.",
+    "The runtime refuses every manifest, so G1.2 asserts the difference in typed reasons between a family label and a catalogued operation id.",
+    "G1.6 runs the real controller, school-capability guard, actor admission and review service with seeded role grants. Only the session guard is replaced. The existing self-approval proofs call the service with a hand-built actor.",
+    "Both committed tests pass on the base. Each carries a positive control instead of a red line.",
+    "Two new spec files only. No existing test, checklist, map, gate, baseline or product file was changed.",
+    "G1.2 is titled BP-RELEASE-ACTIVATION-001 because that is the stated owner of the criterion at PRODUCT_SPEC.md:8415; the admission code it runs is labelled BP-RELEASE-MANIFEST-001."
+  ],
+  "owner_questions": [
+    {
+      "question": "The ledger gives G1.6 the closer ENG, but docs/evidence/g1-6-decisions-20261218.md says it stays PARTIAL and OWNER-ONLY, with five findings awaiting owner or school decisions. Should the closer be OWNER?",
+      "default_taken": "The ledger is unchanged; G1.6 stays PENDING."
+    }
+  ],
+  "owner_must_add": [
+    "docs/evidence/cloud-build-p1-16-criteria-map.json, item P1#16/G1.2, existing_titles.with_row_label_and_requirement_id: \"backend/src/release-control/g12-family-label-admission.row-proof.spec.ts: G1.2 BP-RELEASE-ACTIVATION-001 a family label given as an operation id is refused UNKNOWN_OPERATION at manifest admission and nothing is stored, unlike a catalogued operation id\" (and count it in with_row_label).",
+    "Same file, item P1#16/G1.6: \"backend/src/academic-publication/g16-grade-decision-self.row-proof.spec.ts: G1.6 BP-GRADE-APPROVE-001 the preparer of a grade who also holds an approving grant is refused at the decision route with nothing appended, and another approver is admitted\" (and count it in with_row_label).",
+    "In the same commit, docs/evidence/cloud-build-p1-16-report.json not_done line: the '52 rows have no test title' count drops by two (the sibling briefs may lower it further), and G1.2 and G1.6 join the list of titled rows in row order. The ledger test compares the two.",
+    "Add .claude/skills/row-proof/SKILL.md, or drop it from the lead-build-p1-16-rows-*.md briefs (four briefs name it).",
+    "Decide how D1 is fixed: which approved atomic requirement register the validator checks requirement_id against."
+  ],
+  "not_done": [
+    "G0.1, G0.2, G0.3, G0.4, G0.5, G1.1, G1.3, G1.4, G1.5, G1.7: no test title (see rows_without_title).",
+    "G1.2: defect D1 open; per-AC activation and evidence validator not built.",
+    "G1.6: five census findings open.",
+    "Not run under the owner order: the ledger test, the census, other suites, gate sections, lint."
+  ]
+}

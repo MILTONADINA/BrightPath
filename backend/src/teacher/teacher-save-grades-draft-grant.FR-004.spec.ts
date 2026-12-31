@@ -50,6 +50,9 @@ function table(rows: Row[]) {
       .filter((r) => matches(r, args.where ?? {}))
       .slice(0, args.take ?? rows.length);
   return {
+    count: jest.fn((args: { where?: Row }) =>
+      Promise.resolve(pick({ where: args.where }).length),
+    ),
     findMany: jest.fn((args: { where?: Row; take?: number }) =>
       Promise.resolve(pick(args)),
     ),
@@ -90,6 +93,7 @@ function world(grants: Row[] = [], revoked: string[] = []) {
   const assessment = (id: string, tenant: string, org: string | null) => ({
     id,
     tenant_id: tenant,
+    organization_id: org,
     subjects: {
       tenant_id: tenant,
       departments: org ? { tenant_id: tenant, organization_id: org } : null,
@@ -111,6 +115,8 @@ function world(grants: Row[] = [], revoked: string[] = []) {
       assessment('as-N', T, null),
       assessment('as-T', T2, 'org-X'),
     ]),
+    // The gate reads the grades of the assessments it admits.
+    grades: table([]),
   };
   const grades = { saveGrades: jest.fn().mockResolvedValue({ saved: 1 }) };
   const service = new TeacherAssessmentsService(

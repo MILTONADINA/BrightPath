@@ -1,0 +1,185 @@
+diff --git a/scripts/check-migration-rls.mjs b/scripts/check-migration-rls.mjs
+index c6b07b5c..090033ff 100644
+--- a/scripts/check-migration-rls.mjs
++++ b/scripts/check-migration-rls.mjs
+@@ -66,8 +66,8 @@ const BASELINE_FILE = 'scripts/migration-rls-baseline.json';
+ // tenant-less BFF session and its principal; deny-direct policy, anon/authenticated revoked, service_role only; scope
+ // server-derived in backend/src/release-authority/control-plane-pending-elevation.helper.ts; class assigned by the CTO as
+ // for control_plane_audit_facts, client-access denial proven by the G3.4 identity-platform whole-chain proof) -> 123.
+-export const ALLOWLIST_SIZE = 123;
+-export const ALLOWLIST_SHA256 = 'f3352fe072d9960e699560336ee1c82d216229dbd9c26803c7dcd075343e5cd8';
++export const ALLOWLIST_SIZE = 129;
++export const ALLOWLIST_SHA256 = '7e6ee54a2adc2e3bed37e29c8ff2eafd792e44c327d09e202d72de3cf37257a8';
+ const MIN_MIGRATIONS = 150;
+ const MIN_PUBLIC_TABLES = 300;
+ // The baseline may only shrink: lower this when entries are fixed, never raise.
+diff --git a/scripts/migration-review-declarations.json b/scripts/migration-review-declarations.json
+index 1de3c976..95ebd022 100644
+--- a/scripts/migration-review-declarations.json
++++ b/scripts/migration-review-declarations.json
+@@ -2378,7 +2378,7 @@
+       "lines": [
+         "Restore path: additive. Every object in this file is new and nothing that existed before it is altered.",
+         "Reversal is a new migration that removes, in this order, the tables aid_appeal_decisions, aid_appeals, aid_credits, aid_decisions, aid_applications, aid_policies, finance_exports, finance_plan_events, finance_plan_agreements, finance_collection_policies, finance_approval_policy_approvals, finance_approval_policies, ledger_correction_decisions, ledger_corrections, ledger_settlements, then the function finance_adjustments_reject_mutation().",
+-        "Revert first, newest first, the later migrations that depend on these objects (20261206234500_aid_obligation_headroom, 20261129180000_aid_award_sponsorship_revocations, 20261129140000_aid_award_sponsorships, 20261129130000_finance_plan_referrals, 20261127020000_gate73_history_no_truncate_guards, 20261126235000_scoped_access_path_indexes).",
++        "Revert first, newest first, the later migrations that depend on these objects (20261222091000_receipt_reference_case_insensitive, 20261206234500_aid_obligation_headroom, 20261129180000_aid_award_sponsorship_revocations, 20261129140000_aid_award_sponsorships, 20261129130000_finance_plan_referrals, 20261127020000_gate73_history_no_truncate_guards, 20261126235000_scoped_access_path_indexes).",
+         "Rows written to these tables since apply are lost by the removal, so export them first if they must be kept."
+       ]
+     },
+@@ -2494,7 +2494,7 @@
+       "lines": [
+         "Restore path: additive. Every object in this file is new and nothing that existed before it is altered.",
+         "Reversal is a new migration that removes, in this order, the tables quota_reservations, school_name_versions, tenant_trials, tenant_subscription_terms, commercial_offers, tenant_restriction_events, tenant_restrictions, then the functions tenancy_lifecycle_append_only_guard(), commercial_offers_immutable_guard().",
+-        "Revert first the later migrations that mention these objects (20261110124517_36_tenancy_lifecycle_controls, 20261110124528_36_school_create_archive, 20261118160000_op_rls_close_classification, 20261118160001_commercial_offers_tenant_id, 20261129120300_commercial_offers_entitlement_term).",
++        "Revert first the later migrations that mention these objects (20261110124517_36_tenancy_lifecycle_controls, 20261110124528_36_school_create_archive, 20261118160000_op_rls_close_classification, 20261118160001_commercial_offers_tenant_id, 20261129120300_commercial_offers_entitlement_term, 20261223232000_platform_school_offers, 20261223232200_platform_school_offer_repairs).",
+         "Rows written to these tables since apply are lost by the removal, so export them first if they must be kept."
+       ]
+     },
+diff --git a/scripts/migration-rls-control-plane-allowlist.json b/scripts/migration-rls-control-plane-allowlist.json
+index 6cd9da71..6299bd0d 100644
+--- a/scripts/migration-rls-control-plane-allowlist.json
++++ b/scripts/migration-rls-control-plane-allowlist.json
+@@ -320,11 +320,41 @@
+       "class": "PLATFORM_CONTROL_PLANE",
+       "reason": "Platform-level payment provider settings owned by platform administrators."
+     },
++    {
++      "table": "platform_price_approvals",
++      "class": "PLATFORM_CONTROL_PLANE",
++      "reason": "Feature 36 second-operator approval facts of platform prices; no tenant data; append-only; written only through approval."
++    },
++    {
++      "table": "platform_price_drafts",
++      "class": "PLATFORM_CONTROL_PLANE",
++      "reason": "Feature 36 platform price drafts of operators; no tenant data; append-only; written only through the draft function."
++    },
++    {
++      "table": "platform_price_list_versions",
++      "class": "PLATFORM_CONTROL_PLANE",
++      "reason": "Feature 36 platform price list versions; global, no tenant data; append-only; backend service_role read only."
++    },
++    {
++      "table": "platform_pricing_publications",
++      "class": "PLATFORM_CONTROL_PLANE",
++      "reason": "Feature 36 audit fact of each platform price publication; no tenant data; append-only; service_role read only."
++    },
++    {
++      "table": "platform_region_map_versions",
++      "class": "PLATFORM_CONTROL_PLANE",
++      "reason": "Feature 36 platform country-to-region map versions; global, no tenant data; append-only; backend service_role read only."
++    },
+     {
+       "table": "platform_settings",
+       "class": "PLATFORM_CONTROL_PLANE",
+       "reason": "Singleton platform configuration owned by platform administrators."
+     },
++    {
++      "table": "platform_trial_term_versions",
++      "class": "PLATFORM_CONTROL_PLANE",
++      "reason": "Feature 36 platform trial term versions; global, no tenant data; append-only; backend service_role read only."
++    },
+     {
+       "table": "policy_templates",
+       "class": "GLOBAL_REFERENCE",
+diff --git a/supabase/migrations/20261110124439_18_finance_adjustments_ledger.sql b/supabase/migrations/20261110124439_18_finance_adjustments_ledger.sql
+index cb625fae..37168670 100644
+--- a/supabase/migrations/20261110124439_18_finance_adjustments_ledger.sql
++++ b/supabase/migrations/20261110124439_18_finance_adjustments_ledger.sql
+@@ -23,9 +23,10 @@
+ --   ledger_corrections, ledger_settlements, then the function
+ --   finance_adjustments_reject_mutation().
+ --   Revert first, newest first, the later migrations that depend on these objects
+---   (20261206234500_aid_obligation_headroom, 20261129180000_aid_award_sponsorship_revocations,
+---   20261129140000_aid_award_sponsorships, 20261129130000_finance_plan_referrals,
+---   20261127020000_gate73_history_no_truncate_guards, 20261126235000_scoped_access_path_indexes).
++--   (20261222091000_receipt_reference_case_insensitive, 20261206234500_aid_obligation_headroom,
++--   20261129180000_aid_award_sponsorship_revocations, 20261129140000_aid_award_sponsorships,
++--   20261129130000_finance_plan_referrals, 20261127020000_gate73_history_no_truncate_guards,
++--   20261126235000_scoped_access_path_indexes).
+ --   Rows written to these tables since apply are lost by the removal, so export them first if they
+ --   must be kept.
+ -- End of review declarations.
+diff --git a/supabase/migrations/20261110124452_36_tenancy_lifecycle.sql b/supabase/migrations/20261110124452_36_tenancy_lifecycle.sql
+index cb2f5b17..4979ea17 100644
+--- a/supabase/migrations/20261110124452_36_tenancy_lifecycle.sql
++++ b/supabase/migrations/20261110124452_36_tenancy_lifecycle.sql
+@@ -17,7 +17,8 @@
+ --   Revert first the later migrations that mention these objects
+ --   (20261110124517_36_tenancy_lifecycle_controls, 20261110124528_36_school_create_archive,
+ --   20261118160000_op_rls_close_classification, 20261118160001_commercial_offers_tenant_id,
+---   20261129120300_commercial_offers_entitlement_term).
++--   20261129120300_commercial_offers_entitlement_term, 20261223232000_platform_school_offers,
++--   20261223232200_platform_school_offer_repairs).
+ --   Rows written to these tables since apply are lost by the removal, so export them first if they
+ --   must be kept.
+ -- End of review declarations.
+diff --git a/supabase/migrations/20261223231700_platform_pricing.sql b/supabase/migrations/20261223231700_platform_pricing.sql
+index 1cfe9d1d..53915fe3 100644
+--- a/supabase/migrations/20261223231700_platform_pricing.sql
++++ b/supabase/migrations/20261223231700_platform_pricing.sql
+@@ -1,3 +1,7 @@
++--   platform_price_list_versions  PLATFORM_CATALOGUE  owner: platform-pricing
++--   platform_region_map_versions  PLATFORM_CATALOGUE  owner: platform-pricing
++--   platform_trial_term_versions  PLATFORM_CATALOGUE  owner: platform-pricing
++--   platform_pricing_publications  PLATFORM_CATALOGUE  owner: platform-pricing
+ -- Practice-only candidate for G11 / BP-SAAS-CATALOG-001; no release admission.
+ -- platform_price_list_versions, platform_region_map_versions,
+ -- platform_trial_term_versions, platform_pricing_publications: closed class
+@@ -167,23 +171,35 @@ CREATE TRIGGER pricing_publication_audit AFTER INSERT ON public.platform_trial_t
+ -- its audit. A failed audit rolls back the publication. No draft/edit API exists.
+ CREATE FUNCTION public.platform_pricing_publish(kind text, effective timestamptz, payload jsonb, actor text)
+ RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog SET timezone = 'UTC' AS $$
+-DECLARE target text; last_version integer; last_effective timestamptz; result jsonb;
++DECLARE last_version integer; last_effective timestamptz; result jsonb;
+ BEGIN
+-  target := CASE kind WHEN 'price_list' THEN 'platform_price_list_versions'
+-    WHEN 'region_map' THEN 'platform_region_map_versions'
+-    WHEN 'trial_terms' THEN 'platform_trial_term_versions' ELSE NULL END;
+-  IF target IS NULL OR effective IS NULL OR NOT isfinite(effective) OR effective < statement_timestamp()
++  IF kind IS NULL OR kind NOT IN ('price_list','region_map','trial_terms') OR effective IS NULL OR NOT isfinite(effective) OR effective < statement_timestamp()
+     OR actor IS NULL OR length(actor) NOT BETWEEN 1 AND 200 THEN
+     RAISE EXCEPTION 'Invalid pricing publication';
+   END IF;
+   PERFORM pg_advisory_xact_lock(135000, 1);
+-  EXECUTE format('SELECT version, effective_at FROM public.%I ORDER BY version DESC LIMIT 1', target)
+-    INTO last_version, last_effective;
+-  IF effective <= last_effective THEN RAISE EXCEPTION 'Pricing effective dates must increase'; END IF;
+-  EXECUTE format('INSERT INTO public.%I(version,effective_at,published_by,payload,tax)
+-    VALUES ($1,$2,$3,$4,NULL) RETURNING jsonb_build_object(''id'',id,''version'',version,
+-      ''effective_at'',effective_at)', target)
+-    INTO result USING coalesce(last_version, 0) + 1, effective, actor, payload;
++  IF kind = 'price_list' THEN
++    SELECT v.version, v.effective_at INTO last_version, last_effective
++      FROM public.platform_price_list_versions v ORDER BY v.version DESC LIMIT 1;
++    IF effective <= last_effective THEN RAISE EXCEPTION 'Pricing effective dates must increase'; END IF;
++    INSERT INTO public.platform_price_list_versions(version,effective_at,published_by,payload,tax)
++      VALUES (coalesce(last_version, 0) + 1, effective, actor, payload, NULL)
++      RETURNING jsonb_build_object('id',id,'version',version,'effective_at',effective_at) INTO result;
++  ELSIF kind = 'region_map' THEN
++    SELECT v.version, v.effective_at INTO last_version, last_effective
++      FROM public.platform_region_map_versions v ORDER BY v.version DESC LIMIT 1;
++    IF effective <= last_effective THEN RAISE EXCEPTION 'Pricing effective dates must increase'; END IF;
++    INSERT INTO public.platform_region_map_versions(version,effective_at,published_by,payload,tax)
++      VALUES (coalesce(last_version, 0) + 1, effective, actor, payload, NULL)
++      RETURNING jsonb_build_object('id',id,'version',version,'effective_at',effective_at) INTO result;
++  ELSE
++    SELECT v.version, v.effective_at INTO last_version, last_effective
++      FROM public.platform_trial_term_versions v ORDER BY v.version DESC LIMIT 1;
++    IF effective <= last_effective THEN RAISE EXCEPTION 'Pricing effective dates must increase'; END IF;
++    INSERT INTO public.platform_trial_term_versions(version,effective_at,published_by,payload,tax)
++      VALUES (coalesce(last_version, 0) + 1, effective, actor, payload, NULL)
++      RETURNING jsonb_build_object('id',id,'version',version,'effective_at',effective_at) INTO result;
++  END IF;
+   RETURN result;
+ END $$;
+ 
+diff --git a/supabase/migrations/20261223231900_platform_price_list_lifecycle.sql b/supabase/migrations/20261223231900_platform_price_list_lifecycle.sql
+index 26321380..233fc3e7 100644
+--- a/supabase/migrations/20261223231900_platform_price_list_lifecycle.sql
++++ b/supabase/migrations/20261223231900_platform_price_list_lifecycle.sql
+@@ -1,3 +1,5 @@
++--   platform_price_drafts  PLATFORM_CATALOGUE  owner: platform-pricing
++--   platform_price_approvals  PLATFORM_CATALOGUE  owner: platform-pricing
+ -- Feature 36 FR-031..FR-033: two-operator draft and approve for platform pricing.
+ -- platform_price_drafts, platform_price_approvals: closed class
+ -- PLATFORM_CATALOGUE, global server-selected scope, never caller tenant scope.

@@ -8,6 +8,6 @@ test('security workflow clean/fail/restore', (t) => {
   const path = '.github/workflows/security.yml';
   const clean = source(root, path);
   proof(t, 'security-workflow', () => run(root, 'python3', ['-B', 'scripts/test-security-workflow-guards.py']),
-    () => put(root, path, clean.replace('image: returntocorp/semgrep:1.172.0', 'image: disabled/semgrep:1.172.0')),
+    () => put(root, path, clean.replace('image: returntocorp/semgrep:1.190.0', 'image: disabled/semgrep:1.190.0')),
     () => put(root, path, clean), /Semgrep image must stay aligned with the parser-error baseline/);
 });

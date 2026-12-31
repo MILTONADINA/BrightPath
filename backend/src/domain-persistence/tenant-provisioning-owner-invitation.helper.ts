@@ -1,4 +1,3 @@
-import { createHash } from 'node:crypto';
 import type { Prisma } from '@prisma/client';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
@@ -19,6 +18,7 @@ import {
 } from '../identity/identity-invitation-token.helper';
 import type { InvitationPolicyPorts } from '../identity/identity-invitation.ports';
 import { PLATFORM_INVITED_CEILING_REF } from '../identity/platform-administrator-invitation.helper';
+import { bootstrapOwnerHashOfDigest } from '../identity/identity-invitation-owner-record.helper';
 import type { IdentityInvitationIssueDto } from '../identity/dto/identity-invitation.dto';
 
 /**
@@ -41,11 +41,7 @@ export const BOOTSTRAP_OWNER_CEILING_REF = PLATFORM_INVITED_CEILING_REF;
  * by the subject index and a swapped contact under one intent is a conflict.
  */
 export function bootstrapOwnerHash(contactEmail: string): string {
-  return createHash('sha256')
-    .update(
-      `bootstrap-owner-contact:v1:${digestInvitationContact(contactEmail)}`,
-    )
-    .digest('hex');
+  return bootstrapOwnerHashOfDigest(digestInvitationContact(contactEmail));
 }
 
 export interface OwnerInvitationInput {

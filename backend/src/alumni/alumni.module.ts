@@ -4,10 +4,6 @@ import { AlumniJobsCommunityController } from './alumni-jobs-community.controlle
 import { AlumniJobModerationController } from './alumni-job-moderation.controller';
 import { AlumniCommunicationsController } from './alumni-communications.controller';
 import { AlumniCommunityController } from './alumni-community.controller';
-import {
-  ALUMNI_JOBS_COMMUNITY_PORTS,
-  UNCONFIGURED_ALUMNI_JOBS_COMMUNITY_PORTS,
-} from './alumni-jobs-community.ports';
 import { AlumniContributionsController } from './alumni-contributions.controller';
 import { AlumniContributionModelController } from './alumni-contribution-model.controller';
 import { AlumniContributionOfferAliasController } from './alumni-contribution-offer-alias.controller';
@@ -19,11 +15,12 @@ import { AlumniEventSetupController } from './alumni-event-setup.controller';
 import { AlumniEventReservationsController } from './alumni-event-reservations.controller';
 import { AlumniEventOperationsController } from './alumni-event-operations.controller';
 import { AlumniEventModelService } from './alumni-event-model.service';
+import { AlumniEventCapabilityGuard } from './alumni-event-capability.guard';
 import {
-  ALUMNI_EVENT_GRANT_SOURCE,
-  AlumniEventCapabilityGuard,
-  DenyAllAlumniEventGrantSource,
-} from './alumni-event-capability.guard';
+  ALUMNI_DM_GRANT_PROVIDER,
+  ALUMNI_EVENT_GRANT_PROVIDER,
+  ALUMNI_JOBS_GRANT_PROVIDER,
+} from './alumni-grant-source.providers';
 import {
   ALUMNI_EVENT_PORTS,
   UNCONFIGURED_ALUMNI_EVENT_PORTS,
@@ -45,10 +42,6 @@ import {
   ALUMNI_DM_ENABLED_OPERATIONS,
   DEFAULT_ALUMNI_DM_ENABLED_OPERATIONS,
 } from './alumni-dm-operations';
-import {
-  ALUMNI_DM_CAPABILITY_GRANTS,
-  DenyAllAlumniDmCapabilityGrants,
-} from './alumni-dm-capability-grants.port';
 import { AlumniMentorshipController } from './alumni-mentorship.controller';
 import { AlumniSuccessStoriesController } from './alumni-success-stories.controller';
 import { AlumniSuccessStoriesService } from './alumni-success-stories.service';
@@ -91,9 +84,24 @@ import { AlumniStaffConsentController } from './alumni-staff-consent.controller'
 import { AlumniSelfConsentService } from './alumni-self-consent.service';
 import { AlumniStaffConsentService } from './alumni-staff-consent.service';
 import { EncryptionService } from '../common/encryption.service';
+import { ApproverGrantsModule } from '../approver-grants/approver-grants.module';
+import { NamedApproverService } from '../approver-grants/named-approver.service';
+import { AlumniCostApprovalController } from './governed-policies/cost-approval.controller';
+import { AlumniDirectoryDisclosurePolicyController } from './governed-policies/directory-disclosure-policy.controller';
+import { alumniPolicyPorts } from './governed-policies/governed-policy-approver.binding';
+import {
+  ALUMNI_POLICY_AUDIT,
+  canonicalPolicyAudit,
+} from './governed-policies/governed-policy-audit';
+import { PrismaService } from '../prisma/prisma.service';
+import {
+  ALUMNI_DISPATCH_POLICY_PORTS,
+  ALUMNI_POLICY_PORTS,
+  REFUSED_ALUMNI_POLICY_PORTS,
+} from './governed-policies/governed-policy.ports';
 
 @Module({
-  imports: [PrismaModule],
+  imports: [PrismaModule, ApproverGrantsModule],
   controllers: [
     // Static-path controllers MUST register before AlumniController, whose
     // @Get(':id') otherwise shadows /alumni/events, /alumni/contributions/all,
@@ -146,6 +154,9 @@ import { EncryptionService } from '../common/encryption.service';
     AlumniMentorshipMeasuresController,
     // BPB-ALUMNI-PROFILE-CONSENT staff sub-routes of /alumni/:id.
     AlumniStaffConsentController,
+    // J174 / J176 governed policies: static paths before AlumniController's :id.
+    AlumniDirectoryDisclosurePolicyController,
+    AlumniCostApprovalController,
     AlumniController,
   ],
   providers: [
@@ -163,7 +174,7 @@ import { EncryptionService } from '../common/encryption.service';
     AlumniRecordsService,
     AlumniEventsService,
     AlumniCollectionPagesService,
-    // Feature 45: fail-closed defaults (no admitted operation, no grants).
+    // Feature 45: no admitted operation; grants come from the stored source.
     AlumniDirectoryService,
     AlumniWithdrawalBoundaryService,
     AlumniDmScopeService,
@@ -181,31 +192,37 @@ import { EncryptionService } from '../common/encryption.service';
       provide: ALUMNI_DM_ENABLED_OPERATIONS,
       useValue: DEFAULT_ALUMNI_DM_ENABLED_OPERATIONS,
     },
-    {
-      provide: ALUMNI_DM_CAPABILITY_GRANTS,
-      useClass: DenyAllAlumniDmCapabilityGrants,
-    },
+    ALUMNI_DM_GRANT_PROVIDER,
     { provide: ALUMNI_FIELD_GRANTS, useClass: NoGrantsAlumniFieldGrantReader },
     AlumniEventModelService,
     AlumniEventCapabilityGuard,
-    // Deny by default until a grant source exists (OWNER-GRANT-001).
-    {
-      provide: ALUMNI_EVENT_GRANT_SOURCE,
-      useClass: DenyAllAlumniEventGrantSource,
-    },
+    ALUMNI_EVENT_GRANT_PROVIDER,
     // No venue, consent, finance or legal-matrix adapter is wired: refuse.
     { provide: ALUMNI_EVENT_PORTS, useValue: UNCONFIGURED_ALUMNI_EVENT_PORTS },
     // Feature 47 durable dispatch (no route). Registered for a non-HTTP runner;
     // nothing starts it yet, so it is disabled until one is approved.
     AlumniDispatchWorker,
     // Deny-by-default adapters until the owning features bind real sources.
-    {
-      provide: ALUMNI_JOBS_COMMUNITY_PORTS,
-      useValue: UNCONFIGURED_ALUMNI_JOBS_COMMUNITY_PORTS,
-    },
+    ALUMNI_JOBS_GRANT_PROVIDER,
     AlumniSelfConsentService,
     AlumniStaffConsentService,
     EncryptionService,
+    // Feature 47 FR-007: the approver question goes to the school-named grant.
+    {
+      provide: ALUMNI_POLICY_PORTS,
+      inject: [NamedApproverService, PrismaService],
+      useFactory: (named: NamedApproverService, prisma: PrismaService) =>
+        alumniPolicyPorts(named, prisma),
+    },
+    {
+      provide: ALUMNI_POLICY_AUDIT,
+      inject: [PrismaService],
+      useFactory: canonicalPolicyAudit,
+    },
+    {
+      provide: ALUMNI_DISPATCH_POLICY_PORTS,
+      useValue: REFUSED_ALUMNI_POLICY_PORTS,
+    },
   ],
   // The award-publication module injects AlumniEligibilityAwardHook (FR-001).
   exports: [

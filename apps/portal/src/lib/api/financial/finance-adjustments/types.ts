@@ -36,12 +36,12 @@ export interface RecordSettlementInput {
   kind: SettlementKind;
   reference: string;
   student_id: string;
-  payer_ref: string;
+  /** PAYER-TEXT-1: as written on the receipt; it identifies nobody. */
+  payer_text: string;
   captured_on: string;
   amount: string;
   currency: string;
   custody_evidence_ref: string;
-  custody_holder_id: string;
   proposed_obligation_id?: string;
 }
 
@@ -52,7 +52,9 @@ export interface SettlementRecord extends FinanceAdjustmentsReplayable {
   reference_namespace: string;
   reference: string;
   student_id: string;
-  payer_ref: string;
+  /** Null when the payer is recorded as text (exactly one of the two is set). */
+  payer_ref: string | null;
+  payer_text: string | null;
   captured_on: string;
   money: FinanceAdjustmentsMoney;
   proposed_obligation_id: string | null;
@@ -187,7 +189,8 @@ export interface ReportRow {
   settlement_id: string;
   kind: string;
   reference: string;
-  payer_ref: string;
+  payer_ref: string | null;
+  payer_text: string | null;
   captured_on: string;
   money: FinanceAdjustmentsMoney;
 }

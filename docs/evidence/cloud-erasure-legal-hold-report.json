@@ -1,0 +1,163 @@
+{
+  "verdict": "DONE",
+  "verdict_scope": "The erasure guard now refuses at the moment an approved case is executed. The human decision step (POST :id/decide) still approves an ERASURE case for a held person; it is outside the lane and is listed under sweep and not_done. Nothing is admitted, enabled or activated.",
+  "base": "42b87d950b63996f3e555e53801a1246eb385067",
+  "branch": "feature/cloud-erasure-legal-hold-20261222",
+  "spec_map": [
+    {
+      "criterion": "AC1: an erasure of a held person is refused with a stable code and nothing is erased",
+      "clause": "features/feature-83-security-privacy-telemetry.md, FR-013, 'A legal hold wins over erasure'",
+      "test": "backend/src/gdpr/gdpr-erasure-legal-hold.spec.ts 'AC1 ...' (all AC1 cases); backend/src/gdpr/gdpr-erasure-legal-hold.repo-contract.test.ts 'AC1/AC2 (database): a held learner is refused ...' and 'AC1 (database): a hold at a second school ...'",
+      "red": "Expected {..., \"status\": 409} Received: \"ERASURE ADMITTED\"",
+      "green": "spec: 17 of 17 pass; database contract: 5 of 5 pass",
+      "code": "backend/src/gdpr/gdpr-erasure-case.guard.ts:120 (assertNoErasureLegalHold); backend/src/gdpr/gdpr-erasure-case-outcome.helper.ts:71 (call, inside the erasure transaction)"
+    },
+    {
+      "criterion": "AC2: a released or expired hold no longer refuses",
+      "clause": "Same clause: only a hold in force (not released, not expired) refuses",
+      "test": "gdpr-erasure-legal-hold.spec.ts 'AC2 no longer refuses once the hold is released' and '... expired'; repo-contract 'AC1/AC2 (database)'",
+      "red": "Expected {..., \"status\": 409} Received: \"ERASURE ADMITTED\" (each test first requires the refusal while the hold is in force)",
+      "green": "pass",
+      "code": "backend/src/platform/tenant-lifecycle/legal-holds/privacy-register-legal-holds.ts:23 (readSubjectLegalHold, shares the in-force filter with activeHolds)"
+    },
+    {
+      "criterion": "AC3: a hold of another tenant, or of a school outside the person's scope, neither refuses nor is disclosed",
+      "clause": "Same clause: tenant and school scope; a refusal carries no hold ground, authority, subject or id",
+      "test": "gdpr-erasure-legal-hold.spec.ts 'AC3 ignores, and discloses nothing of, holds of another tenant, school or person'; repo-contract 'AC3 (database)'",
+      "red": "Expected {..., \"status\": 409} Received: \"ERASURE ADMITTED\" (each test first requires the in-scope refusal)",
+      "green": "pass",
+      "code": "backend/src/gdpr/gdpr-erasure-case.guard.ts:167-189 (school scope); privacy-register-legal-holds.ts:23 (tenant predicate, select id only)"
+    },
+    {
+      "criterion": "AC4: a failed or unreadable hold read refuses and never approves",
+      "clause": "FR-013, 'A hold read that fails MUST refuse'",
+      "test": "gdpr-erasure-legal-hold.spec.ts 'AC4 refuses, with its own code ...'; repo-contract 'AC4 (database): a register the database will not read ...'",
+      "red": "Expected {..., \"status\": 503} Received: \"ERASURE ADMITTED\"",
+      "green": "pass",
+      "code": "backend/src/gdpr/gdpr-erasure-case.guard.ts:196-201"
+    }
+  ],
+  "design_choices": [
+    {
+      "choice": "School scope is the case's school plus every school where the subject has a learner, staff, role, profile or clinic-visit row (soft-deleted rows included).",
+      "reason": "The cascade filters by tenant only, so it also erases rows at those schools. Checking the case's school alone would erase a person held at another of their schools.",
+      "narrower_alternative": "Check only the case's school. This is the stricter reading of 'a hold of another school neither refuses nor discloses'. To switch: in gdpr-erasure-case.guard.ts pass only approved.organization_id (any school when the case has none), rewrite the scope sentence of the clause, and remove the tests for another school and a tenant-wide role.",
+      "cost": "A school-scoped admin can learn that a hold exists (yes or no only) from a school where the subject has records but the admin has no role."
+    },
+    {
+      "choice": "A subject with a tenant-wide role, or with no school at all, is held by a hold at any school of the tenant.",
+      "reason": "There is no school to narrow to, and the cascade is tenant-wide."
+    },
+    {
+      "choice": "The whole erasure is refused, not only the held work items.",
+      "reason": "POST /gdpr/data-erasure is one transaction with no work items. Partial exception belongs to the plan-based case (US-83.11)."
+    },
+    {
+      "choice": "Literal codes RIGHTS.ERASURE.LEGAL_HOLD (409) and RIGHTS.ERASURE.LEGAL_HOLD_UNREADABLE (503).",
+      "reason": "The error-code registry is outside the lane. A separate 503 keeps a failed read from being reported as a hold."
+    },
+    {
+      "choice": "The hold is read only when the case has no recorded outcome.",
+      "reason": "Replaying a fulfilled case erases nothing, and the FR-015 restriction receipt must stay available."
+    },
+    {
+      "choice": "Subject identifiers matched: user id, learner, staff and guardian record ids, and the case's subject_ref.",
+      "reason": "privacy_legal_holds.subject_ref is untyped."
+    }
+  ],
+  "hold_stores": {
+    "read": ["privacy_legal_holds"],
+    "not_read": [
+      "conduct_legal_holds (backend/prisma/schema.prisma:16247, per item_id)",
+      "counseling_safeguarding_holds (schema.prisma:2509, per case_id)",
+      "comm_evidence_holds (schema.prisma:1888, per message_id)",
+      "evidence_holds (schema.prisma:19723, per target_type and target_id)",
+      "security_incidents.legal_hold (schema.prisma:8744)",
+      "file_objects.legal_hold (schema.prisma:19584)",
+      "lms_discussion_holds (schema.prisma:25408, per contribution_id)"
+    ],
+    "effect": "A person who is held only in one of these stores is NOT refused. The cascade does not delete those hold rows, but it anonymizes the learner and identity they concern.",
+    "pr_927_follow_ups": "1: DELETION_LEGAL_HOLDS stays unbound (platform-tenant-lifecycle.module.ts:59); the register still has no production writer and other hold stores are unread. 2: the same read-then-write window exists here (see not_done). 3, 4, 5: deletion-plan execution and test style, not touched."
+  },
+  "sweep": [
+    {
+      "path": "backend/src/privacy-rights/rights-case-decision.service.ts:88 decide(), route rights-cases.controller.ts:88 POST :id/decide",
+      "finding": "GAP. This is where an ERASURE case is approved. Holds come only from the caller's dto.holds (rights-case-transition-helper.ts:50-58, privacy-rights-decision.dto.ts:116); the register is never read.",
+      "exact_change": "Inside decide()'s transaction, for case_type ERASURE and a non-DENIED outcome, resolve the subject's refs and schools and call the same check (assertNoErasureLegalHold), or merge register holds into the plan's held work items."
+    },
+    {
+      "path": "backend/src/privacy-rights/rights-case-fulfilment.service.ts:34 recordAttempt and :90 close, routes rights-case-fulfilment.controller.ts:40 and :67",
+      "finding": "Work items can be marked done and the case closed without reading the register. These record outcomes and delete nothing."
+    },
+    {
+      "path": "backend/src/locale-policy/locale-policy-erasure-plan.helper.ts:75 approvePlanEffect, route locale-policy-rights.controller.ts:105",
+      "finding": "GAP. The plan is approved without reading holds."
+    },
+    {
+      "path": "backend/src/locale-policy/locale-policy-erasure.helper.ts:111 activeHold, used by executeItem at :139, route locale-policy-rights.controller.ts:127",
+      "finding": "PARTIAL GAP. Checks the tenant, the case's one school and one subject_ref only, so it misses a hold keyed on a profile or staff id, or placed at another school. The executor (locale-policy-erasure-executor.service.ts) returns 'adapter_not_configured', so nothing is destroyed today."
+    },
+    {
+      "path": "backend/src/gdpr/gdpr-erasure.service.ts:31 requestDataErasure, route gdpr.controller.ts:115",
+      "finding": "Covered by this change."
+    },
+    {
+      "path": "backend/src/gdpr/gdpr-me.controller.ts:69 POST data-erasure (self)",
+      "finding": "Only opens a case. No gap; refusing at intake would disclose the hold."
+    },
+    {
+      "path": "supabase/functions/gdpr-delete-data/index.ts",
+      "finding": "Retired, no effects."
+    },
+    {
+      "path": "backend/src/settings/settings-data-privacy.service.ts requestDataDeletion",
+      "finding": "Records a pending request only; deletes nothing."
+    },
+    {
+      "path": "backend/src/platform/platform-tenant-decommission.helper.ts:33",
+      "finding": "Changes tenant status only; not a purge."
+    },
+    {
+      "path": "Tenant deletion plan",
+      "finding": "Bound to UnknownLegalHolds (holds everything); execution not admitted."
+    },
+    {
+      "path": "backend/src/queues/provisioning-cleanup.service.ts:93, :132, :162 and auth rollback helpers",
+      "finding": "Delete records of failed provisioning only; not a rights erasure."
+    }
+  ],
+  "changed_assertions": [
+    "No assertion changed. Fixture only: backend/src/gdpr/gdpr-erasure.service.spec.ts, the mock answers 'nobody held' (new hoisted helper withNobodyHeld; lines above it are unchanged because scripts/tenancy-identity-lifecycle-allowlist.json cites test names by line).",
+    "No assertion changed. Fixture only: backend/src/gdpr/gdpr.service.spec.ts, the same empty hold and identity reads added to the mock."
+  ],
+  "commits": [
+    "6a46e4c058a1f843826b05a14989b3481637a2ee spec(feature-83): a legal hold wins over erasure",
+    "8a97b233402f0aab9f852131ee4ecef2422d03d2 test(gdpr): an erasure of a held person must be refused (failing)",
+    "87180e61f262105d3a7ddadf4e86b3f395722adf fix(gdpr): refuse the erasure of a person under a legal hold",
+    "72be96ff2 docs(evidence): report for the erasure legal-hold brief",
+    "d2bae7ec9 test(gdpr): type the legal-hold fixture instead of casting it (removes a type cast the rules forbid from the new spec)",
+    "plus the commit that updates this report"
+  ],
+  "checks": [
+    "jest src/gdpr src/platform/tenant-lifecycle/legal-holds src/common/errors: 32 suites, 320 of 320 tests pass",
+    "jest -c jest.repo-contract.config.js src/gdpr src/platform/tenant-lifecycle/legal-holds --maxWorkers=2: 31 of 31, three runs in a row (PGlite with all migrations replayed, not PostgreSQL)",
+    "tsc --noEmit --incremental false: exit 0",
+    "eslint and prettier --check on the changed backend files: clean",
+    "Pass: tenancy invariants, unbounded queries, capped-result completeness, unbounded materialization, spec traceability, guard preservation, skip ratchet, wire contract, masterpiece lifecycle tests (34 of 34)",
+    "Mutations on the in-memory spec, each reverted: guard call removed, 17 of 17 fail; school predicate removed, 1 fail; scope narrowed to the case school, 4 fail; learner ids unmatched, 1 fail; failed read answering clear, 1 fail",
+    "Note on the AC4 database test: PGlite's socket server can return stray replies after a failed statement, which made the test flake; it now reads until two consecutive answers agree before asserting"
+  ],
+  "owner_must_add": [
+    "Register both codes: backend/src/common/errors/error-codes.ts (enum members near the RIGHTS_* block at line 1029 and ERROR_STATUS_MAP rows near line 2357: RIGHTS_ERASURE_LEGAL_HOLD 409, RIGHTS_ERASURE_LEGAL_HOLD_UNREADABLE 503) and the error-contract registry rows; then throw DomainException at gdpr-erasure-case.guard.ts:191-200. Until then the responses carry the code but the registry treats it as unregistered.",
+    "A production writer for privacy_legal_holds. No route or service creates a hold, so this check protects only rows entered directly in the database.",
+    "Decide the school scope (see design_choices 1).",
+    "A PLATFORM_INVARIANTS_SPEC clause for 'a legal hold wins over erasure' (outside the lane)."
+  ],
+  "not_done": [
+    "The approval step rights-case-decision.service.ts:88 does not read the register (outside the lane).",
+    "Locale-policy (feature 24) erasure plan approval and execution gaps listed in sweep (outside the lane).",
+    "Holds in other modules' stores are not read.",
+    "A hold inserted after the read and before commit does not stop that erasure. A future writer should serialize with it, or the transaction can take LOCK TABLE privacy_legal_holds IN SHARE MODE; neither is tested here.",
+    "Not run: Semgrep ratchet (semgrep not installed), Docker or canonical backend verification (forbidden by the rules), real PostgreSQL, the full backend test suite, the full scripts/ci-local-gates.sh."
+  ]
+}

@@ -3,10 +3,16 @@ import type {
   LocalePolicyJurisdictionDto,
   LocalePolicyVariantDto,
 } from './dto/locale-policy.dto';
+import { withheldProfileIds } from '../locale-policy/locale-policy-jurisdiction-lifecycle.helper';
+import { withheldVariantIds } from '../locale-policy/locale-policy-variant-lifecycle.helper';
+import { isWithheldVariant } from '../locale-policy/provisional-schema-variants';
 
 type Db = Pick<
   Prisma.TransactionClient,
-  'jurisdiction_profiles' | 'institution_schema_variants'
+  | 'jurisdiction_profiles'
+  | 'jurisdiction_profile_publications'
+  | 'institution_schema_variants'
+  | 'institution_schema_variant_publications'
 >;
 
 /**
@@ -24,11 +30,18 @@ export interface JurisdictionProfile {
 }
 
 export async function resolveJurisdiction(
-  db: Pick<Db, 'jurisdiction_profiles'>,
+  db: Pick<Db, 'jurisdiction_profiles' | 'jurisdiction_profile_publications'>,
   tenantId: string,
 ): Promise<JurisdictionProfile | null> {
+  // LC-004: a profile published ahead of its date, or already superseded, is not
+  // in force. A tenant with no publication record is read as before.
+  const withheld = await withheldProfileIds(db, tenantId, new Date());
   const row = await db.jurisdiction_profiles.findFirst({
-    where: { tenant_id: tenantId, approved_by_decision: { not: null } },
+    where: {
+      tenant_id: tenantId,
+      approved_by_decision: { not: null },
+      ...(withheld.length ? { id: { notIn: withheld } } : {}),
+    },
     orderBy: { created_at: 'desc' },
     select: {
       country_code: true,
@@ -65,15 +78,27 @@ export const VARIANT_VIEW_LIMIT = 100;
  * type is not listed at all.
  */
 export async function variantsForInstitution(
-  db: Pick<Db, 'institution_schema_variants'>,
+  db: Pick<
+    Db,
+    'institution_schema_variants' | 'institution_schema_variant_publications'
+  >,
   institutionType: string,
 ): Promise<{ variants: LocalePolicyVariantDto[]; truncated: boolean }> {
+  // LC-004: superseded and not-yet-effective publications are not offered.
+  const withheld = await withheldVariantIds(db, new Date());
   const rows = await db.institution_schema_variants.findMany({
-    where: { institution_types: { has: institutionType } },
+    where: {
+      institution_types: { has: institutionType },
+      ...(withheld.length ? { id: { notIn: withheld } } : {}),
+    },
     orderBy: { id: 'asc' },
     take: VARIANT_VIEW_LIMIT + 1,
   });
-  const variants = rows.slice(0, VARIANT_VIEW_LIMIT).map((r) => ({
+  // VR-1: a withheld provisional variant is not offered.
+  const shown = rows
+    .slice(0, VARIANT_VIEW_LIMIT)
+    .filter((r) => !isWithheldVariant(r));
+  const variants = shown.map((r) => ({
     id: r.id,
     kind: r.kind,
     code: r.code,

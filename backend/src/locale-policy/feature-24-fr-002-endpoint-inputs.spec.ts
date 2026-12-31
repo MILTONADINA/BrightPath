@@ -13,6 +13,7 @@ import {
   type PageView,
 } from '../common/testing/feature-list-proof.spec-helper';
 import { PrismaService } from '../prisma/prisma.service';
+import { prismaStub } from '../grades/prisma-stub.spec-helper';
 import { LocalePolicyModule } from './locale-policy.module';
 import { variantsForInstitution } from '../settings/locale-policy.helper';
 import { listStructures } from './locale-policy-level-structure.helper';
@@ -154,7 +155,12 @@ async function variantView(total: number) {
     })),
   );
   const view = await variantsForInstitution(
-    { institution_schema_variants: { findMany } } as never,
+    await prismaStub({
+      institution_schema_variants: { findMany },
+      institution_schema_variant_publications: {
+        findMany: jest.fn().mockResolvedValue([]),
+      },
+    }),
     'primary',
   );
   return { view, findMany };

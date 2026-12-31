@@ -24,6 +24,7 @@ import { GradesReadsService } from './grades-reads.service';
 import { GradesService } from './grades.service';
 import type { StudentGradesPageQuery } from './grades-student-pagination.helper';
 import type { GradeReadCaller } from './grades-read-authorization.helper';
+import { staffedAt } from '../teacher/teaching-assignee.spec-helper';
 
 const T = 'tenant-1';
 const SCHOOL_A = 'school-a';
@@ -162,6 +163,7 @@ const db = {
     ),
   },
 };
+staffedAt(db, SCHOOL_A, SCHOOL_B, 'school-x');
 
 describe('C11 AZ-034: GET /grades/student/:studentId/detailed', () => {
   let app: INestApplication;

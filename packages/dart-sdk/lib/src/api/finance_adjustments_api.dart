@@ -544,6 +544,7 @@ class FinanceAdjustmentsApi {
   /// * [after] - Keyset cursor (last settlement id of the previous page)
   /// * [limit]
   /// * [payerRef]
+  /// * [payerText] - Exact payer text of the settlement, case-sensitive
   /// * [studentId]
   /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
   /// * [headers] - Can be used to add additional headers to the request
@@ -561,6 +562,7 @@ class FinanceAdjustmentsApi {
     String? after,
     num? limit = 25,
     String? payerRef,
+    String? payerText,
     String? studentId,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -604,6 +606,9 @@ class FinanceAdjustmentsApi {
       if (payerRef != null)
         r'payer_ref': encodeQueryParameter(
             _serializers, payerRef, const FullType(String)),
+      if (payerText != null)
+        r'payer_text': encodeQueryParameter(
+            _serializers, payerText, const FullType(String)),
       if (studentId != null)
         r'student_id': encodeQueryParameter(
             _serializers, studentId, const FullType(String)),

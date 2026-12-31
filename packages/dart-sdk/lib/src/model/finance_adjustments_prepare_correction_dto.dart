@@ -22,6 +22,7 @@ part 'finance_adjustments_prepare_correction_dto.g.dart';
 /// * [reason]
 /// * [evidenceRef] - Opaque evidence reference
 /// * [destinationRef] - Required for refunds: verified destination reference
+/// * [payerText] - Payer as written; omitted, the source settlement's payer
 @BuiltValue()
 abstract class FinanceAdjustmentsPrepareCorrectionDto
     implements
@@ -63,6 +64,10 @@ abstract class FinanceAdjustmentsPrepareCorrectionDto
   /// Required for refunds: verified destination reference
   @BuiltValueField(wireName: r'destination_ref')
   String? get destinationRef;
+
+  /// Payer as written; omitted, the source settlement's payer
+  @BuiltValueField(wireName: r'payer_text')
+  String? get payerText;
 
   FinanceAdjustmentsPrepareCorrectionDto._();
 
@@ -147,6 +152,13 @@ class _$FinanceAdjustmentsPrepareCorrectionDtoSerializer
       yield r'destination_ref';
       yield serializers.serialize(
         object.destinationRef,
+        specifiedType: const FullType(String),
+      );
+    }
+    if (object.payerText != null) {
+      yield r'payer_text';
+      yield serializers.serialize(
+        object.payerText,
         specifiedType: const FullType(String),
       );
     }
@@ -246,6 +258,13 @@ class _$FinanceAdjustmentsPrepareCorrectionDtoSerializer
             specifiedType: const FullType(String),
           ) as String;
           result.destinationRef = valueDes;
+          break;
+        case r'payer_text':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
+          result.payerText = valueDes;
           break;
         default:
           unhandled.add(key);

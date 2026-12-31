@@ -10,7 +10,9 @@ import { GDPR_PROFILE_EXPORT_SELECT } from './gdpr-export-selects';
 import type { GdprActorContext } from './gdpr-subject-organization.guard';
 import { resolveGdprExportSubject } from './gdpr-export-subject.helper';
 import { exportErasedSubjectReceipt } from './gdpr-erased-subject-authority.helper';
+import { readExportableAttendance } from './gdpr-export-attendance.helper';
 import { readExportableGrades } from './gdpr-export-grades.helper';
+import { exportedNotifications } from './gdpr-export-notifications.helper';
 import * as restriction from './gdpr-export-restriction.helper';
 
 @Injectable()
@@ -81,13 +83,10 @@ export class GdprDataService {
         materializationBudget,
         !actor,
       ),
-      readCompleteGdprRows(
-        (page) =>
-          this.prisma.attendance_entries.findMany({
-            // prisma-scan-allow-unbounded: INV-TRUTH-004 helper supplies take + id cursor.
-            where: { student_id: { in: studentIds }, tenant_id: tenantId },
-            ...page,
-          }),
+      readExportableAttendance(
+        this.prisma,
+        tenantId,
+        studentIds,
         materializationBudget,
       ),
       // Real child medical PII lives in student_medical_records (encrypted at
@@ -166,14 +165,11 @@ export class GdprDataService {
       grades: exportableGrades.grades,
       attendance,
       medicalRecords,
-      notifications: notifications.map((n) => ({
-        id: n.id,
-        subject: n.subject,
-        body: n.body,
-        channel: n.channel,
-        status: n.status,
-        created_at: n.created_at,
-      })),
+      notifications: await exportedNotifications(
+        this.prisma,
+        tenantId,
+        notifications,
+      ),
       consents: consents.map((c) => ({ id: c.id, settings: c.settings })),
       parentalConsents,
       restricted,

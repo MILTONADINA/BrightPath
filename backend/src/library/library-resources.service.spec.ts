@@ -145,7 +145,11 @@ describe('LibraryResourcesService', () => {
 
   beforeEach(async () => {
     prisma = {
-      profiles: { findUnique: jest.fn() },
+      // A grant that names a user finds that user in the tenant (INV-TENANCY-100).
+      profiles: {
+        findUnique: jest.fn(),
+        findFirst: jest.fn().mockResolvedValue({ id: 'target-user' }),
+      },
       user_roles: { findMany: jest.fn() },
       shared_resources: {
         findFirst: jest.fn(),

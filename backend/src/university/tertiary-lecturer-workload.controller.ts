@@ -17,6 +17,7 @@ import {
 } from '@nestjs/swagger';
 import type { RoleScopedRequest } from '../auth/roles.guard';
 import { SupabaseGuard } from '../auth/supabase.guard';
+import { AdmitsSchoolGrant } from '../auth/role-grants/school-grant-door.helper';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import {
@@ -109,6 +110,7 @@ export class TertiaryLecturerWorkloadController {
     return this.ending.end(universityAuthorizationContext(req), dto);
   }
 
+  @AdmitsSchoolGrant('TERTIARY_WORKLOAD_VIEW')
   @Get()
   @ApiOperation({
     summary:

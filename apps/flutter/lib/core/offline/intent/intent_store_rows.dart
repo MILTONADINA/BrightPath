@@ -49,13 +49,15 @@ final class LockedIntent {
   final String operationId;
   final int sequence;
   final String reason;
+  final String recordId;
+  final IntentState state;
 
-  const LockedIntent(
-    this.intentId,
-    this.operationId,
-    this.sequence,
-    this.reason,
-  );
+  LockedIntent(OfflineIntent row, this.reason)
+      : intentId = row.intentId,
+        operationId = row.operationId,
+        sequence = row.sequence,
+        recordId = row.recordId,
+        state = IntentState.fromName(row.state);
 }
 
 OfflineIntentsCompanion intentInsertRow(
@@ -94,19 +96,14 @@ Future<Object> openIntentRow(
 ) async {
   final operation = IntentOperationId.fromWireId(row.operationId);
   if (operation == null) {
-    return LockedIntent(
-      row.intentId,
-      row.operationId,
-      row.sequence,
-      'operation',
-    );
+    return LockedIntent(row, 'operation');
   }
   final Map<String, Object?> payload;
   try {
     final opened = await sealer.open(partition, row.sealedRequest);
     payload = Map<String, Object?>.from(jsonDecode(opened) as Map);
   } on Object {
-    return LockedIntent(row.intentId, row.operationId, row.sequence, 'seal');
+    return LockedIntent(row, 'seal');
   }
   return intentFromRow(row, partition, operation, payload);
 }
@@ -143,6 +140,6 @@ Object intentFromRow(
     );
   } on Object {
     // Corrupt identity columns: lock, never resend or drop (FR-023).
-    return LockedIntent(row.intentId, row.operationId, row.sequence, 'corrupt');
+    return LockedIntent(row, 'corrupt');
   }
 }

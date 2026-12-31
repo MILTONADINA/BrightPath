@@ -3,6 +3,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { ListBankTransfersQueryDto } from './dto/bank-transfer.dto';
 import type { ActorOrganizationScope } from '../common/organization-scope.helper';
 import { paymentOrganizationWhere } from '../finance/finance-organization-scope.helper';
+import { callerCursorArgs } from '../common/keyset-pagination.helper';
 
 export type ReviewableBankTransfer = {
   id: string;
@@ -102,7 +103,7 @@ export async function listBankTransferReviews(
     },
     orderBy: [{ created_at: 'desc' }, { id: 'desc' }],
     take: limit + 1,
-    ...(query.cursor ? { cursor: { id: query.cursor }, skip: 1 } : {}),
+    ...callerCursorArgs(query.cursor),
     select: {
       id: true,
       amount: true,

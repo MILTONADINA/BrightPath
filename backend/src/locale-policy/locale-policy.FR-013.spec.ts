@@ -12,6 +12,7 @@ import {
   TENANT,
   VARIANT,
   withSchoolAndVariant,
+  pinToday,
 } from './locale-policy-fixtures.spec-helper';
 import { LocalePolicyRefusalException } from './locale-policy-request';
 import { LocalePolicySubjectService } from './locale-policy-subject.service';
@@ -37,6 +38,8 @@ const refusalOf = async (promise: Promise<unknown>) => {
   expect(error).toBeInstanceOf(LocalePolicyRefusalException);
   return (error as LocalePolicyRefusalException).refusal;
 };
+
+pinToday();
 
 describe('FR-013 school-scoped, versioned subject definitions', () => {
   it('[BP-ACADEMIC-SUBJECT-001 FR-013] normalises code case and surrounding whitespace before the uniqueness check', () => {

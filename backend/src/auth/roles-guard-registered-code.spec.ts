@@ -9,6 +9,10 @@
  * part that fails when the guard changes its public OPERATION.NOT_PERMITTED code.
  * Legacy FORBIDDEN refusals now bind to the same registered entry.
  */
+import {
+  liveOperatorGrantReads,
+  tenantlessProfileReads,
+} from './live-operator.spec-helper';
 import { ForbiddenException, HttpException } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import { ExecutionContextHost } from '@nestjs/core/helpers/execution-context-host';
@@ -31,6 +35,8 @@ interface Row {
   readonly allowed: boolean;
   /** Exact message the refusal carries (unchanged policy). */
   readonly message?: string;
+  /** The tenant-less principal also holds a live operator grant. */
+  readonly liveOperator?: boolean;
 }
 
 const insufficient = (required: readonly AppRole[]): string =>
@@ -90,6 +96,7 @@ const TABLE: readonly Row[] = [
   },
   {
     name: 'global platform_admin, tenant-less',
+    liveOperator: true,
     tenant: null,
     assigned: ['platform_admin'],
     required: [A.PLATFORM_ADMIN],
@@ -133,7 +140,8 @@ const TABLE: readonly Row[] = [
     assigned: ['platform_admin'],
     required: [A.ADMIN],
     allowed: false,
-    message: insufficient([A.ADMIN]),
+    // INV-AUTHZ-350: the label is dropped, so no role remains.
+    message: NO_ROLES,
   },
   {
     name: 'tenant-less teacher on a platform route',
@@ -162,6 +170,13 @@ async function guardFor(row: Row): Promise<RolesGuard> {
       organization_id: null,
     })),
   });
+  // INV-AUTHZ-350: the row counts only for a live operator.
+  if (row.liveOperator) {
+    Object.assign(reads, liveOperatorGrantReads('user-1'));
+    Object.assign(reads.profiles, {
+      findMany: tenantlessProfileReads().findMany,
+    });
+  }
   const module = await Test.createTestingModule({
     providers: [
       RolesGuard,

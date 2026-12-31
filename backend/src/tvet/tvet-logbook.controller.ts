@@ -139,9 +139,9 @@ export class TvetLogbookController {
   getPendingLogbooksCount(@Req() req: Request) {
     const authorized = (req as Request & { authorizedRoles?: string[] })
       .authorizedRoles;
-    const instructorOnly =
-      authorized?.includes(UserRole.INSTRUCTOR) &&
-      !authorized.some((role) => role !== UserRole.INSTRUCTOR);
+    const instructorOnly = !authorized?.some(
+      (role) => role !== UserRole.INSTRUCTOR,
+    );
     return this.industry.getPendingLogbooksCount(
       requireTenantId(req.user?.tenant_id),
       instructorOnly ? requireActorId(req.user?.sub) : undefined,

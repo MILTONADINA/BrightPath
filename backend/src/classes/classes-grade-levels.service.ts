@@ -5,6 +5,7 @@ import {
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { Prisma } from '@prisma/client';
+import { refuseDerivedRow } from '../common/academic-derived-row.helper';
 import {
   assertOrganizationInTenant,
   resolveActorCapabilityOrganizationId,
@@ -56,12 +57,25 @@ export class ClassesGradeLevelsService {
   async createGradeLevel(
     userId: string,
     data: Prisma.grade_levelsUncheckedCreateInput,
+    grantedSchool?: string,
   ) {
     const user = await this.prisma.profiles.findUnique({
       where: { id: userId },
       select: { tenant_id: true },
     });
     if (!user?.tenant_id) throw new ForbiddenException('Tenant not found');
+
+    // FR-097: a grant admission already proved this active leaf school of the
+    // tenant; the holder has no role rows to resolve a scope from.
+    if (grantedSchool) {
+      return this.prisma.grade_levels.create({
+        data: {
+          ...data,
+          organization_id: grantedSchool,
+          tenant_id: user.tenant_id,
+        },
+      });
+    }
 
     const organizationId =
       data.organization_id ??
@@ -123,6 +137,7 @@ export class ClassesGradeLevelsService {
       CLASSES_WRITE_ROLES,
       'the grade-level school',
     );
+    refuseDerivedRow(existing.source_record);
     // A level anchors classes, enrolments, fee structures, and exam timetable
     // entries. Archiving is atomic and preserves every current/future child FK.
     return this.prisma.grade_levels.updateMany({

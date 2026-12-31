@@ -4,6 +4,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { AttendanceRecordsService } from './attendance-records.service';
 import { AttendanceBulkService } from './attendance-bulk.service';
 import { captureGrantStore } from './attendance-capture-grant.spec-helper';
+import { staffedAt } from '../teacher/teaching-assignee.spec-helper';
 
 /**
  * Convergence repro (module attendance, cycles 1-2) for the direct-entry
@@ -23,71 +24,78 @@ interface Store {
 function directEntryPrisma(store: Store, revokeBeforeTx: boolean) {
   const entries: Array<Record<string, unknown>> = [];
   const enrolled = new Set(['stu-1']);
-  const prisma: Record<string, unknown> = {
-    // FR-002: the teacher holds the capture grant in the class's school.
-    ...captureGrantStore([{ organizationId: 'org-1' }]),
-    attendance_records: {
-      findMany: jest.fn(async (args: { where: { id?: { in: string[] } } }) => {
-        const all = [
-          {
-            id: 'rec-1',
-            class_id: 'class-1',
-            organization_id: 'org-1',
-            date: new Date('2026-03-10T00:00:00Z'),
-            status: 'draft',
-            updated_at: new Date('2026-03-10T00:00:00Z'),
+  const prisma: Record<string, unknown> = staffedAt(
+    {
+      // FR-002: the teacher holds the capture grant in the class's school.
+      ...captureGrantStore([{ organizationId: 'org-1' }]),
+      attendance_records: {
+        findMany: jest.fn(
+          async (args: { where: { id?: { in: string[] } } }) => {
+            const all = [
+              {
+                id: 'rec-1',
+                class_id: 'class-1',
+                organization_id: 'org-1',
+                date: new Date('2026-03-10T00:00:00Z'),
+                status: 'draft',
+                updated_at: new Date('2026-03-10T00:00:00Z'),
+              },
+            ];
+            return args.where.id
+              ? all.filter((r) => args.where.id?.in.includes(r.id))
+              : all;
           },
-        ];
-        return args.where.id
-          ? all.filter((r) => args.where.id?.in.includes(r.id))
-          : all;
+        ),
+        updateMany: jest.fn().mockResolvedValue({ count: 1 }),
+      },
+      classes: {
+        findFirst: jest.fn().mockResolvedValue({
+          class_teacher_id: null,
+          organization_id: 'org-1',
+        }),
+      },
+      user_roles: {
+        findMany: jest
+          .fn()
+          .mockResolvedValue([{ role: 'teacher', organization_id: 'org-1' }]),
+      },
+      staff: { findFirst: jest.fn().mockResolvedValue(null) },
+      students: {
+        findMany: jest.fn(async (args: { where: { id: { in: string[] } } }) =>
+          args.where.id.in.map((id) => ({ id })),
+        ),
+      },
+      class_sections: { findMany: jest.fn().mockResolvedValue([]) },
+      // Real predicate: a teacher's subject assignment in this class.
+      class_subjects: {
+        findFirst: jest.fn(async () =>
+          store.assigned ? { id: 'cs-1' } : null,
+        ),
+      },
+      student_enrollments: {
+        findMany: jest.fn(
+          async (args: { where: { student_id: { in: string[] } } }) =>
+            args.where.student_id.in
+              .filter((id) => enrolled.has(id))
+              .map((student_id) => ({ student_id })),
+        ),
+      },
+      attendance_entries: {
+        // Existing-row lookup of the bulk write path: no prior entries.
+        findMany: jest.fn().mockResolvedValue([]),
+        upsert: jest.fn(async (args: { create: Record<string, unknown> }) => {
+          entries.push(args.create);
+          return { id: 'e-1', ...args.create };
+        }),
+      },
+      $transaction: jest.fn(async (fn: (tx: unknown) => Promise<unknown>) => {
+        // A concurrent unassignment commits between the check and this write.
+        if (revokeBeforeTx) store.assigned = false;
+        return fn(prisma);
       }),
-      updateMany: jest.fn().mockResolvedValue({ count: 1 }),
     },
-    classes: {
-      findFirst: jest.fn().mockResolvedValue({
-        class_teacher_id: null,
-        organization_id: 'org-1',
-      }),
-    },
-    user_roles: {
-      findMany: jest
-        .fn()
-        .mockResolvedValue([{ role: 'teacher', organization_id: 'org-1' }]),
-    },
-    staff: { findFirst: jest.fn().mockResolvedValue(null) },
-    students: {
-      findMany: jest.fn(async (args: { where: { id: { in: string[] } } }) =>
-        args.where.id.in.map((id) => ({ id })),
-      ),
-    },
-    class_sections: { findMany: jest.fn().mockResolvedValue([]) },
-    // Real predicate: a teacher's subject assignment in this class.
-    class_subjects: {
-      findFirst: jest.fn(async () => (store.assigned ? { id: 'cs-1' } : null)),
-    },
-    student_enrollments: {
-      findMany: jest.fn(
-        async (args: { where: { student_id: { in: string[] } } }) =>
-          args.where.student_id.in
-            .filter((id) => enrolled.has(id))
-            .map((student_id) => ({ student_id })),
-      ),
-    },
-    attendance_entries: {
-      // Existing-row lookup of the bulk write path: no prior entries.
-      findMany: jest.fn().mockResolvedValue([]),
-      upsert: jest.fn(async (args: { create: Record<string, unknown> }) => {
-        entries.push(args.create);
-        return { id: 'e-1', ...args.create };
-      }),
-    },
-    $transaction: jest.fn(async (fn: (tx: unknown) => Promise<unknown>) => {
-      // A concurrent unassignment commits between the check and this write.
-      if (revokeBeforeTx) store.assigned = false;
-      return fn(prisma);
-    }),
-  };
+    'org-1',
+  );
   return { prisma, entries };
 }
 

@@ -1,9 +1,15 @@
 import { randomUUID } from 'node:crypto';
+import type { ExecutionContext } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import type { PrismaService } from '../../prisma/prisma.service';
 import { DomainException } from '../../common/errors/domain.exception';
 import { readConfirmedProviderEmail } from '../confirmed-provider-email.helper';
 import { acceptIdentityInvitation } from '../../identity/identity-invitation-accept.helper';
+import { assertRouteRequirementAdmitted } from '../../identity/identity-route-admission.helper';
+import {
+  EMPTY_RELEASE_ADMISSION,
+  type ReleaseAdmissionSet,
+} from '../../release-authority/staging-boot-policy.loader';
 import { recordInvitationRefusal } from '../../identity/identity-invitation-refusal.helper';
 import type { InvitationPolicyPorts } from '../../identity/identity-invitation.ports';
 import {
@@ -30,6 +36,25 @@ export interface FirstSchoolSetupDeps {
   ports: InvitationPolicyPorts;
   now?: () => number;
   floorMs?: number;
+}
+
+/**
+ * BM-193: setup/complete accepts an invitation too, so its invitation branch
+ * answers the same requirement as invitations/accept, before any read or
+ * write. No admission set means refused.
+ */
+export function invitationSetupAdmission(
+  release: Pick<
+    ReleaseAdmissionSet,
+    'admitted' | 'cellOverrides'
+  > = EMPTY_RELEASE_ADMISSION,
+): (context?: ExecutionContext) => void {
+  return (context) =>
+    assertRouteRequirementAdmitted(
+      'BP-INVITATION-ACCEPT-001',
+      release,
+      context,
+    );
 }
 
 /**

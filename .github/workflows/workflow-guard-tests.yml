@@ -54,6 +54,22 @@ on:
       - 'apps/portal/vercel.json'
       - 'backend/vercel.json'
       - 'package.json'
+      - 'scripts/check-provider-key-custody.mjs'
+      - 'scripts/check-public-secret-prefix.mjs'
+      - 'backend/src/common/provider-key-census.helper.ts'
+      - 'docs/security/PROVIDER_KEY_CUSTODY_INVENTORY.md'
+      - 'supabase/functions/**'
+      - 'supabase/config.toml'
+      - 'deploy/selfhost/**'
+      - '.github/**'
+      - '.env.example'
+      - '.env.payment.example'
+      - '.env.vercel.example'
+      - 'apps/portal/.env.example'
+      - 'load-tests/.env.example'
+      - '**/*.sh'
+      - '**/*compose*.y*ml'
+      - 'monitoring/**'
   pull_request:
     paths:
       - '.github/workflows/**'
@@ -106,6 +122,22 @@ on:
       - 'apps/portal/vercel.json'
       - 'backend/vercel.json'
       - 'package.json'
+      - 'scripts/check-provider-key-custody.mjs'
+      - 'scripts/check-public-secret-prefix.mjs'
+      - 'backend/src/common/provider-key-census.helper.ts'
+      - 'docs/security/PROVIDER_KEY_CUSTODY_INVENTORY.md'
+      - 'supabase/functions/**'
+      - 'supabase/config.toml'
+      - 'deploy/selfhost/**'
+      - '.github/**'
+      - '.env.example'
+      - '.env.payment.example'
+      - '.env.vercel.example'
+      - 'apps/portal/.env.example'
+      - 'load-tests/.env.example'
+      - '**/*.sh'
+      - '**/*compose*.y*ml'
+      - 'monitoring/**'
   workflow_dispatch:
 
 permissions:
@@ -140,7 +172,7 @@ jobs:
       - name: Install semgrep before custody and ratchet proofs
         run: |
           python3 -m venv "$RUNNER_TEMP/semgrep-venv"
-          "$RUNNER_TEMP/semgrep-venv/bin/pip" install --quiet semgrep==1.172.0
+          "$RUNNER_TEMP/semgrep-venv/bin/pip" install --quiet semgrep==1.190.0
           echo "$RUNNER_TEMP/semgrep-venv/bin" >> "$GITHUB_PATH"
 
       - name: Deploy and smoke workflow contracts
@@ -154,6 +186,15 @@ jobs:
 
       - name: Schema type freshness contract
         run: python3 scripts/test-schema-validation-guards.py
+
+      - name: Install pinned gitleaks
+        run: |
+          set -euo pipefail
+          curl -fsSL -o "$RUNNER_TEMP/gitleaks.tar.gz" https://github.com/gitleaks/gitleaks/releases/download/v8.30.1/gitleaks_8.30.1_linux_x64.tar.gz
+          echo "551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb  $RUNNER_TEMP/gitleaks.tar.gz" | sha256sum -c -
+          mkdir -p "$RUNNER_TEMP/bin"
+          tar -xzf "$RUNNER_TEMP/gitleaks.tar.gz" -C "$RUNNER_TEMP/bin" gitleaks
+          echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
 
       - name: Verification command and trigger contracts
         run: python3 scripts/test-verification-workflow-guards.py
@@ -217,6 +258,7 @@ jobs:
           run_proof scripts/ci/runner-toolchain-readiness.test.mjs 3
           run_proof scripts/security-inventories.test.mjs 21
           run_proof scripts/workflow-guards-dependency-scope.test.mjs 3
+          run_proof scripts/check-provider-key-custody.test.mjs 7
           exit "$status"
 
       - name: Semgrep ratchet regression tests

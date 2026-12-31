@@ -79,8 +79,12 @@ export class UxJourneysCapabilityProjectionDto {
   @ApiProperty({ enum: UX_JOURNEYS_PROJECTION_SURFACES })
   surface!: UxJourneysProjectionSurface;
 
-  @ApiProperty({ type: [UxJourneysCapabilityItemDto] })
+  @ApiProperty({ type: [UxJourneysCapabilityItemDto], maxItems: 100 })
   items!: UxJourneysCapabilityItemDto[];
+
+  /** INV-VERIFY-202: cursor paged by operation id over live grants. */
+  @ApiProperty({ enum: ['LIVE_KEYSET'] })
+  pagination!: 'LIVE_KEYSET';
 
   @ApiProperty({ type: UxJourneysPageMetaDto })
   meta!: UxJourneysPageMetaDto;

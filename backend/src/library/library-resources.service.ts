@@ -1,6 +1,7 @@
 import { Injectable, BadRequestException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { assertOrganizationInTenant } from '../common/organization-tenant-guard';
+import { requireTenantPerson } from '../common/tenant-target.helper';
 import {
   assertResourceManageable,
   assertResourceReadable,
@@ -124,6 +125,15 @@ export class LibraryResourcesService {
       tenantId,
       userId,
     });
+    // INV-TENANCY-100. No school rule: grants are tenant-wide by design.
+    if (dto.user_id) {
+      await requireTenantPerson(
+        this.prisma,
+        tenantId,
+        dto.user_id,
+        'User not found',
+      );
+    }
 
     const expiresAt = dto.expires_at ? new Date(dto.expires_at) : null;
 

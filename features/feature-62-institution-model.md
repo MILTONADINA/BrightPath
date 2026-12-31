@@ -122,6 +122,30 @@
 - **FR-020** (BP-BLUEPRINT-0493-001, BP-BLUEPRINT-0494-001, BP-BLUEPRINT-0495-001, BP-BLUEPRINT-0496-001, BP-BLUEPRINT-0497-001, BP-BLUEPRINT-0498-001, BP-BLUEPRINT-0499-001, BP-BLUEPRINT-0500-001, BP-BLUEPRINT-0501-001, BP-BLUEPRINT-0502-001, BP-BLUEPRINT-0501-ASSIGNMENT-001, BP-BLUEPRINT-0501-COMMUNICATION-COMPOSE-001, BP-BLUEPRINT-0501-MERCHANT-CONFIGURE-001, BP-TERTIARY-FACULTY-VERSION-001, BP-TERTIARY-DEPARTMENT-VERSION-001, BP-TERTIARY-UNIT-APPOINT-001, BP-PROFESSIONAL-REGISTRATION-PREPARE-001): Every query and write MUST predicate tenant, school-leaf `organization_id` and resource explicitly because Prisma uses `service_role` and bypasses RLS; role titles (dean, DVC, VC, registrar) and `organizations.type` MUST NOT be authority; every mutation MUST be DTO-validated, idempotent where effectful, audited atomically and paginated (max 100) where it lists.
 - **FR-021** (BP-BLUEPRINT-0493-001, BP-BLUEPRINT-0494-001, BP-BLUEPRINT-0495-001, BP-BLUEPRINT-0496-001, BP-BLUEPRINT-0497-001, BP-BLUEPRINT-0498-001, BP-BLUEPRINT-0499-001, BP-BLUEPRINT-0500-001, BP-BLUEPRINT-0501-001, BP-BLUEPRINT-0502-001, BP-BLUEPRINT-0501-ASSIGNMENT-001, BP-BLUEPRINT-0501-COMMUNICATION-COMPOSE-001, BP-BLUEPRINT-0501-MERCHANT-CONFIGURE-001, BP-TERTIARY-FACULTY-VERSION-001, BP-TERTIARY-DEPARTMENT-VERSION-001, BP-TERTIARY-UNIT-APPOINT-001, BP-PROFESSIONAL-REGISTRATION-PREPARE-001): In the draft `FIRST_SCHOOL_PORTAL_V1` (institution type is the owner decision LB-04; the proposal is one primary or secondary day school) pre-primary, college, polytechnic, TVET and university operations stay denied at the server unless the signed profile admits them, regardless of data in the tables.
 
+### Governed school records: department membership, subject assignment, milestone definition
+
+Engineering picks of 2026-12-22 (owner may overrule). These clauses carry no requirement-register row and enable nothing: every operation below stays refused in a release runtime until the catalogue admits it. All three records are **school data** (`tenant_id` plus school-leaf `organization_id`, both required). A department title or membership is a fact, not authority ([feature-13](feature-13-departments.md)); publishing one creates and changes no grant.
+
+- **SR-001 (versions)**: A record is identified by tenant, school, family and a stable record key. It is a numbered series of immutable versions; a correction or an end is a new version that supersedes. Publication is a separate immutable fact. The database refuses UPDATE, DELETE and TRUNCATE of both.
+- **SR-002 (who drafts)**: A version is drafted by an active staff member of that school who holds the drafting capability of the family: `department.manage` at that school for a department membership; the `department.manage` school grant for a subject assignment (PROVISIONAL 2026-12-29: no narrower drafting capability exists, so the existing department one is asked; the owner may overrule); a drafting port whose default refuses for a milestone definition. Refusal codes `SCHOOL_RECORD.DRAFT_NOT_ALLOWED`, `SCHOOL_RECORD.NOT_SCHOOL_STAFF`.
+- **SR-003 (who publishes)**: A version is published by a person the school named as approver for that family (`isNamedApprover(schoolId, family, personId)`, default refuses), never by its drafter and never by the staff member it concerns. Nobody drafts their own membership or assignment. Refusal codes `SCHOOL_RECORD.APPROVER_NOT_NAMED` (its message, the part a screen receives, tells the user to invite a person and name them as approver; the error envelope drops `details`), `SCHOOL_RECORD.SELF_PUBLISH`, `SCHOOL_RECORD.SELF_ASSIGNMENT`. A version older than a published one of the same key answers `SCHOOL_RECORD.STALE_VERSION`; a concurrent draft answers `SCHOOL_RECORD.VERSION_CONFLICT`.
+- **SR-004 (version in force)**: For a record key the version in force at time T is the published version with the highest number whose `effective_from` and publication are at or before T. An ending version in force means the record is not held. A governed membership or assignment is held only while its staff member is active staff of the record's own school: a person moved to another school holds nothing under it. Readers use only the version in force; a draft or a future version changes nothing.
+- **SR-005 (existing rows)**: Forward lifecycle only. No existing row is mapped, imported, rewritten or deleted. A record key that already has a row in `staff_departments`, `staff_subject_assignments` or (for milestones) `developmental_milestones` without a version series is refused with `SCHOOL_RECORD.EXISTING_ROW_UNRECONCILED` until the owner decides reconciliation, and a reader keeps using that row exactly as before. That refusal is answered only after the request's references are proven to belong to the school: a row of another school answers exactly as an absent one would.
+- **SR-006 (milestones and child progress)**: The first publication of a milestone definition inserts one `developmental_milestones` row under the record key so that child progress can reference it; that row is never updated, and every reader takes name, domain, ages, indicators and retirement from the version in force. Progress can be recorded only against a definition in force and not retired, of the learner's own school. No age, domain or content is supplied by the platform, and no retention period, deletion or purge of child data is defined here.
+- **SR-008 (ids)**: Every id is compared and stored in lower case, so another letter case names the same record. The key of a new definition is derived by the server, never chosen by the client; a row that already exists under an id is refused and never adopted, and a definition counts as governed only once a version of it is published.
+- **SR-007 (routes)**: Every route validates a DTO; a write carries an `intent_id` and a replay returns the first result (a different payload under the same `intent_id` answers `SCHOOL_RECORD.INTENT_REUSED`); lists page at most 100; a school outside the caller's scope reads and writes nothing.
+
+#### Acceptance criteria
+
+- **SR-AC1**: Every reference to the three tables is listed in the evidence file with the conclusion that no production writer exists.
+- **SR-AC2**: For each family draft, publish and supersede work; self-publish and an unnamed publisher are refused; a published version cannot be updated or deleted.
+- **SR-AC3**: Each reader uses only the version in force and behaves as before when none is.
+- **SR-AC4**: Another tenant or school reads and writes nothing.
+- **SR-AC5**: Malformed input is refused, lists stop at 100, a replay applies once, a release runtime refuses every route.
+- **SR-AC6**: The migration replays with row security enabled, client roles granted nothing and the append-only guard holding.
+- **SR-AC7**: The upper-case form of an id is treated exactly as the lower-case form: same series, same refusal.
+- **SR-AC8**: A client cannot take an existing row as a new record; a first publication never adopts one.
+
 ### Global acceptance applicability (BP-GLOBAL-AC-013, generated from the register)
 
 Every owned row carries the per-row cells of `docs/product/PRODUCT_REQUIREMENT_REGISTER.csv` columns `BP_GLOBAL_AC_001..013`. Under BP-GLOBAL-AC-013 and PRODUCT_SPEC section 6 an `APPLIES` cell is discharged by this spec's FRs, Gherkin scenarios and Definition of Done (security/isolation in Data Ownership & Isolation and Security, Privacy & Offline; accessibility in UX Content; offline in Security, Privacy & Offline; operations in Observability & Operations; release in Release Status), and a `PENDING` cell is an open owner/reviewer disposition that blocks approval and activation of the row; it is never read as satisfied.
@@ -367,6 +391,35 @@ On 2026-10-09 the owner delegated every open decision raised by these specs ("fo
 - **O-62-5** (DECIDED). Professional registration preparation in the first tertiary profile? **Decided value:** No; the row stays disabled until a named regulator checklist exists.
 - **O-81-3** (DECIDED-PENDING-EVIDENCE). Are RTO 4 h / RPO 24 h approved? **Decided value:** Evidence-gated targets only: no RPO or RTO statement until 7 green backup nights and one real-artifact restore on the production project; then claimable only while the heartbeat is green (<= 26 h) and the restore receipt is <= 35 days old with paper dual-running; RTO replaced by the measured drill value plus 50 percent. Evidence that changes it: the 7 nights and the restore receipt (earliest about 2026-12-01).
 - **OWNER-ONLY-ACTIONS** (OWNER-ONLY). Owner-only actions these decisions depend on (not decidable by an agent). **Decided value:** Money, contracts, counsel, secrets, merges, GitHub billing, naming the school and per-change GE approvals stay the owner's acts, with the dates in the record (first: off-site dump copy by 2026-10-10 21:17 CDT; country by 2026-10-16; legal identity by 2026-10-23; TRUST-R1 by 2026-10-30). Stays open, owner-only.
+
+### Named grants for the institution-model routes (PROVISIONAL 2026-12-29, roadmap item 44)
+
+- **ITEM44-ROUTE-GRANTS** (PROVISIONAL, owner to confirm). No sentence above names who holds these acts and each act is inside one school, so the school administrator MAY grant each capability below to a staff member of that school under feature 30 FR-080 to FR-086. Each `/institution-model/*` route MUST admit only a person who holds its capability at the named school through the one reader of feature 30 FR-072; a role label MUST NOT admit, and an impersonated request MUST be refused. A capability marked REQUIRED is answered only after the current session proved a second factor. None of these is a role default, and listing one admits no operation to a release. The school the capability is checked at MUST be taken from the same source the route's handler declares (the query of the two `GET` routes, the body of the five `POST` routes), never from a choice made on the request method: a request whose query and body name different schools MUST be decided on the school the handler runs for, on every method the framework serves the route on (a `GET` route also answers `HEAD`).
+
+| Route | Capability | Second factor | Requirement |
+|-------|------------|---------------|-------------|
+| `POST /institution-model/source-claims` | `institution_model.source_claim.record` | NONE | BP-BLUEPRINT-0494-001 |
+| `GET /institution-model/source-claims/replay` | `institution_model.source_claim.replay` | NONE | BP-BLUEPRINT-0494-001 |
+| `POST /institution-model/outcome-approvals` | `institution_model.outcome_approval.record` | REQUIRED | BP-BLUEPRINT-0493-001 |
+| `GET /institution-model/outcomes/{outcome}/access` | `institution_model.outcome_access.read` | NONE | BP-BLUEPRINT-0493-001 |
+| `POST /institution-model/message-consents` | `institution_model.message_consent.record` | REQUIRED | BP-BLUEPRINT-0501-COMMUNICATION-COMPOSE-001 |
+| `POST /institution-model/thank-you-messages` | `institution_model.thank_you.queue` | NONE | BP-BLUEPRINT-0501-COMMUNICATION-COMPOSE-001 |
+| `POST /institution-model/thank-you-messages/{id}/dispatch` | `institution_model.thank_you.dispatch` | REQUIRED | BP-BLUEPRINT-0501-COMMUNICATION-COMPOSE-001 |
+
+### Named grants for the institution level reads (PROVISIONAL 2026-12-30, roadmap item 44)
+
+- **ITEM44-LEVEL-GRANTS** (PROVISIONAL, owner to confirm). No sentence names who holds the school-wide reads of the `/institution/<level>/*` routes, so the school administrator MAY grant each capability below to a staff member of that school under feature 30 FR-080 to FR-086. A route below MUST also admit, beside its existing role door, a person who holds its capability through the one reader of feature 30 FR-072 (FR-072c). A person admitted by the grant MUST be answered only with records of the schools that hold the capability (and records that name no school), MUST NOT need a `user_roles` row, and MUST NOT thereby reach any other route. An impersonated request MUST get nothing from a grant. The level admission of feature 61 FR-003 stays in front: a level the profile has not admitted answers `RELEASE.OPERATION.DISABLED` to a holder too. None of these is a role default, and listing one admits no operation to a release. No register row names a level read, so these four capabilities name no requirement id (requirement id needed) and no release profile lists them.
+
+| Route | Capability | Second factor |
+|-------|------------|---------------|
+| `GET /institution/pre-primary/stats` | `institution.pre_primary.read` | NONE |
+| `GET /institution/primary/stats` | `institution.primary.read` | NONE |
+| `GET /institution/primary/homework` | `institution.primary.read` | NONE |
+| `GET /institution/junior-secondary/stats` | `institution.junior_secondary.read` | NONE |
+| `GET /institution/secondary/stats` | `institution.secondary.read` | NONE |
+| `GET /institution/secondary/form-streams` | `institution.secondary.read` | NONE |
+| `GET /institution/secondary/form-rankings` | `institution.secondary.read` | NONE |
+| `GET /institution/secondary/subject-combinations` | `institution.secondary.read` | NONE |
 
 
 ---

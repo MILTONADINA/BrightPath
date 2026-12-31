@@ -1,3 +1,5 @@
+import { TENANT_OWNER_OPERATIONS } from '@brightpath/shared/capabilities';
+
 /**
  * Explicit bindings from FIRST_SCHOOL_PORTAL_V1 list A. Other navigation
  * entries remain absent until an accepted operation is bound. Role labels
@@ -5,6 +7,8 @@
  * School access opens on revoke admission so containment remains reachable
  * when issue is unavailable. The page gates both mutations independently.
  */
+export { TEACHER_NAV_DECLARATIONS } from './teacherEntries';
+
 export const NAV_OPERATION_BINDINGS: Readonly<Record<string, string>> = Object.freeze({
   '/admin/role-grants': 'BP-GRANT-REVOKE-001',
   // BP-UX-WORKFLOW-SURFACE-001: bound because the page header and the backend
@@ -77,8 +81,10 @@ export const NAV_OPERATION_BINDINGS: Readonly<Record<string, string>> = Object.f
   // held by finance_preparer and finance_approver.
   '/finance/adjustments/reports': 'BP-FIN-VIEW-001',
   // ReportProjectionView calls only GET /reports/:projection (feature 37,
-  // BP-REPORT-VIEW-001, school_administrator). The backend route is role-label
-  // gated and grants no report.view.* capability yet, so it answers 404.
+  // BP-REPORT-VIEW-001, school_administrator), @SchoolCapability on
+  // report-projection.controller.ts. The named page comes first so a
+  // report-only principal lands on a page that exists (feature 01 FR-020).
+  '/principal/reports/projections/assessment-mean-scores': 'BP-REPORT-VIEW-001',
   '/principal/reports/projections': 'BP-REPORT-VIEW-001',
   // List A staff invitations (school_administrator in first-school-role.catalogue.ts):
   // IdentityInvitationsPage calls POST /identity/invitations
@@ -135,12 +141,34 @@ export const NAV_OPERATION_BINDINGS: Readonly<Record<string, string>> = Object.f
   // /platform/tenants/:tenantId/administrator-invitations, which the handler
   // authorizes by a live platform grant. Appended last: no grant home moves.
   '/platform-admin/administrator-invitations': 'identity.platform_administrator.invitation_issue',
+  // Feature 18 FR-019.a: the approver's own page. GET /finance/corrections and
+  // /:id admit the preparer or the approver; the decision needs the APPROVE duty.
+  '/finance/adjustments/corrections/approvals': 'BP-FIN-CORRECTION-001:APPROVE',
+  // Feature 31 FR-033.a: the statement dialog reads
+  // /finance/students/list-for-statements and /finance/students/:id/statement,
+  // both @SchoolCapability('BP-STATEMENT-VIEW-001').
+  '/finance/reports': 'BP-STATEMENT-VIEW-001',
+  // Feature 41 FR-009e: the tenant owner's screens, admitted by the operations
+  // the projection answers for the recorded owner (FR-009d). Appended last.
+  '/owner/schools/topology': TENANT_OWNER_OPERATIONS['school.rename'],
+  '/owner/settings/domain': TENANT_OWNER_OPERATIONS['tenant.slug.claim'],
+  '/owner/settings/custom-domain': TENANT_OWNER_OPERATIONS['tenant.domain.claim'],
+  '/owner/settings/lifecycle': TENANT_OWNER_OPERATIONS['tenant.lifecycle.read'],
+  '/owner/settings/cancellation': TENANT_OWNER_OPERATIONS['tenant.cancel'],
 });
 
-// J088/J104: pending exam screen, not a list A operation. Requires the live
-// picker projection and build admission. merge-receipts/verifier-accommodations-80437719dc.json
-// supervisor ruling 2026-12-23, owner confirms before main
-export const EXAM_ACCOMMODATIONS = Object.freeze({
-  href: '/tertiary/exams/accommodations',
-  operationId: 'tertiary.exam_accommodation.list',
+/**
+ * Pages a second duty also opens. The preparer's binding stays the page's entry;
+ * the approving or publishing duty reads the same page (FinanceReversals
+ * approval, FeePolicyDraftReadAuthority) and holds no preparer grant.
+ */
+export const NAV_ALSO_ADMITS: Readonly<Record<string, string>> = Object.freeze({
+  '/finance/collection/reversals': 'BP-PAYMENT-REVERSAL-001:APPROVE',
+  '/finance/collection/fee-drafts': 'BP-FEE-POLICY-PUBLISH-001',
 });
+
+/** Does `admitted` open `route`, whose binding is `bound`? */
+export function opensRoute(route: string, bound: string, admitted: ReadonlySet<string>): boolean {
+  const also = Object.prototype.hasOwnProperty.call(NAV_ALSO_ADMITS, route) ? NAV_ALSO_ADMITS[route] : undefined;
+  return [bound, also].some((id) => id !== undefined && admitted.has(id));
+}

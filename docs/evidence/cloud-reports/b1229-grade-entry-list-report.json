@@ -1,0 +1,76 @@
+{
+  "verdict": "PARTIAL",
+  "base": "cut from dev 663dc5a435; origin/dev 76dd5762a5 merged before the last checks",
+  "items": {
+    "item_7": {
+      "note": "the roadmap text is not in the repository; the six points below are for this piece",
+      "six_points": {
+        "1_real_route_or_routed_screen": "holds: HTTP test on GET /academic/assessment-assignments; the GradeEntry page component is rendered directly, not through the app router",
+        "2_stored_holder_real_wiring": "holds for the assignment read: real RolesGuard and SchoolCapabilityGuard over an access_grants row, only SupabaseGuard stubbed; Prisma is an in-memory fake. GET /academic/assessments was not re-tested over HTTP here",
+        "3_bp_ids_from_me_capabilities": "not verified here; the screen's nav binding is the existing BP-GRADE-DRAFT-001",
+        "4_record_written_by_product_routes": "not verified here; the test seeds the grant",
+        "5_way_in": "existing sidebar entry Grade Entry, bound to BP-GRADE-DRAFT-001 (nav-academic.ts); not changed or re-tested",
+        "6_record_producible_on_chain": "not verified here: teacher assignment is held by another agent; definitions come from the existing POST /academic/assessments"
+      }
+    },
+    "J052_J053_J054": {
+      "note": "in the repository these are publish, correct and withdraw through /grades/manager (J052-J054.grade-lifecycle-route.test.tsx). This piece changes only the draft step before them (no carried id on /grades/class-entry); none of the six points was proved for J052, J053 or J054"
+    }
+  },
+  "spec_map": [
+    {
+      "criterion": "AC1 a grant-only teacher reads their own assignments",
+      "clause": "feature-02 API table, GET /academic/assessment-assignments",
+      "test": "backend/src/academic/BP-GRADE-DRAFT-001.assigned-assessments.http.spec.ts: admits a grant-only teacher; another teacher sees none; refuses a sibling school and no grant",
+      "red": "Expected: 200 Received: 403 (2 failed, 1 passed; the refusal case passes before and after)",
+      "green": "Tests: 3 passed, 3 total",
+      "code": "backend/src/academic/academic-assessment-assignments.controller.ts, handler mine"
+    },
+    {
+      "criterion": "AC2 the teacher picks an assigned assessment and its roster opens; failed, empty and release-unavailable reads are distinct",
+      "clause": "feature-01 Screen Requirements, Grade entry assessment choice",
+      "test": "apps/portal/src/tests/pages/grades/BP-GRADE-DRAFT-001.assessment-picker.test.tsx (5 cases)",
+      "red": "Tests 5 failed (5)",
+      "green": "Tests 5 passed (5)",
+      "code": "apps/portal/src/components/grades/lifecycle-entry/AssignedAssessmentPicker.tsx; apps/portal/src/pages/grades/GradeEntry.tsx"
+    }
+  ],
+  "checks": {
+    "backend_tsc": "exit 0",
+    "portal_typecheck": "0 errors (baseline 0) PASS",
+    "gate_36": "PASS: 671 Flutter test files, 0 orphans (last line of the section's command)",
+    "gate_43": "PASS",
+    "gate_44": "PASS",
+    "unbounded_queries": "PASS: 8410 backend files, 1741 findMany calls, zero unbounded",
+    "god_files": "PASS: 8301 source files scanned with four per-tree floors",
+    "openapi_freshness": "PASS before the dev merge",
+    "not_run": "other suites and gates, including the existing specs that import the assignments controller (FR-007, fr-007, holders admission, school assignments, delegation, role-grant rebinding)"
+  },
+  "design_choices": [
+    "Reused two published reads (assignments, then definitions of one period); no new route, no openapi change.",
+    "mine declares BP-ASSESSMENT-DEFINE-001 or BP-GRADE-DRAFT-001, the same pair as GET /academic/assessments.",
+    "The typed Assessment ID stays: the list does not hold legacy assessments rows.",
+    "Each list shows the first 100 and says so when there are more."
+  ],
+  "migrations": [],
+  "changed_assertions": [],
+  "changed_test_setup": [
+    "GradeEntry.test.tsx, fr-004.grade-draft-cohort-read.test.tsx, fr-018.unknown-state.test.tsx, g58-assessment-replacement-unsaved-input.test.tsx: added a useAuth mock with no current school because the page now calls useAuth; assertions unchanged, 4 files pass with fr-005 (22 tests)"
+  ],
+  "join_steps": [],
+  "owner_questions": [
+    "PROVISIONAL: GET /academic/assessment-assignments no longer admits by role label (teacher, hod and others without a school grant now get 403). Default taken: grants only, as the sibling reads do (CLAUDE.md rules 8 and 10).",
+    "PROVISIONAL: the operation stays bound to BP-ASSESSMENT-DEFINE-001 in the academic applicability table although grade entry now uses it; no catalogue or profile change was made."
+  ],
+  "commits": [
+    "95996c0f0b spec rows",
+    "647872240b backend",
+    "56c9a1446b portal",
+    "3b4e546e3a merge of origin/dev"
+  ],
+  "owner_must_add": [],
+  "not_done": [
+    "No end-to-end run from grant issue through assignment, definition and pick.",
+    "Legacy assessments rows are not listed."
+  ]
+}

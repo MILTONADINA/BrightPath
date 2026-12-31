@@ -4,6 +4,7 @@ import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
 import { MessagesConversationsService } from './messages-conversations.service';
 import { advanceConversationReadWatermark } from './conversation-write-concurrency.helper';
+import { mayAccessGroupMessage } from './conversation-group-window.helper';
 
 // Read-receipt write path extracted from MessagesReadService for Q-10.
 // Verifies the caller is a conversation participant + that the cited
@@ -42,7 +43,16 @@ export class MessagesMarkReadService {
       },
     });
 
-    if (!message) {
+    // FR-029: a message outside the member's window is not there to them.
+    if (
+      !message ||
+      !(await mayAccessGroupMessage(
+        this.prisma,
+        tenantId,
+        userId,
+        lastReadMessageId,
+      ))
+    ) {
       throw new DomainException(
         ErrorCode.RESOURCE_NOT_FOUND,
         'Message not found in this conversation',

@@ -5,7 +5,12 @@ import {
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { AssetCategoriesService } from './asset-categories.service';
-import { assertActorScopedToOrganization } from '../common/organization-scope.helper';
+import {
+  assertActorScopedToOrganization,
+  assertScopeCoversResolvedOrganization,
+  resolveActorCapabilityOrganizationScope,
+} from '../common/organization-scope.helper';
+import { requireTenantSchool } from '../common/tenant-target.helper';
 import { ASSET_ADMIN_ROLES } from './assets-policy.roles';
 import { CustodyHandoverDto } from './dto/asset-custody.dto';
 import { executeCustodyHandover } from './asset-custody-handover.helper';
@@ -13,7 +18,7 @@ import { executeCustodyHandover } from './asset-custody-handover.helper';
 /**
  * FR-007 (BP-BLUEPRINT-0753-001): custody handovers between school leaves.
  * The actor needs the asset capability at BOTH the source and the destination
- * leaf; a group-root administrator without a leaf grant is refused (403).
+ * leaf. Without it the source answers 403 and the destination 404.
  */
 @Injectable()
 export class AssetCustodyService {
@@ -37,13 +42,10 @@ export class AssetCustodyService {
       ASSET_ADMIN_ROLES,
       'that source asset school',
     );
-    await assertActorScopedToOrganization(
-      this.prisma,
+    await this.assertDestination(
       tenantId,
       userId,
       dto.destinationOrganizationId,
-      ASSET_ADMIN_ROLES,
-      'that destination asset school',
     );
     if (dto.receiverRef) {
       const receiver = await this.prisma.profiles.findFirst({
@@ -55,5 +57,31 @@ export class AssetCustodyService {
       }
     }
     return executeCustodyHandover(this.prisma, tenantId, userId, dto);
+  }
+
+  /**
+   * INV-TENANCY-100: the destination is a leaf school of the tenant that the
+   * caller's asset rows cover. Unknown, foreign, group-root and uncovered ids
+   * answer the same 404 (feature 59: wrong-school or wrong-tenant ids are 404).
+   */
+  private async assertDestination(
+    tenantId: string,
+    userId: string,
+    organizationId: string,
+  ) {
+    const notFound = 'Destination school not found';
+    const destination = await requireTenantSchool(
+      this.prisma,
+      tenantId,
+      organizationId,
+      notFound,
+    );
+    const scope = await resolveActorCapabilityOrganizationScope(
+      this.prisma,
+      tenantId,
+      userId,
+      ASSET_ADMIN_ROLES,
+    );
+    assertScopeCoversResolvedOrganization(scope, destination, notFound);
   }
 }

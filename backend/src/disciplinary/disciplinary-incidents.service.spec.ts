@@ -824,15 +824,16 @@ describe('legacy incident reads withhold the witness partition without its purpo
             where: {
               tenant_id: string;
               principal_id: string;
-              organization_id?: string;
+              organization_id: string | { in: string[] };
             };
           }) =>
             grants.filter(
               (g) =>
                 g.tenant_id === args.where.tenant_id &&
                 g.principal_id === args.where.principal_id &&
-                (!args.where.organization_id ||
-                  g.organization_id === args.where.organization_id),
+                (typeof args.where.organization_id === 'string'
+                  ? g.organization_id === args.where.organization_id
+                  : args.where.organization_id.in.includes(g.organization_id)),
             ),
         ),
       },

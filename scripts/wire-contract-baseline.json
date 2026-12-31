@@ -1,6 +1,6 @@
 {
-  "inventoryFloor": 484,
-  "mappedFloor": 36,
+  "inventoryFloor": 489,
+  "mappedFloor": 39,
   "unmapped": [
     "academic_assignment_versions.effective_from",
     "academic_assignment_versions.effective_to",
@@ -164,6 +164,8 @@
     "hod_assignments.start_date",
     "hostel_allocations.amount_due",
     "hostel_allocations.amount_paid",
+    "hostel_allocations.check_in_date",
+    "hostel_allocations.check_out_date",
     "house_points.awarded_date",
     "hr_employment_versions.effective_from",
     "hr_employment_versions.effective_to",
@@ -308,7 +310,6 @@
     "principal_transfer_requests.effective_date",
     "programs.duration_years",
     "progression_decisions.effective_from",
-    "progression_policy_versions.effective_from",
     "progression_reentries.effective_from",
     "provider_evidence.reported_amount",
     "provider_intents.reserved_amount",

@@ -1,0 +1,111 @@
+{
+  "verdict": "DONE",
+  "ledger": "BM-239",
+  "base": "origin/dev dfc57223207f11db514bdc206b4d0d1b9a978acf",
+  "branch": "fix/bm239-backend-unit-reds-20261229",
+  "summary": "Every red the brief names is a stale or non-conforming test. No product, scan, baseline, gate or generated file changed.",
+  "spec_map": [
+    {
+      "criterion": "exams.controller.spec (2 tests)",
+      "clause": "feature 21 FR-009.b",
+      "cause": "7341aa02c8 makes a request with no role learner-only; the two delegation tests sent no role, which the real RolesGuard never does for a role-admitted caller.",
+      "merge": "586a908f9a (pull request #1035)",
+      "test": "backend/src/exams/exams.controller.spec.ts: should delegate to examsService.getTimetable / getStudentSeating",
+      "red": "Tests: 2 failed, 135 passed, 137 total (Expected false, Received true)",
+      "green": "Test Suites: 24 passed; Tests: 541 passed (folder src/exams)",
+      "code": "backend/src/exams/exams-learner-visibility.helper.ts:34 (unchanged)"
+    },
+    {
+      "criterion": "payments.service.spec",
+      "clause": "feature 21 FR-009.b",
+      "cause": "511720d633 / 7341aa02c8 (same pull request): the test passed no role, so the service now takes the learner path and reads an unmocked guardians.findMany.",
+      "merge": "586a908f9a (pull request #1035)",
+      "test": "backend/src/finance/payments.service.spec.ts: findByInvoiceIds dedupes + queries invoice_id IN",
+      "red": "TypeError: guardianRows is not iterable; 1 failed, 76 passed",
+      "green": "Test Suites: 370 passed; Tests: 4946 passed (folder src/finance)",
+      "code": "backend/src/finance/payments-scope.util.ts resolveAccessibleStudentIds (unchanged)"
+    },
+    {
+      "criterion": "two transport suites, Jest worker crash",
+      "clause": "feature 21 FR-009.b",
+      "cause": "7341aa02c8 holds a caller with no authorizedRoles to driver assignments; the controller fixtures set none, the unmocked assignment read rejected without an await and killed the worker.",
+      "merge": "586a908f9a (pull request #1035)",
+      "test": "backend/src/transport/transport.controller.spec.ts and transport-routes.controller.spec.ts",
+      "red": "Jest worker encountered 4 child process exceptions; Test Suites: 2 failed, 64 passed; Tests: 1430 passed",
+      "green": "Test Suites: 66 passed; Tests: 1484 passed (folder src/transport)",
+      "code": "backend/src/transport/transport-driver-scope.helper.ts:26 (unchanged)"
+    },
+    {
+      "criterion": "university-vc-stats repo contract reads DATABASE_URL directly",
+      "clause": "feature 80 FR-020",
+      "cause": "c85808d9be added a repo-contract test that assigns process.env.DATABASE_URL itself. The FR-020 scan counts it. The repo-contract suite itself passed 8/8; the red is the scan.",
+      "merge": "c6b68627e7 (pull request #953)",
+      "test": "backend/src/common/fr-020-no-direct-secret-env.spec.ts: every direct read is a recorded, still-present pre-existing call site",
+      "red": "+ university/university-vc-stats-school-scope.repo-contract.test.ts::DATABASE_URL",
+      "green": "FR-020 passes; repo-contract university: Tests: 8 passed, 8 total on PGlite with the whole migration chain",
+      "code": "backend/src/university/university-vc-stats-school-scope.repo-contract.test.ts (now uses startReleaseAuthorityDb('boot-sign-in'))"
+    }
+  ],
+  "changed_assertions": [
+    "exams.controller.spec, both delegation tests: request had no role -> request has authorizedRoles ['admin']; expected learnerOnly false is unchanged.",
+    "exams.controller.spec: two cases added, a request with no role expects learnerOnly true.",
+    "payments.service.spec dedupe case: findByInvoiceIds('u-1', ids) -> findByInvoiceIds('u-1', ids, ['finance']); assertions unchanged.",
+    "transport.controller.spec and transport-routes.controller.spec: default request fixture gains authorizedRoles ['admin']; assertions unchanged.",
+    "university-vc-stats repo contract: only the database start and stop changed; titles and assertions unchanged."
+  ],
+  "design_choices": [
+    "Stale inputs were corrected instead of flipping expected values, so staff delegation stays covered.",
+    "The statistics contract reuses the existing test fixture instead of adding a scan exception.",
+    "The fr-020 red is attributed to pull request #953: the scan and the secret inventory were last changed on 2026-11-29, before the test file arrived on 2026-12-23."
+  ],
+  "commits": [
+    "cc96e7fd66",
+    "3ebcb02fbe",
+    "a6411deefd",
+    "a03ca4f226"
+  ],
+  "checks": {
+    "tsc": "pnpm --filter backend exec tsc --noEmit --incremental false: exit 0",
+    "unbounded-queries": "PASS: 8516 backend files, 1749 findMany calls, zero unbounded",
+    "god-files": "PASS: 8329 source files scanned with four per-tree floors"
+  },
+  "folder_runs": {
+    "command": "jest src/<folder>/ without *.integration.spec.ts, --maxWorkers=2; repo-contract config per folder",
+    "src/exams": {
+      "base": "2 failed, 537 passed",
+      "after": "541 passed"
+    },
+    "src/finance": {
+      "base": "1 failed, 4945 passed",
+      "after": "4946 passed"
+    },
+    "src/transport": {
+      "base": "2 suites crashed, 1430 passed",
+      "after": "1484 passed"
+    },
+    "src/university": {
+      "base": "2457 passed",
+      "after": "2457 passed"
+    },
+    "src/common": {
+      "base": "5 failed, 10219 passed",
+      "after": "4 failed, 10220 passed"
+    },
+    "repo-contract": "finance 2, transport 1, university 8, common 90 passed, the same before and after; exams has none"
+  },
+  "reds_left": [
+    "Not named by this brief, all in backend/src/common, red on the untouched base and unchanged here. Merges below come from git log, not from bisecting.",
+    "graph-alumni-outcomes-international-acceptance.spec (BP-BLUEPRINT-0728-AC-001, 0733-AC-001): ALUMNI.EVIDENCE.PROJECTION_INVALID from publishedRegions. Whose: alumni outcomes wave c1; reader changed in 1d35b22cf1, spec last changed in d9c833ad4a, both reached dev with pull request #1056. Product or fixture not decided.",
+    "validation/openapi-projected-response.spec (BP-BLUEPRINT-0387-001): the price list and school offer view DTOs are not in openapi.json. PlatformPricingModule is registered by no application module, and the spec's ABSENT_FROM_BUILD list does not name its controllers. Whose: platform pricing, 76ba83a54e, pull request #1058. Registering the module or listing it as absent is that piece's decision.",
+    "SEC-F18.run-anchored-pattern.spec (ICT reference secret check): about 654 ms against a 250 ms budget, the same alone and in the folder run, with the 13 other checks in the file passing. Whose: SEC-F18, spec from 34053bebf4. Container speed against the pattern itself was not determined."
+  ],
+  "questions": [
+    "QUESTION: the FR-020 scan excludes test-only files but not *.repo-contract.test.ts, which tsconfig.build.json does exclude. Should the scan mirror it? Not changed."
+  ],
+  "owner_must_add": [],
+  "not_done": [
+    "Postgres-only *.integration.spec.ts files were not run (no PostgreSQL server here).",
+    "Branch name uses the fix/ prefix the brief gives; CLAUDE.md lists fix/ as retired, so a join may need a feature/ branch.",
+    "Edited test files were searched for by name across the repository: features/anchors cite case titles (none renamed) and no edited file carries a hash-pin header."
+  ]
+}

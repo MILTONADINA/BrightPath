@@ -7,6 +7,7 @@ import {
 import { PrismaService } from '../prisma/prisma.service';
 import { CreatePlanTemplateDto } from './dto/create-plan-template.dto';
 import { UpdatePlanTemplateDto } from './dto/update-plan-template.dto';
+import { callerCursorArgs } from '../common/keyset-pagination.helper';
 
 /**
  * Plan Templates data service.
@@ -30,7 +31,7 @@ export class PlanTemplatesService {
         where,
         orderBy: [{ created_at: 'asc' }, { id: 'asc' }],
         take: limit + 1,
-        ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),
+        ...callerCursorArgs(cursor),
       }),
       this.prisma.plan_templates.count({ where }),
     ]);

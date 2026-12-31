@@ -5,6 +5,7 @@ import { ErrorCode } from '../../common/errors/error-codes';
 import {
   assertIntentReplay,
   intentDigest,
+  requireLeafPerson,
   resolveJourneyScope,
   scopeWhere,
   writeJourneyAudit,
@@ -60,6 +61,7 @@ export class AssetJourneyHandoverService {
       where: { ...where, asset_id: assetId, state: 'ACTIVE' },
     });
     assertReservable(asset, dto.baseCustodyVersion, outOfService > 0);
+    await requireLeafPerson(this.prisma, scope, dto.recipientId);
     try {
       return await this.prisma.$transaction(async (tx) => {
         const row = await tx.asset_reservations.create({

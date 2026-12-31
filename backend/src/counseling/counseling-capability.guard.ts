@@ -8,7 +8,7 @@ import {
 import { Reflector } from '@nestjs/core';
 import type { RoleScopedRequest } from '../auth/roles.guard';
 import type { CounselingCapabilityId } from '../common/capabilities/counseling.capabilities';
-import { requireActorId } from '../common/require-actor-id';
+import { requestGrantPrincipalId } from '../common/request-identity';
 import { requireTenantId } from '../common/require-tenant-id';
 import { CounselingCapabilityService } from './counseling-capability.service';
 
@@ -23,8 +23,7 @@ export const RequiresCounselingCapability = (id: CounselingCapabilityId) =>
  * Authority is the declared capability held in a school of the caller's tenant;
  * no role label is read. The school scope the handler then queries is exactly
  * the set of schools where the capability is held, so a grant in one school
- * never reaches another. With no grant source (OWNER-GRANT-001 open) the set is
- * empty and the route is refused. A handler that declares no capability is
+ * never reaches another. An empty set refuses the route. A handler that declares no capability is
  * refused. The refusal text carries no identifier.
  */
 @Injectable()
@@ -40,7 +39,8 @@ export class CounselingCapabilityGuard implements CanActivate {
     >(COUNSELING_CAPABILITY_KEY, [context.getHandler(), context.getClass()]);
     const req = context.switchToHttp().getRequest<RoleScopedRequest>();
     const tenantId = requireTenantId(req.user?.tenant_id);
-    const actorId = requireActorId(req.user?.sub);
+    // The real person: an impersonated request is refused before any read.
+    const actorId = requestGrantPrincipalId(req);
     const schools = needed
       ? await this.capability.organizationsWith(tenantId, actorId, needed)
       : [];

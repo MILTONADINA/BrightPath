@@ -11,16 +11,12 @@
  * projections admit nothing. The backend still authorizes every call.
  */
 import type { CapabilityProjection } from './capabilityProjection.types';
-import { EXAM_ACCOMMODATIONS, NAV_OPERATION_BINDINGS } from './navOperationBindings';
+import { NAV_OPERATION_BINDINGS, opensRoute } from './navOperationBindings';
 import { isProjectionStale } from './capabilityProjectionStore';
 import { portalRouteInBuild } from '@/routes/release-profile-routes';
+import { grantMayLand, grantMayOpen } from './teacherEntries';
 
 type Bindings = Readonly<Record<string, string>>;
-
-const grantRoutes: Bindings = Object.freeze({
-  ...NAV_OPERATION_BINDINGS,
-  [EXAM_ACCOMMODATIONS.href]: EXAM_ACCOMMODATIONS.operationId,
-});
 
 function admittedSet(projection: CapabilityProjection, nowMs: number): ReadonlySet<string> | null {
   if (projection.status !== 'ready' || isProjectionStale(projection, nowMs)) return null;
@@ -42,14 +38,14 @@ export function projectionHasGrantedOperations(
  */
 export function grantHomeRoute(
   projection: CapabilityProjection,
-  bindings: Bindings = grantRoutes,
+  bindings: Bindings = NAV_OPERATION_BINDINGS,
   nowMs: number = Date.now(),
 ): string | null {
   const admitted = admittedSet(projection, nowMs);
   if (!admitted) return null;
   for (const [route, operationId] of Object.entries(bindings)) {
     // A page about one record (a `:param` binding) is never a landing page.
-    if (portalRouteInBuild(route) && admitted.has(operationId) && !isPattern(route)) return route;
+    if (portalRouteInBuild(route) && opensRoute(route, operationId, admitted) && grantMayLand(route, admitted) && !isPattern(route)) return route;
   }
   return null;
 }
@@ -75,7 +71,7 @@ function routeOwns(root: string, path: string): boolean {
 }
 
 /** Pages no role label opens: only a live grant's own operation does (INV-AUTHZ-343). */
-const GRANT_ONLY_ROUTES: readonly string[] = ['/platform-admin/administrator-invitations', EXAM_ACCOMMODATIONS.href];
+const GRANT_ONLY_ROUTES: readonly string[] = ['/platform-admin/administrator-invitations'];
 
 export function isGrantOnlyRoute(path: string): boolean {
   return GRANT_ONLY_ROUTES.some((root) => routeOwns(root, path));
@@ -94,13 +90,14 @@ export function operatorPageAdmittedByGrant(path: string, projection: Capability
 export function routeAdmittedByGrant(
   path: string,
   projection: CapabilityProjection,
-  bindings: Bindings = grantRoutes,
+  bindings: Bindings = NAV_OPERATION_BINDINGS,
   nowMs: number = Date.now(),
 ): boolean {
   const admitted = admittedSet(projection, nowMs);
   if (!admitted) return false;
   if (!portalRouteInBuild(path)) return false;
   return Object.entries(bindings).some(
-    ([route, operationId]) => admitted.has(operationId) && routeOwns(route, path),
+    // P1-56: a withheld teaching route is not opened by its address either.
+    ([route, operationId]) => opensRoute(route, operationId, admitted) && routeOwns(route, path) && grantMayOpen(route, admitted),
   );
 }

@@ -33,6 +33,7 @@ function makePrisma(
     prisma: {
       user_roles: { findFirst },
       profiles: { findUnique },
+      access_grants: { findMany: jest.fn(() => Promise.resolve([])) },
     } as unknown as PrismaService,
     findFirst,
     findUnique,

@@ -11,6 +11,7 @@ import type {
 } from './recruitment-offer-reads.dto';
 import { DEFAULT_RECRUITMENT_PAGE } from './recruitment-page.dto';
 import type { RequisitionActor } from './recruitment-requisition-model.helper';
+import { callerCursorArgs } from '../common/keyset-pagination.helper';
 
 /**
  * BPA-RECRUITMENT offer reads (features/feature-32-recruitment.md FR-003,
@@ -67,7 +68,7 @@ export class RecruitmentOfferReadsService {
         { id: 'asc' },
       ],
       take: limit + 1,
-      ...(query.after ? { cursor: { id: query.after }, skip: 1 } : {}),
+      ...callerCursorArgs(query.after, ['state']),
     });
     const page = rows.slice(0, limit);
     return {

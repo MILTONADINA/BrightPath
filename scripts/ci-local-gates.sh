@@ -3300,7 +3300,7 @@ echo "     The repo-contract jest then passes a real Prisma.Decimal / Date throu
 echo "     ResponseInterceptor and JSON.stringify under TZ America/Chicago and Africa/Nairobi and"
 echo "     compares the wire type and format with the declared one; known mismatches are the"
 echo "     shrink-only knownMismatches list, so a new mismatch and an unrecorded fix both fail."
-node_test_floor 'wire-contract checker hostile fixtures' scripts/check-wire-contract-roundtrip.test.mjs 23
+node_test_floor 'wire-contract checker hostile fixtures' scripts/check-wire-contract-roundtrip.test.mjs 41
 [ $? -ne 0 ] && fail=1
 node scripts/check-wire-contract-roundtrip.mjs --selftest && node scripts/check-wire-contract-roundtrip.mjs
 [ $? -ne 0 ] && fail=1
@@ -3381,6 +3381,13 @@ echo "     scripts/security-inventories.mjs --write regenerates docs/security/in
 node_test_floor 'egress and crypto inventories' scripts/security-inventories.test.mjs 21
 [ $? -ne 0 ] && fail=1
 node scripts/security-inventories.mjs --check
+[ $? -ne 0 ] && fail=1
+
+hr; echo "[100] The G5.5 and G3.3 census pins equal the measured values; a pin moves only by name (INV-VERIFY-240)."
+echo "     Measured in jest over the compiled AppModule graph, so backend dependencies must be installed."
+node_test_floor 'census pin writer refusals' scripts/census-pins.test.mjs 14
+[ $? -ne 0 ] && fail=1
+node scripts/census-pins.mjs --check
 [ $? -ne 0 ] && fail=1
 
 hr

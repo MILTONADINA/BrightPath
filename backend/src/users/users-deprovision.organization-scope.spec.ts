@@ -7,6 +7,7 @@ import {
   assuranceTxModels,
   authorityAwareQueryRaw,
 } from './users-assurance.spec-helper';
+import { noCanonicalGrants } from '../staff/no-canonical-grants.spec-helper';
 
 /**
  * INV-TENANCY-002 — DELETE /users/:id drops every role the target holds in the
@@ -58,7 +59,7 @@ describe('user de-provisioning — organization scope', () => {
     client.$transaction = jest.fn(
       (work: (tx: unknown) => unknown) => work(client) as unknown,
     );
-    return client as never;
+    return noCanonicalGrants(client) as never;
   };
 
   const makeSupabase = () =>

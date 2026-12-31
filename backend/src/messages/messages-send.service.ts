@@ -15,6 +15,10 @@ import { recordSuppressedDelivery } from './conversation-send-membership-deliver
 import { ConversationSendPolicyService } from './conversation-send-policy.service';
 import { insertUnderSendAuthority } from './conversation-send-membership.helper';
 import {
+  admitSend,
+  pushOnlyTo,
+} from './conversation-send-membership-audience.helper';
+import {
   findStoredSend,
   replayedSendResponse,
 } from './conversation-send-membership-replay.helper';
@@ -41,8 +45,7 @@ export class MessagesSendService {
       tenantId,
     };
 
-    // Looked up before the membership check: a stored intent is answered even
-    // after the sender left. R70-02: keyed on clientMessageId, never content.
+    // R70-02: before the membership check, so a stored intent is still answered.
     if (dto.clientMessageId) {
       const existing = await findStoredSend(this.prisma, scope, {
         attachments: {
@@ -75,7 +78,7 @@ export class MessagesSendService {
     // FR-001 / US-09.1: a block suppresses delivery to that recipient only; the
     // group's send proceeds and each suppression is recorded with the message.
     // This early answer can be stale by the insert, which re-decides it.
-    await this.sendPolicy.assertCanSend(dto.conversationId, senderId, tenantId);
+    const admitted = await admitSend(this.prisma, this.sendPolicy, scope);
 
     // FR-025 (BP-COMMS-SMS-DISCLOSURE-001 family, features/feature-09): rich
     // content passes the versioned sanitizer before it is stored or fanned out.
@@ -92,8 +95,9 @@ export class MessagesSendService {
     let suppressed: ReadonlySet<string> = new Set();
     try {
       message = await this.prisma.$transaction(async (tx) => {
-        // FR-029: removal, restriction and block are re-decided with the insert.
-        const sent = await insertUnderSendAuthority(tx, scope, () =>
+        // FR-029: removal, joiners, restriction and block are re-decided here.
+        const authority = { ...scope, ...admitted };
+        const sent = await insertUnderSendAuthority(tx, authority, () =>
           tx.conversation_messages.create({
             data: {
               tenant_id: tenantId,
@@ -104,13 +108,10 @@ export class MessagesSendService {
               reply_to_id: dto.replyToId || null,
               attachments: attachments as Prisma.InputJsonValue,
               // Real idempotency key (also mirrored in attachments). The DB
-              // partial-unique index on (conversation_id, sender_id,
-              // client_message_id) makes the ATOMIC guarantee the lookup above
-              // cannot: of two concurrent offline replays only one row
-              // persists, and the loser hits P2002, caught below.
+              // partial-unique index makes the ATOMIC guarantee: of two
+              // concurrent replays the loser hits P2002, caught below.
               client_message_id: dto.clientMessageId || null,
             },
-            include: { users: true },
           }),
         );
         const msg = sent.inserted;
@@ -167,15 +168,14 @@ export class MessagesSendService {
       tenantId,
       content,
       suppressed,
+      message.id,
+      admitted.covered,
+      message.created_at,
     ).catch((e) =>
       this.logger.warn(`Message notification failed (non-fatal): ${e}`),
     );
 
-    const response = await this.conversationsService.toMessageResponse(
-      message,
-      tenantId,
-    );
-    return response;
+    return this.conversationsService.toMessageResponse(message, tenantId);
   }
 
   async notifyConversationParticipants(
@@ -184,11 +184,14 @@ export class MessagesSendService {
     tenantId: string,
     content: string,
     suppressedRecipientIds: ReadonlySet<string> = new Set(),
+    messageId?: string,
+    covered?: ReadonlySet<string>,
+    sentAt?: Date | null,
   ) {
     await notifyConversationRecipients(
       this.prisma,
-      this.notificationService,
-      { conversationId, senderId, tenantId, content },
+      pushOnlyTo(this.notificationService, covered),
+      { conversationId, senderId, tenantId, content, messageId, sentAt },
       suppressedRecipientIds,
     );
   }

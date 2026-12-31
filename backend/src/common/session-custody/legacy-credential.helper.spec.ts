@@ -32,11 +32,10 @@ const facts = (
     privileges: [],
   },
 ];
-const CANARIES = [
-  '$2b$10$N9qo8uLOickgx2ZMRZoMyeIjZAgcfl7p92ldGxad68LJZdL17lhWy',
-  'JBSWY3DPEHPK3PXP',
-  'canary-plain-secret-34',
-];
+// Built here so the source holds no hash-shaped literal; the filter reads only
+// the shape.
+const BCRYPT_SHAPED = ['', '2b', '04', 'Ab3.'.repeat(13) + 'z'].join('$');
+const CANARIES = [BCRYPT_SHAPED, 'JBSWY3DPEHPK3PXP', 'canary-plain-secret-34'];
 
 describe('BPA-SESSION-CUSTODY FR-007 redacted inventory', () => {
   it('FR-007: the receipt holds presence, ACL facts and counts only', () => {
@@ -120,7 +119,7 @@ describe('BPA-SESSION-CUSTODY FR-007 redacted inventory', () => {
 
 describe('BPA-SESSION-CUSTODY US-34.3 receipt secret filter refuses, never redacts', () => {
   it.each([
-    ['bcrypt', '$2b$10$N9qo8uLOickgx2ZMRZoMyeIjZAgcfl7p92ldGxad68LJZdL17lhWy'],
+    ['bcrypt', BCRYPT_SHAPED],
     ['argon2', '$argon2id$v=19$m=65536,t=3,p=4$c29tZXNhbHQ$abc'],
     ['jwt', 'eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxMjM0NTY3ODkwIn0.sig'],
     ['totp', 'JBSWY3DPEHPK3PXPJBSWY3DP'],

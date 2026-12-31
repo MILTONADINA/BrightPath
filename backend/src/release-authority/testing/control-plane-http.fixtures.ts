@@ -155,7 +155,7 @@ export function controlPlaneHttpSession() {
     access_grants,
     tenants,
     profiles: table(
-      [{ id: P10_ACTOR, status: 'active', archived_at: null }],
+      [{ id: P10_ACTOR, tenant_id: null, status: 'active', archived_at: null }],
       [],
     ),
     platform_grant_revocations: table([], []),

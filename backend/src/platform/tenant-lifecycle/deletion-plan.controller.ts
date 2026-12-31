@@ -23,10 +23,12 @@ import {
 } from '@nestjs/swagger';
 import { Request } from 'express';
 import { SupabaseGuard } from '../../auth/supabase.guard';
-import { RolesGuard } from '../../auth/roles.guard';
-import { Roles, UserRole } from '../../auth/roles.decorator';
-import { TenancyLifecycleAuthority } from '../../tenancy-lifecycle/tenancy-lifecycle-authority.port';
+import {
+  ownPathTenant,
+  TenancyLifecycleAuthority,
+} from '../../tenancy-lifecycle/tenancy-lifecycle-authority.port';
 import { DeletionPlanService } from './deletion-plan.service';
+import { ownerDeletionPlan } from './deletion-plan-owner-view.helper';
 import {
   TenancyLifecycleCreateDeletionPlanDto,
   TenancyLifecycleDeletionPlanResponseDto,
@@ -34,10 +36,10 @@ import {
 } from './dto/deletion-plan.dto';
 
 /**
- * BP-TENANT-DELETE-001 operator control plane (feature 36 FR-019, FR-020).
- * The tenant is the operator-chosen path subject; creating or executing a plan
- * needs the separately granted `tenant.delete` plus a purpose-bound step-up
- * (identity verification). Execution answers RELEASE.OPERATION.DISABLED in
+ * BP-TENANT-DELETE-001 (feature 36 FR-019, FR-020). The path tenant must be
+ * the caller's own (feature 30 FR-050); creating or executing a plan needs the
+ * recorded owner's `tenant.delete` plus a purpose-bound step-up (identity
+ * verification). Execution answers RELEASE.OPERATION.DISABLED in
  * FIRST_SCHOOL_PORTAL_V1 (retain-and-restrict).
  */
 @ApiTags('Tenancy Lifecycle')
@@ -51,8 +53,7 @@ import {
     'TENANT.NOT_FOUND, TENANT.DELETION.PLAN_NOT_FOUND or RELEASE.OPERATION.DISABLED',
 })
 @Controller('platform/tenants/:tenantId/deletion-plans')
-@UseGuards(SupabaseGuard, RolesGuard)
-@Roles(UserRole.PLATFORM_ADMIN)
+@UseGuards(SupabaseGuard)
 export class DeletionPlanController {
   constructor(
     private readonly authority: TenancyLifecycleAuthority,
@@ -78,8 +79,9 @@ export class DeletionPlanController {
     @Req() req: Request,
   ): Promise<TenancyLifecycleDeletionPlanResponseDto> {
     const actor = requestGrantPrincipalId(req);
-    await this.authority.assert(actor, 'tenant.delete');
-    return this.plans.createDryRun(tenantId, actor, dto);
+    const own = ownPathTenant(req, tenantId, 'tenant.delete');
+    await this.authority.assert(actor, 'tenant.delete', req, own);
+    return ownerDeletionPlan(await this.plans.createDryRun(own, actor, dto));
   }
 
   @Get(':planId')
@@ -95,8 +97,14 @@ export class DeletionPlanController {
     @Req() req: Request,
   ): Promise<TenancyLifecycleDeletionPlanResponseDto> {
     const actor = requestGrantPrincipalId(req);
-    await this.authority.assertGranted(actor, 'tenant.lifecycle.read');
-    return this.plans.read(tenantId, planId);
+    const own = ownPathTenant(req, tenantId, 'tenant.lifecycle.read');
+    await this.authority.assertGranted(
+      actor,
+      'tenant.lifecycle.read',
+      req,
+      own,
+    );
+    return ownerDeletionPlan(await this.plans.read(own, planId));
   }
 
   @Post(':planId/execute')
@@ -117,7 +125,8 @@ export class DeletionPlanController {
     @Req() req: Request,
   ): Promise<TenancyLifecycleDeletionPlanResponseDto> {
     const actor = requestGrantPrincipalId(req);
-    await this.authority.assert(actor, 'tenant.delete');
-    return this.plans.execute(tenantId, planId, actor, dto);
+    const own = ownPathTenant(req, tenantId, 'tenant.delete');
+    await this.authority.assert(actor, 'tenant.delete', req, own);
+    return ownerDeletionPlan(await this.plans.execute(own, planId, actor, dto));
   }
 }

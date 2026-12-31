@@ -544,6 +544,7 @@ test('the guarded-history proofs run on an isolated whole-chain PostgreSQL datab
     'src/common/history-no-truncate-guard.postgres.integration.spec.ts',
     'src/sync/native-offline-receipt-history-guard.postgres.integration.spec.ts',
     'src/communication/outbox/comm-outbox-worker-death.postgres.integration.spec.ts',
+    'src/university/university-thesis-read.postgres.integration.spec.ts',
   ]) {
     assert.ok(
       financePostgresRunner.includes(`"${spec}"`),

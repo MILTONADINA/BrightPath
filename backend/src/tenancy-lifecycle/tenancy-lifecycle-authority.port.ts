@@ -16,7 +16,19 @@ export interface TenancyLifecycleGrantPort {
   isGranted(
     actorUserId: string,
     capability: TenancyLifecycleCapability,
+    acting?: LifecycleActing,
   ): Promise<boolean>;
+}
+
+/**
+ * The acting request, and the target tenant where the route has verified that
+ * it is the caller's own (feature 30 FR-049, FR-050).
+ */
+export interface LifecycleActing {
+  request?: Request;
+  tenantId?: string;
+  /** Set by `assert`, the write path (feature 30 FR-056). */
+  records?: boolean;
 }
 
 @Injectable()
@@ -52,6 +64,26 @@ export class UnverifiedTenancyLifecycleStepUp implements TenancyLifecycleStepUpP
 }
 
 /**
+ * Feature 30 FR-050: a tenant-owner route names its tenant in the path, so it
+ * answers only when that is the caller's verified tenant, before any read.
+ */
+export function ownPathTenant(
+  request: Request,
+  pathTenantId: string,
+  capability: TenancyLifecycleCapability,
+): string {
+  const { user } = request as { user?: { tenant_id?: string | null } };
+  if (!user?.tenant_id || user.tenant_id !== pathTenantId) {
+    throw new DomainException(
+      ErrorCode.LIFECYCLE_OPERATION_NOT_GRANTED,
+      'This lifecycle operation is not granted',
+      { capability },
+    );
+  }
+  return user.tenant_id;
+}
+
+/**
  * Single authority check for every effectful lifecycle operation: the grant is
  * read first (a missing grant reveals nothing else), then the purpose-bound
  * elevation. Both are re-read per request; nothing is cached.
@@ -70,14 +102,10 @@ export class TenancyLifecycleAuthority {
     actorUserId: string,
     capability: TenancyLifecycleCapability,
     request?: Request,
+    tenantId?: string,
   ): Promise<void> {
-    if (!(await this.grants.isGranted(actorUserId, capability))) {
-      throw new DomainException(
-        ErrorCode.LIFECYCLE_OPERATION_NOT_GRANTED,
-        'This lifecycle operation is not granted',
-        { capability },
-      );
-    }
+    const acting = { request, tenantId, records: true };
+    await this.requireGrant(actorUserId, capability, acting);
     if (
       !(await this.stepUp.hasFreshElevation(actorUserId, capability, request))
     ) {
@@ -93,8 +121,19 @@ export class TenancyLifecycleAuthority {
   async assertGranted(
     actorUserId: string,
     capability: TenancyLifecycleCapability,
+    request?: Request,
+    tenantId?: string,
   ): Promise<void> {
-    if (!(await this.grants.isGranted(actorUserId, capability))) {
+    const acting = { request, tenantId };
+    await this.requireGrant(actorUserId, capability, acting);
+  }
+
+  private async requireGrant(
+    actorUserId: string,
+    capability: TenancyLifecycleCapability,
+    acting: LifecycleActing,
+  ): Promise<void> {
+    if (!(await this.grants.isGranted(actorUserId, capability, acting))) {
       throw new DomainException(
         ErrorCode.LIFECYCLE_OPERATION_NOT_GRANTED,
         'This lifecycle operation is not granted',

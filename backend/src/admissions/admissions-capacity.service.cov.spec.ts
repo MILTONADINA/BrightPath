@@ -47,7 +47,11 @@ describe('admissions capacity reserve races', () => {
       prisma.admission_capacity_reservations.findFirst,
     ).toHaveBeenCalledWith(
       expect.objectContaining({
-        where: { tenant_id: 'tenant-1', intent_id: 'idem-test-1' },
+        where: {
+          tenant_id: 'tenant-1',
+          organization_id: 'org-1',
+          intent_id: 'idem-test-1',
+        },
       }),
     );
   });

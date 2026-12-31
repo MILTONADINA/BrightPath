@@ -9,6 +9,7 @@ import {
   scopeCoversOrganization,
   scopeFromRoleRows,
 } from '../common/organization-scope.helper';
+import { withoutUnprovenPlatformLabels } from '../auth/platform-operator-authority.helper';
 
 // Roles allowed to verify ANOTHER user's MFA. Every other authenticated role
 // (teacher/parent/student) may only verify their OWN (req.user.sub === :userId).
@@ -57,8 +58,14 @@ export async function assertMfaSelfOrAdmin(
     SELECT user_id, role, organization_id FROM user_roles
     WHERE user_id IN (${callerId}::uuid, ${userId}::uuid)
       AND (tenant_id = ${tenantId}::uuid OR tenant_id IS NULL)`;
+  // INV-AUTHZ-350: the actor's platform label needs a live operator grant.
+  // Target rows stay whole: they only ever make the ceiling stricter.
   const actorRows = roleRowsAuthorizingCapabilities(
-    rows.filter((row) => row.user_id === callerId),
+    await withoutUnprovenPlatformLabels(
+      prisma,
+      callerId,
+      rows.filter((row) => row.user_id === callerId),
+    ),
     MFA_VERIFY_ADMIN_ROLES,
   );
   if (actorRows.length === 0) {

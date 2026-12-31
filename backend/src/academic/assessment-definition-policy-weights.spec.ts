@@ -7,6 +7,7 @@ import type {
   PreviewAssessmentDto,
 } from './dto/academic-structure.dto';
 import { auditFactsFake } from '../audit/integrity/testing/audit-facts.spec-helper';
+import { staffedAt } from '../teacher/teaching-assignee.spec-helper';
 
 /**
  * PR #548 finding 2 (FR-002, US-02.2). A definition's component is resolved against the bound
@@ -98,50 +99,54 @@ function makeStub(
       assessment_date: data.assessment_date,
     })),
   };
-  const tx = {
-    $queryRaw: jest.fn(async () => [{ id: ORG }]),
-    terms: { findFirst: jest.fn(async () => ({ id: PERIOD })) },
-    classes: {
-      findFirst: jest.fn(async () => ({ id: COHORT })),
+  const tx = staffedAt(
+    {
+      $queryRaw: jest.fn(async () => [{ id: ORG }]),
+      terms: { findFirst: jest.fn(async () => ({ id: PERIOD })) },
+      classes: {
+        findFirst: jest.fn(async () => ({ id: COHORT })),
+      },
+      class_subjects: {
+        findFirst: jest.fn(async () => ({ id: 'cs-1' })),
+        // FR-002: ACTOR holds the live subject/cohort/period assignment.
+        findMany: jest.fn(async () => [{ teacher_id: ACTOR }]),
+      },
+      assessment_definition_version_actors: {
+        createMany: creates.actors,
+        findMany: jest.fn(async () => []),
+      },
+      assessment_policy_versions: {
+        findFirst: jest.fn(async ({ where }: { where: Row }) =>
+          matches(policy, where) ? policy : null,
+        ),
+      },
+      assessment_definitions: {
+        findFirst: jest.fn(async ({ where }: { where: Row }) =>
+          matches(definition, where) ? definition : null,
+        ),
+        findMany: jest.fn(async () => []),
+        create: creates.definition,
+      },
+      assessment_definition_versions: {
+        findFirst: jest.fn(async ({ where }: { where: Row }) =>
+          matches(version, where) ? version : null,
+        ),
+        create: creates.version,
+      },
+      academic_effect_intents: {
+        findUnique: jest.fn(async () => null),
+        create: jest.fn(async () => ({})),
+      },
+      ...auditFactsFake(),
+      audit_logs: { create: jest.fn(async () => ({})) },
     },
-    class_subjects: {
-      findFirst: jest.fn(async () => ({ id: 'cs-1' })),
-      // FR-002: ACTOR holds the live subject/cohort/period assignment.
-      findMany: jest.fn(async () => [{ teacher_id: ACTOR }]),
-    },
-    assessment_definition_version_actors: {
-      createMany: creates.actors,
-      findMany: jest.fn(async () => []),
-    },
-    assessment_policy_versions: {
-      findFirst: jest.fn(async ({ where }: { where: Row }) =>
-        matches(policy, where) ? policy : null,
-      ),
-    },
-    assessment_definitions: {
-      findFirst: jest.fn(async ({ where }: { where: Row }) =>
-        matches(definition, where) ? definition : null,
-      ),
-      findMany: jest.fn(async () => []),
-      create: creates.definition,
-    },
-    assessment_definition_versions: {
-      findFirst: jest.fn(async ({ where }: { where: Row }) =>
-        matches(version, where) ? version : null,
-      ),
-      create: creates.version,
-    },
-    academic_effect_intents: {
-      findUnique: jest.fn(async () => null),
-      create: jest.fn(async () => ({})),
-    },
-    ...auditFactsFake(),
-    audit_logs: { create: jest.fn(async () => ({})) },
-  };
+    ORG,
+  );
   const prisma = {
     ...tx,
     $transaction: (fn: (t: unknown) => Promise<unknown>) => fn(tx),
   };
+  staffedAt(prisma, ORG);
   return { prisma, creates, tx };
 }
 

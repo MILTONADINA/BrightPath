@@ -4,9 +4,11 @@
 // proven there with a Prisma double that evaluates the query's where clause.
 import { loadEffectiveTeachingAssignments } from './teacher-effective-assignment.helper';
 import { startOfTenantLocalDay } from '../common/tenant-timezone.util';
+import { staffedAt } from './teaching-assignee.spec-helper';
 
 jest.mock('../common/tenant-timezone.util', () => ({
   startOfTenantLocalDay: jest.fn(),
+  resolveTenantLocalDate: () => Promise.resolve('2026-11-10'),
 }));
 
 const TODAY = new Date('2026-11-10T00:00:00.000Z');
@@ -57,31 +59,34 @@ function matchesClassSubjectWhere(row: ClassSubjectRow, where: any): boolean {
 }
 
 function prismaDouble(rows: ClassSubjectRow[]) {
-  return {
-    staff: {
-      findFirst: jest.fn().mockResolvedValue({ id: 'staff-1' }),
+  return staffedAt(
+    {
+      staff: {
+        findFirst: jest.fn().mockResolvedValue({ id: 'staff-1' }),
+      },
+      class_subjects: {
+        findMany: jest.fn(async ({ where }: any) =>
+          rows
+            .filter((row) => matchesClassSubjectWhere(row, where))
+            .map((row) => ({
+              class_section_id: row.class_section_id,
+              subject_id: row.subject_id,
+              class_sections: section(row.class_section_id),
+              subjects: {
+                id: row.subject_id,
+                name: 'Maths',
+                code: 'MATH',
+                category: null,
+              },
+            })),
+        ),
+      },
+      timetable_entries: {
+        findMany: jest.fn().mockResolvedValue([]),
+      },
     },
-    class_subjects: {
-      findMany: jest.fn(async ({ where }: any) =>
-        rows
-          .filter((row) => matchesClassSubjectWhere(row, where))
-          .map((row) => ({
-            class_section_id: row.class_section_id,
-            subject_id: row.subject_id,
-            class_sections: section(row.class_section_id),
-            subjects: {
-              id: row.subject_id,
-              name: 'Maths',
-              code: 'MATH',
-              category: null,
-            },
-          })),
-      ),
-    },
-    timetable_entries: {
-      findMany: jest.fn().mockResolvedValue([]),
-    },
-  } as any;
+    'org-1',
+  ) as any;
 }
 
 function row(sectionId: string, effectiveTo: Date | null): ClassSubjectRow {

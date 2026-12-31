@@ -2,6 +2,10 @@ import { NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 
 /**
+ * Feature 30 FR-073: `head_of_department_id` must also be a staff member of
+ * the department's own school (`headSchool`); a sibling-school staff id answers
+ * 404 before anything is written.
+ *
  * R15-02: validate the client-supplied FKs on a department write
  * (`head_of_department_id` → staff, `school_id`/`organization_id` →
  * organizations) belong to the caller's tenant BEFORE the row is written.
@@ -21,10 +25,17 @@ export async function assertDepartmentFksInTenant(
   prisma: PrismaService,
   tenantId: string,
   fks: { head_of_department_id?: string | null; school_id?: string | null },
+  headSchool: string | null,
 ): Promise<void> {
   if (fks.head_of_department_id) {
+    if (!headSchool)
+      throw new NotFoundException('Head of department not found');
     const staff = await prisma.staff.findFirst({
-      where: { id: fks.head_of_department_id, tenant_id: tenantId },
+      where: {
+        id: fks.head_of_department_id,
+        tenant_id: tenantId,
+        organization_id: headSchool,
+      },
       select: { id: true },
     });
     if (!staff) throw new NotFoundException('Head of department not found');

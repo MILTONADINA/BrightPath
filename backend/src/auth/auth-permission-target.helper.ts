@@ -9,6 +9,10 @@ import {
   callerMayEvaluateOthers,
   PERMISSION_ADMIN_ROLES,
 } from './permission-check.policy';
+import {
+  withoutPlatformLabels,
+  withoutUnprovenPlatformLabels,
+} from './platform-operator-authority.helper';
 
 export type PermissionRoleRow = {
   role: string;
@@ -24,11 +28,17 @@ export type PermissionRoleRow = {
  */
 export async function resolvePermissionCheckRoles(
   prisma: PrismaService,
-  callerRows: PermissionRoleRow[],
+  storedCallerRows: PermissionRoleRow[],
   request: { callerId: string; tenantId: string | null; userId?: string },
 ): Promise<string[]> {
-  const callerRoles = callerRows.map((r) => r.role);
   const { callerId, tenantId, userId } = request;
+  // INV-AUTHZ-350: a platform label needs a tenant-less, live operator.
+  const callerRows = await withoutUnprovenPlatformLabels(
+    prisma,
+    callerId,
+    storedCallerRows,
+  );
+  const callerRoles = callerRows.map((r) => r.role);
   if (!userId || userId === callerId || !callerMayEvaluateOthers(callerRoles)) {
     return callerRoles;
   }
@@ -60,5 +70,7 @@ export async function resolvePermissionCheckRoles(
       'Cannot inspect an ambiguous multi-school identity',
     );
   }
-  return targetRows.map((r) => r.role);
+  // The scope check above keeps every stored row; only the answer drops the
+  // platform label, which never counts inside a school.
+  return withoutPlatformLabels(targetRows).map((r) => r.role);
 }

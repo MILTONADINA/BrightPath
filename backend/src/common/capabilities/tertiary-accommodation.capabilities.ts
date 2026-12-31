@@ -19,5 +19,5 @@ export type TertiaryAccommodationCapability =
   | typeof EXAM_READ
   | typeof EXAM_APPROVE;
 
-export const EXAM_READ = 'tertiary.accommodation.read';
-export const EXAM_APPROVE = 'tertiary.accommodation.approve';
+export const EXAM_READ = 'exam.arrangements.read';
+export const EXAM_APPROVE = 'exam.arrangements.approve';

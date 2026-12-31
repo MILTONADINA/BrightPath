@@ -61,6 +61,7 @@ describe('FR-012 / FR-013 examiner appointment (UniversityResearchExaminerServic
 
   const mockTx = {
     $queryRaw: jest.fn(),
+    staff: { findFirst: jest.fn() },
     examiner_rules: { findFirst: jest.fn() },
     supervisor_conflict_declarations: { findMany: jest.fn() },
     examiner_appointments: { create: jest.fn() },
@@ -101,6 +102,8 @@ describe('FR-012 / FR-013 examiner appointment (UniversityResearchExaminerServic
       async (fn: (tx: unknown) => unknown) => fn(mockTx),
     );
     mockTx.$queryRaw.mockResolvedValue([{ id: PROJECT }]);
+    // No staff row of the appointee: an external examiner has none.
+    mockTx.staff.findFirst.mockResolvedValue(null);
     mockTx.examiner_rules.findFirst.mockResolvedValue(ruleRow());
     mockTx.supervisor_conflict_declarations.findMany.mockResolvedValue([]);
     mockTx.examiner_appointments.create.mockImplementation(
@@ -160,6 +163,64 @@ describe('FR-012 / FR-013 examiner appointment (UniversityResearchExaminerServic
       service.appoint(CONTEXT, PROJECT, dto()),
     ).rejects.toMatchObject({ code: ErrorCode.RESEARCH_RULE_NOT_CONFIGURED });
     expect(mockTx.examiner_appointments.create).not.toHaveBeenCalled();
+  });
+
+  // Feature 30 FR-069 / AS-R4-AC8. Ids with letters, so case can differ; the
+  // fake staff read ignores case as a uuid column does.
+  describe('N2 nobody appoints themselves', () => {
+    const ACCOUNT = 'dddddddd-1111-4111-8111-111111111111';
+    const OWN_STAFF = 'eeeeeeee-2222-4222-8222-222222222222';
+    const appoint = (examinerId: string, account = ACCOUNT) =>
+      service.appoint(
+        universityTestContext(TENANT, account, 'registrar', ORG),
+        PROJECT,
+        dto({ examiner_id: examinerId, external: false }),
+      );
+    const expectRefused = async (attempt: Promise<unknown>) => {
+      await expect(attempt).rejects.toMatchObject({
+        code: ErrorCode.RESEARCH_EXAMINER_NOT_ELIGIBLE,
+      });
+      expect(mockTx.examiner_appointments.create).not.toHaveBeenCalled();
+      expect(mockTx.audit_logs.create).toHaveBeenCalledTimes(1);
+    };
+
+    beforeEach(() => {
+      mockTx.staff.findFirst.mockImplementation(
+        async ({ where }: { where: { id: string } }) =>
+          where.id.toLowerCase() === OWN_STAFF ? { user_id: ACCOUNT } : null,
+      );
+    });
+
+    it.each([
+      ['their own staff row', OWN_STAFF],
+      ['their own staff row in capitals', OWN_STAFF.toUpperCase()],
+      ['their own account id', ACCOUNT],
+      ['their own account id in capitals', ACCOUNT.toUpperCase()],
+    ])(
+      'N2 refuses an appointer who names %s as examiner',
+      async (_name, examinerId) => expectRefused(appoint(examinerId)),
+    );
+
+    it('N2 refuses the own staff row when the session holds capitals', async () =>
+      expectRefused(appoint(OWN_STAFF, ACCOUNT.toUpperCase())));
+
+    it('N2 refuses the supervisor written in capitals as examiner', async () => {
+      const supervisor = 'ffffffff-3333-4333-8333-333333333333';
+      mockPrisma.research_projects.findFirst.mockResolvedValue({
+        ...project,
+        supervisor_id: supervisor,
+      });
+      await expectRefused(appoint(supervisor.toUpperCase()));
+    });
+
+    it('N2 reads the appointee inside the tenant and admits another person', async () => {
+      await appoint(EXAMINER);
+      expect(mockTx.staff.findFirst).toHaveBeenCalledWith({
+        where: { id: EXAMINER, tenant_id: TENANT },
+        select: { user_id: true },
+      });
+      expect(mockTx.examiner_appointments.create).toHaveBeenCalledTimes(1);
+    });
   });
 
   it('FR-012 refuses the supervisor as examiner (EXAMINER_NOT_ELIGIBLE)', async () => {

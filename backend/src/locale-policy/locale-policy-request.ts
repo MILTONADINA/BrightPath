@@ -33,6 +33,8 @@ const CODE: Record<LocalePolicyRefusal, ErrorCode> = {
   VERSION_NOT_CURRENT: ErrorCode.LOCALE_VERSION_NOT_CURRENT,
   SUBJECT_DUPLICATE: ErrorCode.LOCALE_SUBJECT_DUPLICATE,
   SUBJECT_ARCHIVED: ErrorCode.LOCALE_SUBJECT_ARCHIVED,
+  SUBJECT_CODE_TAKEN: ErrorCode.LOCALE_SUBJECT_CODE_TAKEN,
+  FUTURE_EFFECTIVE_DATE: ErrorCode.LOCALE_FUTURE_EFFECTIVE_DATE_UNSUPPORTED,
   CODE_INVALID: ErrorCode.LOCALE_CODE_INVALID,
   IDEMPOTENCY_KEY_REUSED:
     ErrorCode.IDEMPOTENCY_KEY_REUSED_WITH_DIFFERENT_REQUEST,
@@ -59,6 +61,8 @@ const MESSAGE: Partial<Record<LocalePolicyRefusal, string>> = {
     'This request key was already used for a different change. Start a new change.',
   INTENT_IN_FLIGHT:
     'This change is already being saved. Reload to see the result.',
+  FUTURE_EFFECTIVE_DATE:
+    'A change that starts after today cannot be published yet. Publish it on the day it takes effect.',
 };
 
 /**
@@ -69,8 +73,15 @@ const MESSAGE: Partial<Record<LocalePolicyRefusal, string>> = {
 export class LocalePolicyRefusalException extends DomainException {
   readonly provenNoEffect = true as const;
 
-  constructor(public readonly refusal: LocalePolicyRefusal) {
-    super(CODE[refusal], MESSAGE[refusal] ?? 'The request was refused.');
+  constructor(
+    public readonly refusal: LocalePolicyRefusal,
+    /** For a refusal that names what the caller typed. */
+    message?: string,
+  ) {
+    super(
+      CODE[refusal],
+      message ?? MESSAGE[refusal] ?? 'The request was refused.',
+    );
   }
 }
 

@@ -21,6 +21,7 @@ import {
   isUniqueViolation,
   requestDigest,
 } from './alumni-outcomes-intent.helper';
+import { GovernedAlumniEvidenceService } from './governed-evidence/governed-alumni-evidence.service';
 import type {
   AlumniOutcomesActivateMetricDto,
   AlumniOutcomesWithdrawMetricDto,
@@ -33,7 +34,10 @@ import type {
  */
 @Injectable()
 export class AlumniMetricsService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly evidence: GovernedAlumniEvidenceService,
+  ) {}
 
   async activate(
     ctx: AlumniOutcomesContext,
@@ -105,7 +109,7 @@ export class AlumniMetricsService {
     ctx: AlumniOutcomesContext,
     metricId: string,
   ): Promise<{ id: string; as_of: Date | null } & MetricReadProjection> {
-    return readAlumniMetric(this.prisma, ctx, metricId);
+    return readAlumniMetric(this.prisma, this.evidence, ctx, metricId);
   }
 
   /** Correction withdraws the claim: state flips, values are never edited. */

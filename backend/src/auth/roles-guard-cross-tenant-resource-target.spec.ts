@@ -8,6 +8,10 @@ import { APP_ROLES } from './app-roles';
 import { RolesGuard, type RoleScopedRequest } from './roles.guard';
 import { MiscAdminController } from '../misc/misc-admin.controller';
 import { requestSnapshotReads } from './request-snapshot-prisma.spec-helper';
+import {
+  liveOperatorGrantReads,
+  tenantlessProfileReads,
+} from './live-operator.spec-helper';
 
 const TENANT_A = '11111111-1111-4111-8111-111111111111';
 const TENANT_B = '22222222-2222-4222-8222-222222222222';
@@ -18,6 +22,12 @@ describe('RolesGuard explicit cross-tenant resource targets', () => {
   const reads = requestSnapshotReads({ tenantId: null });
   const prisma = {
     ...reads,
+    // INV-AUTHZ-350: platform-1 is a live platform operator.
+    ...liveOperatorGrantReads('platform-1'),
+    profiles: {
+      ...reads.profiles,
+      findMany: tenantlessProfileReads().findMany,
+    },
     user_roles: { findMany: jest.fn(), findFirst: jest.fn() },
     organizations: { ...reads.organizations, findMany: jest.fn() },
     schools: { findMany: jest.fn() },
@@ -107,8 +117,9 @@ describe('RolesGuard explicit cross-tenant resource targets', () => {
       body: { tenant_id: TENANT_B },
     });
 
+    // INV-AUTHZ-350: the tenant-filed label is dropped before any target check.
     await expect(guard.canActivate(context)).rejects.toThrow(
-      'Tenant context mismatch',
+      'No roles assigned to this user',
     );
   });
 

@@ -160,6 +160,11 @@
 - **FR-019** (INV-CONC-002, INV-CONC-008, INV-CONC-030, API-OP-AC-001): Every mutating operation MUST declare `ZERO_OR_ONE` effect cardinality, bind `idempotency_key` to the operation, actor/scope, `intent_id` and effect digest, and arbitrate creation and capacity eligibility with the authoritative write itself.
 - **FR-020** (INV-SEC-005, INV-SEC-020, INV-SEC-014): Pre-authentication lead and application ceremonies MUST be opaque (no existence leak), isolated and abuse-bounded; logs, audit facts and telemetry MUST NOT carry applicant identity, contact data or evidence content.
 - **FR-021** (Blueprint 7.2 / BP-CAND-0200): Every authoritative submission, review, decision, offer response and reservation MUST commit its state version, idempotency result and required audit/outbox fact atomically; multi-step or external work MUST use explicit pending/indeterminate/recovery states, never an admission outcome.
+- **FR-022** (BP-APPLICATION-EVIDENCE-REQUEST-001, BP-ADMISSION-OFFER-ISSUE-001, BP-APPLICATION-EXPIRE-001, BP-ADMISSION-CAPACITY-RESERVE-001): A version of admission evidence criteria, offer terms, expiry policy or programme capacity MUST be published only by a person whom that exact school currently names for the matching family (`admissions.evidence_criteria`, `admissions.offer_terms`, `admissions.expiry`, `admissions.capacity`; feature-30 FR-020..FR-028), through that naming grant. The tenant and publisher MUST come from the authenticated request. An administrator or operator label, any other capability grant, an impersonated session, a sibling school and another tenant MUST NOT publish. Publication MUST also require a recent re-authentication of that same session, read by the server and never taken from a caller flag (`AUTH.MFA.REQUIRED`). A caller who is not a member of that school MUST receive the same opaque not-found answer whether or not anyone is named there. Where nobody usable is named, only the recording and publication of that family's values MUST be refused, with `APPROVER_NOT_NAMED_YET`; no other admissions operation is affected by the missing name. A published version MUST hold its evidence provenance in typed columns and no JSON document (feature 14 FR-008): one list each for the reference, the source reference, the recorder and the record time, position by position, in the signed order. The database MUST refuse a version with no evidence, more than 100 items, lists of unequal length, a missing or blank value or a time that is not finite; a replay with any changed, moved, added or removed item MUST be refused.
+- **FR-023** (BP-APPLICATION-EVIDENCE-REQUEST-001, BP-ADMISSION-OFFER-ISSUE-001, BP-APPLICATION-EXPIRE-001, BP-ADMISSION-CAPACITY-RESERVE-001): Before publication the server MUST record the author of the policy values from that author's own authenticated request; an author MUST be a person whom that exact school currently names for the matching family (the same school-named grant as FR-022), active, a member of that school and not impersonated; no role label makes or qualifies an author. Nobody MUST publish values they authored (`APPROVER_OWN_WORK`), including where another person also recorded them; the evidence purposes are a set, so their order MUST NOT make different values, and values with no recorded author MUST be refused (`APPROVER_WORK_AUTHOR_UNKNOWN`), by the service and by the database. The authorship record MUST be append-only, school-scoped and idempotent per intent; it MUST grant nothing and MUST NOT be read by any dependent operation.
+- **FR-024** (BP-APPLICATION-EVIDENCE-REQUEST-001, BP-ADMISSION-OFFER-ISSUE-001, BP-APPLICATION-EXPIRE-001, BP-ADMISSION-CAPACITY-RESERVE-001): With no published version, the dependent operation (evidence request, offer issue, expiry evaluation, capacity reservation) MUST refuse with a stable not-configured code and change nothing. Publication and authorship recording MUST carry no release admission (their routes are FR-026); lead policies and public lead capture MUST stay closed.
+- **FR-025** (BP-APPLICATION-EVIDENCE-REQUEST-001, BP-ADMISSION-OFFER-ISSUE-001, BP-APPLICATION-EXPIRE-001, BP-ADMISSION-CAPACITY-RESERVE-001): A published version MUST drive a dependent operation only inside its effective window, from `effective_from` up to but not including `effective_to`, on the server clock. Only the highest version of a policy (for capacity, of a programme and period) is ever considered; outside its window the dependent operation MUST refuse with the not-configured code (a decision basis naming it is stale) and no earlier version MUST revive. A version recorded without a start counts as started and one without an end as open. A publication that starts after the server clock or has already ended MUST be refused, because it would replace the version in force with nothing.
+- **FR-026** (PROVISIONAL, cloud default 2026-12-23; BP-APPLICATION-EVIDENCE-REQUEST-001, BP-ADMISSION-OFFER-ISSUE-001, BP-APPLICATION-EXPIRE-001, BP-ADMISSION-CAPACITY-RESERVE-001): For each of the four policy families the server MUST offer authenticated routes under `/admissions/schools/{organizationId}/{evidence-criteria, offer-terms, expiry-policy, capacity}`: `POST records` (record the caller's authored values, FR-023), `GET records` (the recorded value sets of that family) and `POST publications` (publish one, FR-022). The school MUST come from the path and the tenant and person only from the session; a body naming a tenant, school, author or signer MUST be refused. The school's naming grant MUST be the only authority on all three routes; no role label or `@Roles` list admits or widens. `GET records` MUST answer only a person currently named for that family, MUST return that person's own nomination id and, per value set, the latest published version number to publish on, and MUST be bounded (default 25, at most 100, keyset cursor). Both `POST` routes MUST require an `Idempotency-Key` header. These routes are school policy set-up and admit none of the applicant operations: the rows of FR-017 stay denied by their own release guard. They MUST carry a catalogue entry that no profile admits and no profile admission, so a release-restricted runtime MUST refuse all of them before any domain read. A named author or approver who holds a live staff role grant and no role label row MUST be admitted on all three routes (feature 30 FR-072). PROVISIONAL: no portal screen or way in is built until these operations are published in the API contract and a capability id that gates the entry for a named person is decided.
 
 ### Global acceptance applicability (BP-GLOBAL-AC-013, generated from the register)
 
@@ -892,6 +897,28 @@ BLUEPRINT.md spans behind this feature are section 7 (L1624-1633, learner lifecy
 *   **And** no optional analytics, crash or replay event is emitted unless separately admitted
 
 ---
+
+### US-04.10 — Publish a school's admission policy through its named approver
+
+#### Scenario: A named approver publishes values another person authored (FR-022, FR-023)
+*   **Given** a school has named a person for one admissions family and another member has recorded the policy values
+*   **When** the named person publishes exactly those values
+*   **Then** one immutable version is stored with its audit and outbox fact, and the dependent operation reads it
+
+#### Scenario: Everyone else is refused (FR-022, FR-023)
+*   **Given** the same recorded values
+*   **When** their author, a person not named for that family, a sibling school or another tenant attempts publication
+*   **Then** the attempt is refused with a stable code and no version, audit or outbox row is written
+
+#### Scenario: Nothing published means nothing proceeds (FR-024)
+*   **Given** a school has no published version
+*   **When** the dependent operation runs
+*   **Then** it refuses with a stable not-configured code and changes nothing
+
+#### Scenario: A version outside its window drives nothing (FR-025)
+*   **Given** the highest published version of a policy has not started or has ended
+*   **When** the dependent operation runs
+*   **Then** it refuses and no earlier version is used in its place
 
 ---
 

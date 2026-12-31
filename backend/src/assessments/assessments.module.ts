@@ -13,11 +13,11 @@ import { LmsQuizQuestionsService } from './lms-quiz-questions.service';
 import { LmsQuizKeysService } from './lms-quiz-keys.service';
 import { LmsQuizAttemptsService } from './lms-quiz-attempts.service';
 import {
-  DenyAllLmsQuizCapabilityGrants,
   LMS_QUIZ_AUTHORITY_VERSIONS,
   LMS_QUIZ_CAPABILITY_GRANTS,
-  UnresolvedLmsQuizAuthorityVersions,
 } from './lms-quiz-model-ports';
+import { NamedLmsQuizModelGrants } from './named-lms-quiz-model-grants';
+import { TeachingAssignmentQuizVersions } from './teaching-assignment-quiz-versions';
 
 @Module({
   imports: [PrismaModule, LmsQuizJourneyModule],
@@ -35,14 +35,14 @@ import {
     LmsQuizQuestionsService,
     LmsQuizKeysService,
     LmsQuizAttemptsService,
-    // BPB-LMS-QUIZ-MODEL: deny-by-default until owner-approved sources exist.
+    // BPB-LMS-QUIZ-MODEL: a named school grant, and the teaching assignment.
     {
       provide: LMS_QUIZ_CAPABILITY_GRANTS,
-      useClass: DenyAllLmsQuizCapabilityGrants,
+      useClass: NamedLmsQuizModelGrants,
     },
     {
       provide: LMS_QUIZ_AUTHORITY_VERSIONS,
-      useClass: UnresolvedLmsQuizAuthorityVersions,
+      useClass: TeachingAssignmentQuizVersions,
     },
   ],
   exports: [AssessmentsService],

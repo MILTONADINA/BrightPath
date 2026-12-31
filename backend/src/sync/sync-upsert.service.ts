@@ -37,8 +37,8 @@ export type { SyncUpsertResult } from './sync-upsert.runners';
  * Persists offline-created/updated sync records with: per-table field
  * whitelisting (mass-assignment guard), mandatory tenant scoping + FK ownership
  * validation (no cross-tenant writes), client-UUID idempotency, and
- * server-authoritative last-write-wins conflict resolution (409 + server record
- * when the client's base version is stale). students/classes have no DTO ⇒ they
+ * version-checked writes (409 + server record when the client's base version
+ * is stale, or missing on a write over a stored row). students/classes have no DTO ⇒ they
  * stay read-only for sync (portal-managed). The per-table upsert logic lives in
  * sync-upsert.runners.ts; this service validates + dispatches.
  */

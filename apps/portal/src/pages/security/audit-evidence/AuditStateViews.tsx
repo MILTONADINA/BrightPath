@@ -85,6 +85,7 @@ const KIND_TEXT: Partial<Record<AuditEvidenceErrorKind, string>> = {
   validation: S.validation,
   'intent-conflict': S.intentConflict,
   'integrity-break': S.integrityBreak,
+  'incomplete-download': S.incompleteDownload,
 };
 
 /**

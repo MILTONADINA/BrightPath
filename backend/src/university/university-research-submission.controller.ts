@@ -21,6 +21,7 @@ import { SkipRoles } from '../auth/skip-roles.decorator';
 import type { RoleScopedRequest } from '../auth/roles.guard';
 import { SubmitThesisDto } from './dto/university-research-submission.dto';
 import { universityAuthorizationContext } from './university-authorization-context.helper';
+import { ResearchSchoolScopeGuard } from './research-school-scope.guard';
 import { UniversityResearchThesisSubmissionView } from './dto/university-research-examination-response.dto';
 
 /**
@@ -37,6 +38,7 @@ export class UniversityResearchSubmissionController {
 
   @Post(':id/submissions')
   @SkipRoles()
+  @UseGuards(ResearchSchoolScopeGuard)
   @ApiOperation({
     summary:
       'Submit one idempotent exact-bytes thesis version (enrolled student)',

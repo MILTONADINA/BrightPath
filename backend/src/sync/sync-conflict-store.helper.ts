@@ -17,7 +17,10 @@ export interface ConflictToStore {
   principalId: string;
   organizationId: string | null;
   table: SyncableTable;
-  dto: SyncOperationRecordDto;
+  dto: Pick<
+    SyncOperationRecordDto,
+    'intent_id' | 'operation_id' | 'record_id' | 'base_version'
+  >;
   payload: Record<string, unknown>;
   serverVersion: Record<string, unknown> | null;
   serverUpdatedAt: string | null;

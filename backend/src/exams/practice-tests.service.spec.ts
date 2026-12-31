@@ -26,7 +26,7 @@ describe('PracticeTestsService', () => {
 
   afterEach(() => jest.clearAllMocks());
 
-  it('returns tenant-scoped active modules mapped to the portal shape', async () => {
+  it('refuses even a populated tenant catalogue until owner scope is approved', async () => {
     prisma.profiles.findUnique.mockResolvedValue({ tenant_id: TENANT });
     prisma.kcpe_prep_modules.findMany.mockResolvedValue([
       {
@@ -38,38 +38,27 @@ describe('PracticeTestsService', () => {
       },
     ]);
 
-    const result = await service.list(USER, 'mathematics');
-
-    expect(result).toEqual([
-      {
-        id: 'm1',
-        topic: 'Fractions',
-        subject: 'mathematics',
-        difficulty_level: 'easy',
-        practice_questions: [{ id: 'q1' }],
-      },
-    ]);
-    expect(prisma.kcpe_prep_modules.findMany).toHaveBeenCalledWith(
-      expect.objectContaining({
-        where: { tenant_id: TENANT, is_active: true, subject: 'mathematics' },
+    await expect(service.list(USER, 'mathematics')).rejects.toMatchObject({
+      response: expect.objectContaining({
+        code: 'EXAMS.PRACTICE_CATALOGUE.NOT_AVAILABLE',
       }),
-    );
+    });
+    expect(prisma.kcpe_prep_modules.findMany).not.toHaveBeenCalled();
   });
 
-  it('omits the subject filter when no subject is supplied', async () => {
+  it('refuses an empty catalogue rather than reporting successful emptiness', async () => {
     prisma.profiles.findUnique.mockResolvedValue({ tenant_id: TENANT });
     prisma.kcpe_prep_modules.findMany.mockResolvedValue([]);
 
-    await service.list(USER);
-
-    expect(prisma.kcpe_prep_modules.findMany).toHaveBeenCalledWith(
-      expect.objectContaining({
-        where: { tenant_id: TENANT, is_active: true },
+    await expect(service.list(USER)).rejects.toMatchObject({
+      response: expect.objectContaining({
+        code: 'EXAMS.PRACTICE_CATALOGUE.NOT_AVAILABLE',
       }),
-    );
+    });
+    expect(prisma.kcpe_prep_modules.findMany).not.toHaveBeenCalled();
   });
 
-  it('defaults difficulty and coerces non-array questions', async () => {
+  it('does not invent difficulty or questions for unapproved content on retry', async () => {
     prisma.profiles.findUnique.mockResolvedValue({ tenant_id: TENANT });
     prisma.kcpe_prep_modules.findMany.mockResolvedValue([
       {
@@ -81,10 +70,9 @@ describe('PracticeTestsService', () => {
       },
     ]);
 
-    const result = await service.list(USER);
-
-    expect(result[0].difficulty_level).toBe('medium');
-    expect(result[0].practice_questions).toEqual([]);
+    await expect(service.list(USER)).rejects.toMatchObject({ status: 503 });
+    await expect(service.list(USER)).rejects.toMatchObject({ status: 503 });
+    expect(prisma.kcpe_prep_modules.findMany).not.toHaveBeenCalled();
   });
 
   it('throws BadRequest when the caller has no tenant', async () => {

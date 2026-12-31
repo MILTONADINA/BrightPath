@@ -13,45 +13,27 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { useClassSections, useTerms } from "@/hooks/useAcademicData";
-import { usePDFGeneration } from "@/hooks/usePDFGeneration";
-import { Checkbox } from "@/components/ui/checkbox";
+import { useGenerateBulkReportCards } from "@/hooks/useReportCards";
+import { downloadBulkReportFiles } from "@/hooks/bulk-report-delivery";
 import { FeatureGate } from "@/components/ui/FeatureGate";
 import { Box } from "@mui/material";
 import { ReportDatasetState } from "./ReportDatasetState";
-import { prodConsole } from "@/lib/production-logger";
-import { toast } from "sonner";
 
 export function BulkReportGenerator() {
   const [selectedClass, setSelectedClass] = useState<string>("");
   const [selectedTerm, setSelectedTerm] = useState<string>("");
-  const [isGenerating, setIsGenerating] = useState(false);
-  const [includeGrades, setIncludeGrades] = useState(true);
-  const [includeAttendance, setIncludeAttendance] = useState(true);
-  const [includeComments, setIncludeComments] = useState(true);
-
   const classesQuery = useClassSections();
   const termsQuery = useTerms();
   const classes = classesQuery.data ?? [];
   const terms = termsQuery.data ?? [];
-  const { generateBulkReportCards } = usePDFGeneration();
+  const generateBulk = useGenerateBulkReportCards();
 
-  const handleGenerate = async () => {
+  const handleGenerate = () => {
     if (!selectedClass || !selectedTerm) return;
-
-    setIsGenerating(true);
-    try {
-      await generateBulkReportCards(selectedClass, selectedTerm, {
-        grades: includeGrades,
-        attendance: includeAttendance,
-        comments: includeComments,
-      });
-    } catch (error: unknown) {
-      prodConsole.error("[BulkReportGenerator] Failed to generate report cards:", error);
-      toast.error("Failed to generate report cards. Please try again.");
-    } finally {
-      setIsGenerating(false);
-    }
+    generateBulk.mutate({ classId: selectedClass, termId: selectedTerm });
   };
+  const { deliveryResult } = generateBulk;
+  const isGenerating = generateBulk.isPending;
 
   return (
     <FeatureGate featureKey="custom_reports">
@@ -128,44 +110,8 @@ export function BulkReportGenerator() {
           }}
         />
 
-        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
-          <Label>Include in Reports</Label>
-          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-            <Box sx={{ display: 'flex', alignItems: 'center', flexDirection: 'row', gap: 1 }}>
-              <Checkbox
-                id="grades"
-                checked={includeGrades}
-                onCheckedChange={(checked) => setIncludeGrades(checked === true)}
-              />
-              <Box component="label" htmlFor="grades" sx={{ fontSize: '0.875rem', cursor: 'pointer' }}>
-                Grades and Performance
-              </Box>
-            </Box>
-            <Box sx={{ display: 'flex', alignItems: 'center', flexDirection: 'row', gap: 1 }}>
-              <Checkbox
-                id="attendance"
-                checked={includeAttendance}
-                onCheckedChange={(checked) => setIncludeAttendance(checked === true)}
-              />
-              <Box component="label" htmlFor="attendance" sx={{ fontSize: '0.875rem', cursor: 'pointer' }}>
-                Attendance Records
-              </Box>
-            </Box>
-            <Box sx={{ display: 'flex', alignItems: 'center', flexDirection: 'row', gap: 1 }}>
-              <Checkbox
-                id="comments"
-                checked={includeComments}
-                onCheckedChange={(checked) => setIncludeComments(checked === true)}
-              />
-              <Box component="label" htmlFor="comments" sx={{ fontSize: '0.875rem', cursor: 'pointer' }}>
-                Teacher Comments
-              </Box>
-            </Box>
-          </Box>
-        </Box>
-
         <Button
-          onClick={() => { void handleGenerate(); }}
+          onClick={handleGenerate}
           disabled={
             !selectedClass || !selectedTerm || isGenerating ||
             Boolean(classesQuery.error) || Boolean(termsQuery.error)
@@ -185,6 +131,12 @@ export function BulkReportGenerator() {
             </>
           )}
         </Button>
+
+        {deliveryResult && deliveryResult.files.length > 0 && (
+          <Button variant="outline" onClick={() => downloadBulkReportFiles(deliveryResult)} sx={{ width: '100%' }}>
+            Download {deliveryResult.files.length} report card{deliveryResult.files.length === 1 ? '' : 's'}
+          </Button>
+        )}
       </CardContent>
     </Card>
     </FeatureGate>

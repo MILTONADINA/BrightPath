@@ -1,5 +1,18 @@
 import 'reflect-metadata';
 import { CohortProfilesModule } from './cohort-profiles.module';
+import { COHORT_PROFILE_STEP_UP } from './cohort-profiles-capability.port';
+import { OperatorDraftsService } from './operator-drafts.service';
+import { SessionElevationTenancyLifecycleStepUp } from '../tenancy-lifecycle/session-elevation-step-up.adapter';
+import {
+  COHORT_PROFILE_LIFECYCLE_AUTHORITY,
+  type CohortProfileLifecycleAuthorityPort,
+  DenyingCohortProfileLifecycleAuthority,
+} from './cohort-profile-lifecycle.port';
+import { Test } from '@nestjs/testing';
+import { PrismaModule } from '../prisma/prisma.module';
+import { PrismaService } from '../prisma/prisma.service';
+import { CohortMembershipsController } from './cohort-memberships.controller';
+import { ProfileCellsController } from './profile-cells.controller';
 import { RELEASE_PROVENANCE_VERIFIER } from './release-provenance.port';
 import { AncestryReleaseProvenance } from './release-ancestry.helper';
 import { RELEASE_OPERATION_ADMITTER } from '../common/decorators/release-operation.decorator';
@@ -11,6 +24,7 @@ import {
 
 type Provider = {
   provide?: unknown;
+  useClass?: unknown;
   useValue?: unknown;
   useExisting?: unknown;
   useFactory?: () => unknown;
@@ -38,7 +52,44 @@ describe('CohortProfilesModule', () => {
     );
   });
 
-  it('exports the admission seams and registers four controllers', () => {
+  // Without these two bindings every operator write silently refuses.
+  it('binds the drafter store and the platform step-up of the acting session', () => {
+    expect(providers).toContain(OperatorDraftsService);
+    expect(byToken(COHORT_PROFILE_STEP_UP)?.useClass).toBe(
+      SessionElevationTenancyLifecycleStepUp,
+    );
+  });
+
+  it('wave d: compiles with its real providers and resolves the lifecycle controllers', async () => {
+    const moduleRef = await Test.createTestingModule({
+      imports: [PrismaModule, CohortProfilesModule],
+    })
+      .overrideProvider(PrismaService)
+      .useValue({})
+      .compile();
+    expect(moduleRef.get(ProfileCellsController)).toBeInstanceOf(
+      ProfileCellsController,
+    );
+    expect(moduleRef.get(CohortMembershipsController)).toBeInstanceOf(
+      CohortMembershipsController,
+    );
+    await expect(
+      moduleRef
+        .get<CohortProfileLifecycleAuthorityPort>(
+          COHORT_PROFILE_LIFECYCLE_AUTHORITY,
+        )
+        .isNamedApprover('platform', 'release.profile_cells', 'person'),
+    ).resolves.toBe(false);
+    await moduleRef.close();
+  });
+
+  it('binds the lifecycle authority that refuses everyone', () => {
+    expect(byToken(COHORT_PROFILE_LIFECYCLE_AUTHORITY)).toMatchObject({
+      useClass: DenyingCohortProfileLifecycleAuthority,
+    });
+  });
+
+  it('exports the admission seams and registers seven controllers', () => {
     const exports = Reflect.getMetadata(
       'exports',
       CohortProfilesModule,
@@ -47,6 +98,6 @@ describe('CohortProfilesModule', () => {
     expect(exports).toContain(ReleaseOperationAdmissionGuard);
     expect(
       Reflect.getMetadata('controllers', CohortProfilesModule),
-    ).toHaveLength(4);
+    ).toHaveLength(7);
   });
 });

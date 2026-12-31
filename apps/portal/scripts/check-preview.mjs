@@ -18,8 +18,10 @@ try {
 
   await page.goto(`${baseUrl}/`, { waitUntil: 'domcontentloaded' });
   await page.getByRole('button', { name: /Set up my school/i }).click();
-  await page.waitForURL('**/school-admin/signup');
-  await page.getByRole('heading', { name: 'Welcome to BrightPath' }).waitFor();
+  // Self-service sign-up is closed (OWNER-IDENTITY-001): its URL only
+  // redirects to sign-in.
+  await page.waitForURL('**/auth');
+  await page.getByRole('heading', { name: 'Welcome back' }).waitFor();
 
   if (pageErrors.length > 0) {
     throw new Error(`portal preview raised page errors: ${pageErrors.join(' | ')}`);

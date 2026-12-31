@@ -229,44 +229,52 @@ describe('Communication API', () => {
     // The controller binds no @Query DTO: recipient comes from the JWT and the
     // service caps at 50 rows, so userId/limit are not sent as filters the
     // endpoint cannot honour.
+    // CommNotificationListDto: a `{ data, meta }` page of six-field rows.
+    const meta = { total: 1, limit: 50, hasMore: false, nextCursor: null };
+    const row = {
+      id: 'n1',
+      title: 'Fees due',
+      message: 'Term 2 invoice',
+      type: 'payment',
+      read: true,
+      createdAt: '2026-08-01T10:00:00.000Z',
+    };
+    const shown = {
+      id: 'n1',
+      title: 'Fees due',
+      message: 'Term 2 invoice',
+      type: 'payment',
+      is_read: true,
+      created_at: '2026-08-01T10:00:00.000Z',
+    };
+
     it('should get notifications for the authenticated user', async () => {
-      mockGet.mockResolvedValue({ data: [] });
-      await fetchNotifications('u1');
+      mockGet.mockResolvedValue({ data: { data: [], meta: { ...meta, total: 0 } } });
+      await expect(fetchNotifications('u1')).resolves.toStrictEqual([]);
       expect(mockGet).toHaveBeenCalledWith('/communication/notifications');
     });
 
-    // notification-records.service.ts answers camelCase rows with a `read`
-    // boolean — there is no read_at timestamp and no link_url to read.
-    it('decodes the camelCase row the endpoint actually returns', async () => {
-      mockGet.mockResolvedValue({
-        data: [
-          {
-            id: 'n1',
-            tenantId: 't1',
-            userId: 'u1',
-            title: 'Fees due',
-            message: 'Term 2 invoice',
-            type: 'payment',
-            read: true,
-            createdAt: '2026-08-01T10:00:00.000Z',
-          },
-        ],
-      });
-      const res = await fetchNotifications('u1');
-      expect(res).toEqual([
-        {
-          id: 'n1',
-          tenant_id: 't1',
-          user_id: 'u1',
-          title: 'Fees due',
-          message: 'Term 2 invoice',
-          type: 'payment',
-          channels: undefined,
-          data: null,
-          is_read: true,
-          created_at: '2026-08-01T10:00:00.000Z',
-        },
-      ]);
+    it('decodes the row the endpoint publishes', async () => {
+      mockGet.mockResolvedValue({ data: { data: [row], meta } });
+      await expect(fetchNotifications('u1')).resolves.toStrictEqual([shown]);
+    });
+
+    it('keeps no tenant, user or metadata field, even from a server that still sends them', async () => {
+      const stale = {
+        ...row,
+        tenantId: 't1',
+        userId: 'u1',
+        channels: ['sms'],
+        data: { internal_note: 'x' },
+      };
+      mockGet.mockResolvedValue({ data: { data: [stale], meta } });
+      await expect(fetchNotifications('u1')).resolves.toStrictEqual([shown]);
+    });
+
+    // INV-TRUTH-001: a body that is not the published page is a failed read.
+    it('rejects a body that is not a page instead of reading it as empty', async () => {
+      mockGet.mockResolvedValue({ data: { unexpected: true } });
+      await expect(fetchNotifications('u1')).rejects.toThrow();
     });
   });
 
@@ -846,13 +854,10 @@ describe('Communication API', () => {
   });
 
   describe('createBulkNotificationRecords', () => {
-    it('should create bulk notifications', async () => {
+    it('refuses bulk notification creation without creating recipient records', async () => {
       mockPost.mockResolvedValue({ data: [{ id: 'n1' }] });
-      const res = await createBulkNotificationRecords([{ type: 'sms' }]);
-      expect(mockPost).toHaveBeenCalledWith('/communication/notifications/bulk', {
-        notifications: [{ type: 'sms' }],
-      });
-      expect(res).toEqual([{ id: 'n1' }]);
+      await expect(createBulkNotificationRecords([{ type: 'sms' }])).rejects.toThrow('Bulk notification creation is not available');
+      expect(mockPost).not.toHaveBeenCalled();
     });
   });
 

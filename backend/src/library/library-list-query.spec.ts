@@ -25,7 +25,7 @@ function queryPipe<T>(metatype: new () => T, raw: Record<string, unknown>) {
   return appPipe.transform(raw, { type: 'query', metatype });
 }
 
-describe('FR-002 BP-GLOBAL-AC-002 library list query DTOs', () => {
+describe('feature 23 FR-002 BP-GLOBAL-AC-002 library list query DTOs', () => {
   it('accepts a bounded book filter and passes it through', async () => {
     const q = await queryPipe(LibraryBookListQueryDto, {
       category: 'textbook',

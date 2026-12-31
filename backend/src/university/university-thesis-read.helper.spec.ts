@@ -33,7 +33,8 @@ function row(overrides: Record<string, unknown> = {}) {
     first_name: 'Ada',
     last_name: 'Learner',
     submitted_at: new Date('2026-03-04T22:30:00Z'),
-    time_zone: 'Africa/Nairobi',
+    policy_zone: null,
+    tenant_zone: 'Africa/Nairobi',
     has_result: false,
     has_examiner: false,
     ...overrides,
@@ -96,10 +97,32 @@ describe('FR-025 thesis reads', () => {
   });
 
   it('gives the calendar day in the school time zone', async () => {
-    rows = [row({ time_zone: 'America/Chicago' })];
+    rows = [row({ tenant_zone: 'America/Chicago' })];
     const [thesis] = await service.getThesisSubmissions(context(null));
     expect(thesis.submission_date).toBe('2026-03-04');
   });
+
+  it.each([
+    ['the school zone', 'Africa/Nairobi', 'America/Chicago', '2026-03-05'],
+    ['the tenant zone', 'Foo/Bar', 'America/Chicago', '2026-03-04'],
+    ['the tenant zone', null, 'Africa/Nairobi', '2026-03-05'],
+    ['UTC', 'Foo/Bar', 'Not/AZone', '2026-03-04'],
+    ['UTC', null, 'Foo/Bar', '2026-03-04'],
+  ])(
+    'dates a thesis in %s when stored zones are %s and %s',
+    async (_used, schoolZone, tenantZone, day) => {
+      rows = [
+        row({
+          policy_zone: schoolZone,
+          tenant_zone: tenantZone,
+          // What a single coalesced column would hand back: it must be unused.
+          time_zone: schoolZone ?? tenantZone,
+        }),
+      ];
+      const [thesis] = await service.getThesisSubmissions(context(null));
+      expect(thesis.submission_date).toBe(day);
+    },
+  );
 
   it('reads theses of the tenant only, never the old table', async () => {
     await service.getThesisSubmissions(context(null));
@@ -117,7 +140,7 @@ describe('FR-025 thesis reads', () => {
     await service.getDVCPending(context(['uni-a']), 'thesis', {});
     expect(statements()).toHaveLength(5);
     for (const statement of statements()) {
-      expect(statement.sql).toContain('s.organization_id = ANY');
+      expect(statement.sql).toContain('pg.organization_id = ANY');
       expect(statement.values).toContainEqual(['uni-a']);
       expect(statement.values).toContain(TENANT);
     }

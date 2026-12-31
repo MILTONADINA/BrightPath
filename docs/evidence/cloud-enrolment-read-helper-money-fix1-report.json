@@ -1,0 +1,54 @@
+{
+  "verdict": "DONE",
+  "base": "616c58c53f59c4e93b7d5b46222f4bbe6f381a27",
+  "branch": "feature/cloud-enrolment-read-helper-money-fix1-20261222",
+  "head_before_report": "fb9be507",
+  "closed": [
+    {
+      "item": "1. MONEY: a term fee run silently dropped a learner whose placed membership begins after the term ended",
+      "clause": "FR-015 and FR-016 (features/feature-96-workflow-identity-enrolment.md)",
+      "test": "backend/src/enrolment-read/fee-run.repo-contract.test.ts: AC6 a term run never drops a learner whose membership begins after the term",
+      "command": "pnpm --filter backend exec jest -c jest.repo-contract.config.js src/enrolment-read/fee-run.repo-contract.test.ts --maxWorkers=2",
+      "failing_line": "expect(received).toEqual(expected) ; Received + Array [] (no item for either learner) ; Tests: 1 failed, 3 passed, 4 total",
+      "passing_line": "Tests:       4 passed, 4 total",
+      "code": "backend/src/enrolment-read/membership-facts.helper.ts (FactsQuery.begunBy, loadMembershipFacts, supersededYears); backend/src/enrolment-read/fee-roster.helper.ts (feeRoster passes the term end)",
+      "behaviour": "Capture and issue both read through feeRoster. A learner with a term legacy row and an open membership that begins after the term is billed once from the legacy row. A learner withdrawn and then placed again after the term, with an enrolled legacy row, gets a refused item withdrawn_membership_old_row_enrolled (this case was silently dropped too). Runs with no term, attendance, grades and the student list pass no term end and are unchanged.",
+      "commit": "33e3545d"
+    },
+    {
+      "item": "2. COMPILE: obligation-refusals.test.ts line 12, payer_ref does not exist in type ObligationBatchItem",
+      "test": "pnpm --filter @brightpath/portal typecheck; apps/portal/src/pages/finance/collection/obligation-refusals.test.ts",
+      "failing_line": "src/pages/finance/collection/obligation-refusals.test.ts(12,3): error TS2353: Object literal may only specify known properties, and 'payer_ref' does not exist in type 'ObligationBatchItem'.",
+      "passing_line": "portal typecheck: 0 errors (baseline 0, syntax-class 0) ; PASS ; vitest: Tests  1 passed (1)",
+      "commit": "fb9be507"
+    }
+  ],
+  "changed_assertions": [],
+  "checks": {
+    "backend_typecheck": "pnpm --filter backend exec tsc --noEmit --incremental false: exit 0",
+    "portal_typecheck": "PASS, 0 errors (baseline 0)",
+    "unbounded_queries": "PASS: 8281 backend files, 1710 findMany calls, zero unbounded",
+    "god_files": "PASS: 8232 source files scanned with four per-tree floors"
+  },
+  "not_closed": [],
+  "owner_questions": [
+    {
+      "question": "In a term run, is a learner whose open membership begins after the term, and who holds that term's legacy row, billed or refused?",
+      "default_taken": "Billed from the legacy row: a charge is raised (invoice pending, nothing paid). This is the verifier's named repair, a dated read already ignores a membership that has not begun, and the same learner is billed while the cohort is unlinked. A loud refusal instead would need a new reason value (DTO, and a migration)."
+    },
+    {
+      "question": "Withdrawn in the term, placed again after it, legacy row still enrolled: billed or refused?",
+      "default_taken": "Refused withdrawn_membership_old_row_enrolled: the ended membership still supersedes the legacy row (decision 2026-12-23). Nobody is billed. Untested: a membership that began after the term and has since ended also still owns the year, so that learner is refused as withdrawn; the test's ended membership began before the term end."
+    }
+  ],
+  "join_steps": [
+    "features/feature-96-workflow-identity-enrolment.md:72 (FR-015): add 'In a term fee run, an open membership that begins after the term ends does not supersede that term's legacy row; an ended membership still does.' Not edited here (spec file).",
+    "scripts/wire-contract-inventory.json: section [93] stays red on enrolment_membership_ends.ended_on (the joiner's step, per the brief). Not run or edited here."
+  ],
+  "not_done": [
+    "Only the tests of the two items were run. Other specs that import the changed helpers (for example membership-facts.helper.spec.ts) and all gate sections were not run.",
+    "No Docker and no real PostgreSQL: the fee run test uses PGlite over the whole migration chain. It logs 'Connection terminated unexpectedly' from the Prisma pool, before and after the fix, and passes.",
+    "Outside these items, seen by reading and not tested: unspokenFor (fee-roster.helper.ts) counts a legacy row of any term of the year, so a term run may not list an unplaced member whose only legacy row is for another term.",
+    "No pull request and no merge; no MCP tool called."
+  ]
+}

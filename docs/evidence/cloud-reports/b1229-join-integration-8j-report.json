@@ -1,0 +1,48 @@
+{
+ "verdict": "PARTIAL",
+ "head": "96d028a7ac3ca6be94014e4e297738e90e9a711b",
+ "head_note": "last merge commit; after it come this report and one commit that regenerates scripts/masterpiece/reachable_files.json",
+ "base": "origin/dev f047b91652",
+ "in": [
+  "3eb7913ddc guardian admission",
+  "5d9561da16 manage roles rows"
+ ],
+ "out": [
+  {
+   "piece": "a16d37be88 platform admin invitation revoke",
+   "reason": "backend/src/identity/platform-administrator-invitation-lifecycle.helper.ts:42 admits the operator on livePlatformRoleGrants, which does not test profiles.tenant_id; dev d79e74627d (INV-AUTHZ-355) requires holdsLivePlatformOperator or platformOperatorAuthorityRead at every admitting decision. Needs a repair, not a merge. Textual conflicts were settleable and backend tsc passed before the abort."
+  }
+ ],
+ "migrations_added": [],
+ "hand_lines": [
+  {
+   "at": "backend/src/auth/role-grants/route-admission.helper.ts:22-30",
+   "dev": "owner admission skipped for a support session; staff grant admission called for every session (it answers a support session the route's refusal)",
+   "piece": "return false for a support session, then owner OR staff grant OR guardian",
+   "kept": "dev's two steps unchanged, then return false for a support session, then guardian"
+  },
+  {
+   "at": "apps/portal/src/components/staff/ManageRolesDialog.tsx (whole file)",
+   "dev": "later BM-048 dialog: one instance per person and opening, saves only from a fresh read, read again on settle",
+   "piece": "earlier form of the same repair",
+   "kept": "dev; the piece's dialog lines are not in the result"
+  }
+ ],
+ "other_hand_resolutions": [
+  "features/feature-21-identity-relationships.md: piece's FR-018.a bullet added above dev's newer FR-019",
+  "named-grant-route.spec-helper.ts, zero-role-service-reads.FR-009.spec.ts, manage-roles-dialog-reset.test.tsx: dev's later copy kept"
+ ],
+ "auto_merged_behaviour": [
+  "apps/portal/src/lib/queryClient.ts: mutations now networkMode always (a write made offline is sent at once and fails, not paused), for every mutation"
+ ],
+ "checks": {
+  "backend_tsc": "exit 0, no diagnostics",
+  "portal_typecheck": "0 errors (baseline 0), 0 diagnostic identities, PASS",
+  "remeasure_pins_verify_head": "VERIFIED: every pin ok, nothing staged",
+  "push_checks": "exit 0",
+  "reachable_manifest": "reachability.py --write added one line (guardian-route.ts)"
+ },
+ "not_run": [
+  "all test suites and sections, including guardian-route.FR-018.spec.ts (written against the older spec helper) and the row-proof specs that came with 5d9561da16"
+ ]
+}

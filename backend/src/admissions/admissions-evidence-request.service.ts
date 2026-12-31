@@ -3,6 +3,7 @@ import { AuditService } from '../audit/audit.service';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
 import { PrismaService } from '../prisma/prisma.service';
+import { inForce } from './admissions-effective-window.helper';
 import { recordAdmissionFact } from './admissions-fact.helper';
 import {
   admissionsNotFound,
@@ -76,14 +77,16 @@ export class AdmissionsEvidenceRequestService {
       );
     }
 
-    const policy = await this.prisma.admission_policy_versions.findFirst({
-      where: {
-        tenant_id: tenantId,
-        organization_id: dto.organization_id,
-        policy_kind: 'EVIDENCE_CRITERIA',
-      },
-      orderBy: { version: 'desc' },
-    });
+    const policy = inForce(
+      await this.prisma.admission_policy_versions.findFirst({
+        where: {
+          tenant_id: tenantId,
+          organization_id: dto.organization_id,
+          policy_kind: 'EVIDENCE_CRITERIA',
+        },
+        orderBy: { version: 'desc' },
+      }),
+    );
     if (!policy) {
       throw new DomainException(
         ErrorCode.ADMISSIONS_POLICY_NOT_CONFIGURED,

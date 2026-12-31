@@ -64,7 +64,8 @@ export function decisionStatus(
   roles: string[],
   requested: string | undefined,
 ): string {
-  if (isParentOrStudentOnly(roles)) return 'pending';
+  // FR-009.a: no role is not staff.
+  if (roles.length === 0 || isParentOrStudentOnly(roles)) return 'pending';
   return requested ?? 'pending';
 }
 
@@ -76,7 +77,8 @@ export function decisionUpdatePatch(
   data: { status?: string; notes?: string },
 ): { status?: string; notes?: string } {
   const patch: { status?: string; notes?: string } = { notes: data.notes };
-  if (!isParentOrStudentOnly(roles)) patch.status = data.status;
+  if (roles.length > 0 && !isParentOrStudentOnly(roles))
+    patch.status = data.status;
   return patch;
 }
 
@@ -91,7 +93,9 @@ export async function assertOwnStudentScope(
   roles: string[],
   tenantId: string,
 ): Promise<void> {
-  if (!isParentOrStudentOnly(roles) || !studentId) return;
+  if (!studentId) return;
+  // FR-009.a: no role goes to the parent and child check, which refuses it.
+  if (roles.length > 0 && !isParentOrStudentOnly(roles)) return;
   await validateParentChildAccess(prisma, userId, studentId, roles, tenantId);
 }
 

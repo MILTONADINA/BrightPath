@@ -1,3 +1,4 @@
+import { BadRequestException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { DomainException } from '../common/errors/domain.exception';
@@ -227,7 +228,11 @@ export async function assertAssessmentRefsInTenant(
 export async function authorizeAssessmentUpdate(
   prisma: PrismaService,
   tenantId: string,
-  current: { class_section_id: string | null; subject_id: string | null },
+  current: {
+    class_section_id: string | null;
+    subject_id: string | null;
+    organization_id?: string | null;
+  },
   refs: {
     subject_id?: string | null;
     class_section_id?: string | null;
@@ -257,6 +262,28 @@ export async function authorizeAssessmentUpdate(
     tenantId,
     caller,
   );
+  // Feature 30 FR-073: an assessment never moves to another school. Its grades
+  // and its own school stay where they were written (decided after authority,
+  // so the answer is no oracle).
+  if (classSectionId && classSectionId !== current.class_section_id) {
+    const from =
+      current.organization_id ??
+      (await resolveAssessmentOrganization(
+        prisma,
+        tenantId,
+        current.class_section_id,
+      ));
+    const to = await resolveAssessmentOrganization(
+      prisma,
+      tenantId,
+      classSectionId,
+    );
+    if (from && to !== from) {
+      throw new BadRequestException(
+        'An assessment cannot move to a class of another school',
+      );
+    }
+  }
   return { classSectionId };
 }
 

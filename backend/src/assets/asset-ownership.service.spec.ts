@@ -38,6 +38,12 @@ describe('FR-008 BP-BLUEPRINT-0753-001: legal ownership by separate approved tra
     asset_ownership_requests: { findFirst: jest.fn(), create: jest.fn() },
     asset_ownership_transactions: { findFirst: jest.fn(), create: jest.fn() },
     audit_logs: { create: jest.fn() },
+    // The new owner is a school of the tenant.
+    organizations: {
+      findFirst: jest.fn(({ where }: { where: { id: string } }) =>
+        Promise.resolve({ id: where.id }),
+      ),
+    },
     $queryRaw: jest.fn(),
   };
   const prisma = {

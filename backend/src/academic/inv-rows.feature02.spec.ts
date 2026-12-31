@@ -11,6 +11,7 @@ import {
   exactPercentage,
   maxMarksExactAtResponseEdge,
 } from '../grades/grades-max-exact.helper';
+import { staffedAt } from '../teacher/teaching-assignee.spec-helper';
 
 const TENANT = '11111111-1111-4111-8111-111111111111';
 const SCHOOL = '22222222-2222-4222-8222-222222222222';
@@ -34,45 +35,48 @@ function tx(version: number, boundPolicy: string) {
     status_semantics: {},
     descriptor_profile_key: null,
   });
-  return {
-    $queryRaw: jest.fn().mockResolvedValue([{ id: SCHOOL }]),
-    assessment_definitions: {
-      findFirst: jest.fn().mockResolvedValue({
-        id: DEF,
-        organization_id: SCHOOL,
-        period_id: 'p',
-        subject_id: 's',
-        cohort_id: 'c',
-        component_key: 'test',
-      }),
+  return staffedAt(
+    {
+      $queryRaw: jest.fn().mockResolvedValue([{ id: SCHOOL }]),
+      assessment_definitions: {
+        findFirst: jest.fn().mockResolvedValue({
+          id: DEF,
+          organization_id: SCHOOL,
+          period_id: 'p',
+          subject_id: 's',
+          cohort_id: 'c',
+          component_key: 'test',
+        }),
+      },
+      terms: {
+        findFirst: jest.fn().mockResolvedValue({ academic_year_id: 'y' }),
+      },
+      class_subjects: { findFirst: jest.fn().mockResolvedValue({ id: 'cs' }) },
+      assessment_definition_versions: {
+        findFirst: jest.fn().mockResolvedValue({
+          id: 'ver',
+          version,
+          supersedes_version: null,
+          policy_version_id: boundPolicy,
+          max_score: new Prisma.Decimal('20'),
+          unit: 'marks',
+          weight: new Prisma.Decimal('30'),
+          assessment_date: new Date('2026-03-01T00:00:00Z'),
+        }),
+      },
+      assessment_definition_version_actors: {
+        findMany: jest.fn().mockResolvedValue([]),
+      },
+      assessment_policy_versions: {
+        findFirst: jest
+          .fn()
+          .mockImplementation(({ where }: { where: { id?: string } }) =>
+            Promise.resolve(policyRow(where.id ?? POLICY_V1)),
+          ),
+      },
     },
-    terms: {
-      findFirst: jest.fn().mockResolvedValue({ academic_year_id: 'y' }),
-    },
-    class_subjects: { findFirst: jest.fn().mockResolvedValue({ id: 'cs' }) },
-    assessment_definition_versions: {
-      findFirst: jest.fn().mockResolvedValue({
-        id: 'ver',
-        version,
-        supersedes_version: null,
-        policy_version_id: boundPolicy,
-        max_score: new Prisma.Decimal('20'),
-        unit: 'marks',
-        weight: new Prisma.Decimal('30'),
-        assessment_date: new Date('2026-03-01T00:00:00Z'),
-      }),
-    },
-    assessment_definition_version_actors: {
-      findMany: jest.fn().mockResolvedValue([]),
-    },
-    assessment_policy_versions: {
-      findFirst: jest
-        .fn()
-        .mockImplementation(({ where }: { where: { id?: string } }) =>
-          Promise.resolve(policyRow(where.id ?? POLICY_V1)),
-        ),
-    },
-  };
+    SCHOOL,
+  );
 }
 
 const body = { intent_id: INTENT, base_version: 1, max_score: '20' };

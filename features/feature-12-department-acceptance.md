@@ -553,3 +553,22 @@ Requirement to recovery chain (decision ids from `BLUEPRINT_REQUIREMENT_DECISION
 - Release-authority lane: connect the validator verdict to the ADR-007 admission step when ADR-007 is accepted.
 
 **Observation window (cross-spec convention).** For `FIRST_SCHOOL_PORTAL_V1` the controlled-release observation window is 28 days from S3 (the first qualifying teaching day under LB-06-F13, planning 2027-01-11) to S3+28, with paper dual-running and the solo on-call of OWNER-OPS-001-ONCALL; for a row that profile does not enable, PRODUCTION-COMPLETE means the server denial proof stays healthy through that window. A later profile names its own window in its approved profile (planning default 28 days). Platform RPO/RTO follow the OWNER-OPS-001-TARGETS evidence gate (README cross-spec conventions).
+
+---
+
+## V1 preflight row ledger (roadmap P1#16)
+
+No feature bucket owns the preflight checklist as a graph write path. This feature is the one that names it, so the
+rule for the FIRST_SCHOOL_PORTAL_V1 row ledger is recorded here. It adds no requirement, acceptance id, route,
+capability or release state.
+
+1. The checklist's V1 completion record holds one ledger entry for each checkbox row (`G0.1` to `G8.3`), in source
+   order, naming the commit it was read at.
+2. Each entry records exactly one of `PASS`, `FAIL`, `PENDING` or `N/A`. `PASS` cites content-addressed evidence
+   for the whole row from that commit. `N/A` cites a reason, an approver and evidence; an approval that a later
+   signed decision supersedes, and that no owner has ruled on again, leaves the row `PENDING`. Silence is `PENDING`.
+3. Every entry that is not `PASS` or `N/A` names what is missing, a file and line that show the gap at that commit,
+   and who can close it.
+4. The ledger moves no status in the dated row record, the classification or the evidence inventory.
+5. A test that only checks the ledger proves no checklist row. Its per-row titles say `NOT_PROVEN` and carry no
+   requirement id.

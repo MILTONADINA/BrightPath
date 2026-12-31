@@ -9,6 +9,7 @@ import {
 import { attendanceClassReadWhere } from '../attendance/attendance-read-scope.helper';
 import { assertStudentGradeAccess } from '../grades/grades-read-authorization.helper';
 import { isLearnerOnly } from '../grades/grades-learner-visibility.helper';
+import { mayAccessGroupMessage } from '../messages/conversation-group-window.helper';
 import { PrismaService } from '../prisma/prisma.service';
 import {
   EVENT_TYPES,
@@ -34,12 +35,15 @@ export async function loadEventFeedRoleRows(
   return valid;
 }
 
-async function currentEntityStillReadable(
+/**
+ * Hints whose reader is the principal's own recipient or participant row, the
+ * same for a labelled and a grant-only caller. Undefined for any other entity.
+ */
+export async function ownHintStillReadable(
   prisma: PrismaService,
   principal: EventFeedPrincipal,
-  roleRows: readonly ActorRoleRow[],
   event: EventFeedRow,
-): Promise<boolean> {
+): Promise<boolean | undefined> {
   if (event.entity_type === 'notification') {
     return Boolean(
       await prisma.notifications.findFirst({
@@ -68,7 +72,7 @@ async function currentEntityStillReadable(
     );
   }
   if (event.entity_type === 'conversation_message') {
-    return Boolean(
+    const visible = Boolean(
       await prisma.conversation_messages.findFirst({
         where: {
           id: event.entity_id,
@@ -88,6 +92,16 @@ async function currentEntityStillReadable(
         select: { id: true },
       }),
     );
+    // FR-029: a group message sent before the member joined raises no hint.
+    return (
+      visible &&
+      mayAccessGroupMessage(
+        prisma,
+        principal.tenantId,
+        principal.userId,
+        event.entity_id,
+      )
+    );
   }
   if (event.entity_type === 'conversation') {
     return Boolean(
@@ -102,6 +116,17 @@ async function currentEntityStillReadable(
       }),
     );
   }
+  return undefined;
+}
+
+async function currentEntityStillReadable(
+  prisma: PrismaService,
+  principal: EventFeedPrincipal,
+  roleRows: readonly ActorRoleRow[],
+  event: EventFeedRow,
+): Promise<boolean> {
+  const own = await ownHintStillReadable(prisma, principal, event);
+  if (own !== undefined) return own;
   if (event.entity_type === 'attendance_record') {
     const record = await prisma.attendance_records.findFirst({
       where: { id: event.entity_id, tenant_id: principal.tenantId },

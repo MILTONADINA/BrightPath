@@ -8,6 +8,7 @@ import { addAdminNavItems } from "@/hooks/useRoleNavigation/nav-admin";
 import { addAcademicNavItems } from "@/hooks/useRoleNavigation/nav-academic";
 import { addPlatformOwnerNavItems } from "@/hooks/useRoleNavigation/nav-platform-owner";
 import { addSupportNavItems } from "@/hooks/useRoleNavigation/nav-support";
+import { emittable } from '@/tests/support/capability-stand-in';
 
 /**
  * Preflight G5.5: navigation lists only routes the current principal's
@@ -18,7 +19,7 @@ import { addSupportNavItems } from "@/hooks/useRoleNavigation/nav-support";
 const NOW = 10_000;
 const ready = (ids: string[]): CapabilityProjection => ({
   status: "ready",
-  admitted: new Set(ids),
+  admitted: emittable(ids),
   fetchedAtMs: NOW,
 });
 

@@ -194,6 +194,11 @@ describe('BP-GLOBAL-AC-006 school-local effective dates', () => {
 
   describe('[BP-GLOBAL-AC-006 BP-ACADEMIC-SUBJECT-001] window changes', () => {
     it('[BP-GLOBAL-AC-006 BP-ACADEMIC-SUBJECT-001] supersede closes the prior version on the new version school date and starts the new one there', async () => {
+      // Published on the new version's school day: a later start is refused (BM-085).
+      jest.useFakeTimers({
+        now: new Date('2027-01-02T12:00:00.000Z'),
+        doNotFake: ['nextTick', 'setImmediate', 'setTimeout', 'queueMicrotask'],
+      });
       const db = mockPrisma();
       withSchoolAndVariant(db);
       db.academic_subject_versions.findFirst
@@ -232,6 +237,7 @@ describe('BP-GLOBAL-AC-006 school-local effective dates', () => {
           }),
         }),
       );
+      jest.useRealTimers();
     });
 
     it('[BP-GLOBAL-AC-006 BP-ACADEMIC-SUBJECT-001] archive with no end date ends the version on the school date of the request', async () => {

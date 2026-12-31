@@ -4,6 +4,7 @@ import { AssessmentDefinitionBindingService } from './assessment-definition-bind
 import { hasLiveSubjectCohortAssignment } from './academic-structure.helper';
 import type { DefineAssessmentDto } from './dto/academic-structure.dto';
 import { auditFactsFake } from '../audit/integrity/testing/audit-facts.spec-helper';
+import { staffedAt } from '../teacher/teaching-assignee.spec-helper';
 
 /**
  * PR #548 finding 1 (FR-004, INV-TENANCY-001). A definer with a subject/cohort assignment in
@@ -47,6 +48,9 @@ function isNotFilter(value: unknown): value is { not: unknown } {
 function matches(row: Row, where: Row | undefined): boolean {
   if (!where) return true;
   return Object.entries(where).every(([key, expected]) => {
+    if (key === 'AND') {
+      return (expected as Row[]).every((part) => matches(row, part));
+    }
     if (key === 'OR') {
       return (expected as Row[]).some((branch) => matches(row, branch));
     }
@@ -143,71 +147,78 @@ function makeTx() {
     intent: jest.fn(async () => ({})),
     audit: jest.fn(async () => ({})),
   };
-  const tx = {
-    $queryRaw: jest.fn(async () => [{ id: ORG_A }]),
-    terms: {
-      findFirst: jest.fn(async () => ({ id: PERIOD, academic_year_id: YEAR })),
+  const tx = staffedAt(
+    {
+      $queryRaw: jest.fn(async () => [{ id: ORG_A }]),
+      terms: {
+        findFirst: jest.fn(async () => ({
+          id: PERIOD,
+          academic_year_id: YEAR,
+        })),
+      },
+      classes: {
+        findFirst: jest.fn(
+          async ({ where }: { where: Row }) =>
+            classes.find((r) => matches(r, where)) ?? null,
+        ),
+      },
+      class_subjects: {
+        findFirst: jest.fn(
+          async ({ where }: { where: Row }) =>
+            classSubjects.find((r) => matches(r, where)) ?? null,
+        ),
+        // FR-002: responsible actors are proved live with the same predicate.
+        findMany: jest.fn(async ({ where }: { where: Row }) =>
+          classSubjects
+            .filter((r) => matches(r, where))
+            .map((r) => ({ teacher_id: r.teacher_id })),
+        ),
+      },
+      assessment_definition_version_actors: {
+        createMany: creates.actors,
+        findMany: jest.fn(async () => []),
+      },
+      assessment_policy_versions: {
+        findFirst: jest.fn(
+          async ({ where }: { where: Row }) =>
+            [
+              {
+                id: POLICY,
+                organization_id: ORG_A,
+                tenant_id: TENANT,
+                version: 1,
+                effective_from: new Date('2026-01-01T00:00:00.000Z'),
+                effective_to: null,
+                rounding_policy: 'HALF_UP_2DP',
+                required_total: new Prisma.Decimal('100'),
+                weights: [
+                  { component_key: 'test', weight: '30' },
+                  { component_key: 'exam', weight: '70' },
+                ],
+                status_semantics: {},
+                descriptor_profile_key: null,
+              },
+            ].find((r) => matches(r, where)) ?? null,
+        ),
+      },
+      assessment_definitions: {
+        findMany: jest.fn(async () => []),
+        create: creates.definition,
+      },
+      assessment_definition_versions: {
+        findFirst: jest.fn(async () => null),
+        create: creates.version,
+      },
+      academic_effect_intents: {
+        findUnique: jest.fn(async () => null),
+        create: creates.intent,
+      },
+      ...auditFactsFake(),
+      audit_logs: { create: creates.audit },
     },
-    classes: {
-      findFirst: jest.fn(
-        async ({ where }: { where: Row }) =>
-          classes.find((r) => matches(r, where)) ?? null,
-      ),
-    },
-    class_subjects: {
-      findFirst: jest.fn(
-        async ({ where }: { where: Row }) =>
-          classSubjects.find((r) => matches(r, where)) ?? null,
-      ),
-      // FR-002: responsible actors are proved live with the same predicate.
-      findMany: jest.fn(async ({ where }: { where: Row }) =>
-        classSubjects
-          .filter((r) => matches(r, where))
-          .map((r) => ({ teacher_id: r.teacher_id })),
-      ),
-    },
-    assessment_definition_version_actors: {
-      createMany: creates.actors,
-      findMany: jest.fn(async () => []),
-    },
-    assessment_policy_versions: {
-      findFirst: jest.fn(
-        async ({ where }: { where: Row }) =>
-          [
-            {
-              id: POLICY,
-              organization_id: ORG_A,
-              tenant_id: TENANT,
-              version: 1,
-              effective_from: new Date('2026-01-01T00:00:00.000Z'),
-              effective_to: null,
-              rounding_policy: 'HALF_UP_2DP',
-              required_total: new Prisma.Decimal('100'),
-              weights: [
-                { component_key: 'test', weight: '30' },
-                { component_key: 'exam', weight: '70' },
-              ],
-              status_semantics: {},
-              descriptor_profile_key: null,
-            },
-          ].find((r) => matches(r, where)) ?? null,
-      ),
-    },
-    assessment_definitions: {
-      findMany: jest.fn(async () => []),
-      create: creates.definition,
-    },
-    assessment_definition_versions: {
-      findFirst: jest.fn(async () => null),
-      create: creates.version,
-    },
-    academic_effect_intents: {
-      findUnique: jest.fn(async () => null),
-      create: creates.intent,
-    },
-    ...auditFactsFake(),
-    audit_logs: { create: creates.audit },
-  };
+    ORG_A,
+    ORG_B,
+  );
   return { tx, creates };
 }
 
@@ -215,6 +226,7 @@ function serviceWith(tx: ReturnType<typeof makeTx>['tx']) {
   const prisma = {
     $transaction: (fn: (t: unknown) => Promise<unknown>) => fn(tx),
   };
+  staffedAt(prisma, ORG_A, ORG_B);
   return new AssessmentDefinitionBindingService(prisma as never);
 }
 

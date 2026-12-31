@@ -1,0 +1,130 @@
+{
+  "verdict": "PARTIAL",
+  "base": "663dc5a435",
+  "merged_dev": "76dd5762a5 (origin/dev moved during the work; merged, no conflict)",
+  "branch": "feature/cloud-b1229-p6-53",
+  "items": [
+    {
+      "item": "start-now 7, egress",
+      "state": "ALREADY BUILT, nothing changed",
+      "evidence": "On 663dc5a435: node --test scripts/egress-census.test.mjs: tests 7, pass 7; node scripts/security-inventories.mjs --check: 'security inventories: current'."
+    },
+    {
+      "item": "start-now 8, browser policy and built-bundle secret scan",
+      "state": "OPEN, one join step plus deployment acts",
+      "evidence": "The canary scan takes its server-secret names from three templates only and misses names declared in the production and self-host templates (join_steps 3). The scanner is a gate [76] source, so it was not edited. Enforcing the target browser policy and deployed-response evidence need a deployment and owner authorization. No item 8 check was rerun here."
+    },
+    {
+      "item": "start-now 11, key custody inventory",
+      "state": "BUILT: the census outside backend/ (feature 80 FR-024); its gate registration is a join step",
+      "evidence": "New scripts/check-provider-key-custody.mjs over Edge, CI, self-host/backup and local templates. It found consumed names the record did not list, including AIRTEL_CLIENT_SECRET read by an Edge function. node scripts/check-provider-key-custody.mjs: 'PASS: provider key custody outside backend/ (336 files, 4 scopes)'."
+    },
+    {
+      "item": "start-now 38, cryptography inventory",
+      "state": "ALREADY BUILT, nothing changed. The meaning of 38 is still an inference",
+      "evidence": "On 663dc5a435: node --test scripts/security-inventories.test.mjs: tests 21, pass 21; --check: current."
+    }
+  ],
+  "six_points": "Items 7, 8, 11 and 38 are repository checks with no route, screen, holder, capability or stored record: points 1 to 6 are not applicable to each, and none is claimed as holding.",
+  "spec_map": [
+    {
+      "criterion": "AC1 each file kind's secret names are read",
+      "clause": "Feature 80 FR-024",
+      "test": "scripts/check-provider-key-custody.test.mjs 'reads the Edge access shapes' and 'reads workflow secrets, template declarations, compose and shell expansions, and config env()'",
+      "red": "not ok 1, not ok 2 (against a stub)",
+      "green": "# tests 7 # pass 7 # fail 0",
+      "code": "scripts/check-provider-key-custody.mjs namesIn"
+    },
+    {
+      "criterion": "AC2 an unrecorded name fails; another section or a wildcard does not count",
+      "clause": "Feature 80 FR-024",
+      "test": "'an unrecorded secret-shaped name fails' and 'a key version folds into one name'",
+      "red": "not ok 3; 'a key version folds' passed on the stub at first, was strengthened, and then gave '# pass 0 # fail 1' against the stub (run from a scratch copy)",
+      "green": "# tests 7 # pass 7 # fail 0",
+      "code": "scripts/check-provider-key-custody.mjs custodyGaps"
+    },
+    {
+      "criterion": "AC3 a stale record, a missing section and an empty scope fail",
+      "clause": "Feature 80 FR-024",
+      "test": "'a stale record, a missing section and an empty scope fail'",
+      "red": "not ok 5",
+      "green": "# tests 7 # pass 7 # fail 0",
+      "code": "scripts/check-provider-key-custody.mjs custodyGaps, recordedNames"
+    },
+    {
+      "criterion": "AC4 the shape words equal the FR-023 words",
+      "clause": "Feature 80 FR-024",
+      "test": "'the secret words match the backend FR-023 rule'",
+      "red": "not ok 6",
+      "green": "# tests 7 # pass 7 # fail 0",
+      "code": "scripts/check-provider-key-custody.mjs SECRET_WORDS"
+    },
+    {
+      "criterion": "AC5 the real tree is fully recorded, and a seeded key in each scope fails",
+      "clause": "Feature 80 FR-024",
+      "test": "'the repository: every scope is scanned and every consumed secret name is recorded'",
+      "red": "with the reader written and the record unchanged: unrecorded included 'edge: AIRTEL_CLIENT_SECRET', 'ci: SUPABASE_ANON_KEY' and many local and self-host names",
+      "green": "# tests 7 # pass 7 # fail 0",
+      "code": "docs/security/PROVIDER_KEY_CUSTODY_INVENTORY.md"
+    }
+  ],
+  "checks": [
+    "after the merge of 76dd5762a5: check-provider-key-custody.test.mjs # pass 7",
+    "[36] 'PASS: 671 Flutter test files — 0 orphans'; [43] 'PASS'; [44] both scripts 'PASS'",
+    "unbounded-queries: 'PASS: 8410 backend files, 1741 findMany calls, zero unbounded'",
+    "god-files: 'PASS: 8300 source files scanned with four per-tree floors'",
+    "EXPECTED RED until join_steps 1: node --test scripts/script-tests-registered.test.mjs: # pass 14 # fail 1, 'ORPHAN: scripts/check-provider-key-custody.test.mjs is executed by no registered gate'",
+    "no TypeScript package changed, so no type check was run"
+  ],
+  "migrations": [],
+  "changed_assertions": [],
+  "join_steps": [
+    "1. REQUIRED IN THE SAME MERGE. .github/workflows/workflow-guard-tests.yml, after line 218: add 'run_proof scripts/check-provider-key-custody.test.mjs 7'. INV-VERIFY-062 fails until then.",
+    "2. Same workflow, both paths lists (by lines 35 and 87): add 'scripts/check-provider-key-custody*.mjs', 'docs/security/PROVIDER_KEY_CUSTODY_INVENTORY.md', 'supabase/functions/**', 'deploy/selfhost/**' and the root env templates, so a change to a scanned input runs the check. Cite FR-024 from a PLATFORM_INVARIANTS clause if it is also added to scripts/ci-local-gates.sh.",
+    "3. scripts/secret-canary-scan.mjs line 58: add 'backend/.env.production.example', 'deploy/selfhost/.env.example' and 'deploy/selfhost/backup/walg.env.example' to SECRET_NAME_SOURCES, with a test in scripts/feature-80-fr-010-secret-canary.test.mjs that requires CRON_SECRET and ENCRYPTION_KEY in serverSecretNames(). Then run gate [76]; the wider canary set has not been build-tested. Some added names are settings (AUTH_PASSWORD_LOGIN_*)."
+  ],
+  "design_choices": [
+    "A node script, not a backend spec: the canonical backend runner mounts only backend/.",
+    "A new FR-024, leaving FR-023 as it is.",
+    "In Edge sources any quoted secret-shaped literal counts, so a new read wrapper cannot hide a name; the one false hit is on the not-a-secret list with its reason.",
+    "Wildcards in the record no longer name anything; the names they covered are now listed.",
+    "Only names were added to the record. No cadence, custody class or issuer was invented."
+  ],
+  "owner_questions": [
+    "No new question. The newly listed names fall under the record's open decisions 1 to 3 (cadence, short-lived tokens, secrets manager); default taken: left open."
+  ],
+  "commits": [
+    "7b94f0aaf4716fe701305e9578151cd31f5403be",
+    "8c8ae200665ab4ee0004db196807d61e4adca167 (merge of origin/dev)",
+    "6b13a58a06ec2216e38d5cf5bdfebb0245ede800 (report)",
+    "b0b65ba341ebe85a9259f378dd69d4f8ff29f591",
+    "the commit that records these hashes"
+  ],
+  "not_done": [
+    "Gate registration and the canary name sources (join_steps).",
+    "Item 8 activation and deployed-response evidence.",
+    "Native signing names (apps/flutter/android key.properties) are recorded but unchecked.",
+    "GitHub 'vars.' references and provider-console secrets are not scanned; a secret whose name has none of the FR-023 words is not caught.",
+    "Earlier verifier's low findings, unrepaired: backend/src/common/provider-key-census.ts (consumers of Edge-shared keys, read_by completeness, session overlap text, SMTP_PASS environment) and provider-key-census.helper.ts (read shapes).",
+    "Not run: canonical backend verification, whole suites, the canary build, other gate sections. No external tool was downloaded or run."
+  ],
+  "repair_bm192": {
+    "brief": "lead-b1229-repair-p6-53-workflow.md (ledger BM-192)",
+    "verdict": "DONE",
+    "started_from": "5a4de6f533",
+    "commit": "e852916bada40b405ca82b749dbcf3101afb5ce7",
+    "change": ".github/workflows/workflow-guard-tests.yml: one added line, 'run_proof scripts/check-provider-key-custody.test.mjs 7', after the last run_proof line. This is join_steps 1, now done.",
+    "measured": "node --test --test-reporter=tap scripts/check-provider-key-custody.test.mjs (Node v22.24.0; the workflow pins 24.21.0): '# tests 7', '# pass 7', '# fail 0'",
+    "script_tests_registered": "node --test --test-reporter=tap scripts/script-tests-registered.test.mjs: '# tests 15', '# pass 15', '# fail 0'. This replaces the EXPECTED RED line in checks.",
+    "checks": [
+      "unbounded-queries: 'PASS: 8410 backend files, 1741 findMany calls, zero unbounded'",
+      "god-files: 'PASS: 8300 source files scanned with four per-tree floors'"
+    ],
+    "joiner_note": "fix/dev-ci-reds-20261229 edits a different hunk of the same workflow file (adds an 'Install pinned gitleaks' step); keep both.",
+    "not_done": [
+      "join_steps 2 (path filters) and 3 (canary name sources): outside this brief.",
+      "The GitHub workflow itself was not run: no pull request, and its push trigger is main only.",
+      "origin/dev was not merged and sections [36], [43], [44] were not rerun: repair scope."
+    ]
+  }
+}

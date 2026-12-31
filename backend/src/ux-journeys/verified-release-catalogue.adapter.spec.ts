@@ -212,6 +212,7 @@ const UNSIGNED = {
   surface: 'portal',
   items: [],
   meta: { limit: 25, has_more: false, next_cursor: null, complete: true },
+  pagination: 'LIVE_KEYSET',
 };
 
 beforeEach(() => {
@@ -478,6 +479,7 @@ describe('PLATFORM scope for a tenant-less principal (BP-GRANT-ISSUE-001 operato
       surface: 'portal',
       items: [],
       meta: { limit: 25, has_more: false, next_cursor: null, complete: true },
+      pagination: 'LIVE_KEYSET',
     });
   });
 

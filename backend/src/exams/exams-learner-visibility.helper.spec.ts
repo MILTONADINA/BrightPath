@@ -42,9 +42,9 @@ describe('isExamLearnerOnly (by role)', () => {
     expect(isExamLearnerOnly([APP_ROLES.STUDENT, 'made_up_role'])).toBe(false);
   });
 
-  it('is false for an empty or undefined role set', () => {
-    expect(isExamLearnerOnly([])).toBe(false);
-    expect(isExamLearnerOnly(undefined)).toBe(false);
+  it('holds an empty or undefined role set to the learner view', () => {
+    expect(isExamLearnerOnly([])).toBe(true);
+    expect(isExamLearnerOnly(undefined)).toBe(true);
   });
 
   it('learner-only callers get the published-status filter; staff get none', () => {

@@ -143,16 +143,6 @@ void main() {
       'teacher-a',
     );
     expect(
-      SyncFieldPayloads.clinicVisitOp(
-        visitId: 'visit-1',
-        studentId: 'stu-1',
-        complaint: 'headache',
-        tenantId: 'tenant-a',
-        userId: 'nurse-a',
-      ).userId,
-      'nurse-a',
-    );
-    expect(
       SyncFieldPayloads.securityRoundOp(
         roundId: 'round-1',
         checkpoint: 'gate-1',

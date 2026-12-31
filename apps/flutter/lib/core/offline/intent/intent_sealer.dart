@@ -2,13 +2,9 @@ import 'intent_partition.dart';
 
 /// At-rest protection for an intent's semantic request (FR-007, FR-010).
 ///
-/// The exact safe at-rest representation is a pending threat-model/ADR
-/// decision (CLAUDE.md rule 3), and no approved cipher package is a
-/// dependency, so production uses [RefusingIntentSealer]: authoring is refused
-/// explicitly instead of writing an attendance roster or mark in plaintext.
-/// An approved sealer binds the partition into its key or associated data so
-/// a sealed request cannot be opened under another principal, tenant or
-/// school.
+/// Production uses `DeviceKeyIntentSealer` (PROVISIONAL, feature 57). Every
+/// sealer binds the partition into its key or associated data so a sealed
+/// request cannot be opened under another principal, tenant or school.
 abstract interface class IntentPayloadSealer {
   /// Throws [IntentSealFailure] when the key is missing or the seal fails.
   Future<String> seal(IntentPartition partition, String canonicalRequest);
@@ -26,7 +22,7 @@ final class IntentSealFailure implements Exception {
   String toString() => 'IntentSealFailure($reason)';
 }
 
-/// Deny-by-default sealer used until an at-rest representation is approved.
+/// Refuses every seal and open: a sealer for a caller that must retain nothing.
 final class RefusingIntentSealer implements IntentPayloadSealer {
   const RefusingIntentSealer();
 

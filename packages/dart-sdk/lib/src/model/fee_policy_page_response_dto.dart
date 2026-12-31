@@ -3,7 +3,7 @@
 //
 
 // ignore_for_file: unused_element
-import 'package:brightpath_api/src/model/fee_policy_version_response_dto.dart';
+import 'package:brightpath_api/src/model/fee_policy_version_read_response_dto.dart';
 import 'package:built_collection/built_collection.dart';
 import 'package:brightpath_api/src/model/fee_policy_page_meta_response_dto.dart';
 import 'package:built_value/built_value.dart';
@@ -21,7 +21,7 @@ abstract class FeePolicyPageResponseDto
     implements
         Built<FeePolicyPageResponseDto, FeePolicyPageResponseDtoBuilder> {
   @BuiltValueField(wireName: r'data')
-  BuiltList<FeePolicyVersionResponseDto> get data;
+  BuiltList<FeePolicyVersionReadResponseDto> get data;
 
   @BuiltValueField(wireName: r'meta')
   FeePolicyPageMetaResponseDto get meta;
@@ -59,8 +59,8 @@ class _$FeePolicyPageResponseDtoSerializer
     yield r'data';
     yield serializers.serialize(
       object.data,
-      specifiedType:
-          const FullType(BuiltList, [FullType(FeePolicyVersionResponseDto)]),
+      specifiedType: const FullType(
+          BuiltList, [FullType(FeePolicyVersionReadResponseDto)]),
     );
     yield r'meta';
     yield serializers.serialize(
@@ -96,8 +96,8 @@ class _$FeePolicyPageResponseDtoSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType(
-                BuiltList, [FullType(FeePolicyVersionResponseDto)]),
-          ) as BuiltList<FeePolicyVersionResponseDto>;
+                BuiltList, [FullType(FeePolicyVersionReadResponseDto)]),
+          ) as BuiltList<FeePolicyVersionReadResponseDto>;
           result.data.replace(valueDes);
           break;
         case r'meta':

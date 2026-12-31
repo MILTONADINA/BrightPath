@@ -7,6 +7,7 @@ import {
   assertActorIntentReplay,
   assertIntentReplay,
   intentDigest,
+  requireLeafPerson,
   resolveJourneyScope,
   scopeWhere,
   writeJourneyAudit,
@@ -84,6 +85,7 @@ export class AssetJourneyMaintenanceService {
       select: { asset_category_id: true },
     });
     if (!asset) throw notFound();
+    await requireLeafPerson(this.prisma, scope, dto.performerId);
     // FR-011: lead times come from the class inputs; without them it is blocked.
     await requireActivatedClass(
       this.prisma,

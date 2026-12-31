@@ -1,0 +1,51 @@
+{
+  "verdict": "PARTIAL",
+  "base": "origin/feature/q-integration-7-20261229 714f011b3f",
+  "head": "d4c9464796 (code head; the report commit is the one commit after it)",
+  "in": [
+    {
+      "piece": "group messaging FR-029",
+      "source": "c1250aed24",
+      "merge": "9143123677"
+    },
+    {
+      "piece": "raise ICT ticket",
+      "source": "d5b279f0fb",
+      "merge": "553071e019"
+    }
+  ],
+  "out": [
+    {
+      "piece": "j063 capabilities mount",
+      "source": "65c83bb07c",
+      "reason": "65c83bb07c is the unmounted build: CommSafetyCapabilitiesController is in no module, so it needs joiner edits beyond conflicts. The mounted head is 301431d3a5 on feature/cloud-j063-mount-20261222 (its own report says PARTIAL); it was not substituted."
+    }
+  ],
+  "hand_lines": [
+    "backend/src/messages/conversation-message-versions.service.ts:10-11 both imports kept",
+    "backend/src/messages/conversation-participants.service.ts:8-22 both import blocks kept",
+    "backend/src/messages/conversation-participants.service.ts:120-124 the removal lock and removeMember run in one transaction (both effects)",
+    "backend/src/messages/conversation-send-policy.service.ts:167-171 assertRecipientsInTenant kept before the deferred daily slot (takeDailySlot replaces the piece's direct claim)",
+    "backend/src/messages/messages-send-suppression.helper.ts:49-58 messageId and sentAt both kept, with the group lookup",
+    "backend/src/messages/messages-send.service.ts create call: the in-transaction send authority kept; include users removed from the create as the piece does",
+    "backend/src/messages/messages-send.service.ts replay after P2002: findStoredSend kept",
+    "backend/src/messages/messages-send.service.ts:173,189,194 sentAt is the 8th argument of notifyConversationParticipants, after messageId and covered",
+    "backend/src/messages/messages-send.service.ts:48,110 two comments shortened (the R70-02 id kept) to stay within the 200 line cap (198 lines)",
+    "backend/src/messages/FR-029.BP-MESSAGE-GROUP-001.spec.ts:62-72,135-152 the base's transaction double kept, plus conversations.updateMany and audit_logs.createMany from the piece",
+    "features/feature-31-record-boundaries.md:134-143 both entries kept",
+    "backend/src/auth/role-grants/named-grant-route.spec-helper.ts add/add: the base file kept whole; the piece's copy differs in three places it does not add: `not` also matches a null value, useMocker answers {} to every token, no EncryptionService override",
+    "backend/src/messages/conversation-send-membership-replay.helper.ts findStoredSend: include users removed; the piece dropped it at the lookups, which the base had moved into this helper"
+  ],
+  "checks": {
+    "tsc": "pnpm --filter backend exec tsc --noEmit --incremental false: exit 0 on the untouched base, after the FR-029 resolution and after the ICT resolution; and after the helper change",
+    "generators": "writers run on the joined head: generate-operation-catalogue, security-inventories, vendor-backend-jest-inputs, profile-r2-per-id-traceability, check-flutter-release-calls --write, check-portal-release-calls --write, masterpiece/reachability.py --write. Only scripts/masterpiece/reachable_files.json changed. The portal writer reports exit 1 for findings while its inventory is current. check-tenancy-invariants --update refused (baseline growth at three identities under backend/src/auth, files neither merged piece touches) and wrote nothing. Not run: swagger export, shared projection and both Dart generators (the merged pieces change no controller or DTO), census-pins (no route added), the production-mode admission census.",
+    "tests": "none run (brief: merge only). tsc excludes spec files.",
+    "size_and_query_checks": "unbounded-queries and god-files not run (the brief allows nothing else)"
+  },
+  "not_done": [
+    "j063 capabilities mount (see out)",
+    "No test was run on the joined tree: the FR-029 specs against the joined send path and ict-ticket-stored-grants.FR-073.spec.ts against the base's spec helper are unproven",
+    "direct-message-proof.repo-contract.test.ts calls notifyConversationParticipants with 4 arguments, which the joined signature still accepts; not run",
+    "check-tenancy-invariants: TENANCY-001 grew at platform-grant-ending.helper.ts, role-grant.resolver.ts and invitation-setup.helper.ts (backend/src/auth); for the repair lane"
+  ]
+}

@@ -6,7 +6,8 @@ import {
   Logger,
 } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
-import { requireActorId } from '../common/require-actor-id';
+import type { RoleCapability } from '../auth/role-grants/first-school-role.catalogue';
+import { requestGrantPrincipalId } from '../common/request-identity';
 import { requireTenantId } from '../common/require-tenant-id';
 import { LOCALE_POLICY_OPERATION_KEY } from './locale-policy-admission.guard';
 import { LocalePolicyCapabilityService } from './locale-policy-capability.service';
@@ -17,11 +18,31 @@ import {
 import type { LocalePolicyRequest } from './locale-policy-request';
 
 /**
+ * LG-5: the acts whose release entry cites a requirement the first-school role
+ * catalogue already gives the school administrator. A read shares its operation
+ * id with the list and by-id routes, which no release entry names, so only the
+ * `inForce` handler is role-held.
+ */
+const LEVEL = 'BP-ACADEMIC-LEVEL-001';
+const SUBJECT = 'BP-ACADEMIC-SUBJECT-001';
+const ROLE_HELD: Partial<Record<LocalePolicyOperationId, RoleCapability>> = {
+  LOCALE_LEVEL_STRUCTURE_CREATE: LEVEL,
+  LOCALE_LEVEL_STRUCTURE_SUPERSEDE: LEVEL,
+  LOCALE_LEVEL_STRUCTURE_READ: LEVEL,
+  LOCALE_SUBJECT_CREATE: SUBJECT,
+  LOCALE_SUBJECT_SUPERSEDE: SUBJECT,
+  LOCALE_SUBJECT_ARCHIVE: SUBJECT,
+  LOCALE_SUBJECT_READ: SUBJECT,
+  LOCALE_POLICY_READ: LEVEL,
+};
+
+/**
  * FR-001: authority is the operation's catalogue capability held in a school of
  * the caller's tenant; no role label is read. The scope the handler then queries
  * is exactly the set of schools where the capability is held, so a grant in one
- * school never reaches a sibling. With no grant source (OWNER-GRANT-001) the set
- * is empty and the route is refused. The denial log carries no identifier.
+ * school never reaches a sibling; an empty set refuses the route. No session
+ * second factor is passed here, so a grant that needs one answers step-up. The
+ * denial log carries no identifier.
  */
 @Injectable()
 export class LocalePolicyCapabilityGuard implements CanActivate {
@@ -38,11 +59,21 @@ export class LocalePolicyCapabilityGuard implements CanActivate {
     >(LOCALE_POLICY_OPERATION_KEY, [context.getHandler(), context.getClass()]);
     const req = context.switchToHttp().getRequest<LocalePolicyRequest>();
     const tenantId = requireTenantId(req.user?.tenant_id);
-    const actorId = requireActorId(req.user?.sub);
+    // LG-4: the real person; an impersonated request is refused before any read.
+    const actorId = requestGrantPrincipalId(req);
     const needed = id ? localePolicyOperation(id).capability : null;
-    const schools = needed
-      ? await this.capability.organizationsWith(tenantId, actorId, needed)
-      : [];
+    const roleHeld = id ? ROLE_HELD[id] : undefined;
+    let schools: string[] = [];
+    if (needed)
+      schools = roleHeld
+        ? await this.capability.organizationsWith(
+            tenantId,
+            actorId,
+            needed,
+            false,
+            roleHeld,
+          )
+        : await this.capability.organizationsWith(tenantId, actorId, needed);
     if (schools.length === 0) {
       this.logger.warn(`capability_denied op=${id ?? 'undeclared'}`);
       throw new ForbiddenException(

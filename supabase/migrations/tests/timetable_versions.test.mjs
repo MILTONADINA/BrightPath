@@ -109,9 +109,9 @@ const baseSchema = `
 
 async function timetableMigrations() {
   const names = (await readdir(migrationsDir))
-    .filter((name) => /^\d{14}_timetable_versions_.*\.sql$/.test(name))
+    .filter((name) => /^\d{14}_(timetable_versions_.*|retire_derived_terms)\.sql$/.test(name))
     .sort();
-  assert.ok(names.length === 2, 'both timetable migrations exist');
+  assert.ok(names.length === 3, 'the timetable migrations and the term retirement exist');
   return Promise.all(names.map((name) => readFile(join(migrationsDir, name), 'utf8')));
 }
 
@@ -249,6 +249,19 @@ test('FR-008 validation reports every collision kind without touching published 
   assert.ok(foreign.every((e) => e.resource_id === undefined && e.id === undefined), 'foreign rows are never named');
   const { rows } = await db.query(`SELECT count(*)::int AS n FROM public.timetable_reservations`);
   assert.equal(rows[0].n, 0);
+  await db.close();
+});
+
+// BM-230: a term a later calendar version dropped overlaps nothing.
+test('FR-008 a retired term is not reported as overlapping', async () => {
+  const db = await freshDb();
+  const policy = await addPolicy(db);
+  await db.query(
+    `INSERT INTO public.terms (id, tenant_id, start_date, end_date, retired_at) VALUES ($1, $2, '2026-12-01', '2027-01-20', now())`,
+    [ids.termOverlap, ids.tenant],
+  );
+  const draft = await addDraft(db, policy, [{ no: 1 }]);
+  assert.ok(!types(await validate(db, draft)).includes('overlapping_terms'));
   await db.close();
 });
 

@@ -11,7 +11,12 @@ import {
   transitionConflict,
 } from './learner-membership-errors.helper';
 import type { LearnerMembershipScope } from './learner-membership-scope.service';
-import { applyDecisionEffect } from './learner-membership-transition.helper';
+import {
+  applyDecisionEffect,
+  loadPolicyInForce,
+  evidenceGaps,
+} from './learner-membership-transition.helper';
+import { evidenceIncomplete } from './learner-membership-errors.helper';
 
 /** Per-item outcome reason classes reported in the batch result (FR-010). */
 const REASON_CLASS: Partial<Record<ErrorCode, string>> = {
@@ -21,6 +26,9 @@ const REASON_CLASS: Partial<Record<ErrorCode, string>> = {
   [ErrorCode.PROGRESSION_MEMBERSHIP_NOT_ACTIVE]: 'no_active_membership',
   [ErrorCode.PROGRESSION_DECISION_NOT_APPROVED]: 'decision_not_approved',
   [ErrorCode.PROGRESSION_DECISION_SUPERSEDED]: 'decision_superseded',
+  [ErrorCode.PROGRESSION_POLICY_NOT_CURRENT]: 'stale_policy',
+  [ErrorCode.PROGRESSION_POLICY_MISSING]: 'policy_missing',
+  [ErrorCode.PROGRESSION_EVIDENCE_INCOMPLETE]: 'evidence_incomplete',
 };
 
 export function reasonClassFor(error: DomainException): string {
@@ -97,6 +105,8 @@ async function applyInTx(
       source_membership_id: true,
       target_cohort_id: true,
       effective_from: true,
+      policy_version_id: true,
+      evidence_components: true,
     },
   });
   if (!decision) throw decisionNotApproved();
@@ -121,6 +131,27 @@ async function applyInTx(
     },
   });
   if (superseding > 0) throw decisionSuperseded();
+
+  const policy = await loadPolicyInForce(
+    tx,
+    scope,
+    decision.policy_version_id,
+    decision.effective_from,
+  );
+  const components = decision.evidence_components;
+  const approvedKeys = Array.isArray(components)
+    ? components.flatMap((component) =>
+        component &&
+        typeof component === 'object' &&
+        !Array.isArray(component) &&
+        typeof component.key === 'string' &&
+        typeof component.state === 'string'
+          ? [{ key: component.key, state: component.state }]
+          : [],
+      )
+    : [];
+  if (evidenceGaps(policy.requiredEvidence, approvedKeys).length)
+    throw evidenceIncomplete();
 
   const effect = await applyDecisionEffect(tx, scope, {
     id: decision.id,

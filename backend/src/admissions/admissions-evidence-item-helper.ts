@@ -14,6 +14,7 @@ import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
 import { FileCategory, isMimeTypeAllowed } from '../files/dto';
 import { PrismaService } from '../prisma/prisma.service';
+import { inForce } from './admissions-effective-window.helper';
 import { recordAdmissionFact } from './admissions-fact.helper';
 import { admissionsNotFound } from './admissions-school-scope.helper';
 import {
@@ -341,14 +342,16 @@ export async function loadOpenRequest(
     select: { id: true, purpose: true },
   });
   if (!request) throw admissionsNotFound(NOT_FOUND);
-  const policy = await prisma.admission_policy_versions.findFirst({
-    where: {
-      tenant_id: at.tenantId,
-      organization_id: at.organizationId,
-      policy_kind: 'EVIDENCE_CRITERIA',
-    },
-    orderBy: { version: 'desc' },
-  });
+  const policy = inForce(
+    await prisma.admission_policy_versions.findFirst({
+      where: {
+        tenant_id: at.tenantId,
+        organization_id: at.organizationId,
+        policy_kind: 'EVIDENCE_CRITERIA',
+      },
+      orderBy: { version: 'desc' },
+    }),
+  );
   if (!policy) {
     throw new DomainException(
       ErrorCode.ADMISSIONS_POLICY_NOT_CONFIGURED,

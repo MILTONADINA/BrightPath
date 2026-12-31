@@ -1,5 +1,6 @@
 import { Inject, Injectable, Optional } from '@nestjs/common';
 import type { Request } from 'express';
+import type { CohortProfileCapability } from '../common/capabilities/cohort-profiles.capabilities';
 import type { TenancyLifecycleCapability } from '../common/capabilities/tenancy-lifecycle.capabilities';
 import {
   resolveCeremonyContext,
@@ -13,21 +14,43 @@ import type { TenancyLifecycleStepUpPort } from './tenancy-lifecycle-authority.p
 /**
  * Feature 36 "Step-up for tenant lifecycle" (LB-06-F08): the closed map from a
  * lifecycle capability to the session-elevation purpose its operation needs.
- * /platform/tenants/* transitions are performed by a tenant-less platform
- * operator, so they need the platform-scope purpose (INV-AUTHZ-044), the same
- * one ELEVATION_PURPOSE_ROUTES names for these handlers. A capability absent
- * here has no step-up source and is refused (deny by default).
+ * Operator transitions are performed by a tenant-less platform operator, so
+ * they need the platform-scope purpose (INV-AUTHZ-044), which also requires a
+ * live platform-operator grant at use; a tenant owner's operations need the
+ * tenant-scope purpose (feature 30 FR-049). A capability absent here has no
+ * step-up source and is refused (deny by default). The cohort-profile operator
+ * writes take the same platform purpose (FR-061).
  */
+export type ElevatedCapability =
+  TenancyLifecycleCapability | CohortProfileCapability;
+
 export const TENANCY_LIFECYCLE_ELEVATION_PURPOSES: Readonly<
-  Partial<Record<TenancyLifecycleCapability, ElevationPurpose>>
+  Partial<Record<ElevatedCapability, ElevationPurpose>>
 > = Object.freeze({
+  'profile.claims.check': 'PLATFORM_TENANT_LIFECYCLE',
+  'profile.budget.record': 'PLATFORM_TENANT_LIFECYCLE',
+  'profile.locale.submit': 'PLATFORM_TENANT_LIFECYCLE',
+  'profile.locale.admit': 'PLATFORM_TENANT_LIFECYCLE',
+  'ops.signal_inventory.draft': 'PLATFORM_TENANT_LIFECYCLE',
+  'ops.signal_inventory.approve': 'PLATFORM_TENANT_LIFECYCLE',
+  'release.manifest.draft': 'PLATFORM_TENANT_LIFECYCLE',
+  'release.manifest.admit': 'PLATFORM_TENANT_LIFECYCLE',
+  'release.manifest.transition': 'PLATFORM_TENANT_LIFECYCLE',
   'tenant.restrict': 'PLATFORM_TENANT_LIFECYCLE',
   'tenant.restrict.lift': 'PLATFORM_TENANT_LIFECYCLE',
   'saas.activate': 'PLATFORM_TENANT_LIFECYCLE',
+  'saas.suspend': 'PLATFORM_TENANT_LIFECYCLE',
+  'saas.trial.start': 'PLATFORM_TENANT_LIFECYCLE',
+  'saas.catalog.manage': 'PLATFORM_TENANT_LIFECYCLE',
+  'saas.catalog.approve': 'PLATFORM_TENANT_LIFECYCLE',
+  'school.create': 'TENANT_LIFECYCLE',
+  'school.archive': 'TENANT_LIFECYCLE',
+  'tenant.cancel': 'TENANT_LIFECYCLE',
+  'tenant.delete': 'TENANT_LIFECYCLE',
 });
 
 export function lifecycleElevationPurpose(
-  capability: TenancyLifecycleCapability,
+  capability: ElevatedCapability,
 ): ElevationPurpose | null {
   return Object.prototype.hasOwnProperty.call(
     TENANCY_LIFECYCLE_ELEVATION_PURPOSES,
@@ -59,7 +82,7 @@ export class SessionElevationTenancyLifecycleStepUp implements TenancyLifecycleS
 
   async hasFreshElevation(
     actorUserId: string,
-    capability: TenancyLifecycleCapability,
+    capability: ElevatedCapability,
     request?: Request,
   ): Promise<boolean> {
     const purpose = lifecycleElevationPurpose(capability);

@@ -8,6 +8,7 @@ describe('PrincipalGradeReleaseService', () => {
   const mockPrisma = {
     profiles: { findUnique: jest.fn() },
     terms: { findFirst: jest.fn() },
+    tenants: { findUnique: jest.fn() },
     assessments: { findMany: jest.fn() },
     grades: { groupBy: jest.fn() },
     students: { count: jest.fn() },
@@ -44,9 +45,17 @@ describe('PrincipalGradeReleaseService', () => {
 
     it('returns the flagged current term when present', async () => {
       withTenant();
-      const term = { id: 't1', name: 'Term 1' };
-      mockPrisma.terms.findFirst.mockResolvedValueOnce(term);
-      expect(await service.currentTerm('u-1', schoolScope)).toBe(term);
+      const term = {
+        id: 't1',
+        name: 'Term 1',
+        start_date: new Date('2030-01-05T00:00:00.000Z'),
+        end_date: new Date('2030-02-20T00:00:00.000Z'),
+      };
+      mockPrisma.terms.findFirst.mockResolvedValueOnce({
+        ...term,
+        tenant_id: 't-1',
+      });
+      expect(await service.currentTerm('u-1', schoolScope)).toEqual(term);
       expect(mockPrisma.terms.findFirst).toHaveBeenCalledTimes(1);
       expect(mockPrisma.terms.findFirst.mock.calls[0][0].where).toEqual({
         tenant_id: 't-1',
@@ -54,17 +63,16 @@ describe('PrincipalGradeReleaseService', () => {
       });
     });
 
-    it('falls back to the most recent term when none is flagged current', async () => {
+    it('answers null, with no other term, when none is set and none contains today', async () => {
       withTenant();
-      const fallback = { id: 't2', name: 'Term 2' };
-      mockPrisma.terms.findFirst
-        .mockResolvedValueOnce(null)
-        .mockResolvedValueOnce(fallback);
-      expect(await service.currentTerm('u-1', schoolScope)).toBe(fallback);
+      mockPrisma.tenants.findUnique.mockResolvedValue({ timezone: 'UTC' });
+      mockPrisma.terms.findFirst.mockResolvedValue(null);
+      expect(await service.currentTerm('u-1', schoolScope)).toBeNull();
       expect(mockPrisma.terms.findFirst).toHaveBeenCalledTimes(2);
-      expect(mockPrisma.terms.findFirst.mock.calls[1][0]).toMatchObject({
-        where: { tenant_id: 't-1' },
-        orderBy: { start_date: 'desc' },
+      expect(mockPrisma.terms.findFirst.mock.calls[1][0].where).toMatchObject({
+        tenant_id: 't-1',
+        start_date: { lte: expect.any(Date) },
+        end_date: { gte: expect.any(Date) },
       });
     });
   });

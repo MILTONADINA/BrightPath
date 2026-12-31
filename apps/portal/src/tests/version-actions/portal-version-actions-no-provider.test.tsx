@@ -22,6 +22,7 @@ import { LevelSupersedeAction, SubjectSupersedeAction } from '@/pages/settings/l
 import type { AssignmentVersion, CohortVersion } from '@/lib/api/academic-versions';
 import type { LocalePolicyLevelStructure, LocalePolicySubject } from '@/lib/api/locale-policy';
 import { ASSIGNMENT, COHORT, LEVEL, ORG, SUBJECT, scenarios } from './version-action-fixtures';
+import { emittable } from '@/tests/support/capability-stand-in';
 
 const level: LocalePolicyLevelStructure = { ...LEVEL, status: 'current' };
 const subject: LocalePolicySubject = { ...SUBJECT, status: 'active' };
@@ -50,7 +51,7 @@ describe('version actions without an AuthProvider', () => {
 
   it('renders none even when a ready projection admitting every operation is handed in', async () => {
     ensureProjection('some-context', () => Promise.resolve({
-      status: 'ready', admitted: new Set(scenarios.map((s) => s.operation)), fetchedAtMs: Date.now(),
+      status: 'ready', admitted: emittable(scenarios.map((s) => s.operation)), fetchedAtMs: Date.now(),
     }));
     await waitFor(() => expect(readProjection('some-context').status).toBe('ready'));
     render(<CapabilityProjectionProvider contextKey="some-context">{actions}</CapabilityProjectionProvider>);

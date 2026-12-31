@@ -1,3 +1,7 @@
+import {
+  correctedMarkShifts,
+  effectiveGroups,
+} from '../attendance/attendance-effective-mark.helper';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { AtRiskStudent, computeAtRiskStudents } from './engagement-risk.util';
@@ -103,7 +107,8 @@ export async function scanAtRiskStudents(
 
     // Per-student aggregates over each student's FULL grade/attendance history
     // (no row cap on the aggregate itself) — groupBy computes them in the DB.
-    const [gradeAgg, attendanceAgg] = await Promise.all([
+    const marked = { tenant_id: tenantId, student_id: { in: studentIds } };
+    const [gradeAgg, storedAttendance, shifts] = await Promise.all([
       prisma.grades.groupBy({
         by: ['student_id'],
         where: {
@@ -117,10 +122,23 @@ export async function scanAtRiskStudents(
       }),
       prisma.attendance_entries.groupBy({
         by: ['student_id', 'status'],
-        where: { tenant_id: tenantId, student_id: { in: studentIds } },
+        where: marked,
         _count: { _all: true },
       }),
+      correctedMarkShifts(prisma, tenantId, marked),
     ]);
+    const attendanceAgg = effectiveGroups(
+      storedAttendance.map((row) => ({
+        student_id: row.student_id,
+        status: row.status,
+        marks: row._count._all,
+      })),
+      shifts,
+    ).map((group) => ({
+      student_id: group.student_id as string,
+      status: group.status,
+      _count: { _all: group.marks },
+    }));
 
     const normalizedGradeAgg = gradeAgg.map((row) => ({
       student_id: row.student_id,

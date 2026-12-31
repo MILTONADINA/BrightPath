@@ -114,7 +114,7 @@ describe('GdprErasureService', () => {
     mock.$transaction = jest.fn((arg: any) =>
       typeof arg === 'function' ? arg(mock) : Promise.resolve(arg),
     );
-    return mock;
+    return withNobodyHeld(mock);
   };
 
   beforeEach(async () => {
@@ -945,4 +945,33 @@ describe('GdprErasureService', () => {
       },
     );
   });
+
+  // feature-30 FR-036: erasure pages every nomination in this one transaction,
+  // so the client's 5 s default would roll a large set back on every retry.
+  it('gives the erasure transaction a long timeout', async () => {
+    await service.requestDataErasure(
+      'u1',
+      'GDPR',
+      tenantId,
+      undefined,
+      APPROVED_CASE_ID,
+    );
+    expect(prisma.$transaction).toHaveBeenCalledWith(expect.any(Function), {
+      timeout: 60_000,
+    });
+  });
 });
+
+// Declared here, hoisted, so no line above the allowlisted test names moves
+// (scripts/tenancy-identity-lifecycle-allowlist.json cites them by line).
+// Feature 83 FR-013: the erasure reads the legal-hold register and the identity
+// rows a hold may name; in this suite nobody is held.
+function withNobodyHeld(mock: any) {
+  const none = () => jest.fn().mockResolvedValue([]);
+  mock.privacy_legal_holds = { findFirst: jest.fn().mockResolvedValue(null) };
+  mock.staff = { findMany: none() };
+  mock.guardians = { findMany: none() };
+  mock.user_roles.findMany = none();
+  mock.clinic_visits.findMany = none();
+  return mock;
+}

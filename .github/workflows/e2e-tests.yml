@@ -31,31 +31,23 @@ jobs:
   e2e-backend:
     name: Backend E2E Tests
     # Secret-free (no repository secret reaches this job: the database is the
-    # postgres service container and every provider value is a test literal), but
-    # stays GitHub-hosted. `services:` containers and the seed step were never
-    # proven on a bp-local runner (colima bp-ci), and the seed step fails on the
-    # prisma/migrations-only schema (subjects.department_id), so a local run
-    # would only move that failure. CTO ruling R-CILA-1; see
+    # CLI's local container built from supabase/migrations, the only source of
+    # today's schema, and every provider value is a test literal). Stays
+    # GitHub-hosted: `supabase db start` and `services:` containers were never
+    # proven on a bp-local runner (colima bp-ci). CTO ruling R-CILA-1; see
     # docs/ops/LOCAL_ACTIONS_RUNNER.md.
     runs-on: ubuntu-latest
 
     services:
-      postgres:
-        image: postgres:16
+      meilisearch:
+        image: getmeili/meilisearch:v1.15@sha256:fe500cf9cca05cb9f027981583f28eccf17d35d94499c1f8b7b844e7418152fc
         env:
-          POSTGRES_USER: brightpath_test
-          POSTGRES_PASSWORD: brightpath_test_pw
-          POSTGRES_DB: brightpath_test
+          MEILI_ENV: development
         ports:
-          - 5432:5432
-        options: >-
-          --health-cmd="pg_isready -U brightpath_test"
-          --health-interval=10s
-          --health-timeout=5s
-          --health-retries=5
+          - 7700:7700
 
     env:
-      DATABASE_URL: postgresql://brightpath_test:brightpath_test_pw@localhost:5432/brightpath_test?schema=public
+      DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:54322/postgres?schema=public
       SUPABASE_URL: https://placeholder.supabase.co
       SUPABASE_ANON_KEY: placeholder-anon-key
       SUPABASE_SERVICE_ROLE_KEY: placeholder-service-role-key
@@ -67,12 +59,24 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
+      - name: Setup pnpm
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
+        # version read from packageManager in package.json
+
       - name: Setup Node.js 20
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
         with:
           node-version: '24.21.0'
           cache: "npm"
           cache-dependency-path: backend/package-lock.json
+
+      # pnpm first (for the pinned Supabase CLI); `npm ci` below then lays out
+      # backend/node_modules its own way.
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Start local database from migrations
+        run: pnpm exec supabase db start
 
       - name: Install backend dependencies
         working-directory: backend
@@ -81,16 +85,6 @@ jobs:
       - name: Generate Prisma client
         working-directory: backend
         run: npx prisma generate
-
-      - name: Create database schemas
-        working-directory: backend
-        run: |
-          PGPASSWORD=brightpath_test_pw psql -h localhost -U brightpath_test -d brightpath_test -c "CREATE SCHEMA IF NOT EXISTS auth;"
-          PGPASSWORD=brightpath_test_pw psql -h localhost -U brightpath_test -d brightpath_test -c "CREATE SCHEMA IF NOT EXISTS public;"
-
-      - name: Run Prisma migrations
-        working-directory: backend
-        run: npx prisma migrate deploy
 
       - name: Seed demo data
         working-directory: backend

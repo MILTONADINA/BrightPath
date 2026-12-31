@@ -40,6 +40,9 @@ export function evaluateBroadcastPolicy(
   recipientType: string,
 ): BroadcastDecision {
   const roles = lower(senderRoles);
+  // FR-009.b: a sender with no role reaches no audience.
+  if (roles.length === 0)
+    return { decision: 'deny', reason: 'No role authorizes this broadcast' };
   const isTopAdmin = ['admin', 'owner', 'school_owner'].some((r) =>
     roles.includes(r),
   );

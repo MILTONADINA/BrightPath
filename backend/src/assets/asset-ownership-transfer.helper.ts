@@ -9,6 +9,9 @@ import { PrismaService } from '../prisma/prisma.service';
 import { OwnershipRequestDto } from './dto/asset-ownership.dto';
 import { ownershipRequestDigest } from './asset-intent-digest.helper';
 import { intentReusedWithDifferentRequest } from './asset-intent-conflict.helper';
+import { requireTenantSchool } from '../common/tenant-target.helper';
+
+const NEW_OWNER_NOT_FOUND = 'Destination school not found';
 
 /**
  * FR-008 (BP-BLUEPRINT-0753-001), request leg. The owner is read from the asset
@@ -38,6 +41,13 @@ export async function executeOwnershipRequest(
       select: { organization_id: true, legal_owner_organization_id: true },
     });
     if (!asset) throw new NotFoundException('Asset not found');
+    // INV-TENANCY-100: the proposed owner is a leaf school of this tenant.
+    await requireTenantSchool(
+      tx,
+      tenantId,
+      dto.toOrganizationId,
+      NEW_OWNER_NOT_FOUND,
+    );
     const owner = asset.legal_owner_organization_id ?? asset.organization_id;
     if (owner === dto.toOrganizationId) {
       throw new UnprocessableEntityException(
@@ -115,6 +125,13 @@ export async function executeOwnershipApproval(
     if (decided) {
       throw new ConflictException('Ownership request is already approved');
     }
+    // INV-TENANCY-100: a stored owner id is looked up again when it is applied.
+    await requireTenantSchool(
+      tx,
+      tenantId,
+      request.to_organization_id,
+      NEW_OWNER_NOT_FOUND,
+    );
     const { count } = await tx.assets.updateMany({
       where: {
         id: request.asset_id,

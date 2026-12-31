@@ -60,6 +60,16 @@ if [ "$ready" != "t" ]; then
   exit 1
 fi
 
+# The provisional school-defined schema variant (ledger BM-092, feature 24 VR-2) is written only where the
+# backend itself says it is a development or test runtime. Absent, unknown or not running: no flag, no row.
+variant_flag=""
+if runtime="$(backend_exec printenv NODE_ENV </dev/null 2>/dev/null)"; then
+  case "$runtime" in
+    development | test) variant_flag='\set seed_provisional_variant 1' ;;
+  esac
+fi
+[ -n "$variant_flag" ] || log "provisional schema variant not seeded: the backend does not answer NODE_ENV development or test"
+
 # 32 hex characters per account. Hex keeps the values free of quoting problems in the psql variable line.
 gen_pw() { openssl rand -hex 16; }
 pw_operator="$(gen_pw)"
@@ -80,6 +90,7 @@ if ! {
   printf "\\set seed_pw_teacher '%s'\n" "$pw_teacher"
   printf "\\set seed_pw_preparer '%s'\n" "$pw_preparer"
   printf "\\set seed_pw_approver '%s'\n" "$pw_approver"
+  [ -z "$variant_flag" ] || printf '%s\n' "$variant_flag"
   cat "$SEED_SQL"
 } | db_exec psql -X -q -v ON_ERROR_STOP=1 -U "$BP_DB_ADMIN" -d postgres >/dev/null 2>"$errfile"; then
   # Print only the ERROR message lines. Psql's LINE context echoes the statement, and that includes the passwords.

@@ -19,7 +19,8 @@ export function createReadingAssessmentOnce(
       const where = {
         tenant_id: tenantId,
         student_id: studentId,
-        assessment_date: assessmentDate,
+        // @db.Date: the client takes a Date, never a bare calendar string.
+        assessment_date: new Date(assessmentDate),
         reading_level: dto.reading_level,
       };
       const existing = await tx.reading_levels.findFirst({ where });

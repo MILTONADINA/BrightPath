@@ -7,36 +7,40 @@ import { PrismaService } from '../prisma/prisma.service';
 import { JobResultService } from './job-result.service';
 import { APP_ROLES } from '../auth/app-roles';
 import { PUBLIC_QUEUE_FAILURE_MESSAGE } from './queue-public-error.helper';
+import { staffedAt } from '../teacher/teaching-assignee.spec-helper';
 
 describe('JobResultService', () => {
   const findFirst = jest.fn();
-  const prisma = {
-    job_queue: { findFirst },
-    class_sections: {
-      findFirst: jest.fn().mockResolvedValue({
-        id: 'class-r101',
-        class_id: 'parent-class-r101',
-        class_teacher_id: null,
-        classes: { organization_id: null },
-        programs: null,
-      }),
+  const prisma = staffedAt(
+    {
+      job_queue: { findFirst },
+      class_sections: {
+        findFirst: jest.fn().mockResolvedValue({
+          id: 'class-r101',
+          class_id: 'parent-class-r101',
+          class_teacher_id: null,
+          classes: { organization_id: 'school-1' },
+          programs: null,
+        }),
+      },
+      user_roles: {
+        findMany: jest.fn().mockResolvedValue([
+          { role: APP_ROLES.ADMIN, organization_id: null },
+          { role: APP_ROLES.TEACHER, organization_id: null },
+        ]),
+      },
+      staff: { findFirst: jest.fn() },
+      // FR-011: the job's class resolves to its school inside the tenant; the
+      // caller's tenant-wide capability row covers it.
+      classes: {
+        findFirst: jest.fn().mockResolvedValue({ organization_id: null }),
+      },
+      timetable_entries: { findFirst: jest.fn() },
+      class_subjects: { findFirst: jest.fn() },
+      subject_assignments: { findFirst: jest.fn() },
     },
-    user_roles: {
-      findMany: jest.fn().mockResolvedValue([
-        { role: APP_ROLES.ADMIN, organization_id: null },
-        { role: APP_ROLES.TEACHER, organization_id: null },
-      ]),
-    },
-    staff: { findFirst: jest.fn() },
-    // FR-011: the job's class resolves to its school inside the tenant; the
-    // caller's tenant-wide capability row covers it.
-    classes: {
-      findFirst: jest.fn().mockResolvedValue({ organization_id: null }),
-    },
-    timetable_entries: { findFirst: jest.fn() },
-    class_subjects: { findFirst: jest.fn() },
-    subject_assignments: { findFirst: jest.fn() },
-  };
+    'school-1',
+  );
   let service: JobResultService;
 
   const manifest = {

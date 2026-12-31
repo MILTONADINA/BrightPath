@@ -21,6 +21,16 @@ export const EXAM_TIMETABLE_SLOT_ROLES = [
   UserRole.PRINCIPAL,
 ] as const;
 
+/** DLP-8 / PEC-1, PEC-2: what the practice routes declare for their 503. */
+export const PRACTICE_UNAVAILABLE =
+  'EXAMS.PRACTICE_CATALOGUE.NOT_AVAILABLE: refused until the owner approves the content scope and rights';
+
+/** Who may submit a practice attempt: staff, and the student who sat it. */
+export const PRACTICE_SUBMIT_ROLES = [
+  ...EXAM_TIMETABLE_SLOT_ROLES,
+  UserRole.STUDENT,
+] as const;
+
 /** Student-facing prep reads: staff + the students/parents who sit the tests. */
 export const PRACTICE_READ_ROLES = [
   ...EXAM_TIMETABLE_SLOT_ROLES,

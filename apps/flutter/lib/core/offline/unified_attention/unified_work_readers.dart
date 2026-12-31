@@ -1,6 +1,7 @@
 import 'package:drift/drift.dart';
 
 import '../../database/app_database.dart';
+import '../intent/device_key_intent_sealer.dart';
 import '../intent/intent_catalogue.dart';
 import '../intent/intent_partition.dart';
 import '../intent/intent_record.dart';
@@ -103,11 +104,12 @@ Future<List<OfflineWorkRow>> readTypedIntents(
         ))
       .get();
   final out = <OfflineWorkRow>[];
+  final opener = sealerForOpen(sealer, db);
   for (final row in rows) {
     final stored = IntentState.fromName(row.state);
     if (stored == IntentState.committed) continue;
     // The store's own definition of a locked row; the payload is discarded.
-    final opened = await openIntentRow(row, partition, sealer);
+    final opened = await openIntentRow(row, partition, opener);
     out.add(
       (
         intentId: row.intentId,

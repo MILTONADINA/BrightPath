@@ -10,6 +10,7 @@ import {
 } from '../common/organization-scope.helper';
 import { assertInviterCanGrant } from '../onboarding/invitation-role-ceiling';
 import { STAFF_CREATE_AUTHORIZING_ROLES } from '../onboarding/inviter-authorizing-roles';
+import { resolveGrantStaffProvisioning } from './staff-grant-provisioning.helper';
 
 interface StaffProvisioningContext {
   tenantId: string;
@@ -78,8 +79,15 @@ export async function resolveStaffProvisioningContext(
     throw new NotFoundException('Creator has no organization defined');
   }
 
+  // D17-HIRE-001: staff are recorded at an active school of the tenant only.
   const organization = await prisma.organizations.findFirst({
-    where: { id: organizationId, tenant_id: resolvedTenantId },
+    where: {
+      id: organizationId,
+      tenant_id: resolvedTenantId,
+      type: 'school',
+      is_active: true,
+      archived_at: null,
+    },
     select: { id: true },
   });
   if (!organization) {
@@ -142,8 +150,16 @@ export async function resolveAuthorizedStaffProvisioning(
     tenantId: string | undefined;
     dto: { organizationId?: string; role: string };
     authorizingRoles?: readonly string[];
+    grantedSchool?: string;
   },
 ): Promise<StaffProvisioningContext> {
+  if (input.grantedSchool !== undefined) {
+    return resolveGrantStaffProvisioning(prisma, {
+      tenantId: input.tenantId,
+      grantedSchool: input.grantedSchool,
+      dto: input.dto,
+    });
+  }
   const roles = input.authorizingRoles ?? STAFF_CREATE_AUTHORIZING_ROLES;
   const context = await resolveStaffProvisioningContext(
     prisma,

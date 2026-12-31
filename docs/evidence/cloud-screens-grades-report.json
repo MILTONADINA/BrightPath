@@ -1,0 +1,207 @@
+{
+  "brief": "lead-build-screens-grades (J008, J066, J094)",
+  "base": "b197fcd8c6 (dev)",
+  "branch": "feature/cloud-screens-grades-20261222",
+  "head": "110ba57ae7 (code head; this report is committed after it)",
+  "verdict": "PARTIAL",
+  "items": {
+    "J008-mean-score": {
+      "status": "CONNECTED",
+      "release_gap": "On a release-restricted runtime the call is refused: GET /reports/:projection has no release catalogue entry (backend/src/release-catalogue/release-catalogue.entries.ts:5329). GET /me/capabilities there publishes the installed profile's requirement ids (backend/src/ux-journeys/verified-release-catalogue.adapter.ts:85), so a profile holding BP-REPORT-VIEW-001 would offer the screen and the read would be refused. Every product route is refused on such a runtime today (backend/src/common/guards/release-admission.guard.ts:95-127).",
+      "route": "GET /api/v1/reports/assessment-mean-scores (existing published operation GET /reports/{projection}; openapi.json unchanged)",
+      "screen": "/principal/reports/projections/assessment-mean-scores, sidebar entry 'Mean Scores', link on /principal/reports",
+      "holder_chain": "The platform operator grant is a bootstrap fact the test seeds (no API writes it). The school administrator grant is written by issueRoleGrant, which RoleGrantsService.issue calls (backend/src/auth/role-grants/role-grants.service.ts:62); the test calls issueRoleGrant directly, not the HTTP controller. SchoolCapabilityGuard then admits BP-REPORT-VIEW-001 from those stored rows.",
+      "me_capabilities_proof": "Proved with the staging-manifest adapter only; the verified release-profile adapter was read, not run."
+    },
+    "J008-transcript-requests": { "status": "STOPPED, nothing built. See missing_bindings." },
+    "J066-department-mean-scores": { "status": "STOPPED, nothing built. See missing_bindings." },
+    "J094-second-person-period-publish": { "status": "STOPPED, nothing built. See missing_bindings." }
+  },
+  "spec_map": [
+    {
+      "criterion": "FR-020-AC-001",
+      "clause": "features/feature-01-academic-publication.md FR-020",
+      "test": "backend/src/grades/FR-020.mean-score-report.spec.ts :: 'an administrator granted through the role grant operation ...' and 'the grant that opens the report is the one GET /me/capabilities lists ...'",
+      "red": "DomainException: Report not found (Tests: 5 failed, 5 total)",
+      "green": "Tests:       5 passed, 5 total",
+      "code": "backend/src/grades/mean-score-report.projection.ts; backend/src/reports/report-projection.definitions.ts; supabase/migrations/20261223210100_report_projection_assessment_mean_scores_version.sql"
+    },
+    {
+      "criterion": "FR-020-AC-002",
+      "clause": "FR-020",
+      "test": "backend/src/grades/FR-020.mean-score-report.spec.ts :: 'no grant is refused, and another school or tenant never enters ...'",
+      "red": "DomainException: Report not found (Tests: 5 failed, 5 total)",
+      "green": "Tests:       5 passed, 5 total",
+      "code": "backend/src/grades/mean-score-report.projection.ts (tenant and granted-school predicates)"
+    },
+    {
+      "criterion": "FR-020-AC-003",
+      "clause": "FR-020",
+      "test": "backend/src/grades/FR-020.mean-score-report.spec.ts :: 'mixed maxima or nothing entered show no mean and say why'",
+      "red": "DomainException: Report not found (Tests: 5 failed, 5 total)",
+      "green": "Tests:       5 passed, 5 total",
+      "code": "backend/src/grades/mean-score-report.projection.ts (meanStatus)"
+    },
+    {
+      "criterion": "FR-020 keyset paging",
+      "clause": "FR-020",
+      "test": "backend/src/grades/FR-020.mean-score-report.spec.ts :: 'keyset pages walk every assessment in every granted school exactly once'",
+      "red": "DomainException: Report not found (Tests: 5 failed, 5 total)",
+      "green": "Tests:       5 passed, 5 total",
+      "code": "backend/src/grades/mean-score-report.projection.ts (seekAfter)"
+    },
+    {
+      "criterion": "FR-020-AC-004 figures and failed read",
+      "clause": "FR-020",
+      "test": "apps/portal/src/tests/routes/J008.mean-score-report-route.test.tsx :: 'a failed read is shown as a failure with a retry, then the figures are read'",
+      "red": "Unable to find role=\"table\" and name \"Mean scores by assessment\"",
+      "green": "Tests  5 passed (5)",
+      "code": "apps/portal/src/components/tenant-isolation/MeanScoreTable.tsx; apps/portal/src/pages/principal/ReportProjectionView.tsx"
+    },
+    {
+      "criterion": "FR-020-AC-004 entry only with the grant",
+      "clause": "FR-020",
+      "test": "apps/portal/src/tests/routes/J008.mean-score-report-route.test.tsx :: 'the sidebar offers the screen only with BP-REPORT-VIEW-001, and without it the page does not open'",
+      "red": "AssertionError: expected [] to deep equally contain { label: 'Mean Scores', ...(1) }",
+      "green": "Tests  5 passed (5)",
+      "code": "apps/portal/src/hooks/useRoleNavigation/nav-academic.ts; apps/portal/src/components/navigation/capability-projection/navOperationBindings.ts"
+    },
+    {
+      "criterion": "FR-020 reports page link",
+      "clause": "FR-020",
+      "test": "apps/portal/src/tests/routes/J008.mean-score-report-route.test.tsx :: 'the reports page links the mean score report'",
+      "red": "Unable to find an accessible element with the role \"link\" and name \"Mean scores\"",
+      "green": "Tests  5 passed (5)",
+      "code": "apps/portal/src/lib/api/tenant-isolation-reports.ts; apps/portal/src/pages/principal/PrincipalReports.tsx"
+    },
+    {
+      "criterion": "FR-020 landing page of a report-only principal",
+      "clause": "FR-020",
+      "test": "apps/portal/src/tests/routes/J008.mean-score-report-route.test.tsx :: 'a report-only principal lands on the mean score page ...'",
+      "red": "NOT OBSERVED: the test was added together with the binding it checks",
+      "green": "Tests  5 passed (5)",
+      "code": "apps/portal/src/components/navigation/capability-projection/navOperationBindings.ts"
+    },
+    {
+      "criterion": "FR-020 an address naming no report",
+      "clause": "FR-020",
+      "test": "apps/portal/src/tests/routes/J008.mean-score-report-route.test.tsx :: 'an address naming no report keeps its own name in the heading'",
+      "red": "expect(element).toHaveTextContent() (Tests  1 failed | 4 passed (5))",
+      "green": "Tests  5 passed (5)",
+      "code": "apps/portal/src/lib/api/tenant-isolation-reports.ts (reportProjectionTitle)"
+    }
+  ],
+  "missing_bindings": [
+    {
+      "item": "J008-mean-score (release-restricted runtime only)",
+      "module": "release catalogue",
+      "token": "row 43 BP-REPORT-VIEW-001 has no entry",
+      "file": "backend/src/release-catalogue/release-catalogue.entries.ts",
+      "line": 5329,
+      "what": "The file leaves GET /reports/:projection unmapped because it projects across every granted school rather than one. Not changed: it is a release fence."
+    },
+    {
+      "item": "J008-transcript-requests",
+      "module": "grades transcript controllers",
+      "token": "RolesGuard with @Roles (role labels, no grant)",
+      "file": "backend/src/grades/transcript-issuance.controller.ts",
+      "line": 29,
+      "what": "The governed transcript routes are label gated (also transcript-delivery.controller.ts:37 and the other transcript-*.controller.ts files), so an operator-provisioned school has no holder. No transcript capability is in the PROVISIONAL grant table. The portal calls /grades/transcripts/requests (apps/portal/src/lib/api/grades/reports.ts:31, :58, :69), which openapi.json does not publish."
+    },
+    {
+      "item": "J066-department-mean-scores",
+      "module": "HodModule",
+      "token": "RolesGuard with @Roles(...READ_ROLES)",
+      "file": "backend/src/hod/hod-analytics.controller.ts",
+      "line": 27,
+      "what": "HOD reads are label gated; the grant catalogue has no department head role; no mean-scores route is published (apps/portal/src/lib/api/hod/analytics.ts:112 calls one anyway). DepartmentAnalytics stays unmounted."
+    },
+    {
+      "item": "J094-second-person-period-publish",
+      "module": "UniversityModule",
+      "token": "RolesGuard with @Roles(...PERIOD_ROLES)",
+      "file": "backend/src/university/tertiary-academic-period.controller.ts",
+      "line": 58,
+      "what": "POST tertiary/academic-periods/versions appends and publishes in one act by one label-gated actor. No grantable capability for academic periods exists (feature 88 FR-002, BP-BLUEPRINT-0504-001, is outside the pilot subset). A separate publish route also needs a regenerated openapi.json, which this brief may not change."
+    }
+  ],
+  "changed_assertions": [
+    {
+      "file": "apps/portal/src/components/navigation/capability-projection/FR-010.prototypeModulesAbsent.test.ts",
+      "test": "ships exactly the reviewed list A bindings, so no unbound portal entry is admitted",
+      "old": "the exact list had ['/principal/reports/projections', 'BP-REPORT-VIEW-001'] as the only report binding",
+      "new": "it also lists ['/principal/reports/projections/assessment-mean-scores', 'BP-REPORT-VIEW-001'] just before it, with the review note"
+    }
+  ],
+  "tests_run": {
+    "backend FR-020 spec": "Test Suites: 1 passed, 1 total; Tests:       5 passed, 5 total",
+    "portal J008 spec": "Tests  5 passed (5)",
+    "portal FR-010 (changed) and release-navigation G5.5 (the rule the new entry falls under)": "Tests  12 passed (12)",
+    "backend tsc --noEmit": "exit 0",
+    "portal typecheck": "portal typecheck: 0 errors (baseline 0, syntax-class 0); PASS",
+    "unbounded-queries": "PASS: 8324 backend files, 1710 findMany calls, zero unbounded",
+    "god-files": "PASS: 8283 source files scanned with four per-tree floors"
+  },
+  "migrations": [
+    "20261223210100_report_projection_assessment_mean_scores_version.sql (one data row in report_projection_versions; no table, policy or grant change)"
+  ],
+  "design_choices": [
+    "J008 mean score reuses the feature 37 report projection: published route, grant-store guard, no new controller, no contract change. The shared grant reader is not involved because no new grant source was needed.",
+    "A row is one assessment in one school; its id is '<assessment>:<school>' so keyset paging stays exact across granted schools.",
+    "A deleted assessment is not reported.",
+    "The source school is shown by id, as the other report projections do.",
+    "The named page is bound before '/principal/reports/projections', which has no page of its own."
+  ],
+  "owner_questions": [
+    {
+      "question": "Is the mean score definition right?",
+      "default": "PROVISIONAL (FR-020): arithmetic mean of entered, currently published values, half-up to two decimals; no mean where maxima differ; no weighting, pass rate or rank."
+    },
+    {
+      "question": "Should release row 43 be mapped for a report that spans every granted school?",
+      "default": "Left unmapped; a release-restricted runtime keeps refusing it."
+    },
+    {
+      "question": "The screen keeps the shared feature 37 state copy, 'The request could not be completed.' and 'This view is not enabled.' (apps/portal/src/components/tenant-isolation/TenantIsolationStates.tsx:76 and :78), not the standard 'Could not load. Try again.' and 'This is not available in your school's release.'. Should the shared copy change?",
+      "default": "Unchanged, because every feature 37 view shares it; the J008 test pins the failed-read sentence."
+    },
+    {
+      "question": "Transcript requests: reuse the governed registrar flow, retire the screen, or add a request operation, and which capability holds it?",
+      "default": "Nothing built; no second issuance path."
+    },
+    {
+      "question": "Department mean scores: which capability and department scope hold them?",
+      "default": "Nothing built; nobody admitted."
+    },
+    {
+      "question": "Which capability holds tertiary period drafting and publication? Does J094 also ask for a second person on the school calendar (BP-ACADEMIC-CALENDAR-001)?",
+      "default": "Nothing changed."
+    }
+  ],
+  "commits": [
+    "355a8cc3a7 docs(spec): feature 01 FR-020 school mean score report projection (J008)",
+    "326b5b9534 feat(grades): assessment mean score report projection (FR-020, J008)",
+    "31b29bf7f7 feat(reports): register the assessment mean score projection (FR-020) [outside the grades lane: reports]",
+    "9cbf84ad8b docs(spec): FR-020 rows are per school and skip deleted assessments",
+    "d1b7501499 feat(portal): mean score report screen and reports link (FR-020, J008) [outside the grades lane: principal report pages]",
+    "d826aa10d7 feat(portal): Mean Scores navigation entry and binding (FR-020, J008) [outside the grades lane: shared navigation and its pinned list]",
+    "44d20161ca docs(evidence): cloud screens grades report (J008, J066, J094)",
+    "110ba57ae7 fix(portal): report title lookup ignores names that are not reports (FR-020) [outside the grades lane: principal report pages]"
+  ],
+  "owner_must_add": [
+    "Apply migration 20261223210100 with the deployment.",
+    "Decide the release catalogue mapping for row 43 before this report can be offered on a release-restricted runtime."
+  ],
+  "join_steps": [
+    "scripts/migration-review-declarations.json:2157: add 20261223210100_report_projection_assessment_mean_scores_version to the report_projection_versions revert-first list.",
+    "scripts/masterpiece/reachable_files.json: add backend/src/grades/mean-score-report.projection.ts and apps/portal/src/components/tenant-isolation/MeanScoreTable.tsx if its gate requires it (their siblings are listed).",
+    "FR-020 is a new feature requirement: run whatever traceability generator covers feature specs."
+  ],
+  "not_done": [
+    "J008 transcript requests, J066 and J094 (see missing_bindings).",
+    "apps/portal/src/pages/hod/MeanScoresDashboard.tsx:30 (/hod/mean-scores) is still a placeholder; it is department scoped and was not changed.",
+    "apps/portal/src/pages/academic/CourseCreditsPage.tsx:184-185 shows 'No transcripts' when the unpublished transcript read answers 404 (apps/portal/src/lib/api/grades/reports.ts:35-37 turns it into an empty list): a failed read shown as empty, not fixed here.",
+    "apps/portal/src/lib/api/grades/reports.ts:150-162 (fetchMeanScores) and apps/portal/src/lib/api/hod/analytics.ts:112-116 still call unpublished paths and return an empty list on failure.",
+    "No gate section or traceability generator was run."
+  ]
+}

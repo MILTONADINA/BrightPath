@@ -21,7 +21,6 @@ import 'package:brightpath/core/offline/background_sync.dart';
 import 'package:brightpath/core/offline/native_operation_catalogue.dart';
 import 'package:brightpath/core/offline/offline_operation_record.dart';
 import 'package:brightpath/core/offline/offline_operation_record_rows.dart';
-import 'package:brightpath/core/offline/sync_payloads_field_ops.dart';
 import 'package:brightpath/core/offline/sync_queue.dart';
 import 'package:brightpath/core/offline/sync_queue_drift_store.dart';
 import 'package:brightpath/core/offline/sync_queue_lock.dart';
@@ -43,7 +42,7 @@ SyncQueueManager _queue(AppDatabase db, FakeSecureStorage storage) =>
       persistence: SyncQueueDriftStore(
         database: db,
         legacyStorage: storage,
-        mayReplay: (id) => id == NativeCatalogueOperation.clinicVisitRecord,
+        mayReplay: (id) => id == NativeCatalogueOperation.messageSend,
       ),
       lock: SyncQueueLock(database: db),
       currentGeneration: () => persistedSessionGeneration(storage),
@@ -63,13 +62,21 @@ void main() {
     final queue = _queue(db, storage);
     await queue.init();
     await queue.enqueue(
-      SyncFieldPayloads.clinicVisitOp(
-        visitId: 'v1',
-        studentId: 's1',
-        complaint: 'fever',
+      SyncOperation(
+        id: 'msg-1',
+        type: SyncOperationType.create,
+        table: 'messages',
+        entityId: 'conversation-1',
         tenantId: 'tenant-1',
         userId: 'teacher-a',
-      ).copyWith(organizationId: 'school-1'),
+        organizationId: 'school-1',
+        data: const {
+          'conversationId': 'conversation-1',
+          'content': 'fever',
+          'clientMessageId': 'msg-1',
+          'contentType': 'text',
+        },
+      ),
     );
     expect(queue.pending.single.captureGeneration, 'gen-A');
 

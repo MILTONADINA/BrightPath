@@ -1,0 +1,52 @@
+{
+  "verdict": "DONE",
+  "verdict_scope": "The join only. Item P6 51 itself is not finished: see sec_ids_open.",
+  "head": "58fc1c0cebeb39c62575d2075c79e0d3fabee981",
+  "branch": "feature/cloud-b1229-p6-51",
+  "joined": [
+    "origin/feature/p6-51-defense-findings-20261223 at 718c2a2752",
+    "origin/dev at 58f36fce26, then again at bbd700918d"
+  ],
+  "product_files_that_conflicted": [],
+  "other_conflicts": [
+    "backend/operation-catalogue.json (generated): dev's side taken where dev conflicted, then regenerated with scripts/generate-operation-catalogue.mjs; a second run changed nothing",
+    "docs/evidence/cloud-item-p6-51-report.json (add/add): both kept; the Mac build's report is now docs/evidence/cloud-item-p6-51-defense-findings-report.json"
+  ],
+  "sec_ids_closed": ["SEC-028", "SEC-105", "SEC-120", "SEC-126", "SEC-135"],
+  "sec_ids_closed_note": "Closed means coded on this branch with its spec test passing. SEC-135: the three send steps only; see sec_ids_open. SEC-105 ceilings are provisional. No verifier verdict is committed for the sign-in, permission or step-up changes.",
+  "sec_ids_open": [
+    "SEC-051", "SEC-053", "SEC-054", "SEC-082b", "SEC-094", "SEC-096", "SEC-108", "SEC-113", "SEC-130", "SEC-131",
+    "SEC-132 (remainder)", "SEC-134", "SEC-135 (evidence-hold placement part)", "SEC-136"
+  ],
+  "checks": {
+    "src/auth/global-guard-error-codes.SEC-028.http.spec.ts": "Tests: 4 passed, 4 total",
+    "src/auth-ceremonies/ceremony-source-global-ceilings.SEC-105.spec.ts": "Tests: 2 passed, 2 total",
+    "src/common/session-custody/login-ceiling-lift.SEC-120.spec.ts": "Tests: 7 passed, 7 total",
+    "src/common/security-content/G3.6.rich-text-property.spec.ts": "Tests: 15 passed, 15 total",
+    "src/communication/fr-024-outside-census-send-steps.spec.ts": "Tests: 10 passed, 10 total",
+    "src/communication/fr-024-send-step-capability.census.spec.ts": "Tests: 4 passed, 4 total",
+    "src/notifications/report-card-email.controller.spec.ts": "Tests: 2 passed, 2 total",
+    "src/release-authority/adr007-control-plane.spec.ts": "Tests: 30 passed, 30 total",
+    "src/messages/messages-sanitized-send.spec.ts": "Tests: 6 passed, 6 total",
+    "src/messages/conversation-message-history.spec.ts": "Tests: 6 passed, 6 total",
+    "src/communication/fr-025-stored-rich-content.spec.ts": "Tests: 6 passed, 6 total",
+    "src/communication/communication-approvals.controller.spec.ts": "Tests: 6 passed, 6 total",
+    "backend_typecheck": "tsc --noEmit --incremental false: exit 0",
+    "openapi_freshness": "PASS: backend/openapi.json exactly matches a fresh deterministic export",
+    "[36]": "PASS: 7319 backend suites, 672 Flutter test files, 10 marketing suites: 0 orphans",
+    "[43]": "PASS: 0 RPC / 0 table / 0 column unapplied (baseline 0/0/0)",
+    "[44]": "PASS: behavioural proofs and cross-surface source proofs",
+    "unbounded_queries": "PASS: 8436 backend files, 1743 findMany calls, zero unbounded",
+    "god_files": "PASS: 8311 source files scanned with four per-tree floors",
+    "note": "All lines are from head 58fc1c0ceb. dev was still bbd700918d after the run."
+  },
+  "behaviour_changes": [
+    "The report card email route and the two communication approval routes now require a capability that has no grant source yet (OWNER-GRANT-001), so they refuse every caller. The portal calls the report card route."
+  ],
+  "not_done": [
+    "backend/src/communication/communication-pagination.integration.spec.ts (changed by the joined branch) was not run: integration suite, needs a database.",
+    "Verifier review of SEC-105, SEC-120, SEC-126 and SEC-135.",
+    "Retests listed in docs/evidence/cloud-item-p6-51-defense-findings-report.json, and the owner steps and join steps in docs/evidence/cloud-reports/b1229-p6-51-report.json.",
+    "No whole suite, other gate section, Docker or browser run (owner order)."
+  ]
+}

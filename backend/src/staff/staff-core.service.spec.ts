@@ -158,7 +158,13 @@ describe('StaffCoreService.create — catch re-throws HttpException (no 500 mask
       },
     });
     expect((prisma as any).organizations.findFirst).toHaveBeenCalledWith({
-      where: { id: 'org-1', tenant_id: 'tenant-1' },
+      where: {
+        id: 'org-1',
+        tenant_id: 'tenant-1',
+        type: 'school',
+        is_active: true,
+        archived_at: null,
+      },
       select: { id: true },
     });
     expect((prisma as any).user_roles.findMany).toHaveBeenCalledWith({
@@ -258,7 +264,13 @@ describe('StaffCoreService.create — catch re-throws HttpException (no 500 mask
       select: { id: true },
     });
     expect((prisma as any).organizations.findFirst).toHaveBeenCalledWith({
-      where: { id: organizationId, tenant_id: 'tenant-1' },
+      where: {
+        id: organizationId,
+        tenant_id: 'tenant-1',
+        type: 'school',
+        is_active: true,
+        archived_at: null,
+      },
       select: { id: true },
     });
     // FR-013: hiring creates no user_roles row in any school.

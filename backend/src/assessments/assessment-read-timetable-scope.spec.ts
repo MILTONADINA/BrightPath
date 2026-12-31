@@ -1,4 +1,5 @@
 import { findReadableAssessments } from './assessment-read.helper';
+import { staffedAt } from '../teacher/teaching-assignee.spec-helper';
 
 /**
  * Adjudication repro (INV-AUTHZ-021 falsifier: "a teacher discovering a class
@@ -10,28 +11,31 @@ import { findReadableAssessments } from './assessment-read.helper';
  */
 describe('teacher list scope for a timetable-only assignment', () => {
   function prismaWithTimetable(timetableRows: unknown[]) {
-    return {
-      user_roles: {
-        findMany: jest
-          .fn()
-          .mockResolvedValue([{ role: 'teacher', organization_id: null }]),
+    return staffedAt(
+      {
+        user_roles: {
+          findMany: jest
+            .fn()
+            .mockResolvedValue([{ role: 'teacher', organization_id: null }]),
+        },
+        class_subjects: { findMany: jest.fn().mockResolvedValue([]) },
+        staff: { findFirst: jest.fn().mockResolvedValue({ id: 'staff-1' }) },
+        timetable_entries: {
+          findMany: jest.fn().mockResolvedValue(timetableRows),
+        },
+        classes: { findFirst: jest.fn().mockResolvedValue(null) },
+        tenants: {
+          findUnique: jest.fn().mockResolvedValue({ timezone: 'UTC' }),
+        },
+        hod_assignments: { findMany: jest.fn().mockResolvedValue([]) },
+        assessments: {
+          count: jest.fn().mockResolvedValue(0),
+          findMany: jest.fn().mockResolvedValue([]),
+        },
+        $queryRaw: jest.fn(),
       },
-      class_subjects: { findMany: jest.fn().mockResolvedValue([]) },
-      staff: { findFirst: jest.fn().mockResolvedValue({ id: 'staff-1' }) },
-      timetable_entries: {
-        findMany: jest.fn().mockResolvedValue(timetableRows),
-      },
-      classes: { findFirst: jest.fn().mockResolvedValue(null) },
-      tenants: {
-        findUnique: jest.fn().mockResolvedValue({ timezone: 'UTC' }),
-      },
-      hod_assignments: { findMany: jest.fn().mockResolvedValue([]) },
-      assessments: {
-        count: jest.fn().mockResolvedValue(0),
-        findMany: jest.fn().mockResolvedValue([]),
-      },
-      $queryRaw: jest.fn(),
-    } as never;
+      'school-1',
+    ) as never;
   }
 
   function scopeOr(prisma: unknown): unknown {
@@ -43,7 +47,11 @@ describe('teacher list scope for a timetable-only assignment', () => {
   const currentTimetableRow = {
     class_section_id: 'sec-1',
     subject_id: 's1',
-    class_sections: { id: 'sec-1', class_id: 'c1' },
+    class_sections: {
+      classes: { organization_id: 'school-1' },
+      id: 'sec-1',
+      class_id: 'c1',
+    },
     subjects: { id: 's1' },
   };
 

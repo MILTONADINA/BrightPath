@@ -1,0 +1,123 @@
+{
+  "verdict": "DONE",
+  "verdict_reason": "The one HIGH finding of the verdict is repaired: the three evidence_provenance jsonb columns are typed lists and the persistence check names no admissions table. Gate [72] and other join checks stay red on this head for reasons listed under checks; none of the [72] or RLS lines differs from origin/dev.",
+  "branch": "feature/cloud-wave-j-fix2-20261222",
+  "base": "02ef91d7493fdd03ead866a27cbb69dcee4b3fdb",
+  "dev_merged": "484bfc1aa3ff4b98b35623a1fa281af749569ac3",
+  "head": "098a74fe5e352776f90e9f9983ac82744072e540 (code head; only this report follows it)",
+  "spec_map": [
+    {
+      "criterion": "AC1 the persistence check reports no finding the piece causes",
+      "clause": "feature 14 FR-008 (gate [72]); spec row added in feature 04 FR-022",
+      "test": "node scripts/check-domain-persistence-contract.mjs",
+      "red": "NEW   FR-008 UNREGISTERED_JSON_EXTENSION admission_policy_versions.evidence_provenance (and the expiry and capacity tables): 557 findings, 554 recorded debt",
+      "green": "before the dev merge: domain persistence contract: 554 findings; 554 recorded debt. On the final head: 569 findings, identical to origin/dev, no admissions line",
+      "code": "supabase/migrations/20261222181000_admission_publication_provenance.sql:9"
+    },
+    {
+      "criterion": "AC2 each published version keeps its evidence in typed columns, in the signed order",
+      "clause": "feature 04 FR-022",
+      "test": "backend/src/admissions/admissions-publication-provenance.spec.ts :: 'keeps the evidence in typed columns, in the signed order, and no JSON document' (four kinds)",
+      "red": "Tests:       4 failed, 10 passed, 14 total",
+      "green": "Tests:       14 passed, 14 total",
+      "code": "backend/src/admissions/admissions-publication-provenance.helper.ts (provenanceData, sameProvenance); backend/prisma/schema.prisma, the three version models"
+    },
+    {
+      "criterion": "AC3 the database refuses an incomplete set, on real PostgreSQL 16",
+      "clause": "feature 04 FR-022",
+      "test": "TS_NODE_PROJECT=backend/tsconfig.json node docs/evidence/b86-wave-j-persistence.mjs",
+      "red": "AssertionError [ERR_ASSERTION]: the published versions must hold no JSON column",
+      "green": "PASS replay: 771 migrations, 0 failures (real PostgreSQL) ... PASS wave j persistence: 24 authorship rows, 47 audit rows",
+      "code": "supabase/migrations/20261222181000_admission_publication_provenance.sql (admission_publication_provenance_guard)",
+      "note": "The red run stopped at the first new assertion, so the thirteen direct-write refusals were not each seen red."
+    }
+  ],
+  "piece_specs_on_final_head": {
+    "admissions-publication-provenance.spec.ts": "Tests: 14 passed, 14 total",
+    "admissions-policy-publication.spec.ts": "Tests: 65 passed, 65 total",
+    "admissions-named-publication.spec.ts": "Tests: 46 passed, 46 total",
+    "admissions-publication-authority.spec.ts": "Tests: 36 passed, 36 total",
+    "admissions-publication-window.spec.ts": "Tests: 29 passed, 29 total",
+    "admissions-capacity-publication-boundary.spec.ts": "Tests: 4 passed, 4 total",
+    "admissions-capacity.controller.response-shape.spec.ts": "Tests: 1 passed, 1 total",
+    "admissions-capacity.service.cov.spec.ts": "Tests: 2 passed, 2 total",
+    "fr-010-application-expiry.spec.ts": "Tests: 20 passed, 20 total",
+    "wiring/wave-j.wiring.spec.ts": "Tests: 6 passed, 6 total",
+    "wave-j.entries.repo-contract.test.ts": "Tests: 5 passed, 5 total",
+    "wave-j.criteria-map.repo-contract.test.ts": "Tests: 7 passed, 7 total"
+  },
+  "type_check": "pnpm --filter backend exec tsc --noEmit --incremental false: exit 0, no output",
+  "checks": {
+    "gate_36": "exit 0, PASS: 673 Flutter test files — 0 orphans",
+    "gate_43": "exit 0, PASS",
+    "gate_44": "exit 0, PASS (behavioural proofs and cross-surface source proofs)",
+    "unbounded_queries": "PASS: 8522 backend files, 1749 findMany calls, zero unbounded",
+    "god_files": "PASS: 8328 source files scanned with four per-tree floors",
+    "gate_72": "RED, same output as origin/dev: NEW FR-014 MISSING_TENANT_WITHOUT_CLOSED_CLASS platform_trial_term_versions (last line)",
+    "migration_rls": "RED, same output as origin/dev: new violation platform_trial_term_versions: unclassified-no-tenant-id",
+    "release_catalogue": "RED, same as origin/dev: entries=205 failures=6 unmapped_new=6 (platform pricing routes)",
+    "wire_contract": "RED: inventoryFloor 485 is below the measured 486; new unmapped field not in baseline: platform_school_offers.amount_minor. origin/dev stops earlier (model admission_publication_authorships has no block), so these two cannot be compared with it; amount_minor belongs to dev's pricing table.",
+    "restore_note_dependencies": "RED: 292 notes, 17 problems; origin/dev has 5. The other 12 lines name this piece's admissions migrations (join step below).",
+    "selftests": "on 098a74fe5: the selftests of gates 36, 43, 44 and 72 exit 0; check-domain-persistence-contract.test.mjs pass 3, fail 0"
+  },
+  "design_choices": [
+    "Four parallel typed lists on each version table, not a child table: no new table, RLS or policy, and it follows the text[] purposes column the piece already uses.",
+    "Edited the unreleased migration 20261222181000 in place (it is not on dev). Migration number 20261223233500 is unused. A database that already applied the old file would need it replayed.",
+    "provenanceData returns the stored columns, so the returned row and the publication audit fact now carry the four lists instead of evidence_provenance. The signed command shape is unchanged.",
+    "recorded_by is lower-cased before storing, so a replay with an upper-case uuid still matches the uuid column.",
+    "A historical version row now reads as four empty lists (NOT NULL DEFAULT {}) where the old column was NULL."
+  ],
+  "changed_assertions": [
+    {
+      "file": "backend/src/admissions/admissions-publication-provenance.spec.ts",
+      "old": "'compares JSONB by fields, not object key order, ...': key order ignored; null, empty, [null], [[]] and an extra key on the stored document do not match",
+      "new": "'compares each evidence column in order, ...': a changed value in each of the four lists, an empty list, an extra item and an unknown start do not match; the two validProvenance refusals are kept"
+    },
+    {
+      "file": "backend/src/admissions/admissions-policy-publication.spec-helper.ts",
+      "old": "no access_duty_conflicts delegate",
+      "new": "access_duty_conflicts.findMany returns none (dev's named approver now reads it)"
+    },
+    {
+      "file": "backend/src/admissions/admissions-publication-authority.spec.ts",
+      "old": "has not started: effective_from 2026-12-23",
+      "new": "has not started: effective_from at(1), a day after the shared fixture clock dev now ties to today"
+    },
+    {
+      "file": "backend/src/admissions/admissions-publication-window.spec.ts",
+      "old": "effective_to 2026-12-22T11:00Z, clock moved to 12:00Z",
+      "new": "effective_to at(1/24), clock moved to at(2/24)"
+    },
+    {
+      "file": "docs/evidence/b86-wave-j-persistence.mjs",
+      "old": "rawInsert writes a JSON evidence_provenance value",
+      "new": "rawInsert writes the four lists; new: no JSON column on the version tables, thirteen incomplete sets refused, stored lists read back"
+    },
+    {
+      "file": "backend/src/admissions/admissions-publication-provenance.spec.ts",
+      "old": "'persists reason, approval window and recorded evidence in the version and atomic audit' (text unchanged): through provenanceData(dto) it required evidence_provenance: [...] on the row and the audit fact",
+      "new": "same text: through provenanceData(dto) it requires the four evidence lists on the row and the audit fact"
+    }
+  ],
+  "commits": [
+    "a80b579431 test(admissions): require typed evidence columns on the published versions (FR-022)",
+    "bef6069090 fix(admissions): hold publication evidence in typed columns, not jsonb (FR-022)",
+    "dbe236f2ec merge origin/dev",
+    "08cfcf8da7 test(admissions): tie publication fixtures to the shared clock and duty store dev now has",
+    "098a74fe5e merge origin/dev (484bfc1aa3)",
+    "docs(evidence): report (this file)"
+  ],
+  "outside_piece": [
+    "[72], migration RLS and release catalogue are red on origin/dev itself (platform pricing tables and routes)."
+  ],
+  "owner_must_add": [
+    "Join step (F3, unchanged): node scripts/check-restore-note-dependencies.mjs --write --check, then node scripts/add-migration-review-declarations.mjs. Not run here.",
+    "Gate wiring for docs/evidence/b86-wave-j-persistence.mjs (needs a local PostgreSQL 16) is still open.",
+    "Join step: the wire-contract inventory floor (485, measured 486; the script says to run --update) and platform_school_offers.amount_minor. Not run here."
+  ],
+  "owner_questions": [],
+  "not_done": [
+    "docs/evidence/module-admissions-publication-persistence.mjs (F12, outside this brief) still writes and reads evidence_provenance as one JSON value; it must move to the four lists before it is run again. Not run.",
+    "Mutation runs of the persistence script, other gate sections, eslint and Docker verification (owner order 05:45)."
+  ]
+}

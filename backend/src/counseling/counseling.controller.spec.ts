@@ -1,3 +1,4 @@
+import { grantWorld } from '../auth/role-grants/named-grant-route.spec-helper';
 import { Test, TestingModule } from '@nestjs/testing';
 import {
   ArgumentMetadata,
@@ -374,7 +375,9 @@ describe('counseling joined journey', () => {
       log: jest.fn(),
       logAwait: jest.fn().mockResolvedValue(undefined),
     };
-    const real = new CounselingCapabilityService();
+    const real = new CounselingCapabilityService(
+      grantWorld().db as PrismaService,
+    );
     const capability = {
       has: jest.fn((tenant: string, org: string, actor: string, id: string) =>
         actor in GRANTS

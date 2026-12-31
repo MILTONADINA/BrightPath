@@ -6,6 +6,7 @@
  * adr007-control-plane-race.integration.spec.ts).
  */
 import { PrismaService } from '../prisma/prisma.service';
+import { stubDelegateMethod } from '../common/testing/stub-delegate-method.spec-helper';
 import {
   manifestDigest,
   type AdmissionContext,
@@ -216,7 +217,7 @@ function fakeTx(
     );
   for (const [model, methods] of Object.entries(models))
     for (const [method, impl] of Object.entries(methods))
-      jest.spyOn(Reflect.get(tx, model), method).mockImplementation(impl);
+      stubDelegateMethod(Reflect.get(tx, model), method, impl);
   return { db, tx };
 }
 

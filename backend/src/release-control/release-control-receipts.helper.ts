@@ -1,6 +1,7 @@
 import type { PrismaService } from '../prisma/prisma.service';
 import { projectReceipt } from './release-control.helper';
 import type { ReleaseControlReceiptQueryDto } from './dto/release-control.dto';
+import { callerCursorArgs } from '../common/keyset-pagination.helper';
 
 /** Redacted release-control receipts, keyset paginated (max 100 per page). */
 export async function listReleaseReceipts(
@@ -11,7 +12,7 @@ export async function listReleaseReceipts(
   const rows = await prisma.release_admission_receipts.findMany({
     orderBy: [{ created_at: 'desc' }, { id: 'desc' }],
     take: limit + 1,
-    ...(query.cursor ? { cursor: { id: query.cursor }, skip: 1 } : {}),
+    ...callerCursorArgs(query.cursor),
     select: {
       id: true,
       intent_id: true,

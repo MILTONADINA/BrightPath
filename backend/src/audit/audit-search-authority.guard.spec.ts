@@ -9,7 +9,7 @@ import {
 import { AuditSearchSnapshotController } from './audit-search-snapshot.controller';
 
 const schoolCapabilityGrants = jest.fn();
-const livePlatformRoleGrants = jest.fn();
+const holdsLivePlatformOperator = jest.fn();
 jest.mock('../auth/role-grants/school-capability-grants.helper', () => ({
   ...jest.requireActual('../auth/role-grants/school-capability-grants.helper'),
   schoolCapabilityGrants: (...args: unknown[]) =>
@@ -23,8 +23,8 @@ jest.mock('../auth/role-grants/school-capability-scope.helper', () => ({
 }));
 jest.mock('../auth/role-grants/role-grant.resolver', () => ({
   ...jest.requireActual('../auth/role-grants/role-grant.resolver'),
-  livePlatformRoleGrants: (...args: unknown[]) =>
-    livePlatformRoleGrants(...args) as unknown,
+  holdsLivePlatformOperator: (...args: unknown[]) =>
+    holdsLivePlatformOperator(...args) as unknown,
 }));
 
 const prisma = {} as PrismaService;
@@ -40,7 +40,7 @@ const guard = () => new AuditSearchAuthorityGuard(new Reflector(), prisma);
 describe('OWNER-GRANT-001 BP-AUDIT-SEARCH-001 audit search authority (grant store, never a role label)', () => {
   beforeEach(() => {
     schoolCapabilityGrants.mockReset();
-    livePlatformRoleGrants.mockReset();
+    holdsLivePlatformOperator.mockReset();
   });
 
   it('OWNER-GRANT-001 BP-AUDIT-SEARCH-001 the route declares exactly the audit-search capability', () => {
@@ -73,7 +73,7 @@ describe('OWNER-GRANT-001 BP-AUDIT-SEARCH-001 audit search authority (grant stor
       principalId: 'a1',
       capabilities: [AUDIT_SEARCH_CAPABILITY],
     });
-    expect(livePlatformRoleGrants).not.toHaveBeenCalled();
+    expect(holdsLivePlatformOperator).not.toHaveBeenCalled();
   });
 
   it('OWNER-GRANT-001 BP-AUDIT-SEARCH-001 a tenant caller with no grant is refused, whatever role label it carries', async () => {
@@ -89,7 +89,7 @@ describe('OWNER-GRANT-001 BP-AUDIT-SEARCH-001 audit search authority (grant stor
 
   it('OWNER-GRANT-001 BP-AUDIT-SEARCH-001 a tenant caller never reaches the operator lane, even holding a platform grant', async () => {
     schoolCapabilityGrants.mockResolvedValue([]);
-    livePlatformRoleGrants.mockResolvedValue([{ id: 'g1' }]);
+    holdsLivePlatformOperator.mockResolvedValue(true);
     const req: AuditSearchAuthorityRequest = {
       user: { sub: 'op', tenant_id: 't1' },
     };
@@ -100,19 +100,16 @@ describe('OWNER-GRANT-001 BP-AUDIT-SEARCH-001 audit search authority (grant stor
   });
 
   it('OWNER-GRANT-001 BP-AUDIT-SEARCH-001 a tenantless principal with a live PLATFORM operator grant is the operator lane', async () => {
-    livePlatformRoleGrants.mockResolvedValue([{ id: 'g1' }]);
+    holdsLivePlatformOperator.mockResolvedValue(true);
     const req: AuditSearchAuthorityRequest = { user: { sub: 'op' } };
     await expect(guard().canActivate(ctx(req))).resolves.toBe(true);
     expect(req.auditSearchOperator).toBe(true);
     expect(req.organizationScope).toBeUndefined();
-    expect(livePlatformRoleGrants).toHaveBeenCalledWith(prisma, {
-      principalId: 'op',
-      now: expect.any(Date),
-    });
+    expect(holdsLivePlatformOperator).toHaveBeenCalledWith(prisma, 'op');
   });
 
   it('OWNER-GRANT-001 BP-AUDIT-SEARCH-001 a tenantless principal without a live grant is refused even with a platform_admin label', async () => {
-    livePlatformRoleGrants.mockResolvedValue([]);
+    holdsLivePlatformOperator.mockResolvedValue(false);
     const req = {
       user: { sub: 'op' },
       authorizedRoleRows: [{ role: 'platform_admin', organization_id: null }],
@@ -124,14 +121,14 @@ describe('OWNER-GRANT-001 BP-AUDIT-SEARCH-001 audit search authority (grant stor
   });
 
   it('OWNER-GRANT-001 BP-AUDIT-SEARCH-001 an impersonated tenantless request is refused before any grant is read', async () => {
-    livePlatformRoleGrants.mockResolvedValue([{ id: 'g1' }]);
+    holdsLivePlatformOperator.mockResolvedValue(true);
     const req: AuditSearchAuthorityRequest = {
       user: { sub: 'target', actorSub: 'op', impersonationSessionId: 'imp-1' },
     };
     await expect(guard().canActivate(ctx(req))).rejects.toThrow(
       ForbiddenException,
     );
-    expect(livePlatformRoleGrants).not.toHaveBeenCalled();
+    expect(holdsLivePlatformOperator).not.toHaveBeenCalled();
     expect(req.auditSearchOperator).toBe(false);
   });
 });

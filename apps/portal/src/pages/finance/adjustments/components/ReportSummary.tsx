@@ -70,7 +70,7 @@ export function ReportRowsTable({ report }: { report: LedgerReport }) {
           <TableRow>
             <TableCell component="th" scope="col">Reference</TableCell>
             <TableCell component="th" scope="col">Method</TableCell>
-            <TableCell component="th" scope="col">Payer ID</TableCell>
+            <TableCell component="th" scope="col">Payer</TableCell>
             <TableCell component="th" scope="col">Date received</TableCell>
             <TableCell component="th" scope="col" align="right">Amount</TableCell>
           </TableRow>
@@ -80,7 +80,7 @@ export function ReportRowsTable({ report }: { report: LedgerReport }) {
             <TableRow key={row.settlement_id}>
               <TableCell>{row.reference}</TableCell>
               <TableCell>{row.kind}</TableCell>
-              <TableCell>{row.payer_ref}</TableCell>
+              <TableCell>{row.payer_text ?? row.payer_ref}</TableCell>
               <TableCell>{row.captured_on}</TableCell>
               <TableCell align="right">{formatLedgerMoney(row.money)}</TableCell>
             </TableRow>

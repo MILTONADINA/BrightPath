@@ -24,6 +24,7 @@ import {
 } from './dto/privacy-rights-case.dto';
 import { RIGHTS_CASE_VIEW_SELECT } from './rights-case-view.select';
 import { resolveSubjectKey } from './rights-subject-key.helper';
+import { callerCursorArgs } from '../common/keyset-pagination.helper';
 
 /**
  * Feature 83 FR-012 / FR-014 / US-83.7: identity-opaque rights intake.
@@ -160,7 +161,7 @@ export class RightsCaseIntakeService {
         select: RIGHTS_CASE_VIEW_SELECT,
         orderBy: [{ created_at: 'desc' }, { id: 'desc' }],
         take: limit + 1,
-        ...(query.cursor ? { cursor: { id: query.cursor }, skip: 1 } : {}),
+        ...callerCursorArgs(query.cursor),
       }),
       this.prisma.rights_cases.count({ where }),
     ]);

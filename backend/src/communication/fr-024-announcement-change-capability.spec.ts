@@ -72,7 +72,13 @@ function run(
   request: Record<string, unknown>,
   controller: Type = CommunicationAnnouncementsController,
 ): Promise<boolean> {
-  const guard = new CommCapabilityRouteGuard(new Reflector(), grants);
+  // FR-073: the edited message has no recipient outside the school.
+  const store = { message_recipients: { findMany: () => Promise.resolve([]) } };
+  const guard = new CommCapabilityRouteGuard(
+    new Reflector(),
+    grants,
+    store as never,
+  );
   const context = new ExecutionContextHost([request], controller, handler);
   return guard.canActivate(context);
 }

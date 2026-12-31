@@ -261,6 +261,7 @@ describe('INV-CONTRACT-023 asset maintenance journey responses match their publi
       }),
     );
     prisma.assets.findFirst.mockResolvedValue({ asset_category_id: uuid(9) });
+    prisma.profiles.findFirst.mockResolvedValue({ id: PERFORMER });
     prisma.asset_class_activation_inputs.findFirst.mockResolvedValue(
       modelRow('asset_class_activation_inputs', { ...where }),
     );

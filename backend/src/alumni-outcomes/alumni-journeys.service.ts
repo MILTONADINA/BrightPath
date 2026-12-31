@@ -13,6 +13,7 @@ import {
   selectJourneyMode,
 } from './alumni-journey-claims.helper';
 import type { AlumniOutcomesChapterListQueryDto as PageQuery } from './dto/alumni-outcomes-geography.dto';
+import { GovernedAlumniEvidenceService } from './governed-evidence/governed-alumni-evidence.service';
 
 /**
  * Reviewer view of journey evidence records (FR-007 / FR-013): each row
@@ -22,14 +23,23 @@ import type { AlumniOutcomesChapterListQueryDto as PageQuery } from './dto/alumn
  */
 @Injectable()
 export class AlumniJourneysService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly evidence: GovernedAlumniEvidenceService,
+  ) {}
 
   async list(ctx: AlumniOutcomesContext, query: PageQuery) {
     const limit = boundedLimit(query.limit);
+    // Paged over the rows in force only, so superseded or expired records
+    // neither appear nor move the cursor.
+    const inForce = await this.evidence.listInForce(ctx, 'JOURNEY');
     const rows = await this.prisma.alumni_journey_evidence.findMany({
       where: {
         ...leafWhere(ctx),
-        ...(query.after && { id: { gt: query.after } }),
+        id: {
+          in: inForce.map((version) => version.submission_id),
+          ...(query.after && { gt: query.after }),
+        },
       },
       orderBy: { id: 'asc' },
       take: limit + 1,

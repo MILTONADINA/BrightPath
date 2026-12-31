@@ -480,25 +480,3 @@ export class AvailableSlotsQueryDto {
   @MaxLength(20)
   dayOfWeek!: string;
 }
-
-export class AssignTeacherDto {
-  @ApiProperty({ description: 'Teacher user ID', format: 'uuid' })
-  @IsUUID()
-  userId!: string;
-
-  @ApiProperty({ description: 'Subject ID', format: 'uuid' })
-  @IsUUID()
-  subjectId!: string;
-
-  @ApiProperty({ description: 'Class ID', format: 'uuid' })
-  @IsUUID()
-  classId!: string;
-
-  @ApiPropertyOptional({
-    description: 'Timetable ID (if targeting specific timetable)',
-    format: 'uuid',
-  })
-  @IsOptional()
-  @IsUUID()
-  timetableId?: string;
-}

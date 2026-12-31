@@ -32,6 +32,9 @@ export const queryClient = new QueryClient({
     },
     mutations: {
       retry: false, // Don't retry mutations by default
+      // Online-only (BP-PORTAL-OFFLINE-BOUNDARY-001): the default mode pauses a
+      // write made offline and sends it on reconnect. Send now and fail instead.
+      networkMode: "always",
       onError: async (error) => {
         // Log mutation errors
         if (typeof window !== "undefined") {

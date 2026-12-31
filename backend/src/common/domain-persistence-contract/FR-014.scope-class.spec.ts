@@ -9,7 +9,9 @@ import { parsePrismaModels } from './prisma-schema-parser.helper';
 import {
   REVIEWED_CLOSED_CATALOGUE_CONTRACTS,
   LEAF_SCOPE_LEGACY_ARCHIVE_CONTRACTS,
+  LOCALE_SCHEMA_VARIANT_CONTRACTS,
   RELEASE_CONTROL_PENDING_ELEVATION_CONTRACTS,
+  SECURITY_CONTENT_VERSION_CONTRACTS,
   reviewModelScope,
   reviewSchemaScopes,
 } from './scope-class.helper';
@@ -225,6 +227,28 @@ describe('FR-014 scope classes', () => {
     ).toEqual(['CLOSED_CLASS_CONTRACT_UNREVIEWED']);
   });
 
+  it('admits the three reviewed schema-variant tables only under the class each was reviewed as', () => {
+    const reviewedAs = LOCALE_SCHEMA_VARIANT_CONTRACTS.map(
+      (entry) => [entry.table, entry.scopeClass] as const,
+    );
+    expect(reviewedAs).toEqual([
+      ['institution_schema_variant_drafts', 'PLATFORM_CATALOGUE'],
+      ['institution_schema_variant_publications', 'PLATFORM_CATALOGUE'],
+      ['locale_policy_control_intents', 'CONTROL_PLANE'],
+    ]);
+    for (const [table, scopeClass] of reviewedAs) {
+      const [model] = parsePrismaModels(
+        `model ${table} {\n id String @id @db.Uuid\n @@schema("public")\n}`,
+      );
+      expect(reviewModelScope(model, declare(table, scopeClass))).toEqual([]);
+      expect(
+        reviewModelScope(model, declare(table, 'PROVISIONING')).map(
+          (f) => f.reason,
+        ),
+      ).toEqual(['CLOSED_CLASS_CONTRACT_UNREVIEWED']);
+    }
+  });
+
   it('admits control_plane_pending_elevations as CONTROL_PLANE only through its independently reviewed contract', () => {
     expect(RELEASE_CONTROL_PENDING_ELEVATION_CONTRACTS).toEqual([
       expect.objectContaining({
@@ -257,5 +281,50 @@ describe('FR-014 scope classes', () => {
     expect(reviewModelScope(pending, undefined).map((f) => f.reason)).toEqual([
       'MISSING_TENANT_WITHOUT_CLOSED_CLASS',
     ]);
+  });
+
+  it('admits the four security-content version tables as CONTROL_PLANE under the reviewed condition', () => {
+    const tables = [
+      'security_profile_version_drafts',
+      'security_profile_version_publications',
+      'redirect_allowlist_version_drafts',
+      'redirect_allowlist_version_publications',
+    ];
+    expect(
+      SECURITY_CONTENT_VERSION_CONTRACTS.map((entry) => entry.table),
+    ).toEqual(tables);
+    for (const entry of SECURITY_CONTENT_VERSION_CONTRACTS) {
+      expect(entry.contract).toContain(
+        entry.table.startsWith('security_profile') ? 'FR-031' : 'FR-032',
+      );
+      expect(entry.reviewedOn).toBe('2026-12-23');
+      expect(entry.reviewedBy).toContain(
+        'independent reviewer agent, not the author',
+      );
+      expect(entry.reviewedBy).toContain(
+        'docs/evidence/review-wave-b-closed-classes-ed5f5cb057.md',
+      );
+      // The drafts table changed after that review, so it cites the second one.
+      expect(
+        entry.reviewedBy.includes(
+          'docs/evidence/review-wave-b-security-profile-drafts-e940a3cfce.md',
+        ),
+      ).toBe(entry.table === 'security_profile_version_drafts');
+      // The review is conditional: every entry carries the condition itself.
+      expect(entry.reviewedBy).toContain(
+        'the platform operator check in front of the writers keeps refusing everyone; when a real operator check is added, this table is reviewed again',
+      );
+      const [row] = parsePrismaModels(
+        `model ${entry.table} {\n id String @id @db.Uuid\n @@schema("public")\n}`,
+      );
+      expect(
+        reviewModelScope(row, declare(entry.table, 'CONTROL_PLANE')),
+      ).toEqual([]);
+      expect(
+        reviewModelScope(row, declare(entry.table, 'PROVISIONING')).map(
+          (f) => f.reason,
+        ),
+      ).toEqual(['CLOSED_CLASS_CONTRACT_UNREVIEWED']);
+    }
   });
 });

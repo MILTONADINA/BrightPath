@@ -19,15 +19,15 @@
   ],
   "note": "Line numbers and per-kind counts are as of generation and are not compared; an entry is one file x category x operation x algorithm kind, and each weak-shape finding is its own entry.",
   "totals": {
-    "files": 686,
+    "files": 700,
     "uses_by_category": {
       "cipher": 13,
       "compare": 38,
-      "hash": 268,
-      "kdf": 7,
+      "hash": 274,
+      "kdf": 9,
       "key-storage": 3,
       "mac": 27,
-      "random": 507,
+      "random": 513,
       "signature": 17,
       "webcrypto": 49
     },
@@ -503,7 +503,7 @@
           "algorithm": null,
           "count": 1,
           "lines": [
-            537
+            540
           ]
         }
       ],
@@ -640,7 +640,23 @@
           "algorithm": null,
           "count": 1,
           "lines": [
-            151
+            160
+          ]
+        }
+      ],
+      "key_sources": []
+    },
+    {
+      "file": "backend/src/alumni/alumni-domain-error.helper.ts",
+      "surface": "backend",
+      "uses": [
+        {
+          "category": "hash",
+          "operation": "createHash",
+          "algorithm": "SHA256",
+          "count": 1,
+          "lines": [
+            39
           ]
         }
       ],
@@ -713,7 +729,7 @@
           "algorithm": "SHA256",
           "count": 1,
           "lines": [
-            48
+            49
           ]
         }
       ],
@@ -729,23 +745,7 @@
           "algorithm": "SHA256",
           "count": 1,
           "lines": [
-            175
-          ]
-        }
-      ],
-      "key_sources": []
-    },
-    {
-      "file": "backend/src/alumni/alumni-onboarding-events-contribution.helper.ts",
-      "surface": "backend",
-      "uses": [
-        {
-          "category": "hash",
-          "operation": "createHash",
-          "algorithm": "SHA256",
-          "count": 1,
-          "lines": [
-            112
+            180
           ]
         }
       ],
@@ -979,7 +979,7 @@
           "algorithm": "SHA256",
           "count": 1,
           "lines": [
-            83
+            94
           ]
         }
       ],
@@ -1107,7 +1107,7 @@
           "algorithm": "SHA256",
           "count": 1,
           "lines": [
-            99
+            134
           ]
         }
       ],
@@ -1139,7 +1139,7 @@
           "algorithm": "SHA256",
           "count": 1,
           "lines": [
-            60
+            61
           ]
         }
       ],
@@ -1171,7 +1171,7 @@
           "algorithm": "SHA256",
           "count": 1,
           "lines": [
-            151
+            152
           ]
         }
       ],
@@ -1542,7 +1542,23 @@
           "algorithm": "SHA256",
           "count": 1,
           "lines": [
-            75
+            76
+          ]
+        }
+      ],
+      "key_sources": []
+    },
+    {
+      "file": "backend/src/auth/duty-conflicts/duty-rules.rules.helper.ts",
+      "surface": "backend",
+      "uses": [
+        {
+          "category": "hash",
+          "operation": "createHash",
+          "algorithm": "SHA256",
+          "count": 1,
+          "lines": [
+            36
           ]
         }
       ],
@@ -1663,7 +1679,7 @@
       "key_sources": []
     },
     {
-      "file": "backend/src/auth/principal-exit-fence.helper.ts",
+      "file": "backend/src/auth/principal-grant-transition.helper.ts",
       "surface": "backend",
       "uses": [
         {
@@ -1672,7 +1688,7 @@
           "algorithm": "SHA256",
           "count": 1,
           "lines": [
-            56
+            257
           ]
         }
       ],
@@ -1695,6 +1711,22 @@
       "key_sources": [
         "AUTH_CEREMONY_HASH_KEY"
       ]
+    },
+    {
+      "file": "backend/src/auth/role-grants/authority-operator-roster.helper.ts",
+      "surface": "backend",
+      "uses": [
+        {
+          "category": "hash",
+          "operation": "createHash",
+          "algorithm": "SHA256",
+          "count": 1,
+          "lines": [
+            117
+          ]
+        }
+      ],
+      "key_sources": []
     },
     {
       "file": "backend/src/auth/role-grants/platform-operator-bootstrap.helper.ts",
@@ -1738,7 +1770,7 @@
           "algorithm": "SHA256",
           "count": 1,
           "lines": [
-            52
+            54
           ]
         }
       ],
@@ -1821,7 +1853,7 @@
           "algorithm": null,
           "count": 1,
           "lines": [
-            102
+            127
           ]
         }
       ],
@@ -2192,7 +2224,23 @@
           "algorithm": "SHA256",
           "count": 1,
           "lines": [
-            45
+            67
+          ]
+        }
+      ],
+      "key_sources": []
+    },
+    {
+      "file": "backend/src/cohort-profiles/operator-draft.helper.ts",
+      "surface": "backend",
+      "uses": [
+        {
+          "category": "hash",
+          "operation": "createHash",
+          "algorithm": "SHA256",
+          "count": 1,
+          "lines": [
+            31
           ]
         }
       ],
@@ -2392,7 +2440,7 @@
           "algorithm": null,
           "count": 1,
           "lines": [
-            154
+            180
           ]
         }
       ],
@@ -2511,7 +2559,7 @@
           "algorithm": "SHA256",
           "count": 1,
           "lines": [
-            262
+            264
           ]
         }
       ],
@@ -3346,7 +3394,7 @@
           "algorithm": "SHA256",
           "count": 1,
           "lines": [
-            52
+            53
           ]
         }
       ],
@@ -3630,6 +3678,22 @@
       "key_sources": []
     },
     {
+      "file": "backend/src/departments/school-records/school-record.lifecycle.ts",
+      "surface": "backend",
+      "uses": [
+        {
+          "category": "hash",
+          "operation": "createHash",
+          "algorithm": "SHA256",
+          "count": 1,
+          "lines": [
+            44
+          ]
+        }
+      ],
+      "key_sources": []
+    },
+    {
       "file": "backend/src/disciplinary/conduct/conduct-evidence-custody.policy.ts",
       "surface": "backend",
       "uses": [
@@ -3671,7 +3735,7 @@
           "algorithm": "SHA256",
           "count": 1,
           "lines": [
-            137
+            143
           ]
         }
       ],
@@ -3694,16 +3758,16 @@
       "key_sources": []
     },
     {
-      "file": "backend/src/domain-persistence/tenant-provisioning-owner-invitation.helper.ts",
+      "file": "backend/src/enrollments/enrolment-batch/enrolment-batch-existing-record.helper.ts",
       "surface": "backend",
       "uses": [
         {
-          "category": "hash",
-          "operation": "createHash",
-          "algorithm": "SHA256",
+          "category": "random",
+          "operation": "csprng-uuid",
+          "algorithm": null,
           "count": 1,
           "lines": [
-            44
+            99
           ]
         }
       ],
@@ -3719,7 +3783,7 @@
           "algorithm": null,
           "count": 1,
           "lines": [
-            243
+            248
           ]
         }
       ],
@@ -3783,8 +3847,8 @@
           "algorithm": "AES-256-GCM",
           "count": 2,
           "lines": [
-            53,
-            80
+            54,
+            82
           ]
         },
         {
@@ -3793,7 +3857,7 @@
           "algorithm": "SHA256",
           "count": 1,
           "lines": [
-            38
+            39
           ]
         },
         {
@@ -3802,7 +3866,7 @@
           "algorithm": null,
           "count": 1,
           "lines": [
-            52
+            53
           ]
         }
       ],
@@ -4076,7 +4140,7 @@
           "algorithm": "SHA256",
           "count": 1,
           "lines": [
-            138
+            149
           ]
         }
       ],
@@ -4172,8 +4236,8 @@
           "algorithm": "SHA256",
           "count": 2,
           "lines": [
-            200,
-            207
+            260,
+            267
           ]
         }
       ],
@@ -4353,7 +4417,7 @@
           "algorithm": null,
           "count": 1,
           "lines": [
-            74
+            78
           ]
         }
       ],
@@ -4645,7 +4709,7 @@
           "algorithm": "SHA256",
           "count": 1,
           "lines": [
-            13
+            39
           ]
         },
         {
@@ -4654,8 +4718,8 @@
           "algorithm": null,
           "count": 2,
           "lines": [
-            35,
-            55
+            61,
+            78
           ]
         }
       ],
@@ -4960,6 +5024,22 @@
       "key_sources": []
     },
     {
+      "file": "backend/src/identity/identity-invitation-owner-record.helper.ts",
+      "surface": "backend",
+      "uses": [
+        {
+          "category": "hash",
+          "operation": "createHash",
+          "algorithm": "SHA256",
+          "count": 1,
+          "lines": [
+            10
+          ]
+        }
+      ],
+      "key_sources": []
+    },
+    {
       "file": "backend/src/identity/invitation-capture-delivery.adapter.ts",
       "surface": "backend",
       "uses": [
@@ -5065,7 +5145,23 @@
           "algorithm": "SHA256",
           "count": 1,
           "lines": [
-            76
+            63
+          ]
+        }
+      ],
+      "key_sources": []
+    },
+    {
+      "file": "backend/src/institution-rules/academic-programme.service.ts",
+      "surface": "backend",
+      "uses": [
+        {
+          "category": "random",
+          "operation": "csprng-uuid",
+          "algorithm": null,
+          "count": 1,
+          "lines": [
+            64
           ]
         }
       ],
@@ -5082,6 +5178,22 @@
           "count": 1,
           "lines": [
             95
+          ]
+        }
+      ],
+      "key_sources": []
+    },
+    {
+      "file": "backend/src/institution/services/milestone-definitions/milestone-definition.service.ts",
+      "surface": "backend",
+      "uses": [
+        {
+          "category": "hash",
+          "operation": "createHash",
+          "algorithm": "SHA256",
+          "count": 1,
+          "lines": [
+            136
           ]
         }
       ],
@@ -5467,7 +5579,7 @@
           "algorithm": "SHA256",
           "count": 1,
           "lines": [
-            52
+            54
           ]
         }
       ],
@@ -5739,7 +5851,7 @@
           "algorithm": null,
           "count": 1,
           "lines": [
-            89
+            93
           ]
         }
       ],
@@ -6561,6 +6673,22 @@
       "key_sources": []
     },
     {
+      "file": "backend/src/staff/hire/hire-existing-member.service.ts",
+      "surface": "backend",
+      "uses": [
+        {
+          "category": "random",
+          "operation": "csprng-uuid",
+          "algorithm": null,
+          "count": 1,
+          "lines": [
+            155
+          ]
+        }
+      ],
+      "key_sources": []
+    },
+    {
       "file": "backend/src/staff/payroll/payroll-digest.ts",
       "surface": "backend",
       "uses": [
@@ -6611,7 +6739,7 @@
           "algorithm": null,
           "count": 1,
           "lines": [
-            112
+            111
           ]
         }
       ],
@@ -6708,7 +6836,7 @@
           "algorithm": null,
           "count": 1,
           "lines": [
-            347
+            357
           ]
         }
       ],
@@ -6747,6 +6875,38 @@
       "key_sources": []
     },
     {
+      "file": "backend/src/students/learner-records/learner-record-replay.helper.ts",
+      "surface": "backend",
+      "uses": [
+        {
+          "category": "hash",
+          "operation": "createHash",
+          "algorithm": "SHA256",
+          "count": 1,
+          "lines": [
+            13
+          ]
+        }
+      ],
+      "key_sources": []
+    },
+    {
+      "file": "backend/src/students/learner-records/learner-records.service.ts",
+      "surface": "backend",
+      "uses": [
+        {
+          "category": "random",
+          "operation": "csprng-uuid",
+          "algorithm": null,
+          "count": 1,
+          "lines": [
+            89
+          ]
+        }
+      ],
+      "key_sources": []
+    },
+    {
       "file": "backend/src/students/student-seat-reservation.helper.ts",
       "surface": "backend",
       "uses": [
@@ -6772,7 +6932,7 @@
           "algorithm": "SHA256",
           "count": 1,
           "lines": [
-            88
+            92
           ]
         }
       ],
@@ -6868,7 +7028,7 @@
           "algorithm": "SHA256",
           "count": 1,
           "lines": [
-            207
+            244
           ]
         }
       ],
@@ -7060,7 +7220,7 @@
           "algorithm": "SHA256",
           "count": 1,
           "lines": [
-            19
+            20
           ]
         }
       ],
@@ -7494,7 +7654,7 @@
           "algorithm": "SHA256",
           "count": 1,
           "lines": [
-            66
+            68
           ]
         }
       ],
@@ -8383,22 +8543,6 @@
       "key_sources": []
     },
     {
-      "file": "apps/portal/src/components/communication/useMessageSend.ts",
-      "surface": "portal",
-      "uses": [
-        {
-          "category": "random",
-          "operation": "csprng-uuid",
-          "algorithm": null,
-          "count": 1,
-          "lines": [
-            126
-          ]
-        }
-      ],
-      "key_sources": []
-    },
-    {
       "file": "apps/portal/src/components/corrections/correctionClient.ts",
       "surface": "portal",
       "uses": [
@@ -8485,7 +8629,7 @@
           "count": 2,
           "lines": [
             56,
-            224
+            91
           ]
         }
       ],
@@ -8835,6 +8979,22 @@
           "count": 1,
           "lines": [
             140
+          ]
+        }
+      ],
+      "key_sources": []
+    },
+    {
+      "file": "apps/portal/src/components/staff/HireExistingMemberDialog.tsx",
+      "surface": "portal",
+      "uses": [
+        {
+          "category": "random",
+          "operation": "csprng-uuid",
+          "algorithm": null,
+          "count": 1,
+          "lines": [
+            64
           ]
         }
       ],
@@ -9291,7 +9451,7 @@
           "algorithm": null,
           "count": 1,
           "lines": [
-            28
+            27
           ]
         }
       ],
@@ -9307,7 +9467,7 @@
           "algorithm": null,
           "count": 1,
           "lines": [
-            78
+            79
           ]
         }
       ],
@@ -9580,7 +9740,7 @@
           "algorithm": null,
           "count": 1,
           "lines": [
-            157
+            158
           ]
         }
       ],
@@ -9791,7 +9951,7 @@
           "algorithm": null,
           "count": 1,
           "lines": [
-            34
+            42
           ]
         },
         {
@@ -9800,7 +9960,7 @@
           "algorithm": "SHA-256",
           "count": 1,
           "lines": [
-            21
+            22
           ]
         }
       ],
@@ -9865,7 +10025,7 @@
           "algorithm": null,
           "count": 1,
           "lines": [
-            151
+            152
           ]
         }
       ],
@@ -9977,7 +10137,7 @@
           "algorithm": null,
           "count": 1,
           "lines": [
-            106
+            107
           ]
         }
       ],
@@ -10089,8 +10249,8 @@
           "algorithm": null,
           "count": 2,
           "lines": [
-            188,
-            199
+            189,
+            200
           ]
         }
       ],
@@ -10704,23 +10864,6 @@
       "key_sources": []
     },
     {
-      "file": "apps/portal/src/pages/academic/EnrolmentPolicyPanel.tsx",
-      "surface": "portal",
-      "uses": [
-        {
-          "category": "random",
-          "operation": "csprng-uuid",
-          "algorithm": null,
-          "count": 2,
-          "lines": [
-            73,
-            98
-          ]
-        }
-      ],
-      "key_sources": []
-    },
-    {
       "file": "apps/portal/src/pages/academic/assessment-screen-shared.ts",
       "surface": "portal",
       "uses": [
@@ -10731,6 +10874,38 @@
           "count": 1,
           "lines": [
             104
+          ]
+        }
+      ],
+      "key_sources": []
+    },
+    {
+      "file": "apps/portal/src/pages/academic/enrolment-memberships/useEnrolmentWrite.ts",
+      "surface": "portal",
+      "uses": [
+        {
+          "category": "random",
+          "operation": "csprng-uuid",
+          "algorithm": null,
+          "count": 1,
+          "lines": [
+            41
+          ]
+        }
+      ],
+      "key_sources": []
+    },
+    {
+      "file": "apps/portal/src/pages/academic/enrolment/useEnrolmentWrite.ts",
+      "surface": "portal",
+      "uses": [
+        {
+          "category": "random",
+          "operation": "csprng-uuid",
+          "algorithm": null,
+          "count": 1,
+          "lines": [
+            26
           ]
         }
       ],
@@ -11014,7 +11189,7 @@
           "algorithm": null,
           "count": 1,
           "lines": [
-            67
+            74
           ]
         }
       ],
@@ -11369,6 +11544,23 @@
           "lines": [
             69,
             98
+          ]
+        }
+      ],
+      "key_sources": []
+    },
+    {
+      "file": "apps/portal/src/pages/students/roster-batch/place-learners/PlaceLearnersForm.tsx",
+      "surface": "portal",
+      "uses": [
+        {
+          "category": "random",
+          "operation": "csprng-uuid",
+          "algorithm": null,
+          "count": 2,
+          "lines": [
+            106,
+            107
           ]
         }
       ],
@@ -11826,6 +12018,23 @@
       "key_sources": []
     },
     {
+      "file": "apps/flutter/lib/core/offline/intent/device_key_intent_sealer.dart",
+      "surface": "flutter",
+      "uses": [
+        {
+          "category": "kdf",
+          "operation": "pointycastle-kdf",
+          "algorithm": "HKDFKEYDERIVATOR",
+          "count": 2,
+          "lines": [
+            83,
+            120
+          ]
+        }
+      ],
+      "key_sources": []
+    },
+    {
       "file": "apps/flutter/lib/core/offline/intent/intent_author.dart",
       "surface": "flutter",
       "uses": [
@@ -11908,10 +12117,9 @@
           "category": "random",
           "operation": "uuid-v4",
           "algorithm": "UUIDV4",
-          "count": 2,
+          "count": 1,
           "lines": [
-            55,
-            96
+            37
           ]
         }
       ],
@@ -12071,8 +12279,8 @@
           "algorithm": "UUIDV4",
           "count": 2,
           "lines": [
-            125,
-            129
+            129,
+            130
           ]
         }
       ],
@@ -12137,6 +12345,22 @@
           "count": 1,
           "lines": [
             10
+          ]
+        }
+      ],
+      "key_sources": []
+    },
+    {
+      "file": "apps/flutter/lib/features/notifications/data/generated_notification_feed.dart",
+      "surface": "flutter",
+      "uses": [
+        {
+          "category": "random",
+          "operation": "uuid-v4",
+          "algorithm": "UUIDV4",
+          "count": 1,
+          "lines": [
+            65
           ]
         }
       ],
@@ -12309,8 +12533,8 @@
           "algorithm": "UUIDV4",
           "count": 2,
           "lines": [
-            26,
-            27
+            45,
+            46
           ]
         }
       ],

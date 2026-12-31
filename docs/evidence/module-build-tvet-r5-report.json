@@ -1,0 +1,1242 @@
+{
+ "out_of_lane": [
+  "features/feature-91-tvet-competency.md (FR-017 to FR-021, ordered by the SPEC line and AC1)",
+  "docs/evidence/module-build-tvet-r5-report.json (path ordered by the launcher; outside the module-build-alumni-tvet-* glob)"
+ ],
+ "possible_round4_defect": "A change request and the source record it concerns share one authorId: only the certification source author can request a publication and only the recording assessor can request an invalidation. This conflicts with the feature 91 edge case \"assessor later found unqualified\". Not changed; no clause states it; owner/institution decision.",
+ "lessons": [
+  {
+   "anomaly": "persistence proof from round 4 failed 1 run in 12: it used a low fixed id as the cursor below every random audit id",
+   "instance_fix": "nil UUID cursor; 12 of 12 passed",
+   "tool_cause": "docs/evidence/module-build-alumni-tvet-persistence-20261222.mjs exhausted-history read",
+   "class_check": "run a new proof script repeatedly before quoting it (not yet a gate)",
+   "proof": "1 of 12 failed before, 0 of 12 after"
+  },
+  {
+   "anomaly": "four predicates, one TRUNCATE guard and two refusals had tests that stayed green when removed",
+   "instance_fix": "assertions added",
+   "tool_cause": "mock tests asserting values.includes(tenantId), bare rejects.toThrow(), CASCADE firing a sibling guard",
+   "class_check": "one mutant per predicate against a two-scope PGlite database",
+   "proof": "tvet-producer-scope.pglite.spec.ts: all 50 predicate mutants killed"
+  },
+  {
+   "anomaly": "new spec-helper passed jest but failed tsc (TS2322); spec files are excluded from tsconfig",
+   "instance_fix": "typed the mock; specs added to the recorded type-check recipe",
+   "tool_cause": "ts-jest is transpile-only; backend/tsconfig.json excludes *.spec.ts",
+   "class_check": "docs/evidence/module-build-alumni-tvet-typecheck-20261222.json",
+   "proof": "tsc -p on it exits 0"
+  },
+  {
+   "anomaly": "a mutant did not compile and one recorded mutant passed arguments to a zero-parameter function",
+   "instance_fix": "both replaced by whole-statement removals",
+   "tool_cause": "text mutants under transpile-only jest",
+   "class_check": "mutation runner counts a suite load failure as INVALID; red lines searched for crash text",
+   "proof": "18-no-default-rule reported INVALID, then killed"
+  },
+  {
+   "anomaly": "eslint cannot parse a .mjs PGlite runner named explicitly",
+   "instance_fix": "none needed: lint:ci covers *.ts only",
+   "tool_cause": "backend eslint typed project service",
+   "class_check": "none",
+   "proof": "same error on the existing auth-abuse-budget runner"
+  }
+ ],
+ "verdict": "DONE",
+ "round": "r5: clauses, numbered criteria and failing-then-passing evidence for the J160/J162 code already on the branch",
+ "commits": [
+  "0b5284e0d8 feature 91 FR-017 to FR-021",
+  "f49c30da7e scope, refusal and guard tests",
+  "211ac956e7 gaps found by mutation",
+  "a613071d4c parser refusal assertion",
+  "3dbdc9f3cf FR-019 row test",
+  "first report, then: requester sentences removed from FR-018/020, PGlite spec naming, proof-script cursor fix, this report (git log dbb8f5cbc6..HEAD)"
+ ],
+ "spec_map": [
+  {
+   "criterion": "AC1",
+   "text": "Every behaviour names its clause. Documentary criterion: proven by the clause field of every entry; the red and green lines shown are those of 17.1.",
+   "clause": "FR-017 BP-BLUEPRINT-0612-001 (features/feature-91-tvet-competency.md); INV-TRUTH-036 (docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md)",
+   "test": "backend/src/tvet/competency/tvet-producer-submission.spec.ts :: competency_rule_versions creator and independent reviewer lifecycle persists a creator request and audit without applying an effective rule or invalidation",
+   "red": "Tests: 2 failed, 0 passed, 38 skipped | Error: expect(jest.fn()).toHaveBeenCalledWith(...expected) Expected: {\"data\": ObjectContaining {\"resource_type\": \"tvet_producer_submissions\", \"user_id\": \"10000000-0000-40",
+   "green": "Tests: 0 failed, 1 passed, 39 skipped",
+   "code": "backend/src/tvet/competency/tvet-producer-submission.helper.ts"
+  },
+  {
+   "criterion": "AC2",
+   "text": "Every behaviour has numbered criteria mapped to named tests. Documentary criterion: proven by entries 17.1 to 21.9 and ISO.*; lines shown are those of 18.2.",
+   "clause": "FR-018 BP-BLUEPRINT-0612-001 (features/feature-91-tvet-competency.md)",
+   "test": "backend/src/tvet/competency/tvet-rule-publication.spec.ts :: J160 immutable competency rule publication does not alias a missing or foreign programme/source to another rule table",
+   "red": "Tests: 1 failed, 0 passed, 25 skipped | Error: expect(received).rejects.toMatchObject(expected) - Expected - 5 + Received + 1 - Object { - \"response\": Object { - \"code\": \"COMPETENCY.RULE.SOURCE_REQUIRED\", - }, ",
+   "green": "Tests: 0 failed, 1 passed, 25 skipped",
+   "code": "backend/src/tvet/competency/tvet-rule-publication.helper.ts"
+  },
+  {
+   "criterion": "AC3",
+   "text": "Each mapped test fails without its behaviour and passes when restored. Proven by every entry; lines shown are those of 20.3.",
+   "clause": "FR-020 BP-BLUEPRINT-0610-001 (features/feature-91-tvet-competency.md)",
+   "test": "backend/src/tvet/competency/tvet-outcome-invalidation.spec.ts :: J162 append-only outcome invalidation refuses missing, wrong-scope, stale or self-subject source",
+   "red": "Tests: 1 failed, 3 passed, 9 skipped | Error: expect(received).rejects.toMatchObject(expected) - Expected - 5 + Received + 1 - Object { - \"response\": Object { - \"code\": \"COMPETENCY.INVALIDATION.SOURCE_REQUIRED",
+   "green": "Tests: 0 failed, 4 passed, 9 skipped",
+   "code": "backend/src/tvet/competency/tvet-outcome-invalidation.helper.ts"
+  },
+  {
+   "criterion": "AC4",
+   "text": "Every refusal path has a failing test: 17.2, 17.3, 17.4, 17.5, 17.6, 17.7, 17.10, 17.11, 17.12, 17.13, 17.14, 17.16, 17.17, 17.20, 17.21, 17.22, 17.23, 17.24, 17.25, 17.26, 17.27, 17.28, 17.29, 17.30, 17.31, 17.32, 18.1, 18.2, 18.3, 18.4, 18.5, 18.7, 18.8, 18.9, 18.10, 18.11, 18.12, 19.1, 19.2, 19.3, 19.4, 19.6, 19.7, 20.1, 20.2, 20.3, 20.4, 20.5, 20.6, 21.1, 21.2, 21.3, 21.4, 21.5, 21.6. Release runtime: this branch built no release refusal and no HTTP operation, so there is none to test.",
+   "clause": "FR-017 BP-BLUEPRINT-0612-001 (features/feature-91-tvet-competency.md)",
+   "test": "backend/src/tvet/competency/tvet-producer-submission.spec.ts :: competency_rule_versions creator and independent reviewer lifecycle refuses missing approvers and self-review before any effective write",
+   "red": "Tests: 2 failed, 0 passed, 38 skipped | Error: expect(received).rejects.toMatchObject() Received promise resolved instead of rejected Resolved to value: {\"decision\": \"approve\", \"id\": \"10000000-0000-4000-8000-00",
+   "green": "Tests: 0 failed, 1 passed, 39 skipped",
+   "code": "backend/src/tvet/competency/tvet-producer-governance.helper.ts"
+  },
+  {
+   "criterion": "AC5",
+   "text": "Tenant and school isolation per query family: entries ISO.1 to ISO.50, one per predicate. Lines shown are those of ISO.3.",
+   "clause": "FR-017 BP-BLUEPRINT-0612-001 (features/feature-91-tvet-competency.md); INV-TENANCY-013 (docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md)",
+   "test": "backend/src/tvet/competency/tvet-producer-scope.pglite.spec.ts :: J160/J162 producer SQL against a real database, two tenants and two schools a request or row of another tenant BP-BLUEPRINT-0612-001 FR-017: cannot read, decide, replay or list a home request and writes nothing",
+   "red": "Tests: 1 failed, 36 passed, 0 skipped | Error: expect(received).rejects.toThrow(expected) Expected substring: \"Not found\" Received message: \"Not available until the institution supplies the required evidence.\" ",
+   "green": "Tests: 0 failed, 1 passed, 36 skipped",
+   "code": "backend/src/tvet/competency/tvet-producer-submission.helper.ts"
+  },
+  {
+   "criterion": "17.1",
+   "text": "A creator request is stored with its audit record and has no effect.",
+   "clause": "FR-017 BP-BLUEPRINT-0612-001 (features/feature-91-tvet-competency.md); INV-TRUTH-036 (docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md)",
+   "test": "backend/src/tvet/competency/tvet-producer-submission.spec.ts :: competency_rule_versions creator and independent reviewer lifecycle persists a creator request and audit without applying an effective rule or invalidation",
+   "red": "Tests: 2 failed, 0 passed, 38 skipped | Error: expect(jest.fn()).toHaveBeenCalledWith(...expected) Expected: {\"data\": ObjectContaining {\"resource_type\": \"tvet_producer_submissions\", \"user_id\": \"10000000-0000-40",
+   "green": "Tests: 0 failed, 1 passed, 39 skipped",
+   "code": "backend/src/tvet/competency/tvet-producer-submission.helper.ts"
+  },
+  {
+   "criterion": "17.2",
+   "text": "An identical submission replays; a changed one is a conflict.",
+   "clause": "FR-017 BP-BLUEPRINT-0612-001 (features/feature-91-tvet-competency.md)",
+   "test": "backend/src/tvet/competency/tvet-producer-submission.spec.ts :: competency_rule_versions creator and independent reviewer lifecycle replays exactly but refuses a substituted request or author",
+   "red": "Tests: 2 failed, 0 passed, 38 skipped | Error: expect(received).rejects.toMatchObject(expected) - Expected - 5 + Received + 1 - Object { - \"response\": Object { - \"code\": \"PRODUCER.VERSION.CONFLICT\", - }, - } + ",
+   "green": "Tests: 0 failed, 1 passed, 39 skipped",
+   "code": "backend/src/tvet/competency/tvet-producer-submission.helper.ts"
+  },
+  {
+   "criterion": "17.3",
+   "text": "The request author is the authenticated requester.",
+   "clause": "FR-017 BP-BLUEPRINT-0612-001 (features/feature-91-tvet-competency.md)",
+   "test": "backend/src/tvet/competency/tvet-producer-submission.spec.ts :: competency_rule_versions creator and independent reviewer lifecycle replays exactly but refuses a substituted request or author",
+   "red": "Tests: 2 failed, 0 passed, 38 skipped | Error: expect(received).rejects.toMatchObject(expected) - Expected - 5 + Received + 1 - Object { - \"response\": Object { - \"code\": \"PRODUCER.SUBMISSION.AUTHOR_MISMATCH\", -",
+   "green": "Tests: 0 failed, 1 passed, 39 skipped",
+   "code": "backend/src/tvet/competency/tvet-producer-submission.helper.ts"
+  },
+  {
+   "criterion": "17.4",
+   "text": "Only current staff of the leaf school may submit.",
+   "clause": "FR-017 BP-BLUEPRINT-0612-001 (features/feature-91-tvet-competency.md)",
+   "test": "backend/src/tvet/competency/tvet-governed-producers.service.spec.ts :: J160/J162 server-scoped creator/reviewer handoff refuses uncovered, inactive and non-staff creators before the producer handoff",
+   "red": "Tests: 1 failed, 0 passed, 9 skipped | Error: expect(received).rejects.toThrow(expected) Expected substring: \"Not found\" Received message: \"Not available until the institution supplies the required evidence.\" ",
+   "green": "Tests: 0 failed, 1 passed, 9 skipped",
+   "code": "backend/src/tvet/competency/tvet-governed-producers.service.ts"
+  },
+  {
+   "criterion": "17.5",
+   "text": "Every service method refuses a school outside the actor scope.",
+   "clause": "FR-017 BP-BLUEPRINT-0612-001 (features/feature-91-tvet-competency.md); INV-TENANCY-013 (docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md)",
+   "test": "backend/src/tvet/competency/tvet-governed-producers.service.spec.ts :: J160/J162 server-scoped creator/reviewer handoff BP-BLUEPRINT-0612-001 FR-017: review of a school outside the actor scope answers not found before any handoff",
+   "red": "Tests: 5 failed, 0 passed, 5 skipped | Error: expect(received).rejects.toThrow(expected) Expected substring: \"Not found\" Received message: \"handoff reached\" 185 | // A handoff that is reached answers different",
+   "green": "Tests: 0 failed, 1 passed, 9 skipped",
+   "code": "backend/src/tvet/competency/tvet-governed-producers.service.ts"
+  },
+  {
+   "criterion": "17.6",
+   "text": "Review needs a named approver.",
+   "clause": "FR-017 BP-BLUEPRINT-0612-001 (features/feature-91-tvet-competency.md)",
+   "test": "backend/src/tvet/competency/tvet-producer-submission.spec.ts :: competency_rule_versions creator and independent reviewer lifecycle refuses missing approvers and self-review before any effective write",
+   "red": "Tests: 2 failed, 0 passed, 38 skipped | Error: expect(received).rejects.toMatchObject() Received promise resolved instead of rejected Resolved to value: {\"decision\": \"approve\", \"id\": \"10000000-0000-4000-8000-00",
+   "green": "Tests: 0 failed, 1 passed, 39 skipped",
+   "code": "backend/src/tvet/competency/tvet-producer-governance.helper.ts"
+  },
+  {
+   "criterion": "17.7",
+   "text": "Nobody reviews their own request.",
+   "clause": "FR-017 BP-BLUEPRINT-0612-001 (features/feature-91-tvet-competency.md); INV-AUTHZ-023 (docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md)",
+   "test": "backend/src/tvet/competency/tvet-producer-submission.spec.ts :: competency_rule_versions creator and independent reviewer lifecycle refuses missing approvers and self-review before any effective write",
+   "red": "Tests: 2 failed, 0 passed, 38 skipped | Error: expect(received).rejects.toMatchObject() Received promise resolved instead of rejected Resolved to value: {\"decision\": \"approve\", \"id\": \"10000000-0000-4000-8000-00",
+   "green": "Tests: 0 failed, 1 passed, 39 skipped",
+   "code": "backend/src/tvet/competency/tvet-producer-governance.helper.ts"
+  },
+  {
+   "criterion": "17.8",
+   "text": "Approval applies the exact stored request.",
+   "clause": "FR-017 BP-BLUEPRINT-0612-001 (features/feature-91-tvet-competency.md)",
+   "test": "backend/src/tvet/competency/tvet-producer-submission.spec.ts :: competency_rule_versions creator and independent reviewer lifecycle approves the exact persisted payload and atomically appends its review and audits",
+   "red": "Tests: 2 failed, 0 passed, 38 skipped | Error: expect(received).toBe(expected) // Object.is equality Expected: true Received: false at Object.<anonymous> (/Users/milton/Projects/BrightPath-runtime/work/w-bld-mo",
+   "green": "Tests: 0 failed, 1 passed, 39 skipped",
+   "code": "backend/src/tvet/competency/tvet-producer-submission.helper.ts"
+  },
+  {
+   "criterion": "17.9",
+   "text": "Rejection creates no effect.",
+   "clause": "FR-017 BP-BLUEPRINT-0612-001 (features/feature-91-tvet-competency.md)",
+   "test": "backend/src/tvet/competency/tvet-producer-submission.spec.ts :: competency_rule_versions creator and independent reviewer lifecycle rejects without applying the requested effect and keeps the reason/evidence",
+   "red": "Tests: 2 failed, 0 passed, 38 skipped | Error: expect(received).toBe(expected) // Object.is equality Expected: false Received: true at Object.<anonymous> (/Users/milton/Projects/BrightPath-runtime/work/w-bld-mo",
+   "green": "Tests: 0 failed, 1 passed, 39 skipped",
+   "code": "backend/src/tvet/competency/tvet-producer-submission.helper.ts"
+  },
+  {
+   "criterion": "17.10",
+   "text": "A review needs decision, reason and evidence.",
+   "clause": "FR-017 BP-BLUEPRINT-0612-001 (features/feature-91-tvet-competency.md)",
+   "test": "backend/src/tvet/competency/tvet-producer-submission.spec.ts :: closed submission and review validation refuses malformed review {\"reason\":\"\"}",
+   "red": "Tests: 3 failed, 0 passed, 37 skipped | Error: expect(received).rejects.toMatchObject(expected) - Expected - 5 + Received + 1 - Object { - \"response\": Object { - \"code\": \"PRODUCER.REVIEW.PROVENANCE_REQUIRED\", -",
+   "green": "Tests: 0 failed, 1 passed, 39 skipped",
+   "code": "backend/src/tvet/competency/tvet-producer-submission.helper.ts"
+  },
+  {
+   "criterion": "17.11",
+   "text": "A changed review of a decided request is a conflict.",
+   "clause": "FR-017 BP-BLUEPRINT-0612-001 (features/feature-91-tvet-competency.md)",
+   "test": "backend/src/tvet/competency/tvet-producer-submission.spec.ts :: competency_rule_versions creator and independent reviewer lifecycle replays one identical review but refuses changed evidence, actor or decision",
+   "red": "Tests: 2 failed, 0 passed, 38 skipped | Error: expect(received).rejects.toMatchObject() Received promise resolved instead of rejected Resolved to value: {\"decision\": \"approve\", \"id\": \"10000000-0000-4000-8000-00",
+   "green": "Tests: 0 failed, 1 passed, 39 skipped",
+   "code": "backend/src/tvet/competency/tvet-producer-submission.helper.ts"
+  },
+  {
+   "criterion": "17.12",
+   "text": "A stored request that disagrees with its own row is refused.",
+   "clause": "FR-017 BP-BLUEPRINT-0612-001 (features/feature-91-tvet-competency.md)",
+   "test": "backend/src/tvet/competency/tvet-producer-submission.spec.ts :: competency_rule_versions creator and independent reviewer lifecycle does not approve absent or corrupted retained requests",
+   "red": "Tests: 2 failed, 0 passed, 38 skipped | Error: expect(received).rejects.toMatchObject(expected) - Expected - 1 + Received + 1 Object { \"response\": Object { - \"code\": \"PRODUCER.SUBMISSION.INVALID\", + \"code\": \"CO",
+   "green": "Tests: 0 failed, 1 passed, 39 skipped",
+   "code": "backend/src/tvet/competency/tvet-producer-submission.helper.ts"
+  },
+  {
+   "criterion": "17.13",
+   "text": "An unknown request family is refused.",
+   "clause": "FR-017 BP-BLUEPRINT-0612-001 (features/feature-91-tvet-competency.md)",
+   "test": "backend/src/tvet/competency/tvet-producer-submission.spec.ts :: closed submission and review validation retains an explicit expiry and refuses an unknown family",
+   "red": "Tests: 1 failed, 0 passed, 39 skipped | Error: expect(received).toThrow() Received function did not throw at Object.<anonymous> (/Users/milton/Projects/BrightPath-runtime/work/w-bld-module-build-alumni-tvet-122",
+   "green": "Tests: 0 failed, 1 passed, 39 skipped",
+   "code": "backend/src/tvet/competency/tvet-producer-submission.types.ts"
+  },
+  {
+   "criterion": "17.14",
+   "text": "A stored request with an invalid shape is refused.",
+   "clause": "FR-017 BP-BLUEPRINT-0612-001 (features/feature-91-tvet-competency.md)",
+   "test": "backend/src/tvet/competency/tvet-producer-submission.spec.ts :: closed submission and review validation refuses invalid persisted payload {\"intentId\":\"10000000-0000-4000-8000-000000000005\",\"authorId\":\"10000000-0000-4000-8000-000000000004\",\"reason\":\"Reviewed source version\",\"evidenceRef\":\"evidence-1\",\"effectiveFrom\":\"2026-12-22T00:00:00.000Z\",\"effectiveUntil\":\"2026-12-23T00:00:00Z\",\"programmeId\":\"10000000-0000-4000-8000-000000000006\",\"ruleKey\":\"rule-1\",\"baseVersion\":-1,\"certificationRuleVersionId\":\"10000000-0000-4000-8000-000000000007\",\"accreditorRef\":\"authority-1\",\"mappingEvidenceRef\":\"mapping-1\",\"definition\":{\"id\":\"rule-1\",\"version\":1,\"vocabulary\":{\"competent\":[\"C\"],\"notYetCompetent\":[\"NYC\"]},\"components\":[{\"key\":\"theory\",\"evidenceForms\":[\"written\",\"oral\"]},{\"key\":\"practical\",\"evidenceForms\":[\"practical\"]}],\"composition\":{\"kind\":\"all\",\"components\":[\"theory\",\"practical\"]},\"accommodations\":[{\"key\":\"oral-alt\",\"componentKey\":\"theory\",\"evidenceForm\":\"oral\"}],\"assessorAuthority\":{\"requireQualification\":true,\"requireIndependence\":true,\"requireSecondAssessor\":false},\"attemptPolicy\":{\"maxAttempts\":3,\"windowDays\":90,\"minIntervalDays\":null,\"costRequired\":false,\"safetyPreconditions\":[],\"appealRoute\":\"appeals-office\",\"remedialSupport\":\"tutor\"},\"awardRule\":{\"requiredUnitKeys\":[\"u1\",\"u2\"]}}}",
+   "red": "Tests: 1 failed, 7 passed, 32 skipped | Error: expect(received).toThrow() Received function did not throw at /Users/milton/Projects/BrightPath-runtime/work/w-bld-module-build-alumni-tvet-1222/backend/src/tvet/c",
+   "green": "Tests: 0 failed, 1 passed, 39 skipped",
+   "code": "backend/src/tvet/competency/tvet-producer-submission.types.ts"
+  },
+  {
+   "criterion": "17.15",
+   "text": "The effect commits in the same transaction as the review.",
+   "clause": "FR-017 BP-BLUEPRINT-0612-001 (features/feature-91-tvet-competency.md); INV-TRUTH-036 (docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md)",
+   "test": "backend/src/tvet/competency/tvet-producer-scope.pglite.spec.ts :: J160/J162 producer SQL against a real database, two tenants and two schools BP-BLUEPRINT-0612-001 FR-017: a failed audit record leaves neither the effect nor the review",
+   "red": "Tests: 1 failed, 0 passed, 36 skipped | Error: expect(received).toEqual(expected) // deep equality - Expected - 2 + Received + 116 @@ -82,12 +82,110 @@ }, \"request_digest\": \"250c1c9a20ba4ece32b305286a5cbbb6d13d",
+   "green": "Tests: 0 failed, 1 passed, 36 skipped",
+   "code": "backend/src/tvet/competency/tvet-producer-submission.helper.ts"
+  },
+  {
+   "criterion": "17.16",
+   "text": "A failed review audit fails the whole review.",
+   "clause": "FR-017 BP-BLUEPRINT-0612-001 (features/feature-91-tvet-competency.md); INV-TRUTH-036 (docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md)",
+   "test": "backend/src/tvet/competency/tvet-producer-scope.pglite.spec.ts :: J160/J162 producer SQL against a real database, two tenants and two schools BP-BLUEPRINT-0612-001 FR-017: a failed audit record leaves neither the effect nor the review",
+   "red": "Tests: 1 failed, 0 passed, 36 skipped | Error: expect(received).rejects.toThrow() Received promise resolved instead of rejected Resolved to value: {\"decision\": \"approve\", \"id\": \"20000000-0000-4000-8000-00000000",
+   "green": "Tests: 0 failed, 1 passed, 36 skipped",
+   "code": "backend/src/tvet/competency/tvet-producer-submission.helper.ts"
+  },
+  {
+   "criterion": "17.17",
+   "text": "Request pages are at most 100.",
+   "clause": "FR-017 BP-BLUEPRINT-0612-001 (features/feature-91-tvet-competency.md)",
+   "test": "backend/src/tvet/competency/tvet-producer-submission.spec.ts :: closed submission and review validation refuses invalid page size 0",
+   "red": "Tests: 4 failed, 0 passed, 36 skipped | Error: expect(received).rejects.toMatchObject(expected) - Expected - 5 + Received + 1 - Object { - \"response\": Object { - \"code\": \"PRODUCER.REVIEW.QUERY_INVALID\", - }, - ",
+   "green": "Tests: 0 failed, 1 passed, 39 skipped",
+   "code": "backend/src/tvet/competency/tvet-producer-submission.helper.ts"
+  },
+  {
+   "criterion": "17.18",
+   "text": "A requester reads their own requests without approver authority.",
+   "clause": "FR-017 BP-BLUEPRINT-0612-001 (features/feature-91-tvet-competency.md)",
+   "test": "backend/src/tvet/competency/tvet-producer-submission.spec.ts :: competency_rule_versions creator and independent reviewer lifecycle gives the creator an isolated own-request page without needing an approver",
+   "red": "Tests: 2 failed, 0 passed, 38 skipped | Error: expect(received).resolves.toEqual() Received promise rejected instead of resolved Rejected to value: [ForbiddenException: Invite and name an institution approver f",
+   "green": "Tests: 0 failed, 1 passed, 39 skipped",
+   "code": "backend/src/tvet/competency/tvet-producer-submission.helper.ts"
+  },
+  {
+   "criterion": "17.19",
+   "text": "The own page holds only the requester rows.",
+   "clause": "FR-017 BP-BLUEPRINT-0612-001 (features/feature-91-tvet-competency.md)",
+   "test": "backend/src/tvet/competency/tvet-producer-submission.spec.ts :: competency_rule_versions creator and independent reviewer lifecycle gives the creator an isolated own-request page without needing an approver",
+   "red": "Tests: 2 failed, 0 passed, 38 skipped | Error: expect(received).toContain(expected) // indexOf Expected substring: \"s.author_id=\" Received string: \" SELECT s.id,s.family,s.author_id,s.payload,s.request_digest,r",
+   "green": "Tests: 0 failed, 1 passed, 39 skipped",
+   "code": "backend/src/tvet/competency/tvet-producer-submission.helper.ts"
+  },
+  {
+   "criterion": "17.20",
+   "text": "Family request reads need a named approver.",
+   "clause": "FR-017 BP-BLUEPRINT-0612-001 (features/feature-91-tvet-competency.md)",
+   "test": "backend/src/tvet/competency/tvet-producer-submission.spec.ts :: competency_rule_versions creator and independent reviewer lifecycle refuses reviewer reads by default and returns an honest empty page when authorized",
+   "red": "Tests: 2 failed, 0 passed, 38 skipped | Error: expect(received).rejects.toMatchObject(expected) - Expected - 5 + Received + 1 - Object { - \"response\": Object { - \"code\": \"PRODUCER.NAMED_APPROVER.REQUIRED\", - },",
+   "green": "Tests: 0 failed, 1 passed, 39 skipped",
+   "code": "backend/src/tvet/competency/tvet-producer-submission.helper.ts"
+  },
+  {
+   "criterion": "17.21",
+   "text": "With no approver binding configured the service refuses.",
+   "clause": "FR-017 BP-BLUEPRINT-0612-001 (features/feature-91-tvet-competency.md)",
+   "test": "backend/src/tvet/competency/tvet-governed-producers.service.spec.ts :: J160/J162 server-scoped creator/reviewer handoff keeps the optional default binding refusing even for an administrator",
+   "red": "Tests: 1 failed, 0 passed, 9 skipped | Error: expect(received).rejects.toMatchObject(expected) - Expected - 5 + Received + 1 - Object { - \"response\": Object { - \"code\": \"PRODUCER.NAMED_APPROVER.REQUIRED\", - },",
+   "green": "Tests: 0 failed, 1 passed, 9 skipped",
+   "code": "backend/src/tvet/competency/tvet-governed-producers.service.ts"
+  },
+  {
+   "criterion": "17.22",
+   "text": "Requests cannot be updated.",
+   "clause": "FR-017 BP-BLUEPRINT-0612-001 (features/feature-91-tvet-competency.md); INV-TENANCY-030 (docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md)",
+   "test": "docs/evidence/module-build-alumni-tvet-persistence-20261222.mjs :: PASS FR-017 guards",
+   "red": "exit 1 | REPLAY files=736 failures=0 | AssertionError [ERR_ASSERTION]: Missing expected rejection: UPDATE public.tvet_producer_submissions SET request_digest=request_digest expected: /TVET_PRODUCER_HISTORY_APP",
+   "green": "exit 0 | PASS FR-017 guards: update/delete/truncate refused on both tables, RLS on, no client or rewrite privilege | PASS new request/review stores: service_role insert/read only; immutable row/truncate guards, database self-review refusal and authenticated denial",
+   "code": "supabase/migrations/20261222211000_tvet_producer_submission_reviews.sql"
+  },
+  {
+   "criterion": "17.23",
+   "text": "Requests cannot be deleted.",
+   "clause": "FR-017 BP-BLUEPRINT-0612-001 (features/feature-91-tvet-competency.md); INV-TENANCY-030 (docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md)",
+   "test": "docs/evidence/module-build-alumni-tvet-persistence-20261222.mjs :: PASS FR-017 guards",
+   "red": "exit 1 | REPLAY files=736 failures=0 | AssertionError [ERR_ASSERTION]: The input did not match the regular expression /TVET_PRODUCER_HISTORY_APPEND_ONLY/. Input: 'error: update or delete on table \"tvet_produce",
+   "green": "exit 0 | PASS FR-017 guards: update/delete/truncate refused on both tables, RLS on, no client or rewrite privilege | PASS new request/review stores: service_role insert/read only; immutable row/truncate guards, database self-review refusal and authenticated denial",
+   "code": "supabase/migrations/20261222211000_tvet_producer_submission_reviews.sql"
+  },
+  {
+   "criterion": "17.24",
+   "text": "Requests cannot be truncated.",
+   "clause": "FR-017 BP-BLUEPRINT-0612-001 (features/feature-91-tvet-competency.md); INV-TENANCY-030 (docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md)",
+   "test": "docs/evidence/module-build-alumni-tvet-persistence-20261222.mjs :: PASS FR-017 guards",
+   "red": "exit 1 | REPLAY files=736 failures=0 | AssertionError [ERR_ASSERTION]: Missing expected rejection: TRUNCATE public.tvet_producer_submissions CASCADE expected: /TVET_PRODUCER_HISTORY_APPEND_ONLY/,",
+   "green": "exit 0 | PASS FR-017 guards: update/delete/truncate refused on both tables, RLS on, no client or rewrite privilege | PASS new request/review stores: service_role insert/read only; immutable row/truncate guards, database self-review refusal and authenticated denial",
+   "code": "supabase/migrations/20261222211000_tvet_producer_submission_reviews.sql"
+  },
+  {
+   "criterion": "17.25",
+   "text": "Reviews cannot be updated.",
+   "clause": "FR-017 BP-BLUEPRINT-0612-001 (features/feature-91-tvet-competency.md); INV-TENANCY-030 (docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md)",
+   "test": "docs/evidence/module-build-alumni-tvet-persistence-20261222.mjs :: PASS FR-017 guards",
+   "red": "exit 1 | REPLAY files=736 failures=0 | AssertionError [ERR_ASSERTION]: Missing expected rejection: UPDATE public.tvet_producer_reviews SET request_digest=request_digest expected: /TVET_PRODUCER_HISTORY_APPEND_",
+   "green": "exit 0 | PASS FR-017 guards: update/delete/truncate refused on both tables, RLS on, no client or rewrite privilege | PASS new request/review stores: service_role insert/read only; immutable row/truncate guards, database self-review refusal and authenticated denial",
+   "code": "supabase/migrations/20261222211000_tvet_producer_submission_reviews.sql"
+  },
+  {
+   "criterion": "17.26",
+   "text": "Reviews cannot be deleted.",
+   "clause": "FR-017 BP-BLUEPRINT-0612-001 (features/feature-91-tvet-competency.md); INV-TENANCY-030 (docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md)",
+   "test": "docs/evidence/module-build-alumni-tvet-persistence-20261222.mjs :: PASS FR-017 guards",
+   "red": "exit 1 | REPLAY files=736 failures=0 | AssertionError [ERR_ASSERTION]: Missing expected rejection: DELETE FROM public.tvet_producer_reviews expected: /TVET_PRODUCER_HISTORY_APPEND_ONLY/,",
+   "green": "exit 0 | PASS FR-017 guards: update/delete/truncate refused on both tables, RLS on, no client or rewrite privilege | PASS new request/review stores: service_role insert/read only; immutable row/truncate guards, database self-review refusal and authenticated denial",
+   "code": "supabase/migrations/20261222211000_tvet_producer_submission_reviews.sql"
+  },
+  {
+   "criterion": "17.27",
+   "text": "Reviews cannot be truncated.",
+   "clause": "FR-017 BP-BLUEPRINT-0612-001 (features/feature-91-tvet-competency.md); INV-TENANCY-030 (docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md)",
+   "test": "docs/evidence/module-build-alumni-tvet-persistence-20261222.mjs :: PASS FR-017 guards",
+   "red": "exit 1 | REPLAY files=736 failures=0 | AssertionError [ERR_ASSERTION]: Missing expected rejection. expected: /TVET_PRODUCER_HISTORY_APPEND_ONLY/,",
+   "green": "exit 0 | PASS FR-017 guards: update/delete/truncate refused on both tables, RLS on, no client or rewrite privilege | PASS new request/review stores: service_role insert/read only; immutable row/truncate guards, database self-review refusal and authenticated denial",
+   "code": "supabase/migrations/20261222211000_tvet_producer_submission_reviews.sql"
+  },
+  {
+   "criterion": "17.28",
+   "text": "Row level security is on for requests.",
+   "clause": "INV-TENANCY-030 (docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md)",
+   "test": "docs/evidence/module-build-alumni-tvet-persistence-20261222.mjs :: PASS FR-017 guards",
+   "red": "exit 1 | REPLAY files=736 failures=0 | AssertionError [ERR_ASSERTION]: tvet_producer_submissions",
+   "green": "exit 0 | PASS FR-017 guards: update/delete/truncate refused on both tables, RLS on, no client or rewrite privilege | PASS new request/review stores: service_role insert/read only; immutable row/truncate guards, database self-review refusal and authenticated denial",
+   "code": "supabase/migrations/20261222211000_tvet_producer_submission_reviews.sql"
+  },
+  {
+   "criterion": "17.29",
+   "text": "Row level security is on for reviews.",
+   "clause": "INV-TENANCY-030 (docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md)",
+   "test": "docs/evidence/module-build-alumni-tvet-persistence-20261222.mjs :: PASS FR-017 guards",
+   "red": "exit 1 | REPLAY files=736 failures=0 | AssertionError [ERR_ASSERTION]: tvet_producer_reviews",
+   "green": "exit 0 | PASS FR-017 guards: update/delete/truncate refused on both tables, RLS on, no client or rewrite privilege | PASS new request/review stores: service_role insert/read only; immutable row/truncate guards, database self-review refusal and authenticated denial",
+   "code": "supabase/migrations/20261222211000_tvet_producer_submission_reviews.sql"
+  },
+  {
+   "criterion": "17.30",
+   "text": "The service role cannot rewrite history.",
+   "clause": "INV-TENANCY-030 (docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md)",
+   "test": "docs/evidence/module-build-alumni-tvet-persistence-20261222.mjs :: PASS FR-017 guards",
+   "red": "exit 1 | REPLAY files=736 failures=0 | AssertionError [ERR_ASSERTION]: tvet_producer_submissions",
+   "green": "exit 0 | PASS FR-017 guards: update/delete/truncate refused on both tables, RLS on, no client or rewrite privilege | PASS new request/review stores: service_role insert/read only; immutable row/truncate guards, database self-review refusal and authenticated denial",
+   "code": "supabase/migrations/20261222211000_tvet_producer_submission_reviews.sql"
+  },
+  {
+   "criterion": "17.31",
+   "text": "Client roles cannot read requests.",
+   "clause": "INV-TENANCY-030 (docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md)",
+   "test": "docs/evidence/module-build-alumni-tvet-persistence-20261222.mjs :: PASS FR-017 guards",
+   "red": "exit 1 | REPLAY files=736 failures=0 | AssertionError [ERR_ASSERTION]: tvet_producer_submissions",
+   "green": "exit 0 | PASS FR-017 guards: update/delete/truncate refused on both tables, RLS on, no client or rewrite privilege | PASS new request/review stores: service_role insert/read only; immutable row/truncate guards, database self-review refusal and authenticated denial",
+   "code": "supabase/migrations/20261222211000_tvet_producer_submission_reviews.sql"
+  },
+  {
+   "criterion": "17.32",
+   "text": "The database refuses a self review.",
+   "clause": "FR-017 BP-BLUEPRINT-0612-001 (features/feature-91-tvet-competency.md); INV-AUTHZ-023 (docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md)",
+   "test": "docs/evidence/module-build-alumni-tvet-persistence-20261222.mjs :: PASS new request/review stores",
+   "red": "exit 1 | REPLAY files=736 failures=0 | AssertionError [ERR_ASSERTION]: The input did not match the regular expression /PRODUCER.SELF_APPROVAL.REFUSED/. Input: 'error: duplicate key value violates unique constr",
+   "green": "exit 0 | PASS FR-017 guards: update/delete/truncate refused on both tables, RLS on, no client or rewrite privilege | PASS new request/review stores: service_role insert/read only; immutable row/truncate guards, database self-review refusal and authenticated denial",
+   "code": "supabase/migrations/20261222211000_tvet_producer_submission_reviews.sql"
+  },
+  {
+   "criterion": "18.1",
+   "text": "Publication itself needs a named approver.",
+   "clause": "FR-018 BP-BLUEPRINT-0612-001 (features/feature-91-tvet-competency.md); FR-017 BP-BLUEPRINT-0612-001 (features/feature-91-tvet-competency.md)",
+   "test": "backend/src/tvet/competency/tvet-rule-publication.spec.ts :: J160 immutable competency rule publication refuses an unbound approver by default, without writing",
+   "red": "Tests: 1 failed, 0 passed, 25 skipped | Error: expect(received).rejects.toMatchObject(expected) - Expected - 5 + Received + 1 - Object { - \"response\": Object { - \"code\": \"PRODUCER.NAMED_APPROVER.REQUIRED\", - },",
+   "green": "Tests: 0 failed, 1 passed, 25 skipped",
+   "code": "backend/src/tvet/competency/tvet-rule-publication.helper.ts"
+  },
+  {
+   "criterion": "18.2",
+   "text": "A missing or foreign source is refused.",
+   "clause": "FR-018 BP-BLUEPRINT-0612-001 (features/feature-91-tvet-competency.md)",
+   "test": "backend/src/tvet/competency/tvet-rule-publication.spec.ts :: J160 immutable competency rule publication does not alias a missing or foreign programme/source to another rule table",
+   "red": "Tests: 1 failed, 0 passed, 25 skipped | Error: expect(received).rejects.toMatchObject(expected) - Expected - 5 + Received + 1 - Object { - \"response\": Object { - \"code\": \"COMPETENCY.RULE.SOURCE_REQUIRED\", - }, ",
+   "green": "Tests: 0 failed, 1 passed, 25 skipped",
+   "code": "backend/src/tvet/competency/tvet-rule-publication.helper.ts"
+  },
+  {
+   "criterion": "18.3",
+   "text": "Built behaviour: only the author of the certification source may request.",
+   "clause": "none: who may request a publication is an owner/institution decision, listed",
+   "test": "backend/src/tvet/competency/tvet-rule-publication.spec.ts :: J160 immutable competency rule publication checks source author attribution and stale versions",
+   "red": "Tests: 1 failed, 0 passed, 25 skipped | Error: expect(received).rejects.toMatchObject(expected) - Expected - 5 + Received + 1 - Object { - \"response\": Object { - \"code\": \"COMPETENCY.RULE.AUTHOR_MISMATCH\", - }, ",
+   "green": "Tests: 0 failed, 1 passed, 25 skipped",
+   "code": "backend/src/tvet/competency/tvet-rule-publication.helper.ts"
+  },
+  {
+   "criterion": "18.4",
+   "text": "A stale base version is a conflict.",
+   "clause": "FR-018 BP-BLUEPRINT-0612-001 (features/feature-91-tvet-competency.md)",
+   "test": "backend/src/tvet/competency/tvet-rule-publication.spec.ts :: J160 immutable competency rule publication BP-BLUEPRINT-0612-001 FR-018: a stale base of the same programme stream is a conflict",
+   "red": "Tests: 1 failed, 0 passed, 25 skipped | Error: expect(received).rejects.toMatchObject() Received promise resolved instead of rejected Resolved to value: {\"definition\": {}, \"id\": \"10000000-0000-4000-8000-0000000",
+   "green": "Tests: 0 failed, 1 passed, 25 skipped",
+   "code": "backend/src/tvet/competency/tvet-rule-publication.helper.ts"
+  },
+  {
+   "criterion": "18.5",
+   "text": "A rule key stays with its programme.",
+   "clause": "FR-018 BP-BLUEPRINT-0612-001 (features/feature-91-tvet-competency.md)",
+   "test": "backend/src/tvet/competency/tvet-rule-publication.spec.ts :: J160 immutable competency rule publication refuses moving a rule stream to another programme",
+   "red": "Tests: 1 failed, 0 passed, 25 skipped | Error: expect(received).rejects.toMatchObject(expected) - Expected - 5 + Received + 1 - Object { - \"response\": Object { - \"code\": \"PRODUCER.VERSION.CONFLICT\", - }, - } + ",
+   "green": "Tests: 0 failed, 1 passed, 25 skipped",
+   "code": "backend/src/tvet/competency/tvet-rule-publication.helper.ts"
+  },
+  {
+   "criterion": "18.6",
+   "text": "A new version records the one it supersedes.",
+   "clause": "FR-018 BP-BLUEPRINT-0612-001 (features/feature-91-tvet-competency.md)",
+   "test": "backend/src/tvet/competency/tvet-rule-publication.spec.ts :: J160 immutable competency rule publication appends a superseding version and retains the exact previous identifier",
+   "red": "Tests: 1 failed, 0 passed, 25 skipped | Error: expect(received).toBe(expected) // Object.is equality Expected: \"previous-1\" Received: null at Object.<anonymous> (/Users/milton/Projects/BrightPath-runtime/work/w",
+   "green": "Tests: 0 failed, 1 passed, 25 skipped",
+   "code": "backend/src/tvet/competency/tvet-rule-publication.helper.ts"
+  },
+  {
+   "criterion": "18.7",
+   "text": "A changed publication intent is a conflict.",
+   "clause": "FR-018 BP-BLUEPRINT-0612-001 (features/feature-91-tvet-competency.md)",
+   "test": "backend/src/tvet/competency/tvet-rule-publication.spec.ts :: J160 immutable competency rule publication refuses corrupt or substituted intent receipts",
+   "red": "Tests: 2 failed, 3 passed, 21 skipped | Error: expect(received).rejects.toMatchObject() Received promise resolved instead of rejected Resolved to value: {\"definition\": {}, \"id\": \"10000000-0000-4000-8000-0000000",
+   "green": "Tests: 0 failed, 5 passed, 21 skipped",
+   "code": "backend/src/tvet/competency/tvet-rule-publication.helper.ts"
+  },
+  {
+   "criterion": "18.8",
+   "text": "Rule key, accreditor, mapping evidence and base version are required.",
+   "clause": "FR-018 BP-BLUEPRINT-0612-001 (features/feature-91-tvet-competency.md)",
+   "test": "backend/src/tvet/competency/tvet-rule-publication.spec.ts :: J160 immutable competency rule publication refuses invalid base -1",
+   "red": "Tests: 2 failed, 0 passed, 24 skipped | Error: expect(received).rejects.toMatchObject(expected) - Expected - 5 + Received + 1 - Object { - \"response\": Object { - \"code\": \"COMPETENCY.RULE.SOURCE_REQUIRED\", - }, ",
+   "green": "Tests: 0 failed, 1 passed, 25 skipped",
+   "code": "backend/src/tvet/competency/tvet-rule-publication.helper.ts"
+  },
+  {
+   "criterion": "18.9",
+   "text": "No rule values are supplied by code.",
+   "clause": "FR-018 BP-BLUEPRINT-0612-001 (features/feature-91-tvet-competency.md)",
+   "test": "backend/src/tvet/competency/tvet-rule-publication.spec.ts :: J160 immutable competency rule publication refuses an invalid start date and absent rule values",
+   "red": "Tests: 1 failed, 0 passed, 25 skipped | Error: expect(jest.fn()).not.toHaveBeenCalled() Expected number of calls: 0 Received number of calls: 1 1: {\"strings\": [\" SELECT id, version_no, definition FROM public.co",
+   "green": "Tests: 0 failed, 1 passed, 25 skipped",
+   "code": "backend/src/tvet/competency/tvet-rule-publication.helper.ts"
+  },
+  {
+   "criterion": "18.10",
+   "text": "Reason, evidence and a valid window are required.",
+   "clause": "FR-018 BP-BLUEPRINT-0612-001 (features/feature-91-tvet-competency.md)",
+   "test": "backend/src/tvet/competency/tvet-rule-publication.spec.ts :: J160 immutable competency rule publication refuses invalid or reversed windows",
+   "red": "Tests: 2 failed, 0 passed, 24 skipped | Error: expect(received).rejects.toMatchObject(expected) - Expected - 5 + Received + 1 - Object { - \"response\": Object { - \"code\": \"PRODUCER.PROVENANCE.REQUIRED\", - }, - }",
+   "green": "Tests: 0 failed, 2 passed, 24 skipped",
+   "code": "backend/src/tvet/competency/tvet-rule-publication.helper.ts"
+  },
+  {
+   "criterion": "18.11",
+   "text": "Rule history needs a named approver.",
+   "clause": "FR-018 BP-BLUEPRINT-0612-001 (features/feature-91-tvet-competency.md); FR-017 BP-BLUEPRINT-0612-001 (features/feature-91-tvet-competency.md)",
+   "test": "backend/src/tvet/competency/tvet-rule-publication-history.spec.ts :: J160 retained rule publication review history uses the exact family, actor and school, with no role-based bypass",
+   "red": "Tests: 1 failed, 0 passed, 14 skipped | Error: expect(received).rejects.toMatchObject(expected) - Expected - 6 + Received + 1 - Object { - \"response\": Object { - \"code\": \"PRODUCER.NAMED_APPROVER.REQUIRED\", - \"m",
+   "green": "Tests: 0 failed, 1 passed, 14 skipped",
+   "code": "backend/src/tvet/competency/tvet-rule-publication-history.helper.ts"
+  },
+  {
+   "criterion": "18.12",
+   "text": "A malformed history query is refused.",
+   "clause": "FR-018 BP-BLUEPRINT-0612-001 (features/feature-91-tvet-competency.md)",
+   "test": "backend/src/tvet/competency/tvet-rule-publication-history.spec.ts :: J160 retained rule publication review history refuses a malformed stream cursor {\"ruleKey\":\"\"}",
+   "red": "Tests: 4 failed, 0 passed, 11 skipped | Error: expect(received).rejects.toMatchObject(expected) - Expected - 5 + Received + 1 - Object { - \"response\": Object { - \"code\": \"COMPETENCY.RULE.HISTORY_QUERY_INVALID\",",
+   "green": "Tests: 0 failed, 1 passed, 14 skipped",
+   "code": "backend/src/tvet/competency/tvet-rule-publication-history.helper.ts"
+  },
+  {
+   "criterion": "18.13",
+   "text": "History pages are at most 100.",
+   "clause": "FR-018 BP-BLUEPRINT-0612-001 (features/feature-91-tvet-competency.md)",
+   "test": "backend/src/tvet/competency/tvet-rule-publication-history.spec.ts :: J160 retained rule publication review history bounds a caller limit of 1000",
+   "red": "Tests: 1 failed, 4 passed, 10 skipped | Error: expect(received).toBe(expected) // Object.is equality Expected: 101 Received: 1001 at /Users/milton/Projects/BrightPath-runtime/work/w-bld-module-build-alumni-tvet",
+   "green": "Tests: 0 failed, 1 passed, 14 skipped",
+   "code": "backend/src/tvet/competency/tvet-rule-publication-history.helper.ts"
+  },
+  {
+   "criterion": "18.14",
+   "text": "History is newest first.",
+   "clause": "FR-018 BP-BLUEPRINT-0612-001 (features/feature-91-tvet-competency.md)",
+   "test": "backend/src/tvet/competency/tvet-rule-publication-history.spec.ts :: J160 retained rule publication review history retains old definitions and provenance, with an exclusive stream cursor",
+   "red": "Tests: 1 failed, 0 passed, 14 skipped | Error: expect(received).toContain(expected) // indexOf Expected substring: \"ORDER BY version_no DESC, id ASC\" Received string: \" SELECT id, rule_key, version_no, accredit",
+   "green": "Tests: 0 failed, 1 passed, 14 skipped",
+   "code": "backend/src/tvet/competency/tvet-rule-publication-history.helper.ts"
+  },
+  {
+   "criterion": "19.1",
+   "text": "Outside its window a version is refused.",
+   "clause": "FR-019 BP-BLUEPRINT-0612-001 (features/feature-91-tvet-competency.md)",
+   "test": "backend/src/tvet/competency/tvet-rule-publication-window.spec.ts :: J160 effective adoption without retroactive reclassification refuses an unknown, future or expired publication window",
+   "red": "Tests: 5 failed, 3 passed, 8 skipped | Error: expect(received).toThrow(expected) Expected asymmetric matcher: ObjectContaining {\"response\": ObjectContaining {\"code\": \"COMPETENCY.RULE.NOT_EFFECTIVE\"}} Received ",
+   "green": "Tests: 0 failed, 8 passed, 8 skipped",
+   "code": "backend/src/tvet/competency/tvet-rule-publication.helper.ts"
+  },
+  {
+   "criterion": "19.2",
+   "text": "An unreadable window is refused.",
+   "clause": "FR-019 BP-BLUEPRINT-0612-001 (features/feature-91-tvet-competency.md)",
+   "test": "backend/src/tvet/competency/tvet-rule-publication-window.spec.ts :: J160 effective adoption without retroactive reclassification refuses an unknown, future or expired publication window",
+   "red": "Tests: 3 failed, 5 passed, 8 skipped | Error: expect(received).toThrow(expected) Expected asymmetric matcher: ObjectContaining {\"response\": ObjectContaining {\"code\": \"COMPETENCY.RULE.NOT_EFFECTIVE\"}} Received ",
+   "green": "Tests: 0 failed, 8 passed, 8 skipped",
+   "code": "backend/src/tvet/competency/tvet-rule-publication.helper.ts"
+  },
+  {
+   "criterion": "19.3",
+   "text": "A new unit version applies the window.",
+   "clause": "FR-019 BP-BLUEPRINT-0612-001 (features/feature-91-tvet-competency.md)",
+   "test": "backend/src/tvet/competency/tvet-rule-publication-window.spec.ts :: J160 effective adoption without retroactive reclassification refuses new unit adoption but permits historical derivation under the expired pinned version",
+   "red": "Tests: 1 failed, 0 passed, 15 skipped | Error: expect(received).rejects.toThrow() Received promise resolved instead of rejected Resolved to value: {\"organizationId\": \"org1\", \"rule\": {\"accommodations\": [{\"compon",
+   "green": "Tests: 0 failed, 1 passed, 15 skipped",
+   "code": "backend/src/tvet/competency/tvet-competency-units.helper.ts"
+  },
+  {
+   "criterion": "19.4",
+   "text": "A new award evaluation applies the window.",
+   "clause": "FR-019 BP-BLUEPRINT-0612-001 (features/feature-91-tvet-competency.md)",
+   "test": "backend/src/tvet/competency/tvet-award-publication-window.spec.ts :: J160 new award evaluations respect publication windows; history stays pinned refuses the selected publication outside its window {\"effective_from\":\"2026-12-23T00:00:00Z\",\"effective_until\":null}",
+   "red": "Tests: 3 failed, 0 passed, 2 skipped | Error: expect(received).rejects.toMatchObject() Received promise resolved instead of rejected Resolved to value: {\"accommodations\": [{\"componentKey\": \"theory\", \"evidenceF",
+   "green": "Tests: 0 failed, 1 passed, 4 skipped",
+   "code": "backend/src/tvet/competency/tvet-competency-awards.helper.ts"
+  },
+  {
+   "criterion": "19.5",
+   "text": "Recorded evidence keeps reading its expired version.",
+   "clause": "FR-019 BP-BLUEPRINT-0612-001 (features/feature-91-tvet-competency.md)",
+   "test": "backend/src/tvet/competency/tvet-award-publication-window.spec.ts :: J160 new award evaluations respect publication windows; history stays pinned still reads the original recorded rule after its adoption window expires",
+   "red": "Tests: 1 failed, 0 passed, 4 skipped | Error: expect(received).resolves.toMatchObject() Received promise rejected instead of resolved Rejected to value: [UnprocessableEntityException: Not available until the i",
+   "green": "Tests: 0 failed, 1 passed, 4 skipped",
+   "code": "backend/src/tvet/competency/tvet-competency-scope.ts"
+  },
+  {
+   "criterion": "19.6",
+   "text": "Whole-row proof: unit adoption side.",
+   "clause": "FR-019 BP-BLUEPRINT-0612-001 (features/feature-91-tvet-competency.md)",
+   "test": "backend/src/tvet/competency/tvet-rule-publication-window.spec.ts :: J160 effective adoption without retroactive reclassification BP-BLUEPRINT-0612-001 FR-019: outside its window a version serves no new unit or award, and recorded evidence still reads it",
+   "red": "Tests: 1 failed, 0 passed, 15 skipped | Error: expect(received).rejects.toMatchObject() Received promise resolved instead of rejected Resolved to value: {\"organizationId\": \"org1\", \"rule\": {\"accommodations\": [{\"",
+   "green": "Tests: 0 failed, 1 passed, 15 skipped",
+   "code": "backend/src/tvet/competency/tvet-competency-units.helper.ts"
+  },
+  {
+   "criterion": "19.7",
+   "text": "Whole-row proof: award side.",
+   "clause": "FR-019 BP-BLUEPRINT-0612-001 (features/feature-91-tvet-competency.md)",
+   "test": "backend/src/tvet/competency/tvet-rule-publication-window.spec.ts :: J160 effective adoption without retroactive reclassification BP-BLUEPRINT-0612-001 FR-019: outside its window a version serves no new unit or award, and recorded evidence still reads it",
+   "red": "Tests: 1 failed, 0 passed, 15 skipped | Error: expect(received).rejects.toMatchObject() Received promise resolved instead of rejected Resolved to value: {\"accommodations\": [{\"componentKey\": \"theory\", \"evidenceF",
+   "green": "Tests: 0 failed, 1 passed, 15 skipped",
+   "code": "backend/src/tvet/competency/tvet-competency-awards.helper.ts"
+  },
+  {
+   "criterion": "20.1",
+   "text": "An invalidation is immediate and has no end.",
+   "clause": "FR-020 BP-BLUEPRINT-0610-001 (features/feature-91-tvet-competency.md)",
+   "test": "backend/src/tvet/competency/tvet-outcome-invalidation.spec.ts :: J162 append-only outcome invalidation refuses self correction and unsupported windows",
+   "red": "Tests: 2 failed, 1 passed, 10 skipped | Error: expect(jest.fn()).not.toHaveBeenCalled() Expected number of calls: 0 Received number of calls: 1 1: {\"strings\": [\" SELECT o.student_id, o.rule_version_id, s.user_i",
+   "green": "Tests: 0 failed, 3 passed, 10 skipped",
+   "code": "backend/src/tvet/competency/tvet-outcome-invalidation.helper.ts"
+  },
+  {
+   "criterion": "20.2",
+   "text": "Invalidation itself needs a named approver.",
+   "clause": "FR-020 BP-BLUEPRINT-0610-001 (features/feature-91-tvet-competency.md); FR-017 BP-BLUEPRINT-0612-001 (features/feature-91-tvet-competency.md)",
+   "test": "backend/src/tvet/competency/tvet-outcome-invalidation.spec.ts :: J162 append-only outcome invalidation refuses without a named approver by default",
+   "red": "Tests: 1 failed, 0 passed, 12 skipped | Error: expect(received).rejects.toMatchObject() Received promise resolved instead of rejected Resolved to value: {\"id\": \"10000000-0000-4000-8000-000000000005\", \"outcome_i",
+   "green": "Tests: 0 failed, 1 passed, 12 skipped",
+   "code": "backend/src/tvet/competency/tvet-outcome-invalidation.helper.ts"
+  },
+  {
+   "criterion": "20.3",
+   "text": "The exact recorded rule version is required.",
+   "clause": "FR-020 BP-BLUEPRINT-0610-001 (features/feature-91-tvet-competency.md)",
+   "test": "backend/src/tvet/competency/tvet-outcome-invalidation.spec.ts :: J162 append-only outcome invalidation refuses missing, wrong-scope, stale or self-subject source",
+   "red": "Tests: 1 failed, 3 passed, 9 skipped | Error: expect(received).rejects.toMatchObject(expected) - Expected - 5 + Received + 1 - Object { - \"response\": Object { - \"code\": \"COMPETENCY.INVALIDATION.SOURCE_REQUIRED",
+   "green": "Tests: 0 failed, 4 passed, 9 skipped",
+   "code": "backend/src/tvet/competency/tvet-outcome-invalidation.helper.ts"
+  },
+  {
+   "criterion": "20.4",
+   "text": "Built behaviour: only the recording assessor request is accepted.",
+   "clause": "none: who may request an invalidation is an owner/institution decision, listed",
+   "test": "backend/src/tvet/competency/tvet-outcome-invalidation.spec.ts :: J162 append-only outcome invalidation refuses missing, wrong-scope, stale or self-subject source",
+   "red": "Tests: 1 failed, 3 passed, 9 skipped | Error: expect(received).rejects.toMatchObject(expected) - Expected - 5 + Received + 1 - Object { - \"response\": Object { - \"code\": \"COMPETENCY.INVALIDATION.SOURCE_REQUIRED",
+   "green": "Tests: 0 failed, 4 passed, 9 skipped",
+   "code": "backend/src/tvet/competency/tvet-outcome-invalidation.helper.ts"
+  },
+  {
+   "criterion": "20.5",
+   "text": "The learner concerned cannot approve.",
+   "clause": "FR-020 BP-BLUEPRINT-0610-001 (features/feature-91-tvet-competency.md)",
+   "test": "backend/src/tvet/competency/tvet-outcome-invalidation.spec.ts :: J162 append-only outcome invalidation refuses missing, wrong-scope, stale or self-subject source",
+   "red": "Tests: 1 failed, 3 passed, 9 skipped | Error: expect(received).rejects.toMatchObject(expected) - Expected - 5 + Received + 1 - Object { - \"response\": Object { - \"code\": \"COMPETENCY.INVALIDATION.SOURCE_REQUIRED",
+   "green": "Tests: 0 failed, 4 passed, 9 skipped",
+   "code": "backend/src/tvet/competency/tvet-outcome-invalidation.helper.ts"
+  },
+  {
+   "criterion": "20.6",
+   "text": "A second or changed invalidation is a conflict.",
+   "clause": "FR-020 BP-BLUEPRINT-0610-001 (features/feature-91-tvet-competency.md)",
+   "test": "backend/src/tvet/competency/tvet-outcome-invalidation.spec.ts :: J162 append-only outcome invalidation refuses competing or changed-intent invalidation",
+   "red": "Tests: 3 failed, 0 passed, 10 skipped | Error: expect(received).rejects.toMatchObject() Received promise resolved instead of rejected Resolved to value: {\"id\": \"other-id\", \"request_digest\": \"digest-1\"} at expec",
+   "green": "Tests: 0 failed, 3 passed, 10 skipped",
+   "code": "backend/src/tvet/competency/tvet-outcome-invalidation.helper.ts"
+  },
+  {
+   "criterion": "20.7",
+   "text": "The audit record marks downstream review required.",
+   "clause": "FR-020 BP-BLUEPRINT-0610-001 (features/feature-91-tvet-competency.md)",
+   "test": "backend/src/tvet/competency/tvet-outcome-invalidation.spec.ts :: J162 append-only outcome invalidation appends an independently authorized invalidation and retains provenance with a downstream review signal",
+   "red": "Tests: 1 failed, 0 passed, 12 skipped | Error: expect(jest.fn()).toHaveBeenCalledWith(...expected) - Expected + Received Object { - \"data\": ObjectContaining { + \"data\": Object { + \"action\": \"CREATE\", \"changes\":",
+   "green": "Tests: 0 failed, 1 passed, 12 skipped",
+   "code": "backend/src/tvet/competency/tvet-outcome-invalidation.helper.ts"
+  },
+  {
+   "criterion": "20.8",
+   "text": "The original outcome is not rewritten.",
+   "clause": "FR-020 BP-BLUEPRINT-0610-001 (features/feature-91-tvet-competency.md)",
+   "test": "backend/src/tvet/competency/tvet-outcome-invalidation.spec.ts :: J162 append-only outcome invalidation appends an independently authorized invalidation and retains provenance with a downstream review signal",
+   "red": "Tests: 1 failed, 0 passed, 12 skipped | Error: expect(received).not.toMatch(expected) Expected pattern: not /UPDATE|DELETE/ Received string: \"DELETE FROM public.competency_component_outcomes WHERE tenant_id=$1:",
+   "green": "Tests: 0 failed, 1 passed, 12 skipped",
+   "code": "backend/src/tvet/competency/tvet-outcome-invalidation.helper.ts"
+  },
+  {
+   "criterion": "21.1",
+   "text": "Reading an invalidation review needs a named approver.",
+   "clause": "FR-021 BP-BLUEPRINT-0610-001 (features/feature-91-tvet-competency.md)",
+   "test": "backend/src/tvet/competency/tvet-invalidation-review.spec.ts :: J162 retained downstream human review refuses absent/default authority, original authors and learner self-review",
+   "red": "Tests: 1 failed, 0 passed, 8 skipped | Error: expect(received).rejects.toMatchObject(expected) - Expected - 5 + Received + 1 - Object { - \"response\": Object { - \"code\": \"PRODUCER.NAMED_APPROVER.REQUIRED\", - },",
+   "green": "Tests: 0 failed, 1 passed, 8 skipped",
+   "code": "backend/src/tvet/competency/tvet-invalidation-review.helper.ts"
+  },
+  {
+   "criterion": "21.2",
+   "text": "Recording a review needs a named approver.",
+   "clause": "FR-021 BP-BLUEPRINT-0610-001 (features/feature-91-tvet-competency.md)",
+   "test": "backend/src/tvet/competency/tvet-invalidation-review.spec.ts :: J162 retained downstream human review refuses absent/default authority, original authors and learner self-review",
+   "red": "Tests: 1 failed, 0 passed, 8 skipped | Error: expect(received).rejects.toMatchObject(expected) - Expected - 5 + Received + 1 - Object { - \"response\": Object { - \"code\": \"PRODUCER.NAMED_APPROVER.REQUIRED\", - },",
+   "green": "Tests: 0 failed, 1 passed, 8 skipped",
+   "code": "backend/src/tvet/competency/tvet-invalidation-review.helper.ts"
+  },
+  {
+   "criterion": "21.3",
+   "text": "The recording assessor cannot record the review.",
+   "clause": "FR-021 BP-BLUEPRINT-0610-001 (features/feature-91-tvet-competency.md); INV-AUTHZ-023 (docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md)",
+   "test": "backend/src/tvet/competency/tvet-invalidation-review.spec.ts :: J162 retained downstream human review refuses absent/default authority, original authors and learner self-review",
+   "red": "Tests: 1 failed, 0 passed, 8 skipped | Error: expect(received).rejects.toMatchObject(expected) - Expected - 5 + Received + 1 - Object { - \"response\": Object { - \"code\": \"PRODUCER.SELF_APPROVAL.REFUSED\", - }, -",
+   "green": "Tests: 0 failed, 1 passed, 8 skipped",
+   "code": "backend/src/tvet/competency/tvet-invalidation-review.helper.ts"
+  },
+  {
+   "criterion": "21.4",
+   "text": "The learner cannot record the review.",
+   "clause": "FR-021 BP-BLUEPRINT-0610-001 (features/feature-91-tvet-competency.md)",
+   "test": "backend/src/tvet/competency/tvet-invalidation-review.spec.ts :: J162 retained downstream human review refuses absent/default authority, original authors and learner self-review",
+   "red": "Tests: 1 failed, 0 passed, 8 skipped | Error: expect(received).rejects.toMatchObject(expected) - Expected - 5 + Received + 1 - Object { - \"response\": Object { - \"code\": \"COMPETENCY.INVALIDATION.SOURCE_REQUIRED",
+   "green": "Tests: 0 failed, 1 passed, 8 skipped",
+   "code": "backend/src/tvet/competency/tvet-invalidation-review.helper.ts"
+  },
+  {
+   "criterion": "21.5",
+   "text": "Reason, evidence and follow-up are required.",
+   "clause": "FR-021 BP-BLUEPRINT-0610-001 (features/feature-91-tvet-competency.md)",
+   "test": "backend/src/tvet/competency/tvet-invalidation-review.spec.ts :: J162 retained downstream human review requires reason",
+   "red": "Tests: 3 failed, 0 passed, 6 skipped | Error: expect(received).rejects.toMatchObject(expected) - Expected - 5 + Received + 1 - Object { - \"response\": Object { - \"code\": \"COMPETENCY.INVALIDATION.REVIEW_EVIDENCE",
+   "green": "Tests: 0 failed, 1 passed, 8 skipped",
+   "code": "backend/src/tvet/competency/tvet-invalidation-review.helper.ts"
+  },
+  {
+   "criterion": "21.6",
+   "text": "A changed receipt is a conflict.",
+   "clause": "FR-021 BP-BLUEPRINT-0610-001 (features/feature-91-tvet-competency.md)",
+   "test": "backend/src/tvet/competency/tvet-invalidation-review.spec.ts :: J162 retained downstream human review replays one exact review but refuses changed provenance and ambiguous receipts",
+   "red": "Tests: 1 failed, 0 passed, 8 skipped | Error: expect(received).rejects.toMatchObject() Received promise resolved instead of rejected Resolved to value: {\"id\": \"review-1\", \"invalidation_id\": \"invalidation-1\"} a",
+   "green": "Tests: 0 failed, 1 passed, 8 skipped",
+   "code": "backend/src/tvet/competency/tvet-invalidation-review.helper.ts"
+  },
+  {
+   "criterion": "21.7",
+   "text": "The receipt keeps its follow-up reference.",
+   "clause": "FR-021 BP-BLUEPRINT-0610-001 (features/feature-91-tvet-competency.md)",
+   "test": "backend/src/tvet/competency/tvet-invalidation-review.spec.ts :: J162 retained downstream human review appends reason, evidence and separate award follow-up without overwriting outcomes or awards",
+   "red": "Tests: 1 failed, 0 passed, 8 skipped | Error: expect(jest.fn()).toHaveBeenCalledWith(...expected) - Expected + Received Object { - \"data\": ObjectContaining { + \"data\": Object { + \"action\": \"CREATE\", \"changes\":",
+   "green": "Tests: 0 failed, 1 passed, 8 skipped",
+   "code": "backend/src/tvet/competency/tvet-invalidation-review.helper.ts"
+  },
+  {
+   "criterion": "21.8",
+   "text": "The reader reports required or recorded truthfully.",
+   "clause": "FR-021 BP-BLUEPRINT-0610-001 (features/feature-91-tvet-competency.md)",
+   "test": "backend/src/tvet/competency/tvet-invalidation-review.spec.ts :: J162 retained downstream human review pages retained receipts without losing recorded state at the end of history",
+   "red": "Tests: 1 failed, 0 passed, 8 skipped | Error: expect(received).toBe(expected) // Object.is equality Expected: \"RECORDED\" Received: \"REQUIRED\" at Object.<anonymous> (/Users/milton/Projects/BrightPath-runtime/wo",
+   "green": "Tests: 0 failed, 1 passed, 8 skipped",
+   "code": "backend/src/tvet/competency/tvet-invalidation-review.helper.ts"
+  },
+  {
+   "criterion": "21.9",
+   "text": "Receipt pages are at most 100.",
+   "clause": "FR-021 BP-BLUEPRINT-0610-001 (features/feature-91-tvet-competency.md)",
+   "test": "backend/src/tvet/competency/tvet-invalidation-review.spec.ts :: J162 retained downstream human review pages retained receipts without losing recorded state at the end of history",
+   "red": "Tests: 1 failed, 0 passed, 8 skipped | Error: expect(received).toHaveLength(expected) Expected length: 100 Received length: 101 Received array: [{\"changes\": {}, \"id\": \"audit-0\", \"user_id\": \"10000000-0000-4000-",
+   "green": "Tests: 0 failed, 1 passed, 8 skipped",
+   "code": "backend/src/tvet/competency/tvet-invalidation-review.helper.ts"
+  },
+  {
+   "criterion": "ISO.1",
+   "text": "Predicate removed: tvet-producer-submission.helper.ts:37 r.tenant_id=s.tenant_id",
+   "clause": "FR-017 BP-BLUEPRINT-0612-001 (features/feature-91-tvet-competency.md); INV-TENANCY-004 (docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md)",
+   "test": "backend/src/tvet/competency/tvet-producer-scope.pglite.spec.ts :: J160/J162 producer SQL against a real database, two tenants and two schools a request or row of another tenant BP-BLUEPRINT-0612-001 FR-017: a creator replay never shows a foreign decision",
+   "red": "Tests: 1 failed, 1 passed, 35 skipped | Error: expect(received).resolves.toMatchObject(expected) - Expected - 2 + Received + 2 Object { - \"decision\": null, - \"review_id\": null, + \"decision\": \"reject\", + \"review",
+   "green": "Tests: 0 failed, 1 passed, 36 skipped",
+   "code": "backend/src/tvet/competency/tvet-producer-submission.helper.ts"
+  },
+  {
+   "criterion": "ISO.2",
+   "text": "Predicate removed: tvet-producer-submission.helper.ts:38 r.organization_id=s.organization_id",
+   "clause": "FR-017 BP-BLUEPRINT-0612-001 (features/feature-91-tvet-competency.md); INV-TENANCY-004 (docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md)",
+   "test": "backend/src/tvet/competency/tvet-producer-scope.pglite.spec.ts :: J160/J162 producer SQL against a real database, two tenants and two schools a request or row of another school BP-BLUEPRINT-0612-001 FR-017: a creator replay never shows a foreign decision",
+   "red": "Tests: 1 failed, 1 passed, 35 skipped | Error: expect(received).resolves.toMatchObject(expected) - Expected - 2 + Received + 2 Object { - \"decision\": null, - \"review_id\": null, + \"decision\": \"reject\", + \"review",
+   "green": "Tests: 0 failed, 1 passed, 36 skipped",
+   "code": "backend/src/tvet/competency/tvet-producer-submission.helper.ts"
+  },
+  {
+   "criterion": "ISO.3",
+   "text": "Predicate removed: tvet-producer-submission.helper.ts:39 s.tenant_id=${ctx.tenantId}::uuid",
+   "clause": "FR-017 BP-BLUEPRINT-0612-001 (features/feature-91-tvet-competency.md); INV-TENANCY-013 (docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md)",
+   "test": "backend/src/tvet/competency/tvet-producer-scope.pglite.spec.ts :: J160/J162 producer SQL against a real database, two tenants and two schools a request or row of another tenant BP-BLUEPRINT-0612-001 FR-017: cannot read, decide, replay or list a home request and writes nothing",
+   "red": "Tests: 1 failed, 36 passed, 0 skipped | Error: expect(received).rejects.toThrow(expected) Expected substring: \"Not found\" Received message: \"Not available until the institution supplies the required evidence.\" ",
+   "green": "Tests: 0 failed, 1 passed, 36 skipped",
+   "code": "backend/src/tvet/competency/tvet-producer-submission.helper.ts"
+  },
+  {
+   "criterion": "ISO.4",
+   "text": "Predicate removed: tvet-producer-submission.helper.ts:39 s.organization_id=${ctx.organizationId}::uuid",
+   "clause": "FR-017 BP-BLUEPRINT-0612-001 (features/feature-91-tvet-competency.md); INV-TENANCY-013 (docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md)",
+   "test": "backend/src/tvet/competency/tvet-producer-scope.pglite.spec.ts :: J160/J162 producer SQL against a real database, two tenants and two schools a request or row of another school BP-BLUEPRINT-0612-001 FR-017: cannot read, decide, replay or list a home request and writes nothing",
+   "red": "Tests: 1 failed, 36 passed, 0 skipped | Error: expect(received).rejects.toThrow(expected) Expected substring: \"Not found\" Received message: \"Not available until the institution supplies the required evidence.\" ",
+   "green": "Tests: 0 failed, 1 passed, 36 skipped",
+   "code": "backend/src/tvet/competency/tvet-producer-submission.helper.ts"
+  },
+  {
+   "criterion": "ISO.5",
+   "text": "Predicate removed: tvet-producer-submission.helper.ts:67 tenant_id=${ctx.tenantId}::uuid",
+   "clause": "FR-017 BP-BLUEPRINT-0612-001 (features/feature-91-tvet-competency.md); INV-TENANCY-013 (docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md)",
+   "test": "backend/src/tvet/competency/tvet-producer-scope.pglite.spec.ts :: J160/J162 producer SQL against a real database, two tenants and two schools a request or row of another tenant BP-BLUEPRINT-0612-001 FR-017: cannot read, decide, replay or list a home request and writes nothing",
+   "red": "Tests: 1 failed, 36 passed, 0 skipped | Error: expect(received).rejects.toThrow(expected) Expected substring: \"duplicate key\" Received message: \"Conflict Exception\" 96 | } 97 | export function producerConflict(",
+   "green": "Tests: 0 failed, 1 passed, 36 skipped",
+   "code": "backend/src/tvet/competency/tvet-producer-submission.helper.ts"
+  },
+  {
+   "criterion": "ISO.6",
+   "text": "Predicate removed: tvet-producer-submission.helper.ts:67 organization_id=${ctx.organizationId}::uuid",
+   "clause": "FR-017 BP-BLUEPRINT-0612-001 (features/feature-91-tvet-competency.md); INV-TENANCY-013 (docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md)",
+   "test": "backend/src/tvet/competency/tvet-producer-scope.pglite.spec.ts :: J160/J162 producer SQL against a real database, two tenants and two schools a request or row of another school BP-BLUEPRINT-0612-001 FR-017: cannot read, decide, replay or list a home request and writes nothing",
+   "red": "Tests: 1 failed, 36 passed, 0 skipped | Error: expect(received).rejects.toThrow(expected) Expected substring: \"duplicate key\" Received message: \"Conflict Exception\" 96 | } 97 | export function producerConflict(",
+   "green": "Tests: 0 failed, 1 passed, 36 skipped",
+   "code": "backend/src/tvet/competency/tvet-producer-submission.helper.ts"
+  },
+  {
+   "criterion": "ISO.7",
+   "text": "Predicate removed: tvet-producer-submission.helper.ts:113 tenant_id=${ctx.tenantId}::uuid",
+   "clause": "FR-017 BP-BLUEPRINT-0612-001 (features/feature-91-tvet-competency.md); INV-TENANCY-013 (docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md)",
+   "test": "backend/src/tvet/competency/tvet-producer-scope.pglite.spec.ts :: J160/J162 producer SQL against a real database, two tenants and two schools a request or row of another tenant BP-BLUEPRINT-0612-001 FR-017: a foreign review row neither annotates nor blocks the home request",
+   "red": "Tests: 1 failed, 36 passed, 0 skipped | Error: expect(received).resolves.toMatchObject() Received promise rejected instead of resolved Rejected to value: [ConflictException: Conflict Exception] at expect (/User",
+   "green": "Tests: 0 failed, 1 passed, 36 skipped",
+   "code": "backend/src/tvet/competency/tvet-producer-submission.helper.ts"
+  },
+  {
+   "criterion": "ISO.8",
+   "text": "Predicate removed: tvet-producer-submission.helper.ts:113 organization_id=${ctx.organizationId}::uuid",
+   "clause": "FR-017 BP-BLUEPRINT-0612-001 (features/feature-91-tvet-competency.md); INV-TENANCY-013 (docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md)",
+   "test": "backend/src/tvet/competency/tvet-producer-scope.pglite.spec.ts :: J160/J162 producer SQL against a real database, two tenants and two schools a request or row of another school BP-BLUEPRINT-0612-001 FR-017: a foreign review row neither annotates nor blocks the home request",
+   "red": "Tests: 1 failed, 36 passed, 0 skipped | Error: expect(received).resolves.toMatchObject() Received promise rejected instead of resolved Rejected to value: [ConflictException: Conflict Exception] at expect (/User",
+   "green": "Tests: 0 failed, 1 passed, 36 skipped",
+   "code": "backend/src/tvet/competency/tvet-producer-submission.helper.ts"
+  },
+  {
+   "criterion": "ISO.9",
+   "text": "Predicate removed: tvet-producer-submission.helper.ts:175 r.tenant_id=s.tenant_id",
+   "clause": "FR-017 BP-BLUEPRINT-0612-001 (features/feature-91-tvet-competency.md); INV-TENANCY-004 (docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md)",
+   "test": "backend/src/tvet/competency/tvet-producer-scope.pglite.spec.ts :: J160/J162 producer SQL against a real database, two tenants and two schools a request or row of another tenant BP-BLUEPRINT-0612-001 FR-017: a foreign review row neither annotates nor blocks the home request",
+   "red": "Tests: 1 failed, 36 passed, 0 skipped | Error: expect(received).resolves.toMatchObject(expected) - Expected - 1 + Received + 1 Object { \"data\": Array [ Object { - \"decision\": null, + \"decision\": \"reject\", \"id\":",
+   "green": "Tests: 0 failed, 1 passed, 36 skipped",
+   "code": "backend/src/tvet/competency/tvet-producer-submission.helper.ts"
+  },
+  {
+   "criterion": "ISO.10",
+   "text": "Predicate removed: tvet-producer-submission.helper.ts:176 r.organization_id=s.organization_id",
+   "clause": "FR-017 BP-BLUEPRINT-0612-001 (features/feature-91-tvet-competency.md); INV-TENANCY-004 (docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md)",
+   "test": "backend/src/tvet/competency/tvet-producer-scope.pglite.spec.ts :: J160/J162 producer SQL against a real database, two tenants and two schools a request or row of another school BP-BLUEPRINT-0612-001 FR-017: a foreign review row neither annotates nor blocks the home request",
+   "red": "Tests: 1 failed, 36 passed, 0 skipped | Error: expect(received).resolves.toMatchObject(expected) - Expected - 1 + Received + 1 Object { \"data\": Array [ Object { - \"decision\": null, + \"decision\": \"reject\", \"id\":",
+   "green": "Tests: 0 failed, 1 passed, 36 skipped",
+   "code": "backend/src/tvet/competency/tvet-producer-submission.helper.ts"
+  },
+  {
+   "criterion": "ISO.11",
+   "text": "Predicate removed: tvet-producer-submission.helper.ts:177 s.tenant_id=${ctx.tenantId}::uuid",
+   "clause": "FR-017 BP-BLUEPRINT-0612-001 (features/feature-91-tvet-competency.md); INV-TENANCY-013 (docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md)",
+   "test": "backend/src/tvet/competency/tvet-producer-scope.pglite.spec.ts :: J160/J162 producer SQL against a real database, two tenants and two schools a request or row of another tenant BP-BLUEPRINT-0612-001 FR-017: cannot read, decide, replay or list a home request and writes nothing",
+   "red": "Tests: 1 failed, 36 passed, 0 skipped | Error: expect(received).resolves.toMatchObject(expected) - Expected - 1 + Received + 89 Object { - \"data\": Array [], + \"data\": Array [ + Object { + \"author_id\": \"20000000",
+   "green": "Tests: 0 failed, 1 passed, 36 skipped",
+   "code": "backend/src/tvet/competency/tvet-producer-submission.helper.ts"
+  },
+  {
+   "criterion": "ISO.12",
+   "text": "Predicate removed: tvet-producer-submission.helper.ts:177 s.organization_id=${ctx.organizationId}::uuid",
+   "clause": "FR-017 BP-BLUEPRINT-0612-001 (features/feature-91-tvet-competency.md); INV-TENANCY-013 (docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md)",
+   "test": "backend/src/tvet/competency/tvet-producer-scope.pglite.spec.ts :: J160/J162 producer SQL against a real database, two tenants and two schools a request or row of another school BP-BLUEPRINT-0612-001 FR-017: cannot read, decide, replay or list a home request and writes nothing",
+   "red": "Tests: 1 failed, 36 passed, 0 skipped | Error: expect(received).resolves.toMatchObject(expected) - Expected - 1 + Received + 89 Object { - \"data\": Array [], + \"data\": Array [ + Object { + \"author_id\": \"20000000",
+   "green": "Tests: 0 failed, 1 passed, 36 skipped",
+   "code": "backend/src/tvet/competency/tvet-producer-submission.helper.ts"
+  },
+  {
+   "criterion": "ISO.13",
+   "text": "Predicate removed: tvet-rule-publication.helper.ts:105 tenant_id = ${ctx.tenantId}::uuid",
+   "clause": "FR-018 BP-BLUEPRINT-0612-001 (features/feature-91-tvet-competency.md); INV-TENANCY-013 (docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md)",
+   "test": "backend/src/tvet/competency/tvet-producer-scope.pglite.spec.ts :: J160/J162 producer SQL against a real database, two tenants and two schools a request or row of another tenant BP-BLUEPRINT-0612-001 FR-018: finds no receipt, source or history and publishes nothing",
+   "red": "Tests: 1 failed, 36 passed, 0 skipped | Error: expect(received).rejects.toMatchObject(expected) - Expected - 1 + Received + 1 Object { \"response\": Object { - \"code\": \"COMPETENCY.RULE.SOURCE_REQUIRED\", + \"code\":",
+   "green": "Tests: 0 failed, 1 passed, 36 skipped",
+   "code": "backend/src/tvet/competency/tvet-rule-publication.helper.ts"
+  },
+  {
+   "criterion": "ISO.14",
+   "text": "Predicate removed: tvet-rule-publication.helper.ts:105 organization_id = ${ctx.organizationId}::uuid",
+   "clause": "FR-018 BP-BLUEPRINT-0612-001 (features/feature-91-tvet-competency.md); INV-TENANCY-013 (docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md)",
+   "test": "backend/src/tvet/competency/tvet-producer-scope.pglite.spec.ts :: J160/J162 producer SQL against a real database, two tenants and two schools a request or row of another school BP-BLUEPRINT-0612-001 FR-018: finds no receipt, source or history and publishes nothing",
+   "red": "Tests: 1 failed, 36 passed, 0 skipped | Error: expect(received).rejects.toMatchObject(expected) - Expected - 1 + Received + 1 Object { \"response\": Object { - \"code\": \"COMPETENCY.RULE.SOURCE_REQUIRED\", + \"code\":",
+   "green": "Tests: 0 failed, 1 passed, 36 skipped",
+   "code": "backend/src/tvet/competency/tvet-rule-publication.helper.ts"
+  },
+  {
+   "criterion": "ISO.15",
+   "text": "Predicate removed: tvet-rule-publication.helper.ts:122 p.tenant_id = c.tenant_id",
+   "clause": "FR-018 BP-BLUEPRINT-0612-001 (features/feature-91-tvet-competency.md); INV-TENANCY-004 (docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md)",
+   "test": "backend/src/tvet/competency/tvet-producer-scope.pglite.spec.ts :: J160/J162 producer SQL against a real database, two tenants and two schools a request or row of another tenant BP-BLUEPRINT-0612-001 FR-018: a home source joined to a foreign programs row is refused",
+   "red": "Tests: 1 failed, 36 passed, 0 skipped | Error: expect(received).rejects.toMatchObject() Received promise resolved instead of rejected Resolved to value: {\"definition\": {\"accommodations\": [{\"componentKey\": \"theo",
+   "green": "Tests: 0 failed, 1 passed, 36 skipped",
+   "code": "backend/src/tvet/competency/tvet-rule-publication.helper.ts"
+  },
+  {
+   "criterion": "ISO.16",
+   "text": "Predicate removed: tvet-rule-publication.helper.ts:123 p.organization_id = c.organization_id",
+   "clause": "FR-018 BP-BLUEPRINT-0612-001 (features/feature-91-tvet-competency.md); INV-TENANCY-004 (docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md)",
+   "test": "backend/src/tvet/competency/tvet-producer-scope.pglite.spec.ts :: J160/J162 producer SQL against a real database, two tenants and two schools a request or row of another school BP-BLUEPRINT-0612-001 FR-018: a home source joined to a foreign programs row is refused",
+   "red": "Tests: 1 failed, 36 passed, 0 skipped | Error: expect(received).rejects.toMatchObject() Received promise resolved instead of rejected Resolved to value: {\"definition\": {\"accommodations\": [{\"componentKey\": \"theo",
+   "green": "Tests: 0 failed, 1 passed, 36 skipped",
+   "code": "backend/src/tvet/competency/tvet-rule-publication.helper.ts"
+  },
+  {
+   "criterion": "ISO.17",
+   "text": "Predicate removed: tvet-rule-publication.helper.ts:125 r.tenant_id = c.tenant_id",
+   "clause": "FR-018 BP-BLUEPRINT-0612-001 (features/feature-91-tvet-competency.md); INV-TENANCY-004 (docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md)",
+   "test": "backend/src/tvet/competency/tvet-producer-scope.pglite.spec.ts :: J160/J162 producer SQL against a real database, two tenants and two schools a request or row of another tenant BP-BLUEPRINT-0612-001 FR-018: a home source joined to a foreign regulator_authority_versions row is refused",
+   "red": "Tests: 1 failed, 36 passed, 0 skipped | Error: expect(received).rejects.toMatchObject() Received promise resolved instead of rejected Resolved to value: {\"definition\": {\"accommodations\": [{\"componentKey\": \"theo",
+   "green": "Tests: 0 failed, 1 passed, 36 skipped",
+   "code": "backend/src/tvet/competency/tvet-rule-publication.helper.ts"
+  },
+  {
+   "criterion": "ISO.18",
+   "text": "Predicate removed: tvet-rule-publication.helper.ts:125 r.organization_id = c.organization_id",
+   "clause": "FR-018 BP-BLUEPRINT-0612-001 (features/feature-91-tvet-competency.md); INV-TENANCY-004 (docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md)",
+   "test": "backend/src/tvet/competency/tvet-producer-scope.pglite.spec.ts :: J160/J162 producer SQL against a real database, two tenants and two schools a request or row of another school BP-BLUEPRINT-0612-001 FR-018: a home source joined to a foreign regulator_authority_versions row is refused",
+   "red": "Tests: 1 failed, 36 passed, 0 skipped | Error: expect(received).rejects.toMatchObject() Received promise resolved instead of rejected Resolved to value: {\"definition\": {\"accommodations\": [{\"componentKey\": \"theo",
+   "green": "Tests: 0 failed, 1 passed, 36 skipped",
+   "code": "backend/src/tvet/competency/tvet-rule-publication.helper.ts"
+  },
+  {
+   "criterion": "ISO.19",
+   "text": "Predicate removed: tvet-rule-publication.helper.ts:127 v.tenant_id = c.tenant_id",
+   "clause": "FR-018 BP-BLUEPRINT-0612-001 (features/feature-91-tvet-competency.md); INV-TENANCY-004 (docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md)",
+   "test": "backend/src/tvet/competency/tvet-producer-scope.pglite.spec.ts :: J160/J162 producer SQL against a real database, two tenants and two schools a request or row of another tenant BP-BLUEPRINT-0612-001 FR-018: a home source joined to a foreign accreditor_vocabulary_versions row is refused",
+   "red": "Tests: 1 failed, 36 passed, 0 skipped | Error: expect(received).rejects.toMatchObject() Received promise resolved instead of rejected Resolved to value: {\"definition\": {\"accommodations\": [{\"componentKey\": \"theo",
+   "green": "Tests: 0 failed, 1 passed, 36 skipped",
+   "code": "backend/src/tvet/competency/tvet-rule-publication.helper.ts"
+  },
+  {
+   "criterion": "ISO.20",
+   "text": "Predicate removed: tvet-rule-publication.helper.ts:127 v.organization_id = c.organization_id",
+   "clause": "FR-018 BP-BLUEPRINT-0612-001 (features/feature-91-tvet-competency.md); INV-TENANCY-004 (docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md)",
+   "test": "backend/src/tvet/competency/tvet-producer-scope.pglite.spec.ts :: J160/J162 producer SQL against a real database, two tenants and two schools a request or row of another school BP-BLUEPRINT-0612-001 FR-018: a home source joined to a foreign accreditor_vocabulary_versions row is refused",
+   "red": "Tests: 1 failed, 36 passed, 0 skipped | Error: expect(received).rejects.toMatchObject() Received promise resolved instead of rejected Resolved to value: {\"definition\": {\"accommodations\": [{\"componentKey\": \"theo",
+   "green": "Tests: 0 failed, 1 passed, 36 skipped",
+   "code": "backend/src/tvet/competency/tvet-rule-publication.helper.ts"
+  },
+  {
+   "criterion": "ISO.21",
+   "text": "Predicate removed: tvet-rule-publication.helper.ts:128 c.tenant_id = ${ctx.tenantId}::uuid",
+   "clause": "FR-018 BP-BLUEPRINT-0612-001 (features/feature-91-tvet-competency.md); INV-TENANCY-013 (docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md)",
+   "test": "backend/src/tvet/competency/tvet-producer-scope.pglite.spec.ts :: J160/J162 producer SQL against a real database, two tenants and two schools a request or row of another tenant BP-BLUEPRINT-0612-001 FR-018: finds no receipt, source or history and publishes nothing",
+   "red": "Tests: 1 failed, 36 passed, 0 skipped | Error: expect(received).rejects.toMatchObject(expected) - Expected - 5 + Received + 1 - Object { - \"response\": Object { - \"code\": \"COMPETENCY.RULE.SOURCE_REQUIRED\", - }, ",
+   "green": "Tests: 0 failed, 1 passed, 36 skipped",
+   "code": "backend/src/tvet/competency/tvet-rule-publication.helper.ts"
+  },
+  {
+   "criterion": "ISO.22",
+   "text": "Predicate removed: tvet-rule-publication.helper.ts:128 c.organization_id = ${ctx.organizationId}::uuid",
+   "clause": "FR-018 BP-BLUEPRINT-0612-001 (features/feature-91-tvet-competency.md); INV-TENANCY-013 (docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md)",
+   "test": "backend/src/tvet/competency/tvet-producer-scope.pglite.spec.ts :: J160/J162 producer SQL against a real database, two tenants and two schools a request or row of another school BP-BLUEPRINT-0612-001 FR-018: finds no receipt, source or history and publishes nothing",
+   "red": "Tests: 1 failed, 36 passed, 0 skipped | Error: expect(received).rejects.toMatchObject(expected) - Expected - 5 + Received + 1 - Object { - \"response\": Object { - \"code\": \"COMPETENCY.RULE.SOURCE_REQUIRED\", - }, ",
+   "green": "Tests: 0 failed, 1 passed, 36 skipped",
+   "code": "backend/src/tvet/competency/tvet-rule-publication.helper.ts"
+  },
+  {
+   "criterion": "ISO.23",
+   "text": "Predicate removed: tvet-rule-publication.helper.ts:137 tenant_id = ${ctx.tenantId}::uuid",
+   "clause": "FR-018 BP-BLUEPRINT-0612-001 (features/feature-91-tvet-competency.md); INV-TENANCY-013 (docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md)",
+   "test": "backend/src/tvet/competency/tvet-producer-scope.pglite.spec.ts :: J160/J162 producer SQL against a real database, two tenants and two schools a request or row of another tenant BP-BLUEPRINT-0612-001 FR-018: a foreign rule stream does not set the home version or history",
+   "red": "Tests: 1 failed, 36 passed, 0 skipped | Error: expect(received).resolves.toMatchObject() Received promise rejected instead of resolved Rejected to value: [ConflictException: Conflict Exception] at expect (/User",
+   "green": "Tests: 0 failed, 1 passed, 36 skipped",
+   "code": "backend/src/tvet/competency/tvet-rule-publication.helper.ts"
+  },
+  {
+   "criterion": "ISO.24",
+   "text": "Predicate removed: tvet-rule-publication.helper.ts:137 organization_id = ${ctx.organizationId}::uuid",
+   "clause": "FR-018 BP-BLUEPRINT-0612-001 (features/feature-91-tvet-competency.md); INV-TENANCY-013 (docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md)",
+   "test": "backend/src/tvet/competency/tvet-producer-scope.pglite.spec.ts :: J160/J162 producer SQL against a real database, two tenants and two schools a request or row of another school BP-BLUEPRINT-0612-001 FR-018: a foreign rule stream does not set the home version or history",
+   "red": "Tests: 1 failed, 36 passed, 0 skipped | Error: expect(received).resolves.toMatchObject() Received promise rejected instead of resolved Rejected to value: [ConflictException: Conflict Exception] at expect (/User",
+   "green": "Tests: 0 failed, 1 passed, 36 skipped",
+   "code": "backend/src/tvet/competency/tvet-rule-publication.helper.ts"
+  },
+  {
+   "criterion": "ISO.25",
+   "text": "Predicate removed: tvet-rule-publication-history.helper.ts:75 tenant_id = ${ctx.tenantId}::uuid",
+   "clause": "FR-018 BP-BLUEPRINT-0612-001 (features/feature-91-tvet-competency.md); INV-TENANCY-013 (docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md)",
+   "test": "backend/src/tvet/competency/tvet-producer-scope.pglite.spec.ts :: J160/J162 producer SQL against a real database, two tenants and two schools a request or row of another tenant BP-BLUEPRINT-0612-001 FR-018: finds no receipt, source or history and publishes nothing",
+   "red": "Tests: 2 failed, 35 passed, 0 skipped | Error: expect(received).resolves.toEqual(expected) // deep equality - Expected - 1 + Received + 83 Object { - \"data\": Array [], + \"data\": Array [ + Object { + \"accreditor",
+   "green": "Tests: 0 failed, 1 passed, 36 skipped",
+   "code": "backend/src/tvet/competency/tvet-rule-publication-history.helper.ts"
+  },
+  {
+   "criterion": "ISO.26",
+   "text": "Predicate removed: tvet-rule-publication-history.helper.ts:75 organization_id = ${ctx.organizationId}::uuid",
+   "clause": "FR-018 BP-BLUEPRINT-0612-001 (features/feature-91-tvet-competency.md); INV-TENANCY-013 (docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md)",
+   "test": "backend/src/tvet/competency/tvet-producer-scope.pglite.spec.ts :: J160/J162 producer SQL against a real database, two tenants and two schools a request or row of another school BP-BLUEPRINT-0612-001 FR-018: finds no receipt, source or history and publishes nothing",
+   "red": "Tests: 2 failed, 35 passed, 0 skipped | Error: expect(received).resolves.toEqual(expected) // deep equality - Expected - 1 + Received + 83 Object { - \"data\": Array [], + \"data\": Array [ + Object { + \"accreditor",
+   "green": "Tests: 0 failed, 1 passed, 36 skipped",
+   "code": "backend/src/tvet/competency/tvet-rule-publication-history.helper.ts"
+  },
+  {
+   "criterion": "ISO.27",
+   "text": "Predicate removed: tvet-outcome-invalidation.helper.ts:58 s.tenant_id=o.tenant_id",
+   "clause": "FR-020 BP-BLUEPRINT-0610-001 (features/feature-91-tvet-competency.md); INV-TENANCY-004 (docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md)",
+   "test": "backend/src/tvet/competency/tvet-producer-scope.pglite.spec.ts :: J160/J162 producer SQL against a real database, two tenants and two schools a request or row of another tenant BP-BLUEPRINT-0610-001 FR-020: a home outcome joined to a foreign staff row is refused",
+   "red": "Tests: 1 failed, 36 passed, 0 skipped | Error: expect(received).rejects.toMatchObject() Received promise resolved instead of rejected Resolved to value: {\"id\": \"20000000-0000-4000-8000-000000000014\", \"outcome_i",
+   "green": "Tests: 0 failed, 1 passed, 36 skipped",
+   "code": "backend/src/tvet/competency/tvet-outcome-invalidation.helper.ts"
+  },
+  {
+   "criterion": "ISO.28",
+   "text": "Predicate removed: tvet-outcome-invalidation.helper.ts:58 s.organization_id=o.organization_id",
+   "clause": "FR-020 BP-BLUEPRINT-0610-001 (features/feature-91-tvet-competency.md); INV-TENANCY-004 (docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md)",
+   "test": "backend/src/tvet/competency/tvet-producer-scope.pglite.spec.ts :: J160/J162 producer SQL against a real database, two tenants and two schools a request or row of another school BP-BLUEPRINT-0610-001 FR-020: a home outcome joined to a foreign staff row is refused",
+   "red": "Tests: 1 failed, 36 passed, 0 skipped | Error: expect(received).rejects.toMatchObject() Received promise resolved instead of rejected Resolved to value: {\"id\": \"20000000-0000-4000-8000-000000000014\", \"outcome_i",
+   "green": "Tests: 0 failed, 1 passed, 36 skipped",
+   "code": "backend/src/tvet/competency/tvet-outcome-invalidation.helper.ts"
+  },
+  {
+   "criterion": "ISO.29",
+   "text": "Predicate removed: tvet-outcome-invalidation.helper.ts:59 l.tenant_id=o.tenant_id",
+   "clause": "FR-020 BP-BLUEPRINT-0610-001 (features/feature-91-tvet-competency.md); INV-TENANCY-004 (docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md)",
+   "test": "backend/src/tvet/competency/tvet-producer-scope.pglite.spec.ts :: J160/J162 producer SQL against a real database, two tenants and two schools a request or row of another tenant BP-BLUEPRINT-0610-001 FR-020: a home outcome joined to a foreign students row is refused",
+   "red": "Tests: 1 failed, 36 passed, 0 skipped | Error: expect(received).rejects.toMatchObject() Received promise resolved instead of rejected Resolved to value: {\"id\": \"20000000-0000-4000-8000-000000000014\", \"outcome_i",
+   "green": "Tests: 0 failed, 1 passed, 36 skipped",
+   "code": "backend/src/tvet/competency/tvet-outcome-invalidation.helper.ts"
+  },
+  {
+   "criterion": "ISO.30",
+   "text": "Predicate removed: tvet-outcome-invalidation.helper.ts:59 l.organization_id=o.organization_id",
+   "clause": "FR-020 BP-BLUEPRINT-0610-001 (features/feature-91-tvet-competency.md); INV-TENANCY-004 (docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md)",
+   "test": "backend/src/tvet/competency/tvet-producer-scope.pglite.spec.ts :: J160/J162 producer SQL against a real database, two tenants and two schools a request or row of another school BP-BLUEPRINT-0610-001 FR-020: a home outcome joined to a foreign students row is refused",
+   "red": "Tests: 1 failed, 36 passed, 0 skipped | Error: expect(received).rejects.toMatchObject() Received promise resolved instead of rejected Resolved to value: {\"id\": \"20000000-0000-4000-8000-000000000014\", \"outcome_i",
+   "green": "Tests: 0 failed, 1 passed, 36 skipped",
+   "code": "backend/src/tvet/competency/tvet-outcome-invalidation.helper.ts"
+  },
+  {
+   "criterion": "ISO.31",
+   "text": "Predicate removed: tvet-outcome-invalidation.helper.ts:60 o.tenant_id=${ctx.tenantId}::uuid",
+   "clause": "FR-020 BP-BLUEPRINT-0610-001 (features/feature-91-tvet-competency.md); INV-TENANCY-013 (docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md)",
+   "test": "backend/src/tvet/competency/tvet-producer-scope.pglite.spec.ts :: J160/J162 producer SQL against a real database, two tenants and two schools a request or row of another tenant BP-BLUEPRINT-0610-001 FR-020: reads no home outcome and invalidates nothing",
+   "red": "Tests: 1 failed, 36 passed, 0 skipped | Error: expect(received).rejects.toMatchObject() Received promise resolved instead of rejected Resolved to value: {\"id\": \"20000000-0000-4000-8000-000000000014\", \"outcome_i",
+   "green": "Tests: 0 failed, 1 passed, 36 skipped",
+   "code": "backend/src/tvet/competency/tvet-outcome-invalidation.helper.ts"
+  },
+  {
+   "criterion": "ISO.32",
+   "text": "Predicate removed: tvet-outcome-invalidation.helper.ts:60 o.organization_id=${ctx.organizationId}::uuid",
+   "clause": "FR-020 BP-BLUEPRINT-0610-001 (features/feature-91-tvet-competency.md); INV-TENANCY-013 (docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md)",
+   "test": "backend/src/tvet/competency/tvet-producer-scope.pglite.spec.ts :: J160/J162 producer SQL against a real database, two tenants and two schools a request or row of another school BP-BLUEPRINT-0610-001 FR-020: reads no home outcome and invalidates nothing",
+   "red": "Tests: 1 failed, 36 passed, 0 skipped | Error: expect(received).rejects.toMatchObject() Received promise resolved instead of rejected Resolved to value: {\"id\": \"20000000-0000-4000-8000-000000000014\", \"outcome_i",
+   "green": "Tests: 0 failed, 1 passed, 36 skipped",
+   "code": "backend/src/tvet/competency/tvet-outcome-invalidation.helper.ts"
+  },
+  {
+   "criterion": "ISO.33",
+   "text": "Predicate removed: tvet-outcome-invalidation.helper.ts:73 a.tenant_id=i.tenant_id",
+   "clause": "FR-020 BP-BLUEPRINT-0610-001 (features/feature-91-tvet-competency.md); INV-TENANCY-004 (docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md)",
+   "test": "backend/src/tvet/competency/tvet-producer-scope.pglite.spec.ts :: J160/J162 producer SQL against a real database, two tenants and two schools a request or row of another tenant BP-BLUEPRINT-0610-001 FR-020: a foreign invalidation or audit row is never the home receipt",
+   "red": "Tests: 1 failed, 36 passed, 0 skipped | Error: expect(received).resolves.toEqual() Received promise rejected instead of resolved Rejected to value: [ConflictException: Conflict Exception] at expect (/Users/milt",
+   "green": "Tests: 0 failed, 1 passed, 36 skipped",
+   "code": "backend/src/tvet/competency/tvet-outcome-invalidation.helper.ts"
+  },
+  {
+   "criterion": "ISO.34",
+   "text": "Predicate removed: tvet-outcome-invalidation.helper.ts:73 a.school_id=i.organization_id",
+   "clause": "FR-020 BP-BLUEPRINT-0610-001 (features/feature-91-tvet-competency.md); INV-TENANCY-004 (docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md)",
+   "test": "backend/src/tvet/competency/tvet-producer-scope.pglite.spec.ts :: J160/J162 producer SQL against a real database, two tenants and two schools a request or row of another school BP-BLUEPRINT-0610-001 FR-020: a foreign invalidation or audit row is never the home receipt",
+   "red": "Tests: 1 failed, 36 passed, 0 skipped | Error: expect(received).resolves.toEqual() Received promise rejected instead of resolved Rejected to value: [ConflictException: Conflict Exception] at expect (/Users/milt",
+   "green": "Tests: 0 failed, 1 passed, 36 skipped",
+   "code": "backend/src/tvet/competency/tvet-outcome-invalidation.helper.ts"
+  },
+  {
+   "criterion": "ISO.35",
+   "text": "Predicate removed: tvet-outcome-invalidation.helper.ts:75 i.tenant_id=${ctx.tenantId}::uuid",
+   "clause": "FR-020 BP-BLUEPRINT-0610-001 (features/feature-91-tvet-competency.md); INV-TENANCY-013 (docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md)",
+   "test": "backend/src/tvet/competency/tvet-producer-scope.pglite.spec.ts :: J160/J162 producer SQL against a real database, two tenants and two schools a request or row of another tenant BP-BLUEPRINT-0610-001 FR-020: a foreign invalidation or audit row is never the home receipt",
+   "red": "Tests: 1 failed, 36 passed, 0 skipped | ConflictException: Conflict Exception at producerConflict (/Users/milton/Projects/BrightPath-runtime/work/w-bld-module-build-alumni-tvet-1222/backend/src/tvet/competency/",
+   "green": "Tests: 0 failed, 1 passed, 36 skipped",
+   "code": "backend/src/tvet/competency/tvet-outcome-invalidation.helper.ts"
+  },
+  {
+   "criterion": "ISO.36",
+   "text": "Predicate removed: tvet-outcome-invalidation.helper.ts:75 i.organization_id=${ctx.organizationId}::uuid",
+   "clause": "FR-020 BP-BLUEPRINT-0610-001 (features/feature-91-tvet-competency.md); INV-TENANCY-013 (docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md)",
+   "test": "backend/src/tvet/competency/tvet-producer-scope.pglite.spec.ts :: J160/J162 producer SQL against a real database, two tenants and two schools a request or row of another school BP-BLUEPRINT-0610-001 FR-020: a foreign invalidation or audit row is never the home receipt",
+   "red": "Tests: 1 failed, 36 passed, 0 skipped | ConflictException: Conflict Exception at producerConflict (/Users/milton/Projects/BrightPath-runtime/work/w-bld-module-build-alumni-tvet-1222/backend/src/tvet/competency/",
+   "green": "Tests: 0 failed, 1 passed, 36 skipped",
+   "code": "backend/src/tvet/competency/tvet-outcome-invalidation.helper.ts"
+  },
+  {
+   "criterion": "ISO.37",
+   "text": "Predicate removed: tvet-invalidation-review.helper.ts:44 a.tenant_id=i.tenant_id",
+   "clause": "FR-021 BP-BLUEPRINT-0610-001 (features/feature-91-tvet-competency.md); INV-TENANCY-004 (docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md)",
+   "test": "backend/src/tvet/competency/tvet-producer-scope.pglite.spec.ts :: J160/J162 producer SQL against a real database, two tenants and two schools a request or row of another tenant BP-BLUEPRINT-0610-001 FR-021: a foreign receipt neither marks, appears in nor blocks the home review",
+   "red": "Tests: 1 failed, 36 passed, 0 skipped | Error: expect(received).resolves.toMatchObject(expected) - Expected - 1 + Received + 1 Object { - \"review_state\": \"REQUIRED\", + \"review_state\": \"RECORDED\", \"reviews\": Arr",
+   "green": "Tests: 0 failed, 1 passed, 36 skipped",
+   "code": "backend/src/tvet/competency/tvet-invalidation-review.helper.ts"
+  },
+  {
+   "criterion": "ISO.38",
+   "text": "Predicate removed: tvet-invalidation-review.helper.ts:45 a.school_id=i.organization_id",
+   "clause": "FR-021 BP-BLUEPRINT-0610-001 (features/feature-91-tvet-competency.md); INV-TENANCY-004 (docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md)",
+   "test": "backend/src/tvet/competency/tvet-producer-scope.pglite.spec.ts :: J160/J162 producer SQL against a real database, two tenants and two schools a request or row of another school BP-BLUEPRINT-0610-001 FR-021: a foreign receipt neither marks, appears in nor blocks the home review",
+   "red": "Tests: 1 failed, 36 passed, 0 skipped | Error: expect(received).resolves.toMatchObject(expected) - Expected - 1 + Received + 1 Object { - \"review_state\": \"REQUIRED\", + \"review_state\": \"RECORDED\", \"reviews\": Arr",
+   "green": "Tests: 0 failed, 1 passed, 36 skipped",
+   "code": "backend/src/tvet/competency/tvet-invalidation-review.helper.ts"
+  },
+  {
+   "criterion": "ISO.39",
+   "text": "Predicate removed: tvet-invalidation-review.helper.ts:49 o.tenant_id=i.tenant_id",
+   "clause": "FR-021 BP-BLUEPRINT-0610-001 (features/feature-91-tvet-competency.md); INV-TENANCY-004 (docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md)",
+   "test": "backend/src/tvet/competency/tvet-producer-scope.pglite.spec.ts :: J160/J162 producer SQL against a real database, two tenants and two schools a request or row of another tenant BP-BLUEPRINT-0610-001 FR-021: a home invalidation whose whole outcome chain is foreign is not found",
+   "red": "Tests: 1 failed, 1 passed, 35 skipped | Error: expect(received).rejects.toThrow() Received promise resolved instead of rejected Resolved to value: {\"invalidation\": {\"author_id\": \"20000000-0000-4000-8000-0000000",
+   "green": "Tests: 0 failed, 1 passed, 36 skipped",
+   "code": "backend/src/tvet/competency/tvet-invalidation-review.helper.ts"
+  },
+  {
+   "criterion": "ISO.40",
+   "text": "Predicate removed: tvet-invalidation-review.helper.ts:49 o.organization_id=i.organization_id",
+   "clause": "FR-021 BP-BLUEPRINT-0610-001 (features/feature-91-tvet-competency.md); INV-TENANCY-004 (docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md)",
+   "test": "backend/src/tvet/competency/tvet-producer-scope.pglite.spec.ts :: J160/J162 producer SQL against a real database, two tenants and two schools a request or row of another school BP-BLUEPRINT-0610-001 FR-021: a home invalidation whose whole outcome chain is foreign is not found",
+   "red": "Tests: 1 failed, 1 passed, 35 skipped | Error: expect(received).rejects.toThrow() Received promise resolved instead of rejected Resolved to value: {\"invalidation\": {\"author_id\": \"20000000-0000-4000-8000-0000000",
+   "green": "Tests: 0 failed, 1 passed, 36 skipped",
+   "code": "backend/src/tvet/competency/tvet-invalidation-review.helper.ts"
+  },
+  {
+   "criterion": "ISO.41",
+   "text": "Predicate removed: tvet-invalidation-review.helper.ts:50 s.tenant_id=o.tenant_id",
+   "clause": "FR-021 BP-BLUEPRINT-0610-001 (features/feature-91-tvet-competency.md); INV-TENANCY-004 (docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md)",
+   "test": "backend/src/tvet/competency/tvet-producer-scope.pglite.spec.ts :: J160/J162 producer SQL against a real database, two tenants and two schools a request or row of another tenant BP-BLUEPRINT-0610-001 FR-021: a home invalidation joined to a foreign staff row is not found",
+   "red": "Tests: 1 failed, 36 passed, 0 skipped | Error: expect(received).rejects.toThrow() Received promise resolved instead of rejected Resolved to value: {\"invalidation\": {\"author_id\": \"20000000-0000-4000-8000-0000000",
+   "green": "Tests: 0 failed, 1 passed, 36 skipped",
+   "code": "backend/src/tvet/competency/tvet-invalidation-review.helper.ts"
+  },
+  {
+   "criterion": "ISO.42",
+   "text": "Predicate removed: tvet-invalidation-review.helper.ts:50 s.organization_id=o.organization_id",
+   "clause": "FR-021 BP-BLUEPRINT-0610-001 (features/feature-91-tvet-competency.md); INV-TENANCY-004 (docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md)",
+   "test": "backend/src/tvet/competency/tvet-producer-scope.pglite.spec.ts :: J160/J162 producer SQL against a real database, two tenants and two schools a request or row of another school BP-BLUEPRINT-0610-001 FR-021: a home invalidation joined to a foreign staff row is not found",
+   "red": "Tests: 1 failed, 36 passed, 0 skipped | Error: expect(received).rejects.toThrow() Received promise resolved instead of rejected Resolved to value: {\"invalidation\": {\"author_id\": \"20000000-0000-4000-8000-0000000",
+   "green": "Tests: 0 failed, 1 passed, 36 skipped",
+   "code": "backend/src/tvet/competency/tvet-invalidation-review.helper.ts"
+  },
+  {
+   "criterion": "ISO.43",
+   "text": "Predicate removed: tvet-invalidation-review.helper.ts:51 l.tenant_id=o.tenant_id",
+   "clause": "FR-021 BP-BLUEPRINT-0610-001 (features/feature-91-tvet-competency.md); INV-TENANCY-004 (docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md)",
+   "test": "backend/src/tvet/competency/tvet-producer-scope.pglite.spec.ts :: J160/J162 producer SQL against a real database, two tenants and two schools a request or row of another tenant BP-BLUEPRINT-0610-001 FR-021: a home invalidation joined to a foreign students row is not found",
+   "red": "Tests: 1 failed, 36 passed, 0 skipped | Error: expect(received).rejects.toThrow() Received promise resolved instead of rejected Resolved to value: {\"invalidation\": {\"author_id\": \"20000000-0000-4000-8000-0000000",
+   "green": "Tests: 0 failed, 1 passed, 36 skipped",
+   "code": "backend/src/tvet/competency/tvet-invalidation-review.helper.ts"
+  },
+  {
+   "criterion": "ISO.44",
+   "text": "Predicate removed: tvet-invalidation-review.helper.ts:51 l.organization_id=o.organization_id",
+   "clause": "FR-021 BP-BLUEPRINT-0610-001 (features/feature-91-tvet-competency.md); INV-TENANCY-004 (docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md)",
+   "test": "backend/src/tvet/competency/tvet-producer-scope.pglite.spec.ts :: J160/J162 producer SQL against a real database, two tenants and two schools a request or row of another school BP-BLUEPRINT-0610-001 FR-021: a home invalidation joined to a foreign students row is not found",
+   "red": "Tests: 1 failed, 36 passed, 0 skipped | Error: expect(received).rejects.toThrow() Received promise resolved instead of rejected Resolved to value: {\"invalidation\": {\"author_id\": \"20000000-0000-4000-8000-0000000",
+   "green": "Tests: 0 failed, 1 passed, 36 skipped",
+   "code": "backend/src/tvet/competency/tvet-invalidation-review.helper.ts"
+  },
+  {
+   "criterion": "ISO.45",
+   "text": "Predicate removed: tvet-invalidation-review.helper.ts:52 i.tenant_id=${ctx.tenantId}::uuid",
+   "clause": "FR-021 BP-BLUEPRINT-0610-001 (features/feature-91-tvet-competency.md); INV-TENANCY-013 (docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md)",
+   "test": "backend/src/tvet/competency/tvet-producer-scope.pglite.spec.ts :: J160/J162 producer SQL against a real database, two tenants and two schools a request or row of another tenant BP-BLUEPRINT-0610-001 FR-021: reads and records nothing about a home invalidation",
+   "red": "Tests: 1 failed, 36 passed, 0 skipped | Error: expect(received).rejects.toThrow() Received promise resolved instead of rejected Resolved to value: {\"invalidation\": {\"author_id\": \"20000000-0000-4000-8000-0000000",
+   "green": "Tests: 0 failed, 1 passed, 36 skipped",
+   "code": "backend/src/tvet/competency/tvet-invalidation-review.helper.ts"
+  },
+  {
+   "criterion": "ISO.46",
+   "text": "Predicate removed: tvet-invalidation-review.helper.ts:52 i.organization_id=${ctx.organizationId}::uuid",
+   "clause": "FR-021 BP-BLUEPRINT-0610-001 (features/feature-91-tvet-competency.md); INV-TENANCY-013 (docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md)",
+   "test": "backend/src/tvet/competency/tvet-producer-scope.pglite.spec.ts :: J160/J162 producer SQL against a real database, two tenants and two schools a request or row of another school BP-BLUEPRINT-0610-001 FR-021: reads and records nothing about a home invalidation",
+   "red": "Tests: 1 failed, 36 passed, 0 skipped | Error: expect(received).rejects.toThrow() Received promise resolved instead of rejected Resolved to value: {\"invalidation\": {\"author_id\": \"20000000-0000-4000-8000-0000000",
+   "green": "Tests: 0 failed, 1 passed, 36 skipped",
+   "code": "backend/src/tvet/competency/tvet-invalidation-review.helper.ts"
+  },
+  {
+   "criterion": "ISO.47",
+   "text": "Predicate removed: tvet-invalidation-review.helper.ts:79 tenant_id=${ctx.tenantId}::uuid",
+   "clause": "FR-021 BP-BLUEPRINT-0610-001 (features/feature-91-tvet-competency.md); INV-TENANCY-013 (docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md)",
+   "test": "backend/src/tvet/competency/tvet-producer-scope.pglite.spec.ts :: J160/J162 producer SQL against a real database, two tenants and two schools a request or row of another tenant BP-BLUEPRINT-0610-001 FR-021: a foreign receipt neither marks, appears in nor blocks the home review",
+   "red": "Tests: 1 failed, 36 passed, 0 skipped | Error: expect(received).resolves.toMatchObject(expected) - Expected - 1 + Received + 12 Object { \"review_state\": \"REQUIRED\", - \"reviews\": Array [], + \"reviews\": Array [ +",
+   "green": "Tests: 0 failed, 1 passed, 36 skipped",
+   "code": "backend/src/tvet/competency/tvet-invalidation-review.helper.ts"
+  },
+  {
+   "criterion": "ISO.48",
+   "text": "Predicate removed: tvet-invalidation-review.helper.ts:79 school_id=${ctx.organizationId}::uuid",
+   "clause": "FR-021 BP-BLUEPRINT-0610-001 (features/feature-91-tvet-competency.md); INV-TENANCY-013 (docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md)",
+   "test": "backend/src/tvet/competency/tvet-producer-scope.pglite.spec.ts :: J160/J162 producer SQL against a real database, two tenants and two schools a request or row of another school BP-BLUEPRINT-0610-001 FR-021: a foreign receipt neither marks, appears in nor blocks the home review",
+   "red": "Tests: 1 failed, 36 passed, 0 skipped | Error: expect(received).resolves.toMatchObject(expected) - Expected - 1 + Received + 12 Object { \"review_state\": \"REQUIRED\", - \"reviews\": Array [], + \"reviews\": Array [ +",
+   "green": "Tests: 0 failed, 1 passed, 36 skipped",
+   "code": "backend/src/tvet/competency/tvet-invalidation-review.helper.ts"
+  },
+  {
+   "criterion": "ISO.49",
+   "text": "Predicate removed: tvet-invalidation-review.helper.ts:123 tenant_id=${ctx.tenantId}::uuid",
+   "clause": "FR-021 BP-BLUEPRINT-0610-001 (features/feature-91-tvet-competency.md); INV-TENANCY-013 (docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md)",
+   "test": "backend/src/tvet/competency/tvet-producer-scope.pglite.spec.ts :: J160/J162 producer SQL against a real database, two tenants and two schools a request or row of another tenant BP-BLUEPRINT-0610-001 FR-021: a foreign receipt neither marks, appears in nor blocks the home review",
+   "red": "Tests: 1 failed, 36 passed, 0 skipped | Error: expect(received).resolves.toMatchObject() Received promise rejected instead of resolved Rejected to value: [ConflictException: Conflict Exception] at expect (/User",
+   "green": "Tests: 0 failed, 1 passed, 36 skipped",
+   "code": "backend/src/tvet/competency/tvet-invalidation-review.helper.ts"
+  },
+  {
+   "criterion": "ISO.50",
+   "text": "Predicate removed: tvet-invalidation-review.helper.ts:123 school_id=${ctx.organizationId}::uuid",
+   "clause": "FR-021 BP-BLUEPRINT-0610-001 (features/feature-91-tvet-competency.md); INV-TENANCY-013 (docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md)",
+   "test": "backend/src/tvet/competency/tvet-producer-scope.pglite.spec.ts :: J160/J162 producer SQL against a real database, two tenants and two schools a request or row of another school BP-BLUEPRINT-0610-001 FR-021: a foreign receipt neither marks, appears in nor blocks the home review",
+   "red": "Tests: 1 failed, 36 passed, 0 skipped | Error: expect(received).resolves.toMatchObject() Received promise rejected instead of resolved Rejected to value: [ConflictException: Conflict Exception] at expect (/User",
+   "green": "Tests: 0 failed, 1 passed, 36 skipped",
+   "code": "backend/src/tvet/competency/tvet-invalidation-review.helper.ts"
+  }
+ ],
+ "mutation_method": "Each mutant edits one product or migration file, runs, then the file is rewritten from git show HEAD and git diff is checked clean. Suite-load failures count as INVALID, never as killed. Green is the same test on the restored file. Jest red and green lines are composed from the counts and first failure of: node_modules/.bin/jest <spec> --json --outputFile=<file> [-t <name>]; the database lines from node docs/evidence/module-build-alumni-tvet-persistence-20261222.mjs.",
+ "tests_added": [
+  "backend/src/tvet/competency/tvet-producer-scope.pglite.spec.ts (37 passed) with its spec-helper and PGlite runner: two tenants, two schools, real SQL",
+  "tvet-governed-producers.service.spec.ts: out-of-scope school for the five methods that lacked it (10 passed)",
+  "tvet-rule-publication.spec.ts: refusal codes and stale base (26 passed)",
+  "tvet-rule-publication-window.spec.ts: FR-019 row test (16 passed)",
+  "docs/evidence/module-build-alumni-tvet-persistence-20261222.mjs: trigger, RLS and privilege assertions (736 migrations, failures=0)"
+ ],
+ "defects_found": {
+  "product": [],
+  "tests_fixed": [
+   "stale-base refusal was masked by the programme-bound refusal",
+   "the no-default-rule case used a bare throw assertion that passed without the parser",
+   "the request/review join predicates and the outcome join of the review reader had no test",
+   "the submissions TRUNCATE guard was masked by the reviews guard under CASCADE"
+  ],
+  "equivalent_mutant": "Removing anon/authenticated from the REVOKE line of 20261222211000 changes nothing: earlier migrations revoke default privileges (20260822132000). Criterion 17.31 is proven by adding a client grant instead."
+ },
+ "checks": {
+  "tsc": "npx tsc --noEmit --incremental false: exit 0 after the helper type fix (first run failed TS2322 in the new spec-helper)",
+  "eslint": "changed .ts test files: no findings. The new .mjs runner is outside lint:ci (src/**/*.ts) and, like the existing pglite runners, is not in the typed project when linted by name",
+  "tenancy": "selftest exit 0; 114 current / 114 recorded identities",
+  "security_inventories": "current",
+  "mount_scope": "PASS: 7081 backend jest specs read only inside backend/",
+  "coverage": "not run: this round changed no product line"
+ },
+ "no_release_refusal_built": "grep of backend/src for TvetGovernedProducersService and TVET_PRODUCER_APPROVERS outside specs and the service file: no match, so no controller or module mounts it",
+ "jobs_built": [
+  {
+   "id": "J160",
+   "tests": "spec_map 17.*, 18.*, 19.*"
+  },
+  {
+   "id": "J162",
+   "tests": "spec_map 17.*, 20.*, 21.*"
+  }
+ ],
+ "rows_not_built": [],
+ "owner_or_institution_only": [
+  "Accreditor, vocabulary and attempt/cost/safety policy values (feature 91 OPEN question 1)",
+  "Independent assessor for small institutions (OPEN question 2)",
+  "Who may request a publication or an invalidation (criteria 18.3 and 20.4 record what was built)",
+  "Retention period for requests and reviews (LB-08 matrix)",
+  "Release activation and catalogue admission"
+ ],
+ "catalogue_entries_needed": [],
+ "module_registration_needed": [
+  "TvetGovernedProducersService and its TVET_PRODUCER_APPROVERS binding (unchanged from round 4)"
+ ],
+ "ports": [
+  "NamedProducerApprovers.isNamedApprover(schoolOrInstitutionId, family, personId); default refuses"
+ ],
+ "migrations": [],
+ "follow_ups": [
+  "Criteria 17.22 to 17.32 rest on docs/evidence/module-build-alumni-tvet-persistence-20261222.mjs, which no gate runs. It should become a test under supabase/migrations/tests/ (outside this lane)",
+  "No script reads feature 91 for its new rows (grep of scripts/ for features/anchors, FR rows and features/feature-* found none)",
+  "Invalidation review receipts are ordered by random audit id, not by time",
+  "FR-017 to FR-021 rows are proven by several tests each, through the internal service boundary only (no HTTP operation). Row-counter credit should be reviewed with that in mind",
+  "review() loads the request before the approver check, so a non-approver of the same school can tell an existing request id (403) from a missing one (404). Not changed",
+  "The two 211ac956e7/a613071d4c/3dbdc9f3cf commits share one message; history is not rewritten"
+ ]
+}

@@ -3,10 +3,13 @@ import { Prisma } from '@prisma/client';
 import {
   evaluateSmsBudget,
   SMS_BUDGET_NOT_CONFIGURED,
+  SMS_RESERVING_STATES,
+  segmentsAcceptedInPeriod,
   segmentsUsedInPeriod,
   type SmsBudgetClient,
   type SmsBudgetPolicy,
 } from '../sms/sms-budget.helper';
+import { OUTBOX_DISPATCHING } from './comm-outbox-rules.helper';
 
 type ReserveClient = SmsBudgetClient &
   Pick<Prisma.TransactionClient, '$queryRaw'>;
@@ -55,25 +58,63 @@ export async function assertReservationFits(
   if (refusal) throw new ForbiddenException(refusal);
 }
 
+/** Segments held by every other unsettled row of the tenant, whenever it was queued. */
+async function segmentsHeldByOtherRows(
+  prisma: SmsBudgetClient,
+  tenantId: string,
+  rowId: string,
+  states: string[],
+): Promise<number> {
+  const held = await prisma.comm_outbox.aggregate({
+    where: {
+      tenant_id: tenantId,
+      channel: 'sms',
+      state: { in: states },
+      id: { not: rowId },
+    },
+    _sum: { reserved_segments: true },
+  });
+  return held._sum.reserved_segments ?? 0;
+}
+
+/** 'undecided': only a send still in flight stands in the way; recheck later. */
+export type RowBudgetVerdict = 'admitted' | 'refused' | 'undecided';
+
 /**
- * FR-023 effect-time budget gate. The covering version must admit the message. A
- * version other than the one the row was reserved under (versions are append-only,
- * so only a newer version can change the allowance or the period) must also fit this
- * row with everything else accepted and reserved in its period. Under the reserving
- * version the locked reservation already proved the fit, and a recount would read a
- * concurrent in-flight row twice: its acceptance commits before it leaves
- * 'dispatching'.
+ * FR-023 effect-time budget gate. The covering version must admit the message. Under
+ * the reserving version the locked reservation already proved the fit, and a recount
+ * would read a concurrent in-flight row twice. A newer version (versions are
+ * append-only, so only one can change the allowance or the period) must also fit
+ * this row with the period's acceptances and every other unsettled row. A
+ * dispatching row may already be in those acceptances, so it can hold this row back
+ * but never suppress it: the refusal is taken again from reads that cannot count one
+ * send twice, acceptances first and then the rows not yet (or no longer) in flight.
  */
-export async function budgetAdmitsRow(
+export async function budgetVerdictForRow(
   prisma: SmsBudgetClient,
   tenantId: string,
   policy: SmsBudgetPolicy,
   row: { id: string; budget_version?: number },
   body: string,
-): Promise<boolean> {
+): Promise<RowBudgetVerdict> {
   if (policy.version === row.budget_version) {
-    return !evaluateSmsBudget(policy, body, 0, 0);
+    return evaluateSmsBudget(policy, body, 0, 0) ? 'refused' : 'admitted';
   }
-  const used = await segmentsUsedInPeriod(prisma, tenantId, policy, row.id);
-  return !evaluateSmsBudget(policy, body, 1, used);
+  const fits = (used: number) => !evaluateSmsBudget(policy, body, 1, used);
+  const held = await segmentsHeldByOtherRows(
+    prisma,
+    tenantId,
+    row.id,
+    SMS_RESERVING_STATES,
+  );
+  const accepted = await segmentsAcceptedInPeriod(prisma, tenantId, policy);
+  if (fits(held + accepted)) return 'admitted';
+  const settled = await segmentsAcceptedInPeriod(prisma, tenantId, policy);
+  const notInFlight = await segmentsHeldByOtherRows(
+    prisma,
+    tenantId,
+    row.id,
+    SMS_RESERVING_STATES.filter((state) => state !== OUTBOX_DISPATCHING),
+  );
+  return fits(settled + notInFlight) ? 'undecided' : 'refused';
 }

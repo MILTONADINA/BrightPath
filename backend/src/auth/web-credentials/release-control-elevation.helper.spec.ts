@@ -7,16 +7,16 @@ import {
   RELEASE_CONTROL_ELEVATION_WINDOW_MS,
 } from './session-elevation.policy';
 import {
-  livePlatformRoleGrantRead,
+  platformOperatorAuthorityRead,
   liveReleaseOwnerGrantRead,
 } from '../role-grants/role-grant.resolver';
 
 jest.mock('../role-grants/role-grant.resolver', () => ({
-  livePlatformRoleGrantRead: jest.fn(),
+  platformOperatorAuthorityRead: jest.fn(),
   liveReleaseOwnerGrantRead: jest.fn(),
 }));
 
-const operatorRead = jest.mocked(livePlatformRoleGrantRead);
+const operatorRead = jest.mocked(platformOperatorAuthorityRead);
 const ownerRead = jest.mocked(liveReleaseOwnerGrantRead);
 
 const NOW = new Date('2026-12-09T12:00:00.000Z');

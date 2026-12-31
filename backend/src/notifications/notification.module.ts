@@ -23,10 +23,8 @@ import { DependentProcessingGate } from '../privacy-rights/dependent-processing-
 import { CommunicationProviderAdmissionService } from '../communication/communication-provider-admission.service';
 import { NotificationPushAdmission } from './notification-push-admission.helper';
 import { ProviderDecisionsService } from '../integrations/provider-decisions.service';
-import {
-  COMM_CAPABILITY_GRANTS,
-  DenyAllCommCapabilityGrants,
-} from '../communication/outbox/comm-capability-grants';
+import { COMM_CAPABILITY_GRANTS } from '../communication/outbox/comm-capability-grants';
+import { StoredCommCapabilityGrants } from '../communication/outbox/comm-stored-grants';
 
 @Module({
   // ConsentsModule exports ConsentQueuedRecheckService for the Feature 83
@@ -49,8 +47,8 @@ import {
     NotificationsSystemService,
     NotificationTestEntitlementGuard,
     // SEC-F2 / FR-024: POST /notifications and /notifications/bulk ask the
-    // communication capability source; none is decided (OWNER-GRANT-001).
-    { provide: COMM_CAPABILITY_GRANTS, useClass: DenyAllCommCapabilityGrants },
+    // communication capability source (feature 30 FR-073: named school grants).
+    { provide: COMM_CAPABILITY_GRANTS, useClass: StoredCommCapabilityGrants },
   ],
   controllers: [
     // NotificationBroadcastController owns the literal DELETE/POST

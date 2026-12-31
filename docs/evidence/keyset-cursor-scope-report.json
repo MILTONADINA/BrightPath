@@ -1,0 +1,214 @@
+{
+  "verdict": "PARTIAL",
+  "summary": "The createdAt cursor helper's callers now resolve a caller cursor in scope. Routes that hand a caller cursor id to Prisma without that helper are still open, including the boarding reconciliation list (boarding/boarding-reconciliation-items.helper.ts:217), in the area the finding names, and the clinical lists (health records). API-PAGE-AC-002 therefore does not yet hold on every list.",
+  "base": "dev db162397a75c9f4f3fbd049c687ce484b5f3fef7 (current dev head at build time; not the older head the rules file names)",
+  "branch": "fix/keyset-cursor-scope-20261223",
+  "spec_map": [
+    {
+      "criterion": "AC1 spec row, general shape, written first",
+      "clause": "API-PAGE-AC-002",
+      "test": "n/a (spec text)",
+      "red": "n/a",
+      "green": "n/a",
+      "code": "docs/architecture/specs/API_DESIGN_SPEC.md (API-PAGE-AC-002, below API-PAGE-AC-001)"
+    },
+    {
+      "criterion": "AC2 helper: another tenant's row id answers as an id naming no row",
+      "clause": "API-PAGE-AC-002",
+      "test": "backend/src/common/keyset-cursor-scope.helper.spec.ts",
+      "red": "Tests: 6 failed, 4 passed, 10 total (e.g. 'answers another tenant row id exactly as an id that names no row')",
+      "green": "Tests: 13 passed, 13 total (10 at the fix; 3 passthrough cases added after)",
+      "code": "backend/src/common/keyset-cursor-scope.helper.ts:40 and :87; backend/src/common/keyset-pagination.helper.ts:19 and :98"
+    },
+    {
+      "criterion": "AC3 route 1, another tenant and sibling school",
+      "clause": "API-PAGE-AC-002",
+      "test": "backend/src/boarding/boarding-cursor-scope.route.spec.ts (GET /boarding/dormitories)",
+      "red": "Tests: 2 failed, 1 passed, 3 total",
+      "green": "Tests: 3 passed, 3 total",
+      "code": "backend/src/boarding/boarding-operational-list.helper.ts:198"
+    },
+    {
+      "criterion": "AC4 route 2, another tenant and sibling school",
+      "clause": "API-PAGE-AC-002",
+      "test": "backend/src/it-support/devices/ict-devices-cursor-scope.route.spec.ts (GET /it-support/devices; release and sign-in guards stubbed)",
+      "red": "Tests: 2 failed, 1 passed, 3 total",
+      "green": "Tests: 3 passed, 3 total",
+      "code": "backend/src/it-support/devices/ict-devices-reads.helper.ts:28 (unchanged; inherits the check)"
+    },
+    {
+      "criterion": "AC5 the injected PrismaService applies the check",
+      "clause": "API-PAGE-AC-002",
+      "test": "backend/src/prisma/prisma-cursor-scope.wiring.spec.ts",
+      "red": "Tests: 1 failed, 1 total (the soft-deleted assessment case was added after the code and was never seen red)",
+      "green": "Tests: 2 passed, 2 total",
+      "code": "backend/src/prisma/prisma.service.ts:56"
+    },
+    {
+      "criterion": "AC6 page stability: a deleted or re-stated cursor row skips and repeats nothing",
+      "clause": "API-PAGE-AC-002",
+      "test": "keyset-cursor-scope.helper.spec.ts 'still positions the next page when the cursor row is ...'",
+      "red": "none: a non-regression guard, green before the code (Prisma positions by id today)",
+      "green": "Tests: 13 passed, 13 total (10 at the fix; 3 passthrough cases added after)",
+      "code": "backend/src/common/keyset-cursor-scope.helper.ts:28 and :52"
+    }
+  ],
+  "caller_tests": {
+    "keyset-pagination.helper.spec.ts": "13 passed",
+    "release-catalogue-list-paging.census.spec.ts": "17 passed",
+    "other_touched_callers": "prisma.service, assessment-soft-delete.proxy, boarding organization-scope / placement-list (+controller, +take) / welfare-event (helper, response shape) / occupancy and exeat-mess response shape / FR-011 / rooms.service / boarding.service / matron-authorization / graph-boarding-acceptance, recognition audience, fee policy controller and draft: each run alone, all passed"
+  },
+  "type_check": "tsc --noEmit --incremental false: exit=0",
+  "check_lines": [
+    "PASS: 8329 backend files, 1714 findMany calls, zero unbounded",
+    "PASS: 8282 source files scanned with four per-tree floors"
+  ],
+  "design_choices": [
+    "createdAtCursorArgs has no where and no delegate, so the helper marks caller cursors (decodeCreatedAtCursor, callerCursor) and PrismaService wraps its client: before findMany with a marked cursor it looks the row up under the query's own where. No signature change at about 150 call sites; Postgres still resolves the exact timestamptz(6) boundary.",
+    "A miss returns no rows, which is what an id naming no row already returns: same status, total and meta.",
+    "Server-built loop cursors are not marked and not looked up, so batch loops that change their own filter columns keep their current behaviour.",
+    "A second lookup drops top-level and AND predicates on deleted_at, is_active and status, so a soft-deleted or re-stated cursor row still positions its list. Tenant, school and resource predicates are never dropped.",
+    "Cost: one extra indexed lookup per page that carries a caller cursor, two on a miss."
+  ],
+  "changed_callers": [
+    {
+      "files": [
+        "boarding/boarding-operational-list.helper.ts (5 lists)",
+        "boarding/boarding-occupancy-list.helper.ts",
+        "boarding/boarding-welfare-event.helper.ts",
+        "boarding/boarding-placement-list.helper.ts"
+      ],
+      "why": "They rebuilt { id: cursor.id } from the helper's cursor object, which dropped the mark and left the routes open."
+    },
+    {
+      "files": [
+        "analytics/recognition-audience-prisma.store.ts"
+      ],
+      "why": "The audience cursor is bound by an unkeyed SHA-256 of values a caller knows, so its award id can be forged; now passed through callerCursor."
+    },
+    {
+      "files": [
+        "finance/fee-policy-list.helper.ts"
+      ],
+      "why": "It put the paged findMany in $transaction([...]), which only takes Prisma promises; a page after the first would have failed. Now Promise.all like the other lists (count and page are no longer one transaction)."
+    }
+  ],
+  "bypassing_callers": {
+    "note": "Paths are under backend/src, listed at the line of the Prisma cursor. Not patched: the owner order forbids same-shape sweeps. Each needs callerCursor(id) through createdAtCursorArgs. Found by search; a route or predicate not stated here was not re-reviewed.",
+    "open_route_supplied_id_no_scoped_lookup_seen": [
+      "clinic-visits/clinical.helper.ts:501 (health records; unsigned cursor; fix first)",
+      "identity/learner-relationship-read.helper.ts:107",
+      "enrollments/learner-batch/learner-batch-options-helper.ts:56",
+      "auth/role-context-scope.helper.ts:65",
+      "privacy-rights/processing-restriction.service.ts:171",
+      "privacy-rights/rights-case-intake.service.ts:163",
+      "tvet/tvet-placement-case-read.helper.ts:43",
+      "alumni/alumni-job-moderation-queue.helper.ts:92",
+      "alumni/alumni-job-moderation-queue.helper.ts:211",
+      "finance/provider-operations-read.service.ts:79",
+      "release-control/release-control-receipts.helper.ts:14",
+      "misc/misc-email-whitelist.service.ts:102 (inside $transaction([...]); move to Promise.all when patched)",
+      "cohort-profiles/release-control-read.helper.ts:51",
+      "cohort-profiles/release-control-read.helper.ts:75",
+      "billing/bank-transfer-review-projection.helper.ts:105",
+      "students/students-record-page.helper.ts:14",
+      "tenancy-lifecycle/commercial-offer.service.ts:148",
+      "recruitment/recruitment-appeals.service.ts:103",
+      "recruitment/recruitment-application-inbox.service.ts:113",
+      "recruitment/recruitment-checks.service.ts:172",
+      "recruitment/recruitment-offer-reads.service.ts:70",
+      "recruitment/recruitment-requisition-reads.service.ts:73",
+      "university/university-appointments.service.ts:173",
+      "onboarding/onboarding-list-page.helper.ts:19",
+      "counseling/counseling-case-notes.service.ts:161",
+      "counseling/counseling-disclosure-received.helper.ts:69",
+      "counseling/counseling-referrals.service.ts:165",
+      "counseling/counseling-safeguarding-list.helper.ts:49",
+      "hod/hod-pending-grades.helper.ts:68",
+      "security/security-session-page.helper.ts:47",
+      "assignments/journey/lms-assignment-lateness-facts.helper.ts:51",
+      "attendance/attendance-session-read.helper.ts:56",
+      "attendance/tertiary-attendance-decisions.helper.ts:225 (eligibility, engagement and notices lists)",
+      "tertiary/tertiary-db.helper.ts:155 (admission and graduation lists)",
+      "record-boundaries/finance/finance-writeoff-write.helper.ts:308 (route origin not traced)",
+      "entitlements/plan-templates.service.ts:33",
+      "boarding/boarding-reconciliation-items.helper.ts:217 (own cursor codec)"
+    ],
+    "raw_sql_cursor_row_lookup": [
+      "platform/platform-support-ticket-page.helper.ts:46 (by id only)",
+      "platform/platform-security-audit-pagination.helper.ts:65 (by id only)",
+      "finance/finance-household-scope.helper.ts:74 (tenant only, no school)",
+      "communication/moderation/comm-moderation-case-list.helper.ts:69 (tenant only, no school)",
+      "boarding/boarding-warden-allocations.service.ts:49 (tenant and school: scoped)"
+    ],
+    "has_own_scoped_lookup_or_signed_cursor": [
+      "admissions/admissions-application-list.helper.ts:41",
+      "admissions/admissions-application-query-helper.ts:342",
+      "admissions/admissions-lead-query.service.ts:64",
+      "counseling/counseling-session-list.helper.ts:31",
+      "financial/financial-ledger-read.helper.ts:119",
+      "financial/financial-ledger-read.helper.ts:240",
+      "finance/fee-reminder-rules-page.helper.ts:52",
+      "finance/finance-payment-gateways.service.ts:108",
+      "finance/invoice-list-page.helper.ts:92",
+      "finance/payment-plans-detailed-page.helper.ts:108",
+      "finance/payments-export-query.service.ts:102",
+      "finance/payments-list-page.helper.ts:88",
+      "finance/reconciliation-credit.service.ts:120",
+      "finance/refunds-query.service.ts:85",
+      "finance/term-financial-report.helper.ts:165",
+      "security/security-lockouts.service.ts:90",
+      "audit/audit-search-page.helper.ts:69"
+    ],
+    "other_direct_sites": {
+      "note": "The remaining direct cursor sites appear, from their variable names and loop shape, to page server-side loops over ids the server read; they were not each traced to their callers.",
+      "origin_not_traced": [
+        "exams/exams-missing-roster.util.ts:38",
+        "staff/payroll/payroll-complete-read.helper.ts:20",
+        "auth/principal-exit-fence.helper.ts:90",
+        "assets/journeys/asj-advisories-scope.helper.ts:21",
+        "assets/journeys/asj-alerts.service.ts:81"
+      ]
+    }
+  },
+  "changed_assertions": [],
+  "commits": [
+    "4f880dad docs(spec)",
+    "83b7cfc6 test(pagination)",
+    "dbda314d fix(pagination)",
+    "b2eb3c2e fix(boarding)",
+    "439a3fa9 fix(analytics)",
+    "92ea7872 fix(finance)",
+    "dc8d7138 docs(evidence)",
+    "75c8d6f1 test(pagination)"
+  ],
+  "owner_questions": [
+    {
+      "question": "May a soft-deleted or re-stated row in the caller's own tenant and school still position that caller's page?",
+      "default_taken": "PROVISIONAL yes, for deleted_at, is_active and status only. Where status is a visibility rule, a caller who already holds a hidden row's id can learn that it exists. Strict form: delete the second lookup in keyset-cursor-scope.helper.ts; such a page then comes back empty."
+    },
+    {
+      "question": "Patch the open bypassing_callers in one follow-up piece?",
+      "default_taken": "Not patched in this piece."
+    }
+  ],
+  "owner_must_add": [
+    "Join step: a PLATFORM_INVARIANTS_SPEC clause for API-PAGE-AC-002 (invariant specs are not edited by builders).",
+    "Join step, if wanted: a ratchet refusing a new direct Prisma cursor from route input."
+  ],
+  "not_done": [
+    "Every entry under bypassing_callers that is not marked scoped.",
+    "The wrapper has run only on doubles, never on a real PrismaClient delegate.",
+    "A cursor row that leaves a filter other than deleted_at, is_active or status between two pages (a relation filter, a date window, read_at) now gives an empty next page; before, the list continued from it.",
+    "The mark is held by object identity: a caller that rebuilds the cursor object is not checked.",
+    "Not proven against PostgreSQL: the doubles model Prisma's cursor positioning. No browser, Docker or whole-suite run.",
+    "CLAUDE.md calls fix/* a retired branch prefix; the brief names this branch, so it was used."
+  ],
+  "code_head": "75c8d6f10d218bf4d1c80c9d1922366aa0637864",
+  "six_points": {
+    "item": "a caller page cursor is resolved in scope",
+    "1_real_route_test": "holds: GET /boarding/dormitories and GET /it-support/devices",
+    "2_stored_holder_in_real_wiring": "not shown: both route specs override the guards and use a Prisma double. No binding or capability changed.",
+    "3_to_6": "not applicable: no screen, capability id, way in or new record in this piece"
+  }
+}

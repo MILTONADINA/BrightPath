@@ -19,6 +19,7 @@ import {
   reconciliationOpen,
   WireAttemptState,
 } from './alumni-wire-prerequisite.helper';
+import { wirePrerequisiteInForce } from './governed-evidence/wire-prerequisite-steps';
 import type { AlumniOutcomesInitiateWireDto } from './dto/alumni-outcomes-wire.dto';
 
 const ATTEMPT = {
@@ -68,24 +69,23 @@ export class AlumniWiresService {
     const digest = requestDigest(request);
     const prior = await this.findAttempt(ctx, intent_id);
     if (assertFaithfulReplay(prior, digest) && prior) return this.answer(prior);
-    const prerequisite = COUNTRY_SAFE.test(request.country_code)
-      ? await this.prisma.alumni_wire_prerequisites.findFirst({
-          where: {
-            ...leafWhere(ctx),
-            country_code: request.country_code,
-            currency: request.currency,
-          },
-          orderBy: { verified_at: 'desc' },
-        })
-      : null;
-    const reasons = evaluateWirePrerequisites(request, prerequisite);
     recordAlumniOutcomesSignal('alumni_wire_attempt_total', 'initiate');
-    for (const reason of reasons) {
-      recordAlumniOutcomesSignal('alumni_wire_denied_total', reason);
-    }
     let row: AttemptRow;
     try {
       row = await this.prisma.$transaction(async (tx) => {
+        // FR-018: the version in force as of this attempt's own transaction.
+        const prerequisite = COUNTRY_SAFE.test(request.country_code)
+          ? await wirePrerequisiteInForce(
+              tx,
+              ctx,
+              request.country_code,
+              request.currency,
+            )
+          : null;
+        const reasons = evaluateWirePrerequisites(request, prerequisite);
+        for (const reason of reasons) {
+          recordAlumniOutcomesSignal('alumni_wire_denied_total', reason);
+        }
         const created = await tx.alumni_wire_attempts.create({
           data: {
             ...leafWhere(ctx),

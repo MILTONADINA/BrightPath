@@ -454,6 +454,18 @@ describe('BPB-ALUMNI-OUTCOMES-INTERNATIONAL journey', () => {
       account_ref: 'ACC-1',
       amount_minor: '250000',
     };
+    // What a transaction would hand the service (the FR-018 prerequisite read).
+    const tx = {
+      alumni_evidence_publications: {
+        findFirst: jest.fn().mockResolvedValue({ submission_id: 's-1' }),
+      },
+      alumni_wire_prerequisites: {
+        findFirst: jest.fn().mockResolvedValue(null),
+      },
+      alumni_wire_attempts: {
+        create: jest.fn().mockRejectedValue(new Error('second attempt')),
+      },
+    };
     const prisma = {
       alumni_wire_attempts: {
         findFirst: jest.fn().mockResolvedValue({
@@ -467,8 +479,7 @@ describe('BPB-ALUMNI-OUTCOMES-INTERNATIONAL journey', () => {
           amount_minor: { toString: () => '250000' },
         }),
       },
-      alumni_wire_prerequisites: { findFirst: jest.fn() },
-      $transaction: jest.fn(),
+      $transaction: jest.fn((work: (client: typeof tx) => unknown) => work(tx)),
     };
     const service = new F49WiresService(prisma as never);
     // The retry after a lost response returns the original operation for reconciliation.
@@ -495,7 +506,7 @@ describe('BPB-ALUMNI-OUTCOMES-INTERNATIONAL journey', () => {
     }
     // No second charge: no new attempt, no prerequisite re-evaluation.
     expect(prisma.$transaction).not.toHaveBeenCalled();
-    expect(prisma.alumni_wire_prerequisites.findFirst).not.toHaveBeenCalled();
+    expect(tx.alumni_wire_prerequisites.findFirst).not.toHaveBeenCalled();
     // A different amount under the same intent is refused, never re-applied.
     await expect(
       service.initiate(F49_CTX, {

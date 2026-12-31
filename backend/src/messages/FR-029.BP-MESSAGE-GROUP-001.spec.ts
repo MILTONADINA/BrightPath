@@ -88,7 +88,10 @@ function build(opts: {
       ),
     },
     conversations: {
-      findFirst: jest.fn().mockResolvedValue({ created_by: 'creator' }),
+      findFirst: jest
+        .fn()
+        // FR-029 rule 1: the acting manager is the creator, not a role label.
+        .mockResolvedValue({ created_by: 'teacher-a', type: 'group' }),
     },
     profiles: {
       findMany: jest.fn(
@@ -104,6 +107,7 @@ function build(opts: {
             : [],
       ),
       findUnique: jest.fn().mockResolvedValue({ full_name: 'Teacher A' }),
+      findFirst: jest.fn().mockResolvedValue({ organization_id: 'school-a' }),
     },
     user_roles: {
       findMany: jest.fn(async ({ where }: { where: { user_id: unknown } }) =>
@@ -112,7 +116,10 @@ function build(opts: {
               role,
               organization_id: 'school-a',
             }))
-          : members.map((m) => ({ user_id: m.user_id, role: 'parent' })),
+          : (where.user_id as { in: string[] }).in.map((user_id) => ({
+              user_id,
+              role: 'parent',
+            })),
       ),
     },
     communication_role_permissions: {
@@ -127,6 +134,8 @@ function build(opts: {
         // restriction and blocks, from the same state.
         fn({
           ...tx,
+          conversations: { ...tx.conversations, updateMany: jest.fn() },
+          audit_logs: { createMany: jest.fn() },
           $queryRaw: jest.fn().mockResolvedValue([]),
           $executeRaw: jest.fn().mockResolvedValue(1),
           realtime_events: {
@@ -231,7 +240,9 @@ describe('BP-MESSAGE-GROUP-001 FR-029 NOT_PROVEN (fixer reported unproven) a gro
     await expect(
       w.send.sendMessage(dto, 'parent-2', 't1'),
     ).rejects.toMatchObject({ code: ErrorCode.OPERATION_NOT_PERMITTED });
-    expect(w.prisma.$transaction).not.toHaveBeenCalled();
+    // The one transaction is the removal with its record; nothing is sent.
+    expect(w.prisma.$transaction).toHaveBeenCalledTimes(1);
+    expect(w.tx.conversation_messages.create).not.toHaveBeenCalled();
   });
 
   it('BP-MESSAGE-GROUP-001 FR-029 NOT_PROVEN (fixer reported unproven): a member removed after acceptance and a blocked member receive no delivery while the rest of the group does', async () => {
@@ -310,6 +321,11 @@ describe('BP-MESSAGE-GROUP-001 FR-029 NOT_PROVEN (fixer reported unproven) a gro
       members: [row('parent-1', 'admin')],
       senderRoles: ['parent'],
       relationshipRows: [],
+    });
+    // The caller manages the group, so the relationship rule is what refuses.
+    w.prisma.conversations.findFirst.mockResolvedValue({
+      created_by: 'parent-1',
+      type: 'group',
     });
     w.prisma.user_roles.findMany.mockImplementation(
       async ({ where }: { where: { user_id: unknown } }) =>

@@ -1,5 +1,6 @@
 import { ForbiddenException, Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import { findCurrentTerm } from '../common/current-term.helper';
 import { maxMarksExactAtResponseEdge } from '../grades/grades-max-exact.helper';
 import type { ActorOrganizationScope } from '../common/organization-scope.helper';
 
@@ -57,10 +58,7 @@ export class PrincipalGradeReleaseService {
     return u?.tenant_id ?? null;
   }
 
-  /**
-   * The current term for release: prefers the flagged current term, else falls
-   * back to the most recently started term so the page still populates.
-   */
+  /** The current term for release, or null when there is none (FR-003). */
   async currentTerm(
     userId: string,
     actorScope?: ActorOrganizationScope,
@@ -68,22 +66,10 @@ export class PrincipalGradeReleaseService {
     this.requireScope(actorScope);
     const tenantId = await this.tenant(userId);
     if (!tenantId) return null;
-    const select = {
-      id: true,
-      name: true,
-      start_date: true,
-      end_date: true,
-    } as const;
-    const current = await this.prisma.terms.findFirst({
-      where: { tenant_id: tenantId, is_current: true },
-      select,
-    });
-    if (current) return current;
-    return this.prisma.terms.findFirst({
-      where: { tenant_id: tenantId },
-      orderBy: { start_date: 'desc' },
-      select,
-    });
+    const term = await findCurrentTerm(this.prisma, tenantId);
+    if (!term) return null;
+    const { id, name, start_date, end_date } = term;
+    return { id, name, start_date, end_date };
   }
 
   /** Assessments belonging to a term (tenant-scoped), newest first. */

@@ -14,6 +14,10 @@ import {
   ValidateNested,
 } from 'class-validator';
 import { IsCalendarDate } from '../../attendance/dto/is-calendar-date.validator';
+import {
+  LEGACY_TERMS,
+  LegacyTerms,
+} from '../academic-calendar-derived-terms.helper';
 
 export class RecordBoundaryCalendarTermDto {
   @ApiProperty({ minimum: 1, maximum: 12 })
@@ -125,4 +129,10 @@ export class RecordBoundaryCalendarViewDto {
     string | null;
   @ApiProperty({ type: [RecordBoundaryCalendarTermViewDto] })
   terms!: RecordBoundaryCalendarTermViewDto[];
+  @ApiPropertyOptional({
+    enum: LEGACY_TERMS,
+    description:
+      'Publish responses only: whether the term rows that journeys read were written. Only a standalone school has them written; other tenants keep their hand-entered terms.',
+  })
+  legacy_terms?: LegacyTerms;
 }

@@ -1,0 +1,65 @@
+{
+  "verdict": "DONE",
+  "base": "feature/cloud-wave-a1-r2-fix2-20261222 @ 19c5a9d5c6",
+  "branch": "feature/cloud-wave-a1-r2-fix3-20261222",
+  "head": "3eb1eb5e is the code commit; the branch head is the commit that adds this report",
+  "spec_map": [
+    {
+      "criterion": "F2: unbounded-queries passes, with no allow marker and no baseline line",
+      "clause": "INV-TRUTH-004",
+      "test": "python3 scripts/code-quality-subgates.py unbounded-queries",
+      "red": "FAIL: unbounded findMany queries (no top-level `take`) backend/src/hod/hod-staff-courses.helper.ts:28",
+      "green": "PASS: 8353 backend files, 1720 findMany calls, zero unbounded",
+      "code": "backend/src/hod/hod-staff-courses.helper.ts:28-34"
+    },
+    {
+      "criterion": "F2: the repaired read cannot silently cut its rows",
+      "clause": "INV-TRUTH-004",
+      "test": "backend/src/hod/hod-staff-courses.helper.spec.ts: INV-TRUTH-004 bounds the subject read by the distinct ids, so no course is cut",
+      "red": "Expected: ObjectContaining {\"take\": 2, ...}; Received: a where with 3 ids (one repeated) and no take. Tests: 1 failed, 1 total",
+      "green": "Tests: 1 passed, 1 total",
+      "code": "backend/src/hod/hod-staff-courses.helper.ts:28-34"
+    }
+  ],
+  "spec_tests": [
+    {
+      "file": "backend/src/hod/hod-staff-courses.helper.spec.ts",
+      "last_line": "Tests: 1 passed, 1 total"
+    },
+    {
+      "file": "backend/src/hod/subject-assignments/subject-assignment.spec.ts",
+      "last_line": "Tests: 7 passed, 7 total"
+    },
+    {
+      "file": "backend/src/hod/hod-department-staff.service.spec.ts",
+      "last_line": "Tests: 10 passed, 10 total"
+    },
+    {
+      "file": "backend/src/departments/school-records/school-record.edges.spec.ts",
+      "last_line": "Tests: 6 passed, 6 total"
+    },
+    {
+      "file": "backend/src/hod/subject-assignments/subject-assignment.repo-contract.test.ts (-c jest.repo-contract.config.js, PGlite, no Docker)",
+      "last_line": "Tests: 6 passed, 6 total"
+    }
+  ],
+  "type_check": "pnpm --filter backend exec tsc --noEmit --incremental false: exit 0",
+  "check_lines": [
+    "PASS: 8353 backend files, 1720 findMany calls, zero unbounded",
+    "PASS: 8244 source files scanned with four per-tree floors"
+  ],
+  "design_choices": [
+    "take is the number of distinct subject ids, not held.length. subjects.id is the primary key, so `id in (distinct ids)` cannot return more rows than that; the bound is exact and no row can be cut. held.length, proposed earlier, is also not below it, but counts a subject once per assignment.",
+    "The ids are de-duplicated before the `in` list as well. The rows returned are the same."
+  ],
+  "changed_assertions": [],
+  "commits": [
+    "3eb1eb5e fix(hod): bound the governed staff-course subject read by distinct ids"
+  ],
+  "owner_questions": [],
+  "owner_must_add": [],
+  "not_done": [
+    "F4 to F8 and the other rows of the verify report are not touched: the brief makes them ledger rows.",
+    "No gate section, /verify, whole suite or Docker run, as the owner order and the brief require."
+  ]
+}

@@ -9,6 +9,7 @@ import {
 import { PrismaService } from '../prisma/prisma.service';
 import { ENROLLED_STATUSES } from '../students/enrollment-status';
 import { ATTENDANCE_STAFF_READ_ROLES } from './attendance-access';
+import { liveAssignmentOnly } from '../teacher/teaching-assignee.helper';
 
 /**
  * INV-TENANCY-013: a class or learner outside the caller's read scope answers
@@ -99,7 +100,11 @@ async function attendanceReadBranches(
                   ...(staff ? [{ class_teacher_id: staff.id }] : []),
                   {
                     class_subjects: {
-                      some: { tenant_id: tenantId, teacher_id: userId },
+                      some: {
+                        tenant_id: tenantId,
+                        teacher_id: userId,
+                        ...(await liveAssignmentOnly(prisma, tenantId, userId)),
+                      },
                     },
                   },
                 ],

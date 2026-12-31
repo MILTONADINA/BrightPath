@@ -2,13 +2,9 @@ import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { normalizeRole } from '../auth/app-roles';
 
-const SCHOOL_WIDE_ROLES = new Set([
-  'admin',
-  'principal',
-  'owner',
-  'org_admin',
-  'platform_admin',
-]);
+// INV-AUTHZ-350: the read below is inside one tenant, where a platform label is
+// no authority.
+const SCHOOL_WIDE_ROLES = new Set(['admin', 'principal', 'owner', 'org_admin']);
 
 export async function announcementDepartmentScope(
   prisma: PrismaService,

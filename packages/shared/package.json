@@ -8,6 +8,7 @@
   "exports": {
     ".": "./src/index.ts",
     "./api": "./src/api/index.ts",
+    "./capabilities": "./src/capabilities/index.ts",
     "./roles": "./src/roles/constants.ts",
     "./tokens": "./src/tokens/index.ts"
   },

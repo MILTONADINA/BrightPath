@@ -58,7 +58,7 @@ function matches(row: Row, where: Row = {}): boolean {
 
 type StoredModel = Exclude<
   keyof TvetCompetencyPrismaMock,
-  '$transaction' | '$executeRaw' | 'audit_facts'
+  '$transaction' | '$executeRaw' | '$queryRaw' | 'audit_facts'
 >;
 
 export function tvetShapeWorld() {

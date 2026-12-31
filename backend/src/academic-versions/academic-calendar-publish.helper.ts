@@ -2,6 +2,12 @@ import { Prisma } from '@prisma/client';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
 import type { PrismaService } from '../prisma/prisma.service';
+import { isOnlySchool } from '../academic/standalone-school.helper';
+import {
+  deriveCalendarTerms,
+  legacyTerms,
+  LegacyTerms,
+} from './academic-calendar-derived-terms.helper';
 import type { CalendarDraftError } from './academic-calendar-validation.helper';
 import {
   academicVersionNotFound,
@@ -31,9 +37,9 @@ export interface CalendarPublishInput {
 export async function publishCalendarInTransaction(
   prisma: PrismaService,
   input: CalendarPublishInput,
-): Promise<void> {
+): Promise<boolean> {
   try {
-    await prisma.$transaction(
+    return await prisma.$transaction(
       async (tx) => {
         await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`academic_calendar:${input.tenantId}:${input.organizationId}:${input.academicYearId}`}))`;
         const current = await tx.academic_calendar_versions.findFirst({
@@ -48,6 +54,12 @@ export async function publishCalendarInTransaction(
         if ((current?.id ?? null) !== input.supersedesVersionId) {
           throw academicVersionStale('The published calendar');
         }
+        // Decided once and recorded with the claim, for a retry (BM-156).
+        const written = await isOnlySchool(
+          tx,
+          input.tenantId,
+          input.organizationId,
+        );
         const claimed = await tx.academic_calendar_versions.updateMany({
           where: {
             id: input.versionId,
@@ -56,11 +68,17 @@ export async function publishCalendarInTransaction(
             status: 'draft',
             publish_intent_id: null,
           },
-          data: { publish_intent_id: input.intentId },
+          data: {
+            publish_intent_id: input.intentId,
+            legacy_terms_written: written,
+          },
         });
         if (claimed.count !== 1)
           throw academicVersionStale('The calendar draft');
         await tx.$executeRaw`SELECT public.academic_calendar_publish(${input.tenantId}::uuid, ${input.organizationId}::uuid, ${input.versionId}::uuid, ${input.actorId}::uuid)`;
+        // The rows the journeys read, or the whole publish is refused (BM-085).
+        if (written) await deriveCalendarTerms(tx, input);
+        return written;
       },
       { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
     );
@@ -68,6 +86,23 @@ export async function publishCalendarInTransaction(
     if (error instanceof DomainException) throw error;
     rethrowAcademicWriteError(error, 'The calendar');
   }
+}
+
+/** A retried publish answers what it did; an older version recorded nothing. */
+export async function withRecordedTerms<T extends object>(
+  prisma: PrismaService,
+  tenantId: string,
+  versionId: string,
+  view: T,
+): Promise<T & { legacy_terms?: LegacyTerms }> {
+  const recorded = await prisma.academic_calendar_versions.findFirst({
+    where: { id: versionId, tenant_id: tenantId },
+    select: { legacy_terms_written: true },
+  });
+  const written = recorded?.legacy_terms_written;
+  return typeof written === 'boolean'
+    ? { ...view, legacy_terms: legacyTerms(written) }
+    : view;
 }
 
 /** Academic years are tenant-scoped rows; the tenant predicate is explicit. */

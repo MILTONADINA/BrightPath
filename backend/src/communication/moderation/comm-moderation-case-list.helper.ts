@@ -66,7 +66,11 @@ export async function listModerationCases(
   const after = cursor
     ? Prisma.sql`AND (r.created_at, r.id) < (
         SELECT b.created_at, b.id FROM comm_message_reports b
-         WHERE b.id = ${cursor.id}::uuid AND b.tenant_id = ${tenantId}::uuid)`
+          JOIN conversation_messages bm
+            ON bm.id = b.message_id AND bm.tenant_id = b.tenant_id
+         WHERE b.id = ${cursor.id}::uuid AND b.tenant_id = ${tenantId}::uuid
+           AND b.reporter_id <> ${actorId}::uuid
+           AND bm.sender_id <> ${actorId}::uuid)`
     : Prisma.empty;
   const rows = await prisma.$queryRaw<CaseRow[]>`
     SELECT r.id, r.purpose, r.reason_code, r.evidence_digest, r.created_at

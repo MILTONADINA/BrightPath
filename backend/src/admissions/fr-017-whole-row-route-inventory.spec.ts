@@ -85,7 +85,7 @@ function contextFor(route: Route): ExecutionContext {
   } as unknown as ExecutionContext;
 }
 
-describe('BP-RELEASE-AC-001 INV-AUTHZ-028 FR-017: whole-row route inventory', () => {
+describe('feature 04 BP-RELEASE-AC-001 INV-AUTHZ-028 FR-017: whole-row route inventory (navigation is proved in the portal by BP-RELEASE-AC-001.FR-017.feature-04-navigation.test.tsx)', () => {
   const controllers = admissionsControllers();
   const routes = controllers.flatMap(routesOf);
   const guard = new AdmissionsReleaseGuard(new Reflector());

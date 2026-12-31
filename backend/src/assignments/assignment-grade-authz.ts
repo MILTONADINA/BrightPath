@@ -6,6 +6,7 @@ import {
   ASSIGNMENT_STAFF_CAPABILITY_ROLES,
   resolveAssignmentEffectiveRoles,
 } from './assignment-organization-scope.helper';
+import { liveAssignmentOnly } from '../teacher/teaching-assignee.helper';
 
 /**
  * Shared object-level authorization for grading an assignment submission.
@@ -93,6 +94,7 @@ export async function assertCanGradeAssignment(
         tenant_id: tenantId,
         subject_id: assignment.subject_id,
         teacher_id: userId,
+        ...(await liveAssignmentOnly(prisma, tenantId, userId)),
         class_sections: { class_id: assignment.class_id },
       },
       select: { id: true },

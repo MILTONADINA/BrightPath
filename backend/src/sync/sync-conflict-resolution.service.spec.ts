@@ -199,7 +199,7 @@ describe('FR-021 conflict read and versioned resolution', () => {
     });
   });
 
-  it('FR-021: APPLY_AUTHORED re-applies the authored payload on the CURRENT server version under the resolver authority, in the same transaction', async () => {
+  it('FR-021: APPLY_AUTHORED re-applies the authored payload on the RETAINED server version under the resolver authority, in the same transaction', async () => {
     const { service, prisma } = build({
       attendance_records: {
         findFirst: jest.fn().mockResolvedValue({
@@ -221,7 +221,7 @@ describe('FR-021 conflict read and versioned resolution', () => {
       expect.objectContaining({
         ...AUTHORED.payload,
         id: RECORD_ID,
-        _base_updated_at: '2026-11-10T10:30:00.000Z',
+        _base_updated_at: '2026-11-10T10:00:00.000Z',
       }),
       'resolver-1',
       'tenant-1',

@@ -852,6 +852,32 @@ describe('HodService', () => {
             subjects: { is: { department_id: 'dept-1' } },
             // FR-014: grades the caller entered are not offered for review.
             entered_by: { not: 'hod-user' },
+            AND: [
+              {
+                OR: [
+                  { organization_id: { in: ['held-school'] } },
+                  {
+                    organization_id: null,
+                    class_sections: {
+                      is: {
+                        OR: [
+                          {
+                            classes: {
+                              organization_id: { in: ['held-school'] },
+                            },
+                          },
+                          {
+                            programs: {
+                              organization_id: { in: ['held-school'] },
+                            },
+                          },
+                        ],
+                      },
+                    },
+                  },
+                ],
+              },
+            ],
           },
         }),
       );
@@ -936,6 +962,32 @@ describe('HodService', () => {
             verified_at: null,
             subjects: { is: { department_id: 'dept-1' } },
             entered_by: { not: 'admin-user' },
+            AND: [
+              {
+                OR: [
+                  { organization_id: { in: ['held-school'] } },
+                  {
+                    organization_id: null,
+                    class_sections: {
+                      is: {
+                        OR: [
+                          {
+                            classes: {
+                              organization_id: { in: ['held-school'] },
+                            },
+                          },
+                          {
+                            programs: {
+                              organization_id: { in: ['held-school'] },
+                            },
+                          },
+                        ],
+                      },
+                    },
+                  },
+                ],
+              },
+            ],
           },
         }),
       );

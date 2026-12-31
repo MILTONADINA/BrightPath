@@ -30,7 +30,7 @@ const body = (intent: string) => ({
   priority: 'normal' as const,
 });
 
-describe('FR-003 durable idempotency', () => {
+describe('feature 20 BP-GLOBAL-AC-004 FR-003 durable idempotency', () => {
   it('every ticket mutation declares ZERO_OR_ONE and reads declare NONE', () => {
     expect(ICT_OPERATION.TICKET_CREATE.idempotency).toBe('ZERO_OR_ONE');
     expect(ICT_OPERATION.TICKET_ASSIGN.idempotency).toBe('ZERO_OR_ONE');

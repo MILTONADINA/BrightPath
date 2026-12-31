@@ -101,6 +101,9 @@ describe('FR-010 prototype modules stay absent', () => {
       // GET /reports/:projection (feature 37, BP-REPORT-VIEW-001).
       ['/finance/collection/fee-items', 'BP-FEE-ITEM-001'],
       ['/finance/adjustments/reports', 'BP-FIN-VIEW-001'],
+      // Reviewed (feature 01 FR-020): ReportProjectionView calls only GET
+      // /reports/assessment-mean-scores, @SchoolCapability('BP-REPORT-VIEW-001').
+      ['/principal/reports/projections/assessment-mean-scores', 'BP-REPORT-VIEW-001'],
       ['/principal/reports/projections', 'BP-REPORT-VIEW-001'],
       // Reviewed (list A staff invitations, school_administrator): IdentityInvitationsPage
       // calls POST /identity/invitations @SchoolCapability('BP-INVITATION-ISSUE-001') and
@@ -145,6 +148,37 @@ describe('FR-010 prototype modules stay absent', () => {
       // role can receive it. (v) FR-009/FR-010 name no approver; the supervisor ruled
       // the entry on 2026-12-22. OWNER-INVITE-002 and its requirement id are unchanged.
       ['/platform-admin/administrator-invitations', 'identity.platform_administrator.invitation_issue'],
+      // Reason: feature 18 FR-019.a, the correction approver's own page, a list A
+      // operation (CTO order 2026-12-23).
+      // Ledger BM-171.
+      // Review: merge-receipts/verifier-portal-finance-approvals-843446f789.json.
+      // supervisor ruling 2026-12-23, owner confirms before main
+      ['/finance/adjustments/corrections/approvals', 'BP-FIN-CORRECTION-001:APPROVE'],
+      // Reason: feature 31 FR-033.a, the statements page, a list A operation (CTO
+      // order 2026-12-23).
+      // Ledger BM-171.
+      // Review: merge-receipts/verifier-portal-finance-approvals-843446f789.json.
+      // supervisor ruling 2026-12-23, owner confirms before main
+      ['/finance/reports', 'BP-STATEMENT-VIEW-001'],
+      // Reviewed FR-009e (CTO ruling 2026-12-23): the tenant owner's screens.
+      // SchoolTopologySettingsPage reads /organization/school-topology and calls the
+      // school routes; TenantClaimsPage calls the slug and domain claim routes. The
+      // school routes assert their owner capability with the TENANT_LIFECYCLE step-up;
+      // the claim routes assert the grant (assertGranted). The ids are
+      // published only by a non-restricted runtime, to the live owner of record (FR-009d).
+      ['/owner/schools/topology', 'school.rename'],
+      ['/owner/settings/domain', 'tenant.slug.claim'],
+      // Reviewed J041-J043 (tenant owner menu). DomainPage calls only the
+      // /platform/tenants/:tenantId/domain-claims routes, which assert the
+      // tenant.domain.claim grant (domain-claim.controller.ts).
+      ['/owner/settings/custom-domain', 'tenant.domain.claim'],
+      // ServiceHistoryPage reads GET /platform/tenants/:tenantId/lifecycle, which
+      // asserts the tenant.lifecycle.read grant (lifecycle-timeline.controller.ts).
+      ['/owner/settings/lifecycle', 'tenant.lifecycle.read'],
+      // CancelServicePage reads the organization and subscription, then posts POST
+      // /platform/tenants/:tenantId/cancellations, which asserts tenant.cancel with
+      // the TENANT_LIFECYCLE step-up (tenant-cancellation.controller.ts).
+      ['/owner/settings/cancellation', 'tenant.cancel'],
     ]);
     for (const item of prototypeItems) {
       expect(Object.keys(NAV_OPERATION_BINDINGS)).not.toContain(item.href);

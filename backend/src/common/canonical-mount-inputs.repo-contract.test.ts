@@ -13,7 +13,7 @@ it('keeps every vendored canonical-mount input byte-identical to its source', ()
     { encoding: 'utf8' },
   );
   expect(output.trim()).toBe(
-    'PASS: 22 backend Jest inputs match their canonical sources',
+    'PASS: 24 backend Jest inputs match their canonical sources',
   );
   const root = resolve(__dirname, '../../..');
   const inputs: unknown = JSON.parse(
@@ -27,7 +27,7 @@ it('keeps every vendored canonical-mount input byte-identical to its source', ()
       { cwd: root, encoding: 'utf8' },
     ),
   );
-  expect(inputs).toHaveLength(22);
+  expect(inputs).toHaveLength(24);
   if (!Array.isArray(inputs)) throw new Error('Invalid canonical-mount inputs');
   for (const input of inputs) {
     if (typeof input !== 'string') throw new Error('Invalid input path');

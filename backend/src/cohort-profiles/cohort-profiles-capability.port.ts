@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import type { Request } from 'express';
 import type { CohortProfileCapability } from '../common/capabilities/cohort-profiles.capabilities';
 
 /**
@@ -11,10 +12,14 @@ export const COHORT_PROFILE_CAPABILITY_GRANTS = Symbol(
 );
 
 export interface CohortProfilesCapabilityGrantPort {
-  /** Control-plane capability held by the platform principal. */
+  /**
+   * Control-plane capability held by the platform principal. `drafterId` is who
+   * drafted the item an approval takes (feature 30 FR-063).
+   */
   platformGranted(
     actorUserId: string,
     capability: CohortProfileCapability,
+    drafterId?: string,
   ): Promise<boolean>;
   /** Tenant-scope capability held by the actor inside the verified tenant. */
   tenantGranted(
@@ -32,6 +37,28 @@ export class DenyAllCohortProfilesCapabilityGrants implements CohortProfilesCapa
   }
 
   tenantGranted(): Promise<boolean> {
+    return Promise.resolve(false);
+  }
+}
+
+/**
+ * Feature 30 FR-061: the fresh platform step-up of the ACTING session that an
+ * operator write needs on top of its grant.
+ */
+export const COHORT_PROFILE_STEP_UP = Symbol('COHORT_PROFILE_STEP_UP');
+
+export interface CohortProfilesStepUpPort {
+  hasFreshElevation(
+    actorUserId: string,
+    capability: CohortProfileCapability,
+    request?: Request,
+  ): Promise<boolean>;
+}
+
+/** Default source: no session is ever found elevated. */
+@Injectable()
+export class NoCohortProfilesStepUp implements CohortProfilesStepUpPort {
+  hasFreshElevation(): Promise<boolean> {
     return Promise.resolve(false);
   }
 }

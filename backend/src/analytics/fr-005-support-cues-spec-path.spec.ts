@@ -56,6 +56,12 @@ class QueueStore implements SupportCueStore {
   }
 }
 
+/** The reviewer holds an administrator role grant: the whole school leaf. */
+const administrator = {
+  access_grants: { findMany: async () => [{ id: 'grant-1' }] },
+  access_grant_revocations: { findMany: async () => [] },
+};
+
 function cue(id: string): SupportCueRow {
   return {
     id,
@@ -99,7 +105,7 @@ describe('FR-005 GET /analytics/support-cues (spec path)', () => {
     const store = new QueueStore([cue('c1'), cue('c2')]);
     const controller = new SupportCuesReviewController(
       new SupportCuesService(store),
-      {} as never,
+      administrator as never,
     );
     const query = { organization_id: SCHOOL, limit: 1 };
     const spec = await controller.listQueue(query, request([SCHOOL]) as never);
@@ -159,7 +165,7 @@ describe('FR-005 GET /analytics/support-cues (spec path)', () => {
   it('FR-005 rejects a page larger than 100', async () => {
     const controller = new SupportCuesReviewController(
       new SupportCuesService(new QueueStore([])),
-      {} as never,
+      administrator as never,
     );
     await expect(
       controller.listQueue(

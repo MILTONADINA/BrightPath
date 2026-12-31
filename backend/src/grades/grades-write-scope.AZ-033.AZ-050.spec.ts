@@ -22,6 +22,7 @@ import { CreateGradeDto } from './dto/create-grade.dto';
 import { GradesCrudService } from './grades-crud.service';
 import { GradesOwnershipService } from './grades-ownership.service';
 import { GradesUpsertService } from './grades-upsert.service';
+import { staffedAt } from '../teacher/teaching-assignee.spec-helper';
 
 jest.mock('./grades-assessment-context.helper', () => ({
   canonicalizeAssessmentGradeRefs: jest.fn(async () => undefined),
@@ -182,6 +183,7 @@ function makeDb(seed: Seed) {
       findFirst: jest.fn(async () => historicGrade),
     },
   };
+  staffedAt(db, SCHOOL_A, SCHOOL_B);
   return db;
 }
 

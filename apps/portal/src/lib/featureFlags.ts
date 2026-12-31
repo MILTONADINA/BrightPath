@@ -38,10 +38,6 @@ export interface FeatureFlag {
   updated_at: string;
 }
 
-function isMissingPrimaryFeatureFlagRoute(error: unknown): boolean {
-  return (error as { response?: { status?: number } })?.response?.status === 404;
-}
-
 class FeatureFlagsService {
   private cache: Map<string, { value: boolean; expiresAt: number }> = new Map();
   private cacheTTL = 60000; // 60 seconds
@@ -109,51 +105,21 @@ class FeatureFlagsService {
    * Uses the SG-10 /feature-flags endpoint which returns tenant-aware results.
    */
   async getAll(): Promise<FeatureFlag[]> {
-    try {
-      const { data } = await backendApi.get<Array<{
-        key: string;
-        name: string;
-        description: string | null;
-        default_enabled: boolean;
-        enabled: boolean;
-        has_override: boolean;
-      }>>("/feature-flags");
+    const { data } = await backendApi.get<Array<{
+      key: string;
+      name: string;
+      description: string | null;
+      default_enabled: boolean;
+      enabled: boolean;
+      has_override: boolean;
+    }>>("/feature-flags");
 
-      return (data || []).map((flag) => ({
-        key: flag.key,
-        value: flag.enabled,
-        description: flag.description || undefined,
-        updated_at: new Date().toISOString(),
-      }));
-    } catch (error) {
-      // The legacy endpoint is a compatibility bridge only. An outage,
-      // authorization failure, or timeout on the canonical route must remain an
-      // error; trying another route and returning [] would turn it into a fake
-      // empty inventory (INV-TRUTH-001).
-      if (!isMissingPrimaryFeatureFlagRoute(error)) throw error;
-
-      try {
-        const { data } = await backendApi.get<Array<{
-          name: string;
-          is_enabled: boolean;
-          conditions: Record<string, unknown> | null;
-          description: string | null;
-          updated_at: string | null;
-        }>>("/platform/feature-flags");
-
-        return (data || []).map((flag) => ({
-          key: flag.name,
-          value: flag.is_enabled ?? false,
-          conditions: flag.conditions || undefined,
-          description: flag.description || undefined,
-          updated_at: flag.updated_at || new Date().toISOString(),
-        }));
-      } catch (legacyError) {
-        const { prodConsole } = await import("@/lib/production-logger");
-        prodConsole.error("Error fetching feature flags from legacy endpoint:", legacyError);
-        throw legacyError;
-      }
-    }
+    return (data || []).map((flag) => ({
+      key: flag.key,
+      value: flag.enabled,
+      description: flag.description || undefined,
+      updated_at: new Date().toISOString(),
+    }));
   }
 
   /**

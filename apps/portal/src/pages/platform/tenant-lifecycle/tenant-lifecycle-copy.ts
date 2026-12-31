@@ -63,6 +63,7 @@ export const COPY = {
     lookup: 'Look up',
     referenceLine: (intentId: string) => `Request reference: ${intentId}`,
     tenantLine: (tenantId: string) => `Tenant: ${tenantId}`,
+    schoolLine: (schoolId: string) => `School: ${schoolId}`,
     stepRequested: 'Request recorded',
     stepCommitted: 'Setup confirmed',
     committed: 'Setup is confirmed. One school and a pending subscription exist.',

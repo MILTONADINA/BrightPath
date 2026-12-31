@@ -30,7 +30,7 @@ const NOT_IN_RELEASE_CODES = new Set([
   'RELEASE_AUTHORITY_UNAVAILABLE',
 ]);
 
-function ReadFailure({ error, retry }: { error: unknown; retry: () => void }) {
+export function ReadFailure({ error, retry }: { error: unknown; retry: () => void }) {
   const { code } = toAcademicPublicationError(error);
   if (code && NOT_IN_RELEASE_CODES.has(code)) {
     return <Alert severity="info" role="alert">This is not available in your school&apos;s release.</Alert>;
@@ -54,7 +54,7 @@ const Status = ({ children }: { children: string }) => (
  * A read with no answer yet is never "none". One that is paused (offline) is
  * not loading either, so it reads as not loaded; it resumes by itself.
  */
-function Unanswered({ paused, label, retry }: { paused: boolean; label: string; retry: () => void }) {
+export function Unanswered({ paused, label, retry }: { paused: boolean; label: string; retry: () => void }) {
   return paused ? <ReadFailure error={null} retry={retry} /> : <Status>{label}</Status>;
 }
 

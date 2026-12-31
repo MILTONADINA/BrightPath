@@ -1,0 +1,144 @@
+{
+  "verdict": "PARTIAL",
+  "verdict_line": "PARTIAL: 0 of 16 rows proven and no title added. 3 rows are false on this tree (G6.2, G6.4, G8.1). 13 rows need an owner, a host, Docker, a reviewer or a selected candidate.",
+  "base": "938a1fcd82547c883754b551ed003e42eade0627",
+  "branch": "feature/cloud-p1-16-rows-gates678-20261222",
+  "code_head_checked": "938a1fcd82547c883754b551ed003e42eade0627",
+  "rows_proven": [],
+  "spec_map": [
+    {
+      "criterion": "G6.2",
+      "clause": "INV-VERIFY-001 (PREFLIGHT_CHECKLIST Gate 6, second box)",
+      "test": "uncommitted node:test probe 'G6.2 INV-VERIFY-001: every checker invocation has an in-gate mutation proof'; it runs node scripts/check-gate-mutation-proofs.mjs --list-unproven and expects no unproven line",
+      "red": "not ok 1: 7 unproven lines. The command's last line: 'INVENTORY: INV-VERIFY-001 — 7 of 191 checker invocations (7 scripts) have no in-gate mutation proof (--selftest, --self-test or a sibling suite the gate runs)'",
+      "green": "none",
+      "code": "scripts/ci-local-gates.sh:548, :556, :1056, :1585, :1590, :1977, :2564"
+    },
+    {
+      "criterion": "G6.4",
+      "clause": "INV-VERIFY-003 (Gate 6, fourth box)",
+      "test": "uncommitted node:test probe 'G6.4 INV-VERIFY-003: no admitted assertion-free or vacuous test sits behind a green ratchet'; it runs gates [11], [34] and [34b] and expects zero admitted tests",
+      "red": "not ok 2: assertionFree 175, backendVacuous 11, portalVacuous 6, expected 0, 0, 0",
+      "green": "none",
+      "code": "backend/.assertion-free-spec-baseline:1, backend/.vacuous-test-baseline, apps/portal/.vacuous-test-baseline",
+      "reproduce": [
+        "sh scripts/assertion-free-spec-ratchet.sh -> 'assertion-free spec blocks: 175 (baseline 175)'",
+        "SCAN_ROOT=backend/src TEST_SUFFIXES=.spec.ts LABEL=backend EXCLUDE_CATCH_SWALLOW=1 BASELINE_FILE=backend/.vacuous-test-baseline MIN_FILES=1300 MIN_BLOCKS=19000 sh scripts/portal-vacuous-test-ratchet.sh -> 'backend vacuous tests: 11 (baseline 26) over 56424 tests in 7079 files'",
+        "sh scripts/portal-vacuous-test-ratchet.sh -> 'portal vacuous tests: 6 (baseline 7) over 27438 tests in 3389 files'"
+      ]
+    },
+    {
+      "criterion": "G8.1",
+      "clause": "INV-VERIFY-053 (Gate 8, first box)",
+      "test": "uncommitted node:test probe 'G8.1 INV-VERIFY-053: the loop ledger holds no unresolved finding'; it reads scripts/masterpiece/state.json and expects no BINDING or HYPOTHESIS entry",
+      "red": "not ok 3: BINDING 10, HYPOTHESIS 11, expected 0, 0",
+      "green": "none",
+      "code": "scripts/masterpiece/state.json:6432 (first BINDING), :4560 (first HYPOTHESIS)",
+      "reproduce": [
+        "grep -c '\"status\": \"BINDING\"' scripts/masterpiece/state.json -> '10'",
+        "grep -c '\"status\": \"HYPOTHESIS\"' scripts/masterpiece/state.json -> '11'"
+      ]
+    }
+  ],
+  "rows_not_provable": [
+    {
+      "row": "G6.1",
+      "needs": "DOCKER: the canonical exact-tree battery receipt (node scripts/canonical-backend-verification.mjs run), plus full-surface build and security receipts."
+    },
+    {
+      "row": "G6.2",
+      "needs": "Red today, see spec_map. Gate edits are join steps. The row also asks that each check tests the authoritative boundary, which needs review even at 0 unproven."
+    },
+    {
+      "row": "G6.3",
+      "needs": "DOCKER: concurrency, migration and recovery on real PostgreSQL, and old-client runs. The existing G6.3 specs cover two tenants, sibling schools and some retry cases. A spec for one more axis could not credit the row, which is all or nothing."
+    },
+    {
+      "row": "G6.4",
+      "needs": "Red today, see spec_map. Also an independent check of the skip and suppression controls."
+    },
+    {
+      "row": "G6.5",
+      "needs": "OWNER: a decision on a pnpm-aware pinned SBOM generator, and a selected candidate (OWNER-ARTIFACT-001)."
+    },
+    {
+      "row": "G6.6",
+      "needs": "OWNER: a selected candidate (OWNER-ARTIFACT-001), then an independent reviewer of its complete diff and untracked and deleted files."
+    },
+    {
+      "row": "G7.1",
+      "needs": "HOST: a selected and provisioned host (LB-28), to check plan, function and cron limits."
+    },
+    {
+      "row": "G7.2",
+      "needs": "OWNER: the exact artifact identities (OWNER-ARTIFACT-001 is open)."
+    },
+    {
+      "row": "G7.3",
+      "needs": "DOCKER then HOST: a real-artifact rehearsal of configuration, secrets, migrations, backup and restore, suspension, rollback and recovery."
+    },
+    {
+      "row": "G7.4",
+      "needs": "OWNER: approved SLO, RTO, RPO, on-call owners and telemetry (OWNER-OPS-001, LB-26), then measurement on a host."
+    },
+    {
+      "row": "G7.5",
+      "needs": "HOST: an approved canary and abort plan and a promoted deployment observed through the risk window."
+    },
+    {
+      "row": "G7.6",
+      "needs": "OWNER: a ruling on whether Amendment A2 reopens the recorded NOT APPLICABLE. If it does, store accounts and devices."
+    },
+    {
+      "row": "G7.7",
+      "needs": "HOST: a promoted deployment with live receipts, and the owner's two production migrations."
+    },
+    {
+      "row": "G8.1",
+      "needs": "Red today, see spec_map. The 21 entries need adjudication through the governed loop, which a test cannot do."
+    },
+    {
+      "row": "G8.2",
+      "needs": "DOCKER: a fresh-process Tier A receipt bound to one commit, and the revert proofs."
+    },
+    {
+      "row": "G8.3",
+      "needs": "OWNER: a selected candidate. python3 -B -m unittest scripts/masterpiece/test_anchor_invalidation.py passes 4 tests ('OK') for changed source, control, evidence and clause, on a fixture repository. restart_fresh_generation (scripts/masterpiece/control_plane.py:18822, restart_fresh in audit_ledger_generations.py) is an operator call that drops current qualification and prepares a fresh_sweep round with a stated reason. It does not work out which phase was affected, and a search of scripts/ for its name found no test. Whether it meets the row is for the reviewer of the candidate."
+    }
+  ],
+  "design_choices": [
+    "No title credits any of the 16 rows: a title would claim a row that is false today or that this session cannot prove.",
+    "The three red probes are not committed (the brief: a test that finds a defect stays failing only in the report). Each can be reproduced from the command and code lines in spec_map.",
+    "The checklist, the criteria map, gates, scripts and baselines are unchanged, as the brief orders. The three red results match what the ledger already records for G6.2, G6.4 and G8.1."
+  ],
+  "owner_questions": [
+    {
+      "question": "Does G7.6 stay NOT APPLICABLE for the portal profile, or reopen because Flutter ships at launch (Amendment A2)?",
+      "default_taken": "No change: the ledger keeps G7.6 PENDING. It admits nothing."
+    }
+  ],
+  "changed_assertions": [],
+  "commits": [
+    "e4864967 docs(p1-16): report the Gate 6, 7 and 8 row proofs as PARTIAL, none proven",
+    "plus the commit that updates this report"
+  ],
+  "owner_must_add": [
+    "G6.2: an in-gate mutation proof (--selftest or a sibling suite the gate runs) for each of the 7 invocations at the scripts/ci-local-gates.sh lines in spec_map.",
+    "G6.4: give the 175 assertion-free blocks and the 11 backend and 6 portal vacuous tests real assertions, then tighten the three baselines.",
+    "G8.1: adjudicate the 10 BINDING and 11 HYPOTHESIS entries in scripts/masterpiece/state.json."
+  ],
+  "not_done": [
+    "No row proven and no row-labelled test added.",
+    "No Docker, host, device or browser run. The PostgreSQL 16 binaries in this container were not used.",
+    "No type check: no TypeScript or product file changed."
+  ],
+  "checks": {
+    "type_check": "not applicable, only this JSON file is added",
+    "unbounded_queries": "PASS: 8273 backend files, 1695 findMany calls, zero unbounded",
+    "god_files": "PASS: 8233 source files scanned with four per-tree floors"
+  },
+  "environment_notes": [
+    "Some shell steps were chained or piped, against the one-plain-command rule.",
+    "No MCP tool or connector was called. No dependency install, hosted database or deployment. No pull request."
+  ]
+}

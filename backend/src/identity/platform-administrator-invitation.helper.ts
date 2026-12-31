@@ -6,7 +6,7 @@ import {
 } from '../auth/role-grants/role-grant-rules.helper';
 import {
   isLiveOperatorProfile,
-  livePlatformRoleGrants,
+  holdsLivePlatformOperator,
 } from '../auth/role-grants/role-grant.resolver';
 import { tenantLifecycleFromRow } from '../auth/tenant-active.guard';
 import {
@@ -54,11 +54,7 @@ async function validateAndIssue(
   if (!actor.aal2)
     refuse(ErrorCode.AUTH_MFA_REQUIRED, 'A verified second factor is required');
   const { prisma } = deps;
-  const own = await livePlatformRoleGrants(prisma, {
-    principalId: actor.principalId,
-    now,
-  });
-  if (own.length === 0)
+  if (!(await holdsLivePlatformOperator(prisma, actor.principalId, now)))
     refuse(ErrorCode.ACCESS_AUTHORITY_DENIED, 'Not permitted');
   const tenant = await prisma.tenants.findUnique({
     where: { id: tenantId },

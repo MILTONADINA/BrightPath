@@ -102,7 +102,7 @@ export class GradesStudentReportService {
     );
     // Order terms so they map to term1/2/3 slots.
     const terms = await this.prisma.terms.findMany({
-      where: { tenant_id: tenantId },
+      where: { tenant_id: tenantId, retired_at: null },
       select: { id: true },
       orderBy: { start_date: 'asc' },
       take: 12,

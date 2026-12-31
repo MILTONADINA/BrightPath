@@ -1,6 +1,14 @@
-import { Controller, Get, Req, UseGuards } from '@nestjs/common';
-import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
+import { Controller, Get, Query, Req, UseGuards } from '@nestjs/common';
+import {
+  ApiTags,
+  ApiOperation,
+  ApiBearerAuth,
+  ApiBadRequestResponse,
+  ApiForbiddenResponse,
+  ApiOkResponse,
+} from '@nestjs/swagger';
 import { PrincipalApprovalsListService } from './principal-approvals-list.service';
+import { PrincipalLeaveQueueQueryDto } from './dto/principal-query.dto';
 import { AuthenticatedRequest } from '../auth/authenticated-request.interface';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
@@ -34,8 +42,18 @@ export class PrincipalApprovalsListController {
   @Get('approvals/leave-requests')
   @Roles(...PRINCIPAL_ROLES)
   @ApiOperation({ summary: 'Staff leave requests awaiting approval' })
-  pendingLeaveRequests(@Req() req: AuthenticatedRequest) {
-    return this.service.pendingLeaveRequests(req.user.sub);
+  @ApiOkResponse({ description: 'One page of pending leave requests' })
+  @ApiForbiddenResponse({
+    description: 'WORK_LEAVE.CAPABILITY.NOT_GRANTED: no named leave reader',
+  })
+  @ApiBadRequestResponse({
+    description: 'Invalid query or PAGE.CURSOR.INVALID',
+  })
+  pendingLeaveRequests(
+    @Req() req: AuthenticatedRequest,
+    @Query() query: PrincipalLeaveQueueQueryDto,
+  ) {
+    return this.service.pendingLeaveRequests(req.user.sub, query);
   }
 
   @Get('recent-communications')

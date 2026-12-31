@@ -21,7 +21,7 @@ const proto = ItSupportController.prototype as unknown as Record<
   object
 >;
 
-describe('FR-005 ICT routes are dark under FIRST_SCHOOL_PORTAL_V1', () => {
+describe('feature 20 BP-RELEASE-AC-001 FR-005 ICT routes are dark under FIRST_SCHOOL_PORTAL_V1', () => {
   it('the profile admits no ICT row', () => {
     expect(ICT_ROWS_ADMITTED_BY_FIRST_SCHOOL_PORTAL_V1).toEqual([]);
   });

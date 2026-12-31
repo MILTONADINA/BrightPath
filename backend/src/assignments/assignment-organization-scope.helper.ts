@@ -13,6 +13,7 @@ import {
 import { PrismaService } from '../prisma/prisma.service';
 import { ENROLLED_STATUSES } from '../students/enrollment-status';
 import { assertHodOwnsSubject } from '../grades/hod-department-guard';
+import { liveAssignmentOnly } from '../teacher/teaching-assignee.helper';
 
 export const ASSIGNMENT_READ_CAPABILITY_ROLES = [
   'admin',
@@ -109,7 +110,11 @@ export async function assignmentListScopeWhere(
   });
   const teachingAssignments = teachingRows.length
     ? await prisma.class_subjects.findMany({
-        where: { tenant_id: tenantId, teacher_id: userId },
+        where: {
+          tenant_id: tenantId,
+          teacher_id: userId,
+          ...(await liveAssignmentOnly(prisma, tenantId, userId)),
+        },
         take: MAX_SCOPE_ROWS + 1,
         select: {
           subject_id: true,

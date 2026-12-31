@@ -28,10 +28,12 @@ import { PracticeTestsService } from './practice-tests.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard, type RoleScopedRequest } from '../auth/roles.guard';
 import { ParentChildGuard } from '../common/guards/parent-child.guard';
-import { Roles, UserRole } from '../auth/roles.decorator';
+import { Roles } from '../auth/roles.decorator';
 import {
   EXAM_TIMETABLE_SLOT_ROLES,
   PRACTICE_READ_ROLES,
+  PRACTICE_SUBMIT_ROLES,
+  PRACTICE_UNAVAILABLE,
 } from './exam-timetable-slot-roles';
 import {
   CreateExamSlotDto,
@@ -115,6 +117,7 @@ export class ExamTimetableSlotsController {
   @Roles(...PRACTICE_READ_ROLES)
   @ApiOperation({ summary: 'List tenant-scoped practice-test modules' })
   @ApiResponse({ status: 200, description: 'Practice-test modules returned' })
+  @ApiResponse({ status: 503, description: PRACTICE_UNAVAILABLE })
   listPracticeTests(
     @Query() q: ListPracticeTestsQueryDto,
     @Req() req: RoleScopedRequest,
@@ -123,13 +126,7 @@ export class ExamTimetableSlotsController {
   }
 
   @Post('practice-tests/results')
-  @Roles(
-    UserRole.ADMIN,
-    UserRole.TEACHER,
-    UserRole.EXAM_OFFICER,
-    UserRole.PRINCIPAL,
-    UserRole.STUDENT,
-  )
+  @Roles(...PRACTICE_SUBMIT_ROLES)
   // ParentChildGuard forces a STUDENT caller to own the body studentId (read
   // from req.body.studentId) — else a student could attribute a fabricated
   // result to any in-tenant student. Staff are school-scoped in the service.
@@ -137,6 +134,7 @@ export class ExamTimetableSlotsController {
   @HttpCode(HttpStatus.CREATED)
   @ApiOperation({ summary: 'Submit a practice-test attempt result' })
   @ApiResponse({ status: 201, description: 'Result persisted' })
+  @ApiResponse({ status: 503, description: PRACTICE_UNAVAILABLE })
   @ApiResponse({ status: 403, description: 'Not your own student record' })
   @ApiResponse({ status: 404, description: 'Student not found for tenant' })
   submitPracticeResult(

@@ -7,7 +7,7 @@ import {
   evaluateElevation,
 } from '../auth/web-credentials/session-elevation.policy';
 import {
-  livePlatformRoleGrantRead,
+  platformOperatorAuthorityRead,
   liveReleaseOwnerGrantRead,
   type RoleGrantClient,
 } from '../auth/role-grants/role-grant.resolver';
@@ -97,7 +97,7 @@ export class ReleaseControlOperatorSessionSource implements OperatorSessionSourc
   }
 
   private async releaseOwner(userId: string, now: Date): Promise<boolean> {
-    const operator = await livePlatformRoleGrantRead(this.db, {
+    const operator = await platformOperatorAuthorityRead(this.db, {
       principalId: userId,
       now,
     });

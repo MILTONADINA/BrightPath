@@ -1,0 +1,618 @@
+{
+  "verdict": "PARTIAL",
+  "items": {
+    "P1#16": {
+      "status": "MISSING: all 58 checklist rows are PENDING (0 PASS, 0 FAIL, 0 N/A). Each row's disposition is now recorded; no row is proven.",
+      "ledger": "docs/architecture/PREFLIGHT_CHECKLIST.md:295-352 (row text); docs/evidence/cloud-build-p1-16-criteria-map.json (per row)",
+      "missing_by_first_blocker": {
+        "OWNER": [
+          "G0.1 docs/product/owner-decisions/OWNER-ARTIFACT-001.md:7",
+          "G0.2 docs/product/owner-decisions/LB-04-FIRST-SCHOOL-TOPOLOGY.md:7",
+          "G0.4 docs/product/owner-decisions/OWNER-ARTIFACT-001.md:7",
+          "G0.5 docs/product/receipts/PROFILE-R2-FIRST_SCHOOL_PORTAL_V1.md:3",
+          "G1.1 docs/product/receipts/PROFILE-R2-FIRST_SCHOOL_PORTAL_V1.md:3",
+          "G1.3 docs/product/release-profiles/FIRST_SCHOOL_PORTAL_V1_SUBSET_RECONCILIATION.md:21",
+          "G2.3 docs/architecture/ADR/ADR-007-SIGNED-RELEASE-AUTHORITY.md:3",
+          "G2.4 docs/product/receipts/PROFILE-R2-FIRST_SCHOOL_PORTAL_V1.md:3",
+          "G3.5 backend/src/common/abuse-budget/abuse-budget.config.ts:50",
+          "G3.9 docs/ops/LAUNCH_PACKET.md:55",
+          "G4.5 docs/product/receipts/PROFILE-EXCLUSIONS-FIRST_SCHOOL_PORTAL_V1-DRAFT.md:3",
+          "G4.6 docs/product/receipts/PROFILE-EXCLUSIONS-FIRST_SCHOOL_PORTAL_V1-DRAFT.md:3",
+          "G5.1 docs/evidence/preflight-v1-classification-20261217.md:90",
+          "G5.4 docs/product/owner-decisions/LB-07-SCHOOL-POLICY.md:7",
+          "G5.5 docs/evidence/preflight-v1-classification-20261217.md:94",
+          "G5.6 docs/evidence/preflight-v1-classification-20261217.md:95",
+          "G5.7 docs/evidence/preflight-v1-classification-20261217.md:96",
+          "G5.8 apps/portal/src/lib/web-session/custody-quarantine.ts:48",
+          "G6.5 docs/evidence/preflight-v1-classification-20261217.md:102",
+          "G6.6 docs/evidence/preflight-v1-classification-20261217.md:103",
+          "G7.2 docs/product/owner-decisions/OWNER-ARTIFACT-001.md:7",
+          "G7.4 docs/product/owner-decisions/OWNER-OPS-001.md:7",
+          "G7.6 docs/architecture/ADR/ADR-012-AMENDMENT-A2-V1-NATIVE-AT-LAUNCH.md:10",
+          "G8.3 docs/evidence/preflight-v1-classification-20261217.md:113"
+        ],
+        "DOCKER": [
+          "G0.3 docs/evidence/b85-backend-suite/README.md:14",
+          "G2.6 scripts/run-r124-finance-postgres-regression.sh:1096",
+          "G3.1 docs/evidence/preflight-v1-classification-20261217.md:74",
+          "G3.2 docs/evidence/preflight-v1-classification-20261217.md:75",
+          "G4.3 docs/release/G4.3_IDEMPOTENCY_EVIDENCE.md:84",
+          "G4.4 backend/src/finance-collection/ledger/ledger-headroom.postgres.integration.spec.ts:737",
+          "G4.7 docs/evidence/preflight-v1-classification-20261217.md:89",
+          "G6.1 docs/evidence/b85-backend-suite/README.md:14",
+          "G6.3 docs/evidence/preflight-v1-classification-20261217.md:100",
+          "G7.3 docs/ops/recovery-rehearsals/2026-11-28-local-synthetic-backup-restore.json:17",
+          "G8.2 docs/evidence/preflight-v1-classification-20261217.md:112"
+        ],
+        "ENG": [
+          "G1.2 docs/evidence/preflight-v1-classification-20261217.md:62",
+          "G1.5 docs/evidence/preflight-v1-classification-20261217.md:65",
+          "G1.6 backend/src/common/separation-of-duty.census.spec.ts:177",
+          "G2.1 backend/release-catalogue-unmapped.baseline:1",
+          "G2.2 scripts/ci-local-gates.sh:391",
+          "G2.5 docs/evidence/preflight-v1-classification-20261217.md:72",
+          "G3.3 backend/src/common/tenancy/G3.3.first-half-operations.spec.ts:441",
+          "G3.4 docs/evidence/preflight-v1-classification-20261217.md:77",
+          "G3.6 docs/evidence/preflight-v1-classification-20261217.md:79",
+          "G4.1 backend/src/common/controller-dto-swagger-coverage.exceptions.json:4",
+          "G4.2 backend/src/release-catalogue/release-catalogue-list-paging.census.spec.ts:206",
+          "G5.2 apps/portal/src/tests/receipts/receipt-census.json:16",
+          "G6.2 scripts/check-gate-mutation-proofs.mjs:32",
+          "G6.4 backend/.assertion-free-spec-baseline:1",
+          "G8.1 scripts/masterpiece/state.json:6432"
+        ],
+        "REVIEW": [
+          "G1.4 docs/architecture/BLUEPRINT_RECONCILIATION.md:7",
+          "G1.7 docs/product/receipts/profile-r1/ERRATA-2026-11-25.md:18"
+        ],
+        "HOST": [
+          "G3.7 docs/product/owner-decisions/LB-28-HOSTING.md:7",
+          "G3.8 docs/evidence/preflight-v1-classification-20261217.md:81",
+          "G7.1 docs/product/owner-decisions/LB-28-HOSTING.md:7",
+          "G7.5 docs/product/owner-decisions/OWNER-OPS-001.md:7",
+          "G7.7 scripts/masterpiece/state.json:1192"
+        ],
+        "BROWSER": [
+          "G5.3 docs/evidence/preflight-v1-classification-20261217.md:92"
+        ]
+      }
+    }
+  },
+  "spec_map": [
+    {
+      "criterion": "AC1",
+      "clause": "features/feature-12-department-acceptance.md \"V1 preflight row ledger\" rules 1-5; docs/architecture/PREFLIGHT_CHECKLIST.md:12-16",
+      "test": "docs/evidence/cloud-build-p1-16-ledger.test.mjs: 'P1#16 ledger G<n> NOT_PROVEN: ...' (58) and 3 whole-ledger tests. Ledger consistency only, not row proofs.",
+      "red": "G0.1: 0 ledger entries, expected 1 (pass 0, fail 61)",
+      "green": "pass 61, fail 0",
+      "code": "docs/architecture/PREFLIGHT_CHECKLIST.md:295"
+    }
+  ],
+  "changed_assertions": [],
+  "commits": [
+    "d919673e spec(p1-16): state the V1 preflight row ledger rule",
+    "850a36b2 test(p1-16): criteria map and failing ledger consistency tests",
+    "fcce0abd docs(p1-16): record the V1 disposition of each preflight checklist row",
+    "the commit that adds this report"
+  ],
+  "owner_must_add": [
+    {
+      "check": "python3 -B docs/release/preflight_totals.py docs/evidence/preflight-v1-rows-20261208.json",
+      "last_line": "FAIL: stale source evidence: apps/portal/e2e/pwa-disabled.spec.ts",
+      "why_left": "Refreshing it re-binds the dated record and the inventory in docs/release (outside this lane, and a count move). None of the cited source is changed here."
+    }
+  ],
+  "picks_for_the_owner": [
+    "G7.6: keep the recorded N/A or reopen it. docs/architecture/ADR/ADR-012-AMENDMENT-A2-V1-NATIVE-AT-LAUNCH.md:9-11 says Flutter ships at launch and supersedes the line the N/A cites, and also adds no native operation to this portal profile. The ledger says PENDING; the dated record still says NOT APPLICABLE.",
+    "docs/architecture/PREFLIGHT_CHECKLIST.md:23, :89 and :167 name Vercel / ADR-002, but ADR-009 supersedes ADR-002 for production (conditionally). Rewording a checklist row is a spec change and was not made.",
+    "If P1#16 'completed' means every row PASS or N/A, it stays open. If it means every row carries a recorded disposition, this branch does that.",
+    "Nothing runs the new ledger test. Registering it means editing scripts/ci-local-gates.sh (outside this lane); its citations would then need re-reading whenever a cited line moves."
+  ],
+  "not_done": [
+    "AC1's 'one test per listed row' as a row proof: no row is proven. Checklist rows carry no requirement id of their own, and proofs would need files outside this lane, Docker, a browser, a reviewer, a host, a device or an owner.",
+    "52 rows have no test title holding the row label and a BP- or API- requirement id; G2.5, G2.6, G4.2, G4.3, G4.4 and G5.2 have one and are still PENDING. The title scan is a static regex and can miss generated titles.",
+    "Not run: k14 reconcile.py --check (FileNotFoundError: /usr/bin/ssh-keygen), so the 123 open cells in G1.3 come from the committed reconciliation and the signed receipt.",
+    "Not run: scripts/ci-local-gates.sh. Sections [36], [43] and [44] do not apply: nothing under backend/src changed.",
+    "features/check_specs.py exits 1 with 19 problems, the same count before and after this change.",
+    "No eslint config covers docs/evidence; the new test file was formatted with prettier.",
+    {
+      "row": "G0.1",
+      "command": "sed -n 7p docs/product/owner-decisions/OWNER-ARTIFACT-001.md",
+      "last_line": "| Status | OPEN; needed before the launch candidate |",
+      "exit": 0,
+      "why": "No release candidate is selected, so no candidate input inventory is retained."
+    },
+    {
+      "row": "G0.2",
+      "command": "sed -n 7p docs/product/owner-decisions/LB-04-FIRST-SCHOOL-TOPOLOGY.md",
+      "last_line": "| Status | OPEN |",
+      "exit": 0,
+      "why": "First-school topology (LB-04) and the artifact set (OWNER-ARTIFACT-001) are open; ADR-009 hosting is accepted only on conditions."
+    },
+    {
+      "row": "G0.3",
+      "command": "sed -n 14p docs/evidence/b85-backend-suite/README.md",
+      "last_line": "- The whole suite was not rerun after repair. These are ordinary diagnostic results, not a canonical backend receipt, whole-project build, release approval or production claim.",
+      "exit": 0,
+      "why": "No canonical backend receipt or real-PostgreSQL replay is retained for this commit.",
+      "not_run": "node scripts/canonical-backend-verification.mjs run (Docker; the rules forbid Docker)"
+    },
+    {
+      "row": "G0.4",
+      "command": "sed -n 7p docs/product/owner-decisions/OWNER-ARTIFACT-001.md",
+      "last_line": "| Status | OPEN; needed before the launch candidate |",
+      "exit": 0,
+      "why": "No selected candidate to separate earlier changes from."
+    },
+    {
+      "row": "G0.5",
+      "command": "sed -n 3p docs/product/receipts/PROFILE-R2-FIRST_SCHOOL_PORTAL_V1.md",
+      "last_line": "Status: DRAFT — NOT SIGNED",
+      "exit": 0,
+      "why": "PROFILE-R2 is not signed."
+    },
+    {
+      "row": "G1.1",
+      "command": "sed -n 3p docs/product/receipts/PROFILE-R2-FIRST_SCHOOL_PORTAL_V1.md",
+      "last_line": "Status: DRAFT — NOT SIGNED",
+      "exit": 0,
+      "why": "No signed outcome and acceptance packet with thresholds."
+    },
+    {
+      "row": "G1.2",
+      "command": "python3 -B docs/product/release-profiles/k14-tools/reconcile.py --check",
+      "last_line": "FileNotFoundError: [Errno 2] No such file or directory: '/usr/bin/ssh-keygen'",
+      "exit": 1,
+      "why": "No per-criterion activation check that rejects a family label used as a release switch.",
+      "note": "The checker needs /usr/bin/ssh-keygen, which this container does not have."
+    },
+    {
+      "row": "G1.3",
+      "command": "sed -n 21p docs/product/release-profiles/FIRST_SCHOOL_PORTAL_V1_SUBSET_RECONCILIATION.md",
+      "last_line": "Register PENDING cells in subject: 346. AGREE: 220. DISAGREE: 78. K14 only (first record did not propose): 48. Reconciled APPLIES (agreed): 194. Reconciled N/A, receipt not issued (agreed): 26. Reconciled PENDING: 126.",
+      "exit": 0,
+      "why": "126 reconciled PENDING cells, 3 of them settled since by a signed receipt: 123 open."
+    },
+    {
+      "row": "G1.4",
+      "command": "python3 -B scripts/masterpiece/blueprint_reconciliation.py --root . --structure",
+      "last_line": "PASS: blueprint reconciliation mode=structure status=COMPLETE manifest_id=e0617f29360ba556e4e9cefed4124c571035b65d10510259005155572a8a121e segments=27 spans=1313 candidates=767 unclassified=0",
+      "exit": 0,
+      "why": "No independent span-bound review of the Blueprint reconciliation."
+    },
+    {
+      "row": "G1.5",
+      "command": "python3 -B docs/release/g1_5_stale_examples_check.py",
+      "last_line": "G1.5 unmarked stale examples: 0",
+      "exit": 0,
+      "why": "Stale-example fixtures are not extended, and agent, UX, native and operations examples are not independently reviewed. The unmarked-example checker reports 0 at this commit."
+    },
+    {
+      "row": "G1.6",
+      "command": "pnpm --filter backend exec jest src/common/separation-of-duty.census.spec.ts --maxWorkers=2",
+      "last_line": "Ran all test suites matching src/common/separation-of-duty.census.spec.ts.",
+      "exit": 0,
+      "why": "The duty census lists 5 open findings that do not prove distinct actors; the vocabulary is unsigned (PROFILE-R2).",
+      "summary": [
+        "Tests:       6 passed, 6 total"
+      ]
+    },
+    {
+      "row": "G1.7",
+      "command": "python3 -B docs/product/release-profiles/k14-tools/reconcile.py --check",
+      "last_line": "FileNotFoundError: [Errno 2] No such file or directory: '/usr/bin/ssh-keygen'",
+      "exit": 1,
+      "why": "The Blueprint reconciliation data delta is not reviewed.",
+      "note": "The checker needs /usr/bin/ssh-keygen, which this container does not have."
+    },
+    {
+      "row": "G2.1",
+      "command": "node scripts/check-release-catalogue.mjs",
+      "last_line": "release-catalogue: entries=176 failures=0 catalogue_unmapped_binding_total=3066 unmapped_new=0 (unmapped routes are denied in release-restricted runtimes; baseline backend/release-catalogue-unmapped.baseline)",
+      "exit": 0,
+      "why": "3066 route bindings are unmapped (refused in a release runtime); the mapped graph has no independent review."
+    },
+    {
+      "row": "G2.2",
+      "command": "node --test --test-concurrency=2 scripts/backend-build-catalogue.test.mjs scripts/backend-build-receipt.test.mjs",
+      "last_line": "# duration_ms 4969.152017",
+      "exit": 0,
+      "why": "Gate [6] retains a clean-build receipt, but none is retained here for this commit and no candidate is selected.",
+      "summary": [
+        "# pass 39",
+        "# fail 0"
+      ],
+      "note": "Run after `pnpm --filter backend build`. The suite passes; it does not prove the whole row."
+    },
+    {
+      "row": "G2.3",
+      "command": "sed -n 3p docs/architecture/ADR/ADR-007-SIGNED-RELEASE-AUTHORITY.md",
+      "last_line": "- **Status:** Proposed. This is an implementation contract, not evidence that",
+      "exit": 0,
+      "why": "ADR-007 is Proposed; key custody, promotion and revocation ceremonies are not performed."
+    },
+    {
+      "row": "G2.4",
+      "command": "sed -n 3p docs/product/receipts/PROFILE-R2-FIRST_SCHOOL_PORTAL_V1.md",
+      "last_line": "Status: DRAFT — NOT SIGNED",
+      "exit": 0,
+      "why": "No signed candidate manifest; it needs the PROFILE-R2 signature and owner keys."
+    },
+    {
+      "row": "G2.5",
+      "command": "pnpm --filter backend exec jest src/auth/public-surface-allowlist.G25.spec.ts --maxWorkers=2",
+      "last_line": "Ran all test suites matching src/auth/public-surface-allowlist.G25.spec.ts.",
+      "exit": 0,
+      "why": "No complete no-tenant-effect proof for every public and meta-control route: the cron and release-authority routes carry no proof link.",
+      "summary": [
+        "Tests:       8 passed, 8 total"
+      ]
+    },
+    {
+      "row": "G2.6",
+      "command": "pnpm --filter backend exec jest src/tenancy-lifecycle/v1-effect-fence.G2-6.spec.ts --maxWorkers=2",
+      "last_line": "Ran all test suites matching src/tenancy-lifecycle/v1-effect-fence.G2-6.spec.ts.",
+      "exit": 0,
+      "why": "The real-PostgreSQL fence proof exists and gate [17] runs it, but no run at this commit is retained; reconciliation readability is unproven.",
+      "summary": [
+        "Tests:       17 passed, 17 total"
+      ],
+      "not_run": "bash scripts/run-r124-finance-postgres-regression.sh (Docker; the rules forbid Docker)"
+    },
+    {
+      "row": "G3.1",
+      "command": "pnpm --filter backend exec jest src/auth/bff-request-intake.http.spec.ts --maxWorkers=2",
+      "last_line": "Ran all test suites matching src/auth/bff-request-intake.http.spec.ts.",
+      "exit": 0,
+      "why": "No production-mode sign-in, refresh, logout and MFA run with cookie, CSRF and mixed-credential negatives against a running artifact is retained.",
+      "summary": [
+        "Tests:       18 passed, 18 total"
+      ]
+    },
+    {
+      "row": "G3.2",
+      "command": "pnpm --filter backend exec jest src/auth-ceremonies/G3.2.secret-authority-census.spec.ts --maxWorkers=2",
+      "last_line": "Ran all test suites matching src/auth-ceremonies/G3.2.secret-authority-census.spec.ts.",
+      "exit": 0,
+      "why": "No enrolled-factor rehearsal against the auth provider of the local stack.",
+      "summary": [
+        "Tests:       10 passed, 10 total"
+      ]
+    },
+    {
+      "row": "G3.3",
+      "command": "pnpm --filter backend exec jest src/common/tenancy/G3.3.catalogue-scope-census.spec.ts --maxWorkers=2",
+      "last_line": "Ran all test suites matching src/common/tenancy/G3.3.catalogue-scope-census.spec.ts.",
+      "exit": 0,
+      "why": "Positive, negative and revocation-between-requests proofs do not cover every enabled operation.",
+      "summary": [
+        "Tests:       10 passed, 10 total"
+      ]
+    },
+    {
+      "row": "G3.4",
+      "command": "sed -n 77p docs/evidence/preflight-v1-classification-20261217.md",
+      "last_line": "| G3.4 | 80 | Explicit service-role scope and independently reviewed non-tenant classes; independent RLS | PARTIAL | PROVABLE-LOCALLY-NOW | `docs/evidence/preflight-g3-4-real-postgres-20261208.md` | Service-role query-class census beyond the 200-table diagnostic and real-PG non-bypass denial outside it. | REVIEW of non-tenant classes |",
+      "exit": 0,
+      "why": "No complete service-role query-class census or real-PostgreSQL denial run; non-tenant classes are unreviewed.",
+      "not_run": "node scripts/run-preflight-g3-4-postgres.mjs (starts Docker; the rules forbid Docker)"
+    },
+    {
+      "row": "G3.5",
+      "command": "node scripts/lb34-shared-nat-login-rush.mjs --mode rush --plan",
+      "last_line": "lb34: LB34_SEED_ENV_NAMES is required (comma-separated names of the staging seed environment variables)",
+      "exit": 2,
+      "why": "The abuse budget is not approved and the load harness has not run.",
+      "note": "The plan needs the staging seed variable names; none were set."
+    },
+    {
+      "row": "G3.6",
+      "command": "node scripts/check-endpoint-dto-binding.mjs",
+      "last_line": "OK: 0 unvalidated binding(s) (baseline 0)",
+      "exit": 0,
+      "why": "The two hand-written sanitizers have no independent review or parser-differential test."
+    },
+    {
+      "row": "G3.7",
+      "command": "sed -n 7p docs/product/owner-decisions/LB-28-HOSTING.md",
+      "last_line": "| Status | OPEN; purchases are owner actions |",
+      "exit": 0,
+      "why": "No real-ingress header capture and no owned domain for the HSTS scope.",
+      "not_run": "header capture at a deployed host (the rules forbid calling a deployment)"
+    },
+    {
+      "row": "G3.8",
+      "command": "sed -n 81p docs/evidence/preflight-v1-classification-20261217.md",
+      "last_line": "| G3.8 | 92 | Fail-closed TLS and approved optional mobile trust/privacy/recovery behavior | PARTIAL | NEEDS-REAL-HOST | `docs/architecture/specs/SECURITY_SPEC.md:18` | Invalid-certificate/hostname rejection against the selected deployment. | OWNER host |",
+      "exit": 0,
+      "why": "No invalid-certificate or hostname rejection run against a selected deployment.",
+      "not_run": "TLS rejection against a deployed host (the rules forbid calling a deployment)"
+    },
+    {
+      "row": "G3.9",
+      "command": "sed -n 55p docs/ops/LAUNCH_PACKET.md",
+      "last_line": "| **Longest lead time** | **Local counsel, and the legal company counsel works for.** No published duration; both are paced by outside parties, and no real school data may be entered until counsel signs off (`docs/product/owner-decisions/LB-08-LEGAL-PRIVACY.md:111-115`). Longest **published** wait: a D-U-N-S number, \"can take up to 30 days\" (Google), needed for organisation app-store accounts (release 2). For v1 the longest published wait is the two-week clean DMARC reporting window before email policy is tightened (`OWNER_DECISIONS_2026-10-07.md:1524`). |",
+      "exit": 0,
+      "why": "No counsel-approved legal and data-class matrix, notices, retention or agreements."
+    },
+    {
+      "row": "G4.1",
+      "command": "node scripts/check-openapi-freshness.mjs",
+      "last_line": "PASS: backend/openapi.json exactly matches a fresh deterministic export",
+      "exit": 0,
+      "why": "279 DTO and Swagger DEBT ledger entries are still admitted."
+    },
+    {
+      "row": "G4.2",
+      "command": "pnpm --filter backend exec jest src/release-catalogue/release-catalogue-list-paging.census.spec.ts --maxWorkers=2",
+      "last_line": "Ran all test suites matching src/release-catalogue/release-catalogue-list-paging.census.spec.ts.",
+      "exit": 0,
+      "why": "Mode, page bound and offset are now censused (17 of 17 pass); tied, mutable, concurrent and tamper cases are not censused per list.",
+      "summary": [
+        "Tests:       17 passed, 17 total"
+      ]
+    },
+    {
+      "row": "G4.3",
+      "command": "sed -n 84p docs/release/G4.3_IDEMPOTENCY_EVIDENCE.md",
+      "last_line": "- Rejected outcomes are not replayed verbatim. In the shared layer, a handler",
+      "exit": 0,
+      "why": "No multi-session PostgreSQL run of every intent table; rejected outcomes are not replayed verbatim.",
+      "not_run": "bash scripts/run-r124-finance-postgres-regression.sh (Docker; the rules forbid Docker)"
+    },
+    {
+      "row": "G4.4",
+      "command": "sed -n 737p backend/src/finance-collection/ledger/ledger-headroom.postgres.integration.spec.ts",
+      "last_line": "it('BP-PAYMENT-REVERSAL-001 racing a reversal and an allocation never share headroom, even with the deferred backstops disabled', async () => {",
+      "exit": 0,
+      "why": "Reversal-race and cross-currency proofs are written but not run here; ambiguous provider reconciliation is unproven.",
+      "not_run": "bash scripts/run-r124-finance-postgres-regression.sh (Docker; the rules forbid Docker)"
+    },
+    {
+      "row": "G4.5",
+      "command": "sed -n 3p docs/product/receipts/PROFILE-EXCLUSIONS-FIRST_SCHOOL_PORTAL_V1-DRAFT.md",
+      "last_line": "Status: DRAFT — NOT SIGNED",
+      "exit": 0,
+      "why": "The file exclusion is not signed."
+    },
+    {
+      "row": "G4.6",
+      "command": "sed -n 3p docs/product/receipts/PROFILE-EXCLUSIONS-FIRST_SCHOOL_PORTAL_V1-DRAFT.md",
+      "last_line": "Status: DRAFT — NOT SIGNED",
+      "exit": 0,
+      "why": "The read-path exclusions and any signed-URL exposure acceptance are not signed."
+    },
+    {
+      "row": "G4.7",
+      "command": "sed -n 89p docs/evidence/preflight-v1-classification-20261217.md",
+      "last_line": "| G4.7 | 119 | Ordered append-only migrations with scope/RLS/compatibility/backfill/recovery and real PG evidence | PARTIAL | PROVABLE-LOCALLY-NOW | `scripts/check-migration-replay.sh` (gate [60]), gate [17] | Gate [17] real-PG replay/compatibility/backfill evidence per migration class (local Docker). Worker B 12-17 (no Docker, browser or reviewer): not run; needs local Docker. | none |",
+      "exit": 0,
+      "why": "No real-PostgreSQL replay, compatibility and backfill evidence per migration class. The migration order check passes at this commit.",
+      "not_run": "bash scripts/check-migration-replay.sh (Docker; the rules forbid Docker)"
+    },
+    {
+      "row": "G5.1",
+      "command": "sed -n 90p docs/evidence/preflight-v1-classification-20261217.md",
+      "last_line": "| G5.1 | 125 | Complete interaction state matrix for every enabled screen | NOT MET | PROVABLE-LOCALLY-NOW | `apps/portal/src/routes/release-profile-routes.ts` | Derived enabled-screen census with every state dispositioned, plus normal/adverse/recovery scenarios. Worker B 12-17 (no Docker, browser or reviewer): not closable by a test: the denominator is the owner's enabled-screen census (511 portal routes vs the 55-row list A), and the defining proof is production browser scenarios. | OWNER approves N/A cells |",
+      "exit": 0,
+      "why": "No owner-approved enabled-screen list, so the state matrix has no denominator."
+    },
+    {
+      "row": "G5.2",
+      "command": "pnpm --filter @brightpath/portal exec vitest run src/tests/receipts/g52-receipt-census.test.ts --no-coverage --maxWorkers=2",
+      "last_line": "Duration  1.40s (transform 114ms, setup 190ms, import 150ms, tests 684ms, environment 292ms)",
+      "exit": 0,
+      "why": "167 of 247 portal save units have no receipt suite: 125 are not yet reviewed and 42 were reviewed on 2026-12-18.",
+      "summary": [
+        "Tests  11 passed (11)"
+      ]
+    },
+    {
+      "row": "G5.3",
+      "command": "env VITE_SUPABASE_PUBLISHABLE_KEY=local-placeholder pnpm --filter @brightpath/portal test:e2e:offline",
+      "last_line": "Exit status 1",
+      "exit": 1,
+      "why": "No production-build browser purge and no-business-cache run.",
+      "summary": [
+        "# pass 2",
+        "# fail 0"
+      ],
+      "note": "The pinned Playwright has no installed browser here and installing one is not allowed, so both browser tests failed to launch. The summary counts are the contract check that runs before them."
+    },
+    {
+      "row": "G5.4",
+      "command": "pnpm --filter backend exec jest src/attendance/G5.4.attendance-version-history.spec.ts --maxWorkers=2",
+      "last_line": "Ran all test suites matching src/attendance/G5.4.attendance-version-history.spec.ts.",
+      "exit": 0,
+      "why": "No signed attendance and bulk policy and no 50-learner measurement on a device.",
+      "summary": [
+        "Tests:       6 passed, 6 total"
+      ]
+    },
+    {
+      "row": "G5.5",
+      "command": "node --test --test-concurrency=2 scripts/release-artifact-http-revocation.test.mjs",
+      "last_line": "# duration_ms 9755.772337",
+      "exit": 0,
+      "why": "No runtime revocation run against a built artifact; it waits on a catalogue decision and the boot policy.",
+      "summary": [
+        "# pass 5",
+        "# fail 0"
+      ],
+      "note": "Run after `pnpm --filter backend build`. It proves build-time exclusion only, not revocation on a running artifact."
+    },
+    {
+      "row": "G5.6",
+      "command": "pnpm --filter @brightpath/portal exec vitest run src/tests/a11y/g56-configured-session-mark.a11y.test.tsx --no-coverage --maxWorkers=2",
+      "last_line": "Duration  3.06s (transform 729ms, setup 201ms, import 1.24s, tests 1.27s, environment 267ms)",
+      "exit": 0,
+      "why": "No owner-approved enabled-screen list (G5.1), and so no attended screen-reader, scaling, RTL, reduced-motion or keyboard pass on the enabled screens.",
+      "summary": [
+        "Tests  5 passed (5)"
+      ]
+    },
+    {
+      "row": "G5.7",
+      "command": "sed -n 96p docs/evidence/preflight-v1-classification-20261217.md",
+      "last_line": "| G5.7 | 142 | Measured profile device/network/time/error/data/memory/battery budgets | NOT MET | OWNER-ONLY | `OWNER_DECISIONS_2026-11-07.md:62` | Owner-approved budgets, then a measured run on a representative low-end Android phone and network. | OWNER-DEVICE |",
+      "exit": 0,
+      "why": "No owner-approved budgets and no measured run on a low-end Android phone."
+    },
+    {
+      "row": "G5.8",
+      "command": "pnpm --filter @brightpath/portal exec vitest run src/tests/lib/web-session/g5-8-shared-device-purge.test.tsx --no-coverage --maxWorkers=2",
+      "last_line": "Duration  1.41s (transform 551ms, setup 202ms, import 811ms, tests 58ms, environment 260ms)",
+      "exit": 0,
+      "why": "No approved custody policy; no real-browser loss-disclosure run.",
+      "summary": [
+        "Tests  6 passed (6)"
+      ]
+    },
+    {
+      "row": "G6.1",
+      "command": "sed -n 14p docs/evidence/b85-backend-suite/README.md",
+      "last_line": "- The whole suite was not rerun after repair. These are ordinary diagnostic results, not a canonical backend receipt, whole-project build, release approval or production claim.",
+      "exit": 0,
+      "why": "No canonical exact-tree battery receipt.",
+      "not_run": "node scripts/canonical-backend-verification.mjs run (Docker; the rules forbid Docker)"
+    },
+    {
+      "row": "G6.2",
+      "command": "node scripts/check-gate-mutation-proofs.mjs --list-unproven",
+      "last_line": "INVENTORY: INV-VERIFY-001 — 7 of 191 checker invocations (7 scripts) have no in-gate mutation proof (--selftest, --self-test or a sibling suite the gate runs)",
+      "exit": 0,
+      "why": "7 of 191 checker invocations have no in-gate mutation proof."
+    },
+    {
+      "row": "G6.3",
+      "command": "sed -n 100p docs/evidence/preflight-v1-classification-20261217.md",
+      "last_line": "| G6.3 | 155 | Two tenants/sibling schools, concurrency/retry/failures/migrations/old clients/recovery exercised | PARTIAL | PROVABLE-LOCALLY-NOW | `backend/src/common/tenancy/G6.3.two-tenant-service-paths.spec.ts` | Remaining grade writes and concurrency/retry/migration/old-client/recovery axes. Worker B 12-17 (no Docker, browser or reviewer): remaining grade writes added: `backend/src/common/tenancy/G6.3.grade-writes-sibling-school.spec.ts` (INV-TENANCY-013) covers submit, moderate, decide, publish, correct and withdraw. Still open: the concurrency, migration and recovery axes need real PostgreSQL (Docker). | none |",
+      "exit": 0,
+      "why": "Concurrency, migration and recovery cases are still not proven on real PostgreSQL.",
+      "not_run": "real-PostgreSQL concurrency and migration cases (Docker; the rules forbid Docker)"
+    },
+    {
+      "row": "G6.4",
+      "command": "node scripts/check-portal-orphan-tests.mjs apps/portal/src",
+      "last_line": "PASS: 627 Flutter test files — 0 orphans",
+      "exit": 0,
+      "why": "175 assertion-free spec blocks and admitted vacuous tests remain; skip controls are not independently checked."
+    },
+    {
+      "row": "G6.5",
+      "command": "sed -n 102p docs/evidence/preflight-v1-classification-20261217.md",
+      "last_line": "| G6.5 | 161 | Controlled dependencies/build inputs; retained required SBOM/provenance/artifact digests | PARTIAL | OWNER-ONLY | `docs/evidence/p1-clean-build-retention.md` | Decision on a pnpm-aware pinned SBOM generator (O-80-6) and the selected candidate. | ENG retains SBOM/provenance |",
+      "exit": 0,
+      "why": "No pnpm-aware pinned SBOM generator decision and no selected candidate."
+    },
+    {
+      "row": "G6.6",
+      "command": "sed -n 103p docs/evidence/preflight-v1-classification-20261217.md",
+      "last_line": "| G6.6 | 163 | Independent review of complete diff and untracked/deleted files | NOT MET | OWNER-ONLY | `MASTERPIECE_WORKFLOW.md:137` | Needs a selected candidate; then an independent reviewer's receipt over the full diff. | REVIEW |",
+      "exit": 0,
+      "why": "No candidate is selected (OWNER-ARTIFACT-001), so no independent review of the complete diff."
+    },
+    {
+      "row": "G7.1",
+      "command": "sed -n 7p docs/product/owner-decisions/LB-28-HOSTING.md",
+      "last_line": "| Status | OPEN; purchases are owner actions |",
+      "exit": 0,
+      "why": "Host limits and disposable-instance behaviour cannot be verified without a provisioned host.",
+      "not_run": "host plan and function limit check (no host; the rules forbid calling a deployment)"
+    },
+    {
+      "row": "G7.2",
+      "command": "sed -n 7p docs/product/owner-decisions/OWNER-ARTIFACT-001.md",
+      "last_line": "| Status | OPEN; needed before the launch candidate |",
+      "exit": 0,
+      "why": "Exact artifact identities are not selected."
+    },
+    {
+      "row": "G7.3",
+      "command": "sed -n 17p docs/ops/recovery-rehearsals/2026-11-28-local-synthetic-backup-restore.json",
+      "last_line": "\"realArtifact\": false,",
+      "exit": 0,
+      "why": "Only a local synthetic backup and restore receipt exists.",
+      "not_run": "a recovery drill with a real artifact (Docker; the rules forbid Docker)"
+    },
+    {
+      "row": "G7.4",
+      "command": "sed -n 7p docs/product/owner-decisions/OWNER-OPS-001.md",
+      "last_line": "| Status | OPEN |",
+      "exit": 0,
+      "why": "No approved SLO, RTO, RPO, on-call owners or telemetry."
+    },
+    {
+      "row": "G7.5",
+      "command": "sed -n 7p docs/product/owner-decisions/OWNER-OPS-001.md",
+      "last_line": "| Status | OPEN |",
+      "exit": 0,
+      "why": "No canary plan and no promoted deployment to observe.",
+      "not_run": "canary observation (no deployment; the rules forbid calling one)"
+    },
+    {
+      "row": "G7.6",
+      "command": "sed -n 10p docs/architecture/ADR/ADR-012-AMENDMENT-A2-V1-NATIVE-AT-LAUNCH.md",
+      "last_line": "This supersedes the first-release timing in",
+      "exit": 0,
+      "why": "The completion record above says NOT APPLICABLE and leaves the reopen question open. Signed Amendment A2 supersedes the line that N/A rests on and no owner has ruled on it again, so this ledger holds the row PENDING until the owner rules."
+    },
+    {
+      "row": "G7.7",
+      "command": "sed -n 1192p scripts/masterpiece/state.json",
+      "last_line": "\"known_open\": [",
+      "exit": 0,
+      "why": "No promoted deployment or live receipt; 2 known-open items remain.",
+      "not_run": "live receipt from a promoted deployment (none; the rules forbid calling one)"
+    },
+    {
+      "row": "G8.1",
+      "command": "python3 -B scripts/masterpiece/ledger_integrity.py --state scripts/masterpiece/state.json --root .",
+      "last_line": "PASS: ledger integrity derivation holds (INV-VERIFY-066..075 ledger rules)",
+      "exit": 0,
+      "why": "The loop ledger still holds 10 BINDING and 11 HYPOTHESIS entries."
+    },
+    {
+      "row": "G8.2",
+      "command": "python3 -B scripts/masterpiece/ledger_integrity.py --state scripts/masterpiece/state.json --root .",
+      "last_line": "PASS: ledger integrity derivation holds (INV-VERIFY-066..075 ledger rules)",
+      "exit": 0,
+      "why": "No Tier A or CODE-CONVERGED receipt bound to a commit."
+    },
+    {
+      "row": "G8.3",
+      "command": "python3 -B -m unittest scripts/masterpiece/test_anchor_invalidation.py",
+      "last_line": "OK",
+      "exit": 0,
+      "why": "Invalidation is proven on fixtures only; an earliest-phase restart needs a selected candidate.",
+      "summary": [
+        "OK"
+      ]
+    }
+  ],
+  "design_choices": [
+    "The 'rows' are the checklist's 58 checkboxes (G0.1-G8.3), the only rows the item names.",
+    "No feature bucket owns the checklist; the clause is in feature-12, the one feature that names it as a file it updates. It adds no requirement or acceptance id.",
+    "Unproven rows are PENDING, not FAIL: the checklist says silence is PENDING, and no whole-row check was run.",
+    "The ledger is appended after the completion record, so no checkbox line number (bound by gate [41]) moves.",
+    "Per-row test titles say NOT_PROVEN and carry no requirement id, so they can never credit a row."
+  ],
+  "corrected_since_classification_38bdc9d133": [
+    "G1.3 126 open cells -> 123",
+    "G2.2 clean-build receipt retention is now in gate [6] (scripts/ci-local-gates.sh:391)",
+    "G2.6 a real-PostgreSQL fence spec exists and gate [17] runs it",
+    "G4.2 paging census passes 17/17 at this base",
+    "G4.4 reversal-race and cross-currency specs are written (not run here)",
+    "G5.2 receipt census passes 11/11; 167 of 247 save units have no receipt suite: 125 are not yet reviewed and 42 were reviewed on 2026-12-18",
+    "G6.2 7 of 191 checker invocations lack an in-gate mutation proof",
+    "G6.4 assertion-free baseline is 175"
+  ],
+  "checks_run": [
+    "node scripts/check-v1-preflight-completion.mjs -> PASS (58 row bindings, 104 cited paths, 8 fact anchors)",
+    "node --test scripts/check-v1-preflight-completion.test.mjs -> pass 10, fail 0",
+    "node --test scripts/g1-5-stale-examples.test.mjs -> pass 7, fail 0",
+    "pnpm --filter backend exec tsc --noEmit --incremental false -> exit 0",
+    "jest release-catalogue-list-paging.census.spec.ts -> 17 passed",
+    "vitest g52-receipt-census.test.ts -> 11 passed"
+  ]
+}

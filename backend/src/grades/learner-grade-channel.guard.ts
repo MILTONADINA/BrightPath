@@ -3,10 +3,16 @@ import {
   ExecutionContext,
   Injectable,
   Logger,
+  Optional,
 } from '@nestjs/common';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
 import { isLearnerOnly } from './grades-learner-visibility.helper';
+import {
+  studentIdsOf,
+  zeroRoleStaffProof,
+} from '../common/guards/zero-role-staff-proof';
+import { PrismaService } from '../prisma/prisma.service';
 
 const logger = new Logger('LearnerGradeChannelClosedGuard');
 
@@ -33,14 +39,36 @@ export function learnerGradeChannelRefusal(): DomainException {
 
 @Injectable()
 export class LearnerGradeChannelClosedGuard implements CanActivate {
-  canActivate(context: ExecutionContext): boolean {
+  constructor(@Optional() private readonly prisma?: PrismaService) {}
+
+  canActivate(context: ExecutionContext): boolean | Promise<boolean> {
     const req = context.switchToHttp().getRequest<{
+      user?: { sub?: string; tenant_id?: string };
       authorizedRoles?: string[];
       userRoles?: string[];
+      params?: Record<string, string>;
+      query?: Record<string, unknown>;
+      body?: Record<string, unknown>;
     }>();
-    if (isLearnerOnly(req.authorizedRoles ?? req.userRoles)) {
+    const roles = req.authorizedRoles ?? req.userRoles ?? [];
+    if (isLearnerOnly(roles)) {
       throw learnerGradeChannelRefusal();
     }
+    // Feature 21 FR-009.a: no role is not staff. Only proven staff pass.
+    if (roles.length === 0 && req.user?.sub) {
+      return this.provenStaff(req);
+    }
+    return true;
+  }
+
+  private async provenStaff(
+    req: Parameters<typeof zeroRoleStaffProof>[1] &
+      Parameters<typeof studentIdsOf>[0],
+  ): Promise<boolean> {
+    const proven =
+      this.prisma !== undefined &&
+      (await zeroRoleStaffProof(this.prisma, req, studentIdsOf(req)));
+    if (!proven) throw learnerGradeChannelRefusal();
     return true;
   }
 }

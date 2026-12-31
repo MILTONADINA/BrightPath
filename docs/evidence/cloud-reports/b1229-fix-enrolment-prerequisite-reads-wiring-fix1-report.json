@@ -1,0 +1,136 @@
+{
+  "verdict": "DONE",
+  "verdict_line": "DONE: F1, the verdict's one blocking finding, is repaired by option (b). Both prerequisite reads cite the pending id BP-ENROLMENT-PREREQUISITE-READ-001, so no release list selects them. The join still has to move pins (see not_done).",
+  "brief": "lead-b1229-fix-enrolment-prerequisite-reads-wiring-fix1",
+  "verdict_repaired": "docs/evidence/cloud-verify-enrolment-prerequisite-reads-wiring-fix1-recheck-report.json on feature/cloud-verify-enrolment-prerequisite-reads-wiring-fix1-recheck-20261222",
+  "started_from": "f497240b060634e8b30b6fa042b3657a61ab1ee3",
+  "dev_merged": "58f36fce26 (merged three times, because dev moved during the round)",
+  "code_head": "c41a85bf5b",
+  "spec_map": [
+    {
+      "criterion": "F1 (criterion 3: both routes stay disabled)",
+      "clause": "features/feature-31-record-boundaries.md FR-021, 'Prerequisite reads (PROVISIONAL)'; INV-AUTHZ-566",
+      "test": "backend/src/release-catalogue/fragments/enrolment-prerequisite-reads.entries.spec.ts :: is selected by no release list, unlike the write it serves; states each as a school-bound read under its own pending requirement",
+      "red": "Tests: 2 failed, 5 passed, 7 total (both read ids reachable; requirement_id was BP-ENROLMENT-CREATE-001)",
+      "green": "Tests: 7 passed, 7 total",
+      "code": "backend/src/release-catalogue/fragments/enrolment-prerequisite-reads.entries.ts; the literal copy in backend/src/release-catalogue/release-catalogue.entries.ts; two rows of PENDING_REGISTRATION in backend/src/release-catalogue/release-list-cites-registered-rows.repo-contract.test.ts"
+    }
+  ],
+  "changed_assertions": [
+    {
+      "file": "backend/src/release-catalogue/fragments/enrolment-prerequisite-reads.entries.spec.ts",
+      "old": "'states each as a school-bound read under the requirement of the writes it serves': requirement_id and acceptance_ids equal those of enrolment.prerequisite.authorize",
+      "new": "'states each as a school-bound read under its own pending requirement': requirement_id BP-ENROLMENT-PREREQUISITE-READ-001, acceptance_ids [BP-ENROLMENT-PREREQUISITE-READ-AC-001]"
+    }
+  ],
+  "checks": [
+    {
+      "check": "entries fragment spec",
+      "last_line": "Tests:       7 passed, 7 total"
+    },
+    {
+      "check": "release-list-cites-registered-rows repo-contract test",
+      "last_line": "Tests:       21 passed, 21 total"
+    },
+    {
+      "check": "FR-021 http spec (includes the production refusal of both routes)",
+      "last_line": "Tests:       49 passed, 49 total"
+    },
+    {
+      "check": "FR-021 PGlite repo-contract test",
+      "last_line": "Tests:       3 passed, 3 total"
+    },
+    {
+      "check": "wiring spec",
+      "last_line": "Tests:       2 passed, 2 total"
+    },
+    {
+      "check": "dto-invariants spec",
+      "last_line": "Tests:       7 passed, 7 total"
+    },
+    {
+      "check": "G3.6 release route validation census (run on the merge of dev 9b8518a900)",
+      "last_line": "Tests:       11 passed, 11 total"
+    },
+    {
+      "check": "backend tsc --noEmit --incremental false",
+      "last_line": "exit 0"
+    },
+    {
+      "check": "backend build",
+      "last_line": "PASS: operation catalogue matches the built artifact (sha256:50561276c87359ae66f400d913e426c21ad8d2a77af541c1ad12c545183fdadf count=3341 built_routes=2931 withheld=326)"
+    },
+    {
+      "check": "openapi freshness",
+      "last_line": "PASS: backend/openapi.json exactly matches a fresh deterministic export"
+    },
+    {
+      "check": "[36]",
+      "last_line": "PASS: 672 Flutter test files — 0 orphans"
+    },
+    {
+      "check": "[43]",
+      "last_line": "PASS"
+    },
+    {
+      "check": "[44] behavioural proofs",
+      "last_line": "PASS"
+    },
+    {
+      "check": "[44] cross-surface source proofs",
+      "last_line": "PASS"
+    },
+    {
+      "check": "unbounded-queries",
+      "last_line": "PASS: 8431 backend files, 1744 findMany calls, zero unbounded"
+    },
+    {
+      "check": "god-files",
+      "last_line": "PASS: 8310 source files scanned with four per-tree floors"
+    }
+  ],
+  "commits": [
+    "eef9838d3c chore: merge dev for the pending-registration list of the release catalogue",
+    "4efb070aa5 docs(spec): keep the prerequisite reads on a pending requirement, outside every release list",
+    "f3d92081b8 fix(catalogue): cite a pending id for the two prerequisite reads so no list-A selector enables them",
+    "7b0a145dc7 Merge remote-tracking branch 'origin/dev' into feature/cloud-enrolment-prerequisite-reads-wiring-fix1-20261222",
+    "8294e21c4e chore(contract): regenerate the operation catalogue for the merged tree",
+    "6796107ec3 docs(evidence): report the repair",
+    "1ed7e60ae2 Merge remote-tracking branch 'origin/dev'",
+    "c41a85bf5b chore(contract): regenerate the operation catalogue after the last dev merge"
+  ],
+  "design_choices": [
+    "Option (b) of the finding. Option (a) needs the lead to confirm that the reads are admitted with enrolment, and nobody gave that confirmation. (b) admits nobody and can be changed later.",
+    "Consequence: the hosted first-school build allowlist and the list-A practice selector no longer include either read. In a hosted first-school build the two routes are not mounted until the requirement is registered and listed, or the lead chooses option (a).",
+    "Merge conflicts in app.module.ts and release-catalogue.entries.ts were resolved by keeping both sides. operation-catalogue.json was regenerated by its generator."
+  ],
+  "owner_questions": [
+    "PROVISIONAL: are the two reads admitted together with BP-ENROLMENT-CREATE-001, or registered under their own id? Default taken: own pending id BP-ENROLMENT-PREREQUISITE-READ-001, on no release list.",
+    "PROVISIONAL: the two pending rows name ledger row BM-041, the existing pending-registration row that covers several unrelated ids. The ledger is not in the repository, so this was not confirmed there. Reassign it if these need their own row.",
+    "Carried from the previous round: a holder of enrolment grants at two schools can use neither read (422)."
+  ],
+  "owner_must_add": [
+    "Register BP-ENROLMENT-PREREQUISITE-READ-001 and BP-ENROLMENT-PREREQUISITE-READ-AC-001 before main, or decide option (a).",
+    "Record the two operations on the blocks-main ledger (BM-041 or a new row)."
+  ],
+  "migration_numbers_used": [],
+  "not_done": [
+    "The pin join steps of docs/evidence/cloud-enrolment-prerequisite-reads-wiring-fix1-report.json are STALE: they were measured before the re-citation and the dev merges, and some may no longer apply to these two ids. Re-measure them at the join. No pin spec was run in this round.",
+    "The practice root generator and the hosted build script were not run. Selection was checked through releaseLists and reachableIds and by reading both selectors.",
+    "Outside this piece: the operation catalogue committed on dev was behind its source at both merged heads (SchoolCapabilityGuard on the academic assessment-assignment routes at 9b8518a900; InstitutionModelCapabilityGuard at 58f36fce26). Regenerating on the merged tree included them.",
+    "No whole suites, other gate sections, Docker, browser or deployment runs."
+  ],
+  "checks_note": "On the final merge (58f36fce26) the entries spec, the rule test, tsc, build, openapi freshness, [36], [43], [44] and both subgates were rerun. The http, PGlite, wiring, dto-invariants and G3.6 specs were last run on the merge of 9b8518a900.",
+  "release_refusal_coverage": {
+    "restricted": [
+      "FR-021.enrolment-prerequisite-reads.http.spec.ts :: in a release runtime refuses /api/v1/enrolment-prerequisites and .../published-kinds before any read when no release authority admits it (real ReleaseAdmissionGuard and ReleaseOperationGuard; NODE_ENV=production only; answers 503 RELEASE_AUTHORITY_UNAVAILABLE)",
+      "release-list-cites-registered-rows.repo-contract.test.ts :: a release-restricted runtime refuses enrolment.prerequisite.list / enrolment.prerequisite-policy.published-kinds with nothing admitted (catalogue gate decision and ReleaseAdmissionGuard; NODE_ENV=production only)"
+    ],
+    "unrestricted": "The other cases of the http spec serve both reads under NODE_ENV=test, with the two release guards not installed in that application.",
+    "not_covered": "Hosted-runtime, unknown-marker and no-marker environments are not tested for these two routes."
+  },
+  "release_selectors_read": "deploy/selfhost/practice/practice-root-core.cjs allowlist() selects by list-A requirement_id plus TCB_ALLOWED; backend/scripts/hosted-release-root.cjs buildAllowlist() by LIST_A_OPERATION_IDS plus BP-RELEASE-TCB-001; both then follow dependencies. Neither selector was run.",
+  "out_of_lane_changes": [
+    "backend/src/release-catalogue/release-list-cites-registered-rows.repo-contract.test.ts (the INV-AUTHZ-566 enforcing test): two PENDING_REGISTRATION rows, as the rules' PROVISIONAL CATALOGUE ROWS section requires."
+  ]
+}

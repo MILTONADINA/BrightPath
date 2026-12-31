@@ -7,6 +7,7 @@ import {
   effectiveRolesInSchool,
   type LmsAssignmentAnchor,
 } from './lms-assignment-anchor.helper';
+import { liveAssignmentOnly } from '../teacher/teaching-assignee.helper';
 
 /**
  * The creator's staff-assignment version (US-65.1, FR-003): a digest of the current
@@ -31,6 +32,7 @@ export async function resolveCreatorAssignmentVersion(
         tenant_id: tenantId,
         subject_id: anchor.subject_id,
         teacher_id: userId,
+        ...(await liveAssignmentOnly(prisma, tenantId, userId)),
         class_sections: { class_id: anchor.class_id },
         OR: [{ effective_to: null }, { effective_to: { gte: today } }],
       },

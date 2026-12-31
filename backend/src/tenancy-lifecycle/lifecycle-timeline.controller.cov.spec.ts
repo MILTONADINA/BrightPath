@@ -18,16 +18,19 @@ describe('LifecycleTimelineController', () => {
       authority as never,
       timeline as never,
     );
-    const req = { user: { sub: 'user-test-1' } };
+    const req = { user: { sub: 'user-test-1', tenant_id: 'tenant-test-1' } };
     await expect(
       controller.list('tenant-test-1', query, req as never),
     ).resolves.toEqual({
       items: [],
       next_cursor: null,
+      pagination: 'LIVE_KEYSET',
     });
     expect(authority.assertGranted).toHaveBeenCalledWith(
       'user-test-1',
       'tenant.lifecycle.read',
+      req,
+      'tenant-test-1',
     );
     expect(timeline.page).toHaveBeenCalledWith('tenant-test-1', 5, undefined);
   });

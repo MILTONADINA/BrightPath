@@ -1,0 +1,203 @@
+{
+  "verdict": "PARTIAL",
+  "summary": "J071, J072 and J073 are all stopped on the brief's rule for a capability with no holder. No product code, route, screen or test was added. Only two spec open questions and this report.",
+  "base": "b197fcd8c6 (origin/dev, unmoved)",
+  "branch": "feature/cloud-screens-university-20261222",
+  "journey_mapping_basis": "The J071 to J073 roadmap entries are not in the repository or on the briefs branch; the only text for them is the one line in the brief. The route mapping below is this builder's reading of that line against features 88 and 90 and the portal's own calls. Confirm it against the roadmap.",
+  "items": [
+    {
+      "item": "J071 create a course registration",
+      "status": "NOT CONNECTED",
+      "exists": "POST /tertiary/registrations/submit (and POST /tertiary/registrations) is published in backend/openapi.json.",
+      "missing": "A capability that admits a stored holder, a BP-* id for the screen to ask for, and the portal screen. apps/portal/src/pages/tertiary/CourseRegistration.tsx:238 still says 'Coming soon' with the control disabled. apps/portal/src/lib/api/tertiary.ts:201 posts to /university/course-registrations, where only GET is published."
+    },
+    {
+      "item": "J072 change a course registration",
+      "status": "NOT CONNECTED",
+      "exists": "POST /tertiary/registrations/add, drop, swap, withdraw and correct are published in backend/openapi.json.",
+      "missing": "The same capability and BP-* id as J071, and any portal screen for a transition. apps/portal/src/lib/api/tertiary.ts:228 patches /university/course-registrations/{registrationId}/grade, which is not published."
+    },
+    {
+      "item": "J073 a university transcript",
+      "status": "NOT CONNECTED",
+      "exists": "A staff transcript request queue and issue, label, disclosure and delivery routes under /grades/transcript-requests.",
+      "missing": "A transcript capability, a BP-* id, any product route that creates a transcript_requests row (none found in backend/src, supabase/functions or supabase/migrations), and GET /university/transcripts/{enrollmentId}, which apps/portal/src/lib/api/tertiary.ts:245 calls but backend/openapi.json does not publish."
+    }
+  ],
+  "spec_map": [
+    {
+      "criterion": "J071",
+      "clause": "feature 88 FR-003 and FR-005 (submit); OQ-SCREENS-88-1",
+      "test": null,
+      "red": null,
+      "green": null,
+      "code": null
+    },
+    {
+      "criterion": "J072",
+      "clause": "feature 88 FR-009 (transitions); OQ-SCREENS-88-1",
+      "test": null,
+      "red": null,
+      "green": null,
+      "code": null
+    },
+    {
+      "criterion": "J073",
+      "clause": "feature 90 API and Screen Requirements (transcript requests and issuance); OQ-SCREENS-90-1",
+      "test": null,
+      "red": null,
+      "green": null,
+      "code": null
+    }
+  ],
+  "missing_bindings": [
+    {
+      "items": ["J071", "J072"],
+      "module": "university (tertiary registration)",
+      "token": "@Roles(ADMIN, VICE_CHANCELLOR, DEPUTY_VICE_CHANCELLOR, REGISTRAR); no capability port",
+      "file_line": [
+        "backend/src/university/tertiary-registration-submit.controller.ts:47",
+        "backend/src/university/tertiary-registration.controller.ts:50",
+        "backend/src/university/tertiary-registration-transition.controller.ts:51,83,114",
+        "backend/src/university/tertiary-registration-seat.controller.ts:51,82",
+        "backend/src/auth/roles.guard.ts:221"
+      ],
+      "why": "RolesGuard reads user_roles only. The brief (THE BAR d) says those rows exist only for a self-signed-up founder and self sign-up is off on dev. OWNER-GRANT-001 provisional lists no registration create or change capability, so there is nothing to bind to the shared reader."
+    },
+    {
+      "items": ["J071"],
+      "module": "university (registration on behalf of a learner)",
+      "token": "TERTIARY_DRAFT_DELEGATE",
+      "file_line": ["backend/src/common/capabilities/tertiary-offering.capabilities.ts:20"],
+      "why": "OWNER-GRANT-001 provisional marks it 'no holder: refused'. The learner's own path is excluded by LB-08 (controller comments)."
+    },
+    {
+      "items": ["J073"],
+      "module": "grades (transcripts) and university registrar",
+      "token": "role labels only; no transcript capability id",
+      "file_line": [
+        "backend/src/grades/transcript-issuance.controller.ts:29",
+        "backend/src/grades/transcript-label.controller.ts:37",
+        "backend/src/grades/transcript-disclosure.controller.ts:43,58",
+        "backend/src/university/university-registrar.controller.ts:62"
+      ],
+      "why": "OWNER-GRANT-001 provisional has no transcript row."
+    },
+    {
+      "items": ["J071", "J072", "J073"],
+      "module": "release catalogue (GET /me/capabilities)",
+      "token": "no BP-* operation id for these routes",
+      "file_line": [
+        "backend/release-catalogue-unmapped.baseline:1463",
+        "backend/release-catalogue-unmapped.baseline:2237",
+        "backend/release-catalogue-unmapped.baseline:2839-2845"
+      ],
+      "why": "GET /me/capabilities emits only release-profile operation ids, so no screen can meet THE BAR (c)."
+    },
+    {
+      "items": ["J071", "J072", "J073"],
+      "module": "access (shared capability reader, not on dev)",
+      "token": "SCHOOL_CAPABILITIES",
+      "file_line": ["origin/feature/shared-capability-grant-reader-20261223:backend/src/auth/role-grants/school-capability.catalogue.ts"],
+      "why": "The catalogue ships empty and the issue route that would fill it was not found on dev."
+    }
+  ],
+  "owner_questions": [
+    {
+      "id": "OQ-SCREENS-88-1",
+      "question": "Which capability, held by whom, creates and changes a course registration?",
+      "default_taken": "Nobody new is admitted. Routes unchanged, no screen built."
+    },
+    {
+      "id": "OQ-SCREENS-90-1",
+      "question": "Which capability, held by whom, raises, prepares, issues and reads a university transcript?",
+      "default_taken": "Nobody new is admitted. No route or screen added."
+    }
+  ],
+  "not_verified": [
+    "That no operator-provisioned school can hold these role labels is taken from the brief. Other code writes user_roles (for example backend/src/onboarding/onboarding-invitation-acceptance.service.ts:164) and its reachability was not checked. The items stay blocked either way, on the missing capability and BP-* id."
+  ],
+  "changed_assertions": [],
+  "design_choices": [
+    "Built no screen ahead of the bindings. The brief says to stop an item whose capability has no holder, and a role-gated screen would be closed to everyone."
+  ],
+  "commits": [
+    "e9632781 docs(spec): open holder questions for tertiary registration and university transcripts",
+    "this report, in the commit after e9632781"
+  ],
+  "checks": {
+    "tests": "None run: no test or product code was written.",
+    "type_check": "None run: no package was changed.",
+    "unbounded_queries": "PASS: 8322 backend files, 1710 findMany calls, zero unbounded",
+    "god_files": "PASS: 8282 source files scanned with four per-tree floors"
+  },
+  "outside_this_piece": [
+    "apps/portal/src/lib/api/tertiary.ts:247 turns a failed transcript read into an empty transcript (INV-TRUTH-001). Its only caller is the useTranscript hook, for which no page caller was found."
+  ],
+  "owner_must_add": [
+    "Capability ids for registration create, registration change and transcripts in the OWNER-GRANT-001 catalogue, each with holder, second-factor condition and duty pairs.",
+    "Join steps after that: land the shared reader and the capability issue route, bind these routes to the reader, map them to BP-* operation ids, then build the screens.",
+    "A spec sentence and route for creating a transcript request."
+  ],
+  "not_done": [
+    "J071: screen and binding.",
+    "J072: screen and binding.",
+    "J073: request route, university transcript read, screen and binding.",
+    "The release fence for the university family (backend/src/university/university.module.ts:284) is untouched; the brief rules assign tertiary admission to another piece."
+  ],
+  "repair": {
+    "note": "Repair round for docs/evidence/cloud-verify-auto-screens-university-report.json. Where this section and the text above differ, this section is current.",
+    "verdict": "PARTIAL",
+    "base": "551def0f0a (origin/dev, plain merge)",
+    "findings": [
+      {
+        "severity": "high",
+        "finding": "J071, J072 and J073 are not built",
+        "disposition": "NOT REPAIRED. Each way to close it needs a change this round may not make; see questions.",
+        "bar_points_holding": { "J071": "none", "J072": "none", "J073": "none" }
+      },
+      {
+        "severity": "medium",
+        "finding": "features/feature-88-tertiary-registration.md OQ-SCREENS-88-1 is stale",
+        "disposition": "REPAIRED: the paragraph now names the listed ids, the conflicting delegate rows and what dev still lacks. Text only, so no test."
+      },
+      {
+        "severity": "medium",
+        "finding": "features/feature-90-transcript-gpa.md OQ-SCREENS-90-1 is stale",
+        "disposition": "REPAIRED: the paragraph now names the three listed ids and what dev still lacks. Text only, so no test."
+      }
+    ],
+    "questions": [
+      "QUESTION: (J071, J072) May the routes in backend/src/university/tertiary-registration-submit.controller.ts:47, tertiary-registration.controller.ts:50, tertiary-registration-seat.controller.ts:51,82 and tertiary-registration-transition.controller.ts:51,83,114 be bound to the TERTIARY_REGISTRATION_* named grants, with the assignment or relationship check? It admits holders these routes do not admit today.",
+      "QUESTION: (J073) May the routes in backend/src/grades/transcript-issuance.controller.ts:29, transcript-label.controller.ts:37 and transcript-disclosure.controller.ts:43,58 be bound to the transcript.* named grants? Same reason.",
+      "QUESTION: (J071 to J073) Who adds the six registration ids and three transcript ids to backend/src/auth/role-grants/school-capability.catalogue.ts? The table they come from is not on dev, and a repair changes no capability.",
+      "QUESTION: (J071 to J073) Which piece maps these routes to BP-* operation ids (backend/release-catalogue-unmapped.baseline:2237, 2837-2845)? A cloud builder changes neither a baseline nor the operation catalogue.",
+      "QUESTION: (J073) Which requirement and clause id specify the route that creates a transcript request? clause id needed: features/feature-90-transcript-gpa.md."
+    ],
+    "missing_bindings": [
+      "On dev now: the shared capability reader, a populated school-capability catalogue and the issue route (POST /api/v1/access/schools/{organizationId}/capabilities). This replaces the last missing_bindings entry above.",
+      "Still missing: TERTIARY_REGISTRATION_SUBMIT, _ADD, _DROP, _SWAP, _WITHDRAW, _CORRECT and transcript.issue, transcript.prepare, transcript.request.read in that catalogue. The provisional table lists them (a43d35e025, lines 862-864 and 894-899).",
+      "Still missing: the route bindings, the BP-* operation ids, a writer of transcript_requests and a published GET /university/transcripts/{enrollmentId}."
+    ],
+    "owner_questions": [
+      {
+        "id": "OQ-SCREENS-88-1",
+        "question": "OWNER-GRANT-001 provisional lists TERTIARY_DRAFT_DELEGATE twice (line 658, no holder: refused; line 893, named grant). Which row stands?",
+        "default_taken": "Neither is applied by this round. Nobody new is admitted."
+      }
+    ],
+    "changed_assertions": [],
+    "commits": [
+      "505683f5dc merge origin/dev (551def0f0a)",
+      "7908f35a64 docs(spec): holder questions brought up to the current grant table",
+      "25108073a5 docs(evidence): repair section",
+      "this update, in the commit after 25108073a5"
+    ],
+    "checks": {
+      "tests": "None run: no test or product code was written.",
+      "type_check": "None run: no package was changed.",
+      "unbounded_queries": "PASS: 8509 backend files, 1749 findMany calls, zero unbounded",
+      "god_files": "PASS: 8326 source files scanned with four per-tree floors"
+    }
+  }
+}

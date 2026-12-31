@@ -14,6 +14,7 @@ import {
   structureRow,
   TENANT,
   withSchoolAndVariant,
+  pinToday,
 } from './locale-policy-fixtures.spec-helper';
 import { LocalePolicyLevelStructureService } from './locale-policy-level-structure.service';
 import { LocalePolicyRefusalException } from './locale-policy-request';
@@ -38,6 +39,8 @@ async function refusal(
   expect(error).toBeInstanceOf(LocalePolicyRefusalException);
   return error as LocalePolicyRefusalException;
 }
+
+pinToday();
 
 describe('FR-012 versioned school level structure', () => {
   it('[BP-ACADEMIC-LEVEL-001 FR-012] creates version 1 under the server-derived institution type', async () => {

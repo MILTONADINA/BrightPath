@@ -5,12 +5,17 @@ import userEvent from '@testing-library/user-event';
 import ProvisioningStatusPage from '@/pages/platform/tenant-lifecycle/ProvisioningStatusPage';
 import { mountGuarded } from '../unsaved-input/guard-test-helper';
 import { expectFocusNotSuppressed, wcagAxe } from './g56-helpers';
+import { emittable } from '@/tests/support/capability-stand-in';
 const api = vi.hoisted(() => ({ get: vi.fn() }));
 vi.mock('@/lib/api/backendApi', () => ({ backendApi: api }));
 vi.mock('@/hooks/useOffline', () => ({ useNetworkStatus: () => ({ isOnline: true }) }));
 vi.mock('@/components/web-session/useStepUp', () => ({ useStepUp: () => ({ runWithStepUp: vi.fn() }) }));
 // Route body only: the shared application shell has separate ownership.
 vi.mock('@/components/DashboardLayout', () => ({ DashboardLayout: ({ children }: { children: ReactNode }) => <main>{children}</main> }));
+// The page links a confirmed tenant to its own pages for an operator who holds their capabilities.
+vi.mock('@/components/navigation/capability-projection/useCapabilityProjection', () => ({
+  useIsOperationAdmitted: (id: string) => emittable(['BP-SAAS-ACTIVATE-001', 'BP-TENANT-RESTRICT-001']).has(id),
+}));
 beforeEach(() => { api.get.mockReset(); });
 it('provisioning empty state: heading, form names, exact keyboard order, focus visibility and axe', async () => {
   const { container } = mountGuarded(<ProvisioningStatusPage />);

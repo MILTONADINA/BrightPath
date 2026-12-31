@@ -412,7 +412,7 @@ describe('Feature 18 requirement proofs (financial rows)', () => {
   it('BP-FINANCE-APPROVAL-POLICY-001 FR-024: thresholds come only from an approved policy in the correction currency, and split requests aggregate against the limit', async () => {
     const correction = {
       id: CORRECTION,
-      payer_ref: PAYER,
+      student_id: STUDENT,
       currency: 'KES',
       amount_minor: 30000n,
     };

@@ -271,3 +271,82 @@ Storage for the bound cohort-change and invitation step-ups is migration
   matrix and the G7.6 reopen ruling.
 - The per-row list is re-rendered at the freeze; a row moves only with the
   evidence its own acceptance criterion asks for, never by rewording.
+
+### V1 row ledger (P1#16)
+
+Read at dev `44978dfb4c4b` on 2026-12-23; G1.6 and G3.3 alone re-read at `76dd5762a5` on 2026-12-29. One entry per checkbox row, under this
+checklist's own rule that silence is `PENDING`. No row is `PASS`: no evidence for a
+whole row was produced at this commit. No row is `FAIL`: no whole-row check was run.
+This ledger moves no status in the dated record, the classification or the
+inventory, and grants no release, activation or approval. The rule it follows is in
+`features/feature-12-department-acceptance.md`; its consistency check is
+`node --test docs/evidence/cloud-build-p1-16-ledger.test.mjs`, which proves no row.
+
+Read as `source`: the cited line itself shows the gap. Read as `check`: the cited
+line is a proof or check that exists; the gap is what it does not cover, or that no
+run of it is retained. Read as `record`: the cited line is a dated note of the gap,
+not re-proved at this commit. Closer: `ENG`
+engineering; `DOCKER` or `BROWSER` a local run this job could not make; `REVIEW` an
+independent reviewer; `HOST` a selected host or deployment; `DEVICE` an attended
+device run; `OWNER` an owner decision or signature. The closer is the first blocker.
+
+| Row | Disposition | What is missing | Shown at | Read as | Closer |
+| --- | --- | --- | --- | --- | --- |
+| G0.1 | PENDING | No release candidate is selected, so no candidate input inventory is retained. | `docs/product/owner-decisions/OWNER-ARTIFACT-001.md:7` | source | OWNER |
+| G0.2 | PENDING | First-school topology (LB-04) and the artifact set (OWNER-ARTIFACT-001) are open; ADR-009 hosting is accepted only on conditions. | `docs/product/owner-decisions/LB-04-FIRST-SCHOOL-TOPOLOGY.md:7` | source | OWNER |
+| G0.3 | PENDING | No canonical backend receipt or real-PostgreSQL replay is retained for this commit. | `docs/evidence/b85-backend-suite/README.md:14` | record | DOCKER |
+| G0.4 | PENDING | No selected candidate to separate earlier changes from. | `docs/product/owner-decisions/OWNER-ARTIFACT-001.md:7` | source | OWNER |
+| G0.5 | PENDING | PROFILE-R2 is not signed. | `docs/product/receipts/PROFILE-R2-FIRST_SCHOOL_PORTAL_V1.md:3` | source | OWNER |
+| G1.1 | PENDING | No signed outcome and acceptance packet with thresholds. | `docs/product/receipts/PROFILE-R2-FIRST_SCHOOL_PORTAL_V1.md:3` | source | OWNER |
+| G1.2 | PENDING | No per-criterion activation check that rejects a family label used as a release switch. | `docs/evidence/preflight-v1-classification-20261217.md:62` | record | ENG |
+| G1.3 | PENDING | 126 reconciled PENDING cells, 3 of them settled since by a signed receipt: 123 open. | `docs/product/release-profiles/FIRST_SCHOOL_PORTAL_V1_SUBSET_RECONCILIATION.md:21` | source | OWNER |
+| G1.4 | PENDING | No independent span-bound review of the Blueprint reconciliation. | `docs/architecture/BLUEPRINT_RECONCILIATION.md:7` | source | REVIEW |
+| G1.5 | PENDING | Stale-example fixtures are not extended, and agent, UX, native and operations examples are not independently reviewed. The unmarked-example checker reports 0 at this commit. | `docs/evidence/preflight-v1-classification-20261217.md:65` | record | ENG |
+| G1.6 | PENDING | The duty census lists 5 open findings that do not prove distinct actors; the vocabulary is unsigned (PROFILE-R2). | `backend/src/common/separation-of-duty.census.spec.ts:177` | source | ENG |
+| G1.7 | PENDING | The Blueprint reconciliation data delta is not reviewed. | `docs/product/receipts/profile-r1/ERRATA-2026-11-25.md:18` | source | REVIEW |
+| G2.1 | PENDING | 3066 route bindings are unmapped (refused in a release runtime); the mapped graph has no independent review. | `backend/release-catalogue-unmapped.baseline:1` | source | ENG |
+| G2.2 | PENDING | Gate [6] retains a clean-build receipt, but none is retained here for this commit and no candidate is selected. | `scripts/ci-local-gates.sh:391` | check | ENG |
+| G2.3 | PENDING | ADR-007 is Proposed; key custody, promotion and revocation ceremonies are not performed. | `docs/architecture/ADR/ADR-007-SIGNED-RELEASE-AUTHORITY.md:3` | source | OWNER |
+| G2.4 | PENDING | No signed candidate manifest; it needs the PROFILE-R2 signature and owner keys. | `docs/product/receipts/PROFILE-R2-FIRST_SCHOOL_PORTAL_V1.md:3` | source | OWNER |
+| G2.5 | PENDING | No complete no-tenant-effect proof for every public and meta-control route: the cron and release-authority routes carry no proof link. | `docs/evidence/preflight-v1-classification-20261217.md:72` | record | ENG |
+| G2.6 | PENDING | The real-PostgreSQL fence proof exists and gate [17] runs it, but no run at this commit is retained; reconciliation readability is unproven. | `scripts/run-r124-finance-postgres-regression.sh:1096` | check | DOCKER |
+| G3.1 | PENDING | No production-mode sign-in, refresh, logout and MFA run with cookie, CSRF and mixed-credential negatives against a running artifact is retained. | `docs/evidence/preflight-v1-classification-20261217.md:74` | record | DOCKER |
+| G3.2 | PENDING | No enrolled-factor rehearsal against the auth provider of the local stack. | `docs/evidence/preflight-v1-classification-20261217.md:75` | record | DOCKER |
+| G3.3 | PENDING | Not shown for every enabled operation: some catalogue entries still have no scenario row, and no retained run reads the spec against the whole row. | `backend/src/common/tenancy/G3.3.first-half-operations.spec.ts:441` | check | ENG |
+| G3.4 | PENDING | No complete service-role query-class census or real-PostgreSQL denial run; non-tenant classes are unreviewed. | `docs/evidence/preflight-v1-classification-20261217.md:77` | record | ENG |
+| G3.5 | PENDING | The abuse budget is not approved and the load harness has not run. | `backend/src/common/abuse-budget/abuse-budget.config.ts:50` | source | OWNER |
+| G3.6 | PENDING | The two hand-written sanitizers have no independent review or parser-differential test. | `docs/evidence/preflight-v1-classification-20261217.md:79` | record | ENG |
+| G3.7 | PENDING | No real-ingress header capture and no owned domain for the HSTS scope. | `docs/product/owner-decisions/LB-28-HOSTING.md:7` | source | HOST |
+| G3.8 | PENDING | No invalid-certificate or hostname rejection run against a selected deployment. | `docs/evidence/preflight-v1-classification-20261217.md:81` | record | HOST |
+| G3.9 | PENDING | No counsel-approved legal and data-class matrix, notices, retention or agreements. | `docs/ops/LAUNCH_PACKET.md:55` | record | OWNER |
+| G4.1 | PENDING | 279 DTO and Swagger DEBT ledger entries are still admitted. | `backend/src/common/controller-dto-swagger-coverage.exceptions.json:4` | source | ENG |
+| G4.2 | PENDING | Mode, page bound and offset are now censused (17 of 17 pass); tied, mutable, concurrent and tamper cases are not censused per list. | `backend/src/release-catalogue/release-catalogue-list-paging.census.spec.ts:206` | check | ENG |
+| G4.3 | PENDING | No multi-session PostgreSQL run of every intent table; rejected outcomes are not replayed verbatim. | `docs/release/G4.3_IDEMPOTENCY_EVIDENCE.md:84` | record | DOCKER |
+| G4.4 | PENDING | Reversal-race and cross-currency proofs are written but not run here; ambiguous provider reconciliation is unproven. | `backend/src/finance-collection/ledger/ledger-headroom.postgres.integration.spec.ts:737` | check | DOCKER |
+| G4.5 | PENDING | The file exclusion is not signed. | `docs/product/receipts/PROFILE-EXCLUSIONS-FIRST_SCHOOL_PORTAL_V1-DRAFT.md:3` | source | OWNER |
+| G4.6 | PENDING | The read-path exclusions and any signed-URL exposure acceptance are not signed. | `docs/product/receipts/PROFILE-EXCLUSIONS-FIRST_SCHOOL_PORTAL_V1-DRAFT.md:3` | source | OWNER |
+| G4.7 | PENDING | No real-PostgreSQL replay, compatibility and backfill evidence per migration class. The migration order check passes at this commit. | `docs/evidence/preflight-v1-classification-20261217.md:89` | record | DOCKER |
+| G5.1 | PENDING | No owner-approved enabled-screen list, so the state matrix has no denominator. | `docs/evidence/preflight-v1-classification-20261217.md:90` | record | OWNER |
+| G5.2 | PENDING | 167 of 247 portal save units have no receipt suite: 125 are not yet reviewed and 42 were reviewed on 2026-12-18. | `apps/portal/src/tests/receipts/receipt-census.json:16` | source | ENG |
+| G5.3 | PENDING | No production-build browser purge and no-business-cache run. | `docs/evidence/preflight-v1-classification-20261217.md:92` | record | BROWSER |
+| G5.4 | PENDING | No signed attendance and bulk policy and no 50-learner measurement on a device. | `docs/product/owner-decisions/LB-07-SCHOOL-POLICY.md:7` | source | OWNER |
+| G5.5 | PENDING | No runtime revocation run against a built artifact; it waits on a catalogue decision and the boot policy. | `docs/evidence/preflight-v1-classification-20261217.md:94` | record | OWNER |
+| G5.6 | PENDING | No owner-approved enabled-screen list (G5.1), and so no attended screen-reader, scaling, RTL, reduced-motion or keyboard pass on the enabled screens. | `docs/evidence/preflight-v1-classification-20261217.md:95` | record | OWNER |
+| G5.7 | PENDING | No owner-approved budgets and no measured run on a low-end Android phone. | `docs/evidence/preflight-v1-classification-20261217.md:96` | record | OWNER |
+| G5.8 | PENDING | No approved custody policy; no real-browser loss-disclosure run. | `apps/portal/src/lib/web-session/custody-quarantine.ts:48` | source | OWNER |
+| G6.1 | PENDING | No canonical exact-tree battery receipt. | `docs/evidence/b85-backend-suite/README.md:14` | record | DOCKER |
+| G6.2 | PENDING | 7 of 191 checker invocations have no in-gate mutation proof. | `scripts/check-gate-mutation-proofs.mjs:32` | check | ENG |
+| G6.3 | PENDING | Concurrency, migration and recovery cases are still not proven on real PostgreSQL. | `docs/evidence/preflight-v1-classification-20261217.md:100` | record | DOCKER |
+| G6.4 | PENDING | 175 assertion-free spec blocks and admitted vacuous tests remain; skip controls are not independently checked. | `backend/.assertion-free-spec-baseline:1` | source | ENG |
+| G6.5 | PENDING | No pnpm-aware pinned SBOM generator decision and no selected candidate. | `docs/evidence/preflight-v1-classification-20261217.md:102` | record | OWNER |
+| G6.6 | PENDING | No candidate is selected (OWNER-ARTIFACT-001), so no independent review of the complete diff. | `docs/evidence/preflight-v1-classification-20261217.md:103` | record | OWNER |
+| G7.1 | PENDING | Host limits and disposable-instance behaviour cannot be verified without a provisioned host. | `docs/product/owner-decisions/LB-28-HOSTING.md:7` | source | HOST |
+| G7.2 | PENDING | Exact artifact identities are not selected. | `docs/product/owner-decisions/OWNER-ARTIFACT-001.md:7` | source | OWNER |
+| G7.3 | PENDING | Only a local synthetic backup and restore receipt exists. | `docs/ops/recovery-rehearsals/2026-11-28-local-synthetic-backup-restore.json:17` | source | DOCKER |
+| G7.4 | PENDING | No approved SLO, RTO, RPO, on-call owners or telemetry. | `docs/product/owner-decisions/OWNER-OPS-001.md:7` | source | OWNER |
+| G7.5 | PENDING | No canary plan and no promoted deployment to observe. | `docs/product/owner-decisions/OWNER-OPS-001.md:7` | source | HOST |
+| G7.6 | PENDING | The completion record above says NOT APPLICABLE and leaves the reopen question open. Signed Amendment A2 supersedes the line that N/A rests on and no owner has ruled on it again, so this ledger holds the row PENDING until the owner rules. | `docs/architecture/ADR/ADR-012-AMENDMENT-A2-V1-NATIVE-AT-LAUNCH.md:10` | source | OWNER |
+| G7.7 | PENDING | No promoted deployment or live receipt; 2 known-open items remain. | `scripts/masterpiece/state.json:1192` | source | HOST |
+| G8.1 | PENDING | The loop ledger still holds 10 BINDING and 11 HYPOTHESIS entries. | `scripts/masterpiece/state.json:6432` | source | ENG |
+| G8.2 | PENDING | No Tier A or CODE-CONVERGED receipt bound to a commit. | `docs/evidence/preflight-v1-classification-20261217.md:112` | record | DOCKER |
+| G8.3 | PENDING | Invalidation is proven on fixtures only; an earliest-phase restart needs a selected candidate. | `docs/evidence/preflight-v1-classification-20261217.md:113` | record | OWNER |

@@ -1,0 +1,194 @@
+{
+  "verdict": "PARTIAL",
+  "verdict_reason": "F1 to F5 and F7, F9, F10 are closed. F6 (medium) is left on this branch because origin/dev already fixes it. F8 (low) is closed for SYNC.CONFLICT only.",
+  "base": "fd25abc8d65159ec77e983d8b28556cfece6eff2",
+  "branch": "feature/cloud-sync-base-version-fix1-20261222",
+  "findings": [
+    {
+      "id": "F1",
+      "severity": "medium",
+      "status": "closed",
+      "test": "backend/src/sync/sync-no-base-version.FR-030.spec.ts: 'a base that is not the stored version never writes a grade' (record and intents paths, week date, week-date time, future instant)",
+      "failing_line": "Received promise resolved instead of rejected",
+      "passing_line": "Tests: 37 passed, 37 total",
+      "commit": "9ad9c57a52",
+      "why_left": ""
+    },
+    {
+      "id": "F2",
+      "severity": "medium",
+      "status": "closed",
+      "test": "backend/src/sync/sync-no-base-version.FR-030.spec.ts: 'a tombstoned grade never answers success for dropped content' (record id, natural key, create intent without creation time)",
+      "failing_line": "Received promise resolved instead of rejected",
+      "passing_line": "Tests: 37 passed, 37 total",
+      "commit": "9ad9c57a52",
+      "why_left": ""
+    },
+    {
+      "id": "F3",
+      "severity": "medium",
+      "status": "closed",
+      "test": "backend/src/sync/sync-no-base-version.FR-030.spec.ts: 'a conflict reached by natural key applies to the stored grade'",
+      "failing_line": "DomainException: Record was modified by another client",
+      "passing_line": "Tests: 37 passed, 37 total",
+      "commit": "9ad9c57a52",
+      "why_left": ""
+    },
+    {
+      "id": "F4",
+      "severity": "medium",
+      "status": "closed",
+      "test": "backend/src/sync/sync-no-base-version.FR-030.spec.ts: 'a grade changed after the conflict was retained is not overwritten'",
+      "failing_line": "Received promise resolved instead of rejected",
+      "passing_line": "Tests: 37 passed, 37 total",
+      "commit": "9ad9c57a52",
+      "why_left": "PROVISIONAL default: see owner_questions."
+    },
+    {
+      "id": "F5",
+      "severity": "medium",
+      "status": "closed",
+      "test": "backend/src/sync/sync-no-base-version.FR-030.spec.ts: 'a refused batch item gives the current server version' (record id and natural key)",
+      "failing_line": "deep equality: server_id and server_updated_at missing from the item",
+      "passing_line": "Tests: 37 passed, 37 total",
+      "commit": "9ad9c57a52",
+      "why_left": ""
+    },
+    {
+      "id": "F6",
+      "severity": "medium",
+      "status": "left",
+      "test": "on origin/dev: apps/flutter/test/core/offline/conflict_resolution_keep_mine_test.dart (not run here: no Flutter or Dart)",
+      "failing_line": "",
+      "passing_line": "",
+      "commit": "",
+      "why_left": "Already fixed on origin/dev 76dd5762a5: commit f7380184a6, apps/flutter/lib/core/offline/conflict_resolution_keep_mine.dart sets _base_updated_at to the conflict's server version before sending overwrite intent. This branch is cut from an older base and still has the old file; editing it here would duplicate and collide with dev's change. See owner_must_add."
+    },
+    {
+      "id": "F7",
+      "severity": "medium",
+      "status": "closed",
+      "test": "backend/src/sync/sync-no-base-version.FR-030.spec.ts: 'another tenant record is never read into an answer' (4 lookups)",
+      "failing_line": "each tenant_id predicate removed in turn: 1 failed, Received promise rejected instead of resolved (the predicates exist on this head, so the test was red only with one removed; each file was written back)",
+      "passing_line": "Tests: 37 passed, 37 total",
+      "commit": "67f9c2e7a7",
+      "why_left": ""
+    },
+    {
+      "id": "F8",
+      "severity": "low",
+      "status": "left",
+      "test": "backend/src/sync/sync-no-base-version.FR-030.spec.ts: 'the conflict result reaches the wire'",
+      "failing_line": "conflict_id and server_version missing after redaction",
+      "passing_line": "Tests: 37 passed, 37 total",
+      "commit": "00423ac0d7",
+      "why_left": "Partly closed: SYNC.CONFLICT now keeps server_version and conflict_id. Still open: SYNC.BASE_VERSION.REQUIRED is not registered, because registering it moves error-contract-unregistered.baseline.json; and there is no HTTP-level test (the test calls the function the filter calls)."
+    },
+    {
+      "id": "F9",
+      "severity": "low",
+      "status": "closed",
+      "test": "git grep -nE 'sync/(intents|record)' -- apps/portal/src supabase/functions",
+      "failing_line": "report said no match; grep shows apps/portal/src/lib/api/offline.ts:154,165,172",
+      "passing_line": "report names those three lines",
+      "commit": "42fe50bc3b",
+      "why_left": ""
+    },
+    {
+      "id": "F10",
+      "severity": "low",
+      "status": "closed",
+      "test": "git grep -c 'as never' -- backend/src/sync/sync-no-base-version.FR-030.spec.ts",
+      "failing_line": "1 match",
+      "passing_line": "no match",
+      "commit": "67f9c2e7a7",
+      "why_left": ""
+    }
+  ],
+  "spec_map": [
+    {
+      "criterion": "the listed findings",
+      "clause": "features/feature-57-api-sync.md FR-030, FR-021, FR-012",
+      "test": "backend/src/sync/sync-no-base-version.FR-030.spec.ts",
+      "red": "Tests: 14 failed, 23 passed, 37 total (13 failed on the first run; the F4 case was then pointed at the record id so that it failed on the head)",
+      "green": "Tests: 37 passed, 37 total",
+      "code": "backend/src/sync/sync-upsert.helpers.ts isStoredVersion; sync-upsert.runners.ts upsertGrade; sync-conflict-apply.helper.ts; sync-operation-batch.classify.ts; common/errors/error-contract.redaction.ts and .registry.ts"
+    }
+  ],
+  "needs_decision": [],
+  "owner_questions": [
+    "F4: does applying a retained conflict overwrite a record changed after the conflict? Default taken (PROVISIONAL, in FR-030): no. The retained server_updated_at is the base, so a changed record conflicts again. Such a conflict can then only be resolved by keeping the server version; the user re-sends from the newer version."
+  ],
+  "design_choices": [
+    "F3 and F4 share one change: the retained server version is the base, and the grade write already finds the row by natural key.",
+    "F5: a no-base batch item stays REJECTED; only server_id and server_updated_at are added, and only when the refusal carries both."
+  ],
+  "changed_assertions": [
+    {
+      "file": "backend/src/sync/sync-upsert.service.spec.ts",
+      "test": "existingGrade fixture",
+      "old": "updated_at 2026-05-01, older than the base gradeRaw() sends; a later base wrote.",
+      "new": "updated_at equals that base (PAST). No assertion changed."
+    },
+    {
+      "file": "backend/src/sync/sync-upsert.service.spec.ts",
+      "test": "does not revive a tombstone for a legacy create intent without creation time",
+      "old": "Different content resolved success with created false; row unchanged.",
+      "new": "Rejects SYNC_CONFLICT with the stored version; row unchanged."
+    },
+    {
+      "file": "backend/src/sync/sync-upsert.service.spec.ts",
+      "test": "does not let a stale no-intent replay resurrect a soft-deleted grade",
+      "old": "Different content resolved success with created false; row unchanged.",
+      "new": "Rejects SYNC_CONFLICT with the stored version; row unchanged."
+    },
+    {
+      "file": "backend/src/sync/sync-conflict-resolution.service.spec.ts",
+      "test": "APPLY_AUTHORED re-applies the authored payload",
+      "old": "Base was the record's CURRENT version 2026-11-10T10:30.",
+      "new": "Base is the RETAINED server version 2026-11-10T10:00; test renamed to match."
+    }
+  ],
+  "owner_must_add": [
+    "F6: join this branch only onto a dev that holds f7380184a6 (76dd5762a5 does); no edit needed.",
+    "Regenerate the Dart SDKs (no dart here): bash packages/dart-sdk/tool/regenerate_contract_apis.sh --write and bash scripts/mobile-dart-sdk.sh --write. backend/openapi.json gained server_id and server_updated_at on SyncBatchItemView, so their freshness checks are expected to be stale until then. The operation catalogue and shared TypeScript generators were run and changed nothing.",
+    "F8: register SYNC.BASE_VERSION.REQUIRED in backend/src/common/errors/error-contract.registry.ts with details ['server_id','server_updated_at'] and lower unregistered_error_codes in error-contract-unregistered.baseline.json by 1."
+  ],
+  "outside_lane": [
+    "backend/src/common/errors/error-contract.redaction.ts",
+    "backend/src/common/errors/error-contract.registry.ts (own commit)",
+    "backend/openapi.json (generated, own commit)",
+    "docs/evidence/cloud-sync-base-version-report.json (F9)"
+  ],
+  "checks": {
+    "tests": [
+      "sync-no-base-version.FR-030.spec.ts: Tests: 37 passed, 37 total",
+      "sync-upsert.service.spec.ts: Tests: 74 passed, 74 total",
+      "sync-conflict-resolution.service.spec.ts: Tests: 11 passed, 11 total",
+      "sync-conflict-apply.helper.cov.spec.ts: Tests: 2 passed, 2 total",
+      "sync-operation-batch.spec.ts: Tests: 6 passed, 6 total",
+      "sync-fr021-conflict-resolution.spec.ts: Tests: 2 passed, 2 total",
+      "error-contract.redaction.cov.spec.ts: Tests: 6 passed, 6 total",
+      "error-contract-structured-details.SEC-028.spec.ts: Tests: 8 passed, 8 total"
+    ],
+    "typecheck": "tsc --noEmit: exit 0, no output. prettier and eslint on the changed backend files: clean.",
+    "openapi": "PASS: backend/openapi.json exactly matches a fresh deterministic export",
+    "unbounded_queries": "PASS: 8273 backend files, 1695 findMany calls, zero unbounded",
+    "god_files": "PASS: 8231 source files scanned with four per-tree floors"
+  },
+  "commits": [
+    "07fd1287bc7be047f07e8593bb1d73138ff52ad4 docs(spec): FR-030 base is the stored version; batch results name it; apply uses the retained version",
+    "67f9c2e7a7dda20e81fef8ef1790c0bf86aefd2d test(sync): proofs for the verify findings on FR-030",
+    "9ad9c57a52929cb36e02036e1d6857064c736336 fix(sync): only the stored version writes a grade; tombstone and batch answers follow FR-030",
+    "00423ac0d761710be87974a551d11ee83599c166 fix(errors): keep server_version and conflict_id on SYNC.CONFLICT",
+    "6f358822e5d24af5010ca1a29a482b3cda0096bd chore(openapi): export batch item server_id and server_updated_at",
+    "42fe50bc3bdccd83c5d546b426bbd6a9afde8050 docs(evidence): name the portal sync/record callers",
+    "plus the commit that adds this report"
+  ],
+  "not_done": [
+    "F6 and the rest of F8, above.",
+    "Sections [36], [43], [44] and the required-check scripts were not run, and origin/dev was not merged: this repair merges nothing and runs only the findings' tests.",
+    "The conflict-apply tests call applyAuthoredVersion with the real upsert service, not the HTTP resolution route.",
+    "No Docker or PostgreSQL run."
+  ]
+}

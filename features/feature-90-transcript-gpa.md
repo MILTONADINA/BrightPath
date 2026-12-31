@@ -188,6 +188,7 @@
 - **FR-026** (`BP-BLUEPRINT-0594-001`): Before transcript activation, independent evidence MUST cover: decimal and integer boundary marks at every rounding stage; zero or missing credits; missing/withdrawn scale; repeat/replacement and correction races with snapshot generation and publication; snapshot completeness; content signing, key rotation, verification, revocation and supersession; and appeal identity, conflict, deadline exception and concurrent publication.
 - **FR-027** (`BP-BLUEPRINT-0594-001`): Each case MUST define the expected authoritative result or denial, the observable signal, containment and the operator/user recovery; an incomplete calculation MUST be refused while retaining the last valid projection for authorized correction, and source mismatch MUST be signalled and reconciled to the original generation identity without mixed cohorts or overwritten history.
 - **FR-028** (`BP-BLUEPRINT-0594-001`): Invalid or substituted issuer authority MUST NOT validate a current issue; legitimate historical verification keeps its actual key/version and linked correction; a verification or revocation mismatch MUST stop affected issuance pending authorized key/artifact recovery; an appeal MUST admit only the current permitted identity, exception and reviewer and retain a reasoned notice and immutable outcome.
+- **FR-029** (`BP-BLUEPRINT-0586-001`, `BP-BLUEPRINT-0588-001`): While no published operation serves a portal workflow's transcript read, the portal MUST report that transcript as not available, MUST send no request, and MUST NOT show a zero GPA, zero credits, an empty course list or a browser-built transcript document, official or unofficial. *Verified by:* `apps/portal/src/tests/bindings-1/` for the read and export functions; the screen wording is not yet met.
 
 ### Global acceptance applicability (BP-GLOBAL-AC-013, generated from the register)
 
@@ -301,6 +302,14 @@ Route paths in this file are relative to the global `/api/v1` prefix (`backend/s
 **States:** loading skeleton; empty ("No scale configured yet" / "No transcript requests"); error with retry; denied; conflict (stale version: reload); not configured; incomplete ("GPA cannot be calculated: repeat treatment is not defined"); source-mismatch with reconcile guidance; offline: online-only for configuration, issuance and decisions; native may show a cached, stale-labelled read-only GPA/transcript summary only under a later approved native profile that names it (see Security, Privacy & Offline).
 **Accessibility:** WCAG 2.2 AA; number-line checker has a table equivalent; chips carry text; PDFs are tagged where the issuer schema allows and a screen-reader friendly HTML view is offered; dialogs trap and restore focus.
 
+### Portal behaviour while mean score and learner transcript-request scope is undecided
+
+Whether the mean-score and learner transcript-request product is enabled, served through the registrar journeys or retired is an owner decision. This section does not decide it and enables nothing. Until the owner decides:
+
+- **PG-90-1** Every HTTP call made by a wrapper under `apps/portal/src/lib/api/grades` MUST name a method and path published in `backend/openapi.json`. A literal path segment MUST NOT be accepted as a value of a published path parameter. A wrapper whose operation is not published MUST refuse with the stable client code `GRADES.OPERATION_NOT_PUBLISHED` without sending a request, and MUST NOT answer with an empty or invented result.
+- **PG-90-2** A portal screen that depends on such a wrapper MUST show an explicit "not available" state. It MUST NOT show an empty result, a zero count, sample figures, a "coming soon" promise or a disabled form, and it MUST NOT send the request. The state carries text (not colour alone) under the screen's heading.
+- **PG-90-3** A published operation is bound in place of an unpublished call only when it serves the same request with the same authority and response contract. The registrar transcript read is registrar authority over registrar records and is not a learner's own request list.
+
 ---
 
 ## Data Model Requirements
@@ -374,6 +383,8 @@ Budgets and thresholds below are targets to be measured and versioned as profile
 
 ## Dependencies, Risks & Open Questions
 
+**PROVISIONAL (J078 transcript data, 2026-12-29; the owner confirms).** `GET /reports/transcript-data/{studentId}` has no portal use and is not built: no screen offered a transcript built in the browser, and the unused caller is removed. A later transcript download is a server-produced document behind a stored grant.
+
 - **Upstream:** published result versions (BPA-ACADEMIC-PUBLICATION), registration and credits (BPB-TERTIARY-REGISTRATION), issuer keys and trust decisions (ADR-007, LB-10), document issuance lifecycle (BPB-API-FILE-ISSUANCE). **Downstream:** recognition, standing, scholarship/transfer recipients, alumni outcomes (BPB-ALUMNI-OUTCOMES-INTERNATIONAL).
 - **Risk: wrong grades/GPA published** - mitigated by determinism, frozen sets, lineage and supersession. **Risk: forged transcripts** - mitigated by signature verification and key custody. **Risk: jurisdictional rules on disclosure/fees** - mitigated by LB-08 matrix and policy data. **Risk: institution cannot supply complete rules** - mitigated by refusing calculations rather than guessing.
 - **OPEN question 1:** issuer model (physical seal vs cryptographic signature), key custody and verification service - owner: accountable owner + counsel; decision ids ADR-007 / LB-10 (trust decisions DECIDED in the record, receipts pending; transcript issuer specifics not decided - proposed OWNER-TRANSCRIPT-001).
@@ -397,6 +408,10 @@ On 2026-10-09 the owner delegated every open decision raised by these specs ("fo
 - **O-90-1** (DECIDED). Transcript issuer model, key custody and verification service (proposed OWNER-TRANSCRIPT-001). **Decided value:** Default for the queued decision: a cryptographically signed transcript (detached signature with a dedicated issuer key separate from release keys, custody under feature 80, public verification by document id and digest that reveals nothing beyond validity); any physical seal is the institution's own process on printed copies. Deferred with tertiary.
 - **OWNER-ONLY-ACTIONS** (OWNER-ONLY). Owner-only actions these decisions depend on (not decidable by an agent). **Decided value:** Money, contracts, counsel, secrets, merges, GitHub billing, naming the school and per-change GE approvals stay the owner's acts, with the dates in the record (first: off-site dump copy by 2026-10-10 21:17 CDT; country by 2026-10-16; legal identity by 2026-10-23; TRUST-R1 by 2026-10-30). Stays open, owner-only.
 
+
+### Open question from the cloud screens build (2026-12-23, PROVISIONAL)
+
+- **OQ-SCREENS-90-1** (PROVISIONAL default: nobody new is admitted). May the transcript routes, gated today by role labels only, be bound to named school grants, and which route creates a transcript request? The provisional OWNER-GRANT-001 table (branch `docs/owner-grant-001-provisional-20261223`, `a43d35e025`) lists `transcript.issue` (second factor required, not held with `transcript.prepare`), `transcript.prepare` and `transcript.request.read`, each a named grant. The school-capability catalogue in `backend/src/auth/role-grants` lists none of the three, and no product route creates a `transcript_requests` row. The portal also calls `GET /university/transcripts/{enrollmentId}`, which this spec does not name and the API does not publish. Until answered, no route or screen is added.
 
 ---
 

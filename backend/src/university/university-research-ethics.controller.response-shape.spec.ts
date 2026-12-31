@@ -2,11 +2,18 @@ import type { research_ethics_approvals } from '@prisma/client';
 import { routeResponseMismatches } from '../common/testing/response-shape.spec-helper';
 import { UniversityResearchEthicsController } from './university-research-ethics.controller';
 import { UniversityResearchEthicsService } from './university-research-ethics.service';
+import { UniversityResearchCapabilityService } from './university-research-capability.service';
+import { PrismaService } from '../prisma/prisma.service';
+import {
+  built,
+  double,
+} from '../auth/role-grants/authority-source.di.spec-helper';
 import {
   AT,
   INTENT,
   LATER,
   ORG,
+  OTHER_ID,
   PROJECT,
   ROW_ID,
   TENANT,
@@ -47,10 +54,16 @@ describe('INV-CONTRACT-023 university research ethics response matches its publi
   it('recordApproval: first write, replay, and a closed, state-changed row', async () => {
     const fake = fakePrisma();
     seedProject(fake);
+    // FR-064: the project stores a researcher other than the caller.
+    fake.students.findFirst.mockResolvedValue({ profile_id: OTHER_ID });
     createReturns(fake.research_ethics_approvals, approval);
-    const service = new UniversityResearchEthicsService(
-      asPrisma(fake),
-      grantingCapability() as never,
+    const service = await built(
+      UniversityResearchEthicsService,
+      { provide: PrismaService, useValue: asPrisma(fake) },
+      double(UniversityResearchCapabilityService, {
+        ...grantingCapability(),
+        requireIndependentApproval: jest.fn().mockResolvedValue(undefined),
+      }),
     );
     const dto = {
       intent_id: INTENT,

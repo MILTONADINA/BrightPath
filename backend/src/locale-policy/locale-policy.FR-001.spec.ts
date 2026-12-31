@@ -26,7 +26,8 @@ function context(handlerOp: string | undefined, user: Record<string, unknown>) {
     getAllAndOverride: jest.fn().mockReturnValue(handlerOp),
   } as unknown as Reflector;
   const ctx = {
-    getHandler: () => undefined,
+    // A real context always names its handler; this one is the list route.
+    getHandler: () => ({ name: 'list' }),
     getClass: () => undefined,
     switchToHttp: () => ({ getRequest: () => req }),
   } as unknown as ExecutionContext;
@@ -34,14 +35,16 @@ function context(handlerOp: string | undefined, user: Record<string, unknown>) {
 }
 
 describe('FR-001 server-derived scope and explicit predicates', () => {
-  it('[BP-GLOBAL-AC-003 FR-001] refuses every operation while no capability grant source exists (OWNER-GRANT-001)', async () => {
+  it('[BP-GLOBAL-AC-003 FR-001] refuses every operation while no stored grant holds the capability', async () => {
     const { reflector, ctx } = context('LOCALE_LEVEL_STRUCTURE_READ', {
       sub: 'a',
       tenant_id: TENANT,
     });
     const guard = new LocalePolicyCapabilityGuard(
       reflector,
-      new LocalePolicyCapabilityService(),
+      new LocalePolicyCapabilityService({
+        access_grants: { findMany: () => Promise.resolve([]) },
+      } as never),
     );
     await expect(guard.canActivate(ctx)).rejects.toBeInstanceOf(
       ForbiddenException,
@@ -65,6 +68,9 @@ describe('FR-001 server-derived scope and explicit predicates', () => {
       TENANT,
       'a',
       'academic.level.read',
+      false,
+      // feature 24 LG-6: the read is held by the role that writes the record.
+      'BP-ACADEMIC-LEVEL-001',
     );
     expect(req.organizationScope).toEqual({
       tenantWide: false,

@@ -842,9 +842,9 @@ describe('authenticated prerequisite decisions', () => {
       // The read still returns live rows, but its page budget ran out: the
       // provisioning check and the owner anchor both still see those rows, so
       // only the explicit completeness check can refuse here.
-      const read = roleGrants.livePlatformRoleGrantRead;
+      const read = roleGrants.platformOperatorAuthorityRead;
       jest
-        .spyOn(roleGrants, 'livePlatformRoleGrantRead')
+        .spyOn(roleGrants, 'platformOperatorAuthorityRead')
         .mockImplementation(async (client, args) => ({
           ...(await read(client, args)),
           complete: false,

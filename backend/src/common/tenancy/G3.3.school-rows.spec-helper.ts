@@ -1,4 +1,5 @@
 /** INV-TENANCY-099: rows decided inside one school. */
+import { AcademicPublicationDraftAssessmentsController } from '../../academic-publication/academic-publication-draft-assessments.controller';
 import { AcademicPublicationReadsController } from '../../academic-publication/academic-publication-reads.controller';
 import { GradePublishedReadService } from '../../academic-publication/grade-published-read.service';
 import { GradeReviewQueueService } from '../../academic-publication/grade-review-queue.service';
@@ -169,7 +170,9 @@ export const proveLocalePolicy: Prover = async (route) => {
     },
   };
   const decide = async (extra: Extra = {}, production = false) => {
-    const guard = await fromModule(LocalePolicyCapabilityGuard, {}, [
+    // The real source reads the grant store; here it holds no grant.
+    const empty = { access_grants: { findMany: () => Promise.resolve([]) } };
+    const guard = await fromModule(LocalePolicyCapabilityGuard, empty, [
       production
         ? LocalePolicyCapabilityService
         : { provide: LocalePolicyCapabilityService, useValue: testSource },
@@ -210,7 +213,8 @@ export const proveLocalePolicy: Prover = async (route) => {
       positive: ADMIT_A1,
       foreignTenant: '403',
       ...same(Object.keys(NAMES_SIBLING), ADMIT_A1),
-      impersonated: ADMIT_A1,
+      // feature-24 LG-4: a school grant is the real person's, never borrowed.
+      impersonated: '403',
       beforeRevocation: ADMIT_A1,
       afterRevocation: '403',
     },
@@ -292,6 +296,116 @@ export const proveTimetable: Prover = async (route) => {
       impersonated: ADMIT_A1,
       beforeRevocation: ADMIT_A1,
       afterRevocation: notPermitted,
+    },
+  };
+};
+
+/**
+ * The drafter's own assessment list (FR-023). The reported scope is what the
+ * assessment query binds, and only when the assignment lookup was also scoped
+ * to that school.
+ */
+export const proveDrafterRead: Prover = async (route) => {
+  requireHandler(
+    route,
+    AcademicPublicationDraftAssessmentsController,
+    'listDraftAssessments',
+  );
+  const role = holderOfAny(route, [
+    ...academicPublicationListACapabilities(OPS.GRADE_DRAFT_ASSESSMENTS_READ),
+  ]);
+  const decide = async (
+    tenant: string,
+    profileSchool: string | null,
+    extra: Extra = {},
+    revoked = false,
+  ) => {
+    const w = grantWorld();
+    const id = w.grant(tenant, LEAF_A1, role);
+    if (revoked) w.revoke(tenant, id);
+    let assignedSchools = 'NOT_QUERIED';
+    let bound = 'NOT_QUERIED';
+    const prisma = {
+      ...w.prisma,
+      profiles: table(
+        [
+          {
+            id: PRINCIPAL_A1,
+            tenant_id: TENANT_A,
+            organization_id: profileSchool,
+            school_id: null,
+          },
+        ],
+        [],
+      ),
+      // Dev's rule: an assignment counts only with a live record at its school.
+      staff: {
+        findFirst: () => Promise.resolve(null),
+        findMany: () => Promise.resolve([{ organization_id: LEAF_A1 }]),
+      },
+      tenants: { findUnique: () => Promise.resolve({ timezone: 'UTC' }) },
+      class_subjects: {
+        findMany: ({ where }: { where: { class_sections: unknown } }) => {
+          assignedSchools = JSON.stringify(where.class_sections);
+          return Promise.resolve([
+            {
+              class_section_id: 'section-1',
+              subject_id: 'subject-1',
+              class_sections: {
+                id: 'section-1',
+                classes: { organization_id: LEAF_A1 },
+              },
+              subjects: { id: 'subject-1', name: 'Maths' },
+            },
+          ]);
+        },
+      },
+      assessments: {
+        findMany: ({ where }: { where: Record<string, string> }) => {
+          bound = assignedSchools.includes(`["${where.organization_id}"]`)
+            ? `ADMIT:${where.tenant_id}:${where.organization_id}`
+            : 'UNSCOPED';
+          return Promise.resolve([]);
+        },
+      },
+      assessment_definitions: {
+        findMany: ({ where }: { where: Record<string, string> }) => {
+          if (where.organization_id !== LEAF_A1) bound = 'UNSCOPED';
+          return Promise.resolve([]);
+        },
+      },
+    };
+    const controller = await fromModule(
+      AcademicPublicationDraftAssessmentsController,
+      prisma,
+      [],
+    );
+    const req = sessionRequest(route, extra);
+    return outcome(
+      () => controller.listDraftAssessments(req as never, {}),
+      () => bound,
+    );
+  };
+  const admit = `ADMIT:${TENANT_A}:${LEAF_A1}`;
+  const actual: Record<string, string> = {
+    positive: await decide(TENANT_A, null),
+    siblingProfile: await decide(TENANT_A, LEAF_A2),
+    foreignTenant: await decide(TENANT_B, null),
+    impersonated: await decide(TENANT_A, null, IMPERSONATED),
+    revoked: await decide(TENANT_A, null, {}, true),
+  };
+  for (const [name, extra] of Object.entries(NAMES_SIBLING))
+    actual[name] = await decide(TENANT_A, null, extra);
+  const refused = `403 ${ErrorCode.ACADEMIC_CAPABILITY_NOT_GRANTED}`;
+  return {
+    actual,
+    expected: {
+      positive: admit,
+      siblingProfile: '403',
+      foreignTenant: refused,
+      impersonated: '403',
+      revoked: refused,
+      ...same(Object.keys(NAMES_SIBLING), admit),
     },
   };
 };

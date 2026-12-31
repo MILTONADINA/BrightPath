@@ -76,7 +76,7 @@ This is local development/test authority only (ADR-007 section 2a,
 INV-AUTHZ-045), not production approval. Choose an explicit output directory
 outside the git tree; no default directory or checked-in key is provided:
 
-    bash deploy/selfhost/staging/gen-staging-release-root.sh OUTSIDE_GIT_DIRECTORY ENVIRONMENT_ID BP-INVITATION-ISSUE-001
+    bash deploy/selfhost/staging/gen-staging-release-root.sh OUTSIDE_GIT_DIRECTORY ENVIRONMENT_ID BP-INVITATION-ISSUE-001 BP-INVITATION-ACCEPT-001
 
 The request list accepts the identity rows and, for the local FIRST_SCHOOL_PORTAL_V1
 exercise, the finance rows BP-FEE-ITEM-001, BP-FEE-POLICY-DRAFT-001,

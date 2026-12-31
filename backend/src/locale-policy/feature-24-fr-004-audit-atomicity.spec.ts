@@ -5,7 +5,6 @@ import {
   LocalePolicyAdmissionGuard,
 } from './locale-policy-admission.guard';
 import { LocalePolicyCapabilityGuard } from './locale-policy-capability.guard';
-import { LOCALE_POLICY_OPERATIONS } from './locale-policy-operations.catalogue';
 import {
   LocalePolicySafeguardingBoundaryGuard,
   SAFEGUARDING_DOMAINS_KEY,
@@ -31,6 +30,7 @@ import {
   TENANT,
   withSchoolAndVariant,
   type MockPrisma,
+  pinToday,
 } from './locale-policy-fixtures.spec-helper';
 import { LocalePolicyLevelStructureService } from './locale-policy-level-structure.service';
 import { LocalePolicyRightsAuthorityService } from './locale-policy-rights-authority.service';
@@ -69,6 +69,8 @@ function split(db: MockPrisma) {
       }
       out[model] = wrapped;
     }
+    // The derived-row guard setting is session state, not a row effect.
+    out.$executeRaw = db.$executeRaw;
     return out;
   };
   const tx = view('tx');
@@ -252,6 +254,8 @@ const MUTATIONS: Array<
   ],
 ];
 
+pinToday();
+
 describe('feature 24 BP-AUDIT-WRITE-001 FR-004 locale-policy audit atomicity', () => {
   it('feature 24 BP-AUDIT-WRITE-001 FR-004: every locale-policy mutation writes its effect and its audit fact on the one transaction client, with opaque identifiers only, a refused effect writes no audit, and no guard denial log carries a tenant, actor, path or body value', async () => {
     for (const [label, run] of MUTATIONS) {
@@ -306,7 +310,8 @@ describe('feature 24 BP-AUDIT-WRITE-001 FR-004 locale-policy audit atomicity', (
       const handler = () => undefined;
       Reflect.defineMetadata(
         LOCALE_POLICY_OPERATION_KEY,
-        LOCALE_POLICY_OPERATIONS[0].id,
+        // PENDING register cells: refused by admission in every runtime.
+        'LOCALE_SUBJECT_CREATE',
         handler,
       );
       Reflect.defineMetadata(

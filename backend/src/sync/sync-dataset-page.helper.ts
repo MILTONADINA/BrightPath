@@ -1,4 +1,12 @@
 import { createHash } from 'node:crypto';
+import type { Prisma } from '@prisma/client';
+import {
+  effectiveEntry,
+  latestCorrection,
+  REGISTER_CORRECTIONS,
+  type StoredMark,
+} from '../attendance/attendance-effective-mark.helper';
+import { requireAppliedSchema } from '../common/pending-schema.helper';
 import type { PrismaService } from '../prisma/prisma.service';
 
 /**
@@ -141,18 +149,46 @@ export async function loadCollectionPage(
   after: string | null,
   limit: number,
 ): Promise<{ rows: Array<Record<string, unknown>>; more: boolean }> {
-  const where = collectionWhere(c, scope);
-  const rows = await delegate(prisma, c).findMany({
-    where: after ? { AND: [where, { id: { gt: after } }] } : where,
-    select: SELECTS[c],
-    orderBy: { id: 'asc' },
-    take: limit + 1,
+  const scoped = collectionWhere(c, scope);
+  const where = after ? { AND: [scoped, { id: { gt: after } }] } : scoped;
+  const take = limit + 1;
+  const rows =
+    c === 'attendance'
+      ? await attendancePage(prisma, scope.tenantId, where, take)
+      : await delegate(prisma, c).findMany({
+          where,
+          select: SELECTS[c],
+          orderBy: { id: 'asc' },
+          take,
+        });
+  return { rows: rows.slice(0, limit), more: rows.length > limit };
+}
+
+/** BP-ATTENDANCE-CORRECT-001: a synced mark is the effective mark. */
+async function attendancePage(
+  prisma: PrismaService,
+  tenantId: string,
+  where: object,
+  take: number,
+): Promise<Array<Record<string, unknown>>> {
+  const rows = await requireAppliedSchema(...REGISTER_CORRECTIONS, () =>
+    delegate(prisma, 'attendance').findMany({
+      where,
+      orderBy: { id: 'asc' },
+      take,
+      select: {
+        ...SELECTS.attendance,
+        organization_id: true,
+        attendance_entry_corrections: latestCorrection(tenantId),
+      },
+    }),
+  );
+  return rows.map((row) => {
+    const entry = row as Record<string, unknown> & StoredMark;
+    return flattenAttendance(
+      effectiveEntry(entry, entry.organization_id as string | null),
+    );
   });
-  const page = rows.slice(0, limit);
-  return {
-    rows: c === 'attendance' ? page.map(flattenAttendance) : page,
-    more: rows.length > limit,
-  };
 }
 
 function flattenAttendance(
@@ -197,6 +233,7 @@ export async function readSourceState(
         c,
         agg._count._all,
         agg._max.updated_at?.toISOString() ?? null,
+        ...(c === 'attendance' ? await correctionVersion(prisma, scope) : []),
       ] as const;
     }),
   );
@@ -209,4 +246,27 @@ export async function readSourceState(
     .digest('hex')
     .slice(0, 32);
   return { counts, sourceVersion };
+}
+
+/**
+ * A correction changes a synced mark without touching its entry, so it moves the
+ * source version too. Empty when nothing in scope was corrected.
+ */
+async function correctionVersion(
+  prisma: PrismaService,
+  scope: SyncDatasetPartitionScope,
+): Promise<Array<number | string>> {
+  const entries = collectionWhere(
+    'attendance',
+    scope,
+  ) as Prisma.attendance_entriesWhereInput;
+  const agg = await requireAppliedSchema(...REGISTER_CORRECTIONS, () =>
+    prisma.attendance_entry_corrections.aggregate({
+      where: { tenant_id: scope.tenantId, attendance_entries: entries },
+      _count: { _all: true },
+      _max: { corrected_at: true },
+    }),
+  );
+  const latest = agg._max.corrected_at;
+  return latest ? [agg._count._all, latest.toISOString()] : [];
 }

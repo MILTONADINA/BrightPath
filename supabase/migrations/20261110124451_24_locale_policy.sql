@@ -25,7 +25,9 @@
 --   institution_schema_variants, then the functions bp_locale_level_structure_guard(),
 --   bp_locale_append_only_guard(), bp_locale_subject_version_guard(), bp_locale_legal_hold_guard().
 --   Revert first the later migrations that mention these objects
---   (20261130200500_academic_subject_version_effective_dates,
+--   (20261223224900_24_legal_hold_lifecycle, 20261223224800_24_jurisdiction_profile_lifecycle,
+--   20261223224700_24_schema_variant_lifecycle,
+--   20261130200500_academic_subject_version_effective_dates,
 --   20261118160000_op_rls_close_classification).
 --   Rows written to these tables since apply are lost by the removal, so export them first if they
 --   must be kept.

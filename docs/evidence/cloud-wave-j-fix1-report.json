@@ -1,0 +1,623 @@
+{
+  "verdict": "PARTIAL",
+  "verdict_reason": "F2 (high) and F3 (medium) are open: neither can be repaired inside the lane with additive migrations. The repair the verifier named for both (name it for the owner) is delivered in owner_must_add; gates [72] and [17] stay red from this piece until the owner acts.",
+  "branch": "feature/cloud-wave-j-fix1-20261222",
+  "base": "bb7b133cc1ee7d552e909bb97950d59ed4a33cf2",
+  "repair_round": 1,
+  "findings": [
+    {
+      "id": "F1",
+      "severity": "high",
+      "status": "closed",
+      "test": "backend/src/release-catalogue/fragments/wave-j.entries.repo-contract.test.ts :: 'loads with no runtime import, so the catalogue checker could evaluate it' and 'would see a planted runtime import'",
+      "failing_line": "gate [44] on the base: FAIL: cross-surface source-only proof debt increased (INV-VERIFY-024): backend backend/src/release-catalogue/fragments/wave-j.entries.repo-contract.test.ts: 1 > 0 ; with a value import planted in the fragment: Tests: 1 failed, 4 passed, 5 total (\"node:path\")",
+      "passing_line": "gate [44]: PASS ; Tests: 5 passed, 5 total",
+      "commit": "2cab356d",
+      "why_left": ""
+    },
+    {
+      "id": "F2",
+      "severity": "high",
+      "status": "left",
+      "test": "none: the finding is a gate result, not a behaviour",
+      "failing_line": "NEW   FR-008 UNREGISTERED_JSON_EXTENSION admission_publication_authorships.content - no versioned extension registration (validator, index plan, migration cases)",
+      "passing_line": "",
+      "commit": "",
+      "why_left": "Not repairable under this brief. (a) Registration lives in backend/src/common/domain-persistence-contract/json-boundary.helper.ts, outside the lane, and FR-008.json-boundary.spec.ts:137 pins the registry to one column. (b) Registration would still be refused: the content of CAPACITY rows carries programme_id / period_id keys (policyContent), which JSON_FORBIDDEN_KEY_PATTERNS (/_id$/i) rejects as typed relational state, and the database guard queries into the value. (c) The remaining repair is to replace the jsonb column with typed columns, which edits or drops what 20261223060300 created; the brief allows additive new migrations only. Hiding the column from schema.prisma would turn the gate green without fixing anything, so it was not done."
+    },
+    {
+      "id": "F3",
+      "severity": "medium",
+      "status": "left",
+      "test": "supabase/migrations/tests/restore_note_dependencies.test.mjs",
+      "failing_line": "base ed000d007 already fails; this branch: # pass 5 / # fail 2, with R1 lines naming 20261222104000, 20261222181000, 20261223060300 and 20261223060301 against 20261110124212, 20261110124251, 20261110124321 and 20261110124426",
+      "passing_line": "only on a throwaway copy with the owner step applied: # pass 7 / # fail 0",
+      "commit": "",
+      "why_left": "The notes to change are in existing migration files and scripts/migration-review-declarations.json, both outside the lane, and an existing migration file is never edited by a builder. See owner_must_add. 20261223060301 (the F9 guard) adds two lines of the same kind (against 124212 and 124251)."
+    },
+    {
+      "id": "F4",
+      "severity": "medium",
+      "status": "closed",
+      "test": "backend/src/admissions/admissions-publication-authority.spec.ts :: 'refuses a member the school has not named, although the role label is %s'",
+      "failing_line": "with the nomination check removed: author authority: only a school-named person (FR-023) > refuses a member the school has not named, although the role label is platform_admin / Received promise resolved instead of rejected (Tests: 9 failed, 24 passed, 33 total)",
+      "passing_line": "Tests: 36 passed, 36 total",
+      "commit": "a1152b17",
+      "why_left": ""
+    },
+    {
+      "id": "F5",
+      "severity": "medium",
+      "status": "closed",
+      "test": "backend/src/admissions/admissions-publication-authority.spec.ts :: 'does not count a record %s' and docs/evidence/b86-wave-j-persistence.mjs",
+      "failing_line": "jest without the school predicate: Tests: 1 failed, 32 passed, 33 total ; persistence --mutate=school: AssertionError [ERR_ASSERTION]: Missing expected rejection. expected: /no recorded author/ ; --mutate=content: the same",
+      "passing_line": "PASS database guard: author school, recorded values and purpose set ; PASS wave j persistence: 24 authorship rows, 47 audit rows",
+      "commit": "a1152b17, 25bbb19f",
+      "why_left": ""
+    },
+    {
+      "id": "F6",
+      "severity": "medium",
+      "status": "closed",
+      "test": "backend/src/admissions/admissions-publication-authority.spec.ts :: 'refuses the publisher who recorded the values after a colleague did', 'does not replay an intent recorded for %s', 'does not count a record %s', 'refuses a named person who is no longer active', 'does not count a membership of the school held in another tenant'",
+      "failing_line": "one mutant per predicate (publisher-first lookup, replay tenant, replay school, author-record tenant, author-record kind): Tests: 1 failed, 32 passed, 33 total each ; membership tenant predicate removed: Tests: 1 failed, 33 passed, 34 total",
+      "passing_line": "Tests: 36 passed, 36 total",
+      "commit": "a1152b17, 3aa5d0ed",
+      "why_left": ""
+    },
+    {
+      "id": "F7",
+      "severity": "medium",
+      "status": "closed",
+      "test": "backend/src/admissions/admissions-publication-authority.spec.ts :: 'refuses when %s', 'refuses a request that carries no session' and \"does not take the caller's word for it\"",
+      "failing_line": "with the step-up removed: publication needs a fresh re-authentication (FR-022) > refuses when there is none / Received promise resolved instead of rejected (Tests: 5 failed, 28 passed, 33 total) ; proof-owner predicate removed, or the session check removed: Tests: 1 failed, 35 passed, 36 total each",
+      "passing_line": "Tests: 36 passed, 36 total",
+      "commit": "a1152b17, db8b118a",
+      "why_left": ""
+    },
+    {
+      "id": "F8",
+      "severity": "low",
+      "status": "closed",
+      "test": "backend/src/admissions/admissions-publication-window.spec.ts",
+      "failing_line": "before the change: Tests: 18 failed, 9 passed, 27 total ; readers ignoring the window: EVIDENCE_CRITERIA effective window > drives nothing when the only version has ended / Received promise resolved instead of rejected (Tests: 16 failed, 11 passed, 27 total) ; either window edge off by one: Tests: 1 failed, 28 passed, 29 total",
+      "passing_line": "Tests: 29 passed, 29 total",
+      "commit": "55a2eb2e, a1152b17, db8b118a",
+      "why_left": ""
+    },
+    {
+      "id": "F9",
+      "severity": "low",
+      "status": "closed",
+      "test": "backend/src/admissions/admissions-publication-authority.spec.ts :: 'treats the evidence purposes as a set when looking for own work', 'publishes purposes a colleague recorded in another order' and docs/evidence/b86-wave-j-persistence.mjs",
+      "failing_line": "without the sort: Received promise resolved instead of rejected (Tests: 2 failed, 31 passed, 33 total) ; persistence --mutate=purpose-order: Missing expected rejection. expected: /author cannot publish own values/",
+      "passing_line": "Tests: 36 passed, 36 total ; PASS database guard: author school, recorded values and purpose set",
+      "commit": "a1152b17, 25bbb19f",
+      "why_left": ""
+    },
+    {
+      "id": "F10",
+      "severity": "low",
+      "status": "closed",
+      "test": "backend/src/admissions/admissions-publication-authority.spec.ts :: 'refuses one that %s', 'records nothing when the school row lock finds no school', 'locks exactly the school of the authenticated tenant to record and to publish'",
+      "failing_line": "one mutant per predicate (delegable, status, role, school-found, both raw lock tenant predicates): Tests: 1 failed, 32 passed, 33 total each ; effective window: Tests: 2 failed, 31 passed, 33 total",
+      "passing_line": "Tests: 36 passed, 36 total",
+      "commit": "a1152b17",
+      "why_left": ""
+    },
+    {
+      "id": "F11",
+      "severity": "low",
+      "status": "closed",
+      "test": "backend/src/admissions/admissions-publication-authority.spec.ts :: 'answers not-found for a sibling school (approver named there: %s)' and admissions-policy-publication.spec.ts :: 'refuses another school or tenant, including a replay'",
+      "failing_line": "with the membership check removed: a non-member of the school learns nothing about it (FR-022) > answers not-found for a sibling school (approver named there: false) (Tests: 2 failed, 31 passed, 33 total)",
+      "passing_line": "Tests: 36 passed, 36 total ; Tests: 65 passed, 65 total",
+      "commit": "a1152b17",
+      "why_left": ""
+    },
+    {
+      "id": "F12",
+      "severity": "low",
+      "status": "left",
+      "test": "docs/evidence/b86-wave-j-persistence.mjs",
+      "failing_line": "docs/evidence/module-admissions-publication-persistence.mjs: TypeError: Cannot read properties of undefined (reading 'user') (verifier)",
+      "passing_line": "the new proof only, run by hand: PASS wave j persistence: 24 authorship rows, 47 audit rows",
+      "commit": "25bbb19f",
+      "why_left": "The broken script is outside the lane, and no gate or workflow can be changed here to run either proof. The database guards are proved by the script run by hand only. An in-lane alternative (a PGlite repo-contract test that gate [84] would run) was not written in this round. See owner_must_add."
+    },
+    {
+      "id": "F13",
+      "severity": "low",
+      "status": "closed",
+      "test": "backend/src/wiring/wave-j.criteria-map.repo-contract.test.ts :: 'refuses a map that is %s'",
+      "failing_line": "before the change: Expected substring: \"criteria map\" / Received function did not throw (4 cases)",
+      "passing_line": "Tests: 7 passed, 7 total",
+      "commit": "c1070a42",
+      "why_left": ""
+    }
+  ],
+  "criteria_marked_failed_by_the_verifier": {
+    "check-2 tenant and school predicates": "closed by F5, F6, F10",
+    "check-3 role names grant nothing": "closed by F4",
+    "check-7 no cast": "closed by F13",
+    "ruling-iv gates": "open in part: [44] is green; [72] (F2) and [17] (F3) stay red from the piece"
+  },
+  "spec_map": [
+    {
+      "criterion": "F4",
+      "clause": "features/feature-04-admissions.md FR-023",
+      "test": "backend/src/admissions/admissions-publication-authority.spec.ts (author authority)",
+      "red": "Received promise resolved instead of rejected",
+      "green": "Tests: 36 passed, 36 total",
+      "code": [
+        "backend/src/admissions/admissions-publication-authorship.service.ts",
+        "backend/src/admissions/admissions-publication-authorship.helper.ts"
+      ]
+    },
+    {
+      "criterion": "F5/F6",
+      "clause": "FR-023, FR-018",
+      "test": "backend/src/admissions/admissions-publication-authority.spec.ts (which record counts; replay scope) and docs/evidence/b86-wave-j-persistence.mjs",
+      "red": "Tests: 1 failed, 32 passed, 33 total per mutant",
+      "green": "PASS database guard: author school, recorded values and purpose set",
+      "code": [
+        "backend/src/admissions/admissions-publication-authorship.helper.ts",
+        "supabase/migrations/20261223060301_admission_publication_authorship_purpose_set.sql"
+      ]
+    },
+    {
+      "criterion": "F7",
+      "clause": "FR-022",
+      "test": "backend/src/admissions/admissions-publication-authority.spec.ts (fresh re-authentication)",
+      "red": "Tests: 5 failed, 28 passed, 33 total",
+      "green": "Tests: 36 passed, 36 total",
+      "code": [
+        "backend/src/admissions/admissions-publication-preconditions.helper.ts",
+        "backend/src/admissions/admissions-policy-publication.service.ts"
+      ]
+    },
+    {
+      "criterion": "F8",
+      "clause": "FR-025 (new)",
+      "test": "backend/src/admissions/admissions-publication-window.spec.ts",
+      "red": "Tests: 18 failed, 9 passed, 27 total",
+      "green": "Tests: 29 passed, 29 total",
+      "code": [
+        "backend/src/admissions/admissions-effective-window.helper.ts",
+        "backend/src/admissions/admissions-publication-preconditions.helper.ts"
+      ]
+    },
+    {
+      "criterion": "F9",
+      "clause": "FR-023",
+      "test": "backend/src/admissions/admissions-publication-authority.spec.ts (purposes as a set) and docs/evidence/b86-wave-j-persistence.mjs",
+      "red": "Tests: 2 failed, 31 passed, 33 total",
+      "green": "Tests: 36 passed, 36 total",
+      "code": [
+        "backend/src/admissions/admissions-policy-publication-input.helper.ts",
+        "supabase/migrations/20261223060301_admission_publication_authorship_purpose_set.sql"
+      ]
+    },
+    {
+      "criterion": "F11",
+      "clause": "FR-022",
+      "test": "backend/src/admissions/admissions-publication-authority.spec.ts (non-member)",
+      "red": "Tests: 2 failed, 31 passed, 33 total",
+      "green": "Tests: 36 passed, 36 total",
+      "code": [
+        "backend/src/admissions/admissions-publication-preconditions.helper.ts"
+      ]
+    }
+  ],
+  "needs_decision": [
+    "F2: retype admission_publication_authorships.content as typed columns (a non-additive change to a table no environment has applied from this branch), or rule otherwise. Registration as a JSON extension would be refused (see F2).",
+    "F7: the proof demanded is the shared guard's session re-authentication, which today is a password re-entry (method password). If MFA REQUIRED must mean a second factor for publication, none exists to demand yet.",
+    "F8, the rule chosen (FR-025) needs confirming: when the highest version ends with no successor, every dependent operation of that family refuses until a new version is published; and a school cannot publish ahead of a start date."
+  ],
+  "design_choices": [
+    "Author = a person the school currently names for the matching approver family (reuses feature 30 nomination; a separate author family would need approver-families.ts, outside the lane). Consequence: a family needs two named people per school.",
+    "A person who is not a member of the school gets the same not-found as for a sibling school, before anything about approvers is read.",
+    "The step-up is read by the server for this tenant, person and session; a caller-supplied mfaVerified is never enough (it is still what the grant mfa_condition check receives).",
+    "A publication that starts in the future or has already ended is refused. The check runs after the replay lookup, so a retried intent still returns its first result.",
+    "Only the highest version is considered; outside its window nothing is in force and no earlier version revives (the database reservation guard and the decision basis already demand the highest version).",
+    "Evidence purposes are a set: sorted in the service, compared by containment in both directions in the database guard.",
+    "F2 is left open and visible instead of removing the column from schema.prisma."
+  ],
+  "picks_for_the_owner": [
+    "A school with a single nominee for a family can neither record nor publish that family.",
+    "The two-person rule still rests on who records; a publisher who types values someone else decided is not detected by any software check."
+  ],
+  "changed_assertions": [
+    {
+      "test": "admissions-named-publication.spec.ts ready()",
+      "old": "names the publisher only",
+      "new": "also names AUTHOR for the family before AUTHOR records"
+    },
+    {
+      "test": "admissions-named-publication.spec.ts 'refuses the author, even when the author is named too'",
+      "old": "named AUTHOR inside the test",
+      "new": "uses the AUTHOR grant ready() issued"
+    },
+    {
+      "test": "admissions-named-publication.spec.ts 'refuses a person who is not named, including the administrator'",
+      "old": "people [ADMIN, AUTHOR]",
+      "new": "people [ADMIN, BYSTANDER], because AUTHOR is now named"
+    },
+    {
+      "test": "admissions-named-publication.spec.ts 'refuses the publication step only, with a stable code, when nobody is named'",
+      "old": "authorship.record resolves { authored_by: AUTHOR }; test title says publication only",
+      "new": "renamed 'refuses recording and publication only, ...'; record rejects APPROVER_NOT_NAMED_YET and stores no row"
+    },
+    {
+      "test": "admissions-named-publication.spec.ts 'refuses a sibling school and another tenant'",
+      "old": "sibling APPROVER_NOT_NAMED_YET, other tenant APPROVER_NOT_NAMED",
+      "new": "both RESOURCE_NOT_FOUND; a re-authentication proof for the other tenant added so the caller reaches the tenant check"
+    },
+    {
+      "test": "admissions-named-publication.spec.ts 'refuses values with no recorded author, or values changed after they were recorded'",
+      "old": "AUTHOR records without being named",
+      "new": "AUTHOR is named first"
+    },
+    {
+      "test": "admissions-named-publication.spec.ts 'records the authenticated author once, replays the same intent and refuses changed values'",
+      "old": "records without any nomination",
+      "new": "AUTHOR and APPROVER are named first"
+    },
+    {
+      "test": "admissions-named-publication.spec.ts 'refuses a member whose only role at the school is %s'",
+      "old": "{ code: RESOURCE_NOT_FOUND }",
+      "new": "APPROVER_NOT_NAMED_YET: no role is read any more; the member is simply not named"
+    },
+    {
+      "test": "admissions-policy-publication.spec.ts 'refuses another school or tenant, including a replay'",
+      "old": "{ response: { code: APPROVER_NOT_NAMED } } for the sibling school",
+      "new": "'Publication not found' (the assertion this file had before the wave); the harness user_roles double now answers only for the real school and tenant"
+    },
+    {
+      "test": "backend/src/release-catalogue/fragments/wave-j.entries.repo-contract.test.ts",
+      "old": "'imports types only, ...': source text has no non-type import",
+      "new": "loads the module in its own process and asserts it requires nothing; a second test proves a planted require is seen"
+    }
+  ],
+  "commits": [
+    "dbd6f12c docs(admissions): author by school-named grant, step-up to publish, effective window (FR-022, FR-023, FR-025)",
+    "2cab356d test(admissions): prove the wave j fragment has no runtime import by loading it",
+    "c1070a42 test(admissions): check the criteria map shape instead of asserting it",
+    "55a2eb2e fix(admissions): a published version drives work only inside its effective window (FR-025)",
+    "a1152b17 fix(admissions): authors are named by the school and publishing needs a fresh re-authentication (FR-022, FR-023)",
+    "25bbb19f test(admissions): prove the author school, recorded values and purpose set on real PostgreSQL",
+    "f937f2e8 docs(evidence): map the wave j criteria to the new tests and open gaps",
+    "3aa5d0ed test(admissions): a membership held in another tenant authorises nothing",
+    "74001ed7 docs(evidence): wave j repair round 1 report",
+    "db8b118a test(admissions): pin the proof owner, the missing session and both window edges",
+    "this report"
+  ],
+  "owner_must_add": [
+    "F3: run `node scripts/check-restore-note-dependencies.mjs --write --check` then `node scripts/add-migration-review-declarations.mjs`. Rehearsed on a throwaway copy of this branch: it rewrites scripts/migration-review-declarations.json and the restore notes of supabase/migrations/20261110124212, 124251, 124321 and 124426 (adding the revert-first names, 17 insertions / 8 deletions in all), the restore-note test goes to 7 passed / 0 failed and backend/prisma/applied-ddl.sql stays current. This also clears the violations inherited from 20261222171000.",
+    "F2: decide needs_decision 1; the typed-column change belongs to a migration this brief does not allow.",
+    "F12: retire or rewrite docs/evidence/module-admissions-publication-persistence.mjs (its constructor call is stale: AdmissionsPublicationAuthorshipService now takes prisma, audit, NamedApproverService, request), and wire docs/evidence/b86-wave-j-persistence.mjs (needs a local PostgreSQL 16) into a gate in scripts/ci-local-gates.sh."
+  ],
+  "gate_sections": [
+    {
+      "section": "[1]",
+      "result": "pass",
+      "last_line": "PASS (1333 files)"
+    },
+    {
+      "section": "[2]",
+      "result": "pass",
+      "last_line": "PASS: 8235 source files scanned with four per-tree floors"
+    },
+    {
+      "section": "[5]",
+      "result": "pass",
+      "last_line": "PASS (1/1, floor 1)"
+    },
+    {
+      "section": "[5a]",
+      "result": "pass",
+      "last_line": "capped-result completeness ratchet: PASS (0 frozen finding(s), 0 resolved fingerprint(s))"
+    },
+    {
+      "section": "[6]",
+      "result": "fail",
+      "last_line": "PASS (21/21, floor 21)",
+      "note": "RED, not from the piece: backend build PASS; the suites that fail are initdb contention, Amendment 4 signing, owner-receipt and owner-cells (the verifier found the same four failing identically on base and head; not re-run on base here).",
+      "fail_lines": [
+        "FAIL: hosted operator bootstrap PostgreSQL platform-lock contention (initdb and pg_ctl required) (exit 1, 0/1, floor 1):",
+        "FAIL: ADR-007 Amendment 4 signing script (no signature) (exit 1, 3/13, floor 13):",
+        "FAIL: owner signature receipt tool (no signature) (exit 1, 2/35, floor 35):",
+        "FAIL: owner-cells packet (no signature) (exit 1, 2/12, floor 11):"
+      ]
+    },
+    {
+      "section": "[10]",
+      "result": "pass",
+      "last_line": "PASS (15471 backend, 8408 portal, 797 flutter, 605 edge files scanned)"
+    },
+    {
+      "section": "[11]",
+      "result": "pass",
+      "last_line": "PASS"
+    },
+    {
+      "section": "[14]",
+      "result": "pass",
+      "last_line": "PASS"
+    },
+    {
+      "section": "[15a]",
+      "result": "pass",
+      "last_line": "PASS: scripts/deploy zero-warning lint"
+    },
+    {
+      "section": "[16]",
+      "result": "pass",
+      "last_line": "PASS"
+    },
+    {
+      "section": "[17]",
+      "result": "fail",
+      "last_line": "PASS (5/5, floor 5)",
+      "note": "RED. From the piece: the 2 restore-note tests (F3). Inherited: the Docker-only proofs (FR-014 leaf scope, finance/school scope). 1311/1313 portable and 1362/1364 migration tests, the counts the verifier reported on both trees.",
+      "fail_lines": [
+        "FAIL: FR-014 required leaf scope on whole-chain PostgreSQL (exit 1, 0/1, floor 4):",
+        "FAIL: portable migration test process exited 1",
+        "FAIL: only 1311/1313 portable migration tests passed",
+        "FAIL: only 1362/1364 migration tests passed",
+        "FAIL: mandatory real-PostgreSQL finance/school-scope proof exited 1",
+        "FAIL: the Docker daemon is unavailable; PostgreSQL 17 proof did not run"
+      ]
+    },
+    {
+      "section": "[25]",
+      "result": "pass",
+      "last_line": "PASS (4/4, floor 4)"
+    },
+    {
+      "section": "[26]",
+      "result": "pass",
+      "last_line": "PASS: backend/openapi.json exactly matches a fresh deterministic export"
+    },
+    {
+      "section": "[31]",
+      "result": "pass",
+      "last_line": "PASS: vendored baseline carries the canonical public contract (395 tables, 4927 columns, 1036 foreign keys, 0 enums)."
+    },
+    {
+      "section": "[34b]",
+      "result": "pass",
+      "last_line": "PASS (improved — tighten with: sh scripts/portal-vacuous-test-ratchet.sh --update)"
+    },
+    {
+      "section": "[35]",
+      "result": "pass",
+      "last_line": "PASS: all 109 gates parsed and 541 active gate sources scanned (427 JS, 46 Python, 33 shell, 28 workflows, 12 hooks); every tree walk has a non-empty per-root floor"
+    },
+    {
+      "section": "[36]",
+      "result": "pass",
+      "last_line": "PASS: 627 Flutter test files — 0 orphans"
+    },
+    {
+      "section": "[37]",
+      "result": "pass",
+      "last_line": "PASS: 19841 source files — every role-rank call site is declared (16 allowed, all others use capabilities)"
+    },
+    {
+      "section": "[41]",
+      "result": "fail",
+      "last_line": "PASS: checklist, classification, inventory, dated record and the V1 completion record agree; 58 row bindings, 84 cited paths and 8 fact anchors verified",
+      "note": "RED, inherited: the failing lines are identical on an untouched checkout of bb7b133c (detector contract profile home, reconcile CLI, K14). The steps the chain skipped after that failure (blueprint task catalogue, reconciliation structure, lifecycle, release readiness) were run by hand and pass.",
+      "fail_lines": [
+        "FAIL: detector execution contract proofs (exit 1, 141 tests, floor 136):",
+        "FAIL: test_detector_artifact_refuses_an_unreviewed_protocol (scripts.masterpiece.test_detector_contract.DetectorArtifactMaterializationTests.test_detector_artifact_refuses_an_unreviewed_protocol)",
+        "FAIL: test_detector_protocol_dispatch_rejects_an_unreviewed_protocol (scripts.masterpiece.test_detector_contract.DetectorClaudeProtocolTests.test_detector_protocol_dispatch_rejects_an_unreviewed_protocol)",
+        "FAIL: test_detector_protocol_refuses_an_unreviewed_or_disagreeing_version (scripts.masterpiece.test_detector_contract.DetectorProtocolPolicyTests.test_detector_protocol_refuses_an_unreviewed_or_disagreeing_version)",
+        "FAIL: test_detector_strict_mode_cross_checks_the_caller_version_against_the_contract (scripts.masterpiece.test_detector_contract.DetectorStrictModeTests.test_detector_strict_mode_cross_checks_the_caller_version_against_t",
+        "FAILED (failures=4)",
+        "FAIL: pinned reconciliation tool refuses an implicit write (INV-VERIFY-221) (exit 1, 8/9, floor 9):",
+        "FAIL: K14 subset reconciliation outputs are fresh (exit 1, 0/3, floor 3):"
+      ]
+    },
+    {
+      "section": "[42]",
+      "result": "pass",
+      "last_line": "PASS: 94 DTO->column bounds across 1193 DTO files, 4080 bounded decorators, and 1304 Prisma models"
+    },
+    {
+      "section": "[43]",
+      "result": "pass",
+      "last_line": "PASS"
+    },
+    {
+      "section": "[44]",
+      "result": "pass",
+      "last_line": "PASS"
+    },
+    {
+      "section": "[46]",
+      "result": "pass",
+      "last_line": "PASS: 2224 whole request-object bindings across 1096 controllers use validated DTO classes"
+    },
+    {
+      "section": "[47]",
+      "result": "pass",
+      "last_line": "PASS: 3097 Prisma date/money native types match 474 applied tables"
+    },
+    {
+      "section": "[51]",
+      "result": "fail",
+      "last_line": "FAIL: unbounded materialisation sites 1 > baseline 0",
+      "note": "RED, inherited: same UNBOUNDED=1 on the base checkout.",
+      "fail_lines": ["FAIL: unbounded materialisation sites 1 > baseline 0"]
+    },
+    {
+      "section": "[52]",
+      "result": "pass",
+      "last_line": "PASS: 0 supabase_tables / 0 supabase_columns / 0 prisma_include_columns (at baseline)"
+    },
+    {
+      "section": "[54]",
+      "result": "pass",
+      "last_line": "OK: 0 unvalidated binding(s) (baseline 0)"
+    },
+    {
+      "section": "[55]",
+      "result": "pass",
+      "last_line": "PASS: 14597 executable sources contain no direct schema/privilege execution bypass"
+    },
+    {
+      "section": "[60]",
+      "result": "fail",
+      "last_line": "check-migration-replay: Docker daemon is not reachable (start Docker Desktop). Refusing to pass.",
+      "note": "NOT PROVED HERE: needs Docker. The b86 persistence script replayed all 740 migrations on real PostgreSQL 16 with 0 failures.",
+      "fail_lines": [
+        "FAIL: real PostgreSQL migration classes and populated recovery (exit 1, 0/0, floor 9):",
+        "check-migration-replay: Docker daemon is not reachable (start Docker Desktop). Refusing to pass."
+      ]
+    },
+    {
+      "section": "[62]",
+      "result": "pass",
+      "last_line": "PASS: migration RLS lint — 1466 public tables in 740 migrations, 123 control-plane exemptions, 0 baselined violations"
+    },
+    {
+      "section": "[64]",
+      "result": "pass",
+      "last_line": "PASS (11/11, floor 11)"
+    },
+    {
+      "section": "[67]",
+      "result": "pass",
+      "last_line": "PASS (17 tests, floor 17)"
+    },
+    {
+      "section": "[68]",
+      "result": "pass",
+      "last_line": "PASS: no third-party source text in 1523 tracked Markdown files (floor 200); no reference names in tracked text or paths"
+    },
+    {
+      "section": "[69]",
+      "result": "pass",
+      "last_line": "check-migration-order: PASS (740 migrations at HEAD, 5 added vs merge base, base newest 20261222091000)"
+    },
+    {
+      "section": "[72]",
+      "result": "fail",
+      "last_line": "NEW   FR-008 UNREGISTERED_JSON_EXTENSION admission_publication_authorships.content - no versioned extension registration (validator, index plan, migration cases)",
+      "note": "RED. From the piece: admission_publication_authorships.content (F2). Inherited: the three evidence_provenance columns (same on base).",
+      "fail_lines": [
+        "NEW   FR-008 UNREGISTERED_JSON_EXTENSION admission_capacity_versions.evidence_provenance - no versioned extension registration (validator, index plan, migration cases)",
+        "NEW   FR-008 UNREGISTERED_JSON_EXTENSION admission_expiry_policy_versions.evidence_provenance - no versioned extension registration (validator, index plan, migration cases)",
+        "NEW   FR-008 UNREGISTERED_JSON_EXTENSION admission_policy_versions.evidence_provenance - no versioned extension registration (validator, index plan, migration cases)",
+        "NEW   FR-008 UNREGISTERED_JSON_EXTENSION admission_publication_authorships.content - no versioned extension registration (validator, index plan, migration cases)"
+      ]
+    },
+    {
+      "section": "[73]",
+      "result": "fail",
+      "last_line": "PASS (21/21, floor 21)",
+      "note": "RED, inherited: 38/39 on the base checkout too (shallow clone).",
+      "fail_lines": [
+        "FAIL: migration review mutation proof (exit 1, 38/39, floor 39):"
+      ]
+    },
+    {
+      "section": "[84]",
+      "result": "fail",
+      "last_line": "PASS: 7085 backend jest specs read only inside backend/ (INV-VERIFY-097)",
+      "note": "RED, inherited: 527/528; the one failure (boot-baseline-v2 owner show) also fails on the base checkout.",
+      "fail_lines": [
+        "FAIL: backend repo-contract jest (exit 1, 527/528, floor 439):",
+        "FAIL release-authority/boot-baseline-v2.repo-contract.test.ts (123.223 s)",
+        "FAIL src/release-authority/boot-baseline-v2.repo-contract.test.ts (86.522 s)"
+      ]
+    },
+    {
+      "section": "[85]",
+      "result": "pass",
+      "last_line": "PASS: INV-VERIFY-010 — 491 gate sources, 152 directory walkers; no absent-root fallback turns missing evidence into a pass"
+    },
+    {
+      "section": "[86]",
+      "result": "pass",
+      "last_line": "PASS: INV-VERIFY-001 — 107 gates, 191 checker invocations, 82 mutation proofs run before the checkers they certify, no masked status"
+    },
+    {
+      "section": "[88]",
+      "result": "pass",
+      "last_line": "PASS: 740 migrations replayed; 1473 public tables, 1932 policies, 0 tables end with an authenticated write privilege, 0 gated by tenant identity alone (0 baselined, ceiling pinned)"
+    },
+    {
+      "section": "[89]",
+      "result": "pass",
+      "last_line": "PASS: 32 known guard(s) without admission evidence (baseline, shrink-only); no new guard lacks an admission proof."
+    },
+    {
+      "section": "[90]",
+      "result": "pass",
+      "last_line": "PASS: no suite mocks its own subject and no invoke double branches on the request payload."
+    },
+    {
+      "section": "[91]",
+      "result": "pass",
+      "last_line": "Ran all test suites within paths \"src/finance/finance-user-organization.SEC-115.http.spec.ts\", \"src/feature-flags/feature-flags-overrides.SEC-116.http.spec.ts\"."
+    },
+    {
+      "section": "[92]",
+      "result": "pass",
+      "last_line": "PASS (1/1, floor 1)"
+    },
+    {
+      "section": "[94]",
+      "result": "pass",
+      "last_line": "mutation score: allowlist 5 files, sha256 ab7d807bcc403f2c6cc2c6af836096d086fcd6c7d95093b639b20111d5a2387a, baseline intact"
+    },
+    {
+      "section": "[97]",
+      "result": "pass",
+      "last_line": "PASS: repository root layout (70 tracked entries, all reviewed KEEP)"
+    },
+    {
+      "section": "[99]",
+      "result": "pass",
+      "last_line": "security inventories: current"
+    },
+    {
+      "section": "[8]",
+      "result": "pass",
+      "last_line": "semgrep invariants: 0 findings / 0 fingerprints (baseline 0 / 0) ... PASS",
+      "note": "semgrep 1.172.0 in a scratch virtualenv: 0 findings / 0 fingerprints."
+    }
+  ],
+  "operation_catalogue_check": "exit 0: sha256:030ce0a11de08162a0d34d8df52950a76019b7191fdefefaf0eea8c808b93ecf count=3326 unclassified=67 check",
+  "test_double_change": "admissions-named-publication.spec-helper.ts matches(): an undefined filter used to match nothing and is now ignored, as Prisma does, so a missing session check cannot hide behind the double.",
+  "own_tests": {
+    "admissions-named-publication.spec.ts": "Tests: 42 passed, 42 total",
+    "admissions-policy-publication.spec.ts": "Tests: 65 passed, 65 total",
+    "admissions-publication-authority.spec.ts": "Tests: 36 passed, 36 total",
+    "admissions-publication-window.spec.ts": "Tests: 29 passed, 29 total",
+    "admissions-publication-provenance.spec.ts": "Tests: 10 passed, 10 total",
+    "admissions-capacity-publication-boundary.spec.ts": "Tests: 4 passed, 4 total",
+    "fr-010-application-expiry.spec.ts": "Tests: 20 passed, 20 total",
+    "fr-005-capacity-reservation.spec.ts": "Tests: 10 passed, 10 total",
+    "admissions-capacity.service.cov.spec.ts": "Tests: 2 passed, 2 total",
+    "admissions-capacity.controller.response-shape.spec.ts": "Tests: 1 passed, 1 total",
+    "wiring/wave-j.wiring.spec.ts": "Tests: 6 passed, 6 total",
+    "wave-j.entries.repo-contract.test.ts": "Tests: 5 passed, 5 total",
+    "wave-j.criteria-map.repo-contract.test.ts": "Tests: 7 passed, 7 total",
+    "other specs importing changed code (22 files)": "all passed, one file per command",
+    "every spec matched by the builder's src/admissions, src/wiring and app.module.spec (80 files, the builder's 78 plus the 2 new)": "each run on its own, all passed; src/app.module.spec.ts Tests: 19 passed, 19 total",
+    "tsc --noEmit --incremental false": "exit 0",
+    "eslint on each changed TypeScript file": "exit 0"
+  },
+  "stored_data": "No row is rewritten. 20261223060301 replaces one trigger function. No operation catalogue, release profile, capability, role or feature flag changed; nothing is admitted or enabled.",
+  "not_done": [
+    "F2, F3 and F12 (see findings).",
+    "Canonical backend verification needs Docker: not run.",
+    "scripts/ci-local-gates.sh was run section by section for the sections the changed files feed, never as one run; no receipt was produced. [6], [17], [41], [51], [60], [72], [73] and [84] are not green (see gate_sections). Sections outside these files (portal, Flutter, Edge, marketing and self-host) were not run.",
+    "The effective window (FR-025) has no database guard.",
+    "No HTTP route exists, so no production caller reaches publication or the authorship record."
+  ]
+}

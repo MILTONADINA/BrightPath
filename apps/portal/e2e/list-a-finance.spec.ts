@@ -64,16 +64,15 @@ const AMOUNT_SHOWN = /\b1,?500\.50\b/;
 
 /**
  * Fixed ids of the synthetic seed (deploy/selfhost/seed/synthetic-seed.sql,
- * pg_temp.bp_uuid(kind, n)): academic year 1, learner 1, its guardian 1, staff 4
- * (the finance preparer) and the published fee version. Non-secret seed rows,
+ * pg_temp.bp_uuid(kind, n)): academic year 1, learner 1 and the published fee
+ * version. The preparer's own staff record (staff 4) is the custody holder, which
+ * the server reads from the sign-in. Non-secret seed rows,
  * stable across a rerun. The server derives the school from the session and
  * refuses any row outside it.
  */
 const SEEDED = {
   academicYearId: '5e1f0003-0000-4000-8000-000000000001',
   learnerId: '5e1f0007-0000-4000-8000-000000000001',
-  payerRef: '5e1f0009-0000-4000-8000-000000000001',
-  custodyHolderId: '5e1f000f-0000-4000-8000-000000000004',
   publishedFeeVersionId: '5e1f000b-0000-4000-8000-000000000001',
   // synthetic-seed.sql fee_structures bp_uuid(16, 1) "Synthetic Tuition".
   tuitionFeeStructureId: '5e1f0010-0000-4000-8000-000000000001',
@@ -279,10 +278,9 @@ declareListAJourney('finance collection and adjustments', ['finance', 'financeAp
       await page.getByLabel('Date received').fill(CAPTURED_ON);
       await page.getByLabel('Currency').selectOption(CURRENCY);
       await page.getByLabel('Amount received').fill(AMOUNT);
-      await page.getByLabel('Payer ID').fill(SEEDED.payerRef);
-      await page.getByLabel('Learner ID').fill(SEEDED.learnerId);
+      await page.getByLabel('Payer name').fill(`E2E payer ${RUN}`);
+      await page.getByLabel('Learner').selectOption(SEEDED.learnerId);
       await page.getByLabel('Custody evidence reference').fill(`E2E custody ${RUN}`);
-      await page.getByLabel('Custody holder ID').fill(SEEDED.custodyHolderId);
       await page.getByRole('button', { name: 'Check details' }).click();
 
       await expect(page.getByRole('form', { name: 'Confirm settlement' })).toBeVisible();
@@ -392,7 +390,7 @@ declareListAJourney('finance collection and adjustments', ['finance', 'financeAp
         `/finance/collection/reversals?settlement=${id}`,
         /reverse a payment/i
       );
-      await expect(page.getByLabel('Settlement ID')).toHaveValue(id);
+      await expect(page.getByLabel('Payment to reverse')).toHaveValue(id);
       await page.getByLabel('Amount to reverse').fill(REVERSAL_AMOUNT);
       await page.getByLabel('Currency').fill(CURRENCY);
       await page.getByLabel('Reason').fill(`E2E ${RUN} reversal`);

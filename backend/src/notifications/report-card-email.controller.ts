@@ -18,6 +18,10 @@ import {
   SendReportCardResult,
 } from './report-card-email.service';
 import { SendReportCardDto } from './dto/send-report-card.dto';
+import {
+  CommCapabilityRouteGuard,
+  RequireCommCapability,
+} from '../communication/comm-send-permission.guard';
 
 /**
  * Emails a rendered report-card PDF to a recipient. Tenant comes from the JWT
@@ -43,6 +47,9 @@ export class ReportCardEmailController {
     UserRole.PRINCIPAL,
   )
   @ApiOperation({ summary: 'Render and email a student report card as PDF' })
+  // FR-024: emailing a report card is a send step; a role label is not enough.
+  @UseGuards(CommCapabilityRouteGuard)
+  @RequireCommCapability('communication.message.send')
   send(
     @Body() dto: SendReportCardDto,
     @Req() req: AuthenticatedRequest,

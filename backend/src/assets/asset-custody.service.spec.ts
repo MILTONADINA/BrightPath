@@ -1,15 +1,10 @@
-import {
-  ConflictException,
-  ForbiddenException,
-  NotFoundException,
-} from '@nestjs/common';
+import { ConflictException, NotFoundException } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { AssetCustodyService } from './asset-custody.service';
 import { AssetCategoriesService } from './asset-categories.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { CustodyHandoverDto } from './dto/asset-custody.dto';
 import { custodyHandoverDigest } from './asset-intent-digest.helper';
-import { assertActorScopedToOrganization } from '../common/organization-scope.helper';
 
 jest.mock('../common/organization-scope.helper', () => ({
   ...jest.requireActual<object>('../common/organization-scope.helper'),
@@ -40,6 +35,17 @@ describe('FR-007 BP-BLUEPRINT-0753-001: custody handover between school leaves',
   const prisma = {
     ...tx,
     profiles: { findFirst: jest.fn().mockResolvedValue({ id: 'receiver-1' }) },
+    // The destination is a school of the tenant that the caller covers.
+    organizations: {
+      findFirst: jest.fn(({ where }: { where: { id: string } }) =>
+        Promise.resolve({ id: where.id }),
+      ),
+    },
+    user_roles: {
+      findMany: jest
+        .fn()
+        .mockResolvedValue([{ role: 'admin', organization_id: null }]),
+    },
     $transaction: jest.fn((fn: (client: typeof tx) => unknown) => fn(tx)),
   };
   const categories = { getUserTenant: jest.fn().mockResolvedValue(TENANT) };
@@ -77,13 +83,13 @@ describe('FR-007 BP-BLUEPRINT-0753-001: custody handover between school leaves',
   afterEach(() => jest.clearAllMocks());
 
   it('refuses the handover when the actor lacks the capability at the destination leaf', async () => {
-    (assertActorScopedToOrganization as jest.Mock)
-      .mockResolvedValueOnce(undefined)
-      .mockRejectedValueOnce(
-        new ForbiddenException('that destination asset school'),
-      );
-    await expect(service.handover(ACTOR, dto())).rejects.toBeInstanceOf(
-      ForbiddenException,
+    // The caller's asset role is filed at the source school only. The refusal
+    // is the unknown-school answer (INV-TENANCY-100).
+    prisma.user_roles.findMany.mockResolvedValueOnce([
+      { role: 'admin', organization_id: SRC },
+    ]);
+    await expect(service.handover(ACTOR, dto())).rejects.toThrow(
+      new NotFoundException('Destination school not found'),
     );
     expect(prisma.$transaction).not.toHaveBeenCalled();
   });

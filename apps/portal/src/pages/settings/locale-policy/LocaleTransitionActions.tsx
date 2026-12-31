@@ -1,5 +1,6 @@
+import { writeOutcomeUnknown } from './degradedRules';
 import {
-  localePolicyErrorKind, localePolicyResponseLost, newLocalePolicyIntentId,
+  localePolicyErrorKind, newLocalePolicyIntentId,
   supersedeLevelStructure, supersedeSubject,
   type LocalePolicyLevelStructure, type LocalePolicySubject, type LocalePolicyVariant,
 } from '@/lib/api/locale-policy';
@@ -7,7 +8,7 @@ import { VersionTransitionAction } from '@/pages/academic/versions/VersionTransi
 import { dateValue, requiredValue, uuidValue, withLocalValidation } from '@/pages/academic/versions/academic-transition-helpers';
 
 function failure(error: unknown) {
-  const unknown = localePolicyResponseLost(error);
+  const unknown = writeOutcomeUnknown(error);
   return {
     unknown,
     message: unknown ? 'We could not confirm the new version. Check again with the same entries and intent.'
@@ -17,16 +18,23 @@ function failure(error: unknown) {
   };
 }
 
-interface CommonProps { organizationId: string; online: boolean; variants: LocalePolicyVariant[] }
+/** An unknown outcome is followed by the screen's read of what is true (FR-006). */
+const reportingUnknown = (onUnknown?: () => void) => (error: unknown) => {
+  const outcome = failure(error);
+  if (outcome.unknown) onUnknown?.();
+  return outcome;
+};
+
+interface CommonProps { organizationId: string; online: boolean; variants: LocalePolicyVariant[]; onUnknown?: () => void; onConfirmed?: (row: { version_no: number }) => void }
 const variantField = (value: string, variants: LocalePolicyVariant[]) => ({
   name: 'schema_variant_id', label: 'New adopted variant', value,
   options: variants.map((v) => ({ value: v.id, label: `${v.name} (version ${v.version})` })),
 });
 
-export function LevelSupersedeAction({ row, organizationId, online, variants }:
+export function LevelSupersedeAction({ row, organizationId, online, variants, onUnknown, onConfirmed }:
   CommonProps & { row: LocalePolicyLevelStructure }) {
-  return <VersionTransitionAction operation="academic.level_structure.supersede" label="Supersede level structure"
-    online={online} baseVersion={row.version_no} newIntent={newLocalePolicyIntentId} failure={failure}
+  return <VersionTransitionAction operation="BP-ACADEMIC-LEVEL-001" label="Supersede level structure"
+    online={online} baseVersion={row.version_no} newIntent={newLocalePolicyIntentId} failure={reportingUnknown(onUnknown)} onConfirmed={onConfirmed}
     fields={[
       variantField(row.schema_variant_id, variants),
       { name: 'effective_from', label: 'New effective from (YYYY-MM-DD)', value: '' },
@@ -47,10 +55,10 @@ export function LevelSupersedeAction({ row, organizationId, online, variants }:
     }, (body) => supersedeLevelStructure(organizationId, row.id, body))} />;
 }
 
-export function SubjectSupersedeAction({ row, organizationId, online, variants }:
+export function SubjectSupersedeAction({ row, organizationId, online, variants, onUnknown, onConfirmed }:
   CommonProps & { row: LocalePolicySubject }) {
-  return <VersionTransitionAction operation="academic.subject.supersede" label={`Supersede subject ${row.code}`}
-    online={online} baseVersion={row.version_no} newIntent={newLocalePolicyIntentId} failure={failure}
+  return <VersionTransitionAction operation="BP-ACADEMIC-SUBJECT-001" label={`Supersede subject ${row.code}`}
+    online={online} baseVersion={row.version_no} newIntent={newLocalePolicyIntentId} failure={reportingUnknown(onUnknown)} onConfirmed={onConfirmed}
     fields={[
       { name: 'name', label: 'New subject name', value: row.name },
       { name: 'curriculum_version', label: 'New curriculum version', value: row.curriculum_version },

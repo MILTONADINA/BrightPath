@@ -10,6 +10,7 @@ import { InitializeOrgDto, SetupType } from './dto/initialize-org.dto';
 import { OrganizationOnboardingService } from './organization-onboarding.service';
 import { applyPostRpcConfiguration } from './organization-init.steps';
 import { resolveInitializationScope } from './organization-init-authz.guard';
+import { lockAndAssertNotPlatformAccount } from '../auth/role-grants/platform-account-refusal.helper';
 
 /**
  * The signup RPC's 8th argument (schools.level) is sent only when a validated
@@ -42,6 +43,7 @@ export class OrganizationInitService {
     userId: string,
     userEmail: string,
     fullName: string,
+    impersonationSessionId?: string,
   ) {
     const countryPreset = await this.prisma.country_presets.findUnique({
       where: { id: dto.countryPresetId },
@@ -90,55 +92,41 @@ export class OrganizationInitService {
       };
     }
 
-    if (!initData && dto.setupType === SetupType.GROUP) {
-      const result = await this.prisma.$queryRaw<RpcResult[]>`
-        SELECT * FROM initialize_tenant_for_group_signup(
-          ${userId}::uuid, ${dto.orgName}, ${countryCode}, ${currencyCode}, ${fullName}, ${userEmail}
-        )
-      `;
-      initData = result[0];
-    } else if (!initData) {
-      try {
-        this.logger.log('Calling initialize_tenant_for_signup RPC');
-        const result = await this.prisma.$queryRaw<RpcResult[]>`
-          SELECT * FROM initialize_tenant_for_signup(
-            ${userId}::uuid, ${dto.orgName}, ${countryCode}, ${currencyCode}, ${dto.schoolType ?? 'secondary'}, ${fullName}, ${userEmail}${levelArgument(dto)}
-          )
-        `;
-        this.logger.log(
-          `initialize_tenant_for_signup RPC completed (row=${result.length > 0 ? 'present' : 'missing'})`,
-        );
-        initData = result[0];
-      } catch (rpcError) {
-        this.logger.error(
-          `initialize_tenant_for_signup RPC failed (${databaseErrorCode(rpcError)})`,
-        );
-        throw rpcError;
-      }
-    }
-
-    if (!initData?.tenant_id || !initData.organization_id) {
-      throw new BadRequestException('Failed to initialize tenant');
-    }
-
-    const tenantId = initData.tenant_id;
-    const organizationId = initData.organization_id;
-
-    // F-005: ALL post-RPC writes run in ONE transaction so a mid-way failure
-    // cannot leave a tenant half-configured. The body is idempotent, so a
-    // resumed signup repairs state rather than duplicating it.
-    await this.prisma.$transaction((tx) =>
-      applyPostRpcConfiguration(tx, {
-        userId,
-        tenantId,
-        organizationId,
-        countryCode,
-        currencyCode,
-        timezone,
-        fullName,
-        userEmail,
-        dto,
-      }),
+    // INV-AUTHZ-356: check, sign-up function and configuration are ONE
+    // transaction: nothing is issued in between and no tenant is half made.
+    const { tenantId, organizationId } = await this.prisma.$transaction(
+      async (tx) => {
+        await lockAndAssertNotPlatformAccount(tx, userId);
+        const created =
+          initData ??
+          (await this.createTenant(tx, dto, {
+            userId,
+            countryCode,
+            currencyCode,
+            fullName,
+            userEmail,
+          }));
+        if (!created?.tenant_id || !created.organization_id) {
+          throw new BadRequestException('Failed to initialize tenant');
+        }
+        const ids = {
+          tenantId: created.tenant_id,
+          organizationId: created.organization_id,
+        };
+        // F-005: idempotent, so a resumed signup repairs state.
+        await applyPostRpcConfiguration(tx, {
+          userId,
+          ...ids,
+          countryCode,
+          currencyCode,
+          timezone,
+          fullName,
+          userEmail,
+          dto,
+        });
+        return ids;
+      },
+      { timeout: 15_000 }, // the lock wait and the sign-up share it
     );
 
     const metadata = {
@@ -153,6 +141,7 @@ export class OrganizationInitService {
       userId,
       { current_step: 1, completed_steps: ['0'], metadata },
       tenantId,
+      impersonationSessionId,
     );
 
     return {
@@ -160,6 +149,45 @@ export class OrganizationInitService {
       tenant_id: tenantId,
       organization_id: organizationId,
     };
+  }
+
+  private async createTenant(
+    tx: Prisma.TransactionClient,
+    dto: InitializeOrgDto,
+    founder: {
+      userId: string;
+      countryCode: string;
+      currencyCode: string;
+      fullName: string;
+      userEmail: string;
+    },
+  ): Promise<RpcResult | undefined> {
+    const { userId, countryCode, currencyCode, fullName, userEmail } = founder;
+    if (dto.setupType === SetupType.GROUP) {
+      const result = await tx.$queryRaw<RpcResult[]>`
+        SELECT * FROM initialize_tenant_for_group_signup(
+          ${userId}::uuid, ${dto.orgName}, ${countryCode}, ${currencyCode}, ${fullName}, ${userEmail}
+        )
+      `;
+      return result[0];
+    }
+    try {
+      this.logger.log('Calling initialize_tenant_for_signup RPC');
+      const result = await tx.$queryRaw<RpcResult[]>`
+        SELECT * FROM initialize_tenant_for_signup(
+          ${userId}::uuid, ${dto.orgName}, ${countryCode}, ${currencyCode}, ${dto.schoolType ?? 'secondary'}, ${fullName}, ${userEmail}${levelArgument(dto)}
+        )
+      `;
+      this.logger.log(
+        `initialize_tenant_for_signup RPC completed (row=${result.length > 0 ? 'present' : 'missing'})`,
+      );
+      return result[0];
+    } catch (rpcError) {
+      this.logger.error(
+        `initialize_tenant_for_signup RPC failed (${databaseErrorCode(rpcError)})`,
+      );
+      throw rpcError;
+    }
   }
 }
 

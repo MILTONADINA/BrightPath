@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { APP_ROLES } from '../auth/app-roles';
+import { holdsLivePlatformOperator } from '../auth/platform-operator-authority.helper';
 import { AssignHodDto } from './dto/assign-hod.dto';
 import { completePlatformAuditIdScan } from './platform-hod-audit-pagination.helper';
 import type { ActorOrganizationScope } from '../common/organization-scope.helper';
@@ -45,13 +46,15 @@ export class PlatformHodAuditService {
     return u?.tenant_id ?? null;
   }
 
-  /** Whether the caller themself holds a platform-admin role (any tenant). */
+  /** Whether the caller themself is a live platform operator (INV-AUTHZ-350). */
   async isPlatformAdmin(userId: string): Promise<{ isPlatformAdmin: boolean }> {
     // INV-TRUTH-004: ask the database for the capability itself; filtering a
     // capped role prefix can hide a later platform_admin/super_admin grant.
-    const grant = await this.prisma.user_roles.findFirst({
+    const label = await this.prisma.user_roles.findFirst({
       where: {
         user_id: userId,
+        tenant_id: null,
+        organization_id: null,
         role: {
           in: [APP_ROLES.PLATFORM_ADMIN, 'super_admin'],
           mode: 'insensitive',
@@ -59,7 +62,12 @@ export class PlatformHodAuditService {
       },
       select: { id: true },
     });
-    return { isPlatformAdmin: grant !== null };
+    // INV-AUTHZ-350: answer what the platform routes would do.
+    return {
+      isPlatformAdmin:
+        label !== null &&
+        (await holdsLivePlatformOperator(this.prisma, userId)),
+    };
   }
 
   /** Departments in the caller's tenant, flagged with whether a HOD is bound. */

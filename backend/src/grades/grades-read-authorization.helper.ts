@@ -17,6 +17,10 @@ import {
 } from '../identity/learner-relationship-path-narrowing.helper';
 import { PrismaService } from '../prisma/prisma.service';
 import { ENROLLED_STATUSES } from '../students/enrollment-status';
+import {
+  sectionsOfSchools,
+  teachingSchoolsOf,
+} from '../teacher/teaching-assignee.helper';
 
 export interface GradeReadCaller {
   userId: string;
@@ -81,6 +85,9 @@ async function hasTeachingRelationship(
     },
     select: { id: true },
   });
+  // FR-001: every way of teaching a learner counts only in these schools.
+  const schools = await teachingSchoolsOf(prisma, tenantId, userId);
+  const live = sectionsOfSchools(schools);
   const relation = await prisma.student_enrollments.findFirst({
     where: {
       tenant_id: tenantId,
@@ -90,14 +97,16 @@ async function hasTeachingRelationship(
       OR: [
         ...(staff
           ? [
-              { class_sections: { class_teacher_id: staff.id } },
+              { class_sections: { class_teacher_id: staff.id, AND: [live] } },
               {
                 class_sections: {
                   classes: { class_teacher_id: staff.id },
+                  AND: [live],
                 },
               },
               {
                 class_sections: {
+                  AND: [live],
                   timetable_entries: {
                     some: { tenant_id: tenantId, teacher_id: staff.id },
                   },
@@ -108,13 +117,18 @@ async function hasTeachingRelationship(
         {
           class_sections: {
             class_subjects: {
-              some: { tenant_id: tenantId, teacher_id: userId },
+              some: {
+                tenant_id: tenantId,
+                teacher_id: userId,
+                AND: [{ class_sections: live }],
+              },
             },
           },
         },
         {
           class_sections: {
             classes: {
+              organization_id: { in: schools },
               subject_assignments: {
                 some: {
                   tenant_id: tenantId,
@@ -251,12 +265,17 @@ async function teachingGradeWhere(
   const organizationWhere = scope.tenantWide
     ? {}
     : { classes: { organization_id: { in: scope.organizationIds } } };
+  // FR-001: every way of teaching a learner counts only in these schools.
+  const live = sectionsOfSchools(
+    await teachingSchoolsOf(prisma, tenantId, userId),
+  );
   const assignments = await prisma.class_subjects.findMany({
     // prisma-scan-allow-unbounded: authorization needs the caller's complete
     // teaching relation set; truncation would hide later legitimate classes.
     where: {
       tenant_id: tenantId,
       teacher_id: userId,
+      AND: [{ class_sections: live }],
       class_sections: organizationWhere,
     },
     select: { class_section_id: true, subject_id: true },
@@ -275,6 +294,7 @@ async function teachingGradeWhere(
         where: {
           tenant_id: tenantId,
           ...organizationWhere,
+          AND: [live],
           OR: [
             { class_teacher_id: staff.id },
             { classes: { class_teacher_id: staff.id } },
@@ -290,6 +310,7 @@ async function teachingGradeWhere(
           tenant_id: tenantId,
           teacher_id: staff.id,
           class_sections: organizationWhere,
+          AND: [{ class_sections: live }],
         },
         select: { class_section_id: true, subject_id: true },
       })

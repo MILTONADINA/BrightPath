@@ -3,6 +3,12 @@ import { type GrantScopeKind } from '../common/capabilities/principal-capabiliti
 import { ErrorCode } from '../common/errors/error-codes';
 import { lockPersonDuties } from './person-duty-lock.helper';
 import { refuse } from './principal-capabilities.helper';
+import { readDutyRulesInForce } from './duty-conflicts/duty-rules-in-force.helper';
+import { assertReinstatementKeepsDutiesApart } from './duty-conflicts/duty-grant-check.helper';
+import {
+  type HeldGrantQuery,
+  readHeldGrants,
+} from './duty-conflicts/duty-held-grants.helper';
 
 /** One grant row (FEATURE-30). Authority comes only from these, never a label. */
 export interface GrantRecord {
@@ -85,7 +91,18 @@ export interface GrantStore {
     organizationId: string | null;
     at: Date;
   }): Promise<{ grants: GrantRecord[]; complete: boolean }>;
+  /**
+   * What the person holds for a duty-rule check (feature 82 FR-019). Optional
+   * only so partial test doubles compile; the Prisma store always has it.
+   */
+  findHeldGrants?(query: HeldGrantQuery): Promise<GrantRecord[]>;
   findGrant(tenantId: string, grantId: string): Promise<GrantRecord | null>;
+  /** The one ACTIVE row holding `grantKey`, whatever its window. */
+  findActiveGrantByKey(
+    tenantId: string,
+    principalId: string,
+    grantKey: string,
+  ): Promise<GrantRecord | null>;
   findGrantByIntent(
     tenantId: string,
     intentId: string,
@@ -160,11 +177,44 @@ type GrantStoreClient = Pick<
   | 'access_duty_conflicts'
   | 'organizations'
   | '$executeRaw'
+  | '$queryRaw'
 > & { $transaction?: unknown };
 
 type InteractiveTransaction = (
   fn: (tx: Prisma.TransactionClient) => Promise<unknown>,
 ) => Promise<unknown>;
+
+/**
+ * The duty pairs that bind this tenant and school: the recorded pairs plus the
+ * published versions in force (feature 82 FR-017). One read for every grant
+ * write path.
+ */
+export async function readDutyConflicts(
+  client: Pick<Prisma.TransactionClient, 'access_duty_conflicts' | '$queryRaw'>,
+  tenantId: string,
+  organizationId: string | null,
+): Promise<DutyConflictRecord[]> {
+  const existing = await client.access_duty_conflicts.findMany({
+    where: {
+      tenant_id: tenantId,
+      OR: [{ organization_id: null }, { organization_id: organizationId }],
+    },
+    select: { operation_a: true, operation_b: true },
+    take: LIVE_GRANT_MAX + 1,
+  });
+  // Part of the rules proves nothing about the rest (INV-TRUTH-004).
+  if (existing.length > LIVE_GRANT_MAX)
+    refuse(
+      ErrorCode.ACCESS_GRANT_DUTY_CONFLICT,
+      'This combination of duties is not allowed',
+    );
+  const published = await readDutyRulesInForce(
+    client,
+    tenantId,
+    organizationId,
+  );
+  return [...existing, ...published];
+}
 
 /** Prisma adapter. `client` is the root PrismaService or a transaction client. */
 export function createPrismaGrantStore(client: GrantStoreClient): GrantStore {
@@ -205,9 +255,21 @@ export function createPrismaGrantStore(client: GrantStoreClient): GrantStore {
         complete: rows.length < LIVE_GRANT_MAX,
       };
     },
+    findHeldGrants: (query) => readHeldGrants(client, query),
     async findGrant(tenantId, grantId) {
       const row = await client.access_grants.findFirst({
         where: { id: grantId, tenant_id: tenantId },
+      });
+      return row as unknown as GrantRecord | null;
+    },
+    async findActiveGrantByKey(tenantId, principalId, grantKey) {
+      const row = await client.access_grants.findFirst({
+        where: {
+          tenant_id: tenantId,
+          principal_id: principalId,
+          grant_key: grantKey,
+          status: 'ACTIVE',
+        },
       });
       return row as unknown as GrantRecord | null;
     },
@@ -244,23 +306,8 @@ export function createPrismaGrantStore(client: GrantStoreClient): GrantStore {
       });
       return row !== null;
     },
-    async dutyConflicts(tenantId, organizationId) {
-      const rules = await client.access_duty_conflicts.findMany({
-        where: {
-          tenant_id: tenantId,
-          OR: [{ organization_id: null }, { organization_id: organizationId }],
-        },
-        select: { operation_a: true, operation_b: true },
-        take: LIVE_GRANT_MAX + 1,
-      });
-      // Part of the rules proves nothing about the rest (INV-TRUTH-004).
-      if (rules.length > LIVE_GRANT_MAX)
-        refuse(
-          ErrorCode.ACCESS_GRANT_DUTY_CONFLICT,
-          'This combination of duties is not allowed',
-        );
-      return rules;
-    },
+    dutyConflicts: (tenantId, organizationId) =>
+      readDutyConflicts(client, tenantId, organizationId),
     lockPerson: (tenantId, principalId) =>
       lockPersonDuties(client, tenantId, principalId),
     async findHeldDuties({ tenantId, principalId, at }) {
@@ -307,6 +354,14 @@ export function createPrismaGrantStore(client: GrantStoreClient): GrantStore {
       expectedStatus,
       patch,
     }) {
+      // Reinstatement gives duties back, so it is checked like an issue (FR-019).
+      if (expectedStatus === 'REVOKED' && patch.status === 'ACTIVE') {
+        await assertReinstatementKeepsDutiesApart(
+          store,
+          { tenantId, grantId, expectedVersion },
+          new Date(),
+        );
+      }
       const result = await client.access_grants.updateMany({
         where: {
           id: grantId,

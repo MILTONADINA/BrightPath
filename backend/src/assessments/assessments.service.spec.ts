@@ -14,6 +14,7 @@ import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
 import { LmsQuizJourneyPublishService } from './lms-quiz-journey-publish.service';
 import * as quiz from './lms-quiz-journey.spec-helper';
+import { staffedAt } from '../teacher/teaching-assignee.spec-helper';
 
 /**
  * Grade review capability (BP-GRADE-APPROVE-001 in the assessment's school,
@@ -95,6 +96,7 @@ describe('AssessmentsService', () => {
       findMany: jest.fn(),
     },
   };
+  staffedAt(mockPrisma, 'school-1');
 
   const effectiveAssignment = (
     id: string,

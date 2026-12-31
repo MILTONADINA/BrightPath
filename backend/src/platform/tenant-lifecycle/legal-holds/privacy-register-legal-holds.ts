@@ -1,9 +1,61 @@
 import { Injectable, Logger } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
 import { PrismaService } from '../../../prisma/prisma.service';
 import type {
   DeletionLegalHoldPort,
   LegalHoldReading,
 } from '../deletion-plan.ports';
+
+/** The feature 24 rule: not released, and no expiry or a later one. */
+const inForce = (now: Date) => ({
+  released_at: null,
+  OR: [{ expires_at: null }, { expires_at: { gt: now } }],
+});
+
+export type SubjectHoldReading = 'held' | 'clear' | 'unknown';
+
+/**
+ * Feature 83 FR-013: is one person held, by any identifier a hold may name
+ * them by? `organizationIds` null means any school of the tenant. Pass the
+ * transaction that decides: the register is locked against new rows until it
+ * ends, so the answer still stands when it commits. A failed lock or read
+ * answers 'unknown', never 'clear', and its transaction can do no more. Only
+ * the row id is read.
+ */
+export async function readSubjectLegalHold(
+  db: Pick<Prisma.TransactionClient, 'privacy_legal_holds' | '$queryRaw'>,
+  subject: {
+    tenantId: string;
+    subjectRefs: string[];
+    organizationIds: string[] | null;
+  },
+): Promise<SubjectHoldReading> {
+  try {
+    // SHARE conflicts with the ROW EXCLUSIVE lock of every writer and with no
+    // other reader. It is table-wide: a hold written in any tenant waits.
+    await db.$queryRaw(
+      Prisma.sql`LOCK TABLE public.privacy_legal_holds IN SHARE MODE`,
+    );
+    const hold = await db.privacy_legal_holds.findFirst({
+      where: {
+        tenant_id: subject.tenantId,
+        subject_ref: { in: subject.subjectRefs },
+        ...(subject.organizationIds
+          ? { organization_id: { in: subject.organizationIds } }
+          : {}),
+        ...inForce(new Date()),
+      },
+      select: { id: true },
+    });
+    return hold ? 'held' : 'clear';
+  } catch {
+    // The error is not logged: a database message can quote row values.
+    new Logger('SubjectLegalHold').warn(
+      'Legal-hold register read failed; the person is treated as not clear',
+    );
+    return 'unknown';
+  }
+}
 
 /**
  * BP-TENANT-DELETE-001 (feature 36 FR-019): the deletion plan's legal-hold
@@ -28,11 +80,7 @@ export class PrivacyRegisterLegalHolds implements DeletionLegalHoldPort {
       // One row is enough: it holds everything. The oldest, so the cited
       // reference is stable while that hold stands.
       const hold = await this.prisma.privacy_legal_holds.findFirst({
-        where: {
-          tenant_id: tenantId,
-          released_at: null,
-          OR: [{ expires_at: null }, { expires_at: { gt: new Date() } }],
-        },
+        where: { tenant_id: tenantId, ...inForce(new Date()) },
         orderBy: [{ created_at: 'asc' }, { id: 'asc' }],
         select: { id: true },
       });

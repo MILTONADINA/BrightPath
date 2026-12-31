@@ -1,0 +1,70 @@
+{
+  "verdict": "PARTIAL",
+  "base": "origin/dev 598cb9de0c6ebb6960848c087e2a540124958aa3",
+  "branch": "feature/cloud-b1229-b2-lms-shell-analytics",
+  "built": [
+    "P1-55-slice: shared shell calls no analytics operation other than the signed-in person's own accessibility preferences"
+  ],
+  "already_on_branch": [],
+  "spec": {
+    "file": "features/feature-40-ux-accessibility.md",
+    "row": "FR-019 (BP-UX-ACCESSIBILITY-001), PROVISIONAL"
+  },
+  "files": {
+    "new": [
+      "apps/portal/src/lib/api/accessibility-preferences.ts",
+      "apps/portal/src/tests/lib/accessibility-preferences.test.ts"
+    ],
+    "changed": [
+      "apps/portal/src/hooks/useAccessibility.ts",
+      "apps/portal/src/lib/api/analytics/tracking.ts",
+      "apps/portal/src/tests/hooks/useAccessibility.test.ts",
+      "apps/portal/src/tests/hooks/useAccessibilityEffects.test.ts",
+      "features/feature-40-ux-accessibility.md"
+    ]
+  },
+  "tests": {
+    "new_module_red": "Test Files 1 failed (1) / Tests no tests (module missing, before code)",
+    "new_module_green": "src/tests/lib/accessibility-preferences.test.ts: Tests 3 passed (3)",
+    "hook_useAccessibility": "src/tests/hooks/useAccessibility.test.ts: Tests 7 passed (7)",
+    "hook_effects": "src/tests/hooks/useAccessibilityEffects.test.ts: Tests 3 passed (3)",
+    "analytics_api_reexport": "src/tests/lib/analytics-api.test.ts: Tests 74 passed (74)"
+  },
+  "checks": {
+    "portal_typecheck": "portal typecheck: 0 errors (baseline 0, syntax-class 0)",
+    "unbounded-queries": "PASS: 8608 backend files, 1776 findMany calls, zero unbounded (exit 0)",
+    "god-files": "PASS: 8346 source files scanned with four per-tree floors (exit 0)"
+  },
+  "missing": [
+    {
+      "item": "P1-55-slice",
+      "what": "Census re-measure with scripts/check-portal-release-calls.mjs not run: the brief forbids gate runs and the census is a generated inventory; shell analytics row counts after this change are not measured here.",
+      "still_on_shell_path": "apps/portal/src/hooks/useAnalyticsTracking.ts -> '@/lib/analytics' (AnalyticsService.ts) -> '@/lib/api/backendApi' directly, plus page-view tracking. It does not import the api analytics barrel, but it still sends analytics requests from the shell. FR-019 is therefore a target, not yet true. Not cut in this slice."
+    }
+  ],
+  "not_buildable": [],
+  "misses": [
+    {
+      "item": "P1-55-slice",
+      "points_not_met": [
+        "1: no new real-route test (owed; this is a module move with no route change)",
+        "5: no new screen, so no new way-in is owed"
+      ],
+      "points_held": [
+        "2: no guard touched; admission unchanged",
+        "3: no capability id added",
+        "4: no grant or role written",
+        "6: no id typed by a person on the path"
+      ]
+    }
+  ],
+  "design_choices": [
+    "Accessibility calls moved to lib/api/accessibility-preferences.ts; tracking.ts re-exports them so analytics callers are unchanged.",
+    "Hook test mocks retargeted from '@/lib/api/analytics' to the new module (mock target only, no assertion changed); without this the hooks would reach the real backend in those tests."
+  ],
+  "owner_questions": [],
+  "questions": [],
+  "notes": [
+    "Branch name follows the brief (feature/cloud-b1229-b2-lms-shell-analytics), not the session's default claude/ branch."
+  ]
+}

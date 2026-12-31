@@ -20,6 +20,7 @@ import '../database/app_database.dart';
 import '../services/file_upload_service.dart';
 import 'background_legacy_fence.dart';
 import 'background_task_outcome.dart';
+import 'intent/device_key_intent_sealer.dart';
 import 'intent/intent_dispatcher.dart';
 import 'intent/intent_release_gate.dart';
 import 'intent/intent_sealer.dart';
@@ -124,7 +125,7 @@ Future<bool> runBackgroundSyncTask({
   ApiClient? api,
   Dio? intentDio,
   IntentReleaseGate gate = const IntentReleaseGate.disabled(),
-  IntentPayloadSealer sealer = const RefusingIntentSealer(),
+  IntentPayloadSealer sealer = const DeviceKeyIntentSealer(),
 }) async {
   AppDatabase? database;
   try {

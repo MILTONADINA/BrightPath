@@ -4,6 +4,7 @@ import {
   assertScopeCoversOrganization,
   type ActorOrganizationScope,
 } from '../common/organization-scope.helper';
+import { derivedClassEdit } from './class-derived.guard';
 import { assertClassFksInTenant, ClassFkInput } from './class-fk-guard';
 import { assertClassInOrganizationScope } from './class-organization-access.helper';
 import { softDeleteClassCascade } from './class-soft-delete.helper';
@@ -56,16 +57,28 @@ export async function updateScopedClass(
     tenantId,
     scope,
   );
+  const change = existing.source_cohort_key
+    ? derivedClassEdit(
+        await prisma.classes.findFirstOrThrow({
+          where: {
+            id,
+            tenant_id: tenantId,
+            organization_id: existing.organization_id,
+          },
+        }),
+        data,
+      )
+    : data;
   const organizationId =
-    typeof data.organization_id === 'string'
-      ? data.organization_id
+    typeof change.organization_id === 'string'
+      ? change.organization_id
       : existing.organization_id;
   assertScopeCoversOrganization(scope, organizationId, 'the class school');
   await assertClassFksInTenant(
     prisma,
     tenantId,
     organizationId,
-    data as ClassFkInput,
+    change as ClassFkInput,
   );
   return prisma.classes.update({
     where: {
@@ -73,7 +86,7 @@ export async function updateScopedClass(
       tenant_id: tenantId,
       organization_id: existing.organization_id,
     },
-    data,
+    data: change,
   });
 }
 

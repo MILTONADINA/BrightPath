@@ -29,6 +29,11 @@ interface ReplacementInput {
   desired: string[];
   organizationId?: string;
   profile?: UserAccountProfilePatch;
+  /**
+   * The roles the screen showed when the person edited it. With it, only the
+   * ticks they changed are written, against the rows stored now.
+   */
+  shown?: string[];
 }
 
 function canonicalStoredRole(role: string): string {
@@ -44,6 +49,7 @@ async function replaceInsideTransaction(
 ) {
   const { tenantId, userId, actorUserId, desired, organizationId, profile } =
     input;
+  const shown = input.shown && new Set(input.shown);
 
   const target = await tx.profiles.findFirst({
     where: { id: userId, tenant_id: tenantId },
@@ -79,8 +85,12 @@ async function replaceInsideTransaction(
   // A complete desired list is complete for ONE explicit grant namespace.
   // Never diff it against rows from a sibling school the UI did not display.
   const writeScope = { organization_id: writeOrganizationId };
+  // A tenant-wide actor's screen merges every school's roles, so an untick is
+  // taken from each place the role was read, not only the tenant-wide rows.
+  const merged = shown !== undefined && writeOrganizationId === null;
+  const removalScope = merged ? {} : writeScope;
 
-  const currentRows = await tx.user_roles.findMany({
+  const heldRows = await tx.user_roles.findMany({
     // prisma-scan-allow-unbounded: one user's roles in one tenant. A `take`
     // here would DROP a held role from an authorization decision — the actor
     // could lose the role that permits the change, or the target could keep a
@@ -89,17 +99,26 @@ async function replaceInsideTransaction(
     where: {
       user_id: userId,
       tenant_id: tenantId,
-      organization_id: writeOrganizationId,
+      ...removalScope,
     },
-    select: { role: true },
+    select: { role: true, organization_id: true },
   });
   const current = new Set(
-    currentRows.map((row) => canonicalStoredRole(row.role)),
+    heldRows
+      .filter((row) => !merged || row.organization_id === null)
+      .map((row) => canonicalStoredRole(row.role)),
   );
+  const held = new Set(heldRows.map((row) => canonicalStoredRole(row.role)));
   const desiredSet = new Set(desired);
-  const toAdd = desired.filter((role) => !current.has(role));
-  const toRemove = [...current].filter((role) => !desiredSet.has(role));
-  const rawRolesToRemove = currentRows
+  // A role the screen only showed back is never written: it may since have
+  // been removed, or be held in one school rather than tenant-wide.
+  const toAdd = desired.filter(
+    (role) => !shown?.has(role) && !current.has(role),
+  );
+  const toRemove = [...held].filter(
+    (role) => !desiredSet.has(role) && (shown?.has(role) ?? true),
+  );
+  const rawRolesToRemove = heldRows
     .filter((row) => toRemove.includes(canonicalStoredRole(row.role)))
     .map((row) => row.role);
 
@@ -133,7 +152,7 @@ async function replaceInsideTransaction(
       where: {
         user_id: userId,
         tenant_id: tenantId,
-        ...writeScope,
+        ...removalScope,
         role: { in: rawRolesToRemove },
       },
     });

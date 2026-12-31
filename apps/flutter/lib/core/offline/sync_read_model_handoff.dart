@@ -2,8 +2,7 @@ import 'sync_queue.dart';
 
 bool requiresReadModelHandoff(SyncOperation operation) =>
     operation.type == SyncOperationType.create &&
-    const {'messages', 'clinic_visits', 'security_rounds'}
-        .contains(operation.table);
+    const {'messages', 'security_rounds'}.contains(operation.table);
 
 /// Retire committed outbox rows only after the authoritative read model has
 /// observed their stable identity. Until then they remain durable offline data.

@@ -42,12 +42,12 @@ export interface OverdueFees {
 export const principalPortalService = {
   async getPendingApprovals(
     schoolId: string
-  ): Promise<{ assessments: number; expenses: number; leaveRequests: number }> {
+  ): Promise<{ assessments: number; expenses: number | null; leaveRequests: number | null }> {
     try {
       const { data } = await backendApi.get<{
         assessments: number;
-        expenses: number;
-        leaveRequests: number;
+        expenses: number | null;
+        leaveRequests: number | null;
       }>(`/principal/approvals/counts`, { params: { schoolId } });
       return data;
     } catch {

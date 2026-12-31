@@ -1,3 +1,4 @@
+import { grantWorld } from '../auth/role-grants/named-grant-route.spec-helper';
 import {
   ExecutionContext,
   ForbiddenException,
@@ -77,10 +78,10 @@ describe('FR-007: legacy counseling routes need a capability, not a role', () =>
     expect(count).toBe(13);
   });
 
-  it('refuses every legacy handler while no grant source exists (OWNER-GRANT-001)', async () => {
+  it('refuses every legacy handler to a person with no named grant', async () => {
     const guard = new CounselingCapabilityGuard(
       new Reflector(),
-      new CounselingCapabilityService(),
+      new CounselingCapabilityService(grantWorld().db as PrismaService),
     );
     expect(Array.from(LEGACY).length).toBeGreaterThan(0);
     for (const controller of LEGACY) {

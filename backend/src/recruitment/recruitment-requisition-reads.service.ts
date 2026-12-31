@@ -10,6 +10,7 @@ import {
   type RequisitionActor,
   type RequisitionRow,
 } from './recruitment-requisition-model.helper';
+import { callerCursorArgs } from '../common/keyset-pagination.helper';
 
 function projectListItem(row: RequisitionRow) {
   const missing = requisitionMissingParts(toDraft(contentOf(row)));
@@ -70,7 +71,7 @@ export class RecruitmentRequisitionReadsService {
         { id: 'asc' },
       ],
       take: limit + 1,
-      ...(query.after ? { cursor: { id: query.after }, skip: 1 } : {}),
+      ...callerCursorArgs(query.after),
     });
     const page = rows.slice(0, limit);
     return {

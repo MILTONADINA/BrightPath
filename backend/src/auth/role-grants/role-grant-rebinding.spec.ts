@@ -25,6 +25,7 @@ const DENY_ALL_INVENTORY = [
   'common/capabilities/lms-assignment-model.capabilities.ts#DenyAllLmsCapabilityGrants',
   'common/capabilities/timetable.capabilities.ts#TIMETABLE_CAPABILITY_GRANTS_DENY_ALL',
   'common/capabilities/work-and-leave.capabilities.ts#DENY_ALL_WORK_LEAVE_GRANTS',
+  'communication/audiences/comm-approver.port.ts#DenyAllCommSchoolApprovers',
   'communication/outbox/comm-capability-grants.ts#DenyAllCommCapabilityGrants',
   'communication/voice/voice-capability-grants.ts#DenyAllVoiceCapabilityGrants',
   'finance-collection/ledger/ledger-provider-reversal.seam.ts#DenyAllProviderReversalEvidenceVerifier',
@@ -66,6 +67,30 @@ const REBOUND: Record<
     adapter: 'RoleGrantCohortProfilesGrants',
     modules: ['cohort-profiles/cohort-profiles.module.ts'],
     listA: ['BP-OPS-SIGNAL-001'],
+  },
+};
+
+/**
+ * Feature 30 FR-073: modules bound to the stored named school grants instead
+ * of a DenyAll source. A DenyAll left as a constructor default stays listed.
+ */
+const NAMED_GRANT_BOUND: Record<
+  string,
+  { adapter: string; modules: string[] }
+> = {
+  DEPARTMENT_CAPABILITY_GRANTS: {
+    adapter: 'StoredDepartmentCapabilityGrants',
+    modules: ['departments/departments.module.ts'],
+  },
+  DenyAllCommCapabilityGrants: {
+    adapter: 'StoredCommCapabilityGrants',
+    modules: [
+      'communication/communication.module.ts',
+      'communication/sms/sms.module.ts',
+      'hod/hod.module.ts',
+      'messages/messages.module.ts',
+      'notifications/notification.module.ts',
+    ],
   },
 };
 
@@ -193,6 +218,21 @@ describe('OWNER-GRANT-001 DenyAll grant-source rebinding', () => {
     );
     expect(users.map((f) => f.rel).sort()).toEqual([...allowed].sort());
   });
+
+  it.each(Object.entries(NAMED_GRANT_BOUND))(
+    '%s gives way to the stored named grants in exactly its bound modules',
+    (name, spec) => {
+      const binds = new RegExp(`useClass: ${spec.adapter}\\b`);
+      expect(
+        files.filter((f) => binds.test(f.text)).map((f) => f.rel),
+      ).toEqual([...spec.modules].sort());
+      expect(
+        files
+          .filter((f) => new RegExp(`useClass: ${name}\\b`).test(f.text))
+          .map((f) => f.rel),
+      ).toEqual([]);
+    },
+  );
 
   it('every source that is not rebound is still referenced deny-all (none silently removed)', () => {
     const rebound = new Set(Object.keys(REBOUND));

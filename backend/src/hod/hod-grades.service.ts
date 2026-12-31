@@ -15,8 +15,10 @@ import {
 } from './hod-announcement-write.helper';
 import {
   findPendingGradesPage,
+  unverifiedOfDepartment,
   PendingGradesPage,
 } from './hod-pending-grades.helper';
+import { gradeAtSchools } from './grade-row-school.helper';
 import {
   findAppliedHodDepartment,
   requireHodAppliedSchema,
@@ -48,8 +50,9 @@ export class HodGradesService {
     // grant in the department's school, then headship/delegation/role-row
     // narrowing. Grades the caller entered are not listed: they may not verify
     // them (FR-014).
+    let schools: string[] | undefined;
     if (caller) {
-      await assertPendingGradeQueueReadable(
+      schools = await assertPendingGradeQueueReadable(
         this.prisma,
         departmentId,
         tenantId,
@@ -71,6 +74,8 @@ export class HodGradesService {
           tenant_id: tenantId,
           verified_at: null,
           subjects: { is: { department_id: departmentId } },
+          // Feature 30 FR-073: each mark's own school, not the department's.
+          ...(schools ? { AND: [gradeAtSchools(schools)] } : {}),
           ...(caller ? { entered_by: { not: caller.userId } } : {}),
         },
         page,
@@ -174,12 +179,7 @@ export class HodGradesService {
       }),
       requireHodAppliedSchema('HOD department stats', () =>
         this.prisma.grades.count({
-          where: {
-            deleted_at: null,
-            tenant_id: tenantId,
-            verified_at: null,
-            subjects: { is: { department_id: departmentId } },
-          },
+          where: unverifiedOfDepartment(tenantId, departmentId, department),
         }),
       ),
     ]);

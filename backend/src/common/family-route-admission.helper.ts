@@ -22,6 +22,10 @@
  * disabled-operation response the level admission uses:
  * `404 RELEASE.OPERATION.DISABLED`, byte-identical for every method and path.
  *
+ * One provisional exception (FR-009, supervisor ruling 2026-12-23, BM-036):
+ * BP-TERTIARY, while LATER_TRANCHE, is admitted when the caller says the
+ * runtime is not release-restricted. A caller that says nothing is restricted.
+ *
  * Pure: no I/O, no clock, no environment, no request-chosen profile.
  */
 import {
@@ -41,6 +45,9 @@ export const FAMILY_ROUTE_SEGMENTS: Readonly<Record<string, string>> =
     tvet: 'BP-TERTIARY',
     tertiary: 'BP-TERTIARY',
   });
+
+/** FR-009: the one family the route check opens outside a restricted runtime. */
+const OPEN_WHEN_UNRESTRICTED = 'BP-TERTIARY';
 
 /** The only states that may carry a reachable success path (FR-001, FR-003). */
 export const ADMISSIBLE_FAMILY_STATES: ReadonlySet<string> = new Set([
@@ -82,16 +89,24 @@ export function familyStateOf(
 
 /**
  * True only for a known family whose state is admissible AND whose row the
- * signed active profile enables. Also the check any tertiary scheduled or
- * queued job must call before doing work.
+ * signed active profile enables, or for the FR-009 exception above. Also the
+ * check any tertiary scheduled or queued job must call before doing work.
  */
 export function isFamilyAdmitted(
   familyId: string | null,
   profile: ActiveReleaseProfile,
   families: readonly CoverageFamilyRow[] = FULL_PLATFORM_REGISTER_FAMILIES,
+  releaseRestricted: unknown = true,
 ): boolean {
   if (familyId === null) return false;
   const state = familyStateOf(familyId, families);
+  // Only the literal false opens it: any other value is a restricted runtime.
+  if (
+    releaseRestricted === false &&
+    familyId === OPEN_WHEN_UNRESTRICTED &&
+    state === 'LATER_TRANCHE'
+  )
+    return true;
   if (state === null || !ADMISSIBLE_FAMILY_STATES.has(state)) return false;
   return enabledProfileRowsOf(profile).some((row) => row.familyId === familyId);
 }
@@ -101,8 +116,9 @@ export function assertFamilyRouteAdmitted(
   familyId: string | null,
   profile: ActiveReleaseProfile,
   families: readonly CoverageFamilyRow[] = FULL_PLATFORM_REGISTER_FAMILIES,
+  releaseRestricted: unknown = true,
 ): void {
-  if (!isFamilyAdmitted(familyId, profile, families)) {
+  if (!isFamilyAdmitted(familyId, profile, families, releaseRestricted)) {
     throw new DomainException(
       ErrorCode.RELEASE_OPERATION_DISABLED,
       LEVEL_NOT_ADMITTED_MESSAGE,

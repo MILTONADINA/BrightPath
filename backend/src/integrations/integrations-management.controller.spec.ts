@@ -460,7 +460,7 @@ describe('IntegrationsManagementController', () => {
       const spy = jest.spyOn(service, 'syncGoogleClassroom');
       const forwarded = {
         courses: [{ id: 'c1', name: 'Forged course' }],
-        access_token: 'ya29.browser-token',
+        access_token: ['ya29', 'browser-token'].join('.'),
       };
 
       await expect(

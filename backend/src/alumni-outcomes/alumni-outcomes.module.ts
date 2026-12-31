@@ -13,10 +13,27 @@ import { AlumniRegulatorSubmissionsService } from './alumni-regulator-submission
 import { AlumniInternationalController } from './alumni-international.controller';
 import { AlumniJourneysService } from './alumni-journeys.service';
 import { AlumniWiresService } from './alumni-wires.service';
+import { AlumniWirePrerequisitesController } from './alumni-wire-prerequisites.controller';
+import { AlumniWirePrerequisitesService } from './alumni-wire-prerequisites.service';
 import {
   ALUMNI_OUTCOME_GRANT_READER,
   NoAlumniOutcomeGrantsReader,
 } from './alumni-outcome-grants.port';
+import { PrismaService } from '../prisma/prisma.service';
+import {
+  EVIDENCE_RECEIPT_READER,
+  EVIDENCE_RELEASE_ADMISSION,
+  EvidenceReceiptReader,
+  EvidenceReleaseAdmission,
+  NAMED_EVIDENCE_APPROVER,
+  NamedEvidenceApprover,
+  NoEvidenceReleaseAdmission,
+  UnavailableEvidenceReceipts,
+} from './governed-evidence/evidence-contract';
+import { GovernedAlumniEvidenceService } from './governed-evidence/governed-alumni-evidence.service';
+import { ApproverGrantsModule } from '../approver-grants/approver-grants.module';
+import { NamedApproverService } from '../approver-grants/named-approver.service';
+import { evidenceApprovers } from './governed-evidence/evidence-approver.binding';
 
 /**
  * Feature 49 (BPB-ALUMNI-OUTCOMES-INTERNATIONAL). Non-activating: every route
@@ -26,13 +43,14 @@ import {
  * `/alumni/:id`.
  */
 @Module({
-  imports: [PrismaModule],
+  imports: [PrismaModule, ApproverGrantsModule],
   controllers: [
     AlumniMetricsController,
     AlumniOutcomeReportsController,
     AlumniRegulatorSubmissionsController,
     AlumniChaptersController,
     AlumniInternationalController,
+    AlumniWirePrerequisitesController,
   ],
   providers: [
     AlumniOutcomesActivationGuard,
@@ -46,6 +64,48 @@ import {
     {
       provide: ALUMNI_OUTCOME_GRANT_READER,
       useClass: NoAlumniOutcomeGrantsReader,
+    },
+    // Governed evidence: the receipt and release bindings refuse (FR-016); the
+    // approver is the school-named grant (FR-018), request scoped.
+    { provide: EVIDENCE_RECEIPT_READER, useClass: UnavailableEvidenceReceipts },
+    {
+      provide: NAMED_EVIDENCE_APPROVER,
+      inject: [NamedApproverService, PrismaService],
+      useFactory: evidenceApprovers,
+    },
+    {
+      provide: EVIDENCE_RELEASE_ADMISSION,
+      useClass: NoEvidenceReleaseAdmission,
+    },
+    {
+      provide: GovernedAlumniEvidenceService,
+      inject: [
+        PrismaService,
+        EVIDENCE_RECEIPT_READER,
+        NAMED_EVIDENCE_APPROVER,
+        EVIDENCE_RELEASE_ADMISSION,
+      ],
+      useFactory: (
+        prisma: PrismaService,
+        reader: EvidenceReceiptReader,
+        approvers: NamedEvidenceApprover,
+        admission: EvidenceReleaseAdmission,
+      ) =>
+        new GovernedAlumniEvidenceService(prisma, reader, approvers, admission),
+    },
+    // FR-018: the same approver and release bindings.
+    {
+      provide: AlumniWirePrerequisitesService,
+      inject: [
+        PrismaService,
+        NAMED_EVIDENCE_APPROVER,
+        EVIDENCE_RELEASE_ADMISSION,
+      ],
+      useFactory: (
+        prisma: PrismaService,
+        approvers: NamedEvidenceApprover,
+        admission: EvidenceReleaseAdmission,
+      ) => new AlumniWirePrerequisitesService(prisma, approvers, admission),
     },
   ],
 })

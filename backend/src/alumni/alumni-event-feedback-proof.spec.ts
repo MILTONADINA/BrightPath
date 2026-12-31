@@ -1,9 +1,15 @@
 import { Prisma } from '@prisma/client';
 import { ErrorCode } from '../common/errors/error-codes';
+import { prismaClientDouble } from '../common/testing/prisma-double.spec-helper';
+import { auditOver } from './alumni-doubles.spec-helper';
 import {
   submitEventFeedback,
   type FeedbackInput,
 } from './alumni-event-feedback.helper';
+import {
+  ADMITTED_PORTS,
+  grantReceipts,
+} from './governed-policies/governed-policy.spec-helper';
 
 /**
  * Feature 48 proof: BP-BLUEPRINT-0713-SURVEY-001 FR-013 through the real
@@ -39,7 +45,11 @@ const grantFor = (participantId: string, over: Row = {}): Row => ({
   ...over,
 });
 const eq = (row: Row, where: Row) =>
-  Object.entries(where).every(([k, v]) => row[k] === v);
+  Object.entries(where).every(([k, v]) =>
+    v && typeof v === 'object'
+      ? (row[k] as Date) <= (v as { lte: Date }).lte
+      : row[k] === v,
+  );
 
 function world(grants: Row[]) {
   const responses: Row[] = [];
@@ -88,10 +98,6 @@ function world(grants: Row[]) {
                 (a.granted_at as Date).getTime(),
             )[0] ?? null,
       ),
-      count: jest.fn(
-        async ({ where }: { where: Row }) =>
-          grants.filter((g) => eq(g, where)).length,
-      ),
     },
     alumni_event_feedback_responses: {
       findFirst: jest.fn(
@@ -109,10 +115,22 @@ function world(grants: Row[]) {
         return row;
       }),
     },
+    alumni_governed_policy_receipts: grantReceipts(grants),
+    $executeRaw: jest.fn(async () => 1),
     $transaction: jest.fn(async (fn: (tx: unknown) => unknown) => fn(prisma)),
   };
   const audit = { logAwait: jest.fn(async (e: Row) => void audits.push(e)) };
-  return { prisma, responses, audits, deps: { prisma, audit } as never };
+  const deps: Parameters<typeof submitEventFeedback>[0] = {
+    prisma: prismaClientDouble(prisma),
+    audit: auditOver(audit.logAwait),
+    policyPorts: ADMITTED_PORTS,
+  };
+  return {
+    prisma,
+    responses,
+    audits,
+    deps,
+  };
 }
 const input = (over: Partial<FeedbackInput> = {}): FeedbackInput => ({
   tenantId: T,
@@ -156,9 +174,12 @@ describe('BP-BLUEPRINT-0713-SURVEY-001 FR-013 event feedback', () => {
     ).toEqual({
       tenant_id: T,
       organization_id: ORG,
+      id: 'grant-1',
       event_id: EVENT,
       participant_id: P1,
       purpose: 'EVENT_FEEDBACK',
+      granted_at: { lte: NOW },
+      withdrawn_at: null,
     });
     // one response per grant: a second intent is refused, the same intent replays the receipt
     expect(
@@ -212,14 +233,10 @@ describe('BP-BLUEPRINT-0713-SURVEY-001 FR-013 event feedback', () => {
   it('BP-BLUEPRINT-0713-SURVEY-001 FR-013: a withdrawal landing between the read and the write, as in a queued or offline retry, excludes the submission without touching another participant', async () => {
     const grants = [grantFor(P1), grantFor(P2)];
     const w = world(grants);
-    const original =
-      w.prisma.alumni_event_feedback_grants.count.getMockImplementation()!;
-    w.prisma.alumni_event_feedback_grants.count.mockImplementationOnce(
-      async (arg: { where: Row }) => {
-        grants[0].withdrawn_at = new Date('2026-11-12T09:59:00Z');
-        return original(arg);
-      },
-    );
+    w.prisma.$executeRaw.mockImplementationOnce(async () => {
+      grants[0].withdrawn_at = new Date('2026-11-12T09:59:00Z');
+      return 1;
+    });
     expect(await codeOf(submitEventFeedback(w.deps, input(), NOW))).toBe(
       ErrorCode.ALUMNI_CONSENT_MISSING,
     );

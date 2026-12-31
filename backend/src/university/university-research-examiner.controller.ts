@@ -21,6 +21,7 @@ import { SkipRoles } from '../auth/skip-roles.decorator';
 import type { RoleScopedRequest } from '../auth/roles.guard';
 import { AppointExaminerDto } from './dto/university-research-examiner.dto';
 import { researchAuthorityContext } from './research-impersonation.helper';
+import { ResearchSchoolScopeGuard } from './research-school-scope.guard';
 import { UniversityResearchExaminerAppointmentView } from './dto/university-research-examination-response.dto';
 
 /**
@@ -38,6 +39,7 @@ export class UniversityResearchExaminerController {
 
   @Post(':id/examiners')
   @SkipRoles()
+  @UseGuards(ResearchSchoolScopeGuard)
   @ApiOperation({
     summary:
       'Appoint a conflict-checked examiner under the programme rule (registrar)',

@@ -13,10 +13,9 @@ import {
   authorityAwareQueryRaw,
   rawSqlText,
 } from './users-assurance.spec-helper';
-
+import { noCanonicalGrants } from '../staff/no-canonical-grants.spec-helper';
 describe('UsersService', () => {
   let service: UsersService;
-
   const mockPrismaService = {
     public_users: {
       findMany: jest.fn(),
@@ -67,6 +66,7 @@ describe('UsersService', () => {
       cb(mockPrismaService),
     ),
   };
+  noCanonicalGrants(mockPrismaService);
   const mockUpdateAuthUser = jest.fn().mockResolvedValue({
     data: { user: { id: 'u1' } },
     error: null,
@@ -772,9 +772,11 @@ describe('UsersService', () => {
       ).not.toHaveProperty('school_id');
     });
 
-    it('should lazily create profile from auth user when not found', async () => {
+    // features/feature-21 OP-1 / OP-2: the read writes nothing.
+    it('refuses with NotFound and writes no row for a provider user without one', async () => {
       mockPrismaService.profiles.findUnique.mockResolvedValueOnce(null);
-
+      const upsert = jest.fn();
+      (mockPrismaService.profiles as any).upsert = upsert;
       (mockPrismaService as any).auth_users = {
         findUnique: jest.fn().mockResolvedValue({
           id: 'u1',
@@ -782,21 +784,12 @@ describe('UsersService', () => {
           raw_user_meta_data: { full_name: 'Auth User' },
         }),
       };
-      (mockPrismaService.profiles as any).upsert = jest.fn().mockResolvedValue({
-        id: 'u1',
-        full_name: 'Auth User',
-        email: 'auth@example.com',
-      });
 
-      const result = await service.getProfile('u1');
-
-      expect(result.full_name).toBe('Auth User');
-      expect(mockPrismaService.profiles.upsert).toHaveBeenCalledWith(
-        expect.objectContaining({
-          where: { id: 'u1' },
-          update: {},
-        }),
+      await expect(service.getProfile('u1')).rejects.toThrow(
+        'Profile not found',
       );
+      expect(upsert).not.toHaveBeenCalled();
+      expect(mockPrismaService.profiles.create).not.toHaveBeenCalled();
     });
 
     it('should throw NotFoundException when neither profile nor auth user exists', async () => {
@@ -941,48 +934,6 @@ describe('UsersService', () => {
         service.updateProfile('u1', { full_name: 'X' }),
       ).rejects.toThrow('Profile not found');
       expect(mockPrismaService.profiles.update).not.toHaveBeenCalled();
-    });
-  });
-
-  // BRANCH: L114 arm=1 — raw_user_meta_data is null → null?.full_name || ''
-  describe('getProfile — lazy create with null raw_user_meta_data', () => {
-    it('should use empty string for full_name when raw_user_meta_data is null', async () => {
-      // Restore profiles mock (may have been reassigned by prior tests)
-      (mockPrismaService as any).profiles = {
-        findUnique: jest.fn().mockResolvedValueOnce(null),
-        findFirst: jest.fn(),
-        findMany: jest.fn(),
-        create: jest.fn().mockResolvedValue({ id: 'u1' }),
-        upsert: jest.fn().mockResolvedValue({
-          id: 'u1',
-          email: 'test@test.com',
-          full_name: '',
-        }),
-        update: jest.fn(),
-      };
-      (mockPrismaService as any).auth_users = {
-        findUnique: jest.fn().mockResolvedValue({
-          id: 'u1',
-          email: 'test@test.com',
-          raw_user_meta_data: null,
-        }),
-      };
-      const result = await service.getProfile('u1');
-      expect(result).toEqual({
-        id: 'u1',
-        email: 'test@test.com',
-        full_name: '',
-      });
-      expect(mockPrismaService.auth_users.findUnique).toHaveBeenCalledWith({
-        where: { id: 'u1' },
-      });
-      expect(mockPrismaService.profiles.upsert).toHaveBeenCalledWith(
-        expect.objectContaining({
-          where: { id: 'u1' },
-          update: {},
-          create: expect.objectContaining({ full_name: '' }),
-        }),
-      );
     });
   });
 });

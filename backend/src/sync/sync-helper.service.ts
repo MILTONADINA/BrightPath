@@ -4,6 +4,11 @@ import { JoinableDbClient } from '../common/joined-transaction.helper';
 import { pullOfflineTable, pullOfflineTombstones } from './sync-pull.util';
 import { softDeleteSyncRecord } from './sync-soft-delete.helper';
 import {
+  deleteSyncRecordAtBase,
+  nameRecordConflict,
+  RefusedRecordWrite,
+} from './sync-record-conflict.helper';
+import {
   ActorOrganizationScope,
   resolveActorOrganizationScope,
   scopeCoversOrganization,
@@ -106,6 +111,32 @@ export class SyncHelperService {
     db: JoinableDbClient = this.prisma,
   ): Promise<void> {
     await softDeleteSyncRecord(db, table, id, tenantId, actorUserId);
+  }
+
+  /** FR-032: a record-route delete follows the update rule (base version). */
+  deleteAtBase(
+    table: SyncableTable,
+    id: string,
+    tenantId: string,
+    actorUserId: string,
+    base: string | undefined,
+  ): Promise<void> {
+    return deleteSyncRecordAtBase(
+      this.prisma,
+      table,
+      id,
+      tenantId,
+      actorUserId,
+      base,
+    );
+  }
+
+  /** FR-032: a record-route 409 names the server conflict it stored. */
+  nameRecordConflict(
+    err: unknown,
+    write: RefusedRecordWrite,
+  ): Promise<unknown> {
+    return nameRecordConflict(this.prisma, err, write);
   }
 
   /**

@@ -13,9 +13,11 @@ import { addPlatformOwnerNavItems } from "./nav-platform-owner";
 import { addAdminNavItems } from "./nav-admin";
 import { addAcademicNavItems } from "./nav-academic";
 import { addSupportNavItems, addFallbackNavItem } from "./nav-support";
+import { addBoundScreenNavItems } from "./nav-bound-screens";
 import { selectHighestAuthorityRole } from "@/lib/rbac-constants";
 import { currentBuildMode } from "@/routes/release-profile-routes";
 import { navigationEntryInBuild } from "@/routes/release-profile-families";
+import { declaredEntryInRelease, teacherOnlyMenu } from "@/components/navigation/capability-projection/teacherEntries";
 
 /**
  * The candidate navigation for a principal, without duplicates. Feature 13
@@ -25,11 +27,14 @@ import { navigationEntryInBuild } from "@/routes/release-profile-families";
 export function buildNavigationItems(
   canAccessRoute: CanAccessRouteFn,
   mode: string = currentBuildMode(),
+  teacherOnly = false,
 ): NavItem[] {
   const items: NavItem[] = [];
   const seenRoutes = new Set<string>(); // Track unique routes to avoid duplicates
   const addItem = (item: NavItem) => {
     if (!navigationEntryInBuild(item.href, mode)) return;
+    // Candidates only: filterNavigation withholds teaching entries for everyone.
+    if (teacherOnly && !declaredEntryInRelease(item.href, { mode, teacherOnly })) return;
     if (!seenRoutes.has(item.href)) {
       seenRoutes.add(item.href);
       items.push(item);
@@ -40,6 +45,7 @@ export function buildNavigationItems(
   addAcademicNavItems(addItem, canAccessRoute);
   addSupportNavItems(addItem, canAccessRoute);
   addFallbackNavItem(addItem, canAccessRoute, items.length);
+  addBoundScreenNavItems(addItem, canAccessRoute);
   return items;
 }
 
@@ -65,7 +71,7 @@ export function useRoleNavigation() {
         .catch(() => {});
     }
 
-    const items = buildNavigationItems(canAccessRoute);
+    const items = buildNavigationItems(canAccessRoute, currentBuildMode(), teacherOnlyMenu(roles));
 
     // Final warning if still no items
     if (items.length === 0) {

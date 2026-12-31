@@ -18,6 +18,7 @@ import {
   ROLE_CONTEXT_RESPONSE_SELECT,
   toRoleContextResponse,
 } from './role-context-response.mapper';
+import { callerCursorArgs } from '../common/keyset-pagination.helper';
 
 /**
  * INV-TENANCY-002 for /auth/roles/contexts.
@@ -62,7 +63,7 @@ export async function listRoleContextsInActorScope(
     where: { tenant_id: tenantId, ...roleRowWriteScopeWhere(scope) },
     orderBy: [{ created_at: 'desc' }, { id: 'desc' }],
     take: page.take + 1,
-    ...(page.cursor ? { cursor: { id: page.cursor }, skip: 1 } : {}),
+    ...callerCursorArgs(page.cursor),
     select: ROLE_CONTEXT_RESPONSE_SELECT,
   });
   const hasMore = rows.length > page.take;

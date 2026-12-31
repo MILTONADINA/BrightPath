@@ -6,7 +6,10 @@ import { PrismaService } from '../prisma/prisma.service';
 describe('OwnerAnalyticsService', () => {
   let service: OwnerAnalyticsService;
   const mockPrisma = {
-    attendance_entries: { count: jest.fn() },
+    attendance_entries: {
+      findMany: jest.fn().mockResolvedValue([]),
+      count: jest.fn(),
+    },
     invoices: { aggregate: jest.fn() },
     // The aggregate is narrowed to ONE denomination (resolveTenantCurrency +
     // sameCurrencyWhere); summing across currencies produced a scalar in no

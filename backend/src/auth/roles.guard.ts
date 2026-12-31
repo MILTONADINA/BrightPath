@@ -11,6 +11,10 @@ import { Reflector } from '@nestjs/core';
 import { ROLES_KEY } from './roles.decorator';
 import { SKIP_ROLES_KEY } from './skip-roles.decorator';
 import { IS_PUBLIC_KEY } from './public.decorator';
+import {
+  admitByNamedGrant,
+  NAMED_GRANT_ADMITS_KEY,
+} from './named-grant-admits.helper';
 import { type AppRole, normalizeRole } from './app-roles';
 import { PrismaService } from '../prisma/prisma.service';
 import { authzDenialLogLine } from './authz-denial-log.helper';
@@ -46,6 +50,11 @@ import {
   SnapshotUnavailableError,
 } from './request-authorization-snapshot.helper';
 import { ErrorCode } from '../common/errors/error-codes';
+import { admitOnRoleRefusal } from './role-grants/route-admission.helper';
+import {
+  admitBySchoolGrant,
+  SCHOOL_GRANT_DOOR_KEY,
+} from './role-grants/school-grant-door.helper';
 
 /**
  * BP-ERROR-CONTRACT-001 (feature 25 FR-002/FR-004): a role refusal carries
@@ -75,8 +84,12 @@ export interface RoleScopedRequest extends AuthenticatedRequest {
   roleRows?: ActorRoleRow[];
   /** Assigned rows whose own role authorizes this route. */
   authorizedRoleRows?: ActorRoleRow[];
+  /** Set only when a named grant, not a label, admitted (Feature 30 FR-073). */
+  namedGrantAdmitted?: boolean;
   /** The schools the route-authorizing rows grant authority in. */
   organizationScope?: ActorOrganizationScope;
+  /** FR-095/096: set only when a school grant, not a role label, admitted. */
+  schoolGrantSchool?: string;
   /**
    * Feature 21 FR-021 (P3 matrix P-02): what admitted a purpose-bound finance
    * read (`guardian`, `payer` or the learner's own `self` record). Absent on
@@ -123,6 +136,48 @@ export class RolesGuard implements CanActivate {
   ) {}
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
+    try {
+      return await this.admitByRole(context);
+    } catch (error) {
+      // FR-072c: only a route that declares a capability has a second door.
+      const capability = this.reflector.getAllAndOverride<string>(
+        SCHOOL_GRANT_DOOR_KEY,
+        [context.getHandler(), context.getClass()],
+      );
+      if (!capability || !(error instanceof ForbiddenException)) throw error;
+      if (await this.admitByGrant(context, capability)) return true;
+      throw error;
+    }
+  }
+
+  private async admitByGrant(
+    context: ExecutionContext,
+    capability: string,
+  ): Promise<boolean> {
+    const request = context.switchToHttp().getRequest<RoleScopedRequest>();
+    const userId = request.user?.sub ?? request.user?.userId;
+    if (!userId) return false;
+    // The same live snapshot and liveness rule as the role door.
+    const snapshot = await this.snapshotFor(request, userId);
+    if (!snapshot.principalTenantId) return false;
+    return admitBySchoolGrant(
+      this.prisma,
+      request,
+      {
+        tenantId: snapshot.principalTenantId,
+        capability,
+        secondFactorVerified: snapshot.mfa.sessionProven === true,
+        relationshipAuthorizedParams:
+          this.reflector.getAllAndOverride<string[]>(
+            RELATIONSHIP_AUTHORIZED_ORGANIZATION_PARAMS_KEY,
+            [context.getHandler(), context.getClass()],
+          ) ?? [],
+      },
+      this.logger,
+    );
+  }
+
+  private async admitByRole(context: ExecutionContext): Promise<boolean> {
     // Check if roles should be skipped for this endpoint (but auth is still required)
     const skipRoles = this.reflector.getAllAndOverride<boolean>(
       SKIP_ROLES_KEY,
@@ -208,6 +263,16 @@ export class RolesGuard implements CanActivate {
     // client-supplied value.
     const tenantId = jwtTenantId;
 
+    // Asked only where the role gate would refuse (feature 30 FR-075a, FR-095); every
+    // check above still applies.
+    const admittedOtherwise = () =>
+      admitOnRoleRefusal(
+        { reflector: this.reflector, prisma: this.prisma },
+        context,
+        request,
+        { userId, tenantId: tenantMismatch ? undefined : tenantId },
+      );
+
     // INV-TENANCY-002: the snapshot keeps the SCHOOL each capability comes
     // from, not just the role (rows read with distinct role+organization_id in
     // the principal tenant only; a tenant-less profile may use only an
@@ -217,7 +282,25 @@ export class RolesGuard implements CanActivate {
     // The diagnostic "any roles in this tenant" lookup used the same tenant
     // predicate as the role read, so an empty snapshot row set is exactly the
     // "no roles assigned" outcome; no second, cross-tenant read is issued.
+    // Feature 30 FR-073: a route that opts in reads the named grant, and only
+    // after the labels have refused.
+    const byGrant = () =>
+      admitByNamedGrant(
+        this.prisma,
+        request,
+        {
+          capability: this.reflector.getAllAndOverride<string>(
+            NAMED_GRANT_ADMITS_KEY,
+            [context.getHandler(), context.getClass()],
+          ),
+          tenantId,
+          actorId: userId,
+          labels: userRoles,
+        },
+        this.logger,
+      );
     if (userRoles.length === 0) {
+      if ((await byGrant()) || (await admittedOtherwise())) return true;
       throw roleRefusal('No roles assigned to this user');
     }
 
@@ -276,6 +359,7 @@ export class RolesGuard implements CanActivate {
       ? snapshotAdmitsRoute(snapshot, now)
       : authorizedRoleRows.length > 0;
     if (!admitted) {
+      if ((await byGrant()) || (await admittedOtherwise())) return true;
       // INV-SEC-005 (feature 34): one denial line, route template + reason + request id only.
       this.logger.warn(authzDenialLogLine(request, 'ROLE_INSUFFICIENT'));
       throw roleRefusal(

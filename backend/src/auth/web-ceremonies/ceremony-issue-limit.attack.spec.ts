@@ -11,6 +11,7 @@ import {
   WebCeremonyConfigError,
   loadWebCeremonyLimits,
 } from './ceremony-limits.config';
+import { stubDelegateMethod } from '../../common/testing/stub-delegate-method.spec-helper';
 
 const ENV: Readonly<Record<string, string>> = {
   BFF_RECOVERY_LINK_SECONDS: '1800',
@@ -98,9 +99,10 @@ describe('SEC-083 bounded live-link read', () => {
       const db = prismaSqlDouble();
       mockPrismaTransaction(db, async (work) => work(db));
       jest.spyOn(db.bff_ceremony_links, 'count').mockResolvedValue(0);
-      const findMany = jest
-        .spyOn(db.bff_ceremony_links, 'findMany')
-        .mockResolvedValue([]);
+      const findMany = stubDelegateMethod(
+        db.bff_ceremony_links,
+        'findMany',
+      ).mockResolvedValue([]);
       const create = jest
         .spyOn(db.bff_ceremony_links, 'create')
         .mockRejectedValue(new Error('stop after observing the read'));

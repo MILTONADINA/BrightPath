@@ -19,6 +19,7 @@ import {
   resolveCommPermissionChannel,
 } from './comm-send-permission-channel.helper';
 import { claimCommDailySlot } from './comm-send-governance.helper';
+import { assertSendStaysAtSchool } from './communication-school-reach.helper';
 import type {
   ActorOrganizationScope,
   ActorRoleRow,
@@ -30,6 +31,7 @@ import {
   requireCommCapability,
   type CommCapabilityGrantSource,
 } from './outbox/comm-capability-grants';
+import { isImpersonatedRequest } from '../common/request-identity';
 import type { CommunicationCapability } from '../common/capabilities/communication.capabilities';
 
 /**
@@ -113,10 +115,17 @@ export interface CommSendVerdict {
 }
 
 interface CommSendRequest {
-  user?: { sub?: string; userId?: string; tenant_id?: string };
+  user?: {
+    sub?: string;
+    userId?: string;
+    tenant_id?: string;
+    actorSub?: string;
+    impersonationSessionId?: string;
+  };
   tenantId?: string;
   authorizedRoles?: string[];
   authorizedRoleRows?: ActorRoleRow[];
+  namedGrantAdmitted?: boolean;
   organizationScope?: ActorOrganizationScope;
   body?: Record<string, unknown>;
   params?: Record<string, unknown>;
@@ -194,7 +203,9 @@ export class CommSendPermissionGuard implements CanActivate {
     // no grant to hold, so it is refused rather than waved through.
     const tenantId = request.user?.tenant_id ?? request.tenantId;
     const actorId = request.user?.sub ?? request.user?.userId;
-    if (!tenantId || !actorId) {
+    // Feature 30 FR-073: the grant read sees only the subject, so an
+    // impersonated request is refused before it (feature 05 FR-016).
+    if (!tenantId || !actorId || isImpersonatedRequest(request)) {
       throw new ForbiddenException(COMM_CAPABILITY_NOT_GRANTED);
     }
     // FR-024: the explicit capability is the authority; it is asked before any
@@ -205,12 +216,28 @@ export class CommSendPermissionGuard implements CanActivate {
       actorId,
       capability: COMM_SEND_KIND_CAPABILITY[spec.kind],
     });
+    // Feature 30 FR-073: a send granted at a school reaches only that school.
+    // A request that names none is the grant source's to decide (the stored
+    // named grants refuse it).
+    const school = commGrantOrganizationId(request.organizationScope);
+    if (spec.kind === 'send' && school) {
+      await assertSendStaysAtSchool(this.prisma, tenantId, school, actorId, {
+        body: request.body,
+        draftId: spec.communicationIdParam
+          ? request.params?.[spec.communicationIdParam]
+          : undefined,
+      });
+    }
 
     // INV-AUTHZ-027: per-role policy uses the assigned identities carried by
     // the route-authorizing rows. `authorizedRoles` may contain an implied role
     // used only by RolesGuard (class_teacher -> teacher), so treating it as the
     // policy identity would disagree with other assigned-role enforcement.
-    const roles = communicationAssignedPolicyRolesFromRequest(request);
+    // A sender the named grant admitted with no label has no matrix identity.
+    const roles =
+      request.namedGrantAdmitted && !request.authorizedRoles?.length
+        ? []
+        : communicationAssignedPolicyRolesFromRequest(request);
 
     const channel = await resolveCommPermissionChannel(
       this.prisma,
@@ -329,6 +356,7 @@ export class CommCapabilityRouteGuard implements CanActivate {
     private readonly reflector: Reflector,
     @Inject(COMM_CAPABILITY_GRANTS)
     private readonly grants: CommCapabilityGrantSource,
+    private readonly prisma?: PrismaService,
   ) {}
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
@@ -342,7 +370,7 @@ export class CommCapabilityRouteGuard implements CanActivate {
     // Tenant and actor come from the verified session only, never the body.
     const tenantId = request.user?.tenant_id ?? request.tenantId;
     const actorId = request.user?.sub ?? request.user?.userId;
-    if (!tenantId || !actorId) {
+    if (!tenantId || !actorId || isImpersonatedRequest(request)) {
       throw new ForbiddenException(COMM_CAPABILITY_NOT_GRANTED);
     }
     await requireCommCapability(this.grants, {
@@ -351,6 +379,17 @@ export class CommCapabilityRouteGuard implements CanActivate {
       actorId,
       capability,
     });
+    // Feature 30 FR-073: editing a sent message is a send step to its
+    // recipients. Without the store the reach cannot be shown: refused.
+    const messageId = request.params?.id;
+    const school = commGrantOrganizationId(request.organizationScope);
+    if (capability === COMM_SEND_KIND_CAPABILITY.send && messageId && school) {
+      if (!this.prisma)
+        throw new ForbiddenException(COMM_CAPABILITY_NOT_GRANTED);
+      await assertSendStaysAtSchool(this.prisma, tenantId, school, actorId, {
+        messageId,
+      });
+    }
     return true;
   }
 }

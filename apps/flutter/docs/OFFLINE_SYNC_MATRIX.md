@@ -47,14 +47,15 @@ reported separately. No session-custody or credential implementation is changed.
 ## Per-operation inventory
 
 All rows below are implementation inventory, not activated offline journeys.
-The production native working catalogue has eight labels, not canonical generated
-operation IDs (`native_operation_catalogue.dart:15-24`).
+The production native working catalogue has seven labels, not canonical generated
+operation IDs (`native_operation_catalogue.dart`). It lists no clinic-visit
+operation: every clinical operation is online-only (feature 07 FR-009), so a
+clinic visit is never queued or replayed from the device.
 
 | Working label | Built today | Existing test evidence / remaining gap |
 | --- | --- | --- |
 | `attendance.capture.commit` | Legacy attendance-record shape (`offline_record_schema.dart:49-57`); configured-session helper separately exists (`sync_attendance_commit.dart:60-119`). | `apps/flutter/test/core/offline/fr_005_offline_operation_records_test.dart:67-225` covers persistence, arbitrary-mutation refusal, states and owner purge. `apps/flutter/test/features/attendance/fr_006_test.dart:110-265` covers aggregate intent, lost reply and roster conflict. These do not prove generated durable configured-session replay. |
 | `grade.entry.record` | Handwritten record fields (`offline_record_schema.dart:58-76`); generated grades endpoint already in mobile slice. | Generic store tests above are not per-operation generated replay proof; not verified as complete here. |
-| `clinic.visit.record` | Handwritten schema (`offline_record_schema.dart:77-93`); legacy create dispatch (`legacy_replay_gate.dart:75-77`). | Not generated mobile replay proof. Feature 57 explicitly excludes clinic writes (`intent_catalogue.dart:53-55`); listing a legacy schema is not admission. |
 | `security.round.record` | Handwritten fields (`offline_record_schema.dart:94-97`), typed legacy path (`legacy_replay_gate.dart:71-73`). | Not verified as generated mobile replay. |
 | `security.incident.report` | Handwritten action schema (`offline_record_schema.dart:98-109`). | Not verified as generated mobile replay. |
 | `messaging.conversation.start` | Handwritten action schema (`offline_record_schema.dart:110-116`). | Not verified as generated mobile replay. |

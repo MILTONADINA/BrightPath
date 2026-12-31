@@ -2,6 +2,10 @@ import type { PrismaService } from '../../prisma/prisma.service';
 import type { ClaimedOutboxRow } from './comm-outbox-recheck.helper';
 import { resolveDispatchContext } from './comm-dispatch-context.helper';
 import {
+  isSentInWindow,
+  memberAccess,
+} from '../../messages/conversation-group-window.helper';
+import {
   requireCommCapability,
   type CommCapabilityGrantSource,
 } from './comm-capability-grants';
@@ -84,7 +88,7 @@ export async function currentDispatchAuthority(
       },
     });
     if (!accepted?.audience_ref) return false;
-    const { audience, body } = await resolveDispatchContext(
+    const { audience, body, sentAt } = await resolveDispatchContext(
       prisma,
       row.tenant_id,
       row.enqueued_by,
@@ -143,9 +147,18 @@ export async function currentDispatchAuthority(
         user_id: guardian.user_id,
         left_at: null,
       },
-      select: { id: true },
+      select: {
+        joined_at: true,
+        created_at: true,
+        conversations: { select: { type: true } },
+      },
     });
-    return member !== null;
+    if (!member) return false;
+    // FR-029: no group message reaches someone who joined after it was sent.
+    return (
+      member.conversations?.type !== 'group' ||
+      isSentInWindow(memberAccess(member), sentAt)
+    );
   } catch {
     return false;
   }

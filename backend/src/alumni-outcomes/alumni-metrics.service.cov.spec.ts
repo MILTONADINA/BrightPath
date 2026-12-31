@@ -2,6 +2,11 @@ import { Prisma } from '@prisma/client';
 import { DomainException } from '../common/errors/domain.exception';
 import { AlumniMetricsService } from './alumni-metrics.service';
 import { requestDigest } from './alumni-outcomes-intent.helper';
+import { prismaClientDouble } from '../common/testing/prisma-double.spec-helper';
+import {
+  unboundEvidence,
+  versionInForce,
+} from './governed-evidence/evidence-double.spec-helper';
 
 const ctx = {
   tenantId: 'tenant-1',
@@ -59,7 +64,10 @@ describe('AlumniMetricsService edges', () => {
         });
       }),
     };
-    const service = new AlumniMetricsService(prisma as never);
+    const service = new AlumniMetricsService(
+      prismaClientDouble(prisma),
+      unboundEvidence(),
+    );
     await expect(
       service.activate(ctx, {
         organization_id: 'school-1',
@@ -103,7 +111,10 @@ describe('AlumniMetricsService edges', () => {
           }),
         ),
     };
-    const service = new AlumniMetricsService(prisma as never);
+    const service = new AlumniMetricsService(
+      prismaClientDouble(prisma),
+      unboundEvidence(),
+    );
     const dto = {
       ...definition,
       organization_id: 'school-1',
@@ -136,10 +147,17 @@ describe('AlumniMetricsService edges', () => {
       nonresponse_evidence_ref: null,
       as_of: new Date('2026-01-01T00:00:00Z'),
     });
-    const service = new AlumniMetricsService({
-      alumni_metric_definitions: { findFirst: findDef },
-      alumni_metric_values: { findFirst: findValue },
-    } as never);
+    const evidence = unboundEvidence();
+    jest
+      .spyOn(evidence, 'findInForce')
+      .mockResolvedValue(versionInForce({ submission_id: 'v1' }));
+    const service = new AlumniMetricsService(
+      prismaClientDouble({
+        alumni_metric_definitions: { findFirst: findDef },
+        alumni_metric_values: { findFirst: findValue },
+      }),
+      evidence,
+    );
     await expect(service.read(ctx, 'missing')).rejects.toBeInstanceOf(
       DomainException,
     );
@@ -163,7 +181,10 @@ describe('AlumniMetricsService edges', () => {
     const prisma = {
       $transaction: jest.fn(async (fn: (t: typeof tx) => unknown) => fn(tx)),
     };
-    const service = new AlumniMetricsService(prisma as never);
+    const service = new AlumniMetricsService(
+      prismaClientDouble(prisma),
+      unboundEvidence(),
+    );
     await expect(
       service.withdraw(ctx, 'm1', {
         organization_id: 'school-1',

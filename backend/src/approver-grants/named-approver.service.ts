@@ -8,6 +8,7 @@ import {
 import { REQUEST } from '@nestjs/core';
 import type { Prisma } from '@prisma/client';
 import { lockPersonDuties } from '../auth/person-duty-lock.helper';
+import { isImpersonatedRequest } from '../common/request-identity';
 import { PrismaService } from '../prisma/prisma.service';
 import { approverOperation } from './approver-families';
 import { holdsForbiddenDuty } from './approver-grants-duty.helper';
@@ -68,9 +69,9 @@ export class NamedApproverService implements NamedApproverPort {
     if (tx !== undefined) assertTransaction(tx);
     const user = this.request.user;
     const ids = checkedIds(user?.tenant_id, schoolOrInstitutionId, personId);
-    if (!ids || user?.actorSub || user?.impersonationSessionId)
+    if (!ids || isImpersonatedRequest(this.request))
       return 'APPROVER_NOT_NAMED';
-    const { tenantId, schoolId } = ids;
+    const { tenantId, schoolId, personId: who } = ids;
     // Lock first, so a revocation or a new duty in flight is committed before
     // anything is read: the school, then the person (FR-026, FR-037).
     if (tx) {
@@ -97,7 +98,7 @@ export class NamedApproverService implements NamedApproverPort {
     if (rows.some((row) => row.principal_id === ids.personId))
       // A nomination outlives a departure or a forbidden duty given later;
       // approval does not (FR-022, FR-037).
-      return (await schoolMember(client, tenantId, schoolId, ids.personId)) &&
+      return (await schoolMember(client, tenantId, schoolId, who, at)) &&
         !(await holdsForbiddenDuty(client, {
           ...held,
           personId: ids.personId,
@@ -110,6 +111,7 @@ export class NamedApproverService implements NamedApproverPort {
       tenantId,
       schoolId,
       rows.map((row) => row.principal_id),
+      at,
     ))
       ? 'APPROVER_NOT_NAMED'
       : 'APPROVER_NOT_NAMED_YET';
@@ -169,7 +171,6 @@ export class NamedApproverService implements NamedApproverPort {
       tx,
     );
   }
-
   private refuse(code: string, message: string): never {
     new Logger('NamedApprover').warn(`approval denied: ${code}`);
     throw new ForbiddenException({ code, message });

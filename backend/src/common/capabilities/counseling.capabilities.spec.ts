@@ -1,4 +1,6 @@
 // INV-VERIFY-024-CLASS: Enumerates every counseling production file and asserts every COUNSELING_CAPABILITY handle it uses exists in the vocabulary.
+import { PrismaService } from '../../prisma/prisma.service';
+import { grantWorld } from '../../auth/role-grants/named-grant-route.spec-helper';
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { CounselingCapabilityService } from '../../counseling/counseling-capability.service';
@@ -51,8 +53,10 @@ describe('FR-007: counseling capability vocabulary', () => {
     ).toEqual([]);
   });
 
-  it('grants no capability from any source (OWNER-GRANT-001 open)', async () => {
-    const service = new CounselingCapabilityService();
+  it('grants no capability without a stored named grant', async () => {
+    const service = new CounselingCapabilityService(
+      grantWorld().db as PrismaService,
+    );
     expect(Array.from(COUNSELING_CAPABILITIES).length).toBeGreaterThan(0);
     for (const id of COUNSELING_CAPABILITIES) {
       await expect(service.has('t', 'o', 'a', id)).resolves.toBe(false);

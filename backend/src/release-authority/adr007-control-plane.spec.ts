@@ -319,10 +319,49 @@ describe('ADR007 authenticated control application service', () => {
     },
   );
 
+  it('lookup of an intent id that is not a digest needs a step-up bound to its digest', async () => {
+    const id = '44444444-4444-4444-8444-444444444444';
+    const bound = setup({
+      evidence_digest: sha256Digest(id),
+      idempotency_key: sha256Digest(id),
+    });
+    await bound.service.lookup('session', id);
+    expect(bound.store.lookupIntent).toHaveBeenCalledWith(
+      deploymentTargetKey(TEST_TARGET),
+      id,
+      'owner',
+    );
+    const raw = setup({
+      evidence_digest: sha256Digest(id),
+      idempotency_key: id,
+    });
+    expect(await raw.service.lookup('session', id)).toEqual({
+      outcome: 'REFUSED',
+      code: 'OPERATOR_SESSION_REQUIRED',
+    });
+    expect(raw.store.lookupIntent).not.toHaveBeenCalled();
+  });
+
+  it('lookup of a digest intent id binds the id itself, and only that id', async () => {
+    const id = sha256Digest('readable');
+    const own = setup({
+      evidence_digest: sha256Digest(id),
+      idempotency_key: id,
+    });
+    await own.service.lookup('session', id);
+    expect(own.store.lookupIntent).toHaveBeenCalledTimes(1);
+    const derived = setup({
+      evidence_digest: sha256Digest(id),
+      idempotency_key: sha256Digest(id),
+    });
+    await derived.service.lookup('session', id);
+    expect(derived.store.lookupIntent).not.toHaveBeenCalled();
+  });
+
   it('lookup passes only the authenticated principal and verified target', async () => {
     const { service, store } = setup({
       evidence_digest: sha256Digest('intent'),
-      idempotency_key: 'intent',
+      idempotency_key: sha256Digest('intent'),
     });
     await service.lookup('session', 'intent');
     expect(store.lookupIntent).toHaveBeenCalledWith(

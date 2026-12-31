@@ -25,6 +25,8 @@ describe('UxJourneysCapabilitiesController', () => {
       'tenant-1',
       'user-1',
       query,
+      null,
+      { ownSession: true },
     );
   });
 

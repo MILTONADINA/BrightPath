@@ -6,6 +6,7 @@ import type {
   LmsQuizDraft,
   LmsQuizDraftSource,
 } from './lms-quiz-journey-ports';
+import { staffedAt } from '../teacher/teaching-assignee.spec-helper';
 
 /** Shared mocks for the BPB-LMS-QUIZ-JOURNEY specs (excluded from coverage as *.spec-helper.ts). */
 
@@ -33,24 +34,27 @@ function model(...methods: string[]): Model {
 }
 
 export function mockPrisma() {
-  const tx = {
-    lms_quiz_publications: model('findFirst', 'findMany', 'create'),
-    lms_quiz_cohort_members: model('findFirst', 'createMany'),
-    lms_attempt_authorizations: model('findFirst', 'create'),
-    lms_attempt_timing: model(
-      'findFirst',
-      'findMany',
-      'count',
-      'create',
-      'updateMany',
-    ),
-    lms_attempt_extensions: model('findFirst', 'create'),
-    lms_attempt_reconciliations: model('findFirst', 'create'),
-    class_subjects: model('findFirst', 'findMany'),
-    student_enrollments: model('findFirst', 'findMany'),
-    students: model('findFirst'),
-    audit_logs: model('create'),
-  };
+  const tx = staffedAt(
+    {
+      lms_quiz_publications: model('findFirst', 'findMany', 'create'),
+      lms_quiz_cohort_members: model('findFirst', 'createMany'),
+      lms_attempt_authorizations: model('findFirst', 'create'),
+      lms_attempt_timing: model(
+        'findFirst',
+        'findMany',
+        'count',
+        'create',
+        'updateMany',
+      ),
+      lms_attempt_extensions: model('findFirst', 'create'),
+      lms_attempt_reconciliations: model('findFirst', 'create'),
+      class_subjects: model('findFirst', 'findMany'),
+      student_enrollments: model('findFirst', 'findMany'),
+      students: model('findFirst'),
+      audit_logs: model('create'),
+    },
+    SCHOOL,
+  );
   tx.lms_quiz_cohort_members.createMany.mockResolvedValue({ count: 0 });
   tx.audit_logs.create.mockResolvedValue({});
   tx.lms_attempt_timing.updateMany.mockResolvedValue({ count: 1 });

@@ -5,6 +5,7 @@ import {
   assertReportCardClassAccess,
   assertReportCardStudentAccess,
 } from './report-card-class-authz.helper';
+import { staffedAt } from '../../teacher/teaching-assignee.spec-helper';
 
 /**
  * Bulk report cards expose a whole class roster's grades, so this helper is the
@@ -39,59 +40,62 @@ describe('assertReportCardClassAccess', () => {
   };
 
   const makePrisma = (over: Partial<Record<keyof Mock, unknown>> = {}) =>
-    ({
-      class_sections: {
-        findFirst: jest.fn().mockResolvedValue({
-          id: SECTION,
-          class_id: PARENT_CLASS,
-          class_teacher_id: 'staff-somebody-else',
-          classes: { organization_id: 'org-a' },
-          programs: null,
-        }),
-      },
-      staff: { findFirst: jest.fn().mockResolvedValue({ id: STAFF }) },
-      classes: {
-        findFirst: jest.fn().mockResolvedValue({
-          class_teacher_id: 'staff-somebody-else',
-        }),
-      },
-      timetable_entries: { findFirst: jest.fn().mockResolvedValue(null) },
-      class_subjects: { findFirst: jest.fn().mockResolvedValue(null) },
-      subject_assignments: { findFirst: jest.fn().mockResolvedValue(null) },
-      student_enrollments: {
-        // Behaves like the real table: rows exist, and term_id is NULL on every
-        // one of them because no enrollment writer sets it. A query that
-        // filters on term_id therefore matches nothing — which is exactly the
-        // production defect this mock now reproduces instead of hiding.
-        findFirst: jest.fn((args: { where?: Record<string, unknown> }) =>
-          Promise.resolve(
-            args?.where && 'term_id' in args.where
-              ? null
-              : { class_section_id: SECTION },
+    staffedAt(
+      {
+        class_sections: {
+          findFirst: jest.fn().mockResolvedValue({
+            id: SECTION,
+            class_id: PARENT_CLASS,
+            class_teacher_id: 'staff-somebody-else',
+            classes: { organization_id: 'org-a' },
+            programs: null,
+          }),
+        },
+        staff: { findFirst: jest.fn().mockResolvedValue({ id: STAFF }) },
+        classes: {
+          findFirst: jest.fn().mockResolvedValue({
+            class_teacher_id: 'staff-somebody-else',
+          }),
+        },
+        timetable_entries: { findFirst: jest.fn().mockResolvedValue(null) },
+        class_subjects: { findFirst: jest.fn().mockResolvedValue(null) },
+        subject_assignments: { findFirst: jest.fn().mockResolvedValue(null) },
+        student_enrollments: {
+          // Behaves like the real table: rows exist, and term_id is NULL on every
+          // one of them because no enrollment writer sets it. A query that
+          // filters on term_id therefore matches nothing — which is exactly the
+          // production defect this mock now reproduces instead of hiding.
+          findFirst: jest.fn((args: { where?: Record<string, unknown> }) =>
+            Promise.resolve(
+              args?.where && 'term_id' in args.where
+                ? null
+                : { class_section_id: SECTION },
+            ),
           ),
-        ),
+        },
+        terms: {
+          findFirst: jest.fn().mockResolvedValue({ academic_year_id: 'ay-1' }),
+        },
+        students: {
+          findFirst: jest.fn().mockResolvedValue({
+            id: 'student-1',
+            profile_id: null,
+            organization_id: 'org-a',
+          }),
+        },
+        guardians: { findFirst: jest.fn().mockResolvedValue(null) },
+        user_roles: {
+          findMany: jest.fn().mockResolvedValue([
+            { role: 'admin', organization_id: null },
+            { role: 'school_admin', organization_id: null },
+            { role: 'principal', organization_id: null },
+            { role: 'teacher', organization_id: null },
+          ]),
+        },
+        ...over,
       },
-      terms: {
-        findFirst: jest.fn().mockResolvedValue({ academic_year_id: 'ay-1' }),
-      },
-      students: {
-        findFirst: jest.fn().mockResolvedValue({
-          id: 'student-1',
-          profile_id: null,
-          organization_id: 'org-a',
-        }),
-      },
-      guardians: { findFirst: jest.fn().mockResolvedValue(null) },
-      user_roles: {
-        findMany: jest.fn().mockResolvedValue([
-          { role: 'admin', organization_id: null },
-          { role: 'school_admin', organization_id: null },
-          { role: 'principal', organization_id: null },
-          { role: 'teacher', organization_id: null },
-        ]),
-      },
-      ...over,
-    }) as unknown as PrismaService & Mock;
+      'org-a',
+    ) as unknown as PrismaService & Mock;
 
   const call = (prisma: PrismaService, roles: AppRole[]) =>
     assertReportCardClassAccess(prisma, TENANT, SECTION, USER, roles);
@@ -198,6 +202,8 @@ describe('assertReportCardClassAccess', () => {
           id: SECTION,
           class_id: PARENT_CLASS,
           class_teacher_id: STAFF,
+          classes: { organization_id: 'org-a' },
+          programs: null,
         }),
       },
     });

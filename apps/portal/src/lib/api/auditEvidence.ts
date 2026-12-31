@@ -8,6 +8,7 @@
  * browser once and its object URL revoked (FR-005, Security, Privacy & Offline).
  */
 import { backendApi } from './backendApi';
+import { assertCompleteAuditArtifact } from './auditEvidence-artifact';
 
 export {
   classifyAuditEvidenceError,
@@ -194,14 +195,15 @@ export async function getAuditExport(id: string, tenantId?: string): Promise<Aud
 
 /**
  * Retrieval revalidates requester, purpose, scope and artifact identity on the
- * server and commits the disclosure receipt before bytes flow. The artifact is
- * saved once through a transient object URL; nothing is cached or stored.
+ * server and commits the disclosure receipt before bytes flow. Only a complete
+ * artifact is saved, once, through a transient object URL; nothing is cached.
  */
 export async function requestAuditExportDownload(id: string, tenantId?: string): Promise<void> {
   const response = await backendApi.get<Blob>(
     `/audit-logs/exports/${encodeURIComponent(id)}/download`,
     { ...tenantParams(tenantId), responseType: 'blob' },
   );
+  await assertCompleteAuditArtifact(response.data);
   const url = URL.createObjectURL(response.data);
   try {
     const anchor = document.createElement('a');

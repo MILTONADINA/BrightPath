@@ -229,8 +229,8 @@ describe('secondary-university-idor-guard', () => {
     it('honors a staff-supplied status and defaults to pending', () => {
       expect(decisionStatus(['admin'], 'accepted')).toBe('accepted');
       expect(decisionStatus(['admin'], undefined)).toBe('pending');
-      // Empty roles => non-restricted (internal) => honored.
-      expect(decisionStatus([], 'submitted')).toBe('submitted');
+      // FR-009.a: no role is not staff, so the status is not honoured.
+      expect(decisionStatus([], 'submitted')).toBe('pending');
     });
   });
 

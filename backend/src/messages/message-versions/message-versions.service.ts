@@ -1,7 +1,5 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
-import { DomainException } from '../../common/errors/domain.exception';
-import { ErrorCode } from '../../common/errors/error-codes';
 import { resolveActorRoleRows } from '../../common/organization-scope.helper';
 import {
   assertDurableCommsOperationAdmitted,
@@ -15,6 +13,7 @@ import {
 } from './message-edit.helper';
 import { withheldWhileRestricted } from '../message-restricted-view.helper';
 import { retractMessage } from './message-retract.helper';
+import { requireHistoryReader } from './message-history-access.helper';
 import { resolveMessageOrganization } from './message-version-snapshot.helper';
 import { toMessageVersionDto } from './message-version-dto.helper';
 export { toMessageVersionDto } from './message-version-dto.helper';
@@ -129,27 +128,7 @@ export class MessageVersionsService {
     actor: MessageActor,
   ): Promise<DurableProcessMessageHistoryDto> {
     await this.authorize(CAP.MESSAGE_HISTORY_READ, actor);
-    const message = await this.prisma.conversation_messages.findFirst({
-      where: { id: messageId, tenant_id: actor.tenantId },
-      select: { conversation_id: true, sender_id: true },
-    });
-    const participant = message
-      ? await this.prisma.conversation_participants.findFirst({
-          where: {
-            conversation_id: message.conversation_id,
-            tenant_id: actor.tenantId,
-            user_id: actor.id,
-            left_at: null,
-          },
-          select: { id: true },
-        })
-      : null;
-    if (!message || !participant) {
-      throw new DomainException(
-        ErrorCode.RESOURCE_NOT_FOUND,
-        'Message not found',
-      );
-    }
+    const message = await requireHistoryReader(this.prisma, actor, messageId);
     const organizationId = await resolveMessageOrganization(
       this.prisma,
       actor.tenantId,

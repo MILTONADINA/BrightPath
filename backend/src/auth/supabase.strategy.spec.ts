@@ -2,7 +2,6 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { UnauthorizedException } from '@nestjs/common';
 import jwt from 'jsonwebtoken';
 import { generateKeyPairSync } from 'node:crypto';
-import type { Prisma } from '@prisma/client';
 import { SupabaseStrategy } from './supabase.strategy';
 import { PrismaService } from '../prisma/prisma.service';
 import { atTimestampVersion } from '../common/timestamp-version';
@@ -116,94 +115,31 @@ describe('SupabaseStrategy', () => {
     expect(result.tenant_id).toBe('tenant-1');
   });
 
-  it('executes ordinary requests as the active impersonation target', async () => {
-    const sessionId = '123e4567-e89b-42d3-a456-426614174000';
-    mockPrisma.$queryRaw.mockImplementation(
-      async (query: Prisma.Sql | TemplateStringsArray) => {
-        // SEC-005: account assurance is read before impersonation, even without
-        // a provider session id. Do not treat that Prisma.sql object as a tag.
-        const sql = 'sql' in query ? query.sql : query.join('?');
-        if (sql.includes('auth.mfa_factors')) {
-          return [{ has_verified_factor: false }];
-        }
-        return sql.includes('FROM user_roles')
-          ? // INV-SEC-059: the support actor still holds a covering admin row.
-            [
-              {
-                role: 'admin',
-                tenant_id: 'target-tenant',
-                organization_id: null,
-              },
-            ]
-          : [
-              {
-                target_user_id: 'target-123',
-                tenant_id: 'target-tenant',
-                email: 'target@example.test',
-                status: 'active',
-                target_organization_id: null,
-                // Feature 82 FR-011: an active elevation always carries an expiry.
-                expires_at: new Date(Date.now() + 30 * 60_000),
-              },
-            ];
-      },
-    );
-
-    const result = await strategy.validate(
-      {
-        headers: { 'x-impersonation-token': `impersonation_${sessionId}` },
-        method: 'GET',
-        originalUrl: '/api/v1/students',
-      },
-      {
-        sub: 'support-actor',
-        email: 'support@example.test',
-        role: 'authenticated',
-      },
-    );
-
-    expect(result).toMatchObject({
-      sub: 'target-123',
-      userId: 'target-123',
-      email: 'target@example.test',
-      tenant_id: 'target-tenant',
-      actorSub: 'support-actor',
-      impersonationSessionId: sessionId,
-    });
-  });
-
-  it('keeps impersonation lifecycle routes on the original actor', async () => {
-    const result = await strategy.validate(
-      {
-        headers: {
-          'x-impersonation-token':
-            'impersonation_123e4567-e89b-42d3-a456-426614174000',
+  // INV-AUTHZ-351: support access is absent from release 1.
+  it.each([
+    '/api/v1/students',
+    // The management path used to run as the original actor; it is refused too.
+    '/api/v1/auth/impersonation/logs',
+  ])('refuses an impersonation token presented to %s', async (originalUrl) => {
+    await expect(
+      strategy.validate(
+        {
+          headers: {
+            'x-impersonation-token':
+              'impersonation_123e4567-e89b-42d3-a456-426614174000',
+          },
+          method: 'GET',
+          originalUrl,
         },
-        originalUrl: '/api/v1/auth/impersonation/logs',
-      },
-      {
-        sub: 'support-actor',
-        email: 'support@example.test',
-        role: 'authenticated',
-      },
-    );
-
-    expect(result.sub).toBe('support-actor');
-    // SEC-005 still checks the actor's provider factors; only impersonation
-    // session/authority reads must be absent on lifecycle routes.
-    expect(mockPrisma.$queryRaw).toHaveBeenCalledTimes(1);
-    expect(mockPrisma.$queryRaw).toHaveBeenCalledWith(
-      expect.objectContaining({
-        sql: expect.stringContaining('FROM auth.mfa_factors'),
-        values: ['support-actor'],
-      }),
-    );
-    expect(mockPrisma.$queryRaw.mock.calls[0][0].sql).toContain(
-      "f.status = 'verified'",
-    );
-    expect(mockPrisma.$queryRaw.mock.calls[0][0].sql).not.toContain(
-      'impersonation_logs',
-    );
+        {
+          sub: 'support-actor',
+          email: 'support@example.test',
+          role: 'authenticated',
+        },
+      ),
+    ).rejects.toMatchObject({ status: 403 });
+    for (const [query] of mockPrisma.$queryRaw.mock.calls)
+      expect(JSON.stringify(query)).not.toContain('impersonation_logs');
   });
 
   it('centrally registers a direct-Supabase client session on first API use', async () => {

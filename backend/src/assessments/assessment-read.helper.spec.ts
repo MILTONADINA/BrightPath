@@ -11,6 +11,7 @@ import {
   findReadableGrades,
   getReadableStatistics,
 } from './assessment-read.helper';
+import { staffedAt } from '../teacher/teaching-assignee.spec-helper';
 
 /**
  * Read-scope contract for assessments. Prisma runs as service_role and BYPASSES
@@ -30,41 +31,45 @@ const assessmentRow = (id: string) => ({
 });
 
 function prismaMock() {
-  return {
-    assessments: {
-      findFirst: jest.fn(),
-      findMany: jest.fn(),
-      count: jest.fn(),
+  return staffedAt(
+    {
+      assessments: {
+        findFirst: jest.fn(),
+        findMany: jest.fn(),
+        count: jest.fn(),
+      },
+      user_roles: {
+        findMany: jest.fn().mockResolvedValue([
+          { role: 'admin', organization_id: null },
+          { role: 'teacher', organization_id: null },
+          { role: 'class_teacher', organization_id: null },
+          { role: 'hod', organization_id: null },
+          { role: 'hod_tvet', organization_id: null },
+          { role: 'exam_officer', organization_id: null },
+        ]),
+      },
+      classes: {
+        findFirst: jest.fn().mockResolvedValue({
+          organization_id: 'school-a',
+        }),
+      },
+      grades: { findMany: jest.fn(), count: jest.fn() },
+      class_subjects: { findMany: jest.fn(), findFirst: jest.fn() },
+      tenants: {
+        findUnique: jest.fn().mockResolvedValue({ timezone: 'UTC' }),
+      },
+      hod_assignments: { findMany: jest.fn().mockResolvedValue([]) },
+      staff: { findFirst: jest.fn().mockResolvedValue(null) },
+      subjects: { findFirst: jest.fn().mockResolvedValue(null) },
+      departments: { findMany: jest.fn().mockResolvedValue([]) },
+      trade_departments: { findMany: jest.fn().mockResolvedValue([]) },
+      staff_subject_assignments: { findMany: jest.fn().mockResolvedValue([]) },
+      staff_departments: { findMany: jest.fn().mockResolvedValue([]) },
+      $queryRaw: jest.fn(),
     },
-    user_roles: {
-      findMany: jest.fn().mockResolvedValue([
-        { role: 'admin', organization_id: null },
-        { role: 'teacher', organization_id: null },
-        { role: 'class_teacher', organization_id: null },
-        { role: 'hod', organization_id: null },
-        { role: 'hod_tvet', organization_id: null },
-        { role: 'exam_officer', organization_id: null },
-      ]),
-    },
-    classes: {
-      findFirst: jest.fn().mockResolvedValue({
-        organization_id: 'school-a',
-      }),
-    },
-    grades: { findMany: jest.fn(), count: jest.fn() },
-    class_subjects: { findMany: jest.fn(), findFirst: jest.fn() },
-    tenants: {
-      findUnique: jest.fn().mockResolvedValue({ timezone: 'UTC' }),
-    },
-    hod_assignments: { findMany: jest.fn().mockResolvedValue([]) },
-    staff: { findFirst: jest.fn().mockResolvedValue(null) },
-    subjects: { findFirst: jest.fn().mockResolvedValue(null) },
-    departments: { findMany: jest.fn().mockResolvedValue([]) },
-    trade_departments: { findMany: jest.fn().mockResolvedValue([]) },
-    staff_subject_assignments: { findMany: jest.fn().mockResolvedValue([]) },
-    staff_departments: { findMany: jest.fn().mockResolvedValue([]) },
-    $queryRaw: jest.fn(),
-  } as any;
+    'school-a',
+    'school-b',
+  ) as any;
 }
 
 const ADMIN = { userId: 'admin-1', roles: ['admin'] };
@@ -167,7 +172,11 @@ describe('assessment-read.helper — same-row school capability', () => {
       {
         class_section_id: 'section-taught-b',
         subject_id: 'subject-taught-b',
-        class_sections: { id: 'section-taught-b', class_id: 'class-taught-b' },
+        class_sections: {
+          classes: { organization_id: 'school-a' },
+          id: 'section-taught-b',
+          class_id: 'class-taught-b',
+        },
       },
     ]);
     prisma.assessments.count.mockResolvedValue(0);
@@ -303,6 +312,7 @@ describe('assessment-read.helper — tenant-wide roles', () => {
     );
 
     expect(page).toEqual({
+      pagination: 'LIVE_KEYSET',
       success: true,
       data: [],
       meta: { total: 0, limit: 5, hasMore: false, nextCursor: null },
@@ -544,7 +554,10 @@ describe('teaching-role read scope — the ONLY tenant isolation on this path', 
     prisma.class_subjects.findMany.mockResolvedValue([
       {
         subject_id: 'subject-science',
-        class_sections: { class_id: 'class-science' },
+        class_sections: {
+          classes: { organization_id: 'school-a' },
+          class_id: 'class-science',
+        },
       },
     ]);
     prisma.assessments.count.mockResolvedValue(0);
@@ -582,7 +595,10 @@ describe('teaching-role read scope — the ONLY tenant isolation on this path', 
     prisma.class_subjects.findMany.mockResolvedValue([
       {
         subject_id: 'subject-science',
-        class_sections: { class_id: 'class-science' },
+        class_sections: {
+          classes: { organization_id: 'school-a' },
+          class_id: 'class-science',
+        },
       },
     ]);
     prisma.assessments.count.mockResolvedValue(0);

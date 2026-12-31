@@ -4,8 +4,8 @@
 // The clinic visit temperature column and its replay DTO carry at most one
 // decimal. A two-decimal reading was acknowledged as durably saved and then
 // refused by every replay, so save() must refuse it before signing the work
-// off as saved-on-device — online or offline — and a one-decimal reading must
-// still reach the canonical route unchanged.
+// off — online or offline — and a one-decimal reading must still reach the
+// canonical route unchanged.
 
 import 'package:flutter_test/flutter_test.dart';
 
@@ -14,21 +14,15 @@ import 'package:brightpath/features/clinic/screens/clinic_visit_save_service.dar
 /// A real student UUID — save() refuses non-UUID student ids.
 const _studentUuid = '11111111-1111-4111-8111-111111111111';
 
-({ClinicVisitSaveService service, List<Map<String, dynamic>> posts, int queued})
-    _service({required bool online, bool postThrows = false}) {
+({ClinicVisitSaveService service, List<Map<String, dynamic>> posts}) _service({
+  required bool online,
+}) {
   final posts = <Map<String, dynamic>>[];
-  var queued = 0;
   final service = ClinicVisitSaveService.withDeps(
-    apiPost: (path, body) async {
-      if (postThrows) throw StateError('offline');
-      posts.add(body);
-    },
+    apiPost: (path, body) async => posts.add(body),
     isOnline: () => online,
-    enqueueSync: (operation) async => queued += 1,
-    tenantIdProvider: () => 'tenant-1',
-    userIdProvider: () => 'user-1',
   );
-  return (service: service, posts: posts, queued: queued);
+  return (service: service, posts: posts);
 }
 
 void main() {
@@ -47,9 +41,7 @@ void main() {
         result.errorMessage,
         'Temperature must use at most one decimal place.',
       );
-      expect(result.savedOffline, isFalse);
       expect(ctx.posts, isEmpty);
-      expect(ctx.queued, 0);
     }
   });
 

@@ -17,8 +17,17 @@ import { DENIED_COPY, OFFLINE_COPY } from '../lifecycle-screen-shared';
 import DomainClaimPanel from './DomainClaimPanel';
 import SlugClaimPanel from './SlugClaimPanel';
 import { CLAIM_GRANTS_NO_ACCESS_COPY, useOnline } from './organization-screen-shared';
+import OwnerStepUpGate from './OwnerStepUpGate';
 
-export default function TenantClaimsPage() {
+export function AddressPage() {
+  return <TenantClaimsPage panel="address" />;
+}
+
+export function DomainPage() {
+  return <TenantClaimsPage panel="domain" />;
+}
+
+export default function TenantClaimsPage({ panel }: { panel?: 'address' | 'domain' }) {
   const { isLoading: loading, getCurrentTenantId } = useAuth();
   const online = useOnline();
   const tenantId = getCurrentTenantId();
@@ -26,7 +35,7 @@ export default function TenantClaimsPage() {
   return (
     <Box sx={{ p: 3, display: 'flex', flexDirection: 'column', gap: 3, maxWidth: 880 }}>
       <Typography variant="h4" component="h1">
-        Organization address and domain
+        {panel === 'address' ? 'Web address' : panel === 'domain' ? 'Domain verification' : 'Organization address and domain'}
       </Typography>
       <Alert severity="info">{CLAIM_GRANTS_NO_ACCESS_COPY}</Alert>
       {!online && (
@@ -42,8 +51,8 @@ export default function TenantClaimsPage() {
       ) : tenantId === null ? (
         <Alert severity="info">{DENIED_COPY}</Alert>
       ) : (
-        <>
-          <Paper variant="outlined" sx={{ p: 2 }} component="section" aria-labelledby="slug-claim-heading">
+        <OwnerStepUpGate key={tenantId}>
+          {panel !== 'domain' && <Paper variant="outlined" sx={{ p: 2 }} component="section" aria-labelledby="slug-claim-heading">
             <Typography id="slug-claim-heading" variant="h6" component="h2" sx={{ mb: 1 }}>
               Organization address
             </Typography>
@@ -51,8 +60,8 @@ export default function TenantClaimsPage() {
               Reserve a short address, then confirm it. An unconfirmed reservation expires.
             </Typography>
             <SlugClaimPanel tenantId={tenantId} />
-          </Paper>
-          <Paper variant="outlined" sx={{ p: 2 }} component="section" aria-labelledby="domain-claim-heading">
+          </Paper>}
+          {panel !== 'address' && <Paper variant="outlined" sx={{ p: 2 }} component="section" aria-labelledby="domain-claim-heading">
             <Typography id="domain-claim-heading" variant="h6" component="h2" sx={{ mb: 1 }}>
               Custom domain
             </Typography>
@@ -60,8 +69,8 @@ export default function TenantClaimsPage() {
               Prove you control a domain by placing the challenge we give you in its DNS.
             </Typography>
             <DomainClaimPanel tenantId={tenantId} />
-          </Paper>
-        </>
+          </Paper>}
+        </OwnerStepUpGate>
       )}
     </Box>
   );

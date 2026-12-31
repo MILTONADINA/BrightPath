@@ -8,7 +8,7 @@ import {
 import {
   isLiveOperatorProfile,
   livePlatformRoleGrantRead,
-  livePlatformRoleGrants,
+  holdsLivePlatformOperator,
   type RoleGrantRow,
 } from './role-grant.resolver';
 import {
@@ -122,11 +122,7 @@ export async function issuePlatformGrant(
     const tx: PlatformGrantTx = raw;
     await lockPlatformGrants(tx);
     const now = clock ?? new Date();
-    const own = await livePlatformRoleGrants(tx, {
-      principalId: actor.principalId,
-      now,
-    });
-    if (own.length === 0) {
+    if (!(await holdsLivePlatformOperator(tx, actor.principalId, now))) {
       refuse(
         ErrorCode.ACCESS_GRANT_CEILING_EXCEEDED,
         'Requested access exceeds your delegation authority',

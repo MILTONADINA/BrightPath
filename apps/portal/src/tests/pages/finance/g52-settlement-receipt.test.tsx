@@ -12,10 +12,17 @@ import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import RecordSettlementPage from '@/pages/finance/adjustments/RecordSettlementPage';
-import { IDS, settlement } from '@/tests/features/feature-18/fr-007-fixtures';
+import { fetchStudentsForStatements } from '@/lib/api/financial/statement-students';
+import { IDS, settlement, statementStudents } from '@/tests/features/feature-18/fr-007-fixtures';
 
 const http = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn(), put: vi.fn(), patch: vi.fn() }));
 vi.mock('@/lib/api/backend-api-client', () => ({ backendApi: http }));
+vi.mock('@/lib/api/financial/statement-students', () => ({
+  fetchStudentsForStatements: vi.fn(),
+}));
+vi.mock('@/contexts/AuthContext', () => ({
+  useAuth: () => ({ getCurrentOrganizationId: () => '99999999-9999-4999-8999-999999999999' }),
+}));
 
 const RECORDED = { name: 'Settlement recorded' };
 const networkDrop = { message: 'Network Error' };
@@ -37,10 +44,9 @@ async function fillAndCheck(user: ReturnType<typeof userEvent.setup>) {
   await user.type(screen.getByLabelText(/^Date received/), '2026-11-10');
   await user.selectOptions(screen.getByLabelText(/^Currency/), 'KES');
   await user.type(screen.getByLabelText(/^Amount received/), '1500');
-  await user.type(screen.getByLabelText(/^Payer ID/), IDS.payer);
-  await user.type(screen.getByLabelText(/^Learner ID/), IDS.student);
+  await user.type(screen.getByLabelText(/^Payer name/), 'Amina Otieno');
+  await user.selectOptions(await screen.findByLabelText(/^Learner/), IDS.student);
   await user.type(screen.getByLabelText(/^Custody evidence reference/), 'CASHBOOK-12');
-  await user.type(screen.getByLabelText(/^Custody holder ID/), IDS.holder);
   await user.click(screen.getByRole('button', { name: 'Check details' }));
   expect(await screen.findByRole('form', { name: 'Confirm settlement' })).toBeInTheDocument();
 }
@@ -48,6 +54,7 @@ async function fillAndCheck(user: ReturnType<typeof userEvent.setup>) {
 describe('G5.2 manual settlement: recorded only with the server receipt', () => {
   beforeEach(() => {
     Object.values(http).forEach((fn) => fn.mockReset());
+    vi.mocked(fetchStudentsForStatements).mockResolvedValue(statementStudents);
     Object.defineProperty(window.navigator, 'onLine', { configurable: true, get: () => true });
   });
 

@@ -15,7 +15,7 @@ import { WEB_CEREMONIES_RUNTIME } from '../auth/web-ceremonies/web-ceremonies.to
 import { resolveCeremonyContext } from '../auth/web-ceremonies/ceremony-context.helper';
 import { MfaBindingStore } from '../auth/web-ceremonies/mfa-binding.store';
 import {
-  livePlatformRoleGrantRead,
+  platformOperatorAuthorityRead,
   liveReleaseOwnerGrantRead,
 } from '../auth/role-grants/role-grant.resolver';
 import { readSnapshot } from '../auth-ceremonies/authorization-snapshot.helper';
@@ -248,7 +248,7 @@ export class ControlPlanePrerequisiteAdmission {
       )
         return false;
       const now = new Date();
-      const operator = await livePlatformRoleGrantRead(this.prisma, {
+      const operator = await platformOperatorAuthorityRead(this.prisma, {
         principalId: ctx.userId,
         now,
       });

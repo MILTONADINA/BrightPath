@@ -3,8 +3,8 @@ import { JoinableDbClient } from '../common/joined-transaction.helper';
 import { StoredConflict } from './sync-conflict-store.helper';
 import { SyncDeleteAuthzService } from './sync-delete-authz.service';
 import { SyncHelperService } from './sync-helper.service';
-import { readRecordUpdatedAt } from './sync-operation-base.helper';
 import { SyncOperationDescriptor } from './sync-operation-catalogue';
+import { assertDeleteAtStoredVersion } from './sync-record-conflict.helper';
 import { SyncUpsertService } from './sync-upsert.service';
 
 /** Payload keys that would publish a grade; a resolution may never carry them. */
@@ -46,6 +46,14 @@ export async function applyAuthoredVersion(
       userId,
       roles,
     );
+    // FR-032: the version the conflict retained is the base, as for an upsert.
+    await assertDeleteAtStoredVersion(
+      tx,
+      table,
+      conflict.record_id,
+      tenantId,
+      conflict.server_updated_at?.toISOString(),
+    );
     await deps.helper.softDeleteSafe(
       table,
       conflict.record_id,
@@ -64,21 +72,16 @@ export async function applyAuthoredVersion(
       'A conflict resolution can never publish a grade',
     );
   }
-  // The resolver explicitly chose the authored content, so it is applied on the
-  // CURRENT server version: the stale-base rule is satisfied, while both
-  // retained versions stay in the conflict and resolution rows.
-  const current = await readRecordUpdatedAt(
-    tx,
-    table,
-    conflict.record_id,
-    tenantId,
-  );
+  // The resolver chose the authored content over the server version the
+  // conflict retained, so that version is the base (FR-032, PROVISIONAL). A
+  // record changed since is a conflict again, never overwritten; the domain
+  // write finds it by id or natural key.
   await deps.upsertService.upsert(
     table,
     {
       ...payload,
       id: conflict.record_id,
-      _base_updated_at: current?.toISOString(),
+      _base_updated_at: conflict.server_updated_at?.toISOString(),
     },
     userId,
     tenantId,

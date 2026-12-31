@@ -7,12 +7,15 @@ import Typography from '@mui/material/Typography';
 import { LEDGER_CURRENCIES } from '@/lib/api/financial/finance-adjustments/money';
 import { SETTLEMENT_KINDS, SETTLEMENT_NAMESPACE } from '@/lib/api/financial/finance-adjustments/types';
 import {
+  PAYER_TEXT_MAX_LENGTH,
   SETTLEMENT_KIND_TEXT,
   type SettlementField,
   type SettlementFormErrors,
   type SettlementFormValues,
 } from '../settlement-form-helper';
+import type { StatementLearners } from '../useStatementLearners';
 import { SelectInput, TextInput } from './FormFields';
+import { LearnerPicker } from './LearnerPicker';
 
 const KIND_OPTIONS = SETTLEMENT_KINDS.map((k) => [k, SETTLEMENT_KIND_TEXT[k].label] as const);
 const CURRENCY_OPTIONS = LEDGER_CURRENCIES.map((c) => [c, c] as const);
@@ -22,8 +25,9 @@ export function SettlementFormFields(props: {
   errors: SettlementFormErrors;
   onChange: (field: SettlementField, value: string) => void;
   disabled: boolean;
+  learners: StatementLearners;
 }) {
-  const { values, errors, onChange, disabled } = props;
+  const { values, errors, onChange, disabled, learners } = props;
   const common = (field: SettlementField) => ({
     id: `settlement-${field}`,
     value: values[field],
@@ -80,8 +84,14 @@ export function SettlementFormFields(props: {
       <Typography variant="h6" component="h2" sx={{ mt: 2 }}>
         Who it is for
       </Typography>
-      <TextInput {...common('payer_ref')} label="Payer ID" required help="The payer's ID in BrightPath." />
-      <TextInput {...common('student_id')} label="Learner ID" required help="The learner's ID in BrightPath." />
+      <TextInput
+        {...common('payer_text')}
+        label="Payer name"
+        required
+        maxLength={PAYER_TEXT_MAX_LENGTH}
+        help="As written on the receipt. It does not give this person any access."
+      />
+      <LearnerPicker {...common('student_id')} learners={learners} />
       <Typography variant="body2" sx={{ mt: 1 }}>
         School: set by the server from your sign-in. It cannot be changed here.
       </Typography>
@@ -95,12 +105,9 @@ export function SettlementFormFields(props: {
         maxLength={200}
         help="For example the cash book page or the deposit slip number."
       />
-      <TextInput
-        {...common('custody_holder_id')}
-        label="Custody holder ID"
-        required
-        help="The staff member who holds the cash or deposit evidence."
-      />
+      <Typography variant="body2" sx={{ mt: 1 }}>
+        Custody holder: you. The server records your own staff record from your sign-in.
+      </Typography>
       <TextInput
         {...common('proposed_obligation_id')}
         label="Invoice to propose for allocation (optional)"

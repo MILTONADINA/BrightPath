@@ -1,0 +1,476 @@
+[
+  {
+    "item": "J005",
+    "capability": "saas.catalog.manage / approve",
+    "criteria": [
+      {
+        "criterion": "granted holder with platform step-up drafts",
+        "test_file": "backend/src/auth/role-grants/authority-source.route-step-up.spec.ts",
+        "test_title": "AS-R2-AC1 POST platform/commercial-offers (saas.catalog.manage) admits the granted holder with a fresh step-up",
+        "last_passing_line": "PASS backend/src/auth/role-grants/authority-source.route-step-up.spec.ts :: AS-R2-AC1 POST platform/commercial-offers (saas.catalog.manage) admits the granted holder with a fresh step-up"
+      },
+      {
+        "criterion": "approval with platform step-up",
+        "test_file": "backend/src/auth/role-grants/authority-source.route-step-up.spec.ts",
+        "test_title": "AS-R2-AC1 POST platform/commercial-offers/:offerId/approve (saas.catalog.approve) admits the granted holder with a fresh step-up",
+        "last_passing_line": "PASS backend/src/auth/role-grants/authority-source.route-step-up.spec.ts :: AS-R2-AC1 POST platform/commercial-offers/:offerId/approve (saas.catalog.approve) admits the granted holder with a fresh step-up"
+      },
+      {
+        "criterion": "author cannot approve",
+        "test_file": "backend/src/auth/role-grants/authority-source.capabilities.spec.ts",
+        "test_title": "AS-AC4 / FR-044 the drafter cannot approve the offer service itself refuses the author, whatever the grant says",
+        "last_passing_line": "PASS backend/src/auth/role-grants/authority-source.capabilities.spec.ts :: AS-AC4 / FR-044 the drafter cannot approve the offer service itself refuses the author, whatever the grant says"
+      }
+    ]
+  },
+  {
+    "item": "J011",
+    "capability": "research.ethics.approve",
+    "criteria": [
+      {
+        "criterion": "researcher and submitter refused",
+        "test_file": "backend/src/university/university-research-ethics.drafter.spec.ts",
+        "test_title": "AS-R4-AC4 ethics approval held by grant row refuses the researcher, with no effect and an audit fact",
+        "last_passing_line": "PASS backend/src/university/university-research-ethics.drafter.spec.ts :: AS-R4-AC4 ethics approval held by grant row refuses the researcher, with no effect and an audit fact"
+      },
+      {
+        "criterion": "another holder admitted",
+        "test_file": "backend/src/university/university-research-ethics.drafter.spec.ts",
+        "test_title": "AS-R4-AC4 ethics approval held by grant row admits another holder",
+        "last_passing_line": "PASS backend/src/university/university-research-ethics.drafter.spec.ts :: AS-R4-AC4 ethics approval held by grant row admits another holder"
+      },
+      {
+        "criterion": "named officer revokes",
+        "test_file": "backend/src/university/university-research-ethics.drafter.spec.ts",
+        "test_title": "AS-R4-AC4 ethics drafter lookup and revocation AS-R4-AC7 lets a school-named ethics officer revoke: anyone, where no drafter is stored",
+        "last_passing_line": "PASS backend/src/university/university-research-ethics.drafter.spec.ts :: AS-R4-AC4 ethics drafter lookup and revocation AS-R4-AC7 lets a school-named ethics officer revoke: anyone, where no drafter is stored"
+      }
+    ]
+  },
+  {
+    "item": "J012",
+    "capability": "research.supervisor.assign",
+    "criteria": [
+      {
+        "criterion": "school nomination holds it",
+        "test_file": "backend/src/auth/role-grants/authority-source.research.spec.ts",
+        "test_title": "AS-R3-AC4 research.supervisor.assign is held through a live nomination of this school only",
+        "last_passing_line": "PASS backend/src/auth/role-grants/authority-source.research.spec.ts :: AS-R3-AC4 research.supervisor.assign is held through a live nomination of this school only"
+      },
+      {
+        "criterion": "nobody assigns themselves (FR-069)",
+        "test_file": "backend/src/university/university-research-supervisor.service.spec.ts",
+        "test_title": "FR-004 / FR-018 / US-77.2 supervisor assignment (UniversityResearchSupervisorService) N2 nobody appoints themselves N2 refuses an assigner who names their own staff row as supervisor",
+        "last_passing_line": "PASS backend/src/university/university-research-supervisor.service.spec.ts :: FR-004 / FR-018 / US-77.2 supervisor assignment (UniversityResearchSupervisorService) N2 nobody appoints themselves N2 refuses an assigner who names their own staff row as supervisor"
+      }
+    ]
+  },
+  {
+    "item": "J013",
+    "capability": "research.result.issue",
+    "criteria": [
+      {
+        "criterion": "school nomination holds it",
+        "test_file": "backend/src/auth/role-grants/authority-source.research.spec.ts",
+        "test_title": "AS-R3-AC4 research.result.issue is held through a live nomination of this school only",
+        "last_passing_line": "PASS backend/src/auth/role-grants/authority-source.research.spec.ts :: AS-R3-AC4 research.result.issue is held through a live nomination of this school only"
+      }
+    ]
+  },
+  {
+    "item": "J014",
+    "capability": "research.examiner.appoint",
+    "criteria": [
+      {
+        "criterion": "school nomination holds it",
+        "test_file": "backend/src/auth/role-grants/authority-source.research.spec.ts",
+        "test_title": "AS-R3-AC4 research.examiner.appoint is held through a live nomination of this school only",
+        "last_passing_line": "PASS backend/src/auth/role-grants/authority-source.research.spec.ts :: AS-R3-AC4 research.examiner.appoint is held through a live nomination of this school only"
+      },
+      {
+        "criterion": "nobody appoints themselves (FR-069)",
+        "test_file": "backend/src/university/university-research-examiner.service.spec.ts",
+        "test_title": "FR-012 / FR-013 examiner appointment (UniversityResearchExaminerService) N2 nobody appoints themselves N2 refuses an appointer who names their own staff row as examiner",
+        "last_passing_line": "PASS backend/src/university/university-research-examiner.service.spec.ts :: FR-012 / FR-013 examiner appointment (UniversityResearchExaminerService) N2 nobody appoints themselves N2 refuses an appointer who names their own staff row as examiner"
+      },
+      {
+        "criterion": "the supervisor in capitals is still refused",
+        "test_file": "backend/src/university/university-research-examiner.service.spec.ts",
+        "test_title": "FR-012 / FR-013 examiner appointment (UniversityResearchExaminerService) N2 nobody appoints themselves N2 refuses the supervisor written in capitals as examiner",
+        "last_passing_line": "PASS backend/src/university/university-research-examiner.service.spec.ts :: FR-012 / FR-013 examiner appointment (UniversityResearchExaminerService) N2 nobody appoints themselves N2 refuses the supervisor written in capitals as examiner"
+      }
+    ]
+  },
+  {
+    "item": "J015",
+    "capability": "research.grant.issue",
+    "criteria": [
+      {
+        "criterion": "school nomination holds it",
+        "test_file": "backend/src/auth/role-grants/authority-source.research.spec.ts",
+        "test_title": "AS-R3-AC4 research.grant.issue is held through a live nomination of this school only",
+        "last_passing_line": "PASS backend/src/auth/role-grants/authority-source.research.spec.ts :: AS-R3-AC4 research.grant.issue is held through a live nomination of this school only"
+      }
+    ]
+  },
+  {
+    "item": "J023",
+    "capability": "profile.claims.read",
+    "criteria": [
+      {
+        "criterion": "rostered operator reads a named tenant",
+        "test_file": "backend/src/auth/role-grants/authority-source.claims-read.spec.ts",
+        "test_title": "AS-R2-AC4 profile.claims.read lets the tenant-less rostered operator read the named tenant",
+        "last_passing_line": "PASS backend/src/auth/role-grants/authority-source.claims-read.spec.ts :: AS-R2-AC4 profile.claims.read lets the tenant-less rostered operator read the named tenant"
+      }
+    ]
+  },
+  {
+    "item": "J024",
+    "capability": "profile.claims.check",
+    "criteria": [
+      {
+        "criterion": "grant plus platform step-up",
+        "test_file": "backend/src/auth/role-grants/authority-source.operator-writes.spec.ts",
+        "test_title": "AS-R4-AC2 profile.claims.check is admitted with a fresh platform step-up of the acting session",
+        "last_passing_line": "PASS backend/src/auth/role-grants/authority-source.operator-writes.spec.ts :: AS-R4-AC2 profile.claims.check is admitted with a fresh platform step-up of the acting session"
+      }
+    ]
+  },
+  {
+    "item": "J025",
+    "capability": "profile.budget.record",
+    "criteria": [
+      {
+        "criterion": "grant plus platform step-up",
+        "test_file": "backend/src/auth/role-grants/authority-source.operator-writes.spec.ts",
+        "test_title": "AS-R4-AC2 profile.budget.record is admitted with a fresh platform step-up of the acting session",
+        "last_passing_line": "PASS backend/src/auth/role-grants/authority-source.operator-writes.spec.ts :: AS-R4-AC2 profile.budget.record is admitted with a fresh platform step-up of the acting session"
+      }
+    ]
+  },
+  {
+    "item": "J026",
+    "capability": "profile.locale.admit",
+    "criteria": [
+      {
+        "criterion": "grant plus platform step-up",
+        "test_file": "backend/src/auth/role-grants/authority-source.operator-writes.spec.ts",
+        "test_title": "AS-R4-AC2 profile.locale.admit is admitted with a fresh platform step-up of the acting session",
+        "last_passing_line": "PASS backend/src/auth/role-grants/authority-source.operator-writes.spec.ts :: AS-R4-AC2 profile.locale.admit is admitted with a fresh platform step-up of the acting session"
+      },
+      {
+        "criterion": "submitter refused on the chain",
+        "test_file": "backend/src/auth/role-grants/authority-source.operator-drafts.repo-contract.test.ts",
+        "test_title": "AS-R4-AC3 locale evidence refuses the submitter and writes nothing",
+        "last_passing_line": "PASS backend/src/auth/role-grants/authority-source.operator-drafts.repo-contract.test.ts :: AS-R4-AC3 locale evidence refuses the submitter and writes nothing"
+      },
+      {
+        "criterion": "another operator admits on the chain",
+        "test_file": "backend/src/auth/role-grants/authority-source.operator-drafts.repo-contract.test.ts",
+        "test_title": "AS-R4-AC3 locale evidence admits another rostered operator",
+        "last_passing_line": "PASS backend/src/auth/role-grants/authority-source.operator-drafts.repo-contract.test.ts :: AS-R4-AC3 locale evidence admits another rostered operator"
+      }
+    ]
+  },
+  {
+    "item": "J027",
+    "capability": "ops.signal_inventory.approve",
+    "criteria": [
+      {
+        "criterion": "grant plus platform step-up",
+        "test_file": "backend/src/auth/role-grants/authority-source.operator-writes.spec.ts",
+        "test_title": "AS-R4-AC2 ops.signal_inventory.approve is admitted with a fresh platform step-up of the acting session",
+        "last_passing_line": "PASS backend/src/auth/role-grants/authority-source.operator-writes.spec.ts :: AS-R4-AC2 ops.signal_inventory.approve is admitted with a fresh platform step-up of the acting session"
+      },
+      {
+        "criterion": "author refused, another admits, on the chain",
+        "test_file": "backend/src/auth/role-grants/authority-source.operator-drafts.repo-contract.test.ts",
+        "test_title": "AS-R4-AC3 signal inventory refuses with no draft and the author, then admits another",
+        "last_passing_line": "PASS backend/src/auth/role-grants/authority-source.operator-drafts.repo-contract.test.ts :: AS-R4-AC3 signal inventory refuses with no draft and the author, then admits another"
+      }
+    ]
+  },
+  {
+    "item": "J028",
+    "capability": "release.manifest.admit",
+    "criteria": [
+      {
+        "criterion": "grant plus platform step-up",
+        "test_file": "backend/src/auth/role-grants/authority-source.operator-writes.spec.ts",
+        "test_title": "AS-R4-AC2 release.manifest.admit is admitted with a fresh platform step-up of the acting session",
+        "last_passing_line": "PASS backend/src/auth/role-grants/authority-source.operator-writes.spec.ts :: AS-R4-AC2 release.manifest.admit is admitted with a fresh platform step-up of the acting session"
+      },
+      {
+        "criterion": "submitter refused, another admits, on the chain",
+        "test_file": "backend/src/auth/role-grants/authority-source.operator-drafts.repo-contract.test.ts",
+        "test_title": "AS-R4-AC3 release manifest refuses with no draft and the submitter, then admits another",
+        "last_passing_line": "PASS backend/src/auth/role-grants/authority-source.operator-drafts.repo-contract.test.ts :: AS-R4-AC3 release manifest refuses with no draft and the submitter, then admits another"
+      }
+    ]
+  },
+  {
+    "item": "J029",
+    "capability": "release.manifest.transition",
+    "criteria": [
+      {
+        "criterion": "module binds the drafter store and the step-up",
+        "test_file": "backend/src/cohort-profiles/cohort-profiles.module.spec.ts",
+        "test_title": "CohortProfilesModule binds the drafter store and the platform step-up of the acting session",
+        "last_passing_line": "PASS backend/src/cohort-profiles/cohort-profiles.module.spec.ts :: CohortProfilesModule binds the drafter store and the platform step-up of the acting session"
+      },
+      {
+        "criterion": "grant plus platform step-up",
+        "test_file": "backend/src/auth/role-grants/authority-source.operator-writes.spec.ts",
+        "test_title": "AS-R4-AC2 release.manifest.transition is admitted with a fresh platform step-up of the acting session",
+        "last_passing_line": "PASS backend/src/auth/role-grants/authority-source.operator-writes.spec.ts :: AS-R4-AC2 release.manifest.transition is admitted with a fresh platform step-up of the acting session"
+      },
+      {
+        "criterion": "submitter and admitter refused on the chain",
+        "test_file": "backend/src/auth/role-grants/authority-source.operator-drafts.repo-contract.test.ts",
+        "test_title": "AS-R4-AC3 release manifest refuses a transition to the submitter and to the admitter",
+        "last_passing_line": "PASS backend/src/auth/role-grants/authority-source.operator-drafts.repo-contract.test.ts :: AS-R4-AC3 release manifest refuses a transition to the submitter and to the admitter"
+      }
+    ]
+  },
+  {
+    "item": "J030",
+    "capability": "release.manifest.read",
+    "criteria": [
+      {
+        "criterion": "read needs no step-up",
+        "test_file": "backend/src/auth/role-grants/authority-source.operator-writes.spec.ts",
+        "test_title": "AS-R4-AC2 reads need no step-up release.manifest.read",
+        "last_passing_line": "PASS backend/src/auth/role-grants/authority-source.operator-writes.spec.ts :: AS-R4-AC2 reads need no step-up release.manifest.read"
+      }
+    ]
+  },
+  {
+    "item": "J031",
+    "capability": "release.cohort.read",
+    "criteria": [
+      {
+        "criterion": "read needs no step-up",
+        "test_file": "backend/src/auth/role-grants/authority-source.operator-writes.spec.ts",
+        "test_title": "AS-R4-AC2 reads need no step-up release.cohort.read",
+        "last_passing_line": "PASS backend/src/auth/role-grants/authority-source.operator-writes.spec.ts :: AS-R4-AC2 reads need no step-up release.cohort.read"
+      }
+    ]
+  },
+  {
+    "item": "J032",
+    "capability": "saas.trial.start",
+    "criteria": [
+      {
+        "criterion": "platform step-up on the route",
+        "test_file": "backend/src/auth/role-grants/authority-source.route-step-up.spec.ts",
+        "test_title": "AS-R2-AC1 POST .../trials (saas.trial.start) admits the granted holder with a fresh step-up",
+        "last_passing_line": "PASS backend/src/auth/role-grants/authority-source.route-step-up.spec.ts :: AS-R2-AC1 POST .../trials (saas.trial.start) admits the granted holder with a fresh step-up"
+      }
+    ]
+  },
+  {
+    "item": "J033",
+    "capability": "school.rename",
+    "criteria": [
+      {
+        "criterion": "recorded owner with step-up",
+        "test_file": "backend/src/auth/role-grants/authority-source.owner-routes.spec.ts",
+        "test_title": "AS-R3-AC1 POST organization/schools/:id/name-versions (school.rename) admits the recorded owner after the owner step-up",
+        "last_passing_line": "PASS backend/src/auth/role-grants/authority-source.owner-routes.spec.ts :: AS-R3-AC1 POST organization/schools/:id/name-versions (school.rename) admits the recorded owner after the owner step-up"
+      },
+      {
+        "criterion": "founder recorded at sign-up is admitted, real outcome",
+        "test_file": "backend/src/auth/role-grants/tenant-owner-routes.repo-contract.test.ts",
+        "test_title": "FR-090 AS-R5-AC4 the founder recorded by sign-up J033 school.rename: stores the new name",
+        "last_passing_line": "PASS backend/src/auth/role-grants/tenant-owner-routes.repo-contract.test.ts :: FR-090 AS-R5-AC4 the founder recorded by sign-up J033 school.rename: stores the new name"
+      }
+    ]
+  },
+  {
+    "item": "J034",
+    "capability": "saas.suspend",
+    "criteria": [
+      {
+        "criterion": "platform step-up on the route",
+        "test_file": "backend/src/auth/role-grants/authority-source.route-step-up.spec.ts",
+        "test_title": "AS-R2-AC1 POST .../suspensions (saas.suspend) admits the granted holder with a fresh step-up",
+        "last_passing_line": "PASS backend/src/auth/role-grants/authority-source.route-step-up.spec.ts :: AS-R2-AC1 POST .../suspensions (saas.suspend) admits the granted holder with a fresh step-up"
+      }
+    ]
+  },
+  {
+    "item": "J035",
+    "capability": "tenant.cancel",
+    "criteria": [
+      {
+        "criterion": "owner of the path tenant only",
+        "test_file": "backend/src/auth/role-grants/authority-source.tenant-routes.spec.ts",
+        "test_title": "AS-R2-AC2 cancellation (tenant.cancel) admits the recorded owner for their own tenant",
+        "last_passing_line": "PASS backend/src/auth/role-grants/authority-source.tenant-routes.spec.ts :: AS-R2-AC2 cancellation (tenant.cancel) admits the recorded owner for their own tenant"
+      },
+      {
+        "criterion": "founder recorded at sign-up is admitted, real outcome",
+        "test_file": "backend/src/auth/role-grants/tenant-owner-routes.repo-contract.test.ts",
+        "test_title": "FR-090 AS-R5-AC4 the founder recorded by sign-up J035 tenant.cancel: records the cancellation",
+        "last_passing_line": "PASS backend/src/auth/role-grants/tenant-owner-routes.repo-contract.test.ts :: FR-090 AS-R5-AC4 the founder recorded by sign-up J035 tenant.cancel: records the cancellation"
+      }
+    ]
+  },
+  {
+    "item": "J036",
+    "capability": "tenant.lifecycle.read",
+    "criteria": [
+      {
+        "criterion": "owner of the path tenant only",
+        "test_file": "backend/src/auth/role-grants/authority-source.tenant-routes.spec.ts",
+        "test_title": "AS-R2-AC2 lifecycle timeline (tenant.lifecycle.read) admits the recorded owner for their own tenant",
+        "last_passing_line": "PASS backend/src/auth/role-grants/authority-source.tenant-routes.spec.ts :: AS-R2-AC2 lifecycle timeline (tenant.lifecycle.read) admits the recorded owner for their own tenant"
+      },
+      {
+        "criterion": "owner view of the timeline",
+        "test_file": "backend/src/tenancy-lifecycle/lifecycle-timeline.owner-view.spec.ts",
+        "test_title": "AS-R4-AC1 lifecycle timeline gives the owner no other actor's id and no operator reason",
+        "last_passing_line": "PASS backend/src/tenancy-lifecycle/lifecycle-timeline.owner-view.spec.ts :: AS-R4-AC1 lifecycle timeline gives the owner no other actor's id and no operator reason"
+      },
+      {
+        "criterion": "founder recorded at sign-up is admitted, real outcome",
+        "test_file": "backend/src/auth/role-grants/tenant-owner-routes.repo-contract.test.ts",
+        "test_title": "FR-090 AS-R5-AC4 the founder recorded by sign-up J036 tenant.lifecycle.read: answers the recorded events",
+        "last_passing_line": "PASS backend/src/auth/role-grants/tenant-owner-routes.repo-contract.test.ts :: FR-090 AS-R5-AC4 the founder recorded by sign-up J036 tenant.lifecycle.read: answers the recorded events"
+      }
+    ]
+  },
+  {
+    "item": "J037",
+    "capability": "school.move",
+    "criteria": [
+      {
+        "criterion": "recorded owner with step-up",
+        "test_file": "backend/src/auth/role-grants/authority-source.owner-routes.spec.ts",
+        "test_title": "AS-R3-AC1 GET organization/school-topology (move) (school.move) admits the recorded owner after the owner step-up",
+        "last_passing_line": "PASS backend/src/auth/role-grants/authority-source.owner-routes.spec.ts :: AS-R3-AC1 GET organization/school-topology (move) (school.move) admits the recorded owner after the owner step-up"
+      },
+      {
+        "criterion": "founder recorded at sign-up is admitted, real outcome",
+        "test_file": "backend/src/auth/role-grants/tenant-owner-routes.repo-contract.test.ts",
+        "test_title": "FR-090 AS-R5-AC4 the founder recorded by sign-up J037 school.move: moves the school to the other group",
+        "last_passing_line": "PASS backend/src/auth/role-grants/tenant-owner-routes.repo-contract.test.ts :: FR-090 AS-R5-AC4 the founder recorded by sign-up J037 school.move: moves the school to the other group"
+      }
+    ]
+  },
+  {
+    "item": "J038",
+    "capability": "staff.school.transfer",
+    "criteria": [
+      {
+        "criterion": "recorded owner with step-up",
+        "test_file": "backend/src/auth/role-grants/authority-source.owner-routes.spec.ts",
+        "test_title": "AS-R3-AC1 GET organization/school-topology (transfer) (staff.school.transfer) admits the recorded owner after the owner step-up",
+        "last_passing_line": "PASS backend/src/auth/role-grants/authority-source.owner-routes.spec.ts :: AS-R3-AC1 GET organization/school-topology (transfer) (staff.school.transfer) admits the recorded owner after the owner step-up"
+      },
+      {
+        "criterion": "founder recorded at sign-up is admitted, real outcome",
+        "test_file": "backend/src/auth/role-grants/tenant-owner-routes.repo-contract.test.ts",
+        "test_title": "FR-090 AS-R5-AC4 the founder recorded by sign-up J038 staff.school.transfer: moves the staff member",
+        "last_passing_line": "PASS backend/src/auth/role-grants/tenant-owner-routes.repo-contract.test.ts :: FR-090 AS-R5-AC4 the founder recorded by sign-up J038 staff.school.transfer: moves the staff member"
+      }
+    ]
+  },
+  {
+    "item": "J039",
+    "capability": "school.create",
+    "criteria": [
+      {
+        "criterion": "recorded owner with step-up",
+        "test_file": "backend/src/auth/role-grants/authority-source.route-step-up.spec.ts",
+        "test_title": "AS-R2-AC1 POST organization/schools (school.create) admits the granted holder with a fresh step-up",
+        "last_passing_line": "PASS backend/src/auth/role-grants/authority-source.route-step-up.spec.ts :: AS-R2-AC1 POST organization/schools (school.create) admits the granted holder with a fresh step-up"
+      },
+      {
+        "criterion": "founder recorded at sign-up is admitted, real outcome",
+        "test_file": "backend/src/auth/role-grants/tenant-owner-routes.repo-contract.test.ts",
+        "test_title": "FR-090 AS-R5-AC4 the founder recorded by sign-up J039 school.create: stores the new school",
+        "last_passing_line": "PASS backend/src/auth/role-grants/tenant-owner-routes.repo-contract.test.ts :: FR-090 AS-R5-AC4 the founder recorded by sign-up J039 school.create: stores the new school"
+      }
+    ]
+  },
+  {
+    "item": "J040",
+    "capability": "school.archive",
+    "criteria": [
+      {
+        "criterion": "recorded owner with step-up",
+        "test_file": "backend/src/auth/role-grants/authority-source.route-step-up.spec.ts",
+        "test_title": "AS-R2-AC1 POST organization/schools/:id/archive (school.archive) admits the granted holder with a fresh step-up",
+        "last_passing_line": "PASS backend/src/auth/role-grants/authority-source.route-step-up.spec.ts :: AS-R2-AC1 POST organization/schools/:id/archive (school.archive) admits the granted holder with a fresh step-up"
+      },
+      {
+        "criterion": "founder recorded at sign-up is admitted, real outcome",
+        "test_file": "backend/src/auth/role-grants/tenant-owner-routes.repo-contract.test.ts",
+        "test_title": "FR-090 AS-R5-AC4 the founder recorded by sign-up J040 school.archive: archives the school",
+        "last_passing_line": "PASS backend/src/auth/role-grants/tenant-owner-routes.repo-contract.test.ts :: FR-090 AS-R5-AC4 the founder recorded by sign-up J040 school.archive: archives the school"
+      }
+    ]
+  },
+  {
+    "item": "J041",
+    "capability": "tenant.slug.claim",
+    "criteria": [
+      {
+        "criterion": "recorded owner with step-up",
+        "test_file": "backend/src/auth/role-grants/authority-source.owner-routes.spec.ts",
+        "test_title": "AS-R3-AC1 POST .../slug-claims (tenant.slug.claim) admits the recorded owner after the owner step-up",
+        "last_passing_line": "PASS backend/src/auth/role-grants/authority-source.owner-routes.spec.ts :: AS-R3-AC1 POST .../slug-claims (tenant.slug.claim) admits the recorded owner after the owner step-up"
+      },
+      {
+        "criterion": "founder recorded at sign-up is admitted, real outcome",
+        "test_file": "backend/src/auth/role-grants/tenant-owner-routes.repo-contract.test.ts",
+        "test_title": "FR-090 AS-R5-AC4 the founder recorded by sign-up J041 tenant.slug.claim: reserves the slug",
+        "last_passing_line": "PASS backend/src/auth/role-grants/tenant-owner-routes.repo-contract.test.ts :: FR-090 AS-R5-AC4 the founder recorded by sign-up J041 tenant.slug.claim: reserves the slug"
+      }
+    ]
+  },
+  {
+    "item": "J042",
+    "capability": "tenant.domain.claim",
+    "criteria": [
+      {
+        "criterion": "recorded owner with step-up",
+        "test_file": "backend/src/auth/role-grants/authority-source.owner-routes.spec.ts",
+        "test_title": "AS-R3-AC1 POST .../domain-claims (tenant.domain.claim) admits the recorded owner after the owner step-up",
+        "last_passing_line": "PASS backend/src/auth/role-grants/authority-source.owner-routes.spec.ts :: AS-R3-AC1 POST .../domain-claims (tenant.domain.claim) admits the recorded owner after the owner step-up"
+      },
+      {
+        "criterion": "founder recorded at sign-up is admitted, real outcome",
+        "test_file": "backend/src/auth/role-grants/tenant-owner-routes.repo-contract.test.ts",
+        "test_title": "FR-090 AS-R5-AC4 the founder recorded by sign-up J042 tenant.domain.claim: records the claim and its challenge",
+        "last_passing_line": "PASS backend/src/auth/role-grants/tenant-owner-routes.repo-contract.test.ts :: FR-090 AS-R5-AC4 the founder recorded by sign-up J042 tenant.domain.claim: records the claim and its challenge"
+      }
+    ]
+  },
+  {
+    "item": "J043",
+    "capability": "tenant.delete",
+    "criteria": [
+      {
+        "criterion": "owner of the path tenant only",
+        "test_file": "backend/src/auth/role-grants/authority-source.tenant-routes.spec.ts",
+        "test_title": "AS-R2-AC2 deletion plan create (tenant.delete) admits the recorded owner for their own tenant",
+        "last_passing_line": "PASS backend/src/auth/role-grants/authority-source.tenant-routes.spec.ts :: AS-R2-AC2 deletion plan create (tenant.delete) admits the recorded owner for their own tenant"
+      },
+      {
+        "criterion": "effect stays refused",
+        "test_file": "backend/src/auth/role-grants/authority-source.tenant-routes.spec.ts",
+        "test_title": "AS-R2-AC2 no role-name gate, delete effect refused execution by a granted, stepped-up owner is still disabled",
+        "last_passing_line": "PASS backend/src/auth/role-grants/authority-source.tenant-routes.spec.ts :: AS-R2-AC2 no role-name gate, delete effect refused execution by a granted, stepped-up owner is still disabled"
+      },
+      {
+        "criterion": "no hold reference to the owner",
+        "test_file": "backend/src/platform/tenant-lifecycle/deletion-plan.owner-view.spec.ts",
+        "test_title": "AS-R4-AC1 deletion plan shows the owner that an item is held, never the reference",
+        "last_passing_line": "PASS backend/src/platform/tenant-lifecycle/deletion-plan.owner-view.spec.ts :: AS-R4-AC1 deletion plan shows the owner that an item is held, never the reference"
+      }
+    ]
+  }
+]

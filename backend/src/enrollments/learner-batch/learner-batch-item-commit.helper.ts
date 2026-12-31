@@ -1,6 +1,6 @@
+import { lockLearnerYears } from '../../enrolment-read/learner-year-lock.helper';
 import { randomUUID } from 'crypto';
 import { Prisma } from '@prisma/client';
-import { ENROLLED_STATUSES } from '../../students/enrollment-status';
 import { learnerStatusPermitsMembership } from '../../enrolment-create/enrolment-prerequisite-policy.helper';
 import {
   LEARNER_BATCH_ITEM_CODES,
@@ -8,6 +8,8 @@ import {
   LEARNER_BATCH_STATES,
 } from './learner-batch.constants';
 import { recordLearnerBatchItemOutcome } from './learner-batch-item-record.helper';
+import { currentEnrolmentOfLearner } from '../../enrolment-read/current-enrolments.helper';
+import { rosterCounts } from '../../enrolment-read/membership-roster.helper';
 import { decideLearnerOnlyItem } from './learner-only-item-helper';
 
 /**
@@ -139,10 +141,6 @@ async function decideItem(
   item: ItemRow,
 ): Promise<LearnerBatchItemDecision> {
   const { REJECTED, CONFLICTED } = LEARNER_BATCH_OUTCOMES;
-  const section = await lockTargetSection(tx, ctx, item);
-  if (!section || !item.grade_level_id)
-    return refuse(REJECTED, LEARNER_BATCH_ITEM_CODES.TARGET_INVALID);
-
   const learner = await tx.students.findFirst({
     where: {
       tenant_id: ctx.tenantId,
@@ -156,6 +154,16 @@ async function decideItem(
       deleted_at: true,
     },
   });
+  // FR-023: the learner-year lock comes before the section row lock.
+  if (learner) {
+    await lockLearnerYears(tx, ctx.tenantId, [
+      { learnerId: learner.id, academicYearId: ctx.academicYearId },
+    ]);
+  }
+  const section = await lockTargetSection(tx, ctx, item);
+  if (!section || !item.grade_level_id)
+    return refuse(REJECTED, LEARNER_BATCH_ITEM_CODES.TARGET_INVALID);
+
   if (
     learner &&
     (learner.organization_id !== ctx.organizationId ||
@@ -170,33 +178,30 @@ async function decideItem(
   if (!learner && !hasMinimumIdentity(item)) {
     return refuse(REJECTED, LEARNER_BATCH_ITEM_CODES.FIELDS_REQUIRED);
   }
+  const school = {
+    tenantId: ctx.tenantId,
+    organizationId: ctx.organizationId,
+  };
   if (learner) {
-    const active = await tx.student_enrollments.findFirst({
-      where: {
-        tenant_id: ctx.tenantId,
-        student_id: learner.id,
-        academic_year_id: ctx.academicYearId,
-        deleted_at: null,
-        status: { in: ENROLLED_STATUSES },
-      },
-      select: { id: true },
-    });
-    if (active) {
+    const year = await currentEnrolmentOfLearner(
+      tx,
+      school,
+      learner.id,
+      ctx.academicYearId,
+    );
+    // FR-020: a year the membership store holds takes no stored row.
+    if (year.current) {
       return refuse(CONFLICTED, LEARNER_BATCH_ITEM_CODES.ENROLMENT_EXISTS);
+    }
+    if (year.heldByMembership) {
+      return refuse(CONFLICTED, LEARNER_BATCH_ITEM_CODES.ENROLMENT_WITHDRAWN);
     }
   }
 
   const activeInSection =
     section.capacity == null
       ? null
-      : await tx.student_enrollments.count({
-          where: {
-            tenant_id: ctx.tenantId,
-            class_section_id: section.id,
-            deleted_at: null,
-            status: { in: ENROLLED_STATUSES },
-          },
-        });
+      : ((await rosterCounts(tx, school, [section.id])).get(section.id) ?? 0);
   const snapshot = { capacity: section.capacity, active: activeInSection };
   if (section.capacity != null && (activeInSection ?? 0) >= section.capacity) {
     return refuse(
@@ -276,6 +281,7 @@ async function lockTargetSection(
        AND c.organization_id = ${ctx.organizationId}::uuid
      WHERE cs.id = ${item.class_section_id}::uuid
        AND cs.tenant_id = ${ctx.tenantId}::uuid
+       AND cs.source_cohort_key IS NULL
      FOR UPDATE OF cs`);
   const section = rows[0];
   if (!section || !section.is_active) return null;

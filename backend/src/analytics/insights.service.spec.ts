@@ -44,7 +44,7 @@ describe('InsightsService', () => {
     },
     attendance_entries: {
       count: jest.fn(),
-      findMany: jest.fn(),
+      findMany: jest.fn().mockResolvedValue([]),
       groupBy: jest.fn(),
     },
     invoices: {
@@ -97,7 +97,7 @@ describe('InsightsService', () => {
               : (o.absent ?? 0),
           ),
         ),
-      findMany: jest.fn(),
+      findMany: jest.fn().mockResolvedValue([]),
       groupBy: jest.fn(),
     };
     mockPrismaService.grades = {
@@ -351,9 +351,10 @@ describe('InsightsService', () => {
 
       const data = await (service as any).gatherTenantData('tenant-1');
 
-      expect(data.attendanceRate).toBe(0);
-      expect(data.avgScore).toBe(0);
-      expect(data.collectionRate).toBe(0);
+      // Feature 63 FR-019: no records is unmeasured, not zero.
+      expect(data.attendanceRate).toBeNull();
+      expect(data.avgScore).toBeNull();
+      expect(data.collectionRate).toBeNull();
     });
 
     it('aggregates the FULL set with no take cap (locking test)', async () => {
@@ -700,9 +701,14 @@ describe('InsightsService', () => {
         getGenerativeModel: jest.fn().mockReturnValue(mockModel),
       };
 
-      jest.doMock('@google/generative-ai', () => ({
-        GoogleGenerativeAI: jest.fn().mockImplementation(() => mockGenAI),
-      }));
+      // The hoisted module mock rejects, so the model is replaced on the
+      // mocked class itself; a later doMock would never be read.
+      const { GoogleGenerativeAI } = jest.requireMock<
+        typeof import('@google/generative-ai')
+      >('@google/generative-ai');
+      jest
+        .spyOn(GoogleGenerativeAI.prototype, 'getGenerativeModel')
+        .mockImplementationOnce(mockGenAI.getGenerativeModel);
 
       // Clear any caches for this tenant
       (service as any).cache.delete('tenant-ai-test');
@@ -711,6 +717,7 @@ describe('InsightsService', () => {
 
       expect(result.length).toBeGreaterThan(0);
       expect(result[0].category).toBe('attendance');
+      expect(result[0].source).toBe('AI');
     });
 
     it('callGemini falls back to [] when AI returns JSON without insights key', async () => {
@@ -807,7 +814,8 @@ describe('InsightsService', () => {
       expect(data.totalInvoiced).toBe('0.00');
       expect(data.totalCollected).toBe('0.00');
       expect(data.outstanding).toBe('0.00');
-      expect(data.collectionRate).toBe(0);
+      // Feature 63 FR-019: nothing invoiced leaves the rate unmeasured.
+      expect(data.collectionRate).toBeNull();
       expect(data.failingStudents).toBe(3);
       expect(data.overdueCount).toBe(1);
     });

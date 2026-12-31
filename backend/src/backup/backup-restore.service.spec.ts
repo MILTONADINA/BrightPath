@@ -26,6 +26,7 @@ function makePrisma(counts: Record<string, number> = {}): Mocked {
     prisma[table] = {
       count: jest.fn().mockResolvedValue(counts[table] ?? 0),
       findMany: jest.fn().mockResolvedValue([]),
+      findFirst: jest.fn().mockResolvedValue(null),
       deleteMany: jest.fn().mockResolvedValue({ count: 0 }),
       createMany: jest.fn().mockResolvedValue({ count: 0 }),
     };

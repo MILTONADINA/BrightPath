@@ -50,6 +50,7 @@ describe('EventFeedCursorService', () => {
       'aes-256-gcm',
       key,
       bytes.subarray(1, 13),
+      { authTagLength: 16 },
     );
     decipher.setAAD(Buffer.from('brightpath:event-feed-cursor:v1', 'utf8'));
     decipher.setAuthTag(bytes.subarray(13, 29));
@@ -95,6 +96,32 @@ describe('EventFeedCursorService', () => {
     expect(
       codec.decode(token, 'tenant-1', 'user-1', now - 5 * 60_000 - 1),
     ).toBeNull();
+  });
+
+  it('refuses a cursor whose authentication tag is shortened', () => {
+    const codec = new EventFeedCursorService(config('cursor-secret'));
+    const bytes = Buffer.from(
+      codec.encode('tenant-1', 'user-1', 7n, now),
+      'base64url',
+    );
+    for (const tagBytes of [4, 8, 12, 15]) {
+      const shortened = Buffer.concat([
+        bytes.subarray(0, 13 + tagBytes),
+        bytes.subarray(29),
+      ]).toString('base64url');
+      expect(codec.decode(shortened, 'tenant-1', 'user-1', now)).toBeNull();
+    }
+  });
+
+  it('opens a cursor issued before the tag length was stated', () => {
+    // Recorded from the codec as it was: default tag length, fixed IV.
+    const earlier =
+      'AQcHBwcHBwcHBwcHBzMHBNOTcz8hvygDayEDR0of5p4BfgDh7mHb82_i_UjEDEVgWNrClX0W1I_dlOaflOVDBRpI496_XFbJlVPJ0VqeQ4RYVEgo-WkfdVhv';
+    const codec = new EventFeedCursorService(config('cursor-secret'));
+    expect(codec.decode(earlier, 'tenant-1', 'user-1', now)).toEqual({
+      cursor: 7n,
+      issuedAtMs: now,
+    });
   });
 
   it.each([

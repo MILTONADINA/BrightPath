@@ -65,14 +65,17 @@ function visibleHouseholdSql(scope: ActorOrganizationScope): Prisma.Sql {
 function householdCursorSql(
   tenantId: string,
   cursor: CreatedAtCursor | null,
+  visible: Prisma.Sql,
 ): Prisma.Sql {
   if (!cursor) return Prisma.empty;
+  // API-PAGE-AC-002: the inner `h` shadows the page's `h`, so the cursor
+  // household must pass the same visibility predicate as a listed one.
   const boundary = Prisma.sql`(
-    SELECT COALESCE(cursor_household.created_at, '-infinity'::timestamptz),
-           cursor_household.id
-    FROM households cursor_household
-    WHERE cursor_household.id = ${cursor.id}::uuid
-      AND cursor_household.tenant_id = ${tenantId}::uuid
+    SELECT COALESCE(h.created_at, '-infinity'::timestamptz), h.id
+    FROM households h
+    WHERE h.id = ${cursor.id}::uuid
+      AND h.tenant_id = ${tenantId}::uuid
+      ${visible}
   )`;
   return cursor.inclusive
     ? Prisma.sql`AND (COALESCE(h.created_at, '-infinity'::timestamptz), h.id) <= ${boundary}`
@@ -96,7 +99,7 @@ export async function listHouseholdsForScope(
       FROM households h
       WHERE h.tenant_id = ${tenantId}::uuid
         ${organizationPredicate}
-        ${householdCursorSql(tenantId, cursor)}
+        ${householdCursorSql(tenantId, cursor, organizationPredicate)}
       ORDER BY h.created_at DESC NULLS LAST, h.id DESC
       LIMIT ${limit + 1}
     `),

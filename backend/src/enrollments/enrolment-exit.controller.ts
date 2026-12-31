@@ -1,3 +1,4 @@
+import { CanonicalParseUUIDPipe } from '../common/validation/canonical-uuid';
 import {
   Body,
   Controller,
@@ -5,7 +6,6 @@ import {
   HttpCode,
   HttpStatus,
   Param,
-  ParseUUIDPipe,
   Post,
   Req,
   UseGuards,
@@ -24,6 +24,7 @@ import { Throttle } from '@nestjs/throttler';
 import { Roles } from '../auth/roles.decorator';
 import type { RoleScopedRequest } from '../auth/roles.guard';
 import { SupabaseGuard } from '../auth/supabase.guard';
+import { ProjectResponseOnto } from '../common/validation/response-projection';
 import {
   SchoolCapability,
   SchoolCapabilityGuard,
@@ -69,9 +70,10 @@ export class EnrolmentExitController {
   @ApiConflictResponse({
     description: 'Enrollment is not active or intent reused',
   })
+  @ProjectResponseOnto(EnrolmentExitView)
   async withdraw(
     @Req() req: RoleScopedRequest,
-    @Param('id', ParseUUIDPipe) id: string,
+    @Param('id', CanonicalParseUUIDPipe) id: string,
     @Body() dto: WithdrawEnrollmentDto,
   ) {
     return this.exits.withdraw(domainPersistenceActor(req), id, dto);
@@ -86,9 +88,10 @@ export class EnrolmentExitController {
   })
   @ApiOkResponse({ type: EnrolmentExitView })
   @ApiNotFoundResponse({ description: 'Enrollment or exit not found in scope' })
+  @ProjectResponseOnto(EnrolmentExitView)
   async read(
     @Req() req: RoleScopedRequest,
-    @Param('id', ParseUUIDPipe) id: string,
+    @Param('id', CanonicalParseUUIDPipe) id: string,
   ) {
     return this.exits.read(domainPersistenceActor(req), id);
   }

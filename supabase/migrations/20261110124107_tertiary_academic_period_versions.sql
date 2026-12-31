@@ -10,7 +10,8 @@
 --   Reversal is a new migration that removes, in this order, the table
 --   tertiary_academic_period_versions.
 --   Revert first the later migrations that mention these objects
---   (20261118200000_align_bounded_text_columns_to_prisma).
+--   (20261223225100_enrolment_academic_period_version,
+--   20261118200000_align_bounded_text_columns_to_prisma).
 --   Rows written to this table since apply are lost by the removal, so export them first if they
 --   must be kept.
 -- End of review declarations.

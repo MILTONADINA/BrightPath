@@ -115,6 +115,7 @@
   3. **Read.** The projection takes the learner's exact registrations as before (section registrations, unchanged) plus the offerings of the enrolments in force (no end fact) for that tenant, leaf school and learner. An offering registration contributes `course_offerings.id`, which a timetable slot names in `offering_version_id`. It contributes no section-change timestamp: a course offering row changes with every seat count and is not a version signal. The `fixed_cohort` model is unchanged.
   4. **Forward-only.** Nothing existing is mapped, copied, moved or rewritten. A seat reserved before this requirement has no course enrolment and is not shown on a personal timetable; section registrations stay readable through their current readers.
   5. **Isolation and access.** Every read names tenant and leaf school. Both tables have row level security, grant the client roles nothing and are written only inside the backend's database transaction. The database MUST refuse an enrolment that names an offering or learner of another tenant, and an end fact that names a transition of another school or learner than its enrolment's. Where the enrolment tables are not applied, the personal projection MUST refuse, naming migration `20261223016000_tertiary_course_enrolments.sql` (INV-CONTRACT-008).
+- **FR-021** (`BP-TIMETABLE-VIEW-001`): While the exported fields and export custody are not approved, the portal MUST refuse a timetable PDF export as not available, MUST send no request and MUST NOT produce a document. *Verified by:* `apps/portal/src/tests/bindings-1/` for the export function; the screen wording is not yet met.
 
 ### Global acceptance applicability (BP-GLOBAL-AC-013, generated from the register)
 
@@ -296,6 +297,8 @@ Budgets and thresholds below are targets to be measured and versioned as profile
 ---
 
 ## Dependencies, Risks & Open Questions
+
+**PROVISIONAL (J079 timetable data, 2026-12-29; the owner confirms).** `GET /reports/timetable-data/{classId}` has no portal use and is not built: no screen offered a timetable PDF built from this path, and the unused caller is removed. A later printable timetable reads the published timetable operations behind a stored grant.
 
 - **Upstream:** academic calendar, assignments and offering versions (BPA-ACADEMIC-*), registrations (BPB-TERTIARY-REGISTRATION), locale policy, native offline custody. **Downstream:** attendance sessions (BPB-TERTIARY-ATTENDANCE-CAPTURE), examinations (BPB-TERTIARY-EXAMINATION), notifications.
 - **Risk: gist exclusion constraint cost at scale** - mitigated by per-resource partial indexes and measured calibration. **Risk: personal-timetable projection size** - mitigated by incremental rebuild and per-version caching. **Risk: policy drift** - mitigated by versioned policy and pinning to the published version.

@@ -1,0 +1,214 @@
+{
+  "verdict": "PARTIAL",
+  "why_partial": [
+    "The wave cannot pass alone until the joiner regenerates the generated files and moves the pins and censuses (assigned to the joiner)",
+    "F1 (high) is open in backend/src/approver-grants, which this job may not edit",
+    "AC4 is not fully met: three added lines call the cast helper asRoot",
+    "Ten release tests changed what they assert and need the coordinator's acceptance",
+    "No independent verifier has seen this round"
+  ],
+  "head": "the commit that corrects this file. 'wiring(wave-d): connecting lines' (ffab835cb4) is no longer last, but is still the only commit that touches app.module.ts and release-catalogue.entries.ts",
+  "commits": [
+    "31da807318 test(wiring): the role-grant doubles answer the duty-rule reads (AC1)",
+    "4734753c38 fix(wiring): declare the nine authority fields (AC2)",
+    "2f6e6329e0 fix(wiring): approver checks run on the writing transaction (AC3, F4, F7)",
+    "f1784b4929 fix(access): close the round-1 verifier findings F2, F3, F5 and F6",
+    "bf8c7c7af2 test(wiring): typed doubles in the wave d specs (AC4)",
+    "1042a6fab5 feat(wiring): wave d aggregate module and disabled catalogue rows",
+    "5d40376257 fix(test): two wave d suites broke repository-wide source checks",
+    "5db5bf5ac6 test(wiring): catalogued wave d routes stay refused until admitted",
+    "41592437ab docs(evidence): wave d round 2 report, criteria map and owner list",
+    "ffab835cb4 wiring(wave-d): connecting lines",
+    "then: test(wiring): the release authority gate refuses every wave d row, and the commit that corrects this file"
+  ],
+  "green_only_with": "1042a6fab5 and 5db5bf5ac6 compare the fragment with rows that arrive in ffab835cb4",
+  "decisions_for_the_coordinator": [
+    "Listing a row makes ReleaseOperationGuard defer for that route; ReleaseAdmissionGuard alone then refuses, as for every listed row no manifest admits. The alternative, deny_only, means the retained release.control.* receipts and would have changed us-39.3, the G5.5 list and the production census citation",
+    "The 8 duty-rule rows carry BP-BLUEPRINT-0420-001, a judgement: feature 82 FR-015 to FR-019 name no BP id, and BP-GRANT-ISSUE-001 is on list A"
+  ],
+  "changed_expectations": [
+    "10 tests titled 'refused until catalogued' (audience 5, quiet hours 4, release evidence 1): before, ReleaseOperationGuard threw RELEASE.OPERATION.DISABLED; now the catalogue gate answers NOT_ADMITTED and ReleaseAdmissionGuard throws 503",
+    "duty-rules.grant-store.spec 'a failed rule read fails the issue': toThrow('relation does not exist') became toBeInstanceOf(PendingMigrationException) (F5)",
+    "duty-rules.service.spec isNamedApprover call assertion gained the transaction argument (stricter)"
+  ],
+  "spec_map": [
+    {
+      "criterion": "AC1",
+      "clause": "FR-015, FR-019 (feature 82)",
+      "test": "six identity specs, G6.3 sibling spec and service paths, tenant-provisioning, sec019-future-clock, duty-role-path.shared-fake.spec",
+      "red": "confirmed-email 3 of 9, G6.3 sibling 5 of 41, tenant-provisioning 3 of 20 failed: \"Cannot read properties of undefined (reading 'findMany')\"; with the duty check returning early all nine new refusal tests red",
+      "green": "10/10, 9/9, 12/12, 9/9, 11/11, 25/25, 42/42, 15/15, 21/21, 4/4, 2/2",
+      "code": "31da807318"
+    },
+    {
+      "criterion": "AC2",
+      "clause": "FR-004 authority-field declarations",
+      "test": "dto-invariants.spec; authority-field-declaration-truth; FR-004 blocks in the two communication service specs and cohort membership spec",
+      "red": "dto-invariants 1 failed listing the nine fields; with the named server check removed each new refusal test red",
+      "green": "dto-invariants 7/7, declaration truth 257/257, audience 41/41, quiet hours 24/24, cohort membership 28/28",
+      "code": "4734753c38"
+    },
+    {
+      "criterion": "AC3 and F4",
+      "clause": "feature-30 FR-026",
+      "test": "duty-rules.approver-binding.spec; comm-approver.binding.spec",
+      "red": "duty 3 of 9 failed 'resolved instead of rejected'; comm 2 of 5 failed (got already published / already signed); each dropped-transaction mutant red",
+      "green": "duty 9/9, comm 5/5",
+      "code": "2f6e6329e0",
+      "left": "FR-028 names requireNamedApproverForWork; the comm and duty modules keep their own self check"
+    },
+    {
+      "criterion": "AC4",
+      "clause": "no cast funnel",
+      "test": "git diff 7a0113f30a -- backend/src searched for the forbidden strings and helper names",
+      "red": "69 matching added lines",
+      "green": "rerun at head: added lines with a forbidden string or cast helper are approver-grants/approver-grants.spec-helper.ts (asPrisma, asTx) and auth/role-grants/role-grant-duty-rules.spec.ts (asRoot, lines 48, 51, 52), both outside this lane; the other matches are the words 'was never' in prose",
+      "code": "bf8c7c7af2",
+      "left": "asRoot is a cast helper of a shared fake outside this lane; duty-conflicts/injected-double.spec-helper.ts injects doubles through Nest useValue, which the container does not type-check",
+      "plain_type_assertions_on_added_lines": "not forbidden by AC4, but present: audience service spec 11; duty-held.spec-helper, comm-lifecycle-fake, quiet-hours helper spec, dispatch audience spec, quiet-hours service spec 4 each; duty-rules.controller.spec 3; one each in duty-held-grants.helper, duty-rules-in-force.helper, duty-rules-standing.guard, duty-rules.rules.helper, profile-cell-publish.helper (production), duty pglite spec, duty-rules.spec-helper, release-evidence.spec-helper"
+    },
+    {
+      "criterion": "AC5",
+      "clause": "coverage and reds",
+      "test": "folder run with coverage, then the changed-statement count against 7a0113f30a",
+      "red": "not applicable",
+      "green": "changed statements 1946 uncovered 0 (app.module.ts, the catalogue file and a types file not in the report)",
+      "code": "none"
+    },
+    {
+      "criterion": "F1",
+      "clause": "FR-017, FR-019 (feature 82)",
+      "test": "not written here",
+      "red": "verifier: 'Received promise resolved instead of rejected'",
+      "green": "OPEN: approver-grants owner",
+      "code": "backend/src/approver-grants/approver-grants-store.helper.ts:114-126"
+    },
+    {
+      "criterion": "F2",
+      "clause": "FR-019 (feature 82)",
+      "test": "duty-held-grants.lock.spec",
+      "red": "Received a key holding ABCDEFAB where the lower-case key was expected",
+      "green": "1/1",
+      "code": "f1784b4929 duty-held-grants.helper.ts"
+    },
+    {
+      "criterion": "F3",
+      "clause": "touched tests pass",
+      "test": "cohort-membership-lifecycle.repo-contract.test",
+      "red": "1 failed, 13 passed: 'Server has closed the connection'",
+      "green": "14/14 run alone twice, again twice after 5d40376257 changed the probe",
+      "code": "f1784b4929, 5d40376257"
+    },
+    {
+      "criterion": "F5",
+      "clause": "refusals carry stable codes",
+      "test": "duty-rules-in-force.spec; duty-rules-pending-migration.repo-contract.test",
+      "red": "'Received constructor: PrismaClientKnownRequestError'",
+      "green": "4/4 and 1/1",
+      "code": "f1784b4929 duty-rules-in-force.helper.ts"
+    },
+    {
+      "criterion": "F6",
+      "clause": "a broken authority source refuses",
+      "test": "duty-rules-in-force.spec; principal-grant.store.spec",
+      "red": "resolved [] for a client without $queryRaw; after removing the skip the store spec failed 'client.$queryRaw is not a function'",
+      "green": "4/4; 8/8",
+      "code": "f1784b4929"
+    },
+    {
+      "criterion": "F7",
+      "clause": "every added statement has a behaviour test",
+      "test": "duty-rules.service.spec, standing test",
+      "red": "mutant (assertStanding does nothing): 'Received promise resolved instead of rejected'",
+      "green": "25/25",
+      "code": "2f6e6329e0"
+    },
+    {
+      "criterion": "WIRING aggregate module",
+      "clause": "coordinator order 19:16 CST (1)",
+      "test": "wiring/wave-d.wiring.module.spec",
+      "red": "\"Cannot find module './wave-d.wiring.module'\"",
+      "green": "2/2",
+      "code": "1042a6fab5"
+    },
+    {
+      "criterion": "WIRING catalogue rows, all disabled",
+      "clause": "coordinator order 19:16 CST (2); FR-018 (feature 82)",
+      "test": "release-catalogue/fragments/wave-d.entries.spec",
+      "red": "shared rows absent: deep-equality failure; list A id: 'claims no requirement of the first release' failed; family text on read rows: 'names a second actor only where ...' failed",
+      "green": "9/9; check-release-catalogue with a fresh inventory: entries=202 failures=0",
+      "code": "1042a6fab5, 5db5bf5ac6, connecting lines"
+    },
+    {
+      "criterion": "WIRING refusal at the release authority gate",
+      "clause": "FR-018 (feature 82); ADR-007 section 7",
+      "test": "release-catalogue/fragments/wave-d.authority-gate.spec",
+      "red": "mutation (the refusal case given a manifest listing every row): 'Received promise resolved instead of rejected'",
+      "green": "3/3: every row NOT_ENABLED at ingress with no manifest, open once a signed manifest lists it, on no closed list (control plane, prerequisite, first-school platform, pre-principal)",
+      "code": "test only",
+      "left": "not checked: whether an execution boundary resolves for these rows once a manifest admits them"
+    },
+    {
+      "criterion": "WIRING approver bindings",
+      "clause": "coordinator order 19:16 CST (3)",
+      "test": "as AC3",
+      "red": "as AC3",
+      "green": "as AC3; comm families still supplied by jest.mock in one spec until the approver-grants commit lists them",
+      "code": "2f6e6329e0"
+    },
+    {
+      "criterion": "WIRING criteria map",
+      "clause": "coordinator order 19:16 CST (4)",
+      "test": "docs/evidence/b86-wave-d-criteria-map.json",
+      "red": "not applicable (a document)",
+      "green": "46 rows, every title pattern matched a passing test",
+      "code": "evidence commit"
+    }
+  ],
+  "tests": [
+    { "command": "jest src/release-catalogue src/release-authority src/auth src/common src/cohort-profiles src/communication src/security src/wiring src/approver-grants src/release-control src/identity src/domain-persistence src/platform src/timetable/FR-019 src/clinic-visits/clinical-release src/tenancy-lifecycle/v1-effect-fence src/academic/report-cards/report-cards-release-gate src/record-boundaries/messages/message-v1-release-gate --maxWorkers=2 --coverage", "last_line": "suites 1834/1847, tests 23089/23125, 36 failed; 13 of the 36 fixed afterwards and rerun" },
+    { "command": "jest src/release-catalogue src/release-authority src/common src/tenancy-lifecycle --maxWorkers=2", "last_line": "Test Suites: 8 failed, 876 passed, 884 total / Tests: 23 failed, 12348 passed, 12371 total (one suite a worker out of memory)" },
+    { "command": "jest src/release-authority/adr007-cohort-change.spec.ts", "last_line": "Tests: 21 passed, 21 total" },
+    { "command": "jest src/release-catalogue (after the last catalogue edit)", "last_line": "Test Suites: 1 failed, 35 passed, 36 total / Tests: 1 failed, 452 passed, 453 total (the FR-007 pin)" },
+    { "command": "jest -c jest.repo-contract.config.js, one file each: comm lifecycle, cohort membership, profile cell, duty rules, pending migration", "last_line": "6/6, 14/14, 15/15, 6/6, 1/1" },
+    { "command": "NODE_OPTIONS=--max-old-space-size=16384 npx tsc --noEmit --incremental false", "last_line": "exit 0, no errors" },
+    { "command": "jest src/release-catalogue/fragments/wave-d.authority-gate.spec.ts", "last_line": "Tests: 3 passed, 3 total" },
+    { "command": "node scripts/check-release-catalogue.mjs --inventory <fresh scratch inventory> (at head)", "last_line": "entries=202 failures=0 unmapped_new=0" },
+    { "command": "node scripts/check-edge-control-plane-rows.mjs (at head)", "last_line": "checked=74 failures=0" },
+    { "command": "node scripts/check-tenancy-invariants.mjs", "last_line": "114 current / 114 recorded identities" },
+    { "command": "node scripts/check-backend-jest-mount-scope.mjs", "last_line": "PASS: 7109 backend jest specs read only inside backend/" }
+  ],
+  "reds_left": [
+    { "check": "release-catalogue-fr-007 (1)", "cause": "id to binding pin lacks the 26 new pairs", "red_on_batch_head": "no: the rows are not there" },
+    { "check": "release-operation-disabled.census.G5.5 (3)", "cause": "binding counts, plus 26", "red_on_batch_head": "no" },
+    { "check": "separation-of-duty.census (1)", "cause": "26 ids unclassified", "red_on_batch_head": "no" },
+    { "check": "G3.3.first-half-operations (13)", "cause": "catalogue growth moves 12 existing ids into the proven half", "red_on_batch_head": "no" },
+    { "check": "G3.6 route census (1), production-mode admission census (3), openapi-projected-response (1)", "cause": "operation-catalogue.json and openapi.json not regenerated", "red_on_batch_head": "no" },
+    { "check": "check-release-catalogue without --inventory; check-release-catalogue-unmapped.test.mjs (2 of 10)", "cause": "stale operation-catalogue.json", "red_on_batch_head": "no" },
+    { "check": "check-migration-rls, check-domain-persistence-contract (8 NEW)", "cause": "control-plane allowlist and persistence registrations", "red_on_batch_head": "not run there" },
+    { "check": "security-inventories --check", "cause": "crypto inventory stale", "red_on_batch_head": "not run there" },
+    { "check": "check-portal-release-calls (5106 failures)", "cause": "no client calls any wave route; not caused by these rows", "red_on_batch_head": "not run there" }
+  ],
+  "for_the_wiring_owner": "docs/evidence/b86-wave-d-owner-list.json (regeneration, pins with exact lines, allowlists, persistence registrations, approver families, refusing ports, decisions). Delete the jest.mock of approver-families in comm-approver.binding.spec.ts once communication.audience and communication.quiet_hours are listed",
+  "not_done": [
+    "F1",
+    "Pins, censuses, regeneration, allowlists (joiner)",
+    "The production census classification matrix for the 26 rows was not measured",
+    "preflight_g3_4 census, release-artifact and adr007 release build script tests: not run",
+    "real-PostgreSQL regression: merge path",
+    "No independent verifier for this round",
+    "agent-lessons.jsonl not appended: outside this job's only writable path; lines are under lessons"
+  ],
+  "process_deviations": [
+    "The whole-backend type check ran twice (the second time because a spec was added after the first)",
+    "Folder runs were used besides one-file commands: the closing run, then the catalogue-reading folders again after the requirement ids changed",
+    "The approver gate spec passed on its first run; its failing line comes from a mutation, not from a test written before code"
+  ],
+  "lessons": [
+    "anomaly: listing a route made ReleaseOperationGuard answer true in a production runtime | instance: refusal asserted through the admission guard and the gate verdict | cause: 'listed' is not 'disabled', and the tests ran one guard alone | check: assert release refusal through the guard that decides first | proof: resolved true, then 503 and NOT_ADMITTED",
+    "anomaly: a requirement id taken from a nearby row put rule authoring on list A | instance: BP-BLUEPRINT-0420-001 | cause: nothing checks that a new row means to join the first release | check: the fragment spec refuses a list A id | proof: red with the old id",
+    "anomaly: two branch files broke repository-wide source scans and neither round 1 nor the verifier saw it | instance: fixed in 5d40376257 | cause: module folder runs never include the scanners in src/common | check: run src/common once per wave | proof: red in the folder run, then 40/40 and 8/8",
+    "anomaly: an unquoted coverage glob ended a background run before any test | instance: quoted | cause: zsh expands it | check: existing rule, quote every glob | proof: 'no matches found', then the run started",
+    "anomaly: a jest worker ran out of memory in one folder run | instance: suite passes alone 21/21 | cause: not diagnosed | check: none added | proof: 21/21"
+  ]
+}

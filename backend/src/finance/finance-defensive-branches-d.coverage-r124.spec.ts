@@ -14,6 +14,10 @@ import { FinancePayerPaymentsService } from './finance-payer-payments.service';
 import { FinancePaymentHistoryController } from './finance-payment-history.controller';
 import { findPaymentsByInvoiceIds } from './payments-scoped-read.helper';
 import { BankTransferService } from './bank-transfer.service';
+import {
+  liveOperatorGrantReads,
+  tenantlessProfileReads,
+} from '../auth/live-operator.spec-helper';
 
 describe('finance defensive service branches D (r124 coverage)', () => {
   describe('report date error translation', () => {
@@ -267,6 +271,9 @@ describe('finance defensive service branches D (r124 coverage)', () => {
 
   it('hides a platform invoice that disappears after admin authorization', async () => {
     const prisma = {
+      // INV-AUTHZ-350: the caller holds a live operator grant.
+      ...liveOperatorGrantReads('actor-1'),
+      profiles: tenantlessProfileReads(),
       user_roles: { findFirst: jest.fn().mockResolvedValue({ id: 'grant-1' }) },
       subscription_invoices: { findFirst: jest.fn().mockResolvedValue(null) },
     };

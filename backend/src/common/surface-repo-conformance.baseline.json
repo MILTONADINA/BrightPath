@@ -8,7 +8,10 @@
     "contractFindings: no projection records the OpenAPI digest it was generated from, packages/shared carries no generated projection, and this read-only check cannot reproduce a tree (FR-011).",
     "projectionTreeDigests: reviewed digest of each generated tree listed in .openapi-generator/FILES; a regeneration or hand edit changes it and must be re-reviewed.",
     "SEC-090/092 landing: canonical Dart 7.20.0 regeneration adds only security.lockouts.read and its declared response models/imports. Re-measured the FILES-based digest with readProjectionIdentity after reviewing the whole generated diff and passing pinned regeneration/check; no debt entry, floor or ceiling changes.",
-    "OPERATOR-STEPUP-BOUND-A2: canonical Dart 7.20.0 regeneration projects cohort change and the cohort/invitation elevate enum. Reviewed the generated API, models, exports and serializers; re-measured the FILES digest with readProjectionIdentity. No finding, floor or ceiling changes."
+    "OPERATOR-STEPUP-BOUND-A2: canonical Dart 7.20.0 regeneration projects cohort change and the cohort/invitation elevate enum. Reviewed the generated API, models, exports and serializers; re-measured the FILES digest with readProjectionIdentity. No finding, floor or ceiling changes.",
+    "Integration 6 (pull requests 983 and 1070, derived legacy rows, on dev bf93e069ff): canonical Dart regeneration of the joined openapi.json, which also adds the notification list models dev's openapi already declared; re-measured the FILES digest with readProjectionIdentity. No finding, floor or ceiling changes.",
+    "Integration 6 on dev 0359a2d4a9: canonical Dart regeneration of the joined openapi.json (sync API); re-measured with readProjectionIdentity. No finding, floor or ceiling changes.",
+    "Ledger BM-217: re-measured on dev; the generated Dart tree moved with merged pull requests 1003 and 1033 only. No finding, floor or ceiling changes."
   ],
   "tailwindPaths": [
     "apps/portal/src/pages/admin/BackendHealthDashboard.tsx",
@@ -43,6 +46,6 @@
     "contract_projection_stale|dart:tree"
   ],
   "projectionTreeDigests": {
-    "dart": "sha256:5e5f0a71ea07dc6309c34624c1621d586bf412fd4a628fde7aa6331ed835f713"
+    "dart": "sha256:8129b235b1a9028618e80ac0176c63ae89550fdde047cd61ae9be4c47ab9b205"
   }
 }

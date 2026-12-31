@@ -3,6 +3,7 @@ import { Prisma } from '@prisma/client';
 import { AssessmentDefinitionBindingService } from './assessment-definition-binding.service';
 import type { AssessmentReadActor } from './assessment-read-actor.helper';
 import type { PreviewAssessmentDto } from './dto/academic-structure.dto';
+import { staffedAt } from '../teacher/teaching-assignee.spec-helper';
 
 /**
  * PR #548 finding 3 (FR-004, US-02.2 Data Ownership & Isolation). Teacher reads of definitions
@@ -30,10 +31,15 @@ type Row = Record<string, unknown>;
 function matches(row: Row, where: Row | undefined): boolean {
   if (!where) return true;
   return Object.entries(where).every(([key, expected]) => {
+    if (key === 'AND') {
+      return (expected as Row[]).every((part) => matches(row, part));
+    }
     if (key === 'OR') {
       return (expected as Row[]).some((branch) => matches(row, branch));
     }
     const actual = row[key];
+    const wanted = (expected as { in?: unknown[] } | null)?.in;
+    if (wanted) return wanted.includes(actual);
     if (
       expected !== null &&
       typeof expected === 'object' &&
@@ -181,6 +187,7 @@ function serviceWithStub() {
       ),
     },
   };
+  staffedAt(prisma, ORG_A, ORG_B);
   return {
     prisma,
     service: new AssessmentDefinitionBindingService(prisma as never),

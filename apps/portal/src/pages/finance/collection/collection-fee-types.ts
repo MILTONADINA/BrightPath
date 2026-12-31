@@ -17,12 +17,14 @@ export type FeePolicyStatus = 'draft' | 'published';
 export type FeePolicyDueRule = 'day_of_month' | 'days_after_issue';
 
 /** Per-rule bound of `due_offset` (backend DUE_OFFSET_MAX). */
-export const DUE_OFFSET_MAX: Readonly<Record<FeePolicyDueRule, number>> =
-  Object.freeze({ day_of_month: 31, days_after_issue: 366 });
+export const DUE_OFFSET_MAX: Readonly<Record<FeePolicyDueRule, number>> = Object.freeze({
+  day_of_month: 31,
+  days_after_issue: 366,
+});
 
 /**
- * FeePolicyVersionResponseDto: one fee-policy row. Every fee-policy call
- * (create, update, publish and both reads) returns this exact shape. A draft
+ * FeePolicyVersionResponseDto: one fee-policy row, as create, update and publish
+ * return it; both reads add the names in FeePolicyVersionRead. A draft
  * row is revised in place (`revision`); a published row is frozen and carries
  * `version_no` and `published_at`.
  */
@@ -52,9 +54,19 @@ export interface FeePolicyVersion {
   updated_at: string;
 }
 
+/**
+ * FeePolicyVersionReadResponseDto: what both reads return. A name is null when
+ * there is none, or none the caller may see.
+ */
+export interface FeePolicyVersionRead extends FeePolicyVersion {
+  academic_year_name: string | null;
+  cohort_grade_level_name: string | null;
+  school_name: string | null;
+}
+
 /** FeePolicyPageResponseDto: keyset page with the declared `meta`. */
 export interface FeePolicyPage {
-  data: FeePolicyVersion[];
+  data: FeePolicyVersionRead[];
   meta: {
     total: number;
     limit: number;
@@ -112,6 +124,7 @@ export type ObligationRefusalReason =
   | 'stale_enrollment'
   | 'student_out_of_scope'
   | 'existing_obligation'
+  | 'withdrawn_membership_old_row_enrolled'
   | string;
 
 /**
@@ -178,7 +191,9 @@ export interface Settlement {
   reference_namespace: string;
   reference: string;
   student_id: string;
-  payer_ref: string;
+  /** Null when the payer is recorded as text (exactly one of the two is set). */
+  payer_ref: string | null;
+  payer_text?: string | null;
   captured_on: string;
   money: SettlementMoney;
   proposed_obligation_id: string | null;

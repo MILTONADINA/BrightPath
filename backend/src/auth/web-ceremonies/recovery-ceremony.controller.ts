@@ -1,6 +1,7 @@
 import {
   Body,
   Controller,
+  type ExecutionContext,
   HttpCode,
   Inject,
   NotFoundException,
@@ -32,6 +33,7 @@ import {
 } from './dto/web-ceremony-link.dto';
 import { ceremonyLinkInvalid } from './ceremony-errors.helper';
 import { isInvitationSetupToken } from './invitation-setup.helper';
+import { RouteContext } from '../../identity/identity-route-admission.helper';
 import {
   WEB_CEREMONIES_RUNTIME,
   type WebCeremoniesRuntime,
@@ -47,7 +49,6 @@ import {
  * both true; otherwise these paths do not exist (404) and set no cookie.
  * BffRoute('login'): anonymous same-origin proof (exact Origin + Fetch
  * Metadata) before the handler. No route here issues a session or a cookie.
- *
  * SkipIdempotency: anonymous callers would share one interceptor namespace;
  * replay safety is the link's single-use CAS plus intent_id reconciliation.
  */
@@ -107,17 +108,16 @@ export class RecoveryCeremonyController {
   @Throttle(CEREMONY_THROTTLE)
   @ApiOperation({ summary: 'Set the first password from an invitation link' })
   @ApiOkResponse({ type: WebCeremonyCompletedDto })
-  @WebCeremonyApiErrors(400, 403, 429, 503)
+  @WebCeremonyApiErrors(400, 403, 404, 429, 503)
   async completeSetup(
     @Body() dto: WebCeremonyLinkCompleteDto,
     @Req() req: Request,
+    @RouteContext() context?: ExecutionContext,
   ): Promise<WebCeremonyCompletedDto> {
     const runtime = this.live();
-    // OWNER-INVITE-001: an invitation link carries the invitation's own token
-    // (the invitation row is the hashed 72 h capability), so the setup step
-    // needs no second stored link: it creates the subject, or sets nothing
-    // when one already exists. Every other setup link is a ceremony link.
+    // OWNER-INVITE-001: an invitation link is its own token; others are ceremony links.
     if (isInvitationSetupToken(dto.token)) {
+      runtime.admitInvitationSetup(context); // BM-193
       if (!dto.contact_email) throw ceremonyLinkInvalid();
       await runtime.invitationSetup.complete({
         token: dto.token,

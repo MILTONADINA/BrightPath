@@ -108,6 +108,7 @@ class IntentDispatcher {
       snapshot.intents,
       now: _now(),
       admitted: _gate.admits,
+      locked: snapshot.locked,
     );
     for (final intent in plan.blockedByDependency) {
       if (intent.lastCode == intentDependencyBlockedCode) continue;

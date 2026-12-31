@@ -1,0 +1,113 @@
+{
+  "verdict": "PARTIAL",
+  "verdict_reason": "Both MEDIUM findings are repaired and proved through POST /messages. The six-point bar still does not hold: the messages module binds deny-all capability grants, and the route test admits its sender through a faked grant port and a seeded role label.",
+  "brief": "docs/evidence/cloud-tasks/lead-b1229-fix-fold-group-send.md",
+  "branch": "feature/cloud-fold-group-send-20261222",
+  "started_at_head": "cdd08119e6afab0262d9129d282d206f452cbd7d",
+  "dev_merged": "9b8518a900 (81df2b322e first, then again when dev moved)",
+  "code_head": "ec86732ebc",
+  "spec_map": [
+    {
+      "criterion": "MEDIUM 1: a resend under the same Idempotency-Key after the membership 409 is checked again and stored once",
+      "clause": "features/feature-31 FR-029 'Refused send' line; INV-CONC-002",
+      "test": "backend/src/messages/messages-send.membership-race.spec.ts :: a resend under the same key after the 409 is checked again and stored once, using one daily slot",
+      "red": "same-key resend: Expected status 201, Received 409 (and before the assertions were reordered: daily slots after the refusal Expected 0, Received 1)",
+      "green": "Tests: 44 passed, 44 total",
+      "code": [
+        "backend/src/messages/conversation-send-membership-audience.helper.ts (MembershipChangedDuringSend carries provenNoEffect; admitSend)",
+        "backend/src/messages/conversation-send-membership.helper.ts (daily slot claimed inside the send transaction, last)",
+        "backend/src/messages/conversation-send-policy.service.ts (assertCanSend can hand the daily limit to the caller)",
+        "backend/src/messages/messages-send.service.ts"
+      ]
+    },
+    {
+      "criterion": "MEDIUM 2: the change is reached through a real route with the real interceptor",
+      "clause": "merge bar point 1",
+      "test": "the case above and 'the daily limit still refuses a send past it and stores nothing for it', both on POST /messages with the real controller, RolesGuard, validation pipe, exception filter and IdempotencyInterceptor; SupabaseGuard stubbed for the session only",
+      "red": "as above; the daily-limit case is a regression guard and passed before and after",
+      "green": "Tests: 44 passed, 44 total",
+      "code": [
+        "backend/src/messages/messages-send.membership-race.spec.ts"
+      ]
+    }
+  ],
+  "six_points": {
+    "1_real_route_or_routed_screen": "holds for POST /messages; POST /conversations/:id/messages was not driven for this refusal",
+    "2_backend_binding_admits_stored_holder": "does not hold: the capability grant port is faked, and the sender carries an 'admin' label from the test double's user_roles, through whose matrix row the daily limit is set. RolesGuard is real but the route is @SkipRoles, so it decides nothing here",
+    "3_capability_ids": "not applicable: no screen",
+    "4_admitting_record_by_product_chain": "does not hold: the label and grant are seeded by the test, not written through product routes",
+    "5_screen_way_in": "not applicable: no screen",
+    "6_record_produced_through_product": "does not hold"
+  },
+  "missing_bindings": [
+    "messages.module.ts binds DenyAllCommCapabilityGrants for COMM_CAPABILITY_GRANTS. communication.message.send is listed in backend/src/auth/role-grants/school-capability.catalogue.ts, but no grant-backed CommCapabilityGrantSource exists, and the send asks tenant-wide (organizationId null) while that catalogue is per school. Not changed: binding it would admit senders."
+  ],
+  "changed_assertions": [
+    {
+      "file": "backend/src/messages/messages-send.service.spec.ts",
+      "old": "assertCanSend toHaveBeenCalledWith('conv-1', senderId, tenantId)",
+      "new": "toHaveBeenCalledWith('conv-1', senderId, tenantId, expect.any(Function))"
+    },
+    {
+      "file": "backend/src/messages/restricted-message-readers.spec.ts",
+      "old": "double without conversation_participants.findMany; $queryRaw always answered one row (came from dev, failed with 500 once merged with this branch)",
+      "new": "findMany returns []; $queryRaw answers [] for the uncovered-member statement and the same row otherwise; no expectation changed"
+    },
+    {
+      "file": "backend/src/notifications/restricted-message-preview.spec.ts",
+      "old": "double without $queryRaw (came from dev, failed once merged with this branch)",
+      "new": "$queryRaw returns []; no expectation changed"
+    }
+  ],
+  "spec_tests_last_lines": {
+    "messages-send.membership-race.spec.ts": "Tests: 44 passed, 44 total (rerun on ec86732ebc)",
+    "FR-029.BP-MESSAGE-GROUP-001.spec.ts": "Tests: 7 passed, 7 total",
+    "fr-025-whole-row.spec.ts": "Tests: 177 passed, 177 total",
+    "FR-027.BP-MESSAGE-DIRECT-001.spec.ts": "Tests: 8 passed, 8 total",
+    "FR-028.BP-MESSAGE-DIRECT-001.spec.ts": "Tests: 3 passed, 3 total",
+    "messages-sanitized-send.spec.ts": "Tests: 6 passed, 6 total",
+    "messages-send.service.spec.ts": "Tests: 18 passed, 18 total",
+    "messages.service.spec.ts": "Tests: 33 passed, 33 total",
+    "conversations-crud.service.spec.ts": "Tests: 18 passed, 18 total",
+    "conversation-message-history.spec.ts": "Tests: 6 passed, 6 total",
+    "conversation-send-policy.service.spec.ts": "Tests: 13 passed, 13 total",
+    "fr-024-capability-gate.spec.ts": "Tests: 9 passed, 9 total",
+    "fr-010-restriction-effect.spec.ts": "Tests: 10 passed, 10 total",
+    "restricted-message-readers.spec.ts": "Tests: 27 passed, 27 total",
+    "restricted-message-preview.spec.ts": "Tests: 20 passed, 20 total"
+  },
+  "checks": {
+    "tsc --noEmit --incremental false (backend)": "exit 0",
+    "[36] check-portal-orphan-tests": "PASS: 672 Flutter test files — 0 orphans (exit 0)",
+    "[43] check-applied-schema-deps": "PASS",
+    "[44] check-behavioural-proofs and check-cross-surface-source-proofs": "PASS, PASS",
+    "unbounded-queries": "PASS: 8419 backend files, 1743 findMany calls, zero unbounded",
+    "god-files": "PASS: 8306 source files scanned with four per-tree floors"
+  },
+  "commits": [
+    "911e992f35 merge origin/dev 81df2b322e (one conflict, messages-send.service.ts: kept both message.id and covered)",
+    "5535c7b908 spec row",
+    "64398c6933 failing route test",
+    "155f3b4f52 fix",
+    "713ade0b6f dev's two send doubles",
+    "ec86732ebc merge origin/dev 9b8518a900",
+    "then the commit that adds this report"
+  ],
+  "owner_questions": [],
+  "owner_must_add": [],
+  "not_done": [
+    "The three LOW findings are outside the brief. The daily-slot one is closed because MEDIUM 1 needed it; the other two are open.",
+    "A keyed send refused with 429, or for removal or restriction, still marks its key indeterminate, as before.",
+    "Not run against PostgreSQL: the uncovered-member statement and the slot claim inside the transaction.",
+    "Join steps carried from the builder report: reachable manifest for the audience helper and the semgrep ratchet."
+  ],
+  "design_choices": [
+    "The daily slot is claimed inside the send transaction: the verdict noted the proven-no-effect marker is not truthful while a slot is claimed outside it. This closes the builder's owner question Q1.",
+    "Only the membership-changed refusal carries the marker; removal and restriction refusals are unchanged.",
+    "A refused send (any in-transaction refusal) no longer uses a daily slot; neither does the loser of a clientMessageId insert race.",
+    "At the daily limit the 429 is now raised inside the send transaction, so the insert runs and is rolled back.",
+    "Concurrent sends by one limited sender now wait on the rate_limit row until the earlier transaction ends.",
+    "The 409 body now carries details.conversationId, because the exception filter passes details through for proven-no-effect errors."
+  ],
+  "spec_tests_note": "Run on 713ade0b6f; backend messages, communication, notifications and common are unchanged between it and ec86732ebc. The membership-race spec was rerun on ec86732ebc."
+}

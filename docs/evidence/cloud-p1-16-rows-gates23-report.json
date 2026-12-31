@@ -1,0 +1,231 @@
+{
+  "verdict": "PARTIAL",
+  "verdict_line": "PARTIAL: no row is proven in whole. G2.2 and G3.1 to G3.6 gained a counting title for one part each. G2.1, G2.3, G2.4, G3.7, G3.8 and G3.9 gained none. Two defects are recorded. All 13 rows stay PENDING.",
+  "base": "938a1fcd82547c883754b551ed003e42eade0627",
+  "code_head_checked": "057ce6254139f70d571825c293ca04889dab2eb7",
+  "branch": "feature/cloud-p1-16-rows-gates23-20261222",
+  "rows_proven_in_whole": [],
+  "rows_titled_for_one_part": {
+    "G2.2": "Proven: The last step of the backend build, run as its own process over a fixture artifact: exit 1 and no receipt for a missing, orphan, duplicate-id or duplicate-binding operation; a matching build writes catalogue and built-route digests; package.json chains the step with &&. Not proven: nest build was not run; the fixture is not the real artifact; the receipt hashes the catalogue bytes and route ids, not the artifact files; Edge Function and job rows are gate [6], not this step; no clean-candidate receipt is retained.",
+    "G3.1": "Proven: Over HTTP: login answers with an HttpOnly Secure SameSite cookie and CSRF token and no provider token; unsafe requests without the token, with a wrong token or cross-origin are 403; cookie plus bearer is 403 Ambiguous credentials with no effect; bearer alone is admitted. Not proven: No running production-mode artifact, real provider, MFA, refresh or logout; no browser or Flutter bundle check; the session store is an in-memory double. apps/portal/src/integrations/supabase/client.ts:90 still declares persistSession: true (generated file; no import of it was found).",
+    "G3.2": "Proven: Every catalogued non-GET route of the four legacy factor controllers answers RELEASE.OPERATION.DISABLED over HTTP with the session and role guards admitting; no service double is called; the status read still answers. Not proven: That the provider owns sign-in and MFA in a running stack (enrolled-factor rehearsal). The column, DTO and library censuses are the existing G3.2 census spec, not rerun here.",
+    "G3.3": "Proven: One route: admitted for a current grant at its school; 403 for no grant, a role without the capability and another tenant; 404 for a sibling-school grant; 403 on the next request after a committed revocation. Not proven: Every other enabled operation; relationship and purpose authorization.",
+    "G3.4": "Proven: One route: every grade and assessment query carries the session tenant and granted school; the only other queries are grant, organization and own-profile lookups; a client organization_id is refused 400 before any query. Not proven: The census of all service-role queries, independent review of non-tenant classes, and any RLS denial. The own-profile lookup (backend/src/attendance/attendance-organization-scope.helper.ts:36) has no tenant predicate: it reads by session subject to derive the tenant.",
+    "G3.5": "Proven: Two Nest instances sharing one PGlite database with the shipped counter table: a spent budget is refused on the other instance with Retry-After; another operation and another principal at the same address are admitted; with the store down the second principal gets the cap of 2, then 429. Not proven: Concurrent connections; owner approval of the numbers (shipped config approved: false); the load harness; anonymous origin buckets; the fallback cap is per instance, in memory, so it is not durable.",
+    "G3.6": "Proven: One route: unknown, mistyped and over-long fields are 400 with no write; 150 seeded hostile strings are stored with no angle bracket outside bare allowlisted tags (a grammar check, so no parser can read another element out of it). Not proven: The truncating callers (defect D1), the second structured-document sanitizer (backend/src/common/security-content/rich-text-sanitizer.helper.ts, for which no production caller was found), an independent review, provider bytes (existing G3.6 provider-raw-bytes spec, not rerun)."
+  },
+  "spec_map": [
+    {
+      "criterion": "G2.2 (part)",
+      "clause": "docs/product/PRODUCT_SPEC.md BP-RELEASE-OPERATIONS-001: build/startup fails closed on a missing, duplicate, unrecognized or cyclic mapping",
+      "test": "backend/src/release-catalogue/g22-build-catalogue.row-proof.spec.ts: G2.2 BP-RELEASE-OPERATIONS-001 the build catalogue step exits non-zero with no receipt for a missing, duplicate or orphan operation, and writes a content-addressed receipt for a matching build",
+      "red": "none: the behaviour is present on the base, and the 05:45 owner order allows no mutant",
+      "green": "Tests:       1 passed, 1 total",
+      "code": "backend/scripts/verify-build-catalogue.js:163 (routeProblems), :243 (verifyBuildCatalogue)"
+    },
+    {
+      "criterion": "G3.1 (part)",
+      "clause": "features/feature-42-web-native-credentials.md BP-SESSION-CREATE-001; ADR-005 same-origin BFF cookie and CSRF boundary",
+      "test": "backend/src/auth/g31-bff-boundary.row-proof.spec.ts: G3.1 BP-SESSION-CREATE-001 sign-in gives the browser only an opaque HttpOnly cookie and a CSRF token, an unsafe request needs that token, a cookie beside a bearer is refused before any effect, and the bearer path works on its own",
+      "red": "none: the behaviour is present on the base, and the 05:45 owner order allows no mutant",
+      "green": "Tests:       1 passed, 1 total",
+      "code": "backend/src/auth/bff-intake.gate.ts:32 (assertUnambiguousCredentials)"
+    },
+    {
+      "criterion": "G3.2 (part)",
+      "clause": "BP-IDENTITY-MFA-001; SECURITY_SPEC 1.6 (FR-002, FR-012): no BrightPath password/TOTP/backup authority",
+      "test": "backend/src/auth-ceremonies/g32-legacy-factor-writes.row-proof.spec.ts: G3.2 BP-IDENTITY-MFA-001 every catalogued legacy password, TOTP and backup-code write route refuses over HTTP before any service runs, even for an admitted caller, while the status read still answers",
+      "red": "none: the behaviour is present on the base, and the 05:45 owner order allows no mutant",
+      "green": "Tests:       1 passed, 1 total",
+      "code": "backend/src/auth-ceremonies/legacy-credential-write.guard.ts:20"
+    },
+    {
+      "criterion": "G3.3 (part)",
+      "clause": "BP-GRADE-PUBLISH-001 (publication.grade published read); PREFLIGHT_CHECKLIST Gate 3 current principal, tenant and school authority",
+      "test": "backend/src/academic-publication/g33-g34-published-grade-scope.row-proof.spec.ts: G3.3 BP-GRADE-PUBLISH-001 the published grades route admits a current grant holder at its own school, refuses no grant, a role without the capability, a sibling school grant and another tenant, and refuses the next request after the grant is revoked",
+      "red": "none: the behaviour is present on the base, and the 05:45 owner order allows no mutant",
+      "green": "Tests:       1 passed, 1 total",
+      "code": "backend/src/academic-publication/academic-publication-actor.helper.ts:49 (admitAcademicOperation)"
+    },
+    {
+      "criterion": "G3.4 (part)",
+      "clause": "BP-GRADE-PUBLISH-001; PREFLIGHT_CHECKLIST Gate 3 explicit tenant and school predicate on service-role queries",
+      "test": "backend/src/academic-publication/g33-g34-published-grade-scope.row-proof.spec.ts: G3.4 BP-GRADE-PUBLISH-001 every grade and assessment query of the published grades route carries the session tenant and the granted school, and the only queries without both are the grant, organization and own-profile lookups",
+      "red": "none: the behaviour is present on the base, and the 05:45 owner order allows no mutant",
+      "green": "Tests:       1 passed, 1 total",
+      "code": "backend/src/academic-publication/grade-published-read.service.ts:25 (listPublished)"
+    },
+    {
+      "criterion": "G3.5 (part)",
+      "clause": "features/feature-55-api-provider-observability.md FR-006 / FR-007 (BP-BLUEPRINT-0413-001)",
+      "test": "backend/src/common/abuse-budget/g35-durable-abuse-budget.row-proof.spec.ts: G3.5 BP-BLUEPRINT-0413-001 a budget spent on one instance is refused on another, stays separate for another operation and for another principal behind the same address, and falls back to a bounded cap, never unlimited, when the store is unreachable",
+      "red": "none: the behaviour is present on the base, and the 05:45 owner order allows no mutant",
+      "green": "Tests:       1 passed, 1 total",
+      "code": "backend/src/common/abuse-budget/abuse-budget.service.ts:124 (reserveOne), :143 (degradedReserve)"
+    },
+    {
+      "criterion": "G3.6 (part)",
+      "clause": "features/feature-09-communication-moderation.md FR-025 (BP-COMMS-MESSAGE-LIFECYCLE-001); PREFLIGHT_CHECKLIST Gate 3 DTO/field validation and allowlist sanitizer",
+      "test": "backend/src/misc/g36-template-content.row-proof.spec.ts: G3.6 BP-COMMS-MESSAGE-LIFECYCLE-001 the SMS template route refuses unknown, mistyped and over-long fields before any write and stores hostile markup only as text entities and bare allowlisted tags",
+      "red": "none: the behaviour is present on the base, and the 05:45 owner order allows no mutant",
+      "green": "Tests:       1 passed, 1 total",
+      "code": "backend/src/misc/misc-sms-templates.service.ts:77; backend/src/common/rich-content-allowlist.helper.ts:129 (sanitizeAllowlisted)"
+    }
+  ],
+  "defects": [
+    {
+      "id": "D1",
+      "row": "G3.6",
+      "severity": "low: the attacker controls no attribute; an unterminated tag can swallow markup that follows in a mail; the body is also cut without telling the sender",
+      "where": "backend/src/common/rich-content-allowlist.helper.ts:116 (slice after sanitizing), limit at :32; reached by POST communications/email (backend/src/communication/communications.controller.ts:137 -> communications-email-relay.helper.ts)",
+      "what": "sanitizeRichContent cuts the finished output at 10,000 characters, so it can end in a half tag such as \"<str\" or a half entity, against the file's own rule that every remaining angle bracket becomes an entity. SendEmailDto allows htmlContent of 100,000 characters (communications.dto.ts:90), so a long mail is shortened and reported as sent.",
+      "failing_line": "Expected pattern: not /[<>]/  Received string: \"aaaa...<str\"   (Tests: 1 failed, 1 total)",
+      "suggested_fix": "When the output is longer than the limit, drop the trailing incomplete tag or entity after slicing. Whether an over-long mail is refused (400) or the limit raised is a product choice.",
+      "why_not_fixed": "The brief says a defect-finding test stays failing only in this report.",
+      "test_file": "backend/src/communication/<name>.spec.ts",
+      "test_source": [
+        "import { relayCommunicationEmail } from './communications-email-relay.helper';",
+        "import type { EmailService } from '../email/email.service';",
+        "import type { SendEmailDto } from './dto/communications.dto';",
+        "",
+        "describe('G3.6 email relay truncation', () => {",
+        "  it('G3.6 BP-COMMS-MESSAGE-LIFECYCLE-001 no unescaped angle bracket survives in the html handed to the email provider', async () => {",
+        "    const sendEmail = jest.fn(async (_mail: { html: string }) => ({",
+        "      success: true,",
+        "      messageId: 'm',",
+        "    }));",
+        "    const email: Pick<EmailService, 'sendEmail'> = { sendEmail };",
+        "    const dto: SendEmailDto = Object.assign({} as SendEmailDto, {",
+        "      recipientId: '20000000-0000-4000-8000-000000000036',",
+        "      subject: 'Notice',",
+        "      htmlContent: 'a'.repeat(9996) + '<strong>x</strong>',",
+        "      textContent: 'Notice',",
+        "    });",
+        "    await relayCommunicationEmail(email as EmailService, 'p@example.org', dto);",
+        "    const html = sendEmail.mock.calls[0][0].html;",
+        "    expect(html.replace(/<\\/?(?:b|strong|i|em|br|p|ul|ol|li)>/g, '')).not.toMatch(/[<>]/);",
+        "  });",
+        "});"
+      ]
+    },
+    {
+      "id": "D2",
+      "row": "G2.1",
+      "severity": "release blocker already on the ledger: unmapped routes are refused in a release-restricted runtime",
+      "where": "backend/release-catalogue-unmapped.baseline:1",
+      "what": "3066 route bindings have no catalogue_operation_id, requirement and AC mapping (176 entries). The check passes because it is a ratchet.",
+      "failing_line": "Expected pattern: /catalogue_unmapped_binding_total=0 /  Received: \"release-catalogue: entries=176 failures=0 catalogue_unmapped_binding_total=3066 ...\"   (Tests: 1 failed, 1 total)",
+      "why_not_fixed": "Classifying 3066 bindings with atomic AC mappings and a graph review is not a row-proof change.",
+      "test_file": "backend/src/release-catalogue/<name>.spec.ts",
+      "test_source": [
+        "import { execFileSync } from 'node:child_process';",
+        "import { join } from 'node:path';",
+        "",
+        "describe('G2.1 total mapping', () => {",
+        "  it('G2.1 BP-RELEASE-OPERATIONS-001 the release catalogue check reports no unmapped route binding', () => {",
+        "    const output = execFileSync(",
+        "      process.execPath,",
+        "      ['scripts/check-release-catalogue.mjs'],",
+        "      { cwd: join(__dirname, '..', '..', '..'), encoding: 'utf8' },",
+        "    );",
+        "    expect(output).toMatch(/catalogue_unmapped_binding_total=0 /);",
+        "  });",
+        "});"
+      ]
+    }
+  ],
+  "rows_without_title": [
+    {
+      "row": "G2.1",
+      "needs": "ENG + REVIEW: classify the unmapped bindings (defect D2), then an independent graph review. No title: the row clause is false today.",
+      "evidence": "backend/release-catalogue-unmapped.baseline:1"
+    },
+    {
+      "row": "G2.3",
+      "needs": "OWNER: accept ADR-007 and perform the key custody, promotion and revocation ceremonies.",
+      "evidence": "docs/architecture/ADR/ADR-007-SIGNED-RELEASE-AUTHORITY.md:3"
+    },
+    {
+      "row": "G2.4",
+      "needs": "OWNER: PROFILE-R2 signature and owner keys for a signed candidate manifest.",
+      "evidence": "docs/product/receipts/PROFILE-R2-FIRST_SCHOOL_PORTAL_V1.md:3"
+    },
+    {
+      "row": "G3.7",
+      "needs": "HOST: header capture at the selected real response boundary and an owned domain for the HSTS scope (LB-28).",
+      "evidence": "docs/product/owner-decisions/LB-28-HOSTING.md:7"
+    },
+    {
+      "row": "G3.8",
+      "needs": "HOST: invalid-certificate and hostname rejection against a selected deployment.",
+      "evidence": "docs/evidence/preflight-v1-classification-20261217.md:81"
+    },
+    {
+      "row": "G3.9",
+      "needs": "OWNER: counsel-approved legal and data-class matrix, notices, retention, agreements.",
+      "evidence": "docs/ops/LAUNCH_PACKET.md:55"
+    }
+  ],
+  "rows_skipped_already_titled": [
+    "G2.5",
+    "G2.6 (outside the brief list)"
+  ],
+  "changed_assertions": [],
+  "commits": [
+    "32ff42195a test(release-catalogue): G2.2 the build catalogue step refuses missing, duplicate and orphan operations",
+    "a87bf69540 test(auth): G3.1 cookie, CSRF, mixed-credential and bearer boundary over HTTP",
+    "51bbf89636 test(auth-ceremonies): G3.2 legacy factor write routes refuse over HTTP",
+    "87643b4cc1 test(academic-publication): G3.3 and G3.4 scope of the published grades route",
+    "39a8fa2f92 test(abuse-budget): G3.5 budgets hold across two instances on one PostgreSQL store",
+    "057ce62541 test(misc): G3.6 SMS template fields and stored markup",
+    "docs(p1-16): report for the Gate 2 and Gate 3 row proofs (this file)"
+  ],
+  "checks": {
+    "tests": [
+      "backend/src/release-catalogue/g22-build-catalogue.row-proof.spec.ts -> Tests:       1 passed, 1 total",
+      "backend/src/auth/g31-bff-boundary.row-proof.spec.ts -> Tests:       1 passed, 1 total",
+      "backend/src/auth-ceremonies/g32-legacy-factor-writes.row-proof.spec.ts -> Tests:       1 passed, 1 total",
+      "backend/src/academic-publication/g33-g34-published-grade-scope.row-proof.spec.ts -> Tests:       2 passed, 2 total",
+      "backend/src/common/abuse-budget/g35-durable-abuse-budget.row-proof.spec.ts -> Tests:       1 passed, 1 total",
+      "backend/src/misc/g36-template-content.row-proof.spec.ts -> Tests:       1 passed, 1 total"
+    ],
+    "backend_tsc": "pnpm --filter backend exec tsc --noEmit --incremental false (NODE_OPTIONS=--max-old-space-size=8192) -> exit 0, no output",
+    "unbounded_queries": "PASS: 8273 backend files, 1695 findMany calls, zero unbounded",
+    "god_files": "PASS: 8233 source files scanned with four per-tree floors"
+  },
+  "design_choices": [
+    "The brief names .claude/skills/row-proof/SKILL.md. It was not found on the base, on dev or on any fetched branch. A counting title was taken to be what the ledger test repair2 F1 checks: the row id, a BP- or API- id, no NOT_PROVEN, present in the file.",
+    "Each title proves one part of its row; no title claims a whole row. G2.5 already had counting titles and was left alone.",
+    "All committed tests pass on the base: there is no red line, and each carries a positive control next to its refusals.",
+    "G2.2 runs the real build step as a process over a fixture artifact, because nest build inside a unit spec is not available.",
+    "G3.3 and G3.4 use GET academic-publication/grades/published and the existing in-memory academic store (imported, not edited).",
+    "G3.5 reuses backend/src/queues/scale-pglite-runner.mjs unchanged and replays committed statements per query, so one database is shared without a new runner.",
+    "Where a session or role guard is replaced, the spec header says so.",
+    "New spec files only. No product file, existing test, checklist, map, gate, baseline or generated file was changed. No migration. No route changed, so nothing was regenerated.",
+    "No MCP documentation tool was called, per the rules file."
+  ],
+  "owner_questions": [
+    {
+      "question": "A mail body over 10,000 characters is silently shortened while the DTO allows 100,000. Refuse it, or raise the limit?",
+      "default_taken": "Nothing changed."
+    }
+  ],
+  "owner_must_add": [
+    "docs/evidence/cloud-build-p1-16-criteria-map.json, item P1#16/G2.2, existing_titles.with_row_label_and_requirement_id: \"backend/src/release-catalogue/g22-build-catalogue.row-proof.spec.ts: G2.2 BP-RELEASE-OPERATIONS-001 the build catalogue step exits non-zero with no receipt for a missing, duplicate or orphan operation, and writes a content-addressed receipt for a matching build\" (and count it in with_row_label).",
+    "docs/evidence/cloud-build-p1-16-criteria-map.json, item P1#16/G3.1, existing_titles.with_row_label_and_requirement_id: \"backend/src/auth/g31-bff-boundary.row-proof.spec.ts: G3.1 BP-SESSION-CREATE-001 sign-in gives the browser only an opaque HttpOnly cookie and a CSRF token, an unsafe request needs that token, a cookie beside a bearer is refused before any effect, and the bearer path works on its own\" (and count it in with_row_label).",
+    "docs/evidence/cloud-build-p1-16-criteria-map.json, item P1#16/G3.2, existing_titles.with_row_label_and_requirement_id: \"backend/src/auth-ceremonies/g32-legacy-factor-writes.row-proof.spec.ts: G3.2 BP-IDENTITY-MFA-001 every catalogued legacy password, TOTP and backup-code write route refuses over HTTP before any service runs, even for an admitted caller, while the status read still answers\" (and count it in with_row_label).",
+    "docs/evidence/cloud-build-p1-16-criteria-map.json, item P1#16/G3.3, existing_titles.with_row_label_and_requirement_id: \"backend/src/academic-publication/g33-g34-published-grade-scope.row-proof.spec.ts: G3.3 BP-GRADE-PUBLISH-001 the published grades route admits a current grant holder at its own school, refuses no grant, a role without the capability, a sibling school grant and another tenant, and refuses the next request after the grant is revoked\" (and count it in with_row_label).",
+    "docs/evidence/cloud-build-p1-16-criteria-map.json, item P1#16/G3.4, existing_titles.with_row_label_and_requirement_id: \"backend/src/academic-publication/g33-g34-published-grade-scope.row-proof.spec.ts: G3.4 BP-GRADE-PUBLISH-001 every grade and assessment query of the published grades route carries the session tenant and the granted school, and the only queries without both are the grant, organization and own-profile lookups\" (and count it in with_row_label).",
+    "docs/evidence/cloud-build-p1-16-criteria-map.json, item P1#16/G3.5, existing_titles.with_row_label_and_requirement_id: \"backend/src/common/abuse-budget/g35-durable-abuse-budget.row-proof.spec.ts: G3.5 BP-BLUEPRINT-0413-001 a budget spent on one instance is refused on another, stays separate for another operation and for another principal behind the same address, and falls back to a bounded cap, never unlimited, when the store is unreachable\" (and count it in with_row_label).",
+    "docs/evidence/cloud-build-p1-16-criteria-map.json, item P1#16/G3.6, existing_titles.with_row_label_and_requirement_id: \"backend/src/misc/g36-template-content.row-proof.spec.ts: G3.6 BP-COMMS-MESSAGE-LIFECYCLE-001 the SMS template route refuses unknown, mistyped and over-long fields before any write and stores hostile markup only as text entities and bare allowlisted tags\" (and count it in with_row_label).",
+    "Same commit, docs/evidence/cloud-build-p1-16-report.json not_done line: the 'rows have no test title' count drops by seven for this branch (the sibling branches change it too), and G2.2 and G3.1 to G3.6 join the titled rows in row order. The ledger test compares the two.",
+    "Add .claude/skills/row-proof/SKILL.md, or drop it from the lead-build-p1-16-rows-*.md briefs.",
+    "Assign D1 (sanitizer truncation) to a builder."
+  ],
+  "not_done": [
+    "G2.1, G2.3, G2.4, G3.7, G3.8, G3.9: no test title (see rows_without_title).",
+    "G2.2, G3.1 to G3.6: only one part each is proven (see rows_titled_for_one_part).",
+    "D1 and D2 open.",
+    "Not run under the owner order: the ledger test, other suites, gate sections, lint."
+  ]
+}

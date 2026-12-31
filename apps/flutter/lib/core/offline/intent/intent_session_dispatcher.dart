@@ -3,6 +3,7 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
 import '../../auth/sync_session_fence.dart';
 import '../../database/app_database.dart';
+import 'device_key_intent_sealer.dart';
 import 'intent_dispatcher.dart';
 import 'intent_generation_fence.dart';
 import 'intent_partition.dart';
@@ -41,8 +42,8 @@ Future<IntentPartition?> storedSessionPartition(
 }
 
 /// Builds the typed-intent dispatcher for a non-Riverpod entry point. [gate]
-/// and [sealer] default to the deny-by-default values that
-/// `intentReleaseGateProvider` and `intentPayloadSealerProvider` use, so
+/// and [sealer] default to the values that `intentReleaseGateProvider` and
+/// `intentPayloadSealerProvider` use; the gate denies by default, so
 /// nothing is sent until an approved profile supplies an admitting gate.
 IntentDispatcher sessionIntentDispatcher({
   required AppDatabase database,
@@ -50,7 +51,7 @@ IntentDispatcher sessionIntentDispatcher({
   required IntentPartitionResolver partition,
   required IntentGenerationResolver generation,
   IntentReleaseGate gate = const IntentReleaseGate.disabled(),
-  IntentPayloadSealer sealer = const RefusingIntentSealer(),
+  IntentPayloadSealer sealer = const DeviceKeyIntentSealer(),
 }) =>
     IntentDispatcher(
       store: IntentStore(database, sealer),

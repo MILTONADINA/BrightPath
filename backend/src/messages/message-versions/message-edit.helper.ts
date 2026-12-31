@@ -15,6 +15,7 @@ import {
   type MessageVersionRow,
 } from './message-version-snapshot.helper';
 import { sanitizeMessageForHistory } from '../conversation-message-sanitizer.helper';
+import { mayAccessGroupMessage } from '../conversation-group-window.helper';
 
 export interface MessageEditInput {
   messageId: string;
@@ -68,7 +69,15 @@ export async function appendMessageEdit(
           message.conversation_id,
           input.tenantId,
         );
-        if (!audienceNow.includes(input.actorId)) {
+        if (
+          !audienceNow.includes(input.actorId) ||
+          !(await mayAccessGroupMessage(
+            tx,
+            input.tenantId,
+            input.actorId,
+            message.id,
+          ))
+        ) {
           throw policyDenied(
             'You are no longer a participant of this conversation.',
           );

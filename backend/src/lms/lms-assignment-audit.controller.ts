@@ -40,10 +40,16 @@ import {
 import {
   LmsAssignmentModelCapabilityGuard,
   RequireLmsAssignmentModelCapability,
+  assignmentCapabilityDenied,
 } from './lms-assignment-model-capability.guard';
 import { LmsAssignmentAuditService } from './lms-assignment-audit.service';
 import { LmsLatenessConsequenceService } from './lms-lateness-consequence.service';
 import { requireIdempotencyKey } from './lms-idempotency-header.helper';
+import {
+  AdmitsStaffByGrant,
+  reachRows,
+} from '../auth/role-grants/staff-grant-route';
+import { assignmentSchool } from '../auth/role-grants/staff-route-schools';
 
 /**
  * Audit reads and lateness: the retained attempt versions, lateness facts and the separate
@@ -90,6 +96,7 @@ export class LmsAssignmentAuditController {
     );
   }
 
+  @AdmitsStaffByGrant(assignmentSchool, assignmentCapabilityDenied)
   @Get('assignments/:id/lateness')
   @RequireLmsAssignmentModelCapability(CAP.LATENESS_READ)
   @ApiOperation({
@@ -102,14 +109,10 @@ export class LmsAssignmentAuditController {
     @Query() query: LmsAssignmentModelPageQueryDto,
     @Req() req: RoleScopedRequest,
   ): Promise<LmsAssignmentLatenessPageDto> {
-    return this.auditService.lateness(
-      req.user.sub,
-      id,
-      query,
-      req.authorizedRoleRows ?? [],
-    );
+    return this.auditService.lateness(req.user.sub, id, query, reachRows(req));
   }
 
+  @AdmitsStaffByGrant(assignmentSchool, assignmentCapabilityDenied)
   @Post('assignments/:id/lateness/:factId/consequence')
   @HttpCode(HttpStatus.OK)
   @RequireLmsAssignmentModelCapability(CAP.LATENESS_DECIDE)
@@ -132,7 +135,7 @@ export class LmsAssignmentAuditController {
       id,
       factId,
       dto,
-      req.authorizedRoleRows ?? [],
+      reachRows(req),
     );
   }
 }

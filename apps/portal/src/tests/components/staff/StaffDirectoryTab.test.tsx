@@ -107,6 +107,18 @@ vi.mock('@/hooks/queries/useStaff', () => ({
   }),
 }));
 
+const hireEntry = vi.hoisted(() => ({ admitted: true }));
+vi.mock('@/components/navigation/capability-projection/useCapabilityProjection', () => ({
+  useIsOperationAdmitted: (id: string) => id === 'BP-GRANT-ISSUE-001' && hireEntry.admitted,
+}));
+vi.mock('@/contexts/AuthContext', () => ({
+  useAuth: () => ({ getCurrentOrganizationId: () => 'school-1' }),
+}));
+vi.mock('@/components/staff/HireExistingMemberDialog', () => ({
+  HireExistingMemberDialog: ({ open, schoolId }: { open: boolean; schoolId: string }) =>
+    open ? React.createElement('div', { 'data-testid': 'hire-member-dialog' }, schoolId) : null,
+}));
+
 // Mock child components
 vi.mock('@/components/staff/StaffDialog', () => ({
   CreateStaffDialog: ({ open, onOpenChange, staff }: { open: boolean; onOpenChange: (v: boolean) => void; staff?: unknown }) =>
@@ -274,17 +286,17 @@ describe('StaffDirectoryTab', () => {
     expect(screen.queryByText('ID: undefined')).toBeNull();
   });
 
-  it('opens create staff dialog', () => {
+  it('[D17-HIRE] Add opens the member picker, not a form with typed fields', () => {
     renderTab();
     const addButtons = screen.getAllByText('Add Staff Member');
     fireEvent.click(addButtons[0]);
-    expect(screen.getByTestId('create-staff-dialog')).toBeTruthy();
-    expect(screen.getByText('Creating')).toBeTruthy();
+    expect(screen.getByTestId('hire-member-dialog').textContent).toBe('school-1');
+    expect(screen.queryByTestId('create-staff-dialog')).toBeNull();
   });
 
   it('opens the create dialog when the parent issues a new request', () => {
     const { rerender } = renderTab({ createDialogRequest: 0 });
-    expect(screen.queryByTestId('create-staff-dialog')).toBeNull();
+    expect(screen.queryByTestId('hire-member-dialog')).toBeNull();
 
     rerender(
       React.createElement(
@@ -298,8 +310,14 @@ describe('StaffDirectoryTab', () => {
       ),
     );
 
-    expect(screen.getByTestId('create-staff-dialog')).toBeTruthy();
-    expect(screen.getByText('Creating')).toBeTruthy();
+    expect(screen.getByTestId('hire-member-dialog')).toBeTruthy();
+  });
+
+  it('[D17-HIRE] shows no Add button when the projection does not admit the administrator entry', () => {
+    hireEntry.admitted = false;
+    renderTab();
+    expect(screen.queryByText('Add Staff Member')).toBeNull();
+    hireEntry.admitted = true;
   });
 
   it('opens edit staff dialog', () => {

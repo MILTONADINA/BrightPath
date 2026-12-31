@@ -1,0 +1,123 @@
+{
+  "brief": "docs/evidence/cloud-tasks/lead-build-fold-group-send.md",
+  "base": "feature/cloud-group-send-replay-fix-20261222 @ 87d8c6fb4c147aeda65d503e3cd7282acbab7b00",
+  "branch": "feature/cloud-fold-group-send-20261222",
+  "verdict": "PARTIAL",
+  "verdict_reason": "The saved F3 fix is applied and its spec files pass. The six-point bar does not hold (no real-route test), and one follow-on is open: a resend under the same Idempotency-Key after the new 409 does not run again (owner_questions Q1).",
+  "items": [
+    {
+      "id": "F3",
+      "status": "fixed at service level",
+      "clause": "features/feature-31 FR-029 (BP-MESSAGE-GROUP-001): membership at send time and participant changes are explicit; INV-AUTHZ-014",
+      "what": "Recipients are read before the send policy decides. After the insert, in the same transaction, the send is refused with STATE.CONFLICT (409) if an active member is not among them. The push goes only to them.",
+      "test": "backend/src/messages/messages-send.membership-race.spec.ts :: FR-029 repair: a member the send check did not cover never receives the message",
+      "red": "Tests: 6 failed, 36 passed, 42 total (\"Received promise resolved instead of rejected\", and a late joiner was pushed to)",
+      "green": "Tests: 42 passed, 42 total",
+      "regression_guards_green_before_and_after": "the three 'a row added ... does not refuse the send' cases",
+      "code": [
+        "backend/src/messages/conversation-send-membership-audience.helper.ts",
+        "backend/src/messages/conversation-send-membership.helper.ts",
+        "backend/src/messages/messages-send.service.ts"
+      ],
+      "six_points": {
+        "1_real_route_or_routed_screen": "does not hold: the tests call the service",
+        "2_backend_binding_admits_stored_holder": "not shown: no guard or binding changed or exercised",
+        "3_capability_ids": "not applicable: no screen",
+        "4_admitting_record_by_product_chain": "not shown",
+        "5_screen_way_in": "not applicable: no screen",
+        "6_record_produced_through_product": "not shown"
+      },
+      "does_not_cover": "A member removed before the policy's own read and added back after it, within one send, counts as covered. A member added after the in-transaction check but before commit gets no realtime event and no push. History access for new members is unchanged."
+    }
+  ],
+  "tests_last_lines": {
+    "messages-send.membership-race.spec.ts": "Tests: 42 passed, 42 total",
+    "communication/fr-025-whole-row.spec.ts": "Tests: 177 passed, 177 total",
+    "FR-027.BP-MESSAGE-DIRECT-001.spec.ts": "Tests: 8 passed, 8 total",
+    "messages-sanitized-send.spec.ts": "Tests: 6 passed, 6 total",
+    "messages-send.service.spec.ts": "Tests: 18 passed, 18 total",
+    "messages.service.spec.ts": "Tests: 33 passed, 33 total",
+    "FR-029.BP-MESSAGE-GROUP-001.spec.ts": "Tests: 7 passed, 7 total"
+  },
+  "checks": {
+    "tsc --noEmit --incremental false (backend)": "no output, exit 0",
+    "unbounded-queries": "PASS: 8278 backend files, 1697 findMany calls, zero unbounded",
+    "god-files": "PASS: 8231 source files scanned with four per-tree floors",
+    "generate-operation-catalogue --check": "sha256:030ce0a11de08162a0d34d8df52950a76019b7191fdefefaf0eea8c808b93ecf count=3326 unclassified=67 check (same line as on the untouched base)"
+  },
+  "gates_on_head": "Sections [36], [43], [44] and the other gate sections were not run, and origin/dev was not merged: the owner order of 05:45 forbids gate sections and wins over the older ratchet section.",
+  "changed_assertions": [
+    {
+      "file": "backend/src/messages/messages.service.spec.ts",
+      "old": "participant lookup down: findMany.mockRejectedValueOnce(error)",
+      "new": "findMany.mockResolvedValueOnce([]).mockRejectedValueOnce(error), because the new audience read comes first; a beforeEach resets $queryRaw to []; no expectation changed"
+    },
+    {
+      "file": "backend/src/messages/messages-send.service.spec.ts",
+      "old": "findMany.mockRejectedValueOnce(error)",
+      "new": "findMany.mockResolvedValueOnce([]).mockRejectedValueOnce(error); no expectation changed"
+    },
+    {
+      "file": "backend/src/communication/fr-025-whole-row.spec.ts",
+      "old": "transaction doubles without $queryRaw and conversation_participants.findMany",
+      "new": "both added, returning []; no expectation changed"
+    },
+    {
+      "file": "backend/src/messages/FR-027.BP-MESSAGE-DIRECT-001.spec.ts",
+      "old": "transaction double without $queryRaw",
+      "new": "added, returning []; no expectation changed. Also in the lane of lead-direct-message-proof.md: expect a merge-order check."
+    },
+    {
+      "file": "backend/src/messages/messages-sanitized-send.spec.ts",
+      "old": "transaction double without $queryRaw",
+      "new": "added, returning []; no expectation changed"
+    }
+  ],
+  "design_choices": [
+    "Taken from the saved proposal: refuse instead of silently dropping the newcomer, because the insert trigger has already addressed them and a retry runs the policy with them included.",
+    "One raw statement with a single uuid[] parameter, so any audience size stays inside the bind limit.",
+    "The last hunk of the patch did not apply (the replay fix appended tests at the same place); its 84 lines were appended by hand, unchanged."
+  ],
+  "owner_questions": [
+    {
+      "id": "Q1",
+      "question": "Should the new refusal release the Idempotency-Key?",
+      "found_by": "reading the code, not run",
+      "detail": "backend/src/common/interceptors/idempotency.interceptor.ts settleHandlerError marks a key INDETERMINATE for any handler error that is not ProvenNoEffect (backend/src/common/errors/proven-no-effect-conflict.exception.ts:25 wants provenNoEffect === true; the refusal here is a DomainException without it). So a resend with the same key after this 409 is not re-run, although the transaction rolled back. A resend without a key is checked again and stored once. The in-transaction removal and restriction refusals already behave this way. apps/flutter/lib/core/offline/sync_dio_failure_helper.dart marks a queued operation that gets a plain 409 as conflicted, for the user to review.",
+      "default_taken": "Left as is: nothing is stored or sent. PROVISIONAL.",
+      "suggested_change": "Have the send path raise these rolled-back refusals with the ProvenNoEffect marker, with a test through POST /messages and the real interceptor."
+    }
+  ],
+  "join_steps": [
+    "Regenerate scripts/masterpiece/reachable_files.json for the new helper file (as cfb54c2649 did for the earlier piece).",
+    "Run the semgrep invariants ratchet on the new raw statement.",
+    "Run FR-028.BP-MESSAGE-DIRECT-001.spec.ts, conversations-crud.service.spec.ts and conversation-message-history.spec.ts: they build MessagesSendService and were not run on this head.",
+    "Run sections [36], [43], [44] and the two required-check scripts after merging current dev.",
+    "Carried from earlier reports, not re-examined: the INV-CONC-001 clause item in cloud-group-send-race-fix1-report.json."
+  ],
+  "lane": [
+    "backend/src/messages/conversation-send-membership-audience.helper.ts",
+    "backend/src/messages/conversation-send-membership.helper.ts",
+    "backend/src/messages/messages-send.service.ts",
+    "backend/src/messages/messages-send.membership-race.spec.ts",
+    "backend/src/messages/messages-send.service.spec.ts",
+    "backend/src/messages/messages.service.spec.ts",
+    "backend/src/messages/messages-sanitized-send.spec.ts",
+    "backend/src/messages/FR-027.BP-MESSAGE-DIRECT-001.spec.ts",
+    "backend/src/communication/fr-025-whole-row.spec.ts",
+    "docs/evidence/cloud-fold-group-send-report.json"
+  ],
+  "commits": [
+    "dacca19fbf test(messages): give the FR-027 send double the statement the send now makes",
+    "fe922be492 fix(messages): a member added during a send never receives the message (FR-029)",
+    "then the commit that adds this report (branch head)"
+  ],
+  "owner_must_add": [],
+  "not_done": [
+    "Q1 above.",
+    "Not run on this head, although they build MessagesSendService: backend/src/messages/FR-028.BP-MESSAGE-DIRECT-001.spec.ts, conversations-crud.service.spec.ts, conversation-message-history.spec.ts (not named by the saved fix).",
+    "Still open from the replay-fix report (sweep S1): a same-key resend of a completed send returns the cached, unmoderated response.",
+    "Not run: lint, related-test sweeps, whole suites, Docker verification, integration specs, a PostgreSQL run of the new statement on this head (the round 2 report records one against a minimal table).",
+    "FR-029 stays disabled and NOT_PROVEN. Nothing was admitted, enabled or activated. No MCP tool was called. No pull request was opened."
+  ]
+}

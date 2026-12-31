@@ -23,10 +23,13 @@ import { SupabaseGuard } from '../auth/supabase.guard';
 import { AuthenticatedRequest } from '../auth/authenticated-request.interface';
 import { requireTenantId } from '../common/require-tenant-id';
 import {
+  AssessmentByIdRead,
   AssessmentListRead,
   AssessmentReadRoles,
 } from './assessments-read-route.decorator';
+import { readCaller } from './assessment-teacher-grant-read.helper';
 import type { AssessmentListReadRequest } from './assessments-list-read.guard';
+import { ApiAssessmentListPage } from './assessments-list-docs.decorator';
 import { ApiAssessmentUnavailable } from './assessment-delete-responses.decorator';
 
 @ApiTags('Assessments')
@@ -41,10 +44,7 @@ export class AssessmentsReadController {
   @Get()
   @AssessmentListRead()
   @ApiOperation({ summary: 'List all assessments with optional filters' })
-  @ApiResponse({
-    status: 200,
-    description: 'Assessments returned successfully',
-  })
+  @ApiAssessmentListPage()
   @ApiResponse({
     status: 400,
     description: 'Malformed classId/termId/subjectId UUID, limit or cursor',
@@ -70,7 +70,7 @@ export class AssessmentsReadController {
     // INV-AUTHZ-046: the granted schools ride along ONLY on the grant path, so
     // the label caller's scope is the caller object it always was.
     const caller = {
-      ...this.caller(req),
+      ...readCaller(req),
       grantedSchoolIds: req.assessmentsListGrantSchools,
     };
     return this.assessmentsService.findAll(
@@ -80,7 +80,7 @@ export class AssessmentsReadController {
     );
   }
   @Get(':id')
-  @AssessmentReadRoles()
+  @AssessmentByIdRead()
   @ApiOperation({ summary: 'Get a single assessment by ID' })
   @ApiResponse({ status: 200, description: 'Assessment returned successfully' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
@@ -90,7 +90,7 @@ export class AssessmentsReadController {
     @Req() req: AuthenticatedRequest,
   ) {
     const tenantId = requireTenantId(req.user.tenant_id);
-    return this.assessmentsService.findOne(id, tenantId, this.caller(req));
+    return this.assessmentsService.findOne(id, tenantId, readCaller(req));
   }
 
   @Get(':id/statistics')
@@ -108,11 +108,7 @@ export class AssessmentsReadController {
     @Req() req: AuthenticatedRequest,
   ) {
     const tenantId = requireTenantId(req.user.tenant_id);
-    return this.assessmentsService.getStatistics(
-      id,
-      tenantId,
-      this.caller(req),
-    );
+    return this.assessmentsService.getStatistics(id, tenantId, readCaller(req));
   }
 
   @Get(':id/grades')
@@ -134,16 +130,9 @@ export class AssessmentsReadController {
     return this.assessmentsService.findGrades(
       id,
       tenantId,
-      this.caller(req),
+      readCaller(req),
       limit,
       after,
     );
-  }
-
-  private caller(req: AuthenticatedRequest) {
-    return {
-      userId: req.user.sub,
-      roles: req.authorizedRoles ?? req.userRoles ?? [],
-    };
   }
 }

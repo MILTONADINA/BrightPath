@@ -12,6 +12,7 @@ import { Button } from "@/components/ui/button";
 import LogoutIcon from "@mui/icons-material/Logout";
 import NotificationsIcon from "@mui/icons-material/Notifications";
 import PersonIcon from "@mui/icons-material/Person";
+import SecurityIcon from "@mui/icons-material/Security";
 import SettingsIcon from "@mui/icons-material/Settings";
 import {
   DropdownMenu,
@@ -38,6 +39,7 @@ import { NotificationsPanel } from "@/components/NotificationsPanel";
 import { useQuery } from "@tanstack/react-query";
 import { fetchUnreadCount } from "@/lib/api/notifications";
 import { useState, useEffect } from "react";
+import { portalRouteInBuild } from "@/routes/release-profile-routes";
 import { purgeImpersonationState } from "@/lib/auth/impersonation";
 
 import { toast } from "sonner";
@@ -135,6 +137,7 @@ export function AppHeader() {
           {/* Profile Menu */}
           <DropdownMenu>
             <DropdownMenuTrigger
+              aria-label="Open account menu"
               sx={{ position: 'relative', height: { sm: 40 }, width: { sm: 40 }, borderRadius: '50%', p: 0, border: 'none', touchAction: 'manipulation', bgcolor: 'transparent' }}
             >
               <Avatar sx={{ height: { sm: 40 }, width: { sm: 40 } }}>
@@ -173,6 +176,16 @@ export function AppHeader() {
                 <SettingsIcon sx={{ mr: { sm: 1 }, height: { sm: 16 }, width: { sm: 16 } }} />
                 <Box component="span" sx={{ fontSize: { xs: '1.125rem', sm: '0.875rem' } }}>Settings</Box>
               </DropdownMenuItem>
+              {/* Feature 42 FR-010.a: offered only where the build serves the page. */}
+              {portalRouteInBuild("/security/mfa") && (
+                <DropdownMenuItem
+                  onClick={() => { void navigate("/security/mfa"); }}
+                  sx={{ cursor: 'pointer', py: { sm: 1 }, touchAction: 'manipulation' }}
+                >
+                  <SecurityIcon sx={{ mr: { sm: 1 }, height: { sm: 16 }, width: { sm: 16 } }} />
+                  <Box component="span" sx={{ fontSize: { xs: '1.125rem', sm: '0.875rem' } }}>Security</Box>
+                </DropdownMenuItem>
+              )}
               <DropdownMenuSeparator />
               <DropdownMenuItem
                 onClick={() => { void handleSignOut(); }}

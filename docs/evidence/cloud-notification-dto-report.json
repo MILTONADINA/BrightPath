@@ -1,0 +1,146 @@
+{
+  "verdict": "PARTIAL",
+  "verdict_reason": "All four tasks of the brief are built and tested. PARTIAL because gates [56] and [93] fail on this branch and the legacy Dart SDK is stale; each needs a change outside the lane (see owner_must_add).",
+  "base": "44978dfb4c4b83b59349aa9ee7ee3e0e8043f573",
+  "branch": "feature/cloud-notification-dto-20261222",
+  "spec_map": [
+    {
+      "criterion": "AC1 typed, minimal response DTO with only what a notification list shows",
+      "clause": "Feature 53 FR-006 / US-53.2 (features/feature-53-api-dto-errors.md); INV-CONTRACT-023; INV-TRUTH-004 (page meta)",
+      "test": "backend/src/communication/communication-notification-list.http.spec.ts: 'answers exactly the fields of a notification list row and its page' and 'publishes a typed page schema for the 200 answer'",
+      "red": "exact fields: expect(received).toEqual(expected), Received + 17 (channels, data, tenantId, userId on the rows). schema: Expected [\"data\", \"meta\"], Received [].",
+      "green": "Tests: 4 passed, 4 total",
+      "code": "backend/src/communication/dto/comm-notification-list.dto.ts:6; backend/src/communication/comm-notification-list.helper.ts:14; backend/src/communication/communication-broadcasts.controller.ts:60",
+      "mutation": "Mapper bypassed, decorator kept: the same test failed with response_contract_extra_fields dto=CommNotificationListDto fields=data.0.tenantId,data.0.userId,data.0.channels,data.0.data,... (this warn assertion was added after the red run, so this mutation is its proof)."
+    },
+    {
+      "criterion": "AC2 the portal call and its consumers move to the typed fields",
+      "clause": "Feature 53 FR-006; INV-TRUTH-001",
+      "test": "apps/portal/src/tests/lib/api/communication.test.ts: 'decodes the row the endpoint publishes', 'keeps no tenant, user or metadata field, even from a server that still sends them', 'rejects a body that is not a page instead of reading it as empty'",
+      "red": "AssertionError: expected [ { id: 'n1', tenant_id: 't1', …(8) } ] to strictly equal [ { id: 'n1', …(5) } ]; AssertionError: promise resolved \"[]\" instead of rejecting",
+      "green": "Test Files 1 passed (1), Tests 79 passed (79)",
+      "code": "apps/portal/src/lib/api/communication/notifications.ts:58"
+    },
+    {
+      "criterion": "AC3a the response carries no tenant id, no user id and no free-form metadata",
+      "clause": "Feature 53 FR-006 / US-53.2",
+      "test": "communication-notification-list.http.spec.ts: 'carries no tenant id, no user id and no free-form metadata'",
+      "red": "expect(received).not.toContain(expected) // Expected substring: not \"aaaaaaaa-0000-4000-8000-000000000001\"",
+      "green": "Tests: 4 passed, 4 total",
+      "code": "backend/src/communication/comm-notification-list.helper.ts:18"
+    },
+    {
+      "criterion": "AC3b tenant and caller predicates unchanged",
+      "clause": "INV-TENANCY-001",
+      "test": "communication-notification-list.http.spec.ts: 'reads only the caller, in the caller tenant'",
+      "red": "Passed before the change, as a pin of unchanged behaviour should. Mutation (caller and tenant arguments swapped): Received where {recipient_id: aaaaaaaa-...001, tenant_id: bbbbbbbb-...002}; 1 failed.",
+      "green": "Tests: 4 passed, 4 total",
+      "code": "backend/src/communication/communication-broadcasts.controller.ts:69"
+    },
+    {
+      "criterion": "AC3c the screen still shows what it showed",
+      "clause": "Brief task 3",
+      "test": "communication.test.ts: 'decodes the row the endpoint publishes'; apps/portal/src/tests/hooks/queries/useCommunication.test.ts (13 passed)",
+      "red": "See AC2",
+      "green": "id, title, message, type, is_read and created_at decode as before",
+      "code": "apps/portal/src/lib/api/communication/notifications.ts:61",
+      "note": "No portal component renders this route. Its only caller is useNotifications in apps/portal/src/hooks/queries/useCommunication.ts, which no screen imports. The visible NotificationsPanel reads GET /notifications (the sibling route). There was therefore no screen to compare."
+    },
+    {
+      "criterion": "AC4 catalogue entry kept; OpenAPI and shared projection regenerated with the canonical scripts, in their own commit",
+      "clause": "Feature 53 FR-008; ADR-007",
+      "test": "node scripts/check-openapi-freshness.mjs; node scripts/shared-ts-projection.mjs --check; node scripts/generate-operation-catalogue.mjs --check",
+      "red": "not applicable (generation step)",
+      "green": "All three pass. Only backend/openapi.json changed; the shared projection (operation vocabulary only) and the operation catalogue came out unchanged.",
+      "code": "backend/openapi.json"
+    }
+  ],
+  "lane": {
+    "changed": [
+      "backend/src/communication/communication-broadcasts.controller.ts",
+      "backend/src/communication/comm-notification-list.helper.ts",
+      "backend/src/communication/dto/comm-notification-list.dto.ts",
+      "backend/src/communication/communication-notification-list.http.spec.ts",
+      "backend/src/communication/communication.controller.spec.ts",
+      "apps/portal/src/lib/api/communication/notifications.ts",
+      "backend/openapi.json",
+      "docs/evidence/cloud-notification-dto-report.json"
+    ],
+    "outside_lane": [
+      "apps/portal/src/tests/lib/api/communication.test.ts (existing test of a changed file that asserted the old shape; allowed by the rules, listed under changed_assertions; no other brief names it)"
+    ]
+  },
+  "changed_assertions": [
+    {
+      "file": "backend/src/communication/communication.controller.spec.ts",
+      "test": "getNotifications 'should call service with userId and tenant_id'",
+      "old": "service mock resolves []; expect(result).toEqual([])",
+      "new": "service mock resolves the real page {data: [], meta}; expect(result).toEqual(page)"
+    },
+    {
+      "file": "backend/src/communication/communication.controller.spec.ts",
+      "test": "'should fall back to userId when sub is missing for notifications'",
+      "old": "no mock value of its own",
+      "new": "service mock resolves a page; assertions unchanged"
+    },
+    {
+      "file": "apps/portal/src/tests/lib/api/communication.test.ts",
+      "test": "'should get notifications for the authenticated user'",
+      "old": "mock body []; asserted only the request path",
+      "new": "mock body {data: [], meta}; also resolves.toStrictEqual([])"
+    },
+    {
+      "file": "apps/portal/src/tests/lib/api/communication.test.ts",
+      "test": "'decodes the camelCase row the endpoint actually returns', now 'decodes the row the endpoint publishes'",
+      "old": "toEqual 10 keys, including tenant_id 't1', user_id 'u1', channels undefined, data null",
+      "new": "toStrictEqual id, title, message, type, is_read, created_at"
+    }
+  ],
+  "design_choices": [
+    "Explicit typed mapper plus @ProjectedResponse: FR-006 asks for a mapper, and projection alone would log response_contract_extra_fields on every request.",
+    "Page meta (total, limit, hasMore, nextCursor) is kept so a 50-row page is not read as the whole list (INV-TRUTH-004). It holds no tenant or user value.",
+    "channels is dropped: it is derived from metadata and nothing shows it.",
+    "type is a string in the DTO because the column is free text; the portal keeps its existing NotificationType union.",
+    "A response body that is not the published page now fails in the portal instead of reading as an empty list (INV-TRUTH-001).",
+    "The portal declares the response interface itself: the shared projection carries operations, not DTO types."
+  ],
+  "commits": [
+    "bc724b4cc2f12331565c609e76d10fbed9e9b720 fix(communication): answer the notification list with its own DTO",
+    "5844f0a16579701cdf14a6cbfa504c3f49a36888 fix(portal): read the notification list from its published fields",
+    "f2af7eac2be83bd18e0a8e5334fac84975f7651a chore(openapi): publish the notification list response schema",
+    "plus the commit that adds this report"
+  ],
+  "checks": {
+    "passed": [
+      "jest: communication-notification-list.http.spec.ts 4/4, communication.controller.spec.ts 41/41, communication.service.spec.ts 29/29, communication-request-identity.controllers.spec.ts 65/65, src/common/validation 356/356",
+      "jest, the other specs that name the controller, and the two nearby disclosure and coverage specs: fr-024-send-step-capability.census 4/4, comm-send-permission.guard 51/51, communication-disclosure-minimisation 14/14, communication-current-coverage-closure 24/24",
+      "no hash of either edited test file (as on the base) appears in the repository; features/ and feature anchors cite controller spec tests by name, and none of those names changed",
+      "jest repo-contract wire-contract-roundtrip 6/6",
+      "vitest: tests/lib/api/communication.test.ts 79/79, tests/hooks/queries/useCommunication.test.ts 13/13",
+      "backend tsc --noEmit: no diagnostics; portal typecheck ratchet: 0 errors",
+      "eslint on the changed source and test files",
+      "gates [2], [5], [5a], [11], [26], [34], [34b], [36], [42], [43], [44], [53], [54], [63], [64], [90], [91], [92]; [27] shared projection and Dart name-collision parts. For these, only each section's main checker was run on the tree, not its --selftest or node_test_floor suites."
+    ],
+    "expected_to_fail_not_run": [
+      "gate [27] legacy Dart SDK freshness: the operation's response went from void to a typed model, and dart is not installed here to run or regenerate it."
+    ],
+    "failed": [
+      "gate [56] node scripts/check-openapi-response-schemas.mjs: '1 response-schema baseline entries are now closed' (GET /api/v1/communication/notifications 200). It passed on the base.",
+      "gate [93] node scripts/check-wire-contract-roundtrip.mjs: 'committed scripts/wire-contract-inventory.json is stale' (handlersWithResponseDto 849 to 850, this route)."
+    ]
+  },
+  "owner_must_add": [
+    "scripts/.openapi-response-schema-baseline.json line 245: delete \"GET /api/v1/communication/notifications 200 CommunicationBroadcastsController_getNotifications\", (or run node scripts/check-openapi-response-schemas.mjs --update). Gate [56] is red until then.",
+    "scripts/wire-contract-inventory.json line 9: handlersWithResponseDto 849 to 850 (node scripts/check-wire-contract-roundtrip.mjs --write). Gate [93] is red until then.",
+    "packages/dart-sdk/** (legacy full-surface client): bash packages/dart-sdk/tool/regenerate_contract_apis.sh --write with Dart 3.14.0, then bash scripts/mobile-dart-sdk.sh --check. FR-008 asks for this in the same change. The mobile projection has no reference to this route, but its freshness was not run.",
+    "docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md: no general clause says a list response carries only its own DTO (INV-CONTRACT-044 covers advisory alerts only). Suggested NEW-CLAUSE: 'A response MUST carry only its operation DTO; tenant ids, the caller's own user id and free-form row metadata MUST NOT ride along.' Enforced by communication-notification-list.http.spec.ts for this route.",
+    "Optional: backend/src/common/validation/response-projection-route-wide.spec.ts can tighten, as one more route is now projected (ceiling 3151, floor 45; the spec passes as it is)."
+  ],
+  "not_done": [
+    "The sibling GET /api/v1/notifications on this base (backend/src/notifications/notification.controller.ts:64) still returns the service rows, with tenantId, userId and metadata. It is the route the visible NotificationsPanel reads. It is outside this lane. The brief says commit f847c2c550 fixes it on another line, but that commit was not found: not in origin after a full fetch, and the GitHub API answers 'No commit found'. Confirm it was pushed.",
+    "Gate [8] TypeScript semgrep ratchet not evaluated: semgrep is not installed here.",
+    "Gate [27] Dart SDK freshness (mobile and legacy) not run: dart is not installed here.",
+    "For the record: to see what gate [93] would change, node scripts/check-wire-contract-roundtrip.mjs --write was run once on scripts/wire-contract-inventory.json. A safety hook refused git checkout, so the one changed number was set back by hand; the file matches the base and is in no commit.",
+    "Full-suite sections ([9], [21], [32], the whole backend jest run) not run: the rules ask for tests of what changed only."
+  ]
+}

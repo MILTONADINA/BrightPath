@@ -14,6 +14,7 @@ import {
   intentDigest,
   type RequisitionActor,
 } from './recruitment-requisition-model.helper';
+import { callerCursorArgs } from '../common/keyset-pagination.helper';
 
 const APPEAL_OPERATION = 'appeal.record';
 
@@ -100,7 +101,7 @@ export class RecruitmentAppealsService {
       },
       orderBy: { id: 'asc' },
       take: limit + 1,
-      ...(query.after ? { cursor: { id: query.after }, skip: 1 } : {}),
+      ...callerCursorArgs(query.after),
     });
     const page = rows.slice(0, limit);
     return {

@@ -1,3 +1,4 @@
+import { Prisma } from '@prisma/client';
 import type { PrismaService } from '../../prisma/prisma.service';
 import type { TvetAccommodationRecord } from './tvet-competency-accommodation';
 import type { TvetAssessorContext } from './tvet-competency-assessor';
@@ -52,6 +53,24 @@ export async function loadTvetAttemptOutcomes(
   });
 }
 
+/** FR-023: grants of this school with a withdrawal in force at `at`. */
+async function loadTvetWithdrawnGrants(
+  prisma: PrismaService,
+  school: TvetCompetencySchool,
+  grantIds: string[],
+  at: Date,
+): Promise<Set<string>> {
+  if (!grantIds.length) return new Set();
+  const rows = await prisma.$queryRaw<
+    Array<{ qualification_id: string }>
+  >(Prisma.sql`
+    SELECT qualification_id FROM public.competency_assessor_qualification_withdrawals
+    WHERE tenant_id=${school.tenantId}::uuid AND organization_id=${school.organizationId}::uuid
+      AND qualification_id = ANY(${grantIds}::uuid[])
+      AND effective_from <= ${at}::timestamptz`);
+  return new Set(rows.map((row) => row.qualification_id));
+}
+
 /**
  * Assessor context from data, never role labels: qualification rows of this
  * school and whether the assessor is an assigned trainer for the unit.
@@ -62,6 +81,7 @@ export async function loadTvetAssessorContext(
   school: TvetCompetencySchool,
   staffId: string,
   unitKey: string,
+  at: Date = new Date(),
 ): Promise<TvetAssessorContext> {
   const [qualifications, trainer] = await Promise.all([
     prisma.competency_assessor_qualifications.findMany({
@@ -73,6 +93,7 @@ export async function loadTvetAssessorContext(
       orderBy: { valid_from: 'desc' },
       take: 100,
       select: {
+        id: true,
         rule_version_id: true,
         unit_key: true,
         valid_from: true,
@@ -94,15 +115,23 @@ export async function loadTvetAssessorContext(
       select: { id: true },
     }),
   ]);
+  const withdrawn = await loadTvetWithdrawnGrants(
+    prisma,
+    school,
+    qualifications.map((q) => q.id),
+    at,
+  );
   return {
     staffId,
-    qualifications: qualifications.map((q) => ({
-      ruleVersionId: q.rule_version_id,
-      unitKey: q.unit_key,
-      validFrom: q.valid_from,
-      validUntil: q.valid_until,
-      external: q.external,
-    })),
+    qualifications: qualifications
+      .filter((q) => !withdrawn.has(q.id))
+      .map((q) => ({
+        ruleVersionId: q.rule_version_id,
+        unitKey: q.unit_key,
+        validFrom: q.valid_from,
+        validUntil: q.valid_until,
+        external: q.external,
+      })),
     trainerOfLearnerForUnit: trainer !== null,
     // No conflict-of-interest declaration source exists yet (open question):
     // this is NOT an enforced check until such a record is specified.

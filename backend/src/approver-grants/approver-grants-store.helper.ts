@@ -1,3 +1,4 @@
+import { PENDING_SCHOOL_ADMISSIONS } from '../auth/role-grants/pending-route-admissions';
 import { ConflictException, ForbiddenException, Logger } from '@nestjs/common';
 import type { Prisma } from '@prisma/client';
 import { createPrismaGrantStore } from '../auth/principal-grant.store';
@@ -42,7 +43,7 @@ export async function nominationAuthority(
     tenantId: actor.tenantId,
     organizationId,
     principalId: actor.principalId,
-    roles: ['school_administrator'],
+    roles: [PENDING_SCHOOL_ADMISSIONS.named_approver.role],
     now: at,
   });
   if (
@@ -175,6 +176,7 @@ export async function assertNominee(
   actor: PrincipalActor,
   organizationId: string,
   personId: string,
+  at: Date,
 ) {
   await assertGranteeInTenant(tx, actor.tenantId, personId);
   if (personId === actor.principalId) {
@@ -185,7 +187,8 @@ export async function assertNominee(
     new Logger('ApproverGrants').warn('nomination denied: person unavailable');
     throw new ForbiddenException({ code: 'APPROVER_PERSON_UNAVAILABLE' });
   }
-  if (!(await schoolMember(tx, actor.tenantId, organizationId, personId))) {
+  const { tenantId } = actor;
+  if (!(await schoolMember(tx, tenantId, organizationId, personId, at))) {
     new Logger('ApproverGrants').warn('nomination denied: membership required');
     throw new ForbiddenException({ code: 'APPROVER_PERSON_NOT_IN_SCHOOL' });
   }

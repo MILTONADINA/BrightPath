@@ -1,0 +1,130 @@
+{
+  "verdict": "PARTIAL",
+  "branch": "feature/cloud-wave-n-fix2-20261222",
+  "base": "feature/cloud-wave-n-fix1-20261222 at 9b16a50fdeb226dc942d32e48ef9cb8a84f0630f",
+  "code_head": "ba8435335607311f520ac2babadc76107c3a5cf6",
+  "summary": "F1 (gate [72]) is closed with no baseline or registry entry. F2 (gate [93]) is left: its inventory and baseline are under scripts/, and the F1 repair adds one new unmapped date column to it, so it is no longer only a floor move. Nothing was admitted, enabled or activated; no pull request.",
+  "findings": [
+    {
+      "id": "F1",
+      "verifier_id": "F5",
+      "severity": "medium",
+      "status": "closed",
+      "test": "node scripts/check-domain-persistence-contract.mjs (gate [72]); backend/src/learner-membership/progression-policy-publication.spec.ts \"records school reason/evidence provenance and exact windows atomically for naming, drafting and approval\"",
+      "failing_line": "NEW   FR-008 UNREGISTERED_JSON_EXTENSION progression_policy_intents.result - no versioned extension registration (validator, index plan, migration cases); publication spec: Tests: 1 failed, 21 passed, 22 total",
+      "passing_line": "domain persistence contract: 554 findings (FR-001=21, FR-006=5, FR-008=302, FR-014=226); 554 recorded debt (exit 0); publication spec: Tests: 23 passed, 23 total",
+      "commit": "94f3869d",
+      "why_left": "",
+      "note": "The database column progression_policy_intents.result remains, a nullable jsonb column with no writer, and is absent from the Prisma model. Gate [72] reads only the model, so it does not see that column; dropping it is a join step."
+    },
+    {
+      "id": "F2",
+      "verifier_id": "F6",
+      "severity": "medium",
+      "status": "left",
+      "test": "node scripts/check-wire-contract-roundtrip.mjs (gate [93])",
+      "failing_line": "FAIL: inventoryFloor 484 is below the measured 486; mappedFloor 34 is below the measured 36; new unmapped field not in baseline: progression_policy_intents.answered_effective_to; baseline lists progression_policy_versions.effective_from as unmapped but it is mapped or gone; committed scripts/wire-contract-inventory.json is stale",
+      "passing_line": "",
+      "commit": "",
+      "why_left": "The files are under scripts/. Four of the five lines were there on the base (both floors, effective_from and the stale inventory); only the new-unmapped line is caused by this round's F1 repair, which also moves the measured inventory from 485 to 486. See join_steps and needs_decision."
+    }
+  ],
+  "spec_map": [
+    {
+      "criterion": "F1: no status held in JSON; a replay answers what the first request answered",
+      "clause": "features/feature-22-learner-membership.md FR-012 (e), rewritten before the code; feature-14 FR-008",
+      "test": "progression-policy-publication.spec.ts, provenance case; gate [72]",
+      "red": "Tests: 1 failed, 21 passed, 22 total (stored row held result with status, no version_id)",
+      "green": "Tests: 23 passed, 23 total",
+      "code": "backend/src/learner-membership/progression-policy-effect.helper.ts (policyEffect)"
+    },
+    {
+      "criterion": "F1: replay after a later approval superseded the version",
+      "clause": "FR-012 (e)",
+      "test": "progression-policy-publication.spec.ts \"replays each first answer unchanged after a later approval superseded the version\" and \"replays the interval end as first answered after a supersession shortened it\"; progression-policies.repo-contract.test.ts on PostgreSQL",
+      "red": "behaviour that already held, so by mutation: answering the live row fails each (\"status\": \"superseded\"; \"effective_to\": \"2027-01-01\" instead of \"2028-01-01\")",
+      "green": "Tests: 23 passed, 23 total; repo-contract Tests: 2 passed, 2 total",
+      "code": "backend/src/learner-membership/progression-policy-effect.helper.ts"
+    },
+    {
+      "criterion": "F1: the replay's version read is tenant and school scoped",
+      "clause": "INV-TENANCY-001",
+      "test": "progression-policy-tenancy.spec.ts \"never rebuilds a replayed answer from their version\" (sibling school and other tenant)",
+      "red": "Received promise resolved instead of rejected (2 failed, before the code and again with the predicate removed)",
+      "green": "Tests: 28 passed, 28 total",
+      "code": "backend/src/learner-membership/progression-policy-effect.helper.ts"
+    }
+  ],
+  "design_choices": [
+    "Typed columns, not a registered JSON extension: FR-008.json-boundary.spec.ts pins the registry to tenant_config_versions.value alone, and the brief forbids moving a pin.",
+    "Status is not stored: the operation fixes it (draft answers draft, approve answers approved). The record references come from the replayed request, which must match the stored digest; they stay durably in audit_logs and grant events, no longer on the intent.",
+    "New migration 20261223060701, additive: version_id (NOT NULL, foreign key and index), answered_effective_to, and result made nullable with no writer. It changes no row. version_id has no default, so a database already holding intents refuses it rather than inventing values.",
+    "A replay whose intent names no version of this school throws a plain Error, not an HttpException, so it is not marked as proven to have had no effect."
+  ],
+  "needs_decision": [
+    {
+      "finding": "F2",
+      "question": "How the answered interval end of an approval is kept, given gate [93] counts any date column no response DTO carries under the same name.",
+      "option_A": "Taken. Typed column progression_policy_intents.answered_effective_to and one reviewed entry in scripts/wire-contract-baseline.json. It reaches the wire as effective_to. Safe default: no enabled route writes the table, no money rule, changeable later.",
+      "option_B": "No column: an approval replay reads effective_to from its progression.policy.approved audit row. No new baseline entry, but the replay then depends on a JSON column of a table with a retention purge path."
+    }
+  ],
+  "join_steps": [
+    "Gate [93]: node scripts/check-wire-contract-roundtrip.mjs --write, then in scripts/wire-contract-baseline.json set inventoryFloor 486 and mappedFloor 36, drop progression_policy_versions.effective_from from unmapped and add progression_policy_intents.answered_effective_to (reviewed hand edit: by the code of scripts/shrink-only-ratchet.mjs, --update refuses a new identity; neither was run).",
+    "Gate [17]: node scripts/check-restore-note-dependencies.mjs --write --check. Read-only --check on this head: FAIL: restore-note dependencies - 292 notes, 4 problems. Three were on the base; the fourth is new: 20261110124505_learner_membership_transitions must revert first 20261223060701_progression_policy_intent_typed_answer.",
+    "Later reviewed contraction: drop progression_policy_intents.result.",
+    "Wording only: progression-policies.controller.swagger.ts says a replay \"answers the stored result\". Left so backend/openapi.json stays fresh; change it at the next regeneration."
+  ],
+  "owner_must_add": [
+    "The join_steps above.",
+    "Carried from round 1 and not re-run here (no route or DTO changed): release catalogue entries, the HTTP census pin, packages/** regeneration, an appoint route for a named approver. See docs/evidence/cloud-wave-n-fix1-report.json."
+  ],
+  "changed_assertions": [
+    {
+      "file": "backend/src/learner-membership/progression-policy-publication.spec.ts",
+      "old": "each stored intent has operation, actor_id and result.record with the school references and window",
+      "new": "each stored intent has operation, actor_id, version_id and answered_effective_to, and no result; the audit and replayed-record assertions are unchanged"
+    },
+    {
+      "file": "backend/src/learner-membership/progression-policy-tenancy.spec.ts",
+      "old": "seeded foreign intent holds result: { id: 'theirs' }",
+      "new": "seeded foreign intent holds version_id of a foreign version (fixture only; the assertion is unchanged)"
+    },
+    {
+      "file": "docs/evidence/module-progression-persistence.mjs",
+      "old": "inserts an intent with a JSON result; UPDATE SET result='{}' is refused; asserts snapshot result.record, result.status and result.id",
+      "new": "inserts version_id; UPDATE SET answered_effective_to is refused; asserts the typed intent row (result null) and that the approval audit row holds the record. Outside the lane, its own commit; its PASS line wording changed. docs/evidence/module-progression-J165*.md quote the old run and are left as history."
+    }
+  ],
+  "sweep": [
+    "Gate [72] shows no other NEW or STALE finding, so no sibling Json column of the piece is unregistered debt.",
+    "Both policy operations (draft, approve) go through the one policyEffect path; reads build the same answer shape and store nothing."
+  ],
+  "piece_tests_last_lines": {
+    "jest src/learner-membership (on code_head)": "Test Suites: 65 passed, 65 total; Tests: 445 passed, 445 total",
+    "wave-n.wiring.module.spec.ts + app.module.spec.ts": "Test Suites: 2 passed, 2 total; Tests: 22 passed, 22 total",
+    "jest -c jest.repo-contract.config.js src/wiring/wave-n src/learner-membership/progression-policies": "Test Suites: 3 passed, 3 total; Tests: 10 passed, 10 total (progression-policies rerun after the last test commit: 2 passed)",
+    "docs/evidence/b86-wave-n-persistence.mjs": "PASS J165 row security remains enabled on the policy versions",
+    "docs/evidence/module-progression-persistence.mjs": "PASS J165 direct authenticated policy-intent access refused",
+    "tsc --noEmit (on code_head)": "exit 0"
+  },
+  "checks": {
+    "unbounded-queries": "PASS: 8297 backend files, 1701 findMany calls, zero unbounded",
+    "god-files": "PASS: 8235 source files scanned with four per-tree floors",
+    "generate-operation-catalogue --check": "sha256:64909f60526b84916293be090660286a2540b15d4fd68d63fbf1b90081a38729 count=3330 unclassified=67 check (exit 0)"
+  },
+  "commits": [
+    "4bc3fbeb docs(spec): FR-012 (e) a policy replay is rebuilt from typed facts, never a stored snapshot",
+    "94f3869d fix(progression): stop storing the status-bearing answer snapshot on policy intents (F1, gate 72)",
+    "17f2cf27 test(progression): prove typed policy intents in the module persistence proof",
+    "ba843533 test(progression): hold the replayed interval end against a superseded version row",
+    "then the commit that adds this report"
+  ],
+  "not_done": [
+    "F2.",
+    "Gate sections [36], [43], [44], [60] and the full backend suite: not run (owner order 05:45). No new test file or table was added.",
+    "Two-connection real-database proof of draft, approval and revocation races (Docker).",
+    "The rest of gate [17]: only the restore-note checker ran, so nothing else in [17] has judged migration 20261223060701, including its NOT NULL column with no default.",
+    "Two entries of the round 1 piece list were not rerun: eslint (not required; owner order 05:45 allows no extra scans) and the 60 specs that read openapi.json or operation-catalogue.json (git diff 9b16a50f..HEAD shows neither file changed)."
+  ]
+}

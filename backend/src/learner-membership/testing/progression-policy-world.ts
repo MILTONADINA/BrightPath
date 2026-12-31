@@ -1,0 +1,253 @@
+import { randomUUID } from 'node:crypto';
+import type { CanActivate, ExecutionContext } from '@nestjs/common';
+import { approverOperation } from '../../approver-grants/approver-families';
+import { attachSnapshot } from '../../auth-ceremonies/authorization-snapshot.helper';
+import type { RequestAuthorizationSnapshot } from '../../auth/request-authorization-snapshot.helper';
+import type { AuthenticatedRequest } from '../../auth/authenticated-request.interface';
+import { buildLearnerMembershipWorld } from './learner-membership-world';
+
+/**
+ * J165 (feature-22 FR-012 publication): the feature-22 world plus the facts the
+ * school-named approver check reads (leaf schools, people, memberships and the
+ * database clock). The shared fake is augmented here, not changed.
+ */
+export const NAMED_POLICY_OPERATION = approverOperation('progression.policy');
+
+export interface PolicyPerson {
+  id: string;
+  tenantId: string;
+  /** The server-resolved leaf school of this person's requests. */
+  schoolId: string | null;
+  impersonatedBy?: string;
+}
+
+interface Membership {
+  id: string;
+  tenant_id: string;
+  organization_id: string;
+  user_id: string;
+}
+
+interface MembershipWhere {
+  tenant_id: string;
+  organization_id: string;
+  user_id: string | { in: string[] };
+}
+
+/** `grantOnly`: every person is a school member by a live staff role grant in
+ * access_grants and holds no user_roles row at all (feature-30 FR-072).
+ */
+export function buildProgressionPolicyWorld(
+  options: { grantOnly?: boolean } = {},
+) {
+  const world = buildLearnerMembershipWorld();
+  const { prisma, ids } = world;
+  const otherTenant = randomUUID();
+  const otherTenantSchool = randomUUID();
+  const memberships: Membership[] = [];
+  Object.assign(prisma, {
+    user_roles: {
+      findFirst: ({ where }: { where: MembershipWhere }) =>
+        Promise.resolve(
+          memberships.find(
+            (row) =>
+              row.tenant_id === where.tenant_id &&
+              row.organization_id === where.organization_id &&
+              (typeof where.user_id === 'string'
+                ? row.user_id === where.user_id
+                : where.user_id.in.includes(row.user_id)),
+          ) ?? null,
+        ),
+    },
+    // A tagged template naming access_duty_ is a published duty-rule read:
+    // none is published here.
+    $queryRaw: (query?: unknown) =>
+      Promise.resolve(
+        Array.isArray(query) && query.join('').includes('access_duty_')
+          ? []
+          : [{ epoch_ms: Date.now(), isolation: 'read committed' }],
+      ),
+    // Nest probes every provider for lifecycle hooks; the fake has none.
+    onModuleInit: undefined,
+    onModuleDestroy: undefined,
+    onApplicationBootstrap: undefined,
+    beforeApplicationShutdown: undefined,
+    onApplicationShutdown: undefined,
+  });
+
+  for (const [id, tenantId] of [
+    [ids.school, ids.tenant],
+    [ids.sibling, ids.tenant],
+    [otherTenantSchool, otherTenant],
+  ]) {
+    prisma.seed('organizations', {
+      id,
+      tenant_id: tenantId,
+      type: 'school',
+      is_active: true,
+      archived_at: null,
+      parent_organization_id: null,
+      schools: { tenant_id: tenantId, is_active: true },
+    });
+  }
+
+  const person = (
+    tenantId: string = ids.tenant,
+    schoolId: string = ids.school,
+    id: string = randomUUID(),
+  ): PolicyPerson => {
+    prisma.seed('profiles', {
+      id,
+      tenant_id: tenantId,
+      organization_id: schoolId,
+      status: 'active',
+      archived_at: null,
+    });
+    if (options.grantOnly)
+      grantRow({ id, tenantId, schoolId }, schoolId, { role: 'teacher' });
+    else
+      memberships.push({
+        id: randomUUID(),
+        tenant_id: tenantId,
+        organization_id: schoolId,
+        user_id: id,
+      });
+    return { id, tenantId, schoolId };
+  };
+
+  const grantRow = (
+    who: PolicyPerson,
+    organizationId: string,
+    patch: Record<string, unknown>,
+  ) =>
+    prisma.seed('access_grants', {
+      tenant_id: who.tenantId,
+      organization_id: organizationId,
+      principal_id: who.id,
+      scope_kind: 'SCHOOL',
+      role: null,
+      operations: [],
+      purposes: [],
+      forbidden_purposes: [],
+      delegable: false,
+      mfa_condition: 'NONE',
+      status: 'ACTIVE',
+      version: 1,
+      parent_grant_id: null,
+      granted_by: 'school-namer',
+      effective_from: new Date('2020-01-01'),
+      effective_to: null,
+      intent_id: randomUUID(),
+      ...patch,
+    });
+
+  /** The school names `who` as an approver for progression.policy. */
+  const name = (who: PolicyPerson, organizationId = who.schoolId) => {
+    if (!organizationId) throw new Error('a school is required');
+    return grantRow(who, organizationId, {
+      operations: [NAMED_POLICY_OPERATION],
+    });
+  };
+
+  /** The school-issued progression.policy.approve grant that gates drafting. */
+  const grantDrafting = (who: PolicyPerson) => {
+    if (!who.schoolId) throw new Error('a school is required');
+    const scope = {
+      tenant_id: who.tenantId,
+      organization_id: who.schoolId,
+    };
+    const namer = randomUUID();
+    const parent = grantRow(person(who.tenantId, who.schoolId), who.schoolId, {
+      operations: ['progression.policy.approver.issue'],
+      principal_id: namer,
+    });
+    const intentId = randomUUID();
+    const grant = grantRow(who, who.schoolId, {
+      operations: ['progression.policy.approve'],
+      parent_grant_id: parent.id,
+      granted_by: namer,
+      intent_id: intentId,
+    });
+    prisma.seed('access_grant_events', {
+      ...scope,
+      grant_id: grant.id,
+      actor_id: namer,
+      kind: 'ISSUED',
+      intent_id: intentId,
+    });
+    return grant;
+  };
+
+  return {
+    world,
+    otherTenant,
+    otherTenantSchool,
+    person,
+    name,
+    grantDrafting,
+    grantRow,
+  };
+}
+
+export function policySnapshotFor(
+  who: PolicyPerson,
+): RequestAuthorizationSnapshot {
+  return {
+    kind: 'request',
+    subjectId: who.id,
+    tenantId: who.tenantId,
+    leafSchoolId: who.schoolId,
+    userActive: true,
+    tenantActive: true,
+    subscriptionActive: true,
+    assurance: 'aal1',
+    revoked: false,
+    capabilities: new Set<string>(),
+    takenAt: new Date().toISOString(),
+    sessionId: 'session-1',
+    profile: {
+      found: true,
+      status: 'active',
+      tenantId: who.tenantId,
+      organizationId: who.schoolId,
+      mustChangePassword: false,
+      updatedAtMs: 0,
+    },
+    principalTenantId: who.tenantId,
+    tenantState: {
+      found: true,
+      status: 'active',
+      isActive: true,
+      inactive: false,
+    },
+    roleRows: [],
+    mfa: {
+      requireMfa: false,
+      sessionProven: false,
+      hasVerifiedFactor: false,
+      factor: null,
+    },
+    sessionRevoked: false,
+  };
+}
+
+/** Stands in for SupabaseGuard: the header picks which verified session calls. */
+export function sessionGuard(
+  people: ReadonlyMap<string, PolicyPerson>,
+): CanActivate {
+  return {
+    canActivate(context: ExecutionContext): boolean {
+      const request = context.switchToHttp().getRequest<AuthenticatedRequest>();
+      const header = request.headers?.['x-test-person'];
+      const who = typeof header === 'string' ? people.get(header) : undefined;
+      if (!who) return false;
+      request.user = {
+        sub: who.id,
+        tenant_id: who.tenantId,
+        ...(who.impersonatedBy ? { actorSub: who.impersonatedBy } : {}),
+      };
+      attachSnapshot(request, policySnapshotFor(who));
+      return true;
+    },
+  };
+}

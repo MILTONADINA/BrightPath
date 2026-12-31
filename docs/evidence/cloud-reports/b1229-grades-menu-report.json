@@ -1,0 +1,97 @@
+{
+  "verdict": "PARTIAL",
+  "base": "origin/dev was at 663dc5a435 at the start; it moved to 76dd5762a5 and was merged in (8e1d2b9026). All results below were rerun on the merged head.",
+  "items": [
+    {
+      "id": "J051",
+      "six_points": {
+        "1_routed_screen_test": "holds: FR-021.submitted-grades-way-in.test.tsx",
+        "2_backend_admits_stored_holder": "holds in part: GET review-queue and GET /assessments admit a grant-only holder over the real routes (new route spec, seeded access_grants rows). The screen's GET /academic/assessment-assignments/school, GET /academic/assessments and the decision POST were not exercised over real routes here.",
+        "3_real_capability_ids": "holds: BP-GRADE-APPROVE-001, BP-ASSESSMENT-DEFINE-001 through the emittable() stand-in",
+        "4_written_by_product_chain": "by the role catalogue, not tested here: school_administrator carries both ids; the route spec seeds the grant row",
+        "5_way_in": "holds: sidebar entry 'Grades' to /grades/manager (admitted by BP-GRADE-PUBLISH-001), then the section 'Submitted grades' (BP-GRADE-APPROVE-001; choosing a defined assessment also needs BP-ASSESSMENT-DEFINE-001, so a holder of approve alone cannot list defined assessments). school_administrator carries all three.",
+        "6_record_produced_through_product": "not proven: the submitted version comes from the grade entry screen, which belongs to another builder"
+      }
+    }
+  ],
+  "spec_map": [
+    {
+      "criterion": "FR-021-AC-001",
+      "clause": "features/feature-01-academic-publication.md FR-021",
+      "test": "apps/portal/src/tests/routes/FR-021.submitted-grades-way-in.test.tsx FR-021-AC-001",
+      "red": "AssertionError: expected [ '/academic/assessment-definitions' ] to include '/grades/manager' (first run, before the code; the sign-in and the tab click were later adjusted to the final design)",
+      "green": "Tests  6 passed (6)",
+      "code": "apps/portal/src/hooks/useRoleNavigation/nav-bound-screens.ts:45; apps/portal/src/pages/grades/GradesManager.tsx:61; apps/portal/src/components/grades/lifecycle-review/SubmittedGradesPanel.tsx"
+    },
+    {
+      "criterion": "FR-021-AC-002",
+      "clause": "FR-021",
+      "test": "same file, FR-021-AC-002 (two tests)",
+      "red": "none: negative cases, they passed before the code",
+      "green": "Tests  6 passed (6)",
+      "code": "apps/portal/src/pages/grades/GradesManager.tsx"
+    },
+    {
+      "criterion": "FR-021-AC-003",
+      "clause": "FR-021, INV-TRUTH-001",
+      "test": "same file, FR-021-AC-003 (three reads)",
+      "red": "TestingLibraryElementError: Unable to find role=\"alert\"",
+      "green": "Tests  6 passed (6)",
+      "code": "apps/portal/src/components/grades/lifecycle-review/SubmittedGradesPanel.tsx; submitted-grade-choices.ts"
+    },
+    {
+      "criterion": "FR-021-AC-004",
+      "clause": "FR-021",
+      "test": "backend/src/academic-publication/fr-021.approver-way-in.route.spec.ts",
+      "red": "none: the backend already admits these reads; no backend product code changed",
+      "green": "Tests: 3 passed, 3 total",
+      "code": "unchanged"
+    },
+    {
+      "criterion": "FR-010.a",
+      "clause": "features/feature-41-ux-journeys.md FR-010.a",
+      "test": "FR-010.everyBoundScreenEntry.test.tsx (61 passed), FR-010.boundScreenEntries.test.tsx (15 passed), FR-019.grade-list-route.test.tsx (4 passed); also run: J052-J054 (6 passed), both GradesManager tests (1 and 4 passed), grade-config-round2 (2 passed)",
+      "red": "not applicable",
+      "green": "as listed",
+      "code": "apps/portal/src/hooks/useRoleNavigation/nav-bound-screens.ts:45"
+    }
+  ],
+  "design_choices": [
+    "The section lives on /grades/manager, already in the enabled-screen list; a new route would be absent from a release build and enabled-screens.ts is outside this piece.",
+    "The review opens in place (existing GradeLifecycleReviewPanel) instead of linking to /grades/assessment/:id, because that page's detail read cannot load a defined assessment (see not_done).",
+    "The person chooses an assessment and then sees its versions; no published read lists submitted versions across assessments, and backend/openapi.json was not to be changed.",
+    "ReadFailure and Unanswered are now exported from GradesTable.tsx and reused.",
+    "The entry is gated on the screen's existing BP-GRADE-PUBLISH-001 binding, not admitted a second way: the one role that carries approve also carries publish, so route admission, landing order and the first tab stay as they were."
+  ],
+  "migrations": [],
+  "changed_assertions": [
+    "FR-010.everyBoundScreenEntry.test.tsx: removed '/grades/manager' from NO_ENTRY. Old: no entry required. New: a holder of either admitting id sees and follows the entry; a holder of everything else does not."
+  ],
+  "join_steps": [],
+  "owner_questions": [],
+  "checks": {
+    "portal_typecheck": "portal typecheck: 0 errors (baseline 0, syntax-class 0) / PASS",
+    "backend_tsc": "exit 0",
+    "unbounded_queries": "PASS: 8410 backend files, 1741 findMany calls, zero unbounded",
+    "god_files": "PASS: 8302 source files scanned with four per-tree floors",
+    "gate_36": "PASS: 3408 portal test files, 0 orphans; exit 0",
+    "gate_43": "PASS",
+    "gate_44": "PASS (behavioural proofs and cross-surface source proofs)",
+    "portal_release_calls": "inventory CURRENT (the script reports findings=5124; not compared with the base)",
+    "per_id_traceability": "CHECK OK"
+  },
+  "commits": [
+    "1cb3b682f4f7168645835dc972e0f41e925cafa9",
+    "0e96bc33e35db6b879f70fedb25332b6244f78ca",
+    "88fde6c035a1a1ea1cc0a5e0b5cea02b4e422ea9",
+    "8e1d2b9026840f64043d4600e7310d56145319a9",
+    "ca56dbaab7c5faea0616f624802f165def4bc594",
+    "f44a13c642c3a52376866e85179a003853afe515"
+  ],
+  "owner_must_add": [],
+  "not_done": [
+    "Grade entry (another builder) still asks for a typed assessment id, so point 6 is open.",
+    "Found by reading, not run: backend/src/grades/grades-assessment-detail.service.ts reads only legacy assessments rows, so /grades/assessment/:id cannot show a defined assessment. Not changed.",
+    "The period choices come from the existing assignment read, which takes at most 100 assignments and does not follow has_more."
+  ]
+}

@@ -15,10 +15,8 @@ import { SmsProviderGate } from './sms-provider-decision-gate.helper';
 import { CommunicationProviderAdmissionService } from '../communication-provider-admission.service';
 import { ConsentsModule } from '../../consents/consents.module';
 import { DependentProcessingGate } from '../../privacy-rights/dependent-processing-gate.helper';
-import {
-  COMM_CAPABILITY_GRANTS,
-  DenyAllCommCapabilityGrants,
-} from '../outbox/comm-capability-grants';
+import { COMM_CAPABILITY_GRANTS } from '../outbox/comm-capability-grants';
+import { StoredCommCapabilityGrants } from '../outbox/comm-stored-grants';
 
 @Module({
   // Feature 73 FR-017: provider decisions gate every real SMS dispatch.
@@ -40,9 +38,8 @@ import {
     SmsProviderGate,
     CommunicationProviderAdmissionService,
     DependentProcessingGate,
-    // FR-024 / OWNER-GRANT-001: the guard asks this source; no grant source is
-    // decided, so every guarded send is refused (COMM_CAPABILITY_NOT_GRANTED).
-    { provide: COMM_CAPABILITY_GRANTS, useClass: DenyAllCommCapabilityGrants },
+    // FR-024 / feature 30 FR-073: the stored named school grants.
+    { provide: COMM_CAPABILITY_GRANTS, useClass: StoredCommCapabilityGrants },
   ],
   exports: [SmsService, SmsSenderService],
 })

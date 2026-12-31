@@ -1,0 +1,1299 @@
+{
+  "base": "44978dfb4c4b83b59349aa9ee7ee3e0e8043f573",
+  "items": [
+    {
+      "item": "P1#16/G0.1",
+      "clause": "features/feature-12-department-acceptance.md \"V1 preflight row ledger\" rules 1-3; docs/architecture/PREFLIGHT_CHECKLIST.md:12-16",
+      "criterion": "AC1",
+      "test": {
+        "file": "docs/evidence/cloud-build-p1-16-ledger.test.mjs",
+        "name": "P1#16 ledger G0.1 NOT_PROVEN: one disposition, a resolving gap line and a closer"
+      },
+      "code": "docs/architecture/PREFLIGHT_CHECKLIST.md:295",
+      "disposition": "PENDING",
+      "missing": {
+        "text": "No release candidate is selected, so no candidate input inventory is retained.",
+        "at": "docs/product/owner-decisions/OWNER-ARTIFACT-001.md:7",
+        "contains": "| Status | OPEN",
+        "read_as": "source",
+        "closer": "OWNER"
+      },
+      "existing_titles": {
+        "with_row_label": 0,
+        "with_row_label_and_requirement_id": []
+      }
+    },
+    {
+      "item": "P1#16/G0.2",
+      "clause": "features/feature-12-department-acceptance.md \"V1 preflight row ledger\" rules 1-3; docs/architecture/PREFLIGHT_CHECKLIST.md:12-16",
+      "criterion": "AC1",
+      "test": {
+        "file": "docs/evidence/cloud-build-p1-16-ledger.test.mjs",
+        "name": "P1#16 ledger G0.2 NOT_PROVEN: one disposition, a resolving gap line and a closer"
+      },
+      "code": "docs/architecture/PREFLIGHT_CHECKLIST.md:296",
+      "disposition": "PENDING",
+      "missing": {
+        "text": "First-school topology (LB-04) and the artifact set (OWNER-ARTIFACT-001) are open; ADR-009 hosting is accepted only on conditions.",
+        "at": "docs/product/owner-decisions/LB-04-FIRST-SCHOOL-TOPOLOGY.md:7",
+        "contains": "| Status | OPEN",
+        "read_as": "source",
+        "closer": "OWNER"
+      },
+      "existing_titles": {
+        "with_row_label": 0,
+        "with_row_label_and_requirement_id": []
+      }
+    },
+    {
+      "item": "P1#16/G0.3",
+      "clause": "features/feature-12-department-acceptance.md \"V1 preflight row ledger\" rules 1-3; docs/architecture/PREFLIGHT_CHECKLIST.md:12-16",
+      "criterion": "AC1",
+      "test": {
+        "file": "docs/evidence/cloud-build-p1-16-ledger.test.mjs",
+        "name": "P1#16 ledger G0.3 NOT_PROVEN: one disposition, a resolving gap line and a closer"
+      },
+      "code": "docs/architecture/PREFLIGHT_CHECKLIST.md:297",
+      "disposition": "PENDING",
+      "missing": {
+        "text": "No canonical backend receipt or real-PostgreSQL replay is retained for this commit.",
+        "at": "docs/evidence/b85-backend-suite/README.md:14",
+        "contains": "not a canonical backend receipt",
+        "read_as": "record",
+        "closer": "DOCKER"
+      },
+      "existing_titles": {
+        "with_row_label": 0,
+        "with_row_label_and_requirement_id": []
+      }
+    },
+    {
+      "item": "P1#16/G0.4",
+      "clause": "features/feature-12-department-acceptance.md \"V1 preflight row ledger\" rules 1-3; docs/architecture/PREFLIGHT_CHECKLIST.md:12-16",
+      "criterion": "AC1",
+      "test": {
+        "file": "docs/evidence/cloud-build-p1-16-ledger.test.mjs",
+        "name": "P1#16 ledger G0.4 NOT_PROVEN: one disposition, a resolving gap line and a closer"
+      },
+      "code": "docs/architecture/PREFLIGHT_CHECKLIST.md:298",
+      "disposition": "PENDING",
+      "missing": {
+        "text": "No selected candidate to separate earlier changes from.",
+        "at": "docs/product/owner-decisions/OWNER-ARTIFACT-001.md:7",
+        "contains": "| Status | OPEN",
+        "read_as": "source",
+        "closer": "OWNER"
+      },
+      "existing_titles": {
+        "with_row_label": 0,
+        "with_row_label_and_requirement_id": []
+      }
+    },
+    {
+      "item": "P1#16/G0.5",
+      "clause": "features/feature-12-department-acceptance.md \"V1 preflight row ledger\" rules 1-3; docs/architecture/PREFLIGHT_CHECKLIST.md:12-16",
+      "criterion": "AC1",
+      "test": {
+        "file": "docs/evidence/cloud-build-p1-16-ledger.test.mjs",
+        "name": "P1#16 ledger G0.5 NOT_PROVEN: one disposition, a resolving gap line and a closer"
+      },
+      "code": "docs/architecture/PREFLIGHT_CHECKLIST.md:299",
+      "disposition": "PENDING",
+      "missing": {
+        "text": "PROFILE-R2 is not signed.",
+        "at": "docs/product/receipts/PROFILE-R2-FIRST_SCHOOL_PORTAL_V1.md:3",
+        "contains": "Status: DRAFT",
+        "read_as": "source",
+        "closer": "OWNER"
+      },
+      "existing_titles": {
+        "with_row_label": 0,
+        "with_row_label_and_requirement_id": []
+      }
+    },
+    {
+      "item": "P1#16/G1.1",
+      "clause": "features/feature-12-department-acceptance.md \"V1 preflight row ledger\" rules 1-3; docs/architecture/PREFLIGHT_CHECKLIST.md:12-16",
+      "criterion": "AC1",
+      "test": {
+        "file": "docs/evidence/cloud-build-p1-16-ledger.test.mjs",
+        "name": "P1#16 ledger G1.1 NOT_PROVEN: one disposition, a resolving gap line and a closer"
+      },
+      "code": "docs/architecture/PREFLIGHT_CHECKLIST.md:300",
+      "disposition": "PENDING",
+      "missing": {
+        "text": "No signed outcome and acceptance packet with thresholds.",
+        "at": "docs/product/receipts/PROFILE-R2-FIRST_SCHOOL_PORTAL_V1.md:3",
+        "contains": "Status: DRAFT",
+        "read_as": "source",
+        "closer": "OWNER"
+      },
+      "existing_titles": {
+        "with_row_label": 0,
+        "with_row_label_and_requirement_id": []
+      }
+    },
+    {
+      "item": "P1#16/G1.2",
+      "clause": "features/feature-12-department-acceptance.md \"V1 preflight row ledger\" rules 1-3; docs/architecture/PREFLIGHT_CHECKLIST.md:12-16",
+      "criterion": "AC1",
+      "test": {
+        "file": "docs/evidence/cloud-build-p1-16-ledger.test.mjs",
+        "name": "P1#16 ledger G1.2 NOT_PROVEN: one disposition, a resolving gap line and a closer"
+      },
+      "code": "docs/architecture/PREFLIGHT_CHECKLIST.md:301",
+      "disposition": "PENDING",
+      "missing": {
+        "text": "No per-criterion activation check that rejects a family label used as a release switch.",
+        "at": "docs/evidence/preflight-v1-classification-20261217.md:62",
+        "contains": "No per-AC activation/evidence validator over the register",
+        "read_as": "record",
+        "closer": "ENG"
+      },
+      "existing_titles": {
+        "with_row_label": 0,
+        "with_row_label_and_requirement_id": []
+      }
+    },
+    {
+      "item": "P1#16/G1.3",
+      "clause": "features/feature-12-department-acceptance.md \"V1 preflight row ledger\" rules 1-3; docs/architecture/PREFLIGHT_CHECKLIST.md:12-16",
+      "criterion": "AC1",
+      "test": {
+        "file": "docs/evidence/cloud-build-p1-16-ledger.test.mjs",
+        "name": "P1#16 ledger G1.3 NOT_PROVEN: one disposition, a resolving gap line and a closer"
+      },
+      "code": "docs/architecture/PREFLIGHT_CHECKLIST.md:302",
+      "disposition": "PENDING",
+      "missing": {
+        "text": "126 reconciled PENDING cells, 3 of them settled since by a signed receipt: 123 open.",
+        "at": "docs/product/release-profiles/FIRST_SCHOOL_PORTAL_V1_SUBSET_RECONCILIATION.md:21",
+        "contains": "Reconciled PENDING: 126",
+        "read_as": "source",
+        "closer": "OWNER"
+      },
+      "existing_titles": {
+        "with_row_label": 0,
+        "with_row_label_and_requirement_id": []
+      }
+    },
+    {
+      "item": "P1#16/G1.4",
+      "clause": "features/feature-12-department-acceptance.md \"V1 preflight row ledger\" rules 1-3; docs/architecture/PREFLIGHT_CHECKLIST.md:12-16",
+      "criterion": "AC1",
+      "test": {
+        "file": "docs/evidence/cloud-build-p1-16-ledger.test.mjs",
+        "name": "P1#16 ledger G1.4 NOT_PROVEN: one disposition, a resolving gap line and a closer"
+      },
+      "code": "docs/architecture/PREFLIGHT_CHECKLIST.md:303",
+      "disposition": "PENDING",
+      "missing": {
+        "text": "No independent span-bound review of the Blueprint reconciliation.",
+        "at": "docs/architecture/BLUEPRINT_RECONCILIATION.md:7",
+        "contains": "`independent_review` is null",
+        "read_as": "source",
+        "closer": "REVIEW"
+      },
+      "existing_titles": {
+        "with_row_label": 0,
+        "with_row_label_and_requirement_id": []
+      }
+    },
+    {
+      "item": "P1#16/G1.5",
+      "clause": "features/feature-12-department-acceptance.md \"V1 preflight row ledger\" rules 1-3; docs/architecture/PREFLIGHT_CHECKLIST.md:12-16",
+      "criterion": "AC1",
+      "test": {
+        "file": "docs/evidence/cloud-build-p1-16-ledger.test.mjs",
+        "name": "P1#16 ledger G1.5 NOT_PROVEN: one disposition, a resolving gap line and a closer"
+      },
+      "code": "docs/architecture/PREFLIGHT_CHECKLIST.md:304",
+      "disposition": "PENDING",
+      "missing": {
+        "text": "Stale-example fixtures are not extended, and agent, UX, native and operations examples are not independently reviewed. The unmarked-example checker reports 0 at this commit.",
+        "at": "docs/evidence/preflight-v1-classification-20261217.md:65",
+        "contains": "stale-example fixtures not extended",
+        "read_as": "record",
+        "closer": "ENG"
+      },
+      "existing_titles": {
+        "with_row_label": 1,
+        "with_row_label_and_requirement_id": []
+      }
+    },
+    {
+      "item": "P1#16/G1.6",
+      "clause": "features/feature-12-department-acceptance.md \"V1 preflight row ledger\" rules 1-3; docs/architecture/PREFLIGHT_CHECKLIST.md:12-16",
+      "criterion": "AC1",
+      "test": {
+        "file": "docs/evidence/cloud-build-p1-16-ledger.test.mjs",
+        "name": "P1#16 ledger G1.6 NOT_PROVEN: one disposition, a resolving gap line and a closer"
+      },
+      "code": "docs/architecture/PREFLIGHT_CHECKLIST.md:305",
+      "disposition": "PENDING",
+      "missing": {
+        "text": "The duty census lists 5 open findings that do not prove distinct actors; the vocabulary is unsigned (PROFILE-R2).",
+        "at": "backend/src/common/separation-of-duty.census.spec.ts:177",
+        "contains": "const FINDINGS",
+        "read_as": "source",
+        "closer": "ENG"
+      },
+      "existing_titles": {
+        "with_row_label": 1,
+        "with_row_label_and_requirement_id": []
+      }
+    },
+    {
+      "item": "P1#16/G1.7",
+      "clause": "features/feature-12-department-acceptance.md \"V1 preflight row ledger\" rules 1-3; docs/architecture/PREFLIGHT_CHECKLIST.md:12-16",
+      "criterion": "AC1",
+      "test": {
+        "file": "docs/evidence/cloud-build-p1-16-ledger.test.mjs",
+        "name": "P1#16 ledger G1.7 NOT_PROVEN: one disposition, a resolving gap line and a closer"
+      },
+      "code": "docs/architecture/PREFLIGHT_CHECKLIST.md:306",
+      "disposition": "PENDING",
+      "missing": {
+        "text": "The Blueprint reconciliation data delta is not reviewed.",
+        "at": "docs/product/receipts/profile-r1/ERRATA-2026-11-25.md:18",
+        "contains": "**Not reviewed**",
+        "read_as": "source",
+        "closer": "REVIEW"
+      },
+      "existing_titles": {
+        "with_row_label": 0,
+        "with_row_label_and_requirement_id": []
+      }
+    },
+    {
+      "item": "P1#16/G2.1",
+      "clause": "features/feature-12-department-acceptance.md \"V1 preflight row ledger\" rules 1-3; docs/architecture/PREFLIGHT_CHECKLIST.md:12-16",
+      "criterion": "AC1",
+      "test": {
+        "file": "docs/evidence/cloud-build-p1-16-ledger.test.mjs",
+        "name": "P1#16 ledger G2.1 NOT_PROVEN: one disposition, a resolving gap line and a closer"
+      },
+      "code": "docs/architecture/PREFLIGHT_CHECKLIST.md:307",
+      "disposition": "PENDING",
+      "missing": {
+        "text": "3066 route bindings are unmapped (refused in a release runtime); the mapped graph has no independent review.",
+        "at": "backend/release-catalogue-unmapped.baseline:1",
+        "contains": "DELETE /api/v1/academic/courses/:id",
+        "read_as": "source",
+        "closer": "ENG"
+      },
+      "existing_titles": {
+        "with_row_label": 8,
+        "with_row_label_and_requirement_id": []
+      }
+    },
+    {
+      "item": "P1#16/G2.2",
+      "clause": "features/feature-12-department-acceptance.md \"V1 preflight row ledger\" rules 1-3; docs/architecture/PREFLIGHT_CHECKLIST.md:12-16",
+      "criterion": "AC1",
+      "test": {
+        "file": "docs/evidence/cloud-build-p1-16-ledger.test.mjs",
+        "name": "P1#16 ledger G2.2 NOT_PROVEN: one disposition, a resolving gap line and a closer"
+      },
+      "code": "docs/architecture/PREFLIGHT_CHECKLIST.md:308",
+      "disposition": "PENDING",
+      "missing": {
+        "text": "Gate [6] retains a clean-build receipt, but none is retained here for this commit and no candidate is selected.",
+        "at": "scripts/ci-local-gates.sh:391",
+        "contains": "retain-backend-build-receipt.mjs . --require-clean",
+        "read_as": "check",
+        "closer": "ENG"
+      },
+      "existing_titles": {
+        "with_row_label": 12,
+        "with_row_label_and_requirement_id": []
+      }
+    },
+    {
+      "item": "P1#16/G2.3",
+      "clause": "features/feature-12-department-acceptance.md \"V1 preflight row ledger\" rules 1-3; docs/architecture/PREFLIGHT_CHECKLIST.md:12-16",
+      "criterion": "AC1",
+      "test": {
+        "file": "docs/evidence/cloud-build-p1-16-ledger.test.mjs",
+        "name": "P1#16 ledger G2.3 NOT_PROVEN: one disposition, a resolving gap line and a closer"
+      },
+      "code": "docs/architecture/PREFLIGHT_CHECKLIST.md:309",
+      "disposition": "PENDING",
+      "missing": {
+        "text": "ADR-007 is Proposed; key custody, promotion and revocation ceremonies are not performed.",
+        "at": "docs/architecture/ADR/ADR-007-SIGNED-RELEASE-AUTHORITY.md:3",
+        "contains": "**Status:** Proposed",
+        "read_as": "source",
+        "closer": "OWNER"
+      },
+      "existing_titles": {
+        "with_row_label": 0,
+        "with_row_label_and_requirement_id": []
+      }
+    },
+    {
+      "item": "P1#16/G2.4",
+      "clause": "features/feature-12-department-acceptance.md \"V1 preflight row ledger\" rules 1-3; docs/architecture/PREFLIGHT_CHECKLIST.md:12-16",
+      "criterion": "AC1",
+      "test": {
+        "file": "docs/evidence/cloud-build-p1-16-ledger.test.mjs",
+        "name": "P1#16 ledger G2.4 NOT_PROVEN: one disposition, a resolving gap line and a closer"
+      },
+      "code": "docs/architecture/PREFLIGHT_CHECKLIST.md:310",
+      "disposition": "PENDING",
+      "missing": {
+        "text": "No signed candidate manifest; it needs the PROFILE-R2 signature and owner keys.",
+        "at": "docs/product/receipts/PROFILE-R2-FIRST_SCHOOL_PORTAL_V1.md:3",
+        "contains": "Status: DRAFT",
+        "read_as": "source",
+        "closer": "OWNER"
+      },
+      "existing_titles": {
+        "with_row_label": 0,
+        "with_row_label_and_requirement_id": []
+      }
+    },
+    {
+      "item": "P1#16/G2.5",
+      "clause": "features/feature-12-department-acceptance.md \"V1 preflight row ledger\" rules 1-3; docs/architecture/PREFLIGHT_CHECKLIST.md:12-16",
+      "criterion": "AC1",
+      "test": {
+        "file": "docs/evidence/cloud-build-p1-16-ledger.test.mjs",
+        "name": "P1#16 ledger G2.5 NOT_PROVEN: one disposition, a resolving gap line and a closer"
+      },
+      "code": "docs/architecture/PREFLIGHT_CHECKLIST.md:311",
+      "disposition": "PENDING",
+      "missing": {
+        "text": "No complete no-tenant-effect proof for every public and meta-control route: the cron and release-authority routes carry no proof link.",
+        "at": "docs/evidence/preflight-v1-classification-20261217.md:72",
+        "contains": "meta-control route",
+        "read_as": "record",
+        "closer": "ENG"
+      },
+      "existing_titles": {
+        "with_row_label": 29,
+        "with_row_label_and_requirement_id": [
+          "backend/src/auth/public-surface-guard-paths.G25.spec.ts: G2.5 BP-PAYMENT-SETTLE-001 with no service-role key configured, every service-role machine route refuses every bearer, \"Bearer undefined\" included, before any read or write",
+          "backend/src/auth/public-surface-guard-paths.G25.spec.ts: G2.5 BP-PAYMENT-CALLBACK-001 a correctly signed callback is refused before any read or write when its operation contract is not declared"
+        ]
+      }
+    },
+    {
+      "item": "P1#16/G2.6",
+      "clause": "features/feature-12-department-acceptance.md \"V1 preflight row ledger\" rules 1-3; docs/architecture/PREFLIGHT_CHECKLIST.md:12-16",
+      "criterion": "AC1",
+      "test": {
+        "file": "docs/evidence/cloud-build-p1-16-ledger.test.mjs",
+        "name": "P1#16 ledger G2.6 NOT_PROVEN: one disposition, a resolving gap line and a closer"
+      },
+      "code": "docs/architecture/PREFLIGHT_CHECKLIST.md:312",
+      "disposition": "PENDING",
+      "missing": {
+        "text": "The real-PostgreSQL fence proof exists and gate [17] runs it, but no run at this commit is retained; reconciliation readability is unproven.",
+        "at": "scripts/run-r124-finance-postgres-regression.sh:1096",
+        "contains": "node scripts/run-pg-effect-fences.mjs",
+        "read_as": "check",
+        "closer": "DOCKER"
+      },
+      "existing_titles": {
+        "with_row_label": 5,
+        "with_row_label_and_requirement_id": [
+          "backend/src/tenancy-lifecycle/v1-effect-fence.G2-6.spec.ts: PREFLIGHT G2.6 tenant restriction / suspension (BP-TENANT-RESTRICT-001 FR-023)",
+          "backend/src/tenancy-lifecycle/v1-effect-fence.G2-6.spec.ts: PREFLIGHT G2.6 principal revocation (BP-REVOCATION-001 FR-003)",
+          "backend/src/tenancy-lifecycle/v1-effect-fence.G2-6.spec.ts: PREFLIGHT G2.6 grant revocation (BP-GRANT-REVOKE-001)"
+        ]
+      }
+    },
+    {
+      "item": "P1#16/G3.1",
+      "clause": "features/feature-12-department-acceptance.md \"V1 preflight row ledger\" rules 1-3; docs/architecture/PREFLIGHT_CHECKLIST.md:12-16",
+      "criterion": "AC1",
+      "test": {
+        "file": "docs/evidence/cloud-build-p1-16-ledger.test.mjs",
+        "name": "P1#16 ledger G3.1 NOT_PROVEN: one disposition, a resolving gap line and a closer"
+      },
+      "code": "docs/architecture/PREFLIGHT_CHECKLIST.md:313",
+      "disposition": "PENDING",
+      "missing": {
+        "text": "No production-mode sign-in, refresh, logout and MFA run with cookie, CSRF and mixed-credential negatives against a running artifact is retained.",
+        "at": "docs/evidence/preflight-v1-classification-20261217.md:74",
+        "contains": "cookie/CSRF/mixed-credential negatives against a running artifact",
+        "read_as": "record",
+        "closer": "DOCKER"
+      },
+      "existing_titles": {
+        "with_row_label": 0,
+        "with_row_label_and_requirement_id": []
+      }
+    },
+    {
+      "item": "P1#16/G3.2",
+      "clause": "features/feature-12-department-acceptance.md \"V1 preflight row ledger\" rules 1-3; docs/architecture/PREFLIGHT_CHECKLIST.md:12-16",
+      "criterion": "AC1",
+      "test": {
+        "file": "docs/evidence/cloud-build-p1-16-ledger.test.mjs",
+        "name": "P1#16 ledger G3.2 NOT_PROVEN: one disposition, a resolving gap line and a closer"
+      },
+      "code": "docs/architecture/PREFLIGHT_CHECKLIST.md:314",
+      "disposition": "PENDING",
+      "missing": {
+        "text": "No enrolled-factor rehearsal against the auth provider of the local stack.",
+        "at": "docs/evidence/preflight-v1-classification-20261217.md:75",
+        "contains": "Enrolled-factor rehearsal receipt",
+        "read_as": "record",
+        "closer": "DOCKER"
+      },
+      "existing_titles": {
+        "with_row_label": 1,
+        "with_row_label_and_requirement_id": []
+      }
+    },
+    {
+      "item": "P1#16/G3.3",
+      "clause": "features/feature-12-department-acceptance.md \"V1 preflight row ledger\" rules 1-3; docs/architecture/PREFLIGHT_CHECKLIST.md:12-16",
+      "criterion": "AC1",
+      "test": {
+        "file": "docs/evidence/cloud-build-p1-16-ledger.test.mjs",
+        "name": "P1#16 ledger G3.3 NOT_PROVEN: one disposition, a resolving gap line and a closer"
+      },
+      "code": "docs/architecture/PREFLIGHT_CHECKLIST.md:315",
+      "disposition": "PENDING",
+      "missing": {
+        "text": "Not shown for every enabled operation: some catalogue entries still have no scenario row, and no retained run reads the spec against the whole row.",
+        "at": "backend/src/common/tenancy/G3.3.first-half-operations.spec.ts:441",
+        "contains": "const NOT_PROVEN:",
+        "read_as": "check",
+        "closer": "ENG"
+      },
+      "existing_titles": {
+        "with_row_label": 37,
+        "with_row_label_and_requirement_id": []
+      }
+    },
+    {
+      "item": "P1#16/G3.4",
+      "clause": "features/feature-12-department-acceptance.md \"V1 preflight row ledger\" rules 1-3; docs/architecture/PREFLIGHT_CHECKLIST.md:12-16",
+      "criterion": "AC1",
+      "test": {
+        "file": "docs/evidence/cloud-build-p1-16-ledger.test.mjs",
+        "name": "P1#16 ledger G3.4 NOT_PROVEN: one disposition, a resolving gap line and a closer"
+      },
+      "code": "docs/architecture/PREFLIGHT_CHECKLIST.md:316",
+      "disposition": "PENDING",
+      "missing": {
+        "text": "No complete service-role query-class census or real-PostgreSQL denial run; non-tenant classes are unreviewed.",
+        "at": "docs/evidence/preflight-v1-classification-20261217.md:77",
+        "contains": "Service-role query-class census",
+        "read_as": "record",
+        "closer": "ENG"
+      },
+      "existing_titles": {
+        "with_row_label": 3,
+        "with_row_label_and_requirement_id": []
+      }
+    },
+    {
+      "item": "P1#16/G3.5",
+      "clause": "features/feature-12-department-acceptance.md \"V1 preflight row ledger\" rules 1-3; docs/architecture/PREFLIGHT_CHECKLIST.md:12-16",
+      "criterion": "AC1",
+      "test": {
+        "file": "docs/evidence/cloud-build-p1-16-ledger.test.mjs",
+        "name": "P1#16 ledger G3.5 NOT_PROVEN: one disposition, a resolving gap line and a closer"
+      },
+      "code": "docs/architecture/PREFLIGHT_CHECKLIST.md:317",
+      "disposition": "PENDING",
+      "missing": {
+        "text": "The abuse budget is not approved and the load harness has not run.",
+        "at": "backend/src/common/abuse-budget/abuse-budget.config.ts:50",
+        "contains": "approved: false",
+        "read_as": "source",
+        "closer": "OWNER"
+      },
+      "existing_titles": {
+        "with_row_label": 22,
+        "with_row_label_and_requirement_id": []
+      }
+    },
+    {
+      "item": "P1#16/G3.6",
+      "clause": "features/feature-12-department-acceptance.md \"V1 preflight row ledger\" rules 1-3; docs/architecture/PREFLIGHT_CHECKLIST.md:12-16",
+      "criterion": "AC1",
+      "test": {
+        "file": "docs/evidence/cloud-build-p1-16-ledger.test.mjs",
+        "name": "P1#16 ledger G3.6 NOT_PROVEN: one disposition, a resolving gap line and a closer"
+      },
+      "code": "docs/architecture/PREFLIGHT_CHECKLIST.md:318",
+      "disposition": "PENDING",
+      "missing": {
+        "text": "The two hand-written sanitizers have no independent review or parser-differential test.",
+        "at": "docs/evidence/preflight-v1-classification-20261217.md:79",
+        "contains": "parser-differential tests",
+        "read_as": "record",
+        "closer": "ENG"
+      },
+      "existing_titles": {
+        "with_row_label": 7,
+        "with_row_label_and_requirement_id": []
+      }
+    },
+    {
+      "item": "P1#16/G3.7",
+      "clause": "features/feature-12-department-acceptance.md \"V1 preflight row ledger\" rules 1-3; docs/architecture/PREFLIGHT_CHECKLIST.md:12-16",
+      "criterion": "AC1",
+      "test": {
+        "file": "docs/evidence/cloud-build-p1-16-ledger.test.mjs",
+        "name": "P1#16 ledger G3.7 NOT_PROVEN: one disposition, a resolving gap line and a closer"
+      },
+      "code": "docs/architecture/PREFLIGHT_CHECKLIST.md:319",
+      "disposition": "PENDING",
+      "missing": {
+        "text": "No real-ingress header capture and no owned domain for the HSTS scope.",
+        "at": "docs/product/owner-decisions/LB-28-HOSTING.md:7",
+        "contains": "| Status | OPEN",
+        "read_as": "source",
+        "closer": "HOST"
+      },
+      "existing_titles": {
+        "with_row_label": 0,
+        "with_row_label_and_requirement_id": []
+      }
+    },
+    {
+      "item": "P1#16/G3.8",
+      "clause": "features/feature-12-department-acceptance.md \"V1 preflight row ledger\" rules 1-3; docs/architecture/PREFLIGHT_CHECKLIST.md:12-16",
+      "criterion": "AC1",
+      "test": {
+        "file": "docs/evidence/cloud-build-p1-16-ledger.test.mjs",
+        "name": "P1#16 ledger G3.8 NOT_PROVEN: one disposition, a resolving gap line and a closer"
+      },
+      "code": "docs/architecture/PREFLIGHT_CHECKLIST.md:320",
+      "disposition": "PENDING",
+      "missing": {
+        "text": "No invalid-certificate or hostname rejection run against a selected deployment.",
+        "at": "docs/evidence/preflight-v1-classification-20261217.md:81",
+        "contains": "Invalid-certificate/hostname rejection",
+        "read_as": "record",
+        "closer": "HOST"
+      },
+      "existing_titles": {
+        "with_row_label": 0,
+        "with_row_label_and_requirement_id": []
+      }
+    },
+    {
+      "item": "P1#16/G3.9",
+      "clause": "features/feature-12-department-acceptance.md \"V1 preflight row ledger\" rules 1-3; docs/architecture/PREFLIGHT_CHECKLIST.md:12-16",
+      "criterion": "AC1",
+      "test": {
+        "file": "docs/evidence/cloud-build-p1-16-ledger.test.mjs",
+        "name": "P1#16 ledger G3.9 NOT_PROVEN: one disposition, a resolving gap line and a closer"
+      },
+      "code": "docs/architecture/PREFLIGHT_CHECKLIST.md:321",
+      "disposition": "PENDING",
+      "missing": {
+        "text": "No counsel-approved legal and data-class matrix, notices, retention or agreements.",
+        "at": "docs/ops/LAUNCH_PACKET.md:55",
+        "contains": "**Longest lead time**",
+        "read_as": "record",
+        "closer": "OWNER"
+      },
+      "existing_titles": {
+        "with_row_label": 0,
+        "with_row_label_and_requirement_id": []
+      }
+    },
+    {
+      "item": "P1#16/G4.1",
+      "clause": "features/feature-12-department-acceptance.md \"V1 preflight row ledger\" rules 1-3; docs/architecture/PREFLIGHT_CHECKLIST.md:12-16",
+      "criterion": "AC1",
+      "test": {
+        "file": "docs/evidence/cloud-build-p1-16-ledger.test.mjs",
+        "name": "P1#16 ledger G4.1 NOT_PROVEN: one disposition, a resolving gap line and a closer"
+      },
+      "code": "docs/architecture/PREFLIGHT_CHECKLIST.md:322",
+      "disposition": "PENDING",
+      "missing": {
+        "text": "279 DTO and Swagger DEBT ledger entries are still admitted.",
+        "at": "backend/src/common/controller-dto-swagger-coverage.exceptions.json:4",
+        "contains": "\"DEBT(QUERY_KEYED_NO_PIPE)",
+        "read_as": "source",
+        "closer": "ENG"
+      },
+      "existing_titles": {
+        "with_row_label": 3,
+        "with_row_label_and_requirement_id": []
+      }
+    },
+    {
+      "item": "P1#16/G4.2",
+      "clause": "features/feature-12-department-acceptance.md \"V1 preflight row ledger\" rules 1-3; docs/architecture/PREFLIGHT_CHECKLIST.md:12-16",
+      "criterion": "AC1",
+      "test": {
+        "file": "docs/evidence/cloud-build-p1-16-ledger.test.mjs",
+        "name": "P1#16 ledger G4.2 NOT_PROVEN: one disposition, a resolving gap line and a closer"
+      },
+      "code": "docs/architecture/PREFLIGHT_CHECKLIST.md:323",
+      "disposition": "PENDING",
+      "missing": {
+        "text": "Mode, page bound and offset are now censused (17 of 17 pass); tied, mutable, concurrent and tamper cases are not censused per list.",
+        "at": "backend/src/release-catalogue/release-catalogue-list-paging.census.spec.ts:206",
+        "contains": "every list read states a mode, pages at most 100",
+        "read_as": "check",
+        "closer": "ENG"
+      },
+      "existing_titles": {
+        "with_row_label": 11,
+        "with_row_label_and_requirement_id": [
+          "backend/src/common/bound-list-cursor.helper.spec.ts: G4.2 bound list cursor (API_DESIGN_SPEC \u00a71, API-PAGE-AC-001)",
+          "backend/src/finance-collection/g42-finance-list-semantics.spec.ts: G4.2 V1 finance lists: cursors are bound to endpoint, filter, tenant and school (API_DESIGN_SPEC \u00a71, API-PAGE-AC-001)"
+        ]
+      }
+    },
+    {
+      "item": "P1#16/G4.3",
+      "clause": "features/feature-12-department-acceptance.md \"V1 preflight row ledger\" rules 1-3; docs/architecture/PREFLIGHT_CHECKLIST.md:12-16",
+      "criterion": "AC1",
+      "test": {
+        "file": "docs/evidence/cloud-build-p1-16-ledger.test.mjs",
+        "name": "P1#16 ledger G4.3 NOT_PROVEN: one disposition, a resolving gap line and a closer"
+      },
+      "code": "docs/architecture/PREFLIGHT_CHECKLIST.md:324",
+      "disposition": "PENDING",
+      "missing": {
+        "text": "No multi-session PostgreSQL run of every intent table; rejected outcomes are not replayed verbatim.",
+        "at": "docs/release/G4.3_IDEMPOTENCY_EVIDENCE.md:84",
+        "contains": "Rejected outcomes are not replayed verbatim",
+        "read_as": "record",
+        "closer": "DOCKER"
+      },
+      "existing_titles": {
+        "with_row_label": 4,
+        "with_row_label_and_requirement_id": [
+          "backend/src/identity/identity-invitation-revoke.g43-idempotency.spec.ts: PREFLIGHT G4.3 BP-INVITATION-REVOKE-001 durable revoke intent",
+          "backend/src/identity/identity-invitation-revoke.g43-unique.pglite.repo-contract.test.ts: G4.3 BP-INVITATION-REVOKE-001 revoke intent is unique at the database"
+        ]
+      }
+    },
+    {
+      "item": "P1#16/G4.4",
+      "clause": "features/feature-12-department-acceptance.md \"V1 preflight row ledger\" rules 1-3; docs/architecture/PREFLIGHT_CHECKLIST.md:12-16",
+      "criterion": "AC1",
+      "test": {
+        "file": "docs/evidence/cloud-build-p1-16-ledger.test.mjs",
+        "name": "P1#16 ledger G4.4 NOT_PROVEN: one disposition, a resolving gap line and a closer"
+      },
+      "code": "docs/architecture/PREFLIGHT_CHECKLIST.md:325",
+      "disposition": "PENDING",
+      "missing": {
+        "text": "Reversal-race and cross-currency proofs are written but not run here; ambiguous provider reconciliation is unproven.",
+        "at": "backend/src/finance-collection/ledger/ledger-headroom.postgres.integration.spec.ts:737",
+        "contains": "racing a reversal and an allocation never share headroom",
+        "read_as": "check",
+        "closer": "DOCKER"
+      },
+      "existing_titles": {
+        "with_row_label": 3,
+        "with_row_label_and_requirement_id": [
+          "backend/src/finance-collection/ledger/ledger-exact-money.g44.spec.ts: G4.4 BP-PAYMENT-ALLOCATE-001 exact decimal allocation"
+        ]
+      }
+    },
+    {
+      "item": "P1#16/G4.5",
+      "clause": "features/feature-12-department-acceptance.md \"V1 preflight row ledger\" rules 1-3; docs/architecture/PREFLIGHT_CHECKLIST.md:12-16",
+      "criterion": "AC1",
+      "test": {
+        "file": "docs/evidence/cloud-build-p1-16-ledger.test.mjs",
+        "name": "P1#16 ledger G4.5 NOT_PROVEN: one disposition, a resolving gap line and a closer"
+      },
+      "code": "docs/architecture/PREFLIGHT_CHECKLIST.md:326",
+      "disposition": "PENDING",
+      "missing": {
+        "text": "The file exclusion is not signed.",
+        "at": "docs/product/receipts/PROFILE-EXCLUSIONS-FIRST_SCHOOL_PORTAL_V1-DRAFT.md:3",
+        "contains": "Status: DRAFT",
+        "read_as": "source",
+        "closer": "OWNER"
+      },
+      "existing_titles": {
+        "with_row_label": 5,
+        "with_row_label_and_requirement_id": []
+      }
+    },
+    {
+      "item": "P1#16/G4.6",
+      "clause": "features/feature-12-department-acceptance.md \"V1 preflight row ledger\" rules 1-3; docs/architecture/PREFLIGHT_CHECKLIST.md:12-16",
+      "criterion": "AC1",
+      "test": {
+        "file": "docs/evidence/cloud-build-p1-16-ledger.test.mjs",
+        "name": "P1#16 ledger G4.6 NOT_PROVEN: one disposition, a resolving gap line and a closer"
+      },
+      "code": "docs/architecture/PREFLIGHT_CHECKLIST.md:327",
+      "disposition": "PENDING",
+      "missing": {
+        "text": "The read-path exclusions and any signed-URL exposure acceptance are not signed.",
+        "at": "docs/product/receipts/PROFILE-EXCLUSIONS-FIRST_SCHOOL_PORTAL_V1-DRAFT.md:3",
+        "contains": "Status: DRAFT",
+        "read_as": "source",
+        "closer": "OWNER"
+      },
+      "existing_titles": {
+        "with_row_label": 1,
+        "with_row_label_and_requirement_id": []
+      }
+    },
+    {
+      "item": "P1#16/G4.7",
+      "clause": "features/feature-12-department-acceptance.md \"V1 preflight row ledger\" rules 1-3; docs/architecture/PREFLIGHT_CHECKLIST.md:12-16",
+      "criterion": "AC1",
+      "test": {
+        "file": "docs/evidence/cloud-build-p1-16-ledger.test.mjs",
+        "name": "P1#16 ledger G4.7 NOT_PROVEN: one disposition, a resolving gap line and a closer"
+      },
+      "code": "docs/architecture/PREFLIGHT_CHECKLIST.md:328",
+      "disposition": "PENDING",
+      "missing": {
+        "text": "No real-PostgreSQL replay, compatibility and backfill evidence per migration class. The migration order check passes at this commit.",
+        "at": "docs/evidence/preflight-v1-classification-20261217.md:89",
+        "contains": "replay/compatibility/backfill evidence per migration class",
+        "read_as": "record",
+        "closer": "DOCKER"
+      },
+      "existing_titles": {
+        "with_row_label": 0,
+        "with_row_label_and_requirement_id": []
+      }
+    },
+    {
+      "item": "P1#16/G5.1",
+      "clause": "features/feature-12-department-acceptance.md \"V1 preflight row ledger\" rules 1-3; docs/architecture/PREFLIGHT_CHECKLIST.md:12-16",
+      "criterion": "AC1",
+      "test": {
+        "file": "docs/evidence/cloud-build-p1-16-ledger.test.mjs",
+        "name": "P1#16 ledger G5.1 NOT_PROVEN: one disposition, a resolving gap line and a closer"
+      },
+      "code": "docs/architecture/PREFLIGHT_CHECKLIST.md:329",
+      "disposition": "PENDING",
+      "missing": {
+        "text": "No owner-approved enabled-screen list, so the state matrix has no denominator.",
+        "at": "docs/evidence/preflight-v1-classification-20261217.md:90",
+        "contains": "Derived enabled-screen census",
+        "read_as": "record",
+        "closer": "OWNER"
+      },
+      "existing_titles": {
+        "with_row_label": 0,
+        "with_row_label_and_requirement_id": []
+      }
+    },
+    {
+      "item": "P1#16/G5.2",
+      "clause": "features/feature-12-department-acceptance.md \"V1 preflight row ledger\" rules 1-3; docs/architecture/PREFLIGHT_CHECKLIST.md:12-16",
+      "criterion": "AC1",
+      "test": {
+        "file": "docs/evidence/cloud-build-p1-16-ledger.test.mjs",
+        "name": "P1#16 ledger G5.2 NOT_PROVEN: one disposition, a resolving gap line and a closer"
+      },
+      "code": "docs/architecture/PREFLIGHT_CHECKLIST.md:330",
+      "disposition": "PENDING",
+      "missing": {
+        "text": "167 of 247 portal save units have no receipt suite: 125 are not yet reviewed and 42 were reviewed on 2026-12-18.",
+        "at": "apps/portal/src/tests/receipts/receipt-census.json:16",
+        "contains": "G5.2 residue: not yet reviewed",
+        "read_as": "source",
+        "closer": "ENG"
+      },
+      "existing_titles": {
+        "with_row_label": 46,
+        "with_row_label_and_requirement_id": [
+          "apps/portal/src/tests/components/staff/g52-role-dialog-receipt.test.tsx: G5.2 BP-GRANT-REVOKE-001 manage roles: %s is unconfirmed, never a refusal, and the roles are read again",
+          "apps/portal/src/tests/components/staff/g52-role-dialog-receipt.test.tsx: G5.2 BP-GRANT-ISSUE-001 edit user: %s is unconfirmed, never a refusal, and the dialog stays open"
+        ]
+      }
+    },
+    {
+      "item": "P1#16/G5.3",
+      "clause": "features/feature-12-department-acceptance.md \"V1 preflight row ledger\" rules 1-3; docs/architecture/PREFLIGHT_CHECKLIST.md:12-16",
+      "criterion": "AC1",
+      "test": {
+        "file": "docs/evidence/cloud-build-p1-16-ledger.test.mjs",
+        "name": "P1#16 ledger G5.3 NOT_PROVEN: one disposition, a resolving gap line and a closer"
+      },
+      "code": "docs/architecture/PREFLIGHT_CHECKLIST.md:331",
+      "disposition": "PENDING",
+      "missing": {
+        "text": "No production-build browser purge and no-business-cache run.",
+        "at": "docs/evidence/preflight-v1-classification-20261217.md:92",
+        "contains": "no-business-cache run",
+        "read_as": "record",
+        "closer": "BROWSER"
+      },
+      "existing_titles": {
+        "with_row_label": 0,
+        "with_row_label_and_requirement_id": []
+      }
+    },
+    {
+      "item": "P1#16/G5.4",
+      "clause": "features/feature-12-department-acceptance.md \"V1 preflight row ledger\" rules 1-3; docs/architecture/PREFLIGHT_CHECKLIST.md:12-16",
+      "criterion": "AC1",
+      "test": {
+        "file": "docs/evidence/cloud-build-p1-16-ledger.test.mjs",
+        "name": "P1#16 ledger G5.4 NOT_PROVEN: one disposition, a resolving gap line and a closer"
+      },
+      "code": "docs/architecture/PREFLIGHT_CHECKLIST.md:332",
+      "disposition": "PENDING",
+      "missing": {
+        "text": "No signed attendance and bulk policy and no 50-learner measurement on a device.",
+        "at": "docs/product/owner-decisions/LB-07-SCHOOL-POLICY.md:7",
+        "contains": "| Status | OPEN",
+        "read_as": "source",
+        "closer": "OWNER"
+      },
+      "existing_titles": {
+        "with_row_label": 16,
+        "with_row_label_and_requirement_id": []
+      }
+    },
+    {
+      "item": "P1#16/G5.5",
+      "clause": "features/feature-12-department-acceptance.md \"V1 preflight row ledger\" rules 1-3; docs/architecture/PREFLIGHT_CHECKLIST.md:12-16",
+      "criterion": "AC1",
+      "test": {
+        "file": "docs/evidence/cloud-build-p1-16-ledger.test.mjs",
+        "name": "P1#16 ledger G5.5 NOT_PROVEN: one disposition, a resolving gap line and a closer"
+      },
+      "code": "docs/architecture/PREFLIGHT_CHECKLIST.md:333",
+      "disposition": "PENDING",
+      "missing": {
+        "text": "No runtime revocation run against a built artifact; it waits on a catalogue decision and the boot policy.",
+        "at": "docs/evidence/preflight-v1-classification-20261217.md:94",
+        "contains": "Runtime profile/grant revocation against a built artifact",
+        "read_as": "record",
+        "closer": "OWNER"
+      },
+      "existing_titles": {
+        "with_row_label": 31,
+        "with_row_label_and_requirement_id": []
+      }
+    },
+    {
+      "item": "P1#16/G5.6",
+      "clause": "features/feature-12-department-acceptance.md \"V1 preflight row ledger\" rules 1-3; docs/architecture/PREFLIGHT_CHECKLIST.md:12-16",
+      "criterion": "AC1",
+      "test": {
+        "file": "docs/evidence/cloud-build-p1-16-ledger.test.mjs",
+        "name": "P1#16 ledger G5.6 NOT_PROVEN: one disposition, a resolving gap line and a closer"
+      },
+      "code": "docs/architecture/PREFLIGHT_CHECKLIST.md:334",
+      "disposition": "PENDING",
+      "missing": {
+        "text": "No owner-approved enabled-screen list (G5.1), and so no attended screen-reader, scaling, RTL, reduced-motion or keyboard pass on the enabled screens.",
+        "at": "docs/evidence/preflight-v1-classification-20261217.md:95",
+        "contains": "Attended screen-reader, 200% scaling",
+        "read_as": "record",
+        "closer": "OWNER"
+      },
+      "existing_titles": {
+        "with_row_label": 3,
+        "with_row_label_and_requirement_id": []
+      }
+    },
+    {
+      "item": "P1#16/G5.7",
+      "clause": "features/feature-12-department-acceptance.md \"V1 preflight row ledger\" rules 1-3; docs/architecture/PREFLIGHT_CHECKLIST.md:12-16",
+      "criterion": "AC1",
+      "test": {
+        "file": "docs/evidence/cloud-build-p1-16-ledger.test.mjs",
+        "name": "P1#16 ledger G5.7 NOT_PROVEN: one disposition, a resolving gap line and a closer"
+      },
+      "code": "docs/architecture/PREFLIGHT_CHECKLIST.md:335",
+      "disposition": "PENDING",
+      "missing": {
+        "text": "No owner-approved budgets and no measured run on a low-end Android phone.",
+        "at": "docs/evidence/preflight-v1-classification-20261217.md:96",
+        "contains": "Owner-approved budgets",
+        "read_as": "record",
+        "closer": "OWNER"
+      },
+      "existing_titles": {
+        "with_row_label": 0,
+        "with_row_label_and_requirement_id": []
+      }
+    },
+    {
+      "item": "P1#16/G5.8",
+      "clause": "features/feature-12-department-acceptance.md \"V1 preflight row ledger\" rules 1-3; docs/architecture/PREFLIGHT_CHECKLIST.md:12-16",
+      "criterion": "AC1",
+      "test": {
+        "file": "docs/evidence/cloud-build-p1-16-ledger.test.mjs",
+        "name": "P1#16 ledger G5.8 NOT_PROVEN: one disposition, a resolving gap line and a closer"
+      },
+      "code": "docs/architecture/PREFLIGHT_CHECKLIST.md:336",
+      "disposition": "PENDING",
+      "missing": {
+        "text": "No approved custody policy; no real-browser loss-disclosure run.",
+        "at": "apps/portal/src/lib/web-session/custody-quarantine.ts:48",
+        "contains": "APPROVED_CUSTODY_POLICY: null = null",
+        "read_as": "source",
+        "closer": "OWNER"
+      },
+      "existing_titles": {
+        "with_row_label": 18,
+        "with_row_label_and_requirement_id": []
+      }
+    },
+    {
+      "item": "P1#16/G6.1",
+      "clause": "features/feature-12-department-acceptance.md \"V1 preflight row ledger\" rules 1-3; docs/architecture/PREFLIGHT_CHECKLIST.md:12-16",
+      "criterion": "AC1",
+      "test": {
+        "file": "docs/evidence/cloud-build-p1-16-ledger.test.mjs",
+        "name": "P1#16 ledger G6.1 NOT_PROVEN: one disposition, a resolving gap line and a closer"
+      },
+      "code": "docs/architecture/PREFLIGHT_CHECKLIST.md:337",
+      "disposition": "PENDING",
+      "missing": {
+        "text": "No canonical exact-tree battery receipt.",
+        "at": "docs/evidence/b85-backend-suite/README.md:14",
+        "contains": "not a canonical backend receipt",
+        "read_as": "record",
+        "closer": "DOCKER"
+      },
+      "existing_titles": {
+        "with_row_label": 0,
+        "with_row_label_and_requirement_id": []
+      }
+    },
+    {
+      "item": "P1#16/G6.2",
+      "clause": "features/feature-12-department-acceptance.md \"V1 preflight row ledger\" rules 1-3; docs/architecture/PREFLIGHT_CHECKLIST.md:12-16",
+      "criterion": "AC1",
+      "test": {
+        "file": "docs/evidence/cloud-build-p1-16-ledger.test.mjs",
+        "name": "P1#16 ledger G6.2 NOT_PROVEN: one disposition, a resolving gap line and a closer"
+      },
+      "code": "docs/architecture/PREFLIGHT_CHECKLIST.md:338",
+      "disposition": "PENDING",
+      "missing": {
+        "text": "7 of 191 checker invocations have no in-gate mutation proof.",
+        "at": "scripts/check-gate-mutation-proofs.mjs:32",
+        "contains": "node scripts/check-gate-mutation-proofs.mjs --list-unproven",
+        "read_as": "check",
+        "closer": "ENG"
+      },
+      "existing_titles": {
+        "with_row_label": 20,
+        "with_row_label_and_requirement_id": []
+      }
+    },
+    {
+      "item": "P1#16/G6.3",
+      "clause": "features/feature-12-department-acceptance.md \"V1 preflight row ledger\" rules 1-3; docs/architecture/PREFLIGHT_CHECKLIST.md:12-16",
+      "criterion": "AC1",
+      "test": {
+        "file": "docs/evidence/cloud-build-p1-16-ledger.test.mjs",
+        "name": "P1#16 ledger G6.3 NOT_PROVEN: one disposition, a resolving gap line and a closer"
+      },
+      "code": "docs/architecture/PREFLIGHT_CHECKLIST.md:339",
+      "disposition": "PENDING",
+      "missing": {
+        "text": "Concurrency, migration and recovery cases are still not proven on real PostgreSQL.",
+        "at": "docs/evidence/preflight-v1-classification-20261217.md:100",
+        "contains": "concurrency, migration and recovery axes need real PostgreSQL",
+        "read_as": "record",
+        "closer": "DOCKER"
+      },
+      "existing_titles": {
+        "with_row_label": 64,
+        "with_row_label_and_requirement_id": []
+      }
+    },
+    {
+      "item": "P1#16/G6.4",
+      "clause": "features/feature-12-department-acceptance.md \"V1 preflight row ledger\" rules 1-3; docs/architecture/PREFLIGHT_CHECKLIST.md:12-16",
+      "criterion": "AC1",
+      "test": {
+        "file": "docs/evidence/cloud-build-p1-16-ledger.test.mjs",
+        "name": "P1#16 ledger G6.4 NOT_PROVEN: one disposition, a resolving gap line and a closer"
+      },
+      "code": "docs/architecture/PREFLIGHT_CHECKLIST.md:340",
+      "disposition": "PENDING",
+      "missing": {
+        "text": "175 assertion-free spec blocks and admitted vacuous tests remain; skip controls are not independently checked.",
+        "at": "backend/.assertion-free-spec-baseline:1",
+        "contains": "175",
+        "read_as": "source",
+        "closer": "ENG"
+      },
+      "existing_titles": {
+        "with_row_label": 0,
+        "with_row_label_and_requirement_id": []
+      }
+    },
+    {
+      "item": "P1#16/G6.5",
+      "clause": "features/feature-12-department-acceptance.md \"V1 preflight row ledger\" rules 1-3; docs/architecture/PREFLIGHT_CHECKLIST.md:12-16",
+      "criterion": "AC1",
+      "test": {
+        "file": "docs/evidence/cloud-build-p1-16-ledger.test.mjs",
+        "name": "P1#16 ledger G6.5 NOT_PROVEN: one disposition, a resolving gap line and a closer"
+      },
+      "code": "docs/architecture/PREFLIGHT_CHECKLIST.md:341",
+      "disposition": "PENDING",
+      "missing": {
+        "text": "No pnpm-aware pinned SBOM generator decision and no selected candidate.",
+        "at": "docs/evidence/preflight-v1-classification-20261217.md:102",
+        "contains": "pnpm-aware pinned SBOM generator",
+        "read_as": "record",
+        "closer": "OWNER"
+      },
+      "existing_titles": {
+        "with_row_label": 0,
+        "with_row_label_and_requirement_id": []
+      }
+    },
+    {
+      "item": "P1#16/G6.6",
+      "clause": "features/feature-12-department-acceptance.md \"V1 preflight row ledger\" rules 1-3; docs/architecture/PREFLIGHT_CHECKLIST.md:12-16",
+      "criterion": "AC1",
+      "test": {
+        "file": "docs/evidence/cloud-build-p1-16-ledger.test.mjs",
+        "name": "P1#16 ledger G6.6 NOT_PROVEN: one disposition, a resolving gap line and a closer"
+      },
+      "code": "docs/architecture/PREFLIGHT_CHECKLIST.md:342",
+      "disposition": "PENDING",
+      "missing": {
+        "text": "No candidate is selected (OWNER-ARTIFACT-001), so no independent review of the complete diff.",
+        "at": "docs/evidence/preflight-v1-classification-20261217.md:103",
+        "contains": "Needs a selected candidate",
+        "read_as": "record",
+        "closer": "OWNER"
+      },
+      "existing_titles": {
+        "with_row_label": 0,
+        "with_row_label_and_requirement_id": []
+      }
+    },
+    {
+      "item": "P1#16/G7.1",
+      "clause": "features/feature-12-department-acceptance.md \"V1 preflight row ledger\" rules 1-3; docs/architecture/PREFLIGHT_CHECKLIST.md:12-16",
+      "criterion": "AC1",
+      "test": {
+        "file": "docs/evidence/cloud-build-p1-16-ledger.test.mjs",
+        "name": "P1#16 ledger G7.1 NOT_PROVEN: one disposition, a resolving gap line and a closer"
+      },
+      "code": "docs/architecture/PREFLIGHT_CHECKLIST.md:343",
+      "disposition": "PENDING",
+      "missing": {
+        "text": "Host limits and disposable-instance behaviour cannot be verified without a provisioned host.",
+        "at": "docs/product/owner-decisions/LB-28-HOSTING.md:7",
+        "contains": "| Status | OPEN",
+        "read_as": "source",
+        "closer": "HOST"
+      },
+      "existing_titles": {
+        "with_row_label": 0,
+        "with_row_label_and_requirement_id": []
+      }
+    },
+    {
+      "item": "P1#16/G7.2",
+      "clause": "features/feature-12-department-acceptance.md \"V1 preflight row ledger\" rules 1-3; docs/architecture/PREFLIGHT_CHECKLIST.md:12-16",
+      "criterion": "AC1",
+      "test": {
+        "file": "docs/evidence/cloud-build-p1-16-ledger.test.mjs",
+        "name": "P1#16 ledger G7.2 NOT_PROVEN: one disposition, a resolving gap line and a closer"
+      },
+      "code": "docs/architecture/PREFLIGHT_CHECKLIST.md:344",
+      "disposition": "PENDING",
+      "missing": {
+        "text": "Exact artifact identities are not selected.",
+        "at": "docs/product/owner-decisions/OWNER-ARTIFACT-001.md:7",
+        "contains": "| Status | OPEN",
+        "read_as": "source",
+        "closer": "OWNER"
+      },
+      "existing_titles": {
+        "with_row_label": 0,
+        "with_row_label_and_requirement_id": []
+      }
+    },
+    {
+      "item": "P1#16/G7.3",
+      "clause": "features/feature-12-department-acceptance.md \"V1 preflight row ledger\" rules 1-3; docs/architecture/PREFLIGHT_CHECKLIST.md:12-16",
+      "criterion": "AC1",
+      "test": {
+        "file": "docs/evidence/cloud-build-p1-16-ledger.test.mjs",
+        "name": "P1#16 ledger G7.3 NOT_PROVEN: one disposition, a resolving gap line and a closer"
+      },
+      "code": "docs/architecture/PREFLIGHT_CHECKLIST.md:345",
+      "disposition": "PENDING",
+      "missing": {
+        "text": "Only a local synthetic backup and restore receipt exists.",
+        "at": "docs/ops/recovery-rehearsals/2026-11-28-local-synthetic-backup-restore.json:17",
+        "contains": "\"realArtifact\": false",
+        "read_as": "source",
+        "closer": "DOCKER"
+      },
+      "existing_titles": {
+        "with_row_label": 0,
+        "with_row_label_and_requirement_id": []
+      }
+    },
+    {
+      "item": "P1#16/G7.4",
+      "clause": "features/feature-12-department-acceptance.md \"V1 preflight row ledger\" rules 1-3; docs/architecture/PREFLIGHT_CHECKLIST.md:12-16",
+      "criterion": "AC1",
+      "test": {
+        "file": "docs/evidence/cloud-build-p1-16-ledger.test.mjs",
+        "name": "P1#16 ledger G7.4 NOT_PROVEN: one disposition, a resolving gap line and a closer"
+      },
+      "code": "docs/architecture/PREFLIGHT_CHECKLIST.md:346",
+      "disposition": "PENDING",
+      "missing": {
+        "text": "No approved SLO, RTO, RPO, on-call owners or telemetry.",
+        "at": "docs/product/owner-decisions/OWNER-OPS-001.md:7",
+        "contains": "| Status | OPEN",
+        "read_as": "source",
+        "closer": "OWNER"
+      },
+      "existing_titles": {
+        "with_row_label": 0,
+        "with_row_label_and_requirement_id": []
+      }
+    },
+    {
+      "item": "P1#16/G7.5",
+      "clause": "features/feature-12-department-acceptance.md \"V1 preflight row ledger\" rules 1-3; docs/architecture/PREFLIGHT_CHECKLIST.md:12-16",
+      "criterion": "AC1",
+      "test": {
+        "file": "docs/evidence/cloud-build-p1-16-ledger.test.mjs",
+        "name": "P1#16 ledger G7.5 NOT_PROVEN: one disposition, a resolving gap line and a closer"
+      },
+      "code": "docs/architecture/PREFLIGHT_CHECKLIST.md:347",
+      "disposition": "PENDING",
+      "missing": {
+        "text": "No canary plan and no promoted deployment to observe.",
+        "at": "docs/product/owner-decisions/OWNER-OPS-001.md:7",
+        "contains": "| Status | OPEN",
+        "read_as": "source",
+        "closer": "HOST"
+      },
+      "existing_titles": {
+        "with_row_label": 0,
+        "with_row_label_and_requirement_id": []
+      }
+    },
+    {
+      "item": "P1#16/G7.6",
+      "clause": "features/feature-12-department-acceptance.md \"V1 preflight row ledger\" rules 1-3; docs/architecture/PREFLIGHT_CHECKLIST.md:12-16",
+      "criterion": "AC1",
+      "test": {
+        "file": "docs/evidence/cloud-build-p1-16-ledger.test.mjs",
+        "name": "P1#16 ledger G7.6 NOT_PROVEN: one disposition, a resolving gap line and a closer"
+      },
+      "code": "docs/architecture/PREFLIGHT_CHECKLIST.md:348",
+      "disposition": "PENDING",
+      "missing": {
+        "text": "The completion record above says NOT APPLICABLE and leaves the reopen question open. Signed Amendment A2 supersedes the line that N/A rests on and no owner has ruled on it again, so this ledger holds the row PENDING until the owner rules.",
+        "at": "docs/architecture/ADR/ADR-012-AMENDMENT-A2-V1-NATIVE-AT-LAUNCH.md:10",
+        "contains": "This supersedes the first-release timing",
+        "read_as": "source",
+        "closer": "OWNER"
+      },
+      "existing_titles": {
+        "with_row_label": 0,
+        "with_row_label_and_requirement_id": []
+      }
+    },
+    {
+      "item": "P1#16/G7.7",
+      "clause": "features/feature-12-department-acceptance.md \"V1 preflight row ledger\" rules 1-3; docs/architecture/PREFLIGHT_CHECKLIST.md:12-16",
+      "criterion": "AC1",
+      "test": {
+        "file": "docs/evidence/cloud-build-p1-16-ledger.test.mjs",
+        "name": "P1#16 ledger G7.7 NOT_PROVEN: one disposition, a resolving gap line and a closer"
+      },
+      "code": "docs/architecture/PREFLIGHT_CHECKLIST.md:349",
+      "disposition": "PENDING",
+      "missing": {
+        "text": "No promoted deployment or live receipt; 2 known-open items remain.",
+        "at": "scripts/masterpiece/state.json:1192",
+        "contains": "\"known_open\": [",
+        "read_as": "source",
+        "closer": "HOST"
+      },
+      "existing_titles": {
+        "with_row_label": 0,
+        "with_row_label_and_requirement_id": []
+      }
+    },
+    {
+      "item": "P1#16/G8.1",
+      "clause": "features/feature-12-department-acceptance.md \"V1 preflight row ledger\" rules 1-3; docs/architecture/PREFLIGHT_CHECKLIST.md:12-16",
+      "criterion": "AC1",
+      "test": {
+        "file": "docs/evidence/cloud-build-p1-16-ledger.test.mjs",
+        "name": "P1#16 ledger G8.1 NOT_PROVEN: one disposition, a resolving gap line and a closer"
+      },
+      "code": "docs/architecture/PREFLIGHT_CHECKLIST.md:350",
+      "disposition": "PENDING",
+      "missing": {
+        "text": "The loop ledger still holds 10 BINDING and 11 HYPOTHESIS entries.",
+        "at": "scripts/masterpiece/state.json:6432",
+        "contains": "\"status\": \"BINDING\"",
+        "read_as": "source",
+        "closer": "ENG"
+      },
+      "existing_titles": {
+        "with_row_label": 0,
+        "with_row_label_and_requirement_id": []
+      }
+    },
+    {
+      "item": "P1#16/G8.2",
+      "clause": "features/feature-12-department-acceptance.md \"V1 preflight row ledger\" rules 1-3; docs/architecture/PREFLIGHT_CHECKLIST.md:12-16",
+      "criterion": "AC1",
+      "test": {
+        "file": "docs/evidence/cloud-build-p1-16-ledger.test.mjs",
+        "name": "P1#16 ledger G8.2 NOT_PROVEN: one disposition, a resolving gap line and a closer"
+      },
+      "code": "docs/architecture/PREFLIGHT_CHECKLIST.md:351",
+      "disposition": "PENDING",
+      "missing": {
+        "text": "No Tier A or CODE-CONVERGED receipt bound to a commit.",
+        "at": "docs/evidence/preflight-v1-classification-20261217.md:112",
+        "contains": "Fresh Tier A / CODE-CONVERGED receipt",
+        "read_as": "record",
+        "closer": "DOCKER"
+      },
+      "existing_titles": {
+        "with_row_label": 0,
+        "with_row_label_and_requirement_id": []
+      }
+    },
+    {
+      "item": "P1#16/G8.3",
+      "clause": "features/feature-12-department-acceptance.md \"V1 preflight row ledger\" rules 1-3; docs/architecture/PREFLIGHT_CHECKLIST.md:12-16",
+      "criterion": "AC1",
+      "test": {
+        "file": "docs/evidence/cloud-build-p1-16-ledger.test.mjs",
+        "name": "P1#16 ledger G8.3 NOT_PROVEN: one disposition, a resolving gap line and a closer"
+      },
+      "code": "docs/architecture/PREFLIGHT_CHECKLIST.md:352",
+      "disposition": "PENDING",
+      "missing": {
+        "text": "Invalidation is proven on fixtures only; an earliest-phase restart needs a selected candidate.",
+        "at": "docs/evidence/preflight-v1-classification-20261217.md:113",
+        "contains": "earliest-phase restart",
+        "read_as": "record",
+        "closer": "OWNER"
+      },
+      "existing_titles": {
+        "with_row_label": 0,
+        "with_row_label_and_requirement_id": []
+      }
+    }
+  ]
+}

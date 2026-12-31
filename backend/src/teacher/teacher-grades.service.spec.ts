@@ -1,3 +1,4 @@
+import { staffedAt } from './teaching-assignee.spec-helper';
 import { ForbiddenException, NotFoundException } from '@nestjs/common';
 import { TeacherGradesService } from './teacher-grades.service';
 import { AuditService } from '../audit/audit.service';
@@ -35,73 +36,94 @@ describe('TeacherGradesService.saveGrades — max_marks guard (R4-23)', () => {
   };
 
   function makeService(txImpl?: jest.Mock) {
-    const prisma = {
-      assessments: { findFirst: jest.fn().mockResolvedValue(assessment) },
-      classes: {
-        findFirst: jest
-          .fn()
-          .mockResolvedValue({ id: 'cls1', organization_id: 'school-a' }),
-      },
-      class_sections: {
-        // assessment.class_section_id is the parent classes.id (`cls1`), so
-        // the section lookup must miss and the parent-class lookup must win.
-        findFirst: jest.fn().mockResolvedValue(null),
-      },
-      user_roles: {
-        findMany: jest.fn().mockResolvedValue([
-          { role: 'teacher', organization_id: 'school-a' },
-          { role: 'admin', organization_id: 'school-a' },
-        ]),
-      },
-      grades: {
-        upsert: jest.fn(),
-        findFirst: jest.fn().mockResolvedValue(null),
-      },
-      // R16-01 FK guard: saveGrades asserts every student is in-tenant first.
-      // Default: all owned (echo the requested ids back).
-      students: {
-        findMany: jest.fn().mockImplementation(({ where }: any) => {
-          const ids = where.id?.in ?? [];
-          return Promise.resolve(ids.map((id: string) => ({ id })));
-        }),
-      },
-      // Authz resolves the caller's taught section under the assessment's class.
-      // Default: caller is assigned → resolves to sec1.
-      class_subjects: {
-        findFirst: jest.fn().mockResolvedValue({ class_section_id: 'sec1' }),
-        findMany: jest.fn().mockResolvedValue([
-          {
-            class_section_id: 'sec1',
-            subject_id: 'subj1',
-            class_sections: { id: 'sec1', class_id: 'cls1' },
-            subjects: { id: 'subj1' },
-          },
-        ]),
-      },
-      staff: { findFirst: jest.fn().mockResolvedValue(null) },
-      timetable_entries: { findMany: jest.fn().mockResolvedValue([]) },
-      tenants: { findUnique: jest.fn().mockResolvedValue({ timezone: 'UTC' }) },
-      // Section resolution: every requested student is enrolled in sec1 by default.
-      student_enrollments: {
-        findMany: jest.fn().mockImplementation(({ where }: any) => {
-          const ids = where.student_id?.in ?? [];
-          return Promise.resolve(
-            ids.map((id: string) => ({
-              student_id: id,
+    const prisma = staffedAt(
+      {
+        assessments: { findFirst: jest.fn().mockResolvedValue(assessment) },
+        classes: {
+          findFirst: jest
+            .fn()
+            .mockResolvedValue({ id: 'cls1', organization_id: 'school-a' }),
+        },
+        class_sections: {
+          // assessment.class_section_id is the parent classes.id (`cls1`), so
+          // the section lookup must miss and the parent-class lookup must win.
+          // A real section id answers with its class's school (BM-079).
+          findFirst: jest
+            .fn()
+            .mockImplementation(({ where }: any) =>
+              Promise.resolve(
+                where?.id && where.id !== 'cls1'
+                  ? { classes: { organization_id: 'school-a' }, programs: null }
+                  : null,
+              ),
+            ),
+        },
+        user_roles: {
+          findMany: jest.fn().mockResolvedValue([
+            { role: 'teacher', organization_id: 'school-a' },
+            { role: 'admin', organization_id: 'school-a' },
+          ]),
+        },
+        grades: {
+          upsert: jest.fn(),
+          findFirst: jest.fn().mockResolvedValue(null),
+        },
+        // R16-01 FK guard: saveGrades asserts every student is in-tenant first.
+        // Default: all owned (echo the requested ids back).
+        students: {
+          findMany: jest.fn().mockImplementation(({ where }: any) => {
+            const ids = where.id?.in ?? [];
+            return Promise.resolve(ids.map((id: string) => ({ id })));
+          }),
+        },
+        // Authz resolves the caller's taught section under the assessment's class.
+        // Default: caller is assigned → resolves to sec1.
+        class_subjects: {
+          findFirst: jest.fn().mockResolvedValue({ class_section_id: 'sec1' }),
+          findMany: jest.fn().mockResolvedValue([
+            {
               class_section_id: 'sec1',
-              term_id: 'term1',
-              class_sections: { class_id: 'cls1' },
-            })),
-          );
-        }),
+              subject_id: 'subj1',
+              class_sections: {
+                id: 'sec1',
+                class_id: 'cls1',
+                classes: { organization_id: 'school-a' },
+              },
+              subjects: { id: 'subj1' },
+            },
+          ]),
+        },
+        staff: { findFirst: jest.fn().mockResolvedValue(null) },
+        timetable_entries: { findMany: jest.fn().mockResolvedValue([]) },
+        tenants: {
+          findUnique: jest.fn().mockResolvedValue({ timezone: 'UTC' }),
+        },
+        // Section resolution: every requested student is enrolled in sec1 by default.
+        student_enrollments: {
+          findMany: jest.fn().mockImplementation(({ where }: any) => {
+            const ids = where.student_id?.in ?? [];
+            return Promise.resolve(
+              ids.map((id: string) => ({
+                student_id: id,
+                class_section_id: 'sec1',
+                term_id: 'term1',
+                class_sections: {
+                  class_id: 'cls1',
+                  classes: { organization_id: 'school-a' },
+                },
+              })),
+            );
+          }),
+        },
+        $queryRaw: jest.fn().mockImplementation(liveAssessmentLock),
+        $transaction:
+          txImpl ??
+          jest.fn(async (fn: any) =>
+            typeof fn === 'function' ? fn(prisma) : Promise.all(fn),
+          ),
       },
-      $queryRaw: jest.fn().mockImplementation(liveAssessmentLock),
-      $transaction:
-        txImpl ??
-        jest.fn(async (fn: any) =>
-          typeof fn === 'function' ? fn(prisma) : Promise.all(fn),
-        ),
-    } as any;
+      'school-a',
+    ) as any;
     // Object-level authz helper (R88 parity with importGrades). Default: allow.
     const ownership = {
       assertCanImport: jest.fn().mockResolvedValue(undefined),
@@ -251,7 +273,11 @@ describe('TeacherGradesService.saveGrades — max_marks guard (R4-23)', () => {
       {
         class_section_id: 'current-section',
         subject_id: 'subj1',
-        class_sections: { id: 'current-section', class_id: 'cls1' },
+        class_sections: {
+          id: 'current-section',
+          class_id: 'cls1',
+          classes: { organization_id: 'school-a' },
+        },
         subjects: { id: 'subj1' },
       },
     ]);
@@ -260,13 +286,19 @@ describe('TeacherGradesService.saveGrades — max_marks guard (R4-23)', () => {
         student_id: 's1',
         class_section_id: 'current-section',
         term_id: 'term1',
-        class_sections: { class_id: 'cls1' },
+        class_sections: {
+          class_id: 'cls1',
+          classes: { organization_id: 'school-a' },
+        },
       },
       {
         student_id: 's1',
         class_section_id: 'legacy-section',
         term_id: null,
-        class_sections: { class_id: 'cls1' },
+        class_sections: {
+          class_id: 'cls1',
+          classes: { organization_id: 'school-a' },
+        },
       },
     ]);
 
@@ -289,7 +321,10 @@ describe('TeacherGradesService.saveGrades — max_marks guard (R4-23)', () => {
         student_id: 's1',
         class_section_id: 'other-section',
         term_id: 'term1',
-        class_sections: { class_id: 'cls1' },
+        class_sections: {
+          class_id: 'cls1',
+          classes: { organization_id: 'school-a' },
+        },
       },
     ]);
 
@@ -407,38 +442,47 @@ describe('TeacherGradesService.getAssessmentRoster — object-level auth', () =>
   };
 
   function makeRosterService() {
-    const prisma = {
-      assessments: { findFirst: jest.fn().mockResolvedValue(assessment) },
-      classes: {
-        findFirst: jest
-          .fn()
-          .mockResolvedValue({ id: 'cls1', organization_id: 'school-a' }),
-      },
-      class_sections: { findFirst: jest.fn().mockResolvedValue(null) },
-      user_roles: {
-        findMany: jest
-          .fn()
-          .mockResolvedValue([
-            { role: 'teacher', organization_id: 'school-a' },
+    const prisma = staffedAt(
+      {
+        assessments: { findFirst: jest.fn().mockResolvedValue(assessment) },
+        classes: {
+          findFirst: jest
+            .fn()
+            .mockResolvedValue({ id: 'cls1', organization_id: 'school-a' }),
+        },
+        class_sections: { findFirst: jest.fn().mockResolvedValue(null) },
+        user_roles: {
+          findMany: jest
+            .fn()
+            .mockResolvedValue([
+              { role: 'teacher', organization_id: 'school-a' },
+            ]),
+        },
+        class_subjects: {
+          findFirst: jest.fn().mockResolvedValue({ class_section_id: 'sec1' }),
+          findMany: jest.fn().mockResolvedValue([
+            {
+              class_section_id: 'sec1',
+              subject_id: 'subj1',
+              class_sections: {
+                id: 'sec1',
+                class_id: 'cls1',
+                classes: { organization_id: 'school-a' },
+              },
+              subjects: { id: 'subj1' },
+            },
           ]),
+        },
+        staff: { findFirst: jest.fn().mockResolvedValue(null) },
+        timetable_entries: { findMany: jest.fn().mockResolvedValue([]) },
+        tenants: {
+          findUnique: jest.fn().mockResolvedValue({ timezone: 'UTC' }),
+        },
+        student_enrollments: { findMany: jest.fn().mockResolvedValue([]) },
+        grades: { findMany: jest.fn().mockResolvedValue([]) },
       },
-      class_subjects: {
-        findFirst: jest.fn().mockResolvedValue({ class_section_id: 'sec1' }),
-        findMany: jest.fn().mockResolvedValue([
-          {
-            class_section_id: 'sec1',
-            subject_id: 'subj1',
-            class_sections: { id: 'sec1', class_id: 'cls1' },
-            subjects: { id: 'subj1' },
-          },
-        ]),
-      },
-      staff: { findFirst: jest.fn().mockResolvedValue(null) },
-      timetable_entries: { findMany: jest.fn().mockResolvedValue([]) },
-      tenants: { findUnique: jest.fn().mockResolvedValue({ timezone: 'UTC' }) },
-      student_enrollments: { findMany: jest.fn().mockResolvedValue([]) },
-      grades: { findMany: jest.fn().mockResolvedValue([]) },
-    } as any;
+      'school-a',
+    ) as any;
     const ownership = {
       assertCanImport: jest.fn().mockResolvedValue(undefined),
     } as any;
@@ -536,15 +580,18 @@ describe('TeacherGradesService.getAssessmentRoster — object-level auth', () =>
 // class with nobody enrolled — while saveGrades rejected the identical row.
 describe('TeacherGradesService.getAssessmentRoster — incomplete assessment (F1088)', () => {
   function makeService(assessment: unknown) {
-    const prisma = {
-      assessments: { findFirst: jest.fn().mockResolvedValue(assessment) },
-      class_subjects: {
-        findFirst: jest.fn().mockResolvedValue({ class_section_id: 'sec1' }),
-        findMany: jest.fn().mockResolvedValue([{ class_section_id: 'sec1' }]),
+    const prisma = staffedAt(
+      {
+        assessments: { findFirst: jest.fn().mockResolvedValue(assessment) },
+        class_subjects: {
+          findFirst: jest.fn().mockResolvedValue({ class_section_id: 'sec1' }),
+          findMany: jest.fn().mockResolvedValue([{ class_section_id: 'sec1' }]),
+        },
+        student_enrollments: { findMany: jest.fn().mockResolvedValue([]) },
+        grades: { findMany: jest.fn().mockResolvedValue([]) },
       },
-      student_enrollments: { findMany: jest.fn().mockResolvedValue([]) },
-      grades: { findMany: jest.fn().mockResolvedValue([]) },
-    } as any;
+      'school-a',
+    ) as any;
     const ownership = {
       assertCanImport: jest.fn().mockResolvedValue(undefined),
     } as any;

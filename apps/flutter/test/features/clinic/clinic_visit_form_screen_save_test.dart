@@ -243,7 +243,8 @@ void main() {
   });
 
   group('ClinicVisitFormScreen — save (offline)', () {
-    testWidgets('queues one op and shows the offline SnackBar', (tester) async {
+    testWidgets('keeps the form, queues nothing and says nothing was saved',
+        (tester) async {
       final ctx = await _pumpForm(tester, isOnline: false);
 
       await _fillRequired(tester, complaint: 'Fever');
@@ -251,26 +252,22 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(ctx.api.posts, isEmpty);
-      expect(ctx.queue.pendingCount, 1);
-      final op = ctx.queue.pending.first;
-      expect(op.table, 'clinic_visits');
-      expect(op.tenantId, 'tenant-1');
-      expect(op.data['complaint'], 'Fever');
-      // The offline op only ever carries a picker-bound student UUID —
-      // never free text (which would 400 on every replay and be evicted).
-      expect(op.data['student_id'], kStudentUuid);
-
+      expect(ctx.queue.all, isEmpty);
       expect(
-        find.text('Saved offline — will sync when connected'),
-        findsOneWidget,
+        find.text(
+          'You are offline. This is not available offline and nothing was '
+          'saved.',
+        ),
+        findsNWidgets(2), // the SnackBar and the notice under the form
       );
-      expect(find.text('visits-route'), findsOneWidget);
+      expect(find.text('Log Clinic Visit'), findsOneWidget);
+      expect(find.text('visits-route'), findsNothing);
     });
   });
 
   group('ClinicVisitFormScreen — controls', () {
     testWidgets('status dropdown selection is sent on save', (tester) async {
-      final ctx = await _pumpForm(tester, isOnline: false);
+      final ctx = await _pumpForm(tester, isOnline: true);
 
       // Open the dropdown (shows the default) and pick "Discharged".
       await tester.tap(find.text('Under observation'));
@@ -286,9 +283,9 @@ void main() {
       await tester.tap(find.widgetWithText(FilledButton, 'Save Visit'));
       await tester.pumpAndSettle();
 
-      final op = ctx.queue.pending.first;
-      expect(op.data['status'], 'discharged');
-      expect(op.data['return_to_class'], false);
+      final body = ctx.api.posts.single.data as Map<String, dynamic>;
+      expect(body['status'], 'discharged');
+      expect(body['return_to_class'], false);
     });
   });
 }

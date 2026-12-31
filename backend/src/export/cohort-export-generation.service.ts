@@ -12,6 +12,7 @@ import {
   COHORT_EXPORT_POLICY,
   COHORT_EXPORT_SOURCES,
   CohortTooLargeError,
+  isCustodyBound,
   type CohortExportArtifactStore,
   type CohortExportGrantTable,
   type CohortExportPolicy,
@@ -69,7 +70,7 @@ export class CohortExportGenerationService {
     const purpose = job.purpose as CohortExportPurpose;
     const source = this.sources.find((s) => s.purpose === purpose);
     const policy = this.policy.forPurpose(purpose);
-    if (!source || !policy)
+    if (!source || !policy || !isCustodyBound(job))
       return failExportJob(this.prisma, job, 'PURPOSE_DISABLED');
     const authorized = await currentlyHoldsCapability(
       this.prisma,

@@ -16,6 +16,23 @@ import type {
   UxJourneysCapabilityProjectionDto,
 } from './dto/ux-journeys-capabilities.dto';
 
+/** What the request itself says about the caller. */
+export interface ProjectionViewer {
+  /**
+   * A support session is answered nothing: no guard behind a publishable id
+   * admits it (feature 41 FR-009b), and grants are read by the effective
+   * subject.
+   */
+  impersonated?: boolean;
+  /**
+   * The tenant owner's own session: only then are the owner's operations
+   * asked for (feature 41 FR-009d).
+   */
+  ownSession?: boolean;
+  /** Role rows of a tenant-less request's authorization snapshot. */
+  roleRows?: readonly { role: string; organization_id: string | null }[];
+}
+
 /** What the projection is computed from, before surface and paging. */
 interface Admission {
   releaseState: ReleaseState;
@@ -53,12 +70,15 @@ export class UxJourneysCapabilitiesService {
     tenantId: string | null,
     userId: string,
     query: UxJourneysCapabilitiesQueryDto,
-    elevated = false,
+    actingSchoolId: string | null = null,
+    viewer: ProjectionViewer = {},
   ): Promise<UxJourneysCapabilityProjectionDto> {
     const { releaseState, published, granted } = await this.admission(
       tenantId,
       userId,
       query.surface,
+      actingSchoolId,
+      viewer,
     );
     const admitted = projectNavigation({
       releaseState,
@@ -67,11 +87,7 @@ export class UxJourneysCapabilitiesService {
       surface: query.surface,
     });
     const after = query.after;
-    const remaining = admitted.filter(
-      (id) =>
-        (!after || id > after) &&
-        (elevated || id !== 'tertiary.exam_accommodation.list'),
-    );
+    const remaining = after ? admitted.filter((id) => id > after) : admitted;
     const limit = query.limit ?? 25;
     const page = remaining.slice(0, limit);
     const hasMore = remaining.length > limit;
@@ -93,6 +109,7 @@ export class UxJourneysCapabilitiesService {
         next_cursor: hasMore ? (page.at(-1) ?? null) : null,
         complete: !hasMore,
       },
+      pagination: 'LIVE_KEYSET',
     };
   }
 
@@ -108,6 +125,8 @@ export class UxJourneysCapabilitiesService {
     tenantId: string | null,
     userId: string,
     surface: DeliverySurface,
+    actingSchoolId: string | null,
+    viewer: ProjectionViewer,
   ): Promise<Admission> {
     if (tenantId === null) {
       const platform = await this.catalogue.currentPlatform();
@@ -115,11 +134,12 @@ export class UxJourneysCapabilitiesService {
         platform.published.map((operation) => operation.operationId),
       );
       const granted = new Set<string>();
-      if (platform.releaseState === 'ADMITTED') {
+      if (platform.releaseState === 'ADMITTED' && !viewer.impersonated) {
         const held = await this.grants.grantedPlatformOperations(
           userId,
           surface,
           published,
+          ...(viewer.roleRows ? [viewer.roleRows] : []),
         );
         for (const operationId of held) {
           if (published.has(operationId)) granted.add(operationId);
@@ -136,8 +156,14 @@ export class UxJourneysCapabilitiesService {
       releaseState: catalogue.releaseState,
       published: catalogue.published,
       granted:
-        catalogue.releaseState === 'ADMITTED'
-          ? await this.grants.grantedOperations(tenantId, userId, surface)
+        catalogue.releaseState === 'ADMITTED' && !viewer.impersonated
+          ? await this.grants.grantedOperations(
+              tenantId,
+              userId,
+              surface,
+              actingSchoolId,
+              viewer.ownSession ?? false,
+            )
           : new Set<string>(),
     };
   }

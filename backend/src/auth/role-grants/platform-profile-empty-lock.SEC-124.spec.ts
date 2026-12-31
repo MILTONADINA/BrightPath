@@ -83,7 +83,13 @@ describe('SEC-124 empty profile lock attack', () => {
         ).resolves.toEqual({ ok: false, reason: 'PRINCIPAL_NOT_OPERATOR' });
       }
       expect(lock).toHaveBeenCalledTimes(1);
-      expect(db.profiles.findUnique).not.toHaveBeenCalled();
+      // The issuer's own tenant is read for its authority (INV-AUTHZ-355); the
+      // target's eligibility is never read after an empty lock.
+      expect(db.profiles.findUnique).not.toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({ id: STAFF }),
+        }),
+      );
       expect(db.access_grants.rows).toHaveLength(before);
       expect(db.public_users.rows).toHaveLength(0);
       expect(db.control_plane_audit_facts.rows).toHaveLength(0);

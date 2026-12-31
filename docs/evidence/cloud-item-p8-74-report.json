@@ -1,0 +1,117 @@
+{
+  "verdict": "PARTIAL",
+  "verdict_reason": "A full-platform profile partitions the whole register; this redraft covers the 28 commercial, trial, payment and dependency rows only, and no earlier full-platform draft was found to compare against. The six tested criteria pass.",
+  "head_before_report": "779ddfecb9",
+  "branch": "feature/cloud-item-p8-74-20261222",
+  "base": "78382c48b9913dd802a61687c928bec2ff8ba912",
+  "base_note": "origin/dev had moved to 897a851405; cut at 78382c48b9 as the brief orders.",
+  "items": [
+    "P8#74: unsigned DRAFT docs/product/release-profiles/FULL_PLATFORM_V1.md against the trial and payment orders. 28 rows, 24 terms, 13 owner questions. Nothing signed, admitted, enabled or activated."
+  ],
+  "rows_by_state": { "PROPOSED": 14, "NOT_ADDRESSED": 14, "ENABLED": 0 },
+  "findings": [
+    "No earlier full-platform release profile file was found: not on the base, and no full-platform profile path in the history of the fetched branches (shallow clone). The redraft is therefore a new document.",
+    "The orders of 2026-12-22 are in no decision record under docs/product. They are quoted in job briefs on chore/b86-cloud-briefs-20261222, which calls them 'a direction, not a signature'. The draft cites them as that.",
+    "The orders differ from owner-ratified OWNER-COMMERCIAL-001 (no trial, no public price for the first school), from feature 36 FR-012 and from feature 93 FR-009 and FR-013. Each is an owner question; no row is enabled.",
+    "INV-TRUTH-028 (docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md:968) names 'the draft profile' in docs/product/release-profiles/ as the claim ceiling, and the folder now holds two drafts. No code reads the folder (apps/marketing/src/lib/profile-claims-artifact.ts holds a null artifact), so no claim widens; the new draft says it raises no ceiling."
+  ],
+  "spec_map": [
+    {
+      "criterion": "AC1",
+      "clause": "PROPOSED-F61-FP-01 (features/feature-61-full-platform-coverage.md:56)",
+      "test": "backend/src/common/full-platform-release-profile.repo-contract.test.ts 'FP-01 is an unapproved, unlisted, unsigned draft'",
+      "red": "Expected: \"DRAFT, unapproved\" / Received: undefined",
+      "green": "Tests: 6 passed, 6 total",
+      "code": "docs/product/release-profiles/FULL_PLATFORM_V1.md:12"
+    },
+    {
+      "criterion": "AC2",
+      "clause": "PROPOSED-F61-FP-02 (features/feature-61-full-platform-coverage.md:57)",
+      "test": "same file 'FP-02 carries every commercial and dependency row once, none enabled'",
+      "red": "- Expected  - 30 / + Received  +  1",
+      "green": "Tests: 6 passed, 6 total",
+      "code": "docs/product/release-profiles/FULL_PLATFORM_V1.md:69"
+    },
+    {
+      "criterion": "AC3",
+      "clause": "PROPOSED-F61-FP-03 (features/feature-61-full-platform-coverage.md:58)",
+      "test": "same file 'FP-03 cites a defined source with a stated authority for every term'",
+      "red": "Received has value: undefined",
+      "green": "Tests: 6 passed, 6 total",
+      "code": "docs/product/release-profiles/FULL_PLATFORM_V1.md:23"
+    },
+    {
+      "criterion": "AC4",
+      "clause": "PROPOSED-F61-FP-04 (features/feature-61-full-platform-coverage.md:59)",
+      "test": "same file 'FP-04 lists every known conflict and each named row cites it'",
+      "red": "Expected: true / Received: false",
+      "green": "Tests: 6 passed, 6 total",
+      "code": "docs/product/release-profiles/FULL_PLATFORM_V1.md:107"
+    },
+    {
+      "criterion": "AC5",
+      "clause": "PROPOSED-F61-FP-05 (features/feature-61-full-platform-coverage.md:60)",
+      "test": "same file 'FP-05 cites only code that exists at this revision'",
+      "red": "Received has value: undefined",
+      "green": "Tests: 6 passed, 6 total",
+      "code": "docs/product/release-profiles/FULL_PLATFORM_V1.md:69"
+    },
+    {
+      "criterion": "AC6",
+      "clause": "PROPOSED-F61-FP-06 (features/feature-61-full-platform-coverage.md:61), feature 61 FR-004",
+      "test": "same file 'FP-06 makes no availability claim while nothing is enabled'; backend/src/common/full-platform-coverage-claims.scan.spec.ts (scans feature 61, which this branch edits)",
+      "red": "Expected: > 0 / Received: 0",
+      "green": "Tests: 6 passed, 6 total; claim scan: Tests: 7 passed, 7 total",
+      "code": "docs/product/release-profiles/FULL_PLATFORM_V1.md:1"
+    }
+  ],
+  "checks": {
+    "tsc_backend": "exit 0, no output",
+    "prettier": "applied to the one new TypeScript file, test rerun 6 passed",
+    "unbounded_queries": "PASS: 8290 backend files, 1704 findMany calls, zero unbounded",
+    "god_files": "PASS: 8273 source files scanned with four per-tree floors",
+    "operation_catalogue_check": "exit=0; sha256:030ce0a11de08162a0d34d8df52950a76019b7191fdefefaf0eea8c808b93ecf count=3326 unclassified=67 check"
+  },
+  "lane": [
+    "features/feature-61-full-platform-coverage.md",
+    "backend/src/common/full-platform-release-profile.repo-contract.test.ts",
+    "docs/product/release-profiles/FULL_PLATFORM_V1.md",
+    "docs/evidence/cloud-item-p8-74-report.json"
+  ],
+  "design_choices": [
+    "Clause placed in feature 61, which owns the separation of a profile gate from the full-platform view (FR-006) and availability claims (FR-004).",
+    "A new document; FIRST_SCHOOL_PORTAL_V1.md is not edited (scripts, specs and receipts read it).",
+    "Scope is the commercial, trial and payment rows plus three dependency rows, the part the brief names. No state is invented for the other rows.",
+    "The proof is a repo-contract test (INV-VERIFY-010) because it reads docs/, outside the canonical backend mount.",
+    "No module, route, DTO, migration or catalogue entry: the brief asks for a document. Migration version: none."
+  ],
+  "owner_questions": "Q-1 to Q-13 in section 5 of the draft. Default taken for all: nothing enabled, nothing charged, nobody admitted.",
+  "changed_assertions": [],
+  "commits": [
+    "152bf23148 docs(features): propose full-platform release profile clauses in feature 61",
+    "78c7a37464 test(release): specify the unsigned full-platform release profile (red)",
+    "a74753b017 docs(release): redraft the unsigned full-platform release profile against the trial and payment orders",
+    "4d9566bc7d docs(evidence): report for the full-platform release profile redraft (first revision)",
+    "779ddfecb9 docs(release): ask what every module admits and cite the ratified record",
+    "this revision of the report"
+  ],
+  "waits_on": [
+    "The owner's answers to Q-1 to Q-13.",
+    "The price-list, billing-period and platform-payment builds are on unmerged branches; the draft does not count them."
+  ],
+  "join_steps": [
+    "Invariant spec (not edited here): make INV-TRUTH-028 name FIRST_SCHOOL_PORTAL_V1 as the claim ceiling, now that the folder holds a second draft.",
+    "Optional: add FULL_PLATFORM_V1.md to CLAIM_SCAN_DOC_PATHS (backend/src/common/full-platform-coverage-claims.scan.ts) and to scripts/vendor-backend-jest-inputs.mjs together, so the FR-004 scan spec covers it in the canonical mount. Today only the new repo-contract test scans it."
+  ],
+  "owner_must_add": [
+    "A signed decision record of the trial and payment orders of 2026-12-22.",
+    "Answers to Q-1 to Q-13, and the signature of the profile once reviewed."
+  ],
+  "not_done": [
+    "The register rows outside the 28 are not partitioned.",
+    "The SMS terms (T-09, T-10) name no communication-provider row such as BP-COMMS-PROVIDER-CHANNEL-001.",
+    "No independent subset review, no global acceptance cell dispositions, no signature.",
+    "Gate sections [36], [43] and [44] were not run although a test file was added under backend/src: the owner order of 05:45 in the rules file forbids gate sections.",
+    "Not run: features/check_specs.py, gate [84] as a whole, the canonical backend verification, /verify."
+  ]
+}

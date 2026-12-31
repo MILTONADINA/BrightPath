@@ -42,14 +42,18 @@ import {
 import { ElevationProofCeremony } from './elevation-proof.helper';
 import { writeControlAudit } from '../../cohort-profiles/control-plane-audit.helper';
 import {
-  livePlatformRoleGrants,
+  holdsLivePlatformOperator,
   liveReleaseOwnerGrantRead,
 } from '../role-grants/role-grant.resolver';
 import { MfaBindingStore } from './mfa-binding.store';
 import { MfaCeremony } from './mfa-ceremony.helper';
 import { ProviderAttemptStore } from './provider-attempt.store';
 import { ProviderCeremonyFlow } from './provider-ceremony.helper';
-import { FirstSchoolInvitationSetup } from './first-school-invitation-setup.helper';
+import {
+  FirstSchoolInvitationSetup,
+  invitationSetupAdmission,
+} from './first-school-invitation-setup.helper';
+import type { ReleaseAdmissionSet } from '../../release-authority/staging-boot-policy.loader';
 import { roleGrantInvitationPorts } from '../role-grants/role-grant-invitation.ports';
 import { RecoveryCeremony } from './recovery-ceremony.helper';
 import { fenceCredentialChange } from '../credential-change-fence.helper';
@@ -71,6 +75,8 @@ export interface WebCeremoniesRuntime {
   readonly recovery: RecoveryCeremony;
   /** OWNER-INVITE-001: the setup step of an invitation (its own token). */
   readonly invitationSetup: Pick<FirstSchoolInvitationSetup, 'complete'>;
+  /** BM-193: throws unless invitation acceptance is admitted in this runtime. */
+  readonly admitInvitationSetup: ReturnType<typeof invitationSetupAdmission>;
   readonly mfa: MfaCeremony;
   readonly elevation: ElevationProofCeremony;
   /** FR-009: live purpose-bound elevation check for the elevation guards. */
@@ -102,6 +108,8 @@ export function createWebCeremoniesRuntime(
   mailer?: CeremonyLinkMailPort,
   /** Amendment 4 point 10; absent means only the boot baseline admits. */
   beyondBaseline?: BeyondBaselineAdmission,
+  /** The startup admission set; absent means no invitation is accepted. */
+  release?: ReleaseAdmissionSet,
 ): WebCeremoniesRuntime | null {
   if (!bff || !webCeremoniesRegistered(env)) return null;
   const config = loadBffConfig(env);
@@ -137,13 +145,8 @@ export function createWebCeremoniesRuntime(
   const origin = env.BFF_PORTAL_ORIGIN ?? '';
   const sessions = new BffSessionStore(prisma, crypto);
   const signals = new LoggerCeremonySignalSink();
-  const platformOperator = async (userId: string, nowMs: number) =>
-    (
-      await livePlatformRoleGrants(prisma, {
-        principalId: userId,
-        now: new Date(nowMs),
-      })
-    ).length > 0;
+  const platformOperator = (userId: string, nowMs: number) =>
+    holdsLivePlatformOperator(prisma, userId, new Date(nowMs));
   // ADR-007 Amendment 4: PLATFORM_RELEASE_CONTROL also needs a live release-owner grant.
   const releaseOwner = async (userId: string, nowMs: number) =>
     (
@@ -184,6 +187,7 @@ export function createWebCeremoniesRuntime(
         ),
       origin,
     }),
+    admitInvitationSetup: invitationSetupAdmission(release),
     invitationSetup: new FirstSchoolInvitationSetup({
       prisma,
       provider,
@@ -211,11 +215,7 @@ export function createWebCeremoniesRuntime(
       completePending: (ctx, binding, tx) =>
         completePendingElevation(tx ?? prisma, ctx, binding),
       firstSchoolProvisioning: async (userId, nowMs, binding) => {
-        const grants = await livePlatformRoleGrants(prisma, {
-          principalId: userId,
-          now: new Date(nowMs),
-        });
-        if (grants.length === 0) return false;
+        if (!(await platformOperator(userId, nowMs))) return false;
         // Point 10: admitted by more than the boot baseline, the bound
         // step-up may be issued for a further school; else point 7 applies.
         if ((await beyondBaseline?.(TENANT_PROVISION_OPERATION)) === true)

@@ -1,0 +1,147 @@
+{
+  "verdict": "PARTIAL",
+  "why_partial": "The three lifecycles are built and proven in the lane, but nothing is mounted, the approver, receipt and release bindings are refusing ports, existing readers are not wired, the Docker finance regression was not run and no independent verifier has reviewed the change.",
+  "base": "a58aefcd1d",
+  "commits": [
+    "7352f99edd storage: migration and Prisma models",
+    "55526ca33f creator to reviewer lifecycle for J177, J178, J179",
+    "2649f065bf query stand-ins honour sort direction",
+    "plus the commit that adds this report"
+  ],
+  "spec_map": [
+    {
+      "criterion": "AC1",
+      "clause": "BP-BLUEPRINT-0726-001, -0728-001, -0733-001, features/feature-49-alumni-outcomes-international.md; standing answer A2",
+      "test": "evidence-lifecycle.spec.ts :: AC1 refuses the creator publishing their own work, named or not (with the other AC1 cases per family)",
+      "red": "Before code: TypeError: h.service.submit is not a function. Self-check removed: Received promise resolved instead of rejected (3 failed)",
+      "green": "src/alumni-outcomes: Tests: 363 passed, 363 total",
+      "code": "backend/src/alumni-outcomes/governed-evidence/evidence-steps.ts"
+    },
+    {
+      "criterion": "AC2",
+      "clause": "feature-49 Data Ownership & Isolation, Tenant and leaf scope",
+      "test": "evidence-lifecycle.spec.ts :: AC2 another tenant|school cannot publish or read it, and every query is scoped",
+      "red": "School predicate removed: Expected path: \"organization_id\" Received path: [] (3 failed). Tenant predicate removed from the read: Received promise resolved instead of rejected (3 failed)",
+      "green": "Tests: 363 passed, 363 total",
+      "code": "backend/src/alumni-outcomes/governed-evidence/evidence-steps.ts"
+    },
+    {
+      "criterion": "AC3",
+      "clause": "BP-BLUEPRINT-0726-001 (FR-002: a correction revokes, never silently edits); standing answers A3, A4",
+      "test": "evidence-lifecycle.spec.ts :: AC3 cases; evidence-persistence.repo-contract.test.ts",
+      "red": "Ancestry and digest checks removed: AC3 refuses a second version / work in flight / dates changed: Received promise resolved instead of rejected (3 failed)",
+      "green": "PRODUCT_PERSISTENCE_OK families=3 versions=2 audits=12 append_only=enforced self_publication=refused audit_failure=rolled_back",
+      "code": "evidence-steps.ts; supabase/migrations/20261222233000_alumni_governed_evidence_lifecycle.sql"
+    },
+    {
+      "criterion": "AC4",
+      "clause": "BP-BLUEPRINT-0727-001, -0728-001, -0733-001",
+      "test": "evidence-lifecycle.spec.ts :: AC4 the consumer read returns only the in-force version for the school",
+      "red": "Read order flipped to ascending: Expected \"version\": 2 Received \"version\": 1 (3 failed)",
+      "green": "Tests: 363 passed, 363 total",
+      "code": "evidence-steps.ts (readEvidence)"
+    },
+    {
+      "criterion": "AC5",
+      "clause": "BP-BLUEPRINT-0730-001, -0733-001 (refuse unless admitted); standing answer A6",
+      "test": "evidence-lifecycle.spec.ts :: AC5 the default bindings refuse every step before any read or write; AC5 no controller or module makes the lifecycle reachable",
+      "red": "Default admission opened: Expected \"ALUMNI.EVIDENCE.RELEASE_DISABLED\" Received \"ALUMNI.EVIDENCE.UNAVAILABLE\"",
+      "green": "Tests: 363 passed, 363 total",
+      "code": "governed-alumni-evidence.service.ts; evidence-contract.ts"
+    },
+    {
+      "criterion": "AC6",
+      "clause": "Brief AC6",
+      "test": "git status (no unit test applies)",
+      "red": "Start of round: Untracked files: backend/src/alumni-outcomes/governed-evidence/ (8 files), docs/evidence/module-build-alumni-outcomes-evidence-20261222.md",
+      "green": "All nine finished and committed; none dropped. The one-step append() of the earlier round was replaced by submit and publish inside those files.",
+      "code": "backend/src/alumni-outcomes/governed-evidence/"
+    }
+  ],
+  "jobs_built": [
+    {
+      "id": "J177",
+      "built": "submit, publish, in-force read for approved COUNT_MATCHES metric values",
+      "tests": "evidence-projection, evidence-lifecycle, evidence-authority, evidence-persistence"
+    },
+    {
+      "id": "J178",
+      "built": "submit, publish, in-force read for consented country or region counts",
+      "tests": "same four files"
+    },
+    {
+      "id": "J179",
+      "built": "submit, publish, in-force read for verified journey evidence",
+      "tests": "same four files"
+    }
+  ],
+  "rows_not_built": [
+    {
+      "id": "J177/J178/J179",
+      "why": "Authentic receipt reader (published policy, source inventory, live grants, profile and cache receipts) does not exist in this lane; UnavailableEvidenceReceipts refuses."
+    },
+    {
+      "id": "J177/J178/J179",
+      "why": "School-named approver grant and issuer belong to bld-approver-grants-1222; NoNamedEvidenceApprover refuses."
+    },
+    {
+      "id": "routes and screens",
+      "why": "Outside the lane. No controller, DTO or UI; the refusal carries code and details for a screen to use."
+    },
+    {
+      "id": "existing rows",
+      "why": "Nothing moves, maps or imports rows already in the three alumni tables (standing answer A5). They have no publication and are not returned by readInForce."
+    }
+  ],
+  "choices_applied": [
+    "A metric publishes numbers only when matched, not matched and nonresponse each pass the minimum (the existing suppression helper, where zero is also small); otherwise no number at all.",
+    "A geography snapshot with any small cell is WITHHELD whole.",
+    "A second publication for a subject must name the version in force (supersedesRef = its submission id) and have a strictly newer snapshot."
+  ],
+  "open_questions": [
+    "The spec states a minimum group size, which is enforced per publication. It states nothing about differencing between successive versions or filter snapshots (two publications differing by one person). FR-017 covers repeated reads only. No disclosure control was invented; please decide.",
+    "No new clause was written: features/ is outside the lane. The creator, reviewer and version-chain behaviour rests on this brief's AC1 to AC4; the owner of feature-49 should record it."
+  ],
+  "catalogue_entries_needed": [
+    "submit, publish and read-in-force operations for METRIC_VALUES, GEOGRAPHY and JOURNEY (no route added)"
+  ],
+  "module_registration_needed": [
+    "backend/src/alumni-outcomes/alumni-outcomes.module.ts providers: a factory for GovernedAlumniEvidenceService with real receipt, approver and admission bindings. The AC5 test that asserts the module does not reference governed-evidence is changed by that job."
+  ],
+  "wiring_needed": [
+    "BEFORE ACTIVATION alumni-geography.service.ts project: read through readInForce. Today it takes the newest rows, so after a WITHHELD correction it still shows the older cells.",
+    "alumni-metrics-state.helper.ts readAlumniMetric: read through readInForce. A withheld value is stored with no numbers, so today it reads NOT_MEASURED.",
+    "alumni-journeys.service.ts list: read through readInForce; today superseded journey rows stay listed.",
+    "A controlled server caller for submit and publish with a server-resolved context; screens for the invite-and-name-approver prompt."
+  ],
+  "ports": [
+    "NamedEvidenceApprover.isNamedApprover(schoolOrInstitutionId, family, personId); families METRIC_VALUES, GEOGRAPHY, JOURNEY",
+    "EvidenceReceiptReader.loadVerified(tx, ctx, family, receiptId); receipt ids and supersedesRef are uuids",
+    "EvidenceReleaseAdmission.isAdmitted(ctx, family)"
+  ],
+  "migrations": ["supabase/migrations/20261222233000_alumni_governed_evidence_lifecycle.sql"],
+  "owners_must_do": [
+    "Regeneration owner: restore notes and migration review declarations for the new migration.",
+    "CTO: run scripts/run-r124-finance-postgres-regression.sh (needs Docker, excluded here), the canonical coverage run and an independent verifier.",
+    "Approver-grants builder: bind the port for the three families.",
+    "Module wiring owner: registration and the three reader changes above."
+  ],
+  "follow_ups": [
+    "requestDigest (alumni-outcomes-intent.helper.ts:14) hashes a Date as {}. Sibling in a shared file: alumni-geography.service.ts:81-84 puts latest.as_of into base_digest, so report reads of different snapshots share one digest. Fix in the helper with a test."
+  ],
+  "checks": [
+    "jest src/alumni-outcomes with repo-contract and coverage: Test Suites: 50 passed; Tests: 363 passed; statements 96.89% (base, earlier round, spec and repo-contract selector: 96.39%); UNCOVERED_CHANGED_COUNT=0",
+    "tsc --noEmit --incremental false (whole backend): exit 0, no output",
+    "eslint src/alumni-outcomes/governed-evidence --max-warnings=0: exit 0",
+    "whole_chain_prisma_parity.test.mjs: pass 3 fail 0",
+    "history_append_only_guards.test.mjs: pass 7 fail 0",
+    "check-tenancy-invariants.mjs: 114 current / 114 recorded identities",
+    "security-inventories.mjs --check: security inventories: current",
+    "check-backend-jest-mount-scope.mjs: PASS: 7075 backend jest specs read only inside backend/",
+    "verify skill: applicable local checks only; the canonical Docker battery and verification-gatekeeper were not run, no closure is claimed"
+  ],
+  "LESSONS": [
+    "requestDigest hashes Date as {} | receiptDigest serialises first | alumni-outcomes-intent.helper.ts:14-27 | test 'a receipt whose dates changed after submission is a different source' | check removed: 3 AC3 cases fail; restored: pass",
+    "query stand-ins always sorted descending | follow orderBy | evidence-fixtures.spec.ts table() and the SQL adapter | AC4 in-force read test | read flipped to asc: 3 fail; restored: pass"
+  ]
+}

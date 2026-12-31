@@ -8,6 +8,7 @@ import {
   MessageVersionsQueryDto,
 } from './dto/conversation-message-versions.dto';
 import { withheldWhileRestricted } from './message-restricted-view.helper';
+import { mayAccessGroupMessage } from './conversation-group-window.helper';
 
 const DEFAULT_PAGE = 50;
 
@@ -42,6 +43,16 @@ export class ConversationMessageVersionsService {
       throw new DomainException(
         ErrorCode.OPERATION_NOT_PERMITTED,
         'Only the sender can read this message history',
+        { messageId },
+      );
+    }
+    // FR-029 rule 3: authorship does not outlast group membership.
+    if (
+      !(await mayAccessGroupMessage(this.prisma, tenantId, userId, messageId))
+    ) {
+      throw new DomainException(
+        ErrorCode.OPERATION_NOT_PERMITTED,
+        'You are not a participant of this conversation',
         { messageId },
       );
     }

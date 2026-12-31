@@ -14,6 +14,7 @@ import {
   signalDeadlineConflict,
   type LmsDenialOperation,
 } from './lms-quiz-journey-signals.helper';
+import type { AssignmentReaderClient } from '../teacher/teaching-assignee.helper';
 
 /**
  * Attempt reads and authority checks for BPB-LMS-QUIZ-JOURNEY (FR-002). Every read carries
@@ -134,7 +135,7 @@ export async function assertAttemptOwner(
  * assignment to the publication's section and subject. Stale or missing authority: 404, no leak.
  */
 export async function assertStaffAuthority(
-  tx: Pick<Tx, 'class_subjects'>,
+  tx: Pick<Tx, 'class_subjects'> & AssignmentReaderClient,
   grants: LmsQuizCapabilityGrants,
   capability: LmsQuizJourneyCapability,
   tenantId: string,

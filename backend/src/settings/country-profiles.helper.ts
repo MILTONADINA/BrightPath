@@ -6,6 +6,8 @@ import type {
   tenant_label_sets,
 } from '@prisma/client';
 import type { PrismaService } from '../prisma/prisma.service';
+import { withoutUnprovenPlatformLabels } from '../auth/platform-operator-authority.helper';
+import type { RoleGrantClient } from '../auth/role-grants/role-grant.resolver';
 import { DomainException, ErrorCode } from '../common/errors';
 import { withNaturalKeyLock } from '../common/natural-key-lock.helper';
 import {
@@ -135,15 +137,21 @@ export function assertCountryProfileCapability(
 
 /** Platform operator = holder of the catalogue capability on a global row. */
 export async function isCatalogueOperator(
-  prisma: Pick<PrismaService, 'user_roles'>,
+  prisma: Pick<PrismaService, 'user_roles'> & RoleGrantClient,
   actorId: string,
 ): Promise<boolean> {
-  const globalRows = await prisma.user_roles.findMany({
+  const storedRows = await prisma.user_roles.findMany({
     // prisma-scan-allow-unbounded: complete global role set for one decision.
     where: { user_id: actorId, tenant_id: null, organization_id: null },
     select: { role: true, organization_id: true },
     distinct: ['role'],
   });
+  // INV-AUTHZ-350: the platform label needs a live operator grant.
+  const globalRows = await withoutUnprovenPlatformLabels(
+    prisma,
+    actorId,
+    storedRows,
+  );
   return holdsCountryProfileCapability({
     capability: COUNTRY_PROFILE_CAPABILITIES.CATALOGUE_PUBLISH,
     roleRows: globalRows,

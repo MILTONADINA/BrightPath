@@ -1,0 +1,90 @@
+{
+  "verdict": "DONE",
+  "base": "origin/dev 9b8518a900 (contains 82e0ecfa36 as an ancestor); dev had not moved at the last fetch.",
+  "items": {
+    "P4 35 follow-up (BM-203, BM-204, BM-205)": {
+      "summary": "A locked intent now holds its record, the seal's binding is asserted directly, and the sealer reads the store key once per database open. The native release gate stays disabled.",
+      "six_points": {
+        "1_real_route_or_routed_screen": "NO: proved at store, dispatcher and sealer level",
+        "2_stored_holder_in_real_wiring": "NOT APPLICABLE: apps/flutter only",
+        "3_capability_ids_from_me_capabilities": "NOT APPLICABLE: no screen",
+        "4_designed_chain_stored_record": "NOT APPLICABLE: no admission change",
+        "5_way_in": "NOT APPLICABLE: no new screen",
+        "6_record_producible_through_product": "NO: intentReleaseGateProvider stays disabled"
+      }
+    }
+  },
+  "spec_map": [
+    {
+      "criterion": "BM-203: a locked intent holds its record until it settles",
+      "clause": "features/feature-57-api-sync.md follow-up row BM-203 (BP-OFFLINE-INTENT-001)",
+      "test": "apps/flutter/test/core/offline/intent/p4_35_followup_test.dart, 'BM-203: a locked intent holds its record ...'",
+      "red": "Expected: ['8f08...'] Actual: ['555c...', '8f08...'] (the later edit of the locked record was sent)",
+      "green": "00:00 +3: All tests passed!",
+      "code": "apps/flutter/lib/core/offline/intent/intent_dispatch_order.dart planIntentDispatch(locked:); intent_dispatcher.dart; intent_store_rows.dart LockedIntent"
+    },
+    {
+      "criterion": "BM-204: the seal is bound to principal, tenant and school",
+      "clause": "follow-up row BM-204",
+      "test": "p4_35_followup_test.dart, 'BM-204: the seal is bound to principal, tenant and school ...'",
+      "red": "NONE: assertion-only finding, it passed on the unchanged sealer. The full-context open is the positive control, and also shows that sealed bytes are still compatible after the change.",
+      "green": "00:00 +3: All tests passed!",
+      "code": "no behaviour change"
+    },
+    {
+      "criterion": "BM-205: the store key is read once per database open",
+      "clause": "ADR-011 'Use'; follow-up row BM-205",
+      "test": "p4_35_followup_test.dart, 'BM-205: the sealer reads the store key once per database open'",
+      "red": "Expected: <1> Actual: <6>",
+      "green": "00:00 +3: All tests passed!",
+      "code": "apps/flutter/lib/core/offline/intent/device_key_intent_sealer.dart sealerForOpen; intent_store.dart; unified_attention/unified_work_readers.dart"
+    }
+  ],
+  "other_spec_tests_last_lines": {
+    "feature57_native_rows_a_test": "00:00 +7: All tests passed!",
+    "feature57_native_fr012_test": "00:00 +1: All tests passed!",
+    "feature57_fr011_dispatch_paths_test": "00:00 +5: All tests passed!",
+    "fake_sealer_row_credit_guard_test": "00:01 +3: All tests passed!"
+  },
+  "checks": {
+    "flutter_analyze": "No issues found!",
+    "unbounded-queries": "PASS: 8418 backend files, 1743 findMany calls, zero unbounded",
+    "god-files": "PASS: 8306 source files scanned with four per-tree floors",
+    "ratchets_36_43_44": "NOT RUN: the owner order (no gate sections) wins over the text below it"
+  },
+  "design_choices": [
+    "The once-per-open cache is keyed on the AppDatabase instance, not on one IntentStore, because startup drain and the provider build separate stores over the same open.",
+    "Only the HKDF extract output is kept for the open, not the store key: it derives the sealing keys but cannot open SQLCipher. Derived keys are unchanged, so rows sealed before this change still open.",
+    "A refused or absent key read is not cached.",
+    "A locked row whose stored state is committed holds nothing; a lock holds only later sequences of the same record."
+  ],
+  "changed_assertions": [
+    "apps/flutter/test/sync/feature57_native_rows_a_test.dart FR-007, lost key: before, the same open database refused at once after the key was deleted; now the database is closed and reopened first, then the same assertions apply."
+  ],
+  "owner_questions": [
+    "The open itself still reads the key once (AppDatabase.open) and the sealer once more, so two reads per open. Default taken: stay in lane. A single read needs lib/core/database to hand the sealer its input at open.",
+    "A key erased while the database stays open is now noticed at the next open. The two erasures of the store key found in lib (local-store recovery and the reinstall purge) run before the database is opened. Accept?"
+  ],
+  "join_steps": [
+    "ADR-011 'Use': record that the sealer is a second read per open and keeps the HKDF extract output in memory for that open.",
+    "New test titles: regenerate any row census or derived traceability file at join."
+  ],
+  "migrations": [],
+  "commits": [
+    "873c342b8a spec(57): follow-up rows for BM-203, BM-204 and BM-205",
+    "185afa8157 test(flutter): BM-203 and BM-205 red, BM-204 binding assertions",
+    "2a541efe41 fix(flutter): a locked intent holds its record; the sealer reads the store key once per database open"
+  ],
+  "owner_must_add": [],
+  "not_done": [
+    "background_sync.dart is unchanged; it drains through the same dispatcher and store, and no test here exercises the worker.",
+    "A later edit held behind a locked one shows as queued, with no reason of its own.",
+    "No device or real keystore proof; the platform keystore channel is mocked.",
+    "Existing tests outside the named files (including the unified attention reader tests) were not run (owner order)."
+  ],
+  "outside_lane": [
+    "features/feature-57-api-sync.md (spec rows)",
+    "apps/flutter/test/sync/feature57_native_rows_a_test.dart (see changed_assertions)",
+    "this report"
+  ]
+}

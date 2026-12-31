@@ -33,6 +33,18 @@ function legacyRow(params: AuditLogParams) {
 }
 
 /**
+ * The legacy row on the caller's transaction, for a writer that must not import
+ * AuditService (its search code pages by offset and a list read may not reach it).
+ * A failed write throws, so the row and the mutation commit or fail together.
+ */
+export async function writeAuditRow(
+  writer: LegacyWriter,
+  params: AuditLogParams,
+): Promise<void> {
+  await writer.audit_logs.create({ data: legacyRow(params) });
+}
+
+/**
  * Persist the legacy audit_logs row, plus the chained audit fact when
  * `opts.fact` is set. A fact for a different tenant than the legacy row is
  * refused: one write never spans two tenant chains.

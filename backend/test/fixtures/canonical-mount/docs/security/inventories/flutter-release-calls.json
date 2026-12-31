@@ -5,8 +5,8 @@
     "channel": "mobile-production"
   },
   "activation": "OWNER_SIGNED_ADR012_A2_REQUIRED; inventory is not release approval",
-  "operation_count": 89,
-  "catalogued_count": 13,
+  "operation_count": 92,
+  "catalogued_count": 19,
   "operations": [
     {
       "binding": "DELETE /api/v1/notifications/device-token",
@@ -42,7 +42,7 @@
         },
         {
           "file": "apps/flutter/lib/offline/legacy_replay_gate.dart",
-          "line": 93,
+          "line": 87,
           "feature": "offline/legacy_replay_gate.dart",
           "transport": "RAW_OR_DELEGATED",
           "operation": null
@@ -127,14 +127,14 @@
     {
       "binding": "GET /api/v1/attendance/markable-classes",
       "operation": "backend:GET /api/v1/attendance/markable-classes",
-      "catalogue_operation_id": null,
-      "catalogued": false,
-      "operation_class": null,
-      "verdict": "REFUSED_UNCATALOGUED",
+      "catalogue_operation_id": "attendance.class.markable_list",
+      "catalogued": true,
+      "operation_class": "BUSINESS_HTTP",
+      "verdict": "REFUSED_NOT_INSTALLED_NATIVE",
       "sources": [
         {
           "file": "apps/flutter/lib/core/offline/attendance_class_scope.dart",
-          "line": 58,
+          "line": 59,
           "feature": "core/offline",
           "transport": "RAW_OR_DELEGATED",
           "operation": null
@@ -182,7 +182,7 @@
       "sources": [
         {
           "file": "apps/flutter/lib/core/offline/sync_create_preflight.dart",
-          "line": 61,
+          "line": 72,
           "feature": "core/offline",
           "transport": "RAW_OR_DELEGATED",
           "operation": null
@@ -206,7 +206,7 @@
       "sources": [
         {
           "file": "apps/flutter/lib/core/offline/sync_create_preflight.dart",
-          "line": 29,
+          "line": 38,
           "feature": "core/offline",
           "transport": "RAW_OR_DELEGATED",
           "operation": null
@@ -475,10 +475,10 @@
     {
       "binding": "GET /api/v1/me/capabilities",
       "operation": "backend:GET /api/v1/me/capabilities",
-      "catalogue_operation_id": null,
-      "catalogued": false,
-      "operation_class": null,
-      "verdict": "REFUSED_UNCATALOGUED",
+      "catalogue_operation_id": "identity.self.capabilities.read",
+      "catalogued": true,
+      "operation_class": "BUSINESS_HTTP",
+      "verdict": "REFUSED_NOT_INSTALLED_NATIVE",
       "sources": [
         {
           "file": "apps/flutter/lib/core/capabilities/capability_projection_source.dart",
@@ -537,6 +537,40 @@
           "feature": "messaging",
           "transport": "RAW_OR_DELEGATED",
           "operation": null
+        }
+      ]
+    },
+    {
+      "binding": "GET /api/v1/notifications",
+      "operation": "backend:GET /api/v1/notifications",
+      "catalogue_operation_id": "notification.inbox.list",
+      "catalogued": true,
+      "operation_class": "BUSINESS_HTTP",
+      "verdict": "REFUSED_NOT_INSTALLED_NATIVE",
+      "sources": [
+        {
+          "file": "apps/flutter/lib/features/notifications/data/generated_notification_feed.dart",
+          "line": 28,
+          "feature": "notifications",
+          "transport": "GENERATED",
+          "operation": "notificationControllerGetNotifications"
+        }
+      ]
+    },
+    {
+      "binding": "GET /api/v1/notifications/unread-count",
+      "operation": "backend:GET /api/v1/notifications/unread-count",
+      "catalogue_operation_id": "notification.inbox.unread-count",
+      "catalogued": true,
+      "operation_class": "BUSINESS_HTTP",
+      "verdict": "REFUSED_NOT_INSTALLED_NATIVE",
+      "sources": [
+        {
+          "file": "apps/flutter/lib/features/notifications/data/generated_notification_feed.dart",
+          "line": 52,
+          "feature": "notifications",
+          "transport": "GENERATED",
+          "operation": "notificationControllerGetUnreadCount"
         }
       ]
     },
@@ -792,7 +826,7 @@
       "sources": [
         {
           "file": "apps/flutter/lib/features/offline_preload/data/offline_preload_repository.dart",
-          "line": 113,
+          "line": 122,
           "feature": "offline_preload",
           "transport": "RAW_OR_DELEGATED",
           "operation": null
@@ -938,10 +972,10 @@
     {
       "binding": "GET /api/v1/users/me/profile",
       "operation": "backend:GET /api/v1/users/me/profile",
-      "catalogue_operation_id": null,
-      "catalogued": false,
-      "operation_class": null,
-      "verdict": "REFUSED_UNCATALOGUED",
+      "catalogue_operation_id": "identity.self.profile.read",
+      "catalogued": true,
+      "operation_class": "BUSINESS_HTTP",
+      "verdict": "REFUSED_NOT_INSTALLED_NATIVE",
       "sources": [
         {
           "file": "apps/flutter/lib/core/auth/auth_identity_fetcher.dart",
@@ -1000,7 +1034,7 @@
         },
         {
           "file": "apps/flutter/lib/offline/legacy_replay_gate.dart",
-          "line": 90,
+          "line": 84,
           "feature": "offline/legacy_replay_gate.dart",
           "transport": "RAW_OR_DELEGATED",
           "operation": null
@@ -1198,15 +1232,8 @@
       "sources": [
         {
           "file": "apps/flutter/lib/features/clinic/screens/clinic_visit_save_service.dart",
-          "line": 179,
+          "line": 138,
           "feature": "clinic",
-          "transport": "RAW_OR_DELEGATED",
-          "operation": null
-        },
-        {
-          "file": "apps/flutter/lib/offline/legacy_replay_gate.dart",
-          "line": 81,
-          "feature": "offline/legacy_replay_gate.dart",
           "transport": "RAW_OR_DELEGATED",
           "operation": null
         }
@@ -1380,6 +1407,23 @@
       ]
     },
     {
+      "binding": "POST /api/v1/notifications/:id/read",
+      "operation": "backend:POST /api/v1/notifications/:id/read",
+      "catalogue_operation_id": "notification.inbox.mark-read",
+      "catalogued": true,
+      "operation_class": "BUSINESS_HTTP",
+      "verdict": "REFUSED_NOT_INSTALLED_NATIVE",
+      "sources": [
+        {
+          "file": "apps/flutter/lib/features/notifications/data/generated_notification_feed.dart",
+          "line": 63,
+          "feature": "notifications",
+          "transport": "GENERATED",
+          "operation": "notificationControllerMarkAsRead"
+        }
+      ]
+    },
+    {
       "binding": "POST /api/v1/notifications/device-token",
       "operation": "backend:POST /api/v1/notifications/device-token",
       "catalogue_operation_id": null,
@@ -1525,7 +1569,7 @@
       "sources": [
         {
           "file": "apps/flutter/lib/core/offline/pull/lease_holder.dart",
-          "line": 132,
+          "line": 134,
           "feature": "core/offline",
           "transport": "RAW_OR_DELEGATED",
           "operation": null
@@ -1542,7 +1586,7 @@
       "sources": [
         {
           "file": "apps/flutter/lib/core/offline/pull/pull_client.dart",
-          "line": 104,
+          "line": 108,
           "feature": "core/offline",
           "transport": "RAW_OR_DELEGATED",
           "operation": null
@@ -1583,7 +1627,7 @@
         },
         {
           "file": "apps/flutter/lib/offline/legacy_replay_gate.dart",
-          "line": 87,
+          "line": 81,
           "feature": "offline/legacy_replay_gate.dart",
           "transport": "RAW_OR_DELEGATED",
           "operation": null
@@ -1704,6 +1748,16 @@
     },
     {
       "handler": "ApproverNominationsController.withdraw",
+      "purpose": "ROLE_GRANT",
+      "verdict": "REFUSED_NO_NATIVE_PURPOSE_PROOF"
+    },
+    {
+      "handler": "SchoolCapabilityGrantsController.grant",
+      "purpose": "ROLE_GRANT",
+      "verdict": "REFUSED_NO_NATIVE_PURPOSE_PROOF"
+    },
+    {
+      "handler": "SchoolCapabilityGrantsController.withdraw",
       "purpose": "ROLE_GRANT",
       "verdict": "REFUSED_NO_NATIVE_PURPOSE_PROOF"
     },
@@ -1846,7 +1900,7 @@
     },
     {
       "file": "apps/flutter/lib/features/clinic/screens/clinic_visit_save_service.dart",
-      "line": 91,
+      "line": 78,
       "expression": "post(path)"
     },
     {
@@ -1856,27 +1910,27 @@
     },
     {
       "file": "apps/flutter/lib/features/offline_attention/offline_attention_actions.dart",
-      "line": 130,
+      "line": 164,
       "expression": "get(path)"
     },
     {
       "file": "apps/flutter/lib/features/offline_preload/providers/offline_preload_providers.dart",
-      "line": 89,
+      "line": 126,
       "expression": "post(path)"
     },
     {
       "file": "apps/flutter/lib/features/offline_preload/providers/offline_preload_providers.dart",
-      "line": 101,
+      "line": 138,
       "expression": "get(path)"
     },
     {
       "file": "apps/flutter/lib/features/offline_preload/providers/offline_preload_providers.dart",
-      "line": 115,
+      "line": 152,
       "expression": "post(path)"
     },
     {
       "file": "apps/flutter/lib/features/offline_preload/providers/offline_preload_providers.dart",
-      "line": 129,
+      "line": 166,
       "expression": "get(path)"
     },
     {

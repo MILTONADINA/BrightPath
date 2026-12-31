@@ -13,8 +13,10 @@ import { backendApi } from './backendApi';
 
 export interface PendingApprovals {
   assessments: number;
-  expenses: number;
-  leaveRequests: number;
+  /** null: not counted for this caller. Never show it as zero. */
+  expenses: number | null;
+  /** null: no named leave reader. Never show it as zero. */
+  leaveRequests: number | null;
 }
 
 export interface RecentCommunication {

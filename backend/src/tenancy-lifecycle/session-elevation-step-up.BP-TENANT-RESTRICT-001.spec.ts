@@ -333,9 +333,18 @@ describe('BP-SAAS-ACTIVATE-001 purpose-bound step-up of the acting session (LB-0
     }
   });
 
-  it('BP-SAAS-ACTIVATE-001 the elevation does not reach an unmapped lifecycle capability (trial stays refused)', async () => {
+  // Feature 30 FR-049 gave saas.trial.start this purpose; school.rename has none.
+  it('BP-SAAS-ACTIVATE-001 the elevation does not reach an unmapped lifecycle capability', async () => {
     const w = world();
     await w.grant('PLATFORM_TENANT_LIFECYCLE');
+    await expectStepUpRequired(() =>
+      w.authority.assert(OPERATOR, 'school.rename', actingRequest()),
+    );
+  });
+
+  it('BP-SAAS-ACTIVATE-001 a trial start on another purpose is refused and never starts', async () => {
+    const w = world();
+    await w.grant('PLATFORM_ROLE_GRANT');
     await expectStepUpRequired(() =>
       w.termsCtl.startTrial(TENANT, activateDto, actingRequest()),
     );

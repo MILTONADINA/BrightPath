@@ -36,8 +36,8 @@ export const CASCADE_DESCENDANTS: Record<string, readonly string[]> = {
     'assessment_definitions',
     // LIVE CASCADE with NO Prisma @relation: baseline.sql:13275
     // student_pathway_selections_academic_year_id_fkey ... ON DELETE CASCADE,
-    // but model student_pathway_selections (schema.prisma:5531) declares every
-    // field as a bare @db.Uuid. The spec's closure walk only follows lines
+    // but model student_pathway_selections declares no relation for that key
+    // (only `students`). The spec's closure walk only follows lines
     // containing '@relation(' + 'onDelete: Cascade', so it can NEVER emit this
     // table and the superset assertion passes vacuously for it. Written by
     // institution-jss-pathway.service.ts:64; restoring academic_years would

@@ -1,6 +1,7 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { PrincipalApprovalsListService } from './principal-approvals-list.service';
 import { PrismaService } from '../prisma/prisma.service';
+import { WORK_LEAVE_GRANTS } from '../common/capabilities/work-and-leave.capabilities';
 
 describe('PrincipalApprovalsListService', () => {
   let service: PrincipalApprovalsListService;
@@ -9,15 +10,22 @@ describe('PrincipalApprovalsListService', () => {
     profiles: { findUnique: jest.fn() },
     user_roles: { findMany: jest.fn(), findFirst: jest.fn() },
     assessments: { findMany: jest.fn() },
-    staff_leave_requests: { findMany: jest.fn() },
+    leave_requests: { findMany: jest.fn() },
+    staff: { findMany: jest.fn() },
     communications: { findMany: jest.fn() },
   };
+  const grants = { scopeFor: jest.fn() };
 
   beforeEach(async () => {
+    grants.scopeFor.mockResolvedValue({
+      tenantWide: false,
+      organizationIds: ['school-a-tag'],
+    });
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         PrincipalApprovalsListService,
         { provide: PrismaService, useValue: mockPrisma },
+        { provide: WORK_LEAVE_GRANTS, useValue: grants },
       ],
     }).compile();
     service = module.get<PrincipalApprovalsListService>(
@@ -77,17 +85,20 @@ describe('PrincipalApprovalsListService', () => {
       await expect(service.pendingLeaveRequests('u-1')).rejects.toThrow(
         'Principal approval scope is unavailable',
       );
-      expect(mockPrisma.staff_leave_requests.findMany).not.toHaveBeenCalled();
+      expect(mockPrisma.leave_requests.findMany).not.toHaveBeenCalled();
     });
 
-    it('maps requester name and defaults missing status/staff', async () => {
+    it('maps governed requester identity while redacting protected detail', async () => {
       withTenant();
       const start = new Date('2026-01-01');
       const end = new Date('2026-01-05');
       const created = new Date('2026-01-01T09:00:00Z');
-      mockPrisma.staff_leave_requests.findMany.mockResolvedValue([
+      mockPrisma.leave_requests.findMany.mockResolvedValue([
         {
           id: 'l1',
+          staff_id: 's1',
+          organization_id: 'school-a-tag',
+          category: 'annual',
           start_date: start,
           end_date: end,
           leave_type: 'annual',
@@ -98,6 +109,9 @@ describe('PrincipalApprovalsListService', () => {
         },
         {
           id: 'l2',
+          staff_id: 's2',
+          organization_id: 'school-a-tag',
+          category: 'absence',
           start_date: start,
           end_date: end,
           leave_type: 'sick',
@@ -108,6 +122,9 @@ describe('PrincipalApprovalsListService', () => {
         },
         {
           id: 'l3',
+          staff_id: 's3',
+          organization_id: 'school-a-tag',
+          category: 'absence',
           start_date: start,
           end_date: end,
           leave_type: 'sick',
@@ -117,25 +134,40 @@ describe('PrincipalApprovalsListService', () => {
           staff: null,
         },
       ]);
+      mockPrisma.staff.findMany.mockResolvedValue([
+        {
+          id: 's1',
+          organization_id: 'school-a-tag',
+          profiles: { full_name: 'Jane Doe' },
+        },
+        { id: 's2', organization_id: 'school-a-tag', profiles: null },
+      ]);
       const res = await service.pendingLeaveRequests('u-1');
       expect(res[0].staff).toEqual({ profiles: { full_name: 'Jane Doe' } });
       expect(res[1].status).toBe('pending');
       expect(res[1].staff).toEqual({ profiles: null });
       expect(res[2].staff).toBeNull();
-      expect(
-        mockPrisma.staff_leave_requests.findMany.mock.calls[0][0].where,
-      ).toEqual({
-        tenant_id: 't-1',
-        status: 'pending',
-        staff: { is: { organization_id: { in: ['school-a-tag'] } } },
-      });
+      expect(mockPrisma.leave_requests.findMany.mock.calls[0][0].where).toEqual(
+        {
+          tenant_id: 't-1',
+          provenance: 'NATIVE',
+          policy_version_id: { not: null },
+          state: { in: ['REQUESTED', 'APPEALED'] },
+          organization_id: { in: ['school-a-tag'] },
+        },
+      );
+      expect(res.every((row) => row.reason === '')).toBe(true);
+      expect(res[1].leave_type).toBe('absence');
     });
 
     it('defaults a null full_name to an empty string', async () => {
       withTenant();
-      mockPrisma.staff_leave_requests.findMany.mockResolvedValue([
+      mockPrisma.leave_requests.findMany.mockResolvedValue([
         {
           id: 'l4',
+          staff_id: 's4',
+          organization_id: 'school-a-tag',
+          category: 'annual',
           start_date: new Date(),
           end_date: new Date(),
           leave_type: 'annual',
@@ -143,6 +175,13 @@ describe('PrincipalApprovalsListService', () => {
           status: 'pending',
           created_at: new Date(),
           staff: { profiles: { full_name: null } },
+        },
+      ]);
+      mockPrisma.staff.findMany.mockResolvedValue([
+        {
+          id: 's4',
+          organization_id: 'school-a-tag',
+          profiles: { full_name: null },
         },
       ]);
       const res = await service.pendingLeaveRequests('u-1');

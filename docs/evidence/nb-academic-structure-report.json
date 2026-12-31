@@ -1,0 +1,128 @@
+{
+  "verdict": "PARTIAL",
+  "out_of_lane": [
+    "backend/src/billing/billing.module.ts must register the new controller; until then check-release-catalogue.mjs and generate-operation-catalogue.mjs --check FAIL on this branch with 'controller SubjectCatalogueController is not registered in any @Module controllers array' (caused by this change)"
+  ],
+  "items": {
+    "J084": "NOT BUILT. No writer of academic_programs; tertiary_programme_versions has one (backend/src/university/university-programme-draft.service.ts:139) but institution rules require academic_programs.id by foreign key and leaf trigger (supabase/migrations/20261110124526_62_institution_model_records.sql:680,736). Needs the identity decision; reader left as it is.",
+    "J086": "NOT BUILT. Registrations are written at backend/src/university/university-registration-outcome.helper.ts:262,276; the timetable reader matches legacy section ids (backend/src/timetable/timetable-version-projection.helper.ts:11). Mapping them is an owner reconciliation decision; reader unchanged.",
+    "J094": "PARTIAL. No second store. The grades course-enrolment reader and writer now bind the learner school's period version in force (feature 88 record). Missing: the university readers of semesters (outside lanes); the version id is not in the enrolment response; two terms of one course cannot both be active (needs a non-additive index change); the canonical writer has no second-person publish (backend/src/university).",
+    "J115": "CODED IN LANES, NOT REACHABLE. Draft, publish, supersede, list and reader are built. Missing: module registration, catalogue entries, a bound approver grant, regenerated OpenAPI and clients, any portal screen."
+  },
+  "spec_map": [
+    {
+      "criterion": "AC1",
+      "clause": "Not built here, features/feature-02-academic-structure.md",
+      "test": "none: document criterion, docs/evidence/nb-academic-structure-trace.md",
+      "red": "not applicable (no executable behaviour)",
+      "green": "not applicable (no executable behaviour)",
+      "code": "docs/evidence/nb-academic-structure-trace.md"
+    },
+    {
+      "criterion": "AC2",
+      "clause": "STRUCT-SUBJ-001, STRUCT-SUBJ-002, features/feature-02-academic-structure.md (J115 only; J094 has no draft/publish)",
+      "test": "backend/src/billing/subject-catalogue.service.spec.ts :: STRUCT-SUBJ-002 draft, publish, supersede",
+      "red": "Cannot find module './subject-catalogue.ports' from 'billing/subject-catalogue.service.spec.ts'; per refusal, e.g. self-publish: KILLED | 1 failed, 20 passed",
+      "green": "Tests: 22 passed, 22 total",
+      "code": "backend/src/billing/subject-catalogue.service.ts"
+    },
+    {
+      "criterion": "AC3",
+      "clause": "STRUCT-SUBJ-003, STRUCT-TERM-001, features/feature-02-academic-structure.md",
+      "test": "backend/src/grades/grades-enrollments-period.spec.ts :: STRUCT-TERM-001 the period version in force; subject-catalogue.service.spec.ts :: STRUCT-SUBJ-003 core-subject reader",
+      "red": "- \"academic_period_version_id\": \"33333333-3333-4333-8333-333333333332\" + null (before the code); reader-takes-draft: KILLED; term-newest-row: KILLED",
+      "green": "Tests: 20 passed, 20 total",
+      "code": "backend/src/grades/grades-enrollments-period.helper.ts, backend/src/billing/billing-subject-catalog.helper.ts"
+    },
+    {
+      "criterion": "AC4",
+      "clause": "STRUCT-SUBJ-004, STRUCT-TERM-001, features/feature-02-academic-structure.md",
+      "test": "both spec files above, isolation cases",
+      "red": "each tenant, school, learner and course predicate removed once: KILLED (e.g. reader-school, latest-scope, term-governing-scope, unfiled-tenant)",
+      "green": "Tests: 94 passed, 94 total (seven covering spec files)",
+      "code": "backend/src/billing/subject-catalogue*.ts, backend/src/grades/grades-enrollments-period.helper.ts"
+    },
+    {
+      "criterion": "AC5",
+      "clause": "STRUCT-SUBJ-004, features/feature-02-academic-structure.md",
+      "test": "backend/src/billing/subject-catalogue.controller.spec.ts :: STRUCT-SUBJ-004 routes",
+      "red": "Cannot find module './subject-catalogue.controller' from 'billing/subject-catalogue.controller.spec.ts'; idempotency-header: KILLED",
+      "green": "Tests: 20 passed, 20 total",
+      "code": "backend/src/billing/subject-catalogue.controller.ts"
+    },
+    {
+      "criterion": "AC6",
+      "clause": "STRUCT-SUBJ-002, STRUCT-TERM-002, features/feature-02-academic-structure.md",
+      "test": "backend/src/billing/nb-academic-structure-db.repo-contract.test.ts :: academic structure records in PostgreSQL",
+      "red": "db-catalogue-append-only: KILLED | 4 failed, 12 passed; db-second-person, db-client-grants, db-binding-permanent, db-period-append-only: KILLED",
+      "green": "Tests: 16 passed, 16 total",
+      "code": "supabase/migrations/20261223001000_subject_catalogue_versions.sql, supabase/migrations/20261223001001_enrolment_academic_period_version.sql"
+    }
+  ],
+  "commits": "git log 6224309197..HEAD on feature/nb-academic-structure-20261222: c6ef70b184, 46116c59ae, 0971900629, e2e3c0e4b4, a12927b7eb, dbd29f0787, then the last test commit and this report",
+  "migrations": [
+    "20261223001000_subject_catalogue_versions.sql",
+    "20261223001001_enrolment_academic_period_version.sql"
+  ],
+  "ports": [
+    {
+      "port": "SubjectCatalogueApprovers.isNamedApprover(schoolId, 'subject_catalogue', personId), token SUBJECT_CATALOGUE_APPROVERS",
+      "default": "NoSubjectCatalogueApprovers answers false",
+      "who_binds": "the shared approver-grant builder (add family subject_catalogue)"
+    }
+  ],
+  "picks_for_the_owner": [
+    "J084: which programme identity is canonical for existing references, academic_programs.id or tertiary_programme_versions.programme_key?",
+    "J086: how do legacy course_sections / section registrations map to feature-88 offerings and reservations? Also timetable_version_slots.offering_version_id has no defined identity.",
+    "J094: an existing enrolment with no period binding stays as it is (returned or reactivated, never filed under a period). Should those rows be reconciled with periods, and how do legacy semesters map to period versions?",
+    "J094: the existing period record was used instead of a semester lifecycle; it publishes with one actor. Should it get a second-person publish?",
+    "J115: core designation is school data keyed by the existing subjects.code; a school's published code overrides the legacy catalog, unpublished codes behave as before. Only is_core is governed (no weighting, credits or option group: no reader uses them).",
+    "J115: drafting is gated by the admin role (the existing subject-creation gate); listing by admin, principal and director of studies; a named approver outside those roles cannot list drafts.",
+    "Who publishes academic programmes, course enrolments, semesters and the subject catalogue (the audit's own question): answered only for the subject catalogue (school-named approver)."
+  ],
+  "catalogue_entries_needed": [
+    "POST /api/v1/subject-catalogue/drafts",
+    "POST /api/v1/subject-catalogue/drafts/:draftId/publish",
+    "GET /api/v1/subject-catalogue/drafts"
+  ],
+  "module_registration_needed": [
+    "billing.module.ts controllers: SubjectCatalogueController",
+    "billing.module.ts providers: SubjectCatalogueService, { provide: SUBJECT_CATALOGUE_APPROVERS, useClass: NoSubjectCatalogueApprovers }"
+  ],
+  "error_codes_needed": [
+    "SUBJECT_CATALOGUE_SCHOOL_NOT_FOUND",
+    "SUBJECT_CATALOGUE_DRAFT_NOT_FOUND",
+    "SUBJECT_CATALOGUE_SUBJECT_UNKNOWN",
+    "SUBJECT_CATALOGUE_KEY_REUSED",
+    "SUBJECT_CATALOGUE_SELF_PUBLISH_REFUSED",
+    "SUBJECT_CATALOGUE_APPROVER_REQUIRED",
+    "SUBJECT_CATALOGUE_STALE_BASE",
+    "SUBJECT_CATALOGUE_ALREADY_PUBLISHED",
+    "SUBJECT_CATALOGUE_CHANGED_CONCURRENTLY",
+    "ENROLMENT_ALREADY_ACTIVE"
+  ],
+  "invariant_clauses_proposed": [],
+  "pins_to_move": {
+    "note": "none moved. Unprojected-route ceiling unchanged at 3151 (the three routes are projected). Tenancy debt 114 of 114. Catalogue and G3.4 census pins move by the three routes when the catalogue owner adds them; not measured here."
+  },
+  "checks": {
+    "backend_tsc_whole": "exit 0 at a12927b7eb; later source changes checked with a scoped tsconfig over the changed controller and service, exit 0",
+    "module_run": "billing, grades and four census selectors: 2594 passed, 1 failed (projection ceiling, fixed afterwards and re-run alone: 3 passed)",
+    "module_coverage": "billing+grades statements 97.93% (7097/7247) in that run; base-commit number NOT measured",
+    "changed_line_coverage": "no uncovered changed line (grades-enrollments.service.ts lines 98 and 173 are untouched code)",
+    "passed": "check-tenancy-invariants, security-inventories, backend-jest-mount-scope, check-migration-rls, check-grant-before-rls, check-migration-review, check-migration-order, check-dto-column-bounds, check-domain-persistence-contract (554 recorded), check-controller-dto-bindings, check-migration-replay.test (15)",
+    "failed": "check-release-catalogue and generate-operation-catalogue --check: unregistered controller"
+  },
+  "not_done": [
+    "J084 and J086 (above)",
+    "Portal screens for the subject catalogue (no portal lane)",
+    "run-r124-finance-postgres-regression.sh: not run (needs Docker, which the brief forbids); database proof is the PGlite chain replay",
+    "Whole repo-contract config and preflight_g3_4 tests: not run (only this job's repo-contract file)",
+    "Module coverage of the base commit",
+    "Independent review"
+  ],
+  "surprises": [
+    "Deleting any tenant fails on the replayed chain with finance_materialization_generations_tenant_id_fkey, including a tenant with none of this change's rows; not investigated",
+    "The session scratchpad is shared between jobs: this job may have overwritten another job's mutate.py, mutants.json or msg file (w-bld-module-build-security-audit-1222 was writing there); that job should check its mutation results"
+  ]
+}

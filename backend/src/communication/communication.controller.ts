@@ -21,6 +21,7 @@ import {
 } from '@nestjs/swagger';
 import { CommunicationService } from './communication.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
+import { NamedGrantAdmits } from '../auth/named-grant-admits.helper';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import type { AuthenticatedRequest } from '../types/express';
@@ -49,6 +50,7 @@ export class CommunicationController {
   // ============ MESSAGES ============
 
   @Post('messages')
+  @NamedGrantAdmits('communication.message.send')
   @UseGuards(CommSendPermissionGuard)
   @CommSendPermission({ kind: 'send', channel: 'in_app' })
   // F-017: STUDENT added so the prior @SkipRoles send reachability (any
@@ -95,6 +97,7 @@ export class CommunicationController {
   }
 
   @Patch('messages/:id')
+  @NamedGrantAdmits('communication.message.send')
   // FR-024: editing a sent message is a send step.
   @UseGuards(CommCapabilityRouteGuard)
   @RequireCommCapability('communication.message.send')

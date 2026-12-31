@@ -1,0 +1,100 @@
+{
+  "wave": "m",
+  "items": [
+    {
+      "item": "J141",
+      "title": "Conduct purpose grants: issue, renewal, withdrawal",
+      "clause": [
+        "features/feature-60-conduct-due-process.md FR-022",
+        "features/feature-60-conduct-due-process.md FR-008",
+        "BP-BLUEPRINT-0741-001"
+      ],
+      "criterion": "Only the person the school has named for conduct.purpose_grants issues, renews or withdraws a grant; nobody acts on themselves; a sibling school and another tenant are refused; each step commits one event and one audit; every route is refused in a release-restricted runtime.",
+      "test": [
+        { "file": "backend/src/wiring/wave-m-authority.http.spec.ts", "name": "admits the school-named person and records that nomination" },
+        { "file": "backend/src/wiring/wave-m-authority.http.spec.ts", "name": "refuses the named person acting on themselves" },
+        { "file": "backend/src/wiring/wave-m-authority.http.spec.ts", "name": "refuses an un-named person of the same school" },
+        { "file": "backend/src/wiring/wave-m-authority.http.spec.ts", "name": "refuses a sibling school's named person" },
+        { "file": "backend/src/wiring/wave-m-authority.http.spec.ts", "name": "refuses another tenant's named person" },
+        { "file": "backend/src/disciplinary/conduct/conduct-authority-decider-order.spec.ts", "name": "answers a person named for nothing alike for a real and an unknown id, reading no record" },
+        { "file": "backend/src/disciplinary/conduct/conduct-authority-recipient.spec.ts", "name": "refuses a person who belongs only to a sibling school, writing nothing" },
+        { "file": "backend/src/disciplinary/conduct/conduct-authority-scope.spec.ts", "name": "does not read the grant there" },
+        { "file": "backend/src/disciplinary/conduct/conduct-authority-named-approver.spec.ts", "name": "refuses a conduct.* operation grant that is not a school nomination" },
+        { "file": "backend/src/disciplinary/conduct/conduct-authority-lifecycle.spec.ts", "name": "commits one event and one audit with the exact granted operation; replay is effect-free" },
+        { "file": "backend/src/disciplinary/conduct/conduct-authority-lifecycle.spec.ts", "name": "withdrawal never mutates an old grant; renewal is new and cannot revive the old row or fork a lineage" },
+        { "file": "backend/src/wiring/wave-m-release.spec.ts", "name": "release-restricted runtime, %s" },
+        { "file": "backend/src/wiring/wave-m.wiring.module.spec.ts", "name": "compiles with its real providers and resolves both ceremony services" },
+        { "file": "backend/src/wiring/wave-m-registration.spec.ts", "name": "AppModule imports the wave m aggregate module" },
+        { "file": "backend/src/wiring/wave-m-catalogue.repo-contract.test.ts", "name": "holds one entry for each purpose-grant route and none for a route no row describes" },
+        { "file": "docs/evidence/b86-wave-m-named-approver.test.mjs", "name": "the school's ${family} nomination commits the step" },
+        { "file": "docs/evidence/module-conduct-persistence.test.mjs", "name": "purpose issue, renewal and exact withdrawal commit with immutable events and atomic audit" }
+      ],
+      "code": [
+        "backend/src/disciplinary/conduct/conduct-authority.controller.ts",
+        "backend/src/disciplinary/conduct/conduct-purpose-grant.service.ts",
+        "backend/src/disciplinary/conduct/conduct-authority-ceremony.helper.ts",
+        "backend/src/disciplinary/conduct/conduct-authority-target.helper.ts",
+        "backend/src/disciplinary/conduct/conduct-purpose-grant-write.helper.ts",
+        "backend/src/disciplinary/disciplinary.module.ts",
+        "backend/src/wiring/wave-m.wiring.module.ts",
+        "backend/src/release-catalogue/fragments/wave-m.entries.ts",
+        "supabase/migrations/20261222106000_conduct_grant_withdrawal_and_transitions.sql",
+        "supabase/migrations/20261223060600_conduct_named_approver_event_guard.sql"
+      ],
+      "missing": [
+        "No production caller names an approver: ApproverGrantsService has no controller and no consumer, so every step refuses APPROVER_NOT_NAMED_YET until feature 30 exposes naming.",
+        "The three catalogue entries are loaded by nothing: release-catalogue.entries.ts may not import at run time, so the joiner must merge the fragment.",
+        "Nothing is admitted: the controller keeps @ReleaseOperationDisabled, so no production caller can reach the operations.",
+        "backend/openapi.json, backend/operation-catalogue.json and packages/** do not yet carry the three routes.",
+        "A nomination has no partition or MFA condition, so an approver cannot be limited to one partition or required to step up by their own grant."
+      ]
+    },
+    {
+      "item": "J142",
+      "title": "Safety and retention assignments: appointment, revocation, reinstatement",
+      "clause": [
+        "features/feature-60-conduct-due-process.md FR-022",
+        "features/feature-60-conduct-due-process.md FR-014",
+        "BP-BLUEPRINT-0735-001",
+        "BP-BLUEPRINT-0738-001"
+      ],
+      "criterion": "Only the person the school has named for conduct.safety_appointments or conduct.retention_appointments appoints, revokes or reinstates that capability; nobody acts on themselves; a sibling school and another tenant are refused; each transition is versioned and audited; every route is refused in a release-restricted runtime.",
+      "test": [
+        { "file": "backend/src/wiring/wave-m-authority.http.spec.ts", "name": "admits the school-named person and records that nomination" },
+        { "file": "backend/src/wiring/wave-m-authority.http.spec.ts", "name": "refuses the named person acting on themselves" },
+        { "file": "backend/src/wiring/wave-m-authority.http.spec.ts", "name": "refuses an un-named person of the same school" },
+        { "file": "backend/src/wiring/wave-m-authority.http.spec.ts", "name": "refuses a sibling school's named person" },
+        { "file": "backend/src/wiring/wave-m-authority.http.spec.ts", "name": "refuses another tenant's named person" },
+        { "file": "backend/src/disciplinary/conduct/conduct-authority-decider-order.spec.ts", "name": "answers a person named for nothing alike for a real and an unknown id, reading no record" },
+        { "file": "backend/src/disciplinary/conduct/conduct-authority-recipient.spec.ts", "name": "refuses a person who belongs only to a sibling school, writing nothing" },
+        { "file": "backend/src/disciplinary/conduct/conduct-authority-decider-order.spec.ts", "name": "gets the same answer on a %s record as on no record, and changes nothing" },
+        { "file": "backend/src/disciplinary/conduct/conduct-authority-scope.spec.ts", "name": "does not read the assignment there" },
+        { "file": "backend/src/disciplinary/conduct/conduct-authority-lifecycle.spec.ts", "name": "safety and retention appointing capabilities never substitute for one another" },
+        { "file": "backend/src/disciplinary/conduct/conduct-authority-lifecycle.spec.ts", "name": "two same-version revocations yield one event; stale reinstatement cannot clear its revocation" },
+        { "file": "backend/src/disciplinary/conduct/conduct-authority-race.postgres.integration.spec.ts", "name": "real PostgreSQL independent connections serialize revoke/reinstate for %s and retain both events" },
+        { "file": "backend/src/wiring/wave-m-release.spec.ts", "name": "release-restricted runtime, %s" },
+        { "file": "backend/src/wiring/wave-m.wiring.module.spec.ts", "name": "compiles with its real providers and resolves both ceremony services" },
+        { "file": "backend/src/wiring/wave-m-registration.spec.ts", "name": "AppModule imports the wave m aggregate module" },
+        { "file": "docs/evidence/b86-wave-m-named-approver.test.mjs", "name": "the school's ${family} nomination commits the step" },
+        { "file": "docs/evidence/module-conduct-persistence.test.mjs", "name": "both safety and retention projections require versioned transitions and immutable audit history" }
+      ],
+      "code": [
+        "backend/src/disciplinary/conduct/conduct-safety-assignment.controller.ts",
+        "backend/src/disciplinary/conduct/conduct-safety-assignment.service.ts",
+        "backend/src/disciplinary/conduct/conduct-authority-ceremony.helper.ts",
+        "backend/src/disciplinary/conduct/conduct-authority-target.helper.ts",
+        "backend/src/disciplinary/disciplinary.module.ts",
+        "backend/src/wiring/wave-m.wiring.module.ts",
+        "supabase/migrations/20261222106000_conduct_grant_withdrawal_and_transitions.sql",
+        "supabase/migrations/20261223060600_conduct_named_approver_event_guard.sql"
+      ],
+      "missing": [
+        "No production caller names an approver: ApproverGrantsService has no controller and no consumer, so every step refuses APPROVER_NOT_NAMED_YET until feature 30 exposes naming.",
+        "No catalogue disposition: no register row describes appointing, revoking or reinstating, so the three routes are listed as no row and stay unmapped.",
+        "Nothing is admitted: the controller keeps @ReleaseOperationDisabled, so no production caller can reach the operations.",
+        "backend/openapi.json, backend/operation-catalogue.json and packages/** do not yet carry the three routes.",
+        "The real-PostgreSQL race spec is registered with no shared runner; it was run only on a local throwaway cluster."
+      ]
+    }
+  ]
+}

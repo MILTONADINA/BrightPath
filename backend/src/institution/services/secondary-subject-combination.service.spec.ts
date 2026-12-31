@@ -202,7 +202,10 @@ describe('SecondarySubjectCombinationService', () => {
     // must 404 before the create, since Prisma bypasses RLS.
     it('rejects a foreign-tenant combination_id and never creates', async () => {
       mockPrisma.profiles.findUnique.mockResolvedValue(profileWithTenant);
-      mockPrisma.students.findFirst.mockResolvedValue({ id: 'own-student' });
+      mockPrisma.students.findFirst.mockResolvedValue({
+        id: 'own-student',
+        organization_id: 'school-a',
+      });
       mockPrisma.academic_years.findFirst.mockResolvedValue({ id: 'ay-1' });
       mockPrisma.student_subject_combinations.findFirst.mockResolvedValue(null);
       mockPrisma.subject_combinations.findFirst.mockResolvedValue(null);
@@ -213,7 +216,18 @@ describe('SecondarySubjectCombinationService', () => {
         } as any),
       ).rejects.toThrow(NotFoundException);
       expect(mockPrisma.subject_combinations.findFirst).toHaveBeenCalledWith({
-        where: { id: 'foreign-combo', tenant_id: tenantId },
+        where: {
+          id: 'foreign-combo',
+          tenant_id: tenantId,
+          AND: [
+            {
+              OR: [
+                { organization_id: { in: ['school-a'] } },
+                { organization_id: null },
+              ],
+            },
+          ],
+        },
         select: { id: true },
       });
       expect(

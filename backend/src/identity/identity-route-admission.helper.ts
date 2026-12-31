@@ -1,4 +1,4 @@
-import type { ExecutionContext } from '@nestjs/common';
+import { createParamDecorator, type ExecutionContext } from '@nestjs/common';
 import { isReleaseRestrictedRuntime } from '../common/guards/release-admission.guard';
 import { releaseTermAdmits } from '../release-authority/runtime-operation-admission.helper';
 import type { ReleaseAdmissionSet } from '../release-authority/staging-boot-policy.loader';
@@ -31,3 +31,8 @@ export function assertRouteRequirementAdmitted(
     isReleaseRestrictedRuntime(process.env) ? {} : release.cellOverrides,
   );
 }
+
+/** The handler's own context, for a route gate taken inside one of its branches. */
+export const RouteContext = createParamDecorator(
+  (_: unknown, context: ExecutionContext): ExecutionContext => context,
+);

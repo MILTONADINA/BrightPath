@@ -18,6 +18,7 @@ const PERIOD = '90000000-0000-4000-8000-0000000000b1';
 describe('INV-CONTRACT-023 admissions capacity response matches its published DTO', () => {
   it('reserve: the first write and its replay', async () => {
     const prisma = admissionsShapePrisma({
+      organizations: [{ id: SCHOOL, tenant_id: TENANT }],
       admission_offers: [
         {
           id: OFFER,

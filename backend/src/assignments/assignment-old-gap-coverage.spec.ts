@@ -13,6 +13,7 @@ import {
 } from './assignment-organization-scope.helper';
 import { findDuplicateAssignment } from './assignment-tenant-guard';
 import { AssignmentListQueryDto } from './dto/assignment-list-query.dto';
+import { staffedAt } from '../teacher/teaching-assignee.spec-helper';
 
 describe('assignment scope old-gap contracts', () => {
   afterEach(() => jest.restoreAllMocks());
@@ -60,6 +61,7 @@ describe('assignment scope old-gap contracts', () => {
         ),
       },
     };
+    staffedAt(prisma, 'school-a');
 
     await expect(
       assignmentListScopeWhere(prisma as never, 'tenant-a', 'teacher-a', [
@@ -84,6 +86,7 @@ describe('assignment scope old-gap contracts', () => {
           ]),
       },
     };
+    staffedAt(prisma, 'school-a');
     jest
       .spyOn(hodGuard, 'assertHodOwnsSubject')
       .mockResolvedValueOnce(undefined)
@@ -121,6 +124,7 @@ describe('assignment scope old-gap contracts', () => {
         findMany: jest.fn().mockResolvedValue([{ subject_id: 'subject-a' }]),
       },
     };
+    staffedAt(prisma, 'school-a');
     jest
       .spyOn(hodGuard, 'assertHodOwnsSubject')
       .mockRejectedValue(new Error('relationship store unavailable'));
@@ -134,6 +138,7 @@ describe('assignment scope old-gap contracts', () => {
     const prisma = {
       classes: { findFirst: jest.fn().mockResolvedValue(null) },
     };
+    staffedAt(prisma, 'school-a');
 
     await expect(
       resolveAssignmentEffectiveRoles(
@@ -161,6 +166,7 @@ describe('assignment scope old-gap contracts', () => {
       },
       classes: { findFirst: jest.fn().mockResolvedValue(null) },
     };
+    staffedAt(prisma, 'school-a');
 
     await expect(
       resolveScopedAssignmentTarget(

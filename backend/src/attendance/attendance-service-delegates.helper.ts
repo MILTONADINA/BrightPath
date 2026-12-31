@@ -90,6 +90,7 @@ export class AttendanceServiceDelegates {
     page = 1,
     limit = 25,
     roles: string[] = [],
+    onlySchool?: string,
   ) {
     return this.recordsSvc.findStudentRecords(
       userId,
@@ -99,6 +100,7 @@ export class AttendanceServiceDelegates {
       page,
       limit,
       roles,
+      ...(onlySchool ? [onlySchool] : []),
     );
   }
 

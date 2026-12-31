@@ -105,7 +105,7 @@ function recordingPrisma(
 
 describe('feature-09 FR-025 sanitizer half, Part 1 write paths (BP-COMMS-MESSAGE-LIFECYCLE-001): stored communication rich content passes the allowlisted versioned sanitizer', () => {
   it('the stored-content sanitizer uses the same versioned allowlist, strips unknown markup and never truncates a DTO-bounded body', () => {
-    expect(RICH_CONTENT_SANITIZER_VERSION).toBe(2);
+    expect(RICH_CONTENT_SANITIZER_VERSION).toBe(3);
     expectNeutralised(sanitizeStoredRichContent(HOSTILE));
     expect(sanitizeStoredRichContent(HOSTILE)).toBe(
       sanitizeRichContent(HOSTILE, 'in_app'),

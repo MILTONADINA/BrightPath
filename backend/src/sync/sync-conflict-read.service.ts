@@ -7,6 +7,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { SyncDeleteAuthzService } from './sync-delete-authz.service';
 import { ATTENDANCE_WRITE_ROLES } from '../attendance/attendance-access';
 import { GRADE_WRITE_ROLES } from '../grades/grades-access';
+import { readConflictRowAsCaller } from './sync-conflict-content.helper';
 import {
   resolveActorCapabilityOrganizationScope,
   type ActorOrganizationScope,
@@ -51,6 +52,7 @@ export class SyncConflictReadService {
       userId,
       CONFLICT_READ_CAPABILITY[table],
     );
+    const select = { id: true, updated_at: true } as const;
     const row =
       table === 'attendance_records'
         ? await this.prisma.attendance_records.findFirst({
@@ -59,16 +61,7 @@ export class SyncConflictReadService {
               tenant_id: tenantId,
               ...schoolPredicate(scope, 'classes'),
             },
-            include: {
-              attendance_entries: {
-                select: {
-                  student_id: true,
-                  status: true,
-                  notes: true,
-                  updated_at: true,
-                },
-              },
-            },
+            select,
           })
         : await this.prisma.grades.findFirst({
             where: {
@@ -76,10 +69,17 @@ export class SyncConflictReadService {
               tenant_id: tenantId,
               ...schoolPredicate(scope, 'class_sections'),
             },
+            select,
           });
     if (!row) throw new NotFoundException('Record not found');
     await this.authz.assertCanDelete(table, id, tenantId, userId, roles);
-    return row;
+    // FR-032: content only as the normal read gives it; else id and version.
+    const seen = await readConflictRowAsCaller(table, id, {
+      prisma: this.prisma,
+      tenantId,
+      userId,
+    });
+    return seen ?? { id: row.id, updated_at: row.updated_at };
   }
 }
 

@@ -1,5 +1,6 @@
 import { PrincipalApprovalsService } from './principal-approvals.service';
 import { requirePrincipalApprovalScope } from './principal-approval-scope.helper';
+import { asPrisma } from '../common/testing/in-memory-where';
 
 jest.mock('./principal-approval-scope.helper', () => ({
   requirePrincipalApprovalScope: jest.fn(),
@@ -9,10 +10,16 @@ const scopeOf = requirePrincipalApprovalScope as jest.Mock;
 function setup() {
   const prisma = {
     assessments: { count: jest.fn().mockResolvedValue(3) },
-    staff_leave_requests: { count: jest.fn().mockResolvedValue(2) },
+    leave_requests: { count: jest.fn().mockResolvedValue(2) },
+    profiles: { findUnique: jest.fn().mockResolvedValue({ tenant_id: 't1' }) },
     $queryRaw: jest.fn().mockResolvedValue([{ count: 5 }]),
   };
-  return { prisma, svc: new PrincipalApprovalsService(prisma as never) };
+  return {
+    prisma,
+    svc: new PrincipalApprovalsService(asPrisma(prisma), {
+      scopeFor: () => scopeOf(),
+    }),
+  };
 }
 
 describe('principal pending-approval counts follow the caller school scope', () => {
@@ -27,7 +34,7 @@ describe('principal pending-approval counts follow the caller school scope', () 
     const { prisma, svc } = setup();
     await expect(svc.countsForUser('u1')).resolves.toEqual({
       assessments: 3,
-      expenses: 0,
+      expenses: null,
       leaveRequests: 2,
     });
     expect(prisma.$queryRaw).not.toHaveBeenCalled();
@@ -35,10 +42,8 @@ describe('principal pending-approval counts follow the caller school scope', () 
       tenant_id: 't1',
       classes: { is: { organization_id: { in: ['orgA'] } } },
     });
-    expect(
-      prisma.staff_leave_requests.count.mock.calls[0][0].where,
-    ).toMatchObject({
-      staff: { is: { organization_id: { in: ['orgA'] } } },
+    expect(prisma.leave_requests.count.mock.calls[0][0].where).toMatchObject({
+      organization_id: { in: ['orgA'] },
     });
   });
 
@@ -58,8 +63,8 @@ describe('principal pending-approval counts follow the caller school scope', () 
       'classes',
     );
     expect(
-      prisma.staff_leave_requests.count.mock.calls[0][0].where,
-    ).not.toHaveProperty('staff');
+      prisma.leave_requests.count.mock.calls[0][0].where,
+    ).not.toHaveProperty('organization_id');
   });
 
   it('single-widget variants apply the same scope', async () => {
@@ -80,8 +85,7 @@ describe('principal pending-approval counts follow the caller school scope', () 
         .in,
     ).toEqual(['orgA', 'orgB']);
     expect(
-      prisma.staff_leave_requests.count.mock.calls[0][0].where.staff.is
-        .organization_id.in,
+      prisma.leave_requests.count.mock.calls[0][0].where.organization_id.in,
     ).toEqual(['orgA', 'orgB']);
   });
 

@@ -9,11 +9,16 @@ import {
   roleRowsAuthorizingCapabilities,
   scopeFromRoleRows,
 } from '../common/organization-scope.helper';
+import { governedClassAssignmentsSql } from '../hod/subject-assignments/subject-assignment.in-force.sql';
 import {
   GUARDIAN_PATH_PROJECTION,
   liveRelationshipExistsSql,
 } from '../identity/learner-relationship-path-narrowing.helper';
 import { PrismaService } from '../prisma/prisma.service';
+import {
+  assigneesCountingAt,
+  teachingSchoolsOf,
+} from '../teacher/teaching-assignee.helper';
 
 export interface ConversationRecipient {
   id: string;
@@ -53,6 +58,9 @@ function targetRecipientSql(
   if (targetIds.length === 0) return Prisma.sql`AND FALSE`;
   return Prisma.sql`AND ${column} IN (${Prisma.join([...targetIds])})`;
 }
+
+/** A teacher is returned once per school; the targeted probe's LIMIT counts rows. */
+const PARENT_SCHOOL_ROWS = 20;
 
 const recipientLimit = (targetIds?: readonly string[]) =>
   targetIds === undefined ? DIRECTORY_CAP : Math.max(targetIds.length, 1);
@@ -184,8 +192,16 @@ async function recipientsForParent(
         ON assigned_staff.id = assignment.staff_id
        AND assigned_staff.tenant_id = ${tenantId}::uuid
        AND assigned_staff.deleted_at IS NULL
+
+      UNION
+      SELECT child.organization_id, governed.user_id
+      FROM child_sections child
+      JOIN (${governedClassAssignmentsSql(tenantId)}) governed
+        ON governed.class_id = child.class_id
+       AND governed.organization_id = child.organization_id
     )
-    SELECT DISTINCT profile.id, profile.full_name
+    SELECT DISTINCT profile.id, profile.full_name,
+      candidate.organization_id
     FROM candidate_teachers candidate
     JOIN profiles profile
       ON profile.id = candidate.user_id
@@ -205,7 +221,7 @@ async function recipientsForParent(
           )
     )
     ORDER BY profile.full_name NULLS LAST, profile.id
-    LIMIT ${recipientLimit(targetIds)}
+    LIMIT ${targetIds === undefined ? DIRECTORY_CAP : recipientLimit(targetIds) * PARENT_SCHOOL_ROWS}
   `);
 }
 
@@ -284,6 +300,15 @@ async function recipientsForTeacher(
        AND section.tenant_id = ${tenantId}::uuid
        AND section.is_active = TRUE
       WHERE assignment.tenant_id = ${tenantId}::uuid
+
+      UNION
+      SELECT section.id
+      FROM (${governedClassAssignmentsSql(tenantId)}) governed
+      JOIN actor_staff actor ON actor.id = governed.staff_id
+      JOIN class_sections section
+        ON section.class_id = governed.class_id
+       AND section.tenant_id = ${tenantId}::uuid
+       AND section.is_active = TRUE
     )
     SELECT DISTINCT
       guardian.user_id AS id,
@@ -394,6 +419,19 @@ async function recipientsForHod(
        AND section.tenant_id = ${tenantId}::uuid
        AND section.is_active = TRUE
       WHERE assignment.tenant_id = ${tenantId}::uuid
+
+      UNION
+      SELECT section.id
+      FROM (${governedClassAssignmentsSql(tenantId)}) governed
+      JOIN subjects subject
+        ON subject.id = governed.subject_id
+       AND subject.tenant_id = ${tenantId}::uuid
+      JOIN actor_departments actor
+        ON actor.department_id = subject.department_id
+      JOIN class_sections section
+        ON section.class_id = governed.class_id
+       AND section.tenant_id = ${tenantId}::uuid
+       AND section.is_active = TRUE
     )
     SELECT DISTINCT
       guardian.user_id AS id,
@@ -445,6 +483,42 @@ async function recipientsForHod(
   `);
 }
 
+/** The teacher's scope, cut to the schools where they teach now. */
+function narrowedTo(
+  scope: ActorOrganizationScope,
+  schools: string[],
+): ActorOrganizationScope {
+  return {
+    tenantWide: false,
+    organizationIds: scope.tenantWide
+      ? schools
+      : scope.organizationIds.filter((id) => schools.includes(id)),
+  };
+}
+
+/** Drops a teacher whose assignment at the child's school is stale. */
+async function teachersStillAssigned(
+  prisma: PrismaService,
+  tenantId: string,
+  rows: (RecipientRow & { organization_id?: string })[],
+): Promise<RecipientRow[]> {
+  const kept = new Map<string, RecipientRow>();
+  for (const school of new Set(rows.map((row) => row.organization_id ?? ''))) {
+    const here = rows.filter((row) => (row.organization_id ?? '') === school);
+    const counting = await assigneesCountingAt(
+      prisma,
+      tenantId,
+      school,
+      here.map((row) => row.id),
+    );
+    for (const row of here) {
+      if (counting.has(row.id))
+        kept.set(row.id, { id: row.id, full_name: row.full_name });
+    }
+  }
+  return [...kept.values()];
+}
+
 async function relationshipRecipientRows(
   prisma: PrismaService,
   tenantId: string,
@@ -465,16 +539,20 @@ async function relationshipRecipientRows(
         actorUserId,
         parentScope,
         targetIds,
-      ),
+      ).then((found) => teachersStillAssigned(prisma, tenantId, found)),
     );
   }
-  if (teacherScope) {
+  // Feature 31 FR-001: a teacher counts only where they are staff now.
+  const liveSchools = teacherScope
+    ? await teachingSchoolsOf(prisma, tenantId, actorUserId)
+    : [];
+  if (teacherScope && liveSchools.length > 0) {
     queries.push(
       recipientsForTeacher(
         prisma,
         tenantId,
         actorUserId,
-        teacherScope,
+        narrowedTo(teacherScope, liveSchools),
         targetIds,
       ),
     );

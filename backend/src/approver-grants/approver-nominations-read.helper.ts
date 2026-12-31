@@ -1,3 +1,4 @@
+import { PENDING_SCHOOL_ADMISSIONS } from '../auth/role-grants/pending-route-admissions';
 import { ConflictException, ForbiddenException, Logger } from '@nestjs/common';
 import type { PrincipalActor } from '../auth/principal-capabilities.guard';
 import { liveSchoolRoleGrants } from '../auth/role-grants/role-grant.resolver';
@@ -50,7 +51,7 @@ export async function assertNominationReader(
     tenantId: actor.tenantId,
     organizationId,
     principalId: actor.principalId,
-    roles: ['school_administrator'],
+    roles: [PENDING_SCHOOL_ADMISSIONS.named_approver.role],
     now: at,
   });
   if (
@@ -91,12 +92,25 @@ export async function presentNominations(
       })
     : [];
   const ended = new Map(revocations.map((fact) => [fact.grant_id, fact]));
+  // Names come from this tenant's profiles only; a missing one stays null.
+  const people = rows.length
+    ? await prisma.profiles.findMany({
+        where: {
+          tenant_id: scope.tenantId,
+          id: { in: rows.map((row) => row.principal_id) },
+        },
+        select: { id: true, full_name: true },
+        take: rows.length,
+      })
+    : [];
+  const names = new Map(people.map((row) => [row.id, row.full_name]));
   return rows.map((row) => {
     const fact = ended.get(row.id);
     return {
       id: row.id,
       family: row.operations[0].slice(APPROVER_OPERATION_PREFIX.length),
       person_id: row.principal_id,
+      person_name: names.get(row.principal_id) ?? null,
       named_by: row.granted_by,
       effective_from: row.effective_from,
       effective_to: row.effective_to,
@@ -134,6 +148,7 @@ export async function nominationPage(
   const page = rows.slice(0, limit);
   return {
     pagination: 'LIVE_KEYSET',
+    families: [...APPROVER_FAMILIES],
     items: await presentNominations(prisma, scope, page, at),
     next_cursor: rows.length > limit ? page[page.length - 1].id : null,
   };

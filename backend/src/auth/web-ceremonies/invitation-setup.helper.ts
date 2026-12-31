@@ -1,3 +1,4 @@
+import { namesOperatorGrant } from '../role-grants/platform-grant-ending.helper';
 import { Prisma } from '@prisma/client';
 import type { PrismaService } from '../../prisma/prisma.service';
 import {
@@ -56,7 +57,7 @@ export function isInvitationSetupToken(value: unknown): value is string {
 
 type Db = Pick<
   PrismaService,
-  'identity_invitations' | 'profiles' | '$queryRaw'
+  'identity_invitations' | 'profiles' | 'access_grants' | '$queryRaw'
 >;
 
 /** The one operation this ceremony needs from the provider boundary. */
@@ -265,12 +266,16 @@ export function readInvitationSetupClaim(
 }
 
 /** The subject must already be proven by the caller's invitation claim. */
-export function ensureInvitationSetupProfile(
-  db: Pick<PrismaService, 'profiles'>,
+export async function ensureInvitationSetupProfile(
+  db: Pick<PrismaService, 'profiles' | 'access_grants'>,
   subjectId: string,
   contactEmail: string,
 ) {
-  return db.profiles.upsert({
+  // INV-AUTHZ-355: no profile is made for an account an operator grant names;
+  // the accept then refuses like any other, and nothing comes alive.
+  // An existing profile needs nothing here either: the upsert changes none.
+  if (await namesOperatorGrant(db, subjectId)) return;
+  await db.profiles.upsert({
     where: { id: subjectId },
     update: {},
     create: {

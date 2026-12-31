@@ -22,9 +22,11 @@ export function useStatementGeneration() {
     error: studentsError,
     refetch: refetchStudents,
   } = useQuery({
-    queryKey: ["students-for-statements", profile?.school_id],
-    queryFn: () => fetchStudentsForStatements(profile!.school_id!),
-    enabled: !!profile?.school_id,
+    // A person admitted by grant has no school on the profile: the server then
+    // scopes the list to the schools of the grant.
+    queryKey: ["students-for-statements", profile?.school_id ?? null],
+    queryFn: () => fetchStudentsForStatements(profile?.school_id ?? undefined),
+    enabled: !!profile,
   });
 
   const {
@@ -48,7 +50,7 @@ export function useStatementGeneration() {
         },
       };
     },
-    enabled: !!selectedStudent && !!profile?.school_id,
+    enabled: !!selectedStudent && !!profile,
   });
 
   const handleGenerateStatementPDF = async () => {

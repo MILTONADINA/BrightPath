@@ -65,11 +65,13 @@ export class OrganizationService {
     userId: string,
     persona = 'school_admin',
     tenantId?: string,
+    impersonationSessionId?: string,
   ) {
     return this.onboardingReadService.getUserOnboardingState(
       userId,
       persona,
       tenantId,
+      impersonationSessionId,
     );
   }
 
@@ -89,16 +91,28 @@ export class OrganizationService {
     userId: string,
     data: UpdateOnboardingStateDto,
     tenantId?: string,
+    impersonationSessionId?: string,
   ) {
-    return this.onboardingService.updateOnboardingState(userId, data, tenantId);
+    return this.onboardingService.updateOnboardingState(
+      userId,
+      data,
+      tenantId,
+      impersonationSessionId,
+    );
   }
 
   async completeOnboarding(
     userId: string,
     persona = 'school_admin',
     tenantId?: string,
+    impersonationSessionId?: string,
   ) {
-    return this.onboardingService.completeOnboarding(userId, persona, tenantId);
+    return this.onboardingService.completeOnboarding(
+      userId,
+      persona,
+      tenantId,
+      impersonationSessionId,
+    );
   }
 
   async trackOnboardingEvent(caller: OnboardingCaller, event: OnboardingEvent) {
@@ -111,12 +125,14 @@ export class OrganizationService {
     userId: string,
     userEmail: string,
     fullName: string,
+    impersonationSessionId?: string,
   ) {
     return this.initService.initializeOrganization(
       dto,
       userId,
       userEmail,
       fullName,
+      impersonationSessionId,
     );
   }
 }

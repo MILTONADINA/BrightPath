@@ -13,10 +13,8 @@ import { TvetLogbookAttestController } from './tvet-logbook-attest.controller';
 import { TvetLogbookAttestService } from './tvet-logbook-attest.service';
 import { TvetPlacementSupervisionController } from './tvet-placement-supervision.controller';
 import { TvetPlacementSupervisionService } from './tvet-placement-supervision.service';
-import {
-  DenyAllPlacementGrantSource,
-  PlacementGrantSource,
-} from './tvet-placement-capability.guard';
+import { PlacementGrantSource } from './tvet-placement-capability.guard';
+import { StoredPlacementGrantSource } from './tvet-stored-placement-grants.helper';
 import { TvetPlacementAssessmentSchemaController } from './tvet-placement-assessment-schema.controller';
 import { TvetPlacementAssessmentSchemaService } from './tvet-placement-assessment-schema.service';
 import { TvetPlacementAssessmentController } from './tvet-placement-assessment.controller';
@@ -73,6 +71,15 @@ import { TvetCompetencyOutcomesService } from './competency/tvet-competency-outc
 import { TvetCompetencyAccommodationsService } from './competency/tvet-competency-accommodations.service';
 import { TvetCompetencyProgrammeReferencesService } from './competency/tvet-competency-programme-references.service';
 import { TvetCompetencyProgrammesController } from './tvet-competency-programmes.controller';
+import { ApproverGrantsModule } from '../approver-grants/approver-grants.module';
+import { NamedApproverService } from '../approver-grants/named-approver.service';
+import { TvetAssessorQualificationController } from './tvet-assessor-qualification.controller';
+import { TvetPlacementRecordController } from './tvet-placement-record.controller';
+import {
+  TVET_PRODUCER_APPROVERS,
+  TvetGovernedProducersService,
+} from './competency/tvet-governed-producers.service';
+import { tvetProducerApprovers } from './competency/tvet-producer-approvers.binding';
 
 const TVET_CONTROLLERS = [
   TvetController,
@@ -103,10 +110,12 @@ const TVET_CONTROLLERS = [
   TvetCompetencyAttemptsController,
   TvetCompetencyAwardsController,
   TvetCompetencyProgrammesController,
+  TvetAssessorQualificationController,
+  TvetPlacementRecordController,
 ];
 
 @Module({
-  imports: [PrismaModule],
+  imports: [PrismaModule, ApproverGrantsModule],
   controllers: [...TVET_CONTROLLERS],
   providers: [
     TvetService,
@@ -134,7 +143,7 @@ const TVET_CONTROLLERS = [
       provide: PlacementOfflineBoundsSource,
       useClass: UndecidedPlacementOfflineBoundsSource,
     },
-    { provide: PlacementGrantSource, useClass: DenyAllPlacementGrantSource },
+    { provide: PlacementGrantSource, useClass: StoredPlacementGrantSource },
     TvetLogbookEvidenceService,
     TvetIndustryFacade,
     TvetIndustryService,
@@ -149,6 +158,12 @@ const TVET_CONTROLLERS = [
     TvetCompetencyOutcomesService,
     TvetCompetencyAccommodationsService,
     TvetCompetencyProgrammeReferencesService,
+    TvetGovernedProducersService,
+    {
+      provide: TVET_PRODUCER_APPROVERS,
+      inject: [NamedApproverService],
+      useFactory: tvetProducerApprovers,
+    },
     ACTIVE_RELEASE_PROFILE_PROVIDER,
     FamilyRouteAdmissionMiddleware,
   ],

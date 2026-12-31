@@ -56,6 +56,7 @@ function setup(
     db: {
       identity_invitations: { findUnique },
       profiles: { upsert },
+      access_grants: { findFirst: jest.fn().mockResolvedValue(null) },
       $queryRaw: queryRaw,
     } as never,
     provider: { createEmailPasswordSubject },

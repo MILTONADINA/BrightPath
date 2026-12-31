@@ -9,12 +9,14 @@
 //      apiClientProvider / isOnlineProvider / syncQueueProvider / authProvider.
 //      (The sibling file only covers the `withDeps` test constructor.)
 //
-//   2. The on-device visit_date/visit_time capture in the offline op — keys
+//   2. The on-device visit_date/visit_time capture in the request body — keys
 //      must exist and match the yyyy-MM-dd / HH:mm:ss shapes.
 //
-//   3. The free `showClinicVisitSaveSnackBar` function — all three SnackBar
-//      branches (online success, savedOffline, failure) plus the
+//   3. The free `showClinicVisitSaveSnackBar` function — every SnackBar
+//      branch (success, failure with safe words, generic failure) plus the
 //      `!context.mounted` early-return guard.
+//
+// A clinic visit is online-only (feature 07 FR-009): nothing is ever queued.
 
 import 'package:brightpath/core/offline/native_offline_admission.dart';
 import '../../helpers/offline_admission_fixtures.dart';
@@ -46,7 +48,6 @@ Future<
     })> _container({
   required bool isOnline,
   required bool apiThrows,
-  String? tenantId = 'tenant-1',
 }) async {
   final api = RecordingPostApiClient()..shouldThrow = apiThrows;
   final queue = SyncQueueManager(
@@ -62,10 +63,7 @@ Future<
       syncQueueProvider.overrideWithValue(queue),
       offlineQueueGateProvider.overrideWithValue(admitAllOfflineGate()),
       authProvider.overrideWith(
-        () => FakeAuthNotifier(
-          fakeTenantId: tenantId,
-          fakeUserId: 'test-user',
-        ),
+        () => FakeAuthNotifier(fakeUserId: 'test-user'),
       ),
     ],
   );
@@ -115,7 +113,6 @@ void main() {
         );
 
         expect(result.success, isTrue);
-        expect(result.savedOffline, isFalse);
         expect(result.errorMessage, isNull);
         expect(ctx.api.posts, hasLength(1));
         expect(ctx.api.posts.single.path, '/clinic-visits');
@@ -126,14 +123,16 @@ void main() {
         // tenant_id + attended_by are server-derived — never sent.
         expect(body.containsKey('tenant_id'), isFalse);
         expect(body.containsKey('attended_by'), isFalse);
-        // Nothing queued offline on the happy path.
+        // The request carries the capture time and a client-minted id.
+        expect(body['visit_date'], matches(RegExp(r'^\d{4}-\d{2}-\d{2}$')));
+        expect(body['visit_time'], matches(RegExp(r'^\d{2}:\d{2}:\d{2}$')));
+        expect(body['id'], matches(RegExp(r'^[0-9a-f-]{36}$')));
         expect(ctx.queue.pendingCount, 0);
       });
     });
 
-    testWidgets(
-        'offline path enqueues onto the real SyncQueueManager with the '
-        'on-device visit_date/visit_time captured', (tester) async {
+    testWidgets('offline is refused: nothing is sent or queued',
+        (tester) async {
       final ctx = await _container(isOnline: false, apiThrows: false);
       addTearDown(ctx.container.dispose);
 
@@ -141,45 +140,16 @@ void main() {
         final result = await service.save(
           studentId: kStudentUuid,
           complaint: 'Fever',
-          status: 'referred',
-          returnToClass: false,
         );
 
-        expect(result.success, isTrue);
-        expect(result.savedOffline, isTrue);
-        // Never hit the network.
+        expect(result.success, isFalse);
+        expect(result.notice, contains('nothing was saved'));
         expect(ctx.api.posts, isEmpty);
-        expect(ctx.queue.pendingCount, 1);
-
-        final op = ctx.queue.pending.first;
-        expect(op.table, 'clinic_visits');
-        expect(op.type, SyncOperationType.create);
-        // tenantIdProvider closure read ref.read(authProvider).tenantId.
-        expect(op.tenantId, 'tenant-1');
-        expect(op.data['student_id'], kStudentUuid);
-        expect(op.data['complaint'], 'Fever');
-        expect(op.data['status'], 'referred');
-        expect(op.data['return_to_class'], false);
-        // The op carries the ON-DEVICE capture time so replay keeps when the
-        // visit actually happened: visit_date = yyyy-MM-dd, visit_time =
-        // HH:mm:ss.
-        expect(op.data.containsKey('visit_date'), isTrue);
-        expect(op.data.containsKey('visit_time'), isTrue);
-        expect(
-          op.data['visit_date'],
-          matches(RegExp(r'^\d{4}-\d{2}-\d{2}$')),
-        );
-        expect(
-          op.data['visit_time'],
-          matches(RegExp(r'^\d{2}:\d{2}:\d{2}$')),
-        );
-        // Client-generated UUID reused as the entity id for idempotent replay.
-        expect(op.data['id'], isNotNull);
-        expect(op.entityId, op.data['id']);
+        expect(ctx.queue.all, isEmpty);
       });
     });
 
-    testWidgets('online failure falls back to the offline queue',
+    testWidgets('a failed POST is reported and nothing is queued',
         (tester) async {
       final ctx = await _container(isOnline: true, apiThrows: true);
       addTearDown(ctx.container.dispose);
@@ -190,32 +160,9 @@ void main() {
           complaint: 'Headache',
         );
 
-        expect(result.success, isTrue);
-        expect(result.savedOffline, isTrue);
-        // POST attempted (and threw) before falling back to the queue.
-        expect(ctx.api.posts, isNotEmpty);
-        expect(ctx.queue.pendingCount, 1);
-        final op = ctx.queue.pending.first;
-        expect(op.data['complaint'], 'Headache');
-        expect(op.data['visit_time'], matches(RegExp(r'^\d{2}:\d{2}:\d{2}$')));
-      });
-    });
-
-    testWidgets('null tenant id rejects the offline save before enqueue',
-        (tester) async {
-      final ctx = await _container(
-        isOnline: false,
-        apiThrows: false,
-        tenantId: null,
-      );
-      addTearDown(ctx.container.dispose);
-
-      await _withDefaultService(tester, ctx.container, (service) async {
-        final result =
-            await service.save(studentId: kStudentUuid, complaint: 'Cough');
         expect(result.success, isFalse);
-        expect(result.errorMessage, contains('school'));
-        expect(ctx.queue.pending, isEmpty);
+        expect(ctx.api.posts, isNotEmpty);
+        expect(ctx.queue.all, isEmpty);
       });
     });
   });
@@ -251,16 +198,13 @@ void main() {
       expect(find.text('Clinic visit saved'), findsOneWidget);
     });
 
-    testWidgets('savedOffline shows the offline sync message', (tester) async {
+    testWidgets('a failure with safe words shows them', (tester) async {
       await pumpAndShow(
         tester,
-        const ClinicVisitSaveResult(success: true, savedOffline: true),
+        const ClinicVisitSaveResult(success: false, notice: 'Safe words'),
       );
 
-      expect(
-        find.text('Saved offline — will sync when connected'),
-        findsOneWidget,
-      );
+      expect(find.text('Safe words'), findsOneWidget);
     });
 
     testWidgets('failure hides raw details and shows safe recovery guidance',
@@ -273,8 +217,10 @@ void main() {
         ),
       );
 
-      expect(find.textContaining('Check the details and try again'),
-          findsOneWidget,);
+      expect(
+        find.textContaining('Check the details and try again'),
+        findsOneWidget,
+      );
       expect(find.textContaining('Server exploded'), findsNothing);
     });
 

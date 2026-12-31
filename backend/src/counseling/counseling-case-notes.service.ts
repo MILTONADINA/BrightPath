@@ -23,6 +23,7 @@ import {
   CreateCaseNoteDto,
 } from './dto/case-note.dto';
 import { counselingAuditFact } from './counseling-audit-fact.helper';
+import { callerCursorArgs } from '../common/keyset-pagination.helper';
 
 const RESOURCE = 'CounselingCaseNote';
 
@@ -158,7 +159,7 @@ export class CounselingCaseNotesService {
         },
         orderBy: { version: 'desc' },
         take: query.limit + 1,
-        ...(query.cursor ? { cursor: { id: query.cursor }, skip: 1 } : {}),
+        ...callerCursorArgs(query.cursor),
       });
     await this.audit.logAwait({
       tenantId: actor.tenantId,

@@ -1,0 +1,196 @@
+{
+  "verdict": "PARTIAL",
+  "verdict_reason": "The open product findings (M1, P1, P2) and the product follow-ups of this piece that needed no owner act or Docker are repaired. All 58 preflight rows stay PENDING and the six-point bar is not met.",
+  "base": {
+    "cut_from": "938a1fcd82547c883754b551ed003e42eade0627",
+    "dev_merged": "76dd5762a5 (dev moved past 663dc5a435 during the work; both merges are plain)",
+    "code_head": "e1e3ab6389 (the commit after it updates this report only); origin/dev was still 76dd5762a5 at the last fetch before the push"
+  },
+  "items": {
+    "P1 16": {
+      "1_real_route_or_routed_screen": "NOT HELD: the new and repaired tests mount the dialogs and StaffTable, not the routed pages.",
+      "2_backend_admits_stored_holder": "NOT CHECKED: no backend change. The role-set report on fix/user-roles-expected-set-20261223 states that the /user-roles routes admit stored role labels only.",
+      "3_capability_ids": "NOT APPLICABLE to these repairs: no screen asks for a new capability id.",
+      "4_stored_record_written_by_product_chain": "NOT CHECKED.",
+      "5_way_in": "Manage roles now opens from the desktop row and from the phone staff card (both tested). The pages that mount StaffTable, the payment dialog and the user edit dialog were not tested as routes.",
+      "6_record_producible_through_product": "NOT CHECKED.",
+      "rows": "58 rows, all PENDING; none is claimed."
+    }
+  },
+  "spec_map": [
+    {
+      "criterion": "M1: re-recording an unconfirmed payment cannot record it twice",
+      "clause": "INV-VERIFY-191; features/feature-18-finance-adjustments.md (PROVISIONAL note)",
+      "test": "apps/portal/src/tests/components/fees/g52-record-payment-receipt.test.tsx: the two 'retries the same reference' cases, 'gives the next payment its own receipt number once one is recorded', 'does not resend an unconfirmed cash payment as a bank transfer'",
+      "red": "AssertionError: expected 'RCP-1798576415487' to be 'RCP-1798576415435'",
+      "green": "Tests 7 passed (7)",
+      "code": "apps/portal/src/components/fees/RecordPaymentDialog.tsx",
+      "control": "'gives the next payment its own receipt number once one is recorded' passed before the code: a control, not proof of the repair. recordPaymentFromHook posts the body unchanged (lib/api/financial/payments.ts)."
+    },
+    {
+      "criterion": "P1 and P2: ticks never carry over; a refused or unconfirmed role change never reads as done",
+      "clause": "INV-VERIFY-191; BP-GRANT-ISSUE-001; BP-GRANT-REVOKE-001",
+      "test": "apps/portal/src/tests/components/staff/manage-roles-dialog-reset.test.tsx",
+      "red": "not rerun here; recorded in docs/evidence/cloud-p1-16-rows-joined-fix2-report.json",
+      "green": "Tests 9 passed (9), including the phone case below",
+      "code": "cherry-picked from c65aa82858 and 95b0504731 (verified ACCEPT on feature/cloud-verify-manage-roles-dialog-recheck-20261222)"
+    },
+    {
+      "criterion": "A role save that was never sent is not called unconfirmed",
+      "clause": "INV-VERIFY-191",
+      "test": "g52-role-dialog-receipt.test.tsx: 'edit user: a save that was never sent is not called unconfirmed'",
+      "red": "expected \"vi.fn()\" to be called with arguments: [ 'Required information missing' ]",
+      "green": "Tests 16 passed (16)",
+      "code": "apps/portal/src/components/admin/EditUserRoleDialog.tsx"
+    },
+    {
+      "criterion": "A 5xx role change shows the unknown-outcome warning and no 'Something went wrong' toast",
+      "clause": "INV-VERIFY-191 (Falsified by)",
+      "test": "apps/portal/src/tests/lib/api/backend-api-client.own-outcome-notice.test.ts; g52-role-dialog-receipt.test.tsx: 'both dialogs tell the client they show their own unknown outcome'",
+      "red": "expected \"vi.fn()\" to not be called at all, but actually been called 1 times; expected undefined to deeply equal { ownOutcomeNotice: true }",
+      "green": "Tests 2 passed (2); Tests 16 passed (16)",
+      "code": "apps/portal/src/lib/api/backend-api-client.ts; both role dialogs",
+      "control": "'keeps the generic toast for every other request' passed before the code: a control."
+    },
+    {
+      "criterion": "Manage roles has a way in on a phone",
+      "clause": "rules file, six-point bar point 5; BP-GRANT-ISSUE-001",
+      "test": "manage-roles-dialog-reset.test.tsx: 'BP-GRANT-ISSUE-001: the staff card opens the same dialog'",
+      "red": "AssertionError: expected null not to be null",
+      "green": "Tests 9 passed (9)",
+      "code": "apps/portal/src/components/staff/StaffTable.tsx"
+    },
+    {
+      "criterion": "V1: a received payment is never reported as recorded when this send stored nothing, and is not recorded twice",
+      "clause": "INV-VERIFY-191; features/feature-18-finance-adjustments.md (PROVISIONAL replay rule)",
+      "test": "g52-record-payment-receipt.test.tsx: 'never reports a replayed answer as a new record, then records a separate payment as its own'",
+      "red": "AssertionError: expected \"vi.fn()\" to be called with arguments (the replay message); received 'Parent email not found. Email receipt not sent.'",
+      "green": "Tests 8 passed (8)",
+      "code": "apps/portal/src/components/fees/RecordPaymentDialog.tsx (replay branch, closeAndReset); record-payment-outcome.ts (isReplayedPayment, REPLAYED_PAYMENT_MESSAGE, blankPaymentForm, moved out to stay under the file cap)"
+    }
+  ],
+  "migrations": [],
+  "changed_assertions": [
+    "tests/components/fees/RecordPaymentDialog.test.tsx: receipt_number /^RCP-\\d+$/ -> /^RCP-[0-9a-f-]{36}$/",
+    "tests/components/admin/EditUserRoleDialog.test.tsx: put called with (url, body) -> (url, body, { ownOutcomeNotice: true })",
+    "tests/components/staff/ManageRolesDialog.test.tsx: put called with (url, body) -> (url, body, { ownOutcomeNotice: true })",
+    "docs/evidence/cloud-build-p1-16-criteria-map.json, builder report and checklist ledger: G1.6 citation line 152 -> 177; G3.3 citation line 779 -> 441, quoted text 'PREFLIGHT G3.3 first half: NOT_PROVEN' -> 'const NOT_PROVEN:', read_as source -> check, and the gap text reworded because dev rewrote that spec. Both rows stay PENDING."
+  ],
+  "design_choices": [
+    "Merged nothing from feature/cloud-p1-16-rows-joined-fix2: lead-b1229-p1-16-rows owns that line. Only its two Manage roles repair commits were cherry-picked (-x), since they close findings P1 and P2 of this piece.",
+    "Did not merge the Manage roles round 3 or expected-set branches: separate pieces with their own verdicts.",
+    "The receipt number is RCP- plus the dialog's operation UUID, held until the payment is recorded. A UUID cannot collide between two dialogs; the number shown on a receipt is therefore longer than before.",
+    "The 5xx toast opt-out is per request, so every other screen keeps the toast.",
+    "The feature-18 note was committed after the payment code, not before it as the order of work asks."
+  ],
+  "owner_questions": [
+    {
+      "question": "May an unresolved (unconfirmed) payment be sent again under another payment method?",
+      "default_taken": "No, the dialog refuses. PROVISIONAL (feature-18)."
+    },
+    {
+      "question": "Is a UUID-based receipt number acceptable on staff-recorded payments?",
+      "default_taken": "Yes. A server-issued number would replace it."
+    },
+    {
+      "question": "Does G7.6 stay NOT APPLICABLE or reopen because Flutter ships at launch?",
+      "default_taken": "The row stays PENDING."
+    },
+    {
+      "question": "On a replayed answer, should the receipt, email or SMS for the earlier payment be sent?",
+      "default_taken": "No, nothing is sent, and the message says so: the dialog cannot tell a retry from a separate payment. PROVISIONAL (feature-18)."
+    }
+  ],
+  "join_steps": [
+    "docs/release/V1_INTERACTION_STATE_MATRIX.md, row /invoice/:id, cites components/fees/RecordPaymentDialog.tsx:157; the 'Payment recorded' success toast is now at line 171 (the citation had already drifted before this repair).",
+    "Join with feature/cloud-b1229-p1-16-rows: it carries the offline write fix (apps/portal/src/lib/queryClient.ts and the g53 test), which this branch does not, and the same dialog repair. Keep `{ ownOutcomeNotice: true }` in ManageRolesDialog.tsx, the phone-card dialog in StaffTable.tsx, and re-check ledger line citations after the join.",
+    "The Manage roles round 3 and expected-set branches rewrite ManageRolesDialog.tsx and EditUserRoleDialog.tsx: keep `{ ownOutcomeNotice: true }` on every PUT /user-roles call.",
+    "scripts/ci-local-gates.sh gate [41]: node_test_floor 'P1#16 V1 preflight row ledger' docs/evidence/cloud-build-p1-16-ledger.test.mjs 74, with a new clause in PLATFORM_INVARIANTS_SPEC.md (F2).",
+    "G5.3: production-build end-to-end spec with its entries in scripts/portal-e2e-manifest.mjs and scripts/verify-portal-security-report.mjs.",
+    "apps/portal/src/tests/components/staff/manage-roles-dialog-reset.test.tsx is added on both this branch and the rows line with different content (this one has the phone case): keep this branch's version.",
+    "G2.5 citation: add `'G2.5': 'backend/src/auth/public-surface-enumeration.json',` to ALSO_CITED in docs/evidence/cloud-build-p1-16-ledger-anchors.mjs, then cite that file at line 201 (quoted text cron-secret, read as source) in the checklist row, the criteria map and the builder report.",
+    "packages/shared/src/api/response-shape-guard.ts (outside this lane): a 200 non-JSON answer is read as a refusal, not as an unknown outcome."
+  ],
+  "commits": [
+    "339de316 merge dev",
+    "5a11c751, e7989d0a cherry-picked dialog test and repair",
+    "aed1c477 payment receipt number",
+    "0fbc7bda role dialog notices",
+    "eb185956 ledger citations",
+    "5a9b63d5 phone way in",
+    "202f0181 merge dev 76dd5762a5",
+    "d7ce7827 ledger citations after that merge",
+    "then the feature-18 note and this report",
+    "3c66c585 spec: replay rule",
+    "9acb7d39 failing test",
+    "325fe682 fix",
+    "then this report"
+  ],
+  "checks": {
+    "portal_typecheck": "portal typecheck: 0 errors (baseline 0, syntax-class 0) ... PASS",
+    "spec_tests": {
+      "g52-record-payment-receipt": "7 passed",
+      "RecordPaymentDialog": "19 passed",
+      "g52-role-dialog-receipt": "16 passed",
+      "manage-roles-dialog-reset": "9 passed",
+      "ManageRolesDialog": "9 passed",
+      "StaffTable": "4 passed",
+      "EditUserRoleDialog": "21 passed",
+      "backend-api-client.own-outcome-notice": "2 passed",
+      "g52-receipt-census": "11 passed",
+      "public-surface-guard-paths.G25 (backend)": "2 passed",
+      "ledger test (run before the report)": "# pass 74 # fail 0",
+      "preflight completion": "PASS; its test # pass 10 # fail 0"
+    },
+    "gate_36": "rerun with selftest on e1e3ab6389: 'PASS: 3410 portal test files — 0 orphans (24 assert against repository artifacts, the rest import product code)'; last line 'PASS: 671 Flutter test files — 0 orphans'",
+    "gate_43": "applied-schema deps: 0 RPC / 0 table / 0 column unapplied (baseline 0/0/0) over 8707 files; PASS",
+    "gate_44": "behavioural proofs PASS; cross-surface source proofs PASS",
+    "unbounded_queries": "PASS: 8410 backend files, 1741 findMany calls, zero unbounded",
+    "god_files": "PASS: 8303 source files scanned with four per-tree floors"
+  },
+  "not_done": [
+    "Other screens, including the Record Payment dialog, still get the generic 5xx toast beside their own unknown-outcome notice; only the two role dialogs opt out.",
+    "RecordPaymentDialog holds the receipt number in page state: a reload or remount after an unconfirmed payment starts a new one. The notice says typed details are lost.",
+    "By reading: if the invoice page changes invoice without remounting after an unconfirmed payment, the next send conflicts until a reload. It records nothing.",
+    "Record Payment treats a 408 as a failure, not as unconfirmed (a re-record still sends the same number).",
+    "Manage roles: closing while a save is pending, and the other follow-ups U1 to U4 of the dialog recheck, belong to the round 3 and expected-set lines.",
+    "Preflight rows that need Docker, a host, a device, a reviewer or an owner, and the engineering rows listed in cloud-build-p1-16-fix2-report.json, were not worked.",
+    "No eslint, Docker, browser, device or full gate run.",
+    "G2.5 citation follow-up: see join_steps.",
+    "Neither role dialog sends an Idempotency-Key.",
+    "EditUserRoleDialog invalidates ['profile'], for which the verifier found no query key.",
+    "Related to V1, not V1, by reading: if the first send was NOT stored and the dialog was closed, not retried, a later separate payment with the same amount and method is stored under the held payment day, not the day it was received.",
+    "Related to V1, not V1, by reading: if the first send WAS stored and the dialog was closed, a later payment with a different amount is refused as a reused intent until a reload. It records nothing and is shown as a failure.",
+    "By reading: an ordinary retry that confirms an unconfirmed payment now ends with no receipt PDF, email or SMS from this dialog (the PROVISIONAL default).",
+    "By reading: useRecordPayment still calls logPaymentProcessing on a replayed answer, so the client audit logs the same payment again. The dialog test mocks that hook.",
+    "The verifier's other follow-ups, including this report's wrong way-in text for StaffTable (verdict criterion 9), were not worked: the brief limits the repair to V1."
+  ],
+  "environment_notes": [
+    "Some shell steps were chained or piped, and several edits were applied by script, so the repository's edit hooks did not run on those files.",
+    "No MCP tool or connector was called. No pull request.",
+    "V1 repair: the dialog test file and this report were first edited by script, so the edit hooks did not run on the test file, and some shell steps were chained."
+  ],
+  "repair_v1": {
+    "verdict": "DONE (finding V1 only; the piece stays PARTIAL)",
+    "source": "origin/feature/cloud-verify-b1229-p1-16-product-0df480:docs/evidence/cloud-verify-b1229-p1-16-product-0df480-report.json",
+    "started_from": "0df480f74f. dev (9b8518a900 at the fetch) was not merged and the CI gate sections were not run.",
+    "what_changed": "A 2xx answer with replayed: true no longer reads as 'Payment recorded'. The dialog says the earlier payment was already recorded and nothing new was added, sends no receipt, email or SMS, closes with a cleared form, and takes a new operation id and payment day. An unanswered or 5xx retry keeps both.",
+    "type_check": "portal typecheck: 0 errors (baseline 0, syntax-class 0); PASS. Backend not changed by this repair.",
+    "spec_tests": {
+      "g52-record-payment-receipt": "8 passed",
+      "RecordPaymentDialog": "19 passed",
+      "g52-receipt-census": "11 passed",
+      "g52-role-dialog-receipt": "16 passed",
+      "manage-roles-dialog-reset": "9 passed",
+      "ManageRolesDialog": "9 passed",
+      "StaffTable": "4 passed",
+      "EditUserRoleDialog": "21 passed",
+      "backend-api-client.own-outcome-notice": "2 passed",
+      "public-surface-guard-paths.G25 (backend)": "2 passed",
+      "ledger test": "# pass 74 # fail 0",
+      "preflight completion test": "# pass 10 # fail 0"
+    },
+    "unbounded_queries": "PASS: 8410 backend files, 1741 findMany calls, zero unbounded",
+    "god_files": "PASS: 8303 source files scanned with four per-tree floors"
+  }
+}

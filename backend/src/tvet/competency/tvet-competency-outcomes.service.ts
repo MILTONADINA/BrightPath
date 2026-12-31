@@ -100,16 +100,15 @@ export class TvetCompetencyOutcomesService {
       school,
       attempt.rule_version_id,
     );
+    const now = new Date();
     const ctx = await loadTvetAssessorContext(
       this.prisma,
       school,
       staffId,
       unit.unit_key,
+      now,
     );
-    assertTvetAssessorAuthorized(rule, ctx, {
-      unitKey: unit.unit_key,
-      now: new Date(),
-    });
+    assertTvetAssessorAuthorized(rule, ctx, { unitKey: unit.unit_key, now });
     const accommodations = await loadTvetAccommodations(
       this.prisma,
       school,

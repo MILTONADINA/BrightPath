@@ -4,7 +4,6 @@ import type { PrismaService } from '../../prisma/prisma.service';
 import { ErrorCode } from '../../common/errors/error-codes';
 import { pageWindow } from '../../common/dto/page-window.dto';
 import type { RoleGrantActor } from './role-grant-rules.helper';
-import { livePlatformRoleGrants } from './role-grant.resolver';
 import { SCHOOL_ROLES } from './first-school-role.catalogue';
 import { schoolGrantAuthority } from './role-grant-school-authority.helper';
 import type {
@@ -15,7 +14,8 @@ import type {
 
 /** Correlated scope: never materialize/truncate a caller's school inventory.
  * Both target and authority grants carry tenant + exact school predicates.
- * PLATFORM authority uses the existing closed control-plane resolver.
+ * No platform-wide view exists here: a session with a tenant holds no platform
+ * authority (INV-AUTHZ-355).
  */
 export async function listRoleGrants(
   prisma: PrismaService,
@@ -27,13 +27,6 @@ export async function listRoleGrants(
     throw new ForbiddenException({ code: ErrorCode.ACCESS_AUTHORITY_DENIED });
   return prisma.$transaction(
     async (tx) => {
-      const platform =
-        (
-          await livePlatformRoleGrants(tx, {
-            principalId: actor.principalId,
-            now,
-          })
-        ).length > 0;
       const schoolAuthority = schoolGrantAuthority(
         actor,
         Prisma.sql`g.tenant_id`,
@@ -47,7 +40,7 @@ export async function listRoleGrants(
     AND g.role IN (${Prisma.join([...SCHOOL_ROLES])})
     AND EXISTS (SELECT 1 FROM public.organizations o WHERE o.id = g.organization_id
       AND o.tenant_id = g.tenant_id AND o.type = 'school' AND o.is_active = true AND o.archived_at IS NULL)
-    AND ${platform ? Prisma.sql`TRUE` : schoolAuthority}
+    AND ${schoolAuthority}
     ${query.principalId ? Prisma.sql`AND g.principal_id = ${query.principalId}::uuid` : Prisma.empty}
     ${status === 'active' ? Prisma.sql`AND (${active})` : status === 'revoked' ? Prisma.sql`AND r.id IS NOT NULL` : Prisma.empty}`;
       const from = Prisma.sql`FROM public.access_grants g

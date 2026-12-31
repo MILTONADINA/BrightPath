@@ -15,8 +15,9 @@ const DAY_MS = 86_400_000;
  * - A threshold exists only as an APPROVED, versioned, currency-specific
  *   policy whose approver differs from its preparer.
  * - The limit applies to the AGGREGATE of approved corrections for the same
- *   payer and currency inside the policy window plus this one, so splitting a
- *   refund into pieces below the limit cannot evade it.
+ *   LEARNER and currency inside the policy window plus this one, so splitting a
+ *   refund into pieces below the limit cannot evade it. The payer is free text
+ *   (PAYER-TEXT-3): summing by it would let a second spelling split the sum.
  */
 export async function currentApprovalPolicy(
   db: Db,
@@ -40,7 +41,7 @@ export async function assertWithinApprovalPolicy(
   p: FinanceAdjustmentsPrincipal,
   correction: {
     id: string;
-    payer_ref: string;
+    student_id: string;
     currency: string;
     amount_minor: bigint;
   },
@@ -56,7 +57,7 @@ export async function assertWithinApprovalPolicy(
   const prior = await db.ledger_corrections.aggregate({
     where: {
       ...leafWhere(p),
-      payer_ref: correction.payer_ref,
+      student_id: correction.student_id,
       currency: correction.currency,
       id: { not: correction.id },
       decision: { is: { decision: 'approved', created_at: { gte: since } } },

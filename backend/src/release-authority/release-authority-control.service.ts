@@ -5,7 +5,10 @@ import {
   type AdmissionIntent,
 } from './release-authority-admission.service';
 import { ReleaseAuthorityStore } from './release-authority-store.service';
-import { sha256Digest } from './release-authority-canonical.helper';
+import {
+  SHA256_DIGEST,
+  sha256Digest,
+} from './release-authority-canonical.helper';
 import { admissionIdempotencyKey } from './release-authority-admission-write.helper';
 import { controlAdmissionOutcome } from './release-authority-admission-refusal.helper';
 import { deploymentTargetKey } from './release-authority.types';
@@ -155,11 +158,10 @@ export class ReleaseAuthorityControlService {
   }
 
   async lookup(reference: string, intentId: string) {
-    const auth = await this.authenticate(
-      reference,
-      sha256Digest(intentId),
-      intentId,
-    );
+    const digest = sha256Digest(intentId);
+    // A step-up key must be a digest; SEC-126: derive one for other ids.
+    const key = SHA256_DIGEST.test(intentId) ? intentId : digest;
+    const auth = await this.authenticate(reference, digest, key);
     // Ruling R1: a lookup writes nothing, so its step-up is spent on its own.
     if (!auth || !(await auth.consume()))
       return refused('OPERATOR_SESSION_REQUIRED');

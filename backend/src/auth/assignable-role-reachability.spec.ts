@@ -148,7 +148,9 @@ const PORTAL_WORKFLOWS: PortalWorkflow[] = [
   },
   {
     route: '/platform-admin/transfers',
-    owners: ['platform_admin', 'vendor'],
+    // INV-AUTHZ-353: the server refuses vendors here (other schools' names and
+    // e-mail addresses); the portal still offers them the screen (follow-up).
+    owners: ['platform_admin'],
     handlers: ['GET /platform/transfer-requests'],
   },
   {
@@ -332,9 +334,12 @@ describe('assignable roles are reachable (INV-AUTHZ-002)', () => {
     expect(unknown).toEqual([]);
   });
 
-  it('keeps vendor access read-only on the platform transfer surface', () => {
+  it('admits no vendor to the platform transfer surface (INV-AUTHZ-353)', () => {
     expect(
       grantedRoles(PlatformAdminController.prototype.reviewTransferRequest),
+    ).not.toContain('vendor');
+    expect(
+      grantedRoles(PlatformAdminController.prototype.getTransferRequests),
     ).not.toContain('vendor');
   });
 

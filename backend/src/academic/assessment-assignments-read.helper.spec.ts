@@ -6,6 +6,7 @@ import {
 import * as structure from './academic-structure.helper';
 import * as persistence from './assessment-definition-persistence.helper';
 import * as readActor from './assessment-read-actor.helper';
+import { staffedAt } from '../teacher/teaching-assignee.spec-helper';
 
 jest.mock('./assessment-definition-persistence.helper', () => ({
   assertSchoolInTenant: jest.fn().mockResolvedValue(undefined),
@@ -45,10 +46,13 @@ describe('assessment-assignments-read.helper', () => {
   };
   beforeEach(() => {
     jest.clearAllMocks();
-    prisma = {
-      class_subjects: { findMany: jest.fn() },
-      terms: { findMany: jest.fn(), findFirst: jest.fn() },
-    };
+    prisma = staffedAt(
+      {
+        class_subjects: { findMany: jest.fn() },
+        terms: { findMany: jest.fn(), findFirst: jest.fn() },
+      },
+      'org-1',
+    );
   });
 
   describe('listMyAssignments', () => {
@@ -88,6 +92,7 @@ describe('assessment-assignments-read.helper', () => {
       expect(prisma.terms.findMany.mock.calls[0][0].where).toEqual({
         tenant_id: 'tenant-1',
         academic_year_id: { in: ['ay-1'] },
+        retired_at: null,
       });
       expect(out.has_more).toBe(true);
       expect(out.next_cursor).toBe('cs-1');

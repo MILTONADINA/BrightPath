@@ -1,4 +1,5 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Optional } from '@nestjs/common';
+import type { Request } from 'express';
 import type { TenancyLifecycleCapability } from '../../common/capabilities/tenancy-lifecycle.capabilities';
 import type { CohortProfileCapability } from '../../common/capabilities/cohort-profiles.capabilities';
 import type { TenancyLifecycleGrantPort } from '../../tenancy-lifecycle/tenancy-lifecycle-authority.port';
@@ -10,6 +11,7 @@ import type {
   ApprovalCapability,
   RoleCapability,
 } from './first-school-role.catalogue';
+import { AuthoritySourceResolver } from './authority-source.resolver';
 import { RoleGrantResolver } from './role-grant.resolver';
 
 /**
@@ -55,10 +57,15 @@ export const ACADEMIC_PUBLICATION_LIST_A: Readonly<
   'academic-publication.grade.draft.save': 'BP-GRADE-DRAFT-001',
   // INV-AUTHZ-046: the draft operation's supporting read (roster + latest versions).
   'academic-publication.grade.draft.cohort.read': 'BP-GRADE-DRAFT-001',
+  // FR-023: the drafter's own input choices (the assessments they teach).
+  'academic-publication.grade.draft.assessments.read': 'BP-GRADE-DRAFT-001',
   'academic-publication.grade.submit': 'BP-GRADE-SUBMIT-001',
   'academic-publication.grade.decide': 'BP-GRADE-APPROVE-001',
   'academic-publication.grade.review-queue.read': 'BP-GRADE-APPROVE-001',
   'academic-publication.grade.publish': 'BP-GRADE-PUBLISH-001',
+  // FR-023: the publisher picks the approved version it is about to publish.
+  'academic-publication.grade.awaiting-publication.read':
+    'BP-GRADE-PUBLISH-001',
   // INV-AUTHZ-046: the publisher reads back the projection it published.
   'academic-publication.grade.published.read': 'BP-GRADE-PUBLISH-001',
   'academic-publication.grade.correct': 'BP-GRADE-CORRECT-001',
@@ -167,37 +174,61 @@ export const FINANCE_ADJUSTMENTS_LIST_A: Readonly<
   'finance.report.view': ['BP-FIN-VIEW-001'],
 });
 
-/** Tenancy lifecycle: list A rows 2 and 3 are platform-operator operations. */
+/**
+ * Tenancy lifecycle: list A rows 2 and 3 are platform-operator operations.
+ * Every other capability is answered by the feature 30 authority source
+ * (FR-088), which refuses what its closed map does not name.
+ */
 @Injectable()
 export class RoleGrantTenancyLifecycleGrants implements TenancyLifecycleGrantPort {
-  constructor(private readonly resolver: RoleGrantResolver) {}
+  constructor(
+    private readonly resolver: RoleGrantResolver,
+    @Optional() private readonly sources?: AuthoritySourceResolver,
+  ) {}
 
   isGranted(
     actorUserId: string,
     capability: TenancyLifecycleCapability,
+    acting?: { request?: Request; tenantId?: string; records?: boolean },
   ): Promise<boolean> {
     const operation = TENANCY_LIFECYCLE_LIST_A[capability];
-    if (!operation) return Promise.resolve(false);
-    return this.resolver.holdsOnPlatform(actorUserId, operation);
+    if (operation) return this.resolver.holdsOnPlatform(actorUserId, operation);
+    if (!this.sources) return Promise.resolve(false);
+    return this.sources.holdsForCaller(actorUserId, capability, acting);
   }
 }
 
 /** Cohort profiles: list A row 46 (operational signals) is control-plane. */
 @Injectable()
 export class RoleGrantCohortProfilesGrants implements CohortProfilesCapabilityGrantPort {
-  constructor(private readonly resolver: RoleGrantResolver) {}
+  constructor(
+    private readonly resolver: RoleGrantResolver,
+    @Optional() private readonly sources?: AuthoritySourceResolver,
+  ) {}
 
   platformGranted(
     actorUserId: string,
     capability: CohortProfileCapability,
+    drafterId?: string,
   ): Promise<boolean> {
     const operation = COHORT_PROFILES_LIST_A[capability];
-    if (!operation) return Promise.resolve(false);
-    return this.resolver.holdsOnPlatform(actorUserId, operation);
+    if (operation) return this.resolver.holdsOnPlatform(actorUserId, operation);
+    if (!this.sources) return Promise.resolve(false);
+    return this.sources.holdsForCaller(actorUserId, capability, { drafterId });
   }
 
-  /** No tenant-scope cohort-profile capability is in list A. */
-  tenantGranted(): Promise<boolean> {
-    return Promise.resolve(false);
+  /** The tenant is the caller's verified tenant; no list A capability here. */
+  async tenantGranted(
+    tenantId: string,
+    actorUserId: string,
+    capability: CohortProfileCapability,
+  ): Promise<boolean> {
+    if (!this.sources) return false;
+    const decision = await this.sources.decide({
+      capability,
+      personId: actorUserId,
+      tenantId,
+    });
+    return decision.granted;
   }
 }

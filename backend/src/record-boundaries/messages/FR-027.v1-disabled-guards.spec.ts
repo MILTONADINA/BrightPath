@@ -2,7 +2,7 @@
  * FR-027 (BP-MESSAGE-DIRECT-001) direct-message guards, with the operation
  * DISABLED in FIRST_SCHOOL_PORTAL_V1 (OWNER-COMMS-001). These tests prove the
  * guards that stand behind the refusal; "built and enabled" needs a later
- * signed profile, so every title stays NOT_PROVEN for that part.
+ * signed profile, so every title states that part as not proven.
  */
 import { ErrorCode } from '../../common/errors/error-codes';
 
@@ -32,6 +32,8 @@ jest.mock('./message-audience-revalidate.helper', () => ({
   currentRecipients: jest.fn(() => Promise.resolve(new Set([V1_RECIPIENT]))),
 }));
 
+import { SERIALIZABLE } from '../record-boundary-common.helper';
+import { currentRecipients } from './message-audience-revalidate.helper';
 import { RecordBoundariesMessageDirectService } from './record-boundaries-message-direct.service';
 import { RecordBoundariesMessageDispatchService } from './record-boundaries-message-dispatch.service';
 import {
@@ -45,10 +47,13 @@ import {
 } from './message-v1-disabled.spec-helper';
 
 const TITLE =
-  'BP-MESSAGE-DIRECT-001 FR-027 NOT_PROVEN (built and enabled; disabled in V1 per OWNER-COMMS-001, guard proved)';
+  'BP-MESSAGE-DIRECT-001 FR-027 (guard only; built and enabled is not proven, disabled in V1 per OWNER-COMMS-001)';
 
 function send(options: V1DbOptions, body = 'hello', files?: string[]) {
   const db = v1Db(options);
+  // The root client reads no blocks of its own: only the transaction's do.
+  const rootBlockFind = jest.fn(() => Promise.resolve([]));
+  Object.assign(db.prisma, { comm_user_blocks: { findMany: rootBlockFind } });
   const service = new RecordBoundariesMessageDirectService(
     db.prisma,
     new RecordBoundariesMessageDispatchService(db.prisma),
@@ -60,7 +65,7 @@ function send(options: V1DbOptions, body = 'hello', files?: string[]) {
     body,
     attachment_file_ids: files,
   });
-  return { db, result };
+  return { db, result, rootBlockFind };
 }
 
 describe('FR-027 direct message guards (disabled in V1)', () => {
@@ -84,8 +89,9 @@ describe('FR-027 direct message guards (disabled in V1)', () => {
   );
 
   it(`${TITLE}: the block read is tenant scoped, active only, and runs inside the writing transaction`, async () => {
-    const { db, result } = send({});
+    const { db, result, rootBlockFind } = send({});
     await result;
+    expect(rootBlockFind).not.toHaveBeenCalled();
     expect(db.prisma.$transaction).toHaveBeenCalledTimes(1);
     expect(db.blockFind).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -96,6 +102,26 @@ describe('FR-027 direct message guards (disabled in V1)', () => {
       }),
     );
     expect(db.snapshotCreate).toHaveBeenCalledTimes(1);
+    // Inside the writing transaction: read after it opened, before the write.
+    expect(db.prisma.$transaction).toHaveBeenCalledWith(
+      expect.any(Function),
+      SERIALIZABLE,
+    );
+    const [opened] = db.prisma.$transaction.mock.invocationCallOrder;
+    const [read] = db.blockFind.mock.invocationCallOrder;
+    const [written] = db.snapshotCreate.mock.invocationCallOrder;
+    expect(read).toBeGreaterThan(opened);
+    expect(read).toBeLessThan(written);
+  });
+
+  it(`${TITLE}: a recipient outside the sender's current relationship is refused as absent, with nothing stored`, async () => {
+    jest.mocked(currentRecipients).mockResolvedValueOnce(new Set());
+    const { db, result } = send({});
+    await expect(result).rejects.toMatchObject({
+      code: ErrorCode.RECORD_BOUNDARY_NOT_FOUND,
+    });
+    expect(db.prisma.$transaction).not.toHaveBeenCalled();
+    expect(db.snapshotCreate).not.toHaveBeenCalled();
   });
 
   it(`${TITLE}: unsafe markup is stored only in its allowlisted form`, async () => {

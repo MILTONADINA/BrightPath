@@ -7,12 +7,11 @@ import {
   ApiUnauthorizedResponse,
   ApiForbiddenResponse,
 } from '@nestjs/swagger';
-import type { RoleScopedRequest } from '../auth/roles.guard';
 import { PrincipalService } from './principal.service';
 import { PrincipalApprovalsService } from './principal-approvals.service';
 import { PrincipalHodService } from './principal-hod.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
-import { RolesGuard } from '../auth/roles.guard';
+import { RolesGuard, type RoleScopedRequest } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import {
   PrincipalTenantQueryDto,
@@ -20,6 +19,8 @@ import {
   PrincipalOrphanedHodQueryDto,
 } from './dto/principal-query.dto';
 import { requireActorId } from '../common/require-actor-id';
+import { ProjectedResponse } from '../common/validation/response-projection';
+import { PrincipalApprovalCountsDto } from './dto/principal-approval-counts.dto';
 type AuthedReq = RoleScopedRequest;
 const PRINCIPAL_ROLES = [
   UserRole.PRINCIPAL,
@@ -61,7 +62,7 @@ export class PrincipalController {
   @Get('approvals/counts')
   @Roles(...PRINCIPAL_ROLES)
   @ApiOperation({ summary: 'Aggregated pending-approval counts' })
-  @ApiResponse({ status: 200, description: 'Pending-approval counts returned' })
+  @ProjectedResponse(PrincipalApprovalCountsDto)
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   async approvalCounts(
     @Req() req: AuthedReq,
@@ -96,7 +97,7 @@ export class PrincipalController {
     @Req() req: AuthedReq,
     @Query() _query: PrincipalApprovalCountQueryDto,
   ) {
-    return this.approvals.expensesCount(await this.tenant(req));
+    return this.approvals.expensesCountForUser(requireActorId(req.user?.sub));
   }
 
   @Get('approvals/leave-requests/count')

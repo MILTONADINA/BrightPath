@@ -1,5 +1,5 @@
 /**
- * Feature 77 FR-025: the statements the DVC thesis reads send, and how a row
+ * Feature 77 FR-035: the statements the DVC thesis reads send, and how a row
  * becomes the response. Driven through UniversityDashboardService, the service
  * the DVC routes call. The behaviour against a real database is proven in
  * university-thesis-read.postgres.integration.spec.ts.
@@ -41,7 +41,7 @@ function row(overrides: Record<string, unknown> = {}) {
   };
 }
 
-describe('FR-025 thesis reads', () => {
+describe('FR-035 thesis reads', () => {
   const queryRaw = jest.fn<Promise<unknown>, [Prisma.Sql]>();
   const count = jest.fn().mockResolvedValue(0);
   const legacy = { count: jest.fn(), findMany: jest.fn() };

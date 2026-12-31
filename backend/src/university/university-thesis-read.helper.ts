@@ -1,5 +1,5 @@
 /**
- * Feature 77 FR-025 (owner-decisions record O81): the institution's thesis
+ * Feature 77 FR-035 (owner-decisions record O81): the institution's thesis
  * figures and lists, read from research_thesis_submissions only. Old
  * thesis_submissions rows are neither read nor imported.
  *
@@ -36,7 +36,7 @@ interface ThesisRow {
 }
 
 // A fact belongs to its project, whichever school stamped it: a programme can
-// move between submission and result (FR-025). The caller's school bound is on
+// move between submission and result (FR-035). The caller's school bound is on
 // the project, in thesisWhere.
 const HAS_RESULT = Prisma.sql`EXISTS (
   SELECT 1 FROM public.research_results r
@@ -58,7 +58,7 @@ const THESES = Prisma.sql`
 
 function thesisWhere({ tenantId, scope, pendingOnly }: ThesisFilter) {
   // The project's current programme names its school, as on the write path, so
-  // a school a thesis moved away from reads nothing of it (FR-022, FR-025).
+  // a school a thesis moved away from reads nothing of it (FR-022, FR-035).
   // An empty school list matches no row: no school means no thesis.
   const school = scope.tenantWide
     ? Prisma.empty

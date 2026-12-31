@@ -59,7 +59,7 @@ export async function dvcPendingPage(
     };
   }
 
-  // FR-025: theses come from the research submissions; pending is no result.
+  // FR-035: theses come from the research submissions; pending is no result.
   const theses = { tenantId, scope, pendingOnly: true };
   const [items, total] = await Promise.all([
     findTheses(prisma, theses, { skip, take: limit }),

@@ -1307,7 +1307,7 @@ describe('UniversityService', () => {
       mockPrismaService.faculties.count.mockResolvedValue(5);
       mockPrismaService.academic_departments.count.mockResolvedValue(15);
       mockPrismaService.research_projects.count.mockResolvedValue(10);
-      // FR-025: the two thesis figures come from the research submissions.
+      // FR-035: the two thesis figures come from the research submissions.
       mockPrismaService.thesis_submissions.count.mockResolvedValue(99);
       mockPrismaService.$queryRaw
         .mockResolvedValueOnce([{ total: 20 }])

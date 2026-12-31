@@ -1,5 +1,5 @@
 /**
- * Feature 77 FR-025 (owner-decisions record O81): the DVC thesis figures and
+ * Feature 77 FR-035 (owner-decisions record O81): the DVC thesis figures and
  * lists are read from research_thesis_submissions only. Runs against a local
  * PostgreSQL database carrying the whole migration chain, through the same
  * functions the DVC routes call and the real PrismaService. Old
@@ -92,7 +92,7 @@ const programme = (programId: string, tenant: string, school: string) => `
       (id, tenant_id, organization_id, program_code, program_name, program_type, duration_years)
       VALUES ('${programId}', '${tenant}', '${school}', 'P-${programId.slice(-6)}', 'Programme', 'masters', 2);`;
 
-/** An old-model row. Its status would have counted as pending before FR-025. */
+/** An old-model row. Its status would have counted as pending before FR-035. */
 function legacy(n: number): string {
   return `
     INSERT INTO public.thesis_submissions
@@ -120,8 +120,8 @@ const removeRows =
 
 const fixtures = [
   `INSERT INTO public.tenants (id, name, type, slug, country_code, timezone)
-     VALUES ('${T1}', 'FR-025 one', 'standalone', 'fr025-one', 'KE', 'Africa/Nairobi'),
-            ('${T2}', 'FR-025 two', 'standalone', 'fr025-two', 'KE', 'Africa/Nairobi');`,
+     VALUES ('${T1}', 'FR-035 one', 'standalone', 'fr035-one', 'KE', 'Africa/Nairobi'),
+            ('${T2}', 'FR-035 two', 'standalone', 'fr035-two', 'KE', 'Africa/Nairobi');`,
   programme(PR1, T1, S1),
   programme(PR2, T1, S2),
   programme(PR3, T2, S3),
@@ -181,7 +181,7 @@ function context(
   };
 }
 
-registerAdmissionCase('FR-025 thesis reads');
+registerAdmissionCase('FR-035 thesis reads');
 
 // A second pair of tenants: rows that one predicate keeps out, and rows of
 // another school that must count. Project n is id(1100 + n).
@@ -234,8 +234,8 @@ const APRIL = '2026-04-01T12:00:00Z';
 
 const crossRows = [
   `INSERT INTO public.tenants (id, name, type, slug, country_code, timezone)
-     VALUES ('${T3}', 'FR-025 three', 'standalone', 'fr025-three', 'KE', 'America/Chicago'),
-            ('${T4}', 'FR-025 four', 'standalone', 'fr025-four', 'KE', 'Foo/Bar');`,
+     VALUES ('${T3}', 'FR-035 three', 'standalone', 'fr035-three', 'KE', 'America/Chicago'),
+            ('${T4}', 'FR-035 four', 'standalone', 'fr035-four', 'KE', 'Foo/Bar');`,
   programme(PG_A, T3, S4),
   programme(PG_B, T3, S5),
   programme(PG_FOREIGN, T4, S4),
@@ -294,7 +294,7 @@ const removeCrossRows =
     .join('\n') + `DELETE FROM public.tenants WHERE id IN ('${T3}', '${T4}');`;
 
 describeGuardedHistory(
-  'FR-025: every tenant predicate holds and no school stamp hides a fact',
+  'FR-035: every tenant predicate holds and no school stamp hides a fact',
   () => {
     let pool: Pool;
     let prisma: PrismaService;
@@ -584,7 +584,7 @@ describeGuardedHistory(
 );
 
 describeGuardedHistory(
-  'FR-025: thesis figures and lists come from research_thesis_submissions only',
+  'FR-035: thesis figures and lists come from research_thesis_submissions only',
   () => {
     let pool: Pool;
     let prisma: PrismaService;

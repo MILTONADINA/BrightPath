@@ -311,6 +311,11 @@
       "reason": "Billing plan definitions shared by all tenants."
     },
     {
+      "table": "plan_entitlement_drafts",
+      "class": "PLATFORM_CONTROL_PLANE",
+      "reason": "J091 drafts of plan tier entitlements (tier, feature key, typed limit, approved price-list version, effective instant, drafter id); no tenant_id and no tenant or school data; live platform-operator grant, second-factor proof, support sessions refused; a different operator publishes (database function); written only by that function, no update, delete or truncate, deny-direct, PUBLIC/anon/authenticated revoked, service_role SELECT only. Review: merge-receipts/review-platform-tables-1231.md. PROVISIONAL, owner confirms before main."
+    },
+    {
       "table": "plan_entitlements",
       "class": "GLOBAL_REFERENCE",
       "reason": "Per-plan-tier entitlement catalogue keyed by plan_tier, shared by all tenants."

@@ -108,7 +108,6 @@ DELETE /api/v1/users/:id
 GET /api/v1
 GET /api/v1/academic-publication/policy/template
 GET /api/v1/academic/assessment-assignments/holders
-GET /api/v1/academic/assessment-assignments/school
 GET /api/v1/academic/assessment-policies
 GET /api/v1/academic/assessment-policies/:id
 GET /api/v1/academic/assessments/:id/versions

@@ -16,6 +16,7 @@ import {
   type Tables,
 } from './university-tertiary-prisma.spec-helper';
 import { universityTestRequest } from './university-test-context.spec-helper';
+import { achievementFact } from './university-qualification-facts.spec-helper';
 
 /*
  * FR-003 / FR-004 / FR-005 / US-88.3 / BP-BLUEPRINT-0505-001: the validated
@@ -117,8 +118,10 @@ function fixture(): Tables {
         load_units: { credit: 4 },
       },
     ],
-    tertiary_achievement_evidence: [evidence('MTH101')],
-    tertiary_prerequisite_waivers: [],
+    university_qualification_facts: [
+      ...[evidence('MTH101')].map(achievementFact),
+    ],
+
     tertiary_offering_publications: [
       {
         tenant_id: TENANT,
@@ -263,7 +266,7 @@ describe('FR-003 validated registration submit (BP-BLUEPRINT-0505-001)', () => {
     [
       'prerequisite',
       (h: Harness) => {
-        h.tables.tertiary_achievement_evidence.length = 0;
+        h.tables.university_qualification_facts.length = 0;
       },
     ],
     [
@@ -400,10 +403,9 @@ describe('FR-003 validated registration submit (BP-BLUEPRINT-0505-001)', () => {
       h.asRegistrar(),
     );
     expect(first.status).toBe('committed');
-    h.tables.tertiary_achievement_evidence.push({
-      ...evidence('MTH101'),
-      student_id: LEARNER_TWO,
-    });
+    h.tables.university_qualification_facts.push(
+      achievementFact({ ...evidence('MTH101'), student_id: LEARNER_TWO }),
+    );
     const second = await refusal(
       h.controller.submit(
         h.body(2, {
@@ -450,10 +452,9 @@ describe('FR-003 validated registration submit (BP-BLUEPRINT-0505-001)', () => {
       ),
     );
     expect(membership?.code).toBe('REGISTRATION_VERSION_CHANGED');
-    h.tables.tertiary_achievement_evidence.push({
-      ...evidence('MTH101'),
-      student_id: LEARNER_TWO,
-    });
+    h.tables.university_qualification_facts.push(
+      achievementFact({ ...evidence('MTH101'), student_id: LEARNER_TWO }),
+    );
     const loser = await refusal(
       h.controller.submit(
         h.body(3, {

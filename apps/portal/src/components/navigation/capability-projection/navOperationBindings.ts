@@ -148,6 +148,9 @@ export const NAV_OPERATION_BINDINGS: Readonly<Record<string, string>> = Object.f
   // /finance/students/list-for-statements and /finance/students/:id/statement,
   // both @SchoolCapability('BP-STATEMENT-VIEW-001').
   '/finance/reports': 'BP-STATEMENT-VIEW-001',
+  // University qualification records (J150, J151, J155, J156): the server emits
+  // this id only to holders of a named-approver grant in one of the families.
+  '/university/governance/qualifications': 'BP-TERTIARY-QUAL-DRAFTLIST-001',
   // Feature 41 FR-009e: the tenant owner's screens, admitted by the operations
   // the projection answers for the recorded owner (FR-009d). Appended last.
   '/owner/schools/topology': TENANT_OWNER_OPERATIONS['school.rename'],

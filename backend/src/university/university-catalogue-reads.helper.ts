@@ -163,56 +163,6 @@ export function readLecturerAssignments(tx: Tx, leaf: Leaf, staffId: string) {
   );
 }
 
-export function readLecturerQualifications(
-  tx: Tx,
-  leaf: Leaf,
-  staffIds: string[],
-  programmeKey: string,
-  today: Date,
-) {
-  return readCompleteSet(
-    'lecturer qualifications',
-    (take, cursorId) =>
-      tx.tertiary_lecturer_qualifications.findMany({
-        where: {
-          ...leaf,
-          staff_id: { in: staffIds },
-          programme_key: programmeKey,
-          effective_from: { lte: today },
-        },
-        orderBy: { id: 'asc' },
-        take,
-        ...(cursorId ? { cursor: { id: cursorId }, skip: 1 } : {}),
-      }),
-    UNIVERSITY_READ_BUDGET,
-  );
-}
-
-export async function readAchievementEvidence(
-  tx: Tx,
-  leaf: Leaf,
-  studentId: string,
-  courseKeys: string[],
-) {
-  const rows = await readCompleteSet(
-    'achievement evidence versions',
-    (take, cursorId) =>
-      tx.tertiary_achievement_evidence.findMany({
-        where: {
-          ...leaf,
-          student_id: studentId,
-          course_key: { in: courseKeys },
-        },
-        orderBy: { id: 'asc' },
-        take,
-        ...(cursorId ? { cursor: { id: cursorId }, skip: 1 } : {}),
-      }),
-    UNIVERSITY_READ_BUDGET,
-  );
-  // Newest achievement version first (the keyset walk itself orders by id).
-  return rows.sort((a, b) => b.achievement_version - a.achievement_version);
-}
-
 export function readPublishedOfferings(
   tx: Tx,
   leaf: Leaf,

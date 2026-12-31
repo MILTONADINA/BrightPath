@@ -3,6 +3,7 @@ import { TertiaryPrerequisiteEvaluationController } from './tertiary-prerequisit
 import { UniversityPrerequisiteEvaluationService } from './university-prerequisite-evaluation.service';
 import { universityTestRequest } from './university-test-context.spec-helper';
 import { tertiaryShapeController } from './university-tertiary-shape.spec-helper';
+import { achievementFact } from './university-qualification-facts.spec-helper';
 
 const TENANT = 'tenant-1';
 const SCHOOL = '22222222-2222-4222-8222-222222222222';
@@ -34,7 +35,9 @@ describe('INV-CONTRACT-023 tertiary prerequisite evaluation response matches its
         },
       ],
       tertiary_catalogue_publications: [{ ...leaf, publication_version: 4 }],
-      tertiary_achievement_evidence: [evidence('MTH101'), evidence('PHY101')],
+      university_qualification_facts: [
+        ...[evidence('MTH101'), evidence('PHY101')].map(achievementFact),
+      ],
     };
     const controller = await tertiaryShapeController(
       TertiaryPrerequisiteEvaluationController,
@@ -56,7 +59,7 @@ describe('INV-CONTRACT-023 tertiary prerequisite evaluation response matches its
     });
     const met = await controller.evaluate(body(1), req);
     const replay = await controller.evaluate(body(1), req);
-    tables.tertiary_achievement_evidence.length = 0;
+    tables.university_qualification_facts.length = 0;
     const unmet = await controller.evaluate(body(2), req);
     expect([met.outcome, replay.status, unmet.outcome]).toEqual([
       'met',

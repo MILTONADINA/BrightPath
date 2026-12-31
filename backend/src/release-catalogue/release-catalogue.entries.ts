@@ -8533,6 +8533,7 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
     effect_time_revalidation: ['RELATIONSHIP', 'PROFILE'],
     semantic_digest: 'sem.v1:tvet.placement_record_request.list',
   },
+  ...qualificationRecordEntries(),
   {
     catalogue_operation_id: 'tvet.placement_record_request.review',
     operation_class: 'BUSINESS_HTTP',
@@ -9939,6 +9940,118 @@ function progressionPolicyEntries(): CatalogueEntry[] {
       'progression.policy.version.read',
       '/:id',
       'read one policy version of the school',
+    ),
+  ];
+}
+
+/**
+ * Feature 88 qualification records (J150, J151, J155, J156), all DISABLED:
+ * listing is not enabling. Each operation cites its own requirement id PENDING
+ * REGISTRATION (ledger BM-242); the register is the owner's. Literal data only.
+ */
+function qualificationRecordEntries(): CatalogueEntry[] {
+  const row = (
+    id: string,
+    method: 'GET' | 'POST',
+    path: string,
+    requirement: string,
+    purpose: string,
+  ): CatalogueEntry => ({
+    catalogue_operation_id: id,
+    operation_class: 'BUSINESS_HTTP',
+    artifact_member: 'backend',
+    binding: `${method} /api/v1/university/governance/qualifications/${path}`,
+    client_versions: [],
+    requirement_id: `BP-TERTIARY-QUAL-${requirement}-001`,
+    acceptance_ids: [`BP-TERTIARY-QUAL-${requirement}-AC-001`],
+    scope_kind: 'TENANT_SCHOOL_RESOURCE',
+    authentication_class: 'USER',
+    dependencies: [],
+    data_class: 'TENANT_ACADEMIC_RECORD',
+    effect_class: method === 'POST' ? 'ZERO_OR_ONE' : 'NONE',
+    idempotency: method === 'POST' ? 'INTENT_ID' : 'NONE',
+    gates: [
+      'supabase-session',
+      'school-named-approver',
+      method === 'POST' ? 'intent-idempotency' : 'read-only',
+      'tenant-school-predicate',
+      'manifest-admission',
+    ],
+    audit_policy:
+      method === 'POST'
+        ? 'append-only-record-and-audit-fact'
+        : 'denial-audited-no-payload',
+    signals: ['operation_gate_denied_total'],
+    recovery_path:
+      method === 'POST'
+        ? 'intent replay returns the first answer'
+        : 'stateless read; no effect to replay',
+    purpose,
+    resource_scope: 'the qualification records of the session leaf school',
+    duty_separation:
+      method === 'POST'
+        ? 'nobody publishes their own draft or decides their own record'
+        : 'a read; no second actor',
+    projection: 'the declared qualification fields only',
+    effect_time_revalidation: ['ENTITLEMENT', 'RELATIONSHIP', 'PROFILE'],
+    semantic_digest: `sem.v1:${id}`,
+  });
+  return [
+    row(
+      'university.qualification_policy.draft',
+      'POST',
+      ':family/drafts',
+      'POLICYDRAFT',
+      'draft one qualification code policy',
+    ),
+    row(
+      'university.qualification_policy.publish',
+      'POST',
+      ':family/publications',
+      'POLICYPUBLISH',
+      "publish another person's drafted qualification code policy",
+    ),
+    row(
+      'university.qualification_policy.current.read',
+      'GET',
+      ':family/current',
+      'POLICYCURRENT',
+      'read the qualification code policy in force',
+    ),
+    row(
+      'university.qualification_policy.drafts.list',
+      'GET',
+      ':family/drafts',
+      'DRAFTLIST',
+      'list the qualification policy drafts of one programme',
+    ),
+    row(
+      'university.qualification.programmes.list',
+      'GET',
+      'programmes',
+      'PROGRAMMES',
+      'list the academic programmes a qualification record can name',
+    ),
+    row(
+      'university.qualification.subjects.list',
+      'GET',
+      ':family/subjects',
+      'SUBJECTS',
+      'list the people a qualification record can name',
+    ),
+    row(
+      'university.qualification_record.record',
+      'POST',
+      ':family/facts',
+      'RECORD',
+      'accept, reject or revoke one qualification record',
+    ),
+    row(
+      'university.qualification_record.list',
+      'GET',
+      ':family/facts',
+      'RECORDLIST',
+      'list the qualification records of one programme',
     ),
   ];
 }

@@ -21,9 +21,9 @@ import {
   OFFERING_PUBLISH_REFUSALS,
   assertSlotValid,
   lecturerFacts,
-  providerAdmitted,
   versionCurrency,
 } from './university-offering-publication.helper';
+import { providerAdmitted } from './qualifications/governed-qualification-reads.helper';
 
 export interface OfferingPublicationResult {
   status: 'published' | 'replayed';

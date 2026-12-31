@@ -37,6 +37,8 @@ import { ProgressionPoliciesController } from '../../learner-membership/progress
 import { BoardingPlacementAssignmentsController } from '../../boarding/boarding-placement-assignments.controller';
 import { BoardingWelfareAssignmentsController } from '../../boarding/boarding-welfare-assignments.controller';
 import { HrStaffAssignmentsController } from '../../staff/hr-staff-assignments.controller';
+import { UniversityQualificationFactsController } from '../../university/university-qualification-facts.controller';
+import { UniversityQualificationPoliciesController } from '../../university/university-qualification-policies.controller';
 import {
   routeGuards,
   type CompiledRoute,
@@ -112,6 +114,8 @@ type Decider =
   // RolesGuard over record-boundary roles (no role holds them today), then the
   // one-school scope and, to publish or observe, the school-named approver.
   | 'ReportCardDeliveryRolesGuard'
+  // In-handler: the qualification services ask the school-named approver.
+  | 'QualificationNamedApprover'
   // requireNamedApprover / the publisher's naming grant, in all three methods:
   | 'AdmissionsNamedApproverHandler';
 
@@ -160,6 +164,14 @@ const NAMED_APPROVER_HANDLERS: ReadonlyArray<
     'publish',
     'WirePrerequisiteNamedApprover',
   ],
+  [UniversityQualificationFactsController, 'programmes', 'QualificationNamedApprover'],
+  [UniversityQualificationFactsController, 'subjects', 'QualificationNamedApprover'],
+  [UniversityQualificationFactsController, 'record', 'QualificationNamedApprover'],
+  [UniversityQualificationFactsController, 'list', 'QualificationNamedApprover'],
+  [UniversityQualificationPoliciesController, 'draft', 'QualificationNamedApprover'],
+  [UniversityQualificationPoliciesController, 'publish', 'QualificationNamedApprover'],
+  [UniversityQualificationPoliciesController, 'current', 'QualificationNamedApprover'],
+  [UniversityQualificationPoliciesController, 'drafts', 'QualificationNamedApprover'],
 ];
 
 function namedApproverDeciderOf(r: CompiledRoute): Decider | undefined {

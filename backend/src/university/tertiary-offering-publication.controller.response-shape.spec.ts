@@ -3,6 +3,10 @@ import { TertiaryOfferingPublicationController } from './tertiary-offering-publi
 import { UniversityOfferingPublicationService } from './university-offering-publication.service';
 import { universityTestRequest } from './university-test-context.spec-helper';
 import { tertiaryShapeController } from './university-tertiary-shape.spec-helper';
+import {
+  lecturerFact,
+  providerFact,
+} from './university-qualification-facts.spec-helper';
 
 const TENANT = 'tenant-1';
 const SCHOOL = 'school-a';
@@ -36,18 +40,34 @@ describe('INV-CONTRACT-023 tertiary offering publication response matches its pu
           },
         ],
         tertiary_programme_versions: [
-          { ...leaf, programme_key: 'BSC-CS', version: 3 },
+          {
+            ...leaf,
+            programme_key: 'BSC-CS',
+            version: 3,
+            academic_program_id: 'ap-BSC-CS',
+          },
         ],
         tertiary_academic_period_versions: [
           { ...leaf, period_key: '2026-S1', version: 1 },
         ],
-        tertiary_delivery_providers: [
-          {
-            ...leaf,
-            provider_code: 'on-campus',
-            admitted_from: since,
-            revoked_at: null,
-          },
+        university_qualification_facts: [
+          ...[
+            {
+              ...leaf,
+              provider_code: 'on-campus',
+              admitted_from: since,
+              revoked_at: null,
+            },
+          ].map(providerFact),
+          ...[
+            {
+              ...leaf,
+              staff_id: STAFF,
+              programme_key: 'BSC-CS',
+              effective_from: since,
+              effective_to: null,
+            },
+          ].map(lecturerFact),
         ],
         tertiary_workload_rule_versions: [
           {
@@ -59,15 +79,6 @@ describe('INV-CONTRACT-023 tertiary offering publication response matches its pu
           },
         ],
         staff: [{ id: STAFF, ...leaf, employment_status: 'active' }],
-        tertiary_lecturer_qualifications: [
-          {
-            ...leaf,
-            staff_id: STAFF,
-            programme_key: 'BSC-CS',
-            effective_from: since,
-            effective_to: null,
-          },
-        ],
       },
     );
     const req = universityTestRequest(

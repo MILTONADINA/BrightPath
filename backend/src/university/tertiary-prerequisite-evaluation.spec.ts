@@ -16,6 +16,10 @@ import {
   type Tables,
 } from './university-tertiary-prisma.spec-helper';
 import { universityTestRequest } from './university-test-context.spec-helper';
+import {
+  achievementFact,
+  waiverFact,
+} from './university-qualification-facts.spec-helper';
 
 /*
  * FR-006 / US-88.4 / BP-BLUEPRINT-0506-001: explainable prerequisite decisions
@@ -87,11 +91,10 @@ function fixture(): Tables {
     tertiary_catalogue_publications: [
       { tenant_id: TENANT, organization_id: SCHOOL, publication_version: 4 },
     ],
-    tertiary_achievement_evidence: [
-      evidence('MTH101', 1),
-      evidence('PHY101', 1),
+    university_qualification_facts: [
+      ...[evidence('MTH101', 1), evidence('PHY101', 1)].map(achievementFact),
     ],
-    tertiary_prerequisite_waivers: [],
+
     tertiary_prerequisite_decisions: [],
     audit_logs: [],
   };
@@ -179,11 +182,13 @@ describe('FR-006 prerequisite decisions (BP-BLUEPRINT-0506-001)', () => {
 
   it('FR-006 the decision comes from the latest immutable achievement version, not a grade list', async () => {
     const { tables, controller, asRegistrar, body } = await setup();
-    tables.tertiary_achievement_evidence.length = 0;
-    tables.tertiary_achievement_evidence.push(
-      evidence('MTH101', 1, { passed: false }),
-      evidence('MTH101', 2, { passed: true }),
-      evidence('PHY101', 1, { passed: false }),
+    tables.university_qualification_facts.length = 0;
+    tables.university_qualification_facts.push(
+      ...[
+        evidence('MTH101', 1, { passed: false }),
+        evidence('MTH101', 2, { passed: true }),
+        evidence('PHY101', 1, { passed: false }),
+      ].map(achievementFact),
     );
     const result = await controller.evaluate(body(1), asRegistrar());
     expect(result.outcome).toBe('unmet');
@@ -197,15 +202,17 @@ describe('FR-006 prerequisite decisions (BP-BLUEPRINT-0506-001)', () => {
     expect(result.decisions[1].correction).toBe(
       'complete_the_prerequisite_or_request_a_waiver',
     );
-    expect(tables.tertiary_achievement_evidence).toHaveLength(3);
+    expect(tables.university_qualification_facts).toHaveLength(3);
   });
 
   it('FR-006 missing evidence is unmet; evidence of another learner or school is never used', async () => {
     const { tables, controller, asRegistrar, body } = await setup();
-    tables.tertiary_achievement_evidence.length = 0;
-    tables.tertiary_achievement_evidence.push(
-      evidence('MTH101', 1, { student_id: OTHER_LEARNER }),
-      evidence('PHY101', 1, { organization_id: OTHER_SCHOOL }),
+    tables.university_qualification_facts.length = 0;
+    tables.university_qualification_facts.push(
+      ...[
+        evidence('MTH101', 1, { student_id: OTHER_LEARNER }),
+        evidence('PHY101', 1, { organization_id: OTHER_SCHOOL }),
+      ].map(achievementFact),
     );
     const result = await controller.evaluate(body(1), asRegistrar());
     expect(result.outcome).toBe('unmet');
@@ -214,8 +221,10 @@ describe('FR-006 prerequisite decisions (BP-BLUEPRINT-0506-001)', () => {
 
   it('FR-006 an approved waiver under the same rule version waives; a waiver under another rule version does not', async () => {
     const { tables, controller, asRegistrar, body } = await setup();
-    tables.tertiary_achievement_evidence.length = 0;
-    tables.tertiary_achievement_evidence.push(evidence('MTH101', 1));
+    tables.university_qualification_facts.length = 0;
+    tables.university_qualification_facts.push(
+      ...[evidence('MTH101', 1)].map(achievementFact),
+    );
     const waiver = (version: number) => ({
       tenant_id: TENANT,
       organization_id: SCHOOL,
@@ -223,26 +232,33 @@ describe('FR-006 prerequisite decisions (BP-BLUEPRINT-0506-001)', () => {
       course_key: 'PHY101',
       rule_version: version,
       approved: true,
+      evidence_id: tables.university_qualification_facts[0].id,
     });
-    tables.tertiary_prerequisite_waivers.push(waiver(1));
+    tables.university_qualification_facts.push(...[waiver(1)].map(waiverFact));
     expect(
       (await controller.evaluate(body(1), asRegistrar())).decisions[1].outcome,
     ).toBe('unmet');
-    tables.tertiary_prerequisite_waivers.push(waiver(2));
+    tables.university_qualification_facts.push(...[waiver(2)].map(waiverFact));
     const result = await controller.evaluate(body(2), asRegistrar());
     expect(result.decisions[1].outcome).toBe('waived');
     expect(result.outcome).toBe('met');
+    // Withdrawing the record the waiver rests on lapses the waiver.
+    tables.university_qualification_facts[0].state = 'revoked';
+    const lapsed = await controller.evaluate(body(3), asRegistrar());
+    expect(lapsed.decisions[1].outcome).toBe('unmet');
   });
 
   it('FR-006 an unpublished grade and a transfer equivalency corrected mid-evaluation give an appeal outcome with the exact evidence', async () => {
     const { tables, controller, asRegistrar, body } = await setup();
-    tables.tertiary_achievement_evidence.length = 0;
-    tables.tertiary_achievement_evidence.push(
-      evidence('MTH101', 1, { grade_state: 'unpublished' }),
-      evidence('PHY101', 3, {
-        transfer_equivalency_id: 'tx-77',
-        transfer_corrected: true,
-      }),
+    tables.university_qualification_facts.length = 0;
+    tables.university_qualification_facts.push(
+      ...[
+        evidence('MTH101', 1, { grade_state: 'unpublished' }),
+        evidence('PHY101', 3, {
+          transfer_equivalency_id: 'tx-77',
+          transfer_corrected: true,
+        }),
+      ].map(achievementFact),
     );
     const result = await controller.evaluate(body(1), asRegistrar());
     expect(result.outcome).toBe('appeal_required');

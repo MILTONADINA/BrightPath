@@ -113,7 +113,7 @@ describe('university bounded reads pass an exact take', () => {
       findMany: jest.fn().mockResolvedValue([]),
       count: jest.fn().mockResolvedValue(0),
     };
-    const evidence = { count: jest.fn().mockResolvedValue(0) };
+    const evidence = { findMany: jest.fn().mockResolvedValue([]) };
     const tx = {
       tertiary_course_reservations: { findMany: held },
       course_offerings: offerings,
@@ -123,7 +123,7 @@ describe('university bounded reads pass an exact take', () => {
       tertiary_catalogue_publications: {
         findFirst: jest.fn().mockResolvedValue(null),
       },
-      tertiary_achievement_evidence: evidence,
+      university_qualification_facts: evidence,
       tertiary_course_versions: versions,
       tertiary_offering_publications: publications,
     } as unknown as Prisma.TransactionClient;

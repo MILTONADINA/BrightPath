@@ -16946,6 +16946,46 @@ export const API_OPERATIONS = {
     path: '/api/v1/university/professional-registration/cases/{id}/readiness',
     tags: ['University professional registration preparation'],
   },
+  UniversityQualificationFactsController_list: {
+    method: 'GET',
+    path: '/api/v1/university/governance/qualifications/{family}/facts',
+    tags: ['University qualification records'],
+  },
+  UniversityQualificationFactsController_programmes: {
+    method: 'GET',
+    path: '/api/v1/university/governance/qualifications/programmes',
+    tags: ['University qualification records'],
+  },
+  UniversityQualificationFactsController_record: {
+    method: 'POST',
+    path: '/api/v1/university/governance/qualifications/{family}/facts',
+    tags: ['University qualification records'],
+  },
+  UniversityQualificationFactsController_subjects: {
+    method: 'GET',
+    path: '/api/v1/university/governance/qualifications/{family}/subjects',
+    tags: ['University qualification records'],
+  },
+  UniversityQualificationPoliciesController_current: {
+    method: 'GET',
+    path: '/api/v1/university/governance/qualifications/{family}/current',
+    tags: ['University qualification records'],
+  },
+  UniversityQualificationPoliciesController_draft: {
+    method: 'POST',
+    path: '/api/v1/university/governance/qualifications/{family}/drafts',
+    tags: ['University qualification records'],
+  },
+  UniversityQualificationPoliciesController_drafts: {
+    method: 'GET',
+    path: '/api/v1/university/governance/qualifications/{family}/drafts',
+    tags: ['University qualification records'],
+  },
+  UniversityQualificationPoliciesController_publish: {
+    method: 'POST',
+    path: '/api/v1/university/governance/qualifications/{family}/publications',
+    tags: ['University qualification records'],
+  },
   UniversityRegistrarController_getLecturerCourses: {
     method: 'GET',
     path: '/api/v1/university/lecturer/courses',

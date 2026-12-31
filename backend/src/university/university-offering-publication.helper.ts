@@ -10,7 +10,7 @@ import type {
   OfferingPublishRefusal,
 } from '../academic/tertiary-registration.helper';
 import { assignWithinWorkload } from '../academic/tertiary-registration.helper';
-import { readLecturerQualifications } from './university-catalogue-reads.helper';
+import { readLecturerQualifications } from './qualifications/governed-qualification-reads.helper';
 import type { PublishOfferingDto } from './dto/tertiary-offering-publication.dto';
 import {
   currentWorkloadRule,
@@ -109,24 +109,6 @@ export async function versionCurrency(
     programmeCurrent: programme?.version === dto.programme_version,
     periodCurrent: period?.version === dto.period_version,
   };
-}
-
-export async function providerAdmitted(
-  tx: Prisma.TransactionClient,
-  leaf: Leaf,
-  code: string,
-  today: Date,
-): Promise<boolean> {
-  const row = await tx.tertiary_delivery_providers.findFirst({
-    where: {
-      ...leaf,
-      provider_code: code,
-      revoked_at: null,
-      admitted_from: { lte: today },
-    },
-    select: { id: true },
-  });
-  return row !== null;
 }
 
 /** Per-lecturer qualification, assignment currency and workload for one offering load. */

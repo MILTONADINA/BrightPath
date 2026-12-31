@@ -26,6 +26,7 @@
  */
 import { ErrorCode, ERROR_STATUS_MAP } from './error-codes';
 import { APPROVER_LEGACY_ALIASES } from './error-contract-approver-rows';
+import { QUALIFICATION_LEGACY_ALIASES } from './error-contract-qualification-rows';
 import { AUTH_SIBLING_ERROR_ROWS } from './error-contract-auth-sibling-rows';
 import { COHORT_CLASS_ERROR_ROWS } from './error-contract-cohort-class-rows';
 import { WAVE_B_ERROR_ROWS } from './error-contract-wave-b-rows';
@@ -581,6 +582,7 @@ export const LEGACY_CODE_ALIASES: Readonly<Record<string, string>> =
     ...WAVE_A2_LEGACY_ALIASES,
     ...WAVE_C1_LEGACY_ALIASES,
     ...APPROVER_LEGACY_ALIASES,
+    ...QUALIFICATION_LEGACY_ALIASES,
     ...WAVE_A1_LEGACY_ALIASES,
     ...ASSIGNMENT_AND_CONFIGURATION_ALIASES,
     // Feature 17 D17-HIRE-003: a second hire conflicts with the stored record;

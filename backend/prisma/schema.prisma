@@ -31315,6 +31315,91 @@ model report_card_delivery_policy_drafts {
   @@schema("public")
 }
 
+model university_qualification_policy_drafts {
+  id                  String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id           String   @db.Uuid
+  organization_id     String   @db.Uuid
+  family              String
+  programme_id        String   @db.Uuid
+  version             Int
+  supersedes_id       String?  @db.Uuid
+  codes               String[]
+  effective_from      DateTime @db.Timestamptz(6)
+  effective_to        DateTime @db.Timestamptz(6)
+  reason              String
+  evidence_references String[]
+  actor_id            String   @db.Uuid
+  intent_id           String   @db.VarChar(128)
+  request             String
+  created_at          DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, organization_id, intent_id], map: "uq_qualification_draft_intent")
+  @@unique([tenant_id, organization_id, family, programme_id, id], map: "uq_qualification_draft_scope")
+  @@schema("public")
+}
+
+model university_qualification_policies {
+  id                  String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id           String   @db.Uuid
+  organization_id     String   @db.Uuid
+  family              String
+  programme_id        String   @db.Uuid
+  version             Int
+  supersedes_id       String?  @db.Uuid
+  codes               String[]
+  effective_from      DateTime @db.Timestamptz(6)
+  effective_to        DateTime @db.Timestamptz(6)
+  reason              String
+  evidence_references String[]
+  actor_id            String   @db.Uuid
+  intent_id           String   @db.VarChar(128)
+  request             String
+  created_at          DateTime @default(now()) @db.Timestamptz(6)
+  draft_id            String   @db.Uuid
+
+  @@unique([tenant_id, organization_id, family, programme_id, version], map: "uq_qualification_policy_version")
+  @@unique([tenant_id, organization_id, intent_id], map: "uq_qualification_policy_intent")
+  @@unique([tenant_id, organization_id, family, programme_id, id], map: "uq_qualification_policy_scope")
+  @@unique([tenant_id, organization_id, draft_id], map: "uq_qualification_policy_draft")
+  @@schema("public")
+}
+
+model university_qualification_facts {
+  id                  String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id           String   @db.Uuid
+  organization_id     String   @db.Uuid
+  family              String
+  programme_id        String   @db.Uuid
+  subject_id          String   @db.Uuid
+  subject_person_id   String   @db.Uuid
+  criterion           String
+  version             Int
+  supersedes_id       String?  @db.Uuid
+  policy_id           String   @db.Uuid
+  state               String
+  effective_from      DateTime @db.Timestamptz(6)
+  effective_to        DateTime @db.Timestamptz(6)
+  reason              String
+  evidence_references String[]
+  source_kind         String?
+  source_id           String?
+  source_version      Int?
+  passed              Boolean?
+  transfer_corrected  Boolean?
+  grade_state         String?
+  rule_version        Int?
+  evidence_id         String?  @db.Uuid
+  actor_id            String   @db.Uuid
+  intent_id           String   @db.VarChar(128)
+  request             String
+  created_at          DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, organization_id, family, programme_id, subject_id, criterion, version], map: "uq_qualification_fact_version")
+  @@unique([tenant_id, organization_id, intent_id], map: "uq_qualification_fact_intent")
+  @@unique([tenant_id, organization_id, id], map: "uq_qualification_fact_scope")
+  @@index([tenant_id, organization_id, family, subject_id], map: "idx_qualification_facts_subject")
+  @@schema("public")
+}
 model subscription_policy_drafts {
   id                  String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   tenant_id           String?   @db.Uuid

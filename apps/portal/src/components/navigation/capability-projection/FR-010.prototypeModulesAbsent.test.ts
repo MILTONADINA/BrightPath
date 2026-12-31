@@ -160,6 +160,11 @@ describe('FR-010 prototype modules stay absent', () => {
       // Review: merge-receipts/verifier-portal-finance-approvals-843446f789.json.
       // supervisor ruling 2026-12-23, owner confirms before main
       ['/finance/reports', 'BP-STATEMENT-VIEW-001'],
+      // Reason: J150, J151, J155, J156 records screen, opened only by a stored
+      // named-approver grant; the operations are disabled and on no release list.
+      // Ledger BM-242.
+      // supervisor ruling 2026-12-23, owner confirms before main
+      ['/university/governance/qualifications', 'BP-TERTIARY-QUAL-DRAFTLIST-001'],
       // Reviewed FR-009e (CTO ruling 2026-12-23): the tenant owner's screens.
       // SchoolTopologySettingsPage reads /organization/school-topology and calls the
       // school routes; TenantClaimsPage calls the slug and domain claim routes. The

@@ -77,6 +77,23 @@ const PINNED: Record<string, string> = {
     'POST /api/v1/staff/schools/:schoolId/hr-assignments/decisions',
   'staff.hr_assignments.history':
     'GET /api/v1/staff/schools/:schoolId/hr-assignments',
+  // Feature 88 qualification records (BM-242); listing is not enabling.
+  'university.qualification_policy.draft':
+    'POST /api/v1/university/governance/qualifications/:family/drafts',
+  'university.qualification_policy.publish':
+    'POST /api/v1/university/governance/qualifications/:family/publications',
+  'university.qualification_policy.current.read':
+    'GET /api/v1/university/governance/qualifications/:family/current',
+  'university.qualification_policy.drafts.list':
+    'GET /api/v1/university/governance/qualifications/:family/drafts',
+  'university.qualification.programmes.list':
+    'GET /api/v1/university/governance/qualifications/programmes',
+  'university.qualification.subjects.list':
+    'GET /api/v1/university/governance/qualifications/:family/subjects',
+  'university.qualification_record.record':
+    'POST /api/v1/university/governance/qualifications/:family/facts',
+  'university.qualification_record.list':
+    'GET /api/v1/university/governance/qualifications/:family/facts',
   'platform.tenant.subscription_activate':
     'POST /api/v1/platform/tenants/:tenantId/subscriptions',
   'platform.pricing.version.list': 'GET /api/v1/platform/pricing/versions',

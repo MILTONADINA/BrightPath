@@ -530,6 +530,59 @@ const PENDING_REGISTRATION = [
     binding: 'POST /api/v1/attendance/records/:id/reopen',
     ledger: 'BM-224',
   },
+  // Reason: no register row names the qualification record acts (J150, J151,
+  // J155, J156). Ledger BM-242. Review file:
+  // docs/evidence/cloud-reports/b1229-b3-tertiary-qualification-rest-report.json
+  // supervisor ruling 2026-12-23, owner confirms before main
+  {
+    operation: 'university.qualification_policy.draft',
+    requirement: 'BP-TERTIARY-QUAL-POLICYDRAFT-001',
+    binding: 'POST /api/v1/university/governance/qualifications/:family/drafts',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'university.qualification_policy.publish',
+    requirement: 'BP-TERTIARY-QUAL-POLICYPUBLISH-001',
+    binding:
+      'POST /api/v1/university/governance/qualifications/:family/publications',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'university.qualification_policy.current.read',
+    requirement: 'BP-TERTIARY-QUAL-POLICYCURRENT-001',
+    binding: 'GET /api/v1/university/governance/qualifications/:family/current',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'university.qualification_policy.drafts.list',
+    requirement: 'BP-TERTIARY-QUAL-DRAFTLIST-001',
+    binding: 'GET /api/v1/university/governance/qualifications/:family/drafts',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'university.qualification.programmes.list',
+    requirement: 'BP-TERTIARY-QUAL-PROGRAMMES-001',
+    binding: 'GET /api/v1/university/governance/qualifications/programmes',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'university.qualification.subjects.list',
+    requirement: 'BP-TERTIARY-QUAL-SUBJECTS-001',
+    binding:
+      'GET /api/v1/university/governance/qualifications/:family/subjects',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'university.qualification_record.record',
+    requirement: 'BP-TERTIARY-QUAL-RECORD-001',
+    binding: 'POST /api/v1/university/governance/qualifications/:family/facts',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'university.qualification_record.list',
+    requirement: 'BP-TERTIARY-QUAL-RECORDLIST-001',
+    binding: 'GET /api/v1/university/governance/qualifications/:family/facts',
+  },
   // PENDING REGISTRATION: the six platform pricing routes (feature 36 FR-031,
   // FR-032, FR-034). Ledger BM-242 (mounted under BM-244). Reason: the only
   // registered ids are BP-SAAS-CATALOG-001 and BP-SAAS-ACTIVATE-001, which a

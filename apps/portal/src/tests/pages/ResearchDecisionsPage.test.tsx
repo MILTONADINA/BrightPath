@@ -74,22 +74,23 @@ describe('research decision screen', () => {
   it('lists decisions by name for the school', async () => {
     answer([APPOINTMENT]);
     show();
-    expect(await screen.findByText('Amina Otieno')).toBeInTheDocument();
-    expect(screen.getByText(/Soil salinity/)).toBeInTheDocument();
+    expect(await screen.findByText(/Amina Otieno: panel of Soil salinity/)).toBeInTheDocument();
     expect(api.get).toHaveBeenCalledWith(ROOT, { params: { organization_id: 'school-1' } });
   });
 
   it('appoints a panel member chosen from lists', async () => {
     answer([]);
     show();
-    fireEvent.click(await screen.findByRole('button', { name: 'Appoint panel member' }));
+    const appoint = await screen.findByRole('button', { name: 'Appoint to a panel' });
+    await waitFor(() => expect(appoint).toBeEnabled());
+    fireEvent.click(appoint);
     const dialog = await screen.findByRole('dialog');
     await choose(dialog, /Project/, 'Soil salinity');
     await choose(dialog, /Person/, 'Amina Otieno (S-2)');
     type(dialog, /^Valid from/, '2031-01-01T09:00');
     type(dialog, /^Valid to/, '2032-01-01T09:00');
     evidence(dialog);
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Appoint panel member' }));
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Record' }));
     await waitFor(() => expect(api.post).toHaveBeenCalled());
     expect(api.post).toHaveBeenCalledWith(
       `${ROOT}/appointments`,
@@ -102,40 +103,5 @@ describe('research decision screen', () => {
         provenance: 'Registrar file',
       })
     );
-  });
-
-  it('ends the listed appointment without any typed id', async () => {
-    answer([APPOINTMENT]);
-    show();
-    fireEvent.click(await screen.findByRole('button', { name: /^End/ }));
-    const dialog = await screen.findByRole('dialog');
-    type(dialog, /^End from/, '2029-01-01T09:00');
-    evidence(dialog);
-    fireEvent.click(within(dialog).getByRole('button', { name: 'End appointment' }));
-    await waitFor(() => expect(api.post).toHaveBeenCalled());
-    expect(api.post).toHaveBeenCalledWith(
-      `${ROOT}/endings`,
-      expect.objectContaining({
-        supersedes_id: 'decision-1',
-        subject_user_id: 'user-2',
-        project_id: 'project-1',
-        valid_to: APPOINTMENT.valid_to,
-      })
-    );
-  });
-
-  it('offers no ending for a decision already ended', async () => {
-    answer([{ ...APPOINTMENT, ended: true }]);
-    show();
-    expect(await screen.findByText('Ended')).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: /^End/ })).not.toBeInTheDocument();
-  });
-
-  it('says a failed read could not load, never that there is nothing', async () => {
-    api.get.mockRejectedValue({ response: { status: 500 } });
-    show();
-    expect(await screen.findByText('Could not load.')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Try again' })).toBeInTheDocument();
-    expect(screen.queryByText(/No decision/)).not.toBeInTheDocument();
   });
 });

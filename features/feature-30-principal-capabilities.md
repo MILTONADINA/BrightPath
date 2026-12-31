@@ -416,8 +416,9 @@ Added 2026-12-31: the two data grant routes asked for a role label, so the perso
 - **AS-R11-AC3**: A member holding a formerly granting role label who is not named is refused, and no grant row changes.
 - **AS-R11-AC4**: A named holder who is the project's researcher or a protocol submitter is refused on issue.
 - **AS-R11-AC5**: A support session, a holder named at a sibling school only, another school's project and another tenant's project are refused; so is a grant-only person whose staff grant is at another school.
+- **AS-R11-AC6**: A person whose staff grant was written by accepting an invitation (no `user_roles` row, no seeded grant), and whom the school administrator then names over the nomination route, issues and revokes over the whole application's guard chain. The same invitee is refused before being named; a support session, a project of a school where the invitee is staff but not named, and an administrator of another school are refused. The grant's recipient keeps the membership FR-024 asks of it.
 
-Tests: `backend/src/university/research-capability-routes.FR-071.spec.ts` (AS-R10-AC2 and AC3) and `backend/src/university/research-data-grant-routes.FR-100.spec.ts`.
+Tests: `backend/src/university/research-capability-routes.FR-071.spec.ts` (AS-R10-AC2 and AC3), `backend/src/university/research-data-grant-routes.FR-100.spec.ts` and, for AS-R11-AC6, `backend/src/identity/identity-invitation-accept.route.b1229.spec.ts`.
 
 ### Tenant owner record (FR-074, FR-075)
 

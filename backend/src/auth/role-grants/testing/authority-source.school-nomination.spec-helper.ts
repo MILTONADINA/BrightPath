@@ -72,7 +72,7 @@ const matches = (row: Row, where: Row = {}): boolean =>
 
 type Query = { where?: Row };
 
-function table(rows: Row[] = [], defaults: Row = {}) {
+export function table(rows: Row[] = [], defaults: Row = {}) {
   const found = ({ where }: Query = {}) =>
     rows.filter((row) => matches(row, where));
   const first = (query?: Query) => Promise.resolve(found(query)[0] ?? null);

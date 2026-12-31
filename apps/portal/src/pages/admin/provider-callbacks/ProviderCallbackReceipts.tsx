@@ -4,7 +4,7 @@
  * The API offers a receipt read by id and a reconcile action, but no
  * receipts LIST endpoint, so this screen looks one receipt up by id (an open
  * question records the missing list). Loading, empty, error, offline (no
- * local queue), denied (the deny-by-default state until OWNER-GRANT-001) and
+ * local queue), denied (no named school grant) and
  * provider-degraded are distinct states; reconcile results are announced in
  * a polite live region.
  */

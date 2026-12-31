@@ -11,6 +11,10 @@ export { TEACHER_NAV_DECLARATIONS } from './teacherEntries';
 
 export const NAV_OPERATION_BINDINGS: Readonly<Record<string, string>> = Object.freeze({
   '/admin/role-grants': 'BP-GRANT-REVOKE-001',
+  // Feature 55: ProviderCallbackReceipts reads GET
+  // /integrations/callbacks/receipts/:id, @StoredSchoolCapability(
+  // 'provider.callback.receipt.read'). Kept after the school access grant home.
+  '/admin/integrations/callbacks': 'provider.callback.receipt.read',
   // BP-UX-WORKFLOW-SURFACE-001: bound because the page header and the backend
   // handler (@SchoolCapability('BP-ATTENDANCE-POLICY-001'),
   // attendance-policy controller) name the same school-catalogue operation.

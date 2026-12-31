@@ -54,7 +54,7 @@ describe('US-55.1 ProviderCallbackReceipts', () => {
     expect(get).not.toHaveBeenCalled();
   });
 
-  it('US-55.1 the denied state is distinct (deny-by-default until OWNER-GRANT-001)', async () => {
+  it('US-55.1 the denied state is distinct (no named school grant)', async () => {
     get.mockRejectedValueOnce(failure(403, 'OPERATION.NOT_PERMITTED'));
     render(<ProviderCallbackReceipts />);
     await lookUp();

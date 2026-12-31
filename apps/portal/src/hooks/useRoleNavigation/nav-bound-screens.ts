@@ -57,6 +57,7 @@ const BOUND_SCREENS: readonly NavItem[] = [
   { label: "Approve Corrections", href: "/finance/adjustments/corrections/approvals", icon: FactCheckIcon },
   { label: "Finance Reports", href: "/finance/reports", icon: AssessmentIcon },
   { label: "Audit Search", href: "/admin/audit-search", icon: ManageSearchIcon },
+  { label: "Provider Callbacks", href: "/admin/integrations/callbacks", icon: ReceiptLongIcon },
   { label: "Learner Records", href: "/records/learners", icon: AssignmentTurnedInIcon },
   { label: "Staff Records", href: "/records/staff", icon: GroupsIcon },
   { label: "Participation Indicators", href: "/records/participation-indicators", icon: AssessmentIcon },

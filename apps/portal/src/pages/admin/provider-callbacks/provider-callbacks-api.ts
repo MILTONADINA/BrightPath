@@ -139,7 +139,7 @@ export const FAILURE_COPY: Record<
   denied: {
     severity: "info",
     title: "Access not granted",
-    body: "Your account does not hold the provider-callback reconciliation capability. Ask the platform owner if you need it.",
+    body: "Your account does not hold the provider-callback capability for this act. Ask your school administrator if you need it.",
   },
   not_found: {
     severity: "info",

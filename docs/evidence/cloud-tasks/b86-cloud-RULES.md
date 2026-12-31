@@ -1,3 +1,6 @@
+## STEP-UP DIALOG (CTO, 12-31)
+That SECURITY.STEP_UP.REQUIRED opens no dialog in the portal is fixed by feature/build-lms-second-factor-20261231. Do not repair it, do not add a purpose: write "waits for the second-factor lane" and count the item finished apart from it.
+
 ## STORED GRANTS WITH mfa REQUIRED (CTO, 12-31)
 A school capability with mfa REQUIRED refuses for ever when its stored-grant reader does not pass the session's proven factor. The shared readers (placement, counselling, communication, alumni, LMS keys, assignment publish) are fixed on the Mac (feature/build-lms-second-factor-20261231): DO NOT edit them. A new reader of your own passes the factor and tests both sides (without: step-up refusal; with: admitted). Verifier: check it for every door.
 

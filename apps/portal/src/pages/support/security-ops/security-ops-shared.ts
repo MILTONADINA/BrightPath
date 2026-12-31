@@ -97,13 +97,22 @@ export function classifySecurityOpsFailure(error: unknown): SecurityOpsFailureKi
 }
 
 const REFUSAL_COPY: Record<string, string> = {
+  SECURITY_LIFECYCLE_APPOINTEE_NOT_NAMED:
+    'No one is appointed to record safety decisions. Ask a school administrator to name a person.',
+  SECURITY_LIFECYCLE_AUTHORITY_REQUIRED: 'Only the appointed safety person can record this.',
+  SECURITY_LIFECYCLE_SELF_DECISION:
+    'You raised, reported or carried out this work, so another appointed person must decide.',
+  SECURITY_LIFECYCLE_SECOND_PERSON_REQUIRED:
+    'You recorded the stop on this work. A second appointed person must release it.',
+  SECURITY_LIFECYCLE_STALE_OR_REUSED: 'A newer decision exists. Check the history and try again.',
   'SECURITY.VISITOR.PROCEDURE_UNCONFIGURED':
     'Your school has no entry procedure configured, so nothing is collected. Ask an administrator to configure it, and follow the manual entry procedure meanwhile.',
   [SECURITY_VISITOR_IDENTITY_REQUIRED]:
     "Your school's entry procedure needs the fields shown below. Fill them in and save again.",
   [SECURITY_VISITOR_FIELD_NOT_PERMITTED]:
     "Your school's entry procedure does not collect some of these fields. They were removed; save again.",
-  'SECURITY.VISITOR.ENTRY_CLOSED': 'This entry is already closed. Reload the register to see its history.',
+  'SECURITY.VISITOR.ENTRY_CLOSED':
+    'This entry is already closed. Reload the register to see its history.',
   'SECURITY.RETENTION.UNCONFIGURED':
     'No lawful retention class is configured, so no evidence is collected. Ask an administrator.',
   'SECURITY.INCIDENT.INFERENCE_FORBIDDEN':

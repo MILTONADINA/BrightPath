@@ -37,7 +37,7 @@ describe('J132 work-order types screen', () => {
     expect(await screen.findByText('electrical, version 2')).toBeInTheDocument();
     expect(screen.getByText('Completion evidence: photo, sign_off')).toBeInTheDocument();
     expect(screen.getByTestId('publishing-unavailable')).toHaveTextContent(
-      'Publishing a work-order type is not available. It is not yet decided who appoints',
+      'Publishing a work-order type is not available. It needs a draft by another person'
     );
     expect(screen.queryByRole('textbox')).not.toBeInTheDocument();
     expect(mockGet.mock.calls[0][0]).toBe('/security-ops/work-order-types');
@@ -61,7 +61,7 @@ describe('J132 work-order types screen', () => {
     mockGet.mockRejectedValue(apiError(404, 'RELEASE.OPERATION.DISABLED'));
     renderSecurityOps(<SecurityWorkOrderTypes />);
     expect(
-      await screen.findByText("This is not available in your school's release."),
+      await screen.findByText("This is not available in your school's release.")
     ).toBeInTheDocument();
   });
 });

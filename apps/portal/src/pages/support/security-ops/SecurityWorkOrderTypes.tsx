@@ -1,6 +1,7 @@
 /**
  * Feature 33 AC-J132-2: the school's published work-order type versions.
- * Publishing stays refused: no appointment source for FR-016 is decided.
+ * Publishing stays refused: FR-017 needs a second person's draft, which has no
+ * record yet.
  */
 import { Alert, Paper, Stack, Typography } from '@mui/material';
 import { useWorkOrderTypes } from '@/hooks/useSecurityFacilities';
@@ -23,8 +24,8 @@ export default function SecurityWorkOrderTypes() {
       errors={[list.error]}
     >
       <Alert severity="info" role="note" sx={{ my: 2 }} data-testid="publishing-unavailable">
-        Publishing a work-order type is not available. It is not yet decided who appoints the person
-        who may publish, up to what authority and for how long.
+        Publishing a work-order type is not available. It needs a draft by another person, and
+        drafts cannot be saved yet.
       </Alert>
       {list.isLoading ? (
         <SecurityOpsLoading label="Loading work-order types" />

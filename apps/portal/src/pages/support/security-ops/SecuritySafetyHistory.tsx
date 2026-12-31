@@ -1,6 +1,7 @@
 /** Feature 33 AC-J133-2: the decision history of the picked work order. */
 import { Paper, Stack, Typography } from '@mui/material';
 import { useSafetyDecisions, type SafetyDecision } from '@/hooks/useSecurityFacilities';
+import { SecuritySafetyDecisionForm } from './SecuritySafetyDecisionForm';
 import { SECURITY_OPS_UI_COPY, formatSecurityOpsTime } from './security-ops-shared';
 import {
   SecurityOpsEmpty,
@@ -41,8 +42,15 @@ export function SecuritySafetyHistory({ orderId, title }: { orderId: string; tit
           ))}
         </Stack>
       )}
+      {history.data && !history.error && (
+        <SecuritySafetyDecisionForm orderId={orderId} latestId={rows[0]?.id} />
+      )}
       {history.isFetchNextPageError && (
-        <SecurityOpsRefusal load error={history.error} onRetry={() => void history.fetchNextPage()} />
+        <SecurityOpsRefusal
+          load
+          error={history.error}
+          onRetry={() => void history.fetchNextPage()}
+        />
       )}
       <SecurityOpsLoadMore
         hasMore={!!history.hasNextPage}

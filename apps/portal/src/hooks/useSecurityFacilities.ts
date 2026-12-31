@@ -1,10 +1,13 @@
 /**
- * Feature 33 AC-J132-2 and AC-J133-2 portal reads: work-order type versions
- * and one order's site-safety history. School and actor are server-derived.
+ * Feature 33 AC-J132-2 and AC-J133-2 portal calls: work-order type versions
+ * and one order's site-safety decisions. School and actor are server-derived.
  */
-import { useInfiniteQuery } from '@tanstack/react-query';
+import { useInfiniteQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { backendApi } from '@/lib/backend-api';
-import { unwrapSecurityOps, type SecurityOpsKeysetPage } from '@/pages/support/security-ops/security-ops-types';
+import {
+  unwrapSecurityOps,
+  type SecurityOpsKeysetPage,
+} from '@/pages/support/security-ops/security-ops-types';
 
 export interface WorkOrderTypeVersion {
   id: string;
@@ -44,9 +47,23 @@ export function useWorkOrderTypes() {
   return useKeyset<WorkOrderTypeVersion>('/security-ops/work-order-types');
 }
 
+const safetyPath = (orderId: string) =>
+  `/security-ops/work-orders/${encodeURIComponent(orderId)}/safety-decisions`;
+
 export function useSafetyDecisions(orderId: string | null) {
-  return useKeyset<SafetyDecision>(
-    `/security-ops/work-orders/${encodeURIComponent(orderId ?? '')}/safety-decisions`,
-    orderId !== null,
-  );
+  return useKeyset<SafetyDecision>(safetyPath(orderId ?? ''), orderId !== null);
+}
+
+/** FR-018: append the next decision; the history is read again either way. */
+export function useRecordSafetyDecision(orderId: string) {
+  const qc = useQueryClient();
+  const path = safetyPath(orderId);
+  return useMutation({
+    mutationFn: (body: {
+      id: string;
+      decision: SafetyDecision['decision'];
+      supersedes_id?: string;
+    }) => backendApi.post(path, body, { headers: { 'Idempotency-Key': body.id } }),
+    onSettled: () => void qc.invalidateQueries({ queryKey: ['security-ops', 'facilities', path] }),
+  });
 }

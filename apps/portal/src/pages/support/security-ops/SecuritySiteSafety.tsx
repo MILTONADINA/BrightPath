@@ -1,9 +1,6 @@
-/**
- * Feature 33 AC-J133-2: pick a work order and read its site-safety decisions.
- * Recording stays refused: no appointment source for FR-016 is decided.
- */
+/** Feature 33 AC-J133-2: pick a work order, read and record its safety decisions. */
 import { useState } from 'react';
-import { Alert, Button, Stack } from '@mui/material';
+import { Button, Stack } from '@mui/material';
 import CheckCircleOutlineIcon from '@mui/icons-material/CheckCircleOutline';
 import { useFacilityWorkOrders } from '@/hooks/useSecurityOperations';
 import { SECURITY_OPS_UI_COPY } from './security-ops-shared';
@@ -27,10 +24,6 @@ export default function SecuritySiteSafety() {
       description="Safety decisions are separate from closing a work order."
       errors={[list.error]}
     >
-      <Alert severity="info" role="note" sx={{ my: 2 }} data-testid="recording-unavailable">
-        Recording a site-safety decision is not available. It is not yet decided who appoints the
-        safety authority, up to what authority and for how long.
-      </Alert>
       {list.isLoading ? (
         <SecurityOpsLoading label="Loading work orders" />
       ) : list.error && orders.length === 0 ? (

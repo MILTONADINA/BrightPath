@@ -573,9 +573,13 @@ export const SCHOOL_CAPABILITIES: Readonly<
   'transfer.out.issue': { spec: '22:78', mfa: 'REQUIRED' },
   // feature 38 FR-015 (PROVISIONAL): named-only; supervisor ruling 2026-12-23, owner confirms before main (ledger BM-033).
   'transport.handover_authority.manage': { spec: '38:100', mfa: 'REQUIRED' },
+  'tvet.accreditor_vocabulary.read': { spec: '91:127', mfa: 'NONE' },
+  'tvet.accreditor_vocabulary.version': { spec: '91:127', mfa: 'REQUIRED' },
   'tvet.certification_decision.record': { spec: '91:78', mfa: 'REQUIRED' },
   'tvet.certification_rule.read': { spec: '91:28', mfa: 'REQUIRED' },
   'tvet.certification_rule.version': { spec: '91:28', mfa: 'REQUIRED' },
+  'tvet.regulator_authority.read': { spec: '91:127', mfa: 'NONE' },
+  'tvet.regulator_authority.version': { spec: '91:127', mfa: 'REQUIRED' },
   'university.curriculum_rule.read': { spec: '91:28', mfa: 'REQUIRED' },
   'university.curriculum_rule.version': { spec: '91:28', mfa: 'REQUIRED' },
   'webhook.configure': { spec: '76:18', mfa: 'REQUIRED' },

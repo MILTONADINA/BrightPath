@@ -1,4 +1,4 @@
-import { ApiProperty } from '@nestjs/swagger';
+import { ApiPropertyOptional, ApiProperty } from '@nestjs/swagger';
 import {
   InstitutionRulesCompetencyDto,
   InstitutionRulesCompositionRuleDto,
@@ -50,6 +50,12 @@ export class InstitutionRulesVocabularyVersionResponseDto extends InstitutionRul
 
   @ApiProperty({ type: [InstitutionRulesResultTermDto] })
   result_terms!: InstitutionRulesResultTermDto[];
+
+  @ApiPropertyOptional({
+    format: 'date',
+    description: 'Date of the source document, as the school recorded it.',
+  })
+  source_document_date?: string;
 }
 
 export class InstitutionRulesRegulatorVersionResponseDto extends InstitutionRulesVersionBaseResponseDto {
@@ -64,6 +70,12 @@ export class InstitutionRulesRegulatorVersionResponseDto extends InstitutionRule
 
   @ApiProperty({ format: 'date' })
   effective_from!: string;
+
+  @ApiPropertyOptional({
+    format: 'date',
+    description: 'Date of the source document, as the school recorded it.',
+  })
+  source_document_date?: string;
 }
 
 export class InstitutionRulesCertificationVersionResponseDto extends InstitutionRulesVersionBaseResponseDto {

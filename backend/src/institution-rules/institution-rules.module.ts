@@ -10,6 +10,9 @@ import {
   type AcademicProgrammeApprovers,
 } from './academic-programme.ports';
 import { AcademicProgrammeService } from './academic-programme.service';
+import { InstitutionRulesAuthorityDraftsController } from './institution-rules-authority-drafts.controller';
+import { InstitutionRulesAuthorityPublicationsController } from './institution-rules-authority-publications.controller';
+import { InstitutionRulesAuthorityDraftsService } from './institution-rules-authority-drafts.service';
 import { InstitutionRulesAccreditorsController } from './institution-rules-accreditors.controller';
 import { InstitutionRulesCapabilityGuard } from './institution-rules-capability.guard';
 import { InstitutionRulesCertificationService } from './institution-rules-certification.service';
@@ -37,6 +40,8 @@ import { TvetCertificationDecisionService } from '../tvet/tvet-certification-dec
   controllers: [
     AcademicProgrammeController,
     InstitutionRulesAccreditorsController,
+    InstitutionRulesAuthorityDraftsController,
+    InstitutionRulesAuthorityPublicationsController,
     InstitutionRulesProgrammesController,
     TvetCertificationDecisionController,
   ],
@@ -47,6 +52,7 @@ import { TvetCertificationDecisionService } from '../tvet/tvet-certification-dec
       useClass: StoredInstitutionRulesGrants,
     },
     InstitutionRulesVocabularyService,
+    InstitutionRulesAuthorityDraftsService,
     InstitutionRulesRegulatorService,
     InstitutionRulesCertificationService,
     InstitutionRulesCurriculumService,

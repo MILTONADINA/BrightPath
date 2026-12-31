@@ -44,6 +44,7 @@ import {
   rulesContextOf,
 } from './institution-rules-scope.helper';
 import { InstitutionRulesVocabularyService } from './institution-rules-vocabulary.service';
+import { SingleWriterVersionRefusedGuard } from './institution-rules-single-writer.guard';
 import * as docs from './institution-rules-accreditors.swagger';
 import * as routes from './institution-rules-accreditors-routes.helper';
 
@@ -62,6 +63,7 @@ export class InstitutionRulesAccreditorsController {
 
   @Post('accreditors/:id/vocabulary-versions')
   @RequireInstitutionRulesCapability('tvet.accreditor_vocabulary.version')
+  @UseGuards(SingleWriterVersionRefusedGuard)
   @ApiOperation(docs.APPEND_VOCABULARY_OP)
   @ApiParam(docs.APPEND_VOCABULARY_PARAM)
   @ApiHeader({ name: 'Idempotency-Key', required: true })
@@ -109,6 +111,7 @@ export class InstitutionRulesAccreditorsController {
 
   @Post('regulators/:id/authority-versions')
   @RequireInstitutionRulesCapability('tvet.regulator_authority.version')
+  @UseGuards(SingleWriterVersionRefusedGuard)
   @ApiOperation(docs.APPEND_REGULATOR_OP)
   @ApiParam(docs.APPEND_REGULATOR_PARAM)
   @ApiHeader({ name: 'Idempotency-Key', required: true })

@@ -38,12 +38,17 @@ function base(row: BaseRow, replayed: boolean) {
   };
 }
 
+/** J160-AUTHORITY-DATA: present only where the version stores one. */
+const documentDate = (value: Date | null | undefined) =>
+  value ? { source_document_date: iso(value).slice(0, 10) } : {};
+
 export function toVocabularyResponse(
   row: BaseRow & {
     accreditor_id: string;
     accreditor_name: string;
     competencies: unknown;
     result_terms: unknown;
+    source_document_date?: Date | null;
   },
   replayed = false,
 ): InstitutionRulesVocabularyVersionResponseDto {
@@ -53,6 +58,7 @@ export function toVocabularyResponse(
     accreditor_name: row.accreditor_name,
     competencies: storedCompetencies(row.competencies),
     result_terms: storedResultTerms(row.result_terms),
+    ...documentDate(row.source_document_date),
   };
 }
 
@@ -62,6 +68,7 @@ export function toRegulatorResponse(
     regulator_name: string;
     jurisdiction_country: string;
     effective_from: Date;
+    source_document_date?: Date | null;
   },
   replayed = false,
 ): InstitutionRulesRegulatorVersionResponseDto {
@@ -71,6 +78,7 @@ export function toRegulatorResponse(
     regulator_name: row.regulator_name,
     jurisdiction_country: row.jurisdiction_country,
     effective_from: iso(row.effective_from).slice(0, 10),
+    ...documentDate(row.source_document_date),
   };
 }
 

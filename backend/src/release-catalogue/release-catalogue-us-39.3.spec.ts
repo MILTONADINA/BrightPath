@@ -87,6 +87,17 @@ describe('US-39.3 only individually declared operations can be executed', () => 
       'platform.pricing.version.draft',
       'platform.pricing.version.in_force_read',
       'platform.pricing.version.list',
+      // INV-AUTHZ-596: no release may run the security configuration routes.
+      'platform.redirect_allowlist.draft.create',
+      'platform.redirect_allowlist.draft.read',
+      'platform.redirect_allowlist.in_force.read',
+      'platform.redirect_allowlist.publish',
+      'platform.redirect_allowlist.version.read',
+      'platform.security_profile.draft.create',
+      'platform.security_profile.draft.read',
+      'platform.security_profile.in_force.read',
+      'platform.security_profile.publish',
+      'platform.security_profile.version.read',
       // Feature 36 tenant lifecycle rows (J035/J036/J041-J043): described,
       // never enabled by a restricted runtime.
       'platform.tenant.cancel',

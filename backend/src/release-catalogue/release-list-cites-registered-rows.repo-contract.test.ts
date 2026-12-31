@@ -33,6 +33,72 @@ import { RELEASE_CATALOGUE_ENTRIES } from './release-catalogue.entries';
  * leaves this list in the change that registers its requirement.
  */
 const PENDING_REGISTRATION = [
+  // PENDING REGISTRATION: the platform security profile and redirect allowlist
+  // routes (feature 33 FR-031, FR-032; INV-AUTHZ-596). Reason: no registered id
+  // covers these acts, and a list A id would grow a release list. Ledger BM-242.
+  // Review: verifier report to be named at the join (this cloud build:
+  // docs/evidence/cloud-reports/b1231-platform-operator-duty-report.json)
+  // supervisor ruling 2026-12-23, owner confirms before main
+  {
+    operation: 'platform.security_profile.draft.create',
+    requirement: 'BP-SECPROFILE-DRAFT-001',
+    binding: 'POST /api/v1/platform/security-profiles/drafts',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'platform.security_profile.publish',
+    requirement: 'BP-SECPROFILE-PUBLISH-001',
+    binding: 'POST /api/v1/platform/security-profiles/drafts/:draftId/publish',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'platform.security_profile.draft.read',
+    requirement: 'BP-SECPROFILE-DRAFTS-001',
+    binding: 'GET /api/v1/platform/security-profiles/drafts',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'platform.security_profile.version.read',
+    requirement: 'BP-SECPROFILE-VERSIONS-001',
+    binding: 'GET /api/v1/platform/security-profiles/versions',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'platform.security_profile.in_force.read',
+    requirement: 'BP-SECPROFILE-INFORCE-001',
+    binding: 'GET /api/v1/platform/security-profiles/in-force',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'platform.redirect_allowlist.draft.create',
+    requirement: 'BP-REDIRECTLIST-DRAFT-001',
+    binding: 'POST /api/v1/platform/redirect-allowlist/drafts',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'platform.redirect_allowlist.publish',
+    requirement: 'BP-REDIRECTLIST-PUBLISH-001',
+    binding: 'POST /api/v1/platform/redirect-allowlist/drafts/:draftId/publish',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'platform.redirect_allowlist.draft.read',
+    requirement: 'BP-REDIRECTLIST-DRAFTS-001',
+    binding: 'GET /api/v1/platform/redirect-allowlist/drafts',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'platform.redirect_allowlist.version.read',
+    requirement: 'BP-REDIRECTLIST-VERSIONS-001',
+    binding: 'GET /api/v1/platform/redirect-allowlist/versions',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'platform.redirect_allowlist.in_force.read',
+    requirement: 'BP-REDIRECTLIST-INFORCE-001',
+    binding: 'GET /api/v1/platform/redirect-allowlist/in-force',
+    ledger: 'BM-242',
+  },
   // PENDING REGISTRATION: the publisher's list of approved, unpublished grades
   // (feature 01 FR-022). Ledger BM-242. Reason: no registered id covers a read
   // of unpublished versions; the publish row is on list A and would grow it.

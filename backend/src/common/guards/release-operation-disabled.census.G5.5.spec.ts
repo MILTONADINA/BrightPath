@@ -140,6 +140,18 @@ const DENY_ONLY_BINDINGS = [
   // owner confirms before main).
   'GET /api/v1/platform/pricing/versions',
   'GET /api/v1/platform/pricing/versions/in-force',
+  // INV-AUTHZ-596: no release may run the security configuration routes.
+  'GET /api/v1/platform/redirect-allowlist/drafts',
+  // INV-AUTHZ-596: no release may run the security configuration routes.
+  'GET /api/v1/platform/redirect-allowlist/in-force',
+  // INV-AUTHZ-596: no release may run the security configuration routes.
+  'GET /api/v1/platform/redirect-allowlist/versions',
+  // INV-AUTHZ-596: no release may run the security configuration routes.
+  'GET /api/v1/platform/security-profiles/drafts',
+  // INV-AUTHZ-596: no release may run the security configuration routes.
+  'GET /api/v1/platform/security-profiles/in-force',
+  // INV-AUTHZ-596: no release may run the security configuration routes.
+  'GET /api/v1/platform/security-profiles/versions',
   // Feature 36 tenant lifecycle rows (J035/J036/J041-J043): deny-only.
   'GET /api/v1/platform/tenants/:tenantId/lifecycle',
   // Control-plane row without an execution definition: refused in release
@@ -196,6 +208,14 @@ const DENY_ONLY_BINDINGS = [
   'POST /api/v1/platform/pricing/schools/:schoolId/offers',
   'POST /api/v1/platform/pricing/versions',
   'POST /api/v1/platform/pricing/versions/:draftId/approve',
+  // INV-AUTHZ-596: no release may run the security configuration routes.
+  'POST /api/v1/platform/redirect-allowlist/drafts',
+  // INV-AUTHZ-596: no release may run the security configuration routes.
+  'POST /api/v1/platform/redirect-allowlist/drafts/:draftId/publish',
+  // INV-AUTHZ-596: no release may run the security configuration routes.
+  'POST /api/v1/platform/security-profiles/drafts',
+  // INV-AUTHZ-596: no release may run the security configuration routes.
+  'POST /api/v1/platform/security-profiles/drafts/:draftId/publish',
   'POST /api/v1/platform/tenants/:tenantId/cancellations',
   'POST /api/v1/platform/tenants/:tenantId/deletion-plans',
   'POST /api/v1/platform/tenants/:tenantId/domain-claims',

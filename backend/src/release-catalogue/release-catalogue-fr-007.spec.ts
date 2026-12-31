@@ -16,6 +16,27 @@ import { catalogueDigest } from './release-catalogue.tokens';
 
 /** Pinned id -> binding map: renaming or re-pointing an id must fail here. */
 const PINNED: Record<string, string> = {
+  // INV-AUTHZ-596 platform security configuration rows (deny-only).
+  'platform.security_profile.draft.create':
+    'POST /api/v1/platform/security-profiles/drafts',
+  'platform.security_profile.publish':
+    'POST /api/v1/platform/security-profiles/drafts/:draftId/publish',
+  'platform.security_profile.draft.read':
+    'GET /api/v1/platform/security-profiles/drafts',
+  'platform.security_profile.version.read':
+    'GET /api/v1/platform/security-profiles/versions',
+  'platform.security_profile.in_force.read':
+    'GET /api/v1/platform/security-profiles/in-force',
+  'platform.redirect_allowlist.draft.create':
+    'POST /api/v1/platform/redirect-allowlist/drafts',
+  'platform.redirect_allowlist.publish':
+    'POST /api/v1/platform/redirect-allowlist/drafts/:draftId/publish',
+  'platform.redirect_allowlist.draft.read':
+    'GET /api/v1/platform/redirect-allowlist/drafts',
+  'platform.redirect_allowlist.version.read':
+    'GET /api/v1/platform/redirect-allowlist/versions',
+  'platform.redirect_allowlist.in_force.read':
+    'GET /api/v1/platform/redirect-allowlist/in-force',
   // Feature 36 tenant lifecycle rows (J035/J036/J041-J043).
   'platform.tenant.cancel':
     'POST /api/v1/platform/tenants/:tenantId/cancellations',

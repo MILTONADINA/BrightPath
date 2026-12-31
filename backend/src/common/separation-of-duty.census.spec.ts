@@ -179,6 +179,19 @@ const TWO_ACTOR_ENTRIES: readonly TwoActorRow[] = [
     id: 'platform.pricing.school_offer.approve',
     proofs: ['src/platform-pricing/price-list.service.spec.ts'],
   },
+  // INV-AUTHZ-596: another person approves the security configurations.
+  {
+    id: 'platform.security_profile.publish',
+    proofs: [
+      'src/platform/security-configuration-duty.INV-AUTHZ-596.http.spec.ts',
+    ],
+  },
+  {
+    id: 'platform.redirect_allowlist.publish',
+    proofs: [
+      'src/platform/security-configuration-duty.INV-AUTHZ-596.http.spec.ts',
+    ],
+  },
   { id: 'finance.settlement.record_manual', proofs: [FR_011, REVERSAL_PROOF] },
   { id: 'finance.correction.prepare', proofs: [FR_011] },
   { id: 'finance.correction.approve', proofs: [FR_011] },
@@ -802,6 +815,15 @@ const SINGLE_ACTOR_ENTRIES: readonly string[] = [
   'platform.pricing.version.in_force_read',
   'platform.pricing.version.draft',
   'platform.pricing.school_offer.draft',
+  // INV-AUTHZ-596: a draft or a read is one actor; publishing is above.
+  'platform.security_profile.draft.create',
+  'platform.security_profile.draft.read',
+  'platform.security_profile.version.read',
+  'platform.security_profile.in_force.read',
+  'platform.redirect_allowlist.draft.create',
+  'platform.redirect_allowlist.draft.read',
+  'platform.redirect_allowlist.version.read',
+  'platform.redirect_allowlist.in_force.read',
   // Lanes 4 join: one actor. Owner-only, one roster entry or one named capability; no second actor in the text.
   'organization.school.create',
   'organization.school.rename',

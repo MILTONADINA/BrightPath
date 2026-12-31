@@ -1258,6 +1258,140 @@ const NOTIFICATION_INBOX_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
   ),
 ];
 
+// INV-AUTHZ-596 (feature 33 FR-031, FR-032): the platform security
+// configuration routes. No release may run them: deny-only, each on its own
+// pending requirement (ledger BM-242). Listing is not enabling.
+type SecurityConfigurationRow = readonly [
+  operation: string,
+  binding: string,
+  requirement: string,
+  purpose: string,
+  projection: string,
+];
+const SECURITY_CONFIGURATION_ROWS: readonly SecurityConfigurationRow[] = [
+  [
+    'platform.security_profile.draft.create',
+    'POST /api/v1/platform/security-profiles/drafts',
+    'BP-SECPROFILE-DRAFT',
+    'draft one security profile version',
+    'the stored draft',
+  ],
+  [
+    'platform.security_profile.publish',
+    'POST /api/v1/platform/security-profiles/drafts/:draftId/publish',
+    'BP-SECPROFILE-PUBLISH',
+    'approve one security profile draft as a second operator',
+    'the publication record',
+  ],
+  [
+    'platform.security_profile.draft.read',
+    'GET /api/v1/platform/security-profiles/drafts',
+    'BP-SECPROFILE-DRAFTS',
+    'list the drafts of one security profile',
+    'a bounded page of drafts',
+  ],
+  [
+    'platform.security_profile.version.read',
+    'GET /api/v1/platform/security-profiles/versions',
+    'BP-SECPROFILE-VERSIONS',
+    'list the published versions of one security profile',
+    'a bounded page of versions',
+  ],
+  [
+    'platform.security_profile.in_force.read',
+    'GET /api/v1/platform/security-profiles/in-force',
+    'BP-SECPROFILE-INFORCE',
+    'read the security profile version in force',
+    'the version in force or a not-available state',
+  ],
+  [
+    'platform.redirect_allowlist.draft.create',
+    'POST /api/v1/platform/redirect-allowlist/drafts',
+    'BP-REDIRECTLIST-DRAFT',
+    'draft one redirect allowlist version',
+    'the stored draft',
+  ],
+  [
+    'platform.redirect_allowlist.publish',
+    'POST /api/v1/platform/redirect-allowlist/drafts/:draftId/publish',
+    'BP-REDIRECTLIST-PUBLISH',
+    'approve one redirect allowlist draft as a second operator',
+    'the publication record',
+  ],
+  [
+    'platform.redirect_allowlist.draft.read',
+    'GET /api/v1/platform/redirect-allowlist/drafts',
+    'BP-REDIRECTLIST-DRAFTS',
+    'list the drafts of one surface',
+    'a bounded page of drafts',
+  ],
+  [
+    'platform.redirect_allowlist.version.read',
+    'GET /api/v1/platform/redirect-allowlist/versions',
+    'BP-REDIRECTLIST-VERSIONS',
+    'list the published versions of one surface',
+    'a bounded page of versions',
+  ],
+  [
+    'platform.redirect_allowlist.in_force.read',
+    'GET /api/v1/platform/redirect-allowlist/in-force',
+    'BP-REDIRECTLIST-INFORCE',
+    'read the redirect allowlist version in force',
+    'the version in force or a not-available state',
+  ],
+];
+
+function securityConfigurationEntry([
+  operation,
+  binding,
+  requirement,
+  purpose,
+  projection,
+]: SecurityConfigurationRow): CatalogueEntry {
+  const read = binding.startsWith('GET ');
+  const family = operation.split('.').slice(0, 2).join('.');
+  const publishes = operation.endsWith('.publish');
+  const duty = `${family}.${publishes ? 'approve' : 'draft'}`;
+  return {
+    catalogue_operation_id: operation,
+    operation_class: 'BUSINESS_HTTP',
+    artifact_member: BACKEND_ARTIFACT_MEMBER,
+    binding,
+    client_versions: [],
+    requirement_id: `${requirement}-001`,
+    acceptance_ids: [`${requirement}-AC-001`],
+    scope_kind: 'PUBLICATION',
+    authentication_class: 'CONTROL_PLANE',
+    dependencies: [],
+    data_class: 'PLATFORM_SECURITY_CONFIGURATION',
+    effect_class: read ? 'NONE' : 'ZERO_OR_ONE',
+    idempotency: read ? 'NONE' : 'INTENT_ID',
+    gates: [
+      'supabase-session',
+      'release-applicability',
+      'platform-operator-grant',
+      'operator-roster',
+      ...(read ? [] : ['platform-step-up', 'intent-idempotency']),
+    ],
+    audit_policy: read
+      ? 'denial-audited-no-payload'
+      : 'atomic-control-audit-on-write',
+    signals: ['operation_gate_denied_total'],
+    recovery_path: read
+      ? 'repeat the read after session or roster refresh'
+      : 'intent replay returns the same record; a stale or already published draft is a typed refusal',
+    purpose,
+    resource_scope: 'the server deployment publication; no tenant data',
+    duty_separation: read
+      ? `live ${family}.draft or ${family}.approve roster entry`
+      : `live ${duty} roster entry; the drafter never approves`,
+    projection,
+    effect_time_revalidation: ['RELATIONSHIP', 'PROFILE'],
+    deny_only: true,
+    semantic_digest: `sem.v1:${operation}`,
+  };
+}
+
 export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
   ...HANDOVER_AUTHORITY_ENTRIES,
   // Amendment 6: scheduler.jobs.drain; closed list membership is not admission.
@@ -8860,6 +8994,7 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
   }),
   ...ENROLMENT_PREREQUISITE_READ_CATALOGUE_ENTRIES,
   ...waveBEntries(),
+  ...SECURITY_CONFIGURATION_ROWS.map(securityConfigurationEntry),
   ...NOTIFICATION_INBOX_CATALOGUE_ENTRIES,
   ...waveDEntries(),
   ...hireExistingMemberEntries(),

@@ -241,6 +241,8 @@ PROVISIONAL (owner confirms before main). J175 acceptance:
 - J175-d: two concurrent drafts with one intent id answer the one stored row.
 - J175-e: an allocation holds a share lock on the fund until it commits, so a close cannot land between the `ACTIVE` check and the insert.
 
+**Money (FR-005, FR-006).** The finance ledger's currency exponent table (feature 18 FR-009) decides the minor digits of a fund allocation, of the settlement, refunds and reversals it is measured against, and of what the screen shows, never `Intl` or a fixed two. A fund is drafted or edited only in a currency the table lists. A settlement whose currency the table does not list, or whose amount does not fit that minor unit, is refused as not authentic.
+
 ### Who holds an alumni staff capability
 
 PROVISIONAL (owner confirms before main, OWNER-GRANT-001). This section adds no register row, admits no operation and enables nothing: the routes stay refused by their release admission and flags.

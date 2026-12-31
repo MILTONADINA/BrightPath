@@ -1,3 +1,4 @@
+import { heldContacts } from '../identity/guardian-hold-recipient.helper';
 import { createHash } from 'crypto';
 import { ConflictException, NotFoundException } from '@nestjs/common';
 import type { SupabaseClient } from '@supabase/supabase-js';
@@ -374,13 +375,19 @@ export async function resolveInvoiceReminderContacts(
       };
     }),
   });
+  // Feature 21 P3-34: a held person's address typed on the learner is not used.
+  const held = await heldContacts(prisma, tenantId, studentId);
+  const phones =
+    directPhones.length > 0 ? directPhones : guardianContacts.phones;
+  const emails =
+    directEmails.length > 0 ? directEmails : guardianContacts.emails;
   return {
     contacts: {
       // Guardian contacts are fallbacks. A student profile that already has a
       // channel address must behave exactly as before and receive one reminder,
       // rather than unexpectedly fanning out to every linked guardian.
-      phones: directPhones.length > 0 ? directPhones : guardianContacts.phones,
-      emails: directEmails.length > 0 ? directEmails : guardianContacts.emails,
+      phones: phones.filter((value) => !held.phone(value)),
+      emails: emails.filter((value) => !held.email(value)),
     },
     studentName: `${student.first_name} ${student.last_name}`.trim(),
   };

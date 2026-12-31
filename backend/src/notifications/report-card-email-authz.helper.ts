@@ -7,6 +7,7 @@ import {
 } from '../identity/learner-relationship-path-narrowing.helper';
 import { exactInsensitive } from '../common/exact-identifier.helper';
 import { PrismaService } from '../prisma/prisma.service';
+import { heldContacts } from '../identity/guardian-hold-recipient.helper';
 import { ENROLLED_STATUSES } from '../students/enrollment-status';
 import { liveAssignmentOnly } from '../teacher/teaching-assignee.helper';
 
@@ -75,6 +76,13 @@ export async function assertReportCardRecipient(
   // FR-012/FR-010: a free-text legacy address carries no relationship, so it
   // is not a disclosure path once identity.relationships is ON.
   if (identityRelationshipsEnabled()) {
+    throw new ForbiddenException(
+      'Report cards can only be sent to a guardian email on file',
+    );
+  }
+  // Feature 21 P3-34: a held person's address typed on the learner is not used.
+  const held = await heldContacts(prisma, tenantId, student.id);
+  if (held.email(recipientEmail)) {
     throw new ForbiddenException(
       'Report cards can only be sent to a guardian email on file',
     );

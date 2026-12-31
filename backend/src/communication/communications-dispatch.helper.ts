@@ -1,3 +1,7 @@
+import {
+  GUARDIAN_PAUSED_REASON,
+  pausedEverywhere,
+} from '../identity/guardian-hold-recipient.helper';
 import { ConflictException, ForbiddenException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { SupabaseService } from '../supabase/supabase.service';
@@ -108,6 +112,11 @@ async function dispatchCommunicationRecipient(
     data: { delivery_status: 'queued', updated_at: new Date() },
   });
   if (claimed.count !== 1) return 'failed';
+  // Feature 21 P3-34: the list was fixed when queued; a hold since then wins.
+  if (await pausedEverywhere(prisma, tenantId, recipient.recipient_id)) {
+    await dropPausedRecipient(prisma, tenantId, recipient.id);
+    return 'failed';
+  }
 
   const profile = await prisma.profiles.findFirst({
     where: { id: recipient.recipient_id, tenant_id: tenantId },
@@ -144,6 +153,27 @@ async function dispatchCommunicationRecipient(
     },
   });
   return outcome;
+}
+
+async function dropPausedRecipient(
+  prisma: PrismaService,
+  tenantId: string,
+  id: string,
+) {
+  await prisma.communication_recipients.updateMany({
+    where: { id, tenant_id: tenantId, delivery_status: 'queued' },
+    data: { delivery_status: 'failed', updated_at: new Date() },
+  });
+  await prisma.audit_logs.create({
+    data: {
+      tenant_id: tenantId,
+      action: 'communication.recipient_dropped',
+      resource_type: 'communication_recipient',
+      resource_id: id,
+      status: 'success',
+      changes: { reason: GUARDIAN_PAUSED_REASON },
+    },
+  });
 }
 
 async function dispatchPhone(

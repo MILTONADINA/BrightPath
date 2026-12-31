@@ -276,11 +276,12 @@ const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
     'university.research_catalogue.revoke',
   ],
   SCHOOL_GRANT_DOOR: [
+    'conduct.policy.publish',
     'transport.handover_authority.issue',
     'transport.handover_authority.revoke',
     'transport.handover_authority.list',
   ],
-  BODY_SCHOOL_GRANT: ['classes.class.create', 'conduct.policy.publish'],
+  BODY_SCHOOL_GRANT: ['classes.class.create'],
   COLLECTION: [
     'finance.fee_item.create',
     'finance.fee_item.supersede',

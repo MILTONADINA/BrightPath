@@ -9,6 +9,7 @@ import { PlatformRevenueService } from './platform-revenue.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
+import { RolesOrPlatformOperator } from './platform-operator-grant.guard';
 import { DashboardTenantsQueryDto } from './dto/dashboard-tenants-query.dto';
 import * as PlatformDocs from './platform-exact-money-response-docs.decorator';
 import {
@@ -31,7 +32,7 @@ export class PlatformRevenueController {
   @Get('dashboard/tenants')
   @ApiOperation({ summary: 'List tenants for the platform dashboard' })
   @ApiResponse({ status: 200, description: 'Tenant list with plan + counts' })
-  @Roles(UserRole.PLATFORM_ADMIN)
+  @RolesOrPlatformOperator()
   getDashboardTenants(@Query() query: DashboardTenantsQueryDto) {
     return this.revenue.getDashboardTenants(query.search);
   }
@@ -39,7 +40,7 @@ export class PlatformRevenueController {
   @Get('dashboard/payment-issues')
   @ApiOperation({ summary: 'List tenants with payment/subscription issues' })
   @PlatformDocs.ApiPlatformDashboardPaymentIssuesResponse()
-  @Roles(UserRole.PLATFORM_ADMIN)
+  @RolesOrPlatformOperator()
   getPaymentIssues() {
     return this.revenue.getPaymentIssues();
   }

@@ -11,6 +11,7 @@ import { PlatformService } from './platform.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
+import { RolesOrPlatformOperator } from './platform-operator-grant.guard';
 import {
   AuditDisclosureGuard,
   AuditDisclosureRoute,
@@ -36,7 +37,7 @@ export class PlatformSystemController {
   @Get('system/health')
   @ApiOperation({ summary: 'Get system health status' })
   @ApiOkResponse({ type: SurfaceContractsSystemHealthResponseDto })
-  @Roles(UserRole.PLATFORM_ADMIN)
+  @RolesOrPlatformOperator()
   getSystemHealth() {
     return this.platformService.getSystemHealth();
   }

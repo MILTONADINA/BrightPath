@@ -7,6 +7,7 @@ import { admitRecordedTenantOwner } from './recorded-owner-route.helper';
 import { admitSchoolGrant } from './school-grant-route';
 import { admitGuardian } from './guardian-route';
 import { admitStaffByGrant } from './staff-grant-route';
+import { admitPlatformOperator } from './platform-operator-route';
 
 /**
  * The one place RolesGuard asks, at a role refusal, whether the route declares
@@ -31,5 +32,7 @@ export async function admitOnRoleRefusal(
   // Never admits a support session either; it answers it the route's refusal.
   if (await admitStaffByGrant(deps, context, request, principal)) return true;
   if (isImpersonatedRequest(request)) return false;
+  // Only a handler declaring PlatformOperatorDoor; a stored grant, no label.
+  if (await admitPlatformOperator(deps, context)) return true;
   return admitGuardian(deps, context, request, principal);
 }

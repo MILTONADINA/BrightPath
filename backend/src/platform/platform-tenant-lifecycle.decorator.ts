@@ -10,7 +10,10 @@ import {
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
 import { Roles, UserRole } from '../auth/roles.decorator';
-import { PlatformOperatorGrantGuard } from './platform-operator-grant.guard';
+import {
+  PlatformOperatorGrantGuard,
+  RolesOrPlatformOperator,
+} from './platform-operator-grant.guard';
 
 /**
  * Tenant lifecycle writes (feature 36): a live platform-operator grant read from
@@ -20,7 +23,7 @@ import { PlatformOperatorGrantGuard } from './platform-operator-grant.guard';
 export const PlatformTenantLifecycle = () =>
   applyDecorators(
     UseGuards(PlatformOperatorGrantGuard),
-    Roles(UserRole.PLATFORM_ADMIN),
+    RolesOrPlatformOperator(),
   );
 
 export const ApiTenantCreatedDocs = () =>

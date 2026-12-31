@@ -24,6 +24,7 @@ import { Request } from 'express';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
+import { RolesOrPlatformOperator } from '../platform/platform-operator-grant.guard';
 import {
   TenancyLifecycleApproveOfferDto,
   TenancyLifecycleCreateOfferDto,
@@ -53,6 +54,7 @@ export class CommercialOfferController {
   ) {}
 
   @Get()
+  @RolesOrPlatformOperator()
   @ApiOperation({
     summary: 'List versioned offers (keyset, at most 100 per page)',
   })

@@ -25,6 +25,7 @@ import { SupabaseGuard } from '../auth/supabase.guard';
 import { WebhookAdmissionGuard } from '../integrations/webhook-admission.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
+import { RolesOrPlatformOperator } from './platform-operator-grant.guard';
 import { SkipRoles } from '../auth/skip-roles.decorator';
 import { SavePlatformSettingDto } from './dto/save-platform-setting.dto';
 import * as PlatformDocs from './platform-exact-money-response-docs.decorator';
@@ -137,7 +138,7 @@ export class PlatformController {
 
   @Get('quota-breaches')
   @ApiOperation({ summary: 'Get quota breaches' })
-  @Roles(UserRole.PLATFORM_ADMIN)
+  @RolesOrPlatformOperator()
   getQuotaBreaches() {
     return this.platformService.getQuotaBreaches();
   }

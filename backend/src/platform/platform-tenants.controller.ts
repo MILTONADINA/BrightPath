@@ -29,6 +29,7 @@ import {
   ApiTenantUpdatedOkDocs,
   PlatformTenantLifecycle,
 } from './platform-tenant-lifecycle.decorator';
+import { RolesOrPlatformOperator } from './platform-operator-grant.guard';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
@@ -54,7 +55,7 @@ export class PlatformTenantsController {
   ) {}
   @Get('tenants')
   @ApiOperation({ summary: 'List all tenants' })
-  @Roles(UserRole.PLATFORM_ADMIN)
+  @RolesOrPlatformOperator()
   async getTenants(@Query() query: PlatformTenantsQueryDto) {
     return this.platformService.getTenants(
       query.limit ?? 100,
@@ -92,7 +93,7 @@ export class PlatformTenantsController {
   }
   @Get('tenants/:id')
   @ApiOperation({ summary: 'Get tenant by ID' })
-  @Roles(UserRole.PLATFORM_ADMIN)
+  @RolesOrPlatformOperator()
   async getTenantById(@Param('id', ParseUUIDPipe) id: string) {
     return this.platformService.getTenantById(id);
   }
@@ -140,7 +141,7 @@ export class PlatformTenantsController {
   @ApiOperation({
     summary: 'Plan mix by tier and renewals due this month (platform-wide)',
   })
-  @Roles(UserRole.PLATFORM_ADMIN, UserRole.VENDOR)
+  @RolesOrPlatformOperator(UserRole.VENDOR)
   getSubscriptionSummary() {
     // The page that consumes this used to state its plan mix and renewal
     // pipeline as JSX literals and issued no request at all.

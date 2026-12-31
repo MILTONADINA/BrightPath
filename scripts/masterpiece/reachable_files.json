@@ -7176,6 +7176,7 @@
 "backend/src/common/errors/index.ts",
 "backend/src/common/errors/proven-no-effect-conflict.exception.ts",
 "backend/src/common/errors/sanitize-import-error.ts",
+"backend/src/common/errors/step-up-refusal.exception.ts",
 "backend/src/common/escape-html.ts",
 "backend/src/common/exact-identifier.helper.ts",
 "backend/src/common/exact-money.decorator.ts",

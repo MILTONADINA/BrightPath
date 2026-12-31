@@ -34,6 +34,32 @@ const PINNED: Record<string, string> = {
     'POST /api/v1/platform/webhook-event-types/withdrawal-requests',
   'integrations.webhook_event_type.withdraw':
     'POST /api/v1/platform/webhook-event-types/withdrawals',
+  'platform.plan_entitlements.list': 'GET /api/v1/platform/plan-entitlements',
+  'platform.plan_entitlements.choices':
+    'GET /api/v1/platform/plan-entitlements/choices',
+  'platform.plan_entitlements.read':
+    'GET /api/v1/platform/plan-entitlements/:id',
+  'platform.plan_entitlements.draft': 'POST /api/v1/platform/plan-entitlements',
+  'platform.plan_entitlements.publish':
+    'POST /api/v1/platform/plan-entitlements/:id/publish',
+  'owner.billing.contract_read': 'GET /api/v1/owner/billing/contract',
+  // J035/J041/J042: pending registration, no release admission.
+  // merge-receipts/verifier-owner-claims-ee215018e4.json
+  // supervisor ruling 2026-12-23, owner confirms before main
+  'tenant.cancellation.read':
+    'GET /api/v1/platform/tenants/:tenantId/cancellations',
+  'tenant.slug.read': 'GET /api/v1/platform/tenants/:tenantId/slug-claims',
+  'tenant.domain.read': 'GET /api/v1/platform/tenants/:tenantId/domain-claims',
+  'tenant.slug.confirm':
+    'POST /api/v1/platform/tenants/:tenantId/slug-claims/:claimId/confirm',
+  'tenant.slug.release':
+    'POST /api/v1/platform/tenants/:tenantId/slug-claims/:claimId/release',
+  'tenant.domain.verify':
+    'POST /api/v1/platform/tenants/:tenantId/domain-claims/:claimId/verify',
+  'tenant.domain.rotate':
+    'POST /api/v1/platform/tenants/:tenantId/domain-claims/:claimId/rotate',
+  'tenant.domain.remove':
+    'POST /api/v1/platform/tenants/:tenantId/domain-claims/:claimId/remove',
   'university.research_thesis.submit':
     'POST /api/v1/university/research/:id/submissions',
   'university.research_thesis.own_project_list':
@@ -62,9 +88,15 @@ const PINNED: Record<string, string> = {
   'organization.staff.transfer': 'POST /api/v1/organization/staff-transfers',
   'organization.staff.transfer_candidates_read':
     'GET /api/v1/organization/staff-transfers/candidates',
-  'publication.grade.awaiting.read':
-    'GET /api/v1/academic-publication/grades/awaiting-publication',
   // Operator-roster operations (ledger BM-242, order O97).
+  'saas.cancellation_terms.organizations':
+    'GET /api/v1/platform/cancellation-terms/organizations',
+  'saas.cancellation_terms.list':
+    'GET /api/v1/platform/cancellation-terms/:tenantId/versions',
+  'saas.cancellation_terms.draft':
+    'POST /api/v1/platform/cancellation-terms/:tenantId/versions',
+  'saas.cancellation_terms.publish':
+    'POST /api/v1/platform/cancellation-terms/:tenantId/versions/:versionId/publications',
   'saas.catalog.offer_list': 'GET /api/v1/platform/commercial-offers',
   'saas.catalog.offer_draft': 'POST /api/v1/platform/commercial-offers',
   'saas.catalog.offer_approve':
@@ -327,7 +359,23 @@ const PINNED: Record<string, string> = {
   'progression.policy.versions.list': 'GET /api/v1/progression/policy-versions',
   'progression.policy.version.read':
     'GET /api/v1/progression/policy-versions/:id',
+  'academic.assessment_definition.list': 'GET /api/v1/academic/assessments',
+  'academic.assessment_assignment.list_school':
+    'GET /api/v1/academic/assessment-assignments/school',
+  'academic.assessment_assignment.list_mine':
+    'GET /api/v1/academic/assessment-assignments',
+  'students.picker.list': 'GET /api/v1/students/picker',
   // Feature 04 FR-026 school policy set-up, listed and on no release list.
+  'classes.class_form.class_list': 'GET /api/v1/classes/form/classes',
+  'classes.class_form.grade_level_list':
+    'GET /api/v1/classes/form/grade-levels',
+  'enrolment.batch.create': 'POST /api/v1/enrollments/batches',
+  'enrolment.batch.commit': 'POST /api/v1/enrollments/batches/:batchId/commit',
+  'enrolment.batch.cancel': 'POST /api/v1/enrollments/batches/:batchId/cancel',
+  'enrolment.batch.item.supersede':
+    'POST /api/v1/enrollments/batches/:batchId/items/:itemIndex/supersede',
+  'enrolment.batch.read': 'GET /api/v1/enrollments/batches/:batchId',
+  'enrolment.batch.item.list': 'GET /api/v1/enrollments/batches/:batchId/items',
   'admissions.evidence_criteria.record.list':
     'GET /api/v1/admissions/schools/:organizationId/evidence-criteria/records',
   'admissions.evidence_criteria.record.create':

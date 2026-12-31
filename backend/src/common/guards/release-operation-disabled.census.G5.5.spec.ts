@@ -133,8 +133,10 @@ const DENY_ONLY_BINDINGS = [
   // Operator-roster operation (ledger BM-242, order O97); supervisor ruling
   // 2026-12-23, owner confirms before main; no verifier has run.
   'GET /api/v1/control/manifests',
+  'GET /api/v1/platform/cancellation-terms/:tenantId/versions',
   // Operator-roster operation (ledger BM-242, order O97); supervisor ruling
   // 2026-12-23, owner confirms before main; no verifier has run.
+  'GET /api/v1/platform/cancellation-terms/organizations',
   'GET /api/v1/platform/commercial-offers',
   // Operator price list: no release may run it yet (CTO ruling 2026-12-31,
   // owner confirms before main).
@@ -145,8 +147,12 @@ const DENY_ONLY_BINDINGS = [
   // J201 policy route, ledger BM-242: no platform execution identity exists.
   'GET /api/v1/platform/subscription-policies/drafts',
   'GET /api/v1/platform/subscription-policies/school-options',
+  // J035/J041/J042 owner acts (feature 36 FR-017b): deny-only, no release identity.
+  'GET /api/v1/platform/tenants/:tenantId/cancellations',
+  'GET /api/v1/platform/tenants/:tenantId/domain-claims',
   // Feature 36 tenant lifecycle rows (J035/J036/J041-J043): deny-only.
   'GET /api/v1/platform/tenants/:tenantId/lifecycle',
+  'GET /api/v1/platform/tenants/:tenantId/slug-claims',
   // Control-plane row without an execution definition: refused in release
   // runtimes (profile.cells.draft_list).
   'GET /api/v1/profile/cells/drafts',
@@ -189,6 +195,8 @@ const DENY_ONLY_BINDINGS = [
   // Operator-roster operation (ledger BM-242, order O97); supervisor ruling
   // 2026-12-23, owner confirms before main; no verifier has run.
   'POST /api/v1/ops/signal-inventory-drafts',
+  'POST /api/v1/platform/cancellation-terms/:tenantId/versions',
+  'POST /api/v1/platform/cancellation-terms/:tenantId/versions/:versionId/publications',
   // Operator-roster operation (ledger BM-242, order O97); supervisor ruling
   // 2026-12-23, owner confirms before main; no verifier has run.
   'POST /api/v1/platform/commercial-offers',
@@ -208,7 +216,12 @@ const DENY_ONLY_BINDINGS = [
   'POST /api/v1/platform/tenants/:tenantId/cancellations',
   'POST /api/v1/platform/tenants/:tenantId/deletion-plans',
   'POST /api/v1/platform/tenants/:tenantId/domain-claims',
+  'POST /api/v1/platform/tenants/:tenantId/domain-claims/:claimId/remove',
+  'POST /api/v1/platform/tenants/:tenantId/domain-claims/:claimId/rotate',
+  'POST /api/v1/platform/tenants/:tenantId/domain-claims/:claimId/verify',
   'POST /api/v1/platform/tenants/:tenantId/slug-claims',
+  'POST /api/v1/platform/tenants/:tenantId/slug-claims/:claimId/confirm',
+  'POST /api/v1/platform/tenants/:tenantId/slug-claims/:claimId/release',
   // Operator-roster operation (ledger BM-242, order O97); supervisor ruling
   // 2026-12-23, owner confirms before main; no verifier has run.
   'POST /api/v1/profile/budgets',

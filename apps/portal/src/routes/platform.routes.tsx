@@ -63,6 +63,7 @@ const OperatorControlPlaneAuditSearch = lazyWithRetry(() => import("@/pages/plat
 const DiagnosticsSettings = lazyWithRetry(() => import("@/pages/platform/diagnostics/DiagnosticsSettings"), "DiagnosticsSettings");
 const SystemHealthDashboard = lazyWithRetry(() => import("@/pages/platform/SystemHealthDashboard"), "SystemHealthDashboard");
 const SubscriptionPlans = lazyWithRetry(() => import("@/pages/platform/SubscriptionPlans"), "SubscriptionPlans");
+const PlanFeatures = lazyWithRetry(() => import("@/pages/platform/PlanFeatures"), "PlanFeatures");
 const Settings = lazyWithRetry(() => import("@/pages/Settings"), "Settings");
 const PricingTiersPage = lazyWithRetry(() => import("@/pages/platform/PricingTiersPage"), "PricingTiersPage");
 const SubscriptionPlansManager = lazyWithRetry(() => import("@/pages/platform/SubscriptionPlansManager"), "SubscriptionPlansManager");
@@ -85,6 +86,7 @@ const JobSchedulesPage = lazyWithRetry(() => import("@/pages/platform/job-schedu
 const SubscriptionPoliciesPage = lazyWithRetry(() => import("@/pages/platform/subscription-policies/SubscriptionPoliciesPage"), "SubscriptionPoliciesPage");
 // Feature 76 FR-014: platform event-type catalogue.
 const WebhookEventTypes = lazyWithRetry(() => import("@/pages/platform/webhook-event-types/WebhookEventTypesPage"), "WebhookEventTypesPage");
+const CancellationTerms = lazyWithRetry(() => import("@/pages/tenancy-lifecycle/platform/CancellationTermsPage"), "CancellationTermsPage");
 const OperationEvidence = lazyWithRetry(() => import("@/pages/platform/operation-evidence/OperationEvidence"), "OperationEvidence");
 
 export const platformRoutes: RouteObject[] = [
@@ -109,6 +111,7 @@ export const platformRoutes: RouteObject[] = [
   // never shadows this screen (an earlier same-shape route wins in React Router).
   rbacRoute("/platform-admin/tenants/:id/lifecycle", PlatformTenantLifecycle),
   rbacRoute("/platform-admin/commercial-offers", CommercialOffers),
+  rbacRoute("/platform-admin/cancellation-terms", CancellationTerms),
   rbacRoute("/platform-admin/subscriptions", Subscriptions),
   rbacRoute("/platform-admin/transfers", Transfers),
   rbacRoute("/platform-admin/presets", Presets),
@@ -152,6 +155,7 @@ export const platformRoutes: RouteObject[] = [
   rbacRoute("/platform-admin/crm", TenantNotesCRM),
   rbacRoute("/platform-admin/invoices", InvoiceManagement),
   rbacRoute("/platform-admin/plans", SubscriptionPlans),
+  rbacRoute("/platform-admin/plan-features", PlanFeatures),
   rbacRoute("/platform-admin/profile-claims", ProfileClaimsPanel),
   rbacRoute("/platform-admin/signals", SignalDashboard),
   rbacRoute("/platform-admin/webhook-event-types", WebhookEventTypes),

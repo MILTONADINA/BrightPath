@@ -65,10 +65,11 @@ const NO_ENTRY: Record<string, string> = {
  * Bound screens that are not in a production build: no release requirement names
  * a tenant owner capability (feature 41 FR-009d/e), so the release runtime refuses
  * their routes. Enabling one fails the check below and takes it off this list.
+ * Plan features (feature 36 J091) is the same: its operation is not registered.
  */
 const NOT_IN_RELEASE_BUILD: readonly string[] = [
+  '/owner/billing',
   '/owner/schools/topology',
-  '/owner/settings/domain',
   // J201: pending registration (BM-242), so off the release list.
   '/platform/subscription-policies',
   // Feature 76 FR-014: pending registration, so off the release list.
@@ -76,9 +77,12 @@ const NOT_IN_RELEASE_BUILD: readonly string[] = [
   // BM-242: J196 pending registration. Review: merge-receipts/verifier-connectors-e49ec4efa2.json
   // supervisor ruling 2026-12-23, owner confirms before main
   '/finance/provider-decisions',
-  '/owner/settings/custom-domain',
-  '/owner/settings/lifecycle',
   '/owner/settings/cancellation',
+  '/owner/settings/custom-domain',
+  '/owner/settings/domain',
+  '/owner/settings/lifecycle',
+  '/platform-admin/plan-features',
+  '/settings/billing/standing',
   // Operator claims and signals (J023-J027): no release requirement names them.
   '/platform-admin/tenant-claims',
   '/platform-admin/check-claims',
@@ -87,6 +91,7 @@ const NOT_IN_RELEASE_BUILD: readonly string[] = [
   '/platform-admin/admit-locale',
   '/platform-admin/draft-inventory',
   '/platform-admin/approve-inventory',
+  '/platform-admin/cancellation-terms',
 ];
 
 /** A `:param` binding is a page about one record: it is reached from a list, not a menu. */

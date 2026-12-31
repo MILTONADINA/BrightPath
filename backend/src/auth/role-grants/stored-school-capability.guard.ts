@@ -20,7 +20,9 @@ export const StoredSchoolCapability = (...capabilities: string[]) =>
   SetMetadata(KEY, capabilities);
 
 /** True only when this session's one snapshot proved a second factor. */
-function secondFactorProven(req: SchoolCapabilityRequest): boolean {
+export function secondFactorProven(req: {
+  user?: { sub?: string | null };
+}): boolean {
   try {
     const snapshot = requireRequestSnapshot(req);
     return (

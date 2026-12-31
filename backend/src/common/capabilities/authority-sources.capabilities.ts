@@ -159,11 +159,22 @@ export const AUTHORITY_SOURCES: Readonly<
     scope: 'PLATFORM',
     writes: true,
   },
+  'saas.cancellation_terms.draft': {
+    holder: 'PLATFORM_OPERATOR',
+    scope: 'PLATFORM',
+    writes: true,
+  },
   'platform.subscription_policy.publish': {
     holder: 'PLATFORM_OPERATOR',
     scope: 'PLATFORM',
     approves: true,
     requiresDrafter: true,
+    writes: true,
+  },
+  'saas.cancellation_terms.publish': {
+    holder: 'PLATFORM_OPERATOR',
+    scope: 'PLATFORM',
+    approves: true,
     writes: true,
   },
 });

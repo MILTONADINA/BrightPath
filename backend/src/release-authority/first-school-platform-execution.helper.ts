@@ -30,9 +30,25 @@ const BINDINGS: Readonly<Record<string, string>> = Object.freeze({
   'operations.signal.journey.read': 'GET /api/v1/ops/signals/:journey',
 });
 
+/** Feature 36 J091 (INV-AUTHZ-567): the operator plan-entitlement routes, exact tuples only. */
+const PLAN_ENTITLEMENT_BINDINGS: Readonly<Record<string, string>> =
+  Object.freeze({
+    'platform.plan_entitlements.list': 'GET /api/v1/platform/plan-entitlements',
+    'platform.plan_entitlements.choices':
+      'GET /api/v1/platform/plan-entitlements/choices',
+    'platform.plan_entitlements.read':
+      'GET /api/v1/platform/plan-entitlements/:id',
+    'platform.plan_entitlements.draft':
+      'POST /api/v1/platform/plan-entitlements',
+    'platform.plan_entitlements.publish':
+      'POST /api/v1/platform/plan-entitlements/:id/publish',
+  });
+
 export function firstSchoolPlatformEntry(entry: CatalogueEntry): boolean {
   return (
-    BINDINGS[entry.catalogue_operation_id] === entry.binding &&
+    (BINDINGS[entry.catalogue_operation_id] === entry.binding ||
+      PLAN_ENTITLEMENT_BINDINGS[entry.catalogue_operation_id] ===
+        entry.binding) &&
     entry.operation_class === 'BUSINESS_HTTP' &&
     entry.scope_kind === 'PUBLICATION' &&
     entry.authentication_class === 'CONTROL_PLANE' &&

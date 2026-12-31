@@ -93,6 +93,8 @@ export const PLATFORM_ROUTE_OPERATION_IDS: readonly string[] = Object.freeze([
   'integrations.webhook_event_type.source_list',
   // Feature 93 FR-017: the subscription policy screen's first read.
   'platform.subscription_policy.version.list',
+  // Feature 36 J091: the menu entry of /platform-admin/plan-features.
+  'platform.plan_entitlements.list',
   // operator claims and signals: J023–J027 menu vocabulary only; answered
   // per person by the roster and stored grant (operator-screen-admission.ts).
   'profile.claims.tenant_read',

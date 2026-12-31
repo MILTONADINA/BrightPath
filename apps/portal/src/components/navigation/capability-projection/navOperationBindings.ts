@@ -223,6 +223,11 @@ export const NAV_OPENS_BY_LINK: Readonly<Record<string, string>> = Object.freeze
   '/communication/moderation': 'communication.moderation.view',
 });
 
+/** Does `admitted` hold the by-link duty of a route that `owns` accepts? */
+export function opensByLink(admitted: ReadonlySet<string>, owns: (route: string) => boolean): boolean {
+  return Object.entries(NAV_OPENS_BY_LINK).some(([route, id]) => owns(route) && admitted.has(id));
+}
+
 /** Does `admitted` open `route`, whose binding is `bound`? */
 export function opensRoute(route: string, bound: string, admitted: ReadonlySet<string>): boolean {
   const also = Object.prototype.hasOwnProperty.call(NAV_ALSO_ADMITS, route) ? NAV_ALSO_ADMITS[route] : undefined;

@@ -179,7 +179,7 @@ await h.section('a card start, status and checkout over the journal', async () =
   const checkout = await school.cardCheckout(reachOf(scope), scope.paymentId);
   assert.ok(checkout.client_secret.startsWith('cs_'));
   const stored = await h.db.query(
-    `SELECT entry::text AS entry FROM public.platform_payment_journal
+    `SELECT j::text AS entry FROM public.platform_payment_journal j
      WHERE tenant_id=$1 AND school_id=$2 AND payment_id=$3`,
     [scope.tenantId, scope.schoolId, scope.paymentId],
   );

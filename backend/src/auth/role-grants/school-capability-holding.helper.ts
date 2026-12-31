@@ -8,6 +8,7 @@
  * pairs are refused at issue. It takes no lock: a write decided on this answer
  * can race a revocation.
  */
+import { sessionFactorProven } from './session-second-factor';
 import { ForbiddenException, Logger } from '@nestjs/common';
 import type { Prisma } from '@prisma/client';
 import { DomainException } from '../../common/errors/domain.exception';
@@ -86,8 +87,9 @@ export async function isStaffMemberOfSchool(
  * the factors the caller has proved. When the catalogue or every holding grant
  * needs a second factor and `secondFactorVerified` is not true, the call throws
  * SECURITY.STEP_UP.REQUIRED so the caller can demand step-up.
- * `secondFactorVerified` is trusted as passed: each caller derives it from the
- * session of this request, never from a client value.
+ * `secondFactorVerified` is trusted as passed, never from a client value. Left
+ * out, it is the proof of this request's session for this same person
+ * (INV-AUTHZ-610), so no reader has to thread it.
  */
 export async function holdsCapability(
   tenantId: string,
@@ -96,7 +98,7 @@ export async function holdsCapability(
   principalId: string,
   now: Date,
   tx: CapabilityHoldingClient,
-  secondFactorVerified = false,
+  secondFactorVerified = sessionFactorProven(principalId),
 ): Promise<boolean> {
   // An empty id must never widen a predicate.
   if (!tenantId || !organizationId || !capability || !principalId) return false;
@@ -201,7 +203,7 @@ export async function schoolsWhereCapabilityHeld(
   principalId: string,
   now: Date,
   tx: CapabilityHoldingClient,
-  secondFactorVerified = false,
+  secondFactorVerified = sessionFactorProven(principalId),
 ): Promise<string[]> {
   if (!tenantId || !principalId || !isSchoolCapability(capability)) return [];
   const rows = await tx.access_grants.findMany({
@@ -253,7 +255,7 @@ export async function capabilitiesHeldAt(
   principalId: string,
   now: Date,
   tx: CapabilityHoldingClient,
-  secondFactorVerified = false,
+  secondFactorVerified = sessionFactorProven(principalId),
 ): Promise<string[]> {
   if (!tenantId || !organizationId || !principalId) return [];
   if (Object.keys(SCHOOL_CAPABILITIES).length === 0) return [];
@@ -341,7 +343,7 @@ export async function requireSchoolCapability(
   organizationId: string,
   capability: string,
   tx: CapabilityHoldingClient,
-  secondFactorVerified = false,
+  secondFactorVerified?: boolean,
 ): Promise<void> {
   const actor = requestGrantPrincipalId(request);
   const held = await holdsCapability(

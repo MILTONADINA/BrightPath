@@ -125,7 +125,13 @@ export class SubscriptionActivationService {
       });
       const sub =
         state === 'active'
-          ? await setTenantSubscriptionFromTerms(tx, tenantId, endsAt, now)
+          ? await setTenantSubscriptionFromTerms(
+              tx,
+              tenantId,
+              endsAt,
+              now,
+              offer.plan_code,
+            )
           : null;
       await writeLifecycleAudit(tx, {
         tenantId,

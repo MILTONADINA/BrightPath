@@ -1,12 +1,16 @@
 /**
  * INV-AUTHZ-594 (feature 36 J135) on a real database: a published operation map
  * stops the mapped request. The real operation-map routes publish it; the real
- * lifecycle boundary, release catalogue and SchoolCapabilityGuard then decide
- * a real mapped route (academic year create) for an administrator who holds
- * only a stored grant. Faked: who is signed in and the second-factor proof.
- * The operator grants are written by the product's writers (the bootstrap
- * ceremony, then the platform grant issue); their routes are not exercised.
- * The school administrator's grant, plan and subscription rows are seeded.
+ * subscription guard, lifecycle boundary, release catalogue and
+ * SchoolCapabilityGuard then decide a real mapped route (academic year create)
+ * for an administrator who holds only a stored grant. Offers, activation and
+ * trials go through their real routes. Faked: who is signed in, the second
+ * factor and step-up proofs, the installed operator roster file, and the clock
+ * where a period or trial is moved into the past. The operator grants are
+ * written by the bootstrap ceremony and the platform grant issue, the plans by
+ * the plan writer. The school administrator's grant and the subscription rows
+ * are seeded, as is a `platform_admin` role label for the two operators (the
+ * offer and trial routes sit behind RolesGuard).
  */
 import { randomUUID } from 'node:crypto';
 import type { ExecutionContext, INestApplication } from '@nestjs/common';
@@ -28,7 +32,34 @@ import {
   seedTenant,
   startChainDb,
 } from '../enrolment-read/enrolment-read-db.spec-helper';
-import { OperatorGrantPriceListAuthority } from '../platform-pricing/price-list-authority';
+import { RoleGrantTenancyLifecycleGrants } from '../auth/role-grants/role-grant-module-adapters';
+import { RolesGuard } from '../auth/roles.guard';
+import { AcademicCalendarYearChoicesController } from '../academic-versions/academic-calendar-year-choices.controller';
+import { AcademicChoicesService } from '../academic-versions/academic-choices.service';
+import { CacheService } from '../cache/cache.service';
+import { SubscriptionGuard } from '../common/guards/subscription.guard';
+import { FinanceExportsService } from '../finance-adjustments/finance-exports.service';
+import { FinanceLedgerReportsController } from '../finance-adjustments/finance-ledger-reports.controller';
+import { FinanceReportsService } from '../finance-adjustments/finance-reports.service';
+import { PlanCatalogueAuthority } from '../platform/plan-catalogue-authority';
+import { rosteredGrants } from '../platform/plan-catalogue-authority.spec-helper';
+import { upsertPlatformPlanAggregate } from '../platform/platform-plan-catalog-write.helper';
+import { SubscriptionCacheService } from '../subscriptions/subscription-cache.service';
+import { ActivationOffersService } from './activation-offers.service';
+import {
+  COLLECTION_EVIDENCE,
+  UnconfiguredCollectionEvidence,
+} from './collection-evidence.port';
+import { CommercialOfferController } from './commercial-offer.controller';
+import { CommercialOfferService } from './commercial-offer.service';
+import { SubscriptionActivationService } from './subscription-activation.service';
+import {
+  TENANCY_LIFECYCLE_GRANTS,
+  TENANCY_LIFECYCLE_STEP_UP,
+  TenancyLifecycleAuthority,
+} from './tenancy-lifecycle-authority.port';
+import { TenantSubscriptionTermsController } from './tenant-subscription-terms.controller';
+import { TenantTrialService } from './tenant-trial.service';
 import { MAPPABLE_OPERATIONS } from '../platform/entitlement-operation-map-choices.helper';
 import { EntitlementOperationMapController } from '../platform/entitlement-operation-map.controller';
 import { EntitlementOperationMapService } from '../platform/entitlement-operation-map.service';
@@ -38,6 +69,7 @@ import { ReleaseCatalogueGateService } from '../release-catalogue/release-catalo
 import { RELEASE_CATALOGUE_ENTRIES } from '../release-catalogue/release-catalogue.entries';
 import { RELEASE_CATALOGUE_ENTRIES_TOKEN } from '../release-catalogue/release-catalogue.tokens';
 import { LifecycleBoundaryGuard } from './lifecycle-boundary.guard';
+import { offerTermsDigest } from './commercial-offer-terms.helper';
 
 jest.mock('../auth/bff-request-intake.guard', () => ({
   hasValidatedBffPrincipal: (req: { __bff?: boolean }) => req.__bff === true,
@@ -53,6 +85,10 @@ jest.mock('../auth/mfa-session-proof.helper', () => ({
       },
       hasVerifiedFactor: true,
     }),
+}));
+
+jest.mock('../auth/web-credentials/purpose-elevation.helper', () => ({
+  requirePurposeElevation: () => Promise.resolve(),
 }));
 
 type Caller = {
@@ -152,9 +188,10 @@ describe('INV-AUTHZ-594 a published operation map stops the mapped request', () 
   }
 
   async function plan(tier: string, feature: string) {
-    await prisma.plan_definitions.create({ data: { name: tier, tier } });
-    await prisma.plan_catalog.create({
-      data: { name: tier, display_name: tier },
+    // The product's plan writer: the catalogue is named by tier, not by name.
+    await upsertPlatformPlanAggregate(prisma as never, {
+      name: `The ${tier} plan`,
+      tier,
     });
     await prisma.$executeRaw(Prisma.sql`
       INSERT INTO public.plan_entitlements (plan_tier, feature_key, is_enabled)
@@ -227,6 +264,12 @@ describe('INV-AUTHZ-594 a published operation map stops the mapped request', () 
       { principalId: maker, impersonated: false, aal2: true },
       { principal_id: checker, intent_id: randomUUID() },
     );
+    // Role-label setup for the operators only: the offer and trial routes sit
+    // behind RolesGuard, which reads labels (waits for staff admission).
+    for (const id of [maker, checker]) {
+      await prisma.$executeRaw(Prisma.sql`
+        INSERT INTO public.user_roles (user_id, role) VALUES (${id}::uuid, 'platform_admin')`);
+    }
     basic = await school('basic');
     plus = await school('plus');
     planless = await school(null);
@@ -234,12 +277,50 @@ describe('INV-AUTHZ-594 a published operation map stops the mapped request', () 
     const module = await Test.createTestingModule({
       controllers: [
         AcademicYearCreateController,
+        AcademicCalendarYearChoicesController,
+        FinanceLedgerReportsController,
         EntitlementOperationMapController,
+        CommercialOfferController,
+        TenantSubscriptionTermsController,
       ],
       providers: [
         AcademicYearsService,
         EntitlementOperationMapService,
-        OperatorGrantPriceListAuthority,
+        AcademicChoicesService,
+        FinanceExportsService,
+        FinanceReportsService,
+        PlanCatalogueAuthority,
+        {
+          provide: RoleGrantTenancyLifecycleGrants,
+          useValue: rosteredGrants(
+            () => prisma,
+            () => [maker, checker],
+          ),
+        },
+        {
+          provide: TENANCY_LIFECYCLE_GRANTS,
+          useExisting: RoleGrantTenancyLifecycleGrants,
+        },
+        // The step-up is the identity provider's proof.
+        {
+          provide: TENANCY_LIFECYCLE_STEP_UP,
+          useValue: { hasFreshElevation: () => Promise.resolve(true) },
+        },
+        {
+          provide: COLLECTION_EVIDENCE,
+          useClass: UnconfiguredCollectionEvidence,
+        },
+        TenancyLifecycleAuthority,
+        CommercialOfferService,
+        SubscriptionActivationService,
+        TenantTrialService,
+        ActivationOffersService,
+        SubscriptionCacheService,
+        {
+          provide: CacheService,
+          useValue: { isAvailable: () => false, del: () => Promise.resolve() },
+        },
+        { provide: APP_GUARD, useClass: SubscriptionGuard },
         { provide: PrismaService, useValue: prisma },
         {
           provide: RELEASE_CATALOGUE_ENTRIES_TOKEN,
@@ -388,6 +469,148 @@ describe('INV-AUTHZ-594 a published operation map stops the mapped request', () 
       code: 'ENTITLEMENT.OPERATION.SUSPENDED',
     });
     await createYear(basic).expect(201);
+  });
+
+  // CTO default 1 of 2026-12-31, over the same chain.
+  const offerBody = async (s: School, planCode: string, extra = {}) => {
+    const tenant = await prisma.tenants.findUniqueOrThrow({
+      where: { id: s.tenantId },
+      select: { country_code: true, currency: true },
+    });
+    return {
+      offer_key: `offer-${randomUUID().slice(0, 8)}`,
+      plan_code: planCode,
+      eligible_tenant_id: s.tenantId,
+      country_code: tenant.country_code,
+      currency: tenant.currency,
+      price_amount: '0',
+      billing_period: 'year',
+      tax_code: 'NONE',
+      tax_rate: '0',
+      entitlements: {},
+      terms_ref: 'written-terms-1',
+      valid_from: new Date(Date.now() - DAY).toISOString(),
+      valid_to: new Date(Date.now() + 30 * DAY).toISOString(),
+      entitlement_ends_at: new Date(Date.now() + 365 * DAY).toISOString(),
+      intent_id: randomUUID(),
+      ...extra,
+    };
+  };
+
+  /** Draft and approve an offer, then return what presents it as terms. */
+  async function approvedOffer(s: School, planCode: string, extra = {}) {
+    as(maker, null);
+    const made = await http()
+      .post('/api/v1/platform/commercial-offers')
+      .send(await offerBody(s, planCode, extra))
+      .expect(201);
+    const offer = made.body as { id: string; version: number };
+    as(checker, null);
+    await http()
+      .post(`/api/v1/platform/commercial-offers/${offer.id}/approve`)
+      .send({ intent_id: randomUUID() })
+      .expect(201);
+    const row = await prisma.commercial_offers.findUniqueOrThrow({
+      where: { id: offer.id, eligible_tenant_id: s.tenantId },
+    });
+    return {
+      offer_id: offer.id,
+      offer_version: offer.version,
+      terms_digest: offerTermsDigest(row),
+      intent_id: randomUUID(),
+    };
+  }
+
+  const present = async (s: School, route: string, body: object) => {
+    as(maker, null);
+    return http()
+      .post(`/api/v1/platform/tenants/${s.tenantId}/${route}`)
+      .send(body);
+  };
+  const planOf = async (s: School) =>
+    (
+      await prisma.tenant_subscription.findUniqueOrThrow({
+        where: { tenant_id: s.tenantId },
+        select: { plan_catalog: { select: { name: true } } },
+      })
+    ).plan_catalog?.name ?? null;
+
+  it('writes the accepted offer plan in the activation itself', async () => {
+    await publishMap([mapped()]);
+    const bought = await school(null);
+    await nextPeriod(bought);
+    await createYear(bought).expect(403);
+    const terms = await approvedOffer(bought, 'plus');
+    const done = await present(bought, 'subscriptions', terms);
+    expect(done.status).toBe(201);
+    expect(await planOf(bought)).toBe('plus');
+    await createYear(bought).expect(201);
+  });
+
+  it('writes no plan for an offer naming none the catalogue holds', async () => {
+    const unknown = await school('plus');
+    const terms = await approvedOffer(unknown, 'price-list-v1');
+    expect((await present(unknown, 'subscriptions', terms)).status).toBe(201);
+    expect(await planOf(unknown)).toBeNull();
+  });
+
+  it('allows every mapped operation in a running free trial only', async () => {
+    const trying = await school(null);
+    await nextPeriod(trying);
+    await createYear(trying).expect(403);
+    const terms = await approvedOffer(trying, 'plus', {
+      trial_days: 30,
+      trial_conversion: 'none',
+    });
+    expect((await present(trying, 'trials', terms)).status).toBe(201);
+    await createYear(trying).expect(201);
+    await prisma.tenant_trials.update({
+      where: { tenant_id: trying.tenantId },
+      data: {
+        starts_at: new Date(Date.now() - 2 * DAY),
+        ends_at: new Date(Date.now() - 1000),
+      },
+    });
+    await createYear(trying).expect(403);
+  });
+
+  it('allows a subscription still inside its trial date', async () => {
+    const trying = await school(null);
+    await nextPeriod(trying);
+    const trial = (ends: number) =>
+      prisma.tenant_subscription.update({
+        where: { tenant_id: trying.tenantId },
+        data: { status: 'trialing', trial_ends_at: new Date(ends) },
+      });
+    await trial(Date.now() + DAY);
+    await createYear(trying).expect(201);
+    await trial(Date.now() - 1000);
+    await createYear(trying).expect(403);
+  });
+
+  it('after the trial with no plan refuses the write and still reads', async () => {
+    const lapsed = await school(null);
+    await nextPeriod(lapsed);
+    const before = await years(lapsed);
+    await createYear(lapsed).expect(403);
+    expect(await years(lapsed)).toBe(before);
+    as(lapsed.admin, lapsed.tenantId);
+    await http().get(YEARS).expect(200);
+  });
+
+  it('never refuses an export by the plan map', async () => {
+    const lapsed = await school(null);
+    await nextPeriod(lapsed);
+    as(lapsed.admin, lapsed.tenantId);
+    const answer = await http()
+      .post('/api/v1/finance/exports')
+      .send({ intent_id: randomUUID(), report_kind: 'statement' });
+    expect(answer.body).not.toMatchObject({ message: REFUSAL });
+    expect(
+      await prisma.audit_logs.count({
+        where: { tenant_id: lapsed.tenantId, resource_type: 'plan' },
+      }),
+    ).toBe(0);
   });
 
   it('never offers a read, sign-in, export, payment, cancel, safety or support operation', () => {

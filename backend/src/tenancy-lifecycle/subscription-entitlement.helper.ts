@@ -61,15 +61,21 @@ export function requireEntitlementEnd(
  * after the tenant row lock. Only pending tenants advance to active; all other
  * lifecycle states and restrictions stay intact. Returns both prior statuses
  * for the same transactional activation audit fact.
- * plan_id is left as it is: no document maps an offer's plan_code to a
- * plan_catalog row.
+ * PROVISIONAL (CTO default 1): the plan is written here too, the catalogue plan
+ * whose tier is the accepted offer's plan_code. An offer naming none the
+ * catalogue holds (a price-list offer today) leaves the school with no plan.
  */
 export async function setTenantSubscriptionFromTerms(
   tx: Prisma.TransactionClient,
   tenantId: string,
   endsAt: Date,
   now: Date,
+  planCode: string,
 ): Promise<ActivatedSubscription> {
+  const plan = await tx.plan_catalog.findUnique({
+    where: { name: planCode },
+    select: { id: true },
+  });
   const tenant = await tx.tenants.findUniqueOrThrow({
     where: { id: tenantId },
     select: { status: true, subscription_status: true },
@@ -79,6 +85,7 @@ export async function setTenantSubscriptionFromTerms(
     select: { status: true },
   });
   const period = {
+    plan_id: plan?.id ?? null,
     status: 'active',
     current_period_start: now,
     current_period_end: endsAt,
@@ -155,7 +162,13 @@ export async function activatePendingSubscription(
     );
   }
   const endsAt = requireEntitlementEnd(offer, now);
-  return setTenantSubscriptionFromTerms(tx, tenantId, endsAt, now);
+  return setTenantSubscriptionFromTerms(
+    tx,
+    tenantId,
+    endsAt,
+    now,
+    offer.plan_code,
+  );
 }
 
 /** Audit payload: identifiers and dates only, never a client input. */

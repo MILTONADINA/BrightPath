@@ -210,6 +210,8 @@ export function makeOfferDb(
         return Promise.resolve({ count: 1 });
       }),
     },
+    // No catalogue plan is named by these offers' codes.
+    plan_catalog: { findUnique: jest.fn(() => Promise.resolve(null)) },
     tenant_trials: {
       findUnique: jest.fn(({ where }: ByWhere) =>
         Promise.resolve(

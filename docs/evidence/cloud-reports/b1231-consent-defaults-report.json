@@ -1,15 +1,15 @@
 {
  "verdict": "PARTIAL",
- "verdict_reason": "Defaults 11 and 13 and verdict finding H1 are built or shown in code, tests pass. Open: no release screen writes the consent that is now required, the generated contract is stale, and the piece is not on dev.",
- "head": "832126f590 (last code commit; this report is the commit after it)",
+ "verdict_reason": "Default 11 and verdict finding H1 are built. Default 13 holds for bulk notices; for conversation dispatch it is NOT built. No release screen writes the consent now required, the generated contract is stale, and the piece is not on dev.",
+ "head": "765e202165 (last code commit; the report commits come after it)",
  "base": "origin/feature/cloud-b1231-consent-at-sending 055759d0fd",
  "branch": "feature/cloud-b1231-consent-defaults",
- "hand_written_lines": "426 added, 100 removed (git diff --numstat 055759d0fd 832126f590; spec, tests and code, this report not counted)",
+ "hand_written_lines": "442 added, 100 removed (git diff --numstat 055759d0fd 765e202165 -- backend apps features)",
  "done": [
   "Default 11, never answered = not consented: bulk notice at approval and at sending, and the queued SMS recheck. backend/src/communication/guardian-account-consent.helper.ts:43-64; backend/src/communication/bulk-notice/bulk-notice-consent.helper.ts:178-183; backend/src/communication/outbox/comm-outbox-recheck.helper.ts:180-187",
   "H1 (HIGH): SMS opt-in and purpose preference decided per account. backend/src/communication/bulk-notice/bulk-notice-consent.helper.ts:132-151; backend/src/communication/outbox/comm-outbox-recheck.helper.ts:143-177",
   "Default 11, fewer than 5 counts the guardians left out (threshold was already on that count, bulk-notice-left-out.helper.ts:18,27); below it the approver is now told only who will receive, and the drafting estimate is replaced in the queue and the decision answer (bulk-notice-left-out.helper.ts:101; bulk-notice.service.ts:178)",
-  "Default 11, emergency class: nothing built. Feature 09 FR-003 keeps emergency communication unavailable and no send path has an exception branch; a notice titled EMERGENCY is withheld on refusal (test)",
+  "Default 11, emergency class: nothing built. No emergency workflow is admitted (backend/src/communication/emergency/comm-emergency-admission.ts:48-50, :80), an ordinary SMS send refuses emergency intent (sms/sms-broadcast-intent.ts:18) and the queued recheck always passes 'routine' (outbox/comm-outbox-recheck.helper.ts:155); a bulk notice titled EMERGENCY is withheld on refusal (test)",
   "Default 13 for bulk notices: already held. Author refused (bulk-notice-decide.helper.ts:43), only a pending notice is taken (:84), only approval sends. Added tests: no grant on the decision route, rejected notice never sent",
   "Verdict MEDIUM findings: none listed"
  ],
@@ -50,9 +50,9 @@
  "changed_assertions": [
   "bulk-notice.FR-029.spec.ts left_out {total:N, by_reason:null} -> {will_receive, total:null, by_reason:null}; the 5-or-more case gains will_receive:1",
   "BulkNoticesPage.FR-031.test.tsx: under-5 case expects the receiving total and no left-out line; reason label 'Consent withdrawn or refused' -> 'Consent withdrawn, refused or never given'; uncounted text -> 'The guardians who would receive it could not be counted.'",
-  "Arrangements only, assertions unchanged: granted consent rows added to the bulk spec and comm-outbox-fake; fr-013 guardian B and the fr-015 guardians given accounts (were user_id null); comm-dispatch-reference consent for the swapped account; fr-023 refusal arranged by a row instead of a findFirst stub"
+  "fr-013-provider-channel.spec.ts and fr-015-recipient-link.spec.ts: guardians with user_id null used to be sent to (accepted); they are now suppressed. The fixtures were given accounts and consent so those tests still prove their own rule, and a new fr-015 case pins accepted -> suppressed for no account. comm-dispatch-reference: consent added for the swapped account, assertion unchanged. comm-outbox-fake and the bulk spec gained granted rows; fr-023 refusal arranged by a row instead of a findFirst stub. None of the edited specs is hash-pinned (git grep over scripts, docs, features)"
  ],
- "who_writes_the_list": "parental_consents (consent_type 'communication') is written by the parent's own screen /parent/consent (pages/parent/ParentalConsentPage.tsx) through the parents consent routes (parents-consents.service.ts, parents-consent-batch.helper.ts). That screen is ABSENT from the release (apps/portal/src/routes/release-profile-routes.ts:59). In a release build nobody can give the consent, so bulk notices and queued SMS reach nobody: NOT USABLE there until the screen is admitted. Class list: classes, unchanged.",
+ "who_writes_the_list": "parental_consents (consent_type 'communication') is written by the parent's own screen /parent/consent (pages/parent/ParentalConsentPage.tsx) through the parents consent routes (parents-consents.service.ts, parents-consent-batch.helper.ts). That screen is ABSENT from the release (apps/portal/src/routes/release-profile-routes.ts:59). In a release build nobody can give the consent, so bulk notices and queued SMS reach nobody: NOT USABLE there until the screen is admitted. Class list: classes, unchanged. Class picker: classes, the existing school class records (not changed here). Both notice lists: bulk_notices, written by the draft route of this screen.",
  "two_person_bulk_notice": [
   "1 version on approve: not added. No route changes a stored notice (bulk-notice.controller.ts:96,104 are the only writes: draft and decide), so what was reviewed is the text applied. The audience is re-read at approval.",
   "2 summary built by the applying predicate: dropWithheldGuardians serves both preview (bulk-notice-left-out.helper.ts) and apply (bulk-notice-decide.helper.ts); zero left out still states who receives",
@@ -73,17 +73,20 @@
   "Never answered suppresses queued SMS for every purpose the outbox carries, absence alerts included; a guardian with no account cannot answer and is no longer sent to",
   "Only the parental 'communication' consent is opt-in; guardians.sms_opt_in (default true), the SMS ledger and the channel switch stay opt-out",
   "No emergency or safety class is admitted, so no despite-a-refusal send and no audit row for one",
-  "Conversation dispatch (POST /communication/dispatches, FR-023) is unchanged: its sender is its only author and there is no publication in it. If default 13 was meant to cover it, it needs a publication step first"
+  "Conversation dispatch (POST /communication/dispatches) is unchanged: see not_done for default 13"
  ],
  "owner_questions": [
   "Are absence alerts a safety class that is sent without this consent? Default taken: no.",
+  "A guardian record with no account can never record consent, so it is never sent to. Is that intended?",
   "Admit /parent/consent in the release? Without it the required consent cannot be given.",
-  "Does default 13 cover conversation dispatch? Default taken: left as specified."
+  "Should the author's own list stop showing estimated_count and recipient_count? The author alone can subtract them once sent; default 11 names only the approver. Default taken: unchanged.",
+  "Default 13 on conversation dispatch: may the publisher send a message they did not write? Default taken: no change."
  ],
  "limits": [
-  "A person holding both grants could draft their own notice for a class and read its estimated_count, then subtract: the author's own estimate is unchanged",
+  "The author's own list shows estimated_count and, once sent, recipient_count, so the author can subtract them with the draft grant alone; a person holding both grants could use a draft of their own to learn a class total",
   "comm-dispatch-audience.helper.ts still filters per guardian record at acceptance; the effect-time recheck applies the account rule, so acceptance figures can overstate",
-  "No database run; no product-route seeding of grants or consents"
+  "No database run; no product-route seeding of grants or consents",
+  "prettier --check fails on three of the four portal files as it did on the base; only LeftOutCounts.tsx (clean on the base) was formatted. eslint passes"
  ],
  "tests": [
   "jest src/communication src/attendance (without sec019, integration, postgres): head Tests: 9 failed, 3821 passed, 3830 total; base 055759d0fd Tests: 9 failed, 3809 passed, 3818 total; same two suites fail on both (communication-approvals.controller, attendance-mark-atomicity)",
@@ -91,24 +94,37 @@
   "repo-contract (direct-message-proof, group-message-rules, release-root-selected-ids, release-list-cites): head and base both Tests: 31 failed, 186 passed, 217 total",
   "vitest src/pages/communication: Test Files 5 passed (5); Tests 24 passed (24)",
   "eslint bulk-notice, outbox, new helper: 0 errors",
-  "[36] 0 orphans; [43] PASS; [44] PASS (run on the piece's head, origin/dev not merged)",
   "unbounded-queries: PASS: 8852 backend files, 1857 findMany calls, zero unbounded",
   "god-files: PASS: 8453 source files scanned with four per-tree floors",
   "gitleaks 8.24.3 (checksum matched) git --log-opts=origin/dev..HEAD: no leaks found, exit 0",
-  "barred commits: none of the four is an ancestor (full history)"
+  "barred commits: none of the four is an ancestor (full history)",
+  "After the last commit: jest fr-015-recipient-link Tests: 3 passed, 3 total; vitest src/pages/communication Tests 24 passed (24); portal typecheck 0 errors",
+  "[36] last lines: PASS: classifier selftest \u2014 45 shapes classified correctly / PASS: 681 Flutter test files \u2014 0 orphans",
+  "[43] last lines: PASS: 29 selftest cases / PASS",
+  "[44] last lines: PASS: behavioural-proof selftest \u2014 32 shapes classified correctly / PASS / PASS: 34 cross-surface source-proof selftest cases / PASS"
  ],
  "design_choices": [
   "No '-on-dev' branch: the session was told one new branch. origin/dev has no backend/src/communication/bulk-notice, so a files-only lift cannot stand without the pieces below it"
  ],
  "commits": [
   "4f48d13a0b spec",
-  "832126f590 code and tests"
+  "832126f590 code and tests",
+  "b9dbf0dcda report",
+  "765e202165 no-account test, portal format"
  ],
  "migration_numbers_needed": 0,
  "owner_must_add": [],
  "not_done": [
+  "Default 13 for conversation dispatch. The two-person publication is on origin/dev, not on this base: published_by is checked (origin/dev outbox/comm-dispatch-audience.helper.ts:54), so nothing unpublished is dispatched there. But only the drafter can send, and only their own message (origin/dev outbox/comm-dispatch-context.helper.ts:50,58; audiences/comm-audience-publish.service.ts:146), so 'the publisher may send, never the only author of the content' is not met. Changing it admits a new sender and changes what FR-023 specifies as sender-bound: left alone (refuse by default)",
   "Join: regenerate backend/openapi.json and projections: BulkNoticeLeftOutDto gained will_receive and total is now nullable (left_out was already missing on the base)",
   "Join: merge origin/dev (df4e8c8304) through the base's chain",
   "Grant-only holder through product-issued grants waits for staff admission on dev"
+ ],
+ "guard_tests_that_passed_before_the_code": [
+  "notice titled EMERGENCY with a refusal",
+  "decision from a person with no grant",
+  "rejected notice never dispatched",
+  "parent of two children, one refused",
+  "queued send to a guardian with no account (added after the code)"
  ]
 }

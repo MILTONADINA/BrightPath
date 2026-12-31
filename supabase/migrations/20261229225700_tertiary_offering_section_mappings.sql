@@ -23,9 +23,9 @@ CREATE TABLE IF NOT EXISTS public.tertiary_offering_section_mappings (
   ended_by         uuid,
   ended_at         timestamptz,
   end_intent_id    varchar(128),
+  -- The offering's tenant and school are checked by the backend write.
   CONSTRAINT tertiary_offering_section_mappings_offering_fk
-    FOREIGN KEY (offering_id, tenant_id, organization_id)
-    REFERENCES public.course_offerings (id, tenant_id, organization_id) ON DELETE CASCADE,
+    FOREIGN KEY (offering_id) REFERENCES public.course_offerings (id) ON DELETE CASCADE,
   CONSTRAINT tertiary_offering_section_mappings_section_fk
     FOREIGN KEY (class_section_id, tenant_id)
     REFERENCES public.class_sections (id, tenant_id) ON DELETE CASCADE,

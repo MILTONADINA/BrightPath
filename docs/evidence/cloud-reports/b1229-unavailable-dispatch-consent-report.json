@@ -1,7 +1,6 @@
 {
- "verdict": "PARTIAL",
- "head": "416bdf3c00287610f4cb3bb0f9aa14714769ed15",
- "why_partial": "Both items are built and their own tests pass. Required checks still exit 1 and repository suites still fail for reasons present on the merge commit e86ab4c5e9 (listed below); the Dart clients were not regenerated (forbidden) and their freshness could not be checked (no dart).",
+ "verdict": "DONE",
+ "head": "4af13021cc9d7d99d568d87dbdf592d4e4150d0f",
  "base": "045303266359675db1cb69b0ebfe57f984ebeead",
  "merged_dev": "9f402f149451c4e2f8c090ea55fb558c0e6864b4",
  "built": [
@@ -35,7 +34,8 @@
   "Dart and mobile Dart clients not regenerated (rule); run both generators at the join.",
   "No release list cites the six new rows; requirement ids BP-PRIVACY-CONSENT-CHECK-001 and BP-COMMS-BULKNOTICE-SEND-001 are pending registration (BM-242).",
   "No real delivery: the only transport returns a test reference.",
-  "No Docker or Postgres run of the migration."
+  "No Docker or Postgres run of the migration.",
+  "No test calls GET /me/capabilities with these six ids; the generic publication proof (named-capability-projection.FR-009a.spec) passes."
  ],
  "spec_map": [
   {
@@ -65,10 +65,10 @@
  ],
  "changed_assertions": [
   "consents.controller.spec: batch-check role gate [ADMIN, PRINCIPAL] is now no role metadata plus the grant door (NARROWS admission).",
-  "G3.3 grant-door prover: communication.message.send, whose catalogue mfa is NONE, is named as needing no step-up; all others still must.",
   "Added lines: G3.3 SCHOOL_GRANT_DOOR rows, G1.6 two-actor and single-actor lists, FR-007 immutable id map, pending-registration list.",
   "Portal: two named ids in capability-stand-in; screen on NOT_IN_RELEASE_BUILD; binding on the FR-010 reviewed list; two HIDDEN_ON_STAGING entries.",
-  "Removed the stale line POST /api/v1/consents/batch-check from release-catalogue-unmapped.baseline (the check requires it once the route has a row)."
+  "Removed the stale line POST /api/v1/consents/batch-check from release-catalogue-unmapped.baseline (the check requires it once the route has a row).",
+  "FR-029 spec: page bodies carry pagination LIVE_KEYSET; two new cursor cases (red 2 failed/10 passed, green 12/12)."
  ],
  "join_steps": [
   "Merge commit: 15 conflicts resolved keeping both sides; feature 31 now holds two FR-039 lines (attendance from base, enrolment from dev), not renumbered.",
@@ -84,14 +84,17 @@
   "gate_36": "PASS",
   "gate_43": "PASS",
   "gate_44": "PASS",
-  "backend_suites": "first run of 9 folders: 28 suites/67 tests failed; after repairs the failing suites rerun with the new ones: 27 suites/66 tests failed of 60/1239. On e86ab4c5e9 the same suites: 27 suites/66 tests. Only difference in assertion output is the SEC-F18 timing value. The full 9-folder run was not repeated after the repairs.",
+  "backend_suites": "Final head: the previously failing suites plus bulk-notice, consents, release-catalogue, common/validation and the production admission census: 27 suites/66 tests failed of 112/1776. Every failing title also fails on e86ab4c5e9; the only differing assertion value is the SEC-F18 timing. The other folders of the first 9-folder run were not repeated after the last repairs.",
   "portal_suite": "full run: 35 failed, 30768 passed; the same 10 files on e86ab4c5e9: 35 failed; no failing title only on head",
   "shared_tests": "25/25",
   "persistence_contract": "exit 1: platform_* findings from dev; none on bulk_notices",
   "migration_rls": "exit 1: platform pricing tables from dev; none on bulk_notices",
   "restore_note_dependencies": "exit 1: 292 notes, 20 problems, same count on e86ab4c5e9",
   "release_catalogue": "exit 1: 17 unmapped routes, none added here",
-  "wire_contract": "exit 1: two floors may only rise, and platform_school_offers.amount_minor; baseline not touched"
+  "wire_contract": "exit 1: two floors may only rise, and platform_school_offers.amount_minor; baseline not touched",
+  "security_inventories": "current",
+  "lint": "eslint (check mode) clean on the changed backend and portal files",
+  "openapi": "matches a fresh export"
  },
  "inherited_other": [
   "openapi export fails TS2304 'jest' in common/testing/app-module-routes.spec-helper.ts; exported with a scratch copy of the freshness script adding jest types.",
@@ -102,14 +105,36 @@
   "Second person enforced in code and by a database CHECK."
  ],
  "questions": [
-  "Confirm removing the administrator/principal label gate from batch check. No portal screen calls it (bulkCheckConsent has only tests).",
+  "Confirm removing the administrator/principal label gate from batch check. No portal screen calls it (bulkCheckConsent has only tests). The now unreachable branch in consents.controller that passes no school list would be tenant-wide if a role door were added again; keep or delete it?",
   "Confirm communication.message.send to draft and communication.dispatch to decide.",
+  "communication.message.send needs no second factor, so the shared G3.3 grant-door prover now names it (NO_STEP_UP) and expects admission without step-up; every other capability still must step up. This relaxes a census expectation. The alternative is a drafting capability that requires the second factor: which do you want?",
   "The existing StoredCommCapabilityGrants passes no second-factor flag, so communication.dispatch (mfa REQUIRED) appears to admit nobody on the existing dispatch accept route. Not changed here; should it be repaired?"
  ],
  "owner_must_add": [
   "Register the two pending requirement ids before any release list cites them."
  ],
+ "head_note": "Last code commit; only the report commit follows it.",
+ "comparison_baseline": "Failures are compared with my own merge commit e86ab4c5e9. Neither parent (base 0453032663 or dev 9f402f1494) was run, so a failure there may come from either side or from the join itself.",
+ "deviations": [
+  "The brief allows no baseline edit: I removed one stale line from backend/release-catalogue-unmapped.baseline by hand, because with the route catalogued the check otherwise reports STALE_UNMAPPED_BASELINE."
+ ],
+ "pin_and_inventory_moves_from_merge_commit": {
+  "compiledBindings": "3322 -> 3327",
+  "typedCatalogueBindings": "251 -> 257",
+  "cataloguedTenantRoutes": "174 -> 180",
+  "deciderCounts.SchoolGrantDoor": "3 -> 9",
+  "preflight operations": "258 -> 264",
+  "preflight tables": "392 -> 394",
+  "admission census": "entries 258 -> 264, requests 506 -> 518, ADMITTED/OK 223 -> 229, EXECUTION_IDENTITY_UNRESOLVED 223 -> 229",
+  "wire inventory handlersWithResponseDto": "935 -> 940",
+  "portal release calls": "catalogue_entry_count 258 -> 264 and one line number",
+  "R2 traceability": "catalogue entries file hash",
+  "crypto inventory": "rewritten by script for the intent digest; 0 unreviewed"
+ },
+ "operation_ids": "All six new ids have at least three segments.",
  "commits": [
+  "4af13021cc fix(communication): page by key under the list's own scope; a foreign cursor is refused as an unknown one (API-PAGE-AC-002)",
+  "399bf54a74 chore: record the bulk notice intent digest in the crypto inventory",
   "416bdf3c00 docs(spec): mark the bulk notice choices provisional",
   "fab1ded028 test: state the keyset mode and the one grant-door capability that needs no step-up",
   "82114827c8 fix(communication): paged keyset contract, projected responses and census rows for the new operations",

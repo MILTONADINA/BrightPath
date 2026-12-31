@@ -804,3 +804,7 @@ The empty role table `COUNTRY_PROFILE_CAPABILITY_GRANTS` is retired; a role labe
 - `settings.country_profile.select` (second factor required) and `settings.labels.manage` are named school capabilities, given by the school's administrator, and count only at that school.
 - `platform.country_profile.publish` is held only by a person the signed operator roster names for that duty who also has a live `platform_operator` grant, with a proven second factor. A version is first saved as `PROPOSAL`; it becomes `EVIDENCED` only when another operator, who never edited that proposal, restates exactly the stored content. A changed proposal answers a conflict. Retiring is one operator's act.
 - Outside a release-restricted runtime these operations run; in one, each route stays not enabled until the catalogue admits it (FR-007).
+
+Reading the selection and checking a contact against it need no named duty: any
+staff member of that school is admitted. A support session is refused on every
+school route of this section.

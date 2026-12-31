@@ -121,7 +121,10 @@ describe('BP-ATTENDANCE-PROJECTION-001 FR-013 explicit numerator, denominator, e
       attendance_policy_versions: {
         findFirst: jest.fn().mockResolvedValue({ id: V1.id, version_no: 1 }),
       },
-      attendance_entries: { groupBy },
+      attendance_entries: {
+        findMany: jest.fn().mockResolvedValue([]),
+        groupBy,
+      },
       $transaction: jest.fn(),
     };
     prisma.$transaction.mockImplementation((work: (tx: unknown) => unknown) =>

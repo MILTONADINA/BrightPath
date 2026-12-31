@@ -68,18 +68,32 @@ export async function requireOwnRoundAssignment(
   throw securityRecordNotFound();
 }
 
+/**
+ * Marks a refusal as proven no-effect, so IdempotencyInterceptor releases the
+ * key (feature 33, effect contract for round observation refusals). Only for a
+ * refusal raised while this request has written nothing: a caller that has
+ * already committed a write must not use the two factories below.
+ */
+function beforeAnyWrite(refusal: DomainException): DomainException {
+  return Object.assign(refusal, { provenNoEffect: true as const });
+}
+
 export function roundNotAssigned(): DomainException {
-  return new DomainException(
-    ErrorCode.SECURITY_ROUND_NOT_ASSIGNED,
-    'This round is not assigned to you',
+  return beforeAnyWrite(
+    new DomainException(
+      ErrorCode.SECURITY_ROUND_NOT_ASSIGNED,
+      'This round is not assigned to you',
+    ),
   );
 }
 
 export function roundTimeAhead(serverNow: Date): DomainException {
-  return new DomainException(
-    ErrorCode.SYNC_ROUND_TIME_AHEAD,
-    'captured_at cannot be more than 5 minutes in the future',
-    { corrected_captured_at: serverNow.toISOString() },
+  return beforeAnyWrite(
+    new DomainException(
+      ErrorCode.SYNC_ROUND_TIME_AHEAD,
+      'captured_at cannot be more than 5 minutes in the future',
+      { corrected_captured_at: serverNow.toISOString() },
+    ),
   );
 }
 

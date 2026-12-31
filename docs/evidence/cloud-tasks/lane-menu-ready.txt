@@ -5,3 +5,4 @@
 MENU-READY: merge the HEAD of origin/feature/build-menu-named-ids-20261230 (f52c2315db756fdfa65e53e2251152c4c78a8ef6; it includes c1f90f3b63, which alone fails
 the portal type check). Its portal type check, freshness and FR-010 are green. Two reds come from dev itself, not from you: the census test "every ask is
 read" (enrolment-memberships/useListAdmission.ts) and 6 tests in version-actions/portal-version-actions.test.tsx.
+# LATER (same branch): head is now 813493518a (one test-only commit on f52c2315db; portal type check 0). Take it when convenient; nothing else changes.

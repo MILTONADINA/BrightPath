@@ -478,8 +478,6 @@ GET /api/v1/enrollments
 GET /api/v1/enrollments/:id
 GET /api/v1/enrollments/:id/exit
 GET /api/v1/enrollments/batch-operations
-GET /api/v1/enrollments/batches/:batchId
-GET /api/v1/enrollments/batches/:batchId/items
 GET /api/v1/enrollments/check
 GET /api/v1/enrollments/class/:classSectionId
 GET /api/v1/enrollments/class/:classSectionId/count
@@ -2038,10 +2036,6 @@ POST /api/v1/enrollments/:id/transfer
 POST /api/v1/enrollments/batch-operations/:operationId/cancel
 POST /api/v1/enrollments/batch-promote
 POST /api/v1/enrollments/batch-withdraw
-POST /api/v1/enrollments/batches
-POST /api/v1/enrollments/batches/:batchId/cancel
-POST /api/v1/enrollments/batches/:batchId/commit
-POST /api/v1/enrollments/batches/:batchId/items/:itemIndex/supersede
 POST /api/v1/enrollments/bulk
 POST /api/v1/enrollments/bulk-students
 POST /api/v1/enrollments/promote

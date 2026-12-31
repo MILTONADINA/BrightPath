@@ -252,26 +252,35 @@ export async function commitConfiguredSession(
 /** Upper bound on markable-class pages read (100 ids per page). */
 export const MAX_MARKABLE_PAGES = 50;
 
+export interface MarkableCohort {
+  id: string;
+  name?: string;
+}
+
 /**
- * Cohorts the caller may mark (ids only; the backend owns the authorization).
+ * Cohorts the caller may mark, with their names (the backend owns the authorization).
  * Follows the cursor to the end: stopping at page one would hide every later
  * class as unmarkable. A feed longer than the page bound fails rather than
  * silently truncating.
  */
-export async function listMarkableCohortIds(): Promise<string[]> {
-  const ids: string[] = [];
+export async function listMarkableCohorts(): Promise<MarkableCohort[]> {
+  const rows: MarkableCohort[] = [];
   let cursor: string | undefined;
   for (let page = 0; page < MAX_MARKABLE_PAGES; page += 1) {
-    const { data } = await backendApi.get<CursorPage<{ id: string }> | { id: string }[]>(
+    const { data } = await backendApi.get<CursorPage<MarkableCohort> | MarkableCohort[]>(
       '/attendance/markable-classes',
       { params: { limit: 100, ...(cursor ? { cursor } : {}) } },
     );
-    if (Array.isArray(data)) return data.map((row) => row.id);
-    ids.push(...data.data.map((row) => row.id));
-    if (!data.meta.hasMore || !data.meta.nextCursor) return ids;
+    if (Array.isArray(data)) return data;
+    rows.push(...data.data);
+    if (!data.meta.hasMore || !data.meta.nextCursor) return rows;
     cursor = data.meta.nextCursor;
   }
   throw new Error('The markable class list is larger than this page can load safely');
+}
+
+export async function listMarkableCohortIds(): Promise<string[]> {
+  return (await listMarkableCohorts()).map((row) => row.id);
 }
 
 // Compatibility names for the feature 01 MarkAttendance configured flow

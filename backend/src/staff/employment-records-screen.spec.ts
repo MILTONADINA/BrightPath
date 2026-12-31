@@ -195,11 +195,13 @@ describe('AS-EC-AC1 from a staff record and no employment to a scheduled exit', 
     await post(`/hr/employments/${id}/exit`, exit()).expect(403);
     expect(world.rows('hr_exit_transitions')).toHaveLength(0);
 
-    await post(`/hr/employments/${id}/exit`, exit(), {
+    // One body for the refusal and the retry: the refused intent stays usable.
+    const ending = exit();
+    await post(`/hr/employments/${id}/exit`, ending, {
       'x-principal': ENDER,
     }).expect(403);
     reauthed(ENDER);
-    await post(`/hr/employments/${id}/exit`, exit(), {
+    await post(`/hr/employments/${id}/exit`, ending, {
       'x-principal': ENDER,
     }).expect(201);
     expect(world.rows('hr_exit_transitions')).toHaveLength(1);

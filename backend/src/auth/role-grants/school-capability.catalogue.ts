@@ -65,8 +65,6 @@ export const SCHOOL_CAPABILITIES: Readonly<
   TERTIARY_WORKLOAD_ASSIGN: { spec: '88:81', mfa: 'REQUIRED' },
   TERTIARY_WORKLOAD_OVERRIDE: { spec: '88:81', mfa: 'REQUIRED' },
   TERTIARY_WORKLOAD_VIEW: { spec: '88:81', mfa: 'NONE' },
-  // PROVISIONAL (J168): who drafts a school's duty-conflict rules.
-  'duty_rules.school.draft': { spec: '82:97', mfa: 'NONE' },
   'academic.assessment_assignment.list_holders': { spec: '02:18', mfa: 'NONE' },
   'academic.assessment_assignment.list_school': { spec: '02:18', mfa: 'NONE' },
   'academic.assessment_definition.change': {

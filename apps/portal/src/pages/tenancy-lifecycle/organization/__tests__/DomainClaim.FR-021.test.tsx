@@ -29,13 +29,14 @@ const claim = (over: Record<string, unknown> = {}) => ({
 });
 
 async function requestClaim() {
-  await userEvent.type(screen.getByLabelText(/Domain/), 'school.example.org');
+  await userEvent.type(await screen.findByLabelText(/Domain/), 'school.example.org');
   await userEvent.click(screen.getByRole('button', { name: 'Request' }));
 }
 
 describe('FR-021 domain claim panel', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    api.backendApi.get.mockResolvedValue({ data: { items: [], next_cursor: null } });
     Object.defineProperty(navigator, 'onLine', { value: true, configurable: true });
   });
 
@@ -49,7 +50,7 @@ describe('FR-021 domain claim panel', () => {
     expect(body).toEqual({ domain: 'school.example.org', intent_id: expect.any(String) });
     expect(config.headers['Idempotency-Key']).toBe(body.intent_id);
     expect(await screen.findByText('bp-challenge-abc12345')).toBeTruthy();
-    expect(screen.getByText(/Place this provider challenge in your DNS/)).toBeTruthy();
+    expect(screen.getByText(/add a TXT record named _brightpath-verify\./)).toBeTruthy();
   });
 
   it('verify sends only the outstanding challenge reference', async () => {

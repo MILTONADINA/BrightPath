@@ -356,7 +356,7 @@ A family that names who publishes a research policy (`university.research_ethics
 
 Added 2026-12-23: a route with no role list passed the role guard before the school rows were published, so every caller of these research routes was refused.
 
-- **FR-071 (school rows of a capability route)**: A research route under no role list MUST take its school scope from the caller's live `user_roles` rows in the request authorization snapshot, under the liveness rule of the role guard. The rows only narrow the schools a request acts in; authority stays the capability (FR-058) or the route's own relationship check. No role list is added. A caller with no live row is refused.
+- **FR-071 (school rows of a capability route)**: A research route under no role list MUST take its school scope from the caller's live `user_roles` rows in the request authorization snapshot, under the liveness rule of the role guard. The rows only narrow the schools a request acts in; authority stays the capability (FR-058) or the route's own relationship check. No role list is added. A caller with no live row is refused (the two data grant routes also read a staff grant, FR-100).
 - **AS-R6-AC1**: Over HTTP through the university module, a named holder is admitted on each capability route of their own school.
 - **AS-R6-AC2**: The same holder is refused on another school's project and another tenant's; a member with no capability is refused; a caller whose role row has ended and a disabled account are refused.
 - **AS-R6-AC3**: Every research handler that skips the role list carries the school-row guard.

@@ -5,7 +5,7 @@
   "base": "origin/dev 1fb897599202370f03358fc45695be86b6fd38e4",
   "head": "6b14e39805 (code head; this report is one commit on top)",
   "hand_written_lines": {
-    "added": 820,
+    "added": 876,
     "removed": 418,
     "excludes": "admission census inventories and vendored copies, pins, unmapped baseline; includes specs"
   },

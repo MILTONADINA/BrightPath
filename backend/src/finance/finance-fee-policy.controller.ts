@@ -10,6 +10,7 @@ import {
   Request,
   ParseUUIDPipe,
 } from '@nestjs/common';
+import { FeeMoneyWrite } from '../finance-collection/finance-collection-capability.guard';
 import { ApiTags, ApiOperation } from '@nestjs/swagger';
 import { FeePolicyService } from './fee-policy.service';
 import { FeePolicyPublishService } from './fee-policy-publish.service';
@@ -119,6 +120,7 @@ export class FinanceFeePolicyController {
   }
 
   @Post('fee-policy-drafts/:id/publish')
+  @FeeMoneyWrite()
   @ApiOperation({
     summary:
       'Publish one immutable version of a draft revision (approver must differ from the drafter)',

@@ -1,3 +1,4 @@
+import { FeeMoneyWrite } from '../finance-collection/finance-collection-capability.guard';
 import { ProjectResponseOnto } from '../common/validation/response-projection';
 import { Body, Controller, Get, Post, Query, Request } from '@nestjs/common';
 import {
@@ -34,6 +35,7 @@ export class FinanceFeeReplacementsController {
   constructor(private readonly prisma: PrismaService) {}
 
   @Post()
+  @FeeMoneyWrite()
   @Throttle({ medium: { ttl: 10000, limit: 30 } })
   @ApiOperation({ summary: 'Record which fee a fee replaces' })
   @ProjectResponseOnto(FeeReplacementResponseDto)

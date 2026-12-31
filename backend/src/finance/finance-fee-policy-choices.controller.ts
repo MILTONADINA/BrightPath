@@ -42,7 +42,7 @@ export class FinanceFeePolicyChoicesController {
     const tenantId = requireTenantId(req.user.tenant_id);
     const drafting = await this.capability.organizationsWith(
       tenantId,
-      requestGrantPrincipalId(req as never),
+      requestGrantPrincipalId(req),
       FEE_POLICY_DRAFT_CAPABILITY,
     );
     return feePolicyChoices(
@@ -50,7 +50,7 @@ export class FinanceFeePolicyChoicesController {
       tenantId,
       feePolicyScope(req),
       query,
-      drafting.length > 0,
+      drafting,
     );
   }
 }

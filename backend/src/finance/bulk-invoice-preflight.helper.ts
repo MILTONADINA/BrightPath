@@ -26,6 +26,7 @@ export async function resolveBulkInvoicePreflight(args: {
   userId: string;
   dto: BulkInvoiceDto;
   authorizedRoleRows?: readonly ActorRoleRow[];
+  grantScope?: ReturnType<typeof scopeFromRoleRows>;
 }): Promise<{
   structures: BulkFeeStructure[];
   currency: string;
@@ -46,14 +47,16 @@ export async function resolveBulkInvoicePreflight(args: {
     );
   }
 
-  const scope = args.authorizedRoleRows?.length
-    ? scopeFromRoleRows(args.authorizedRoleRows)
-    : await resolveActorCapabilityOrganizationScope(
-        prisma,
-        tenantId,
-        userId,
-        BULK_INVOICE_ROLES,
-      );
+  const scope =
+    args.grantScope ??
+    (args.authorizedRoleRows?.length
+      ? scopeFromRoleRows(args.authorizedRoleRows)
+      : await resolveActorCapabilityOrganizationScope(
+          prisma,
+          tenantId,
+          userId,
+          BULK_INVOICE_ROLES,
+        ));
   const [academicYear, term, structures, students, version] = await Promise.all(
     [
       prisma.academic_years.findFirst({

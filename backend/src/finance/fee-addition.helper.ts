@@ -11,6 +11,11 @@ import {
 import { lockFinanceTenantWriter } from './finance-exact-relation-guard.helper';
 import { loadFeeComponents } from './fee-component.helper';
 import { financeForbidden } from './finance-refusal';
+import {
+  applicableLines,
+  loadPublishedVersion,
+} from '../finance-collection/obligations/finance-obligation-capture.helper';
+import { splitAlreadyBilled } from '../finance-collection/obligations/finance-obligation-billed.helper';
 
 type Tx = Prisma.TransactionClient;
 
@@ -88,10 +93,17 @@ export function recordFeeAddition(
       const refused = await tx.finance_obligation_batch_items.findFirst({
         where: {
           id: dto.batch_item_id,
+          outcome: 'refused',
+          refusal_reason: 'unrecorded_fee_replacement',
           tenant_id: actor.tenantId,
           organization_id: { in: actor.schools },
         },
-        select: { organization_id: true },
+        select: {
+          organization_id: true,
+          batch_id: true,
+          student_id: true,
+          source_fee_item_ids: true,
+        },
       });
       if (!refused) throw new NotFoundException('Refused batch item not found');
       const at = {
@@ -99,6 +111,17 @@ export function recordFeeAddition(
         organizationId: refused.organization_id,
         academicYearId: dto.academic_year_id,
       };
+      const batch = await tx.finance_obligation_batches.findFirst({
+        where: {
+          id: refused.batch_id,
+          tenant_id: actor.tenantId,
+          organization_id: at.organizationId,
+          academic_year_id: at.academicYearId,
+        },
+        select: { fee_policy_version_id: true, term_id: true },
+      });
+      if (!batch)
+        throw new NotFoundException('Refused batch not found in this year');
       const added = await feeKey(
         tx,
         at,
@@ -137,6 +160,40 @@ export function recordFeeAddition(
           status: live.approved_at ? 'approved' : 'waiting',
         };
       }
+      // Reuse issuance's identity decision, not display names from the refusal.
+      await lockFinanceTenantWriter(tx, actor.tenantId);
+      const version = await loadPublishedVersion(
+        tx,
+        actor.tenantId,
+        {
+          tenantWide: false,
+          organizationIds: [at.organizationId],
+        },
+        batch.fee_policy_version_id,
+      );
+      let matches = false;
+      await splitAlreadyBilled(
+        tx,
+        {
+          ...at,
+          policyId: version.policyId,
+          studentId: refused.student_id,
+          termId: batch.term_id,
+        },
+        applicableLines(version.lines, refused.source_fee_item_ids),
+        (line, structure, item) => {
+          const next =
+            dto.new_fee_kind === 'item'
+              ? line.fee_item_id
+              : line.fee_structure_id;
+          const old = dto.old_fee_kind === 'item' ? item : structure;
+          if (next === dto.new_fee_id && old === dto.old_fee_id) matches = true;
+        },
+      );
+      if (!matches)
+        throw new ConflictException(
+          'These fees do not match the learner’s current refusal',
+        );
       const row = await tx.finance_fee_additions.create({
         data: {
           ...pair,

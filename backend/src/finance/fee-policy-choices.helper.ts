@@ -15,9 +15,10 @@ export async function feePolicyChoices(
   tenantId: string,
   scope: ActorOrganizationScope,
   query: FeePolicyChoicesQueryDto,
-  drafts: boolean,
+  drafting: readonly string[],
 ): Promise<FeePolicyChoicesResponseDto> {
   const held = scope.organizationIds;
+  const drafts = held.filter((id) => drafting.includes(id));
   const limit = query.limit ?? 100;
   const take = limit + 1;
   // One position per list, in the order of `lists`; '-' is a list read out.
@@ -30,7 +31,7 @@ export async function feePolicyChoices(
   const year = query.academic_year_id
     ? { academic_year_id: query.academic_year_id }
     : {};
-  const own = [{ organization_id: null }, { organization_id: { in: held } }];
+  const own = [{ organization_id: null }, { organization_id: { in: drafts } }];
   const [schools, tenant, academicYears, terms, grades, structures, items] =
     await Promise.all([
       !open(0)
@@ -55,7 +56,7 @@ export async function feePolicyChoices(
             take,
             ...after(1),
           }),
-      open(2) && drafts && query.academic_year_id
+      open(2) && drafts.length && query.academic_year_id
         ? db.terms.findMany({
             where: {
               tenant_id: tenantId,
@@ -63,7 +64,7 @@ export async function feePolicyChoices(
               retired_at: null,
               OR: [
                 { source_calendar_organization_id: null },
-                { source_calendar_organization_id: { in: held } },
+                { source_calendar_organization_id: { in: drafts } },
               ],
             },
             select: {
@@ -77,7 +78,7 @@ export async function feePolicyChoices(
             ...after(2),
           })
         : [],
-      open(3)
+      open(3) && drafts.length
         ? db.grade_levels.findMany({
             where: { tenant_id: tenantId, is_active: true, OR: own },
             select: { id: true, name: true, organization_id: true },
@@ -86,7 +87,7 @@ export async function feePolicyChoices(
             ...after(3),
           })
         : [],
-      open(4) && query.academic_year_id
+      open(4) && drafts.length && query.academic_year_id
         ? db.fee_structures.findMany({
             where: { tenant_id: tenantId, ...year, deleted_at: null, OR: own },
             select: {
@@ -104,11 +105,11 @@ export async function feePolicyChoices(
             ...after(4),
           })
         : [],
-      open(5) && drafts && query.academic_year_id
+      open(5) && drafts.length && query.academic_year_id
         ? db.finance_fee_items.findMany({
             where: {
               tenant_id: tenantId,
-              organization_id: { in: held },
+              organization_id: { in: drafts },
               ...year,
               status: 'current',
             },
@@ -136,6 +137,7 @@ export async function feePolicyChoices(
             where: {
               tenant_id: tenantId,
               id: { in: items.map((row) => row.cohort_grade_level_id) },
+              OR: own,
             },
             select: { id: true, name: true },
             take,

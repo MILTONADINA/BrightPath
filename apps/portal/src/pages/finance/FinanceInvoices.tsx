@@ -122,7 +122,9 @@ const FinanceInvoices = () => {
                     <DescriptionIcon sx={{ height: 20, width: 20 }} />
                     Single Invoice
                   </CardTitle>
-                  <CardDescription>Create invoice for one student</CardDescription>
+                  <CardDescription>
+                    Check the student's existing invoices first. Single invoices are outside the batch duplicate check.
+                  </CardDescription>
                 </CardHeader>
                 <CardContent>
                   <Button variant="outline" sx={{ width: '100%' }} onClick={() => setCreateDialogOpen(true)}>

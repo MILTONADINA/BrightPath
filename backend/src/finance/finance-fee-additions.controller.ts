@@ -1,3 +1,4 @@
+import { FeeMoneyWrite } from '../finance-collection/finance-collection-capability.guard';
 import { ProjectResponseOnto } from '../common/validation/response-projection';
 import {
   Body,
@@ -55,6 +56,7 @@ export class FinanceFeeAdditionsController {
   constructor(private readonly prisma: PrismaService) {}
 
   @Post()
+  @FeeMoneyWrite()
   @Throttle({ medium: { ttl: 10000, limit: 30 } })
   @ApiOperation({ summary: 'Record that a fee is additional to a billed one' })
   @ProjectResponseOnto(FeeAdditionDto)
@@ -66,6 +68,7 @@ export class FinanceFeeAdditionsController {
   }
 
   @Post(':id/approve')
+  @FeeMoneyWrite()
   @Throttle({ medium: { ttl: 10000, limit: 30 } })
   @ApiOperation({ summary: 'Approve an additional fee (a second person)' })
   @ProjectResponseOnto(FeeAdditionDto)
@@ -80,6 +83,7 @@ export class FinanceFeeAdditionsController {
   }
 
   @Post(':id/withdraw')
+  @FeeMoneyWrite()
   @Throttle({ medium: { ttl: 10000, limit: 30 } })
   @ApiOperation({ summary: 'Withdraw an additional fee not yet billed' })
   @ProjectResponseOnto(FeeAdditionDto)

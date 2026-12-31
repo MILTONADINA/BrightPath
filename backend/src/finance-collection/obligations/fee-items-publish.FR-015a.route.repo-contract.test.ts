@@ -26,7 +26,6 @@ import {
 import { SearchService } from '../../search/search.service';
 import { updateLegacyFeeStructure } from '../../financial/financial-fee-structure-ops.helper';
 import { createFinanceFeeStructureSerialized } from '../../finance/fee-structure-create.helper';
-import { updateLegacyFeeStructure } from '../../financial/financial-fee-structure-ops.helper';
 import { updateFinanceFeeStructureSerialized } from '../../finance/fee-structure-update.helper';
 
 /**
@@ -34,7 +33,7 @@ import { updateFinanceFeeStructureSerialized } from '../../finance/fee-structure
  * complete AppModule, every global and route guard, the validation pipe and the
  * real Prisma client over the whole migration chain (PGlite). The preparers and
  * the approver hold access_grants rows only. One further principal holds a
- * user_roles label, used only on the legacy bulk route that reads labels. The
+ * user_roles label alone, used for negative controls. The
  * finance rows are admitted by the real staging boot policy loader reading a
  * manifest signed with a key generated for this run (ADR-007 section 2a). The
  * only override is the external search service (no Meilisearch here).
@@ -134,14 +133,19 @@ const preparer = randomUUID();
 const approver = randomUUID();
 /** The batch route allows five issues a principal in ten minutes. */
 const secondPreparer = randomUUID();
-/** The legacy bulk route admits role labels only; this holder has one. */
+/** A label alone must not admit a bulk writer. */
 const labelBursar = randomUUID();
+const withoutGrant = randomUUID();
+const foreignHolder = randomUUID();
+const foreignTenant = randomUUID();
+const foreignSchool = randomUUID();
 /** A third issuer, for the same batch limit. */
 const thirdPreparer = randomUUID();
 /** Holds both the drafting and the publishing permission. */
 const linker = randomUUID();
 const twoSchools = randomUUID();
 const siblingOnly = randomUUID();
+const mixedHolder = randomUUID();
 /** The role label of the structure route, with the publishing permission. */
 const labelPublisher = randomUUID();
 /** Enrolled in grade 1 only after the first run has billed the others. */
@@ -255,6 +259,8 @@ async function seed(sql: ReleaseAuthorityDb['prisma']) {
     });
   }
   const staff = [
+    withoutGrant,
+    foreignHolder,
     preparer,
     approver,
     secondPreparer,
@@ -264,11 +270,17 @@ async function seed(sql: ReleaseAuthorityDb['prisma']) {
     labelPublisher,
     twoSchools,
     siblingOnly,
+    mixedHolder,
     ...yearIssuers,
     ...periodIssuers,
   ];
   for (const id of staff) {
     await sql.$executeRaw`INSERT INTO auth.users (id) VALUES (${id}::uuid)`;
+    await sql.$executeRaw`INSERT INTO public.bff_session_principals (user_id) VALUES (${id}::uuid) ON CONFLICT DO NOTHING`;
+    await sql.$executeRaw`INSERT INTO public.auth_mfa_elevations
+      (subject_user_id, provider_session_id, factor_id, principal_epoch, elevated_at)
+      VALUES (${id}::uuid, ${id}, 'factor-1', 0, clock_timestamp()),
+        (${id}::uuid, ${expiredSession}, 'factor-1', 0, clock_timestamp() - interval '1 day')`;
     await sql.$executeRaw`INSERT INTO public.users
       (id, tenant_id, email, first_name, last_name)
       VALUES (${id}::uuid, ${tenant}::uuid, ${`${id}@example.test`},
@@ -280,7 +292,17 @@ async function seed(sql: ReleaseAuthorityDb['prisma']) {
       ON CONFLICT (id) DO UPDATE SET tenant_id = EXCLUDED.tenant_id,
         organization_id = EXCLUDED.organization_id`;
   }
+  await sql.$executeRaw`INSERT INTO public.tenants
+    (id, name, type, slug, country_code, currency, timezone)
+    VALUES (${foreignTenant}::uuid, 'Other', 'school', 'finance-other', 'KE', 'KES', 'Africa/Nairobi')`;
+  await sql.$transaction(async (tx) => {
+    await tx.$executeRaw`INSERT INTO public.organizations (id, tenant_id, name, type)
+      VALUES (${foreignSchool}::uuid, ${foreignTenant}::uuid, 'Other', 'school')`;
+    await tx.$executeRaw`INSERT INTO public.schools (tenant_id, organization_id, name, type, level)
+      VALUES (${foreignTenant}::uuid, ${foreignSchool}::uuid, 'Other', 'k12', 'primary')`;
+  });
   for (const [principal, role, at = school] of [
+    [foreignHolder, 'finance_preparer', foreignSchool],
     [preparer, 'finance_preparer'],
     [approver, 'finance_approver'],
     [secondPreparer, 'finance_preparer'],
@@ -291,12 +313,14 @@ async function seed(sql: ReleaseAuthorityDb['prisma']) {
     [twoSchools, 'finance_preparer'],
     [twoSchools, 'finance_preparer', sibling],
     [siblingOnly, 'finance_preparer', sibling],
+    [mixedHolder, 'finance_preparer', sibling],
+    [mixedHolder, 'finance_approver'],
     ...yearIssuers.map((id) => [id, 'finance_preparer'] as const),
     ...periodIssuers.map((id) => [id, 'finance_preparer'] as const),
   ] as const) {
     await sql.access_grants.create({
       data: {
-        tenant_id: tenant,
+        tenant_id: principal === foreignHolder ? foreignTenant : tenant,
         scope_kind: 'SCHOOL',
         organization_id: at,
         principal_id: principal,
@@ -454,13 +478,15 @@ async function seed(sql: ReleaseAuthorityDb['prisma']) {
   });
 }
 
+const expiredSession = randomUUID();
+let testSession: string | undefined;
 const bearer = (principal: string) =>
   `Bearer ${sign(
     {
       sub: principal,
       role: 'authenticated',
       email: `${principal}@example.test`,
-      session_id: randomUUID(),
+      session_id: testSession ?? principal,
     },
     SECRET,
     {
@@ -799,8 +825,8 @@ async function policyOf(structures: string[], named: object = {}) {
   return { working, first: data<Version & { policy_id: string }>(first) };
 }
 
-const bulk = (feeStructureId: string) =>
-  post(labelBursar, 'invoices/bulk', {
+const bulk = (feeStructureId: string, actor = preparer) =>
+  post(actor, 'invoices/bulk', {
     studentIds: [learner1],
     academicYearId: year,
     feeStructureIds: [feeStructureId],
@@ -1795,6 +1821,39 @@ it('FR-019 BP-INVOICE-ISSUE-001 the version read offers the year terms only when
   ).toEqual([false, []]);
 });
 
+it.each(['term first', 'year first', 'overlap'])(
+  'FR-019.a unrelated periods: %s',
+  async (order) => {
+    await moveToTerm(term1);
+    const term = await gradeThreeItem(`Term ${order}`, '13.00', term1);
+    const annual = await gradeThreeItem(`Year ${order}`, '25.00');
+    const one = await gradeThreePolicy([term]);
+    const two = await gradeThreePolicy([annual]);
+    const byTerm = () => issue(one.first, term1).expect(201);
+    const byYear = () => issue(two.first).expect(201);
+    if (order === 'overlap') await Promise.all([byTerm(), byYear()]);
+    else if (order === 'term first') {
+      await byTerm();
+      await byYear();
+    } else {
+      await byYear();
+      await byTerm();
+    }
+    for (const id of [term, annual])
+      expect(await chargedLines(learner3, id)).toBe(1);
+    const totals = await store.invoices.aggregate({
+      where: {
+        tenant_id: tenant,
+        organization_id: school,
+        student_id: learner3,
+        status: 'pending',
+      },
+      _sum: { balance: true },
+    });
+    expect(totals._sum.balance?.toFixed(2)).toBe('38.00');
+  },
+);
+
 const choices = (principal: string, query: object) =>
   request(server())
     .get('/api/v1/finance/fee-policy-choices')
@@ -1805,6 +1864,25 @@ type Choices = Record<
   'schools' | 'academic_years' | 'terms' | 'grade_levels' | 'fee_structures',
   Array<{ id: string; currency?: string | null }>
 >;
+
+it('FR-015 mixed grants never expose another school’s drafting choices', async () => {
+  const fee = await item('Private tuition', '10.00');
+  await store.terms.update({
+    where: { id: term1 },
+    data: { source_calendar_organization_id: school },
+  });
+  const ask = { academic_year_id: year };
+  const read = async (who: string) =>
+    data<Choices & { fee_items: { id: string }[] }>(
+      await choices(who, ask).expect(200),
+    );
+  const mixed = await read(mixedHolder);
+  const own = await read(preparer);
+  expect(own.terms.map((row) => row.id)).toContain(term1);
+  expect(own.fee_items.map((row) => row.id)).toContain(fee);
+  expect(mixed.terms.map((row) => row.id)).not.toContain(term1);
+  expect(mixed.fee_items.map((row) => row.id)).not.toContain(fee);
+});
 
 it('FR-015 the fee screens read their choices under the stored grant: school-scoped, no terms for a publisher, refused otherwise', async () => {
   const ask = { academic_year_id: year };
@@ -2459,13 +2537,149 @@ it('FR-019.g BP-FEE-POLICY-DRAFT-001 the draft permission alone records that a n
 
 const additions = (who: string, path: string, body: object = {}) =>
   post(who, `fee-additions${path}`, body);
+it('FR-019.g separate holders draft and publish a replacement for a billed version', async () => {
+  const old = await levy('Superseded charge');
+  const next = await levy('Corrected charge');
+  const { first, working } = await structurePolicy(old);
+  await moveToTerm(term1);
+  await issue(first, term1).expect(201);
+  await link(preparer, next, old).expect(201);
+  const revised = await republish(working, { fee_structure_ids: [next] });
+  await moveToTerm(term2);
+  const answer = await issue(revised, term2).expect(201);
+  expect(await result(answer, learner3)).toMatchObject({
+    reason: 'existing_obligation',
+  });
+  const sum = await store.invoices.aggregate({
+    where: {
+      tenant_id: tenant,
+      organization_id: school,
+      student_id: learner3,
+      status: 'pending',
+    },
+    _sum: { balance: true },
+  });
+  expect(sum._sum.balance?.toFixed(2)).toBe('25.00');
+});
+
+it('FR-019 school duties reject no grant, labels, foreign grants and support', async () => {
+  const old = await levy('Guard old');
+  const next = await levy('Guard next');
+  const batch = await refusePair(old, next);
+  const body = await additionOf(next, old);
+  const made = data<Version>(await additions(preparer, '', body).expect(201));
+  const read = (who: string) =>
+    request(server())
+      .get(`/api/v1/finance/obligation-batches/${batch}`)
+      .set('Authorization', bearer(who));
+  const calls = [
+    (who: string) => choices(who, { academic_year_id: year }),
+    read,
+    (who: string) => additions(who, '', body),
+    (who: string) => additions(who, `/${made.id}/approve`),
+    (who: string) => link(who, next, old),
+    (who: string) => bulk(next, who),
+    (who: string) => post(who, 'obligation-batches', {}),
+    (who: string) => post(who, `fee-policy-drafts/${next}/publish`, {}),
+  ];
+  for (const call of calls) {
+    for (const who of [withoutGrant, labelBursar, foreignHolder])
+      await call(who).expect(403);
+    await call(preparer)
+      .set('x-impersonation-token', `impersonation_${randomUUID()}`)
+      .expect(401);
+  }
+  await read(siblingOnly).expect(404);
+  await link(siblingOnly, next, old).expect(404);
+});
+
+it('FR-019 SCHOOL_DUTY refuses missing and expired proof before money effects', async () => {
+  async function retry(send: () => request.Test) {
+    const intent = randomUUID();
+    const attempt = () => send().set('Idempotency-Key', intent);
+    try {
+      for (testSession of [randomUUID(), expiredSession]) {
+        const denied = await attempt().expect(403);
+        expect(JSON.stringify(denied.body)).toContain(
+          'SECURITY.STEP_UP.REQUIRED',
+        );
+      }
+    } finally {
+      testSession = undefined;
+    }
+    const done = await attempt().expect(201);
+    expect(data(await attempt().expect(201))).toEqual(data(done));
+    return done;
+  }
+  const old = await levy('Duty old');
+  const next = await levy('Duty new');
+  await refusePair(old, next);
+  const added = data<Version>(
+    await additions(preparer, '', await additionOf(next, old)).expect(201),
+  );
+  await retry(() => additions(approver, `/${added.id}/approve`));
+  const fresh = await levy('Duty fresh');
+  await retry(() => link(preparer, fresh, old));
+  const working = await draft({ fee_structure_ids: [fresh] });
+  const version = data<Version>(await retry(() => publish(working)));
+  const intent = randomUUID();
+  await retry(() => issue(version, term2, secondPreparer, intent));
+  expect(
+    await store.finance_obligation_batches.count({
+      where: { tenant_id: tenant, fee_policy_version_id: version.id },
+    }),
+  ).toBe(1);
+  await bulk(fresh, labelBursar).expect(403);
+});
+
+it('FR-019.j an issued row cannot leave an unrelated fee waiting', async () => {
+  const old = await levy('Initial charge');
+  const next = await levy('Unrelated charge');
+  const { first } = await structurePolicy(old);
+  await moveToTerm(term1);
+  const batch = await issue(first, term1).expect(201);
+  const row = await store.finance_obligation_batch_items.findFirstOrThrow({
+    where: {
+      tenant_id: tenant,
+      batch_id: data<Version>(batch).id,
+      outcome: 'issued',
+    },
+  });
+  await additions(preparer, '', {
+    ...(await additionOf(next, old)),
+    batch_item_id: row.id,
+  }).expect(404);
+  await request(server())
+    .get(`/api/v1/finance/obligation-batches/${row.batch_id}`)
+    .set('Authorization', bearer(approver))
+    .expect(200);
+  await issue(first, term1, approver).expect(403);
+});
+
 const refusedRow = async () =>
   (
     await store.finance_obligation_batch_items.findFirstOrThrow({
-      where: { tenant_id: tenant, organization_id: school },
+      where: {
+        tenant_id: tenant,
+        organization_id: school,
+        student_id: learner3,
+      },
+      orderBy: { created_at: 'desc' },
       select: { id: true },
     })
   ).id;
+async function refusePair(old: string, next: string) {
+  const { working, first } = await structurePolicy(old);
+  await moveToTerm(term1);
+  await issue(first).expect(201);
+  const latest = await republish(working, { fee_structure_ids: [next] });
+  await moveToTerm(term2);
+  const batch = await issue(latest, term2).expect(201);
+  expect(await result(batch, learner3)).toMatchObject({
+    reason: 'unrecorded_fee_replacement',
+  });
+  return data<Version>(batch).id;
+}
 const additionOf = async (next: string, old: string, academicYear = year) => ({
   batch_item_id: await refusedRow(),
   academic_year_id: academicYear,
@@ -2490,6 +2704,9 @@ it('FR-019.j BP-INVOICE-ISSUE-001 an additional fee is billed only after a secon
     result(await issue(version, term2, issuer), learner3);
   const refused = refusedAs('unrecorded_fee_replacement', 'Added new');
 
+  expect(await run()).toEqual(refused);
+  await additions(preparer, '', await additionOf(third, old)).expect(409);
+  await additions(preparer, '', await additionOf(next, third)).expect(409);
   // Another year is not a place where these fees are real.
   await additions(linker, '', await additionOf(next, old, otherYear)).expect(
     404,
@@ -2527,6 +2744,8 @@ it('FR-019.j BP-INVOICE-ISSUE-001 a third fee of the category still refuses besi
   const latest = await republish(working, {
     fee_structure_ids: [next, third],
   });
+  await moveToTerm(term2);
+  await issue(latest, term2, issuer).expect(201);
   const made = data<{ id: string }>(
     await additions(preparer, '', await additionOf(next, old)).expect(201),
   );
@@ -2547,6 +2766,14 @@ it('FR-019.j BP-INVOICE-ISSUE-001 a third fee of the category still refuses besi
 
 it('FR-019.j BP-FEE-POLICY-DRAFT-001 the drafter cannot approve, and a withdrawn record changes nothing', async () => {
   const [old, next] = [await levy('Own old'), await levy('Own new')];
+  const batch = await refusePair(old, next);
+  for (const suffix of ['', '/items']) {
+    await request(server())
+      .get(`/api/v1/finance/obligation-batches/${batch}${suffix}`)
+      .set('Authorization', bearer(approver))
+      .expect(200);
+  }
+  await post(approver, `obligation-batches/${batch}/resume`, {}).expect(403);
   const made = data<{ id: string }>(
     await additions(linker, '', await additionOf(next, old)).expect(201),
   );
@@ -2665,6 +2892,7 @@ it('FR-015 FR-019.j BP-FEE-POLICY-DRAFT-001 a holder at two schools sees both, e
   );
 
   const [old, next] = [await levy('Two old'), await levy('Two new')];
+  await refusePair(old, next);
   const body = await additionOf(next, old);
   // Another school's row is as unknown as one that does not exist.
   await additions(siblingOnly, '', body).expect(404);

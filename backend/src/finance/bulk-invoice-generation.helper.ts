@@ -281,6 +281,7 @@ export async function bulkGenerateInvoices(args: {
   dto: BulkInvoiceDto;
   stamp: number;
   authorizedRoleRows?: readonly ActorRoleRow[];
+  grantScope?: ActorOrganizationScope;
   warn: (message: string) => void;
 }) {
   const { prisma, invoices, userId, tenantId, dto, stamp } = args;
@@ -313,6 +314,7 @@ export async function bulkGenerateInvoices(args: {
       tenantId,
       userId,
       dto,
+      grantScope: args.grantScope,
       authorizedRoleRows: args.authorizedRoleRows,
     });
   // US-19.2: billed name and amount come from the frozen published version,
@@ -437,6 +439,7 @@ export async function bulkGenerateInvoices(args: {
       const invoice = await invoices.create(userId, invoiceData, {
         authorizedRoleRows: args.authorizedRoleRows,
         capabilityRoles: BULK_INVOICE_ROLES,
+        grantScope: args.grantScope,
         currency,
         beforeInsert: async (tx, lockedStudent) => {
           await assertBulkInvoiceApplicabilityLocked(tx, {

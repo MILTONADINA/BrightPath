@@ -29,6 +29,8 @@ import type { RoleScopedRequest } from '../../auth/roles.guard';
 import { requireActorId } from '../../common/require-actor-id';
 import { requireTenantId } from '../../common/require-tenant-id';
 import {
+  BatchReview,
+  FeeMoneyWrite,
   FinanceCollectionCapabilityGuard,
   RequiresFinanceCollectionCapability,
 } from '../finance-collection-capability.guard';
@@ -44,12 +46,6 @@ import { FinanceCollectionOperationContractGuard } from '../contracts/finance-co
 
 const NO_SCOPE = { tenantWide: false, organizationIds: [] as string[] };
 
-/**
- * FR-019 obligation batches. Every route needs `finance.invoice.issue` in the
- * version's school; no grant source exists while OWNER-GRANT-001 is open, so
- * no success path is reachable (FR-005). Rate: 5 batch creations per
- * principal per 10 minutes (provisional, LB-34).
- */
 @ApiTags('Finance')
 @ApiBearerAuth('supabase-jwt')
 @ApiUnauthorizedResponse({ description: 'Unauthorized' })
@@ -67,6 +63,7 @@ export class FinanceObligationBatchController {
   constructor(private readonly batches: FinanceObligationBatchService) {}
 
   @Post()
+  @FeeMoneyWrite()
   @HttpCode(201)
   @Throttle({ long: { ttl: 600000, limit: 5 } })
   @ApiHeader({ name: 'Idempotency-Key', required: false })
@@ -96,6 +93,7 @@ export class FinanceObligationBatchController {
   }
 
   @Post(':id/resume')
+  @FeeMoneyWrite()
   @HttpCode(200)
   @Throttle({ medium: { ttl: 10000, limit: 30 } })
   @ApiHeader({ name: 'Idempotency-Key', required: false })
@@ -116,6 +114,7 @@ export class FinanceObligationBatchController {
   }
 
   @Get(':id')
+  @BatchReview()
   @ApiOperation({ summary: 'Read one batch with its per-outcome counts' })
   @ApiResponse({ status: 200, type: FinanceObligationBatchResponseDto })
   @ApiResponse({ status: 404, description: 'Batch not found in scope' })
@@ -128,6 +127,7 @@ export class FinanceObligationBatchController {
   }
 
   @Get(':id/items')
+  @BatchReview()
   @ApiOperation({
     summary:
       'List batch items (cursor, max 100); outcome=pending is unfinished',

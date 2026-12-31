@@ -142,6 +142,26 @@ async function appOver(principal: string) {
       [{ id: RECORD, name: 'Midterm', subject_id: SUBJECT, ...scoped }],
       [],
     ),
+    students: table(
+      [
+        {
+          id: uuid(1001),
+          profiles: { full_name: 'Amina Otieno' },
+          admission_number: 'A-1',
+          deleted_at: null,
+          ...scoped,
+        },
+        {
+          id: uuid(1003),
+          profiles: { full_name: 'Sibling School Learner' },
+          admission_number: 'B-1',
+          deleted_at: null,
+          tenant_id: TENANT_A,
+          organization_id: SCHOOL_A2,
+        },
+      ],
+      [],
+    ),
     subjects: table(
       [{ id: SUBJECT, tenant_id: TENANT_A, name: 'Mathematics' }],
       [],
@@ -209,6 +229,19 @@ describe('BP-GRADE-PUBLISH-001 FR-022 approved, unpublished versions over the re
     });
     expect(body.items[2].assessment_name).toBe('Midterm');
     expect(body.next_cursor).toBeNull();
+    await app.close();
+  });
+
+  it('BP-GRADE-PUBLICATION-LIST-001 names the learner of the school, and no learner outside it', async () => {
+    const { app, get } = await appOver(ADMIN);
+    const body = (await get()).body as {
+      items: { learner_name: string | null; version: { learner_id: string } }[];
+    };
+    const named = new Map(
+      body.items.map((i) => [i.version.learner_id, i.learner_name]),
+    );
+    expect(named.get(uuid(1001))).toBe('Amina Otieno');
+    expect(named.get(uuid(1003))).toBeNull();
     await app.close();
   });
 

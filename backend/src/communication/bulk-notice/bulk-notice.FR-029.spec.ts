@@ -260,4 +260,62 @@ describe('governed bulk notice', () => {
     expect(rejected.body).toMatchObject({ status: 'rejected' });
     expect(world.rows('bulk_notice_recipients')).toEqual([]);
   });
+
+  it('answers a sibling school cursor exactly as an unknown one', async () => {
+    await start();
+    author();
+    approver();
+    const foreign = { ...klass(randomUUID(), SIBLING), id: SIBLING_CLASS };
+    world.rows('bulk_notices').push({
+      id: foreign.id,
+      tenant_id: TENANT,
+      organization_id: SIBLING,
+      requested_by: PERSON,
+      status: 'pending',
+      created_at: new Date(),
+    });
+    const ask = async (path: string, cursor: string) => {
+      const res = await http().get(`${path}?cursor=${cursor}`).expect(400);
+      return (res.body as { code?: string }).code;
+    };
+    for (const path of [
+      '/communication/bulk-notices/audiences',
+      '/communication/bulk-notices',
+    ]) {
+      as(PERSON);
+      expect(await ask(path, foreign.id)).toBe(await ask(path, randomUUID()));
+    }
+    as(APPROVER);
+    const path = '/communication/bulk-notices/approvals';
+    expect(await ask(path, foreign.id)).toBe(await ask(path, randomUUID()));
+  });
+
+  it('keeps the next row when the last listed one is decided between pages', async () => {
+    await start();
+    author();
+    approver();
+    const stored = (n: number) => ({
+      id: `70000000-0000-4000-8000-00000000000${n}`,
+      tenant_id: TENANT,
+      organization_id: SCHOOL,
+      class_id: CLASS,
+      requested_by: PERSON,
+      title: `Notice ${n}`,
+      body: 'Text',
+      status: 'pending',
+      estimated_count: 1,
+      recipient_count: 0,
+      // Newest first is also id order, the order the stand-in store reads.
+      created_at: new Date(Date.UTC(2026, 0, 10 - n)),
+    });
+    world.rows('bulk_notices').push(stored(1), stored(2), stored(3));
+    as(APPROVER);
+    const page = (query: string) =>
+      http().get(`/communication/bulk-notices/approvals${query}`).expect(200);
+    const first = await page('?limit=1');
+    const cursor = (first.body as { next_cursor: string }).next_cursor;
+    Object.assign(world.rows('bulk_notices')[0], { status: 'sent' });
+    const second = await page(`?limit=1&cursor=${cursor}`);
+    expect(second.body).toMatchObject({ items: [{ title: 'Notice 2' }] });
+  });
 });

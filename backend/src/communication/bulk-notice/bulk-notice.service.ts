@@ -11,6 +11,12 @@ import {
   decideBulkNoticeIn,
   type DecideArgs,
 } from './bulk-notice-decide.helper';
+import {
+  DEFAULT_PAGE,
+  afterClass,
+  afterNotice,
+  pageOf,
+} from './bulk-notice-page.helper';
 import { toBulkNoticeViews } from './bulk-notice-view.helper';
 import {
   BULK_NOTICE_TRANSPORT,
@@ -27,20 +33,6 @@ export interface BulkNoticeActor {
   schools: string[];
 }
 
-const DEFAULT_PAGE = 20;
-
-function pageOf<T extends { id: string }>(rows: T[], limit: number) {
-  const items = rows.slice(0, limit);
-  return {
-    items,
-    next_cursor: rows.length > limit ? items[items.length - 1].id : null,
-  };
-}
-
-const after = (query: BulkNoticePageQueryDto) => ({
-  ...(query.cursor ? { cursor: { id: query.cursor }, skip: 1 } : {}),
-});
-
 /** features/feature-09 FR-029/FR-030: school scope is the grant door's answer. */
 @Injectable()
 export class BulkNoticeService {
@@ -51,16 +43,16 @@ export class BulkNoticeService {
   ) {}
 
   async audiences(actor: BulkNoticeActor, query: BulkNoticePageQueryDto) {
+    const scope = {
+      tenant_id: actor.tenantId,
+      organization_id: { in: actor.schools },
+    };
+    const after = await afterClass(this.prisma, scope, query.cursor);
     const rows = await this.prisma.classes.findMany({
-      where: {
-        tenant_id: actor.tenantId,
-        organization_id: { in: actor.schools },
-        is_active: true,
-      },
+      where: { ...scope, is_active: true, ...after },
       select: { id: true, name: true },
       orderBy: { id: 'asc' },
       take: (query.limit ?? DEFAULT_PAGE) + 1,
-      ...after(query),
     });
     const page = pageOf(rows, query.limit ?? DEFAULT_PAGE);
     return {
@@ -76,15 +68,16 @@ export class BulkNoticeService {
     query: BulkNoticePageQueryDto,
     own: boolean,
   ) {
+    const scope = {
+      tenant_id: actor.tenantId,
+      organization_id: { in: actor.schools },
+      ...(own ? { requested_by: actor.actorId } : {}),
+    };
+    const after = await afterNotice(this.prisma, scope, query.cursor);
     const rows = await this.prisma.bulk_notices.findMany({
-      where: {
-        tenant_id: actor.tenantId,
-        organization_id: { in: actor.schools },
-        ...(own ? { requested_by: actor.actorId } : { status: 'pending' }),
-      },
+      where: { ...scope, ...(own ? {} : { status: 'pending' }), ...after },
       orderBy: [{ created_at: 'desc' }, { id: 'desc' }],
       take: (query.limit ?? DEFAULT_PAGE) + 1,
-      ...after(query),
     });
     const page = pageOf(rows, query.limit ?? DEFAULT_PAGE);
     return {

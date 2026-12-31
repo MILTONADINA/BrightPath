@@ -4,10 +4,6 @@ import {
   RECORD_BOUNDARY_PROFILE_DENIED,
 } from '../../common/capabilities/record-boundaries.capabilities';
 import { ErrorCode } from '../../common/errors/error-codes';
-import {
-  isReportCardIssueApproved,
-  isReportCardReissueApproved,
-} from './report-card-issue-policy.helper';
 import { RecordBoundariesReportCardIssuesService } from './report-card-issues.service';
 import {
   ACTOR,
@@ -20,32 +16,29 @@ import {
 } from './report-card-issue.spec-fixtures';
 
 /**
- * US-31.7: report cards are content-addressed, linked and revocable. In
- * FIRST_SCHOOL_PORTAL_V1 report cards are an owner-decision candidate that is
- * default-off (O-31-3), so issue and reissue refuse before any domain read and
- * no role holds any report-card capability (OWNER-GRANT-001).
+ * US-31.7: report cards are content-addressed, linked and revocable. No role
+ * holds any report-card capability; a named school grant admits the issue
+ * routes (report-card-issue.grant-chain.spec.ts) and the release fence keeps
+ * them off in a restricted runtime (record-boundary-report-card.release.spec).
+ * A caller whose scope names no school of the record reads nothing more.
  */
-describe('US-31.7 report cards are default-off and deny-by-default', () => {
-  const prismaTrap = () =>
-    new Proxy(
-      {},
-      {
-        get: () => {
-          throw new Error(
-            'no domain read may happen before the profile refusal',
-          );
-        },
-      },
-    );
+describe('US-31.7 report cards are deny-by-default', () => {
+  const noSchool = { tenantWide: false, organizationIds: [] };
 
-  it('issue and reissue are not approved by the profile', () => {
-    expect(isReportCardIssueApproved()).toBe(false);
-    expect(isReportCardReissueApproved()).toBe(false);
+  /** Answers the one scoping read with SCHOOL_A and refuses every other. */
+  const scopedOnly = (table: string) =>
+    ({
+      [table]: {
+        findFirst: () => Promise.resolve({ organization_id: SCHOOL_A }),
+      },
+    }) as never;
+
+  it('issue and reissue are no longer held by a profile constant', () => {
     expect(RECORD_BOUNDARY_PROFILE_DENIED.has(OPS.REPORT_CARD_ISSUE)).toBe(
-      true,
+      false,
     );
     expect(RECORD_BOUNDARY_PROFILE_DENIED.has(OPS.REPORT_CARD_REISSUE)).toBe(
-      true,
+      false,
     );
   });
 
@@ -55,13 +48,12 @@ describe('US-31.7 report cards are default-off and deny-by-default', () => {
     expect(RECORD_BOUNDARY_GRANTS[OPS.REPORT_CARD_ISSUE_READ]).toEqual([]);
   });
 
-  it('issue refuses with REPORT_CARD.ISSUE.NOT_APPROVED before touching the database', async () => {
+  it('issue outside the granted school is not found', async () => {
     const service = new RecordBoundariesReportCardIssuesService(
-      prismaTrap() as never,
+      scopedOnly('students'),
     );
-    const scope = { tenantWide: false, organizationIds: [SCHOOL_A] };
     const code = await domainCode(() =>
-      service.issue(ACTOR, TENANT, scope, {
+      service.issue(ACTOR, TENANT, noSchool, {
         intent_id: '00000000-0000-4000-8000-000000000601',
         student_id: STUDENT,
         term_id: TERM,
@@ -70,19 +62,18 @@ describe('US-31.7 report cards are default-off and deny-by-default', () => {
         locale: 'en',
       }),
     );
-    expect(code).toBe(ErrorCode.REPORT_CARD_ISSUE_NOT_APPROVED);
+    expect(code).toBe(ErrorCode.RECORD_BOUNDARY_NOT_FOUND);
   });
 
-  it('reissue refuses with REPORT_CARD.ISSUE.NOT_APPROVED before touching the database', async () => {
+  it('reissue outside the granted school is not found', async () => {
     const service = new RecordBoundariesReportCardIssuesService(
-      prismaTrap() as never,
+      scopedOnly('report_card_issues'),
     );
-    const scope = { tenantWide: true, organizationIds: [] };
     const code = await domainCode(() =>
       service.reissue(
         ACTOR,
         TENANT,
-        scope,
+        noSchool,
         '00000000-0000-4000-8000-000000000602',
         {
           intent_id: '00000000-0000-4000-8000-000000000603',
@@ -91,6 +82,6 @@ describe('US-31.7 report cards are default-off and deny-by-default', () => {
         },
       ),
     );
-    expect(code).toBe(ErrorCode.REPORT_CARD_ISSUE_NOT_APPROVED);
+    expect(code).toBe(ErrorCode.RECORD_BOUNDARY_NOT_FOUND);
   });
 });

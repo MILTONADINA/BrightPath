@@ -193,6 +193,8 @@ export class RecordBoundariesReportCardIssueDto {
 export class RecordBoundariesReportCardIssuePageDto {
   @ApiProperty({ type: [RecordBoundariesReportCardIssueDto] })
   items!: RecordBoundariesReportCardIssueDto[];
+  @ApiProperty({ enum: ['LIVE_KEYSET'] })
+  pagination!: 'LIVE_KEYSET';
   @ApiProperty({ type: String, format: 'uuid', nullable: true }) next_cursor!:
     string | null;
 }

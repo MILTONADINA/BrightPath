@@ -118,6 +118,7 @@ export class RecordBoundariesReportCardIssueReadService {
           ),
           document: null,
         })),
+        pagination: 'LIVE_KEYSET' as const,
         next_cursor:
           rows.length > limit ? (page[page.length - 1]?.id ?? null) : null,
       };

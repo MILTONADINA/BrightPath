@@ -53,7 +53,10 @@ export type RecordBoundaryOperation =
 const OPS = RECORD_BOUNDARY_OPERATIONS;
 
 /**
- * Role grants per operation. Every list is empty until OWNER-GRANT-001 is
+ * Role grants per operation. The report-card ISSUE ids are retired here for the
+ * issue routes, which read named school grants (default 21); the delivery
+ * routes still read this map and refuse. Every list is empty until
+ * OWNER-GRANT-001 is
  * decided; an empty list denies the operation for every caller. Generate and
  * retrieve, prepare and approve, and the two transfer decisions are separate
  * operations so the owner can grant them to different roles.
@@ -104,6 +107,8 @@ export function isRecordBoundaryGranted(
  * Operations FIRST_SCHOOL_PORTAL_V1 does not admit (Release Status: transfer and
  * write-off are list C, report cards and messages are list B owner-decision
  * candidates, export generation and receipts wait on OWNER-EXPORT-001 / LB-05).
+ * The report-card issue routes left this set: named school grants admit them and
+ * the release fence keeps them off (default 21).
  * Each is refused in its service by its own `is...Approved()` helper before any
  * domain read; this set is the single list of what those helpers cover.
  */
@@ -115,8 +120,6 @@ export const RECORD_BOUNDARY_PROFILE_DENIED: ReadonlySet<RecordBoundaryOperation
     OPS.ATTENDANCE_EXPORT_GENERATE,
     OPS.WRITEOFF_PREPARE,
     OPS.WRITEOFF_APPROVE,
-    OPS.REPORT_CARD_ISSUE,
-    OPS.REPORT_CARD_REISSUE,
     OPS.STATEMENT_RECEIPT_ISSUE,
     OPS.STATEMENT_RECEIPT_CORRECT,
     OPS.STATEMENT_RECEIPT_DELIVER,

@@ -1,6 +1,5 @@
 import { ErrorCode } from '../../common/errors/error-codes';
 import { RecordBoundariesReportCardIssuesService } from './report-card-issues.service';
-import * as policy from './report-card-issue-policy.helper';
 import { renderReportCard } from './report-card-issue-render.helper';
 import {
   issueByIntent,
@@ -14,11 +13,6 @@ import { successorOf } from './report-card-issue-write.helper';
 jest.mock('../record-boundary-common.helper', () => ({
   ...jest.requireActual('../record-boundary-common.helper'),
   withRecordSchema: (_m: string, work: () => Promise<unknown>) => work(),
-}));
-jest.mock('./report-card-issue-policy.helper', () => ({
-  ...jest.requireActual('./report-card-issue-policy.helper'),
-  isReportCardIssueApproved: jest.fn(() => true),
-  isReportCardReissueApproved: jest.fn(() => true),
 }));
 jest.mock('./report-card-issue-render.helper', () => ({
   renderReportCard: jest.fn(() => ({ contentDigest: 'cd' })),
@@ -62,8 +56,6 @@ function setup() {
 describe('RecordBoundariesReportCardIssuesService', () => {
   beforeEach(() => {
     jest.clearAllMocks();
-    (policy.isReportCardIssueApproved as jest.Mock).mockReturnValue(true);
-    (policy.isReportCardReissueApproved as jest.Mock).mockReturnValue(true);
     (resolveLearnerScope as jest.Mock).mockResolvedValue(scope);
     (issueByIntent as jest.Mock).mockResolvedValue(null);
     (loadReportCardSources as jest.Mock).mockResolvedValue(['src']);
@@ -72,17 +64,6 @@ describe('RecordBoundariesReportCardIssuesService', () => {
   });
 
   describe('issue', () => {
-    it('refuses before any domain read while the operation is off', () => {
-      (policy.isReportCardIssueApproved as jest.Mock).mockReturnValue(false);
-      const { svc } = setup();
-      expect(() => svc.issue('a', TENANT, caller, issueDto)).toThrow(
-        expect.objectContaining({
-          code: ErrorCode.REPORT_CARD_ISSUE_NOT_APPROVED,
-        }),
-      );
-      expect(resolveLearnerScope).not.toHaveBeenCalled();
-    });
-
     it('resolves the learner school from the caller scope and writes a root issue', async () => {
       const { svc, prisma } = setup();
       const out = await svc.issue('actor', TENANT, caller, issueDto);
@@ -130,17 +111,6 @@ describe('RecordBoundariesReportCardIssuesService', () => {
       term_id: 'term',
       class_section_id: 'sec',
     };
-
-    it('refuses before any read while the operation is off', () => {
-      (policy.isReportCardReissueApproved as jest.Mock).mockReturnValue(false);
-      const { svc, prisma } = setup();
-      expect(() => svc.reissue('a', TENANT, caller, 'p-1', reissueDto)).toThrow(
-        expect.objectContaining({
-          code: ErrorCode.REPORT_CARD_ISSUE_NOT_APPROVED,
-        }),
-      );
-      expect(prisma.report_card_issues.findFirst).not.toHaveBeenCalled();
-    });
 
     it('answers 404 for an absent prior, predicating on tenant', async () => {
       const { svc, prisma } = setup();

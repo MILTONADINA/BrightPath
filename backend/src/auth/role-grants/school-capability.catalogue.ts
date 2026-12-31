@@ -451,6 +451,7 @@ export const SCHOOL_CAPABILITIES: Readonly<
   'recognition.definition.approve': { spec: '63:38', mfa: 'REQUIRED' },
   'recognition.definition.author': { spec: '63:38', mfa: 'NONE' },
   'record-boundaries.report-card.issue': { spec: '31:72', mfa: 'REQUIRED' },
+  'record-boundaries.report-card.issue.read': { spec: '31:162', mfa: 'NONE' },
   'record-boundaries.report-card.reissue': { spec: '31:72', mfa: 'REQUIRED' },
   'recruitment.application.review': { spec: '32:188', mfa: 'NONE' },
   'recruitment.check.manage': { spec: '32:36', mfa: 'NONE' },

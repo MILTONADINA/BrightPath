@@ -16,10 +16,6 @@ import {
   RecordBoundariesReportCardIssueDto,
 } from './dto/report-card-issue.dto';
 import {
-  assertReportCardIssueApproved,
-  assertReportCardReissueApproved,
-  isReportCardIssueApproved,
-  isReportCardReissueApproved,
   REPORT_CARD_ISSUES_MIGRATION,
   resolveReportCardFields,
 } from './report-card-issue-policy.helper';
@@ -45,10 +41,9 @@ const OPS = RECORD_BOUNDARY_OPERATIONS;
 
 /**
  * Report-card issue and reissue (BP-REPORT-CARD-ISSUE-001,
- * BP-REPORT-CARD-REISSUE-001; FR-030..FR-032, US-31.7). Both operations are
- * default-off (O-31-3) and refuse before any domain read. When enabled, an
- * issue is one content-addressed, append-only projection of exact published
- * sources; a reissue appends a linked version and both are retained.
+ * BP-REPORT-CARD-REISSUE-001; FR-030..FR-032, US-31.7). An issue is one
+ * content-addressed, append-only projection of exact published sources; a
+ * reissue appends a linked version and both are retained.
  */
 @Injectable()
 export class RecordBoundariesReportCardIssuesService {
@@ -60,7 +55,6 @@ export class RecordBoundariesReportCardIssuesService {
     callerScope: ActorOrganizationScope,
     dto: RecordBoundariesIssueReportCardDto,
   ): Promise<RecordBoundariesReportCardIssueDto> {
-    assertReportCardIssueApproved(isReportCardIssueApproved());
     return withRecordSchema(REPORT_CARD_ISSUES_MIGRATION, async () => {
       const scope = await resolveLearnerScope(
         this.prisma,
@@ -117,7 +111,6 @@ export class RecordBoundariesReportCardIssuesService {
     issueId: string,
     dto: RecordBoundariesReissueReportCardDto,
   ): Promise<RecordBoundariesReportCardIssueDto> {
-    assertReportCardReissueApproved(isReportCardReissueApproved());
     return withRecordSchema(REPORT_CARD_ISSUES_MIGRATION, async () => {
       const prior = await this.prisma.report_card_issues.findFirst({
         where: { id: issueId, tenant_id: tenantId },

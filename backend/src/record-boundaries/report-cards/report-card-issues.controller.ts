@@ -21,13 +21,13 @@ import {
   ApiUnauthorizedResponse,
   ApiUnprocessableEntityResponse,
 } from '@nestjs/swagger';
-import { RolesGuard, type RoleScopedRequest } from '../../auth/roles.guard';
-import { Roles } from '../../auth/roles.decorator';
-import { SupabaseGuard } from '../../auth/supabase.guard';
+import type { RoleScopedRequest } from '../../auth/roles.guard';
 import {
-  RECORD_BOUNDARY_OPERATIONS as OPS,
-  recordBoundaryRoles,
-} from '../../common/capabilities/record-boundaries.capabilities';
+  StoredSchoolCapability,
+  StoredSchoolCapabilityGuard,
+} from '../../auth/role-grants/stored-school-capability.guard';
+import { SupabaseGuard } from '../../auth/supabase.guard';
+import { RECORD_BOUNDARY_OPERATIONS as OPS } from '../../common/capabilities/record-boundaries.capabilities';
 import {
   requestActorId,
   requestRoleScope,
@@ -45,9 +45,11 @@ import { RecordBoundariesReportCardIssuesService } from './report-card-issues.se
 import * as ReportCardIssuesSwagger from './report-card-issues.controller.swagger';
 
 /**
- * Report-card issues (US-31.7; FR-030..FR-032). Grants are deny-by-default
- * (OWNER-GRANT-001) and issue/reissue are profile-denied (O-31-3), so every
- * route refuses until the owner decides. Tenant and school are server-derived.
+ * Report-card issues (US-31.7; FR-030..FR-032). A named school grant admits,
+ * read from the stored grants (never a role label), with the session's second
+ * factor for issue and reissue. A release-restricted runtime refuses every
+ * route: its catalogue row is on no release list. Tenant and school are
+ * server-derived from the grant and the stored record.
  */
 @ApiTags('Report card issues')
 @ApiBearerAuth('supabase-jwt')
@@ -55,7 +57,7 @@ import * as ReportCardIssuesSwagger from './report-card-issues.controller.swagge
 @ApiForbiddenResponse(ReportCardIssuesSwagger.CLASS_FORBIDDEN)
 @ApiNotFoundResponse(ReportCardIssuesSwagger.CLASS_NOT_FOUND)
 @Controller('report-cards/issues')
-@UseGuards(SupabaseGuard, RolesGuard)
+@UseGuards(SupabaseGuard, StoredSchoolCapabilityGuard)
 export class RecordBoundariesReportCardIssuesController {
   constructor(
     private readonly issues: RecordBoundariesReportCardIssuesService,
@@ -63,7 +65,7 @@ export class RecordBoundariesReportCardIssuesController {
   ) {}
 
   @Post()
-  @Roles(...recordBoundaryRoles(OPS.REPORT_CARD_ISSUE))
+  @StoredSchoolCapability(OPS.REPORT_CARD_ISSUE)
   @ApiOperation(ReportCardIssuesSwagger.ISSUE_OPERATION)
   @ApiCreatedResponse(ReportCardIssuesSwagger.ISSUE_CREATED)
   @ApiConflictResponse(ReportCardIssuesSwagger.ISSUE_CONFLICT)
@@ -81,7 +83,7 @@ export class RecordBoundariesReportCardIssuesController {
   }
 
   @Post(':id/reissues')
-  @Roles(...recordBoundaryRoles(OPS.REPORT_CARD_REISSUE))
+  @StoredSchoolCapability(OPS.REPORT_CARD_REISSUE)
   @ApiOperation(ReportCardIssuesSwagger.REISSUE_OPERATION)
   @ApiCreatedResponse(ReportCardIssuesSwagger.REISSUE_CREATED)
   @ApiConflictResponse(ReportCardIssuesSwagger.REISSUE_CONFLICT)
@@ -101,7 +103,7 @@ export class RecordBoundariesReportCardIssuesController {
   }
 
   @Get()
-  @Roles(...recordBoundaryRoles(OPS.REPORT_CARD_ISSUE_READ))
+  @StoredSchoolCapability(OPS.REPORT_CARD_ISSUE_READ)
   @ApiOperation(ReportCardIssuesSwagger.LIST_OPERATION)
   @ApiOkResponse({ type: RecordBoundariesReportCardIssuePageDto })
   list(
@@ -112,7 +114,7 @@ export class RecordBoundariesReportCardIssuesController {
   }
 
   @Get(':id')
-  @Roles(...recordBoundaryRoles(OPS.REPORT_CARD_ISSUE_READ))
+  @StoredSchoolCapability(OPS.REPORT_CARD_ISSUE_READ)
   @ApiOperation(ReportCardIssuesSwagger.GET_OPERATION)
   @ApiOkResponse({ type: RecordBoundariesReportCardIssueDto })
   get(

@@ -1,42 +1,14 @@
 import { DomainException } from '../../common/errors/domain.exception';
 import { ErrorCode } from '../../common/errors/error-codes';
-import {
-  assertOperationApproved,
-  recordDigest,
-} from '../record-boundary-common.helper';
+import { recordDigest } from '../record-boundary-common.helper';
 
 /**
  * BP-REPORT-CARD-ISSUE-001 / BP-REPORT-CARD-REISSUE-001 (FR-030..FR-032).
  *
- * O-31-3 (DECIDED): report cards are NOT in the observation window by default
- * (OWNER-EXPORT-001 Option A); Release Status C6 keeps issue and reissue
- * disabled unless the owner enables them. The approval helpers therefore fail
- * closed and are evaluated before any domain read. Do not add an enabling
- * switch the specification does not name.
+ * O-31-3: report cards are not in the first school's observation window. That
+ * is held by the release fence (the routes' catalogue rows are on no release
+ * list), not by a constant here; who may act is the stored school grant.
  */
-export function isReportCardIssueApproved(): boolean {
-  return false;
-}
-
-export function isReportCardReissueApproved(): boolean {
-  return false;
-}
-
-export function assertReportCardIssueApproved(approved: boolean): void {
-  assertOperationApproved(
-    approved,
-    ErrorCode.REPORT_CARD_ISSUE_NOT_APPROVED,
-    'Report-card issue is not enabled for this school',
-  );
-}
-
-export function assertReportCardReissueApproved(approved: boolean): void {
-  assertOperationApproved(
-    approved,
-    ErrorCode.REPORT_CARD_ISSUE_NOT_APPROVED,
-    'Report-card reissue is not enabled for this school',
-  );
-}
 
 /** Report-card source migration this module fails closed against. */
 export const REPORT_CARD_ISSUES_MIGRATION =

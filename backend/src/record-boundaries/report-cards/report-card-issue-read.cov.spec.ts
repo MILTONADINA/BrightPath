@@ -139,7 +139,11 @@ describe('list', () => {
     (run.resolveLearnerScope as jest.Mock).mockResolvedValue(scope);
     prisma.report_card_issues.findMany.mockResolvedValue([]);
     const res = await svc.list(T, callerScope, { student_id: 's' } as never);
-    expect(res).toEqual({ items: [], next_cursor: null });
+    expect(res).toEqual({
+      items: [],
+      pagination: 'LIVE_KEYSET',
+      next_cursor: null,
+    });
     expect(prisma.report_card_issue_deliveries.findMany).not.toHaveBeenCalled();
     expect(prisma.report_card_issues.findMany.mock.calls[0][0].take).toBe(21);
   });

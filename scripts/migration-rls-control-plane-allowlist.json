@@ -654,6 +654,26 @@
       "table": "webhook_retention_policies",
       "class": "PLATFORM_CONTROL_PLANE",
       "reason": "Feature 76 platform-reviewed webhook delivery retention policies; no tenant data; service_role read only (20261110124433 header)."
+    },
+    {
+      "table": "security_profile_version_drafts",
+      "class": "PLATFORM_CONTROL_PLANE",
+      "reason": "Feature 33 FR-031 unpublished drafts of platform security profile versions (typed, bounded columns; 20261229215600); no tenant_id and no tenant or school reference by design; no route at this head and the platform operator port refuses everyone, so review again before a real port is bound; drafter differs from approver (code and CHECK); append-only by trigger, deny-direct, PUBLIC/anon/authenticated revoked; backend service_role. Review: merge-receipts/review-wave-b-tables-0f70f800a9.md. PROVISIONAL, owner confirms before main."
+    },
+    {
+      "table": "security_profile_version_publications",
+      "class": "PLATFORM_CONTROL_PLANE",
+      "reason": "Feature 33 FR-031 approval and publication record of a platform security profile version (20261229215600); no tenant_id and no tenant or school reference by design; no route at this head and the platform operator port refuses everyone, so review again before a real port is bound; drafter differs from approver (code and CHECK); append-only by trigger, deny-direct, PUBLIC/anon/authenticated revoked; backend service_role. Review: merge-receipts/review-wave-b-tables-0f70f800a9.md. PROVISIONAL, owner confirms before main."
+    },
+    {
+      "table": "redirect_allowlist_version_drafts",
+      "class": "PLATFORM_CONTROL_PLANE",
+      "reason": "Feature 33 FR-032 drafts of the platform redirect allowlist, exact origins per surface; a published draft is read by the live return-target check for every school (20261229215700); no tenant_id and no tenant or school reference by design; no route at this head and the platform operator port refuses everyone, so review again before a real port is bound; drafter differs from approver (code and CHECK); append-only by trigger, deny-direct, PUBLIC/anon/authenticated revoked; backend service_role. Review: merge-receipts/review-wave-b-tables-0f70f800a9.md. PROVISIONAL, owner confirms before main."
+    },
+    {
+      "table": "redirect_allowlist_version_publications",
+      "class": "PLATFORM_CONTROL_PLANE",
+      "reason": "Feature 33 FR-032 approval and publication record that puts a redirect allowlist version in force for every school (20261229215700); no tenant_id and no tenant or school reference by design; no route at this head and the platform operator port refuses everyone, so review again before a real port is bound; drafter differs from approver (code and CHECK); append-only by trigger, deny-direct, PUBLIC/anon/authenticated revoked; backend service_role. Review: merge-receipts/review-wave-b-tables-0f70f800a9.md. PROVISIONAL, owner confirms before main."
     }
   ]
 }

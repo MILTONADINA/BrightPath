@@ -29,9 +29,11 @@ const DEFAULTS: Record<string, Row> = {
 };
 
 function matches(row: Row, where: Row = {}): boolean {
-  return Object.entries(where).every(([key, value]) =>
-    value === null ? row[key] === null : row[key] === value,
-  );
+  return Object.entries(where).every(([key, value]) => {
+    if (value === null) return row[key] === null;
+    const list = (value as { in?: unknown[] }).in;
+    return list ? list.includes(row[key]) : row[key] === value;
+  });
 }
 
 export function enrolmentShapeTx(seed: Record<string, Row[]> = {}) {
@@ -41,6 +43,14 @@ export function enrolmentShapeTx(seed: Record<string, Row[]> = {}) {
     findFirst: ({ where }: { where?: Row }) =>
       Promise.resolve(
         (tables[name] ?? []).find((row) => matches(row, where)) ?? null,
+      ),
+    findMany: ({ where }: { where?: Row } = {}) =>
+      Promise.resolve(
+        (tables[name] ?? []).filter((row) => matches(row, where)),
+      ),
+    count: ({ where }: { where?: Row } = {}) =>
+      Promise.resolve(
+        (tables[name] ?? []).filter((row) => matches(row, where)).length,
       ),
     create: ({ data }: { data: Row }) => {
       next += 1;
@@ -61,6 +71,8 @@ export function enrolmentShapeTx(seed: Record<string, Row[]> = {}) {
   const tx = {
     $executeRaw: () => Promise.resolve(0),
     enrolment_memberships: table('enrolment_memberships'),
+    enrolment_membership_ends: table('enrolment_membership_ends'),
+    student_enrollments: table('student_enrollments'),
     enrolment_prerequisite_policy_versions: table(
       'enrolment_prerequisite_policy_versions',
     ),

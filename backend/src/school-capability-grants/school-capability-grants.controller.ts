@@ -9,6 +9,7 @@ import {
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
+import type { Request } from 'express';
 import { ApproverPathSchoolGuard } from '../approver-grants/approver-path-school.guard';
 import type { AuthenticatedRequest } from '../auth/authenticated-request.interface';
 import { RecentReauthGuard } from '../auth/recent-reauth.guard';
@@ -43,7 +44,7 @@ export class SchoolCapabilityGrantsController {
   @ApiOperation({ summary: 'Grant one named capability to a school member' })
   @ProjectedResponse(SchoolCapabilityGrantDto, { created: true })
   grant(
-    @Req() req: AuthenticatedRequest,
+    @Req() req: Request & AuthenticatedRequest,
     @Param('organizationId', ParseUUIDPipe) organizationId: string,
     @Body() dto: GrantSchoolCapabilityDto,
   ) {
@@ -59,7 +60,7 @@ export class SchoolCapabilityGrantsController {
   })
   @ProjectedResponse(SchoolCapabilityGrantDto, { created: true })
   withdraw(
-    @Req() req: AuthenticatedRequest,
+    @Req() req: Request & AuthenticatedRequest,
     @Param('organizationId', ParseUUIDPipe) organizationId: string,
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: WithdrawSchoolCapabilityDto,

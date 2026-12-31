@@ -1,9 +1,9 @@
+import { CanonicalParseUUIDPipe } from '../../common/validation/canonical-uuid';
 import {
   Body,
   Controller,
   Param,
   ParseIntPipe,
-  ParseUUIDPipe,
   Post,
   Req,
   UseGuards,
@@ -50,7 +50,7 @@ export class LearnerBatchSupersedeController {
   })
   supersede(
     @Req() req: Request,
-    @Param('batchId', ParseUUIDPipe) batchId: string,
+    @Param('batchId', CanonicalParseUUIDPipe) batchId: string,
     @Param('itemIndex', ParseIntPipe) itemIndex: number,
     @Body() dto: Feature96LearnerBatchSupersedeDto,
   ) {

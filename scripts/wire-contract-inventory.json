@@ -1,12 +1,12 @@
 {
   "totals": {
-    "fields": 492,
+    "fields": 493,
     "decimal": 201,
-    "date": 291,
-    "mappedFields": 42,
-    "mappings": 45,
-    "unmapped": 450,
-    "handlersWithResponseDto": 930
+    "date": 292,
+    "mappedFields": 45,
+    "mappings": 48,
+    "unmapped": 448,
+    "handlersWithResponseDto": 989
   },
   "mapped": [
     {
@@ -207,6 +207,36 @@
       "projected": false,
       "handler": "backend/src/grades/gpa-projection.controller.ts:66",
       "decimalScale": 2
+    },
+    {
+      "model": "hr_staff_assignment_endings",
+      "field": "effective_at",
+      "kind": "Date",
+      "dto": "HrAssignmentReceiptDto",
+      "property": "effective_at",
+      "dtoFile": "backend/src/boarding/dto/assignment-response.dto.ts",
+      "projected": true,
+      "handler": "backend/src/staff/hr-staff-assignments.controller.ts:60"
+    },
+    {
+      "model": "hr_staff_assignments",
+      "field": "effective_from",
+      "kind": "Date",
+      "dto": "AssignmentListItemDto",
+      "property": "effective_from",
+      "dtoFile": "backend/src/boarding/dto/assignment-response.dto.ts",
+      "projected": true,
+      "handler": "backend/src/boarding/boarding-placement-assignments.controller.ts:90"
+    },
+    {
+      "model": "hr_staff_assignments",
+      "field": "effective_to",
+      "kind": "Date",
+      "dto": "AssignmentListItemDto",
+      "property": "effective_to",
+      "dtoFile": "backend/src/boarding/dto/assignment-response.dto.ts",
+      "projected": true,
+      "handler": "backend/src/boarding/boarding-placement-assignments.controller.ts:90"
     },
     {
       "model": "invoices",
@@ -699,21 +729,21 @@
       "table": "assessment_definition_versions",
       "field": "assessment_date",
       "kind": "Date",
-      "serializer": "backend/src/academic-publication/grade-target.helper.ts:46"
+      "serializer": "backend/src/academic-publication/grade-target.helper.ts:47"
     },
     {
       "model": "assessment_definition_versions",
       "table": "assessment_definition_versions",
       "field": "max_score",
       "kind": "Decimal",
-      "serializer": "backend/src/academic-publication/grade-target.helper.ts:46"
+      "serializer": "backend/src/academic-publication/grade-target.helper.ts:47"
     },
     {
       "model": "assessment_definition_versions",
       "table": "assessment_definition_versions",
       "field": "weight",
       "kind": "Decimal",
-      "serializer": "backend/src/academic-publication/grade-target.helper.ts:46"
+      "serializer": "backend/src/academic-publication/grade-target.helper.ts:47"
     },
     {
       "model": "assessments",
@@ -930,7 +960,7 @@
       "table": "attendance_records",
       "field": "date",
       "kind": "Date",
-      "serializer": "backend/src/analytics/stats-trends.service.ts:40"
+      "serializer": "backend/src/analytics/stats-trends.service.ts:47"
     },
     {
       "model": "attendance_sessions",
@@ -965,14 +995,14 @@
       "table": "bed_allocations",
       "field": "allocation_date",
       "kind": "Date",
-      "serializer": "backend/src/boarding/boarding-allocations.service.ts:109"
+      "serializer": "backend/src/boarding/boarding-allocations.service.ts:100"
     },
     {
       "model": "bed_allocations",
       "table": "bed_allocations",
       "field": "deallocation_date",
       "kind": "Date",
-      "serializer": "backend/src/boarding/boarding-allocations.service.ts:109"
+      "serializer": "backend/src/boarding/boarding-allocations.service.ts:100"
     },
     {
       "model": "behavior_incidents",
@@ -1539,21 +1569,21 @@
       "table": "grades",
       "field": "marks_obtained",
       "kind": "Decimal",
-      "serializer": "backend/src/academic/report-cards/report-card-complete-read.helper.ts:101"
+      "serializer": "backend/src/academic/report-cards/report-card-complete-read.helper.ts:107"
     },
     {
       "model": "grades",
       "table": "grades",
       "field": "max_marks_exact",
       "kind": "Decimal",
-      "serializer": "backend/src/academic/report-cards/report-card-complete-read.helper.ts:101"
+      "serializer": "backend/src/academic/report-cards/report-card-complete-read.helper.ts:107"
     },
     {
       "model": "grades",
       "table": "grades",
       "field": "percentage",
       "kind": "Decimal",
-      "serializer": "backend/src/academic/report-cards/report-card-complete-read.helper.ts:101"
+      "serializer": "backend/src/academic/report-cards/report-card-complete-read.helper.ts:107"
     },
     {
       "model": "grading_rubrics",
@@ -1666,20 +1696,6 @@
       "field": "effective_to",
       "kind": "Date",
       "serializer": "backend/src/attendance/attendance-commit-actor/staff-exit-instant.helper.ts:25"
-    },
-    {
-      "model": "hr_staff_assignments",
-      "table": "hr_staff_assignments",
-      "field": "effective_from",
-      "kind": "Date",
-      "serializer": "backend/src/staff/employment-relationships-read.service.ts:52"
-    },
-    {
-      "model": "hr_staff_assignments",
-      "table": "hr_staff_assignments",
-      "field": "effective_to",
-      "kind": "Date",
-      "serializer": "backend/src/staff/employment-relationships-read.service.ts:52"
     },
     {
       "model": "identifier_mappings",

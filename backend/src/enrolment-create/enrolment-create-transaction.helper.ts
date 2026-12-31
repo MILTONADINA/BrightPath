@@ -3,6 +3,8 @@ import { Prisma } from '@prisma/client';
 import { CreateEnrolmentMembershipDto } from './dto/create-enrolment-membership.dto';
 import { assertLearnerStatusPermitsMembership } from './enrolment-prerequisite-policy.helper';
 import { assertCalendarPeriodOpen } from './enrolment-period.helper';
+import { lockLearnerYears } from '../enrolment-read/learner-year-lock.helper';
+import { openMembershipIds } from '../enrolment-read/membership-exit.helper';
 import {
   EnrolmentTx,
   assertLearnerAtSchool,
@@ -21,6 +23,16 @@ export type EnrolmentReplayRow = Awaited<
   ReturnType<EnrolmentTx['enrolment_memberships']['findFirst']>
 >;
 
+/** The stored result of an intent, refused when the request differs. */
+export function replayedMembership(
+  replay: NonNullable<EnrolmentReplayRow>,
+  dto: CreateEnrolmentMembershipDto,
+) {
+  if (replay.request_digest !== enrolmentRequestDigest(dto))
+    throw intentReused();
+  return membershipView(replay);
+}
+
 /** Shared atomic membership effect for single and bounded-batch enrolment.
  * The caller owns authorization, locking and transaction rollback. Never creates a learner.
  */
@@ -38,10 +50,7 @@ export async function createEnrolmentInTransaction(
     : await tx.enrolment_memberships.findFirst({
         where: { tenant_id: tenantId, intent_id: dto.intent_id },
       });
-  if (replay) {
-    if (replay.request_digest !== digest) throw intentReused();
-    return membershipView(replay);
-  }
+  if (replay) return replayedMembership(replay, dto);
   const policy = await loadPublishedPolicy(tx, tenantId, dto.organization_id);
   if (!policy) throw prerequisiteNotConfigured();
   await assertLearnerAtSchool(
@@ -62,6 +71,13 @@ export async function createEnrolmentInTransaction(
     dto.organization_id,
     dto.cohort_version_id,
   );
+  // FR-023: the year's lock before anything that writes or locks a row.
+  const academicYearId = await lockMembershipYear(tx, {
+    tenantId,
+    organizationId: dto.organization_id,
+    learnerId: dto.learner_id,
+    calendarVersionId: cohort.calendar_version_id,
+  });
   await assertPrerequisiteAuthorized(
     tx,
     tenantId,
@@ -70,7 +86,7 @@ export async function createEnrolmentInTransaction(
     dto.prerequisite_record_id,
     policy.prerequisiteKinds,
   );
-  await assertNoActiveDuplicate(tx, tenantId, dto);
+  await assertNoActiveDuplicate(tx, tenantId, dto, academicYearId);
   await assertCalendarPeriodOpen(
     tx,
     tenantId,
@@ -100,10 +116,52 @@ export async function createEnrolmentInTransaction(
   }
 }
 
+/** FR-023: takes the learner-year lock of a calendar; answers its year. */
+export async function lockMembershipYear(
+  tx: EnrolmentTx,
+  target: {
+    tenantId: string;
+    organizationId: string;
+    learnerId: string;
+    calendarVersionId: string;
+  },
+): Promise<string | null> {
+  const { tenantId, learnerId } = target;
+  const academicYearId = await academicYearOfCalendar(
+    tx,
+    tenantId,
+    target.organizationId,
+    target.calendarVersionId,
+  );
+  if (academicYearId)
+    await lockLearnerYears(tx, tenantId, [{ learnerId, academicYearId }]);
+  return academicYearId;
+}
+
+/** Null when the calendar is unreadable; the period check then refuses. */
+async function academicYearOfCalendar(
+  tx: EnrolmentTx,
+  tenantId: string,
+  organizationId: string,
+  calendarVersionId: string,
+): Promise<string | null> {
+  const calendar = await tx.academic_calendar_versions.findFirst({
+    where: {
+      id: calendarVersionId,
+      tenant_id: tenantId,
+      organization_id: organizationId,
+    },
+    select: { academic_year_id: true },
+  });
+  return calendar?.academic_year_id ?? null;
+}
+
+/** FR-023: one open membership per learner and year, whatever the cohort. */
 async function assertNoActiveDuplicate(
   tx: EnrolmentTx,
   tenantId: string,
   dto: CreateEnrolmentMembershipDto,
+  academicYearId: string | null,
 ) {
   const existing = await tx.enrolment_memberships.findFirst({
     where: {
@@ -116,6 +174,25 @@ async function assertNoActiveDuplicate(
     select: { id: true },
   });
   if (existing) throw duplicateActiveEnrolment();
+  if (!academicYearId) return;
+  const open = await openMembershipIds(
+    tx,
+    { tenantId, organizationId: dto.organization_id },
+    dto.learner_id,
+    academicYearId,
+  );
+  if (open.length > 0) throw duplicateActiveEnrolment('year');
+  // Do not remove: the answer is unused, because an old enrolled row never
+  // refuses a placement (FR-015). Reading the learner's old rows of the year
+  // inside this SERIALIZABLE transaction is what makes PostgreSQL abort a
+  // legacy write that raced this one (FR-023).
+  await tx.student_enrollments.count({
+    where: {
+      tenant_id: tenantId,
+      student_id: dto.learner_id,
+      academic_year_id: academicYearId,
+    },
+  });
 }
 
 async function consumePrerequisite(

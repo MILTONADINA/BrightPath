@@ -50,6 +50,13 @@ const SIGNED_PROFILE_ONLY: Record<string, string> = {};
 const HIDDEN_ON_STAGING: Record<string, string> = {
   'BP-TENANT-RESTRICT-001 platform_operator':
     'the restriction routes still carry a role rule (tenant-restriction.controller.ts), so a grant-only operator is not offered the screen until they admit the live grant',
+  // Reason: J160/J162 approve duties (FR-009e) are published to the school-named approver of the
+  // family, never to a role, so no role table holds them (the census files an unheld id under
+  // platform_operator). Admission: tvet-producer-named-approver.http.spec.ts, AC3.
+  // Ledger BM-242. Review: docs/evidence/cloud-reports/b1231-tertiary-routes-j160-report.json.
+  // supervisor ruling 2026-12-23, owner confirms before main
+  'BP-TVET-EVIDENCE-INVALIDATION-001:APPROVE platform_operator': 'published only to a school-named approver',
+  'BP-TVET-RULE-PUBLICATION-001:APPROVE platform_operator': 'published only to a school-named approver',
 };
 
 type Role = keyof typeof generated.staging;

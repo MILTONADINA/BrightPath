@@ -15,20 +15,20 @@ import { InvalidationRequestForm } from './InvalidationRequestForm';
 import { RequestList } from './RequestList';
 import { RuleRequestForm } from './RuleRequestForm';
 
-const DUTIES = {
-  rules: 'BP-TVET-RULE-PUBLICATION-001:APPROVE',
-  invalidations: 'BP-TVET-EVIDENCE-INVALIDATION-001:APPROVE',
-} as const;
-type Section = keyof typeof DUTIES;
+const RULE_DUTY = 'BP-TVET-RULE-PUBLICATION-001:APPROVE';
+const INVALIDATION_DUTY = 'BP-TVET-EVIDENCE-INVALIDATION-001:APPROVE';
+type Section = 'rules' | 'invalidations';
 
 export default function RulePublicationPage() {
   const { getCurrentOrganizationId } = useAuth();
   const organizationId = getCurrentOrganizationId();
   const projection = useCapabilityProjection();
   const [chosen, setChosen] = useState<Section>('rules');
-  const sections = (Object.keys(DUTIES) as Section[]).filter(
-    (section) => projection.status === 'ready' && projection.admitted.has(DUTIES[section]),
-  );
+  const sections: Section[] = [];
+  if (projection.status === 'ready') {
+    if (projection.admitted.has(RULE_DUTY)) sections.push('rules');
+    if (projection.admitted.has(INVALIDATION_DUTY)) sections.push('invalidations');
+  }
   const tab = sections.includes(chosen) ? chosen : sections[0];
 
   return (

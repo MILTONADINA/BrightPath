@@ -99,7 +99,10 @@ export function AllocateFundPanel({ organizationId, settlement, funds, onAllocat
         <Typography variant="body2" color="text.secondary">Settled amount</Typography>
         <Typography variant="h6" component="p">{formatAllocationMoney(settlement.settledMinor, settlement.currency)}</Typography>
         <Typography variant="body2" color="text.secondary">
-          Headroom left is checked by the server when you allocate; this release does not show it in advance.
+          {settlement.remainingMinor
+            ? `${formatAllocationMoney(settlement.remainingMinor, settlement.currency)} was unallocated when listed. `
+            : ''}
+          The server checks what is left when you allocate.
         </Typography>
       </Box>
       <TextField

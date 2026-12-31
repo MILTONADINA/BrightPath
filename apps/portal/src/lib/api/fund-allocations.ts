@@ -4,8 +4,8 @@
 // Money rules (INV-MONEY-002): amounts are exact decimal STRINGS in the UI and
 // exact integer minor units as STRINGS on the wire. No value ever passes
 // through a JS number, and amounts of different currencies are never combined.
-// There is no read route for funds, settlements or headroom in this release;
-// callers supply what they already hold and the server decides headroom.
+// The settlements and funds to pick from are read from the server; the server
+// decides the remaining amount again when the allocation is written.
 
 import { backendApi } from './backendApi';
 import type { AlumniMutationIdentity } from './alumni-onboarding';
@@ -127,4 +127,51 @@ export async function correctRestrictedFundAllocation(
     { headers: { 'Idempotency-Key': identity.idempotencyKey } },
   );
   return data;
+}
+
+/** One row of GET /finance/fund-allocations/settlements (feature 48 SL-1). */
+export interface AllocatableSettlement {
+  settlement_id: string;
+  contribution_family_id: string;
+  receipt_number: string;
+  payment_date: string;
+  currency: string;
+  /** Minor units; null when the settlement is blocked. */
+  settled_minor: string | null;
+  remaining_minor: string | null;
+  blocked: string | null;
+}
+
+export async function listAllocatableSettlements(organizationId: string, after?: string) {
+  const { data } = await backendApi.get<{ data: AllocatableSettlement[]; next_cursor: string | null }>(
+    '/finance/fund-allocations/settlements',
+    { params: { organization_id: organizationId, limit: 100, ...(after ? { after } : {}) } },
+  );
+  return data;
+}
+
+export interface RestrictedFund {
+  id: string;
+  purpose_ref: string;
+  currency: string;
+  status: string;
+  version: number;
+}
+
+const MAX_FUND_PAGES = 10;
+
+/** Every approved fund of the school; more than the page bound is a failed read, not a short list. */
+export async function listActiveRestrictedFunds(organizationId: string): Promise<RestrictedFund[]> {
+  const funds: RestrictedFund[] = [];
+  let after: string | null = null;
+  for (let page = 0; page < MAX_FUND_PAGES; page += 1) {
+    const { data }: { data: { data: RestrictedFund[]; next_cursor: string | null } } = await backendApi.get(
+      '/finance/restricted-funds',
+      { params: { organization_id: organizationId, limit: 100, ...(after ? { after } : {}) } },
+    );
+    funds.push(...data.data.filter((fund) => fund.status === 'ACTIVE'));
+    after = data.next_cursor;
+    if (!after) return funds;
+  }
+  throw new Error('Too many restricted funds to list');
 }

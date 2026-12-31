@@ -607,12 +607,6 @@ const SINGLE_ACTOR_ENTRIES: readonly string[] = [
   'enrolment.cohort_section_link.draft',
   'enrolment.cohort_section_link.list',
   'enrolment.cohort_section_link.section_options',
-  // Reason: the two reads of member J002 (4bab44a138), one actor each.
-  // Ledger BM-172.
-  // Review file: merge-receipts/verifier-integration4-744e86ccf6.json.
-  // supervisor ruling 2026-12-23, owner confirms before main
-  'enrolment.prerequisite-policy.read',
-  'enrolment.membership.list',
   'enrolment.existing_batch.validate',
   'enrolment.existing_batch.commit',
   'enrolment.existing_batch.read',

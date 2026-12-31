@@ -8,7 +8,7 @@ import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { PGlite } from '@electric-sql/pglite';
 
-const migration = join(dirname(fileURLToPath(import.meta.url)), '..', '20261229235300_class_section_teacher_scope.sql');
+const migration = join(dirname(fileURLToPath(import.meta.url)), '..', '20261230003600_class_section_teacher_scope.sql');
 
 const uid = (n) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
 const TENANT = uid(1);

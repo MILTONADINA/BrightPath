@@ -401,11 +401,6 @@ const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
     'attendance.register.reopen',
     'enrolment.cohort_section_link.draft',
     'enrolment.cohort_section_link.section_options',
-    // Reason: school-scoped reads of member J002 (4bab44a138). Ledger BM-172.
-    // Review file: merge-receipts/verifier-integration4-744e86ccf6.json.
-    // supervisor ruling 2026-12-23, owner confirms before main
-    'enrolment.prerequisite-policy.read',
-    'enrolment.membership.list',
     'progression.enrolment.withdraw',
     'attendance.policy.draft',
     'attendance.policy.publish',

@@ -11,13 +11,13 @@
     "docs/security/inventories/portal-release-calls.allow.json"
   ],
   "enabled_requirement_count": 55,
-  "catalogue_entry_count": 407,
+  "catalogue_entry_count": 419,
   "counts": {
     "OK": 109,
     "UNCATALOGUED": 3947,
-    "NOT-ENABLED": 759
+    "NOT-ENABLED": 762
   },
-  "failures": 4706,
+  "failures": 4709,
   "screens": [
     {
       "route": "/teacher/home",
@@ -77113,14 +77113,14 @@
       "requirement_id": "BP-TENANT-CANCEL-001",
       "enabled_in_profile": false,
       "verdict": "NOT-ENABLED",
-      "location": "apps/portal/src/pages/tenancy-lifecycle/platform/LifecycleTimelineList.tsx:63",
+      "location": "apps/portal/src/pages/tenancy-lifecycle/platform/LifecycleTimelineList.tsx:65",
       "column": 30,
       "source_path": "/platform/tenants/{*}/lifecycle",
       "expression": "backendApi.get<TimelinePage>(`/platform/tenants/${tenantId}/lifecycle`, { params })",
       "import_chain": [
         "apps/portal/src/routes/platform.routes.tsx:28",
         "apps/portal/src/pages/tenancy-lifecycle/platform/PlatformTenantLifecyclePage.tsx:40",
-        "apps/portal/src/pages/tenancy-lifecycle/platform/LifecycleTimelineList.tsx:55"
+        "apps/portal/src/pages/tenancy-lifecycle/platform/LifecycleTimelineList.tsx:57"
       ],
       "allowlist_reason": null
     },
@@ -77133,14 +77133,14 @@
       "requirement_id": null,
       "enabled_in_profile": false,
       "verdict": "UNCATALOGUED",
-      "location": "apps/portal/src/pages/tenancy-lifecycle/platform/LifecycleTimelineList.tsx:63",
+      "location": "apps/portal/src/pages/tenancy-lifecycle/platform/LifecycleTimelineList.tsx:65",
       "column": 30,
       "source_path": "/platform/tenants/{*}/lifecycle",
       "expression": "backendApi.get<TimelinePage>(`/platform/tenants/${tenantId}/lifecycle`, { params })",
       "import_chain": [
         "apps/portal/src/routes/platform.routes.tsx:28",
         "apps/portal/src/pages/tenancy-lifecycle/platform/PlatformTenantLifecyclePage.tsx:40",
-        "apps/portal/src/pages/tenancy-lifecycle/platform/LifecycleTimelineList.tsx:55"
+        "apps/portal/src/pages/tenancy-lifecycle/platform/LifecycleTimelineList.tsx:57"
       ],
       "allowlist_reason": null
     },
@@ -78443,6 +78443,27 @@
     {
       "screen": "TenantProvisioningStatus",
       "route": "/platform-admin/tenants/provisioning",
+      "operation": "DomainClaimController_list",
+      "binding": "GET /api/v1/platform/tenants/:tenantId/domain-claims",
+      "catalogue_id": "tenant.domain.read",
+      "requirement_id": "tenant.domain.read",
+      "enabled_in_profile": false,
+      "verdict": "NOT-ENABLED",
+      "location": "apps/portal/src/lib/api/platform-tenant-lifecycle.ts:150",
+      "column": 26,
+      "source_path": "/platform/tenants/provision/{*}",
+      "expression": "backendApi.get<ProvisionResultView>(",
+      "import_chain": [
+        "apps/portal/src/routes/platform.routes.tsx:14",
+        "apps/portal/src/pages/platform/tenant-lifecycle/ProvisioningStatusPage.tsx:14",
+        "apps/portal/src/pages/platform/tenant-lifecycle/ProvisioningStatusPanel.tsx:57",
+        "apps/portal/src/lib/api/platform-tenant-lifecycle.ts:149"
+      ],
+      "allowlist_reason": null
+    },
+    {
+      "screen": "TenantProvisioningStatus",
+      "route": "/platform-admin/tenants/provisioning",
       "operation": "LifecycleTimelineController_list",
       "binding": "GET /api/v1/platform/tenants/:tenantId/lifecycle",
       "catalogue_id": "tenant.lifecycle.read",
@@ -78512,6 +78533,48 @@
       "requirement_id": null,
       "enabled_in_profile": false,
       "verdict": "UNCATALOGUED",
+      "location": "apps/portal/src/lib/api/platform-tenant-lifecycle.ts:150",
+      "column": 26,
+      "source_path": "/platform/tenants/provision/{*}",
+      "expression": "backendApi.get<ProvisionResultView>(",
+      "import_chain": [
+        "apps/portal/src/routes/platform.routes.tsx:14",
+        "apps/portal/src/pages/platform/tenant-lifecycle/ProvisioningStatusPage.tsx:14",
+        "apps/portal/src/pages/platform/tenant-lifecycle/ProvisioningStatusPanel.tsx:57",
+        "apps/portal/src/lib/api/platform-tenant-lifecycle.ts:149"
+      ],
+      "allowlist_reason": null
+    },
+    {
+      "screen": "TenantProvisioningStatus",
+      "route": "/platform-admin/tenants/provisioning",
+      "operation": "SlugClaimController_list",
+      "binding": "GET /api/v1/platform/tenants/:tenantId/slug-claims",
+      "catalogue_id": "tenant.slug.read",
+      "requirement_id": "tenant.slug.read",
+      "enabled_in_profile": false,
+      "verdict": "NOT-ENABLED",
+      "location": "apps/portal/src/lib/api/platform-tenant-lifecycle.ts:150",
+      "column": 26,
+      "source_path": "/platform/tenants/provision/{*}",
+      "expression": "backendApi.get<ProvisionResultView>(",
+      "import_chain": [
+        "apps/portal/src/routes/platform.routes.tsx:14",
+        "apps/portal/src/pages/platform/tenant-lifecycle/ProvisioningStatusPage.tsx:14",
+        "apps/portal/src/pages/platform/tenant-lifecycle/ProvisioningStatusPanel.tsx:57",
+        "apps/portal/src/lib/api/platform-tenant-lifecycle.ts:149"
+      ],
+      "allowlist_reason": null
+    },
+    {
+      "screen": "TenantProvisioningStatus",
+      "route": "/platform-admin/tenants/provisioning",
+      "operation": "TenantCancellationController_review",
+      "binding": "GET /api/v1/platform/tenants/:tenantId/cancellations",
+      "catalogue_id": "tenant.cancellation.read",
+      "requirement_id": "tenant.cancellation.read",
+      "enabled_in_profile": false,
+      "verdict": "NOT-ENABLED",
       "location": "apps/portal/src/lib/api/platform-tenant-lifecycle.ts:150",
       "column": 26,
       "source_path": "/platform/tenants/provision/{*}",

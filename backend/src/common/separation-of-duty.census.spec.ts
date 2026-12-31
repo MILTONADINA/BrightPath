@@ -420,6 +420,15 @@ const TWO_ACTOR_ENTRIES: readonly TwoActorRow[] = [
     id: 'communication.quiet_hours.sign',
     proofs: ['src/communication/audiences/comm-approver.binding.spec.ts'],
   },
+  // Feature 36 FR-018b: the author never publishes.
+  {
+    id: 'saas.cancellation_terms.draft',
+    proofs: ['src/tenancy-lifecycle/cancellation-terms.FR-018b.spec.ts'],
+  },
+  {
+    id: 'saas.cancellation_terms.publish',
+    proofs: ['src/tenancy-lifecycle/cancellation-terms.FR-018b.spec.ts'],
+  },
   {
     id: 'saas.catalog.offer_draft',
     proofs: ['src/tenancy-lifecycle/commercial-offer.FR-008.spec.ts'],
@@ -481,6 +490,9 @@ const FINDINGS: readonly FindingRow[] = [
 
 /** Entries whose duty-separation text does not name two distinct actors. */
 const SINGLE_ACTOR_ENTRIES: readonly string[] = [
+  // Feature 36 FR-018b reads.
+  'saas.cancellation_terms.organizations',
+  'saas.cancellation_terms.list',
   // Feature 77 FR-032: the enrolled student alone; no second actor.
   'university.research_thesis.submit',
   // Supporting reads of the thesis screens: read-only; no second actor.
@@ -869,6 +881,15 @@ const SINGLE_ACTOR_ENTRIES: readonly string[] = [
   'tenant.slug.claim',
   'tenant.domain.claim',
   'platform.tenant.delete',
+  // Feature 36 FR-017b AC3: single-owner acts, not approvals.
+  'tenant.cancellation.read',
+  'tenant.slug.read',
+  'tenant.domain.read',
+  'tenant.slug.confirm',
+  'tenant.slug.release',
+  'tenant.domain.verify',
+  'tenant.domain.rotate',
+  'tenant.domain.remove',
 ];
 
 describe('PREFLIGHT G1.6 separation-of-duty census', () => {

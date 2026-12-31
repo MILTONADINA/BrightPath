@@ -281,6 +281,48 @@ const PENDING_REGISTRATION = [
     binding: 'GET /api/v1/learner-records/:family/versions',
     ledger: 'BM-236',
   },
+  // PENDING REGISTRATION: a school paying the platform (feature 93 R-1..R-8).
+  // Reason: no registered id covers collecting one platform payment; the
+  // renewal row is a term and intent rule on the disabled list. Ledger BM-242.
+  // Review: verifier report to be named at the join (this cloud build:
+  // docs/evidence/cloud-reports/b1231-platform-payments-mount-report.json)
+  // supervisor ruling 2026-12-23, owner confirms before main
+  {
+    operation: 'platform.payment.school_start',
+    requirement: 'BP-PLATFORM-PAYMENT-COLLECT-001',
+    binding: 'POST /api/v1/platform-payments/:paymentId/start',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'platform.payment.school_status',
+    requirement: 'BP-PLATFORM-PAYMENT-COLLECT-001',
+    binding: 'GET /api/v1/platform-payments/:paymentId',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'platform.payment.card_checkout',
+    requirement: 'BP-PLATFORM-PAYMENT-COLLECT-001',
+    binding: 'GET /api/v1/platform-payments/:paymentId/card-checkout',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'platform.payment.mpesa_callback',
+    requirement: 'BP-PLATFORM-PAYMENT-COLLECT-001',
+    binding: 'POST /api/v1/platform-payments/callbacks/mpesa',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'platform.payment.stripe_callback',
+    requirement: 'BP-PLATFORM-PAYMENT-COLLECT-001',
+    binding: 'POST /api/v1/platform-payments/callbacks/stripe',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'platform.payment.review_list',
+    requirement: 'BP-PLATFORM-PAYMENT-COLLECT-001',
+    binding: 'GET /api/v1/platform/payments/review',
+    ledger: 'BM-242',
+  },
 ] as const;
 
 const product = (path: string): string =>

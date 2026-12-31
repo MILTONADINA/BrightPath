@@ -1,0 +1,95 @@
+import type {
+  PlatformPaymentExpected,
+  PlatformPaymentProvider,
+  PlatformPaymentQuotePort,
+  PlatformPaymentRuntime,
+  PlatformPaymentScope,
+} from '../platform-payments/platform-payment-contract';
+import type {
+  PlatformPaymentJournalEntry,
+  PlatformPaymentJournalPort,
+} from '../platform-payments/platform-payment-ledger';
+import type {
+  MpesaCallbackStore,
+  MpesaPlatformCallbackHandler,
+} from '../platform-payments/mpesa-platform-callback';
+
+/**
+ * The host side of the platform payment path: where its rows live and which
+ * provider is bound. It sits outside `platform-payments/`, which may not read
+ * ambient configuration (INV-MONEY-271 boundary census).
+ */
+export const PLATFORM_PAYMENT_STORES = Symbol('PLATFORM_PAYMENT_STORES');
+export const PLATFORM_PAYMENT_BINDING = Symbol('PLATFORM_PAYMENT_BINDING');
+
+/** The server-held terms of one quote, found inside the caller's schools. */
+export interface PlatformSchoolQuote {
+  schoolId: string;
+  country: string;
+  currency: PlatformPaymentExpected['currency'];
+  amountMinor: string;
+}
+
+/** The school predicate a caller's paying role rows give. */
+export interface PlatformSchoolReach {
+  tenantId: string;
+  tenantWide: boolean;
+  organizationIds: string[];
+}
+
+export interface PlatformPaymentAttention {
+  paymentId: string;
+  tenantId: string;
+  schoolId: string;
+}
+
+export interface PlatformPaymentReads {
+  /** Null when no quote of this tenant and these schools has the id. */
+  schoolQuote(
+    reach: PlatformSchoolReach,
+    paymentId: string,
+  ): Promise<PlatformSchoolQuote | null>;
+  /** CONTROL_PLANE keyset page over attempted, unfinished payments. */
+  attention(
+    after: string | undefined,
+    limit: number,
+  ): Promise<PlatformPaymentAttention[]>;
+  /** The journal of exactly these payments; fails loudly past its ceiling. */
+  journals(
+    rows: readonly PlatformPaymentAttention[],
+  ): Promise<Map<string, PlatformPaymentJournalEntry[]>>;
+}
+
+export interface PlatformPaymentStores {
+  quotes: PlatformPaymentQuotePort;
+  journal: PlatformPaymentJournalPort;
+  receipts: MpesaCallbackStore;
+  reads: PlatformPaymentReads;
+}
+
+export interface PlatformCardCheckout {
+  payment_intent_id: string;
+  client_secret: string;
+  publishable_key: string;
+}
+
+export interface PlatformPaymentProviders {
+  runtime: PlatformPaymentRuntime;
+  providers: readonly PlatformPaymentProvider[];
+  mpesaCallbacks?: MpesaPlatformCallbackHandler;
+  cardCheckout?: {
+    checkout(scope: PlatformPaymentScope): Promise<PlatformCardCheckout>;
+  };
+}
+
+/** A host that admits a provider replaces this; nothing here reads a key. */
+export type PlatformPaymentProviderBinding = (
+  stores: PlatformPaymentStores,
+) => PlatformPaymentProviders;
+
+/** Default: no provider, release mode, so every provider path refuses. */
+export const UNBOUND_PLATFORM_PAYMENT_PROVIDERS: PlatformPaymentProviderBinding =
+  () => ({
+    runtime: { mode: 'release', now: () => new Date() },
+    providers: [],
+  });

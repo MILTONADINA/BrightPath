@@ -24,6 +24,7 @@ import { providerCallbackRawParser } from './common/provider-callback-raw-parser
 import { SENSITIVE_NO_STORE_CACHE_CONTROL } from './common/interceptors/response.interceptor';
 import { answerUnregisteredRoutesAsDisabled } from './release-catalogue/adr007-unregistered-route.helper';
 import { machineRouteIntake } from './common/machine-route-intake.helper';
+import { mountPlatformPaymentRawBody } from './platform-payment-api/platform-payment-raw-body';
 
 // Single source of truth for runtime app configuration, shared by the
 // long-running server entry (`main.ts` → app.listen, used locally and by any
@@ -190,6 +191,8 @@ export function configureApp(
   // malformed body never meets the JSON parser ahead of the signature check;
   // no Content-Encoding is decoded and a parser failure gets the same refusal.
   app.use(COMM_PROVIDER_CALLBACK_PATH, commProviderCallbackRawParser());
+  // Feature 93 R-6: platform payment callbacks verify their exact raw bytes.
+  mountPlatformPaymentRawBody(app);
   // Feature 72 FR-003: the video provider webhook must see the exact signed
   // bytes, so its path gets a capped raw parser before the global JSON parser.
   app.use(

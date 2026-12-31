@@ -489,6 +489,14 @@ const SINGLE_ACTOR_ENTRIES: readonly string[] = [
   // supervisor ruling 2026-12-23, owner confirms before main
   'employment.existing_member.candidates.read',
   'employment.existing_member.hire',
+  // Feature 93 R-1..R-7: a school pays its own quote, a provider calls back and
+  // an operator reads; no route names an approving second actor.
+  'platform.payment.school_start',
+  'platform.payment.school_status',
+  'platform.payment.card_checkout',
+  'platform.payment.mpesa_callback',
+  'platform.payment.stripe_callback',
+  'platform.payment.review_list',
 ];
 
 describe('PREFLIGHT G1.6 separation-of-duty census', () => {

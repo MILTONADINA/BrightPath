@@ -49,7 +49,7 @@ function decision(patch: Record<string, unknown> = {}, over = {}) {
   };
 }
 
-function world(decisions: ReturnType<typeof decision>[]) {
+function world(decisions: ReturnType<typeof decision>[], row = grant) {
   const findDecisions = jest.fn().mockResolvedValue(decisions);
   const prisma = Object.assign(new PrismaService(), {
     lms_capability_profile: {
@@ -63,7 +63,7 @@ function world(decisions: ReturnType<typeof decision>[]) {
       findMany: jest.fn().mockResolvedValue([{ student_id: 'student-1' }]),
     },
     lms_material_guardian_grants: {
-      findMany: jest.fn().mockResolvedValue([grant]),
+      findMany: jest.fn().mockResolvedValue([row]),
     },
     lms_guardian_grant_decisions: { findMany: findDecisions },
     course_materials: {
@@ -112,6 +112,13 @@ describe('guardian read of a governed grant', () => {
   it('takes a narrowed projection from the latest decision, not the stored row', async () => {
     const narrowed = decision({ version_no: 2 }, { projection: 'summary' });
     await expect(world([narrowed]).read()).resolves.toEqual([
+      ['material-1', 'summary'],
+    ]);
+  });
+
+  it('never widens a stored summary grant to content (FR-003)', async () => {
+    const summary = { ...grant, projection: 'summary' };
+    await expect(world([decision()], summary).read()).resolves.toEqual([
       ['material-1', 'summary'],
     ]);
   });

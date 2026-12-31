@@ -109,7 +109,11 @@ export async function guardianGrantedProjections(
       {
         profile_guardian_reads_enabled: true,
         relationship_current: studentIds.includes(grant.student_id),
-        grant: terms ? { ...grant, projection: terms.projection } : grant,
+        // The ledger narrows the stored row and never widens it.
+        grant:
+          terms?.projection === 'summary'
+            ? { ...grant, projection: 'summary' }
+            : grant,
       },
     );
     if (!verdict.ok) continue;

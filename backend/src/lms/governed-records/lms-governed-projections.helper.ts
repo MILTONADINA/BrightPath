@@ -69,7 +69,7 @@ export function normalize(
     const key = canonicalLmsId(planKey as string);
     return {
       chainId: key,
-      payload: { planKey: key, policyRef, items: items as PlanItem[] },
+      payload: { planKey: key, policyRef, items },
     };
   }
   const { profileId, proofKind, receiptRef } = payload;

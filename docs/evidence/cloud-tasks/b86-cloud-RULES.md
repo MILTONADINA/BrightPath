@@ -1,5 +1,10 @@
 # Rules for every b86 cloud builder
 
+## DEV'S MIGRATIONS ARE UNTOUCHABLE (CTO 2026-12-31 03:50; wins over every brief)
+A merge can silently EDIT a migration dev already has (rename detection pairs it with a branch's older copy). After EVERY merge run
+`git diff --no-renames origin/dev HEAD -- supabase/migrations`: it may show new files and comment lines only. A changed file of dev goes back to dev's bytes;
+the difference becomes a new migration (report `migration_numbers_needed` if you have no number).
+
 ## SECRET-SCAN HISTORY (CTO 2026-12-31 02:55; wins over every brief)
 Never merge, base on or cherry-pick from a head that contains 012b1416b8, 2b1a9d22df, a432f79de9 or fd6f990fd5
 (`git merge-base --is-ancestor <commit> <head>`). That includes feature/q-integration-8ac-20261230, -8ac2-20261231, -8d-20261229 (c7ce4ef7a5) and the

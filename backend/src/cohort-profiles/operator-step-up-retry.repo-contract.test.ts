@@ -58,6 +58,7 @@ let app: INestApplication;
 let operatorId = '';
 let fresh = false;
 
+const MEMBER_SCHOOL = randomUUID();
 const secondFactor = () => Promise.resolve(fresh);
 const standing = () => Promise.resolve(true);
 
@@ -89,6 +90,15 @@ beforeAll(async () => {
   Object.assign(process.env, env);
   db = await startWholeChain();
   operatorId = await operator();
+  await db.prisma.tenants.create({
+    data: {
+      id: MEMBER_SCHOOL,
+      name: 'Acacia School',
+      slug: 'acacia',
+      type: 'school',
+      country_code: 'KE',
+    },
+  });
   const now = Date.now();
   const roster = rosterFixture({
     target: INSTALLED_TARGET,
@@ -202,6 +212,18 @@ const WRITES: [string, string, () => object, () => Promise<number>][] = [
       ],
     }),
     () => db.prisma.profile_cell_drafts.count(),
+  ],
+  [
+    'cohort membership draft',
+    'control/cohort-memberships/drafts',
+    () => ({
+      intent_id: randomUUID(),
+      tenant_id: MEMBER_SCHOOL,
+      cohort_key: 'pilot',
+      status: 'ACTIVE',
+      reason: 'cohort review',
+    }),
+    () => db.prisma.cohort_membership_drafts.count(),
   ],
   [
     'platform duty-rule draft',

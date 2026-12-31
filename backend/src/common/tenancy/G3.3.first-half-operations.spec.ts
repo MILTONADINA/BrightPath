@@ -119,11 +119,13 @@ import {
 import { proveApproverNomination } from './G3.3.approver-rows.spec-helper';
 import { proveProgressionPolicy } from './G3.3.progression-rows.spec-helper';
 import { proveOperatorClaimsRead } from './G3.3.operator-claims-rows.spec-helper';
+import { proveOperatorChoices } from './G3.3.operator-choices-rows.spec-helper';
 import { proveOperatorDraft } from './G3.3.operator-draft-rows.spec-helper';
 import { proveAssignmentApprover } from './G3.3.assignment-rows.spec-helper';
 import { proveHireExistingMember } from './G3.3.hire-rows.spec-helper';
 import { proveSectionLink } from './G3.3.section-link-rows.spec-helper';
 import { proveSchoolCapabilityGrant } from './G3.3.school-capability-grant-rows.spec-helper';
+import { proveLinkedOption } from './G3.3.option-rows.spec-helper';
 import {
   proveBodySchoolGrant,
   proveSchoolGrantDoor,
@@ -198,6 +200,7 @@ import { proveCohortHolderRead } from './G3.3.cohort-holder-rows.spec-helper';
 
 const reflector = new Reflector();
 const PROVERS = {
+  LINKED_OPTION: proveLinkedOption,
   SCHOOL: proveSchoolCapability,
   LOCALE: proveLocalePolicy,
   TIMETABLE: proveTimetable,
@@ -228,6 +231,7 @@ const PROVERS = {
   OPS_SIGNAL: proveOpsSignal,
   OPERATOR_DRAFT: proveOperatorDraft,
   OPERATOR_CLAIMS_READ: proveOperatorClaimsRead,
+  OPERATOR_CHOICES: proveOperatorChoices,
   PLATFORM_PRICING: provePlatformPricing,
   OFFLINE_RECOVERY: proveOfflineRecovery,
   ASSET_ALERTS: proveAssetAlerts,
@@ -389,7 +393,14 @@ const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
   PROVISION: ['platform.tenant.provision'],
   TEACHER_GRANT_READ: ['assessments.assessment.read'],
   ASSESSMENT_LIST_READ: ['assessments.assessment.list'],
+  LINKED_OPTION: ['academic.options.mine', 'academic.options.propose'],
   SCHOOL: [
+    'academic.options.list',
+    'academic.options.draft',
+    'academic.options.publish',
+    'academic.options.select',
+    'academic.options.confirm',
+    'academic.options.withdraw',
     'academic.cohort.list',
     'publication.policy.template.read',
     'publication.policy.draft.read',
@@ -617,6 +628,12 @@ const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
   OPS_SIGNAL: ['operations.signal.journey.read'],
   OPERATOR_DRAFT: ['profile.locale.evidence_submit', 'release.manifest.draft'],
   OPERATOR_CLAIMS_READ: ['profile.claims.tenant_read'],
+  OPERATOR_CHOICES: [
+    'profile.operator_choices.schools',
+    'profile.operator_choices.profiles',
+    'profile.operator_choices.cohorts',
+    'release.cohort_membership.signed_change_list',
+  ],
   PLATFORM_PRICING: [
     'platform.pricing.version.list',
     'platform.pricing.version.in_force_read',

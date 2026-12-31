@@ -33,6 +33,24 @@ import { RELEASE_CATALOGUE_ENTRIES } from './release-catalogue.entries';
  * leaves this list in the change that registers its requirement.
  */
 const PENDING_REGISTRATION = [
+  // J081 BM-242: no registered subject option operations. Do not extend a release list.
+  // Review:
+  // supervisor ruling 2026-12-23, owner confirms before main
+  ...[
+    'list',
+    'draft',
+    'publish',
+    'select',
+    'confirm',
+    'withdraw',
+    'mine',
+    'propose',
+  ].map((act) => ({
+    operation: `academic.options.${act}`,
+    requirement: `BP-SUBJECT-OPTIONS-${act.toUpperCase()}-001`,
+    binding: `${act === 'list' || act === 'mine' ? 'GET' : 'POST'} /api/v1/subject-options${act === 'list' ? '' : `/${act}`}`,
+    ledger: 'BM-242',
+  })),
   // PENDING REGISTRATION: plan features (feature 36 J091) and the owner's
   // contracted plan (J108). Ledger BM-041. Reason: no registered row names
   // these operations; each is on no release list.
@@ -929,6 +947,33 @@ const PENDING_REGISTRATION = [
     operation: 'classes.class_form.grade_level_list',
     requirement: 'BP-SCHOOL-CLASS-FORM-GRADE-LEVEL-LIST-001',
     binding: 'GET /api/v1/classes/form/grade-levels',
+    ledger: 'BM-296',
+  },
+  // PENDING REGISTRATION: a screen's supporting read (ledger BM-296). Reason:
+  // the operator screens' own lists (feature 08 FR-013); no id is registered.
+  {
+    operation: 'profile.operator_choices.schools',
+    requirement: 'profile.operator_choices.schools',
+    binding: 'GET /api/v1/profile/operator-choices/schools',
+    ledger: 'BM-296',
+  },
+  {
+    operation: 'profile.operator_choices.profiles',
+    requirement: 'profile.operator_choices.profiles',
+    binding: 'GET /api/v1/profile/operator-choices/profiles',
+    ledger: 'BM-296',
+  },
+  {
+    operation: 'profile.operator_choices.cohorts',
+    requirement: 'profile.operator_choices.cohorts',
+    binding: 'GET /api/v1/profile/operator-choices/cohorts',
+    ledger: 'BM-296',
+  },
+  {
+    operation: 'release.cohort_membership.signed_change_list',
+    requirement: 'release.cohort_membership.signed_change_list',
+    binding:
+      'GET /api/v1/control/cohort-memberships/drafts/:draftId/signed-changes',
     ledger: 'BM-296',
   },
 ] as const;

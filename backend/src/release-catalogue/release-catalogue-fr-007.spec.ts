@@ -390,6 +390,14 @@ const PINNED: Record<string, string> = {
   'access.named_approver.withdraw':
     'POST /api/v1/access/schools/:organizationId/approvers/:id/withdrawals',
   // Feature 30 FR-086 school capability grants, listed and on no release list.
+  'profile.operator_choices.schools':
+    'GET /api/v1/profile/operator-choices/schools',
+  'profile.operator_choices.profiles':
+    'GET /api/v1/profile/operator-choices/profiles',
+  'profile.operator_choices.cohorts':
+    'GET /api/v1/profile/operator-choices/cohorts',
+  'release.cohort_membership.signed_change_list':
+    'GET /api/v1/control/cohort-memberships/drafts/:draftId/signed-changes',
   'access.school_capability.issue':
     'POST /api/v1/access/schools/:organizationId/capabilities',
   'access.school_capability.withdraw':
@@ -486,6 +494,16 @@ const PINNED: Record<string, string> = {
   'enrolment.membership.list': 'GET /api/v1/enrolment-memberships',
   'enrolment.prerequisite-policy.read':
     'GET /api/v1/enrolment-prerequisite-policies/published',
+  // J081 BM-242: new bindings, no release admission.
+  // supervisor ruling 2026-12-23, owner confirms before main
+  'academic.options.list': 'GET /api/v1/subject-options',
+  'academic.options.draft': 'POST /api/v1/subject-options/draft',
+  'academic.options.publish': 'POST /api/v1/subject-options/publish',
+  'academic.options.select': 'POST /api/v1/subject-options/select',
+  'academic.options.confirm': 'POST /api/v1/subject-options/confirm',
+  'academic.options.withdraw': 'POST /api/v1/subject-options/withdraw',
+  'academic.options.mine': 'GET /api/v1/subject-options/mine',
+  'academic.options.propose': 'POST /api/v1/subject-options/propose',
   'progression.enrolment.withdraw': 'POST /api/v1/enrollments/:id/withdraw',
   // Attendance (FIRST_SCHOOL_PORTAL_V1 rows 23, 24, 26, 27).
   'attendance.register.mark.correct':

@@ -34,21 +34,17 @@ vi.mock('@/lib/api/backendApi', () => ({ backendApi: { get: state.get, post: vi.
 
 import { AppSidebar } from '@/components/layout/AppSidebar';
 import ProvisioningStatusPage from '@/pages/platform/tenant-lifecycle/ProvisioningStatusPage';
-import { emittable, stagingFor } from '@/tests/support/capability-stand-in';
+import { NAMED_ONLY_CAPABILITY_IDS, emittable, stagingFor } from '@/tests/support/capability-stand-in';
 import { __resetProjectionStoreForTests } from '@/components/navigation/capability-projection/capabilityProjectionStore';
 
 const SCHOOL_ENTRY = 'School schema variants';
 const OPERATOR_LINK = 'Institution schema variants';
 
-/**
- * The named school capability is answered by the server for its stored holder
- * (staging-release-catalogue.adapter.ts publishes SCHOOL_CAPABILITIES), but the
- * generated stand-in list does not read that catalogue, so it is named here.
- */
+/** A named school grant: the server answers it to its stored holder only (FR-009a). */
 const NAMED = 'academic.level.read';
 
 function serves(grants: string[]) {
-  const ids = new Set([...emittable(grants), ...grants.filter((id) => id === NAMED)]);
+  const ids = new Set([...emittable(grants), ...grants.filter((id) => NAMED_ONLY_CAPABILITY_IDS.has(id))]);
   // A grant the server cannot emit would make a test pass for nobody.
   expect([...ids].sort()).toEqual([...grants].sort());
   state.get.mockImplementation(async (url: string) =>

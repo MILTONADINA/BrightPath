@@ -7,8 +7,6 @@
  * ids the server can emit. Destination pages are stand-ins: the route table and
  * release list are tested with the routes themselves.
  */
-import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter, Outlet, Route, Routes } from 'react-router-dom';
@@ -73,14 +71,6 @@ const NOT_IN_RELEASE_BUILD: readonly string[] = [
   '/settings/locale-policy/schema-variants',
 ];
 
-/**
- * Named school grants this table binds. GET /me/capabilities answers them to a
- * stored holder (staging-release-catalogue.adapter.ts, FR-009a), but the
- * generated stand-in list does not read the school capability catalogue, so
- * each is named here and checked against that catalogue below.
- */
-const NAMED_GRANTS: readonly string[] = ['academic.level.read'];
-
 /** A `:param` binding is a page about one record: it is reached from a list, not a menu. */
 const SCREENS = Object.entries(NAV_OPERATION_BINDINGS)
   .filter(([href]) => !href.includes('/:') && !(href in NO_ENTRY))
@@ -115,7 +105,7 @@ function signIn(href: string) {
 }
 
 function serves(grants: string[]) {
-  const ids = new Set([...emittable(grants), ...grants.filter((id) => NAMED_GRANTS.includes(id))]);
+  const ids = new Set([...emittable(grants), ...grants.filter((id) => NAMED_ONLY_CAPABILITY_IDS.has(id))]);
   expect([...ids].sort()).toEqual([...grants].sort());
   state.get.mockImplementation(async (url: string) => {
     if (url !== '/me/capabilities') throw new Error(`unexpected ${url}`);
@@ -166,13 +156,6 @@ describe('FR-010.a every bound screen is offered to the person who holds its cap
   it('has a table of screens to check', () => {
     expect(SCREENS.length).toBeGreaterThan(20);
     for (const href of Object.keys(NO_ENTRY)) expect(Object.keys(NAV_OPERATION_BINDINGS)).toContain(href);
-  });
-
-  it('names only grants the backend school capability catalogue declares', () => {
-    const catalogue = readFileSync(
-      resolve(process.cwd(), '../../backend/src/auth/role-grants/school-capability.catalogue.ts'), 'utf8',
-    );
-    for (const id of NAMED_GRANTS) expect(catalogue).toContain(`'${id}': {`);
   });
 
   it('keeps every listed entry in a production build', () => {

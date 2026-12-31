@@ -8862,6 +8862,7 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
   ...waveBEntries(),
   ...NOTIFICATION_INBOX_CATALOGUE_ENTRIES,
   ...waveDEntries(),
+  ...commRecipientEntries(),
   ...hireExistingMemberEntries(),
   // Order O97 (cloud b1229-b2): operator-roster operations (feature 30 FR-091).
   // Each cites its own pending requirement (ledger BM-242). Listing is not enabling.
@@ -9539,6 +9540,17 @@ function waveDEntries(): CatalogueEntry[] {
       `GET /api/v1/${audiences}/drafts/:id/members`,
       'read the members of an audience draft',
       'named-approver-or-author',
+    ),
+    row(
+      {
+        ...communication,
+        requirement_id: 'BP-COMMS-AUDIENCE-CANDIDATE-LIST-001',
+        acceptance_ids: ['BP-COMMS-AUDIENCE-CANDIDATE-LIST-AC-001'],
+      },
+      'communication.audience.candidates.list',
+      `GET /api/v1/${audiences}/member-candidates`,
+      'list who a draft of one purpose may name',
+      'communication-dispatch-capability',
     ),
     row(
       communication,
@@ -10445,6 +10457,95 @@ function tenantOwnerLifecycleEntries(): CatalogueEntry[] {
       'list the staff of the source school to choose who is transferred',
       'one school of the session tenant within the caller school scope, at most 100 rows',
       'the minimized staff directory fields',
+    ),
+  ];
+}
+
+/**
+ * PENDING REGISTRATION (ledger BM-242), feature 09 J009: the recipient link
+ * routes and the pickers. Each cites its own id, on no release list, so a
+ * release-restricted runtime refuses it. Listing is not enabling.
+ */
+function commRecipientEntries(): CatalogueEntry[] {
+  const row = (
+    id: string,
+    binding: string,
+    requirement: string,
+    purpose: string,
+    authority: string,
+  ): CatalogueEntry => {
+    const effect = !binding.startsWith('GET ');
+    return {
+      catalogue_operation_id: id,
+      operation_class: 'BUSINESS_HTTP',
+      artifact_member: BACKEND_ARTIFACT_MEMBER,
+      binding,
+      client_versions: [],
+      requirement_id: `BP-${requirement}-001`,
+      acceptance_ids: [`BP-${requirement}-AC-001`],
+      scope_kind: 'TENANT_SCHOOL',
+      authentication_class: 'USER',
+      dependencies: [],
+      data_class: 'TENANT_COMMUNICATION_RECORD',
+      effect_class: effect ? 'ZERO_OR_ONE' : 'NONE',
+      idempotency: effect ? 'INTENT_ID' : 'NONE',
+      gates: [
+        'supabase-session',
+        authority,
+        effect ? 'intent-idempotency' : 'read-only',
+        'tenant-school-predicate',
+        'manifest-admission',
+      ],
+      audit_policy: effect
+        ? 'atomic-write-and-audit-row-no-recipient-identifiers'
+        : 'denial-audited-no-payload',
+      signals: ['operation_gate_denied_total'],
+      recovery_path: effect
+        ? 'the same intent returns the first result'
+        : 'stateless read; no effect to replay',
+      purpose,
+      resource_scope: 'one school of the session tenant',
+      duty_separation: 'one authorised actor; this operation decides no draft',
+      projection: 'declared response fields only; no contact detail',
+      effect_time_revalidation: ['ENTITLEMENT', 'RELATIONSHIP', 'PROFILE'],
+      semantic_digest: `sem.v1:${id}`,
+    };
+  };
+  return [
+    row(
+      'communication.recipient_link.establish',
+      'POST /api/v1/communication/recipient-links',
+      'COMMS-RECIPIENT-LINK-ESTABLISH',
+      'establish one purpose-specific recipient relationship',
+      'school-role-or-capability',
+    ),
+    row(
+      'communication.recipient_link.change',
+      'PATCH /api/v1/communication/recipient-links/:id',
+      'COMMS-RECIPIENT-LINK-CHANGE',
+      'dispute, narrow or revoke one recipient relationship',
+      'school-role-or-capability',
+    ),
+    row(
+      'communication.recipient_link.check',
+      'GET /api/v1/communication/recipient-links/dispatchable',
+      'COMMS-RECIPIENT-LINK-CHECK',
+      'recheck whether a relationship permits dispatch',
+      'school-role-or-capability',
+    ),
+    row(
+      'communication.recipient_link.learner_candidates',
+      'GET /api/v1/communication/recipient-links/learner-candidates',
+      'COMMS-RECIPIENT-LEARNER-LIST',
+      'list the learners a recipient link may be made for',
+      'school-role-or-capability',
+    ),
+    row(
+      'communication.recipient_link.guardian_candidates',
+      'GET /api/v1/communication/recipient-links/guardian-candidates',
+      'COMMS-RECIPIENT-GUARDIAN-LIST',
+      'list the guardians of one learner to link',
+      'school-role-or-capability',
     ),
   ];
 }

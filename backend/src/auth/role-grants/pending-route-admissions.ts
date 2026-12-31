@@ -76,6 +76,15 @@ export async function holdsSchoolRole(
 }
 
 /**
+ * Feature 09 J010 (PROVISIONAL): the ids GET /me/capabilities answers a person
+ * the school has named to sign in the family, so the signer sees the screen.
+ */
+export const NAMED_SIGNER_SCREENS = {
+  'communication.audience': { id: 'BP-COMMS-AUDIENCE-PUBLISH-001' },
+  'communication.quiet_hours': { id: 'BP-COMMS-QUIET-HOURS-SIGN-001' },
+} as const;
+
+/**
  * FR-009e approver families.
  */
 export const APPROVER_DUTY_FAMILIES = {

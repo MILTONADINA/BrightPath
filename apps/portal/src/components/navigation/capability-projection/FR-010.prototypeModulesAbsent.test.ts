@@ -168,6 +168,13 @@ describe('FR-010 prototype modules stay absent', () => {
       // published only by a non-restricted runtime, to the live owner of record (FR-009d).
       ['/owner/schools/topology', 'school.rename'],
       ['/owner/settings/domain', 'tenant.slug.claim'],
+      // Feature 09 J009/J010, PROVISIONAL (owner confirms): the audience and
+      // quiet-hours screens, bound to the drafter's stored named school grant.
+      ['/communication/audiences', 'communication.dispatch'],
+      ['/communication/quiet-hours', 'communication.dispatch'],
+      // J009: RecipientLinksPage calls only /communication/recipient-links routes,
+      // which admit the stored communication.dispatch grant.
+      ['/communication/recipient-links', 'communication.dispatch'],
       // Reviewed J041-J043 (tenant owner menu). DomainPage calls only the
       // /platform/tenants/:tenantId/domain-claims routes, which assert the
       // tenant.domain.claim grant (domain-claim.controller.ts).

@@ -33,6 +33,47 @@ import { RELEASE_CATALOGUE_ENTRIES } from './release-catalogue.entries';
  * leaves this list in the change that registers its requirement.
  */
 const PENDING_REGISTRATION = [
+  // PENDING REGISTRATION (ledger BM-242), feature 09 J009: recipient links, their
+  // pickers and the audience member picker. Reason: BP-COMMS-RECIPIENT-LINK-001
+  // is on list A and would enable them with no one choosing them. Review: cloud
+  // report docs/evidence/cloud-reports/b1231-lane-2-closing-report.json.
+  // supervisor ruling 2026-12-23, owner confirms before main
+  {
+    operation: 'communication.audience.candidates.list',
+    requirement: 'BP-COMMS-AUDIENCE-CANDIDATE-LIST-001',
+    binding: 'GET /api/v1/communication/audiences/member-candidates',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'communication.recipient_link.establish',
+    requirement: 'BP-COMMS-RECIPIENT-LINK-ESTABLISH-001',
+    binding: 'POST /api/v1/communication/recipient-links',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'communication.recipient_link.change',
+    requirement: 'BP-COMMS-RECIPIENT-LINK-CHANGE-001',
+    binding: 'PATCH /api/v1/communication/recipient-links/:id',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'communication.recipient_link.check',
+    requirement: 'BP-COMMS-RECIPIENT-LINK-CHECK-001',
+    binding: 'GET /api/v1/communication/recipient-links/dispatchable',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'communication.recipient_link.learner_candidates',
+    requirement: 'BP-COMMS-RECIPIENT-LEARNER-LIST-001',
+    binding: 'GET /api/v1/communication/recipient-links/learner-candidates',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'communication.recipient_link.guardian_candidates',
+    requirement: 'BP-COMMS-RECIPIENT-GUARDIAN-LIST-001',
+    binding: 'GET /api/v1/communication/recipient-links/guardian-candidates',
+    ledger: 'BM-242',
+  },
   // PENDING REGISTRATION: the publisher's list of approved, unpublished grades
   // (feature 01 FR-022). Ledger BM-242. Reason: no registered id covers a read
   // of unpublished versions; the publish row is on list A and would grow it.

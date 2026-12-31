@@ -23,6 +23,7 @@ import { CollectionEmpty, CollectionFailureNotice } from './CollectionStates';
 import { TARGET_SX } from './CollectionStates.helpers';
 import { batchStatusText, obligationItemText } from './obligation-refusals';
 import { useCollectionAction } from './use-collection-action';
+import { AdditionalFees } from './AdditionalFees';
 
 export function ObligationBatchResults({
   batch,
@@ -79,6 +80,7 @@ export function ObligationBatchResults({
           {resume.phase === 'running' ? 'Resuming…' : `Resume ${batch.counts.pending} unfinished items`}
         </Button>
       )}
+      {unrecorded && <AdditionalFees />}
       {items.data.length === 0 ? (
         <CollectionEmpty title="No learner results yet" />
       ) : (

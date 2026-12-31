@@ -1,0 +1,267 @@
+import { ConflictException, NotFoundException } from '@nestjs/common';
+import type { Prisma } from '@prisma/client';
+import type { PrismaService } from '../prisma/prisma.service';
+import { writeFinanceCollectionAudit } from '../finance-collection/fee-policy/finance-collection-audit.helper';
+import type { RecordFeeAdditionDto } from './dto/fee-addition.dto';
+import type { FeeKind } from './dto/fee-replacement.dto';
+import {
+  withFeeCatalogLock,
+  withFeeCatalogRecording,
+} from './fee-catalog-lock.helper';
+import { lockFinanceTenantWriter } from './finance-exact-relation-guard.helper';
+import { loadFeeComponents } from './fee-component.helper';
+import { financeForbidden } from './finance-refusal';
+
+type Tx = Prisma.TransactionClient;
+
+/** `schools` are those where the actor holds the route's grant. */
+export interface AdditionActor {
+  tenantId: string;
+  schools: string[];
+  actorId: string;
+}
+
+interface Place {
+  tenantId: string;
+  organizationId: string;
+  academicYearId: string;
+}
+
+/**
+ * The key of a fee that is real in this school and year: a structure's id (its
+ * school's or tenant-wide) or an item's key. A new fee must still be there; a
+ * billed old fee may since have been removed.
+ */
+async function feeKey(
+  tx: Tx,
+  at: Place,
+  kind: FeeKind,
+  id: string,
+  live: boolean,
+): Promise<string> {
+  const year = {
+    id,
+    tenant_id: at.tenantId,
+    academic_year_id: at.academicYearId,
+  };
+  if (kind === 'item') {
+    const item = await tx.finance_fee_items.findFirst({
+      where: { ...year, organization_id: at.organizationId },
+      select: { item_key: true },
+    });
+    if (item) return item.item_key;
+  } else {
+    const structure = await tx.fee_structures.findFirst({
+      where: {
+        ...year,
+        OR: [{ organization_id: at.organizationId }, { organization_id: null }],
+        ...(live ? { deleted_at: null } : {}),
+      },
+      select: { id: true },
+    });
+    if (structure) return structure.id;
+  }
+  throw new NotFoundException('Fee not found in this school and year');
+}
+
+const audit = (tx: Tx, actor: AdditionActor, id: string, done: string) =>
+  writeFinanceCollectionAudit(tx, {
+    tenantId: actor.tenantId,
+    actorId: actor.actorId,
+    resourceType: 'FinanceFeeAddition',
+    resourceId: id,
+    action: `finance.fee.addition_${done}`,
+  });
+
+/** The drafter's half: it changes nothing until a second person approves. */
+export function recordFeeAddition(
+  prisma: PrismaService,
+  actor: AdditionActor,
+  dto: RecordFeeAdditionDto,
+) {
+  if (!actor.schools.includes(dto.organization_id)) {
+    throw financeForbidden(
+      'The finance capability for this school is required.',
+    );
+  }
+  const at = {
+    tenantId: actor.tenantId,
+    organizationId: dto.organization_id,
+    academicYearId: dto.academic_year_id,
+  };
+  return withFeeCatalogRecording(prisma, actor.tenantId, true, async (tx) => {
+    const added = await feeKey(tx, at, dto.new_fee_kind, dto.new_fee_id, true);
+    const billed = await feeKey(
+      tx,
+      at,
+      dto.old_fee_kind,
+      dto.old_fee_id,
+      false,
+    );
+    const { find } = await loadFeeComponents(tx, at, {
+      keys: [added, billed],
+    });
+    if (find(added) === find(billed)) {
+      throw new ConflictException(
+        'These two fees count as one fee, so one cannot be charged in addition to the other',
+      );
+    }
+    const pair = {
+      tenant_id: actor.tenantId,
+      organization_id: at.organizationId,
+      academic_year_id: at.academicYearId,
+      new_fee_key: added,
+      old_fee_key: billed,
+    };
+    const live = await tx.finance_fee_additions.findFirst({
+      where: { ...pair, withdrawn_at: null },
+    });
+    if (live) {
+      return { id: live.id, status: live.approved_at ? 'approved' : 'waiting' };
+    }
+    const row = await tx.finance_fee_additions.create({
+      data: {
+        ...pair,
+        new_fee_kind: dto.new_fee_kind,
+        old_fee_kind: dto.old_fee_kind,
+        reason: dto.reason,
+        drafted_by: actor.actorId,
+      },
+    });
+    await audit(tx, actor, row.id, 'recorded');
+    return { id: row.id, status: 'waiting' };
+  });
+}
+
+async function liveRow(tx: Tx, actor: AdditionActor, id: string) {
+  const row = await tx.finance_fee_additions.findFirst({
+    where: {
+      id,
+      tenant_id: actor.tenantId,
+      organization_id: { in: actor.schools },
+    },
+  });
+  if (!row) throw new NotFoundException('Additional fee record not found');
+  return row;
+}
+
+/**
+ * Approval and withdrawal take the lock issuing takes
+ * (finance-obligation-issue.helper decideBatchItem), before reading anything.
+ * The order is catalogue, then finance; issuing takes the finance lock alone,
+ * so there is no cycle. Read committed on purpose: a serializable snapshot is
+ * taken when the first lock is asked for, before a bill being issued commits.
+ */
+function besideIssuing<T>(
+  prisma: PrismaService,
+  tenantId: string,
+  work: (tx: Tx) => Promise<T>,
+): Promise<T> {
+  return withFeeCatalogLock(prisma, tenantId, async (tx) => {
+    await lockFinanceTenantWriter(tx, tenantId);
+    return work(tx);
+  });
+}
+
+export function approveFeeAddition(
+  prisma: PrismaService,
+  actor: AdditionActor,
+  id: string,
+) {
+  return besideIssuing(prisma, actor.tenantId, async (tx) => {
+    const row = await liveRow(tx, actor, id);
+    if (row.withdrawn_at) {
+      throw new ConflictException('This record was withdrawn');
+    }
+    if (row.drafted_by === actor.actorId) {
+      throw financeForbidden('A second person approves an additional fee');
+    }
+    if (!row.approved_at) {
+      await tx.finance_fee_additions.updateMany({
+        where: { id, tenant_id: actor.tenantId, approved_at: null },
+        data: { approved_by: actor.actorId, approved_at: new Date() },
+      });
+      await audit(tx, actor, id, 'approved');
+    }
+    return { id, status: 'approved' };
+  });
+}
+
+/** Every version row of an item's key; a structure key has none. */
+async function itemVersions(tx: Tx, tenantId: string, key: string) {
+  const rows = await tx.finance_fee_items.findMany({
+    where: { tenant_id: tenantId, item_key: key },
+    select: { id: true },
+    take: 101,
+  });
+  if (rows.length > 100) {
+    throw new ConflictException(
+      'This fee has too many versions to check its bills, so the record cannot be withdrawn',
+    );
+  }
+  return rows.map((row) => row.id);
+}
+
+/** An invoice line of exactly this fee. */
+const lineOf = async (tx: Tx, tenantId: string, key: string) => ({
+  OR: [
+    { fee_structure_id: key },
+    {
+      source_fee_item_id: { in: await itemVersions(tx, tenantId, key) },
+    },
+  ],
+});
+
+/**
+ * Refused once a learner billed the old fee was also billed the new one. No
+ * time is compared: an invoice may carry a time older than the approval.
+ */
+export function withdrawFeeAddition(
+  prisma: PrismaService,
+  actor: AdditionActor,
+  id: string,
+) {
+  return besideIssuing(prisma, actor.tenantId, async (tx) => {
+    const row = await liveRow(tx, actor, id);
+    if (row.withdrawn_at) return { id, status: 'withdrawn' };
+    if (row.approved_at) {
+      const year = {
+        tenant_id: actor.tenantId,
+        organization_id: row.organization_id,
+        academic_year_id: row.academic_year_id,
+      };
+      const added = await lineOf(tx, actor.tenantId, row.new_fee_key);
+      const beside = await lineOf(tx, actor.tenantId, row.old_fee_key);
+      const issued = await tx.invoice_items.findFirst({
+        where: {
+          tenant_id: actor.tenantId,
+          ...added,
+          invoices: {
+            is: {
+              ...year,
+              students: {
+                is: {
+                  invoices: {
+                    some: { ...year, invoiceItems: { some: beside } },
+                  },
+                },
+              },
+            },
+          },
+        },
+        select: { id: true },
+      });
+      if (issued) {
+        throw new ConflictException(
+          'A bill was already issued for this additional fee, so it cannot be withdrawn',
+        );
+      }
+    }
+    await tx.finance_fee_additions.updateMany({
+      where: { id, tenant_id: actor.tenantId, withdrawn_at: null },
+      data: { withdrawn_by: actor.actorId, withdrawn_at: new Date() },
+    });
+    await audit(tx, actor, id, 'withdrawn');
+    return { id, status: 'withdrawn' };
+  });
+}

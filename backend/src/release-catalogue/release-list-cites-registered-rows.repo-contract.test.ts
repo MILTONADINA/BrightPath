@@ -45,6 +45,26 @@ const PENDING_REGISTRATION = [
   // batch refused (FR-019.b, FR-019.d); no registered id covers either.
   // PROVISIONAL 12-31, owner confirms before main.
   {
+    operation: 'finance.fee_addition.record',
+    requirement: 'finance.fee_addition.record',
+    binding: 'POST /api/v1/finance/fee-additions',
+  },
+  {
+    operation: 'finance.fee_addition.approve',
+    requirement: 'finance.fee_addition.approve',
+    binding: 'POST /api/v1/finance/fee-additions/:id/approve',
+  },
+  {
+    operation: 'finance.fee_addition.withdraw',
+    requirement: 'finance.fee_addition.withdraw',
+    binding: 'POST /api/v1/finance/fee-additions/:id/withdraw',
+  },
+  {
+    operation: 'finance.fee_addition.list',
+    requirement: 'finance.fee_addition.list',
+    binding: 'GET /api/v1/finance/fee-additions',
+  },
+  {
     operation: 'finance.fee_replacement.record',
     requirement: 'finance.fee_replacement.record',
     binding: 'POST /api/v1/finance/fee-replacements',

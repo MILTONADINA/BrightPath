@@ -17,7 +17,7 @@ its evidence-owed list; this file supersedes its tables as the current per-ID vi
 | `docs/product/release-profiles/FIRST_SCHOOL_PORTAL_V1.md` | `7f52ded3a1e1d53687f4cdbc18d35eda21b3d7628ea6c7ed6090c49adff6d65e` |
 | `docs/product/PRODUCT_REQUIREMENT_REGISTER.csv` | `daf290e3affc43b2b18f0f15dafa224fc3aa521bd82a171b030510176a36a6d2` |
 | `docs/audit/RECLASS_COMPARISON_20261129.md` | `0dfc08324040c2b84acd37d19d655f2442967545b4b8c6add2bdcb7bf330db67` |
-| `backend/src/release-catalogue/release-catalogue.entries.ts` | `a9af111972005e8252454935529960584ebf1d77322968fe905668f8b7893059` |
+| `backend/src/release-catalogue/release-catalogue.entries.ts` | `aa4d7443c7ba0f4f4fb76807ebb130421027a245979cd21650ba3c0d06f15e62` |
 
 ## 1. The 19 compared classifications and their live register cells
 

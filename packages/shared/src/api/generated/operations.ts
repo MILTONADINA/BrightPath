@@ -5800,6 +5800,26 @@ export const API_OPERATIONS = {
     path: '/api/v1/finance/due-policies',
     tags: ['Finance'],
   },
+  FinanceFeeAdditionsController_approve: {
+    method: 'POST',
+    path: '/api/v1/finance/fee-additions/{id}/approve',
+    tags: ['Finance'],
+  },
+  FinanceFeeAdditionsController_list: {
+    method: 'GET',
+    path: '/api/v1/finance/fee-additions',
+    tags: ['Finance'],
+  },
+  FinanceFeeAdditionsController_record: {
+    method: 'POST',
+    path: '/api/v1/finance/fee-additions',
+    tags: ['Finance'],
+  },
+  FinanceFeeAdditionsController_withdraw: {
+    method: 'POST',
+    path: '/api/v1/finance/fee-additions/{id}/withdraw',
+    tags: ['Finance'],
+  },
   FinanceFeeItemController_create: {
     method: 'POST',
     path: '/api/v1/finance/fee-items',

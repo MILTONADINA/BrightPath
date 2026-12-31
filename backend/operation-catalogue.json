@@ -1,7 +1,7 @@
 {
   "schema": "brightpath.operation-catalogue.v1",
-  "digest": "sha256:81d79979698ffcdbba1a79a3e4b75008eaf2cf0e644dd8a1c206ca7309d74111",
-  "count": 3518,
+  "digest": "sha256:af4c3be3e21641b1503eae9e6687ad45c09cdcc652c0067ec50f34e1804c1c00",
+  "count": 3522,
   "unclassified_count": 67,
   "operations": [
     {
@@ -8903,6 +8903,17 @@
       "guards": [],
       "public_marker": false,
       "source": "backend/src/finance-adjustments/finance-ledger-reports.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/finance/fee-additions",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/finance/fee-additions",
+      "owning_module": "finance",
+      "auth_class": "none-declared",
+      "guards": [],
+      "public_marker": false,
+      "source": "backend/src/finance/finance-fee-additions.controller.ts"
     },
     {
       "id": "backend:GET /api/v1/finance/fee-items",
@@ -33367,6 +33378,39 @@
       "guards": [],
       "public_marker": false,
       "source": "backend/src/finance-adjustments/finance-ledger-reports.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/finance/fee-additions",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/finance/fee-additions",
+      "owning_module": "finance",
+      "auth_class": "none-declared",
+      "guards": [],
+      "public_marker": false,
+      "source": "backend/src/finance/finance-fee-additions.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/finance/fee-additions/:id/approve",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/finance/fee-additions/:id/approve",
+      "owning_module": "finance",
+      "auth_class": "none-declared",
+      "guards": [],
+      "public_marker": false,
+      "source": "backend/src/finance/finance-fee-additions.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/finance/fee-additions/:id/withdraw",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/finance/fee-additions/:id/withdraw",
+      "owning_module": "finance",
+      "auth_class": "none-declared",
+      "guards": [],
+      "public_marker": false,
+      "source": "backend/src/finance/finance-fee-additions.controller.ts"
     },
     {
       "id": "backend:POST /api/v1/finance/fee-items",

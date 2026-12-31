@@ -1,35 +1,39 @@
 {
- "verdict": "DONE",
- "head": "the commit that carries this report; product code head is the sign-up price lookup fix, merged with ed8b9d4394",
+ "verdict": "PARTIAL",
+ "head": "the commit that carries this report; code head bac298f43d",
  "continued_from": "5d62e913cebb39b9bce38295321fdb04bde43823",
  "done": [
   {
    "item": "P8-60 operator screen",
    "code": [
-    "apps/portal/src/pages/platform/price-list/PriceListPage.tsx",
-    "apps/portal/src/routes/platform.routes.tsx",
-    "apps/portal/src/components/navigation/capability-projection/navOperationBindings.ts"
+    "apps/portal/src/pages/platform/price-list/PriceListPage.tsx:30",
+    "apps/portal/src/routes/platform.routes.tsx:148",
+    "apps/portal/src/components/navigation/capability-projection/navOperationBindings.ts:160",
+    "apps/portal/src/hooks/useRoleNavigation/nav-bound-screens.ts:64"
    ],
    "note": "draft and approve all three kinds; no typed identifiers; approval names the scheduled versions it replaces; menu entry Price List. The two-different-operators rule is the server's and its refusal is shown"
   },
   {
    "item": "P8-60 publish over HTTP then sign up",
    "code": [
-    "deploy/selfhost/practice/signup-integration/published-then-signup.test.mjs"
+    "deploy/selfhost/practice/signup-integration/published-then-signup.test.mjs:89"
    ],
    "note": "one built application; the operators hold only access_grants rows"
   },
   {
    "item": "P8-61 price before the school exists",
    "code": [
-    "backend/src/signup-integration/signup-price-preview.helper.ts",
-    "backend/src/signup-integration/signup-person-bff.service.ts",
-    "apps/portal/src/pages/signup/PracticeSignupPrice.tsx"
+    "backend/src/signup-integration/signup-price-preview.helper.ts:9",
+    "backend/src/signup-integration/signup-person-bff.service.ts:22",
+    "apps/portal/src/pages/signup/PracticeSignupPrice.tsx:6"
    ],
    "note": "PROVISIONAL, not anonymous: an added field on the published resume and confirm answers, only for the confirmed pre-school session; the existing 20 per minute throttle applies. No new operation, route, migration or catalogue row"
   }
  ],
- "missing": [],
+ "missing": [
+  "The Price List entry against a real GET /me/capabilities: the bare practice boot of the test answered release_state AUTHORITY_UNAVAILABLE with no items. The sidebar test stands in for that answer",
+  "Release build: the sign-up screens mount in development and test builds only (apps/portal/src/routes/public.routes.tsx), and no release requirement admits the price list screen"
+ ],
  "not_yours_still_open": [
   "release mounting",
   "real e-mail",
@@ -53,7 +57,14 @@
   "unbounded-queries": "PASS: 8813 backend files, 1805 findMany calls, zero unbounded",
   "gates [36] [43] [44] (dev not merged: verdict first)": "all PASS",
   "check-wire-contract-roundtrip": "FAIL with the same four lines on 5d62e913ce",
-  "check-openapi-freshness": "FAIL: stale (SignupBffProgressDto gained price)"
+  "check-openapi-freshness": "FAIL: stale, caused by this change (SignupBffProgressDto gained price)",
+  "FR-010.boundScreenEntries.test.tsx": "Tests 17 passed (17), including two new Price List sidebar cases",
+  "backend repo-contract of those folders (jest.repo-contract.config.js)": "Test Suites: 8 passed; Tests: 76 passed",
+  "published-then-signup refusals": "self-approve 409 same_person; no grant and tenanted grant 403 'Platform operator authority required'; support header 401 AUTH.SESSION.REQUIRED",
+  "check-portal-release-calls": "inventory CURRENT; exit 1, findings=5101 (the b1231 running report also had 5101)",
+  "security-inventories --check": "current",
+  "eslint and prettier on the changed files": "clean after formatting the new price spec",
+  "portal folder counts on the base": "not run"
  },
  "red_already_on_the_branch": [
   "release-catalogue-fr-007.spec.ts: the six platform.pricing.* ids are not in PINNED (the test's list, not edited)",
@@ -63,6 +74,7 @@
  ],
  "join_steps": [
   "Regenerate backend/openapi.json and the generated clients (SignupBffPriceDto)",
+  "Catalogue rows signup.intent.resume and signup.person.confirm (backend/src/release-catalogue/fragments/signup.entries.ts and release-catalogue.entries.ts) say the projection is 'the sign-up stage only'; they now also carry the public price list on the school step (not edited: operation catalogue)",
   "Add /platform-admin/price-list to docs/architecture/ROUTE_CLASSIFICATION.md",
   "clause id needed: apps/portal/src/pages/platform/price-list/PriceListPage.tsx",
   "clause id needed: backend/src/signup-integration/signup-price-preview.helper.ts"
@@ -81,14 +93,29 @@
  "questions": [
   "PROVISIONAL: the price list has no capability id of its own that /me/capabilities emits, so the menu entry and page gate use BP-SAAS-ACTIVATE-001 (held by the platform operator grant). The routes themselves check the live grant. Is that acceptable?",
   "PROVISIONAL: the price before the school exists is shown only to a confirmed pre-school session, not anonymously. Should it show earlier?",
-  "PROVISIONAL: the sign-up price answer carries every region's price and the country map, and the page picks the typed country's row. Acceptable?"
+  "PROVISIONAL: the sign-up price answer carries every region's price and the country map, and the page picks the typed country's row. Acceptable?",
+  "PROVISIONAL: no new operation was made for the pre-school price. Is the added field acceptable instead?"
  ],
  "commits": [
+  "bac298f43d test(signup): assert each refusal's reason and follow the Price List menu entry to its screen",
+  "a9dca378e5 docs(signup): note the merged branch commits in the b1231 finish report",
+  "cfe623b75b docs(signup): b1231 sign-up finish report",
   "75c004ae1e fix(portal): keep the sign-up price lookup within the portal's library target",
   "66a5a0c979 feat(portal): operator screen to draft and approve the price list and trial terms (P8-60, PROVISIONAL entry)",
   "b4e268f41a feat(signup): show the published price on the sign-up session before the school exists (P8-61, PROVISIONAL)",
   "4ea87f072e test(signup): publish the price list over HTTP, then sign up against it (P8-60, INV-AUTHZ-554)",
+  "9a3aadbdb5 docs(signup): correct the b1231 report",
+  "2634a88f91 test(signup): pin the founder's stored invitation grant and the impersonation refusal",
   "8dd32f2965 docs(signup): spec rows for the b1231 sign-up finish steps"
  ],
- "merged_from_origin": "ed8b9d4394: two commits pushed to this branch while this work ran (a served-journey assertion and a corrected b1231 running report); merged without conflict, served-journey rerun: # pass 19, # fail 0"
+ "merged_from_origin": "ed8b9d4394: two commits pushed to this branch while this work ran (a served-journey assertion and a corrected b1231 running report); merged without conflict, served-journey rerun: # pass 19, # fail 0",
+ "why_partial": "All three steps are built and their tests pass, but no menu entry is proven against a real GET /me/capabilities, sign-up screens mount only in development and test builds, and the generated contract is stale until the join.",
+ "six_points": {
+  "P8-60 screen": "1 holds; 2 holds (live platform grant, backend); 3 not proven against a real /me/capabilities (stand-in only); 4 the operator grant is SQL-seeded in the test; 5 menu entry proven with a stand-in projection, not end to end; 6 holds: both operators act on the screen",
+  "P8-60 publish then sign up": "1 holds; 2 holds (practice); 3 n/a; 4 operator grants SQL-seeded, founder chain written by product routes; 5 n/a (test); 6 holds",
+  "P8-61 price before the school": "1 holds; 2 holds (practice); 3 n/a; 4 holds (the session is written by the sign-up routes); 5 development and test builds only; 6 holds after publication"
+ },
+ "design_choices": [
+  "Step 3 adds a field to the published resume and confirm answers instead of a new operation, although the brief speaks of a new operation id: the portal may call only published paths, and no holder or route is added"
+ ]
 }

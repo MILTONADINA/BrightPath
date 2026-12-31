@@ -120,7 +120,7 @@ async function service<T>(built: GrantWorld, type: Type<T>): Promise<T> {
   return module.get(type);
 }
 
-const db = (built: GrantWorld) => built.db as unknown as PrismaService;
+const db = (built: GrantWorld) => built.db as never;
 
 function world(family: string) {
   atDay('2030-01-01');

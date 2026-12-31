@@ -10,7 +10,6 @@ import {
   TENANT,
   type GrantWorld,
 } from '../auth/role-grants/named-grant-route.spec-helper';
-import type { PrismaService } from '../prisma/prisma.service';
 import { ResearchGovernanceService } from './panels/research-governance.service';
 import { currentGovernanceResource } from './panels/research-governance-read.helper';
 import type { ResearchGovernanceCommand } from './panels/research-governance-command';
@@ -60,7 +59,7 @@ function world() {
   return built;
 }
 
-const db = (built: GrantWorld) => built.db as unknown as PrismaService;
+const db = (built: GrantWorld) => built.db as never;
 
 /** An ending that states an effective time months ahead. */
 function ending(

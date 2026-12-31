@@ -4,11 +4,9 @@ import {
   ArrayMaxSize,
   ArrayUnique,
   IsArray,
-  IsBoolean,
   IsIn,
   IsInt,
   IsISO8601,
-  IsNotEmpty,
   IsOptional,
   IsString,
   IsUUID,
@@ -21,7 +19,9 @@ import { LIFECYCLE_RETAINED_PATHS } from '../tenancy-lifecycle/lifecycle-boundar
 /** The column range; not a business limit. */
 const INT4_MAX = 2147483647;
 
-class CommercialPolicyDraftDto {
+// No DTO names a tenant: the server takes it from the path or the stored draft
+// (INV-AUTHZ-564).
+export class CancellationPolicyDraftDto {
   @ApiProperty({ minLength: 1, maxLength: 128 })
   @IsString()
   @Length(1, 128)
@@ -36,10 +36,7 @@ class CommercialPolicyDraftDto {
   @IsOptional()
   @IsISO8601({ strict: true })
   effective_from?: string;
-}
 
-// No DTO names a tenant: the scope is the signed-in principal's (INV-AUTHZ-564).
-export class CancellationPolicyDraftDto extends CommercialPolicyDraftDto {
   @ApiPropertyOptional({ format: 'date-time' })
   @IsOptional()
   @IsISO8601({ strict: true })
@@ -78,53 +75,6 @@ export class CancellationPolicyDraftDto extends CommercialPolicyDraftDto {
   @IsString()
   @Length(1, 200)
   source_ref!: string;
-}
-
-export class SubscriptionPolicyDraftDto extends CommercialPolicyDraftDto {
-  @ApiPropertyOptional({ minimum: 0 })
-  @IsOptional()
-  @IsInt()
-  @Min(0)
-  @Max(INT4_MAX)
-  grace_period_hours?: number;
-
-  @ApiPropertyOptional({ minimum: 0 })
-  @IsOptional()
-  @IsInt()
-  @Min(0)
-  @Max(INT4_MAX)
-  notice_hours?: number;
-
-  @ApiPropertyOptional({ minimum: 0 })
-  @IsOptional()
-  @IsInt()
-  @Min(0)
-  @Max(INT4_MAX)
-  appeal_window_hours?: number;
-
-  @ApiProperty({ minimum: 0, maximum: 3600 })
-  @IsInt()
-  @Min(0)
-  @Max(3600)
-  skew_tolerance_seconds!: number;
-
-  @ApiPropertyOptional({ enum: ['extend_grace', 'retain_access'] })
-  @IsOptional()
-  @IsIn(['extend_grace', 'retain_access'])
-  outage_rule?: string;
-
-  @ApiProperty()
-  @IsBoolean()
-  allows_immediate_cancel!: boolean;
-
-  @ApiProperty({ type: [String], maxItems: 50 })
-  @IsArray()
-  @ArrayMaxSize(50)
-  @ArrayUnique()
-  @IsString({ each: true })
-  @IsNotEmpty({ each: true })
-  @Length(1, 100, { each: true })
-  minimum_rights!: string[];
 }
 
 export class CommercialPolicyPublishDto {

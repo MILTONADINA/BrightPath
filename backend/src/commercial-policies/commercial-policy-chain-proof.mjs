@@ -29,6 +29,11 @@ const { db, files, failures } = await replayChain(
 try {
   assert.deepEqual(failures, []);
   assert.ok(files.includes(migration));
+  assert.ok(
+    files.includes(
+      '20261230000200_commercial_policy_cancellation_typed_terms.sql',
+    ),
+  );
   console.log(`PASS whole-chain replay: ${files.length} migrations, 0 failures`);
 
   const sql = (text, values = []) => db.query(text, values);
@@ -66,39 +71,23 @@ try {
     },
     { assert: async () => {} },
   );
-  const run = async (family, scope, terms) => {
-    const draft = await service.draft(drafter, family, {
-      tenant_id: scope,
-      intent_id: `${family}-${scope}`,
-      reason: 'Practice proof',
-      terms,
-    });
-    return service.publish(publisher, family, draft.id, {
-      tenant_id: scope,
-      intent_id: `publish-${family}-${scope}`,
-    });
-  };
-  const cancellation = await run('cancellation', tenant, {
+  const draft = await service.draft(drafter, tenant, {
+    intent_id: 'proof',
+    reason: 'Practice proof',
     notice_period_days: 1,
     appeal_period_days: 1,
     reactivation_window_days: 1,
     retained_paths: ['export'],
     source_ref: 'practice-agreement',
   });
-  const subscription = {
-    grace_period_hours: null,
-    notice_hours: null,
-    appeal_window_hours: null,
-    skew_tolerance_seconds: 0,
-    outage_rule: null,
-    allows_immediate_cancel: false,
-    minimum_rights: [],
-  };
-  await run('subscription', null, subscription);
-  await run('subscription', tenant, subscription);
+  const cancellation = await service.publish(
+    publisher,
+    draft.id,
+    'publish-proof',
+  );
   assert.equal(cancellation.version, 1);
   console.log(
-    'PASS persistence: draft and two-person publication of both families as service_role',
+    'PASS persistence: draft and two-person publication as service_role',
   );
 
   for (const [statement, refusal] of [
@@ -107,7 +96,6 @@ try {
       'UPDATE public.tenant_cancellation_policies SET source_ref = source_ref',
       /append-only|permission denied/,
     ],
-    ['DELETE FROM public.subscription_policies', /./],
     [
       'UPDATE public.commercial_policy_drafts SET reason = reason',
       /permission denied/,

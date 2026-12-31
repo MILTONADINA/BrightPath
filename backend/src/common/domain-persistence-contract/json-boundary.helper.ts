@@ -45,7 +45,7 @@ export interface JsonExtensionRegistration {
   migrationCases: string | null;
 }
 
-/** Version 1 migration cases of the sign-up and commercial-policy columns. */
+/** Version 1 migration cases of the sign-up columns. */
 const SIGNUP_JSON_CASES =
   'backend/src/common/domain-persistence-contract/signup-json-extensions.spec.ts';
 const WAVE_CASES =
@@ -83,28 +83,6 @@ export const JSON_EXTENSION_REGISTRY: readonly JsonExtensionRegistration[] = [
       'backend/src/domain-persistence/tenant-config-registry.helper.ts',
     indexName: 'idx_tenant_config_versions_lookup',
     migrationCases: null,
-  },
-  {
-    column: 'commercial_policy_drafts.terms',
-    schemaVersion: 1,
-    keys: [
-      'allows_immediate_cancel',
-      'appeal_period_days',
-      'appeal_window_hours',
-      'grace_period_hours',
-      'minimum_rights',
-      'notice_hours',
-      'notice_period_days',
-      'outage_rule',
-      'reactivation_window_days',
-      'retained_paths',
-      'skew_tolerance_seconds',
-      'source_ref',
-    ],
-    queriedKeys: [],
-    validator: 'backend/src/commercial-policies/commercial-policy.dto.ts',
-    indexName: 'commercial_policy_drafts_page',
-    migrationCases: SIGNUP_JSON_CASES,
   },
   {
     column: 'school_signup_commits.result',

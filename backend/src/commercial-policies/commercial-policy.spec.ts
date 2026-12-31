@@ -1,7 +1,5 @@
-import { spawn } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { createInterface } from 'node:readline';
 import {
   CanActivate,
   ExecutionContext,
@@ -18,11 +16,11 @@ import { LIFECYCLE_RETAINED_PATHS } from '../tenancy-lifecycle/lifecycle-boundar
 import { PlatformOperatorGrantGuard } from '../platform/platform-operator-grant.guard';
 import { CommercialPolicyController } from './commercial-policy.controller';
 import {
-  COMMERCIAL_POLICY_AUTHORITY,
   CommercialPolicyAuthority,
   RefusingCommercialPolicyAuthority,
 } from './commercial-policy.port';
 import { CommercialPolicyService } from './commercial-policy.service';
+import { pgliteSql } from './commercial-policy-pglite.spec-helper';
 
 const A = '11111111-1111-4111-8111-111111111111';
 const B = '11111111-1111-4111-8111-1111111111bb';
@@ -30,51 +28,22 @@ const DRAFTER = '99999999-9999-4999-8999-999999999991';
 const PUBLISHER = '99999999-9999-4999-8999-999999999992';
 const NOW = new Date('2027-03-01T00:00:00Z');
 
-/** One in-memory PostgreSQL in a child process (Jest cannot load it). */
+/** The service's database port over the in-memory PostgreSQL. */
 function postgres() {
-  const child = spawn(process.execPath, [
-    join(__dirname, '../signup-safeguards/signup-pglite.spec-helper.mjs'),
-  ]);
-  const waiting = new Map<number, (value: Record<string, unknown>) => void>();
-  createInterface({ input: child.stdout }).on('line', (line) => {
-    const answer = JSON.parse(line) as Record<string, unknown>;
-    waiting.get(answer.id as number)?.(answer);
-  });
-  let next = 0;
-  const send = async (kind: string, text?: string, values?: unknown[]) => {
-    const id = ++next;
-    const answer = await new Promise<Record<string, unknown>>((resolve) => {
-      waiting.set(id, resolve);
-      child.stdin.write(JSON.stringify({ id, kind, text, values }) + '\n');
-    });
-    if (answer.error) throw new Error(answer.error as string);
-    return (answer.result as { rows?: unknown[] } | null)?.rows ?? [];
-  };
+  const pg = pgliteSql();
   const sql = {
     query: <T extends object>(s: { text: string; values: unknown[] }) =>
-      send('query', s.text, s.values) as Promise<T[]>,
+      pg.query(s.text, s.values) as Promise<T[]>,
   };
   return {
     run: (text: string, values?: unknown[]) =>
-      send(values ? 'query' : 'exec', text, values),
+      values ? pg.query(text, values) : pg.exec(text),
     database: {
       ...sql,
-      transaction: async <T>(work: (tx: typeof sql) => Promise<T>) => {
-        await send('exec', 'BEGIN');
-        try {
-          const result = await work(sql);
-          await send('exec', 'COMMIT');
-          return result;
-        } catch (error) {
-          await send('exec', 'ROLLBACK');
-          throw error;
-        }
-      },
+      transaction: <T>(work: (tx: typeof sql) => Promise<T>) =>
+        pg.transaction(() => work(sql)),
     },
-    close: async () => {
-      await send('close');
-      child.stdin.end();
-    },
+    close: pg.close,
   };
 }
 
@@ -86,21 +55,11 @@ const terms = {
   retained_paths: ['export', 'rights'],
   source_ref: 'agreement-7',
 };
-const draftOf = (tenant_id: string | null, intent_id: string) => ({
-  tenant_id,
+const draftOf = (intent_id: string) => ({
+  ...terms,
   intent_id,
   reason: 'Signed agreement',
-  terms,
 });
-const saasTerms = {
-  grace_period_hours: null,
-  notice_hours: 5,
-  appeal_window_hours: null,
-  skew_tolerance_seconds: 9,
-  outage_rule: null,
-  allows_immediate_cancel: false,
-  minimum_rights: ['export'],
-};
 
 describe('INV-AUTHZ-564 commercial policy lifecycle', () => {
   let db: ReturnType<typeof postgres>;
@@ -108,13 +67,21 @@ describe('INV-AUTHZ-564 commercial policy lifecycle', () => {
 
   beforeAll(async () => {
     db = postgres();
-    for (const file of ['base', 'schema'])
-      await db.run(
-        readFileSync(
-          join(__dirname, `commercial-policy-${file}.spec-helper.sql`),
-          'utf8',
+    for (const file of [
+      'commercial-policy-base.spec-helper.sql',
+      'commercial-policy-schema.spec-helper.sql',
+    ])
+      await db.run(readFileSync(join(__dirname, file), 'utf8'));
+    await db.run('ALTER TABLE public.tenants ADD COLUMN name text', undefined);
+    await db.run(
+      readFileSync(
+        join(
+          __dirname,
+          '../../../supabase/migrations/20261230000200_commercial_policy_cancellation_typed_terms.sql',
         ),
-      );
+        'utf8',
+      ),
+    );
     await db.run('INSERT INTO public.tenants (id) VALUES ($1), ($2)', [A, B]);
     service = new CommercialPolicyService(db.database, allow, {
       now: () => NOW,
@@ -122,20 +89,8 @@ describe('INV-AUTHZ-564 commercial policy lifecycle', () => {
   });
   afterAll(() => db.close());
 
-  const publish = async (
-    tenant: string | null,
-    intent: string,
-    family: 'cancellation' | 'subscription' = 'cancellation',
-  ) => {
-    const draft = await service.draft(DRAFTER, family, {
-      ...draftOf(tenant, intent),
-      terms: family === 'cancellation' ? terms : saasTerms,
-    });
-    return service.publish(PUBLISHER, family, draft.id, {
-      tenant_id: tenant,
-      intent_id: `publish-${intent}`,
-    });
-  };
+  const publish = (draftId: string, intent: string, actor = PUBLISHER) =>
+    service.publish(actor, draftId, intent);
 
   it('refuses every step while no authority is bound', async () => {
     const dark = new CommercialPolicyService(
@@ -143,12 +98,10 @@ describe('INV-AUTHZ-564 commercial policy lifecycle', () => {
       new RefusingCommercialPolicyAuthority(),
     );
     for (const attempt of [
-      dark.draft(DRAFTER, 'cancellation', draftOf(A, 'dark')),
-      dark.publish(PUBLISHER, 'cancellation', A, {
-        tenant_id: A,
-        intent_id: 'dark',
-      }),
-      dark.list(DRAFTER, 'cancellation', { tenant_id: A }),
+      dark.draft(DRAFTER, A, draftOf('dark')),
+      dark.publish(PUBLISHER, A, 'dark'),
+      dark.list(DRAFTER, A, {}),
+      dark.tenants(DRAFTER, {}),
     ])
       await expect(attempt).rejects.toMatchObject({ status: 403 });
     await expect(
@@ -157,7 +110,10 @@ describe('INV-AUTHZ-564 commercial policy lifecycle', () => {
   });
 
   it('publishes exactly the drafted terms as a new approved version', async () => {
-    await expect(publish(A, 'first')).resolves.toMatchObject({ version: 1 });
+    const first = await service.draft(DRAFTER, A, draftOf('first'));
+    await expect(publish(first.id, 'publish-first')).resolves.toMatchObject({
+      version: 1,
+    });
     await expect(
       db.run(
         `SELECT tenant_id, version, notice_period_days, appeal_period_days,
@@ -179,58 +135,38 @@ describe('INV-AUTHZ-564 commercial policy lifecycle', () => {
   });
 
   it('never lets the drafter publish, in the service or in the database', async () => {
-    const draft = await service.draft(
-      DRAFTER,
-      'cancellation',
-      draftOf(A, 'self'),
-    );
-    await expect(
-      service.publish(DRAFTER, 'cancellation', draft.id, {
-        tenant_id: A,
-        intent_id: 'self',
-      }),
-    ).rejects.toMatchObject({ status: 403 });
+    const draft = await service.draft(DRAFTER, A, draftOf('self'));
+    await expect(publish(draft.id, 'self', DRAFTER)).rejects.toMatchObject({
+      status: 403,
+    });
     await expect(
       db.run(
         `INSERT INTO public.commercial_policy_publications
-           (draft_id, drafted_by, published_by, intent_id, policy_id, published_at)
-         VALUES ($1, $2, $2, 'x', gen_random_uuid(), now())`,
-        [draft.id, DRAFTER],
+           (draft_id, tenant_id, drafted_by, published_by, intent_id, policy_id, published_at)
+         VALUES ($1, $2, $3, $3, 'x', gen_random_uuid(), now())`,
+        [draft.id, A, DRAFTER],
       ),
     ).rejects.toThrow(/check constraint/);
   });
 
   it('applies a replayed write once and refuses a reused intent', async () => {
-    const first = await service.draft(
-      DRAFTER,
-      'cancellation',
-      draftOf(A, 'replay'),
-    );
+    const first = await service.draft(DRAFTER, A, draftOf('replay'));
     await expect(
-      service.draft(DRAFTER, 'cancellation', draftOf(A, 'replay')),
+      service.draft(DRAFTER, A, draftOf('replay')),
     ).resolves.toMatchObject({ id: first.id });
     await expect(
-      service.draft(DRAFTER, 'cancellation', {
-        ...draftOf(A, 'replay'),
-        terms: { ...terms, notice_period_days: 99 },
+      service.draft(DRAFTER, A, {
+        ...draftOf('replay'),
+        notice_period_days: 99,
       }),
     ).rejects.toMatchObject({ status: 409 });
-    const body = { tenant_id: A, intent_id: 'replay-publish' };
-    const published = await service.publish(
-      PUBLISHER,
-      'cancellation',
-      first.id,
-      body,
+    const published = await publish(first.id, 'replay-publish');
+    await expect(publish(first.id, 'replay-publish')).resolves.toEqual(
+      published,
     );
-    await expect(
-      service.publish(PUBLISHER, 'cancellation', first.id, body),
-    ).resolves.toEqual(published);
-    await expect(
-      service.publish(PUBLISHER, 'cancellation', first.id, {
-        ...body,
-        intent_id: 'other',
-      }),
-    ).rejects.toMatchObject({ status: 409 });
+    await expect(publish(first.id, 'other')).rejects.toMatchObject({
+      status: 409,
+    });
     await expect(
       db.run(
         'SELECT count(*)::int AS n FROM public.tenant_cancellation_policies WHERE id = $1',
@@ -241,102 +177,50 @@ describe('INV-AUTHZ-564 commercial policy lifecycle', () => {
 
   it('keeps two tenants apart in every query', async () => {
     // Same intent id for another tenant is another draft.
-    const own = await service.draft(
-      DRAFTER,
-      'cancellation',
-      draftOf(B, 'replay'),
-    );
-    // Naming the wrong tenant finds nothing.
-    await expect(
-      service.publish(PUBLISHER, 'cancellation', own.id, {
-        tenant_id: A,
-        intent_id: 'cross',
-      }),
-    ).rejects.toMatchObject({ status: 404 });
-    // The version counter is the tenant's own.
-    await expect(
-      service.publish(PUBLISHER, 'cancellation', own.id, {
-        tenant_id: B,
-        intent_id: 'own',
-      }),
-    ).resolves.toMatchObject({ version: 1 });
-    const listed = await service.list(DRAFTER, 'cancellation', {
-      tenant_id: B,
+    const own = await service.draft(DRAFTER, B, draftOf('replay'));
+    // The tenant and its version counter come from the stored draft.
+    await expect(publish(own.id, 'own')).resolves.toMatchObject({
+      version: 1,
     });
+    const listed = await service.list(DRAFTER, B, {});
     expect(listed.data.map((row) => row.id)).toEqual([own.id]);
     // Another tenant's draft is no cursor into this tenant's page. It is newer
     // than every draft of A, so an unscoped cursor would return them all.
     const later = new CommercialPolicyService(db.database, allow, {
       now: () => new Date(NOW.getTime() + 1000),
     });
-    const foreign = await later.draft(
-      DRAFTER,
-      'cancellation',
-      draftOf(B, 'later'),
-    );
+    const foreign = await later.draft(DRAFTER, B, draftOf('later'));
     await expect(
-      service.list(DRAFTER, 'cancellation', {
-        tenant_id: A,
-        cursor: foreign.id,
-      }),
-    ).resolves.toMatchObject({ data: [] });
-    // A draft of the other family is not found under this one.
-    await expect(
-      service.publish(PUBLISHER, 'subscription', own.id, {
-        tenant_id: B,
-        intent_id: 'family',
-      }),
-    ).rejects.toMatchObject({ status: 404 });
-    await expect(
-      service.list(DRAFTER, 'subscription', { tenant_id: B }),
+      service.list(DRAFTER, A, { cursor: foreign.id }),
     ).resolves.toMatchObject({ data: [] });
   });
 
-  it('keeps the platform default and a tenant subscription policy apart', async () => {
-    await publish(null, 'default-1', 'subscription');
-    await publish(null, 'default-2', 'subscription');
-    await expect(publish(B, 'tenant-b', 'subscription')).resolves.toMatchObject(
-      { version: 1 },
-    );
+  // J201's subscription family has no store here: every draft names a tenant.
+  it('holds no platform default and no family or JSON term column', async () => {
     await expect(
       db.run(
-        `SELECT tenant_id, policy_version, notice_hours, grace_period_hours,
-           approved_by, supersedes IS NOT NULL AS supersedes
-         FROM public.subscription_policies
-         ORDER BY tenant_id NULLS FIRST, policy_version`,
+        `SELECT column_name, is_nullable, data_type FROM information_schema.columns
+         WHERE table_name IN ('commercial_policy_drafts', 'commercial_policy_publications')
+           AND (column_name IN ('tenant_id', 'family', 'terms') OR data_type = 'jsonb')`,
         [],
       ),
     ).resolves.toEqual(
-      [
-        [null, 1, false],
-        [null, 2, true],
-        [B, 1, false],
-      ].map(([tenant_id, policy_version, supersedes]) => ({
-        tenant_id,
-        policy_version,
-        notice_hours: 5,
-        grace_period_hours: null,
-        approved_by: PUBLISHER,
-        supersedes,
-      })),
+      Array(2).fill({
+        column_name: 'tenant_id',
+        is_nullable: 'NO',
+        data_type: 'uuid',
+      }),
     );
-    const defaults = await service.list(DRAFTER, 'subscription', {
-      tenant_id: null,
-    });
-    expect(defaults.data.map((row) => row.tenant_id)).toEqual([null, null]);
   });
 
   it('refuses a window that is over before publication', async () => {
-    const draft = await service.draft(DRAFTER, 'cancellation', {
-      ...draftOf(A, 'expired'),
+    const draft = await service.draft(DRAFTER, A, {
+      ...draftOf('expired'),
       valid_to: '2027-02-01T00:00:00Z',
     });
-    await expect(
-      service.publish(PUBLISHER, 'cancellation', draft.id, {
-        tenant_id: A,
-        intent_id: 'expired',
-      }),
-    ).rejects.toMatchObject({ status: 400 });
+    await expect(publish(draft.id, 'expired')).rejects.toMatchObject({
+      status: 400,
+    });
   });
 
   // The chain proof covers the older delete guard of the cancellation table.
@@ -351,75 +235,56 @@ describe('INV-AUTHZ-564 commercial policy lifecycle', () => {
   });
 
   it('pages drafts without repeating or skipping one', async () => {
-    const all = await service.list(DRAFTER, 'cancellation', { tenant_id: A });
+    const all = await service.list(DRAFTER, A, {});
     const seen: string[] = [];
     let cursor: string | null | undefined;
     do {
-      const page = await service.list(DRAFTER, 'cancellation', {
-        tenant_id: A,
+      const next = await service.list(DRAFTER, A, {
         limit: 2,
         cursor: cursor ?? undefined,
       });
-      seen.push(...page.data.map((row) => row.id));
-      cursor = page.meta.nextCursor;
+      seen.push(...next.data.map((row) => row.id));
+      cursor = next.meta.nextCursor;
     } while (cursor);
     expect(seen).toEqual(all.data.map((row) => row.id));
     expect(seen.length).toBeGreaterThan(2);
     await expect(
-      service.list(DRAFTER, 'cancellation', { tenant_id: A, limit: 500 }),
+      service.list(DRAFTER, A, { limit: 500 }),
     ).resolves.toMatchObject({ meta: { limit: 100 } });
   });
 });
 
-/** The signed-in principal's own tenant; undefined is a principal without one. */
-let principalTenant: string | undefined = A;
-
+/** Supplies the session only; the real chain is in commercial-policy.route.spec.ts. */
 class Principal implements CanActivate {
   canActivate(context: ExecutionContext): boolean {
     context.switchToHttp().getRequest<{ user: unknown }>().user = {
       sub: DRAFTER,
-      tenant_id: principalTenant,
     };
     return true;
   }
 }
 
-describe('INV-AUTHZ-564 commercial policy routes', () => {
+describe('INV-AUTHZ-564 commercial policy route input', () => {
   let app: INestApplication;
   const calls: unknown[][] = [];
-  const recording = {
-    draft: (...args: unknown[]) => Promise.resolve(calls.push(args)),
-    publish: (...args: unknown[]) => Promise.resolve(calls.push(args)),
-    list: (...args: unknown[]) => Promise.resolve(calls.push(args)),
-  };
+  const record = (...args: unknown[]) => Promise.resolve(calls.push(args));
   const base = '/platform/commercial-policies';
-  const body = {
-    intent_id: 'i-1',
-    reason: 'Signed agreement',
-    ...terms,
-  };
-  const saasBody = {
-    intent_id: 'i-2',
-    reason: 'Platform default',
-    skew_tolerance_seconds: 4,
-    allows_immediate_cancel: false,
-    minimum_rights: ['export'],
-  };
-  const routes = [
-    ['post', `${base}/cancellation/drafts`],
-    ['post', `${base}/subscription/drafts`],
-    ['get', `${base}/cancellation/drafts`],
-    ['post', `${base}/cancellation/drafts/${A}/publication`],
-  ] as const;
+  const drafts = `${base}/cancellation/tenants/${A}/drafts`;
+  const publication = `${base}/cancellation/drafts/${B}/publication`;
+  const body = draftOf('i-1');
 
   beforeAll(async () => {
     const module = await Test.createTestingModule({
       controllers: [CommercialPolicyController],
       providers: [
-        { provide: CommercialPolicyService, useValue: recording },
         {
-          provide: COMMERCIAL_POLICY_AUTHORITY,
-          useClass: RefusingCommercialPolicyAuthority,
+          provide: CommercialPolicyService,
+          useValue: {
+            draft: record,
+            publish: record,
+            list: record,
+            tenants: record,
+          },
         },
         { provide: APP_GUARD, useClass: ReleaseAdmissionGuard },
       ],
@@ -443,28 +308,11 @@ describe('INV-AUTHZ-564 commercial policy routes', () => {
   afterAll(() => app.close());
   beforeEach(() => {
     calls.length = 0;
-    principalTenant = A;
   });
 
-  it('passes exactly the entered terms and the verified actor', async () => {
-    await request(app.getHttpServer())
-      .post(routes[0][1])
-      .send(body)
-      .expect(201);
-    expect(calls).toEqual([
-      [
-        DRAFTER,
-        'cancellation',
-        {
-          tenant_id: A,
-          intent_id: 'i-1',
-          reason: 'Signed agreement',
-          effective_from: undefined,
-          valid_to: undefined,
-          terms,
-        },
-      ],
-    ]);
+  it('passes exactly the entered terms, the path tenant and the verified actor', async () => {
+    await request(app.getHttpServer()).post(drafts).send(body).expect(201);
+    expect(calls).toEqual([[DRAFTER, A, body]]);
   });
 
   it.each([
@@ -475,7 +323,7 @@ describe('INV-AUTHZ-564 commercial policy routes', () => {
     'source_ref',
   ])('defaults no term: %s is required', async (term) => {
     await request(app.getHttpServer())
-      .post(routes[0][1])
+      .post(drafts)
       .send({ ...body, [term]: undefined })
       .expect(400);
     expect(calls).toEqual([]);
@@ -485,105 +333,40 @@ describe('INV-AUTHZ-564 commercial policy routes', () => {
     [{ retained_paths: ['marketing'] }],
     [{ notice_period_days: -1 }],
     [{ drafted_by: PUBLISHER }],
+    [{ tenant_id: B }],
   ])('refuses %j', async (change) => {
     await request(app.getHttpServer())
-      .post(routes[0][1])
+      .post(drafts)
       .send({ ...body, ...change })
       .expect(400);
   });
 
-  it('sends an omitted subscription term as not set, never as a number', async () => {
-    principalTenant = undefined;
+  it('publishes the named draft as the signed-in person', async () => {
     await request(app.getHttpServer())
-      .post(routes[1][1])
-      .send(saasBody)
-      .expect(201);
-    expect(calls).toMatchObject([
-      [
-        DRAFTER,
-        'subscription',
-        {
-          tenant_id: null,
-          terms: {
-            grace_period_hours: null,
-            notice_hours: null,
-            appeal_window_hours: null,
-            outage_rule: null,
-            skew_tolerance_seconds: 4,
-          },
-        },
-      ],
-    ]);
-  });
-
-  it('publishes the named draft in the principal scope', async () => {
-    await request(app.getHttpServer())
-      .post(routes[3][1])
+      .post(publication)
       .send({ intent_id: 'p-1' })
       .expect(201);
-    expect(calls).toEqual([
-      [DRAFTER, 'cancellation', A, { tenant_id: A, intent_id: 'p-1' }],
-    ]);
+    expect(calls).toEqual([[DRAFTER, B, 'p-1']]);
   });
 
   it.each([
-    ['cancellation draft', 0, () => ({ ...body, tenant_id: B })],
-    ['subscription draft', 1, () => ({ ...saasBody, tenant_id: B })],
-    ['publication', 3, () => ({ intent_id: 'p-2', tenant_id: B })],
+    ['post', `${base}/subscription/drafts`],
+    ['get', `${base}/subscription/drafts`],
+    ['post', `${base}/subscription/drafts/${A}/publication`],
   ] as const)(
-    'refuses a %s that names a tenant',
-    async (_name, route, send) => {
-      await request(app.getHttpServer())
-        .post(routes[route][1])
-        .send(send())
-        .expect(400);
+    'serves no subscription policy route: %s %s',
+    async (verb, path) => {
+      await request(app.getHttpServer())[verb](path).send(body).expect(404);
       expect(calls).toEqual([]);
     },
   );
-
-  it('refuses a draft list that names a tenant', async () => {
-    await request(app.getHttpServer())
-      .get(`${routes[2][1]}?tenant_id=${B}`)
-      .expect(400);
-    expect(calls).toEqual([]);
-  });
-
-  it('takes the scope of every step from the principal', async () => {
-    principalTenant = B;
-    await request(app.getHttpServer())
-      .post(routes[0][1])
-      .send(body)
-      .expect(201);
-    await request(app.getHttpServer())
-      .post(routes[1][1])
-      .send(saasBody)
-      .expect(201);
-    await request(app.getHttpServer()).get(routes[2][1]).expect(200);
-    await request(app.getHttpServer())
-      .post(routes[3][1])
-      .send({ intent_id: 'p-3' })
-      .expect(201);
-    expect(calls.map((call) => call.at(-1))).toEqual(
-      Array(4).fill(expect.objectContaining({ tenant_id: B })),
-    );
-  });
-
-  it('gives a principal without a tenant the platform default scope only', async () => {
-    principalTenant = undefined;
-    await request(app.getHttpServer())
-      .post(routes[0][1])
-      .send(body)
-      .expect(403);
-    await request(app.getHttpServer()).get(routes[2][1]).expect(200);
-    expect(calls).toEqual([[DRAFTER, 'cancellation', { tenant_id: null }]]);
-  });
 
   it('BP-TENANT-CANCEL-001 takes no more retained paths than there are', async () => {
     const paths = Array<string>(LIFECYCLE_RETAINED_PATHS.length + 1).fill(
       'export',
     );
     const refused = await request(app.getHttpServer())
-      .post(routes[0][1])
+      .post(drafts)
       .send({ ...body, retained_paths: paths })
       .expect(400);
     expect(JSON.stringify(refused.body)).toContain(
@@ -593,25 +376,7 @@ describe('INV-AUTHZ-564 commercial policy routes', () => {
   });
 
   it('lists at most 100 at a time', async () => {
-    await request(app.getHttpServer())
-      .get(`${routes[2][1]}?limit=101`)
-      .expect(400);
-    await request(app.getHttpServer())
-      .get(`${routes[2][1]}?limit=100`)
-      .expect(200);
+    await request(app.getHttpServer()).get(`${drafts}?limit=101`).expect(400);
+    await request(app.getHttpServer()).get(`${drafts}?limit=100`).expect(200);
   });
-
-  it.each(routes)(
-    '%s %s is refused in a release runtime',
-    async (verb, path) => {
-      const env = jest.replaceProperty(process, 'env', {
-        ...process.env,
-        NODE_ENV: 'production',
-      });
-      const refused = await request(app.getHttpServer())[verb](path).send(body);
-      env.restore();
-      expect(refused.body.error.code).toBe('RELEASE_AUTHORITY_UNAVAILABLE');
-      expect(calls).toEqual([]);
-    },
-  );
 });

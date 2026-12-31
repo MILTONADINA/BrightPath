@@ -1,17 +1,11 @@
 /**
  * FR-008 schema-version migration cases for the JSON columns of the sign-up,
- * trial and commercial-policy tables (version 1 of each). A later version of
+ * and trial tables (version 1 of each). A later version of
  * any of them has to keep these green or say how the stored version 1 document
  * is read. Each case is one stored document and the reader that guards it.
  */
 import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { plainToInstance } from 'class-transformer';
-import { validateSync } from 'class-validator';
-import {
-  CancellationPolicyDraftDto,
-  SubscriptionPolicyDraftDto,
-} from '../../commercial-policies/commercial-policy.dto';
 import { requireSignupResult } from '../../school-signup/school-signup-result.helper';
 import {
   requireAuditDetails,
@@ -27,7 +21,6 @@ import {
 import { parsePrismaModels } from './prisma-schema-parser.helper';
 
 const COLUMNS = [
-  'commercial_policy_drafts.terms',
   'school_signup_commits.result',
   'school_trial_lifecycle.policy',
   'signup_safeguard_audit.details',
@@ -75,16 +68,7 @@ function registered(column: string): readonly string[] {
   return entry.keys;
 }
 
-const draftErrors = (
-  dto: typeof CancellationPolicyDraftDto | typeof SubscriptionPolicyDraftDto,
-  body: object,
-) =>
-  validateSync(plainToInstance(dto, body), {
-    whitelist: true,
-    forbidNonWhitelisted: true,
-  }).map((e) => e.property);
-
-describe('FR-008 sign-up and commercial-policy JSON extensions, version 1', () => {
+describe('FR-008 sign-up JSON extensions, version 1', () => {
   it('registers each column with a validator, a named index and these cases', () => {
     const models = parsePrismaModels(
       readFileSync(resolve(backend, 'prisma/schema.prisma'), 'utf8'),
@@ -193,39 +177,17 @@ describe('FR-008 sign-up and commercial-policy JSON extensions, version 1', () =
     ).toThrow('TRIAL_POLICY_UNAVAILABLE');
   });
 
-  it('commercial_policy_drafts.terms: admits the two families and no other key', () => {
-    const cancellation = {
-      intent_id: 'i1',
-      reason: 'practice',
-      notice_period_days: 1,
-      appeal_period_days: 1,
-      reactivation_window_days: 1,
-      retained_paths: [],
-      source_ref: 'practice',
-    };
-    const subscription = {
-      intent_id: 'i1',
-      reason: 'practice',
-      grace_period_hours: 1,
-      notice_hours: 1,
-      appeal_window_hours: 1,
-      skew_tolerance_seconds: 1,
-      outage_rule: 'extend_grace',
-      allows_immediate_cancel: false,
-      minimum_rights: [],
-    };
-    // The envelope columns are typed; everything else is the stored terms.
-    const terms = [
-      ...Object.keys(cancellation),
-      ...Object.keys(subscription),
-    ].filter((key) => !['intent_id', 'reason'].includes(key));
-    expect([...new Set(terms)].sort()).toEqual(
-      [...registered('commercial_policy_drafts.terms')].sort(),
+  it('keeps no JSON column on the commercial-policy drafts: every term is typed', () => {
+    const drafts = parsePrismaModels(
+      readFileSync(resolve(backend, 'prisma/schema.prisma'), 'utf8'),
+    ).find((model) => model.table === 'commercial_policy_drafts');
+    expect(drafts?.columns.filter((column) => column.type === 'Json')).toEqual(
+      [],
     );
-    expect(draftErrors(CancellationPolicyDraftDto, cancellation)).toEqual([]);
-    expect(draftErrors(SubscriptionPolicyDraftDto, subscription)).toEqual([]);
     expect(
-      draftErrors(SubscriptionPolicyDraftDto, { ...subscription, price: 1 }),
-    ).toEqual(['price']);
+      JSON_EXTENSION_REGISTRY.filter((entry) =>
+        entry.column.startsWith('commercial_policy_'),
+      ),
+    ).toEqual([]);
   });
 });

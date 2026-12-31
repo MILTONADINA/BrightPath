@@ -1,17 +1,34 @@
 import { ApiProperty } from '@nestjs/swagger';
 
+export class CommercialPolicyTenantChoiceDto {
+  @ApiProperty({ format: 'uuid' })
+  id!: string;
+
+  @ApiProperty()
+  name!: string;
+}
+
 export class CommercialPolicyDraftResponseDto {
   @ApiProperty({ format: 'uuid' })
   id!: string;
 
-  @ApiProperty({ enum: ['cancellation', 'subscription'] })
-  family!: string;
+  @ApiProperty({ format: 'uuid' })
+  tenant_id!: string;
 
-  @ApiProperty({ format: 'uuid', nullable: true, type: String })
-  tenant_id!: string | null;
+  @ApiProperty()
+  notice_period_days!: number;
 
-  @ApiProperty({ type: 'object', additionalProperties: true })
-  terms!: Record<string, unknown>;
+  @ApiProperty()
+  appeal_period_days!: number;
+
+  @ApiProperty()
+  reactivation_window_days!: number;
+
+  @ApiProperty({ type: [String] })
+  retained_paths!: string[];
+
+  @ApiProperty()
+  source_ref!: string;
 
   @ApiProperty({ format: 'date-time', nullable: true, type: String })
   effective_from!: string | null;
@@ -43,6 +60,14 @@ export class CommercialPolicyPageMetaDto {
 
   @ApiProperty({ format: 'uuid', nullable: true, type: String })
   nextCursor!: string | null;
+}
+
+export class CommercialPolicyTenantPageDto {
+  @ApiProperty({ type: () => [CommercialPolicyTenantChoiceDto] })
+  data!: CommercialPolicyTenantChoiceDto[];
+
+  @ApiProperty({ type: () => CommercialPolicyPageMetaDto })
+  meta!: CommercialPolicyPageMetaDto;
 }
 
 export class CommercialPolicyDraftPageDto {

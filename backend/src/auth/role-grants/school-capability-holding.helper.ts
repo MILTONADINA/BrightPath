@@ -167,7 +167,7 @@ export async function holdsCapability(
   const factorNeeded =
     SCHOOL_CAPABILITIES[capability].mfa !== 'NONE' ||
     !rows.some((row) => row.mfa_condition === 'NONE');
-  if (secondFactorVerified || !factorNeeded) return true;
+  if (secondFactorVerified === true || !factorNeeded) return true;
   throw new DomainException(
     ErrorCode.SECURITY_STEP_UP_REQUIRED,
     'A second factor is required for this action',

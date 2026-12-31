@@ -838,6 +838,13 @@ const SINGLE_ACTOR_ENTRIES: readonly string[] = [
   'tenant.slug.claim',
   'tenant.domain.claim',
   'platform.tenant.delete',
+  // Features 55 and 56: one actor reads, or reconciles by provider status; the
+  // routes name no second actor and never initiate an effect.
+  'ops.signals.read',
+  'provider.callback.receipt.read',
+  'provider.callback.reconcile',
+  'api.replay.status.read',
+  'api.replay.effect.reconcile',
 ];
 
 describe('PREFLIGHT G1.6 separation-of-duty census', () => {

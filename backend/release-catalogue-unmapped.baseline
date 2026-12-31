@@ -262,7 +262,6 @@ GET /api/v1/analytics/usage/realtime
 GET /api/v1/analytics/validation-rules
 GET /api/v1/announcements/:id/versions
 GET /api/v1/api-replay/effects/indeterminate
-GET /api/v1/api-replay/intents/:intentId
 GET /api/v1/assessments/:id/grades
 GET /api/v1/assessments/:id/statistics
 GET /api/v1/assets
@@ -805,7 +804,6 @@ GET /api/v1/institution/secondary/students/:studentId/career-assessments
 GET /api/v1/institution/secondary/subject-combinations
 GET /api/v1/institution/secondary/university-applications
 GET /api/v1/integrations
-GET /api/v1/integrations/callbacks/receipts/:id
 GET /api/v1/integrations/country-config/:tenantId
 GET /api/v1/integrations/country-config/:tenantId/reconciliation/:provider
 GET /api/v1/integrations/decisions
@@ -929,7 +927,6 @@ GET /api/v1/onboarding/profile-status
 GET /api/v1/onboarding/state
 GET /api/v1/onboarding/status
 GET /api/v1/onboarding/validation
-GET /api/v1/ops/signals
 GET /api/v1/organization/:tenantId/config
 GET /api/v1/organization/billing/invoices
 GET /api/v1/organization/billing/invoices/:id/download
@@ -1785,7 +1782,6 @@ POST /api/v1/announcements
 POST /api/v1/announcements/:id/corrections
 POST /api/v1/announcements/:id/republish
 POST /api/v1/announcements/:id/withdraw
-POST /api/v1/api-replay/effects/:effectId/reconcile
 POST /api/v1/applications
 POST /api/v1/assessments
 POST /api/v1/assets
@@ -2282,7 +2278,6 @@ POST /api/v1/institution/secondary/subject-combinations
 POST /api/v1/institution/secondary/university-applications
 POST /api/v1/integrations/:provider/attendance
 POST /api/v1/integrations/callbacks/:providerOperation
-POST /api/v1/integrations/callbacks/receipts/:id/reconcile
 POST /api/v1/integrations/credentials
 POST /api/v1/integrations/google-classroom/sync
 POST /api/v1/integrations/oauth/:provider/disconnect

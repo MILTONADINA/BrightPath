@@ -121,6 +121,9 @@ const DENY_ONLY_BINDINGS = [
   // Control-plane row without an execution definition: refused in release
   // runtimes (access.duty_rules.platform.draft_list).
   'GET /api/v1/access/duty-rules/platform/drafts',
+  // Features 55 and 56 (api.replay.status.read): no release may run it
+  // yet; owner confirms before main.
+  'GET /api/v1/api-replay/intents/:intentId',
   // Control-plane row without an execution definition: refused in release
   // runtimes (release.cohort_membership.draft_list).
   'GET /api/v1/control/cohort-memberships/drafts',
@@ -133,6 +136,12 @@ const DENY_ONLY_BINDINGS = [
   // Operator-roster operation (ledger BM-242, order O97); supervisor ruling
   // 2026-12-23, owner confirms before main; no verifier has run.
   'GET /api/v1/control/manifests',
+  // Features 55 and 56 (provider.callback.receipt.read): no release may run it
+  // yet; owner confirms before main.
+  'GET /api/v1/integrations/callbacks/receipts/:id',
+  // Features 55 and 56 (ops.signals.read): no release may run it
+  // yet; owner confirms before main.
+  'GET /api/v1/ops/signals',
   // Operator-roster operation (ledger BM-242, order O97); supervisor ruling
   // 2026-12-23, owner confirms before main; no verifier has run.
   'GET /api/v1/platform/commercial-offers',
@@ -163,6 +172,9 @@ const DENY_ONLY_BINDINGS = [
   // Control-plane row without an execution definition: refused in release
   // runtimes (access.duty_rules.platform.publish).
   'POST /api/v1/access/duty-rules/platform/drafts/:id/publications',
+  // Features 55 and 56 (api.replay.effect.reconcile): no release may run it
+  // yet; owner confirms before main.
+  'POST /api/v1/api-replay/effects/:effectId/reconcile',
   // Control-plane row without an execution definition: refused in release
   // runtimes (release.cohort_membership.draft).
   'POST /api/v1/control/cohort-memberships/drafts',
@@ -178,6 +190,9 @@ const DENY_ONLY_BINDINGS = [
   // Operator-roster operation (ledger BM-242, order O97); supervisor ruling
   // 2026-12-23, owner confirms before main; no verifier has run.
   'POST /api/v1/control/manifests/:id/transitions',
+  // Features 55 and 56 (provider.callback.reconcile): no release may run it
+  // yet; owner confirms before main.
+  'POST /api/v1/integrations/callbacks/receipts/:id/reconcile',
   // Operator-roster operation (ledger BM-242, order O97); supervisor ruling
   // 2026-12-23, owner confirms before main; no verifier has run.
   'POST /api/v1/ops/signal-inventories',

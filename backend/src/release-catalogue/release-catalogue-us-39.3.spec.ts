@@ -69,16 +69,21 @@ describe('US-39.3 only individually declared operations can be executed', () => 
     // The two drafts and the named-tenant claims read stay disabled until they
     // have execution definitions.
     expect(retained.map((e) => e.catalogue_operation_id).sort()).toEqual([
+      // Features 55 and 56 observability, receipts and replay: no release may
+      // run them yet; owner confirms before main.
       // Wave d platform rows: no execution definition; CTO ruling 2026-12-30,
       // owner confirms before main.
       'access.duty_rules.platform.approve',
       'access.duty_rules.platform.draft',
       'access.duty_rules.platform.draft_list',
       'access.duty_rules.platform.publish',
+      'api.replay.effect.reconcile',
+      'api.replay.status.read',
       // Ledger BM-242, order O97; no verifier has run.
       'ops.signal_inventory.approve',
       // Ledger BM-242, order O97; no verifier has run.
       'ops.signal_inventory.draft',
+      'ops.signals.read',
       // Operator price list: no release may run it yet (CTO ruling 2026-12-31,
       // owner confirms before main).
       'platform.pricing.school_offer.approve',
@@ -105,6 +110,8 @@ describe('US-39.3 only individually declared operations can be executed', () => 
       // Ledger BM-242, order O97; no verifier has run.
       'profile.locale.admit',
       'profile.locale.evidence_submit',
+      'provider.callback.receipt.read',
+      'provider.callback.reconcile',
       // Ledger BM-242, order O97; no verifier has run.
       'release.cohort.read',
       'release.cohort_membership.draft',

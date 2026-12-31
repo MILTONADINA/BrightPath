@@ -16,6 +16,15 @@ import { catalogueDigest } from './release-catalogue.tokens';
 
 /** Pinned id -> binding map: renaming or re-pointing an id must fail here. */
 const PINNED: Record<string, string> = {
+  // Features 55 and 56, pending registration (ledger BM-242), deny-only.
+  'ops.signals.read': 'GET /api/v1/ops/signals',
+  'provider.callback.receipt.read':
+    'GET /api/v1/integrations/callbacks/receipts/:id',
+  'provider.callback.reconcile':
+    'POST /api/v1/integrations/callbacks/receipts/:id/reconcile',
+  'api.replay.status.read': 'GET /api/v1/api-replay/intents/:intentId',
+  'api.replay.effect.reconcile':
+    'POST /api/v1/api-replay/effects/:effectId/reconcile',
   // Feature 36 tenant lifecycle rows (J035/J036/J041-J043).
   'platform.tenant.cancel':
     'POST /api/v1/platform/tenants/:tenantId/cancellations',

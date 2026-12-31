@@ -33,6 +33,41 @@ import { RELEASE_CATALOGUE_ENTRIES } from './release-catalogue.entries';
  * leaves this list in the change that registers its requirement.
  */
 const PENDING_REGISTRATION = [
+  // PENDING REGISTRATION: observability, callback receipt and replay routes
+  // (features 55 and 56). Reason: no registered id covers them; all deny-only.
+  // Ledger BM-242. Review: verifier report to be named at the join (cloud build:
+  // docs/evidence/cloud-reports/b1231-map-observability-replay-report.json)
+  // supervisor ruling 2026-12-23, owner confirms before main
+  {
+    operation: 'ops.signals.read',
+    requirement: 'BP-OPS-SIGNALS-SNAPSHOT-001',
+    binding: 'GET /api/v1/ops/signals',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'provider.callback.receipt.read',
+    requirement: 'BP-CALLBACK-RECEIPT-READ-001',
+    binding: 'GET /api/v1/integrations/callbacks/receipts/:id',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'provider.callback.reconcile',
+    requirement: 'BP-CALLBACK-RECEIPT-RECONCILE-001',
+    binding: 'POST /api/v1/integrations/callbacks/receipts/:id/reconcile',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'api.replay.status.read',
+    requirement: 'BP-REPLAY-INTENT-READ-001',
+    binding: 'GET /api/v1/api-replay/intents/:intentId',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'api.replay.effect.reconcile',
+    requirement: 'BP-REPLAY-EFFECT-RECONCILE-001',
+    binding: 'POST /api/v1/api-replay/effects/:effectId/reconcile',
+    ledger: 'BM-242',
+  },
   // PENDING REGISTRATION: the publisher's list of approved, unpublished grades
   // (feature 01 FR-022). Ledger BM-242. Reason: no registered id covers a read
   // of unpublished versions; the publish row is on list A and would grow it.

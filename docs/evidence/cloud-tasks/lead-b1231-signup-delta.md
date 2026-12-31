@@ -12,6 +12,7 @@ Money and sign-up code. 8ac3/8ac4 already carry the sign-up and billing migratio
 Replace the EVENT_FEED_CURSOR_SECRET test value with 'x'.repeat(40) (and any other made-up secret value gitleaks reports).
 Write four clauses in docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md, one normative falsifiable sentence each naming the test that enforces it: INV-AUTHZ-590 PriceListPage.tsx, INV-AUTHZ-591 signup-price-preview.helper.ts, INV-AUTHZ-592 SchoolOfferPage.tsx, INV-AUTHZ-593 PracticePersonSignupPage.tsx.
 ALSO: 8ac4's 16 new migrations are numbered before dev's last one (20261230003400). Renumber 14 of them in their present order, contents unchanged, with every reference in tests, allowlist and comments: 20261230011000 to 20261230012300 in steps of 100. The other two (comm_audience_lifecycle, comm_quiet_hours_policy_lifecycle) also come with the lanes4 join with identical content: name them exactly 20261230013000_comm_audience_lifecycle.sql and 20261230013100_comm_quiet_hours_policy_lifecycle.sql. If already so, change nothing.
+If 8ac4 still has the feature 77 FR-026/FR-027 clash (one id naming two clauses), solve it with the text of origin/feature/cloud-b1231-exam-writers (1db2ed44e4: the two incoming requirements are FR-033 and FR-034); invent no new ids and never join 163dc950c7 by itself.
 Close the FR-006, FR-007, FR-008 and wire-contract reds named in docs/evidence/cloud-reports/b1231-signup-finish-report.json. Regenerate openapi and projections.
 
 No migration. If one is unavoidable, add none and report `migration_numbers_needed`.

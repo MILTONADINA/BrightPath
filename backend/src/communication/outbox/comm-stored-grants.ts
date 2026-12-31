@@ -1,4 +1,3 @@
-import { sessionFactorProven } from '../../auth/role-grants/session-second-factor';
 import { Injectable } from '@nestjs/common';
 import { holdsCapability } from '../../auth/role-grants/school-capability-holding.helper';
 import { PrismaService } from '../../prisma/prisma.service';
@@ -25,7 +24,6 @@ export class StoredCommCapabilityGrants implements CommCapabilityGrantSource {
       request.actorId,
       new Date(),
       this.prisma,
-      sessionFactorProven(request.actorId),
     );
   }
 }

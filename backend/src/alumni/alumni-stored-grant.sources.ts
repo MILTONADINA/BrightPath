@@ -4,7 +4,6 @@
  * second factor is held only on this session's own proof (features 45, 46 and
  * 48, PROVISIONAL).
  */
-import { sessionFactorProven } from '../auth/role-grants/session-second-factor';
 import { Injectable } from '@nestjs/common';
 import { schoolsHolding } from '../auth/role-grants/school-capability-schools.helper';
 import {
@@ -38,7 +37,6 @@ export function storedAlumniJobsCapability(prisma: PrismaService) {
       userId,
       new Date(),
       prisma,
-      sessionFactorProven(userId),
     );
 }
 
@@ -60,8 +58,7 @@ export class StoredAlumniEventGrantSource implements AlumniEventGrantSource {
       input.capability,
       new Date(),
       this.prisma,
-      input.secondFactorVerified === true ||
-        sessionFactorProven(input.principalId),
+      input.secondFactorVerified || undefined,
     );
   }
 }
@@ -82,7 +79,6 @@ export class StoredAlumniDmCapabilityGrants implements AlumniDmCapabilityGrantPo
       capability,
       new Date(),
       this.prisma,
-      sessionFactorProven(actorUserId),
     );
     return schools.length === 1 ? schools[0] : null;
   }
@@ -103,8 +99,7 @@ export class StoredAlumniOecGrantResolver implements AlumniOecGrantResolver {
         query.userId,
         new Date(),
         this.prisma,
-        query.secondFactorVerified === true ||
-          sessionFactorProven(query.userId),
+        query.secondFactorVerified || undefined,
       ),
     );
     return new Set(ALUMNI_OEC_CAPABILITIES.filter((id) => held.has(id)));

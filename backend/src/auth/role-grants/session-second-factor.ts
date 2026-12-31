@@ -11,7 +11,7 @@ import {
   type NestModule,
 } from '@nestjs/common';
 import { isImpersonatedRequest } from '../../common/request-identity';
-import { secondFactorProven } from './stored-school-capability.guard';
+import { requireRequestSnapshot } from '../request-authorization-snapshot.helper';
 
 type Carried = Parameters<typeof isImpersonatedRequest>[0] & {
   user?: { sub?: string | null };
@@ -25,6 +25,21 @@ export function carryRequest(
   next: () => void,
 ): void {
   requests.run(request as Carried, next);
+}
+
+/** True only when this session's one snapshot proved a second factor. */
+export function secondFactorProven(req: {
+  user?: { sub?: string | null };
+}): boolean {
+  try {
+    const snapshot = requireRequestSnapshot(req);
+    return (
+      snapshot.subjectId === req.user?.sub &&
+      snapshot.mfa.sessionProven === true
+    );
+  } catch {
+    return false;
+  }
 }
 
 export function sessionFactorProven(personId: string): boolean {

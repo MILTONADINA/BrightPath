@@ -4,7 +4,6 @@
  * A support session, a principal other than the request's, and a session with
  * no single acting school are answered none.
  */
-import { sessionFactorProven } from './session-second-factor';
 import { Inject, Injectable, Logger, Scope } from '@nestjs/common';
 import { REQUEST } from '@nestjs/core';
 import { isImpersonatedRequest } from '../../common/request-identity';
@@ -77,7 +76,6 @@ export class ActingSchoolCapabilities {
       actorUserId,
       new Date(),
       this.prisma,
-      sessionFactorProven(actorUserId),
     );
     return held ? school : null;
   }

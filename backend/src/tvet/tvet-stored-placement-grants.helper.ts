@@ -10,7 +10,6 @@ import {
   capabilitiesHeldAt,
   holdsCapability,
 } from '../auth/role-grants/school-capability-holding.helper';
-import { sessionFactorProven } from '../auth/role-grants/session-second-factor';
 import {
   TVET_PLACEMENT_CAPABILITIES,
   type TvetPlacementCapability,
@@ -31,7 +30,6 @@ export class StoredPlacementGrantSource extends PlacementGrantSource {
     query: PlacementGrantQuery,
   ): Promise<readonly TvetPlacementCapability[]> {
     const now = new Date();
-    const proven = sessionFactorProven(query.actorId);
     const held = new Set(
       await capabilitiesHeldAt(
         query.tenantId,
@@ -39,7 +37,6 @@ export class StoredPlacementGrantSource extends PlacementGrantSource {
         query.actorId,
         now,
         this.prisma,
-        proven,
       ),
     );
     return TVET_PLACEMENT_CAPABILITIES.filter(
@@ -64,7 +61,6 @@ export class StoredPlacementGrantSource extends PlacementGrantSource {
       query.actorId,
       new Date(),
       this.prisma,
-      sessionFactorProven(query.actorId),
     );
   }
 }

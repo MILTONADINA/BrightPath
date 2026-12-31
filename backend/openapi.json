@@ -9868,6 +9868,89 @@
         ]
       }
     },
+    "/api/v1/platform/tenants/{tenantId}/cancellations/{cancellationId}/withdraw": {
+      "post": {
+        "operationId": "TenantCancellationController_withdraw",
+        "parameters": [
+          {
+            "name": "tenantId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "cancellationId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/TenancyLifecycleCancellationResponseDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "LIFECYCLE.OPERATION.NOT_GRANTED or LIFECYCLE.STEP_UP.REQUIRED"
+          },
+          "404": {
+            "description": "Tenant or subscription not found"
+          },
+          "409": {
+            "description": "TENANT.CANCELLATION.CONFLICT: it has taken effect"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Withdraw a recorded cancellation before its effective date (FR-018c)",
+        "tags": [
+          "Tenancy Lifecycle"
+        ]
+      }
+    },
     "/api/v1/platform/tenants/{tenantId}/lifecycle": {
       "get": {
         "operationId": "LifecycleTimelineController_list",
@@ -233187,7 +233270,7 @@
           },
           "notice_period_days": {
             "type": "number",
-            "minimum": 0,
+            "minimum": 1,
             "maximum": 365
           },
           "appeal_period_days": {
@@ -234067,6 +234150,32 @@
           "intent_id"
         ]
       },
+      "OwnerScheduledCancellationDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "effective_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "billing_stop_state": {
+            "type": "string",
+            "enum": [
+              "pending",
+              "stopped",
+              "indeterminate"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "effective_at",
+          "billing_stop_state"
+        ]
+      },
       "OwnerCancellationReviewDto": {
         "type": "object",
         "properties": {
@@ -234106,6 +234215,16 @@
             "items": {
               "type": "string"
             }
+          },
+          "scheduled": {
+            "nullable": true,
+            "description": "The recorded cancellation, if one is scheduled",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/OwnerScheduledCancellationDto"
+              }
+            ]
           }
         },
         "required": [
@@ -234116,7 +234235,8 @@
           "earliest_effective_at",
           "notice_ends_at",
           "appeal_ends_at",
-          "retained_paths"
+          "retained_paths",
+          "scheduled"
         ]
       },
       "TenancyLifecycleCancelServiceDto": {

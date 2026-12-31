@@ -138,6 +138,7 @@ describe('US-39.3 only individually declared operations can be executed', () => 
       // merge-receipts/verifier-owner-claims-ee215018e4.json
       // supervisor ruling 2026-12-23, owner confirms before main
       'tenant.cancellation.read',
+      'tenant.cancellation.withdraw',
       'tenant.domain.claim',
       'tenant.domain.read',
       'tenant.domain.remove',

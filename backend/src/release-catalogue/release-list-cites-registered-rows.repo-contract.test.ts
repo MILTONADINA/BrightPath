@@ -43,6 +43,13 @@ const PENDING_REGISTRATION = [
     ledger: 'BM-074',
   },
   {
+    operation: 'tenant.cancellation.withdraw',
+    requirement: 'tenant.cancellation.withdraw',
+    binding:
+      'POST /api/v1/platform/tenants/:tenantId/cancellations/:cancellationId/withdraw',
+    ledger: 'BM-074',
+  },
+  {
     operation: 'tenant.slug.read',
     requirement: 'tenant.slug.read',
     binding: 'GET /api/v1/platform/tenants/:tenantId/slug-claims',

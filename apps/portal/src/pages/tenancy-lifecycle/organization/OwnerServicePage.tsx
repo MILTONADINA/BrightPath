@@ -14,6 +14,7 @@ import { timelineQueryKey } from '../platform/LifecycleTimelineList.helpers';
 import TenantCancellationDialog, { type CancellationResult } from '../platform/TenantCancellationDialog';
 import { formatInstant, platformRefusalMessage, UUID_PATTERN } from '../platform/platform-lifecycle-shared';
 import OwnerStepUpGate from './OwnerStepUpGate';
+import RecordedCancellation, { type ScheduledCancellation } from './RecordedCancellation';
 import { useStepUpLapse } from './step-up-lapse';
 import { useOnline } from './organization-screen-shared';
 
@@ -65,9 +66,11 @@ function OwnerCancellation({ tenantId, online }: { tenantId: string; online: boo
         tenant_id: string; tenant_name: string; subscription_id: string | null;
         policy_version: number | null; earliest_effective_at: string | null; retained_paths: string[];
         notice_ends_at: string | null; appeal_ends_at: string | null;
+        scheduled?: ScheduledCancellation | null;
       }>(`/platform/tenants/${tenantId}/cancellations`);
       if (data.tenant_id !== tenantId) return null;
       if (data.subscription_id === null) return { subscriptionId: null };
+      if (data.scheduled) return { scheduled: data.scheduled };
       if (!UUID_PATTERN.test(data.subscription_id) || !data.tenant_name.trim() || !data.policy_version ||
           ![data.earliest_effective_at, data.notice_ends_at, data.appeal_ends_at]
             .every((at) => Number.isFinite(Date.parse(at ?? '')))) return null;
@@ -99,6 +102,16 @@ function OwnerCancellation({ tenantId, online }: { tenantId: string; online: boo
       : platformRefusalMessage(details.error)}
   </Alert>;
   if (!details.data) return <Alert severity="info">{DENIED_COPY}</Alert>;
+  if (details.data.scheduled) {
+    return (
+      <RecordedCancellation
+        tenantId={tenantId}
+        cancellation={details.data.scheduled}
+        online={online}
+        onWithdrawn={() => { void client.invalidateQueries({ queryKey: timelineQueryKey(tenantId) }); }}
+      />
+    );
+  }
   const { name, subscriptionId, version, earliest, noticeEnds, appealEnds, retained } = details.data;
   if (!subscriptionId) return <Alert severity="info">There is no subscription to cancel.</Alert>;
   return (

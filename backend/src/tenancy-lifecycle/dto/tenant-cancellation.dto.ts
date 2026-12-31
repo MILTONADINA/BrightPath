@@ -10,6 +10,13 @@ import {
   Min,
 } from 'class-validator';
 
+export class OwnerScheduledCancellationDto {
+  @ApiProperty({ format: 'uuid' }) id!: string;
+  @ApiProperty({ format: 'date-time' }) effective_at!: string;
+  @ApiProperty({ enum: ['pending', 'stopped', 'indeterminate'] })
+  billing_stop_state!: string;
+}
+
 export class OwnerCancellationReviewDto {
   @ApiProperty({ format: 'uuid' })
   tenant_id!: string;
@@ -34,6 +41,13 @@ export class OwnerCancellationReviewDto {
 
   @ApiProperty({ type: [String] })
   retained_paths!: string[];
+
+  @ApiProperty({
+    type: OwnerScheduledCancellationDto,
+    nullable: true,
+    description: 'The recorded cancellation, if one is scheduled',
+  })
+  scheduled!: OwnerScheduledCancellationDto | null;
 }
 
 const INTENT_PATTERN = /^[A-Za-z0-9._:-]{1,128}$/;

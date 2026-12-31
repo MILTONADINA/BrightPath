@@ -9756,6 +9756,7 @@ function tenantLifecycleEntries(): CatalogueEntry[] {
         'recorded-tenant-owner',
         ...(id === 'platform.tenant.cancel' ||
         id === 'platform.tenant.delete' ||
+        id === 'tenant.cancellation.withdraw' ||
         id === 'tenant.cancellation.read'
           ? ['tenant-lifecycle-step-up']
           : []),
@@ -9789,6 +9790,14 @@ function tenantLifecycleEntries(): CatalogueEntry[] {
       'tenant.cancellation.read',
       'review current approved terms and cancellable subscription',
       'tenant name, subscription, policy version, earliest end and retained paths',
+    ),
+    // J035 (FR-018c): pending registration, no release admission.
+    entry(
+      'tenant.cancellation.withdraw',
+      'cancellations/:cancellationId/withdraw',
+      'tenant.cancellation.withdraw',
+      'withdraw a recorded cancellation before its effective date',
+      'own cancellation after withdrawal and its billing stop state',
     ),
     entry(
       'tenant.slug.read',

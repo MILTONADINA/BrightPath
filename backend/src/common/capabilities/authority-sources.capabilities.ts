@@ -148,11 +148,13 @@ export const AUTHORITY_SOURCES: Readonly<
   'saas.cancellation_terms.draft': {
     holder: 'PLATFORM_OPERATOR',
     scope: 'PLATFORM',
+    writes: true,
   },
   'saas.cancellation_terms.publish': {
     holder: 'PLATFORM_OPERATOR',
     scope: 'PLATFORM',
     approves: true,
+    writes: true,
   },
 });
 

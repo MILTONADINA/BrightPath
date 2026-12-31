@@ -150,6 +150,8 @@ export default function TenantCancellationDialog({
                 {new Date(review.appealEnds).toLocaleString()}. We will show the final times after confirmation.
                 Export what you need before the effective date, no earlier than{' '}
                 {new Date(review.earliest).toLocaleString()}: from that date export is refused.
+                {effectiveIso !== null &&
+                  ` Access changes on ${new Date(Math.max(Date.parse(effectiveIso), Date.parse(review.earliest))).toLocaleString()}.`}
                 {review.retained.length > 0 && ` Retained access: ${review.retained.join(', ')}.`}
               </Alert>
             ) : <TextField

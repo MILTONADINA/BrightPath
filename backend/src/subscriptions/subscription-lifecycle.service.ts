@@ -1,4 +1,10 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { Inject, Injectable, Logger, Optional } from '@nestjs/common';
+import { retryPendingBillingStops } from '../tenancy-lifecycle/cancellation-billing-stop.helper';
+import {
+  TENANT_BILLING_STOP,
+  UnconfiguredTenantBillingStop,
+  type TenantBillingStopPort,
+} from '../tenancy-lifecycle/tenant-cancellation.helper';
 import { PrismaService } from '../prisma/prisma.service';
 import { NotificationService } from '../notifications/notification.service';
 import { SubscriptionStatus } from './subscription.service';
@@ -28,6 +34,9 @@ export class SubscriptionLifecycleService {
     private readonly notificationService: NotificationService,
     private readonly statusService: SubscriptionStatusService,
     private readonly dunningSettings: OrganizationDunningService,
+    @Optional()
+    @Inject(TENANT_BILLING_STOP)
+    private readonly billing: TenantBillingStopPort = new UnconfiguredTenantBillingStop(),
   ) {}
 
   // Triggered by Vercel Cron via GET /api/v1/internal/cron/subscription-lifecycle
@@ -82,6 +91,7 @@ export class SubscriptionLifecycleService {
       // The same external cron also activates approved principal transfers.
       // Run it last so a malformed legacy transfer cannot block billing state.
       await activateDuePrincipalTransfers(this.prisma);
+      await retryPendingBillingStops(this.prisma, this.billing, this.logger);
     } catch (error) {
       this.logger.error(
         'Subscription expiration check failed',

@@ -25,6 +25,29 @@ export async function cancellationReview(
       notice_ends_at: null,
       appeal_ends_at: null,
       retained_paths: [],
+      scheduled: null,
+    };
+  // A recorded cancellation is shown (and can be withdrawn) even when the terms
+  // it was made under are no longer current.
+  const recorded = await tx.tenant_cancellations.findFirst({
+    where: { tenant_id: tenantId, state: 'scheduled' },
+    select: { id: true, effective_at: true, billing_stop_state: true },
+  });
+  if (recorded)
+    return {
+      tenant_id: tenantId,
+      tenant_name: sub.tenants.name,
+      subscription_id: sub.id,
+      policy_version: null,
+      earliest_effective_at: null,
+      notice_ends_at: null,
+      appeal_ends_at: null,
+      retained_paths: [],
+      scheduled: {
+        id: recorded.id,
+        effective_at: recorded.effective_at.toISOString(),
+        billing_stop_state: recorded.billing_stop_state,
+      },
     };
   await assertSubscriptionCancellable(tx, tenantId, sub.id);
   const policies = await tx.tenant_cancellation_policies.findMany({
@@ -59,5 +82,6 @@ export async function cancellationReview(
     notice_ends_at: terms.noticeEndsAt.toISOString(),
     appeal_ends_at: terms.appealEndsAt.toISOString(),
     retained_paths: terms.retainedPaths,
+    scheduled: null,
   };
 }

@@ -23,14 +23,16 @@ interface Props {
 }
 
 export default function CancellationTermsDraftForm({ path, disabled, onSaved, onFailed }: Props) {
-  const [days, setDays] = useState<Record<string, string>>({});
+  // The notice preset is a suggestion the drafter can change; at least one day.
+  const [days, setDays] = useState<Record<string, string>>({ notice_period_days: '30' });
   const [kept, setKept] = useState<string[]>([]);
   const [source, setSource] = useState('');
   const [from, setFrom] = useState('');
   const [intent, setIntent] = useState(() => crypto.randomUUID());
   const [busy, setBusy] = useState(false);
   const whole = (name: string, max: number) =>
-    /^\d+$/.test(days[name] ?? '') && Number(days[name]) <= max;
+    /^\d+$/.test(days[name] ?? '') && Number(days[name]) <= max &&
+    (name !== 'notice_period_days' || Number(days[name]) >= 1);
   const ready = PERIODS.every(([name, , max]) => whole(name, max)) && source.trim().length >= 3 && from !== '';
 
   const save = async (event: FormEvent) => {
@@ -65,7 +67,7 @@ export default function CancellationTermsDraftForm({ path, disabled, onSaved, on
           inputMode="numeric"
           value={days[name] ?? ''}
           error={(days[name] ?? '') !== '' && !whole(name, max)}
-          helperText={`Whole number from 0 to ${max}`}
+          helperText={`Whole number from ${name === 'notice_period_days' ? 1 : 0} to ${max}`}
           onChange={(event) => { setDays({ ...days, [name]: event.target.value }); edited(); }}
         />
       ))}

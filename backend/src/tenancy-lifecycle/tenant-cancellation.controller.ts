@@ -8,6 +8,8 @@ import {
   Post,
   Req,
   UseGuards,
+  HttpCode,
+  HttpStatus,
 } from '@nestjs/common';
 import {
   ApiBearerAuth,
@@ -96,5 +98,28 @@ export class TenantCancellationController {
     const own = ownPathTenant(req, tenantId, 'tenant.cancel');
     await this.authority.assert(actor, 'tenant.cancel', req, own);
     return this.cancellations.cancel(own, actor, dto);
+  }
+
+  @Post(':cancellationId/withdraw')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({
+    summary:
+      'Withdraw a recorded cancellation before its effective date (FR-018c)',
+  })
+  @ApiParam({ name: 'tenantId', format: 'uuid' })
+  @ApiParam({ name: 'cancellationId', format: 'uuid' })
+  @ApiOkResponse({ type: TenancyLifecycleCancellationResponseDto })
+  @ApiConflictResponse({
+    description: 'TENANT.CANCELLATION.CONFLICT: it has taken effect',
+  })
+  async withdraw(
+    @Param('tenantId', ParseUUIDPipe) tenantId: string,
+    @Param('cancellationId', ParseUUIDPipe) cancellationId: string,
+    @Req() req: Request,
+  ) {
+    const actor = requestGrantPrincipalId(req);
+    const own = ownPathTenant(req, tenantId, 'tenant.cancel');
+    await this.authority.assert(actor, 'tenant.cancel', req, own);
+    return this.cancellations.withdraw(own, actor, cancellationId);
   }
 }

@@ -131,6 +131,7 @@ import { StaffTransferService } from './staff-transfer.service';
     StaffTransferService,
   ],
   exports: [
+    TENANT_BILLING_STOP,
     QuotaReservationService,
     AuthorityGenerationService,
     AuthorityGenerationGuard,

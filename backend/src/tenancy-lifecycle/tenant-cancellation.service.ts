@@ -13,14 +13,13 @@ import { lockTenantRow } from './tenant-restriction.helper';
 import {
   TENANT_BILLING_STOP,
   assertSubscriptionCancellable,
-  billingStopState,
-  readCancellation,
   recordCancellationFact,
   scheduleFromPolicy,
-  type BillingStopOutcome,
   type TenantBillingStopPort,
   type TenantCancellationRow,
 } from './tenant-cancellation.helper';
+import { attemptBillingStop } from './cancellation-billing-stop.helper';
+import { withdrawCancellation } from './cancellation-withdraw.helper';
 
 /**
  * BP-TENANT-CANCEL-001 (feature 36 FR-018): cancellation of commercial service
@@ -30,7 +29,7 @@ import {
  * tenants.status/is_active (which would revoke the retained export and
  * recovery paths at authentication) and never clears recovery or audit rows.
  * A failed or unconfigured stop keeps an explicit `pending` state that a
- * replay of the same intent retries. CANCEL is list C (disabled): the grant
+ * replay of the same intent and the lifecycle worker retry. CANCEL is list C (disabled): the grant
  * source stays deny-by-default.
  */
 @Injectable()
@@ -130,51 +129,24 @@ export class TenantCancellationService {
     });
     // Only an explicit pending stop is (re)attempted; stopped and indeterminate
     // are terminal here (indeterminate goes to reconciliation, never a re-send).
-    if (row.billing_stop_state !== 'pending') return row;
-    return this.attemptBillingStop(row, actorUserId);
+    if (row.state !== 'scheduled' || row.billing_stop_state !== 'pending') {
+      return row;
+    }
+    return attemptBillingStop(this.prisma, this.billing, row, actorUserId);
   }
 
-  private async attemptBillingStop(
-    row: TenantCancellationRow,
+  withdraw(
+    tenantId: string,
     actorUserId: string,
+    cancellationId: string,
+    now = new Date(),
   ): Promise<TenantCancellationRow> {
-    let result: BillingStopOutcome | 'threw';
-    try {
-      result = await this.billing.stop({
-        tenantId: row.tenant_id,
-        subscriptionId: row.subscription_id,
-        effectId: row.billing_stop_effect_id,
-        effectiveAt: row.effective_at,
-      });
-    } catch {
-      result = 'threw';
-    }
-    const next = billingStopState(result);
-    return this.prisma.$transaction(async (tx) => {
-      const won = await tx.tenant_cancellations.updateMany({
-        where: {
-          id: row.id,
-          tenant_id: row.tenant_id,
-          billing_stop_state: 'pending',
-          version: row.version,
-        },
-        data: {
-          billing_stop_state: next.state,
-          billing_stop_ref: next.ref,
-          billing_stop_attempts: { increment: 1 },
-          version: { increment: 1 },
-        },
-      });
-      if (won.count === 1) {
-        await recordCancellationFact(tx, {
-          tenantId: row.tenant_id,
-          cancellationId: row.id,
-          actorUserId,
-          fact: `billing_stop_${next.state}` as const,
-          detail: { attempt: row.billing_stop_attempts + 1 },
-        });
-      }
-      return readCancellation(tx, row.tenant_id, row.id);
-    });
+    return withdrawCancellation(
+      this.prisma,
+      tenantId,
+      actorUserId,
+      cancellationId,
+      now,
+    );
   }
 }

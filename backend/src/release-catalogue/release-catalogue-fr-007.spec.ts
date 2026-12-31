@@ -21,6 +21,8 @@ const PINNED: Record<string, string> = {
   // supervisor ruling 2026-12-23, owner confirms before main
   'tenant.cancellation.read':
     'GET /api/v1/platform/tenants/:tenantId/cancellations',
+  'tenant.cancellation.withdraw':
+    'POST /api/v1/platform/tenants/:tenantId/cancellations/:cancellationId/withdraw',
   'tenant.slug.read': 'GET /api/v1/platform/tenants/:tenantId/slug-claims',
   'tenant.domain.read': 'GET /api/v1/platform/tenants/:tenantId/domain-claims',
   'tenant.slug.confirm':

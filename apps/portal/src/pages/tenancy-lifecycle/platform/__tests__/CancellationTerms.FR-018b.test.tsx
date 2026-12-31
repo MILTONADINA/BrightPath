@@ -51,12 +51,12 @@ describe('Cancellation terms', () => {
     );
   });
 
-  it('prefills no value and saves only whole numbers within the limits', async () => {
+  it('presets 30 days of notice, refuses less than one day and saves whole numbers only', async () => {
     app();
     await choose();
     const save = screen.getByRole('button', { name: 'Save draft' });
     const notice = screen.getByRole('textbox', { name: 'Notice period (days)' });
-    expect((notice as HTMLInputElement).value).toBe('');
+    expect((notice as HTMLInputElement).value).toBe('30');
     fireEvent.change(notice, { target: { value: '12' } });
     fireEvent.change(screen.getByRole('textbox', { name: 'Appeal period (days)' }), { target: { value: '5' } });
     fireEvent.change(screen.getByRole('textbox', { name: 'Export and reactivation window (days)' }), {
@@ -68,6 +68,9 @@ describe('Cancellation terms', () => {
     fireEvent.change(screen.getByRole('textbox', { name: 'Export and reactivation window (days)' }), {
       target: { value: '30' },
     });
+    fireEvent.change(notice, { target: { value: '0' } });
+    expect(save).toHaveProperty('disabled', true);
+    fireEvent.change(notice, { target: { value: '12' } });
     fireEvent.click(save);
     await waitFor(() => expect(api.post).toHaveBeenCalled());
     expect(api.post.mock.calls[0][0]).toBe('/platform/cancellation-terms/t-1/versions');

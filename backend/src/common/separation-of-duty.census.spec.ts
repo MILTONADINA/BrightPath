@@ -852,6 +852,7 @@ const SINGLE_ACTOR_ENTRIES: readonly string[] = [
   'platform.tenant.delete',
   // Feature 36 FR-017b AC3: single-owner acts, not approvals.
   'tenant.cancellation.read',
+  'tenant.cancellation.withdraw',
   'tenant.slug.read',
   'tenant.domain.read',
   'tenant.slug.confirm',

@@ -112,9 +112,7 @@ describe('cancellation terms (feature 36 FR-018b)', () => {
       service as never,
     );
     const req = { user: { id: 'op' } } as never;
-    await expect(
-      controller.draft('t-1', draft('a', 1), req),
-    ).rejects.toThrow();
+    await expect(controller.draft('t-1', draft('a', 1), req)).rejects.toThrow();
     await expect(
       controller.publish('t-1', 'p-1', { reviewed_version: 1 }, req),
     ).rejects.toThrow();

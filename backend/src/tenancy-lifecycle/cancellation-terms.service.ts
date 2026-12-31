@@ -74,10 +74,7 @@ export class CancellationTermsService {
         where: { tenant_id: tenantId, intent_id },
       });
       if (prior) {
-        replayOrRefuse(
-          { request_digest: prior.request_digest ?? '' },
-          digest,
-        );
+        replayOrRefuse({ request_digest: prior.request_digest ?? '' }, digest);
         return this.one(tx, tenantId, prior.id);
       }
       const tenant = await tx.tenants.findUnique({

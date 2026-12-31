@@ -1,7 +1,7 @@
 {
   "schema": "brightpath.operation-catalogue.v1",
-  "digest": "sha256:d69117d73b0696dd09bfd492b560cebfefa8dcddc128caa35bfeee084840ed29",
-  "count": 3523,
+  "digest": "sha256:af0e6215bc81b2beeba0a75a2a92a559ef945ed1115b9956d6852630b35541d9",
+  "count": 3524,
   "unclassified_count": 67,
   "operations": [
     {
@@ -40507,6 +40507,19 @@
       "surface": "backend-http",
       "method": "POST",
       "path": "/api/v1/platform/tenants/:tenantId/cancellations",
+      "owning_module": "tenancy-lifecycle",
+      "auth_class": "supabase-session",
+      "guards": [
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/tenancy-lifecycle/tenant-cancellation.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/platform/tenants/:tenantId/cancellations/:cancellationId/withdraw",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/platform/tenants/:tenantId/cancellations/:cancellationId/withdraw",
       "owning_module": "tenancy-lifecycle",
       "auth_class": "supabase-session",
       "guards": [

@@ -174,6 +174,10 @@ import {
   proveTvetReview,
 } from './G3.3.tvet-rows.spec-helper';
 import { proveTenantOwnerLifecycle } from './G3.3.tenant-owner-rows.spec-helper';
+import {
+  proveCancellationTerms,
+  proveOwnerClaims,
+} from './G3.3.owner-claims-rows.spec-helper';
 import { proveWirePrerequisite } from './G3.3.wire-rows.spec-helper';
 import { proveAdmissionsPolicy } from './G3.3.admissions-policy-rows.spec-helper';
 import { proveDietLimit } from './G3.3.diet-limit-rows.spec-helper';
@@ -250,6 +254,8 @@ const PROVERS = {
   RETAINED_REPORT_REFUSAL: proveRetainedReportRefusal,
   ADMISSIONS_POLICY: proveAdmissionsPolicy,
   TENANT_OWNER_LIFECYCLE: proveTenantOwnerLifecycle,
+  OWNER_CLAIMS: proveOwnerClaims,
+  CANCELLATION_TERMS: proveCancellationTerms,
 } satisfies Record<string, Prover>;
 
 /** The kinds proven by the harness of this file rather than by PROVERS. */
@@ -547,6 +553,23 @@ const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
   ],
   // Feature 36 FR-013 to FR-017a: the recorded owner's school and transfer
   // routes (G3.3.tenant-owner-rows.spec-helper.ts).
+  OWNER_CLAIMS: [
+    'tenant.cancellation.read',
+    'tenant.cancellation.withdraw',
+    'tenant.slug.read',
+    'tenant.slug.confirm',
+    'tenant.slug.release',
+    'tenant.domain.read',
+    'tenant.domain.verify',
+    'tenant.domain.rotate',
+    'tenant.domain.remove',
+  ],
+  CANCELLATION_TERMS: [
+    'saas.cancellation_terms.organizations',
+    'saas.cancellation_terms.list',
+    'saas.cancellation_terms.draft',
+    'saas.cancellation_terms.publish',
+  ],
   TENANT_OWNER_LIFECYCLE: [
     'organization.school.create',
     'organization.school.rename',

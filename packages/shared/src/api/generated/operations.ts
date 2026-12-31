@@ -14686,6 +14686,11 @@ export const API_OPERATIONS = {
     path: '/api/v1/platform/tenants/{tenantId}/cancellations',
     tags: ['Tenancy Lifecycle'],
   },
+  TenantCancellationController_withdraw: {
+    method: 'POST',
+    path: '/api/v1/platform/tenants/{tenantId}/cancellations/{cancellationId}/withdraw',
+    tags: ['Tenancy Lifecycle'],
+  },
   TenantConfigController_put: {
     method: 'PUT',
     path: '/api/v1/settings/tenant-config/{key}',

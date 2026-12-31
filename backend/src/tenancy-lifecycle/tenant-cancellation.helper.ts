@@ -166,6 +166,7 @@ export async function recordCancellationFact(
     actorUserId: string | null;
     fact:
       | 'requested'
+      | 'withdrawn'
       | 'billing_stop_stopped'
       | 'billing_stop_indeterminate'
       | 'billing_stop_pending';
@@ -185,7 +186,11 @@ export async function recordCancellationFact(
     tenantId: f.tenantId,
     actorUserId: f.actorUserId,
     action:
-      f.fact === 'requested' ? 'TENANT_CANCEL' : 'TENANT_CANCEL_BILLING_STOP',
+      f.fact === 'requested'
+        ? 'TENANT_CANCEL'
+        : f.fact === 'withdrawn'
+          ? 'TENANT_CANCEL_WITHDRAWN'
+          : 'TENANT_CANCEL_BILLING_STOP',
     resourceType: 'tenant_cancellation',
     resourceId: f.cancellationId,
     changes: { fact: f.fact },

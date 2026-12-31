@@ -25,9 +25,9 @@ export class CancellationTermsDraftDto {
   @Matches(/^[A-Za-z0-9._:-]{1,128}$/)
   intent_id!: string;
 
-  @ApiProperty({ minimum: 0, maximum: TERMS_MAX_PERIOD_DAYS })
+  @ApiProperty({ minimum: 1, maximum: TERMS_MAX_PERIOD_DAYS })
   @IsInt()
-  @Min(0)
+  @Min(1)
   @Max(TERMS_MAX_PERIOD_DAYS)
   notice_period_days!: number;
 

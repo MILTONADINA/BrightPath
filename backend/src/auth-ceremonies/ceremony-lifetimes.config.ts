@@ -52,6 +52,14 @@ export const CEREMONY_CONFIG_VARIABLES = [
 
 export const CEREMONY_HASH_KEY_VARIABLE = 'AUTH_CEREMONY_HASH_KEY';
 
+/**
+ * SEC-105: outer ceilings for the per-source and platform-wide counts of one
+ * window. Provisional until an owner approves calibrated values; they refuse,
+ * never clamp. Local to the native reader: the BFF has no such setting.
+ */
+const MAX_SOURCE_LIMIT = 10_000;
+const MAX_GLOBAL_LIMIT = 100_000;
+
 function int(env: Env, name: string, bad: string[], max?: number): number {
   const raw = env[name];
   if (
@@ -109,8 +117,8 @@ export function loadCeremonyConfig(env: Env): CeremonyConfigResult {
       'AUTH_CEREMONY_VERIFICATION_WINDOW_SECONDS',
       bad,
     ),
-    sourceLimit: int(env, 'AUTH_CEREMONY_SOURCE_LIMIT', bad),
-    globalLimit: int(env, 'AUTH_CEREMONY_GLOBAL_LIMIT', bad),
+    sourceLimit: int(env, 'AUTH_CEREMONY_SOURCE_LIMIT', bad, MAX_SOURCE_LIMIT),
+    globalLimit: int(env, 'AUTH_CEREMONY_GLOBAL_LIMIT', bad, MAX_GLOBAL_LIMIT),
     hashKey: key(env, bad),
   };
   if (bad.length > 0) return { ok: false, invalid: bad };

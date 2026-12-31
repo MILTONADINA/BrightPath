@@ -4,6 +4,11 @@ import { ErrorCode } from '../common/errors/error-codes';
 import type { ActorOrganizationScope } from '../common/organization-scope.helper';
 import { PrismaService } from '../prisma/prisma.service';
 import {
+  legacyTerms,
+  LegacyTerms,
+} from './academic-calendar-derived-terms.helper';
+import { withRecordedTerms } from './academic-calendar-publish.helper';
+import {
   createDraft,
   guarded,
   mustLoad,
@@ -86,7 +91,7 @@ export class AcademicCalendarVersionService {
     roleScope: ActorOrganizationScope,
     versionId: string,
     dto: RecordBoundaryCalendarPublishDto,
-  ): Promise<CalendarView> {
+  ): Promise<CalendarView & { legacy_terms?: LegacyTerms }> {
     return guarded(async () => {
       const organizationId = await school(
         this.prisma,
@@ -100,7 +105,8 @@ export class AcademicCalendarVersionService {
         organizationId,
         versionId,
       );
-      if (row.publish_intent_id === dto.intent_id) return view;
+      if (row.publish_intent_id === dto.intent_id)
+        return withRecordedTerms(this.prisma, tenantId, versionId, view);
       if (row.status !== 'draft') {
         throw new DomainException(
           ErrorCode.ACADEMIC_CALENDAR_NOT_DRAFT,
@@ -113,7 +119,7 @@ export class AcademicCalendarVersionService {
         row.academic_year_id,
       );
       throwIfDraftInvalid(validateCalendarTerms(view.terms, year));
-      await publishCalendarInTransaction(this.prisma, {
+      const written = await publishCalendarInTransaction(this.prisma, {
         tenantId,
         organizationId,
         actorId,
@@ -122,8 +128,13 @@ export class AcademicCalendarVersionService {
         intentId: dto.intent_id,
         supersedesVersionId: dto.supersedes_version_id ?? null,
       });
-      return (await mustLoad(this.prisma, tenantId, organizationId, versionId))
-        .view;
+      const published = await mustLoad(
+        this.prisma,
+        tenantId,
+        organizationId,
+        versionId,
+      );
+      return { ...published.view, legacy_terms: legacyTerms(written) };
     });
   }
 

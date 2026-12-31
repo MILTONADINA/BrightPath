@@ -1,9 +1,11 @@
 // Host-only harness: the real platform service, adapters, sandbox initiations,
 // journal, quotes and school-finance helpers on an in-process PostgreSQL with
-// the whole committed migration chain. Transports are stubs; no network,
-// provider or shared stack.
+// the whole committed migration chain. Transports and the wrapped provider
+// clients are stubs; no network, provider or shared stack.
+import { AsyncLocalStorage } from 'node:async_hooks';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
+import { readEntries } from './platform-payment-journal.pglite-helper.mjs';
 import { replayChain } from '../../../scripts/lib/pglite-whole-chain-replay.mjs';
 
 export const require = createRequire(import.meta.url);
@@ -43,6 +45,51 @@ const {
   queryStripeWithConfig,
   queryMpesaWithConfig,
 } = require('../finance/payment-provider-query-http.helper.ts');
+const axios = require('axios');
+
+/** The stub of the service now calling its provider. */
+const calling = new AsyncLocalStorage();
+const stubbed = (input) => {
+  const stub = calling.getStore();
+  if (!stub) throw new Error(`unstubbed provider call: ${input.url}`);
+  return stub.request(input);
+};
+// The subscription helpers call their own clients: stand in for both.
+const viaAxios = async (method, url, body, config) => {
+  const result = await stubbed({
+    method,
+    url,
+    body,
+    headers: config.headers,
+    timeoutMs: config.timeout,
+  });
+  if (result.status !== 200)
+    throw Object.assign(new Error('provider refused'), {
+      response: { status: result.status, data: result.body },
+    });
+  return { data: result.body };
+};
+axios.post = (url, body, config) => viaAxios('POST', url, body, config);
+axios.get = (url, config) => viaAxios('GET', url, undefined, config);
+globalThis.fetch = async (url, init) => {
+  const result = await stubbed({
+    method: init.method === 'POST' ? 'POST' : 'GET',
+    url: String(url),
+    headers: init.headers,
+    body: init.body,
+  });
+  return new Response(JSON.stringify(result.body), { status: result.status });
+};
+/** Every provider call of one initiation is answered by its own transport. */
+const bound = (initiation, transport) => {
+  for (const name of ['initiate', 'recover', 'checkout']) {
+    const real = initiation[name]?.bind(initiation);
+    if (real)
+      initiation[name] = (...args) =>
+        calling.run(transport, () => real(...args));
+  }
+  return initiation;
+};
 
 // Assembled at run time: no credential-shaped literal is committed.
 export const stripeCustody = {
@@ -147,15 +194,8 @@ export async function harness() {
       [id(), scope.tenantId, scope.invoiceId, amount, scope.currency],
     );
   const kinds = async (scope) =>
-    (
-      await db.query(
-        `SELECT entry FROM public.platform_payment_journal WHERE tenant_id=$1 AND school_id=$2 AND payment_id=$3 ORDER BY sequence`,
-        [scope.tenantId, scope.schoolId, scope.paymentId],
-      )
-    ).rows.map((row) =>
-      row.entry.kind === 'released'
-        ? `released:${row.entry.reason}`
-        : row.entry.kind,
+    (await readEntries(db, scope)).map((entry) =>
+      entry.kind === 'released' ? `released:${entry.reason}` : entry.kind,
     );
   const row = async (scope) =>
     (
@@ -308,12 +348,15 @@ export async function harness() {
     return stub;
   }
   const stripeService = (transport, settlement) => {
-    const initiation = new StripeSandboxSubscriptionInitiation(
-      runtime,
-      stripeCustody,
-      ['pk', 'test', 'fixture'].join('_'),
-      quotes,
-      journal,
+    const initiation = bound(
+      new StripeSandboxSubscriptionInitiation(
+        runtime,
+        stripeCustody,
+        ['pk', 'test', 'fixture'].join('_'),
+        quotes,
+        journal,
+        transport,
+      ),
       transport,
     );
     const adapter = new StripePlatformPaymentAdapter(
@@ -378,11 +421,13 @@ export async function harness() {
     return stub;
   }
   const mpesaService = (transport, settlement) => {
-    const initiation = new MpesaSandboxSubscriptionInitiation(
-      runtime,
-      mpesaCustody,
-      quotes,
-      journal,
+    const initiation = bound(
+      new MpesaSandboxSubscriptionInitiation(
+        runtime,
+        mpesaCustody,
+        quotes,
+        journal,
+      ),
       transport,
     );
     const adapter = new MpesaPlatformPaymentAdapter(
@@ -495,5 +540,6 @@ export async function harness() {
     mpesaStub,
     mpesaService,
     cleanup,
+    through: (transport, call) => calling.run(transport, call),
   };
 }

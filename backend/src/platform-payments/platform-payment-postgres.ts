@@ -1,5 +1,6 @@
 import type {
   PlatformPaymentBinding,
+  PlatformPaymentRecord,
   PlatformPaymentScope,
 } from './platform-payment-contract';
 import type {
@@ -7,6 +8,12 @@ import type {
   PlatformPaymentJournalPort,
 } from './platform-payment-ledger';
 import { refuse } from './platform-payment-helper';
+import {
+  expectedFromRow,
+  JOURNAL_COLUMNS,
+  journalEntry,
+  journalValues,
+} from './platform-payment-journal-row';
 
 /**
  * A binding must surface the driver's `code` and `constraint` on a rejected
@@ -63,6 +70,43 @@ function duplicateOn(error: unknown, index: string): boolean {
 const LOCK =
   "SELECT pg_advisory_xact_lock(hashtextextended('brightpath:platform-payment-journal', 0))";
 
+const HISTORY = `SELECT j.*, q.invoice_id, q.quote_id, q.country, q.currency,
+         q.amount_minor::text AS amount_minor
+       FROM public.platform_payment_journal j
+       JOIN public.platform_payment_quotes q ON q.payment_id=j.payment_id
+         AND q.tenant_id=j.tenant_id AND q.school_id=j.school_id
+       WHERE j.tenant_id=$1::uuid AND j.school_id=$2::uuid AND j.payment_id=$3::uuid ORDER BY j.sequence`;
+
+const APPEND = `INSERT INTO public.platform_payment_journal
+         (tenant_id,school_id,payment_id,sequence,provider,merchant,${JOURNAL_COLUMNS.join()})
+       VALUES ($1::uuid,$2::uuid,$3::uuid,$4,$5,$6,${JOURNAL_COLUMNS.map((_, i) => `$${i + 7}`).join()}) RETURNING sequence`;
+
+/** A reservation is journalled only for exactly what the quote says is owed. */
+async function assertQuoted(
+  connection: PlatformPaymentSql,
+  record: PlatformPaymentRecord,
+) {
+  const { expected } = record;
+  const result = await connection.query(
+    `SELECT payment_id, tenant_id, school_id, invoice_id, quote_id, country,
+         currency, amount_minor::text AS amount_minor
+       FROM public.platform_payment_quotes
+       WHERE tenant_id=$1::uuid AND school_id=$2::uuid AND payment_id=$3::uuid`,
+    [expected.tenantId, expected.schoolId, expected.paymentId],
+  );
+  const row = result.rows[0];
+  const quoted = row && expectedFromRow(row);
+  if (
+    !quoted ||
+    Object.keys(quoted).some(
+      (field) =>
+        quoted[field as keyof typeof quoted] !==
+        expected[field as keyof typeof quoted],
+    )
+  )
+    refuse('PLATFORM_PAYMENT_EXPECTATION_MISMATCH');
+}
+
 export class PostgresPlatformPaymentJournal implements PlatformPaymentJournalPort {
   constructor(private readonly pool: PlatformPaymentPool) {}
 
@@ -78,15 +122,12 @@ export class PostgresPlatformPaymentJournal implements PlatformPaymentJournalPor
     try {
       await connection.query('BEGIN');
       await connection.query(LOCK);
-      const stored = await connection.query(
-        `SELECT entry FROM public.platform_payment_journal
-         WHERE tenant_id=$1::uuid AND school_id=$2::uuid AND payment_id=$3::uuid ORDER BY sequence`,
-        [scope.tenantId, scope.schoolId, scope.paymentId],
-      );
-      // The migration's constraints/trigger own the persisted discriminated union.
-      const events = stored.rows.map(
-        (row) => row.entry as PlatformPaymentJournalEntry,
-      );
+      const stored = await connection.query(HISTORY, [
+        scope.tenantId,
+        scope.schoolId,
+        scope.paymentId,
+      ]);
+      const events = stored.rows.map(journalEntry);
       const result = change(structuredClone(events));
       const original = events[0] ?? result.entries[0];
       let conflict = false;
@@ -95,21 +136,18 @@ export class PostgresPlatformPaymentJournal implements PlatformPaymentJournalPor
         for (const [index, entry] of result.entries.entries()) {
           // A contradicted observation frees nothing.
           if (conflict && entry.kind === 'released') continue;
+          if (entry.kind === 'reserved')
+            await assertQuoted(connection, entry.record);
           const insert = (row: PlatformPaymentJournalEntry) =>
-            connection.query(
-              `INSERT INTO public.platform_payment_journal
-                (tenant_id,school_id,payment_id,sequence,provider,merchant,entry)
-               VALUES ($1::uuid,$2::uuid,$3::uuid,$4,$5,$6,$7::jsonb) RETURNING sequence`,
-              [
-                scope.tenantId,
-                scope.schoolId,
-                scope.paymentId,
-                events.length + index + 1,
-                original.record.provider,
-                original.record.merchant,
-                JSON.stringify(row),
-              ],
-            );
+            connection.query(APPEND, [
+              scope.tenantId,
+              scope.schoolId,
+              scope.paymentId,
+              events.length + index + 1,
+              original.record.provider,
+              original.record.merchant,
+              ...journalValues(row),
+            ]);
           await connection.query('SAVEPOINT platform_payment_entry');
           try {
             const write = await insert(entry);
@@ -167,7 +205,7 @@ export class PostgresPlatformPaymentJournal implements PlatformPaymentJournalPor
     const result = await this.pool.query(
       `SELECT tenant_id, school_id, payment_id FROM public.platform_payment_journal
        WHERE tenant_id=$1 AND payment_id=$2 AND provider=$3 AND merchant=$4
-         AND entry->>'kind'='released' LIMIT 1`,
+         AND kind='released' LIMIT 1`,
       [signedFor.tenantId, signedFor.paymentId, provider, merchant],
     );
     const row = result.rows[0];
@@ -188,8 +226,8 @@ export class PostgresPlatformPaymentJournal implements PlatformPaymentJournalPor
   ) {
     const result = await this.pool.query(
       `SELECT tenant_id, school_id, payment_id FROM public.platform_payment_journal
-       WHERE provider=$1 AND merchant=$2 AND entry->>'kind'='bound'
-         AND entry->'binding'->>'providerRef'=$3 AND entry->'binding'->>'merchantRequestId'=$4 LIMIT 2`,
+       WHERE provider=$1 AND merchant=$2 AND kind='bound'
+         AND provider_ref=$3 AND merchant_request_id=$4 LIMIT 2`,
       [provider, merchant, binding.providerRef, binding.merchantRequestId],
     );
     if (result.rows.length !== 1) return refuse('PLATFORM_PAYMENT_NOT_FOUND');

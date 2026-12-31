@@ -1,3 +1,4 @@
+import axios from 'axios';
 import { createHmac } from 'node:crypto';
 import type {
   MpesaPlatformInitiation,
@@ -12,6 +13,7 @@ import type {
   PlatformPaymentJournalPort,
 } from './platform-payment-ledger';
 import { refuse } from './platform-payment-helper';
+import { JOURNAL_COLUMNS } from './platform-payment-journal-row';
 import type {
   MpesaCallbackReceipt,
   MpesaCallbackStore,
@@ -30,6 +32,44 @@ export function asJsonb<T>(value: T): T {
       )
       .map(([key, entry]) => [key, asJsonb(entry)]),
   ) as T;
+}
+
+/** The journal row an INSERT's parameters would store, with its quote joined. */
+export function storedRow(
+  values: unknown[],
+  quote: PlatformPaymentExpected,
+): Record<string, unknown> {
+  const [tenantId, schoolId, paymentId, sequence, provider, merchant] = values;
+  return {
+    tenant_id: tenantId,
+    school_id: schoolId,
+    payment_id: paymentId,
+    sequence,
+    provider,
+    merchant,
+    ...Object.fromEntries(
+      JOURNAL_COLUMNS.map((name, index) => [name, values[index + 6]]),
+    ),
+    invoice_id: quote.invoiceId,
+    quote_id: quote.quoteId,
+    country: quote.country,
+    currency: quote.currency,
+    amount_minor: quote.amountMinor,
+  };
+}
+
+/** What the quote table answers for a fake pool. */
+export function quoteRow(quote: PlatformPaymentExpected) {
+  return {
+    payment_id: quote.paymentId,
+    tenant_id: quote.tenantId,
+    school_id: quote.schoolId,
+    invoice_id: quote.invoiceId,
+    quote_id: quote.quoteId,
+    country: quote.country,
+    currency: quote.currency,
+    amount_minor: quote.amountMinor,
+  };
 }
 
 /** TEST ONLY receipt store; the runtime binding is PostgreSQL. */
@@ -192,6 +232,56 @@ export class MpesaSimulator implements PlatformPaymentTransport {
       body: input.method === 'GET' ? this.oauth : this.result,
     });
   }
+}
+
+type Sent = Parameters<PlatformPaymentTransport['request']>[0];
+
+/** TEST ONLY: replaces the wrapped Stripe client; the simulator answers it. */
+export function replaceStripeClient(transport: PlatformPaymentTransport) {
+  const answer = async (input: Sent) => {
+    const result = await transport.request(input);
+    if (result.status !== 200)
+      throw Object.assign(new Error('provider refused'), {
+        response: { status: result.status, data: result.body },
+      });
+    return { data: result.body };
+  };
+  const text = (headers: object = {}) =>
+    Object.fromEntries(
+      Object.entries(headers).map(([name, value]) => [name, String(value)]),
+    );
+  jest.spyOn(axios, 'post').mockImplementation((url, body, config) =>
+    answer({
+      method: 'POST',
+      url,
+      body: String(body),
+      headers: text(config?.headers),
+      timeoutMs: config!.timeout!,
+    }),
+  );
+  jest.spyOn(axios, 'get').mockImplementation((url, config) =>
+    answer({
+      method: 'GET',
+      url,
+      headers: text(config?.headers),
+      timeoutMs: config!.timeout!,
+    }),
+  );
+}
+
+/** TEST ONLY: replaces fetch, the M-Pesa subscription helper's client. */
+export function replaceFetch(transport: PlatformPaymentTransport) {
+  jest.spyOn(globalThis, 'fetch').mockImplementation(async (url, init) => {
+    const result = await transport.request({
+      method: init?.method === 'POST' ? 'POST' : 'GET',
+      url:
+        typeof url === 'string' ? url : url instanceof URL ? url.href : url.url,
+      headers: Object.fromEntries(new Headers(init?.headers)),
+      body: typeof init?.body === 'string' ? init.body : undefined,
+      timeoutMs: 15000,
+    });
+    return new Response(JSON.stringify(result.body), { status: result.status });
+  });
 }
 
 /** TEST ONLY. This is not persistence or a production fallback. */

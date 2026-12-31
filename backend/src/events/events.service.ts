@@ -6,10 +6,11 @@ import {
   EventFeedResponseDto,
 } from './dto/event-feed.dto';
 import { EventFeedCursorService } from './event-feed-cursor.service';
+import { authorizedEventRows } from './event-feed-authorization.helper';
 import {
-  authorizedEventRows,
-  loadEventFeedRoleRows,
-} from './event-feed-authorization.helper';
+  authorizedTeacherGrantRows,
+  loadEventFeedAuthority,
+} from './event-feed-teacher-grant.helper';
 import {
   candidateEventRows,
   currentEventHead,
@@ -53,7 +54,10 @@ export class EventsService {
     query: EventFeedQueryDto,
   ): Promise<EventFeedResponseDto> {
     const now = new Date();
-    const roleRows = await loadEventFeedRoleRows(this.prisma, principal);
+    const { roleRows, reader } = await loadEventFeedAuthority(
+      this.prisma,
+      principal,
+    );
     const limit = query.limit ?? EVENT_FEED_DEFAULT_LIMIT;
     const head = await currentEventHead(this.prisma, principal.tenantId);
 
@@ -70,7 +74,7 @@ export class EventsService {
 
     const expired = await expiredCandidateEventRows(
       this.prisma,
-      principal,
+      reader,
       roleRows,
       decoded.cursor,
       now,
@@ -82,18 +86,19 @@ export class EventsService {
     const scanLimit = Math.min(EVENT_FEED_SCAN_LIMIT, limit + 1);
     const scanned = await candidateEventRows(
       this.prisma,
-      principal,
+      reader,
       roleRows,
       decoded.cursor,
       now,
       scanLimit,
     );
-    const visible = await authorizedEventRows(
-      this.prisma,
-      principal,
-      roleRows,
-      scanned,
-    );
+    const visible = reader.teacherSchools
+      ? await authorizedTeacherGrantRows(
+          this.prisma,
+          { ...reader, teacherSchools: reader.teacherSchools },
+          scanned,
+        )
+      : await authorizedEventRows(this.prisma, principal, roleRows, scanned);
     // Cleanup may race the preceding reads. Its watermark is committed in the
     // same transaction as deletion; reading it after the scans closes that
     // window and prevents a silently incomplete page.

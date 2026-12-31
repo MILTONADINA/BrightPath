@@ -11,6 +11,7 @@ import {
   stripeIntent,
   stripeEvent,
   signed,
+  replaceStripeClient,
 } from './platform-payment.spec-helper';
 
 function fixture() {
@@ -26,7 +27,7 @@ function fixture() {
     lose = true;
   const requests: { body: unknown; idem: string | null }[] = [];
   let cached: string | undefined;
-  const transport = new PlatformPaymentHttpTransport((url, init) => {
+  const provider = (url: string | URL | Request, init?: RequestInit) => {
     if (String(url).endsWith('/account'))
       return Promise.resolve(
         new Response(JSON.stringify({ id: stripeCustody.merchant })),
@@ -52,7 +53,12 @@ function fixture() {
         JSON.stringify({ ...stripeIntent(), client_secret: 'test-secret-1' }),
       ),
     );
-  });
+  };
+  jest
+    .spyOn(globalThis, 'fetch')
+    .mockImplementation((url, init) => provider(url, init));
+  const transport = new PlatformPaymentHttpTransport();
+  replaceStripeClient(transport);
   const initiation = new StripeSandboxSubscriptionInitiation(
     clock,
     stripeCustody,

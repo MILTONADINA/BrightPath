@@ -18,8 +18,6 @@ import {
 } from './release-catalogue-gate.helper';
 
 const excluded = [
-  'GET /api/v1/me/capabilities',
-  'GET /api/v1/users/me/profile',
   'PATCH /api/v1/users/me/profile',
   'GET /api/v1/auth/roles/:userId/contexts',
   'GET /api/v1/auth/roles/:userId/effective',
@@ -53,17 +51,13 @@ it.each(excluded)(
   },
 );
 
-it('records why GET profile cannot truthfully be added as an effect-free read', async () => {
+// The read is effect-free (feature 21 OP-1), which is what lets it be listed.
+it('records that GET profile writes nothing for a person without a row', async () => {
   const prisma = {
     profiles: {
       findUnique: jest.fn().mockResolvedValue(null),
-      upsert: jest.fn().mockResolvedValue({ id: 'user-1' }),
-    },
-    auth_users: {
-      findUnique: jest.fn().mockResolvedValue({
-        email: 'a@example.test',
-        raw_user_meta_data: { full_name: 'Ada' },
-      }),
+      upsert: jest.fn(),
+      create: jest.fn(),
     },
   };
   const module = await Test.createTestingModule({
@@ -73,14 +67,11 @@ it('records why GET profile cannot truthfully be added as an effect-free read', 
     ],
   }).compile();
 
-  await module.get(UsersProfileService).getProfile('user-1');
-
-  expect(prisma.profiles.upsert).toHaveBeenCalledWith(
-    expect.objectContaining({
-      where: { id: 'user-1' },
-      create: expect.objectContaining({ id: 'user-1', full_name: 'Ada' }),
-    }),
-  );
+  await expect(
+    module.get(UsersProfileService).getProfile('user-1'),
+  ).rejects.toThrow('Profile not found');
+  expect(prisma.profiles.upsert).not.toHaveBeenCalled();
+  expect(prisma.profiles.create).not.toHaveBeenCalled();
 });
 
 it('records that profile update is an account/contact mutation, not a shell read', async () => {

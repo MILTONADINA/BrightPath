@@ -116,7 +116,15 @@ import {
   proveTimetable,
 } from './G3.3.school-rows.spec-helper';
 import { proveApproverNomination } from './G3.3.approver-rows.spec-helper';
+import { proveProgressionPolicy } from './G3.3.progression-rows.spec-helper';
+import { proveOperatorClaimsRead } from './G3.3.operator-claims-rows.spec-helper';
+import { proveOperatorDraft } from './G3.3.operator-draft-rows.spec-helper';
+import { proveHireExistingMember } from './G3.3.hire-rows.spec-helper';
 import { proveSchoolCapabilityGrant } from './G3.3.school-capability-grant-rows.spec-helper';
+import {
+  proveLearnerRecord,
+  proveSchoolRecord,
+} from './G3.3.record-rows.spec-helper';
 import {
   proveOpsSignal,
   provePlatformInvitation,
@@ -135,14 +143,23 @@ import {
   proveSetupCompletion,
 } from './G3.3.other-rows.spec-helper';
 import {
+  proveSelfCapabilities,
   proveSelfPasswordStatus,
+  proveSelfProfile,
   proveSelfRoles,
 } from './G3.3.self-rows.spec-helper';
 import { proveStepUp } from './G3.3.step-up-rows.spec-helper';
+import { proveTeacherGrantRead } from './G3.3.teacher-grant-rows.spec-helper';
 import {
   proveWaveDefinition,
   proveWaveProgramme,
 } from './G3.3.wave-a2-rows.spec-helper';
+import { proveAlumniPolicy } from './G3.3.alumni-rows.spec-helper';
+import {
+  proveTvetRequest,
+  proveTvetReview,
+} from './G3.3.tvet-rows.spec-helper';
+import { proveWirePrerequisite } from './G3.3.wire-rows.spec-helper';
 
 const reflector = new Reflector();
 const PROVERS = {
@@ -152,23 +169,36 @@ const PROVERS = {
   ACADEMIC_READ: proveAcademicRead,
   ROLE_GRANT: proveRoleGrant,
   APPROVER_NOMINATION: proveApproverNomination,
+  PROGRESSION_POLICY: proveProgressionPolicy,
+  SCHOOL_RECORD: proveSchoolRecord,
+  LEARNER_RECORD: proveLearnerRecord,
+  HIRE_EXISTING_MEMBER: proveHireExistingMember,
   SCHOOL_CAPABILITY_GRANT: proveSchoolCapabilityGrant,
   SUBSCRIPTION_TERMS: proveSubscriptionTerms,
   TENANT_RESTRICTION: proveTenantRestriction,
   RELEASE_CONTROL: proveReleaseControl,
   PLATFORM_INVITATION: provePlatformInvitation,
   OPS_SIGNAL: proveOpsSignal,
+  OPERATOR_DRAFT: proveOperatorDraft,
+  OPERATOR_CLAIMS_READ: proveOperatorClaimsRead,
   OFFLINE_RECOVERY: proveOfflineRecovery,
   ASSET_ALERTS: proveAssetAlerts,
   ASSET_LOT: proveAssetLot,
   SECURITY_LOCKOUTS: proveSecurityLockouts,
   SELF_ROLES: proveSelfRoles,
   SELF_PASSWORD: proveSelfPasswordStatus,
+  SELF_PROFILE: proveSelfProfile,
+  SELF_CAPABILITIES: proveSelfCapabilities,
   PROVIDER_CALLBACK: proveProviderCallback,
   SETUP_COMPLETION: proveSetupCompletion,
   DISABLED_CEREMONY: proveDisabledCeremony,
+  TEACHER_GRANT_READ: proveTeacherGrantRead,
   ACADEMIC_PROGRAMME: proveWaveProgramme,
   PARTICIPATION_DEFINITION: proveWaveDefinition,
+  TVET_REQUEST_LABEL_GATED: proveTvetRequest,
+  TVET_REVIEW_LABEL_GATED: proveTvetReview,
+  ALUMNI_POLICY: proveAlumniPolicy,
+  WIRE_PREREQUISITE_ADMITS_NOBODY: proveWirePrerequisite,
 } satisfies Record<string, Prover>;
 
 /** The kinds proven by the harness of this file rather than by PROVERS. */
@@ -270,7 +300,9 @@ const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
     'release.authority.lookup',
   ],
   PROVISION: ['platform.tenant.provision'],
+  TEACHER_GRANT_READ: ['assessments.assessment.read'],
   SCHOOL: [
+    'publication.grade.awaiting.read',
     'publication.grade.draft.cohort.read',
     'enrolment.batch.options.read',
     'identity.invitation.issue',
@@ -287,6 +319,10 @@ const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
     'academic.assignment.assign',
     'academic.assignment.supersede',
     'academic.assignment.end',
+    // The read of who may be assigned, beside the assignment write.
+    // Ledger BM-147. Review file: merge-receipts/verifier-assign-holder-0ad48d5fce.json.
+    // supervisor ruling 2026-12-23, owner confirms before main
+    'timetable.assignable_teacher.list',
     'enrolment.prerequisite-policy.draft',
     'enrolment.prerequisite-policy.publish',
     'enrolment.prerequisite.authorize',
@@ -346,10 +382,41 @@ const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
     'publication.grade.history.read',
   ],
   ROLE_GRANT: ['access.role_grant.issue', 'access.role_grant.revoke'],
+  PROGRESSION_POLICY: [
+    'progression.policy.version.draft',
+    'progression.policy.version.approve',
+    'progression.policy.versions.list',
+    'progression.policy.version.read',
+  ],
   APPROVER_NOMINATION: [
     'access.named_approver.read',
     'access.named_approver.issue',
     'access.named_approver.withdraw',
+  ],
+  SCHOOL_RECORD: [
+    'staffing.department_membership.version.draft',
+    'staffing.department_membership.version.publish',
+    'staffing.department_membership.version.list',
+    'staffing.subject_assignment.version.draft',
+    'staffing.subject_assignment.version.publish',
+    'staffing.subject_assignment.version.list',
+    'institution.milestone_definition.version.draft',
+    'institution.milestone_definition.version.publish',
+    'institution.milestone_definition.version.list',
+  ],
+  LEARNER_RECORD: [
+    'learner.achievement_record.version.draft',
+    'learner.certificate_record.version.draft',
+    'learner.team_membership_record.version.draft',
+    'learner.record.version.publish',
+    'learner.record.version.list',
+  ],
+  // Reason: the two hire routes, proven by G3.3.hire-rows.spec-helper.ts.
+  // Ledger BM-070. Review file: merge-receipts/verifier-projection-follow-ups-645b28868a.json
+  // supervisor ruling 2026-12-23, owner confirms before main
+  HIRE_EXISTING_MEMBER: [
+    'employment.existing_member.candidates.read',
+    'employment.existing_member.hire',
   ],
   SCHOOL_CAPABILITY_GRANT: [
     'access.school_capability.issue',
@@ -372,6 +439,8 @@ const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
   ],
   PLATFORM_INVITATION: ['identity.platform_administrator.invitation_issue'],
   OPS_SIGNAL: ['operations.signal.journey.read'],
+  OPERATOR_DRAFT: ['profile.locale.evidence_submit', 'release.manifest.draft'],
+  OPERATOR_CLAIMS_READ: ['profile.claims.tenant_read'],
   OFFLINE_RECOVERY: [
     'sync.reconciliation.conflict_read',
     'legacy.sync.table_push',
@@ -385,6 +454,8 @@ const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
   SECURITY_LOCKOUTS: ['security.lockouts.read'],
   SELF_ROLES: ['identity.self.roles.read'],
   SELF_PASSWORD: ['identity.self.password_status.read'],
+  SELF_PROFILE: ['identity.self.profile.read'],
+  SELF_CAPABILITIES: ['identity.self.capabilities.read'],
   PROVIDER_CALLBACK: ['finance.provider.callback'],
   SETUP_COMPLETION: ['auth.bff.setup_complete'],
   DISABLED_CEREMONY: ['auth.oauth.provider_callback'],
@@ -399,6 +470,36 @@ const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
     'analytics.participation_definition.publish',
     'analytics.participation_definition.draft_list',
     'analytics.participation_definition.version_list',
+  ],
+  // The three kinds below claim no admission. Reason: RolesGuard reads a role
+  // label for the TVET and wire routes, and the activation register refuses
+  // the wire routes, so no grant-only holder is admitted. Ledger BM-W08 (TVET)
+  // and BM-W09 (wire). Review file:
+  // merge-receipts/verifier-wave-c1-delta-c227f6f579.json. supervisor ruling
+  // 2026-12-23, owner confirms before main.
+  TVET_REQUEST_LABEL_GATED: [
+    'tvet.assessor_qualification_request.create',
+    'tvet.assessor_qualification_request.list',
+    'tvet.placement_record_request.create',
+    'tvet.placement_record_request.list',
+  ],
+  TVET_REVIEW_LABEL_GATED: [
+    'tvet.assessor_qualification_request.review',
+    'tvet.placement_record_request.review',
+  ],
+  ALUMNI_POLICY: [
+    'alumni.directory_disclosure_policy.draft',
+    'alumni.directory_disclosure_policy.publish',
+    'alumni.directory_disclosure_policy.list',
+    'alumni.cost_owner_approval.request',
+    'alumni.cost_owner_approval.revoke',
+    'alumni.cost_owner_approval.approve',
+    'alumni.cost_owner_approval.list',
+  ],
+  WIRE_PREREQUISITE_ADMITS_NOBODY: [
+    'alumni.wire_prerequisite.list',
+    'alumni.wire_prerequisite.draft',
+    'alumni.wire_prerequisite.publish',
   ],
 };
 

@@ -16,9 +16,14 @@ type Report = {
 
 const TABLES = [
   'platform_payment_callback_receipts',
+  'platform_payment_callback_unmatched',
   'platform_payment_journal',
   'platform_payment_quotes',
 ];
+/** An unmatched delivery names no school, so it has no tenant column. */
+const TENANT_TABLES = TABLES.filter(
+  (table) => table !== 'platform_payment_callback_unmatched',
+);
 
 /** Host-only repository contract: the committed migration chain, replayed. */
 describe('platform payment tables on the replayed schema', () => {
@@ -67,7 +72,7 @@ describe('platform payment tables on the replayed schema', () => {
     },
   );
 
-  it.each(TABLES)('%s has an index leading with tenant_id', (table) => {
+  it.each(TENANT_TABLES)('%s has an index leading with tenant_id', (table) => {
     expect(report.tables[table].leadingColumns).toContain('tenant_id');
   });
 });

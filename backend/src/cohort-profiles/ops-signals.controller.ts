@@ -20,6 +20,7 @@ import {
 import { Throttle } from '@nestjs/throttler';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { CohortProfilesAccessService } from './cohort-profiles-access.service';
+import { signalInventoryDraft } from './operator-draft.helper';
 import { OpsSignalsService } from './ops-signals.service';
 import {
   CohortProfilesApproveSignalInventoryDto,
@@ -73,7 +74,12 @@ export class OpsSignalsController {
     @Body() dto: CohortProfilesApproveSignalInventoryDto,
   ) {
     const actorId = requestGrantPrincipalId(req);
-    await this.access.requirePlatform(actorId, 'ops.signal_inventory.approve');
+    await this.access.requireApproval(
+      actorId,
+      'ops.signal_inventory.approve',
+      signalInventoryDraft(dto),
+      req,
+    );
     return this.signals.approveInventory(actorId, dto);
   }
 

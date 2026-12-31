@@ -1,3 +1,8 @@
+// The boot validation requires a dedicated event-feed cursor key (FR-005 /
+// O-26-1). A test literal, used only when the caller's environment has none.
+process.env.EVENT_FEED_CURSOR_SECRET ??=
+  'e2e-event-feed-cursor-placeholder-32ch';
+
 // E2E jest setup: polyfill a WebSocket global (dormant defence-in-depth).
 //
 // auth.module.ts creates a Supabase client at module-init time, and

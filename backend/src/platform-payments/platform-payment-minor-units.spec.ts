@@ -2,7 +2,10 @@
 import { MpesaSandboxSubscriptionInitiation } from './mpesa-sandbox-subscription';
 import { StripeSandboxSubscriptionInitiation } from './stripe-sandbox-subscription';
 import { StripePlatformPaymentAdapter } from './stripe-platform-payment.adapter';
-import type { PlatformPaymentExpected } from './platform-payment-contract';
+import type {
+  PlatformPaymentExpected,
+  PlatformPaymentTransport,
+} from './platform-payment-contract';
 import { PlatformPaymentJournalLedger } from './platform-payment-ledger';
 import {
   expected,
@@ -10,6 +13,8 @@ import {
   MemoryJournal,
   MpesaSimulator,
   mpesaCustody,
+  replaceFetch,
+  replaceStripeClient,
   runtime,
   signed,
   stripeCustody,
@@ -60,31 +65,33 @@ async function cardCreate(amountMinor: string) {
   const terms = { ...expected, amountMinor };
   const { journal, quotes } = await claimed(terms, 'stripe');
   const bodies: (string | undefined)[] = [];
+  const transport: PlatformPaymentTransport = {
+    request: (input) => {
+      if (input.url.endsWith('/account'))
+        return Promise.resolve({
+          status: 200,
+          body: { id: stripeCustody.merchant },
+        });
+      bodies.push(input.body);
+      const wire = new URLSearchParams(input.body);
+      return Promise.resolve({
+        status: 200,
+        body: {
+          ...stripeIntent(),
+          amount: JSON.parse(String(wire.get('amount'))) as number,
+          client_secret: 'test-secret-1',
+        },
+      });
+    },
+  };
+  replaceStripeClient(transport);
   const initiation = new StripeSandboxSubscriptionInitiation(
     runtime,
     stripeCustody,
     ['pk', 'test', 'fixture'].join('_'),
     quotes,
     journal,
-    {
-      request: (input) => {
-        if (input.url.endsWith('/account'))
-          return Promise.resolve({
-            status: 200,
-            body: { id: stripeCustody.merchant },
-          });
-        bodies.push(input.body);
-        const wire = new URLSearchParams(input.body);
-        return Promise.resolve({
-          status: 200,
-          body: {
-            ...stripeIntent(),
-            amount: JSON.parse(String(wire.get('amount'))) as number,
-            client_secret: 'test-secret-1',
-          },
-        });
-      },
-    },
+    transport,
   );
   const run = initiation.initiate(terms.tenantId, terms.invoiceId, terms);
   return { run, bodies };
@@ -101,12 +108,12 @@ async function mobileCreate(amountMinor: string) {
     MerchantRequestID: 'merchant-1',
     CustomerMessage: 'Pending',
   };
+  replaceFetch(transport);
   const initiation = new MpesaSandboxSubscriptionInitiation(
     runtime,
     mpesaCustody,
     quotes,
     journal,
-    transport,
   );
   const run = initiation.initiate(
     terms.tenantId,

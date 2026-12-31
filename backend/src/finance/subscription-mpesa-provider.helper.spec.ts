@@ -421,27 +421,28 @@ describe('subscription M-Pesa provider boundary', () => {
   });
 
   /** A collection whose token succeeds and whose STK push answers `status`. */
-  const pushAnswering = (status: number) =>
-    requestMpesaSubscriptionCollection({
+  const pushAnswering = (status: number) => {
+    global.fetch = jest
+      .fn()
+      .mockResolvedValueOnce({
+        ok: true,
+        json: jest.fn().mockResolvedValue({ access_token: 'token' }),
+      })
+      .mockResolvedValueOnce({
+        ok: false,
+        status,
+        json: jest.fn().mockResolvedValue({
+          errorCode: '500.001.1001',
+          errorMessage: 'Unable to lock subscriber',
+        }),
+      });
+    return requestMpesaSubscriptionCollection({
       config: CONFIG,
       identity: IDENTITY,
       phoneNumber: '254712345678',
       amount: 400,
-      send: jest
-        .fn()
-        .mockResolvedValueOnce({
-          ok: true,
-          json: jest.fn().mockResolvedValue({ access_token: 'token' }),
-        })
-        .mockResolvedValueOnce({
-          ok: false,
-          status,
-          json: jest.fn().mockResolvedValue({
-            errorCode: '500.001.1001',
-            errorMessage: 'Unable to lock subscriber',
-          }),
-        }),
     });
+  };
 
   it.each([429, 500, 502, 503, 504])(
     'F1 keeps an HTTP %s answer unknown even with a provider error body',
@@ -480,12 +481,12 @@ describe('subscription M-Pesa provider boundary', () => {
   type Collection = Parameters<typeof requestMpesaSubscriptionCollection>[0];
   const collect = async (amount: Collection['amount']) => {
     const send = accepting();
+    global.fetch = send;
     const result = await requestMpesaSubscriptionCollection({
       config: CONFIG,
       identity: IDENTITY,
       phoneNumber: '254712345678',
       amount,
-      send,
       now: new Date('2026-12-22T12:00:00Z'),
     });
     return { result, body: send.mock.calls[1][1].body as string };
@@ -521,18 +522,47 @@ describe('subscription M-Pesa provider boundary', () => {
     'refuses the amount text %j before any request is sent',
     async (amount) => {
       const send = accepting();
+      global.fetch = send;
       await expect(
         requestMpesaSubscriptionCollection({
           config: CONFIG,
           identity: IDENTITY,
           phoneNumber: '254712345678',
           amount,
-          send,
         }),
       ).rejects.toBeInstanceOf(MpesaSubscriptionRequestNotSentError);
       expect(send).not.toHaveBeenCalled();
     },
   );
+
+  it('INV-MONEY-271 cannot be given another client', async () => {
+    global.fetch = accepting();
+    const planted = accepting();
+    // Not a fresh literal, so an extra member is accepted by the type checker.
+    const args = {
+      config: CONFIG,
+      identity: IDENTITY,
+      phoneNumber: '254712345678',
+      amount: 400,
+      send: planted,
+    };
+    await requestMpesaSubscriptionCollection(args);
+    expect(planted).not.toHaveBeenCalled();
+    expect(global.fetch).toHaveBeenCalledTimes(2);
+  });
+
+  it('INV-MONEY-271 asks fetch to follow no redirect', async () => {
+    const send = accepting();
+    global.fetch = send;
+    await requestMpesaSubscriptionCollection({
+      config: CONFIG,
+      identity: IDENTITY,
+      phoneNumber: '254712345678',
+      amount: 400,
+    });
+    const inits = send.mock.calls.map((call) => call[1] as RequestInit);
+    expect(inits.map((init) => init.redirect)).toEqual(['error', 'error']);
+  });
 
   it('treats malformed 2xx provider objects as ambiguous, never rejected', async () => {
     global.fetch = jest

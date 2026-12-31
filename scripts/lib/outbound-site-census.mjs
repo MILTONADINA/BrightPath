@@ -191,6 +191,11 @@ export const ALLOWLIST = {
     'constant',
     'default transport for the literal graph.facebook.com origin; the tenant phone-number id is URL-encoded into the path'
   ),
+  'backend/src/platform-payments/platform-payment-transport.ts': e(
+    1,
+    'constant',
+    'takes its URL from the caller and admits only the literal Stripe API and Daraja sandbox origins, follows no redirect, bounds time and size; Ledger BM-226; review file merge-receipts/verifier-egress-platform-payment-transport.json; supervisor ruling 2026-12-23, owner confirms before main'
+  ),
   // ---- backend: platform configuration -----------------------------------
   'backend/src/ai/ai-client.ts': e(
     1,

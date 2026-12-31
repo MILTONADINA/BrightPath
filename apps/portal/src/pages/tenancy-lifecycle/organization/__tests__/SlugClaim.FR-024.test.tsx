@@ -10,6 +10,11 @@ import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const api = vi.hoisted(() => ({ backendApi: { post: vi.fn(), get: vi.fn() } }));
+// The owner's step-up in front of the panels is proved by
+// BP-UX-SURFACE-AUTHORITY-001.ownerScreens.FR-009e.test.tsx; these tests read the panels.
+vi.mock('../OwnerStepUpGate', () => ({
+  default: ({ children }: { children: import('react').ReactNode }) => <>{children}</>,
+}));
 vi.mock('@/lib/backend-api', () => api);
 const auth = vi.hoisted(() => ({
   useAuth: () => ({ isLoading: false, getCurrentTenantId: () => 'tenant-1' }),

@@ -1,6 +1,10 @@
 // Money flows of the platform path on the whole committed migration chain, for
 // platform-payment-money.repo-contract.test.ts. Prints one JSON report of
 // section name to "ok" or the failure.
+import {
+  appendEntry,
+  readEntries,
+} from './platform-payment-journal.pglite-helper.mjs';
 import assert from 'node:assert/strict';
 import { createHmac } from 'node:crypto';
 import {
@@ -40,9 +44,7 @@ try {
       // The stubbed status query answers a cancelled prompt for every M-Pesa
       // row; a platform row's marker is not one of them.
       const kenya = await seed('KE');
-      await h
-        .mpesaService(h.mpesaStub())
-        .collect(kenya, 'mpesa', '0712345678');
+      await h.mpesaService(h.mpesaStub()).collect(kenya, 'mpesa', '0712345678');
       assert.deepEqual(await h.cleanup(), []);
       assert.equal((await row(kenya)).status, 'pending');
     },
@@ -146,35 +148,41 @@ try {
     }
     assert.deepEqual([lost.stk, unclear.posts], [1, 1]);
   });
-  await section('a Daraja 5xx or 429 with an error body keeps the claim', async () => {
-    for (const status of [429, 500, 503]) {
-      const scope = await seed('KE');
-      const transport = h.mpesaStub({
-        stkReply: {
-          status,
-          body: { errorCode: '500.001.1001', errorMessage: 'subscriber busy' },
-        },
-      });
-      const service = h.mpesaService(transport);
-      await assert.rejects(
-        service.collect(scope, 'mpesa', PHONE),
-        (error) => error.code === 'PROVIDER_OUTCOME_UNKNOWN',
-      );
-      transport.stkReply = null;
-      assert.equal(
-        (await service.collect(scope, 'mpesa', PHONE)).status,
-        'indeterminate',
-      );
-      assert.equal(transport.stk, 1, `one prompt after ${status}`);
-      assert.equal((await row(scope)).status, 'pending');
-      assert.deepEqual(await kinds(scope), [
-        'reserved',
-        'claimed',
-        'dispatched',
-        'observed',
-      ]);
-    }
-  });
+  await section(
+    'a Daraja 5xx or 429 with an error body keeps the claim',
+    async () => {
+      for (const status of [429, 500, 503]) {
+        const scope = await seed('KE');
+        const transport = h.mpesaStub({
+          stkReply: {
+            status,
+            body: {
+              errorCode: '500.001.1001',
+              errorMessage: 'subscriber busy',
+            },
+          },
+        });
+        const service = h.mpesaService(transport);
+        await assert.rejects(
+          service.collect(scope, 'mpesa', PHONE),
+          (error) => error.code === 'PROVIDER_OUTCOME_UNKNOWN',
+        );
+        transport.stkReply = null;
+        assert.equal(
+          (await service.collect(scope, 'mpesa', PHONE)).status,
+          'indeterminate',
+        );
+        assert.equal(transport.stk, 1, `one prompt after ${status}`);
+        assert.equal((await row(scope)).status, 'pending');
+        assert.deepEqual(await kinds(scope), [
+          'reserved',
+          'claimed',
+          'dispatched',
+          'observed',
+        ]);
+      }
+    },
+  );
   await section(
     'a terminal provider failure retires the reservation',
     async () => {
@@ -182,10 +190,7 @@ try {
       const transport = h.mpesaStub({ queryCode: '1032' });
       const service = h.mpesaService(transport);
       await service.collect(scope, 'mpesa', PHONE);
-      assert.equal(
-        (await service.reconcile(scope, 'mpesa')).status,
-        'failed',
-      );
+      assert.equal((await service.reconcile(scope, 'mpesa')).status, 'failed');
       transport.queryCode = '0';
       await paidAgain(scope, (retry) => service.collect(retry, 'mpesa', PHONE));
       // Money captured after the failure is quarantined, never dropped.
@@ -195,45 +200,43 @@ try {
       );
     },
   );
-  await section('the database refuses a release without its proof', async () => {
-    const bound = await seed();
-    await h.stripeService(h.stripeStub()).service.collect(bound, 'stripe');
-    const unclaimed = await seed();
-    await h.ledger.reserve(unclaimed, 'stripe', 'acct_test1');
-    for (const [scope, reason] of [
-      [bound, 'not_sent'],
-      [bound, 'rejected'],
-      [bound, 'terminal_failure'],
-      [unclaimed, 'not_sent'],
-    ]) {
-      await assert.rejects(
-        h.ledger.release(scope, reason),
-        (error) =>
-          String(error.code).startsWith('PLATFORM_PAYMENT_RELEASE_REFUSED'),
-      );
-      assert.equal((await row(scope)).status, 'pending');
-    }
-  });
   await section(
-    'a failed account read after the claim frees it',
+    'the database refuses a release without its proof',
     async () => {
-      for (const failAccountAt of [2, 3]) {
-        const scope = await seed();
-        const transport = h.stripeStub({ failAccountAt });
-        const { service } = h.stripeService(transport);
-        await assert.rejects(
-          service.collect(scope, 'stripe'),
-          (error) => error.code === 'PROVIDER_REQUEST_NOT_SENT',
+      const bound = await seed();
+      await h.stripeService(h.stripeStub()).service.collect(bound, 'stripe');
+      const unclaimed = await seed();
+      await h.ledger.reserve(unclaimed, 'stripe', 'acct_test1');
+      for (const [scope, reason] of [
+        [bound, 'not_sent'],
+        [bound, 'rejected'],
+        [bound, 'terminal_failure'],
+        [unclaimed, 'not_sent'],
+      ]) {
+        await assert.rejects(h.ledger.release(scope, reason), (error) =>
+          String(error.code).startsWith('PLATFORM_PAYMENT_RELEASE_REFUSED'),
         );
-        assert.deepEqual(
-          [transport.posts, (await kinds(scope)).at(-1)],
-          [0, 'released:not_sent'],
-        );
-        await paidAgain(scope, (retry) => service.collect(retry, 'stripe'));
-        assert.equal(transport.posts, 1);
+        assert.equal((await row(scope)).status, 'pending');
       }
     },
   );
+  await section('a failed account read after the claim frees it', async () => {
+    for (const failAccountAt of [2, 3]) {
+      const scope = await seed();
+      const transport = h.stripeStub({ failAccountAt });
+      const { service } = h.stripeService(transport);
+      await assert.rejects(
+        service.collect(scope, 'stripe'),
+        (error) => error.code === 'PROVIDER_REQUEST_NOT_SENT',
+      );
+      assert.deepEqual(
+        [transport.posts, (await kinds(scope)).at(-1)],
+        [0, 'released:not_sent'],
+      );
+      await paidAgain(scope, (retry) => service.collect(retry, 'stripe'));
+      assert.equal(transport.posts, 1);
+    }
+  });
   await section(
     'a claim left before any send is released by reconcile',
     async () => {
@@ -288,7 +291,10 @@ try {
       );
       assert.equal((await retire()).released, 'operator_no_intent');
       assert.equal(sends(), 1);
-      Object.assign(transport, kenya ? { loseStk: false } : { losePost: false });
+      Object.assign(
+        transport,
+        kenya ? { loseStk: false } : { losePost: false },
+      );
       await paidAgain(scope, (retry) =>
         service.collect(retry, provider, PHONE),
       );
@@ -413,28 +419,19 @@ try {
     assert.equal(made.outcome, 'reserved');
     const scope = h.scopeFor(bill, made.payment_id);
     if (provider === 'mpesa') return { scope };
-    const intent = await createStripeSubscriptionIntent(
-      {
-        secretKey: stripeCustody.secretKey,
-        livemode: false,
-        amountMinor: '10000',
-        currency: 'USD',
-        tenantId: bill.tenantId,
-        invoiceId: bill.invoiceId,
-        paymentId: made.payment_id,
-      },
-      made.reservation_key,
-      {
-        post: async (url, body, options) => {
-          const reply = await transport.request({
-            method: 'POST',
-            url,
-            body,
-            headers: options.headers,
-          });
-          return { data: reply.body };
+    const intent = await h.through(transport, () =>
+      createStripeSubscriptionIntent(
+        {
+          secretKey: stripeCustody.secretKey,
+          livemode: false,
+          amountMinor: '10000',
+          currency: 'USD',
+          tenantId: bill.tenantId,
+          invoiceId: bill.invoiceId,
+          paymentId: made.payment_id,
         },
-      },
+        made.reservation_key,
+      ),
     );
     return { scope, intent };
   };
@@ -451,7 +448,11 @@ try {
         ? h.mpesaService(transport)
         : h.stripeService(transport).service;
       const sends = () => (kenya ? transport.stk : transport.posts);
-      const { scope, intent } = await financeInFlight(bill, provider, transport);
+      const { scope, intent } = await financeInFlight(
+        bill,
+        provider,
+        transport,
+      );
       const before = sends();
       await h.quotes.publish(scope).catch(() => {});
       await assert.rejects(service.collect(scope, provider, PHONE), prompted);
@@ -475,7 +476,11 @@ try {
           'mapped',
         );
       else
-        await handoffStripeSubscriptionCollection(h.prisma, identity, intent.id);
+        await handoffStripeSubscriptionCollection(
+          h.prisma,
+          identity,
+          intent.id,
+        );
       // Once that reservation is retired the platform path can collect.
       await h.db.query(
         `UPDATE public.subscription_payments SET status='failed' WHERE tenant_id=$1 AND id=$2`,
@@ -496,7 +501,10 @@ try {
         const scope = await h.platform(bill);
         const answer = await h.financeReserve(bill, provider);
         assert.equal(answer.outcome, outcome);
-        assert.match((await row(scope)).payment_reference, /^platform-reservation:/);
+        assert.match(
+          (await row(scope)).payment_reference,
+          /^platform-reservation:/,
+        );
         // The platform's own open reservation is reused, never doubled.
         assert.equal(await h.quotes.reserve(bill), scope.paymentId);
       }
@@ -643,13 +651,12 @@ try {
       const scope = await claimed();
       await dispatch(scope);
       await assert.rejects(
-        h.db.query(
-          `INSERT INTO public.platform_payment_journal
-           (tenant_id,school_id,payment_id,sequence,provider,merchant,entry)
-           VALUES ($1,$2,$3,4,'stripe','acct_test1',
-             '{"kind":"released","actor":"server","at":"2026-12-22T12:00:00Z","reason":"never_dispatched"}'::jsonb)`,
-          [scope.tenantId, scope.schoolId, scope.paymentId],
-        ),
+        appendEntry(h.db, scope, 'stripe', 'acct_test1', {
+          kind: 'released',
+          actor: 'server',
+          at: '2026-12-22T12:00:00Z',
+          reason: 'never_dispatched',
+        }),
         /PLATFORM_PAYMENT_RELEASE_REFUSED/,
       );
       assert.equal((await row(scope)).status, 'pending');
@@ -763,8 +770,7 @@ try {
       assert.equal((await row(scope)).status, 'pending');
     },
   );
-  const notPayable = (error) =>
-    error.code === 'PLATFORM_PAYMENT_NOT_PAYABLE';
+  const notPayable = (error) => error.code === 'PLATFORM_PAYMENT_NOT_PAYABLE';
   const invoiceFor = async (country, total) => {
     const bill = await h.invoice(country);
     await h.db.query(
@@ -818,10 +824,7 @@ try {
       assert.deepEqual(await kinds(scope), ['reserved', 'released:cancelled']);
       await assert.rejects(service.collect(scope, 'stripe'));
       assert.equal(transport.posts, 0);
-      assert.equal(
-        (await financeReserve(bill, 'stripe')).outcome,
-        'reserved',
-      );
+      assert.equal((await financeReserve(bill, 'stripe')).outcome, 'reserved');
       // A claimed attempt may have been sent: it is never cancelled.
       const sent = await seed();
       await h.ledger.reserve(sent, 'stripe', 'acct_test1');
@@ -857,13 +860,7 @@ try {
       await assert.rejects(h.quotes.reserve(fresh), notPayable);
     },
   );
-  const entries = async (scope) =>
-    (
-      await h.db.query(
-        `SELECT entry FROM public.platform_payment_journal WHERE tenant_id=$1 AND school_id=$2 AND payment_id=$3 ORDER BY sequence`,
-        [scope.tenantId, scope.schoolId, scope.paymentId],
-      )
-    ).rows.map((r) => r.entry);
+  const entries = (scope) => readEntries(h.db, scope);
   const stale = (error) => error.code === 'PLATFORM_PAYMENT_QUOTE_STALE';
   await section(
     'a success for more than is still due is held for reconciliation',
@@ -997,17 +994,14 @@ try {
       assert.equal((await row(scope)).status, 'pending');
     },
   );
-  await section(
-    'checkout serves no card secret once less is due',
-    async () => {
-      const scope = await seed();
-      const { service, initiation } = h.stripeService(h.stripeStub());
-      await service.collect(scope, 'stripe');
-      assert.ok((await initiation.checkout(scope)).client_secret);
-      await h.completed(scope, 60);
-      await assert.rejects(initiation.checkout(scope), stale);
-    },
-  );
+  await section('checkout serves no card secret once less is due', async () => {
+    const scope = await seed();
+    const { service, initiation } = h.stripeService(h.stripeStub());
+    await service.collect(scope, 'stripe');
+    assert.ok((await initiation.checkout(scope)).client_secret);
+    await h.completed(scope, 60);
+    await assert.rejects(initiation.checkout(scope), stale);
+  });
   await section(
     'an operator retire asks the provider first for a bound prompt',
     async () => {
@@ -1069,15 +1063,7 @@ try {
     }));
   /** A journal line written past the ledger, at the next free sequence. */
   const insertEntry = (scope, entry) =>
-    h.db.query(
-      `INSERT INTO public.platform_payment_journal
-         (tenant_id,school_id,payment_id,sequence,provider,merchant,entry)
-       SELECT $1::uuid,$2::uuid,$3::uuid,
-         (SELECT COALESCE(max(sequence),0)+1 FROM public.platform_payment_journal
-           WHERE tenant_id=$1::uuid AND school_id=$2::uuid AND payment_id=$3::uuid),
-         'stripe','acct_test1',$4::jsonb`,
-      [scope.tenantId, scope.schoolId, scope.paymentId, JSON.stringify(entry)],
-    );
+    appendEntry(h.db, scope, 'stripe', 'acct_test1', entry);
   await section(
     'a card success after a lost reply was given up is quarantined',
     async () => {
@@ -1187,7 +1173,10 @@ try {
           'receipt',
           {
             ...base,
-            mpesa: { receipt: 'R1', provenance: 'provider_reported_unverified' },
+            mpesa: {
+              receipt: 'R1',
+              provenance: 'provider_reported_unverified',
+            },
           },
         ],
       ]) {
@@ -1275,30 +1264,33 @@ try {
       code: 'PLATFORM_PAYMENT_ALREADY_PROMPTED',
     });
   });
-  await section('F5 reserve refuses an invoice with nothing to pay', async () => {
-    const paid = await h.invoice('GH');
-    await h.completed({ ...paid, currency: 'USD' }, 100);
-    await assert.rejects(h.quotes.reserve(paid), notPayable);
-    const wrongCurrency = await h.invoice('GH');
-    await h.db.query(
-      `UPDATE public.subscription_invoices SET currency='KES' WHERE id=$1`,
-      [wrongCurrency.invoiceId],
-    );
-    await assert.rejects(h.quotes.reserve(wrongCurrency), notPayable);
-    for (const status of ['cancelled', 'void']) {
-      const closed = await h.invoice('GH');
+  await section(
+    'F5 reserve refuses an invoice with nothing to pay',
+    async () => {
+      const paid = await h.invoice('GH');
+      await h.completed({ ...paid, currency: 'USD' }, 100);
+      await assert.rejects(h.quotes.reserve(paid), notPayable);
+      const wrongCurrency = await h.invoice('GH');
       await h.db.query(
-        `UPDATE public.subscription_invoices SET status=$2 WHERE id=$1`,
-        [closed.invoiceId, status],
+        `UPDATE public.subscription_invoices SET currency='KES' WHERE id=$1`,
+        [wrongCurrency.invoiceId],
       );
-      await assert.rejects(
-        h.quotes.reserve(closed),
-        (error) => error.code === 'PLATFORM_PAYMENT_NOT_FOUND',
-        status,
-      );
-      assert.equal(await pendingRows(closed), 0, status);
-    }
-  });
+      await assert.rejects(h.quotes.reserve(wrongCurrency), notPayable);
+      for (const status of ['cancelled', 'void']) {
+        const closed = await h.invoice('GH');
+        await h.db.query(
+          `UPDATE public.subscription_invoices SET status=$2 WHERE id=$1`,
+          [closed.invoiceId, status],
+        );
+        await assert.rejects(
+          h.quotes.reserve(closed),
+          (error) => error.code === 'PLATFORM_PAYMENT_NOT_FOUND',
+          status,
+        );
+        assert.equal(await pendingRows(closed), 0, status);
+      }
+    },
+  );
   await section(
     'F2 a cancel is refused once anything may have been sent',
     async () => {
@@ -1378,7 +1370,14 @@ try {
     await h.db.query(
       `INSERT INTO public.invoices (id,tenant_id,organization_id,invoice_number,student_id,academic_year_id,issue_date,due_date,created_by,subtotal,total_amount,amount_paid,balance,currency,status)
        VALUES ($1,$2,$3,$1::uuid::text,$4,$5,'2027-01-01','2027-02-01',$6,100,100,0,100,'KES','pending')`,
-      [ids.invoice, bill.tenantId, bill.schoolId, ids.student, ids.year, ids.clerk],
+      [
+        ids.invoice,
+        bill.tenantId,
+        bill.schoolId,
+        ids.student,
+        ids.year,
+        ids.clerk,
+      ],
     );
     await h.db.query(
       `INSERT INTO public.payments (id,tenant_id,receipt_number,student_id,invoice_id,amount,currency,payment_method,payment_reference,payment_date,status)

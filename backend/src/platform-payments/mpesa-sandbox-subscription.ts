@@ -5,7 +5,6 @@ import type {
   PlatformPaymentExpected,
   PlatformPaymentQuotePort,
   PlatformPaymentRuntime,
-  PlatformPaymentTransport,
 } from './platform-payment-contract';
 import type { MpesaPlatformCustody } from './mpesa-platform-payment.adapter';
 import type { PlatformPaymentJournalPort } from './platform-payment-ledger';
@@ -23,38 +22,15 @@ import { beforeSend } from './platform-payment-failure';
 export class MpesaSandboxSubscriptionInitiation implements MpesaPlatformInitiation {
   private readonly custody: MpesaPlatformCustody;
   private readonly dispatch: PlatformSandboxDispatch;
-  private readonly send: typeof fetch;
 
   constructor(
     private readonly runtime: PlatformPaymentRuntime,
     custody: MpesaPlatformCustody,
     quotes: PlatformPaymentQuotePort,
     journal: PlatformPaymentJournalPort,
-    transport: PlatformPaymentTransport,
   ) {
     this.custody = Object.freeze({ ...custody });
     this.dispatch = new PlatformSandboxDispatch(runtime, quotes, journal);
-    this.send = async (input, init) => {
-      const headers: Record<string, string> = {};
-      new Headers(init?.headers).forEach((value, name) => {
-        headers[name] = value;
-      });
-      const result = await transport.request({
-        url:
-          typeof input === 'string'
-            ? input
-            : input instanceof URL
-              ? input.toString()
-              : input.url,
-        method: init?.method === 'POST' ? 'POST' : 'GET',
-        headers,
-        body: typeof init?.body === 'string' ? init.body : undefined,
-        timeoutMs: 15000,
-      });
-      return new Response(JSON.stringify(result.body), {
-        status: result.status,
-      });
-    };
   }
 
   assertSandbox(custody: MpesaPlatformCustody) {
@@ -121,7 +97,6 @@ export class MpesaSandboxSubscriptionInitiation implements MpesaPlatformInitiati
       identity,
       phoneNumber: phone,
       amount: (amount / 100n).toString(),
-      send: this.send,
       now: this.runtime.now(),
     });
     return {

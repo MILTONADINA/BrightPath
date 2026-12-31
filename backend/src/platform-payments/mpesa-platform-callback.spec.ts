@@ -35,7 +35,7 @@ function fixture(loseReply = true) {
   };
   let duringCreate: (() => Promise<void>) | undefined;
   const wires: { url: string; body: unknown }[] = [];
-  const transport = new PlatformPaymentHttpTransport(async (url, init) => {
+  const provider = async (url: string | URL | Request, init?: RequestInit) => {
     const path = String(url);
     const body = typeof init?.body === 'string' ? JSON.parse(init.body) : null;
     wires.push({ url: path, body });
@@ -58,13 +58,15 @@ function fixture(loseReply = true) {
         path.includes('/oauth/') ? { access_token: 'test-token-1' } : reply,
       ),
     );
-  });
+  };
+  // One provider answers both the status query and the subscription helper.
+  jest.spyOn(globalThis, 'fetch').mockImplementation(provider);
+  const transport = new PlatformPaymentHttpTransport();
   const initiation = new MpesaSandboxSubscriptionInitiation(
     runtime,
     mpesaCustody,
     quotes,
     journal,
-    transport,
   );
   const adapter = new MpesaPlatformPaymentAdapter(
     runtime,
@@ -439,9 +441,7 @@ describe('PostgreSQL callback receipt transport', () => {
       paymentId: kenya.paymentId,
     });
     expect(query.mock.calls.at(-1)?.[1]).toEqual(['174379', 'digest-1']);
-    expect(query.mock.calls.at(-1)?.[0]).toContain(
-      "entry->>'callbackDigest'=$2",
-    );
+    expect(query.mock.calls.at(-1)?.[0]).toContain('callback_digest=$2');
     query.mockResolvedValue({ rows: [{}, {}] });
     await expect(store.locate('174379', 'digest-1')).rejects.toThrow(
       'PLATFORM_PAYMENT_EXPECTATION_MISMATCH',
@@ -455,10 +455,14 @@ describe('PostgreSQL callback receipt transport', () => {
         disposition: 'received',
         at: runtime.now().toISOString(),
       });
+      // A delivery no dispatch names has its own table with no scope columns.
+      expect(query.mock.calls.at(-1)?.[0]).toContain(
+        scope
+          ? 'INSERT INTO public.platform_payment_callback_receipts'
+          : 'INSERT INTO public.platform_payment_callback_unmatched',
+      );
       expect(query.mock.calls.at(-1)?.[1]).toEqual([
-        scope?.tenantId ?? null,
-        scope?.schoolId ?? null,
-        scope?.paymentId ?? null,
+        ...(scope ? [scope.tenantId, scope.schoolId, scope.paymentId] : []),
         '174379',
         'digest-1',
         'body-1',

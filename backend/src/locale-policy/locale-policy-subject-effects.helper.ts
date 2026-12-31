@@ -5,6 +5,11 @@ import type {
   LocalePolicySupersedeSubjectDto,
 } from './dto/locale-policy-subject.dto';
 import {
+  assertNotAfterToday,
+  deriveSubject,
+  retireDerivedSubject,
+} from './locale-policy-derived-rows.helper';
+import {
   admittedVariant,
   calendarDayUtc,
   isoDate,
@@ -49,6 +54,7 @@ export async function createSubjectEffect(
     nameNormalized,
     null,
   );
+  await assertNotAfterToday(tx, scope.tenantId, dto.effective_from);
   const row = await tx.academic_subject_versions.create({
     data: {
       tenant_id: scope.tenantId,
@@ -65,6 +71,7 @@ export async function createSubjectEffect(
       created_by: scope.actorId,
     },
   });
+  await deriveSubject(tx, scope, row);
   await subjectAudit(tx, scope, 'academic.subject.created', row);
   return toSubjectDto(row);
 }
@@ -99,6 +106,7 @@ export async function supersedeSubjectEffect(
     nameNormalized,
     prior.subject_key,
   );
+  await assertNotAfterToday(tx, scope.tenantId, dto.effective_from);
   await closeActiveVersion(tx, scope, id, dto.base_version_no, {
     status: 'superseded',
     effectiveTo: dto.effective_from,
@@ -121,6 +129,7 @@ export async function supersedeSubjectEffect(
       created_by: scope.actorId,
     },
   });
+  await deriveSubject(tx, scope, row);
   await subjectAudit(tx, scope, 'academic.subject.superseded', row);
   return toSubjectDto(row);
 }
@@ -141,11 +150,13 @@ export async function archiveSubjectEffect(
     throw new LocalePolicyRefusalException('SUBJECT_ARCHIVED');
   if (effectiveTo <= (isoDate(prior.effective_from) as string))
     throw new LocalePolicyRefusalException('EFFECTIVE_DATE_NOT_AFTER_CURRENT');
+  await assertNotAfterToday(tx, scope.tenantId, effectiveTo);
   await closeActiveVersion(tx, scope, id, baseVersionNo, {
     status: 'archived',
     effectiveTo,
   });
   const row = await findSubjectVersion(tx, scope, id);
+  await retireDerivedSubject(tx, scope, row.subject_key);
   await subjectAudit(tx, scope, 'academic.subject.archived', row);
   return toSubjectDto(row);
 }

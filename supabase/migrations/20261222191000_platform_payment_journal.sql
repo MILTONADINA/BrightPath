@@ -23,28 +23,43 @@ CREATE TABLE public.platform_payment_journal (
   sequence integer NOT NULL CHECK (sequence > 0),
   provider text NOT NULL CHECK (length(provider) BETWEEN 1 AND 64),
   merchant text NOT NULL CHECK (length(merchant) BETWEEN 1 AND 256),
-  entry jsonb NOT NULL CHECK (jsonb_typeof(entry) = 'object'),
+  kind text NOT NULL CONSTRAINT platform_payment_journal_kind
+    CHECK (kind IN ('reserved','claimed','dispatched','bound','observed','contradicted')),
+  actor text NOT NULL CONSTRAINT platform_payment_journal_actor CHECK (actor IN ('server','provider')),
+  occurred_at timestamptz NOT NULL,
+  provider_ref text,
+  merchant_request_id text,
+  observation_status text,
+  event_id text,
+  fingerprint text,
+  reported_status text CONSTRAINT platform_payment_reported_status CHECK (reported_status IN ('paid','failed')),
   recorded_at timestamptz NOT NULL DEFAULT now(),
   PRIMARY KEY (payment_id, sequence),
   FOREIGN KEY (payment_id, tenant_id, school_id)
     REFERENCES public.platform_payment_quotes(payment_id, tenant_id, school_id) ON DELETE RESTRICT,
-  CHECK (entry ?& ARRAY['kind','actor','at']),
-  CHECK ((entry->>'kind' IN ('reserved','claimed','dispatched','bound','observed','contradicted')) IS TRUE),
-  CHECK ((entry->>'actor' IN ('server','provider')) IS TRUE AND entry->>'at' IS NOT NULL)
+  CONSTRAINT platform_payment_binding_shape CHECK (
+    CASE WHEN kind = 'bound' THEN COALESCE(provider_ref, '') <> '' AND merchant_request_id IS NOT NULL
+    ELSE provider_ref IS NULL AND merchant_request_id IS NULL END),
+  CONSTRAINT platform_payment_observation_shape CHECK (
+    CASE WHEN kind = 'observed' THEN
+      COALESCE(observation_status, '') IN ('pending','paid','failed','indeterminate','quarantined')
+      AND COALESCE(event_id, '') <> '' AND COALESCE(fingerprint, '') <> ''
+    ELSE observation_status IS NULL AND reported_status IS NULL
+      AND (kind = 'contradicted' OR (event_id IS NULL AND fingerprint IS NULL)) END)
 );
 CREATE UNIQUE INDEX platform_payment_one_reservation ON public.platform_payment_journal(payment_id)
-  WHERE entry->>'kind' = 'reserved';
+  WHERE kind = 'reserved';
 CREATE UNIQUE INDEX platform_payment_one_claim ON public.platform_payment_journal(payment_id)
-  WHERE entry->>'kind' = 'claimed';
+  WHERE kind = 'claimed';
 CREATE UNIQUE INDEX platform_payment_one_dispatch ON public.platform_payment_journal(payment_id)
-  WHERE entry->>'kind' = 'dispatched';
+  WHERE kind = 'dispatched';
 CREATE UNIQUE INDEX platform_payment_one_binding ON public.platform_payment_journal(payment_id)
-  WHERE entry->>'kind' = 'bound';
+  WHERE kind = 'bound';
 CREATE UNIQUE INDEX platform_payment_provider_reference ON public.platform_payment_journal
-  (provider, merchant, (entry->'binding'->>'providerRef')) WHERE entry->>'kind' = 'bound';
+  (provider, merchant, provider_ref) WHERE kind = 'bound';
 CREATE INDEX platform_payment_scope ON public.platform_payment_journal(tenant_id, school_id, payment_id);
 CREATE INDEX platform_payment_event ON public.platform_payment_journal
-  (provider, merchant, (entry->'observation'->>'eventId')) WHERE entry->>'kind' = 'observed';
+  (provider, merchant, event_id) WHERE kind = 'observed';
 
 CREATE FUNCTION public.platform_payment_history_immutable() RETURNS trigger
 LANGUAGE plpgsql SET search_path = pg_catalog, public AS $$
@@ -81,7 +96,7 @@ CREATE TRIGGER platform_payment_quote_binding BEFORE INSERT ON public.platform_p
 CREATE FUNCTION public.platform_payment_journal_guard() RETURNS trigger
 LANGUAGE plpgsql SET search_path = pg_catalog, public AS $$
 DECLARE original public.platform_payment_journal; q public.platform_payment_quotes;
-  next_sequence integer; conflict public.platform_payment_journal; event_id text;
+  next_sequence integer; conflict public.platform_payment_journal; settled_event text;
   in_scope boolean := false;
 BEGIN
   -- Practice throughput is deliberately serialized globally: cross-intent event
@@ -94,14 +109,10 @@ BEGIN
     AND tenant_id = NEW.tenant_id AND school_id = NEW.school_id;
   IF NOT FOUND THEN RAISE EXCEPTION 'PLATFORM_PAYMENT_EXPECTATION_MISMATCH'; END IF;
   SELECT * INTO original FROM public.platform_payment_journal
-    WHERE payment_id = NEW.payment_id AND entry->>'kind' = 'reserved';
-  IF NEW.entry->>'kind' = 'reserved' THEN
+    WHERE payment_id = NEW.payment_id AND kind = 'reserved';
+  IF NEW.kind = 'reserved' THEN
+    -- The quote is the only copy of what is owed; the row carries none of it.
     IF original.payment_id IS NOT NULL OR NEW.sequence <> 1 OR
-      NEW.entry->'record' IS DISTINCT FROM jsonb_build_object(
-        'expected', jsonb_build_object('paymentId',q.payment_id,'tenantId',q.tenant_id,'schoolId',q.school_id,
-          'invoiceId',q.invoice_id,'quoteId',q.quote_id,'country',q.country,'currency',q.currency,
-          'amountMinor',q.amount_minor::text),
-        'provider',NEW.provider,'merchant',NEW.merchant,'binding',NULL,'status','pending') OR
       ((q.country = 'KE') IS DISTINCT FROM (NEW.provider = 'mpesa')) OR
       (q.country <> 'KE' AND NEW.provider <> 'stripe')
     THEN RAISE EXCEPTION 'PLATFORM_PAYMENT_EXPECTATION_MISMATCH'; END IF;
@@ -110,40 +121,40 @@ BEGIN
       OR original.provider <> NEW.provider OR original.merchant <> NEW.merchant
     THEN RAISE EXCEPTION 'PLATFORM_PAYMENT_EXPECTATION_MISMATCH'; END IF;
   END IF;
-  IF NEW.entry->>'kind' = 'dispatched' AND NOT EXISTS (
-    SELECT 1 FROM public.platform_payment_journal WHERE payment_id = NEW.payment_id AND entry->>'kind' = 'claimed'
+  IF NEW.kind = 'dispatched' AND NOT EXISTS (
+    SELECT 1 FROM public.platform_payment_journal WHERE payment_id = NEW.payment_id AND kind = 'claimed'
   ) THEN RAISE EXCEPTION 'PLATFORM_PAYMENT_EXPECTATION_MISMATCH'; END IF;
-  IF NEW.entry->>'kind' = 'bound' AND (
-    NOT EXISTS (SELECT 1 FROM public.platform_payment_journal WHERE payment_id = NEW.payment_id AND entry->>'kind' = 'claimed')
-    OR COALESCE(NEW.entry->'binding'->>'providerRef','') = ''
-    OR NEW.entry->'binding'->>'merchantRequestId' IS NULL
+  IF NEW.kind = 'bound' AND (
+    NOT EXISTS (SELECT 1 FROM public.platform_payment_journal WHERE payment_id = NEW.payment_id AND kind = 'claimed')
+    OR COALESCE(NEW.provider_ref,'') = ''
+    OR NEW.merchant_request_id IS NULL
   ) THEN RAISE EXCEPTION 'PLATFORM_PAYMENT_EXPECTATION_MISMATCH'; END IF;
-  IF NEW.entry->>'kind' = 'observed' THEN
-    IF COALESCE(NEW.entry->'observation'->>'status','') NOT IN ('pending','paid','failed','indeterminate','quarantined')
-      OR COALESCE(NEW.entry->'observation'->>'eventId','') = ''
-      OR COALESCE(NEW.entry->'observation'->>'fingerprint','') = ''
-      OR (NEW.entry->'observation'->>'status' <> 'indeterminate' AND NOT EXISTS (
-        SELECT 1 FROM public.platform_payment_journal WHERE payment_id = NEW.payment_id AND entry->>'kind' = 'bound'))
+  IF NEW.kind = 'observed' THEN
+    IF COALESCE(NEW.observation_status,'') NOT IN ('pending','paid','failed','indeterminate','quarantined')
+      OR COALESCE(NEW.event_id,'') = ''
+      OR COALESCE(NEW.fingerprint,'') = ''
+      OR (NEW.observation_status <> 'indeterminate' AND NOT EXISTS (
+        SELECT 1 FROM public.platform_payment_journal WHERE payment_id = NEW.payment_id AND kind = 'bound'))
     THEN RAISE EXCEPTION 'PLATFORM_PAYMENT_EXPECTATION_MISMATCH'; END IF;
-    event_id := NEW.entry->'observation'->>'eventId';
-    IF event_id <> 'initiation:unknown' THEN
+    settled_event := NEW.event_id;
+    IF settled_event <> 'initiation:unknown' THEN
       FOR conflict IN SELECT DISTINCT ON (payment_id) * FROM public.platform_payment_journal
         WHERE provider = NEW.provider AND merchant = NEW.merchant AND payment_id <> NEW.payment_id
-          AND entry->>'kind' = 'observed' AND entry->'observation'->>'eventId' = event_id
+          AND kind = 'observed' AND event_id = settled_event
       LOOP
         in_scope := in_scope OR (conflict.tenant_id = NEW.tenant_id AND conflict.school_id = NEW.school_id);
-        INSERT INTO public.platform_payment_journal(payment_id,tenant_id,school_id,sequence,provider,merchant,entry)
+        INSERT INTO public.platform_payment_journal(payment_id,tenant_id,school_id,sequence,provider,merchant,
+            kind,actor,occurred_at,event_id,fingerprint)
           SELECT conflict.payment_id,conflict.tenant_id,conflict.school_id,COALESCE(max(sequence),0)+1,
-            conflict.provider,conflict.merchant,jsonb_build_object('kind','contradicted','actor','provider',
-              'at',NEW.entry->>'at','eventId',event_id,'fingerprint',NEW.entry->'observation'->>'fingerprint')
+            conflict.provider,conflict.merchant,'contradicted','provider',NEW.occurred_at,settled_event,NEW.fingerprint
           FROM public.platform_payment_journal WHERE payment_id = conflict.payment_id;
       END LOOP;
       IF FOUND THEN
         IF in_scope THEN
-          INSERT INTO public.platform_payment_journal(payment_id,tenant_id,school_id,sequence,provider,merchant,entry)
+          INSERT INTO public.platform_payment_journal(payment_id,tenant_id,school_id,sequence,provider,merchant,
+              kind,actor,occurred_at,event_id,fingerprint)
             VALUES (NEW.payment_id,NEW.tenant_id,NEW.school_id,NEW.sequence,NEW.provider,NEW.merchant,
-              jsonb_build_object('kind','contradicted','actor','provider','at',NEW.entry->>'at',
-                'eventId',event_id,'fingerprint',NEW.entry->'observation'->>'fingerprint'));
+              'contradicted','provider',NEW.occurred_at,settled_event,NEW.fingerprint);
         END IF;
         RETURN NULL;
       END IF;

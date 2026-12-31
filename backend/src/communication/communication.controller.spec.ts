@@ -317,13 +317,17 @@ describe('CommunicationController', () => {
   // ========== NOTIFICATIONS — now in CommunicationBroadcastsController ==========
   describe('getNotifications', () => {
     it('should call service with userId and tenant_id', async () => {
-      mockCommunicationService.getNotifications.mockResolvedValue([]);
+      const page = {
+        data: [],
+        meta: { total: 0, limit: 50, hasMore: false, nextCursor: null },
+      };
+      mockCommunicationService.getNotifications.mockResolvedValue(page);
       const result = await broadcastsController.getNotifications(mockReq());
       expect(mockCommunicationService.getNotifications).toHaveBeenCalledWith(
         'user-1',
         'tenant-1',
       );
-      expect(result).toEqual([]);
+      expect(result).toEqual(page);
     });
   });
 
@@ -424,6 +428,10 @@ describe('CommunicationController', () => {
       const req = {
         user: { tenant_id: 'tenant-1', userId: 'uid-1' },
       } as unknown as AuthenticatedRequest;
+      mockCommunicationService.getNotifications.mockResolvedValue({
+        data: [],
+        meta: { total: 0, limit: 50, hasMore: false, nextCursor: null },
+      });
       await broadcastsController.getNotifications(req);
       expect(mockCommunicationService.getNotifications).toHaveBeenCalledWith(
         'uid-1',

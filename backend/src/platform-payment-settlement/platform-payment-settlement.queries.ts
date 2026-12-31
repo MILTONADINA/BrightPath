@@ -31,7 +31,7 @@ export async function lockPaidAttempt(
       ) AS locked
     )
     SELECT bound.provider, q.amount_minor::text AS amount_minor, q.currency,
-      bound.entry->'binding'->>'providerRef' AS reference
+      bound.provider_ref AS reference
     FROM public.subscription_payments AS p
     CROSS JOIN writer_lock
     JOIN public.platform_payment_quotes AS q
@@ -39,7 +39,7 @@ export async function lockPaidAttempt(
       AND q.invoice_id = p.invoice_id
     JOIN public.platform_payment_journal AS bound
       ON bound.tenant_id = q.tenant_id AND bound.school_id = q.school_id
-      AND bound.payment_id = q.payment_id AND bound.entry->>'kind' = 'bound'
+      AND bound.payment_id = q.payment_id AND bound.kind = 'bound'
     WHERE p.tenant_id = ${scope.tenantId}::uuid
       AND p.id = ${scope.paymentId}::uuid
       AND q.school_id = ${scope.schoolId}::uuid
@@ -48,11 +48,11 @@ export async function lockPaidAttempt(
       AND EXISTS (SELECT 1 FROM public.platform_payment_journal AS paid
         WHERE paid.tenant_id = q.tenant_id AND paid.school_id = q.school_id
           AND paid.payment_id = q.payment_id
-          AND paid.entry->'observation'->>'status' = 'paid')
+          AND paid.observation_status = 'paid')
       AND NOT EXISTS (SELECT 1 FROM public.platform_payment_journal AS held
         WHERE held.tenant_id = q.tenant_id AND held.school_id = q.school_id
           AND held.payment_id = q.payment_id
-          AND held.entry->>'kind' = 'contradicted')
+          AND held.kind = 'contradicted')
     FOR UPDATE OF p
   `);
   return rows[0];
@@ -89,8 +89,8 @@ export async function appliedState(
       ON q.payment_id = p.id AND q.tenant_id = p.tenant_id
     JOIN public.platform_payment_journal AS bound
       ON bound.tenant_id = q.tenant_id AND bound.school_id = q.school_id
-      AND bound.payment_id = q.payment_id AND bound.entry->>'kind' = 'bound'
-      AND bound.entry->'binding'->>'providerRef' = p.payment_reference
+      AND bound.payment_id = q.payment_id AND bound.kind = 'bound'
+      AND bound.provider_ref = p.payment_reference
     WHERE p.tenant_id = ${scope.tenantId}::uuid
       AND p.id = ${scope.paymentId}::uuid
       AND q.school_id = ${scope.schoolId}::uuid

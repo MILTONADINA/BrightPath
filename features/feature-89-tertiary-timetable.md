@@ -297,6 +297,8 @@ Budgets and thresholds below are targets to be measured and versioned as profile
 
 ## Dependencies, Risks & Open Questions
 
+**PROVISIONAL (J079 timetable data, 2026-12-29; the owner confirms).** `GET /reports/timetable-data/{classId}` has no portal use and is not built: no screen offered a timetable PDF built from this path, and the unused caller is removed. A later printable timetable reads the published timetable operations behind a stored grant.
+
 - **Upstream:** academic calendar, assignments and offering versions (BPA-ACADEMIC-*), registrations (BPB-TERTIARY-REGISTRATION), locale policy, native offline custody. **Downstream:** attendance sessions (BPB-TERTIARY-ATTENDANCE-CAPTURE), examinations (BPB-TERTIARY-EXAMINATION), notifications.
 - **Risk: gist exclusion constraint cost at scale** - mitigated by per-resource partial indexes and measured calibration. **Risk: personal-timetable projection size** - mitigated by incremental rebuild and per-version caching. **Risk: policy drift** - mitigated by versioned policy and pinning to the published version.
 - **OPEN question 1:** allocation model, collision/accommodation rule, margins, notice and custody/expiry values per institution - owner: institution/registrar; decision id LB-07 (school policy method DECIDED; timetable values not supplied because timetable is deferred).

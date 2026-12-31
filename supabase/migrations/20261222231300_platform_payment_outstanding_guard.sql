@@ -6,7 +6,7 @@ BEGIN;
 CREATE FUNCTION public.platform_payment_outstanding_guard() RETURNS trigger
 LANGUAGE plpgsql SET search_path = pg_catalog, public AS $$
 BEGIN
-  IF NEW.entry->>'kind' NOT IN ('claimed','dispatched') THEN RETURN NEW; END IF;
+  IF NEW.kind NOT IN ('claimed','dispatched') THEN RETURN NEW; END IF;
   PERFORM pg_advisory_xact_lock(hashtextextended('brightpath:finance:' || NEW.tenant_id::text, 0));
   IF NOT EXISTS (
     SELECT 1 FROM public.platform_payment_quotes q

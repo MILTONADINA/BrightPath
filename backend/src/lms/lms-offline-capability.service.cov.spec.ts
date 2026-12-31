@@ -1,13 +1,18 @@
+import { asTx } from '../common/testing/prisma-double.spec-helper';
+import {
+  grantTables,
+  staffGrant,
+  TEACHER,
+  TENANT,
+} from './lms-named-grant.spec-helper';
 import { LmsOfflineCapabilityService } from './lms-offline-capability.service';
 
 describe('LmsOfflineCapabilityService', () => {
-  it('grants nothing while OWNER-GRANT-001 is open', async () => {
-    const granted = await new LmsOfflineCapabilityService().has(
-      'tenant-1',
-      'org-1',
-      'actor-1',
-      'release.lms.claims.read',
-    );
+  it('OWNER-GRANT-001 FR-013: a staff member with no named grant holds no offline capability', async () => {
+    const granted = await new LmsOfflineCapabilityService(
+      asTx(grantTables([staffGrant()])),
+      { user: { sub: TEACHER, tenant_id: TENANT } },
+    ).has(TENANT, 'school-x', TEACHER, 'lms.offline.preload.authorize');
     expect(granted).toBe(false);
   });
 });

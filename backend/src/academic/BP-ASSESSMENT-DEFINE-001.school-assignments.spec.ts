@@ -15,6 +15,7 @@ import {
   projectResponse,
   undeclaredResponseKeys,
 } from '../common/validation/response-projection';
+import { staffedAt } from '../teacher/teaching-assignee.spec-helper';
 
 /**
  * Row 29 (BP-ASSESSMENT-DEFINE-001, feature-02 FR-002; API table line 150 and the
@@ -92,30 +93,35 @@ function assignment(
 }
 
 function prismaWith(rows: Row[]) {
-  return {
-    organizations: {
-      findFirst: jest.fn(
-        async ({ where }: { where: Row }) =>
-          [
-            { id: SCHOOL_A, tenant_id: TENANT },
-            { id: SCHOOL_B, tenant_id: TENANT },
-          ].find((r) => matches(r, where)) ?? null,
-      ),
+  return staffedAt(
+    {
+      organizations: {
+        findFirst: jest.fn(
+          async ({ where }: { where: Row }) =>
+            [
+              { id: SCHOOL_A, tenant_id: TENANT },
+              { id: SCHOOL_B, tenant_id: TENANT },
+            ].find((r) => matches(r, where)) ?? null,
+        ),
+      },
+      class_subjects: {
+        findMany: jest.fn(
+          async ({ where, take }: { where: Row; take: number }) =>
+            rows
+              .filter((r) => matches(r, where))
+              .sort((a, b) => String(a.id).localeCompare(String(b.id)))
+              .slice(0, take),
+        ),
+      },
+      terms: {
+        findMany: jest.fn(async () => [
+          { id: 'term-1', name: 'Term 1', academic_year_id: YEAR },
+        ]),
+      },
     },
-    class_subjects: {
-      findMany: jest.fn(async ({ where, take }: { where: Row; take: number }) =>
-        rows
-          .filter((r) => matches(r, where))
-          .sort((a, b) => String(a.id).localeCompare(String(b.id)))
-          .slice(0, take),
-      ),
-    },
-    terms: {
-      findMany: jest.fn(async () => [
-        { id: 'term-1', name: 'Term 1', academic_year_id: YEAR },
-      ]),
-    },
-  };
+    SCHOOL_A,
+    SCHOOL_B,
+  );
 }
 
 const scopeA = { tenantWide: false, organizationIds: [SCHOOL_A] };

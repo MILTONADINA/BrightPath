@@ -29,13 +29,13 @@ export const emptyReversalFields = (settlementId: string): ReversalFields => ({
 
 /** Returns the first validation message, or null when the fields are sendable. */
 export function reversalFieldError(f: ReversalFields): string | null {
-  if (!isUuid(f.settlementId)) return 'Enter the settlement ID as a UUID.';
+  if (!isUuid(f.settlementId)) return 'Choose the payment to reverse.';
   if (!isLedgerMoney(f.amount)) return 'Enter the amount with two decimal places, for example 500.00.';
   if (!isCurrencyCode(f.currency.trim())) return 'Enter the three-letter currency code of the payment.';
   const reason = f.reason.trim();
   if (reason.length < 3 || reason.length > 500) return 'Give a reason of 3 to 500 characters.';
   const unwindGiven = Boolean(f.unwindObligation.trim() || f.unwindAmount.trim());
-  if (unwindGiven && !isUuid(f.unwindObligation)) return 'Enter the fee to unwind as a UUID.';
+  if (unwindGiven && !isUuid(f.unwindObligation)) return 'Choose the fee to unwind.';
   if (unwindGiven && !isLedgerMoney(f.unwindAmount)) {
     return 'Enter the unwind amount with two decimal places.';
   }

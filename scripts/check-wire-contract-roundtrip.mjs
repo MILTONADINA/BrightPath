@@ -12,6 +12,9 @@
  *     reproduces the committed file exactly;
  *   - the inventory floor: fields total / mapped fields never drop below the
  *     baseline, and an empty walk is a FAIL, never a pass;
+ *   - a column published under another name is mapped only through a reviewed
+ *     entry of scripts/wire-contract-renames.json with the same evidence; a bad
+ *     or unused entry fails;
  *   - the `unmapped` list may only shrink: a field that becomes unmapped and is
  *     not in the baseline fails; a baseline entry that is now mapped must be
  *     removed (--update), so the debt cannot be quietly re-grown.
@@ -52,6 +55,7 @@ export function evaluate({ fresh, committed, baseline }) {
   if (!isObj(fresh) || !isObj(fresh.totals) || !Array.isArray(fresh.mapped) || !Array.isArray(fresh.unmapped)) {
     return [...failures, 'regenerated inventory is missing or malformed'];
   }
+  failures.push(...(fresh.renameProblems ?? []));
   const { totals } = fresh;
   if (!(totals.fields > 0)) failures.push('inventory walked zero Decimal/Date fields: an empty walk is a FAIL');
   if (fresh.mapped.length === 0) failures.push('inventory maps zero fields to the API: an empty mapping is a FAIL');
@@ -163,6 +167,11 @@ function regenerate() {
 function main(argv) {
   if (argv.includes('--selftest')) return runSelftest(evaluate);
   const fresh = regenerate();
+  // A refused rename entry seals nothing: neither the inventory nor the baseline.
+  if (fresh.renameProblems && (argv.includes('--write') || argv.includes('--update'))) {
+    for (const f of fresh.renameProblems) console.error(`FAIL: ${f}`);
+    return 1;
+  }
   if (argv.includes('--write')) {
     writeFileSync(resolve(REPO_ROOT, INVENTORY_PATH), `${JSON.stringify(fresh, null, 2)}\n`);
     console.log(`wrote ${INVENTORY_PATH}: ${JSON.stringify(fresh.totals)}`);

@@ -11,8 +11,8 @@ export class PostgresMpesaCallbackStore implements MpesaCallbackStore {
   async locate(merchant: string, correlationDigest: string) {
     const result = await this.pool.query(
       `SELECT tenant_id, school_id, payment_id FROM public.platform_payment_journal
-       WHERE provider='mpesa' AND merchant=$1 AND entry->>'kind'='dispatched'
-         AND entry->>'callbackDigest'=$2 LIMIT 2`,
+       WHERE provider='mpesa' AND merchant=$1 AND kind='dispatched'
+         AND callback_digest=$2 LIMIT 2`,
       [merchant, correlationDigest],
     );
     if (!result.rows.length) return null;
@@ -26,20 +26,33 @@ export class PostgresMpesaCallbackStore implements MpesaCallbackStore {
     };
   }
 
+  /** A correlated delivery and one no dispatch names are separate tables. */
   async record(receipt: MpesaCallbackReceipt) {
+    const delivery = [
+      receipt.merchant,
+      receipt.correlationDigest,
+      receipt.bodyDigest,
+      receipt.disposition,
+      receipt.at,
+    ];
+    if (!receipt.scope) {
+      await this.pool.query(
+        `INSERT INTO public.platform_payment_callback_unmatched
+           (merchant,correlation_digest,body_digest,disposition,observed_at)
+         VALUES ($1,$2,$3,$4,$5::timestamptz)`,
+        delivery,
+      );
+      return;
+    }
     await this.pool.query(
       `INSERT INTO public.platform_payment_callback_receipts
          (tenant_id,school_id,payment_id,merchant,correlation_digest,body_digest,disposition,observed_at)
        VALUES ($1::uuid,$2::uuid,$3::uuid,$4,$5,$6,$7,$8::timestamptz)`,
       [
-        receipt.scope?.tenantId ?? null,
-        receipt.scope?.schoolId ?? null,
-        receipt.scope?.paymentId ?? null,
-        receipt.merchant,
-        receipt.correlationDigest,
-        receipt.bodyDigest,
-        receipt.disposition,
-        receipt.at,
+        receipt.scope.tenantId,
+        receipt.scope.schoolId,
+        receipt.scope.paymentId,
+        ...delivery,
       ],
     );
   }

@@ -7,13 +7,29 @@ const request = {
   timeoutMs: 20,
 };
 afterEach(() => jest.restoreAllMocks());
+const replaced = () => jest.spyOn(globalThis, 'fetch');
 
 describe('platform absolute-deadline HTTP transport', () => {
-  it('uses the exact request and refuses redirect forwarding', async () => {
-    const send = jest
+  it('INV-MONEY-271 cannot be given another client', async () => {
+    const wrapped = jest
+      .spyOn(globalThis, 'fetch')
+      .mockResolvedValue(new Response('{}'));
+    const planted = jest
       .fn<typeof fetch>()
-      .mockResolvedValue(new Response('{"id":"acct_test1"}', { status: 200 }));
-    const transport = new PlatformPaymentHttpTransport(send);
+      .mockResolvedValue(new Response('{}'));
+    const transport: PlatformPaymentHttpTransport = Reflect.construct(
+      PlatformPaymentHttpTransport,
+      [planted],
+    );
+    await transport.request(request);
+    expect(planted).not.toHaveBeenCalled();
+    expect(wrapped).toHaveBeenCalledTimes(1);
+  });
+  it('uses the exact request and refuses redirect forwarding', async () => {
+    const send = replaced().mockResolvedValue(
+      new Response('{"id":"acct_test1"}', { status: 200 }),
+    );
+    const transport = new PlatformPaymentHttpTransport();
     await expect(
       transport.request({ ...request, method: 'POST', body: 'input' }),
     ).resolves.toEqual({ status: 200, body: { id: 'acct_test1' } });
@@ -38,9 +54,9 @@ describe('platform absolute-deadline HTTP transport', () => {
   ])(
     'refuses unsafe destination or budget before transport (%j)',
     async (change) => {
-      const send = jest.fn<typeof fetch>();
+      const send = replaced().mockRejectedValue(new Error('unexpected send'));
       await expect(
-        new PlatformPaymentHttpTransport(send).request({
+        new PlatformPaymentHttpTransport().request({
           ...request,
           ...change,
         }),
@@ -49,7 +65,7 @@ describe('platform absolute-deadline HTTP transport', () => {
     },
   );
   it('covers the default fetch binding without a real socket', async () => {
-    jest.spyOn(globalThis, 'fetch').mockResolvedValue(new Response('{}'));
+    replaced().mockResolvedValue(new Response('{}'));
     await expect(
       new PlatformPaymentHttpTransport().request(request),
     ).resolves.toEqual({ status: 200, body: {} });
@@ -58,7 +74,7 @@ describe('platform absolute-deadline HTTP transport', () => {
     'bounds a stalled %s by the original deadline',
     async (kind) => {
       const cancelled = jest.fn();
-      const send = jest.fn<typeof fetch>().mockImplementation(() => {
+      replaced().mockImplementation(() => {
         if (kind === 'headers') return new Promise(() => undefined);
         const body = new ReadableStream<Uint8Array>({
           start(controller) {
@@ -70,7 +86,7 @@ describe('platform absolute-deadline HTTP transport', () => {
       });
       const started = Date.now();
       await expect(
-        new PlatformPaymentHttpTransport(send).request(request),
+        new PlatformPaymentHttpTransport().request(request),
       ).rejects.toThrow('PROVIDER_OUTCOME_UNKNOWN');
       expect(Date.now() - started).toBeLessThan(1000);
       if (kind !== 'headers') expect(cancelled).toHaveBeenCalled();
@@ -92,8 +108,9 @@ describe('platform absolute-deadline HTTP transport', () => {
         ),
       ),
   ])('refuses oversized, absent, malformed or failed bodies', async (send) => {
+    replaced().mockImplementation(send);
     await expect(
-      new PlatformPaymentHttpTransport(send).request(request),
+      new PlatformPaymentHttpTransport().request(request),
     ).rejects.toThrow('PROVIDER_OUTCOME_UNKNOWN');
   });
 });

@@ -5,9 +5,12 @@ import {
 import { PostgresPlatformPaymentQuotes } from './platform-payment-quotes';
 import {
   expected,
+  quoteRow,
   runtime,
+  storedRow,
   stripeCustody,
 } from './platform-payment.spec-helper';
+import { journalEntry } from './platform-payment-journal-row';
 import {
   PlatformPaymentJournalLedger,
   type PlatformPaymentJournalEntry,
@@ -16,7 +19,10 @@ import { strippingPool } from './platform-payment-pool.spec-helper';
 
 class SqlSimulator implements PlatformPaymentPool {
   calls: { sql: string; values?: unknown[] }[] = [];
-  events: PlatformPaymentJournalEntry[] = [];
+  rows: Record<string, unknown>[] = [];
+  get events(): PlatformPaymentJournalEntry[] {
+    return this.rows.map(journalEntry);
+  }
   omitWrite = false;
   failWrite = false;
   failWith?: Error;
@@ -28,11 +34,13 @@ class SqlSimulator implements PlatformPaymentPool {
       if (this.failWith) return Promise.reject(this.failWith);
       if (this.failWrite) return Promise.reject(new Error('write refused'));
       if (this.omitWrite) return Promise.resolve({ rows: [] });
-      this.events.push(JSON.parse(String(values?.[6])));
-      return Promise.resolve({ rows: [{ sequence: this.events.length }] });
+      this.rows.push(storedRow(values!, expected));
+      return Promise.resolve({ rows: [{ sequence: this.rows.length }] });
     }
-    if (sql.includes('SELECT entry'))
-      return Promise.resolve({ rows: this.events.map((entry) => ({ entry })) });
+    if (sql.startsWith('SELECT j.*'))
+      return Promise.resolve({ rows: this.rows });
+    if (sql.startsWith('SELECT payment_id, tenant_id'))
+      return Promise.resolve({ rows: [quoteRow(expected)] });
     return Promise.resolve({ rows: this.located });
   }
   connect() {
@@ -62,17 +70,20 @@ describe('PostgreSQL journal transaction and scope transport', () => {
       'stripe',
       stripeCustody.merchant,
     ]);
-    expect(JSON.parse(String(insert.values?.[6]))).toMatchObject({
-      kind: 'reserved',
-      actor: 'server',
-      at: runtime.now().toISOString(),
-    });
+    expect(insert.values?.slice(6, 9)).toEqual([
+      'reserved',
+      'server',
+      runtime.now().toISOString(),
+    ]);
+    // What is owed is never copied onto the journal row.
+    expect(insert.values).not.toContain(expected.amountMinor);
+    expect(insert.values).not.toContain(expected.currency);
     expect(
       sql.calls.some((call) => call.sql.includes('pg_advisory_xact_lock')),
     ).toBe(true);
-    const read = sql.calls.find((call) => call.sql.includes('SELECT entry'))!;
+    const read = sql.calls.find((call) => call.sql.startsWith('SELECT j.*'))!;
     expect(read.sql).toContain(
-      'tenant_id=$1::uuid AND school_id=$2::uuid AND payment_id=$3::uuid',
+      'j.tenant_id=$1::uuid AND j.school_id=$2::uuid AND j.payment_id=$3::uuid',
     );
     expect(read.values).toEqual([
       expected.tenantId,
@@ -81,6 +92,26 @@ describe('PostgreSQL journal transaction and scope transport', () => {
     ]);
     expect(sql.release).toHaveBeenCalledTimes(3);
   });
+  it.each([
+    ['amount', { amountMinor: '1' }],
+    ['currency', { currency: 'KES' as const }],
+    ['quote', { quoteId: 'swapped' }],
+    ['invoice', { invoiceId: expected.paymentId }],
+    ['country', { country: 'NG' }],
+  ])(
+    'journals no reservation whose %s differs from the quote',
+    async (_, change) => {
+      const sql = new SqlSimulator();
+      await expect(
+        new PlatformPaymentJournalLedger(
+          new PostgresPlatformPaymentJournal(sql),
+          runtime,
+        ).reserve({ ...expected, ...change }, 'stripe', stripeCustody.merchant),
+      ).rejects.toThrow('PLATFORM_PAYMENT_EXPECTATION_MISMATCH');
+      expect(sql.rows).toEqual([]);
+      expect(sql.calls.at(-1)?.sql).toBe('ROLLBACK');
+    },
+  );
   it('requires an initial reservation and rolls back an invalid append', async () => {
     const sql = new SqlSimulator();
     await expect(
@@ -132,7 +163,7 @@ describe('PostgreSQL journal transaction and scope transport', () => {
     jest.spyOn(sql, 'query').mockImplementation((text, values) => {
       if (
         text.startsWith('INSERT INTO public.platform_payment_journal') &&
-        String(values?.[6]).includes('"observed"')
+        values?.[6] === 'observed'
       )
         return Promise.reject(Object.assign(new Error('raw'), failure));
       return query(text, values);
@@ -179,7 +210,7 @@ describe('PostgreSQL journal transaction and scope transport', () => {
     const sql = new SqlSimulator();
     const query = sql.query.bind(sql);
     jest.spyOn(sql, 'query').mockImplementation((text, values) =>
-      text.startsWith('INSERT') && String(values?.[6]).includes('"observed"')
+      text.startsWith('INSERT') && values?.[6] === 'observed'
         ? Promise.reject(
             Object.assign(new Error('driver refusal'), {
               code: '23505',
@@ -263,7 +294,7 @@ describe('PostgreSQL journal transaction and scope transport', () => {
       'stripe',
       'acct_test1',
     ]);
-    expect(sql.calls.at(-1)?.sql).toContain("entry->>'kind'='released'");
+    expect(sql.calls.at(-1)?.sql).toContain("AND kind='released'");
   });
   it('locates only the exact authenticated provider, merchant and two references', async () => {
     const sql = new SqlSimulator(),
@@ -293,7 +324,7 @@ describe('PostgreSQL journal transaction and scope transport', () => {
       '',
     ]);
     expect(sql.calls.at(-1)?.sql).toContain(
-      "entry->'binding'->>'merchantRequestId'=$4",
+      'provider_ref=$3 AND merchant_request_id=$4',
     );
     sql.located.push(sql.located[0]);
     await expect(

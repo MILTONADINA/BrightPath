@@ -1,0 +1,180 @@
+{
+  "verdict": "DONE",
+  "brief": "docs/evidence/cloud-tasks/lead-repair-direct-message-proof-fix1.md",
+  "base": "feature/cloud-direct-message-proof-fix1-20261222 @ e4c876af3d76d1480f34b3ab9f361c04e1a887ea",
+  "branch": "feature/cloud-direct-message-proof-fix2-20261222",
+  "head": "a60fded2d4f1cca862ba51e424ea9cccddd49a5d (code head; the commit holding this report sits on top)",
+  "summary": "All three items are closed. Nothing is admitted, enabled or activated. No route, DTO, migration, script, baseline or pin changed, so no OpenAPI or catalogue regeneration.",
+  "closed": [
+    {
+      "item": "F1 membership boundary: refused on add",
+      "test": "backend/src/messages/direct-message-proof.repo-contract.test.ts: third party: a direct conversation takes no third member",
+      "failing_line": "the send was accepted (the add resolved); Tests:       3 failed, 122 passed, 125 total",
+      "passing_line": "Tests:       125 passed, 125 total",
+      "code": "backend/src/messages/conversation-participants.service.ts:39",
+      "commit": "721aa4e2 (code), 05a8aaa2 (test)"
+    },
+    {
+      "item": "F1 membership boundary: refused at send",
+      "test": "backend/src/messages/direct-message-proof.repo-contract.test.ts: third party: a direct conversation holding three members sends nothing",
+      "failing_line": "the send was accepted; Tests:       3 failed, 122 passed, 125 total",
+      "passing_line": "Tests:       125 passed, 125 total",
+      "code": "backend/src/messages/conversation-send-policy.service.ts:60; conversation-audience.helper.ts",
+      "commit": "721aa4e2 (code), 05a8aaa2 (test)"
+    },
+    {
+      "item": "F4 tenant boundary",
+      "test": "backend/src/messages/direct-message-proof.repo-contract.test.ts: tenant: an account of another tenant with no role here is refused although its participant row is stamped with this tenant",
+      "failing_line": "the send was accepted; Tests:       3 failed, 122 passed, 125 total",
+      "passing_line": "Tests:       125 passed, 125 total",
+      "code": "backend/src/messages/conversation-send-policy.service.ts:160; conversation-audience.helper.ts",
+      "commit": "721aa4e2 (code), 05a8aaa2 (test)"
+    },
+    {
+      "item": "G55 fixture without DDL",
+      "test": "node scripts/check-migration-only-ddl.mjs",
+      "failing_line": "backend/src/messages/direct-message-proof.spec-helper.ts:156: direct DDL through $executeRaw tagged template (exit 1)",
+      "passing_line": "PASS: 14574 executable sources contain no direct schema/privilege execution bypass (exit 0)",
+      "code": "fixture: addProviderUserColumns deleted; product: three unused `include: { users: true }` removed from messages-send.service.ts",
+      "commit": "a3fd1ae8 (product), 6051a012 (fixture)",
+      "note": "With only the DDL deleted the suite read `Tests:       118 failed, 4 passed, 122 total` (column users.instance_id does not exist, at messages-send.service.ts:49). No DDL was moved elsewhere."
+    }
+  ],
+  "not_closed": [],
+  "spec_tests_last_lines": [
+    {
+      "file": "backend/src/messages/direct-message-proof.repo-contract.test.ts",
+      "last_line": "Tests:       125 passed, 125 total"
+    },
+    {
+      "file": "backend/src/messages/FR-027.BP-MESSAGE-DIRECT-001.spec.ts",
+      "last_line": "Tests:       9 passed, 9 total"
+    },
+    {
+      "file": "backend/src/messages/FR-029.BP-MESSAGE-GROUP-001.spec.ts",
+      "last_line": "Tests:       7 passed, 7 total"
+    },
+    {
+      "file": "backend/src/messages/conversation-send-policy.service.spec.ts",
+      "last_line": "Tests:       13 passed, 13 total"
+    },
+    {
+      "file": "backend/src/messages/conversation-participants.service.spec.ts",
+      "last_line": "Tests:       11 passed, 11 total"
+    },
+    {
+      "file": "backend/src/communication/fr-024-capability-gate.spec.ts",
+      "last_line": "Tests:       9 passed, 9 total"
+    },
+    {
+      "file": "backend/src/communication/moderation/fr-010-restriction-effect.spec.ts",
+      "last_line": "Tests:       10 passed, 10 total"
+    },
+    {
+      "file": "backend/src/messages/messages-send.service.spec.ts",
+      "last_line": "Tests:       18 passed, 18 total"
+    },
+    {
+      "file": "backend/src/communication/communication-disclosure-minimisation.spec.ts",
+      "last_line": "Tests:       14 passed, 14 total"
+    },
+    {
+      "file": "backend/src/record-boundaries/messages/FR-027.v1-disabled-guards.spec.ts",
+      "last_line": "Tests:       6 passed, 6 total"
+    }
+  ],
+  "checks": {
+    "tsc --noEmit --incremental false (backend)": "exit 0, no output",
+    "code-quality-subgates.py unbounded-queries": "PASS: 8271 backend files, 1693 findMany calls, zero unbounded",
+    "code-quality-subgates.py god-files": "PASS: 8231 source files scanned with four per-tree floors"
+  },
+  "files_outside_lane": [
+    "backend/src/messages/conversation-audience.helper.ts (new)",
+    "backend/src/messages/conversation-participants.service.ts",
+    "backend/src/messages/conversation-send-policy.service.ts",
+    "backend/src/messages/messages-send.service.ts (lines 59, 112 and 146 at the base removed; the fix1 report says another agent holds this file)",
+    "backend/src/messages/FR-029.BP-MESSAGE-GROUP-001.spec.ts",
+    "backend/src/messages/conversation-send-policy.service.spec.ts",
+    "backend/src/messages/conversation-participants.service.spec.ts",
+    "backend/src/communication/fr-024-capability-gate.spec.ts"
+  ],
+  "changed_assertions": [
+    {
+      "file": "backend/src/messages/FR-027.BP-MESSAGE-DIRECT-001.spec.ts",
+      "what": "describe title (no longer true)",
+      "old": "... only parent-educator pairs are relationship checked, a direct thread can hold a third party, and a send with no remaining counterpart is not refused ...",
+      "new": "... only parent-educator pairs are relationship checked, and a send with no remaining counterpart is not refused ..."
+    },
+    {
+      "file": "FR-027 spec, send-policy spec, fr-024 spec",
+      "what": "mock only",
+      "old": "no profiles.findMany",
+      "new": "profiles.findMany returns the addressed ids"
+    },
+    {
+      "file": "send-policy spec",
+      "what": "mock only",
+      "old": "no conversations.findFirst",
+      "new": "conversations.findFirst returns type group (its two-recipient case is titled a group)"
+    },
+    {
+      "file": "FR-029 spec, participants spec",
+      "what": "mock only",
+      "old": "{ created_by: 'creator' }",
+      "new": "{ created_by: 'creator', type: 'group' }"
+    }
+  ],
+  "commits": [
+    "a3fd1ae8",
+    "6051a012",
+    "721aa4e2",
+    "05a8aaa2",
+    "a60fded2 (mocks, and the FR-027 title)"
+  ],
+  "design_choices": [
+    "A conversation whose type is not 'group', including none, is two-party (fail closed).",
+    "Adding to a direct conversation is refused before any id is looked at, with OPERATION_NOT_PERMITTED, so no new error code reaches the contracts.",
+    "Both send refusals use the existing MESSAGE_RECIPIENT_UNAVAILABLE, which names no party.",
+    "The tenant check is the account's profile tenant, the same filter add and start already use. It runs after the relationship refusals, so their messages are unchanged, and before the daily slot claim.",
+    "The conversation type is read at send only when there is more than one other active participant.",
+    "G55 was closed by removing an unused author read instead of hiding DDL from the detector. No response field used it."
+  ],
+  "owner_questions": [
+    {
+      "question": "May an account whose profile is in another tenant, but which holds a role here, receive a message?",
+      "default_taken": "No. It is refused (admits nobody, changes no stored row)."
+    },
+    {
+      "question": "Should the participants endpoint let a departed member be re-added to a direct conversation?",
+      "default_taken": "No: every add to a direct conversation is refused. POST /conversations with type 'direct' still reuses the pair's thread and clears left_at."
+    },
+    {
+      "question": "What happens to existing direct conversations that already hold three active members?",
+      "default_taken": "They send nothing until the third member is removed. No row was changed."
+    }
+  ],
+  "join_steps": [
+    "Merge conflict with origin/feature/cloud-group-send-race-fix2-20261222 (4b8a3771) in backend/src/messages/conversation-participants.service.ts (keep both imports) and backend/src/messages/messages-send.service.ts (take that branch's flow without its `include: { users: true }`).",
+    "After that merge remove `include: { users: true }` at that branch's messages-send.service.ts:113 and conversation-send-membership-replay.helper.ts:32; otherwise the DDL-free fixture fails with `users.instance_id does not exist`.",
+    "After that merge, specs from that branch that build the real policy or participants service (for example messages-send.membership-race.spec.ts) may need profiles.findMany and a conversation type in their mocks. Not run here."
+  ],
+  "owner_must_add": [],
+  "noticed_outside_the_items": [
+    "A direct conversation that had one member leave and another added before this change has two active members and still sends.",
+    "createConversationWithArbitration skips the direct-pair dedup when the request omits type (conversation-write-concurrency.helper.ts:60).",
+    "History and edit reads in backend/src/messages still use include: { users: true }, which loads the whole auth.users row."
+  ],
+  "not_done": [
+    "F2, F3, F5, F6, F11 and F15: merge-ledger rows, not repaired (the brief says so).",
+    "No mutants, probes, whole suites, lint run, gate sections or Docker (owner order 05:45 2026-12-23).",
+    "Concurrency of two adds against one conversation was not tested.",
+    "The new refusal branches are exercised only by the repo-contract suite, which is outside coverage; the unit mocks return type 'group'. Coverage was not measured.",
+    "messages.integration.spec.ts and events/event-feed-two-instance.fixture.ts were read, not run: the first mocks the message services, the second sends nothing through the send policy."
+  ],
+  "lane_overlap": {
+    "brief": "docs/evidence/cloud-tasks/lead-group-send-race.md (and the hold noted in lead-direct-message-proof.md)",
+    "rule": "b86-cloud-RULES.md says never to touch a test listed in another brief's lane.",
+    "what": "I added `type: 'group'` to the conversations.findFirst mock in FR-029.BP-MESSAGE-GROUP-001.spec.ts (listed there) and in conversation-participants.service.spec.ts (matches the held pattern conversation-participants*). Mock only, no assertion changed. Without it those files read 3 failed and 6 failed.",
+    "why": "The brief box and the supervisor's standing answer allow tests outside the lane for these items, and the alternative was to ship red specs or weaken the guard to `type === 'direct'`. To undo, revert those two hunks of a60fded2."
+  }
+}

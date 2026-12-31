@@ -135,19 +135,18 @@ export async function requireGradeReviewSchools(
 }
 
 /**
- * The subject predicate of a reviewable grade or assessment: its department
- * sits in one of `schools`, inside the tenant. A subject with no department,
- * or a department with no school, never matches (Prisma bypasses RLS, so the
- * tenant and school predicates travel in the query).
+ * The subject predicate of a reviewable grade or assessment: it has a
+ * department, with a school, inside the tenant. WHICH school may review is
+ * decided by each row's own school (grade-row-school.helper, Feature 30
+ * FR-073), never by where its department sits today.
  */
 export function reviewableSubjectWhere(
   tenantId: string,
-  schools: readonly string[],
 ): Prisma.subjectsWhereInput {
   return {
     tenant_id: tenantId,
     departments: {
-      is: { tenant_id: tenantId, organization_id: { in: [...schools] } },
+      is: { tenant_id: tenantId, organization_id: { not: null } },
     },
   };
 }

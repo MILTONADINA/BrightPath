@@ -10,6 +10,14 @@ import {
 } from './alumni-geography.helper';
 import { AlumniGeographyService } from './alumni-geography.service';
 import { CTX } from './alumni-outcomes.spec-helper';
+import { prismaClientDouble } from '../common/testing/prisma-double.spec-helper';
+import { unboundEvidence } from './governed-evidence/evidence-double.spec-helper';
+import {
+  build,
+  ctx,
+  geography,
+  release,
+} from './governed-evidence/evidence-fixtures.spec';
 
 describe('FR-005 coarse consented geography', () => {
   it.each([['CITY'], ['PRECISE']] as const)(
@@ -51,54 +59,51 @@ describe('FR-005 coarse consented geography', () => {
   });
 
   it('a city request never reaches the database and is signalled', async () => {
-    const prisma = {
-      alumni_geography_projection: {
-        findFirst: jest.fn(),
-        findMany: jest.fn(),
-      },
-    };
-    const service = new AlumniGeographyService(prisma as never);
+    const evidence = unboundEvidence();
+    const findInForce = jest
+      .spyOn(evidence, 'findInForce')
+      .mockImplementation();
+    const service = new AlumniGeographyService(
+      prismaClientDouble({}),
+      evidence,
+    );
     await expect(
       service.project(CTX, { organization_id: 'o-1', level: 'CITY' }),
     ).rejects.toMatchObject({
       code: ErrorCode.ALUMNI_GEOGRAPHY_PRECISION_REFUSED,
     });
-    expect(prisma.alumni_geography_projection.findFirst).not.toHaveBeenCalled();
+    expect(findInForce).not.toHaveBeenCalled();
   });
 
   it('reads are scoped to tenant and leaf and consent level', async () => {
-    const tx = {
-      alumni_report_reads: {
-        findMany: jest.fn().mockResolvedValue([]),
-        create: jest.fn(),
-      },
-      audit_logs: { create: jest.fn() },
-    };
-    const asOf = new Date('2026-01-01');
-    const prisma = {
-      alumni_geography_projection: {
-        findFirst: jest.fn().mockResolvedValue({ as_of: asOf }),
-        findMany: jest
-          .fn()
-          .mockResolvedValue([{ region_code: 'KE', count: 20 }]),
-      },
-      $transaction: jest.fn((fn: (t: typeof tx) => unknown) => fn(tx)),
-    };
-    const service = new AlumniGeographyService(prisma as never);
-    const p = await service.project(CTX, {
-      organization_id: 'o-1',
+    const h = await build();
+    // 36 country consents, only 24 of them also for region.
+    const receipt = geography();
+    await release(h, {
+      ...receipt,
+      level: 'REGION',
+      members: receipt.members.map((m, i) => ({
+        ...m,
+        grants: m.grants.filter((g) => i < 24 || g.field !== 'LOCATION_REGION'),
+      })),
+    });
+    const service = new AlumniGeographyService(
+      prismaClientDouble(h.prisma),
+      h.service,
+    );
+    h.tx.alumni_evidence_publications.findFirst.mockClear();
+    const p = await service.project(ctx, {
+      organization_id: ctx.organizationId,
       level: 'REGION',
     });
-    expect(p.total).toBe(20);
+    expect(p.total).toBe(24);
     expect(
-      prisma.alumni_geography_projection.findMany.mock.calls[0][0].where,
+      h.tx.alumni_evidence_publications.findFirst.mock.calls[0][0].where,
     ).toMatchObject({
-      tenant_id: 't-1',
-      organization_id: 'o-1',
-      consent_level: { in: ['REGION'] },
+      tenant_id: ctx.tenantId,
+      organization_id: ctx.organizationId,
+      subject_key: 'REGION:',
     });
-    expect(tx.audit_logs.create.mock.calls[0][0].data.action).toBe(
-      'alumni.geography.read',
-    );
+    expect(h.tx.audit_logs.rows.at(-1)?.action).toBe('alumni.geography.read');
   });
 });

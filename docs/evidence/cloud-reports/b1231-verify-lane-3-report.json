@@ -1,15 +1,50 @@
 {
   "verdict": "FIX",
   "head": "54107365d55b37e861dcbecac3fab6b5506101bb",
-  "stage": "interim: first HIGH finding, verification continues",
+  "diff_judged": "08d38363fa..54107365d5 (the lane is one commit on that dev commit; dev has since moved to 216d4d59fe)",
   "findings": [
     {
       "id": "F1",
       "severity": "HIGH",
-      "what": "Four retired capability ids are issuable again: alumni.outcomes.employment.read, alumni.outcomes.geography.read, alumni.outcomes.regulator.correct, alumni.outcomes.regulator.submit. Feature 30 FR-089 says a retired id MUST never be issued and MUST never count as held (features/feature-30-principal-capabilities.md:162). The dev base has them only in RETIRED_SCHOOL_CAPABILITIES; this head also puts them in SCHOOL_CAPABILITIES, so isSchoolCapability and holdsCapability answer for them, old stored grants included.",
+      "what": "Four retired capability ids are issuable again: alumni.outcomes.employment.read, alumni.outcomes.geography.read, alumni.outcomes.regulator.correct, alumni.outcomes.regulator.submit. Feature 30 FR-089 says a retired id MUST never be issued and MUST never count as held (features/feature-30-principal-capabilities.md:162). The base has them only in RETIRED_SCHOOL_CAPABILITIES; this head also puts them in SCHOOL_CAPABILITIES, so isSchoolCapability and holdsCapability answer for them, old stored grants included. No route was found that admits on them today.",
       "where": "backend/src/auth/role-grants/school-capability.catalogue.ts:165-168 (retired list at :652)",
-      "evidence": "jest src/school-capability-grants/school-capability.catalogue.spec.ts: 6 failed, 113 passed (FR-089 retired list, and 'leaves X refused' for the four ids and alumni.quiet_hours.propose). The builder report does not list this red.",
-      "fix": "Remove the four rows from SCHOOL_CAPABILITIES (and any picker label or menu use that depends on them), or change FR-089 first by owner ruling."
+      "evidence": "jest src/school-capability-grants/school-capability.catalogue.spec.ts on the head: 6 failed, 113 passed (the FR-089 retired list, and 'leaves X refused' for the four ids and alumni.quiet_hours.propose). The builder report lists none of these reds.",
+      "fix": "Remove the four rows from SCHOOL_CAPABILITIES unless the owner first changes FR-089. alumni.quiet_hours.propose is named by feature 47 QH-1, so keep it and update that one line of the spec test."
     }
+  ],
+  "criteria": [
+    "Tenant and school scope, new routes: HOLDS on the code read. TVET guard takes the tenant from the token, decides one school and refuses a support session (backend/src/tvet/competency/tvet-governed-records.guard.ts:70); restricted-fund queries predicate tenant and school (backend/src/finance/restricted-funds.service.ts); billing-period read predicates both (backend/src/platform-billing/billing-period-read.service.ts).",
+    "No weaker permission or sign-in check: FAILS on F1. TVET J085/J161 moved from role label to stored grant or named approver and admits no label; its grant-only, other-school and impersonation route spec passes (backend/src/tvet/tvet-governed-records-grant-holder.http.spec.ts).",
+    "Money, no double or inexact charge: HOLDS for reachable code. Allocation locks the payment then the fund (backend/src/finance/restricted-fund-allocation.helper.ts:54,193) and needs an ACTIVE fund; late settlement cannot move paid-until back (backend/src/subscriptions/lifecycle/saas-collection.service.ts:160); draft or cancelled instances are refused by the backend invoice generator (backend/src/owner/owner-invoice.helper.ts:220). One gap in follow_ups (edge function).",
+    "Migrations: five new files only, new tables have RLS, deny-browser policy and revoked grants; no dev migration edited by the lane; no row rewrite seen.",
+    "J108, J111-J114: a user cannot reach the screen from the menu on a released profile (the operation is on no release list), as claimed. Nothing claimed DONE.",
+    "P8-66: no user can do it; BillingPeriodService is not mounted (backend/src/platform-billing/platform-billing.module.ts:12-13), as claimed.",
+    "J100: list comes from the price list and delete refuses before any read (backend/src/finance/finance-platform-writes.service.ts:63); admitting cases are role-label cases, as claimed.",
+    "J175: not reachable by a grant-only holder (role gate on every route, backend/src/finance/restricted-funds.controller.ts); no real-route admit and refuse spec for the six restricted-fund routes.",
+    "J176-J182: submit and publish admit nobody and no verified receipt source exists, as claimed; the feedback-grant change operation is not admitted by the bound ports (backend/src/alumni/governed-policies/policy-admission.spec.ts).",
+    "J085, J137, J161, J173, J174: the routes admit a stored grant holder (route specs pass) but the two menu censuses cannot show either screen, and J085/J161 drafters cannot fill the form, as claimed. A user cannot do it from the menu."
+  ],
+  "tests": {
+    "touched_backend_folders": "head 27 failed, 14590 passed (14617), 12 suites; the same 12 files on base 20 failed. Head-only: the 6 of F1 and INV-AUTHZ-350 'RolesGuard checks no role' (listed by the builder).",
+    "src_common": "head 28 failed, 10716 passed (10744); base 17 failed, 10710 passed (10727). 12 head-only names (G3.3 2+6, G5.5 3, FR-006 1), all listed by the builder.",
+    "money_repo_contract": "jest.repo-contract.config.js platform-billing and platform-pricing: 40 passed (40)",
+    "portal_changed_test_files": "8 run; 6 pass; portal-capability-id-census 3 failed, 4 passed; FR-010.everyBoundScreenEntry 3 failed (same two pending screen ids the builder names)",
+    "type_checks": "backend tsc exit 0; portal typecheck 0 errors (baseline 0); shared typecheck exit 0",
+    "unbounded_queries": "PASS: 9035 backend files, 1899 findMany calls, zero unbounded",
+    "god_files": "PASS: 8520 source files scanned with four per-tree floors"
+  },
+  "follow_ups": [
+    "supabase/functions/generate-subscription-invoice/index.ts:465 still invoices a draft or cancelled plan instance, which this lane's new operator route can create. Feature 93 PLC-4 records it as open; close it before those rows are released.",
+    "Test harness files under backend/src (platform-pricing.pglite-server.mjs) appear as a grant writer in the FR-081 sole-writer census, inside an already-red test.",
+    "New DTOs with organization_id or organizationId (quiet hours, restricted funds, feedback grant, own registrations, evidence) are not on the FR-004 authority-field list; the reads checked verify the school.",
+    "Portal SubscriptionPlansManager shows every plan Inactive; the portal delete call for a plan now always refuses.",
+    "Join: a trial merge with current origin/dev (216d4d59fe) conflicts, and the five 20261229233x00 migrations sort before 20261230003400-003600 already on dev."
+  ],
+  "not_done": [
+    "gitleaks is not installed here; a pattern search of the added lines found no secret.",
+    "Docker battery, integration and e2e suites, migrations executed on a real database, browser, ratchets [36] [43] [44], persistence, RLS, release and wire-contract scripts: not run.",
+    "The unmounted billing write path (BillingPeriodService and its quote and charge helpers) was judged only by its specs, not line by line.",
+    "Plan-catalogue and platform-pricing SQL functions were not read line by line.",
+    "Portal production code was not reviewed beyond its changed tests and type check."
   ]
 }

@@ -682,6 +682,51 @@ const PENDING_REGISTRATION = [
   // no id of its own is registered, and citing the duty's list-A row would put
   // the read in a release root that only the owner's signed profile may widen.
   {
+    operation: 'academic.cohort.list',
+    requirement: 'BP-ACADEMIC-COHORT-LIST-001',
+    binding: 'GET /api/v1/academic/cohorts',
+    ledger: 'BM-296',
+  },
+  // PENDING REGISTRATION, PROVISIONAL: calls of the academic set-up and
+  // role-grant screens. Ledger BM-296. Reason: no registered id of their own,
+  // and a list A id would enable them with no one choosing them.
+  {
+    operation: 'publication.policy.template.read',
+    requirement: 'publication.policy.template.read',
+    binding: 'GET /api/v1/academic-publication/policy/template',
+    ledger: 'BM-296',
+  },
+  {
+    operation: 'publication.policy.draft.read',
+    requirement: 'publication.policy.draft.read',
+    binding: 'GET /api/v1/academic-publication/policy/drafts/open',
+    ledger: 'BM-296',
+  },
+  {
+    operation: 'publication.policy.draft.create',
+    requirement: 'publication.policy.draft.create',
+    binding: 'POST /api/v1/academic-publication/policy/drafts',
+    ledger: 'BM-296',
+  },
+  {
+    operation: 'publication.policy.sign',
+    requirement: 'publication.policy.sign',
+    binding: 'POST /api/v1/academic-publication/policy/drafts/:id/sign',
+    ledger: 'BM-296',
+  },
+  {
+    operation: 'classes.class.read',
+    requirement: 'classes.class.read',
+    binding: 'GET /api/v1/classes/:id',
+    ledger: 'BM-296',
+  },
+  {
+    operation: 'identity.session.principal.revoke_all',
+    requirement: 'identity.session.principal.revoke_all',
+    binding: 'POST /api/v1/security/sessions/:userId/revoke-all',
+    ledger: 'BM-296',
+  },
+  {
     operation: 'students.picker.list',
     requirement: 'BP-STUDENT-PICKER-LIST-001',
     binding: 'GET /api/v1/students/picker',
@@ -1018,6 +1063,20 @@ describe('INV-AUTHZ-566 release list and catalogue cite registered rows', () => 
           row.requirement,
           row.binding,
         ]);
+  });
+
+  it('BM-296 names the pending cohort read exactly once', () => {
+    const pendingReads = PENDING_REGISTRATION.filter(
+      (row) => row.binding === 'GET /api/v1/academic/cohorts',
+    );
+    expect(pendingReads).toHaveLength(1);
+    const [cohortRead] = pendingReads;
+    expect(registered.has(cohortRead.requirement)).toBe(false);
+    expect(
+      RELEASE_CATALOGUE_ENTRIES.filter(
+        (entry) => entry.catalogue_operation_id === cohortRead.operation,
+      ).map((entry) => [entry.requirement_id, entry.binding]),
+    ).toEqual([[cohortRead.requirement, cohortRead.binding]]);
   });
 
   it.each(PENDING_REGISTRATION)(

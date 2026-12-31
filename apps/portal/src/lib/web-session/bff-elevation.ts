@@ -24,6 +24,8 @@ export const BFF_ELEVATION_PURPOSES = [
   'ROLE_GRANT',
   'FACTOR_CHANGE',
   'TENANT_LIFECYCLE',
+  // The second factor of this session for a school duty (INV-AUTHZ-610).
+  'SCHOOL_DUTY',
   'PLATFORM_ROLE_GRANT',
   'PLATFORM_TENANT_LIFECYCLE',
   // ADR-007 Amendment 4: the backend also requires the bound operation's

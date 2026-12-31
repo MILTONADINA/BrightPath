@@ -1,7 +1,7 @@
 {
   "schema": "brightpath.operation-catalogue.v1",
-  "digest": "sha256:0921b9c3a34ef41f8d35112b0c72e6659e6f33703b5f251cd960f4a57101e892",
-  "count": 3537,
+  "digest": "sha256:c8f039244ffaea0748c5d9f8bcab008b72ca0334afe1c3d40bd65c3a01a39a15",
+  "count": 3535,
   "unclassified_count": 67,
   "operations": [
     {
@@ -1652,6 +1652,21 @@
       "source": "backend/src/academic-publication/academic-publication-policy.controller.ts"
     },
     {
+      "id": "backend:GET /api/v1/academic-publication/policy/drafts/open",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/academic-publication/policy/drafts/open",
+      "owning_module": "academic-publication",
+      "auth_class": "supabase-session",
+      "guards": [
+        "AcademicDutyGuard",
+        "SchoolCapabilityGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/academic-publication/academic-publication-policy.controller.ts"
+    },
+    {
       "id": "backend:GET /api/v1/academic-publication/policy/template",
       "surface": "backend-http",
       "method": "GET",
@@ -2000,17 +2015,6 @@
       ],
       "public_marker": false,
       "source": "backend/src/academic-grade-levels.controller.ts"
-    },
-    {
-      "id": "backend:GET /api/v1/academic/institution-schema-variants/in-force",
-      "surface": "backend-http",
-      "method": "GET",
-      "path": "/api/v1/academic/institution-schema-variants/in-force",
-      "owning_module": "locale-policy",
-      "auth_class": "none-declared",
-      "guards": [],
-      "public_marker": false,
-      "source": "backend/src/locale-policy/locale-policy-school-variants.controller.ts"
     },
     {
       "id": "backend:GET /api/v1/academic/level-structures",
@@ -14910,21 +14914,6 @@
       "source": "backend/src/organization/organization-settings.controller.ts"
     },
     {
-      "id": "backend:GET /api/v1/organization/school-institution-types",
-      "surface": "backend-http",
-      "method": "GET",
-      "path": "/api/v1/organization/school-institution-types",
-      "owning_module": "tenancy-lifecycle",
-      "auth_class": "supabase-session",
-      "guards": [
-        "RolesGuard",
-        "SchoolTypeOwnerGuard",
-        "SupabaseGuard"
-      ],
-      "public_marker": false,
-      "source": "backend/src/tenancy-lifecycle/school-institution-type.controller.ts"
-    },
-    {
       "id": "backend:GET /api/v1/organization/school-topology",
       "surface": "backend-http",
       "method": "GET",
@@ -19531,6 +19520,7 @@
       "owning_module": "students",
       "auth_class": "supabase-session",
       "guards": [
+        "SchoolCapabilityGuard",
         "SupabaseGuard"
       ],
       "public_marker": false,
@@ -25547,6 +25537,7 @@
       "owning_module": "academic-publication",
       "auth_class": "supabase-session",
       "guards": [
+        "AcademicDutyGuard",
         "SchoolCapabilityGuard",
         "SupabaseGuard"
       ],
@@ -25561,6 +25552,8 @@
       "owning_module": "academic-publication",
       "auth_class": "supabase-session",
       "guards": [
+        "AcademicDutyGuard",
+        "PolicySignatureGuard",
         "SchoolCapabilityGuard",
         "SupabaseGuard"
       ],
@@ -25653,6 +25646,7 @@
       "owning_module": "academic-versions",
       "auth_class": "supabase-session",
       "guards": [
+        "AcademicDutyGuard",
         "SchoolCapabilityGuard",
         "SupabaseGuard"
       ],
@@ -25667,6 +25661,7 @@
       "owning_module": "academic-versions",
       "auth_class": "supabase-session",
       "guards": [
+        "AcademicDutyGuard",
         "SchoolCapabilityGuard",
         "SupabaseGuard"
       ],
@@ -25681,6 +25676,7 @@
       "owning_module": "academic-versions",
       "auth_class": "supabase-session",
       "guards": [
+        "AcademicDutyGuard",
         "SchoolCapabilityGuard",
         "SupabaseGuard"
       ],
@@ -25737,6 +25733,7 @@
       "owning_module": "academic-versions",
       "auth_class": "supabase-session",
       "guards": [
+        "AcademicDutyGuard",
         "SchoolCapabilityGuard",
         "SupabaseGuard"
       ],
@@ -25751,6 +25748,7 @@
       "owning_module": "academic-versions",
       "auth_class": "supabase-session",
       "guards": [
+        "AcademicDutyGuard",
         "SchoolCapabilityGuard",
         "SupabaseGuard"
       ],
@@ -32803,6 +32801,7 @@
       "owning_module": "enrolment-create",
       "auth_class": "supabase-session",
       "guards": [
+        "AcademicDutyGuard",
         "SchoolCapabilityGuard",
         "SupabaseGuard"
       ],
@@ -32817,6 +32816,7 @@
       "owning_module": "enrolment-create",
       "auth_class": "supabase-session",
       "guards": [
+        "AcademicDutyGuard",
         "SchoolCapabilityGuard",
         "SupabaseGuard"
       ],
@@ -32831,6 +32831,7 @@
       "owning_module": "enrolment-create",
       "auth_class": "supabase-session",
       "guards": [
+        "AcademicDutyGuard",
         "SchoolCapabilityGuard",
         "SupabaseGuard"
       ],
@@ -32845,6 +32846,7 @@
       "owning_module": "enrolment-create",
       "auth_class": "supabase-session",
       "guards": [
+        "AcademicDutyGuard",
         "SchoolCapabilityGuard",
         "SupabaseGuard"
       ],
@@ -39486,21 +39488,6 @@
       ],
       "public_marker": false,
       "source": "backend/src/organization/organization-billing.controller.ts"
-    },
-    {
-      "id": "backend:POST /api/v1/organization/school-institution-types/:id",
-      "surface": "backend-http",
-      "method": "POST",
-      "path": "/api/v1/organization/school-institution-types/:id",
-      "owning_module": "tenancy-lifecycle",
-      "auth_class": "supabase-session",
-      "guards": [
-        "RolesGuard",
-        "SchoolTypeOwnerGuard",
-        "SupabaseGuard"
-      ],
-      "public_marker": false,
-      "source": "backend/src/tenancy-lifecycle/school-institution-type.controller.ts"
     },
     {
       "id": "backend:POST /api/v1/organization/schools",

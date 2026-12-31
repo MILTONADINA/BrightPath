@@ -3,6 +3,7 @@
 //
 
 // ignore_for_file: unused_element
+import 'package:brightpath_api/src/model/learner_record_in_force_dto.dart';
 import 'package:built_collection/built_collection.dart';
 import 'package:brightpath_api/src/model/learner_record_content_dto.dart';
 import 'package:built_value/built_value.dart';
@@ -24,6 +25,8 @@ part 'learner_record_list_item_dto.g.dart';
 /// * [draftedAt]
 /// * [publishedAt]
 /// * [content]
+/// * [draftedByName]
+/// * [inForce]
 @BuiltValue()
 abstract class LearnerRecordListItemDto
     implements
@@ -61,6 +64,12 @@ abstract class LearnerRecordListItemDto
 
   @BuiltValueField(wireName: r'content')
   LearnerRecordContentDto? get content;
+
+  @BuiltValueField(wireName: r'drafted_by_name')
+  String? get draftedByName;
+
+  @BuiltValueField(wireName: r'in_force')
+  LearnerRecordInForceDto? get inForce;
 
   LearnerRecordListItemDto._();
 
@@ -151,6 +160,20 @@ class _$LearnerRecordListItemDtoSerializer
       yield serializers.serialize(
         object.content,
         specifiedType: const FullType(LearnerRecordContentDto),
+      );
+    }
+    if (object.draftedByName != null) {
+      yield r'drafted_by_name';
+      yield serializers.serialize(
+        object.draftedByName,
+        specifiedType: const FullType(String),
+      );
+    }
+    if (object.inForce != null) {
+      yield r'in_force';
+      yield serializers.serialize(
+        object.inForce,
+        specifiedType: const FullType(LearnerRecordInForceDto),
       );
     }
   }
@@ -256,6 +279,20 @@ class _$LearnerRecordListItemDtoSerializer
             specifiedType: const FullType(LearnerRecordContentDto),
           ) as LearnerRecordContentDto;
           result.content.replace(valueDes);
+          break;
+        case r'drafted_by_name':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
+          result.draftedByName = valueDes;
+          break;
+        case r'in_force':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(LearnerRecordInForceDto),
+          ) as LearnerRecordInForceDto;
+          result.inForce.replace(valueDes);
           break;
         default:
           unhandled.add(key);

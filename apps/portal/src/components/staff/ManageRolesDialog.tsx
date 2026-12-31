@@ -166,7 +166,8 @@ function PersonRolesDialog({
 
   // Save changes
   const handleSave = useCallback(() => {
-    if (pendingRoles) {
+    // The mutation cache changes synchronously, before useIsMutating renders.
+    if (pendingRoles && !queryClient.isMutating({ mutationKey: ['staff-roles-save', userId, organizationId], exact: true })) {
       updateRolesMutation.mutate(
         { userId, organizationId, roles: pendingRoles },
         {
@@ -178,7 +179,7 @@ function PersonRolesDialog({
         }
       );
     }
-  }, [pendingRoles, updateRolesMutation, userId, organizationId, onOpenChange]);
+  }, [pendingRoles, updateRolesMutation, userId, organizationId, onOpenChange, queryClient]);
 
   // Cancel and reset
   const handleCancel = useCallback(() => {

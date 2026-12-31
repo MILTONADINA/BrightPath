@@ -9,6 +9,8 @@ import { EnrolmentPrerequisiteController } from './enrolment-prerequisite.contro
 import { EnrolmentPrerequisiteService } from './enrolment-prerequisite.service';
 import { CohortSectionLinkService } from '../enrolment-read/cohort-section-link.service';
 import { CohortSectionLinkController } from '../enrolment-read/cohort-section-link.controller';
+import { CohortSectionLinkEndController } from '../enrolment-read/cohort-section-link-end.controller';
+import { CohortSectionLinkEndService } from '../enrolment-read/cohort-section-link-end.service';
 import { CohortSectionOptionsService } from '../enrolment-read/cohort-section-options.service';
 import { SectionLinkApprovers } from '../enrolment-read/section-link-approvers.port';
 import { ApproverGrantsModule } from '../approver-grants/approver-grants.module';
@@ -19,6 +21,7 @@ import { NamedApproverService } from '../approver-grants/named-approver.service'
   imports: [ApproverGrantsModule],
   controllers: [
     CohortSectionLinkController,
+    CohortSectionLinkEndController,
     EnrolmentCreateController,
     EnrolmentMembershipListController,
     EnrolmentPolicyController,
@@ -30,6 +33,7 @@ import { NamedApproverService } from '../approver-grants/named-approver.service'
     EnrolmentPolicyService,
     EnrolmentPrerequisiteService,
     CohortSectionLinkService,
+    CohortSectionLinkEndService,
     CohortSectionOptionsService,
     { provide: SectionLinkApprovers, useExisting: NamedApproverService },
   ],

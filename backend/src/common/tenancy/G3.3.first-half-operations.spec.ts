@@ -364,9 +364,7 @@ const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
     'release.authority.lookup',
   ],
   PROVISION: ['platform.tenant.provision'],
-  TEACHER_GRANT_READ: [
-    'assessments.assessment.read',
-  ],
+  TEACHER_GRANT_READ: ['assessments.assessment.read'],
   ASSESSMENT_LIST_READ: ['assessments.assessment.list'],
   SCHOOL: [
     'academic.institution_level.set',
@@ -496,6 +494,7 @@ const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
   ],
   SECTION_LINK: [
     'enrolment.cohort_section_link.publish',
+    'enrolment.cohort_section_link.end',
     'enrolment.cohort_section_link.list',
   ],
   APPROVER_NOMINATION: [

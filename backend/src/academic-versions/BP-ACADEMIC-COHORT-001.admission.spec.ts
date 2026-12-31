@@ -38,6 +38,8 @@ type Handler = (...args: never[]) => unknown;
 const C = AcademicCohortVersionController;
 const WRITE = ['BP-ACADEMIC-COHORT-001'];
 const READ = ['BP-ACADEMIC-COHORT-001', 'BP-LEARNER-ONBOARD-001'];
+// Feature 96 FR-013.d: the list alone also admits the enrolment capability.
+const LIST = [...READ, 'BP-ENROLMENT-CREATE-001'];
 const ROUTES: Array<{
   label: string;
   handler: Handler;
@@ -56,7 +58,7 @@ const ROUTES: Array<{
   {
     label: 'GET /academic/cohorts',
     handler: C.prototype.list,
-    capabilities: READ,
+    capabilities: LIST,
   },
   {
     label: 'GET /academic/cohorts/{cohortKey}/versions',
@@ -78,6 +80,22 @@ const req = (sub: string): SchoolCapabilityRequest => ({
 });
 
 describe('BP-ACADEMIC-COHORT-001 admission by catalogue grant', () => {
+  it('FR-013.d the enrolment capability alone lists cohorts and reaches no other cohort route', async () => {
+    const db = grantStoreFake();
+    seedGrant(db, {
+      principal_id: STAFF,
+      role: 'teacher',
+      operations: ['BP-ENROLMENT-CREATE-001'],
+      granted_by: ADMIN,
+    });
+    for (const route of ROUTES) {
+      const admitted = guardFor(db).canActivate(ctx(route.handler, req(STAFF)));
+      if (route.handler === C.prototype.list)
+        await expect(admitted).resolves.toBe(true);
+      else await expect(admitted).rejects.toBeInstanceOf(ForbiddenException);
+    }
+  });
+
   for (const route of ROUTES) {
     it(`BP-ACADEMIC-COHORT-001: ${route.label} declares the grant and no @Roles label`, () => {
       expect(Reflect.getMetadata(ROLES_KEY, route.handler)).toBeUndefined();

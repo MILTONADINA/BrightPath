@@ -9,6 +9,7 @@ import { SchoolCapabilityReadsController } from '../../school-capability-grants/
 import { ApproverPathSchoolGuard } from '../../approver-grants/approver-path-school.guard';
 import { HiringAdministratorGuard } from '../../staff/hire/hire-existing-member.authority';
 import { CohortSectionLinkController } from '../../enrolment-read/cohort-section-link.controller';
+import { CohortSectionLinkEndController } from '../../enrolment-read/cohort-section-link-end.controller';
 import { SchoolCapabilityGrantsController } from '../../school-capability-grants/school-capability-grants.controller';
 import { FinanceCollectionCapabilityGuard } from '../../finance-collection/finance-collection-capability.guard';
 import { FinanceAdjustmentsAdmissionGuard } from '../../finance-adjustments/finance-adjustments-admission.guard';
@@ -196,7 +197,8 @@ export function deciderOf(r: CompiledRoute): Decider | 'NONE' {
   // FR-013: the service asks the named approver (publish) or the current
   // grant (list) for the path school.
   if (
-    r.controller === CohortSectionLinkController &&
+    (r.controller === CohortSectionLinkController ||
+      r.controller === CohortSectionLinkEndController) &&
     guards.includes(ApproverPathSchoolGuard)
   )
     return 'SectionLinkServiceAuthority';

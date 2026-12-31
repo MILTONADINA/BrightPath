@@ -3765,6 +3765,11 @@ export const API_OPERATIONS = {
     path: '/api/v1/enrolment/schools/{organizationId}/cohort-section-links/section-options',
     tags: ['Enrolment'],
   },
+  CohortSectionLinkEndController_end: {
+    method: 'POST',
+    path: '/api/v1/enrolment/schools/{organizationId}/cohort-section-links/{linkId}/end',
+    tags: ['Enrolment'],
+  },
   CommAudienceController_draft: {
     method: 'POST',
     path: '/api/v1/communication/audiences/drafts',

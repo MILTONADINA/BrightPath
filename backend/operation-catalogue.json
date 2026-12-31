@@ -1,7 +1,7 @@
 {
   "schema": "brightpath.operation-catalogue.v1",
-  "digest": "sha256:88b08da44344bfaab6672c03e38ac01bfc950557ca6d39bbd1bf22452ed7f9bd",
-  "count": 3515,
+  "digest": "sha256:e15c81dcb1e07d5fd7fde504f83a7f35ddda338b5e4d945a3fa8217c0f58bc09",
+  "count": 3516,
   "unclassified_count": 67,
   "operations": [
     {
@@ -32631,6 +32631,20 @@
       ],
       "public_marker": false,
       "source": "backend/src/enrolment-read/cohort-section-link.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/enrolment/schools/:organizationId/cohort-section-links/:linkId/end",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/enrolment/schools/:organizationId/cohort-section-links/:linkId/end",
+      "owning_module": "enrolment-read",
+      "auth_class": "supabase-session",
+      "guards": [
+        "ApproverPathSchoolGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/enrolment-read/cohort-section-link-end.controller.ts"
     },
     {
       "id": "backend:POST /api/v1/enrolment/schools/:organizationId/cohort-section-links/:linkId/publication",

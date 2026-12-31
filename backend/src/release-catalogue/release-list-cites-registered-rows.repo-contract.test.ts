@@ -513,6 +513,16 @@ const PENDING_REGISTRATION = [
     binding: 'GET /api/v1/enrolment-memberships',
     ledger: 'BM-224',
   },
+  // PENDING REGISTRATION: the class placement screen (feature 96 FR-013.c).
+  // It cites its own id and is on no release list. Ledger BM-147.
+  // supervisor ruling 2026-12-23, owner confirms before main
+  {
+    operation: 'enrolment.cohort_section_link.end',
+    requirement: 'enrolment.cohort_section_link.end',
+    binding:
+      'POST /api/v1/enrolment/schools/:organizationId/cohort-section-links/:linkId/end',
+    ledger: 'BM-147',
+  },
   // PENDING REGISTRATION: correct and reopen a submitted register (feature 31).
   // Reason: the two routes are not the operations row 27 admits
   // (BP-ATTENDANCE-CORRECT-001, list A), so citing it would let a release root

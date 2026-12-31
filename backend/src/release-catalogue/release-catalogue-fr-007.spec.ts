@@ -263,6 +263,8 @@ const PINNED: Record<string, string> = {
   // Feature 96 FR-013: the cohort-to-section link routes, DISABLED.
   'enrolment.cohort_section_link.draft':
     'POST /api/v1/enrolment/schools/:organizationId/cohort-section-links',
+  'enrolment.cohort_section_link.end':
+    'POST /api/v1/enrolment/schools/:organizationId/cohort-section-links/:linkId/end',
   'enrolment.cohort_section_link.publish':
     'POST /api/v1/enrolment/schools/:organizationId/cohort-section-links/:linkId/publication',
   'enrolment.cohort_section_link.section_options':

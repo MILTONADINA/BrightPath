@@ -523,4 +523,51 @@ describe('BP-ENROLMENT-CREATE-001 FR-013 the cohort-to-section link routes', () 
       expect(undeclaredResponseKeys(dto, body)).toEqual([]);
     }
   });
+
+  it('FR-013.c only the named person ends a published link, once, and nothing else changes', async () => {
+    const end = (
+      user: string,
+      linkId: string,
+      { schoolId, impersonated = false, body = {} } = {} as {
+        schoolId?: string;
+        impersonated?: boolean;
+        body?: Record<string, unknown>;
+      },
+    ) =>
+      as(
+        request(app.getHttpServer()).post(`${base(schoolId)}/${linkId}/end`),
+        user,
+        impersonated,
+      ).send({ intent_id: randomUUID(), ...body });
+    const row = (id: string) =>
+      prisma.cohort_section_link_versions.findFirstOrThrow({
+        where: { tenant_id: tenantId, id },
+      });
+    const link = (await draft(drafter).expect(201)).body as { id: string };
+
+    const early = await end(approver, link.id).expect(409);
+    expect(JSON.stringify(early.body)).toContain(
+      'ENROLMENT_SECTION_LINK_NOT_PUBLISHED',
+    );
+    await publish(approver, link.id).expect(201);
+    const published = await row(link.id);
+
+    await end(stranger, link.id).expect(403);
+    await end(siblingAdmin, link.id).expect(403);
+    await end(approver, link.id, { impersonated: true }).expect(403);
+    await end(approver, link.id, { schoolId: sibling.schoolId }).expect(403);
+    await end(approver, link.id, { body: { intent_id: undefined } }).expect(
+      400,
+    );
+    await end(approver, randomUUID()).expect(404);
+    await expect(row(link.id)).resolves.toEqual(published);
+
+    const ended = await end(approver, link.id).expect(201);
+    expect(ended.body).toMatchObject({ id: link.id, status: 'superseded' });
+    await expect(row(link.id)).resolves.toEqual({
+      ...published,
+      status: 'superseded',
+    });
+    await end(approver, link.id).expect(409);
+  });
 });

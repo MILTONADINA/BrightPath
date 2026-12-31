@@ -13,7 +13,19 @@ import {
   CLASS_SECTION_REF_SELECT,
   STUDENT_REF_SELECT,
 } from './enrollments-list-selects';
+import {
+  andNotOwned,
+  asEnrolment,
+  membershipList,
+  splitWindow,
+} from './enrollments-lists-membership.helper';
+import {
+  classRoster,
+  classRosterDetailed,
+} from './enrollments-class-roster.helper';
 
+// Every list resolves current enrolments by feature 96 FR-016.b: placed
+// memberships first, then the stored rows the membership store does not own.
 // List-fetch methods extracted from EnrollmentsQueryService for Q-10.
 // These five methods return collections (with includes for the
 // commonly-needed joins). Ownership checks + counts + checkExisting
@@ -24,15 +36,6 @@ import {
 export class EnrollmentsListsService {
   constructor(private prisma: PrismaService) {}
 
-  // A "currently enrolled" roster must match BOTH the canonical 'enrolled' and
-  // the legacy 'active' value (see enrollment-status.ts) — an exact single
-  // literal silently drops rows written by the other path and empties the
-  // roster (breaking report-card generation). Explicit non-enrolled statuses
-  // ('withdrawn'|'transferred'|'completed') keep their exact filter.
-  private statusWhere(status: string): { in: string[] } | string {
-    return enrollmentStatusWhere(status);
-  }
-
   async findAll(
     tenantId: string,
     reader: StudentListReader,
@@ -42,13 +45,19 @@ export class EnrollmentsListsService {
     // Clamp at the service boundary so list responses can never return
     // unbounded rows, even if a caller bypasses the controller DTO.
     const limit = Math.min(Math.max(filters?.limit ?? 25, 1), 100);
+    const scope = await studentListScopeWhere(this.prisma, tenantId, reader);
+    const members = await membershipList(this.prisma, {
+      tenantId,
+      readScope: scope,
+      classSectionId: filters?.classSectionId,
+      academicYearId: filters?.academicYearId,
+      status: filters?.status,
+    });
     const where: Prisma.student_enrollmentsWhereInput = {
       tenant_id: tenantId,
       deleted_at: null,
-      ...studentReadRelation(
-        tenantId,
-        await studentListScopeWhere(this.prisma, tenantId, reader),
-      ),
+      ...studentReadRelation(tenantId, scope),
+      ...andNotOwned(members),
     };
     if (filters?.classSectionId)
       where.class_section_id = filters.classSectionId;
@@ -58,7 +67,8 @@ export class EnrollmentsListsService {
     // transitional set so legacy un-backfilled 'active' rows aren't dropped.
     if (filters?.status) where.status = enrollmentStatusWhere(filters.status);
 
-    const [data, total] = await Promise.all([
+    const window = splitWindow(members.rows, (page - 1) * limit, limit);
+    const [stored, storedTotal] = await Promise.all([
       this.prisma.student_enrollments.findMany({
         where,
         include: {
@@ -66,14 +76,15 @@ export class EnrollmentsListsService {
           class_sections: { select: CLASS_SECTION_REF_SELECT },
         },
         orderBy: [{ created_at: 'desc' }, { id: 'desc' }],
-        skip: (page - 1) * limit,
-        take: limit,
+        skip: window.skip,
+        take: window.take,
       }),
       this.prisma.student_enrollments.count({ where }),
     ]);
+    const total = storedTotal + members.rows.length;
 
     return {
-      data,
+      data: [...window.rows, ...asEnrolment(stored)],
       meta: { total, page, limit, hasMore: page * limit < total },
     };
   }
@@ -89,8 +100,15 @@ export class EnrollmentsListsService {
     window?: PageWindow,
   ) {
     const pageSlice = pageWindow(window?.page, window?.limit);
-    return this.prisma.student_enrollments.findMany({
+    const members = await membershipList(this.prisma, {
+      tenantId,
+      readScope,
+      studentId,
+    });
+    const slice = splitWindow(members.rows, pageSlice.skip, pageSlice.take);
+    const stored = await this.prisma.student_enrollments.findMany({
       where: {
+        ...andNotOwned(members),
         deleted_at: null,
         student_id: studentId,
         tenant_id: tenantId,
@@ -101,9 +119,10 @@ export class EnrollmentsListsService {
         academic_years: { select: { id: true, name: true } },
       },
       orderBy: [{ created_at: 'desc' }, { id: 'desc' }],
-      skip: pageSlice.skip,
-      take: pageSlice.take,
+      skip: slice.skip,
+      take: slice.take,
     });
+    return [...slice.rows, ...asEnrolment(stored)];
   }
 
   async findByStudentDetailed(
@@ -113,8 +132,15 @@ export class EnrollmentsListsService {
     window?: PageWindow,
   ) {
     const pageSlice = pageWindow(window?.page, window?.limit);
-    return this.prisma.student_enrollments.findMany({
+    const members = await membershipList(this.prisma, {
+      tenantId,
+      readScope,
+      studentId,
+    });
+    const slice = splitWindow(members.rows, pageSlice.skip, pageSlice.take);
+    const stored = await this.prisma.student_enrollments.findMany({
       where: {
+        ...andNotOwned(members),
         deleted_at: null,
         student_id: studentId,
         tenant_id: tenantId,
@@ -128,62 +154,41 @@ export class EnrollmentsListsService {
         },
       },
       orderBy: [{ created_at: 'desc' }, { id: 'desc' }],
-      skip: pageSlice.skip,
-      take: pageSlice.take,
+      skip: slice.skip,
+      take: slice.take,
     });
+    return [...slice.rows, ...asEnrolment(stored)];
   }
 
-  async findByClass(
+  findByClass(
     tenantId: string,
     readScope: Prisma.studentsWhereInput,
     classSectionId: string,
     status = 'enrolled',
     window?: PageWindow,
   ) {
-    const pageSlice = pageWindow(window?.page, window?.limit);
-    return this.prisma.student_enrollments.findMany({
-      where: {
-        deleted_at: null,
-        class_section_id: classSectionId,
-        status: this.statusWhere(status),
-        tenant_id: tenantId,
-        ...studentReadRelation(tenantId, readScope),
-      },
-      include: { students: { select: STUDENT_REF_SELECT } },
-      orderBy: [{ students: { last_name: 'asc' } }, { id: 'asc' }],
-      skip: pageSlice.skip,
-      take: pageSlice.take,
+    return classRoster(this.prisma, {
+      tenantId,
+      readScope,
+      classSectionId,
+      status,
+      window,
     });
   }
 
-  async findByClassDetailed(
+  findByClassDetailed(
     tenantId: string,
     readScope: Prisma.studentsWhereInput,
     classSectionId: string,
     status = 'enrolled',
     window?: PageWindow,
   ) {
-    const pageSlice = pageWindow(window?.page, window?.limit);
-    return this.prisma.student_enrollments.findMany({
-      where: {
-        deleted_at: null,
-        class_section_id: classSectionId,
-        status: this.statusWhere(status),
-        tenant_id: tenantId,
-        ...studentReadRelation(tenantId, readScope),
-      },
-      include: {
-        students: {
-          select: {
-            ...STUDENT_REF_SELECT,
-            profiles: { select: { full_name: true } },
-          },
-        },
-        class_sections: { select: CLASS_SECTION_REF_SELECT },
-      },
-      orderBy: [{ created_at: 'desc' }, { id: 'desc' }],
-      skip: pageSlice.skip,
-      take: pageSlice.take,
+    return classRosterDetailed(this.prisma, {
+      tenantId,
+      readScope,
+      classSectionId,
+      status,
+      window,
     });
   }
 }

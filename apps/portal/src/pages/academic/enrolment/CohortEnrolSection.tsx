@@ -7,15 +7,14 @@
 import { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Alert, Button, CircularProgress, Stack } from '@mui/material';
-import { useAuth } from '@/contexts/AuthContext';
 import { useCapabilityProjection } from '@/components/navigation/capability-projection/useCapabilityProjection';
-import { projectionAdmits, soleGrantSchool } from '@/pages/admin/role-grants/grant-access';
-import { fetchGrants } from '@/pages/admin/role-grants/grants-api';
+import { projectionAdmits } from '@/pages/admin/role-grants/grant-access';
 import type { CohortVersion } from '@/lib/api/academic-versions';
 import { backendApi } from '@/lib/api/backend-api-client';
 import { EnrolmentPolicyPanel, type PolicyView } from '../EnrolmentPolicyPanel';
 import { CohortMembers } from './CohortMembers';
 import { EnrolLearnerForm } from './EnrolLearnerForm';
+import { useActingSchool } from './useActingSchool';
 import { ENROLMENT_CREATE_OPERATION, LOAD_FAILED, readProblem } from './enrolment-acts.strings';
 
 type SectionProps = { cohorts: CohortVersion[]; online: boolean };
@@ -27,16 +26,7 @@ export function CohortEnrolSection(props: SectionProps) {
 }
 
 function EnrolmentActs({ cohorts, online }: SectionProps) {
-  const { profile, getCurrentOrganizationId } = useAuth();
-  const profileSchool = getCurrentOrganizationId();
-  const ownGrants = useQuery({
-    queryKey: ['grant-own-school', profile?.tenant_id, profile?.id],
-    queryFn: () => fetchGrants({ page: 1, limit: 100, principalId: profile?.id ?? '', status: 'active' }),
-    enabled: !profileSchool && !!profile?.id,
-    staleTime: 0,
-    retry: false,
-  });
-  const organizationId = profileSchool ?? (ownGrants.data ? soleGrantSchool(ownGrants.data.data) : null);
+  const { ownGrants, organizationId } = useActingSchool();
   const policy = useQuery({
     queryKey: ['enrol-published-policy', organizationId],
     queryFn: async () =>

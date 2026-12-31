@@ -17,7 +17,10 @@ import { Badge } from "@/components/ui/badge";
 
 import { IconButton } from "@mui/material";
 import { useClassEnrollmentPage, useClassEnrollmentStats, useDeleteEnrollment } from "@/hooks/useEnrollments";
-import { useParams } from "react-router-dom";
+import { Link as RouterLink, useParams } from "react-router-dom";
+import { useCapabilityProjection } from "@/components/navigation/capability-projection/useCapabilityProjection";
+import { projectionAdmits } from "@/pages/admin/role-grants/grant-access";
+import { WITHDRAW_OPERATION } from "./enrolment/enrolment-acts.strings";
 import { useEffect, useState } from "react";
 
 import Box from "@mui/material/Box";
@@ -33,6 +36,7 @@ export default function EnrollmentsManager() {
   } = useClassEnrollmentPage(classId || "", page, pageSize);
   const { data: stats, isLoading: statsLoading, error: statsError } = useClassEnrollmentStats(classId || "");
   const deleteEnrollment = useDeleteEnrollment();
+  const canWithdraw = projectionAdmits(useCapabilityProjection(), WITHDRAW_OPERATION);
 
   useEffect(() => setPage(1), [classId]);
 
@@ -112,14 +116,23 @@ export default function EnrollmentsManager() {
                         <TableCell>{enrollment.class_sections?.name || "-"}</TableCell>
                         <TableCell sx={{ textAlign: 'center' }}><Badge variant={statusColors[enrollment.status] ?? "default"}>{enrollment.status}</Badge></TableCell>
                         <TableCell sx={{ textAlign: 'center' }}>
-                          <IconButton
-                            size="small"
-                            onClick={() => deleteEnrollment.mutate(enrollment.id)}
-                            sx={{ color: 'error.main' }}
-                            aria-label="Delete enrollment"
-                          >
-                            <DeleteIcon sx={{ height: 16, width: 16 }} />
-                          </IconButton>
+                          {enrollment.record_kind === "membership" ? (
+                            // A membership is ended by the withdrawal path, never by a delete.
+                            canWithdraw && (
+                              <Button component={RouterLink} to={`/academic/enrollments/${enrollment.id}/withdraw`} size="small" aria-label={`Withdraw ${studentName}`} sx={{ minBlockSize: 48 }}>
+                                Withdraw
+                              </Button>
+                            )
+                          ) : (
+                            <IconButton
+                              size="small"
+                              onClick={() => deleteEnrollment.mutate(enrollment.id)}
+                              sx={{ color: 'error.main' }}
+                              aria-label="Delete enrollment"
+                            >
+                              <DeleteIcon sx={{ height: 16, width: 16 }} />
+                            </IconButton>
+                          )}
                         </TableCell>
                       </TableRow>
                     );

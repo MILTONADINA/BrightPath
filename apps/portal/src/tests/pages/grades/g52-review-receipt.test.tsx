@@ -22,6 +22,8 @@ import { GradeHistoryPanel } from '@/components/grades/lifecycle-publication/Gra
 
 const api = vi.hoisted(() => ({ get: vi.fn(), put: vi.fn(), post: vi.fn() }));
 vi.mock('@/lib/api/backendApi', () => ({ backendApi: api }));
+// FR-024: this user is admitted for publish, correct and withdraw.
+vi.mock('@/components/navigation/capability-projection/useCapabilityProjection', () => ({ useIsOperationAdmitted: () => true }));
 vi.mock('@/lib/production-logger', () => ({
   prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() },
 }));

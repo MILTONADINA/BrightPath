@@ -22,6 +22,7 @@ import { resolveActorCapabilityOrganizationScope } from '../common/organization-
 import type { ActorOrganizationScope } from '../common/organization-scope.helper';
 import { loadEffectiveTeachingAssignments } from '../teacher/teacher-effective-assignment.helper';
 import { requireAssessmentSoftDeleteSchema } from './assessment-soft-delete.proxy';
+import { withDefinitions } from './assessment-definition-list.helper';
 
 export interface AssessmentReadCaller {
   userId: string;
@@ -321,30 +322,48 @@ export async function findReadableAssessments(
   if (filters.subjectId) where.subject_id = filters.subjectId;
   if (filters.status) where.status = filters.status;
   if (filters.type) where.type = filters.type;
-  const cursor = decodeCreatedAtCursor(filters.after);
-  const [total, rows] = await requireAssessmentSoftDeleteSchema(() =>
-    Promise.all([
-      prisma.assessments.count({ where }),
-      prisma.assessments.findMany({
-        where,
-        include: {
-          classes: { select: { id: true, name: true } },
-          courses: {
-            select: { id: true, course_name: true, course_code: true },
+  const legacyPage = async (after?: string) => {
+    const cursor = decodeCreatedAtCursor(after);
+    const [total, rows] = await requireAssessmentSoftDeleteSchema(() =>
+      Promise.all([
+        prisma.assessments.count({ where }),
+        prisma.assessments.findMany({
+          where,
+          include: {
+            classes: { select: { id: true, name: true } },
+            courses: {
+              select: { id: true, course_name: true, course_code: true },
+            },
+            subjects: { select: { id: true, name: true, code: true } },
+            terms: { select: { name: true, is_current: true } },
+            _count: { select: { grades: { where: { deleted_at: null } } } },
           },
-          subjects: { select: { id: true, name: true, code: true } },
-          terms: { select: { name: true, is_current: true } },
-          _count: { select: { grades: { where: { deleted_at: null } } } },
-        },
-        orderBy: [{ due_date: 'desc' }, { id: 'desc' }],
-        ...createdAtCursorArgs(cursor),
-        take: limit + 1,
-      }),
-    ]),
-  );
+          orderBy: [{ due_date: 'desc' }, { id: 'desc' }],
+          ...createdAtCursorArgs(cursor),
+          take: limit + 1,
+        }),
+      ]),
+    );
+    return toCursorPage(rows, limit, total);
+  };
+  // FR-021: the publication duties list definitions too.
+  if (caller.grantedSchoolIds?.length) {
+    return {
+      success: true,
+      ...(await withDefinitions(
+        prisma,
+        tenantId,
+        caller.grantedSchoolIds,
+        filters,
+        limit,
+        legacyPage,
+      )),
+      pagination: 'LIVE_KEYSET' as const,
+    };
+  }
   return {
     success: true,
-    ...toCursorPage(rows, limit, total),
+    ...(await legacyPage(filters.after)),
     pagination: 'LIVE_KEYSET' as const,
   };
 }

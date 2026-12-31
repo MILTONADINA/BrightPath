@@ -114,6 +114,12 @@ function fixture({
   const delegate = assessmentsDelegate([...rows, ...extra]);
   const prisma = Object.assign(db, {
     assessments: delegate,
+    // FR-021: the list and detail also read definitions; this school has none.
+    assessment_definitions: {
+      count: jest.fn(async () => 0),
+      findMany: jest.fn(async () => []),
+      findFirst: jest.fn(async () => null),
+    },
     user_roles: {
       findMany: jest.fn(async () =>
         label ? [{ role: 'admin', organization_id: SCHOOL_A2 }] : [],

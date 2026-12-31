@@ -20,6 +20,7 @@ import { AcademicYearsService } from '../academic/academic-years.service';
 import { AcademicCalendarVersionService } from './academic-calendar-version.service';
 import { academicIntentDigest } from './academic-version-common.helper';
 import { AcademicYearCreateController } from './academic-year-create.controller';
+import { AcademicSetupReadsService } from './academic-setup-reads.service';
 import { AcademicYearCreateDto } from './dto/academic-year-create.dto';
 import {
   ACTOR,
@@ -321,7 +322,10 @@ describe('INV-TENANCY-098 standalone academic year create', () => {
 
   it('the controller derives actor, tenant and capability scope from the request', async () => {
     const f = fixture();
-    const controller = new AcademicYearCreateController(f.service);
+    const controller = new AcademicYearCreateController(
+      f.service,
+      new AcademicSetupReadsService(f.prisma),
+    );
     await expect(
       controller.create(
         {

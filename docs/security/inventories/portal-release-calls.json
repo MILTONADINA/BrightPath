@@ -11,7 +11,7 @@
     "docs/security/inventories/portal-release-calls.allow.json"
   ],
   "enabled_requirement_count": 55,
-  "catalogue_entry_count": 258,
+  "catalogue_entry_count": 264,
   "counts": {
     "OK": 99,
     "UNCATALOGUED": 3977,
@@ -97895,7 +97895,7 @@
       "source_path": "/me/capabilities",
       "expression": "http.get(CAPABILITY_PROJECTION_PATH, {",
       "import_chain": [
-        "apps/portal/src/routes/shared.routes.imports.ts:211",
+        "apps/portal/src/routes/shared.routes.imports.ts:212",
         "apps/portal/src/pages/students/learner-onboard/LearnerOnboardPage.tsx:39",
         "apps/portal/src/components/navigation/capability-projection/useCapabilityProjection.ts:56",
         "apps/portal/src/components/navigation/capability-projection/capabilityProjectionClient.ts:73"
@@ -97916,7 +97916,7 @@
       "source_path": "{*}",
       "expression": "fetcher()",
       "import_chain": [
-        "apps/portal/src/routes/shared.routes.imports.ts:211",
+        "apps/portal/src/routes/shared.routes.imports.ts:212",
         "apps/portal/src/pages/students/learner-onboard/LearnerOnboardPage.tsx:39",
         "apps/portal/src/components/navigation/capability-projection/useCapabilityProjection.ts:56",
         "apps/portal/src/components/navigation/capability-projection/capabilityProjectionStore.ts:99"
@@ -97937,7 +97937,7 @@
       "source_path": "{*}",
       "expression": "backendApi.get(url, config)",
       "import_chain": [
-        "apps/portal/src/routes/shared.routes.imports.ts:211",
+        "apps/portal/src/routes/shared.routes.imports.ts:212",
         "apps/portal/src/pages/students/learner-onboard/LearnerOnboardPage.tsx:39",
         "apps/portal/src/components/navigation/capability-projection/useCapabilityProjection.ts:56",
         "apps/portal/src/components/navigation/capability-projection/useCapabilityProjection.ts:47"
@@ -98012,7 +98012,7 @@
       "source_path": "/schools/{*}/learner-onboarding",
       "expression": "backendApi.post<LearnerOnboardResult>(",
       "import_chain": [
-        "apps/portal/src/routes/shared.routes.imports.ts:211",
+        "apps/portal/src/routes/shared.routes.imports.ts:212",
         "apps/portal/src/pages/students/learner-onboard/LearnerOnboardPage.tsx:39",
         "apps/portal/src/pages/students/learner-onboard/useLearnerOnboard.ts:55",
         "apps/portal/src/lib/api/learner-onboard.ts:79"
@@ -98033,7 +98033,7 @@
       "source_path": "/academic/cohorts",
       "expression": "backendApi.get<CohortPage>('/academic/cohorts', { params })",
       "import_chain": [
-        "apps/portal/src/routes/shared.routes.imports.ts:211",
+        "apps/portal/src/routes/shared.routes.imports.ts:212",
         "apps/portal/src/pages/students/learner-onboard/LearnerOnboardPage.tsx:39",
         "apps/portal/src/lib/api/learner-onboard.ts:93"
       ],
@@ -98373,7 +98373,7 @@
       "source_path": "/access/role-grants",
       "expression": "backendApi.get<GrantList>('/access/role-grants', { params })",
       "import_chain": [
-        "apps/portal/src/routes/shared.routes.imports.ts:211",
+        "apps/portal/src/routes/shared.routes.imports.ts:212",
         "apps/portal/src/pages/students/learner-onboard/LearnerOnboardPage.tsx:39",
         "apps/portal/src/pages/admin/role-grants/grants-api.ts:97"
       ],

@@ -25,6 +25,7 @@ import type {
   FinanceFeeItemSupersedeDto,
 } from './finance-fee-item.dto';
 import {
+  assertKindMayChange,
   namesReplaced,
   replacementLineage,
 } from '../../finance/fee-structure-lineage.helper';
@@ -238,6 +239,9 @@ export async function supersedeFeeItemInTx(
     );
   }
   assertSameCurrency(prior.currency, dto.currency);
+  if (dto.category.trim().toLowerCase() !== prior.category.toLowerCase()) {
+    await assertKindMayChange(tx, tenantId, prior.item_key, prior.lineage_id);
+  }
   await assertFeeItemNotInUse(tx, {
     tenantId,
     organizationId: prior.organization_id,

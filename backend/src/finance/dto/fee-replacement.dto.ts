@@ -74,6 +74,7 @@ export class FeeReplacementRefusalDto {
 export class FeeReplacementRefusalPageDto {
   @ApiProperty({ type: [FeeReplacementRefusalDto] })
   rows!: FeeReplacementRefusalDto[];
+  @ApiProperty({ enum: ['LIVE_KEYSET'] }) pagination!: 'LIVE_KEYSET';
   @ApiProperty({ type: String, format: 'uuid', nullable: true })
   next_cursor!: string | null;
   @ApiProperty() complete!: boolean;

@@ -28,32 +28,42 @@ export async function feePolicyChoices(
   const school = query.organization_id ?? (held.length === 1 ? held[0] : null);
   const limit = query.limit ?? 100;
   const take = limit + 1;
-  const skip = ((query.page ?? 1) - 1) * limit;
+  // One position per list, in the order of `lists`; '-' is a list read out.
+  const slots = query.cursor?.split('.') ?? [];
+  const after = (list: number): { cursor?: { id: string }; skip?: 1 } =>
+    slots[list] && slots[list] !== '-'
+      ? { cursor: { id: slots[list] }, skip: 1 }
+      : {};
+  const open = (list: number) => slots[list] !== '-';
   const year = query.academic_year_id
     ? { academic_year_id: query.academic_year_id }
     : {};
   const own = [{ organization_id: null }, { organization_id: school }];
   const [schools, tenant, academicYears, terms, grades, structures, items] =
     await Promise.all([
-      db.organizations.findMany({
-        where: { tenant_id: tenantId, id: { in: held } },
-        select: { id: true, name: true },
-        orderBy: [{ name: 'asc' }, { id: 'asc' }],
-        take,
-        skip,
-      }),
+      !open(0)
+        ? []
+        : db.organizations.findMany({
+            where: { tenant_id: tenantId, id: { in: held } },
+            select: { id: true, name: true },
+            orderBy: [{ name: 'asc' }, { id: 'asc' }],
+            take,
+            ...after(0),
+          }),
       db.tenants.findUnique({
         where: { id: tenantId },
         select: { currency: true },
       }),
-      db.academic_years.findMany({
-        where: { tenant_id: tenantId },
-        select: { id: true, name: true },
-        orderBy: [{ start_date: 'desc' }, { id: 'asc' }],
-        take,
-        skip,
-      }),
-      school && drafts && query.academic_year_id
+      !open(1)
+        ? []
+        : db.academic_years.findMany({
+            where: { tenant_id: tenantId },
+            select: { id: true, name: true },
+            orderBy: [{ start_date: 'desc' }, { id: 'asc' }],
+            take,
+            ...after(1),
+          }),
+      open(2) && school && drafts && query.academic_year_id
         ? db.terms.findMany({
             where: {
               tenant_id: tenantId,
@@ -67,19 +77,19 @@ export async function feePolicyChoices(
             select: { id: true, name: true, academic_year_id: true },
             orderBy: [{ start_date: 'desc' }, { id: 'asc' }],
             take,
-            skip,
+            ...after(2),
           })
         : [],
-      school
+      open(3) && school
         ? db.grade_levels.findMany({
             where: { tenant_id: tenantId, is_active: true, OR: own },
             select: { id: true, name: true },
             orderBy: [{ level: 'asc' }, { id: 'asc' }],
             take,
-            skip,
+            ...after(3),
           })
         : [],
-      school && query.academic_year_id
+      open(4) && school && query.academic_year_id
         ? db.fee_structures.findMany({
             where: { tenant_id: tenantId, ...year, deleted_at: null, OR: own },
             select: {
@@ -93,10 +103,10 @@ export async function feePolicyChoices(
             },
             orderBy: [{ name: 'asc' }, { id: 'asc' }],
             take,
-            skip,
+            ...after(4),
           })
         : [],
-      school && drafts && query.academic_year_id
+      open(5) && school && drafts && query.academic_year_id
         ? db.finance_fee_items.findMany({
             where: {
               tenant_id: tenantId,
@@ -113,7 +123,7 @@ export async function feePolicyChoices(
             },
             orderBy: [{ name: 'asc' }, { id: 'asc' }],
             take,
-            skip,
+            ...after(5),
           })
         : [],
     ]);
@@ -134,9 +144,15 @@ export async function feePolicyChoices(
         ).map((grade) => [grade.id, grade.name])
       : [],
   );
+  const more = lists.some((list) => list.length > limit);
   return {
-    pagination: 'OFFSET',
-    has_more: lists.some((list) => list.length > limit),
+    pagination: 'LIVE_KEYSET',
+    has_more: more,
+    next_cursor: more
+      ? lists
+          .map((list) => (list.length > limit ? list[limit - 1].id : '-'))
+          .join('.')
+      : null,
     schools: page(schools).map((s) => ({
       ...s,
       currency: tenant?.currency ?? null,

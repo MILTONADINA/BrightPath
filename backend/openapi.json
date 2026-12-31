@@ -34414,14 +34414,12 @@
             }
           },
           {
-            "name": "page",
+            "name": "cursor",
             "required": false,
             "in": "query",
             "schema": {
-              "minimum": 1,
-              "maximum": 1000,
-              "default": 1,
-              "type": "number"
+              "maxLength": 221,
+              "type": "string"
             }
           }
         ],
@@ -247724,11 +247722,15 @@
           "pagination": {
             "type": "string",
             "enum": [
-              "OFFSET"
+              "LIVE_KEYSET"
             ]
           },
           "has_more": {
             "type": "boolean"
+          },
+          "next_cursor": {
+            "type": "string",
+            "nullable": true
           },
           "schools": {
             "type": "array",
@@ -247770,6 +247772,7 @@
         "required": [
           "pagination",
           "has_more",
+          "next_cursor",
           "schools",
           "academic_years",
           "terms",
@@ -247896,6 +247899,12 @@
               "$ref": "#/components/schemas/FeeReplacementRefusalDto"
             }
           },
+          "pagination": {
+            "type": "string",
+            "enum": [
+              "LIVE_KEYSET"
+            ]
+          },
           "next_cursor": {
             "type": "string",
             "format": "uuid",
@@ -247907,6 +247916,7 @@
         },
         "required": [
           "rows",
+          "pagination",
           "next_cursor",
           "complete"
         ]

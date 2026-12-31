@@ -38,6 +38,8 @@ describe('FeeStructuresService', () => {
       update: jest.fn(),
       delete: jest.fn(),
     },
+    // FR-019.f: a change of kind looks for a recorded replacement.
+    finance_fee_items: { findFirst: jest.fn().mockResolvedValue(null) },
     fee_items: {
       findMany: jest.fn(),
       create: jest.fn(),

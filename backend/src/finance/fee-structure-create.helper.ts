@@ -6,9 +6,10 @@ import { FinanceCreateFeeStructureDto } from './dto/create-fee-structure.dto';
 import { assertFeeStructureFksInTenant } from './fee-structure-fk-guard';
 import { resolveFeeStructureCreateOrganization } from './fee-structure-organization-scope.helper';
 import { assertFeeStructureNotInUse } from './fee-structure-update.helper';
-import { withFeeCatalogLock } from './fee-catalog-lock.helper';
+import { withFeeCatalogRecording } from './fee-catalog-lock.helper';
 import {
   namesReplaced,
+  recordReplacement,
   replacementLineage,
 } from './fee-structure-lineage.helper';
 import { exactInsensitive } from '../common/exact-identifier.helper';
@@ -42,10 +43,12 @@ export function createFinanceFeeStructureSerialized(
   tenantId: string,
   dto: FinanceCreateFeeStructureDto,
   scope?: ActorOrganizationScope,
+  actorId?: string,
 ) {
-  return withFeeCatalogLock(
+  return withFeeCatalogRecording(
     prisma,
     tenantId,
+    namesReplaced(dto),
     async (tx: Prisma.TransactionClient) => {
       const organizationId = await resolveFeeStructureCreateOrganization(
         tx,
@@ -99,6 +102,15 @@ export function createFinanceFeeStructureSerialized(
       if (existing) {
         // FR-014: a fee already in use is not brought back under its version.
         await assertFeeStructureNotInUse(tx, tenantId, existing.id);
+        // FR-019.a: the same checks as recording it afterwards.
+        const recorded = namesReplaced(dto)
+          ? await recordReplacement(
+              tx,
+              { tenantId, actorId },
+              { ...existing, category },
+              dto,
+            )
+          : null;
         return tx.fee_structures.update({
           where: { id: existing.id, tenant_id: tenantId },
           data: {
@@ -112,9 +124,7 @@ export function createFinanceFeeStructureSerialized(
             is_mandatory: dto.is_mandatory ?? true,
             is_active: dto.is_active ?? true,
             deleted_at: null,
-            ...(lineage && lineage !== existing.id
-              ? { lineage_id: existing.lineage_id ?? lineage }
-              : {}),
+            ...(recorded ? { lineage_id: recorded } : {}),
           },
         });
       }

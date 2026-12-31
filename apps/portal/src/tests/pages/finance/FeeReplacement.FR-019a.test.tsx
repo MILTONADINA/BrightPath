@@ -29,9 +29,10 @@ const page = (more: object) => ({
 beforeEach(() => {
   api.post.mockReset().mockResolvedValue({ data: {} });
   api.get.mockReset().mockImplementation(async (url: string) => {
-    if (url.includes('page=2')) return page({ fee_items: [row(4, 'Old item')] });
+    if (url.includes('cursor=next')) return page({ fee_items: [row(4, 'Old item')] });
     return page({
       has_more: true,
+      next_cursor: 'next',
       fee_structures: [row(2, 'New fee'), row(3, 'Old fee'), row(5, 'Bus', 'transport')],
     });
   });

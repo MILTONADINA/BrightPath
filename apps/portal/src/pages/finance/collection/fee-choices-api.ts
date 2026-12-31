@@ -34,6 +34,7 @@ export interface FeeChoices {
 type ChoicePage = Omit<FeeChoices, 'fee_items'> & {
   fee_items?: FeeChoiceItem[];
   has_more?: boolean;
+  next_cursor?: string | null;
 };
 
 /** A school with more pages than this is a fault, not a list to cut. */
@@ -45,7 +46,6 @@ async function readAllPages(params: URLSearchParams): Promise<FeeChoices> {
     schools: [], academic_years: [], terms: [], grade_levels: [], fee_structures: [], fee_items: [],
   };
   for (let page = 1; page <= MAX_PAGES; page++) {
-    if (page > 1) params.set('page', String(page));
     const query = params.toString();
     const { data } = await backendApi.get<ChoicePage>(
       `/finance/fee-policy-choices${query ? `?${query}` : ''}`,
@@ -56,7 +56,8 @@ async function readAllPages(params: URLSearchParams): Promise<FeeChoices> {
     all.grade_levels.push(...data.grade_levels);
     all.fee_structures.push(...data.fee_structures);
     all.fee_items.push(...(data.fee_items ?? []));
-    if (!data.has_more) return all;
+    if (!data.has_more || !data.next_cursor) return all;
+    params.set('cursor', data.next_cursor);
   }
   throw new Error('Too many fee choices to read');
 }

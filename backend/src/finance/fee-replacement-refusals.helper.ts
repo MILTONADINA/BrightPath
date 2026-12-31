@@ -58,6 +58,7 @@ export async function replacementRefusals(
   const items = found.slice(0, PAGE);
   const complete = found.length <= PAGE;
   const page = {
+    pagination: 'LIVE_KEYSET' as const,
     next_cursor: complete ? null : items[items.length - 1].id,
     complete,
   };

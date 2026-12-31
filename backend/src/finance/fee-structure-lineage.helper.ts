@@ -150,3 +150,27 @@ export async function recordReplacement(
   });
   return lineage;
 }
+
+/**
+ * features/feature-19 FR-019.f: once a replacement is recorded, the kind of
+ * both fees is what it was checked against and stays. `key` is a structure id
+ * or an item key.
+ */
+export async function assertKindMayChange(
+  tx: Prisma.TransactionClient,
+  tenantId: string,
+  key: string,
+  lineageId: string | null,
+): Promise<void> {
+  const where = { tenant_id: tenantId, lineage_id: key };
+  const select = { id: true };
+  if (
+    lineageId ||
+    (await tx.fee_structures.findFirst({ where, select })) ||
+    (await tx.finance_fee_items.findFirst({ where, select }))
+  ) {
+    throw new ConflictException(
+      'This fee is part of a recorded replacement, so its category, grade and currency cannot change. Create a new fee instead',
+    );
+  }
+}

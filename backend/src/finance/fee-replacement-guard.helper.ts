@@ -16,20 +16,55 @@ export interface Recording {
   organizationId: string | null;
 }
 
-async function mayPublish(tx: Tx, who: Recording): Promise<boolean> {
+/** The schools of the tenant where the person may publish fees. */
+async function publishingSchools(tx: Tx, who: Recording): Promise<string[]> {
   const capability = FINANCE_COLLECTION_LIST_A['finance.fee.publish'];
-  if (!capability || !who.actorId) return false;
-  const schools = grantSchools(
+  if (!capability || !who.actorId) return [];
+  return grantSchools(
     await schoolCapabilityGrants(tx, {
       tenantId: who.tenantId,
       principalId: who.actorId,
       capabilities: [capability],
     }),
   );
-  // A tenant-wide structure belongs to no school.
-  return who.organizationId
-    ? schools.includes(who.organizationId)
-    : schools.length > 0;
+}
+
+/**
+ * features/feature-19 FR-019.g: recording a fee whose component is published
+ * changes what those versions bill, so it needs the publishing permission. A
+ * tenant-wide fee needs it at every school that published a member, and no
+ * school's permission covers a version published for the whole organisation.
+ */
+async function assertMayChangePublished(
+  tx: Tx,
+  who: Recording,
+  members: Members[],
+): Promise<void> {
+  const versions = await tx.fee_policy_versions.findMany({
+    where: {
+      tenant_id: who.tenantId,
+      status: { not: 'draft' },
+      OR: members.flatMap((side) => holding(side).OR),
+    },
+    select: { organization_id: true },
+    distinct: ['organization_id'],
+    take: 1_000,
+  });
+  if (versions.length === 0) return;
+  if (versions.some((version) => !version.organization_id)) {
+    throw financeForbidden(
+      'A fee version published for the whole organisation holds one of these fees, and a school permission does not cover it',
+    );
+  }
+  const granted = await publishingSchools(tx, who);
+  const needed = who.organizationId
+    ? [who.organizationId]
+    : versions.map((version) => version.organization_id as string);
+  if (!needed.every((school) => granted.includes(school))) {
+    throw financeForbidden(
+      'A published fee version holds this fee or one that counts as the same, so recording what it replaces also needs the permission to publish fees at every school that published it',
+    );
+  }
 }
 
 interface Members {
@@ -84,29 +119,17 @@ export async function assertRecordable(
       'What this fee replaces is recorded once and cannot go in a circle',
     );
   }
-  const own = [...refs].filter(([, fee]) => fee.key === current.key);
-  const published = { tenant_id: who.tenantId, status: { not: 'draft' } };
-  const listed = await tx.fee_policy_versions.findFirst({
-    where: {
-      ...published,
-      ...holding({
-        structureIds: own.flatMap(([id, fee]) =>
-          fee.kind === 'structure' ? [id] : [],
-        ),
-        itemIds: own.flatMap(([id, fee]) => (fee.kind === 'item' ? [id] : [])),
-        names: new Map(),
-      }),
-    },
-    select: { id: true },
-  });
-  if (listed && !(await mayPublish(tx, who))) {
-    throw financeForbidden(
-      'This fee is already in a published fee version, so recording what it replaces also needs the permission to publish fees',
-    );
-  }
   const [mine, theirs] = [current.key, replaced].map((key) =>
     membersOf(refs, find, key),
   );
+  // A school fee: the fees that already count as it. A tenant-wide fee also
+  // reaches the schools that published what it replaces.
+  await assertMayChangePublished(
+    tx,
+    who,
+    who.organizationId ? [mine] : [mine, theirs],
+  );
+  const published = { tenant_id: who.tenantId, status: { not: 'draft' } };
   const together = await tx.fee_policy_versions.findFirst({
     where: { ...published, AND: [holding(mine), holding(theirs)] },
     select: { fee_structure_ids: true, fee_item_ids: true },

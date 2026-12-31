@@ -208,6 +208,14 @@ beforeAll(async () => {
   store = app.get(PrismaService);
 });
 
+/**
+ * These tests are about fees, not rate limits: without this, a fast machine
+ * fits more than a route allows one principal into one window.
+ */
+beforeEach(async () => {
+  await store.$executeRaw`DELETE FROM public.rate_limit`;
+});
+
 afterAll(async () => {
   await app?.close();
   await db?.stop();
@@ -2088,12 +2096,17 @@ it('FR-019.c BP-FEE-POLICY-DRAFT-001 the choices are paged and hold the fee item
   type Page = Choices & {
     fee_items: Array<{ id: string }>;
     has_more: boolean;
+    next_cursor: string;
   };
   const one = data<Page>(
     await choices(preparer, { ...ask, limit: 1 }).expect(200),
   );
   const two = data<Page>(
-    await choices(preparer, { ...ask, limit: 1, page: 2 }).expect(200),
+    await choices(preparer, {
+      ...ask,
+      limit: 1,
+      cursor: one.next_cursor,
+    }).expect(200),
   );
   expect(one.has_more).toBe(true);
   expect(two.fee_structures[0].id).not.toBe(one.fee_structures[0].id);
@@ -2274,4 +2287,67 @@ it('FR-019.i BP-FEE-POLICY-PUBLISH-001 a draft that adds a fee says who would be
   const notes = data<{ billing_notes: string[] }>(read).billing_notes;
   expect(notes).toEqual([expect.stringMatching(/'Told levy'.*\d+ learner/)]);
   expect(notes[0]).toContain('charges it again next term');
+});
+
+it('FR-019.g BP-FEE-POLICY-PUBLISH-001 a published member of the component needs the publishing permission', async () => {
+  const [old, next] = [await levy('Member old'), await levy('Member new')];
+  const child = await levy('Member child');
+  await link(preparer, child, next).expect(201);
+  await structureOrItemPolicy({ fee_structure_ids: [child] });
+  await link(preparer, next, old).expect(403);
+  await link(linker, next, old).expect(201);
+});
+
+it('FR-019.a BP-FEE-POLICY-DRAFT-001 bringing back an inactive structure records only what may be recorded', async () => {
+  const old = await levy('Revived old');
+  const revived = await levy('Revived new');
+  await store.fee_structures.update({
+    where: { id: old },
+    data: { currency: 'KES' },
+  });
+  await store.fee_structures.update({
+    where: { id: revived },
+    data: { currency: 'USD', is_active: false },
+  });
+  await expect(
+    createFinanceFeeStructureSerialized(store as never, tenant, {
+      name: 'Revived new',
+      category: 'levy',
+      amount: '25.00',
+      billing_frequency: 'annual',
+      academic_year_id: year,
+      organization_id: school,
+      replaces_fee_structure_id: old,
+    } as never),
+  ).rejects.toMatchObject({ status: 409 });
+  expect(await lineageOf(revived)).toBeNull();
+});
+
+it('FR-019.f BP-FEE-POLICY-DRAFT-001 the kind of a fee with a recorded replacement cannot change', async () => {
+  const [old, next] = [await levy('Fixed old'), await levy('Fixed new')];
+  await link(preparer, next, old).expect(201);
+  for (const id of [next, old]) {
+    for (const body of [
+      { category: 'transport' },
+      { grade_level_id: grade1 },
+    ]) {
+      const refused = await patchStructure(id, body).expect(409);
+      expect(JSON.stringify(refused.body)).toContain('Create a new fee');
+    }
+  }
+  const linked = await gradeItem('Fixed item', {
+    replaces_fee_structure_id: await levy('Fixed item old'),
+  });
+  await post(preparer, `fee-items/${linked}/supersede`, {
+    intent_id: randomUUID(),
+    expected_version: 1,
+    organization_id: school,
+    cohort_grade_level_id: grade3,
+    currency: 'KES',
+    name: 'Fixed item',
+    category: 'transport',
+    amount: '30.00',
+    due_rule: 'days_after_issue',
+    due_offset: 14,
+  }).expect(409);
 });

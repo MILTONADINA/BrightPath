@@ -1,6 +1,6 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
-import { IsInt, IsOptional, IsUUID, Max, Min } from 'class-validator';
+import { IsInt, IsOptional, IsUUID, Matches, Max, Min } from 'class-validator';
 
 export class FeePolicyChoicesQueryDto {
   @ApiPropertyOptional({ format: 'uuid' })
@@ -21,13 +21,11 @@ export class FeePolicyChoicesQueryDto {
   @Max(100)
   limit?: number;
 
-  @ApiPropertyOptional({ minimum: 1, maximum: 1000, default: 1 })
+  /** `next_cursor` of the page before. */
+  @ApiPropertyOptional({ maxLength: 221 })
   @IsOptional()
-  @Type(() => Number)
-  @IsInt()
-  @Min(1)
-  @Max(1000)
-  page?: number;
+  @Matches(/^([0-9a-f-]{36}|-)(\.([0-9a-f-]{36}|-)){5}$/i)
+  cursor?: string;
 }
 
 export class FeeChoiceSchoolDto {
@@ -64,8 +62,9 @@ export class FeeChoiceItemDto extends FeeChoiceDto {
 /** FR-015: what the fee screens choose from, for one school the caller holds. */
 export class FeePolicyChoicesResponseDto {
   /** FR-019.c: every list is one page; `has_more` says another page holds rows. */
-  @ApiProperty({ enum: ['OFFSET'] }) pagination!: 'OFFSET';
+  @ApiProperty({ enum: ['LIVE_KEYSET'] }) pagination!: 'LIVE_KEYSET';
   @ApiProperty() has_more!: boolean;
+  @ApiProperty({ type: String, nullable: true }) next_cursor!: string | null;
 
   @ApiProperty({ type: [FeeChoiceSchoolDto] }) schools!: FeeChoiceSchoolDto[];
   @ApiProperty({ type: [FeeChoiceDto] }) academic_years!: FeeChoiceDto[];

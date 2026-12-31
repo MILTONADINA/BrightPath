@@ -166,7 +166,7 @@ import {
 import { proveWirePrerequisite } from './G3.3.wire-rows.spec-helper';
 import { proveAdmissionsPolicy } from './G3.3.admissions-policy-rows.spec-helper';
 import { proveDietLimit } from './G3.3.diet-limit-rows.spec-helper';
-import { proveConductAuthority } from './G3.3.conduct-rows.spec-helper';
+import { proveConductAuthority } from '../../disciplinary/conduct/conduct-authority-g33.spec-helper';
 import {
   proveEvidenceCollector,
   proveNamedApprover,

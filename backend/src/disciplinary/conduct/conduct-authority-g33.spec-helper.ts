@@ -11,17 +11,21 @@ import {
   TENANT,
   uid,
   type Kind,
-} from '../../disciplinary/conduct/conduct-authority-db.spec-helper';
-import { ConductAuthorityReadController } from '../../disciplinary/conduct/conduct-authority-read.controller';
-import { ConductAuthorityReadService } from '../../disciplinary/conduct/conduct-authority-read.service';
-import { ConductAuthorityController } from '../../disciplinary/conduct/conduct-authority.controller';
-import { ConductPurposeGrantService } from '../../disciplinary/conduct/conduct-purpose-grant.service';
-import { ConductSafetyAssignmentReadController } from '../../disciplinary/conduct/conduct-safety-assignment-read.controller';
-import { ConductSafetyAssignmentReadService } from '../../disciplinary/conduct/conduct-safety-assignment-read.service';
-import { ConductSafetyAssignmentController } from '../../disciplinary/conduct/conduct-safety-assignment.controller';
-import { ConductSafetyAssignmentService } from '../../disciplinary/conduct/conduct-safety-assignment.service';
+} from './conduct-authority-db.spec-helper';
+import { ConductAuthorityReadController } from './conduct-authority-read.controller';
+import { ConductAuthorityReadService } from './conduct-authority-read.service';
+import { ConductAuthorityController } from './conduct-authority.controller';
+import { ConductPurposeGrantService } from './conduct-purpose-grant.service';
+import { ConductSafetyAssignmentReadController } from './conduct-safety-assignment-read.controller';
+import { ConductSafetyAssignmentReadService } from './conduct-safety-assignment-read.service';
+import { ConductSafetyAssignmentController } from './conduct-safety-assignment.controller';
+import { ConductSafetyAssignmentService } from './conduct-safety-assignment.service';
 import { NamedApproverService } from '../../approver-grants/named-approver.service';
-import { outcome, requireGuard, type Prover } from './G3.3.row-kit.spec-helper';
+import {
+  outcome,
+  requireGuard,
+  type Prover,
+} from '../../common/tenancy/G3.3.row-kit.spec-helper';
 
 const SIBLING = uid(30);
 const OTHER_TENANT = uid(31);

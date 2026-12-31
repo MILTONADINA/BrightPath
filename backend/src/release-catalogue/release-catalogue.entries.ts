@@ -934,8 +934,9 @@ function entitlementMapEntries(): CatalogueEntry[] {
       purpose,
       resource_scope:
         'deployment catalogue only; no tenant activation or school data',
-      duty_separation:
-        'a different live platform operator must publish the draft',
+      duty_separation: write
+        ? 'a different live platform operator must publish the draft'
+        : 'read only; no second actor',
       projection: 'map version, entries and approval facts; no intent keys',
       effect_time_revalidation: ['ENTITLEMENT', 'RELATIONSHIP', 'PROFILE'],
       semantic_digest: `sem.v1:${id}`,

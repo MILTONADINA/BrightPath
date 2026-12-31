@@ -29,6 +29,19 @@ const PINNED: Record<string, string> = {
   'platform.tenant.restriction_lift':
     'POST /api/v1/platform/tenants/:tenantId/restrictions/:restrictionId/lift',
   'operations.signal.journey.read': 'GET /api/v1/ops/signals/:journey',
+  // Wave c2 boarding and staff assignments; listing is not enabling.
+  'boarding.welfare_assignments.decide':
+    'POST /api/v1/boarding/schools/:schoolId/welfare-assignments/decisions',
+  'boarding.welfare_assignments.history':
+    'GET /api/v1/boarding/schools/:schoolId/welfare-assignments',
+  'boarding.placement_assignments.decide':
+    'POST /api/v1/boarding/schools/:schoolId/placement-assignments/decisions',
+  'boarding.placement_assignments.history':
+    'GET /api/v1/boarding/schools/:schoolId/placement-assignments',
+  'staff.hr_assignments.decide':
+    'POST /api/v1/staff/schools/:schoolId/hr-assignments/decisions',
+  'staff.hr_assignments.history':
+    'GET /api/v1/staff/schools/:schoolId/hr-assignments',
   'platform.tenant.subscription_activate':
     'POST /api/v1/platform/tenants/:tenantId/subscriptions',
   'platform.tenant.activation_offers_read':
@@ -52,7 +65,11 @@ const PINNED: Record<string, string> = {
     'GET /api/v1/internal/cron/tertiary-notice-dispatch',
   // SEC-090/092: immutable binding for the tenant-only, identifier-free read.
   'security.lockouts.read': 'GET /api/v1/security/lockouts',
+  'communication.capability.self.read':
+    'GET /api/v1/communication/capabilities',
   'communication.dispatch.accept': 'POST /api/v1/communication/dispatches',
+  'conduct.safety_assignment.list':
+    'GET /api/v1/disciplinary/conduct/schools/:organizationId/safety-assignments',
   'enrolment.existing_batch.validate': 'POST /api/v1/enrolment-batches',
   'enrolment.existing_batch.commit':
     'POST /api/v1/enrolment-batches/:batchId/commit',
@@ -78,6 +95,10 @@ const PINNED: Record<string, string> = {
   'auth.bff.web_session_refresh': 'POST /api/v1/auth/web-session/refresh',
   'auth.bff.web_session_logout': 'POST /api/v1/auth/web-session/logout',
   'auth.oauth.provider_callback': 'POST /api/v1/auth/oauth/callback',
+  'boarding.diet_limit.declare': 'POST /api/v1/boarding/diet-limits',
+  'boarding.diet_limit.list': 'GET /api/v1/boarding/diet-limits',
+  'boarding.diet_limit.withdraw':
+    'POST /api/v1/boarding/diet-limits/:id/withdraw',
   'release.authority.admit_artifact':
     'POST /api/v1/release-authority/manifests/admit-artifact',
   'release.authority.admit_profile':
@@ -176,6 +197,13 @@ const PINNED: Record<string, string> = {
   // supporting reads of a write duty, listed for the operation gate only.
   'publication.grade.published.read':
     'GET /api/v1/academic-publication/grades/published',
+  // Reason: the two reads of the grade chain member (76c8b93981). Ledger BM-172.
+  // Review file: merge-receipts/verifier-integration4-744e86ccf6.json.
+  // supervisor ruling 2026-12-23, owner confirms before main
+  'publication.grade.awaiting.read':
+    'GET /api/v1/academic-publication/grades/awaiting-publication',
+  'publication.grade.draft.assessments.read':
+    'GET /api/v1/academic-publication/grades/draft-assessments',
   'publication.grade.history.read':
     'GET /api/v1/academic-publication/grades/history/:learnerId',
   'publication.grade.draft.cohort.read':
@@ -219,6 +247,31 @@ const PINNED: Record<string, string> = {
   'progression.policy.versions.list': 'GET /api/v1/progression/policy-versions',
   'progression.policy.version.read':
     'GET /api/v1/progression/policy-versions/:id',
+  // Feature 04 FR-026 school policy set-up, listed and on no release list.
+  'admissions.evidence_criteria.record.list':
+    'GET /api/v1/admissions/schools/:organizationId/evidence-criteria/records',
+  'admissions.evidence_criteria.record.create':
+    'POST /api/v1/admissions/schools/:organizationId/evidence-criteria/records',
+  'admissions.evidence_criteria.version.publish':
+    'POST /api/v1/admissions/schools/:organizationId/evidence-criteria/publications',
+  'admissions.offer_terms.record.list':
+    'GET /api/v1/admissions/schools/:organizationId/offer-terms/records',
+  'admissions.offer_terms.record.create':
+    'POST /api/v1/admissions/schools/:organizationId/offer-terms/records',
+  'admissions.offer_terms.version.publish':
+    'POST /api/v1/admissions/schools/:organizationId/offer-terms/publications',
+  'admissions.expiry_policy.record.list':
+    'GET /api/v1/admissions/schools/:organizationId/expiry-policy/records',
+  'admissions.expiry_policy.record.create':
+    'POST /api/v1/admissions/schools/:organizationId/expiry-policy/records',
+  'admissions.expiry_policy.version.publish':
+    'POST /api/v1/admissions/schools/:organizationId/expiry-policy/publications',
+  'admissions.capacity.record.list':
+    'GET /api/v1/admissions/schools/:organizationId/capacity/records',
+  'admissions.capacity.record.create':
+    'POST /api/v1/admissions/schools/:organizationId/capacity/records',
+  'admissions.capacity.version.publish':
+    'POST /api/v1/admissions/schools/:organizationId/capacity/publications',
   'access.named_approver.read':
     'GET /api/v1/access/schools/:organizationId/approvers',
   'access.named_approver.issue':
@@ -230,12 +283,29 @@ const PINNED: Record<string, string> = {
     'POST /api/v1/access/schools/:organizationId/capabilities',
   'access.school_capability.withdraw':
     'POST /api/v1/access/schools/:organizationId/capabilities/:id/withdrawals',
+  // Feature 30 FR-095 to FR-097 named grant screen reads, on no release list.
+  // Reason: the rows of the named grant reads member (4c4af65916). Ledger BM-172.
+  // Review file: merge-receipts/verifier-integration4-744e86ccf6.json.
+  // supervisor ruling 2026-12-23, owner confirms before main
+  'access.school_capability.catalogue.read':
+    'GET /api/v1/access/schools/:organizationId/capabilities/catalogue',
+  'access.school_capability.grant.read':
+    'GET /api/v1/access/schools/:organizationId/capabilities/grants',
+  'access.school_capability.grantee.read':
+    'GET /api/v1/access/schools/:organizationId/capabilities/people',
   // Academic setup and enrolment (FIRST_SCHOOL_PORTAL_V1 rows 15-19, 21, 22).
   'learner.onboard.create':
     'POST /api/v1/schools/:organizationId/learner-onboarding',
   'academic.calendar.draft': 'POST /api/v1/academic/calendars',
   'academic.year.create': 'POST /api/v1/academic/calendar-years',
+  'academic.year.choices_read': 'GET /api/v1/academic/calendar-years',
+  'academic.assignment.staff_choices_read':
+    'GET /api/v1/academic/assignments/staff-choices',
   'academic.calendar.publish': 'POST /api/v1/academic/calendars/:id/publish',
+  'academic.grade_level.create': 'POST /api/v1/classes/grade-levels',
+  'classes.class.create': 'POST /api/v1/classes',
+  'academic.institution_level.set':
+    'PUT /api/v1/organization/institution-level',
   'academic.level_structure.create': 'POST /api/v1/academic/level-structures',
   'academic.level_structure.supersede':
     'POST /api/v1/academic/level-structures/:id/supersede',
@@ -252,6 +322,22 @@ const PINNED: Record<string, string> = {
   'academic.cohort.supersede':
     'POST /api/v1/academic/cohorts/:cohortKey/supersede',
   'academic.assignment.assign': 'POST /api/v1/academic/assignments',
+  // Reason: the setup reads of member reads 2b (87a23b6c71) and the class
+  // teacher routes, both writes among them, of member class teacher
+  // (edb1da921a). Ledger BM-172.
+  // Review file: merge-receipts/verifier-integration4-744e86ccf6.json.
+  // supervisor ruling 2026-12-23, owner confirms before main
+  'academic.assignment.staff_choices': 'GET /api/v1/academic/staff-choices',
+  'academic.assignment.list': 'GET /api/v1/academic/assignments',
+  'academic.class_teacher.list': 'GET /api/v1/academic/class-teachers',
+  'academic.class_teacher.assign':
+    'PUT /api/v1/academic/class-teachers/:sectionId',
+  'academic.class_teacher.clear':
+    'DELETE /api/v1/academic/class-teachers/:sectionId',
+  'academic.calendar.list': 'GET /api/v1/academic/calendars',
+  'academic.calendar.validation':
+    'GET /api/v1/academic/calendars/:id/validation',
+  'academic.cohort.list': 'GET /api/v1/academic/cohorts',
   'academic.assignment.supersede':
     'POST /api/v1/academic/assignments/:assignmentKey/supersede',
   'academic.assignment.end':
@@ -267,6 +353,22 @@ const PINNED: Record<string, string> = {
     'POST /api/v1/enrolment-prerequisite-policies/:id/publish',
   'enrolment.prerequisite.authorize': 'POST /api/v1/enrolment-prerequisites',
   'enrolment.membership.create': 'POST /api/v1/enrolment-memberships',
+  'enrolment.prerequisite-policy.published-kinds':
+    'GET /api/v1/enrolment-prerequisite-policies/published-kinds',
+  'enrolment.prerequisite.list': 'GET /api/v1/enrolment-prerequisites',
+  'university.research_catalogue.activation_list':
+    'GET /api/v1/university/research-catalogue/:organizationId/activations',
+  'university.research_catalogue.activate':
+    'POST /api/v1/university/research-catalogue/:organizationId/activations',
+  'university.research_catalogue.revoke':
+    'POST /api/v1/university/research-catalogue/:organizationId/activations/:activationId/revoke',
+  // Feature 31 FR-041/FR-042: the two reads behind the enrol action.
+  // Reason: the rows of member J002 (4bab44a138). Ledger BM-172.
+  // Review file: merge-receipts/verifier-integration4-744e86ccf6.json.
+  // supervisor ruling 2026-12-23, owner confirms before main
+  'enrolment.membership.list': 'GET /api/v1/enrolment-memberships',
+  'enrolment.prerequisite-policy.read':
+    'GET /api/v1/enrolment-prerequisite-policies/published',
   'progression.enrolment.withdraw': 'POST /api/v1/enrollments/:id/withdraw',
   // Attendance (FIRST_SCHOOL_PORTAL_V1 rows 23, 24, 26, 27).
   'attendance.register.mark.correct':
@@ -282,6 +384,10 @@ const PINNED: Record<string, string> = {
   'attendance.policy.current': 'GET /api/v1/attendance/policies/current',
   'attendance.commit.read':
     'GET /api/v1/attendance/configured-sessions/:id/commit',
+  'attendance.class.markable_list': 'GET /api/v1/attendance/markable-classes',
+  'assessments.assessment.list': 'GET /api/v1/assessments',
+  'publication.grade.review_queue.read':
+    'GET /api/v1/academic-publication/grades/review-queue',
   'attendance.session.list': 'GET /api/v1/attendance/configured-sessions',
   'attendance.session.read': 'GET /api/v1/attendance/configured-sessions/:id',
   'attendance.session.roster':
@@ -414,6 +520,60 @@ const PINNED: Record<string, string> = {
     'POST /api/v1/alumni/international/wire-prerequisites',
   'alumni.wire_prerequisite.publish':
     'POST /api/v1/alumni/international/wire-prerequisites/:id/publish',
+  // Wiring wave b (BP-SECURITY-*, audit evidence, report-card delivery, offline refusals): listed, none admitted.
+  'security.entry_procedure.draft.create':
+    'POST /api/v1/security-ops/entry-procedures/drafts',
+  'security.entry_procedure.publish':
+    'POST /api/v1/security-ops/entry-procedures/drafts/:draftId/publish',
+  'security.entry_procedure.draft.read':
+    'GET /api/v1/security-ops/entry-procedures/drafts',
+  'security.entry_procedure.version.read':
+    'GET /api/v1/security-ops/entry-procedures/versions',
+  'security.entry_procedure.in_force.read':
+    'GET /api/v1/security-ops/entry-procedures/in-force',
+  'security.retention_policy.draft.create':
+    'POST /api/v1/security-ops/retention-policies/drafts',
+  'security.retention_policy.publish':
+    'POST /api/v1/security-ops/retention-policies/drafts/:draftId/publish',
+  'security.retention_policy.draft.read':
+    'GET /api/v1/security-ops/retention-policies/drafts',
+  'security.retention_policy.version.read':
+    'GET /api/v1/security-ops/retention-policies/versions',
+  'security.retention_policy.in_force.read':
+    'GET /api/v1/security-ops/retention-policies/in-force',
+  'facility.workorder_type.publish':
+    'POST /api/v1/security-ops/work-order-types',
+  'facility.workorder_type.read': 'GET /api/v1/security-ops/work-order-types',
+  'facility.workorder.safety.record':
+    'POST /api/v1/security-ops/work-orders/:id/safety-decisions',
+  'facility.workorder.safety.read':
+    'GET /api/v1/security-ops/work-orders/:id/safety-decisions',
+  'security.round.assignment.issue':
+    'POST /api/v1/security-ops/round-appointments',
+  'security.round.assignment.read':
+    'GET /api/v1/security-ops/round-appointments',
+  'security.round.assignment.revoke':
+    'POST /api/v1/security-ops/round-appointments/:id/revoke',
+  'security.round.assignment.reassign':
+    'POST /api/v1/security-ops/round-appointments/:id/reassign',
+  'audit.operation_evidence.publish':
+    'POST /api/v1/audit/operation-evidence/publications',
+  'audit.operation_evidence.read':
+    'GET /api/v1/audit/operation-evidence/publications',
+  'reportcard.delivery.policy.draft.create':
+    'POST /api/v1/report-cards/deliveries/policy-drafts',
+  'reportcard.delivery.policy.draft.read':
+    'GET /api/v1/report-cards/deliveries/policy-drafts',
+  'reportcard.delivery.policy.publish':
+    'POST /api/v1/report-cards/deliveries/policy-versions',
+  'reportcard.delivery.policy.version.read':
+    'GET /api/v1/report-cards/deliveries/policy-versions',
+  'reportcard.delivery.observation.record':
+    'POST /api/v1/report-cards/deliveries/observations',
+  'reportcard.delivery.observation.read':
+    'GET /api/v1/report-cards/deliveries/observations',
+  'offline.boundary.manifest.publish': 'POST /api/v1/offline/boundaries',
+  'sync.retained_report.create': 'POST /api/v1/sync/retained-reports',
   // Hire an existing member (BM-070, PENDING REGISTRATION): listed, not admitted.
   // Ledger BM-070. Review file: merge-receipts/verifier-projection-follow-ups-645b28868a.json
   // supervisor ruling 2026-12-23, owner confirms before main

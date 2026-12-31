@@ -10,7 +10,7 @@ describe('AttendanceMarkableClassesController', () => {
   it('passes only authenticated identity and validated pagination', async () => {
     markable.findPage.mockResolvedValue({
       data: [{ id: 'class-a' }],
-      meta: { page: 2, limit: 25, hasMore: false, nextCursor: null },
+      meta: { limit: 25, hasMore: false, nextCursor: null },
     });
 
     await expect(
@@ -19,18 +19,17 @@ describe('AttendanceMarkableClassesController', () => {
           user: { sub: 'teacher-a', tenant_id: 'tenant-a' },
           authorizedRoles: ['teacher'],
         },
-        { page: 2, limit: 25 },
+        { limit: 25 },
       ),
     ).resolves.toEqual({
       success: true,
       data: [{ id: 'class-a' }],
-      meta: { page: 2, limit: 25, hasMore: false, nextCursor: null },
+      meta: { limit: 25, hasMore: false, nextCursor: null },
     });
     expect(markable.findPage).toHaveBeenCalledWith(
       'teacher-a',
       'tenant-a',
       ['teacher'],
-      2,
       25,
       undefined,
     );
@@ -57,7 +56,7 @@ describe('AttendanceMarkableClassesController missing actor', () => {
     await expect(
       controller.findMarkableClasses(
         { user: { tenant_id: 'tenant-a' } } as never,
-        { page: 1, limit: 10 },
+        { limit: 10 },
       ),
     ).rejects.toThrow();
     expect(markable.findPage).not.toHaveBeenCalled();

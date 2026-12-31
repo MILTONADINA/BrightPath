@@ -7,9 +7,9 @@ import {
   PENDING_MIGRATION,
   requireAppliedSchema,
 } from '../common/pending-schema.helper';
+import { summariseDeclaredDietLimits } from './boarding-diet-limit-summary.helper';
 import {
   boardingNullableOrganizationScopeSql,
-  boardingOrganizationScopeSql,
   boardingWriteOrganizationId,
   TENANT_WIDE_BOARDING_SCOPE,
 } from './boarding-organization-scope.helper';
@@ -162,34 +162,11 @@ export class BoardingCateringService {
     );
   }
 
-  /** Aggregate real dietary requirements from live, scoped students. */
+  /** Guardian-declared diet limits only; no clinical record (FR-014 DL-5). */
   async listDietaryRequirements(
     tenantId: string,
     scope: ActorOrganizationScope = TENANT_WIDE_BOARDING_SCOPE,
   ) {
-    const organizationScope = boardingOrganizationScopeSql(
-      Prisma.sql`s.organization_id`,
-      scope,
-    );
-    const rows = await this.prisma.$queryRaw<
-      Array<{ type: string; count: bigint }>
-    >(Prisma.sql`
-      SELECT
-        btrim(mr.special_dietary_requirements) AS type,
-        count(*) AS count
-      FROM public.medical_records mr
-      JOIN public.students s
-        ON s.id = mr.student_id
-       AND s.tenant_id = ${tenantId}::uuid
-       AND s.deleted_at IS NULL
-      WHERE mr.tenant_id = ${tenantId}::uuid
-        ${organizationScope}
-        AND mr.special_dietary_requirements IS NOT NULL
-        AND btrim(mr.special_dietary_requirements) <> ''
-      GROUP BY btrim(mr.special_dietary_requirements)
-      ORDER BY count DESC, type ASC
-      LIMIT 100
-    `);
-    return rows.map((r) => ({ type: r.type, count: Number(r.count) }));
+    return summariseDeclaredDietLimits(this.prisma, tenantId, scope);
   }
 }

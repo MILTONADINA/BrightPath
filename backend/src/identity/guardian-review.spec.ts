@@ -183,6 +183,9 @@ describe('P3-34 guardian hold', () => {
       await sql(`ALTER TABLE ${t} DISABLE TRIGGER USER`);
     await sql(`TRUNCATE guardian_link_cases CASCADE`);
     await sql(`DELETE FROM student_guardians`);
+    await sql(`ALTER TABLE transport_handover_authorities DISABLE TRIGGER USER`);
+    await sql(`DELETE FROM transport_handover_authorities`);
+    await sql(`ALTER TABLE transport_handover_authorities ENABLE TRIGGER USER`);
     await sql(`ALTER TABLE guardians DISABLE TRIGGER USER`);
     await sql(`DELETE FROM guardians WHERE id <> '${GUARDIAN}'`);
     await sql(`UPDATE guardians SET user_id='${PARENT}' WHERE id='${GUARDIAN}'`);
@@ -475,6 +478,29 @@ describe('P3-34 guardian hold', () => {
     expect((await current()) as object).toMatchObject({
       new_person_added: true,
     });
+  });
+
+
+  it('a pickup authority given before the hold stops with it and returns on lift', async () => {
+    const live = () =>
+      db.prisma.$queryRawUnsafe<{ n: number }[]>(
+        `SELECT count(*)::int AS n FROM transport_handover_authorities
+         WHERE student_id='${STUDENT}' AND recipient_ref='${GUARDIAN}' AND revoked_at IS NULL`,
+      );
+    await sql(
+      `INSERT INTO transport_handover_authorities (tenant_id,organization_id,student_id,recipient_ref,valid_from,created_by)
+       VALUES ('${T1}','${SCHOOL_A}','${STUDENT}','${GUARDIAN}',now() - interval '1 day','${HOLDER}')`,
+    );
+    await hold().expect(200);
+    expect((await live())[0].n).toBe(0);
+    const c = await current();
+    as(SECOND);
+    await post({
+      action: 'lift',
+      case_id: c.case_id,
+      expected_version: c.version,
+    }).expect(200);
+    expect((await live())[0].n).toBe(1);
   });
 
 });

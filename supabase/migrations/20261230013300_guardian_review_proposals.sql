@@ -46,7 +46,7 @@ CREATE TABLE public.guardian_link_held_rows (
   tenant_id uuid NOT NULL,
   organization_id uuid NOT NULL,
   case_id uuid NOT NULL,
-  source text NOT NULL CHECK (source IN ('link','account_link','relationship')),
+  source text NOT NULL CHECK (source IN ('link','account_link','relationship','handover')),
   row_id uuid NOT NULL,
   guardian_id uuid,
   relationship text,

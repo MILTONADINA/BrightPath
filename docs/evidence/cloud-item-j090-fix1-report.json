@@ -1,0 +1,71 @@
+{
+  "verdict": "DONE",
+  "verdict_reason": "Both listed repairs are built and their spec tests pass, the backend type check exits 0 and both check scripts pass. DONE covers these two repairs only: the joiner items in docs/evidence/cloud-item-j090-report.json (waits_on) are outside this brief and were not touched or rerun.",
+  "items": [
+    "J090"
+  ],
+  "base": "ba672f15c1",
+  "branch": "feature/cloud-item-j090-fix1-20261222",
+  "head_before_report": "a321be75",
+  "spec_map": [
+    {
+      "criterion": "Repair 1: the kitchen diet summary never drops a learner",
+      "clause": "features/feature-06-boarding.md:132 FR-014 DL-5",
+      "test": "backend/src/boarding/boarding-diet-limit-summary.pglite.spec.ts 'keeps the 101st limit: the allergy of the 101st learner is not cut off'",
+      "red": "Expected value: [\"no peanuts\", 1] Received array: [[\"no pork\", 2], [\"allergy 001\", 1], [\"allergy 002\", 1], ...]; Tests: 1 failed, 2 passed, 3 total",
+      "green": "Tests: 3 passed, 3 total",
+      "code": "backend/src/boarding/boarding-diet-limit-summary.helper.ts:19"
+    },
+    {
+      "criterion": "Repair 2: FR-003 accepts a catalogued route only when the build withholds its whole family",
+      "clause": "features/feature-13-department-policy.md:39 FR-003, PROVISIONAL row",
+      "test": "backend/src/release-artifact/FR-003.release-catalogue-route-survival.repo-contract.test.ts, both cases",
+      "red": "On the untouched base: Received + \"POST /api/v1/boarding/diet-limits\", \"GET /api/v1/boarding/diet-limits\", \"POST /api/v1/boarding/diet-limits/:id/withdraw\"; Tests: 1 failed, 1 total. New case before the rule: Received + \"GET /withheld\", \"POST /withheld-door\"; Tests: 1 failed, 1 skipped, 2 total",
+      "green": "Tests: 2 passed, 2 total",
+      "code": "backend/src/release-artifact/FR-003.release-catalogue-route-survival.repo-contract.test.ts:103"
+    }
+  ],
+  "still_fails_for_included_family": "The second case passes synthetic bindings through the same function the real assertions use. It reports as missing: a route of an included family ('GET /included'), of an admitted family that is not built ('GET /admitted-unbuilt'), of a family with one controller still built ('GET /half'), of a family with one legacy handler still routed ('GET /door-left'), of no family ('GET /no-family') and of no controller at all ('GET /nowhere').",
+  "changed_assertions": [
+    "FR-003 route survival, no-BFF release build. Old: admitted.filter(b => !releaseNoBff.bindings.has(b)) equals webSession. New: unexplainedMissing(admitted, releaseNoBff, unrestrictedNoBff, ...) equals webSession.",
+    "FR-003 route survival, release build. Old: admitted.filter(b => !release.bindings.has(b)) equals []. New: unexplainedMissing(admitted, release, unrestricted, ...) equals [].",
+    "FR-003 route survival, lost routes. Old: lost.filter(([b]) => admittedSet.has(b)) equals []. New: unexplainedMissing(the lost admitted bindings, ...) equals [].",
+    "FR-003 route survival, title of the first case: now says 'outside a withheld family'.",
+    "boarding-diet-limit-summary.pglite.spec.ts: no assertion changed. The harness now runs every statement the service emits and reads the service's own result, not the raw rows of one captured statement."
+  ],
+  "commits": [
+    "019d14ba docs(boarding): FR-014 DL-5 the dietary view returns every declared limit or fails (J090)",
+    "a114892b test(boarding): failing test, the 101st declared diet limit is cut from the catering view (J090, FR-014 DL-5)",
+    "e7ddd06b fix(boarding): the catering dietary view pages through every declared limit instead of cutting at 100 (J090, FR-014 DL-5)",
+    "05439f71 docs(department-policy): PROVISIONAL, FR-003 accepts a withheld family (J090)",
+    "a8b9a635 test(release-artifact): failing case, FR-003 route survival accepts a withheld family and nothing else (J090)",
+    "a321be75 test(release-artifact): FR-003 route survival accepts a catalogued route only when its whole family is withheld (J090)"
+  ],
+  "owner_questions": [
+    "PROVISIONAL: may FR-003 route survival accept a catalogued route whose whole family the release build withholds? Default taken: yes, as ruled in the brief, and nothing wider. 'Whole family' means the family is not admitted and the release build registers none of its controllers or legacy handlers. No route is listed or baselined, and nothing is admitted or enabled. To reverse: remove the PROVISIONAL row and the withheldOwners rule; the test is then red again on the three diet routes."
+  ],
+  "design_choices": [
+    "The dietary view pages by keyset on the lower-cased limit text, 100 per page, until a short page. The response stays the same uncapped array, so backend/openapi.json and the portal are unchanged.",
+    "No ceiling on the number of pages: a ceiling would withhold the whole view from a large school. A failed page fails the whole read.",
+    "Rows are still ordered by learner count, highest first. Ties now keep the database order of the lower-cased text.",
+    "Each page is its own statement, not one snapshot: a limit declared during a read, sorting before the page already read, shows on the next load."
+  ],
+  "migrations": [],
+  "checks": {
+    "type_check": "pnpm --filter backend exec tsc --noEmit --incremental false: exit 0, no output. That config leaves out *.spec.ts and *.repo-contract.test.ts, so the two changed test files were also compiled directly with tsc --strict: exit 0, no output.",
+    "unbounded_queries": "PASS: 8280 backend files, 1698 findMany calls, zero unbounded",
+    "god_files": "PASS: 8232 source files scanned with four per-tree floors",
+    "not_run": [
+      "Every other suite, gate section, Docker and browser check (owner order of 05:45 CST 2026-12-23). boarding-catering.service.spec.ts also calls the dietary read; it was read, not run."
+    ]
+  },
+  "owner_must_add": [],
+  "not_done": [
+    "The joiner items of the J090 build report (waits_on) are still open as that report states; not rerun here.",
+    "Outside this piece: BoardingCateringService.listInventory still cuts at LIMIT 500 without saying so."
+  ],
+  "spec_test_commands": [
+    "pnpm --filter backend exec jest src/boarding/boarding-diet-limit-summary.pglite.spec.ts --maxWorkers=2",
+    "pnpm --filter backend exec jest -c jest.repo-contract.config.js src/release-artifact/FR-003.release-catalogue-route-survival.repo-contract.test.ts --maxWorkers=2 (the default jest config does not collect *.repo-contract.test.ts)"
+  ]
+}

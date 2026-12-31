@@ -80,11 +80,31 @@ async function bump(tx: Prisma.TransactionClient, p: HeldPair) {
     });
 }
 
+/** A pickup authority can only be revoked, so a lift issues it again. */
+async function stopHandovers(
+  tx: Prisma.TransactionClient,
+  p: HeldPair,
+  key: Prisma.Sql,
+) {
+  const live = Prisma.sql`tenant_id=${p.tenant}::uuid AND student_id=${p.learner}::uuid
+    AND revoked_at IS NULL AND (valid_to IS NULL OR valid_to > now())
+    AND recipient_ref IN (SELECT x.id::text FROM (${guardianIds(p)}) x(id)
+      UNION SELECT y.id::text FROM (${accounts(p)}) y(id))`;
+  await tx.$executeRaw(Prisma.sql`
+    INSERT INTO public.guardian_link_held_rows (tenant_id,organization_id,case_id,source,row_id)
+    SELECT ${key},'handover',id FROM public.transport_handover_authorities WHERE ${live}`);
+  await tx.$executeRaw(Prisma.sql`
+    UPDATE public.transport_handover_authorities SET revoked_at=now() WHERE ${live}`);
+}
+
 /** Copy every row that gives this person access to the learner, then remove it. */
 export async function takeAccessAway(
   tx: Prisma.TransactionClient,
   p: HeldPair,
 ): Promise<void> {
+  // An account link to this record waits here, so it is seen or fenced.
+  await tx.$queryRaw(Prisma.sql`SELECT id FROM public.guardians
+    WHERE tenant_id=${p.tenant}::uuid AND id=${p.party}::uuid FOR NO KEY UPDATE`);
   const key = Prisma.sql`${p.tenant}::uuid,${p.school}::uuid,${p.caseId}::uuid`;
   const links = Prisma.sql`tenant_id=${p.tenant}::uuid AND student_id=${p.learner}::uuid
     AND guardian_id IN (${guardianIds(p)})`;
@@ -101,13 +121,14 @@ export async function takeAccessAway(
       AND parent_id IN (${accounts(p)})`;
     await tx.$executeRaw(Prisma.sql`
       INSERT INTO public.guardian_link_held_rows (tenant_id,organization_id,case_id,source,row_id,
-        relationship,is_primary_contact,is_emergency_contact,can_pickup,receives_reports,receives_financial,row_created_at)
-      SELECT ${key},'account_link',id,relationship,is_primary,is_emergency_contact,can_pickup,
+        guardian_id,relationship,is_primary_contact,is_emergency_contact,can_pickup,receives_reports,receives_financial,row_created_at)
+      SELECT ${key},'account_link',id,parent_id,relationship,is_primary,is_emergency_contact,can_pickup,
         receives_reports,receives_financial,created_at FROM public.parent_student_links WHERE ${account}`);
     await tx.$executeRaw(
       Prisma.sql`DELETE FROM public.parent_student_links WHERE ${account}`,
     );
   }
+  await stopHandovers(tx, p, key);
   for (const row of await relationshipRows(tx, p, ['active', 'narrowed'])) {
     await tx.$executeRaw(Prisma.sql`
       INSERT INTO public.guardian_link_held_rows (tenant_id,organization_id,case_id,source,row_id,prior_state)
@@ -145,13 +166,20 @@ export async function restoreAccess(
     FROM public.guardian_link_held_rows h
     JOIN public.guardians g ON g.tenant_id=h.tenant_id AND g.id=h.guardian_id
     WHERE ${held} AND h.source='link' ON CONFLICT DO NOTHING`);
-  if (p.user)
-    await tx.$executeRaw(Prisma.sql`
+  await tx.$executeRaw(Prisma.sql`
       INSERT INTO public.parent_student_links (id,tenant_id,parent_id,student_id,relationship,
         is_primary,is_emergency_contact,can_pickup,receives_reports,receives_financial,created_at)
-      SELECT h.row_id,h.tenant_id,${p.user}::uuid,${p.learner}::uuid,h.relationship,
+      SELECT h.row_id,h.tenant_id,h.guardian_id,${p.learner}::uuid,h.relationship,
         h.is_primary_contact,h.is_emergency_contact,h.can_pickup,h.receives_reports,h.receives_financial,h.row_created_at
       FROM public.guardian_link_held_rows h WHERE ${held} AND h.source='account_link' ON CONFLICT DO NOTHING`);
+  await tx.$executeRaw(Prisma.sql`
+    INSERT INTO public.transport_handover_authorities
+      (tenant_id,organization_id,student_id,recipient_ref,valid_from,valid_to,created_by)
+    SELECT a.tenant_id,a.organization_id,a.student_id,a.recipient_ref,
+      greatest(a.valid_from,now()),a.valid_to,${p.actor}::uuid
+    FROM public.guardian_link_held_rows h
+    JOIN public.transport_handover_authorities a ON a.tenant_id=h.tenant_id AND a.id=h.row_id
+    WHERE ${held} AND h.source='handover' AND (a.valid_to IS NULL OR a.valid_to > now())`);
   const rows = await tx.$queryRaw<{ row_id: string; prior_state: string }[]>(
     Prisma.sql`SELECT h.row_id, h.prior_state FROM public.guardian_link_held_rows h
       WHERE ${held} AND h.source='relationship'`,

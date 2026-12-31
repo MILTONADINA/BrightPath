@@ -111,6 +111,8 @@ Ending, narrowing pickup or custody, or deleting a linked guardian by one person
 refused with a sentence that names Guardian reviews. The held guardian is told only
 that access is paused. No inferred age, global suspension or automatic
 restoration; adult conversion stays unavailable until LB-08.
+A hold also revokes the pair's live pickup (handover) authorities; because a
+revocation cannot be undone, a lift issues them again with the same end date.
 The person is recognised when the check runs, by the party of the case and the
 account it has then or had at the hold, or by a verified e-mail or phone of that
 account on a new record. While held or ended: the guardian record cannot be

@@ -15,7 +15,10 @@ import {
   boardingPage,
   boardingPageArgs,
 } from './boarding-list-pagination.helper';
-import { hasLearnerWelfareCapability } from './boarding-welfare-capability.helper';
+import {
+  hasLearnerWelfareCapability,
+  holdsWelfareCapability,
+} from './boarding-welfare-capability.helper';
 import type {
   ListWelfareEventsQueryDto,
   RecordWelfareEventDto,
@@ -47,6 +50,14 @@ export async function recordWelfareEvent(
   scope: ActorOrganizationScope = TENANT_WIDE_BOARDING_SCOPE,
 ) {
   const scopeWhere = boardingRecordOrganizationWhere(scope);
+  const onDuty = await holdsWelfareCapability(
+    prisma,
+    tenantId,
+    actorId,
+    'WELFARE_WRITE',
+    scope,
+  );
+  if (!onDuty) throw welfareCapabilityRequired();
   const student = await prisma.students.findFirst({
     where: { id: input.learner_id, ...boardingStudentWhere(tenantId, scope) },
     select: { id: true, organization_id: true },

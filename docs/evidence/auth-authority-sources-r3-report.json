@@ -50,7 +50,7 @@
       "test": "authority-source.roster-mark.repo-contract.test.ts (whole chain on PGlite), operator-roster-mark.store.spec.ts, authority-source.roster-sequence.spec.ts",
       "red": "Cannot find module './operator-roster-mark.store' (before code); read path made to raise: 2 failed, 10 passed ('+ \"granted\": true')",
       "green": "Tests: 12 passed (database); 9 passed (store); 12 passed (order)",
-      "code": "operator-roster-mark.store.ts, authority-source.operator.helper.ts, supabase/migrations/20261223014000_operator_roster_marks.sql"
+      "code": "operator-roster-mark.store.ts, authority-source.operator.helper.ts, supabase/migrations/20261223230300_operator_roster_marks.sql"
     },
     {
       "criterion": "AC3",
@@ -94,7 +94,7 @@
     "eafc82e978 (AC6)",
     "plus this report"
   ],
-  "migrations": ["supabase/migrations/20261223014000_operator_roster_marks.sql"],
+  "migrations": ["supabase/migrations/20261223230300_operator_roster_marks.sql"],
   "migration_block_note": "The launch prompt said 202612230140, the brief file said 20261223215; both are in the lanes. 202612230140 was used.",
   "ports": [
     { "port": "SCHOOL_NOMINATION_SOURCE", "default": "refuses", "binder": "school approver nomination module" },

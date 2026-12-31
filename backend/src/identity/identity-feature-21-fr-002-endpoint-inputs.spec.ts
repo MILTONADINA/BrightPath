@@ -292,8 +292,11 @@ const obligations: ListDriver = async (total, _limit, cursor) => {
 function rawKeyset(total: number, takes: number[]) {
   const ids = Array.from({ length: total }, (_, i) => seededId(i));
   return (sql: { values?: unknown[] }) => {
-    // The clock read is a tagged template, not a built statement.
-    if (!sql.values) return Promise.resolve([{ now: NOW }]);
+    // The clock read binds no value.
+    if (!sql.values?.length)
+      return Promise.resolve([
+        { epoch_ms: NOW.getTime(), isolation: 'read committed' },
+      ]);
     const take = sql.values[sql.values.length - 1] as number;
     const after = sql.values[sql.values.length - 2] as string;
     takes.push(take);
@@ -423,6 +426,9 @@ describe('feature 21 BP-GLOBAL-AC-002 FR-002 identity endpoint inputs', () => {
     const vocabulary = await vocabularyFindings(routes);
     expect(vocabulary.findings).toEqual([]);
     expect(vocabulary.probed).toEqual([
+      'GuardianReviewDto.action',
+      'GuardianReviewDto.party_type',
+      'GuardianReviewDto.reason',
       'IdentityAccountStatusTransitionDto.to_status',
       'IdentityContactChangeStartDto.channel',
       'IdentityInvitationIssueDto.purpose',
@@ -430,6 +436,7 @@ describe('feature 21 BP-GLOBAL-AC-002 FR-002 identity endpoint inputs', () => {
       'IdentityLearnerRelationshipEstablishDto.purpose',
       'IdentityLearnerRelationshipListQueryDto.purpose',
       'IdentityLearnerRelationshipTransitionDto.transition',
+      'ReviewQueryDto.view',
     ]);
   });
 });

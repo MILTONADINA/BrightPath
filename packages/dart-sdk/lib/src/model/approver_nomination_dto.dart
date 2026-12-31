@@ -15,6 +15,7 @@ part 'approver_nomination_dto.g.dart';
 /// * [id]
 /// * [family]
 /// * [personId]
+/// * [personName] - The named person's display name in this tenant
 /// * [namedBy]
 /// * [effectiveFrom]
 /// * [effectiveTo]
@@ -33,6 +34,10 @@ abstract class ApproverNominationDto
 
   @BuiltValueField(wireName: r'person_id')
   String get personId;
+
+  /// The named person's display name in this tenant
+  @BuiltValueField(wireName: r'person_name')
+  String? get personName;
 
   @BuiltValueField(wireName: r'named_by')
   String get namedBy;
@@ -100,6 +105,13 @@ class _$ApproverNominationDtoSerializer
       object.personId,
       specifiedType: const FullType(String),
     );
+    yield r'person_name';
+    yield object.personName == null
+        ? null
+        : serializers.serialize(
+            object.personName,
+            specifiedType: const FullType.nullable(String),
+          );
     yield r'named_by';
     yield serializers.serialize(
       object.namedBy,
@@ -188,6 +200,14 @@ class _$ApproverNominationDtoSerializer
             specifiedType: const FullType(String),
           ) as String;
           result.personId = valueDes;
+          break;
+        case r'person_name':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(String),
+          ) as String?;
+          if (valueDes == null) continue;
+          result.personName = valueDes;
           break;
         case r'named_by':
           final valueDes = serializers.deserialize(

@@ -1,3 +1,5 @@
+import { lockLearnerYears } from '../enrolment-read/learner-year-lock.helper';
+import { canonicalId } from '../common/validation/canonical-uuid';
 import { ConflictException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import type { AuditService } from '../audit/audit.service';
@@ -50,6 +52,12 @@ export async function transferEnrollment(
     // was transferred to this exact section; withdrawn/completed sources 409.
     if (existingTarget.id === id) return existingTarget;
     return runEnrollmentSerializableTransaction(prisma, async (tx) => {
+      await lockLearnerYears(tx, tenantId, [
+        {
+          learnerId: existing.student_id,
+          academicYearId: existing.academic_year_id,
+        },
+      ]);
       await lockAndAssertEnrollmentTargetsInTenant(tx, tenantId, {
         studentId: existing.student_id,
         classSectionId: newClassSectionId,
@@ -87,7 +95,8 @@ export async function transferEnrollment(
           : {};
       if (
         liveSource.status === 'transferred' &&
-        details.transferred_to === newClassSectionId
+        typeof details.transferred_to === 'string' &&
+        canonicalId(details.transferred_to) === canonicalId(newClassSectionId)
       ) {
         return liveTarget;
       }
@@ -114,6 +123,12 @@ export async function transferEnrollment(
   // enrollment_date is @db.Date: resolve tenant-local calendar day (UTC-midnight) before the tx.
   const enrollDate = new Date(await resolveTenantLocalDate(prisma, tenantId));
   return runEnrollmentSerializableTransaction(prisma, async (tx) => {
+    await lockLearnerYears(tx, tenantId, [
+      {
+        learnerId: existing.student_id,
+        academicYearId: existing.academic_year_id,
+      },
+    ]);
     await lockAndAssertEnrollmentTargetsInTenant(tx, tenantId, {
       studentId: existing.student_id,
       classSectionId: newClassSectionId,

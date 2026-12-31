@@ -89,7 +89,7 @@ export class GuardianReviewDto {
   party_type?: (typeof PARTY_TYPES)[number];
   @ApiPropertyOptional() @ValidateIf(newCase) @IsUUID() party_id?: string;
   @ApiPropertyOptional({ enum: REVIEW_REASONS })
-  @ValidateIf(needsReason)
+  @ValidateIf((b: GuardianReviewDto) => needsReason(b) || b.reason !== undefined)
   @IsIn(REVIEW_REASONS)
   reason?: (typeof REVIEW_REASONS)[number];
   @ApiPropertyOptional()

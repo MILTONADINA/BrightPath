@@ -359,6 +359,25 @@ export function evaluateResponseHeaders(
     : { outcome: 'fail', violations: v };
 }
 
+export const REQUIRED_KINDS: readonly ResponseKind[] = [
+  'success',
+  'client_error',
+  'server_error',
+  'static_asset',
+  'service_worker',
+];
+
+/** The kinds a surface must evidence: the JSON API serves no assets or worker. */
+export function requiredKinds(
+  surface: HeaderPolicy['surface'],
+): readonly ResponseKind[] {
+  return surface === 'api'
+    ? REQUIRED_KINDS.filter(
+        (k) => k !== 'static_asset' && k !== 'service_worker',
+      )
+    : REQUIRED_KINDS;
+}
+
 /** Per-request nonces differ by design; drift compares their presence only. */
 function normalizeSource(source: string): string {
   return /^'nonce-/.test(source) ? "'nonce'" : source;

@@ -53,6 +53,7 @@ export const PORTAL_ENABLED_SCREENS = [
   {"route": "/academic/staff-assignments", "symbol": "StaffAssignmentsPage", "file": "apps/portal/src/routes/academic-versions.routes.tsx", "requirements": ["BP-ACADEMIC-CALENDAR-001", "BP-ACADEMIC-COHORT-001", "BP-ACADEMIC-ASSIGNMENT-001"]},
   {"route": "/students", "symbol": "Students", "file": "apps/portal/src/routes/shared.routes.tsx", "requirements": ["BP-LEARNER-ONBOARD-001", "BP-LEARNER-ONBOARD-BATCH-001", "BP-ENROLMENT-BATCH-001"]},
   {"route": "/students/onboard", "symbol": "LearnerOnboardPage", "file": "apps/portal/src/routes/shared.routes.tsx", "requirements": ["BP-LEARNER-ONBOARD-001", "BP-LEARNER-ONBOARD-BATCH-001", "BP-ENROLMENT-BATCH-001"]},
+  {"route": "/students/enrol", "symbol": "EnrolLearnerPage", "file": "apps/portal/src/routes/shared.routes.tsx", "requirements": ["BP-ENROLMENT-CREATE-001"]},
   {"route": "/students/roster-batch", "symbol": "RosterBatchRoutePage", "file": "apps/portal/src/routes/shared.routes.tsx", "requirements": ["BP-LEARNER-ONBOARD-001", "BP-LEARNER-ONBOARD-BATCH-001", "BP-ENROLMENT-BATCH-001"]},
   {"route": "/academic/enrollments/:classId?", "symbol": "EnrollmentsManager", "file": "apps/portal/src/routes/shared.routes.tsx", "requirements": ["BP-ENROLMENT-CREATE-001", "BP-PROGRESSION-WITHDRAW-001"]},
   {"route": "/academic/enrollments/:enrolmentId/withdraw", "symbol": "WithdrawLearnerPage", "file": "apps/portal/src/routes/shared.routes.tsx", "requirements": ["BP-ENROLMENT-CREATE-001", "BP-PROGRESSION-WITHDRAW-001"]},

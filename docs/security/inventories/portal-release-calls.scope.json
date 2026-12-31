@@ -543,6 +543,15 @@
       "reason": "List A rows 50,51,55: learner-only and already-onboarded enrolment batches, no file upload assumed."
     },
     {
+      "route": "/students/enrol",
+      "symbol": "EnrolLearnerPage",
+      "file": "apps/portal/src/routes/shared.routes.tsx",
+      "requirements": [
+        "BP-ENROLMENT-CREATE-001"
+      ],
+      "reason": "List A row 21: one learner into one published class."
+    },
+    {
       "route": "/students/roster-batch",
       "symbol": "RosterBatchRoutePage",
       "file": "apps/portal/src/routes/shared.routes.tsx",

@@ -573,7 +573,6 @@ const SINGLE_ACTOR_ENTRIES: readonly string[] = [
   // Supporting read of a screen: read-only; no second actor.
   'publication.grade.review_queue.read',
   // Supporting read of a screen: read-only; no second actor.
-  'academic.assessment_definition.list',
   // Supporting read of a screen: read-only; no second actor.
   'academic.assessment_assignment.list_school',
   // Supporting read of a screen: read-only; no second actor.
@@ -582,7 +581,6 @@ const SINGLE_ACTOR_ENTRIES: readonly string[] = [
   'academic.subject.list',
   // Supporting read of a screen: read-only; no second actor.
   // Supporting read of a screen: read-only; no second actor.
-  'academic.assessment_assignment.list_mine',
   // Supporting read of a screen: read-only; no second actor.
   'students.picker.list',
   // Calls of the academic set-up and role-grant screens: each names one actor

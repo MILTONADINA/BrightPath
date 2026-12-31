@@ -1,0 +1,55 @@
+{
+  "verdict": "ACCEPT",
+  "head": "c79602a6d37ccd3c7c0a7b13abc450fb02e28972",
+  "head_note": "The brief pins 215c469853692d19289669520868cc5104981d47. The source branch then moved to c79602a6d3 (c5c49298d4 test proof, c79602a6d3 report). No product code differs: only operator-roster-file.source.spec.ts, the builder report and two PROVISIONAL sentences in FR-092. The verdict is on c79602a6d3; probes, folder runs and type check ran at 215c469853, and the newer spec file was run on that product code. This report branch is cut from 215c469853.",
+  "base": "9f402f149451c4e2f8c090ea55fb558c0e6864b4",
+  "judged_against": "feature 30 FR-092, FR-056 (with FR-053, FR-065, FR-067, FR-091)",
+  "checks": [
+    { "n": 1, "case": "missing, unreadable, empty, expired, future-dated, wrongly signed", "result": "HOLDS: all refuse. Probed also: junk, no signature, unknown key, known key id with another key, wrong role, extra stranger signature, double signature, other target, altered body, duplicate JSON key. Unreadable was a directory path (the run is root)." },
+    { "n": 2, "case": "key not in the installed boot policy", "result": "HOLDS: refused. A revoked owner key and a practice marker on a non-practice policy also refuse." },
+    { "n": 3, "case": "file changed between checks", "result": "HOLDS: no cache; each check reads once and verifies the bytes it read (operator-roster-file.source.ts:36)." },
+    { "n": 4, "case": "symlink or relative path", "result": "Relative paths refuse (operator-roster-file.source.ts:32). A symlink is followed; the target must still verify. FR-092 does not forbid it." },
+    { "n": 5, "case": "operator removed from a newer roster", "result": "HOLDS while the newer file is in place: refused at the next read and write with no restart or sign-out. See F1 for putting the old file back." },
+    { "n": 6, "case": "older roster put back, also after restart", "result": "HOLDS once the newer sequence is recorded: ROSTER_SUPERSEDED. Restart durability rests on the database mark: authority-source.roster-mark.repo-contract.test.ts 12/12 (PGlite); the probe's new loader instance shared in-memory rows. Before it is recorded, see F1 and F2." },
+    { "n": 7, "case": "tenant user with the same id or mail", "result": "HOLDS: identity is the verified subject (common/request-identity.ts:41), never a mail; a profile with a tenant is refused (authority-source.profile.helper.ts:31). A mail written as person_id matches nobody. An impersonated session is refused (request-identity.ts:36)." },
+    { "n": 8, "case": "duplicate names or ids", "result": "Duplicate JSON keys refuse the roster. Duplicate person_id entries are accepted: any revoked entry for that capability refuses; expired plus current admits. See F3. Entries carry no name field." },
+    { "n": 9, "case": "no private key or real roster in the repository", "result": "HOLDS within what was searched: the changed files; git grep of the whole tree at 215c469853 for a PEM private-key header (no file); files naming the roster schema are authority-operator-roster.helper.ts, the builder report and feature 30, none a roster. Test keys come from generateKeyPairSync at run time (release-authority.fixtures.ts:43). Non-PEM key encodings and git history were not searched." },
+    { "n": 10, "case": "four red tests in auth/role-grants same on base and head", "result": "HOLDS: same four names, same two files: role-grant-rebinding.spec.ts (3), role-grant.resolver.BP-REVOCATION-001.spec.ts (1)." }
+  ],
+  "findings": [
+    { "id": "F1", "severity": "medium", "blocking": false, "where": "backend/src/auth/role-grants/authority-source.operator.helper.ts:64", "finding": "A removal is rollback-safe only after an operator named in the newer roster reaches a write path. Until then, putting the older unexpired roster back admits the removed operator again (reproduced). Follows FR-056 and FR-067 and is outside this diff; the loader must write nothing. Whoever can replace the file can do this." },
+    { "id": "F2", "severity": "medium", "blocking": false, "where": "backend/src/auth/role-grants/authority-source.operator.helper.ts:63", "finding": "A newer roster naming nobody (revoke everyone) can never be recorded, so the older roster put back is admitted (reproduced). Same design cause as F1. Operational guard: keep removed people listed with revoked true, have a named operator make one write after every roster change, and keep expiry short." },
+    { "id": "F3", "severity": "low", "blocking": false, "where": "backend/src/auth/role-grants/authority-operator-roster.helper.ts:124", "finding": "Duplicate person_id entries are not refused; a stale expired entry beside a current one still admits. No spec clause requires uniqueness and no test covers duplicates." },
+    { "id": "F4", "severity": "low", "blocking": false, "where": "backend/src/auth/role-grants/operator-roster-file.source.ts:36", "finding": "No regular-file check, size cap or timeout. A FIFO with no writer leaves the check pending (reproduced, over 2 s) instead of answering no roster; by reading, each such read holds a libuv pool thread, and an endless device would grow memory. Needs control of the configured path." },
+    { "id": "F5", "severity": "info", "blocking": false, "where": "backend/src/auth/role-grants/authority-operator-roster.helper.ts:30", "finding": "A search for the schema name found no product route or script that signs a roster; it is made outside the product in an owner ceremony. docker-compose.production.yml does not name BRIGHTPATH_OPERATOR_ROSTER_FILE; the builder lists deployment wiring under owner_must_add." }
+  ],
+  "resolved_since_pinned_head": [
+    "At 215c469853 the committed AC1 test recorded the mark by calling the resolver directly on a read capability, and supplied the boot source from the same module. c5c49298d4 records through POST /profile/budgets and takes the boot source from another module's async factory. Both were also probed independently (POST /control/manifest-drafts records the mark; a non-exporting module resolves)."
+  ],
+  "six_points": {
+    "1_real_route": "holds at c79602a6d3",
+    "2_stored_holder_real_wiring": "holds: real loader, mark store and route; only SupabaseGuard stubbed; no user_roles row; Prisma is an in-memory fake",
+    "3_capability_ids_on_screen": "not applicable, no screen",
+    "4_record_written_by_product_chain": "the mark is written by a product write route; the roster itself comes from the owner ceremony (F5)",
+    "5_way_in": "not applicable, no screen",
+    "6_record_produced_through_product": "mark: yes; roster: no, out of product by design (F5)"
+  },
+  "tests": {
+    "operator-roster-file.source.spec.ts at 215c469853": "Tests: 14 passed, 14 total",
+    "operator-roster-file.source.spec.ts from c79602a6d3": "Tests: 14 passed, 14 total",
+    "auth/role-grants jest, head 215c469853": "Test Suites: 2 failed, 67 passed, 69 total | Tests: 4 failed, 1178 passed, 1182 total",
+    "auth/role-grants jest, base 9f402f1494": "Test Suites: 2 failed, 66 passed, 68 total | Tests: 4 failed, 1164 passed, 1168 total",
+    "authority-source.roster-mark.repo-contract.test.ts": "Tests: 12 passed, 12 total",
+    "backend tsc --noEmit": "exit 0",
+    "unbounded-queries": "PASS: 8833 backend files, 1846 findMany calls, zero unbounded",
+    "god-files": "PASS: 8407 source files scanned with four per-tree floors"
+  },
+  "not_checked": [
+    "Gate sections 36, 43 and 44 (the owner order excludes gate sections).",
+    "The builder's claim that 13 of 14 tests fail with the loader unbound (no mutants run).",
+    "A real Postgres, a real installed boot policy or roster, and whether release admission lets these control routes run on a restricted runtime."
+  ],
+  "owner_questions": [
+    "F1/F2: should a removal become effective against rollback without waiting for an operator write (for example a designed step that records a newer roster)? Default taken: no change."
+  ]
+}

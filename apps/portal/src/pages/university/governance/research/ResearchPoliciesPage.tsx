@@ -51,7 +51,7 @@ export default function ResearchPoliciesPage() {
         </Tabs>
         {programmeId && (
           <PolicyFamilyPanel
-            key={`${family}:${programmeId}`}
+            key={`${organizationId}:${family}:${programmeId}`}
             family={family}
             scope={{ organization_id: organizationId, programme_id: programmeId }}
           />

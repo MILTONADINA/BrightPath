@@ -50,6 +50,13 @@ function setup() {
         .mockResolvedValue({ version: 'v1', labels: ['pass'] }),
     },
     research_examination_decisions: { create: jest.fn() },
+    research_policy_events: {
+      findFirst: jest.fn().mockResolvedValue({
+        id: 'publication',
+        transition: 'publish',
+        valid_to: null,
+      }),
+    },
     ...auditFactsFake(),
     audit_logs: { create: jest.fn().mockResolvedValue({}) },
   };

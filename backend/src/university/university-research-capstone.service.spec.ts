@@ -62,6 +62,7 @@ describe('FR-020 / FR-021 / US-77.12 capstone (status route and presentation wri
     research_results: { count: jest.fn() },
   };
   const mockTx = {
+    research_policy_events: { findFirst: jest.fn(), count: jest.fn() },
     $queryRaw: jest.fn(),
     ...counts,
     capstone_rules: { findFirst: jest.fn(), count: jest.fn() },
@@ -108,6 +109,11 @@ describe('FR-020 / FR-021 / US-77.12 capstone (status route and presentation wri
 
   beforeEach(async () => {
     jest.clearAllMocks();
+    mockTx.research_policy_events.findFirst.mockResolvedValue({
+      id: 'publication',
+      transition: 'publish',
+      valid_to: null,
+    });
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         UniversityResearchCapstoneService,
@@ -326,6 +332,8 @@ describe('FR-020 / FR-021 / US-77.12 capstone (status route and presentation wri
   });
 
   it('FR-020 does not gate a programme that has no capstone rule row at all', async () => {
+    mockTx.research_policy_events.findFirst.mockResolvedValue(null);
+    mockTx.research_policy_events.count.mockResolvedValue(0);
     mockTx.capstone_rules.findFirst.mockResolvedValue(null);
     mockTx.capstone_rules.count.mockResolvedValue(0);
     steps([]);

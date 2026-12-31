@@ -14,7 +14,7 @@ import {
   ResearchDecisionListView,
 } from './dto/university-research-decision-list.dto';
 
-/** Feature 77 FR-032: a stored school grant opens; the named approver reads. */
+/** Feature 77 FR-035: a stored school grant opens; the named approver reads. */
 @ApiTags('University research panel and capability decisions')
 @ApiBearerAuth('supabase-jwt')
 @Controller('university/governance/research-decisions')

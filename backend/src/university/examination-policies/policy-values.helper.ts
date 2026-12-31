@@ -1,4 +1,8 @@
-import { Logger, UnprocessableEntityException } from '@nestjs/common';
+import {
+  ConflictException,
+  Logger,
+  UnprocessableEntityException,
+} from '@nestjs/common';
 import { CAPSTONE_AUTHORITIES } from '../research-capstone.helper';
 
 export const POLICY_FAMILIES = [
@@ -11,6 +15,11 @@ export type PolicyFamily = (typeof POLICY_FAMILIES)[number];
 
 export function policyRefusal(code: string, message: string): never {
   Logger.warn(code, 'ResearchPolicyRefusal');
+  if (
+    code === 'RESEARCH.POLICY.VERSION_CONFLICT' ||
+    code === 'RESEARCH.POLICY.DRAFT_REQUIRED'
+  )
+    throw new ConflictException({ code, message });
   throw new UnprocessableEntityException({ code, message });
 }
 

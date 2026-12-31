@@ -48,6 +48,7 @@ export class UniversityResearchDecisionsController {
   ) {}
 
   @AdmitsSchoolGrant(RECORD)
+  @UseGuards(ResearchSupervisorStepUpGuard)
   @Post('appointments')
   @HttpCode(200)
   @ApiOperation({ summary: 'Append an independent panel appointment' })
@@ -72,6 +73,7 @@ export class UniversityResearchDecisionsController {
   }
 
   @AdmitsSchoolGrant(RECORD)
+  @UseGuards(ResearchSupervisorStepUpGuard)
   @Post('capability-issues')
   @HttpCode(200)
   @ApiOperation({ summary: 'Append an independent research capability issue' })

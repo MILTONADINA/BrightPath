@@ -55,8 +55,6 @@ export class ExaminationPoliciesService {
            AND p.id = ${command.programmeId}::uuid FOR UPDATE OF p`;
       if (!programmes.length)
         policyRefusal('RESEARCH.POLICY.NOT_FOUND', 'Programme not available');
-      // The drafter is admitted by the route's stored grant; a decision also
-      // needs the person the school named for this family.
       if (command.transition !== 'draft')
         await requireResearchApprover(
           this.prisma,
@@ -96,17 +94,28 @@ export class ExaminationPoliciesService {
         where: { ...scope, transition: { not: 'draft' } },
         orderBy: { revision: 'desc' },
       });
+      // Under the programme lock only the latest event can be an open draft.
       const draft =
-        command.draftId === null
-          ? null
-          : await tx.research_policy_events.findFirst({
-              where: { ...scope, id: command.draftId, transition: 'draft' },
-            });
+        latest?.transition === 'draft' && latest.id === command.draftId
+          ? latest
+          : null;
+      const floor =
+        head?.transition === 'publish' && command.validFrom < head.valid_from
+          ? await tx.research_policy_events.findFirst({
+              where: {
+                ...scope,
+                transition: 'withdraw',
+                valid_from: { gt: new Date() },
+              },
+              orderBy: { valid_from: 'desc' },
+            })
+          : null;
       const values = policyTransitionPayload(
         context.userId,
         command,
         head,
         draft,
+        floor?.valid_from,
       );
       const row = await tx.research_policy_events.create({
         data: {

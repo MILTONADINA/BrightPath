@@ -1,4 +1,6 @@
-import { NotFoundException } from '@nestjs/common';
+import { ForbiddenException, NotFoundException } from '@nestjs/common';
+import { holdsCapability } from '../auth/role-grants/school-capability-holding.helper';
+import { SUPERVISOR_QUALIFICATION_MANAGE } from './research-staff-records.capabilities';
 import type { Prisma } from '@prisma/client';
 import {
   universityOrganizationWhere,
@@ -36,10 +38,28 @@ export async function requireStaffInHeldSchool(
 }
 
 /** Serializes the writers of one staff record's rows. */
-export async function lockStaffRecord(
+export async function lockGrantedStaff(
   tx: Prisma.TransactionClient,
-  tenantId: string,
+  context: UniversityAuthorizationContext,
   staffId: string,
 ) {
-  await tx.$queryRaw`SELECT id FROM staff WHERE id = ${staffId}::uuid AND tenant_id = ${tenantId}::uuid FOR UPDATE`;
+  const before = await requireStaffInHeldSchool(tx, context, staffId);
+  await tx.$queryRaw`SELECT id FROM staff WHERE id = ${staffId}::uuid AND tenant_id = ${context.tenantId}::uuid AND organization_id = ${before.organization_id}::uuid FOR UPDATE`;
+  const staff = await requireStaffInHeldSchool(tx, context, staffId);
+  if (
+    before.organization_id !== staff.organization_id ||
+    context.impersonated ||
+    !(await holdsCapability(
+      context.tenantId,
+      staff.organization_id,
+      SUPERVISOR_QUALIFICATION_MANAGE,
+      context.userId,
+      new Date(),
+      tx,
+      context.secondFactorVerified,
+    ))
+  ) {
+    throw new ForbiddenException('Current school authority required');
+  }
+  return staff;
 }

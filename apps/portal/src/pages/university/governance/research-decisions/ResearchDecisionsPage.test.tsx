@@ -37,7 +37,7 @@ beforeEach(() => {
   api.post.mockReset().mockResolvedValue({ data: {} });
 });
 
-describe('ResearchDecisionsPage (FR-031, FR-032)', () => {
+describe('ResearchDecisionsPage (FR-031, FR-035)', () => {
   it('ends a listed appointment without any typed id', async () => {
     api.get.mockImplementation((path: string) =>
       Promise.resolve(page(path.endsWith('/choices') ? [] : [row]))
@@ -69,7 +69,7 @@ describe('ResearchDecisionsPage (FR-031, FR-032)', () => {
   });
 });
 
-describe('the menu entry (FR-032)', () => {
+describe('the menu entry (FR-035)', () => {
   const HREF = '/university/governance/research-decisions';
   const offered = (ids: string[]) =>
     filterNavigation(

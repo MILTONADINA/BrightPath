@@ -58,13 +58,14 @@ export async function recordDecision(
   v: FieldValues,
   intentId: string
 ) {
-  await backendApi.post(`${ROOT}/${kind}`, {
+  const body = {
     ...record(organizationId, v, intentId),
     subject_user_id: v.person,
     ...(kind === 'appointments' ? { project_id: v.project } : { capability: v.capability }),
     valid_from: toIso(v.valid_from),
     valid_to: toIso(v.valid_to),
-  });
+  };
+  await withStepUp('ROLE_GRANT', () => backendApi.post(`${ROOT}/${kind}`, body));
 }
 
 /** Ends a listed decision now; the server records its own clock. */

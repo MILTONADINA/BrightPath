@@ -11,7 +11,7 @@ import { supervisorChoices } from './research-supervisor-choices.helper';
 import { PrismaService } from '../prisma/prisma.service';
 import type { RecordSupervisorQualificationDto } from './dto/university-research-supervisor-records.dto';
 import {
-  lockStaffRecord,
+  lockGrantedStaff,
   requireStaffInHeldSchool,
   STAFF_RECORD_BOUND,
 } from './research-staff-records-scope.helper';
@@ -48,7 +48,7 @@ export class UniversityResearchQualificationsService {
       throw new BadRequestException('The end must be after the start');
     }
     return this.prisma.$transaction(async (tx) => {
-      const staff = await requireStaffInHeldSchool(tx, context, staffId);
+      const staff = await lockGrantedStaff(tx, context, staffId);
       if (
         [staff.user_id, staff.profile_id].some(
           (id) => id?.toLowerCase() === context.userId.toLowerCase(),
@@ -59,7 +59,6 @@ export class UniversityResearchQualificationsService {
           'You cannot record your own qualification',
         );
       }
-      await lockStaffRecord(tx, context.tenantId, staff.id);
       const scope = {
         tenant_id: context.tenantId,
         organization_id: staff.organization_id,

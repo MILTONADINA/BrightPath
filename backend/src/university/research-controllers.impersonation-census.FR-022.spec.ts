@@ -49,6 +49,9 @@ const REFUSING = [
   'POST :id/defences',
   'POST :id/examiners/:aid/receipts',
   'POST :id/supervisors',
+  // FR-032: the student's own thesis read and submit
+  'GET own/projects',
+  'POST :id/submissions',
   // rank 2
   'GET :id/examiners/:aid/review-state',
   'GET :id/supervision-capacity',
@@ -72,7 +75,7 @@ const REFUSING = [
   'POST capability-revocations',
   'GET current',
   'GET versions/:id',
-  // FR-032: the decision screen's lists.
+  // FR-035: the decision screen's lists.
   'GET /',
   'GET choices',
   // feature 77 FR-033 / FR-034 supervisor records
@@ -109,7 +112,6 @@ const RANK_3_OPEN = [
   'POST :id/reminders',
   'POST :id/reviews',
   'POST :id/reviews/:reviewId/corrections',
-  'POST :id/submissions',
   'POST progress-rules',
   'POST reminder-consents',
   'POST reminder-rules',

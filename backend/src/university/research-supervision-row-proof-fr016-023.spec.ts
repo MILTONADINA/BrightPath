@@ -285,6 +285,13 @@ describe('research supervision row proof FR-016..FR-023', () => {
             .fn()
             .mockResolvedValue({ id: SUPERVISOR, user_id: 'user-supervisor' }),
         },
+        research_policy_events: {
+          findFirst: jest.fn().mockResolvedValue({
+            id: 'publication',
+            transition: 'publish',
+            valid_to: null,
+          }),
+        },
         supervision_rules: {
           findFirst: jest.fn().mockResolvedValue({
             version: 3,

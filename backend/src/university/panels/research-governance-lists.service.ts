@@ -20,7 +20,7 @@ const keyset = <T>(rows: T[], key: (row: T) => string) => ({
   next_cursor: rows.length > PAGE ? key(rows[PAGE - 1]) : null,
 });
 
-/** FR-032: the lists the decision screen needs so that no id is typed. Only a
+/** FR-035: the lists the decision screen needs so that no id is typed. Only a
  * person the school named for a family reads them.
  */
 @Injectable()

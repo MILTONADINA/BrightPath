@@ -43,6 +43,20 @@ export async function publicationInForce(
     : null;
 }
 
+/**
+ * The id filter of a gate's read of a policy table: only the row of the
+ * publication in force. With nothing in force it matches no row.
+ */
+export async function inForceRowId(
+  db: Ledger,
+  scope: ProgrammeScope,
+  family: PolicyFamily,
+  now: Date,
+) {
+  const row = await publicationInForce(db, scope, family, now);
+  return { in: row ? [row.id] : [] };
+}
+
 /** For in-flight work: the exact publication it recorded, also after withdrawal. */
 export function recordedPublication(
   db: Ledger,

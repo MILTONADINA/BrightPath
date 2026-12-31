@@ -9,7 +9,7 @@ import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
 import { PrismaService } from '../prisma/prisma.service';
 import {
-  lockStaffRecord,
+  lockGrantedStaff,
   requireStaffInHeldSchool,
   STAFF_RECORD_BOUND,
 } from './research-staff-records-scope.helper';
@@ -31,7 +31,7 @@ export class UniversityResearchConflictsService {
     }
     try {
       return await this.prisma.$transaction(async (tx) => {
-        const staff = await requireStaffInHeldSchool(tx, context, staffId);
+        const staff = await lockGrantedStaff(tx, context, staffId);
         const inSchool = {
           id: personId,
           tenant_id: context.tenantId,
@@ -48,7 +48,6 @@ export class UniversityResearchConflictsService {
             select: { id: true },
           }));
         if (!person) throw new NotFoundException('Person not found');
-        await lockStaffRecord(tx, context.tenantId, staff.id);
         const scope = {
           tenant_id: context.tenantId,
           organization_id: staff.organization_id,

@@ -11,7 +11,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import type { SupervisorChoicesQuery } from './dto/university-research-supervisor-records.dto';
 import type { AssignSupervisorDto } from './dto/university-research-supervisor.dto';
 import { RESEARCH_CAPABILITY } from './research-capability.helper';
-import { lockStaffRecord } from './research-staff-records-scope.helper';
+import { lockGrantedStaff } from './research-staff-records-scope.helper';
 import type { UniversityAuthorizationContext as Actor } from './university-authorization-context.helper';
 import { UniversityResearchCapabilityService } from './university-research-capability.service';
 import { loadProjectForCaller } from './university-research-project-scope.helper';
@@ -59,7 +59,7 @@ export class SupervisorProjectsService {
     };
   }
   assign(actor: Actor, id: string, body: AssignSupervisorDto) {
-    return this.writer.assign(actor, id, body);
+    return this.writer.assign(actor, id, body, 'school');
   }
   private async scope(actor: Actor, id: string) {
     const project = await loadProjectForCaller(this.db, actor, id);
@@ -102,7 +102,16 @@ export class SupervisorProjectsService {
         select: { supervisor_id: true },
       });
       if (!ref) throw new NotFoundException('Assignment not found');
-      await lockStaffRecord(tx, actor.tenantId, ref.supervisor_id);
+      const staff = await lockGrantedStaff(tx, actor, ref.supervisor_id);
+      if (staff.organization_id !== scope.organization_id)
+        throw new NotFoundException('Assignment not found');
+      await this.authority.requireCapability(
+        actor,
+        RESEARCH_CAPABILITY.SUPERVISOR_ASSIGN,
+        scope.organization_id,
+        undefined,
+        tx,
+      );
       const row = await tx.supervisor_assignments.findFirst({ where });
       if (!row) throw new NotFoundException('Assignment not found');
       if (row.recorded_by.toLowerCase() === actor.userId.toLowerCase())

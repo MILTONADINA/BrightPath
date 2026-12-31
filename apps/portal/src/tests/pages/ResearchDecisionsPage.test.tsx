@@ -1,5 +1,5 @@
 /**
- * Feature 77 FR-031 / FR-032 (J016, J017): the panel and capability decision
+ * Feature 77 FR-031 / FR-035 (J016, J017): the panel and capability decision
  * screen. Only the signed-in school and the transport are stand-ins.
  */
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';

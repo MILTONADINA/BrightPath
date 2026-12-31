@@ -57,6 +57,7 @@ function matches(row: Row, where: Row = {}): boolean {
       if (operator === 'is')
         return value !== null && matches(value as Row, bound as Row);
       if (operator === 'in') return (bound as unknown[]).includes(value);
+      if (operator === 'not') return value !== null && value !== bound;
       if (operator === 'has') return (value as unknown[]).includes(bound);
       if (operator === 'isEmpty')
         return ((value as unknown[]).length === 0) === bound;
@@ -186,6 +187,7 @@ function world() {
     staff_research_qualifications: table(),
     supervisor_conflict_declarations: table(),
     supervision_rules: table(),
+    research_policy_events: table(),
     supervisor_assignments: table(),
     research_proposal_versions: table(),
     audit_logs: table(),
@@ -202,6 +204,7 @@ function world() {
     run(prisma),
   );
   prisma.supervision_rules.rows.push({
+    id: 'rule-1',
     tenant_id: TENANT,
     organization_id: SCHOOL,
     programme_id: 'programme-1',
@@ -212,6 +215,12 @@ function world() {
     capacity: 3,
     requires_proposal_review: false,
     co_supervisor_allowed: false,
+  });
+  prisma.research_policy_events.rows.push({
+    ...prisma.supervision_rules.rows[0],
+    family: 'supervision_rules',
+    transition: 'publish',
+    revision: 1,
   });
   return prisma;
 }
@@ -574,6 +583,9 @@ it('offers held-school choices only', async () => {
     { id: STUDENT, label: 'Ayo K (1)' },
   ]);
   expect(response.body.data.codes).toEqual(['PHD']);
+  db.research_policy_events.rows[0].transition = 'withdraw';
+  const withdrawn = await http().get(choices).expect(200);
+  expect(withdrawn.body.data.codes).toEqual([]);
   await http().get(choices.replace(SCHOOL, SIBLING)).expect(404);
 });
 it.each(['missing', 'support', 'foreign', 'unelevated'])(
@@ -602,6 +614,22 @@ it.each(['missing', 'support', 'foreign', 'unelevated'])(
     expect(db.audit_logs.rows).toHaveLength(0);
   },
 );
+
+it('rechecks the qualification grant after the lock before approving', async () => {
+  await start([MANAGE]);
+  const draft = await http().post(qualifications()).send(PHD).expect(201);
+  holder(REVIEWER);
+  const review = `${qualifications()}/${draft.body.data.id}/approve`;
+  db.session_reauth_proofs.rows[0].authenticated_at = new Date(0);
+  await http().post(review).send({}).expect(403);
+  holder(REVIEWER);
+  db.$transaction.mockImplementationOnce((run: (tx: object) => unknown) => {
+    db.access_grants.rows.length = 0;
+    return run(db);
+  });
+  await http().post(review).send({}).expect(403);
+  expect(db.staff_research_qualifications.rows).toHaveLength(0);
+});
 
 it('AC1–3 refuses the drafter and stale proof, retries once, assigns and ends by reason', async () => {
   await start([MANAGE]);

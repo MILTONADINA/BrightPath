@@ -1,5 +1,5 @@
 /**
- * Feature 77 FR-031 / FR-032 through the real routes: the stored school grant
+ * Feature 77 FR-031 / FR-035 through the real routes: the stored school grant
  * opens, the school-named approver decides, nobody decides about themselves.
  */
 import { randomUUID } from 'node:crypto';

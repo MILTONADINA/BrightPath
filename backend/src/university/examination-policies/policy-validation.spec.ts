@@ -128,12 +128,18 @@ it('rejects stale draft lineage and effective time regression even with a matchi
   expect(() =>
     policyTransitionPayload(ids.approver, input, head, row()),
   ).toThrow('An exact current draft is required');
+  // A withdrawal never applies before the publication it ends.
   expect(() =>
     policyTransitionPayload(
       ids.approver,
-      { ...input, validFrom: new Date('2030-01-01') },
+      {
+        ...input,
+        transition: 'withdraw',
+        draftId: null,
+        validFrom: new Date('2030-01-01'),
+      },
       head,
-      row(),
+      null,
     ),
   ).toThrow('A new decision cannot apply retroactively');
   const draft = row('decision_vocabularies', {

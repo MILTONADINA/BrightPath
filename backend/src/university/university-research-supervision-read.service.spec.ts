@@ -56,6 +56,7 @@ describe('FR-018 / FR-022 / US-77.2 supervision read (UniversityResearchSupervis
   let service: UniversityResearchSupervisionReadService;
 
   const mockPrisma = {
+    research_policy_events: { findFirst: jest.fn(), count: jest.fn() },
     research_projects: { findFirst: jest.fn(), findMany: jest.fn() },
     research_governance_decisions: { findFirst: jest.fn() },
     research_capability_grants: { findMany: jest.fn() },
@@ -73,6 +74,11 @@ describe('FR-018 / FR-022 / US-77.2 supervision read (UniversityResearchSupervis
 
   beforeEach(async () => {
     jest.clearAllMocks();
+    mockPrisma.research_policy_events.findFirst.mockResolvedValue({
+      id: 'publication',
+      transition: 'publish',
+      valid_to: null,
+    });
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         UniversityResearchSupervisionReadService,

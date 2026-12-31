@@ -19,9 +19,11 @@ import {
   policyPath,
   type PolicyDraft,
   type PolicyScope,
+  type Scheduled,
 } from './policy-api';
 
 interface Props {
+  scheduled: Scheduled | null;
   family: string;
   scope: PolicyScope;
   drafts: PolicyDraft[];
@@ -37,8 +39,21 @@ const describe = (values: object) =>
     .join('; ');
 
 /** Drafts chosen from the server list; a second person publishes without typing an id. */
-export function DraftsList({ family, scope, drafts, queryKey }: Props) {
-  const [chosen, setChosen] = useState<PolicyDraft | null>(null);
+export function DraftsList({ family, scope, drafts, queryKey, scheduled }: Props) {
+  const [selection, setSelection] = useState<{
+    draft: PolicyDraft;
+    scheduled: Scheduled | null;
+  } | null>(null);
+  const chosen = selection?.draft;
+  const summary = (draft: PolicyDraft) => (
+    <>
+      <Typography variant="subtitle1">
+        Version {draft.version}, from {draft.valid_from}, until {draft.valid_to ?? 'no end date'}
+      </Typography>
+      <Typography variant="body2">{describe(draft.values)}</Typography>
+      <Typography variant="body2">Reason: {draft.reason}</Typography>
+    </>
+  );
   const [done, setDone] = useState(false);
   return (
     <Box sx={{ mt: 3 }}>
@@ -55,11 +70,7 @@ export function DraftsList({ family, scope, drafts, queryKey }: Props) {
         {drafts.map((draft) => (
           <Card key={draft.id} variant="outlined">
             <CardContent>
-              <Typography variant="subtitle1">
-                Version {draft.version}, from {new Date(draft.valid_from).toLocaleString()}
-              </Typography>
-              <Typography variant="body2">{describe(draft.values)}</Typography>
-              <Typography variant="body2">Reason: {draft.reason}</Typography>
+              {summary(draft)}
               {draft.drafted_by_me && (
                 <Typography variant="body2" color="text.secondary">
                   You drafted this. Another person must publish it.
@@ -72,7 +83,7 @@ export function DraftsList({ family, scope, drafts, queryKey }: Props) {
                   sx={{ minHeight: 48 }}
                   onClick={() => {
                     setDone(false);
-                    setChosen(draft);
+                    setSelection({ draft, scheduled });
                   }}
                 >
                   Publish version {draft.version}
@@ -88,7 +99,20 @@ export function DraftsList({ family, scope, drafts, queryKey }: Props) {
           submitLabel="Publish"
           fields={EVIDENCE_FIELDS}
           invalidate={queryKey}
-          onClose={() => setChosen(null)}
+          summary={
+            <>
+              {summary(chosen)}
+              {selection.scheduled && (
+                <Alert severity="warning">
+                  Publishing will supersede scheduled version {selection.scheduled.version} from{' '}
+                  {chosen.valid_from}.
+                  {Date.parse(chosen.valid_from) <= Date.parse(selection.scheduled.valid_from) &&
+                    ' The scheduled version will never take effect.'}
+                </Alert>
+              )}
+            </>
+          }
+          onClose={() => setSelection(null)}
           onSubmit={async (values, intentId) => {
             await withStepUp('ROLE_GRANT', () =>
               backendApi.post(`${policyPath(family)}/publications`, {

@@ -33,6 +33,7 @@ export function policyTransitionPayload(
   command: PolicyCommand,
   head: research_policy_events | null,
   draft: research_policy_events | null,
+  withdrawalFloor?: Date,
 ): PolicyValues {
   if ((head?.id ?? null) !== command.expectedHeadId)
     policyRefusal(
@@ -41,7 +42,10 @@ export function policyTransitionPayload(
     );
   if (
     command.validFrom < new Date() ||
-    (head && command.validFrom < head.valid_from)
+    (withdrawalFloor && command.validFrom < withdrawalFloor) ||
+    (head &&
+      (head.transition !== 'publish' || command.transition === 'withdraw') &&
+      command.validFrom < head.valid_from)
   )
     policyRefusal(
       'RESEARCH.POLICY.WINDOW_CONFLICT',

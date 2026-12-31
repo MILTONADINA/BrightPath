@@ -79,6 +79,15 @@ export class ExaminationPolicyReadsService {
     return {
       pagination: 'LIVE_KEYSET' as const,
       head_id: head?.id ?? null,
+      scheduled:
+        head?.transition === 'publish' && head.valid_from > now
+          ? {
+              id: head.id,
+              version: head.revision,
+              valid_from: head.valid_from,
+              valid_to: head.valid_to,
+            }
+          : null,
       items: page.map((row) => ({
         id: row.id,
         family: row.family,
@@ -91,6 +100,8 @@ export class ExaminationPolicyReadsService {
         reason: row.reason,
         drafted_by_me: row.actor_id === context.userId,
         publishable:
+          !input.beforeRevision &&
+          row.id === page[0].id &&
           row.actor_id !== context.userId &&
           row.previous_id === (head?.id ?? null) &&
           row.valid_from > now,

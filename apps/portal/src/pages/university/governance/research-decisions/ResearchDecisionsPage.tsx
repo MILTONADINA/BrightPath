@@ -51,7 +51,7 @@ const capabilityName = (id: string | null) => CAPABILITIES.find((c) => c.value =
 
 type Open = { kind: 'appointments' | 'capability-issues' } | { row: Decision };
 
-/** Panel appointments and research capabilities of one school (FR-031, FR-032). */
+/** Panel appointments and research capabilities of one school (FR-031, FR-035). */
 export default function ResearchDecisionsPage() {
   const organizationId = useAuth().getCurrentOrganizationId();
   const [open, setOpen] = useState<Open | null>(null);

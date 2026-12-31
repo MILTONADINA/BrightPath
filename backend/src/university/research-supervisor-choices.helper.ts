@@ -1,4 +1,5 @@
 import type { Prisma } from '@prisma/client';
+import { publicationInForce } from './examination-policies/published-policy.helper';
 import { assertScopeCoversOrganization } from '../common/organization-scope.helper';
 import type { SupervisorChoicesQuery } from './dto/university-research-supervisor-records.dto';
 import type { UniversityAuthorizationContext } from './university-authorization-context.helper';
@@ -41,7 +42,7 @@ export async function supervisorChoices(
         valid_from: { lte: now },
         OR: [{ valid_to: null }, { valid_to: { gt: now } }],
       },
-      select: { id: true, qualifications: true },
+      select: { id: true, programme_id: true, qualifications: true },
       orderBy: { id: 'asc' },
       take: PAGE + 1,
     }),
@@ -52,6 +53,21 @@ export async function supervisorChoices(
       .sort()[0] ?? null;
   const included = ({ id }: { id: string }) => !next || id <= next;
   const members = staff.filter(included);
+  const codes = new Set<string>();
+  for (const rule of rules.filter(included)) {
+    const published = await publicationInForce(
+      db,
+      {
+        tenantId: context.tenantId,
+        organizationId: organization_id,
+        programId: rule.programme_id,
+      },
+      'supervision_rules',
+      now,
+    );
+    if (published?.id === rule.id)
+      rule.qualifications.forEach((code) => codes.add(code));
+  }
   const profiles = await db.profiles.findMany({
     where: {
       tenant_id: context.tenantId,
@@ -72,9 +88,7 @@ export async function supervisorChoices(
       id: row.id,
       label: `${row.first_name} ${row.last_name} (${row.admission_number})`,
     })),
-    codes: [
-      ...new Set(rules.filter(included).flatMap((row) => row.qualifications)),
-    ],
+    codes: [...codes],
     next_cursor: next,
   };
 }

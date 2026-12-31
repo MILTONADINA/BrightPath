@@ -56,6 +56,7 @@ const holds = (value: unknown, condition: unknown): boolean => {
     if (operator === 'in') return (bound as unknown[]).includes(value);
     if (operator === 'gt') return (value as Date) > (bound as Date);
     if (operator === 'lte') return (value as Date) <= (bound as Date);
+    if (operator === 'not') return value !== bound;
     throw new Error(`unmodelled operator ${operator}`);
   });
 };
@@ -114,7 +115,20 @@ function researchTables() {
     user_id,
     deleted_at: null,
   });
+  // A gate reads only the row whose publication is in force in the ledger.
+  const published = (family: string) => ({
+    ...programme,
+    id: `publication-${family}`,
+    family,
+    revision: 1,
+    transition: 'publish',
+  });
   return {
+    research_policy_events: table([
+      published('supervision_rules'),
+      published('examiner_rules'),
+      published('decision_vocabularies'),
+    ]),
     students: table([
       { id: 'student-row', tenant_id: TENANT, profile_id: RESEARCHER },
     ]),
@@ -133,6 +147,7 @@ function researchTables() {
     supervision_rules: table([
       {
         ...programme,
+        id: 'publication-supervision_rules',
         version: 1,
         qualifications: [],
         capacity: 3,
@@ -148,6 +163,7 @@ function researchTables() {
     examiner_rules: table([
       {
         ...programme,
+        id: 'publication-examiner_rules',
         version: 1,
         external_examiner_required: false,
         viva_required: false,
@@ -175,7 +191,9 @@ function researchTables() {
         timezone_rule_version: '2025b',
       },
     ]),
-    decision_vocabularies: table([{ ...programme, version: 'v1' }]),
+    decision_vocabularies: table([
+      { ...programme, id: 'publication-decision_vocabularies', version: 'v1' },
+    ]),
     research_defence_records: table(),
     research_data_grants: table([], { active: true, revoked_at: null }),
   };

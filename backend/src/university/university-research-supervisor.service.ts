@@ -23,6 +23,7 @@ import {
   type SupervisorAssignmentRow,
 } from './research-supervisor.helper';
 import { supervisionVerdict } from './research-supervisor-facts.helper';
+import { lockGrantedStaff } from './research-staff-records-scope.helper';
 import type { AssignSupervisorDto } from './dto/university-research-supervisor.dto';
 import { writeAuditWithFact } from '../audit/integrity/audit-legacy-with-fact.helper';
 
@@ -54,6 +55,7 @@ export class UniversityResearchSupervisorService {
     context: UniversityAuthorizationContext,
     projectId: string,
     dto: AssignSupervisorDto,
+    door: 'school' | 'research' = 'research',
   ) {
     const { tenantId } = context;
     const project = await loadProjectForCaller(this.prisma, context, projectId);
@@ -64,7 +66,13 @@ export class UniversityResearchSupervisorService {
     );
     const digest = supervisorDigest(project.id, dto);
     const committed = await this.prisma.supervisor_assignments.findFirst({
-      where: { tenant_id: tenantId, intent_id: dto.intent_id },
+      where: {
+        tenant_id: tenantId,
+        organization_id: project.organizationId,
+        project_id: project.id,
+        recorded_by: context.userId,
+        intent_id: dto.intent_id,
+      },
     });
     if (committed) {
       if (committed.intent_digest !== digest) throw intentConflict();
@@ -85,7 +93,7 @@ export class UniversityResearchSupervisorService {
     }
     try {
       const decision = await this.prisma.$transaction((tx: Db) =>
-        this.decide(tx, context, project, dto, digest),
+        this.decide(tx, context, project, dto, digest, door),
       );
       if (decision.kind === 'denied') throw supervisionDenial(decision.verdict);
       return supervisorAssignmentView(decision.row);
@@ -101,10 +109,22 @@ export class UniversityResearchSupervisorService {
     project: ResearchProjectInScope,
     dto: AssignSupervisorDto,
     digest: string,
+    door: 'school' | 'research',
   ): Promise<Decision> {
     const { tenantId, userId } = context;
+    if (door === 'school') {
+      await lockGrantedStaff(tx, context, dto.supervisor_id);
+      await this.capability.requireCapability(
+        context,
+        RESEARCH_CAPABILITY.SUPERVISOR_ASSIGN,
+        project.organizationId,
+        undefined,
+        tx,
+      );
+    } else {
+      await tx.$queryRaw`SELECT id FROM staff WHERE id = ${dto.supervisor_id}::uuid AND tenant_id = ${tenantId}::uuid AND organization_id = ${project.organizationId}::uuid FOR UPDATE`;
+    }
     const now = Date.now();
-    await tx.$queryRaw`SELECT id FROM staff WHERE id = ${dto.supervisor_id}::uuid AND tenant_id = ${tenantId}::uuid FOR UPDATE`;
     const supervisor = await tx.staff.findFirst({
       where: {
         id: dto.supervisor_id,

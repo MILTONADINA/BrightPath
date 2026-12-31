@@ -226,7 +226,18 @@ export class ResearchPolicyDraftView extends UniversityLifecycleView {
   @IsBoolean()
   publishable!: boolean;
 }
+export class ScheduledResearchPublication {
+  @ApiProperty({ format: 'uuid' }) id!: string;
+  @ApiProperty() version!: number;
+  @ApiProperty({ type: String, format: 'date-time' }) valid_from!: Date;
+  @ApiProperty({ type: String, format: 'date-time', nullable: true })
+  valid_to!: Date | null;
+}
 export class ResearchPolicyDraftListView {
+  @ApiProperty({ type: ScheduledResearchPublication, nullable: true })
+  @ValidateNested()
+  @Type(() => ScheduledResearchPublication)
+  scheduled!: ScheduledResearchPublication | null;
   @ApiProperty({ enum: ['LIVE_KEYSET'] })
   @IsIn(['LIVE_KEYSET'])
   pagination!: 'LIVE_KEYSET';

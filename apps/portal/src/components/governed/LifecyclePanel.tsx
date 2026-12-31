@@ -24,6 +24,7 @@ export interface LifecycleRecord {
 
 export interface LifecycleAction {
   label: string;
+  submitLabel?: string;
   fields: readonly Field[];
   send: (values: FieldValues, intentId: string) => Promise<unknown>;
   /** Offered only when a version is in force. */
@@ -33,12 +34,10 @@ export interface LifecycleAction {
 interface Props {
   queryKey: readonly unknown[];
   loadCurrent: () => Promise<LifecycleRecord>;
-  actions: readonly LifecycleAction[];
+  actions: readonly LifecycleAction[] | ((current: LifecycleRecord | null) => LifecycleAction[]);
 }
 
-/** The server answers "nothing in force" with one of these statuses. */
-const absent = (error: unknown) =>
-  [404, 409, 422].includes((error as { response?: { status?: number } }).response?.status ?? 0);
+const absent = (error: unknown) => errorCode(error) === 'RESEARCH.POLICY.NOT_AVAILABLE';
 
 /** The version in force of one governed record, with the acts the server offers on it. */
 export function LifecyclePanel({ queryKey, loadCurrent, actions }: Props) {
@@ -82,7 +81,7 @@ export function LifecyclePanel({ queryKey, loadCurrent, actions }: Props) {
           </CardContent>
         )}
         <CardActions>
-          {actions
+          {(typeof actions === 'function' ? actions(record) : actions)
             .filter((a) => !a.needsCurrent || record)
             .map((a) => (
               <Button
@@ -101,7 +100,7 @@ export function LifecyclePanel({ queryKey, loadCurrent, actions }: Props) {
       {open && (
         <FieldsDialog
           title={open.label}
-          submitLabel={open.label}
+          submitLabel={open.submitLabel ?? open.label}
           fields={open.fields}
           invalidate={queryKey}
           onClose={() => setOpen(null)}

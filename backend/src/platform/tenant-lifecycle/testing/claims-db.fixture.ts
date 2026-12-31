@@ -29,10 +29,14 @@ function p2002(target: string): Prisma.PrismaClientKnownRequestError {
 
 function matches(row: Row, where: Row = {}): boolean {
   return Object.entries(where).every(([key, cond]) => {
+    if (key === 'OR')
+      return (cond as Row[]).some((part) => matches(row, part));
     const value = row[key];
     if (cond && typeof cond === 'object' && !(cond instanceof Date)) {
       if ('in' in cond) return (cond.in as unknown[]).includes(value);
       if ('not' in cond) return value !== cond.not;
+      if ('gt' in cond)
+        return value !== null && rangeKey(value) > rangeKey(cond.gt);
       if ('lte' in cond)
         return value !== null && rangeKey(value) <= rangeKey(cond.lte);
     }
@@ -77,6 +81,14 @@ export function makeTable(rules: UniqueRule[] = [], defaults: Row = {}) {
       const row = rows.find((r) => matches(r, where));
       return Promise.resolve(row ? { ...row } : null);
     }),
+    findMany: jest.fn(({ where, take }: { where?: Row; take?: number }) =>
+      Promise.resolve(
+        rows
+          .filter((r) => matches(r, where))
+          .slice(0, take)
+          .map((r) => ({ ...r })),
+      ),
+    ),
     findUnique: jest.fn(({ where }: { where: Row }) => {
       const [first] = Object.values(where);
       const flat = first && typeof first === 'object' ? (first as Row) : where;
@@ -207,6 +219,7 @@ export function makeClaimsDb() {
   const models: Row = {
     tenant_slug_claims: slugClaims,
     tenant_domain_claims: domainClaims,
+    tenants: makeTable(),
     tenant_claim_events: events,
     audit_logs: audits,
     $executeRaw: jest.fn(() => Promise.resolve(1)),

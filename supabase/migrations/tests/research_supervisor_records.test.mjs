@@ -41,7 +41,8 @@ async function tenantWithSchool(db, staff, project) {
 test('FR-033/034: full-chain qualification, approval, assignment, ending and conflict writes', async () => {
   const { db, failures } = await replayChain(fileURLToPath(new URL('../', import.meta.url)));
   try {
-    assert.deepEqual(failures.filter(({ file }) => file.includes('20261230024')), []);
+    // Match by suffix so landing-time renumbering cannot hide a failed migration.
+    assert.deepEqual(failures.filter(({ file }) => /_research_(governance_decisions|governance_out_of_ledger_endings|policy_publication_events)\.sql$/.test(file)), []);
     const staff = randomUUID();
     const project = randomUUID();
     const { tenant, organization } = await tenantWithSchool(db, staff, project);

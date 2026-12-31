@@ -1,4 +1,5 @@
 import { Injectable, Optional } from '@nestjs/common';
+import type { Prisma } from '@prisma/client';
 import {
   AuthoritySourceResolver,
   type ResearchAct,
@@ -35,13 +36,14 @@ export class UniversityResearchCapabilityService {
     capability: ResearchCapability,
     organizationId: string,
     act?: ResearchAct,
+    db: Prisma.TransactionClient = this.prisma,
   ): Promise<boolean> {
     const { tenantId, userId } = context;
     // Closed vocabulary: an id outside the catalogue is never held (fail closed).
     if (!(RESEARCH_CAPABILITY_IDS as readonly string[]).includes(capability)) {
       return false;
     }
-    const grants = await this.prisma.research_capability_grants.findMany({
+    const grants = await db.research_capability_grants.findMany({
       where: {
         tenant_id: tenantId,
         user_id: userId,
@@ -55,12 +57,7 @@ export class UniversityResearchCapabilityService {
     for (const grant of grants) {
       if (
         isCapabilityGrantCurrent(grant, organizationId, nowMs) &&
-        !(await governanceResourceEnded(
-          this.prisma,
-          tenantId,
-          organizationId,
-          grant.id,
-        ))
+        !(await governanceResourceEnded(db, tenantId, organizationId, grant.id))
       )
         return true;
     }
@@ -78,12 +75,14 @@ export class UniversityResearchCapabilityService {
     capability: ResearchCapability,
     organizationId: string,
     act?: ResearchAct,
+    db: Prisma.TransactionClient = this.prisma,
   ): Promise<void> {
     const held = await this.holdsCapability(
       context,
       capability,
       organizationId,
       act,
+      db,
     );
     if (!held) await this.refuse(context, capability, organizationId);
   }

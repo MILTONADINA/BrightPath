@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState, type ReactNode } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import {
   Button,
@@ -28,6 +28,7 @@ export interface Field {
 export type FieldValues = Record<string, string>;
 
 interface Props {
+  summary?: ReactNode;
   title: string;
   submitLabel: string;
   fields: readonly Field[];
@@ -37,11 +38,24 @@ interface Props {
   invalidate: readonly unknown[];
 }
 
-export function FieldsDialog({ title, submitLabel, fields, onClose, onSubmit, invalidate }: Props) {
+export function FieldsDialog({
+  title,
+  submitLabel,
+  fields,
+  onClose,
+  onSubmit,
+  invalidate,
+  summary,
+}: Props) {
+  const sending = useRef(false);
   const client = useQueryClient();
   const [intentId] = useState(() => crypto.randomUUID());
   const [values, setValues] = useState<FieldValues>({});
   const save = useMutation({
+    retry: false,
+    onError: () => {
+      sending.current = false;
+    },
     mutationFn: () => onSubmit(values, intentId),
     onSuccess: async () => {
       await client.invalidateQueries({ queryKey: invalidate });
@@ -53,10 +67,18 @@ export function FieldsDialog({ title, submitLabel, fields, onClose, onSubmit, in
     (f) => f.optional || f.type === 'check' || (values[f.name] ?? '').trim() !== ''
   );
   return (
-    <Dialog open onClose={onClose} fullWidth maxWidth="sm">
+    <Dialog
+      open
+      onClose={() => {
+        if (!sending.current) onClose();
+      }}
+      fullWidth
+      maxWidth="sm"
+    >
       <DialogTitle>{title}</DialogTitle>
       <DialogContent>
         <Stack spacing={2} sx={{ pt: 1 }}>
+          {summary}
           {fields.map((field) =>
             field.type === 'check' ? (
               <FormControlLabel
@@ -100,14 +122,18 @@ export function FieldsDialog({ title, submitLabel, fields, onClose, onSubmit, in
         </Stack>
       </DialogContent>
       <DialogActions>
-        <Button onClick={onClose} sx={{ minHeight: 48 }}>
+        <Button disabled={save.isPending} onClick={onClose} sx={{ minHeight: 48 }}>
           Cancel
         </Button>
         <Button
           sx={{ minHeight: 48 }}
           variant="contained"
           disabled={!complete || save.isPending}
-          onClick={() => save.mutate()}
+          onClick={() => {
+            if (sending.current) return;
+            sending.current = true;
+            save.mutate();
+          }}
         >
           {submitLabel}
         </Button>

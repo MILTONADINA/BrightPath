@@ -5,8 +5,7 @@ import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
 import type { UniversityAuthorizationContext } from './university-authorization-context.helper';
 import {
-  requireStaffInHeldSchool,
-  lockStaffRecord,
+  lockGrantedStaff,
   STAFF_RECORD_BOUND,
 } from './research-staff-records-scope.helper';
 
@@ -45,9 +44,8 @@ export async function reviewQualification(
   id: string,
   endingReason?: string,
 ) {
-  const staff = await requireStaffInHeldSchool(tx, context, staffId);
+  const staff = await lockGrantedStaff(tx, context, staffId);
   const { tenantId, userId } = context;
-  await lockStaffRecord(tx, tenantId, staff.id);
   const scope = {
     tenant_id: tenantId,
     organization_id: staff.organization_id,

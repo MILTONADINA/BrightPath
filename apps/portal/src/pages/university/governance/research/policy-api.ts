@@ -20,7 +20,10 @@ export interface PolicyDraft {
   publishable: boolean;
 }
 
+export type Scheduled = Pick<PolicyDraft, 'id' | 'version' | 'valid_from' | 'valid_to'>;
+
 export interface DraftPage {
+  scheduled: Scheduled | null;
   items: PolicyDraft[];
   head_id: string | null;
   next_before_revision: number | null;

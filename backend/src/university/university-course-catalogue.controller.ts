@@ -21,6 +21,7 @@ import {
 import { Throttle } from '@nestjs/throttler';
 import type { RoleScopedRequest } from '../auth/roles.guard';
 import { SupabaseGuard } from '../auth/supabase.guard';
+import { SkipIdempotency } from '../common/skip-idempotency.decorator';
 import { ProjectedResponse } from '../common/validation/response-projection';
 import {
   CourseCatalogueRevisionDto,
@@ -53,6 +54,8 @@ export class UniversityCourseCatalogueController {
   constructor(private readonly writer: UniversityCourseWriterService) {}
 
   @Post('drafts')
+  // The transactional intent receipt supersedes the original 201 on discard.
+  @SkipIdempotency()
   @CourseDuties(DRAFT)
   @Throttle({ long: { limit: 60, ttl: 60_000 } })
   @ApiOperation({ summary: 'Draft a course or its next version' })

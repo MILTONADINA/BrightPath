@@ -843,6 +843,9 @@
     "pages/tvet/competency-attempts/competency-contract.ts": {
       "residue": "G5.2 residue: not yet reviewed against INV-VERIFY-191 (5xx/408/no answer = outcome unknown, intent kept) and no receipt suite."
     },
+    "lib/api/university/academic-structure.ts": {
+      "suites": ["tests/features/feature-88/FR-025.courseCatalogue.test.tsx"]
+    },
     "pages/university/course-catalogue/CourseCataloguePage.tsx": {
       "suites": ["tests/features/feature-88/FR-025.courseDraftReceipt.test.tsx"]
     },

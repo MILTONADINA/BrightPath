@@ -820,6 +820,9 @@ Anchors named in the Test Coverage Map are `JEST-CASE <file>::<describe> <it>` s
 - **FR-025-AC8** Given a department with course versions, when it is deleted, then the delete is refused with their number and nothing is deleted; a department with none is still deleted.
 - **FR-025-AC9** Given an open draft whose department has moved to another school, when it is edited or published, then it is refused as moved and nothing changes.
 - **FR-025-AC10** Given a draft of a new course, when its author discards it, then it is recorded and removed, its code is free and it no longer blocks deleting the department; no one else may discard it, and a new version of an existing course is not discarded.
+- **FR-025-AC11** Discard preserves a terminal tenant intent receipt. Concurrent retries produce at most one draft and creation audit. After discard the same intent must report that the draft was discarded, without allocating another course. Only the initiating author sees Discard.
+- **FR-025-AC12** Publication, discard and retirement must predicate each write on the current school. An open draft from another school blocks retirement without naming that school or showing draft contents.
+- **FR-025-AC13** (PROVISIONAL J103) From the menu, a named `academic.structure.manage` holder with a second factor can list, create and rename faculties and departments of their own operational school and end an empty department. No person, course, history or programme may be detached. No role label, support session, other school or other tenant admits. Refusal consumes no intent; repeating an accepted request creates no duplicate. A drafter can then select the department and a different publisher can publish the listed course.
 
 ---
 

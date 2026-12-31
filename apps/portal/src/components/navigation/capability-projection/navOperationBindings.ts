@@ -174,6 +174,7 @@ export const NAV_OPERATION_BINDINGS: Readonly<Record<string, string>> = Object.f
   // Feature 88 FR-025: the course catalogue, opened by either named course
   // grant (see NAV_ALSO_ADMITS). Appended last: no grant home moves.
   '/university/course-catalogue': 'university.course.draft',
+  '/university/academic-structure': 'academic.structure.manage',
   // Feature 77 FR-025-AC-THESIS-SCREEN: the stored school grant.
   '/university/dvc/dashboard': 'university.research.thesis.read',
   // operator claims and signals

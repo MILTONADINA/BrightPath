@@ -226,7 +226,13 @@ describe('department delete / programme creation serialization', () => {
     expect(
       (db.prisma.academic_departments as { deleteMany: jest.Mock }).deleteMany,
     ).toHaveBeenCalledWith({
-      where: { id: DEPARTMENT, tenant_id: TENANT },
+      where: {
+        id: DEPARTMENT,
+        tenant_id: TENANT,
+        faculties: { tenant_id: TENANT, organization_id: { in: ['leaf-1'] } },
+        chair_id: null,
+        deputy_chair_id: null,
+      },
     });
   });
 

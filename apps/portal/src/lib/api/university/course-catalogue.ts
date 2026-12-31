@@ -34,6 +34,7 @@ export type DraftView = Omit<CourseFields, 'description'> & {
   version: number;
   revision: number;
   written_by_me: boolean;
+  can_discard: boolean;
 };
 
 export interface Department { id: string; code: string; name: string }

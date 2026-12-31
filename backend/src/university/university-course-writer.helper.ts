@@ -48,6 +48,10 @@ export function draftView(row: university_course_versions, actorId: string) {
     lab_hours: row.lab_hours,
     tutorial_hours: row.tutorial_hours,
     written_by_me: row.editor_ids.includes(actorId),
+    can_discard:
+      row.state === 'draft' &&
+      row.version === 1 &&
+      row.editor_ids[0] === actorId,
   };
 }
 

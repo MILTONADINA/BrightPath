@@ -33,6 +33,51 @@ import { RELEASE_CATALOGUE_ENTRIES } from './release-catalogue.entries';
  * leaves this list in the change that registers its requirement.
  */
 const PENDING_REGISTRATION = [
+  // BM-242: no registered ids cover school grant structure management.
+  // merge-receipts/verifier-j103-902cfa1542.json
+  // supervisor ruling 2026-12-23, owner confirms before main
+  {
+    operation: 'academic.structure.faculties',
+    requirement: 'BP-STRUCTURE-FACULTIES-001',
+    binding: 'GET /api/v1/university/structure/faculties',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'academic.structure.departments',
+    requirement: 'BP-STRUCTURE-DEPARTMENTS-001',
+    binding: 'GET /api/v1/university/structure/departments',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'academic.structure.manage',
+    requirement: 'BP-STRUCTURE-FACULTYCREATE-001',
+    binding: 'POST /api/v1/university/faculties',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'academic.structure.faculty_rename',
+    requirement: 'BP-STRUCTURE-FACULTYRENAME-001',
+    binding: 'PATCH /api/v1/university/faculties/:id',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'academic.structure.department_create',
+    requirement: 'BP-STRUCTURE-DEPTCREATE-001',
+    binding: 'POST /api/v1/university/departments',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'academic.structure.department_rename',
+    requirement: 'BP-STRUCTURE-DEPTRENAME-001',
+    binding: 'PATCH /api/v1/university/departments/:id',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'academic.structure.department_end',
+    requirement: 'BP-STRUCTURE-DEPTEND-001',
+    binding: 'DELETE /api/v1/university/departments/:id',
+    ledger: 'BM-242',
+  },
   // PENDING REGISTRATION: the university course writer (feature 88 FR-025,
   // J103). Ledger BM-242. Reason: no registered id covers a course written by
   // a named person, and a list-A id would grow a release list. Verifier report
@@ -72,8 +117,7 @@ const PENDING_REGISTRATION = [
   {
     operation: 'university.course.draft_discard',
     requirement: 'BP-UNIVERSITY-COURSE-DISCARD-001',
-    binding:
-      'POST /api/v1/university/course-catalogue/drafts/:draftId/discard',
+    binding: 'POST /api/v1/university/course-catalogue/drafts/:draftId/discard',
     ledger: 'BM-242',
   },
   {
@@ -113,31 +157,36 @@ const PENDING_REGISTRATION = [
   {
     operation: 'tenant.slug.confirm',
     requirement: 'tenant.slug.confirm',
-    binding: 'POST /api/v1/platform/tenants/:tenantId/slug-claims/:claimId/confirm',
+    binding:
+      'POST /api/v1/platform/tenants/:tenantId/slug-claims/:claimId/confirm',
     ledger: 'BM-074',
   },
   {
     operation: 'tenant.slug.release',
     requirement: 'tenant.slug.release',
-    binding: 'POST /api/v1/platform/tenants/:tenantId/slug-claims/:claimId/release',
+    binding:
+      'POST /api/v1/platform/tenants/:tenantId/slug-claims/:claimId/release',
     ledger: 'BM-074',
   },
   {
     operation: 'tenant.domain.verify',
     requirement: 'tenant.domain.verify',
-    binding: 'POST /api/v1/platform/tenants/:tenantId/domain-claims/:claimId/verify',
+    binding:
+      'POST /api/v1/platform/tenants/:tenantId/domain-claims/:claimId/verify',
     ledger: 'BM-074',
   },
   {
     operation: 'tenant.domain.rotate',
     requirement: 'tenant.domain.rotate',
-    binding: 'POST /api/v1/platform/tenants/:tenantId/domain-claims/:claimId/rotate',
+    binding:
+      'POST /api/v1/platform/tenants/:tenantId/domain-claims/:claimId/rotate',
     ledger: 'BM-074',
   },
   {
     operation: 'tenant.domain.remove',
     requirement: 'tenant.domain.remove',
-    binding: 'POST /api/v1/platform/tenants/:tenantId/domain-claims/:claimId/remove',
+    binding:
+      'POST /api/v1/platform/tenants/:tenantId/domain-claims/:claimId/remove',
     ledger: 'BM-074',
   },
   // PENDING REGISTRATION: the thesis submission surface (feature 77 FR-032).
@@ -538,7 +587,8 @@ const PENDING_REGISTRATION = [
   {
     operation: 'saas.cancellation_terms.publish',
     requirement: 'BP-SAAS-CANCELLATION-TERMS-PUBLISH-001',
-    binding: 'POST /api/v1/platform/cancellation-terms/:tenantId/versions/:versionId/publications',
+    binding:
+      'POST /api/v1/platform/cancellation-terms/:tenantId/versions/:versionId/publications',
     ledger: 'BM-242',
   },
   {

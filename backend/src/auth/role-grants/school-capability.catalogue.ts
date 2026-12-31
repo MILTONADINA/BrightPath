@@ -578,8 +578,9 @@ export const SCHOOL_CAPABILITIES: Readonly<
   'tvet.certification_rule.read': { spec: '91:28', mfa: 'REQUIRED' },
   'tvet.certification_rule.version': { spec: '91:28', mfa: 'REQUIRED' },
   // feature 88 FR-025 (PROVISIONAL, J103): named-only university course duties.
-  'university.course.draft': { spec: '88:136', mfa: 'REQUIRED' },
-  'university.course.publish': { spec: '88:136', mfa: 'REQUIRED' },
+  'academic.structure.manage': { spec: '88:825', mfa: 'REQUIRED' },
+  'university.course.draft': { spec: '88:137', mfa: 'REQUIRED' },
+  'university.course.publish': { spec: '88:137', mfa: 'REQUIRED' },
   'university.curriculum_rule.read': { spec: '91:28', mfa: 'REQUIRED' },
   'university.curriculum_rule.version': { spec: '91:28', mfa: 'REQUIRED' },
   'webhook.configure': { spec: '76:18', mfa: 'REQUIRED' },

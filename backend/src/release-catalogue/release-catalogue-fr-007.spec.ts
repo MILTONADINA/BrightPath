@@ -62,6 +62,18 @@ const PINNED: Record<string, string> = {
   'organization.staff.transfer_candidates_read':
     'GET /api/v1/organization/staff-transfers/candidates',
   'university.course.list': 'GET /api/v1/university/course-catalogue/courses',
+  // BM-242 scoped structure only; merge-receipts/verifier-j103-902cfa1542.json
+  // supervisor ruling 2026-12-23, owner confirms before main
+  'academic.structure.faculties': 'GET /api/v1/university/structure/faculties',
+  'academic.structure.departments':
+    'GET /api/v1/university/structure/departments',
+  'academic.structure.manage': 'POST /api/v1/university/faculties',
+  'academic.structure.faculty_rename': 'PATCH /api/v1/university/faculties/:id',
+  'academic.structure.department_create': 'POST /api/v1/university/departments',
+  'academic.structure.department_rename':
+    'PATCH /api/v1/university/departments/:id',
+  'academic.structure.department_end':
+    'DELETE /api/v1/university/departments/:id',
   'university.course.draft_list':
     'GET /api/v1/university/course-catalogue/drafts',
   'university.course.department_list':

@@ -16,6 +16,8 @@ export class CourseCatalogueDraftView {
   @ApiProperty() tutorial_hours!: number;
   @ApiProperty({ description: 'The caller wrote or edited this draft' })
   written_by_me!: boolean;
+  @ApiProperty({ description: 'The caller began this open first version' })
+  can_discard!: boolean;
 }
 
 export class CourseCatalogueCourseView {

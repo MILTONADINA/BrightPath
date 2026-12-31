@@ -42,7 +42,7 @@ export function DraftsTable({ drafts, mayDraft, mayPublish, busy, onEdit, onPubl
                   <Button onClick={() => onEdit(draft)} disabled={busy} sx={{ minHeight: 48 }}
                     aria-label={`Edit draft ${draft.code}`}>Edit</Button>
                 )}
-                {mayDraft && draft.written_by_me && draft.version === 1 && (
+                {mayDraft && draft.can_discard && draft.version === 1 && (
                   <Button color="warning" onClick={() => onDiscard(draft)} disabled={busy}
                     sx={{ minHeight: 48 }} aria-label={`Discard draft ${draft.code}`}>Discard</Button>
                 )}

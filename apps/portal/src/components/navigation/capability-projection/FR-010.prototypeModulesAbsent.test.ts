@@ -196,6 +196,9 @@ describe('FR-010 prototype modules stay absent', () => {
       // Ledger BM-242.
       // supervisor ruling 2026-12-23, owner confirms before main
       ['/university/course-catalogue', 'university.course.draft'],
+      // BM-242 J103: scoped structure routes only. merge-receipts/verifier-j103-902cfa1542.json
+      // supervisor ruling 2026-12-23, owner confirms before main
+      ['/university/academic-structure', 'academic.structure.manage'],
       // operator claims and signals: J023–J027 exact operator routes, not school grants.
       ['/platform-admin/tenant-claims', 'profile.claims.tenant_read'],
       ['/platform-admin/check-claims', 'profile.claims.check'],

@@ -40,11 +40,26 @@ export class UniversityCourseWriterService {
       if (prior) {
         if (
           !actor.schools.includes(prior.organization_id) ||
-          !prior.editor_ids.includes(actor.userId) ||
+          prior.editor_ids[0] !== actor.userId ||
           (dto.course_id && dto.course_id !== prior.course_id)
         )
           throw conflict('INTENT_ID_REUSED', 'intent_id was already used');
         return draftView(prior, actor.userId);
+      }
+      const receipt = await tx.university_course_discards.findFirst({
+        where: { tenant_id: actor.tenantId, intent_id: dto.intent_id },
+        select: { organization_id: true, author_id: true },
+      });
+      if (receipt) {
+        if (
+          receipt.author_id !== actor.userId ||
+          !actor.schools.includes(receipt.organization_id)
+        )
+          throw conflict('INTENT_ID_REUSED', 'intent_id was already used');
+        throw conflict(
+          'COURSE_DRAFT_DISCARDED',
+          'This draft was discarded. Start a new draft.',
+        );
       }
       const courseId = dto.course_id ?? randomUUID();
       const target = await createDraftTarget(tx, actor, dto, courseId);
@@ -106,7 +121,12 @@ export class UniversityCourseWriterService {
         draft.course_id,
       );
       const row = await tx.university_course_versions.update({
-        where: { id: draft.id, tenant_id: actor.tenantId },
+        where: {
+          id: draft.id,
+          tenant_id: actor.tenantId,
+          organization_id: draft.organization_id,
+          state: 'draft',
+        },
         data: {
           ...courseFields(dto),
           revision: draft.revision + 1,

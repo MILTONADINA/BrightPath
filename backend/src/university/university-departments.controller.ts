@@ -22,7 +22,15 @@ import { UniversityService } from './university.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
-import { CreateDepartmentDto, UpdateDepartmentDto } from './dto/department.dto';
+import {
+  NewDepartmentDto,
+  RenameDepartmentDto,
+} from './dto/managed-structure.dto';
+import {
+  CourseDuties,
+  UniversityCourseCatalogueGuard,
+} from './university-course-catalogue.guard';
+import { structureContext } from './university-course-actor';
 import type { RoleScopedRequest } from '../auth/roles.guard';
 import { universityAuthorizationContext } from './university-authorization-context.helper';
 
@@ -40,11 +48,12 @@ const BROAD_ROLES = [
 @ApiTags('University')
 @ApiBearerAuth('supabase-jwt')
 @Controller('university')
-@UseGuards(SupabaseGuard, RolesGuard)
+@UseGuards(SupabaseGuard)
 export class UniversityDepartmentsController {
   constructor(private readonly universityService: UniversityService) {}
 
   @Get('departments')
+  @UseGuards(RolesGuard)
   @Roles(...BROAD_ROLES)
   @ApiOperation({ summary: 'List all departments' })
   @ApiResponse({
@@ -59,6 +68,7 @@ export class UniversityDepartmentsController {
   }
 
   @Get('departments/:id')
+  @UseGuards(RolesGuard)
   @Roles(...BROAD_ROLES)
   @ApiOperation({ summary: 'Get a department by ID' })
   @ApiResponse({ status: 200, description: 'Department returned successfully' })
@@ -75,55 +85,61 @@ export class UniversityDepartmentsController {
   }
 
   @Post('departments')
-  @Roles(UserRole.ADMIN)
+  @UseGuards(UniversityCourseCatalogueGuard)
+  @CourseDuties('academic.structure.manage')
   @ApiOperation({ summary: 'Create a new department' })
   @ApiResponse({ status: 201, description: 'Department created successfully' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
-  @ApiResponse({ status: 403, description: 'Forbidden - admin only' })
+  @ApiResponse({
+    status: 403,
+    description: 'School duty and second factor required',
+  })
   async createDepartment(
     @Req() req: RoleScopedRequest,
-    @Body() data: CreateDepartmentDto,
+    @Body() data: NewDepartmentDto,
   ) {
-    return this.universityService.createDepartment(
-      universityAuthorizationContext(req),
-      data,
-    );
+    return this.universityService.createDepartment(structureContext(req), data);
   }
 
   @Patch('departments/:id')
-  @Roles(UserRole.ADMIN)
-  @ApiOperation({ summary: 'Update a department' })
+  @UseGuards(UniversityCourseCatalogueGuard)
+  @CourseDuties('academic.structure.manage')
+  @ApiOperation({ summary: 'Rename a department' })
   @ApiResponse({ status: 200, description: 'Department updated successfully' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
-  @ApiResponse({ status: 403, description: 'Forbidden - admin only' })
+  @ApiResponse({
+    status: 403,
+    description: 'School duty and second factor required',
+  })
   @ApiResponse({ status: 404, description: 'Department not found' })
   async updateDepartment(
     @Req() req: RoleScopedRequest,
     @Param('id', ParseUUIDPipe) id: string,
-    @Body() data: UpdateDepartmentDto,
+    @Body() data: RenameDepartmentDto,
   ) {
     return this.universityService.updateDepartment(
-      universityAuthorizationContext(req),
+      structureContext(req),
       id,
       data,
     );
   }
 
   @Delete('departments/:id')
-  @Roles(UserRole.ADMIN)
+  @UseGuards(UniversityCourseCatalogueGuard)
+  @CourseDuties('academic.structure.manage')
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'Delete a department' })
   @ApiResponse({ status: 200, description: 'Department deleted successfully' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
-  @ApiResponse({ status: 403, description: 'Forbidden - admin only' })
+  @ApiResponse({
+    status: 403,
+    description: 'School duty and second factor required',
+  })
   @ApiResponse({ status: 404, description: 'Department not found' })
   async deleteDepartment(
     @Req() req: RoleScopedRequest,
     @Param('id', ParseUUIDPipe) id: string,
   ) {
-    return this.universityService.deleteDepartment(
-      universityAuthorizationContext(req),
-      id,
-    );
+    return this.universityService.deleteDepartment(structureContext(req), id);
   }
 }

@@ -906,6 +906,12 @@ describe('UniversityService', () => {
   // deleteDepartment
   // =========================================================================
   describe('deleteDepartment', () => {
+    beforeEach(() => {
+      mockPrismaService.academic_departments.findFirst.mockResolvedValue({
+        chair_id: null,
+        deputy_chair_id: null,
+      });
+    });
     it('should delete a department with no programs or courses', async () => {
       mockPrismaService.academic_programs.count.mockResolvedValue(0);
       mockPrismaService.university_courses.count.mockResolvedValue(0);

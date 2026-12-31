@@ -73,6 +73,9 @@ const NOT_IN_RELEASE_BUILD: readonly string[] = [
   '/owner/settings/lifecycle',
   '/owner/settings/cancellation',
   '/university/course-catalogue',
+  // BM-242 J103: structure duty is pending, not released. merge-receipts/verifier-j103-902cfa1542.json
+  // supervisor ruling 2026-12-23, owner confirms before main
+  '/university/academic-structure',
   // Operator claims and signals (J023-J027): no release requirement names them.
   '/platform-admin/tenant-claims',
   '/platform-admin/check-claims',

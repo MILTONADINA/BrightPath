@@ -18,7 +18,9 @@ import {
 import { PrismaService } from '../prisma/prisma.service';
 
 export type CourseDuty =
-  'university.course.draft' | 'university.course.publish';
+  | 'university.course.draft'
+  | 'university.course.publish'
+  | 'academic.structure.manage';
 
 const KEY = 'universityCourseDuties';
 

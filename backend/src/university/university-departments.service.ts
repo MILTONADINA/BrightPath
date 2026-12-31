@@ -122,24 +122,17 @@ export class UniversityDepartmentsService {
    */
   async deleteDepartment(context: UniversityAuthorizationContext, id: string) {
     const { tenantId } = context;
-    const authorized = await this.prisma.academic_departments.findFirst({
-      where: {
-        id,
-        tenant_id: tenantId,
-        faculties: {
-          tenant_id: tenantId,
-          ...(await tertiaryOrganizationWhere(
-            this.prisma,
-            context,
-            'department.write',
-          )),
-        },
-      },
-      select: { id: true },
-    });
-    if (!authorized)
-      throw new NotFoundException(`Department with ID ${id} not found`);
-    return deleteDepartmentLocked(this.prisma, tenantId, id);
+    const scope = await tertiaryOrganizationWhere(
+      this.prisma,
+      context,
+      'department.write',
+    );
+    return deleteDepartmentLocked(
+      this.prisma,
+      tenantId,
+      id,
+      scope.organization_id.in,
+    );
   }
 
   async getDeptChairStats(tenantId: string, userId: string, roles: string[]) {

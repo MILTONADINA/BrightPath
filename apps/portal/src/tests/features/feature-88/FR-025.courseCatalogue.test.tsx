@@ -41,10 +41,12 @@ import { RBACRoute } from '@/components/RBACRoute';
 import { AppSidebar } from '@/components/layout/AppSidebar';
 import { __resetProjectionStoreForTests } from '@/components/navigation/capability-projection/capabilityProjectionStore';
 import CourseCataloguePage from '@/pages/university/course-catalogue/CourseCataloguePage';
+import AcademicStructurePage from '@/pages/university/AcademicStructurePage';
 
 const DRAFT = 'university.course.draft';
 const PUBLISH = 'university.course.publish';
 const HREF = '/university/course-catalogue';
+const STRUCTURE = '/university/academic-structure';
 const BASE = '/university/course-catalogue';
 
 const course = {
@@ -61,7 +63,11 @@ let drafts: unknown[] = [];
 let coursesFailure: unknown = null;
 
 function serves(grants: string[]) {
-  state.get.mockImplementation(async (url: string) => {
+  state.get.mockImplementation(async (url: string, config?: { params?: { kind?: string } }) => {
+    if (url.startsWith('/university/structure/')) {
+      const items = config?.params?.kind === 'schools' ? [{ id: 'school-1', name: 'North' }] : [];
+      return { data: { items, pageInfo: { hasMore: false, nextCursor: null, total: items.length } } };
+    }
     if (url === '/me/capabilities') {
       return {
         data: {
@@ -95,6 +101,7 @@ function open(path = HREF) {
           <Route element={<ProtectedRoute />}>
             <Route element={<Shell />}>
               <Route path={HREF} element={<RBACRoute path={HREF}><CourseCataloguePage /></RBACRoute>} />
+              <Route path={STRUCTURE} element={<RBACRoute path={STRUCTURE}><AcademicStructurePage /></RBACRoute>} />
             </Route>
           </Route>
           <Route path="*" element={<p>elsewhere</p>} />
@@ -117,7 +124,36 @@ beforeEach(() => {
   state.post.mockResolvedValue({ data: draft({}) });
 });
 
+const answered = (status: number, data: unknown = {}) =>
+  Object.assign(new Error('Request failed'), { isAxiosError: true, response: { status, data } });
+const lost = Object.assign(new Error('Network Error'), { isAxiosError: true, code: 'ERR_NETWORK' });
+
 describe('FR-025 the menu entry', () => {
+  // G5.2 / INV-VERIFY-191: distinguish refusal from an unconfirmed save.
+  it.each([answered(503), answered(408), lost,
+    answered(409, { error: { code: 'FACULTY_EXISTS', message: 'Code already used' } }),
+  ])('AC13 opens academic structure and keeps a refused or uncertain intent: %#', async failure => {
+    state.post.mockRejectedValueOnce(failure);
+    serves(['academic.structure.manage']);
+    open(STRUCTURE);
+    expect(await screen.findByRole('link', { name: 'Academic structure' })).toHaveAttribute('href', STRUCTURE);
+    fireEvent.mouseDown(await screen.findByRole('combobox', { name: 'School' }));
+    fireEvent.click(await screen.findByRole('option', { name: 'North' }));
+    fill('Faculty name', 'Science');
+    fill('Faculty code', 'SCI');
+    fireEvent.click(screen.getByRole('button', { name: 'Create faculty' }));
+    await waitFor(() => expect(state.post).toHaveBeenCalledWith('/university/faculties', {
+      organization_id: 'school-1', faculty_name: 'Science', faculty_code: 'SCI',
+    }, { headers: { 'Idempotency-Key': expect.any(String) } }));
+    const refusal = 'response' in failure && failure.response.status === 409;
+    expect(await screen.findByText(refusal ? 'Code already used' : /It may have been saved/)).toBeInTheDocument();
+    const button = screen.getByRole('button', { name: 'Create faculty' });
+    await waitFor(() => expect(button).toBeEnabled());
+    fireEvent.click(button);
+    await waitFor(() => expect(state.post).toHaveBeenCalledTimes(2));
+    expect(state.post.mock.calls[1]).toEqual(state.post.mock.calls[0]);
+  });
+
   it.each([DRAFT, PUBLISH])('a person who holds only %s follows the menu to the catalogue', async (grant) => {
     serves([grant]);
     open();
@@ -158,7 +194,8 @@ describe('FR-025 the drafter', () => {
 
   it('discards their own draft of a new course, and no other draft', async () => {
     drafts = [
-      draft({ written_by_me: true }),
+      draft({ written_by_me: true, can_discard: true }),
+      draft({ id: 'draft-4', code: 'CSC404', written_by_me: true, can_discard: false }),
       draft({ id: 'draft-2', code: 'CSC101', version: 2, written_by_me: true }),
       draft({ id: 'draft-3', code: 'CSC303' }),
     ];

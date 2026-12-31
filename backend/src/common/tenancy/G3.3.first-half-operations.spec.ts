@@ -295,6 +295,15 @@ const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
   BODY_SCHOOL_GRANT: ['classes.class.create', 'academic.grade_level.create'],
   // Feature 88 FR-025: only the stored named course grant admits.
   UNIVERSITY_COURSE: [
+    // BM-242 same stored-grant guard; merge-receipts/verifier-j103-902cfa1542.json
+    // supervisor ruling 2026-12-23, owner confirms before main
+    'academic.structure.faculties',
+    'academic.structure.departments',
+    'academic.structure.manage',
+    'academic.structure.faculty_rename',
+    'academic.structure.department_create',
+    'academic.structure.department_rename',
+    'academic.structure.department_end',
     'university.course.list',
     'university.course.draft_list',
     'university.course.department_list',
@@ -391,9 +400,7 @@ const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
     'release.authority.lookup',
   ],
   PROVISION: ['platform.tenant.provision'],
-  TEACHER_GRANT_READ: [
-    'assessments.assessment.read',
-  ],
+  TEACHER_GRANT_READ: ['assessments.assessment.read'],
   ASSESSMENT_LIST_READ: ['assessments.assessment.list'],
   SCHOOL: [
     'academic.institution_level.set',

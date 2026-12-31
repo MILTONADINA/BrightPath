@@ -84,6 +84,7 @@ const NOT_IN_RELEASE_BUILD: readonly string[] = [
   '/platform-admin/admit-locale',
   '/platform-admin/draft-inventory',
   '/platform-admin/approve-inventory',
+  '/platform-admin/cohort-members',
   '/platform-admin/cancellation-terms',
 ];
 

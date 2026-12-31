@@ -39,6 +39,7 @@ export class SyncOperationBatchService {
     refuse: (item: SyncOperationBatchItemDto) => Error | null = () => null,
     // The replay dispatch of the item at this position (INV-AUTHZ-597).
     dispatchAt?: (index: number) => IntentDispatch | undefined,
+    captureSchool?: string,
   ): Promise<SyncBatchItemResult[]> {
     const results: SyncBatchItemResult[] = [];
     for (const [index, item] of items.entries()) {
@@ -52,6 +53,7 @@ export class SyncOperationBatchService {
               tenantId,
               roles,
               dispatchAt?.(index),
+              captureSchool,
             ),
       );
     }
@@ -64,6 +66,7 @@ export class SyncOperationBatchService {
     tenantId: string,
     roles?: string[],
     dispatch?: IntentDispatch,
+    captureSchool?: string,
   ): Promise<SyncBatchItemResult> {
     const operationId = item.operation_id;
     try {
@@ -82,6 +85,7 @@ export class SyncOperationBatchService {
         undefined,
         undefined,
         dispatch,
+        ...(captureSchool ? [captureSchool] : []),
       );
       return { intent_id: item.intent_id, status: 'COMMITTED' };
     } catch (err) {

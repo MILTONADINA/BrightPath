@@ -193121,7 +193121,68 @@
         "x-brightpath-replay": {
           "dispatch_body_field": "operation_id",
           "undeclared_value": "REFUSED",
-          "operations": {}
+          "operations": {
+            "attendance_records.upsert": {
+              "catalogue_operation_id": "SYNC.ATTENDANCE_RECORDS.UPSERT",
+              "replay_semantic": "AGGREGATE_REPLACE",
+              "client_replay_policy": "AFTER_REFRESH",
+              "digest_version": 1,
+              "school_scoped": false,
+              "base_version_fields": [
+                "base_version"
+              ]
+            },
+            "grades.upsert": {
+              "catalogue_operation_id": "SYNC.GRADES.UPSERT",
+              "replay_semantic": "AGGREGATE_REPLACE",
+              "client_replay_policy": "AFTER_REFRESH",
+              "digest_version": 1,
+              "school_scoped": false,
+              "base_version_fields": [
+                "base_version"
+              ]
+            },
+            "security_rounds.upsert": {
+              "catalogue_operation_id": "SYNC.SECURITY_ROUNDS.UPSERT",
+              "replay_semantic": "AGGREGATE_REPLACE",
+              "client_replay_policy": "AFTER_REFRESH",
+              "digest_version": 1,
+              "school_scoped": false,
+              "base_version_fields": [
+                "base_version"
+              ]
+            },
+            "attendance_records.delete": {
+              "catalogue_operation_id": "SYNC.ATTENDANCE_RECORDS.DELETE",
+              "replay_semantic": "STATE_TRANSITION",
+              "client_replay_policy": "RECONCILE_BEFORE_RETRY",
+              "digest_version": 1,
+              "school_scoped": false,
+              "base_version_fields": [
+                "base_version"
+              ]
+            },
+            "grades.delete": {
+              "catalogue_operation_id": "SYNC.GRADES.DELETE",
+              "replay_semantic": "STATE_TRANSITION",
+              "client_replay_policy": "RECONCILE_BEFORE_RETRY",
+              "digest_version": 1,
+              "school_scoped": false,
+              "base_version_fields": [
+                "base_version"
+              ]
+            },
+            "security_rounds.delete": {
+              "catalogue_operation_id": "SYNC.SECURITY_ROUNDS.DELETE",
+              "replay_semantic": "STATE_TRANSITION",
+              "client_replay_policy": "RECONCILE_BEFORE_RETRY",
+              "digest_version": 1,
+              "school_scoped": false,
+              "base_version_fields": [
+                "base_version"
+              ]
+            }
+          }
         }
       }
     },
@@ -193231,7 +193292,68 @@
         "x-brightpath-replay": {
           "dispatch_body_field": "operation_id",
           "undeclared_value": "REFUSED",
-          "operations": {}
+          "operations": {
+            "attendance_records.upsert": {
+              "catalogue_operation_id": "SYNC.ATTENDANCE_RECORDS.UPSERT",
+              "replay_semantic": "AGGREGATE_REPLACE",
+              "client_replay_policy": "AFTER_REFRESH",
+              "digest_version": 1,
+              "school_scoped": false,
+              "base_version_fields": [
+                "base_version"
+              ]
+            },
+            "grades.upsert": {
+              "catalogue_operation_id": "SYNC.GRADES.UPSERT",
+              "replay_semantic": "AGGREGATE_REPLACE",
+              "client_replay_policy": "AFTER_REFRESH",
+              "digest_version": 1,
+              "school_scoped": false,
+              "base_version_fields": [
+                "base_version"
+              ]
+            },
+            "security_rounds.upsert": {
+              "catalogue_operation_id": "SYNC.SECURITY_ROUNDS.UPSERT",
+              "replay_semantic": "AGGREGATE_REPLACE",
+              "client_replay_policy": "AFTER_REFRESH",
+              "digest_version": 1,
+              "school_scoped": false,
+              "base_version_fields": [
+                "base_version"
+              ]
+            },
+            "attendance_records.delete": {
+              "catalogue_operation_id": "SYNC.ATTENDANCE_RECORDS.DELETE",
+              "replay_semantic": "STATE_TRANSITION",
+              "client_replay_policy": "RECONCILE_BEFORE_RETRY",
+              "digest_version": 1,
+              "school_scoped": false,
+              "base_version_fields": [
+                "base_version"
+              ]
+            },
+            "grades.delete": {
+              "catalogue_operation_id": "SYNC.GRADES.DELETE",
+              "replay_semantic": "STATE_TRANSITION",
+              "client_replay_policy": "RECONCILE_BEFORE_RETRY",
+              "digest_version": 1,
+              "school_scoped": false,
+              "base_version_fields": [
+                "base_version"
+              ]
+            },
+            "security_rounds.delete": {
+              "catalogue_operation_id": "SYNC.SECURITY_ROUNDS.DELETE",
+              "replay_semantic": "STATE_TRANSITION",
+              "client_replay_policy": "RECONCILE_BEFORE_RETRY",
+              "digest_version": 1,
+              "school_scoped": false,
+              "base_version_fields": [
+                "base_version"
+              ]
+            }
+          }
         }
       }
     },

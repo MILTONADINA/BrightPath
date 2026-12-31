@@ -20,7 +20,7 @@ import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles } from '../auth/roles.decorator';
 import { SYNC_WRITE_ROLES } from '../auth/app-roles';
-import { AuthenticatedRequest } from '../auth/authenticated-request.interface';
+import type { StaffGrantRequest as AuthenticatedRequest } from '../auth/role-grants/staff-grant-route';
 import { ApiSyncReplayIdentity } from '../auth/sync-replay.decorator';
 import { SyncOperationRecordDto } from './dto/sync-operation-record.dto';
 import { SyncOperationBatchDto } from './dto/sync-operation-batch.dto';
@@ -54,19 +54,12 @@ import {
 } from './sync-operation-batch.service';
 import { SyncConflictContentInterceptor } from './sync-conflict-content.interceptor';
 
-/**
- * POST /sync/intents: the only offline write path (feature 57 FR-008), one
- * generated, allowlisted record; /batch answers each item (FR-012) and the
- * status read recovers an INDETERMINATE one. Admission is
- * sync-intent-admission.guard; every intent is served by the replay dispatch.
- */
 @ApiTags('Sync')
 @ApiBearerAuth('supabase-jwt')
 @ApiSyncReplayIdentity()
 @Controller('sync')
 @UseGuards(SupabaseGuard, RolesGuard)
 @UseInterceptors(SyncConflictContentInterceptor)
-// Offline writes (attendance/grades/students/classes) are staff-only.
 @Roles(...SYNC_WRITE_ROLES)
 export class SyncOperationController {
   constructor(
@@ -104,11 +97,12 @@ export class SyncOperationController {
       undefined,
       undefined,
       syncIntentDispatch(req),
+      ...(req.staffGrantSchool ? [req.staffGrantSchool] : []),
     );
   }
 
   @Post('intents/batch')
-  @SyncIntentAdmissionGate()
+  @SyncIntentAdmissionGate('batch')
   @ApiSyncIntentReplay()
   @Throttle({ long: { limit: 30, ttl: 60000 } }) // 30 batches/min/client
   @ApiOperation({
@@ -128,11 +122,12 @@ export class SyncOperationController {
       req.userRoles,
       () => impersonatedSyncWriteRefusal(req),
       (index) => syncIntentDispatch(req, index),
+      ...(req.staffGrantSchool ? [req.staffGrantSchool] : []),
     );
   }
 
   @Get('intents/:intentId/status')
-  @SyncIntentAdmissionGate()
+  @SyncIntentAdmissionGate('status')
   @ApiOperation({
     summary:
       'Authenticated status of one intent (FR-012, INDETERMINATE recovery)',
@@ -145,6 +140,11 @@ export class SyncOperationController {
     const tenantId = req.user.tenant_id;
     if (!tenantId) throw new BadRequestException('Tenant context required');
     assertSyncWritePrincipal(req); // no support session reads another's intent
-    return this.statuses.status(params.intentId, tenantId, req.user.sub);
+    return this.statuses.status(
+      params.intentId,
+      tenantId,
+      req.user.sub,
+      ...(req.staffGrantSchool ? [req.staffGrantSchool] : []),
+    );
   }
 }

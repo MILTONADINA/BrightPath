@@ -6,8 +6,7 @@
  * Real: RolesGuard, the intent admission guard, the global feature 56 replay
  * dispatch with the product's own window loader, and the services. Only
  * SupabaseGuard is stubbed, to say who is signed in. Every intent goes through
- * the replay dispatch (INV-AUTHZ-597). The teachers are ROLE-LABEL teachers who also hold the stored
- * capture grant: a holder of only a stored grant waits for staff admission.
+ * the replay dispatch (INV-AUTHZ-597). A-8 uses only a stored grant.
  */
 import { randomUUID } from 'node:crypto';
 import { ExecutionContext, INestApplication } from '@nestjs/common';
@@ -54,7 +53,9 @@ describe('a typed intent is admitted like its online operation', () => {
   let labelOnly: string;
   let classId: string;
   let learner: string;
-  let session: { sub: string; actorSub?: string } = { sub: '' };
+  let session: { sub: string; actorSub?: string; tenant_id?: string } = {
+    sub: '',
+  };
   let day = 1;
 
   const nextDate = () => `2026-11-${String(day++).padStart(2, '0')}`;
@@ -88,10 +89,14 @@ describe('a typed intent is admitted like its online operation', () => {
     } as unknown as SyncOperationRecordDto;
   };
 
-  async function grant(userId: string, at: string): Promise<string> {
+  async function grant(
+    userId: string,
+    at: string,
+    tenantId = tenant,
+  ): Promise<string> {
     const made = await prisma.access_grants.create({
       data: {
-        tenant_id: tenant,
+        tenant_id: tenantId,
         scope_kind: 'SCHOOL',
         organization_id: at,
         principal_id: userId,
@@ -246,7 +251,7 @@ describe('a typed intent is admitted like its online operation', () => {
       .useValue({
         canActivate: (context: ExecutionContext) => {
           const req = context.switchToHttp().getRequest();
-          req.user = { ...session, tenant_id: tenant };
+          req.user = { tenant_id: tenant, ...session };
           return true;
         },
       })
@@ -273,7 +278,7 @@ describe('a typed intent is admitted like its online operation', () => {
     await grant(labelOnly, school);
     await classWithLearner(teacher);
 
-    app = await boot({ BP_API_REPLAY_RETENTION_MS: '172800000' });
+    app = await boot({ BP_API_REPLAY_RETENTION_MS: '2592000000' });
     unconfigured = await boot({});
   }, 600_000);
 
@@ -453,6 +458,116 @@ describe('a typed intent is admitted like its online operation', () => {
       where: { tenant_id: tenant, action: 'sync.operation.commit' },
     }),
   });
+
+  it('A-8: grant-only teachers cannot send a register across school or tenant boundaries', async () => {
+    const other = await signUpSchool(prisma);
+    const before = await effects();
+    for (const scope of [{ tenant, school: otherSchool }, other]) {
+      const holder = await tenantPerson(prisma, scope.tenant, scope.school);
+      await grant(holder, scope.school, scope.tenant);
+      session = { sub: holder, tenant_id: scope.tenant };
+      const record = register(randomUUID(), nextDate());
+      expect((await single(record)).status).toBe(403);
+      expect((await sent(record)).status).toBe('UNAUTHORIZED');
+      expect((await statusOf(record.intent_id)).status).toBe(404);
+    }
+    expect(await effects()).toEqual(before);
+  }, 120_000);
+
+  it('A-8: a grant alone admits assigned capture, not other operations or revoked replay', async () => {
+    const holder = await tenantPerson(prisma, tenant, school);
+    const record = register(randomUUID(), nextDate());
+    session = { sub: holder };
+    expect((await single(record)).status).toBe(403);
+    const grantId = await grant(holder, school);
+    expect((await single(record)).status).toBe(403);
+    const where = { tenant_id: tenant, organization_id: school };
+    const staff = await prisma.staff.findFirstOrThrow({
+      where: { ...where, user_id: teacher },
+    });
+    const assign = (user_id: string) =>
+      prisma.staff.update({
+        where: { ...where, id: staff.id },
+        data: { user_id },
+      });
+    await assign(holder);
+    try {
+      const before = await effects();
+      expect((await sent(record)).status).toBe('COMMITTED');
+      const once = await effects();
+      expect(once.records).toBe(before.records + 1);
+      expect((await single(record)).headers['idempotent-replay']).toBe('true');
+      expect((await statusOf(record.intent_id)).body.status).toBe('COMMITTED');
+      expect(await marks(record.record_id)).toEqual(['present']);
+      await assign(teacher);
+      expect((await single(record)).status).toBe(403);
+      await assign(holder);
+      expect(
+        (await batch([{ ...record, operation_id: 'grades.upsert' }])).status,
+      ).toBe(403);
+      session = { sub: holder, actorSub: randomUUID() };
+      expect((await single(record)).status).toBe(403);
+      session = { sub: holder };
+      await prisma.access_grants.update({
+        where: { id: grantId, tenant_id: tenant },
+        data: { status: 'REVOKED' },
+      });
+      expect((await single(record)).status).toBe(403);
+      expect((await batch([record])).status).toBe(403);
+      expect((await statusOf(record.intent_id)).status).toBe(403);
+      expect(await effects()).toEqual(once);
+    } finally {
+      await assign(teacher);
+    }
+  }, 120_000);
+
+  it('A-7: single and batch wait for Nairobi midnight, not UTC midnight', async () => {
+    session = { sub: teacher };
+    const where = { id: tenant };
+    const original = await prisma.tenants.findUniqueOrThrow({
+      where,
+      select: { timezone: true },
+    });
+    await prisma.tenants.update({
+      where,
+      data: { timezone: 'Africa/Nairobi' },
+    });
+    jest.useFakeTimers({
+      now: new Date('2026-12-19T20:59:00Z'),
+      doNotFake: [
+        'nextTick',
+        'queueMicrotask',
+        'performance',
+        'hrtime',
+        'setImmediate',
+        'clearImmediate',
+        'setInterval',
+        'clearInterval',
+        'setTimeout',
+        'clearTimeout',
+      ],
+    });
+    try {
+      const record = register(randomUUID(), '2026-12-20');
+      const before = await effects();
+      const direct = await single(record);
+      const item = await sent(record);
+      expect(direct.status).toBe(400);
+      expect(JSON.stringify(direct.body)).toContain('ATTENDANCE.DATE.INVALID');
+      expect(item).toMatchObject({
+        status: 'REJECTED',
+        code: 'ATTENDANCE.DATE.INVALID',
+      });
+      expect(await effects()).toEqual(before);
+      jest.setSystemTime(new Date('2026-12-19T21:00:00Z'));
+      expect((await sent(record)).status).toBe('COMMITTED');
+      expect((await single(record)).headers['idempotent-replay']).toBe('true');
+      expect(await marks(record.record_id)).toEqual(['present']);
+    } finally {
+      jest.useRealTimers();
+      await prisma.tenants.update({ where, data: original });
+    }
+  }, 120_000);
 
   it('INV-AUTHZ-597: a stored intent is sent, applied once and replayed once', async () => {
     session = { sub: teacher };

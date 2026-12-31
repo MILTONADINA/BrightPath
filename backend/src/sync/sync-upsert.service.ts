@@ -68,13 +68,15 @@ export class SyncUpsertService {
     // POST /sync/intents: the base-version answer, run only once the table's
     // authorization has admitted the caller for this target.
     admitted: SyncTargetAdmitted = NO_TARGET_ANSWER,
+    captureSchool?: string,
   ): Promise<SyncUpsertResult> {
     // Per-table role gate mirroring the online CREATE @Roles sets — the coarse
     // SYNC_WRITE_ROLES allowlist is not authorization for THIS table (e.g. a
     // NURSE may push clinic visits but not forge attendance). grades is absent:
     // it is admitted by the direct route's BP-GRADE-DRAFT-001 grant and
     // narrowing (sync-grade-authority.helper). Applied on create and update.
-    assertSyncUpsertAuthorized(table, roles);
+    if (table !== 'attendance_records' || !captureSchool)
+      assertSyncUpsertAuthorized(table, roles);
     await admitTenantLocalClient(db, tenantId); // FR-011: archived tenant => no replay
     if (table === 'attendance_records') {
       const dto = await validateSyncDto(SyncPushAttendanceDto, raw);
@@ -86,6 +88,7 @@ export class SyncUpsertService {
         tenantId,
         roles,
         admitted,
+        captureSchool,
       );
     }
     if (table === 'grades') {

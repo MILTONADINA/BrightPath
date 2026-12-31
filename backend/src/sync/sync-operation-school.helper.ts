@@ -1,4 +1,6 @@
-import { NotFoundException } from '@nestjs/common';
+import { ForbiddenException, NotFoundException } from '@nestjs/common';
+import { isUUID } from 'class-validator';
+import { assignedCaptureSchool } from '../attendance/attendance-class-ownership.helper';
 import { ATTENDANCE_WRITE_ROLES } from '../attendance/attendance-access';
 import {
   ActorOrganizationScope,
@@ -22,15 +24,28 @@ function operationScopeRoles(d: SyncOperationDescriptor): readonly string[] {
 
 /**
  * The schools the actor holds authority in for THIS operation (ADR-006),
- * derived from the actor's own role rows. No authorizing role row → 403, which
- * runs before any record is read (no base-version or existence oracle).
+ * from the staff grant and class assignment for grant-only capture, otherwise
+ * from role rows. Check before returning a stored replay or version.
  */
-export function resolveOperationScope(
+export async function resolveOperationScope(
   db: JoinableDbClient,
   tenantId: string,
   userId: string,
   descriptor: SyncOperationDescriptor,
+  captureSchool?: string,
+  classId?: unknown,
 ): Promise<ActorOrganizationScope> {
+  if (captureSchool) {
+    if (
+      descriptor.table !== 'attendance_records' ||
+      descriptor.action !== 'upsert' ||
+      typeof classId !== 'string' ||
+      !isUUID(classId)
+    )
+      throw new ForbiddenException();
+    await assignedCaptureSchool(db, userId, classId, tenantId, captureSchool);
+    return { tenantWide: false, organizationIds: [captureSchool] };
+  }
   return resolveActorCapabilityOrganizationScope(
     db,
     tenantId,

@@ -90,6 +90,7 @@ export class SyncOperationService {
     // The routes pass the replay dispatch (INV-AUTHZ-597).
     dispatch: IntentDispatch = (effect) =>
       this.prisma.$transaction(effect, SERIALIZABLE_TX),
+    captureSchool?: string,
   ): Promise<SyncOperationResult> {
     const validated = validateOperation(dto, profile, journeys);
     // FR-013: a captured authority tuple that no longer holds is a typed
@@ -106,9 +107,9 @@ export class SyncOperationService {
       tenantId,
       userId,
       validated.descriptor,
+      captureSchool,
+      validated.payload.class_id,
     );
-    // The table's record-independent direct-route authority, before any
-    // target or intent read (no existence oracle).
     await assertSyncOperationAdmissible(
       validated.descriptor,
       this.securityGrants,
@@ -132,6 +133,7 @@ export class SyncOperationService {
     }
     const run: Run = {
       ...validated,
+      captureSchool,
       dto,
       userId,
       tenantId,

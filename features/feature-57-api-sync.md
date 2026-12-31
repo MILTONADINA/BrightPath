@@ -383,6 +383,8 @@ CTO ruling, recorded as given; an owner may change it. Catalogue row ids: the ex
 - **A-2: a grant that ended.** A grant that ended between capture and send refuses; the phone keeps the intent under "Needs attention" with a plain reason.
 - **A-3: release-restricted runtime.** It keeps answering `RELEASE.OPERATION.DISABLED` on all three routes until `sync.replay` is on its admitted list.
 - **A-4: the other sync write routes are unchanged.** The generic envelope and `/sync/record` routes keep the profile gate.
+- **A-7 (J053, INV-TIME-001): attendance day.** Both single and batch sends MUST reject a register after today in the tenant's configured timezone with `ATTENDANCE.DATE.INVALID`, without reserving the intent or writing marks. The same intent may be sent when that day begins locally, even before UTC midnight.
+- **A-8 (J053, PROVISIONAL): stored capture grant.** An assigned teacher with only a live capture grant can send and recover the status of their own register. If the staff entry cannot resolve one school, refuse. The entry grants no other operation. Check school and assignment again before replay and inside the write.
 - **A-5: one effect.** One intent sent twice (retry, double tap, two requests) has one effect.
 - **B-1 (BP-OFFLINE-INTENT-001): attendance typed intents.** `apps/flutter` authors a mark and a correction of a register as one `attendance_records.upsert` intent of a whole set of marks; a correction carries the `base_version` the sender saw and never goes without one.
 - **B-2 (BP-OFFLINE-CONFLICT-001, FR-032): never overwritten silently.** A register somebody else changed meanwhile is answered as a conflict, left unchanged, and shown to the sender with a plain reason. A correction of a committed register needs a reason that an offline record does not carry, so it is a conflict too (PROVISIONAL, owner question).
@@ -393,6 +395,7 @@ CTO ruling, recorded as given; an owner may change it. Catalogue row ids: the ex
 - **A-6 (BP-OFFLINE-SEND-001): one way in.** Every intent MUST be served by the feature 56 replay dispatch, on `POST /sync/intents` and per item on `POST /sync/intents/batch`. Its reservation, its effect and its completion record commit together. A single send without its `Idempotency-Key` (the record's own `idempotency_key`) or without an `intent_id` MUST be refused before any read of the record. Accept: a stored intent is sent, applied once and replayed once.
 - A refused or conflicted intent MUST leave no reservation, so a later send is judged again; a conflict is retained once and answers alike.
 - Until the replay window and retention are configured (`BP_API_REPLAY_RETENTION_MS`, O-56-1) every send is refused `IDEMPOTENCY.WINDOW.NOT_CONFIGURED`; a batch item answers PENDING, so the phone keeps the intent.
+- **J053 (PROVISIONAL):** Recommend `BP_API_REPLAY_RETENTION_MS=2592000000` (30 days) at deployment, not as a code default. Retention must strictly exceed the configured replay window.
 
 The native release gate on the phone stays disabled.
 

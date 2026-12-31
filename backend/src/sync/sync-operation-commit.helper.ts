@@ -38,6 +38,7 @@ export interface OperationCommitDeps {
 }
 
 export interface Run extends ValidatedOperation {
+  captureSchool?: string;
   dto: SyncOperationRecordDto;
   userId: string;
   tenantId: string;
@@ -198,5 +199,6 @@ async function dispatchOperation(
     roles,
     tx,
     admitted,
+    ...(run.captureSchool ? [run.captureSchool] : []),
   );
 }

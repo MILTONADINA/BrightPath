@@ -150,7 +150,7 @@ export async function dropWithheldGuardians(
       allowed.has(l.guardianId) &&
       !optedOut.has(l.guardianId) &&
       !blocked.has(l.userId) &&
-            !withdrawn.has(l.userId) &&
+      !withdrawn.has(l.userId) &&
       !lapsed.has(`${l.guardianId}:${l.learnerId}`),
   );
   const recipients = [...new Set(kept.map((l) => l.userId))].sort();

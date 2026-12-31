@@ -268,6 +268,18 @@ describe('governed bulk notice', () => {
     expect(world.rows('bulk_notices')[0]).toMatchObject({ status: 'pending' });
   });
 
+  it('refuses a support session acting as a grant holder', async () => {
+    await start();
+    author();
+    Object.assign(user, {
+      actorSub: '40000000-0000-4000-8000-000000000004',
+      impersonationSessionId: '4a000000-0000-4000-8000-00000000004a',
+    });
+    await http().post('/communication/bulk-notices').send(body()).expect(403);
+    await http().get('/communication/bulk-notices/approvals').expect(403);
+    expect(world.rows('bulk_notices')).toEqual([]);
+  });
+
   it('rejects without recipients and refuses an unreachable audience', async () => {
     await start({ reachable: false });
     author();

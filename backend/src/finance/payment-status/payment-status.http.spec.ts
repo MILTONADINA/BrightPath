@@ -56,15 +56,25 @@ describe('J076 payment status by initiation identity', () => {
   let app: INestApplication;
   afterEach(async () => app.close());
 
-  async function get(built: GrantWorld, path: string) {
+  async function get(
+    built: GrantWorld,
+    path: string,
+    user: Record<string, unknown> = {},
+  ) {
     // The application-wide validation pipe, as app-setup binds it.
-    app = await moduleOver(built, [
-      PaymentStatusModule,
-      {
-        module: class Validation {},
-        providers: [{ provide: APP_PIPE, useClass: BrightPathValidationPipe }],
-      },
-    ]);
+    app = await moduleOver(
+      built,
+      [
+        PaymentStatusModule,
+        {
+          module: class Validation {},
+          providers: [
+            { provide: APP_PIPE, useClass: BrightPathValidationPipe },
+          ],
+        },
+      ],
+      user,
+    );
     return request(app.getHttpServer()).get(path);
   }
 
@@ -142,6 +152,17 @@ describe('J076 payment status by initiation identity', () => {
   describe.each(['/payments/status/ref-1', '/payments/initiations'])(
     '%s',
     (path) => {
+      it('refuses a support session', async () => {
+        const built = world();
+        built.named(CAPABILITY);
+        const response = await get(built, path, {
+          actorSub: 'operator-1',
+          impersonationSessionId: 'session-1',
+        });
+        expect(response.status).toBe(403);
+        expect(JSON.stringify(response.body)).not.toContain('RCT-');
+      });
+
       it.each(refusals(CAPABILITY))('refuses %s', async (_name, arrange) => {
         const built = world();
         arrange(built);

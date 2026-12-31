@@ -50,10 +50,16 @@ export class SecurityRetentionPoliciesService {
     private readonly access: SecurityGovernanceAccess,
   ) {}
 
-  async draft(actor: SecurityActor, input: RetentionPolicyDraftInput) {
-    await this.access.requireCapability(actor, [
-      KIND_CAPABILITY[input.record_kind],
-    ]);
+  async draft(
+    actor: SecurityActor,
+    input: RetentionPolicyDraftInput,
+    secondFactor = false,
+  ) {
+    await this.access.requireCapability(
+      actor,
+      [KIND_CAPABILITY[input.record_kind]],
+      secondFactor,
+    );
     const scope = schoolScope(actor);
     const content = {
       record_kind: input.record_kind,

@@ -30,6 +30,7 @@ import {
   RetentionPolicyVersionPage,
   RetentionVersionQueryDto,
 } from './dto/security-governance.dto';
+import { secondFactorProven } from './security-operations-capability.guard';
 import { SecurityActorService } from './security-actor.service';
 import { SecurityRetentionPoliciesService } from './security-retention-policies.service';
 
@@ -56,7 +57,11 @@ export class SecurityRetentionPoliciesController {
     @Body() dto: RetentionPolicyDraftDto,
     @Request() req: ExpressRequest,
   ) {
-    return this.policies.draft(await this.actors.resolve(req.user), dto);
+    return this.policies.draft(
+      await this.actors.resolve(req.user),
+      dto,
+      secondFactorProven(req),
+    );
   }
 
   @Post('drafts/:draftId/publish')

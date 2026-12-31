@@ -26,6 +26,7 @@ import {
 } from '../approver-grants/approver-grants.spec-helper';
 import { table } from '../auth/role-grants/named-grant-route.spec-helper';
 import { SupabaseGuard } from '../auth/supabase.guard';
+import { attachSnapshot } from '../auth-ceremonies/authorization-snapshot.helper';
 import { HttpExceptionFilter } from '../common/filters/http-exception.filter';
 import { GovernedFakeDb } from '../common/security-content/governed-fake-db.spec-helper';
 import { BrightPathValidationPipe } from '../common/validation/brightpath-validation.pipe';
@@ -66,6 +67,7 @@ let records: GovernedFakeDb;
 let caller: string;
 let session: Record<string, unknown>;
 let freshProof: boolean;
+let factorProven: boolean;
 
 /** A staff member of a school by a stored role grant, never a role label. */
 function member(id: string, school: string) {
@@ -115,6 +117,7 @@ beforeEach(async () => {
   records = new GovernedFakeDb();
   session = {};
   freshProof = true;
+  factorProven = false;
   (w.db.user_roles.rows as unknown[]).length = 0;
   for (const id of [ADMIN, PERSON, OTHER, SECOND]) member(id, SCHOOL);
   member(SIBLING_ADMIN, SIBLING);
@@ -160,12 +163,19 @@ beforeEach(async () => {
     .overrideGuard(SupabaseGuard)
     .useValue({
       canActivate: (context: ExecutionContext) => {
-        context.switchToHttp().getRequest<{ user: object }>().user = {
+        const http = context.switchToHttp().getRequest<{ user: object }>();
+        http.user = {
           sub: caller,
           tenant_id: TENANT,
           sessionId: SESSION,
           ...session,
         };
+        // Stands in for the request snapshot the global guards build.
+        attachSnapshot(http, {
+          kind: 'request',
+          subjectId: caller,
+          mfa: { sessionProven: factorProven },
+        } as never);
         return true;
       },
     })
@@ -583,11 +593,36 @@ describe.each([
   },
 );
 
-it('J131 keeps an incident-evidence draft refused without a second factor', async () => {
-  holds(PERSON, 'security.incident.review');
-  caller = PERSON;
-  await http()
-    .post(`${RETENTION}/drafts`)
-    .send(policy('incident_evidence'))
-    .expect(403);
+describe('J131 incident-evidence drafts take the session’s proven factor', () => {
+  const draftIncident = () =>
+    http().post(`${RETENTION}/drafts`).send(policy('incident_evidence'));
+  const incidentDrafts = () =>
+    records.rows('security_retention_policy_drafts');
+
+  it('asks a holder without the factor to step up and writes nothing', async () => {
+    holds(PERSON, 'security.incident.review');
+    caller = PERSON;
+    const refused = await draftIncident().expect(403);
+    expect(codeOf(refused.body)).toBe('SECURITY.STEP_UP.REQUIRED');
+    expect(incidentDrafts()).toEqual([]);
+  });
+
+  it('admits the same holder once the factor is proven', async () => {
+    holds(PERSON, 'security.incident.review');
+    caller = PERSON;
+    factorProven = true;
+    await draftIncident().expect(201);
+    expect(incidentDrafts()).toHaveLength(1);
+  });
+
+  it('never steps up a person with no grant, or one held elsewhere', async () => {
+    caller = PERSON;
+    for (const grantElsewhere of [false, true]) {
+      if (grantElsewhere)
+        holds(PERSON, 'security.incident.review', SIBLING);
+      const refused = await draftIncident().expect(403);
+      expect(codeOf(refused.body)).toBe('SECURITY.CAPABILITY.REQUIRED');
+    }
+    expect(incidentDrafts()).toEqual([]);
+  });
 });

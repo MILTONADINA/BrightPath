@@ -107,7 +107,9 @@ export class SecurityOperationsCapabilityGuard implements CanActivate {
 }
 
 /** True only when this session's one snapshot proved a second factor. */
-function secondFactorProven(request: SecurityCapabilityRequest): boolean {
+export function secondFactorProven(
+  request: SecurityCapabilityRequest,
+): boolean {
   try {
     const snapshot = requireRequestSnapshot(request);
     return (

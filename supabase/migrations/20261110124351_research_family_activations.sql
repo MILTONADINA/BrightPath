@@ -14,7 +14,8 @@
 -- Restore path: additive. Every object in this file is new and nothing that existed before it is
 --   altered.
 --   Reversal is a new migration that removes, in this order, the table research_family_activations.
---   No later migration mentions these objects.
+--   Revert first, newest first, the later migrations that depend on these objects
+--   (20261229223800_research_family_activation_lifecycle).
 --   Rows written to this table since apply are lost by the removal, so export them first if they
 --   must be kept.
 -- End of review declarations.

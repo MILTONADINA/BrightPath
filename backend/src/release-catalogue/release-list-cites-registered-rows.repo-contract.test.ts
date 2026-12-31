@@ -696,6 +696,39 @@ const PENDING_REGISTRATION = [
     binding: 'GET /api/v1/transport/handover-authorities',
     ledger: 'BM-242',
   },
+  // PENDING REGISTRATION: the learner list of the handover-authority page
+  // (feature 38 FR-015.a). Reason: no register row names this read.
+  // supervisor ruling 2026-12-23, owner confirms before main
+  {
+    operation: 'transport.handover_authority.learner.list',
+    requirement: 'transport.handover_authority.learner.list',
+    binding: 'GET /api/v1/transport/handover-authorities/learners',
+    ledger: 'BM-242',
+  },
+  // PENDING REGISTRATION: the feature-91 portal reads (J057, J058, J060).
+  // Ledger BM-242. Reason: the registered competency rows cover the acts, not
+  // these reads; no registered id is borrowed and the routes stay disabled.
+  // Review: none yet (builder report
+  // docs/evidence/cloud-reports/b1229-item-portal-tvet-report.json)
+  // supervisor ruling 2026-12-23, owner confirms before main
+  {
+    operation: 'tvet.competency.rule_version.read',
+    requirement: 'BP-TVET-COMPETENCY-RULE-READ-001',
+    binding: 'GET /api/v1/tvet/competency-rule-versions/:ruleVersionId',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'tvet.competency.attempt.list',
+    requirement: 'BP-TVET-ATTEMPT-LIST-001',
+    binding: 'GET /api/v1/tvet/students/:studentId/units/:unitKey/attempts',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'tvet.competency.award.decision.list',
+    requirement: 'BP-TVET-AWARD-DECISION-LIST-001',
+    binding: 'GET /api/v1/tvet/students/:studentId/awards/decisions',
+    ledger: 'BM-242',
+  },
   // PENDING REGISTRATION: a screen's supporting read (ledger BM-296). Reason:
   // no id of its own is registered, and citing the duty's list-A row would put
   // the read in a release root that only the owner's signed profile may widen.

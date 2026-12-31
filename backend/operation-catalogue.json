@@ -1,7 +1,7 @@
 {
   "schema": "brightpath.operation-catalogue.v1",
-  "digest": "sha256:389334a1f1f373d709ab5d6f17ba28d6d3b3b3504c84bcd169bacea2a0b8eca9",
-  "count": 3547,
+  "digest": "sha256:22d30cb5e4250a3c90d76a7cbb9789bc573b7c8514f8ef5cdf88f1dabce1cd71",
+  "count": 3551,
   "unclassified_count": 67,
   "operations": [
     {
@@ -21249,6 +21249,20 @@
       "source": "backend/src/transport/transport-handover-authorities.controller.ts"
     },
     {
+      "id": "backend:GET /api/v1/transport/handover-authorities/learners",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/transport/handover-authorities/learners",
+      "owning_module": "transport",
+      "auth_class": "supabase-session",
+      "guards": [
+        "RolesGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/transport/transport-handover-authorities.controller.ts"
+    },
+    {
       "id": "backend:GET /api/v1/transport/incidents",
       "surface": "backend-http",
       "method": "GET",
@@ -21627,6 +21641,20 @@
       "source": "backend/src/tvet/tvet-placement-result.controller.ts"
     },
     {
+      "id": "backend:GET /api/v1/tvet/competency-rule-versions/:ruleVersionId",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/tvet/competency-rule-versions/:ruleVersionId",
+      "owning_module": "tvet",
+      "auth_class": "supabase-session",
+      "guards": [
+        "SupabaseGuard",
+        "TvetCompetencyReadGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/tvet/tvet-competency-reads.controller.ts"
+    },
+    {
       "id": "backend:GET /api/v1/tvet/competency-unit-versions",
       "surface": "backend-http",
       "method": "GET",
@@ -21991,6 +22019,20 @@
       "source": "backend/src/tvet/tvet-stats.controller.ts"
     },
     {
+      "id": "backend:GET /api/v1/tvet/students/:studentId/awards/decisions",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/tvet/students/:studentId/awards/decisions",
+      "owning_module": "tvet",
+      "auth_class": "supabase-session",
+      "guards": [
+        "SupabaseGuard",
+        "TvetCompetencyReadGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/tvet/tvet-competency-reads.controller.ts"
+    },
+    {
       "id": "backend:GET /api/v1/tvet/students/:studentId/awards/eligibility",
       "surface": "backend-http",
       "method": "GET",
@@ -22032,6 +22074,20 @@
       ],
       "public_marker": false,
       "source": "backend/src/tvet/tvet-assessments.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/tvet/students/:studentId/units/:unitKey/attempts",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/tvet/students/:studentId/units/:unitKey/attempts",
+      "owning_module": "tvet",
+      "auth_class": "supabase-session",
+      "guards": [
+        "SupabaseGuard",
+        "TvetCompetencyReadGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/tvet/tvet-competency-reads.controller.ts"
     },
     {
       "id": "backend:GET /api/v1/tvet/supervisor/placements/:id/view",

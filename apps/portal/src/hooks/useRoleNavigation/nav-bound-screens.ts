@@ -9,6 +9,7 @@ import AccountBalanceIcon from "@mui/icons-material/AccountBalance";
 import AddBusinessIcon from "@mui/icons-material/AddBusiness";
 import AssessmentIcon from "@mui/icons-material/Assessment";
 import DomainIcon from "@mui/icons-material/Domain";
+import EscalatorWarningIcon from "@mui/icons-material/EscalatorWarning";
 import AssignmentIndIcon from "@mui/icons-material/AssignmentInd";
 import AssignmentTurnedInIcon from "@mui/icons-material/AssignmentTurnedIn";
 import CalendarMonthIcon from "@mui/icons-material/CalendarMonth";
@@ -69,6 +70,8 @@ const BOUND_SCREENS: readonly NavItem[] = [
   { label: "Plan features", href: "/platform-admin/plan-features", icon: ListAltIcon },
   { label: "Administrator Invitations", href: "/platform-admin/administrator-invitations", icon: ForwardToInboxIcon },
   { label: "Operator Signals", href: "/platform-admin/signals", icon: MonitorHeartIcon },
+  // Feature 38 FR-015.b: the named handover-authority grant.
+  { label: "Handover Authorities", href: "/transport/handover-authorities", icon: EscalatorWarningIcon },
   { label: "Incident Review", href: "/security/incidents", icon: FactCheckIcon },
   // operator claims and signals
   { label: "Tenant claims", href: "/platform-admin/tenant-claims", icon: ManageSearchIcon },

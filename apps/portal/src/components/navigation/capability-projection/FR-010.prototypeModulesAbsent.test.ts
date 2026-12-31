@@ -189,6 +189,9 @@ describe('FR-010 prototype modules stay absent', () => {
       // decide again on the server.
       ['/settings/billing/standing', 'tenant.lifecycle.read'],
       ['/owner/settings/domain', 'tenant.slug.claim'],
+      // Reviewed (feature 38 FR-015.b): TransportHandoverAuthorities calls only
+      // /transport/handover-authorities routes, each @AdmitsSchoolGrant of this named grant.
+      ['/transport/handover-authorities', 'transport.handover_authority.manage'],
       // Reviewed (feature 33 AC-MENU-IR): SecurityIncidentReview lists through
       // GET /security-ops/incidents, @RequireSecurityCapability('security.incident.review').
       ['/security/incidents', 'security.incident.review'],

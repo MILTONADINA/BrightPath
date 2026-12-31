@@ -1,7 +1,5 @@
-import {
-  INSTITUTION_AUTHORITY_OPERATIONS as OPS,
-  overrideInstitutionAuthorityForTest,
-} from '../common/capabilities/institution-model-authority.capabilities';
+import { overrideInstitutionAuthorityForTest } from './organization-authority.spec-fixture';
+import { INSTITUTION_AUTHORITY_OPERATIONS as OPS } from '../common/capabilities/institution-model-authority.capabilities';
 import { OrganizationStaffAssignmentsService } from './organization-staff-assignments.service';
 import {
   GROUP_ROOT,
@@ -15,7 +13,7 @@ import {
 
 const ADMIN = '21000000-0000-4000-8000-000000000001';
 const STAFF = '21000000-0000-4000-8000-000000000002';
-const admin = { tenantId: TENANT, userId: ADMIN };
+const admin = { tenantId: TENANT, userId: ADMIN, secondFactorVerified: true };
 let seq = 0;
 const uuid = () => `21000000-0000-4000-8000-${String(++seq).padStart(12, '0')}`;
 

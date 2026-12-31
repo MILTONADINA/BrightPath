@@ -115,6 +115,7 @@ import { SupabaseModule } from './supabase/supabase.module';
 import { InstitutionModule } from './institution/institution.module';
 import { PaymentStatusModule } from './finance/payment-status/payment-status.module';
 import { EmploymentCurrentTransitionModule } from './staff/employment-current-transition.module';
+import { PlatformPerformanceModule } from './platform-performance/platform-performance.module';
 import { OrganizationModule } from './organization/organization.module';
 import { PlatformModule } from './platform/platform.module';
 import { AssessmentsModule } from './assessments/assessments.module';
@@ -341,6 +342,7 @@ import { WaveBWiringModule } from './wiring/wave-b.wiring.module';
     InstitutionModule,
     PaymentStatusModule,
     EmploymentCurrentTransitionModule,
+    PlatformPerformanceModule,
     OrganizationModule,
     OrganizationInstitutionsModule,
     OrganizationAuthorityModule,

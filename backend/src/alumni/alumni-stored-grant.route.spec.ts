@@ -448,11 +448,13 @@ describe('feature 48 source (provider level; no route admits it yet)', () => {
     named('alumni.chapters.create'),
   ];
 
+  // Every grant here now takes a second factor (feature 30: invite and publish
+  // since the ruled rows), and this source is handed none.
   it('AO-1, AO-4 answers the stored grants that need no second factor', async () => {
-    expect(await held({ grants })).toEqual([
-      'alumni.event.publish',
-      'alumni.invite',
-    ]);
+    expect(await held({ grants })).toEqual([]);
+    expect(
+      await held({ grants: [staff(), named('alumni.event.operate')] }),
+    ).toEqual(['alumni.event.operate']);
   });
 
   it.each<[string, World, string]>([

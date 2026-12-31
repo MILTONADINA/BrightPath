@@ -3,6 +3,7 @@ import {
   createPrismaGrantStore,
   type GrantClient,
 } from '../auth/principal-grant.store';
+import { SCHOOL_CAPABILITY_PAIRS } from '../auth/role-grants/school-capability.catalogue';
 import { approverOperation } from './approver-families';
 import { nominations, tenantDuties } from './approver-grants-read.helper';
 
@@ -31,6 +32,12 @@ export async function dutyRules(
       tenantId,
       organizationId,
     )),
+    // The school capability pairs, some of them with an approver family
+    // (feature-30 FR-084): naming an approver refuses its drafter.
+    ...SCHOOL_CAPABILITY_PAIRS.map(([operation_a, operation_b]) => ({
+      operation_a,
+      operation_b,
+    })),
   ];
 }
 

@@ -178,6 +178,15 @@ class MemoryDb {
           (r) => r[fk] === row.id && this.matches(key, r, cond.some as Where),
         );
       }
+      // `endings` of an assignment row, by the assignment they end.
+      if (isPlainObject(cond) && 'none' in cond && !(key in row)) {
+        const child = `${table.slice(0, -1)}_${key}`;
+        return !this.rows(child).some(
+          (r) =>
+            r.assignment_id === row.id &&
+            this.matches(child, r, cond.none as Where),
+        );
+      }
       if (key in RELATION_FK && isPlainObject(cond) && !(key in row)) {
         const target = this.related(table, row, key);
         return target !== null && this.matches(key, target, cond);
@@ -333,6 +342,25 @@ class MemoryDb {
     if (/AND FALSE/.test(text)) return [];
     const orgs = values.slice(2);
     const inScope = (org: unknown) => orgs.length === 0 || orgs.includes(org);
+    // The lock an allocation's end takes on its dormitory.
+    if (/FOR UPDATE OF d$/m.test(text) && /bed_allocations/.test(text)) {
+      const bed = this.rows('bed_allocations').find(
+        (b) => b.id === values[0] && b.tenant_id === values[1],
+      );
+      const dorm = this.rows('dormitories').find(
+        (d) => d.id === bed?.dormitory_id && d.tenant_id === values[2],
+      );
+      const within = values.slice(3);
+      return dorm &&
+        (within.length === 0 || within.includes(dorm.organization_id))
+        ? [
+            {
+              dormitory_id: dorm.id,
+              organization_id: dorm.organization_id,
+            },
+          ]
+        : [];
+    }
     if (/dormitory_rooms/.test(text)) {
       const room = this.rows('dormitory_rooms').find((r) => r.id === values[0]);
       const dorm = room
@@ -863,6 +891,7 @@ describe('BPA-BOARDING D5', () => {
       TENANT,
       new Date('2026-02-01T00:00:00Z'),
       SCOPE,
+      HOUSE_LEADER,
     );
     const moved = await place(HOUSE_LEADER, LEARNER, '2', 'place-4');
     const history = db

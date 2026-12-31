@@ -1,0 +1,53 @@
+{
+  "verdict": "FIX",
+  "brief": "lead-b1231-verify-payments-mount",
+  "head": "924033c8b84015dc08ac9a3ddad72d2bb254b1c3",
+  "head_note": "code head ec9dafcf09; 924033c8b8 adds only the builder's report. Diff judged: origin/dev...head (merge base 78531b332b). origin/dev was e2c85bb443.",
+  "summary": "FIX because the ordered work is open, not because of a hole found: no boundary, sign-in, permission or double-charge defect of HIGH or CRITICAL was found in what is built. The routes have no provider bound and cite a pending requirement, so no money can move today.",
+  "criteria": [
+    "Tenant and school boundary (school routes): holds. Tenant from the session, school from the server quote, both predicated: backend/src/platform-payment-api/platform-payment-reads.ts:27-43; platform-payment.controller.ts:42-53.",
+    "Permission (stored grant, other school, no grant, support session, no second factor): holds at the route guards: platform-payment-api.guards.http.spec.ts (8 of 8); auth/role-grants/school-grant-door.helper.ts narrows the scope to the schools held; platform-payment.controller.ts:44 refuses impersonation.",
+    "Limit of that proof: platform-payment-api.spec-helper.ts:420-460 mounts only PlatformPaymentApiModule, so the global APP_GUARDs (MFA policy, lifecycle boundary, release admission, idempotency) are not in the route test. By reading, app.module.ts keeps them and the owner label is in the MFA population (auth/mfa-required-principal.helper.ts:45-60). Not run.",
+    "Operator review list: live operator grant plus platform_admin, bounded keyset: platform-payment-review.controller.ts:25-28; school holder and owner get 403 in the guards spec.",
+    "Callbacks: authenticated before any read or write, scope from stored dispatch or reference: mpesa-platform-callback.ts:58-80; platform-payment.service.ts:147-187.",
+    "Money exact and once: amounts are decimal text end to end (platform-payment-settlement.apply.ts:18-21); settlement is one serializable transaction from the dispatch marker (platform-payment-settlement.binding.ts:54-68, platform-payment-settlement.queries.ts:31-92); one claim per payment (platform-payment-ledger.ts claim).",
+    "P8-62, P8-69, P8-70, P8-71: none is claimed DONE and none can be used by a person: no product route publishes or lists a quote, no screen or menu entry, no provider bound (platform-payment-api.ports.ts UNBOUND_PLATFORM_PAYMENT_PROVIDERS)."
+  ],
+  "findings": [
+    {
+      "severity": "HIGH",
+      "title": "Held payment still has no exit",
+      "detail": "The brief orders the ruling BUILT. Only a pure rule exists (backend/src/platform-payments/platform-payment-held-exit.ts:30-49); nothing calls it: no draft or decision store, route or audit. A held payment would stay held for good once a provider is bound. The builder reports one migration number is needed; issue it."
+    },
+    {
+      "severity": "HIGH",
+      "title": "No school can pay: nothing publishes a quote through the product",
+      "detail": "PostgresPlatformPaymentQuotes.publish and reserve (platform-payment-quotes.ts) have no product caller, so every school route answers 404 outside a seeded test. Also open: quote list, screen and menu entry, sandbox adapter binding, sign-up join, scheduled re-drive of an unsettled paid row."
+    }
+  ],
+  "follow_ups": [
+    "A restricted or suspended tenant cannot pay: the school routes are not marked as a retained path, and tenancy-lifecycle/lifecycle-boundary.helper.ts denies unmarked operations in those lifecycle states. A school suspended for non-payment is the one that must reach them.",
+    "The school-finance M-Pesa path changes too: subscription-mpesa-provider.helper.ts:248-252 now treats HTTP 429 and 5xx as unknown instead of rejected, so those reservations stay claimed. Safer against a double charge; say so to the billing lane.",
+    "assertHeldExit compares draftedBy and approvedBy as raw text (platform-payment-held-exit.ts:40): canonicalise the ids before a route uses it, or one operator in two letter cases passes the two-person rule.",
+    "A journal-paid row whose subscription payment was completed or failed under another reference reads unsettled for ever: every redelivery answers 503 and, if the row is not pending, the review list query (platform-payment-reads.ts:66-79) does not show it.",
+    "Checks red on this head with one new item from this piece each: check-migration-rls and check-domain-persistence-contract (platform_payment_callback_unmatched; the table itself has RLS on and is revoked from anon and authenticated), check-wire-contract-roundtrip (platform_payment_quotes.amount_minor). All three also fail on origin/dev e2c85bb443; they are join steps.",
+    "A trial merge with origin/dev conflicts in 9 files: openapi.json, operation-catalogue.json, schema.prisma, app.module.ts, school-capability.catalogue.ts, release-catalogue.entries.ts, release-catalogue-fr-007.spec.ts, release-list-cites-registered-rows.repo-contract.test.ts, crypto-inventory.json."
+  ],
+  "tests_run": {
+    "jest src/platform-payments src/platform-payment-settlement src/platform-payment-api src/release-catalogue": "Test Suites: 67 passed, 67 total; Tests: 998 passed, 998 total",
+    "repo-contract platform-payment and release-list-cites": "Test Suites: 6 passed, 6 total; Tests: 144 passed, 144 total",
+    "jest finance subscription, stripe-settlement, mobile-money, payment-cleanup and near paths": "Test Suites: 33 passed, 33 total; Tests: 518 passed, 518 total",
+    "jest auth/role-grants, ux-journeys/staging, common/separation-of-duty": "Test Suites: 3 failed, 69 passed, 72 total; Tests: 6 failed, 1206 passed. The same 6 fail on the merge base 78531b332b.",
+    "jest school-capability-grants": "Tests: 1 failed, 37 passed; the failing entry is learner-membership/progression-policy-grants.helper.ts, untouched by this diff",
+    "backend tsc --noEmit (8192 MB)": "exit 0",
+    "gate 36, 43, 44 checkers": "PASS",
+    "unbounded-queries": "PASS: 8806 backend files, 1812 findMany calls, zero unbounded",
+    "god-files": "PASS: 8374 source files scanned with four per-tree floors"
+  },
+  "not_done": [
+    "No boot of the full AppModule: global guard behaviour on these routes was read, not run.",
+    "No probe or mutation campaign; SQL guards in the 17 migrations were judged through their repo-contract tests, not reviewed line by line.",
+    "No other changed package type-checked: packages/shared changes only generated output.",
+    "Required-check scripts other than the two above, and check-release-catalogue, not run."
+  ]
+}

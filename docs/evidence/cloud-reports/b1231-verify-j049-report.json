@@ -1,0 +1,66 @@
+{
+  "verdict": "FIX",
+  "head": "0495cac116bfa5ff13aec3854934e3462d8f0cb2",
+  "branch_judged": "feature/cloud-b1229-b3-schema-variant-screens",
+  "verdict_line": "FIX: a pick made after the 15-minute owner step-up lapses burns its Idempotency-Key and the dialog offers no step-up; no test over the real interceptor. Admission and tenant scope held.",
+  "findings": [
+    {
+      "severity": "HIGH",
+      "title": "Lapsed step-up on the pick: key marked INDETERMINATE, no step-up in the dialog, retry after step-up answers 409",
+      "where": [
+        "backend/src/tenancy-lifecycle/school-institution-type.controller.ts:66 (step-up is checked inside the handler, after the global IdempotencyInterceptor reserved the key)",
+        "backend/src/tenancy-lifecycle/tenancy-lifecycle-authority.port.ts:131 (refusal is LIFECYCLE.OPERATION.NOT_GRANTED and carries no provenNoEffect)",
+        "backend/src/common/interceptors/idempotency.interceptor.ts:372 (only provenNoEffect releases the key)",
+        "apps/portal/src/pages/tenancy-lifecycle/organization/SchoolInstitutionTypeDialog.tsx:52 (same intent kept; no requestStepUp; the page asks for it only on mount and on list retry, SchoolInstitutionTypePage.tsx:27,49)"
+      ],
+      "evidence": "Temporary probe (copy of school-institution-type.route.spec.ts plus IdempotencyInterceptor over an in-memory key store; deleted, not committed): 'PROBE 403 LIFECYCLE.OPERATION.NOT_GRANTED -> 409 IDEMPOTENCY_OUTCOME_INDETERMINATE' for the same intent after the step-up was granted. Nothing was written by the refusal.",
+      "user_effect": "The dialog says the action is not available for the account. Nothing is written; the owner gets on only by leaving or reloading the screen, which asks for the step-up again.",
+      "rule": "b86 rules, STEP-UP AND IDEMPOTENCY: elevation refusal carries provenNoEffect; one test per screen over the real interceptor and real global guards (stale refused, step up, retry, done exactly once). Neither exists.",
+      "fix": "Throw the pre-write refusal with provenNoEffect; have the dialog call requestStepUp('TENANT_LIFECYCLE') on the denial and resend the same intent; add the one test."
+    }
+  ],
+  "criteria": [
+    "Item 1, pick the type: built; a real recorded owner can do it in a non-release build in BFF session mode, within the step-up window (see finding). backend/src/tenancy-lifecycle/school-institution-type.service.ts:75-108",
+    "Door that admits a real holder: recorded owner via backend/src/tenancy-lifecycle/school-institution-type.controller.ts:56 and :66, then backend/src/auth/role-grants/authority-source.resolver.ts:201 (owner record plus step-up). No empty grant map. PASS",
+    "Product writer of the owner record: invitation acceptance, backend/src/identity/identity-invitation-accept.helper.ts:330 (also signup SQL, migration 20261229203600). PASS; the route spec seeds it",
+    "Real chain, admit and refuse: backend/src/tenancy-lifecycle/school-institution-type.route.spec.ts (owner with no user_roles row admitted; role-holding admin, ended record, no step-up, support session, other tenant's school refused; only SupabaseGuard overridden; app-wide guards and interceptor not mounted). PASS except the step-up retry",
+    "Tenant scope: backend/src/tenancy-lifecycle/school-institution-type.service.ts:22-27 names tenant, type school, active, not archived on list and pick. 'School of the record' is tenant-wide for the owner by design. PASS",
+    "No new holder, role or capability id; classify once only (service.ts:98, base_version_no null, second pick 409). PASS",
+    "Menu entry: apps/portal/src/hooks/useRoleNavigation/nav-bound-screens.ts:66, bound at navOperationBindings.ts:161 to school.rename, which GET /me/capabilities emits for the live owner in own session (backend/src/ux-journeys/staging-release-catalogue.adapter.ts:131). Not a BP-* id, same as the other owner screens. PASS",
+    "Item 2, level screen reads no locale-policy view: apps/portal/src/pages/settings/locale-policy/useLevelReads.ts:31-36; variant list keeps the named academic.level.read grant only (nobody new admitted). Usable only with that grant and a published variant. PASS",
+    "Money: N/A, no money in the two routes",
+    "Two-person acts (four points): N/A, a single-actor choose-then-confirm by the owner (feature 24 SV-8), not a draft-and-approve pair",
+    "mfa REQUIRED: N/A, school.rename is an owner authority with its own step-up; academic.level.read is mfa NONE (school-capability.catalogue.ts:86)",
+    "Catalogue: one row per route (release-catalogue.entries.ts:1013, :1042, :974), pending ids, listed in PENDING_REGISTRATION; no dev migration edited by the piece; no duplicate binding in entries.ts. PASS"
+  ],
+  "writers_of_lists": {
+    "schools": "tenant provisioning and the school create routes (organizations of type school); the level screen also needs the schools row",
+    "institution_types": "code constant INSTITUTION_TYPES (backend/src/organization/organization-institutions-taxonomy.constants.ts)",
+    "school_variants": "platform variant draft and publish routes (LocalePolicyVariantLifecycleController); no catalogue rows, so refused in a release-restricted runtime",
+    "named_grant_for_variants": "school administrator through the role-grant routes (not re-exercised here)",
+    "tenant_owner_records": "invitation acceptance and signup"
+  },
+  "tests": {
+    "school-institution-type.route.spec.ts": "4 passed",
+    "locale-policy-level-institution-type.route.spec.ts": "7 passed",
+    "release-catalogue-schema-variants.spec.ts": "7 passed",
+    "release-catalogue-fr-007.spec.ts": "1 failed, 5 passed: rows such as access.duty_rules.* are in the entries and not in the spec at d66c5ee934 either (entries 8, spec 0); origin/dev e8dfb020fb has them in the spec. The base was not run",
+    "SchoolInstitutionType.SV-8.test.tsx": "4 passed",
+    "LevelStructures.variant-picker.test.tsx": "6 passed",
+    "backend tsc --noEmit -p tsconfig.json": "exit 0",
+    "portal typecheck": "0 errors, PASS"
+  },
+  "follow_ups": [
+    "SV-AC9 says both routes answer RELEASE.OPERATION.DISABLED in a release-restricted runtime; no test drives either route there (release-catalogue-schema-variants.spec.ts calls decideCatalogueGate only, and ReleaseOperationGuard defers compiled rows to ADR-007 admission).",
+    "The production-mode census records both new rows and the variant list as ADMITTED for a BFF session; defaults point 19 wants deny_only on rows no release list names. Decide at the join.",
+    "Not lifted onto current dev (e8dfb020fb); the rules ask for an -on-dev head before the join.",
+    "A wrong pick cannot be corrected from the screen (builder owner_question).",
+    "A school administrator without academic.level.read sees the level screen but no variants or type (builder QUESTION). Left refusing.",
+    "The school rename dialog shares the owner authority and may share the finding; not checked."
+  ],
+  "not_done": [
+    "No whole folders, gate sections or censuses run (owner order: spec tests only); the builder's counts for them are not re-verified.",
+    "Generated OpenAPI, shared and Dart outputs not regenerated or compared.",
+    "No browser run; invitation-to-owner-to-pick chain not driven end to end."
+  ]
+}

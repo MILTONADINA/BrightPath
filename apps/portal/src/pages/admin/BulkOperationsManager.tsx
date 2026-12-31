@@ -67,7 +67,9 @@ export default function BulkOperationsManager() {
   const { data: academicYears = [], error: yearsError, refetch: refetchYears } = useAcademicYears();
   const { data: terms = [], error: termsError, refetch: refetchTerms } = useTerms();
   const { data: feeProfiles = [], error: feesError, refetch: refetchFees } = useFeeStructures();
-  const { data: sourceEnrollments = [], error: enrollmentsError, refetch: refetchEnrollments } = useClassEnrollments(sourceClass);
+  const { data: classEnrollments = [], error: enrollmentsError, refetch: refetchEnrollments } = useClassEnrollments(sourceClass);
+  // Promotion acts on stored rows only; a membership id would not be found.
+  const sourceEnrollments = classEnrollments.filter((e) => e.record_kind !== "membership");
 
   const isPending = bulkEnroll.isPending || bulkInvoice.isPending || bulkPromote.isPending;
 

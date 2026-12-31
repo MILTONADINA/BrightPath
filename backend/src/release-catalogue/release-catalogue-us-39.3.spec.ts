@@ -69,6 +69,12 @@ describe('US-39.3 only individually declared operations can be executed', () => 
     // The two drafts and the named-tenant claims read stay disabled until they
     // have execution definitions.
     expect(retained.map((e) => e.catalogue_operation_id).sort()).toEqual([
+      // Wave d platform rows: no execution definition; CTO ruling 2026-12-30,
+      // owner confirms before main.
+      'access.duty_rules.platform.approve',
+      'access.duty_rules.platform.draft',
+      'access.duty_rules.platform.draft_list',
+      'access.duty_rules.platform.publish',
       // Ledger BM-242, order O97; no verifier has run.
       'ops.signal_inventory.approve',
       // Ledger BM-242, order O97; no verifier has run.
@@ -79,8 +85,24 @@ describe('US-39.3 only individually declared operations can be executed', () => 
       'platform.subscription_policy.draft.publish',
       'platform.subscription_policy.school_option.list',
       'platform.subscription_policy.version.list',
+      // Operator price list: no release may run it yet (CTO ruling 2026-12-31,
+      // owner confirms before main).
+      'platform.pricing.school_offer.approve',
+      'platform.pricing.school_offer.draft',
+      'platform.pricing.version.approve',
+      'platform.pricing.version.draft',
+      'platform.pricing.version.in_force_read',
+      'platform.pricing.version.list',
+      // Feature 36 tenant lifecycle rows (J035/J036/J041-J043): described,
+      // never enabled by a restricted runtime.
+      'platform.tenant.cancel',
+      'platform.tenant.delete',
       // Ledger BM-242, order O97; no verifier has run.
       'profile.budget.record',
+      'profile.cells.draft',
+      'profile.cells.draft_list',
+      'profile.cells.publication_list',
+      'profile.cells.publish',
       // Ledger BM-242, order O97; no verifier has run.
       'profile.claims.check',
       // Feature 30 FR-052, ledger BM-237; supervisor ruling 2026-12-23, owner
@@ -91,6 +113,10 @@ describe('US-39.3 only individually declared operations can be executed', () => 
       'profile.locale.evidence_submit',
       // Ledger BM-242, order O97; no verifier has run.
       'release.cohort.read',
+      'release.cohort_membership.draft',
+      'release.cohort_membership.draft_list',
+      'release.cohort_membership.publish',
+      'release.cohort_membership.version_list',
       'release.control.activate_manifest',
       'release.control.admit_manifest',
       'release.control.emergency_disable',
@@ -109,6 +135,10 @@ describe('US-39.3 only individually declared operations can be executed', () => 
       'saas.catalog.offer_draft',
       // Ledger BM-242, order O97; no verifier has run.
       'saas.catalog.offer_list',
+      'security.release_evidence.record',
+      'tenant.domain.claim',
+      'tenant.lifecycle.read',
+      'tenant.slug.claim',
     ]);
     for (const entry of retained) {
       expect(

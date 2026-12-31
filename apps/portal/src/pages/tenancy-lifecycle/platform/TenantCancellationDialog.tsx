@@ -125,7 +125,7 @@ export default function TenantCancellationDialog({
           <Stack spacing={2} sx={{ pt: 1 }}>
             <DialogContentText>{CANCELLATION_CONSEQUENCE}</DialogContentText>
             {error && <Alert severity="error" role="alert">{error}</Alert>}
-            <TextField
+            {initialSubscription === undefined && <TextField
               id="tenant-cancellation-subscription"
               label="Subscription id"
               value={subscriptionId}
@@ -135,7 +135,7 @@ export default function TenantCancellationDialog({
               disabled={saving}
               required
               fullWidth
-            />
+            />}
             <TextField
               id="tenant-cancellation-policy-version"
               label="Approved cancellation policy version"

@@ -21,6 +21,8 @@ import {
   loadExactDecisions,
   type ProviderOperationDb,
 } from '../provider-operation-store.helper';
+import { OperationDecisionReadController } from './operation-decision-read.controller';
+import { OperationDecisionReadService } from './operation-decision-read.service';
 import { OperationDecisionController } from './operation-decision.controller';
 import { OperationDecisionService } from './operation-decision.service';
 
@@ -75,8 +77,12 @@ async function setup() {
     $transaction: (fn: (tx: object) => Promise<unknown>) => fn(store),
   });
   const module = await Test.createTestingModule({
-    controllers: [OperationDecisionController],
+    controllers: [
+        OperationDecisionReadController,
+        OperationDecisionController,
+      ],
     providers: [
+      OperationDecisionReadService,
       OperationDecisionService,
       { provide: PrismaService, useValue: store },
       {

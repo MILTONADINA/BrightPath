@@ -332,9 +332,10 @@ On 2026-10-09 the owner delegated every open decision raised by these specs ("fo
 - **WCAG 2.2 AA tests**: axe checks, TalkBack and VoiceOver reading of amount, currency and state, 48 dp touch targets on native, contrast checks, no timeout without warning.
 
 ### FR-016 — School provider decisions (J196, PROVISIONAL)
-Named duties: `finance.governance.provider.draft` and `finance.governance.provider.publish` require a proven second factor.
-AC1: List, draft and publish from a school-scoped menu without entering record IDs. Record one operation, provider/product version, jurisdiction, currency, environment, contract evidence, reason and effective window per version. Only the newest published decision per school and operation may allow it, and only in its window. Absence means denied. This is a decision record only: no provider calls, routing, account activation or movement of funds. Account binding and live eligibility remain unavailable.
-AC2: Require live named school grants `finance.governance.provider.draft` or `.publish` and second factor; deny support and foreign scopes. AC3: only a different publisher can append publication; never edit history or publish a stale draft. AC4: both surfaces compile. BP-PROVIDER-DECISION-001 (PENDING_REGISTRATION), disabled.
+Named duties: `finance.governance.provider.draft` and `finance.governance.provider.publish` require a proven second factor; support sessions and foreign scopes are refused.
+AC1: list, draft and publish from a school menu, choosing from lists and typing no record id. A draft changes nothing; publishing by a second person writes the one decision the money gates read (`provider_operation_decisions`), for that school and operation only. Absence means denied. A decision switches no live provider on.
+AC2: one publisher revokes at once with a kept reason shown on the screen; the gate denies on the next read. Undoing a revoke is a new draft and a second person.
+Requirement ids are pending registration (ledger BM-242); every operation is off every release list.
 
 ## Compliance & Data Governance
 

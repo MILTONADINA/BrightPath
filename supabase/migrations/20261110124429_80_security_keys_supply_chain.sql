@@ -20,7 +20,8 @@
 --   Reversal is a new migration that removes, in this order, the tables client_claims,
 --   security_exceptions, release_evidence, secret_inventory, key_rotation_requests,
 --   encryption_key_versions, then the function bp_release_evidence_append_only_guard().
---   No later migration mentions these objects.
+--   Revert first, newest first, the later migrations that depend on these objects
+--   (20261230012700_release_evidence_lifecycle).
 --   Rows written to these tables since apply are lost by the removal, so export them first if they
 --   must be kept.
 -- End of review declarations.

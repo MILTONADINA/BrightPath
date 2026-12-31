@@ -153,7 +153,7 @@ export const platformRoutes: RouteObject[] = [
     path: "/platform-admin/settings",
     element: <RoleBasedLayout />,
     children: [
-      { index: true, element: createRBACRoute("/platform-admin/settings", Settings) },
+      { index: true, element: createRBACRoute("/platform-admin/settings", Settings, "/settings") },
     ],
   },
 

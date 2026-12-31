@@ -8,17 +8,9 @@ import { Prisma } from '@prisma/client';
 import { AuditService } from '../../audit/audit.service';
 import type { SchoolGrantActor } from '../../common/school-grant-actor.helper';
 import { PrismaService } from '../../prisma/prisma.service';
-import type {
-  OperationDecisionDraftDto,
-  OperationDecisionListQueryDto,
-} from './dto/operation-decision.dto';
-import {
-  decisionTerms,
-  page,
-  recordDecisionAct,
-  schoolNames,
-  scoped,
-} from './operation-decision-rows.helper';
+import type { OperationDecisionDraftDto } from './dto/operation-decision.dto';
+import { decisionTerms, scoped } from './operation-decision-rows.helper';
+import { recordDecisionAct } from './operation-decision-audit.helper';
 
 const conflict = (code: string, message: string) =>
   new ConflictException({ code, message });
@@ -162,43 +154,5 @@ export class OperationDecisionService {
       );
       return row;
     });
-  }
-
-  async list(actor: SchoolGrantActor, query: OperationDecisionListQueryDto) {
-    const limit = Math.min(query.limit ?? 25, 100);
-    const rows = await this.prisma.provider_operation_decisions.findMany({
-      where: {
-        family: 'MONEY',
-        ...scoped(actor),
-        ...(query.cursor ? { id: { gt: query.cursor } } : {}),
-      },
-      orderBy: { id: 'asc' },
-      take: limit + 1,
-    });
-    return page(rows, limit);
-  }
-
-  async drafts(actor: SchoolGrantActor, query: OperationDecisionListQueryDto) {
-    const limit = Math.min(query.limit ?? 25, 100);
-    const rows = await this.prisma.provider_operation_decision_drafts.findMany({
-      where: {
-        ...scoped(actor),
-        ...(query.cursor ? { id: { gt: query.cursor } } : {}),
-      },
-      orderBy: { id: 'asc' },
-      take: limit + 1,
-    });
-    const found = page(rows, limit);
-    return {
-      ...found,
-      items: found.items.map((row) => ({
-        ...row,
-        drafted_by_me: row.drafted_by === actor.userId,
-      })),
-    };
-  }
-
-  schools(actor: SchoolGrantActor) {
-    return schoolNames(this.prisma, actor);
   }
 }

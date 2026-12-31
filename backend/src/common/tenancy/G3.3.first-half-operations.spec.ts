@@ -142,6 +142,7 @@ import {
   proveSubscriptionTerms,
   proveTenantRestriction,
 } from './G3.3.platform-rows.spec-helper';
+import { provePlatformPricing } from './G3.3.pricing-rows.spec-helper';
 import {
   proveAssetAlerts,
   proveAssetLot,
@@ -157,6 +158,7 @@ import {
   proveSelfProfile,
   proveSelfRoles,
 } from './G3.3.self-rows.spec-helper';
+import { proveNotificationInbox } from './G3.3.notification-rows.spec-helper';
 import { proveStepUp } from './G3.3.step-up-rows.spec-helper';
 import {
   proveAssessmentListRead,
@@ -171,6 +173,7 @@ import {
   proveTvetRequest,
   proveTvetReview,
 } from './G3.3.tvet-rows.spec-helper';
+import { proveTenantOwnerLifecycle } from './G3.3.tenant-owner-rows.spec-helper';
 import { proveWirePrerequisite } from './G3.3.wire-rows.spec-helper';
 import { proveAdmissionsPolicy } from './G3.3.admissions-policy-rows.spec-helper';
 import { proveDietLimit } from './G3.3.diet-limit-rows.spec-helper';
@@ -227,12 +230,14 @@ const PROVERS = {
   OPS_SIGNAL: proveOpsSignal,
   OPERATOR_DRAFT: proveOperatorDraft,
   OPERATOR_CLAIMS_READ: proveOperatorClaimsRead,
+  PLATFORM_PRICING: provePlatformPricing,
   OFFLINE_RECOVERY: proveOfflineRecovery,
   ASSET_ALERTS: proveAssetAlerts,
   ASSET_LOT: proveAssetLot,
   SECURITY_LOCKOUTS: proveSecurityLockouts,
   SELF_ROLES: proveSelfRoles,
   SELF_PASSWORD: proveSelfPasswordStatus,
+  NOTIFICATION_INBOX: proveNotificationInbox,
   SELF_PROFILE: proveSelfProfile,
   SELF_CAPABILITIES: proveSelfCapabilities,
   PROVIDER_CALLBACK: proveProviderCallback,
@@ -256,6 +261,7 @@ const PROVERS = {
   BOUNDARY_PUBLICATION_REFUSAL: proveBoundaryPublicationRefusal,
   RETAINED_REPORT_REFUSAL: proveRetainedReportRefusal,
   ADMISSIONS_POLICY: proveAdmissionsPolicy,
+  TENANT_OWNER_LIFECYCLE: proveTenantOwnerLifecycle,
 } satisfies Record<string, Prover>;
 
 /** The kinds proven by the harness of this file rather than by PROVERS. */
@@ -372,10 +378,7 @@ const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
     'release.authority.lookup',
   ],
   PROVISION: ['platform.tenant.provision'],
-  TEACHER_GRANT_READ: [
-    'attendance.class.markable_list',
-    'assessments.assessment.read',
-  ],
+  TEACHER_GRANT_READ: ['assessments.assessment.read'],
   ASSESSMENT_LIST_READ: ['assessments.assessment.list'],
   SCHOOL: [
     'academic.institution_level.set',
@@ -438,6 +441,10 @@ const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
     'attendance.policy.list',
     'attendance.policy.current',
     'attendance.commit.read',
+    // School-scoped read behind the capability guard (feature 31 FR-047).
+    // Ledger BM-128; review merge-receipts/verifier-class-list-b1381a0371.json;
+    // supervisor ruling 2026-12-23, owner confirms before main.
+    'attendance.class.markable_list',
     'attendance.session.list',
     'attendance.session.read',
     'attendance.session.roster',
@@ -458,6 +465,11 @@ const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
   LOCALE: [
     'academic.level_structure.in_force',
     'academic.subject.in_force',
+    'academic.level_structure.list',
+    'academic.level_structure.read',
+    'academic.subject.list',
+    'academic.subject.read',
+    'academic.locale_policy.read',
     'academic.level_structure.create',
     'academic.level_structure.supersede',
     'academic.subject.create',
@@ -541,6 +553,17 @@ const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
     'employment.existing_member.candidates.read',
     'employment.existing_member.hire',
   ],
+  // Feature 36 FR-013 to FR-017a: the recorded owner's school and transfer
+  // routes (G3.3.tenant-owner-rows.spec-helper.ts).
+  TENANT_OWNER_LIFECYCLE: [
+    'organization.school.create',
+    'organization.school.rename',
+    'organization.school.archive',
+    'organization.school.move',
+    'organization.school.topology_read',
+    'organization.staff.transfer',
+    'organization.staff.transfer_candidates_read',
+  ],
   SCHOOL_CAPABILITY_GRANT: [
     'access.school_capability.issue',
     'access.school_capability.withdraw',
@@ -592,6 +615,14 @@ const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
     'saas.catalog.offer_approve',
   ],
   OPERATOR_CLAIMS_READ: ['profile.claims.tenant_read'],
+  PLATFORM_PRICING: [
+    'platform.pricing.version.list',
+    'platform.pricing.version.in_force_read',
+    'platform.pricing.version.draft',
+    'platform.pricing.version.approve',
+    'platform.pricing.school_offer.draft',
+    'platform.pricing.school_offer.approve',
+  ],
   PROVIDER_DUTY: [
     'finance.governance.provider.list',
     'finance.governance.provider.school_list',
@@ -622,6 +653,11 @@ const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
   SECURITY_LOCKOUTS: ['security.lockouts.read'],
   SELF_ROLES: ['identity.self.roles.read'],
   SELF_PASSWORD: ['identity.self.password_status.read'],
+  NOTIFICATION_INBOX: [
+    'notification.inbox.list',
+    'notification.inbox.unread-count',
+    'notification.inbox.mark-read',
+  ],
   SELF_PROFILE: ['identity.self.profile.read'],
   SELF_CAPABILITIES: ['identity.self.capabilities.read'],
   PROVIDER_CALLBACK: ['finance.provider.callback'],
@@ -743,6 +779,9 @@ const STEP_UP: readonly string[] = [
   'access.named_approver.withdraw',
   'access.school_capability.issue',
   'access.school_capability.withdraw',
+  'access.duty_rules.school.draft',
+  'access.duty_rules.school.approve',
+  'access.duty_rules.school.publish',
 ];
 
 /** Routes that declare @RequireMfaProof; the global MfaPolicyGuard enforces it. */
@@ -757,6 +796,12 @@ const MFA_PROOF: readonly string[] = [
   'integrations.webhook_event_type.source_publish',
   'integrations.webhook_event_type.withdraw_request',
   'integrations.webhook_event_type.withdraw',
+  'platform.pricing.version.draft',
+  'platform.pricing.version.approve',
+  'platform.pricing.school_offer.draft',
+  'platform.pricing.school_offer.approve',
+  'profile.cells.draft',
+  'profile.cells.publish',
   'finance.governance.provider.list',
   'finance.governance.provider.school_list',
   'finance.governance.provider.draft_list',
@@ -959,6 +1004,8 @@ function store(): Store {
         conversation_id: CONVERSATION_REF,
         purpose: 'guardian_messaging',
         locale: 'en',
+        // Feature 09: dispatch admits a published audience only.
+        published_by: 'school-named-publisher',
       },
     ]),
     conversation_messages: table([

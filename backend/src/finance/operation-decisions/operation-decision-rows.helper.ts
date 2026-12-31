@@ -1,29 +1,5 @@
 import type { SchoolGrantActor } from '../../common/school-grant-actor.helper';
-import type { Prisma } from '@prisma/client';
-import type { AuditService } from '../../audit/audit.service';
 import type { PrismaService } from '../../prisma/prisma.service';
-
-/** The audit entry of one act, written in the act's own transaction. */
-export function recordDecisionAct(
-  audit: AuditService,
-  tx: Prisma.TransactionClient,
-  actor: SchoolGrantActor,
-  action: 'CREATE' | 'UPDATE',
-  resourceId: string,
-  schoolId: string,
-) {
-  return audit.logAwait(
-    {
-      tenantId: actor.tenantId,
-      userId: actor.userId,
-      action,
-      resourceType: 'finance.provider_operation_decision',
-      resourceId,
-      schoolId,
-    },
-    { tx },
-  );
-}
 
 /** Names of the granted schools, for choosing a school from a list. */
 export async function schoolNames(
@@ -52,6 +28,7 @@ export function scoped(actor: SchoolGrantActor) {
 export function page<T extends { id: string }>(rows: T[], limit: number) {
   const items = rows.slice(0, limit);
   return {
+    pagination: 'LIVE_KEYSET' as const,
     items,
     next_cursor: rows.length > limit ? items[items.length - 1].id : null,
   };

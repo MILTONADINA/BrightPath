@@ -4,7 +4,7 @@
 
 // ignore_for_file: unused_element
 import 'package:brightpath_api/src/model/bright_path_response_meta.dart';
-import 'package:brightpath_api/src/model/notification_controller_get_unread_count200_response_data.dart';
+import 'package:brightpath_api/src/model/notification_unread_count_dto.dart';
 import 'package:built_value/built_value.dart';
 import 'package:built_value/serializer.dart';
 
@@ -26,7 +26,7 @@ abstract class NotificationControllerGetUnreadCount200Response
   bool get success;
 
   @BuiltValueField(wireName: r'data')
-  NotificationControllerGetUnreadCount200ResponseData get data;
+  NotificationUnreadCountDto get data;
 
   @BuiltValueField(wireName: r'message')
   String? get message;
@@ -77,8 +77,7 @@ class _$NotificationControllerGetUnreadCount200ResponseSerializer
     yield r'data';
     yield serializers.serialize(
       object.data,
-      specifiedType:
-          const FullType(NotificationControllerGetUnreadCount200ResponseData),
+      specifiedType: const FullType(NotificationUnreadCountDto),
     );
     if (object.message != null) {
       yield r'message';
@@ -129,9 +128,8 @@ class _$NotificationControllerGetUnreadCount200ResponseSerializer
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-                NotificationControllerGetUnreadCount200ResponseData),
-          ) as NotificationControllerGetUnreadCount200ResponseData;
+            specifiedType: const FullType(NotificationUnreadCountDto),
+          ) as NotificationUnreadCountDto;
           result.data.replace(valueDes);
           break;
         case r'message':

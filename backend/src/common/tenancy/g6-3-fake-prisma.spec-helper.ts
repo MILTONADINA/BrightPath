@@ -4,6 +4,7 @@
  * `where` the backend sends to seeded rows: a dropped tenant_id or school
  * predicate returns another scope's row.
  */
+import { isDutyRuleRead } from '../../auth/duty-conflicts/duty-reads.spec-helper';
 
 export const TENANT_A = 'tenant-a';
 export const TENANT_B = 'tenant-b';
@@ -73,6 +74,8 @@ export function fakePrisma(tables: Record<string, Row[]>) {
             );
         if (table === '$queryRaw')
           return (sql: { text: string; values: unknown[] }) => {
+            // Feature 82 FR-017: no duty-rule version is published here.
+            if (isDutyRuleRead(sql)) return Promise.resolve([]);
             seen.push({ table, op: 'raw', where: undefined });
             if (sql.text.includes('AS net_allocated')) {
               return Promise.resolve(

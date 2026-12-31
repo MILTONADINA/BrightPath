@@ -17,20 +17,11 @@ import type { Request } from 'express';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { SkipRoles } from '../auth/skip-roles.decorator';
-import { requestActorId, requestTenantId } from '../common/request-identity';
-import {
-  StoredSchoolCapability,
-  StoredSchoolCapabilityGuard,
-} from '../auth/role-grants/stored-school-capability.guard';
+import { requestActorId } from '../common/request-identity';
 import { COUNTRY_PROFILE_CAPABILITIES as CAP } from '../common/capabilities/country-profiles.capabilities';
-import {
-  CountryProfilePublishGuard,
-  sessionProven,
-} from './country-profiles-publish.guard';
-import {
-  CountryProfilesService,
-  type CountryProfileCaller,
-} from './country-profiles.service';
+import { CountryProfilePublishGuard } from './country-profiles-publish.guard';
+import { countryProfileCaller } from './country-profiles-caller.helper';
+import { CountryProfilesService } from './country-profiles.service';
 import {
   CountryProfilePageQueryDto,
   CountryProfileSelectDto,
@@ -42,6 +33,7 @@ import {
 import * as docs from './country-profiles.controller.docs';
 import {
   countryCode,
+  SchoolWrite,
   VALIDATE_LIMIT,
   WRITE_LIMIT,
 } from './country-profiles-route.helper';
@@ -59,15 +51,6 @@ import {
 @SkipRoles()
 export class CountryProfilesController {
   constructor(private readonly service: CountryProfilesService) {}
-
-  private caller(req: Request, organizationId?: string): CountryProfileCaller {
-    return {
-      tenantId: requestTenantId(req),
-      actorId: requestActorId(req),
-      requestedOrganizationId: organizationId,
-      secondFactorProven: sessionProven(req),
-    };
-  }
 
   @Get('settings/country-profiles')
   @docs.ApiListOk()
@@ -95,20 +78,18 @@ export class CountryProfilesController {
     @Req() req: Request,
     @Headers('x-organization-id') org?: string,
   ) {
-    return this.service.getSelection(this.caller(req, org));
+    return this.service.getSelection(countryProfileCaller(req, org));
   }
 
   @Put('settings/country-profile')
-  @UseGuards(StoredSchoolCapabilityGuard)
-  @StoredSchoolCapability(CAP.SELECT)
-  @Throttle(WRITE_LIMIT)
+  @SchoolWrite(CAP.SELECT)
   @docs.ApiSelectOk()
   select(
     @Req() req: Request,
     @Body() dto: CountryProfileSelectDto,
     @Headers('x-organization-id') org?: string,
   ) {
-    return this.service.select(this.caller(req, org), dto);
+    return this.service.select(countryProfileCaller(req, org), dto);
   }
 
   @Post('settings/locale/validate-contact')
@@ -120,7 +101,7 @@ export class CountryProfilesController {
     @Body() dto: CountryProfileValidateContactDto,
     @Headers('x-organization-id') org?: string,
   ) {
-    return this.service.validateContact(this.caller(req, org), dto);
+    return this.service.validateContact(countryProfileCaller(req, org), dto);
   }
 
   @Post('settings/locale/validate-name')
@@ -136,16 +117,14 @@ export class CountryProfilesController {
   }
 
   @Put('settings/locale/labels')
-  @UseGuards(StoredSchoolCapabilityGuard)
-  @StoredSchoolCapability(CAP.LABELS_MANAGE)
-  @Throttle(WRITE_LIMIT)
+  @SchoolWrite(CAP.LABELS_MANAGE)
   @docs.ApiUpdateLabelsOk()
   updateLabels(
     @Req() req: Request,
     @Body() dto: CountryProfileUpdateLabelSetDto,
     @Headers('x-organization-id') org?: string,
   ) {
-    return this.service.updateLabels(this.caller(req, org), dto);
+    return this.service.updateLabels(countryProfileCaller(req, org), dto);
   }
 
   @Put('platform/country-profiles/:code')

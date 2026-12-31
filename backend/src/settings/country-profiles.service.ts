@@ -11,15 +11,17 @@ import {
   isCatalogueOperator,
   listCatalogue,
   loadSelectedRuleSet,
-  resolveCountryProfilePrincipal,
   selectCountryProfile,
   toSelection,
   toSummary,
   toVersion,
   updateLabelSet,
   upsertCatalogueVersion,
-  type CountryProfilePrincipal,
 } from './country-profiles.helper';
+import {
+  schoolPrincipalOf,
+  type CountryProfileCaller,
+} from './country-profiles-caller.helper';
 import {
   assertCountryProfileOperationReleased,
   COUNTRY_PROFILE_RELEASE_OPERATIONS as RELEASE_OPS,
@@ -38,13 +40,7 @@ import type {
   CountryProfileValidateNameDto,
 } from './dto/country-profiles.dto';
 
-/** Verified caller identity as read from the JWT plus the requested school header. */
-export interface CountryProfileCaller {
-  readonly tenantId: string;
-  readonly actorId: string;
-  readonly requestedOrganizationId?: unknown;
-  readonly secondFactorProven?: boolean;
-}
+export type { CountryProfileCaller };
 
 /**
  * Feature 11 — country-profile catalogue, tenant selection and locale
@@ -63,21 +59,6 @@ export class CountryProfilesService {
     private readonly prisma: PrismaService,
     private readonly sources: AuthoritySourceResolver,
   ) {}
-
-  private async principal(
-    caller: CountryProfileCaller,
-  ): Promise<CountryProfilePrincipal> {
-    const principal = await resolveCountryProfilePrincipal(
-      this.prisma,
-      caller.tenantId,
-      caller.actorId,
-      caller.requestedOrganizationId,
-    );
-    return {
-      ...principal,
-      secondFactorProven: caller.secondFactorProven === true,
-    };
-  }
 
   /**
    * The signed release profile is the second lock of a release-restricted
@@ -104,7 +85,7 @@ export class CountryProfilesService {
 
   /** GET /settings/country-profile — caller's tenant AND school. */
   async getSelection(caller: CountryProfileCaller) {
-    const principal = await this.principal(caller);
+    const principal = await schoolPrincipalOf(this.prisma, caller);
     const selection = await findCurrentSelection(
       this.prisma,
       principal.tenantId,
@@ -129,7 +110,7 @@ export class CountryProfilesService {
   async select(caller: CountryProfileCaller, dto: CountryProfileSelectDto) {
     // FR-007: release admission before any domain read.
     this.assertReleased(RELEASE_OPS.SELECT);
-    const principal = await this.principal(caller);
+    const principal = await schoolPrincipalOf(this.prisma, caller);
     await assertCountryProfileCapability(
       this.prisma,
       principal,
@@ -147,7 +128,7 @@ export class CountryProfilesService {
     caller: CountryProfileCaller,
     dto: CountryProfileValidateContactDto,
   ) {
-    const principal = await this.principal(caller);
+    const principal = await schoolPrincipalOf(this.prisma, caller);
     const loaded = await loadSelectedRuleSet(this.prisma, principal);
     const verdict = validateContact(loaded.ruleSet, dto.kind, dto.value);
     if (!verdict.valid) {
@@ -176,7 +157,7 @@ export class CountryProfilesService {
     caller: CountryProfileCaller,
     dto: CountryProfileUpdateLabelSetDto,
   ) {
-    const principal = await this.principal(caller);
+    const principal = await schoolPrincipalOf(this.prisma, caller);
     await assertCountryProfileCapability(
       this.prisma,
       principal,

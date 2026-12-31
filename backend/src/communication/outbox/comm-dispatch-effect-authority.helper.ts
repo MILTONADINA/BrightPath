@@ -9,6 +9,7 @@ import {
   requireCommCapability,
   type CommCapabilityGrantSource,
 } from './comm-capability-grants';
+import { findBlockedRecipientIds } from '../user-block-rules.helper';
 import {
   isConversationSendRestricted,
   isMessageRestricted,
@@ -128,6 +129,14 @@ export async function currentDispatchAuthority(
       select: { user_id: true },
     });
     if (!guardian?.user_id) return false;
+    // The row's recheck reads blocks of the dispatcher; the drafter's are read here.
+    const blocked = await findBlockedRecipientIds(
+      prisma,
+      row.tenant_id,
+      audience.sender_principal_id,
+      [guardian.user_id],
+    );
+    if (blocked.has(guardian.user_id)) return false;
     const operation = await prisma.comm_recipient_operations.findFirst({
       where: {
         id: row.recipient_operation_id,

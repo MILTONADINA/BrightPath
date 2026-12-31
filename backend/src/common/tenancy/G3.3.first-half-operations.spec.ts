@@ -378,9 +378,7 @@ const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
     'release.authority.lookup',
   ],
   PROVISION: ['platform.tenant.provision'],
-  TEACHER_GRANT_READ: [
-    'assessments.assessment.read',
-  ],
+  TEACHER_GRANT_READ: ['assessments.assessment.read'],
   ASSESSMENT_LIST_READ: ['assessments.assessment.list'],
   SCHOOL: [
     'academic.institution_level.set',
@@ -947,6 +945,7 @@ function store(): Store {
       );
     },
   });
+  const DRAFTER = 'audience-drafter';
   const prisma = {
     // The SEC-038 settlement fence stamps an authority-generation snapshot at admission.
     authority_generations: { findMany: () => Promise.resolve([]) },
@@ -956,7 +955,8 @@ function store(): Store {
       {
         id: AUDIENCE_REF,
         tenant_id: TENANT_A,
-        sender_principal_id: PRINCIPAL_A1,
+        // Feature 09: the drafter never sends; the grant holder does.
+        sender_principal_id: DRAFTER,
         organization_id: LEAF_A1,
         conversation_id: CONVERSATION_REF,
         purpose: 'guardian_messaging',
@@ -969,7 +969,7 @@ function store(): Store {
       {
         id: MESSAGE_REF,
         tenant_id: TENANT_A,
-        sender_id: PRINCIPAL_A1,
+        sender_id: DRAFTER,
         conversation_id: CONVERSATION_REF,
         is_deleted: false,
         content: 'Meeting tomorrow',
@@ -980,7 +980,7 @@ function store(): Store {
         id: 'participant',
         tenant_id: TENANT_A,
         conversation_id: CONVERSATION_REF,
-        user_id: PRINCIPAL_A1,
+        user_id: DRAFTER,
         left_at: null,
       },
     ]),

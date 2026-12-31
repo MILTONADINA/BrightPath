@@ -36,7 +36,7 @@ import {
   ApiSyncPushBody,
 } from './sync-push-body.decorator';
 import { ApiSyncIntentReplay } from './sync-intent-replay-policy.helper';
-import { OfflineRecoveryOperationGate } from '../offline/offline-recovery.helper';
+import { SyncIntentAdmissionGate } from './sync-intent-admission.guard';
 import {
   assertSyncWritePrincipal,
   impersonatedSyncWriteRefusal,
@@ -59,8 +59,9 @@ import { SyncConflictContentInterceptor } from './sync-conflict-content.intercep
  * GET /sync/intents/:intentId/status is the authenticated INDETERMINATE
  * recovery read.
  *
- * Every route answers the feature 28 profile gate first (`sync.replay`,
- * RELEASE.OPERATION.DISABLED while unadmitted). The effectful routes carry the
+ * Every route answers its admission gate first (sync-intent-admission.guard:
+ * the online operation's rule; in a release-restricted runtime `sync.replay`,
+ * RELEASE.OPERATION.DISABLED while unlisted). The effectful routes carry the
  * feature 56 replay declaration keyed by `operation_id`
  * (sync-intent-replay-policy.helper.ts), served by the global replay dispatch.
  * (POST /sync/operations belongs to the feature 39 typed-operation intake.)
@@ -81,7 +82,7 @@ export class SyncOperationController {
   ) {}
 
   @Post('intents')
-  @OfflineRecoveryOperationGate('sync.replay')
+  @SyncIntentAdmissionGate()
   @ApiSyncIntentReplay()
   @Throttle({ long: { limit: 120, ttl: 60000 } }) // 120 sync writes/min/client
   @ApiOperation({ summary: 'Submit one generated offline operation record' })
@@ -105,7 +106,7 @@ export class SyncOperationController {
   }
 
   @Post('intents/batch')
-  @OfflineRecoveryOperationGate('sync.replay')
+  @SyncIntentAdmissionGate()
   @ApiSyncIntentReplay()
   @Throttle({ long: { limit: 30, ttl: 60000 } }) // 30 batches/min/client
   @ApiOperation({
@@ -128,7 +129,7 @@ export class SyncOperationController {
   }
 
   @Get('intents/:intentId/status')
-  @OfflineRecoveryOperationGate('sync.replay')
+  @SyncIntentAdmissionGate()
   @ApiOperation({
     summary:
       'Authenticated status of one intent (FR-012, INDETERMINATE recovery)',
@@ -140,6 +141,7 @@ export class SyncOperationController {
   ): Promise<SyncIntentStatusResult> {
     const tenantId = req.user.tenant_id;
     if (!tenantId) throw new BadRequestException('Tenant context required');
+    assertSyncWritePrincipal(req); // no support session reads another's intent
     return this.statuses.status(params.intentId, tenantId, req.user.sub);
   }
 }

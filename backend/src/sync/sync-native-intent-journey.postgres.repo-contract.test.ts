@@ -3,8 +3,8 @@
  * replayed migration chain in PGlite.
  *
  * Route cases: the real RolesGuard, admission guard and services. Only
- * SupabaseGuard is stubbed, to say who is signed in. `sync.replay` is
- * unadmitted in the shipped policy, so no route case admits anyone.
+ * SupabaseGuard is stubbed, to say who is signed in. No route case here admits
+ * anyone; admission is proved in sync-intent-admission.postgres.repo-contract.
  *
  * Service cases are NOT admission: they call SyncOperationService under the
  * gate, with a ROLE-LABEL teacher who also holds the stored capture grant.
@@ -216,14 +216,21 @@ describe('native typed-intent journey on PostgreSQL', () => {
     ];
   };
 
-  it('every intent route refuses an authorised teacher while sync.replay is unadmitted, writing nothing', async () => {
+  it('every intent route refuses an authorised teacher in a release-restricted runtime, writing nothing', async () => {
     session = teacher;
-    for (const call of routes()) {
-      const answer = await call();
-      expect(answer.status).toBe(404);
-      expect(JSON.stringify(answer.body)).toContain(
-        'RELEASE.OPERATION.DISABLED',
-      );
+    const vercel = process.env.VERCEL;
+    process.env.VERCEL = '1';
+    try {
+      for (const call of routes()) {
+        const answer = await call();
+        expect(answer.status).toBe(404);
+        expect(JSON.stringify(answer.body)).toContain(
+          'RELEASE.OPERATION.DISABLED',
+        );
+      }
+    } finally {
+      if (vercel === undefined) delete process.env.VERCEL;
+      else process.env.VERCEL = vercel;
     }
     expect(await stored()).toEqual({ records: 0, intents: 0 });
   });

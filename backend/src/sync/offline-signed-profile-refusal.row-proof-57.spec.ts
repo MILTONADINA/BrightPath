@@ -67,6 +67,7 @@ import {
   testProfileBody,
   testSigner,
 } from '../release-authority/testing/release-authority.fixtures';
+import { SyncIntentAdmissionGuard } from './sync-intent-admission.guard';
 import { SyncOperationBatchService } from './sync-operation-batch.service';
 import { SyncOperationController } from './sync-operation.controller';
 import { SyncOperationService } from './sync-operation.service';
@@ -258,6 +259,9 @@ async function appWith(
     .overrideGuard(RolesGuard)
     .useValue(allow)
     .overrideGuard(OfflineRecoveryAdmissionGuard)
+    .useValue(allow)
+    // The intent routes carry their own subclass of that same layer.
+    .overrideGuard(SyncIntentAdmissionGuard)
     .useValue(allow)
     .compile();
   const app = moduleRef.createNestApplication({ logger: false });

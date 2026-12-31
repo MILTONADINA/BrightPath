@@ -1,7 +1,7 @@
 {
   "schema": "brightpath.operation-catalogue.v1",
-  "digest": "sha256:b51444ac5530e669fcc91146927ad21d3b7530b52a14bc07e485cadd9a8355f1",
-  "count": 3528,
+  "digest": "sha256:62aba7e554107f42f9255fe633c642fd56387ac800c2f05c5ec040f56cd8b4b1",
+  "count": 3534,
   "unclassified_count": 67,
   "operations": [
     {
@@ -15112,6 +15112,19 @@
       "source": "backend/src/owner/owner-analytics.controller.ts"
     },
     {
+      "id": "backend:GET /api/v1/owner/billing/contract",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/owner/billing/contract",
+      "owning_module": "platform",
+      "auth_class": "supabase-session",
+      "guards": [
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/platform/owner-contract.controller.ts"
+    },
+    {
       "id": "backend:GET /api/v1/owner/context",
       "surface": "backend-http",
       "method": "GET",
@@ -16210,6 +16223,48 @@
       "source": "backend/src/platform/platform.controller.ts"
     },
     {
+      "id": "backend:GET /api/v1/platform/plan-entitlements",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/platform/plan-entitlements",
+      "owning_module": "platform",
+      "auth_class": "supabase-session",
+      "guards": [
+        "PlatformOperatorGrantGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/platform/plan-entitlement.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/platform/plan-entitlements/:id",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/platform/plan-entitlements/:id",
+      "owning_module": "platform",
+      "auth_class": "supabase-session",
+      "guards": [
+        "PlatformOperatorGrantGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/platform/plan-entitlement.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/platform/plan-entitlements/choices",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/platform/plan-entitlements/choices",
+      "owning_module": "platform",
+      "auth_class": "supabase-session",
+      "guards": [
+        "PlatformOperatorGrantGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/platform/plan-entitlement.controller.ts"
+    },
+    {
       "id": "backend:GET /api/v1/platform/plans",
       "surface": "backend-http",
       "method": "GET",
@@ -16713,7 +16768,6 @@
       "owning_module": "tenancy-lifecycle",
       "auth_class": "supabase-session",
       "guards": [
-        "RolesGuard",
         "SupabaseGuard"
       ],
       "public_marker": false,
@@ -19442,6 +19496,19 @@
       ],
       "public_marker": false,
       "source": "backend/src/students/students.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/students/picker",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/students/picker",
+      "owning_module": "students",
+      "auth_class": "supabase-session",
+      "guards": [
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/students/students-picker.controller.ts"
     },
     {
       "id": "backend:GET /api/v1/students/stats",
@@ -40303,6 +40370,34 @@
       "source": "backend/src/offline/offline-boundary-admin.controller.ts"
     },
     {
+      "id": "backend:POST /api/v1/platform/plan-entitlements",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/platform/plan-entitlements",
+      "owning_module": "platform",
+      "auth_class": "supabase-session",
+      "guards": [
+        "PlatformOperatorGrantGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/platform/plan-entitlement.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/platform/plan-entitlements/:id/publish",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/platform/plan-entitlements/:id/publish",
+      "owning_module": "platform",
+      "auth_class": "supabase-session",
+      "guards": [
+        "PlatformOperatorGrantGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/platform/plan-entitlement.controller.ts"
+    },
+    {
       "id": "backend:POST /api/v1/platform/policies",
       "surface": "backend-http",
       "method": "POST",
@@ -40568,20 +40663,6 @@
       "owning_module": "tenancy-lifecycle",
       "auth_class": "supabase-session",
       "guards": [
-        "SupabaseGuard"
-      ],
-      "public_marker": false,
-      "source": "backend/src/tenancy-lifecycle/tenant-cancellation.controller.ts"
-    },
-    {
-      "id": "backend:POST /api/v1/platform/tenants/:tenantId/cancellations/:cancellationId/withdraw",
-      "surface": "backend-http",
-      "method": "POST",
-      "path": "/api/v1/platform/tenants/:tenantId/cancellations/:cancellationId/withdraw",
-      "owning_module": "tenancy-lifecycle",
-      "auth_class": "supabase-session",
-      "guards": [
-        "RolesGuard",
         "SupabaseGuard"
       ],
       "public_marker": false,

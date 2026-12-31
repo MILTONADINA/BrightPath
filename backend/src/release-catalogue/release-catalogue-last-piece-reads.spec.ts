@@ -13,7 +13,7 @@ import { RELEASE_CATALOGUE_ENTRIES } from './release-catalogue.entries';
 
 /**
  * Reads a journey screen needs, classed in the operation catalogue and left
- * disabled: each cites its own id pending registration (ledger BM-041), is on
+ * disabled: each cites its own id pending registration (ledger BM-296), is on
  * no release list, and is served only when the active manifest admits its own
  * operation id.
  */
@@ -44,23 +44,13 @@ function expectCatalogued(read: {
   expect(verdict(new Set([read.id])).allow).toBe(true);
 }
 
-it('FR-019-AC-006: the assessment chooser read is catalogued and refused until its own id is admitted', () => {
+it('BP-GRADE-PUBLISH-001 FR-019 FR-019-AC-006: the assessment chooser read is catalogued and refused until its own id is admitted', () => {
   expectCatalogued({
     id: 'assessments.assessment.list',
     binding: 'GET /api/v1/assessments',
     requirement: 'BP-ASSESSMENT-LIST-READ-001',
     controller: AssessmentsReadController,
     handler: AssessmentsReadController.prototype.findAll,
-  });
-});
-
-it('BP-ATTENDANCE-CAPTURE-001 FR-002 FR-002-AC-MARKABLE-CATALOGUE: the markable-classes read is catalogued and refused until its own id is admitted', () => {
-  expectCatalogued({
-    id: 'attendance.class.markable_list',
-    binding: 'GET /api/v1/attendance/markable-classes',
-    requirement: 'BP-ATTENDANCE-MARKABLE-CLASS-LIST-001',
-    controller: AttendanceMarkableClassesController,
-    handler: AttendanceMarkableClassesController.prototype.findMarkableClasses,
   });
 });
 
@@ -84,12 +74,32 @@ it('BP-GRADE-APPROVE-001 FR-021 FR-021-AC-005: the assessment definition list is
   });
 });
 
-it('AC-OWN-ASSIGNMENTS-CATALOGUE: the own-assignment read is catalogued and refused until its own id is admitted', () => {
+it('BP-GRADE-APPROVE-001 FR-021 FR-021-AC-005: the school assignment list is catalogued and refused until its own id is admitted', () => {
+  expectCatalogued({
+    id: 'academic.assessment_assignment.list_school',
+    binding: 'GET /api/v1/academic/assessment-assignments/school',
+    requirement: 'BP-ASSESSMENT-ASSIGNMENT-SCHOOL-LIST-001',
+    controller: AcademicAssessmentAssignmentsController,
+    handler: AcademicAssessmentAssignmentsController.prototype.school,
+  });
+});
+
+it('BP-ASSESSMENT-DEFINE-001 AC-OWN-ASSIGNMENTS-CATALOGUE: the own-assignment read is catalogued and refused until its own id is admitted', () => {
   expectCatalogued({
     id: 'academic.assessment_assignment.list_mine',
     binding: 'GET /api/v1/academic/assessment-assignments',
     requirement: 'BP-ASSESSMENT-ASSIGNMENT-MINE-LIST-001',
     controller: AcademicAssessmentAssignmentsController,
     handler: AcademicAssessmentAssignmentsController.prototype.mine,
+  });
+});
+
+it('BP-ATTENDANCE-CAPTURE-001 FR-002 FR-002-AC-MARKABLE-CATALOGUE: the markable-classes read is catalogued and refused until its own id is admitted', () => {
+  expectCatalogued({
+    id: 'attendance.class.markable_list',
+    binding: 'GET /api/v1/attendance/markable-classes',
+    requirement: 'BP-ATTENDANCE-MARKABLE-CLASS-LIST-001',
+    controller: AttendanceMarkableClassesController,
+    handler: AttendanceMarkableClassesController.prototype.findMarkableClasses,
   });
 });

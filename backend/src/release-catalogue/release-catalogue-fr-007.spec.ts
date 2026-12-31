@@ -16,6 +16,15 @@ import { catalogueDigest } from './release-catalogue.tokens';
 
 /** Pinned id -> binding map: renaming or re-pointing an id must fail here. */
 const PINNED: Record<string, string> = {
+  'platform.plan_entitlements.list': 'GET /api/v1/platform/plan-entitlements',
+  'platform.plan_entitlements.choices':
+    'GET /api/v1/platform/plan-entitlements/choices',
+  'platform.plan_entitlements.read':
+    'GET /api/v1/platform/plan-entitlements/:id',
+  'platform.plan_entitlements.draft': 'POST /api/v1/platform/plan-entitlements',
+  'platform.plan_entitlements.publish':
+    'POST /api/v1/platform/plan-entitlements/:id/publish',
+  'owner.billing.contract_read': 'GET /api/v1/owner/billing/contract',
   // J035/J041/J042: pending registration, no release admission.
   // merge-receipts/verifier-owner-claims-ee215018e4.json
   // supervisor ruling 2026-12-23, owner confirms before main
@@ -63,8 +72,6 @@ const PINNED: Record<string, string> = {
   'organization.staff.transfer': 'POST /api/v1/organization/staff-transfers',
   'organization.staff.transfer_candidates_read':
     'GET /api/v1/organization/staff-transfers/candidates',
-  'publication.grade.awaiting.read':
-    'GET /api/v1/academic-publication/grades/awaiting-publication',
   // Operator-roster operations (ledger BM-242, order O97).
   'saas.cancellation_terms.organizations':
     'GET /api/v1/platform/cancellation-terms/organizations',
@@ -326,10 +333,13 @@ const PINNED: Record<string, string> = {
   'progression.policy.versions.list': 'GET /api/v1/progression/policy-versions',
   'progression.policy.version.read':
     'GET /api/v1/progression/policy-versions/:id',
-  // Feature 04 FR-026 school policy set-up, listed and on no release list.
   'academic.assessment_definition.list': 'GET /api/v1/academic/assessments',
+  'academic.assessment_assignment.list_school':
+    'GET /api/v1/academic/assessment-assignments/school',
   'academic.assessment_assignment.list_mine':
     'GET /api/v1/academic/assessment-assignments',
+  'students.picker.list': 'GET /api/v1/students/picker',
+  // Feature 04 FR-026 school policy set-up, listed and on no release list.
   'classes.class_form.class_list': 'GET /api/v1/classes/form/classes',
   'classes.class_form.grade_level_list':
     'GET /api/v1/classes/form/grade-levels',

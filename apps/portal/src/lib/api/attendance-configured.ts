@@ -225,10 +225,7 @@ export async function commitConfiguredSession(
 /** Upper bound on markable-class pages read (100 ids per page). */
 export const MAX_MARKABLE_PAGES = 50;
 
-export interface MarkableCohort {
-  id: string;
-  name?: string;
-}
+export type MarkableCohort = { id: string; name?: string };
 
 /**
  * Cohorts the caller may mark, with their names (the backend owns the authorization).

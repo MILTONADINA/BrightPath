@@ -10,6 +10,7 @@ import type { GradeVersionView } from './grade-publication';
 export interface AwaitingPublicationRow {
   assessment_name: string | null;
   subject_name: string | null;
+  learner_name: string | null;
   version: GradeVersionView;
 }
 

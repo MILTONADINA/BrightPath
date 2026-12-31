@@ -33,6 +33,45 @@ import { RELEASE_CATALOGUE_ENTRIES } from './release-catalogue.entries';
  * leaves this list in the change that registers its requirement.
  */
 const PENDING_REGISTRATION = [
+  // PENDING REGISTRATION: plan features (feature 36 J091) and the owner's
+  // contracted plan (J108). Ledger BM-041. Reason: no registered row names
+  // these operations; each is on no release list.
+  {
+    operation: 'platform.plan_entitlements.list',
+    requirement: 'platform.plan_entitlements.list',
+    binding: 'GET /api/v1/platform/plan-entitlements',
+    ledger: 'BM-041',
+  },
+  {
+    operation: 'platform.plan_entitlements.choices',
+    requirement: 'platform.plan_entitlements.choices',
+    binding: 'GET /api/v1/platform/plan-entitlements/choices',
+    ledger: 'BM-041',
+  },
+  {
+    operation: 'platform.plan_entitlements.read',
+    requirement: 'platform.plan_entitlements.read',
+    binding: 'GET /api/v1/platform/plan-entitlements/:id',
+    ledger: 'BM-041',
+  },
+  {
+    operation: 'platform.plan_entitlements.draft',
+    requirement: 'platform.plan_entitlements.draft',
+    binding: 'POST /api/v1/platform/plan-entitlements',
+    ledger: 'BM-041',
+  },
+  {
+    operation: 'platform.plan_entitlements.publish',
+    requirement: 'platform.plan_entitlements.publish',
+    binding: 'POST /api/v1/platform/plan-entitlements/:id/publish',
+    ledger: 'BM-041',
+  },
+  {
+    operation: 'owner.billing.contract_read',
+    requirement: 'owner.billing.contract_read',
+    binding: 'GET /api/v1/owner/billing/contract',
+    ledger: 'BM-041',
+  },
   // PENDING REGISTRATION: the school owner's own cancellation, web address and
   // domain screens (feature 36 FR-017b). Each cites its own operation id; the
   // register rows are the owner's act. Ledger BM-074.
@@ -573,6 +612,60 @@ const PENDING_REGISTRATION = [
     binding: 'GET /api/v1/control/cohorts',
     ledger: 'BM-242',
   },
+  // PENDING REGISTRATION: a screen's supporting read (ledger BM-296). Reason:
+  // no id of its own is registered, and citing the duty's list-A row would put
+  // the read in a release root that only the owner's signed profile may widen.
+  {
+    operation: 'assessments.assessment.list',
+    requirement: 'BP-ASSESSMENT-LIST-READ-001',
+    binding: 'GET /api/v1/assessments',
+    ledger: 'BM-296',
+  },
+  // PENDING REGISTRATION: a screen's supporting read (ledger BM-296). Reason:
+  // no id of its own is registered, and citing the duty's list-A row would put
+  // the read in a release root that only the owner's signed profile may widen.
+  {
+    operation: 'publication.grade.review_queue.read',
+    requirement: 'BP-GRADE-REVIEW-QUEUE-READ-001',
+    binding: 'GET /api/v1/academic-publication/grades/review-queue',
+    ledger: 'BM-296',
+  },
+  // PENDING REGISTRATION: a screen's supporting read (ledger BM-296). Reason:
+  // no id of its own is registered, and citing the duty's list-A row would put
+  // the read in a release root that only the owner's signed profile may widen.
+  {
+    operation: 'academic.assessment_definition.list',
+    requirement: 'BP-ASSESSMENT-DEFINITION-LIST-001',
+    binding: 'GET /api/v1/academic/assessments',
+    ledger: 'BM-296',
+  },
+  // PENDING REGISTRATION: a screen's supporting read (ledger BM-296). Reason:
+  // no id of its own is registered, and citing the duty's list-A row would put
+  // the read in a release root that only the owner's signed profile may widen.
+  {
+    operation: 'academic.assessment_assignment.list_school',
+    requirement: 'BP-ASSESSMENT-ASSIGNMENT-SCHOOL-LIST-001',
+    binding: 'GET /api/v1/academic/assessment-assignments/school',
+    ledger: 'BM-296',
+  },
+  // PENDING REGISTRATION: a screen's supporting read (ledger BM-296). Reason:
+  // no id of its own is registered, and citing the duty's list-A row would put
+  // the read in a release root that only the owner's signed profile may widen.
+  {
+    operation: 'academic.assessment_assignment.list_mine',
+    requirement: 'BP-ASSESSMENT-ASSIGNMENT-MINE-LIST-001',
+    binding: 'GET /api/v1/academic/assessment-assignments',
+    ledger: 'BM-296',
+  },
+  // PENDING REGISTRATION: a screen's supporting read (ledger BM-296). Reason:
+  // no id of its own is registered, and citing the duty's list-A row would put
+  // the read in a release root that only the owner's signed profile may widen.
+  {
+    operation: 'attendance.class.markable_list',
+    requirement: 'BP-ATTENDANCE-MARKABLE-CLASS-LIST-001',
+    binding: 'GET /api/v1/attendance/markable-classes',
+    ledger: 'BM-296',
+  },
   // Feature 38 FR-015: the producer of handover authorities had no row. Ledger
   // BM-242; no verifier report yet (built-not-verified.tsv,
   // feature/build-campus-services-20261229); supervisor ruling 2026-12-23,
@@ -594,6 +687,15 @@ const PENDING_REGISTRATION = [
     requirement: 'BP-TRANSPORT-HANDOVER-AUTHORITY-001',
     binding: 'GET /api/v1/transport/handover-authorities',
     ledger: 'BM-242',
+  },
+  // PENDING REGISTRATION: a screen's supporting read (ledger BM-296). Reason:
+  // no id of its own is registered, and citing the duty's list-A row would put
+  // the read in a release root that only the owner's signed profile may widen.
+  {
+    operation: 'students.picker.list',
+    requirement: 'BP-STUDENT-PICKER-LIST-001',
+    binding: 'GET /api/v1/students/picker',
+    ledger: 'BM-296',
   },
   // PENDING REGISTRATION: the choice lists of the academic screens (feature 31
   // FR-005.b). Ledger BM-242. Reason: they are new reads with no row in the
@@ -737,24 +839,6 @@ const PENDING_REGISTRATION = [
     binding: 'POST /api/v1/classes',
     ledger: 'BM-296',
   },
-  // PENDING REGISTRATION: a screen's supporting read (ledger BM-296). Reason:
-  // no id of its own is registered, and citing the duty's list-A row would put
-  // the read in a release root that only the owner's signed profile may widen.
-  {
-    operation: 'assessments.assessment.list',
-    requirement: 'BP-ASSESSMENT-LIST-READ-001',
-    binding: 'GET /api/v1/assessments',
-    ledger: 'BM-296',
-  },
-  // PENDING REGISTRATION: a screen's supporting read (ledger BM-296). Reason:
-  // no id of its own is registered, and citing the duty's list-A row would put
-  // the read in a release root that only the owner's signed profile may widen.
-  {
-    operation: 'attendance.class.markable_list',
-    requirement: 'BP-ATTENDANCE-MARKABLE-CLASS-LIST-001',
-    binding: 'GET /api/v1/attendance/markable-classes',
-    ledger: 'BM-296',
-  },
   // PENDING REGISTRATION: a learner batch route (ledger BM-296).
   {
     operation: 'enrolment.batch.create',
@@ -810,29 +894,6 @@ const PENDING_REGISTRATION = [
     operation: 'classes.class_form.grade_level_list',
     requirement: 'BP-SCHOOL-CLASS-FORM-GRADE-LEVEL-LIST-001',
     binding: 'GET /api/v1/classes/form/grade-levels',
-    ledger: 'BM-296',
-  },
-  // PENDING REGISTRATION: a screen's supporting read (ledger BM-296).
-  {
-    operation: 'academic.assessment_definition.list',
-    requirement: 'BP-ASSESSMENT-DEFINITION-LIST-001',
-    binding: 'GET /api/v1/academic/assessments',
-    ledger: 'BM-296',
-  },
-  // PENDING REGISTRATION: a screen's supporting read (ledger BM-296).
-  {
-    operation: 'academic.assessment_assignment.list_mine',
-    requirement: 'BP-ASSESSMENT-ASSIGNMENT-MINE-LIST-001',
-    binding: 'GET /api/v1/academic/assessment-assignments',
-    ledger: 'BM-296',
-  },
-  // PENDING REGISTRATION: a screen's supporting read (ledger BM-296). Reason:
-  // no id of its own is registered, and citing the duty's list-A row would put
-  // the read in a release root that only the owner's signed profile may widen.
-  {
-    operation: 'publication.grade.review_queue.read',
-    requirement: 'BP-GRADE-REVIEW-QUEUE-READ-001',
-    binding: 'GET /api/v1/academic-publication/grades/review-queue',
     ledger: 'BM-296',
   },
 ] as const;

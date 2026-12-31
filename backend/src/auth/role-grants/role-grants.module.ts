@@ -7,7 +7,6 @@ import {
   RoleGrantTenancyLifecycleGrants,
 } from './role-grant-module-adapters';
 import {
-  NoOperatorRoster,
   OPERATOR_ROSTER_MARK,
   OPERATOR_ROSTER_SOURCE,
   SCHOOL_NOMINATION_SOURCE,
@@ -16,6 +15,7 @@ import {
 } from './authority-source.ports';
 import { AuthoritySourceResolver } from './authority-source.resolver';
 import { ManifestTransitionAuthority } from './manifest-transition-authority';
+import { FileOperatorRosterSource } from './operator-roster-file.source';
 import { PrismaOperatorRosterMark } from './operator-roster-mark.store';
 import { SchoolApproverNominationSource } from './school-approver-nomination.source';
 import { SessionElevationTenantOwnerStepUp } from './session-elevation-owner-step-up';
@@ -43,7 +43,8 @@ import { PrismaTenantOwnerRecords } from './tenant-owner-records.store';
       provide: TENANT_OWNER_STEP_UP_SOURCE,
       useClass: SessionElevationTenantOwnerStepUp,
     },
-    { provide: OPERATOR_ROSTER_SOURCE, useClass: NoOperatorRoster },
+    // FR-092: the configured signed file; none configured refuses everyone.
+    { provide: OPERATOR_ROSTER_SOURCE, useClass: FileOperatorRosterSource },
     // FR-056: durable and shared, so an older roster stays refused.
     { provide: OPERATOR_ROSTER_MARK, useClass: PrismaOperatorRosterMark },
     AuthoritySourceResolver,

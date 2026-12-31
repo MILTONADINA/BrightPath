@@ -1,12 +1,25 @@
 import { apiErrorCode, isReleaseDisabledError } from '@/lib/api/step-up-signal';
 
+type Refusal = { response?: { data?: { error?: {
+  message?: string; details?: { unsupported?: { term: string; dimension: string }[] };
+} } } };
+
+/** The server's reason and each claim it names; the generic sentence without them. */
+function unsupportedClaims(error: unknown) {
+  const refusal = (error as Refusal).response?.data?.error;
+  const claims = refusal?.details?.unsupported ?? [];
+  if (!refusal?.message || claims.length === 0)
+    return 'This text includes unsupported claims. Review the profile evidence before publishing.';
+  return `${refusal.message} Unsupported: ${claims.map(claim => `${claim.term} (${claim.dimension})`).join(', ')}.`;
+}
+
 export function evidenceFailure(error: unknown) {
   if (isReleaseDisabledError(error)) return 'This operation is not available in this release.';
   switch (apiErrorCode(error)) {
     case 'OPERATOR_ROSTER_UNVERIFIED': return 'No verified operator roster is installed. Ask the deployment owner to install one.';
     case 'PROFILE.CAPABILITY.NOT_GRANTED':
       return 'Access refused. Check that a verified operator roster is installed and grants this action. Approval needs another operator’s exact submission.';
-    case 'PROFILE.CLAIM.UNSUPPORTED': return 'This text includes unsupported claims. Review the profile evidence before publishing.';
+    case 'PROFILE.CLAIM.UNSUPPORTED': return unsupportedClaims(error);
     case 'LIFECYCLE.STEP_UP.REQUIRED': return 'Confirmation expired. Confirm your identity again.';
     case 'PROFILE.INTENT.CONFLICT': return 'This request conflicts with a previous submission. Check its status before continuing.';
     case 'OPS.SIGNAL.INVENTORY_EXISTS': return 'This inventory already exists.';

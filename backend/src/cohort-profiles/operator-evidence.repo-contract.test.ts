@@ -19,6 +19,11 @@ import { PurposeElevationVerifier } from '../auth/web-credentials/purpose-elevat
 import { SessionElevationStore } from '../auth/web-credentials/session-elevation.store';
 import { PrismaService } from '../prisma/prisma.service';
 import {
+  OPERATOR_ROSTER_MARK,
+  OPERATOR_ROSTER_SOURCE,
+} from '../auth/role-grants/authority-source.ports';
+import { RosterOperatorScreenAdmission } from '../ux-journeys/operator-screen-admission';
+import {
   platformScopeOperations,
   openedRouteOperations,
 } from '../ux-journeys/platform-operator-operations.helper';
@@ -258,19 +263,6 @@ async function elevate() {
   );
 }
 
-it('AC1 projects only opened evidence routes for stored grants', async () => {
-  const published = new Set(
-    (await openedRouteOperations(async () => true)).map(
-      (row) => row.operationId,
-    ),
-  );
-  const held = (principalId: string) =>
-    platformScopeOperations(db.prisma, { principalId, published });
-  expect([...(await held(author))]).toEqual(expect.arrayContaining(operations));
-  expect((await held(outsider)).size).toBe(0);
-  expect(await openedRouteOperations(async () => false)).toEqual([]);
-});
-
 it('AC1 AC2 AC3 real HTTP, signed roster, live grant, elevation and stored drafter', async () => {
   const read = '/profile/claims/tenants/' + randomUUID();
   for (const [index, [path, body, status]] of writes.entries()) {
@@ -311,4 +303,23 @@ it('AC1 AC2 AC3 real HTTP, signed roster, live grant, elevation and stored draft
     await call(url).expect(403);
     support = false;
   }
+});
+
+it('AC1 projects only opened evidence routes for stored grants', async () => {
+  const published = new Set(
+    (await openedRouteOperations(async () => true)).map(
+      (row) => row.operationId,
+    ),
+  );
+  // After the writes above, so the roster order is recorded (FR-056).
+  const screens = new RosterOperatorScreenAdmission(
+    db.prisma,
+    app.get(OPERATOR_ROSTER_SOURCE, { strict: false }),
+    app.get(OPERATOR_ROSTER_MARK, { strict: false }),
+  );
+  const held = (principalId: string) =>
+    platformScopeOperations(db.prisma, { principalId, published }, screens);
+  expect([...(await held(author))]).toEqual(expect.arrayContaining(operations));
+  expect((await held(outsider)).size).toBe(0);
+  expect(await openedRouteOperations(async () => false)).toEqual([]);
 });

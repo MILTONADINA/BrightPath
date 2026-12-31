@@ -116,3 +116,21 @@ it.each([
   await waitFor(() => expect(api.post).toHaveBeenCalledWith(url, { ...body, intent_id: expect.any(String) }));
   expect(api.requestStepUp.mock.invocationCallOrder[0]).toBeLessThan(api.post.mock.invocationCallOrder[0]);
 });
+
+it('J024 shows which claims the server does not support, with the server reason', async () => {
+  api.post.mockRejectedValue({ response: { data: { error: {
+    code: 'PROFILE.CLAIM.UNSUPPORTED',
+    message: 'The text names claims that no evidenced profile cell supports.',
+    details: { unsupported: [
+      { block_index: 0, term: 'Kenya', dimension: 'country', subject: 'KE' },
+      { block_index: 0, term: 'Swahili', dimension: 'language', subject: 'sw' },
+    ] },
+  } } } });
+  page('check-claims');
+  fireEvent.click(await screen.findByRole('button', { name: /pilot/ }));
+  fireEvent.change(screen.getByLabelText(/Public text/), { target: { value: 'Kenya Swahili' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Check claims' }));
+  const alert = await screen.findByText(/no evidenced profile cell supports/i);
+  expect(alert).toHaveTextContent('Kenya (country)');
+  expect(alert).toHaveTextContent('Swahili (language)');
+});

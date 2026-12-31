@@ -18,6 +18,7 @@ import {
   openedRouteOperations,
   platformPublished,
 } from './platform-operator-operations.helper';
+import { OPERATOR_SCREEN_CAPABILITIES } from './operator-screen-admission';
 
 /**
  * Feature 41 FR-009b / INV-AUTHZ-045 (PROVISIONAL, ledger BM-072): what a
@@ -64,20 +65,9 @@ function routeGateAdmits(
     (row) => `backend:${row.binding}` === executionId,
   );
   // operator claims and signals: J023–J027 have no identity requirement
-  // gate. In development/test only, offer their screens to the live grant;
-  // this does not install the separate roster or enable a release operation.
-  if (
-    entry &&
-    [
-      'profile.claims.tenant_read',
-      'profile.claims.check',
-      'profile.budget.record',
-      'profile.locale.evidence_submit',
-      'profile.locale.admit',
-      'ops.signal_inventory.draft',
-      'ops.signal_inventory.approve',
-    ].includes(entry.catalogue_operation_id)
-  )
+  // gate, so their screens are vocabulary here; who is answered is decided per
+  // person by the roster and the stored grant (operator-screen-admission.ts).
+  if (entry && entry.catalogue_operation_id in OPERATOR_SCREEN_CAPABILITIES)
     return true;
   const requirement = IDENTITY_REQUIREMENT_IDS.find(
     (id) => id === entry?.requirement_id,

@@ -8,6 +8,11 @@ import {
 } from '../auth/role-grants/role-grant.resolver';
 import type { PublishedOperation } from '../common/graph-ux-journeys-policy-helper';
 import { RELEASE_CATALOGUE_ENTRIES } from '../release-catalogue/release-catalogue.entries';
+import {
+  NO_OPERATOR_SCREENS,
+  OPERATOR_SCREEN_CAPABILITIES,
+  type OperatorScreenAdmission,
+} from './operator-screen-admission';
 
 /**
  * INV-AUTHZ-044 / INV-AUTHZ-046: the operations a live platform-operator grant
@@ -34,14 +39,26 @@ export function platformOperatorOperations(
  * INV-AUTHZ-344: the tenant-less PLATFORM scope answers the role operations and
  * the operator's own route operations. A tenant principal never asks this.
  */
-export function platformScopeOperations(
+export async function platformScopeOperations(
   client: RoleGrantClient,
   input: PlatformGrantQuestion,
+  screens: OperatorScreenAdmission = NO_OPERATOR_SCREENS,
 ): Promise<ReadonlySet<string>> {
-  return heldWithLiveGrant<string>(client, input, [
+  const held = await heldWithLiveGrant<string>(client, input, [
     ...ROLE_CAPABILITIES.platform_operator,
     ...PLATFORM_ROUTE_OPERATION_IDS,
   ]);
+  // FR-094: an operator screen needs its roster entry besides the grant.
+  const answered = new Set<string>();
+  for (const id of held) {
+    const capability = OPERATOR_SCREEN_CAPABILITIES[id];
+    if (
+      !capability ||
+      (await screens.wouldAdmit(input.principalId, capability))
+    )
+      answered.add(id);
+  }
+  return answered;
 }
 
 interface PlatformGrantQuestion {
@@ -72,9 +89,8 @@ async function heldWithLiveGrant<Id extends string>(
  */
 export const PLATFORM_ROUTE_OPERATION_IDS: readonly string[] = Object.freeze([
   'identity.platform_administrator.invitation_issue',
-  // operator claims and signals: J023–J027 menu vocabulary only; each
-  // handler checks the signed roster and every POST needs elevation.
-  // Review: merge-receipts/verifier-operator-claims-192eb45455.json
+  // operator claims and signals: J023–J027 menu vocabulary only; answered
+  // per person by the roster and stored grant (operator-screen-admission.ts).
   // supervisor ruling 2026-12-23, owner confirms before main
   'profile.claims.tenant_read',
   'profile.claims.check',

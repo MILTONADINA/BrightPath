@@ -104,7 +104,9 @@ describe('FR-005 allocation minor digits come from the ledger table', () => {
       const w = world(currency, settled);
       await expect(
         allocateToRestrictedFund(w.deps, actor, ask(currency, over)),
-      ).rejects.toBeDefined();
+      ).rejects.toMatchObject({
+        response: { code: ErrorCode.FINANCE_FUND_HEADROOM_EXCEEDED },
+      });
       expect(w.rows).toEqual([]);
     },
   );
@@ -113,7 +115,9 @@ describe('FR-005 allocation minor digits come from the ledger table', () => {
     const w = world('UGX', '2500.00', '500.00');
     await expect(
       allocateToRestrictedFund(w.deps, actor, ask('UGX', '2001')),
-    ).rejects.toBeDefined();
+    ).rejects.toMatchObject({
+      response: { code: ErrorCode.FINANCE_FUND_HEADROOM_EXCEEDED },
+    });
     await expect(
       allocateToRestrictedFund(w.deps, actor, ask('UGX', '2000')),
     ).resolves.toMatchObject({ amount_minor: '2000' });

@@ -210,6 +210,51 @@ void main() {
     },
   );
 
+  test('a conflicted correction saved while online is told to the sender',
+      () async {
+    TestWidgetsFlutterBinding.ensureInitialized();
+    final db = memoryDb();
+    final container = ProviderContainer(
+      overrides: [
+        authProvider.overrideWith(_Teacher.new),
+        appDatabaseProvider.overrideWithValue(db),
+        intentPayloadSealerProvider.overrideWithValue(
+          await productionIntentSealer(),
+        ),
+        intentReleaseGateProvider.overrideWithValue(gateAll),
+        intentTransportProvider.overrideWithValue(
+          FakeTransport(
+            onBatch: (intents) =>
+                FakeTransport.replyAll(intents, IntentState.conflicted),
+          ),
+        ),
+        intentCaptureLeaseProvider.overrideWithValue(AdmittingCaptureLease()),
+        intentSessionGenerationProvider.overrideWithValue(
+          () async => 'generation-1',
+        ),
+        isOnlineProvider.overrideWith((_) => true),
+      ],
+    );
+    addTearDown(container.dispose);
+    addTearDown(db.close);
+
+    final saved = await correctAttendanceIntent(
+      intents: container.read(intentSaveContextProvider),
+      partition: _own,
+      recordId: recordA,
+      classId: classA,
+      date: _date,
+      marks: const {studentA: 'excused'},
+      baseVersion: _seen,
+    );
+
+    expect(saved.success, isFalse);
+    expect(
+      saved.errorMessage,
+      intentAttentionMessage(IntentState.conflicted),
+    );
+  });
+
   test('the shipped release gate admits nothing, so nothing is stored',
       () async {
     TestWidgetsFlutterBinding.ensureInitialized();

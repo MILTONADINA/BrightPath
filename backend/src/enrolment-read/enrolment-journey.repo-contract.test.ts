@@ -29,7 +29,13 @@ import { EnrollmentsService } from '../enrollments/enrollments.service';
 import { PrismaModule } from '../prisma/prisma.module';
 import { PrismaService } from '../prisma/prisma.service';
 import {
+  captureBatch,
+  processPendingChunk,
+} from '../finance-collection/obligations/finance-obligation-batch-write.helper';
+import { FinanceObligationPayerSource } from '../finance-collection/obligations/finance-obligation-payer.helper';
+import {
   seedCohort,
+  seedFeeVersion,
   seedLegacy,
   seedSchool,
   seedStudent,
@@ -355,6 +361,48 @@ describe('B1230 enrol, link, roster', () => {
         maxValue: new Prisma.Decimal(10),
       }),
     ).resolves.toEqual(everyone);
+  });
+
+  it('B1230-AC8 the next fee run bills a placed learner once, and no one without a membership', async () => {
+    const outsider = await seedStudent(prisma, school);
+    const officer = {
+      tenantId,
+      scope: { tenantWide: false, organizationIds: [school.schoolId] },
+      actorId: drafter,
+    };
+    const version = await seedFeeVersion(prisma, school);
+    const run = async () => {
+      const batch = await captureBatch(
+        prisma,
+        new FinanceObligationPayerSource(),
+        officer,
+        { fee_policy_version_id: version, intent_id: randomUUID() },
+      );
+      await processPendingChunk(prisma, officer, batch);
+      const items = await prisma.finance_obligation_batch_items.findMany({
+        where: { batch_id: batch.id },
+      });
+      return new Map(items.map((i) => [i.student_id, i]));
+    };
+    const billsOf = (learnerId: string) =>
+      prisma.invoices.count({
+        where: { tenant_id: tenantId, student_id: learnerId },
+      });
+
+    const first = await run();
+    expect(first.get(member)).toMatchObject({
+      enrollment_id: membershipOf.get(member),
+      outcome: 'issued',
+    });
+    expect(first.has(outsider)).toBe(false);
+    await expect(billsOf(member)).resolves.toBe(1);
+    await expect(billsOf(outsider)).resolves.toBe(0);
+
+    const again = await run();
+    expect(again.get(member)).toMatchObject({
+      refusal_reason: 'existing_obligation',
+    });
+    await expect(billsOf(member)).resolves.toBe(1);
   });
 
   it('B1230-AC1 each class list and the list of all name a member once', async () => {

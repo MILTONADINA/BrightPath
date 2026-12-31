@@ -1,0 +1,182 @@
+{
+ "verdict": "PARTIAL",
+ "item": "J136",
+ "base": "feature/q-integration-8ac3-20261231 @ d06e85d2846c42356b1d54f50b22ee67e83a1637",
+ "branch": "feature/cloud-b1231-j136-cancellation-policies",
+ "head": "801247360732db35fd77f98a2e0a1012e42c61d6 (last product commit; the report commit sits on top)",
+ "summary": "Backend two-person publication works over the real guard chain and the page is built and routed. An operator cannot yet reach it: no menu entry, the paths are not in openapi.json, and no product route gives an operator the two saas.catalog operations. The branch has 12 new backend census reds and fails the release-catalogue check until the join steps are done.",
+ "per_item": [
+  {
+   "item": "draft and publication, two different operators",
+   "state": "done",
+   "at": "backend/src/commercial-policies/commercial-policy.service.ts:90 (self_publication :97), backend/src/commercial-policies/commercial-policy-authority.ts:27, backend/src/commercial-policies/commercial-policy.controller.ts:49-79"
+  },
+  {
+   "item": "real guard chain admits the holder; refuses no operation, drafter as approver, school user, support session",
+   "state": "done in a route spec over a fake identity store (grant hand-added)",
+   "at": "backend/src/commercial-policies/commercial-policy.route.spec.ts:269-397"
+  },
+  {
+   "item": "typed columns, no JSON term column, NOT NULL tenant",
+   "state": "done",
+   "at": "supabase/migrations/20261230000200_commercial_policy_cancellation_typed_terms.sql"
+  },
+  {
+   "item": "tenant derived on the server",
+   "state": "done: no body or query names a tenant; publication takes it from the stored draft",
+   "at": "backend/src/commercial-policies/commercial-policy.service.ts:56-126"
+  },
+  {
+   "item": "controller mounted with operator admission",
+   "state": "done",
+   "at": "backend/src/commercial-policies/commercial-policy.module.ts:19-20"
+  },
+  {
+   "item": "release catalogue rows, PENDING_REGISTRATION, PINNED",
+   "state": "done",
+   "at": "backend/src/release-catalogue/fragments/commercial-policy.entries.ts"
+  },
+  {
+   "item": "portal page, choose from lists, no typed id",
+   "state": "done",
+   "at": "apps/portal/src/pages/platform/cancellation-policies/CancellationPoliciesPage.tsx, apps/portal/src/routes/platform.routes.tsx"
+  },
+  {
+   "item": "reach it from the portal menu",
+   "state": "MISSING",
+   "at": "backend/src/ux-journeys/platform-operator-operations.helper.ts:73 (see missing_bindings)"
+  }
+ ],
+ "spec_map": [
+  {
+   "criterion": "J136 AC1",
+   "clause": "INV-AUTHZ-564, INV-AUTHZ-565",
+   "test": "backend/src/commercial-policies/commercial-policy.route.spec.ts",
+   "red": "Tests: 14 failed, 1 passed (routes unmounted, 404). The not-found case passed before the code; its messages were asserted afterwards.",
+   "green": "Tests: 15 passed, 15 total",
+   "code": "backend/src/commercial-policies/"
+  },
+  {
+   "criterion": "J136 AC2",
+   "clause": "INV-AUTHZ-564",
+   "test": "backend/src/commercial-policies/commercial-policy.spec.ts",
+   "red": "NOT OBSERVED: rewritten with the code, not run red first",
+   "green": "Tests: 29 passed, 29 total",
+   "code": "supabase/migrations/20261230000200_commercial_policy_cancellation_typed_terms.sql"
+  },
+  {
+   "criterion": "J136 AC3",
+   "clause": "ADR-007 catalogue row",
+   "test": "backend/src/release-catalogue/fragments/commercial-policy.entries.spec.ts",
+   "red": "NOT OBSERVED",
+   "green": "Tests: 4 passed, 4 total",
+   "code": "backend/src/release-catalogue/release-catalogue.entries.ts"
+  },
+  {
+   "criterion": "J136 AC4 (page behaviour only)",
+   "clause": "INV-TRUTH-001",
+   "test": "apps/portal/src/pages/platform/cancellation-policies/CancellationPoliciesPage.test.tsx",
+   "red": "Test Files 1 failed, no tests (page did not exist)",
+   "green": "Tests 5 passed (5)",
+   "code": "apps/portal/src/pages/platform/cancellation-policies/"
+  }
+ ],
+ "tests": {
+  "backend_whole_folders": "src/{commercial-policies,release-catalogue,signup-integration,common,ux-journeys,platform-pricing} plus the census files outside them. base: suites 23 failed/830, tests 34 failed, 13581 passed, 13615. head: suites 24 failed/832, tests 46 failed, 13589 passed, 13635.",
+  "backend_new_reds_12": [
+   "G5.5 (3): count pins compiledBindings 3422->3426, typedCatalogueBindings 336->340, deferred 328->332, emergency 3417->3421. Join step: move the pins.",
+   "G3.6 'resolves every HTTP catalogue binding' (1): 4 unresolved, the paths are not in openapi.json. Join step: regenerate openapi.",
+   "production-mode-admission-census (8): 'missing build operation platform.commercial_policy.cancellation.draft'. With join steps 1 and 2 applied in a scratch copy, 7 of the 8 pass; the matrix case stays red, as it is on base."
+  ],
+  "census_still_red_on_base_and_head": "G1.6 'classifies every catalogue entry' and G3.3 'every catalogue entry has a row': other entries are missing on base; none of this piece's four is.",
+  "repo_contract": "46 files: base 12 failed/331 passed/343, head 12 failed/335 passed/347. Same failures on both.",
+  "portal_five_folders": "components/navigation, tests/components/navigation, hooks, release, routes: 1 failed, 363 passed on base and on head (FR-010.prototypeModulesAbsent snapshot, red on base).",
+  "portal_pages_platform": "base 11 files / 76 passed; head 12 files / 81 passed",
+  "typecheck": "backend tsc --noEmit: exit 0. portal ratchet: 'portal typecheck: 0 errors (baseline 0, syntax-class 0)' ... PASS",
+  "chain_proof": "commercial-policy-chain-proof.mjs (run before the last backend test-only commit): PASS whole-chain replay: 826 migrations, 0 failures / PASS persistence / PASS authorization",
+  "unbounded_queries": "PASS: 9133 backend files, 1907 findMany calls, zero unbounded",
+  "god_files": "PASS: 8539 source files scanned with four per-tree floors",
+  "gate_36": "PASS: 674 Flutter test files — 0 orphans (exit 0)",
+  "gate_43": "PASS (exit 0)",
+  "gate_44": "PASS (exit 0)"
+ },
+ "gate_checkers_vs_base": {
+  "persistence_contract_72": "red on base and head; 589 -> 587 findings, the 2 commercial findings removed, none added",
+  "migration_rls": "red on base and head, identical output",
+  "restore_note_dependencies": "red on base and head, identical output (292 notes, 40 problems)",
+  "wire_contract_roundtrip": "red on base and head, identical output",
+  "release_catalogue": "NEW RED on head: 'controller CommercialPolicyController is declared withheld but is registered in a @Module' (it stops there). With join steps 1 and 2 applied in a scratch copy it equals base: failures=25, unmapped_new=22, entries 343 -> 347."
+ },
+ "gitleaks": "not installed in this container; not a joined head. The husky secret scan passed on every commit.",
+ "join_steps": [
+  "1. scripts/generate-operation-catalogue.mjs:454: delete the CommercialPolicyController withheld line (the brief orders the mount; a builder may not edit scripts). Update the withheld-list test in scripts/operation-catalogue.test.mjs (near line 348).",
+  "2. Regenerate backend/openapi.json, operation catalogue, packages/shared, packages/dart-sdk, packages/dart-sdk/mobile. The portal calls the four paths before openapi.json publishes them (a deviation from the rules); it must not ship before this step.",
+  "3. Move the G5.5 count pins.",
+  "4. INV-AUTHZ-564 wording (not edited here): it covers cancellation only now; 'the default binding refuses both' and the unbound-port falsifier are stale."
+ ],
+ "missing_bindings": [
+  "backend/src/ux-journeys/platform-operator-operations.helper.ts:73, add to PLATFORM_ROUTE_OPERATION_IDS: 'platform.commercial_policy.cancellation.tenants_read',  -- and publish it only to a principal whose live operator grant holds saas.catalog.manage or saas.catalog.approve (heldWithLiveGrant does not check this today). Staging route admission also expects a requirement in IDENTITY_REQUIREMENT_IDS, which the pending id is not.",
+  "apps/portal/src/tests/components/navigation/capability-projection/BP-UX-WORKFLOW-SURFACE-001.operatorPageAdmission.test.tsx:87, the pin of PLATFORM_ROUTE_OPERATION_IDS gains the same id.",
+  "regenerate apps/portal/src/tests/support/capability-ids.generated.json",
+  "navOperationBindings.ts, append last: '/platform-admin/cancellation-policies': 'platform.commercial_policy.cancellation.tenants_read',",
+  "FR-010.prototypeModulesAbsent.test.ts snapshot, last: ['/platform-admin/cancellation-policies', 'platform.commercial_policy.cancellation.tenants_read'],",
+  "hooks/useRoleNavigation/nav-bound-screens.ts: { label: \"Cancellation Policies\", href: \"/platform-admin/cancellation-policies\", icon: EventBusyIcon },",
+  "No product route writes saas.catalog.manage or saas.catalog.approve into a platform-operator grant (ROLE_CAPABILITIES.platform_operator holds neither). An operator grant capability channel is needed."
+ ],
+ "six_point_bar": {
+  "1_real_route_and_screen": "holds (route spec on AppModule; screen test with a stubbed transport)",
+  "2_stored_holder_admitted": "holds over the fake identity store only",
+  "3_capability_id_emitted": "does not hold",
+  "4_record_written_by_designed_chain": "does not hold for the operator grant",
+  "5_way_in": "does not hold",
+  "6_producible_through_product": "does not hold"
+ },
+ "design_choices": [
+  "The tables now hold cancellation only, every row TENANT class with NOT NULL tenant_id; the migration refuses to run if either table has rows.",
+  "Own tenant list at GET .../cancellation/tenants: GET /platform/tenants sits behind the PLATFORM_ADMIN role label.",
+  "Publication reads the draft by id and takes the tenant from the stored row.",
+  "The portal route is grant-only, so no role label opens it.",
+  "The backend operation publication was left unchanged."
+ ],
+ "changed_assertions": [
+  "commercial-policy.spec.ts: subscription cases replaced by 'serves no subscription policy route' and 'holds no platform default and no family or JSON term column'; the route block is input validation with stubbed guards.",
+  "commercial-policy-chain-proof.mjs: cancellation only; subscription delete assertion removed.",
+  "signup-release-refusal.spec.ts: 'unmounted / refusing authority' is now mounted, 401 without a session, operator authority bound.",
+  "signup.entries.spec.ts: commercial 'unlisted' assertions removed; refusal of sign-up routes kept.",
+  "signup-json-extensions.spec.ts: the terms JSON registration case now asserts there is no JSON column.",
+  "FR-008.json-boundary.spec.ts: commercial_policy_drafts.terms removed from the expected list (9 -> 8 names); json-boundary.helper.ts registration removed.",
+  "release-catalogue-fr-007.spec.ts PINNED +4; release-list-cites-registered-rows PENDING_REGISTRATION +4.",
+  "G3.3.first-half: COMMERCIAL_POLICY rows and MFA_PROOF +2; new G3.3.commercial-policy-rows.spec-helper.ts. separation-of-duty census: publish two-actor, the other three single-actor."
+ ],
+ "owner_questions": [
+  {
+   "question": "J201 subscription-policy store and routes (coded, never mounted) were removed with the family and JSON columns. Keep them removed until J201?",
+   "default": "removed; recoverable from the base branch",
+   "state": "PROVISIONAL"
+  },
+  {
+   "question": "Is 'tenant derived on the server' met by the operator picking a tenant from a server list and the server resolving it?",
+   "default": "yes",
+   "state": "PROVISIONAL"
+  },
+  {
+   "question": "Who registers BP-TENANT-CANCEL-POLICY-001 / BP-TENANT-CANCEL-POLICY-AC-001?",
+   "default": "pending, on no release list",
+   "state": "PROVISIONAL"
+  }
+ ],
+ "owner_must_add": [
+  "An operator grant holding saas.catalog.manage for one person and saas.catalog.approve for another.",
+  "The policy wording and periods, reviewed by counsel (launch check)."
+ ],
+ "not_done": [
+  "Menu entry and published operation id",
+  "Operator grant channel for saas.catalog.*",
+  "Regeneration and the withheld-controller line",
+  "Migration number 20261230000300 is unused"
+ ],
+ "owner_decisions_row": "| J136 | PROVISIONAL (CTO ruling; owner confirms before main) | Cancellation policy: a platform operator holding saas.catalog.manage drafts, a different operator holding saas.catalog.approve publishes; wording is operator-typed and reviewed before launch. Subscription family (J201) has no store or route meanwhile. |",
+ "ledger_line": "BM-242 J136: DISABLED rows platform.commercial_policy.cancellation.{tenants_read,drafts_read,draft,publish}, pending requirement BP-TENANT-CANCEL-POLICY-001, on no release list; report docs/evidence/cloud-reports/b1231-j136-cancellation-policies-report.json; supervisor ruling 2026-12-23, owner confirms before main.",
+ "guard_refusal": "While removing a scratch git worktree under the session scratchpad: 'PreToolUse:Bash hook error: [command hook 3]: [guard-dangerous-bash] Refusing: rm -rf outside temp/build dirs needs a human'. Not retried in any form; the worktree is left in this container only and is not part of the branch.",
+ "migration_note": "20261230000200 used, from the brief."
+}

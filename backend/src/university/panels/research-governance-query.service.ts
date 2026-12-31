@@ -1,5 +1,10 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import {
+  ConflictException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
+import { databaseNow } from '../../approver-grants/approver-grants-clock.helper';
 import { assertScopeCoversOrganization } from '../../common/organization-scope.helper';
 import { requireResearchApprover } from '../university-research-named-approver.helper';
 import type { UniversityAuthorizationContext } from '../university-authorization-context.helper';
@@ -17,7 +22,6 @@ export class ResearchGovernanceQueryService {
     organizationId: string,
     resourceId: string,
     action: 'appoint' | 'issue',
-    at = new Date(),
   ) {
     assertScopeCoversOrganization(context.organizationScope, organizationId);
     const scope = {
@@ -28,6 +32,11 @@ export class ResearchGovernanceQueryService {
       where: { ...scope, resource_id: resourceId, action },
     });
     await this.requireReader(context, organizationId, action, origin);
+    // feature-30 FR-026: the database clock decides what is current.
+    const at = await databaseNow(this.prisma);
+    if (!at) {
+      throw new ConflictException({ code: 'RESEARCH_GOVERNANCE_RETRY' });
+    }
     const live = await currentGovernanceResource(
       this.prisma,
       context.tenantId,

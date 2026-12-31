@@ -7,6 +7,7 @@ import {
 } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
+import { databaseNow } from '../../approver-grants/approver-grants-clock.helper';
 import { writeAuditWithFact } from '../../audit/integrity/audit-legacy-with-fact.helper';
 import type { UniversityAuthorizationContext } from '../university-authorization-context.helper';
 import {
@@ -49,7 +50,11 @@ export class ResearchGovernanceService {
             context,
             c,
           );
-          const now = new Date();
+          // feature-30 FR-026: the database clock, read after the lock.
+          const now = await databaseNow(tx);
+          if (!now) {
+            throw new ConflictException({ code: 'RESEARCH_GOVERNANCE_RETRY' });
+          }
           const staffId = await requireGovernanceSubject(
             tx,
             context.tenantId,

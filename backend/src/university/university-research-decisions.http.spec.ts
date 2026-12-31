@@ -4,6 +4,7 @@
  */
 import { randomUUID } from 'node:crypto';
 import { Logger } from '@nestjs/common';
+import { PrismaService } from '../prisma/prisma.service';
 import { approverOperation } from '../approver-grants/approver-families';
 import {
   IDS,
@@ -179,4 +180,43 @@ it('offers the school projects and staff to choose from, never the caller', asyn
   expect(people.body.items).toHaveLength(3);
   await choices('unnamed', 'person').expect(403);
   await choices('nogrant', 'person').expect(403);
+});
+
+it('feature-30 FR-026: the database clock decides what is backdated and what is current', async () => {
+  const prisma = world.app.get(PrismaService);
+  const clockAhead = (days: number) =>
+    jest.spyOn(prisma, '$queryRaw').mockImplementation((() =>
+      Promise.resolve([
+        {
+          epoch_ms: Date.now() + days * DAY,
+          isolation: 'read committed',
+        },
+      ])) as never);
+
+  const made = await world.post(
+    'approver',
+    `${BASE}/appointments`,
+    appointment(),
+  );
+  expect(made.status).toBe(200);
+  const current = () =>
+    world.get(
+      'approver',
+      `${BASE}/current?organization_id=${IDS.school}&resource_id=${made.body.resource_id}&action=appoint`,
+    );
+  await current().expect(404);
+
+  clockAhead(1);
+  const late = await world.post(
+    'approver',
+    `${BASE}/appointments`,
+    appointment(),
+  );
+  expect(late.status).toBe(409);
+  expect(JSON.stringify(late.body)).toContain(
+    'RESEARCH_GOVERNANCE_BACKDATE_REFUSED',
+  );
+  await current().expect(200);
+  clockAhead(200);
+  await current().expect(404);
 });

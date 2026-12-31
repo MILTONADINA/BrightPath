@@ -1,7 +1,7 @@
 {
   "schema": "brightpath.operation-catalogue.v1",
-  "digest": "sha256:389334a1f1f373d709ab5d6f17ba28d6d3b3b3504c84bcd169bacea2a0b8eca9",
-  "count": 3547,
+  "digest": "sha256:cdac72341cd2efb71896704b23f167b64daacedc06e928d94b19a7c296fbbdd0",
+  "count": 3573,
   "unclassified_count": 67,
   "operations": [
     {
@@ -22622,6 +22622,118 @@
       "source": "backend/src/university/university-faculty-versions.controller.ts"
     },
     {
+      "id": "backend:GET /api/v1/university/governance/research-decisions",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/university/governance/research-decisions",
+      "owning_module": "university",
+      "auth_class": "supabase-session",
+      "guards": [
+        "RolesGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/university/university-research-decision-lists.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/university/governance/research-decisions/choices",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/university/governance/research-decisions/choices",
+      "owning_module": "university",
+      "auth_class": "supabase-session",
+      "guards": [
+        "RolesGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/university/university-research-decision-lists.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/university/governance/research-decisions/current",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/university/governance/research-decisions/current",
+      "owning_module": "university",
+      "auth_class": "supabase-session",
+      "guards": [
+        "RolesGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/university/university-research-decisions.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/university/governance/research-decisions/versions/:id",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/university/governance/research-decisions/versions/:id",
+      "owning_module": "university",
+      "auth_class": "supabase-session",
+      "guards": [
+        "RolesGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/university/university-research-decisions.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/university/governance/research-policies/:family/current",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/university/governance/research-policies/:family/current",
+      "owning_module": "university",
+      "auth_class": "supabase-session",
+      "guards": [
+        "RolesGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/university/university-research-policy-reads.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/university/governance/research-policies/:family/drafts",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/university/governance/research-policies/:family/drafts",
+      "owning_module": "university",
+      "auth_class": "supabase-session",
+      "guards": [
+        "RolesGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/university/university-research-policy-reads.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/university/governance/research-policies/:family/versions/:id",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/university/governance/research-policies/:family/versions/:id",
+      "owning_module": "university",
+      "auth_class": "supabase-session",
+      "guards": [
+        "RolesGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/university/university-research-policy-reads.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/university/governance/research-policies/programmes",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/university/governance/research-policies/programmes",
+      "owning_module": "university",
+      "auth_class": "supabase-session",
+      "guards": [
+        "RolesGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/university/university-research-policy-reads.controller.ts"
+    },
+    {
       "id": "backend:GET /api/v1/university/lecturer/courses",
       "surface": "backend-http",
       "method": "GET",
@@ -22977,6 +23089,34 @@
       "source": "backend/src/university/university-research-own-projects.controller.ts"
     },
     {
+      "id": "backend:GET /api/v1/university/research/staff/:staffId/conflicts",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/university/research/staff/:staffId/conflicts",
+      "owning_module": "university",
+      "auth_class": "supabase-session",
+      "guards": [
+        "RolesGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/university/university-research-conflicts.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/university/research/staff/:staffId/qualifications",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/university/research/staff/:staffId/qualifications",
+      "owning_module": "university",
+      "auth_class": "supabase-session",
+      "guards": [
+        "RolesGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/university/university-research-qualifications.controller.ts"
+    },
+    {
       "id": "backend:GET /api/v1/university/research/supervision/assigned",
       "surface": "backend-http",
       "method": "GET",
@@ -22990,6 +23130,48 @@
       ],
       "public_marker": false,
       "source": "backend/src/university/university-research-supervision-read.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/university/research/supervisor-choices",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/university/research/supervisor-choices",
+      "owning_module": "university",
+      "auth_class": "supabase-session",
+      "guards": [
+        "RolesGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/university/university-research-qualifications.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/university/research/supervisor-projects",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/university/research/supervisor-projects",
+      "owning_module": "university",
+      "auth_class": "supabase-session",
+      "guards": [
+        "RolesGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/university/university-research-supervisor-projects.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/university/research/supervisor-projects/:id/assignments",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/university/research/supervisor-projects/:id/assignments",
+      "owning_module": "university",
+      "auth_class": "supabase-session",
+      "guards": [
+        "RolesGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/university/university-research-supervisor-projects.controller.ts"
     },
     {
       "id": "backend:GET /api/v1/university/structure/departments",
@@ -47490,6 +47672,110 @@
       "source": "backend/src/university/university-faculty-versions.controller.ts"
     },
     {
+      "id": "backend:POST /api/v1/university/governance/research-decisions/appointments",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/university/governance/research-decisions/appointments",
+      "owning_module": "university",
+      "auth_class": "supabase-session",
+      "guards": [
+        "ResearchSupervisorStepUpGuard",
+        "RolesGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/university/university-research-decisions.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/university/governance/research-decisions/capability-issues",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/university/governance/research-decisions/capability-issues",
+      "owning_module": "university",
+      "auth_class": "supabase-session",
+      "guards": [
+        "ResearchSupervisorStepUpGuard",
+        "RolesGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/university/university-research-decisions.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/university/governance/research-decisions/capability-revocations",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/university/governance/research-decisions/capability-revocations",
+      "owning_module": "university",
+      "auth_class": "supabase-session",
+      "guards": [
+        "ResearchSupervisorStepUpGuard",
+        "RolesGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/university/university-research-decisions.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/university/governance/research-decisions/endings",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/university/governance/research-decisions/endings",
+      "owning_module": "university",
+      "auth_class": "supabase-session",
+      "guards": [
+        "ResearchSupervisorStepUpGuard",
+        "RolesGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/university/university-research-decisions.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/university/governance/research-policies/:family/drafts",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/university/governance/research-policies/:family/drafts",
+      "owning_module": "university",
+      "auth_class": "supabase-session",
+      "guards": [
+        "RolesGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/university/university-research-policies.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/university/governance/research-policies/:family/publications",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/university/governance/research-policies/:family/publications",
+      "owning_module": "university",
+      "auth_class": "supabase-session",
+      "guards": [
+        "ResearchSupervisorStepUpGuard",
+        "RolesGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/university/university-research-policies.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/university/governance/research-policies/:family/withdrawals",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/university/governance/research-policies/:family/withdrawals",
+      "owning_module": "university",
+      "auth_class": "supabase-session",
+      "guards": [
+        "ResearchSupervisorStepUpGuard",
+        "RolesGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/university/university-research-policies.controller.ts"
+    },
+    {
       "id": "backend:POST /api/v1/university/professional-registration/cases",
       "surface": "backend-http",
       "method": "POST",
@@ -47960,6 +48246,94 @@
       ],
       "public_marker": false,
       "source": "backend/src/university/university-research-calendar.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/university/research/staff/:staffId/conflicts",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/university/research/staff/:staffId/conflicts",
+      "owning_module": "university",
+      "auth_class": "supabase-session",
+      "guards": [
+        "RolesGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/university/university-research-conflicts.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/university/research/staff/:staffId/qualifications",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/university/research/staff/:staffId/qualifications",
+      "owning_module": "university",
+      "auth_class": "supabase-session",
+      "guards": [
+        "RolesGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/university/university-research-qualifications.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/university/research/staff/:staffId/qualifications/:qualificationId/approve",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/university/research/staff/:staffId/qualifications/:qualificationId/approve",
+      "owning_module": "university",
+      "auth_class": "supabase-session",
+      "guards": [
+        "ResearchSupervisorStepUpGuard",
+        "RolesGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/university/university-research-qualifications.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/university/research/staff/:staffId/qualifications/:qualificationId/end",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/university/research/staff/:staffId/qualifications/:qualificationId/end",
+      "owning_module": "university",
+      "auth_class": "supabase-session",
+      "guards": [
+        "ResearchSupervisorStepUpGuard",
+        "RolesGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/university/university-research-qualifications.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/university/research/supervisor-projects/:id/assignments",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/university/research/supervisor-projects/:id/assignments",
+      "owning_module": "university",
+      "auth_class": "supabase-session",
+      "guards": [
+        "ResearchSupervisorStepUpGuard",
+        "RolesGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/university/university-research-supervisor-projects.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/university/research/supervisor-projects/:id/assignments/:assignmentId/end",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/university/research/supervisor-projects/:id/assignments/:assignmentId/end",
+      "owning_module": "university",
+      "auth_class": "supabase-session",
+      "guards": [
+        "ResearchSupervisorStepUpGuard",
+        "RolesGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/university/university-research-supervisor-projects.controller.ts"
     },
     {
       "id": "backend:POST /api/v1/upgrade-requests",

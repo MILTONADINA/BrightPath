@@ -19,15 +19,15 @@
   ],
   "note": "Line numbers and per-kind counts are as of generation and are not compared; an entry is one file x category x operation x algorithm kind, and each weak-shape finding is its own entry.",
   "totals": {
-    "files": 709,
+    "files": 712,
     "uses_by_category": {
       "cipher": 13,
       "compare": 38,
-      "hash": 275,
+      "hash": 276,
       "kdf": 9,
       "key-storage": 3,
       "mac": 27,
-      "random": 525,
+      "random": 530,
       "signature": 17,
       "webcrypto": 50
     },
@@ -7348,6 +7348,22 @@
       "key_sources": []
     },
     {
+      "file": "backend/src/university/examination-policies/examination-policies.service.ts",
+      "surface": "backend",
+      "uses": [
+        {
+          "category": "hash",
+          "operation": "createHash",
+          "algorithm": "SHA256",
+          "count": 1,
+          "lines": [
+            43
+          ]
+        }
+      ],
+      "key_sources": []
+    },
+    {
       "file": "backend/src/university/research-supervisor.helper.ts",
       "surface": "backend",
       "uses": [
@@ -7615,7 +7631,7 @@
           "algorithm": "SHA256",
           "count": 1,
           "lines": [
-            33
+            34
           ]
         }
       ],
@@ -7631,7 +7647,7 @@
           "algorithm": "SHA256",
           "count": 1,
           "lines": [
-            44
+            45
           ]
         }
       ],
@@ -8736,6 +8752,22 @@
           "count": 1,
           "lines": [
             120
+          ]
+        }
+      ],
+      "key_sources": []
+    },
+    {
+      "file": "apps/portal/src/components/governed/FieldsDialog.tsx",
+      "surface": "portal",
+      "uses": [
+        {
+          "category": "random",
+          "operation": "csprng-uuid",
+          "algorithm": null,
+          "count": 1,
+          "lines": [
+            52
           ]
         }
       ],
@@ -11965,6 +11997,25 @@
           "count": 1,
           "lines": [
             145
+          ]
+        }
+      ],
+      "key_sources": []
+    },
+    {
+      "file": "apps/portal/src/pages/university/governance/research-supervisors/Assignments.tsx",
+      "surface": "portal",
+      "uses": [
+        {
+          "category": "random",
+          "operation": "csprng-uuid",
+          "algorithm": null,
+          "count": 4,
+          "lines": [
+            85,
+            97,
+            155,
+            168
           ]
         }
       ],

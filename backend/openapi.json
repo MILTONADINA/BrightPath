@@ -162920,10 +162920,7 @@
                       ]
                     },
                     "data": {
-                      "type": "array",
-                      "items": {
-                        "$ref": "#/components/schemas/AcademicPeriodDraftView"
-                      }
+                      "$ref": "#/components/schemas/AcademicPeriodDraftListView"
                     },
                     "message": {
                       "type": "string"
@@ -315341,11 +315338,18 @@
           "next_cursor": {
             "type": "number",
             "nullable": true
+          },
+          "pagination": {
+            "type": "string",
+            "enum": [
+              "LIVE_KEYSET"
+            ]
           }
         },
         "required": [
           "data",
-          "next_cursor"
+          "next_cursor",
+          "pagination"
         ]
       },
       "TvetOutcomeInvalidationRequestDto": {
@@ -336484,6 +336488,28 @@
           "payload",
           "author_id",
           "created_at"
+        ]
+      },
+      "AcademicPeriodDraftListView": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "maxItems": 100,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AcademicPeriodDraftView"
+            }
+          },
+          "pagination": {
+            "type": "string",
+            "enum": [
+              "STATIC_BOUNDED"
+            ]
+          }
+        },
+        "required": [
+          "items",
+          "pagination"
         ]
       },
       "UniversityTertiaryCalendarPublicationView": {

@@ -490,9 +490,12 @@ describe('FR-002 academic period versions (BP-BLUEPRINT-0504-001, US-88.2)', () 
       .query({ organization_id: SCHOOL })
       .expect(200);
 
-    expect(response.body).toEqual([
-      expect.objectContaining({ intent_id: 'period-1', author_id: AUTHOR }),
-    ]);
+    expect(response.body).toEqual({
+      items: [
+        expect.objectContaining({ intent_id: 'period-1', author_id: AUTHOR }),
+      ],
+      pagination: 'STATIC_BOUNDED',
+    });
   });
 
   it('FR-002 refuses publication by the author of the draft', async () => {

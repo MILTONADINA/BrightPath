@@ -31154,7 +31154,7 @@
                       ]
                     },
                     "data": {
-                      "$ref": "#/components/schemas/AssessmentDefinitionVersionPageDto"
+                      "$ref": "#/components/schemas/AssessmentDefinitionListPageDto"
                     },
                     "message": {
                       "type": "string"
@@ -245640,6 +245640,37 @@
           "responsible_actor_ids"
         ]
       },
+      "AssessmentDefinitionListPageDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AssessmentDefinitionVersionDto"
+            }
+          },
+          "has_more": {
+            "type": "boolean"
+          },
+          "next_cursor": {
+            "type": "string",
+            "nullable": true,
+            "description": "Definition id (list) or version number (history) of the last item; null on the last page"
+          },
+          "pagination": {
+            "type": "string",
+            "enum": [
+              "LIVE_KEYSET"
+            ]
+          }
+        },
+        "required": [
+          "items",
+          "has_more",
+          "next_cursor",
+          "pagination"
+        ]
+      },
       "AssessmentDefinitionVersionPageDto": {
         "type": "object",
         "properties": {
@@ -246001,6 +246032,12 @@
       "AcademicStructureAssignmentPageDto": {
         "type": "object",
         "properties": {
+          "pagination": {
+            "type": "string",
+            "enum": [
+              "LIVE_KEYSET"
+            ]
+          },
           "items": {
             "type": "array",
             "items": {
@@ -246017,6 +246054,7 @@
           }
         },
         "required": [
+          "pagination",
           "items",
           "has_more",
           "next_cursor"
@@ -246070,6 +246108,12 @@
       "AcademicStructureSchoolAssignmentPageDto": {
         "type": "object",
         "properties": {
+          "pagination": {
+            "type": "string",
+            "enum": [
+              "LIVE_KEYSET"
+            ]
+          },
           "items": {
             "type": "array",
             "items": {
@@ -246086,6 +246130,7 @@
           }
         },
         "required": [
+          "pagination",
           "items",
           "has_more",
           "next_cursor"
@@ -259564,10 +259609,15 @@
           "id": {
             "type": "string",
             "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "description": "The class name, for the chooser"
           }
         },
         "required": [
-          "id"
+          "id",
+          "name"
         ]
       },
       "MarkableAttendanceClassesMetaDto": {

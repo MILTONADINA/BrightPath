@@ -11,13 +11,13 @@
     "docs/security/inventories/portal-release-calls.allow.json"
   ],
   "enabled_requirement_count": 55,
-  "catalogue_entry_count": 320,
+  "catalogue_entry_count": 322,
   "counts": {
     "OK": 109,
-    "UNCATALOGUED": 3969,
-    "NOT-ENABLED": 690
+    "UNCATALOGUED": 3963,
+    "NOT-ENABLED": 694
   },
-  "failures": 4659,
+  "failures": 4657,
   "screens": [
     {
       "route": "/teacher/home",
@@ -687,7 +687,7 @@
         "BP-ATTENDANCE-PROJECTION-001"
       ],
       "reason": "List A rows 23-28 and profile section 4 interim portal attendance: configured and legacy staff entry points, including aliases.",
-      "call_sites": 70
+      "call_sites": 69
     },
     {
       "route": "/teacher/attendance/configured",
@@ -702,7 +702,7 @@
         "BP-ATTENDANCE-PROJECTION-001"
       ],
       "reason": "List A rows 23-28 and profile section 4 interim portal attendance: configured and legacy staff entry points, including aliases.",
-      "call_sites": 70
+      "call_sites": 69
     },
     {
       "route": "/attendance/tracker",
@@ -8111,10 +8111,10 @@
       "route": "/academic/assessment-definitions",
       "operation": "AcademicAssessmentAssignmentsController_mine",
       "binding": "GET /api/v1/academic/assessment-assignments",
-      "catalogue_id": null,
-      "requirement_id": null,
+      "catalogue_id": "academic.assessment_assignment.list_mine",
+      "requirement_id": "BP-ASSESSMENT-ASSIGNMENT-MINE-LIST-001",
       "enabled_in_profile": false,
-      "verdict": "UNCATALOGUED",
+      "verdict": "NOT-ENABLED",
       "location": "apps/portal/src/pages/academic/assessment-definition-queries.ts:50",
       "column": 30,
       "source_path": "/academic/assessment-assignments",
@@ -8192,10 +8192,10 @@
       "route": "/academic/assessment-definitions",
       "operation": "AcademicAssessmentReadController_list",
       "binding": "GET /api/v1/academic/assessments",
-      "catalogue_id": null,
-      "requirement_id": null,
+      "catalogue_id": "academic.assessment_definition.list",
+      "requirement_id": "BP-ASSESSMENT-DEFINITION-LIST-001",
       "enabled_in_profile": false,
-      "verdict": "UNCATALOGUED",
+      "verdict": "NOT-ENABLED",
       "location": "apps/portal/src/pages/academic/AssessmentDefinitionList.tsx:55",
       "column": 30,
       "source_path": "/academic/assessments",
@@ -32900,7 +32900,7 @@
       "expression": "http.post(path, correctionBody(request), {",
       "import_chain": [
         "apps/portal/src/routes/shared.routes.imports.ts:88",
-        "apps/portal/src/pages/attendance/ConfiguredSessionMark.tsx:49",
+        "apps/portal/src/pages/attendance/ConfiguredSessionMark.tsx:42",
         "apps/portal/src/pages/attendance/configured/CommittedMarksCorrection.tsx:28",
         "apps/portal/src/pages/attendance/correction/AttendanceCommittedMarks.tsx:38",
         "apps/portal/src/pages/attendance/correction/AttendanceCommittedMarks.tsx:66",
@@ -32926,7 +32926,7 @@
       "expression": "http.post(path, correctionBody(request), {",
       "import_chain": [
         "apps/portal/src/routes/shared.routes.imports.ts:88",
-        "apps/portal/src/pages/attendance/ConfiguredSessionMark.tsx:49",
+        "apps/portal/src/pages/attendance/ConfiguredSessionMark.tsx:42",
         "apps/portal/src/pages/attendance/configured/CommittedMarksCorrection.tsx:28",
         "apps/portal/src/pages/attendance/correction/AttendanceCommittedMarks.tsx:38",
         "apps/portal/src/pages/attendance/correction/AttendanceCommittedMarks.tsx:66",
@@ -32952,7 +32952,7 @@
       "expression": "http.post(path, correctionBody(request), {",
       "import_chain": [
         "apps/portal/src/routes/shared.routes.imports.ts:88",
-        "apps/portal/src/pages/attendance/ConfiguredSessionMark.tsx:49",
+        "apps/portal/src/pages/attendance/ConfiguredSessionMark.tsx:42",
         "apps/portal/src/pages/attendance/configured/CommittedMarksCorrection.tsx:28",
         "apps/portal/src/pages/attendance/correction/AttendanceCommittedMarks.tsx:38",
         "apps/portal/src/pages/attendance/correction/AttendanceCommittedMarks.tsx:66",
@@ -32978,7 +32978,7 @@
       "expression": "http.post(path, correctionBody(request), {",
       "import_chain": [
         "apps/portal/src/routes/shared.routes.imports.ts:88",
-        "apps/portal/src/pages/attendance/ConfiguredSessionMark.tsx:49",
+        "apps/portal/src/pages/attendance/ConfiguredSessionMark.tsx:42",
         "apps/portal/src/pages/attendance/configured/CommittedMarksCorrection.tsx:28",
         "apps/portal/src/pages/attendance/correction/AttendanceCommittedMarks.tsx:38",
         "apps/portal/src/pages/attendance/correction/AttendanceCommittedMarks.tsx:66",
@@ -33004,7 +33004,7 @@
       "expression": "http.post(path, correctionBody(request), {",
       "import_chain": [
         "apps/portal/src/routes/shared.routes.imports.ts:88",
-        "apps/portal/src/pages/attendance/ConfiguredSessionMark.tsx:49",
+        "apps/portal/src/pages/attendance/ConfiguredSessionMark.tsx:42",
         "apps/portal/src/pages/attendance/configured/CommittedMarksCorrection.tsx:28",
         "apps/portal/src/pages/attendance/correction/AttendanceCommittedMarks.tsx:38",
         "apps/portal/src/pages/attendance/correction/AttendanceCommittedMarks.tsx:66",
@@ -33030,7 +33030,7 @@
       "expression": "http.post(path, correctionBody(request), {",
       "import_chain": [
         "apps/portal/src/routes/shared.routes.imports.ts:88",
-        "apps/portal/src/pages/attendance/ConfiguredSessionMark.tsx:49",
+        "apps/portal/src/pages/attendance/ConfiguredSessionMark.tsx:42",
         "apps/portal/src/pages/attendance/configured/CommittedMarksCorrection.tsx:28",
         "apps/portal/src/pages/attendance/correction/AttendanceCommittedMarks.tsx:38",
         "apps/portal/src/pages/attendance/correction/AttendanceCommittedMarks.tsx:66",
@@ -33056,7 +33056,7 @@
       "expression": "http.post(path, correctionBody(request), {",
       "import_chain": [
         "apps/portal/src/routes/shared.routes.imports.ts:88",
-        "apps/portal/src/pages/attendance/ConfiguredSessionMark.tsx:49",
+        "apps/portal/src/pages/attendance/ConfiguredSessionMark.tsx:42",
         "apps/portal/src/pages/attendance/configured/CommittedMarksCorrection.tsx:28",
         "apps/portal/src/pages/attendance/correction/AttendanceCommittedMarks.tsx:38",
         "apps/portal/src/pages/attendance/correction/AttendanceCommittedMarks.tsx:66",
@@ -33082,7 +33082,7 @@
       "expression": "http.post(path, correctionBody(request), {",
       "import_chain": [
         "apps/portal/src/routes/shared.routes.imports.ts:88",
-        "apps/portal/src/pages/attendance/ConfiguredSessionMark.tsx:49",
+        "apps/portal/src/pages/attendance/ConfiguredSessionMark.tsx:42",
         "apps/portal/src/pages/attendance/configured/CommittedMarksCorrection.tsx:28",
         "apps/portal/src/pages/attendance/correction/AttendanceCommittedMarks.tsx:38",
         "apps/portal/src/pages/attendance/correction/AttendanceCommittedMarks.tsx:66",
@@ -33108,7 +33108,7 @@
       "expression": "http.post(path, correctionBody(request), {",
       "import_chain": [
         "apps/portal/src/routes/shared.routes.imports.ts:88",
-        "apps/portal/src/pages/attendance/ConfiguredSessionMark.tsx:49",
+        "apps/portal/src/pages/attendance/ConfiguredSessionMark.tsx:42",
         "apps/portal/src/pages/attendance/configured/CommittedMarksCorrection.tsx:28",
         "apps/portal/src/pages/attendance/correction/AttendanceCommittedMarks.tsx:38",
         "apps/portal/src/pages/attendance/correction/AttendanceCommittedMarks.tsx:66",
@@ -33134,7 +33134,7 @@
       "expression": "backendApi.post(url, data, config)",
       "import_chain": [
         "apps/portal/src/routes/shared.routes.imports.ts:88",
-        "apps/portal/src/pages/attendance/ConfiguredSessionMark.tsx:49",
+        "apps/portal/src/pages/attendance/ConfiguredSessionMark.tsx:42",
         "apps/portal/src/pages/attendance/configured/CommittedMarksCorrection.tsx:28",
         "apps/portal/src/pages/attendance/correction/AttendanceCommittedMarks.tsx:38",
         "apps/portal/src/pages/attendance/correction/AttendanceCommittedMarks.tsx:66",
@@ -33159,7 +33159,7 @@
       "expression": "http.get(CAPABILITY_PROJECTION_PATH, {",
       "import_chain": [
         "apps/portal/src/routes/shared.routes.imports.ts:88",
-        "apps/portal/src/pages/attendance/ConfiguredSessionMark.tsx:49",
+        "apps/portal/src/pages/attendance/ConfiguredSessionMark.tsx:42",
         "apps/portal/src/pages/attendance/configured/CommittedMarksCorrection.tsx:28",
         "apps/portal/src/pages/attendance/correction/AttendanceCommittedMarks.tsx:38",
         "apps/portal/src/pages/attendance/correction/AttendanceCommittedMarks.tsx:66",
@@ -33186,7 +33186,7 @@
       "expression": "fetcher()",
       "import_chain": [
         "apps/portal/src/routes/shared.routes.imports.ts:88",
-        "apps/portal/src/pages/attendance/ConfiguredSessionMark.tsx:49",
+        "apps/portal/src/pages/attendance/ConfiguredSessionMark.tsx:42",
         "apps/portal/src/pages/attendance/configured/CommittedMarksCorrection.tsx:28",
         "apps/portal/src/pages/attendance/correction/AttendanceCommittedMarks.tsx:38",
         "apps/portal/src/pages/attendance/correction/AttendanceCommittedMarks.tsx:66",
@@ -33213,7 +33213,7 @@
       "expression": "backendApi.get(url, config)",
       "import_chain": [
         "apps/portal/src/routes/shared.routes.imports.ts:88",
-        "apps/portal/src/pages/attendance/ConfiguredSessionMark.tsx:49",
+        "apps/portal/src/pages/attendance/ConfiguredSessionMark.tsx:42",
         "apps/portal/src/pages/attendance/configured/CommittedMarksCorrection.tsx:28",
         "apps/portal/src/pages/attendance/correction/AttendanceCommittedMarks.tsx:38",
         "apps/portal/src/pages/attendance/correction/AttendanceCommittedMarks.tsx:66",
@@ -33240,7 +33240,7 @@
       "expression": "backendApi.get<CommittedRegisterPage>(",
       "import_chain": [
         "apps/portal/src/routes/shared.routes.imports.ts:88",
-        "apps/portal/src/pages/attendance/ConfiguredSessionMark.tsx:49",
+        "apps/portal/src/pages/attendance/ConfiguredSessionMark.tsx:42",
         "apps/portal/src/pages/attendance/configured/ReopenedRegister.tsx:13",
         "apps/portal/src/lib/api/attendance-commit-read.ts:23"
       ],
@@ -33261,7 +33261,7 @@
       "expression": "backendApi.get<AttendancePolicyVersion>('/attendance/policies/current')",
       "import_chain": [
         "apps/portal/src/routes/shared.routes.imports.ts:88",
-        "apps/portal/src/pages/attendance/ConfiguredSessionMark.tsx:49",
+        "apps/portal/src/pages/attendance/ConfiguredSessionMark.tsx:42",
         "apps/portal/src/lib/api/attendance-configured.ts:155"
       ],
       "allowlist_reason": null
@@ -33281,7 +33281,7 @@
       "expression": "backendApi.post<ConfiguredSession>(",
       "import_chain": [
         "apps/portal/src/routes/shared.routes.imports.ts:88",
-        "apps/portal/src/pages/attendance/ConfiguredSessionMark.tsx:49",
+        "apps/portal/src/pages/attendance/ConfiguredSessionMark.tsx:42",
         "apps/portal/src/pages/attendance/configured/useConfiguredMarking.ts:94",
         "apps/portal/src/lib/api/attendance-configured.ts:187"
       ],
@@ -33302,7 +33302,7 @@
       "expression": "backendApi.get<ConfiguredSession>(",
       "import_chain": [
         "apps/portal/src/routes/shared.routes.imports.ts:88",
-        "apps/portal/src/pages/attendance/ConfiguredSessionMark.tsx:49",
+        "apps/portal/src/pages/attendance/ConfiguredSessionMark.tsx:42",
         "apps/portal/src/pages/attendance/configured/useConfiguredMarking.ts:94",
         "apps/portal/src/lib/api/attendance-configured.ts:210"
       ],
@@ -33323,7 +33323,7 @@
       "expression": "backendApi.get<CursorPage<ConfiguredRosterEntry>>(",
       "import_chain": [
         "apps/portal/src/routes/shared.routes.imports.ts:88",
-        "apps/portal/src/pages/attendance/ConfiguredSessionMark.tsx:49",
+        "apps/portal/src/pages/attendance/ConfiguredSessionMark.tsx:42",
         "apps/portal/src/pages/attendance/configured/useConfiguredMarking.ts:94",
         "apps/portal/src/lib/api/attendance-configured.ts:225"
       ],
@@ -33344,7 +33344,7 @@
       "expression": "backendApi.post<ConfiguredCommit>(",
       "import_chain": [
         "apps/portal/src/routes/shared.routes.imports.ts:88",
-        "apps/portal/src/pages/attendance/ConfiguredSessionMark.tsx:49",
+        "apps/portal/src/pages/attendance/ConfiguredSessionMark.tsx:42",
         "apps/portal/src/pages/attendance/configured/useConfiguredMarking.ts:94",
         "apps/portal/src/lib/api/attendance-configured.ts:240"
       ],
@@ -33359,15 +33359,15 @@
       "requirement_id": "BP-ATTENDANCE-MARKABLE-CLASS-LIST-001",
       "enabled_in_profile": false,
       "verdict": "NOT-ENABLED",
-      "location": "apps/portal/src/lib/api/attendance-configured.ts:265",
+      "location": "apps/portal/src/lib/api/attendance-configured.ts:270",
       "column": 28,
       "source_path": "/attendance/markable-classes",
-      "expression": "backendApi.get<CursorPage<{ id: string }> | { id: string }[]>(",
+      "expression": "backendApi.get<CursorPage<MarkableCohort> | MarkableCohort[]>(",
       "import_chain": [
         "apps/portal/src/routes/shared.routes.imports.ts:88",
-        "apps/portal/src/pages/attendance/ConfiguredSessionMark.tsx:49",
-        "apps/portal/src/pages/attendance/ConfiguredSessionMark.tsx:38",
-        "apps/portal/src/lib/api/attendance-configured.ts:261"
+        "apps/portal/src/pages/attendance/ConfiguredSessionMark.tsx:42",
+        "apps/portal/src/pages/attendance/ConfiguredSessionMark.tsx:37",
+        "apps/portal/src/lib/api/attendance-configured.ts:266"
       ],
       "allowlist_reason": null
     },
@@ -33428,27 +33428,6 @@
     {
       "screen": "ConfiguredSessionMark",
       "route": "/attendance/configured/mark",
-      "operation": "ClassesController_findAll",
-      "binding": "GET /api/v1/classes",
-      "catalogue_id": null,
-      "requirement_id": null,
-      "enabled_in_profile": false,
-      "verdict": "UNCATALOGUED",
-      "location": "apps/portal/src/lib/api/classes.ts:62",
-      "column": 30,
-      "source_path": "/classes",
-      "expression": "backendApi.get<Class[] | { data?: Class[]; meta?: PageMeta }>(",
-      "import_chain": [
-        "apps/portal/src/routes/shared.routes.imports.ts:88",
-        "apps/portal/src/pages/attendance/ConfiguredSessionMark.tsx:49",
-        "apps/portal/src/pages/attendance/ConfiguredSessionMark.tsx:38",
-        "apps/portal/src/lib/api/classes.ts:59"
-      ],
-      "allowlist_reason": null
-    },
-    {
-      "screen": "ConfiguredSessionMark",
-      "route": "/attendance/configured/mark",
       "operation": "BillingPaymentMethodsController_remove",
       "binding": "DELETE /api/v1/organization/billing/payment-methods/:id",
       "catalogue_id": null,
@@ -33461,7 +33440,7 @@
       "expression": "backendApi.delete(`/organization/billing/payment-methods/${id}`)",
       "import_chain": [
         "apps/portal/src/routes/shared.routes.imports.ts:88",
-        "apps/portal/src/pages/attendance/ConfiguredSessionMark.tsx:49",
+        "apps/portal/src/pages/attendance/ConfiguredSessionMark.tsx:42",
         "apps/portal/src/hooks/useTenantConfig.ts:29",
         "apps/portal/src/lib/api/tenant/billing.ts:102"
       ],
@@ -33482,7 +33461,7 @@
       "expression": "backendApi.post(`/organization/billing/payment-methods/${id}/set-default`)",
       "import_chain": [
         "apps/portal/src/routes/shared.routes.imports.ts:88",
-        "apps/portal/src/pages/attendance/ConfiguredSessionMark.tsx:49",
+        "apps/portal/src/pages/attendance/ConfiguredSessionMark.tsx:42",
         "apps/portal/src/hooks/useTenantConfig.ts:29",
         "apps/portal/src/lib/api/tenant/billing.ts:106"
       ],
@@ -33503,7 +33482,7 @@
       "expression": "backendApi.post('/organization/plan/upgrade', { planId: newPlanId, billingCycle })",
       "import_chain": [
         "apps/portal/src/routes/shared.routes.imports.ts:88",
-        "apps/portal/src/pages/attendance/ConfiguredSessionMark.tsx:49",
+        "apps/portal/src/pages/attendance/ConfiguredSessionMark.tsx:42",
         "apps/portal/src/hooks/useTenantConfig.ts:29",
         "apps/portal/src/lib/api/tenant/billing.ts:118"
       ],
@@ -33524,7 +33503,7 @@
       "expression": "backendApi.post('/organization/plan/downgrade', { planId: newPlanId })",
       "import_chain": [
         "apps/portal/src/routes/shared.routes.imports.ts:88",
-        "apps/portal/src/pages/attendance/ConfiguredSessionMark.tsx:49",
+        "apps/portal/src/pages/attendance/ConfiguredSessionMark.tsx:42",
         "apps/portal/src/hooks/useTenantConfig.ts:29",
         "apps/portal/src/lib/api/tenant/billing.ts:125"
       ],
@@ -33545,7 +33524,7 @@
       "expression": "backendApi.post('/organization/plan/cancel', { reason })",
       "import_chain": [
         "apps/portal/src/routes/shared.routes.imports.ts:88",
-        "apps/portal/src/pages/attendance/ConfiguredSessionMark.tsx:49",
+        "apps/portal/src/pages/attendance/ConfiguredSessionMark.tsx:42",
         "apps/portal/src/hooks/useTenantConfig.ts:29",
         "apps/portal/src/lib/api/tenant/billing.ts:129"
       ],
@@ -33566,7 +33545,7 @@
       "expression": "backendApi.get<{ country_preset_id: string | null }>(",
       "import_chain": [
         "apps/portal/src/routes/shared.routes.imports.ts:88",
-        "apps/portal/src/pages/attendance/ConfiguredSessionMark.tsx:49",
+        "apps/portal/src/pages/attendance/ConfiguredSessionMark.tsx:42",
         "apps/portal/src/hooks/useTenantConfig.ts:29",
         "apps/portal/src/lib/api/tenant/billing.ts:151"
       ],
@@ -33587,7 +33566,7 @@
       "expression": "backendApi.get<CountryPresetInfo[]>('/organization/country-presets')",
       "import_chain": [
         "apps/portal/src/routes/shared.routes.imports.ts:88",
-        "apps/portal/src/pages/attendance/ConfiguredSessionMark.tsx:49",
+        "apps/portal/src/pages/attendance/ConfiguredSessionMark.tsx:42",
         "apps/portal/src/hooks/useTenantConfig.ts:29",
         "apps/portal/src/lib/api/tenant/billing.ts:161",
         "apps/portal/src/lib/api/tenant/billing.ts:196"
@@ -33609,7 +33588,7 @@
       "expression": "backendApi.get<Translation[]>('/organization/translations', {",
       "import_chain": [
         "apps/portal/src/routes/shared.routes.imports.ts:88",
-        "apps/portal/src/pages/attendance/ConfiguredSessionMark.tsx:49",
+        "apps/portal/src/pages/attendance/ConfiguredSessionMark.tsx:42",
         "apps/portal/src/hooks/useTenantConfig.ts:29",
         "apps/portal/src/lib/api/tenant/billing.ts:215"
       ],
@@ -33630,7 +33609,7 @@
       "expression": "backendApi.post<Translation>('/organization/translations', translation)",
       "import_chain": [
         "apps/portal/src/routes/shared.routes.imports.ts:88",
-        "apps/portal/src/pages/attendance/ConfiguredSessionMark.tsx:49",
+        "apps/portal/src/pages/attendance/ConfiguredSessionMark.tsx:42",
         "apps/portal/src/hooks/useTenantConfig.ts:29",
         "apps/portal/src/lib/api/tenant/billing.ts:224"
       ],
@@ -33651,7 +33630,7 @@
       "expression": "backendApi.patch<Translation>(",
       "import_chain": [
         "apps/portal/src/routes/shared.routes.imports.ts:88",
-        "apps/portal/src/pages/attendance/ConfiguredSessionMark.tsx:49",
+        "apps/portal/src/pages/attendance/ConfiguredSessionMark.tsx:42",
         "apps/portal/src/hooks/useTenantConfig.ts:29",
         "apps/portal/src/lib/api/tenant/billing.ts:231"
       ],
@@ -33672,7 +33651,7 @@
       "expression": "backendApi.get<TenantUsage[]>('/organization/usage', {",
       "import_chain": [
         "apps/portal/src/routes/shared.routes.imports.ts:88",
-        "apps/portal/src/pages/attendance/ConfiguredSessionMark.tsx:49",
+        "apps/portal/src/pages/attendance/ConfiguredSessionMark.tsx:42",
         "apps/portal/src/hooks/useTenantConfig.ts:29",
         "apps/portal/src/lib/api/tenant/billing.ts:25"
       ],
@@ -33693,7 +33672,7 @@
       "expression": "backendApi.get<TenantUsage | null>('/organization/usage/current')",
       "import_chain": [
         "apps/portal/src/routes/shared.routes.imports.ts:88",
-        "apps/portal/src/pages/attendance/ConfiguredSessionMark.tsx:49",
+        "apps/portal/src/pages/attendance/ConfiguredSessionMark.tsx:42",
         "apps/portal/src/hooks/useTenantConfig.ts:29",
         "apps/portal/src/lib/api/tenant/billing.ts:36"
       ],
@@ -33714,7 +33693,7 @@
       "expression": "backendApi.get<Invoice[]>('/organization/billing/invoices')",
       "import_chain": [
         "apps/portal/src/routes/shared.routes.imports.ts:88",
-        "apps/portal/src/pages/attendance/ConfiguredSessionMark.tsx:49",
+        "apps/portal/src/pages/attendance/ConfiguredSessionMark.tsx:42",
         "apps/portal/src/hooks/useTenantConfig.ts:29",
         "apps/portal/src/lib/api/tenant/billing.ts:59"
       ],
@@ -33735,7 +33714,7 @@
       "expression": "backendApi.get<{ url: string }>(",
       "import_chain": [
         "apps/portal/src/routes/shared.routes.imports.ts:88",
-        "apps/portal/src/pages/attendance/ConfiguredSessionMark.tsx:49",
+        "apps/portal/src/pages/attendance/ConfiguredSessionMark.tsx:42",
         "apps/portal/src/hooks/useTenantConfig.ts:29",
         "apps/portal/src/lib/api/tenant/billing.ts:64"
       ],
@@ -33756,7 +33735,7 @@
       "expression": "backendApi.get<PaymentMethod[]>('/organization/billing/payment-methods')",
       "import_chain": [
         "apps/portal/src/routes/shared.routes.imports.ts:88",
-        "apps/portal/src/pages/attendance/ConfiguredSessionMark.tsx:49",
+        "apps/portal/src/pages/attendance/ConfiguredSessionMark.tsx:42",
         "apps/portal/src/hooks/useTenantConfig.ts:29",
         "apps/portal/src/lib/api/tenant/billing.ts:87"
       ],
@@ -33777,7 +33756,7 @@
       "expression": "backendApi.post<PaymentMethod>(",
       "import_chain": [
         "apps/portal/src/routes/shared.routes.imports.ts:88",
-        "apps/portal/src/pages/attendance/ConfiguredSessionMark.tsx:49",
+        "apps/portal/src/pages/attendance/ConfiguredSessionMark.tsx:42",
         "apps/portal/src/hooks/useTenantConfig.ts:29",
         "apps/portal/src/lib/api/tenant/billing.ts:92"
       ],
@@ -33798,7 +33777,7 @@
       "expression": "backendApi.get<DunningSettings>(",
       "import_chain": [
         "apps/portal/src/routes/shared.routes.imports.ts:88",
-        "apps/portal/src/pages/attendance/ConfiguredSessionMark.tsx:49",
+        "apps/portal/src/pages/attendance/ConfiguredSessionMark.tsx:42",
         "apps/portal/src/hooks/useTenantConfig.ts:29",
         "apps/portal/src/lib/api/tenant/dunning.ts:22"
       ],
@@ -33819,7 +33798,7 @@
       "expression": "backendApi.put<DunningSettings>(",
       "import_chain": [
         "apps/portal/src/routes/shared.routes.imports.ts:88",
-        "apps/portal/src/pages/attendance/ConfiguredSessionMark.tsx:49",
+        "apps/portal/src/pages/attendance/ConfiguredSessionMark.tsx:42",
         "apps/portal/src/hooks/useTenantConfig.ts:29",
         "apps/portal/src/lib/api/tenant/dunning.ts:30"
       ],
@@ -33840,7 +33819,7 @@
       "expression": "backendApi.get<SupportedLocale[]>('/organization/locales')",
       "import_chain": [
         "apps/portal/src/routes/shared.routes.imports.ts:88",
-        "apps/portal/src/pages/attendance/ConfiguredSessionMark.tsx:49",
+        "apps/portal/src/pages/attendance/ConfiguredSessionMark.tsx:42",
         "apps/portal/src/hooks/useTenantConfig.ts:29",
         "apps/portal/src/lib/api/tenant/locale-preferences.ts:43"
       ],
@@ -33861,7 +33840,7 @@
       "expression": "backendApi.get<BackendLocalePreference | null>(",
       "import_chain": [
         "apps/portal/src/routes/shared.routes.imports.ts:88",
-        "apps/portal/src/pages/attendance/ConfiguredSessionMark.tsx:49",
+        "apps/portal/src/pages/attendance/ConfiguredSessionMark.tsx:42",
         "apps/portal/src/hooks/useTenantConfig.ts:29",
         "apps/portal/src/lib/api/tenant/locale-preferences.ts:48"
       ],
@@ -33882,7 +33861,7 @@
       "expression": "backendApi.patch(`/users/${userId}/locale-preference`, body)",
       "import_chain": [
         "apps/portal/src/routes/shared.routes.imports.ts:88",
-        "apps/portal/src/pages/attendance/ConfiguredSessionMark.tsx:49",
+        "apps/portal/src/pages/attendance/ConfiguredSessionMark.tsx:42",
         "apps/portal/src/hooks/useTenantConfig.ts:29",
         "apps/portal/src/lib/api/tenant/locale-preferences.ts:59"
       ],
@@ -33903,7 +33882,7 @@
       "expression": "backendApi.post<TenantConfig>(`/organization/${tenantId}/config`, { config })",
       "import_chain": [
         "apps/portal/src/routes/shared.routes.imports.ts:88",
-        "apps/portal/src/pages/attendance/ConfiguredSessionMark.tsx:49",
+        "apps/portal/src/pages/attendance/ConfiguredSessionMark.tsx:42",
         "apps/portal/src/hooks/useTenantConfig.ts:29",
         "apps/portal/src/lib/api/tenant/plans.ts:98"
       ],
@@ -33924,7 +33903,7 @@
       "expression": "backendApi.get<BackendFeatureFlagRow[]>('/feature-flags')",
       "import_chain": [
         "apps/portal/src/routes/shared.routes.imports.ts:88",
-        "apps/portal/src/pages/attendance/ConfiguredSessionMark.tsx:49",
+        "apps/portal/src/pages/attendance/ConfiguredSessionMark.tsx:42",
         "apps/portal/src/hooks/useTenantConfig.ts:29",
         "apps/portal/src/lib/api/tenant/plans.ts:118"
       ],
@@ -33945,7 +33924,7 @@
       "expression": "backendApi.patch(`/organization/feature-flags/${featureKey}`, { isEnabled })",
       "import_chain": [
         "apps/portal/src/routes/shared.routes.imports.ts:88",
-        "apps/portal/src/pages/attendance/ConfiguredSessionMark.tsx:49",
+        "apps/portal/src/pages/attendance/ConfiguredSessionMark.tsx:42",
         "apps/portal/src/hooks/useTenantConfig.ts:29",
         "apps/portal/src/lib/api/tenant/plans.ts:123"
       ],
@@ -33966,7 +33945,7 @@
       "expression": "backendApi.get<BackendFeatureFlagRow[]>('/feature-flags')",
       "import_chain": [
         "apps/portal/src/routes/shared.routes.imports.ts:88",
-        "apps/portal/src/pages/attendance/ConfiguredSessionMark.tsx:49",
+        "apps/portal/src/pages/attendance/ConfiguredSessionMark.tsx:42",
         "apps/portal/src/hooks/useTenantConfig.ts:29",
         "apps/portal/src/lib/api/tenant/plans.ts:142"
       ],
@@ -33987,7 +33966,7 @@
       "expression": "backendApi.patch(`/organization/feature-flags/${key}`, { isEnabled })",
       "import_chain": [
         "apps/portal/src/routes/shared.routes.imports.ts:88",
-        "apps/portal/src/pages/attendance/ConfiguredSessionMark.tsx:49",
+        "apps/portal/src/pages/attendance/ConfiguredSessionMark.tsx:42",
         "apps/portal/src/hooks/useTenantConfig.ts:29",
         "apps/portal/src/lib/api/tenant/plans.ts:153"
       ],
@@ -34008,7 +33987,7 @@
       "expression": "backendApi.post<TenantFeatureFlag>(",
       "import_chain": [
         "apps/portal/src/routes/shared.routes.imports.ts:88",
-        "apps/portal/src/pages/attendance/ConfiguredSessionMark.tsx:49",
+        "apps/portal/src/pages/attendance/ConfiguredSessionMark.tsx:42",
         "apps/portal/src/hooks/useTenantConfig.ts:29",
         "apps/portal/src/lib/api/tenant/plans.ts:157"
       ],
@@ -34029,7 +34008,7 @@
       "expression": "backendApi.get<{ tenantId: string | null }>('/auth/context')",
       "import_chain": [
         "apps/portal/src/routes/shared.routes.imports.ts:88",
-        "apps/portal/src/pages/attendance/ConfiguredSessionMark.tsx:49",
+        "apps/portal/src/pages/attendance/ConfiguredSessionMark.tsx:42",
         "apps/portal/src/hooks/useTenantConfig.ts:29",
         "apps/portal/src/lib/api/tenant/plans.ts:171"
       ],
@@ -34050,7 +34029,7 @@
       "expression": "backendApi.get('/organization/config/detailed')",
       "import_chain": [
         "apps/portal/src/routes/shared.routes.imports.ts:88",
-        "apps/portal/src/pages/attendance/ConfiguredSessionMark.tsx:49",
+        "apps/portal/src/pages/attendance/ConfiguredSessionMark.tsx:42",
         "apps/portal/src/hooks/useTenantConfig.ts:29",
         "apps/portal/src/lib/api/tenant/plans.ts:184"
       ],
@@ -34071,7 +34050,7 @@
       "expression": "backendApi.get('/platform/plans')",
       "import_chain": [
         "apps/portal/src/routes/shared.routes.imports.ts:88",
-        "apps/portal/src/pages/attendance/ConfiguredSessionMark.tsx:49",
+        "apps/portal/src/pages/attendance/ConfiguredSessionMark.tsx:42",
         "apps/portal/src/hooks/useTenantConfig.ts:29",
         "apps/portal/src/lib/api/tenant/plans.ts:227"
       ],
@@ -34092,7 +34071,7 @@
       "expression": "backendApi.get<{ tier: string | null }>('/organization/tier')",
       "import_chain": [
         "apps/portal/src/routes/shared.routes.imports.ts:88",
-        "apps/portal/src/pages/attendance/ConfiguredSessionMark.tsx:49",
+        "apps/portal/src/pages/attendance/ConfiguredSessionMark.tsx:42",
         "apps/portal/src/hooks/useTenantConfig.ts:29",
         "apps/portal/src/lib/api/tenant/plans.ts:261"
       ],
@@ -34113,7 +34092,7 @@
       "expression": "backendApi.get('/organization/tier/details')",
       "import_chain": [
         "apps/portal/src/routes/shared.routes.imports.ts:88",
-        "apps/portal/src/pages/attendance/ConfiguredSessionMark.tsx:49",
+        "apps/portal/src/pages/attendance/ConfiguredSessionMark.tsx:42",
         "apps/portal/src/hooks/useTenantConfig.ts:29",
         "apps/portal/src/lib/api/tenant/plans.ts:266"
       ],
@@ -34134,7 +34113,7 @@
       "expression": "backendApi.get<SubscriptionResponse | null>(",
       "import_chain": [
         "apps/portal/src/routes/shared.routes.imports.ts:88",
-        "apps/portal/src/pages/attendance/ConfiguredSessionMark.tsx:49",
+        "apps/portal/src/pages/attendance/ConfiguredSessionMark.tsx:42",
         "apps/portal/src/hooks/useTenantConfig.ts:29",
         "apps/portal/src/lib/api/tenant/plans.ts:55"
       ],
@@ -34155,7 +34134,7 @@
       "expression": "backendApi.get<PlanEntitlement[]>('/entitlements')",
       "import_chain": [
         "apps/portal/src/routes/shared.routes.imports.ts:88",
-        "apps/portal/src/pages/attendance/ConfiguredSessionMark.tsx:49",
+        "apps/portal/src/pages/attendance/ConfiguredSessionMark.tsx:42",
         "apps/portal/src/hooks/useTenantConfig.ts:29",
         "apps/portal/src/lib/api/tenant/plans.ts:63"
       ],
@@ -34176,7 +34155,7 @@
       "expression": "backendApi.get<PlanCatalogResponse[]>('/entitlements/plans')",
       "import_chain": [
         "apps/portal/src/routes/shared.routes.imports.ts:88",
-        "apps/portal/src/pages/attendance/ConfiguredSessionMark.tsx:49",
+        "apps/portal/src/pages/attendance/ConfiguredSessionMark.tsx:42",
         "apps/portal/src/hooks/useTenantConfig.ts:29",
         "apps/portal/src/lib/api/tenant/plans.ts:71"
       ],
@@ -34197,7 +34176,7 @@
       "expression": "backendApi.get<TenantConfig | null>('/organization/config')",
       "import_chain": [
         "apps/portal/src/routes/shared.routes.imports.ts:88",
-        "apps/portal/src/pages/attendance/ConfiguredSessionMark.tsx:49",
+        "apps/portal/src/pages/attendance/ConfiguredSessionMark.tsx:42",
         "apps/portal/src/hooks/useTenantConfig.ts:29",
         "apps/portal/src/lib/api/tenant/plans.ts:93"
       ],
@@ -34218,7 +34197,7 @@
       "expression": "backendApi.get('/platform/transfer-requests')",
       "import_chain": [
         "apps/portal/src/routes/shared.routes.imports.ts:88",
-        "apps/portal/src/pages/attendance/ConfiguredSessionMark.tsx:49",
+        "apps/portal/src/pages/attendance/ConfiguredSessionMark.tsx:42",
         "apps/portal/src/hooks/useTenantConfig.ts:29",
         "apps/portal/src/lib/api/tenant/transfer-requests.ts:16"
       ],
@@ -34239,7 +34218,7 @@
       "expression": "backendApi.get<TransferRequest[]>('/owner/principal-transfer-requests')",
       "import_chain": [
         "apps/portal/src/routes/shared.routes.imports.ts:88",
-        "apps/portal/src/pages/attendance/ConfiguredSessionMark.tsx:49",
+        "apps/portal/src/pages/attendance/ConfiguredSessionMark.tsx:42",
         "apps/portal/src/hooks/useTenantConfig.ts:29",
         "apps/portal/src/lib/api/tenant/transfer-requests.ts:34"
       ],
@@ -34260,7 +34239,7 @@
       "expression": "backendApi.post('/owner/principal-transfer-requests', params)",
       "import_chain": [
         "apps/portal/src/routes/shared.routes.imports.ts:88",
-        "apps/portal/src/pages/attendance/ConfiguredSessionMark.tsx:49",
+        "apps/portal/src/pages/attendance/ConfiguredSessionMark.tsx:42",
         "apps/portal/src/hooks/useTenantConfig.ts:29",
         "apps/portal/src/lib/api/tenant/transfer-requests.ts:39"
       ],
@@ -34281,7 +34260,7 @@
       "expression": "backendApi.post(`/organization/transfer-requests/${requestId}/cancel`)",
       "import_chain": [
         "apps/portal/src/routes/shared.routes.imports.ts:88",
-        "apps/portal/src/pages/attendance/ConfiguredSessionMark.tsx:49",
+        "apps/portal/src/pages/attendance/ConfiguredSessionMark.tsx:42",
         "apps/portal/src/hooks/useTenantConfig.ts:29",
         "apps/portal/src/lib/api/tenant/transfer-requests.ts:48"
       ],
@@ -34302,7 +34281,7 @@
       "expression": "backendApi.post(`/organization/transfer-requests/${requestId}/decide`, {",
       "import_chain": [
         "apps/portal/src/routes/shared.routes.imports.ts:88",
-        "apps/portal/src/pages/attendance/ConfiguredSessionMark.tsx:49",
+        "apps/portal/src/pages/attendance/ConfiguredSessionMark.tsx:42",
         "apps/portal/src/hooks/useTenantConfig.ts:29",
         "apps/portal/src/lib/api/tenant/transfer-requests.ts:52"
       ],
@@ -34840,7 +34819,7 @@
         "apps/portal/src/pages/MarkAttendance.tsx:261",
         "apps/portal/src/pages/MarkAttendance.tsx:27",
         "apps/portal/src/pages/useConfiguredAttendanceSession.ts:42",
-        "apps/portal/src/lib/api/attendance-configured.ts:292",
+        "apps/portal/src/lib/api/attendance-configured.ts:301",
         "apps/portal/src/lib/api/attendance-configured.ts:210"
       ],
       "allowlist_reason": null
@@ -34863,7 +34842,7 @@
         "apps/portal/src/pages/MarkAttendance.tsx:261",
         "apps/portal/src/pages/MarkAttendance.tsx:27",
         "apps/portal/src/pages/useConfiguredAttendanceSession.ts:42",
-        "apps/portal/src/lib/api/attendance-configured.ts:293",
+        "apps/portal/src/lib/api/attendance-configured.ts:302",
         "apps/portal/src/lib/api/attendance-configured.ts:225"
       ],
       "allowlist_reason": null
@@ -34899,7 +34878,7 @@
       "requirement_id": "BP-ATTENDANCE-POLICY-001",
       "enabled_in_profile": true,
       "verdict": "OK",
-      "location": "apps/portal/src/lib/api/attendance-configured.ts:288",
+      "location": "apps/portal/src/lib/api/attendance-configured.ts:297",
       "column": 26,
       "source_path": "/attendance/policies/current",
       "expression": "backendApi.get<ConfiguredAttendancePolicy>('/attendance/policies/current')",
@@ -34908,7 +34887,7 @@
         "apps/portal/src/pages/MarkAttendance.tsx:261",
         "apps/portal/src/pages/MarkAttendance.tsx:27",
         "apps/portal/src/pages/useConfiguredAttendanceSession.ts:42",
-        "apps/portal/src/lib/api/attendance-configured.ts:287"
+        "apps/portal/src/lib/api/attendance-configured.ts:296"
       ],
       "allowlist_reason": null
     },
@@ -61172,10 +61151,10 @@
       "route": "/grades/manager",
       "operation": "AcademicAssessmentReadController_list",
       "binding": "GET /api/v1/academic/assessments",
-      "catalogue_id": null,
-      "requirement_id": null,
+      "catalogue_id": "academic.assessment_definition.list",
+      "requirement_id": "BP-ASSESSMENT-DEFINITION-LIST-001",
       "enabled_in_profile": false,
-      "verdict": "UNCATALOGUED",
+      "verdict": "NOT-ENABLED",
       "location": "apps/portal/src/components/grades/lifecycle-review/submitted-grade-choices.ts:19",
       "column": 79,
       "source_path": "/academic/assessments",
@@ -62094,10 +62073,10 @@
       "route": "/grades/manager",
       "operation": "AcademicAssessmentAssignmentsController_mine",
       "binding": "GET /api/v1/academic/assessment-assignments",
-      "catalogue_id": null,
-      "requirement_id": null,
+      "catalogue_id": "academic.assessment_assignment.list_mine",
+      "requirement_id": "BP-ASSESSMENT-ASSIGNMENT-MINE-LIST-001",
       "enabled_in_profile": false,
-      "verdict": "UNCATALOGUED",
+      "verdict": "NOT-ENABLED",
       "location": "apps/portal/src/pages/academic/assessment-definition-queries.ts:50",
       "column": 30,
       "source_path": "/academic/assessment-assignments",
@@ -102949,7 +102928,7 @@
       "expression": "http.post(path, correctionBody(request), {",
       "import_chain": [
         "apps/portal/src/routes/shared.routes.imports.ts:88",
-        "apps/portal/src/pages/attendance/ConfiguredSessionMark.tsx:49",
+        "apps/portal/src/pages/attendance/ConfiguredSessionMark.tsx:42",
         "apps/portal/src/pages/attendance/configured/CommittedMarksCorrection.tsx:28",
         "apps/portal/src/pages/attendance/correction/AttendanceCommittedMarks.tsx:38",
         "apps/portal/src/pages/attendance/correction/AttendanceCommittedMarks.tsx:66",
@@ -102975,7 +102954,7 @@
       "expression": "http.post(path, correctionBody(request), {",
       "import_chain": [
         "apps/portal/src/routes/shared.routes.imports.ts:88",
-        "apps/portal/src/pages/attendance/ConfiguredSessionMark.tsx:49",
+        "apps/portal/src/pages/attendance/ConfiguredSessionMark.tsx:42",
         "apps/portal/src/pages/attendance/configured/CommittedMarksCorrection.tsx:28",
         "apps/portal/src/pages/attendance/correction/AttendanceCommittedMarks.tsx:38",
         "apps/portal/src/pages/attendance/correction/AttendanceCommittedMarks.tsx:66",
@@ -103001,7 +102980,7 @@
       "expression": "http.post(path, correctionBody(request), {",
       "import_chain": [
         "apps/portal/src/routes/shared.routes.imports.ts:88",
-        "apps/portal/src/pages/attendance/ConfiguredSessionMark.tsx:49",
+        "apps/portal/src/pages/attendance/ConfiguredSessionMark.tsx:42",
         "apps/portal/src/pages/attendance/configured/CommittedMarksCorrection.tsx:28",
         "apps/portal/src/pages/attendance/correction/AttendanceCommittedMarks.tsx:38",
         "apps/portal/src/pages/attendance/correction/AttendanceCommittedMarks.tsx:66",
@@ -103027,7 +103006,7 @@
       "expression": "http.post(path, correctionBody(request), {",
       "import_chain": [
         "apps/portal/src/routes/shared.routes.imports.ts:88",
-        "apps/portal/src/pages/attendance/ConfiguredSessionMark.tsx:49",
+        "apps/portal/src/pages/attendance/ConfiguredSessionMark.tsx:42",
         "apps/portal/src/pages/attendance/configured/CommittedMarksCorrection.tsx:28",
         "apps/portal/src/pages/attendance/correction/AttendanceCommittedMarks.tsx:38",
         "apps/portal/src/pages/attendance/correction/AttendanceCommittedMarks.tsx:66",
@@ -103053,7 +103032,7 @@
       "expression": "http.post(path, correctionBody(request), {",
       "import_chain": [
         "apps/portal/src/routes/shared.routes.imports.ts:88",
-        "apps/portal/src/pages/attendance/ConfiguredSessionMark.tsx:49",
+        "apps/portal/src/pages/attendance/ConfiguredSessionMark.tsx:42",
         "apps/portal/src/pages/attendance/configured/CommittedMarksCorrection.tsx:28",
         "apps/portal/src/pages/attendance/correction/AttendanceCommittedMarks.tsx:38",
         "apps/portal/src/pages/attendance/correction/AttendanceCommittedMarks.tsx:66",
@@ -103079,7 +103058,7 @@
       "expression": "http.post(path, correctionBody(request), {",
       "import_chain": [
         "apps/portal/src/routes/shared.routes.imports.ts:88",
-        "apps/portal/src/pages/attendance/ConfiguredSessionMark.tsx:49",
+        "apps/portal/src/pages/attendance/ConfiguredSessionMark.tsx:42",
         "apps/portal/src/pages/attendance/configured/CommittedMarksCorrection.tsx:28",
         "apps/portal/src/pages/attendance/correction/AttendanceCommittedMarks.tsx:38",
         "apps/portal/src/pages/attendance/correction/AttendanceCommittedMarks.tsx:66",
@@ -103105,7 +103084,7 @@
       "expression": "http.post(path, correctionBody(request), {",
       "import_chain": [
         "apps/portal/src/routes/shared.routes.imports.ts:88",
-        "apps/portal/src/pages/attendance/ConfiguredSessionMark.tsx:49",
+        "apps/portal/src/pages/attendance/ConfiguredSessionMark.tsx:42",
         "apps/portal/src/pages/attendance/configured/CommittedMarksCorrection.tsx:28",
         "apps/portal/src/pages/attendance/correction/AttendanceCommittedMarks.tsx:38",
         "apps/portal/src/pages/attendance/correction/AttendanceCommittedMarks.tsx:66",
@@ -103131,7 +103110,7 @@
       "expression": "http.post(path, correctionBody(request), {",
       "import_chain": [
         "apps/portal/src/routes/shared.routes.imports.ts:88",
-        "apps/portal/src/pages/attendance/ConfiguredSessionMark.tsx:49",
+        "apps/portal/src/pages/attendance/ConfiguredSessionMark.tsx:42",
         "apps/portal/src/pages/attendance/configured/CommittedMarksCorrection.tsx:28",
         "apps/portal/src/pages/attendance/correction/AttendanceCommittedMarks.tsx:38",
         "apps/portal/src/pages/attendance/correction/AttendanceCommittedMarks.tsx:66",
@@ -103157,7 +103136,7 @@
       "expression": "http.post(path, correctionBody(request), {",
       "import_chain": [
         "apps/portal/src/routes/shared.routes.imports.ts:88",
-        "apps/portal/src/pages/attendance/ConfiguredSessionMark.tsx:49",
+        "apps/portal/src/pages/attendance/ConfiguredSessionMark.tsx:42",
         "apps/portal/src/pages/attendance/configured/CommittedMarksCorrection.tsx:28",
         "apps/portal/src/pages/attendance/correction/AttendanceCommittedMarks.tsx:38",
         "apps/portal/src/pages/attendance/correction/AttendanceCommittedMarks.tsx:66",
@@ -103183,7 +103162,7 @@
       "expression": "backendApi.post(url, data, config)",
       "import_chain": [
         "apps/portal/src/routes/shared.routes.imports.ts:88",
-        "apps/portal/src/pages/attendance/ConfiguredSessionMark.tsx:49",
+        "apps/portal/src/pages/attendance/ConfiguredSessionMark.tsx:42",
         "apps/portal/src/pages/attendance/configured/CommittedMarksCorrection.tsx:28",
         "apps/portal/src/pages/attendance/correction/AttendanceCommittedMarks.tsx:38",
         "apps/portal/src/pages/attendance/correction/AttendanceCommittedMarks.tsx:66",
@@ -103208,7 +103187,7 @@
       "expression": "http.get(CAPABILITY_PROJECTION_PATH, {",
       "import_chain": [
         "apps/portal/src/routes/shared.routes.imports.ts:88",
-        "apps/portal/src/pages/attendance/ConfiguredSessionMark.tsx:49",
+        "apps/portal/src/pages/attendance/ConfiguredSessionMark.tsx:42",
         "apps/portal/src/pages/attendance/configured/CommittedMarksCorrection.tsx:28",
         "apps/portal/src/pages/attendance/correction/AttendanceCommittedMarks.tsx:38",
         "apps/portal/src/pages/attendance/correction/AttendanceCommittedMarks.tsx:66",
@@ -103235,7 +103214,7 @@
       "expression": "fetcher()",
       "import_chain": [
         "apps/portal/src/routes/shared.routes.imports.ts:88",
-        "apps/portal/src/pages/attendance/ConfiguredSessionMark.tsx:49",
+        "apps/portal/src/pages/attendance/ConfiguredSessionMark.tsx:42",
         "apps/portal/src/pages/attendance/configured/CommittedMarksCorrection.tsx:28",
         "apps/portal/src/pages/attendance/correction/AttendanceCommittedMarks.tsx:38",
         "apps/portal/src/pages/attendance/correction/AttendanceCommittedMarks.tsx:66",
@@ -103262,7 +103241,7 @@
       "expression": "backendApi.get(url, config)",
       "import_chain": [
         "apps/portal/src/routes/shared.routes.imports.ts:88",
-        "apps/portal/src/pages/attendance/ConfiguredSessionMark.tsx:49",
+        "apps/portal/src/pages/attendance/ConfiguredSessionMark.tsx:42",
         "apps/portal/src/pages/attendance/configured/CommittedMarksCorrection.tsx:28",
         "apps/portal/src/pages/attendance/correction/AttendanceCommittedMarks.tsx:38",
         "apps/portal/src/pages/attendance/correction/AttendanceCommittedMarks.tsx:66",
@@ -103289,7 +103268,7 @@
       "expression": "backendApi.get<CommittedRegisterPage>(",
       "import_chain": [
         "apps/portal/src/routes/shared.routes.imports.ts:88",
-        "apps/portal/src/pages/attendance/ConfiguredSessionMark.tsx:49",
+        "apps/portal/src/pages/attendance/ConfiguredSessionMark.tsx:42",
         "apps/portal/src/pages/attendance/configured/ReopenedRegister.tsx:13",
         "apps/portal/src/lib/api/attendance-commit-read.ts:23"
       ],
@@ -103310,7 +103289,7 @@
       "expression": "backendApi.get<AttendancePolicyVersion>('/attendance/policies/current')",
       "import_chain": [
         "apps/portal/src/routes/shared.routes.imports.ts:88",
-        "apps/portal/src/pages/attendance/ConfiguredSessionMark.tsx:49",
+        "apps/portal/src/pages/attendance/ConfiguredSessionMark.tsx:42",
         "apps/portal/src/lib/api/attendance-configured.ts:155"
       ],
       "allowlist_reason": null
@@ -103330,7 +103309,7 @@
       "expression": "backendApi.post<ConfiguredSession>(",
       "import_chain": [
         "apps/portal/src/routes/shared.routes.imports.ts:88",
-        "apps/portal/src/pages/attendance/ConfiguredSessionMark.tsx:49",
+        "apps/portal/src/pages/attendance/ConfiguredSessionMark.tsx:42",
         "apps/portal/src/pages/attendance/configured/useConfiguredMarking.ts:94",
         "apps/portal/src/lib/api/attendance-configured.ts:187"
       ],
@@ -103351,7 +103330,7 @@
       "expression": "backendApi.get<ConfiguredSession>(",
       "import_chain": [
         "apps/portal/src/routes/shared.routes.imports.ts:88",
-        "apps/portal/src/pages/attendance/ConfiguredSessionMark.tsx:49",
+        "apps/portal/src/pages/attendance/ConfiguredSessionMark.tsx:42",
         "apps/portal/src/pages/attendance/configured/useConfiguredMarking.ts:94",
         "apps/portal/src/lib/api/attendance-configured.ts:210"
       ],
@@ -103372,7 +103351,7 @@
       "expression": "backendApi.get<CursorPage<ConfiguredRosterEntry>>(",
       "import_chain": [
         "apps/portal/src/routes/shared.routes.imports.ts:88",
-        "apps/portal/src/pages/attendance/ConfiguredSessionMark.tsx:49",
+        "apps/portal/src/pages/attendance/ConfiguredSessionMark.tsx:42",
         "apps/portal/src/pages/attendance/configured/useConfiguredMarking.ts:94",
         "apps/portal/src/lib/api/attendance-configured.ts:225"
       ],
@@ -103393,7 +103372,7 @@
       "expression": "backendApi.post<ConfiguredCommit>(",
       "import_chain": [
         "apps/portal/src/routes/shared.routes.imports.ts:88",
-        "apps/portal/src/pages/attendance/ConfiguredSessionMark.tsx:49",
+        "apps/portal/src/pages/attendance/ConfiguredSessionMark.tsx:42",
         "apps/portal/src/pages/attendance/configured/useConfiguredMarking.ts:94",
         "apps/portal/src/lib/api/attendance-configured.ts:240"
       ],
@@ -103408,15 +103387,15 @@
       "requirement_id": "BP-ATTENDANCE-MARKABLE-CLASS-LIST-001",
       "enabled_in_profile": false,
       "verdict": "NOT-ENABLED",
-      "location": "apps/portal/src/lib/api/attendance-configured.ts:265",
+      "location": "apps/portal/src/lib/api/attendance-configured.ts:270",
       "column": 28,
       "source_path": "/attendance/markable-classes",
-      "expression": "backendApi.get<CursorPage<{ id: string }> | { id: string }[]>(",
+      "expression": "backendApi.get<CursorPage<MarkableCohort> | MarkableCohort[]>(",
       "import_chain": [
         "apps/portal/src/routes/shared.routes.imports.ts:88",
-        "apps/portal/src/pages/attendance/ConfiguredSessionMark.tsx:49",
-        "apps/portal/src/pages/attendance/ConfiguredSessionMark.tsx:38",
-        "apps/portal/src/lib/api/attendance-configured.ts:261"
+        "apps/portal/src/pages/attendance/ConfiguredSessionMark.tsx:42",
+        "apps/portal/src/pages/attendance/ConfiguredSessionMark.tsx:37",
+        "apps/portal/src/lib/api/attendance-configured.ts:266"
       ],
       "allowlist_reason": null
     },
@@ -103477,27 +103456,6 @@
     {
       "screen": "ConfiguredSessionMark",
       "route": "/teacher/attendance/configured",
-      "operation": "ClassesController_findAll",
-      "binding": "GET /api/v1/classes",
-      "catalogue_id": null,
-      "requirement_id": null,
-      "enabled_in_profile": false,
-      "verdict": "UNCATALOGUED",
-      "location": "apps/portal/src/lib/api/classes.ts:62",
-      "column": 30,
-      "source_path": "/classes",
-      "expression": "backendApi.get<Class[] | { data?: Class[]; meta?: PageMeta }>(",
-      "import_chain": [
-        "apps/portal/src/routes/shared.routes.imports.ts:88",
-        "apps/portal/src/pages/attendance/ConfiguredSessionMark.tsx:49",
-        "apps/portal/src/pages/attendance/ConfiguredSessionMark.tsx:38",
-        "apps/portal/src/lib/api/classes.ts:59"
-      ],
-      "allowlist_reason": null
-    },
-    {
-      "screen": "ConfiguredSessionMark",
-      "route": "/teacher/attendance/configured",
       "operation": "BillingPaymentMethodsController_remove",
       "binding": "DELETE /api/v1/organization/billing/payment-methods/:id",
       "catalogue_id": null,
@@ -103510,7 +103468,7 @@
       "expression": "backendApi.delete(`/organization/billing/payment-methods/${id}`)",
       "import_chain": [
         "apps/portal/src/routes/shared.routes.imports.ts:88",
-        "apps/portal/src/pages/attendance/ConfiguredSessionMark.tsx:49",
+        "apps/portal/src/pages/attendance/ConfiguredSessionMark.tsx:42",
         "apps/portal/src/hooks/useTenantConfig.ts:29",
         "apps/portal/src/lib/api/tenant/billing.ts:102"
       ],
@@ -103531,7 +103489,7 @@
       "expression": "backendApi.post(`/organization/billing/payment-methods/${id}/set-default`)",
       "import_chain": [
         "apps/portal/src/routes/shared.routes.imports.ts:88",
-        "apps/portal/src/pages/attendance/ConfiguredSessionMark.tsx:49",
+        "apps/portal/src/pages/attendance/ConfiguredSessionMark.tsx:42",
         "apps/portal/src/hooks/useTenantConfig.ts:29",
         "apps/portal/src/lib/api/tenant/billing.ts:106"
       ],
@@ -103552,7 +103510,7 @@
       "expression": "backendApi.post('/organization/plan/upgrade', { planId: newPlanId, billingCycle })",
       "import_chain": [
         "apps/portal/src/routes/shared.routes.imports.ts:88",
-        "apps/portal/src/pages/attendance/ConfiguredSessionMark.tsx:49",
+        "apps/portal/src/pages/attendance/ConfiguredSessionMark.tsx:42",
         "apps/portal/src/hooks/useTenantConfig.ts:29",
         "apps/portal/src/lib/api/tenant/billing.ts:118"
       ],
@@ -103573,7 +103531,7 @@
       "expression": "backendApi.post('/organization/plan/downgrade', { planId: newPlanId })",
       "import_chain": [
         "apps/portal/src/routes/shared.routes.imports.ts:88",
-        "apps/portal/src/pages/attendance/ConfiguredSessionMark.tsx:49",
+        "apps/portal/src/pages/attendance/ConfiguredSessionMark.tsx:42",
         "apps/portal/src/hooks/useTenantConfig.ts:29",
         "apps/portal/src/lib/api/tenant/billing.ts:125"
       ],
@@ -103594,7 +103552,7 @@
       "expression": "backendApi.post('/organization/plan/cancel', { reason })",
       "import_chain": [
         "apps/portal/src/routes/shared.routes.imports.ts:88",
-        "apps/portal/src/pages/attendance/ConfiguredSessionMark.tsx:49",
+        "apps/portal/src/pages/attendance/ConfiguredSessionMark.tsx:42",
         "apps/portal/src/hooks/useTenantConfig.ts:29",
         "apps/portal/src/lib/api/tenant/billing.ts:129"
       ],
@@ -103615,7 +103573,7 @@
       "expression": "backendApi.get<{ country_preset_id: string | null }>(",
       "import_chain": [
         "apps/portal/src/routes/shared.routes.imports.ts:88",
-        "apps/portal/src/pages/attendance/ConfiguredSessionMark.tsx:49",
+        "apps/portal/src/pages/attendance/ConfiguredSessionMark.tsx:42",
         "apps/portal/src/hooks/useTenantConfig.ts:29",
         "apps/portal/src/lib/api/tenant/billing.ts:151"
       ],
@@ -103636,7 +103594,7 @@
       "expression": "backendApi.get<CountryPresetInfo[]>('/organization/country-presets')",
       "import_chain": [
         "apps/portal/src/routes/shared.routes.imports.ts:88",
-        "apps/portal/src/pages/attendance/ConfiguredSessionMark.tsx:49",
+        "apps/portal/src/pages/attendance/ConfiguredSessionMark.tsx:42",
         "apps/portal/src/hooks/useTenantConfig.ts:29",
         "apps/portal/src/lib/api/tenant/billing.ts:161",
         "apps/portal/src/lib/api/tenant/billing.ts:196"
@@ -103658,7 +103616,7 @@
       "expression": "backendApi.get<Translation[]>('/organization/translations', {",
       "import_chain": [
         "apps/portal/src/routes/shared.routes.imports.ts:88",
-        "apps/portal/src/pages/attendance/ConfiguredSessionMark.tsx:49",
+        "apps/portal/src/pages/attendance/ConfiguredSessionMark.tsx:42",
         "apps/portal/src/hooks/useTenantConfig.ts:29",
         "apps/portal/src/lib/api/tenant/billing.ts:215"
       ],
@@ -103679,7 +103637,7 @@
       "expression": "backendApi.post<Translation>('/organization/translations', translation)",
       "import_chain": [
         "apps/portal/src/routes/shared.routes.imports.ts:88",
-        "apps/portal/src/pages/attendance/ConfiguredSessionMark.tsx:49",
+        "apps/portal/src/pages/attendance/ConfiguredSessionMark.tsx:42",
         "apps/portal/src/hooks/useTenantConfig.ts:29",
         "apps/portal/src/lib/api/tenant/billing.ts:224"
       ],
@@ -103700,7 +103658,7 @@
       "expression": "backendApi.patch<Translation>(",
       "import_chain": [
         "apps/portal/src/routes/shared.routes.imports.ts:88",
-        "apps/portal/src/pages/attendance/ConfiguredSessionMark.tsx:49",
+        "apps/portal/src/pages/attendance/ConfiguredSessionMark.tsx:42",
         "apps/portal/src/hooks/useTenantConfig.ts:29",
         "apps/portal/src/lib/api/tenant/billing.ts:231"
       ],
@@ -103721,7 +103679,7 @@
       "expression": "backendApi.get<TenantUsage[]>('/organization/usage', {",
       "import_chain": [
         "apps/portal/src/routes/shared.routes.imports.ts:88",
-        "apps/portal/src/pages/attendance/ConfiguredSessionMark.tsx:49",
+        "apps/portal/src/pages/attendance/ConfiguredSessionMark.tsx:42",
         "apps/portal/src/hooks/useTenantConfig.ts:29",
         "apps/portal/src/lib/api/tenant/billing.ts:25"
       ],
@@ -103742,7 +103700,7 @@
       "expression": "backendApi.get<TenantUsage | null>('/organization/usage/current')",
       "import_chain": [
         "apps/portal/src/routes/shared.routes.imports.ts:88",
-        "apps/portal/src/pages/attendance/ConfiguredSessionMark.tsx:49",
+        "apps/portal/src/pages/attendance/ConfiguredSessionMark.tsx:42",
         "apps/portal/src/hooks/useTenantConfig.ts:29",
         "apps/portal/src/lib/api/tenant/billing.ts:36"
       ],
@@ -103763,7 +103721,7 @@
       "expression": "backendApi.get<Invoice[]>('/organization/billing/invoices')",
       "import_chain": [
         "apps/portal/src/routes/shared.routes.imports.ts:88",
-        "apps/portal/src/pages/attendance/ConfiguredSessionMark.tsx:49",
+        "apps/portal/src/pages/attendance/ConfiguredSessionMark.tsx:42",
         "apps/portal/src/hooks/useTenantConfig.ts:29",
         "apps/portal/src/lib/api/tenant/billing.ts:59"
       ],
@@ -103784,7 +103742,7 @@
       "expression": "backendApi.get<{ url: string }>(",
       "import_chain": [
         "apps/portal/src/routes/shared.routes.imports.ts:88",
-        "apps/portal/src/pages/attendance/ConfiguredSessionMark.tsx:49",
+        "apps/portal/src/pages/attendance/ConfiguredSessionMark.tsx:42",
         "apps/portal/src/hooks/useTenantConfig.ts:29",
         "apps/portal/src/lib/api/tenant/billing.ts:64"
       ],
@@ -103805,7 +103763,7 @@
       "expression": "backendApi.get<PaymentMethod[]>('/organization/billing/payment-methods')",
       "import_chain": [
         "apps/portal/src/routes/shared.routes.imports.ts:88",
-        "apps/portal/src/pages/attendance/ConfiguredSessionMark.tsx:49",
+        "apps/portal/src/pages/attendance/ConfiguredSessionMark.tsx:42",
         "apps/portal/src/hooks/useTenantConfig.ts:29",
         "apps/portal/src/lib/api/tenant/billing.ts:87"
       ],
@@ -103826,7 +103784,7 @@
       "expression": "backendApi.post<PaymentMethod>(",
       "import_chain": [
         "apps/portal/src/routes/shared.routes.imports.ts:88",
-        "apps/portal/src/pages/attendance/ConfiguredSessionMark.tsx:49",
+        "apps/portal/src/pages/attendance/ConfiguredSessionMark.tsx:42",
         "apps/portal/src/hooks/useTenantConfig.ts:29",
         "apps/portal/src/lib/api/tenant/billing.ts:92"
       ],
@@ -103847,7 +103805,7 @@
       "expression": "backendApi.get<DunningSettings>(",
       "import_chain": [
         "apps/portal/src/routes/shared.routes.imports.ts:88",
-        "apps/portal/src/pages/attendance/ConfiguredSessionMark.tsx:49",
+        "apps/portal/src/pages/attendance/ConfiguredSessionMark.tsx:42",
         "apps/portal/src/hooks/useTenantConfig.ts:29",
         "apps/portal/src/lib/api/tenant/dunning.ts:22"
       ],
@@ -103868,7 +103826,7 @@
       "expression": "backendApi.put<DunningSettings>(",
       "import_chain": [
         "apps/portal/src/routes/shared.routes.imports.ts:88",
-        "apps/portal/src/pages/attendance/ConfiguredSessionMark.tsx:49",
+        "apps/portal/src/pages/attendance/ConfiguredSessionMark.tsx:42",
         "apps/portal/src/hooks/useTenantConfig.ts:29",
         "apps/portal/src/lib/api/tenant/dunning.ts:30"
       ],
@@ -103889,7 +103847,7 @@
       "expression": "backendApi.get<SupportedLocale[]>('/organization/locales')",
       "import_chain": [
         "apps/portal/src/routes/shared.routes.imports.ts:88",
-        "apps/portal/src/pages/attendance/ConfiguredSessionMark.tsx:49",
+        "apps/portal/src/pages/attendance/ConfiguredSessionMark.tsx:42",
         "apps/portal/src/hooks/useTenantConfig.ts:29",
         "apps/portal/src/lib/api/tenant/locale-preferences.ts:43"
       ],
@@ -103910,7 +103868,7 @@
       "expression": "backendApi.get<BackendLocalePreference | null>(",
       "import_chain": [
         "apps/portal/src/routes/shared.routes.imports.ts:88",
-        "apps/portal/src/pages/attendance/ConfiguredSessionMark.tsx:49",
+        "apps/portal/src/pages/attendance/ConfiguredSessionMark.tsx:42",
         "apps/portal/src/hooks/useTenantConfig.ts:29",
         "apps/portal/src/lib/api/tenant/locale-preferences.ts:48"
       ],
@@ -103931,7 +103889,7 @@
       "expression": "backendApi.patch(`/users/${userId}/locale-preference`, body)",
       "import_chain": [
         "apps/portal/src/routes/shared.routes.imports.ts:88",
-        "apps/portal/src/pages/attendance/ConfiguredSessionMark.tsx:49",
+        "apps/portal/src/pages/attendance/ConfiguredSessionMark.tsx:42",
         "apps/portal/src/hooks/useTenantConfig.ts:29",
         "apps/portal/src/lib/api/tenant/locale-preferences.ts:59"
       ],
@@ -103952,7 +103910,7 @@
       "expression": "backendApi.post<TenantConfig>(`/organization/${tenantId}/config`, { config })",
       "import_chain": [
         "apps/portal/src/routes/shared.routes.imports.ts:88",
-        "apps/portal/src/pages/attendance/ConfiguredSessionMark.tsx:49",
+        "apps/portal/src/pages/attendance/ConfiguredSessionMark.tsx:42",
         "apps/portal/src/hooks/useTenantConfig.ts:29",
         "apps/portal/src/lib/api/tenant/plans.ts:98"
       ],
@@ -103973,7 +103931,7 @@
       "expression": "backendApi.get<BackendFeatureFlagRow[]>('/feature-flags')",
       "import_chain": [
         "apps/portal/src/routes/shared.routes.imports.ts:88",
-        "apps/portal/src/pages/attendance/ConfiguredSessionMark.tsx:49",
+        "apps/portal/src/pages/attendance/ConfiguredSessionMark.tsx:42",
         "apps/portal/src/hooks/useTenantConfig.ts:29",
         "apps/portal/src/lib/api/tenant/plans.ts:118"
       ],
@@ -103994,7 +103952,7 @@
       "expression": "backendApi.patch(`/organization/feature-flags/${featureKey}`, { isEnabled })",
       "import_chain": [
         "apps/portal/src/routes/shared.routes.imports.ts:88",
-        "apps/portal/src/pages/attendance/ConfiguredSessionMark.tsx:49",
+        "apps/portal/src/pages/attendance/ConfiguredSessionMark.tsx:42",
         "apps/portal/src/hooks/useTenantConfig.ts:29",
         "apps/portal/src/lib/api/tenant/plans.ts:123"
       ],
@@ -104015,7 +103973,7 @@
       "expression": "backendApi.get<BackendFeatureFlagRow[]>('/feature-flags')",
       "import_chain": [
         "apps/portal/src/routes/shared.routes.imports.ts:88",
-        "apps/portal/src/pages/attendance/ConfiguredSessionMark.tsx:49",
+        "apps/portal/src/pages/attendance/ConfiguredSessionMark.tsx:42",
         "apps/portal/src/hooks/useTenantConfig.ts:29",
         "apps/portal/src/lib/api/tenant/plans.ts:142"
       ],
@@ -104036,7 +103994,7 @@
       "expression": "backendApi.patch(`/organization/feature-flags/${key}`, { isEnabled })",
       "import_chain": [
         "apps/portal/src/routes/shared.routes.imports.ts:88",
-        "apps/portal/src/pages/attendance/ConfiguredSessionMark.tsx:49",
+        "apps/portal/src/pages/attendance/ConfiguredSessionMark.tsx:42",
         "apps/portal/src/hooks/useTenantConfig.ts:29",
         "apps/portal/src/lib/api/tenant/plans.ts:153"
       ],
@@ -104057,7 +104015,7 @@
       "expression": "backendApi.post<TenantFeatureFlag>(",
       "import_chain": [
         "apps/portal/src/routes/shared.routes.imports.ts:88",
-        "apps/portal/src/pages/attendance/ConfiguredSessionMark.tsx:49",
+        "apps/portal/src/pages/attendance/ConfiguredSessionMark.tsx:42",
         "apps/portal/src/hooks/useTenantConfig.ts:29",
         "apps/portal/src/lib/api/tenant/plans.ts:157"
       ],
@@ -104078,7 +104036,7 @@
       "expression": "backendApi.get<{ tenantId: string | null }>('/auth/context')",
       "import_chain": [
         "apps/portal/src/routes/shared.routes.imports.ts:88",
-        "apps/portal/src/pages/attendance/ConfiguredSessionMark.tsx:49",
+        "apps/portal/src/pages/attendance/ConfiguredSessionMark.tsx:42",
         "apps/portal/src/hooks/useTenantConfig.ts:29",
         "apps/portal/src/lib/api/tenant/plans.ts:171"
       ],
@@ -104099,7 +104057,7 @@
       "expression": "backendApi.get('/organization/config/detailed')",
       "import_chain": [
         "apps/portal/src/routes/shared.routes.imports.ts:88",
-        "apps/portal/src/pages/attendance/ConfiguredSessionMark.tsx:49",
+        "apps/portal/src/pages/attendance/ConfiguredSessionMark.tsx:42",
         "apps/portal/src/hooks/useTenantConfig.ts:29",
         "apps/portal/src/lib/api/tenant/plans.ts:184"
       ],
@@ -104120,7 +104078,7 @@
       "expression": "backendApi.get('/platform/plans')",
       "import_chain": [
         "apps/portal/src/routes/shared.routes.imports.ts:88",
-        "apps/portal/src/pages/attendance/ConfiguredSessionMark.tsx:49",
+        "apps/portal/src/pages/attendance/ConfiguredSessionMark.tsx:42",
         "apps/portal/src/hooks/useTenantConfig.ts:29",
         "apps/portal/src/lib/api/tenant/plans.ts:227"
       ],
@@ -104141,7 +104099,7 @@
       "expression": "backendApi.get<{ tier: string | null }>('/organization/tier')",
       "import_chain": [
         "apps/portal/src/routes/shared.routes.imports.ts:88",
-        "apps/portal/src/pages/attendance/ConfiguredSessionMark.tsx:49",
+        "apps/portal/src/pages/attendance/ConfiguredSessionMark.tsx:42",
         "apps/portal/src/hooks/useTenantConfig.ts:29",
         "apps/portal/src/lib/api/tenant/plans.ts:261"
       ],
@@ -104162,7 +104120,7 @@
       "expression": "backendApi.get('/organization/tier/details')",
       "import_chain": [
         "apps/portal/src/routes/shared.routes.imports.ts:88",
-        "apps/portal/src/pages/attendance/ConfiguredSessionMark.tsx:49",
+        "apps/portal/src/pages/attendance/ConfiguredSessionMark.tsx:42",
         "apps/portal/src/hooks/useTenantConfig.ts:29",
         "apps/portal/src/lib/api/tenant/plans.ts:266"
       ],
@@ -104183,7 +104141,7 @@
       "expression": "backendApi.get<SubscriptionResponse | null>(",
       "import_chain": [
         "apps/portal/src/routes/shared.routes.imports.ts:88",
-        "apps/portal/src/pages/attendance/ConfiguredSessionMark.tsx:49",
+        "apps/portal/src/pages/attendance/ConfiguredSessionMark.tsx:42",
         "apps/portal/src/hooks/useTenantConfig.ts:29",
         "apps/portal/src/lib/api/tenant/plans.ts:55"
       ],
@@ -104204,7 +104162,7 @@
       "expression": "backendApi.get<PlanEntitlement[]>('/entitlements')",
       "import_chain": [
         "apps/portal/src/routes/shared.routes.imports.ts:88",
-        "apps/portal/src/pages/attendance/ConfiguredSessionMark.tsx:49",
+        "apps/portal/src/pages/attendance/ConfiguredSessionMark.tsx:42",
         "apps/portal/src/hooks/useTenantConfig.ts:29",
         "apps/portal/src/lib/api/tenant/plans.ts:63"
       ],
@@ -104225,7 +104183,7 @@
       "expression": "backendApi.get<PlanCatalogResponse[]>('/entitlements/plans')",
       "import_chain": [
         "apps/portal/src/routes/shared.routes.imports.ts:88",
-        "apps/portal/src/pages/attendance/ConfiguredSessionMark.tsx:49",
+        "apps/portal/src/pages/attendance/ConfiguredSessionMark.tsx:42",
         "apps/portal/src/hooks/useTenantConfig.ts:29",
         "apps/portal/src/lib/api/tenant/plans.ts:71"
       ],
@@ -104246,7 +104204,7 @@
       "expression": "backendApi.get<TenantConfig | null>('/organization/config')",
       "import_chain": [
         "apps/portal/src/routes/shared.routes.imports.ts:88",
-        "apps/portal/src/pages/attendance/ConfiguredSessionMark.tsx:49",
+        "apps/portal/src/pages/attendance/ConfiguredSessionMark.tsx:42",
         "apps/portal/src/hooks/useTenantConfig.ts:29",
         "apps/portal/src/lib/api/tenant/plans.ts:93"
       ],
@@ -104267,7 +104225,7 @@
       "expression": "backendApi.get('/platform/transfer-requests')",
       "import_chain": [
         "apps/portal/src/routes/shared.routes.imports.ts:88",
-        "apps/portal/src/pages/attendance/ConfiguredSessionMark.tsx:49",
+        "apps/portal/src/pages/attendance/ConfiguredSessionMark.tsx:42",
         "apps/portal/src/hooks/useTenantConfig.ts:29",
         "apps/portal/src/lib/api/tenant/transfer-requests.ts:16"
       ],
@@ -104288,7 +104246,7 @@
       "expression": "backendApi.get<TransferRequest[]>('/owner/principal-transfer-requests')",
       "import_chain": [
         "apps/portal/src/routes/shared.routes.imports.ts:88",
-        "apps/portal/src/pages/attendance/ConfiguredSessionMark.tsx:49",
+        "apps/portal/src/pages/attendance/ConfiguredSessionMark.tsx:42",
         "apps/portal/src/hooks/useTenantConfig.ts:29",
         "apps/portal/src/lib/api/tenant/transfer-requests.ts:34"
       ],
@@ -104309,7 +104267,7 @@
       "expression": "backendApi.post('/owner/principal-transfer-requests', params)",
       "import_chain": [
         "apps/portal/src/routes/shared.routes.imports.ts:88",
-        "apps/portal/src/pages/attendance/ConfiguredSessionMark.tsx:49",
+        "apps/portal/src/pages/attendance/ConfiguredSessionMark.tsx:42",
         "apps/portal/src/hooks/useTenantConfig.ts:29",
         "apps/portal/src/lib/api/tenant/transfer-requests.ts:39"
       ],
@@ -104330,7 +104288,7 @@
       "expression": "backendApi.post(`/organization/transfer-requests/${requestId}/cancel`)",
       "import_chain": [
         "apps/portal/src/routes/shared.routes.imports.ts:88",
-        "apps/portal/src/pages/attendance/ConfiguredSessionMark.tsx:49",
+        "apps/portal/src/pages/attendance/ConfiguredSessionMark.tsx:42",
         "apps/portal/src/hooks/useTenantConfig.ts:29",
         "apps/portal/src/lib/api/tenant/transfer-requests.ts:48"
       ],
@@ -104351,7 +104309,7 @@
       "expression": "backendApi.post(`/organization/transfer-requests/${requestId}/decide`, {",
       "import_chain": [
         "apps/portal/src/routes/shared.routes.imports.ts:88",
-        "apps/portal/src/pages/attendance/ConfiguredSessionMark.tsx:49",
+        "apps/portal/src/pages/attendance/ConfiguredSessionMark.tsx:42",
         "apps/portal/src/hooks/useTenantConfig.ts:29",
         "apps/portal/src/lib/api/tenant/transfer-requests.ts:52"
       ],

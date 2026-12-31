@@ -100,6 +100,7 @@ export class PaymentStatusService {
     });
     const items = rows.slice(0, limit);
     return {
+      pagination: 'LIVE_KEYSET',
       items: items.map((row) => this.view(row)),
       next_cursor: rows.length > limit ? items[items.length - 1].id : null,
     };

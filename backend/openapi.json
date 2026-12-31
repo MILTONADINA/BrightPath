@@ -318504,7 +318504,14 @@
       "PaymentInitiationPageDto": {
         "type": "object",
         "properties": {
+          "pagination": {
+            "type": "string",
+            "enum": [
+              "LIVE_KEYSET"
+            ]
+          },
           "items": {
+            "maxItems": 100,
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/PaymentStatusView"
@@ -318516,6 +318523,7 @@
           }
         },
         "required": [
+          "pagination",
           "items",
           "next_cursor"
         ]

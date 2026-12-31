@@ -1097,16 +1097,15 @@ which is on no release list.
   it, and its review is a launch check.
 - The draft and publication tables hold cancellation policies only and every row
   names a tenant. The subscription family (J201) has no store or route here.
-- The portal page is offered only when GET /me/capabilities answers
-  `platform.commercial_policy.cancellation.tenants_read`. PENDING: the backend does
-  not publish that id yet, so no menu entry shows until it does.
+- The portal page has a route that no role label opens. It has no menu entry:
+  the backend does not yet publish an operation id for it, so no one reaches it.
 
 | Criterion | What must hold | Test |
 |-----------|----------------|------|
 | AC1 | Draft, publish and both reads over the real routes and guard chain; drafter-as-approver, no operation, school user and support session refused | `backend/src/commercial-policies/commercial-policy.route.spec.ts` |
 | AC2 | Typed columns, NOT NULL tenant, append-only, two-person CHECK; terms published exactly as drafted | `backend/src/commercial-policies/commercial-policy.spec.ts` |
 | AC3 | One DISABLED catalogue row per route, on no release list, refused in a release runtime | `backend/src/release-catalogue/fragments/commercial-policy.entries.spec.ts` |
-| AC4 | The page is chosen from lists, keeps a failed read distinct from empty, and its menu entry shows only when the projection admits it | `apps/portal/src/pages/platform/cancellation-policies/CancellationPoliciesPage.test.tsx` |
+| AC4 | On the page the tenant and draft are chosen from lists, a failed read is distinct from empty, and the drafter is offered no publish control | `apps/portal/src/pages/platform/cancellation-policies/CancellationPoliciesPage.test.tsx` |
 
 Existing specs changed with this section: `commercial-policy.spec.ts`,
 `signup-release-refusal.spec.ts`, `signup.entries.spec.ts`,

@@ -332,6 +332,8 @@ export const SCHOOL_CAPABILITIES: Readonly<
   'privacy.erasure.approve': { spec: '24:173', mfa: 'REQUIRED' },
   'privacy.erasure.execute': { spec: '24:173', mfa: 'REQUIRED' },
   'privacy.hold.write': { spec: '24:38', mfa: 'REQUIRED' },
+  // PROVISIONAL (ledger BM-242): paying the platform for this school.
+  'platform.payment.school_start': { spec: '93:FR-015', mfa: 'REQUIRED' },
   'progression.appeal.review': { spec: '22:196', mfa: 'REQUIRED' },
   'progression.batch.apply': { spec: '22:195', mfa: 'REQUIRED' },
   'progression.correct': { spec: '22:196', mfa: 'REQUIRED' },

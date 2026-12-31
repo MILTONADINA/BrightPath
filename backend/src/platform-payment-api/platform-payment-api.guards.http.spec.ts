@@ -1,0 +1,180 @@
+/**
+ * PPR-AC10 (R-2, FR-015): the school routes through the product's own guard
+ * chain. Only the session is stubbed.
+ */
+import {
+  UnauthorizedException,
+  type CanActivate,
+  type INestApplication,
+} from '@nestjs/common';
+import request from 'supertest';
+import {
+  grantStoreFake,
+  seedGrant,
+  seedOperator,
+  table,
+} from '../auth/role-grants/role-grants.spec-helper';
+import { asPrisma } from '../common/testing/in-memory-where';
+import { expected } from '../platform-payments/platform-payment.spec-helper';
+import { UNBOUND_PLATFORM_PAYMENT_PROVIDERS } from './platform-payment-api.ports';
+import { ORG_A, ORG_B, platformApp } from './platform-payment-api.spec-helper';
+
+const TENANT = expected.tenantId;
+const PAY = 'platform.payment.school_start';
+const URL = `/api/v1/platform-payments/${expected.paymentId}`;
+const REVIEW = '/api/v1/platform/payments/review';
+const HOLDER = '10000000-0000-4000-8000-000000000001';
+const ELSEWHERE = '10000000-0000-4000-8000-000000000002';
+const STAFF = '10000000-0000-4000-8000-000000000003';
+const BURSAR = '10000000-0000-4000-8000-000000000004';
+const OWNER = '10000000-0000-4000-8000-000000000005';
+const OPERATOR = '10000000-0000-4000-8000-000000000006';
+
+const store = grantStoreFake();
+store.organizations.rows.push(
+  { id: ORG_A, tenant_id: TENANT, type: 'school', is_active: true },
+  { id: ORG_B, tenant_id: TENANT, type: 'school', is_active: true },
+);
+for (const [id, tenant_id] of [
+  [HOLDER, TENANT],
+  [ELSEWHERE, TENANT],
+  [STAFF, TENANT],
+  [BURSAR, TENANT],
+  [OWNER, TENANT],
+  [OPERATOR, null],
+] as const)
+  store.profiles.rows.push({ id, tenant_id, status: 'active' });
+
+const grant = (principal_id: string, organization_id: string, over = {}) =>
+  seedGrant(store, {
+    tenant_id: TENANT,
+    principal_id,
+    organization_id,
+    purposes: [],
+    operations: [],
+    delegable: false,
+    mfa_condition: 'REQUIRED',
+    ...over,
+  });
+const member = (who: string, school: string) =>
+  grant(who, school, { role: 'teacher', mfa_condition: 'NONE' });
+const pays = (who: string, school: string) =>
+  grant(who, school, { role: null, operations: [PAY] });
+
+member(HOLDER, ORG_A);
+pays(HOLDER, ORG_A);
+member(ELSEWHERE, ORG_B);
+pays(ELSEWHERE, ORG_B);
+member(STAFF, ORG_A);
+seedOperator(store, { principal_id: OPERATOR, purposes: [], operations: [] });
+
+/** ROLE-LABEL CASES: the labels only a self-signed-up school has. */
+const labels = table(
+  [
+    { user_id: OWNER, tenant_id: TENANT, role: 'owner' },
+    { user_id: BURSAR, tenant_id: TENANT, role: 'bursar' },
+  ].map((row) => ({ ...row, organization_id: ORG_A })),
+  [],
+);
+
+let secondFactor = true;
+const prisma = asPrisma(
+  Object.assign(store, {
+    user_roles: labels,
+    tenants: table(
+      [{ id: TENANT, status: 'active', is_active: true }],
+      [],
+    ),
+    tenant_security_settings: table([], []),
+    schools: table([], []),
+    user_sessions: table([], []),
+    $queryRaw: jest.fn(() =>
+      Promise.resolve(
+        secondFactor
+          ? [
+              {
+                factor_id: 'factor',
+                elevated_at: new Date(),
+                principal_epoch: 1,
+                has_verified_factor: true,
+              },
+            ]
+          : [],
+      ),
+    ),
+  }),
+);
+
+const session: CanActivate = {
+  canActivate(context) {
+    const req = context
+      .switchToHttp()
+      .getRequest<{ headers: Record<string, string>; user: object }>();
+    const sub = req.headers['x-person'];
+    if (!sub) throw new UnauthorizedException();
+    req.user = {
+      sub,
+      tenant_id: sub === OPERATOR ? null : TENANT,
+      sessionId: 'session-1',
+      ...(req.headers['x-support'] ? { actorSub: OPERATOR } : {}),
+    };
+    return true;
+  },
+};
+
+let app: INestApplication;
+beforeAll(async () => {
+  ({ app } = await platformApp(UNBOUND_PLATFORM_PAYMENT_PROVIDERS, {
+    prisma,
+    session,
+  }));
+});
+afterAll(() => app.close());
+beforeEach(() => {
+  secondFactor = true;
+});
+
+const read = (who: string) =>
+  request(app.getHttpServer()).get(URL).set('x-person', who);
+
+describe('PPR-AC10 the stored grant admits at its own school', () => {
+  it('admits a person who has only stored grants', async () => {
+    const response = await read(HOLDER);
+    expect(response.status).toBe(200);
+    expect(response.body).toMatchObject({ status: 'not_started' });
+  });
+
+  it('answers a holder of another school as for a missing quote', async () => {
+    expect((await read(ELSEWHERE)).status).toBe(404);
+  });
+
+  it('refuses a staff member without the grant', async () => {
+    expect((await read(STAFF)).status).toBe(403);
+  });
+
+  it('refuses the holder without a second factor', async () => {
+    secondFactor = false;
+    expect((await read(HOLDER)).status).toBe(403);
+  });
+
+  it('refuses a support session of the holder and of the owner', async () => {
+    for (const who of [HOLDER, OWNER])
+      expect((await read(who).set('x-support', '1')).status).toBe(403);
+  });
+
+  it('role-label case: admits the owner', async () => {
+    expect((await read(OWNER)).status).toBe(200);
+  });
+
+  it('role-label case: a bursar label alone admits nothing', async () => {
+    expect((await read(BURSAR)).status).toBe(403);
+  });
+
+  it('keeps the operator review list from every school person', async () => {
+    for (const who of [HOLDER, OWNER])
+      expect(
+        (await request(app.getHttpServer()).get(REVIEW).set('x-person', who))
+          .status,
+      ).toBe(403);
+  });
+});

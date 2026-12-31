@@ -19,9 +19,11 @@ import {
   ApiServiceUnavailableResponse,
   ApiTags,
 } from '@nestjs/swagger';
+import { AdmitsSchoolGrant } from '../auth/role-grants/school-grant-door.helper';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { RolesGuard, type RoleScopedRequest } from '../auth/roles.guard';
 import { SupabaseGuard } from '../auth/supabase.guard';
+import { requestGrantPrincipalId } from '../common/request-identity';
 import { SkipSubscription } from '../common/decorators/skip-subscription.decorator';
 import { DurableMutation } from '../common/durable-process/durable-mutation.decorator';
 import { ProjectResponseOnto } from '../common/validation/response-projection';
@@ -35,15 +37,10 @@ import {
 import type { PlatformSchoolReach } from './platform-payment-api.ports';
 import { PlatformPaymentSchoolService } from './platform-payment-school.service';
 
-const PAYING_ROLES = [
-  UserRole.OWNER,
-  UserRole.ADMIN,
-  UserRole.FINANCE,
-  UserRole.BURSAR,
-];
-
 /** The school predicate comes from the rows that authorized this route. */
 function reachOf(req: RoleScopedRequest): PlatformSchoolReach {
+  // A support session holds no paying authority, on the owner path either.
+  requestGrantPrincipalId(req);
   const tenantId = req.user?.tenant_id;
   if (!tenantId) throw financeForbidden('Tenant context is required');
   return {
@@ -58,7 +55,8 @@ function reachOf(req: RoleScopedRequest): PlatformSchoolReach {
 @ApiBearerAuth('supabase-jwt')
 @Controller('platform-payments')
 @UseGuards(SupabaseGuard, RolesGuard)
-@Roles(...PAYING_ROLES)
+@Roles(UserRole.OWNER)
+@AdmitsSchoolGrant('platform.payment.school_start')
 @SkipSubscription()
 export class PlatformPaymentController {
   constructor(private readonly payments: PlatformPaymentSchoolService) {}

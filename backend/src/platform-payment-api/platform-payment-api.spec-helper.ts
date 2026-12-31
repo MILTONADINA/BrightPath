@@ -76,7 +76,7 @@ export const actor = (over: Partial<TestActor> = {}): string =>
   JSON.stringify({
     sub: 'eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee',
     tenant_id: expected.tenantId,
-    role: 'admin',
+    role: 'owner',
     organizationIds: [ORG_A],
     ...over,
   });
@@ -412,8 +412,13 @@ export interface TestPlatformApp {
   settlement: { state: PlatformSettlementState };
 }
 
+/**
+ * With `real`, only the session is stubbed: every authorization guard is the
+ * product's own, reading the given stored rows.
+ */
 export async function platformApp(
   binding: PlatformPaymentProviderBinding = UNBOUND_PLATFORM_PAYMENT_PROVIDERS,
+  real?: { prisma: object; session: CanActivate },
 ): Promise<TestPlatformApp> {
   const stores = new MemoryPlatformStores();
   stores.publish(expected);
@@ -423,7 +428,7 @@ export async function platformApp(
   );
   const settled: PlatformPaymentScope[] = [];
   const settlement: TestPlatformApp['settlement'] = { state: 'settled' };
-  const module = await Test.createTestingModule({
+  const builder = Test.createTestingModule({
     imports: [TestGlobals, PlatformPaymentApiModule],
   })
     .overrideProvider(PLATFORM_PAYMENT_STORES)
@@ -438,12 +443,15 @@ export async function platformApp(
       },
     })
     .overrideGuard(SupabaseGuard)
-    .useValue(authStub)
-    .overrideGuard(RolesGuard)
-    .useValue(rolesStub)
-    .overrideGuard(PlatformOperatorGrantGuard)
-    .useValue(grantStub)
-    .compile();
+    .useValue(real?.session ?? authStub);
+  if (real) builder.overrideProvider(PrismaService).useValue(real.prisma);
+  else
+    builder
+      .overrideGuard(RolesGuard)
+      .useValue(rolesStub)
+      .overrideGuard(PlatformOperatorGrantGuard)
+      .useValue(grantStub);
+  const module = await builder.compile();
   const app = module.createNestApplication({ logger: false });
   mountPlatformPaymentRawBody(app);
   app.useGlobalPipes(new BrightPathValidationPipe());

@@ -133,7 +133,7 @@ The routes are mounted and every one is catalogued DISABLED, so a release runtim
 - **R-7** The operator review list needs `platform_admin` and a live platform-operator grant. It is `LIVE_KEYSET`, at most 100 rows, with an integrity-bound cursor, and lists every attempted payment that is not yet settled or failed, plus every contradicted one and every released one later reported paid. It changes nothing.
 - **R-8** Self sign-up reads payment evidence through `reserved(scope)` and `reconcile(scope, provider)`.
 - **R-9** A callback whose payment reads paid but is still `unsettled` MUST answer 503, so the provider redelivers and settlement is tried again (S-2). The journalled observation stays.
-- **FR-015** (PROVISIONAL, ledger BM-242, supervisor ruling 2026-12-23, owner confirms before main) The school routes admit the school's owner, or a person holding the stored school grant `finance.platform_payment.pay` at the quote's school with a proven second factor. No other role label admits.
+- **FR-015** (PROVISIONAL, ledger BM-242, supervisor ruling 2026-12-23, owner confirms before main) The school routes admit the school's owner, or a person holding the stored school grant `platform.payment.school_start` at the quote's school with a proven second factor. No other role label admits.
 
 Acceptance criteria:
 

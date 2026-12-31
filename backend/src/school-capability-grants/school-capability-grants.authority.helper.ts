@@ -23,10 +23,7 @@ import {
   assertLeafSchool,
 } from '../auth/role-grants/role-grant-rules.helper';
 import { liveSchoolRoleGrants } from '../auth/role-grants/role-grant.resolver';
-import {
-  SCHOOL_CAPABILITIES,
-  SCHOOL_CAPABILITY_PAIRS,
-} from '../auth/role-grants/school-capability.catalogue';
+import { SCHOOL_CAPABILITIES } from '../auth/role-grants/school-capability.catalogue';
 import { isStaffMemberOfSchool } from '../auth/role-grants/school-capability-holding.helper';
 
 export function refuseGrant(code: string): never {
@@ -43,7 +40,14 @@ export async function capabilityIssuer(
   tx: Prisma.TransactionClient,
   actor: PrincipalActor,
   organizationId: string,
-): Promise<{ adminGrantIds: string[]; at: Date }> {
+): Promise<{
+  adminGrantIds: string[];
+  at: Date;
+  /** The end of the issuer's own appointment; null when it has none. */
+  appointmentEnd: Date | null;
+}> {
+  if (!actor.mfaVerified)
+    refuseGrant('CAPABILITY_GRANT_SECOND_FACTOR_REQUIRED');
   await lockApproverSchool(tx, actor.tenantId, organizationId);
   // The time of this decision is read only now, after the lock.
   const at =
@@ -57,7 +61,6 @@ export async function capabilityIssuer(
     now: at,
   });
   if (
-    !actor.mfaVerified ||
     actor.impersonated ||
     admins.length === 0 ||
     !(await isStaffMemberOfSchool(
@@ -69,7 +72,58 @@ export async function capabilityIssuer(
     ))
   )
     refuseGrant('CAPABILITY_GRANT_ISSUER_REQUIRED');
-  return { adminGrantIds: admins.map((row) => row.id), at };
+  const ends = admins.map((row) => row.effective_to?.getTime() ?? Infinity);
+  const last = Math.max(...ends);
+  return {
+    adminGrantIds: admins.map((row) => row.id),
+    at,
+    appointmentEnd: Number.isFinite(last) ? new Date(last) : null,
+  };
+}
+
+/**
+ * FR-086: the role-grant step-up that admits this write serves one school, the
+ * first it is used for. Each write records which step-up admitted it; a new
+ * step-up starts afresh. Returns that step-up's id.
+ */
+export async function bindStepUp(
+  tx: Prisma.TransactionClient,
+  actor: PrincipalActor,
+  sessionId: string,
+  organizationId: string,
+): Promise<string> {
+  const elevation = await tx.session_elevations.findFirst({
+    where: {
+      tenant_id: actor.tenantId,
+      user_id: actor.principalId,
+      session_id: sessionId,
+      purpose: 'ROLE_GRANT',
+      revoked_at: null,
+    },
+    orderBy: { granted_at: 'desc' },
+    select: { id: true },
+  });
+  if (!elevation) refuseGrant('CAPABILITY_GRANT_SECOND_FACTOR_REQUIRED');
+  // Two schools at once would each find no earlier use without this.
+  await tx.$executeRaw`SELECT pg_advisory_xact_lock(
+    hashtextextended(${`capability-step-up:${elevation.id}`}, 0))`;
+  const elsewhere = await tx.audit_logs.findFirst({
+    where: {
+      tenant_id: actor.tenantId,
+      user_id: actor.principalId,
+      action: {
+        in: [
+          'access.school_capability.issued',
+          'access.school_capability.revoked',
+        ],
+      },
+      changes: { path: ['step_up'], equals: elevation.id },
+      NOT: { school_id: organizationId },
+    },
+    select: { id: true },
+  });
+  if (elsewhere) refuseGrant('CAPABILITY_GRANT_STEP_UP_SCHOOL');
+  return elevation.id;
 }
 
 /** FR-083: never the issuer, always a staff member of exactly this school. */
@@ -101,6 +155,7 @@ export function issuerAuthority(
   organizationId: string,
   capability: string,
   adminGrantIds: string[],
+  appointmentEnd: Date | null,
 ): DelegableSet {
   return {
     canIssue: true,
@@ -114,7 +169,7 @@ export function issuerAuthority(
         organizationId,
         forbiddenPurposes: [],
         purposes: [],
-        effectiveTo: null,
+        effectiveTo: appointmentEnd,
         mfaCondition: 'NONE',
         grantId: adminGrantIds[0],
       },
@@ -124,8 +179,8 @@ export function issuerAuthority(
 
 /**
  * The approver-naming store (school-scoped intent, every held duty under the
- * person lock, an intent-specific grant key), with the catalogue pairs added to
- * the recorded and published duty rules (FR-084).
+ * person lock, an intent-specific grant key). Its duty rules carry the
+ * catalogue pairs, so naming an approver checks them too (FR-084).
  */
 export function capabilityStore(
   tx: Prisma.TransactionClient,
@@ -135,17 +190,7 @@ export function capabilityStore(
     reason: string;
   },
 ) {
-  const base = nominationStore(tx, { ...input, family: '' });
-  return {
-    ...base,
-    dutyConflicts: async (tenantId: string, organizationId: string | null) => [
-      ...(await base.dutyConflicts(tenantId, organizationId)),
-      ...SCHOOL_CAPABILITY_PAIRS.map(([operation_a, operation_b]) => ({
-        operation_a,
-        operation_b,
-      })),
-    ],
-  };
+  return nominationStore(tx, { ...input, family: '' });
 }
 
 /** The second factor the catalogue asks of this capability (FR-081). */

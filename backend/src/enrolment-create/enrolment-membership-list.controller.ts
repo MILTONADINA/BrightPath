@@ -10,6 +10,7 @@ import {
 } from '@nestjs/swagger';
 import type { AuthenticatedRequest } from '../auth/authenticated-request.interface';
 import { SupabaseGuard } from '../auth/supabase.guard';
+import { ProjectResponseOnto } from '../common/validation/response-projection';
 import {
   SchoolCapability,
   SchoolCapabilityGuard,
@@ -41,7 +42,10 @@ export class EnrolmentMembershipListController {
     summary: 'List the memberships of one cohort, across its versions',
   })
   @ApiOkResponse({ type: EnrolmentMembershipPageView })
-  @ApiNotFoundResponse({ description: 'Cohort version not found at this school' })
+  @ApiNotFoundResponse({
+    description: 'Cohort version not found at this school',
+  })
+  @ProjectResponseOnto(EnrolmentMembershipPageView)
   list(
     @Query() query: ListEnrolmentMembershipsQueryDto,
     @Req() req: AuthenticatedRequest & SchoolCapabilityRequest,

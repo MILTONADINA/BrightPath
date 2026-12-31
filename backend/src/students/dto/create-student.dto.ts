@@ -1,3 +1,4 @@
+import { CanonicalUuid } from '../../common/validation/canonical-uuid';
 import {
   IsString,
   IsOptional,
@@ -167,6 +168,7 @@ export class CreateStudentDto {
       'Existing guardian to link. Must already be linked to a student of the same school; otherwise 404. Required to reuse a guardian whose phone or email matches (otherwise 409).',
     format: 'uuid',
   })
+  @CanonicalUuid()
   @IsUUID()
   @IsOptional()
   guardian_id?: string;
@@ -374,6 +376,7 @@ export class CreateStudentDto {
   @ValidateIf((dto: CreateStudentDto) =>
     Boolean(dto.class_section_id || dto.academic_year_id),
   )
+  @CanonicalUuid()
   @IsUUID()
   class_section_id?: string;
 
@@ -384,6 +387,7 @@ export class CreateStudentDto {
   @ValidateIf((dto: CreateStudentDto) =>
     Boolean(dto.class_section_id || dto.academic_year_id),
   )
+  @CanonicalUuid()
   @IsUUID()
   academic_year_id?: string;
 
@@ -397,6 +401,7 @@ export class CreateStudentDto {
       'Tenant UUID — ignored if supplied; derived from authenticated user',
     example: 'e5f6a7b8-c9d0-1234-efab-345678901234',
   })
+  @CanonicalUuid()
   @IsUUID()
   @IsOptional()
   tenant_id?: string;
@@ -406,6 +411,7 @@ export class CreateStudentDto {
       'Organization UUID — ignored if supplied; derived from authenticated user',
     example: 'f6a7b8c9-d0e1-2345-fabc-456789012345',
   })
+  @CanonicalUuid()
   @IsUUID()
   @IsOptional()
   organization_id?: string;

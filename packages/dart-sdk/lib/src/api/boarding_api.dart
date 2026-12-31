@@ -11,6 +11,8 @@ import 'package:dio/dio.dart';
 import 'package:brightpath_api/src/api_util.dart';
 import 'package:brightpath_api/src/model/appeal_leave_dto.dart';
 import 'package:brightpath_api/src/model/boarding_dashboard_controller_dashboard200_response.dart';
+import 'package:brightpath_api/src/model/boarding_diet_limits_controller_declare201_response.dart';
+import 'package:brightpath_api/src/model/boarding_diet_limits_controller_list200_response.dart';
 import 'package:brightpath_api/src/model/boarding_exeat_custody_controller_record_departure201_response.dart';
 import 'package:brightpath_api/src/model/boarding_exeat_mess_controller_create_exeat201_response.dart';
 import 'package:brightpath_api/src/model/boarding_exeat_review_controller_read_custody_snapshot200_response.dart';
@@ -45,6 +47,7 @@ import 'package:brightpath_api/src/model/create_mess_bill_dto.dart';
 import 'package:brightpath_api/src/model/create_recipient_authorization_dto.dart';
 import 'package:brightpath_api/src/model/create_room_dto.dart';
 import 'package:brightpath_api/src/model/decide_leave_dto.dart';
+import 'package:brightpath_api/src/model/declare_diet_limit_dto.dart';
 import 'package:brightpath_api/src/model/dispute_recipient_authorization_dto.dart';
 import 'package:brightpath_api/src/model/end_allocation_dto.dart';
 import 'package:brightpath_api/src/model/end_placement_dto.dart';
@@ -62,6 +65,7 @@ import 'package:brightpath_api/src/model/update_boarding_allocation_status_dto.d
 import 'package:brightpath_api/src/model/update_dormitory_dto.dart';
 import 'package:brightpath_api/src/model/update_mess_bill_dto.dart';
 import 'package:brightpath_api/src/model/update_room_dto.dart';
+import 'package:brightpath_api/src/model/withdraw_diet_limit_dto.dart';
 
 class BoardingApi {
   final Dio _dio;
@@ -435,7 +439,7 @@ class BoardingApi {
     return _response;
   }
 
-  /// Aggregate per-student dietary requirements
+  /// Count learners per diet limit declared by guardians
   ///
   ///
   /// Parameters:
@@ -1011,6 +1015,319 @@ class BoardingApi {
     }
 
     return Response<BoardingDashboardControllerDashboard200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
+  }
+
+  /// Declare a diet limit for your own learner (guardian link required; idempotent by intent_id)
+  ///
+  ///
+  /// Parameters:
+  /// * [declareDietLimitDto]
+  /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
+  /// * [headers] - Can be used to add additional headers to the request
+  /// * [extras] - Can be used to add flags to the request
+  /// * [validateStatus] - A [ValidateStatus] callback that can be used to determine request success based on the HTTP status of the response
+  /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
+  /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
+  ///
+  /// Returns a [Future] containing a [Response] with a [BoardingDietLimitsControllerDeclare201Response] as data
+  /// Throws [DioException] if API call or serialization fails
+  Future<Response<BoardingDietLimitsControllerDeclare201Response>>
+      boardingDietLimitsControllerDeclare({
+    required DeclareDietLimitDto declareDietLimitDto,
+    CancelToken? cancelToken,
+    Map<String, dynamic>? headers,
+    Map<String, dynamic>? extra,
+    ValidateStatus? validateStatus,
+    ProgressCallback? onSendProgress,
+    ProgressCallback? onReceiveProgress,
+  }) async {
+    final _path = r'/api/v1/boarding/diet-limits';
+    final _options = Options(
+      method: r'POST',
+      headers: <String, dynamic>{
+        ...?headers,
+      },
+      extra: <String, dynamic>{
+        'secure': <Map<String, String>>[
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
+        ],
+        ...?extra,
+      },
+      contentType: 'application/json',
+      validateStatus: validateStatus,
+    );
+
+    dynamic _bodyData;
+
+    try {
+      const _type = FullType(DeclareDietLimitDto);
+      _bodyData =
+          _serializers.serialize(declareDietLimitDto, specifiedType: _type);
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    final _response = await _dio.request<Object>(
+      _path,
+      data: _bodyData,
+      options: _options,
+      cancelToken: cancelToken,
+      onSendProgress: onSendProgress,
+      onReceiveProgress: onReceiveProgress,
+    );
+
+    BoardingDietLimitsControllerDeclare201Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                  BoardingDietLimitsControllerDeclare201Response),
+            ) as BoardingDietLimitsControllerDeclare201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<BoardingDietLimitsControllerDeclare201Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
+  }
+
+  /// Read your own learner&#39;s declared diet limits; keyset cursor, at most 100 per page
+  ///
+  ///
+  /// Parameters:
+  /// * [learnerId] - Learner whose declared diet limits are read
+  /// * [limit] - Page size (1-100, default 100)
+  /// * [after] - Opaque keyset cursor from the previous page
+  /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
+  /// * [headers] - Can be used to add additional headers to the request
+  /// * [extras] - Can be used to add flags to the request
+  /// * [validateStatus] - A [ValidateStatus] callback that can be used to determine request success based on the HTTP status of the response
+  /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
+  /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
+  ///
+  /// Returns a [Future] containing a [Response] with a [BoardingDietLimitsControllerList200Response] as data
+  /// Throws [DioException] if API call or serialization fails
+  Future<Response<BoardingDietLimitsControllerList200Response>>
+      boardingDietLimitsControllerList({
+    required String learnerId,
+    num? limit,
+    String? after,
+    CancelToken? cancelToken,
+    Map<String, dynamic>? headers,
+    Map<String, dynamic>? extra,
+    ValidateStatus? validateStatus,
+    ProgressCallback? onSendProgress,
+    ProgressCallback? onReceiveProgress,
+  }) async {
+    final _path = r'/api/v1/boarding/diet-limits';
+    final _options = Options(
+      method: r'GET',
+      headers: <String, dynamic>{
+        ...?headers,
+      },
+      extra: <String, dynamic>{
+        'secure': <Map<String, String>>[
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
+        ],
+        ...?extra,
+      },
+      validateStatus: validateStatus,
+    );
+
+    final _queryParameters = <String, dynamic>{
+      r'learner_id':
+          encodeQueryParameter(_serializers, learnerId, const FullType(String)),
+      if (limit != null)
+        r'limit':
+            encodeQueryParameter(_serializers, limit, const FullType(num)),
+      if (after != null)
+        r'after':
+            encodeQueryParameter(_serializers, after, const FullType(String)),
+    };
+
+    final _response = await _dio.request<Object>(
+      _path,
+      options: _options,
+      queryParameters: _queryParameters,
+      cancelToken: cancelToken,
+      onSendProgress: onSendProgress,
+      onReceiveProgress: onReceiveProgress,
+    );
+
+    BoardingDietLimitsControllerList200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType:
+                  const FullType(BoardingDietLimitsControllerList200Response),
+            ) as BoardingDietLimitsControllerList200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<BoardingDietLimitsControllerList200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
+  }
+
+  /// Withdraw a declared diet limit (idempotent by intent_id); the row is kept
+  ///
+  ///
+  /// Parameters:
+  /// * [id]
+  /// * [withdrawDietLimitDto]
+  /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
+  /// * [headers] - Can be used to add additional headers to the request
+  /// * [extras] - Can be used to add flags to the request
+  /// * [validateStatus] - A [ValidateStatus] callback that can be used to determine request success based on the HTTP status of the response
+  /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
+  /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
+  ///
+  /// Returns a [Future] containing a [Response] with a [BoardingDietLimitsControllerDeclare201Response] as data
+  /// Throws [DioException] if API call or serialization fails
+  Future<Response<BoardingDietLimitsControllerDeclare201Response>>
+      boardingDietLimitsControllerWithdraw({
+    required String id,
+    required WithdrawDietLimitDto withdrawDietLimitDto,
+    CancelToken? cancelToken,
+    Map<String, dynamic>? headers,
+    Map<String, dynamic>? extra,
+    ValidateStatus? validateStatus,
+    ProgressCallback? onSendProgress,
+    ProgressCallback? onReceiveProgress,
+  }) async {
+    final _path = r'/api/v1/boarding/diet-limits/{id}/withdraw'.replaceAll(
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
+    final _options = Options(
+      method: r'POST',
+      headers: <String, dynamic>{
+        ...?headers,
+      },
+      extra: <String, dynamic>{
+        'secure': <Map<String, String>>[
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
+        ],
+        ...?extra,
+      },
+      contentType: 'application/json',
+      validateStatus: validateStatus,
+    );
+
+    dynamic _bodyData;
+
+    try {
+      const _type = FullType(WithdrawDietLimitDto);
+      _bodyData =
+          _serializers.serialize(withdrawDietLimitDto, specifiedType: _type);
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    final _response = await _dio.request<Object>(
+      _path,
+      data: _bodyData,
+      options: _options,
+      cancelToken: cancelToken,
+      onSendProgress: onSendProgress,
+      onReceiveProgress: onReceiveProgress,
+    );
+
+    BoardingDietLimitsControllerDeclare201Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                  BoardingDietLimitsControllerDeclare201Response),
+            ) as BoardingDietLimitsControllerDeclare201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<BoardingDietLimitsControllerDeclare201Response>(
       data: _responseData,
       headers: _response.headers,
       isRedirect: _response.isRedirect,

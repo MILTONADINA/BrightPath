@@ -1,3 +1,4 @@
+import { at } from '../approver-grants/approver-grants.spec-helper';
 import {
   ACTOR,
   command,
@@ -34,7 +35,7 @@ it('declares four explicit school metadata projections without granting authorit
 describe.each(KINDS)('%s structured provenance', (kind) => {
   it('persists reason, approval window and recorded evidence in the version and atomic audit', async () => {
     const { service, audit } = await harness();
-    const dto = { ...command(kind), effective_to: '2027-01-01T00:00:00.000Z' };
+    const dto = { ...command(kind), effective_to: at(30).toISOString() };
     const row = await service.publish(ACTOR, dto);
     expect(row).toMatchObject(provenanceData(dto));
     expect(audit.logAwait).toHaveBeenCalledWith(

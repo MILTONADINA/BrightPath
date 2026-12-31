@@ -16,7 +16,11 @@
 -- Restore path: forward recovery. Removing the new objects is not a full restore, because this file
 --   also changes objects that existed before it.
 --   Revert first, newest first, the later migrations that depend on these objects
---   (20261126235000_scoped_access_path_indexes).
+--   (20261229225200_security_retention_policy_lifecycle,
+--   20261229225100_security_entry_procedure_lifecycle,
+--   20261229224700_security_lifecycle_history_append_only,
+--   20261229224600_security_audit_append_only_lifecycles,
+--   20261126235000_scoped_access_path_indexes).
 --   Reversal is a new migration that runs these steps in this order, so that each object goes only
 --   after everything that depends on it.
 --   First it undoes the changes to earlier objects: remove index idx_security_incidents_tenant_org,

@@ -1,0 +1,221 @@
+{
+  "verdict": "PARTIAL",
+  "base": "origin/dev 4f073fbfec (the brief's base 'dev'); dev had moved to f673a99282 before the push and was not merged (verdict first)",
+  "items": {
+    "calendar_screen_academic_year": {
+      "state": "built",
+      "holds": {
+        "1_routed_screen_test": true,
+        "2_stored_holder_admitted": "yes over HTTP with a grant-only holder; release admission and persistence are synthetic; global APP_GUARDs not mounted",
+        "3_capability_ids": "BP-ACADEMIC-CALENDAR-001, existing",
+        "4_record_written_by_product_chain": "not proven: the test seeds the grant row",
+        "5_way_in": "existing menu binding",
+        "6_record_producible": "not verified"
+      },
+      "why": "No claim that a grant-only holder can create an academic year from a screen; POST /academic/calendar-years exists."
+    },
+    "cohort_screen_calendar_version (J046)": {
+      "state": "built, including the supersede form",
+      "holds": {
+        "1_routed_screen_test": true,
+        "2_stored_holder_admitted": "yes for the year read, same limits",
+        "3_capability_ids": "BP-ACADEMIC-COHORT-001, existing",
+        "4_record_written_by_product_chain": "not proven",
+        "5_way_in": "existing menu binding",
+        "6_record_producible": "partly"
+      },
+      "why": "A published calendar is producible through the calendar screen. The grade level code is still free text and a grant-only administrator cannot create a grade level (b1229-year-grade-level-grant report)."
+    },
+    "assignment_screen_staff_and_cohort (J047, J048)": {
+      "state": "built, including the supersede form; J048 (end) had no id field",
+      "holds": {
+        "1_routed_screen_test": true,
+        "2_stored_holder_admitted": "yes for the staff read, same limits",
+        "3_capability_ids": "BP-ACADEMIC-ASSIGNMENT-001, existing",
+        "4_record_written_by_product_chain": "not proven",
+        "5_way_in": "existing menu binding",
+        "6_record_producible": false
+      },
+      "why": "No product route lets a grant-only holder create a staff record (b1229-proof-j047 report): waits for staff admission on dev."
+    }
+  },
+  "spec_map": [
+    {
+      "criterion": "B1229-AC1",
+      "clause": "features/feature-31 FR-005.b",
+      "test": "backend/src/academic-versions/b1229-academic-choices.admission.spec.ts",
+      "red": "Expected: 200 / Received: 404",
+      "green": "Tests: 5 passed, 5 total",
+      "code": "backend/src/academic-versions/academic-choices.helper.ts"
+    },
+    {
+      "criterion": "B1229-AC2",
+      "clause": "features/feature-31 FR-005.b",
+      "test": "b1229-academic-choices.admission.spec.ts",
+      "red": "Expected: 200 / Received: 404",
+      "green": "Tests: 5 passed, 5 total",
+      "code": "backend/src/academic-versions/academic-staff-choices.controller.ts"
+    },
+    {
+      "criterion": "B1229-AC3",
+      "clause": "features/feature-31 FR-005.b",
+      "test": "apps/portal/src/pages/academic/versions/B1229.server-choices.test.tsx",
+      "red": "Unable to find role=\"combobox\" and name \"Academic year\"",
+      "green": "Tests 9 passed (9)",
+      "code": "apps/portal/src/pages/academic/versions/CalendarVersionsPage.tsx"
+    },
+    {
+      "criterion": "B1229-AC4",
+      "clause": "features/feature-31 FR-005.b",
+      "test": "B1229.server-choices.test.tsx",
+      "red": "Unable to find role=\"combobox\" and name \"Published calendar version\"",
+      "green": "Tests 9 passed (9)",
+      "code": "apps/portal/src/pages/academic/versions/CohortVersionsPage.tsx"
+    },
+    {
+      "criterion": "B1229-AC5",
+      "clause": "features/feature-31 FR-005.b",
+      "test": "B1229.server-choices.test.tsx",
+      "red": "Unable to find role=\"combobox\" and name \"Staff member\"",
+      "green": "Tests 9 passed (9)",
+      "code": "apps/portal/src/pages/academic/versions/StaffAssignmentsPage.tsx"
+    }
+  ],
+  "changed_assertions": [
+    {
+      "file": "BP-ACADEMIC-CALENDAR-001.CalendarVersionsPage.test.tsx",
+      "old": "types 'Academic year (UUID)' and clicks 'Show versions'",
+      "new": "chooses the year from the 'Academic year' list; other assertions unchanged"
+    },
+    {
+      "file": "BP-ACADEMIC-COHORT-001.CohortVersionsPage.test.tsx",
+      "old": "types 'Published calendar version (UUID)'",
+      "new": "chooses it from the list; the POST body assertion is unchanged"
+    },
+    {
+      "file": "BP-ACADEMIC-ASSIGNMENT-001.StaffAssignmentsPage.test.tsx",
+      "old": "types the staff and cohort UUIDs",
+      "new": "chooses both from the lists; the POST body assertion is unchanged"
+    },
+    {
+      "file": "apps/portal/e2e/list-a-academic.ts",
+      "old": "fills the four UUID fields",
+      "new": "picks the option carrying the same id; NOT RUN (needs the full stack)"
+    },
+    {
+      "file": "release-list-cites-registered-rows.repo-contract.test.ts",
+      "old": "pending list without the two reads",
+      "new": "two BM-242 rows added"
+    },
+    {
+      "file": "release-catalogue-fr-007.spec.ts",
+      "old": "id-to-binding map without the two reads",
+      "new": "two entries added"
+    },
+    {
+      "file": "common/separation-of-duty.census.spec.ts",
+      "old": "no-second-actor list without them",
+      "new": "both listed as reads"
+    },
+    {
+      "file": "common/tenancy/G3.3.first-half-operations.spec.ts",
+      "old": "SCHOOL rows without them",
+      "new": "both added as SCHOOL rows; the row harness proves them and passes"
+    }
+  ],
+  "catalogue": [
+    {
+      "operation": "academic.year.choices_read",
+      "requirement": "BP-ACADEMIC-YEAR-CHOICES-001",
+      "criterion": "BP-ACADEMIC-YEAR-CHOICES-AC-001",
+      "ledger": "BM-242"
+    },
+    {
+      "operation": "academic.assignment.staff_choices_read",
+      "requirement": "BP-ACADEMIC-STAFF-CHOICES-001",
+      "criterion": "BP-ACADEMIC-STAFF-CHOICES-AC-001",
+      "ledger": "BM-242"
+    }
+  ],
+  "migrations": [],
+  "regenerated": [
+    "backend/openapi.json",
+    "backend/operation-catalogue.json",
+    "packages/shared/src/api/generated/operations.ts"
+  ],
+  "design_choices": [
+    "Two new reads only. Published cohort versions come from the existing GET /academic/cohorts.",
+    "GET /academic/calendar-years serves both the calendar screen (years) and the cohort screen (each year's published calendar at the school), so it admits either capability; only school_administrator holds them.",
+    "The calendar list is not widened to make academic_year_id optional: it has no catalogue row and the brief asks a new operation to have its own.",
+    "A supersede form keeps the reviewed id selectable when the loaded list does not hold it; the server still refuses an unpublished one.",
+    "Staff names come from users.first_name and last_name; the read returns id, staff number and name only.",
+    "Grade level code and subject code stay free text: they are codes, not record ids.",
+    "The rules bar generated-file changes, yet the portal may only call published operations: openapi.json, the operation catalogue and the shared operations were regenerated with their canonical scripts, in their own commit, as the merged finance-pickers piece did.",
+    "A user row of a different, non-null tenant gives 'Name unavailable' instead of a name; a null tenant_id is accepted.",
+    "take = page size is enough for the published calendars: uq_academic_calendar_one_published allows one per tenant, school and year."
+  ],
+  "owner_questions": [
+    {
+      "question": "The two new reads are on no release list, so a release-restricted runtime refuses them and the screens that depend on them cannot publish there (before, an id could be typed). Register the two requirements before release?",
+      "default_taken": "Yes, left refused (supervisor ruling: pending id, no list). The field says 'This is not available in your school's release.'"
+    }
+  ],
+  "join_steps": [
+    "Pins and inventories, not edited (rules): the four reds in G5.5 (3) and the admission census (1) exist only because two operations were added.",
+    "node scripts/census-pins.mjs --write compiledBindings typedCatalogueBindings (release-operation-disabled.census.G5.5.pins.json: 3284 -> 3286, 212 -> 214).",
+    "docs/security/inventories/production-mode-admission-census.json and .md (and their copies under backend/test/fixtures/canonical-mount): regenerate; one new row per operation. b1229-signup-repair did this on its branch.",
+    "node scripts/check-wire-contract-roundtrip.mjs --write (inventory stale here; its two other failures are on the base).",
+    "node scripts/check-portal-release-calls.mjs --write (--check-fresh is CURRENT on the base, STALE here: the new calls are NOT-ENABLED rows).",
+    "packages/dart-sdk contract APIs: bash packages/dart-sdk/tool/regenerate_contract_apis.sh --write (no dart in this container). mobile-dart-sdk.sh --check also needs dart and was not run."
+  ],
+  "runs": {
+    "backend_folders": "src/academic-versions, src/release-catalogue, src/release-authority, src/common (final): Test Suites: 4 failed, 879 passed; Tests: 6 failed, 13756 passed, 13762 total. FR-008 and SEC-F18 fail on the base too; G5.5 (3) and admission census (1) are the pin and inventory join steps.",
+    "base_same_8_suites_before_pagination_fix": "Tests: 2 failed, 277 passed, 279 total",
+    "release_list_repo_contract": "Tests: 35 passed, 35 total",
+    "portal": "versions, version-actions, lib/api, tests/lib/api, FR-010.boundScreenEntries, release-route-table.G5.5: Test Files 203 passed (203); Tests 3511 passed (3511). No base run: nothing failed.",
+    "portal_typecheck": "0 errors (baseline 0)",
+    "portal_lint": "3 warnings, all in finance/collection/fee-version-identity.tsx (not touched)",
+    "backend_tsc": "exit 0",
+    "36": "PASS: 673 Flutter test files \u2014 0 orphans",
+    "43": "PASS",
+    "44": "PASS (behavioural-proofs and cross-surface-source-proofs)",
+    "unbounded_queries": "PASS: 8613 backend files, 1779 findMany calls, zero unbounded",
+    "god_files": "PASS: 8351 source files scanned with four per-tree floors",
+    "72": "domain persistence contract: 569 findings (FR-001=21, FR-006=5, FR-008=311, FR-014=232); 554 recorded debt (same on the base)",
+    "migration_rls": "FAIL on platform_pricing tables (no migration in this piece)",
+    "restore_note": "PASS: restore-note dependencies - 292 notes, 0 problems",
+    "release_catalogue": "entries=221 failures=6, all six platform/pricing routes, same six on the base",
+    "wire_contract": "FAIL: two on the base, plus the stale inventory above",
+    "openapi_freshness": "PASS: backend/openapi.json exactly matches a fresh deterministic export",
+    "openapi_breaking": "1 breaking change on PUT /user-roles/{id}/account (not this piece); response-schema ratchet asks to be sealed, same on the base",
+    "backend_repo_contract": "jest.repo-contract.config.js over release-authority, release-catalogue, academic-versions: Tests: 279 passed, 279 total",
+    "release_root_selected_ids": "Tests: 4 passed, 4 total (file unchanged from dev)",
+    "portal_receipts_and_unsaved_input": "Test Files 24 passed (24); Tests 85 passed (85)"
+  },
+  "commits": [
+    "262e108136",
+    "c90f3c8161",
+    "b38355096b",
+    "9e4c7fdbbc",
+    "734e2dfecf",
+    "8fc2a9e794",
+    "26e910f468",
+    "69b3092956",
+    "f7ac503681",
+    "22ba560aff"
+  ],
+  "owner_must_add": [
+    "Register BP-ACADEMIC-YEAR-CHOICES-001 and BP-ACADEMIC-STAFF-CHOICES-001 (or name other ids) before main."
+  ],
+  "not_done": [
+    "Grant-only J047 end to end: waits for staff admission on dev.",
+    "The join steps above; G5.5 and the admission census are red until then.",
+    "Playwright journeys not run.",
+    "The assignment and cohort tables still show stored ids as columns; nothing there is typed."
+  ],
+  "limits": [
+    "A 403 on a choice list reads 'Could not load. Try again.' with a retry.",
+    "The 'Review:' line of the two pending-list rows names this builder report: no verifier report exists yet.",
+    "Staff and year names are proven with doubles, not against a database."
+  ]
+}

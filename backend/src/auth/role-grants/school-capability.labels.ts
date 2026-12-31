@@ -32,12 +32,14 @@ const GROUPS: Readonly<Record<string, Readonly<Record<string, string>>>> = {
   'Curriculum and certification': {
     CURRICULUM_EDIT: 'Edit and publish the curriculum',
     'tvet.accommodation.read': 'View accommodation requests and reasons',
-    'tvet.competency.accommodation.approve': 'Enter and approve accommodation requests',
+    'tvet.competency.accommodation.approve':
+      'Enter and approve accommodation requests',
     'tvet.competency.attempt.open': 'Open assessment attempts',
     'tvet.competency.award.decide': 'Decide competency awards',
     'tvet.competency.award.eligibility.read': 'Check award eligibility',
     'tvet.competency.outcome.record': 'Record assessment outcomes',
-    'tvet.competency.programme_reference.create': 'Add unit versions to programmes',
+    'tvet.competency.programme_reference.create':
+      'Add unit versions to programmes',
     'tvet.competency.progress.read': 'View competency progress',
     'tvet.competency.unit_version.create': 'Draft competency unit versions',
     'tvet.competency.unit_version.read': 'View competency unit versions',

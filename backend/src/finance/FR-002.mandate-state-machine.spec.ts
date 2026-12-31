@@ -378,23 +378,16 @@ describe('FR-002 (BP-BLUEPRINT-0450-MANDATE-001) mandate state machine', () => {
       expect(ctx.fixture.revokes).toHaveLength(0);
     });
 
-    it('revalidates authority before the delayed revoke effect: stale authority denies before effect', async () => {
+    it('a stale decision never blocks the revocation: stopping only reduces collection', async () => {
       const { db, fixture, revoker, mandate } = await succeededMandate();
       db.provider_operation_decisions.rows[0].revoked_at = new Date(
         '2026-01-02T00:00:00Z',
       );
       await expect(
         revoker.revoke(REVOKER, mandate.id, { intent_id: uuid() }),
-      ).rejects.toMatchObject({
-        code: 'PROVIDER.AUTHORITY.STALE',
-      });
-      expect(fixture.revokes).toHaveLength(0);
-      expect(db.mandates.rows[0].status).toBe('SUCCEEDED');
-      expect(
-        db.audit_logs.rows.some(
-          (r) => r.action === 'operation.admission.denied',
-        ),
-      ).toBe(true);
+      ).resolves.toMatchObject({ state: 'REVOKED' });
+      expect(fixture.revokes).toHaveLength(1);
+      expect(db.mandates.rows[0].status).toBe('REVOKED');
     });
 
     it('an unconfirmed provider revoke never records REVOKED', async () => {

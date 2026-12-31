@@ -10,15 +10,12 @@ import {
   type OperationState,
   canTransition,
   providerResultMatchesDecision,
-  revalidateBeforeDelayedEffect,
 } from '../common/graph-provider-money-messages-identity-policy-helper';
 import { containsCardNumberDeep } from '../common/provider-card-canary.helper';
 import {
   type ProviderOperationActor,
   type ProviderOperationView,
-  admissionRequest,
   assertCapabilityInSchool,
-  commandFromIntent,
   denialException,
   toOperationView,
 } from './provider-money-messages-identity.helper';
@@ -34,7 +31,6 @@ import {
   type ProviderOperationDb,
   findEffect,
   findScopedIntent,
-  loadExactDecisions,
   transitionOperation,
 } from './provider-operation-store.helper';
 import { dispatchRequestFor } from './provider-operation-dispatch.helper';
@@ -131,31 +127,9 @@ export class ProviderMandateRevoker {
       );
     }
 
-    const decisions = await loadExactDecisions(
-      this.prisma,
-      intent.tenant_id,
-      intent.organization_id,
-      'MONEY',
-      'MANDATE',
-    );
-    const verdict = revalidateBeforeDelayedEffect(
-      admissionRequest(intent.tenant_id, commandFromIntent(intent)),
-      intent.decision_id,
-      decisions,
-      new Date(),
-    );
-    if (verdict.outcome === 'deny') {
-      await this.audit(
-        this.prisma,
-        intent,
-        actor,
-        dto,
-        'operation.admission.denied',
-        verdict.reason,
-      );
-      throw denialException(verdict.reason);
-    }
-
+    // Stopping a mandate only reduces what is collected, so no decision is
+    // asked: a revoked or expired one stops new mandates and collections, never
+    // this (BLUEPRINT 16.3 containment).
     const result = await this.sendRevoke(dispatchRequestFor(intent, effect));
     if (result.outcome === 'THROTTLED') {
       await this.audit(

@@ -334,7 +334,7 @@ On 2026-10-09 the owner delegated every open decision raised by these specs ("fo
 ### FR-016 — School provider decisions (J196, PROVISIONAL)
 Named duties (never issued before; the retired `finance.governance.provider.*` ids stay retired): `finance.provider_decision.draft` and `finance.provider_decision.publish` require a proven second factor; support sessions and foreign scopes are refused.
 AC1: list, draft and publish from a school menu, choosing from lists and typing no record id. A draft changes nothing; publishing by a second person writes the one decision the money gates read (`provider_operation_decisions`), for that school and operation only. Absence means denied. A decision switches no live provider on.
-AC2: one publisher revokes at once with a kept reason shown on the screen; the gate denies on the next read. Undoing a revoke is a new draft and a second person.
+AC2: one publisher revokes at once with a kept reason shown on the screen; the gate denies on the next read. A revoked or expired decision stops new mandates and new collections at once; stopping, cancelling or revoking an existing mandate stays possible, since that only reduces what is collected. Undoing a revoke is a new draft and a second person.
 Requirement ids are pending registration (ledger BM-242); every operation is off every release list.
 
 ## Compliance & Data Governance

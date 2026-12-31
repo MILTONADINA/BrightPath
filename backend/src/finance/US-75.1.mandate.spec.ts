@@ -270,22 +270,24 @@ describe('US-75.1 recurring mandate is its own operation', () => {
     ).toHaveLength(1);
   });
 
-  it('a collection or refund decision never admits the revoke effect', async () => {
-    const { db, fixture, service, revoker } = setup(['MANDATE']);
-    fixture.setScript({ MANDATE: 'SUCCEEDED' });
-    const mandate = await service.createMandate(APPROVER, mandateDto());
-    // The mandate decision lapses; only collection and refund remain current.
-    db.provider_operation_decisions.rows[0].revoked_at = new Date(
-      '2026-01-02T00:00:00Z',
-    );
-    seedDecision(db, 'COLLECTION');
-    seedDecision(db, 'REFUND');
-    await expect(
-      revoker.revoke(APPROVER, mandate.id, { intent_id: uuid() }),
-    ).rejects.toMatchObject({
-      code: 'PROVIDER.AUTHORITY.STALE',
-    });
-    expect(fixture.revokes).toHaveLength(0);
-    expect(db.mandates.rows[0].status).toBe('SUCCEEDED');
-  });
+  it.each<[string, Record<string, Date>]>([
+    ['revoked', { revoked_at: new Date('2026-01-02T00:00:00Z') }],
+    ['expired', { valid_to: new Date('2026-01-02T00:00:00Z') }],
+  ])(
+    'a %s decision stops new mandates, never the stopping of a live one',
+    async (_label, over) => {
+      const { db, fixture, service, revoker } = setup(['MANDATE']);
+      fixture.setScript({ MANDATE: 'SUCCEEDED' });
+      const mandate = await service.createMandate(APPROVER, mandateDto());
+      Object.assign(db.provider_operation_decisions.rows[0], over);
+      await expect(
+        service.createMandate(APPROVER, mandateDto()),
+      ).rejects.toMatchObject({ code: 'PROVIDER.AUTHORITY.STALE' });
+      await expect(
+        revoker.revoke(APPROVER, mandate.id, { intent_id: uuid() }),
+      ).resolves.toMatchObject({ state: 'REVOKED' });
+      expect(fixture.revokes).toHaveLength(1);
+      expect(db.mandates.rows[0].status).toBe('REVOKED');
+    },
+  );
 });

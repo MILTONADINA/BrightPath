@@ -183,19 +183,14 @@ describe('ProviderMandateRevoker', () => {
     });
   });
 
-  it('audits and denies when decision revalidation denies', async () => {
+  it('revokes although every decision check would deny: stopping is never gated', async () => {
     m(policy.revalidateBeforeDelayedEffect).mockReturnValue({
       outcome: 'deny',
       reason: 'decision_stale',
     });
-    await expect(svc.revoke(actor, 'i1', dto)).rejects.toThrow(
-      'denied:decision_stale',
-    );
-    expect(auditCreate.mock.calls[0][0].data).toMatchObject({
-      action: 'operation.admission.denied',
-      status: 'decision_stale',
-    });
-    expect(adapter.revokeMandate).not.toHaveBeenCalled();
+    await svc.revoke(actor, 'i1', dto);
+    expect(policy.revalidateBeforeDelayedEffect).not.toHaveBeenCalled();
+    expect(adapter.revokeMandate).toHaveBeenCalledTimes(1);
   });
 
   it('maps a throttled provider to PROVIDER_THROTTLED', async () => {

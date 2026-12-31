@@ -41,7 +41,7 @@
     "Join: origin/dev is not merged; its differences from this head (inherited chain, auth and migration files) were not judged. Ratchet sections [36], [43], [44] not run.",
     "A holder of only a grant issued through a product route waits for staff admission on dev.",
     "No database run: the consent reads are answered by the in-memory store.",
-    "gitleaks is not installed here; no secret scan was run.",
+    "gitleaks is not installed here, so the origin/dev..HEAD range scan was not run; the pre-commit secret scan passed on the report commit.",
     "The base below d776b8acc3 was not judged again."
   ]
 }

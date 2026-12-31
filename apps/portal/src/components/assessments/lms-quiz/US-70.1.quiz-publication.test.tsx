@@ -225,7 +225,7 @@ describe('US-70.1 Publish dialog', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Publish' }));
     fireEvent.click(screen.getByRole('button', { name: 'Confirm and publish' }));
     await waitFor(() => expect(onPublished).toHaveBeenCalled());
-    expect(mockStepUp).toHaveBeenCalledWith('ROLE_GRANT');
+    expect(mockStepUp).toHaveBeenCalledWith('SCHOOL_DUTY');
     expect(mockPost.mock.calls[1][1].intent_id).toBe(mockPost.mock.calls[0][1].intent_id);
   });
 
@@ -238,7 +238,7 @@ describe('US-70.1 Publish dialog', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Publish' }));
     fireEvent.click(screen.getByRole('button', { name: 'Confirm and publish' }));
     await waitFor(() => expect(onPublished).toHaveBeenCalled());
-    expect(mockStepUp).toHaveBeenCalledWith('ROLE_GRANT');
+    expect(mockStepUp).toHaveBeenCalledWith('SCHOOL_DUTY');
     expect(mockPost.mock.calls[1][1].intent_id).toBe(mockPost.mock.calls[0][1].intent_id);
   });
 

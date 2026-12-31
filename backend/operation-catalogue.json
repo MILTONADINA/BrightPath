@@ -1,7 +1,7 @@
 {
   "schema": "brightpath.operation-catalogue.v1",
-  "digest": "sha256:e5f5f5220bb6420fa30ecc4643642f046cbf189c019d58b4bc5c2e90edf876de",
-  "count": 3413,
+  "digest": "sha256:f96e6a5f60f3209f978e0dcea3007ad5d212fc54015bf7bb51935c86420c6057",
+  "count": 3416,
   "unclassified_count": 67,
   "operations": [
     {
@@ -7039,6 +7039,45 @@
       ],
       "public_marker": false,
       "source": "backend/src/disciplinary/conduct/conduct-witness-statement.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/disciplinary/conduct/schools/:organizationId/authority-candidates",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/disciplinary/conduct/schools/:organizationId/authority-candidates",
+      "owning_module": "disciplinary",
+      "auth_class": "supabase-session",
+      "guards": [
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/disciplinary/conduct/conduct-authority-read.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/disciplinary/conduct/schools/:organizationId/purpose-grants",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/disciplinary/conduct/schools/:organizationId/purpose-grants",
+      "owning_module": "disciplinary",
+      "auth_class": "supabase-session",
+      "guards": [
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/disciplinary/conduct/conduct-authority-read.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/disciplinary/conduct/schools/:organizationId/safety-assignments",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/disciplinary/conduct/schools/:organizationId/safety-assignments",
+      "owning_module": "disciplinary",
+      "auth_class": "supabase-session",
+      "guards": [
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/disciplinary/conduct/conduct-safety-assignment-read.controller.ts"
     },
     {
       "id": "backend:GET /api/v1/disciplinary/counseling",

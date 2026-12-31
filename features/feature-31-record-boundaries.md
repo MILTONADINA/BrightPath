@@ -2061,3 +2061,14 @@ Detection: default-present, in-place-update, orphan, mixed-currency and missing-
 ## Catalogue rows of 2026-12-31 (PROVISIONAL, ledger BM-296)
 
 - `POST /api/v1/classes` (`classes.class.create`, pending id `BP-SCHOOL-CLASS-CREATE-001`) and `GET /api/v1/academic-publication/grades/review-queue` (`publication.grade.review_queue.read`, pending id `BP-GRADE-REVIEW-QUEUE-READ-001`) are in the operation catalogue and on no release list, so a release-restricted runtime refuses both until the owner's cells exist. Open before `classes.class.create` may be admitted: the route has no mandatory `intent_id` contract (a repeat is refused only by the unique class name per academic year).
+
+## Report-card issue duties of 2026-12-31 (PROVISIONAL; the owner confirms)
+
+Owner defaults 20 and 21: a blocking duty map is retired and the duty becomes a named school capability given on the permissions panel.
+
+- `POST /report-cards/issues` MUST admit only a stored live named grant of `record-boundaries.report-card.issue` at the school, with the session's second factor.
+- `POST /report-cards/issues/{id}/reissues` MUST admit only a stored live named grant of `record-boundaries.report-card.reissue` at the school, with the session's second factor.
+- `GET /report-cards/issues` and `GET /report-cards/issues/{id}` MUST admit only a stored live named grant of `record-boundaries.report-card.issue.read` at the school.
+- No role label grants any of these. A support session MUST be refused. The school is the grant's school, never a client value.
+- The release fence holds O-31-3: each route's catalogue row is deny-only and on no release list, so a release-restricted runtime refuses it. The former hard-coded issue-policy locks are removed.
+- Report-card delivery, transfers, attendance exports and projections, write-offs, statement receipts and the message routes are unchanged and stay refused.

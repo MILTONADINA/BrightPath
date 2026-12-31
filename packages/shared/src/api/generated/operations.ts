@@ -320,6 +320,11 @@ export const API_OPERATIONS = {
     path: '/api/v1/academic-publication/policy/drafts',
     tags: ['Academic Publication'],
   },
+  AcademicPublicationPolicyController_openDraft: {
+    method: 'GET',
+    path: '/api/v1/academic-publication/policy/drafts/open',
+    tags: ['Academic Publication'],
+  },
   AcademicPublicationPolicyController_sign: {
     method: 'POST',
     path: '/api/v1/academic-publication/policy/drafts/{id}/sign',

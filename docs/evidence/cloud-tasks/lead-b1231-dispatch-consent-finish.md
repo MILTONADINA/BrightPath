@@ -15,3 +15,6 @@ No migration unless unavoidable: report `migration_numbers_needed`. No edit to g
 7. Whole-project `npx tsc --noEmit -p tsconfig.json` (backend) and the portal type check pass on the final commit.
 8. No made-up value that looks like a key, token or secret: write `'x'.repeat(40)`.
 Prefer finishing WHOLE items over touching many.
+
+## CTO rule (PROVISIONAL, added 04:25)
+Bulk approval checks consent, opt-out, preference and block per recipient AT APPROVAL and AGAIN AT SENDING. The approver sees how many are left out and why (counts per reason), never the reason of a single person.

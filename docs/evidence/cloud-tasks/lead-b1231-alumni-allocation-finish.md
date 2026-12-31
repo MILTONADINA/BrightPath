@@ -23,3 +23,6 @@ Prefer finishing WHOLE items over touching many.
 H1. A positive correction adds money to a CLOSED restricted fund (backend/src/finance/restricted-fund-allocation.helper.ts correctFundAllocation never reads restricted_funds). Refuse it, with a test.
 H2. The FR-007 catalogue pin is red (release-catalogue-fr-007.spec.ts PINNED); 24 of the missing ids come from this diff.
 H3. The restricted fund lifecycle routes (draft, edit, second-person approve, close, list, read) have no test. Add real-chain admit and refuse tests, including own-draft approval refused.
+
+## CTO rule (PROVISIONAL, added 04:25)
+A closed or restricted fund takes no positive correction at all. A needed one reopens the fund with two people first.

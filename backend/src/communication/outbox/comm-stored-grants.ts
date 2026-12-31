@@ -1,5 +1,7 @@
 import { Injectable } from '@nestjs/common';
+import { liveTenantSchoolRoleGrantRead } from '../../auth/role-grants/role-grant.resolver';
 import { holdsCapability } from '../../auth/role-grants/school-capability-holding.helper';
+import { schoolsHolding } from '../../auth/role-grants/school-capability-schools.helper';
 import { PrismaService } from '../../prisma/prisma.service';
 import type {
   CommCapabilityGrantSource,
@@ -24,6 +26,30 @@ export class StoredCommCapabilityGrants implements CommCapabilityGrantSource {
       request.actorId,
       new Date(),
       this.prisma,
+      request.secondFactorVerified === true,
     );
+  }
+
+  schoolsGranted(
+    request: Omit<CommCapabilityRequest, 'organizationId'>,
+  ): Promise<string[]> {
+    return schoolsHolding(
+      request.tenantId,
+      request.actorId,
+      request.capability,
+      new Date(),
+      this.prisma,
+      request.secondFactorVerified === true,
+    );
+  }
+
+  async isGrantApprover(tenantId: string, actorId: string): Promise<boolean> {
+    const read = await liveTenantSchoolRoleGrantRead(this.prisma, {
+      tenantId,
+      principalId: actorId,
+      roles: ['school_administrator'],
+      now: new Date(),
+    });
+    return read.rows.length > 0;
   }
 }

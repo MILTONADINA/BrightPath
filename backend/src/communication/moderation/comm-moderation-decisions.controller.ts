@@ -23,8 +23,6 @@ import {
 import { Throttle } from '@nestjs/throttler';
 import { AuthenticatedRequest } from '../../auth/authenticated-request.interface';
 import { SupabaseGuard } from '../../auth/supabase.guard';
-import { requireActorId } from '../../common/require-actor-id';
-import { requireTenantId } from '../../common/require-tenant-id';
 import {
   CommModerationRestorationResponseDto,
   CommModerationRestoreDto,
@@ -32,12 +30,12 @@ import {
   CommModerationRestrictionResponseDto,
 } from '../dto/comm-moderation.dto';
 import { CommModerationService } from './comm-moderation.service';
+import { moderationCaller } from './comm-moderation-caller.helper';
 
 /**
  * features/feature-09 FR-010, FR-009 (US-09.2). Restriction and restoration act on a
  * moderation decision. Each needs its own communication capability, checked on
- * admission and again at the effect; no grant source is decided (OWNER-GRANT-001), so
- * both refuse with COMM_CAPABILITY_NOT_GRANTED. The actor always comes from the session.
+ * admission and again at the effect, at the case's school (FR-024.b). The actor always comes from the session.
  * Moderation rate limit 60/min (provisional planning value from the spec).
  */
 @ApiTags('Communication')
@@ -70,8 +68,14 @@ export class CommModerationDecisionsController {
     @Body() dto: CommModerationRestrictDto,
     @Req() req: AuthenticatedRequest,
   ) {
-    const { tenantId, actorId } = ctx(req);
-    return this.moderation.restrict(tenantId, actorId, decisionId, dto);
+    const { tenantId, actorId, proof } = moderationCaller(req);
+    return this.moderation.restrict(
+      tenantId,
+      actorId,
+      decisionId,
+      dto,
+      ...proof,
+    );
   }
 
   @Post('restorations')
@@ -86,14 +90,13 @@ export class CommModerationDecisionsController {
     @Body() dto: CommModerationRestoreDto,
     @Req() req: AuthenticatedRequest,
   ) {
-    const { tenantId, actorId } = ctx(req);
-    return this.moderation.restore(tenantId, actorId, decisionId, dto);
+    const { tenantId, actorId, proof } = moderationCaller(req);
+    return this.moderation.restore(
+      tenantId,
+      actorId,
+      decisionId,
+      dto,
+      ...proof,
+    );
   }
-}
-
-function ctx(req: AuthenticatedRequest) {
-  return {
-    tenantId: requireTenantId(req.user?.tenant_id),
-    actorId: requireActorId(req.user?.sub),
-  };
 }

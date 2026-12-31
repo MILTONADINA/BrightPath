@@ -1,10 +1,14 @@
 import type { Prisma } from '@prisma/client';
 import type { PrismaService } from '../../prisma/prisma.service';
 import type { ModerationStepRow } from './comm-moderation-rules.helper';
+import type { CaseOrigin } from './comm-moderation-school.helper';
 
 type CaseClient = Pick<
   PrismaService | Prisma.TransactionClient,
-  'comm_message_reports' | 'conversation_messages' | 'comm_moderation_steps'
+  | 'comm_message_reports'
+  | 'conversation_messages'
+  | 'conversation_participants'
+  | 'comm_moderation_steps'
 >;
 
 export interface ModerationCase {
@@ -14,7 +18,9 @@ export interface ModerationCase {
     reason_code: string;
     evidence_digest: string;
   };
-  parties: { reporterId: string; senderId: string };
+  /** `participant`: the asked actor was ever in the conversation. */
+  parties: { reporterId: string; senderId: string; participant: boolean };
+  sentAt: Date | null;
   /** The reported message and its conversation, for restoration rechecks (FR-009). */
   target: { conversationId: string; messageId: string };
   steps: ModerationStepRow[];
@@ -29,6 +35,7 @@ export async function loadModerationCase(
   prisma: CaseClient,
   tenantId: string,
   reportId: string,
+  actorId: string,
 ): Promise<ModerationCase | null> {
   const report = await prisma.comm_message_reports.findFirst({
     where: { id: reportId, tenant_id: tenantId },
@@ -45,9 +52,17 @@ export async function loadModerationCase(
   if (!report) return null;
   const message = await prisma.conversation_messages.findFirst({
     where: { id: report.message_id, tenant_id: tenantId },
-    select: { sender_id: true },
+    select: { sender_id: true, created_at: true },
   });
   if (!message) return null;
+  const took = await prisma.conversation_participants.findFirst({
+    where: {
+      tenant_id: tenantId,
+      conversation_id: report.conversation_id,
+      user_id: actorId,
+    },
+    select: { id: true },
+  });
   const steps = await prisma.comm_moderation_steps.findMany({
     where: { tenant_id: tenantId, report_id: reportId },
     orderBy: { seq: 'asc' },
@@ -70,11 +85,25 @@ export async function loadModerationCase(
       reason_code: report.reason_code,
       evidence_digest: report.evidence_digest,
     },
-    parties: { reporterId: report.reporter_id, senderId: message.sender_id },
+    parties: {
+      reporterId: report.reporter_id,
+      senderId: message.sender_id,
+      participant: took !== null,
+    },
+    sentAt: message.created_at,
     target: {
       conversationId: report.conversation_id,
       messageId: report.message_id,
     },
     steps,
+  };
+}
+
+export function caseOrigin(found: ModerationCase): CaseOrigin {
+  return {
+    reportId: found.report.id,
+    conversationId: found.target.conversationId,
+    authorId: found.parties.senderId,
+    sentAt: found.sentAt,
   };
 }

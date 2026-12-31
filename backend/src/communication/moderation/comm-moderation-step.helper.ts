@@ -113,7 +113,7 @@ export async function appendModerationStep<R>(
         const replayed = toStepResponse(replay);
         return hooks ? hooks.replay(tx, replayed) : replayed;
       }
-      const found = await loadModerationCase(tx, tenantId, reportId);
+      const found = await loadModerationCase(tx, tenantId, reportId, actorId);
       if (!found) throw new NotFoundException(MODERATION_CASE_UNAVAILABLE);
       assertStepAllowed(actorId, req, found);
       if (hooks) await hooks.atEffect(tx, found);

@@ -1,18 +1,20 @@
 {
   "verdict": "PARTIAL",
-  "head": "97e592c2d339fb6814f682add81dbba8a71bcce8 (code head; this report is the commit after it). Base origin/dev 9f402f1495.",
+  "head": "8bf32d0ccd68df07a8d874d994583aea8fa8c46f (code head; only this report follows it). Base origin/dev 9f402f1495.",
   "built": [
     "Feature 09 FR-024.a requirement row and acceptance criteria (a)-(d): features/feature-09-communication-moderation.md",
     "useCommCapabilities reads communication.moderation.* and communication.emergency.* from the /me/capabilities projection; loading grants nothing; a failed read shows 'Could not load. Try again.' with Retry; release-unavailable shows the release copy: apps/portal/src/components/communication-safety/hooks.ts, SafetyStates.tsx (GrantReadFailure)",
     "Menu entries Moderation (bound to communication.moderation.view) and Emergency Console (communication.emergency.initiate, also confirm): navOperationBindings.ts, nav-bound-screens.ts",
-    "Test through the real route guard, sidebar and pages for a person with no role label (auth and transport stubbed): apps/portal/src/tests/pages/communication/fr-024a-named-grant-screens.test.tsx, red 5 failed / 8 passed before the code; passes after (one source-reading case then removed for gate 44)"
+    "Test through the real route guard, sidebar and pages for a person with no role label (auth and transport stubbed): apps/portal/src/tests/pages/communication/fr-024a-named-grant-screens.test.tsx, red 5 failed / 8 passed before the code; passes after (one source-reading case then removed for gate 44)",
+    "A named grant opens nothing without a current school (moderation had started to list cases with a null school; test red 1 failed / 12 passed, then green): hooks.ts"
   ],
   "missing": [
-    "5 tests red. 4 comm failures plus 1 assertion shared with a base fault, all in portal census and FR-010: the generated table apps/portal/src/tests/support/capability-ids.generated.json lists no named school grant, though staging-release-catalogue.adapter.ts publishes every SCHOOL_CAPABILITIES id (FR-009a). A generator and generated file are outside this brief.",
+    "5 tests red at head, 4 from this piece and 1 also red on the base.",
+    "Cause of the 4: the generated table apps/portal/src/tests/support/capability-ids.generated.json lists no named school grant, though staging-release-catalogue.adapter.ts:56 publishes every SCHOOL_CAPABILITIES id and :108 answers the held ones (backend spec staging-release-catalogue.adapter.spec.ts:60-80; not run here). The generator and generated file are outside this brief.",
+    "RED (this piece): FR-010.everyBoundScreenEntry holder cases for /communication/moderation and /communication/emergency",
+    "RED (this piece): portal-capability-id-census 'every id asked for is one the server can emit' and 'is published on a non-restricted stack'",
+    "RED (base too): portal-capability-id-census 'every ask is read': pages/academic/enrolment-memberships/useListAdmission.ts capability is not in PASSED_THROUGH; run on origin/dev 9f402f1494: Tests 1 failed | 495 passed (496)",
     "JOIN STEP (proposed, not tried): scripts/generate-portal-capability-ids.mjs must add the keys of SCHOOL_CAPABILITIES to capability_ids, and the census 'published on a non-restricted stack' case must count them as published to their grant holder; then regenerate with --write.",
-    "RED: FR-010.everyBoundScreenEntry '/communication/moderation' and '/communication/emergency' holder cases (the stand-in drops the ids)",
-    "RED: portal-capability-id-census 'every id asked for is one the server can emit' and 'is published on a non-restricted stack'",
-    "RED: portal-capability-id-census 'every ask is read': only remaining extra is pages/academic/enrolment-memberships/useListAdmission.ts capability, a file unchanged from dev and not in PASSED_THROUGH (not this piece; base run not executed, read from the unchanged files)",
     "Dispatch status screen stays closed: DispatchStatusPage.tsx:75 gates on communication.outbox.read, not a named school grant; backend comm-dispatch-state.service.ts:44 asks the same. communication.dispatch is not used by any mounted screen (DispatchComposer is mounted nowhere).",
     "Report and block stay absent: ThreadSafetyNotices.tsx:64-66. Preference switches stay closed: CommunicationPreferencesPage.tsx:69.",
     "Neither new screen is on the release list (release/enabled-screens.ts), so a production build offers no entry and no route.",
@@ -32,12 +34,17 @@
     "portal-capability-id-census PASSED_THROUGH: +1 (hooks.ts capability)"
   ],
   "checks": {
-    "vitest (communication, navigation, census, release folders)": "Test Files 2 failed | 48 passed (50); Tests 5 failed | 389 passed (394)",
+    "vitest head (communication, messaging, navigation, census, release)": "Test Files 2 failed | 68 passed (70); Tests 5 failed | 508 passed (513)",
+    "vitest base origin/dev, same command": "Test Files 1 failed | 68 passed (69); Tests 1 failed | 495 passed (496)",
     "typecheck": "portal typecheck: 0 errors (baseline 0, syntax-class 0); diagnostic identities 0",
-    "gate36": "PASS: 673 Flutter test files — 0 orphans",
+    "gate36": "PASS: 3443 portal test files — 0 orphans; PASS: 61 portal Playwright suites — 0 orphans",
     "gate43": "PASS",
     "gate44": "PASS (both scripts)",
     "unbounded-queries": "PASS: 8832 backend files, 1846 findMany calls, zero unbounded",
     "god-files": "PASS: 8407 source files scanned with four per-tree floors"
-  }
+  },
+  "design_choices": [
+    "fr-024a-named-grant-screens and comm-test-utils projectionBody answer named ids directly and bypass the emittable() stand-in, which would drop them.",
+    "The census does not read ids asked through caps.has(...), so the new PASSED_THROUGH line covers ids it never checks: moderation.triage, decide, restrict, restore, appeal.resolve and emergency.exception, escalate, cancel, close. All are rows of school-capability.catalogue.ts."
+  ]
 }

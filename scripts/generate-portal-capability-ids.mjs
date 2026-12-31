@@ -38,7 +38,6 @@ const OWNER_OPERATIONS = 'backend/src/auth/role-grants/tenant-owner-operations.c
 const STAGING_OPERATOR = 'backend/src/ux-journeys/staging-operator-publication.helper.ts';
 const APPROVE_DUTIES = 'backend/src/ux-journeys/approve-duty-publication.helper.ts';
 const ADMISSIONS = 'backend/src/auth/role-grants/pending-route-admissions.ts';
-const SCHOOL_CATALOGUE = 'backend/src/auth/role-grants/school-capability.catalogue.ts';
 const OUTPUT = 'apps/portal/src/tests/support/capability-ids.generated.json';
 const OWNER_OUTPUT = 'packages/shared/src/capabilities/tenant-owner-operations.generated.ts';
 

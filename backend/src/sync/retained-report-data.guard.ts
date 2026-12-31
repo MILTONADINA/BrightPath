@@ -10,7 +10,7 @@ import { requireRequestSnapshot } from '../auth/request-authorization-snapshot.h
 import { schoolGrantActor } from '../common/school-grant-actor.helper';
 import { PrismaService } from '../prisma/prisma.service';
 
-/** FR-034: StoredSchoolCapabilityGuard admits the named grant first. Its
+/** FR-035: StoredSchoolCapabilityGuard admits the named grant first. Its
  * variadic form means OR, so intersect the data grant here, school by school.
  * Both report queries are restricted to the one mapped kind below. */
 export const RETAINED_READ_KIND = 'finance.export';

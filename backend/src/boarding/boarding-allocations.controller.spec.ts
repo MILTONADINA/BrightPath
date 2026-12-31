@@ -3,6 +3,7 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { BoardingAllocationsController } from './boarding-allocations.controller';
 import { BoardingService } from './boarding.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
+import { PlacementRoomSchoolGuard } from './placement-room-school.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Request } from 'express';
 
@@ -37,6 +38,8 @@ describe('BoardingAllocationsController', () => {
       .useValue({ canActivate: () => true })
       .overrideGuard(RolesGuard)
       .useValue({ canActivate: () => true })
+      .overrideGuard(PlacementRoomSchoolGuard)
+      .useValue({ canActivate: () => true })
       .compile();
     controller = module.get<BoardingAllocationsController>(
       BoardingAllocationsController,
@@ -63,6 +66,7 @@ describe('BoardingAllocationsController', () => {
         'tenant-1',
         new Date('2024-06-30'),
         schoolAScope,
+        'user-1',
       );
     });
   });

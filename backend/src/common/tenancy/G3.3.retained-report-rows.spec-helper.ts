@@ -17,11 +17,10 @@ import {
   type Prover,
 } from './G3.3.row-kit.spec-helper';
 
-/** FR-033 writes and FR-034 reads use the actual compiled handler metadata. */
+/** FR-035 reads use the actual compiled handler metadata. */
 export const proveRetainedReport: Prover = async (route) => {
   requireGuard(route, StoredSchoolCapabilityGuard);
-  const read = route.binding.startsWith('GET ');
-  if (read) requireGuard(route, RetainedReportDataGuard);
+  requireGuard(route, RetainedReportDataGuard);
   const w = grantWorld();
   const stored = await fromModule(StoredSchoolCapabilityGuard, w.db);
   const data = await fromModule(RetainedReportDataGuard, w.db);
@@ -51,18 +50,18 @@ export const proveRetainedReport: Prover = async (route) => {
     return outcome(
       async () => {
         if (!(await stored.canActivate(ctx))) return false;
-        return !read || data.canActivate(ctx);
+        return data.canActivate(ctx);
       },
       () => `ADMIT:${req.organizationScope?.organizationIds.join(',')}`,
     );
   };
   const absent = await decide();
-  const capability = read ? 'reports.retained.read' : 'finance.export.generate';
+  const capability = 'reports.retained.read';
   w.named(capability, { organization_id: SIBLING });
   const sibling = await decide();
   const grant = w.named(capability);
   const beforeData = await decide();
-  if (read) w.named('finance.export.retrieve');
+  w.named('finance.export.retrieve');
   const positive = await decide();
   const foreign = await decide(OTHER_TENANT);
   const support = await decide(TENANT, 'support');
@@ -81,7 +80,7 @@ export const proveRetainedReport: Prover = async (route) => {
     expected: {
       absent: '403',
       sibling: '403',
-      beforeData: read ? '403' : `ADMIT:${SCHOOL}`,
+      beforeData: '403',
       positive: `ADMIT:${SCHOOL}`,
       foreign: '403',
       support: '403',

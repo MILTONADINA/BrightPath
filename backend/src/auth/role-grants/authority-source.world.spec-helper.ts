@@ -5,6 +5,7 @@ import {
 import type { CohortProfileCapability } from '../../common/capabilities/cohort-profiles.capabilities';
 import type { TenancyLifecycleCapability } from '../../common/capabilities/tenancy-lifecycle.capabilities';
 import { ErrorCode } from '../../common/errors/error-codes';
+import { operatorGrantTables } from './authority-source.operator-grant.spec-helper';
 import { CohortProfilesAccessService } from '../../cohort-profiles/cohort-profiles-access.service';
 import {
   TenancyLifecycleAuthority,
@@ -106,11 +107,17 @@ export function authorityWorld() {
       Promise.resolve(null),
     ),
   };
-  // No role grant of any kind exists in this world.
+  // The one role grant of this world: the operator's stored grant (FR-094),
+  // answered only while their profile has no tenant and is live.
+  const stored = operatorGrantTables(() =>
+    state.profiles
+      .filter((p) => p.id === OPERATOR_PERSON && p.tenant_id === null)
+      .map((p) => p.id),
+  );
   const empty = { findMany: jest.fn(() => Promise.resolve([])) };
   const prisma = {
-    profiles,
-    access_grants: empty,
+    profiles: Object.assign(profiles, stored.profiles),
+    access_grants: stored.access_grants,
     access_grant_revocations: empty,
     platform_grant_revocations: empty,
     release_manifests: manifests,
@@ -207,13 +214,6 @@ export function authorityWorld() {
           code: ErrorCode.RESEARCH_AUTHORITY_MISSING,
         });
       }
-      // PlatformOperatorActs asks the source directly, naming no drafter.
-      if (capability.startsWith('platform.')) {
-        if (await resolver.holdsForCaller(personId, capability)) return;
-        throw Object.assign(new Error('refused'), {
-          code: ErrorCode.PROFILE_CAPABILITY_NOT_GRANTED,
-        });
-      }
       if (!isCohort(capability))
         return tenancy.assertGranted(
           personId,
@@ -228,7 +228,7 @@ export function authorityWorld() {
     refusalCode(capability: string): ErrorCode {
       if (capability.startsWith('research.'))
         return ErrorCode.RESEARCH_AUTHORITY_MISSING;
-      return isCohort(capability) || capability.startsWith('platform.')
+      return isCohort(capability)
         ? ErrorCode.PROFILE_CAPABILITY_NOT_GRANTED
         : ErrorCode.LIFECYCLE_OPERATION_NOT_GRANTED;
     },

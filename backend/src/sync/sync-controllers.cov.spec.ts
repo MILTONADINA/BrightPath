@@ -13,7 +13,10 @@ const I = '00000000-0000-4000-8000-0000000000a4';
 
 describe('SyncRetainedReportController', () => {
   const service = { read: jest.fn().mockResolvedValue({ r: 1 }) };
-  const ctrl = new SyncRetainedReportController(service as never);
+  const ctrl = new SyncRetainedReportController(
+    {} as never,
+    service as never,
+  );
   const scope = { tenantWide: false, organizationIds: [O] };
   it('reads with tenant and principal from the JWT and a server clock', async () => {
     await expect(

@@ -1,0 +1,130 @@
+{
+  "verdict": "DONE",
+  "brief": "lead-b1229-devred-bm239-checker-reds (ledger BM-239)",
+  "base": "feature/q-platform-operator-20261229 at fcefc26e39 (not yet in origin/dev); origin/dev compared at 9514c7b2b2",
+  "branch": "fix/bm239-checker-reds-20261229",
+  "spec_map": [
+    {
+      "criterion": "semgrep: capability grant session literal",
+      "clause": "INV-TENANCY-012",
+      "test": "scripts/semgrep-invariants-ratchet.sh; school-capability-grants.repo-contract.test.ts",
+      "red": "brightpath-no-empty-identity-coercion school-capability-grants.repo-contract.test.ts:56",
+      "green": "semgrep invariants: 0 findings / 0 fingerprints (baseline 0 / 0); 25 passed",
+      "code": "backend/src/school-capability-grants/school-capability-grants.repo-contract.test.ts",
+      "cause": "b5a1b2d4a9, merged to dev by pull request 1003"
+    },
+    {
+      "criterion": "semgrep: conflict content tenant (not named in the brief)",
+      "clause": "INV-TENANCY-012",
+      "test": "backend/src/sync/sync-conflict-content.INV-TENANCY-012.spec.ts",
+      "red": "Received promise resolved instead of rejected; semgrep finding at sync-conflict-content.interceptor.ts:30",
+      "green": "passed; semgrep PASS",
+      "code": "backend/src/sync/sync-conflict-content.interceptor.ts",
+      "cause": "74e4fc0253, merged to dev by pull request 1073"
+    },
+    {
+      "criterion": "tenancy: platform operator profile read (the brief's new finding; on this base it had moved to role-grant.resolver.ts)",
+      "clause": "INV-TENANCY-001",
+      "test": "backend/src/auth/platform-operator-scope.INV-AUTHZ-355.spec.ts",
+      "red": "toHaveBeenCalledWith: where lacks tenant_id null; NEW role-grant.resolver.ts profiles.findUnique",
+      "green": "passed; no NEW identity",
+      "code": "backend/src/auth/role-grants/role-grant.resolver.ts (platformOperatorAuthorityRead)",
+      "cause": "e3889e3da3 (pull request 976) on dev; moved by pull request 1092"
+    },
+    {
+      "criterion": "tenancy: operator grant naming read (pull request 1092 only)",
+      "clause": "INV-TENANCY-001",
+      "test": "same spec",
+      "red": "where lacks tenant_id null; NEW platform-grant-ending.helper.ts access_grants.findFirst",
+      "green": "passed",
+      "code": "backend/src/auth/role-grants/platform-grant-ending.helper.ts (namesOperatorGrant); PLATFORM rows have no tenant by table constraint",
+      "cause": "5a463100c8, pull request 1092"
+    },
+    {
+      "criterion": "tenancy: invitation setup profile read (pull request 1092 only)",
+      "clause": "INV-TENANCY-001",
+      "test": "same spec",
+      "red": "findUnique called once; NEW invitation-setup.helper.ts profiles.findUnique",
+      "green": "passed",
+      "code": "backend/src/auth/web-ceremonies/invitation-setup.helper.ts (read removed: the upsert it guarded changes nothing on an existing profile)",
+      "cause": "pull request 1092"
+    },
+    {
+      "criterion": "tenancy: three stale triage citations (pull request 1092 only)",
+      "clause": "INV-TENANCY-001",
+      "test": "node scripts/check-tenancy-invariants.mjs",
+      "red": "FAIL: blind-spot triage, 3 citations do not name the query",
+      "green": "passes triage",
+      "code": "scripts/tenancy-blindspot-triage.md (line numbers 278, 86, 50 from the check's parser); TRIAGE_SHA256 in scripts/check-tenancy-invariants.mjs",
+      "cause": "lines moved by pull request 1092"
+    },
+    {
+      "criterion": "tenancy: two stale baseline identities",
+      "clause": "INV-TENANCY-001",
+      "test": "node scripts/check-tenancy-invariants.mjs",
+      "red": "STALE credit-note-apply.helper.ts and platform-hod-audit.service.ts user_roles.findFirst",
+      "green": "111 current / 111 recorded identities",
+      "code": "scripts/tenancy-invariants-baseline.json (--update, shrink only, 113 to 111)",
+      "cause": "e3889e3da3 (pull request 976) added the tenant predicate without tightening"
+    }
+  ],
+  "changed_assertions": [],
+  "test_fixture_changes": [
+    "school-capability-grants.repo-contract.test.ts: the session variable starts unassigned instead of holding empty strings; no assertion changed"
+  ],
+  "behaviour_changes": [
+    "A sync conflict answer that carries a record now refuses a tenant-less caller (403) instead of withholding the record."
+  ],
+  "commits": [
+    "75f71ba0be",
+    "cd5e413e68",
+    "3536955f67",
+    "155cd7afe5",
+    "058830bac9",
+    "8730e75f42",
+    "91c1e551d5"
+  ],
+  "commands": {
+    "semgrep 1.190.0 ratchet": "PASS",
+    "check-tenancy-invariants": "433 findings; 111 current / 111 recorded identities",
+    "check-tenancy-invariants --selftest": "selftest OK: 38 probe and ratchet cases hold",
+    "check-ratchet-maintenance-policy": "PASS: 31 maintenance/proposal paths are registered and shrink-only",
+    "jest (auth, sync, school-capability-grants folders plus the specs that read the changed files), branch": "Test Suites: 2 failed, 490 passed, 492 total; Tests: 2 failed, 6354 passed, 6356 total",
+    "the same jest command, origin/dev": "Test Suites: 1 failed, 485 passed, 486 total; Tests: 1 failed, 6265 passed, 6266 total",
+    "jest repo-contract config (same folders plus users/platform-departure), branch": "Test Suites: 14 passed, 14 total; Tests: 165 passed, 165 total",
+    "backend tsc --noEmit": "exit 0",
+    "code-quality-subgates unbounded-queries": "PASS: 8519 backend files, 1750 findMany calls, zero unbounded",
+    "code-quality-subgates god-files": "PASS: 8329 source files scanned with four per-tree floors",
+    "eslint on the seven backend files changed or added": "exit 0, no findings",
+    "prettier --check on the same files": "All matched files use Prettier code style!",
+    "jest, the two new spec files, final head": "Test Suites: 2 passed, 2 total; Tests: 4 passed, 4 total",
+    "jest repo-contract users/platform-departure with coverage (real Prisma over PGlite)": "Tests: 10 passed, 10 total; platformOperatorAuthorityRead called 20 times, namesOperatorGrant 2 times"
+  },
+  "reds_left": [
+    "auth/role-grants/role-grant-rebinding.spec.ts: DenyAllPriceListAuthority is missing from the inventory. Red on origin/dev and on the base; dev's.",
+    "auth/supabase-token-call-sites.spec.ts: counts users/platform-departure.INV-AUTHZ-355.repo-contract.test.ts as a second verifier boundary. Red on the base, not on origin/dev; pull request 1092's (0af2a335e0)."
+  ],
+  "join_notes": [
+    "The brief's one new tenancy finding was closed in code, with no triage, allowlist or baseline entry.",
+    "Commit 155cd7afe5 edits a pin inside a gate script (TRIAGE_SHA256) for line-number-only citation moves under the brief's re-pin instruction; no review receipt exists for it yet. Those three reds belong to pull request 1092, so the commit is needed only together with it."
+  ],
+  "owner_questions": [
+    "QUESTION: commit 155cd7afe5 changes TRIAGE_SHA256, a pin inside the gate script scripts/check-tenancy-invariants.mjs. Only three line numbers changed, each from the check's own parser; no row, class or identity changed; TRIAGE_SIZE stays 298. The invitation row's :278 holds only with 3536955f67, which moved the upsert up from :283. Dropping the pin commit leaves the triage stage red on pull request 1092. PROVISIONAL default taken: kept as its own commit, for the joiner to accept or drop."
+  ],
+  "owner_must_add": [],
+  "not_done": [
+    "Sections [36], [43], [44] of scripts/ci-local-gates.sh and the two required-check scripts named with them: not run, because origin/dev was not merged."
+  ],
+  "code_head": "8730e75f42e8f34d1465b2eb0a7910147c568a53",
+  "pin_comment_repair": {
+    "brief": "lead-b1229-repair-checker-pin-comment-d7212b",
+    "base_head": "d7212bee72",
+    "code_head": "91c1e551d5",
+    "change": "comment only, scripts/check-tenancy-invariants.mjs above TRIAGE_SHA256: names the review file, its branch and the ruling words; digest and code unchanged",
+    "check-tenancy-invariants --selftest": "selftest OK: 38 probe and ratchet cases hold",
+    "check-tenancy-invariants": "tenancy invariants: 433 findings (TENANCY-001=427, TENANCY-002=6); 111 current / 111 recorded identities; 12 sanctioned IDENTITY_LIFECYCLE decisions; 310 triaged BASELINE; 9478 tenant-scoped calls scanned",
+    "code-quality-subgates unbounded-queries": "PASS: 8519 backend files, 1750 findMany calls, zero unbounded",
+    "code-quality-subgates god-files": "PASS: 8329 source files scanned with four per-tree floors",
+    "note": "The review file and branch cited, as this brief names them, were not on origin when checked. The re-check brief lead-b1229-verify-devred-checkers-d7212b names both with a -d7212b suffix, and that branch was not on origin either. Confirm the name before this merges."
+  }
+}

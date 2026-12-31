@@ -1,3 +1,4 @@
+import { CanonicalUuid } from '../../common/validation/canonical-uuid';
 import {
   ArrayMaxSize,
   ArrayMinSize,
@@ -72,6 +73,7 @@ export class ExecuteRetentionPlanDto {
   organization_id!: string;
 
   @ApiProperty({ description: 'User who reviewed the plan', format: 'uuid' })
+  @CanonicalUuid()
   @IsUUID()
   reviewed_by!: string;
 

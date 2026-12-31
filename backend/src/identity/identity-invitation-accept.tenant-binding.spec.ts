@@ -1,6 +1,10 @@
 import type { ArgumentMetadata } from '@nestjs/common';
-import { confirmedEmailQuery } from './identity-confirmed-email.spec-helper';
+import {
+  confirmedEmailAndDutyReads,
+  pairWithin,
+} from '../auth/duty-conflicts/duty-reads.spec-helper';
 import { BrightPathValidationPipe } from '../common/validation/brightpath-validation.pipe';
+import { ErrorCode } from '../common/errors/error-codes';
 import { roleGrantInvitationPorts } from '../auth/role-grants/role-grant-invitation.ports';
 import {
   ADMIN,
@@ -94,7 +98,7 @@ function setup(profileTenant: string | null) {
     access_duty_conflicts: store.access_duty_conflicts,
     organizations: store.organizations,
     $executeRaw: store.$executeRaw,
-    $queryRaw: confirmedEmailQuery(EMAIL),
+    $queryRaw: confirmedEmailAndDutyReads(store, EMAIL),
     profiles,
     public_users: publicUsers,
   };
@@ -244,6 +248,23 @@ describe('G6.3 invitation acceptance binds the grant to the invitation tenant', 
     expect(h.writes().events).toBe(before.events);
     expect(h.writes().mirrors).toBe(before.mirrors);
     expect(acceptedFacts(h)).toEqual([]);
+  });
+
+  it('(e) FR-019: a duty pair recorded for the tenant still refuses the grant', async () => {
+    const h = setup(TENANT_A);
+    h.store.access_duty_conflicts.rows.push({
+      ...pairWithin('teacher'),
+      tenant_id: TENANT_A,
+      organization_id: null,
+    });
+    h.found.mockResolvedValue(invitation());
+    const before = h.writes();
+    // A refused grant rule rolls the acceptance back with this answer.
+    await expect(accept(h, TENANT_A)).rejects.toMatchObject({
+      response: { code: ErrorCode.RELEASE_OPERATION_DISABLED },
+    });
+    expect(h.writes().grants).toBe(before.grants);
+    expect(h.writes().events).toBe(before.events);
   });
 
   it('(c) a tenant or school named in the body is never read: the stored row decides the grant', async () => {

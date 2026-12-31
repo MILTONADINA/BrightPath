@@ -5,8 +5,8 @@
     "channel": "mobile-production"
   },
   "activation": "OWNER_SIGNED_ADR012_A2_REQUIRED; inventory is not release approval",
-  "operation_count": 89,
-  "catalogued_count": 15,
+  "operation_count": 92,
+  "catalogued_count": 20,
   "operations": [
     {
       "binding": "DELETE /api/v1/notifications/device-token",
@@ -127,14 +127,14 @@
     {
       "binding": "GET /api/v1/attendance/markable-classes",
       "operation": "backend:GET /api/v1/attendance/markable-classes",
-      "catalogue_operation_id": null,
-      "catalogued": false,
-      "operation_class": null,
-      "verdict": "REFUSED_UNCATALOGUED",
+      "catalogue_operation_id": "attendance.class.markable_list",
+      "catalogued": true,
+      "operation_class": "BUSINESS_HTTP",
+      "verdict": "REFUSED_NOT_INSTALLED_NATIVE",
       "sources": [
         {
           "file": "apps/flutter/lib/core/offline/attendance_class_scope.dart",
-          "line": 58,
+          "line": 59,
           "feature": "core/offline",
           "transport": "RAW_OR_DELEGATED",
           "operation": null
@@ -541,6 +541,40 @@
       ]
     },
     {
+      "binding": "GET /api/v1/notifications",
+      "operation": "backend:GET /api/v1/notifications",
+      "catalogue_operation_id": "notification.inbox.list",
+      "catalogued": true,
+      "operation_class": "BUSINESS_HTTP",
+      "verdict": "REFUSED_NOT_INSTALLED_NATIVE",
+      "sources": [
+        {
+          "file": "apps/flutter/lib/features/notifications/data/generated_notification_feed.dart",
+          "line": 28,
+          "feature": "notifications",
+          "transport": "GENERATED",
+          "operation": "notificationControllerGetNotifications"
+        }
+      ]
+    },
+    {
+      "binding": "GET /api/v1/notifications/unread-count",
+      "operation": "backend:GET /api/v1/notifications/unread-count",
+      "catalogue_operation_id": "notification.inbox.unread-count",
+      "catalogued": true,
+      "operation_class": "BUSINESS_HTTP",
+      "verdict": "REFUSED_NOT_INSTALLED_NATIVE",
+      "sources": [
+        {
+          "file": "apps/flutter/lib/features/notifications/data/generated_notification_feed.dart",
+          "line": 52,
+          "feature": "notifications",
+          "transport": "GENERATED",
+          "operation": "notificationControllerGetUnreadCount"
+        }
+      ]
+    },
+    {
       "binding": "GET /api/v1/organization/config",
       "operation": "backend:GET /api/v1/organization/config",
       "catalogue_operation_id": null,
@@ -836,10 +870,10 @@
     {
       "binding": "GET /api/v1/sync/retained-reports/:reportId",
       "operation": "backend:GET /api/v1/sync/retained-reports/:reportId",
-      "catalogue_operation_id": null,
-      "catalogued": false,
-      "operation_class": null,
-      "verdict": "REFUSED_UNCATALOGUED",
+      "catalogue_operation_id": "sync.retained_report.read",
+      "catalogued": true,
+      "operation_class": "BUSINESS_HTTP",
+      "verdict": "REFUSED_NOT_INSTALLED_NATIVE",
       "sources": [
         {
           "file": "apps/flutter/lib/core/offline/pull/retained_report_client.dart",
@@ -1369,6 +1403,23 @@
           "feature": "messaging",
           "transport": "RAW_OR_DELEGATED",
           "operation": null
+        }
+      ]
+    },
+    {
+      "binding": "POST /api/v1/notifications/:id/read",
+      "operation": "backend:POST /api/v1/notifications/:id/read",
+      "catalogue_operation_id": "notification.inbox.mark-read",
+      "catalogued": true,
+      "operation_class": "BUSINESS_HTTP",
+      "verdict": "REFUSED_NOT_INSTALLED_NATIVE",
+      "sources": [
+        {
+          "file": "apps/flutter/lib/features/notifications/data/generated_notification_feed.dart",
+          "line": 63,
+          "feature": "notifications",
+          "transport": "GENERATED",
+          "operation": "notificationControllerMarkAsRead"
         }
       ]
     },

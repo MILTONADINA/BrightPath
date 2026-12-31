@@ -1,11 +1,10 @@
 import { Module } from '@nestjs/common';
-import { PlatformOperatorActsModule } from '../../platform/platform-operator-acts.module';
 import { PrismaModule } from '../../prisma/prisma.module';
 import { SubscriptionPolicyController } from './subscription-policy.controller';
 import { SubscriptionPolicyService } from './subscription-policy.service';
 
 @Module({
-  imports: [PrismaModule, PlatformOperatorActsModule],
+  imports: [PrismaModule],
   controllers: [SubscriptionPolicyController],
   providers: [SubscriptionPolicyService],
 })

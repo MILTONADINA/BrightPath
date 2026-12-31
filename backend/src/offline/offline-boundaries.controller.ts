@@ -1,6 +1,17 @@
-import { Controller, Get, Header, Param, UseGuards } from '@nestjs/common';
+import {
+  Controller,
+  Get,
+  Header,
+  Param,
+  Post,
+  UseGuards,
+} from '@nestjs/common';
+import { SYNC_WRITE_ROLES } from '../auth/app-roles';
+import { ProjectedResponse } from '../common/validation/response-projection';
+import { Roles } from '../auth/roles.decorator';
 import {
   ApiBearerAuth,
+  ApiNotFoundResponse,
   ApiOkResponse,
   ApiOperation,
   ApiTags,
@@ -28,6 +39,18 @@ import {
 @UseGuards(SupabaseGuard, RolesGuard)
 export class OfflineBoundariesController {
   constructor(private readonly boundaries: OfflineBoundariesHelper) {}
+
+  /** FR-012: takes no value, so none can stand in for counsel's decision. */
+  @Post()
+  @Roles(...SYNC_WRITE_ROLES)
+  @ProjectedResponse(OfflineBoundariesManifestDto, { created: true })
+  @ApiOperation({ summary: 'Publish a surface boundary (not available)' })
+  @ApiNotFoundResponse({
+    description: 'RELEASE.OPERATION.DISABLED (COUNSEL_POLICY_REQUIRED).',
+  })
+  publish(): never {
+    return this.boundaries.publish();
+  }
 
   @Get(':surface')
   @SkipRoles()

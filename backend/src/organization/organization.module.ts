@@ -35,10 +35,13 @@ import { SubscriptionCacheService } from '../subscriptions/subscription-cache.se
 import { PrismaModule } from '../prisma/prisma.module';
 import { OrganizationTenantRootGuard } from './organization-tenant-root.guard';
 import { OrganizationPlanCheckoutService } from './organization-plan-checkout.service';
+import { InstitutionLevelController } from './institution-level.controller';
+import { InstitutionLevelService } from './institution-level.service';
 
 @Module({
   imports: [PrismaModule],
   controllers: [
+    InstitutionLevelController,
     OrganizationController,
     OrganizationReferenceController,
     OrganizationOnboardingController,
@@ -55,6 +58,7 @@ import { OrganizationPlanCheckoutService } from './organization-plan-checkout.se
     OrganizationTranslationsController,
   ],
   providers: [
+    InstitutionLevelService,
     OrganizationService,
     OrganizationConfigService,
     OrganizationConfigWriteService,

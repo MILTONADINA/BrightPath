@@ -26,7 +26,8 @@ import { RELEASE_CATALOGUE_ENTRIES } from '../release-catalogue/release-catalogu
 import type { CatalogueEntry } from '../common/release-operation-catalogue.helper';
 
 // Wave j (J118, J119, J120): the aggregate compiles with its real providers,
-// the application imports it, and it opens no HTTP route.
+// the application imports it, and its routes are exactly the policy set-up ones,
+// each refused by the release catalogue.
 
 const OPERATIONS = Object.keys(ADMISSIONS_PUBLICATION_OPERATIONS);
 const aggregate = () =>
@@ -118,9 +119,20 @@ describe('release-restricted runtime (FR-017, FR-024)', () => {
       admitted,
     }).allow;
 
-  it('this wave has no HTTP route', () => {
+  it('mounts only the policy set-up routes, each refused by the catalogue', () => {
     const routes = compiledRoutesOf(aggregate()).map((route) => route.binding);
-    expect(routes).toEqual([]);
+    expect(routes.sort()).toEqual(
+      ['evidence-criteria', 'offer-terms', 'expiry-policy', 'capacity']
+        .flatMap((family) => {
+          const base = `/api/v1/admissions/schools/:organizationId/${family}`;
+          return [
+            `GET ${base}/records`,
+            `POST ${base}/records`,
+            `POST ${base}/publications`,
+          ];
+        })
+        .sort(),
+    );
     expect(
       routes.filter((b) => !refused(b, RELEASE_CATALOGUE_ENTRIES)),
     ).toEqual([]);

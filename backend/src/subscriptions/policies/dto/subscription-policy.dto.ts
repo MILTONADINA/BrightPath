@@ -100,19 +100,3 @@ export class SubscriptionPolicyListQueryDto {
   @Max(100)
   limit?: number;
 }
-
-/** One keyset page of drafts or published versions (max 100). */
-export class SubscriptionPolicyPageDto {
-  @ApiProperty({
-    type: 'array',
-    items: { type: 'object', additionalProperties: true },
-    maxItems: 100,
-  })
-  items!: object[];
-
-  @ApiProperty({ type: String, nullable: true })
-  next_cursor!: string | null;
-
-  @ApiProperty({ enum: ['LIVE_KEYSET'] })
-  pagination!: 'LIVE_KEYSET';
-}

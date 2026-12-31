@@ -254,6 +254,7 @@ it('AC1 lists only live own reports and persists a READ for each open without ro
   expect([list.status, list.body.data]).toEqual([
     200,
     {
+      pagination: 'LIVE_KEYSET',
       items: [
         {
           id,
@@ -324,7 +325,7 @@ it('AC2 rechecks school, principal, kind, tenant, expiry and revocation at open'
   for (const report of reportIds) statuses.push((await get(report)).status);
   expect(statuses).toEqual([404, 404, 404, 404, 410, 403]);
 });
-it('AC3 pins four separate pending registrations', () => {
+it('AC3 pins both reads beside the FR-032 creation refusal, with no revoke route', () => {
   const rows = RELEASE_CATALOGUE_ENTRIES.filter((row) =>
     row.binding.includes(path),
   );
@@ -332,8 +333,7 @@ it('AC3 pins four separate pending registrations', () => {
     `GET ${path}`,
     `GET ${path}/:reportId`,
     `POST ${path}`,
-    `POST ${path}/:reportId/revocation`,
   ]);
-  expect(new Set(rows.map((row) => row.requirement_id)).size).toBe(4);
+  expect(new Set(rows.map((row) => row.catalogue_operation_id)).size).toBe(3);
   for (const row of rows) expect(validateCatalogueEntry(row)).toEqual([]);
 });

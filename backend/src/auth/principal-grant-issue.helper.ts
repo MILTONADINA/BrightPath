@@ -1,5 +1,6 @@
 import { ConflictException } from '@nestjs/common';
 import { ErrorCode } from '../common/errors/error-codes';
+import { assertGrantKeepsDutiesApart } from './duty-conflicts/duty-grant-check.helper';
 import {
   canonicalActor,
   canonicalPersonId,
@@ -120,7 +121,7 @@ export async function issueGrantIn(
   if (!complete) {
     refuse(
       ErrorCode.ACCESS_GRANT_DUTY_CONFLICT,
-      'This combination of duties is not allowed',
+      'Too many live grants to check this combination (at most 199 may be held)',
     );
   }
   const conflicts = await s.dutyConflicts(
@@ -133,6 +134,13 @@ export async function issueGrantIn(
     shape.operations,
   );
   await assertNoHeldDutyConflict(s, {
+    tenantId: actor.tenantId,
+    principalId: dto.principal_id,
+    organizationId: shape.organization_id,
+    operations: shape.operations,
+    at: now,
+  });
+  await assertGrantKeepsDutiesApart(s, {
     tenantId: actor.tenantId,
     principalId: dto.principal_id,
     organizationId: shape.organization_id,

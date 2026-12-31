@@ -3,17 +3,30 @@ import {
   type AssignmentVersion, type CohortVersion,
 } from '@/lib/api/academic-versions';
 import { VersionTransitionAction } from './VersionTransitionAction';
+import { GradeLevelChoice } from './GradeLevelChoice';
 import {
   academicTransitionFailure, codeValue, dateValue, requiredValue, uuidValue, withLocalValidation,
 } from './academic-transition-helpers';
+import { withCurrent, type Choice, type ServerList } from './academic-choice-hooks';
 
-export function CohortSupersedeAction({ row, online }: { row: CohortVersion; online: boolean }) {
+type ChoiceList = ServerList & { choices: Choice[] };
+
+export function CohortSupersedeAction({ row, online, calendars }:
+  { row: CohortVersion; online: boolean; calendars?: ChoiceList }) {
   return <VersionTransitionAction operation="BP-ACADEMIC-COHORT-001" label={`Supersede cohort ${row.name}`}
     online={online} baseVersion={row.version_no} newIntent={newAcademicIntentId} failure={academicTransitionFailure}
     fields={[
-      { name: 'calendar_version_id', label: 'New calendar version (UUID)', value: row.calendar_version_id },
+      { name: 'calendar_version_id', label: 'New calendar version', value: row.calendar_version_id,
+        list: calendars, options: withCurrent(calendars?.choices ?? [], row.calendar_version_id, 'Current calendar version (not in the loaded list)') },
       { name: 'name', label: 'New cohort name', value: row.name },
-      { name: 'level_code', label: 'New grade level code', value: row.level_code },
+      {
+        name: 'level_code', label: 'New grade level', value: row.level_code,
+        // The current level is kept until another one in force is chosen.
+        render: (value, set, disabled) => (
+          <GradeLevelChoice value={value} onChange={(next) => set(next || row.level_code)}
+            online={online} disabled={disabled} label="New grade level" />
+        ),
+      },
       { name: 'capacity', label: 'New capacity', value: String(row.capacity) },
     ]}
     save={(values, intent) => withLocalValidation(() => {
@@ -27,11 +40,13 @@ export function CohortSupersedeAction({ row, online }: { row: CohortVersion; onl
     }, (body) => supersedeCohort(row.cohort_key, body))} />;
 }
 
-export function AssignmentSupersedeAction({ row, online }: { row: AssignmentVersion; online: boolean }) {
+export function AssignmentSupersedeAction({ row, online, cohorts }:
+  { row: AssignmentVersion; online: boolean; cohorts?: ChoiceList }) {
   return <VersionTransitionAction operation="BP-ACADEMIC-ASSIGNMENT-001" label={`Supersede assignment ${row.subject_code}`}
     online={online} baseVersion={row.version_no} newIntent={newAcademicIntentId} failure={academicTransitionFailure}
     fields={[
-      { name: 'cohort_version_id', label: 'New cohort version (UUID)', value: row.cohort_version_id },
+      { name: 'cohort_version_id', label: 'New cohort version', value: row.cohort_version_id,
+        list: cohorts, options: withCurrent(cohorts?.choices ?? [], row.cohort_version_id, 'Current cohort version (not in the loaded list)') },
       { name: 'subject_code', label: 'New subject code', value: row.subject_code },
       { name: 'effective_from', label: 'New first day (YYYY-MM-DD)', value: row.effective_from },
       { name: 'effective_to', label: 'New last day (YYYY-MM-DD, optional)', value: row.effective_to ?? '' },

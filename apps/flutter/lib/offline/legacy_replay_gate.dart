@@ -84,6 +84,6 @@ Future<void> executeLegacyOperation(
       await api.patch<void>('/sync/record/${op.table}/$id', data: op.data);
     case SyncOperationType.delete:
       final id = op.data['id'];
-      await api.delete<void>('/sync/record/${op.table}/$id');
+      await api.delete<void>('/sync/record/${op.table}/$id${op.baseQuery}');
   }
 }

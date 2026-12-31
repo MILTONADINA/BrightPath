@@ -101,7 +101,11 @@ function seeded(
 function services(tx: ReturnType<typeof seeded>['tx']) {
   const prisma: PrismaService = Object.assign(
     Object.create(PrismaService.prototype),
-    { $transaction: (fn: (client: unknown) => unknown) => fn(tx) },
+    {
+      $transaction: (fn: (client: unknown) => unknown) => fn(tx),
+      // A refused create re-reads its intent outside the transaction (FR-023).
+      enrolment_memberships: tx.enrolment_memberships,
+    },
   );
   const audit: AuditService = Object.assign(
     Object.create(AuditService.prototype),

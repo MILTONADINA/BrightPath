@@ -7,6 +7,7 @@ import {
   type OperatorRosterMarkStore,
 } from './authority-source.ports';
 import { AuthoritySourceResolver } from './authority-source.resolver';
+import { operatorGrantTables } from './authority-source.operator-grant.spec-helper';
 import {
   INSTALLED_TARGET,
   NOW,
@@ -40,9 +41,12 @@ function instance(
   marks: OperatorRosterMarkStore,
   capability: string = WRITE,
 ) {
+  const stored = operatorGrantTables(() => ['op-1']); // FR-094
   const resolver = new AuthoritySourceResolver(
     {
+      ...stored,
       profiles: {
+        ...stored.profiles,
         findFirst: () =>
           Promise.resolve({ status: 'active', archived_at: null }),
       },

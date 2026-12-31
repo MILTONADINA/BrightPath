@@ -938,7 +938,11 @@ const ROUTES: Record<string, string[]> = {
     'GET intents/:intentId status',
     'POST intents register',
   ],
-  SyncRetainedReportController: ['GET :reportId read'],
+  SyncRetainedReportController: [
+    'GET / list',
+    'GET :reportId read',
+    'POST / create',
+  ],
   SyncRepairAdvisoryController: ['POST / acknowledge'],
   SyncDatasetPreloadController: [
     'GET datasets/:datasetId/preload preload',

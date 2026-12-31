@@ -88,28 +88,6 @@ const COMMERCIAL: Row[] = [
   ['saas.catalog.approve', 'PLATFORM_OPERATOR', 'PLATFORM', 'ADMITS'],
 ];
 
-// Feature 93 FR-016. NO_DRAFTER: the port asked without one refuses.
-const CONTRACTS: Row[] = [
-  [
-    'platform.subscription_policy.read',
-    'PLATFORM_OPERATOR',
-    'PLATFORM',
-    'ADMITS',
-  ],
-  [
-    'platform.subscription_policy.draft',
-    'PLATFORM_OPERATOR',
-    'PLATFORM',
-    'ADMITS',
-  ],
-  [
-    'platform.subscription_policy.publish',
-    'PLATFORM_OPERATOR',
-    'PLATFORM',
-    'NO_DRAFTER',
-  ],
-];
-
 const ROWS: Row[] = [
   ...RESEARCH,
   ...PROFILE,
@@ -117,7 +95,6 @@ const ROWS: Row[] = [
   ...RELEASE,
   ...LIFECYCLE,
   ...COMMERCIAL,
-  ...CONTRACTS,
 ];
 
 beforeAll(() => {

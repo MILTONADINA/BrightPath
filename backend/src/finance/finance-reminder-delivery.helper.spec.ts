@@ -800,6 +800,29 @@ describe('sendResolvedInvoiceReminder — dispatch claim reuse', () => {
     jest.clearAllMocks();
   });
 
+  it('H5 a hold after the reminder claim stops the relay', async () => {
+    const prisma = claimPrisma();
+    const invoke = jest.fn().mockResolvedValue({ data: { ok: true } });
+    const read = prisma.$queryRaw.getMockImplementation();
+    let held = false;
+    prisma.$queryRaw.mockImplementation((query) =>
+      query.strings?.join(' ').includes('bp_guardian_barred')
+        ? Promise.resolve([{ guardian_hold: held }])
+        : read?.(query),
+    );
+    prisma.fee_reminder_logs.create.mockImplementation(async () => {
+      held = true;
+      return { id: 'log-held', status: 'pending' };
+    });
+    const result = await sendResolvedInvoiceReminder(
+      prisma as never, { functions: { invoke } } as never,
+      TENANT, INVOICE, { channel: 'sms' }, 'idem-0001',
+    );
+    expect(held).toBe(true);
+    expect(invoke).not.toHaveBeenCalled();
+    expect(result.status).toBe('failed');
+  });
+
   it('REGRESSION: quotes the LEDGER debt, not the unmaintained balance column', async () => {
     // `balance` is writer-maintained, but reminders still derive from the
     // canonical total/paid pair so one stale legacy scalar cannot misquote a

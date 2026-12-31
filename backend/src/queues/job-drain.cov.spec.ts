@@ -38,6 +38,7 @@ import {
 import { recheckGateOrBlock } from './job-gate.helper';
 import { reportPermanentFailure } from './job-failure-reporter';
 import { JobDrainService } from './job-drain.service';
+import { enqueueChannelJobs } from '../notifications/notification-delivery-outbox.helper';
 
 // INV-SEC-113: only a payload that parses for its kind and names the row's
 // tenant reaches a processor, so each queue's fixture is a valid payload.
@@ -120,6 +121,37 @@ beforeEach(() => {
 });
 
 describe('JobDrainService.drain policy and outcomes', () => {
+  it.each(['email', 'sms'] as const)(
+    'H6 a hold after enqueue follows the %s principal even at an old address',
+    async (queue) => {
+      const { svc, prisma } = build();
+      const save = jest.fn();
+      await enqueueChannelJobs(
+        { sendEmail: save, sendSMS: save } as never,
+        {} as never,
+        {
+          id: 'notice', tenantId: TENANT, userId: ID, title: 'Fee',
+          message: 'Private reminder', type: 'info', channels: [queue],
+          read: false, createdAt: new Date(),
+        },
+        { email: 'old@example.test', phone: '+254****0001' },
+      );
+      const payload = save.mock.calls[0][0];
+      expect(payload).toMatchObject({ recipientId: ID });
+      jest.mocked(claimLeasedJobs).mockReset().mockResolvedValueOnce([
+        job({ queue, name: queue === 'email' ? 'send-template-email' : 'send-sms', payload }) as never,
+      ]).mockResolvedValue([]);
+      jest.mocked(isExternalDelivery).mockReturnValueOnce(true);
+      prisma.$queryRaw.mockImplementation(({ values }: { values: unknown[] }) =>
+        Promise.resolve([{ guardian_hold: values[3] === ID }]),
+      );
+      expect(await svc.drain()).toMatchObject({ failed: 1, processed: 0 });
+      expect(dispatchExternalDeliveryOnce).not.toHaveBeenCalled();
+      expect(fencedJobUpdate).toHaveBeenCalledWith(prisma, expect.anything(),
+        expect.objectContaining({ status: 'failed', payload: {}, last_error: 'GUARDIAN_ACCESS_PAUSED' }),
+      );
+    },
+  );
   it.each(['email', 'sms'])(
     'H6 permanently refuses a barred %s recipient before dispatch',
     async (queue) => {

@@ -19,7 +19,7 @@
   ],
   "note": "Line numbers and per-kind counts are as of generation and are not compared; an entry is one file x category x operation x algorithm kind, and each weak-shape finding is its own entry.",
   "totals": {
-    "files": 707,
+    "files": 710,
     "uses_by_category": {
       "cipher": 13,
       "compare": 38,
@@ -27,7 +27,7 @@
       "kdf": 9,
       "key-storage": 3,
       "mac": 27,
-      "random": 523,
+      "random": 526,
       "signature": 17,
       "webcrypto": 50
     },
@@ -7380,6 +7380,22 @@
       "key_sources": []
     },
     {
+      "file": "backend/src/university/university-course-writer.service.ts",
+      "surface": "backend",
+      "uses": [
+        {
+          "category": "random",
+          "operation": "csprng-uuid",
+          "algorithm": null,
+          "count": 1,
+          "lines": [
+            64
+          ]
+        }
+      ],
+      "key_sources": []
+    },
+    {
       "file": "backend/src/university/university-exam-result-marks.service.ts",
       "surface": "backend",
       "uses": [
@@ -10460,6 +10476,22 @@
       "key_sources": []
     },
     {
+      "file": "apps/portal/src/lib/api/university/academic-structure.ts",
+      "surface": "portal",
+      "uses": [
+        {
+          "category": "random",
+          "operation": "csprng-uuid",
+          "algorithm": null,
+          "count": 1,
+          "lines": [
+            39
+          ]
+        }
+      ],
+      "key_sources": []
+    },
+    {
       "file": "apps/portal/src/lib/api/university/research-examination.ts",
       "surface": "portal",
       "uses": [
@@ -11933,6 +11965,22 @@
           "count": 1,
           "lines": [
             145
+          ]
+        }
+      ],
+      "key_sources": []
+    },
+    {
+      "file": "apps/portal/src/pages/university/course-catalogue/useCourseCatalogue.ts",
+      "surface": "portal",
+      "uses": [
+        {
+          "category": "random",
+          "operation": "csprng-uuid",
+          "algorithm": null,
+          "count": 1,
+          "lines": [
+            48
           ]
         }
       ],

@@ -26,7 +26,7 @@ function HasOnlyScalarValues(): PropertyDecorator {
     name: 'hasOnlyScalarValues',
     validator: {
       validate: (value: unknown) =>
-        Object.values((value ?? {}) as object).every((entry) =>
+        Object.values(value ?? {}).every((entry) =>
           ['boolean', 'number', 'string'].includes(typeof entry),
         ),
       defaultMessage: () =>

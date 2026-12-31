@@ -854,10 +854,7 @@ describe('b1229 invitation acceptance over the real routes and guard chain', () 
       .set('Authorization', bearer(teacher))
       .set('X-Impersonation-Token', randomUUID())
       .send({ intent_id: randomUUID() });
-    expect(refusal(impersonated)).toEqual([
-      401,
-      'AUTH.SESSION.REQUIRED',
-    ]);
+    expect(refusal(impersonated)).toEqual([401, 'AUTH.SESSION.REQUIRED']);
     expect(grants.rows).toHaveLength(1);
     expect(grants.rows[0]).toMatchObject({ active: true });
 

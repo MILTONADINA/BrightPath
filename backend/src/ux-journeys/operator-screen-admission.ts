@@ -4,6 +4,7 @@
  * for that capability and a live stored grant. It records nothing.
  */
 import { Inject, Injectable } from '@nestjs/common';
+import { authoritySourceOf } from '../common/capabilities/authority-sources.capabilities';
 import type { CohortProfileCapability } from '../common/capabilities/cohort-profiles.capabilities';
 import { operatorRefusal } from '../auth/role-grants/authority-source.operator.helper';
 import {
@@ -60,7 +61,8 @@ export class RosterOperatorScreenAdmission implements OperatorScreenAdmission {
           capability,
           now: new Date(),
           tx: this.prisma,
-          previews: true,
+          records: false,
+          previews: authoritySourceOf(capability)?.writes === true,
         },
       );
       return refusal === null;

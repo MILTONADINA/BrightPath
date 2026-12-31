@@ -466,13 +466,6 @@ PROVISIONAL (order O97, 2026-12-30; ledger BM-242). It replaces the sentence of 
 - **AS-R9-AC1**: In a release-restricted runtime the route is refused and nothing is stored.
 - **AS-R9-AC2**: A rostered drafter stores a draft; another rostered operator approves exactly that content; the drafter's own approval and an unrostered operator are refused.
 
-### A verified read records the roster order (FR-095)
-
-PROVISIONAL (CTO ruling 2026-12-31). A newly installed roster answered 403 to every read until some write had run.
-
-- **FR-095 (first verified read)**: This replaces the parts of FR-056 by which only a write path raises the mark. Every decision, read or write, records the verified roster's order when it is above the mark, under all of FR-053 and FR-067: after the signature verified, only for a caller the roster names, at most 1000 above. The mark only rises, so an older roster, or another roster at the same sequence, stays refused. The menu preview (FR-094) records nothing and answers what the screen's first request would get.
-- **AS-R11-AC1**: On a freshly installed roster a read is admitted before any write; after a newer roster was read, the older one is refused, also by a fresh instance.
-
 ### Stored operator grant on every rostered decision (FR-094)
 
 PROVISIONAL (builder order, 2026-12-31). A rostered operator whose stored grant was revoked, ended or not yet valid could still read the claims of any tenant, the cohorts and the manifests, because only the write step-up read the grant.

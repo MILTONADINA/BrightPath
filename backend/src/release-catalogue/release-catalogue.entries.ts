@@ -18,6 +18,7 @@
  * (scripts/check-release-catalogue.mjs) transpiles and evaluates it without
  * the Nest runtime.
  */
+import { OPERATOR_CHOICES_CATALOGUE_ENTRIES } from './fragments/operator-choices.entries';
 import type { CatalogueEntry } from '../common/release-operation-catalogue.helper';
 
 /** The only artifact member this backend build can bind (ADR-007-A2). */
@@ -8856,6 +8857,7 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
   ...waveBEntries(),
   ...NOTIFICATION_INBOX_CATALOGUE_ENTRIES,
   ...waveDEntries(),
+  ...OPERATOR_CHOICES_CATALOGUE_ENTRIES,
   ...hireExistingMemberEntries(),
   // Order O97 (cloud b1229-b2): operator-roster operations (feature 30 FR-091).
   // Each cites its own pending requirement (ledger BM-242). Listing is not enabling.

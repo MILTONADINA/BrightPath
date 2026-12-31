@@ -28,6 +28,8 @@ import { ProfileCellLifecycleService } from './profile-cell-lifecycle.service';
 import { ProfileCellsController } from './profile-cells.controller';
 import { CohortMembershipLifecycleService } from './cohort-membership-lifecycle.service';
 import { CohortMembershipsController } from './cohort-memberships.controller';
+import { OperatorChoicesController } from './operator-choices.controller';
+import { OperatorChoicesService } from './operator-choices.service';
 import { ProfileBudgetsService } from './profile-budgets.service';
 import { ProfileClaimsController } from './profile-claims.controller';
 import { ProfileClaimsService } from './profile-claims.service';
@@ -61,9 +63,11 @@ import { RELEASE_PROVENANCE_VERIFIER } from './release-provenance.port';
     OperatorDraftsController,
     ProfileCellsController,
     CohortMembershipsController,
+    OperatorChoicesController,
   ],
   providers: [
     CohortProfilesAccessService,
+    OperatorChoicesService,
     // Feature 30 FR-062: the drafter records an approval compares against.
     OperatorDraftsService,
     // FR-061: admits only a platform elevation of the acting session.

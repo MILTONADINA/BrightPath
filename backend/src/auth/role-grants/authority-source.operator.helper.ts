@@ -1,8 +1,8 @@
 /**
- * Feature 30 FR-091 / FR-053 / FR-067 / FR-095: may this person act as a
- * rostered operator. Every verified decision records the roster order, only for
- * a caller the roster names and only a bounded step ahead; the mark only rises,
- * so an older roster stays refused. The menu preview records nothing.
+ * Feature 30 FR-091 / FR-053 / FR-056 / FR-067: may this person act as a
+ * rostered operator. Only a write path records the roster order, only for a
+ * caller the roster names, and only a bounded step ahead; a read admits only
+ * the roster that is exactly the recorded mark.
  */
 import {
   operatorEntryRefusal,
@@ -34,20 +34,20 @@ export const ROSTER_SEQUENCE_MAX_STEP = 1000;
 async function orderMark(
   marks: OperatorRosterMarkStore,
   verified: RosterMark,
-  previews: boolean,
+  records: boolean,
   tx: RoleGrantClient,
+  previews = false,
 ): Promise<RosterMark | null | 'OUT_OF_RANGE'> {
+  if (!records && !previews) return marks.read(tx);
   const recorded = await marks.read(tx);
   const floor = recorded?.sequence ?? 0;
   if (verified.sequence - floor > ROSTER_SEQUENCE_MAX_STEP) {
     return 'OUT_OF_RANGE';
   }
   const { sequence, digest } = verified;
-  if (sequence <= floor) return recorded;
-  // FR-094: what a request would leave recorded, without recording it.
-  return previews
-    ? { sequence, digest }
-    : marks.raise({ sequence, digest }, tx);
+  // FR-094: what a write would leave recorded, without recording it.
+  if (!records) return sequence > floor ? { sequence, digest } : recorded;
+  return marks.raise({ sequence, digest }, tx);
 }
 
 export async function operatorRefusal(
@@ -57,7 +57,9 @@ export async function operatorRefusal(
     capability: string;
     now: Date;
     tx: RoleGrantClient;
-    /** The answer a request would get, recording nothing (the menu). */
+    /** True only on a write path; anything else never records. */
+    records: boolean;
+    /** The answer a write path would get, recording nothing. */
     previews?: boolean;
   },
 ): Promise<AuthorityRefusal | null> {
@@ -74,8 +76,9 @@ export async function operatorRefusal(
   const mark = await orderMark(
     ports.marks,
     verified,
-    q.previews === true,
+    q.records,
     q.tx,
+    q.previews,
   );
   if (mark === 'OUT_OF_RANGE') return 'ROSTER_SEQUENCE_OUT_OF_RANGE';
   if (!mark || mark.sequence < sequence) return 'ROSTER_SEQUENCE_UNKNOWN';

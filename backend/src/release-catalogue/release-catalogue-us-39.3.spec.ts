@@ -97,6 +97,9 @@ describe('US-39.3 only individually declared operations can be executed', () => 
       // Ledger BM-242, order O97; no verifier has run.
       'profile.locale.admit',
       'profile.locale.evidence_submit',
+      // Feature 08 FR-013 operator screen lists: no execution definition.
+      'profile.operator_choices.profiles',
+      'profile.operator_choices.schools',
       // Ledger BM-242, order O97; no verifier has run.
       'release.cohort.read',
       'release.cohort_membership.draft',

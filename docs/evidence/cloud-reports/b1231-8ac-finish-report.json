@@ -1,6 +1,6 @@
 {
  "verdict": "PARTIAL",
- "head": "b8f876c601",
+ "head": "c4b322ab77",
  "head_note": "last code commit; only the report commit follows it",
  "base": "origin/feature/q-integration-8ac3-20261231 d06e85d2846c42356b1d54f50b22ee67e83a1637; dev (e2c85bb443) and lanes4 not merged, per brief",
  "done": [
@@ -10,12 +10,13 @@
    "what": "the six platform pricing routes are census GAPs (no execution adapter; refused on BFF_SESSION, Bearer DESIGNED) measured with the tenantless operator principal; inventories written by the census spec (PRODUCTION_CENSUS_OUTPUT) and vendored with scripts/vendor-backend-jest-inputs.mjs --write; the regeneration also absorbed join drift (303 to 343 entries, 596 to 671 requests)",
    "code": "backend/src/release-authority/production-mode-admission-census.spec.ts (PRICING_GAPS, principalFor)",
    "red": "UNCLASSIFIED REFUSAL platform.pricing.school_offer.approve BFF_SESSION EXECUTION_IDENTITY_UNRESOLVED",
-   "green": "Tests: 9 passed, 9 total"
+   "green": "Tests: 9 passed, 9 total",
+   "basis": "INV-AUTHZ-167: 'A missing adapter is a GAP, never a designed denial merely because the current implementation refuses it.' None of the six is first-release. No closed GAP list was found in that clause. The GAPs stay unresolved."
   },
   {
    "item": 2,
-   "commit": "1400c20bc1",
-   "what": "new prover and row kind PAYROLL_SHIPPED_ADMITS_NOBODY for payroll.bank_export.generate and .retrieve: the real PayrollCapabilityGuard over the grant source StaffModule binds (DenyAll); it claims no admission; payroll stays switched off",
+   "commit": "1400c20bc1, c4b322ab77",
+   "what": "row kind PAYROLL_SHIPPED_ADMITS_NOBODY for payroll.bank_export.generate and .retrieve: the real PayrollCapabilityGuard refuses over the grant source StaffModule binds (DenyAll); its school scoping, foreign-tenant refusal and revocation are shown over a test source bound to that port only, as G3.3 'HOW TO ADD A ROW' step 3 asks. No admission is claimed and no impersonation refusal is claimed. Payroll stays switched off",
    "code": "backend/src/common/tenancy/G3.3.payroll-rows.spec-helper.ts; backend/src/common/tenancy/G3.3.first-half-operations.spec.ts",
    "red": "both ids in 'every catalogue entry has a row' missing list",
    "green": "both payroll rows pass; file 319 passed, 1 failed (28 other ids, see missing)"
@@ -83,9 +84,10 @@
   "backend_tsc": "npx-equivalent pnpm --filter backend exec tsc --noEmit -p tsconfig.json: exit 0",
   "portal_typecheck": "portal typecheck: 0 errors (baseline 0); PASS",
   "unbounded_queries": "PASS: 9129 backend files, 1907 findMany calls, zero unbounded",
-  "god_files": "PASS: 8534 source files scanned with four per-tree floors"
+  "god_files": "PASS: 8534 source files scanned with four per-tree floors",
+  "after_c4b322ab77": "G3.3 first-half spec rerun: Tests: 1 failed, 319 passed, 320 total (the failure is the 28 ids below); backend tsc exit 0"
  },
- "gitleaks": "gitleaks 8.28.0 git --log-opts=origin/dev..HEAD: no leaks found (exit 0); rerun on the report commit before the push",
+ "gitleaks": "gitleaks 8.28.0 git --log-opts=origin/dev..HEAD: 'INF no leaks found', exit 0; rerun on the final report commit before the push",
  "missing": [
   {
    "what": "28 catalogue ids still have no G3.3 first-half row (enrolment prerequisite and membership, research catalogue, qualifications and conflicts, publication policy, communication audience and quiet hours, attendance register); not in this brief",
@@ -100,21 +102,30 @@
    "at": "features/feature-77-research-supervision.md:157-158"
   },
   {
-   "what": "JOIN STEP: scripts/profile-r2-per-id-traceability.mjs --check is OK on base and DRIFT on head; receipt not written because the brief bars receipt edits; run --write",
+   "what": "JOIN STEP: scripts/profile-r2-per-id-traceability.mjs --check is OK up to 40cdd6097d and DRIFT from the feature 77 FR rename (b8f876c601); not written because the brief bars receipt edits; run --write",
    "at": "docs/product/receipts/PROFILE-R2-PER-ID-TRACEABILITY.md"
   },
   {
-   "what": "the other items the 8ac report lists as open (G3.4 pins, persistence findings, RLS class entries, J172 admission matrix) were not touched",
+   "what": "the other items the 8ac report lists as open (G3.4 pins, persistence findings, RLS class entries) were not worked on. Its 'admission matrix' line about J172 capture_setting: in the regenerated production census both rows are ADMITTED on BFF_SESSION and DESIGNED refusals on Bearer (synthetic all-enabled profile only)",
    "at": "docs/evidence/cloud-reports/b1231-join-integration-8ac-report.json"
   },
   {
    "what": "no new migration; no controller, DTO shape or generated contract changed",
    "at": "n/a"
+  },
+  {
+   "what": "no admitting case for payroll: the shipped source grants nobody, so the grant-only holder case waits for a real grant source",
+   "at": "backend/src/staff/staff.module.ts:163"
+  },
+  {
+   "what": "permission line, red on base and head, not fixed: a release root takes enrolment.membership.list and enrolment.prerequisite-policy.read beyond the pinned ids",
+   "at": "backend/src/release-authority/release-root-selected-ids.repo-contract.test.ts:267"
   }
  ],
  "observations": [
   "PayrollCapabilityGuard reads only sub and tenant_id and has no impersonation check of its own (backend/src/staff/payroll/payroll-capability.guard.ts canActivate). Harmless while the shipped source grants nothing; check before any real grant source is bound. Whether another layer refuses impersonation on payroll routes was not verified.",
-  "Not verified: that any product route writes saas.catalog.manage or saas.catalog.approve into access_grants.operations (bar point 4 for platform pricing)."
+  "Not verified: that any product route writes saas.catalog.manage or saas.catalog.approve into access_grants.operations (bar point 4 for platform pricing).",
+  "docs/evidence/cloud-reports/b1229-item-research-grants-report.json still cites FR-026 and FR-027 for the supervisor clauses; left as a historical record (now FR-033 and FR-034)."
  ],
  "questions": [],
  "owner_must_add": [],

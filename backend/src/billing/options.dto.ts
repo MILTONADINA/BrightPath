@@ -37,12 +37,11 @@ export class OptionsQuery {
   @ValidateIf((o: OptionsQuery) => o.studentId !== undefined)
   @IsUUID()
   studentId?: string;
-  @ApiPropertyOptional()
-  @Type(() => Number)
-  @IsInt()
-  @Min(0)
-  @Max(10000000)
-  offset = 0;
+  @ApiPropertyOptional({ maxLength: 64, description: 'Last id of the page' })
+  @ValidateIf((o: OptionsQuery) => o.after !== undefined)
+  @IsString()
+  @MaxLength(64)
+  after?: string;
 }
 export class OptionRef {
   @ApiProperty() @IsUUID() organizationId!: string;

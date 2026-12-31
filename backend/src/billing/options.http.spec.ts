@@ -91,7 +91,11 @@ const list = (organizationId = school) =>
 it('AC1 lists named learners with only a school grant', async () => {
   query.mockResolvedValueOnce([{ id, name: 'Learner' }]);
   const res = await list().expect(200);
-  expect(res.body).toEqual([{ id, name: 'Learner' }]);
+  expect(res.body).toEqual({
+    data: [{ id, name: 'Learner' }],
+    pagination: 'LIVE_KEYSET',
+    meta: { limit: 50, hasMore: false, nextCursor: null },
+  });
 });
 it('AC2 refuses missing, foreign, sibling and support authority before reads', async () => {
   query.mockClear();

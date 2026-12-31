@@ -191,7 +191,6 @@ export function OptionGroups({ school, act }: { school: string; act: Action }) {
         disabled={!year || !cohort || !name.trim() || !min || !max || !subjects.length}
         onClick={() =>
           act('draft', {
-            id: crypto.randomUUID(),
             yearId: year?.id,
             [kind === 'grades' ? 'gradeId' : 'programId']: cohort?.id,
             name,

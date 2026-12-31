@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useLocation } from 'react-router-dom';
 import { Alert, Box, Button, Checkbox, FormControlLabel, Stack, Typography } from '@mui/material';
-import { backendApi } from '@/lib/api/backendApi';
+import { submitOption } from './submit-option';
 import { OptionPicker, Description, Rules, type Action, type Item } from './OptionPicker';
 import { OptionGroups } from './OptionGroups';
 
@@ -82,7 +82,6 @@ function Selections({
             variant="contained"
             onClick={() =>
               act(own ? 'propose' : 'select', {
-                id: crypto.randomUUID(),
                 studentId: student,
                 groupId: group.id,
                 subjects,
@@ -105,7 +104,7 @@ function Workspace({ school, own, groups }: { school: string; own: boolean; grou
     wait(true);
     fail('');
     try {
-      await backendApi.post(`/subject-options/${path}`, { ...body, organizationId: school });
+      await submitOption(path, { ...body, organizationId: school });
       refresh((n) => n + 1);
     } catch (e) {
       const message =

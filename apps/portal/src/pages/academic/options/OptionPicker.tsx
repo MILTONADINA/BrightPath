@@ -33,21 +33,29 @@ export function OptionPicker({
   label: string;
   render: (item: Item) => ReactNode;
 }) {
-  const [offset, page] = useState(0);
+  // The cursors walked so far; the last one is the page on screen.
+  const [trail, walk] = useState<string[]>([]);
+  const [next, setNext] = useState<string | null>(null);
+  const after = trail[trail.length - 1];
   const [rows, set] = useState<Item[]>();
   const [failed, fail] = useState(false);
   const [attempt, retry] = useState(0);
   useEffect(() => {
     let live = true;
-    const query = new URLSearchParams({ kind, offset: String(offset) });
+    const query = new URLSearchParams({ kind });
     if (school) query.set('organizationId', school);
     if (student) query.set('studentId', student);
+    if (after) query.set('after', after);
     set(undefined);
     fail(false);
     void backendApi
-      .get<Item[]>(`/subject-options${own ? '/mine' : ''}?${query}`)
+      .get<{ data: Item[]; meta: { nextCursor: string | null } }>(
+        `/subject-options${own ? '/mine' : ''}?${query}`
+      )
       .then(({ data }) => {
-        if (live) set(data);
+        if (!live) return;
+        set(data.data);
+        setNext(data.meta.nextCursor);
       })
       .catch(() => {
         if (live) fail(true);
@@ -55,7 +63,7 @@ export function OptionPicker({
     return () => {
       live = false;
     };
-  }, [kind, school, student, offset, own, attempt]);
+  }, [kind, school, student, after, own, attempt]);
   return (
     <Stack spacing={1}>
       <Typography variant="h6" component="h2">
@@ -69,15 +77,15 @@ export function OptionPicker({
         <Typography role="status">Loading…</Typography>
       ) : rows.length === 0 ? (
         <Typography>
-          {kind === 'groups' && !offset
+          {kind === 'groups' && !after
             ? 'Unavailable until your school publishes an option group.'
             : 'No records on this page.'}
         </Typography>
       ) : (
         rows.map((row) => <Stack key={row.id}>{render(row)}</Stack>)
       )}
-      {!!offset && <Button onClick={() => page(offset - 50)}>Previous {label}</Button>}
-      {rows?.length === 50 && <Button onClick={() => page(offset + 50)}>More {label}</Button>}
+      {!!after && <Button onClick={() => walk(trail.slice(0, -1))}>Previous {label}</Button>}
+      {next && <Button onClick={() => walk([...trail, next])}>More {label}</Button>}
     </Stack>
   );
 }

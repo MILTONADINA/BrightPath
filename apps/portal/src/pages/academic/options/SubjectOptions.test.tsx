@@ -25,7 +25,8 @@ vi.mock('@/lib/api/backendApi', () => ({
           },
         ],
       };
-      return { data: rows[kind as keyof typeof rows] ?? [] };
+      const data = rows[kind as keyof typeof rows] ?? [];
+      return { data: { data, meta: { nextCursor: null } } };
     }),
     post: vi.fn(async () => ({ data: { id: 'selection' } })),
   },
@@ -43,12 +44,16 @@ it('AC1 binds both staff menus and registers the named learner without typing ID
   fireEvent.click(await screen.findByRole('checkbox', { name: 'French' }));
   fireEvent.click(screen.getByRole('button', { name: 'Confirm selection' }));
   await waitFor(() =>
-    expect(backendApi.post).toHaveBeenCalledWith('/subject-options/select', {
-      id: expect.any(String),
-      organizationId: 'school',
-      studentId: 'learner',
-      groupId: 'group',
-      subjects: ['French'],
-    })
+    expect(backendApi.post).toHaveBeenCalledWith(
+      '/subject-options/select',
+      {
+        id: expect.any(String),
+        organizationId: 'school',
+        studentId: 'learner',
+        groupId: 'group',
+        subjects: ['French'],
+      },
+      { headers: { 'Idempotency-Key': expect.any(String) } }
+    )
   );
 });

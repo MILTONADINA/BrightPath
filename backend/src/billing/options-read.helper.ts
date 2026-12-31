@@ -7,6 +7,7 @@ import {
 } from '../common/request-identity';
 import type { OptionsQuery } from './options.dto';
 import type { Rules } from './option-rules.helper';
+const SIZE = 50;
 export type Tx = Prisma.TransactionClient;
 export function scope(
   req: SchoolCapabilityRequest,
@@ -69,13 +70,31 @@ export async function browse(
 ) {
   const tenant = requestTenantId(req),
     actor = requestGrantPrincipalId(req);
-  const page = Prisma.sql`order by 2,1 limit 50 offset ${q.offset}`;
+  // LIVE_KEYSET by id: every kind selects an `id`, compared and ordered as text.
+  const page = async (inner: Prisma.Sql) => {
+    const rows = await tx.$queryRaw<
+      { id: string }[]
+    >`select * from (${inner}) t where t.id::text > ${q.after ?? ''} order by t.id::text limit ${SIZE + 1}`;
+    const data = rows.slice(0, SIZE);
+    const hasMore = rows.length > SIZE;
+    return {
+      data,
+      pagination: 'LIVE_KEYSET' as const,
+      meta: {
+        limit: SIZE,
+        hasMore,
+        nextCursor: hasMore ? String(data[data.length - 1].id) : null,
+      },
+    };
+  };
   if (own && !['students', 'schools', 'groups', 'selections'].includes(q.kind))
     throw new ForbiddenException();
   if (q.kind === 'schools') {
     const ids = req.schoolCapabilityGrants?.map((g) => g.organizationId) ?? [];
     if (!own && !ids.length) throw new ForbiddenException();
-    return tx.$queryRaw`select id,name from organizations where tenant_id=${tenant}::uuid and type='school' and is_active and archived_at is null and ${own ? Prisma.sql`id in (select organization_id from students where tenant_id=${tenant}::uuid and profile_id=${actor}::uuid and deleted_at is null and current_status='active')` : Prisma.sql`id in (${Prisma.join(ids.map((id) => Prisma.sql`${id}::uuid`))})`} ${page}`;
+    return page(
+      Prisma.sql`select id,name from organizations where tenant_id=${tenant}::uuid and type='school' and is_active and archived_at is null and ${own ? Prisma.sql`id in (select organization_id from students where tenant_id=${tenant}::uuid and profile_id=${actor}::uuid and deleted_at is null and current_status='active')` : Prisma.sql`id in (${Prisma.join(ids.map((id) => Prisma.sql`${id}::uuid`))})`}`,
+    );
   }
   const s = scope(
     req,
@@ -92,18 +111,32 @@ export async function browse(
     throw new ForbiddenException();
   switch (q.kind) {
     case 'students':
-      return tx.$queryRaw`select id, concat(first_name,' ',last_name,' · ',admission_number) name ${learners} ${page}`;
+      return page(
+        Prisma.sql`select id, concat(first_name,' ',last_name,' · ',admission_number) name ${learners}`,
+      );
     case 'years':
-      return tx.$queryRaw`select id,name from academic_years where tenant_id=${tenant}::uuid ${page}`;
+      return page(
+        Prisma.sql`select id,name from academic_years where tenant_id=${tenant}::uuid`,
+      );
     case 'grades':
-      return tx.$queryRaw`select id,name from grade_levels where ${s.where} and is_active ${page}`;
+      return page(
+        Prisma.sql`select id,name from grade_levels where ${s.where} and is_active`,
+      );
     case 'programs':
-      return tx.$queryRaw`select id,program_name name from programs where ${s.where} and is_active ${page}`;
+      return page(
+        Prisma.sql`select id,program_name name from programs where ${s.where} and is_active`,
+      );
     case 'subjects':
-      return tx.$queryRaw`select code id,name,is_core from subjects join (${catalogue(s)}) c on c.subject_code=code where tenant_id=${tenant}::uuid and is_active ${page}`;
+      return page(
+        Prisma.sql`select code id,name,is_core from subjects join (${catalogue(s)}) c on c.subject_code=code where tenant_id=${tenant}::uuid and is_active`,
+      );
     case 'selections':
-      return tx.$queryRaw`select a.id,d.name,d.base_version+1 as version,a.confirmed_at is not null as confirmed,array(select subject_code from school_option_choices c where (c.tenant_id,c.organization_id,c.selection_id)=(a.tenant_id,a.organization_id,a.id)) subjects from school_option_selections a join school_option_drafts d on (d.tenant_id,d.organization_id,d.id)=(a.tenant_id,a.organization_id,a.draft_id) where a.tenant_id=${tenant}::uuid and a.organization_id=${s.school}::uuid and a.student_id=${q.studentId ?? null}::uuid and a.student_id in (select id ${learners}) and a.withdrawn_at is null ${page}`;
+      return page(
+        Prisma.sql`select a.id,d.name,d.base_version+1 as version,a.confirmed_at is not null as confirmed,array(select subject_code from school_option_choices c where (c.tenant_id,c.organization_id,c.selection_id)=(a.tenant_id,a.organization_id,a.id)) subjects from school_option_selections a join school_option_drafts d on (d.tenant_id,d.organization_id,d.id)=(a.tenant_id,a.organization_id,a.draft_id) where a.tenant_id=${tenant}::uuid and a.organization_id=${s.school}::uuid and a.student_id=${q.studentId ?? null}::uuid and a.student_id in (select id ${learners}) and a.withdrawn_at is null`,
+      );
     default:
-      return tx.$queryRaw`select ${fields},y.name as year,coalesce(g.name,b.program_name) as cohort from school_option_drafts d join academic_years y on y.id=d.year_id and y.tenant_id=d.tenant_id left join grade_levels g on (g.id,g.organization_id,g.tenant_id)=(d.grade_id,d.organization_id,d.tenant_id) left join programs b on (b.id,b.organization_id,b.tenant_id)=(d.program_id,d.organization_id,d.tenant_id) left join school_option_publications p on (p.tenant_id,p.organization_id,p.draft_id)=(d.tenant_id,d.organization_id,d.id) where d.tenant_id=${tenant}::uuid and d.organization_id=${s.school}::uuid and ${q.kind === 'drafts' ? Prisma.sql`p.draft_id is null` : Prisma.sql`p.draft_id is not null and ${latest}`} ${page}`;
+      return page(
+        Prisma.sql`select ${fields},y.name as year,coalesce(g.name,b.program_name) as cohort from school_option_drafts d join academic_years y on y.id=d.year_id and y.tenant_id=d.tenant_id left join grade_levels g on (g.id,g.organization_id,g.tenant_id)=(d.grade_id,d.organization_id,d.tenant_id) left join programs b on (b.id,b.organization_id,b.tenant_id)=(d.program_id,d.organization_id,d.tenant_id) left join school_option_publications p on (p.tenant_id,p.organization_id,p.draft_id)=(d.tenant_id,d.organization_id,d.id) where d.tenant_id=${tenant}::uuid and d.organization_id=${s.school}::uuid and ${q.kind === 'drafts' ? Prisma.sql`p.draft_id is null` : Prisma.sql`p.draft_id is not null and ${latest}`}`,
+      );
   }
 }

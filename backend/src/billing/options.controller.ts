@@ -14,6 +14,8 @@ import {
   SchoolCapabilityGuard,
   type SchoolCapabilityRequest,
 } from '../auth/role-grants/school-capability.guard';
+import { ProjectedResponse } from '../common/validation/response-projection';
+import { OptionPageDto } from './options-page.dto';
 import { OptionsService } from './options.service';
 import {
   DraftOption,
@@ -33,6 +35,7 @@ export class OptionsController {
   @UseGuards(SchoolCapabilityGuard)
   @SchoolCapability('BP-ENROLMENT-CREATE-001', 'BP-ACADEMIC-SUBJECT-001')
   @ApiOperation({ summary: 'Browse school options and named pickers' })
+  @ProjectedResponse(OptionPageDto)
   list(@Req() req: SchoolCapabilityRequest, @Query() q: OptionsQuery) {
     return this.options.list(req, q);
   }
@@ -73,6 +76,7 @@ export class OptionsController {
   }
   @Get('mine')
   @ApiOperation({ summary: 'Browse published options for the linked learner' })
+  @ProjectedResponse(OptionPageDto)
   mine(@Req() req: SchoolCapabilityRequest, @Query() q: OptionsQuery) {
     return this.options.list(req, q, true);
   }

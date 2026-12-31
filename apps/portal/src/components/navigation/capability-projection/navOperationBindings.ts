@@ -154,6 +154,9 @@ export const NAV_OPERATION_BINDINGS: Readonly<Record<string, string>> = Object.f
   '/university/governance/research': 'university.research_policy.read',
   // Feature 77 FR-032: the decision list is read under the stored read grant.
   '/university/governance/research-decisions': 'university.research_decision.read',
+  // Feature 41 FR-009e: the person the school named for a research act (J012 to J014).
+  '/university/research/supervision': 'university.research_supervisor_assignment.record:APPROVE',
+  '/university/research/examination': 'university.research_result.issue:APPROVE',
 });
 
 /**
@@ -164,6 +167,7 @@ export const NAV_OPERATION_BINDINGS: Readonly<Record<string, string>> = Object.f
 export const NAV_ALSO_ADMITS: Readonly<Record<string, string>> = Object.freeze({
   '/finance/collection/reversals': 'BP-PAYMENT-REVERSAL-001:APPROVE',
   '/finance/collection/fee-drafts': 'BP-FEE-POLICY-PUBLISH-001',
+  '/university/research/examination': 'university.research_examiner_appointment.record:APPROVE',
 });
 
 /** Does `admitted` open `route`, whose binding is `bound`? */

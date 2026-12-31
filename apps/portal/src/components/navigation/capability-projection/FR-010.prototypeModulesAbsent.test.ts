@@ -175,6 +175,11 @@ describe('FR-010 prototype modules stay absent', () => {
       // GET /university/governance/research-decisions under the same-named
       // school grant (@AdmitsSchoolGrant).
       ['/university/governance/research-decisions', 'university.research_decision.read'],
+      // Reviewed (feature 41 FR-009e, J012 to J014): ResearchSupervisionPage and
+      // ExaminationPage, offered to the person the school named for the act. The
+      // ids are pending registration, so a release build offers neither.
+      ['/university/research/supervision', 'university.research_supervisor_assignment.record:APPROVE'],
+      ['/university/research/examination', 'university.research_result.issue:APPROVE'],
     ]);
     for (const item of prototypeItems) {
       expect(Object.keys(NAV_OPERATION_BINDINGS)).not.toContain(item.href);

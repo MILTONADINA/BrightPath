@@ -383,3 +383,51 @@ describe('FR-009e the approve duty of a named approver', () => {
     },
   );
 });
+
+/** The research screens' ways in (J012 to J014): each named holder sees theirs. */
+const RESEARCH_DUTIES = [
+  [
+    'university.research_supervisor_assignment',
+    'university.research_supervisor_assignment.record:APPROVE',
+  ],
+  [
+    'university.research_examiner_appointment',
+    'university.research_examiner_appointment.record:APPROVE',
+  ],
+  [
+    'university.research_result_issue',
+    'university.research_result.issue:APPROVE',
+  ],
+] as const;
+
+describe('FR-009e the research approver families', () => {
+  const named = (family: string) => ({
+    operations: [`school.named_approver.${family}`],
+  });
+
+  it.each(RESEARCH_DUTIES)(
+    'FR-009e: the person named for %s is answered its duty, and only theirs',
+    async (family, duty) => {
+      const ids = await answered(APPROVER, { nomination: named(family) });
+      expect(ids).toContain(duty);
+      for (const [other, theirs] of RESEARCH_DUTIES)
+        if (other !== family) expect(ids).not.toContain(theirs);
+    },
+  );
+
+  it.each(RESEARCH_DUTIES)(
+    'FR-009e: %s answers nothing without the nomination, at a sibling school or in a support session',
+    async (family, duty) => {
+      const nomination = named(family);
+      await expect(answered(APPROVER)).resolves.not.toContain(duty);
+      await app?.close();
+      await expect(
+        answered(APPROVER, { nomination, approverAt: SIBLING }),
+      ).resolves.not.toContain(duty);
+      await app?.close();
+      await expect(
+        answered(APPROVER, { nomination, actorSub: ADMIN }),
+      ).resolves.not.toContain(duty);
+    },
+  );
+});

@@ -86,4 +86,19 @@ export const APPROVER_DUTY_FAMILIES = {
     id: 'BP-ENROLMENT-SECTION-LINK-001',
     operation: 'enrolment.cohort_section_link.publish',
   },
+  // The research screens' ways in (feature 30 FR-098). Each id is the pending
+  // one its own route row cites, so no release list grows. Ledger BM-306
+  // supervisor ruling 2026-12-23, owner confirms before main
+  'university.research_supervisor_assignment': {
+    id: 'university.research_supervisor_assignment.record',
+    operation: 'university.research_supervisor_assignment.record',
+  },
+  'university.research_examiner_appointment': {
+    id: 'university.research_examiner_appointment.record',
+    operation: 'university.research_examiner_appointment.record',
+  },
+  'university.research_result_issue': {
+    id: 'university.research_result.issue',
+    operation: 'university.research_result.issue',
+  },
 } as const;

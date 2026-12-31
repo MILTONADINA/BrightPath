@@ -63,6 +63,8 @@ const BOUND_SCREENS: readonly NavItem[] = [
   { label: "Operator Signals", href: "/platform-admin/signals", icon: MonitorHeartIcon },
   { label: "Research Policies", href: "/university/governance/research", icon: GavelIcon },
   { label: "Research Decisions", href: "/university/governance/research-decisions", icon: GavelIcon },
+  { label: "Research Supervision", href: "/university/research/supervision", icon: GroupsIcon },
+  { label: "Research Examination", href: "/university/research/examination", icon: GradingIcon },
   // FR-009e: the tenant owner's screens, shown only to the live owner of record.
   { label: "School records", href: "/owner/schools/topology", icon: AccountBalanceIcon },
   { label: "Web address and domain", href: "/owner/settings/domain", icon: DomainIcon },

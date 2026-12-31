@@ -467,6 +467,14 @@
     "tvet.certification_rule.version",
     "university.curriculum_rule.read",
     "university.curriculum_rule.version",
+    "university.research_decision.read",
+    "university.research_decision.record",
+    "university.research_examiner_appointment.record:APPROVE",
+    "university.research_policy.draft",
+    "university.research_policy.publish",
+    "university.research_policy.read",
+    "university.research_result.issue:APPROVE",
+    "university.research_supervisor_assignment.record:APPROVE",
     "webhook.configure",
     "webhook.history.read",
     "webhook.replay",
@@ -475,7 +483,10 @@
     "webhook.verify"
   ],
   "approver_duties": {
-    "cohort_section_link": "BP-ENROLMENT-SECTION-LINK-001:APPROVE"
+    "cohort_section_link": "BP-ENROLMENT-SECTION-LINK-001:APPROVE",
+    "'university.research_supervisor_assignment'": "university.research_supervisor_assignment.record:APPROVE",
+    "'university.research_examiner_appointment'": "university.research_examiner_appointment.record:APPROVE",
+    "'university.research_result_issue'": "university.research_result.issue:APPROVE"
   },
   "pending_admissions": {
     "hire": {
@@ -954,6 +965,11 @@
       "tvet.certification_rule.version",
       "university.curriculum_rule.read",
       "university.curriculum_rule.version",
+      "university.research_decision.read",
+      "university.research_decision.record",
+      "university.research_policy.draft",
+      "university.research_policy.publish",
+      "university.research_policy.read",
       "webhook.configure",
       "webhook.history.read",
       "webhook.replay",
@@ -1426,6 +1442,11 @@
       "tvet.certification_rule.version",
       "university.curriculum_rule.read",
       "university.curriculum_rule.version",
+      "university.research_decision.read",
+      "university.research_decision.record",
+      "university.research_policy.draft",
+      "university.research_policy.publish",
+      "university.research_policy.read",
       "webhook.configure",
       "webhook.history.read",
       "webhook.replay",

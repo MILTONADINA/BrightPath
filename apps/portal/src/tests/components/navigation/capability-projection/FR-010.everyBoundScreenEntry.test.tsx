@@ -73,9 +73,11 @@ const SCREENS = Object.entries(NAV_OPERATION_BINDINGS)
   .map(([href, id]) => ({ href, id }));
 
 /** FR-010.a (BM-160): the ids pending registration, as the generated table names them. */
-const PENDING_IDS: ReadonlySet<string> = new Set(
-  Object.values(generated.pending_admissions).map((row) => row.id),
-);
+const PENDING_IDS: ReadonlySet<string> = new Set([
+  ...Object.values(generated.pending_admissions).map((row) => row.id),
+  // FR-009e: the approve duty of a named approver rests on a pending id too.
+  ...Object.values(generated.approver_duties),
+]);
 const LISTED = SCREENS.filter(({ id }) => !PENDING_IDS.has(id) && !NAMED_ONLY_CAPABILITY_IDS.has(id));
 const PENDING = SCREENS.filter(({ id }) => PENDING_IDS.has(id));
 /** FR-009a: screens of a named grant. No release runtime answers one. */

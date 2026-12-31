@@ -1,4 +1,8 @@
-import { Inject, Injectable } from '@nestjs/common';
+import { Inject, Injectable, Optional } from '@nestjs/common';
+import {
+  SCHOOL_STANDING,
+  type SchoolStanding,
+} from '../school-standing/school-standing.service';
 import { PrismaService } from '../prisma/prisma.service';
 import type { NoticeDenial } from '../common/graph-tertiary-attendance-decisions-policy-helper';
 import {
@@ -47,6 +51,9 @@ export class TertiaryNoticeDispatchService {
     private readonly prisma: PrismaService,
     @Inject(NOTICE_DISPATCH_ADAPTERS)
     private readonly adapters: NoticeDispatchAdapter[],
+    @Optional()
+    @Inject(SCHOOL_STANDING)
+    private readonly standing?: SchoolStanding,
   ) {}
 
   /** Scheduled entry: one bounded batch for each scope holding PENDING rows. */
@@ -54,8 +61,13 @@ export class TertiaryNoticeDispatchService {
     return withTertiarySchema(async () => {
       // Control-plane enumeration: selects scope keys only; every later query
       // is predicated on the server-derived tenant_id AND organization_id.
+      // INV-AUTHZ-563: a held school's deliveries stay PENDING.
+      const held = (await this.standing?.writeBlockedTenants()) ?? [];
       const scopes = await this.prisma.attendance_notice_deliveries.findMany({
-        where: { state: 'PENDING' },
+        where: {
+          state: 'PENDING',
+          ...(held.length ? { tenant_id: { notIn: held } } : {}),
+        },
         distinct: ['tenant_id', 'organization_id'],
         select: { tenant_id: true, organization_id: true },
         orderBy: [{ tenant_id: 'asc' }, { organization_id: 'asc' }],

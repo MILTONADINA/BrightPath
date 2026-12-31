@@ -15,6 +15,7 @@ import Forbidden from "@/pages/Forbidden";
 
 // Lazy-loaded public pages
 const Auth = lazyWithRetry(() => import("@/pages/Auth"), "Auth");
+const PracticePersonSignup = lazyWithRetry(() => import("@/pages/signup/PracticePersonSignupPage"), "PracticePersonSignup");
 const Privacy = lazyWithRetry(() => import("@/pages/Privacy"), "Privacy");
 const Terms = lazyWithRetry(() => import("@/pages/Terms"), "Terms");
 const SecurityPage = lazyWithRetry(() => import("@/pages/Security"), "SecurityPage");
@@ -54,6 +55,7 @@ interface LayoutProps {
 
 export function getPublicRoutes({ publicLayout: PublicPageLayout, protectedLayout: ProtectedPageLayout }: LayoutProps): RouteObject[] {
   return [
+    ...(import.meta.env.DEV ? [{ path: "/practice/signup", element: <Suspense fallback={<LoadingSpinner />}><PracticePersonSignup /></Suspense> }] : []),
     // Public routes
     {
       path: "/",

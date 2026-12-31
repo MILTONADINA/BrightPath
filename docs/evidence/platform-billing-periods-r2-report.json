@@ -1,0 +1,748 @@
+{
+ "verdict": "PARTIAL",
+ "partial_because": [
+  "AC1: the proposed clauses could not be written into features/feature-93 (outside the lane)",
+  "AC6 is proven at the port boundary and on the replayed chain with a lifecycle stub; the real feature-93 renewal and collection services would refuse or mis-apply a trial early payment"
+ ],
+ "out_of_lane": [
+  "features/feature-93-workflow-account-release-recovery.md: apply PROPOSED-F93-BP-01..09 from docs/evidence/platform-billing-periods-20261222.md"
+ ],
+ "commits": [
+  "dfef261c7f",
+  "54e56f25e7",
+  "3df59e3985",
+  "b9b4dfdf91",
+  "the report commit is the branch head"
+ ],
+ "built": [
+  {
+   "point": "AC6 early payment during a trial starts the paid period at the trial end; replay safe",
+   "tests": "billing-trial-payment.spec.ts, billing-isolation.repo-contract.test.ts"
+  },
+  {
+   "point": "unpaid trial school is read-only at the trial end with no grace",
+   "tests": "billing-trial-payment.spec.ts"
+  },
+  {
+   "point": "AC1/AC2 clause and criterion table (documents, no test)",
+   "tests": "docs/evidence/platform-billing-periods-20261222.md"
+  },
+  {
+   "point": "AC3-AC5 mutation proofs and tenant/school isolation on the replayed chain",
+   "tests": "spec_map"
+  }
+ ],
+ "not_built": [
+  {
+   "point": "AC4 \"no approver named\" and a route-level \"not authorised\"",
+   "why": "the branch has no route and no operation that needs an approval"
+  },
+  {
+   "point": "wiring of the trial early payment into feature-93 renewal/collection",
+   "why": "outside the lane: renewal requires an active, contiguous subscription (graph-workflow-account-release-recovery-policy-helper.ts:283-289); collection cancels the term or moves current_period to the future term (saas-collection.service.ts applyTermOutcome)"
+  }
+ ],
+ "spec_map": [
+  {
+   "criterion": "AC3",
+   "behaviour": "C01",
+   "mutation": "minimum ignored",
+   "clause": "PROPOSED-F93-BP-01; FR-011 (features/feature-93-workflow-account-release-recovery.md; PROPOSED ids are in the evidence file only)",
+   "test": "billing-period-policy.spec.ts :: counts each KE region at the minimum boundary (term KES 10000 750000 74) (+8 parameterised cases)",
+   "red": "\u25cf practice period pricing policy \u203a counts each KE region at the minimum boundary (term KES 10000 750000 74) :: Expected: \"750000\" | Received: \"740000\" :: Tests:       3 failed, 5 skipped, 6 passed, 14 total",
+   "green": "passed billing-period-policy.spec.ts :: counts each KE region at the minimum boundary (term KES 10000 750000 74) (+8 parameterised cases)",
+   "code": "billing-period-policy.helper.ts"
+  },
+  {
+   "criterion": "AC3+AC4",
+   "behaviour": "C01",
+   "mutation": "BILLING_COUNT_UNVERIFIABLE",
+   "clause": "PROPOSED-F93-BP-01; FR-011 (features/feature-93-workflow-account-release-recovery.md; PROPOSED ids are in the evidence file only)",
+   "test": "billing-period-policy.spec.ts :: refuses unverifiable counts and overflowing/invalid money instead of rounding",
+   "red": "\u25cf practice period pricing policy \u203a refuses unverifiable counts and overflowing/invalid money instead of rounding :: Expected substring: \"BILLING_COUNT_UNVERIFIABLE\" | Received function did not throw :: Tests:       1 failed, 13 skipped, 14 total",
+   "green": "passed billing-period-policy.spec.ts :: refuses unverifiable counts and overflowing/invalid money instead of rounding",
+   "code": "billing-period-policy.helper.ts"
+  },
+  {
+   "criterion": "AC3+AC4",
+   "behaviour": "C01",
+   "mutation": "BILLING_PRICE_UNVERIFIABLE",
+   "clause": "PROPOSED-F93-BP-01; FR-011 (features/feature-93-workflow-account-release-recovery.md; PROPOSED ids are in the evidence file only)",
+   "test": "billing-period-policy.spec.ts :: refuses unverifiable counts and overflowing/invalid money instead of rounding",
+   "red": "\u25cf practice period pricing policy \u203a refuses unverifiable counts and overflowing/invalid money instead of rounding :: Expected substring: \"BILLING_PRICE_UNVERIFIABLE\" | Received function did not throw :: Tests:       1 failed, 13 skipped, 14 total",
+   "green": "passed billing-period-policy.spec.ts :: refuses unverifiable counts and overflowing/invalid money instead of rounding",
+   "code": "billing-period-policy.helper.ts"
+  },
+  {
+   "criterion": "AC3+AC4",
+   "behaviour": "C01",
+   "mutation": "BILLING_AMOUNT_OUT_OF_RANGE",
+   "clause": "PROPOSED-F93-BP-01; FR-011 (features/feature-93-workflow-account-release-recovery.md; PROPOSED ids are in the evidence file only)",
+   "test": "billing-period-policy.spec.ts :: refuses unverifiable counts and overflowing/invalid money instead of rounding",
+   "red": "\u25cf practice period pricing policy \u203a refuses unverifiable counts and overflowing/invalid money instead of rounding :: Expected substring: \"BILLING_AMOUNT_OUT_OF_RANGE\" | Received function did not throw :: Tests:       1 failed, 13 skipped, 14 total",
+   "green": "passed billing-period-policy.spec.ts :: refuses unverifiable counts and overflowing/invalid money instead of rounding",
+   "code": "billing-period-policy.helper.ts"
+  },
+  {
+   "criterion": "AC3+AC4",
+   "behaviour": "C03",
+   "mutation": "BILLING_INVALID_INSTANT",
+   "clause": "PROPOSED-F93-BP-03 (features/feature-93-workflow-account-release-recovery.md; PROPOSED ids are in the evidence file only)",
+   "test": "billing-period-policy.spec.ts :: keeps UTC month ends, leap dates and exact integer conversion",
+   "red": "\u25cf practice period pricing policy \u203a keeps UTC month ends, leap dates and exact integer conversion :: Expected substring: \"BILLING_INVALID_INSTANT\" | Received function did not throw :: Tests:       1 failed, 13 skipped, 14 total",
+   "green": "passed billing-period-policy.spec.ts :: keeps UTC month ends, leap dates and exact integer conversion",
+   "code": "billing-period-policy.helper.ts"
+  },
+  {
+   "criterion": "AC3",
+   "behaviour": "C02",
+   "mutation": "frozen period not reused",
+   "clause": "PROPOSED-F93-BP-02; FR-008 (features/feature-93-workflow-account-release-recovery.md; PROPOSED ids are in the evidence file only)",
+   "test": "billing-period.service.spec.ts :: freezes current enrolment and prices, charges additions/new versions only next period",
+   "red": "\u25cf paid school period/invoice/renewal \u203a freezes current enrolment and prices, charges additions/new versions only next period :: BILLING_PERIOD_NOT_NEXT :: Tests:       1 failed, 5 skipped, 6 total",
+   "green": "passed billing-period.service.spec.ts :: freezes current enrolment and prices, charges additions/new versions only next period",
+   "code": "billing-period-freeze.helper.ts"
+  },
+  {
+   "criterion": "AC3",
+   "behaviour": "C03",
+   "mutation": "calendar guessed",
+   "clause": "PROPOSED-F93-BP-03 (features/feature-93-workflow-account-release-recovery.md; PROPOSED ids are in the evidence file only)",
+   "test": "billing-period.service.spec.ts :: refuses Kenya without a published calendar, freezes published boundaries without guessing",
+   "red": "\u25cf paid school period/invoice/renewal \u203a refuses Kenya without a published calendar, freezes published boundaries without guessing :: Received promise resolved instead of rejected :: Tests:       1 failed, 5 skipped, 6 total",
+   "green": "passed billing-period.service.spec.ts :: refuses Kenya without a published calendar, freezes published boundaries without guessing",
+   "code": "billing-period.store.ts"
+  },
+  {
+   "criterion": "AC3",
+   "behaviour": "C03",
+   "mutation": "month end not clamped",
+   "clause": "PROPOSED-F93-BP-03 (features/feature-93-workflow-account-release-recovery.md; PROPOSED ids are in the evidence file only)",
+   "test": "billing-period-policy.spec.ts :: keeps UTC month ends, leap dates and exact integer conversion",
+   "red": "\u25cf practice period pricing policy \u203a keeps UTC month ends, leap dates and exact integer conversion :: Expected: \"2027-02-28T11:12:13.000Z\" | Received: \"2027-03-03T11:12:13.000Z\" :: Tests:       1 failed, 13 skipped, 14 total",
+   "green": "passed billing-period-policy.spec.ts :: keeps UTC month ends, leap dates and exact integer conversion",
+   "code": "billing-period-policy.helper.ts"
+  },
+  {
+   "criterion": "AC3+AC4",
+   "behaviour": "C04",
+   "mutation": "BILLING_LEGAL_SERIES_UNAPPROVED",
+   "clause": "PROPOSED-F93-BP-04 (features/feature-93-workflow-account-release-recovery.md; PROPOSED ids are in the evidence file only)",
+   "test": "billing-period.service.spec.ts :: refuses cross-tenant/sibling scope, missing data, non-next/future periods and legal numbering",
+   "red": "\u25cf paid school period/invoice/renewal \u203a refuses cross-tenant/sibling scope, missing data, non-next/future periods and legal numbering :: Received promise resolved instead of rejected :: Tests:       1 failed, 5 skipped, 6 total",
+   "green": "passed billing-period.service.spec.ts :: refuses cross-tenant/sibling scope, missing data, non-next/future periods and legal numbering",
+   "code": "billing-period-freeze.helper.ts"
+  },
+  {
+   "criterion": "AC3",
+   "behaviour": "C04",
+   "mutation": "practice mark dropped",
+   "clause": "PROPOSED-F93-BP-04 (features/feature-93-workflow-account-release-recovery.md; PROPOSED ids are in the evidence file only)",
+   "test": "billing-period-policy.spec.ts :: refuses non-practice runtime and every unbound dependency",
+   "red": "\u25cf practice period pricing policy \u203a refuses non-practice runtime and every unbound dependency :: expect(received).toEqual(expected) // deep equality :: Tests:       1 failed, 13 skipped, 14 total",
+   "green": "passed billing-period-policy.spec.ts :: refuses non-practice runtime and every unbound dependency",
+   "code": "billing-period.ports.ts"
+  },
+  {
+   "criterion": "AC3+AC4",
+   "behaviour": "C05",
+   "mutation": "BILLING_PERIOD_NOT_NEXT",
+   "clause": "FR-007 (features/feature-93-workflow-account-release-recovery.md; PROPOSED ids are in the evidence file only)",
+   "test": "billing-period.service.spec.ts :: refuses cross-tenant/sibling scope, missing data, non-next/future periods and legal numbering",
+   "red": "\u25cf paid school period/invoice/renewal \u203a refuses cross-tenant/sibling scope, missing data, non-next/future periods and legal numbering :: Expected substring: \"BILLING_PERIOD_NOT_NEXT\" | Received message:   \"BILLING_PERIOD_NOT_DUE\" :: Tests:       1 failed, 5 skipped, 6 total",
+   "green": "passed billing-period.service.spec.ts :: refuses cross-tenant/sibling scope, missing data, non-next/future periods and legal numbering",
+   "code": "billing-period-freeze.helper.ts"
+  },
+  {
+   "criterion": "AC3+AC4",
+   "behaviour": "C05",
+   "mutation": "BILLING_PERIOD_NOT_DUE",
+   "clause": "FR-007 (features/feature-93-workflow-account-release-recovery.md; PROPOSED ids are in the evidence file only)",
+   "test": "billing-period.service.spec.ts :: refuses cross-tenant/sibling scope, missing data, non-next/future periods and legal numbering",
+   "red": "\u25cf paid school period/invoice/renewal \u203a refuses cross-tenant/sibling scope, missing data, non-next/future periods and legal numbering :: Received promise resolved instead of rejected :: Tests:       1 failed, 5 skipped, 6 total",
+   "green": "passed billing-period.service.spec.ts :: refuses cross-tenant/sibling scope, missing data, non-next/future periods and legal numbering",
+   "code": "billing-period-freeze.helper.ts"
+  },
+  {
+   "criterion": "AC3+AC4",
+   "behaviour": "C05",
+   "mutation": "BILLING_PREVIOUS_RENEWAL_PENDING",
+   "clause": "FR-007 (features/feature-93-workflow-account-release-recovery.md; PROPOSED ids are in the evidence file only)",
+   "test": "billing-period.service.spec.ts :: recovers lost renewal and standing responses without repricing or duplicate invoices",
+   "red": "\u25cf paid school period/invoice/renewal \u203a recovers lost renewal and standing responses without repricing or duplicate invoices :: Received promise resolved instead of rejected :: Tests:       1 failed, 5 skipped, 6 total",
+   "green": "passed billing-period.service.spec.ts :: recovers lost renewal and standing responses without repricing or duplicate invoices",
+   "code": "billing-period-freeze.helper.ts"
+  },
+  {
+   "criterion": "AC3+AC4",
+   "behaviour": "C05",
+   "mutation": "BILLING_COUNTRY_MISMATCH",
+   "clause": "FR-007 (features/feature-93-workflow-account-release-recovery.md; PROPOSED ids are in the evidence file only)",
+   "test": "billing-period.service.spec.ts :: refuses cross-tenant/sibling scope, missing data, non-next/future periods and legal numbering",
+   "red": "\u25cf paid school period/invoice/renewal \u203a refuses cross-tenant/sibling scope, missing data, non-next/future periods and legal numbering :: Received promise resolved instead of rejected :: Tests:       1 failed, 5 skipped, 6 total",
+   "green": "passed billing-period.service.spec.ts :: refuses cross-tenant/sibling scope, missing data, non-next/future periods and legal numbering",
+   "code": "billing-period-freeze.helper.ts"
+  },
+  {
+   "criterion": "AC3+AC4",
+   "behaviour": "C06",
+   "mutation": "BILLING_PAYMENT_UNVERIFIED",
+   "clause": "FR-008 (features/feature-93-workflow-account-release-recovery.md; PROPOSED ids are in the evidence file only)",
+   "test": "billing-period-policy.spec.ts :: matches provider evidence to every frozen dimension before reconciliation",
+   "red": "\u25cf practice period pricing policy \u203a matches provider evidence to every frozen dimension before reconciliation :: Expected substring: \"BILLING_PAYMENT_UNVERIFIED\" | Received function did not throw :: Tests:       1 failed, 13 skipped, 14 total",
+   "green": "passed billing-period-policy.spec.ts :: matches provider evidence to every frozen dimension before reconciliation",
+   "code": "billing-period-policy.helper.ts"
+  },
+  {
+   "criterion": "AC3",
+   "behaviour": "C06",
+   "mutation": "adapter accepts any payment",
+   "clause": "FR-008 (features/feature-93-workflow-account-release-recovery.md; PROPOSED ids are in the evidence file only)",
+   "test": "billing-adapters.spec.ts :: passes exact frozen wire fields to existing renewal and collection services",
+   "red": "\u25cf existing lifecycle and PostgreSQL adapters \u203a passes exact frozen wire fields to existing renewal and collection services :: Received promise resolved instead of rejected :: Tests:       1 failed, 1 skipped, 2 total",
+   "green": "passed billing-adapters.spec.ts :: passes exact frozen wire fields to existing renewal and collection services",
+   "code": "saas-billing-lifecycle.adapter.ts"
+  },
+  {
+   "criterion": "AC3",
+   "behaviour": "C07",
+   "mutation": "grace 15 days",
+   "clause": "PROPOSED-F93-BP-05; FR-010 (features/feature-93-workflow-account-release-recovery.md; PROPOSED ids are in the evidence file only)",
+   "test": "billing-period.service.spec.ts :: gives fourteen days full access, read-only/export at the boundary, verified payment restores once",
+   "red": "\u25cf paid school period/invoice/renewal \u203a gives fourteen days full access, read-only/export at the boundary, verified payment restores once :: expect(received).toMatchObject(expected) :: Tests:       1 failed, 5 skipped, 6 total",
+   "green": "passed billing-period.service.spec.ts :: gives fourteen days full access, read-only/export at the boundary, verified payment restores once",
+   "code": "billing-standing.helper.ts"
+  },
+  {
+   "criterion": "AC3",
+   "behaviour": "C07",
+   "mutation": "never read-only",
+   "clause": "PROPOSED-F93-BP-05; FR-010 (features/feature-93-workflow-account-release-recovery.md; PROPOSED ids are in the evidence file only)",
+   "test": "billing-period.service.spec.ts :: gives fourteen days full access, read-only/export at the boundary, verified payment restores once",
+   "red": "\u25cf paid school period/invoice/renewal \u203a gives fourteen days full access, read-only/export at the boundary, verified payment restores once :: Expected: \"read_only\" | Received: \"full\" :: Tests:       1 failed, 5 skipped, 6 total",
+   "green": "passed billing-period.service.spec.ts :: gives fourteen days full access, read-only/export at the boundary, verified payment restores once",
+   "code": "billing-standing.helper.ts"
+  },
+  {
+   "criterion": "AC3",
+   "behaviour": "C07",
+   "mutation": "no reminder",
+   "clause": "PROPOSED-F93-BP-05; FR-010 (features/feature-93-workflow-account-release-recovery.md; PROPOSED ids are in the evidence file only)",
+   "test": "billing-period.service.spec.ts :: gives fourteen days full access, read-only/export at the boundary, verified payment restores once",
+   "red": "\u25cf paid school period/invoice/renewal \u203a gives fourteen days full access, read-only/export at the boundary, verified payment restores once :: Expected length: 1 | Received length: 0 :: Tests:       1 failed, 5 skipped, 6 total",
+   "green": "passed billing-period.service.spec.ts :: gives fourteen days full access, read-only/export at the boundary, verified payment restores once",
+   "code": "billing-standing.helper.ts"
+  },
+  {
+   "criterion": "AC3",
+   "behaviour": "C08",
+   "mutation": "immutability trigger off (disposable db)",
+   "clause": "FR-010, FR-014 (features/feature-93-workflow-account-release-recovery.md; PROPOSED ids are in the evidence file only)",
+   "test": "billing-persistence.repo-contract.test.ts :: replays every migration and exercises real writes, constraints, RLS and the lifecycle handoff",
+   "red": "\u25cf practice period persistence on the complete migration chain \u203a replays every migration and exercises real writes, constraints, RLS and the lifecycle handoff :: AssertionError [ERR_ASSERTION]: Missing expected rejection. :: Tests:       1 failed, 1 total",
+   "green": "passed billing-persistence.repo-contract.test.ts :: replays every migration and exercises real writes, constraints, RLS and the lifecycle handoff",
+   "code": "(migration trigger, disposable db)"
+  },
+  {
+   "criterion": "AC3",
+   "behaviour": "C09",
+   "mutation": "payment not recorded",
+   "clause": "FR-007, FR-009, FR-014 (features/feature-93-workflow-account-release-recovery.md; PROPOSED ids are in the evidence file only)",
+   "test": "billing-period.service.spec.ts :: gives fourteen days full access, read-only/export at the boundary, verified payment restores once",
+   "red": "\u25cf paid school period/invoice/renewal \u203a gives fourteen days full access, read-only/export at the boundary, verified payment restores once :: Expected length: 1 | Received length: 0 :: Tests:       1 failed, 5 skipped, 6 total",
+   "green": "passed billing-period.service.spec.ts :: gives fourteen days full access, read-only/export at the boundary, verified payment restores once",
+   "code": "billing-period.service.ts"
+  },
+  {
+   "criterion": "AC3",
+   "behaviour": "C09",
+   "mutation": "opening not recorded",
+   "clause": "FR-007, FR-009, FR-014 (features/feature-93-workflow-account-release-recovery.md; PROPOSED ids are in the evidence file only)",
+   "test": "billing-period.service.spec.ts :: freezes current enrolment and prices, charges additions/new versions only next period",
+   "red": "\u25cf paid school period/invoice/renewal \u203a freezes current enrolment and prices, charges additions/new versions only next period :: Expected length: 2 | Received length: 0 :: Tests:       1 failed, 5 skipped, 6 total",
+   "green": "passed billing-period.service.spec.ts :: freezes current enrolment and prices, charges additions/new versions only next period",
+   "code": "billing-period.store.ts"
+  },
+  {
+   "criterion": "AC3",
+   "behaviour": "C10",
+   "mutation": "revision not increasing",
+   "clause": "PROPOSED-F93-BP-06 (features/feature-93-workflow-account-release-recovery.md; PROPOSED ids are in the evidence file only)",
+   "test": "billing-period.service.spec.ts :: gives fourteen days full access, read-only/export at the boundary, verified payment restores once",
+   "red": "\u25cf paid school period/invoice/renewal \u203a gives fourteen days full access, read-only/export at the boundary, verified payment restores once :: Expected: \"read_only\" | Received: \"full\" :: Tests:       1 failed, 5 skipped, 6 total",
+   "green": "passed billing-period.service.spec.ts :: gives fourteen days full access, read-only/export at the boundary, verified payment restores once",
+   "code": "billing-standing.helper.ts"
+  },
+  {
+   "criterion": "AC3+AC4+AC5",
+   "behaviour": "C11",
+   "mutation": "BILLING_SCOPE_MISMATCH",
+   "clause": "FR-005, FR-006 (features/feature-93-workflow-account-release-recovery.md; PROPOSED ids are in the evidence file only)",
+   "test": "billing-period.service.spec.ts :: refuses cross-tenant/sibling scope, missing data, non-next/future periods and legal numbering",
+   "red": "\u25cf paid school period/invoice/renewal \u203a refuses cross-tenant/sibling scope, missing data, non-next/future periods and legal numbering :: Received promise resolved instead of rejected :: Tests:       1 failed, 5 skipped, 6 total",
+   "green": "passed billing-period.service.spec.ts :: refuses cross-tenant/sibling scope, missing data, non-next/future periods and legal numbering",
+   "code": "billing-period.service.ts"
+  },
+  {
+   "criterion": "AC3+AC4+AC5",
+   "behaviour": "C11",
+   "mutation": "BILLING_SUBSCRIPTION_NOT_FOUND",
+   "clause": "FR-005, FR-006 (features/feature-93-workflow-account-release-recovery.md; PROPOSED ids are in the evidence file only)",
+   "test": "billing-period.service.spec.ts :: refuses cross-tenant/sibling scope, missing data, non-next/future periods and legal numbering",
+   "red": "\u25cf paid school period/invoice/renewal \u203a refuses cross-tenant/sibling scope, missing data, non-next/future periods and legal numbering :: Received promise resolved instead of rejected :: Tests:       1 failed, 5 skipped, 6 total",
+   "green": "passed billing-period.service.spec.ts :: refuses cross-tenant/sibling scope, missing data, non-next/future periods and legal numbering",
+   "code": "billing-period.store.ts"
+  },
+  {
+   "criterion": "AC3+AC4+AC5",
+   "behaviour": "C11",
+   "mutation": "BILLING_SCHOOL_NOT_FOUND",
+   "clause": "FR-005, FR-006 (features/feature-93-workflow-account-release-recovery.md; PROPOSED ids are in the evidence file only)",
+   "test": "billing-period.service.spec.ts :: refuses cross-tenant/sibling scope, missing data, non-next/future periods and legal numbering",
+   "red": "\u25cf paid school period/invoice/renewal \u203a refuses cross-tenant/sibling scope, missing data, non-next/future periods and legal numbering :: Received promise resolved instead of rejected :: Tests:       1 failed, 5 skipped, 6 total",
+   "green": "passed billing-period.service.spec.ts :: refuses cross-tenant/sibling scope, missing data, non-next/future periods and legal numbering",
+   "code": "billing-period.store.ts"
+  },
+  {
+   "criterion": "AC3+AC4+AC5",
+   "behaviour": "C11",
+   "mutation": "BILLING_PERIOD_NOT_FOUND",
+   "clause": "FR-005, FR-006 (features/feature-93-workflow-account-release-recovery.md; PROPOSED ids are in the evidence file only)",
+   "test": "billing-period.service.spec.ts :: refuses cross-tenant/sibling scope, missing data, non-next/future periods and legal numbering",
+   "red": "\u25cf paid school period/invoice/renewal \u203a refuses cross-tenant/sibling scope, missing data, non-next/future periods and legal numbering :: Expected substring: \"BILLING_PERIOD_NOT_FOUND\" | Received message:   \"Cannot read properties of undefined (reading 'id')\" :: Tests:       1 failed, 5 skipped, 6 total",
+   "green": "passed billing-period.service.spec.ts :: refuses cross-tenant/sibling scope, missing data, non-next/future periods and legal numbering",
+   "code": "billing-period.service.ts"
+  },
+  {
+   "criterion": "AC3+AC5",
+   "behaviour": "C11",
+   "mutation": "subscription lock ignores tenant",
+   "clause": "FR-005, FR-006 (features/feature-93-workflow-account-release-recovery.md; PROPOSED ids are in the evidence file only)",
+   "test": "billing-isolation.repo-contract.test.ts :: refuses every operation that reaches into another tenant or school, writing nothing",
+   "red": "\u25cf billing isolation and early payment on the complete migration chain \u203a refuses every operation that reaches into another tenant or school, writing nothing :: expect(received).toMatchObject(expected) :: Tests:       1 failed, 4 skipped, 5 total",
+   "green": "passed billing-isolation.repo-contract.test.ts :: refuses every operation that reaches into another tenant or school, writing nothing",
+   "code": "billing-period.store.ts"
+  },
+  {
+   "criterion": "AC3+AC5",
+   "behaviour": "C11",
+   "mutation": "school check ignores tenant",
+   "clause": "FR-005, FR-006 (features/feature-93-workflow-account-release-recovery.md; PROPOSED ids are in the evidence file only)",
+   "test": "billing-isolation.repo-contract.test.ts :: refuses every operation that reaches into another tenant or school, writing nothing",
+   "red": "\u25cf billing isolation and early payment on the complete migration chain \u203a refuses every operation that reaches into another tenant or school, writing nothing :: expect(received).toMatchObject(expected) :: Tests:       1 failed, 4 skipped, 5 total",
+   "green": "passed billing-isolation.repo-contract.test.ts :: refuses every operation that reaches into another tenant or school, writing nothing",
+   "code": "billing-period.store.ts"
+  },
+  {
+   "criterion": "AC3+AC5",
+   "behaviour": "C11",
+   "mutation": "periods ignore tenant",
+   "clause": "FR-005, FR-006 (features/feature-93-workflow-account-release-recovery.md; PROPOSED ids are in the evidence file only)",
+   "test": "billing-isolation.repo-contract.test.ts :: reads nothing of a school under another tenant, school or subscription",
+   "red": "\u25cf billing isolation and early payment on the complete migration chain \u203a reads nothing of a school under another tenant, school or subscription :: expect(received).toEqual(expected) // deep equality :: Tests:       1 failed, 4 skipped, 5 total",
+   "green": "passed billing-isolation.repo-contract.test.ts :: reads nothing of a school under another tenant, school or subscription",
+   "code": "billing-period.store.ts"
+  },
+  {
+   "criterion": "AC3+AC5",
+   "behaviour": "C11",
+   "mutation": "periods ignore school",
+   "clause": "FR-005, FR-006 (features/feature-93-workflow-account-release-recovery.md; PROPOSED ids are in the evidence file only)",
+   "test": "billing-isolation.repo-contract.test.ts :: reads nothing of a school under another tenant, school or subscription",
+   "red": "\u25cf billing isolation and early payment on the complete migration chain \u203a reads nothing of a school under another tenant, school or subscription :: expect(received).toEqual(expected) // deep equality :: Tests:       1 failed, 4 skipped, 5 total",
+   "green": "passed billing-isolation.repo-contract.test.ts :: reads nothing of a school under another tenant, school or subscription",
+   "code": "billing-period.store.ts"
+  },
+  {
+   "criterion": "AC3+AC5",
+   "behaviour": "C11",
+   "mutation": "periods ignore subscription",
+   "clause": "FR-005, FR-006 (features/feature-93-workflow-account-release-recovery.md; PROPOSED ids are in the evidence file only)",
+   "test": "billing-isolation.repo-contract.test.ts :: reads nothing of a school under another tenant, school or subscription",
+   "red": "\u25cf billing isolation and early payment on the complete migration chain \u203a reads nothing of a school under another tenant, school or subscription :: Expected: 0 | Received: 1 :: Tests:       1 failed, 4 skipped, 5 total",
+   "green": "passed billing-isolation.repo-contract.test.ts :: reads nothing of a school under another tenant, school or subscription",
+   "code": "billing-period.store.ts"
+  },
+  {
+   "criterion": "AC3+AC5",
+   "behaviour": "C11",
+   "mutation": "events ignore tenant",
+   "clause": "FR-005, FR-006 (features/feature-93-workflow-account-release-recovery.md; PROPOSED ids are in the evidence file only)",
+   "test": "billing-isolation.repo-contract.test.ts :: reads nothing of a school under another tenant, school or subscription",
+   "red": "\u25cf billing isolation and early payment on the complete migration chain \u203a reads nothing of a school under another tenant, school or subscription :: expect(received).toEqual(expected) // deep equality :: Tests:       1 failed, 4 skipped, 5 total",
+   "green": "passed billing-isolation.repo-contract.test.ts :: reads nothing of a school under another tenant, school or subscription",
+   "code": "billing-period.store.ts"
+  },
+  {
+   "criterion": "AC3+AC5",
+   "behaviour": "C11",
+   "mutation": "events ignore school",
+   "clause": "FR-005, FR-006 (features/feature-93-workflow-account-release-recovery.md; PROPOSED ids are in the evidence file only)",
+   "test": "billing-isolation.repo-contract.test.ts :: reads nothing of a school under another tenant, school or subscription",
+   "red": "\u25cf billing isolation and early payment on the complete migration chain \u203a reads nothing of a school under another tenant, school or subscription :: expect(received).toEqual(expected) // deep equality :: Tests:       1 failed, 4 skipped, 5 total",
+   "green": "passed billing-isolation.repo-contract.test.ts :: reads nothing of a school under another tenant, school or subscription",
+   "code": "billing-period.store.ts"
+  },
+  {
+   "criterion": "AC3+AC5",
+   "behaviour": "C11",
+   "mutation": "event written under the period owner scope",
+   "clause": "FR-005, FR-006 (features/feature-93-workflow-account-release-recovery.md; PROPOSED ids are in the evidence file only)",
+   "test": "billing-isolation.repo-contract.test.ts :: refuses every operation that reaches into another tenant or school, writing nothing",
+   "red": "\u25cf billing isolation and early payment on the complete migration chain \u203a refuses every operation that reaches into another tenant or school, writing nothing :: Expected substring: \"foreign key constraint\" | Received string:    \"resolved\" :: Tests:       1 failed, 4 skipped, 5 total",
+   "green": "passed billing-isolation.repo-contract.test.ts :: refuses every operation that reaches into another tenant or school, writing nothing",
+   "code": "billing-period.store.ts"
+  },
+  {
+   "criterion": "AC3+AC5",
+   "behaviour": "C11",
+   "mutation": "term numbers ignore scope",
+   "clause": "FR-005, FR-006 (features/feature-93-workflow-account-release-recovery.md; PROPOSED ids are in the evidence file only)",
+   "test": "billing-isolation.repo-contract.test.ts :: numbers terms from the own subscription only",
+   "red": "\u25cf billing isolation and early payment on the complete migration chain \u203a numbers terms from the own subscription only :: expect(received).toEqual(expected) // deep equality :: Tests:       1 failed, 4 skipped, 5 total",
+   "green": "passed billing-isolation.repo-contract.test.ts :: numbers terms from the own subscription only",
+   "code": "billing-period-freeze.helper.ts"
+  },
+  {
+   "criterion": "AC3+AC5",
+   "behaviour": "C11",
+   "mutation": "adapter version ignores tenant",
+   "clause": "FR-005, FR-006 (features/feature-93-workflow-account-release-recovery.md; PROPOSED ids are in the evidence file only)",
+   "test": "billing-isolation.repo-contract.test.ts :: refuses every operation that reaches into another tenant or school, writing nothing",
+   "red": "\u25cf billing isolation and early payment on the complete migration chain \u203a refuses every operation that reaches into another tenant or school, writing nothing :: expect(received).toMatchObject(expected) :: Tests:       1 failed, 4 skipped, 5 total",
+   "green": "passed billing-isolation.repo-contract.test.ts :: refuses every operation that reaches into another tenant or school, writing nothing",
+   "code": "saas-billing-lifecycle.adapter.ts"
+  },
+  {
+   "criterion": "AC3+AC5",
+   "behaviour": "C11",
+   "mutation": "calendar ignores country",
+   "clause": "FR-005, FR-006 (features/feature-93-workflow-account-release-recovery.md; PROPOSED ids are in the evidence file only)",
+   "test": "billing-isolation.repo-contract.test.ts :: reads a term calendar only for the school country",
+   "red": "\u25cf billing isolation and early payment on the complete migration chain \u203a reads a term calendar only for the school country :: expect(received).toEqual(expected) // deep equality :: Tests:       1 failed, 4 skipped, 5 total",
+   "green": "passed billing-isolation.repo-contract.test.ts :: reads a term calendar only for the school country",
+   "code": "billing-period.store.ts"
+  },
+  {
+   "criterion": "AC3+AC4+AC5",
+   "behaviour": "C12",
+   "mutation": "BILLING_SCHOOL_SUBSCRIPTION_CONFLICT",
+   "clause": "PROPOSED-F93-BP-07 (features/feature-93-workflow-account-release-recovery.md; PROPOSED ids are in the evidence file only)",
+   "test": "billing-period.service.spec.ts :: refuses cross-tenant/sibling scope, missing data, non-next/future periods and legal numbering",
+   "red": "\u25cf paid school period/invoice/renewal \u203a refuses cross-tenant/sibling scope, missing data, non-next/future periods and legal numbering :: Received promise resolved instead of rejected :: Tests:       1 failed, 5 skipped, 6 total",
+   "green": "passed billing-period.service.spec.ts :: refuses cross-tenant/sibling scope, missing data, non-next/future periods and legal numbering",
+   "code": "billing-period.store.ts"
+  },
+  {
+   "criterion": "AC3+AC4",
+   "behaviour": "C13",
+   "mutation": "constructor admits any runtime",
+   "clause": "FR-003, FR-004 (features/feature-93-workflow-account-release-recovery.md; PROPOSED ids are in the evidence file only)",
+   "test": "billing-period-policy.spec.ts :: cannot be constructed in a release runtime",
+   "red": "\u25cf practice period pricing policy \u203a cannot be constructed in a release runtime :: Expected substring: \"BILLING_PRACTICE_ONLY\" | Received function did not throw :: Tests:       1 failed, 13 skipped, 14 total",
+   "green": "passed billing-period-policy.spec.ts :: cannot be constructed in a release runtime",
+   "code": "billing-period.service.ts"
+  },
+  {
+   "criterion": "AC3+AC4",
+   "behaviour": "C13",
+   "mutation": "BILLING_PRACTICE_ONLY",
+   "clause": "FR-003, FR-004 (features/feature-93-workflow-account-release-recovery.md; PROPOSED ids are in the evidence file only)",
+   "test": "billing-period-policy.spec.ts :: refuses non-practice runtime and every unbound dependency",
+   "red": "\u25cf practice period pricing policy \u203a refuses non-practice runtime and every unbound dependency :: Expected substring: \"BILLING_PRACTICE_ONLY\" | Received function did not throw :: Tests:       1 failed, 13 skipped, 14 total",
+   "green": "passed billing-period-policy.spec.ts :: refuses non-practice runtime and every unbound dependency",
+   "code": "billing-period.ports.ts"
+  },
+  {
+   "criterion": "AC3+AC4",
+   "behaviour": "C14",
+   "mutation": "BILLING_SCOPE_UNCONFIGURED",
+   "clause": "FR-003 (features/feature-93-workflow-account-release-recovery.md; PROPOSED ids are in the evidence file only)",
+   "test": "billing-period-policy.spec.ts :: refuses non-practice runtime and every unbound dependency",
+   "red": "\u25cf practice period pricing policy \u203a refuses non-practice runtime and every unbound dependency :: Received promise resolved instead of rejected :: Tests:       1 failed, 13 skipped, 14 total",
+   "green": "passed billing-period-policy.spec.ts :: refuses non-practice runtime and every unbound dependency",
+   "code": "billing-period.ports.ts"
+  },
+  {
+   "criterion": "AC3+AC4",
+   "behaviour": "C14",
+   "mutation": "BILLING_ENROLMENT_UNCONFIGURED",
+   "clause": "FR-003 (features/feature-93-workflow-account-release-recovery.md; PROPOSED ids are in the evidence file only)",
+   "test": "billing-period-policy.spec.ts :: refuses non-practice runtime and every unbound dependency",
+   "red": "\u25cf practice period pricing policy \u203a refuses non-practice runtime and every unbound dependency :: Received promise resolved instead of rejected :: Tests:       1 failed, 13 skipped, 14 total",
+   "green": "passed billing-period-policy.spec.ts :: refuses non-practice runtime and every unbound dependency",
+   "code": "billing-period.ports.ts"
+  },
+  {
+   "criterion": "AC3+AC4",
+   "behaviour": "C14",
+   "mutation": "BILLING_PRICES_UNCONFIGURED",
+   "clause": "FR-003 (features/feature-93-workflow-account-release-recovery.md; PROPOSED ids are in the evidence file only)",
+   "test": "billing-period-policy.spec.ts :: refuses non-practice runtime and every unbound dependency",
+   "red": "\u25cf practice period pricing policy \u203a refuses non-practice runtime and every unbound dependency :: Received promise resolved instead of rejected :: Tests:       1 failed, 13 skipped, 14 total",
+   "green": "passed billing-period-policy.spec.ts :: refuses non-practice runtime and every unbound dependency",
+   "code": "billing-period.ports.ts"
+  },
+  {
+   "criterion": "AC3+AC4",
+   "behaviour": "C14",
+   "mutation": "BILLING_STANDING_UNCONFIGURED",
+   "clause": "FR-003 (features/feature-93-workflow-account-release-recovery.md; PROPOSED ids are in the evidence file only)",
+   "test": "billing-period-policy.spec.ts :: refuses non-practice runtime and every unbound dependency",
+   "red": "\u25cf practice period pricing policy \u203a refuses non-practice runtime and every unbound dependency :: Received promise resolved instead of rejected :: Tests:       1 failed, 13 skipped, 14 total",
+   "green": "passed billing-period-policy.spec.ts :: refuses non-practice runtime and every unbound dependency",
+   "code": "billing-period.ports.ts"
+  },
+  {
+   "criterion": "AC3+AC4",
+   "behaviour": "C14",
+   "mutation": "unbound payment port confirms",
+   "clause": "FR-003 (features/feature-93-workflow-account-release-recovery.md; PROPOSED ids are in the evidence file only)",
+   "test": "billing-period-policy.spec.ts :: refuses non-practice runtime and every unbound dependency",
+   "red": "\u25cf practice period pricing policy \u203a refuses non-practice runtime and every unbound dependency :: Received: {} :: Tests:       1 failed, 13 skipped, 14 total",
+   "green": "passed billing-period-policy.spec.ts :: refuses non-practice runtime and every unbound dependency",
+   "code": "billing-period.ports.ts"
+  },
+  {
+   "criterion": "AC3",
+   "behaviour": "C15",
+   "mutation": "no rollback",
+   "clause": "FR-006 (features/feature-93-workflow-account-release-recovery.md; PROPOSED ids are in the evidence file only)",
+   "test": "billing-adapters.spec.ts :: commits successful SQL, rolls back failure and always releases its own connection",
+   "red": "\u25cf existing lifecycle and PostgreSQL adapters \u203a commits successful SQL, rolls back failure and always releases its own connection :: expect(received).toEqual(expected) // deep equality :: Tests:       1 failed, 1 skipped, 2 total",
+   "green": "passed billing-adapters.spec.ts :: commits successful SQL, rolls back failure and always releases its own connection",
+   "code": "billing-database.ts"
+  },
+  {
+   "criterion": "AC3+AC6",
+   "behaviour": "C16",
+   "mutation": "period starts at payment time",
+   "clause": "PROPOSED-F93-BP-08 (features/feature-93-workflow-account-release-recovery.md; PROPOSED ids are in the evidence file only)",
+   "test": "billing-trial-payment.spec.ts :: opens the first paid period at the trial end, not at the payment time",
+   "red": "\u25cf early payment during a trial \u203a opens the first paid period at the trial end, not at the payment time :: Expected: \"2026-01-31T00:00:00.000Z\" | Received: \"2026-01-10T12:00:00.000Z\" :: Tests:       1 failed, 5 skipped, 6 total",
+   "green": "passed billing-trial-payment.spec.ts :: opens the first paid period at the trial end, not at the payment time",
+   "code": "billing-period-freeze.helper.ts"
+  },
+  {
+   "criterion": "AC3+AC6",
+   "behaviour": "C16",
+   "mutation": "count time not recorded",
+   "clause": "PROPOSED-F93-BP-08 (features/feature-93-workflow-account-release-recovery.md; PROPOSED ids are in the evidence file only)",
+   "test": "billing-trial-payment.spec.ts :: opens the first paid period at the trial end, not at the payment time",
+   "red": "\u25cf early payment during a trial \u203a opens the first paid period at the trial end, not at the payment time :: expect(received).toMatchObject(expected) :: Tests:       1 failed, 5 skipped, 6 total",
+   "green": "passed billing-trial-payment.spec.ts :: opens the first paid period at the trial end, not at the payment time",
+   "code": "billing-period-freeze.helper.ts"
+  },
+  {
+   "criterion": "AC3+AC6",
+   "behaviour": "C16",
+   "mutation": "early replay freezes again",
+   "clause": "PROPOSED-F93-BP-08 (features/feature-93-workflow-account-release-recovery.md; PROPOSED ids are in the evidence file only)",
+   "test": "billing-trial-payment.spec.ts :: replaying the payment during and after the trial opens no second period",
+   "red": "\u25cf early payment during a trial \u203a replaying the payment during and after the trial opens no second period :: BILLING_PERIOD_NOT_NEXT :: Tests:       1 failed, 5 skipped, 6 total",
+   "green": "passed billing-trial-payment.spec.ts :: replaying the payment during and after the trial opens no second period",
+   "code": "billing-period-freeze.helper.ts"
+  },
+  {
+   "criterion": "AC3+AC6",
+   "behaviour": "C16",
+   "mutation": "service skips evidence match",
+   "clause": "PROPOSED-F93-BP-08 (features/feature-93-workflow-account-release-recovery.md; PROPOSED ids are in the evidence file only)",
+   "test": "billing-trial-payment.spec.ts :: writes no payment for unverified or mismatched evidence",
+   "red": "\u25cf early payment during a trial \u203a writes no payment for unverified or mismatched evidence :: Received promise resolved instead of rejected :: Tests:       1 failed, 5 skipped, 6 total",
+   "green": "passed billing-trial-payment.spec.ts :: writes no payment for unverified or mismatched evidence",
+   "code": "billing-period.service.ts"
+  },
+  {
+   "criterion": "AC3+AC4+AC6",
+   "behaviour": "C16",
+   "mutation": "BILLING_NOT_IN_TRIAL",
+   "clause": "PROPOSED-F93-BP-08 (features/feature-93-workflow-account-release-recovery.md; PROPOSED ids are in the evidence file only)",
+   "test": "billing-trial-payment.spec.ts :: refuses early payment outside a trial and keeps the ordinary path due-only",
+   "red": "\u25cf early payment during a trial \u203a refuses early payment outside a trial and keeps the ordinary path due-only :: Expected substring: \"BILLING_NOT_IN_TRIAL\" | Received message:   \"BILLING_TRIAL_ENDED\" :: Tests:       1 failed, 5 skipped, 6 total",
+   "green": "passed billing-trial-payment.spec.ts :: refuses early payment outside a trial and keeps the ordinary path due-only",
+   "code": "billing-period.service.ts"
+  },
+  {
+   "criterion": "AC3+AC4+AC6",
+   "behaviour": "C16",
+   "mutation": "BILLING_TRIAL_ENDED",
+   "clause": "PROPOSED-F93-BP-08 (features/feature-93-workflow-account-release-recovery.md; PROPOSED ids are in the evidence file only)",
+   "test": "billing-trial-payment.spec.ts :: refuses early payment outside a trial and keeps the ordinary path due-only",
+   "red": "\u25cf early payment during a trial \u203a refuses early payment outside a trial and keeps the ordinary path due-only :: Received promise resolved instead of rejected :: Tests:       1 failed, 5 skipped, 6 total",
+   "green": "passed billing-trial-payment.spec.ts :: refuses early payment outside a trial and keeps the ordinary path due-only",
+   "code": "billing-period-freeze.helper.ts"
+  },
+  {
+   "criterion": "AC3+AC4+AC6",
+   "behaviour": "C16",
+   "mutation": "BILLING_TRIAL_BOUNDARY_MISMATCH",
+   "clause": "PROPOSED-F93-BP-08 (features/feature-93-workflow-account-release-recovery.md; PROPOSED ids are in the evidence file only)",
+   "test": "billing-trial-payment.spec.ts :: refuses early payment outside a trial and keeps the ordinary path due-only",
+   "red": "\u25cf early payment during a trial \u203a refuses early payment outside a trial and keeps the ordinary path due-only :: Expected substring: \"BILLING_TRIAL_BOUNDARY_MISMATCH\" | Received message:   \"BILLING_PERIOD_NOT_NEXT\" :: Tests:       1 failed, 5 skipped, 6 total",
+   "green": "passed billing-trial-payment.spec.ts :: refuses early payment outside a trial and keeps the ordinary path due-only",
+   "code": "billing-period.service.ts"
+  },
+  {
+   "criterion": "AC3+AC6",
+   "behaviour": "C17",
+   "mutation": "unpaid period after trial gets access and grace",
+   "clause": "PROPOSED-F93-BP-09 (features/feature-93-workflow-account-release-recovery.md; PROPOSED ids are in the evidence file only)",
+   "test": "billing-trial-payment.spec.ts :: gives a prepared but unpaid period no access past the trial end and no grace",
+   "red": "\u25cf early payment during a trial \u203a gives a prepared but unpaid period no access past the trial end and no grace :: expect(received).toMatchObject(expected) :: Tests:       1 failed, 5 skipped, 6 total",
+   "green": "passed billing-trial-payment.spec.ts :: gives a prepared but unpaid period no access past the trial end and no grace",
+   "code": "billing-standing.helper.ts"
+  },
+  {
+   "criterion": "AC3+AC6",
+   "behaviour": "C17",
+   "mutation": "period-less trial school read-only early",
+   "clause": "PROPOSED-F93-BP-09 (features/feature-93-workflow-account-release-recovery.md; PROPOSED ids are in the evidence file only)",
+   "test": "billing-trial-payment.spec.ts :: keeps a school with no period full until the trial end, then read-only",
+   "red": "\u25cf early payment during a trial \u203a keeps a school with no period full until the trial end, then read-only :: expect(received).toMatchObject(expected) :: Tests:       1 failed, 5 skipped, 6 total",
+   "green": "passed billing-trial-payment.spec.ts :: keeps a school with no period full until the trial end, then read-only",
+   "code": "billing-standing.helper.ts"
+  },
+  {
+   "criterion": "AC3+AC4+AC5",
+   "behaviour": "C11",
+   "mutation": "browser role granted read (disposable db)",
+   "clause": "FR-005, FR-006 (features/feature-93-workflow-account-release-recovery.md; PROPOSED ids are in the evidence file only)",
+   "test": "billing-persistence.repo-contract.test.ts :: replays every migration and exercises real writes, constraints, RLS and the lifecycle handoff",
+   "red": "\u25cf practice period persistence on the complete migration chain \u203a replays every migration and exercises real writes, constraints, RLS and the lifecycle handoff :: AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal: :: Tests:       1 failed, 1 total",
+   "green": "passed billing-persistence.repo-contract.test.ts :: replays every migration and exercises real writes, constraints, RLS and the lifecycle handoff",
+   "code": "billing-persistence-runner.mjs (disposable database grant)"
+  },
+  {
+   "criterion": "AC3+AC5",
+   "behaviour": "C11",
+   "mutation": "adapter renews an unknown subscription",
+   "clause": "FR-005, FR-006 (features/feature-93-workflow-account-release-recovery.md; PROPOSED ids are in the evidence file only)",
+   "test": "billing-adapters.spec.ts :: passes exact frozen wire fields to existing renewal and collection services",
+   "red": "\u25cf existing lifecycle and PostgreSQL adapters \u203a passes exact frozen wire fields to existing renewal and collection services :: Received promise resolved instead of rejected :: Tests:       1 failed, 1 skipped, 2 total",
+   "green": "passed billing-adapters.spec.ts :: passes exact frozen wire fields to existing renewal and collection services",
+   "code": "saas-billing-lifecycle.adapter.ts"
+  },
+  {
+   "criterion": "AC1",
+   "clause": "PROPOSED-F93-BP-01..09 and the existing FRs cited (features/feature-93-workflow-account-release-recovery.md; PROPOSED ids are in the evidence file only)",
+   "test": "none: document criterion",
+   "red": "not applicable: document criterion",
+   "green": "not applicable: document criterion; see docs/evidence/platform-billing-periods-20261222.md, Round 2 clauses and \"Where built behaviour differs\"",
+   "code": "docs/evidence/platform-billing-periods-20261222.md"
+  },
+  {
+   "criterion": "AC2",
+   "clause": "PROPOSED-F93-BP-01..09 and the existing FRs cited (features/feature-93-workflow-account-release-recovery.md; PROPOSED ids are in the evidence file only)",
+   "test": "none: document criterion",
+   "red": "not applicable: document criterion",
+   "green": "not applicable: document criterion; see docs/evidence/platform-billing-periods-20261222.md, Round 2 \"Numbered criteria\" and \"Criteria to named tests\"",
+   "code": "docs/evidence/platform-billing-periods-20261222.md"
+  },
+  {
+   "criterion": "AC6",
+   "behaviour": "test-first run before the code (pass-through stub)",
+   "clause": "PROPOSED-F93-BP-08; PROPOSED-F93-BP-09 (features/feature-93-workflow-account-release-recovery.md; PROPOSED ids are in the evidence file only)",
+   "test": "billing-trial-payment.spec.ts :: opens the first paid period at the trial end, not at the payment time",
+   "red": "BILLING_PERIOD_NOT_DUE :: Tests:       6 failed, 6 total",
+   "green": "passed billing-trial-payment.spec.ts :: opens the first paid period at the trial end, not at the payment time",
+   "code": "billing-period.service.ts, billing-period-freeze.helper.ts, billing-standing.helper.ts"
+  },
+  {
+   "criterion": "AC6",
+   "behaviour": "test-first run before the code (pass-through stub)",
+   "clause": "PROPOSED-F93-BP-08; PROPOSED-F93-BP-09 (features/feature-93-workflow-account-release-recovery.md; PROPOSED ids are in the evidence file only)",
+   "test": "billing-trial-payment.spec.ts :: replaying the payment during and after the trial opens no second period",
+   "red": "BILLING_PERIOD_NOT_DUE :: Tests:       6 failed, 6 total",
+   "green": "passed billing-trial-payment.spec.ts :: replaying the payment during and after the trial opens no second period",
+   "code": "billing-period.service.ts, billing-period-freeze.helper.ts, billing-standing.helper.ts"
+  },
+  {
+   "criterion": "AC6",
+   "behaviour": "test-first run before the code (pass-through stub)",
+   "clause": "PROPOSED-F93-BP-08; PROPOSED-F93-BP-09 (features/feature-93-workflow-account-release-recovery.md; PROPOSED ids are in the evidence file only)",
+   "test": "billing-trial-payment.spec.ts :: writes no payment for unverified or mismatched evidence",
+   "red": "BILLING_PERIOD_NOT_DUE :: Tests:       6 failed, 6 total",
+   "green": "passed billing-trial-payment.spec.ts :: writes no payment for unverified or mismatched evidence",
+   "code": "billing-period.service.ts, billing-period-freeze.helper.ts, billing-standing.helper.ts"
+  },
+  {
+   "criterion": "AC6",
+   "behaviour": "test-first run before the code (pass-through stub)",
+   "clause": "PROPOSED-F93-BP-08; PROPOSED-F93-BP-09 (features/feature-93-workflow-account-release-recovery.md; PROPOSED ids are in the evidence file only)",
+   "test": "billing-trial-payment.spec.ts :: gives a prepared but unpaid period no access past the trial end and no grace",
+   "red": "BILLING_PERIOD_NOT_DUE :: Tests:       6 failed, 6 total",
+   "green": "passed billing-trial-payment.spec.ts :: gives a prepared but unpaid period no access past the trial end and no grace",
+   "code": "billing-period.service.ts, billing-period-freeze.helper.ts, billing-standing.helper.ts"
+  },
+  {
+   "criterion": "AC6",
+   "behaviour": "test-first run before the code (pass-through stub)",
+   "clause": "PROPOSED-F93-BP-08; PROPOSED-F93-BP-09 (features/feature-93-workflow-account-release-recovery.md; PROPOSED ids are in the evidence file only)",
+   "test": "billing-trial-payment.spec.ts :: keeps a school with no period full until the trial end, then read-only",
+   "red": "- Expected  - 2 / + Received  + 2 :: Tests:       6 failed, 6 total",
+   "green": "passed billing-trial-payment.spec.ts :: keeps a school with no period full until the trial end, then read-only",
+   "code": "billing-period.service.ts, billing-period-freeze.helper.ts, billing-standing.helper.ts"
+  },
+  {
+   "criterion": "AC6",
+   "behaviour": "test-first run before the code (pass-through stub)",
+   "clause": "PROPOSED-F93-BP-08; PROPOSED-F93-BP-09 (features/feature-93-workflow-account-release-recovery.md; PROPOSED ids are in the evidence file only)",
+   "test": "billing-trial-payment.spec.ts :: refuses early payment outside a trial and keeps the ordinary path due-only",
+   "red": "Received promise resolved instead of rejected :: Tests:       6 failed, 6 total",
+   "green": "passed billing-trial-payment.spec.ts :: refuses early payment outside a trial and keeps the ordinary path due-only",
+   "code": "billing-period.service.ts, billing-period-freeze.helper.ts, billing-standing.helper.ts"
+  }
+ ],
+ "tests": {
+  "module_run": "jest src/platform-billing (spec + repo-contract): 6 suites, 34 tests passed; persistence file rerun after its last change: 1 passed",
+  "coverage": "statements 238/238, branches 135/135, functions 53/53, lines 223/223 (round-1 head recorded 218/218); uncovered changed lines: none",
+  "eslint": "eslint 'src/platform-billing/*.ts' --max-warnings=0: exit 0 (.mjs runners are outside lint:ci; node --check passes)",
+  "tsc": "targeted tsc over src/platform-billing/*.ts: exit 0 (before the last two runner-only commits, which touch no .ts)",
+  "gates": [
+   "security inventories: current",
+   "tenancy invariants selftest OK: 38 cases; 114 current / 114 recorded identities",
+   "PASS: 7075 backend jest specs read only inside backend/ (INV-VERIFY-097)",
+   "script-tests-registered: 15 pass, 0 fail"
+  ]
+ },
+ "tests_added": [
+  "billing-trial-payment.spec.ts (6)",
+  "billing-isolation.repo-contract.test.ts (5) with billing-isolation-runner.mjs",
+  "billing-period-policy.spec.ts: cannot be constructed in a release runtime"
+ ],
+ "defects_found": [
+  "round-1 browser-role refusal assertion was vacuous (passed on the schema USAGE denial); repaired",
+  "standing projection gave a not-yet-started unpaid period full access until its end; unreachable before this round; repaired for the trial path"
+ ],
+ "ports": [
+  "BillingScopePort now supplies trialEndsAt (equal to firstStartsAt) for a school whose first paid period follows a trial",
+  "ActiveStudentCountPort is called with a future cutoff for an early period; snapshot records countedAt"
+ ],
+ "catalogue_entries_needed": [
+  "early-payment preparation operation (openForTrialPayment), with the period/payment operations listed in round 1"
+ ],
+ "module_registration_needed": [
+  "as in round 1; the payments/trial integration calls openForTrialPayment before initiating the provider charge"
+ ],
+ "migrations": [],
+ "docker": "not run; this round changes no migration or schema (the round-1 migration still needs the R124 Postgres regression)",
+ "follow_ups": [
+  "Owner: FR-009 versus the fixed 14 days by server clock (no approved policy version)",
+  "Owner: do periods keep opening for a lapsed trial school that never paid",
+  "Owner: does a first payment after the trial end buy the period from trial end (built) or from payment",
+  "Owner: term calendar publisher per country; legal invoice series",
+  "Integration: a tenant_subscription row is needed during the trial (TenantTrialService creates none)",
+  "Owner (money): a prepared early period pins the count and price version of the day it was prepared and cannot be re-frozen; a school could prepare on day 1 and pay at trial end on that count",
+  "CTO (sibling class, outside the lane, not checked): other PGlite-replay tests that assert /permission denied/ under SET ROLE authenticated may pass on the schema USAGE denial and prove no table revoke",
+  "No mutant for the accounts SELECT predicate on tenant or the standing-revision upsert; they rest on the foreign keys and the before/after state diff of the isolation runner",
+  "Audit jobs J108, J111-J115, J201: untouched and not built; round-1 dispositions in the evidence file stand"
+ ],
+ "lessons": [
+  "per-test jest lines are hidden in this agent shell | used --json --outputFile | agent reporter prints summaries only | read per-test status from the JSON | 34 titles with status passed",
+  "fixture calendar took the real clock as published_at | set published_at explicitly | column default now() versus a simulated server clock | the isolation test asserts KE resolves | failed once, then 5/5",
+  "browser refusal assertion stayed green with the grant restored | assert has_table_privilege | replayed chain denies schema USAGE first | mutation browser_grant | survived before the fix, killed after",
+  "unit fake SQL ignores WHERE text so dropped tenant predicates survive | isolation runner on the replayed chain | billing-period.spec-helper.ts matches statements by substring | one predicate mutation per query family | all killed",
+  "builders stopped on permission prompts | plain one-step commands from the owner rule onward | dense compound commands | rules file COMMANDS section | earlier commands of this job were compound"
+ ]
+}

@@ -211,6 +211,19 @@ export const SECURITY_CONTENT_VERSION_CONTRACTS: readonly ReviewedClosedCatalogu
     reviewedOn: '2026-12-23',
   }));
 
+/** Feature 93 published term boundaries (platform-wide; published by reviewed migration only). */
+export const BILLING_TERM_CALENDAR_CONTRACTS: readonly ReviewedClosedCatalogueContract[] =
+  [
+    {
+      table: 'billing_term_calendars',
+      scopeClass: 'CONTROL_PLANE',
+      contract:
+        'features/feature-93-workflow-account-release-recovery.md#billing-storage-term-calendars-and-price-reading',
+      reviewedBy: 'docs/evidence/cloud-tasks/lane-table-entries.txt',
+      reviewedOn: '2026-12-31',
+    },
+  ];
+
 /** Only application tables are in scope; Supabase-owned `auth` tables are not. */
 export const SCOPE_CHECKED_SCHEMAS: readonly string[] = ['public'];
 
@@ -275,6 +288,7 @@ export function reviewModelScope(
       ...PLATFORM_OPERATOR_AUTHORITY_CONTRACTS,
       ...LOCALE_SCHEMA_VARIANT_CONTRACTS,
       ...SECURITY_CONTENT_VERSION_CONTRACTS,
+      ...BILLING_TERM_CALENDAR_CONTRACTS,
     ].find(
       (entry) =>
         entry.table === model.table && entry.scopeClass === verdict.scopeClass,

@@ -1,7 +1,7 @@
 {
   "schema": "brightpath.operation-catalogue.v1",
-  "digest": "sha256:827ed00bd7fe150788419e2c296520a54c02952359c56d95e1f7360ad922457c",
-  "count": 3539,
+  "digest": "sha256:389334a1f1f373d709ab5d6f17ba28d6d3b3b3504c84bcd169bacea2a0b8eca9",
+  "count": 3547,
   "unclassified_count": 67,
   "operations": [
     {
@@ -19590,6 +19590,34 @@
       ],
       "public_marker": false,
       "source": "backend/src/students/students.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/subject-options",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/subject-options",
+      "owning_module": "billing",
+      "auth_class": "supabase-session",
+      "guards": [
+        "SchoolCapabilityGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/billing/options.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/subject-options/mine",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/subject-options/mine",
+      "owning_module": "billing",
+      "auth_class": "supabase-session",
+      "guards": [
+        "OptionLearnerGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/billing/options.controller.ts"
     },
     {
       "id": "backend:GET /api/v1/subscription/standing",
@@ -44043,6 +44071,96 @@
       ],
       "public_marker": false,
       "source": "backend/src/students/students-provisioned-account.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/subject-options/confirm",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/subject-options/confirm",
+      "owning_module": "billing",
+      "auth_class": "supabase-session",
+      "guards": [
+        "OptionDutyGuard",
+        "SchoolCapabilityGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/billing/options.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/subject-options/draft",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/subject-options/draft",
+      "owning_module": "billing",
+      "auth_class": "supabase-session",
+      "guards": [
+        "OptionDutyGuard",
+        "SchoolCapabilityGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/billing/options.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/subject-options/propose",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/subject-options/propose",
+      "owning_module": "billing",
+      "auth_class": "supabase-session",
+      "guards": [
+        "OptionLearnerGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/billing/options.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/subject-options/publish",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/subject-options/publish",
+      "owning_module": "billing",
+      "auth_class": "supabase-session",
+      "guards": [
+        "OptionDutyGuard",
+        "OptionPublisherGuard",
+        "SchoolCapabilityGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/billing/options.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/subject-options/select",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/subject-options/select",
+      "owning_module": "billing",
+      "auth_class": "supabase-session",
+      "guards": [
+        "OptionDutyGuard",
+        "SchoolCapabilityGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/billing/options.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/subject-options/withdraw",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/subject-options/withdraw",
+      "owning_module": "billing",
+      "auth_class": "supabase-session",
+      "guards": [
+        "OptionDutyGuard",
+        "SchoolCapabilityGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/billing/options.controller.ts"
     },
     {
       "id": "backend:POST /api/v1/subscription/cancellations",

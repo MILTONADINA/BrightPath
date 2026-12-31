@@ -23,6 +23,7 @@ const STUDENT_ROUTES = [
   "/student/thesis",
   "/student/counseling",
   "/student/stats",
+  "/student/subject-options",
   "/student/guardians",
   "/student/disciplinary",
   "/student/services",

@@ -10655,6 +10655,46 @@ export const API_OPERATIONS = {
     path: '/api/v1/ops/signals/{journey}',
     tags: ['Cohort Profiles'],
   },
+  OptionsController_confirm: {
+    method: 'POST',
+    path: '/api/v1/subject-options/confirm',
+    tags: ['Subject options'],
+  },
+  OptionsController_draft: {
+    method: 'POST',
+    path: '/api/v1/subject-options/draft',
+    tags: ['Subject options'],
+  },
+  OptionsController_list: {
+    method: 'GET',
+    path: '/api/v1/subject-options',
+    tags: ['Subject options'],
+  },
+  OptionsController_mine: {
+    method: 'GET',
+    path: '/api/v1/subject-options/mine',
+    tags: ['Subject options'],
+  },
+  OptionsController_propose: {
+    method: 'POST',
+    path: '/api/v1/subject-options/propose',
+    tags: ['Subject options'],
+  },
+  OptionsController_publish: {
+    method: 'POST',
+    path: '/api/v1/subject-options/publish',
+    tags: ['Subject options'],
+  },
+  OptionsController_select: {
+    method: 'POST',
+    path: '/api/v1/subject-options/select',
+    tags: ['Subject options'],
+  },
+  OptionsController_withdraw: {
+    method: 'POST',
+    path: '/api/v1/subject-options/withdraw',
+    tags: ['Subject options'],
+  },
   OrganizationBillingController_cancelPlan: {
     method: 'POST',
     path: '/api/v1/organization/plan/cancel',

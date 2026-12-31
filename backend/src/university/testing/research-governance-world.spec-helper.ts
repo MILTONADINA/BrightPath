@@ -5,28 +5,27 @@
  */
 import { randomUUID } from 'node:crypto';
 import {
-  ValidationPipe,
   type CanActivate,
   type ExecutionContext,
   type INestApplication,
 } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import request from 'supertest';
-import { attachSnapshot } from '../auth-ceremonies/authorization-snapshot.helper';
-import type { AuthenticatedRequest } from '../auth/authenticated-request.interface';
-import { SupabaseGuard } from '../auth/supabase.guard';
-import { HttpExceptionFilter } from '../common/filters/http-exception.filter';
-import { BRIGHTPATH_VALIDATION_PIPE_OPTIONS } from '../common/validation/brightpath-validation.pipe';
-import { PrismaService } from '../prisma/prisma.service';
-import { policySnapshotFor } from '../learner-membership/testing/progression-policy-world';
-import { ExaminationPoliciesService } from './examination-policies/examination-policies.service';
-import { ExaminationPolicyReadsService } from './examination-policies/policy-reads.service';
-import { ResearchGovernanceListsService } from './panels/research-governance-lists.service';
-import { ResearchGovernanceQueryService } from './panels/research-governance-query.service';
-import { ResearchGovernanceService } from './panels/research-governance.service';
-import { UniversityResearchDecisionListsController } from './university-research-decision-lists.controller';
-import { UniversityResearchDecisionsController } from './university-research-decisions.controller';
-import { UniversityResearchPoliciesController } from './university-research-policies.controller';
+import type { App } from 'supertest/types';
+import { attachSnapshot } from '../../auth-ceremonies/authorization-snapshot.helper';
+import type { AuthenticatedRequest } from '../../auth/authenticated-request.interface';
+import { SupabaseGuard } from '../../auth/supabase.guard';
+import { HttpExceptionFilter } from '../../common/filters/http-exception.filter';
+import { PrismaService } from '../../prisma/prisma.service';
+import { policySnapshotFor } from '../../learner-membership/testing/progression-policy-world';
+import { ExaminationPoliciesService } from '../examination-policies/examination-policies.service';
+import { ExaminationPolicyReadsService } from '../examination-policies/policy-reads.service';
+import { ResearchGovernanceListsService } from '../panels/research-governance-lists.service';
+import { ResearchGovernanceQueryService } from '../panels/research-governance-query.service';
+import { ResearchGovernanceService } from '../panels/research-governance.service';
+import { UniversityResearchDecisionListsController } from '../university-research-decision-lists.controller';
+import { UniversityResearchDecisionsController } from '../university-research-decisions.controller';
+import { UniversityResearchPoliciesController } from '../university-research-policies.controller';
 
 type Row = Record<string, unknown>;
 
@@ -105,7 +104,10 @@ export const IDS = {
   project: '30000000-0000-4000-8000-000000000002',
 };
 
-export async function researchGovernanceWorld() {
+/** `prepare` installs the specs' request validation before the app starts. */
+export async function researchGovernanceWorld(
+  prepare: (app: INestApplication) => void,
+) {
   const data: Record<string, Row[]> = {};
   const rows = (name: string) => (data[name] ??= []);
   const models = new Map<string, ReturnType<typeof table>>();
@@ -222,11 +224,12 @@ export async function researchGovernanceWorld() {
         tenantId: IDS.tenant,
         schoolId: IDS.school,
       });
-      attachSnapshot(req, {
+      const signedIn = {
         ...snapshot,
-        assurance: 'aal2',
+        assurance: 'aal2' as const,
         mfa: { ...snapshot.mfa, sessionProven: true },
-      });
+      };
+      attachSnapshot(req, signedIn);
       return true;
     },
   };
@@ -249,8 +252,8 @@ export async function researchGovernanceWorld() {
     .overrideGuard(SupabaseGuard)
     .useValue(session)
     .compile();
-  const app: INestApplication = moduleRef.createNestApplication();
-  app.useGlobalPipes(new ValidationPipe(BRIGHTPATH_VALIDATION_PIPE_OPTIONS));
+  const app: INestApplication<App> = moduleRef.createNestApplication();
+  prepare(app);
   app.useGlobalFilters(new HttpExceptionFilter());
   await app.init();
 

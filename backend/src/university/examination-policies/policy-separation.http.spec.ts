@@ -3,12 +3,16 @@
  * own policy, the publisher never withdraws their own publication.
  */
 import { randomUUID } from 'node:crypto';
-import { Logger } from '@nestjs/common';
+import { Logger, ValidationPipe, type INestApplication } from '@nestjs/common';
+import { BRIGHTPATH_VALIDATION_PIPE_OPTIONS } from '../../common/validation/brightpath-validation.pipe';
 import { approverOperation } from '../../approver-grants/approver-families';
 import {
   IDS,
   researchGovernanceWorld,
-} from '../research-governance-world.spec-helper';
+} from '../testing/research-governance-world.spec-helper';
+
+const validate = (app: INestApplication) =>
+  app.useGlobalPipes(new ValidationPipe(BRIGHTPATH_VALIDATION_PIPE_OPTIONS));
 
 jest.mock('../../audit/integrity/audit-legacy-with-fact.helper', () => ({
   writeAuditWithFact: jest.fn().mockResolvedValue({}),
@@ -34,7 +38,7 @@ beforeAll(() => {
 });
 
 it('refuses the drafter publishing and the publisher withdrawing their own', async () => {
-  const world = await researchGovernanceWorld();
+  const world = await researchGovernanceWorld(validate);
   world.person('both', [DRAFT, PUBLISH, NAMED]);
   world.person('second', [PUBLISH, NAMED]);
   const draft = await world.post('both', `${BASE}/drafts`, {

@@ -3,12 +3,16 @@
  * opens, the school-named approver decides, nobody decides about themselves.
  */
 import { randomUUID } from 'node:crypto';
-import { Logger } from '@nestjs/common';
+import { Logger, ValidationPipe, type INestApplication } from '@nestjs/common';
+import { BRIGHTPATH_VALIDATION_PIPE_OPTIONS } from '../common/validation/brightpath-validation.pipe';
 import { approverOperation } from '../approver-grants/approver-families';
 import {
   IDS,
   researchGovernanceWorld,
-} from './research-governance-world.spec-helper';
+} from './testing/research-governance-world.spec-helper';
+
+const validate = (app: INestApplication) =>
+  app.useGlobalPipes(new ValidationPipe(BRIGHTPATH_VALIDATION_PIPE_OPTIONS));
 
 jest.mock('../audit/integrity/audit-legacy-with-fact.helper', () => ({
   writeAuditWithFact: jest.fn().mockResolvedValue({}),
@@ -31,7 +35,7 @@ beforeAll(() => {
   jest.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined);
 });
 beforeEach(async () => {
-  world = await researchGovernanceWorld();
+  world = await researchGovernanceWorld(validate);
   approver = world.person('approver', [RECORD, READ, PANELS, CAPABILITIES]);
   world.person('unnamed', [RECORD, READ]);
   world.person('nogrant', [PANELS, CAPABILITIES]);

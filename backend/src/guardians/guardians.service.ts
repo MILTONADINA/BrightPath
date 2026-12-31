@@ -149,8 +149,9 @@ export class GuardiansService {
   linkToStudent(
     linkDto: LinkGuardianToStudentDto,
     scope?: ActorOrganizationScope,
+    actor?: string,
   ) {
-    return this.linksService.linkToStudent(linkDto, scope);
+    return this.linksService.linkToStudent(linkDto, scope, actor);
   }
 
   unlinkFromStudent(

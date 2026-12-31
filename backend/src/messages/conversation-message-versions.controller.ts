@@ -16,6 +16,7 @@ import {
   ApiUnauthorizedResponse,
   ApiForbiddenResponse,
 } from '@nestjs/swagger';
+import { GuardianThreadGuard } from './guardian-thread.guard';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { SkipRoles } from '../auth/skip-roles.decorator';
@@ -41,6 +42,7 @@ export class ConversationMessageVersionsController {
   constructor(private readonly versions: ConversationMessageVersionsService) {}
 
   @Get('messages/:messageId/versions')
+  @UseGuards(GuardianThreadGuard)
   @ApiOperation({
     summary: 'List retained sanitized versions of a message (sender only)',
   })

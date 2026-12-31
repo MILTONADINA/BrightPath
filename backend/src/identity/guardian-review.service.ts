@@ -24,7 +24,7 @@ function caseItem(row: CaseRow, actor: string) {
   const held = row.state === 'held';
   const ended = row.state === 'ended';
   const proposer = row.proposed_by;
-  const otherThanHolder = row.held_by !== actor;
+  const otherThanHolder = !row.participated && row.held_by !== actor;
   return {
     case_id: row.id,
     version: row.version,
@@ -132,8 +132,10 @@ export class GuardianReviewService {
       >(Prisma.sql`
         SELECT e.request_digest, c.state FROM public.guardian_link_case_events e
         JOIN public.guardian_link_cases c ON c.tenant_id=e.tenant_id AND c.id=e.case_id
-        WHERE e.tenant_id=${scope.tenant}::uuid AND e.organization_id=${scope.school}::uuid
-          AND e.intent_id=${body.intent_id}::uuid`);
+        JOIN public.students s ON s.tenant_id=c.tenant_id AND s.id=c.learner_id
+        WHERE e.tenant_id=${scope.tenant}::uuid AND s.organization_id=${scope.school}::uuid
+          AND coalesce(e.deciding_school_id,e.organization_id)=${scope.school}::uuid
+          AND e.intent_id=${body.intent_id}::uuid FOR SHARE OF s`);
       if (!prior) return decideCase(tx, scope, body, digest);
       if (prior.request_digest !== digest) throw new ConflictException();
       return { outcome: prior.state };

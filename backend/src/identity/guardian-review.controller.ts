@@ -33,6 +33,7 @@ import {
   ReviewQueryDto,
 } from './dto/guardian-review.dto';
 import { GuardianReviewService } from './guardian-review.service';
+import { GuardianReviewProofGuard } from './guardian-review-proof.guard';
 
 function scope(req: RoleScopedRequest, school: string) {
   return {
@@ -46,7 +47,7 @@ function scope(req: RoleScopedRequest, school: string) {
 @ApiBearerAuth('supabase-jwt')
 @ApiForbiddenResponse({ description: 'Named guardian reviewer required' })
 @Controller('identity/schools/:organizationId/guardian-reviews')
-@UseGuards(SupabaseGuard, ApproverPathSchoolGuard)
+@UseGuards(SupabaseGuard, ApproverPathSchoolGuard, GuardianReviewProofGuard)
 export class GuardianReviewController {
   constructor(private readonly reviews: GuardianReviewService) {}
 

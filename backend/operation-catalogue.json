@@ -1,7 +1,7 @@
 {
   "schema": "brightpath.operation-catalogue.v1",
-  "digest": "sha256:62aba7e554107f42f9255fe633c642fd56387ac800c2f05c5ec040f56cd8b4b1",
-  "count": 3534,
+  "digest": "sha256:5a1042315a1535a1700c18e5651025040ff9c5435dec7ae8ea2a4530844683f4",
+  "count": 3537,
   "unclassified_count": 67,
   "operations": [
     {
@@ -7051,6 +7051,7 @@
       "owning_module": "messages",
       "auth_class": "supabase-session",
       "guards": [
+        "GuardianThreadGuard",
         "RolesGuard",
         "SupabaseGuard"
       ],
@@ -7065,6 +7066,7 @@
       "owning_module": "messages",
       "auth_class": "supabase-session",
       "guards": [
+        "GuardianThreadGuard",
         "RolesGuard",
         "SupabaseGuard"
       ],
@@ -7079,6 +7081,7 @@
       "owning_module": "messages",
       "auth_class": "supabase-session",
       "guards": [
+        "GuardianThreadGuard",
         "RolesGuard",
         "SupabaseGuard"
       ],
@@ -7093,6 +7096,7 @@
       "owning_module": "messages",
       "auth_class": "supabase-session",
       "guards": [
+        "GuardianThreadGuard",
         "RolesGuard",
         "SupabaseGuard"
       ],
@@ -7107,6 +7111,7 @@
       "owning_module": "messages",
       "auth_class": "supabase-session",
       "guards": [
+        "GuardianThreadGuard",
         "RolesGuard",
         "SupabaseGuard"
       ],
@@ -11857,6 +11862,34 @@
       "source": "backend/src/identity/identity-account.controller.ts"
     },
     {
+      "id": "backend:GET /api/v1/identity/me/guardian-access",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/identity/me/guardian-access",
+      "owning_module": "identity",
+      "auth_class": "supabase-session",
+      "guards": [
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/identity/guardian-review.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/identity/schools/:organizationId/guardian-reviews",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/identity/schools/:organizationId/guardian-reviews",
+      "owning_module": "identity",
+      "auth_class": "supabase-session",
+      "guards": [
+        "ApproverPathSchoolGuard",
+        "GuardianReviewProofGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/identity/guardian-review.controller.ts"
+    },
+    {
       "id": "backend:GET /api/v1/immunizations/coverage",
       "surface": "backend-http",
       "method": "GET",
@@ -14170,6 +14203,7 @@
       "owning_module": "messages",
       "auth_class": "supabase-session",
       "guards": [
+        "GuardianThreadGuard",
         "RolesGuard",
         "SupabaseGuard"
       ],
@@ -14184,6 +14218,7 @@
       "owning_module": "messages",
       "auth_class": "supabase-session",
       "guards": [
+        "GuardianThreadGuard",
         "RolesGuard",
         "SupabaseGuard"
       ],
@@ -14255,6 +14290,7 @@
       "owning_module": "messages",
       "auth_class": "supabase-session",
       "guards": [
+        "GuardianThreadGuard",
         "RolesGuard",
         "SupabaseGuard"
       ],
@@ -14269,6 +14305,7 @@
       "owning_module": "messages",
       "auth_class": "supabase-session",
       "guards": [
+        "GuardianThreadGuard",
         "RolesGuard",
         "SupabaseGuard"
       ],
@@ -14283,6 +14320,7 @@
       "owning_module": "messages",
       "auth_class": "supabase-session",
       "guards": [
+        "GuardianThreadGuard",
         "RolesGuard",
         "SupabaseGuard"
       ],
@@ -14311,6 +14349,7 @@
       "owning_module": "messages",
       "auth_class": "supabase-session",
       "guards": [
+        "GuardianThreadGuard",
         "RolesGuard",
         "SupabaseGuard"
       ],
@@ -14325,6 +14364,7 @@
       "owning_module": "messages",
       "auth_class": "supabase-session",
       "guards": [
+        "GuardianThreadGuard",
         "RolesGuard",
         "SupabaseGuard"
       ],
@@ -35656,7 +35696,8 @@
       "owning_module": "guardians",
       "auth_class": "supabase-session",
       "guards": [
-        "RolesGuard",
+        "GuardianLinkAdminGuard",
+        "GuardianReviewProofGuard",
         "SupabaseGuard"
       ],
       "public_marker": false,
@@ -36028,6 +36069,21 @@
       ],
       "public_marker": false,
       "source": "backend/src/identity/identity-account.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/identity/schools/:organizationId/guardian-reviews",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/identity/schools/:organizationId/guardian-reviews",
+      "owning_module": "identity",
+      "auth_class": "supabase-session",
+      "guards": [
+        "ApproverPathSchoolGuard",
+        "GuardianReviewProofGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/identity/guardian-review.controller.ts"
     },
     {
       "id": "backend:POST /api/v1/identity/users/:userId/recovery-link",

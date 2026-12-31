@@ -31,10 +31,13 @@ async function target(
 ): Promise<{ row: CaseRow; fresh: boolean }> {
   if (body.case_id) {
     // One order everywhere: the learner, then the case, then read again.
-    await tx.$queryRaw(Prisma.sql`SELECT s.id FROM public.students s
-      WHERE s.tenant_id=${scope.tenant}::uuid AND s.id=(SELECT learner_id
+    const [locked] = await tx.$queryRaw<
+      { id: string }[]
+    >(Prisma.sql`SELECT s.id FROM public.students s
+      WHERE s.tenant_id=${scope.tenant}::uuid AND s.organization_id=${scope.school}::uuid AND s.id=(SELECT learner_id
         FROM public.guardian_link_cases WHERE tenant_id=${scope.tenant}::uuid
         AND id=${body.case_id}::uuid) FOR UPDATE`);
+    if (!locked) throw stale();
     await tx.$queryRaw(Prisma.sql`SELECT id FROM public.guardian_link_cases
       WHERE tenant_id=${scope.tenant}::uuid AND id=${body.case_id}::uuid FOR UPDATE`);
     const [row] = await caseRows(tx, scope, { id: body.case_id });
@@ -46,7 +49,7 @@ async function target(
   if (!learner_id || !party_type || !party_id) throw stale();
   // Serialises with link writers, which lock the learner too.
   await tx.$queryRaw(Prisma.sql`SELECT id FROM public.students
-    WHERE tenant_id=${scope.tenant}::uuid AND id=${learner_id}::uuid FOR UPDATE`);
+    WHERE tenant_id=${scope.tenant}::uuid AND organization_id=${scope.school}::uuid AND id=${learner_id}::uuid FOR UPDATE`);
   const [pair] = await pairRows(tx, scope, {
     pair: { learner: learner_id, partyType: party_type, party: party_id },
   });
@@ -64,6 +67,8 @@ async function target(
     fresh: true,
     row: {
       ...pair,
+      origin: scope.school,
+      participated: false,
       id: body.intent_id,
       version: 0,
       state: 'new',
@@ -92,7 +97,10 @@ function next(row: CaseRow, body: GuardianReviewDto, actor: string) {
   };
   // A release gives access back, so never by the person who held.
   if (body.action === 'release_pickup') {
-    if (state !== 'held' && state !== 'ended') throw stale();
+    if (state !== 'held') throw stale();
+    if (row.companions.length)
+      throw companionChanged(row.companions[0].guardian);
+    if (row.participated) denyReview();
     if (actor === holder) denyReview();
     return { ...kept };
   }
@@ -120,11 +128,13 @@ function next(row: CaseRow, body: GuardianReviewDto, actor: string) {
       };
     case 'confirm_end':
       if (!proposer) throw stale();
-      if (actor === proposer || actor === holder) denyReview();
+      if (row.participated || actor === proposer || actor === holder)
+        denyReview();
       return { ...kept, state: 'ended' };
     case 'lift':
       if (state !== 'held') throw stale();
-      if (actor === holder || actor === proposer) denyReview();
+      if (row.participated || actor === holder || actor === proposer)
+        denyReview();
       // A party nobody can identify may be held, never given back.
       if (!row.learner || !row.guardian) denyReview();
       return { ...kept, state: 'lifted', proposer: null };
@@ -139,7 +149,7 @@ async function heldElsewhere(
 ) {
   const [other] = await tx.$queryRaw<{ other?: boolean }[]>(Prisma.sql`
     WITH people AS (
-      SELECT c.id, c.party_id, a.account
+      SELECT c.id, c.party_id, c.group_id, c.state, c.person_aliases, a.account
       FROM public.guardian_link_cases c
       LEFT JOIN public.guardians g ON c.party_type='guardian' AND g.tenant_id=c.tenant_id AND g.id=c.party_id
       CROSS JOIN LATERAL (VALUES (c.user_id), (g.user_id)) a(account)
@@ -147,7 +157,9 @@ async function heldElsewhere(
         AND (c.id=${row.id}::uuid OR c.state IN ('held','ended'))
     )
     SELECT true AS other FROM people mine JOIN people theirs
-      ON theirs.id<>mine.id AND (theirs.party_id=mine.party_id OR theirs.account=mine.account)
+      ON theirs.id<>mine.id AND (theirs.party_id=mine.party_id OR theirs.account=mine.account
+        OR theirs.person_aliases && mine.person_aliases)
+      AND (theirs.state='ended' OR mine.group_id IS NULL OR theirs.group_id IS DISTINCT FROM mine.group_id)
     WHERE mine.id=${row.id}::uuid LIMIT 1`);
   return other?.other === true;
 }
@@ -185,8 +197,8 @@ async function record(
   }
   await tx.$executeRaw(Prisma.sql`
     INSERT INTO public.guardian_link_case_events
-      (tenant_id,organization_id,case_id,version,action,actor_id,intent_id,request_digest,reason,evidence)
-    VALUES (${tenant}::uuid,${school}::uuid,${row.id}::uuid,${version},${body.action},${actor}::uuid,
+      (tenant_id,organization_id,deciding_school_id,case_id,version,action,actor_id,intent_id,request_digest,reason,evidence)
+    VALUES (${tenant}::uuid,${row.origin}::uuid,${school}::uuid,${row.id}::uuid,${version},${body.action},${actor}::uuid,
       ${body.intent_id}::uuid,${digest},${body.reason ?? null},${body.evidence ?? null})`);
   const pair: HeldPair = {
     tenant,

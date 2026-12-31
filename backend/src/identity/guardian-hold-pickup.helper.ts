@@ -37,7 +37,7 @@ export async function suspendPickups(
       AND (a.recipient_ref !~* ${UUID}
         OR (h.source='boarding' AND b.recipient_user_id IS NULL))
     ON CONFLICT DO NOTHING`);
-  const transport = Prisma.sql`tenant_id=${p.tenant}::uuid AND student_id=${p.learner}::uuid
+  const transport = Prisma.sql`tenant_id=${p.tenant}::uuid AND organization_id=${p.school}::uuid AND student_id=${p.learner}::uuid
     AND revoked_at IS NULL AND (valid_to IS NULL OR valid_to > now())
     AND (recipient_ref !~* ${UUID} OR lower(recipient_ref) IN (
       SELECT x.id::text FROM (${records}) x(id)
@@ -47,7 +47,7 @@ export async function suspendPickups(
     SELECT ${key},'handover',id FROM public.transport_handover_authorities WHERE ${transport}`);
   await tx.$executeRaw(Prisma.sql`
     UPDATE public.transport_handover_authorities SET revoked_at=now() WHERE ${transport}`);
-  const boarding = Prisma.sql`tenant_id=${p.tenant}::uuid AND student_id=${p.learner}::uuid
+  const boarding = Prisma.sql`tenant_id=${p.tenant}::uuid AND organization_id=${p.school}::uuid AND student_id=${p.learner}::uuid
     AND status='active' AND (recipient_user_id IS NULL OR recipient_user_id IN (${accounts}))`;
   await tx.$executeRaw(Prisma.sql`
     INSERT INTO public.guardian_link_held_rows (tenant_id,organization_id,case_id,source,row_id)
@@ -100,9 +100,18 @@ export async function releasePickup(
   id: string,
 ): Promise<boolean> {
   const rows = await tx.$queryRaw<{ source: string }[]>(Prisma.sql`
-    SELECT source FROM public.guardian_link_held_rows h
+    SELECT h.source FROM public.guardian_link_held_rows h
+    JOIN public.guardian_link_cases mine ON mine.tenant_id=h.tenant_id AND mine.id=h.case_id
     WHERE h.tenant_id=${p.tenant}::uuid AND h.case_id=${p.caseId}::uuid
       AND h.row_id=${id}::uuid AND h.source IN ('boarding','handover')
+      AND mine.state='held' AND mine.learner_id=${p.learner}::uuid
+      AND NOT EXISTS (SELECT 1 FROM public.guardian_link_held_rows shared
+        JOIN public.guardian_link_case_events e ON e.tenant_id=shared.tenant_id AND e.case_id=shared.case_id
+        WHERE shared.tenant_id=h.tenant_id AND shared.row_id=h.row_id AND shared.source=h.source
+          AND e.action IN ('hold','propose_end') AND e.actor_id=${p.actor}::uuid)
+      AND NOT EXISTS (SELECT 1 FROM public.guardian_link_cases c
+        WHERE c.tenant_id=h.tenant_id AND c.learner_id=${p.learner}::uuid
+          AND c.id<>h.case_id AND c.state IN ('held','ended'))
       AND NOT EXISTS (SELECT 1 FROM public.guardian_link_held_rows w
         WHERE w.tenant_id=h.tenant_id AND w.row_id=h.row_id
           AND w.source IN (h.source || '_withdrawn','handover_released'))`);
@@ -114,14 +123,16 @@ export async function releasePickup(
       ? await tx.$executeRaw(Prisma.sql`
           UPDATE public.boarding_recipient_authorizations SET status='active'
           WHERE tenant_id=${p.tenant}::uuid AND id=${id}::uuid AND status='held'
+            AND organization_id=${p.school}::uuid AND student_id=${p.learner}::uuid
             AND recipient_user_id IS NULL`)
       : await tx.$executeRaw(Prisma.sql`
           INSERT INTO public.transport_handover_authorities
             (tenant_id,organization_id,student_id,recipient_ref,valid_from,valid_to,created_by)
           SELECT tenant_id,organization_id,student_id,recipient_ref,
-            greatest(valid_from,now()),valid_to,${p.actor}::uuid
+            greatest(valid_from + interval '1 microsecond',now()),valid_to,${p.actor}::uuid
           FROM public.transport_handover_authorities
           WHERE tenant_id=${p.tenant}::uuid AND id=${id}::uuid AND recipient_ref !~* ${UUID}
+            AND organization_id=${p.school}::uuid AND student_id=${p.learner}::uuid
             AND (valid_to IS NULL OR valid_to > now())`);
   await releasing(tx, 'off');
   if (done !== 1) return false;
@@ -172,19 +183,25 @@ export async function restorePickups(
       WHERE w.tenant_id=h.tenant_id AND w.row_id=h.row_id
         AND w.source IN (h.source || '_withdrawn','handover_released'))`;
   await releasing(tx, 'on');
-  await tx.$executeRaw(Prisma.sql`
-    INSERT INTO public.transport_handover_authorities
+  const originals = await tx.$queryRaw<{ id: string }[]>(Prisma.sql`
+    WITH originals AS (
+      SELECT a.* FROM public.guardian_link_held_rows h
+      JOIN public.transport_handover_authorities a ON a.tenant_id=h.tenant_id AND a.id=h.row_id
+      WHERE ${mine} AND h.source='handover' AND (a.valid_to IS NULL OR a.valid_to > now())
+        AND a.organization_id=${p.school}::uuid AND a.student_id=${p.learner}::uuid
+    ), issued AS (INSERT INTO public.transport_handover_authorities
       (tenant_id,organization_id,student_id,recipient_ref,valid_from,valid_to,created_by)
-    SELECT DISTINCT ON (a.recipient_ref)
+    SELECT
       a.tenant_id,a.organization_id,a.student_id,a.recipient_ref,
-      greatest(a.valid_from,now()),a.valid_to,${p.actor}::uuid
-    FROM public.guardian_link_held_rows h
-    JOIN public.transport_handover_authorities a ON a.tenant_id=h.tenant_id AND a.id=h.row_id
-    WHERE ${mine} AND h.source='handover' AND (a.valid_to IS NULL OR a.valid_to > now())
-    ORDER BY a.recipient_ref, a.created_at DESC`);
+      greatest(a.valid_from + interval '1 microsecond',now()),a.valid_to,${p.actor}::uuid
+    FROM originals a RETURNING id)
+    SELECT id FROM originals`);
+  for (const original of originals)
+    await markReleased(tx, p.tenant, 'handover', original.id);
   await tx.$executeRaw(Prisma.sql`
     UPDATE public.boarding_recipient_authorizations b SET status='active'
-    WHERE b.tenant_id=${p.tenant}::uuid AND b.status='held' AND EXISTS (
+    WHERE b.tenant_id=${p.tenant}::uuid AND b.organization_id=${p.school}::uuid
+      AND b.student_id=${p.learner}::uuid AND b.status='held' AND EXISTS (
       SELECT 1 FROM public.guardian_link_held_rows h
       WHERE ${mine} AND h.source='boarding' AND h.row_id=b.id)`);
   await releasing(tx, 'off');

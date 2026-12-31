@@ -1,4 +1,8 @@
 import { Logger } from '@nestjs/common';
+import {
+  guardianBarred,
+  GUARDIAN_PAUSED_REASON,
+} from '../identity/guardian-hold-recipient.helper';
 import { PrismaService } from '../prisma/prisma.service';
 import { SentryService } from '../common/monitoring/sentry.service';
 import { reportPermanentFailure } from './job-failure-reporter';
@@ -76,6 +80,45 @@ export async function runDrainJob(
     if (!gate.open) return 'blocked';
     if ((await deps.intentAuthority.admit(job)) !== 'execute') return 'failed'; // FR-003 (system jobs pass)
     if (isExternalDelivery(job)) {
+      if (
+        admitted.kind === 'tenant' &&
+        (admitted.queue === 'email' || admitted.queue === 'sms')
+      ) {
+        const { to, recipients } = admitted.data;
+        const addresses: unknown[] = Array.isArray(recipients)
+          ? recipients.map(
+              (item: { email?: string; phone?: string }) =>
+                item.email ?? item.phone,
+            )
+          : Array.isArray(to)
+            ? to
+            : [to];
+        if (
+          !job.tenant_id ||
+          !addresses.length ||
+          !addresses.every(
+            (address): address is string => typeof address === 'string',
+          ) ||
+          (await guardianBarred(
+            deps.prisma,
+            job.tenant_id,
+            null,
+            null,
+            null,
+            addresses,
+          ))
+        ) {
+          await fencedJobUpdate(deps.prisma, job, {
+            status: 'failed',
+            attempts: job.attempts + 1,
+            last_error: GUARDIAN_PAUSED_REASON,
+            payload: {},
+            ...RELEASED_LEASE,
+          });
+          deps.logger.warn(GUARDIAN_PAUSED_REASON);
+          return 'failed';
+        }
+      }
       return await dispatchExternalDeliveryOnce(
         deps.prisma,
         job,

@@ -7,6 +7,8 @@ export interface ReviewScope {
 }
 
 export interface CaseRow {
+  origin: string;
+  participated: boolean;
   id: string;
   version: number;
   state: string;
@@ -63,7 +65,7 @@ function identified(actor: string) {
 }
 
 const PARTY_JOINS = Prisma.sql`
-  LEFT JOIN public.students s ON s.tenant_id=x.tenant_id AND s.organization_id=x.organization_id
+  JOIN public.students s ON s.tenant_id=x.tenant_id
     AND s.id=x.learner_id
   LEFT JOIN public.guardians g ON x.party_type='guardian' AND g.tenant_id=x.tenant_id AND g.id=x.party_id
   LEFT JOIN public.profiles p ON x.party_type='principal' AND p.tenant_id=x.tenant_id AND p.id=x.party_id`;
@@ -76,11 +78,11 @@ const NEW_PERSON = Prisma.sql`coalesce(x.held_at < greatest(
   (SELECT max(n.created_at) FROM public.student_guardians n
     WHERE n.tenant_id=x.tenant_id AND n.student_id=x.learner_id),
   (SELECT max(n.created_at) FROM public.learner_relationships n
-    WHERE n.tenant_id=x.tenant_id AND n.learner_id=x.learner_id),
+    WHERE n.tenant_id=x.tenant_id AND n.organization_id=x.current_school AND n.learner_id=x.learner_id),
   (SELECT max(n.authorized_at) FROM public.boarding_recipient_authorizations n
-    WHERE n.tenant_id=x.tenant_id AND n.student_id=x.learner_id),
+    WHERE n.tenant_id=x.tenant_id AND n.organization_id=x.current_school AND n.student_id=x.learner_id),
   (SELECT max(n.created_at) FROM public.transport_handover_authorities n
-    WHERE n.tenant_id=x.tenant_id AND n.student_id=x.learner_id)), false)`;
+    WHERE n.tenant_id=x.tenant_id AND n.organization_id=x.current_school AND n.student_id=x.learner_id)), false)`;
 
 /** Contacts compare without case, spaces or country code. */
 const email = (column: Prisma.Sql) =>
@@ -100,8 +102,8 @@ const SAME_CONTACT = Prisma.sql`(
         WHERE a.tenant_id=x.tenant_id AND a.id=x.party_id
       UNION ALL SELECT NULL, a.phone_secondary FROM public.guardians a
         WHERE a.tenant_id=x.tenant_id AND a.id=x.party_id
-      UNION ALL SELECT u.email, u.phone FROM public.users u WHERE u.id IN (SELECT id FROM account)
-      UNION ALL SELECT f.email, f.phone FROM public.profiles f WHERE f.id IN (SELECT id FROM account)
+      UNION ALL SELECT u.email, u.phone FROM public.users u WHERE u.tenant_id=x.tenant_id AND u.id IN (SELECT id FROM account)
+      UNION ALL SELECT f.email, f.phone FROM public.profiles f WHERE f.tenant_id=x.tenant_id AND f.id IN (SELECT id FROM account)
     ) v)
   SELECT coalesce(json_agg(json_build_object('party_id', o.id,
     'guardian', btrim(concat_ws(' ',o.first_name,o.last_name))) ORDER BY o.id), '[]'::json)
@@ -111,6 +113,7 @@ const SAME_CONTACT = Prisma.sql`(
     AND (EXISTS (SELECT 1 FROM public.student_guardians n WHERE n.tenant_id=x.tenant_id
           AND n.student_id=x.learner_id AND n.guardian_id=o.id)
       OR EXISTS (SELECT 1 FROM public.learner_relationships n WHERE n.tenant_id=x.tenant_id
+          AND n.organization_id=s.organization_id
           AND n.learner_id=x.learner_id AND n.party_type='guardian' AND n.party_id=o.id
           AND n.state IN ('active','narrowed')))
     AND EXISTS (SELECT 1 FROM mine m WHERE
@@ -126,10 +129,12 @@ const SUSPENDED_PICKUPS = Prisma.sql`(
     SELECT b.id, b.recipient_name::text AS name FROM public.guardian_link_held_rows h
       JOIN public.boarding_recipient_authorizations b ON b.tenant_id=h.tenant_id AND b.id=h.row_id
       WHERE h.tenant_id=x.tenant_id AND h.case_id=x.id AND h.source='boarding'
+        AND b.student_id=x.learner_id AND b.organization_id=x.current_school
         AND b.recipient_user_id IS NULL AND b.status='held'
     UNION SELECT a.id, a.recipient_ref::text FROM public.guardian_link_held_rows h
       JOIN public.transport_handover_authorities a ON a.tenant_id=h.tenant_id AND a.id=h.row_id
       WHERE h.tenant_id=x.tenant_id AND h.case_id=x.id AND h.source='handover'
+        AND a.student_id=x.learner_id AND a.organization_id=x.current_school
         AND (a.valid_to IS NULL OR a.valid_to > now())
         AND a.recipient_ref !~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'
         AND NOT EXISTS (SELECT 1 FROM public.guardian_link_held_rows w
@@ -153,18 +158,24 @@ export function caseRows(
 ) {
   return tx.$queryRaw<CaseRow[]>(Prisma.sql`
     SELECT * FROM (
-      SELECT x.id, x.group_id, ${NEW_PERSON} AS new_person_added,
+      SELECT x.id, x.organization_id AS origin, x.group_id, ${NEW_PERSON} AS new_person_added,
+        EXISTS (SELECT 1 FROM public.guardian_link_case_events prev
+          JOIN public.guardian_link_cases prior ON prior.tenant_id=prev.tenant_id AND prior.id=prev.case_id
+          WHERE prior.tenant_id=x.tenant_id AND prior.learner_id=x.learner_id
+            AND prev.actor_id=${actor}::uuid AND prev.action IN ('hold','propose_end')
+            AND (prior.party_id=x.party_id OR prior.user_id=x.user_id OR prior.group_id=x.group_id
+              OR prior.person_aliases && x.person_aliases)) AS participated,
         ${SAME_CONTACT} AS same_contact, ${SUSPENDED_PICKUPS} AS suspended_pickups,
         ${COMPANIONS} AS companions, x.version, x.state, x.learner_id, x.party_type, x.party_id, x.user_id,
         x.held_by, x.held_at, x.proposed_by, e.reason, e.evidence,
         coalesce(x.state='held' AND x.held_at < clock_timestamp() - interval '7 days', false) AS overdue,
         ${identified(actor)}
-      FROM public.guardian_link_cases x
+      FROM (SELECT c.*, ${school}::uuid AS current_school FROM public.guardian_link_cases c) x
       ${PARTY_JOINS}
       LEFT JOIN LATERAL (SELECT reason, evidence FROM public.guardian_link_case_events ev
         WHERE ev.tenant_id=x.tenant_id AND ev.case_id=x.id AND ev.reason IS NOT NULL
         ORDER BY ev.version DESC LIMIT 1) e ON true
-      WHERE x.tenant_id=${tenant}::uuid AND x.organization_id=${school}::uuid
+      WHERE x.tenant_id=${tenant}::uuid AND s.organization_id=${school}::uuid
         AND (x.state IN ('proposed','held') OR (x.state='ended' AND (${NEW_PERSON}
           OR json_array_length(${SUSPENDED_PICKUPS}) > 0)))
         AND x.user_id IS DISTINCT FROM ${actor}::uuid
@@ -214,7 +225,7 @@ export function pairRows(
         ${identified(actor)}
       FROM x
       ${PARTY_JOINS}
-      WHERE NOT EXISTS (SELECT 1 FROM public.guardian_link_cases c
+      WHERE s.organization_id=${school}::uuid AND NOT EXISTS (SELECT 1 FROM public.guardian_link_cases c
         WHERE c.tenant_id=x.tenant_id AND c.learner_id=x.learner_id
           AND c.party_type=x.party_type AND c.party_id=x.party_id
           AND c.state IN ('proposed','held','ended'))

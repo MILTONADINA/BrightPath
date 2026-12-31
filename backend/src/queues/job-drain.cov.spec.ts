@@ -84,7 +84,10 @@ const job = (over: Record<string, unknown> = {}) => {
 const processor = () => ({ process: jest.fn(async () => 'ok') });
 
 function build() {
-  const prisma = { job_queue: { count: jest.fn(async () => 4) } };
+  const prisma = {
+    $queryRaw: jest.fn().mockResolvedValue([{ guardian_hold: false }]),
+    job_queue: { count: jest.fn(async () => 4) },
+  };
   const p = {
     email: processor(),
     sms: processor(),
@@ -117,6 +120,33 @@ beforeEach(() => {
 });
 
 describe('JobDrainService.drain policy and outcomes', () => {
+  it.each(['email', 'sms'])(
+    'H6 permanently refuses a barred %s recipient before dispatch',
+    async (queue) => {
+      const { svc, prisma } = build();
+      (claimLeasedJobs as jest.Mock)
+        .mockReset()
+        .mockResolvedValueOnce([job({ queue })])
+        .mockResolvedValue([]);
+      (isExternalDelivery as jest.Mock).mockReturnValue(true);
+      prisma.$queryRaw.mockResolvedValue([{ guardian_hold: true }]);
+      try {
+        expect(await svc.drain()).toMatchObject({ failed: 1, processed: 0 });
+        expect(dispatchExternalDeliveryOnce).not.toHaveBeenCalled();
+        expect(fencedJobUpdate).toHaveBeenCalledWith(
+          prisma,
+          expect.anything(),
+          expect.objectContaining({
+            status: 'failed',
+            last_error: 'GUARDIAN_ACCESS_PAUSED',
+            payload: {},
+          }),
+        );
+      } finally {
+        (isExternalDelivery as jest.Mock).mockReturnValue(false);
+      }
+    },
+  );
   it.each([null, { enabled: true, version: 1, max_work: 100_000 }])(
     'INV-AUTHZ-156 caps a perpetually nonempty drain at 1000 items with oversized caller work and stored policy %j',
     async (policy) => {

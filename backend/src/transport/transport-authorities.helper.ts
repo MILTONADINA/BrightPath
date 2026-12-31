@@ -62,15 +62,32 @@ export async function loadAuthoritiesLocked(
   studentId: string,
   recipientRef: string | null,
 ): Promise<{ authorities: HandoverAuthority[]; at: Date }> {
+  const [student] = await tx.$queryRaw<
+    { id: string }[]
+  >(Prisma.sql`SELECT id FROM public.students
+    WHERE tenant_id=${scope.tenant_id}::uuid AND organization_id=${scope.organization_id}::uuid
+      AND id=${studentId}::uuid FOR UPDATE`);
+  if (!student) return { authorities: [], at: new Date() };
   await lockAuthorityRows(tx, scope, studentId, recipientRef);
   // The instant is read only AFTER the lock is granted: a wait for a
   // revoker's lock can cross an authority's `valid_to`, and a timestamp taken
   // before the wait would still judge the expired authority current.
   const at = new Date();
-  return {
-    authorities: await loadAuthorities(tx, scope, studentId, recipientRef, at),
+  const authorities = await loadAuthorities(
+    tx,
+    scope,
+    studentId,
+    recipientRef,
     at,
-  };
+  );
+  const [bound] = await tx.$queryRaw<{ ok: boolean }[]>(Prisma.sql`
+    SELECT true AS ok FROM public.student_guardians l
+    JOIN public.students s ON s.id=l.student_id AND s.tenant_id=l.tenant_id
+    JOIN public.guardians g ON g.id=l.guardian_id AND g.tenant_id=l.tenant_id
+    WHERE l.tenant_id=${scope.tenant_id}::uuid AND s.organization_id=${scope.organization_id}::uuid
+      AND l.student_id=${studentId}::uuid AND lower(${recipientRef ?? authorities[0]?.recipientRef ?? null}::text) IN (g.id::text,g.user_id::text)
+      AND NOT public.bp_guardian_barred(l.tenant_id,l.student_id,g.id,g.user_id) LIMIT 1`);
+  return { authorities: bound?.ok ? authorities : [], at };
 }
 
 /**

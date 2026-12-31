@@ -46,6 +46,29 @@ describe('guardian hold table list', () => {
       expect(reason).toMatch(/^(reached|not reached): \S/);
   });
 
+  it('AC2 every writer crosses an enabled database trigger calling the person bar', async () => {
+    const tables = await db.prisma.$queryRawUnsafe<{ name: string }[]>(`
+      SELECT DISTINCT r.relname::text AS name FROM pg_catalog.pg_trigger t
+      JOIN pg_catalog.pg_class r ON r.oid=t.tgrelid
+      JOIN pg_catalog.pg_proc p ON p.oid=t.tgfoid
+      WHERE r.relnamespace='public'::regnamespace AND t.tgenabled IN ('O','A')
+        AND p.prosrc LIKE '%public.bp_guardian_barred(%'
+        AND (t.tgtype & 16)<>0 AND ((t.tgtype & 4)<>0 OR r.relname IN ('guardians','users','profiles'))
+      ORDER BY name`);
+    expect(tables.map((r) => r.name)).toEqual(
+      expect.arrayContaining([
+        'student_guardians',
+        'parent_student_links',
+        'learner_relationships',
+        'guardians',
+        'profiles',
+        'users',
+        'boarding_recipient_authorizations',
+        'transport_handover_authorities',
+      ]),
+    );
+  });
+
   it('turns red for a new table without a decision', async () => {
     await db.prisma.$executeRawUnsafe(
       `CREATE TABLE public.zz_pickup_list (student_id uuid, pickup_person text)`,

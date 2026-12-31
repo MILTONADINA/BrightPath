@@ -154,7 +154,9 @@ export async function restoreAccess(
       INSERT INTO public.parent_student_links (id,tenant_id,parent_id,student_id,relationship,
         is_primary,is_emergency_contact,can_pickup,receives_reports,receives_financial,created_at)
       SELECT h.row_id,h.tenant_id,h.guardian_id,${p.learner}::uuid,h.relationship,
-        h.is_primary_contact,h.is_emergency_contact,h.can_pickup,h.receives_reports,h.receives_financial,h.row_created_at
+        h.is_primary_contact AND NOT EXISTS (SELECT 1 FROM public.parent_student_links o
+          WHERE o.tenant_id=h.tenant_id AND o.student_id=${p.learner}::uuid AND o.is_primary),
+        h.is_emergency_contact,h.can_pickup,h.receives_reports,h.receives_financial,h.row_created_at
       FROM public.guardian_link_held_rows h WHERE ${held} AND h.source='account_link' ON CONFLICT DO NOTHING`);
   await restorePickups(tx, p);
   const rows = await tx.$queryRaw<{ row_id: string; prior_state: string }[]>(

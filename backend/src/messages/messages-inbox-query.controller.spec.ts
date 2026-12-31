@@ -1,3 +1,4 @@
+import { PrismaService } from '../prisma/prisma.service';
 import { Test, TestingModule } from '@nestjs/testing';
 import { MessagesInboxQueryController } from './messages-inbox-query.controller';
 import { MessagesInboxQueryService } from './messages-inbox-query.service';
@@ -16,7 +17,15 @@ describe('MessagesInboxQueryController', () => {
     };
     const module: TestingModule = await Test.createTestingModule({
       controllers: [MessagesInboxQueryController],
-      providers: [{ provide: MessagesInboxQueryService, useValue: service }],
+      providers: [
+        {
+          provide: PrismaService,
+          useValue: {
+            $queryRaw: jest.fn().mockResolvedValue([{ guardian_hold: false }]),
+          },
+        },
+        { provide: MessagesInboxQueryService, useValue: service },
+      ],
     })
       .overrideGuard(SupabaseGuard)
       .useValue({ canActivate: () => true })

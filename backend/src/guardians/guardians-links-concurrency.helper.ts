@@ -7,6 +7,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import type { ActorOrganizationScope } from '../common/organization-scope.helper';
 import { lockLiveStudent } from '../common/lock-live-student.helper';
 import { LinkGuardianToStudentDto } from './dto/link-guardian.dto';
+import { linkSchool } from './guardian-link-admin.guard';
 import { guardianReviewRequired } from './guardian-review-required';
 import {
   guardianStudentLinkWhere,
@@ -18,6 +19,7 @@ export async function createGuardianStudentLink(
   prisma: PrismaService,
   linkDto: LinkGuardianToStudentDto,
   scope?: ActorOrganizationScope,
+  actor?: string,
 ) {
   const tenantId = linkDto.tenant_id;
   if (!tenantId) {
@@ -51,6 +53,7 @@ export async function createGuardianStudentLink(
 
   return prisma.$transaction(async (tx) => {
     await lockLiveStudent(tx, linkDto.student_id, tenantId);
+    if (actor) await linkSchool(tx, tenantId, actor, linkDto.student_id);
     const currentStudent = await tx.students.findFirst({
       where: {
         id: linkDto.student_id,

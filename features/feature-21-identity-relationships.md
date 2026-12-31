@@ -165,8 +165,34 @@ Data already on a phone cannot be recalled. The app keeps no guardian's learner
 in its offline store (the sync pull omits the learner roster for guardians) and
 reads the linked learners live, so the learner is gone at the next refresh.
 
-Boundaries (PROVISIONAL): data already synced to a device and messages already
-queued for sending are not recalled.
+Boundaries (PROVISIONAL): data already synced or delivered cannot be recalled.
+Pending effects, however old, are checked at dispatch. A school message with
+ambiguous learner scope is suppressed rather than risking disclosure.
+
+P3-34 reviewer safeguards (PROVISIONAL): require current session proof before
+reading, deciding or replaying. Responsibility follows the learner; transfer
+lapses proposals, never holds. Prior holders and proposers remain disqualified
+from restoring access even after withdrawal. A shared suspension cannot be
+released through just one case. An ending permanently retires prior cards.
+
+| Door | Acceptance test in guardian-review.spec.ts |
+| --- | --- |
+| Reviewer list, hold, replay, lift | H4 requires session proof before review and replay |
+| Transfer and former-school decisions | H1 responsibility follows the learner |
+| Withdrawal and lift | H4 withdrawal preserves proposer history |
+| Shared pickup release and restoration | H2 grouped cards require all cases |
+| Boarding and custody | H1 the handover itself refuses a held person |
+| Concurrent hold and pickup | review 2: every decision locks the learner before the case |
+| Transport collection | H3 locked transport rejects an unbound UUID and a held person |
+| Authority periods | M1 restores distinct unexpired pickup periods |
+| Link creation and import | H5 refuses a second account with a local phone spelling |
+| Account link | review 3: an account linked after the hold is held too |
+| Contact change and reminder addresses | H5 contact edits cannot reopen access or erase held addresses |
+| Message, history, search, preview and count | H7 blocks the compatibility conversation route after hold |
+| Administrator link writer | M2 only a stored administrator can create the link |
+| Direct database writers | guardian-hold-tables.repo-contract.spec.ts: AC2 every writer crosses an enabled database trigger calling the person bar |
+| Email and SMS | job-drain.cov.spec.ts: H6 permanently refuses a barred recipient before dispatch |
+| In-app and push | push-channel-admission.NOT_PROVEN.spec.ts: H6 a held recipient gets neither in-app content nor push |
 
 1. AC1: From the menu a reviewer picks a pair by name and holds it at once; a held
    guardian reads nothing about that learner on the next request. No typed ids.

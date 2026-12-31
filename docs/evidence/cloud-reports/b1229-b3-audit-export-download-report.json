@@ -1,0 +1,80 @@
+{
+  "verdict": "PARTIAL",
+  "head": "03e840775f (code head; this report is the commit after it)",
+  "built": [
+    "P6-46: capability source for audit.export: admitted only by the stored named school grant through the shared reader, at the schools where it is held, second factor required",
+    "Grant-only holder passes the role door (AdmitsSchoolGrant) on create, get and download; download stays release-disabled",
+    "Impersonated sessions refused before the capability grant or an exceptional grant is read; a long download re-reads the grant",
+    "Portal: menu entry 'Audit Evidence' bound to audit.export; the wizard takes the acting school, so no school id is typed"
+  ],
+  "already_on_branch": [
+    "Export lifecycle, artifact identity, limits, receipts, warning and download route (docs/evidence/cloud-item-p6-46-report.json); not rebuilt"
+  ],
+  "spec_map": [
+    {
+      "criterion": "AC1 export admitted by a stored grant only",
+      "clause": "features/feature-78-security-audit.md FR-001 (line 41, PROVISIONAL sentence added)",
+      "test": "backend/src/audit/security-audit-fr-001-stored-grant.spec.ts (14 tests, real module, routes and guards; only the session and database replaced)",
+      "red": "before the code: 'Tests: 5 failed, 8 passed, 13 total' (e.g. Expected: 200 Received: 403)",
+      "green": "Tests: 14 passed, 14 total",
+      "code": "backend/src/audit/security-audit-actor.helper.ts storedSecurityAuditCapabilities and resolveSecurityAuditActor"
+    },
+    {
+      "criterion": "AC2 way in and no typed school id",
+      "clause": "FR-001",
+      "test": "apps/portal/src/tests/components/navigation/capability-projection/FR-001.auditEvidenceEntry.test.tsx",
+      "red": "before the code: 'Tests 2 failed | 1 passed (3)'",
+      "green": "school id test passes on this branch; the menu test passes only with feature/build-menu-named-ids-20261230 joined (see not_done)",
+      "code": "navOperationBindings.ts, nav-bound-screens.ts, AuditExportWizard.tsx"
+    }
+  ],
+  "changed_assertions": [
+    "FR-010.prototypeModulesAbsent.test.ts: binding snapshot gains ['/admin/security/audit-evidence', 'audit.export']",
+    "FR-010.everyBoundScreenEntry.test.tsx: NOT_IN_RELEASE_BUILD gains '/admin/security/audit-evidence' (BP-AUDIT-EXPORT-001 disabled)"
+  ],
+  "counts": {
+    "note": "head is the branch after merging dev 7901315941; base is that dev head",
+    "backend_folders (audit, auth, school-capability-grants, common, ux-journeys, security)": "head 1398 suites, 19442 tests, 38 failed; base 1397, 19427, 35 failed. The 3 extra (catalogue requirement x2, label x1) are fixed by the last code commit and rerun green; the whole set was not rerun after that fix",
+    "portal (capability-ids, navigation, security pages, release)": "head 257 tests, 5 failed; base 252, 1 failed. The 4 extra are the named-grant census blindness below",
+    "trial join with feature/build-menu-named-ids-20261230 (local, never pushed) plus generator --write": "259 tests, 1 failed, not from this branch (useListAdmission.ts is an unaccounted ask)",
+    "portal wider set (src/tests, pages/security, navigation, hooks, components/security, routes), before the dev merge": "head 27130 tests, 16 failed; base 27125, 11 failed; 5 new, the fifth being the binding snapshot since updated"
+  },
+  "checks": {
+    "tsc_backend": "0 errors (before the last two-line catalogue/label fix, and again after it)",
+    "portal_typecheck": "PASS, 0 errors",
+    "unbounded_queries": "PASS: 8965 backend files, 1885 findMany calls, zero unbounded",
+    "god_files": "PASS: 8460 source files scanned with four per-tree floors",
+    "gates_36_43_44": "PASS",
+    "operation_catalogue_and_capability_ids": "fresh",
+    "persistence_contract_and_migration_rls": "exit 1 on platform_* pricing/region tables that are on origin/dev; this branch adds no table or migration",
+    "restore_note_dependencies": "exit 1, 292 notes, 29 problems; no migration here",
+    "openapi_freshness": "cannot run: nest build fails at src/common/testing/app-module-routes.spec-helper.ts:64 (Cannot find name 'jest'), a dev file; no DTO or route changed here"
+  },
+  "design_choices": [
+    "audit.export is a named school capability with mfa REQUIRED and no release requirement (FR-080 allows one only where an operation cites it), so a release-profile runtime never publishes it",
+    "No tenant-wide export from a school grant; support principals are unchanged (still denied)",
+    "No new operation, so no catalogue row or pending requirement id; no migration; openapi.json unchanged",
+    "Commits carry no attribution lines, as the rules require"
+  ],
+  "behaviour_changes": [
+    "POST /audit-logs/exports and GET /audit-logs/exports/:id carry no release-disabled marker: in development and test a grant holder now reaches them. Release-restricted runtimes still refuse them at the release guard"
+  ],
+  "missing": [
+    "The audit evidence path is not on the release build's enabled screens (not edited: release is disabled)",
+    "A person with a school role label who holds the grant passes the backend, but the portal route guard reads the grant projection only for people with no role label",
+    "Create still needs the checkpoint signer and mirror, so it answers unavailable until the owner acts below"
+  ],
+  "owner_must_add": [
+    "External penetration test",
+    "Checkpoint signing key",
+    "Write-once checkpoint mirror"
+  ],
+  "owner_questions": [
+    "Who may hold audit.export, and must it need a second factor? Default taken: named grant only, second factor required"
+  ],
+  "not_done": [
+    "Join step: merge feature/build-menu-named-ids-20261230, then run node scripts/generate-portal-capability-ids.mjs --write. Until then 4 portal tests are red on this branch because the test stand-in cannot see named grants",
+    "Join step: scripts/masterpiece/reachable_files.json was not touched or checked for the two new spec files"
+  ],
+  "questions": []
+}

@@ -59,6 +59,7 @@ export class PlatformCustomReportsService {
     });
     const kept = rows.slice(0, limit);
     return {
+      pagination: 'LIVE_KEYSET',
       items: kept.map(view),
       next_cursor: rows.length > limit ? (kept.at(-1)?.id ?? null) : null,
     };

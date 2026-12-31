@@ -321177,6 +321177,12 @@
               "$ref": "#/components/schemas/CustomReportDto"
             }
           },
+          "pagination": {
+            "type": "string",
+            "enum": [
+              "LIVE_KEYSET"
+            ]
+          },
           "next_cursor": {
             "type": "string",
             "format": "uuid",
@@ -321185,6 +321191,7 @@
         },
         "required": [
           "items",
+          "pagination",
           "next_cursor"
         ]
       },

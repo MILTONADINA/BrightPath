@@ -54,6 +54,7 @@ import { PlatformBulkController } from '../platform/platform-bulk.controller';
 import { PlatformController } from '../platform/platform.controller';
 import { PlatformHodAuditController } from '../platform/platform-hod-audit.controller';
 import { PlatformInsightsController } from '../platform/platform-insights.controller';
+import { PlatformCustomReportsController } from '../platform/custom-reports/platform-custom-reports.controller';
 import { PlatformPoliciesController } from '../platform/platform-policies.controller';
 import { PlatformRevenueController } from '../platform/platform-revenue.controller';
 import { PlatformSettingsItemsController } from '../platform/platform-settings-items.controller';
@@ -124,6 +125,7 @@ const CONTROLLERS: ControllerClass[] = [
   PlatformController,
   PlatformHodAuditController,
   PlatformInsightsController,
+  PlatformCustomReportsController,
   PlatformPoliciesController,
   PlatformRevenueController,
   PlatformSettingsItemsController,

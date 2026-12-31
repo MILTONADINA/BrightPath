@@ -18570,7 +18570,7 @@
         "parameters": [],
         "responses": {
           "200": {
-            "description": "Unread count",
+            "description": "Success",
             "content": {
               "application/json": {
                 "schema": {
@@ -18587,11 +18587,7 @@
                       ]
                     },
                     "data": {
-                      "properties": {
-                        "count": {
-                          "type": "number"
-                        }
-                      }
+                      "$ref": "#/components/schemas/NotificationUnreadCountDto"
                     },
                     "message": {
                       "type": "string"
@@ -18646,7 +18642,7 @@
             "name": "after",
             "required": false,
             "in": "query",
-            "description": "Cursor for forward pagination (opaque string from previous response)",
+            "description": "Cursor for forward pagination",
             "schema": {
               "maxLength": 2048,
               "type": "string"
@@ -18660,17 +18656,6 @@
             "schema": {
               "maxLength": 2048,
               "type": "string"
-            }
-          },
-          {
-            "name": "page",
-            "required": false,
-            "in": "query",
-            "description": "Page number (1-based) — use for offset pagination on admin screens",
-            "schema": {
-              "minimum": 1,
-              "maximum": 100000,
-              "type": "integer"
             }
           },
           {
@@ -18697,7 +18682,36 @@
         ],
         "responses": {
           "200": {
-            "description": "Notification list"
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/NotificationInboxPageDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
           },
           "401": {
             "description": "Unauthorized"
@@ -18773,7 +18787,14 @@
         ],
         "responses": {
           "200": {
-            "description": "Notification marked as read"
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotificationReadReceiptDto"
+                }
+              }
+            }
           },
           "401": {
             "description": "Unauthorized"
@@ -142204,6 +142225,366 @@
         ]
       }
     },
+    "/api/v1/payments/initiations": {
+      "get": {
+        "operationId": "PaymentStatusController_initiations",
+        "parameters": [
+          {
+            "name": "cursor",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 25,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/PaymentInitiationPageDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Capability not granted"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "List mobile-money payment initiations",
+        "tags": [
+          "Finance"
+        ]
+      }
+    },
+    "/api/v1/payments/status/{reference}": {
+      "get": {
+        "operationId": "PaymentStatusController_status",
+        "parameters": [
+          {
+            "name": "reference",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "maxLength": 255,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/PaymentStatusView"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Capability not granted"
+          },
+          "404": {
+            "description": "Payment not found"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Read the stored status of one initiated payment; settles nothing",
+        "tags": [
+          "Finance"
+        ]
+      }
+    },
+    "/api/v1/staff/{id}/employment-transitions/current": {
+      "get": {
+        "operationId": "EmploymentCurrentTransitionController_current",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/CurrentEmploymentTransitionResponseDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Capability not granted"
+          },
+          "404": {
+            "description": "Staff member not found"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Read the current employment transition",
+        "tags": [
+          "Staff"
+        ]
+      }
+    },
+    "/api/v1/employment-exit/staff": {
+      "get": {
+        "operationId": "EmploymentExitSubjectsController_list",
+        "parameters": [
+          {
+            "name": "cursor",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 25,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/EmploymentExitSubjectPageDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid cursor or limit"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Capability not granted"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "List the staff whose exit status can be read",
+        "tags": [
+          "Staff"
+        ]
+      }
+    },
+    "/api/v1/platform/performance": {
+      "get": {
+        "operationId": "PlatformPerformanceController_read",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/PlatformPerformanceDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Platform operator authority required"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Request figures of the last 24 hours",
+        "tags": [
+          "Platform"
+        ]
+      }
+    },
     "/api/v1/organization/institution-level": {
       "put": {
         "operationId": "InstitutionLevelController_set",
@@ -238401,6 +238782,152 @@
           "token"
         ]
       },
+      "NotificationUnreadCountDto": {
+        "type": "object",
+        "properties": {
+          "count": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "count"
+        ]
+      },
+      "NotificationRouteDto": {
+        "type": "object",
+        "properties": {
+          "route": {
+            "type": "string",
+            "maxLength": 200,
+            "description": "In-app path"
+          },
+          "type": {
+            "type": "string",
+            "maxLength": 40
+          },
+          "category": {
+            "type": "string",
+            "maxLength": 40
+          },
+          "id": {
+            "type": "string",
+            "maxLength": 64
+          }
+        }
+      },
+      "NotificationInboxItemDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "title": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string",
+            "description": "Severity or content type"
+          },
+          "channels": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "read": {
+            "type": "boolean"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "data": {
+            "$ref": "#/components/schemas/NotificationRouteDto"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "message",
+          "type",
+          "channels",
+          "read",
+          "createdAt",
+          "data"
+        ]
+      },
+      "NotificationInboxMetaDto": {
+        "type": "object",
+        "properties": {
+          "total": {
+            "type": "integer"
+          },
+          "limit": {
+            "type": "integer",
+            "maximum": 100
+          },
+          "hasMore": {
+            "type": "boolean"
+          },
+          "nextCursor": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "total",
+          "limit",
+          "hasMore",
+          "nextCursor"
+        ]
+      },
+      "NotificationInboxPageDto": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "maxItems": 100,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/NotificationInboxItemDto"
+            }
+          },
+          "meta": {
+            "$ref": "#/components/schemas/NotificationInboxMetaDto"
+          },
+          "pagination": {
+            "type": "string",
+            "enum": [
+              "LIVE_KEYSET"
+            ]
+          }
+        },
+        "required": [
+          "data",
+          "meta",
+          "pagination"
+        ]
+      },
+      "NotificationReadReceiptDto": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "description": "The request was handled"
+          },
+          "read": {
+            "type": "boolean",
+            "description": "True only when the caller's own notification is now read"
+          }
+        },
+        "required": [
+          "success",
+          "read"
+        ]
+      },
       "UpdateNotificationPreferencesDto": {
         "type": "object",
         "properties": {
@@ -325647,6 +326174,263 @@
           "reading_level"
         ]
       },
+      "PaymentStatusView": {
+        "type": "object",
+        "properties": {
+          "reference": {
+            "type": "string",
+            "description": "The identity initiation returned"
+          },
+          "payment_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "method": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "description": "The stored status; never asked of a provider"
+          },
+          "receipt_number": {
+            "type": "string"
+          },
+          "initiated_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "reference",
+          "payment_id",
+          "method",
+          "status",
+          "receipt_number",
+          "initiated_at",
+          "updated_at"
+        ]
+      },
+      "PaymentInitiationPageDto": {
+        "type": "object",
+        "properties": {
+          "pagination": {
+            "type": "string",
+            "enum": [
+              "LIVE_KEYSET"
+            ]
+          },
+          "items": {
+            "maxItems": 100,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PaymentStatusView"
+            }
+          },
+          "next_cursor": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "pagination",
+          "items",
+          "next_cursor"
+        ]
+      },
+      "CurrentEmploymentTransitionView": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "transition_type": {
+            "type": "string"
+          },
+          "effective_date": {
+            "type": "string",
+            "format": "date"
+          }
+        },
+        "required": [
+          "id",
+          "transition_type",
+          "effective_date"
+        ]
+      },
+      "CurrentEmploymentTransitionResponseDto": {
+        "type": "object",
+        "properties": {
+          "current": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/CurrentEmploymentTransitionView"
+              }
+            ]
+          }
+        },
+        "required": [
+          "current"
+        ]
+      },
+      "EmploymentExitSubjectView": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "staff_number": {
+            "type": "string"
+          },
+          "full_name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "staff_number",
+          "full_name"
+        ]
+      },
+      "EmploymentExitSubjectPageDto": {
+        "type": "object",
+        "properties": {
+          "pagination": {
+            "type": "string",
+            "enum": [
+              "LIVE_KEYSET"
+            ]
+          },
+          "items": {
+            "maxItems": 100,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/EmploymentExitSubjectView"
+            }
+          },
+          "next_cursor": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "pagination",
+          "items",
+          "next_cursor"
+        ]
+      },
+      "PlatformPerformanceHourDto": {
+        "type": "object",
+        "properties": {
+          "request_count": {
+            "type": "number"
+          },
+          "error_count": {
+            "type": "number",
+            "description": "Requests answered with status 500 or above"
+          },
+          "average_latency_ms": {
+            "type": "number",
+            "nullable": true
+          },
+          "hour": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "request_count",
+          "error_count",
+          "average_latency_ms",
+          "hour"
+        ]
+      },
+      "PlatformPerformanceEndpointDto": {
+        "type": "object",
+        "properties": {
+          "request_count": {
+            "type": "number"
+          },
+          "error_count": {
+            "type": "number",
+            "description": "Requests answered with status 500 or above"
+          },
+          "average_latency_ms": {
+            "type": "number",
+            "nullable": true
+          },
+          "method": {
+            "type": "string"
+          },
+          "route": {
+            "type": "string",
+            "description": "Route template"
+          },
+          "max_latency_ms": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "request_count",
+          "error_count",
+          "average_latency_ms",
+          "method",
+          "route",
+          "max_latency_ms"
+        ]
+      },
+      "PlatformPerformanceDto": {
+        "type": "object",
+        "properties": {
+          "request_count": {
+            "type": "number"
+          },
+          "error_count": {
+            "type": "number",
+            "description": "Requests answered with status 500 or above"
+          },
+          "average_latency_ms": {
+            "type": "number",
+            "nullable": true
+          },
+          "window_hours": {
+            "type": "number"
+          },
+          "hourly": {
+            "maxItems": 24,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PlatformPerformanceHourDto"
+            }
+          },
+          "endpoints": {
+            "maxItems": 100,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PlatformPerformanceEndpointDto"
+            }
+          },
+          "endpoints_truncated": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "request_count",
+          "error_count",
+          "average_latency_ms",
+          "window_hours",
+          "hourly",
+          "endpoints",
+          "endpoints_truncated"
+        ]
+      },
       "SetInstitutionLevelDto": {
         "type": "object",
         "properties": {
@@ -344902,6 +345686,13 @@
       "LocalePolicyLevelStructurePageDto": {
         "type": "object",
         "properties": {
+          "pagination": {
+            "type": "string",
+            "enum": [
+              "LIVE_KEYSET"
+            ],
+            "description": "Paging mode (API_DESIGN_SPEC §1): each page reflects current authorized state; no snapshot completeness claim"
+          },
           "data": {
             "type": "array",
             "items": {
@@ -344913,6 +345704,7 @@
           }
         },
         "required": [
+          "pagination",
           "data",
           "meta"
         ]
@@ -345170,6 +345962,13 @@
       "LocalePolicySubjectPageDto": {
         "type": "object",
         "properties": {
+          "pagination": {
+            "type": "string",
+            "enum": [
+              "LIVE_KEYSET"
+            ],
+            "description": "Paging mode (API_DESIGN_SPEC §1): each page reflects current authorized state; no snapshot completeness claim"
+          },
           "data": {
             "type": "array",
             "items": {
@@ -345181,6 +345980,7 @@
           }
         },
         "required": [
+          "pagination",
           "data",
           "meta"
         ]

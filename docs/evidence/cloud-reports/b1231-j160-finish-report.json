@@ -1,0 +1,91 @@
+{
+  "verdict": "PARTIAL",
+  "base": "origin/feature/cloud-b1231-tertiary-routes-j160 @8119e08e08 (origin/dev not merged)",
+  "head": "ded6a1b400 (last code commit; this report is committed on top of it)",
+  "findings": {
+    "F1 HIGH cross-school choice read": {
+      "state": "DONE",
+      "code": "backend/src/tvet/competency/tvet-producer-named.guard.ts (namesTwoSchools)",
+      "test": "backend/src/tvet/tvet-producer-named-approver.http.spec.ts AC4",
+      "red": "Tests: 2 failed, 70 passed, 72 total (both choice reads answered 200)",
+      "green": "Tests: 72 passed, 72 total"
+    },
+    "F2 HIGH (brief H1) approver decides blind": {
+      "state": "DONE",
+      "done": "New read GET /tvet/outcome-invalidation-requests/:requestId/voided-results, named approver only: the count and, 25 per page, the component outcome plus every award decision still in force whose evidence set cites it, by learner name, with recorder and requester. Approve and Reject stay off until it has loaded. A rule request names its programme and certification rule version. The key filter that printed raw payload keys is gone.",
+      "code": "backend/src/tvet/competency/tvet-producer-subjects.helper.ts; backend/src/tvet/tvet-producer-choices.controller.ts (voidedResults); apps/portal/src/pages/tvet/rule-publication/VoidedResults.tsx, RequestDetails.tsx, RequestList.tsx",
+      "test": "tvet-producer-subjects.pglite.spec.ts; tvet-producer-named-approver.http.spec.ts; RulePublication.J160-J162.test.tsx AC5",
+      "red": "pglite against a stub: Tests: 6 failed, 6 total. Screen: Tests 5 failed | 4 passed (9), AC5 and AC6 together",
+      "green": "pglite 6 passed; screen 9 passed"
+    },
+    "F3 HIGH (brief H2) no real user can draft a competency rule version": {
+      "state": "NOT DONE",
+      "why": "A certification rule version written as draft then second named approver needs a stored draft. tvet_producer_submissions_family_check is closed at four families and no other table holds this draft, so a migration is required. The rules say a session picks no number and adds no file without one.",
+      "also_blocking": "certification_rule_versions requires a regulator_authority_versions row and an accreditor_vocabulary_versions row (supabase/migrations/20261110124526_62_institution_model_records.sql:628-633). Their routes need tvet.regulator_authority.* and tvet.accreditor_vocabulary.*, which are not in backend/src/auth/role-grants/school-capability.catalogue.ts, so nobody can hold them.",
+      "proposed_design": "Migration: add family 'certification_rule_versions' to the CHECK and typed columns regulator_authority_version_id and accreditor_vocabulary_version_id (add both keys to the payload key exclusion CHECK). New approver family for the second person. The drafter must be written as certification_rule_versions.created_by (publishCompetencyRule refuses AUTHOR_MISMATCH otherwise). Retire or gate the single-person POST tvet/programmes/:id/certification-rule-versions, which a holder of tvet.certification_rule.version can call today. Writer screens for the regulator and vocabulary versions once their capabilities may be granted.",
+      "partial_help": "The draft form now says in a sentence that the caller has no certification rule version to draft from, and offers no dead submit button."
+    }
+  },
+  "cto_points": {
+    "paged drafts shape": "Kept {items, pagination}. grep for 'academic-periods/drafts' and 'AcademicPeriodDraft' over apps and packages finds only packages/shared/src/api/generated/operations.ts: no reader to change.",
+    "one named approver": "An author is offered no Approve or Reject and reads that a second named approver has to decide (AC6)."
+  },
+  "self_check": {
+    "1 menu entry": "No new screen; the existing 'Competency rules' entry holds both tabs.",
+    "2 picked from lists": "No id is typed or pasted. Rule name, accreditor reference, mapping evidence reference and the definition JSON are typed text.",
+    "3 route mounted": "Yes: TvetProducerChoicesController is in TvetModule; the HTTP spec reaches it.",
+    "4 stored grant": "School-named approver grant. The role-label door is unchanged.",
+    "5 catalogue row": "tvet.outcome_invalidation_request.voided_results, pending BP-TVET-INVALIDATION-EFFECTS-001 / AC-001, on no release list, PENDING_REGISTRATION entry and PINNED line added. Unmapped baseline unchanged. The other rows the screen uses are unchanged.",
+    "6 real guard chain": "Admits the named grant-only person; refuses without the nomination, the other family, another school, a support session and a release-restricted runtime.",
+    "7 type checks": "backend tsc --noEmit -p tsconfig.json clean after the last backend source change; portal typecheck PASS, 0 errors on the final head",
+    "8 no made-up secrets": "None added."
+  },
+  "who_writes_the_lists": {
+    "programme and certification rule version (rule draft)": "certification_rule_versions, by POST tvet/programmes/:id/certification-rule-versions; no screen, and its two source rows have no possible writer. NOT FINISHED.",
+    "learner (invalidation draft)": "students, by the existing enrolment screens; listed only with a recorded outcome.",
+    "outcome (invalidation draft)": "competency_component_outcomes, by the recording assessor. Each is recorded under a published competency rule version, so on a fresh operator-provisioned school this list stays empty until F3 is closed.",
+    "requests (both tabs)": "tvet_producer_submissions, by the two draft forms.",
+    "voided results": "competency_component_outcomes and competency_award_decisions, by the outcome and award routes."
+  },
+  "six_points": {
+    "J160": "1 holds; 2 rule routes hold; 3 by source only; 4 by source; 5 holds in a non-release build; 6 FAILS (F3)",
+    "J162": "1 holds; 2 holds; 3 by source only; 4 by source; 5 holds in a non-release build; 6 not proven (depends on F3 on a fresh school, and only the recording assessor's request can be approved)"
+  },
+  "tests": {
+    "backend src/tvet src/auth/role-grants src/release-catalogue (before the last three commits' portal-only work)": "head: Tests: 7 failed, 4170 passed, 4177 total. base: 7 failed, 4155 passed, 4162 total. Same failing names. tvet-producer-subjects.pglite.spec.ts was included in the head run.",
+    "backend src/common src/ux-journeys src/approver-grants": "head and base identical: Test Suites: 21 failed, 712 passed, 733 total; Tests: 34 failed, 11181 passed, 11215 total",
+    "backend repo-contract for src/release-catalogue src/tvet src/auth/role-grants": "head 12 suites, 177 passed; base 12 suites, 176 passed",
+    "portal src/pages/tvet src/lib/api src/tests": "Tests 11 failed | 27151 passed (27162); the same 5 files give the same 11 failing names on base, and the census diff lines of three of them are identical",
+    "packages/shared": "Tests 25 passed (25); tsc clean",
+    "unbounded-queries": "PASS: 8977 backend files, 1885 findMany calls, zero unbounded",
+    "god-files": "PASS: 8474 source files scanned with four per-tree floors",
+    "route-piece gates": "release catalogue (failures=17 unmapped_new=17), persistence contract, wire-contract, migration RLS and restore notes are red with the same last lines on base and head",
+    "generated": "backend/openapi.json exported from a fresh build; operation catalogue --check passes; packages/shared regenerated"
+  },
+  "changed_assertions": [
+    "release-catalogue-fr-007.spec.ts PINNED: one line added",
+    "release-list-cites-registered-rows.repo-contract.test.ts: one pending entry added",
+    "tvet-producer-named-approver.http.spec.ts: the new route added to ROUTES; its admit case does not expect 200 because the empty store holds no request"
+  ],
+  "migration_numbers_needed": "1: certification rule version drafts (F3)",
+  "owner_must_add": [
+    "confirm the pending id BP-TVET-INVALIDATION-EFFECTS-001 before main"
+  ],
+  "join_steps": [
+    "regenerate Dart projections (no Dart toolchain here)",
+    "the join steps of b1231-tertiary-routes-j160-report.json still apply"
+  ],
+  "questions": [
+    "May tvet.regulator_authority.* and tvet.accreditor_vocabulary.* be made grantable by the school administrator? It admits new holders. Default taken: no.",
+    "Should an invalidation also act on award decisions that cite the outcome? Today they are shown to the approver and left unchanged (feature 91 FR-020)."
+  ],
+  "owner_questions": [
+    "PROVISIONAL: 'results voided' is read as the component outcome plus every award decision in force that cites it."
+  ],
+  "not_done": [
+    "F3 / brief H2: J160 stays open",
+    "Dart clients",
+    "Verifier follow-up: the outcome list still offers outcomes another assessor recorded; such a request is stored and can never be approved",
+    "menu reach over the real GET /me/capabilities is still not proven"
+  ]
+}

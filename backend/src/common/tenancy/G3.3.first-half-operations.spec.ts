@@ -231,6 +231,7 @@ const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
     'finance.fee_policy_draft.create',
     'finance.fee_policy_draft.revise',
     'finance.fee_policy.publish',
+    'finance.fee_policy_choices.read',
     'finance.obligation.batch.create',
     'finance.obligation.batch.resume',
     'finance.settlement.allocate',

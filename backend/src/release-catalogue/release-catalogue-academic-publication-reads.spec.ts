@@ -132,9 +132,13 @@ describe('list A grade staff read-backs in the release operation catalogue', () 
   });
 
   it('BP-RELEASE-AC-005: a neighbouring grade read that is not listed stays UNLISTED_BINDING', () => {
-    // The review queue is served by the same controller and needs its own
-    // listing; it inherits nothing from the two reads above.
-    const neighbour = 'GET /api/v1/academic-publication/grades/review-queue';
+    // The review queue is served by the same controller and has its own
+    // listing (FR-021-AC-005); it inherits nothing from the two reads above.
+    const queue = 'GET /api/v1/academic-publication/grades/review-queue';
+    expect(
+      gate(queue, new Set([PUBLISHED_OPERATION_ID, HISTORY_OPERATION_ID])),
+    ).toMatchObject({ allow: false, reason: 'NOT_ADMITTED' });
+    const neighbour = 'GET /api/v1/academic-publication/grades/appeals';
     expect(index.has(neighbour)).toBe(false);
     expect(
       gate(neighbour, new Set([PUBLISHED_OPERATION_ID, HISTORY_OPERATION_ID])),

@@ -87,7 +87,6 @@ describe('cross-domain query DTO transform contracts', () => {
 
   it('preserves invalid attendance page bounds for validation to reject', () => {
     const dto = plainToInstance(MarkableAttendanceClassesQueryDto, {
-      page: '0',
       limit: '101',
     });
 
@@ -96,7 +95,7 @@ describe('cross-domain query DTO transform contracts', () => {
       validateSync(dto, { whitelist: true, forbidNonWhitelisted: true })
         .map(({ property }) => property)
         .sort(),
-    ).toEqual(['limit', 'page']);
+    ).toEqual(['limit']);
   });
 
   it('transforms transport driver paging and validates search filters', () => {

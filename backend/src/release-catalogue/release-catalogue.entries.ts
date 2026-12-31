@@ -3781,6 +3781,22 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
       'roster labels, the exact maximum and each listed learner newest version; no rank, ability or risk field',
   }),
 
+  // PENDING REGISTRATION (ledger BM-296): its own id, on no release list.
+  academicPublicationRead({
+    id: 'publication.grade.review_queue.read',
+    binding: 'GET /api/v1/academic-publication/grades/review-queue',
+    requirement: 'BP-GRADE-REVIEW-QUEUE-READ-001',
+    acceptanceIds: ['BP-GRADE-REVIEW-QUEUE-READ-AC-001'],
+    purpose:
+      'read the submitted versions of one assessment that are waiting for review or approval',
+    resourceScope:
+      'non-draft version rows of one assessment inside the caller tenant and leaf school, at most 100 per response',
+    dutySeparation:
+      'read-only; moderation and decision are separate operations and a preparer is flagged on each row',
+    projection:
+      'version rows, review outcomes and policy stages; no rank, ability or risk field',
+  }),
+
   // ------------------ LEARNER BATCH INPUT CHOICES (feature 96, INV-AUTHZ-046)
   //
   // The learner roster batch is a list A row (BP-LEARNER-ONBOARD-BATCH-001);
@@ -6361,22 +6377,16 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
     effect_time_revalidation: ['ENTITLEMENT', 'RELATIONSHIP', 'PROFILE'],
     semantic_digest: 'sem.v1:attendance.commit.read',
   },
+  // PENDING REGISTRATION (ledger BM-296): its own id, on no release list, so no
+  // root selects the read. Listing is not enabling.
   {
     catalogue_operation_id: 'attendance.class.markable_list',
     operation_class: 'BUSINESS_HTTP',
     artifact_member: BACKEND_ARTIFACT_MEMBER,
     binding: 'GET /api/v1/attendance/markable-classes',
     client_versions: [],
-    requirement_id: 'BP-ATTENDANCE-COMMIT-001',
-    acceptance_ids: [
-      'BP-ATTENDANCE-COMMIT-AC-001',
-      'BP-BLUEPRINT-0054-R01-AC-001',
-      'BP-BLUEPRINT-0316-R03-AC-001',
-      'BP-BLUEPRINT-0366-R03-AC-001',
-      'BP-BLUEPRINT-0473-R04-AC-001',
-      'BP-BLUEPRINT-0518-R05-AC-001',
-      'BP-BLUEPRINT-0524-R02-AC-001',
-    ],
+    requirement_id: 'BP-ATTENDANCE-MARKABLE-CLASS-LIST-001',
+    acceptance_ids: ['BP-ATTENDANCE-MARKABLE-CLASS-LIST-AC-001'],
     scope_kind: 'TENANT_SCHOOL_RESOURCE',
     authentication_class: 'USER',
     dependencies: [],
@@ -7659,6 +7669,37 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
     effect_time_revalidation: ['ENTITLEMENT', 'RELATIONSHIP', 'PROFILE'],
     semantic_digest: 'sem.v1:assessments.assessment.read',
   },
+  // PENDING REGISTRATION (ledger BM-296): its own id, on no release list, so no
+  // root selects the read. Listing is not enabling.
+  {
+    catalogue_operation_id: 'assessments.assessment.list',
+    operation_class: 'BUSINESS_HTTP',
+    artifact_member: BACKEND_ARTIFACT_MEMBER,
+    binding: 'GET /api/v1/assessments',
+    client_versions: [],
+    requirement_id: 'BP-ASSESSMENT-LIST-READ-001',
+    acceptance_ids: ['BP-ASSESSMENT-LIST-READ-AC-001'],
+    scope_kind: 'TENANT',
+    authentication_class: 'USER',
+    dependencies: [],
+    data_class: 'TENANT_ACADEMIC_RECORD',
+    effect_class: 'NONE',
+    idempotency: 'NONE',
+    gates: ['supabase-session', 'tenant-predicate', 'manifest-admission'],
+    audit_policy: 'denial-audited-no-payload',
+    signals: [DENIAL_SIGNAL],
+    recovery_path: 'repeat the read after session or grant refresh',
+    purpose:
+      'choose the assessment whose published or submitted grades the caller manages',
+    resource_scope:
+      'assessments inside the caller tenant, narrowed to the granted or role-scoped schools, classes and subjects; at most 100 per response',
+    duty_separation:
+      'read-only; approve, publish, correct and withdraw are separate catalogued operations',
+    projection:
+      'assessment rows with class, subject and term labels and a grade count; no learner or grade row',
+    effect_time_revalidation: ['ENTITLEMENT', 'RELATIONSHIP', 'PROFILE'],
+    semantic_digest: 'sem.v1:assessments.assessment.list',
+  },
   ...progressionPolicyEntries(),
   ...admissionsPolicySetUpEntries(),
   ...tenantOwnerLifecycleEntries(),
@@ -7727,6 +7768,40 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
     projection: 'the stored grade level only',
     effect_time_revalidation: ['ENTITLEMENT', 'RELATIONSHIP', 'PROFILE'],
     semantic_digest: 'sem.v1:academic.grade_level.create',
+  },
+  // PENDING REGISTRATION (ledger BM-296): its own id, on no release list.
+  // The route has no @DurableMutation yet: a repeat is refused only by the
+  // unique class name per academic year. Admitting it needs that contract first.
+  {
+    catalogue_operation_id: 'classes.class.create',
+    operation_class: 'BUSINESS_HTTP',
+    artifact_member: BACKEND_ARTIFACT_MEMBER,
+    binding: 'POST /api/v1/classes',
+    client_versions: [],
+    requirement_id: 'BP-SCHOOL-CLASS-CREATE-001',
+    acceptance_ids: ['BP-SCHOOL-CLASS-CREATE-AC-001'],
+    scope_kind: 'TENANT_SCHOOL',
+    authentication_class: 'USER',
+    dependencies: [],
+    data_class: 'TENANT_ACADEMIC_RECORD',
+    effect_class: 'ZERO_OR_ONE',
+    idempotency: 'INTENT_ID',
+    gates: [
+      'supabase-session',
+      'tenant-school-predicate',
+      'manifest-admission',
+    ],
+    audit_policy: 'denial-audited-no-payload',
+    signals: [DENIAL_SIGNAL],
+    recovery_path:
+      'the class name is unique per academic year, so a repeat is refused and the first row stays',
+    purpose: 'create one class of one school with its first stream',
+    resource_scope:
+      'one class and its first stream at the named school inside the session tenant',
+    duty_separation: 'updating and archiving are separate operations',
+    projection: 'the stored class only',
+    effect_time_revalidation: ['ENTITLEMENT', 'RELATIONSHIP', 'PROFILE'],
+    semantic_digest: 'sem.v1:classes.class.create',
   },
   ...WAVE_A1_CATALOGUE_ENTRIES,
   // Feature 96 FR-013: fragments/cohort-section-links.entries.ts, PENDING REGISTRATION.

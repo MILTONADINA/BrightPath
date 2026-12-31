@@ -337,6 +337,7 @@ const PINNED: Record<string, string> = {
     'GET /api/v1/academic/assignments/staff-choices',
   'academic.calendar.publish': 'POST /api/v1/academic/calendars/:id/publish',
   'academic.grade_level.create': 'POST /api/v1/classes/grade-levels',
+  'classes.class.create': 'POST /api/v1/classes',
   'academic.institution_level.set':
     'PUT /api/v1/organization/institution-level',
   'academic.level_structure.create': 'POST /api/v1/academic/level-structures',
@@ -403,6 +404,10 @@ const PINNED: Record<string, string> = {
   'attendance.policy.current': 'GET /api/v1/attendance/policies/current',
   'attendance.commit.read':
     'GET /api/v1/attendance/configured-sessions/:id/commit',
+  'attendance.class.markable_list': 'GET /api/v1/attendance/markable-classes',
+  'assessments.assessment.list': 'GET /api/v1/assessments',
+  'publication.grade.review_queue.read':
+    'GET /api/v1/academic-publication/grades/review-queue',
   'attendance.session.list': 'GET /api/v1/attendance/configured-sessions',
   'attendance.session.read': 'GET /api/v1/attendance/configured-sessions/:id',
   'attendance.session.roster':
@@ -504,7 +509,6 @@ const PINNED: Record<string, string> = {
   // FR-047 catalogues the class list the marking screen reads first. Ledger
   // BM-128; review merge-receipts/verifier-class-list-b1381a0371.json;
   // supervisor ruling 2026-12-23, owner confirms before main.
-  'attendance.class.markable_list': 'GET /api/v1/attendance/markable-classes',
   // Views (FIRST_SCHOOL_PORTAL_V1 rows 41, 43, 44, 45, 50-54): all NOT_MAPPED,
   // so no id is pinned; release-catalogue-rows-views.spec.ts pins the absence.
   // Wave c1: sixteen governed TVET and alumni bindings, none admitted.

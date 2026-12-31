@@ -403,6 +403,8 @@ const SINGLE_ACTOR_ENTRIES: readonly string[] = [
   // Feature 30 FR-096/FR-097 school set-up and feature 38's assignment list:
   // one actor writes or reads; the routes name no second actor.
   'academic.grade_level.create',
+  // Creates one class; updating and archiving are separate operations.
+  'classes.class.create',
   'academic.institution_level.set',
   'conduct.safety_assignment.list',
   // Feature 38 FR-015: a holder of the stored named grant
@@ -465,6 +467,10 @@ const SINGLE_ACTOR_ENTRIES: readonly string[] = [
   'notification.inbox.list',
   'notification.inbox.unread-count',
   'notification.inbox.mark-read',
+  // Supporting read of a screen: read-only; no second actor.
+  'assessments.assessment.list',
+  // Supporting read of a screen: read-only; no second actor.
+  'publication.grade.review_queue.read',
   'meta.health.liveness',
   'meta.health.readiness',
   'meta.version_policy.check',

@@ -6,6 +6,7 @@
  * provider token is verified) except where a case must supply a session.
  * The doubles apply the where the backend sends (service_role bypasses RLS).
  */
+import { rolesHolding } from '../auth/role-grants/first-school-role.catalogue';
 import { generateKeyPairSync } from 'node:crypto';
 import type { ExecutionContext } from '@nestjs/common';
 import { APP_INTERCEPTOR } from '@nestjs/core';
@@ -318,6 +319,11 @@ describe('FR-047 markable classes follow the stored grant', () => {
       'BP-ATTENDANCE-COMMIT-001',
     ]);
     expect(Reflect.getMetadata('roles', handler)).toBeUndefined();
+  });
+
+  it('BP-ATTENDANCE-COMMIT-001 FR-047: every role that may capture may commit, so a capture holder is offered the list', () => {
+    expect(rolesHolding('BP-ATTENDANCE-CAPTURE-001')).toEqual(['teacher']);
+    expect(rolesHolding('BP-ATTENDANCE-COMMIT-001')).toEqual(['teacher']);
   });
 
   it('BP-ATTENDANCE-COMMIT-001 FR-047: lists homeroom, section and subject classes for a teacher with grant rows only', async () => {

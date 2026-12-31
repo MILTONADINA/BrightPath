@@ -121,7 +121,7 @@ const ROWS = [
   // ruling 2026-12-23, owner confirms before main.
   {
     row: 26,
-    requirement: 'BP-ATTENDANCE-COMMIT-001',
+    requirement: 'BP-ATTENDANCE-MARKABLE-CLASS-LIST-001',
     id: 'attendance.class.markable_list',
     binding: 'GET /api/v1/attendance/markable-classes',
     controller: AttendanceMarkableClassesController,

@@ -254,6 +254,16 @@ const PINNED: Record<string, string> = {
   // The read of who may be assigned, under the assignment requirement.
   // Ledger BM-147. Review file: merge-receipts/verifier-assign-holder-0ad48d5fce.json.
   // supervisor ruling 2026-12-23, owner confirms before main
+  'tertiary.offering_section_mapping.create':
+    'POST /api/v1/tertiary/offering-section-mappings',
+  'tertiary.offering_section_mapping.end':
+    'POST /api/v1/tertiary/offering-section-mappings/:id/end',
+  'tertiary.offering_section_mapping.list':
+    'GET /api/v1/tertiary/offering-section-mappings',
+  'tertiary.offering_section_mapping_offering.list':
+    'GET /api/v1/tertiary/offering-section-mappings/offerings',
+  'tertiary.offering_section_mapping_section.list':
+    'GET /api/v1/tertiary/offering-section-mappings/class-sections',
   'timetable.assignable_teacher.list':
     'GET /api/v1/timetables/assign-teacher/candidates',
   'enrolment.prerequisite-policy.draft':

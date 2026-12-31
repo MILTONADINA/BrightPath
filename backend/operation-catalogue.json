@@ -1,7 +1,7 @@
 {
   "schema": "brightpath.operation-catalogue.v1",
-  "digest": "sha256:e2e4b721fcd806398fa3a73b2bf13a105a51af23ac365226687a98f01fc691d9",
-  "count": 3424,
+  "digest": "sha256:e11f54cb7b0e8ed357ac3c6cc68c41b825a7bbc42a452e9f31c19e274c1d5962",
+  "count": 3429,
   "unclassified_count": 67,
   "operations": [
     {
@@ -19854,6 +19854,48 @@
       ],
       "public_marker": false,
       "source": "backend/src/university/tertiary-offering-browse.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/tertiary/offering-section-mappings",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/tertiary/offering-section-mappings",
+      "owning_module": "university",
+      "auth_class": "supabase-session",
+      "guards": [
+        "OfferingSectionMappingGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/university/tertiary-offering-section-mapping.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/tertiary/offering-section-mappings/class-sections",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/tertiary/offering-section-mappings/class-sections",
+      "owning_module": "university",
+      "auth_class": "supabase-session",
+      "guards": [
+        "OfferingSectionMappingGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/university/tertiary-offering-section-mapping.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/tertiary/offering-section-mappings/offerings",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/tertiary/offering-section-mappings/offerings",
+      "owning_module": "university",
+      "auth_class": "supabase-session",
+      "guards": [
+        "OfferingSectionMappingGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/university/tertiary-offering-section-mapping.controller.ts"
     },
     {
       "id": "backend:GET /api/v1/tertiary/policies",
@@ -43388,6 +43430,34 @@
       ],
       "public_marker": false,
       "source": "backend/src/university/tertiary-offering-publication.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/tertiary/offering-section-mappings",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/tertiary/offering-section-mappings",
+      "owning_module": "university",
+      "auth_class": "supabase-session",
+      "guards": [
+        "OfferingSectionMappingGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/university/tertiary-offering-section-mapping.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/tertiary/offering-section-mappings/:id/end",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/tertiary/offering-section-mappings/:id/end",
+      "owning_module": "university",
+      "auth_class": "supabase-session",
+      "guards": [
+        "OfferingSectionMappingGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/university/tertiary-offering-section-mapping.controller.ts"
     },
     {
       "id": "backend:POST /api/v1/tertiary/offers/:id/responses",

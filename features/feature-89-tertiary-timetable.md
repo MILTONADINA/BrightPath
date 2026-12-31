@@ -127,6 +127,12 @@ Every owned row carries the per-row cells of `docs/product/PRODUCT_REQUIREMENT_R
 | `BP-TIMETABLE-DRAFT-001`, `BP-TIMETABLE-PUBLISH-001`, `BP-TIMETABLE-VIEW-001`, `BP-TIMETABLE-WITHDRAW-001` | ATOMIC_REQUIREMENT / PILOT_TEMPLATE_UNAPPROVED | 001..004, 006..013 | 005 |
 
 ---
+- **FR-021** (J086; CTO answer 2026-12-30, **PROVISIONAL**, owner confirms before main): the offering-to-section mapping names which class section a course offering of a school is taught in.
+  1. **Record.** One row per school, offering and class section in `tertiary_offering_section_mappings`: tenant, leaf school, offering (`course_offerings.id`), class section (`class_sections.id`), who created it and when, and who ended it and when. All columns are typed; row level security gives the client roles nothing. At most one mapping in force exists per tenant, offering and class section.
+  2. **Write.** Create and end each carry an `intent_id`. A repeated create with the same intent and pair MUST answer the stored mapping and write nothing; the same intent with another pair, or a new intent for a pair already in force, MUST answer 409. A mapping is corrected by ending it, never by changing or deleting it; ending an ended mapping MUST answer it unchanged. Each new mapping and each end is audited in the same transaction.
+  3. **Scope.** The offering MUST be an active offering of that tenant and school, and the class section an active section of that tenant whose class or programme belongs to that school. Anything else answers the generic not-found.
+  4. **Who.** Every route (list, the two picker lists, create, end) is admitted only by a stored named grant of `TERTIARY_OFFERING_CREATE` (feature 88 US-88.8) at that school. A role label, a role grant without the named capability and a support session are refused. Lists are keyset paged at 100 rows at most.
+  5. **What it does not do.** The mapping changes no registration, no timetable and no personal projection, and grants no timetable capability: a school may grant only timetable capabilities the catalogue lists, and it lists none, so the timetable routes of this feature stay deny-all. Nothing existing is mapped or backfilled.
 
 ## Assumptions
 

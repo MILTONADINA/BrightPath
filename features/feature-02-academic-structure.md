@@ -672,7 +672,7 @@ School data. Owner decision, 2026-12-22 12:11 CST: "use the academic-programmes 
 
 ### Not built here
 
-- **J086 course enrolments**: registrations are written by the feature-88 aggregate (`tertiary_course_reservations`, offering ids). The timetable reader still matches legacy section ids. Mapping the two identities is held for the supervisor.
+- **J086 course enrolments**: registrations are written by the feature-88 aggregate (`tertiary_course_reservations`, offering ids). The timetable reader still matches legacy section ids. The offering-to-class-section mapping record is specified in [feature-89](feature-89-tertiary-timetable.md) FR-021 (PROVISIONAL); the reader still does not use it.
 
 ---
 

@@ -21,6 +21,7 @@ import Stack from '@mui/material/Stack';
 import TextField from '@mui/material/TextField';
 import ExactLiteralConfirm from '../ExactLiteralConfirm';
 import { OFFLINE_COPY, isOnline, literalMatches, localInputToIso, newIntentId } from '../lifecycle-screen-shared';
+import { useStepUpLapse } from '../organization/step-up-lapse';
 import { UUID_PATTERN, mutationErrorMessage, nowLocalInput, postIntent } from './platform-lifecycle-shared';
 
 export interface CancellationResult {
@@ -39,30 +40,34 @@ interface TenantCancellationDialogProps {
   tenantId: string;
   tenantName: string;
   subscriptionId?: string;
+  review?: { version: number; earliest: string; noticeEnds: string; appealEnds: string; retained: string[] };
   onClose: () => void;
   onDone: (result: CancellationResult) => void;
 }
 
 /** Copy that must never describe cancellation as deletion (FR-018). */
 export const CANCELLATION_CONSEQUENCE =
-  'Cancelling ends the commercial service at the effective time the approved policy allows, after its notice and appeal periods. The school’s data is kept, its retained paths (such as export and support) stay available, and it can be reactivated within the policy window. Nothing is removed.';
+  'Cancelling ends the commercial service at the effective time the approved policy allows, after its notice and appeal periods. The school’s data is kept and nothing is removed; it can be reactivated within the policy window. Export is available until the effective date and is refused after it until retained export is available.';
 
 export default function TenantCancellationDialog({
   open,
   tenantId,
   tenantName,
   subscriptionId: initialSubscription,
+  review,
   onClose,
   onDone,
 }: TenantCancellationDialogProps) {
   const [subscriptionId, setSubscriptionId] = useState(initialSubscription ?? '');
-  const [policyVersion, setPolicyVersion] = useState('');
+  const approved = review?.version.toString() ?? '';
+  const [policyVersion, setPolicyVersion] = useState(approved);
   const [effective, setEffective] = useState(nowLocalInput);
   const [reason, setReason] = useState('');
   const [confirmation, setConfirmation] = useState('');
   const [intentId, setIntentId] = useState(newIntentId);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const lapsed = useStepUpLapse();
   const draft = { subscriptionId, policyVersion, effective, reason, confirmation };
   const markSaved = useUnsavedDraft(draft, saving);
   const leave = useGuardedLeave();
@@ -71,15 +76,15 @@ export default function TenantCancellationDialog({
   useEffect(() => {
     if (!open) return;
     setSubscriptionId(initialSubscription ?? '');
-    setPolicyVersion('');
+    setPolicyVersion(approved);
     const initialEffective = nowLocalInput();
     setEffective(initialEffective);
-    markSaved({ subscriptionId: initialSubscription ?? '', policyVersion: '', effective: initialEffective, reason: '', confirmation: '' });
+    markSaved({ subscriptionId: initialSubscription ?? '', policyVersion: approved, effective: initialEffective, reason: '', confirmation: '' });
     setReason('');
     setConfirmation('');
     setError(null);
     setIntentId(newIntentId());
-  }, [open, initialSubscription, markSaved]);
+  }, [open, initialSubscription, approved, markSaved]);
 
   const effectiveIso = localInputToIso(effective);
   const version = /^\d+$/.test(policyVersion) ? Number(policyVersion) : NaN;
@@ -111,7 +116,8 @@ export default function TenantCancellationDialog({
       markSaved(draft);
       onDone(result);
     } catch (err) {
-      setError(mutationErrorMessage(err));
+      // A lapsed factor returns the owner to the confirmation; nothing was written.
+      if (!lapsed(err)) setError(mutationErrorMessage(err));
     } finally {
       setSaving(false);
     }
@@ -136,7 +142,17 @@ export default function TenantCancellationDialog({
               required
               fullWidth
             />}
-            <TextField
+            {review ? (
+              <Alert severity="info">
+                Under policy {review.version}, commercial service ends no earlier than{' '}
+                {new Date(review.earliest).toLocaleString()} or your requested time, whichever is later.
+                If submitted now, notice ends {new Date(review.noticeEnds).toLocaleString()} and appeals close{' '}
+                {new Date(review.appealEnds).toLocaleString()}. We will show the final times after confirmation.
+                Export what you need before the effective date, no earlier than{' '}
+                {new Date(review.earliest).toLocaleString()}: from that date export is refused.
+                {review.retained.length > 0 && ` Retained access: ${review.retained.join(', ')}.`}
+              </Alert>
+            ) : <TextField
               id="tenant-cancellation-policy-version"
               label="Approved cancellation policy version"
               value={policyVersion}
@@ -147,7 +163,7 @@ export default function TenantCancellationDialog({
               disabled={saving}
               required
               fullWidth
-            />
+            />}
             <TextField
               id="tenant-cancellation-effective"
               label="Requested effective time (your local time)"

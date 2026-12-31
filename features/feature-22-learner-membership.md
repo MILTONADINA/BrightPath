@@ -308,6 +308,8 @@ Migration backfills `learner_memberships` from `student_enrollments` (adding the
 
 ---
 
+**Batch routes in the release catalogue (PROVISIONAL 2026-12-31, ledger BM-296; owner confirms before main)**: creating, reading, committing and cancelling a learner batch, reading its rows and superseding one row are catalogued operations `enrolment.batch.*`, each citing its own `BP-ENROLMENT-BATCH-*` id (pending registration, on no release list), so a restricted runtime refuses them until a signed manifest names the exact id. *Verified by:* `backend/src/release-catalogue/fragments/learner-batch.entries.spec.ts`.
+
 ## Security, Privacy & Offline
 
 **PII and data classes:** learner identity and membership history are children's personal data; decision reasons and appeals may include conduct, health or family information and are restricted to the decider, reviewer and authorized staff; handover packets are minimum-disclosure exports with a recipient and expiry; transfer-in payloads are untrusted external data.

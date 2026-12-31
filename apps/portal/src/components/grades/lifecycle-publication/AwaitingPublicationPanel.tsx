@@ -68,18 +68,19 @@ export function AwaitingPublicationPanel() {
               {rows.map((row) => {
                 const assessment = row.assessment_name ?? 'Name not available';
                 const { version } = row;
+                const learner = row.learner_name ?? 'Name not available';
                 return (
                   <TableRow key={version.id} data-testid={`awaiting-row-${version.id}`}>
                     <TableCell>{assessment}</TableCell>
                     <TableCell>{row.subject_name ?? 'Name not available'}</TableCell>
-                    <TableCell>{version.learner_id}</TableCell>
+                    <TableCell>{learner}</TableCell>
                     <TableCell>v{version.version}</TableCell>
                     <TableCell>{formatGradeValue(version.value, version.max_value)}</TableCell>
                     <TableCell>
                       <Button
                         variant="outlined"
                         sx={{ minHeight: 48 }}
-                        aria-label={`Publish ${assessment} for learner ${version.learner_id}`}
+                        aria-label={`Publish ${assessment} for learner ${learner}`}
                         onClick={() => setChosen(row)}
                       >
                         Publish

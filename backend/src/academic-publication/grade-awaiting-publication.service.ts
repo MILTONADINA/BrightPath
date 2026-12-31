@@ -2,7 +2,10 @@ import { Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import type { AcademicActor } from './academic-publication-actor.helper';
-import { loadAssessmentNames } from './grade-awaiting-publication-names.helper';
+import {
+  loadAssessmentNames,
+  loadLearnerNames,
+} from './grade-awaiting-publication-names.helper';
 import { GRADE_VERSION_STATES } from './grade-version-states';
 import { versionScope } from './grade-version-store.helper';
 import { toGradeVersionView } from './grade-version-view.helper';
@@ -53,6 +56,9 @@ export class GradeAwaitingPublicationService {
     const names = await loadAssessmentNames(this.prisma, actor, [
       ...new Set(rows.map((row) => row.assessment_id)),
     ]);
+    const learners = await loadLearnerNames(this.prisma, actor, [
+      ...new Set(rows.map((row) => row.learner_id)),
+    ]);
     const items = ids.flatMap((id) => {
       const row = byId.get(id);
       if (!row) return [];
@@ -61,6 +67,7 @@ export class GradeAwaitingPublicationService {
           assessment_name:
             names.get(row.assessment_id)?.assessment_name ?? null,
           subject_name: names.get(row.assessment_id)?.subject_name ?? null,
+          learner_name: learners.get(row.learner_id) ?? null,
           version: toGradeVersionView(row),
         },
       ];

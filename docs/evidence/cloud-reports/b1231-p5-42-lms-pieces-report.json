@@ -1,0 +1,157 @@
+{
+  "verdict": "PARTIAL",
+  "head": "ceaf512747bcfd62885135f4f15168d3c7b09c38",
+  "head_note": "Code head. This report is committed on top of it. Base: origin/dev, merged again before the final checks. Joined: origin/feature/q-lms-20261223 at 03d91f4a16.",
+  "items": {
+    "governance pieces joined": "done",
+    "access-grant pieces joined": "done",
+    "evidence pieces joined": "done",
+    "regenerated files": "done: backend/openapi.json, backend/operation-catalogue.json, packages/shared operations.ts. Not done: packages/dart-sdk (no dart here; it holds dev's bytes).",
+    "grant holder reaches the routes through the real guard chain": "done for a holder of a current named-approver grant who also has a stored staff role grant (FR-009.c). Waits for staff admission on dev for anyone with a named-approver grant and no stored staff role grant.",
+    "release catalogue rows, PENDING_REGISTRATION and FR-007 PINNED": "done: 36 rows in fragments/wave-f.entries.ts, 36 pending rows, 36 PINNED lines, no release list",
+    "HIGH and MEDIUM verifier findings": "done as repaired on q-lms; their specs pass on the joined head (src/lms has one failure, which is dev's own FR-073 AS-R9-AC1)",
+    "screens reached from the menu": "MISSING",
+    "J191 channel authorization": "not mine; admission and source ports stay dormant"
+  },
+  "spec_map": [
+    {
+      "criterion": "A grant holder reaches the lifecycle routes; everyone else, another school and a support session are refused",
+      "clause": "feature 66 FR-009.c (PROVISIONAL, new builder-written row)",
+      "test": "backend/src/lms/lms-lifecycle-grant-holder.route.spec.ts (real RolesGuard; only SupabaseGuard stubbed; the drafter is a role-label person)",
+      "red": "expected 201 \"Created\", got 404 \"Not Found\" (1 failed, 3 passed)",
+      "green": "4 passed",
+      "code": "backend/src/lms/lms-lifecycle-scope.service.ts",
+      "note": "The row was written after the test and code, not before."
+    },
+    {
+      "criterion": "Keyed path params are refused at the boundary",
+      "clause": "PREFLIGHT G3.6 census",
+      "test": "backend/src/common/validation/G3.6.release-route-validation-census.spec.ts",
+      "red": "three governed-record chainId routes listed as without a pipe",
+      "green": "passes",
+      "code": "governed-records/lms-governed-chain-id.pipe.ts"
+    },
+    {
+      "criterion": "A completion override from the portal still works after the F3 repair",
+      "clause": "feature 67 FR-014.a",
+      "test": "apps/portal/src/components/lms/unlocking/fr-014-us-67-6-module-access.test.tsx",
+      "red": "1 failed | 6 passed (7)",
+      "green": "11 passed (folder)",
+      "code": "OverrideDialog.tsx, lib/api/lms/unlocking.ts"
+    },
+    {
+      "criterion": "Typed columns, no JSON, on the replayed chain",
+      "clause": "INV-TENANCY-029, feature 14 FR-008",
+      "test": "backend/src/lms/lms-typed-storage.repo-contract.test.ts",
+      "red": "LMS_TYPED_FAIL access policy: This operation is not available.",
+      "green": "3 passed",
+      "code": "the probe now stores the requester's draft before approval, as the q-lms repair requires"
+    }
+  ],
+  "tests": {
+    "note": "Folders: src/lms src/approver-grants src/release-catalogue src/release-authority src/common src/audit. Base is a worktree of origin/dev.",
+    "unit_head": "Test Suites: 20 failed, 1126 passed, 1146 total | Tests: 26 failed, 16947 passed, 16973 total",
+    "unit_base": "Test Suites: 17 failed, 1104 passed, 1121 total | Tests: 20 failed, 16183 passed, 16203 total",
+    "unit_new_failures_all_join_steps": [
+      "INV-AUTHZ-167 committed matrix lacks the LMS rows",
+      "G3.3 catalogue scope pins (2 tests)",
+      "G5.5 pins (3 tests)"
+    ],
+    "repo_contract_head": "Test Suites: 3 failed, 51 passed, 54 total | Tests: 5 failed, 428 passed, 433 total",
+    "repo_contract_base": "Test Suites: 4 failed, 47 passed, 51 total | Tests: 6 failed, 386 passed, 392 total",
+    "repo_contract_new_failures": "none by name",
+    "portal": "unlocking folder 11 passed; typecheck 0 errors; eslint clean",
+    "shared": "Tests 25 passed (25)"
+  },
+  "checks": {
+    "tsc backend": "exit 0",
+    "eslint and prettier on changed backend files": "clean",
+    "backend build": "PASS: operation catalogue matches the built artifact (count=3518 built_routes=3074 withheld=360)",
+    "unbounded-queries": "PASS: 9077 backend files, 1912 findMany calls, zero unbounded",
+    "god-files": "PASS: 8500 source files scanned with four per-tree floors",
+    "[36]": "PASS: 674 Flutter test files — 0 orphans",
+    "[43]": "PASS (0/0/0 unapplied over 9391 files)",
+    "[44]": "PASS (both scripts)",
+    "[72] persistence contract": "exit 1, identical to base (platform_* and subscription_policy_drafts only)",
+    "migration-rls": "exit 1, identical to base",
+    "migration-review": "exit 1, identical to base",
+    "restore-note-dependencies": "exit 1, FAIL 292 notes, 31 problems, same count as base; the listed revert chains now include the LMS migrations",
+    "release catalogue": "exit 1, same UNMAPPED and STALE lines as base (30 failures); the LMS rows add none",
+    "wire-contract": "exit 1. Base has the same five FAIL lines. NEW on head only: scripts/wire-contract-inventory.json is stale (join step).",
+    "openapi freshness": "the script's own temporary build fails on base and head with TS2304 'jest' in common/testing/app-module-routes.spec-helper.ts; openapi.json was exported from the built dist with the script's environment",
+    "not run": "ci-local-gates.sh as a whole, semgrep (not installed), Docker canonical verification, coverage"
+  },
+  "changed_assertions": [
+    "access-lifecycle.spec.ts: three fixture assignments of accommodation values now set the typed columns",
+    "lms-typed-storage-runner.mjs: stores the draft before publishing the access policy",
+    "wave-f.entries.spec.ts replaces the two q-lms fragment specs (same operation ids and pending requirement ids)",
+    "G3.3 row and decider helpers: LMS ids mapped to the wave-f names"
+  ],
+  "commits": [
+    "ceaf512747 fix(portal): a completion override states the evidence version its author saw (FR-014.a)",
+    "ad5422f6e9 chore: merge dev, regenerate contract files, renumber LMS migrations after dev's newest",
+    "94dc8f1d9f feat(lms): join governance, access-grant and evidence pieces onto dev (P5-42)"
+  ],
+  "migration_numbers_needed": {
+    "provisional": [
+      "20261230003500_lms_governance_versions",
+      "20261230003600_lms_access_decisions",
+      "20261230003700_lms_published_source_custody",
+      "20261230003800_lms_governed_records",
+      "20261230003900_lms_access_decision_drafts"
+    ],
+    "why": "after 20261229224000 as instructed and after dev's newest, 20261230003400"
+  },
+  "disclosures": [
+    "scripts/migration-review-declarations.json keeps q-lms's edits with the new migration names, although the rules bar script edits. Restore with: git show origin/dev:scripts/migration-review-declarations.json",
+    "Header comments (restore notes) of four older LMS migrations name the new migrations (comment-only edits to committed migrations)"
+  ],
+  "owner_must_add": [
+    "node scripts/census-pins.mjs --write compiledBindings typedCatalogueBindings cataloguedTenantRoutes deciderCounts (measured 3427, 336, 242, LmsClosedHandlerAdmission 28, LmsGovernedHandlerAdmission 8)",
+    "Regenerate docs/security/inventories/production-mode-admission-census.{json,md} with the INV-AUTHZ-167 spec's update mode",
+    "node scripts/check-wire-contract-roundtrip.mjs --write (and --update for dev's own floor lines, if not already done on dev)",
+    "scripts/ci-local-gates.sh: add q-lms's gate [28] jest block of LMS specs",
+    "Preflight G3.4 operation and table counts (scripts/run-preflight-g3-4-postgres.mjs, supabase/migrations/tests/preflight-g3-4.helper.mjs): re-measure on the joined head; dev's bytes kept",
+    "bash packages/dart-sdk/tool/regenerate_contract_apis.sh --write and bash scripts/mobile-dart-sdk.sh --write",
+    "Renumber the five migrations from main and update their names in restore notes and declarations",
+    "The owner_must_add lines of docs/evidence/cloud-lms-r4-fix1-report.json and fix2 (spec sentences; case-sensitive id compare in auth/principal-grant-issue.helper.ts). Its portal line is done here."
+  ],
+  "not_done": [
+    "No portal screens exist for the governance, access, governed-record or evidence routes, on q-lms or dev, so none is reached from the menu.",
+    "A grant-only holder (no stored staff role grant) waits for staff admission on dev.",
+    "The three governance read routes use @Roles(LMS_MATERIAL_AUTHOR_ROLES); a grant holder outside those labels cannot read them. Left as is: changing it widens who is admitted.",
+    "F16 (LOW): builder-written sub-clauses in features 66, 67 and 69 await lead or owner acceptance.",
+    "lms-unlocking-override.service.ts calls capability.has outside the transaction (port is dormant and answers false).",
+    "Two-session lock contention not exercised."
+  ],
+  "missing_bindings": [
+    "No capability id represents an LMS named approver, so /me/capabilities emits nothing a menu entry could be gated on.",
+    "The portal has no screen to name an approver (POST /api/v1/access/schools/{organizationId}/approvers exists)."
+  ],
+  "design_choices": [
+    "LmsLifecycleScope admits a named approver of any lms.* family to that one school only; each route's own family check still decides the effect.",
+    "The override dialog asks the author to type the latest version they have seen; there is no list they are allowed to read it from."
+  ],
+  "owner_questions": [
+    "QUESTION: FR-009.c widens the school scope of the lifecycle routes to holders of an LMS named-approver grant with no covering role label. The brief asks for this; the rules say a repair never widens. Kept, PROVISIONAL. Confirm, or revert lms-lifecycle-scope.service.ts.",
+    "QUESTION: should the three governance reads drop @Roles so the named approver can read them? Default taken: no.",
+    "QUESTION: origin/feature/q-lane-5-wavef-20261231 (fe28bf9000) holds a second, retyped but unrepaired copy of these LMS folders with its own migration numbers. Which one survives? Joining both will conflict; this branch holds the repaired copy."
+  ],
+  "provisional_rulings": [
+    {
+      "ruling": "FR-009.c",
+      "owner_decisions_row": "| LMS lifecycle routes admit a current LMS named approver at their own school without a role label (feature 66 FR-009.c) | PROVISIONAL for dev | Owner confirms before main |",
+      "ledger_line": "BM-242: PROVISIONAL, FR-009.c; an LMS named approver reaches the lifecycle routes of that school only; family check unchanged; owner confirms before main."
+    },
+    {
+      "ruling": "FR-002.a discussion policy (from q-lms)",
+      "owner_decisions_row": "| Appeal window and hidden replies are school values published by a named approver from another person's proposal (feature 67 FR-002.a) | PROVISIONAL, decided for dev by the CTO session 2026-12-23 | Owner confirms before main |",
+      "ledger_line": "BM-242: PROVISIONAL, FR-002.a institution discussion policy; no default value; owner confirms before main."
+    },
+    {
+      "ruling": "36 pending catalogue ids",
+      "owner_decisions_row": "| 36 LMS operations cite new pending requirement ids and are in no release list | PENDING_REGISTRATION (supervisor ruling 2026-12-23) | Owner confirms before main |",
+      "ledger_line": "BM-242: 36 LMS catalogue rows PENDING_REGISTRATION; routes stay disabled in release-restricted runtimes."
+    }
+  ]
+}

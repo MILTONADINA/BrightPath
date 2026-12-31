@@ -129,7 +129,7 @@ const ASSESSMENT = '20000000-0000-4000-8000-0000000000a5';
 const LEARNER = '20000000-0000-4000-8000-0000000000c1';
 const PUBLISHED = `/api/v1/academic-publication/grades/published?assessment_id=${ASSESSMENT}`;
 const HISTORY = `/api/v1/academic-publication/grades/history/${LEARNER}`;
-/** Build-absent: a profile-enabled finance read, an uncatalogued sibling. */
+/** Build-absent: a profile-enabled finance read, a sibling left out of BUILD. */
 const ABSENT = [
   '/api/v1/finance/ledger-reports/settlements',
   `/api/v1/academic-publication/grades/review-queue?assessment_id=${ASSESSMENT}`,

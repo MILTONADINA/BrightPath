@@ -63,6 +63,7 @@ const BOUND_SCREENS: readonly NavItem[] = [
   { label: "Staff Records", href: "/records/staff", icon: GroupsIcon },
   { label: "Participation Indicators", href: "/records/participation-indicators", icon: AssessmentIcon },
   { label: "Tenant Provisioning", href: "/platform-admin/tenants/provisioning", icon: AddBusinessIcon },
+  { label: "Plan features", href: "/platform-admin/plan-features", icon: ListAltIcon },
   { label: "Administrator Invitations", href: "/platform-admin/administrator-invitations", icon: ForwardToInboxIcon },
   { label: "Operator Signals", href: "/platform-admin/signals", icon: MonitorHeartIcon },
   { label: "Incident Review", href: "/security/incidents", icon: FactCheckIcon },
@@ -78,6 +79,8 @@ const BOUND_SCREENS: readonly NavItem[] = [
   { label: "Cancellation terms", href: "/platform-admin/cancellation-terms", icon: RuleIcon },
   // FR-009e: the tenant owner's screens, shown only to the live owner of record.
   { label: "School records", href: "/owner/schools/topology", icon: AccountBalanceIcon },
+  { label: "Billing", href: "/owner/billing", icon: ReceiptLongIcon },
+  { label: "Subscription standing", href: "/settings/billing/standing", icon: ReceiptLongIcon },
   { label: "Web address", href: "/owner/settings/domain", icon: DomainIcon },
   { label: "Custom domain", href: "/owner/settings/custom-domain", icon: DomainIcon },
   { label: "Service history", href: "/owner/settings/lifecycle", icon: ListAltIcon },

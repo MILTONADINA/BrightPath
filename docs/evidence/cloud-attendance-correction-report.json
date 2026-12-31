@@ -1,0 +1,190 @@
+{
+  "brief": "docs/evidence/cloud-tasks/lead-build-attendance-correction.md",
+  "base": "44978dfb4c4b83b59349aa9ee7ee3e0e8043f573",
+  "branch": "feature/cloud-attendance-correction-20261222",
+  "verdict": "PARTIAL",
+  "verdict_reason": "The brief's listed behaviours are built and pass their tests. The verdict is PARTIAL because no reader of a register shows a correction yet, so a correction is recorded but not visible, and because census pins and generated files outside the lane must change before CI can pass (see owner_must_add).",
+  "spec_map": [
+    {
+      "criterion": "AC1 a permitted teacher corrects a mark on a submitted or completed register with a reason; both versions remain",
+      "clause": "features/feature-31-record-boundaries.md, 'Correcting a mark on a submitted register' rules 1, 2, 5 (builds on FR-010 in the same file)",
+      "test": "backend/src/attendance/attendance-register-correction.http.spec.ts, describe 'AC1'",
+      "red": "expected 201 \"Created\", got 404 \"Not Found\"",
+      "green": "Tests: 34 passed, 34 total",
+      "code": "backend/src/attendance/attendance-register-correction.service.ts:56; attendance-register-correction-write.helper.ts:127"
+    },
+    {
+      "criterion": "AC2 no reason is refused",
+      "clause": "rule 4",
+      "test": "same file, describe 'AC2'",
+      "red": "expected 400 \"Bad Request\", got 404 \"Not Found\"",
+      "green": "Tests: 34 passed, 34 total",
+      "code": "backend/src/attendance/dto/attendance-register-correction.dto.ts:51"
+    },
+    {
+      "criterion": "AC3 a person not permitted to mark that class is refused; a role name grants nothing",
+      "clause": "rule 3",
+      "test": "same file, describe 'AC3'",
+      "red": "expected 403 \"Forbidden\", got 404 \"Not Found\"",
+      "green": "Tests: 34 passed, 34 total",
+      "code": "backend/src/attendance/attendance-register-correction.service.ts:56-64"
+    },
+    {
+      "criterion": "AC4 another school or tenant is refused",
+      "clause": "rule 3",
+      "test": "same file, describe 'AC4'",
+      "red": "expected 403 \"Forbidden\", got 404 \"Not Found\"",
+      "green": "Tests: 34 passed, 34 total",
+      "code": "backend/src/attendance/attendance-register-correction.service.ts:56"
+    },
+    {
+      "criterion": "AC5 an approved register is refused until its approver reopens it",
+      "clause": "rules 2 and 8",
+      "test": "same file, describe 'AC5'",
+      "red": "expected 409 \"Conflict\", got 404 \"Not Found\"; for the approver's own grant: expected 403 \"Forbidden\", got 201 \"Created\"",
+      "green": "Tests: 34 passed, 34 total",
+      "code": "backend/src/attendance/attendance-register-correction.service.ts:84, :144, :167; attendance-register-correction-write.helper.ts:105; attendance-register-reopen.helper.ts:53"
+    },
+    {
+      "criterion": "AC6 the sync refusals are unchanged",
+      "clause": "rule 1",
+      "test": "same file, describe 'AC6' (calls the real upsertAttendance)",
+      "red": "expected 201 \"Created\", got 404 \"Not Found\". This failure is from the correction step inside the test; the sync refusal itself predates this change and no sync file was edited",
+      "green": "Tests: 34 passed, 34 total",
+      "code": "backend/src/sync/sync-attendance-entries.ts (unchanged)"
+    },
+    {
+      "criterion": "AC7 a repeated request adds no second version",
+      "clause": "rule 6",
+      "test": "same file, describe 'AC7'",
+      "red": "expected 201 \"Created\", got 404 \"Not Found\"",
+      "green": "Tests: 34 passed, 34 total",
+      "code": "backend/src/attendance/attendance-register-correction.service.ts:67; attendance-register-correction-write.helper.ts:166"
+    },
+    {
+      "criterion": "AC8 the earlier mark is never rewritten, and versions are append-only in the database",
+      "clause": "rule 5",
+      "test": "supabase/migrations/tests/attendance_entry_corrections.test.mjs",
+      "red": "# pass 0 # fail 4: relation \"public.attendance_entry_corrections\" does not exist",
+      "green": "# tests 4 # pass 4 # fail 0",
+      "code": "supabase/migrations/20261223120000_attendance_register_corrections.sql:96-123"
+    },
+    {
+      "criterion": "AC9 catalogue entry DISABLED (literal copy plus fragment-equality test) and module registered",
+      "clause": "rule 9",
+      "test": "backend/src/release-catalogue/fragments/attendance-register-correction.entries.spec.ts",
+      "red": "Tests: 3 failed, 1 passed, 4 total (the one that passed only validates the fragment's own entries)",
+      "green": "Tests: 4 passed, 4 total",
+      "code": "backend/src/release-catalogue/fragments/attendance-register-correction.entries.ts; release-catalogue.entries.ts; backend/src/attendance/attendance.module.ts"
+    }
+  ],
+  "operation": {
+    "availability": "Both are catalogued and DISABLED: a release-restricted runtime refuses them until a signed authority names them. A runtime without release restriction serves them once deployed and migrated.",
+    "correct": {
+      "catalogue_operation_id": "attendance.register.mark.correct",
+      "route": "POST /api/v1/attendance/records/:id/corrections",
+      "authority": "current BP-ATTENDANCE-CORRECT-001 and BP-ATTENDANCE-CAPTURE-001 grants in the register's school, and permitted to mark that class",
+      "request": {
+        "intent_id": "uuid, one per user intent; resend the same value on retry",
+        "student_id": "uuid",
+        "base_version_no": "integer >= 1: the version the user saw; 1 is the stored mark",
+        "status": "present | absent | late | excused | half_day",
+        "reason": "string 1-500, not blank"
+      },
+      "response_201": {
+        "correction_id": "uuid",
+        "record_id": "uuid",
+        "student_id": "uuid",
+        "intent_id": "uuid",
+        "version_no": "integer >= 2",
+        "status": "the new mark",
+        "previous_status": "the mark it superseded",
+        "reason": "string",
+        "corrected_by": "uuid",
+        "corrected_at": "date-time"
+      },
+      "errors": {
+        "400": "invalid or missing field",
+        "403": "not permitted, or the register is missing or another school's or tenant's (one body for all)",
+        "404 ATTENDANCE_MARK_NOT_FOUND": "the learner has no stored mark on the register",
+        "409 ATTENDANCE_CORRECTION_CONFLICT": "details.register_status when the register is draft or approved; details.current_version_no and details.current_status when the base is stale; no details when it lost a race (reload)",
+        "409 ATTENDANCE_POLICY_NOT_CONFIGURED": "the school has no published correction window",
+        "409 ATTENDANCE_CORRECTION_WINDOW_CLOSED": "older than the window, counted from marked_at",
+        "409 ATTENDANCE_INTENT_CONFLICT": "this intent_id was used for a different request"
+      },
+      "phone_keep_mine": "Send base_version_no 1. No read operation exposes the current version, so on a stale-base 409 show details.current_status and resend with details.current_version_no and a new intent_id if the teacher still wants their mark."
+    },
+    "reopen": {
+      "catalogue_operation_id": "attendance.register.reopen",
+      "route": "POST /api/v1/attendance/records/:id/reopen",
+      "authority": "current BP-ATTENDANCE-POLICY-001 grant in the register's school (school administrator) and the approval gate INV-AUTHZ-037",
+      "request": { "intent_id": "uuid", "reason": "string 1-500, not blank" },
+      "response_201": {
+        "reopening_id": "uuid",
+        "record_id": "uuid",
+        "intent_id": "uuid",
+        "status": "submitted",
+        "reason": "string",
+        "reopened_by": "uuid",
+        "reopened_at": "date-time"
+      },
+      "errors": {
+        "400": "invalid or missing field",
+        "403": "not an approver with the grant, or the register is missing or another school's or tenant's",
+        "409 ATTENDANCE_CORRECTION_CONFLICT": "details.register_status: the register is not approved",
+        "409 ATTENDANCE_INTENT_CONFLICT": "this intent_id was used for a different request"
+      }
+    }
+  },
+  "lane": [
+    "features/feature-31-record-boundaries.md",
+    "supabase/migrations/20261223120000_attendance_register_corrections.sql",
+    "supabase/migrations/tests/attendance_entry_corrections.test.mjs",
+    "backend/prisma/schema.prisma (two new models only)",
+    "backend/src/attendance/attendance-register-*.ts (new)",
+    "backend/src/attendance/dto/attendance-register-correction.dto.ts (new)",
+    "backend/src/attendance/attendance.module.ts",
+    "backend/src/attendance/attendance-audit-fact.helper.ts (two operation names added to the union)",
+    "backend/src/release-catalogue/fragments/attendance-register-correction.entries.ts and its spec (new)",
+    "backend/src/release-catalogue/release-catalogue.entries.ts (literal copy)",
+    "docs/evidence/cloud-attendance-correction-report.json"
+  ],
+  "design_choices": [
+    "Append-only: attendance_entries is never updated, so version 1 stays as stored (the brief: no stored mark is rewritten or deleted). The cost is that every reader must overlay the latest version; see not_done.",
+    "A database trigger refuses to change status, learner or register of a stored entry that has a correction, so the older in-place edit paths cannot silently overwrite version 1.",
+    "The correction window comes from the school's published attendance policy, counted from marked_at, and fails closed when none is published. This mirrors the configured-session correction; the CTO may change it.",
+    "No 'published' register status exists in this vocabulary, so the service uses an allow list: only submitted and completed are correctable.",
+    "No attendance-approval capability exists and adding one is outside the lane. Reopen requires the school administrator's BP-ATTENDANCE-POLICY-001 grant plus the existing approval gate. It needs no teaching assignment. Any approver of the school may reopen, not only the person who approved, because no approved_by is stored.",
+    "Each operation's requirement_id is BP-ATTENDANCE-CORRECT-001. That requirement is row 27 of FIRST_SCHOOL_PORTAL_V1, so the admission census classes both as first-release. Do not name them in a signed manifest before the readers are done.",
+    "Both new tables are append-only with deny-all direct access policies. Their foreign keys to the register and entry are ON DELETE RESTRICT, so history blocks hard deletion."
+  ],
+  "changed_assertions": [],
+  "commits": [
+    "4eb4075a docs(attendance): state the correction rule for a submitted register (BP-ATTENDANCE-CORRECT-001)",
+    "d97420a7 feat(db): append-only tables for register mark corrections and reopenings",
+    "511b796c test(attendance): register mark correction and reopening behaviour",
+    "2bd75e9b feat(attendance): correct a submitted register mark as an appended version; reopen an approved register",
+    "93b0becd feat(release): catalogue the two register correction operations, disabled",
+    "24e34e45 docs(attendance): a register's approver holds the school attendance grant to reopen it",
+    "9e2dca3c fix(attendance): require the school attendance grant to reopen a register, not a teaching role",
+    "440d3345 fix(release): record both authority gates on the reopen catalogue entry",
+    "plus the commit that adds this report"
+  ],
+  "owner_must_add": [
+    "Regenerate, in order: node scripts/generate-operation-catalogue.mjs; pnpm --filter backend swagger:export; node scripts/shared-ts-projection.mjs --write; bash packages/dart-sdk/tool/regenerate_contract_apis.sh --write; bash scripts/mobile-dart-sdk.sh --write. With the first two regenerated temporarily here, G3.6 route validation passed 11/11, check-release-catalogue had 0 failures, and the response-schema and breaking-change gates passed. The three projection generators were not run.",
+    "backend/src/common/tenancy/G3.3.catalogue-scope-census.spec.ts:113 CATALOGUED_TENANT_ROUTES 119 -> 121; :104 SchoolCapabilityGuard 42 -> 44. A temporary copy with these values passed 10/10.",
+    "backend/src/common/tenancy/G3.3.first-half-operations.spec.ts:766 GUARD_IDS.length 73 -> 74; :767 'finance.refund.request' -> 'finance.due_policy.record'. A temporary copy passed 91/91.",
+    "backend/src/common/guards/release-operation-disabled.census.G5.5.spec.ts:59 COMPILED_BINDINGS 3241 -> 3243; :82 TYPED_CATALOGUE_BINDINGS 169 -> 171. A temporary copy passed 6/6.",
+    "backend/src/common/separation-of-duty.census.spec.ts:300 add 'attendance.register.mark.correct' and 'attendance.register.reopen' to SINGLE_ACTOR_ENTRIES. A temporary copy passed 6/6.",
+    "Production-mode admission census: after regenerating operation-catalogue.json, run PRODUCTION_CENSUS_OUTPUT=$PWD/docs/security/inventories/production-mode-admission-census pnpm --filter backend exec jest src/release-authority/production-mode-admission-census.spec.ts -u -t 'committed matrix' and then node scripts/vendor-backend-jest-inputs.mjs --write. With a matrix generated to a temporary path and swapped in, the spec passed 3/3 and reported 82 of 82 first-release operations refused when omitted. The canonical-path write and the vendor script were not run.",
+    "Apply migration 20261223120000_attendance_register_corrections.sql before either operation is enabled."
+  ],
+  "not_done": [
+    "Readers still report the original mark. Overlay the highest correction version before enabling: attendance (sessions service, entries include, trends, session mapper, record read, mark transaction, stats, register update, records service, session read, weekly summary, teacher stats), report-card read, admin cost metrics, owner analytics, GDPR export, sync and offline preload reads, the analytics services, and the edge functions generate-student-report, get-attendance-report and generate-pdf-report. Until then, approving a corrected register approves one whose displayed marks are the originals.",
+    "The older in-place edits (backend/src/attendance/attendance-entry-transaction.helper.ts:88 and :104, attendance-record-version.helper.ts:95) now hit the freeze trigger on a corrected mark and fail as an untyped database error, not a 409. Not changed, so these live paths do not depend on the new migration.",
+    "PATCH /attendance/records/:id can still set a submitted register back to draft (ATTENDANCE_RECORD_CALLER_STATUSES). A later edit or sync push on a corrected mark then fails at the same trigger. Decide whether a register with corrections may return to draft.",
+    "Hard deletes that reach a corrected entry are refused by the database, including the dev/test cleanup (backend/src/admin/admin-test-data.controller.ts:94) and a tenant hard delete. Read from the constraints; only the trigger and append-only behaviour are tested.",
+    "Found by reading, not tested, and predating this work: the approval PATCH requires a BP-ATTENDANCE-CAPTURE-001 grant, which the school administrator role does not hold. An administrator can reopen a register but cannot approve it again without also holding a teacher grant.",
+    "Not run: Docker canonical backend verification, the full backend test suite, the full scripts/ci-local-gates.sh, a real PostgreSQL migration replay (the whole chain was replayed in PGlite: 736 files, 0 failures, 0 Prisma mismatches), most of the specs that import the release catalogue, and anything on the phone."
+  ]
+}

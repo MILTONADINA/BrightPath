@@ -18,9 +18,9 @@ export interface SchoolCapabilityEntry {
   /** REQUIRED: the reader answers yes only after a proven second factor. */
   readonly mfa: 'REQUIRED' | 'NONE';
   /**
-   * The registered requirement the capability's own operations cite. A release
-   * runtime shows the capability only where a signed profile lists this id;
-   * absent, it shows nothing.
+   * The registered requirement the capability's own operations cite (FR-009a).
+   * A release runtime shows the capability only where a signed profile lists
+   * this id; absent, it shows nothing.
    */
   readonly requirement?: string;
 }
@@ -139,14 +139,23 @@ export const SCHOOL_CAPABILITIES: Readonly<
   'alumni.chapters.create': { spec: '49:36', mfa: 'NONE' },
   'alumni.comms.emergency': { spec: '47:143', mfa: 'REQUIRED' },
   'alumni.community.link': { spec: '47:176', mfa: 'REQUIRED' },
+  'alumni.contribution.accept': { spec: '44:145', mfa: 'REQUIRED' },
+  'alumni.contribution.schedule': { spec: '44:27', mfa: 'NONE' },
+  'alumni.contribution.verify': { spec: '44:36', mfa: 'REQUIRED' },
+  'alumni.cost_owner.request': { spec: '47:675', mfa: 'NONE' },
   'alumni.directory.read': { spec: '45:162', mfa: 'NONE' },
   'alumni.directory.search': { spec: '45:162', mfa: 'NONE' },
+  'alumni.directory_disclosure.propose': { spec: '45:674', mfa: 'NONE' },
+  'alumni.event.accommodation.record': { spec: '46:231', mfa: 'NONE' },
+  'alumni.event.attendance': { spec: '48:214', mfa: 'NONE' },
   'alumni.event.create': { spec: '46:216', mfa: 'NONE' },
   'alumni.event.fee.read': { spec: '46:36', mfa: 'NONE' },
   'alumni.event.media.publish': { spec: '48:216', mfa: 'REQUIRED' },
+  'alumni.event.operate': { spec: '48:214', mfa: 'NONE' },
   'alumni.event.policy.manage': { spec: '46:227', mfa: 'NONE' },
   'alumni.event.publish': { spec: '48:72', mfa: 'REQUIRED' },
   'alumni.event.thanks.author': { spec: '48:218', mfa: 'NONE' },
+  'alumni.event.thanks.dispatch': { spec: '48:218', mfa: 'NONE' },
   'alumni.event.update': { spec: '46:217', mfa: 'NONE' },
   'alumni.invite': { spec: '48:207', mfa: 'REQUIRED' },
   'alumni.job.moderate': { spec: '47:168', mfa: 'NONE' },
@@ -287,19 +296,57 @@ export const SCHOOL_CAPABILITIES: Readonly<
     spec: '62:113',
     mfa: 'REQUIRED',
   },
+  'institution.junior_secondary.read': {
+    spec: '62:387',
+    mfa: 'NONE',
+  },
+  'institution.pre_primary.read': {
+    spec: '62:387',
+    mfa: 'NONE',
+  },
+  'institution.primary.read': {
+    spec: '62:387',
+    mfa: 'NONE',
+  },
+  'institution.secondary.read': {
+    spec: '62:387',
+    mfa: 'NONE',
+  },
   'institution_model.message_consent.record': {
     spec: '62:373',
     mfa: 'REQUIRED',
+    requirement: 'BP-BLUEPRINT-0501-COMMUNICATION-COMPOSE-001',
   },
-  'institution_model.outcome_access.read': { spec: '62:373', mfa: 'NONE' },
+  'institution_model.outcome_access.read': {
+    spec: '62:373',
+    mfa: 'NONE',
+    requirement: 'BP-BLUEPRINT-0493-001',
+  },
   'institution_model.outcome_approval.record': {
     spec: '62:373',
     mfa: 'REQUIRED',
+    requirement: 'BP-BLUEPRINT-0493-001',
   },
-  'institution_model.source_claim.record': { spec: '62:373', mfa: 'NONE' },
-  'institution_model.source_claim.replay': { spec: '62:373', mfa: 'NONE' },
-  'institution_model.thank_you.dispatch': { spec: '62:373', mfa: 'REQUIRED' },
-  'institution_model.thank_you.queue': { spec: '62:373', mfa: 'NONE' },
+  'institution_model.source_claim.record': {
+    spec: '62:373',
+    mfa: 'NONE',
+    requirement: 'BP-BLUEPRINT-0494-001',
+  },
+  'institution_model.source_claim.replay': {
+    spec: '62:373',
+    mfa: 'NONE',
+    requirement: 'BP-BLUEPRINT-0494-001',
+  },
+  'institution_model.thank_you.dispatch': {
+    spec: '62:373',
+    mfa: 'REQUIRED',
+    requirement: 'BP-BLUEPRINT-0501-COMMUNICATION-COMPOSE-001',
+  },
+  'institution_model.thank_you.queue': {
+    spec: '62:373',
+    mfa: 'NONE',
+    requirement: 'BP-BLUEPRINT-0501-COMMUNICATION-COMPOSE-001',
+  },
   'library.catalogue.write': { spec: '23:205', mfa: 'NONE' },
   'library.copy.write': { spec: '23:206', mfa: 'NONE' },
   'library.fine.assess': { spec: '23:212', mfa: 'REQUIRED' },
@@ -538,6 +585,8 @@ export const SCHOOL_CAPABILITY_PAIRS: ReadonlyArray<readonly [string, string]> =
   Object.freeze([
     ['admissions.appeal_resolve', 'admissions.decide'],
     ['aid.appeal.decide', 'aid.decision.record'],
+    ['alumni.contribution.accept', 'finance.fund.allocate'],
+    ['alumni.contribution.schedule', 'alumni.contribution.verify'],
     ['alumni.job.moderate', 'alumni.job.post'],
     ['alumni.newsletter.approve', 'alumni.newsletter.compose'],
     ['communication.emergency.confirm', 'communication.emergency.initiate'],
@@ -592,13 +641,6 @@ export function isSchoolCapability(value: string): boolean {
  */
 export const RETIRED_SCHOOL_CAPABILITIES: ReadonlyArray<string> = Object.freeze(
   [
-    'alumni.contribution.accept',
-    'alumni.contribution.schedule',
-    'alumni.contribution.verify',
-    'alumni.event.accommodation.record',
-    'alumni.event.attendance',
-    'alumni.event.operate',
-    'alumni.event.thanks.dispatch',
     'alumni.outcomes.employment.read',
     'alumni.outcomes.geography.read',
     'alumni.outcomes.regulator.correct',

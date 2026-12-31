@@ -1,7 +1,12 @@
 import { NotFoundException } from '@nestjs/common';
+import { requireAppliedSchema } from '../common/pending-schema.helper';
 import { PrismaService } from '../prisma/prisma.service';
 import { toIdCursorPage } from '../common/id-cursor-page.helper';
 import { attendanceRecordReadWhere } from './attendance-read-scope.helper';
+import {
+  REGISTER_CORRECTIONS,
+  selectMarks,
+} from './attendance-effective-mark.helper';
 import { mapAttendanceSessionView } from './attendance-session-mapper';
 import type { AttendanceSessionView } from './attendance-sessions.service';
 import { callerCursorArgs } from '../common/keyset-pagination.helper';
@@ -17,15 +22,16 @@ export interface AttendanceSessionPage {
   };
 }
 
-async function markerNames(
+/** Markers' profile full_name, once for a batch of records. */
+export async function markerNames(
   prisma: PrismaService,
   tenantId: string,
   ids: string[],
 ) {
   if (!ids.length) return new Map<string, string | null>();
   const profiles = await prisma.profiles.findMany({
-    // prisma-scan-allow-unbounded: ids are deduplicated from the <=100 capped
-    // session records (or the one direct session) already authorized above.
+    // prisma-scan-allow-unbounded: ids come from the <=100 capped session
+    // records (or the one session) the caller has already authorized.
     where: { id: { in: ids }, tenant_id: tenantId },
     select: { id: true, full_name: true },
   });
@@ -48,18 +54,20 @@ export async function listAttendanceSessions(
     roles,
   );
   const [records, total] = await Promise.all([
-    prisma.attendance_records.findMany({
-      where,
-      // One extra row proves whether another page exists.
-      take: take + 1,
-      // Newest first; id breaks ties so the cursor order is total.
-      orderBy: [{ date: 'desc' }, { id: 'desc' }],
-      ...callerCursorArgs(after),
-      include: {
-        classes: { select: { id: true, name: true } },
-        attendance_entries: { select: { status: true } },
-      },
-    }),
+    requireAppliedSchema(...REGISTER_CORRECTIONS, () =>
+      prisma.attendance_records.findMany({
+        where,
+        // One extra row proves whether another page exists.
+        take: take + 1,
+        // Newest first; id breaks ties so the cursor order is total.
+        orderBy: [{ date: 'desc' }, { id: 'desc' }],
+        ...callerCursorArgs(after),
+        include: {
+          classes: { select: { id: true, name: true } },
+          attendance_entries: selectMarks(tenantId),
+        },
+      }),
+    ),
     prisma.attendance_records.count({ where }),
   ]);
   const page = toIdCursorPage(records, take, total);
@@ -85,16 +93,19 @@ export async function getAttendanceSession(
   sessionId: string,
   roles: string[],
 ): Promise<AttendanceSessionView> {
-  const record = await prisma.attendance_records.findFirst({
-    where: {
-      id: sessionId,
-      ...(await attendanceRecordReadWhere(prisma, tenantId, userId, roles)),
-    },
-    include: {
-      classes: { select: { id: true, name: true } },
-      attendance_entries: { select: { status: true } },
-    },
-  });
+  const where = {
+    id: sessionId,
+    ...(await attendanceRecordReadWhere(prisma, tenantId, userId, roles)),
+  };
+  const record = await requireAppliedSchema(...REGISTER_CORRECTIONS, () =>
+    prisma.attendance_records.findFirst({
+      where,
+      include: {
+        classes: { select: { id: true, name: true } },
+        attendance_entries: selectMarks(tenantId),
+      },
+    }),
+  );
   if (!record) throw new NotFoundException('Attendance session not found');
   const names = await markerNames(prisma, tenantId, [record.marked_by]);
   return mapAttendanceSessionView(

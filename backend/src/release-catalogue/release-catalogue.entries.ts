@@ -1099,6 +1099,87 @@ const ENROLMENT_PREREQUISITE_READ_CATALOGUE_ENTRIES: readonly CatalogueEntry[] =
     ),
   ];
 
+// Literal copy of fragments/attendance-register-correction.entries.ts (its spec
+// holds the two equal): the build check refuses a runtime import here.
+/** Submitted-register correction. Listing is not admission: nothing is enabled. */
+function registerCorrectionEntry(
+  id: string,
+  binding: string,
+  authorityGates: readonly string[],
+  words: Pick<
+    CatalogueEntry,
+    | 'recovery_path'
+    | 'purpose'
+    | 'resource_scope'
+    | 'duty_separation'
+    | 'projection'
+  >,
+): CatalogueEntry {
+  return {
+    catalogue_operation_id: id,
+    operation_class: 'BUSINESS_HTTP',
+    artifact_member: BACKEND_ARTIFACT_MEMBER,
+    binding,
+    client_versions: [],
+    requirement_id: id,
+    acceptance_ids: [id],
+    scope_kind: 'TENANT_SCHOOL_RESOURCE',
+    authentication_class: 'USER',
+    dependencies: [],
+    data_class: 'TENANT_ACADEMIC_RECORD',
+    effect_class: 'ZERO_OR_ONE',
+    idempotency: 'INTENT_ID',
+    gates: [
+      'supabase-session',
+      'release-evidence-admission',
+      ...authorityGates,
+      'tenant-school-predicate',
+      'intent-idempotency',
+      'manifest-admission',
+    ],
+    audit_policy: 'denial-audited-no-payload',
+    signals: [DENIAL_SIGNAL],
+    ...words,
+    effect_time_revalidation: ['ENTITLEMENT', 'RELATIONSHIP', 'PROFILE'],
+    semantic_digest: `sem.v1:${id}`,
+  };
+}
+
+const ATTENDANCE_REGISTER_CORRECTION_CATALOGUE_ENTRIES: readonly CatalogueEntry[] =
+  [
+    registerCorrectionEntry(
+      'attendance.register.mark.correct',
+      'POST /api/v1/attendance/records/:id/corrections',
+      ['school-capability'],
+      {
+        recovery_path:
+          'intent replay returns the same version; a stale base_version_no is a typed conflict, never an in-place overwrite',
+        purpose:
+          'append one reasoned version of one stored mark of a submitted or completed register',
+        resource_scope:
+          'one register (path id) inside the caller tenant and its class school, for a caller permitted to mark that class',
+        duty_separation:
+          'the stored mark and earlier versions stay immutable; an approved register refuses',
+        projection: 'the appended correction version only',
+      },
+    ),
+    registerCorrectionEntry(
+      'attendance.register.reopen',
+      'POST /api/v1/attendance/records/:id/reopen',
+      ['school-capability', 'register-approver'],
+      {
+        recovery_path:
+          'intent replay returns the same reopening and never reopens a second time',
+        purpose: 'return one approved register to submitted, with a reason',
+        resource_scope:
+          'one register (path id) inside the caller tenant and its class school, for an administrator of that school who may approve it',
+        duty_separation:
+          'only approval authority reopens; no mark changes and no approval is recorded',
+        projection: 'the recorded reopening and the register status',
+      },
+    ),
+  ];
+
 export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
   ...HANDOVER_AUTHORITY_ENTRIES,
   // Amendment 6: scheduler.jobs.drain; closed list membership is not admission.
@@ -7038,6 +7119,7 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
     semantic_digest: 'sem.v1:assessments.assessment.read',
   },
   ...progressionPolicyEntries(),
+  ...admissionsPolicySetUpEntries(),
   ...WAVE_A1_CATALOGUE_ENTRIES,
   // Feature 96 FR-013: fragments/cohort-section-links.entries.ts, PENDING REGISTRATION.
   {
@@ -7730,6 +7812,7 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
   ...ENROLMENT_PREREQUISITE_READ_CATALOGUE_ENTRIES,
   ...waveBEntries(),
   ...hireExistingMemberEntries(),
+  ...ATTENDANCE_REGISTER_CORRECTION_CATALOGUE_ENTRIES,
 ];
 
 /**
@@ -7846,6 +7929,82 @@ function hireExistingMemberEntries(): CatalogueEntry[] {
       semantic_digest: 'sem.v1:employment.existing_member.hire',
     },
   ];
+}
+
+/**
+ * Feature 04 FR-026: the twelve school policy set-up routes. Listed, and
+ * admitted by no profile: no boot rule, no release list names these ids or
+ * rows, so a release-restricted runtime refuses every one.
+ */
+function admissionsPolicySetUpEntries(): CatalogueEntry[] {
+  return (
+    [
+      [
+        'evidence_criteria',
+        'evidence-criteria',
+        'APPLICATION-EVIDENCE-REQUEST',
+      ],
+      ['offer_terms', 'offer-terms', 'ADMISSION-OFFER-ISSUE'],
+      ['expiry_policy', 'expiry-policy', 'APPLICATION-EXPIRE'],
+      ['capacity', 'capacity', 'ADMISSION-CAPACITY-RESERVE'],
+    ] as const
+  ).flatMap(([family, slug, row]) => {
+    const base = `/api/v1/admissions/schools/:organizationId/${slug}`;
+    const words = family.replace('_', ' ');
+    return (
+      [
+        ['record.list', `GET ${base}/records`],
+        ['record.create', `POST ${base}/records`],
+        ['version.publish', `POST ${base}/publications`],
+      ] as const
+    ).map(([act, binding]): CatalogueEntry => {
+      const id = `admissions.${family}.${act}`;
+      const read = act === 'record.list';
+      return {
+        catalogue_operation_id: id,
+        operation_class: 'BUSINESS_HTTP',
+        artifact_member: BACKEND_ARTIFACT_MEMBER,
+        binding,
+        client_versions: [],
+        requirement_id: `BP-${row}-001`,
+        acceptance_ids: [`BP-${row}-AC-001`],
+        scope_kind: 'TENANT_SCHOOL_RESOURCE',
+        authentication_class: 'USER',
+        dependencies: [],
+        data_class: 'TENANT_RECORD',
+        effect_class: read ? 'NONE' : 'ZERO_OR_ONE',
+        idempotency: read ? 'NONE' : 'INTENT_ID',
+        gates: [
+          'supabase-session',
+          'named-approver-grant',
+          read ? 'read-only' : 'intent-idempotency',
+          ...(act === 'version.publish' ? ['recent-reauth'] : []),
+          'tenant-school-predicate',
+          'manifest-admission',
+        ],
+        audit_policy: read
+          ? 'denial-audited-no-payload'
+          : 'state-change-audited',
+        signals: [DENIAL_SIGNAL],
+        recovery_path: read
+          ? 'repeat the read'
+          : 'replay the same intent_id; a stored version is never changed',
+        purpose: {
+          'record.list': `list the recorded ${words} values of one school`,
+          'record.create': `record the ${words} values the caller authored`,
+          'version.publish': `publish ${words} values another person wrote`,
+        }[act],
+        resource_scope: 'one leaf school (path) of the session tenant',
+        duty_separation:
+          act === 'version.publish'
+            ? 'the school-named publisher is never the person who wrote the values'
+            : 'a person the school currently names for this family; a role name grants nothing',
+        projection: 'the declared fields of the record or version only',
+        effect_time_revalidation: ['ENTITLEMENT', 'RELATIONSHIP', 'PROFILE'],
+        semantic_digest: `sem.v1:${id}`,
+      };
+    });
+  });
 }
 
 function progressionPolicyEntries(): CatalogueEntry[] {

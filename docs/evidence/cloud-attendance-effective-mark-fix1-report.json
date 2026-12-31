@@ -1,0 +1,61 @@
+{
+  "verdict": "DONE",
+  "verdict_line": "DONE: F1 is repaired. The bulk entry write now reads the prior mark of exactly the requested (register, learner) pairs, so a corrected entry can no longer be left out.",
+  "brief": "docs/evidence/cloud-tasks/lead-repair-attendance-effective-mark-fix1.md",
+  "base": "ce107d32b12e04fcac83e304bde07c8bfdcac535 (matched ce107d32b1)",
+  "branch": "feature/cloud-attendance-effective-mark-fix1-20261222",
+  "head": "ed41d04ab6e17f9609ddb5ab2111c5bbaca84c25 (last code commit; this report is committed on top)",
+  "spec_map": [
+    {
+      "criterion": "F1: a bulk write over more than 500 crossed rows carrying the stored mark of a corrected entry is refused and writes nothing",
+      "clause": "features/feature-31-record-boundaries.md, Correcting a mark, rule 13",
+      "test": "backend/src/attendance/BP-ATTENDANCE-CORRECT-001.prior-read.spec.ts :: refuses the superseded stored mark of a corrected entry and writes nothing",
+      "red": "expect(received).rejects.toMatchObject() | Received promise resolved instead of rejected",
+      "green": "Tests: 2 passed, 2 total",
+      "code": "backend/src/attendance/attendance-entry-transaction.helper.ts:47-64"
+    },
+    {
+      "criterion": "F1: the same batch carrying the effective mark leaves the stored entry and answers with the effective mark and original_status",
+      "clause": "feature 31 rules 11 and 13",
+      "test": "backend/src/attendance/BP-ATTENDANCE-CORRECT-001.prior-read.spec.ts :: leaves the stored entry and answers with the effective mark when the batch carries it",
+      "red": "expect(received).toContainEqual(expected) | Expected value: ObjectContaining {\"id\": \"entry-25-25\", \"original_status\": \"present\", \"status\": \"late\"}",
+      "green": "Tests: 2 passed, 2 total",
+      "code": "backend/src/attendance/attendance-entry-transaction.helper.ts:47-64"
+    }
+  ],
+  "checks": {
+    "BP-ATTENDANCE-CORRECT-001.prior-read.spec.ts": "Tests: 2 passed, 2 total",
+    "FR-016.legacy-attendance-leaf.spec.ts": "Tests: 10 passed, 10 total (red with the fix and the old fake: 1 failed, 9 passed, 'fake: unsupported condition')",
+    "backend tsc --noEmit --incremental false": "exit 0",
+    "unbounded-queries": "PASS: 8284 backend files, 1696 findMany calls, zero unbounded",
+    "god-files": "PASS: 8233 source files scanned with four per-tree floors"
+  },
+  "changed_assertions": [
+    {
+      "file": "backend/src/attendance/FR-016.legacy-attendance-leaf.spec.ts",
+      "old": "no assertion changed; the fake's matches() threw 'fake: unsupported condition' on an OR key",
+      "new": "matches() treats OR as any-branch-matches, as the G6.3 tenancy fakes already do"
+    }
+  ],
+  "design_choices": [
+    {
+      "choice": "Ask for exactly the requested pairs in one read, not page through the registers x learners product.",
+      "reason": "(attendance_record_id, student_id) is unique, so the read returns at most one row per requested entry: complete, one query, and no growth with register size. tenant_id and organization_id stay on the query."
+    }
+  ],
+  "commits": [
+    "69294183 test(attendance): a bulk write over more than 500 crossed rows must see every entry's correction",
+    "8eaa2ed8 test(attendance): the legacy-leaf fake database understands an OR filter",
+    "ed41d04a fix(attendance): the bulk entry write reads the prior mark of exactly the requested pairs",
+    "this report (749519c3 and the line-reference fix on top)"
+  ],
+  "owner_questions": [],
+  "owner_must_add": [],
+  "not_done": [
+    "Other specs that reach this helper were not rerun (owner order: only the finding's test). attendance-read-contract.spec.ts, which is pinned and unedited, has a fake that ignores OR; by reading, its response assertions come from the writes and should not change.",
+    "The OR read was not run against a real PostgreSQL database; the tests use a fake client.",
+    "The verifier's follow-up (a committed, never-corrected mark left out of the old read was rewritten with no correction_reason) reads through the same query and is closed by reading; it has no test of its own.",
+    "The verifier's other follow-ups are outside this brief and untouched."
+  ],
+  "join_steps": []
+}

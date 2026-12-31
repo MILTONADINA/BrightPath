@@ -13,11 +13,16 @@ part 'cohort_member_page_view.g.dart';
 /// CohortMemberPageView
 ///
 /// Properties:
+/// * [pagination]
 /// * [items]
 /// * [nextCursor]
 @BuiltValue()
 abstract class CohortMemberPageView
     implements Built<CohortMemberPageView, CohortMemberPageViewBuilder> {
+  @BuiltValueField(wireName: r'pagination')
+  CohortMemberPageViewPaginationEnum get pagination;
+  // enum paginationEnum {  LIVE_KEYSET,  };
+
   @BuiltValueField(wireName: r'items')
   BuiltList<CohortMemberView> get items;
 
@@ -53,6 +58,11 @@ class _$CohortMemberPageViewSerializer
     CohortMemberPageView object, {
     FullType specifiedType = FullType.unspecified,
   }) sync* {
+    yield r'pagination';
+    yield serializers.serialize(
+      object.pagination,
+      specifiedType: const FullType(CohortMemberPageViewPaginationEnum),
+    );
     yield r'items';
     yield serializers.serialize(
       object.items,
@@ -90,6 +100,13 @@ class _$CohortMemberPageViewSerializer
       final key = serializedList[i] as String;
       final value = serializedList[i + 1];
       switch (key) {
+        case r'pagination':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(CohortMemberPageViewPaginationEnum),
+          ) as CohortMemberPageViewPaginationEnum;
+          result.pagination = valueDes;
+          break;
         case r'items':
           final valueDes = serializers.deserialize(
             value,
@@ -133,4 +150,20 @@ class _$CohortMemberPageViewSerializer
     );
     return result.build();
   }
+}
+
+class CohortMemberPageViewPaginationEnum extends EnumClass {
+  @BuiltValueEnumConst(wireName: r'LIVE_KEYSET')
+  static const CohortMemberPageViewPaginationEnum LIVE_KEYSET =
+      _$cohortMemberPageViewPaginationEnum_LIVE_KEYSET;
+
+  static Serializer<CohortMemberPageViewPaginationEnum> get serializer =>
+      _$cohortMemberPageViewPaginationEnumSerializer;
+
+  const CohortMemberPageViewPaginationEnum._(String name) : super(name);
+
+  static BuiltSet<CohortMemberPageViewPaginationEnum> get values =>
+      _$cohortMemberPageViewPaginationEnumValues;
+  static CohortMemberPageViewPaginationEnum valueOf(String name) =>
+      _$cohortMemberPageViewPaginationEnumValueOf(name);
 }

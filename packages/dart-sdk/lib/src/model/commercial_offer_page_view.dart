@@ -13,11 +13,16 @@ part 'commercial_offer_page_view.g.dart';
 /// CommercialOfferPageView
 ///
 /// Properties:
+/// * [pagination]
 /// * [items]
 /// * [nextCursor]
 @BuiltValue()
 abstract class CommercialOfferPageView
     implements Built<CommercialOfferPageView, CommercialOfferPageViewBuilder> {
+  @BuiltValueField(wireName: r'pagination')
+  CommercialOfferPageViewPaginationEnum get pagination;
+  // enum paginationEnum {  LIVE_KEYSET,  };
+
   @BuiltValueField(wireName: r'items')
   BuiltList<CommercialOfferView> get items;
 
@@ -54,6 +59,11 @@ class _$CommercialOfferPageViewSerializer
     CommercialOfferPageView object, {
     FullType specifiedType = FullType.unspecified,
   }) sync* {
+    yield r'pagination';
+    yield serializers.serialize(
+      object.pagination,
+      specifiedType: const FullType(CommercialOfferPageViewPaginationEnum),
+    );
     yield r'items';
     yield serializers.serialize(
       object.items,
@@ -91,6 +101,14 @@ class _$CommercialOfferPageViewSerializer
       final key = serializedList[i] as String;
       final value = serializedList[i + 1];
       switch (key) {
+        case r'pagination':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType:
+                const FullType(CommercialOfferPageViewPaginationEnum),
+          ) as CommercialOfferPageViewPaginationEnum;
+          result.pagination = valueDes;
+          break;
         case r'items':
           final valueDes = serializers.deserialize(
             value,
@@ -134,4 +152,20 @@ class _$CommercialOfferPageViewSerializer
     );
     return result.build();
   }
+}
+
+class CommercialOfferPageViewPaginationEnum extends EnumClass {
+  @BuiltValueEnumConst(wireName: r'LIVE_KEYSET')
+  static const CommercialOfferPageViewPaginationEnum LIVE_KEYSET =
+      _$commercialOfferPageViewPaginationEnum_LIVE_KEYSET;
+
+  static Serializer<CommercialOfferPageViewPaginationEnum> get serializer =>
+      _$commercialOfferPageViewPaginationEnumSerializer;
+
+  const CommercialOfferPageViewPaginationEnum._(String name) : super(name);
+
+  static BuiltSet<CommercialOfferPageViewPaginationEnum> get values =>
+      _$commercialOfferPageViewPaginationEnumValues;
+  static CommercialOfferPageViewPaginationEnum valueOf(String name) =>
+      _$commercialOfferPageViewPaginationEnumValueOf(name);
 }

@@ -28,6 +28,7 @@ import 'package:brightpath_api/src/api/activities_api.dart';
 import 'package:brightpath_api/src/api/admin_api.dart';
 import 'package:brightpath_api/src/api/admin_db_browser_api.dart';
 import 'package:brightpath_api/src/api/admissions_api.dart';
+import 'package:brightpath_api/src/api/admissions_policy_set_up_api.dart';
 import 'package:brightpath_api/src/api/advanced_analytics_api.dart';
 import 'package:brightpath_api/src/api/aid_api.dart';
 import 'package:brightpath_api/src/api/alumni_api.dart';
@@ -391,6 +392,12 @@ class BrightpathApi {
   /// by doing that all interceptors will not be executed
   AdmissionsApi getAdmissionsApi() {
     return AdmissionsApi(dio, serializers);
+  }
+
+  /// Get AdmissionsPolicySetUpApi instance, base route and serializer can be overridden by a given but be careful,
+  /// by doing that all interceptors will not be executed
+  AdmissionsPolicySetUpApi getAdmissionsPolicySetUpApi() {
+    return AdmissionsPolicySetUpApi(dio, serializers);
   }
 
   /// Get AdvancedAnalyticsApi instance, base route and serializer can be overridden by a given but be careful,

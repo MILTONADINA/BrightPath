@@ -9,9 +9,11 @@ import 'package:built_value/serializer.dart';
 import 'package:dio/dio.dart';
 
 import 'package:brightpath_api/src/api_util.dart';
+import 'package:brightpath_api/src/model/locale_policy_approve_draft_dto.dart';
 import 'package:brightpath_api/src/model/locale_policy_archive_subject_dto.dart';
 import 'package:brightpath_api/src/model/locale_policy_create_level_structure_dto.dart';
 import 'package:brightpath_api/src/model/locale_policy_create_subject_dto.dart';
+import 'package:brightpath_api/src/model/locale_policy_draft_schema_variant_dto.dart';
 import 'package:brightpath_api/src/model/locale_policy_erasure_action_dto.dart';
 import 'package:brightpath_api/src/model/locale_policy_level_structure_controller_create201_response.dart';
 import 'package:brightpath_api/src/model/locale_policy_level_structure_controller_in_force200_response.dart';
@@ -25,6 +27,10 @@ import 'package:brightpath_api/src/model/locale_policy_subject_controller_list20
 import 'package:brightpath_api/src/model/locale_policy_subject_in_force_controller_in_force200_response.dart';
 import 'package:brightpath_api/src/model/locale_policy_supersede_level_structure_dto.dart';
 import 'package:brightpath_api/src/model/locale_policy_supersede_subject_dto.dart';
+import 'package:brightpath_api/src/model/locale_policy_variant_lifecycle_controller_draft201_response.dart';
+import 'package:brightpath_api/src/model/locale_policy_variant_lifecycle_controller_drafts200_response.dart';
+import 'package:brightpath_api/src/model/locale_policy_variant_lifecycle_controller_publish201_response.dart';
+import 'package:brightpath_api/src/model/locale_policy_variant_lifecycle_controller_published200_response.dart';
 
 class LocalePolicyApi {
   final Dio _dio;
@@ -1747,6 +1753,426 @@ class LocalePolicyApi {
     }
 
     return Response<LocalePolicySubjectInForceControllerInForce200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
+  }
+
+  /// Draft a schema variant version
+  ///
+  ///
+  /// Parameters:
+  /// * [idempotencyKey]
+  /// * [localePolicyDraftSchemaVariantDto]
+  /// * [idempotencyKey2] - Equals intent_id
+  /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
+  /// * [headers] - Can be used to add additional headers to the request
+  /// * [extras] - Can be used to add flags to the request
+  /// * [validateStatus] - A [ValidateStatus] callback that can be used to determine request success based on the HTTP status of the response
+  /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
+  /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
+  ///
+  /// Returns a [Future] containing a [Response] with a [LocalePolicyVariantLifecycleControllerDraft201Response] as data
+  /// Throws [DioException] if API call or serialization fails
+  Future<Response<LocalePolicyVariantLifecycleControllerDraft201Response>>
+      localePolicyVariantLifecycleControllerDraft({
+    required String idempotencyKey,
+    required LocalePolicyDraftSchemaVariantDto
+        localePolicyDraftSchemaVariantDto,
+    String? idempotencyKey2,
+    CancelToken? cancelToken,
+    Map<String, dynamic>? headers,
+    Map<String, dynamic>? extra,
+    ValidateStatus? validateStatus,
+    ProgressCallback? onSendProgress,
+    ProgressCallback? onReceiveProgress,
+  }) async {
+    final _path = r'/api/v1/platform/institution-schema-variants/drafts';
+    final _options = Options(
+      method: r'POST',
+      headers: <String, dynamic>{
+        r'idempotency-key': idempotencyKey,
+        if (idempotencyKey2 != null) r'Idempotency-Key': idempotencyKey2,
+        ...?headers,
+      },
+      extra: <String, dynamic>{
+        'secure': <Map<String, String>>[
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
+        ],
+        ...?extra,
+      },
+      contentType: 'application/json',
+      validateStatus: validateStatus,
+    );
+
+    dynamic _bodyData;
+
+    try {
+      const _type = FullType(LocalePolicyDraftSchemaVariantDto);
+      _bodyData = _serializers.serialize(localePolicyDraftSchemaVariantDto,
+          specifiedType: _type);
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    final _response = await _dio.request<Object>(
+      _path,
+      data: _bodyData,
+      options: _options,
+      cancelToken: cancelToken,
+      onSendProgress: onSendProgress,
+      onReceiveProgress: onReceiveProgress,
+    );
+
+    LocalePolicyVariantLifecycleControllerDraft201Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                  LocalePolicyVariantLifecycleControllerDraft201Response),
+            ) as LocalePolicyVariantLifecycleControllerDraft201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<LocalePolicyVariantLifecycleControllerDraft201Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
+  }
+
+  /// List drafts (max 100)
+  ///
+  ///
+  /// Parameters:
+  /// * [limit]
+  /// * [after] - Cursor: the last id of the previous page
+  /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
+  /// * [headers] - Can be used to add additional headers to the request
+  /// * [extras] - Can be used to add flags to the request
+  /// * [validateStatus] - A [ValidateStatus] callback that can be used to determine request success based on the HTTP status of the response
+  /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
+  /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
+  ///
+  /// Returns a [Future] containing a [Response] with a [LocalePolicyVariantLifecycleControllerDrafts200Response] as data
+  /// Throws [DioException] if API call or serialization fails
+  Future<Response<LocalePolicyVariantLifecycleControllerDrafts200Response>>
+      localePolicyVariantLifecycleControllerDrafts({
+    num? limit = 25,
+    String? after,
+    CancelToken? cancelToken,
+    Map<String, dynamic>? headers,
+    Map<String, dynamic>? extra,
+    ValidateStatus? validateStatus,
+    ProgressCallback? onSendProgress,
+    ProgressCallback? onReceiveProgress,
+  }) async {
+    final _path = r'/api/v1/platform/institution-schema-variants/drafts';
+    final _options = Options(
+      method: r'GET',
+      headers: <String, dynamic>{
+        ...?headers,
+      },
+      extra: <String, dynamic>{
+        'secure': <Map<String, String>>[
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
+        ],
+        ...?extra,
+      },
+      validateStatus: validateStatus,
+    );
+
+    final _queryParameters = <String, dynamic>{
+      if (limit != null)
+        r'limit':
+            encodeQueryParameter(_serializers, limit, const FullType(num)),
+      if (after != null)
+        r'after':
+            encodeQueryParameter(_serializers, after, const FullType(String)),
+    };
+
+    final _response = await _dio.request<Object>(
+      _path,
+      options: _options,
+      queryParameters: _queryParameters,
+      cancelToken: cancelToken,
+      onSendProgress: onSendProgress,
+      onReceiveProgress: onReceiveProgress,
+    );
+
+    LocalePolicyVariantLifecycleControllerDrafts200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                  LocalePolicyVariantLifecycleControllerDrafts200Response),
+            ) as LocalePolicyVariantLifecycleControllerDrafts200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<LocalePolicyVariantLifecycleControllerDrafts200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
+  }
+
+  /// Publish a draft made by a different operator
+  ///
+  ///
+  /// Parameters:
+  /// * [id]
+  /// * [idempotencyKey]
+  /// * [localePolicyApproveDraftDto]
+  /// * [idempotencyKey2] - Equals intent_id
+  /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
+  /// * [headers] - Can be used to add additional headers to the request
+  /// * [extras] - Can be used to add flags to the request
+  /// * [validateStatus] - A [ValidateStatus] callback that can be used to determine request success based on the HTTP status of the response
+  /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
+  /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
+  ///
+  /// Returns a [Future] containing a [Response] with a [LocalePolicyVariantLifecycleControllerPublish201Response] as data
+  /// Throws [DioException] if API call or serialization fails
+  Future<Response<LocalePolicyVariantLifecycleControllerPublish201Response>>
+      localePolicyVariantLifecycleControllerPublish({
+    required String id,
+    required String idempotencyKey,
+    required LocalePolicyApproveDraftDto localePolicyApproveDraftDto,
+    String? idempotencyKey2,
+    CancelToken? cancelToken,
+    Map<String, dynamic>? headers,
+    Map<String, dynamic>? extra,
+    ValidateStatus? validateStatus,
+    ProgressCallback? onSendProgress,
+    ProgressCallback? onReceiveProgress,
+  }) async {
+    final _path =
+        r'/api/v1/platform/institution-schema-variants/drafts/{id}/publish'
+            .replaceAll(
+                '{' r'id' '}',
+                encodeQueryParameter(_serializers, id, const FullType(String))
+                    .toString());
+    final _options = Options(
+      method: r'POST',
+      headers: <String, dynamic>{
+        r'idempotency-key': idempotencyKey,
+        if (idempotencyKey2 != null) r'Idempotency-Key': idempotencyKey2,
+        ...?headers,
+      },
+      extra: <String, dynamic>{
+        'secure': <Map<String, String>>[
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
+        ],
+        ...?extra,
+      },
+      contentType: 'application/json',
+      validateStatus: validateStatus,
+    );
+
+    dynamic _bodyData;
+
+    try {
+      const _type = FullType(LocalePolicyApproveDraftDto);
+      _bodyData = _serializers.serialize(localePolicyApproveDraftDto,
+          specifiedType: _type);
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    final _response = await _dio.request<Object>(
+      _path,
+      data: _bodyData,
+      options: _options,
+      cancelToken: cancelToken,
+      onSendProgress: onSendProgress,
+      onReceiveProgress: onReceiveProgress,
+    );
+
+    LocalePolicyVariantLifecycleControllerPublish201Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                  LocalePolicyVariantLifecycleControllerPublish201Response),
+            ) as LocalePolicyVariantLifecycleControllerPublish201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<LocalePolicyVariantLifecycleControllerPublish201Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
+  }
+
+  /// List publications (max 100)
+  ///
+  ///
+  /// Parameters:
+  /// * [limit]
+  /// * [after] - Cursor: the last id of the previous page
+  /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
+  /// * [headers] - Can be used to add additional headers to the request
+  /// * [extras] - Can be used to add flags to the request
+  /// * [validateStatus] - A [ValidateStatus] callback that can be used to determine request success based on the HTTP status of the response
+  /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
+  /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
+  ///
+  /// Returns a [Future] containing a [Response] with a [LocalePolicyVariantLifecycleControllerPublished200Response] as data
+  /// Throws [DioException] if API call or serialization fails
+  Future<Response<LocalePolicyVariantLifecycleControllerPublished200Response>>
+      localePolicyVariantLifecycleControllerPublished({
+    num? limit = 25,
+    String? after,
+    CancelToken? cancelToken,
+    Map<String, dynamic>? headers,
+    Map<String, dynamic>? extra,
+    ValidateStatus? validateStatus,
+    ProgressCallback? onSendProgress,
+    ProgressCallback? onReceiveProgress,
+  }) async {
+    final _path = r'/api/v1/platform/institution-schema-variants';
+    final _options = Options(
+      method: r'GET',
+      headers: <String, dynamic>{
+        ...?headers,
+      },
+      extra: <String, dynamic>{
+        'secure': <Map<String, String>>[
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
+        ],
+        ...?extra,
+      },
+      validateStatus: validateStatus,
+    );
+
+    final _queryParameters = <String, dynamic>{
+      if (limit != null)
+        r'limit':
+            encodeQueryParameter(_serializers, limit, const FullType(num)),
+      if (after != null)
+        r'after':
+            encodeQueryParameter(_serializers, after, const FullType(String)),
+    };
+
+    final _response = await _dio.request<Object>(
+      _path,
+      options: _options,
+      queryParameters: _queryParameters,
+      cancelToken: cancelToken,
+      onSendProgress: onSendProgress,
+      onReceiveProgress: onReceiveProgress,
+    );
+
+    LocalePolicyVariantLifecycleControllerPublished200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                  LocalePolicyVariantLifecycleControllerPublished200Response),
+            ) as LocalePolicyVariantLifecycleControllerPublished200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<LocalePolicyVariantLifecycleControllerPublished200Response>(
       data: _responseData,
       headers: _response.headers,
       isRedirect: _response.isRedirect,

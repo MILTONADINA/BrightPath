@@ -45,6 +45,7 @@ import 'package:brightpath_api/src/model/conduct_restoration_controller_record_r
 import 'package:brightpath_api/src/model/conduct_restoration_controller_restoration_status200_response.dart';
 import 'package:brightpath_api/src/model/conduct_retention_controller_learner_status200_response.dart';
 import 'package:brightpath_api/src/model/conduct_retention_controller_place_hold201_response.dart';
+import 'package:brightpath_api/src/model/conduct_safety_assignment_read_controller_list200_response.dart';
 import 'package:brightpath_api/src/model/conduct_witness_statement_controller_list_witness_statements200_response.dart';
 import 'package:brightpath_api/src/model/create_action_dto.dart';
 import 'package:brightpath_api/src/model/create_case_fact_dto.dart';
@@ -3741,6 +3742,110 @@ class DisciplinaryApi {
     }
 
     return Response<ConductAuthorityControllerIssuePurpose201Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
+  }
+
+  /// List safety and retention assignments of a school
+  ///
+  ///
+  /// Parameters:
+  /// * [organizationId]
+  /// * [limit]
+  /// * [after] - nextCursor of the previous page
+  /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
+  /// * [headers] - Can be used to add additional headers to the request
+  /// * [extras] - Can be used to add flags to the request
+  /// * [validateStatus] - A [ValidateStatus] callback that can be used to determine request success based on the HTTP status of the response
+  /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
+  /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
+  ///
+  /// Returns a [Future] containing a [Response] with a [ConductSafetyAssignmentReadControllerList200Response] as data
+  /// Throws [DioException] if API call or serialization fails
+  Future<Response<ConductSafetyAssignmentReadControllerList200Response>>
+      conductSafetyAssignmentReadControllerList({
+    required String organizationId,
+    num? limit = 20,
+    String? after,
+    CancelToken? cancelToken,
+    Map<String, dynamic>? headers,
+    Map<String, dynamic>? extra,
+    ValidateStatus? validateStatus,
+    ProgressCallback? onSendProgress,
+    ProgressCallback? onReceiveProgress,
+  }) async {
+    final _path =
+        r'/api/v1/disciplinary/conduct/schools/{organizationId}/safety-assignments'
+            .replaceAll(
+                '{' r'organizationId' '}',
+                encodeQueryParameter(
+                        _serializers, organizationId, const FullType(String))
+                    .toString());
+    final _options = Options(
+      method: r'GET',
+      headers: <String, dynamic>{
+        ...?headers,
+      },
+      extra: <String, dynamic>{
+        'secure': <Map<String, String>>[
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
+        ],
+        ...?extra,
+      },
+      validateStatus: validateStatus,
+    );
+
+    final _queryParameters = <String, dynamic>{
+      if (limit != null)
+        r'limit':
+            encodeQueryParameter(_serializers, limit, const FullType(num)),
+      if (after != null)
+        r'after':
+            encodeQueryParameter(_serializers, after, const FullType(String)),
+    };
+
+    final _response = await _dio.request<Object>(
+      _path,
+      options: _options,
+      queryParameters: _queryParameters,
+      cancelToken: cancelToken,
+      onSendProgress: onSendProgress,
+      onReceiveProgress: onReceiveProgress,
+    );
+
+    ConductSafetyAssignmentReadControllerList200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                  ConductSafetyAssignmentReadControllerList200Response),
+            ) as ConductSafetyAssignmentReadControllerList200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<ConductSafetyAssignmentReadControllerList200Response>(
       data: _responseData,
       headers: _response.headers,
       isRedirect: _response.isRedirect,

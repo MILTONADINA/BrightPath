@@ -1,7 +1,7 @@
 {
   "schema": "brightpath.operation-catalogue.v1",
-  "digest": "sha256:98490668f9dba1e87f2661f565e0953a69811ba32b992030db656625a6e298ef",
-  "count": 3495,
+  "digest": "sha256:dbf73babc62190ce9f36eeb8b3be2e5143c3c0c12dfcc5b6d99a5911aaac179e",
+  "count": 3510,
   "unclassified_count": 67,
   "operations": [
     {
@@ -6455,6 +6455,19 @@
       "source": "backend/src/communication/communication-delivery-extended.controller.ts"
     },
     {
+      "id": "backend:GET /api/v1/communication/capabilities",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/communication/capabilities",
+      "owning_module": "communication",
+      "auth_class": "supabase-session",
+      "guards": [
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/communication/safety-capabilities/comm-safety-capabilities.controller.ts"
+    },
+    {
       "id": "backend:GET /api/v1/communication/delivery/:messageId",
       "surface": "backend-http",
       "method": "GET",
@@ -7336,6 +7349,19 @@
       ],
       "public_marker": false,
       "source": "backend/src/disciplinary/conduct/conduct-witness-statement.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/disciplinary/conduct/schools/:organizationId/safety-assignments",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/disciplinary/conduct/schools/:organizationId/safety-assignments",
+      "owning_module": "disciplinary",
+      "auth_class": "supabase-session",
+      "guards": [
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/disciplinary/conduct/conduct-safety-assignment-read.controller.ts"
     },
     {
       "id": "backend:GET /api/v1/disciplinary/counseling",
@@ -9213,6 +9239,34 @@
       ],
       "public_marker": false,
       "source": "backend/src/finance-collection/obligations/finance-obligation-batch.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/finance/operation-decisions",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/finance/operation-decisions",
+      "owning_module": "finance",
+      "auth_class": "supabase-session",
+      "guards": [
+        "StoredSchoolCapabilityGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/finance/operation-decisions/operation-decision.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/finance/operation-decisions/drafts",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/finance/operation-decisions/drafts",
+      "owning_module": "finance",
+      "auth_class": "supabase-session",
+      "guards": [
+        "StoredSchoolCapabilityGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/finance/operation-decisions/operation-decision.controller.ts"
     },
     {
       "id": "backend:GET /api/v1/finance/operations",
@@ -16002,6 +16056,20 @@
       "source": "backend/src/platform/platform.controller.ts"
     },
     {
+      "id": "backend:GET /api/v1/platform/offline-boundaries",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/platform/offline-boundaries",
+      "owning_module": "offline",
+      "auth_class": "supabase-session",
+      "guards": [
+        "PlatformOperatorGrantGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/offline/offline-boundary-admin.controller.ts"
+    },
+    {
       "id": "backend:GET /api/v1/platform/onboarding-status",
       "surface": "backend-http",
       "method": "GET",
@@ -16309,6 +16377,34 @@
       ],
       "public_marker": false,
       "source": "backend/src/platform/platform-tenants.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/platform/subscription-policies",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/platform/subscription-policies",
+      "owning_module": "subscriptions",
+      "auth_class": "supabase-session",
+      "guards": [
+        "PlatformOperatorGrantGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/subscriptions/policies/subscription-policy.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/platform/subscription-policies/drafts",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/platform/subscription-policies/drafts",
+      "owning_module": "subscriptions",
+      "auth_class": "supabase-session",
+      "guards": [
+        "PlatformOperatorGrantGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/subscriptions/policies/subscription-policy.controller.ts"
     },
     {
       "id": "backend:GET /api/v1/platform/subscriptions/:id/reactivation-eligibility",
@@ -33577,6 +33673,48 @@
       "source": "backend/src/finance-collection/obligations/finance-obligation-batch.controller.ts"
     },
     {
+      "id": "backend:POST /api/v1/finance/operation-decisions/:id/revocation",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/finance/operation-decisions/:id/revocation",
+      "owning_module": "finance",
+      "auth_class": "supabase-session",
+      "guards": [
+        "StoredSchoolCapabilityGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/finance/operation-decisions/operation-decision.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/finance/operation-decisions/drafts",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/finance/operation-decisions/drafts",
+      "owning_module": "finance",
+      "auth_class": "supabase-session",
+      "guards": [
+        "StoredSchoolCapabilityGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/finance/operation-decisions/operation-decision.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/finance/operation-decisions/drafts/:draftId/publication",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/finance/operation-decisions/drafts/:draftId/publication",
+      "owning_module": "finance",
+      "auth_class": "supabase-session",
+      "guards": [
+        "StoredSchoolCapabilityGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/finance/operation-decisions/operation-decision.controller.ts"
+    },
+    {
       "id": "backend:POST /api/v1/finance/operations/:id/reconcile",
       "surface": "backend-http",
       "method": "POST",
@@ -39913,6 +40051,34 @@
       "source": "backend/src/queues/workflow-files-offline-jobs.controller.ts"
     },
     {
+      "id": "backend:POST /api/v1/platform/offline-boundaries",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/platform/offline-boundaries",
+      "owning_module": "offline",
+      "auth_class": "supabase-session",
+      "guards": [
+        "PlatformOperatorGrantGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/offline/offline-boundary-admin.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/platform/offline-boundaries/:id/end",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/platform/offline-boundaries/:id/end",
+      "owning_module": "offline",
+      "auth_class": "supabase-session",
+      "guards": [
+        "PlatformOperatorGrantGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/offline/offline-boundary-admin.controller.ts"
+    },
+    {
       "id": "backend:POST /api/v1/platform/policies",
       "surface": "backend-http",
       "method": "POST",
@@ -40009,6 +40175,34 @@
       ],
       "public_marker": false,
       "source": "backend/src/platform/platform-subscriptions.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/platform/subscription-policies/drafts",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/platform/subscription-policies/drafts",
+      "owning_module": "subscriptions",
+      "auth_class": "supabase-session",
+      "guards": [
+        "PlatformOperatorGrantGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/subscriptions/policies/subscription-policy.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/platform/subscription-policies/drafts/:draftId/publication",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/platform/subscription-policies/drafts/:draftId/publication",
+      "owning_module": "subscriptions",
+      "auth_class": "supabase-session",
+      "guards": [
+        "PlatformOperatorGrantGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/subscriptions/policies/subscription-policy.controller.ts"
     },
     {
       "id": "backend:POST /api/v1/platform/subscriptions/:id/collection-intents/:intentId/reconciliation",
@@ -47761,6 +47955,20 @@
       ],
       "public_marker": false,
       "source": "backend/src/organization/organization-dunning.controller.ts"
+    },
+    {
+      "id": "backend:PUT /api/v1/organization/institution-level",
+      "surface": "backend-http",
+      "method": "PUT",
+      "path": "/api/v1/organization/institution-level",
+      "owning_module": "organization",
+      "auth_class": "supabase-session",
+      "guards": [
+        "SchoolCapabilityGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/organization/institution-level.controller.ts"
     },
     {
       "id": "backend:PUT /api/v1/organization/institutions/:id/policy",

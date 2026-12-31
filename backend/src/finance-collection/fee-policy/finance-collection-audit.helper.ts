@@ -7,6 +7,7 @@ import { userMutationFact } from '../../audit/integrity/user-mutation-fact.helpe
 export type FinanceCollectionAuditResource =
   | 'FinanceFeeItem'
   | 'FeeStructure'
+  | 'FinanceFeeAddition'
   | 'FinanceObligationBatch'
   | 'FinanceObligationBatchItem'
   | 'FinanceDuePolicy';

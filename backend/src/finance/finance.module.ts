@@ -18,6 +18,7 @@ import { BillingRateLimitService } from './billing-rate-limit.service';
 import { FinanceFeeStructuresController } from './finance-fee-structures.controller';
 import { FinanceFeePolicyController } from './finance-fee-policy.controller';
 import { FinanceFeePolicyChoicesController } from './finance-fee-policy-choices.controller';
+import { FinanceFeeAdditionsController } from './finance-fee-additions.controller';
 import { FinanceFeeReplacementsController } from './finance-fee-replacements.controller';
 import { FeePolicyService } from './fee-policy.service';
 import { FeePolicyPublishService } from './fee-policy-publish.service';
@@ -166,6 +167,7 @@ import { ALUMNI_OEC_PROVIDERS } from '../alumni/alumni-oec.providers';
     FinanceFeeStructuresController,
     FinanceFeePolicyController,
     FinanceFeePolicyChoicesController,
+    FinanceFeeAdditionsController,
     FinanceFeeReplacementsController,
     FinanceInvoicesController,
     FinancePaymentsController,

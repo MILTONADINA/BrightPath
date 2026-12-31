@@ -20989,6 +20989,28 @@ model finance_fee_items {
   @@schema("public")
 }
 
+/// feature-19 FR-019.j: a fee charged in addition to a billed one, drafted by one person, approved by another.
+model finance_fee_additions {
+  id               String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id        String    @db.Uuid
+  organization_id  String    @db.Uuid
+  academic_year_id String    @db.Uuid
+  new_fee_kind     String    @db.VarChar(9)
+  new_fee_key      String    @db.Uuid
+  old_fee_kind     String    @db.VarChar(9)
+  old_fee_key      String    @db.Uuid
+  reason           String    @db.VarChar(500)
+  drafted_by       String    @db.Uuid
+  drafted_at       DateTime  @default(now()) @db.Timestamptz(6)
+  approved_by      String?   @db.Uuid
+  approved_at      DateTime? @db.Timestamptz(6)
+  withdrawn_by     String?   @db.Uuid
+  withdrawn_at     DateTime? @db.Timestamptz(6)
+
+  @@index([tenant_id, organization_id, academic_year_id, id], map: "idx_finance_fee_additions_scope")
+  @@schema("public")
+}
+
 /// feature-19 FR-019: one cohort issuance bound to one published fee-policy version.
 model finance_obligation_batches {
   id                    String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid

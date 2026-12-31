@@ -27,6 +27,7 @@ const split = (fee: FrozenFeeLine, termId: string | null) =>
         ]),
       },
       finance_fee_items: { findMany: jest.fn().mockResolvedValue([]) },
+      finance_fee_additions: { findMany: jest.fn().mockResolvedValue([]) },
       fee_structures: {
         findMany: jest.fn().mockResolvedValue([
           {
@@ -60,6 +61,7 @@ const judge = (
   judgeFees(
     {
       finance_fee_items: { findMany: jest.fn().mockResolvedValue([]) },
+      finance_fee_additions: { findMany: jest.fn().mockResolvedValue([]) },
       fee_structures: {
         findMany: jest.fn().mockResolvedValue(
           ['fs', 'other'].map((id) => ({
@@ -71,7 +73,7 @@ const judge = (
         ),
       },
     } as never,
-    { tenantId: 't', organizationId: 'o' },
+    { tenantId: 't', organizationId: 'o', academicYearId: 'y' },
     lines.map((row) => ({ ...use(row.structureId), perTerm: row.perTerm })),
     [{ ...use(heldId), termId: heldTerm, perTerm: true }],
     termId,
@@ -109,6 +111,7 @@ describe('splitAlreadyBilled', () => {
   it('two lines of one lineage are never both due, even with nothing billed', async () => {
     const tx = {
       finance_fee_items: { findMany: jest.fn().mockResolvedValue([]) },
+      finance_fee_additions: { findMany: jest.fn().mockResolvedValue([]) },
       fee_structures: {
         findMany: jest.fn().mockResolvedValue(
           ['fs', 'other'].map((id) => ({
@@ -124,7 +127,7 @@ describe('splitAlreadyBilled', () => {
     expect(
       await judgeFees(
         tx,
-        { tenantId: 't', organizationId: 'o' },
+        { tenantId: 't', organizationId: 'o', academicYearId: 'y' },
         lines,
         [],
         null,

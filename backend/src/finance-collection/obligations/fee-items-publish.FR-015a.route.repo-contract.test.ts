@@ -149,7 +149,7 @@ const yearIssuers = [randomUUID(), randomUUID(), randomUUID()];
 /** Enrolled in grade 3 by the two-term case, for term 1 and then term 2. */
 const termLearner = randomUUID();
 /** Issuers for the billing period cases, for the same batch limit. */
-const periodIssuers = Array.from({ length: 20 }, () => randomUUID());
+const periodIssuers = Array.from({ length: 22 }, () => randomUUID());
 /** One structure per declared billing frequency. */
 const [termFee, yearFee, monthFee] = [randomUUID(), randomUUID(), randomUUID()];
 /** One structure per policy of the legacy bulk cases. */
@@ -2398,4 +2398,100 @@ it('FR-019.g BP-FEE-POLICY-DRAFT-001 the draft permission alone records that a n
   await structureOrItemPolicy({ fee_structure_ids: [old] });
   await link(preparer, next, old).expect(201);
   expect(await lineageOf(next)).toBe(old);
+});
+
+const additions = (who: string, path: string, body: object = {}) =>
+  post(who, `fee-additions${path}`, body);
+const additionOf = (next: string, old: string, academicYear = year) => ({
+  organization_id: school,
+  academic_year_id: academicYear,
+  new_fee_kind: 'structure',
+  new_fee_id: next,
+  old_fee_kind: 'structure',
+  old_fee_id: old,
+  reason: 'A new levy beside the old one',
+});
+
+it('FR-019.j BP-INVOICE-ISSUE-001 an additional fee is billed only after a second person approves, once, and covers that one fee only', async () => {
+  const issuer = periodIssuers[20];
+  const old = await ownStructure('Added old', 'annual');
+  const next = await ownStructure('Added new', 'annual');
+  const third = await ownStructure('Added third', 'annual');
+  const { working, first } = await structurePolicy(old);
+  await moveToTerm(term1);
+  await issue(first, undefined, issuer).expect(201);
+  const latest = await republish(working, { fee_structure_ids: [next] });
+  await moveToTerm(term2);
+  const run = async (version = latest) =>
+    result(await issue(version, term2, issuer), learner3);
+  const refused = refusedAs('unrecorded_fee_replacement', 'Added new');
+
+  // Another year is not a place where these fees are real.
+  await additions(linker, '', additionOf(next, old, otherYear)).expect(404);
+  await additions(labelBursar, '', additionOf(next, old)).expect(403);
+  const made = data<{ id: string; status: string }>(
+    await additions(preparer, '', additionOf(next, old)).expect(201),
+  );
+  expect(made.status).toBe('waiting');
+  expect(await run()).toEqual(refused);
+  // Draft alone does not approve, and nobody approves their own record.
+  await additions(preparer, `/${made.id}/approve`).expect(403);
+  await additions(approver, `/${made.id}/approve`).expect(201);
+  expect(await run()).toMatchObject({ outcome: 'issued' });
+  expect(await run()).toMatchObject({ reason: 'existing_obligation' });
+  const billedNew = () =>
+    store.invoice_items.count({
+      where: {
+        fee_structure_id: next,
+        invoices: { is: { student_id: learner3 } },
+      },
+    });
+  expect(await billedNew()).toBe(1);
+  await additions(preparer, `/${made.id}/withdraw`).expect(409);
+});
+
+it('FR-019.j BP-INVOICE-ISSUE-001 a third fee of the category still refuses beside an approved additional fee', async () => {
+  const issuer = periodIssuers[21];
+  const old = await ownStructure('Trio old', 'annual');
+  const next = await ownStructure('Trio new', 'annual');
+  const third = await ownStructure('Trio third', 'annual');
+  const { working, first } = await structurePolicy(old);
+  await moveToTerm(term1);
+  await issue(first, undefined, issuer).expect(201);
+  const latest = await republish(working, {
+    fee_structure_ids: [next, third],
+  });
+  const made = data<{ id: string }>(
+    await additions(preparer, '', additionOf(next, old)).expect(201),
+  );
+  await additions(approver, `/${made.id}/approve`).expect(201);
+  await moveToTerm(term2);
+  expect(
+    await result(await issue(latest, term2, issuer), learner3),
+  ).toMatchObject({ reason: 'unrecorded_fee_replacement' });
+  expect(
+    await store.invoice_items.count({
+      where: {
+        fee_structure_id: third,
+        invoices: { is: { student_id: learner3 } },
+      },
+    }),
+  ).toBe(0);
+});
+
+it('FR-019.j BP-FEE-POLICY-DRAFT-001 the drafter cannot approve, and a withdrawn record changes nothing', async () => {
+  const [old, next] = [await levy('Own old'), await levy('Own new')];
+  const made = data<{ id: string }>(
+    await additions(linker, '', additionOf(next, old)).expect(201),
+  );
+  await additions(linker, `/${made.id}/approve`).expect(403);
+  const listed = await request(server())
+    .get('/api/v1/finance/fee-additions')
+    .set('Authorization', bearer(approver))
+    .expect(200);
+  expect(data<{ rows: unknown[] }>(listed).rows).toContainEqual(
+    expect.objectContaining({ id: made.id, status: 'waiting', mine: false }),
+  );
+  await additions(preparer, `/${made.id}/withdraw`).expect(201);
+  await additions(approver, `/${made.id}/approve`).expect(409);
 });

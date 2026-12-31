@@ -6,7 +6,7 @@ Proposed list A requirement membership only; NOT signed operation admission. The
 
 Declaration-level import graph, named/barrel re-exports, lazy imports, runtime module effects and shared shell. All branches and object members of reached declarations are included conservatively; these are potential calls, not observed network requests. Dynamic path segments expand against generated method/path operations; unresolved paths remain findings, including generic transport forwarding sites. Third-party implementation internals are excluded. The explicit scope mapping is a reviewed static analysis input, not an automatically inferred activation manifest.
 
-Counts: OK=93 UNCATALOGUED=3994 NOT-ENABLED=678; unsuppressed failures=4672. Counts are screen/call-site/generated-operation rows, not unique operations.
+Counts: OK=93 UNCATALOGUED=3994 NOT-ENABLED=683; unsuppressed failures=4677. Counts are screen/call-site/generated-operation rows, not unique operations.
 
 Shared shell rows apply to every screened route. Scope mappings and reasons are retained in portal-release-calls.scope.json. No route mapping enables a backend operation.
 
@@ -1970,6 +1970,11 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | ObligationIssuePage / /finance/collection/issue | FinanceObligationBatchController_resume | POST /api/v1/finance/obligation-batches/:id/resume | finance.obligation.batch.resume | yes | OK | apps/portal/src/pages/finance/collection/collection-batch-api.ts:63 |
 | ObligationIssuePage / /finance/collection/issue | FinanceObligationBatchController_read | GET /api/v1/finance/obligation-batches/:id | — | no | UNCATALOGUED | apps/portal/src/pages/finance/collection/collection-batch-api.ts:75 |
 | ObligationIssuePage / /finance/collection/issue | FinanceObligationBatchController_items | GET /api/v1/finance/obligation-batches/:id/items | — | no | UNCATALOGUED | apps/portal/src/pages/finance/collection/collection-batch-api.ts:86 |
+| ObligationIssuePage / /finance/collection/issue | FinanceFeeAdditionsController_approve | POST /api/v1/finance/fee-additions/:id/approve | finance.fee_addition.approve | no | NOT-ENABLED | apps/portal/src/pages/finance/collection/fee-addition-api.ts:17 |
+| ObligationIssuePage / /finance/collection/issue | FinanceFeeAdditionsController_record | POST /api/v1/finance/fee-additions | finance.fee_addition.record | no | NOT-ENABLED | apps/portal/src/pages/finance/collection/fee-addition-api.ts:17 |
+| ObligationIssuePage / /finance/collection/issue | FinanceFeeAdditionsController_withdraw | POST /api/v1/finance/fee-additions/:id/withdraw | finance.fee_addition.withdraw | no | NOT-ENABLED | apps/portal/src/pages/finance/collection/fee-addition-api.ts:17 |
+| ObligationIssuePage / /finance/collection/issue | FinanceFeeAdditionsController_list | GET /api/v1/finance/fee-additions | finance.fee_addition.list | no | NOT-ENABLED | apps/portal/src/pages/finance/collection/fee-addition-api.ts:52 |
+| ObligationIssuePage / /finance/collection/issue | FinanceFeeAdditionsController_list | GET /api/v1/finance/fee-additions | finance.fee_addition.list | no | NOT-ENABLED | apps/portal/src/pages/finance/collection/fee-addition-api.ts:52 |
 | ObligationIssuePage / /finance/collection/issue | FinanceFeePolicyChoicesController_choices | GET /api/v1/finance/fee-policy-choices | finance.fee_policy_choices.read | no | NOT-ENABLED | apps/portal/src/pages/finance/collection/fee-choices-api.ts:50 |
 | ObligationIssuePage / /finance/collection/issue | FinanceFeePolicyChoicesController_choices | GET /api/v1/finance/fee-policy-choices | finance.fee_policy_choices.read | no | NOT-ENABLED | apps/portal/src/pages/finance/collection/fee-choices-api.ts:50 |
 | ObligationIssuePage / /finance/collection/issue | FinanceFeeReplacementsController_record | POST /api/v1/finance/fee-replacements | finance.fee_replacement.record | no | NOT-ENABLED | apps/portal/src/pages/finance/collection/fee-replacement-api.ts:25 |

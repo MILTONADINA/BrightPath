@@ -167,6 +167,13 @@ describe('FR-010 prototype modules stay absent', () => {
       // published only by a non-restricted runtime, to the live owner of record (FR-009d).
       ['/owner/schools/topology', 'school.rename'],
       ['/owner/settings/domain', 'tenant.slug.claim'],
+      // Reason: feature 88 FR-025 (J103), the university course catalogue. The page
+      // calls only /university/course-catalogue routes, each behind a named
+      // school grant (university.course.draft / .publish). Not a list A operation:
+      // catalogued PENDING_REGISTRATION, on no release list.
+      // Ledger BM-242.
+      // supervisor ruling 2026-12-23, owner confirms before main
+      ['/university/course-catalogue', 'university.course.draft'],
     ]);
     for (const item of prototypeItems) {
       expect(Object.keys(NAV_OPERATION_BINDINGS)).not.toContain(item.href);

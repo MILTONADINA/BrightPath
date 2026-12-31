@@ -153,7 +153,11 @@ import {
   proveSelfRoles,
 } from './G3.3.self-rows.spec-helper';
 import { proveStepUp } from './G3.3.step-up-rows.spec-helper';
-import { proveTeacherGrantRead } from './G3.3.teacher-grant-rows.spec-helper';
+import {
+  proveAssessmentListRead,
+  proveStudentsListRead,
+  proveTeacherGrantRead,
+} from './G3.3.teacher-grant-rows.spec-helper';
 import {
   proveWaveDefinition,
   proveWaveProgramme,
@@ -213,6 +217,8 @@ const PROVERS = {
   PROVIDER_CALLBACK: proveProviderCallback,
   SETUP_COMPLETION: proveSetupCompletion,
   DISABLED_CEREMONY: proveDisabledCeremony,
+  STUDENTS_LIST_READ: proveStudentsListRead,
+  ASSESSMENT_LIST_READ: proveAssessmentListRead,
   TEACHER_GRANT_READ: proveTeacherGrantRead,
   ACADEMIC_PROGRAMME: proveWaveProgramme,
   PARTICIPATION_DEFINITION: proveWaveDefinition,
@@ -246,6 +252,8 @@ type GuardKind = HarnessKind | keyof typeof PROVERS;
 
 /** One id per line: a wave adds its own lines. See "HOW TO ADD A ROW". */
 const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
+  STUDENTS_LIST_READ: ['students.picker.list'],
+  ASSESSMENT_LIST_READ: ['assessments.assessment.list'],
   // Feature 38 FR-015: no role; the stored named grant alone admits.
   SCHOOL_GRANT_DOOR: [
     'transport.handover_authority.issue',
@@ -339,6 +347,10 @@ const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
   PROVISION: ['platform.tenant.provision'],
   TEACHER_GRANT_READ: ['assessments.assessment.read'],
   SCHOOL: [
+    'academic.cohort.list',
+    'academic.assessment_assignment.list_mine',
+    'academic.assessment_definition.list',
+    'publication.grade.review_queue.read',
     'publication.grade.awaiting.read',
     'publication.grade.draft.cohort.read',
     'enrolment.batch.options.read',

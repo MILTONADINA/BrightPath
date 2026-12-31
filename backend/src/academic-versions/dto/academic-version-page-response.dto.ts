@@ -29,6 +29,8 @@ export class RecordBoundaryAssignmentPageDto {
 
 /** `listCohorts` (academic-cohort-version.helper.ts). */
 export class RecordBoundaryCohortPageDto {
+  @ApiProperty({ enum: ['LIVE_KEYSET'] })
+  pagination!: 'LIVE_KEYSET';
   @ApiProperty({ type: [RecordBoundaryCohortViewDto] })
   data!: RecordBoundaryCohortViewDto[];
   @ApiProperty({ type: AcademicVersionPageMetaDto })

@@ -16,6 +16,18 @@ import { catalogueDigest } from './release-catalogue.tokens';
 
 /** Pinned id -> binding map: renaming or re-pointing an id must fail here. */
 const PINNED: Record<string, string> = {
+  'assessments.assessment.list':
+    'GET /api/v1/assessments',
+  'publication.grade.review_queue.read':
+    'GET /api/v1/academic-publication/grades/review-queue',
+  'academic.assessment_definition.list':
+    'GET /api/v1/academic/assessments',
+  'academic.assessment_assignment.list_mine':
+    'GET /api/v1/academic/assessment-assignments',
+  'academic.cohort.list':
+    'GET /api/v1/academic/cohorts',
+  'students.picker.list':
+    'GET /api/v1/students/picker',
   'publication.grade.awaiting.read':
     'GET /api/v1/academic-publication/grades/awaiting-publication',
   'publication.policy.current.read':

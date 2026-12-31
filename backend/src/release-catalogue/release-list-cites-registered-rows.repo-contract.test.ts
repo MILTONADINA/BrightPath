@@ -388,6 +388,60 @@ const PENDING_REGISTRATION = [
     binding: 'POST /api/v1/attendance/records/:id/reopen',
     ledger: 'BM-224',
   },
+  // PENDING REGISTRATION: a screen's supporting read (ledger BM-296). Reason:
+  // no id of its own is registered, and citing the duty's list-A row would put
+  // the read in a release root that only the owner's signed profile may widen.
+  {
+    operation: 'assessments.assessment.list',
+    requirement: 'BP-ASSESSMENT-LIST-READ-001',
+    binding: 'GET /api/v1/assessments',
+    ledger: 'BM-296',
+  },
+  // PENDING REGISTRATION: a screen's supporting read (ledger BM-296). Reason:
+  // no id of its own is registered, and citing the duty's list-A row would put
+  // the read in a release root that only the owner's signed profile may widen.
+  {
+    operation: 'publication.grade.review_queue.read',
+    requirement: 'BP-GRADE-REVIEW-QUEUE-READ-001',
+    binding: 'GET /api/v1/academic-publication/grades/review-queue',
+    ledger: 'BM-296',
+  },
+  // PENDING REGISTRATION: a screen's supporting read (ledger BM-296). Reason:
+  // no id of its own is registered, and citing the duty's list-A row would put
+  // the read in a release root that only the owner's signed profile may widen.
+  {
+    operation: 'academic.assessment_definition.list',
+    requirement: 'BP-ASSESSMENT-DEFINITION-LIST-001',
+    binding: 'GET /api/v1/academic/assessments',
+    ledger: 'BM-296',
+  },
+  // PENDING REGISTRATION: a screen's supporting read (ledger BM-296). Reason:
+  // no id of its own is registered, and citing the duty's list-A row would put
+  // the read in a release root that only the owner's signed profile may widen.
+  {
+    operation: 'academic.assessment_assignment.list_mine',
+    requirement: 'BP-ASSESSMENT-ASSIGNMENT-MINE-LIST-001',
+    binding: 'GET /api/v1/academic/assessment-assignments',
+    ledger: 'BM-296',
+  },
+  // PENDING REGISTRATION: a screen's supporting read (ledger BM-296). Reason:
+  // no id of its own is registered, and citing the duty's list-A row would put
+  // the read in a release root that only the owner's signed profile may widen.
+  {
+    operation: 'academic.cohort.list',
+    requirement: 'BP-ACADEMIC-COHORT-LIST-001',
+    binding: 'GET /api/v1/academic/cohorts',
+    ledger: 'BM-296',
+  },
+  // PENDING REGISTRATION: a screen's supporting read (ledger BM-296). Reason:
+  // no id of its own is registered, and citing the duty's list-A row would put
+  // the read in a release root that only the owner's signed profile may widen.
+  {
+    operation: 'students.picker.list',
+    requirement: 'BP-STUDENT-PICKER-LIST-001',
+    binding: 'GET /api/v1/students/picker',
+    ledger: 'BM-296',
+  },
 ] as const;
 
 const product = (path: string): string =>

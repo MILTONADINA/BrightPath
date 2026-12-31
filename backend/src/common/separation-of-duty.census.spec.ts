@@ -392,6 +392,18 @@ const FINDINGS: readonly FindingRow[] = [
 
 /** Entries whose duty-separation text does not name two distinct actors. */
 const SINGLE_ACTOR_ENTRIES: readonly string[] = [
+  // Supporting read of a screen: read-only; no second actor.
+  'assessments.assessment.list',
+  // Supporting read of a screen: read-only; no second actor.
+  'publication.grade.review_queue.read',
+  // Supporting read of a screen: read-only; no second actor.
+  'academic.assessment_definition.list',
+  // Supporting read of a screen: read-only; no second actor.
+  'academic.assessment_assignment.list_mine',
+  // Supporting read of a screen: read-only; no second actor.
+  'academic.cohort.list',
+  // Supporting read of a screen: read-only; no second actor.
+  'students.picker.list',
   // Wave c1 reads and the cost revocation: the text names no second person.
   'tvet.assessor_qualification_request.list',
   'tvet.placement_record_request.list',

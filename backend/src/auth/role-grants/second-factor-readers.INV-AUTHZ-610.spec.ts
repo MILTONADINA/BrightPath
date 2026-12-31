@@ -279,6 +279,22 @@ describe('INV-AUTHZ-610 the second factor of the session, per reader', () => {
   });
 
   const one = REQUIRED[0];
+  it.each(['false', 'true', 1, null])(
+    'rejects explicit non-boolean proof %p even in a proven session',
+    async (proof) => {
+      const read = () =>
+        Reflect.apply(holdsCapability, undefined, [
+          TENANT,
+          SCHOOL,
+          one,
+          PERSON,
+          new Date(),
+          holding(one),
+          proof,
+        ]);
+      await expect(inSession(read, true)).rejects.toMatchObject(STEP_UP);
+    },
+  );
   const ask = () =>
     holdsCapability(TENANT, SCHOOL, one, PERSON, new Date(), holding(one));
 

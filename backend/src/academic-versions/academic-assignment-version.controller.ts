@@ -18,6 +18,7 @@ import {
   ApiTags,
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
+import { AcademicDutyGuard } from '../auth/role-grants/academic-duty.guard';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import {
   SchoolCapability,
@@ -56,6 +57,7 @@ export class AcademicAssignmentVersionController {
   constructor(private readonly assignments: AcademicAssignmentVersionService) {}
 
   @Post()
+  @UseGuards(AcademicDutyGuard)
   @ApiOperation(S.PUBLISH_OPERATION)
   @ApiResponse(S.PUBLISH_CREATED)
   @ApiResponse(S.PUBLISH_CONFLICT)
@@ -73,6 +75,7 @@ export class AcademicAssignmentVersionController {
   }
 
   @Post(':assignmentKey/supersede')
+  @UseGuards(AcademicDutyGuard)
   @ApiOperation(S.SUPERSEDE_OPERATION)
   @ApiResponse(S.SUPERSEDE_CREATED)
   @ApiResponse(S.SUPERSEDE_CONFLICT)
@@ -91,6 +94,7 @@ export class AcademicAssignmentVersionController {
   }
 
   @Post(':assignmentKey/end')
+  @UseGuards(AcademicDutyGuard)
   @ApiOperation(S.END_OPERATION)
   @ApiResponse(S.END_CREATED)
   @ApiResponse(S.END_CONFLICT)

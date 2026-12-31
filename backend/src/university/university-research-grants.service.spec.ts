@@ -34,6 +34,8 @@ describe('FR-010 UniversityResearchGrantsService.createGrant', () => {
   const prisma = {
     research_projects: { findFirst: jest.fn() },
     staff: { findFirst: jest.fn() },
+    students: { findFirst: jest.fn() },
+    research_proposal_versions: { findFirst: jest.fn() },
     research_data_grants: { findFirst: jest.fn(), findMany: jest.fn() },
     research_capability_grants: { findMany: jest.fn() },
     user_roles: { findFirst: jest.fn() },

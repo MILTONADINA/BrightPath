@@ -79,6 +79,14 @@ describe('US-39.3 only individually declared operations can be executed', () => 
       'ops.signal_inventory.approve',
       // Ledger BM-242, order O97; no verifier has run.
       'ops.signal_inventory.draft',
+      // Operator price list: no release may run it yet (CTO ruling 2026-12-31,
+      // owner confirms before main).
+      'platform.pricing.school_offer.approve',
+      'platform.pricing.school_offer.draft',
+      'platform.pricing.version.approve',
+      'platform.pricing.version.draft',
+      'platform.pricing.version.in_force_read',
+      'platform.pricing.version.list',
       // Feature 36 tenant lifecycle rows (J035/J036/J041-J043): described,
       // never enabled by a restricted runtime.
       'platform.tenant.cancel',

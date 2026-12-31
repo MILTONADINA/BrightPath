@@ -83,7 +83,7 @@ describe('FR-073 a grant-only drafter', () => {
   });
   afterAll(() => jest.restoreAllMocks());
 
-  async function server(secondFactor = true) {
+  async function server(secondFactor = true, session: object = {}) {
     const module = await Test.createTestingModule({
       imports: [CommAudienceModule],
     })
@@ -96,7 +96,7 @@ describe('FR-073 a grant-only drafter', () => {
           const req = context
             .switchToHttp()
             .getRequest<{ user: { sub: string; tenant_id: string } }>();
-          req.user = { sub: PERSON, tenant_id: TENANT };
+          req.user = { sub: PERSON, tenant_id: TENANT, ...session };
           carrySnapshot(req.user, {
             kind: 'request',
             subjectId: PERSON,
@@ -144,6 +144,21 @@ describe('FR-073 a grant-only drafter', () => {
       .set('Idempotency-Key', draft().intent_id)
       .send(draft())
       .expect(403);
+  });
+
+  it('refuses a support session that holds the grant', async () => {
+    world.named('communication.dispatch');
+    const http = await server(true, {
+      actorSub: '30000000-0000-4000-8000-000000000009',
+      impersonationSessionId: '50000000-0000-4000-8000-000000000001',
+    });
+    await request(http).get(candidates).expect(403);
+    await request(http)
+      .post(DRAFTS)
+      .set('Idempotency-Key', draft().intent_id)
+      .send(draft())
+      .expect(403);
+    expect(world.rows('comm_audience_drafts')).toHaveLength(0);
   });
 
   it.each([

@@ -1,0 +1,130 @@
+{
+  "verdict": "PARTIAL",
+  "head": "3213966ade63c33fe543e1ff38fe986b3c2dc446",
+  "base": "origin/dev 9f402f1494 (unchanged at the last fetch).",
+  "built": [
+    "Written journey (PROVISIONAL), features/feature-57-api-sync.md, capture, way in, list, send, server.",
+    "Way in: the management home (also when its stats read fails) and the security home now show the Offline entry. The teacher home already had it.",
+    "Routed Flutter journey with the production sealer: patrol round captured, security home, Offline, Needs attention, sent, gone from the list. The admitting gate is a test override; a third test pins the shipped gate as admitting nothing.",
+    "PostgreSQL (PGlite, replayed chain): real-route refusals on all three intent routes; service-level commit, replay, no-grant and other-tenant cases.",
+    "Fix found by that run (backend/src/common/joined-transaction.helper.ts): an interactive-transaction client was treated as the top-level client, so the attendance runner started a nested transaction that wrote into the shared SERIALIZABLE_TX options; later transactions using those options in the same process then failed.",
+    "Fix found by that run (backend/src/sync/sync-upsert.service.ts): the archive-state read took a second pooled connection inside the commit transaction."
+  ],
+  "six_points": {
+    "1_real_route_or_routed_screen": "YES for the Flutter screens and for the server refusals. NO server admit through the route.",
+    "2_stored_holder_in_real_wiring": "NO: sync.replay is unadmitted, so no route case admits anyone.",
+    "3_capability_ids_from_me_capabilities": "NOT APPLICABLE: no new id.",
+    "4_designed_chain_stored_record": "NO: the service case seeds a role label, a grant, a staff row and a class directly.",
+    "5_way_in": "YES: home, Offline, Needs attention.",
+    "6_record_producible_through_product": "NO: the native release gate is disabled."
+  },
+  "spec_map": [
+    {
+      "criterion": "journey step 2, way in",
+      "clause": "BP-OFFLINE-STATUS-UX-001",
+      "test": "apps/flutter/test/features/offline_attention/native_intent_journey_test.dart, management home and security home",
+      "red": "both tests [E]; security: Bad state: No element (no offline-entry)",
+      "green": "00:02 +3: All tests passed!",
+      "code": "home_screen.dart, security_home_screen.dart"
+    },
+    {
+      "criterion": "journey steps 3 and 4",
+      "clause": "BP-OFFLINE-INTENT-001, BP-OFFLINE-SEND-001",
+      "test": "same file",
+      "red": "covered by the step 2 red; no separate product change",
+      "green": "00:02 +3: All tests passed!",
+      "code": "no change"
+    },
+    {
+      "criterion": "journey step 1, shipped gate refuses",
+      "clause": "feature 57 FR-029",
+      "test": "same file, third test",
+      "red": "NONE: pins existing behaviour",
+      "green": "passed",
+      "code": "no change"
+    },
+    {
+      "criterion": "journey step 5, one commit on one connection",
+      "clause": "BP-OFFLINE-SEND-001 (FR-011)",
+      "test": "backend/src/sync/sync-native-intent-journey.postgres.repo-contract.test.ts",
+      "red": "Transaction API error: A start cannot be executed on an expired transaction",
+      "green": "Tests: 4 passed, 4 total",
+      "code": "sync-upsert.service.ts"
+    },
+    {
+      "criterion": "journey step 5, shared transaction options unchanged and replay answers alike",
+      "clause": "BP-OFFLINE-SEND-001 (FR-011)",
+      "test": "same file",
+      "red": "Received + \"newTxId\": ...; replay: Transaction already closed: A start cannot be executed on a committed transaction",
+      "green": "Tests: 4 passed, 4 total",
+      "code": "joined-transaction.helper.ts"
+    },
+    {
+      "criterion": "journey step 5, route refusals",
+      "clause": "feature 57 FR-029, feature 28 admission",
+      "test": "same file, first two tests",
+      "red": "NONE: pin existing refusals",
+      "green": "passed",
+      "code": "no change"
+    }
+  ],
+  "test_counts": {
+    "note": "Base and head failures are the same names (diff of failure lines empty).",
+    "jest sync, common, release-catalogue, privacy-rights, census": {
+      "base": "80 failed, 12506 passed, 12586",
+      "head": "80 failed, 12506 passed, 12586"
+    },
+    "jest attendance, students, classes, grades": {
+      "base": "7 failed, 4138 passed, 4145",
+      "head": "7 failed, 4138 passed, 4145"
+    },
+    "jest repo-contract sync, common, attendance, students, classes, release-catalogue": {
+      "base": "5 failed, 244 passed, 249",
+      "head": "5 failed, 248 passed, 253"
+    },
+    "flutter dashboard, security, offline, offline_attention, router, capabilities and other renderers of the two homes": {
+      "base": "612 passed",
+      "head": "615 passed"
+    }
+  },
+  "checks": {
+    "flutter_analyze": "No issues found!",
+    "backend_tsc": "no diagnostics",
+    "unbounded-queries": "PASS: 8832 backend files, 1846 findMany calls, zero unbounded",
+    "god-files": "PASS: 8407 source files scanned with four per-tree floors",
+    "persistence_contract": "reports platform_region_map_versions and platform_trial_term_versions; this branch adds no table or migration",
+    "migration_rls": "run; this branch adds no migration",
+    "ratchets_36_43_44": "NOT RUN (owner order: no gate sections)"
+  },
+  "toolchain": "SDK 3.50.4 (the brief) was downloaded; its gen-l10n output does not compile with the resolved packages (Undefined name 'delegates'). All Flutter results use the pinned 3.50.1, which regenerates the committed l10n file byte for byte.",
+  "guard_refusal": "One compound command was refused: '[guard-dangerous-bash] Refusing: rm -rf outside temp/build dirs needs a human'. It would have removed the first SDK copy in the session scratchpad. The deletion was not retried in any form; the second SDK was unpacked beside it.",
+  "changed_assertions": [],
+  "migrations": [],
+  "missing": [
+    "Native release gate, certificate pinning and forced update stay disabled (ADRs not accepted).",
+    "Server admit through POST /sync/intents: needs sync.replay admitted by the signed profile.",
+    "Grant-only admitting case: waits for staff admission on dev.",
+    "Device, real keystore, Docker battery and deployed-environment proof: owed.",
+    "Attendance has no typed-intent author in apps/flutter; the routed journey covers the patrol round only.",
+    "Background worker default sealer is still not exercised by a test."
+  ],
+  "not_done": [
+    "The items under missing."
+  ],
+  "questions": [
+    "roadmap/roadmap.json is in no ref on origin; P4-35 was taken from the brief and the two earlier P4 35 reports.",
+    "/offline/outbox is not in capabilityUngatedRoutes and has no capability rule, so it looks denied by default once a profile shows its entry. Default taken: unchanged (it would widen admission). Should it be local custody like /offline?",
+    "Other reads on the sync commit path (grade authority, delete authorization, security round scope) still use the outer client inside the transaction. Not changed, not run here.",
+    "finance/pending-payment-idempotency.helper.ts tells a transaction client by the presence of $transaction, the same test that was wrong in the shared helper. Not changed. Recommend a sweep.",
+    "The shared-options defect sits on a path the shipped policy refuses at /sync/intents. Other routes reaching the same runners were not checked; a verifier should."
+  ],
+  "owner_must_add": [],
+  "commits": [
+    "5f1cd9363c spec(57): provisional native typed-intent journey rows (b1229 b3 P4-35)",
+    "1e74737ba2 test(sync): native intent journey step 5 on the replayed migration chain (red: commit never finishes on one connection, and poisons the shared serializable options)",
+    "edf8411c8e fix(backend): an interactive-transaction client is joined, not nested, so shared transaction options are never mutated",
+    "8a64b9c973 fix(sync): read the tenant archive state on the commit transaction's own connection",
+    "f755f85e3d test(flutter): routed native intent journey (red: no way in from the management and security homes)",
+    "3213966ade feat(flutter): the management and security homes reach saved offline work"
+  ]
+}

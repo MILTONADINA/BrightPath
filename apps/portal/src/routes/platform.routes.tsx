@@ -82,6 +82,7 @@ const ReleaseOperationsViewer = lazyWithRetry(() => import("@/pages/platform/saa
 // Feature 95 US-95.2: platform-operator (PLATFORM_ADMIN) control-plane schedules
 // page; the backend jobs.schedule.* capability check remains the authority.
 const JobSchedulesPage = lazyWithRetry(() => import("@/pages/platform/job-schedules/JobSchedulesPage"), "JobSchedulesPage");
+const SubscriptionPoliciesPage = lazyWithRetry(() => import("@/pages/platform/subscription-policies/SubscriptionPoliciesPage"), "SubscriptionPoliciesPage");
 const OperationEvidence = lazyWithRetry(() => import("@/pages/platform/operation-evidence/OperationEvidence"), "OperationEvidence");
 
 export const platformRoutes: RouteObject[] = [
@@ -174,4 +175,5 @@ export const platformRoutes: RouteObject[] = [
   rbacRoute("/platform/saas-lifecycle/subscriptions", SaasSubscriptionConsole),
   rbacRoute("/platform/saas-lifecycle/release-operations", ReleaseOperationsViewer),
   rbacRoute("/platform/job-schedules", JobSchedulesPage),
+  rbacRoute("/platform/subscription-policies", SubscriptionPoliciesPage),
 ];

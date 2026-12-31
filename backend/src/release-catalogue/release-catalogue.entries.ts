@@ -1252,6 +1252,13 @@ function subscriptionPolicyEntries(): CatalogueEntry[] {
     ),
     row(
       platform,
+      'platform.subscription_policy.school_option.list',
+      `GET ${POLICIES}/school-options`,
+      'list the schools a subscription policy draft may name',
+      read,
+    ),
+    row(
+      platform,
       'platform.subscription_policy.draft.list',
       `GET ${POLICIES}/drafts`,
       'list subscription policy drafts',

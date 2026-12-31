@@ -559,6 +559,8 @@ const PINNED: Record<string, string> = {
   // J201 (ledger BM-242): listed, deny-only.
   'platform.subscription_policy.version.list':
     'GET /api/v1/platform/subscription-policies',
+  'platform.subscription_policy.school_option.list':
+    'GET /api/v1/platform/subscription-policies/school-options',
   'platform.subscription_policy.draft.list':
     'GET /api/v1/platform/subscription-policies/drafts',
   'platform.subscription_policy.draft.create':

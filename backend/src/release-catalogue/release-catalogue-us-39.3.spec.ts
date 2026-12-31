@@ -77,6 +77,7 @@ describe('US-39.3 only individually declared operations can be executed', () => 
       'platform.subscription_policy.draft.create',
       'platform.subscription_policy.draft.list',
       'platform.subscription_policy.draft.publish',
+      'platform.subscription_policy.school_option.list',
       'platform.subscription_policy.version.list',
       // Ledger BM-242, order O97; no verifier has run.
       'profile.budget.record',

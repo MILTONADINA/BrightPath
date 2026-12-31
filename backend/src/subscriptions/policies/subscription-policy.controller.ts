@@ -53,6 +53,17 @@ export class SubscriptionPolicyController {
     return this.policies.versions(query);
   }
 
+  @Get('school-options')
+  @ApiOperation({ summary: 'List the schools a draft may name (max 100)' })
+  @ApiOkResponse({ type: SubscriptionPolicyPageDto })
+  async schoolOptions(
+    @Query() query: SubscriptionPolicyListQueryDto,
+    @Req() req: Request,
+  ) {
+    await this.acts.read(req, READ);
+    return this.policies.schoolOptions(query);
+  }
+
   @Get('drafts')
   @ApiOperation({ summary: 'List policy drafts (max 100)' })
   @ApiOkResponse({ type: SubscriptionPolicyPageDto })

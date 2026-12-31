@@ -149,4 +149,16 @@ export class SubscriptionPolicyService {
     });
     return page(rows, limit);
   }
+
+  /** The schools a draft may name (FR-017): id and name only. */
+  async schoolOptions(query: SubscriptionPolicyListQueryDto) {
+    const limit = Math.min(query.limit ?? 25, 100);
+    const rows = await this.prisma.tenants.findMany({
+      where: query.cursor ? { id: { gt: query.cursor } } : {},
+      select: { id: true, name: true },
+      orderBy: { id: 'asc' },
+      take: limit + 1,
+    });
+    return page(rows, limit);
+  }
 }

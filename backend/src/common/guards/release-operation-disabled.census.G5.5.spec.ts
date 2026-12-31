@@ -122,6 +122,7 @@ const DENY_ONLY_BINDINGS = [
   'GET /api/v1/platform/subscription-policies',
   // J201 policy route, ledger BM-242: no platform execution identity exists.
   'GET /api/v1/platform/subscription-policies/drafts',
+  'GET /api/v1/platform/subscription-policies/school-options',
   // The operator's named-tenant claims read (FR-052), refused in release
   // runtimes like the query form it replaces (uncatalogued); ledger BM-237;
   // supervisor ruling 2026-12-23, owner confirms before main; review

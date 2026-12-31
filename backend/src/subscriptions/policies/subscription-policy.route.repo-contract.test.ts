@@ -390,3 +390,26 @@ describe.each([
     });
   });
 });
+
+describe('J201 school choices (FR-017)', () => {
+  const options = (user: string, actor?: string) => {
+    const call = request(app.getHttpServer())
+      .get(`${BASE}/school-options?limit=100`)
+      .set('x-test-user', user);
+    return actor ? call.set('x-test-actor', actor) : call;
+  };
+
+  it('answers a granted operator with id and name only', async () => {
+    const response = await options(DRAFTER).expect(200);
+    expect((response.body as { items: object[] }).items).toContainEqual({
+      id: TENANT,
+      name: 'Test School',
+    });
+  });
+
+  it('refuses the unrostered, the ungranted and a support session', async () => {
+    await options(UNNAMED).expect(403);
+    await options(UNGRANTED).expect(403);
+    await options(DRAFTER, SECOND).expect(403);
+  });
+});

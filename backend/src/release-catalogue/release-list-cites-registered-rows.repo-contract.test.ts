@@ -444,6 +444,12 @@ const PENDING_REGISTRATION = [
     ledger: 'BM-242',
   },
   {
+    operation: 'platform.subscription_policy.school_option.list',
+    requirement: 'BP-SUBSCRIPTION-POLICY-001',
+    binding: 'GET /api/v1/platform/subscription-policies/school-options',
+    ledger: 'BM-242',
+  },
+  {
     operation: 'platform.subscription_policy.draft.list',
     requirement: 'BP-SUBSCRIPTION-POLICY-001',
     binding: 'GET /api/v1/platform/subscription-policies/drafts',

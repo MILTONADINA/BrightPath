@@ -1,0 +1,15 @@
+{
+  "verdict": "FIX",
+  "head": "54107365d55b37e861dcbecac3fab6b5506101bb",
+  "stage": "interim: first HIGH finding, verification continues",
+  "findings": [
+    {
+      "id": "F1",
+      "severity": "HIGH",
+      "what": "Four retired capability ids are issuable again: alumni.outcomes.employment.read, alumni.outcomes.geography.read, alumni.outcomes.regulator.correct, alumni.outcomes.regulator.submit. Feature 30 FR-089 says a retired id MUST never be issued and MUST never count as held (features/feature-30-principal-capabilities.md:162). The dev base has them only in RETIRED_SCHOOL_CAPABILITIES; this head also puts them in SCHOOL_CAPABILITIES, so isSchoolCapability and holdsCapability answer for them, old stored grants included.",
+      "where": "backend/src/auth/role-grants/school-capability.catalogue.ts:165-168 (retired list at :652)",
+      "evidence": "jest src/school-capability-grants/school-capability.catalogue.spec.ts: 6 failed, 113 passed (FR-089 retired list, and 'leaves X refused' for the four ids and alumni.quiet_hours.propose). The builder report does not list this red.",
+      "fix": "Remove the four rows from SCHOOL_CAPABILITIES (and any picker label or menu use that depends on them), or change FR-089 first by owner ruling."
+    }
+  ]
+}

@@ -153,6 +153,10 @@ export const NAV_OPERATION_BINDINGS: Readonly<Record<string, string>> = Object.f
   // J137/J174: AlumniPoliciesPage (alumni/directory-disclosure-policies and
   // alumni/cost-owner-approvals). Hidden until the server emits the preparer id.
   '/admin/alumni-policies': 'alumni.directory_disclosure.propose',
+  // BM-242: the organization network screens, each by the grant that reads it.
+  '/organization/network/reports': 'institution-model.network-report.read',
+  '/organization/network/staff-assignments': 'institution-model.staff-assignment.read',
+  '/organization/network/merchant-bindings': 'institution-model.merchant-binding.read',
 });
 
 /**

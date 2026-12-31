@@ -64,6 +64,9 @@ const BOUND_SCREENS: readonly NavItem[] = [
   { label: "School records", href: "/owner/schools/topology", icon: AccountBalanceIcon },
   { label: "Web address and domain", href: "/owner/settings/domain", icon: DomainIcon },
   { label: "Alumni Policies", href: "/admin/alumni-policies", icon: RuleIcon },
+  { label: "Network Reports", href: "/organization/network/reports", icon: AssessmentIcon },
+  { label: "Network Staff Assignments", href: "/organization/network/staff-assignments", icon: AssignmentIndIcon },
+  { label: "Network Merchant Bindings", href: "/organization/network/merchant-bindings", icon: PointOfSaleIcon },
 ];
 
 export function addBoundScreenNavItems(addItem: AddItemFn, canAccessRoute: CanAccessRouteFn): void {

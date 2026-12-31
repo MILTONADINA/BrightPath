@@ -170,6 +170,9 @@ describe('FR-010 prototype modules stay absent', () => {
       // J137/J174: AlumniPoliciesPage reads alumni/directory-disclosure-policies
       // and alumni/cost-owner-approvals, admitted by the named school grant.
       ['/admin/alumni-policies', 'alumni.directory_disclosure.propose'],
+      ['/organization/network/reports', 'institution-model.network-report.read'],
+      ['/organization/network/staff-assignments', 'institution-model.staff-assignment.read'],
+      ['/organization/network/merchant-bindings', 'institution-model.merchant-binding.read'],
     ]);
     for (const item of prototypeItems) {
       expect(Object.keys(NAV_OPERATION_BINDINGS)).not.toContain(item.href);

@@ -1,7 +1,7 @@
 {
   "schema": "brightpath.operation-catalogue.v1",
-  "digest": "sha256:fd01a5feede33e3a48271f289b501b164882ea7368446d6de02b42cd1a50e2d9",
-  "count": 3488,
+  "digest": "sha256:604e3e97b0d733c635d608d6320bb143d55a48bebe3e1bb73f9d9b17eab015da",
+  "count": 3493,
   "unclassified_count": 67,
   "operations": [
     {
@@ -15828,6 +15828,48 @@
       ],
       "public_marker": false,
       "source": "backend/src/platform/platform-hod-audit.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/platform/entitlement-operation-maps",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/platform/entitlement-operation-maps",
+      "owning_module": "platform",
+      "auth_class": "supabase-session",
+      "guards": [
+        "PlatformOperatorGrantGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/platform/entitlement-operation-map.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/platform/entitlement-operation-maps/:version",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/platform/entitlement-operation-maps/:version",
+      "owning_module": "platform",
+      "auth_class": "supabase-session",
+      "guards": [
+        "PlatformOperatorGrantGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/platform/entitlement-operation-map.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/platform/entitlement-operation-maps/choices",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/platform/entitlement-operation-maps/choices",
+      "owning_module": "platform",
+      "auth_class": "supabase-session",
+      "guards": [
+        "PlatformOperatorGrantGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/platform/entitlement-operation-map.controller.ts"
     },
     {
       "id": "backend:GET /api/v1/platform/hod-audit/orphaned",
@@ -39631,6 +39673,34 @@
       ],
       "public_marker": false,
       "source": "backend/src/tenancy-lifecycle/commercial-offer.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/platform/entitlement-operation-maps",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/platform/entitlement-operation-maps",
+      "owning_module": "platform",
+      "auth_class": "supabase-session",
+      "guards": [
+        "PlatformOperatorGrantGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/platform/entitlement-operation-map.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/platform/entitlement-operation-maps/:version/publish",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/platform/entitlement-operation-maps/:version/publish",
+      "owning_module": "platform",
+      "auth_class": "supabase-session",
+      "guards": [
+        "PlatformOperatorGrantGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/platform/entitlement-operation-map.controller.ts"
     },
     {
       "id": "backend:POST /api/v1/platform/hod-audit/assign",

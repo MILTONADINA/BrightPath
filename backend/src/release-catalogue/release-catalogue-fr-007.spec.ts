@@ -16,6 +16,16 @@ import { catalogueDigest } from './release-catalogue.tokens';
 
 /** Pinned id -> binding map: renaming or re-pointing an id must fail here. */
 const PINNED: Record<string, string> = {
+  'platform.entitlement_maps.list':
+    'GET /api/v1/platform/entitlement-operation-maps',
+  'platform.entitlement_maps.choices':
+    'GET /api/v1/platform/entitlement-operation-maps/choices',
+  'platform.entitlement_maps.read':
+    'GET /api/v1/platform/entitlement-operation-maps/:version',
+  'platform.entitlement_maps.draft':
+    'POST /api/v1/platform/entitlement-operation-maps',
+  'platform.entitlement_maps.publish':
+    'POST /api/v1/platform/entitlement-operation-maps/:version/publish',
   'platform.plan_entitlements.list': 'GET /api/v1/platform/plan-entitlements',
   'platform.plan_entitlements.choices':
     'GET /api/v1/platform/plan-entitlements/choices',

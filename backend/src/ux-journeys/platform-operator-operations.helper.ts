@@ -74,6 +74,8 @@ export const PLATFORM_ROUTE_OPERATION_IDS: readonly string[] = Object.freeze([
   'identity.platform_administrator.invitation_issue',
   // Feature 36 J091: the menu entry of /platform-admin/plan-features.
   'platform.plan_entitlements.list',
+  // Feature 36 J135: the menu entry of /platform-admin/entitlement-maps.
+  'platform.entitlement_maps.list',
 ]);
 
 /**

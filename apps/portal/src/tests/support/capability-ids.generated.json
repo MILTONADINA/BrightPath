@@ -370,6 +370,7 @@
     "placement.result.appeal.resolve",
     "placement.result.publish",
     "placement.supervisor.assign",
+    "platform.entitlement_maps.list",
     "platform.plan_entitlements.list",
     "progression.appeal.review",
     "progression.batch.apply",
@@ -972,6 +973,7 @@
       "BP-SAAS-ACTIVATE-001",
       "BP-TENANT-PROVISION-001",
       "identity.platform_administrator.invitation_issue",
+      "platform.entitlement_maps.list",
       "platform.plan_entitlements.list"
     ],
     "school_administrator": [

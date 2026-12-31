@@ -887,6 +887,62 @@ function planEntitlementEntries(): CatalogueEntry[] {
   });
 }
 
+/** Feature 36 J135: the operator's operation-map lifecycle, on no release list. */
+function entitlementMapEntries(): CatalogueEntry[] {
+  const operations = [
+    ['list', 'GET', '', 'list operation map versions by cursor'],
+    ['choices', 'GET', '/choices', 'list features or operations to pick'],
+    ['read', 'GET', '/:version', 'read one operation map version'],
+    ['draft', 'POST', '', 'draft an operation map version'],
+    [
+      'publish',
+      'POST',
+      '/:version/publish',
+      'publish a separately drafted operation map',
+    ],
+  ] as const;
+  return operations.map(([action, method, path, purpose]): CatalogueEntry => {
+    const id = `platform.entitlement_maps.${action}`;
+    const write = method === 'POST';
+    return {
+      catalogue_operation_id: id,
+      operation_class: 'BUSINESS_HTTP',
+      artifact_member: BACKEND_ARTIFACT_MEMBER,
+      binding: `${method} /api/v1/platform/entitlement-operation-maps${path}`,
+      client_versions: [],
+      requirement_id: id,
+      acceptance_ids: [id],
+      scope_kind: 'PUBLICATION',
+      authentication_class: 'CONTROL_PLANE',
+      dependencies: [],
+      data_class: 'ENTITLEMENT_OPERATION_MAP',
+      effect_class: write ? 'ZERO_OR_ONE' : 'NONE',
+      idempotency: write ? 'INTENT_ID' : 'NONE',
+      gates: [
+        'supabase-session',
+        'live-platform-grant',
+        ...(write ? ['aal2'] : []),
+        'manifest-admission',
+      ],
+      audit_policy: write
+        ? 'immutable-draft-or-publication-fact'
+        : 'denial-audited-no-payload',
+      signals: [DENIAL_SIGNAL],
+      recovery_path: write
+        ? 'retry the same actor and intent'
+        : 'repeat the read',
+      purpose,
+      resource_scope:
+        'deployment catalogue only; no tenant activation or school data',
+      duty_separation:
+        'a different live platform operator must publish the draft',
+      projection: 'map version, entries and approval facts; no intent keys',
+      effect_time_revalidation: ['ENTITLEMENT', 'RELATIONSHIP', 'PROFILE'],
+      semantic_digest: `sem.v1:${id}`,
+    };
+  });
+}
+
 function waveA2Entry(op: WaveA2Operation): CatalogueEntry {
   const platform = op.family === 'PLATFORM';
   return {
@@ -3891,6 +3947,7 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
     semantic_digest: 'sem.v1:platform.tenant.activation_offers_read',
   },
   ...planEntitlementEntries(),
+  ...entitlementMapEntries(),
   {
     catalogue_operation_id: 'owner.billing.contract_read',
     operation_class: 'BUSINESS_HTTP',

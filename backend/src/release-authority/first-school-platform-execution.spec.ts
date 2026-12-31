@@ -18,6 +18,7 @@ import { OpsSignalsController } from '../cohort-profiles/ops-signals.controller'
 import { OpsSignalsService } from '../cohort-profiles/ops-signals.service';
 import { CohortProfilesAccessService } from '../cohort-profiles/cohort-profiles-access.service';
 import { PlanEntitlementController } from '../platform/plan-entitlement.controller';
+import { EntitlementOperationMapController } from '../platform/entitlement-operation-map.controller';
 import { discoverReleaseControllers } from '../release-catalogue/adr007-release-inventory.helper';
 import { RELEASE_CATALOGUE_ENTRIES } from '../release-catalogue/release-catalogue.entries';
 import {
@@ -80,11 +81,42 @@ const routes = [
     'platform.plan_entitlements.publish',
     'POST /api/v1/platform/plan-entitlements/:id/publish',
   ],
+  [
+    EntitlementOperationMapController,
+    EntitlementOperationMapController.prototype.list,
+    'platform.entitlement_maps.list',
+    'GET /api/v1/platform/entitlement-operation-maps',
+  ],
+  [
+    EntitlementOperationMapController,
+    EntitlementOperationMapController.prototype.choices,
+    'platform.entitlement_maps.choices',
+    'GET /api/v1/platform/entitlement-operation-maps/choices',
+  ],
+  [
+    EntitlementOperationMapController,
+    EntitlementOperationMapController.prototype.read,
+    'platform.entitlement_maps.read',
+    'GET /api/v1/platform/entitlement-operation-maps/:version',
+  ],
+  [
+    EntitlementOperationMapController,
+    EntitlementOperationMapController.prototype.draft,
+    'platform.entitlement_maps.draft',
+    'POST /api/v1/platform/entitlement-operation-maps',
+  ],
+  [
+    EntitlementOperationMapController,
+    EntitlementOperationMapController.prototype.publish,
+    'platform.entitlement_maps.publish',
+    'POST /api/v1/platform/entitlement-operation-maps/:version/publish',
+  ],
 ] as const;
 const controllers = discoverReleaseControllers([
   TenantRestrictionController,
   OpsSignalsController,
   PlanEntitlementController,
+  EntitlementOperationMapController,
 ]);
 const scope = { kind: 'PUBLICATION', publication_id: TARGET } as const;
 const operator = () =>

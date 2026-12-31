@@ -27,10 +27,27 @@ const PLAN_ENTITLEMENT_BINDINGS: Readonly<Record<string, string>> =
       'POST /api/v1/platform/plan-entitlements/:id/publish',
   });
 
+/** Feature 36 J135: the operator operation-map routes, exact tuples only. */
+const ENTITLEMENT_MAP_BINDINGS: Readonly<Record<string, string>> =
+  Object.freeze({
+    'platform.entitlement_maps.list':
+      'GET /api/v1/platform/entitlement-operation-maps',
+    'platform.entitlement_maps.choices':
+      'GET /api/v1/platform/entitlement-operation-maps/choices',
+    'platform.entitlement_maps.read':
+      'GET /api/v1/platform/entitlement-operation-maps/:version',
+    'platform.entitlement_maps.draft':
+      'POST /api/v1/platform/entitlement-operation-maps',
+    'platform.entitlement_maps.publish':
+      'POST /api/v1/platform/entitlement-operation-maps/:version/publish',
+  });
+
 export function firstSchoolPlatformEntry(entry: CatalogueEntry): boolean {
   return (
     (BINDINGS[entry.catalogue_operation_id] === entry.binding ||
       PLAN_ENTITLEMENT_BINDINGS[entry.catalogue_operation_id] ===
+        entry.binding ||
+      ENTITLEMENT_MAP_BINDINGS[entry.catalogue_operation_id] ===
         entry.binding) &&
     entry.operation_class === 'BUSINESS_HTTP' &&
     entry.scope_kind === 'PUBLICATION' &&

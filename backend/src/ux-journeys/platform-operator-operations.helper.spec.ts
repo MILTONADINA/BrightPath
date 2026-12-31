@@ -221,3 +221,34 @@ describe('the Plan features menu entry (feature 36 J091)', () => {
     await expect(answered()).resolves.toEqual(new Set([LIST]));
   });
 });
+
+describe('the Operation maps menu entry (feature 36 J135)', () => {
+  const LIST = 'platform.entitlement_maps.list';
+  const opened = () =>
+    openedRouteOperations((executionId) =>
+      Promise.resolve(
+        executionId ===
+          'backend:GET /api/v1/platform/entitlement-operation-maps',
+      ),
+    );
+  const answered = () =>
+    platformScopeOperations(asRoot(db), {
+      principalId: OPERATOR,
+      published: new Set([LIST]),
+    });
+
+  it('J135 is published only when the release opens its exact list route', async () => {
+    await expect(opened()).resolves.toEqual([
+      { operationId: LIST, surfaces: ['portal'] },
+    ]);
+    await expect(
+      openedRouteOperations(() => Promise.resolve(false)),
+    ).resolves.toEqual([]);
+  });
+
+  it('J135 is answered to a live platform operator and to nobody else', async () => {
+    await expect(answered()).resolves.toEqual(new Set());
+    seedOperator(db, { principal_id: OPERATOR });
+    await expect(answered()).resolves.toEqual(new Set([LIST]));
+  });
+});

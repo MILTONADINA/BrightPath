@@ -398,6 +398,46 @@ const ADDED_OPERATIONS: ReadonlyMap<string, AddedOperation> = new Map([
     },
   ],
   [
+    'platform.entitlement_maps.list',
+    {
+      principal: 'PLATFORM_OPERATOR',
+      firstRelease: false,
+      bearerRefusal: PLATFORM_BFF_ONLY,
+    },
+  ],
+  [
+    'platform.entitlement_maps.choices',
+    {
+      principal: 'PLATFORM_OPERATOR',
+      firstRelease: false,
+      bearerRefusal: PLATFORM_BFF_ONLY,
+    },
+  ],
+  [
+    'platform.entitlement_maps.read',
+    {
+      principal: 'PLATFORM_OPERATOR',
+      firstRelease: false,
+      bearerRefusal: PLATFORM_BFF_ONLY,
+    },
+  ],
+  [
+    'platform.entitlement_maps.draft',
+    {
+      principal: 'PLATFORM_OPERATOR',
+      firstRelease: false,
+      bearerRefusal: PLATFORM_BFF_ONLY,
+    },
+  ],
+  [
+    'platform.entitlement_maps.publish',
+    {
+      principal: 'PLATFORM_OPERATOR',
+      firstRelease: false,
+      bearerRefusal: PLATFORM_BFF_ONLY,
+    },
+  ],
+  [
     'platform.plan_entitlements.list',
     {
       principal: 'PLATFORM_OPERATOR',

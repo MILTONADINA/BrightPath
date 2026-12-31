@@ -2,10 +2,8 @@
 -- entitlement -> operation map. One operator drafts a whole map version, a
 -- different one publishes it; the two functions below are the only writers.
 -- Additive: no existing row changes. The table stays the closed
--- PLATFORM_CATALOGUE class of 20261110124517 (no tenant or school data, so no
+-- platform catalogue of 20261110124517 (no tenant or school data, so no
 -- tenant_id); row security and its deny-direct policy are unchanged.
--- Scope classes:
---   entitlement_operation_maps PLATFORM_CATALOGUE owner: platform operator
 -- Forward recovery: a later migration, never an edit of this one. Stop the
 -- writers by revoking EXECUTE on entitlement_operation_map_draft and
 -- entitlement_operation_map_publish from service_role. Drafts and approved

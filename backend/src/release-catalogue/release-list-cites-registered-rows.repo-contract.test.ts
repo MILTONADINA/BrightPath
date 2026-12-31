@@ -337,7 +337,8 @@ const PENDING_REGISTRATION = [
   {
     operation: 'platform.payment.quote_publish',
     requirement: 'BP-PLATFORM-QUOTE-PUBLISH-001',
-    binding: 'POST /api/v1/platform-payment-bills/:invoiceId/schools/:schoolId/quote',
+    binding:
+      'POST /api/v1/platform-payment-bills/:invoiceId/schools/:schoolId/quote',
     ledger: 'BM-242',
   },
   {

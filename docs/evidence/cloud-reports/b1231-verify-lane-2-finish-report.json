@@ -1,62 +1,65 @@
 {
-  "verdict": "FIX",
-  "head": "0b29a222b1db2baf6516ec79d3c1150ec247ddd5",
-  "judged": "changes d372d48d64..0b29a222b1 on feature/q-lane-2-finish-20261231",
-  "dev_note": "origin/dev is now 216d4d59fe, past the e2c85bb443 the rules name; this head does not contain it. Permission weakening was judged on the d372d48d64..head diff, not re-diffed against the newer dev.",
-  "secret_scan_heads": "PASS: the GitHub compare API answers diverged for 012b1416b8, 2b1a9d22df, a432f79de9 and fd6f990fd5 against the head. gitleaks is not installed here and was not run.",
-  "criteria": [
-    "Earlier HIGH 1 (recruitment stored grant untested): CLOSED. Shipped RecruitmentModule and real guards, no user_roles row, admit / no grant / grant at another school / support session / second factor, 161 of 161 pass (backend/src/recruitment/recruitment-stored-grant.route.http.spec.ts:56-210)",
-    "Earlier HIGH 2 (capability-guarded security routes untested): CLOSED, 34 of 34 pass (backend/src/security-ops/security-operations.stored-grant.http.spec.ts:84-177). RolesGuard routes rounds and incidents-create still refuse a grant-only holder, pinned",
-    "Tenant and school boundary: HOLDS on reading; recruitment reloads and lists predicate tenant and the narrowed school scope (backend/src/recruitment/recruitment-stored-grant.source.ts:67-81, recruitment-requisition-model.helper.ts:146-157)",
-    "New admission since d372d48d64 (POST recipient link by communication.dispatch): HOLDS. Second factor required, learner predicated on the grant's school, support session and six grant refusals tested, 10 of 10 pass (backend/src/communication/recipient-link.controller.ts:59, recipient-link.service.ts:29-49). The guardian is tenant-scoped only, as on the role path",
-    "No permission or sign-in check weaker: HOLDS. No guard or module changed since d372d48d64; the one controller change is that decorator",
-    "Money: no payment, charge or ledger path changed",
-    "Catalogue rows: 34 rows under a pending id, each refused by the real release guards, 35 of 35 pass (backend/src/release-catalogue/fragments/recruitment-staff.entries.spec.ts:58-172); release-catalogue repo-contract 134 of 134 pass",
-    "Field shape validators: tighten input only (backend/src/recruitment/recruitment-field-shape.validators.ts)",
-    "Menu entries J009/J010 drafter: holder sees, non-holder does not, 2 of 2 pass; FR-010 7 of 7 pass",
-    "Type check: backend tsc exit 0; portal typecheck 0 errors; no packages/** change since d372d48d64 and the shared operations projection matches openapi.json",
-    "unbounded-queries PASS (9004 files, 1898 findMany); god-files PASS (8496 files)"
-  ],
-  "usable_by_a_user": {
-    "P5-40 (claimed done)": "No. A holder sees the six entries on a non-restricted stack and can draft a requisition, but cannot publish it and cannot create an application, so the inbox, scorecards, decisions, offers and conversion have nothing to act on. See findings.",
-    "J009, J010 (claimed partial)": "Drafter entries only; not judged as done",
-    "J130, J132, J133, J134, J140, J169": "Not claimed; no"
-  },
-  "findings": [
-    {
-      "severity": "HIGH",
-      "kind": "false DONE claim (not a boundary crossing)",
-      "title": "P5-40 is reported done, but the recruitment chain cannot be used through the product and ids are typed by hand",
-      "where": [
-        "backend/src/recruitment/recruitment-requisition-write.helper.ts:188-194",
-        "apps/portal/src/lib/api/recruitment.ts (no policy draft/publish and no application submit call)",
-        "backend/src/recruitment/recruitment-applications.service.ts:157",
-        "apps/portal/src/pages/staff/recruitment/components/RequisitionEditorForm.tsx:60-61"
-      ],
-      "detail": "1) Publishing a requisition refuses REQUISITION_POLICY_NOT_CONFIGURED without a published recruitment policy. A policy is written only by POST /recruitment/policies, which no portal screen calls. 2) An application is written only by POST /recruitment/requisitions/:id/applications (public intake is disabled), which no portal screen calls, so no screen writes the list the inbox, scorecard, decision and offer screens read. 3) The requisition form asks for 'Reviewer user ids (comma separated)' and 'Declared conflicted user ids (comma separated)', against self-check point 2; the report states picked_from_lists: yes. Bar points 1 and 6 and the 'who writes the list' rule do not hold.",
-      "fix": "Either report P5-40 PARTIAL with these three gaps, or add the policy screen with its entry, a staff application-entry screen, and staff pickers for reviewers and conflicts."
-    }
-  ],
-  "follow_ups": [
-    "No test drives a holder at one school against another school's requisition, application or offer by id; the spec's other-school case is a grant held at the sibling, plus one policy list (recruitment-stored-grant.route.http.spec.ts:200-209)",
-    "Intent replays of decisions, assessments, accommodations and appeals return the earlier row before the school-scoped reload (for example recruitment-decisions.service.ts:85-96). It needs the intent id and the same payload; code predates this lane, but stored grants now reach it. The decisions unique-violation path also skips the digest check (lines 63-75)",
-    "separation-of-duty census classes all 34 recruitment operations single actor; whether publication or an offer needs two people stays an owner question",
-    "Red, no recruitment id in any: separation-of-duty census (1 test), G3.3 first-half (1), release-catalogue FR-007 (1); communication, publication.policy, enrolment, university and attendance ids",
-    "check-release-catalogue still reports unmapped_new=17, none recruitment"
-  ],
-  "tests_run": [
-    "recruitment-stored-grant.route.http.spec.ts: 161 passed",
-    "security-operations.stored-grant.http.spec.ts: 34 passed",
-    "recipient-link-stored-grant.FR-015.http.spec.ts: 10 passed",
-    "recruitment-staff.entries.spec.ts: 35 passed",
-    "separation-of-duty, G3.3 first-half, FR-007, audit.service, requisition-reads cov specs in one command: 374 passed, 3 failed",
-    "jest.repo-contract src/release-catalogue: 134 passed",
-    "portal vitest J010.communicationDrafterEntries: 2 passed; FR-010.prototypeModulesAbsent: 7 passed"
-  ],
-  "not_done": [
-    "The three red census suites were not rerun on d372d48d64; they are judged unrelated because their failing lists name no recruitment id",
-    "No whole-folder or whole-suite run, gate section, Docker, database or browser check; portal capability-ids census not rerun",
-    "Recruitment services were checked for scope predicates, not reviewed line by line; portal recruitment screens were searched, not rendered",
-    "gitleaks not run"
-  ]
+ "verdict": "FIX",
+ "head": "0b29a222b1db2baf6516ec79d3c1150ec247ddd5",
+ "judged": "changes d372d48d64..0b29a222b1 on feature/q-lane-2-finish-20261231",
+ "dev_note": "origin/dev is now 216d4d59fe, past the e2c85bb443 the rules name; this head does not contain it. Permission weakening was judged on the d372d48d64..head diff, not re-diffed against the newer dev.",
+ "secret_scan_heads": "PASS: the GitHub compare API answers diverged for 012b1416b8, 2b1a9d22df, a432f79de9 and fd6f990fd5 against the head. gitleaks is not installed here and was not run.",
+ "criteria": [
+  "Earlier HIGH 1 (recruitment stored grant untested): CLOSED. Shipped RecruitmentModule and real guards, no user_roles row, admit / no grant / grant at another school / support session / second factor, 161 of 161 pass (backend/src/recruitment/recruitment-stored-grant.route.http.spec.ts:56-210)",
+  "Earlier HIGH 2 (capability-guarded security routes untested): CLOSED, 34 of 34 pass (backend/src/security-ops/security-operations.stored-grant.http.spec.ts:84-177). RolesGuard routes rounds and incidents-create still refuse a grant-only holder, pinned",
+  "Tenant and school boundary: HOLDS on reading; recruitment reloads and lists predicate tenant and the narrowed school scope (backend/src/recruitment/recruitment-stored-grant.source.ts:67-81, recruitment-requisition-model.helper.ts:146-157)",
+  "New admission since d372d48d64 (POST recipient link by communication.dispatch): HOLDS. Second factor required, learner predicated on the grant's school, support session and six grant refusals tested, 10 of 10 pass (backend/src/communication/recipient-link.controller.ts:59, recipient-link.service.ts:29-49). The guardian is tenant-scoped only, as on the role path",
+  "No permission or sign-in check weaker: HOLDS. No guard or module changed since d372d48d64; the one controller change is that decorator",
+  "Money: no payment, charge or ledger path changed",
+  "Catalogue rows: 34 rows under a pending id, each refused by the real release guards, 35 of 35 pass (backend/src/release-catalogue/fragments/recruitment-staff.entries.spec.ts:58-172); release-catalogue repo-contract 134 of 134 pass",
+  "Field shape validators: tighten input only (backend/src/recruitment/recruitment-field-shape.validators.ts)",
+  "Menu entries J009/J010 drafter: holder sees, non-holder does not, 2 of 2 pass; FR-010 7 of 7 pass",
+  "Recruitment menu entries: stored holder sees each, others do not, 13 of 13 pass (apps/portal/src/tests/pages/staff/recruitment/recruitment-menu.test.ts)",
+  "Type check: backend tsc exit 0; portal typecheck 0 errors; no packages/** change since d372d48d64 and the shared operations projection matches openapi.json",
+  "unbounded-queries PASS (9004 files, 1898 findMany); god-files PASS (8496 files)"
+ ],
+ "usable_by_a_user": {
+  "P5-40 (claimed done)": "No. A holder sees the six entries on a non-restricted stack and can draft a requisition, but cannot publish it and cannot create an application, so the inbox, scorecards, decisions, offers and conversion have nothing to act on. See findings.",
+  "J009, J010 (claimed partial)": "Drafter entries only; not judged as done",
+  "J130, J132, J133, J134, J140, J169": "Not claimed; no"
+ },
+ "findings": [
+  {
+   "severity": "HIGH",
+   "kind": "false DONE claim (not a boundary crossing)",
+   "title": "P5-40 is reported done with picked_from_lists yes, but user ids are typed by hand and the recruitment chain cannot be completed through the product",
+   "where": [
+    "apps/portal/src/pages/staff/recruitment/components/RequisitionEditorForm.tsx:60-61",
+    "backend/src/recruitment/recruitment-requisition-write.helper.ts:188-194",
+    "apps/portal/src/lib/api/recruitment.ts (no policy draft/publish and no application submit call)",
+    "backend/src/recruitment/recruitment-applications.service.ts:157",
+    "apps/portal/src/pages/careers/ApplicationIntake.tsx:17-33"
+   ],
+   "detail": "1) The requisition form asks for 'Reviewer user ids (comma separated)' and 'Declared conflicted user ids (comma separated)', against self-check point 2; the report states picked_from_lists: yes. 2) Publishing a requisition refuses REQUISITION_POLICY_NOT_CONFIGURED without a published recruitment policy. A policy is written only by POST /recruitment/policies (and published by :id/publish), which no portal file calls. 3) An application is written only by POST /recruitment/requisitions/:id/applications, which no portal file calls; /careers/apply renders the closed state only. So no screen writes the list the inbox, scorecard, decision and offer screens read. Six-point bar for P5-40: 1 holds, 2 holds, 3 not checked, 4 not checked, 5 holds, 6 fails. The 'who writes the list' rule fails.",
+   "fix": "Either report P5-40 PARTIAL with these three gaps, or add the policy screen with its entry, a staff application-entry screen, and staff pickers for reviewers and conflicts."
+  }
+ ],
+ "follow_ups": [
+  "No test drives a holder at one school against another school's requisition, application or offer by id; the spec's other-school case is a grant held at the sibling, plus one policy list (recruitment-stored-grant.route.http.spec.ts:200-209)",
+  "Intent replays of decisions, assessments, accommodations and appeals return the earlier row before the school-scoped reload (for example recruitment-decisions.service.ts:85-96). It needs the intent id and the same payload; code predates this lane, but stored grants now reach it. The decisions unique-violation path also skips the digest check (lines 63-75)",
+  "separation-of-duty census classes all 34 recruitment operations single actor; whether publication or an offer needs two people stays an owner question",
+  "Red, no recruitment id in any: separation-of-duty census (1 test), G3.3 first-half (1), release-catalogue FR-007 (1); communication, publication.policy, enrolment, university and attendance ids; the earlier verify report records these three suites red before this lane",
+  "check-release-catalogue still reports unmapped_new=17, none recruitment"
+ ],
+ "tests_run": [
+  "recruitment-stored-grant.route.http.spec.ts: 161 passed",
+  "security-operations.stored-grant.http.spec.ts: 34 passed",
+  "recipient-link-stored-grant.FR-015.http.spec.ts: 10 passed",
+  "recruitment-staff.entries.spec.ts: 35 passed",
+  "separation-of-duty, G3.3 first-half, FR-007, audit.service, requisition-reads cov specs in one command: 374 passed, 3 failed",
+  "jest.repo-contract src/release-catalogue: 134 passed",
+  "portal vitest J010.communicationDrafterEntries: 2 passed; FR-010.prototypeModulesAbsent: 7 passed",
+  "portal vitest recruitment-menu.test.ts: 13 passed"
+ ],
+ "not_done": [
+  "The three red census suites were not rerun on d372d48d64; they are judged unrelated because their failing lists name no recruitment id",
+  "No whole-folder or whole-suite run, gate section, Docker, database or browser check; portal capability-ids census not rerun",
+  "Recruitment services were checked for scope predicates, not reviewed line by line; portal recruitment screens were searched, not rendered",
+  "gitleaks not run"
+ ]
 }

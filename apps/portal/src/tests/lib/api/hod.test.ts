@@ -192,10 +192,10 @@ describe('api/hod', () => {
   });
 
   describe('fetchDepartmentMeanScores', () => {
-    it('calls GET /hod/department/:id/analytics/mean-scores', async () => {
+    it('refuses unavailable means without requesting a speculative route or returning an empty cohort', async () => {
       mockGet.mockResolvedValue({ data: [] });
-      await fetchDepartmentMeanScores('d1');
-      expect(mockGet).toHaveBeenCalledWith('/hod/department/d1/analytics/mean-scores');
+      await expect(fetchDepartmentMeanScores('d1')).rejects.toThrow('Department mean scores are not available.');
+      expect(mockGet).not.toHaveBeenCalled();
     });
   });
 });

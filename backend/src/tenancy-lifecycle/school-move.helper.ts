@@ -183,6 +183,7 @@ export async function listScopedTopology(
 ): Promise<{
   items: Array<TopologyNode & { name: string }>;
   next_cursor: string | null;
+  pagination: 'LIVE_KEYSET';
 }> {
   const take = Math.min(Math.max(limit, 1), 100);
   const rows = await prisma.organizations.findMany({
@@ -199,5 +200,6 @@ export async function listScopedTopology(
   return {
     items,
     next_cursor: rows.length > take ? items[items.length - 1].id : null,
+    pagination: 'LIVE_KEYSET',
   };
 }

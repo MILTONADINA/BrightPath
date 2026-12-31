@@ -25,6 +25,41 @@ const PINNED: Record<string, string> = {
   'platform.plan_entitlements.publish':
     'POST /api/v1/platform/plan-entitlements/:id/publish',
   'owner.billing.contract_read': 'GET /api/v1/owner/billing/contract',
+  // Feature 36 tenant lifecycle rows (J035/J036/J041-J043).
+  'platform.tenant.cancel':
+    'POST /api/v1/platform/tenants/:tenantId/cancellations',
+  'platform.tenant.delete':
+    'POST /api/v1/platform/tenants/:tenantId/deletion-plans',
+  'tenant.domain.claim':
+    'POST /api/v1/platform/tenants/:tenantId/domain-claims',
+  'tenant.lifecycle.read': 'GET /api/v1/platform/tenants/:tenantId/lifecycle',
+  'tenant.slug.claim': 'POST /api/v1/platform/tenants/:tenantId/slug-claims',
+  'organization.school.create': 'POST /api/v1/organization/schools',
+  'organization.school.rename':
+    'POST /api/v1/organization/schools/:id/name-versions',
+  'organization.school.archive':
+    'POST /api/v1/organization/schools/:id/archive',
+  'organization.school.move': 'POST /api/v1/organization/schools/:id/move',
+  'organization.school.topology_read':
+    'GET /api/v1/organization/school-topology',
+  'organization.staff.transfer': 'POST /api/v1/organization/staff-transfers',
+  'organization.staff.transfer_candidates_read':
+    'GET /api/v1/organization/staff-transfers/candidates',
+  // Operator-roster operations (ledger BM-242, order O97).
+  'saas.catalog.offer_list': 'GET /api/v1/platform/commercial-offers',
+  'saas.catalog.offer_draft': 'POST /api/v1/platform/commercial-offers',
+  'saas.catalog.offer_approve':
+    'POST /api/v1/platform/commercial-offers/:offerId/approve',
+  'profile.claims.check': 'POST /api/v1/profile/claims/check',
+  'profile.budget.record': 'POST /api/v1/profile/budgets',
+  'profile.locale.admit': 'POST /api/v1/profile/locales/:locale/admission',
+  'ops.signal_inventory.approve': 'POST /api/v1/ops/signal-inventories',
+  'ops.signal_inventory.draft': 'POST /api/v1/ops/signal-inventory-drafts',
+  'release.manifest.admit': 'POST /api/v1/control/manifests',
+  'release.manifest.transition':
+    'POST /api/v1/control/manifests/:id/transitions',
+  'release.manifest.read': 'GET /api/v1/control/manifests',
+  'release.cohort.read': 'GET /api/v1/control/cohorts',
   'publication.policy.current.read':
     'GET /api/v1/academic-publication/policy/current',
   'identity.self.roles.read': 'GET /api/v1/auth/roles',
@@ -51,6 +86,16 @@ const PINNED: Record<string, string> = {
     'GET /api/v1/staff/schools/:schoolId/hr-assignments',
   'platform.tenant.subscription_activate':
     'POST /api/v1/platform/tenants/:tenantId/subscriptions',
+  'platform.pricing.version.list': 'GET /api/v1/platform/pricing/versions',
+  'platform.pricing.version.in_force_read':
+    'GET /api/v1/platform/pricing/versions/in-force',
+  'platform.pricing.version.draft': 'POST /api/v1/platform/pricing/versions',
+  'platform.pricing.version.approve':
+    'POST /api/v1/platform/pricing/versions/:draftId/approve',
+  'platform.pricing.school_offer.draft':
+    'POST /api/v1/platform/pricing/schools/:schoolId/offers',
+  'platform.pricing.school_offer.approve':
+    'POST /api/v1/platform/pricing/school-offers/:offerId/approve',
   'platform.tenant.activation_offers_read':
     'GET /api/v1/platform/tenants/:tenantId/activation-offers',
   // Amendment 6: exact scheduler trigger bindings; no neighbouring route inherits admission.
@@ -72,6 +117,10 @@ const PINNED: Record<string, string> = {
     'GET /api/v1/internal/cron/tertiary-notice-dispatch',
   // SEC-090/092: immutable binding for the tenant-only, identifier-free read.
   'security.lockouts.read': 'GET /api/v1/security/lockouts',
+  // Feature 09 inbox: listed DISABLED; the caller's own rows only.
+  'notification.inbox.list': 'GET /api/v1/notifications',
+  'notification.inbox.unread-count': 'GET /api/v1/notifications/unread-count',
+  'notification.inbox.mark-read': 'POST /api/v1/notifications/:id/read',
   'communication.capability.self.read':
     'GET /api/v1/communication/capabilities',
   'communication.dispatch.accept': 'POST /api/v1/communication/dispatches',
@@ -252,8 +301,6 @@ const PINNED: Record<string, string> = {
   'academic.assessment_definition.list': 'GET /api/v1/academic/assessments',
   'academic.assessment_assignment.list_school':
     'GET /api/v1/academic/assessment-assignments/school',
-  'academic.level_structure.list': 'GET /api/v1/academic/level-structures',
-  'academic.subject.list': 'GET /api/v1/academic/subject-versions',
   'locale.policy.read': 'GET /api/v1/settings/locale-policy',
   'academic.assessment_assignment.list_mine':
     'GET /api/v1/academic/assessment-assignments',
@@ -329,6 +376,12 @@ const PINNED: Record<string, string> = {
   'academic.level_structure.in_force':
     'GET /api/v1/academic/level-structures/in-force',
   'academic.subject.in_force': 'GET /api/v1/academic/subject-versions/in-force',
+  // Feature 24 LG-6 and LG-7: the reads the locale forms need.
+  'academic.level_structure.list': 'GET /api/v1/academic/level-structures',
+  'academic.level_structure.read': 'GET /api/v1/academic/level-structures/:id',
+  'academic.subject.list': 'GET /api/v1/academic/subject-versions',
+  'academic.subject.read': 'GET /api/v1/academic/subject-versions/:id',
+  'academic.locale_policy.read': 'GET /api/v1/settings/locale-policy',
   'academic.cohort.publish': 'POST /api/v1/academic/cohorts',
   'academic.cohort.supersede':
     'POST /api/v1/academic/cohorts/:cohortKey/supersede',
@@ -497,6 +550,9 @@ const PINNED: Record<string, string> = {
     'GET /api/v1/analytics/participation/definition-drafts',
   'analytics.participation_definition.version_list':
     'GET /api/v1/analytics/participation/definition-versions',
+  // FR-047 catalogues the class list the marking screen reads first. Ledger
+  // BM-128; review merge-receipts/verifier-class-list-b1381a0371.json;
+  // supervisor ruling 2026-12-23, owner confirms before main.
   // Views (FIRST_SCHOOL_PORTAL_V1 rows 41, 43, 44, 45, 50-54): all NOT_MAPPED,
   // so no id is pinned; release-catalogue-rows-views.spec.ts pins the absence.
   // Wave c1: sixteen governed TVET and alumni bindings, none admitted.

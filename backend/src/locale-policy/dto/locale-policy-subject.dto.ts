@@ -113,6 +113,7 @@ export class LocalePolicySubjectListQueryDto extends LocalePolicyListQueryDto {
     description: 'Include superseded and archived versions',
   })
   @IsOptional()
+  // Only the two words are read as booleans; anything else is left to be refused.
   @Transform(({ value }: { value: unknown }) =>
     value === 'true' ? true : value === 'false' ? false : value,
   )
@@ -148,7 +149,11 @@ export class LocalePolicySubjectDto {
 }
 
 export class LocalePolicySubjectPageDto {
-  @ApiProperty({ enum: ['LIVE_KEYSET'] })
+  @ApiProperty({
+    enum: ['LIVE_KEYSET'],
+    description:
+      'Paging mode (API_DESIGN_SPEC §1): each page reflects current authorized state; no snapshot completeness claim',
+  })
   pagination!: 'LIVE_KEYSET';
   @ApiProperty({ type: [LocalePolicySubjectDto] })
   data!: LocalePolicySubjectDto[];

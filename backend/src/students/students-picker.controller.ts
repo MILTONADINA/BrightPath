@@ -16,7 +16,7 @@ import { StudentListRead } from './students-list-read.decorator';
 import type { StudentsListReadRequest } from './students-list-read.guard';
 import { StudentsPickerService } from './students-picker.service';
 
-/** Feature 31 FR-039: the learner picker, admitted like the learner list. */
+/** Feature 31 FR-048: the learner picker, admitted like the learner list. */
 @ApiTags('Students')
 @ApiBearerAuth('supabase-jwt')
 @Controller('students/picker')

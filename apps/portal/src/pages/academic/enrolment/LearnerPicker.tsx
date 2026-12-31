@@ -1,5 +1,5 @@
 /**
- * Picks one learner from GET /students/picker (feature 31 FR-039). Searching
+ * Picks one learner from GET /students/picker (feature 31 FR-048). Searching
  * narrows the list; a further page is read only on request. A failed read is shown as failed, never as an empty list.
  */
 import { useState } from 'react';

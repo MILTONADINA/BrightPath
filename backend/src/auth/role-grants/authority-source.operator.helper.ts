@@ -15,7 +15,10 @@ import type {
 } from './authority-source.ports';
 import { isLiveOperator } from './authority-source.profile.helper';
 import type { AuthorityRefusal } from './authority-source.rules.helper';
-import type { RoleGrantClient } from './role-grant.resolver';
+import {
+  holdsLivePlatformOperator,
+  type RoleGrantClient,
+} from './role-grant.resolver';
 
 /**
  * FR-067: the furthest a recorded order may move at once. The mark is append
@@ -76,5 +79,9 @@ export async function operatorRefusal(
     q.now,
   );
   if (refusal) return refusal;
-  return (await isLiveOperator(q.tx, q.personId)) ? null : 'PROFILE_NOT_LIVE';
+  if (!(await isLiveOperator(q.tx, q.personId))) return 'PROFILE_NOT_LIVE';
+  // FR-094: the roster names the person; the stored grant must be live too.
+  return (await holdsLivePlatformOperator(q.tx, q.personId, q.now))
+    ? null
+    : 'OPERATOR_GRANT_NOT_LIVE';
 }

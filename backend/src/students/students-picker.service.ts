@@ -24,7 +24,7 @@ export interface StudentPickerCaller {
 }
 
 /**
- * Feature 31 FR-039: the learner picker's read, one keyset page in admission
+ * Feature 31 FR-048: the learner picker's read, one keyset page in admission
  * number order, under the same school predicate as the learner list.
  */
 @Injectable()

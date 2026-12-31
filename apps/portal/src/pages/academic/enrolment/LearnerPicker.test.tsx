@@ -8,8 +8,8 @@ vi.mock('@/lib/api/backendApi', () => ({ backendApi: { get } }));
 
 const learner = (id: string, name: string) => ({ id, first_name: name, last_name: 'Otieno', admission_number: id });
 
-describe('FR-039 learner picker', () => {
-  it('FR-039-AC-PICKER-KEYSET searches by name and reads the next page on request', async () => {
+describe('FR-048 learner picker', () => {
+  it('FR-048-AC-PICKER-KEYSET searches by name and reads the next page on request', async () => {
     get.mockImplementation(async (_url: string, options: { params: { cursor?: string } }) => ({
       data: options.params.cursor
         ? { items: [learner('2', 'Brian')], next_cursor: null }

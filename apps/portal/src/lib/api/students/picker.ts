@@ -1,4 +1,4 @@
-/** Feature 31 FR-039: the learner picker's keyset read, GET /students/picker. */
+/** Feature 31 FR-048: the learner picker's keyset read, GET /students/picker. */
 import { backendApi } from '../backendApi';
 
 export interface PickerLearner {

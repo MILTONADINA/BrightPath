@@ -15,6 +15,7 @@ part 'tenancy_lifecycle_timeline_page_dto.g.dart';
 /// Properties:
 /// * [items]
 /// * [nextCursor]
+/// * [pagination]
 @BuiltValue()
 abstract class TenancyLifecycleTimelinePageDto
     implements
@@ -25,6 +26,10 @@ abstract class TenancyLifecycleTimelinePageDto
 
   @BuiltValueField(wireName: r'next_cursor')
   String? get nextCursor;
+
+  @BuiltValueField(wireName: r'pagination')
+  TenancyLifecycleTimelinePageDtoPaginationEnum get pagination;
+  // enum paginationEnum {  LIVE_KEYSET,  };
 
   TenancyLifecycleTimelinePageDto._();
 
@@ -69,6 +74,12 @@ class _$TenancyLifecycleTimelinePageDtoSerializer
         specifiedType: const FullType.nullable(String),
       );
     }
+    yield r'pagination';
+    yield serializers.serialize(
+      object.pagination,
+      specifiedType:
+          const FullType(TenancyLifecycleTimelinePageDtoPaginationEnum),
+    );
   }
 
   @override
@@ -110,6 +121,14 @@ class _$TenancyLifecycleTimelinePageDtoSerializer
           if (valueDes == null) continue;
           result.nextCursor = valueDes;
           break;
+        case r'pagination':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType:
+                const FullType(TenancyLifecycleTimelinePageDtoPaginationEnum),
+          ) as TenancyLifecycleTimelinePageDtoPaginationEnum;
+          result.pagination = valueDes;
+          break;
         default:
           unhandled.add(key);
           unhandled.add(value);
@@ -137,4 +156,22 @@ class _$TenancyLifecycleTimelinePageDtoSerializer
     );
     return result.build();
   }
+}
+
+class TenancyLifecycleTimelinePageDtoPaginationEnum extends EnumClass {
+  @BuiltValueEnumConst(wireName: r'LIVE_KEYSET')
+  static const TenancyLifecycleTimelinePageDtoPaginationEnum LIVE_KEYSET =
+      _$tenancyLifecycleTimelinePageDtoPaginationEnum_LIVE_KEYSET;
+
+  static Serializer<TenancyLifecycleTimelinePageDtoPaginationEnum>
+      get serializer =>
+          _$tenancyLifecycleTimelinePageDtoPaginationEnumSerializer;
+
+  const TenancyLifecycleTimelinePageDtoPaginationEnum._(String name)
+      : super(name);
+
+  static BuiltSet<TenancyLifecycleTimelinePageDtoPaginationEnum> get values =>
+      _$tenancyLifecycleTimelinePageDtoPaginationEnumValues;
+  static TenancyLifecycleTimelinePageDtoPaginationEnum valueOf(String name) =>
+      _$tenancyLifecycleTimelinePageDtoPaginationEnumValueOf(name);
 }

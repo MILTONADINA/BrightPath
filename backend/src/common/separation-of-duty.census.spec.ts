@@ -171,6 +171,14 @@ const TWO_ACTOR_ENTRIES: readonly TwoActorRow[] = [
       'src/identity/platform-administrator-invitation.BP-INVITATION-ISSUE-001.spec.ts',
     ],
   },
+  {
+    id: 'platform.pricing.version.approve',
+    proofs: ['src/platform-pricing/price-list.service.spec.ts'],
+  },
+  {
+    id: 'platform.pricing.school_offer.approve',
+    proofs: ['src/platform-pricing/price-list.service.spec.ts'],
+  },
   { id: 'finance.settlement.record_manual', proofs: [FR_011, REVERSAL_PROOF] },
   { id: 'finance.correction.prepare', proofs: [FR_011] },
   { id: 'finance.correction.approve', proofs: [FR_011] },
@@ -455,6 +463,10 @@ const SINGLE_ACTOR_ENTRIES: readonly string[] = [
   'security.lockouts.read',
   // Grant-only teacher by-id assessment read: read-only; no second actor.
   'assessments.assessment.read',
+  // Feature 09 inbox: the caller's own notification rows; no second actor.
+  'notification.inbox.list',
+  'notification.inbox.unread-count',
+  'notification.inbox.mark-read',
   // Supporting read of a screen: read-only; no second actor.
   'assessments.assessment.list',
   // Supporting read of a screen: read-only; no second actor.
@@ -594,6 +606,12 @@ const SINGLE_ACTOR_ENTRIES: readonly string[] = [
   'academic.subject.supersede',
   'academic.subject.archive',
   'academic.subject.in_force',
+  // Feature 24 LG-6 and LG-7: effect-free reads, no second actor.
+  'academic.level_structure.list',
+  'academic.level_structure.read',
+  'academic.subject.list',
+  'academic.subject.read',
+  'academic.locale_policy.read',
   // BP-LEARNER-ONBOARD-001 names one school administrator, no second actor.
   'learner.onboard.create',
   'academic.cohort.publish',
@@ -641,6 +659,9 @@ const SINGLE_ACTOR_ENTRIES: readonly string[] = [
   'attendance.policy.list',
   'attendance.policy.current',
   'attendance.commit.read',
+  // A read with no approver of its own (feature 31 FR-047). Ledger BM-128;
+  // review merge-receipts/verifier-class-list-b1381a0371.json; supervisor
+  // ruling 2026-12-23, owner confirms before main.
   'attendance.class.markable_list',
   'attendance.session.list',
   'attendance.session.read',
@@ -713,6 +734,11 @@ const SINGLE_ACTOR_ENTRIES: readonly string[] = [
   // supervisor ruling 2026-12-23, owner confirms before main
   'employment.existing_member.candidates.read',
   'employment.existing_member.hire',
+  // Platform pricing: one operator drafts or reads; the approvals are above.
+  'platform.pricing.version.list',
+  'platform.pricing.version.in_force_read',
+  'platform.pricing.version.draft',
+  'platform.pricing.school_offer.draft',
 ];
 
 describe('PREFLIGHT G1.6 separation-of-duty census', () => {

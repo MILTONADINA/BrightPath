@@ -43,9 +43,11 @@ const SCHOOL_ADMIN_GRANT = ready([
   'BP-LEARNER-ONBOARD-BATCH-001',
   'BP-AUDIT-SEARCH-001',
 ]);
+// A live teacher grant: both operations have a bound portal screen.
+const TEACHER_GRANT = ready(['BP-ATTENDANCE-SESSION-001', 'BP-GRADE-DRAFT-001']);
 // Live teacher grant operations that have no bound portal screen (session opening
 // and grade drafting are bound since the teacher screens landed).
-const TEACHER_GRANT = ready(['BP-ATTENDANCE-CAPTURE-001', 'BP-GRADE-SUBMIT-001']);
+const UNBOUND_GRANT = ready(['BP-ATTENDANCE-CAPTURE-001', 'BP-GRADE-SUBMIT-001']);
 const NO_GRANTS = ready([]);
 
 const grantOnlyAuth = {
@@ -160,10 +162,19 @@ describe('SetupRequired diagnosis', () => {
     expect(screen.queryByText('Role Assignment Pending')).toBeNull();
   });
 
-  it('grants with no bound screen are explained, not called "role pending"', async () => {
+  it('sends a grant-only teacher to their first bound screen', async () => {
     state.projection = TEACHER_GRANT;
+    renderPage();
+    await waitFor(() => {
+      expect(state.navigate).toHaveBeenCalledWith('/teacher/attendance/configured', { replace: true });
+    });
+    expect(screen.queryByText('Role Assignment Pending')).toBeNull();
+  });
+
+  it('grants with no bound screen are explained, not called "role pending"', async () => {
+    state.projection = UNBOUND_GRANT;
     // The premise of this case: a later binding for these operations must fail here by name.
-    expect(grantHomeRoute(TEACHER_GRANT)).toBeNull();
+    expect(grantHomeRoute(UNBOUND_GRANT)).toBeNull();
     renderPage();
     expect(await screen.findByText('No Portal Screen for Your Access Yet')).toBeTruthy();
     expect(screen.queryByText('Role Assignment Pending')).toBeNull();

@@ -6,6 +6,7 @@ import 'package:cupertino_ui/cupertino_ui.dart'
     show GlobalCupertinoLocalizations;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'l10n/app_localizations_generated/l10n/app_localizations.dart';
+import 'l10n/app_localizations_generated/l10n/app_localizations_notifications.dart';
 import 'l10n/sync/sync_l10n.dart';
 import 'i18n/locale_activation_gate.dart';
 import 'core/auth/auth_service.dart';
@@ -69,6 +70,7 @@ class BrightPathApp extends ConsumerWidget {
       localizationsDelegates: const [
         AppLocalizations.delegate,
         SyncLocalizations.delegate,
+        NotificationsLocalizations.delegate,
         GlobalMaterialLocalizations.delegate,
         GlobalWidgetsLocalizations.delegate,
         GlobalCupertinoLocalizations.delegate,

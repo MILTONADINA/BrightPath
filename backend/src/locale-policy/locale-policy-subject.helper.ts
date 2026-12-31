@@ -163,8 +163,8 @@ export async function listSubjects(
   });
   const page = toPage(rows, take);
   return {
+    pagination: 'LIVE_KEYSET',
     data: page.data.map(toSubjectDto),
     meta: page.meta,
-    pagination: 'LIVE_KEYSET' as const,
   };
 }

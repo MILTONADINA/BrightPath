@@ -80,10 +80,19 @@ const BASELINE_FILE = 'scripts/migration-rls-baseline.json';
 // 2026-12-30 wave b: +4 PLATFORM_CONTROL_PLANE security_profile_version_{drafts,publications} and
 // redirect_allowlist_version_{drafts,publications} (20261229225300, 20261229225400; feature 33 FR-031, FR-032);
 // review merge-receipts/review-wave-b-tables-0f70f800a9.md -> 132.
-// Plan screens: plan_entitlement_drafts (feature 36 J091); review
-// merge-receipts/review-platform-tables-1231.md, provisional until the owner confirms -> 133.
-export const ALLOWLIST_SIZE = 133;
-export const ALLOWLIST_SHA256 = '114d9e52330d3aed8f4292d39b23ee38b335a2cdb67e2f00119c27163b0ead11';
+// 2026-12-30: +3 PLATFORM_CONTROL_PLANE entries access_duty_platform_rule_approvals and _publications
+// (20261230012600_access_duty_rule_versions.sql) and profile_cell_publications
+// (20261230012800_08_profile_cell_lifecycle.sql); no tenant data, deny-direct, anon/authenticated revoked.
+// Review merge-receipts/review-platform-tables-35d2598f5e.md, those three ENTRY OK; PROVISIONAL, owner
+// confirms before main -> 131. The profile_cell_publications reason is the one in review-platform-tables-1230b.md.
+// 2026-12-30: +4 PLATFORM_CONTROL_PLANE entries for the draft tables of the same two migrations
+// (access_duty_platform_rule_drafts and _draft_pairs, profile_cell_drafts and _draft_cells), all four ENTRY OK in the
+// second round of review-platform-tables-1230b.md with these reason texts; PROVISIONAL, owner confirms before main -> 135.
+// Join of the two sides (wave b +4 on one, +7 on the other, no entry new or changed at the join): 128+4+7 -> 139.
+// Join with the plan screens (+1, plan_entitlement_drafts, feature 36 J091; review
+// merge-receipts/review-platform-tables-1231.md, provisional until the owner confirms): 139+1 -> 140.
+export const ALLOWLIST_SIZE = 140;
+export const ALLOWLIST_SHA256 = '1228345edb03ab8e37b2f87dba522e8d9a013422aa45c0181dfef802464e5c98';
 const MIN_MIGRATIONS = 150;
 const MIN_PUBLIC_TABLES = 300;
 // The baseline may only shrink: lower this when entries are fixed, never raise.

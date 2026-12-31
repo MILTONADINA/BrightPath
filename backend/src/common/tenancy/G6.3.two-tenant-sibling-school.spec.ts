@@ -30,6 +30,10 @@ import {
 import { roleGrantInvitationPorts } from '../../auth/role-grants/role-grant-invitation.ports';
 import { listFeeItems } from '../../finance-collection/fee-policy/finance-fee-item-rules.helper';
 import { resetPurposeKeysForTest } from '../purpose-keys.helper';
+import {
+  isDutyRuleRead,
+  pairWithin,
+} from '../../auth/duty-conflicts/duty-reads.spec-helper';
 
 /**
  * PREFLIGHT G6.3 (INV-TENANCY-001/002/013): two tenants, two sibling schools.
@@ -152,6 +156,8 @@ function fakePrisma(tables: Record<string, Row[]>) {
           };
         if (table === '$queryRaw')
           return async (sql: { sql?: string; values?: unknown[] }) => {
+            // Feature 82 FR-017: no duty-rule version is published here.
+            if (isDutyRuleRead(sql)) return [];
             seen.push({
               table,
               op: 'raw',
@@ -819,6 +825,28 @@ describe('G6.3 two tenants and two sibling schools (INV-TENANCY-001/002/013)', (
         'access_grant_events',
         'audit_logs',
       ]);
+    });
+
+    it("G6.3 grant issue (feature 82 FR-019): tenant A's recorded duty pair refuses the grant with no write, tenant B's does not", async () => {
+      const pair = {
+        ...pairWithin('teacher'),
+        organization_id: null,
+      };
+      const own = fakePrisma({
+        ...tables(),
+        access_duty_conflicts: [{ ...pair, tenant_id: TENANT_A }],
+      });
+      await expect(issue(own, {})).rejects.toMatchObject({
+        code: ErrorCode.ACCESS_GRANT_DUTY_CONFLICT,
+      });
+      expect(writes(own)).toEqual([]);
+      const foreign = fakePrisma({
+        ...tables(),
+        access_duty_conflicts: [{ ...pair, tenant_id: TENANT_B }],
+      });
+      await expect(issue(foreign, {})).resolves.toMatchObject({
+        tenant_id: TENANT_A,
+      });
     });
 
     it('G6.3 grant issue: the A1 administrator cannot grant at sibling school A2 (no write)', async () => {

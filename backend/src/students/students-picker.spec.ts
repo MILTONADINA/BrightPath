@@ -16,8 +16,8 @@ const caller = {
   grantedSchoolIds: [SCHOOL],
 };
 
-describe('FR-039 learner picker read', () => {
-  it('FR-039-AC-PICKER-KEYSET searches inside the granted school and seeks past the last learner', async () => {
+describe('FR-048 learner picker read', () => {
+  it('FR-048-AC-PICKER-KEYSET searches inside the granted school and seeks past the last learner', async () => {
     const findMany = jest.fn().mockResolvedValue([row(1), row(2)]);
     const findFirst = jest.fn().mockResolvedValue({ admission_number: 'AD-1' });
     const service = new StudentsPickerService({

@@ -1,10 +1,19 @@
 import { requestGrantPrincipalId } from '../common/request-identity';
-import { Body, Controller, Post, Req, UseGuards } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Get,
+  Post,
+  Query,
+  Req,
+  UseGuards,
+} from '@nestjs/common';
 import {
   ApiBearerAuth,
   ApiConflictResponse,
   ApiForbiddenResponse,
   ApiNotFoundResponse,
+  ApiOkResponse,
   ApiOperation,
   ApiResponse,
   ApiTags,
@@ -18,6 +27,8 @@ import { requireTenantId } from '../common/require-tenant-id';
 import {
   TenancyLifecycleStaffTransferDto,
   TenancyLifecycleStaffTransferResponseDto,
+  TenancyLifecycleTransferCandidatesPageDto,
+  TenancyLifecycleTransferCandidatesQueryDto,
 } from './dto/staff-transfer.dto';
 import { StaffTransferService } from './staff-transfer.service';
 import { TenancyLifecycleAuthority } from './tenancy-lifecycle-authority.port';
@@ -48,6 +59,24 @@ export class StaffTransferController {
     private readonly authority: TenancyLifecycleAuthority,
     private readonly transfers: StaffTransferService,
   ) {}
+
+  @Get('candidates')
+  @ApiOperation({
+    summary: 'List the staff of the source school to choose from (FR-017a)',
+  })
+  @ApiOkResponse({ type: TenancyLifecycleTransferCandidatesPageDto })
+  async candidates(
+    @Query() query: TenancyLifecycleTransferCandidatesQueryDto,
+    @Req() req: RoleScopedRequest & Request,
+  ): Promise<TenancyLifecycleTransferCandidatesPageDto> {
+    const actor = requestGrantPrincipalId(req);
+    await this.authority.assertGranted(actor, 'staff.school.transfer', req);
+    return this.transfers.candidates(
+      requireTenantId(req.user?.tenant_id),
+      req.organizationScope,
+      query,
+    );
+  }
 
   @Post()
   @ApiOperation({

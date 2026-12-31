@@ -1,3 +1,4 @@
+# JOINED HEAD IS FINAL (CTO): 1f5c7cc3608d3608803f0f1824cf346242ce78d5 (origin/feature/q-join-ready-20261230). Lanes 1-4: merge it as your LAST step.
 # LANE 2 EXTRA (CTO): also merge origin/feature/build-menu-j172-20261230 (b2a56934ba, J172 with its menu entry, contains the ready menu head); your writer run regenerates the admission matrix (two employment.capture_setting rows are red until then). Re-fetch this folder before your final step for further LANE 2 EXTRA lines.
 # LANE 2 EXTRA (CTO): also merge origin/feature/build-menu-enrol-setup-20261230 (0d791b46df, J009 and J010 menus; it takes the place of the menu work of enrol-setup-rest, do not build those menus twice).
 # Table review entries (reviewed 2026-12-31). Use the reason texts VERBATIM; write no new ones. Add them to the closed-class allowlist and scope-class

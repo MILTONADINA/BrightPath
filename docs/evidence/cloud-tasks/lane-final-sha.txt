@@ -1,0 +1,1 @@
+# JOINED HEAD IS FINAL (CTO): 1f5c7cc3608d3608803f0f1824cf346242ce78d5 (origin/feature/q-join-ready-20261230). Lanes 1-4: merge it as your LAST step.

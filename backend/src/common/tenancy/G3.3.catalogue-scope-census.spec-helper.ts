@@ -50,6 +50,7 @@ import { DepartmentMembershipController } from '../../departments/school-records
 import { SubjectAssignmentController } from '../../hod/subject-assignments/subject-assignment.controller';
 import { MilestoneDefinitionController } from '../../institution/services/milestone-definitions/milestone-definition.controller';
 import { LearnerRecordController } from '../../students/learner-records/learner-record.controller';
+import { UniversityCourseCatalogueGuard } from '../../university/university-course-catalogue.guard';
 
 /** The G3.3 census measurer, shared by the spec and scripts/census-pins.mjs. */
 export interface CatalogueScopeCensus {
@@ -113,7 +114,9 @@ type Decider =
   // one-school scope and, to publish or observe, the school-named approver.
   | 'ReportCardDeliveryRolesGuard'
   // requireNamedApprover / the publisher's naming grant, in all three methods:
-  | 'AdmissionsNamedApproverHandler';
+  | 'AdmissionsNamedApproverHandler'
+  // Feature 88 FR-025: only the stored named course grant, read on every call.
+  | 'UniversityCourseCatalogueGuard';
 
 const REPORT_CARD_DELIVERY_CONTROLLERS: readonly CompiledRoute['controller'][] =
   [
@@ -263,6 +266,8 @@ export function deciderOf(r: CompiledRoute): Decider | 'NONE' {
     guards.includes(RolesGuard)
   )
     return 'ReportCardDeliveryRolesGuard';
+  if (guards.includes(UniversityCourseCatalogueGuard))
+    return 'UniversityCourseCatalogueGuard';
   return namedApproverDeciderOf(r) ?? 'NONE';
 }
 

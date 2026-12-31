@@ -248,6 +248,18 @@ const TWO_ACTOR_ENTRIES: readonly TwoActorRow[] = [
     proofs: [PARTICIPATION_PROOF],
   },
   ...WAVE_C1_TWO_ACTOR_ENTRIES,
+  // Feature 88 FR-025: a drafter never publishes or retires.
+  ...[
+    'university.course.draft',
+    'university.course.draft_edit',
+    'university.course.publish',
+    'university.course.retire',
+  ].map((id) => ({
+    id,
+    proofs: [
+      'src/university/university-course-writer.FR-025.repo-contract.test.ts',
+    ],
+  })),
   // Wiring wave b: each named rule is refused in the listed specs.
   {
     id: 'security.entry_procedure.draft.create',
@@ -725,6 +737,10 @@ const SINGLE_ACTOR_ENTRIES: readonly string[] = [
   'platform.pricing.version.in_force_read',
   'platform.pricing.version.draft',
   'platform.pricing.school_offer.draft',
+  // Feature 88 FR-025 reads: the text names no second person.
+  'university.course.list',
+  'university.course.draft_list',
+  'university.course.department_list',
 ];
 
 describe('PREFLIGHT G1.6 separation-of-duty census', () => {

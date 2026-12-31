@@ -18,14 +18,16 @@ No `user_roles` row and no seeded grant. Each account is made by the product:
 ## Journey (run on PostgreSQL in memory, real routes, no guard overridden)
 
 1. JA-1: both accounts are made as above and hold `access_grants` rows only.
-2. JA-2: the administrator signs in (BP-SESSION-CREATE-001) and enrols a second factor.
+2. JA-2: the administrator signs in (BP-SESSION-CREATE-001), enrols a second factor, is
+   refused an invitation without step-up, steps up, and invites the teacher.
 3. JA-3: the administrator reads the people list (`GET /access/role-grants/candidates`) and
    filters the grants by the chosen person (`GET /access/role-grants?principalId=`).
-4. JA-4: after step-up, the administrator grants and then revokes a school role
+4. JA-4: the administrator grants and then revokes a school role
    (BP-GRANT-ISSUE-001, BP-GRANT-REVOKE-001).
-5. JA-5: the administrator ends every session of the chosen person (BP-SESSION-REVOKE-001).
-6. JA-6 (refuse): the teacher is refused the people list, the grant list and a grant issue,
-   and a grant issue without step-up is refused.
+5. JA-5: BP-SESSION-REVOKE-001 for the named person. The run shows it is refused (404) for a
+   product-made account: finding F1 in the report. PROVISIONAL, left refused.
+6. JA-6 (refuse): after their own step-up the teacher gets an empty people list and an empty
+   grant list, and a grant issue is refused.
 
 ## Screens
 

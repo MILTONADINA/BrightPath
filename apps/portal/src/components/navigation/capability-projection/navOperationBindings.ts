@@ -153,6 +153,9 @@ export const NAV_OPERATION_BINDINGS: Readonly<Record<string, string>> = Object.f
   // Feature 38 FR-015.b: the page calls only /transport/handover-authorities
   // routes, each @AdmitsSchoolGrant of this named grant. Appended last.
   '/transport/handover-authorities': 'transport.handover_authority.manage',
+  // J172: CaptureSettingsManagePage calls only /staff/capture-settings, admitted
+  // by this named school grant (work-leave-capture-settings.controller.ts).
+  '/hr/work-leave/capture-settings': 'employment.capture.configure',
 });
 
 /**

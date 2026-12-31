@@ -1445,7 +1445,65 @@ const RESEARCH_STAFF_RECORD_ENTRIES: readonly CatalogueEntry[] = [
   ),
 ];
 
+/** J172 (feature 43), pending registration (ledger BM-242): listed, never enabled. */
+function captureSettingEntry(
+  id: string,
+  binding: string,
+  writes: boolean,
+): CatalogueEntry {
+  return {
+    catalogue_operation_id: id,
+    operation_class: 'BUSINESS_HTTP',
+    artifact_member: BACKEND_ARTIFACT_MEMBER,
+    binding,
+    client_versions: [],
+    requirement_id: 'BP-EMPLOYMENT-CAPTURE-SETTING-001',
+    acceptance_ids: ['BP-EMPLOYMENT-CAPTURE-SETTING-AC-001'],
+    scope_kind: 'TENANT_SCHOOL_RESOURCE',
+    authentication_class: 'USER',
+    dependencies: [],
+    data_class: 'TENANT_EMPLOYMENT_RECORD',
+    effect_class: writes ? 'ZERO_OR_ONE' : 'NONE',
+    idempotency: writes ? 'INTENT_ID' : 'NONE',
+    gates: [
+      'supabase-session',
+      'tenant-school-predicate',
+      'named-school-grant',
+      'manifest-admission',
+    ],
+    audit_policy: writes
+      ? 'atomic-setting-change-and-audit'
+      : 'denial-audited-no-payload',
+    signals: [DENIAL_SIGNAL],
+    recovery_path: writes
+      ? 'repeat the request: the current state writes nothing; switch off to contain'
+      : 'repeat the read',
+    purpose: writes
+      ? 'switch one staff time capture channel of one school'
+      : 'read the capture channel settings of one school',
+    resource_scope: 'one school the named grant covers',
+    duty_separation: 'holders of the named grant with a second factor only',
+    projection: 'the channel settings only, at most four',
+    effect_time_revalidation: ['RELATIONSHIP', 'PROFILE'],
+    semantic_digest: `sem.v1:${id}`,
+  };
+}
+
+const CAPTURE_SETTING_ENTRIES: readonly CatalogueEntry[] = [
+  captureSettingEntry(
+    'employment.capture_setting.read',
+    'GET /api/v1/staff/capture-settings/:organizationId',
+    false,
+  ),
+  captureSettingEntry(
+    'employment.capture_setting.change',
+    'PUT /api/v1/staff/capture-settings/:organizationId/:channel',
+    true,
+  ),
+];
+
 export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
+  ...CAPTURE_SETTING_ENTRIES,
   ...HANDOVER_AUTHORITY_ENTRIES,
   // Amendment 6: scheduler.jobs.drain; closed list membership is not admission.
   {

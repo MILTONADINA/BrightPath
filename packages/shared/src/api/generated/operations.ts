@@ -11160,6 +11160,16 @@ export const API_OPERATIONS = {
     path: '/api/v1/platform/audit-logs/search',
     tags: ['Platform Admin'],
   },
+  PlatformPaymentBillController_list: {
+    method: 'GET',
+    path: '/api/v1/platform-payment-bills',
+    tags: ['Platform Payments'],
+  },
+  PlatformPaymentBillController_publish: {
+    method: 'POST',
+    path: '/api/v1/platform-payment-bills/{invoiceId}/schools/{schoolId}/quote',
+    tags: ['Platform Payments'],
+  },
   PlatformPaymentCallbackController_mpesa: {
     method: 'POST',
     path: '/api/v1/platform-payments/callbacks/mpesa',
@@ -11184,6 +11194,21 @@ export const API_OPERATIONS = {
     method: 'GET',
     path: '/api/v1/platform-payments/{paymentId}',
     tags: ['Platform Payments'],
+  },
+  PlatformPaymentExitController_approve: {
+    method: 'POST',
+    path: '/api/v1/platform/payments/held-exits/{exitId}/approval',
+    tags: ['Platform Admin'],
+  },
+  PlatformPaymentExitController_draft: {
+    method: 'POST',
+    path: '/api/v1/platform/payments/{paymentId}/held-exits',
+    tags: ['Platform Admin'],
+  },
+  PlatformPaymentExitController_recordReturn: {
+    method: 'POST',
+    path: '/api/v1/platform/payments/held-exits/{exitId}/return',
+    tags: ['Platform Admin'],
   },
   PlatformPaymentReviewController_list: {
     method: 'GET',

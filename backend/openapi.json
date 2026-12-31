@@ -215833,6 +215833,163 @@
         ]
       }
     },
+    "/api/v1/platform-payment-bills": {
+      "get": {
+        "operationId": "PlatformPaymentBillController_list",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/PlatformBillListDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "List the school's payable platform invoices",
+        "tags": [
+          "Platform Payments"
+        ]
+      }
+    },
+    "/api/v1/platform-payment-bills/{invoiceId}/schools/{schoolId}/quote": {
+      "post": {
+        "operationId": "PlatformPaymentBillController_publish",
+        "parameters": [
+          {
+            "name": "invoiceId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "schoolId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Bound to this operation, caller and body (FR-016)",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PublishPlatformQuoteDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/PlatformPaymentStatusDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "No such invoice for this school"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Publish the server quote for one payable invoice",
+        "tags": [
+          "Platform Payments"
+        ]
+      }
+    },
     "/api/v1/platform-payments/callbacks/mpesa": {
       "post": {
         "operationId": "PlatformPaymentCallbackController_mpesa",
@@ -216209,6 +216366,276 @@
         "summary": "Read the transient card secret of a pending payment",
         "tags": [
           "Platform Payments"
+        ]
+      }
+    },
+    "/api/v1/platform/payments/{paymentId}/held-exits": {
+      "post": {
+        "operationId": "PlatformPaymentExitController_draft",
+        "parameters": [
+          {
+            "name": "paymentId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Bound to this operation, caller and body (FR-016)",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DraftPlatformExitDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/PlatformExitResultDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Live platform operator only"
+          },
+          "409": {
+            "description": "The exit is not offered"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Draft the exit of a held platform payment",
+        "tags": [
+          "Platform Admin"
+        ]
+      }
+    },
+    "/api/v1/platform/payments/held-exits/{exitId}/approval": {
+      "post": {
+        "operationId": "PlatformPaymentExitController_approve",
+        "parameters": [
+          {
+            "name": "exitId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Bound to this operation, caller and body (FR-016)",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PlatformExitIntentDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/PlatformExitResultDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Live platform operator only"
+          },
+          "409": {
+            "description": "Refused, including the drafter"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Approve a drafted exit as a second operator",
+        "tags": [
+          "Platform Admin"
+        ]
+      }
+    },
+    "/api/v1/platform/payments/held-exits/{exitId}/return": {
+      "post": {
+        "operationId": "PlatformPaymentExitController_recordReturn",
+        "parameters": [
+          {
+            "name": "exitId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Bound to this operation, caller and body (FR-016)",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecordPlatformReturnDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/PlatformExitResultDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Live platform operator only"
+          },
+          "409": {
+            "description": "No approved return is open"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Record that owed money was returned",
+        "tags": [
+          "Platform Admin"
         ]
       }
     },
@@ -366330,28 +366757,78 @@
           "meta"
         ]
       },
-      "PlatformCallbackAckDto": {
+      "PlatformBillDto": {
         "type": "object",
         "properties": {
-          "received": {
-            "type": "boolean"
+          "school_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "school_name": {
+            "type": "string"
+          },
+          "invoice_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "invoice_number": {
+            "type": "string"
+          },
+          "due_date": {
+            "type": "string",
+            "format": "date"
+          },
+          "currency": {
+            "type": "string",
+            "enum": [
+              "USD",
+              "KES"
+            ]
+          },
+          "due_minor": {
+            "type": "string",
+            "description": "Exact minor units as a decimal string"
+          },
+          "payment_id": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "The payment already published for this bill"
           }
         },
         "required": [
-          "received"
+          "school_id",
+          "school_name",
+          "invoice_id",
+          "invoice_number",
+          "due_date",
+          "currency",
+          "due_minor",
+          "payment_id"
         ]
       },
-      "StartPlatformPaymentDto": {
+      "PlatformBillListDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "maxItems": 100,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PlatformBillDto"
+            }
+          }
+        },
+        "required": [
+          "items"
+        ]
+      },
+      "PublishPlatformQuoteDto": {
         "type": "object",
         "properties": {
           "intent_id": {
             "type": "string",
             "format": "uuid",
             "description": "One intent, one effect"
-          },
-          "phone_number": {
-            "type": "string",
-            "description": "Required when the quote is paid by M-Pesa"
           }
         },
         "required": [
@@ -366421,6 +366898,34 @@
           "operator_action_required"
         ]
       },
+      "PlatformCallbackAckDto": {
+        "type": "object",
+        "properties": {
+          "received": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "received"
+        ]
+      },
+      "StartPlatformPaymentDto": {
+        "type": "object",
+        "properties": {
+          "intent_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "One intent, one effect"
+          },
+          "phone_number": {
+            "type": "string",
+            "description": "Required when the quote is paid by M-Pesa"
+          }
+        },
+        "required": [
+          "intent_id"
+        ]
+      },
       "PlatformCardCheckoutDto": {
         "type": "object",
         "properties": {
@@ -366439,6 +366944,181 @@
           "payment_intent_id",
           "client_secret",
           "publishable_key"
+        ]
+      },
+      "DraftPlatformExitDto": {
+        "type": "object",
+        "properties": {
+          "intent_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "One intent, one effect"
+          },
+          "exit": {
+            "type": "string",
+            "enum": [
+              "apply",
+              "return_owed"
+            ]
+          },
+          "invoice_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Required to apply"
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 1000
+          }
+        },
+        "required": [
+          "intent_id",
+          "exit",
+          "reason"
+        ]
+      },
+      "PlatformExitResultDto": {
+        "type": "object",
+        "properties": {
+          "exit_id": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "exit_id"
+        ]
+      },
+      "PlatformExitIntentDto": {
+        "type": "object",
+        "properties": {
+          "intent_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "One intent, one effect"
+          }
+        },
+        "required": [
+          "intent_id"
+        ]
+      },
+      "RecordPlatformReturnDto": {
+        "type": "object",
+        "properties": {
+          "intent_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "One intent, one effect"
+          },
+          "provider_return_ref": {
+            "type": "string",
+            "maxLength": 128,
+            "description": "The provider's return id"
+          }
+        },
+        "required": [
+          "intent_id",
+          "provider_return_ref"
+        ]
+      },
+      "PlatformHeldExitDto": {
+        "type": "object",
+        "properties": {
+          "exit_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "exit": {
+            "type": "string",
+            "enum": [
+              "apply",
+              "return_owed"
+            ]
+          },
+          "invoice_id": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "reason": {
+            "type": "string"
+          },
+          "drafted_by": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "approved_by": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "provider_return_ref": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "exit_id",
+          "exit",
+          "invoice_id",
+          "reason",
+          "drafted_by",
+          "approved_by",
+          "provider_return_ref"
+        ]
+      },
+      "PlatformExitInvoiceDto": {
+        "type": "object",
+        "properties": {
+          "invoice_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "invoice_number": {
+            "type": "string"
+          },
+          "outstanding_minor": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "invoice_id",
+          "invoice_number",
+          "outstanding_minor"
+        ]
+      },
+      "PlatformHeldFactsDto": {
+        "type": "object",
+        "properties": {
+          "offer": {
+            "type": "string",
+            "enum": [
+              "apply",
+              "return_only"
+            ],
+            "nullable": true
+          },
+          "exit": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PlatformHeldExitDto"
+              }
+            ]
+          },
+          "invoices": {
+            "maxItems": 20,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PlatformExitInvoiceDto"
+            }
+          }
+        },
+        "required": [
+          "offer",
+          "exit",
+          "invoices"
         ]
       },
       "PlatformPaymentReviewItemDto": {
@@ -366506,6 +367186,9 @@
             "type": "string",
             "format": "date-time",
             "nullable": true
+          },
+          "held": {
+            "$ref": "#/components/schemas/PlatformHeldFactsDto"
           }
         },
         "required": [
@@ -366521,7 +367204,8 @@
           "operator_action_required",
           "released_reason",
           "claimed_at",
-          "dispatched_at"
+          "dispatched_at",
+          "held"
         ]
       },
       "PlatformPaymentReviewPageDto": {

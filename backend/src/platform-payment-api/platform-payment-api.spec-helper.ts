@@ -208,6 +208,8 @@ export class MemoryPlatformStores implements PlatformPaymentStores {
         invoice_id: null,
         reason: 'why',
         drafted_by: 'another-operator',
+        approved_by: null,
+        provider_return_ref: null,
       });
     },
     draft: () => {

@@ -8,8 +8,8 @@ export interface PlatformHeldExit {
   invoice_id: string | null;
   reason: string;
   drafted_by: string;
-  approved_by?: string | null;
-  provider_return_ref?: string | null;
+  approved_by: string | null;
+  provider_return_ref: string | null;
 }
 
 export interface PlatformExitInvoice {

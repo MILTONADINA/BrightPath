@@ -4,6 +4,7 @@ import { ActivitiesHousesService } from './activities-houses.service';
 import { ActivitiesHousePointsService } from './activities-house-points.service';
 import { ActivitiesSportsService } from './activities-sports.service';
 import { PrismaService } from '../prisma/prisma.service';
+import { ActingSchoolCapabilities } from '../auth/role-grants/acting-school-capability.helper';
 import { BadRequestException } from '@nestjs/common';
 import { ErrorCode } from '../common/errors/error-codes';
 import {
@@ -68,6 +69,7 @@ describe('ActivitiesSportsFacadeService', () => {
     },
     sports_teams: {
       findMany: jest.fn(),
+      findFirst: jest.fn(), // J095 intent replay / duplicate pre-reads
       create: jest.fn(),
       count: jest.fn(),
     },
@@ -84,6 +86,9 @@ describe('ActivitiesSportsFacadeService', () => {
       create: jest.fn(),
       update: jest.fn(),
       count: jest.fn(),
+    },
+    audit_logs: {
+      create: jest.fn(), // J095: the create-team effect writes its audit fact
     },
   };
 
@@ -120,6 +125,12 @@ describe('ActivitiesSportsFacadeService', () => {
         {
           provide: PrismaService,
           useValue: mockPrismaService,
+        },
+        {
+          // J095: the acting-school door; the unit tests exercise the effect,
+          // not the grant resolution.
+          provide: ActingSchoolCapabilities,
+          useValue: { heldAt: jest.fn(async () => 'school-1') },
         },
       ],
     }).compile();
@@ -739,10 +750,13 @@ describe('ActivitiesSportsFacadeService', () => {
         sport: 'Football',
       });
 
-      const result = await facade.createSportsTeam('tenant-1', {
-        name: 'Eagles',
-        sport: 'Football',
-      });
+      const result = await facade.createSportsTeam(
+        { tenantId: 'tenant-1', userId: 'user-1' },
+        {
+          name: 'Eagles',
+          sport: 'Football',
+        },
+      );
 
       expect(result.sport).toBe('Football');
       // No coach_id supplied → the staff FK lookup must not run.
@@ -763,11 +777,14 @@ describe('ActivitiesSportsFacadeService', () => {
         sport: 'Football',
       });
 
-      await facade.createSportsTeam('tenant-1', {
-        name: 'Eagles',
-        sport: 'Football',
-        coach_id: 'coach-1',
-      });
+      await facade.createSportsTeam(
+        { tenantId: 'tenant-1', userId: 'user-1' },
+        {
+          name: 'Eagles',
+          sport: 'Football',
+          coach_id: 'coach-1',
+        },
+      );
 
       // FK-tenant guard: the coach must be looked up scoped to the caller tenant.
       expect(mockPrismaService.staff.findFirst).toHaveBeenCalledWith({
@@ -789,11 +806,14 @@ describe('ActivitiesSportsFacadeService', () => {
       mockPrismaService.staff.findFirst.mockResolvedValue(null);
 
       await expect(
-        facade.createSportsTeam('tenant-1', {
-          name: 'Eagles',
-          sport: 'Football',
-          coach_id: 'foreign-coach',
-        }),
+        facade.createSportsTeam(
+          { tenantId: 'tenant-1', userId: 'user-1' },
+          {
+            name: 'Eagles',
+            sport: 'Football',
+            coach_id: 'foreign-coach',
+          },
+        ),
       ).rejects.toThrow('Coach not found');
 
       expect(mockPrismaService.staff.findFirst).toHaveBeenCalledWith({

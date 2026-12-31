@@ -1,11 +1,22 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { Injectable, NotFoundException, Optional } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { Prisma } from '@prisma/client';
 import { resolveTenantInstant } from '../common/tenant-timezone.util';
+import { DomainException } from '../common/errors/domain.exception';
+import { ErrorCode } from '../common/errors/error-codes';
+import { ActingSchoolCapabilities } from '../auth/role-grants/acting-school-capability.helper';
+import { SPORTS_TEAM_MANAGE_CAPABILITY } from './activities-access';
+import { createSportsTeamRecord } from './activities-sports-team.helper';
+import type { CreateSportsTeamDto } from './dto/activities.dto';
 
 @Injectable()
 export class ActivitiesSportsService {
-  constructor(private prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    // J095: @Optional keeps the singleton chain a singleton, exactly like the
+    // learner-record authority port; absence refuses the create (fails closed).
+    @Optional() private readonly actingSchools?: ActingSchoolCapabilities,
+  ) {}
 
   // ── Sports Teams ──────────────────────────────────────────────────────
   async getSportsStats(tenantId: string) {
@@ -39,33 +50,31 @@ export class ActivitiesSportsService {
     });
   }
 
+  // FR-024: the stored school grant is the authority; the role label alone
+  // admits nothing. The acting school is written into the audit fact inside
+  // the helper, never into the team row (a team stays a tenant record).
   async createSportsTeam(
-    tenantId: string,
-    data: { name: string; sport: string; category?: string; coach_id?: string },
+    actor: { tenantId: string; userId: string },
+    data: CreateSportsTeamDto,
   ) {
-    // FK-tenant guard (sibling of R11-01/R11-02): coach_id is a client-supplied
-    // optional FK into the staff table. Prisma bypasses RLS, so without this
-    // check a tenant-A caller could pass a tenant-B coach_id — the row would be
-    // stamped tenant_id=A but reference a foreign staff member, later leaking
-    // that staff id via getSportsTeams' include:{ staff: { select: { id } } }
-    // join. Confirm the referenced coach belongs to the caller's tenant (404 on
-    // miss) before the write, mirroring assertHousePointsRefsInTenant.
-    if (data.coach_id) {
-      const coach = await this.prisma.staff.findFirst({
-        where: { id: data.coach_id, tenant_id: tenantId, deleted_at: null },
-        select: { id: true },
-      });
-      if (!coach) throw new NotFoundException('Coach not found');
+    const actingSchoolId = this.actingSchools
+      ? await this.actingSchools.heldAt(
+          actor.tenantId,
+          actor.userId,
+          SPORTS_TEAM_MANAGE_CAPABILITY,
+        )
+      : null;
+    if (!actingSchoolId) {
+      throw new DomainException(
+        ErrorCode.ACTIVITY_CAPABILITY_NOT_GRANTED,
+        'This operation is not granted to the caller.',
+      );
     }
-
-    return this.prisma.sports_teams.create({
-      data: {
-        tenant_id: tenantId,
-        name: data.name,
-        sport: data.sport,
-        category: data.category,
-        coach_id: data.coach_id,
-      },
+    return createSportsTeamRecord(this.prisma, {
+      tenantId: actor.tenantId,
+      actorUserId: actor.userId,
+      actingSchoolId,
+      dto: data,
     });
   }
 

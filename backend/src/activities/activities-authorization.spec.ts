@@ -1,4 +1,6 @@
 import { ROLES_KEY, UserRole } from '../auth/roles.decorator';
+import { SCHOOL_GRANT_DOOR_KEY } from '../auth/role-grants/school-grant-door.helper';
+import { SPORTS_TEAM_MANAGE_CAPABILITY } from './activities-access';
 import { ActivitiesController } from './activities.controller';
 import { ActivitiesParticipationController } from './activities-participation.controller';
 import { ActivitiesSessionsController } from './activities-sessions.controller';
@@ -52,8 +54,8 @@ describe('canonical activities authorization profile', () => {
     ActivitiesSessionsController.prototype.createSession,
     ActivitiesSessionActionsController.prototype.recordSessionAttendance,
     ActivitiesSportsController.prototype.getSportsStats,
-    ActivitiesSportsController.prototype.getSportsTeams,
-    ActivitiesSportsWritesController.prototype.createSportsTeam,
+    // J095: getSportsTeams and createSportsTeam left the role profile — the
+    // stored school grant admits both instead (asserted below).
     ActivitiesSportsController.prototype.getSportsEvents,
     ActivitiesSportsWritesController.prototype.createSportsEvent,
     ActivitiesSportsWritesController.prototype.updateSportsEvent,
@@ -72,6 +74,17 @@ describe('canonical activities authorization profile', () => {
       }
     },
   );
+
+  it('admits the sports team routes through the stored grant door (J095)', () => {
+    for (const handler of [
+      ActivitiesSportsWritesController.prototype.createSportsTeam,
+      ActivitiesSportsController.prototype.getSportsTeams,
+    ]) {
+      const capability = Reflect.getMetadata(SCHOOL_GRANT_DOOR_KEY, handler);
+      expect(capability).toBe(SPORTS_TEAM_MANAGE_CAPABILITY);
+      expect(rolesFor(handler)).toHaveLength(0);
+    }
+  });
 });
 
 /**

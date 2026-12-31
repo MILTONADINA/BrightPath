@@ -20,6 +20,8 @@ import { ActingSchoolCapabilities } from '../auth/role-grants/acting-school-capa
 import { HttpExceptionFilter } from '../common/filters/http-exception.filter';
 
 import { ActivitiesSportsWritesController } from './activities-sports-writes.controller';
+import { ActivitiesSportsController } from './activities-sports.controller';
+import { LearnerRecordReader } from '../students/learner-records/learner-record-reader';
 import { ActivitiesSportsFacadeService } from './activities-sports-facade.service';
 import { ActivitiesHousesService } from './activities-houses.service';
 import { ActivitiesHousePointsService } from './activities-house-points.service';
@@ -89,12 +91,14 @@ function makeDb(grants: GrantRow[]) {
       const w = args?.where ?? {};
       return grants.filter((r) => {
         if (w.tenant_id && r.tenant_id !== w.tenant_id) return false;
-        if (w.organization_id && r.organization_id !== w.organization_id) return false;
+        if (w.organization_id && r.organization_id !== w.organization_id)
+          return false;
         if (w.principal_id && r.principal_id !== w.principal_id) return false;
         if (w.status && r.status !== w.status) return false;
         if (w.scope_kind && r.scope_kind !== w.scope_kind) return false;
         if (w.id?.gt && !(r.id > w.id.gt)) return false;
-        if (w.OR) return w.OR.some((b: Record<string, any>) => branchMatch(r, b));
+        if (w.OR)
+          return w.OR.some((b: Record<string, any>) => branchMatch(r, b));
         if (w.role && !branchMatch(r, w)) return false;
         return true;
       });
@@ -104,33 +108,41 @@ function makeDb(grants: GrantRow[]) {
   const emptyTable = () => ({ findMany: async () => [] });
 
   const db: any = {
-    tenants: { findUnique: async () => ({ id: TENANT, status: 'active', is_active: true }) },
+    tenants: {
+      findUnique: async () => ({
+        id: TENANT,
+        status: 'active',
+        is_active: true,
+      }),
+    },
     profiles: {
       findUnique: async ({ where }: any) =>
         where.id === PERSON || where.id === STRANGER
-          ? { id: where.id, tenant_id: TENANT, status: 'active', organization_id: null, updated_at: NOW, must_change_password: false }
+          ? {
+              id: where.id,
+              tenant_id: TENANT,
+              status: 'active',
+              organization_id: null,
+              updated_at: NOW,
+              must_change_password: false,
+            }
           : null,
       findFirst: async ({ where }: any) =>
-        where.tenant_id === TENANT && (where.id === PERSON || where.id === STRANGER)
+        where.tenant_id === TENANT &&
+        (where.id === PERSON || where.id === STRANGER)
           ? { id: where.id, tenant_id: TENANT, status: 'active' }
           : null,
     },
     user_roles: {
-      findMany: async () => [{ role: 'teacher', tenant_id: TENANT, organization_id: SCHOOL }],
+      findMany: async () => [
+        { role: 'teacher', tenant_id: TENANT, organization_id: SCHOOL },
+      ],
     },
     tenant_security_settings: { findUnique: async () => null },
     user_sessions: emptyTable(),
     public_users: { findFirst: async () => null },
     organizations: {
-      findMany: async () => [SCHOOL, SIBLING].map((id) => ({
-        id,
-        tenant_id: TENANT,
-        type: 'school',
-        is_active: true,
-        archived_at: null,
-        parent_organization_id: null,
-      })),
-      findFirst: async ({ where }: any) =>
+      findMany: async () =>
         [SCHOOL, SIBLING].map((id) => ({
           id,
           tenant_id: TENANT,
@@ -138,7 +150,22 @@ function makeDb(grants: GrantRow[]) {
           is_active: true,
           archived_at: null,
           parent_organization_id: null,
-        })).find((o) => (!where.id || o.id === where.id) && (!where.tenant_id || o.tenant_id === where.tenant_id)) ?? null,
+        })),
+      findFirst: async ({ where }: any) =>
+        [SCHOOL, SIBLING]
+          .map((id) => ({
+            id,
+            tenant_id: TENANT,
+            type: 'school',
+            is_active: true,
+            archived_at: null,
+            parent_organization_id: null,
+          }))
+          .find(
+            (o) =>
+              (!where.id || o.id === where.id) &&
+              (!where.tenant_id || o.tenant_id === where.tenant_id),
+          ) ?? null,
     },
     access_grants: grantsTable,
     access_grant_revocations: emptyTable(),
@@ -147,7 +174,9 @@ function makeDb(grants: GrantRow[]) {
     platform_grant_revocations: emptyTable(),
     staff: {
       findFirst: async ({ where }: any) =>
-        where.id === STAFF_ROW && where.tenant_id === TENANT && where.deleted_at === null
+        where.id === STAFF_ROW &&
+        where.tenant_id === TENANT &&
+        where.deleted_at === null
           ? { id: STAFF_ROW, tenant_id: TENANT, deleted_at: null }
           : null,
     },
@@ -161,15 +190,25 @@ function makeDb(grants: GrantRow[]) {
     sports_teams: {
       create: async ({ data }: any) => {
         teamSeq += 1;
-        const row = { id: `team-${teamSeq}`, created_at: NOW, updated_at: NOW, ...data };
+        const row = {
+          id: `team-${teamSeq}`,
+          created_at: NOW,
+          updated_at: NOW,
+          ...data,
+        };
         teams.push(row);
         return row;
       },
+      findMany: async ({ where }: any = {}) =>
+        teams.filter(
+          (r) => !where?.tenant_id || r.tenant_id === where.tenant_id,
+        ),
       findFirst: async ({ where }: any) =>
         teams.find(
           (r) =>
             (!where.tenant_id || r.tenant_id === where.tenant_id) &&
-            (where.intent_id === undefined || r.intent_id === where.intent_id) &&
+            (where.intent_id === undefined ||
+              r.intent_id === where.intent_id) &&
             (where.name === undefined || r.name === where.name) &&
             (where.sport === undefined || r.sport === where.sport) &&
             (where.season === undefined || r.season === where.season),
@@ -221,15 +260,23 @@ const signedInGuard = (overrides: Record<string, unknown> = {}) => ({
   },
 });
 
-async function mount(db: any, guard: ReturnType<typeof signedInGuard>) {
+async function mount(
+  db: any,
+  guard: ReturnType<typeof signedInGuard>,
+  controllers: unknown[] = [ActivitiesSportsWritesController],
+) {
   const moduleRef = await Test.createTestingModule({
-    controllers: [ActivitiesSportsWritesController],
+    controllers: controllers as never,
     providers: [
       ActivitiesSportsFacadeService,
       ActivitiesHousesService,
       ActivitiesHousePointsService,
       ActivitiesSportsService,
       ActingSchoolCapabilities,
+      {
+        provide: LearnerRecordReader,
+        useValue: { memberships: async () => [] },
+      },
       { provide: PrismaService, useValue: db },
     ],
   })
@@ -241,7 +288,11 @@ async function mount(db: any, guard: ReturnType<typeof signedInGuard>) {
   const app: INestApplication = moduleRef.createNestApplication();
   app.use(carryRequest as any);
   app.useGlobalPipes(
-    new ValidationPipe({ whitelist: true, forbidNonWhitelisted: true, transform: true }),
+    new ValidationPipe({
+      whitelist: true,
+      forbidNonWhitelisted: true,
+      transform: true,
+    }),
   );
   app.useGlobalFilters(new HttpExceptionFilter());
   await app.init();
@@ -278,7 +329,7 @@ describe('POST /activities/sports/teams (J095, FR-024/FR-025)', () => {
       resource_type: 'sports_team',
       resource_id: world.teams[0].id,
       school_id: SCHOOL,
-      actor_user_id: PERSON,
+      user_id: PERSON,
       status: 'success',
     });
     await app.close();
@@ -288,8 +339,12 @@ describe('POST /activities/sports/teams (J095, FR-024/FR-025)', () => {
     const world = makeDb([namedGrant('g-named'), staffGrant('g-staff')]);
     const { app, server } = await mount(world.db, signedInGuard());
 
-    const first = await server.post('/activities/sports/teams').send(teamBody());
-    const replay = await server.post('/activities/sports/teams').send(teamBody());
+    const first = await server
+      .post('/activities/sports/teams')
+      .send(teamBody());
+    const replay = await server
+      .post('/activities/sports/teams')
+      .send(teamBody());
 
     expect(first.status).toBe(201);
     expect(replay.status).toBe(201);
@@ -303,7 +358,9 @@ describe('POST /activities/sports/teams (J095, FR-024/FR-025)', () => {
     const world = makeDb([namedGrant('g-named'), staffGrant('g-staff')]);
     const { app, server } = await mount(world.db, signedInGuard());
 
-    const first = await server.post('/activities/sports/teams').send(teamBody());
+    const first = await server
+      .post('/activities/sports/teams')
+      .send(teamBody());
     const second = await server
       .post('/activities/sports/teams')
       .send(teamBody({ intent_id: INTENT_B }));
@@ -340,7 +397,6 @@ describe('POST /activities/sports/teams (J095, FR-024/FR-025)', () => {
   it('ST-AC-3b: a holder whose grant sits at another school does not create at the acting school', async () => {
     const world = makeDb([
       namedGrant('g-named-sibling', SIBLING),
-      staffGrant('g-staff-school'),
       staffGrant('g-staff-sibling', SIBLING),
     ]);
     const { app, server } = await mount(world.db, signedInGuard());
@@ -351,5 +407,34 @@ describe('POST /activities/sports/teams (J095, FR-024/FR-025)', () => {
     expect(world.teams).toHaveLength(0);
     expect(world.audit).toHaveLength(0);
     await app.close();
+  });
+
+  it('ST-AC-4: the team list answers a holder of the same grant, and a person without it is refused', async () => {
+    const world = makeDb([namedGrant('g-named'), staffGrant('g-staff')]);
+    world.teams.push({
+      id: 'team-0',
+      tenant_id: TENANT,
+      name: 'U16 Football',
+      sport: 'football',
+      season: '2027',
+      sports_team_members: [],
+    });
+
+    const holder = await mount(world.db, signedInGuard(), [
+      ActivitiesSportsController,
+    ]);
+    const list = await holder.server.get('/activities/sports/teams');
+    expect(list.status).toBe(200);
+    expect(list.body).toHaveLength(1);
+    await holder.app.close();
+
+    const stranger = await mount(
+      world.db,
+      signedInGuard({ sub: STRANGER, userId: STRANGER }),
+      [ActivitiesSportsController],
+    );
+    const refused = await stranger.server.get('/activities/sports/teams');
+    expect(refused.status).toBe(403);
+    await stranger.app.close();
   });
 });

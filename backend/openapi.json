@@ -321574,6 +321574,18 @@
             "description": "Category (e.g., U14, U16, Open)",
             "maxLength": 100
           },
+          "season": {
+            "type": "string",
+            "description": "Season the team competes in (FR-024)",
+            "example": "2027",
+            "maxLength": 100
+          },
+          "intent_id": {
+            "type": "string",
+            "description": "Idempotent intent id (FR-024): a repeated intent answers the team the earlier send already created",
+            "format": "uuid",
+            "example": "50000000-0000-4000-8000-000000000001"
+          },
           "coach_id": {
             "type": "string",
             "description": "Coach user ID",
@@ -321582,7 +321594,8 @@
         },
         "required": [
           "name",
-          "sport"
+          "sport",
+          "intent_id"
         ]
       },
       "ActivitiesSportsTeamViewDto": {

@@ -37,3 +37,10 @@ export const ACTIVITIES_READ_ROLES = [
   UserRole.STUDENT,
   UserRole.PARENT,
 ] as const;
+
+/**
+ * J095 (FR-024/FR-025, feature-03 addendum 2026-12-31): the stored school
+ * capability that admits creating a sports team and listing it. A role label
+ * alone admits nothing; the grant is the authority (FR-024).
+ */
+export const SPORTS_TEAM_MANAGE_CAPABILITY = 'activities.sports_team.manage';

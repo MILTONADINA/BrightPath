@@ -52,7 +52,6 @@ const REFUSING = [
   // rank 2
   'GET :id/examiners/:aid/review-state',
   'GET :id/supervision-capacity',
-      'GET mine',
   'POST :id/publications',
   // already refusing before this change (FR-024 grant routes, V2-2)
   'POST :id/grants',

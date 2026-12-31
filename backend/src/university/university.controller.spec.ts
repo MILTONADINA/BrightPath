@@ -577,6 +577,17 @@ describe('UniversityController', () => {
     });
   });
 
+  describe('getThesisSubmissions', () => {
+    it('should call service with tenant_id', async () => {
+      mockUniversityService.getThesisSubmissions.mockResolvedValue([]);
+      const result = await controller.getThesisSubmissions(mockReq());
+      expect(mockUniversityService.getThesisSubmissions).toHaveBeenCalledWith(
+        'tenant-1',
+      );
+      expect(result).toEqual([]);
+    });
+  });
+
   // ========== Dept Chair Dashboard ==========
   describe('getDeptChairStats', () => {
     it('should call service with tenant_id', async () => {
@@ -862,6 +873,14 @@ describe('UniversityController', () => {
       expect(mockUniversityService.getResearchProjects).not.toHaveBeenCalled();
     });
 
+    it('getThesisSubmissions with missing tenant_id', async () => {
+      mockUniversityService.getThesisSubmissions.mockResolvedValue([]);
+      await expect(
+        controller.getThesisSubmissions(reqNoTenant()),
+      ).rejects.toThrow(ForbiddenException);
+      expect(mockUniversityService.getThesisSubmissions).not.toHaveBeenCalled();
+    });
+
     it('getDeptChairStats with missing tenant_id', async () => {
       mockUniversityService.getDeptChairStats.mockResolvedValue({});
       await expect(async () =>
@@ -1127,6 +1146,14 @@ describe('UniversityController', () => {
       mockUniversityService.getResearchProjects.mockResolvedValue([]);
       await controller.getResearchProjects(mockReq());
       expect(mockUniversityService.getResearchProjects).toHaveBeenCalledWith(
+        'tenant-1',
+      );
+    });
+
+    it('getThesisSubmissions with tenant present', async () => {
+      mockUniversityService.getThesisSubmissions.mockResolvedValue([]);
+      await controller.getThesisSubmissions(mockReq());
+      expect(mockUniversityService.getThesisSubmissions).toHaveBeenCalledWith(
         'tenant-1',
       );
     });
@@ -1700,6 +1727,26 @@ describe('UniversityController', () => {
     );
   });
 
+  it('getThesisSubmissions — user absent — refused with ForbiddenException before any service call', async () => {
+    await expectRefusedBeforeAnyService(
+      () => Reflect.apply(controller.getThesisSubmissions, controller, [{}]),
+      ForbiddenException,
+    );
+  });
+
+  it('getThesisSubmissions — falsy tenant/sub — refused with ForbiddenException before any service call', async () => {
+    await expectRefusedBeforeAnyService(
+      () =>
+        Reflect.apply(controller.getThesisSubmissions, controller, [
+          {
+            user: { sub: '', tenant_id: '', id: '', tenantId: '' },
+            authorizedRoleRows: [{ role: 'admin', organization_id: null }],
+          },
+        ]),
+      ForbiddenException,
+    );
+  });
+
   it('getDeptChairStats — user absent — crashes with TypeError before any service call (guards own the refusal)', async () => {
     await expectRefusedBeforeAnyService(
       () => Reflect.apply(controller.getDeptChairStats, controller, [{}]),
@@ -2136,6 +2183,21 @@ describe('UniversityController', () => {
       await expectRefusedBeforeAnyService(
         () =>
           Reflect.apply(controller.getResearchProjects, controller, [
+            { user: {} },
+          ]),
+        ForbiddenException,
+      );
+    });
+    it('getThesisSubmissions null user — refused with ForbiddenException before any service call', async () => {
+      await expectRefusedBeforeAnyService(
+        () => Reflect.apply(controller.getThesisSubmissions, controller, [{}]),
+        ForbiddenException,
+      );
+    });
+    it('getThesisSubmissions empty user — refused with ForbiddenException before any service call', async () => {
+      await expectRefusedBeforeAnyService(
+        () =>
+          Reflect.apply(controller.getThesisSubmissions, controller, [
             { user: {} },
           ]),
         ForbiddenException,

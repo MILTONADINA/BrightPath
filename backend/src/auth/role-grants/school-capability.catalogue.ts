@@ -572,7 +572,6 @@ export const SCHOOL_CAPABILITIES: Readonly<
   'tvet.certification_rule.version': { spec: '91:28', mfa: 'REQUIRED' },
   'university.curriculum_rule.read': { spec: '91:28', mfa: 'REQUIRED' },
   'university.curriculum_rule.version': { spec: '91:28', mfa: 'REQUIRED' },
-  'university.research.thesis.read': { spec: '77:159', mfa: 'REQUIRED' },
   'webhook.configure': { spec: '76:18', mfa: 'REQUIRED' },
   'webhook.history.read': { spec: '76:27', mfa: 'NONE' },
   'webhook.replay': { spec: '76:181', mfa: 'REQUIRED' },

@@ -159,7 +159,6 @@ export function addAcademicNavItems(addItem: AddItemFn, canAccessRoute: CanAcces
       href: "/student/materials",
       icon: FolderKanban,
     });
-    addItem({ label: "Thesis", href: "/student/thesis", icon: DescriptionIcon });
     addItem({ label: "Fees", href: "/student/fees", icon: AttachMoneyIcon });
     addItem({
       label: "Announcements",

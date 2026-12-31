@@ -63,7 +63,6 @@ export const PORTAL_RELEASE_PROFILE_ROUTES: Readonly<
   "/student/attendance": "ABSENT",
   "/student/timetable": "ABSENT",
   "/student/materials": "ABSENT",
-  "/student/thesis": "ABSENT",
   "/student/fees": "ABSENT",
   "/student/announcements": "ABSENT",
   "/student/counseling": "ABSENT",

@@ -11,7 +11,7 @@
     "docs/security/inventories/portal-release-calls.allow.json"
   ],
   "enabled_requirement_count": 55,
-  "catalogue_entry_count": 391,
+  "catalogue_entry_count": 392,
   "counts": {
     "OK": 109,
     "UNCATALOGUED": 3956,
@@ -6324,7 +6324,7 @@
       "source_path": "/me/capabilities",
       "expression": "http.get(CAPABILITY_PROJECTION_PATH, {",
       "import_chain": [
-        "apps/portal/src/routes/index.tsx:52",
+        "apps/portal/src/routes/index.tsx:53",
         "apps/portal/src/components/navigation/CommandMenu.tsx:40",
         "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:18",
         "apps/portal/src/components/navigation/capability-projection/useCapabilityProjection.ts:56",
@@ -6346,7 +6346,7 @@
       "source_path": "{*}",
       "expression": "fetcher()",
       "import_chain": [
-        "apps/portal/src/routes/index.tsx:52",
+        "apps/portal/src/routes/index.tsx:53",
         "apps/portal/src/components/navigation/CommandMenu.tsx:40",
         "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:18",
         "apps/portal/src/components/navigation/capability-projection/useCapabilityProjection.ts:56",
@@ -6368,7 +6368,7 @@
       "source_path": "{*}",
       "expression": "backendApi.get(url, config)",
       "import_chain": [
-        "apps/portal/src/routes/index.tsx:52",
+        "apps/portal/src/routes/index.tsx:53",
         "apps/portal/src/components/navigation/CommandMenu.tsx:40",
         "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:18",
         "apps/portal/src/components/navigation/capability-projection/useCapabilityProjection.ts:56",
@@ -6444,7 +6444,7 @@
       "source_path": "/hod/capabilities",
       "expression": "backendApi.get<HodCapabilities>('/hod/capabilities')",
       "import_chain": [
-        "apps/portal/src/routes/index.tsx:52",
+        "apps/portal/src/routes/index.tsx:53",
         "apps/portal/src/components/navigation/CommandMenu.tsx:40",
         "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:18",
         "apps/portal/src/lib/api/hod/department.ts:107"
@@ -6465,7 +6465,7 @@
       "source_path": "/entitlements/plans",
       "expression": "backendApi.get<PlanCatalogRow[]>('/entitlements/plans')",
       "import_chain": [
-        "apps/portal/src/routes/index.tsx:52",
+        "apps/portal/src/routes/index.tsx:53",
         "apps/portal/src/components/navigation/CommandMenu.tsx:40",
         "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:18",
         "apps/portal/src/hooks/useEntitlements.ts:17",
@@ -6487,7 +6487,7 @@
       "source_path": "/entitlements/plans",
       "expression": "backendApi.get<PlanCatalogRow[]>('/entitlements/plans')",
       "import_chain": [
-        "apps/portal/src/routes/index.tsx:52",
+        "apps/portal/src/routes/index.tsx:53",
         "apps/portal/src/components/navigation/CommandMenu.tsx:40",
         "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:18",
         "apps/portal/src/hooks/useEntitlements.ts:17",
@@ -6509,7 +6509,7 @@
       "source_path": "/entitlements/plans/{*}/features",
       "expression": "backendApi.get<PlanFeatureRow[]>(",
       "import_chain": [
-        "apps/portal/src/routes/index.tsx:52",
+        "apps/portal/src/routes/index.tsx:53",
         "apps/portal/src/components/navigation/CommandMenu.tsx:40",
         "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:18",
         "apps/portal/src/hooks/useEntitlements.ts:17",
@@ -6531,7 +6531,7 @@
       "source_path": "/billing/plans/{*}/tier",
       "expression": "backendApi.get<{ tier_name: string } | null>(`/billing/plans/${planId}/tier`)",
       "import_chain": [
-        "apps/portal/src/routes/index.tsx:52",
+        "apps/portal/src/routes/index.tsx:53",
         "apps/portal/src/components/navigation/CommandMenu.tsx:40",
         "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:18",
         "apps/portal/src/hooks/useEntitlements.ts:17",
@@ -6553,7 +6553,7 @@
       "source_path": "/organization/plan/upgrade",
       "expression": "backendApi.post<PlanChangeResult>('/organization/plan/upgrade', {",
       "import_chain": [
-        "apps/portal/src/routes/index.tsx:52",
+        "apps/portal/src/routes/index.tsx:53",
         "apps/portal/src/components/navigation/CommandMenu.tsx:40",
         "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:18",
         "apps/portal/src/hooks/useEntitlements.ts:17",
@@ -6800,7 +6800,7 @@
       "source_path": "/entitlements/tenant/{*}",
       "expression": "backendApi.get<Entitlement[]>(`/entitlements/tenant/${tenantId}`)",
       "import_chain": [
-        "apps/portal/src/routes/index.tsx:52",
+        "apps/portal/src/routes/index.tsx:53",
         "apps/portal/src/components/navigation/CommandMenu.tsx:40",
         "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:18",
         "apps/portal/src/hooks/useEntitlements.ts:17",
@@ -6822,7 +6822,7 @@
       "source_path": "/entitlements/denial",
       "expression": "backendApi.post('/entitlements/denial', {",
       "import_chain": [
-        "apps/portal/src/routes/index.tsx:52",
+        "apps/portal/src/routes/index.tsx:53",
         "apps/portal/src/components/navigation/CommandMenu.tsx:40",
         "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:18",
         "apps/portal/src/hooks/useEntitlements.ts:17",
@@ -6845,7 +6845,7 @@
       "source_path": "/entitlements/subscription",
       "expression": "backendApi.get<TenantSubscription | null>(",
       "import_chain": [
-        "apps/portal/src/routes/index.tsx:52",
+        "apps/portal/src/routes/index.tsx:53",
         "apps/portal/src/components/navigation/CommandMenu.tsx:40",
         "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:18",
         "apps/portal/src/hooks/useEntitlements.ts:17",
@@ -6962,7 +6962,7 @@
       "source_path": "/me/capabilities",
       "expression": "http.get(CAPABILITY_PROJECTION_PATH, {",
       "import_chain": [
-        "apps/portal/src/routes/index.tsx:40",
+        "apps/portal/src/routes/index.tsx:41",
         "apps/portal/src/components/navigation/CommandMenu.tsx:40",
         "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:18",
         "apps/portal/src/components/navigation/capability-projection/useCapabilityProjection.ts:56",
@@ -6984,7 +6984,7 @@
       "source_path": "{*}",
       "expression": "fetcher()",
       "import_chain": [
-        "apps/portal/src/routes/index.tsx:40",
+        "apps/portal/src/routes/index.tsx:41",
         "apps/portal/src/components/navigation/CommandMenu.tsx:40",
         "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:18",
         "apps/portal/src/components/navigation/capability-projection/useCapabilityProjection.ts:56",
@@ -7006,7 +7006,7 @@
       "source_path": "{*}",
       "expression": "backendApi.get(url, config)",
       "import_chain": [
-        "apps/portal/src/routes/index.tsx:40",
+        "apps/portal/src/routes/index.tsx:41",
         "apps/portal/src/components/navigation/CommandMenu.tsx:40",
         "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:18",
         "apps/portal/src/components/navigation/capability-projection/useCapabilityProjection.ts:56",
@@ -7082,7 +7082,7 @@
       "source_path": "/hod/capabilities",
       "expression": "backendApi.get<HodCapabilities>('/hod/capabilities')",
       "import_chain": [
-        "apps/portal/src/routes/index.tsx:40",
+        "apps/portal/src/routes/index.tsx:41",
         "apps/portal/src/components/navigation/CommandMenu.tsx:40",
         "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:18",
         "apps/portal/src/lib/api/hod/department.ts:107"
@@ -7103,7 +7103,7 @@
       "source_path": "/entitlements/plans",
       "expression": "backendApi.get<PlanCatalogRow[]>('/entitlements/plans')",
       "import_chain": [
-        "apps/portal/src/routes/index.tsx:40",
+        "apps/portal/src/routes/index.tsx:41",
         "apps/portal/src/components/navigation/CommandMenu.tsx:40",
         "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:18",
         "apps/portal/src/hooks/useEntitlements.ts:17",
@@ -7125,7 +7125,7 @@
       "source_path": "/entitlements/plans",
       "expression": "backendApi.get<PlanCatalogRow[]>('/entitlements/plans')",
       "import_chain": [
-        "apps/portal/src/routes/index.tsx:40",
+        "apps/portal/src/routes/index.tsx:41",
         "apps/portal/src/components/navigation/CommandMenu.tsx:40",
         "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:18",
         "apps/portal/src/hooks/useEntitlements.ts:17",
@@ -7147,7 +7147,7 @@
       "source_path": "/entitlements/plans/{*}/features",
       "expression": "backendApi.get<PlanFeatureRow[]>(",
       "import_chain": [
-        "apps/portal/src/routes/index.tsx:40",
+        "apps/portal/src/routes/index.tsx:41",
         "apps/portal/src/components/navigation/CommandMenu.tsx:40",
         "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:18",
         "apps/portal/src/hooks/useEntitlements.ts:17",
@@ -7169,7 +7169,7 @@
       "source_path": "/billing/plans/{*}/tier",
       "expression": "backendApi.get<{ tier_name: string } | null>(`/billing/plans/${planId}/tier`)",
       "import_chain": [
-        "apps/portal/src/routes/index.tsx:40",
+        "apps/portal/src/routes/index.tsx:41",
         "apps/portal/src/components/navigation/CommandMenu.tsx:40",
         "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:18",
         "apps/portal/src/hooks/useEntitlements.ts:17",
@@ -7191,7 +7191,7 @@
       "source_path": "/organization/plan/upgrade",
       "expression": "backendApi.post<PlanChangeResult>('/organization/plan/upgrade', {",
       "import_chain": [
-        "apps/portal/src/routes/index.tsx:40",
+        "apps/portal/src/routes/index.tsx:41",
         "apps/portal/src/components/navigation/CommandMenu.tsx:40",
         "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:18",
         "apps/portal/src/hooks/useEntitlements.ts:17",
@@ -7438,7 +7438,7 @@
       "source_path": "/entitlements/tenant/{*}",
       "expression": "backendApi.get<Entitlement[]>(`/entitlements/tenant/${tenantId}`)",
       "import_chain": [
-        "apps/portal/src/routes/index.tsx:40",
+        "apps/portal/src/routes/index.tsx:41",
         "apps/portal/src/components/navigation/CommandMenu.tsx:40",
         "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:18",
         "apps/portal/src/hooks/useEntitlements.ts:17",
@@ -7460,7 +7460,7 @@
       "source_path": "/entitlements/denial",
       "expression": "backendApi.post('/entitlements/denial', {",
       "import_chain": [
-        "apps/portal/src/routes/index.tsx:40",
+        "apps/portal/src/routes/index.tsx:41",
         "apps/portal/src/components/navigation/CommandMenu.tsx:40",
         "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:18",
         "apps/portal/src/hooks/useEntitlements.ts:17",
@@ -7483,7 +7483,7 @@
       "source_path": "/entitlements/subscription",
       "expression": "backendApi.get<TenantSubscription | null>(",
       "import_chain": [
-        "apps/portal/src/routes/index.tsx:40",
+        "apps/portal/src/routes/index.tsx:41",
         "apps/portal/src/components/navigation/CommandMenu.tsx:40",
         "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:18",
         "apps/portal/src/hooks/useEntitlements.ts:17",

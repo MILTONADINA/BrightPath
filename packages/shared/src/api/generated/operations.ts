@@ -12497,6 +12497,11 @@ export const API_OPERATIONS = {
     path: '/api/v1/finance/writeoffs',
     tags: ['Finance'],
   },
+  RecordChoicesController_list: {
+    method: 'GET',
+    path: '/api/v1/school-records/choices',
+    tags: ['Departments'],
+  },
   RecoveryCeremonyController_completeRecovery: {
     method: 'POST',
     path: '/api/v1/auth/web-session/recovery/complete',

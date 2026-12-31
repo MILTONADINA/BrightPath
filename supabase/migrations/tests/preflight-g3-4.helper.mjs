@@ -356,7 +356,7 @@ export async function domainProof(t, domain) {
     // scripts/lib/preflight-g3-4-census.mjs; the reached table count is unchanged).
     // Joined with the three approver naming routes: 182 (measured on the joined tree).
     // Capability grant issue and withdraw (pull request 1003): 184 (measured on the joined tree).
-    assert.equal(census.operations.length, 391);
+    assert.equal(census.operations.length, 392);
     // asset.alert.list adds stock_movements to the conservative import-closure census.
     // 302 = 238 + the tables reached by the ten scheduler.* entries' import closure (INV-AUTHZ-156).
     // 303 = 302 + control_plane_pending_elevations (PR #911, ADR-007 A4 sections 6-7): its Prisma model makes the

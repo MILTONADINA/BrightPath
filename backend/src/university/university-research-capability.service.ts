@@ -60,7 +60,6 @@ export class UniversityResearchCapabilityService {
           tenantId,
           organizationId,
           grant.id,
-          new Date(nowMs),
         ))
       )
         return true;

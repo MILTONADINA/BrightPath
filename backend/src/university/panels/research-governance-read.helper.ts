@@ -5,16 +5,15 @@ type GovernanceReader = Pick<
   'research_governance_decisions'
 >;
 
-/** An effective recorded ending is terminal. Rows recorded outside the ledger
- * (owner grants, OWNER-GRANT-001) keep their authority until an ending names
- * them.
+/** A recorded ending is terminal from the moment it is recorded (FR-031), so
+ * no date filter applies to it. Rows recorded outside the ledger (owner
+ * grants, OWNER-GRANT-001) keep their authority until an ending names them.
  */
 export async function governanceResourceEnded(
   db: GovernanceReader,
   tenantId: string,
   organizationId: string,
   resourceId: string,
-  at: Date,
 ): Promise<boolean> {
   return !!(await db.research_governance_decisions.findFirst({
     where: {
@@ -22,7 +21,6 @@ export async function governanceResourceEnded(
       organization_id: organizationId,
       resource_id: resourceId,
       action: { in: ['end', 'revoke'] },
-      valid_from: { lte: at },
     },
     select: { id: true },
   }));
@@ -54,11 +52,7 @@ export async function currentGovernanceResource(
   });
   if (!origin) return false;
   const ending = await db.research_governance_decisions.findFirst({
-    where: {
-      ...scope,
-      action: action === 'appoint' ? 'end' : 'revoke',
-      valid_from: { lte: at },
-    },
+    where: { ...scope, action: action === 'appoint' ? 'end' : 'revoke' },
     select: { id: true },
   });
   return !ending;

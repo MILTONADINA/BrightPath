@@ -100,7 +100,10 @@ export class ResearchGovernanceService {
               reason: c.reason,
               evidence: c.evidence,
               provenance: c.provenance,
-              valid_from: c.validFrom,
+              // FR-031: an ending is effective when recorded, so it carries
+              // the server clock and never a later date from the request.
+              valid_from:
+                c.action === 'end' || c.action === 'revoke' ? now : c.validFrom,
               valid_to: c.validTo,
               intent_id: c.intentId,
               request_content: content,

@@ -449,8 +449,15 @@ describe('B1230 enrol, link, roster', () => {
       const res = await inSection(path).expect(200);
       expect(kinds(res.body)).toContainEqual(membership);
       const stored = await inSection(`${path}?status=withdrawn`).expect(200);
-      for (const [, kind] of kinds(stored.body))
-        expect(kind).toBe('enrolment');
+      expect(kinds(stored.body)).toContainEqual([pastRow, 'enrolment']);
+    }
+    for (const path of ['', '/detailed']) {
+      const res = await send(
+        'get',
+        `/enrollments/student/${past}${path}`,
+        drafter,
+      ).expect(200);
+      expect(kinds(res.body)).toContainEqual([pastRow, 'enrolment']);
     }
   });
 });

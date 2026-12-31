@@ -36,8 +36,17 @@ export class EnrollmentStudentWithProfileRefDto extends EnrollmentStudentRefDto 
   profiles!: EnrollmentProfileNameRefDto | null;
 }
 
+/** A row of an enrolment list: it says what it is (FR-016.b). */
+export class EnrollmentListedRowResponseDto extends EnrollmentRowResponseDto {
+  @ApiProperty({
+    enum: ['membership', 'enrolment'],
+    description: '`id` serves only the actions of this kind of row',
+  })
+  record_kind!: 'membership' | 'enrolment';
+}
+
 /** `GET /enrollments/student/{studentId}` */
-export class EnrollmentByStudentItemDto extends EnrollmentRowResponseDto {
+export class EnrollmentByStudentItemDto extends EnrollmentListedRowResponseDto {
   @ApiProperty({ type: EnrollmentClassSectionRefDto })
   class_sections!: EnrollmentClassSectionRefDto;
 
@@ -46,7 +55,7 @@ export class EnrollmentByStudentItemDto extends EnrollmentRowResponseDto {
 }
 
 /** `GET /enrollments/student/{studentId}/detailed` */
-export class EnrollmentByStudentDetailedItemDto extends EnrollmentRowResponseDto {
+export class EnrollmentByStudentDetailedItemDto extends EnrollmentListedRowResponseDto {
   @ApiProperty({ type: EnrollmentStudentRefDto })
   students!: EnrollmentStudentRefDto;
 
@@ -58,13 +67,13 @@ export class EnrollmentByStudentDetailedItemDto extends EnrollmentRowResponseDto
 }
 
 /** `GET /enrollments/class/{classSectionId}` */
-export class EnrollmentByClassItemDto extends EnrollmentRowResponseDto {
+export class EnrollmentByClassItemDto extends EnrollmentListedRowResponseDto {
   @ApiProperty({ type: EnrollmentStudentRefDto })
   students!: EnrollmentStudentRefDto;
 }
 
 /** `GET /enrollments/class/{classSectionId}/detailed` */
-export class EnrollmentByClassDetailedItemDto extends EnrollmentRowResponseDto {
+export class EnrollmentByClassDetailedItemDto extends EnrollmentListedRowResponseDto {
   @ApiProperty({ type: EnrollmentStudentWithProfileRefDto })
   students!: EnrollmentStudentWithProfileRefDto;
 

@@ -343389,6 +343389,14 @@
           },
           "class_sections": {
             "$ref": "#/components/schemas/EnrollmentClassSectionRefDto"
+          },
+          "record_kind": {
+            "type": "string",
+            "enum": [
+              "membership",
+              "enrolment"
+            ],
+            "description": "`id` serves only the actions of this kind of row"
           }
         },
         "required": [
@@ -343408,7 +343416,8 @@
           "updated_at",
           "deleted_at",
           "students",
-          "class_sections"
+          "class_sections",
+          "record_kind"
         ]
       },
       "EnrollmentListMetaDto": {
@@ -343641,6 +343650,14 @@
             "format": "date-time",
             "nullable": true
           },
+          "record_kind": {
+            "type": "string",
+            "enum": [
+              "membership",
+              "enrolment"
+            ],
+            "description": "`id` serves only the actions of this kind of row"
+          },
           "class_sections": {
             "$ref": "#/components/schemas/EnrollmentClassSectionRefDto"
           },
@@ -343664,6 +343681,7 @@
           "created_at",
           "updated_at",
           "deleted_at",
+          "record_kind",
           "class_sections",
           "academic_years"
         ]
@@ -343761,6 +343779,14 @@
             "format": "date-time",
             "nullable": true
           },
+          "record_kind": {
+            "type": "string",
+            "enum": [
+              "membership",
+              "enrolment"
+            ],
+            "description": "`id` serves only the actions of this kind of row"
+          },
           "students": {
             "$ref": "#/components/schemas/EnrollmentStudentRefDto"
           },
@@ -343787,6 +343813,7 @@
           "created_at",
           "updated_at",
           "deleted_at",
+          "record_kind",
           "students",
           "class_sections",
           "academic_years"
@@ -343859,6 +343886,14 @@
             "format": "date-time",
             "nullable": true
           },
+          "record_kind": {
+            "type": "string",
+            "enum": [
+              "membership",
+              "enrolment"
+            ],
+            "description": "`id` serves only the actions of this kind of row"
+          },
           "students": {
             "$ref": "#/components/schemas/EnrollmentStudentRefDto"
           }
@@ -343879,6 +343914,7 @@
           "created_at",
           "updated_at",
           "deleted_at",
+          "record_kind",
           "students"
         ]
       },
@@ -343995,6 +344031,14 @@
             "format": "date-time",
             "nullable": true
           },
+          "record_kind": {
+            "type": "string",
+            "enum": [
+              "membership",
+              "enrolment"
+            ],
+            "description": "`id` serves only the actions of this kind of row"
+          },
           "students": {
             "$ref": "#/components/schemas/EnrollmentStudentWithProfileRefDto"
           },
@@ -344018,6 +344062,7 @@
           "created_at",
           "updated_at",
           "deleted_at",
+          "record_kind",
           "students",
           "class_sections"
         ]

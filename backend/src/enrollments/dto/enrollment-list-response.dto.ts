@@ -96,6 +96,12 @@ export class EnrollmentListItemResponseDto extends EnrollmentRowResponseDto {
 
   @ApiProperty({ type: EnrollmentClassSectionRefDto })
   class_sections!: EnrollmentClassSectionRefDto;
+
+  @ApiProperty({
+    enum: ['membership', 'enrolment'],
+    description: '`id` serves only the actions of this kind of row',
+  })
+  record_kind!: 'membership' | 'enrolment';
 }
 
 export class EnrollmentListMetaDto {

@@ -102,6 +102,7 @@ describe('INV-CONTRACT-023 release control responses match their published DTOs'
   it('admit: a verified first admission and its replay', async () => {
     const { prisma } = cohortShapeWorld();
     const service = new ReleaseManifestAdmissionService(
+      { requireOperatorAtEffect: async () => undefined },
       prisma as never,
       registry,
       { verified: jest.fn().mockResolvedValue(true) },
@@ -132,19 +133,23 @@ describe('INV-CONTRACT-023 release control responses match their published DTOs'
       environment: 'staging',
     });
     const disabler = generateKeyPairSync('ed25519');
-    const service = new ReleaseManifestTransitionService(prisma as never, {
-      ...registry,
-      keys: [
-        {
-          ...registry.keys[0],
-          key_id: 'k2',
-          public_key_pem: disabler.publicKey
-            .export({ type: 'spki', format: 'pem' })
-            .toString(),
-          roles: ['emergency_disable' as const],
-        },
-      ],
-    });
+    const service = new ReleaseManifestTransitionService(
+      { requireOperatorAtEffect: async () => undefined },
+      prisma as never,
+      {
+        ...registry,
+        keys: [
+          {
+            ...registry.keys[0],
+            key_id: 'k2',
+            public_key_pem: disabler.publicKey
+              .export({ type: 'spki', format: 'pem' })
+              .toString(),
+            roles: ['emergency_disable' as const],
+          },
+        ],
+      },
+    );
     const intent = 'transition-intent-1';
     const payload = transitionPayload(
       manifestDigest,

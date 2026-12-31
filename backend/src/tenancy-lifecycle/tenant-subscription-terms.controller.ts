@@ -26,8 +26,10 @@ import { Request } from 'express';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RecentReauthGuard } from '../auth/recent-reauth.guard';
 import { RequireMfaProof } from '../auth/mfa-proof.decorator';
-import { RolesGuard } from '../auth/roles.guard';
-import { Roles, UserRole } from '../auth/roles.decorator';
+import {
+  OperatorWriteDuty,
+  PlatformOperatorGrantGuard,
+} from '../platform/platform-operator-grant.guard';
 import { ProjectedResponse } from '../common/validation/response-projection';
 import {
   TenancyLifecycleActivateDto,
@@ -46,7 +48,6 @@ import {
   TenantTrialView,
 } from './dto/tenancy-lifecycle-response.dto';
 import { SubscriptionCacheService } from '../subscriptions/subscription-cache.service';
-
 /** BP-SAAS-ACTIVATE-001 / BP-SAAS-TRIAL-001 operator-only transitions. */
 @ApiTags('Tenancy Lifecycle')
 @ApiBearerAuth('supabase-jwt')
@@ -59,7 +60,6 @@ import { SubscriptionCacheService } from '../subscriptions/subscription-cache.se
 @UseGuards(SupabaseGuard)
 export class TenantSubscriptionTermsController {
   private readonly logger = new Logger(TenantSubscriptionTermsController.name);
-
   constructor(
     private readonly authority: TenancyLifecycleAuthority,
     private readonly activation: SubscriptionActivationService,
@@ -67,7 +67,6 @@ export class TenantSubscriptionTermsController {
     private readonly activationOffers: ActivationOffersService,
     private readonly subscriptionCache: SubscriptionCacheService,
   ) {}
-
   /** INV-AUTHZ-046: the activation input's choices, admitted by saas.activate only. */
   @Get('activation-offers')
   @UseGuards(RecentReauthGuard)
@@ -123,8 +122,8 @@ export class TenantSubscriptionTermsController {
   }
 
   @Post('trials')
-  @UseGuards(RolesGuard)
-  @Roles(UserRole.PLATFORM_ADMIN)
+  @OperatorWriteDuty('saas.trial.start')
+  @UseGuards(PlatformOperatorGrantGuard)
   @ApiOperation({
     summary:
       "Start a trial from an approved offer's trial terms (SAAS_TRIAL_START)",

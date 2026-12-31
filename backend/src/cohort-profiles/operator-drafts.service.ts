@@ -1,4 +1,5 @@
-import { Injectable } from '@nestjs/common';
+import { AuthoritySourceResolver } from '../auth/role-grants/authority-source.resolver';
+import { Inject, Injectable } from '@nestjs/common';
 import { requireAppliedSchema } from '../common/pending-schema.helper';
 import { PrismaService } from '../prisma/prisma.service';
 import { replayOrConflict } from './cohort-profiles-intent.helper';
@@ -32,7 +33,14 @@ const DRAFT_SELECT = {
  */
 @Injectable()
 export class OperatorDraftsService implements OperatorDrafterSource {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    @Inject(AuthoritySourceResolver)
+    private readonly authority: Pick<
+      AuthoritySourceResolver,
+      'requireOperatorAtEffect'
+    >,
+    private readonly prisma: PrismaService,
+  ) {}
 
   submit(actorId: string, draft: OperatorDraftContent, intentId: string) {
     return requireAppliedSchema(
@@ -53,6 +61,12 @@ export class OperatorDraftsService implements OperatorDrafterSource {
         try {
           return view(
             await this.prisma.$transaction(async (tx) => {
+              if (draft.kind === 'RELEASE_MANIFEST')
+                await this.authority.requireOperatorAtEffect(
+                  tx,
+                  actorId,
+                  'release.manifest.draft',
+                );
               const row = await tx.platform_operator_drafts.create({
                 data: {
                   kind: draft.kind,

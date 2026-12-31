@@ -59,7 +59,10 @@ describe('INV-CONTRACT-023 subscription terms responses match their published DT
   it('startTrial: first start and the replay', async () => {
     const offer = offerRow({ trial_days: 30, trial_conversion: 'none' });
     const db = offerShapeDb([offer]);
-    const trials = new TenantTrialService(db.prisma);
+    const trials = new TenantTrialService(
+      { requireOperatorAtEffect: async () => undefined },
+      db.prisma,
+    );
     const first = await trials.start(TENANT_A, AUTHOR, presented(offer), NOW);
     const replay = await trials.start(TENANT_A, AUTHOR, presented(offer), NOW);
     expect(replay.id).toBe(first.id);

@@ -6,7 +6,7 @@
  */
 import { useEffect, useState } from 'react';
 import { backendApi } from '@/lib/backend-api';
-import { DENIED_COPY, httpStatus, isOnline, refusalCode, refusalMessage, saveFailureMessage } from '../lifecycle-screen-shared';
+import { DENIED_COPY, isDenied, httpStatus, isOnline, refusalCode, refusalMessage, saveFailureMessage } from '../lifecycle-screen-shared';
 
 /** Feature 36 Screen Requirements: empty state for offers. */
 export const NO_OFFER_COPY = 'No approved offer is available for this tenant.';
@@ -14,7 +14,9 @@ export const NO_OFFER_COPY = 'No approved offer is available for this tenant.';
 export const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /** Typed refusals with a next step (clients discriminate by code, never status). */
+export const ROSTER_NOTICE = 'No verified operator roster is installed. Ask the deployment owner to install or renew it.';
 const PLATFORM_REFUSAL_COPY: Record<string, string> = {
+  OPERATOR_ROSTER_UNVERIFIED: ROSTER_NOTICE,
   'SAAS.OFFER.UNAVAILABLE':
     'This offer cannot become terms for this tenant (not approved, expired, superseded, or addressed to another tenant). Choose a current approved offer, or ask a catalogue manager for one.',
   'SAAS.ACTIVATION.EVIDENCE_REQUIRED':
@@ -58,6 +60,11 @@ export function mutationErrorMessage(error: unknown): string {
 }
 
 export { DENIED_COPY };
+
+export function offerReadFailure(error: unknown): string {
+  if (refusalCode(error) === 'OPERATOR_ROSTER_UNVERIFIED') return ROSTER_NOTICE;
+  return isDenied(error) ? DENIED_COPY : platformRefusalMessage(error);
+}
 
 /** Tracks navigator.onLine; lifecycle operations are never queued offline. */
 export function useOnline(): boolean {
@@ -250,3 +257,14 @@ export async function fetchActivationOffers(tenantId: string): Promise<{ offers:
   );
   return { offers: response.data.items, truncated: response.data.truncated === true };
 }
+
+/** The approved offers a trial may start from (admitted by saas.trial.start). */
+export async function fetchTrialOffers(tenantId: string): Promise<{ offers: CommercialOffer[]; truncated: boolean }> {
+  const response = await backendApi.get<{ items: CommercialOffer[]; truncated: boolean }>(
+    `/platform/tenants/${tenantId}/trial-offers`,
+    { params: { limit: ACTIVATION_OFFER_LIMIT } },
+  );
+  return { offers: response.data.items, truncated: response.data.truncated === true };
+}
+
+export const suspensionsKey = (tenantId: string) => ['platform', 'operator-suspensions', tenantId];

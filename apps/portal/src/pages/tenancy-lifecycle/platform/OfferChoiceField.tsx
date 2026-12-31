@@ -6,7 +6,9 @@
  *
  * `source="activation"` reads the BP-SAAS-ACTIVATE-001 supporting read
  * (GET /platform/tenants/:tenantId/activation-offers, admitted by saas.activate);
- * the default reads the operator catalogue (saas.catalog.manage).
+ * `source="trial"` reads GET /platform/tenants/:tenantId/trial-offers,
+ * admitted by saas.trial.start; the default reads the operator catalogue
+ * (saas.catalog.manage).
  */
 import Alert from '@mui/material/Alert';
 import MenuItem from '@mui/material/MenuItem';
@@ -14,14 +16,14 @@ import Skeleton from '@mui/material/Skeleton';
 import TextField from '@mui/material/TextField';
 import { useQuery } from '@tanstack/react-query';
 import {
-  DENIED_COPY,
+  offerReadFailure,
   NO_OFFER_COPY,
   ACTIVATION_OFFER_LIMIT,
   fetchActivationOffers,
+  fetchTrialOffers,
   fetchOfferCatalogue,
   formatInstant,
   offerLabel,
-  platformRefusalMessage,
   presentableOffers,
   type CommercialOffer,
 } from './platform-lifecycle-shared';
@@ -34,7 +36,7 @@ interface OfferChoiceFieldProps {
   onChange: (offer: CommercialOffer | null) => void;
   requireTrialTerms?: boolean;
   disabled?: boolean;
-  source?: 'catalogue' | 'activation';
+  source?: 'catalogue' | 'activation' | 'trial';
 }
 
 export default function OfferChoiceField({
@@ -48,11 +50,14 @@ export default function OfferChoiceField({
 }: OfferChoiceFieldProps) {
   const catalogue = useQuery({
     queryKey:
-      source === 'activation'
-        ? ['platform', 'tenants', tenantId, 'activation-offers']
-        : ['platform', 'commercial-offers', 'catalogue'],
+      source === 'catalogue'
+        ? ['platform', 'commercial-offers', 'catalogue']
+        : ['platform', 'tenants', tenantId, `${source}-offers`],
     retry: false,
-    queryFn: () => (source === 'activation' ? fetchActivationOffers(tenantId) : fetchOfferCatalogue()),
+    queryFn: () => {
+      if (source === 'activation') return fetchActivationOffers(tenantId);
+      return source === 'trial' ? fetchTrialOffers(tenantId) : fetchOfferCatalogue();
+    },
   });
 
   if (catalogue.isLoading) {
@@ -61,7 +66,7 @@ export default function OfferChoiceField({
   if (catalogue.isError) {
     return (
       <Alert severity={isDenied(catalogue.error) ? 'info' : 'error'}>
-        {isDenied(catalogue.error) ? DENIED_COPY : platformRefusalMessage(catalogue.error)}
+        {offerReadFailure(catalogue.error)}
       </Alert>
     );
   }
@@ -76,7 +81,7 @@ export default function OfferChoiceField({
       <Alert severity="info" role="status">
         {NO_OFFER_COPY}
         {catalogue.data?.truncated
-          ? source === 'activation'
+          ? source !== 'catalogue'
             ? ` Only the first ${ACTIVATION_OFFER_LIMIT} approved offers were checked.`
             : ' Only the first 500 catalogue entries were checked.'
           : ''}
@@ -104,7 +109,9 @@ export default function OfferChoiceField({
         <MenuItem key={offer.id} value={offer.id}>
           {offerLabel(offer)}
           {requireTrialTerms && offer.trial_days !== null ? ` — ${offer.trial_days}-day trial` : ''}
-          {source === 'activation' ? ` — entitlement ends ${formatInstant(offer.entitlement_ends_at)}` : ''}
+          {source === 'activation'
+            ? ` — entitlement ends ${formatInstant(offer.entitlement_ends_at)}`
+            : ''}
         </MenuItem>
       ))}
     </TextField>

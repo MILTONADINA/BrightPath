@@ -71,6 +71,7 @@ export function makeOfferDb(
   const terms: Row[] = [];
   const trials: Row[] = [];
   const audits: Row[] = [];
+  const controls: Row[] = [];
   const tenants: Row[] = [TENANT_A, TENANT_B].map((id) => ({
     id,
     country_code: 'KE',
@@ -261,6 +262,12 @@ export function makeOfferDb(
       }),
       upsert: subscriptionWrites,
     },
+    control_plane_audit_facts: {
+      create: jest.fn(({ data }: WithData) => {
+        controls.push(data);
+        return Promise.resolve({ id: 'audit' });
+      }),
+    },
     audit_logs: {
       create: jest.fn(({ data }: WithData) => {
         audits.push(data);
@@ -272,7 +279,15 @@ export function makeOfferDb(
    * Interactive-transaction double with rollback: if the callback rejects,
    * every row written inside it is discarded, as PostgreSQL would.
    */
-  const tables = [terms, trials, audits, subscriptions, tenants];
+  const tables: Row[][] = [
+    terms,
+    trials,
+    audits,
+    subscriptions,
+    tenants,
+    controls,
+    offers,
+  ];
   // Model the tenant row lock: a concurrent intent sees the committed replay.
   let transactionTail = Promise.resolve();
   const prisma = {
@@ -301,6 +316,7 @@ export function makeOfferDb(
     offers,
     terms,
     trials,
+    controls,
     audits,
     subscriptions,
     tenants,

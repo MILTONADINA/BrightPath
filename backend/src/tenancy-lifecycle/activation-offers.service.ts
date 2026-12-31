@@ -46,10 +46,38 @@ function choice(offer: CommercialOfferRow): ActivationOfferChoice {
 export class ActivationOffersService {
   constructor(private readonly prisma: PrismaService) {}
 
-  async listForActivation(
+  listForActivation(
     tenantId: string,
     limit = ACTIVATION_OFFER_LIMIT,
     now = new Date(),
+  ): Promise<ActivationOfferChoices> {
+    return this.choices(
+      tenantId,
+      limit,
+      now,
+      (o) => activationEntitlementEnd(o, now).ok,
+    );
+  }
+
+  /** FR-008b AC3: the same rows, kept when a trial start would take them. */
+  listForTrial(
+    tenantId: string,
+    limit = ACTIVATION_OFFER_LIMIT,
+    now = new Date(),
+  ): Promise<ActivationOfferChoices> {
+    return this.choices(
+      tenantId,
+      limit,
+      now,
+      (o) => Boolean(o.trial_days) && o.trial_conversion !== null,
+    );
+  }
+
+  private async choices(
+    tenantId: string,
+    limit: number,
+    now: Date,
+    keep: (offer: CommercialOfferRow) => boolean,
   ): Promise<ActivationOfferChoices> {
     const take = Math.min(Math.max(limit, 1), ACTIVATION_OFFER_LIMIT);
     const tenant = await this.prisma.tenants.findUnique({
@@ -81,7 +109,7 @@ export class ActivationOffersService {
               offer_version: o.version,
               terms_digest: offerTermsDigest(o),
             },
-          }).ok && activationEntitlementEnd(o, now).ok,
+          }).ok && keep(o),
       )
       .map(choice);
     return {

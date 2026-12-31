@@ -124,12 +124,15 @@ export async function revokeInvitationInTx(
   // FR-011: the current actor must be able to issue this exact ceiling
   // at this school, including on replay. Scope alone is not delegation.
   if (
-    !(await ports.withinInviterCeiling({
-      tenantId: ctx.tenantId,
-      inviterId: ctx.actorUserId,
-      organizationId: row.organization_id,
-      capabilityCeilingRef: row.capability_ceiling_ref,
-    }))
+    !(await ports.withinInviterCeiling(
+      {
+        tenantId: ctx.tenantId,
+        inviterId: ctx.actorUserId,
+        organizationId: row.organization_id,
+        capabilityCeilingRef: row.capability_ceiling_ref,
+      },
+      tx,
+    ))
   ) {
     throw new ForbiddenException('This action is not permitted.');
   }

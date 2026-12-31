@@ -152,6 +152,7 @@ export function authorityWorld() {
 
   return {
     state,
+    prisma,
     resolver,
     tenancy,
     profiles,

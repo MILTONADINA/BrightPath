@@ -1,3 +1,4 @@
+import { AuthoritySourceResolver } from '../auth/role-grants/authority-source.resolver';
 import { Inject, Injectable } from '@nestjs/common';
 import { requireAppliedSchema } from '../common/pending-schema.helper';
 import {
@@ -43,6 +44,11 @@ import { MANIFEST_VIEW_SELECT } from './release-control-read.helper';
 @Injectable()
 export class ReleaseManifestAdmissionService {
   constructor(
+    @Inject(AuthoritySourceResolver)
+    private readonly authority: Pick<
+      AuthoritySourceResolver,
+      'requireOperatorAtEffect'
+    >,
     private readonly prisma: PrismaService,
     @Inject(RELEASE_TRUST_REGISTRY)
     private readonly registry: ReleaseTrustRegistry,
@@ -108,6 +114,11 @@ export class ReleaseManifestAdmissionService {
         const m = result.manifest;
         try {
           return await this.prisma.$transaction(async (tx) => {
+            await this.authority.requireOperatorAtEffect(
+              tx,
+              actorId,
+              'release.manifest.admit',
+            );
             const row = await tx.release_manifests.create({
               data: {
                 environment,

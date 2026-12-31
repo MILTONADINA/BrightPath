@@ -17,6 +17,7 @@ import {
 const TENANT = '11111111-1111-4111-8111-111111111111';
 const SUB = '33333333-3333-4333-8333-333333333333';
 const ACTOR = '22222222-2222-4222-8222-222222222222';
+const SECOND = '55555555-5555-4555-8555-555555555555';
 const NOW = new Date('2026-11-12T12:00:00Z');
 
 function makeDb(
@@ -158,13 +159,10 @@ const suspendDto = (over: Record<string, unknown> = {}) => ({
 describe('FR-010 entitlement suspension', () => {
   it('BP-SAAS-SUSPEND-001 FR-010: stops only the mapped operations; unmapped and retained paths continue', async () => {
     const db = makeDb();
-    const row = await new EntitlementSuspensionService(db.prisma).suspend(
-      TENANT,
-      SUB,
-      ACTOR,
-      suspendDto(),
-      NOW,
-    );
+    const row = await new EntitlementSuspensionService(
+      { requireOperatorAtEffect: async () => undefined },
+      db.prisma,
+    ).suspend(TENANT, SUB, ACTOR, suspendDto(), NOW);
     expect(row.mapped_operations).toEqual([
       'MESSAGE_BROADCAST',
       'MESSAGE_SEND',
@@ -202,7 +200,10 @@ describe('FR-010 entitlement suspension', () => {
   it('BP-SAAS-SUSPEND-001 FR-010: refuses when no approved map version covers a key (deny by default)', async () => {
     const db = makeDb();
     await expect(
-      new EntitlementSuspensionService(db.prisma).suspend(
+      new EntitlementSuspensionService(
+        { requireOperatorAtEffect: async () => undefined },
+        db.prisma,
+      ).suspend(
         TENANT,
         SUB,
         ACTOR,
@@ -217,7 +218,10 @@ describe('FR-010 entitlement suspension', () => {
 
   it('BP-SAAS-SUSPEND-001 FR-010: replay returns the same suspension; a reused intent with another request is refused', async () => {
     const db = makeDb();
-    const svc = new EntitlementSuspensionService(db.prisma);
+    const svc = new EntitlementSuspensionService(
+      { requireOperatorAtEffect: async () => undefined },
+      db.prisma,
+    );
     const first = await svc.suspend(TENANT, SUB, ACTOR, suspendDto(), NOW);
     const again = await svc.suspend(TENANT, SUB, ACTOR, suspendDto(), NOW);
     expect(again.id).toBe(first.id);
@@ -235,20 +239,30 @@ describe('FR-010 entitlement suspension', () => {
 
   it('BP-SAAS-SUSPEND-001 FR-010: lift is a separate audited transition; a concurrent loser sees the recorded state; nothing deleted', async () => {
     const db = makeDb();
-    const svc = new EntitlementSuspensionService(db.prisma);
+    const svc = new EntitlementSuspensionService(
+      { requireOperatorAtEffect: async () => undefined },
+      db.prisma,
+    );
     const row = await svc.suspend(TENANT, SUB, ACTOR, suspendDto(), NOW);
     const liftDto = {
       effective_at: '2026-11-13T12:00:00Z',
       reason: 'Dispute resolved',
       intent_id: 'lift-1',
     };
-    const lifted = await svc.lift(TENANT, SUB, row.id, ACTOR, liftDto, NOW);
+    // FR-008b AC2: the operator who suspended lifts nothing.
+    await expect(
+      svc.lift(TENANT, SUB, row.id, ACTOR, liftDto, NOW),
+    ).rejects.toMatchObject({
+      response: { code: ErrorCode.OPERATION_NOT_PERMITTED },
+    });
+    expect(db.events.map((e) => e.transition)).toEqual(['suspend']);
+    const lifted = await svc.lift(TENANT, SUB, row.id, SECOND, liftDto, NOW);
     expect(lifted.state).toBe('lifted');
     const loser = await svc.lift(
       TENANT,
       SUB,
       row.id,
-      ACTOR,
+      SECOND,
       { ...liftDto, intent_id: 'lift-2' },
       NOW,
     );
@@ -266,7 +280,10 @@ describe('FR-010 entitlement suspension', () => {
   it('BP-SAAS-SUSPEND-001 FR-010: a foreign subscription id is a 404', async () => {
     const db = makeDb();
     await expect(
-      new EntitlementSuspensionService(db.prisma).suspend(
+      new EntitlementSuspensionService(
+        { requireOperatorAtEffect: async () => undefined },
+        db.prisma,
+      ).suspend(
         TENANT,
         '44444444-4444-4444-8444-444444444444',
         ACTOR,

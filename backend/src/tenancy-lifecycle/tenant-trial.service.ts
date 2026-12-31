@@ -1,4 +1,5 @@
-import { Injectable } from '@nestjs/common';
+import { AuthoritySourceResolver } from '../auth/role-grants/authority-source.resolver';
+import { Inject, Injectable } from '@nestjs/common';
 import type { tenant_trials } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { DomainException } from '../common/errors/domain.exception';
@@ -37,7 +38,14 @@ export function trialStateAt(
  */
 @Injectable()
 export class TenantTrialService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    @Inject(AuthoritySourceResolver)
+    private readonly authority: Pick<
+      AuthoritySourceResolver,
+      'requireOperatorAtEffect'
+    >,
+    private readonly prisma: PrismaService,
+  ) {}
 
   async start(
     tenantId: string,
@@ -52,6 +60,11 @@ export class TenantTrialService {
     });
     return this.prisma.$transaction(async (tx) => {
       await lockTenantRow(tx, tenantId);
+      await this.authority.requireOperatorAtEffect(
+        tx,
+        actorUserId,
+        'saas.trial.start',
+      );
       const existing = await tx.tenant_trials.findUnique({
         where: { tenant_id: tenantId },
       });

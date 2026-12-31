@@ -86,6 +86,8 @@ const JobSchedulesPage = lazyWithRetry(() => import("@/pages/platform/job-schedu
 const CancellationTerms = lazyWithRetry(() => import("@/pages/tenancy-lifecycle/platform/CancellationTermsPage"), "CancellationTermsPage");
 const OperationEvidence = lazyWithRetry(() => import("@/pages/platform/operation-evidence/OperationEvidence"), "OperationEvidence");
 
+const OperatorTerms = lazyWithRetry(() => import("@/pages/tenancy-lifecycle/platform/OperatorTerms"), "OperatorTerms");
+
 export const platformRoutes: RouteObject[] = [
   // operator claims and signals
   rbacRoute("/platform-admin/tenant-claims", lazyWithRetry(() => import("@/pages/platform/cohort-profiles/OperatorEvidence"), "TenantClaims")),
@@ -157,6 +159,7 @@ export const platformRoutes: RouteObject[] = [
   rbacRoute("/platform-admin/signals", SignalDashboard),
   rbacRoute("/platform-admin/platform-grants", PlatformGrantsPage),
   rbacRoute("/platform-admin/release-control", ReleaseControlPage),
+  rbacRoute("/platform-admin/operator-terms", OperatorTerms),
   {
     path: "/platform-admin/settings",
     element: <RoleBasedLayout />,

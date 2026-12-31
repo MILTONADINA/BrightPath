@@ -68,6 +68,11 @@ const NO_ENTRY: Record<string, string> = {
  * Plan features (feature 36 J091) is the same: its operation is not registered.
  */
 const NOT_IN_RELEASE_BUILD: readonly string[] = [
+  // BM-242 J028–J034: pending operator duties, no release admission.
+  // merge-receipts/verifier-operator-release-7e919396be.json
+  // supervisor ruling 2026-12-23, owner confirms before main
+  '/platform-admin/release-control',
+  '/platform-admin/operator-terms',
   '/owner/billing',
   '/owner/schools/topology',
   '/owner/settings/cancellation',

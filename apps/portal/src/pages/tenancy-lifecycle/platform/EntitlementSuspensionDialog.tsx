@@ -45,6 +45,10 @@ interface EntitlementSuspensionDialogProps {
   onDone: (result: SuspensionResult) => void;
 }
 
+import { useQuery } from '@tanstack/react-query';
+import { backendApi } from '@/lib/backend-api';
+import { useOperatorConfirmation } from './useOperatorConfirmation';
+
 export default function EntitlementSuspensionDialog({
   open,
   mode,
@@ -62,6 +66,7 @@ export default function EntitlementSuspensionDialog({
   const [reason, setReason] = useState('');
   const [confirmation, setConfirmation] = useState('');
   const [intentId, setIntentId] = useState(newIntentId);
+  const confirmOperator = useOperatorConfirmation();
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const draft = { subscriptionId, keysRaw, mapVersion, effective, reason, confirmation };
@@ -86,7 +91,19 @@ export default function EntitlementSuspensionDialog({
   const effectiveIso = localInputToIso(effective);
   const keys = parseEntitlementKeys(keysRaw);
   const version = /^\d+$/.test(mapVersion) ? Number(mapVersion) : NaN;
-  const subscriptionOk = UUID_PATTERN.test(subscriptionId);
+  const subscription = useQuery({
+    queryKey: ['platform', 'operator-subscription', tenantId],
+    enabled: open && UUID_PATTERN.test(tenantId),
+    retry: false,
+    gcTime: 0,
+    queryFn: async () => {
+      const { data } = await backendApi.get<{ id: string; tenant_id: string; status: string } | null>(
+        `/platform/tenants/${tenantId}/subscription`,
+      );
+      return data?.tenant_id === tenantId && UUID_PATTERN.test(data.id) ? data : null;
+    },
+  });
+  const subscriptionOk = subscription.isSuccess && !subscription.isFetching && subscription.data?.id === subscriptionId;
   const reasonOk = reason.trim().length >= 3 && reason.trim().length <= 500;
   const modeOk =
     mode === 'suspend' ? keys !== null && version >= 1 : Boolean(suspensionId && UUID_PATTERN.test(suspensionId));
@@ -104,6 +121,7 @@ export default function EntitlementSuspensionDialog({
     setError(null);
     const base = `/platform/tenants/${tenantId}/subscriptions/${subscriptionId}/suspensions`;
     try {
+      await confirmOperator();
       const result =
         mode === 'suspend'
           ? await postIntent<SuspensionResult>(
@@ -140,19 +158,21 @@ export default function EntitlementSuspensionDialog({
             <DialogContentText>{consequence}</DialogContentText>
             {error && <Alert severity="error" role="alert">{error}</Alert>}
             {mode === 'lift' && !suspensionId && (
-              <Alert severity="info">Open this from the suspension you want to lift in the lifecycle timeline.</Alert>
+              <Alert severity="info">Open this from the suspension you want to lift in the list of suspensions.</Alert>
             )}
-            <TextField
-              id="entitlement-suspension-subscription"
-              label="Subscription id"
-              value={subscriptionId}
-              onChange={(e) => setSubscriptionId(e.target.value.trim())}
-              error={subscriptionId !== '' && !subscriptionOk}
-              helperText={subscriptionId !== '' && !subscriptionOk ? 'Enter the subscription id (a UUID).' : 'The tenant subscription these entitlements belong to.'}
-              disabled={saving}
-              required
-              fullWidth
-            />
+            {subscription.isLoading ? <Alert severity="info">Loading subscription…</Alert> : subscription.isError ? (
+              <Alert severity="error" action={<Button onClick={() => void subscription.refetch()}>Retry</Button>}>
+                Could not load the subscription for this tenant.
+              </Alert>
+            ) : !subscription.data ? <Alert severity="info">No subscription available for this tenant.</Alert> : (
+              <TextField select required fullWidth id="entitlement-suspension-subscription"
+                label="Subscription" value={subscriptionId} disabled={saving}
+                onChange={(e) => setSubscriptionId(e.target.value)}
+                slotProps={{ select: { native: true }, inputLabel: { shrink: true } }}>
+                <option value="">Choose a subscription</option>
+                <option value={subscription.data.id}>{tenantName} · {subscription.data.status}</option>
+              </TextField>
+            )}
             {mode === 'suspend' && (
               <>
                 <TextField

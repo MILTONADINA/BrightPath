@@ -1,3 +1,5 @@
+import { ErrorCode } from '../../common/errors/error-codes';
+import { StepUpRefusal } from '../../common/errors/step-up-refusal.exception';
 import { Inject, Injectable, Logger, Optional } from '@nestjs/common';
 import type { Request } from 'express';
 import {
@@ -86,6 +88,44 @@ export class AuthoritySourceResolver {
     @Inject(OPERATOR_ROSTER_MARK)
     private readonly marks: OperatorRosterMarkStore = new NoOperatorRosterMark(),
   ) {}
+
+  /** Re-read the exact signed duty and live grant in the effect transaction.
+   * The request has already established the roster mark; never advance it here. */
+  async operatorAtEffect(
+    personId: string,
+    capability:
+      | 'identity.platform_administrator.invitation_manage'
+      | 'saas.suspend'
+      | 'saas.trial.start'
+      | 'release.manifest.admit'
+      | 'release.manifest.transition'
+      | 'release.manifest.draft',
+    tx: RoleGrantClient = this.prisma,
+    previews = false,
+  ): Promise<boolean> {
+    try {
+      const refusal = await operatorRefusal(
+        { roster: this.roster, marks: this.marks },
+        { personId, capability, tx, now: new Date(), records: false, previews },
+      );
+      return refusal === null;
+    } catch {
+      return false;
+    }
+  }
+
+  async requireOperatorAtEffect(
+    tx: RoleGrantClient,
+    actor: string,
+    duty: Parameters<AuthoritySourceResolver['operatorAtEffect']>[1],
+  ): Promise<void> {
+    if (!(await this.operatorAtEffect(actor, duty, tx))) {
+      throw new StepUpRefusal(
+        ErrorCode.OPERATION_NOT_PERMITTED,
+        'Operator duty not available',
+      );
+    }
+  }
 
   async decide(q: AuthorityQuestion): Promise<AuthorityDecision> {
     const entry = authoritySourceOf(q.capability);

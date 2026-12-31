@@ -1,7 +1,10 @@
 import { Prisma, entitlement_suspensions } from '@prisma/client';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
-import { writeLifecycleAudit } from './tenancy-lifecycle-intent.helper';
+import {
+  replayOrRefuse,
+  writeLifecycleAudit,
+} from './tenancy-lifecycle-intent.helper';
 import { bumpTenantAuthority } from './authority-generation-bump.helper';
 
 export type EntitlementSuspensionRow = entitlement_suspensions;
@@ -162,4 +165,30 @@ export async function recordSuspensionTransition(
       actorUserId: t.actorUserId,
     });
   }
+}
+export async function suspensionReplay(
+  tx: Prisma.TransactionClient,
+  tenantId: string,
+  actorUserId: string,
+  intentId: string,
+  digest: string,
+) {
+  const replay = replayOrRefuse(
+    await tx.entitlement_suspension_events.findUnique({
+      where: {
+        tenant_id_intent_id: {
+          tenant_id: tenantId,
+          intent_id: intentId,
+        },
+      },
+    }),
+    digest,
+  );
+  if (replay && replay.actor_id !== actorUserId) {
+    throw new DomainException(
+      ErrorCode.OPERATION_NOT_PERMITTED,
+      'Not your intent',
+    );
+  }
+  return replay;
 }

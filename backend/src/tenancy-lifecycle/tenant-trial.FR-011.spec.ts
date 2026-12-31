@@ -22,12 +22,10 @@ describe('FR-011 approved trial terms, never extended or converted', () => {
   it('BP-SAAS-TRIAL-001 FR-011: starts a trial whose window is computed from the server clock and the approved length', async () => {
     const offer = trialOffer();
     const db = makeOfferDb([offer]);
-    const trial = await new TenantTrialService(db.prisma).start(
-      TENANT_A,
-      AUTHOR,
-      presented(offer),
-      NOW,
-    );
+    const trial = await new TenantTrialService(
+      { requireOperatorAtEffect: async () => undefined },
+      db.prisma,
+    ).start(TENANT_A, AUTHOR, presented(offer), NOW);
     expect(trial.starts_at).toEqual(NOW);
     expect(trial.ends_at.getTime() - NOW.getTime()).toBe(14 * DAY);
     expect(trial.conversion).toBe('none');
@@ -37,7 +35,10 @@ describe('FR-011 approved trial terms, never extended or converted', () => {
   it('BP-SAAS-TRIAL-001 FR-011: a duplicate or replayed start returns the same trial and never moves its end', async () => {
     const offer = trialOffer();
     const db = makeOfferDb([offer]);
-    const svc = new TenantTrialService(db.prisma);
+    const svc = new TenantTrialService(
+      { requireOperatorAtEffect: async () => undefined },
+      db.prisma,
+    );
     const first = await svc.start(TENANT_A, AUTHOR, presented(offer), NOW);
     const later = new Date(NOW.getTime() + 5 * DAY);
     const replay = await svc.start(TENANT_A, AUTHOR, presented(offer), later);
@@ -49,7 +50,10 @@ describe('FR-011 approved trial terms, never extended or converted', () => {
   it('BP-SAAS-TRIAL-001 FR-011: a tenant that already had a trial is not eligible for another', async () => {
     const offer = trialOffer();
     const db = makeOfferDb([offer]);
-    const svc = new TenantTrialService(db.prisma);
+    const svc = new TenantTrialService(
+      { requireOperatorAtEffect: async () => undefined },
+      db.prisma,
+    );
     await svc.start(TENANT_A, AUTHOR, presented(offer, 't-1'), NOW);
     const afterExpiry = new Date(NOW.getTime() + 30 * DAY);
     await expect(
@@ -80,12 +84,10 @@ describe('FR-011 approved trial terms, never extended or converted', () => {
     const offer = offerRow();
     const db = makeOfferDb([offer]);
     await expect(
-      new TenantTrialService(db.prisma).start(
-        TENANT_A,
-        AUTHOR,
-        presented(offer),
-        NOW,
-      ),
+      new TenantTrialService(
+        { requireOperatorAtEffect: async () => undefined },
+        db.prisma,
+      ).start(TENANT_A, AUTHOR, presented(offer), NOW),
     ).rejects.toMatchObject({
       code: ErrorCode.OFFER_UNAVAILABLE,
       details: { reason: 'no_trial_terms' },

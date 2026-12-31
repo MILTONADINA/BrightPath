@@ -86,6 +86,7 @@ describe('FR-005 release trust admission', () => {
   it('bootstrap with the pinned registry denies admission (KEY_UNKNOWN) and audits the refusal', async () => {
     const prisma = cohortProfilesPrismaDouble();
     const service = new ReleaseManifestAdmissionService(
+      { requireOperatorAtEffect: async () => undefined },
       prisma as never,
       PINNED_RELEASE_TRUST_REGISTRY,
       provenance(true),
@@ -108,6 +109,7 @@ describe('FR-005 release trust admission', () => {
   it('denies broken provenance even with a valid approver signature', async () => {
     const prisma = cohortProfilesPrismaDouble();
     const service = new ReleaseManifestAdmissionService(
+      { requireOperatorAtEffect: async () => undefined },
       prisma as never,
       registry(['release_approver']),
       provenance(false),
@@ -124,6 +126,7 @@ describe('FR-005 release trust admission', () => {
   it('denies an unconfigured runtime environment', async () => {
     delete process.env.BRIGHTPATH_RELEASE_ENVIRONMENT;
     const service = new ReleaseManifestAdmissionService(
+      { requireOperatorAtEffect: async () => undefined },
       cohortProfilesPrismaDouble() as never,
       registry(['release_approver']),
       provenance(true),
@@ -144,6 +147,7 @@ describe('FR-005 release trust admission', () => {
       manifest_digest: D('a'),
     });
     const service = new ReleaseManifestAdmissionService(
+      { requireOperatorAtEffect: async () => undefined },
       prisma as never,
       registry(['release_approver']),
       provenance(true),
@@ -161,6 +165,7 @@ describe('FR-005 release trust admission', () => {
     const prisma = cohortProfilesPrismaDouble();
     prisma.release_manifests.create.mockResolvedValue({ id: 'm-1' });
     const service = new ReleaseManifestAdmissionService(
+      { requireOperatorAtEffect: async () => undefined },
       prisma as never,
       registry(['release_approver']),
       provenance(true),
@@ -201,11 +206,13 @@ describe('FR-005 release trust admission', () => {
     };
     await expect(
       new ReleaseManifestTransitionService(
+        { requireOperatorAtEffect: async () => undefined },
         prisma as never,
         registry(['release_approver']),
       ).transition('a', 'm-1', dto, NOW),
     ).rejects.toMatchObject({ code: ErrorCode.RELEASE_QUORUM_INSUFFICIENT });
     const service = new ReleaseManifestTransitionService(
+      { requireOperatorAtEffect: async () => undefined },
       prisma as never,
       registry(['promoter']),
     );
@@ -238,6 +245,7 @@ describe('FR-005 release trust admission', () => {
       environment: 'staging',
     });
     const service = new ReleaseManifestTransitionService(
+      { requireOperatorAtEffect: async () => undefined },
       prisma as never,
       registry(['promoter']),
     );

@@ -76,6 +76,8 @@ const BOUND_SCREENS: readonly NavItem[] = [
   { label: "Draft inventory", href: "/platform-admin/draft-inventory", icon: EditNoteIcon },
   { label: "Approve inventory", href: "/platform-admin/approve-inventory", icon: FactCheckIcon },
   { label: "Cancellation terms", href: "/platform-admin/cancellation-terms", icon: RuleIcon },
+  { label: "Release control", href: "/platform-admin/release-control", icon: FactCheckIcon },
+  { label: "Trials and entitlements", href: "/platform-admin/operator-terms", icon: RuleIcon },
   // FR-009e: the tenant owner's screens, shown only to the live owner of record.
   { label: "School records", href: "/owner/schools/topology", icon: AccountBalanceIcon },
   { label: "Billing", href: "/owner/billing", icon: ReceiptLongIcon },

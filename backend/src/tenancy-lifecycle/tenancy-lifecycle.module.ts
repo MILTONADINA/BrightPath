@@ -20,6 +20,8 @@ import { CommercialOfferController } from './commercial-offer.controller';
 import { CommercialOfferService } from './commercial-offer.service';
 import { CancellationTermsController } from './cancellation-terms.controller';
 import { CancellationTermsService } from './cancellation-terms.service';
+import { TrialOffersController } from './trial-offers.controller';
+import { TenantChoicesController } from './tenant-choices.controller';
 import { TenantOffersController } from './tenant-offers.controller';
 import { TenantSubscriptionTermsController } from './tenant-subscription-terms.controller';
 import { SubscriptionActivationService } from './subscription-activation.service';
@@ -77,6 +79,8 @@ import { StaffTransferService } from './staff-transfer.service';
     CommercialOfferController,
     CancellationTermsController,
     TenantOffersController,
+    TrialOffersController,
+    TenantChoicesController,
     TenantSubscriptionTermsController,
     SchoolRenameController,
     SchoolCreateController,

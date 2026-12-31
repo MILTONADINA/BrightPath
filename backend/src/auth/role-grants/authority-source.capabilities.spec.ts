@@ -87,7 +87,12 @@ const COMMERCIAL: Row[] = [
   ['saas.catalog.manage', 'PLATFORM_OPERATOR', 'PLATFORM', 'ADMITS'],
   ['saas.catalog.approve', 'PLATFORM_OPERATOR', 'PLATFORM', 'ADMITS'],
   ['saas.cancellation_terms.draft', 'PLATFORM_OPERATOR', 'PLATFORM', 'ADMITS'],
-  ['saas.cancellation_terms.publish', 'PLATFORM_OPERATOR', 'PLATFORM', 'ADMITS'],
+  [
+    'saas.cancellation_terms.publish',
+    'PLATFORM_OPERATOR',
+    'PLATFORM',
+    'ADMITS',
+  ],
 ];
 
 const ROWS: Row[] = [
@@ -190,8 +195,18 @@ describe.each(ROWS)('AS-AC5 %s', (capability, _holder, _scope, port) => {
 
   it(`through the asserting route's grant port: ${port}`, async () => {
     const world = authorityWorld();
+    // J028: with no roster installed, the release and lifecycle operator
+    // ports say so (deployment readiness, never anyone's membership).
+    // An approval with no drafter is refused before the roster is asked.
+    const sourced =
+      (capability.startsWith('release.') ||
+        ['saas.suspend', 'saas.trial.start'].includes(capability)) &&
+      port !== 'NO_DRAFTER' &&
+      port !== 'NO_TARGET';
     await expect(world.throughPort(capability, person())).rejects.toMatchObject(
-      { code: world.refusalCode(capability) },
+      sourced
+        ? { response: { code: 'OPERATOR_ROSTER_UNVERIFIED' } }
+        : { code: world.refusalCode(capability) },
     );
     world.grant(capability);
     const granted = world.throughPort(capability, person());

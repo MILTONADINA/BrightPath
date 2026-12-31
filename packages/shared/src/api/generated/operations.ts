@@ -5325,6 +5325,11 @@ export const API_OPERATIONS = {
     path: '/api/v1/enrolment-prerequisites',
     tags: ['Enrolment'],
   },
+  EntitlementSuspensionController_inForce: {
+    method: 'GET',
+    path: '/api/v1/platform/tenants/{tenantId}/subscriptions/{subscriptionId}/suspensions',
+    tags: ['Tenancy Lifecycle'],
+  },
   EntitlementSuspensionController_lift: {
     method: 'POST',
     path: '/api/v1/platform/tenants/{tenantId}/subscriptions/{subscriptionId}/suspensions/{suspensionId}/lift',
@@ -11455,6 +11460,16 @@ export const API_OPERATIONS = {
     path: '/api/v1/platform/support-tickets/{id}',
     tags: ['Platform Admin'],
   },
+  PlatformAdministratorInvitationLifecycleController_reissue: {
+    method: 'POST',
+    path: '/api/v1/platform/tenants/{tenantId}/administrator-invitations/{id}/reissue',
+    tags: ['Identity'],
+  },
+  PlatformAdministratorInvitationLifecycleController_revoke: {
+    method: 'POST',
+    path: '/api/v1/platform/tenants/{tenantId}/administrator-invitations/{id}/revoke',
+    tags: ['Identity'],
+  },
   PlatformAdministratorInvitationsController_issue: {
     method: 'POST',
     path: '/api/v1/platform/tenants/{tenantId}/administrator-invitations',
@@ -11589,6 +11604,11 @@ export const API_OPERATIONS = {
     method: 'GET',
     path: '/api/v1/platform/audit-logs/search',
     tags: ['Platform Admin'],
+  },
+  PlatformInvitationListController_list: {
+    method: 'GET',
+    path: '/api/v1/platform/tenants/{tenantId}/administrator-invitations',
+    tags: ['Identity'],
   },
   PlatformPoliciesController_createPolicy: {
     method: 'POST',
@@ -14731,6 +14751,11 @@ export const API_OPERATIONS = {
     path: '/api/v1/platform/tenants/{tenantId}/cancellations',
     tags: ['Tenancy Lifecycle'],
   },
+  TenantChoicesController_list: {
+    method: 'GET',
+    path: '/api/v1/platform/tenant-choices',
+    tags: ['Tenancy Lifecycle'],
+  },
   TenantConfigController_put: {
     method: 'PUT',
     path: '/api/v1/settings/tenant-config/{key}',
@@ -16025,6 +16050,11 @@ export const API_OPERATIONS = {
     method: 'GET',
     path: '/api/v1/transport/vehicles/{id}/records',
     tags: ['Transport'],
+  },
+  TrialOffersController_list: {
+    method: 'GET',
+    path: '/api/v1/platform/tenants/{tenantId}/trial-offers',
+    tags: ['Tenancy Lifecycle'],
   },
   TvetAssessmentsController_createAssessment: {
     method: 'POST',

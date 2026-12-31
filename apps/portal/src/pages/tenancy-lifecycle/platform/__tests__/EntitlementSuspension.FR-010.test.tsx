@@ -8,14 +8,21 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { fireEvent, screen, waitFor } from '@testing-library/react';
 
 const mockPost = vi.fn();
-vi.mock('@/lib/backend-api', () => ({ backendApi: { get: vi.fn(), post: (...a: unknown[]) => mockPost(...a) } }));
+const elevated = vi.hoisted(() => vi.fn(async () => true));
+vi.mock('@/components/web-session/useStepUp', () => ({ useStepUp: () => ({ requestStepUp: elevated }) }));
+vi.mock('@/lib/backend-api', () => ({ backendApi: {
+  get: async () => ({ data: { id: SUBSCRIPTION_ID, tenant_id: TENANT_ID, status: 'active' } }),
+  post: (...a: unknown[]) => mockPost(...a),
+} }));
 
 import EntitlementSuspensionDialog from '../EntitlementSuspensionDialog';
 import { parseEntitlementKeys } from '../EntitlementSuspensionDialog.helpers';
 import { SUBSCRIPTION_ID, SUSPENSION_ID, TENANT_ID, TENANT_NAME, refusal, renderWithClient } from './render-helpers';
 
-function fillCommon() {
-  fireEvent.change(screen.getByLabelText(/Subscription id/), { target: { value: SUBSCRIPTION_ID } });
+async function fillCommon() {
+  expect(screen.queryByRole('textbox', { name: /Subscription id/ })).toBeNull();
+  await screen.findByRole('option', { name: /active/i });
+  fireEvent.change(screen.getByRole('combobox', { name: /Subscription/ }), { target: { value: SUBSCRIPTION_ID } });
   fireEvent.change(screen.getByLabelText(/Reason/), { target: { value: 'Unpaid after dispute window' } });
   fireEvent.change(screen.getByLabelText('Confirmation'), { target: { value: TENANT_NAME } });
 }
@@ -39,7 +46,7 @@ describe('FR-010 entitlement suspension dialog', () => {
     renderWithClient(
       <EntitlementSuspensionDialog open mode="suspend" tenantId={TENANT_ID} tenantName={TENANT_NAME} onClose={vi.fn()} onDone={onDone} />,
     );
-    fillCommon();
+    await fillCommon();
     fireEvent.change(screen.getByLabelText(/Entitlement keys/), { target: { value: 'sms.bulk, reports.export' } });
     fireEvent.change(screen.getByLabelText(/Approved operation map version/), { target: { value: '3' } });
     fireEvent.click(screen.getByRole('button', { name: 'Suspend entitlements' }));
@@ -56,7 +63,7 @@ describe('FR-010 entitlement suspension dialog', () => {
     renderWithClient(
       <EntitlementSuspensionDialog open mode="lift" tenantId={TENANT_ID} tenantName={TENANT_NAME} suspensionId={SUSPENSION_ID} onClose={vi.fn()} onDone={vi.fn()} />,
     );
-    fillCommon();
+    await fillCommon();
     fireEvent.click(screen.getByRole('button', { name: 'Lift suspension' }));
     await waitFor(() => expect(mockPost).toHaveBeenCalled());
     expect(mockPost.mock.calls[0][0]).toBe(
@@ -69,7 +76,7 @@ describe('FR-010 entitlement suspension dialog', () => {
     renderWithClient(
       <EntitlementSuspensionDialog open mode="suspend" tenantId={TENANT_ID} tenantName={TENANT_NAME} onClose={vi.fn()} onDone={vi.fn()} />,
     );
-    fillCommon();
+    await fillCommon();
     fireEvent.change(screen.getByLabelText(/Entitlement keys/), { target: { value: 'unknown.key' } });
     fireEvent.change(screen.getByLabelText(/Approved operation map version/), { target: { value: '9' } });
     fireEvent.click(screen.getByRole('button', { name: 'Suspend entitlements' }));

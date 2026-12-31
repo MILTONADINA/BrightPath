@@ -19,6 +19,10 @@ import {
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
+import {
+  OperatorWriteDuty,
+  PlatformOperatorGrantGuard,
+} from '../platform/platform-operator-grant.guard';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { ManifestTransitionAuthority } from '../auth/role-grants/manifest-transition-authority';
 import { CohortProfilesAccessService } from './cohort-profiles-access.service';
@@ -42,18 +46,13 @@ import {
   ReleaseManifestPageView,
 } from './dto/cohort-profiles-response.dto';
 type IdentityRequest = { user?: { sub?: string | null } };
-
-/**
- * Release control plane (feature 08 FR-005, FR-009). Platform scope only, never
- * reachable by tenant authority; signatures on the pinned registry authorize
- * effects. Verification failures do not refund the throttle counter.
- */
+/** FR-005/009: tenantless platform scope. Signatures, never labels, authorize effects. */
 @ApiTags('Release Control')
 @ApiBearerAuth('supabase-jwt')
 @ApiUnauthorizedResponse({ description: 'Unauthorized' })
 @ApiForbiddenResponse({ description: RELEASE_CONTROL_REFUSALS })
 @Controller('control')
-@UseGuards(SupabaseGuard)
+@UseGuards(SupabaseGuard, PlatformOperatorGrantGuard)
 export class CohortProfileReleaseControlController {
   constructor(
     private readonly access: CohortProfilesAccessService,
@@ -62,8 +61,8 @@ export class CohortProfileReleaseControlController {
     private readonly reads: ReleaseControlReadService,
     private readonly drafters: ManifestTransitionAuthority,
   ) {}
-
   @Post('manifests')
+  @OperatorWriteDuty('release.manifest.admit')
   @Throttle({ long: { limit: 5, ttl: 60_000 } })
   @ApiOperation({
     summary:
@@ -84,8 +83,8 @@ export class CohortProfileReleaseControlController {
     );
     return this.admission.admit(actorId, dto);
   }
-
   @Post('manifests/:id/transitions')
+  @OperatorWriteDuty('release.manifest.transition')
   @Throttle({ long: { limit: 5, ttl: 60_000 } })
   @ApiOperation({
     summary: 'Transition a manifest under its role quorum (compare-and-set)',

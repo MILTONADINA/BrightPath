@@ -59,6 +59,7 @@ function setup() {
     prisma,
     provenance,
     svc: new ReleaseManifestAdmissionService(
+      { requireOperatorAtEffect: async () => undefined },
       prisma as never,
       {} as never,
       provenance as never,

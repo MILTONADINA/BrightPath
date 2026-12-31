@@ -59,7 +59,11 @@ function setup() {
   return {
     tx,
     prisma,
-    svc: new ReleaseManifestTransitionService(prisma as never, {} as never),
+    svc: new ReleaseManifestTransitionService(
+      { requireOperatorAtEffect: async () => undefined },
+      prisma as never,
+      {} as never,
+    ),
   };
 }
 

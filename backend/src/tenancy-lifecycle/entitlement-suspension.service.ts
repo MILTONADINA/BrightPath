@@ -1,4 +1,5 @@
-import { Injectable } from '@nestjs/common';
+import { AuthoritySourceResolver } from '../auth/role-grants/authority-source.resolver';
+import { Inject, Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
@@ -6,21 +7,20 @@ import {
   TenancyLifecycleLiftSuspensionDto,
   TenancyLifecycleSuspendEntitlementsDto,
 } from './dto/entitlement-suspension.dto';
-import {
-  lifecycleRequestDigest,
-  replayOrRefuse,
-} from './tenancy-lifecycle-intent.helper';
+import { lifecycleRequestDigest } from './tenancy-lifecycle-intent.helper';
 import {
   lockTenantRow,
   recordedEffectiveAt,
 } from './tenant-restriction.helper';
 import {
+  suspensionReplay,
   readSuspension,
   readTenantSubscription,
   recordSuspensionTransition,
   resolveMappedOperations,
   type EntitlementSuspensionRow,
 } from './entitlement-suspension.helper';
+import { inForceSuspensions } from './entitlement-suspension-choices.helper';
 import { liftSuspensionInTx } from './entitlement-suspension-lift.helper';
 
 /**
@@ -34,7 +34,23 @@ import { liftSuspensionInTx } from './entitlement-suspension-lift.helper';
  */
 @Injectable()
 export class EntitlementSuspensionService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    @Inject(AuthoritySourceResolver)
+    private readonly authority: Pick<
+      AuthoritySourceResolver,
+      'requireOperatorAtEffect'
+    >,
+    private readonly prisma: PrismaService,
+  ) {}
+
+  inForce(tenantId: string, subscriptionId: string, actorUserId: string) {
+    return inForceSuspensions(
+      this.prisma,
+      tenantId,
+      subscriptionId,
+      actorUserId,
+    );
+  }
 
   async suspend(
     tenantId: string,
@@ -54,15 +70,16 @@ export class EntitlementSuspensionService {
     });
     return this.prisma.$transaction(async (tx) => {
       await lockTenantRow(tx, tenantId);
-      const replay = replayOrRefuse(
-        await tx.entitlement_suspension_events.findUnique({
-          where: {
-            tenant_id_intent_id: {
-              tenant_id: tenantId,
-              intent_id: dto.intent_id,
-            },
-          },
-        }),
+      await this.authority.requireOperatorAtEffect(
+        tx,
+        actorUserId,
+        'saas.suspend',
+      );
+      const replay = await suspensionReplay(
+        tx,
+        tenantId,
+        actorUserId,
+        dto.intent_id,
         digest,
       );
       if (replay) {
@@ -141,15 +158,16 @@ export class EntitlementSuspensionService {
     });
     return this.prisma.$transaction(async (tx) => {
       await lockTenantRow(tx, tenantId);
-      const replay = replayOrRefuse(
-        await tx.entitlement_suspension_events.findUnique({
-          where: {
-            tenant_id_intent_id: {
-              tenant_id: tenantId,
-              intent_id: dto.intent_id,
-            },
-          },
-        }),
+      await this.authority.requireOperatorAtEffect(
+        tx,
+        actorUserId,
+        'saas.suspend',
+      );
+      const replay = await suspensionReplay(
+        tx,
+        tenantId,
+        actorUserId,
+        dto.intent_id,
         digest,
       );
       if (replay) {

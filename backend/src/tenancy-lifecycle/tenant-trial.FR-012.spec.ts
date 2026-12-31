@@ -24,12 +24,10 @@ describe('FR-012 no trial or free plan without an approved offer', () => {
     ]);
     const offer = db.offers[0];
     await expect(
-      new TenantTrialService(db.prisma).start(
-        TENANT_A,
-        AUTHOR,
-        presented(offer),
-        NOW,
-      ),
+      new TenantTrialService(
+        { requireOperatorAtEffect: async () => undefined },
+        db.prisma,
+      ).start(TENANT_A, AUTHOR, presented(offer), NOW),
     ).rejects.toMatchObject({
       code: ErrorCode.OFFER_UNAVAILABLE,
       details: { reason: 'unapproved' },
@@ -41,7 +39,10 @@ describe('FR-012 no trial or free plan without an approved offer', () => {
     const offer = offerRow({ trial_days: 14, trial_conversion: 'none' });
     const db = makeOfferDb([offer]);
     await expect(
-      new TenantTrialService(db.prisma).start(
+      new TenantTrialService(
+        { requireOperatorAtEffect: async () => undefined },
+        db.prisma,
+      ).start(
         TENANT_A,
         AUTHOR,
         { ...presented(offer), terms_digest: 'c'.repeat(64) },

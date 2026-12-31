@@ -1,3 +1,4 @@
+import { AuthoritySourceResolver } from '../auth/role-grants/authority-source.resolver';
 import { Inject, Injectable } from '@nestjs/common';
 import { createHash } from 'crypto';
 import { DomainException } from '../common/errors/domain.exception';
@@ -27,7 +28,6 @@ import {
   releaseRefusal,
 } from './release-verification-error.helper';
 import type { CohortProfilesTransitionDto } from './dto/cohort-profiles-release.dto';
-
 const TRANSITION_SELECT = {
   id: true,
   manifest_id: true,
@@ -36,7 +36,6 @@ const TRANSITION_SELECT = {
   request_digest: true,
   created_at: true,
 } as const;
-
 /**
  * Manifest transitions (feature 08 FR-005; Failure Modes: compare-and-set on
  * state, lost response replays the committed transition). The role quorum of
@@ -46,11 +45,15 @@ const TRANSITION_SELECT = {
 @Injectable()
 export class ReleaseManifestTransitionService {
   constructor(
+    @Inject(AuthoritySourceResolver)
+    private readonly authority: Pick<
+      AuthoritySourceResolver,
+      'requireOperatorAtEffect'
+    >,
     private readonly prisma: PrismaService,
     @Inject(RELEASE_TRUST_REGISTRY)
     private readonly registry: ReleaseTrustRegistry,
   ) {}
-
   transition(
     actorId: string,
     manifestId: string,
@@ -128,6 +131,11 @@ export class ReleaseManifestTransitionService {
           .digest('hex');
         try {
           return await this.prisma.$transaction(async (tx) => {
+            await this.authority.requireOperatorAtEffect(
+              tx,
+              actorId,
+              'release.manifest.transition',
+            );
             const moved = await tx.release_manifests.updateMany({
               where: { id: manifest.id, state: dto.expected_state },
               data: { state: dto.target_state, state_changed_at: now },

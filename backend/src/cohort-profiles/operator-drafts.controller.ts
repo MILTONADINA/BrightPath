@@ -9,6 +9,10 @@ import {
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
+import {
+  OperatorWriteDuty,
+  PlatformOperatorGrantGuard,
+} from '../platform/platform-operator-grant.guard';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { ProjectedResponse } from '../common/validation/response-projection';
 import { CohortProfilesAccessService } from './cohort-profiles-access.service';
@@ -90,6 +94,8 @@ export class OperatorDraftsController {
   }
 
   @Post('control/manifest-drafts')
+  @OperatorWriteDuty('release.manifest.draft')
+  @UseGuards(PlatformOperatorGrantGuard)
   @Throttle({ long: { limit: 5, ttl: 60_000 } })
   @ApiOperation({
     summary: 'Draft a release manifest for another operator to admit',

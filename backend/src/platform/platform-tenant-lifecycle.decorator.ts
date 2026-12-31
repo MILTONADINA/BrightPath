@@ -10,6 +10,8 @@ import {
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
 import { Roles, UserRole } from '../auth/roles.decorator';
+import { OperatorPickerGuard } from './operator-picker.guard';
+import { SkipRoles } from '../auth/skip-roles.decorator';
 import { PlatformOperatorGrantGuard } from './platform-operator-grant.guard';
 
 /**
@@ -21,6 +23,13 @@ export const PlatformTenantLifecycle = () =>
   applyDecorators(
     UseGuards(PlatformOperatorGrantGuard),
     Roles(UserRole.PLATFORM_ADMIN),
+  );
+
+/** Picker reads replace only the label check, not session or live grant checks. */
+export const OperatorPicker = () =>
+  applyDecorators(
+    SkipRoles(),
+    UseGuards(PlatformOperatorGrantGuard, OperatorPickerGuard),
   );
 
 export const ApiTenantCreatedDocs = () =>

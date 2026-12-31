@@ -1,6 +1,10 @@
 import { Module } from '@nestjs/common';
 import { ReleaseAdmissionSetModule } from '../release-authority/release-admission-set.provider';
 import { RelationshipReleaseGate } from './learner-relationships-release.guard';
+import { RoleGrantsModule } from '../auth/role-grants/role-grants.module';
+import { PlatformInvitationListController } from './platform-invitation-list.controller';
+import { PlatformAdministratorInvitationLifecycleController } from './platform-administrator-invitation-lifecycle.controller';
+import { PlatformAdministratorInvitationLifecycleService } from './platform-administrator-invitation-lifecycle.service';
 import { PrismaModule } from '../prisma/prisma.module';
 import { IdentityAccountController } from './identity-account.controller';
 import { IdentityAccountService } from './identity-account.service';
@@ -48,7 +52,12 @@ import { INVITATION_POLICY_PORTS_PROVIDER } from './invitation-policy-ports.prov
  * ships dark behind the per-requirement release gate (FR-005).
  */
 @Module({
-  imports: [PrismaModule, ReleaseAdmissionSetModule, EmailModule],
+  imports: [
+    RoleGrantsModule,
+    PrismaModule,
+    ReleaseAdmissionSetModule,
+    EmailModule,
+  ],
   controllers: [
     IdentityAccountController,
     IdentityContactChangeController,
@@ -57,10 +66,13 @@ import { INVITATION_POLICY_PORTS_PROVIDER } from './invitation-policy-ports.prov
     IdentityInvitationReissueController,
     IdentityRecoveryAssistController,
     PlatformAdministratorInvitationsController,
+    PlatformInvitationListController,
+    PlatformAdministratorInvitationLifecycleController,
     LearnerRelationshipsController,
     LearnerRelationshipsSelfController,
   ],
   providers: [
+    PlatformAdministratorInvitationLifecycleService,
     RelationshipReleaseGate,
     IdentityAccountService,
     // FR-016: the reviewed, empty edge table (DECISION::BP-ACCOUNT-STATUS-001).

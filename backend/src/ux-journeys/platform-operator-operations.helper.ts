@@ -11,6 +11,7 @@ import { RELEASE_CATALOGUE_ENTRIES } from '../release-catalogue/release-catalogu
 import {
   NO_OPERATOR_SCREENS,
   OPERATOR_SCREEN_CAPABILITIES,
+  operatorScreenWrites,
   type OperatorScreenAdmission,
 } from './operator-screen-admission';
 
@@ -54,7 +55,11 @@ export async function platformScopeOperations(
     const capability = OPERATOR_SCREEN_CAPABILITIES[id];
     if (
       !capability ||
-      (await screens.wouldAdmit(input.principalId, capability))
+      (await screens.wouldAdmit(
+        input.principalId,
+        capability,
+        operatorScreenWrites(id),
+      ))
     )
       answered.add(id);
   }
@@ -100,6 +105,16 @@ export const PLATFORM_ROUTE_OPERATION_IDS: readonly string[] = Object.freeze([
   'profile.locale.admit',
   'ops.signal_inventory.draft',
   'ops.signal_inventory.approve',
+  // operator release control
+  'identity.platform_administrator.invitation_list',
+  'release.manifest.read',
+  'release.cohort.read',
+  'release.manifest.draft',
+  'release.manifest.admit',
+  'release.manifest.transition',
+  'saas.trial.start',
+  'saas.suspend.apply',
+  'saas.suspend.lift',
 ]);
 
 /**

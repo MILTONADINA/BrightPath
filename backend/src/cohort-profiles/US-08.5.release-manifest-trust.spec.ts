@@ -220,11 +220,13 @@ function harness(
     draftedByAnother,
   );
   const admission = new ReleaseManifestAdmissionService(
+    { requireOperatorAtEffect: async () => undefined },
     prisma as never,
     reg,
     new AncestryReleaseProvenance(source),
   );
   const transitions = new ReleaseManifestTransitionService(
+    { requireOperatorAtEffect: async () => undefined },
     prisma as never,
     reg,
   );

@@ -113,7 +113,7 @@ async function world(client: PrismaService) {
       useValue: new PrismaOperatorRosterMark(client),
     },
   );
-  const drafts = new OperatorDraftsService(client);
+  const drafts = new OperatorDraftsService(resolver, client);
   const access = new CohortProfilesAccessService(
     new RoleGrantCohortProfilesGrants(new RoleGrantResolver(client), resolver),
     steppedUp,
@@ -121,6 +121,7 @@ async function world(client: PrismaService) {
   );
   const transitions = new ManifestTransitionAuthority(client, resolver);
   const admission = new ReleaseManifestAdmissionService(
+    resolver,
     client,
     PINNED_RELEASE_TRUST_REGISTRY,
     new AncestryReleaseProvenance(new UnavailableReleaseAncestryFacts()),
@@ -142,6 +143,7 @@ async function world(client: PrismaService) {
       access,
       admission,
       new ReleaseManifestTransitionService(
+        resolver,
         client,
         PINNED_RELEASE_TRUST_REGISTRY,
       ),

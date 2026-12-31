@@ -113,6 +113,7 @@ function grants() {
 
 describe('FR-014 / US-77.7 defence and decision', () => {
   const mockTx = {
+    research_policy_events: { findFirst: jest.fn(), count: jest.fn() },
     $queryRaw: jest.fn(),
     research_calendar_intervals: { findFirst: jest.fn() },
     decision_vocabularies: { findFirst: jest.fn() },
@@ -141,6 +142,14 @@ describe('FR-014 / US-77.7 defence and decision', () => {
 
   beforeEach(async () => {
     jest.clearAllMocks();
+    // The programme has published vocabulary and no capstone policy.
+    mockTx.research_policy_events.findFirst.mockImplementation(
+      async ({ where }: { where: { family: string } }) =>
+        where.family === 'capstone_rules'
+          ? null
+          : { id: 'publication', transition: 'publish', valid_to: null },
+    );
+    mockTx.research_policy_events.count.mockResolvedValue(0);
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         UniversityResearchDefenceService,

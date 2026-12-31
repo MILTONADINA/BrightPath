@@ -29,7 +29,7 @@ abstract class WebCeremonyElevateDto
 
   @BuiltValueField(wireName: r'purpose')
   WebCeremonyElevateDtoPurposeEnum get purpose;
-  // enum purposeEnum {  ROLE_GRANT,  FACTOR_CHANGE,  TENANT_LIFECYCLE,  PLATFORM_ROLE_GRANT,  PLATFORM_TENANT_LIFECYCLE,  PLATFORM_RELEASE_CONTROL,  };
+  // enum purposeEnum {  ROLE_GRANT,  FACTOR_CHANGE,  TENANT_LIFECYCLE,  SCHOOL_DUTY,  PLATFORM_ROLE_GRANT,  PLATFORM_TENANT_LIFECYCLE,  PLATFORM_RELEASE_CONTROL,  };
 
   @BuiltValueField(wireName: r'password')
   String get password;
@@ -297,6 +297,9 @@ class WebCeremonyElevateDtoPurposeEnum extends EnumClass {
   @BuiltValueEnumConst(wireName: r'TENANT_LIFECYCLE')
   static const WebCeremonyElevateDtoPurposeEnum TENANT_LIFECYCLE =
       _$webCeremonyElevateDtoPurposeEnum_TENANT_LIFECYCLE;
+  @BuiltValueEnumConst(wireName: r'SCHOOL_DUTY')
+  static const WebCeremonyElevateDtoPurposeEnum SCHOOL_DUTY =
+      _$webCeremonyElevateDtoPurposeEnum_SCHOOL_DUTY;
   @BuiltValueEnumConst(wireName: r'PLATFORM_ROLE_GRANT')
   static const WebCeremonyElevateDtoPurposeEnum PLATFORM_ROLE_GRANT =
       _$webCeremonyElevateDtoPurposeEnum_PLATFORM_ROLE_GRANT;

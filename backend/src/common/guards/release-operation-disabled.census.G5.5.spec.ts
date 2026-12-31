@@ -138,6 +138,10 @@ const DENY_ONLY_BINDINGS = [
   // supervisor ruling 2026-12-23, owner confirms before main; review
   // merge-receipts/verifier-983-reds-fix.json.
   'GET /api/v1/profile/claims/tenants/:tenantId',
+  // Feature 08 FR-013: the operator screens' list reads, deny-only; ledger
+  // BM-296, PROVISIONAL.
+  'GET /api/v1/profile/operator-choices/profiles',
+  'GET /api/v1/profile/operator-choices/schools',
   'GET /api/v1/release-control/receipts',
   // Draft of a release manifest for another operator to admit; supervisor
   // ruling 2026-12-23, owner confirms before main; verifier-integration-2.

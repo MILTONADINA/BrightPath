@@ -169,7 +169,7 @@ async function statuses(): Promise<number[]> {
 
 describe('FR-094 rostered operator and stored grant', () => {
   // Before any write: the roster is installed and nothing is recorded yet.
-  it('AS-R11-AC1: reads answer on a freshly installed roster', async () => {
+  it('AS-R12-AC1: reads answer on a freshly installed roster', async () => {
     userId = people.live;
     await call('/profile/operator-choices/schools?limit=25').expect(200);
     await call('/profile/operator-choices/profiles').expect(200);

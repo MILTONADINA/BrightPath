@@ -119,6 +119,7 @@ import {
 import { proveApproverNomination } from './G3.3.approver-rows.spec-helper';
 import { proveProgressionPolicy } from './G3.3.progression-rows.spec-helper';
 import { proveOperatorClaimsRead } from './G3.3.operator-claims-rows.spec-helper';
+import { proveOperatorChoices } from './G3.3.operator-choices-rows.spec-helper';
 import { proveOperatorDraft } from './G3.3.operator-draft-rows.spec-helper';
 import { proveAssignmentApprover } from './G3.3.assignment-rows.spec-helper';
 import { proveHireExistingMember } from './G3.3.hire-rows.spec-helper';
@@ -216,6 +217,7 @@ const PROVERS = {
   OPS_SIGNAL: proveOpsSignal,
   OPERATOR_DRAFT: proveOperatorDraft,
   OPERATOR_CLAIMS_READ: proveOperatorClaimsRead,
+  OPERATOR_CHOICES: proveOperatorChoices,
   PLATFORM_PRICING: provePlatformPricing,
   OFFLINE_RECOVERY: proveOfflineRecovery,
   ASSET_ALERTS: proveAssetAlerts,
@@ -364,9 +366,7 @@ const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
     'release.authority.lookup',
   ],
   PROVISION: ['platform.tenant.provision'],
-  TEACHER_GRANT_READ: [
-    'assessments.assessment.read',
-  ],
+  TEACHER_GRANT_READ: ['assessments.assessment.read'],
   ASSESSMENT_LIST_READ: ['assessments.assessment.list'],
   SCHOOL: [
     'academic.institution_level.set',
@@ -575,6 +575,10 @@ const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
   OPS_SIGNAL: ['operations.signal.journey.read'],
   OPERATOR_DRAFT: ['profile.locale.evidence_submit', 'release.manifest.draft'],
   OPERATOR_CLAIMS_READ: ['profile.claims.tenant_read'],
+  OPERATOR_CHOICES: [
+    'profile.operator_choices.schools',
+    'profile.operator_choices.profiles',
+  ],
   PLATFORM_PRICING: [
     'platform.pricing.version.list',
     'platform.pricing.version.in_force_read',

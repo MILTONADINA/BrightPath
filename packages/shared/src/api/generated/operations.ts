@@ -10570,6 +10570,16 @@ export const API_OPERATIONS = {
     path: '/api/v1/audit/operation-evidence/publications',
     tags: ['Operations evidence'],
   },
+  OperatorChoicesController_profiles: {
+    method: 'GET',
+    path: '/api/v1/profile/operator-choices/profiles',
+    tags: ['Cohort Profiles'],
+  },
+  OperatorChoicesController_schools: {
+    method: 'GET',
+    path: '/api/v1/profile/operator-choices/schools',
+    tags: ['Cohort Profiles'],
+  },
   OperatorDraftsController_draftManifest: {
     method: 'POST',
     path: '/api/v1/control/manifest-drafts',

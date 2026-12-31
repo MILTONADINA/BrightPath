@@ -12,6 +12,7 @@ import { Test } from '@nestjs/testing';
 import { PrismaModule } from '../prisma/prisma.module';
 import { PrismaService } from '../prisma/prisma.service';
 import { CohortMembershipsController } from './cohort-memberships.controller';
+import { OperatorChoicesController } from './operator-choices.controller';
 import { ProfileCellsController } from './profile-cells.controller';
 import { RELEASE_PROVENANCE_VERIFIER } from './release-provenance.port';
 import { AncestryReleaseProvenance } from './release-ancestry.helper';
@@ -89,7 +90,7 @@ describe('CohortProfilesModule', () => {
     });
   });
 
-  it('exports the admission seams and registers seven controllers', () => {
+  it('exports the admission seams and registers eight controllers', () => {
     const exports = Reflect.getMetadata(
       'exports',
       CohortProfilesModule,
@@ -98,6 +99,6 @@ describe('CohortProfilesModule', () => {
     expect(exports).toContain(ReleaseOperationAdmissionGuard);
     expect(
       Reflect.getMetadata('controllers', CohortProfilesModule),
-    ).toHaveLength(7);
+    ).toHaveLength(8);
   });
 });

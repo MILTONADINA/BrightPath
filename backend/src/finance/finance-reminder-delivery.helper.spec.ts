@@ -225,6 +225,7 @@ describe('resolveInvoiceReminderContacts', () => {
     countryCode = 'KE',
   ) {
     return {
+      $queryRaw: jest.fn().mockResolvedValue([]),
       students: { findFirst: jest.fn().mockResolvedValue(student) },
       student_guardians: { findMany: jest.fn().mockResolvedValue(links) },
       profiles: { findMany: jest.fn().mockResolvedValue(profiles) },
@@ -665,6 +666,7 @@ describe('resolveInvoiceReminderContacts — 404 guards', () => {
   };
 
   const guardPrisma = (over: { student: unknown; tenant: unknown }) => ({
+    $queryRaw: jest.fn().mockResolvedValue([]),
     students: { findFirst: jest.fn().mockResolvedValue(over.student) },
     student_guardians: { findMany: jest.fn().mockResolvedValue([]) },
     profiles: { findMany: jest.fn() },

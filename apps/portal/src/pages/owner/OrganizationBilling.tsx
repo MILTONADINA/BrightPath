@@ -26,10 +26,9 @@ import {
   type Invoice,
   type PaymentMethod,
 } from "@/lib/api/tenant";
-import { usePlanDefinitions, useTenantPlan } from "@/hooks/usePlanGating";
+import { SchoolContract } from "./SchoolContract";
 import { ErrorState } from "@/components/shared/ErrorState";
 import { downloadFile } from "@/lib/utils/download";
-import { PLAN_CATALOG_CURRENCY } from "@/lib/platform-billing";
 import { formatDbDate } from "@/lib/db-calendar-date";
 import { formatCurrency } from "@/lib/utils";
 
@@ -37,19 +36,30 @@ const INVOICE_KEY = ["owner-billing-invoices"] as const;
 const METHOD_KEY = ["owner-billing-payment-methods"] as const;
 const methodLabel = (type: PaymentMethod["type"]) =>
   ({ card: "Card", bank_transfer: "Bank transfer", mpesa: "M-Pesa" })[type];
-const titleCase = (value: string) => value ? value[0].toUpperCase() + value.slice(1) : "No active plan";
+const titleCase = (value: string) => value ? value[0].toUpperCase() + value.slice(1) : "Unknown";
 
 const formatMoney = (amount: unknown, currency: string): string =>
   formatCurrency(amount, currency);
 
 export default function OrganizationBilling() {
+  return (
+    <Box sx={{ display: "flex", flexDirection: "column", gap: 3 }}>
+      <Box>
+        <Typography variant="h4" component="h1" sx={{ fontWeight: 700 }}>Billing &amp; Plans</Typography>
+        <Typography color="text.secondary">Manage your subscription, invoices, and payment methods</Typography>
+      </Box>
+      <SchoolContract />
+      <BillingDetails />
+    </Box>
+  );
+}
+
+function BillingDetails() {
   const queryClient = useQueryClient();
   const [methodType, setMethodType] = useState<PaymentMethod["type"]>("card");
   const [lastFour, setLastFour] = useState("");
   const invoicesQuery = useQuery({ queryKey: INVOICE_KEY, queryFn: () => fetchBillingInvoices() });
   const methodsQuery = useQuery({ queryKey: METHOD_KEY, queryFn: fetchPaymentMethods });
-  const planQuery = useTenantPlan();
-  const plansQuery = usePlanDefinitions();
 
   const refreshMethods = () => queryClient.invalidateQueries({ queryKey: METHOD_KEY });
   const downloadMutation = useMutation({
@@ -84,9 +94,8 @@ export default function OrganizationBilling() {
     onError: () => toast.error("Failed to remove payment method"),
   });
 
-  const loading = invoicesQuery.isLoading || methodsQuery.isLoading ||
-    planQuery.isLoading || plansQuery.isLoading;
-  const error = invoicesQuery.error || methodsQuery.error || planQuery.error || plansQuery.error;
+  const loading = invoicesQuery.isLoading || methodsQuery.isLoading;
+  const error = invoicesQuery.error || methodsQuery.error;
   if (loading) {
     return (
       <Box sx={{ minHeight: 240, display: "flex", alignItems: "center", justifyContent: "center", gap: 1.5 }}>
@@ -100,12 +109,10 @@ export default function OrganizationBilling() {
       <ErrorState
         error={error}
         title="Billing data unavailable"
-        message="Invoices, plans, and payment methods could not be loaded."
+        message="Invoices and payment methods could not be loaded."
         retry={() => {
           void invoicesQuery.refetch();
           void methodsQuery.refetch();
-          void planQuery.refetch();
-          void plansQuery.refetch();
         }}
       />
     );
@@ -117,34 +124,6 @@ export default function OrganizationBilling() {
 
   return (
     <Box sx={{ display: "flex", flexDirection: "column", gap: 3 }}>
-      <Box>
-        <Typography variant="h4" component="h1" sx={{ fontWeight: 700 }}>Billing &amp; Plans</Typography>
-        <Typography color="text.secondary">Manage your subscription, invoices, and payment methods</Typography>
-      </Box>
-
-      <Card variant="outlined">
-        <CardContent sx={{ display: "flex", flexDirection: "column", gap: 2 }}>
-          <Typography variant="h6">Current plan</Typography>
-          <Box sx={{ display: "flex", alignItems: "center", gap: 1, flexWrap: "wrap" }}>
-            <Typography sx={{ fontWeight: 600 }}>{titleCase(planQuery.data?.plan_tier ?? "")}</Typography>
-            {planQuery.data && <Chip size="small" label={titleCase(planQuery.data.status)} color="success" />}
-            {planQuery.data?.expires_at && (
-              <Typography variant="body2" color="text.secondary">
-                Current period ends {new Date(planQuery.data.expires_at).toLocaleDateString()}
-              </Typography>
-            )}
-          </Box>
-          <Box sx={{ display: "flex", gap: 1, flexWrap: "wrap" }}>
-            {(plansQuery.data ?? []).filter((plan) => plan.is_active).map((plan) => (
-              <Chip
-                key={plan.id}
-                variant="outlined"
-                label={`${plan.name} · ${formatMoney(plan.monthly_price, PLAN_CATALOG_CURRENCY)}/month`}
-              />
-            ))}
-          </Box>
-        </CardContent>
-      </Card>
 
       <Card variant="outlined">
         <CardContent sx={{ display: "flex", flexDirection: "column", gap: 2 }}>

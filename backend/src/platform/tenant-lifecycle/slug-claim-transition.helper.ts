@@ -2,6 +2,7 @@ import type { Prisma } from '@prisma/client';
 import { lifecycleRequestDigest } from '../../tenancy-lifecycle/tenancy-lifecycle-intent.helper';
 import { readClaimReplay, recordClaimTransition } from './claim-event.helper';
 import {
+  assertSlugNotHeldElsewhere,
   casSlugClaim,
   expireStaleSlugReservations,
   lockClaimKey,
@@ -46,6 +47,8 @@ export async function transitionSlugClaimInTx(
   const allowed =
     transition === 'confirm' ? ['reserved'] : ['reserved', 'confirmed'];
   if (!allowed.includes(current.state)) throw slugConflict();
+  if (transition === 'confirm')
+    await assertSlugNotHeldElsewhere(tx, tenantId, current.slug);
 
   const data =
     transition === 'confirm'

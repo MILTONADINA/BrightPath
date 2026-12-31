@@ -6,7 +6,7 @@ Proposed list A requirement membership only; NOT signed operation admission. The
 
 Declaration-level import graph, named/barrel re-exports, lazy imports, runtime module effects and shared shell. All branches and object members of reached declarations are included conservatively; these are potential calls, not observed network requests. Dynamic path segments expand against generated method/path operations; unresolved paths remain findings, including generic transport forwarding sites. Third-party implementation internals are excluded. The explicit scope mapping is a reviewed static analysis input, not an automatically inferred activation manifest.
 
-Counts: OK=96 UNCATALOGUED=3992 NOT-ENABLED=655; unsuppressed failures=4647. Counts are screen/call-site/generated-operation rows, not unique operations.
+Counts: OK=96 UNCATALOGUED=3993 NOT-ENABLED=666; unsuppressed failures=4659. Counts are screen/call-site/generated-operation rows, not unique operations.
 
 Shared shell rows apply to every screened route. Scope mappings and reasons are retained in portal-release-calls.scope.json. No route mapping enables a backend operation.
 
@@ -354,6 +354,7 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | AcademicCalendarManager / /academic/calendar | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/web-session/bounded-fetch.ts:50 |
 | AcademicCalendarManager / /academic/calendar | (no generated operation) | POST /api/v1/auth/web-session/revoke-all | — | no | UNCATALOGUED | apps/portal/src/lib/web-session/session-revocation.ts:16 |
 | AcademicCalendarManager / /academic/calendar | BffWebSessionController_logout | POST /api/v1/auth/web-session/logout | auth.bff.web_session_logout | no | NOT-ENABLED | apps/portal/src/lib/web-session/session-revocation.ts:16 |
+| CalendarVersionsPage / /academic/calendar-versions | AcademicCalendarYearChoicesController_list | GET /api/v1/academic/calendar-years | academic.year.choices_read | no | NOT-ENABLED | apps/portal/src/lib/api/academic-choices.ts:26 |
 | CalendarVersionsPage / /academic/calendar-versions | AcademicCalendarVersionController_publish | POST /api/v1/academic/calendars/:id/publish | academic.calendar.publish | yes | OK | apps/portal/src/lib/api/academic-versions.ts:107 |
 | CalendarVersionsPage / /academic/calendar-versions | AcademicCalendarVersionController_list | GET /api/v1/academic/calendars | — | no | UNCATALOGUED | apps/portal/src/lib/api/academic-versions.ts:83 |
 | CalendarVersionsPage / /academic/calendar-versions | AcademicCalendarVersionController_createDraft | POST /api/v1/academic/calendars | academic.calendar.draft | yes | OK | apps/portal/src/lib/api/academic-versions.ts:94 |
@@ -376,6 +377,7 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | CohortVersionsPage / /academic/cohort-versions | UxJourneysCapabilitiesController_project | GET /api/v1/me/capabilities | identity.self.capabilities.read | no | NOT-ENABLED | apps/portal/src/components/navigation/capability-projection/capabilityProjectionClient.ts:81 |
 | CohortVersionsPage / /academic/cohort-versions | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/components/navigation/capability-projection/capabilityProjectionStore.ts:111 |
 | CohortVersionsPage / /academic/cohort-versions | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/components/navigation/capability-projection/useCapabilityProjection.ts:48 |
+| CohortVersionsPage / /academic/cohort-versions | AcademicCalendarYearChoicesController_list | GET /api/v1/academic/calendar-years | academic.year.choices_read | no | NOT-ENABLED | apps/portal/src/lib/api/academic-choices.ts:26 |
 | CohortVersionsPage / /academic/cohort-versions | AcademicCohortVersionController_list | GET /api/v1/academic/cohorts | — | no | UNCATALOGUED | apps/portal/src/lib/api/academic-versions.ts:112 |
 | CohortVersionsPage / /academic/cohort-versions | AcademicCohortVersionController_publish | POST /api/v1/academic/cohorts | academic.cohort.publish | yes | OK | apps/portal/src/lib/api/academic-versions.ts:125 |
 | CohortVersionsPage / /academic/cohort-versions | (no generated operation) | POST :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/academic-versions.ts:152 |
@@ -585,6 +587,8 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | StaffAssignmentsPage / /academic/staff-assignments | UxJourneysCapabilitiesController_project | GET /api/v1/me/capabilities | identity.self.capabilities.read | no | NOT-ENABLED | apps/portal/src/components/navigation/capability-projection/capabilityProjectionClient.ts:81 |
 | StaffAssignmentsPage / /academic/staff-assignments | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/components/navigation/capability-projection/capabilityProjectionStore.ts:111 |
 | StaffAssignmentsPage / /academic/staff-assignments | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/components/navigation/capability-projection/useCapabilityProjection.ts:48 |
+| StaffAssignmentsPage / /academic/staff-assignments | AcademicStaffChoicesController_list | GET /api/v1/academic/assignments/staff-choices | academic.assignment.staff_choices_read | no | NOT-ENABLED | apps/portal/src/lib/api/academic-choices.ts:31 |
+| StaffAssignmentsPage / /academic/staff-assignments | AcademicCohortVersionController_list | GET /api/v1/academic/cohorts | — | no | UNCATALOGUED | apps/portal/src/lib/api/academic-choices.ts:36 |
 | StaffAssignmentsPage / /academic/staff-assignments | AcademicAssignmentVersionController_list | GET /api/v1/academic/assignments | — | no | UNCATALOGUED | apps/portal/src/lib/api/academic-versions.ts:130 |
 | StaffAssignmentsPage / /academic/staff-assignments | AcademicAssignmentVersionController_publish | POST /api/v1/academic/assignments | academic.assignment.assign | yes | OK | apps/portal/src/lib/api/academic-versions.ts:144 |
 | StaffAssignmentsPage / /academic/staff-assignments | (no generated operation) | POST :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/academic-versions.ts:164 |
@@ -1278,10 +1282,18 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | RoleGrantsPage / /admin/role-grants | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/web-session/bounded-fetch.ts:50 |
 | RoleGrantsPage / /admin/role-grants | (no generated operation) | POST /api/v1/auth/web-session/revoke-all | — | no | UNCATALOGUED | apps/portal/src/lib/web-session/session-revocation.ts:16 |
 | RoleGrantsPage / /admin/role-grants | BffWebSessionController_logout | POST /api/v1/auth/web-session/logout | auth.bff.web_session_logout | no | NOT-ENABLED | apps/portal/src/lib/web-session/session-revocation.ts:16 |
+| RoleGrantsPage / /admin/role-grants | ApproverNominationsController_list | GET /api/v1/access/schools/:organizationId/approvers | access.named_approver.read | no | NOT-ENABLED | apps/portal/src/pages/admin/role-grants/approvers-api.ts:34 |
+| RoleGrantsPage / /admin/role-grants | ApproverNominationsController_name | POST /api/v1/access/schools/:organizationId/approvers | access.named_approver.issue | no | NOT-ENABLED | apps/portal/src/pages/admin/role-grants/approvers-api.ts:46 |
+| RoleGrantsPage / /admin/role-grants | ApproverNominationsController_withdraw | POST /api/v1/access/schools/:organizationId/approvers/:id/withdrawals | access.named_approver.withdraw | no | NOT-ENABLED | apps/portal/src/pages/admin/role-grants/approvers-api.ts:46 |
 | RoleGrantsPage / /admin/role-grants | RoleGrantsController_candidates | GET /api/v1/access/role-grants/candidates | — | no | UNCATALOGUED | apps/portal/src/pages/admin/role-grants/grants-api.ts:102 |
 | RoleGrantsPage / /admin/role-grants | RoleGrantsController_issue | POST /api/v1/access/role-grants | access.role_grant.issue | yes | OK | apps/portal/src/pages/admin/role-grants/grants-api.ts:36 |
 | RoleGrantsPage / /admin/role-grants | RoleGrantsController_revoke | POST /api/v1/access/role-grants/:id/revocations | access.role_grant.revoke | yes | OK | apps/portal/src/pages/admin/role-grants/grants-api.ts:36 |
 | RoleGrantsPage / /admin/role-grants | RoleGrantsController_list | GET /api/v1/access/role-grants | — | no | UNCATALOGUED | apps/portal/src/pages/admin/role-grants/grants-api.ts:98 |
+| RoleGrantsPage / /admin/role-grants | SchoolCapabilityReadsController_catalogue | GET /api/v1/access/schools/:organizationId/capabilities/catalogue | access.school_capability.catalogue.read | no | NOT-ENABLED | apps/portal/src/pages/admin/role-grants/named-permissions/named-permissions-api.ts:54 |
+| RoleGrantsPage / /admin/role-grants | SchoolCapabilityReadsController_grants | GET /api/v1/access/schools/:organizationId/capabilities/grants | access.school_capability.grant.read | no | NOT-ENABLED | apps/portal/src/pages/admin/role-grants/named-permissions/named-permissions-api.ts:65 |
+| RoleGrantsPage / /admin/role-grants | SchoolCapabilityReadsController_people | GET /api/v1/access/schools/:organizationId/capabilities/people | access.school_capability.grantee.read | no | NOT-ENABLED | apps/portal/src/pages/admin/role-grants/named-permissions/named-permissions-api.ts:72 |
+| RoleGrantsPage / /admin/role-grants | SchoolCapabilityGrantsController_grant | POST /api/v1/access/schools/:organizationId/capabilities | access.school_capability.issue | no | NOT-ENABLED | apps/portal/src/pages/admin/role-grants/named-permissions/named-permissions-api.ts:81 |
+| RoleGrantsPage / /admin/role-grants | SchoolCapabilityGrantsController_withdraw | POST /api/v1/access/schools/:organizationId/capabilities/:id/withdrawals | access.school_capability.withdraw | no | NOT-ENABLED | apps/portal/src/pages/admin/role-grants/named-permissions/named-permissions-api.ts:81 |
 | RoleGrantsPage / /admin/role-grants | SecurityWriteController_revokeAll | POST /api/v1/security/sessions/:userId/revoke-all | — | no | UNCATALOGUED | apps/portal/src/pages/admin/role-grants/session-revoke-api.ts:23 |
 | SchoolSettings / /admin/school-settings | AcademicYearCreateController_create | POST /api/v1/academic/calendar-years | academic.year.create | yes | OK | apps/portal/src/hooks/useAcademicData/academic-years.ts:49 |
 | SchoolSettings / /admin/school-settings | AcademicTermsController_findAllTerms | GET /api/v1/academic/terms | — | no | UNCATALOGUED | apps/portal/src/hooks/useAcademicData/terms.ts:24 |

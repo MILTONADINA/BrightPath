@@ -1,4 +1,5 @@
 import { Module } from '@nestjs/common';
+import { PublishedRedirectVersions } from './redirect-allowlist-published.service';
 import { RedirectAllowlistService } from './redirect-allowlist.service';
 import { ResponsePolicyEvidenceService } from './response-policy-evidence.service';
 
@@ -9,7 +10,11 @@ import { ResponsePolicyEvidenceService } from './response-policy-evidence.servic
  * throttler, so guard order is explicit.
  */
 @Module({
-  providers: [RedirectAllowlistService, ResponsePolicyEvidenceService],
+  providers: [
+    PublishedRedirectVersions,
+    RedirectAllowlistService,
+    ResponsePolicyEvidenceService,
+  ],
   exports: [RedirectAllowlistService, ResponsePolicyEvidenceService],
 })
 export class SecurityContentModule {}

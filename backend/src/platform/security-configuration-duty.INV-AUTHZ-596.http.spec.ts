@@ -75,6 +75,7 @@ const FAMILIES = [
       evidence_max_age_seconds: 600,
     },
     publication: { reason: 'approved' },
+    shaped: 'parameters',
   },
   {
     base: REDIRECTS,
@@ -88,6 +89,7 @@ const FAMILIES = [
       origins: ['https://a.example.org'],
     },
     publication: { reason: 'approved' },
+    shaped: 'origins',
   },
 ] as const;
 
@@ -418,6 +420,17 @@ describe.each(FAMILIES)('INV-AUTHZ-596 $duty', (family) => {
       intent_id: intent(),
     }).expect(403);
     expect(code(refused)).toBe('LIFECYCLE.STEP_UP.REQUIRED');
+    expect(rows(family.table)).toBe(0);
+  });
+
+  it('refuses a section outside the closed request shape and writes nothing', async () => {
+    signIn(DRAFTER);
+    const response = await post(`${family.base}/drafts`, {
+      ...family.body,
+      [family.shaped]: { g36: [] },
+      intent_id: intent(),
+    });
+    expect(response.status).toBe(400);
     expect(rows(family.table)).toBe(0);
   });
 

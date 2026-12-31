@@ -20,6 +20,8 @@ import { withinProfileSizeLimits } from './security-profile-columns.helper';
 const PROFILE_ID = /^[A-Za-z0-9_.-]{1,100}$/;
 /** The int4 ceiling of the column: a storage bound, not a policy. */
 const INT4_MAX = 2147483647;
+/** The closed top level of Feature 34's schema; the service checks inside. */
+const PARAMETER_KEYS = ['entries', 'required_provider_features'];
 
 export class SecurityProfileDraftDto {
   @ApiProperty({ format: 'uuid' })
@@ -48,6 +50,14 @@ export class SecurityProfileDraftDto {
     validator: {
       validate: (value: unknown) => withinProfileSizeLimits(value),
       defaultMessage: () => 'parameters exceed the size limits',
+    },
+  })
+  @ValidateBy({
+    name: 'securityProfileParametersKeys',
+    validator: {
+      validate: (value: unknown) =>
+        Object.keys(value ?? {}).every((key) => PARAMETER_KEYS.includes(key)),
+      defaultMessage: () => 'parameters carry an unknown section',
     },
   })
   parameters!: object;

@@ -1,3 +1,6 @@
+## NEW PLATFORM OPERATOR ROWS
+Every new platform operator catalogue row that no release may run yet has `deny_only: true`, or the merge stops at the production-mode admission census.
+
 ## WHO WRITES THE LIST
 For every list and picker, name WHO writes the table it reads and by which screen or signed act. No writer means not finished. Builders put it in the report; verifiers check it.
 

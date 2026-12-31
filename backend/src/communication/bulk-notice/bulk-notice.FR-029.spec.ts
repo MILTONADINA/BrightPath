@@ -271,13 +271,20 @@ describe('governed bulk notice', () => {
   it('refuses a support session acting as a grant holder', async () => {
     await start();
     author();
+    approver();
+    const id = await draft();
+    as(APPROVER);
+    const queue = '/communication/bulk-notices/approvals';
+    await http().get(queue).expect(200);
+    // The same person and grants, now reached through a support session.
     Object.assign(user, {
       actorSub: '40000000-0000-4000-8000-000000000004',
       impersonationSessionId: '4a000000-0000-4000-8000-00000000004a',
     });
-    await http().post('/communication/bulk-notices').send(body()).expect(403);
-    await http().get('/communication/bulk-notices/approvals').expect(403);
-    expect(world.rows('bulk_notices')).toEqual([]);
+    await http().get(queue).expect(403);
+    await decide(id, 'approve').expect(403);
+    expect(world.rows('bulk_notices')[0]).toMatchObject({ status: 'pending' });
+    expect(world.rows('bulk_notice_recipients')).toEqual([]);
   });
 
   it('rejects without recipients and refuses an unreachable audience', async () => {

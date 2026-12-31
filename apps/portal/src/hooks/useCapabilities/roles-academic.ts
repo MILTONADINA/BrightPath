@@ -157,6 +157,7 @@ export const ACADEMIC_ROLES: Record<string, RoleCapabilities> = {
       '/student/materials',
       '/student/fees',
       '/student/announcements',
+      '/student/thesis',
     ],
     features: ['view_own_data', 'view_materials', 'view_own_fees'],
     actions: ['view_grades', 'view_attendance', 'view_timetable', 'download_materials', 'view_fees', 'pay_fees'],

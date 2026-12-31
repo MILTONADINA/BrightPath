@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import Alert from '@mui/material/Alert';
 import AssignmentTurnedInIcon from '@mui/icons-material/AssignmentTurnedIn';
 import CircularProgress from '@mui/material/CircularProgress';
 import Pagination from '@mui/material/Pagination';
@@ -8,6 +9,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { ErrorState } from '@/components/shared/ErrorState';
 import { useDVCPending } from '@/hooks/useUniversity';
+import { isRefusal } from './refusal';
 
 export function DVCPendingAlert({
   research,
@@ -36,11 +38,12 @@ export function DVCPendingAlert({
   );
 }
 
-export function DVCPendingQueue({ tenantId, kind, count }: { tenantId?: string; kind: 'research' | 'thesis'; count: number }) {
+export function DVCPendingQueue({ tenantId, kind, count }: { tenantId?: string; kind: 'research'; count: number }) {
   const [page, setPage] = useState(1);
   const query = useDVCPending(tenantId, kind, page, count > 0);
   if (count === 0) return null;
   if (query.isLoading) return <CircularProgress size={24} />;
+  if (isRefusal(query.error)) return <Alert severity="info" sx={{ mb: 2 }}>You do not have permission to see the research approval queue.</Alert>;
   if (query.error) return <ErrorState error={query.error} title="Pending approval queue unavailable" retry={() => void query.refetch()} />;
   const result = query.data;
   return (

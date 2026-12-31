@@ -10,7 +10,6 @@ import {
 import {
   ApiBearerAuth,
   ApiForbiddenResponse,
-  ApiOkResponse,
   ApiOperation,
   ApiParam,
   ApiTags,
@@ -21,6 +20,7 @@ import type { RoleScopedRequest } from '../auth/roles.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { SupabaseGuard } from '../auth/supabase.guard';
+import { ProjectedResponse } from '../common/validation/response-projection';
 import { recruitmentActorOf } from './recruitment-actor.helper';
 import {
   RecruitmentCapabilityGuard,
@@ -50,7 +50,7 @@ export class RecruitmentStaffOptionsController {
     summary: 'List the current staff of one school by name (keyset, 100 max)',
   })
   @ApiParam({ name: 'organizationId', format: 'uuid' })
-  @ApiOkResponse({ type: RecruitmentStaffOptionPageDto })
+  @ProjectedResponse(RecruitmentStaffOptionPageDto)
   list(
     @Param('organizationId', ParseUUIDPipe) organizationId: string,
     @Query() query: RecruitmentPickerQueryDto,

@@ -10,7 +10,6 @@ import {
 import {
   ApiBearerAuth,
   ApiForbiddenResponse,
-  ApiOkResponse,
   ApiOperation,
   ApiParam,
   ApiTags,
@@ -21,6 +20,7 @@ import type { RoleScopedRequest } from '../auth/roles.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { SupabaseGuard } from '../auth/supabase.guard';
+import { ProjectedResponse } from '../common/validation/response-projection';
 import { recruitmentActorOf } from './recruitment-actor.helper';
 import { RequireRecruitmentCapability } from './recruitment-capability.guard';
 import {
@@ -55,7 +55,7 @@ export class RecruitmentDecisionReadsController {
     summary: 'List the decisions of one application (keyset, 100 max)',
   })
   @ApiParam({ name: 'id', format: 'uuid' })
-  @ApiOkResponse({ type: RecruitmentDecisionPageDto })
+  @ProjectedResponse(RecruitmentDecisionPageDto)
   list(
     @Param('id', ParseUUIDPipe) id: string,
     @Query() query: RecruitmentPickerQueryDto,

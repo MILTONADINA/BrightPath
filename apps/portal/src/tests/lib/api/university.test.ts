@@ -391,10 +391,10 @@ describe('University API', () => {
   describe('fetchThesisSubmissions', () => {
     it('returns thesis submissions', async () => {
       const theses = [{ id: 'ts1', title: 'Machine Learning Applications', status: 'submitted' }];
-      mockGet.mockResolvedValue({ data: theses });
+      mockGet.mockResolvedValue({ data: { items: theses, next_cursor: null } });
       const result = await fetchThesisSubmissions('tenant-1');
       expect(mockGet).toHaveBeenCalledWith('/university/dvc/thesis');
-      expect(result[0].status).toBe('submitted');
+      expect(result.items[0].status).toBe('submitted');
     });
   });
 

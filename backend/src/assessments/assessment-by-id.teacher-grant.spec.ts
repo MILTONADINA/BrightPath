@@ -161,6 +161,12 @@ describe('FR-004 one assessment for a grant-only teacher', () => {
   it('FR-004 the labelled teacher reads as before, without a grant', async () => {
     const w = world();
     seedLabel(w, 'teacher', SCHOOL_A);
+    // Without a grant, the assignment counts only with a staff record at the
+    // section's school (feature 31 FR-001).
+    Object.assign(w.db.staff.rows[0], {
+      organization_id: SCHOOL_A,
+      employment_status: 'active',
+    });
     await expect(read(w, 'own')).resolves.toMatchObject({ id: 'own' });
     await expect(read(w, 'other-class')).rejects.toThrow(
       'You can only modify an assessment for a class/subject you teach',

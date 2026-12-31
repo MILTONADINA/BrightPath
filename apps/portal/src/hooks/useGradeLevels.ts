@@ -2,6 +2,7 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { backendApi } from "@/lib/backend-api";
 import { toast } from "sonner";
 import { useAuth } from "@/contexts/AuthContext";
+import type { ClassFormAccess } from "@/hooks/useClassFormAccess";
 import { requirePermission } from "@/lib/authorization/checkPermissions";
 import { logAuditEvent } from "@/lib/audit/auditLogger";
 import { fetchAllRows } from '@/lib/api/pagination';
@@ -29,13 +30,20 @@ export interface CreateGradeLevelInput {
 
 export type UpdateGradeLevelInput = Partial<CreateGradeLevelInput>;
 
-export function useGradeLevels() {
+export function useGradeLevels(form?: ClassFormAccess) {
     const queryClient = useQueryClient();
     const { profile } = useAuth();
 
+    const granted = form?.granted ?? false;
     const query = useQuery({
-        queryKey: ['grade-levels'],
+        queryKey: granted ? ['grade-levels', 'form'] : ['grade-levels'],
+        enabled: form?.ready ?? true,
         queryFn: async () => {
+            if (granted) {
+                // The grant's own read: the whole list, already in level order.
+                const response = await backendApi.get<GradeLevel[]>('/classes/form/grade-levels');
+                return response.data;
+            }
             const rows = await fetchAllRows<GradeLevel>(async (after) => {
                 const response = await backendApi.get<{ data: GradeLevel[]; meta: { hasMore: boolean; nextCursor: string | null } }>('/academic/grade-levels', { params: { limit: 100, after } });
                 return response;

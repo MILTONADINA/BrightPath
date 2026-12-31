@@ -10,6 +10,8 @@ import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import type { RoleScopedRequest } from '../auth/roles.guard';
+import { AdmitsSchoolGrant } from '../auth/role-grants/school-grant-door.helper';
+import { THESIS_READ_CAPABILITY } from './university-thesis-list.controller';
 import { universityAuthorizationContext } from './university-authorization-context.helper';
 const DVC_ROLES = [
   UserRole.ADMIN,
@@ -89,8 +91,9 @@ export class UniversityDashboardController {
     );
   }
 
+  // Feature 77 FR-025-AC-THESIS-GRANT: no role; the stored school grant only.
   @Get('dvc/stats')
-  @Roles(...DVC_ROLES)
+  @AdmitsSchoolGrant(THESIS_READ_CAPABILITY)
   @ApiOperation({ summary: 'Get DVC dashboard statistics' })
   @ApiResponse({ status: 200, description: 'DVC stats returned successfully' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
@@ -110,20 +113,6 @@ export class UniversityDashboardController {
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   async getDVCFaculties(@Req() req: RoleScopedRequest) {
     return this.universityService.getDVCFaculties(
-      universityAuthorizationContext(req),
-    );
-  }
-
-  @Get('dvc/thesis')
-  @Roles(...DVC_ROLES)
-  @ApiOperation({ summary: 'Get thesis submissions' })
-  @ApiResponse({
-    status: 200,
-    description: 'Thesis submissions returned successfully',
-  })
-  @ApiResponse({ status: 401, description: 'Unauthorized' })
-  async getThesisSubmissions(@Req() req: RoleScopedRequest) {
-    return this.universityService.getThesisSubmissions(
       universityAuthorizationContext(req),
     );
   }

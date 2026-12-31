@@ -46,7 +46,9 @@ import {
  * is catalogued only when its handler predicates the session tenant and one
  * school; a pre-principal or platform-scoped route is not
  * TENANT_SCHOOL_RESOURCE. Row 50 is mapped by the CTO decision 2026-12-15;
- * SEC-127 maps the BFF MFA/elevation ceremonies; the other rows remain NOT_MAPPED: no typed entry names
+ * SEC-127 maps the BFF MFA/elevation ceremonies; row 51's batch routes are mapped
+ * since 2026-12-31 (own pending ids, on no release list, so a restricted runtime
+ * still refuses them); the other rows remain NOT_MAPPED: no typed entry names
  * it, no entry binds any of its candidate routes, and the installed execution
  * registry declares none of their handlers. Each test below also pins the
  * source fact that makes the row NOT_MAPPED, so a change to that fact fails
@@ -60,6 +62,14 @@ const auditSearch = AuditSearchSnapshotController.prototype;
 const onboard = LearnerOnboardController.prototype;
 const batches = LearnerBatchController.prototype;
 const webMfa = WebSessionMfaCeremonyController.prototype;
+/** Row 51 candidates that are catalogued, by exact handler. */
+const BATCH_HANDLERS: ReadonlySet<unknown> = new Set([
+  batches.create,
+  batches.commit,
+  batches.cancel,
+  batches.get,
+  batches.items,
+]);
 const bffMfa = BffMfaChallengeController.prototype;
 const legacyMfa = MfaCeremonyController.prototype;
 const elevation = ElevationCeremonyController.prototype;
@@ -300,7 +310,7 @@ describe('FIRST_SCHOOL_PORTAL_V1 rows 41, 43-45, 50-54 (views) release-catalogue
           'GET /api/v1/auth/web-session/mfa/factors',
         ].includes(binding);
       expect(entry !== undefined).toBe(
-        schoolBff || handler === onboard.onboard,
+        schoolBff || handler === onboard.onboard || BATCH_HANDLERS.has(handler),
       );
       if (prerequisite) {
         expect(entry).toMatchObject({
@@ -313,13 +323,15 @@ describe('FIRST_SCHOOL_PORTAL_V1 rows 41, 43-45, 50-54 (views) release-catalogue
         });
       }
       expect(registry.definitions.has(handler)).toBe(
-        schoolBff || handler === onboard.onboard,
+        schoolBff || handler === onboard.onboard || BATCH_HANDLERS.has(handler),
       );
     },
   );
 
-  it('the execution registry declares exactly the six SCHOOL BFF ceremonies and the single-learner onboarding handler, never other business rows', () => {
-    expect(registry.definitions.size).toBe(7);
+  it('the execution registry declares exactly the six SCHOOL BFF ceremonies, the single-learner onboarding handler and the five batch handlers, never other business rows', () => {
+    expect(registry.definitions.size).toBe(12);
+    for (const handler of BATCH_HANDLERS)
+      expect(registry.definitions.has(handler as never)).toBe(true);
     expect(registry.definitions.has(onboard.onboard)).toBe(true);
   });
 

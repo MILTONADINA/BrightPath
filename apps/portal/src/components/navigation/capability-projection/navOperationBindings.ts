@@ -107,6 +107,9 @@ export const NAV_OPERATION_BINDINGS: Readonly<Record<string, string>> = Object.f
   '/platform-admin/tenants/:id/restriction': 'BP-TENANT-RESTRICT-001',
   '/platform-admin/tenants/:id/lifecycle': 'BP-SAAS-ACTIVATE-001',
   '/platform-admin/signals': 'BP-OPS-SIGNAL-001',
+  // FR-018b: shown to the operator who holds tenant activation; the server
+  // decides the drafting and publishing duties.
+  '/platform-admin/cancellation-terms': 'BP-SAAS-ACTIVATE-001',
   // List A academic setup (school_administrator in first-school-role.catalogue.ts).
   // Each screen calls only its operation's routes: CalendarVersionsPage the
   // /academic/calendars routes (academic-calendar-version.controller.ts,
@@ -168,6 +171,8 @@ export const NAV_OPERATION_BINDINGS: Readonly<Record<string, string>> = Object.f
   '/owner/settings/custom-domain': TENANT_OWNER_OPERATIONS['tenant.domain.claim'],
   '/owner/settings/lifecycle': TENANT_OWNER_OPERATIONS['tenant.lifecycle.read'],
   '/owner/settings/cancellation': TENANT_OWNER_OPERATIONS['tenant.cancel'],
+  // Feature 77 FR-025-AC-THESIS-SCREEN: the stored school grant.
+  '/university/dvc/dashboard': 'university.research.thesis.read',
   // operator claims and signals
   '/platform-admin/tenant-claims': 'profile.claims.tenant_read',
   '/platform-admin/check-claims': 'profile.claims.check',
@@ -176,6 +181,9 @@ export const NAV_OPERATION_BINDINGS: Readonly<Record<string, string>> = Object.f
   '/platform-admin/admit-locale': 'profile.locale.admit',
   '/platform-admin/draft-inventory': 'ops.signal_inventory.draft',
   '/platform-admin/approve-inventory': 'ops.signal_inventory.approve',
+  // P1-3: ClassesManagement reads /classes/form/* and posts /classes, both under
+  // the BP-ACADEMIC-COHORT-001 school grant. Appended last: no grant home moves.
+  '/admin/classes': 'BP-ACADEMIC-COHORT-001',
 });
 
 /**

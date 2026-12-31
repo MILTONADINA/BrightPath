@@ -1,7 +1,7 @@
 {
   "schema": "brightpath.operation-catalogue.v1",
-  "digest": "sha256:88b08da44344bfaab6672c03e38ac01bfc950557ca6d39bbd1bf22452ed7f9bd",
-  "count": 3515,
+  "digest": "sha256:8cb00d4ce20a02e62548b87f09797ef1c6fc99ed626331a4a6c0ebf757e4261c",
+  "count": 3551,
   "unclassified_count": 67,
   "operations": [
     {
@@ -13546,6 +13546,132 @@
       "source": "backend/src/library/library-titles.controller.ts"
     },
     {
+      "id": "backend:GET /api/v1/lms/access/guardian-access",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/lms/access/guardian-access",
+      "owning_module": "lms",
+      "auth_class": "supabase-session",
+      "guards": [
+        "RolesGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/lms/access-grants/lms-access.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/lms/access/guardian-decisions",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/lms/access/guardian-decisions",
+      "owning_module": "lms",
+      "auth_class": "supabase-session",
+      "guards": [
+        "RolesGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/lms/access-grants/lms-access-decision-reads.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/lms/access/guardian-decisions/:id",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/lms/access/guardian-decisions/:id",
+      "owning_module": "lms",
+      "auth_class": "supabase-session",
+      "guards": [
+        "RolesGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/lms/access-grants/lms-access-decision-reads.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/lms/access/policies/:family/current",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/lms/access/policies/:family/current",
+      "owning_module": "lms",
+      "auth_class": "supabase-session",
+      "guards": [
+        "RolesGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/lms/access-grants/lms-access-policy-reads.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/lms/access/policies/:family/versions",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/lms/access/policies/:family/versions",
+      "owning_module": "lms",
+      "auth_class": "supabase-session",
+      "guards": [
+        "RolesGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/lms/access-grants/lms-access-policy-reads.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/lms/access/policies/:family/versions/:version",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/lms/access/policies/:family/versions/:version",
+      "owning_module": "lms",
+      "auth_class": "supabase-session",
+      "guards": [
+        "RolesGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/lms/access-grants/lms-access-policy-reads.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/lms/access/students/:studentId/accommodation-decisions/current",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/lms/access/students/:studentId/accommodation-decisions/current",
+      "owning_module": "lms",
+      "auth_class": "supabase-session",
+      "guards": [
+        "RolesGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/lms/access-grants/lms-access-decision-reads.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/lms/access/students/:studentId/accommodation-decisions/versions",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/lms/access/students/:studentId/accommodation-decisions/versions",
+      "owning_module": "lms",
+      "auth_class": "supabase-session",
+      "guards": [
+        "RolesGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/lms/access-grants/lms-access-decision-reads.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/lms/access/students/:studentId/accommodation-decisions/versions/:version",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/lms/access/students/:studentId/accommodation-decisions/versions/:version",
+      "owning_module": "lms",
+      "auth_class": "supabase-session",
+      "guards": [
+        "RolesGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/lms/access-grants/lms-access-decision-reads.controller.ts"
+    },
+    {
       "id": "backend:GET /api/v1/lms/assignments/:id/attempts/:attemptId/versions",
       "surface": "backend-http",
       "method": "GET",
@@ -13699,6 +13825,132 @@
       "source": "backend/src/lms/lms-unlocking.controller.ts"
     },
     {
+      "id": "backend:GET /api/v1/lms/evidence/completion/current",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/lms/evidence/completion/current",
+      "owning_module": "lms",
+      "auth_class": "supabase-session",
+      "guards": [
+        "RolesGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/lms/evidence/lms-completion-reads.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/lms/evidence/completion/versions",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/lms/evidence/completion/versions",
+      "owning_module": "lms",
+      "auth_class": "supabase-session",
+      "guards": [
+        "RolesGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/lms/evidence/lms-completion-reads.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/lms/evidence/completion/versions/:version",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/lms/evidence/completion/versions/:version",
+      "owning_module": "lms",
+      "auth_class": "supabase-session",
+      "guards": [
+        "RolesGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/lms/evidence/lms-completion-reads.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/lms/evidence/discussion-policies/current",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/lms/evidence/discussion-policies/current",
+      "owning_module": "lms",
+      "auth_class": "supabase-session",
+      "guards": [
+        "RolesGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/lms/evidence/lms-discussion-reads.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/lms/evidence/discussion-policies/versions",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/lms/evidence/discussion-policies/versions",
+      "owning_module": "lms",
+      "auth_class": "supabase-session",
+      "guards": [
+        "RolesGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/lms/evidence/lms-discussion-reads.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/lms/evidence/discussion-policies/versions/:version",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/lms/evidence/discussion-policies/versions/:version",
+      "owning_module": "lms",
+      "auth_class": "supabase-session",
+      "guards": [
+        "RolesGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/lms/evidence/lms-discussion-reads.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/lms/evidence/media-representations/current",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/lms/evidence/media-representations/current",
+      "owning_module": "lms",
+      "auth_class": "supabase-session",
+      "guards": [
+        "RolesGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/lms/evidence/lms-media-reads.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/lms/evidence/media-representations/versions",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/lms/evidence/media-representations/versions",
+      "owning_module": "lms",
+      "auth_class": "supabase-session",
+      "guards": [
+        "RolesGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/lms/evidence/lms-media-reads.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/lms/evidence/media-representations/versions/:version",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/lms/evidence/media-representations/versions/:version",
+      "owning_module": "lms",
+      "auth_class": "supabase-session",
+      "guards": [
+        "RolesGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/lms/evidence/lms-media-reads.controller.ts"
+    },
+    {
       "id": "backend:GET /api/v1/lms/forums",
       "surface": "backend-http",
       "method": "GET",
@@ -13727,6 +13979,104 @@
       ],
       "public_marker": false,
       "source": "backend/src/lms/lms-discussion-topics.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/lms/governance/:family/current",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/lms/governance/:family/current",
+      "owning_module": "lms",
+      "auth_class": "supabase-session",
+      "guards": [
+        "RolesGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/lms/governance/lms-governance.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/lms/governance/:family/versions",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/lms/governance/:family/versions",
+      "owning_module": "lms",
+      "auth_class": "supabase-session",
+      "guards": [
+        "RolesGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/lms/governance/lms-governance.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/lms/governance/:family/versions/:version",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/lms/governance/:family/versions/:version",
+      "owning_module": "lms",
+      "auth_class": "supabase-session",
+      "guards": [
+        "RolesGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/lms/governance/lms-governance.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/lms/governed/:family/chains/:chainId/current",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/lms/governed/:family/chains/:chainId/current",
+      "owning_module": "lms",
+      "auth_class": "supabase-session",
+      "guards": [
+        "RolesGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/lms/governed-records/lms-governed-records-reads.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/lms/governed/:family/chains/:chainId/versions",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/lms/governed/:family/chains/:chainId/versions",
+      "owning_module": "lms",
+      "auth_class": "supabase-session",
+      "guards": [
+        "RolesGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/lms/governed-records/lms-governed-records-reads.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/lms/governed/:family/chains/:chainId/versions/:version",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/lms/governed/:family/chains/:chainId/versions/:version",
+      "owning_module": "lms",
+      "auth_class": "supabase-session",
+      "guards": [
+        "RolesGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/lms/governed-records/lms-governed-records-reads.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/lms/governed/:family/drafts/:draftId",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/lms/governed/:family/drafts/:draftId",
+      "owning_module": "lms",
+      "auth_class": "supabase-session",
+      "guards": [
+        "RolesGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/lms/governed-records/lms-governed-records-reads.controller.ts"
     },
     {
       "id": "backend:GET /api/v1/lms/lessons",
@@ -37352,6 +37702,48 @@
       "source": "backend/src/library/library-titles.controller.ts"
     },
     {
+      "id": "backend:POST /api/v1/lms/access/accommodation-decisions",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/lms/access/accommodation-decisions",
+      "owning_module": "lms",
+      "auth_class": "supabase-session",
+      "guards": [
+        "RolesGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/lms/access-grants/lms-access.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/lms/access/guardian-decisions",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/lms/access/guardian-decisions",
+      "owning_module": "lms",
+      "auth_class": "supabase-session",
+      "guards": [
+        "RolesGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/lms/access-grants/lms-access.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/lms/access/policies",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/lms/access/policies",
+      "owning_module": "lms",
+      "auth_class": "supabase-session",
+      "guards": [
+        "RolesGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/lms/access-grants/lms-access.controller.ts"
+    },
+    {
       "id": "backend:POST /api/v1/lms/answers/:id/endorse",
       "surface": "backend-http",
       "method": "POST",
@@ -37628,6 +38020,48 @@
       "source": "backend/src/lms/lms-unlocking.controller.ts"
     },
     {
+      "id": "backend:POST /api/v1/lms/evidence/completion",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/lms/evidence/completion",
+      "owning_module": "lms",
+      "auth_class": "supabase-session",
+      "guards": [
+        "RolesGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/lms/evidence/lms-evidence.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/lms/evidence/discussion-policies",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/lms/evidence/discussion-policies",
+      "owning_module": "lms",
+      "auth_class": "supabase-session",
+      "guards": [
+        "RolesGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/lms/evidence/lms-evidence.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/lms/evidence/media-representations",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/lms/evidence/media-representations",
+      "owning_module": "lms",
+      "auth_class": "supabase-session",
+      "guards": [
+        "RolesGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/lms/evidence/lms-evidence.controller.ts"
+    },
+    {
       "id": "backend:POST /api/v1/lms/external-resources/validate",
       "surface": "backend-http",
       "method": "POST",
@@ -37776,6 +38210,76 @@
       ],
       "public_marker": false,
       "source": "backend/src/lms/lms-forum-topic.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/lms/governance/:family/versions",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/lms/governance/:family/versions",
+      "owning_module": "lms",
+      "auth_class": "supabase-session",
+      "guards": [
+        "RolesGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/lms/governance/lms-governance.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/lms/governed/:family/drafts/:draftId/publication",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/lms/governed/:family/drafts/:draftId/publication",
+      "owning_module": "lms",
+      "auth_class": "supabase-session",
+      "guards": [
+        "RolesGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/lms/governed-records/lms-governed-records.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/lms/governed/discussion-holds/drafts",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/lms/governed/discussion-holds/drafts",
+      "owning_module": "lms",
+      "auth_class": "supabase-session",
+      "guards": [
+        "RolesGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/lms/governed-records/lms-governed-records.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/lms/governed/discussion-retention/drafts",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/lms/governed/discussion-retention/drafts",
+      "owning_module": "lms",
+      "auth_class": "supabase-session",
+      "guards": [
+        "RolesGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/lms/governed-records/lms-governed-records.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/lms/governed/offline-quiz-proofs/drafts",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/lms/governed/offline-quiz-proofs/drafts",
+      "owning_module": "lms",
+      "auth_class": "supabase-session",
+      "guards": [
+        "RolesGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/lms/governed-records/lms-governed-records.controller.ts"
     },
     {
       "id": "backend:POST /api/v1/lms/lessons",

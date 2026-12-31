@@ -217569,6 +217569,70 @@
         ]
       }
     },
+    "/api/v1/academic-publication/policy/drafts/open": {
+      "get": {
+        "operationId": "AcademicPublicationPolicyController_openDraft",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/AcademicPublicationPolicyCurrentDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Current school administrator grant required"
+          },
+          "409": {
+            "description": "ACADEMIC.POLICY.CONFLICT"
+          },
+          "422": {
+            "description": "ACADEMIC.POLICY.STAGE_UNAVAILABLE_V1"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Read the newest unsigned policy draft for a second person to sign, or null",
+        "tags": [
+          "Academic Publication"
+        ]
+      }
+    },
     "/api/v1/academic-publication/policy/template": {
       "get": {
         "operationId": "AcademicPublicationPolicyController_template",

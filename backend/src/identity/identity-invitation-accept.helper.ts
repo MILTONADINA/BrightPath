@@ -14,8 +14,10 @@ import {
   hashInvitationToken,
 } from './identity-invitation-token.helper';
 import { tenantAcceptsInvitations } from './identity-invitation-tenant-open.helper';
+import { lockAndAssertNotPlatformAccount } from '../auth/role-grants/platform-account-refusal.helper';
 import { ensureAcceptedInviteeMirror } from './identity-invitation-accept-user-mirror.helper';
 import { bindGuardianInvitationParty } from './identity-invitation-guardian-binding.helper';
+import { recordBootstrapOwner } from './identity-invitation-owner-record.helper';
 import type { InvitationPolicyPorts } from './identity-invitation.ports';
 import type { IdentityInvitationAcceptDto } from './dto/identity-invitation.dto';
 
@@ -242,6 +244,9 @@ export async function acceptIdentityInvitation(
 
   const outcome = await deps.prisma
     .$transaction(async (tx) => {
+      // INV-AUTHZ-356: the caller is locked and read before any write; the
+      // throw rolls the transaction back.
+      await lockAndAssertNotPlatformAccount(tx, session.subjectId);
       if (!(await tenantAcceptsInvitations(tx, row.tenant_id, session.now))) {
         return { unavailable: true as const };
       }
@@ -321,6 +326,14 @@ export async function acceptIdentityInvitation(
         // roll the consumption back, never a bare accept.
         if (!granted) throw operationDisabled();
         grantId = granted;
+        // Feature 30 FR-075: the provisioned owner is recorded with the grant.
+        await recordBootstrapOwner(tx, {
+          tenantId: row.tenant_id,
+          capabilityCeilingRef: row.capability_ceiling_ref,
+          contactDigest: row.intended_contact_digest,
+          ownerPersonId: session.subjectId,
+          now: session.now,
+        });
       }
       const auditActor = await ensureAcceptedInviteeMirror(
         tx,

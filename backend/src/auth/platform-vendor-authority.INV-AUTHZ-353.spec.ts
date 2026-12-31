@@ -21,6 +21,7 @@ import { PlatformAdminController } from '../platform/platform-admin.controller';
 import { PlatformService } from '../platform/platform.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { APP_ROLES, type AppRole } from './app-roles';
+import { LISTED_PLATFORM_ROUTES } from './platform-routes-outside-roles-guard.spec-helper';
 import {
   CALLER,
   SCHOOL_TENANT,
@@ -117,7 +118,13 @@ async function admitted(principal: string): Promise<string[]> {
 
 describe('INV-AUTHZ-353 the vendor column over every platform route', () => {
   it('drives at least the assessed platform routes', () => {
-    expect(population.length).toBeGreaterThanOrEqual(144);
+    // The listed routes are outside RolesGuard: INV-AUTHZ-350 drives each and
+    // shows a tenant-less vendor refused there.
+    const listed = Object.keys(LISTED_PLATFORM_ROUTES);
+    expect(
+      population.filter((route) => listed.includes(route.binding)),
+    ).toEqual([]);
+    expect(population.length + listed.length).toBeGreaterThanOrEqual(144);
   });
 
   it('admits a vendor row filed in a tenant on none of them', async () => {

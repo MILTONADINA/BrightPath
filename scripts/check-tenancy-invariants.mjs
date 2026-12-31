@@ -751,7 +751,7 @@ export const TRIAGE_CLASSES = Object.freeze([
 // hash re-measured from the merged triage file.
 // SEC-089: the erasure consent write now carries tenant and consent category, so its by-id
 // allowance row is removed (298 rows); every other identity, class and rationale is unchanged.
-export const TRIAGE_SIZE = 298;
+export const TRIAGE_SIZE = 299;
 // AUTH-004 (SEC-003): two invitation-acceptance citations move line numbers only; identities unchanged.
 // SEC-059: snapshot provider-liveness precheck moves one query citation only;
 // the combined 299 identities, classifications and scope rationales remain pinned.
@@ -765,7 +765,20 @@ export const TRIAGE_SIZE = 298;
 // BM-148 learner routes: six institution citations move line numbers only (same
 // 298 identities, classes and rationales). Review: merge-receipts/
 // verifier-learner-routes-a5358cfff1.json; supervisor ruling 2026-12-23, owner confirms before main.
-export const TRIAGE_SHA256 = '8ca0734c15ad1e6551db943612756d008e25fb6e6e24fd2afe1ec01093d2f386';
+// Ledger BM-217: four citations move to the line that holds the same query now
+// (same rows, classes and rationales; no predicate changed). Review:
+// merge-receipts/verifier-dev-ci-reds-d892096b43.json; supervisor ruling 2026-12-23,
+// owner confirms before main.
+// Integration 6: the digest of the joined rows (pull request 983's citation moves with BM-217's);
+// same rows, classes and size. Computed with parseBlindspotTriage.
+// Ledger BM-248: one BASELINE row added (local-operator-profile profiles.createMany), 298 to 299 rows.
+// Review: merge-receipts/verifier-own-profile-read-66ff927618.json; supervisor ruling 2026-12-23,
+// owner confirms before main.
+// Wave a1 join: on top of those, wave a1's principal-approvals citation (:32 -> :49);
+// same 298 identities, classes and rationales.
+// Integration 6 second join: three citations follow their calls (invitation-setup :273 -> :283,
+// organization-init-authz :82 -> :86 and :46 -> :50); same identities, classes and rationales.
+export const TRIAGE_SHA256 = '9187b28fcb125cfe8d8f650bebf03ca66d162257d99d439b7caea69841720094';
 const MIN_TRIAGE_REASON = 60;
 const TRIAGE_ROW = /^(TENANCY-00[123]\|[^|\n]+\|[^|\n]+\|[^|\n]+) \| ([A-Z_]+) \| (.+)$/;
 const TRIAGE_CITATION = /\b[\w./-]+\.(?:ts|tsx|dart|mjs):\d+\b/;

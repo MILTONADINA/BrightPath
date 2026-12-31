@@ -2,10 +2,11 @@ import { ForbiddenException, NotFoundException } from '@nestjs/common';
 import type { PrismaService } from '../prisma/prisma.service';
 import type { ActorOrganizationScope } from '../common/organization-scope.helper';
 import { scopeCoversOrganization } from '../common/organization-scope.helper';
+import { erasedTenantGrantSchools } from './gdpr-canonical-membership.helper';
 
 type SubjectOrganizationReader = Pick<
   PrismaService,
-  'profiles' | 'user_roles' | 'students' | 'staff'
+  'profiles' | 'user_roles' | 'students' | 'staff' | '$queryRaw'
 >;
 
 export interface GdprActorContext {
@@ -17,7 +18,8 @@ export interface GdprActorContext {
  * Bind an arbitrary GDPR subject to the exact schools authorized by the
  * caller's route-authorizing role rows. A tenant-wide target role or an
  * identity with no resolvable school is deliberately unavailable to a
- * school-scoped caller.
+ * school-scoped caller. A canonical grant at a school outside the caller's
+ * scope, or of tenant scope, refuses; a grant never admits.
  */
 export async function assertGdprSubjectOrganizationAuthority(
   prisma: SubjectOrganizationReader,
@@ -90,9 +92,14 @@ export async function assertGdprSubjectOrganizationAuthority(
   for (const row of [...roleRows, ...studentRows, ...staffRows]) {
     if (row.organization_id) subjectOrganizations.add(row.organization_id);
   }
+  const grantSchools = await erasedTenantGrantSchools(
+    prisma,
+    subjectUserId,
+    tenantId,
+  );
   if (
     subjectOrganizations.size === 0 ||
-    [...subjectOrganizations].some(
+    [...subjectOrganizations, ...grantSchools].some(
       (organizationId) =>
         !scopeCoversOrganization(actor.organizationScope!, organizationId),
     )

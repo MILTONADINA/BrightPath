@@ -65,7 +65,8 @@ describe('DVC pending approval pagination', () => {
             first_name: 'Ada',
             last_name: 'Learner',
             submitted_at: new Date('2026-03-04T09:00:00Z'),
-            time_zone: 'Africa/Nairobi',
+            policy_zone: null,
+            tenant_zone: 'Africa/Nairobi',
             has_result: false,
             has_examiner: false,
           },
@@ -107,7 +108,7 @@ describe('SEC-F8-SIB-6 DVC pending queues are bounded to the caller university',
     await dvcPendingPage(prisma, 't1', 'thesis', {}, SCHOOL_A);
     expect(prisma.$queryRaw).toHaveBeenCalledTimes(2);
     for (const [statement] of prisma.$queryRaw.mock.calls) {
-      expect(statement.sql).toContain('s.organization_id = ANY');
+      expect(statement.sql).toContain('pg.organization_id = ANY');
       expect(statement.values).toContainEqual(['uni-a']);
     }
   });

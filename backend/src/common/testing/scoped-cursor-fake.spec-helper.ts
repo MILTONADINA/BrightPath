@@ -83,20 +83,24 @@ function plainOrder(orderBy: unknown): KeysetArgs['orderBy'] {
 
 export function fakeTable(rows: FakeRow[]) {
   return {
-    findMany: jest.fn(async (args: KeysetArgs & { where?: Where } = {}) =>
-      prismaKeysetFindMany(
-        rows.filter((row) => fakeMatches(row, args.where)),
-        rows,
-        { ...args, orderBy: plainOrder(args.orderBy) },
+    findMany: jest.fn((args: KeysetArgs & { where?: Where } = {}) =>
+      Promise.resolve().then(() =>
+        prismaKeysetFindMany(
+          rows.filter((row) => fakeMatches(row, args.where)),
+          rows,
+          { ...args, orderBy: plainOrder(args.orderBy) },
+        ),
       ),
     ),
-    findFirst: jest.fn(
-      async (args: { where?: Where } = {}) =>
-        rows.find((row) => fakeMatches(row, args.where)) ?? null,
+    findFirst: jest.fn((args: { where?: Where } = {}) =>
+      Promise.resolve().then(
+        () => rows.find((row) => fakeMatches(row, args.where)) ?? null,
+      ),
     ),
-    count: jest.fn(
-      async (args: { where?: Where } = {}) =>
-        rows.filter((row) => fakeMatches(row, args.where)).length,
+    count: jest.fn((args: { where?: Where } = {}) =>
+      Promise.resolve().then(
+        () => rows.filter((row) => fakeMatches(row, args.where)).length,
+      ),
     ),
   };
 }

@@ -189,7 +189,7 @@ export async function assertGradeRefsToCaller(
       foreign: await foreignIds(
         (ids) =>
           prisma.terms.findMany({
-            where: { id: { in: ids }, tenant_id: tenantId },
+            where: { id: { in: ids }, tenant_id: tenantId, retired_at: null },
             select: { id: true },
             take: ids.length,
           }),

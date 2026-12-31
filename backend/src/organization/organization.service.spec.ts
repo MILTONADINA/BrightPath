@@ -1,3 +1,4 @@
+import { lockingTx } from '../auth/role-grants/platform-account-lock.spec-helper';
 import { Test, TestingModule } from '@nestjs/testing';
 import { BadRequestException, NotFoundException } from '@nestjs/common';
 import { InitializeOrgDto, SetupType } from './dto/initialize-org.dto';
@@ -35,11 +36,15 @@ describe('OrganizationService', () => {
       create: jest.fn(),
       update: jest.fn(),
     },
+    access_grants: { findMany: jest.fn(() => Promise.resolve([])) },
     profiles: {
       findUnique: jest.fn(),
+      findFirst: jest.fn(),
       upsert: jest.fn(),
       update: jest.fn(),
     },
+    // FR-075: the founder's actor row, read before it is written.
+    public_users: { findFirst: jest.fn(), createMany: jest.fn() },
     organizations: {
       findFirst: jest.fn(),
       findMany: jest.fn(),
@@ -79,7 +84,8 @@ describe('OrganizationService', () => {
     // F-005); the mock invokes the callback with the same mock so tx.X.* calls
     // register on mockPrismaService.X.*.
     mockPrismaService.$transaction.mockImplementation(
-      (cb: (tx: typeof mockPrismaService) => unknown) => cb(mockPrismaService),
+      (cb: (tx: typeof mockPrismaService) => unknown) =>
+        cb(lockingTx(mockPrismaService)),
     );
   });
 

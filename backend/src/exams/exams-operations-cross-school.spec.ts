@@ -292,10 +292,23 @@ describe('practice-test results — school scope (INV-TENANCY-034 sweep)', () =>
     expect(double.writes).toEqual([]);
   });
 
-  it('records a result for an own-school learner', async () => {
-    const { slots } = await buildWorld();
+  it('answers 404 to a tenant-wide caller for a foreign-tenant learner', async () => {
+    const { slots, double } = await buildWorld();
+    await expect(
+      slots.submitPracticeResult(result(ID.studentT2), tenantAdmin()),
+    ).rejects.toThrow(NotFoundException);
+    expect(double.writes).toEqual([]);
+  });
+
+  it('refuses owner-gated content for an own-school learner without writing', async () => {
+    const { slots, double } = await buildWorld();
     await expect(
       slots.submitPracticeResult(result(ID.studentA), adminA()),
-    ).resolves.toMatchObject({ student_id: ID.studentA });
+    ).rejects.toMatchObject({
+      response: expect.objectContaining({
+        code: 'EXAMS.PRACTICE_CATALOGUE.NOT_AVAILABLE',
+      }),
+    });
+    expect(double.writes).toEqual([]);
   });
 });

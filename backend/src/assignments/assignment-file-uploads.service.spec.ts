@@ -22,6 +22,7 @@ import {
   nextLmsFileObjectState,
 } from '../lms/lms-assignment-file-reservation.helper';
 import { SupabaseService } from '../supabase/supabase.service';
+import { staffedAt } from '../teacher/teaching-assignee.spec-helper';
 
 function makeFile(overrides: Partial<UploadedFileLike> = {}): UploadedFileLike {
   // A real PDF signature (11 bytes): FR-003 sniffs the leading bytes.
@@ -43,63 +44,69 @@ describe('AssignmentFileUploadsService', () => {
   let remove: jest.Mock;
 
   beforeEach(async () => {
-    prisma = {
-      profiles: { findUnique: jest.fn() },
-      lms_assignments: {
-        findFirst: jest.fn(),
-        findMany: jest.fn().mockResolvedValue([{ id: 'a1' }]),
+    prisma = staffedAt(
+      {
+        profiles: { findUnique: jest.fn() },
+        lms_assignments: {
+          findFirst: jest.fn(),
+          findMany: jest.fn().mockResolvedValue([{ id: 'a1' }]),
+        },
+        assignment_submissions: { findFirst: jest.fn() },
+        students: { findFirst: jest.fn() },
+        class_subjects: { findFirst: jest.fn() },
+        classes: {
+          findFirst: jest
+            .fn()
+            .mockResolvedValue({ organization_id: 'school-1' }),
+        },
+        user_roles: {
+          findMany: jest
+            .fn()
+            .mockResolvedValue(
+              [
+                'admin',
+                'teacher',
+                'class_teacher',
+                'principal',
+                'hod',
+                'hod_tvet',
+              ].map((role) => ({ role, organization_id: null })),
+            ),
+        },
+        tenants: {
+          findUnique: jest.fn().mockResolvedValue({ timezone: 'UTC' }),
+        },
+        hod_assignments: {
+          findMany: jest.fn().mockResolvedValue([
+            {
+              id: 'headship-1',
+              department_id: 'dept-science',
+              created_at: new Date('2026-01-01T00:00:00Z'),
+            },
+          ]),
+        },
+        staff: { findFirst: jest.fn().mockResolvedValue(null) },
+        departments: { findMany: jest.fn().mockResolvedValue([]) },
+        trade_departments: { findMany: jest.fn().mockResolvedValue([]) },
+        subjects: {
+          findFirst: jest
+            .fn()
+            .mockResolvedValue({ department_id: 'dept-science' }),
+        },
+        assignment_files: {
+          create: jest.fn(),
+          count: jest.fn().mockResolvedValue(0),
+        },
+        submission_files: {
+          create: jest.fn(),
+          count: jest.fn().mockResolvedValue(0),
+        },
+        $queryRaw: jest.fn().mockResolvedValue([{ id: 'a1' }]),
+        $transaction: jest.fn((fn: any) => fn(prisma)),
       },
-      assignment_submissions: { findFirst: jest.fn() },
-      students: { findFirst: jest.fn() },
-      class_subjects: { findFirst: jest.fn() },
-      classes: {
-        findFirst: jest.fn().mockResolvedValue({ organization_id: 'school-1' }),
-      },
-      user_roles: {
-        findMany: jest
-          .fn()
-          .mockResolvedValue(
-            [
-              'admin',
-              'teacher',
-              'class_teacher',
-              'principal',
-              'hod',
-              'hod_tvet',
-            ].map((role) => ({ role, organization_id: null })),
-          ),
-      },
-      tenants: {
-        findUnique: jest.fn().mockResolvedValue({ timezone: 'UTC' }),
-      },
-      hod_assignments: {
-        findMany: jest.fn().mockResolvedValue([
-          {
-            id: 'headship-1',
-            department_id: 'dept-science',
-            created_at: new Date('2026-01-01T00:00:00Z'),
-          },
-        ]),
-      },
-      staff: { findFirst: jest.fn().mockResolvedValue(null) },
-      departments: { findMany: jest.fn().mockResolvedValue([]) },
-      trade_departments: { findMany: jest.fn().mockResolvedValue([]) },
-      subjects: {
-        findFirst: jest
-          .fn()
-          .mockResolvedValue({ department_id: 'dept-science' }),
-      },
-      assignment_files: {
-        create: jest.fn(),
-        count: jest.fn().mockResolvedValue(0),
-      },
-      submission_files: {
-        create: jest.fn(),
-        count: jest.fn().mockResolvedValue(0),
-      },
-      $queryRaw: jest.fn().mockResolvedValue([{ id: 'a1' }]),
-      $transaction: jest.fn((fn: any) => fn(prisma)),
-    };
+      'school-1',
+      'school-x',
+    );
     upload = jest.fn().mockResolvedValue({ error: null });
     getPublicUrl = jest
       .fn()
@@ -726,6 +733,7 @@ describe('BPB-LMS-ASSIGNMENT-MODEL D3 server primitives', () => {
       submission_files: { create: jest.fn() },
       $transaction: jest.fn(),
     };
+    staffedAt(prisma, 'school-1', 'school-x');
     const upload = jest.fn();
     const supabase = {
       getClient: () => ({
@@ -758,6 +766,7 @@ describe('BPB-LMS-ASSIGNMENT-MODEL D3 server primitives', () => {
 
   it('US-65.3: an uploader role (admin, teacher, student) grants no exception to the disabled profile', async () => {
     const prisma: any = { profiles: { findUnique: jest.fn() } };
+    staffedAt(prisma, 'school-1', 'school-x');
     const service = new AssignmentFileUploadsService(prisma, {} as never);
     for (const role of ['admin', 'principal', 'teacher', 'student']) {
       await expect(
@@ -776,6 +785,7 @@ describe('BPB-LMS-ASSIGNMENT-MODEL D3 server primitives', () => {
     // assignment version, and file purposes are enabled in a TEST profile only.
     const enabled = { filePurposesEnabled: true };
     const { prisma: fake, tables } = buildFakePrisma();
+    staffedAt(fake, 'school-1', 'school-x');
     tables.profiles.rows.push({ id: 'u-teacher', tenant_id: 'tenant-1' });
     tables.user_roles.rows.push({
       user_id: 'u-teacher',
@@ -858,6 +868,7 @@ describe('BPB-LMS-ASSIGNMENT-MODEL D3 server primitives', () => {
       submission_files: { create: jest.fn(), count: jest.fn() },
       assignment_files: { create: jest.fn(), count: jest.fn() },
     };
+    staffedAt(prisma, 'school-1', 'school-x');
     const upload = jest.fn();
     const supabase = {
       getClient: () => ({

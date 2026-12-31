@@ -8,6 +8,7 @@ import {
   assertClassSectionInOrganizationScope,
   classOrganizationWhere,
 } from './class-organization-access.helper';
+import { assigneesCountingAt } from '../teacher/teaching-assignee.helper';
 
 /**
  * INV-TENANCY-013: tenant + id + the caller's school predicate in one query.
@@ -60,7 +61,7 @@ export async function getScopedClassSubjects(
     tenantId,
     scope,
   );
-  return prisma.class_subjects.findMany({
+  const rows = await prisma.class_subjects.findMany({
     where: { class_section_id: sectionId, tenant_id: tenantId },
     take: 100,
     include: {
@@ -71,6 +72,37 @@ export async function getScopedClassSubjects(
     },
     orderBy: { created_at: 'asc' },
   });
+  return withoutStaleTeachers(prisma, sectionId, tenantId, rows);
+}
+
+/** Feature 31 FR-001: the subject stays, a stale teacher is not named. */
+async function withoutStaleTeachers<
+  T extends { teacher_id: string | null; users: unknown },
+>(prisma: PrismaService, sectionId: string, tenantId: string, rows: T[]) {
+  const teacherIds = rows.flatMap((row) =>
+    row.teacher_id ? [row.teacher_id] : [],
+  );
+  if (teacherIds.length === 0) return rows;
+  const section = await prisma.class_sections.findFirst({
+    where: { id: sectionId, tenant_id: tenantId },
+    select: {
+      classes: { select: { organization_id: true } },
+      programs: { select: { organization_id: true } },
+    },
+  });
+  const school =
+    section?.classes?.organization_id ?? section?.programs?.organization_id;
+  const counting = await assigneesCountingAt(
+    prisma,
+    tenantId,
+    school ?? '',
+    teacherIds,
+  );
+  return rows.map((row) =>
+    row.teacher_id && !counting.has(row.teacher_id)
+      ? { ...row, teacher_id: null, users: null }
+      : row,
+  );
 }
 
 export async function getScopedClassStudentCount(

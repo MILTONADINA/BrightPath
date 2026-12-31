@@ -16,6 +16,14 @@ export function prerequisiteNotConfigured() {
   });
 }
 
+export function prerequisiteKindNotConfigured() {
+  return new ConflictException({
+    code: 'ENROLMENT_PREREQUISITE_KIND_NOT_CONFIGURED',
+    message:
+      'The prerequisite kind is not one the school published policy names',
+  });
+}
+
 export function prerequisiteNotAuthorized() {
   return new ConflictException({
     code: 'ENROLMENT_PREREQUISITE_NOT_AUTHORIZED',

@@ -84,9 +84,24 @@ import { AlumniStaffConsentController } from './alumni-staff-consent.controller'
 import { AlumniSelfConsentService } from './alumni-self-consent.service';
 import { AlumniStaffConsentService } from './alumni-staff-consent.service';
 import { EncryptionService } from '../common/encryption.service';
+import { ApproverGrantsModule } from '../approver-grants/approver-grants.module';
+import { NamedApproverService } from '../approver-grants/named-approver.service';
+import { AlumniCostApprovalController } from './governed-policies/cost-approval.controller';
+import { AlumniDirectoryDisclosurePolicyController } from './governed-policies/directory-disclosure-policy.controller';
+import { alumniPolicyPorts } from './governed-policies/governed-policy-approver.binding';
+import {
+  ALUMNI_POLICY_AUDIT,
+  canonicalPolicyAudit,
+} from './governed-policies/governed-policy-audit';
+import { PrismaService } from '../prisma/prisma.service';
+import {
+  ALUMNI_DISPATCH_POLICY_PORTS,
+  ALUMNI_POLICY_PORTS,
+  REFUSED_ALUMNI_POLICY_PORTS,
+} from './governed-policies/governed-policy.ports';
 
 @Module({
-  imports: [PrismaModule],
+  imports: [PrismaModule, ApproverGrantsModule],
   controllers: [
     // Static-path controllers MUST register before AlumniController, whose
     // @Get(':id') otherwise shadows /alumni/events, /alumni/contributions/all,
@@ -139,6 +154,9 @@ import { EncryptionService } from '../common/encryption.service';
     AlumniMentorshipMeasuresController,
     // BPB-ALUMNI-PROFILE-CONSENT staff sub-routes of /alumni/:id.
     AlumniStaffConsentController,
+    // J174 / J176 governed policies: static paths before AlumniController's :id.
+    AlumniDirectoryDisclosurePolicyController,
+    AlumniCostApprovalController,
     AlumniController,
   ],
   providers: [
@@ -189,6 +207,22 @@ import { EncryptionService } from '../common/encryption.service';
     AlumniSelfConsentService,
     AlumniStaffConsentService,
     EncryptionService,
+    // Feature 47 FR-007: the approver question goes to the school-named grant.
+    {
+      provide: ALUMNI_POLICY_PORTS,
+      inject: [NamedApproverService, PrismaService],
+      useFactory: (named: NamedApproverService, prisma: PrismaService) =>
+        alumniPolicyPorts(named, prisma),
+    },
+    {
+      provide: ALUMNI_POLICY_AUDIT,
+      inject: [PrismaService],
+      useFactory: canonicalPolicyAudit,
+    },
+    {
+      provide: ALUMNI_DISPATCH_POLICY_PORTS,
+      useValue: REFUSED_ALUMNI_POLICY_PORTS,
+    },
   ],
   // The award-publication module injects AlumniEligibilityAwardHook (FR-001).
   exports: [

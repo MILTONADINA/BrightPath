@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { fireEvent, render, waitFor } from '@testing-library/react';
+import { fireEvent, render } from '@testing-library/react';
 
 const { queryStates, academicHooks, generateBulkReportCards } = vi.hoisted(() => {
   const state = () => ({
@@ -47,8 +47,8 @@ vi.mock('@/hooks/useTenantConfig', () => ({
   }),
 }));
 
-vi.mock('@/hooks/usePDFGeneration', () => ({
-  usePDFGeneration: () => ({ generateBulkReportCards }),
+vi.mock('@/hooks/useReportCards', () => ({
+  useGenerateBulkReportCards: () => ({ mutate: generateBulkReportCards, isPending: false, deliveryResult: null }),
 }));
 
 vi.mock('@/lib/api/backendApi', () => ({ backendApi: { get: vi.fn() } }));
@@ -276,22 +276,13 @@ describe('reachable report dependency states', () => {
     expect(bulk.getByRole('button', { name: /Generate All Report Cards/ })).not.toBeDisabled();
   });
 
-  it('passes the visible bulk section selections into generation', async () => {
-    generateBulkReportCards.mockResolvedValue(undefined);
+  it('passes the chosen class and term into generation', () => {
     const view = render(<BulkReportGenerator />);
     const selects = view.getAllByRole('combobox');
     choose(selects[0], 'class-tagged');
     choose(selects[1], 'term-tagged');
-    fireEvent.click(view.getByLabelText('Grades and Performance'));
-    fireEvent.click(view.getByLabelText('Teacher Comments'));
     fireEvent.click(view.getByRole('button', { name: /Generate All Report Cards/ }));
 
-    await waitFor(() => {
-      expect(generateBulkReportCards).toHaveBeenCalledWith(
-        'class-tagged',
-        'term-tagged',
-        { grades: false, attendance: true, comments: false }
-      );
-    });
+    expect(generateBulkReportCards).toHaveBeenCalledWith({ classId: 'class-tagged', termId: 'term-tagged' });
   });
 });

@@ -33,6 +33,18 @@ import { RELEASE_CATALOGUE_ENTRIES } from './release-catalogue.entries';
  * leaves this list in the change that registers its requirement.
  */
 const PENDING_REGISTRATION = [
+  // PENDING REGISTRATION: the publisher's list of approved, unpublished grades
+  // (feature 01 FR-022). Ledger BM-242. Reason: no registered id covers a read
+  // of unpublished versions; the publish row is on list A and would grow it.
+  // Review: verifier report to be named at the join (this cloud build:
+  // docs/evidence/cloud-reports/b1229-grade-first-publish-report.json)
+  // supervisor ruling 2026-12-23, owner confirms before main
+  {
+    operation: 'publication.grade.awaiting.read',
+    requirement: 'BP-GRADE-PUBLICATION-LIST-001',
+    binding: 'GET /api/v1/academic-publication/grades/awaiting-publication',
+    ledger: 'BM-242',
+  },
   {
     operation: 'identity.invitation.reissue',
     requirement: 'BP-INVITATION-REISSUE-001',
@@ -75,6 +87,81 @@ const PENDING_REGISTRATION = [
     binding: 'POST /api/v1/practice/signup/school',
     ledger: 'BM-041',
   },
+  // PENDING REGISTRATION: hire an existing member (BM-070), one requirement.
+  // Reason: no register row names hiring an existing member.
+  // Ledger BM-070. Review file: merge-receipts/verifier-projection-follow-ups-645b28868a.json
+  // supervisor ruling 2026-12-23, owner confirms before main
+  {
+    operation: 'employment.existing_member.candidates.read',
+    requirement: 'BP-EMPLOYMENT-HIRE-001',
+    binding: 'GET /api/v1/schools/:organizationId/staff-candidates',
+    ledger: 'BM-070',
+  },
+  {
+    operation: 'employment.existing_member.hire',
+    requirement: 'BP-EMPLOYMENT-HIRE-001',
+    binding: 'POST /api/v1/schools/:organizationId/staff-records',
+    ledger: 'BM-070',
+  },
+  {
+    operation: 'progression.policy.version.draft',
+    requirement: 'BP-PROGRESSION-POLICY-001',
+    binding: 'POST /api/v1/progression/policy-versions',
+    ledger: 'BM-111',
+  },
+  {
+    operation: 'progression.policy.version.approve',
+    requirement: 'BP-PROGRESSION-POLICY-001',
+    binding: 'POST /api/v1/progression/policy-versions/:id/approve',
+    ledger: 'BM-111',
+  },
+  {
+    operation: 'progression.policy.versions.list',
+    requirement: 'BP-PROGRESSION-POLICY-001',
+    binding: 'GET /api/v1/progression/policy-versions',
+    ledger: 'BM-111',
+  },
+  {
+    operation: 'progression.policy.version.read',
+    requirement: 'BP-PROGRESSION-POLICY-001',
+    binding: 'GET /api/v1/progression/policy-versions/:id',
+    ledger: 'BM-111',
+  },
+  // PENDING REGISTRATION: the cohort-to-section link (feature 96 FR-013.a), one
+  // requirement. Reason:
+  // supervisor ruling 2026-12-23, owner confirms before main
+  // Review file: merge-receipts/verifier-section-link-pending-id-b3695919f9.json
+  // Ledger BM-147 (the selector finding), which replaces the ruling in BM-133:
+  // no release selector reads a disabled marker, so a list A requirement would
+  // enable these rows.
+  {
+    operation: 'enrolment.cohort_section_link.draft',
+    requirement: 'BP-ENROLMENT-SECTION-LINK-001',
+    binding:
+      'POST /api/v1/enrolment/schools/:organizationId/cohort-section-links',
+    ledger: 'BM-147',
+  },
+  {
+    operation: 'enrolment.cohort_section_link.publish',
+    requirement: 'BP-ENROLMENT-SECTION-LINK-001',
+    binding:
+      'POST /api/v1/enrolment/schools/:organizationId/cohort-section-links/:linkId/publication',
+    ledger: 'BM-147',
+  },
+  {
+    operation: 'enrolment.cohort_section_link.list',
+    requirement: 'BP-ENROLMENT-SECTION-LINK-001',
+    binding:
+      'GET /api/v1/enrolment/schools/:organizationId/cohort-section-links',
+    ledger: 'BM-147',
+  },
+  {
+    operation: 'enrolment.cohort_section_link.section_options',
+    requirement: 'BP-ENROLMENT-SECTION-LINK-001',
+    binding:
+      'GET /api/v1/enrolment/schools/:organizationId/cohort-section-links/section-options',
+    ledger: 'BM-147',
+  },
   // PENDING REGISTRATION: naming an approver and granting a school capability
   // (BM-139, feature 30 FR-039), one requirement. Reason: no registered id fits:
   // the grant ids are on list A, the list read has no row, and 0420 is a check.
@@ -111,6 +198,178 @@ const PENDING_REGISTRATION = [
     binding:
       'POST /api/v1/access/schools/:organizationId/capabilities/:id/withdrawals',
     ledger: 'BM-139',
+  },
+  // PENDING REGISTRATION: the by-id assessment read (BM-241, feature 01
+  // FR-004). Reason: the draft requirement is on list A, so citing it would put
+  // the read in a release root that only the owner's signed profile may widen.
+  // Review: merge-receipts/verifier-983-reds-fix.json
+  // supervisor ruling 2026-12-23, owner confirms before main
+  {
+    operation: 'assessments.assessment.read',
+    requirement: 'BP-ASSESSMENT-READ-001',
+    binding: 'GET /api/v1/assessments/:id',
+    ledger: 'BM-241',
+  },
+  // PENDING REGISTRATION: governed staff and milestone record versions
+  // (feature 62 SR-001). Ledger BM-236. Reason: SR-001 is a feature-spec row,
+  // not a row of the product requirement register, and no registered id is
+  // borrowed; the routes stay disabled.
+  // Review: merge-receipts/verifier-wave-a1-delta2.json
+  // supervisor ruling 2026-12-23, owner confirms before main
+  {
+    operation: 'staffing.department_membership.version.draft',
+    requirement: 'SR-001',
+    binding:
+      'POST /api/v1/staffing/schools/:organizationId/department-memberships/versions',
+    ledger: 'BM-236',
+  },
+  {
+    operation: 'staffing.department_membership.version.publish',
+    requirement: 'SR-001',
+    binding:
+      'POST /api/v1/staffing/schools/:organizationId/department-memberships/versions/:versionId/publication',
+    ledger: 'BM-236',
+  },
+  {
+    operation: 'staffing.department_membership.version.list',
+    requirement: 'SR-001',
+    binding:
+      'GET /api/v1/staffing/schools/:organizationId/department-memberships/versions',
+    ledger: 'BM-236',
+  },
+  {
+    operation: 'staffing.subject_assignment.version.draft',
+    requirement: 'SR-001',
+    binding:
+      'POST /api/v1/staffing/schools/:organizationId/subject-assignments/versions',
+    ledger: 'BM-236',
+  },
+  {
+    operation: 'staffing.subject_assignment.version.publish',
+    requirement: 'SR-001',
+    binding:
+      'POST /api/v1/staffing/schools/:organizationId/subject-assignments/versions/:versionId/publication',
+    ledger: 'BM-236',
+  },
+  {
+    operation: 'staffing.subject_assignment.version.list',
+    requirement: 'SR-001',
+    binding:
+      'GET /api/v1/staffing/schools/:organizationId/subject-assignments/versions',
+    ledger: 'BM-236',
+  },
+  {
+    operation: 'institution.milestone_definition.version.draft',
+    requirement: 'SR-001',
+    binding:
+      'POST /api/v1/institution/schools/:organizationId/pre-primary/milestone-definitions/versions',
+    ledger: 'BM-236',
+  },
+  {
+    operation: 'institution.milestone_definition.version.publish',
+    requirement: 'SR-001',
+    binding:
+      'POST /api/v1/institution/schools/:organizationId/pre-primary/milestone-definitions/versions/:versionId/publication',
+    ledger: 'BM-236',
+  },
+  {
+    operation: 'institution.milestone_definition.version.list',
+    requirement: 'SR-001',
+    binding:
+      'GET /api/v1/institution/schools/:organizationId/pre-primary/milestone-definitions/versions',
+    ledger: 'BM-236',
+  },
+  // PENDING REGISTRATION: governed learner record versions (feature 03
+  // FR-011). Ledger BM-236. Reason: FR-011 is a feature-spec row, not a row of
+  // the product requirement register, and no registered id is borrowed; the
+  // routes stay disabled.
+  // Review: merge-receipts/verifier-wave-a1-delta2.json
+  // supervisor ruling 2026-12-23, owner confirms before main
+  {
+    operation: 'learner.achievement_record.version.draft',
+    requirement: 'FR-011',
+    binding: 'POST /api/v1/learner-records/student-achievement/versions',
+    ledger: 'BM-236',
+  },
+  {
+    operation: 'learner.certificate_record.version.draft',
+    requirement: 'FR-011',
+    binding: 'POST /api/v1/learner-records/student-certificate/versions',
+    ledger: 'BM-236',
+  },
+  {
+    operation: 'learner.team_membership_record.version.draft',
+    requirement: 'FR-011',
+    binding: 'POST /api/v1/learner-records/sports-team-membership/versions',
+    ledger: 'BM-236',
+  },
+  {
+    operation: 'learner.record.version.publish',
+    requirement: 'FR-011',
+    binding:
+      'POST /api/v1/learner-records/:family/versions/:versionId/publication',
+    ledger: 'BM-236',
+  },
+  {
+    operation: 'learner.record.version.list',
+    requirement: 'FR-011',
+    binding: 'GET /api/v1/learner-records/:family/versions',
+    ledger: 'BM-236',
+  },
+  // PENDING REGISTRATION, PROVISIONAL (feature 31 FR-021): the two enrolment
+  // prerequisite reads. BP-ENROLMENT-CREATE-001 is on list A and would enable
+  // them in every list-A selector with no one choosing them. Owner confirms
+  // the id and the ledger row before main.
+  {
+    operation: 'enrolment.prerequisite.list',
+    requirement: 'BP-ENROLMENT-PREREQUISITE-READ-001',
+    binding: 'GET /api/v1/enrolment-prerequisites',
+    ledger: 'BM-041',
+  },
+  {
+    operation: 'enrolment.prerequisite-policy.published-kinds',
+    requirement: 'BP-ENROLMENT-PREREQUISITE-READ-001',
+    binding: 'GET /api/v1/enrolment-prerequisite-policies/published-kinds',
+    ledger: 'BM-041',
+  },
+  // Feature 38 FR-015: the producer of handover authorities had no row. Ledger
+  // BM-242; no verifier report yet (built-not-verified.tsv,
+  // feature/build-campus-services-20261229); supervisor ruling 2026-12-23,
+  // owner confirms before main.
+  {
+    operation: 'transport.handover_authority.issue',
+    requirement: 'BP-TRANSPORT-HANDOVER-AUTHORITY-001',
+    binding: 'POST /api/v1/transport/handover-authorities',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'transport.handover_authority.revoke',
+    requirement: 'BP-TRANSPORT-HANDOVER-AUTHORITY-001',
+    binding: 'POST /api/v1/transport/handover-authorities/:id/revocation',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'transport.handover_authority.list',
+    requirement: 'BP-TRANSPORT-HANDOVER-AUTHORITY-001',
+    binding: 'GET /api/v1/transport/handover-authorities',
+    ledger: 'BM-242',
+  },
+  // PENDING REGISTRATION: correct and reopen a submitted register (feature 31).
+  // Reason: the two routes are not the operations row 27 admits
+  // (BP-ATTENDANCE-CORRECT-001, list A), so citing it would let a release root
+  // admit them. Each cites its own id and is on no release list.
+  // Ledger BM-224. CTO ruling 2026-12-29, owner confirms before main
+  {
+    operation: 'attendance.register.mark.correct',
+    requirement: 'attendance.register.mark.correct',
+    binding: 'POST /api/v1/attendance/records/:id/corrections',
+    ledger: 'BM-224',
+  },
+  {
+    operation: 'attendance.register.reopen',
+    requirement: 'attendance.register.reopen',
+    binding: 'POST /api/v1/attendance/records/:id/reopen',
+    ledger: 'BM-224',
   },
 ] as const;
 

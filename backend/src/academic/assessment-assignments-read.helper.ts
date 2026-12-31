@@ -16,6 +16,10 @@ import type {
   AcademicStructureAssignmentHoldersQueryDto,
   AcademicStructureAssignmentListQueryDto,
 } from './dto/academic-assessment-assignments.dto';
+import {
+  assigneesCountingAt,
+  liveAssignmentOnly,
+} from '../teacher/teaching-assignee.helper';
 
 /**
  * BP-ASSESSMENT-DEFINE-001 US-02.2 read paths for the definition form.
@@ -43,6 +47,7 @@ export async function listMyAssignments(
     where: {
       tenant_id: tenantId,
       teacher_id: actor.actorId,
+      ...(await liveAssignmentOnly(prisma, tenantId, actor.actorId)),
       class_sections: {
         is_active: true,
         tenant_id: tenantId,
@@ -81,7 +86,11 @@ export async function listMyAssignments(
     yearIds.length === 0
       ? []
       : await prisma.terms.findMany({
-          where: { tenant_id: tenantId, academic_year_id: { in: yearIds } },
+          where: {
+            tenant_id: tenantId,
+            academic_year_id: { in: yearIds },
+            retired_at: null,
+          },
           select: { id: true, name: true, academic_year_id: true },
           orderBy: [{ start_date: 'asc' }, { id: 'asc' }],
           take: ASSIGNMENT_PERIOD_LIMIT,
@@ -162,10 +171,18 @@ export async function listAssignmentHolders(
     take: limit + 1,
   });
   const page = keysetPage(rows, limit, (row) => row.id);
+  // Feature 31 FR-001: a stale assignment names no holder.
+  const counting = await assigneesCountingAt(
+    prisma,
+    tenantId,
+    query.organization_id,
+    page.items.flatMap((row) => (row.teacher_id ? [row.teacher_id] : [])),
+  );
   const seen = new Set<string>();
   const items: AcademicStructureAssignmentHolderDto[] = [];
   for (const row of page.items) {
     if (!row.teacher_id || seen.has(row.teacher_id)) continue;
+    if (!counting.has(row.teacher_id)) continue;
     seen.add(row.teacher_id);
     const user = row.users;
     items.push({

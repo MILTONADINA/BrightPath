@@ -7,6 +7,7 @@ import { SyncOperationController } from './sync-operation.controller';
 import { SyncOperationRecordDto } from './dto/sync-operation-record.dto';
 import { semanticDigest } from './sync-operation-digest.helper';
 import { withOperationDefaults } from '../../test/support/sync-operation-prisma-mock';
+import { staffedAt } from '../teacher/teaching-assignee.spec-helper';
 
 /**
  * Independent verification of commit 07323dc4a3 for attendance (the
@@ -152,64 +153,75 @@ function world() {
     role,
     organization_id: 'org-A',
   });
-  const db = {
-    organizations: model([
-      {
-        id: 'org-A',
-        tenant_id: T,
-        type: 'school',
-        is_active: true,
-        archived_at: null,
-      },
-    ]),
-    access_grants: model([grant(TEACHER), grant(UNASSIGNED)]),
-    access_grant_revocations: model([]),
-    user_roles: model([
-      roleRow(TEACHER, 'teacher'),
-      roleRow(NO_GRANT, 'teacher'),
-      roleRow(LABEL, 'principal'),
-      roleRow(LABEL, 'admin'),
-      roleRow(UNASSIGNED, 'teacher'),
-    ]),
-    staff: model([
-      { id: 'st-teacher', tenant_id: T, user_id: TEACHER, deleted_at: null },
-    ]),
-    classes: model([
-      {
-        id: CLASS,
-        tenant_id: T,
-        organization_id: 'org-A',
-        class_teacher_id: 'st-teacher',
-      },
-    ]),
-    class_sections: model([]),
-    class_subjects: model([
-      {
-        tenant_id: T,
-        teacher_id: NO_GRANT,
-        class_sections: { class_id: CLASS, tenant_id: T },
-      },
-    ]),
-    attendance_records: model([
-      {
-        id: EXISTING,
-        tenant_id: T,
-        class_id: CLASS,
-        organization_id: 'org-A',
-        classes: { organization_id: 'org-A' },
-        date: new Date(`${DAY}T00:00:00.000Z`),
-        status: 'draft',
-        notes: null,
-        updated_at: SERVER_VERSION,
-      },
-    ]),
-    attendance_entries: model([]),
-    tenants: model([{ id: T, timezone: 'UTC' }]),
-    tenant_lifecycle_transitions: model([]),
-    sync_operation_intents: model([]),
-    sync_conflicts: model([]),
-    audit_logs: model([]),
-  };
+  const db = staffedAt(
+    {
+      organizations: model([
+        {
+          id: 'org-A',
+          tenant_id: T,
+          type: 'school',
+          is_active: true,
+          archived_at: null,
+        },
+      ]),
+      access_grants: model([grant(TEACHER), grant(UNASSIGNED)]),
+      access_grant_revocations: model([]),
+      // The teaching rule reads the live profile of a person with no staff row.
+      profiles: model([]),
+      user_roles: model([
+        roleRow(TEACHER, 'teacher'),
+        roleRow(NO_GRANT, 'teacher'),
+        roleRow(LABEL, 'principal'),
+        roleRow(LABEL, 'admin'),
+        roleRow(UNASSIGNED, 'teacher'),
+      ]),
+      staff: model([
+        {
+          id: 'st-teacher',
+          tenant_id: T,
+          organization_id: 'org-A',
+          user_id: TEACHER,
+          deleted_at: null,
+        },
+      ]),
+      classes: model([
+        {
+          id: CLASS,
+          tenant_id: T,
+          organization_id: 'org-A',
+          class_teacher_id: 'st-teacher',
+        },
+      ]),
+      class_sections: model([]),
+      class_subjects: model([
+        {
+          tenant_id: T,
+          teacher_id: NO_GRANT,
+          class_sections: { class_id: CLASS, tenant_id: T },
+        },
+      ]),
+      attendance_records: model([
+        {
+          id: EXISTING,
+          tenant_id: T,
+          class_id: CLASS,
+          organization_id: 'org-A',
+          classes: { organization_id: 'org-A' },
+          date: new Date(`${DAY}T00:00:00.000Z`),
+          status: 'draft',
+          notes: null,
+          updated_at: SERVER_VERSION,
+        },
+      ]),
+      attendance_entries: model([]),
+      tenants: model([{ id: T, timezone: 'UTC' }]),
+      tenant_lifecycle_transitions: model([]),
+      sync_operation_intents: model([]),
+      sync_conflicts: model([]),
+      audit_logs: model([]),
+    },
+    'org-A',
+  );
   const prisma = withOperationDefaults(db, db.user_roles.rows);
   const stores = Object.values(db);
   prisma.$transaction.mockImplementation(

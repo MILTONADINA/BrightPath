@@ -21,21 +21,22 @@ import {
 } from '@nestjs/swagger';
 import { Request } from 'express';
 import { SupabaseGuard } from '../auth/supabase.guard';
-import { RolesGuard } from '../auth/roles.guard';
-import { Roles, UserRole } from '../auth/roles.decorator';
 import {
   TenancyLifecycleCancelServiceDto,
   TenancyLifecycleCancellationResponseDto,
 } from './dto/tenant-cancellation.dto';
-import { TenancyLifecycleAuthority } from './tenancy-lifecycle-authority.port';
+import {
+  ownPathTenant,
+  TenancyLifecycleAuthority,
+} from './tenancy-lifecycle-authority.port';
 import { TenantCancellationService } from './tenant-cancellation.service';
 
 /**
- * BP-TENANT-CANCEL-001 operator transition (feature 36 FR-018): cancel
- * commercial service, distinct from deletion. Operator-only here; a tenant
- * administrator request path is not built (policy does not yet allow one).
- * CANCEL is disabled in FIRST_SCHOOL_PORTAL_V1 (list C): the default grant
- * source answers no, so this refuses with no effect.
+ * BP-TENANT-CANCEL-001 transition (feature 36 FR-018): cancel commercial
+ * service, distinct from deletion. Its holder is the recorded owner of the
+ * caller's own tenant (feature 30 FR-050), never a role name. CANCEL is
+ * disabled in FIRST_SCHOOL_PORTAL_V1 (list C), and with no owner record bound
+ * this refuses with no effect.
  */
 @ApiTags('Tenancy Lifecycle')
 @ApiBearerAuth('supabase-jwt')
@@ -45,8 +46,7 @@ import { TenantCancellationService } from './tenant-cancellation.service';
 })
 @ApiNotFoundResponse({ description: 'Tenant or subscription not found' })
 @Controller('platform/tenants/:tenantId/cancellations')
-@UseGuards(SupabaseGuard, RolesGuard)
-@Roles(UserRole.PLATFORM_ADMIN)
+@UseGuards(SupabaseGuard)
 export class TenantCancellationController {
   constructor(
     private readonly authority: TenancyLifecycleAuthority,
@@ -74,7 +74,8 @@ export class TenantCancellationController {
     @Req() req: Request,
   ) {
     const actor = requestGrantPrincipalId(req);
-    await this.authority.assert(actor, 'tenant.cancel');
-    return this.cancellations.cancel(tenantId, actor, dto);
+    const own = ownPathTenant(req, tenantId, 'tenant.cancel');
+    await this.authority.assert(actor, 'tenant.cancel', req, own);
+    return this.cancellations.cancel(own, actor, dto);
   }
 }

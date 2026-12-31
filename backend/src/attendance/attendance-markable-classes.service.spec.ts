@@ -1,18 +1,23 @@
 import { AttendanceMarkableClassesService } from './attendance-markable-classes.service';
 import { captureGrantStore } from './attendance-capture-grant.spec-helper';
+import { staffedAt } from '../teacher/teaching-assignee.spec-helper';
 
 describe('AttendanceMarkableClassesService', () => {
-  const prisma = {
-    ...captureGrantStore([{ organizationId: 'school-a' }]),
-    classes: {
-      findMany: jest.fn(),
-      findFirst: jest.fn(),
+  const prisma = staffedAt(
+    {
+      ...captureGrantStore([{ organizationId: 'school-a' }]),
+      classes: {
+        findMany: jest.fn(),
+        findFirst: jest.fn(),
+      },
+      user_roles: { findMany: jest.fn() },
+      staff: { findFirst: jest.fn() },
+      class_sections: { findMany: jest.fn() },
+      class_subjects: { findFirst: jest.fn() },
     },
-    user_roles: { findMany: jest.fn() },
-    staff: { findFirst: jest.fn() },
-    class_sections: { findMany: jest.fn() },
-    class_subjects: { findFirst: jest.fn() },
-  };
+    'school-a',
+    'school-b',
+  );
   let service: AttendanceMarkableClassesService;
 
   beforeEach(() => {

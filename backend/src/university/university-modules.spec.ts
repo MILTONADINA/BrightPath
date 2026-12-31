@@ -3,11 +3,11 @@ import { MODULE_METADATA } from '@nestjs/common/constants';
 import { FamilyRouteAdmissionMiddleware } from '../common/family-route-admission.middleware';
 import { UniversityModule } from './university.module';
 import { UniversityExamsModule } from './university-exams.module';
+import { StoredStructureCapabilityGrants } from './university-stored-grants.helper';
 import { UniversityStructureVersionsModule } from './university-structure-versions.module';
 import {
   ACADEMIC_OFFICE_POLICY,
   ACADEMIC_STRUCTURE_RULES,
-  DenyAllTertiaryCapabilityGrants,
   NoAcademicOfficePolicy,
   NoAcademicStructureRules,
   NoRegistrationPreparationAuthority,
@@ -45,7 +45,7 @@ describe('university module wiring', () => {
     },
   );
 
-  it('binds every FR-016..FR-019 decision port to its deny-by-default implementation', () => {
+  it('binds the capability port to the stored reader and every other FR-016..FR-019 port deny-by-default', () => {
     const providers = Reflect.getMetadata(
       MODULE_METADATA.PROVIDERS,
       UniversityStructureVersionsModule,
@@ -56,7 +56,7 @@ describe('university module wiring', () => {
         .map((p) => [p.provide, p.useClass]),
     );
     expect(bound.get(TERTIARY_CAPABILITY_GRANTS)).toBe(
-      DenyAllTertiaryCapabilityGrants,
+      StoredStructureCapabilityGrants,
     );
     expect(bound.get(ACADEMIC_STRUCTURE_RULES)).toBe(NoAcademicStructureRules);
     expect(bound.get(ACADEMIC_OFFICE_POLICY)).toBe(NoAcademicOfficePolicy);

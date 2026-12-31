@@ -764,10 +764,23 @@ describe('BP-ACADEMIC-ASSIGNMENT-001 FR-002: an ended subject assignment writes 
       organization_id: 'org-A',
     });
     db.profiles.rows.push({ id: SUBJECT_TEACHER, tenant_id: T });
+    // Employed at the school whose class they are assigned to (FR-001).
+    db.staff.rows.push({
+      id: 'st-subject',
+      tenant_id: T,
+      organization_id: 'org-A',
+      user_id: SUBJECT_TEACHER,
+      employment_status: 'active',
+      deleted_at: null,
+    });
     db.class_subjects.rows.push({
       tenant_id: T,
       teacher_id: SUBJECT_TEACHER,
-      class_sections: { class_id: ID.clsA1, tenant_id: T },
+      class_sections: {
+        class_id: ID.clsA1,
+        tenant_id: T,
+        classes: { organization_id: 'org-A' },
+      },
       effective_to: effectiveTo,
     });
     Object.assign(db.tenants.rows[0], { status: 'active', is_active: true });

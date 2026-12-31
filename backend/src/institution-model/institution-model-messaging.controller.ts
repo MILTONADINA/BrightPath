@@ -14,15 +14,14 @@ import {
   ApiTags,
 } from '@nestjs/swagger';
 import { AuthenticatedRequest } from '../auth/authenticated-request.interface';
-import { RolesGuard } from '../auth/roles.guard';
-import { Roles } from '../auth/roles.decorator';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { InstitutionModelConsentService } from './institution-model-consent.service';
 import { InstitutionModelMessagingService } from './institution-model-messaging.service';
 import {
-  INSTITUTION_MODEL_ROLES,
-  institutionActorOf,
-} from './institution-model-scope.helper';
+  InstitutionModelCapability,
+  InstitutionModelCapabilityGuard,
+} from './institution-model-capability.guard';
+import { institutionActorOf } from './institution-model-scope.helper';
 import {
   DispatchThankYouDto,
   QueueThankYouDto,
@@ -36,7 +35,7 @@ import {
 /** BPB-INSTITUTION-MODEL: thank-you consent, queue and dispatch recheck (FR-012). */
 @ApiTags('Institution model')
 @Controller('institution-model')
-@UseGuards(SupabaseGuard, RolesGuard)
+@UseGuards(SupabaseGuard, InstitutionModelCapabilityGuard)
 export class InstitutionModelMessagingController {
   constructor(
     private readonly messaging: InstitutionModelMessagingService,
@@ -44,7 +43,10 @@ export class InstitutionModelMessagingController {
   ) {}
 
   @Post('message-consents')
-  @Roles(...INSTITUTION_MODEL_ROLES)
+  @InstitutionModelCapability(
+    'institution_model.message_consent.record',
+    'body',
+  )
   @ApiOperation({
     summary:
       'Set current consent, enablement and recipient facts for a subject, purpose and channel',
@@ -61,7 +63,7 @@ export class InstitutionModelMessagingController {
   }
 
   @Post('thank-you-messages')
-  @Roles(...INSTITUTION_MODEL_ROLES)
+  @InstitutionModelCapability('institution_model.thank_you.queue', 'body')
   @ApiOperation({
     summary:
       'Queue a thank-you message; nothing is sent until dispatch rechecks consent and recipient (idempotent by intent_id)',
@@ -78,7 +80,7 @@ export class InstitutionModelMessagingController {
   }
 
   @Post('thank-you-messages/:id/dispatch')
-  @Roles(...INSTITUTION_MODEL_ROLES)
+  @InstitutionModelCapability('institution_model.thank_you.dispatch', 'body')
   @ApiParam({ name: 'id', format: 'uuid' })
   @ApiOperation({
     summary:

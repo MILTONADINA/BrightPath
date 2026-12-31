@@ -90,6 +90,12 @@
       "test": "deploy/selfhost/practice/signup-integration/trial-terms-seed.test.mjs"
     },
     {
+      "item": "P8-59",
+      "clause": "INV-AUTHZ-561",
+      "criterion": "The sign-in page offers practice sign-up in non-release builds only, where the page is mounted",
+      "test": "apps/portal/src/tests/pages/Auth.test.tsx :: 'offers practice sign-up for a new school in a non-release build (P8-59)'"
+    },
+    {
       "item": "P8-61",
       "clause": "clause id needed",
       "criterion": "The owner of record finds School Plan in the menu and reads the published trial and price verbatim; a person without the grant sees no entry; a failed read is never shown as no offer",

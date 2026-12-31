@@ -42,6 +42,10 @@ describe('INV-AUTHZ-562 founder second-factor path', () => {
     expect(
       screen.getByRole('link', { name: 'Sign in and set up two-step sign-in' }),
     ).toHaveAttribute('href', '/auth');
+    // P8-61: the offer needs that second factor, so the screen says where it is.
+    expect(
+      screen.getByText('After that, your trial and price are under School Plan in the menu.'),
+    ).toBeInTheDocument();
   });
 
   it('the sign-in step of a founder with no factor is enrolment', async () => {

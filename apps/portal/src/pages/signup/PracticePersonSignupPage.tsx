@@ -57,6 +57,7 @@ export default function PracticePersonSignupPage() {
         set up an authenticator app when asked.
       </Typography>
       <Button href="/auth" variant="contained" sx={{ minHeight: 48 }}>Sign in and set up two-step sign-in</Button>
+      <Typography>After that, your trial and price are under School Plan in the menu.</Typography>
     </Stack> :progress?.stage === 'school_details' ? <PracticeSchoolForm busy={busy} onSubmit={(input, intent) => void openSchool(input, intent)} /> : progress && <Box component="form" onSubmit={(event) => {
       event.preventDefault(); if (busy) return;
       const fields = new FormData(event.currentTarget);

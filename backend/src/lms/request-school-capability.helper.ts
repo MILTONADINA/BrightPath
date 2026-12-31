@@ -1,8 +1,9 @@
 /**
  * Feature 30 FR-072 for an LMS port that is handed only ids: the answer is the
  * one reader's, for the request's own person. An impersonated request, a
- * question about anyone else, or no signed-in request holds nothing. The ports
- * carry no session factor, so a capability that needs one refuses with step-up.
+ * question about anyone else, or no signed-in request holds nothing. A port
+ * that passes no session factor refuses, with step-up, a capability that needs
+ * one.
  */
 import {
   CanActivate,
@@ -29,6 +30,8 @@ export function holdsForRequestActor(
     organizationId: string;
     actorId: string;
     capability: string;
+    /** Server evidence of this session only; absent means not proven. */
+    secondFactorVerified?: boolean;
   },
 ): Promise<boolean> {
   if (
@@ -44,6 +47,7 @@ export function holdsForRequestActor(
     asked.actorId,
     new Date(),
     client,
+    asked.secondFactorVerified === true,
   );
 }
 

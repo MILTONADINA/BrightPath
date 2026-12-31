@@ -86,5 +86,6 @@ export function projectPolicy(row: PolicyRow) {
     required_application_fields: asStringArray(row.required_application_fields),
     approved_at: row.approved_at?.toISOString() ?? null,
     approved_by_user_id: row.approved_by_user_id,
+    created_by_user_id: row.created_by_user_id,
   };
 }

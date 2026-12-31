@@ -1,0 +1,50 @@
+import { Controller, Get, Query, Req, UseGuards } from '@nestjs/common';
+import {
+  ApiBearerAuth,
+  ApiForbiddenResponse,
+  ApiOkResponse,
+  ApiOperation,
+  ApiTags,
+  ApiUnauthorizedResponse,
+} from '@nestjs/swagger';
+import { AdmitsSchoolGrant } from '../auth/role-grants/school-grant-door.helper';
+import type { RoleScopedRequest } from '../auth/roles.guard';
+import { RolesGuard } from '../auth/roles.guard';
+import { Roles, UserRole } from '../auth/roles.decorator';
+import { SupabaseGuard } from '../auth/supabase.guard';
+import { recruitmentActorOf } from './recruitment-actor.helper';
+import {
+  RecruitmentCapabilityGuard,
+  RequireRecruitmentCapability,
+} from './recruitment-capability.guard';
+import {
+  RecruitmentStaffOptionPageDto,
+  RecruitmentStaffOptionsQueryDto,
+} from './recruitment-picker.dto';
+import { RecruitmentPickerService } from './recruitment-picker.service';
+
+/** FR-020: the staff a requisition's reviewers are chosen from. */
+@ApiTags('Recruitment')
+@ApiBearerAuth('supabase-jwt')
+@ApiUnauthorizedResponse({ description: 'Unauthorized' })
+@ApiForbiddenResponse({ description: 'Forbidden' })
+@Controller('recruitment/staff-options')
+@UseGuards(SupabaseGuard, RolesGuard, RecruitmentCapabilityGuard)
+@RequireRecruitmentCapability('recruitment.requisition.publish')
+@AdmitsSchoolGrant('recruitment.requisition.publish')
+export class RecruitmentStaffOptionsController {
+  constructor(private readonly service: RecruitmentPickerService) {}
+
+  @Get()
+  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
+  @ApiOperation({
+    summary: 'List the current staff of one school by name (keyset, 100 max)',
+  })
+  @ApiOkResponse({ type: RecruitmentStaffOptionPageDto })
+  list(
+    @Query() query: RecruitmentStaffOptionsQueryDto,
+    @Req() req: RoleScopedRequest,
+  ): Promise<RecruitmentStaffOptionPageDto> {
+    return this.service.staffOptions(recruitmentActorOf(req), query);
+  }
+}

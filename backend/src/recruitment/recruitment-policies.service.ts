@@ -110,6 +110,16 @@ export class RecruitmentPoliciesService {
             reason: RECRUITMENT_REFUSAL.POLICY_NOT_DRAFT,
           });
         }
+        // FR-019: two people. A draft with no recorded drafter proves neither.
+        if (
+          draft.created_by_user_id === null ||
+          draft.created_by_user_id === actor.userId
+        ) {
+          throw new DomainException(
+            ErrorCode.RECRUITMENT_POLICY_SELF_PUBLISH_FORBIDDEN,
+            'Another person publishes the policy you drafted',
+          );
+        }
         const verdict = policyMissingParts(draft);
         if (!verdict.ok) throw recruitmentRefusal(verdict);
         const moved = await tx.recruitment_policy_versions.updateMany({

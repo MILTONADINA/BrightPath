@@ -132,6 +132,9 @@ export class RecruitmentPolicyViewDto {
 
   @ApiProperty({ type: String, format: 'uuid', nullable: true })
   approved_by_user_id!: string | null;
+
+  @ApiProperty({ type: String, format: 'uuid', nullable: true })
+  created_by_user_id!: string | null;
 }
 
 /** Cursor page metadata of the policy list. */

@@ -12582,6 +12582,11 @@ export const API_OPERATIONS = {
     path: '/api/v1/recruitment/offers/{id}/conversion',
     tags: ['Recruitment'],
   },
+  RecruitmentDecisionReadsController_list: {
+    method: 'GET',
+    path: '/api/v1/recruitment/applications/{id}/decisions',
+    tags: ['Recruitment'],
+  },
   RecruitmentDecisionsController_record: {
     method: 'POST',
     path: '/api/v1/recruitment/applications/{id}/decisions',
@@ -12675,6 +12680,11 @@ export const API_OPERATIONS = {
   RecruitmentRequisitionsController_supersede: {
     method: 'POST',
     path: '/api/v1/recruitment/requisitions/{id}/supersede',
+    tags: ['Recruitment'],
+  },
+  RecruitmentStaffOptionsController_list: {
+    method: 'GET',
+    path: '/api/v1/recruitment/staff-options',
     tags: ['Recruitment'],
   },
   ReleaseActivationController_getProfile: {

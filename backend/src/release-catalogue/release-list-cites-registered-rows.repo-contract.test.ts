@@ -575,6 +575,23 @@ const PENDING_REGISTRATION = [
     binding: 'GET /api/v1/recruitment/offers',
     ledger: 'BM-242',
   },
+  // PENDING REGISTRATION: the two choice reads of the recruitment screens
+  // (feature 32 FR-020, FR-022). Ledger BM-242. Reason: no register row names
+  // either read; each cites its own id and is on no release list. Review:
+  // docs/evidence/cloud-reports/b1231-recruitment-report.json
+  // supervisor ruling 2026-12-23, owner confirms before main
+  {
+    operation: 'recruitment.staff.staff_option.list',
+    requirement: 'BP-RECRUITMENT-STAFF-OPTION-LIST-001',
+    binding: 'GET /api/v1/recruitment/staff-options',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'recruitment.staff.decision.list',
+    requirement: 'BP-RECRUITMENT-DECISION-LIST-001',
+    binding: 'GET /api/v1/recruitment/applications/:id/decisions',
+    ledger: 'BM-242',
+  },
   // PENDING REGISTRATION: the two enrolment reads (feature 31 FR-041/FR-042).
   // Reason: no register row names either read, and BP-ENROLMENT-CREATE-001 is on
   // list A, so citing it would let a release root admit them under the create

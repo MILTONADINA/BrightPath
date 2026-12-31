@@ -745,6 +745,7 @@ const SINGLE_ACTOR_ENTRIES: readonly string[] = [
   'recruitment.staff.check.record',
   'recruitment.staff.conversion.abandon',
   'recruitment.staff.conversion.complete',
+  'recruitment.staff.decision.list',
   'recruitment.staff.decision.record',
   'recruitment.staff.offer.accept',
   'recruitment.staff.offer.deliver',
@@ -763,6 +764,7 @@ const SINGLE_ACTOR_ENTRIES: readonly string[] = [
   'recruitment.staff.requisition.publish',
   'recruitment.staff.requisition.review_status',
   'recruitment.staff.requisition.supersede',
+  'recruitment.staff.staff_option.list',
 ];
 
 describe('PREFLIGHT G1.6 separation-of-duty census', () => {

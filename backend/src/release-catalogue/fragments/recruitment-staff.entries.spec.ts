@@ -59,17 +59,26 @@ const staffRoutes = Object.entries(openApiPaths)
   )
   .sort();
 const ID = '40000000-0000-4000-8000-000000000001';
+const OWN_REQUIREMENTS: Readonly<Record<string, string>> = {
+  'recruitment.staff.staff_option.list':
+    'BP-RECRUITMENT-STAFF-OPTION-LIST-001',
+  'recruitment.staff.decision.list': 'BP-RECRUITMENT-DECISION-LIST-001',
+};
+const ownRequirementOf = (operation: string) =>
+  OWN_REQUIREMENTS[operation] ?? 'BP-RECRUITMENT-STAFF-OPERATE-001';
 
 describe('the recruitment staff catalogue rows (PENDING REGISTRATION)', () => {
   it('holds one valid row per staff route, equal to the shared file, each disabled', () => {
-    expect(staffRoutes).toHaveLength(34);
+    expect(staffRoutes).toHaveLength(36);
     expect(ROWS.map((row) => row.binding).sort()).toEqual(staffRoutes);
     expect(new Set(ROWS.map((row) => row.catalogue_operation_id)).size).toBe(
-      34,
+      36,
     );
     const index = buildGateIndex(RELEASE_CATALOGUE_ENTRIES);
     for (const row of ROWS) {
-      expect(row.requirement_id).toBe('BP-RECRUITMENT-STAFF-OPERATE-001');
+      expect(row.requirement_id).toBe(
+        ownRequirementOf(row.catalogue_operation_id),
+      );
       expect(validateCatalogueEntry(row)).toEqual([]);
       expect(
         RELEASE_CATALOGUE_ENTRIES.filter(

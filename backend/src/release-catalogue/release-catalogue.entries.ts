@@ -1379,18 +1379,38 @@ function recruitmentStaffEntries(): CatalogueEntry[] {
       true,
       'list offer versions',
     ],
+    [
+      'staff_option.list',
+      'GET staff-options',
+      'recruitment.requisition.publish',
+      true,
+      'list the staff of one school to choose reviewers from',
+    ],
+    [
+      'decision.list',
+      'GET applications/:id/decisions',
+      'recruitment.application.review',
+      false,
+      'list the decisions of one application',
+    ],
   ];
+  // The two picker reads carry their own pending ids (feature 32 FR-020, 022).
+  const ownRequirement: Readonly<Record<string, string>> = {
+    'staff_option.list': 'BP-RECRUITMENT-STAFF-OPTION-LIST',
+    'decision.list': 'BP-RECRUITMENT-DECISION-LIST',
+  };
   return routes.map(([name, route, capability, secondFactor, purpose]) => {
     const [method, path] = route.split(' ');
     const write = method !== 'GET';
+    const stem = ownRequirement[name] ?? 'BP-RECRUITMENT-STAFF-OPERATE';
     return {
       catalogue_operation_id: `recruitment.staff.${name}`,
       operation_class: 'BUSINESS_HTTP',
       artifact_member: 'backend',
       binding: `${method} /api/v1/recruitment/${path}`,
       client_versions: [],
-      requirement_id: 'BP-RECRUITMENT-STAFF-OPERATE-001',
-      acceptance_ids: ['BP-RECRUITMENT-STAFF-OPERATE-AC-001'],
+      requirement_id: `${stem}-001`,
+      acceptance_ids: [`${stem}-AC-001`],
       scope_kind: 'TENANT_SCHOOL_RESOURCE',
       authentication_class: 'USER',
       dependencies: [],

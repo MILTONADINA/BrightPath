@@ -92,6 +92,9 @@ const ROUTES: Route[] = [
   ['post', `offers/${ID}/withdraw`, 'recruitment.offer.withdraw'],
   ['post', `offers/${ID}/deliveries`, ISSUE],
   ['get', 'offers', ISSUE],
+  ['get', `staff-options?organization_id=${SCHOOL}`, PUBLISH],
+  ['get', `applications/${ID}/decisions`, REVIEW],
+  ['get', `applications/${ID}/decisions`, 'recruitment.decision.record'],
   ['get', `offers/intents/${ID}`, ISSUE],
 ];
 

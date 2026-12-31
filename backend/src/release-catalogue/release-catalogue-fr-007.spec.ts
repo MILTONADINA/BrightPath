@@ -703,6 +703,10 @@ const PINNED: Record<string, string> = {
   'recruitment.staff.appeal.list':
     'GET /api/v1/recruitment/decisions/:id/appeals',
   'recruitment.staff.offer.list': 'GET /api/v1/recruitment/offers',
+  'recruitment.staff.staff_option.list':
+    'GET /api/v1/recruitment/staff-options',
+  'recruitment.staff.decision.list':
+    'GET /api/v1/recruitment/applications/:id/decisions',
 };
 
 describe('FR-007 closed, versioned operation catalogue', () => {

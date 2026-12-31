@@ -15,6 +15,7 @@ import type { RequisitionActor } from './recruitment-requisition-model.helper';
 const TENANT = 'tenant-1';
 const SCHOOL_A = '0a000000-0000-4000-8000-00000000000a';
 const SCHOOL_B = '0b000000-0000-4000-8000-00000000000b';
+const APPROVER = '5b0f7c1e-2d3a-4e8b-9c6f-1a2b3c4d5e6f';
 const ACTOR = '5c000000-0000-4000-8000-00000000000c';
 const REQUISITION = '3e000000-0000-4000-8000-000000000003';
 const DRAFT_INTENT = 'a0000000-0000-4000-8000-000000000001';
@@ -150,6 +151,7 @@ const DRAFT = {
 describe('BPA-RECRUITMENT policy versions and requisition review (features/feature-32-recruitment.md)', () => {
   it('FR-008: a school drafts then publishes one immutable policy version; replay returns the same publication with one audit row each', async () => {
     const { policies, store, audit, actor } = setup();
+    const approver = { ...actor, userId: APPROVER };
 
     const draft = await policies.createDraft(actor, DRAFT);
     expect(draft).toMatchObject({ version_no: 1, status: 'draft' });
@@ -157,15 +159,15 @@ describe('BPA-RECRUITMENT policy versions and requisition review (features/featu
     expect(replayedDraft.id).toBe(draft.id);
     expect(store.policies()).toHaveLength(1);
 
-    const published = await policies.publish(actor, draft.id, {
+    const published = await policies.publish(approver, draft.id, {
       intent_id: PUBLISH_INTENT,
     });
     expect(published).toMatchObject({
       id: draft.id,
       status: 'published',
-      approved_by_user_id: ACTOR,
+      approved_by_user_id: APPROVER,
     });
-    const replayed = await policies.publish(actor, draft.id, {
+    const replayed = await policies.publish(approver, draft.id, {
       intent_id: PUBLISH_INTENT,
     });
     expect(replayed.approved_at).toBe(published.approved_at);
@@ -173,7 +175,7 @@ describe('BPA-RECRUITMENT policy versions and requisition review (features/featu
 
     // A published version is never published again under another intent.
     const again = await codeOf(
-      policies.publish(actor, draft.id, { intent_id: OTHER_INTENT }),
+      policies.publish(approver, draft.id, { intent_id: OTHER_INTENT }),
     );
     expect(again).toBe(ErrorCode.RECRUITMENT_POLICY_NOT_DRAFT);
   });
@@ -199,7 +201,9 @@ describe('BPA-RECRUITMENT policy versions and requisition review (features/featu
     audit.logAwait.mockClear();
 
     const code = await codeOf(
-      policies.publish(actor, draft.id, { intent_id: PUBLISH_INTENT }),
+      policies.publish({ ...actor, userId: APPROVER }, draft.id, {
+        intent_id: PUBLISH_INTENT,
+      }),
     );
 
     expect(code).toBe(ErrorCode.RECRUITMENT_POLICY_INCOMPLETE);

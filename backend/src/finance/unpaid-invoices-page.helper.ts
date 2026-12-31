@@ -34,7 +34,10 @@ type OutstandingRow = Prisma.invoicesGetPayload<{
  */
 export type OutstandingRowRead = (
   tx: Prisma.TransactionClient,
-  args: Prisma.invoicesFindManyArgs & { include: typeof LEARNER_NAME },
+  args: Prisma.invoicesFindManyArgs & {
+    include: typeof LEARNER_NAME;
+    take: number;
+  },
 ) => Promise<OutstandingRow[]>;
 
 /**

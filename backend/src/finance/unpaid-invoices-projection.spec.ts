@@ -1,3 +1,6 @@
+import { firstValueFrom, of } from 'rxjs';
+import type { ExecutionContext } from '@nestjs/common';
+import { ResponseInterceptor } from '../common/interceptors/response.interceptor';
 import {
   projectResponse,
   RESPONSE_DTO_KEY,
@@ -45,5 +48,26 @@ describe('outstanding invoice page projection', () => {
         pagination: 'LIVE_KEYSET',
       }),
     ).toStrictEqual({ data: [row], meta, pagination: 'LIVE_KEYSET' });
+  });
+
+  it('keeps the pagination mode through the global response envelope', async () => {
+    const page = {
+      data: [],
+      meta: { total: 0, limit: 100, hasMore: false, nextCursor: null },
+      pagination: 'LIVE_KEYSET',
+    };
+    const context = {
+      getHandler: () => handler('getStudentUnpaidInvoices'),
+      switchToHttp: () => ({
+        getRequest: () => ({ method: 'GET', headers: {} }),
+        getResponse: () => ({ statusCode: 200 }),
+      }),
+    } as ExecutionContext;
+    const body = await firstValueFrom(
+      new ResponseInterceptor().intercept(context, {
+        handle: () => of(page),
+      }),
+    );
+    expect(body).toMatchObject({ success: true, data: page });
   });
 });

@@ -40,6 +40,27 @@ async function withdrawnAccounts(
   return new Set([...ledger, ...switchedOff].map((row) => row.user_id));
 }
 
+/** Guardian:learner pairs whose parent refused `communication` consent. */
+async function refusedPairs(
+  tx: Prisma.TransactionClient,
+  tenantId: string,
+  links: readonly BulkNoticeLink[],
+): Promise<Set<string>> {
+  const rows = await tx.parental_consents.findMany({
+    where: {
+      tenant_id: tenantId,
+      parent_id: { in: links.map((l) => l.userId) },
+      student_id: { in: links.map((l) => l.learnerId) },
+      consent_type: 'communication',
+      granted: false,
+    },
+    select: { parent_id: true, student_id: true },
+    distinct: ['parent_id', 'student_id'],
+    take: links.length * links.length,
+  });
+  return new Set(rows.map((r) => `${r.parent_id}:${r.student_id}`));
+}
+
 /** Guardian ids whose current preference for this purpose is opted out. */
 async function optedOutByPreference(
   tx: Prisma.TransactionClient,
@@ -115,10 +136,20 @@ async function lapsedPairs(
   return new Set([...stored].filter((pair) => !current.has(pair)));
 }
 
+/** In precedence order: an account with several reasons counts once. */
+export const LEFT_OUT_REASONS = [
+  'consent_withdrawn',
+  'blocked',
+  'opted_out',
+  'no_current_relationship',
+] as const;
+export type LeftOutReason = (typeof LEFT_OUT_REASONS)[number];
+
 /**
  * features/feature-09 FR-030 + FR-012: the dispatch audience rules (SMS opt-in,
- * preference, block) with withdrawn consent and lapsed recipient relationships,
- * read at the decision. `excluded` counts guardian accounts, not links.
+ * preference, block) with withdrawn or refused consent and lapsed recipient
+ * relationships, read at the moment `at`. `leftOut` names each guardian account
+ * none of whose links passes; it never leaves the server as it is.
  */
 export async function dropWithheldGuardians(
   tx: Prisma.TransactionClient,
@@ -126,8 +157,9 @@ export async function dropWithheldGuardians(
   authorId: string,
   links: readonly BulkNoticeLink[],
   at: Date,
-): Promise<{ recipients: string[]; excluded: number }> {
-  if (links.length === 0) return { recipients: [], excluded: 0 };
+): Promise<{ recipients: string[]; leftOut: Map<string, LeftOutReason> }> {
+  const leftOut = new Map<string, LeftOutReason>();
+  if (links.length === 0) return { recipients: [], leftOut };
   const userIds = [...new Set(links.map((l) => l.userId))];
   const guardianIds = [...new Set(links.map((l) => l.guardianId))];
   const optedIn = await tx.guardians.findMany({
@@ -143,16 +175,31 @@ export async function dropWithheldGuardians(
     userIds,
   );
   const withdrawn = await withdrawnAccounts(tx, tenantId, userIds);
+  const refused = await refusedPairs(tx, tenantId, links);
   const optedOut = await optedOutByPreference(tx, tenantId, guardianIds, at);
   const lapsed = await lapsedPairs(tx, tenantId, links, at);
-  const kept = links.filter(
-    (l) =>
-      allowed.has(l.guardianId) &&
-      !optedOut.has(l.guardianId) &&
-      !blocked.has(l.userId) &&
-      !withdrawn.has(l.userId) &&
-      !lapsed.has(`${l.guardianId}:${l.learnerId}`),
-  );
-  const recipients = [...new Set(kept.map((l) => l.userId))].sort();
-  return { recipients, excluded: userIds.length - recipients.length };
+
+  const reasonFor = (l: BulkNoticeLink): LeftOutReason | null => {
+    if (withdrawn.has(l.userId) || refused.has(`${l.userId}:${l.learnerId}`))
+      return 'consent_withdrawn';
+    if (blocked.has(l.userId)) return 'blocked';
+    if (!allowed.has(l.guardianId) || optedOut.has(l.guardianId))
+      return 'opted_out';
+    if (lapsed.has(`${l.guardianId}:${l.learnerId}`))
+      return 'no_current_relationship';
+    return null;
+  };
+  const recipients = new Set<string>();
+  for (const link of links) {
+    const reason = reasonFor(link);
+    if (!reason) {
+      recipients.add(link.userId);
+      continue;
+    }
+    const known = leftOut.get(link.userId);
+    const rank = (r: LeftOutReason) => LEFT_OUT_REASONS.indexOf(r);
+    if (!known || rank(reason) < rank(known)) leftOut.set(link.userId, reason);
+  }
+  for (const userId of recipients) leftOut.delete(userId);
+  return { recipients: [...recipients].sort(), leftOut };
 }

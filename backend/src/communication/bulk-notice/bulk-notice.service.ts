@@ -11,6 +11,7 @@ import {
   decideBulkNoticeIn,
   type DecideArgs,
 } from './bulk-notice-decide.helper';
+import { withLeftOutPreview } from './bulk-notice-left-out.helper';
 import {
   DEFAULT_PAGE,
   afterClass,
@@ -80,14 +81,22 @@ export class BulkNoticeService {
       take: (query.limit ?? DEFAULT_PAGE) + 1,
     });
     const page = pageOf(rows, query.limit ?? DEFAULT_PAGE);
+    const views = await toBulkNoticeViews(
+      this.prisma,
+      actor.tenantId,
+      actor.actorId,
+      page.items,
+    );
     return {
       pagination: 'LIVE_KEYSET' as const,
-      items: await toBulkNoticeViews(
-        this.prisma,
-        actor.tenantId,
-        actor.actorId,
-        page.items,
-      ),
+      items: own
+        ? views
+        : await withLeftOutPreview(
+            this.prisma,
+            actor.tenantId,
+            page.items,
+            views,
+          ),
       next_cursor: page.next_cursor,
     };
   }
@@ -161,10 +170,11 @@ export class BulkNoticeService {
   }
 
   async decide(args: DecideArgs) {
-    const row = await this.prisma.$transaction((tx) =>
+    const { notice, leftOut } = await this.prisma.$transaction((tx) =>
       decideBulkNoticeIn(tx, this.transport, args),
     );
-    return this.view(args, row);
+    const view = await this.view(args, notice);
+    return leftOut ? { ...view, left_out: leftOut } : view;
   }
 
   private async view(

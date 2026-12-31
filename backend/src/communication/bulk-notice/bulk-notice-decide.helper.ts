@@ -7,7 +7,10 @@ import {
 import type { Prisma, bulk_notices } from '@prisma/client';
 import { resolveBulkNoticeLinks } from './bulk-notice-audience.helper';
 import { dropWithheldGuardians } from './bulk-notice-consent.helper';
+import { summarizeLeftOut } from './bulk-notice-left-out.helper';
+import { sendBulkNotice } from './bulk-notice-send.helper';
 import type { BulkNoticeTransport } from './bulk-notice.transport';
+import type { BulkNoticeLeftOutDto } from './dto/bulk-notice.dto';
 
 export interface DecideArgs {
   tenantId: string;
@@ -26,7 +29,7 @@ export async function decideBulkNoticeIn(
   tx: Prisma.TransactionClient,
   transport: BulkNoticeTransport,
   args: DecideArgs,
-): Promise<bulk_notices> {
+): Promise<{ notice: bulk_notices; leftOut?: BulkNoticeLeftOutDto }> {
   const { tenantId, actorId, schools, noticeId, decision } = args;
   const notice = await tx.bulk_notices.findFirst({
     where: {
@@ -42,27 +45,28 @@ export async function decideBulkNoticeIn(
   const status = decision === 'approve' ? 'sent' : 'rejected';
   if (notice.status !== 'pending') {
     if (notice.decided_by === actorId && notice.status === status) {
-      return notice;
+      return { notice };
     }
     throw new ConflictException('BULK_NOTICE_ALREADY_DECIDED');
   }
   const organizationId = notice.organization_id;
   const decidedAt = new Date();
-  const { recipients, excluded } =
+  const links =
     decision === 'approve'
-      ? await dropWithheldGuardians(
+      ? await resolveBulkNoticeLinks(
           tx,
           tenantId,
-          notice.requested_by,
-          await resolveBulkNoticeLinks(
-            tx,
-            tenantId,
-            organizationId,
-            notice.class_id,
-          ),
-          decidedAt,
+          organizationId,
+          notice.class_id,
         )
-      : { recipients: [], excluded: 0 };
+      : [];
+  const { recipients, leftOut } = await dropWithheldGuardians(
+    tx,
+    tenantId,
+    notice.requested_by,
+    links,
+    decidedAt,
+  );
   if (decision === 'approve' && recipients.length === 0) {
     throw new UnprocessableEntityException('BULK_NOTICE_NO_RECIPIENTS');
   }
@@ -70,7 +74,7 @@ export async function decideBulkNoticeIn(
     status,
     decided_by: actorId,
     decided_at: decidedAt,
-    recipient_count: recipients.length,
+    recipient_count: 0,
   };
   const taken = await tx.bulk_notices.updateMany({
     where: {
@@ -84,18 +88,28 @@ export async function decideBulkNoticeIn(
   if (taken.count !== 1) {
     throw new ConflictException('BULK_NOTICE_ALREADY_DECIDED');
   }
+  let sent = 0;
   if (recipients.length > 0) {
-    const receipts = await transport.deliver(recipients);
-    await tx.bulk_notice_recipients.createMany({
-      data: receipts.map((receipt) => ({
+    const result = await sendBulkNotice(tx, transport, {
+      tenantId,
+      organizationId,
+      noticeId,
+      authorId: notice.requested_by,
+      links,
+      approved: recipients,
+    });
+    sent = result.sent;
+    for (const [userId, reason] of result.leftOut) leftOut.set(userId, reason);
+    await tx.bulk_notices.updateMany({
+      where: {
+        id: noticeId,
         tenant_id: tenantId,
         organization_id: organizationId,
-        bulk_notice_id: noticeId,
-        recipient_user_id: receipt.recipientUserId,
-        transport_ref: receipt.ref,
-      })),
+      },
+      data: { recipient_count: sent },
     });
   }
+  const summary = summarizeLeftOut(leftOut);
   await tx.audit_logs.create({
     data: {
       tenant_id: tenantId,
@@ -105,12 +119,16 @@ export async function decideBulkNoticeIn(
       resource_id: noticeId,
       changes: {
         status,
-        recipients: recipients.length,
-        excluded,
+        recipients: sent,
+        excluded: summary.total,
+        not_sent_at_sending: recipients.length - sent,
         transport: 'TEST',
       },
       status: 'success',
     },
   });
-  return { ...notice, ...decided };
+  return {
+    notice: { ...notice, ...decided, recipient_count: sent },
+    ...(decision === 'approve' ? { leftOut: summary } : {}),
+  };
 }

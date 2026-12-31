@@ -78,6 +78,33 @@ export class BulkNoticeAudiencePageDto {
   next_cursor!: string | null;
 }
 
+export class BulkNoticeLeftOutReasonDto {
+  @ApiProperty({
+    enum: [
+      'consent_withdrawn',
+      'blocked',
+      'opted_out',
+      'no_current_relationship',
+    ],
+  })
+  reason!: string;
+
+  @ApiProperty() count!: number;
+}
+
+/** Guardian accounts left out, as numbers only. */
+export class BulkNoticeLeftOutDto {
+  @ApiProperty() total!: number;
+
+  @ApiProperty({
+    type: () => [BulkNoticeLeftOutReasonDto],
+    nullable: true,
+    maxItems: 4,
+    description: 'Null when fewer than 5 are left out',
+  })
+  by_reason!: BulkNoticeLeftOutReasonDto[] | null;
+}
+
 export class BulkNoticeDto {
   @ApiProperty({ format: 'uuid' }) id!: string;
   @ApiProperty() class_name!: string;
@@ -88,6 +115,11 @@ export class BulkNoticeDto {
   @ApiProperty() recipient_count!: number;
   @ApiProperty() requested_by_me!: boolean;
   @ApiProperty() created_at!: string;
+  @ApiPropertyOptional({
+    type: () => BulkNoticeLeftOutDto,
+    description: 'For the approver: before the decision and in its answer',
+  })
+  left_out?: BulkNoticeLeftOutDto;
   @ApiProperty({
     enum: ['TEST'],
     description: 'Nothing leaves the platform',

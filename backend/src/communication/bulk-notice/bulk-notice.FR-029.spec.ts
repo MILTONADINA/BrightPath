@@ -421,7 +421,20 @@ describe('governed bulk notice', () => {
           .rows('comm_recipient_relationships')
           .push(relationship('revoked')),
     ],
+    [
+      'a refused parental communication consent',
+      () => world.rows('parental_consents').push(refusal('learner-1')),
+    ],
   ];
+
+  const refusal = (student_id: string, consent_type = 'communication') => ({
+    id: randomUUID(),
+    tenant_id: TENANT,
+    parent_id: PARENT,
+    student_id,
+    consent_type,
+    granted: false,
+  });
 
   const approveAsSecondPerson = async () => {
     const id = await draft();
@@ -469,5 +482,128 @@ describe('governed bulk notice', () => {
     expect(response.status).toBe(422);
     expect(world.rows('bulk_notices')[0]).toMatchObject({ status: 'pending' });
     expect(world.rows('bulk_notice_recipients')).toEqual([]);
+  });
+
+  it('keeps a guardian who refused another consent or for another child', async () => {
+    await start();
+    author();
+    approver();
+    world
+      .rows('parental_consents')
+      .push(refusal('learner-2'), refusal('learner-1', 'photo'));
+    const { response } = await approveAsSecondPerson();
+    expect(response.body).toMatchObject({ recipient_count: 1 });
+  });
+
+  /** Changes the records after approval took the notice, before the send. */
+  const betweenApprovalAndSending = (change: () => unknown) => {
+    const notices = world.db.bulk_notices as {
+      updateMany: (args: unknown) => Promise<unknown>;
+    };
+    const take = notices.updateMany;
+    let changed = false;
+    notices.updateMany = async (args: unknown) => {
+      const taken = await take(args);
+      if (!changed) change();
+      changed = true;
+      return taken;
+    };
+  };
+
+  it.each(withheld)(
+    'sends nothing when %s arrives between approval and sending',
+    async (_name, arrange) => {
+      await start();
+      author();
+      approver();
+      betweenApprovalAndSending(arrange);
+      const { id, response } = await approveAsSecondPerson();
+      expect(response.status).toBe(200);
+      expect(response.body).toMatchObject({
+        status: 'sent',
+        recipient_count: 0,
+        left_out: { total: 2, by_reason: null },
+      });
+      expect(world.rows('bulk_notice_recipients')).toEqual([
+        expect.objectContaining({
+          recipient_user_id: PARENT,
+          transport_ref: expect.stringMatching(/^test:not-sent-consent:/),
+        }),
+      ]);
+      expect(world.rows('bulk_notices')[0]).toMatchObject({
+        recipient_count: 0,
+      });
+      // Repeating the decision, even once consent is back, sends nothing.
+      world.rows('guardians')[0].sms_opt_in = true;
+      await decide(id, 'approve').expect(200);
+      expect(world.rows('bulk_notice_recipients')).toHaveLength(1);
+    },
+  );
+
+  /** `count` further guardians of the class, each with one way to be left out. */
+  const addGuardians = (count: number, sms_opt_in: boolean) =>
+    Array.from({ length: count }, () => {
+      const guardianId = randomUUID();
+      const userId = randomUUID();
+      world.rows('guardians').push(guardian(guardianId, userId, sms_opt_in));
+      world.rows('student_guardians').push({
+        id: randomUUID(),
+        tenant_id: TENANT,
+        student_id: 'learner-1',
+        guardian_id: guardianId,
+        guardians: { user_id: userId },
+      });
+      return userId;
+    });
+
+  const queued = async () => {
+    as(APPROVER);
+    const queue = await http()
+      .get('/communication/bulk-notices/approvals')
+      .expect(200);
+    return (queue.body as { items: Row[] }).items[0];
+  };
+
+  it('tells the approver before deciding only the total when under 5', async () => {
+    await start();
+    author();
+    approver();
+    await draft();
+    expect(await queued()).toMatchObject({
+      left_out: { total: 1, by_reason: null },
+    });
+    expect(world.rows('bulk_notices')[0]).toMatchObject({ status: 'pending' });
+    as(PERSON);
+    const mine = await http().get('/communication/bulk-notices').expect(200);
+    expect((mine.body as { items: Row[] }).items[0].left_out).toBeUndefined();
+  });
+
+  it('counts per kind of reason for 5 or more, naming nobody', async () => {
+    await start();
+    author();
+    approver();
+    addGuardians(3, false);
+    const [blocked] = addGuardians(1, true);
+    world.rows('comm_user_blocks').push({
+      tenant_id: TENANT,
+      blocker_id: blocked,
+      blockee_id: PERSON,
+      state: 'active',
+    });
+    await draft();
+    const item = await queued();
+    expect(item.left_out).toEqual({
+      total: 5,
+      by_reason: [
+        { reason: 'blocked', count: 1 },
+        { reason: 'opted_out', count: 4 },
+      ],
+    });
+    expect(JSON.stringify(item)).not.toContain(blocked);
+    const decided = await decide(item.id as string, 'approve').expect(200);
+    expect(decided.body).toMatchObject({
+      recipient_count: 1,
+      left_out: item.left_out,
+    });
   });
 });

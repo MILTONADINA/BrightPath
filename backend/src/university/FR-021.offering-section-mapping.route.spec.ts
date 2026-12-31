@@ -144,6 +144,16 @@ describe('FR-021 offering to class-section mapping routes', () => {
   };
 
   describe.each(ROUTES)('%s', (_name, method, url, body, ok) => {
+    it('refuses a holder without a second factor and writes nothing', async () => {
+      const w = world([mapping()]);
+      w.named(CAPABILITY);
+      w.db.$queryRaw = () => Promise.resolve([]);
+      const before = JSON.stringify(w.tables);
+      const res = await call(w, method, url, body);
+      expect(res.status).toBe(403);
+      expect(JSON.stringify(w.tables)).toBe(before);
+    });
+
     it('admits a stored named grant holder of the school', async () => {
       const w = world([mapping()]);
       w.named(CAPABILITY);

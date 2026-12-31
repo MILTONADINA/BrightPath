@@ -254,6 +254,30 @@ describe('FR-022-AC2 versioned-timetable routes admit stored grants only', () =>
     expect(offerings.body.items ?? []).toEqual([]);
   });
 
+  it('a drafter of this school is offered its class section', async () => {
+    const w = world();
+    w.named('timetable.draft');
+    const classes = await call(w, 'get', '/timetables/options/classes');
+    const items = (classes.body.data ?? classes.body.items ?? classes.body) as {
+      id: string;
+    }[];
+    expect(items.map((item) => item.id)).toEqual([SECTION]);
+  });
+
+  // A REQUIRED grant without a live second factor is refused before any work.
+  it.each(ROUTES.filter(([capability]) => capability === 'timetable.publish'))(
+    'refuses %s without a second factor: %s %s',
+    async (capability, method, url, body) => {
+      const w = world();
+      w.named(capability);
+      w.db.$queryRaw = () => Promise.resolve([]);
+      const before = JSON.stringify(w.tables);
+      const res = await call(w, method, url, body);
+      expect(res.status).toBe(403);
+      expect(JSON.stringify(w.tables)).toBe(before);
+    },
+  );
+
   it('FR-022-AC4 offers only the offerings mapped to the chosen class section', async () => {
     const w = world();
     w.named('timetable.draft');

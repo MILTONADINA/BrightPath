@@ -11,6 +11,7 @@ import {
   IsOptional,
   IsString,
   IsUUID,
+  Max,
   MaxLength,
   Min,
   ValidateNested,
@@ -35,7 +36,11 @@ export class LmsAccessDecisionDto extends LmsSchoolQueryDto {
   stage?: 'draft';
 
   @ApiProperty({ format: 'uuid' }) @IsUUID() intentId!: string;
-  @ApiProperty({ minimum: 0 }) @IsInt() @Min(0) baseVersion!: number;
+  @ApiProperty({ minimum: 0, maximum: 2147483647 })
+  @IsInt()
+  @Min(0)
+  @Max(2147483647)
+  baseVersion!: number;
   @ApiProperty({ format: 'uuid' }) @IsUUID() requestedBy!: string;
   @ApiProperty() @IsString() @IsNotEmpty() @MaxLength(500) reason!: string;
   @ApiProperty() @IsString() @IsNotEmpty() @MaxLength(128) evidenceRef!: string;
@@ -88,10 +93,11 @@ export class LmsGuardianTargetDto {
   @ApiProperty({ enum: ['summary', 'content'] })
   @IsIn(['summary', 'content'])
   projection!: 'summary' | 'content';
-  @ApiProperty({ minimum: 1 })
+  @ApiProperty({ minimum: 1, maximum: 2147483647 })
   @Transform(({ value }) => queryInt(value))
   @IsInt()
   @Min(1)
+  @Max(2147483647)
   publicationVersion!: number;
   @ApiProperty()
   @IsString()
@@ -131,10 +137,6 @@ export class LmsAccommodationDecisionDto extends LmsAccessDecisionDto {
   @ValidateNested()
   @Type(() => LmsAccommodationTargetDto)
   target!: LmsAccommodationTargetDto;
-}
-
-export class LmsGuardianReadQueryDto extends LmsGuardianTargetDto {
-  @ApiProperty({ format: 'uuid' }) @IsUUID() schoolId!: string;
 }
 
 export class LmsGuardianHistoryQueryDto extends LmsHistoryQueryDto {

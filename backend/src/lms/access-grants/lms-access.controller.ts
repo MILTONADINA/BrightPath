@@ -32,7 +32,7 @@ import {
   LmsAccommodationViewDto,
   LmsGuardianAccessDto,
   LmsGuardianDecisionDto,
-  LmsGuardianReadQueryDto,
+  LmsGuardianTargetDto,
 } from './lms-access.dto';
 
 /**
@@ -106,14 +106,13 @@ export class LmsAccessController {
   @ProjectedResponse(LmsGuardianAccessDto)
   async guardianAccess(
     @Req() req: AuthenticatedRequest,
-    @Query() query: LmsGuardianReadQueryDto,
+    @Query() target: LmsGuardianTargetDto,
   ): Promise<LmsGuardianAccessDto> {
-    const { schoolId, ...target } = query;
-    const actor = await this.scope.resolve(req, schoolId);
+    const actor = await this.scope.resolveForMaterial(req, target.materialId);
     return this.guardians.authorize(
       {
         tenantId: actor.tenantId,
-        organizationId: schoolId,
+        organizationId: actor.schoolId,
         userId: actor.personId,
       },
       target,

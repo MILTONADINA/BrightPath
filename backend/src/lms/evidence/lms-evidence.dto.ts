@@ -16,7 +16,11 @@ import { LmsSchoolQueryDto } from '../lms-lifecycle.dto';
 /** The signed record every evidence write carries; `preparedBy` drafted it. */
 export class LmsEvidenceWriteDto extends LmsSchoolQueryDto {
   @ApiProperty({ format: 'uuid' }) @IsUUID() intentId!: string;
-  @ApiProperty({ minimum: 0 }) @IsInt() @Min(0) baseVersion!: number;
+  @ApiProperty({ minimum: 0, maximum: 2147483647 })
+  @IsInt()
+  @Min(0)
+  @Max(2147483647)
+  baseVersion!: number;
   @ApiProperty({ format: 'uuid' }) @IsUUID() preparedBy!: string;
   @ApiProperty() @IsString() @IsNotEmpty() @MaxLength(500) reason!: string;
   @ApiProperty() @IsString() @IsNotEmpty() @MaxLength(128) evidenceRef!: string;

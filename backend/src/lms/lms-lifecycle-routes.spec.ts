@@ -450,11 +450,19 @@ it('drafter sentinel: refuses a requestedBy who is not a live person of the tena
 });
 
 it('answers a guardian only about their own grant', async () => {
-  const answer = await get('/lms/access/guardian-access', {
-    ...Object.fromEntries(
-      Object.entries(target).map(([key, value]) => [key, String(value)]),
-    ),
+  // The school comes from the material, so it must exist and none is sent.
+  Object.assign(t.w.db, {
+    course_materials: {
+      findFirst: () => Promise.resolve({ organization_id: SCHOOL }),
+    },
   });
+  const answer = await request(t.app.getHttpServer())
+    .get('/lms/access/guardian-access')
+    .query(
+      Object.fromEntries(
+        Object.entries(target).map(([key, value]) => [key, String(value)]),
+      ),
+    );
   expect(answer.body.code).toBe('LMS.ACCESS.GUARDIAN_SCOPE_DENIED');
 });
 

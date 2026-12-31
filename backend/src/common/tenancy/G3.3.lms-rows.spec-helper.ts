@@ -30,7 +30,7 @@ import {
   LmsAccommodationDecisionDto,
   LmsGuardianDecisionDto,
   LmsGuardianHistoryQueryDto,
-  LmsGuardianReadQueryDto,
+  LmsGuardianTargetDto,
 } from '../../lms/access-grants/lms-access.dto';
 import { LmsCompletionReadsController } from '../../lms/evidence/lms-completion-reads.controller';
 import { LmsDiscussionReadsController } from '../../lms/evidence/lms-discussion-reads.controller';
@@ -320,18 +320,29 @@ function refusedCall(route: CompiledRoute): Lms {
           },
         }),
       ),
-    'LmsAccessController.guardianAccess': async (p, c) =>
-      (await access(p)).guardianAccess(
+    // The school is the material's own: the caller names none.
+    'LmsAccessController.guardianAccess': async (p, c) => {
+      Object.assign(p, {
+        course_materials: {
+          findFirst: ({ where }: { where: { tenant_id: string } }) =>
+            Promise.resolve(
+              where.tenant_id === TENANT
+                ? { organization_id: at(c).schoolId }
+                : null,
+            ),
+        },
+      });
+      return (await access(p)).guardianAccess(
         auth(c),
-        Object.assign(new LmsGuardianReadQueryDto(), {
-          ...at(c),
+        Object.assign(new LmsGuardianTargetDto(), {
           ...chain,
           guardianUserId: c.person ?? ADMIN,
           projection: 'summary',
           publicationVersion: 1,
           releaseProfileVersion: 'profile-1',
         }),
-      ),
+      );
+    },
     'LmsAccessPolicyReadsController.current': async (p, c) =>
       (await policies(p)).current(auth(c), 'lms_guardian_material', at(c)),
     'LmsAccessPolicyReadsController.history': async (p, c) =>

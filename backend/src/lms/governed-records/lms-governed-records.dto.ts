@@ -11,6 +11,7 @@ import {
   IsOptional,
   IsString,
   IsUUID,
+  Max,
   MaxLength,
   Min,
   ValidateNested,
@@ -27,7 +28,11 @@ const PROOF = GOVERNED['offline-quiz-proofs'].actions;
 
 class GovernedDraftDto extends LmsSchoolQueryDto {
   @ApiProperty() @IsString() @IsNotEmpty() @MaxLength(200) intentId!: string;
-  @ApiProperty({ minimum: 0 }) @IsInt() @Min(0) baseVersion!: number;
+  @ApiProperty({ minimum: 0, maximum: 2147483647 })
+  @IsInt()
+  @Min(0)
+  @Max(2147483647)
+  baseVersion!: number;
   @ApiProperty() @IsString() @IsNotEmpty() @MaxLength(500) reason!: string;
   @ApiProperty() @IsString() @IsNotEmpty() @MaxLength(200) evidenceRef!: string;
 }

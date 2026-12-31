@@ -4,6 +4,7 @@ import {
   IsNotEmpty,
   IsString,
   IsUUID,
+  Max,
   MaxLength,
   Min,
 } from 'class-validator';
@@ -31,9 +32,10 @@ export class LmsGovernancePublishDto {
   @IsUUID()
   intentId!: string;
 
-  @ApiProperty({ minimum: 0 })
+  @ApiProperty({ minimum: 0, maximum: 2147483647 })
   @IsInt()
   @Min(0)
+  @Max(2147483647)
   baseVersion!: number;
 
   @ApiProperty({ maxLength: 128 })

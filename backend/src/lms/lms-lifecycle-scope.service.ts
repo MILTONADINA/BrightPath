@@ -67,6 +67,21 @@ export class LmsLifecycleScope {
     };
   }
 
+  /** The school is the named material's own (FR-004); the caller names none. */
+  async resolveForMaterial(
+    request: AuthenticatedRequest,
+    materialId: string,
+  ): Promise<LifecycleActor> {
+    // A support session is refused before anything is read.
+    requestGrantPrincipalId(request);
+    const material = await this.prisma.course_materials.findFirst({
+      where: { id: materialId, tenant_id: requestTenantId(request) },
+      select: { organization_id: true },
+    });
+    if (!material) this.refuse();
+    return this.resolve(request, material.organization_id);
+  }
+
   private async holdsLmsGrant(
     schoolId: string,
     personId: string,

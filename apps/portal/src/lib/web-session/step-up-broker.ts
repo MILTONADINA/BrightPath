@@ -85,7 +85,7 @@ let confirming: Promise<boolean> | null = null;
 
 export async function resendAfterSecondFactor<T>(error: unknown, resend: () => Promise<T>): Promise<T> {
   if (!isBffSessionMode() || activeHandler === null) throw error;
-  confirming ??= activeHandler("ROLE_GRANT").finally(() => {
+  confirming ??= activeHandler("SCHOOL_DUTY").finally(() => {
     confirming = null;
   });
   if (!(await confirming)) throw error;

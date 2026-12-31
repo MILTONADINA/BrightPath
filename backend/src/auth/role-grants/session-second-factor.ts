@@ -24,7 +24,7 @@ export function carryRequest(
   _response: unknown,
   next: () => void,
 ): void {
-  requests.run(request as Carried, next);
+  requests.run(request, next);
 }
 
 /** True only when this session's one snapshot proved a second factor. */

@@ -20,7 +20,7 @@ vi.mock('./auth/web-session', async (actual) => ({
  * and is sent once more with the same Idempotency-Key.
  */
 const sent: InternalAxiosRequestConfig[] = [];
-const confirm = vi.fn<() => Promise<boolean>>();
+const confirm = vi.fn<(purpose: string) => Promise<boolean>>();
 const original = backendApi.defaults.adapter;
 let unregister: () => void;
 let refusals = 1;
@@ -63,6 +63,8 @@ describe.each(writes)('%s refused for the second factor', (_name, write) => {
     expect(sent[0].headers['Idempotency-Key']).toBe('intent-1');
     expect(sent[1].data).toBe(sent[0].data);
     expect(sent[1].url).toBe(sent[0].url);
+    // One purpose, one power: never the purpose of another act.
+    expect(confirm.mock.calls[0]).toEqual(['SCHOOL_DUTY']);
   });
 
   it('keeps the refusal when the dialog is cancelled', async () => {

@@ -37,7 +37,6 @@ import {
   routeGuards,
   type CompiledRoute,
 } from '../testing/app-module-routes.spec-helper';
-import { RolesGuard } from '../../auth/roles.guard';
 import { SecurityOperationsCapabilityGuard } from '../../security-ops/security-operations-capability.guard';
 import { SecurityRoundAssignmentsController } from '../../security-ops/security-round-assignments.controller';
 import { ReportCardDeliveryDraftController } from '../../record-boundaries/report-cards/report-card-delivery-draft.controller';

@@ -6,6 +6,10 @@ import {
   writeLifecycleAudit,
 } from '../tenancy-lifecycle/tenancy-lifecycle-intent.helper';
 import { ensureAcceptedInviteeMirror } from '../identity/identity-invitation-accept-user-mirror.helper';
+import {
+  FOUNDER_SETUP_CAPABILITIES,
+  issueFounderSetupGrants,
+} from './school-signup-setup-grants.helper';
 import type { SignupScope } from './school-signup.ports';
 
 /** Separate founder authority: NEVER widen writeRoleGrant's operator/invitation rules. */
@@ -65,6 +69,12 @@ export async function grantSignupFounder(
       reason: 'verified-founder',
     },
   });
+  await issueFounderSetupGrants(tx, {
+    scope,
+    founder: subject,
+    issuer: grantorSubject,
+    now,
+  });
   const actor = await ensureAcceptedInviteeMirror(tx, subject, scope.tenantId);
   await writeLifecycleAudit(tx, {
     tenantId: scope.tenantId,
@@ -75,6 +85,7 @@ export async function grantSignupFounder(
     changes: {
       organization_id: scope.organizationId,
       signup_id: scope.signupId,
+      setup_grants: [...FOUNDER_SETUP_CAPABILITIES],
     },
   });
   return grant.id;

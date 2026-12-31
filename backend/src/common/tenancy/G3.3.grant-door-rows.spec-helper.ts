@@ -7,6 +7,7 @@ import {
   SIBLING,
   TENANT,
 } from '../../auth/role-grants/named-grant-route.spec-helper';
+import { SCHOOL_CAPABILITIES } from '../../auth/role-grants/school-capability.catalogue';
 import { SCHOOL_GRANT_DOOR_KEY } from '../../auth/role-grants/school-grant-door.helper';
 import { SCHOOL_GRANT_ROUTE } from '../../auth/role-grants/school-grant-route';
 import { RolesGuard } from '../../auth/roles.guard';
@@ -96,7 +97,12 @@ export const proveSchoolGrantDoor: Prover = async (route) => {
       foreignTenant: '403',
       suppliedTenant: '403',
       impersonated: '403',
-      noSecondFactor: '403 SECURITY.STEP_UP.REQUIRED',
+      // A capability the catalogue declares without a second factor admits.
+      noSecondFactor:
+        SCHOOL_CAPABILITIES[capability as keyof typeof SCHOOL_CAPABILITIES]
+          .mfa === 'REQUIRED'
+          ? '403 SECURITY.STEP_UP.REQUIRED'
+          : `ADMIT:${SCHOOL}`,
       afterRevocation: '403',
     },
   };

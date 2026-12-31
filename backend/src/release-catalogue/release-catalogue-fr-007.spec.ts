@@ -576,6 +576,21 @@ const PINNED: Record<string, string> = {
     'GET /api/v1/schools/:organizationId/staff-candidates',
   'employment.existing_member.hire':
     'POST /api/v1/schools/:organizationId/staff-records',
+  // Base-branch rows: notification inbox and academic set-up reads.
+  'academic.level_structure.list': 'GET /api/v1/academic/level-structures',
+  'academic.level_structure.read': 'GET /api/v1/academic/level-structures/:id',
+  'academic.locale_policy.read': 'GET /api/v1/settings/locale-policy',
+  'academic.subject.list': 'GET /api/v1/academic/subject-versions',
+  'academic.subject.read': 'GET /api/v1/academic/subject-versions/:id',
+  'notification.inbox.list': 'GET /api/v1/notifications',
+  'notification.inbox.mark-read': 'POST /api/v1/notifications/:id/read',
+  'notification.inbox.unread-count': 'GET /api/v1/notifications/unread-count',
+  // J076 and J082 reads (BM-242, PENDING REGISTRATION): listed, not admitted.
+  'finance.payment_status.list': 'GET /api/v1/payments/initiations',
+  'finance.payment_status.read': 'GET /api/v1/payments/status/:reference',
+  'employment.transition.current_read':
+    'GET /api/v1/staff/:id/employment-transitions/current',
+  'employment.exit_subject.list': 'GET /api/v1/employment-exit/staff',
 };
 
 describe('FR-007 closed, versioned operation catalogue', () => {

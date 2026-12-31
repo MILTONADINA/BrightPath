@@ -268,6 +268,10 @@ const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
     'university.research_catalogue.revoke',
   ],
   SCHOOL_GRANT_DOOR: [
+    'finance.payment_status.list',
+    'finance.payment_status.read',
+    'employment.transition.current_read',
+    'employment.exit_subject.list',
     'transport.handover_authority.issue',
     'transport.handover_authority.revoke',
     'transport.handover_authority.list',
@@ -429,7 +433,6 @@ const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
     // School-scoped read behind the capability guard (feature 31 FR-039).
     // Ledger BM-128; review merge-receipts/verifier-class-list-b1381a0371.json;
     // supervisor ruling 2026-12-23, owner confirms before main.
-    'attendance.class.markable_list',
     'attendance.session.list',
     'attendance.session.read',
     'attendance.session.roster',

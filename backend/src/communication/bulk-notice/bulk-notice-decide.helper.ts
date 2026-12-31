@@ -109,7 +109,7 @@ export async function decideBulkNoticeIn(
       data: { recipient_count: sent },
     });
   }
-  const summary = summarizeLeftOut(leftOut);
+  const summary = summarizeLeftOut(leftOut, sent);
   await tx.audit_logs.create({
     data: {
       tenant_id: tenantId,
@@ -120,7 +120,7 @@ export async function decideBulkNoticeIn(
       changes: {
         status,
         recipients: sent,
-        excluded: summary.total,
+        excluded: leftOut.size,
         not_sent_at_sending: recipients.length - sent,
         transport: 'TEST',
       },

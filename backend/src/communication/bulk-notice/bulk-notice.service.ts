@@ -174,7 +174,9 @@ export class BulkNoticeService {
       decideBulkNoticeIn(tx, this.transport, args),
     );
     const view = await this.view(args, notice);
-    return leftOut ? { ...view, left_out: leftOut } : view;
+    // The decider never drafted it: no drafting estimate to subtract from.
+    const told = { ...view, estimated_count: view.recipient_count };
+    return leftOut ? { ...told, left_out: leftOut } : told;
   }
 
   private async view(

@@ -14,17 +14,21 @@ import type {
   BulkNoticeLeftOutDto,
 } from './dto/bulk-notice.dto';
 
-/** Below this many only the total is told (FR-030, PROVISIONAL). */
+/** Below this many left out only the receiving total is told (FR-030, PROVISIONAL). */
 export const LEFT_OUT_BREAKDOWN_MIN = 5;
 
 /** Counts only: no account travels with a reason. */
 export function summarizeLeftOut(
   leftOut: ReadonlyMap<string, LeftOutReason>,
+  willReceive: number,
 ): BulkNoticeLeftOutDto {
   const reasons = [...leftOut.values()];
   const total = reasons.length;
-  if (total < LEFT_OUT_BREAKDOWN_MIN) return { total, by_reason: null };
+  if (total < LEFT_OUT_BREAKDOWN_MIN) {
+    return { will_receive: willReceive, total: null, by_reason: null };
+  }
   return {
+    will_receive: willReceive,
     total,
     by_reason: LEFT_OUT_REASONS.map((reason) => ({
       reason,
@@ -55,19 +59,21 @@ async function countLeftOut(
     if (error instanceof UnprocessableEntityException) return undefined;
     throw error;
   }
-  const { leftOut } = await dropWithheldGuardians(
+  const { recipients, leftOut } = await dropWithheldGuardians(
     tx,
     tenantId,
     row.requested_by,
     links,
     at,
   );
-  return summarizeLeftOut(leftOut);
+  return summarizeLeftOut(leftOut, recipients.length);
 }
 
 /**
  * features/feature-09 FR-030: for each pending notice another person drafted,
- * how many would be left out if it were approved now. A failed read throws.
+ * who would receive it and be left out if it were approved now. The drafting
+ * estimate is replaced, or the hidden left-out number could be subtracted from
+ * it. A failed read throws.
  */
 export async function withLeftOutPreview(
   tx: Prisma.TransactionClient,
@@ -90,7 +96,11 @@ export async function withLeftOutPreview(
       summary = await countLeftOut(tx, tenantId, row, at);
       if (summary) known.set(key, summary);
     }
-    out.push(summary ? { ...view, left_out: summary } : view);
+    out.push(
+      summary
+        ? { ...view, estimated_count: summary.will_receive, left_out: summary }
+        : view,
+    );
   }
   return out;
 }

@@ -1,5 +1,9 @@
 import { Prisma } from '@prisma/client';
 import { findCurrentPreference } from '../comm-preference-rules.helper';
+import {
+  consentedPairs,
+  guardianRecordsOfAccounts,
+} from '../guardian-account-consent.helper';
 import { ACTIVE_STATES } from '../recipient-link-rules.helper';
 import { findBlockedRecipientIds } from '../user-block-rules.helper';
 import type { BulkNoticeLink } from './bulk-notice-audience.helper';
@@ -38,27 +42,6 @@ async function withdrawnAccounts(
     take: userIds.length,
   });
   return new Set([...ledger, ...switchedOff].map((row) => row.user_id));
-}
-
-/** Guardian:learner pairs whose parent refused `communication` consent. */
-async function refusedPairs(
-  tx: Prisma.TransactionClient,
-  tenantId: string,
-  links: readonly BulkNoticeLink[],
-): Promise<Set<string>> {
-  const rows = await tx.parental_consents.findMany({
-    where: {
-      tenant_id: tenantId,
-      parent_id: { in: links.map((l) => l.userId) },
-      student_id: { in: links.map((l) => l.learnerId) },
-      consent_type: 'communication',
-      granted: false,
-    },
-    select: { parent_id: true, student_id: true },
-    distinct: ['parent_id', 'student_id'],
-    take: links.length * links.length,
-  });
-  return new Set(rows.map((r) => `${r.parent_id}:${r.student_id}`));
 }
 
 /** Guardian ids whose current preference for this purpose is opted out. */
@@ -145,9 +128,33 @@ export const LEFT_OUT_REASONS = [
 ] as const;
 export type LeftOutReason = (typeof LEFT_OUT_REASONS)[number];
 
+/** Accounts with SMS opt-in off or opted out on any of their guardian records. */
+async function optedOutAccounts(
+  tx: Prisma.TransactionClient,
+  tenantId: string,
+  userIds: string[],
+  at: Date,
+): Promise<Set<string>> {
+  const records = await guardianRecordsOfAccounts(tx, tenantId, userIds);
+  if (!records) return new Set(userIds);
+  const optedOut = await optedOutByPreference(
+    tx,
+    tenantId,
+    records.map((r) => r.id),
+    at,
+  );
+  const out = new Set<string>();
+  for (const record of records) {
+    if (!record.user_id) continue;
+    if (!record.sms_opt_in || optedOut.has(record.id)) out.add(record.user_id);
+  }
+  return out;
+}
+
 /**
  * features/feature-09 FR-030 + FR-012: the dispatch audience rules (SMS opt-in,
- * preference, block) with withdrawn or refused consent and lapsed recipient
+ * preference, block) with a parental consent never given or refused, withdrawn
+ * SMS consent and lapsed recipient
  * relationships, read at the moment `at`. `leftOut` names each guardian account
  * none of whose links passes; it never leaves the server as it is.
  */
@@ -161,13 +168,6 @@ export async function dropWithheldGuardians(
   const leftOut = new Map<string, LeftOutReason>();
   if (links.length === 0) return { recipients: [], leftOut };
   const userIds = [...new Set(links.map((l) => l.userId))];
-  const guardianIds = [...new Set(links.map((l) => l.guardianId))];
-  const optedIn = await tx.guardians.findMany({
-    where: { tenant_id: tenantId, id: { in: guardianIds }, sms_opt_in: true },
-    select: { id: true },
-    take: guardianIds.length,
-  });
-  const allowed = new Set(optedIn.map((g) => g.id));
   const blocked = await findBlockedRecipientIds(
     tx,
     tenantId,
@@ -175,16 +175,15 @@ export async function dropWithheldGuardians(
     userIds,
   );
   const withdrawn = await withdrawnAccounts(tx, tenantId, userIds);
-  const refused = await refusedPairs(tx, tenantId, links);
-  const optedOut = await optedOutByPreference(tx, tenantId, guardianIds, at);
+  const consented = await consentedPairs(tx, tenantId, links);
+  const optedOut = await optedOutAccounts(tx, tenantId, userIds, at);
   const lapsed = await lapsedPairs(tx, tenantId, links, at);
 
   const reasonFor = (l: BulkNoticeLink): LeftOutReason | null => {
-    if (withdrawn.has(l.userId) || refused.has(`${l.userId}:${l.learnerId}`))
+    if (withdrawn.has(l.userId) || !consented.has(`${l.userId}:${l.learnerId}`))
       return 'consent_withdrawn';
     if (blocked.has(l.userId)) return 'blocked';
-    if (!allowed.has(l.guardianId) || optedOut.has(l.guardianId))
-      return 'opted_out';
+    if (optedOut.has(l.userId)) return 'opted_out';
     if (lapsed.has(`${l.guardianId}:${l.learnerId}`))
       return 'no_current_relationship';
     return null;

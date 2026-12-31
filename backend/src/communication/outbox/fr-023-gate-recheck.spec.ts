@@ -13,7 +13,6 @@ import {
   ACTOR,
   ENQUEUE_INTENT,
   GUARDIAN_A,
-  LEARNER_A,
   LINK_A,
   LINK_B,
   SCHOOL,
@@ -48,6 +47,7 @@ import {
 
 const REPORT = 'e1e1e1e1-e1e1-41e1-81e1-e1e1e1e1e1e1';
 const STEP = 'e2e2e2e2-e2e2-42e2-82e2-e2e2e2e2e2e2';
+const SECOND_RECORD = 'e3e3e3e3-e3e3-43e3-83e3-e3e3e3e3e3e3';
 
 function adapter(
   impl: () => Promise<{ accepted: boolean; providerReference: string }>,
@@ -480,21 +480,57 @@ describe('feature-09 FR-023 durable acceptance, lease/CAS dispatch and effect-ti
 
   it('FR-012 a parent who refused communication consent for that learner is not sent to', async () => {
     const { fake, send } = await refuseAfterAcceptance((turned) => {
-      turned.prisma.parental_consents = {
-        findFirst: jest.fn(async ({ where }: { where: Row }) =>
-          where.tenant_id === TENANT &&
-          where.parent_id === USER_A &&
-          where.student_id === LEARNER_A &&
-          where.consent_type === 'communication' &&
-          where.granted === false
-            ? { id: 'refusal' }
-            : null,
-        ),
-      };
+      turned.parentalConsents[0].granted = false;
     });
     expect(row(fake, LINK_A)).toMatchObject({
       state: 'suppressed',
       suppression_reason: 'RECIPIENT_OPTED_OUT',
+    });
+    expect(row(fake, LINK_B).state).toBe('accepted');
+    expect(send).toHaveBeenCalledTimes(1);
+  });
+
+  /** A second guardian record bound to parent A's account. */
+  const secondRecord = (sms_opt_in: boolean): Row => ({
+    id: SECOND_RECORD,
+    tenant_id: TENANT,
+    user_id: USER_A,
+    phone_primary: '+255700000003',
+    sms_opt_in,
+  });
+
+  it.each<[string, (fake: Fake) => void, string]>([
+    [
+      'a parent who never answered the communication consent',
+      (fake) => fake.parentalConsents.splice(0, 1),
+      'RECIPIENT_OPTED_OUT',
+    ],
+    [
+      'SMS opt-in off on another guardian record of the account',
+      (fake) => fake.guardians.push(secondRecord(false)),
+      'RECIPIENT_OPTED_OUT',
+    ],
+    [
+      'an opted-out preference on another guardian record of the account',
+      (fake) => {
+        fake.guardians.push(secondRecord(true));
+        fake.preferences.push({
+          tenant_id: TENANT,
+          person_ref: SECOND_RECORD,
+          purpose: fake.outbox[0].purpose,
+          channel: 'sms',
+          state: 'opted_out',
+          version: 1,
+          effective_at: new Date('2020-01-01T00:00:00Z'),
+        });
+      },
+      'PREFERENCE_OPTED_OUT',
+    ],
+  ])('FR-012 FR-030 suppresses %s', async (_name, turn, reason) => {
+    const { fake, send } = await refuseAfterAcceptance(turn);
+    expect(row(fake, LINK_A)).toMatchObject({
+      state: 'suppressed',
+      suppression_reason: reason,
     });
     expect(row(fake, LINK_B).state).toBe('accepted');
     expect(send).toHaveBeenCalledTimes(1);

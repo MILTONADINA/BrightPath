@@ -19,7 +19,9 @@ export interface Audience {
 }
 
 export interface LeftOut {
-  total: number;
+  will_receive: number;
+  /** Null when fewer than 5 are left out. */
+  total: number | null;
   by_reason:
     | {
         reason: 'consent_withdrawn' | 'blocked' | 'opted_out' | 'no_current_relationship';

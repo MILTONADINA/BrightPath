@@ -56,6 +56,8 @@ export interface Fake {
   guardians: Row[];
   students: Row[];
   consents: Row[];
+  /** Default: both fake parents have granted `communication` consent. */
+  parentalConsents: Row[];
   preferences: Row[];
   budgets: Row[];
   quietHours: Row[];
@@ -101,6 +103,16 @@ export function buildFake(options: FakeOptions = {}): Fake {
   const blocks: Row[] = [];
   const consents: Row[] = [];
   const preferences: Row[] = [];
+  const parentalConsents: Row[] = [
+    [USER_A, LEARNER_A],
+    [USER_B, LEARNER_B],
+  ].map(([parent_id, student_id]) => ({
+    tenant_id: TENANT,
+    parent_id,
+    student_id,
+    consent_type: 'communication',
+    granted: true,
+  }));
   const links = options.links ?? [
     activeLink(LINK_A, LEARNER_A, GUARDIAN_A),
     activeLink(LINK_B, LEARNER_B, GUARDIAN_B),
@@ -301,7 +313,7 @@ export function buildFake(options: FakeOptions = {}): Fake {
       }),
     },
     message_opt_ins: table([]),
-    parental_consents: table([]),
+    parental_consents: table(parentalConsents),
     comm_preferences: table(preferences, {
       findFirst: jest.fn(async (args: { where: Row }) => {
         await tick();
@@ -393,6 +405,7 @@ export function buildFake(options: FakeOptions = {}): Fake {
     guardians,
     students,
     consents,
+    parentalConsents,
     preferences,
     budgets,
     quietHours,

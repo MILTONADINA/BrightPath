@@ -50,10 +50,12 @@ function threeLearnerFake(links: Row[]): Fake {
     organization_id: SCHOOL,
     deleted_at: null,
   });
+  // Each guardian has an account that consented for its learner.
+  const account = (id: string) => `user-of-${id}`;
   const guardian = (id: string, phone: string): Row => ({
     id,
     tenant_id: TENANT,
-    user_id: null,
+    user_id: account(id),
     phone_primary: phone,
     sms_opt_in: true,
   });
@@ -66,6 +68,19 @@ function threeLearnerFake(links: Row[]): Fake {
       guardian(GUARDIAN_C, '+255700000003'),
     ],
   });
+  for (const [person, child] of [
+    [GUARDIAN_A, LEARNER_A],
+    [GUARDIAN_B, LEARNER_B],
+    [GUARDIAN_C, LEARNER_C],
+  ]) {
+    fake.parentalConsents.push({
+      tenant_id: TENANT,
+      parent_id: account(person),
+      student_id: child,
+      consent_type: 'communication',
+      granted: true,
+    });
+  }
   const table = fake.prisma.comm_recipient_relationships as Record<
     string,
     unknown

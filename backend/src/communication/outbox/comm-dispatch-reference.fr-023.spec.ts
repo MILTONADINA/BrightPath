@@ -218,6 +218,11 @@ describe('FR-023 (in-memory fixture and in-process lease expiry; real PostgreSQL
     const changed = await referenceFixture();
     await changed.service.accept(TENANT, ACTOR, REQUEST);
     changed.guardians[0].user_id = USER_B;
+    // B consented for that child, so only the changed identity can refuse.
+    changed.parentalConsents.push({
+      ...changed.parentalConsents[1],
+      student_id: changed.parentalConsents[0].student_id,
+    });
     const other = sandbox();
     await (await changed.worker(other)).drain();
     expect(other.send).toHaveBeenCalledTimes(1);

@@ -94,7 +94,14 @@ export class BulkNoticeLeftOutReasonDto {
 
 /** Guardian accounts left out, as numbers only. */
 export class BulkNoticeLeftOutDto {
-  @ApiProperty() total!: number;
+  @ApiProperty() will_receive!: number;
+
+  @ApiProperty({
+    type: Number,
+    nullable: true,
+    description: 'Null when fewer than 5 are left out',
+  })
+  total!: number | null;
 
   @ApiProperty({
     type: () => [BulkNoticeLeftOutReasonDto],

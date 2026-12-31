@@ -1,5 +1,9 @@
 import type { PrismaService } from '../../prisma/prisma.service';
 import {
+  consentedPairs,
+  guardianRecordsOfAccounts,
+} from '../guardian-account-consent.helper';
+import {
   isOutboxRowRestricted,
   resolveOutboxBody,
 } from './comm-dispatch-effect-authority.helper';
@@ -136,7 +140,13 @@ export async function recheckOutboxRow(
     select: { user_id: true, phone_primary: true, sms_opt_in: true },
   });
   if (!guardian) return { ok: false, reason: SUPPRESS_RECIPIENT };
-  if (!guardian.sms_opt_in) return { ok: false, reason: SUPPRESS_OPTED_OUT };
+  // FR-030: opt-in and preference are decided for the whole account.
+  const records = guardian.user_id
+    ? await guardianRecordsOfAccounts(prisma, tenantId, [guardian.user_id])
+    : [];
+  if (!guardian.sms_opt_in || !records || records.some((r) => !r.sms_opt_in)) {
+    return { ok: false, reason: SUPPRESS_OPTED_OUT };
+  }
 
   const kept = await dropExplicitSmsOptOuts(
     prisma,
@@ -149,32 +159,33 @@ export async function recheckOutboxRow(
   // FR-012: the person's current purpose-and-channel preference. A withdrawal or
   // opt-out takes effect at the provider effect even for an already queued job. No
   // mandatory-notice basis is admitted yet, so an opt-out always suppresses.
-  const preference = await findCurrentPreference(
-    prisma,
-    tenantId,
+  for (const person of new Set([
     link.person_ref,
-    row.purpose,
-    'sms',
-    now,
-  );
-  if (preference?.state === 'opted_out') {
-    return { ok: false, reason: SUPPRESS_PREFERENCE };
+    ...records.map((r) => r.id),
+  ])) {
+    const preference = await findCurrentPreference(
+      prisma,
+      tenantId,
+      person,
+      row.purpose,
+      'sms',
+      now,
+    );
+    if (preference?.state === 'opted_out') {
+      return { ok: false, reason: SUPPRESS_PREFERENCE };
+    }
   }
 
-  if (guardian.user_id) {
-    // A parent's refused communication consent for this learner.
-    const refused = await prisma.parental_consents.findFirst({
-      where: {
-        tenant_id: tenantId,
-        parent_id: guardian.user_id,
-        student_id: link.learner_ref,
-        consent_type: 'communication',
-        granted: false,
-      },
-      select: { id: true },
-    });
-    if (refused) return { ok: false, reason: SUPPRESS_OPTED_OUT };
+  // The parent's `communication` consent for this learner: never answered is not
+  // consented, so a guardian with no account is not sent to either.
+  const consented = guardian.user_id
+    ? await consentedPairs(prisma, tenantId, [
+        { userId: guardian.user_id, learnerId: link.learner_ref },
+      ])
+    : new Set<string>();
+  if (consented.size === 0) return { ok: false, reason: SUPPRESS_OPTED_OUT };
 
+  if (guardian.user_id) {
     const blocked = await findBlockedRecipientIds(
       prisma,
       tenantId,

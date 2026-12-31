@@ -50,6 +50,18 @@ describe('governed bulk notice', () => {
     return { id, tenant_id: TENANT, user_id, sms_opt_in };
   }
 
+  /** A parent's stored answer for one child. */
+  function granted(parent_id: string, student_id = 'learner-1') {
+    return {
+      id: randomUUID(),
+      tenant_id: TENANT,
+      parent_id,
+      student_id,
+      consent_type: 'communication',
+      granted: true,
+    };
+  }
+
   async function start(options: { reachable?: boolean } = {}) {
     const enrolled = (classId: string, studentId: string) => ({
       id: randomUUID(),
@@ -90,6 +102,7 @@ describe('governed bulk notice', () => {
         guardian(GUARDIAN, PARENT),
         guardian(OPTED_OUT, OTHER_PARENT, false),
       ],
+      parental_consents: [granted(PARENT), granted(OTHER_PARENT)],
     });
     world.rows('profiles').push({
       id: APPROVER,
@@ -522,7 +535,7 @@ describe('governed bulk notice', () => {
       expect(response.body).toMatchObject({
         status: 'sent',
         recipient_count: 0,
-        left_out: { total: 2, by_reason: null },
+        left_out: { will_receive: 0, total: null, by_reason: null },
       });
       expect(world.rows('bulk_notice_recipients')).toEqual([
         expect.objectContaining({
@@ -553,6 +566,7 @@ describe('governed bulk notice', () => {
         guardian_id: guardianId,
         guardians: { user_id: userId },
       });
+      world.rows('parental_consents').push(granted(userId));
       return userId;
     });
 
@@ -564,14 +578,19 @@ describe('governed bulk notice', () => {
     return (queue.body as { items: Row[] }).items[0];
   };
 
-  it('tells the approver before deciding only the total when under 5', async () => {
+  it('tells the approver only who will receive it when under 5 are left out', async () => {
     await start();
     author();
     approver();
     await draft();
-    expect(await queued()).toMatchObject({
-      left_out: { total: 1, by_reason: null },
+    const item = await queued();
+    expect(item.left_out).toEqual({
+      will_receive: 1,
+      total: null,
+      by_reason: null,
     });
+    // The drafting-time count would give the left-out number by subtraction.
+    expect(item.estimated_count).toBe(1);
     expect(world.rows('bulk_notices')[0]).toMatchObject({ status: 'pending' });
     as(PERSON);
     const mine = await http().get('/communication/bulk-notices').expect(200);
@@ -593,6 +612,7 @@ describe('governed bulk notice', () => {
     await draft();
     const item = await queued();
     expect(item.left_out).toEqual({
+      will_receive: 1,
       total: 5,
       by_reason: [
         { reason: 'blocked', count: 1 },
@@ -605,5 +625,136 @@ describe('governed bulk notice', () => {
       recipient_count: 1,
       left_out: item.left_out,
     });
+  });
+
+  it('gives the approver no drafting-time count in a decision answer', async () => {
+    await start();
+    author();
+    approver();
+    const first = await draft();
+    const second = await draft();
+    as(APPROVER);
+    const approved = await decide(first, 'approve').expect(200);
+    expect(approved.body).toMatchObject({
+      estimated_count: 1,
+      recipient_count: 1,
+      left_out: { will_receive: 1, total: null, by_reason: null },
+    });
+    const rejected = await decide(second, 'reject').expect(200);
+    expect(rejected.body).toMatchObject({ estimated_count: 0 });
+    expect((rejected.body as Row).left_out).toBeUndefined();
+  });
+
+  it('withholds a parent who never answered the communication consent', async () => {
+    await start();
+    author();
+    approver();
+    world.rows('parental_consents').splice(0, 1);
+    const { response } = await approveAsSecondPerson();
+    expect(response.status).toBe(422);
+    expect(world.rows('bulk_notice_recipients')).toEqual([]);
+  });
+
+  /** A second guardian record bound to the parent's account. */
+  const secondRecord = (sms_opt_in: boolean) => {
+    const id = randomUUID();
+    world.rows('guardians').push(guardian(id, PARENT, sms_opt_in));
+    return id;
+  };
+
+  it.each<[string, () => unknown]>([
+    ['SMS opt-in off', () => secondRecord(false)],
+    [
+      'an opted-out preference',
+      () =>
+        world.rows('comm_preferences').push({
+          ...person,
+          person_ref: secondRecord(true),
+          purpose: 'guardian_messaging',
+          channel: 'sms',
+          state: 'opted_out',
+          version: 1,
+          effective_at: new Date('2020-01-01T00:00:00Z'),
+        }),
+    ],
+  ])(
+    'withholds an account with %s on another guardian record',
+    async (_name, arrange) => {
+      await start();
+      author();
+      approver();
+      arrange();
+      const { response } = await approveAsSecondPerson();
+      expect(response.status).toBe(422);
+      expect(world.rows('bulk_notice_recipients')).toEqual([]);
+    },
+  );
+
+  it.each([
+    ['refused', false],
+    ['never answered', undefined],
+  ])(
+    'keeps a parent of two children when one is consented and one %s',
+    async (_name, other) => {
+      await start();
+      author();
+      approver();
+      world.rows('student_enrollments').push({
+        ...world.rows('student_enrollments')[0],
+        id: randomUUID(),
+        student_id: 'learner-2',
+      });
+      world.rows('students').push({
+        ...world.rows('students')[0],
+        id: 'learner-2',
+      });
+      world.rows('student_guardians').push({
+        ...world.rows('student_guardians')[0],
+        id: randomUUID(),
+        student_id: 'learner-2',
+      });
+      if (other === false) {
+        world.rows('parental_consents').push(refusal('learner-2'));
+      }
+      const { response } = await approveAsSecondPerson();
+      expect(response.status).toBe(200);
+      expect(response.body).toMatchObject({ recipient_count: 1 });
+    },
+  );
+
+  it('sends nothing despite a refusal to a notice that calls itself an emergency', async () => {
+    await start();
+    author();
+    approver();
+    world.rows('parental_consents')[0].granted = false;
+    as(PERSON);
+    const response = await http()
+      .post('/communication/bulk-notices')
+      .send(body({ title: 'EMERGENCY', body: 'Safety notice.' }))
+      .expect(201);
+    as(APPROVER);
+    await decide((response.body as Row).id as string, 'approve').expect(422);
+    expect(world.rows('bulk_notice_recipients')).toEqual([]);
+  });
+
+  it('refuses a decision from a person with no grant', async () => {
+    await start();
+    author();
+    const id = await draft();
+    as(APPROVER);
+    await decide(id, 'approve').expect(403);
+    expect(world.rows('bulk_notices')[0]).toMatchObject({ status: 'pending' });
+    expect(world.rows('bulk_notice_recipients')).toEqual([]);
+  });
+
+  it('never dispatches a rejected notice', async () => {
+    await start();
+    author();
+    approver();
+    const id = await draft();
+    as(APPROVER);
+    await decide(id, 'reject').expect(200);
+    await decide(id, 'approve').expect(409);
+    expect(world.rows('bulk_notice_recipients')).toEqual([]);
   });
 });

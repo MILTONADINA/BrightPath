@@ -110,6 +110,7 @@ describe('FR-031 bulk notices screen', () => {
   it('tells the approver how many are left out per kind of reason before deciding', async () => {
     state.admitted = new Set(['communication.dispatch']);
     pendingWith({
+      will_receive: 4,
       total: 6,
       by_reason: [
         { reason: 'consent_withdrawn', count: 1 },
@@ -120,8 +121,9 @@ describe('FR-031 bulk notices screen', () => {
     });
     show();
     expect(await screen.findByText('Guardians left out: 6')).toBeInTheDocument();
+    expect(screen.getByText('Guardians who will receive it: 4')).toBeInTheDocument();
     for (const line of [
-      'Consent withdrawn or refused: 1',
+      'Consent withdrawn, refused or never given: 1',
       'Blocked: 2',
       'Opted out: 2',
       'No current relationship: 1',
@@ -131,12 +133,12 @@ describe('FR-031 bulk notices screen', () => {
     expect(state.post).not.toHaveBeenCalled();
   });
 
-  it('shows only the total when the server gives no breakdown', async () => {
+  it('shows only who will receive it when the server gives no left-out number', async () => {
     state.admitted = new Set(['communication.dispatch']);
-    pendingWith({ total: 2, by_reason: null });
+    pendingWith({ will_receive: 2, total: null, by_reason: null });
     show();
-    expect(await screen.findByText('Guardians left out: 2')).toBeInTheDocument();
-    expect(screen.queryByText(/opted out|blocked|consent/i)).not.toBeInTheDocument();
+    expect(await screen.findByText('Guardians who will receive it: 2')).toBeInTheDocument();
+    expect(screen.queryByText(/left out|opted out|blocked|consent/i)).not.toBeInTheDocument();
   });
 
   it('never shows an uncounted notice as leaving nobody out', async () => {
@@ -144,7 +146,7 @@ describe('FR-031 bulk notices screen', () => {
     pendingWith(undefined);
     show();
     expect(
-      await screen.findByText('The number left out could not be counted.'),
+      await screen.findByText('The guardians who would receive it could not be counted.'),
     ).toBeInTheDocument();
     expect(screen.queryByText(/Guardians left out:/)).not.toBeInTheDocument();
   });

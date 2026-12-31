@@ -57,7 +57,10 @@ export function NoticeList({ queue }: { queue: NoticeQueue }) {
             <Typography variant="subtitle1">{notice.title}</Typography>
             <Typography variant="body2">{notice.body}</Typography>
             <Typography variant="body2" color="text.secondary">
-              {notice.class_name}: {notice.status === 'sent' ? notice.recipient_count : notice.estimated_count} guardians
+              {notice.class_name}
+              {/* The approver's numbers are LeftOutCounts below. */}
+              {(queue === 'own' || notice.requested_by_me) &&
+                `: ${notice.status === 'sent' ? notice.recipient_count : notice.estimated_count} guardians`}
             </Typography>
             <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
               <Icon fontSize="small" aria-hidden />

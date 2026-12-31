@@ -18,6 +18,7 @@ import {
   SCHOOL,
   TENANT,
   USER_A,
+  USER_B,
   buildFake,
   type Fake,
   type FakeOptions,
@@ -222,7 +223,7 @@ describe('feature-09 provider channel row proofs', () => {
         {
           id: GUARDIAN_B,
           tenant_id: TENANT,
-          user_id: null,
+          user_id: USER_B,
           phone_primary: '+255700000002',
           sms_opt_in: true,
         },

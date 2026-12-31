@@ -370,6 +370,12 @@ const PENDING_REGISTRATION = [
     ledger: 'BM-236',
   },
   {
+    operation: 'school.record_choices.read',
+    requirement: 'school.record_choices.read',
+    binding: 'GET /api/v1/school-records/choices',
+    ledger: 'BM-236',
+  },
+  {
     operation: 'learner.record.version.publish',
     requirement: 'FR-011',
     binding:

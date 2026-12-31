@@ -6,7 +6,7 @@ Proposed list A requirement membership only; NOT signed operation admission. The
 
 Declaration-level import graph, named/barrel re-exports, lazy imports, runtime module effects and shared shell. All branches and object members of reached declarations are included conservatively; these are potential calls, not observed network requests. Dynamic path segments expand against generated method/path operations; unresolved paths remain findings, including generic transport forwarding sites. Third-party implementation internals are excluded. The explicit scope mapping is a reviewed static analysis input, not an automatically inferred activation manifest.
 
-Counts: OK=96 UNCATALOGUED=3993 NOT-ENABLED=666; unsuppressed failures=4659. Counts are screen/call-site/generated-operation rows, not unique operations.
+Counts: OK=96 UNCATALOGUED=3994 NOT-ENABLED=667; unsuppressed failures=4661. Counts are screen/call-site/generated-operation rows, not unique operations.
 
 Shared shell rows apply to every screened route. Scope mappings and reasons are retained in portal-release-calls.scope.json. No route mapping enables a backend operation.
 
@@ -315,10 +315,11 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | AssessmentDefinitionsPage / /academic/assessment-definitions | AcademicAssessmentReadController_list | GET /api/v1/academic/assessments | — | no | UNCATALOGUED | apps/portal/src/pages/academic/AssessmentDefinitionList.tsx:55 |
 | AssessmentDefinitionsPage / /academic/assessment-definitions | AcademicAssessmentAssignmentsController_holders | GET /api/v1/academic/assessment-assignments/holders | — | no | UNCATALOGUED | apps/portal/src/pages/academic/AssessmentDefinitionValueFields.tsx:42 |
 | AssessmentDefinitionsPage / /academic/assessment-definitions | AcademicAssessmentReadController_versions | GET /api/v1/academic/assessments/:id/versions | — | no | UNCATALOGUED | apps/portal/src/pages/academic/AssessmentVersionHistory.tsx:33 |
-| AssessmentPolicyManager / /academic/assessment-policies | AcademicPublicationPolicyController_current | GET /api/v1/academic-publication/policy/current | publication.policy.current.read | yes | OK | apps/portal/src/lib/api/academic-publication/policy.ts:31 |
-| AssessmentPolicyManager / /academic/assessment-policies | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/academic-publication/policy.ts:35 |
-| AssessmentPolicyManager / /academic/assessment-policies | (no generated operation) | POST :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/academic-publication/policy.ts:50 |
-| AssessmentPolicyManager / /academic/assessment-policies | (no generated operation) | POST :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/academic-publication/policy.ts:57 |
+| AssessmentPolicyManager / /academic/assessment-policies | AcademicPublicationPolicyController_current | GET /api/v1/academic-publication/policy/current | publication.policy.current.read | yes | OK | apps/portal/src/lib/api/academic-publication/policy.ts:36 |
+| AssessmentPolicyManager / /academic/assessment-policies | AcademicPublicationPolicyController_pending | GET /api/v1/academic-publication/policy/drafts/pending | publication.policy.pending.read | no | NOT-ENABLED | apps/portal/src/lib/api/academic-publication/policy.ts:40 |
+| AssessmentPolicyManager / /academic/assessment-policies | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/academic-publication/policy.ts:44 |
+| AssessmentPolicyManager / /academic/assessment-policies | (no generated operation) | POST :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/academic-publication/policy.ts:59 |
+| AssessmentPolicyManager / /academic/assessment-policies | (no generated operation) | POST :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/academic-publication/policy.ts:66 |
 | AssessmentPolicyManager / /academic/assessment-policies | (no generated operation) | {*} :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/auth/bff-mfa-http.ts:33 |
 | AssessmentPolicyManager / /academic/assessment-policies | (no generated operation) | {*} /api/v1:dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/auth/bff-mfa-http.ts:41 |
 | AssessmentPolicyManager / /academic/assessment-policies | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:157 |
@@ -3272,6 +3273,7 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | TenantProvisioningStatus / /platform-admin/tenants/provisioning | OrganizationBillingController_upgradePlan | POST /api/v1/organization/plan/upgrade | — | no | UNCATALOGUED | apps/portal/src/lib/api/plans.ts:189 |
 | TenantProvisioningStatus / /platform-admin/tenants/provisioning | TenantPlatformLifecycleController_provision | POST /api/v1/platform/tenants/provision | platform.tenant.provision | no | NOT-ENABLED | apps/portal/src/lib/api/platform-tenant-lifecycle.ts:142 |
 | TenantProvisioningStatus / /platform-admin/tenants/provisioning | LifecycleTimelineController_list | GET /api/v1/platform/tenants/:tenantId/lifecycle | — | no | UNCATALOGUED | apps/portal/src/lib/api/platform-tenant-lifecycle.ts:150 |
+| TenantProvisioningStatus / /platform-admin/tenants/provisioning | PlanInstanceController_list | GET /api/v1/platform/tenants/:tenantId/plan-instances | — | no | UNCATALOGUED | apps/portal/src/lib/api/platform-tenant-lifecycle.ts:150 |
 | TenantProvisioningStatus / /platform-admin/tenants/provisioning | PlatformSubscriptionsController_getTenantSubscription | GET /api/v1/platform/tenants/:tenantId/subscription | — | no | UNCATALOGUED | apps/portal/src/lib/api/platform-tenant-lifecycle.ts:150 |
 | TenantProvisioningStatus / /platform-admin/tenants/provisioning | PlatformTenantsController_getTenantAnalytics | GET /api/v1/platform/tenants/:id/analytics | — | no | UNCATALOGUED | apps/portal/src/lib/api/platform-tenant-lifecycle.ts:150 |
 | TenantProvisioningStatus / /platform-admin/tenants/provisioning | PlatformTenantsController_getTenantPrincipalUser | GET /api/v1/platform/tenants/:id/principal-user | — | no | UNCATALOGUED | apps/portal/src/lib/api/platform-tenant-lifecycle.ts:150 |

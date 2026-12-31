@@ -1,3 +1,4 @@
+import { PayrollCapabilityGuard } from '../../staff/payroll/payroll-capability.guard';
 import { TvetCompetencyReadGuard } from '../../tvet/competency/tvet-competency-read.guard';
 import { RELEASE_CATALOGUE_ENTRIES } from '../../release-catalogue/release-catalogue.entries';
 import { SchoolCapabilityGuard } from '../../auth/role-grants/school-capability.guard';
@@ -64,6 +65,7 @@ type Decider =
   // RolesGuard with no role declared: only its school-grant door admits.
   | 'SchoolGrantDoor'
   | 'TvetCompetencyReadGuard'
+  | 'PayrollCapabilityGuard'
   | 'FinanceCollectionCapabilityGuard'
   | 'FinanceAdjustmentsAdmissionGuard'
   | 'LocalePolicyCapabilityGuard'
@@ -183,6 +185,7 @@ export function deciderOf(r: CompiledRoute): Decider | 'NONE' {
     return 'SchoolGrantDoor';
   if (guards.includes(TvetCompetencyReadGuard))
     return 'TvetCompetencyReadGuard';
+  if (guards.includes(PayrollCapabilityGuard)) return 'PayrollCapabilityGuard';
   if (guards.includes(FinanceCollectionCapabilityGuard))
     return 'FinanceCollectionCapabilityGuard';
   if (guards.includes(FinanceAdjustmentsAdmissionGuard))

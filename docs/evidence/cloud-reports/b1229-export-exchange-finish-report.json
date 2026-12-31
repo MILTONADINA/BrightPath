@@ -1,6 +1,6 @@
 {
   "verdict": "PARTIAL",
-  "head": "50dccd57e8",
+  "head": "c587ca78ea",
   "head_note": "Head of the code; the commit that adds this report sits on top of it.",
   "branch": "feature/cloud-b1229-b3-export-exchange-finish",
   "base": "origin/feature/cloud-b1229-item-export-exchange 880095de39, plus origin/dev 7901315941, plus origin/feature/cloud-b1229-b3-governed-catalogue-tables a4918c9cf9",
@@ -19,8 +19,9 @@
     "J195": "1 yes; 2 yes for the named-approver grant, in cases that also seed role labels; 3 no; 4 not verified; 5 no; 6 by API only"
   },
   "missing": [
-    "Portal screens and a way in for J193, J194, J195 (bar points 3 and 5). I found no BP id that GET /me/capabilities emits for a named exchange approver, and the platform rows are deny-only so none is published for an operator. There is also no list route for staged sources, so a reviewer would have to type a source reference. Needs a decision on the gating id, then list routes and screens.",
-    "Grant-only school approver case: not written; the admitted cases seed role labels. Waits for staff admission.",
+    "J195 portal screen and menu entry: NOT BUILT, although it needs no owner act as far as I can see. A named approver can be published a duty id without a new holder: add exchange.external_identifiers to APPROVER_DUTY_FAMILIES (backend/src/auth/role-grants/pending-route-admissions.ts:81-89, id BP-EXCHANGE-MAPPING-001, read by backend/src/ux-journeys/route-admission-publication.helper.ts:57-90, as navOperationBindings.ts:144 does for finance :APPROVE ids), then add a paginated list route of staged mapping sources, the screen, its navOperationBindings and nav-bound-screens lines and the holder / non-holder test. An earlier draft of this report said no id could be emitted; that was wrong.",
+    "J193 and J194 portal screens: the rows are deny-only and cite pending ids, so no operator is published an id to gate an entry on; they wait for execution definitions.",
+    "Grant-only school approver: tried on this head. With the two approvers' user_roles rows removed, POST .../mappings/sources answered 403 FORBIDDEN 'Not permitted'. The case was not kept; the admitted cases stay named role-label cases.",
     "Execution definitions for the six platform rows (release authority); until then they stay deny-only.",
     "Table review: domain persistence reports FR-014 CLOSED_CLASS_CONTRACT_UNREVIEWED and migration RLS reports unclassified-no-tenant-id for governed_catalogue_publications, _sources and _source_decisions (one immutable platform fact per publication, source version and decision; no tenant data). No registry or baseline entry added.",
     "migration_numbers_needed = 2: 20261229214000_governed_catalogue_publications and 20261229214100_governed_catalogue_sources do not sort after dev's newest 20261229225400. Rename at the join, publications first.",
@@ -34,7 +35,8 @@
   ],
   "owner_questions": [
     "PROVISIONAL: a live platform_operator grant authors and reviews the exchange connection and schema catalogues.",
-    "PROVISIONAL (carried): a school-family command names its school; the FR-013 routes take it from the path."
+    "PROVISIONAL (carried): a school-family command names its school; the FR-013 routes take it from the path.",
+    "PROVISIONAL, my own call with no ruling behind it: the six platform rows are deny-only, and I added them to the us-39.3 retained list, G5.5 DENY_ONLY_BINDINGS and the regenerated census matrix, lists whose other lines cite a supervisor ruling. Confirm, or replace with execution definitions."
   ],
   "design_choices": [
     "Merged the governed-catalogue-tables branch instead of writing a second table split.",
@@ -57,24 +59,27 @@
     "8a52f2b51a deny-only platform rows and census matrix",
     "5f7e98e2b0 operation catalogue and role-label names",
     "0337c3f26e step-up and deny-only census pins",
-    "50dccd57e8 feature spec note"
+    "50dccd57e8 feature spec note",
+    "255702185c report",
+    "c587ca78ea elevation mock without a lint exception"
   ],
   "checks": {
-    "route spec": "Tests: 20 passed, 20 total",
+    "route spec": "Tests: 20 passed, 20 total (on the head above)",
     "release-catalogue folder plus admission census": "Test Suites: 2 failed, 54 passed, 56 total; Tests: 2 failed, 622 passed, 624 total; origin/dev 7901315941 the same two (FR-007 pinned map, rows 15-22 contiguity)",
     "jest export, platform, wiring, common, auth, release-catalogue, release-authority, approver-grants": "this branch at 5f7e98e2b0: 25 suites / 33 tests failed, 22823 passed of 22856; origin/dev: 24 suites / 31 tests failed, 22658 passed of 22689. The two extra were the G3.3 STEP_UP and G5.5 deny-only lists, fixed in 0337c3f26e and rerun as files (G5.5 6 of 6; G3.3 fails only its row census, as on dev). The shared failing tests show no added diff lines.",
     "repo-contract (whole)": "this branch: 8 suites / 39 tests failed of 1535; origin/dev: 9 / 40 of 1520; no new failing test",
     "tsc --noEmit (backend)": "no diagnostic",
     "portal typecheck": "PASS, 0 errors",
-    "openapi": "a fresh export leaves backend/openapi.json unchanged. scripts/check-openapi-freshness.mjs itself cannot build on dev: src/auth/role-grants/guardian-routes.census.ts imports a spec helper that uses jest. The export used a scratch copy of the script excluding that file.",
-    "[36]": "PASS: 674 Flutter test files, 0 orphans",
-    "[43]": "PASS",
-    "[44]": "behavioural proofs PASS; cross-surface PASS",
+    "openapi": "a fresh export leaves backend/openapi.json unchanged. scripts/check-openapi-freshness.mjs itself was run here only and fails to build on src/common/testing/app-module-routes.spec-helper.ts, imported by src/auth/role-grants/guardian-routes.census.ts (unchanged from dev). I did not run the script on dev. The export used a scratch copy excluding that importer.",
+    "[36]": "with --selftest: PASS 45 shapes; PASS 674 Flutter test files, 0 orphans (run against apps/portal/src)",
+    "[43]": "selftest PASS 29 cases; PASS",
+    "[44]": "behavioural selftest PASS 32 shapes; PASS; cross-surface selftest PASS 34 cases; PASS",
     "unbounded-queries": "PASS: 8992 backend files, 1885 findMany calls, zero unbounded",
     "god-files": "PASS: 8464 source files scanned with four per-tree floors",
     "[72] domain persistence": "572 findings against 569 on dev; the three extra are the platform tables above",
     "migration RLS": "9 new violations against 6 on dev; the three extra are the same tables",
     "restore notes": "FAIL: 292 notes, 29 problems; identical to dev",
-    "release catalogue": "failures=17 unmapped_new=17, as on dev"
+    "release catalogue": "failures=17 unmapped_new=17, as on dev",
+    "persistence files": "rerun after the final code change: tests 10, pass 10, fail 0"
   }
 }

@@ -323,10 +323,10 @@ function as(w: World, userId: string, proven = false): void {
   };
 }
 
-const post = (path: string, body: object) =>
+const post = (path: string, body: object, key: string = randomUUID()) =>
   request(app.getHttpServer())
     .post(path)
-    .set('Idempotency-Key', randomUUID())
+    .set('Idempotency-Key', key)
     .send(body);
 const get = (path: string) => request(app.getHttpServer()).get(path);
 
@@ -370,15 +370,16 @@ describe('stored holders of the alumni outcome operations, from an empty school'
   it('refuses the administrator, staff and a bare role label before any grant', async () => {
     as(w, w.admin, true);
     await post('/alumni/chapters', chapter(w.a)).expect(403);
+    const labelled = await person(w.tenantId, [w.a]);
     await prisma.user_roles.create({
       data: {
-        user_id: w.staff,
+        user_id: labelled,
         tenant_id: w.tenantId,
         organization_id: w.a,
         role: 'admin',
       },
     });
-    as(w, w.staff, true);
+    as(w, labelled, true);
     await post('/alumni/chapters', chapter(w.a)).expect(403);
     await get(`/alumni/chapters?organization_id=${w.a}`).expect(403);
   });
@@ -398,7 +399,13 @@ describe('stored holders of the alumni outcome operations, from an empty school'
 
   it('never gives the creator the approving capability', async () => {
     const refused = await issue(w, 'alumni.chapters.approve', w.staff);
-    expect(refused.status).toBeGreaterThanOrEqual(400);
+    expect([refused.status, refused.body.code]).toEqual([
+      409,
+      'ACCESS.GRANT.DUTY_CONFLICT',
+    ]);
+    expect(await prisma.user_roles.count({ where: { user_id: w.staff } })).toBe(
+      0,
+    );
   });
 
   it('asks the approver for the second factor, then approves once', async () => {
@@ -406,15 +413,18 @@ describe('stored holders of the alumni outcome operations, from an empty school'
       201,
     );
     as(w, approver);
+    const key = randomUUID();
     const stepUp = await post(
       `/alumni/chapters/${chapterId}/approve`,
       approval(w.a),
+      key,
     ).expect(403);
     expect(JSON.stringify(stepUp.body)).toContain('STEP_UP');
     as(w, approver, true);
     const approved = await post(
       `/alumni/chapters/${chapterId}/approve`,
       approval(w.a),
+      key,
     ).expect(201);
     expect(approved.body.state).toBe('APPROVED');
   });
@@ -429,7 +439,7 @@ describe('stored holders of the alumni outcome operations, from an empty school'
       chapterId,
     ]);
     const sibling = await get(`/alumni/chapters?organization_id=${w.b}`);
-    expect(sibling.status).toBeGreaterThanOrEqual(403);
+    expect([sibling.status, sibling.body.code]).toEqual([403, undefined]);
     as(w, w.other);
     await get(`/alumni/chapters?organization_id=${w.b}`).expect(403);
     as(w, w.staff);
@@ -446,11 +456,25 @@ describe('stored holders of the alumni outcome operations, from an empty school'
       (await issue(w, 'alumni.outcomes.metric.activate', w.staff)).status,
     ).toBe(201);
     as(w, w.staff, true);
+    await get(
+      `/alumni/outcomes/evidence/metric-values?organization_id=${w.b}`,
+    ).expect(403);
+    as(w, w.staff);
+    const unproven = await post('/alumni/outcomes/evidence/metric-values', {
+      organization_id: w.a,
+      receipt_id: randomUUID(),
+    }).expect(403);
+    expect(JSON.stringify(unproven.body)).toContain('STEP_UP');
+    as(w, w.staff, true);
     for (const family of ['metric-values', 'journeys']) {
       const listed = await get(
         `/alumni/outcomes/evidence/${family}?organization_id=${w.a}`,
       ).expect(200);
-      expect(listed.body).toEqual({ data: [], next_cursor: null });
+      expect(listed.body).toEqual({
+        pagination: 'LIVE_KEYSET',
+        data: [],
+        next_cursor: null,
+      });
     }
     for (const family of ['metric-values', 'geography', 'journeys']) {
       const refused = await post(`/alumni/outcomes/evidence/${family}`, {
@@ -465,7 +489,7 @@ describe('stored holders of the alumni outcome operations, from an empty school'
     as(w, w.staff, true);
     await get(
       `/alumni/outcomes/evidence/geography?organization_id=${w.a}`,
-    ).expect(403);
+    ).expect(404);
     await get(
       `/alumni/international/wire-prerequisites?organization_id=${w.a}`,
     ).expect(403);

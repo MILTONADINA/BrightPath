@@ -33,6 +33,83 @@ import { RELEASE_CATALOGUE_ENTRIES } from './release-catalogue.entries';
  * leaves this list in the change that registers its requirement.
  */
 const PENDING_REGISTRATION = [
+  // PENDING REGISTRATION: the feature 49 governed evidence routes
+  // (J177, J178, J179). Reason: each cites its own pending id and is
+  // on no release list. Ledger BM-242. Review: verifier report to be named at
+  // the join (docs/evidence/cloud-reports/b1231-map-alumni-outcomes-report.json)
+  // supervisor ruling 2026-12-23, owner confirms before main
+  {
+    operation: 'alumni.metric_values_evidence.submit',
+    requirement: 'BP-ALUMNI-METRIC-EVIDENCE-001',
+    binding: 'POST /api/v1/alumni/outcomes/evidence/metric-values',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'alumni.metric_values_evidence.publish',
+    requirement: 'BP-ALUMNI-METRIC-EVIDENCE-001',
+    binding: 'POST /api/v1/alumni/outcomes/evidence/metric-values/:id/publish',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'alumni.metric_values_evidence.list',
+    requirement: 'BP-ALUMNI-METRIC-EVIDENCE-001',
+    binding: 'GET /api/v1/alumni/outcomes/evidence/metric-values',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'alumni.metric_values_evidence.read',
+    requirement: 'BP-ALUMNI-METRIC-EVIDENCE-001',
+    binding: 'GET /api/v1/alumni/outcomes/evidence/metric-values/:subjectKey',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'alumni.geography_evidence.submit',
+    requirement: 'BP-ALUMNI-GEOGRAPHY-EVIDENCE-001',
+    binding: 'POST /api/v1/alumni/outcomes/evidence/geography',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'alumni.geography_evidence.publish',
+    requirement: 'BP-ALUMNI-GEOGRAPHY-EVIDENCE-001',
+    binding: 'POST /api/v1/alumni/outcomes/evidence/geography/:id/publish',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'alumni.geography_evidence.list',
+    requirement: 'BP-ALUMNI-GEOGRAPHY-EVIDENCE-001',
+    binding: 'GET /api/v1/alumni/outcomes/evidence/geography',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'alumni.geography_evidence.read',
+    requirement: 'BP-ALUMNI-GEOGRAPHY-EVIDENCE-001',
+    binding: 'GET /api/v1/alumni/outcomes/evidence/geography/:subjectKey',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'alumni.journey_evidence.submit',
+    requirement: 'BP-ALUMNI-JOURNEY-EVIDENCE-001',
+    binding: 'POST /api/v1/alumni/outcomes/evidence/journeys',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'alumni.journey_evidence.publish',
+    requirement: 'BP-ALUMNI-JOURNEY-EVIDENCE-001',
+    binding: 'POST /api/v1/alumni/outcomes/evidence/journeys/:id/publish',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'alumni.journey_evidence.list',
+    requirement: 'BP-ALUMNI-JOURNEY-EVIDENCE-001',
+    binding: 'GET /api/v1/alumni/outcomes/evidence/journeys',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'alumni.journey_evidence.read',
+    requirement: 'BP-ALUMNI-JOURNEY-EVIDENCE-001',
+    binding: 'GET /api/v1/alumni/outcomes/evidence/journeys/:subjectKey',
+    ledger: 'BM-242',
+  },
   // PENDING REGISTRATION: the publisher's list of approved, unpublished grades
   // (feature 01 FR-022). Ledger BM-242. Reason: no registered id covers a read
   // of unpublished versions; the publish row is on list A and would grow it.

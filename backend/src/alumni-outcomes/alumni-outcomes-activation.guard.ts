@@ -10,6 +10,7 @@ import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
 import type { AlumniOutcomesCapability } from '../common/capabilities/alumni-outcomes.capabilities';
 import { StoredSchoolCapability } from '../auth/role-grants/stored-school-capability.guard';
+import { isSchoolCapability } from '../auth/role-grants/school-capability.catalogue';
 import { isReleaseRestrictedRuntime } from '../common/guards/release-admission.guard';
 import {
   AlumniOutcomesRowId,
@@ -41,8 +42,9 @@ export const AlumniOutcomesOperation = (operation: AlumniOutcomesOperation) =>
  * answers the single registered disabled-operation response (O-53-4: 404
  * RELEASE.OPERATION.DISABLED) BEFORE any domain read. PROVISIONAL (feature 49
  * "Stored holders"): a runtime that is not release-restricted goes on to the
- * stored capability guard. A route that forgot its metadata is refused in
- * every runtime: absence is never admission.
+ * stored capability guard. An operation whose capability the school catalogue
+ * does not list (retired and wire ids) and a route that forgot its metadata
+ * are refused this way in every runtime: absence is never admission.
  */
 @Injectable()
 export class AlumniOutcomesActivationGuard implements CanActivate {
@@ -57,6 +59,7 @@ export class AlumniOutcomesActivationGuard implements CanActivate {
     ]);
     if (
       !operation ||
+      !isSchoolCapability(operation.capability) ||
       (rowActivationBlockers(operation.row).length > 0 &&
         isReleaseRestrictedRuntime(process.env))
     ) {

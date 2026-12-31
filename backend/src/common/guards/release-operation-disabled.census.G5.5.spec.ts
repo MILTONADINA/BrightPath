@@ -121,6 +121,14 @@ const DENY_ONLY_BINDINGS = [
   // Control-plane row without an execution definition: refused in release
   // runtimes (access.duty_rules.platform.draft_list).
   'GET /api/v1/access/duty-rules/platform/drafts',
+  // Feature 49 evidence routes (ledger BM-242): pending requirement ids on no
+  // release list; supervisor ruling 2026-12-23, owner confirms before main.
+  'GET /api/v1/alumni/outcomes/evidence/geography',
+  'GET /api/v1/alumni/outcomes/evidence/geography/:subjectKey',
+  'GET /api/v1/alumni/outcomes/evidence/journeys',
+  'GET /api/v1/alumni/outcomes/evidence/journeys/:subjectKey',
+  'GET /api/v1/alumni/outcomes/evidence/metric-values',
+  'GET /api/v1/alumni/outcomes/evidence/metric-values/:subjectKey',
   // Control-plane row without an execution definition: refused in release
   // runtimes (release.cohort_membership.draft_list).
   'GET /api/v1/control/cohort-memberships/drafts',
@@ -163,6 +171,14 @@ const DENY_ONLY_BINDINGS = [
   // Control-plane row without an execution definition: refused in release
   // runtimes (access.duty_rules.platform.publish).
   'POST /api/v1/access/duty-rules/platform/drafts/:id/publications',
+  // Feature 49 evidence routes (ledger BM-242): pending requirement ids on no
+  // release list; supervisor ruling 2026-12-23, owner confirms before main.
+  'POST /api/v1/alumni/outcomes/evidence/geography',
+  'POST /api/v1/alumni/outcomes/evidence/geography/:id/publish',
+  'POST /api/v1/alumni/outcomes/evidence/journeys',
+  'POST /api/v1/alumni/outcomes/evidence/journeys/:id/publish',
+  'POST /api/v1/alumni/outcomes/evidence/metric-values',
+  'POST /api/v1/alumni/outcomes/evidence/metric-values/:id/publish',
   // Control-plane row without an execution definition: refused in release
   // runtimes (release.cohort_membership.draft).
   'POST /api/v1/control/cohort-memberships/drafts',

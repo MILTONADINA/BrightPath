@@ -40,3 +40,84 @@ export class AlumniEvidenceListQueryDto extends AlumniEvidenceSchoolDto {
   @MaxLength(200)
   after?: string;
 }
+
+/** The subject of one version: a metric id, `level:filter` or `journey:surface`. */
+export class AlumniEvidenceSubjectParamDto {
+  @ApiProperty({ maxLength: 200 })
+  @IsString()
+  @MaxLength(200)
+  subjectKey!: string;
+}
+
+export class AlumniEvidenceSubmissionResultDto {
+  @ApiProperty({ format: 'uuid' })
+  submission_id!: string;
+
+  @ApiProperty()
+  subject_key!: string;
+
+  @ApiProperty()
+  policy_version_ref!: string;
+
+  @ApiProperty()
+  replayed!: boolean;
+}
+
+export class AlumniEvidencePublicationResultDto {
+  @ApiProperty({ format: 'uuid' })
+  version_id!: string;
+
+  @ApiProperty()
+  version!: number;
+
+  @ApiProperty({ enum: ['AVAILABLE', 'WITHHELD'] })
+  state!: string;
+
+  @ApiProperty()
+  replayed!: boolean;
+}
+
+export class AlumniEvidenceVersionDto {
+  @ApiProperty({ format: 'uuid' })
+  version_id!: string;
+
+  @ApiProperty({ format: 'uuid' })
+  submission_id!: string;
+
+  @ApiProperty()
+  version!: number;
+
+  @ApiProperty({ type: String, format: 'uuid', nullable: true })
+  supersedes_version_id!: string | null;
+
+  @ApiProperty()
+  policy_version_ref!: string;
+
+  @ApiProperty({ type: String, format: 'date-time' })
+  as_of!: Date;
+
+  @ApiProperty({ type: String, format: 'date-time' })
+  expires_at!: Date;
+
+  @ApiProperty({ enum: ['AVAILABLE', 'WITHHELD'] })
+  state!: string;
+
+  @ApiProperty({ type: Object, nullable: true, additionalProperties: true })
+  data!: object | null;
+}
+
+export class AlumniEvidenceListItemDto extends AlumniEvidenceVersionDto {
+  @ApiProperty()
+  subject_key!: string;
+}
+
+export class AlumniEvidencePageDto {
+  @ApiProperty({ type: [AlumniEvidenceListItemDto], maxItems: 100 })
+  data!: AlumniEvidenceListItemDto[];
+
+  @ApiProperty({ type: String, nullable: true })
+  next_cursor!: string | null;
+
+  @ApiProperty({ enum: ['LIVE_KEYSET'] })
+  pagination!: 'LIVE_KEYSET';
+}

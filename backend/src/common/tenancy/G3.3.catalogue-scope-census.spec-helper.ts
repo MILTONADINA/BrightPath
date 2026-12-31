@@ -1,5 +1,6 @@
 import { RELEASE_CATALOGUE_ENTRIES } from '../../release-catalogue/release-catalogue.entries';
 import { SchoolCapabilityGuard } from '../../auth/role-grants/school-capability.guard';
+import { StoredSchoolCapabilityGuard } from '../../auth/role-grants/stored-school-capability.guard';
 import { SCHOOL_GRANT_DOOR_KEY } from '../../auth/role-grants/school-grant-door.helper';
 import { ROLES_KEY } from '../../auth/roles.decorator';
 import { RolesGuard } from '../../auth/roles.guard';
@@ -60,6 +61,7 @@ export interface CatalogueScopeCensus {
 /** Which guard decides each catalogued tenant route's authority (pinned). */
 type Decider =
   | 'SchoolCapabilityGuard'
+  | 'StoredSchoolCapabilityGuard'
   // RolesGuard with no role declared: only its school-grant door admits.
   | 'SchoolGrantDoor'
   | 'FinanceCollectionCapabilityGuard'
@@ -263,6 +265,11 @@ export function deciderOf(r: CompiledRoute): Decider | 'NONE' {
     guards.includes(RolesGuard)
   )
     return 'ReportCardDeliveryRolesGuard';
+  // Feature 49 evidence routes: the stored school capability guard, driven by
+  // G3.3.alumni-evidence-rows.spec-helper.ts. Ledger BM-242.
+  // supervisor ruling 2026-12-23, owner confirms before main
+  if (guards.includes(StoredSchoolCapabilityGuard))
+    return 'StoredSchoolCapabilityGuard';
   return namedApproverDeciderOf(r) ?? 'NONE';
 }
 

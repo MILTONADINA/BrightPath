@@ -1293,6 +1293,103 @@ const NOTIFICATION_INBOX_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
   ),
 ];
 
+// The J177, J178 and J179 evidence routes of feature 49 (ledger BM-242). Each
+// cites a pending requirement id and is on no release list; `deny_only` keeps a
+// release-restricted runtime refusing it (cloud default 19).
+// supervisor ruling 2026-12-23, owner confirms before main
+type AlumniEvidenceOperation = readonly [
+  id: string,
+  method: 'GET' | 'POST',
+  path: string,
+  requirement: string,
+  purpose: string,
+];
+
+const alumniEvidence = (
+  family: string,
+  segment: string,
+  requirement: string,
+): AlumniEvidenceOperation[] => {
+  const id = `alumni.${family}_evidence`;
+  const path = `alumni/outcomes/evidence/${segment}`;
+  return [
+    [`${id}.submit`, 'POST', path, requirement, 'submit a verified receipt'],
+    [
+      `${id}.publish`,
+      'POST',
+      `${path}/:id/publish`,
+      requirement,
+      'publish one submitted receipt',
+    ],
+    [`${id}.list`, 'GET', path, requirement, 'list the versions in force'],
+    [
+      `${id}.read`,
+      'GET',
+      `${path}/:subjectKey`,
+      requirement,
+      'read one version in force',
+    ],
+  ];
+};
+
+const ALUMNI_EVIDENCE_OPERATIONS: readonly AlumniEvidenceOperation[] = [
+  ...alumniEvidence(
+    'metric_values',
+    'metric-values',
+    'BP-ALUMNI-METRIC-EVIDENCE-001',
+  ),
+  ...alumniEvidence(
+    'geography',
+    'geography',
+    'BP-ALUMNI-GEOGRAPHY-EVIDENCE-001',
+  ),
+  ...alumniEvidence('journey', 'journeys', 'BP-ALUMNI-JOURNEY-EVIDENCE-001'),
+];
+
+const ALUMNI_OUTCOMES_CATALOGUE_ENTRIES: readonly CatalogueEntry[] =
+  ALUMNI_EVIDENCE_OPERATIONS.map(([id, method, path, requirement, purpose]) => {
+    const write = method === 'POST';
+    return {
+      catalogue_operation_id: id,
+      operation_class: 'BUSINESS_HTTP',
+      artifact_member: 'backend',
+      binding: `${method} /api/v1/${path}`,
+      client_versions: [],
+      requirement_id: requirement,
+      acceptance_ids: [requirement.replace(/-001$/, '-AC-001')],
+      scope_kind: path.includes(':')
+        ? 'TENANT_SCHOOL_RESOURCE'
+        : 'TENANT_SCHOOL',
+      authentication_class: 'USER',
+      dependencies: [],
+      data_class: 'TENANT_RECORD',
+      effect_class: write ? 'ZERO_OR_ONE' : 'NONE',
+      idempotency: write ? 'INTENT_ID' : 'NONE',
+      gates: [
+        'supabase-session',
+        'alumni-outcomes-activation',
+        ...(write ? ['intent-idempotency'] : []),
+        'manifest-admission',
+      ],
+      audit_policy: write
+        ? 'mutation-and-denial-audited'
+        : 'denial-audited-no-payload',
+      signals: ['operation_gate_denied_total'],
+      recovery_path: write
+        ? 'read the record, then repeat only if it did not change'
+        : 'repeat the read',
+      purpose,
+      resource_scope: 'the caller tenant and leaf school',
+      duty_separation: write
+        ? 'two distinct people: the submitter never publishes the submission'
+        : 'a read under one stored school capability; no second actor',
+      projection: 'the stored record only; lists at most 100',
+      effect_time_revalidation: ['RELATIONSHIP', 'PROFILE'],
+      semantic_digest: `sem.v1:${id}`,
+      deny_only: true,
+    };
+  });
+
 export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
   ...HANDOVER_AUTHORITY_ENTRIES,
   // Amendment 6: scheduler.jobs.drain; closed list membership is not admission.
@@ -9295,6 +9392,7 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
   },
   ...tenantLifecycleEntries(),
   ...ATTENDANCE_REGISTER_CORRECTION_CATALOGUE_ENTRIES,
+  ...ALUMNI_OUTCOMES_CATALOGUE_ENTRIES,
 ];
 
 /**

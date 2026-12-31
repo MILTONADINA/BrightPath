@@ -17,6 +17,8 @@ import {
   projectPublishedPolicy,
   projectionVersion,
 } from './policy-projection.helper';
+import { policyColumns, storedValues } from './policy-columns.helper';
+import { commandRequest, storedRequest } from './policy-replay.helper';
 
 export function policyConflict(): never {
   throw new ConflictException({ code: 'TERTIARY_POLICY_CHANGED' });
@@ -64,17 +66,7 @@ export async function changePolicy(
       !Number.isFinite(input.effective_to.getTime()))
   )
     invalidPolicy();
-  const request: Prisma.InputJsonObject = {
-    kind,
-    actor_id: actor.userId,
-    ...input,
-    ...('effective_from' in input
-      ? {
-          effective_from: input.effective_from.toISOString(),
-          effective_to: input.effective_to.toISOString(),
-        }
-      : {}),
-  };
+  const request = commandRequest(actor.userId, kind, input);
   const prior = await tx.tertiary_policy_facts.findFirst({
     where: {
       tenant_id: actor.tenantId,
@@ -83,7 +75,7 @@ export async function changePolicy(
     },
   });
   if (prior) {
-    if (canonical(prior.request) !== canonical(request))
+    if (canonical(storedRequest(prior)) !== canonical(request))
       throw new ConflictException({
         code: 'TERTIARY_POLICY_INTENT_REUSED',
       });
@@ -142,7 +134,7 @@ export async function changePolicy(
       policyConflict();
     from = draft.effective_from;
     to = draft.effective_to;
-    values = policyValues(input.family, draft.values);
+    values = policyValues(input.family, storedValues(input.family, draft));
     draftId = draft.id;
   } else if (
     kind === 'withdrawn' &&
@@ -155,7 +147,7 @@ export async function changePolicy(
     // resurrect automatically after withdrawal.
     from = at;
     to = new Date(Math.max(head.effective_to.getTime(), from.getTime() + 1));
-    values = policyValues(input.family, head.values);
+    values = policyValues(input.family, storedValues(input.family, head));
   } else return invalidPolicy();
   const latest = await tx.tertiary_policy_facts.findFirst({
     where: scope,
@@ -176,9 +168,8 @@ export async function changePolicy(
       evidence: input.evidence,
       effective_from: from,
       effective_to: to,
-      values,
+      ...policyColumns(input.family, values),
       intent_id: input.intent_id,
-      request,
     },
   });
   if (kind === 'published') await projectPublishedPolicy(tx, fact);

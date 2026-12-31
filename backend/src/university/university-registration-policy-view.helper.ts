@@ -4,6 +4,7 @@ import {
   POLICY_FAMILIES,
   policyValues,
 } from './registration-policies/policy-contract';
+import { storedValues } from './registration-policies/policy-columns.helper';
 
 export function registrationPolicyView(row: tertiary_policy_facts) {
   const family = POLICY_FAMILIES.find((value) => value === row.family);
@@ -13,6 +14,6 @@ export function registrationPolicyView(row: tertiary_policy_facts) {
     family: row.family,
     version: row.revision,
     state: row.kind,
-    values: policyValues(family, row.values),
+    values: policyValues(family, storedValues(family, row)),
   };
 }

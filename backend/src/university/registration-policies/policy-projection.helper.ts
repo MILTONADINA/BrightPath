@@ -1,5 +1,10 @@
 import type { Prisma, tertiary_policy_facts } from '@prisma/client';
-import { invalidPolicy, policyValues } from './policy-contract';
+import {
+  invalidPolicy,
+  POLICY_FAMILIES,
+  policyValues,
+} from './policy-contract';
+import { storedValues } from './policy-columns.helper';
 
 /** Inserts exact-version projections only, after the immutable draft's review. */
 export async function projectPublishedPolicy(
@@ -13,37 +18,40 @@ export async function projectPublishedPolicy(
   };
   const effective = { ...school, effective_from: row.effective_from };
   const programme = { ...effective, programme_key: row.programme_key };
+  const family = POLICY_FAMILIES.find((value) => value === row.family);
+  if (!family) return invalidPolicy();
+  const values = storedValues(family, row);
   switch (row.family) {
     case 'workload':
       await tx.tertiary_workload_rule_versions.create({
-        data: { ...effective, ...policyValues('workload', row.values) },
+        data: { ...effective, ...policyValues('workload', values) },
       });
       break;
     case 'section':
       await tx.tertiary_section_policies.create({
-        data: { ...programme, ...policyValues('section', row.values) },
+        data: { ...programme, ...policyValues('section', values) },
       });
       break;
     case 'browse':
       await tx.tertiary_browse_policies.create({
-        data: { ...programme, ...policyValues('browse', row.values) },
+        data: { ...programme, ...policyValues('browse', values) },
       });
       break;
     case 'waitlist':
       await tx.tertiary_waitlist_policies.create({
-        data: { ...programme, ...policyValues('waitlist', row.values) },
+        data: { ...programme, ...policyValues('waitlist', values) },
       });
       break;
     case 'registration':
       await tx.tertiary_registration_policies.create({
-        data: { ...effective, ...policyValues('registration', row.values) },
+        data: { ...effective, ...policyValues('registration', values) },
       });
       break;
     case 'late_transition':
       await tx.tertiary_late_transition_policies.create({
         data: {
           ...school,
-          ...policyValues('late_transition', row.values),
+          ...policyValues('late_transition', values),
           status: 'published',
           published_at: row.created_at,
         },

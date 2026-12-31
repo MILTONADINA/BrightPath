@@ -16,6 +16,7 @@ import {
   projectPublishedPolicy,
   projectionVersion,
 } from './policy-projection.helper';
+import { storedValues } from './policy-columns.helper';
 import { auditFactsFake } from '../../audit/integrity/testing/audit-facts.spec-helper';
 
 type Row = Record<string, unknown>;
@@ -54,6 +55,13 @@ const values: Record<PolicyFamily, Prisma.InputJsonObject> = {
     notice_decision_required: true,
     refund_decision_required: false,
   },
+};
+/** The database defaults of the ledger's value columns. */
+const LEDGER_DEFAULTS = {
+  categories: [],
+  load_kinds: [],
+  load_maximums: [],
+  transition_kinds: [],
 };
 const TENANT = '00000000-0000-4000-8000-00000000000a';
 const SCHOOL = '00000000-0000-4000-8000-0000000000a1';
@@ -126,6 +134,7 @@ async function harness() {
         const row = {
           id: `row-${name}-${rows[name].length}`,
           created_at: new Date(),
+          ...(name === 'tertiary_policy_facts' ? LEDGER_DEFAULTS : {}),
           ...data,
         };
         rows[name].push(row);
@@ -302,7 +311,7 @@ describe('institution policy lifecycle J152 J153 J154 J157 J158 J159', () => {
       await expect(currentPublishedPolicy(db, scope, later)).rejects.toThrow();
       expect(h.rows.tertiary_policy_facts).toHaveLength(5);
       expect(h.rows.audit_logs).toHaveLength(5);
-      expect(published.fact.values).toEqual(values[family]);
+      expect(storedValues(family, published.fact)).toEqual(values[family]);
       expect(h.prisma.$transaction).toHaveBeenCalledWith(expect.any(Function), {
         isolationLevel: 'ReadCommitted',
       });
@@ -346,6 +355,20 @@ describe('institution policy lifecycle J152 J153 J154 J157 J158 J159', () => {
     expect(h.rows.tertiary_policy_facts).toHaveLength(0);
     expect(h.rows.audit_logs).toHaveLength(0);
   });
+  it.each(POLICY_FAMILIES)(
+    '%s: a repeated draft intent is compared on the typed columns, with no JSON stored',
+    async (family) => {
+      const h = await harness();
+      const first = await h.service.draft(actor, input(family));
+      const again = await h.service.draft(actor, input(family));
+      expect(again).toMatchObject({
+        replayed: true,
+        fact: { id: first.fact.id },
+      });
+      expect(h.rows.tertiary_policy_facts[0]).not.toHaveProperty('values');
+      expect(h.rows.tertiary_policy_facts[0]).not.toHaveProperty('request');
+    },
+  );
   it('separates drafter and publisher, checks stale bases, exact replay and atomic failure', async () => {
     const h = await harness();
     const i = input('workload');

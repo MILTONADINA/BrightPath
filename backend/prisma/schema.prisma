@@ -30683,9 +30683,20 @@ model tertiary_policy_facts {
   evidence        String[]
   effective_from  DateTime @db.Timestamptz(6)
   effective_to    DateTime @db.Timestamptz(6)
-  values          Json
+  // Rule values, one typed column each; which are set follows `family`.
+  max_courses              Int?
+  max_credit_hundredths    Int?
+  section_mode             String?  @db.VarChar(32)
+  categories               String[] @default([])
+  offer_expiry_hours       Int?
+  load_kinds               String[] @default([])
+  load_maximums            Int[]    @default([])
+  accommodation_authority  String?  @db.VarChar(64)
+  transition_kinds         String[] @default([])
+  academic_notation        String?  @db.VarChar(64)
+  notice_decision_required Boolean?
+  refund_decision_required Boolean?
   intent_id       String   @db.VarChar(128)
-  request         Json
   created_at      DateTime @default(now()) @db.Timestamptz(6)
 
   @@unique([tenant_id, organization_id, intent_id], map: "tertiary_policy_facts_intent_key")

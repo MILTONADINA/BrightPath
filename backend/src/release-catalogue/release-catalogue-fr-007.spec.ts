@@ -280,6 +280,11 @@ const PINNED: Record<string, string> = {
   'academic.calendar.draft': 'POST /api/v1/academic/calendars',
   'academic.year.create': 'POST /api/v1/academic/calendar-years',
   'academic.year.choices_read': 'GET /api/v1/academic/calendar-years',
+  'academic.calendar.list': 'GET /api/v1/academic/calendars',
+  'academic.calendar.validation_read':
+    'GET /api/v1/academic/calendars/:id/validation',
+  'academic.cohort.list': 'GET /api/v1/academic/cohorts',
+  'academic.assignment.list': 'GET /api/v1/academic/assignments',
   'academic.assignment.staff_choices_read':
     'GET /api/v1/academic/assignments/staff-choices',
   'academic.calendar.publish': 'POST /api/v1/academic/calendars/:id/publish',

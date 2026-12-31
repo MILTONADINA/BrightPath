@@ -355,6 +355,36 @@ const PENDING_REGISTRATION = [
     binding: 'GET /api/v1/academic/assignments/staff-choices',
     ledger: 'BM-242',
   },
+  // PENDING REGISTRATION: the other reads of the calendar, cohort and
+  // assignment screens (feature 31 B1231-AC1). Ledger BM-242. Reason: they have
+  // no row in the product requirement register, and a list A id would grow a
+  // release list.
+  // Review: docs/evidence/cloud-reports/b1231-calendar-cohort-staff-pickers-report.json
+  // supervisor ruling 2026-12-23, owner confirms before main
+  {
+    operation: 'academic.calendar.list',
+    requirement: 'BP-ACADEMIC-CALENDAR-LIST-001',
+    binding: 'GET /api/v1/academic/calendars',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'academic.calendar.validation_read',
+    requirement: 'BP-ACADEMIC-CALENDAR-VALIDATION-001',
+    binding: 'GET /api/v1/academic/calendars/:id/validation',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'academic.cohort.list',
+    requirement: 'BP-ACADEMIC-COHORT-LIST-001',
+    binding: 'GET /api/v1/academic/cohorts',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'academic.assignment.list',
+    requirement: 'BP-ACADEMIC-ASSIGNMENT-LIST-001',
+    binding: 'GET /api/v1/academic/assignments',
+    ledger: 'BM-242',
+  },
   // PENDING REGISTRATION, PROVISIONAL (feature 31 FR-021): the two enrolment
   // prerequisite reads. BP-ENROLMENT-CREATE-001 is on list A and would enable
   // them in every list-A selector with no one choosing them. Owner confirms

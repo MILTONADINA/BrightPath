@@ -29,3 +29,6 @@ Lane 5 reported that 16 of its migrations sort before dev's last one. Do NOT ren
 
 ## CTO: MIGRATION NUMBERS (05:35, replaces the line above)
 You renumber lane 5's 16 migrations that sort before dev, same order, contents unchanged, with every reference, to: 20261230014900, 015100, 015200, 015300, 015400, 015500, 015600, 015700, 015800, 015900, 020000, 020100, 020200, 020300, 020400, 020500 (all with the 20261230 prefix; 015000 is not yours).
+
+## CTO (06:15): take c79602a6d3 OUT again
+Dev already binds OPERATOR_ROSTER_SOURCE to InstalledOperatorRosterSource (FR-092), which is stricter. Lane 5 carries the superseded J005 roster loader (merge afe59a3da3): remove operator-roster-file.source.ts and its spec, its lines in role-grants.module.ts, .env.production.example, DEPLOYMENT_GUIDE.md and feature 30, so that dev's side stands unchanged. The verifier checks exactly that.

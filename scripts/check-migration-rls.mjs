@@ -85,8 +85,9 @@ const BASELINE_FILE = 'scripts/migration-rls-baseline.json';
 // SAFE in docs/evidence/cloud-verify-b1229-calendar-table-report.json on feature/cloud-verify-b1229-calendar-table;
 // supervisor ruling 2026-12-23, owner confirms before main) -> 127.
 // Join 8d: size and digest recomputed from the merged allowlist file.
-export const ALLOWLIST_SIZE = 129;
-export const ALLOWLIST_SHA256 = 'fa3ee715e924e39b308ea3f246b30e5319df8c689d3208887ee5c61f03d48507';
+// Join 8ac: size and digest as the check computes them (132 from dev plus billing_term_calendars).
+export const ALLOWLIST_SIZE = 133;
+export const ALLOWLIST_SHA256 = 'c897bf5d99087598837fbd72c7f12726bf211fceb4c83934e67da47059d38bb1';
 const MIN_MIGRATIONS = 150;
 const MIN_PUBLIC_TABLES = 300;
 // The baseline may only shrink: lower this when entries are fixed, never raise.

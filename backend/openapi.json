@@ -6124,6 +6124,95 @@
         ]
       }
     },
+    "/api/v1/students/picker": {
+      "get": {
+        "operationId": "StudentsPickerController_list",
+        "parameters": [
+          {
+            "name": "search",
+            "required": false,
+            "in": "query",
+            "description": "Part of a name or admission number",
+            "schema": {
+              "maxLength": 100,
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 50,
+              "type": "number"
+            }
+          },
+          {
+            "name": "cursor",
+            "required": false,
+            "in": "query",
+            "description": "Opaque integrity-bound cursor: the next_cursor of the previous page of the same endpoint, filters and scope",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/StudentPickerPageDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Learners matching a name, keyset paged",
+        "tags": [
+          "Students"
+        ]
+      }
+    },
     "/api/v1/students/provisioned-account": {
       "post": {
         "operationId": "StudentsProvisionedAccountController_create",
@@ -31154,7 +31243,7 @@
                       ]
                     },
                     "data": {
-                      "$ref": "#/components/schemas/AssessmentDefinitionVersionPageDto"
+                      "$ref": "#/components/schemas/AssessmentDefinitionListPageDto"
                     },
                     "message": {
                       "type": "string"
@@ -226740,6 +226829,58 @@
           }
         }
       },
+      "StudentPickerItemDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "first_name": {
+            "type": "string"
+          },
+          "last_name": {
+            "type": "string"
+          },
+          "admission_number": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "first_name",
+          "last_name",
+          "admission_number"
+        ]
+      },
+      "StudentPickerPageDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "maxItems": 100,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StudentPickerItemDto"
+            }
+          },
+          "pagination": {
+            "type": "string",
+            "enum": [
+              "LIVE_KEYSET"
+            ]
+          },
+          "next_cursor": {
+            "type": "string",
+            "nullable": true,
+            "description": "Opaque cursor for the next page, bound to this endpoint, filters, tenant and school scope; null on the last page"
+          }
+        },
+        "required": [
+          "items",
+          "pagination",
+          "next_cursor"
+        ]
+      },
       "CreateProvisionedStudentDto": {
         "type": "object",
         "properties": {
@@ -245630,6 +245771,37 @@
           "responsible_actor_ids"
         ]
       },
+      "AssessmentDefinitionListPageDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AssessmentDefinitionVersionDto"
+            }
+          },
+          "has_more": {
+            "type": "boolean"
+          },
+          "next_cursor": {
+            "type": "string",
+            "nullable": true,
+            "description": "Definition id (list) or version number (history) of the last item; null on the last page"
+          },
+          "pagination": {
+            "type": "string",
+            "enum": [
+              "LIVE_KEYSET"
+            ]
+          }
+        },
+        "required": [
+          "items",
+          "has_more",
+          "next_cursor",
+          "pagination"
+        ]
+      },
       "AssessmentDefinitionVersionPageDto": {
         "type": "object",
         "properties": {
@@ -245991,6 +246163,12 @@
       "AcademicStructureAssignmentPageDto": {
         "type": "object",
         "properties": {
+          "pagination": {
+            "type": "string",
+            "enum": [
+              "LIVE_KEYSET"
+            ]
+          },
           "items": {
             "type": "array",
             "items": {
@@ -246007,6 +246185,7 @@
           }
         },
         "required": [
+          "pagination",
           "items",
           "has_more",
           "next_cursor"
@@ -246060,6 +246239,12 @@
       "AcademicStructureSchoolAssignmentPageDto": {
         "type": "object",
         "properties": {
+          "pagination": {
+            "type": "string",
+            "enum": [
+              "LIVE_KEYSET"
+            ]
+          },
           "items": {
             "type": "array",
             "items": {
@@ -246076,6 +246261,7 @@
           }
         },
         "required": [
+          "pagination",
           "items",
           "has_more",
           "next_cursor"
@@ -344902,6 +345088,12 @@
       "LocalePolicyLevelStructurePageDto": {
         "type": "object",
         "properties": {
+          "pagination": {
+            "type": "string",
+            "enum": [
+              "LIVE_KEYSET"
+            ]
+          },
           "data": {
             "type": "array",
             "items": {
@@ -344913,6 +345105,7 @@
           }
         },
         "required": [
+          "pagination",
           "data",
           "meta"
         ]
@@ -345170,6 +345363,12 @@
       "LocalePolicySubjectPageDto": {
         "type": "object",
         "properties": {
+          "pagination": {
+            "type": "string",
+            "enum": [
+              "LIVE_KEYSET"
+            ]
+          },
           "data": {
             "type": "array",
             "items": {
@@ -345181,6 +345380,7 @@
           }
         },
         "required": [
+          "pagination",
           "data",
           "meta"
         ]
@@ -373159,6 +373359,11 @@
             "type": "string",
             "nullable": true
           },
+          "learner_name": {
+            "type": "string",
+            "nullable": true,
+            "description": "Name, else admission number, of the learner of this school"
+          },
           "version": {
             "$ref": "#/components/schemas/AcademicPublicationReviewVersionDto"
           }
@@ -373166,6 +373371,7 @@
         "required": [
           "assessment_name",
           "subject_name",
+          "learner_name",
           "version"
         ]
       },

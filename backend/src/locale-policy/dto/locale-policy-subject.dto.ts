@@ -113,7 +113,9 @@ export class LocalePolicySubjectListQueryDto extends LocalePolicyListQueryDto {
     description: 'Include superseded and archived versions',
   })
   @IsOptional()
-  @Transform(({ value }) => value === true || value === 'true')
+  @Transform(({ value }: { value: unknown }) =>
+    value === 'true' ? true : value === 'false' ? false : value,
+  )
   @IsBoolean()
   include_history?: boolean;
 }
@@ -146,6 +148,8 @@ export class LocalePolicySubjectDto {
 }
 
 export class LocalePolicySubjectPageDto {
+  @ApiProperty({ enum: ['LIVE_KEYSET'] })
+  pagination!: 'LIVE_KEYSET';
   @ApiProperty({ type: [LocalePolicySubjectDto] })
   data!: LocalePolicySubjectDto[];
   @ApiProperty({ type: LocalePolicyPageMetaDto })

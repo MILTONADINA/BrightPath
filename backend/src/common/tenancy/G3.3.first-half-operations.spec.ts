@@ -160,6 +160,7 @@ import {
 import { proveStepUp } from './G3.3.step-up-rows.spec-helper';
 import {
   proveAssessmentListRead,
+  proveStudentsListRead,
   proveTeacherGrantRead,
 } from './G3.3.teacher-grant-rows.spec-helper';
 import {
@@ -204,6 +205,7 @@ const PROVERS = {
   SCHOOL_CAPABILITY_GRANT: proveSchoolCapabilityGrant,
   SCHOOL_GRANT_DOOR: proveSchoolGrantDoor,
   BODY_SCHOOL_GRANT: proveBodySchoolGrant,
+  STUDENTS_LIST_READ: proveStudentsListRead,
   RESEARCH_CATALOGUE: proveResearchCatalogue,
   SCHOOL_CAPABILITY_READ: proveSchoolCapabilityRead,
   SUBSCRIPTION_TERMS: proveSubscriptionTerms,
@@ -258,6 +260,7 @@ type GuardKind = HarnessKind | keyof typeof PROVERS;
 
 /** One id per line: a wave adds its own lines. See "HOW TO ADD A ROW". */
 const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
+  STUDENTS_LIST_READ: ['students.picker.list'],
   // Feature 38 FR-015: no role; the stored named grant alone admits.
   // Feature 77 FR-025 to FR-028: the school-named approver, in the service.
   RESEARCH_CATALOGUE: [
@@ -364,6 +367,9 @@ const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
   ],
   ASSESSMENT_LIST_READ: ['assessments.assessment.list'],
   SCHOOL: [
+    'academic.assessment_assignment.list_mine',
+    'academic.assessment_assignment.list_school',
+    'academic.assessment_definition.list',
     'academic.institution_level.set',
     'publication.grade.review_queue.read',
     'publication.grade.awaiting.read',
@@ -442,6 +448,9 @@ const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
     'enrolment.existing_batch.cancel',
   ],
   LOCALE: [
+    'locale.policy.read',
+    'academic.subject.list',
+    'academic.level_structure.list',
     'academic.level_structure.in_force',
     'academic.subject.in_force',
     'academic.level_structure.create',

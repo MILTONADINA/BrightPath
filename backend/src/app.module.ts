@@ -174,6 +174,7 @@ import { CredentialChannelGuard } from './auth/web-credentials/credential-channe
 import { PurposeElevationInterceptor } from './auth/web-credentials/purpose-elevation.interceptor';
 import { bffWebSessionRegistered } from './auth/bff-config.helper';
 import { ReleaseAdmissionGuard } from './common/guards/release-admission.guard';
+import { RELEASE_EVIDENCE_PROVIDERS } from './common/guards/release-evidence.providers';
 import { ReleasePreGateThrottlerGuard } from './common/guards/release-pregate-throttler.guard';
 import { throttlerTiers } from './common/guards/throttler-tiers.helper';
 import { ReleaseOperationGuard } from './common/guards/release-operation.guard';
@@ -460,6 +461,7 @@ import { WaveBWiringModule } from './wiring/wave-b.wiring.module';
     // throttler storage, before the release gate's database snapshot. It does
     // not move AppThrottlerGuard (per-user metering stays after BFF intake).
     { provide: APP_GUARD, useClass: ReleasePreGateThrottlerGuard },
+    ...RELEASE_EVIDENCE_PROVIDERS,
     { provide: APP_GUARD, useClass: ReleaseAdmissionGuard },
     // SEC-055: machine credentials stay session-disjoint, without bypassing
     // the pre-gate abuse budget or granting release/operation authority.

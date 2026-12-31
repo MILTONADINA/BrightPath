@@ -242,6 +242,18 @@ const PINNED: Record<string, string> = {
   'progression.policy.versions.list': 'GET /api/v1/progression/policy-versions',
   'progression.policy.version.read':
     'GET /api/v1/progression/policy-versions/:id',
+  'assessments.assessment.list': 'GET /api/v1/assessments',
+  'publication.grade.review_queue.read': 'GET /api/v1/academic-publication/grades/review-queue',
+  'academic.assessment_definition.list': 'GET /api/v1/academic/assessments',
+  'academic.assessment_assignment.list_school': 'GET /api/v1/academic/assessment-assignments/school',
+  'academic.assignment.list': 'GET /api/v1/academic/assignments',
+  'academic.level_structure.list': 'GET /api/v1/academic/level-structures',
+  'academic.subject.list': 'GET /api/v1/academic/subject-versions',
+  'locale.policy.read': 'GET /api/v1/settings/locale-policy',
+  'academic.assessment_assignment.list_mine': 'GET /api/v1/academic/assessment-assignments',
+  'attendance.class.markable_list': 'GET /api/v1/attendance/markable-classes',
+  'academic.cohort.list': 'GET /api/v1/academic/cohorts',
+  'students.picker.list': 'GET /api/v1/students/picker',
   // Feature 04 FR-026 school policy set-up, listed and on no release list.
   'admissions.evidence_criteria.record.list':
     'GET /api/v1/admissions/schools/:organizationId/evidence-criteria/records',

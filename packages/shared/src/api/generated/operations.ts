@@ -13937,6 +13937,11 @@ export const API_OPERATIONS = {
     path: '/api/v1/students/{id}/class-section',
     tags: ['Students'],
   },
+  StudentsPickerController_list: {
+    method: 'GET',
+    path: '/api/v1/students/picker',
+    tags: ['Students'],
+  },
   StudentsProfileController_bulkImportStudents: {
     method: 'POST',
     path: '/api/v1/students/bulk-import',

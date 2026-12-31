@@ -5860,23 +5860,17 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
     effect_time_revalidation: ['ENTITLEMENT', 'RELATIONSHIP', 'PROFILE'],
     semantic_digest: 'sem.v1:attendance.commit.read',
   },
+  // PENDING REGISTRATION (ledger BM-296): its own id, on no release list, so no
+  // root selects the read. Listing is not enabling.
   {
     catalogue_operation_id: 'attendance.class.markable_list',
     operation_class: 'BUSINESS_HTTP',
     artifact_member: BACKEND_ARTIFACT_MEMBER,
     binding: 'GET /api/v1/attendance/markable-classes',
     client_versions: [],
-    requirement_id: 'BP-ATTENDANCE-COMMIT-001',
-    acceptance_ids: [
-      'BP-ATTENDANCE-COMMIT-AC-001',
-      'BP-BLUEPRINT-0054-R01-AC-001',
-      'BP-BLUEPRINT-0316-R03-AC-001',
-      'BP-BLUEPRINT-0366-R03-AC-001',
-      'BP-BLUEPRINT-0473-R04-AC-001',
-      'BP-BLUEPRINT-0518-R05-AC-001',
-      'BP-BLUEPRINT-0524-R02-AC-001',
-    ],
-    scope_kind: 'TENANT_SCHOOL_RESOURCE',
+    requirement_id: 'BP-ATTENDANCE-MARKABLE-CLASS-LIST-001',
+    acceptance_ids: ['BP-ATTENDANCE-MARKABLE-CLASS-LIST-AC-001'],
+    scope_kind: 'TENANT',
     authentication_class: 'USER',
     dependencies: [],
     data_class: 'TENANT_ACADEMIC_RECORD',
@@ -5884,19 +5878,19 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
     idempotency: 'NONE',
     gates: [
       'supabase-session',
-      'release-evidence-admission',
       'school-capability',
       'tenant-school-predicate',
       'manifest-admission',
     ],
     audit_policy: 'denial-audited-no-payload',
     signals: [DENIAL_SIGNAL],
-    recovery_path: 'stateless read; no effect to replay',
-    purpose: 'list the classes the caller may mark, before a session is opened',
+    recovery_path: 'repeat the read after session or grant refresh',
+    purpose: 'list the classes the caller may mark attendance for',
     resource_scope:
-      'classes of the current year inside the caller tenant, in the schools of the caller marking grants, narrowed to assigned classes for a teacher grant',
-    duty_separation: 'read-only; marking is a separate operation',
-    projection: 'class ids and a cursor only',
+      'current-year classes of the schools of a live attendance-capture grant inside the session tenant, narrowed to the classes the caller may mark; at most 100 per page',
+    duty_separation:
+      'read-only; opening and committing a session are separate operations',
+    projection: 'class ids only',
     effect_time_revalidation: ['ENTITLEMENT', 'RELATIONSHIP', 'PROFILE'],
     semantic_digest: 'sem.v1:attendance.class.markable_list',
   },
@@ -7158,7 +7152,7 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
     effect_time_revalidation: ['ENTITLEMENT', 'RELATIONSHIP', 'PROFILE'],
     semantic_digest: 'sem.v1:assessments.assessment.read',
   },
-  // PENDING REGISTRATION (ledger BM-041): its own id, on no release list, so no
+  // PENDING REGISTRATION (ledger BM-296): its own id, on no release list, so no
   // root selects the read. Listing is not enabling.
   {
     catalogue_operation_id: 'assessments.assessment.list',
@@ -7174,20 +7168,18 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
     data_class: 'TENANT_ACADEMIC_RECORD',
     effect_class: 'NONE',
     idempotency: 'NONE',
-    gates: [
-      'supabase-session',
-      'tenant-predicate',
-      'manifest-admission',
-    ],
+    gates: ['supabase-session', 'tenant-predicate', 'manifest-admission'],
     audit_policy: 'denial-audited-no-payload',
     signals: [DENIAL_SIGNAL],
     recovery_path: 'repeat the read after session or grant refresh',
-    purpose: 'choose the assessment whose published or submitted grades the caller manages',
+    purpose:
+      'choose the assessment whose published or submitted grades the caller manages',
     resource_scope:
       'assessments inside the caller tenant, narrowed to the granted or role-scoped schools, classes and subjects; at most 100 per response',
     duty_separation:
       'read-only; approve, publish, correct and withdraw are separate catalogued operations',
-    projection: 'assessment rows with class, subject and term labels and a grade count; no learner or grade row',
+    projection:
+      'assessment rows with class, subject and term labels and a grade count; no learner or grade row',
     effect_time_revalidation: ['ENTITLEMENT', 'RELATIONSHIP', 'PROFILE'],
     semantic_digest: 'sem.v1:assessments.assessment.list',
   },

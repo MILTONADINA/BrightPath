@@ -186,6 +186,14 @@ describe('FR-010 prototype modules stay absent', () => {
       // Ledger BM-242.
       // supervisor ruling 2026-12-23, owner confirms before main
       ['/university/course-catalogue', 'university.course.draft'],
+      // operator claims and signals: J023–J027 exact operator routes, not school grants.
+      ['/platform-admin/tenant-claims', 'profile.claims.tenant_read'],
+      ['/platform-admin/check-claims', 'profile.claims.check'],
+      ['/platform-admin/record-budget', 'profile.budget.record'],
+      ['/platform-admin/submit-locale', 'profile.locale.evidence_submit'],
+      ['/platform-admin/admit-locale', 'profile.locale.admit'],
+      ['/platform-admin/draft-inventory', 'ops.signal_inventory.draft'],
+      ['/platform-admin/approve-inventory', 'ops.signal_inventory.approve'],
     ]);
     for (const item of prototypeItems) {
       expect(Object.keys(NAV_OPERATION_BINDINGS)).not.toContain(item.href);

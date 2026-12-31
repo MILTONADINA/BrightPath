@@ -158,6 +158,14 @@ export const NAV_OPERATION_BINDINGS: Readonly<Record<string, string>> = Object.f
   // Feature 88 FR-025: the course catalogue, opened by either named course
   // grant (see NAV_ALSO_ADMITS). Appended last: no grant home moves.
   '/university/course-catalogue': 'university.course.draft',
+  // operator claims and signals
+  '/platform-admin/tenant-claims': 'profile.claims.tenant_read',
+  '/platform-admin/check-claims': 'profile.claims.check',
+  '/platform-admin/record-budget': 'profile.budget.record',
+  '/platform-admin/submit-locale': 'profile.locale.evidence_submit',
+  '/platform-admin/admit-locale': 'profile.locale.admit',
+  '/platform-admin/draft-inventory': 'ops.signal_inventory.draft',
+  '/platform-admin/approve-inventory': 'ops.signal_inventory.approve',
 });
 
 /**

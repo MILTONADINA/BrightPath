@@ -547,6 +547,15 @@ const GROUPS: Readonly<Record<string, Readonly<Record<string, string>>>> = {
     'transport.handover_authority.manage':
       'Issue, view and revoke transport handover authorities',
   },
+  'University research': {
+    'university.research_policy.draft': 'Draft research policies',
+    'university.research_policy.publish':
+      'Publish or withdraw research policies',
+    'university.research_policy.read': 'View research policies',
+    'university.research_decision.read': 'View research decisions and panels',
+    'university.research_decision.record':
+      'Record research decisions and panel appointments',
+  },
   'School levels': {
     'institution.pre_primary.read': 'View pre-primary school information',
     'institution.primary.read': 'View primary school information',

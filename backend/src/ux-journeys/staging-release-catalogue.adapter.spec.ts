@@ -77,6 +77,12 @@ describe('ADR-007 2a / INV-AUTHZ-045 staging capability projection', () => {
       'BP-ENROLMENT-SECTION-LINK-001:APPROVE',
       'BP-GRADE-PUBLISH-001',
       'BP-NAMED-CAPABILITY-001',
+      // Reason: FR-009e publishes the research approver duties beside their
+      // pending rows (J012 to J014). Ledger BM-306
+      // supervisor ruling 2026-12-23, owner confirms before main
+      'university.research_examiner_appointment.record:APPROVE',
+      'university.research_result.issue:APPROVE',
+      'university.research_supervisor_assignment.record:APPROVE',
       ...Object.keys(SCHOOL_CAPABILITIES),
       ...TENANT_OWNER_OPERATION_IDS,
     ].sort();

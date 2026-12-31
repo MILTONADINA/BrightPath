@@ -5,7 +5,6 @@
  */
 import { randomUUID } from 'node:crypto';
 import {
-  ValidationPipe,
   type CanActivate,
   type ExecutionContext,
   type INestApplication,
@@ -16,7 +15,7 @@ import { attachSnapshot } from '../auth-ceremonies/authorization-snapshot.helper
 import type { AuthenticatedRequest } from '../auth/authenticated-request.interface';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { HttpExceptionFilter } from '../common/filters/http-exception.filter';
-import { BRIGHTPATH_VALIDATION_PIPE_OPTIONS } from '../common/validation/brightpath-validation.pipe';
+import { BrightPathValidationPipe } from '../common/validation/brightpath-validation.pipe';
 import { PrismaService } from '../prisma/prisma.service';
 import { policySnapshotFor } from '../learner-membership/testing/progression-policy-world';
 import { ExaminationPoliciesService } from './examination-policies/examination-policies.service';
@@ -252,7 +251,7 @@ export async function researchGovernanceWorld() {
     .useValue(session)
     .compile();
   const app: INestApplication = moduleRef.createNestApplication();
-  app.useGlobalPipes(new ValidationPipe(BRIGHTPATH_VALIDATION_PIPE_OPTIONS));
+  app.useGlobalPipes(new BrightPathValidationPipe());
   app.useGlobalFilters(new HttpExceptionFilter());
   await app.init();
 

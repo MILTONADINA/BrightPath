@@ -644,6 +644,43 @@ const SINGLE_ACTOR_ENTRIES: readonly string[] = [
   // supervisor ruling 2026-12-23, owner confirms before main
   'employment.existing_member.candidates.read',
   'employment.existing_member.hire',
+  // Feature 32 staff routes (PROVISIONAL): each entry's text names one stored
+  // grant and no second person. Whether a publication or an offer needs two
+  // people is an owner question.
+  'recruitment.staff.accommodation.record',
+  'recruitment.staff.appeal.list',
+  'recruitment.staff.appeal.record',
+  'recruitment.staff.application.completeness',
+  'recruitment.staff.application.correct',
+  'recruitment.staff.application.inbox',
+  'recruitment.staff.application.packet',
+  'recruitment.staff.application.submit',
+  'recruitment.staff.application.withdraw',
+  'recruitment.staff.assessment.record',
+  'recruitment.staff.check.dispute',
+  'recruitment.staff.check.dispute_resolve',
+  'recruitment.staff.check.list',
+  'recruitment.staff.check.record',
+  'recruitment.staff.conversion.abandon',
+  'recruitment.staff.conversion.complete',
+  'recruitment.staff.decision.record',
+  'recruitment.staff.offer.accept',
+  'recruitment.staff.offer.deliver',
+  'recruitment.staff.offer.intent_read',
+  'recruitment.staff.offer.issue',
+  'recruitment.staff.offer.list',
+  'recruitment.staff.offer.reject',
+  'recruitment.staff.offer.withdraw',
+  'recruitment.staff.policy.draft',
+  'recruitment.staff.policy.list',
+  'recruitment.staff.policy.publish',
+  'recruitment.staff.requisition.checklist',
+  'recruitment.staff.requisition.draft',
+  'recruitment.staff.requisition.edit',
+  'recruitment.staff.requisition.list',
+  'recruitment.staff.requisition.publish',
+  'recruitment.staff.requisition.review_status',
+  'recruitment.staff.requisition.supersede',
 ];
 
 describe('PREFLIGHT G1.6 separation-of-duty census', () => {

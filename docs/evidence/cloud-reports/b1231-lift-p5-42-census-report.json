@@ -1,0 +1,129 @@
+{
+  "verdict": "PARTIAL",
+  "verdict_reason": "FR-003: all five LMS entries cleared. FR-004: one of three cleared (guardian read). LmsGovernancePublishDto.schoolId and LmsSchoolQueryDto.schoolId stay red because neither a record nor the caller's grants can give the school for every handler that uses them.",
+  "branch": "feature/cloud-b1231-lift-p5-42-census",
+  "head": "e823cf8fb3 (code head; this report is committed on top)",
+  "on_dev_head": "the same head: origin/dev 1fb8975992 is merged in (326dad60ff)",
+  "done": {
+    "FR-003": [
+      "LmsAccessDecisionDto.baseVersion",
+      "LmsGuardianTargetDto.publicationVersion",
+      "LmsEvidenceWriteDto.baseVersion",
+      "LmsGovernancePublishDto.baseVersion",
+      "GovernedDraftDto.baseVersion",
+      "bound: @Max(2147483647), dev's usual bound (the columns are Int)"
+    ],
+    "FR-004": [
+      "LmsGuardianReadQueryDto.schoolId removed. The school is the named material's own, read with the session's tenant predicate: backend/src/lms/lms-lifecycle-scope.service.ts:71. A caller-sent schoolId now answers 400. Unknown material and a material at a school the caller does not reach both answer 404."
+    ]
+  },
+  "missing": [
+    {
+      "field": "LmsGovernancePublishDto.schoolId",
+      "why": "The only reference in the body is sourceRef; the source port needs the school to load it and ships unbound (governance/lms-governance.contract.ts noGovernanceSource). A caller holding the family grant at several schools must pick one (default 7). Without a grant at the named school publish is still refused.",
+      "handlers": [
+        "backend/src/lms/governance/lms-governance.controller.ts:68"
+      ]
+    },
+    {
+      "field": "LmsSchoolQueryDto.schoolId",
+      "why": "A base class of many query and body DTOs. Its list, current and version handlers carry a family and a version number, no record with a school. The governance reads are admitted by role scope, not a stored grant, and a grant holder may hold several schools. Left whole: a partial split would not turn the census line green.",
+      "handlers_with_no_record_id": [
+        "backend/src/lms/governance/lms-governance.controller.ts:84",
+        "backend/src/lms/governance/lms-governance.controller.ts:96",
+        "backend/src/lms/governance/lms-governance.controller.ts:110",
+        "backend/src/lms/access-grants/lms-access-policy-reads.controller.ts:57",
+        "backend/src/lms/access-grants/lms-access-policy-reads.controller.ts:72",
+        "backend/src/lms/access-grants/lms-access-policy-reads.controller.ts:86",
+        "backend/src/lms/evidence/lms-discussion-reads.controller.ts:51",
+        "backend/src/lms/evidence/lms-discussion-reads.controller.ts:63",
+        "backend/src/lms/evidence/lms-discussion-reads.controller.ts:76"
+      ]
+    }
+  ],
+  "spec_map": [
+    {
+      "criterion": "FR-003",
+      "test": "common/validation/dto-invariants.spec.ts 'introduces no new unbounded collection, string or integer'",
+      "red": "five integer-unbounded::lms/... lines on the merged tree",
+      "green": "no lms line; the test stays red on dev's own 3 entries",
+      "code": "the four LMS dto files"
+    },
+    {
+      "criterion": "FR-004",
+      "test": "dto-invariants.spec.ts 'introduces no new DTO that accepts an authority field as input'",
+      "red": "three lms/... lines",
+      "green": "two lms lines (see missing); also red on dev's own entries",
+      "code": "backend/src/lms/access-grants/lms-access.controller.ts:109"
+    },
+    {
+      "criterion": "guardian read school",
+      "test": "lms/access-grants/lms-guardian-read-school.route.spec.ts (6 cases)",
+      "red": "Tests: 6 failed, 6 total",
+      "green": "Tests: 6 passed, 6 total",
+      "code": "backend/src/lms/lms-lifecycle-scope.service.ts:71"
+    }
+  ],
+  "hand_written_lines": [
+    "backend/src/lms/lms-lifecycle-scope.service.ts:70-84",
+    "backend/src/lms/access-grants/lms-access.controller.ts:35, 109-115",
+    "backend/src/lms/access-grants/lms-access.dto.ts:14, 39-43, 96, 100; LmsGuardianReadQueryDto deleted (was 4 lines at 136)",
+    "backend/src/lms/evidence/lms-evidence.dto.ts:19-23",
+    "backend/src/lms/governance/lms-governance.dto.ts:7, 35, 38",
+    "backend/src/lms/governed-records/lms-governed-records.dto.ts:14, 31-35",
+    "backend/src/lms/access-grants/lms-guardian-read-school.route.spec.ts:1-164 (new)",
+    "backend/src/lms/lms-lifecycle-routes.spec.ts:453-465",
+    "backend/src/common/tenancy/G3.3.lms-rows.spec-helper.ts:33, 323-346"
+  ],
+  "changed_assertions": [
+    "lms-lifecycle-routes.spec.ts 'answers a guardian only about their own grant': old sent schoolId; new sends none and stubs the material row. Expected code unchanged (LMS.ACCESS.GUARDIAN_SCOPE_DENIED).",
+    "G3.3.lms-rows.spec-helper.ts guardianAccess: the caller's school moved from the query to a material fixture; expected answers unchanged."
+  ],
+  "regenerated": "operation-catalogue.json (count 3552), openapi.json (normal build with the freshness script's environment), legacy Dart lms_access_api.dart, census pins (compiledBindings 3431 to 3467, typedCatalogueBindings 378 to 414), production admission census and vendored copy (421 entries, 832 requests, 3 passed), wire-contract inventory (handlersWithResponseDto 1053). Shared projection and mobile SDK: no change.",
+  "dev_drift_not_committed": "The legacy Dart generator also rewrites record and department files from dev's own openapi.json (departments_api.dart q/ids; learner_record_list_item_dto.dart, record_choice_page_dto.dart, school_record_page_dto.dart, serializers.dart, brightpath_api.dart; three new record model files). They are not this item's and were left at dev's bytes, so a second generator run is not a no-op for them.",
+  "checks": {
+    "jest src/lms src/common src/release-catalogue src/release-authority": "head: Tests: 36 failed, 16237 passed, 16273 total (run before the last one-spec edit, that spec rerun: 6 passed). The 20 failing suites on origin/dev: Tests: 36 failed, 532 passed, 568 total. Same failing names. Only LMS difference in the failure text: the two FR-004 lines above.",
+    "jest repo-contract, same folders": "head: Tests: 29 failed, 434 passed, 463 total. dev: Tests: 30 failed, 392 passed, 422 total. No failing name only on head.",
+    "G3.3.catalogue-scope-census": "Tests: 10 passed, 10 total",
+    "tsc backend (-p tsconfig.json)": "exit 0",
+    "portal typecheck": "portal typecheck: 0 errors",
+    "eslint, the edited lms and G3.3 files": "exit clean on every hand-edited file",
+    "catalogue --check, shared projection --check, census pins --check": "PASS",
+    "gates [36] [43] [44]": "PASS",
+    "persistence contract [72], check-migration-rls, release catalogue, migration-review": "exit 1 on head and on dev with the same lines (release catalogue: failures=24 both)",
+    "wire-contract": "exit 1: hr_staff_assignments, platform_school_offers.amount_minor and floor lines; the lift changes only handlersWithResponseDto in the inventory",
+    "openapi freshness": "exit 1: TS2304 Cannot find name 'jest' in common/testing/app-module-routes.spec-helper.ts (dev's file, unchanged here)",
+    "restore-note-dependencies": "PASS: 292 notes, 0 problems",
+    "unbounded-queries": "PASS: 9200 backend files, 1956 findMany calls, zero unbounded",
+    "god-files": "PASS: 8596 source files scanned with four per-tree floors",
+    "gitleaks 8.30.1 origin/dev..HEAD": "run before the push; pushed only on exit 0",
+    "migrations": "against dev: five new files of the lift and comment lines in four older LMS files; preflight-g3-4.helper.mjs matches dev"
+  },
+  "self_check": {
+    "1_menu": "no screen added or changed",
+    "2_pickers": "no screen; no picker and no list reads a new table",
+    "3_route_mounted": "GET lms/access/guardian-access is mounted (exercised over HTTP)",
+    "4_admitted_by": "the guardian relationship. Entry still needs a role row or a stored LMS grant at the school, as before. Shipped wiring binds REFUSE_ACCESS_ADMISSION, so the route refuses everyone in production wiring.",
+    "5_catalogue_rows": "no route added; the lift's row lms.access.guardian.read is unchanged",
+    "6_guard_chain_test": "real RolesGuard, sign-in stubbed, release admission a double. Admits with a stored grant and no role row (staff membership plus LMS approver grants, with a stubbed guardian relationship); refuses without them, for another school, another tenant and a support session.",
+    "7_typechecks": "backend exit 0, portal 0 errors",
+    "8_fake_secrets": "none added"
+  },
+  "who_writes": "guardian read reads course_materials: written by the course material routes on dev; the school column is organization_id",
+  "provisional": [
+    "The two remaining fields keep refusing a school the caller holds nothing at; turning them green needs a ruling on how a holder of several schools picks (a field the census flags, or a reviewed exception, which this brief did not allow)."
+  ],
+  "not_done": [
+    "The two FR-004 fields above.",
+    "A real release admission for any LMS access route.",
+    "Join steps already listed by the base lift report (gate [28], G3.4 counts, FR-011 digest)."
+  ],
+  "migration_numbers_needed": 0,
+  "commits": [
+    "326dad60ff merge dev",
+    "40fd468d57 bounds and guardian read",
+    "0257b202b7 regeneration",
+    "e823cf8fb3 grant-only admitting case",
+    "this report"
+  ]
+}

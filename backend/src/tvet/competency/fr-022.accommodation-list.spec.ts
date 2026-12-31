@@ -7,9 +7,15 @@ import {
   ExecutionContext,
   INestApplication,
   ValidationPipe,
+  Type,
 } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
+import { map } from 'rxjs';
 import request from 'supertest';
+import {
+  projectResponse,
+  RESPONSE_DTO_KEY,
+} from '../../common/validation/response-projection';
 import { SupabaseGuard } from '../../auth/supabase.guard';
 import { attachSnapshot } from '../../auth-ceremonies/authorization-snapshot.helper';
 import { matches } from '../../auth/role-grants/role-grants.spec-helper';
@@ -125,6 +131,19 @@ describe('FR-022 accommodation list', () => {
         transform: true,
       }),
     );
+    // The production interceptor's FR-006 projection, without its envelope.
+    app.useGlobalInterceptors({
+      intercept: (context, next) =>
+        next.handle().pipe(
+          map((data: unknown) => {
+            const dto = Reflect.getMetadata(
+              RESPONSE_DTO_KEY,
+              context.getHandler(),
+            ) as Type<unknown> | undefined;
+            return dto ? projectResponse(dto, data) : data;
+          }),
+        ),
+    });
     await app.init();
   });
   afterAll(() => app.close());

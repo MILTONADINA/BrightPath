@@ -14,7 +14,8 @@
 --   competency_attempts, competency_assessor_qualifications, programme_unit_references,
 --   competency_unit_versions, competency_rule_versions.
 --   Revert first, newest first, the later migrations that depend on these objects
---   (20261229200700_tvet_typed_publication_and_invalidation_reviews,
+--   (20261230004600_91_tvet_accommodation_requests,
+--   20261229200700_tvet_typed_publication_and_invalidation_reviews,
 --   20261229200300_tvet_qualification_and_placement_records,
 --   20261229200100_tvet_producer_submission_reviews, 20261126235000_scoped_access_path_indexes).
 --   Rows written to these tables since apply are lost by the removal, so export them first if they

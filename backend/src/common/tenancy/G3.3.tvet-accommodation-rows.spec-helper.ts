@@ -72,7 +72,7 @@ function world(revoked: boolean) {
             // `operations: { has }` is not modelled by the shared matcher.
             const rest = { ...where };
             delete rest.operations;
-            return matches(row, rest) && !(revoked && row.id === 'named');
+            return matches(row, rest);
           }),
         ),
     },
@@ -85,7 +85,20 @@ function world(revoked: boolean) {
             : null,
         ),
     },
-    access_grant_revocations: { findMany: () => Promise.resolve([]) },
+    access_grant_revocations: {
+      findMany: () =>
+        Promise.resolve(
+          revoked
+            ? [
+                {
+                  tenant_id: TENANT,
+                  organization_id: SCHOOL,
+                  grant_id: 'named',
+                },
+              ]
+            : [],
+        ),
+    },
     profiles: {
       findFirst: () => Promise.resolve({ status: null, archived_at: null }),
     },

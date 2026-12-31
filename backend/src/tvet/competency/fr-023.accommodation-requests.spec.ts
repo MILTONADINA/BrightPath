@@ -4,9 +4,14 @@
  * is stood in, to say who is signed in. Holders have access_grants rows only,
  * never a user_roles row.
  */
-import { ExecutionContext, INestApplication } from '@nestjs/common';
+import { ExecutionContext, INestApplication, Type } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
+import { map } from 'rxjs';
 import request from 'supertest';
+import {
+  projectResponse,
+  RESPONSE_DTO_KEY,
+} from '../../common/validation/response-projection';
 import { attachSnapshot } from '../../auth-ceremonies/authorization-snapshot.helper';
 import { matches, table } from '../../auth/role-grants/role-grants.spec-helper';
 import { SupabaseGuard } from '../../auth/supabase.guard';
@@ -241,6 +246,19 @@ describe('FR-023 accommodation requests (J059)', () => {
       .compile();
     app = moduleRef.createNestApplication({ logger: false });
     app.useGlobalPipes(new BrightPathValidationPipe());
+    // The production interceptor's FR-006 projection, without its envelope.
+    app.useGlobalInterceptors({
+      intercept: (context, next) =>
+        next.handle().pipe(
+          map((data: unknown) => {
+            const dto = Reflect.getMetadata(
+              RESPONSE_DTO_KEY,
+              context.getHandler(),
+            ) as Type<unknown> | undefined;
+            return dto ? projectResponse(dto, data) : data;
+          }),
+        ),
+    });
     await app.init();
   });
   afterAll(() => app.close());

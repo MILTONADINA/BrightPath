@@ -2030,7 +2030,7 @@
       "lines": [
         "Restore path: additive. Every object in this file is new and nothing that existed before it is altered.",
         "Reversal is a new migration that removes, in this order, the tables competency_award_decisions, competency_outcome_invalidations, competency_component_outcomes, competency_accommodations, competency_attempts, competency_assessor_qualifications, programme_unit_references, competency_unit_versions, competency_rule_versions.",
-        "Revert first, newest first, the later migrations that depend on these objects (20261229200700_tvet_typed_publication_and_invalidation_reviews, 20261229200300_tvet_qualification_and_placement_records, 20261229200100_tvet_producer_submission_reviews, 20261126235000_scoped_access_path_indexes).",
+        "Revert first, newest first, the later migrations that depend on these objects (20261230004600_91_tvet_accommodation_requests, 20261229200700_tvet_typed_publication_and_invalidation_reviews, 20261229200300_tvet_qualification_and_placement_records, 20261229200100_tvet_producer_submission_reviews, 20261126235000_scoped_access_path_indexes).",
         "Rows written to these tables since apply are lost by the removal, so export them first if they must be kept."
       ]
     },

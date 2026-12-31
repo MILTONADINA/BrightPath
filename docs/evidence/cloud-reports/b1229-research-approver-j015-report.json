@@ -1,0 +1,51 @@
+{
+  "verdict": "PARTIAL",
+  "head": "9576835ac8d48980c6223f860dea5f5130d946b9 (code head; this report is the one commit after it)",
+  "base": "origin/feature/build-research-approvers2-20261230 a99af3462a with origin/dev 9f402f1494 merged (56dfb1079c)",
+  "built": [
+    "Feature 30 FR-100 written first. POST /university/research/:id/grants and .../:grantId/revoke carry no role list: research.grant.issue alone decides (university-research-grants.controller.ts).",
+    "A named holder with only a stored staff grant is admitted: research-data-grant-school.guard.ts adds the project's school when a live staff grant is there; it gives no capability.",
+    "Issue is refused to the project's researcher or a protocol submitter (RESEARCH.CONFLICT.OF_INTEREST).",
+    "The 11 research pending-registration rows cite ledger BM-306 instead of BM-139; each already cites its own operation id (three segments). No operation, migration or release-list entry added.",
+    "staging-approve-duty-admission and staging-route-admission doubles given tenant_owner_records; no assertion changed.",
+    "Merge repairs: labels for 7 capabilities dev added; admission census and other generated files rewritten by their writers."
+  ],
+  "tests": {
+    "red_before_code": "research-data-grant-routes.FR-100.spec.ts: Tests: 10 failed, 8 passed, 18 total",
+    "green_after_code": "research-data-grant-routes.FR-100.spec.ts + research-capability-routes.FR-071.spec.ts: Tests: 88 passed, 88 total",
+    "folders": "university, release-catalogue, release-authority, common/tenancy, common/guards, ux-journeys, auth, approver-grants: head 14189 passed / 32 failed of 14221; no failing test name is new against origin/dev plus the base branch",
+    "repo_contract": "release-catalogue, release-authority, university, ux-journeys, approver-grants: 319 passed / 4 failed of 323; the same 4 names fail on origin/dev",
+    "tsc": "backend tsc --noEmit: 0 errors",
+    "unbounded_queries": "PASS: 8843 backend files, 1850 findMany calls, zero unbounded",
+    "god_files": "PASS: 8418 source files scanned with four per-tree floors",
+    "sections_36_43_44": "all PASS",
+    "base_counts": "merge commit 56dfb1079c, same folders: 14152 passed / 51 failed of 14203",
+    "lint": "eslint on the touched backend .ts files: clean at the code head"
+  },
+  "changed_assertions": [
+    "research-capability-routes.FR-071.spec.ts AS-R10-AC3: a named holder with no granting label was 403 and no row changed; now 201 (FR-100).",
+    "research-capability-routes.FR-071.spec.ts AS-R6-AC3: handlers skipping the role list 15, now 17.",
+    "research-grant-fake-prisma.spec-helper.ts, university-research-grants.service.spec.ts, university-research-drafts.service.spec.ts: doubles given students, staff, research_proposal_versions (no assertion changed)."
+  ],
+  "merge_resolutions": "Hand-written conflicts (release-catalogue.entries.ts, release-list-cites-registered-rows test, G3.3 first-half spec): both sides kept. Generated or pinned files (operation catalogue, census pins, admission census and its vendored copy, wire-contract inventory, per-id traceability, G3.4 pins 263 operations / 411 tables): dev's side, then rewritten by each file's writer. Dart client not regenerated.",
+  "missing": [
+    "OPEN for this piece: point 4 for the grant-only case (no case writes the staff grant through the invitation route).",
+    "Red before and after, same names on origin/dev or the base branch, outside this piece: labels for 10 counseling.* capabilities and one duplicate-words case (base branch); FR-009e publication-uncited ledger (7 dev capabilities; the ledger is shrink-only, not edited); G3.3 first-half rows; approver-family, platform-route, public-surface, rebinding, revocation, attendance-journey, tcb-import-closure, fr-007, rows15-22 and research-catalogue http cases.",
+    "Join step: check-domain-persistence-contract and check-migration-rls exit 1 on platform_pricing_publications, platform_region_map_versions, platform_trial_term_versions (tables already on origin/dev; nothing added here).",
+    "Join step: check-restore-note-dependencies, check-release-catalogue (STALE_UNMAPPED_BASELINE research rows among them) and check-wire-contract-roundtrip exit 1 with no finding line new against dev plus the base branch.",
+    "Gate [72] was not run as a section; its script check-domain-persistence-contract was run.",
+    "Join step: openapi freshness cannot run (its build fails on origin/dev too: app-module-routes.spec-helper.ts, Cannot find name 'jest'). backend/openapi.json carries no role list or role extension on the two grant paths.",
+    "Join step: scripts/masterpiece/reachable_files.json was not regenerated for research-data-grant-school.guard.ts."
+  ],
+  "questions": [
+    "PROVISIONAL: 'not the drafter' was read as the project's researcher or a protocol submitter (FR-064), on issue only; revoke only narrows. A project storing neither is not refused. Confirm.",
+    "GET .../participant-data/access still carries its role list, so a holder with no listed label is refused there. Should it go too?",
+    "The other research capability routes still refuse a holder with only a stored grant (FR-071), and a grant recipient still needs a user_roles row (FR-024). Should either change?",
+    "BM-306 was applied to all 11 research rows; the BM-139 entries in pending-route-admissions.ts belong to named grants and were left. Confirm.",
+    "The new guard is a second staff-grant way in: it is outside @AdmitsStaffByGrant (which cannot fire under @SkipRoles()), so the staff-grant census does not list these two handlers. Should the census learn it? Not edited."
+  ],
+  "six_points": {
+    "data grant issue and revoke": "1 holds (real route). 2 holds (grant-only holder, real guard chain; only SupabaseGuard stubbed). 4 partly: the staff role grant is seeded into the database double, not written by the invitation route; the nomination is written by the real ApproverGrantsService.issue called directly, not over HTTP. 6 not shown here. 3 and 5 do not apply: no screen.",
+    "release fence": "assertFamilyRouteAdmitted is mocked, as in the FR-071 spec."
+  }
+}

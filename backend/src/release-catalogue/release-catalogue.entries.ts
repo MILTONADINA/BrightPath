@@ -9259,6 +9259,8 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
     semantic_digest: 'sem.v1:release.cohort.read',
   },
   ...tenantLifecycleEntries(),
+  ...researchCapabilityEntries(),
+  ...researchScreenEntries(),
   ...ATTENDANCE_REGISTER_CORRECTION_CATALOGUE_ENTRIES,
 ];
 
@@ -9939,6 +9941,244 @@ function progressionPolicyEntries(): CatalogueEntry[] {
       'progression.policy.version.read',
       '/:id',
       'read one policy version of the school',
+    ),
+  ];
+}
+
+/**
+ * Feature 30 FR-098: the routes that assert a research capability, all
+ * DISABLED. PENDING REGISTRATION: each row cites its own operation id and no
+ * release list names it.
+ */
+function researchCapabilityEntries(): CatalogueEntry[] {
+  const row = (id: string, method: 'GET' | 'POST', suffix: string) => ({
+    catalogue_operation_id: id,
+    operation_class: 'BUSINESS_HTTP' as const,
+    artifact_member: BACKEND_ARTIFACT_MEMBER,
+    binding: `${method} /api/v1/university/research/:id${suffix}`,
+    client_versions: [],
+    requirement_id: id,
+    acceptance_ids: [id],
+    scope_kind: 'TENANT_SCHOOL_RESOURCE' as const,
+    authentication_class: 'USER' as const,
+    dependencies: [],
+    data_class: 'TENANT_ACADEMIC_RECORD',
+    signals: [DENIAL_SIGNAL],
+    resource_scope: 'one research project of the caller tenant and leaf school',
+    projection: 'the declared research fields only',
+    effect_time_revalidation: [
+      'ENTITLEMENT' as const,
+      'RELATIONSHIP' as const,
+      'PROFILE' as const,
+    ],
+    semantic_digest: `sem.v1:${id}`,
+  });
+  const researchRead = (
+    id: string,
+    suffix: string,
+    purpose: string,
+    duty: string,
+  ): CatalogueEntry => ({
+    ...row(id, 'GET', suffix),
+    effect_class: 'NONE',
+    idempotency: 'NONE',
+    gates: [
+      'supabase-session',
+      'research-capability',
+      'no-impersonation',
+      'read-only',
+      'tenant-school-predicate',
+      'manifest-admission',
+    ],
+    audit_policy: 'denial-audited-no-payload',
+    recovery_path: 'stateless read; no effect to replay',
+    purpose,
+    duty_separation: duty,
+  });
+  const researchWrite = (
+    id: string,
+    suffix: string,
+    purpose: string,
+    duty: string,
+  ): CatalogueEntry => ({
+    ...row(id, 'POST', suffix),
+    effect_class: 'ZERO_OR_ONE',
+    idempotency: 'INTENT_ID',
+    gates: [
+      'supabase-session',
+      'research-capability',
+      'no-impersonation',
+      'intent-idempotency',
+      'tenant-school-predicate',
+      'manifest-admission',
+    ],
+    audit_policy: 'audit-event-without-payload',
+    recovery_path: 'repeat the same intent id to read the recorded outcome',
+    purpose,
+    duty_separation: duty,
+  });
+  return [
+    researchWrite(
+      'university.research_ethics_approval.record',
+      '/ethics-approvals',
+      'record the ethics approval of one research project',
+      'never the researcher or a protocol submitter of the project',
+    ),
+    researchWrite(
+      'university.research_ethics_approval.revoke',
+      '/ethics-approvals/:approvalId/revoke',
+      'revoke one recorded ethics approval',
+      'a revocation only narrows; no second actor',
+    ),
+    researchWrite(
+      'university.research_supervisor_assignment.record',
+      '/supervisors',
+      'assign one supervisor to a research project',
+      'nobody assigns themselves',
+    ),
+    researchRead(
+      'university.research_supervision_capacity.read',
+      '/supervision-capacity',
+      'read the supervision capacity of one supervisor',
+      'a read; no second actor',
+    ),
+    researchWrite(
+      'university.research_result.issue',
+      '/results',
+      'issue one research result',
+      'a school-named holder of the result authority',
+    ),
+    researchWrite(
+      'university.research_examiner_appointment.record',
+      '/examiners',
+      'appoint one examiner to a research project',
+      'nobody appoints themselves',
+    ),
+    researchWrite(
+      'university.research_review_receipt.record',
+      '/examiners/:aid/receipts',
+      'record one examiner review receipt',
+      'a school-named holder of the examiner authority',
+    ),
+    researchRead(
+      'university.research_review_state.read',
+      '/examiners/:aid/review-state',
+      'read the review state of one examiner appointment',
+      'a read; no second actor',
+    ),
+    researchWrite(
+      'university.research_defence.record',
+      '/defences',
+      'record one defence of a research project',
+      'a school-named holder of the examiner authority',
+    ),
+    researchWrite(
+      'university.research_data_grant.issue',
+      '/grants',
+      'grant one research data purpose to one holder',
+      'nobody grants themselves',
+    ),
+    researchWrite(
+      'university.research_data_grant.revoke',
+      '/grants/:grantId/revoke',
+      'revoke one research data grant',
+      'a revocation only narrows; no second actor',
+    ),
+  ];
+}
+
+/**
+ * Feature 77: the other routes the supervision and examination screens call,
+ * all DISABLED. A role list or a recorded relationship admits each one today.
+ * PENDING REGISTRATION (ledger BM-306): each row cites its own operation id and
+ * no release list names it.
+ */
+function researchScreenEntries(): CatalogueEntry[] {
+  const row = (
+    id: string,
+    method: 'GET' | 'POST',
+    suffix: string,
+    purpose: string,
+    duty: string,
+  ): CatalogueEntry => ({
+    catalogue_operation_id: id,
+    operation_class: 'BUSINESS_HTTP',
+    artifact_member: BACKEND_ARTIFACT_MEMBER,
+    binding: `${method} /api/v1/university/research/${suffix}`,
+    client_versions: [],
+    requirement_id: id,
+    acceptance_ids: [id],
+    scope_kind: 'TENANT_SCHOOL_RESOURCE',
+    authentication_class: 'USER',
+    dependencies: [],
+    data_class: 'TENANT_ACADEMIC_RECORD',
+    effect_class: method === 'GET' ? 'NONE' : 'ZERO_OR_ONE',
+    idempotency: method === 'GET' ? 'NONE' : 'INTENT_ID',
+    gates: [
+      'supabase-session',
+      'role-or-relationship',
+      method === 'GET' ? 'read-only' : 'intent-idempotency',
+      'tenant-school-predicate',
+      'manifest-admission',
+    ],
+    audit_policy:
+      method === 'GET'
+        ? 'denial-audited-no-payload'
+        : 'audit-event-without-payload',
+    signals: [DENIAL_SIGNAL],
+    recovery_path:
+      method === 'GET'
+        ? 'stateless read; no effect to replay'
+        : 'repeat the same intent id to read the recorded outcome',
+    purpose,
+    resource_scope: 'research projects of the caller tenant and leaf school',
+    duty_separation: duty,
+    projection: 'the declared research fields only',
+    effect_time_revalidation: ['ENTITLEMENT', 'RELATIONSHIP', 'PROFILE'],
+    semantic_digest: `sem.v1:${id}`,
+  });
+  return [
+    row(
+      'university.research_proposal_version.read',
+      'GET',
+      ':id/proposal-versions/:version',
+      'read one proposal version',
+      'a read; no second actor',
+    ),
+    row(
+      'university.research_review.record',
+      'POST',
+      ':id/reviews',
+      'record one panel decision on a proposal version',
+      'a live panel member with no declared conflict',
+    ),
+    row(
+      'university.research_review_feedback.read',
+      'GET',
+      ':id/reviews/:reviewId/feedback',
+      'read the released reasons of one panel decision',
+      'a read; no second actor',
+    ),
+    row(
+      'university.research_progress.record',
+      'POST',
+      ':id/progress',
+      'record one supervision check-in',
+      'the assigned supervisor only',
+    ),
+    row(
+      'university.research_decision.issue',
+      'POST',
+      ':id/decisions',
+      'issue one reasoned decision on an attended defence',
+      'the latest appointed examiner only',
+    ),
+    row(
+      'university.research_deadline_state.read',
+      'GET',
+      ':id/deadline-state',
+      'read the deadline state of one research project',
+      'a read; no second actor',
     ),
   ];
 }

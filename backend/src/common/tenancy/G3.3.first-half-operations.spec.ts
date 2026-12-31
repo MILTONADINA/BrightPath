@@ -122,6 +122,8 @@ import { proveOperatorClaimsRead } from './G3.3.operator-claims-rows.spec-helper
 import { proveOperatorDraft } from './G3.3.operator-draft-rows.spec-helper';
 import { proveAssignmentApprover } from './G3.3.assignment-rows.spec-helper';
 import { proveHireExistingMember } from './G3.3.hire-rows.spec-helper';
+import { proveResearchCapability } from './G3.3.research-rows.spec-helper';
+import { proveResearchProjectScope } from './G3.3.research-project-rows.spec-helper';
 import { proveSectionLink } from './G3.3.section-link-rows.spec-helper';
 import { proveSchoolCapabilityGrant } from './G3.3.school-capability-grant-rows.spec-helper';
 import {
@@ -204,6 +206,8 @@ const PROVERS = {
   ASSIGNMENT_APPROVER: proveAssignmentApprover,
   HIRE_EXISTING_MEMBER: proveHireExistingMember,
   SECTION_LINK: proveSectionLink,
+  RESEARCH_CAPABILITY: proveResearchCapability,
+  RESEARCH_PROJECT: proveResearchProjectScope,
   SCHOOL_CAPABILITY_GRANT: proveSchoolCapabilityGrant,
   SCHOOL_GRANT_DOOR: proveSchoolGrantDoor,
   BODY_SCHOOL_GRANT: proveBodySchoolGrant,
@@ -493,6 +497,27 @@ const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
     'progression.policy.version.approve',
     'progression.policy.versions.list',
     'progression.policy.version.read',
+  ],
+  RESEARCH_CAPABILITY: [
+    'university.research_ethics_approval.record',
+    'university.research_ethics_approval.revoke',
+    'university.research_supervisor_assignment.record',
+    'university.research_supervision_capacity.read',
+    'university.research_result.issue',
+    'university.research_examiner_appointment.record',
+    'university.research_review_receipt.record',
+    'university.research_review_state.read',
+    'university.research_defence.record',
+    'university.research_data_grant.issue',
+    'university.research_data_grant.revoke',
+  ],
+  RESEARCH_PROJECT: [
+    'university.research_proposal_version.read',
+    'university.research_review.record',
+    'university.research_review_feedback.read',
+    'university.research_progress.record',
+    'university.research_decision.issue',
+    'university.research_deadline_state.read',
   ],
   SECTION_LINK: [
     'enrolment.cohort_section_link.publish',

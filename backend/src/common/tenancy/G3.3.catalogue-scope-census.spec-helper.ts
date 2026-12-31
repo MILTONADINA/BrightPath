@@ -34,6 +34,18 @@ import { AlumniDirectoryDisclosurePolicyController } from '../../alumni/governed
 import { AlumniCostApprovalController } from '../../alumni/governed-policies/cost-approval.controller';
 import { AlumniWirePrerequisitesController } from '../../alumni-outcomes/alumni-wire-prerequisites.controller';
 import { ProgressionPoliciesController } from '../../learner-membership/progression-policies.controller';
+import { UniversityResearchProposalVersionController } from '../../university/university-research-proposal-version.controller';
+import { UniversityResearchReviewController } from '../../university/university-research-review.controller';
+import { UniversityResearchProgressController } from '../../university/university-research-progress.controller';
+import { UniversityResearchCalendarController } from '../../university/university-research-calendar.controller';
+import { UniversityResearchEthicsController } from '../../university/university-research-ethics.controller';
+import { UniversityResearchSupervisorController } from '../../university/university-research-supervisor.controller';
+import { UniversityResearchSupervisionReadController } from '../../university/university-research-supervision-read.controller';
+import { UniversityResearchResultController } from '../../university/university-research-result.controller';
+import { UniversityResearchExaminerController } from '../../university/university-research-examiner.controller';
+import { UniversityResearchReviewReceiptController } from '../../university/university-research-review-receipt.controller';
+import { UniversityResearchDefenceController } from '../../university/university-research-defence.controller';
+import { UniversityResearchGrantsController } from '../../university/university-research-grants.controller';
 import { BoardingPlacementAssignmentsController } from '../../boarding/boarding-placement-assignments.controller';
 import { BoardingWelfareAssignmentsController } from '../../boarding/boarding-welfare-assignments.controller';
 import { HrStaffAssignmentsController } from '../../staff/hr-staff-assignments.controller';
@@ -101,6 +113,11 @@ type Decider =
   | 'NamedApproverOnWrite' // publish asks the school-named approver on its own transaction
   | 'ParticipationDefinitionApprover' // lifecycle service assertApprover in all four methods
   | 'ProgressionPolicyHandlerAdmission'
+  // The service asks the research capability before the act (feature 30 FR-058).
+  | 'ResearchCapabilityService'
+  // The school is the caller's own (role list or recorded relationship), asked
+  // by the handler's project read; no compiled capability guard.
+  | 'ResearchProjectScopeHandler'
   | 'SchoolRecordPortAuthority' // in-handler drafting source or school-named approver (wave a1 records)
   // The three guardian diet-limit routes (feature-06 FR-014):
   | 'GuardianLinkHandler' // findCurrentDietLimitGuardian in all three methods
@@ -160,6 +177,32 @@ const NAMED_APPROVER_HANDLERS: ReadonlyArray<
     'publish',
     'WirePrerequisiteNamedApprover',
   ],
+];
+
+/** Matched on the handler: the same controllers hold relationship routes. */
+const RESEARCH_HANDLERS: ReadonlyArray<
+  readonly [{ prototype: object }, string]
+> = [
+  [UniversityResearchEthicsController, 'recordApproval'],
+  [UniversityResearchEthicsController, 'revokeApproval'],
+  [UniversityResearchSupervisorController, 'assign'],
+  [UniversityResearchSupervisionReadController, 'capacity'],
+  [UniversityResearchResultController, 'issue'],
+  [UniversityResearchExaminerController, 'appoint'],
+  [UniversityResearchReviewReceiptController, 'record'],
+  [UniversityResearchReviewReceiptController, 'state'],
+  [UniversityResearchDefenceController, 'recordDefence'],
+  [UniversityResearchGrantsController, 'createGrant'],
+  [UniversityResearchGrantsController, 'revokeGrant'],
+];
+
+const RESEARCH_PROJECT_HANDLERS: typeof RESEARCH_HANDLERS = [
+  [UniversityResearchProposalVersionController, 'getVersion'],
+  [UniversityResearchReviewController, 'createReview'],
+  [UniversityResearchReviewController, 'feedback'],
+  [UniversityResearchProgressController, 'createCheckIn'],
+  [UniversityResearchCalendarController, 'deadlineState'],
+  [UniversityResearchDefenceController, 'issueDecision'],
 ];
 
 function namedApproverDeciderOf(r: CompiledRoute): Decider | undefined {
@@ -250,6 +293,22 @@ export function deciderOf(r: CompiledRoute): Decider | 'NONE' {
     return 'ProgressionPolicyHandlerAdmission';
   if (SCHOOL_RECORD_CONTROLLERS.includes(r.controller))
     return 'SchoolRecordPortAuthority';
+  if (
+    RESEARCH_HANDLERS.some(
+      ([controller, method]) =>
+        r.controller === controller &&
+        r.handler === Reflect.get(controller.prototype, method),
+    )
+  )
+    return 'ResearchCapabilityService';
+  if (
+    RESEARCH_PROJECT_HANDLERS.some(
+      ([controller, method]) =>
+        r.controller === controller &&
+        r.handler === Reflect.get(controller.prototype, method),
+    )
+  )
+    return 'ResearchProjectScopeHandler';
   if (ADMISSIONS_POLICY_CONTROLLERS.includes(r.controller))
     return 'AdmissionsNamedApproverHandler';
   if (r.controller === BoardingDietLimitsController)

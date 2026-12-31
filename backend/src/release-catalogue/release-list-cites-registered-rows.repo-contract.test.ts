@@ -440,6 +440,118 @@ const PENDING_REGISTRATION = [
     binding: 'GET /api/v1/control/cohorts',
     ledger: 'BM-242',
   },
+  // PENDING REGISTRATION: the other routes of the research supervision and
+  // examination screens (feature 77). Reason: no registered requirement names
+  // these acts and none is borrowed; every route stays disabled. Ledger BM-306;
+  // supervisor ruling 2026-12-23, owner confirms before main. No verifier
+  // report yet.
+  {
+    operation: 'university.research_proposal_version.read',
+    requirement: 'university.research_proposal_version.read',
+    binding: 'GET /api/v1/university/research/:id/proposal-versions/:version',
+    ledger: 'BM-306',
+  },
+  {
+    operation: 'university.research_review.record',
+    requirement: 'university.research_review.record',
+    binding: 'POST /api/v1/university/research/:id/reviews',
+    ledger: 'BM-306',
+  },
+  {
+    operation: 'university.research_review_feedback.read',
+    requirement: 'university.research_review_feedback.read',
+    binding: 'GET /api/v1/university/research/:id/reviews/:reviewId/feedback',
+    ledger: 'BM-306',
+  },
+  {
+    operation: 'university.research_progress.record',
+    requirement: 'university.research_progress.record',
+    binding: 'POST /api/v1/university/research/:id/progress',
+    ledger: 'BM-306',
+  },
+  {
+    operation: 'university.research_decision.issue',
+    requirement: 'university.research_decision.issue',
+    binding: 'POST /api/v1/university/research/:id/decisions',
+    ledger: 'BM-306',
+  },
+  {
+    operation: 'university.research_deadline_state.read',
+    requirement: 'university.research_deadline_state.read',
+    binding: 'GET /api/v1/university/research/:id/deadline-state',
+    ledger: 'BM-306',
+  },
+  // PENDING REGISTRATION: the research capability routes (feature 30 FR-098).
+  // Reason: no registered requirement names these acts and none is borrowed;
+  // every route stays disabled. Ledger BM-306; supervisor ruling 2026-12-23,
+  // owner confirms before main. No verifier report yet.
+  {
+    operation: 'university.research_ethics_approval.record',
+    requirement: 'university.research_ethics_approval.record',
+    binding: 'POST /api/v1/university/research/:id/ethics-approvals',
+    ledger: 'BM-306',
+  },
+  {
+    operation: 'university.research_ethics_approval.revoke',
+    requirement: 'university.research_ethics_approval.revoke',
+    binding:
+      'POST /api/v1/university/research/:id/ethics-approvals/:approvalId/revoke',
+    ledger: 'BM-306',
+  },
+  {
+    operation: 'university.research_supervisor_assignment.record',
+    requirement: 'university.research_supervisor_assignment.record',
+    binding: 'POST /api/v1/university/research/:id/supervisors',
+    ledger: 'BM-306',
+  },
+  {
+    operation: 'university.research_supervision_capacity.read',
+    requirement: 'university.research_supervision_capacity.read',
+    binding: 'GET /api/v1/university/research/:id/supervision-capacity',
+    ledger: 'BM-306',
+  },
+  {
+    operation: 'university.research_result.issue',
+    requirement: 'university.research_result.issue',
+    binding: 'POST /api/v1/university/research/:id/results',
+    ledger: 'BM-306',
+  },
+  {
+    operation: 'university.research_examiner_appointment.record',
+    requirement: 'university.research_examiner_appointment.record',
+    binding: 'POST /api/v1/university/research/:id/examiners',
+    ledger: 'BM-306',
+  },
+  {
+    operation: 'university.research_review_receipt.record',
+    requirement: 'university.research_review_receipt.record',
+    binding: 'POST /api/v1/university/research/:id/examiners/:aid/receipts',
+    ledger: 'BM-306',
+  },
+  {
+    operation: 'university.research_review_state.read',
+    requirement: 'university.research_review_state.read',
+    binding: 'GET /api/v1/university/research/:id/examiners/:aid/review-state',
+    ledger: 'BM-306',
+  },
+  {
+    operation: 'university.research_defence.record',
+    requirement: 'university.research_defence.record',
+    binding: 'POST /api/v1/university/research/:id/defences',
+    ledger: 'BM-306',
+  },
+  {
+    operation: 'university.research_data_grant.issue',
+    requirement: 'university.research_data_grant.issue',
+    binding: 'POST /api/v1/university/research/:id/grants',
+    ledger: 'BM-306',
+  },
+  {
+    operation: 'university.research_data_grant.revoke',
+    requirement: 'university.research_data_grant.revoke',
+    binding: 'POST /api/v1/university/research/:id/grants/:grantId/revoke',
+    ledger: 'BM-306',
+  },
   // Feature 38 FR-015: the producer of handover authorities had no row. Ledger
   // BM-242; no verifier report yet (built-not-verified.tsv,
   // feature/build-campus-services-20261229); supervisor ruling 2026-12-23,

@@ -45,6 +45,7 @@ import {
   table,
   TENANT_A,
 } from '../auth/role-grants/role-grants.spec-helper';
+import { table as researchTable } from '../auth/role-grants/testing/authority-source.school-nomination.spec-helper';
 import { bootstrapFirstPlatformOperator } from '../auth/role-grants/platform-operator-bootstrap.helper';
 import { SessionElevationStore } from '../auth/web-credentials/session-elevation.store';
 import {
@@ -714,6 +715,156 @@ describe('b1229 invitation acceptance over the real routes and guard chain', () 
 
     await setup(invitation.token, email).expect(200);
     expect(tables.access_grants.rows).toHaveLength(before.grants + 1);
+  });
+
+  // Feature 30 AS-R11-AC6: the staff grant the invitation wrote admits the two
+  // research data grant routes once the school names its holder.
+  it('admits the invited, then named, staff grant holder to issue and revoke a research data grant', async () => {
+    const project = randomUUID();
+    const siblingProject = randomUUID();
+    const recipient = randomUUID();
+    const grants = researchTable([], { active: true, revoked_at: null });
+    const schoolOf = new Map([
+      [project, SCHOOL_A],
+      [siblingProject, SCHOOL_A2],
+    ]);
+    // Research records, none of them authority over the caller.
+    Object.assign(store, {
+      research_data_grants: grants,
+      students: researchTable([
+        { id: 'student-row', tenant_id: TENANT_A, profile_id: randomUUID() },
+      ]),
+      staff: researchTable(),
+      research_proposal_versions: researchTable(),
+      research_projects: {
+        findFirst: async (query: {
+          where: {
+            id: string;
+            tenant_id: string;
+            student_program_enrollments: {
+              is: {
+                programs: { is: { organization_id?: { in: string[] } } };
+              };
+            };
+          };
+        }) => {
+          const school = schoolOf.get(query.where.id);
+          const scope =
+            query.where.student_program_enrollments.is.programs.is
+              .organization_id?.in;
+          if (
+            !school ||
+            query.where.tenant_id !== TENANT_A ||
+            (scope && !scope.includes(school))
+          )
+            return null;
+          return {
+            id: query.where.id,
+            supervisor_id: null,
+            proposal_version: 1,
+            student_program_enrollments: {
+              student_id: 'student-row',
+              program_id: 'programme',
+              programs: { organization_id: school },
+            },
+          };
+        },
+      },
+    });
+    // The database clock the nomination writer reads.
+    const before = (store as { $queryRaw: (...a: unknown[]) => unknown })
+      .$queryRaw;
+    Object.assign(store, {
+      $queryRaw: async (query: unknown, ...rest: unknown[]) => {
+        const sql = query as { sql?: string };
+        const text = sql.sql ?? (query as string[]).join(' ');
+        return text.includes('epoch_ms')
+          ? [{ epoch_ms: Date.now(), isolation: 'read committed' }]
+          : before(query, ...rest);
+      },
+    });
+    // FR-024: the RECIPIENT of a data grant holds a membership at the school.
+    const membership = {
+      id: randomUUID(),
+      user_id: recipient,
+      tenant_id: TENANT_A,
+      organization_id: SCHOOL_A,
+      role: 'lecturer',
+    };
+    tables.user_roles.rows.push(membership as never);
+
+    const issueGrant = (subject: string, at = project) =>
+      request(server())
+        .post(`/api/v1/university/research/${at}/grants`)
+        .set('Authorization', bearer(subject))
+        .send({
+          intent_id: randomUUID(),
+          holder_user_id: recipient,
+          purpose: 'participant_data',
+          valid_to: new Date(Date.now() + 86_400_000).toISOString(),
+        });
+    const revokeGrant = (subject: string, id: string) =>
+      request(server())
+        .post(`/api/v1/university/research/${project}/grants/${id}/revoke`)
+        .set('Authorization', bearer(subject))
+        .send({ intent_id: randomUUID() });
+    const refusal = (response: { status: number; body: unknown }) => [
+      response.status,
+      (response.body as { error: { code: string } }).error.code,
+    ];
+    const notHeld = [403, 'RESEARCH.AUTHORITY.MISSING'];
+
+    expect(refusal(await issueGrant(teacher))).toEqual(notHeld);
+
+    const nomination = randomUUID();
+    await request(server())
+      .post(`/api/v1/access/schools/${SCHOOL_A}/approvers`)
+      .set('Authorization', bearer(admin))
+      .set('Idempotency-Key', nomination)
+      .send({
+        intent_id: nomination,
+        person_id: teacher,
+        family: 'university.research_data_grant_issue',
+        effective_to: new Date(Date.now() + 86_400_000).toISOString(),
+        reason: 'Named by the school',
+      })
+      .then((response) =>
+        expect([response.status, response.body]).toEqual([
+          201,
+          expect.anything(),
+        ]),
+      );
+
+    const issued = await issueGrant(teacher);
+    expect({ status: issued.status, body: issued.body }).toMatchObject({
+      status: 201,
+    });
+    const { id } = (issued.body as { data: { id: string } }).data;
+
+    // Another school's project (the invitee is staff there too, and was not
+    // named there), then an administrator of that other school on this one.
+    expect(refusal(await issueGrant(teacher, siblingProject))).toEqual(notHeld);
+    expect((await issueGrant(secondAdmin)).status).toBe(403);
+    expect((await revokeGrant(secondAdmin, id)).status).toBe(403);
+    // A support session presents its impersonation token (INV-AUTHZ-351).
+    const impersonated = await request(server())
+      .post(`/api/v1/university/research/${project}/grants/${id}/revoke`)
+      .set('Authorization', bearer(teacher))
+      .set('X-Impersonation-Token', randomUUID())
+      .send({ intent_id: randomUUID() });
+    expect(impersonated.status).toBe(401);
+    expect(grants.rows).toHaveLength(1);
+    expect(grants.rows[0]).toMatchObject({ active: true });
+
+    const revoked = await revokeGrant(teacher, id);
+    expect({ status: revoked.status, body: revoked.body }).toMatchObject({
+      status: 201,
+    });
+    expect(grants.rows[0]).toMatchObject({ active: false });
+    expect(tables.user_roles.rows.filter((r) => r.user_id === teacher)).toEqual(
+      [],
+    );
+    tables.user_roles.rows.splice(0);
   });
 
   it('refuses both routes once the inviter holds no grant, and writes no grant', async () => {

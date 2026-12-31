@@ -1,0 +1,77 @@
+{
+  "verdict": "PARTIAL",
+  "head": "828849c6a1 (code head; this report is the one commit after it)",
+  "base": "origin/dev 7901315941, merged in b404656003. origin/dev moved to e2c85bb443 during the run; not merged (verdict-first rule).",
+  "items": {
+    "1a merge origin/dev": "done. Generated and pinned files took dev's side of each conflict hunk, then their writers were run (see commits). Duplicate capability labels this branch had added were removed; dev has them.",
+    "1b merge 163dc950c7": "NOT merged: it does not merge cleanly (backend/operation-catalogue.json, separation-of-duty.census.spec.ts, release-catalogue-fr-007.spec.ts, release-catalogue.entries.ts, release-list-cites-registered-rows.repo-contract.test.ts, features/feature-77-research-supervision.md). Its FR-026 and FR-027 (supervisor qualification and conflict records) are clause ids dev uses for the research catalogue, so it needs new clause ids issued before a join. It was aborted.",
+    "2 J011-J014 catalogue rows": "the six routes the brief names, and the other five capability routes, already had rows on this branch; their 11 stale baseline lines are removed. Six more screen routes got disabled rows. Three screen routes still have no row (below).",
+    "3 J015 grant-only case": "done: backend/src/identity/identity-invitation-accept.route.b1229.spec.ts, AS-R11-AC6 (feature 30). Over the whole AppModule guard chain, none overridden: the operator chain invites, the invitee accepts (one teacher grant, no user_roles row), is refused, is named over the nomination route, then issues and revokes. Refused: a support session (401 at authentication), a project of a school where the invitee is staff but not named, an administrator of another school. The research records are fixtures, and the grant recipient has a seeded role-label row (FR-024). Another tenant is covered in research-data-grant-routes.FR-100.spec.ts, not here. The GET participant-data/access role list is unchanged."
+  },
+  "not_done": [
+    "No row: GET /api/v1/university/research/supervision/assigned. INV-VERIFY-202 answers NO_MODE: the response states no pagination mode (university-research-supervision-read.helper.ts loadAssignedProjectPage). Adding it needs openapi.json and client regeneration.",
+    "No row: GET /api/v1/university/research/:id/proposal-versions. INV-VERIFY-202 answers NO_MODE, OFFSET_PARAM, OFFSET_SOURCE (university-research-proposal-version.service.ts listVersions, skip: offset). Needs a keyset change in backend and portal.",
+    "No row: GET /api/v1/university/chair/staff/page (university-chair.controller.ts:99), called by AssignSupervisorDialog.tsx:93. A shared chair route with no G3.3 decider or prover; not written.",
+    "163dc950c7 (J018, J019) is not on this branch.",
+    "Join step: scripts/wire-contract-inventory.json, PROFILE-R2-PER-ID-TRACEABILITY.md and the G3.4 pins are dev's copies; their writers were not run for this branch's rows."
+  ],
+  "spec_map": [
+    {
+      "criterion": "AS-R11-AC6",
+      "clause": "FR-100",
+      "test": "identity-invitation-accept.route.b1229.spec.ts :: admits the invited, then named, staff grant holder to issue and revoke a research data grant",
+      "red": "none for product code: the behaviour already existed. The failures seen while writing it were fixture faults (wrong body keys, missing Idempotency-Key, missing table defaults).",
+      "green": "Tests: 6 passed, 6 total",
+      "code": "backend/src/university/research-data-grant-school.guard.ts (unchanged)"
+    },
+    {
+      "criterion": "a release row for each research screen route, with its authority proven",
+      "clause": "FR-098 convention; INV-TENANCY-099",
+      "test": "G3.3.first-half-operations.spec.ts (new prover G3.3.research-project-rows.spec-helper.ts); release-list-cites-registered-rows.repo-contract.test.ts refuses each new row in a release-restricted runtime",
+      "red": "none recorded before the rows: the provers were written with them",
+      "green": "research cases of G3.3: passed; the 8-folder run has no failing test name that origin/dev lacks",
+      "code": "backend/src/release-catalogue/release-catalogue.entries.ts researchScreenEntries"
+    }
+  ],
+  "before_done": {
+    "1 menu entry": "MISSING for both screens: the only mount is apps/portal/src/routes/support.routes.tsx:167-168; no menu, link or command found.",
+    "2 picked from lists": "MISSING: typed ids at research-examination/ExaminationPage.tsx:97 (project), ExaminerAppointmentPanel.tsx:75 (examiner staff id), ReviewReceiptsPanel.tsx:83 (appointment id), DecisionPanel.tsx:83 (defence record id), DefenceRecordPanel.tsx:93 (interval id). The supervisor is picked from a list.",
+    "3 route mounted": "holds (support.routes.tsx:167-168).",
+    "4 admitted by a stored grant": "holds for data grant issue and revoke only. The six new rows' routes admit by role label or recorded relationship; their G3.3 cases are role-label cases.",
+    "5 a row for every screen route": "MISSING for the three routes under not_done. Unmapped baseline only shrinks: 0 lines added, 17 removed against origin/dev.",
+    "6 real guard chain: admit, no grant, other school, support session": "holds for the data grant routes. The six new rows: admit, no role, sibling school, foreign tenant (and no relationship for reviews and decisions), with SupabaseGuard not exercised for identity; no support-session case."
+  },
+  "changed_assertions": [
+    "release-catalogue-fr-007.spec.ts PINNED: six id lines added.",
+    "release-list-cites-registered-rows.repo-contract.test.ts PENDING_REGISTRATION: six rows added.",
+    "separation-of-duty.census.spec.ts: one two-actor and five single-actor entries added.",
+    "G3.3 census pins and G5.5 pins rewritten by scripts/census-pins.mjs; new decider ResearchProjectScopeHandler.",
+    "Production-mode admission census (docs and vendored copy) rewritten by its spec's update mode and vendor-backend-jest-inputs.mjs.",
+    "authority-source.school-nomination.spec-helper.ts: table() is now exported."
+  ],
+  "design_choices": [
+    "The new rows follow this branch's research rows: own operation id as requirement id, ledger BM-306 (the rules text names BM-242).",
+    "The six rows are TENANT_SCHOOL_RESOURCE with a named decider and a prover each, not a different scope kind that would skip the census.",
+    "A route that fails a catalogue rule keeps its baseline line rather than gaining a reviewed exception."
+  ],
+  "commits": ["b404656003", "53b72e9868", "f8b4312947", "828849c6a1"],
+  "guard_refusal": "One Bash command containing 'git checkout --theirs' was refused: '[guard-dangerous-bash] Refusing: git checkout/restore overwrites uncommitted work — needs a human'. checkout was not retried; the conflict hunks were resolved by editing the files.",
+  "tests": {
+    "jest_8_folders": "release-catalogue, release-authority, common, university, identity, auth, approver-grants, ux-journeys. Head: Tests: 31 failed, 24625 passed, 24656 total. origin/dev 7901315941: Tests: 39 failed, 24529 passed, 24568 total. No failing test name is new.",
+    "repo_contract": "release-catalogue, release-authority, university, ux-journeys, approver-grants. Head: 4 failed, 327 passed, 331 total; origin/dev: 4 failed, 310 passed, 314 total; same 4 names. Repo-contract tests under common, identity and auth were not run.",
+    "tsc": "backend tsc --noEmit --incremental false: exit 0",
+    "eslint": "changed backend .ts files: exit 0",
+    "unbounded_queries": "PASS: 8969 backend files, 1885 findMany calls, zero unbounded",
+    "god_files": "PASS: 8460 source files scanned with four per-tree floors",
+    "sections_36_43_44": "all PASS",
+    "check_release_catalogue": "head: entries=320 failures=17 unmapped_new=17; dev: entries=303 failures=17 unmapped_new=17; no research line",
+    "check_migration_rls_restore_notes_wire_contract": "red on head and on dev with the same last line",
+    "domain_persistence_contract": "red: platform pricing tables without tenant_id (no migration here). Gate [72] was not run as a section."
+  },
+  "owner_must_add": [
+    "Register rows for the six new pending ids (university.research_proposal_version.read, research_review.record, research_review_feedback.read, research_progress.record, research_decision.issue, research_deadline_state.read), with the 11 earlier ones."
+  ],
+  "owner_questions": [
+    "PROVISIONAL: the six new rows use ledger BM-306. Confirm."
+  ]
+}

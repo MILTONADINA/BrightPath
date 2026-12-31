@@ -291,6 +291,40 @@ const PINNED: Record<string, string> = {
   'progression.policy.versions.list': 'GET /api/v1/progression/policy-versions',
   'progression.policy.version.read':
     'GET /api/v1/progression/policy-versions/:id',
+  'university.research_proposal_version.read':
+    'GET /api/v1/university/research/:id/proposal-versions/:version',
+  'university.research_review.record':
+    'POST /api/v1/university/research/:id/reviews',
+  'university.research_review_feedback.read':
+    'GET /api/v1/university/research/:id/reviews/:reviewId/feedback',
+  'university.research_progress.record':
+    'POST /api/v1/university/research/:id/progress',
+  'university.research_decision.issue':
+    'POST /api/v1/university/research/:id/decisions',
+  'university.research_deadline_state.read':
+    'GET /api/v1/university/research/:id/deadline-state',
+  'university.research_ethics_approval.record':
+    'POST /api/v1/university/research/:id/ethics-approvals',
+  'university.research_ethics_approval.revoke':
+    'POST /api/v1/university/research/:id/ethics-approvals/:approvalId/revoke',
+  'university.research_supervisor_assignment.record':
+    'POST /api/v1/university/research/:id/supervisors',
+  'university.research_supervision_capacity.read':
+    'GET /api/v1/university/research/:id/supervision-capacity',
+  'university.research_result.issue':
+    'POST /api/v1/university/research/:id/results',
+  'university.research_examiner_appointment.record':
+    'POST /api/v1/university/research/:id/examiners',
+  'university.research_review_receipt.record':
+    'POST /api/v1/university/research/:id/examiners/:aid/receipts',
+  'university.research_review_state.read':
+    'GET /api/v1/university/research/:id/examiners/:aid/review-state',
+  'university.research_defence.record':
+    'POST /api/v1/university/research/:id/defences',
+  'university.research_data_grant.issue':
+    'POST /api/v1/university/research/:id/grants',
+  'university.research_data_grant.revoke':
+    'POST /api/v1/university/research/:id/grants/:grantId/revoke',
   // Feature 04 FR-026 school policy set-up, listed and on no release list.
   'admissions.evidence_criteria.record.list':
     'GET /api/v1/admissions/schools/:organizationId/evidence-criteria/records',

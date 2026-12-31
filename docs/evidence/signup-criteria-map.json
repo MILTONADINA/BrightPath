@@ -112,6 +112,24 @@
       "clause": "clause id needed",
       "criterion": "An admitted practice runtime expires abandoned sign-ups on a schedule without a new sign-up; a runtime that does not admit practice sign-up schedules nothing; one failed run does not stop the next",
       "test": "backend/src/signup-integration/signup-reaper.schedule.spec.ts"
+    },
+    {
+      "item": "P8-60",
+      "clause": "INV-AUTHZ-554; operator screen: clause id needed",
+      "criterion": "A platform operator drafts a price list, region map or trial terms version and a second operator approves it on one portal screen; no identifier is typed (the draft and the versions an approval replaces are taken from the list read); amounts stay whole minor-unit text; a failed read is never shown as no versions; a person without the operator menu authority sees no entry",
+      "test": "apps/portal/src/pages/platform/price-list/PriceListPage.test.tsx"
+    },
+    {
+      "item": "P8-60",
+      "clause": "INV-AUTHZ-554",
+      "criterion": "Versions published over HTTP by two operators are the versions a new school signs up against; before publication the school route refuses SCHOOL_TRIAL_OFFER_UNAVAILABLE; no operator grant, an operator grant on an account with a school, a support session and a drafter approving their own draft are each refused",
+      "test": "deploy/selfhost/practice/signup-integration/published-then-signup.test.mjs"
+    },
+    {
+      "item": "P8-61",
+      "clause": "clause id needed",
+      "criterion": "PROVISIONAL, not anonymous: a person holding the confirmed pre-school sign-up session sees the approved price of each region, the country map and the trial length before the school exists; no other stage and no caller without that session receives them; minor units stay text; nothing published and a failed read are each stated, never shown as zero; the existing sign-up request budget limits the read",
+      "test": "backend/src/signup-integration/signup-person-bff.price.spec.ts; apps/portal/src/pages/signup/PracticeSignupPrice.test.tsx"
     }
   ]
 }

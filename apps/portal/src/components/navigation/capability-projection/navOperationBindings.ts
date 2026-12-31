@@ -150,6 +150,9 @@ export const NAV_OPERATION_BINDINGS: Readonly<Record<string, string>> = Object.f
   // the projection answers for the recorded owner (FR-009d). Appended last.
   '/owner/schools/topology': TENANT_OWNER_OPERATIONS['school.rename'],
   '/owner/settings/domain': TENANT_OWNER_OPERATIONS['tenant.slug.claim'],
+  // Feature 77 FR-029: the school-named research catalogue approver, the id
+  // FR-009e publishes to that person only. Appended last: no grant home moves.
+  '/university/research/families': 'BP-BLUEPRINT-0595-001:APPROVE',
 });
 
 /**

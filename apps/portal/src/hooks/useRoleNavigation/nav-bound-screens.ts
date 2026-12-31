@@ -29,6 +29,7 @@ import PersonAddIcon from "@mui/icons-material/PersonAdd";
 import PointOfSaleIcon from "@mui/icons-material/PointOfSale";
 import ReceiptLongIcon from "@mui/icons-material/ReceiptLong";
 import RuleIcon from "@mui/icons-material/Rule";
+import ScienceIcon from "@mui/icons-material/Science";
 import SummarizeIcon from "@mui/icons-material/Summarize";
 import UndoIcon from "@mui/icons-material/Undo";
 
@@ -60,6 +61,7 @@ const BOUND_SCREENS: readonly NavItem[] = [
   { label: "Tenant Provisioning", href: "/platform-admin/tenants/provisioning", icon: AddBusinessIcon },
   { label: "Administrator Invitations", href: "/platform-admin/administrator-invitations", icon: ForwardToInboxIcon },
   { label: "Operator Signals", href: "/platform-admin/signals", icon: MonitorHeartIcon },
+  { label: "Research Families", href: "/university/research/families", icon: ScienceIcon },
   // FR-009e: the tenant owner's screens, shown only to the live owner of record.
   { label: "School records", href: "/owner/schools/topology", icon: AccountBalanceIcon },
   { label: "Web address and domain", href: "/owner/settings/domain", icon: DomainIcon },

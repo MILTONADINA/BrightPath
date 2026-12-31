@@ -167,6 +167,9 @@ describe('FR-010 prototype modules stay absent', () => {
       // published only by a non-restricted runtime, to the live owner of record (FR-009d).
       ['/owner/schools/topology', 'school.rename'],
       ['/owner/settings/domain', 'tenant.slug.claim'],
+      // Reviewed (feature 77 FR-029, PROVISIONAL): ResearchFamiliesPage calls only the
+      // research-catalogue activation routes, which admit the school-named approver.
+      ['/university/research/families', 'BP-BLUEPRINT-0595-001:APPROVE'],
     ]);
     for (const item of prototypeItems) {
       expect(Object.keys(NAV_OPERATION_BINDINGS)).not.toContain(item.href);

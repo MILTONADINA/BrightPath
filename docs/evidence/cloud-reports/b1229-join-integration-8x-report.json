@@ -1,0 +1,67 @@
+{
+  "verdict": "PARTIAL",
+  "head": "fd6f990fd5e309825728f5f076bd11bc78648df5",
+  "head_note": "last code commit; this report commit follows it",
+  "base": "origin/dev b067e4d1d795ae7e629221921aa676e7330bfb68 (merged as the last step)",
+  "in": [
+    {
+      "piece": "mount pricing BM-244",
+      "sha": "7d744dfcabc0d3d17953546a426ac0f2043daf8b",
+      "merge_commit": "e235fc15df"
+    }
+  ],
+  "out": [
+    {
+      "piece": "sign-up billing dunning",
+      "sha": "5ea25b8dda526f09f4288d0f65cecc0c20cfb6bd",
+      "reason": "Persistence bar: its new tables hold JSON columns that billing code decides from (snapshot, payload), and fixing that is a schema and service repair, not a join.",
+      "findings_on_its_new_tables": [
+        "FR-006 platform_billing_quote_charges.unique(provider_ref): namespace without tenant_id",
+        "FR-006 platform_billing_quote_charges.unique(provider_ref): not scoped to a merchant account",
+        "FR-008 platform_billing_periods.snapshot",
+        "FR-008 platform_billing_quotes.snapshot",
+        "FR-008 platform_billing_period_events.payload",
+        "FR-014 billing_term_calendars: CONTROL_PLANE declared without a reviewed authorization contract (the piece also adds a control-plane allowlist entry for it)"
+      ],
+      "code_that_decides_from_json": "on 5ea25b8dda: backend/src/platform-billing/billing-payment.helper.ts:20, :53, :54; billing-standing.helper.ts:24, :36",
+      "for_the_next_attempt": [
+        "Its only other merge conflicts against dev 2fd083dc0f were backend/operation-catalogue.json (generated) and the ALLOWLIST_SIZE/ALLOWLIST_SHA256 pin in scripts/check-migration-rls.mjs (both sides' entries make 129).",
+        "Its four migrations 20261223231300-231600 matched no other bytes or version on origin/dev or any origin q-join or q-integration branch."
+      ]
+    }
+  ],
+  "hand_lines": [
+    "backend/src/common/separation-of-duty.census.spec.ts:503-512 (both sides' entries)",
+    "backend/src/common/tenancy/G3.3.first-half-operations.spec.ts:187-189 (both sides' provers)",
+    "backend/src/common/tenancy/G3.3.first-half-operations.spec.ts:460-469 (both sides' rows)",
+    "backend/src/release-catalogue/release-list-cites-registered-rows.repo-contract.test.ts:318-381 (both sides' pending rows; one closing 'ledger' line repeated to close dev's last row)"
+  ],
+  "migrations": {
+    "added_by_this_lane": 0,
+    "order": []
+  },
+  "generated_by_writers": [
+    "backend/openapi.json",
+    "backend/operation-catalogue.json",
+    "packages/shared/src/api/generated/operations.ts",
+    "G5.5 census pins (compiledBindings 3321, typedCatalogueBindings 241; named and --expect)",
+    "G3.4 census pins (operations 248, tables 384)",
+    "docs/product/receipts/PROFILE-R2-PER-ID-TRACEABILITY.md",
+    "docs/security/inventories/portal-release-calls.json (writer exits 1 on its retained findings)",
+    "Dart SDK not regenerated; it holds what the pricing piece and dev carry"
+  ],
+  "checks": {
+    "backend_tsc": "exit 0",
+    "portal_typecheck": "PASS, 0 errors",
+    "domain_persistence": "exit 1: 569 findings, 554 recorded debt; the 15 NEW ones are on platform pricing tables whose migrations are already on origin/dev",
+    "migration_rls": "exit 1: six platform pricing tables and one dynamic EXECUTE, all from 20261223231700_platform_pricing.sql or tables already on origin/dev",
+    "unbounded_queries": "PASS: 8803 backend files, 1843 findMany calls, zero unbounded",
+    "god_files": "PASS: 8387 source files scanned with four per-tree floors",
+    "tests_and_gate_sections": "not run (brief: nothing else runs)"
+  },
+  "known_reds_carried_by_the_pricing_piece": "From its own report, not rerun here: INV-AUTHZ-167 admission census (platform.pricing.school_offer.approve unclassified); surface-repo-conformance FR-011 dart tree digest; release-artifact-http-census typed count.",
+  "outside_this_piece": "The OpenAPI export build as check-openapi-freshness.mjs runs it failed with 'Cannot find name jest' because backend/src/auth/role-grants/guardian-routes.census.ts (identical to dev) pulls a spec helper into the build. The export here was run from a scratch copy of that script which also excludes that one file; nothing in the repository was changed for it. Not reproduced on a bare dev checkout.",
+  "not_done": [
+    "sign-up billing dunning is not joined"
+  ]
+}

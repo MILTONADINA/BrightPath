@@ -5697,6 +5697,28 @@ authority over that student with no second person.
 project records. Other writers of the same shape are separate pieces and are not
 yet proven by this clause.
 
+### INV-AUTHZ-596 — A platform security configuration act MUST be admitted only for its exact roster duty
+
+**Applies to:** the routes of the security profile versions (`/platform/security-profiles`) and of
+the redirect allowlist versions (`/platform/redirect-allowlist`), feature 33 FR-031 and FR-032.
+
+**Normative:** An act MUST be admitted only for a person who holds a live `platform_operator` grant
+AND is named by the verified signed operator roster for that exact duty of that family: the draft
+duty to draft, the approve duty to publish. A read MUST need one of the two duties of its own
+family. Another duty, the other family, or being on the roster at all MUST admit nothing. The
+publisher MUST be another person than the drafter. Each write MUST need a fresh platform step-up of
+the acting session, checked before the handler runs, so a refused write stores no record and leaves
+its idempotency key free. A support session and a tenant principal MUST be refused.
+
+**Falsified by:** a rostered operator named only for another duty or family reading, drafting or
+publishing; the drafter publishing; a write without a fresh step-up changing a record; the same
+intent refused after the step-up, or applied twice.
+
+**Why:** A roster that admits "any operator" lets a person named to read a price or a policy change
+which origins the platform redirects to and how strong its sign-in rules are.
+
+**Enforced by:** `backend/src/platform/security-configuration-duty.INV-AUTHZ-596.http.spec.ts`.
+
 ### INV-AUTHZ-566 — The release list and the release catalogue MUST cite registered release rows
 
 **Applies to:** `LIST_A_OPERATION_IDS` (requirement ids, despite the name) and every entry of

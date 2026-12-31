@@ -15,7 +15,7 @@ export async function submitOption(path: string, body: Record<string, unknown>) 
   unanswered.set(content, intent);
   await backendApi.post(
     `/subject-options/${path}`,
-    CREATES.has(path) ? { ...body, id: intent } : body,
+    { ...body, ...(CREATES.has(path) ? { id: intent } : {}), intent_id: intent },
     { headers: { 'Idempotency-Key': intent } },
   );
   unanswered.delete(content);

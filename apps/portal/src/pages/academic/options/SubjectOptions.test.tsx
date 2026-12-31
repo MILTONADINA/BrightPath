@@ -52,6 +52,7 @@ it('AC1 binds both staff menus and registers the named learner without typing ID
         studentId: 'learner',
         groupId: 'group',
         subjects: ['French'],
+        intent_id: expect.any(String),
       },
       { headers: { 'Idempotency-Key': expect.any(String) } }
     )

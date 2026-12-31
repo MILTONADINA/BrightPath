@@ -419,7 +419,7 @@ const PINNED: Record<string, string> = {
   'enrolment.membership.list': 'GET /api/v1/enrolment-memberships',
   'enrolment.prerequisite-policy.read':
     'GET /api/v1/enrolment-prerequisite-policies/published',
-  // J081 BM-242: new bindings, no release admission. merge-receipts/verifier-options-5d73640260.json
+  // J081 BM-242: new bindings, no release admission.
   // supervisor ruling 2026-12-23, owner confirms before main
   'academic.options.list': 'GET /api/v1/subject-options',
   'academic.options.draft': 'POST /api/v1/subject-options/draft',

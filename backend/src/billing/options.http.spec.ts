@@ -116,7 +116,8 @@ it('AC3 refuses the drafter even when named', async () => {
   query.mockResolvedValueOnce([{ id, drafted_by: actor }]);
   await request(app.getHttpServer())
     .post('/subject-options/publish')
-    .send({ organizationId: school, id, reason: 'Reviewed' })
+    .set('Idempotency-Key', id)
+    .send({ organizationId: school, id, intent_id: id, reason: 'Reviewed' })
     .expect(403)
     .expect(({ body }) => expect(body.message).toBe('SELF_PUBLICATION'));
 });
@@ -127,8 +128,13 @@ const selection = {
   studentId: randomUUID(),
   subjects: ['Art'],
 };
-const post = (act: string, body: object) =>
-  request(app.getHttpServer()).post(`/subject-options/${act}`).send(body);
+const post = (act: string, body: object) => {
+  const intent_id = randomUUID();
+  return request(app.getHttpServer())
+    .post(`/subject-options/${act}`)
+    .set('Idempotency-Key', intent_id)
+    .send({ ...body, intent_id });
+};
 const groupRow = {
   id: selection.groupId,
   grade_id: randomUUID(),

@@ -9,6 +9,7 @@ import {
 } from '@nestjs/common';
 import { ApiTags, ApiBearerAuth, ApiOperation } from '@nestjs/swagger';
 import { SupabaseGuard } from '../auth/supabase.guard';
+import { DurableMutation } from '../common/durable-process/durable-mutation.decorator';
 import {
   SchoolCapability,
   SchoolCapabilityGuard,
@@ -40,6 +41,7 @@ export class OptionsController {
     return this.options.list(req, q);
   }
   @Post('draft')
+  @DurableMutation('academic.options.draft')
   @UseGuards(SchoolCapabilityGuard)
   @SchoolCapability('BP-ACADEMIC-SUBJECT-001')
   @ApiOperation({ summary: 'Record an option group draft' })
@@ -47,6 +49,7 @@ export class OptionsController {
     return this.options.draft(req, d);
   }
   @Post('publish')
+  @DurableMutation('academic.options.publish')
   @UseGuards(SchoolCapabilityGuard)
   @SchoolCapability('BP-ACADEMIC-SUBJECT-001')
   @ApiOperation({ summary: 'Publish a reviewed option group' })
@@ -54,6 +57,7 @@ export class OptionsController {
     return this.options.publish(req, d);
   }
   @Post('select')
+  @DurableMutation('academic.options.select')
   @UseGuards(SchoolCapabilityGuard)
   @SchoolCapability('BP-ENROLMENT-CREATE-001')
   @ApiOperation({ summary: 'Register confirmed subject choices' })
@@ -61,6 +65,7 @@ export class OptionsController {
     return this.options.select(req, d, false);
   }
   @Post('confirm')
+  @DurableMutation('academic.options.confirm')
   @UseGuards(SchoolCapabilityGuard)
   @SchoolCapability('BP-ENROLMENT-CREATE-001')
   @ApiOperation({ summary: 'Confirm learner proposal' })
@@ -68,6 +73,7 @@ export class OptionsController {
     return this.options.transition(req, d, false);
   }
   @Post('withdraw')
+  @DurableMutation('academic.options.withdraw')
   @UseGuards(SchoolCapabilityGuard)
   @SchoolCapability('BP-ENROLMENT-CREATE-001')
   @ApiOperation({ summary: 'Withdraw a selection and its enrolments' })
@@ -81,6 +87,7 @@ export class OptionsController {
     return this.options.list(req, q, true);
   }
   @Post('propose')
+  @DurableMutation('academic.options.propose')
   @ApiOperation({ summary: 'Propose choices for the linked learner' })
   propose(@Req() req: SchoolCapabilityRequest, @Body() d: SelectOption) {
     return this.options.select(req, d, true);

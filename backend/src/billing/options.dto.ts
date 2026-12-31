@@ -44,6 +44,9 @@ export class OptionsQuery {
   after?: string;
 }
 export class OptionRef {
+  @ApiProperty({ format: 'uuid', description: 'One per filled form' })
+  @IsUUID()
+  intent_id!: string;
   @ApiProperty() @IsUUID() organizationId!: string;
   @ApiProperty() @IsUUID() id!: string;
 }

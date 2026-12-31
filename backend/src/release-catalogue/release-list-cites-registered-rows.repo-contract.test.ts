@@ -34,7 +34,7 @@ import { RELEASE_CATALOGUE_ENTRIES } from './release-catalogue.entries';
  */
 const PENDING_REGISTRATION = [
   // J081 BM-242: no registered subject option operations. Do not extend a release list.
-  // Review: merge-receipts/verifier-options-5d73640260.json
+  // Review:
   // supervisor ruling 2026-12-23, owner confirms before main
   ...[
     'list',

@@ -72,13 +72,13 @@ export async function writeDraft(tx: Tx, s: Scope, d: DraftOption) {
   const grade = d.gradeId ?? null,
     program = d.programId ?? null;
   const cohort = grade
-    ? Prisma.sql`grade_levels where ${s.where} and id=${grade}::uuid`
-    : Prisma.sql`programs where ${s.where} and id=${program}::uuid`;
+    ? Prisma.sql`select 1 from grade_levels where ${s.where} and id=${grade}::uuid and is_active`
+    : Prisma.sql`select 1 from programs where ${s.where} and id=${program}::uuid and is_active`;
   check(
     (
       await tx.$queryRaw<
         object[]
-      >`select id from academic_years where tenant_id=${tenant}::uuid and id=${d.yearId}::uuid and exists(select 1 from ${cohort} and is_active)`
+      >`select id from academic_years where tenant_id=${tenant}::uuid and id=${d.yearId}::uuid and exists(${cohort})`
     ).length,
     'YEAR_OR_COHORT',
   );

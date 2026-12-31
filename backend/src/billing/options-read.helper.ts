@@ -58,9 +58,9 @@ export const newestDraft = Prisma.sql`not exists (
     and (n.drafted_at,n.id)>(d.drafted_at,d.id))`;
 function names(s: Scope, selection = false) {
   const source = selection
-    ? Prisma.sql`school_option_choices m where (m.tenant_id,m.organization_id,m.selection_id)=(a.tenant_id,a.organization_id,a.id)`
-    : Prisma.sql`school_option_members m where (m.tenant_id,m.organization_id,m.draft_id)=(d.tenant_id,d.organization_id,d.id)`;
-  return Prisma.sql`array(select coalesce((select name from (${catalogue(s)}) v where v.code=m.subject_code),m.subject_code) from ${source} order by m.subject_code) as "subjectNames"`;
+    ? Prisma.sql`from school_option_choices m where (m.tenant_id,m.organization_id,m.selection_id)=(a.tenant_id,a.organization_id,a.id)`
+    : Prisma.sql`from school_option_members m where (m.tenant_id,m.organization_id,m.draft_id)=(d.tenant_id,d.organization_id,d.id)`;
+  return Prisma.sql`array(select coalesce((select name from (${catalogue(s)}) v where v.code=m.subject_code),m.subject_code) ${source} order by m.subject_code) as "subjectNames"`;
 }
 export async function loadGroup(tx: Tx, s: Scope, id: string, draft = false) {
   const [row] = await tx.$queryRaw<

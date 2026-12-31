@@ -1,3 +1,5 @@
+import { AcademicAssessmentAssignmentsController } from '../academic/academic-assessment-assignments.controller';
+import { AcademicAssessmentReadController } from '../academic/academic-assessment-read.controller';
 import { AcademicPublicationReadsController } from '../academic-publication/academic-publication-reads.controller';
 import { AttendanceMarkableClassesController } from '../attendance/attendance-markable-classes.controller';
 import { AssessmentsReadController } from '../assessments/assessments-read.controller';
@@ -69,5 +71,25 @@ it('BP-GRADE-APPROVE-001 FR-021 FR-021-AC-005: the review queue read is catalogu
     requirement: 'BP-GRADE-REVIEW-QUEUE-READ-001',
     controller: AcademicPublicationReadsController,
     handler: AcademicPublicationReadsController.prototype.listReviewQueue,
+  });
+});
+
+it('BP-GRADE-APPROVE-001 FR-021 FR-021-AC-005: the assessment definition list is catalogued and refused until its own id is admitted', () => {
+  expectCatalogued({
+    id: 'academic.assessment_definition.list',
+    binding: 'GET /api/v1/academic/assessments',
+    requirement: 'BP-ASSESSMENT-DEFINITION-LIST-001',
+    controller: AcademicAssessmentReadController,
+    handler: AcademicAssessmentReadController.prototype.list,
+  });
+});
+
+it('AC-OWN-ASSIGNMENTS-CATALOGUE: the own-assignment read is catalogued and refused until its own id is admitted', () => {
+  expectCatalogued({
+    id: 'academic.assessment_assignment.list_mine',
+    binding: 'GET /api/v1/academic/assessment-assignments',
+    requirement: 'BP-ASSESSMENT-ASSIGNMENT-MINE-LIST-001',
+    controller: AcademicAssessmentAssignmentsController,
+    handler: AcademicAssessmentAssignmentsController.prototype.mine,
   });
 });

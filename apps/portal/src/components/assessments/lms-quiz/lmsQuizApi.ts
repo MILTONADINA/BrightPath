@@ -106,7 +106,8 @@ export async function fetchLmsQuizPage(
         ...(after ? { after } : {}),
       },
     });
-    const page: unknown = response.data?.data;
+    // backendApi already unwraps the {success, data} envelope.
+    const page: unknown = response.data;
     if (!isQuizPage(page)) throw new LmsQuizApiError('other', null);
     return page;
   } catch (error) {
@@ -133,9 +134,10 @@ export async function publishLmsQuiz(input: LmsQuizPublishInput): Promise<LmsQui
         timezone: input.timezone,
         calendar_version_id: input.calendarVersionId,
       },
-      { headers: { 'Idempotency-Key': input.intentId } },
+      // The publish dialog opens the step-up itself and sends this intent again.
+      { headers: { 'Idempotency-Key': input.intentId }, ownSecondFactorStep: true },
     );
-    const publication: unknown = response.data?.data;
+    const publication: unknown = response.data;
     if (typeof publication !== 'object' || publication === null) {
       throw new LmsQuizApiError('indeterminate', null);
     }

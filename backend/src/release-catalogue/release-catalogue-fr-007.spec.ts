@@ -640,6 +640,15 @@ const PINNED: Record<string, string> = {
     'GET /api/v1/schools/:organizationId/staff-candidates',
   'employment.existing_member.hire':
     'POST /api/v1/schools/:organizationId/staff-records',
+  // The base lane's publication policy rows, mounted here without a pin.
+  'publication.policy.draft.create':
+    'POST /api/v1/academic-publication/policy/drafts',
+  'publication.policy.pending.read':
+    'GET /api/v1/academic-publication/policy/drafts/pending',
+  'publication.policy.sign':
+    'POST /api/v1/academic-publication/policy/drafts/:id/sign',
+  'publication.policy.template.read':
+    'GET /api/v1/academic-publication/policy/template',
   // Staff recruitment (feature 32, ledger BM-242, PENDING REGISTRATION).
   'recruitment.staff.policy.draft': 'POST /api/v1/recruitment/policies',
   'recruitment.staff.policy.publish':

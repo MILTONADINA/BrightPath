@@ -370,7 +370,7 @@ These clauses narrow FR-089, FR-091, FR-044, FR-049, FR-050, FR-051, FR-053, FR-
 
 - **FR-060 (owner view of lifecycle records)**: The lifecycle timeline and every deletion-plan response given to the tenant owner (create, read, execute) MUST carry no actor identity other than the reader's own, no free-text reason of an event the reader did not perform, and no legal-hold reference. A platform operator's view carries all three. The view is chosen by the reading path, never by a role label or a request value: every owner-facing route applies the owner view to the record the service answers. Stored rows are not changed: a plan still records the hold reference.
 - **FR-061 (platform step-up on operator writes)**: `profile.claims.check`, `profile.budget.record`, `profile.locale.submit`, `profile.locale.admit`, `ops.signal_inventory.draft`, `ops.signal_inventory.approve`, `release.manifest.draft`, `release.manifest.admit` and `release.manifest.transition` MUST, after the grant, require a fresh `PLATFORM_TENANT_LIFECYCLE` elevation of the acting session. That purpose is honoured only for a principal that also holds a live platform-operator grant (INV-AUTHZ-044). Without it the operation is refused with `LIFECYCLE.STEP_UP.REQUIRED` and has no effect. Reads are unchanged.
-- **FR-062 (drafter records)**: Three operations store who drafted exactly what, in an append-only control-plane record: locale evidence (`profile.locale.submit`), a signal inventory draft (`ops.signal_inventory.draft`) and a manifest draft (`release.manifest.draft`). The record binds a digest of the exact content the approval takes: the approval request without its intent id (with its locale, for a locale), or the signed manifest bytes. Each of these three capabilities is rostered on its own; it confers no approval and an approval capability confers no submission. Storing a draft admits nothing. The signal inventory draft route is not mounted until the release-root selectors skip deny-only rows and its catalogue row can cite BP-OPS-SIGNAL-001; until then no request stores a signal inventory draft, so inventory approval is refused.
+- **FR-062 (drafter records)**: Three operations store who drafted exactly what, in an append-only control-plane record: locale evidence (`profile.locale.submit`), a signal inventory draft (`ops.signal_inventory.draft`) and a manifest draft (`release.manifest.draft`). The record binds a digest of the exact content the approval takes: the approval request without its intent id (with its locale, for a locale), or the signed manifest bytes. Each of these three capabilities is rostered on its own; it confers no approval and an approval capability confers no submission. Storing a draft admits nothing. The signal inventory draft route is mounted under FR-093.
 - **FR-063 (approval takes the stored drafter)**: Locale admission, inventory approval and manifest admission MUST pass the stored drafter of the exact content to the source. They are refused to every person who stored a draft of that content, and refused when no draft of it is stored or the record cannot be read. No request field names a drafter. A manifest transition is refused to the admitter (FR-051) and to every person who stored a draft of that manifest (FR-044).
 - **FR-064 (research ethics drafter)**: Research ethics approval MUST be refused to the project's researcher (the account of the enrolled student, `students.profile_id`) and to a protocol submitter (`research_proposal_versions.actor_id` of a `submitted` transition, read as `staff.user_id`), whatever grant row or nomination they hold. A project that stores neither is refused with `RESEARCH.AUTHORITY.MISSING` and reason `DRAFTER_UNKNOWN`. Revocation is not an approval (FR-059 names approval only): it only narrows what may be collected (feature 77 FR-007), so whoever holds `research.ethics.approve`, by grant row or nomination, MUST be able to revoke, with or without a stored drafter.
 - **FR-065 (roster target)**: The signed roster body MUST carry `target`, a deployment target. It verifies only when the installed boot policy names exactly one deployment target and the two are equal; a roster for another target, or with none, is unverified and does not raise the mark.
@@ -447,6 +447,32 @@ These clauses define the record FR-090 reads.
 - **AS-R7-AC3**: A tenant created by platform tenant creation has no record and its owner routes refuse; the owner of one tenant is refused on another; an administrator or owner role label without the record is refused.
 - **AS-R7-AC4**: For each of `school.rename`, `school.create`, `school.archive`, `school.move`, `staff.school.transfer`, `tenant.cancel`, `tenant.lifecycle.read`, `tenant.slug.claim` and `tenant.domain.claim`, the founder recorded by sign-up is admitted after the step-up and the route stores or answers the real outcome.
 - **AS-R7-AC5**: The table refuses a second live record and any change or removal by the backend role, and grants client roles nothing.
+
+### Installed operator roster (FR-092)
+
+PROVISIONAL (order O97, 2026-12-30). FR-091 reads the roster through a port whose default answers nothing, so a signed roster admitted nobody.
+
+- **FR-092 (roster installation)**: The roster port MUST be bound to the file named by `BRIGHTPATH_PLATFORM_OPERATOR_ROSTER_FILE`. The value MUST be an absolute path to a regular file of at most 262144 bytes, read on every question with nothing cached. The trust anchors MUST come only from the installed `RELEASE_AUTHORITY_BOOT` source, verified as the release control context verifies it; no anchor or key is taken from the environment or from the file. No variable, a relative path, a missing, unreadable, non-regular, empty or oversized file, and a boot source that is absent, uninstalled or unverified each answer no roster, so the question is refused. No digest of the file is pinned: its signature (FR-091) and the durable order mark (FR-053, FR-056) protect it.
+
+- **AS-R8-AC1**: Each refusal of FR-092 answers no roster; a readable file with a verified boot source answers the file's exact bytes and the installed policy.
+- **AS-R8-AC2**: On a real route a roster signed by an anchored key admits a live tenantless operator it names; a live operator it does not name is refused with the consumer's code.
+
+### Signal inventory draft route (FR-093)
+
+PROVISIONAL (order O97, 2026-12-30; ledger BM-242). It replaces the sentence of FR-062 that left the route unmounted.
+
+- **FR-093 (mounted draft route)**: `POST ops/signal-inventory-drafts` MUST be mounted, take the request of the inventory approval, require `ops.signal_inventory.draft` and the FR-061 step-up, and store the drafter record of FR-062. Its catalogue row is deny-only and cites its own pending requirement, on no release list, so a release-restricted runtime answers the disabled-operation refusal and stores nothing.
+
+- **AS-R9-AC1**: In a release-restricted runtime the route is refused and nothing is stored.
+- **AS-R9-AC2**: A rostered drafter stores a draft; another rostered operator approves exactly that content; the drafter's own approval and an unrostered operator are refused.
+
+### Stored operator grant on every rostered decision (FR-094)
+
+PROVISIONAL (builder order, 2026-12-31). A rostered operator whose stored grant was revoked, ended or not yet valid could still read the claims of any tenant, the cohorts and the manifests, because only the write step-up read the grant.
+
+- **FR-094 (roster and stored grant)**: A PLATFORM_OPERATOR capability passes only when, besides FR-091, the person holds a live stored PLATFORM `platform_operator` grant at the moment of the request (status, window, revocation and profile liveness as the grant reader answers them). It applies to every read and every write, is checked on the server per request and nothing is cached; a support or impersonated session stays refused. Not covered: `ops.signal.read`, which the first-school list admits by the stored grant alone and which therefore does not yet ask for a roster entry.
+
+- **AS-R10-AC1**: On the real routes a rostered operator whose stored grant is revoked, ended, not yet valid or absent is refused with 403 on the tenant claims, cohort and manifest reads and on a write; with a live grant each is admitted; the same operator in an impersonated session is refused.
 
 ## Success Criteria
 
@@ -1255,6 +1281,18 @@ These rows are NOT in `features/anchors/BPA-PRINCIPAL-CAPABILITIES.json` and are
 | FR-036: a long history does not stop an exit | FR-036 | `JEST-CASE backend/src/auth/principal-exit-fence.nomination.spec.ts::completes for a leaver with 200 withdrawn nominations, and ends the role grant` |
 
 ---
+
+### Operator roster and signal draft: rows not yet registered
+
+These rows are NOT in `features/anchors/BPA-PRINCIPAL-CAPABILITIES.json` and are not part of the one-to-one table above. PROVISIONAL (order O97).
+
+| Scenario | Requirement | Executable anchor |
+|---|---|---|
+| AS-R8-AC1: each refusal of the installed roster source, and the good file | FR-092 | owed |
+| AS-R8-AC2: a signed roster admits the named operator on a real route and refuses another | FR-092 | owed |
+| AS-R9-AC1: a release-restricted runtime refuses the draft route | FR-093 | `JEST-CASE backend/src/common/guards/release-operation-disabled.census.G5.5.spec.ts` (red until its pins file is updated) |
+| AS-R9-AC2: a rostered drafter stores, another operator approves, the drafter is refused | FR-093 | owed on the mounted route; `backend/src/auth/role-grants/authority-source.operator-drafts.repo-contract.test.ts` covers the drafter records |
+| AS-R10-AC1: each read and a write refused without a live stored grant, admitted with it | FR-094 | `JEST-CASE backend/src/cohort-profiles/operator-reads-grant.repo-contract.test.ts` |
 
 ## Agent implementation request
 

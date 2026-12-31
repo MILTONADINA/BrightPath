@@ -34,11 +34,13 @@ export function AttemptHistory({ attempts, selectedId, onSelect, partial }: Atte
       <Typography variant="subtitle2" component="h3">Attempts</Typography>
       {partial && (
         <Typography variant="body2" color="text.secondary">
-          The full attempt history could not be loaded. Only attempts opened in this session are shown.
+          The full attempt history is not available. Only attempts opened in this session are shown.
         </Typography>
       )}
       {ordered.length === 0 ? (
-        <Typography variant="body2" color="text.secondary">No attempt has been opened for this unit yet.</Typography>
+        !partial && (
+          <Typography variant="body2" color="text.secondary">No attempt has been opened for this unit yet.</Typography>
+        )
       ) : (
         <List dense disablePadding>
           {ordered.map((attempt) => (

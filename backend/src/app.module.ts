@@ -107,6 +107,7 @@ import { TvetModule } from './tvet/tvet.module';
 import { WaveC1WiringModule } from './wiring/wave-c1.wiring.module';
 import { ActivitiesModule } from './activities/activities.module';
 import { CohortProfilesModule } from './cohort-profiles/cohort-profiles.module';
+import { WaveDWiringModule } from './wiring/wave-d.wiring.module';
 import { AssetsModule } from './assets/assets.module';
 import { CommonModule } from './common/common.module';
 import { SecurityContentModule } from './common/security-content/security-content.module';
@@ -218,6 +219,7 @@ import { HrStaffAssignmentsModule } from './staff/hr-staff-assignments.module';
 import { WaveA2WiringModule } from './wiring/wave-a2.wiring.module';
 import { EnrolmentPrerequisiteReadsWiringModule } from './wiring/enrolment-prerequisite-reads.wiring.module';
 import { WaveBWiringModule } from './wiring/wave-b.wiring.module';
+import { PlatformPricingModule } from './platform-pricing/platform-pricing.module';
 
 @Module({
   imports: [
@@ -447,6 +449,8 @@ import { WaveBWiringModule } from './wiring/wave-b.wiring.module';
     WaveA2WiringModule,
     EnrolmentPrerequisiteReadsWiringModule,
     WaveBWiringModule,
+    PlatformPricingModule,
+    WaveDWiringModule,
   ],
   controllers: [AppController],
   providers: [

@@ -89,6 +89,11 @@ describe('INV-AUTHZ-343 operator page grant admission', () => {
       'profile.claims.tenant_read', 'profile.claims.check', 'profile.budget.record',
       'profile.locale.evidence_submit', 'profile.locale.admit',
       'ops.signal_inventory.draft', 'ops.signal_inventory.approve',
+      // operator release control: published only to a rostered grant holder.
+      'release.manifest.read', 'release.cohort.read', 'release.manifest.draft',
+      'release.manifest.admit', 'release.manifest.transition',
+      'saas.catalog.offer_list', 'saas.catalog.offer_draft', 'saas.catalog.offer_approve',
+      'saas.trial.start', 'saas.suspend.apply', 'saas.suspend.lift',
     ]);
     expect(NAV_OPERATION_BINDINGS[INVITE_PAGE]).toBe(INVITE_OPERATION);
   });

@@ -3,8 +3,8 @@
   "brief": "lead-b1231-lane-1-defaults.md, default 8",
   "branch": "feature/cloud-b1231-lane-1-defaults",
   "base": "origin/dev b4c62eb8390e361a414a777f61f19a4111fa515c",
-  "head": "f583e79a7c46b9343d9d47327566a2a66b3d62a6 (test commit; this report is the one commit after it)",
-  "hand_written_lines": "276 test lines, plus this report",
+  "head": "0e6a43a4a09270f2ad465c0f3edf743d4cc821b4 (last code commit; this report update follows it)",
+  "hand_written_lines": "281 test lines, plus this report",
   "items": {
     "participation_definitions": {
       "state": "Backend already does default 8 on dev. Added the missing refusals on the real routes. No screen on dev.",
@@ -19,7 +19,8 @@
       "missing": [
         "Portal screen is only on origin/feature/q-lane-1-finish-20261231: routes/record-screens.routes.tsx:25",
         "Its menu binding (same branch, navOperationBindings.ts:158) asks analytics.participation_definition.version_list, which GET /me/capabilities does not emit to a named approver. APPROVER_DUTY_FAMILIES (backend/src/auth/role-grants/pending-route-admissions.ts:81) has no participation entry. Publishing one needs a BP-* id and a ruling; none was minted, so the menu stays closed (PROVISIONAL)"
-      ]
+      ],
+      "catalogue_requirement": "BP-BLUEPRINT-0669-001 is a registered requirement (register line 527) and is not in releaseLists() (release-catalogue-excluded-family.helper.ts:77); release-list-cites-registered-rows passes 89/89."
     },
     "thesis_reads": {
       "state": "Not on dev. Done by the J101 lane at 8b5d419de1 (origin/feature/build-thesis-j101-20261231). Nothing duplicated or copied; the tests below were read, not run.",
@@ -28,19 +29,31 @@
         "8b5d419de1:backend/src/auth/role-grants/school-capability.catalogue.ts:38",
         "8b5d419de1:backend/src/university/university-thesis-grant.FR-025.spec.ts:185 (grant refusals), :215 (support session), :227 (sibling school)"
       ],
-      "missing": ["Reaches dev only through the J101 lane's own join"]
+      "missing": [
+        "Reaches dev only through the J101 lane's own join"
+      ]
     },
     "identity_status_AC9_AC14": {
-      "state": "Already settled on dev: both suites pass (authority 51, transition 59: 110 tests). No code or test added.",
+      "state": "Already settled on dev: both suites pass (authority 51, transition 59). Every AC9 and AC14 sentence has a case, so none was added.",
       "spec": "docs/evidence/account-status-effects-spec.md AC9 (line 41), AC14, AC19 (PROVISIONAL)",
-      "cause": "The five red cases reproduce on origin/feature/q-lane-1-finish-20261231 (4 authority, 1 transition). That head lacks 03549939ea (AC19, a tenant-less live platform operator), which is on dev",
+      "cause": "The five red cases reproduce on origin/feature/q-lane-1-finish-20261231 (4 authority, 1 transition). That head lacks 03549939ea (AC19), which is on dev. That this is the whole cause is inferred, not tested: that lane also differs in duty-conflicts code.",
       "ruling_per_case": [
         "platform operator suspends a second school administrator: succeeds (AC14, AC19); identity-account-status-authority.spec.ts:188",
         "keeps the last school administrator, two cases: refused LAST_ADMINISTRATOR (AC14); same file :206",
         "scheduled grant does not count as the last administrator: refused (AC14); same file :218",
         "owner who cannot act is not a remaining owner: conflict (AC9); identity-account-status-transition.spec.ts:673"
       ],
-      "join_step": "When that lane lifts onto dev, take dev's backend/src/identity account-status files."
+      "join_step": "Untested: when that lane lifts onto dev, take dev's backend/src/identity account-status files and rerun both suites.",
+      "sentence_to_case": {
+        "AC9 final owner refused": "transition spec:658",
+        "AC9 owner who cannot act does not count": "transition spec:673",
+        "AC14 legacy role ceiling": "transition spec:558",
+        "AC14 school administrator grantor": "authority spec:145,155",
+        "AC14 platform operator grantor": "authority spec:188",
+        "AC14 unknown role; every refusal CEILING_EXCEEDED, no role named": "authority spec:155,172",
+        "AC14 last current administrator; scheduled grant": "authority spec:196,218",
+        "AC14 grant locks and identity row lock": "authority spec:228,245,262"
+      }
     }
   },
   "spec_map": [
@@ -49,18 +62,20 @@
       "clause": "Feature 63 FR-013, FR-017",
       "test": "backend/src/analytics/participation-definition.admission.http.spec.ts",
       "red": "none for behaviour: it already held. The first run was red only from an incomplete account fake (402 SUBSCRIPTION.INACTIVE), fixed in the test",
-      "green": "Tests: 16 passed, 16 total",
+      "green": "Tests: 16 passed, 16 total (each refusal pins its 403 code)",
       "code": "backend/src/approver-grants/named-approver.service.ts:62"
     }
   ],
   "tests": {
-    "jest src/analytics/": "Test Suites: 145 passed, 145 total; Tests: 1319 passed, 1319 total",
+    "jest src/analytics/": "Test Suites: 145 passed, 145 total; Tests: 1319 passed, 1319 total (on b4c62eb839, before the last test-only commit)",
     "jest src/analytics/ without the new file (df4e8c8304)": "Test Suites: 144 passed; Tests: 1303 passed",
     "jest -c jest.repo-contract.config.js src/analytics (df4e8c8304)": "Test Suites: 1 passed; Tests: 9 passed",
     "tsc --noEmit -p tsconfig.json (backend)": "exit 0",
     "unbounded-queries": "PASS: 9123 backend files, 1940 findMany calls, zero unbounded",
     "god-files": "PASS: 8568 source files scanned with four per-tree floors",
-    "portal typecheck": "not run: no portal file changed"
+    "portal typecheck": "not run: no portal file changed",
+    "new spec, final code commit": "Tests: 16 passed, 16 total; prettier clean; eslint no error; tsc exit 0",
+    "ratchets [36] [43] [44], required-check scripts, admission census": "not run: owner order 05:45 (no gate sections for a builder); no catalogue row, route or product code added"
   },
   "self_check": {
     "participation_definitions": {
@@ -68,7 +83,7 @@
       "2_picked_from_lists": "not applicable (no screen on dev)",
       "3_route_mounted": "yes",
       "4_stored_grant": "yes (named approver nomination)",
-      "5_catalogue_rows": "yes, all four, on requirement BP-BLUEPRINT-0669-001 as dev has them; not changed",
+      "5_catalogue_rows": "rows exist for all four on dev (requirement on no release list); they cite BP-BLUEPRINT-0669-001, not an own pending id; not changed",
       "6_real_guard_chain": "yes: admits; refuses no nomination, another school, support session",
       "7_type_checks": "backend yes; portal not run",
       "8_no_key_like_values": "yes"

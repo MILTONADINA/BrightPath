@@ -15956,6 +15956,11 @@ export const API_OPERATIONS = {
     path: '/api/v1/transport/handover-authorities',
     tags: ['Transport handover authorities'],
   },
+  TransportHandoverAuthoritiesController_learners: {
+    method: 'GET',
+    path: '/api/v1/transport/handover-authorities/learners',
+    tags: ['Transport handover authorities'],
+  },
   TransportHandoverAuthoritiesController_list: {
     method: 'GET',
     path: '/api/v1/transport/handover-authorities',

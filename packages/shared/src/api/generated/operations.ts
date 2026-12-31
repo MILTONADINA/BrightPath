@@ -4260,6 +4260,11 @@ export const API_OPERATIONS = {
     path: '/api/v1/disciplinary/conduct/safety-assignments/{id}/revocations',
     tags: ['Disciplinary'],
   },
+  ConductSafetyAssignmentReadController_list: {
+    method: 'GET',
+    path: '/api/v1/disciplinary/conduct/schools/{organizationId}/safety-assignments',
+    tags: ['Disciplinary'],
+  },
   ConductWitnessStatementController_listWitnessStatements: {
     method: 'GET',
     path: '/api/v1/disciplinary/conduct/cases/{id}/witness-statements',

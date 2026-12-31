@@ -7355,6 +7355,39 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
     semantic_digest: 'sem.v1:boarding.diet_limit.withdraw',
   },
   ...WAVE_A2_CATALOGUE_ENTRIES,
+  // Feature 60 FR-023: classed so the route is known; no list admits it.
+  {
+    catalogue_operation_id: 'conduct.safety_assignment.list',
+    binding:
+      'GET /api/v1/disciplinary/conduct/schools/:organizationId/safety-assignments',
+    operation_class: 'BUSINESS_HTTP',
+    artifact_member: 'backend',
+    client_versions: [],
+    requirement_id: 'BP-CONDUCT-SAFETY-ASSIGNMENT-READ-001',
+    acceptance_ids: ['BP-CONDUCT-SAFETY-ASSIGNMENT-READ-001-AC-001'],
+    scope_kind: 'TENANT_SCHOOL',
+    authentication_class: 'USER',
+    dependencies: [],
+    data_class: 'TENANT_RECORD',
+    effect_class: 'NONE',
+    idempotency: 'NONE',
+    gates: [
+      'supabase-session',
+      'tenant-school-predicate',
+      'school-named-approver',
+      'manifest-admission',
+    ],
+    audit_policy: 'denial-audited-no-payload',
+    signals: ['operation_gate_denied_total'],
+    recovery_path: 'repeat the read',
+    purpose: 'list the safety and retention assignments of one school',
+    resource_scope:
+      'the tenant of the verified principal and one school leaf of it',
+    duty_separation: 'the school-named safety appointer of that school only',
+    projection: 'at most 100 assignments with their grant and revocation times',
+    effect_time_revalidation: ['RELATIONSHIP', 'PROFILE'],
+    semantic_digest: 'sem.v1:conduct.safety_assignment.list',
+  },
   // Wave c1: the same literals as fragments/wave-c1.entries.ts (kept equal by its spec).
   {
     catalogue_operation_id: 'tvet.assessor_qualification_request.create',

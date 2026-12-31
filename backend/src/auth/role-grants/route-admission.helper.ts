@@ -6,6 +6,7 @@ import type { RoleScopedRequest } from '../roles.guard';
 import { admitRecordedTenantOwner } from './recorded-owner-route.helper';
 import { admitSchoolGrant } from './school-grant-route';
 import { admitGuardian } from './guardian-route';
+import { admitSchoolGrant } from './school-grant-route';
 import { admitStaffByGrant } from './staff-grant-route';
 
 /**

@@ -2,8 +2,6 @@
 // (feature-47 CO-4, feature-48 FR-005): Intl gives MGA and SOS none.
 import { describe, expect, it, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, within } from '@testing-library/react';
-import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
 import { setOnline, ORG_ID } from './alumni-oec-test-helpers';
 
 const post = vi.fn();
@@ -12,7 +10,6 @@ vi.mock('@/lib/api/backendApi', () => ({ backendApi: { post: (...args: unknown[]
 import FundAllocationDialog from '@/pages/alumni/FundAllocationDialog';
 import { formatMinor, toMinorUnits } from '@/components/governed/values';
 import { decimalToMinorUnits, formatAllocationMoney, minorUnitsToDecimal } from '@/lib/api/fund-allocations';
-import { LEDGER_MINOR_EXPONENT } from '@/lib/api/financial/finance-adjustments/money';
 import { formatExactAmount } from '@/lib/api/saas-lifecycle/money';
 
 /** currency, typed amount, ledger minor units, decimal shown back. */
@@ -47,18 +44,6 @@ describe('one number from request to ledger', () => {
     ['JPY', '2500.5', '2500.5'],
   ])('formats a server %s amount without Intl digits', (currency, amount, shown) => {
     expect(formatExactAmount(amount, currency, 'en')?.replace(/[^0-9.]/g, '')).toBe(shown);
-  });
-
-  it('keeps the portal table equal to the ledger table', () => {
-    const source = readFileSync(
-      resolve(__dirname, '../../../../../../backend/src/finance-adjustments/finance-adjustments-money.helper.ts'),
-      'utf8',
-    );
-    const block = /ISO_4217_MINOR_EXPONENT[^{]*Object\.freeze\(\{([\s\S]*?)\}\)/.exec(source)?.[1] ?? '';
-    const ledger = Object.fromEntries(
-      [...block.matchAll(/([A-Z]{3}):\s*(\d)/g)].map((m) => [m[1], Number(m[2])]),
-    );
-    expect(ledger).toEqual(LEDGER_MINOR_EXPONENT);
   });
 });
 

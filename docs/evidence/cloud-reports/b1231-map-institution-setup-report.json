@@ -13,10 +13,10 @@
   ],
   "verdict": "PARTIAL",
   "base": "1fb897599202370f03358fc45695be86b6fd38e4 (origin/dev at start; dev has moved since and was not merged, per 'verdict first')",
-  "head": "f8f3898e212e5bda78d25ae3d2507f8888606890",
+  "head": "74586a8b009ecd6a0a11d6e4c6bb31108752c6b4",
   "head_note": "head of the product code; this report is the one commit after it",
   "hand_written_lines": {
-    "added": 2111,
+    "added": 2115,
     "removed": 673,
     "excludes": "generated files: capability id list, census pins, admission census and its vendored copy, and this report"
   },
@@ -29,7 +29,9 @@
     "d8553dbd09 chore(P5-44): lint fixes in the census helper and the set-up actor",
     "9b57cec843 docs(P5-44): builder report, PARTIAL",
     "5952c95262 test(P5-44): admission census by its writer; step-up refusal read from the server envelope",
-    "f8f3898e21 fix(P5-44): country profile routes refuse a support session; drive the school reads"
+    "f8f3898e21 fix(P5-44): country profile routes refuse a support session; drive the school reads",
+    "498ae34a93 docs(P5-44): builder report updated",
+    "74586a8b00 docs(P5-44): state who reads a school's selection"
   ],
   "spec_map": [
     {

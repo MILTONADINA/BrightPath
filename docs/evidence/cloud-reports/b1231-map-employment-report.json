@@ -1,0 +1,195 @@
+{
+  "verdict": "PARTIAL",
+  "head": "3a68bfcef86a7025dc56c7523bea1255405fa3ac",
+  "head_note": "Head of the product commits; this report is the commit after it.",
+  "base": "origin/dev 1fb897599202370f03358fc45695be86b6fd38e4, newest at start. origin/dev has since moved to fbcd9cab08; not merged (rule: verdict first).",
+  "hand_written_lines": {
+    "added": 1388,
+    "removed": 146,
+    "method": "git diff --numstat origin/dev...HEAD without packages, openapi, operation catalogue, inventories, fixtures, scripts, pins"
+  },
+  "spec_map": [
+    {
+      "criterion": "AS-EC-AC1",
+      "clause": "features/feature-17-employment-relationships.md:155",
+      "test": "backend/src/staff/employment-records-screen.spec.ts:164",
+      "red": "origin/dev with only the spec file and choices files: \"Tests: 12 failed, 1 passed, 13 total\" (e.g. expected 200 \"OK\", got 404 \"Not Found\")",
+      "green": "Tests: 13 passed, 13 total (also inside the folder runs below)",
+      "code": "backend/src/staff/employment-choices.service.ts; backend/src/staff/employment-relationships-capability.guard.ts:113"
+    },
+    {
+      "criterion": "AS-EC-AC2",
+      "clause": "features/feature-17-employment-relationships.md:156",
+      "test": "backend/src/staff/employment-records-screen.spec.ts:209",
+      "red": "origin/dev with only the spec file and choices files: \"Tests: 12 failed, 1 passed, 13 total\" (e.g. expected 200 \"OK\", got 404 \"Not Found\")",
+      "green": "Tests: 13 passed, 13 total (also inside the folder runs below)",
+      "code": "backend/src/staff/employment-relationships-capability.guard.ts:66,113"
+    },
+    {
+      "criterion": "AS-EC-AC3",
+      "clause": "features/feature-17-employment-relationships.md:157",
+      "test": "backend/src/staff/employment-records-screen.spec.ts:284",
+      "red": "origin/dev with only the spec file and choices files: \"Tests: 12 failed, 1 passed, 13 total\" (e.g. expected 200 \"OK\", got 404 \"Not Found\")",
+      "green": "Tests: 13 passed, 13 total (also inside the folder runs below)",
+      "code": "backend/src/staff/employment-relationships-capability.guard.ts:170; backend/src/staff/employment-relationships-exit.helper.ts:101"
+    },
+    {
+      "criterion": "Menu entry and screen",
+      "clause": "features/feature-17-employment-relationships.md:138",
+      "test": "apps/portal/src/tests/pages/hr/EmploymentRecordsMenu.test.ts:28,32; EmploymentRecordsPage.test.tsx:38,51",
+      "red": "menu: AssertionError: expected [] to include '/hr/employment-records'. The two page tests were written after the page: no red.",
+      "green": "passed",
+      "code": "apps/portal/src/pages/hr/EmploymentRecordsPage.tsx; apps/portal/src/hooks/useRoleNavigation/nav-bound-screens.ts"
+    }
+  ],
+  "door_that_admits": "EmploymentCapabilityGuard, backend/src/staff/employment-relationships-capability.guard.ts:113 (stored school grant from the 14 rows in auth/role-grants/school-capability.catalogue.ts).",
+  "self_check": [
+    {
+      "point": 1,
+      "answer": "Yes: \"Employment Records\", bound to hr.employment.read."
+    },
+    {
+      "point": 2,
+      "answer": "School and person are picked from GET /hr/employment-choices. The linkage form, which asks for typed references, is hidden. Possible-duplicate lines still SHOW raw staff ids (LinkageReview.tsx:115)."
+    },
+    {
+      "point": 3,
+      "answer": "Yes: /hr/employment-records in apps/portal/src/routes/admin.routes.tsx."
+    },
+    {
+      "point": 4,
+      "answer": "Stored school grant. A role label admits nobody. The exit scheduler in the test also holds a teacher role grant (see not_done)."
+    },
+    {
+      "point": 5,
+      "answer": "11 rows, pending id BP-EMPLOYMENT-RECORDS-001, on no release list, deny_only (default 19); 10 unmapped baseline lines removed, none added; FR-007, US-39.3 and G5.5 exact lists updated."
+    },
+    {
+      "point": 6,
+      "answer": "Yes for the real capability guard, replay interceptor and validation pipe: admits; refuses without grant, role grant only, sibling school, other tenant, support session. SupabaseGuard stubbed. The global guards of the full app are NOT in this test."
+    },
+    {
+      "point": 7,
+      "answer": "Backend tsc exit 0; portal typecheck \"0 errors\", PASS."
+    },
+    {
+      "point": 8,
+      "answer": "No key-like value added; gitleaks v8.28.0 over origin/dev..HEAD: no leaks found."
+    }
+  ],
+  "who_writes_the_list": [
+    "Staff choices: staff, written by POST /schools/:organizationId/staff-records (hire screen) and POST /staff.",
+    "Employments, versions, exits: this screen.",
+    "Possible duplicates: derived from staff records.",
+    "Verified links (hr_linkages): NOBODY now, because the only writer is the withheld POST /hr/linkages. The list is not usable.",
+    "Partition tables: no writer found in the product. Partition reads are not usable.",
+    "Schools: tenant setup. Grants: the named permissions panel."
+  ],
+  "design_choices": [
+    "PROVISIONAL (default b): whoever recorded or changed an employment cannot schedule its end; scheduling needs a fresh step-up. Cancel needs neither rule.",
+    "PROVISIONAL: every write and every partition read needs a proven second factor; employment and linkage reads do not.",
+    "PROVISIONAL: POST /hr/linkages answers 404 to everyone, because the verifier is a typed field.",
+    "School grants give no tenant-wide reach.",
+    "The staff choices read needs hr.employment.read, so a holder of only a partition grant cannot reach the screen.",
+    "FR-008 pending cells still block every one of these routes in a release-restricted runtime."
+  ],
+  "owner_questions": [
+    "Should cancelling an exit need the same second person and step-up as scheduling? Default taken: no."
+  ],
+  "migration_numbers_needed": 1,
+  "migration_reason": "Two-person linkage: requester drafts, verifier approves the reviewed version in their own session.",
+  "changed_assertions": [
+    {
+      "file": "common/capabilities/fr-008-employment-applicability.spec.ts",
+      "old": "guard.admitted set controls admission",
+      "new": "guard.restricted = true with the applicability gate; withheld act refused"
+    },
+    {
+      "file": "common/graph-employment-relationships-acceptance.spec.ts",
+      "old": "disabledFor on the default guard",
+      "new": "same with restricted = true"
+    },
+    {
+      "file": "common/graph-employment-relationships-policy-helper.spec.ts",
+      "old": "EMPLOYMENT_ADMITTED_OPERATIONS size 0",
+      "new": "EMPLOYMENT_WITHHELD_OPERATIONS equals ['employment.linkage.record']"
+    },
+    {
+      "file": "staff/us-17-4-duplicate-applicants.spec.ts",
+      "old": "operation not in admitted set",
+      "new": "refused with restricted = true"
+    },
+    {
+      "file": "staff/bp-employment-data-purpose-001.spec.ts",
+      "old": "synchronous capability guard",
+      "new": "asynchronous guard over a stored-grant double"
+    },
+    {
+      "file": "staff/employment-relationships-exit.service.cov.spec.ts, feature-16-exit-replay-row.spec.ts, staff-offboarding.school-exit-audit.spec.ts",
+      "old": "no version lookup in the double",
+      "new": "hr_employment_versions.findFirst returns null"
+    },
+    {
+      "file": "staff/employment-relationships-boundary.controller.response-shape.spec.ts",
+      "old": "exit by the recording actor",
+      "new": "exit by a different actor"
+    },
+    {
+      "file": "release-catalogue fr-007 and us-39.3 specs, G5.5 spec, release-list-cites test, G3.3 STEP_UP list",
+      "old": "lists without these routes",
+      "new": "11 rows, 11 deny-only ids and bindings, employment.record.exit_schedule in STEP_UP"
+    }
+  ],
+  "generated_or_pinned_files_changed": [
+    "backend/openapi.json, operation-catalogue.json, packages/shared, packages/dart-sdk, portal capability-ids (their generators; openapi exported by hand, see environment)",
+    "G5.5 and G3.3 census pin files (scripts/census-pins.mjs); G3.3 spec-helper gains the EmploymentCapabilityGuard decider",
+    "docs/security/inventories/production-mode-admission-census.{json,md} and vendored copies (their writers)",
+    "scripts/wire-contract-inventory.json (its --write)",
+    "release-catalogue-unmapped.baseline (shrunk)"
+  ],
+  "tests": {
+    "backend_folders_first_run": "src/auth src/common src/release-catalogue src/staff src/release-authority src/school-capability-grants. Branch before the last fixes: 1631 suites, 28 failed; 23204 tests, 48 failed. origin/dev: 1630 suites, 26 failed; 23164 tests, 44 failed. 4 failures were this branch's and were fixed.",
+    "backend_affected_rerun": "503 suites, 4 failed; 7111 tests, 4 failed. All 4 also fail on origin/dev (release-auth-envelope-e2e, tcb-import-closure, FR-004.attendance-journey-denied, G3.3 first-half every-entry-has-a-row).",
+    "portal": "486 files: 483 passed, 3 failed; 8499 tests: 8495 passed, 4 failed. The same 4 fail on origin/dev (capability-id census passed list, two g52 receipt census, ManageRolesDialog pending save). A wider earlier run of 1393 files showed no other failure except two this branch then fixed.",
+    "not_run": "Repo-contract tests outside those folders; gate [72] maintenance test; full ci-local-gates."
+  },
+  "ratchets": {
+    "[36]": "PASS: 683 Flutter test files - 0 orphans",
+    "[43]": "PASS (applied-schema deps and PostgREST scan)",
+    "[44]": "PASS (behavioural proofs and cross-surface proofs)",
+    "unbounded-queries": "PASS: 9127 backend files, 1944 findMany calls, zero unbounded",
+    "god-files": "PASS: 8572 source files scanned with four per-tree floors",
+    "restore notes": "PASS: 292 notes, 0 problems",
+    "red on origin/dev too, same output": "check-release-catalogue, check-wire-contract-roundtrip",
+    "red on origin/dev too": "check-migration-rls and check-domain-persistence-contract (platform pricing tables; this branch adds no migration)"
+  },
+  "environment": [
+    "scripts/check-openapi-freshness.mjs fails here on origin/dev and on the branch: TS2304 \"Cannot find name 'jest'\" in common/testing/app-module-routes.spec-helper.ts. openapi.json was exported from a plain nest build instead; the diff was additions only at that step.",
+    "The command guard refused one command, verbatim: \"PreToolUse:Bash hook error: [command hook 3]: [guard-dangerous-bash] Refusing: rm -rf outside temp/build dirs needs a human\" (it was rm -rf dist). Not retried.",
+    "rsync and gitleaks were installed in the container for the mobile SDK generator and the secret scan.",
+    "Prettier had reformatted 17 untouched spec files in the working tree; their committed content was written back before committing."
+  ],
+  "commits": [
+    "dba3ed36b3 spec(17): named school capabilities admit the employment record routes",
+    "b74de26ca5 feat(17): admit the employment record routes by stored school grant and add the staff choices read",
+    "709d2c1a77 spec(17): name the staff choices route as built",
+    "44295e935f feat(17): catalogue the employment record routes as pending deny-only rows and re-measure the censuses",
+    "1e8f98161c chore(17): regenerate the contract projections for the employment record routes",
+    "3a68bfcef8 feat(17): add the employment records screen and its menu entry"
+  ],
+  "owner_must_add": [
+    "Release list entry and approved requirement for BP-EMPLOYMENT-RECORDS-001",
+    "FR-008 global acceptance cells"
+  ],
+  "not_done": [
+    "ONE test from an EMPTY school: the test starts with a seeded school, staff record and grants; it does not create them through the product routes (backend/src/staff/employment-records-screen.spec.ts:42 onward).",
+    "Grant-only staff admission waits for staff admission on dev; the exit actor in the test holds a teacher role grant (no user_roles row).",
+    "Two-person linkage (needs the migration).",
+    "No writer for partition data.",
+    "G3.3 first-half rows (positive and negative prover) for the 11 new entries: that test is already red on origin/dev and these add to it.",
+    "Possible-duplicate lines show raw staff ids; no paging on the linkage lists in the portal.",
+    "The other mount of the employment tabs (staff details) still passes no held partitions, and now hides the link form there too.",
+    "No portal test of step-up retry on the screen; the app-wide StepUpProvider handles the prompt, and the retry is proved at the route only.",
+    "Join with newer dev: a trial merge conflicts in operation-catalogue.json, the census inventories and vendored copies, both census pin files, the G5.5 spec and release-list-cites test. Regenerate, do not hand-merge the generated ones."
+  ]
+}

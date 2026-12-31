@@ -1,0 +1,48 @@
+{
+  "verdict": "PARTIAL",
+  "head": "20d586d87cd5d85cff505c0f2e103bfd3f581006 (last code commit; only this report follows it)",
+  "base": "origin/feature/q-integration-8c2-20261230 (0453032663) with origin/dev 9f402f1494 merged. dev has since moved to 7901315941 and was not merged again (verdict first).",
+  "built": [
+    "J059: GET /tvet/accommodations (operation tvet.accommodation.list), same guard chain as POST /tvet/accommodations including the deny-by-default approver capability; LIVE_KEYSET pages of at most 100; tenant, school, learner and unit-version predicates.",
+    "J059 portal: the assessment dialog reads it; a failed, refused or release-disabled read is stated, never shown as none; the learner is picked from a searchable list instead of a typed Learner ID.",
+    "Catalogue row, pending requirement BP-TVET-ACCOMMODATION-READ-001 (PENDING_REGISTRATION, ledger BM-242), on no release list; feature 91 FR-022 (FR-017 narrowed for accommodations).",
+    "Build fix (outside lane, own commit): guardian-routes.census.ts renamed to .spec-helper.ts so nest build and the openapi export pass."
+  ],
+  "missing": [
+    "J059 admitting case: nobody can be admitted. TVET_COMPETENCY_GRANTS is empty (OWNER-TVET-001 / OWNER-GRANT-001 undecided) and no stored capability id covers TVET accommodations. Bar points 2, 3, 4 and 6 do not hold; on a real deployment the screen shows a refusal, and POST /tvet/accommodations refuses too.",
+    "J059 menu entry: /tvet/assessments is reached from the TVET dashboards as before. No BP-gated menu entry was added because no capability id exists.",
+    "J081: not built. subject_catalog.optional_group_id has no writer, subject_option_groups has no school column, and no requirement or capability says who may validate a learner's selection. Nobody admitted (feature 24 PROVISIONAL note stands)."
+  ],
+  "questions": [
+    "Who holds the TVET accommodation approver (and reader) grant, and under which capability id? Default taken: nobody.",
+    "J081: who may validate an option-group selection, against which school, and which product step puts a subject into a group? Default taken: nothing built."
+  ],
+  "spec_map": [
+    {"criterion": "BP-TVET-ACCOMMODATION-READ-AC-001", "clause": "features/feature-91 FR-022", "test": "backend/src/tvet/competency/fr-022.accommodation-list.spec.ts", "red": "4 failed, 2 passed, 6 total with an empty controller (the 2 were then tightened and the keyset case added)", "green": "7 passed, 7 total", "code": "backend/src/tvet/tvet-competency-accommodations.controller.ts", "note": "Real RolesGuard, only SupabaseGuard stubbed, in-memory Prisma double. The read cases stand in the undecided approver grant with a spy and are not admission proofs."},
+    {"criterion": "FR-022 portal", "clause": "features/feature-91 FR-022", "test": "apps/portal/src/tests/pages/tvet/J059.accommodation-list.test.tsx", "red": "4 failed (4)", "green": "4 passed (4)", "code": "apps/portal/src/pages/tvet/CompetencyAssessmentDialog.tsx"}
+  ],
+  "changed_assertions": [
+    "bindings-1/dead-reads: the 'accommodations is not requested' row removed (replaced by the J059 test).",
+    "bindings-1/screen-states, screens-a11y, competency-wording: typed Learner ID replaced by the picker; 'only unit versions are requested' and 'previously approved accommodations is not available' replaced by the new reads and the could-not-load wording.",
+    "release-catalogue-fr-007 PINNED: added tvet.accommodation.list.",
+    "G3.3 census spec-helper: new decider TvetCompetencyServiceCapability for the new route. It is a deny-all service check, not a current-grant read: please review at the join.",
+    "Census pins (G5.5, G3.3, G3.4 preflight), admission census, wire-contract inventory, traceability, portal release calls, operation catalogue, openapi.json and the shared projection regenerated."
+  ],
+  "checks": {
+    "jest_backend_folders": "tvet, release-catalogue, common, auth/role-grants, admission census: head 42 failed / 14122 passed; merge commit 43 failed / 14114 passed; no new failing test name. After the two later commits: release-catalogue, tvet, admission census 2 failed / 2527 passed (fr-007 and rows15-22, both red on the merge commit).",
+    "vitest_portal_folders": "bindings-1, tests/pages/tvet, pages/tvet: head 5 failed / 312 passed; merge commit 5 failed / 309 passed (same J075, PB-10, PB-15 flag cases)",
+    "typecheck": "portal: 0 errors; backend tsc: exit 0",
+    "lint": "changed folders clean apart from two .mjs files outside the lint project; portal lint:ci exits 1 (too many warnings) outside the linted changed folders, not compared with base; backend lint:ci not completed",
+    "openapi_freshness": "PASS",
+    "unbounded_queries": "PASS: 8840 backend files, 1847 findMany calls, zero unbounded",
+    "god_files": "PASS: 8448 source files scanned with four per-tree floors",
+    "persistence_contract_migration_rls_restore_notes": "all exit 1 with output identical to the merge commit; this branch adds no table or migration",
+    "section_36_43_44": "PASS",
+    "wire_contract": "FAIL (inventory floor, mapped floor, platform_school_offers.amount_minor), inherited"
+  },
+  "not_done": [
+    "Join: scripts/run-preflight-g3-4-postgres.mjs and preflight-g3-4.helper.mjs pins were written by the static census writer; no Postgres run.",
+    "Join: features/feature-31 now holds two FR-039 lines (one from the base, one from dev); neither was renumbered.",
+    "Dart client not regenerated."
+  ]
+}

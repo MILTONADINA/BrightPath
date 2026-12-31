@@ -165,6 +165,13 @@ const WAVE_C1_TWO_ACTOR_ENTRIES: readonly TwoActorRow[] = [
 
 /** Entries whose duty-separation text names two distinct actors, with proofs. */
 const TWO_ACTOR_ENTRIES: readonly TwoActorRow[] = [
+  // FR-032 operator binding: the drafter may not publish.
+  ...['draft.create', 'publish'].map((action) => ({
+    id: `platform.redirect_allowlist.${action}`,
+    proofs: [
+      'src/common/security-content/redirect-allowlist-lifecycle.http.spec.ts',
+    ],
+  })),
   {
     id: 'identity.platform_administrator.invitation_issue',
     proofs: [
@@ -486,6 +493,10 @@ const SINGLE_ACTOR_ENTRIES: readonly string[] = [
   'auth.bff.web_session_mfa_enroll',
   'auth.bff.web_session_mfa_replace',
   'platform.tenant.provision',
+  // FR-032: the three allowlist reads write nothing; no second actor.
+  'platform.redirect_allowlist.draft.read',
+  'platform.redirect_allowlist.version.read',
+  'platform.redirect_allowlist.in_force.read',
   // First-school activation: one saas.activate platform operator with AAL2 step-up;
   // offer authoring/approval are separate operations, no second principal here.
   'platform.tenant.activation_offers_read',

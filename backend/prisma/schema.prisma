@@ -15713,7 +15713,11 @@ model tenant_cancellation_policies {
   valid_from               DateTime  @db.Timestamptz(6)
   valid_to                 DateTime? @db.Timestamptz(6)
   created_at               DateTime  @default(now()) @db.Timestamptz(6)
+  drafted_by               String?   @db.Uuid
+  intent_id                String?   @db.VarChar(128)
+  request_digest           String?   @db.VarChar(64)
 
+  @@unique([tenant_id, intent_id], map: "tenant_cancellation_policies_intent_key")
   @@unique([tenant_id, version], map: "tenant_cancellation_policies_version_key")
   @@schema("public")
 }

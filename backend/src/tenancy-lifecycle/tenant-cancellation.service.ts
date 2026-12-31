@@ -1,4 +1,5 @@
 import { randomUUID } from 'crypto';
+import { cancellationReview } from './owner-cancellation-review.helper';
 import { Inject, Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { DomainException } from '../common/errors/domain.exception';
@@ -39,6 +40,10 @@ export class TenantCancellationService {
     @Inject(TENANT_BILLING_STOP)
     private readonly billing: TenantBillingStopPort,
   ) {}
+
+  review(tenantId: string) {
+    return this.prisma.$transaction((tx) => cancellationReview(tx, tenantId));
+  }
 
   async cancel(
     tenantId: string,

@@ -2,7 +2,7 @@
   "verdict": "FIX",
   "head": "91bdc199d493ac3ddd7fe6dcdebed7d5cb024ec0",
   "head_note": "Code head 0c1983e690 plus two report-only commits. Merge base with dev is e2c85bb443. origin/dev was d66c5ee934 at this verdict and has moved in product code and migrations; this head was not judged against it.",
-  "summary": "No cross-tenant or cross-school path and no permission or sign-in check weaker than dev was found in what was read. The head cannot join: two censuses that pass on e2c85bb443 fail here, 16 migrations sort before dev's, and the secret-scan rule is not met.",
+  "summary": "No cross-tenant or cross-school path and no permission or sign-in check weaker than dev was found in what was read. The head cannot join: two censuses that pass on e2c85bb443 fail here (H1), 16 migrations sort before dev's (H2), and the secret-scan rule is not met (H3).",
   "criteria": [
     "Tenant and school scope: MET in what was read. School governed stores state tenant_id and organization_id on every query (backend/src/release-control/governed/governed.stores.ts:129-215); schoolActor checks tenant and role reach (governed-http.ts:105-121); LMS lifecycle routes check live school and scope (backend/src/lms/lms-lifecycle-scope.service.ts:34-60). Platform stores carry no tenant by design. Text scan of changed Prisma and raw calls found no unscoped tenant table; it is a heuristic, not a proof.",
     "Platform writers refuse everyone: MET. PLATFORM_OPERATOR_AUTHORITY is bound by no module; services default to REFUSING_PLATFORM_OPERATOR (backend/src/release-control/governed/governed.ports.ts:75).",
@@ -17,7 +17,13 @@
     "Item 1 wave-f tertiary attendance: merged; the report does not claim DONE; correct. A user cannot do it: no screen or menu entry, capture denied for all, grant-only holder not admitted.",
     "Item 2 LMS governed: merged; not claimed DONE; correct. A user cannot do it: every write is refused by admission; no screen.",
     "Item 3 J005 operator roster: merged, identical to judged c79602a6d3 in the two files compared; spec passes. A user can do it only after the owner installs a boot policy and a signed roster file; no screen (backend/src/auth/role-grants/operator-roster-file.source.ts).",
-    "Items 4a and 4b menu pieces: not merged; reasons stated in the builder report; not re-verified."
+    "Items 4a and 4b menu pieces: not merged; reasons stated in the builder report; not re-verified.",
+    "Admitting cases over the real route: NOT MET. No authorization guard other than SupabaseGuard is overridden in an added line of the changed specs, but LMS route admit cases fake the release admission ports (backend/src/lms/lms-lifecycle-routes.spec-helper.ts:205-241), all on in-memory tables, and rest on seeded user_roles rows (lms/governed-records/lms-governed-routes.spec.ts:265; release-control/governed/testing/governed-http.spec-helper.ts:61). The builder report does not name them role-label cases or list the grant-only case under not_done. Refusals for sibling school, another tenant and impersonation are tested (lms-lifecycle-routes.spec.ts:149,405). Not every changed spec was read.",
+    "Production admission census is not evidence against the drafting refusals: it overrides every route guard and answers with a stand-in (backend/src/release-authority/production-mode-admission-census.spec.ts:908-909, 486).",
+    "release-catalogue-unmapped.baseline: only shrinks (15 lines removed, 0 added).",
+    "Six points, item 1 (tertiary): 1 partly (route specs exist for some lifecycle routes); 2, 3, 4, 5, 6 do not hold.",
+    "Six points, item 2 (LMS): 1 holds only with faked admission ports; 2, 3, 4, 5, 6 do not hold.",
+    "Six points, item 3 (J005): 1 holds (auth/role-grants/operator-roster-file.source.spec.ts); 2 holds only once the owner installs boot policy and roster; 3, 4, 5, 6 do not hold (no screen; the roster is not written by a product route)."
   ],
   "findings": [
     {
@@ -32,11 +38,18 @@
       "severity": "HIGH",
       "title": "16 migrations sort before migrations dev already has",
       "evidence": "node scripts/check-migration-order.mjs: FAIL (16 violations), versions 20261230000600..20261230002100. Current origin/dev already reaches 20261230013100.",
-      "fix": "New numbers after dev's newest at the time of the join (the builder report's 'after 20261230003400' is out of date), then re-check citations."
+      "fix": "New numbers after dev's newest at the time of the join (the builder report's 'after 20261230003400' is out of date), then re-check citations.",
+      "migration_numbers_needed": 16
+    },
+    {
+      "id": "H3",
+      "severity": "HIGH",
+      "title": "Secret-scan rule not met on this head (join blocker; not a live secret)",
+      "evidence": "The builder reports gitleaks exit 1 on commit 8794d07f29: a local 127.0.0.1 test connection string in backend/src/tertiary-attendance/tertiary-attendance-prisma-components.spec-helper.ts:97 (the builder cites line 100). I confirmed the line and the ancestry; 8794d07f29 is not on dev. The builder states the head was pushed against the SECRET-SCAN rule. I did not run gitleaks.",
+      "fix": "Owner rules (ignore fingerprint or rebuild the history) before any join."
     }
   ],
   "follow_ups": [
-    "Secret scan (join blocker, not a leaked live secret): the builder reports gitleaks exit 1 on commit 8794d07f29, a local 127.0.0.1 test connection string in backend/src/tertiary-attendance/tertiary-attendance-prisma-components.spec-helper.ts:97 (the builder cites line 100). I confirmed the line and the ancestry; 8794d07f29 is not on dev. The head was pushed against the SECRET-SCAN rule, as the builder says. Owner must rule before any join.",
     "Support session: tertiary engagement computation (a write, under a .read capability) resolves the actor with requestActorId and does not refuse impersonation (backend/src/attendance/tertiary-attendance-decisions.helper.ts resolveTertiaryActor). Same as dev's existing feature-86 routes; not reachable while nothing sets actorSub. Add the refusal in the shared resolver.",
     "Builder report says nothing new is admitted. That overstates it: in dev/test a school-named approver can write feature 86 grants and rules; a stored-grant holder can compute engagement; school-named approvers can list exam results and evidence holds, and LMS governed-record reads have no admission port in front of them (lms-governed-records-reads.service.ts), though no write can create such records.",
     "Capability grant target needs only any user_roles row at the school, parent or student included, and no active-profile check (tertiary-grant-lifecycle.service.ts, member query). Feature 86 route roles still keep such a person out.",
@@ -53,15 +66,16 @@
     "backend_tsc": "whole project, exit 0 (13312 MB heap)",
     "shared_tsc": "packages/shared tsc --noEmit: no diagnostics",
     "unbounded_queries": "PASS: 9166 backend files, 1931 findMany calls, zero unbounded",
-    "god_files": "PASS: 8520 source files scanned with four per-tree floors"
+    "god_files": "PASS: 8520 source files scanned with four per-tree floors",
+    "portal_typecheck": "PASS, 0 errors"
   },
-  "migration_numbers_needed": 16,
   "not_done": [
     "gitleaks not run: not installed here. This branch adds only this report on top of the lane head, which is already on origin.",
-    "No portal type check or portal tests: the head changes nothing under apps/.",
+    "No portal tests: the head changes nothing under apps/.",
     "Persistence contract, wire contract, migration review and release catalogue scripts not re-judged; builder reports them red.",
     "The 2424-suite folder run of the builder was not repeated (common and auth whole folders not run).",
     "Tertiary attendance persistence helpers (behind deny-all, dev/test only) were scanned, not read line by line.",
-    "Conduct: the only conduct files in the diff are three migration comment headers; no conduct code to judge."
+    "Conduct: the only conduct files in the diff are three migration comment headers; no conduct code to judge.",
+    "Grant-only admitting case for the wave-f routes: waits for staff admission on dev."
   ]
 }

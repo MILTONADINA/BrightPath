@@ -1,0 +1,30 @@
+{
+  "verdict": "PARTIAL",
+  "head": "step 1 only",
+  "step1": [
+    {"screen": "/student/home", "item": "S-02 (no J)", "portal": "no atomic requirement; learner access open (Q-07)"},
+    {"screen": "/student/grades", "item": "S-02", "portal": "native (grades); blocked by R17/Q-06"},
+    {"screen": "/student/attendance", "item": "S-02", "portal": "native"},
+    {"screen": "/student/timetable", "item": "S-02", "portal": "native"},
+    {"screen": "/student/materials", "item": "none", "portal": "no atomic requirement"},
+    {"screen": "/student/fees", "item": "S-02", "portal": "no atomic requirement; not in the native list"},
+    {"screen": "/student/announcements", "item": "none", "portal": "no atomic requirement"},
+    {"screen": "/student/counseling", "item": "none", "portal": "development and test only"},
+    {"screen": "/student/stats", "item": "none", "portal": "no atomic requirement"},
+    {"screen": "/student/guardians", "item": "none", "portal": "no atomic requirement"},
+    {"screen": "/student/disciplinary", "item": "none", "portal": "no atomic requirement"},
+    {"screen": "/student/services", "item": "none", "portal": "disabled learner family (FR-009)"},
+    {"screen": "/student/assignments, /student/assignments/:assignmentId", "item": "S-03", "portal": "LMS journey, release fenced"},
+    {"screen": "/student/lms/quizzes/:quizId, /student/lms/materials/:materialId/transcript", "item": "feature 69 (no J)", "portal": "no row in the first profile"},
+    {"screen": "/student/thesis (feature/q-lane-1-* only, not on dev)", "item": "J101", "portal": "yes on the lane; not on dev, not taken"},
+    {"screen": "/parent/home, /parent/dashboard", "item": "G-04", "portal": "R1: no guardian logins in the first release"},
+    {"screen": "/parent/child-grades", "item": "G-07", "portal": "native; blocked by R17/Q-06"},
+    {"screen": "/parent/child-attendance", "item": "G-06", "portal": "native"},
+    {"screen": "/parent/child-fees", "item": "P-02", "portal": "no first-release requirement"},
+    {"screen": "/parent/messages", "item": "G-08", "portal": "native"},
+    {"screen": "/parent/profile", "item": "none", "portal": "no atomic requirement"},
+    {"screen": "/parent/consent", "item": "G-09", "portal": "blocked: age basis and counsel matrix"},
+    {"screen": "/parent/links", "item": "G-03/G-04", "portal": "no atomic requirement"},
+    {"screen": "alumni MyConsentPanel (feature/q-lane-3-* only)", "item": "none", "portal": "alumni, not learner or family; subject surface closed"}
+  ]
+}

@@ -6,6 +6,7 @@
  * provider token and never sends an Authorization header (cookie + Bearer is
  * rejected by the backend). Unsafe requests carry the session-bound CSRF value.
  */
+import type { InternalAxiosRequestConfig } from 'axios';
 import { createAuthenticatedApiClient } from '@brightpath/shared/api';
 import { toast } from 'sonner';
 import { getConfig } from '../config';
@@ -17,6 +18,7 @@ import { currentCsrfToken, webSessionRefresh, webSessionStatus } from './auth/we
 import { WEB_SESSION_BASE } from './auth/web-session-helpers';
 import { applyBffSessionCredentials, BffCrossOriginRequestError } from '@/lib/bff/bff-transport';
 import { isBffSessionMode } from '@/lib/web-session/session-mode';
+import { confirmSecondFactor, isSecondFactorRequired } from '@/lib/web-session/step-up-broker';
 import { MFA_CEREMONY_PATH } from '@/lib/web-session/mfa-requirement';
 import { isSentAsAnotherPrincipal } from '@/lib/auth/sent-as-principal';
 
@@ -33,6 +35,12 @@ function redirectToMfa(): void {
     if (typeof window !== 'undefined' && window.location.pathname !== target) {
         window.location.assign(target);
     }
+}
+
+/** Only the BFF step-up dialog can take over from the two-step sign-in page. */
+function staysForSecondFactor(error: unknown): boolean {
+    const config = (error as { config?: { ownSecondFactorStep?: boolean } } | null)?.config;
+    return config?.ownSecondFactorStep === true && isBffSessionMode();
 }
 
 function hasCanonicalMfaError(error: unknown): boolean {
@@ -77,8 +85,12 @@ function isSubscriptionInactive(error: unknown): boolean {
 
 declare module 'axios' {
     interface AxiosRequestConfig {
+        /** Set on the one resend after the second factor was given. */
+        secondFactorResent?: boolean;
         /** The screen states a 5xx outcome itself (INV-VERIFY-191): no generic toast. */
         ownOutcomeNotice?: boolean;
+        /** The screen asks for the second factor itself and sends again: no redirect. */
+        ownSecondFactorStep?: boolean;
     }
 }
 
@@ -122,8 +134,8 @@ export const backendApi = createAuthenticatedApiClient({
         refreshError: (error) => {
             prodConsole.error('[BackendAPI] Failed to refresh session:', error);
         },
-        mfaRequired: () => {
-            redirectToMfa();
+        mfaRequired: (error) => {
+            if (!staysForSecondFactor(error)) redirectToMfa();
         },
         serverError: (error) => {
             const { method, url, ownOutcomeNotice } = error.config || {};
@@ -172,12 +184,28 @@ backendApi.interceptors.request.use(async (requestConfig) => {
     return requestConfig;
 });
 
+export const PRESS_AGAIN_NOTICE = 'Confirmed. Please press the button again.';
+
+/** Only a read, or a write the server deduplicates by its key, is sent twice by the program. */
+function maySendAgain(config: InternalAxiosRequestConfig): boolean {
+    const method = (config.method ?? 'get').toLowerCase();
+    return method === 'get' || method === 'head' || Boolean(config.headers.get('Idempotency-Key'));
+}
+
 // The shared transport also accepts older error shapes. The NestJS exception
 // filter's canonical envelope is { error: { code } }, so keep this portal-side
 // compatibility interceptor until all generated/shared clients consume it.
 backendApi.interceptors.response.use(
     (response) => response,
     (error: unknown) => {
+        const config = (error as { config?: InternalAxiosRequestConfig } | null)?.config;
+        if (isSecondFactorRequired(error) && config && !config.secondFactorResent && !isSentAsAnotherPrincipal(config)) {
+            return confirmSecondFactor().then((given) => {
+                if (given && maySendAgain(config)) return backendApi.request({ ...config, secondFactorResent: true });
+                if (given) toast.info(PRESS_AGAIN_NOTICE);
+                throw error;
+            });
+        }
         const stepUp = stepUpFromError(error);
         if (stepUp) {
             emitStepUpRequired({ code: stepUp.code, correlationId: stepUp.correlationId });
@@ -188,7 +216,7 @@ backendApi.interceptors.response.use(
             emitSupportElevationExpired(expiry);
             return Promise.reject(error);
         }
-        if (hasCanonicalMfaError(error)) redirectToMfa();
+        if (hasCanonicalMfaError(error) && !staysForSecondFactor(error)) redirectToMfa();
         if (isSubscriptionInactive(error)) redirectToSubscriptionRequired();
         return Promise.reject(error);
     },

@@ -3495,6 +3495,26 @@ export const API_OPERATIONS = {
     path: '/api/v1/calendar/export/ical',
     tags: ['Calendar'],
   },
+  CancellationTermsController_draft: {
+    method: 'POST',
+    path: '/api/v1/platform/cancellation-terms/{tenantId}/versions',
+    tags: ['Tenancy Lifecycle'],
+  },
+  CancellationTermsController_organizations: {
+    method: 'GET',
+    path: '/api/v1/platform/cancellation-terms/organizations',
+    tags: ['Tenancy Lifecycle'],
+  },
+  CancellationTermsController_publish: {
+    method: 'POST',
+    path: '/api/v1/platform/cancellation-terms/{tenantId}/versions/{versionId}/publications',
+    tags: ['Tenancy Lifecycle'],
+  },
+  CancellationTermsController_versions: {
+    method: 'GET',
+    path: '/api/v1/platform/cancellation-terms/{tenantId}/versions',
+    tags: ['Tenancy Lifecycle'],
+  },
   CapacityPublicationController_list: {
     method: 'GET',
     path: '/api/v1/admissions/schools/{organizationId}/capacity/records',
@@ -3519,6 +3539,16 @@ export const API_OPERATIONS = {
     method: 'PUT',
     path: '/api/v1/students/child-consent-policy',
     tags: ['Students'],
+  },
+  ClassFormChoicesController_classes: {
+    method: 'GET',
+    path: '/api/v1/classes/form/classes',
+    tags: ['Classes'],
+  },
+  ClassFormChoicesController_gradeLevels: {
+    method: 'GET',
+    path: '/api/v1/classes/form/grade-levels',
+    tags: ['Classes'],
   },
   ClassTeacherController_assign: {
     method: 'PUT',
@@ -4894,6 +4924,11 @@ export const API_OPERATIONS = {
     method: 'POST',
     path: '/api/v1/documents/upload-file',
     tags: ['Documents'],
+  },
+  DomainClaimController_list: {
+    method: 'GET',
+    path: '/api/v1/platform/tenants/{tenantId}/domain-claims',
+    tags: ['Tenancy Lifecycle'],
   },
   DomainClaimController_remove: {
     method: 'POST',
@@ -13897,6 +13932,11 @@ export const API_OPERATIONS = {
     path: '/api/v1/platform/tenants/{tenantId}/slug-claims/{claimId}/confirm',
     tags: ['Tenancy Lifecycle'],
   },
+  SlugClaimController_list: {
+    method: 'GET',
+    path: '/api/v1/platform/tenants/{tenantId}/slug-claims',
+    tags: ['Tenancy Lifecycle'],
+  },
   SlugClaimController_release: {
     method: 'POST',
     path: '/api/v1/platform/tenants/{tenantId}/slug-claims/{claimId}/release',
@@ -14668,6 +14708,11 @@ export const API_OPERATIONS = {
   },
   TenantCancellationController_cancel: {
     method: 'POST',
+    path: '/api/v1/platform/tenants/{tenantId}/cancellations',
+    tags: ['Tenancy Lifecycle'],
+  },
+  TenantCancellationController_review: {
+    method: 'GET',
     path: '/api/v1/platform/tenants/{tenantId}/cancellations',
     tags: ['Tenancy Lifecycle'],
   },

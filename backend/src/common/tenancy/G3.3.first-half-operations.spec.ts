@@ -160,6 +160,7 @@ import {
   proveSelfProfile,
   proveSelfRoles,
 } from './G3.3.self-rows.spec-helper';
+import { proveNamedSafetyRead } from './G3.3.named-read-rows.spec-helper';
 import { proveNotificationInbox } from './G3.3.notification-rows.spec-helper';
 import { proveStepUp } from './G3.3.step-up-rows.spec-helper';
 import {
@@ -212,6 +213,7 @@ const PROVERS = {
   SCHOOL_GRANT_DOOR: proveSchoolGrantDoor,
   OWN_RESEARCH: proveOwnResearch,
   BODY_SCHOOL_GRANT: proveBodySchoolGrant,
+  NAMED_SAFETY_READ: proveNamedSafetyRead,
   RESEARCH_CATALOGUE: proveResearchCatalogue,
   SCHOOL_CAPABILITY_READ: proveSchoolCapabilityRead,
   SUBSCRIPTION_TERMS: proveSubscriptionTerms,
@@ -290,7 +292,7 @@ const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
     'transport.handover_authority.revoke',
     'transport.handover_authority.list',
   ],
-  BODY_SCHOOL_GRANT: ['classes.class.create'],
+  BODY_SCHOOL_GRANT: ['classes.class.create', 'academic.grade_level.create'],
   COLLECTION: [
     'finance.fee_item.create',
     'finance.fee_item.supersede',
@@ -382,6 +384,16 @@ const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
   ASSESSMENT_LIST_READ: ['assessments.assessment.list'],
   SCHOOL: [
     'academic.institution_level.set',
+    'academic.assessment_definition.list',
+    'academic.assessment_assignment.list_mine',
+    'classes.class_form.class_list',
+    'classes.class_form.grade_level_list',
+    'enrolment.batch.create',
+    'enrolment.batch.commit',
+    'enrolment.batch.cancel',
+    'enrolment.batch.item.supersede',
+    'enrolment.batch.read',
+    'enrolment.batch.item.list',
     'publication.grade.review_queue.read',
     'publication.grade.awaiting.read',
     'publication.grade.draft.cohort.read',
@@ -515,6 +527,7 @@ const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
     'access.named_approver.issue',
     'access.named_approver.withdraw',
   ],
+  NAMED_SAFETY_READ: ['conduct.safety_assignment.list'],
   // Feature 62 SR-011, feature 03 FR-020: a drafting grant or nomination.
   RECORD_CHOICES: ['school.record_choices.read'],
   SCHOOL_RECORD: [

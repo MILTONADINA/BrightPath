@@ -48,6 +48,8 @@ export const TENANCY_LIFECYCLE_ELEVATION_PURPOSES: Readonly<
   'saas.trial.start': 'PLATFORM_TENANT_LIFECYCLE',
   'saas.catalog.manage': 'PLATFORM_TENANT_LIFECYCLE',
   'saas.catalog.approve': 'PLATFORM_TENANT_LIFECYCLE',
+  'saas.cancellation_terms.draft': 'PLATFORM_TENANT_LIFECYCLE',
+  'saas.cancellation_terms.publish': 'PLATFORM_TENANT_LIFECYCLE',
   'school.create': 'TENANT_LIFECYCLE',
   'school.archive': 'TENANT_LIFECYCLE',
   'tenant.cancel': 'TENANT_LIFECYCLE',

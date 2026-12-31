@@ -52,14 +52,24 @@ const HELD_LIST_READS = [
   'GET /api/v1/recruitment/requisitions/:id/applications',
 ];
 
-/** Every staff recruitment route the build lists as unmapped before this piece. */
-const staffRoutes = readFileSync(
-  resolve(__dirname, '../../../release-catalogue-unmapped.baseline'),
-  'utf8',
-)
-  .split('\n')
-  .filter((line) => line.includes(' /api/v1/recruitment/'))
-  .filter((line) => !line.includes('/recruitment/public/'))
+/**
+ * Every staff recruitment route the API publishes. Read from the OpenAPI file,
+ * not the unmapped baseline: a catalogued route leaves that baseline.
+ */
+const openApiPaths = (
+  JSON.parse(
+    readFileSync(resolve(__dirname, '../../../openapi.json'), 'utf8'),
+  ) as { paths: Record<string, object> }
+).paths;
+const staffRoutes = Object.entries(openApiPaths)
+  .filter(([path]) => path.includes('/api/v1/recruitment/'))
+  .filter(([path]) => !path.includes('/recruitment/public/'))
+  .flatMap(([path, methods]) =>
+    Object.keys(methods).map(
+      (method) =>
+        `${method.toUpperCase()} ${path.replace(/\{(\w+)\}/g, ':$1')}`,
+    ),
+  )
   .sort();
 const catalogued = staffRoutes.filter(
   (binding) => !HELD_LIST_READS.includes(binding),

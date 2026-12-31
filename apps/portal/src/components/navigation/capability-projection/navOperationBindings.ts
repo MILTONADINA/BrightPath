@@ -159,10 +159,6 @@ export const NAV_OPERATION_BINDINGS: Readonly<Record<string, string>> = Object.f
   '/portal/staff/recruitment/decisions': 'recruitment.decision.record',
   '/portal/staff/recruitment/offers': 'recruitment.offer.issue',
   '/portal/staff/recruitment/conversion': 'recruitment.conversion.complete',
-  // Feature 09 (J009, J010). Pending registration: admitted to no one until a
-  // release profile publishes these ids.
-  '/communication/audiences': 'BP-COMMS-AUDIENCE-DRAFT-001',
-  '/communication/quiet-hours': 'BP-COMMS-QUIET-HOURS-DRAFT-001',
 });
 
 /**

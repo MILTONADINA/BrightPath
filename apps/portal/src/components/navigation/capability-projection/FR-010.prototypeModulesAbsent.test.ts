@@ -175,7 +175,8 @@ describe('FR-010 prototype modules stay absent', () => {
       ['/tertiary/academic-periods', 'BP-ACADEMIC-CALENDAR-001'],
       // Reviewed (feature 89 FR-021): OfferingSectionMappingsPage calls only the
       // mapping routes, @AdmitsSchoolGrant('TERTIARY_OFFERING_CREATE').
-      ['/tertiary/offering-section-mappings', 'TERTIARY_OFFERING_CREATE'],
+      ['/tertiary/offering-section-mappings', 'academic.timetable.manage'],
+      ['/scheduling/timetable-authoring', 'timetable.draft'],
     ]);
     for (const item of prototypeItems) {
       expect(Object.keys(NAV_OPERATION_BINDINGS)).not.toContain(item.href);

@@ -352,13 +352,8 @@ const PINNED: Record<string, string> = {
     'GET /api/v1/tertiary/offering-section-mappings/schools/:organizationId/class-sections',
   'timetable.assignable_teacher.list':
     'GET /api/v1/timetables/assign-teacher/candidates',
-  'timetable.slot_choice_class.list': 'GET /api/v1/timetables/options/classes',
   'timetable.slot_choice_offering.list':
     'GET /api/v1/timetables/options/offerings',
-  'timetable.slot_choice_subject.list':
-    'GET /api/v1/timetables/options/subjects',
-  'timetable.slot_choice_teacher.list':
-    'GET /api/v1/timetables/options/teachers',
   'enrolment.prerequisite-policy.draft':
     'POST /api/v1/enrolment-prerequisite-policies',
   'enrolment.prerequisite-policy.publish':

@@ -462,6 +462,7 @@ const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
     'timetable.version.withdraw',
     'timetable.policy.create',
     'timetable.policy.current_read',
+    'timetable.slot_choice_offering.list',
     'timetable.version.exception_record',
     'timetable.utilization.read',
   ],

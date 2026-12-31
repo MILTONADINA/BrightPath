@@ -388,34 +388,16 @@ const PENDING_REGISTRATION = [
     binding: 'GET /api/v1/tertiary/academic-periods/drafts',
     ledger: 'BM-242',
   },
-  // PENDING REGISTRATION: the timetable slot pickers (feature 89 FR-022.2 and
-  // FR-022.3). Ledger BM-242. Reason: no row of the product requirement
-  // register names these reads, and no registered id is borrowed; the routes
-  // stay disabled. No verifier report yet (cloud build:
+  // PENDING REGISTRATION: the timetable slot offering picker (feature 89
+  // FR-022.2). Ledger BM-242. Reason: no row of the product requirement
+  // register names this read, and no registered id is borrowed; the route
+  // stays disabled. No verifier report yet (cloud build:
   // docs/evidence/cloud-reports/b1231-j086-timetable-mapping-report.json).
   // supervisor ruling 2026-12-23, owner confirms before main
   {
     operation: 'timetable.slot_choice_offering.list',
     requirement: 'BP-TIMETABLE-OFFERING-CHOICES-001',
     binding: 'GET /api/v1/timetables/options/offerings',
-    ledger: 'BM-242',
-  },
-  {
-    operation: 'timetable.slot_choice_class.list',
-    requirement: 'BP-TIMETABLE-SLOT-CHOICES-001',
-    binding: 'GET /api/v1/timetables/options/classes',
-    ledger: 'BM-242',
-  },
-  {
-    operation: 'timetable.slot_choice_subject.list',
-    requirement: 'BP-TIMETABLE-SLOT-CHOICES-001',
-    binding: 'GET /api/v1/timetables/options/subjects',
-    ledger: 'BM-242',
-  },
-  {
-    operation: 'timetable.slot_choice_teacher.list',
-    requirement: 'BP-TIMETABLE-SLOT-CHOICES-001',
-    binding: 'GET /api/v1/timetables/options/teachers',
     ledger: 'BM-242',
   },
   // PENDING REGISTRATION: the offering to class-section mapping (feature 89

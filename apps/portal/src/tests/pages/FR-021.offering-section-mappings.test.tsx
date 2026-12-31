@@ -42,8 +42,8 @@ describe('FR-021 offering section mappings', () => {
   });
 
   it('offers the menu entry to a holder of the named grant only', () => {
-    expect(offered(['TERTIARY_OFFERING_CREATE'])).toContain(HREF);
-    expect(offered(['TERTIARY_SECTION_PLACE'])).not.toContain(HREF);
+    expect(offered(['academic.timetable.manage'])).toContain(HREF);
+    expect(offered(['TERTIARY_OFFERING_CREATE'])).not.toContain(HREF);
     expect(offered([])).not.toContain(HREF);
   });
 

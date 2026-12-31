@@ -157,7 +157,9 @@ export const NAV_OPERATION_BINDINGS: Readonly<Record<string, string>> = Object.f
   // @SchoolCapability('BP-ACADEMIC-CALENDAR-001').
   '/tertiary/academic-periods': 'BP-ACADEMIC-CALENDAR-001',
   // J086: every /tertiary/offering-section-mappings route needs this stored grant.
-  '/tertiary/offering-section-mappings': 'TERTIARY_OFFERING_CREATE',
+  '/tertiary/offering-section-mappings': 'academic.timetable.manage',
+  // Feature 89 FR-022: the draft routes need this stored grant.
+  '/scheduling/timetable-authoring': 'timetable.draft',
 });
 
 /**

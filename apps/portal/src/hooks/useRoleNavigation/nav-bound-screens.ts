@@ -66,6 +66,7 @@ const BOUND_SCREENS: readonly NavItem[] = [
   { label: "Programme versions", href: "/university/programme-versions", icon: LayersIcon },
   { label: "Academic periods", href: "/tertiary/academic-periods", icon: CalendarMonthIcon },
   { label: "Offering sections", href: "/tertiary/offering-section-mappings", icon: LayersIcon },
+  { label: "Timetable drafts", href: "/scheduling/timetable-authoring", icon: CalendarMonthIcon },
 ];
 
 export function addBoundScreenNavItems(addItem: AddItemFn, canAccessRoute: CanAccessRouteFn): void {

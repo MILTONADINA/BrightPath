@@ -23,7 +23,9 @@ import { requireActorId } from '../common/require-actor-id';
 
 /** The school of a drafter's stored grant; role-admitted callers keep their own scope. */
 const grantScope = (req: RoleScopedRequest) =>
-  isAdmittedBySchoolGrant(req) ? req.organizationScope : undefined;
+  isAdmittedBySchoolGrant(req) && req.organizationScope
+    ? ([req.organizationScope] as const)
+    : [];
 
 @ApiTags('Timetables')
 @ApiBearerAuth('supabase-jwt')
@@ -43,7 +45,7 @@ export class TimetableOptionsController {
       requireTenantId(req.user?.tenant_id),
       query,
       requireActorId(req.user?.sub),
-      grantScope(req),
+      ...grantScope(req),
     );
   }
 
@@ -56,7 +58,7 @@ export class TimetableOptionsController {
       requireTenantId(req.user?.tenant_id),
       query,
       requireActorId(req.user?.sub),
-      grantScope(req),
+      ...grantScope(req),
     );
   }
 
@@ -72,7 +74,7 @@ export class TimetableOptionsController {
       requireTenantId(req.user?.tenant_id),
       query,
       requireActorId(req.user?.sub),
-      grantScope(req),
+      ...grantScope(req),
     );
   }
 }

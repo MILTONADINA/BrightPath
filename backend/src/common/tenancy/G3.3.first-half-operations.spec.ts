@@ -277,6 +277,11 @@ const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
     'transport.handover_authority.issue',
     'transport.handover_authority.revoke',
     'transport.handover_authority.list',
+    'tertiary.offering_section_mapping.list',
+    'tertiary.offering_section_mapping_offering.list',
+    'tertiary.offering_section_mapping_section.list',
+    'tertiary.offering_section_mapping.create',
+    'tertiary.offering_section_mapping.end',
   ],
   BODY_SCHOOL_GRANT: ['classes.class.create'],
   // Feature 88 FR-025: only the stored named course grant admits.

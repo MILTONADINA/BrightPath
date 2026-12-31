@@ -57,7 +57,6 @@ const actorOf = (req: RoleScopedRequest) => ({
 @ApiResponse({ status: 404, description: 'Not found in this school' })
 @Controller('tertiary/offering-section-mappings/schools/:organizationId')
 @UseGuards(SupabaseGuard, RolesGuard)
-@AdmitsSchoolGrant('academic.timetable.manage')
 export class TertiaryOfferingSectionMappingController {
   constructor(
     private readonly service: UniversityOfferingSectionMappingService,
@@ -65,6 +64,7 @@ export class TertiaryOfferingSectionMappingController {
   ) {}
 
   @Get()
+  @AdmitsSchoolGrant('academic.timetable.manage')
   @ApiOperation({
     summary: 'List the mappings in force of one school (FR-021)',
   })
@@ -78,6 +78,7 @@ export class TertiaryOfferingSectionMappingController {
   }
 
   @Get('offerings')
+  @AdmitsSchoolGrant('academic.timetable.manage')
   @ApiOperation({ summary: 'List the offerings that can be mapped (FR-021)' })
   @ProjectedResponse(MappingChoicePageView)
   offerings(
@@ -89,6 +90,7 @@ export class TertiaryOfferingSectionMappingController {
   }
 
   @Get('class-sections')
+  @AdmitsSchoolGrant('academic.timetable.manage')
   @ApiOperation({
     summary: 'List the class sections that can be mapped (FR-021)',
   })
@@ -102,6 +104,7 @@ export class TertiaryOfferingSectionMappingController {
   }
 
   @Post()
+  @AdmitsSchoolGrant('academic.timetable.manage')
   @ApiOperation({
     summary: 'Map an offering to a class section (FR-021)',
   })
@@ -116,6 +119,7 @@ export class TertiaryOfferingSectionMappingController {
   }
 
   @Post(':id/end')
+  @AdmitsSchoolGrant('academic.timetable.manage')
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'End a mapping; a repeat answers it (FR-021)' })
   @ProjectedResponse(OfferingSectionMappingView)

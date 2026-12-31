@@ -11,7 +11,7 @@ import {
   Matches,
   MaxLength,
 } from 'class-validator';
-import { OffsetPaginationQueryDto } from '../../../common/dto/pagination.dto';
+import { CommKeysetPageDto, CommKeysetQueryDto } from '../comm-keyset.helper';
 import { OUTBOX_AUDIENCE_LIMIT } from '../../outbox/comm-outbox-rules.helper';
 
 export const COMM_AUDIENCE_PURPOSES = [
@@ -80,7 +80,7 @@ export class PublishCommAudienceDto {
   reason!: string;
 }
 
-export class CommAudienceListQueryDto extends OffsetPaginationQueryDto {
+export class CommAudienceListQueryDto extends CommKeysetQueryDto {
   @ApiProperty({ format: 'uuid' })
   @IsUUID()
   organization_id!: string;
@@ -124,26 +124,17 @@ export class CommAudienceMemberResponseDto {
   @ApiProperty() recipient_relationship_id!: string;
 }
 
-export class CommAudienceDraftPageDto {
+export class CommAudienceDraftPageDto extends CommKeysetPageDto {
   @ApiProperty({ type: [CommAudienceDraftResponseDto] })
   items!: CommAudienceDraftResponseDto[];
-  @ApiProperty() total!: number;
-  @ApiProperty() page!: number;
-  @ApiProperty() limit!: number;
 }
 
-export class CommAudiencePageDto {
+export class CommAudiencePageDto extends CommKeysetPageDto {
   @ApiProperty({ type: [CommAudienceResponseDto] })
   items!: CommAudienceResponseDto[];
-  @ApiProperty() total!: number;
-  @ApiProperty() page!: number;
-  @ApiProperty() limit!: number;
 }
 
-export class CommAudienceMemberPageDto {
+export class CommAudienceMemberPageDto extends CommKeysetPageDto {
   @ApiProperty({ type: [CommAudienceMemberResponseDto] })
   items!: CommAudienceMemberResponseDto[];
-  @ApiProperty() total!: number;
-  @ApiProperty() page!: number;
-  @ApiProperty() limit!: number;
 }

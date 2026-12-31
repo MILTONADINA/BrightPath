@@ -72,6 +72,17 @@ async function heldWithLiveGrant<Id extends string>(
  */
 export const PLATFORM_ROUTE_OPERATION_IDS: readonly string[] = Object.freeze([
   'identity.platform_administrator.invitation_issue',
+  // operator claims and signals: J023–J027 menu vocabulary only; each
+  // handler checks the signed roster and every POST needs elevation.
+  // Review: merge-receipts/verifier-operator-claims-192eb45455.json
+  // supervisor ruling 2026-12-23, owner confirms before main
+  'profile.claims.tenant_read',
+  'profile.claims.check',
+  'profile.budget.record',
+  'profile.locale.evidence_submit',
+  'profile.locale.admit',
+  'ops.signal_inventory.draft',
+  'ops.signal_inventory.approve',
 ]);
 
 /**

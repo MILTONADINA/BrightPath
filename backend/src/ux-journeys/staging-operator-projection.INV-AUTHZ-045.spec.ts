@@ -19,6 +19,7 @@ import {
 } from '../auth/role-grants/role-grant-module-adapters';
 import { grantorAuthorized } from '../auth/role-grants/role-grant-rules.helper';
 import {
+  holdsLivePlatformOperator,
   livePlatformRoleGrants,
   RoleGrantResolver,
 } from '../auth/role-grants/role-grant.resolver';
@@ -89,6 +90,16 @@ const BOOTSTRAP_OPERATOR = [
   'BP-SAAS-ACTIVATE-001',
   'BP-TENANT-PROVISION-001',
   INVITE,
+  // operator claims and signals: J023–J027 grant navigation, exact routes.
+  // Review: merge-receipts/verifier-operator-claims-192eb45455.json
+  // supervisor ruling 2026-12-23, owner confirms before main
+  'ops.signal_inventory.approve',
+  'ops.signal_inventory.draft',
+  'profile.budget.record',
+  'profile.claims.check',
+  'profile.claims.tenant_read',
+  'profile.locale.admit',
+  'profile.locale.evidence_submit',
 ];
 
 type Row = Record<string, unknown>;
@@ -393,7 +404,18 @@ describe('INV-AUTHZ-045 FR-009b the staging projection for the platform operator
       now: new Date(),
     })) !== null;
 
+  // The live grant backs the menu and the platform elevation. The signed
+  // roster and drafter checks are walked over HTTP in operator-evidence.
+  const platform = (who: Who, world?: World) =>
+    holdsLivePlatformOperator(prisma(world), who.sub);
   const WALK: Record<string, (who: Who, world?: World) => Promise<boolean>> = {
+    'profile.claims.tenant_read': platform,
+    'profile.claims.check': platform,
+    'profile.budget.record': platform,
+    'profile.locale.evidence_submit': platform,
+    'profile.locale.admit': platform,
+    'ops.signal_inventory.draft': platform,
+    'ops.signal_inventory.approve': platform,
     'BP-TENANT-PROVISION-001': (who, world) =>
       admits(() =>
         new TenantProvisioningOperatorGuard(prisma(world)).canActivate(

@@ -63,6 +63,22 @@ function routeGateAdmits(
   const entry = RELEASE_CATALOGUE_ENTRIES.find(
     (row) => `backend:${row.binding}` === executionId,
   );
+  // operator claims and signals: J023–J027 have no identity requirement
+  // gate. In development/test only, offer their screens to the live grant;
+  // this does not install the separate roster or enable a release operation.
+  if (
+    entry &&
+    [
+      'profile.claims.tenant_read',
+      'profile.claims.check',
+      'profile.budget.record',
+      'profile.locale.evidence_submit',
+      'profile.locale.admit',
+      'ops.signal_inventory.draft',
+      'ops.signal_inventory.approve',
+    ].includes(entry.catalogue_operation_id)
+  )
+    return true;
   const requirement = IDENTITY_REQUIREMENT_IDS.find(
     (id) => id === entry?.requirement_id,
   );

@@ -150,6 +150,14 @@ export const NAV_OPERATION_BINDINGS: Readonly<Record<string, string>> = Object.f
   // the projection answers for the recorded owner (FR-009d). Appended last.
   '/owner/schools/topology': TENANT_OWNER_OPERATIONS['school.rename'],
   '/owner/settings/domain': TENANT_OWNER_OPERATIONS['tenant.slug.claim'],
+  // operator claims and signals
+  '/platform-admin/tenant-claims': 'profile.claims.tenant_read',
+  '/platform-admin/check-claims': 'profile.claims.check',
+  '/platform-admin/record-budget': 'profile.budget.record',
+  '/platform-admin/submit-locale': 'profile.locale.evidence_submit',
+  '/platform-admin/admit-locale': 'profile.locale.admit',
+  '/platform-admin/draft-inventory': 'ops.signal_inventory.draft',
+  '/platform-admin/approve-inventory': 'ops.signal_inventory.approve',
 });
 
 /**

@@ -26,6 +26,7 @@ import {
 import { SearchService } from '../../search/search.service';
 import { updateLegacyFeeStructure } from '../../financial/financial-fee-structure-ops.helper';
 import { createFinanceFeeStructureSerialized } from '../../finance/fee-structure-create.helper';
+import { updateLegacyFeeStructure } from '../../financial/financial-fee-structure-ops.helper';
 import { updateFinanceFeeStructureSerialized } from '../../finance/fee-structure-update.helper';
 
 /**
@@ -2350,4 +2351,44 @@ it('FR-019.f BP-FEE-POLICY-DRAFT-001 the kind of a fee with a recorded replaceme
     due_rule: 'days_after_issue',
     due_offset: 14,
   }).expect(409);
+});
+
+it('FR-019.f BP-FEE-POLICY-DRAFT-001 a fee with a recorded replacement cannot move to another school or year', async () => {
+  const [old, next] = [await levy('Placed old'), await levy('Placed new')];
+  await link(preparer, next, old).expect(201);
+  for (const id of [next, old]) {
+    for (const [patch, field] of [
+      [{ organization_id: sibling }, 'school'],
+      [{ organization_id: null }, 'school'],
+      [{ academic_year_id: otherYear }, 'academic year'],
+    ] as const) {
+      await expect(
+        updateFinanceFeeStructureSerialized(
+          store as never,
+          tenant,
+          id,
+          patch as never,
+        ),
+      ).rejects.toMatchObject({
+        status: 409,
+        message: expect.stringContaining(`its ${field} cannot change`),
+      });
+    }
+  }
+});
+
+it('FR-019.f BP-FEE-POLICY-DRAFT-001 the older fee-structure update cannot move a linked fee either', async () => {
+  const [old, next] = [await levy('Legacy old'), await levy('Legacy new')];
+  await link(preparer, next, old).expect(201);
+  for (const [patch, field] of [
+    [{ academic_year_id: otherYear }, 'academic year'],
+    [{ category: 'other' }, 'category'],
+  ] as const) {
+    await expect(
+      updateLegacyFeeStructure(store as never, tenant, old, patch),
+    ).rejects.toMatchObject({
+      status: 409,
+      message: expect.stringContaining(`its ${field} cannot change`),
+    });
+  }
 });

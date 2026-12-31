@@ -151,17 +151,44 @@ export async function recordReplacement(
   return lineage;
 }
 
+type PlaceAndKind = {
+  organization_id: string | null;
+  academic_year_id: string;
+  category: string;
+  grade_level_id: string | null;
+};
+
+/** The plain names of the fixed fields that `next` would change. */
+export function changedPlaceAndKind(
+  current: PlaceAndKind,
+  next: Partial<PlaceAndKind>,
+): string[] {
+  const differs = <K extends keyof PlaceAndKind>(key: K) =>
+    next[key] !== undefined && next[key] !== current[key];
+  return [
+    differs('organization_id') && 'school',
+    differs('academic_year_id') && 'academic year',
+    next.category !== undefined &&
+      next.category.trim().toLowerCase() !== current.category.toLowerCase() &&
+      'category',
+    differs('grade_level_id') && 'grade',
+  ].filter((field): field is string => !!field);
+}
+
 /**
- * features/feature-19 FR-019.f: once a replacement is recorded, the kind of
- * both fees is what it was checked against and stays. `key` is a structure id
- * or an item key.
+ * features/feature-19 FR-019.f: a replacement was recorded between two fees of
+ * one school and academic year and of one kind, so those stay once either fee
+ * takes part. `key` is a structure id or an item key; `changed` names, in
+ * plain words, the fields this write would change.
  */
-export async function assertKindMayChange(
+export async function assertPlaceAndKindMayChange(
   tx: Prisma.TransactionClient,
   tenantId: string,
   key: string,
   lineageId: string | null,
+  changed: string[],
 ): Promise<void> {
+  if (changed.length === 0) return;
   const where = { tenant_id: tenantId, lineage_id: key };
   const select = { id: true };
   if (
@@ -169,8 +196,9 @@ export async function assertKindMayChange(
     (await tx.fee_structures.findFirst({ where, select })) ||
     (await tx.finance_fee_items.findFirst({ where, select }))
   ) {
+    const fields = changed.join(' and ');
     throw new ConflictException(
-      'This fee is part of a recorded replacement, so its category, grade and currency cannot change. Create a new fee instead',
+      `This fee is part of a recorded replacement, so its ${fields} cannot change: the replacement was recorded between two fees of the same ${fields}. Create a new fee instead`,
     );
   }
 }

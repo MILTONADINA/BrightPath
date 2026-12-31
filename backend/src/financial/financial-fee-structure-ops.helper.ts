@@ -1,3 +1,7 @@
+import {
+  assertPlaceAndKindMayChange,
+  changedPlaceAndKind,
+} from '../finance/fee-structure-lineage.helper';
 import type { ActorOrganizationScope } from '../common/organization-scope.helper';
 import { ConflictException } from '@nestjs/common';
 import { assertFeeStructureFksInTenant } from '../finance/fee-structure-fk-guard';
@@ -111,6 +115,14 @@ export async function updateLegacyFeeStructure(
         grade_level_id: data.grade_level_id as string | undefined,
       },
       current.organization_id,
+    );
+    // FR-019.f: the same fixed fields as the finance update path.
+    await assertPlaceAndKindMayChange(
+      tx,
+      tenantId,
+      id,
+      current.lineage_id,
+      changedPlaceAndKind(current, patch),
     );
     return tx.fee_structures.updateMany({
       where: {

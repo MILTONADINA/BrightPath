@@ -13,7 +13,8 @@ import {
   resolveFeeStructureUpdateOrganization,
 } from './fee-structure-organization-scope.helper';
 import {
-  assertKindMayChange,
+  assertPlaceAndKindMayChange,
+  changedPlaceAndKind,
   namesReplaced,
   recordReplacement,
 } from './fee-structure-lineage.helper';
@@ -150,20 +151,23 @@ export function updateFinanceFeeStructureSerialized(
       if (changesInterpretation(dto, current, organizationId)) {
         await assertFeeStructureNotInUse(tx, tenantId, id);
       }
-      if (
-        (dto.category !== undefined &&
-          normalized(dto.category).toLowerCase() !==
-            current.category.toLowerCase()) ||
-        (dto.grade_level_id !== undefined &&
-          dto.grade_level_id !== current.grade_level_id)
-      ) {
-        await assertKindMayChange(tx, tenantId, id, current.lineage_id);
-      }
       const academicYearId = dto.academic_year_id ?? current.academic_year_id;
       const gradeLevelId =
         dto.grade_level_id === undefined
           ? current.grade_level_id
           : dto.grade_level_id;
+      await assertPlaceAndKindMayChange(
+        tx,
+        tenantId,
+        id,
+        current.lineage_id,
+        changedPlaceAndKind(current, {
+          organization_id: organizationId,
+          academic_year_id: academicYearId,
+          category: dto.category,
+          grade_level_id: gradeLevelId,
+        }),
+      );
       if (
         dto.academic_year_id !== undefined ||
         dto.grade_level_id !== undefined ||

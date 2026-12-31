@@ -25,7 +25,7 @@ import type {
   FinanceFeeItemSupersedeDto,
 } from './finance-fee-item.dto';
 import {
-  assertKindMayChange,
+  assertPlaceAndKindMayChange,
   namesReplaced,
   replacementLineage,
 } from '../../finance/fee-structure-lineage.helper';
@@ -239,9 +239,17 @@ export async function supersedeFeeItemInTx(
     );
   }
   assertSameCurrency(prior.currency, dto.currency);
-  if (dto.category.trim().toLowerCase() !== prior.category.toLowerCase()) {
-    await assertKindMayChange(tx, tenantId, prior.item_key, prior.lineage_id);
-  }
+  // School and grade cannot move in a supersede, the year and currency are
+  // the prior ones; the category is the one field of its kind that could.
+  await assertPlaceAndKindMayChange(
+    tx,
+    tenantId,
+    prior.item_key,
+    prior.lineage_id,
+    dto.category.trim().toLowerCase() === prior.category.toLowerCase()
+      ? []
+      : ['category'],
+  );
   await assertFeeItemNotInUse(tx, {
     tenantId,
     organizationId: prior.organization_id,

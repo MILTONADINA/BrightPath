@@ -1098,7 +1098,8 @@ which is on no release list.
 - The draft and publication tables hold cancellation policies only and every row
   names a tenant. The subscription family (J201) has no store or route here.
 - The portal page is offered only when GET /me/capabilities answers
-  `platform.commercial_policy.cancellation.read`.
+  `platform.commercial_policy.cancellation.tenants_read`. PENDING: the backend does
+  not publish that id yet, so no menu entry shows until it does.
 
 | Criterion | What must hold | Test |
 |-----------|----------------|------|
@@ -1110,4 +1111,7 @@ which is on no release list.
 Existing specs changed with this section: `commercial-policy.spec.ts`,
 `signup-release-refusal.spec.ts`, `signup.entries.spec.ts`,
 `signup-json-extensions.spec.ts`, `release-catalogue-fr-007.spec.ts`,
-`release-list-cites-registered-rows.repo-contract.test.ts`.
+`release-list-cites-registered-rows.repo-contract.test.ts`,
+`FR-008.json-boundary.spec.ts`, `separation-of-duty.census.spec.ts`,
+`G3.3.first-half-operations.spec.ts` (rows proven by the new
+`G3.3.commercial-policy-rows.spec-helper.ts`).

@@ -541,6 +541,8 @@ const PINNED: Record<string, string> = {
     'GET /api/v1/tvet/outcome-invalidations/:invalidationId',
   'tvet.outcome_invalidation_request.choices':
     'GET /api/v1/tvet/outcome-invalidation-choices',
+  'tvet.outcome_invalidation_request.voided_results':
+    'GET /api/v1/tvet/outcome-invalidation-requests/:requestId/voided-results',
   'tvet.outcome_invalidation_request.create':
     'POST /api/v1/tvet/outcome-invalidation-requests',
   'tvet.outcome_invalidation_request.list':

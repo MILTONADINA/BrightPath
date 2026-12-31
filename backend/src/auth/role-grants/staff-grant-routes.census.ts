@@ -186,6 +186,11 @@ export const STAFF_GRANT_ROUTES: Readonly<
     checkedBy: 'nomination',
     refuse: refuseProducer,
   },
+  'GET /api/v1/tvet/outcome-invalidation-requests/:requestId/voided-results': {
+    family: 'competency_outcome_invalidations',
+    checkedBy: 'nomination',
+    refuse: refuseProducer,
+  },
   'GET /api/v1/tvet/outcome-invalidation-choices': {
     family: 'competency_outcome_invalidations',
     checkedBy: 'nomination',

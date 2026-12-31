@@ -15,6 +15,10 @@ import {
   outcomeInvalidationChoices,
 } from './tvet-producer-choices.helper';
 import {
+  describeRuleRequests,
+  invalidationVoidedResults,
+} from './tvet-producer-subjects.helper';
+import {
   refusingProducerApprovers,
   type NamedProducerApprovers,
 } from './tvet-producer-governance.helper';
@@ -80,13 +84,36 @@ export class TvetGovernedProducersService {
     actor: TvetCompetencyActor,
   ) {
     const ctx = await this.context(tenantId, organizationId, actor);
-    return listProducerRequests(
+    const page = await listProducerRequests(
       this.prisma,
       ctx,
       family,
       query,
       this.approvers,
     );
+    // An author's own list names nothing: that read needs no nomination.
+    if (family !== 'competency_rule_versions' || query.own) return page;
+    const data = await describeRuleRequests(this.prisma, ctx, page.data);
+    return { ...page, data };
+  }
+
+  /** J162: the results one invalidation request voids, for a named approver. */
+  async voidedResults(
+    tenantId: string,
+    organizationId: string,
+    requestId: string,
+    actor: TvetCompetencyActor,
+    query: { afterId?: string; limit?: number },
+  ) {
+    const ctx = await this.context(tenantId, organizationId, actor);
+    const page = await invalidationVoidedResults(
+      this.prisma,
+      ctx,
+      requestId,
+      query,
+      this.approvers,
+    );
+    return { ...page, pagination: 'LIVE_KEYSET' as const };
   }
 
   async rules(

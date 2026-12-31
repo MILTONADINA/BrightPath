@@ -1,5 +1,14 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { IsOptional, IsString, IsUUID, MaxLength } from 'class-validator';
+import { Type } from 'class-transformer';
+import {
+  IsInt,
+  IsOptional,
+  IsString,
+  IsUUID,
+  Max,
+  MaxLength,
+  Min,
+} from 'class-validator';
 
 export class TvetRuleChoicesQueryDto {
   @ApiProperty({ format: 'uuid' })
@@ -87,4 +96,60 @@ export class TvetInvalidationChoicesView {
 
   @ApiProperty({ type: [TvetOutcomeChoiceView] })
   outcomes!: TvetOutcomeChoiceView[];
+}
+
+export class TvetVoidedResultsQueryDto {
+  @ApiProperty({ format: 'uuid' })
+  @IsUUID()
+  organization_id!: string;
+
+  @ApiPropertyOptional({ format: 'uuid' })
+  @IsOptional()
+  @IsUUID()
+  after_id?: string;
+
+  @ApiPropertyOptional({ minimum: 1, maximum: 100 })
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  @Max(100)
+  limit?: number;
+}
+
+export class TvetVoidedResultView {
+  @ApiProperty({ format: 'uuid' })
+  id!: string;
+
+  @ApiProperty({ enum: ['component_outcome', 'award_decision'] })
+  kind!: 'component_outcome' | 'award_decision';
+
+  @ApiProperty()
+  learner!: string;
+
+  @ApiProperty()
+  name!: string;
+
+  @ApiProperty()
+  result!: string;
+
+  @ApiProperty({ type: String, nullable: true })
+  recorded_by!: string | null;
+}
+
+export class TvetVoidedResultsView {
+  @ApiProperty({ type: String, nullable: true })
+  requested_by!: string | null;
+
+  @ApiProperty()
+  total!: number;
+
+  @ApiProperty({ type: [TvetVoidedResultView] })
+  data!: TvetVoidedResultView[];
+
+  @ApiProperty({ type: String, nullable: true })
+  next_cursor!: string | null;
+
+  @ApiProperty({ enum: ['LIVE_KEYSET'] })
+  pagination!: 'LIVE_KEYSET';
 }

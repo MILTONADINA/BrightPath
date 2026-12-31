@@ -1,4 +1,12 @@
-import { Controller, Get, Query, Req, UseGuards } from '@nestjs/common';
+import {
+  Controller,
+  Get,
+  Param,
+  ParseUUIDPipe,
+  Query,
+  Req,
+  UseGuards,
+} from '@nestjs/common';
 import {
   ApiBearerAuth,
   ApiForbiddenResponse,
@@ -26,9 +34,11 @@ import {
   TvetInvalidationChoicesView,
   TvetRuleChoicesQueryDto,
   TvetRuleChoicesView,
+  TvetVoidedResultsQueryDto,
+  TvetVoidedResultsView,
 } from './dto/tvet-producer-choices.dto';
 
-/** J160/J162: the lists the request forms choose from, for named people only. */
+/** J160/J162: the lists the request forms and reviews read, for named people. */
 @ApiTags('TVET')
 @ApiBearerAuth('supabase-jwt')
 @ApiUnauthorizedResponse({ description: 'Unauthorized' })
@@ -72,6 +82,26 @@ export class TvetProducerChoicesController {
       query.organization_id,
       actor,
       { search: query.search, studentId: query.student_id },
+    );
+  }
+
+  @Get('outcome-invalidation-requests/:requestId/voided-results')
+  @Roles(...TVET_COMPETENCY_ROUTE_ROLES)
+  @AdmitsNamedProducer('competency_outcome_invalidations')
+  @ApiOperation({ summary: 'What approving an invalidation request voids' })
+  @ProjectedResponse(TvetVoidedResultsView)
+  voidedResults(
+    @Param('requestId', ParseUUIDPipe) requestId: string,
+    @Query() query: TvetVoidedResultsQueryDto,
+    @Req() req: AuthenticatedRequest,
+  ) {
+    const { tenantId, actor } = tvetCompetencyRequest(req);
+    return this.service.voidedResults(
+      tenantId,
+      query.organization_id,
+      requestId,
+      actor,
+      { afterId: query.after_id, limit: query.limit },
     );
   }
 }

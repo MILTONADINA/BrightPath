@@ -111,6 +111,11 @@ export class TvetGovernedQueryDto {
   own?: 'true' | 'false';
 }
 
+export class TvetRuleSubjectView {
+  @ApiProperty() programme!: string;
+  @ApiProperty() certification_version!: string;
+}
+
 export class TvetGovernedRequestView {
   @ApiProperty({ format: 'uuid' }) id!: string;
   @ApiProperty() family!: string;
@@ -127,6 +132,8 @@ export class TvetGovernedRequestView {
   review_evidence_ref?: string | null;
   @ApiPropertyOptional({ type: String, nullable: true, format: 'date-time' })
   reviewed_at?: Date | null;
+  @ApiPropertyOptional({ type: TvetRuleSubjectView, nullable: true })
+  subject?: TvetRuleSubjectView | null;
 }
 
 export class TvetGovernedRequestPageView {

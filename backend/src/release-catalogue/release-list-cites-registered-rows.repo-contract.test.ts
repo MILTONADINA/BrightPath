@@ -405,6 +405,17 @@ const PENDING_REGISTRATION = [
     binding: 'GET /api/v1/tvet/outcome-invalidation-choices',
     ledger: 'BM-242',
   },
+  // PENDING REGISTRATION: what an invalidation request voids (J162, verifier
+  // b1231-verify-j160-report.json F2). Ledger BM-242. Reason: no register row
+  // names this read; the route stays disabled.
+  // supervisor ruling 2026-12-23, owner confirms before main
+  {
+    operation: 'tvet.outcome_invalidation_request.voided_results',
+    requirement: 'BP-TVET-INVALIDATION-EFFECTS-001',
+    binding:
+      'GET /api/v1/tvet/outcome-invalidation-requests/:requestId/voided-results',
+    ledger: 'BM-242',
+  },
   // PENDING REGISTRATION: competency rule publication, outcome invalidation and
   // academic period drafting (J160, J162, J094). Ledger BM-242. Reason: no row
   // of the product requirement register names these operations, and no

@@ -149,6 +149,15 @@ const ROUTES: [string, Route][] = [
     },
   ],
   [
+    'invalidation voided results list',
+    {
+      family: EVIDENCE,
+      method: 'get',
+      path: (s) =>
+        `/tvet/outcome-invalidation-requests/${ID}/voided-results?${at(s)}`,
+    },
+  ],
+  [
     'invalidation choices',
     {
       family: EVIDENCE,
@@ -221,7 +230,9 @@ describe.each(ROUTES)('J160/J162 %s', (label, route) => {
     expect(res.status).not.toBe(403);
     expect(res.status).not.toBe(401);
     expect(res.status).toBeLessThan(500);
-    if (readsAList) expect(res.status).toBe(200);
+    if (readsAList && !label.includes('voided')) expect(res.status).toBe(200);
+    if (label.includes('voided'))
+      expect(res.body.code).not.toBe('RELEASE.OPERATION.DISABLED');
     expect(w.rows('user_roles')).toEqual([]);
   });
 

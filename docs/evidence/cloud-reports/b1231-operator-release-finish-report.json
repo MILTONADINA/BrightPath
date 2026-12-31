@@ -1,0 +1,256 @@
+{
+  "verdict": "PARTIAL",
+  "head": "3ada3baaf7f4cb51dac6d171b5cbcccac8f6fbbf",
+  "head_note": "Last code commit; the commit that adds this report follows it.",
+  "items": {
+    "J028": "DONE (release.manifest.admit; POST /control/manifests, backend/src/cohort-profiles/release-control.controller.ts:67). Unchanged; its suite failures (F1) are repaired.",
+    "J029": "DONE (release.manifest.transition; backend/src/cohort-profiles/release-control.controller.ts:89). Unchanged.",
+    "J030": "DONE (release.manifest.read; backend/src/cohort-profiles/release-control.controller.ts:112). Unchanged.",
+    "J031": "DONE (release.cohort.read; backend/src/cohort-profiles/release-control.controller.ts:132). Unchanged.",
+    "J032": "DONE (saas.trial.start): trial choices at backend/src/tenancy-lifecycle/trial-offers.controller.ts:38, POST at tenant-subscription-terms.controller.ts:124, tenant picker at tenant-choices.controller.ts:32.",
+    "J033": "NOT IN THIS BRIEF (school.rename): unchanged; backend/src/tenancy-lifecycle/school-rename.controller.ts:74, test backend/src/auth/role-grants/testing/tenant-owner-routes.repo-contract.test.ts:302 passes in the full run.",
+    "J034": "PARTIAL (saas.suspend): in-force list and second-operator lift DONE (entitlement-suspension.controller.ts:62, entitlement-suspension-lift.helper.ts:30, apps/portal/src/pages/tenancy-lifecycle/platform/SuspensionList.tsx). MISSING: revoke and re-issue from 62b607573e is not reachable from that screen (see owner_questions 1)."
+  },
+  "spec_map": [
+    {
+      "criterion": "A suspension in force is chosen from a list; no typed id",
+      "clause": "feature-36 FR-008b AC1",
+      "test": [
+        "backend/src/auth/role-grants/operator-release.http.spec.ts",
+        "apps/portal/src/pages/tenancy-lifecycle/platform/__tests__/OperatorTerms.J032.test.tsx"
+      ],
+      "red": "backend 5 failed/17 passed on the previous code; portal 3 failed/3",
+      "green": "backend 16/16 in operator-release.http.spec.ts; portal 24 files/111 tests in pages/tenancy-lifecycle + lib/api",
+      "code": [
+        "entitlement-suspension-choices.helper.ts",
+        "SuspensionList.tsx",
+        "OperatorTerms.tsx"
+      ]
+    },
+    {
+      "criterion": "The suspender cannot lift; suspend is immediate",
+      "clause": "feature-36 FR-008b AC2",
+      "test": [
+        "backend/src/auth/role-grants/operator-release.http.spec.ts",
+        "backend/src/tenancy-lifecycle/entitlement-suspension.FR-010.spec.ts"
+      ],
+      "red": "in the same red run (lift by the suspender succeeded)",
+      "green": "pass",
+      "code": [
+        "entitlement-suspension-lift.helper.ts:30"
+      ]
+    },
+    {
+      "criterion": "A trial-only operator chooses a trial offer",
+      "clause": "feature-36 FR-008b AC3",
+      "test": [
+        "backend/src/auth/role-grants/operator-release.http.spec.ts",
+        "apps/portal/src/pages/tenancy-lifecycle/platform/__tests__/OperatorTerms.J032.test.tsx"
+      ],
+      "red": "same red runs",
+      "green": "pass",
+      "code": [
+        "trial-offers.controller.ts",
+        "activation-offers.service.ts",
+        "OfferChoiceField.tsx",
+        "TrialStartDialog.tsx"
+      ]
+    },
+    {
+      "criterion": "Every screen read has a pending catalogue row and refuses no grant / tenant-bound / support",
+      "clause": "feature-36 FR-008b AC4",
+      "test": [
+        "backend/src/auth/role-grants/operator-release.http.spec.ts",
+        "backend/src/release-catalogue/release-catalogue-fr-007.spec.ts",
+        "backend/src/release-authority/production-mode-admission-census.spec.ts",
+        "backend/src/common/guards/release-operation-disabled.census.G5.5.spec.ts"
+      ],
+      "red": "G5.5 and US-39.3 failed until the rows were pinned",
+      "green": "pass, except the two 62b607573e failures listed under tests",
+      "code": [
+        "release-catalogue.entries.ts operatorReleaseReadEntries",
+        "tenant-choices.controller.ts"
+      ]
+    },
+    {
+      "criterion": "F2: release.*/saas.* ids are published only when the route would admit",
+      "clause": "INV-AUTHZ-045",
+      "test": [
+        "backend/src/ux-journeys/staging-operator-projection.INV-AUTHZ-045.spec.ts"
+      ],
+      "red": "5 failed/21 passed",
+      "green": "26/26",
+      "code": [
+        "operator-screen-admission.ts",
+        "platform-operator-operations.helper.ts"
+      ]
+    }
+  ],
+  "catalogue_rows_added": {
+    "platform.tenant.choices.read": "BP-OPERATOR-LIST-TENANTS-001",
+    "platform.tenant.subscription.read": "BP-OPERATOR-READ-SUBSCRIPTION-001",
+    "saas.suspend.list": "BP-OPERATOR-LIST-SUSPENSIONS-001",
+    "saas.trial.offer_list": "BP-OPERATOR-LIST-TRIAL-OFFERS-001",
+    "all": "ledger BM-242, deny_only, on no release list; merge-receipts/verifier-operator-release-192eb45455.json; supervisor ruling 2026-12-23, owner confirms before main"
+  },
+  "design_choices": [
+    "The pickers read a new keyset route GET /platform/tenant-choices (id, name, domain) instead of GET /platform/tenants: cataloguing the old route fails INV-VERIFY-202 (offset parameter and offset arithmetic in its import closure). GET /platform/tenants stays uncatalogued, as on the base.",
+    "Trial choices are a narrow read with the activation-offers shape; the operator catalogue stays behind saas.catalog.manage.",
+    "PlatformOperatorGrantGuard now answers OPERATION.NOT_PERMITTED (INV-AUTHZ-048) instead of a plain FORBIDDEN.",
+    "Two columns added to TERM_REFERENCES (admission_publication_authorships.period_id, learner_achievement_details.term_id): the merged schema has them and the spec requires the list to cover the schema.",
+    "GET /platform/tenants and .../subscription are admitted by the live grant (as ee0e7c4766 made them); the platform route censuses now name them."
+  ],
+  "self_check": {
+    "J028": {
+      "1_menu": "yes: Release control",
+      "2_pick_from_list": "unchanged screen, verified by the earlier review",
+      "3_route_mounted": "yes: POST /control/manifests",
+      "4_stored_grant": "roster and live grant",
+      "5_catalogue_rows": "yes (existing row)",
+      "6_guard_chain_test": "yes: operator-release.http.spec.ts (admit, support, tenant-bound, no grant)",
+      "7_tsc": "backend tsc --noEmit exit 0 and portal typecheck 0 errors at head",
+      "8_fake_secrets": "none added"
+    },
+    "J029": {
+      "1_menu": "yes: Release control",
+      "2_pick_from_list": "unchanged screen, verified by the earlier review",
+      "3_route_mounted": "yes: POST /control/manifests/:id/transitions",
+      "4_stored_grant": "roster and live grant",
+      "5_catalogue_rows": "yes (existing row)",
+      "6_guard_chain_test": "yes: operator-release.http.spec.ts (admit, support, tenant-bound, no grant)",
+      "7_tsc": "backend tsc --noEmit exit 0 and portal typecheck 0 errors at head",
+      "8_fake_secrets": "none added"
+    },
+    "J030": {
+      "1_menu": "yes: Release control",
+      "2_pick_from_list": "unchanged screen, verified by the earlier review",
+      "3_route_mounted": "yes: GET /control/manifests",
+      "4_stored_grant": "roster and live grant",
+      "5_catalogue_rows": "yes (existing row)",
+      "6_guard_chain_test": "yes: operator-release.http.spec.ts (admit, support, tenant-bound, no grant)",
+      "7_tsc": "backend tsc --noEmit exit 0 and portal typecheck 0 errors at head",
+      "8_fake_secrets": "none added"
+    },
+    "J031": {
+      "1_menu": "yes: Release control",
+      "2_pick_from_list": "unchanged screen, verified by the earlier review",
+      "3_route_mounted": "yes: GET /control/cohorts",
+      "4_stored_grant": "roster and live grant",
+      "5_catalogue_rows": "yes (existing row)",
+      "6_guard_chain_test": "yes: operator-release.http.spec.ts (admit, support, tenant-bound, no grant)",
+      "7_tsc": "backend tsc --noEmit exit 0 and portal typecheck 0 errors at head",
+      "8_fake_secrets": "none added"
+    },
+    "J032": {
+      "1_menu": "yes: Trials and entitlements",
+      "2_pick_from_list": "yes: tenant and trial offer are chosen",
+      "3_route_mounted": "yes: G5.5 and G3.6 censuses resolve them",
+      "4_stored_grant": "trial offers and POST: roster and live grant; tenant picker: live grant only (F7)",
+      "5_catalogue_rows": "yes: trials, trial-offers, tenant-choices",
+      "6_guard_chain_test": "yes: admit, support, tenant-bound, no grant",
+      "7_tsc": "backend tsc --noEmit exit 0 and portal typecheck 0 errors at head",
+      "8_fake_secrets": "none added"
+    },
+    "J033": {
+      "all": "not in this brief; screen and route unchanged; its repo-contract test passes"
+    },
+    "J034": {
+      "1_menu": "yes: Trials and entitlements (also opened by saas.suspend.apply/lift)",
+      "2_pick_from_list": "yes: tenant, subscription and suspension are chosen; entitlement keys and map version on suspend are typed (not record ids). Revoke/re-issue not built",
+      "3_route_mounted": "yes",
+      "4_stored_grant": "suspend, lift and list: roster and live grant; pickers: live grant only (F7)",
+      "5_catalogue_rows": "yes: suspensions GET/POST, lift, subscription, tenant-choices",
+      "6_guard_chain_test": "yes: admit, support, tenant-bound, no grant; the suspender cannot lift",
+      "7_tsc": "backend tsc --noEmit exit 0 and portal typecheck 0 errors at head",
+      "8_fake_secrets": "none added"
+    },
+    "another_school": "These are control-plane routes: the operator has no school. A tenant-bound session is refused; the suspension list and lift are filtered by the path tenant and subscription."
+  },
+  "tests": {
+    "backend_full_run": "Test Suites: 57 failed, 7388 passed, 7445 total. Tests: 204 failed, 83494 passed, 83698 total. Of the 204, 158 also fail at the base 88164843ae and the other 46 at 62b607573e; none is new. Comparison ran the failing files in detached worktrees sharing this tree's generated Prisma client. The full run was at 5842e98d8e; later commits change lint layout, one query key and two portal tests only.",
+    "portal_full_run": "Test Files 10 failed, 3438 passed (3448); Tests 20 failed, 30284 passed (30304), before the last commit. 6 of the 20 were this work's (3 lifecycle-round2, 1 operator publication list, 2 J032 lift tests that ran while the files were being edited); all pass on rerun at head. The other 14 also fail by name on 88164843ae, 62b607573e or ee0e7c4766. The whole portal suite was not run a second time.",
+    "ci_checks": [
+      "unbounded-queries: PASS: 8980 backend files, 1887 findMany calls, zero unbounded",
+      "god-files: PASS: 8474 source files scanned with four per-tree floors",
+      "gate [36], [43], [44] scripts: PASS",
+      "census-pins --check: PASS compiledBindings=3382 typedCatalogueBindings=315"
+    ],
+    "red_on_parents_too": [
+      "check-release-catalogue: failures=19 unmapped_new=19, the same unmapped routes as 62b607573e (the base has 16)",
+      "check-migration-rls: platform_trial_term_versions unclassified (base too)",
+      "check-restore-note-dependencies: 29 problems (62b607573e 29, base 19)",
+      "domain persistence contract: 3 pricing/region/trial tables lack a closed class (base too)",
+      "wire-contract: platform_school_offers.amount_minor unmapped and two stale baseline lines (62b607573e too); only the inventory was rewritten"
+    ],
+    "not_run": [
+      "integration specs and PostgreSQL preflight (no database)",
+      "Playwright",
+      "Dart and Flutter (no dart here)",
+      "the whole portal suite after the last commit"
+    ],
+    "backend_repo_contract": "jest -c jest.repo-contract.config.js. Head: Test Suites 9 failed, 174 passed (183); Tests 40 failed, 1507 passed (1547). 62b607573e: 40 failed of 1532, the same 40 names. 88164843ae and ee0e7c4766: 95 failed each. None is new. release-root-selected-ids fails identically on head and 62b607573e (enrolment.membership.list and enrolment.prerequisite-policy.read); this work did not edit it."
+  },
+  "changed_assertions": [
+    "authority-source.capabilities.spec.ts and .transition-route.spec.ts: an off-roster person gets OPERATOR_ROSTER_UNVERIFIED",
+    "authority-source.world.spec-helper.ts, .no-drafter, platform-subscriptions.controller, operator-drafts mounting specs: provide PrismaService for the grant guard",
+    "role-grant-rebinding.spec.ts: label-gated allowlist shrunk by tenant-subscription-terms.controller.ts",
+    "commercial-offer BP-SAAS-CATALOG-001.refusal (b),(b2): message of the live grant guard",
+    "commercial-offer.stored-operator-grant.FR-008.spec.ts: callers are rostered; a grant with no roster entry is refused; the no-second-factor route row became a MFA policy test",
+    "staging-operator-projection and staging-release-catalogue.adapter specs: 11 operator ids for a rostered grant holder",
+    "entitlement-suspension.FR-010.spec.ts: a second operator lifts; the suspender is refused",
+    "OperatorTerms.J032.test.tsx: new picker and trial-offer reads; two lift tests added",
+    "Pinned lists extended: fr-007 PINNED, G5.5 DENY_ONLY_BINDINGS, us-39.3 retained list, PENDING_REGISTRATION",
+    "platform-routes-outside-roles-guard.spec-helper.ts (new group and skipRolesGuard kind), INV-AUTHZ-350 skipped-role list, fr-002 operator spec: the grant guard admits",
+    "lifecycle-round2.test.tsx: suspend and lift choose the subscription; step-up mock gives requestStepUp",
+    "BP-UX-WORKFLOW-SURFACE-001.operatorPageAdmission.test.tsx: the 11 published operator ids"
+  ],
+  "commits": [
+    "57f20039d5",
+    "ba49e645f1",
+    "51b44bef38",
+    "7f51897973",
+    "6982380a6a",
+    "2c670714cc",
+    "74bcd2b25b",
+    "b32510c579",
+    "1c17709cb2",
+    "85d613b898",
+    "5842e98d8e",
+    "f0a1192afd",
+    "3ada3baaf7"
+  ],
+  "owner_questions": [
+    "Revoke and re-issue in 62b607573e is for platform administrator INVITATIONS, not commercial offers. No operator list read of those invitations exists to choose from, no operation id is published for them, and INV-AUTHZ-352 forbids a typed catalogue row. Safest default taken: not added to the screen. Should a list read be specified, and on which screen?",
+    "feature-36 FR-008.a says the live grant alone admits the offer routes; the base requires roster and grant. Default taken: the stricter base; the clause is marked superseded in part. Confirm.",
+    "An approve-only operator still cannot list offers (the list read asks saas.catalog.manage). Widening it was not done. Should saas.catalog.approve also read the list?",
+    "Should the tenant and subscription pickers also require a roster entry (verifier F7)?",
+    "On a new roster, release reads are refused until one write records the roster order (verifier F8, existing design). Keep?"
+  ],
+  "owner_must_add": [
+    "Register rows for the four pending requirement ids above (and the earlier operator ids) before main"
+  ],
+  "join_steps": [
+    "Regenerate the Dart SDK: packages/dart-sdk/tool/regenerate_contract_apis.sh --write and scripts/mobile-dart-sdk.sh --write",
+    "Commits 1c17709cb2, 85d613b898 and b32510c579 hold generated files and pins written by their writers; drop and rewrite them at the join if preferred. They include supabase/migrations/tests/preflight-g3-4.helper.mjs (pin numbers, not a migration)",
+    "Two 62b607573e failures to settle: release-catalogue-fr-007 PINNED misses enrolment-read and research-catalogue ids; rows15-22 block is no longer contiguous"
+  ],
+  "not_done": [
+    "J034 revoke and re-issue on the operator screen",
+    "F4 second half (approve-only offer list)",
+    "Dart SDK regeneration"
+  ],
+  "migration_numbers_needed": [],
+  "migrations_check": "No .sql migration differs from the merge base. Against origin/dev (which has moved ahead) the .sql differences are comment or blank lines, plus files dev added that this branch lacks.",
+  "gitleaks": "gitleaks git --log-opts=origin/dev..HEAD: no leaks, exit 0 (run again on the report commit before the push)",
+  "numbering": "J032 = saas.trial.start and J034 = saas.suspend, as in docs/evidence/unbuilt-product-audit-20261221/jobs.json and the verifier list. The brief's \"The work\" section swaps the two (lifting under J032, picker reads and trials under J034); all of that work is covered above whichever number is used.",
+  "verifier_findings": {
+    "F1": "repaired",
+    "F2": "repaired",
+    "F3": "repaired (the old tenant list is no longer called by these screens and stays uncatalogued)",
+    "F4": "trial half repaired; approve-only half open (owner_questions 3)",
+    "F5": "repaired",
+    "F6": "LOW, left as is: the US-08.5 test still proves only that a read-only operator sees no write control",
+    "F7": "LOW, unchanged (owner_questions 4)",
+    "F8": "LOW, unchanged (owner_questions 5)"
+  }
+}

@@ -1,7 +1,7 @@
 {
   "verdict": "PARTIAL",
   "base": "origin/feature/q-join-ready-20261230 @08d38363fa",
-  "head": "3de19a0070c5958c9cb91a5b3c948c6bc68cb786 (last code commit; this report is committed on top of it)",
+  "head": "e09fa95315fe3ccae3c60af615e1a8ab3a0f7f8d (last code commit; this report is committed on top of it)",
   "items": {
     "J160 competency rule versions": {
       "verdict": "PARTIAL",
@@ -13,7 +13,8 @@
       ],
       "missing": [
         "Verifier LOW F4 on 20aa0bc2a5 (not fixed): accreditor vocabulary and regulator authority capabilities are not in the school catalogue, so certification rule versions cannot be produced through the product on the operator chain; the list can be empty for a real school",
-        "Dart clients (packages/dart-sdk) not regenerated: no Dart toolchain here"
+        "Dart clients (packages/dart-sdk) not regenerated: no Dart toolchain here",
+        "menu reach over the real GET /me/capabilities is not proven: the backend cases call approverDutiesOf, the portal test stubs the answer, and the approve-duty spec that drives the endpoint is red on base (500)"
       ]
     },
     "J162 outcome invalidations": {
@@ -26,7 +27,8 @@
       ],
       "missing": [
         "Dart clients",
-        "the invalidation reviewer card shows no learner identity (screen as inherited)"
+        "the invalidation reviewer card shows no learner identity (screen as inherited)",
+        "menu reach over the real GET /me/capabilities is not proven: the backend cases call approverDutiesOf, the portal test stubs the answer, and the approve-duty spec that drives the endpoint is red on base (500)"
       ]
     },
     "J161": {
@@ -80,14 +82,16 @@
     "[36] portal orphan tests": "PASS",
     "[43] applied schema deps": "PASS",
     "[44] behavioural proofs and cross-surface proofs": "PASS",
-    "both required-check scripts": "NOT RUN: no script by that name found",
+    "both required-check scripts": "unbounded-queries and god-files (RULES, 'Before your last push'); last lines above",
     "[72] persistence contract": "red on base and head alike (15 NEW on both)",
     "check-migration-rls": "6 new violations on base and head alike (platform pricing tables)",
     "check-restore-note-dependencies": "FAIL: 292 notes, 29 problems (base and head alike)",
     "release catalogue check": "failures=17 unmapped_new=17, identical set on base and head",
     "wire-contract check": "base-red; head adds one line: scripts/wire-contract-inventory.json is stale (join step)",
     "check:openapi-freshness": "fails on base (TS2304 'jest' in common/testing/app-module-routes.spec-helper.ts); openapi.json was exported with a temporary type shim in a scratch tree",
-    "gitleaks origin/dev..HEAD": "15 commits scanned, no leaks found (re-run before the final push)"
+    "gitleaks origin/dev..HEAD": "exit 0 required before the push; run on the final head",
+    "origin/dev": "moved to 216d4d59fe during the run; not merged before [36]/[43]/[44], per 'do not merge origin/dev again just to be current'",
+    "portal eslint": "exit 0 on the touched portal files"
   },
   "changed_assertions": [
     "release-catalogue-fr-007.spec.ts PINNED: 13 lines added",
@@ -96,7 +100,8 @@
     "FR-010.everyBoundScreenEntry.test.tsx: route added to NOT_IN_RELEASE_BUILD (the test asserts it is absent from a production build)",
     "portal-capability-id-census.test.ts: two approve duty ids added to HIDDEN_ON_STAGING; they are published to named approvers, not hidden - owner to confirm this is the right list",
     "tertiary-academic-period.spec.ts: draft list now {items, pagination} instead of a bare array",
-    "staff-grant-routes.census.spec.ts: one test added for nomination-checked routes"
+    "staff-grant-routes.census.spec.ts: one test added for nomination-checked routes",
+    "tests/receipts/intentless-writers.json: lib/api/tvet/rule-publication.ts named (its callers mint the intent with useIntentId). Named debt: not verified against INV-VERIFY-191; no receipt suite written"
   ],
   "also_changed": [
     "merged origin/feature/cloud-b1229-b3-tertiary-finish (62ed634be1) and cherry-picked the screen commits 765d09a1d9 and ac7e89b22a",
@@ -113,7 +118,9 @@
     "7a2d65a99d test(portal): account for the competency rule screen's two approve-duty asks and its unreleased address",
     "6447b3abd5 fix(tertiary): export the paging modes to the contract and its one list assertion",
     "b2eb62e414 style: clear two lint errors carried in from the tertiary finish branch",
-    "3de19a0070 style: drop the import the lint fix left unused"
+    "3de19a0070 style: drop the import the lint fix left unused",
+    "52fbd71119 docs(evidence): b1231 tertiary routes and screens report",
+    "e09fa95315 test(portal): name the competency rule API module as an intent-less writer"
   ],
   "migration_numbers_needed": 0,
   "migration_note": "20261229213900_tertiary_academic_period_drafts.sql is carried from the tertiary branch, not written here; renumber at join if main requires",
@@ -133,7 +140,9 @@
     "Dart clients",
     "F4 and other LOW findings",
     "whole portal and complete repo-contract base runs",
-    "required-check scripts"
+    "required-check scripts",
+    "menu reach over the real GET /me/capabilities",
+    "receipt suite for the new writer"
   ],
   "owner_must_add": [
     "confirm the two pending requirement ids BP-TVET-RULE-CHOICES-001 and BP-TVET-INVALIDATION-CHOICES-001 and the two approve duties before main",
@@ -142,6 +151,20 @@
   "questions": [
     "PROVISIONAL: may any current staff draft, or is a separate drafter capability wanted? Default: with no role label only a school-named approver of the family; the role-label door is unchanged.",
     "PROVISIONAL: named approvers see learner names, outcomes and their own certification versions through the new choice reads. Acceptable?",
-    "An author never decides their own request, so publishing needs a second named approver. Role-label holders who are not named lose the pickers. Both intended?"
+    "An author never decides their own request, so publishing needs a second named approver. Role-label holders who are not named lose the pickers. Both intended?",
+    "portal-capability-id-census HIDDEN_ON_STAGING now holds the two approve duties although they are published to named persons, not hidden; the census has no category for that. Which list should carry them?",
+    "GET tertiary/academic-periods/drafts, a route from another lane, changed from a bare array to {items, pagination}. Accept?"
+  ],
+  "owner_questions": [
+    "PROVISIONAL: may any current staff draft, or is a separate drafter capability wanted? Default: with no role label only a school-named approver of the family; the role-label door is unchanged.",
+    "PROVISIONAL: named approvers see learner names, outcomes and their own certification versions through the new choice reads. Acceptable?",
+    "An author never decides their own request, so publishing needs a second named approver. Role-label holders who are not named lose the pickers. Both intended?",
+    "portal-capability-id-census HIDDEN_ON_STAGING now holds the two approve duties although they are published to named persons, not hidden; the census has no category for that. Which list should carry them?",
+    "GET tertiary/academic-periods/drafts, a route from another lane, changed from a bare array to {items, pagination}. Accept?"
+  ],
+  "design_choices": [
+    "a new guard admits a school-named approver by nomination; the role-label door is unchanged",
+    "choice reads are new routes with their own operation ids, so existing generic reads are not widened",
+    "approve duties gate the menu entry and each tab"
   ]
 }

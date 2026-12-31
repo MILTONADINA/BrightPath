@@ -1,0 +1,102 @@
+{
+ "verdict": "PARTIAL",
+ "base": "origin/dev a609c822ae (newer than the e2c85bb443 named in the rules; the brief says dev as it is at start)",
+ "head": "1893c55e1588fd9950ef2931e920d98f93568d90 (code head; the report commit follows)",
+ "scope_note": "roadmap/ is not on dev or on the briefs branch; scope taken from the brief's gap list and call table. Its call table is a static measure: several calls belong to imports, not to the screen (below).",
+ "clause_id_needed": "features/feature-30-principal-capabilities.md, section 'b1231 platform screens' (PS-AC1..PS-AC6 are local labels, no INV id written)",
+ "spec_map": [
+  {
+   "criterion": "PS-AC1..PS-AC5",
+   "test": "backend/src/platform/platform-operator-doors.http.spec.ts",
+   "red": "Tests: 26 failed, 28 passed, 54 total (before the door)",
+   "green": "Tests: 62 passed, 62 total",
+   "code": "backend/src/platform/platform-operator-grant.guard.ts, backend/src/auth/role-grants/platform-operator-route.ts, backend/src/auth/role-grants/route-admission.helper.ts"
+  },
+  {
+   "criterion": "PS-AC6",
+   "test": "backend/src/release-catalogue/fragments/platform-operator-screens.entries.spec.ts; G3.3 kind PLATFORM_DOOR",
+   "red": "none recorded: rows and their spec were written together",
+   "green": "Tests: 4 passed, 4 total",
+   "code": "backend/src/release-catalogue/release-catalogue.entries.ts, fragments/platform-operator-screens.entries.ts"
+  }
+ ],
+ "doors_and_rows": {
+  "door_and_row": [
+   "GET platform/tenants/:id",
+   "POST platform/tenants",
+   "PATCH platform/tenants/:id",
+   "GET platform/subscriptions/summary",
+   "GET platform/dashboard/tenants",
+   "GET platform/dashboard/payment-issues",
+   "GET platform/quota-breaches",
+   "GET platform/system/health"
+  ],
+  "row_only_door_already_grant_based": [
+   "GET platform/tenants/provision/:intentId (not in the new door spec; its guard is proven in the G3.3 PLATFORM_DOOR row)"
+  ],
+  "door_but_no_row": {
+   "GET platform/tenants": "INV-VERIFY-202: a catalogued list read must state a paging mode; its response states none, and its import closure has offset paging. Needs a response DTO change and an openapi regeneration.",
+   "GET platform/commercial-offers": "same: NO_MODE",
+   "POST .../suspensions and .../lift": "no G3.3 authority row written yet",
+   "POST platform/tenants/:tenantId/trials": "release-catalogue-first-school.spec.ts asserts trials stay uncatalogued",
+   "POST platform/tenants/:tenantId/restrictions and .../lift": "rows already existed"
+  },
+  "no_row": {
+   "POST access/role-grants/platform and .../revocations": "door is already grant-based; rows need a step-up G3.3 prover, not written",
+   "GET audit/search, POST audit/search/snapshots": "release-catalogue.entries.ts records why: one binding serves the school lane and the platform lane, so one entry cannot declare a scope"
+  }
+ },
+ "screens": {
+  "PlatformAdminDashboard": "routes done (4 doors, 4 rows). Missing menu entry and portal admission for a grant-only operator: see missing_bindings.",
+  "Subscriptions": "route done. Same missing binding.",
+  "Tenants": "mounted page pages/platform/TenantsManager.tsx only reads the list; list has a door and no row. DELETE/POST/PATCH in hooks/useTenants.ts are used by pages/TenantManagement.tsx:19, which no route mounts, so nothing was removed from a screen. Same missing binding.",
+  "PlatformTenantRestriction": "all calls have a door and a row. Portal binding exists (BP-TENANT-RESTRICT-001), but the way in is the tenant list, which a grant-only operator cannot open. analytics-comparison and counts-by-level in the table are not called by the page.",
+  "TenantProvisioningStatus": "its own calls (provision, status) have door and row. The other calls in the table are shared-layout or module imports: organization/*, billing, entitlements, notifications, communications, classes, departments, hod, feature-flags, users/*, owner/*, auth/context, auth/permissions/check, security/events. Not worked.",
+  "PlatformTenantLifecycle": "not finished: commercial offers, suspensions, trials as above; timeline, deletion plans and cancellations are owner-of-own-tenant routes (see owner_questions).",
+  "PlatformGrantsPage": "not finished: rows missing.",
+  "AuditSearch and OperatorControlPlaneAuditSearch": "not finished: rows missing."
+ },
+ "missing_bindings": [
+  "Dashboard, Tenants, Subscriptions: GET /me/capabilities emits no BP id for 'any live platform operator' that these screens may truthfully bind (the ids it emits name other operations), so navOperationBindings.ts and nav-bound-screens.ts are unchanged. A grant-only operator is still not offered these pages by the portal."
+ ],
+ "changed_assertions": [
+  {
+   "file": "backend/src/common/tenancy/G3.3.platform-rows.spec-helper.ts",
+   "old": "restriction and lift, label removed, grant held: roleRevoked = 403",
+   "new": "ADMIT (the stored grant admits without the label; grantRevoked still 403)"
+  }
+ ],
+ "census_lines_added": [
+  "release-catalogue-fr-007.spec.ts PINNED (9)",
+  "separation-of-duty.census.spec.ts SINGLE_ACTOR (9)",
+  "G3.3 ROWS PLATFORM_DOOR (9)",
+  "G5.5 pins typedCatalogueBindings 309 -> 318",
+  "PENDING_REGISTRATION (9)",
+  "release-catalogue-unmapped.baseline shrunk by 9"
+ ],
+ "owner_questions": [
+  {
+   "q": "May a platform operator read the lifecycle timeline, deletion plans, or cancel another tenant? These routes admit only the caller's own tenant.",
+   "default": "unchanged, operator refused"
+  },
+  {
+   "q": "POST platform/tenants carries no client intent id; its pending row declares INTENT_ID because the validator requires it for an effect. Add an intent id before the row is enabled?",
+   "default": "row stays on no release list"
+  },
+  {
+   "q": "analytics, analytics-comparison and principal-user carry an empty @Roles() (feature 37 FR-002 denial).",
+   "default": "unchanged, denied"
+  }
+ ],
+ "tests": {
+  "folders": "jest src/auth src/platform src/release-catalogue src/tenancy-lifecycle src/common: before the restriction change the failing names were identical to the base (22 failed); after it two G3.3 restriction rows failed, fixed by the changed assertion; then src/common/tenancy src/tenancy-lifecycle src/platform: 1 failed, 1787 passed (the G3.3 every-entry-has-a-row test, red on the base)",
+  "repo_contract": "release-catalogue release-list release-authority platform wire-contract role-reach tenancy: 7 failed before and after, same names (measured before the restriction change)",
+  "typecheck": "backend tsc --noEmit -p tsconfig.json: exit 0; portal untouched",
+  "gates": "[36] [43] [44] PASS; god-files PASS; unbounded-queries PASS",
+  "red_on_base": [
+   "check-release-catalogue.mjs: failures=30 unmapped_new=29, identical lines",
+   "check-wire-contract-roundtrip.mjs: hr_staff_assignments.effective_from/effective_to baseline stale"
+  ]
+ },
+ "migration_numbers_needed": 0
+}

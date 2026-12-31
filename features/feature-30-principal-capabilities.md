@@ -1379,3 +1379,16 @@ Detection: missing-metadata (CI zero), `authz_denied_total`, revocation propagat
 - Release lane: confirm the operator is denied every school-content operation (OWNER-GRANT-001 enforcement note).
 
 **Observation window (cross-spec convention).** For `FIRST_SCHOOL_PORTAL_V1` the controlled-release observation window is 28 days from S3 (the first qualifying teaching day under LB-06-F13, planning 2027-01-11) to S3+28, with paper dual-running and the solo on-call of OWNER-OPS-001-ONCALL; for a row that profile does not enable, PRODUCTION-COMPLETE means the server denial proof stays healthy through that window. A later profile names its own window in its approved profile (planning default 28 days). Platform RPO/RTO follow the OWNER-OPS-001-TARGETS evidence gate (README cross-spec conventions).
+
+## b1231 platform screens: the operator doors (PROVISIONAL, clause id needed)
+
+Scope: the routes the platform-admin screens call. A platform duty is a stored `platform_operator` grant; no product path writes the platform role label.
+
+- **PS-AC1**: a tenant-less holder of a live PLATFORM `platform_operator` grant, with no role label, is admitted.
+- **PS-AC2**: a tenant-less account without the grant is refused (403).
+- **PS-AC3**: a school account is refused, even if it holds a PLATFORM grant.
+- **PS-AC4**: a support (impersonated) session is refused.
+- **PS-AC5**: a platform role label without the grant is refused; the vendor admission on the subscription summary is unchanged.
+- **PS-AC6**: each catalogued route cites its own pending requirement id, on no release list, and is refused while no manifest admits it.
+
+*Verified by:* `backend/src/platform/platform-operator-doors.http.spec.ts`, `backend/src/release-catalogue/fragments/platform-operator-screens.entries.spec.ts`, `backend/src/common/tenancy/G3.3.platform-door-rows.spec-helper.ts`. supervisor ruling 2026-12-23, owner confirms before main.

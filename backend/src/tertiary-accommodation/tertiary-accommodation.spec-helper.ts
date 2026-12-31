@@ -391,3 +391,10 @@ export function accommodationVersion(overrides: Row = {}): Row {
     ...overrides,
   };
 }
+
+/** The version of a draft hostel as its screen would have read it. */
+export const seen = (store: AccommodationStore, hostelId: string): number =>
+  Number(
+    store.rows.university_hostels.find((row) => row.id === hostelId)?.version ??
+      0,
+  );

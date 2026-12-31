@@ -18,6 +18,7 @@ export type Hostel = {
   total_rooms: number;
   total_capacity: number;
   awaiting_approval?: boolean;
+  version?: number;
 };
 export type Room = { id: string; room_number: string; capacity: number; is_available: boolean };
 export type Stay = {
@@ -30,9 +31,10 @@ export type Stay = {
   stay_starts_on?: string;
   stay_ends_on?: string;
   awaiting_approval?: boolean;
+  version?: number;
 };
 
-export type Change = { id: string; hostel_name: string; summary: string };
+export type Change = { id: string; hostel_name: string; summary: string; version: number };
 
 export const CHANGES = '/tertiary/hostel-changes';
 export const HOSTELS = '/tertiary/hostels';

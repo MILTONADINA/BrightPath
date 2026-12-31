@@ -100,11 +100,16 @@ const ROUTES: Array<[Method, string, object | undefined, string[]]> = [
   ['post', `/tertiary/hostel-allocations/${ID}/cancel`, {}, APPROVE],
   ['get', '/tertiary/hostels', undefined, VIEW],
   ['get', '/tertiary/accommodation-options', undefined, VIEW],
-  ['post', `/tertiary/hostels/${ID}/approve`, {}, APPROVE],
-  ['post', `/tertiary/hostel-allocations/${ID}/approve`, {}, APPROVE],
+  ['post', `/tertiary/hostels/${ID}/approve`, { version: 0 }, APPROVE],
+  [
+    'post',
+    `/tertiary/hostel-allocations/${ID}/approve`,
+    { version: 0 },
+    APPROVE,
+  ],
   ['get', '/tertiary/hostel-changes', undefined, VIEW],
   ['post', `/tertiary/hostels/${ID}/changes`, { kind: 'retire' }, DRAFT],
-  ['post', `/tertiary/hostel-changes/${ID}/approve`, {}, APPROVE],
+  ['post', `/tertiary/hostel-changes/${ID}/approve`, { version: 0 }, APPROVE],
   ['post', `/tertiary/hostel-changes/${ID}/reject`, {}, APPROVE],
 ];
 

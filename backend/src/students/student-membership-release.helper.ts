@@ -134,17 +134,28 @@ async function endHostelStays(
   day: Date,
 ): Promise<void> {
   await tx.$queryRaw(Prisma.sql`
-    UPDATE public.hostel_allocations AS a
-    SET status = CASE WHEN a.status = 'checked_in' THEN 'checked_out' ELSE 'cancelled' END,
-        check_out_date = CASE WHEN a.status = 'checked_in' THEN ${day}::date END,
-        bed_number = CASE WHEN a.status = 'checked_in' THEN a.bed_number END,
+    WITH ended AS (
+      UPDATE public.hostel_allocations AS a
+      SET status = CASE WHEN a.status = 'checked_in' THEN 'checked_out' ELSE 'cancelled' END,
+          check_out_date = CASE WHEN a.status = 'checked_in' THEN ${day}::date END,
+          bed_number = CASE WHEN a.status = 'checked_in' THEN a.bed_number END,
+          updated_at = now()
+      FROM public.student_program_enrollments AS e
+      WHERE e.id = a.student_program_enrollment_id
+        AND e.student_id = ${studentId}::uuid
+        AND e.tenant_id = ${tenantId}::uuid
+        AND a.tenant_id = ${tenantId}::uuid
+        AND a.status IN ('allocated', 'checked_in')
+      RETURNING a.hostel_room_id, a.status
+    )
+    UPDATE public.hostel_rooms AS r
+    SET current_occupants = GREATEST(r.current_occupants - gone.n, 0),
         updated_at = now()
-    FROM public.student_program_enrollments AS e
-    WHERE e.id = a.student_program_enrollment_id
-      AND e.student_id = ${studentId}::uuid
-      AND e.tenant_id = ${tenantId}::uuid
-      AND a.tenant_id = ${tenantId}::uuid
-      AND a.status IN ('allocated', 'checked_in')
-    RETURNING a.id
+    FROM (
+      SELECT hostel_room_id, count(*) AS n FROM ended
+      WHERE status = 'checked_out' GROUP BY hostel_room_id
+    ) AS gone
+    WHERE r.id = gone.hostel_room_id AND r.tenant_id = ${tenantId}::uuid
+    RETURNING r.id
   `);
 }

@@ -1,4 +1,5 @@
 import {
+  Body,
   Controller,
   Get,
   Header,
@@ -24,6 +25,7 @@ import {
   HousingOptionsDto,
 } from './dto/tertiary-accommodation-response.dto';
 import { HousingOptionsQueryDto } from './dto/tertiary-accommodation.dto';
+import { ReviewedVersionDto } from './dto/tertiary-hostel-change.dto';
 import { accommodationActor } from './tertiary-accommodation.actor';
 import {
   RequiresAccommodationCapability,
@@ -76,9 +78,14 @@ export class TertiaryHousingController {
   @ProjectResponseOnto(HostelViewDto)
   approveHostel(
     @Param('hostelId', ParseUUIDPipe) hostelId: string,
+    @Body() dto: ReviewedVersionDto,
     @Req() req: ExamRequest,
   ) {
-    return this.approvals.hostel(accommodationActor(req), hostelId);
+    return this.approvals.hostel(
+      accommodationActor(req),
+      hostelId,
+      dto.version,
+    );
   }
 
   @Post('hostel-allocations/:id/approve')
@@ -89,8 +96,9 @@ export class TertiaryHousingController {
   @ProjectResponseOnto(HostelAllocationViewDto)
   approveAllocation(
     @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: ReviewedVersionDto,
     @Req() req: ExamRequest,
   ) {
-    return this.approvals.allocation(accommodationActor(req), id);
+    return this.approvals.allocation(accommodationActor(req), id, dto.version);
   }
 }

@@ -20,6 +20,7 @@ import {
   SIBLING,
   student,
   TENANT,
+  seen,
 } from './tertiary-accommodation.spec-helper';
 import { TertiaryApprovalsService } from './tertiary-approvals.service';
 import { TertiaryAllocationsService } from './tertiary-allocations.service';
@@ -43,7 +44,7 @@ function approved(
       ...args: Parameters<TertiaryAllocationsService['allocate']>
     ) => {
       const made = await drafts.allocate(...args);
-      return approvals.allocation(second, made.id);
+      return approvals.allocation(second, made.id, 0);
     },
     list: (...args: Parameters<TertiaryAllocationsService['list']>) =>
       drafts.list(...args),
@@ -65,7 +66,7 @@ async function setup(capacity = 2) {
     room_number: '101',
     capacity,
   });
-  await approvals.hostel(second, hostel.id);
+  await approvals.hostel(second, hostel.id, seen(store, hostel.id));
   const house = (n: number, bed = 'A', semester_id = SEMESTER) => ({
     room_id: room.id,
     bed_number: bed,

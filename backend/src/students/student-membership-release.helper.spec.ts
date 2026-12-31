@@ -105,7 +105,7 @@ describe('releaseStudentMemberships [PENDING MIGRATION — NOT DEPLOYED: transpo
       sql?.strings?.join('?').includes('public.hostel_allocations'),
     );
     expect(stay?.strings.join('?')).toContain('a.tenant_id =');
-    expect(stay?.values).toEqual([DAY, STUDENT, TENANT, TENANT]);
+    expect(stay?.values).toEqual([DAY, STUDENT, TENANT, TENANT, TENANT]);
   });
 
   it('scopes every release to the tenant as well as the student', async () => {

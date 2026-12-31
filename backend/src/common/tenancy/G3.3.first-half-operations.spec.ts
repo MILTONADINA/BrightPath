@@ -727,6 +727,10 @@ const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
     'tertiary.hostel.options',
     'tertiary.hostel.approve',
     'tertiary.hostel_allocation.approve',
+    'tertiary.hostel_change.list',
+    'tertiary.hostel_change.propose',
+    'tertiary.hostel_change.approve',
+    'tertiary.hostel_change.reject',
   ],
 };
 

@@ -100,4 +100,14 @@ export class HostelChangeViewDto {
   @ApiProperty() hostel_name!: string;
   @ApiProperty({ enum: HOSTEL_CHANGE_KINDS }) kind!: string;
   @ApiProperty({ description: 'What would change, in words' }) summary!: string;
+  @ApiProperty({ description: 'Send it back with the approval' })
+  version!: number;
+}
+
+/** An approval names the version the approver read. */
+export class ReviewedVersionDto {
+  @ApiProperty({ minimum: 0 })
+  @IsInt()
+  @Min(0)
+  version!: number;
 }

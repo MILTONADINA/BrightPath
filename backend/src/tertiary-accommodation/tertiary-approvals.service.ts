@@ -9,17 +9,22 @@ import {
 } from './tertiary-accommodation.helper';
 import { allocationView, hostelView } from './tertiary-accommodation.view';
 import { lockActiveLearner } from './tertiary-allocation-learner.helper';
-import { assertSecondPerson, awaitingApproval } from './tertiary-stay.helper';
+import {
+  assertReviewed,
+  assertSecondPerson,
+  awaitingApproval,
+} from './tertiary-stay.helper';
 
 /** Feature 06 FR-019: the second person's approval of a draft. */
 @Injectable()
 export class TertiaryApprovalsService {
   constructor(private readonly prisma: PrismaService) {}
 
-  hostel(actor: AccommodationActor, hostelId: string) {
+  hostel(actor: AccommodationActor, hostelId: string, reviewed: number) {
     return accommodationWrite(this.prisma, actor.tenantId, async (tx) => {
       const hostel = await findHostel(tx, actor, hostelId);
       if (!awaitingApproval(hostel)) return hostelView(hostel);
+      assertReviewed(hostel.version, reviewed);
       const authored = await tx.hostel_authors.findFirst({
         where: {
           tenant_id: actor.tenantId,
@@ -45,7 +50,11 @@ export class TertiaryApprovalsService {
     });
   }
 
-  allocation(actor: AccommodationActor, allocationId: string) {
+  allocation(
+    actor: AccommodationActor,
+    allocationId: string,
+    reviewed: number,
+  ) {
     return accommodationWrite(this.prisma, actor.tenantId, async (tx) => {
       const row = await findAllocation(tx, actor, allocationId);
       const hostel = row.hostel_rooms.university_hostels;
@@ -56,6 +65,7 @@ export class TertiaryApprovalsService {
         return allocationView(row, hostel.id);
       }
       assertSecondPerson(row, actor.actorId);
+      assertReviewed(row.version, reviewed);
       if (!hostel.is_active || row.hostel_rooms.is_available === false) {
         throw new ConflictException('The hostel or room is closed.');
       }

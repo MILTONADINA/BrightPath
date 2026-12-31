@@ -26,7 +26,7 @@ beforeEach(() => {
       return Promise.resolve({ data: options });
     if (url === '/tertiary/hostel-changes') {
       return Promise.resolve({
-        data: [{ id: 'c1', hostel_name: 'Baobab', summary: 'close room 7' }],
+        data: [{ id: 'c1', hostel_name: 'Baobab', summary: 'close room 7', version: 4 }],
       });
     }
     if (url.includes('/rooms')) {
@@ -46,6 +46,7 @@ beforeEach(() => {
             id: 'a1',
             status: 'allocated',
             awaiting_approval: true,
+            version: 0,
             learner_name: 'Juma Ali',
             hostel_name: 'Baobab',
             room_number: '7',
@@ -61,7 +62,7 @@ describe('FR-019 hostel stays screen', () => {
     const user = userEvent.setup();
     render(<TertiaryStays />);
     await user.click(await screen.findByRole('button', { name: 'Approve' }));
-    expect(post).toHaveBeenCalledWith('/tertiary/hostel-allocations/a1/approve', {});
+    expect(post).toHaveBeenCalledWith('/tertiary/hostel-allocations/a1/approve', { version: 0 });
 
     await user.click(screen.getByRole('combobox', { name: /Learner/ }));
     await user.click(await screen.findByRole('option', { name: 'Amina Otieno (R1)' }));
@@ -93,6 +94,6 @@ describe('FR-019 hostels screen', () => {
     await user.click(await screen.findByRole('button', { name: 'Close hostel' }));
     expect(post).toHaveBeenCalledWith('/tertiary/hostels/h1/changes', { kind: 'retire' });
     await user.click(await screen.findByRole('button', { name: 'Approve change' }));
-    expect(post).toHaveBeenCalledWith('/tertiary/hostel-changes/c1/approve', {});
+    expect(post).toHaveBeenCalledWith('/tertiary/hostel-changes/c1/approve', { version: 4 });
   });
 });

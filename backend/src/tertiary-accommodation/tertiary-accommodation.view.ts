@@ -29,6 +29,7 @@ export function hostelView(row: university_hostels): HostelViewDto {
     mess_attached: row.mess_attached ?? false,
     is_active: row.is_active,
     awaiting_approval: awaitingApproval(row) || undefined,
+    version: awaitingApproval(row) ? (row.version ?? 0) : undefined,
     total_rooms: row.total_rooms,
     total_capacity: row.total_capacity,
   };
@@ -64,6 +65,7 @@ export function allocationView(
     stay_starts_on: calendarDay(row.stay_starts_on) ?? undefined,
     stay_ends_on: calendarDay(row.stay_ends_on) ?? undefined,
     awaiting_approval: awaitingApproval(row) || undefined,
+    version: awaitingApproval(row) ? (row.version ?? 0) : undefined,
   };
 }
 

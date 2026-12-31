@@ -20,6 +20,7 @@ import { ProjectResponseOnto } from '../common/validation/response-projection';
 import {
   HostelChangeViewDto,
   ProposeHostelChangeDto,
+  ReviewedVersionDto,
 } from './dto/tertiary-hostel-change.dto';
 import { accommodationActor } from './tertiary-accommodation.actor';
 import {
@@ -67,9 +68,11 @@ export class TertiaryHostelChangesController {
   @ProjectResponseOnto(HostelChangeViewDto)
   approve(
     @Param('changeId', ParseUUIDPipe) changeId: string,
+    @Body() dto: ReviewedVersionDto,
     @Req() req: ExamRequest,
   ) {
-    return this.changes.decide(accommodationActor(req), changeId, true);
+    const actor = accommodationActor(req);
+    return this.changes.decide(actor, changeId, true, dto.version);
   }
 
   @Post('hostel-changes/:changeId/reject')

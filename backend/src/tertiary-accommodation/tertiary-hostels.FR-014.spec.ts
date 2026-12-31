@@ -17,6 +17,7 @@ import {
   SEMESTER,
   SIBLING,
   TENANT,
+  seen,
 } from './tertiary-accommodation.spec-helper';
 import { TertiaryHostelChangesService } from './tertiary-hostel-changes.service';
 import { TertiaryApprovalsService } from './tertiary-approvals.service';
@@ -169,9 +170,9 @@ describe('FR-014 hostel lifecycle (J088)', () => {
     const world = await withRoom();
     const { allocations, residency, hostelId, roomId } = world;
     // FR-019: approved by a second person, so it changes only by proposal.
-    await world.approvals.hostel(second, hostelId);
+    await world.approvals.hostel(second, hostelId, seen(world.store, hostelId));
     const held = await allocations.allocate(actor, house(roomId, 1));
-    await world.approvals.allocation(second, held.id);
+    await world.approvals.allocation(second, held.id, 0);
     const changes = new TertiaryHostelChangesService(
       world.store.client as never,
     );
@@ -183,16 +184,16 @@ describe('FR-014 hostel lifecycle (J088)', () => {
 
     const refused = async () => {
       for (const change of [retire, close]) {
-        await expect(changes.decide(second, change.id, true)).rejects.toThrow(
-          'still has 1 ',
-        );
+        await expect(
+          changes.decide(second, change.id, true, change.version),
+        ).rejects.toThrow('still has 1 ');
       }
     };
     await refused();
     await residency.checkIn(actor, held.id, { check_in_date: '2026-01-10' });
     await refused();
     await residency.checkOut(actor, held.id, { check_out_date: '2026-03-01' });
-    await changes.decide(second, close.id, true);
+    await changes.decide(second, close.id, true, close.version);
     expect(world.store.rows.hostel_rooms[0].is_available).toBe(false);
   });
 

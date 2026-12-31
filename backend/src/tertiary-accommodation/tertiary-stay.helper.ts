@@ -70,17 +70,25 @@ export const sharesDays = (row: Planned, stay: Stay): boolean =>
 export async function touchDraft(
   tx: Prisma.TransactionClient,
   actor: { tenantId: string; actorId: string },
-  hostel: Drafted & { id: string; organization_id: string },
+  hostel: Drafted & {
+    id: string;
+    organization_id: string;
+    version?: number | null;
+  },
 ): Promise<void> {
   if (!awaitingApproval(hostel)) {
     throw new ConflictException(
       'This hostel is approved: propose the change for a second person.',
     );
   }
+  // The drafter about to be replaced stays an author.
+  if (hostel.drafted_by) {
+    await recordAuthor(tx, { ...actor, actorId: hostel.drafted_by }, hostel);
+  }
   await recordAuthor(tx, actor, hostel);
   await tx.university_hostels.update({
     where: { id: hostel.id, tenant_id: actor.tenantId },
-    data: { drafted_by: actor.actorId },
+    data: { drafted_by: actor.actorId, version: (hostel.version ?? 0) + 1 },
   });
 }
 
@@ -97,5 +105,12 @@ export async function recordAuthor(
   };
   if (!(await tx.hostel_authors.findFirst({ where: own }))) {
     await tx.hostel_authors.create({ data: own });
+  }
+}
+
+/** An approval names the version its author read (409 otherwise). */
+export function assertReviewed(current: number | null, reviewed: number): void {
+  if ((current ?? 0) !== reviewed) {
+    throw new ConflictException('This changed since you opened it.');
   }
 }

@@ -2,6 +2,8 @@ import { Type } from 'class-transformer';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 
 export class HostelViewDto {
+  @ApiPropertyOptional({ description: 'Of a draft; sent with approval' })
+  version?: number;
   @ApiProperty() id!: string;
   @ApiProperty() organization_id!: string;
   @ApiProperty() hostel_code!: string;
@@ -43,6 +45,8 @@ export class HostelRoomPageDto {
 
 /** No money and no `special_requirements` (feature 06 FR-016, FR-018). */
 export class HostelAllocationViewDto {
+  @ApiPropertyOptional({ description: 'Of a draft; sent with approval' })
+  version?: number;
   @ApiProperty() id!: string;
   @ApiProperty() hostel_id!: string;
   @ApiProperty() room_id!: string;

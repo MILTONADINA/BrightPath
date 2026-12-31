@@ -59,7 +59,10 @@ function Stays() {
             {can?.can_approve && (
               <Stack direction="row" spacing={1}>
                 {stay.status === 'allocated' && stay.awaiting_approval && (
-                  <Button disabled={busy} onClick={() => void act(`${url}/approve`)}>
+                  <Button
+                    disabled={busy}
+                    onClick={() => void act(`${url}/approve`, { version: stay.version })}
+                  >
                     Approve
                   </Button>
                 )}

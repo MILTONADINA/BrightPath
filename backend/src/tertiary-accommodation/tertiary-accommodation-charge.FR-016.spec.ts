@@ -23,6 +23,7 @@ import {
   TENANT,
   VERSION,
   YEAR,
+  seen,
 } from './tertiary-accommodation.spec-helper';
 import { TertiaryApprovalsService } from './tertiary-approvals.service';
 import { TertiaryAccommodationChargeService } from './tertiary-accommodation-charge.service';
@@ -50,7 +51,7 @@ async function setup() {
     hostel.id,
     { room_number: '101', capacity: 2 },
   );
-  await approvals.hostel(second, hostel.id);
+  await approvals.hostel(second, hostel.id, seen(store, hostel.id));
   const allocation = await new TertiaryAllocationsService(prisma).allocate(
     actor,
     {
@@ -60,7 +61,7 @@ async function setup() {
       student_program_enrollment_id: enrolment(1),
     },
   );
-  await approvals.allocation(second, allocation.id);
+  await approvals.allocation(second, allocation.id, 0);
   return {
     store,
     allocationId: allocation.id,

@@ -10,6 +10,8 @@ BEGIN;
 
 ALTER TABLE public.university_hostels
   ADD COLUMN IF NOT EXISTS version integer NOT NULL DEFAULT 0;
+ALTER TABLE public.hostel_allocations
+  ADD COLUMN IF NOT EXISTS version integer NOT NULL DEFAULT 0;
 
 CREATE UNIQUE INDEX IF NOT EXISTS university_hostels_tenant_school_id_key
   ON public.university_hostels (tenant_id, organization_id, id);
@@ -28,6 +30,13 @@ CREATE TABLE IF NOT EXISTS public.hostel_authors (
     REFERENCES public.university_hostels (tenant_id, organization_id, id)
     ON DELETE CASCADE
 );
+
+-- Drafts recorded before this table: their drafter is already an author.
+INSERT INTO public.hostel_authors (tenant_id, organization_id, hostel_id, author_id)
+SELECT tenant_id, organization_id, id, drafted_by
+FROM public.university_hostels
+WHERE drafted_by IS NOT NULL AND approved_by IS NULL
+ON CONFLICT DO NOTHING;
 
 CREATE TABLE IF NOT EXISTS public.hostel_changes (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),

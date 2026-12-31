@@ -59,7 +59,10 @@ function Hostels() {
             <Stack direction="row" spacing={1} sx={{ mt: 1 }}>
               <Button onClick={() => setOpen(open === hostel.id ? '' : hostel.id)}>Rooms</Button>
               {can?.can_approve && hostel.awaiting_approval && (
-                <Button disabled={busy} onClick={() => void act(`${url}/approve`)}>
+                <Button
+                  disabled={busy}
+                  onClick={() => void act(`${url}/approve`, { version: hostel.version })}
+                >
                   Approve
                 </Button>
               )}
@@ -90,7 +93,11 @@ function Hostels() {
             <Stack direction="row" spacing={1} sx={{ mt: 1 }}>
               <Button
                 disabled={busy}
-                onClick={() => void act(`${CHANGES}/${encodeURIComponent(change.id)}/approve`)}
+                onClick={() =>
+                  void act(`${CHANGES}/${encodeURIComponent(change.id)}/approve`, {
+                    version: change.version,
+                  })
+                }
               >
                 Approve change
               </Button>

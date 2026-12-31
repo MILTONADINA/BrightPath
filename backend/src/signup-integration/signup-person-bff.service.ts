@@ -3,6 +3,8 @@ import type { SelfSignupService } from '../auth/self-signup/signup.service';
 import type { SignupStore } from '../auth/self-signup/signup.store';
 import type { SignupPreSchoolStore } from './signup-pre-school.store';
 import type { SignupSafeguards } from './signup-safeguards.composition';
+import type { ApprovedPriceReader } from '../platform-pricing/approved-price.reader';
+import { signupPricePreview } from './signup-price-preview.helper';
 
 /** The challenge id is server-held; a browser code can only confirm its own intent. */
 export class SignupPersonBffService {
@@ -14,12 +16,21 @@ export class SignupPersonBffService {
       SignupSafeguards,
       'reserve' | 'registered' | 'confirmed'
     > | null = null,
+    private readonly prices: Pick<ApprovedPriceReader, 'find'> | null = null,
   ) {}
+  /** A confirmed person, and nobody else, is shown the published price. */
+  private async schoolStep() {
+    const stage = 'school_details' as const;
+    if (!this.prices) return { stage };
+    return { stage, price: await signupPricePreview(this.prices) };
+  }
   async resume(handle: string) {
     const row = await this.sessions.read(handle);
     if (row.stage === 'registering')
       throw new ConflictException('SIGNUP_OUTCOME_UNKNOWN');
-    return { stage: row.stage };
+    return row.stage === 'school_details'
+      ? this.schoolStep()
+      : { stage: row.stage };
   }
   async register(
     handle: string,
@@ -77,6 +88,6 @@ export class SignupPersonBffService {
       email: registration.email,
     });
     await this.sessions.confirmed(row, registration.subject_id);
-    return { stage: 'school_details' as const };
+    return this.schoolStep();
   }
 }

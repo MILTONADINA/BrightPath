@@ -117,7 +117,8 @@ test('what two operators publish over HTTP is what a new school signs up against
     const browser = { ...headers, Cookie: boot.headers['set-cookie'][0].split(';')[0], 'X-BP-CSRF': boot.headers['x-bp-csrf'] };
     await http().post(`${signup}/register`).set(browser).send({ email, password }).expect(200);
     const code = mailbox.take(email).text.match(/\d{6}/)[0];
-    await http().post(`${signup}/confirm`).set(browser).send({ code }).expect(200);
+    const reply = await http().post(`${signup}/confirm`).set(browser).send({ code }).expect(200);
+    assert.deepEqual(data(reply).price, { status: 'unpublished' });
     return browser;
   }
   const open = (browser, intent) => http().post(`${signup}/school`).set(browser).set('Idempotency-Key', intent)
@@ -151,6 +152,11 @@ test('what two operators publish over HTTP is what a new school signs up against
     published[kind] = data(approved).version_id;
   }
   await new Promise((done) => setTimeout(done, Math.max(0, effective.getTime() - Date.now()) + 500));
+
+  // P8-61: the person sees those versions' price before the school exists.
+  const shown = data(await http().get(`${signup}/resume`).set(founder).expect(200)).price;
+  assert.deepEqual([shown.status, shown.trial_days, shown.price_list_version_id, shown.regions.KENYA.unit_minor],
+    ['published', 21, published.price_list, '12345']);
 
   const reply = await open(founder, 'idem-1');
   assert.equal(reply.status, 200, JSON.stringify(reply.body));

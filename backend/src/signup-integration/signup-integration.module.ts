@@ -91,6 +91,7 @@ import {
         SupabaseStrategy,
         SIGNUP_TRIAL_OFFERS,
         SIGNUP_TRIAL_TERMS,
+        ApprovedPriceReader,
       ],
       useFactory: (
         db: PrismaService,
@@ -99,11 +100,13 @@ import {
         strategy: SupabaseStrategy,
         offers: SignupTrialOffers | null,
         terms: SignupTrialTermsSource,
+        prices: ApprovedPriceReader,
       ) =>
         createSignupPersonBffRuntime(db, boot, bff, () => process.env, {
           strategy,
           offers,
           terms,
+          prices,
         }),
     },
   ],

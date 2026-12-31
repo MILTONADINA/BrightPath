@@ -6,6 +6,7 @@ import {
   type SignupSafeguards,
 } from './signup-safeguards.composition';
 import type { SignupTrialTermsSource } from './signup-trial-terms.port';
+import type { ApprovedPriceReader } from '../platform-pricing/approved-price.reader';
 import {
   loadBffConfig,
   resolveBffKeyVersions,
@@ -51,6 +52,8 @@ export interface SignupSchoolBindings {
   strategy: Pick<SupabaseStrategy, 'validateProviderAccessToken'>;
   offers: SignupTrialOffers | null;
   terms: SignupTrialTermsSource;
+  /** The approved price list shown before the school exists (P8-61). */
+  prices?: Pick<ApprovedPriceReader, 'find'>;
 }
 /** Private practice capture; the continuation never reaches an HTTP reply. */
 export function signupContinuationDelivery(
@@ -170,6 +173,7 @@ export function createSignupPersonBffRuntime(
       person,
       registrations,
       safeguards,
+      school?.prices ?? null,
     ),
     safeguards,
     bff,

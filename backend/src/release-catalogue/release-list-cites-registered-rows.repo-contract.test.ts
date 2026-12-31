@@ -118,6 +118,8 @@ const PENDING_REGISTRATION = [
     operation: 'university.research_thesis.dvc_pending_list',
     requirement: 'BP-THESIS-DVC-PENDING-LIST-001',
     binding: 'GET /api/v1/university/dvc/pending/thesis',
+    ledger: 'BM-242',
+  },
   // PENDING REGISTRATION: the staff time capture settings read and writer
   // (feature 43, J172). Reason: no register row names changing these settings.
   // Ledger BM-242. Review: verifier report to be named at the join (this cloud
@@ -576,6 +578,8 @@ const PENDING_REGISTRATION = [
     operation: 'release.cohort.read',
     requirement: 'BP-RELEASE-COHORT-READ-001',
     binding: 'GET /api/v1/control/cohorts',
+    ledger: 'BM-242',
+  },
   // PENDING REGISTRATION: school publication policy template, draft and sign
   // (J004). Ledger BM-242. Reason: the only register row for these acts is on
   // list A, and citing it would grow the practice release root.
@@ -604,71 +608,6 @@ const PENDING_REGISTRATION = [
     operation: 'publication.policy.sign',
     requirement: 'BP-ASSESSMENT-POLICY-SIGN-001',
     binding: 'POST /api/v1/academic-publication/policy/drafts/:id/sign',
-    ledger: 'BM-242',
-  },
-  // PENDING REGISTRATION: communication audiences and school quiet hours (J009,
-  // J010, feature 09). Ledger BM-242. Reason: no registered row names these acts.
-  // Review: verifier report to be named at the join (this cloud build:
-  // docs/evidence/cloud-reports/b1229-b3-enrol-setup-records-report.json)
-  // supervisor ruling 2026-12-23, owner confirms before main
-  {
-    operation: 'communication.audience.draft',
-    requirement: 'BP-COMMS-AUDIENCE-DRAFT-001',
-    binding: 'POST /api/v1/communication/audiences/drafts',
-    ledger: 'BM-242',
-  },
-  {
-    operation: 'communication.audience.publish',
-    requirement: 'BP-COMMS-AUDIENCE-PUBLISH-001',
-    binding: 'POST /api/v1/communication/audiences/drafts/:id/publish',
-    ledger: 'BM-242',
-  },
-  {
-    operation: 'communication.audience.drafts.list',
-    requirement: 'BP-COMMS-AUDIENCE-DRAFT-LIST-001',
-    binding: 'GET /api/v1/communication/audiences/drafts',
-    ledger: 'BM-242',
-  },
-  {
-    operation: 'communication.audience.draft.members.list',
-    requirement: 'BP-COMMS-AUDIENCE-MEMBER-LIST-001',
-    binding: 'GET /api/v1/communication/audiences/drafts/:id/members',
-    ledger: 'BM-242',
-  },
-  {
-    operation: 'communication.audience.versions.list',
-    requirement: 'BP-COMMS-AUDIENCE-VERSION-LIST-001',
-    binding: 'GET /api/v1/communication/audiences',
-    ledger: 'BM-242',
-  },
-  {
-    operation: 'communication.audience.candidates.list',
-    requirement: 'BP-COMMS-AUDIENCE-CANDIDATE-LIST-001',
-    binding: 'GET /api/v1/communication/audiences/member-candidates',
-    ledger: 'BM-242',
-  },
-  {
-    operation: 'communication.quiet_hours.draft',
-    requirement: 'BP-COMMS-QUIET-HOURS-DRAFT-001',
-    binding: 'POST /api/v1/communication/quiet-hours-policies/drafts',
-    ledger: 'BM-242',
-  },
-  {
-    operation: 'communication.quiet_hours.sign',
-    requirement: 'BP-COMMS-QUIET-HOURS-SIGN-001',
-    binding: 'POST /api/v1/communication/quiet-hours-policies/drafts/:id/sign',
-    ledger: 'BM-242',
-  },
-  {
-    operation: 'communication.quiet_hours.drafts.list',
-    requirement: 'BP-COMMS-QUIET-HOURS-DRAFT-LIST-001',
-    binding: 'GET /api/v1/communication/quiet-hours-policies/drafts',
-    ledger: 'BM-242',
-  },
-  {
-    operation: 'communication.quiet_hours.versions.list',
-    requirement: 'BP-COMMS-QUIET-HOURS-VERSION-LIST-001',
-    binding: 'GET /api/v1/communication/quiet-hours-policies',
     ledger: 'BM-242',
   },
   // Feature 38 FR-015: the producer of handover authorities had no row. Ledger

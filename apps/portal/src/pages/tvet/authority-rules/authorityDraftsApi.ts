@@ -45,6 +45,9 @@ export interface VocabularyDraft extends DraftBase {
   result_terms: { term: string; label: string }[];
 }
 
+/** The write routes require an Idempotency-Key: one per intended act. */
+const keyed = (key: string) => ({ headers: { 'Idempotency-Key': key } });
+
 export async function fetchDrafts(
   family: DraftFamily,
   organizationId: string,
@@ -62,10 +65,11 @@ export async function publishDraft(
   draft: AuthorityDraft,
   organizationId: string
 ): Promise<void> {
-  await backendApi.post(`/tvet/${family}-drafts/${encodeURIComponent(draft.id)}/publications`, {
-    organization_id: organizationId,
-    draft_digest: draft.draft_digest,
-  });
+  await backendApi.post(
+    `/tvet/${family}-drafts/${encodeURIComponent(draft.id)}/publications`,
+    { organization_id: organizationId, draft_digest: draft.draft_digest },
+    keyed(draft.id)
+  );
 }
 
 export async function saveRegulatorDraft(
@@ -74,7 +78,8 @@ export async function saveRegulatorDraft(
 ): Promise<void> {
   await backendApi.post(
     `/tvet/regulators/${encodeURIComponent(regulatorId)}/authority-drafts`,
-    draft
+    draft,
+    keyed(draft.intent_id)
   );
 }
 
@@ -84,6 +89,7 @@ export async function saveVocabularyDraft(
 ): Promise<void> {
   await backendApi.post(
     `/tvet/accreditors/${encodeURIComponent(accreditorId)}/vocabulary-drafts`,
-    draft
+    draft,
+    keyed(draft.intent_id)
   );
 }

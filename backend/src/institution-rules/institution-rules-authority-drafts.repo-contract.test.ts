@@ -265,7 +265,12 @@ async function publish(
   body: object,
 ) {
   as(drafter);
-  const drafted = await post(path, body);
+  // The keys the portal sends: the intent for a draft, the draft id to publish.
+  const drafted = await post(
+    path,
+    body,
+    (body as { intent_id: string }).intent_id,
+  );
   expect(drafted.status).toBe(201);
   const draft = data<{ id: string; draft_digest: string }>(drafted.body);
   const publication = {
@@ -291,7 +296,7 @@ async function publish(
   expect(
     answer(await post(route, { ...publication, draft_digest: '0'.repeat(64) })),
   ).toEqual([409, 'INSTITUTION.RULE_VERSION.CONFLICT']);
-  const published = await post(route, publication);
+  const published = await post(route, publication, draft.id);
   expect(published.status).toBe(201);
   const version = data<{ version_id: string; version_no: number }>(
     published.body,
@@ -397,9 +402,11 @@ describe('J160 from an empty school to a published competency rule', () => {
     const listed = await get(
       `tvet/regulator-authority-versions?organization_id=${school}`,
     );
-    expect(data<{ items: unknown[] }>(listed.body).items).toMatchObject([
-      { id: regulatorVersion, source_document_date: '2025-11-30' },
-    ]);
+    expect(data(listed.body)).toMatchObject({
+      items: [{ id: regulatorVersion, source_document_date: '2025-11-30' }],
+      next_cursor: null,
+      pagination: 'LIVE_KEYSET',
+    });
   });
 
   it('two drafts on one base: the second is shown stale and cannot publish', async () => {

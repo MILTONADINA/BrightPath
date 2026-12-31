@@ -125,6 +125,9 @@ describe('J160-AUTHORITY-DATA authority drafts on the authority rules screen', (
     await waitFor(() => expect(post).toHaveBeenCalledTimes(2));
     const [first, second] = post.mock.calls;
     expect(second).toEqual(first);
+    expect(first[2]).toEqual({
+      headers: { 'Idempotency-Key': (first[1] as { intent_id: string }).intent_id },
+    });
     expect(first[0]).toMatch(/^\/tvet\/regulators\/[0-9a-f-]{36}\/authority-drafts$/);
     expect(first[1]).toMatchObject({
       organization_id: ORG,
@@ -148,7 +151,9 @@ describe('J160-AUTHORITY-DATA authority drafts on the authority rules screen', (
     await waitFor(() =>
       expect(post).toHaveBeenCalledWith(
         `/tvet/regulator-authority-drafts/${pending.id}/publications`,
-        { organization_id: ORG, draft_digest: DIGEST }
+        { organization_id: ORG, draft_digest: DIGEST },
+        // The route requires the header; without it the publish answers 400.
+        { headers: { 'Idempotency-Key': pending.id } }
       )
     );
   });

@@ -20441,8 +20441,8 @@ lock; no test uses two database connections.
 **Why:** the platform cannot check a regulator's document, so the only control on a mistyped or invented rule is that a second person of the school reads it against the document.
 
 **Enforced by:**
-`backend/src/institution-rules/institution-rules-authority-drafts.repo-contract.test.ts`, run by
-`backend/jest.repo-contract.config.js`, and `backend/src/tvet/competency/tvet-producer-choices.pglite.spec.ts`,
+`backend/src/institution-rules/institution-rules-authority-drafts.repo-contract.test.ts` (backend
+repository-contract Jest) and `backend/src/tvet/competency/tvet-producer-choices.pglite.spec.ts`,
 discovered by backend Jest.
 
 ### INV-AUTHZ-175 — Operator activation execution MUST be exact and manifest-gated

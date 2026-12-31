@@ -260,6 +260,31 @@ const PINNED: Record<string, string> = {
   'grading.gpa_rule.current.read': 'GET /api/v1/grades/gpa-rules/current',
   'academic.assessment_assignment.list_mine': 'GET /api/v1/academic/assessment-assignments',
   'attendance.class.markable_list': 'GET /api/v1/attendance/markable-classes',
+  // Feature 04 FR-026 school policy set-up, listed and on no release list.
+  'admissions.evidence_criteria.record.list':
+    'GET /api/v1/admissions/schools/:organizationId/evidence-criteria/records',
+  'admissions.evidence_criteria.record.create':
+    'POST /api/v1/admissions/schools/:organizationId/evidence-criteria/records',
+  'admissions.evidence_criteria.version.publish':
+    'POST /api/v1/admissions/schools/:organizationId/evidence-criteria/publications',
+  'admissions.offer_terms.record.list':
+    'GET /api/v1/admissions/schools/:organizationId/offer-terms/records',
+  'admissions.offer_terms.record.create':
+    'POST /api/v1/admissions/schools/:organizationId/offer-terms/records',
+  'admissions.offer_terms.version.publish':
+    'POST /api/v1/admissions/schools/:organizationId/offer-terms/publications',
+  'admissions.expiry_policy.record.list':
+    'GET /api/v1/admissions/schools/:organizationId/expiry-policy/records',
+  'admissions.expiry_policy.record.create':
+    'POST /api/v1/admissions/schools/:organizationId/expiry-policy/records',
+  'admissions.expiry_policy.version.publish':
+    'POST /api/v1/admissions/schools/:organizationId/expiry-policy/publications',
+  'admissions.capacity.record.list':
+    'GET /api/v1/admissions/schools/:organizationId/capacity/records',
+  'admissions.capacity.record.create':
+    'POST /api/v1/admissions/schools/:organizationId/capacity/records',
+  'admissions.capacity.version.publish':
+    'POST /api/v1/admissions/schools/:organizationId/capacity/publications',
   'access.named_approver.read':
     'GET /api/v1/access/schools/:organizationId/approvers',
   'access.named_approver.issue':

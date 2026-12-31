@@ -169,6 +169,7 @@ import {
 } from './G3.3.tvet-rows.spec-helper';
 import { proveGradeConfigRead } from './G3.3.grade-config-rows.spec-helper';
 import { proveWirePrerequisite } from './G3.3.wire-rows.spec-helper';
+import { proveAdmissionsPolicy } from './G3.3.admissions-policy-rows.spec-helper';
 import { proveDietLimit } from './G3.3.diet-limit-rows.spec-helper';
 import {
   proveEvidenceCollector,
@@ -236,6 +237,7 @@ const PROVERS = {
   REPORT_CARD_DELIVERY: proveReportCardDelivery,
   BOUNDARY_PUBLICATION_REFUSAL: proveBoundaryPublicationRefusal,
   RETAINED_REPORT_REFUSAL: proveRetainedReportRefusal,
+  ADMISSIONS_POLICY: proveAdmissionsPolicy,
 } satisfies Record<string, Prover>;
 
 /** The kinds proven by the harness of this file rather than by PROVERS. */
@@ -587,6 +589,20 @@ const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
     'alumni.wire_prerequisite.list',
     'alumni.wire_prerequisite.draft',
     'alumni.wire_prerequisite.publish',
+  ],
+  ADMISSIONS_POLICY: [
+    'admissions.evidence_criteria.record.list',
+    'admissions.evidence_criteria.record.create',
+    'admissions.evidence_criteria.version.publish',
+    'admissions.offer_terms.record.list',
+    'admissions.offer_terms.record.create',
+    'admissions.offer_terms.version.publish',
+    'admissions.expiry_policy.record.list',
+    'admissions.expiry_policy.record.create',
+    'admissions.expiry_policy.version.publish',
+    'admissions.capacity.record.list',
+    'admissions.capacity.record.create',
+    'admissions.capacity.version.publish',
   ],
   GUARDIAN_DIET_LIMIT: [
     'boarding.diet_limit.declare',

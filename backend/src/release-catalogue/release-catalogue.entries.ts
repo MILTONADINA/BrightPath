@@ -7510,6 +7510,7 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
   },
   ...progressionPolicyEntries(),
   ...qualificationRecordEntries(),
+  ...admissionsPolicySetUpEntries(),
   ...WAVE_A1_CATALOGUE_ENTRIES,
   // Feature 96 FR-013: fragments/cohort-section-links.entries.ts, PENDING REGISTRATION.
   {
@@ -8638,6 +8639,82 @@ function hireExistingMemberEntries(): CatalogueEntry[] {
       semantic_digest: 'sem.v1:employment.existing_member.hire',
     },
   ];
+}
+
+/**
+ * Feature 04 FR-026: the twelve school policy set-up routes. Listed, and
+ * admitted by no profile: no boot rule, no release list names these ids or
+ * rows, so a release-restricted runtime refuses every one.
+ */
+function admissionsPolicySetUpEntries(): CatalogueEntry[] {
+  return (
+    [
+      [
+        'evidence_criteria',
+        'evidence-criteria',
+        'APPLICATION-EVIDENCE-REQUEST',
+      ],
+      ['offer_terms', 'offer-terms', 'ADMISSION-OFFER-ISSUE'],
+      ['expiry_policy', 'expiry-policy', 'APPLICATION-EXPIRE'],
+      ['capacity', 'capacity', 'ADMISSION-CAPACITY-RESERVE'],
+    ] as const
+  ).flatMap(([family, slug, row]) => {
+    const base = `/api/v1/admissions/schools/:organizationId/${slug}`;
+    const words = family.replace('_', ' ');
+    return (
+      [
+        ['record.list', `GET ${base}/records`],
+        ['record.create', `POST ${base}/records`],
+        ['version.publish', `POST ${base}/publications`],
+      ] as const
+    ).map(([act, binding]): CatalogueEntry => {
+      const id = `admissions.${family}.${act}`;
+      const read = act === 'record.list';
+      return {
+        catalogue_operation_id: id,
+        operation_class: 'BUSINESS_HTTP',
+        artifact_member: BACKEND_ARTIFACT_MEMBER,
+        binding,
+        client_versions: [],
+        requirement_id: `BP-${row}-001`,
+        acceptance_ids: [`BP-${row}-AC-001`],
+        scope_kind: 'TENANT_SCHOOL_RESOURCE',
+        authentication_class: 'USER',
+        dependencies: [],
+        data_class: 'TENANT_RECORD',
+        effect_class: read ? 'NONE' : 'ZERO_OR_ONE',
+        idempotency: read ? 'NONE' : 'INTENT_ID',
+        gates: [
+          'supabase-session',
+          'named-approver-grant',
+          read ? 'read-only' : 'intent-idempotency',
+          ...(act === 'version.publish' ? ['recent-reauth'] : []),
+          'tenant-school-predicate',
+          'manifest-admission',
+        ],
+        audit_policy: read
+          ? 'denial-audited-no-payload'
+          : 'state-change-audited',
+        signals: [DENIAL_SIGNAL],
+        recovery_path: read
+          ? 'repeat the read'
+          : 'replay the same intent_id; a stored version is never changed',
+        purpose: {
+          'record.list': `list the recorded ${words} values of one school`,
+          'record.create': `record the ${words} values the caller authored`,
+          'version.publish': `publish ${words} values another person wrote`,
+        }[act],
+        resource_scope: 'one leaf school (path) of the session tenant',
+        duty_separation:
+          act === 'version.publish'
+            ? 'the school-named publisher is never the person who wrote the values'
+            : 'a person the school currently names for this family; a role name grants nothing',
+        projection: 'the declared fields of the record or version only',
+        effect_time_revalidation: ['ENTITLEMENT', 'RELATIONSHIP', 'PROFILE'],
+        semantic_digest: `sem.v1:${id}`,
+      };
+    });
+  });
 }
 
 function progressionPolicyEntries(): CatalogueEntry[] {

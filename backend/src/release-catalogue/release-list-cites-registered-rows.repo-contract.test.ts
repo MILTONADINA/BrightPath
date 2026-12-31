@@ -613,6 +613,7 @@ const PENDING_REGISTRATION = [
     binding: 'GET /api/v1/grades/gpa-rules/current',
     ledger: 'BM-242',
   },
+  },
 ] as const;
 
 const product = (path: string): string =>

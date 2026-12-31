@@ -3485,6 +3485,21 @@ export const API_OPERATIONS = {
     path: '/api/v1/calendar/export/ical',
     tags: ['Calendar'],
   },
+  CapacityPublicationController_list: {
+    method: 'GET',
+    path: '/api/v1/admissions/schools/{organizationId}/capacity/records',
+    tags: ['Admissions policy set-up'],
+  },
+  CapacityPublicationController_publish: {
+    method: 'POST',
+    path: '/api/v1/admissions/schools/{organizationId}/capacity/publications',
+    tags: ['Admissions policy set-up'],
+  },
+  CapacityPublicationController_record: {
+    method: 'POST',
+    path: '/api/v1/admissions/schools/{organizationId}/capacity/records',
+    tags: ['Admissions policy set-up'],
+  },
   ChildConsentPolicyController_getPolicy: {
     method: 'GET',
     path: '/api/v1/students/child-consent-policy',
@@ -5300,6 +5315,21 @@ export const API_OPERATIONS = {
     path: '/api/v1/events',
     tags: ['Events'],
   },
+  EvidenceCriteriaPublicationController_list: {
+    method: 'GET',
+    path: '/api/v1/admissions/schools/{organizationId}/evidence-criteria/records',
+    tags: ['Admissions policy set-up'],
+  },
+  EvidenceCriteriaPublicationController_publish: {
+    method: 'POST',
+    path: '/api/v1/admissions/schools/{organizationId}/evidence-criteria/publications',
+    tags: ['Admissions policy set-up'],
+  },
+  EvidenceCriteriaPublicationController_record: {
+    method: 'POST',
+    path: '/api/v1/admissions/schools/{organizationId}/evidence-criteria/records',
+    tags: ['Admissions policy set-up'],
+  },
   EvidenceHoldController_place: {
     method: 'POST',
     path: '/api/v1/communication/evidence-holds',
@@ -5444,6 +5474,21 @@ export const API_OPERATIONS = {
     method: 'PATCH',
     path: '/api/v1/exams/sessions/{id}',
     tags: ['Exams'],
+  },
+  ExpiryPolicyPublicationController_list: {
+    method: 'GET',
+    path: '/api/v1/admissions/schools/{organizationId}/expiry-policy/records',
+    tags: ['Admissions policy set-up'],
+  },
+  ExpiryPolicyPublicationController_publish: {
+    method: 'POST',
+    path: '/api/v1/admissions/schools/{organizationId}/expiry-policy/publications',
+    tags: ['Admissions policy set-up'],
+  },
+  ExpiryPolicyPublicationController_record: {
+    method: 'POST',
+    path: '/api/v1/admissions/schools/{organizationId}/expiry-policy/records',
+    tags: ['Admissions policy set-up'],
   },
   ExportController_getStaffJson: {
     method: 'GET',
@@ -10324,6 +10369,21 @@ export const API_OPERATIONS = {
     method: 'POST',
     path: '/api/v1/auth/oauth/start',
     tags: ['Auth ceremonies'],
+  },
+  OfferTermsPublicationController_list: {
+    method: 'GET',
+    path: '/api/v1/admissions/schools/{organizationId}/offer-terms/records',
+    tags: ['Admissions policy set-up'],
+  },
+  OfferTermsPublicationController_publish: {
+    method: 'POST',
+    path: '/api/v1/admissions/schools/{organizationId}/offer-terms/publications',
+    tags: ['Admissions policy set-up'],
+  },
+  OfferTermsPublicationController_record: {
+    method: 'POST',
+    path: '/api/v1/admissions/schools/{organizationId}/offer-terms/records',
+    tags: ['Admissions policy set-up'],
   },
   OfflineBoundariesController_manifest: {
     method: 'GET',

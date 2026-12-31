@@ -7,6 +7,11 @@
  */
 import { ExecutionContext, INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
+import {
+  API_REPLAY_RETENTION_ENV,
+  API_REPLAY_WINDOW_ENV,
+} from '../common/api-replay/api-replay-window.config';
+import { IdempotencyInterceptor } from '../common/interceptors/idempotency.interceptor';
 import { randomUUID } from 'node:crypto';
 import request = require('supertest');
 import { AuthoritySourceResolver } from '../auth/role-grants/authority-source.resolver';
@@ -238,9 +243,19 @@ describe('the owner picks the institution type (SV-8, SV-AC9)', () => {
       })
       .compile();
     app = module.createNestApplication();
+    app.useGlobalInterceptors(new IdempotencyInterceptor(module.get(PrismaService)));
     app.useGlobalPipes(new BrightPathValidationPipe());
     await app.init();
   });
+
+  beforeEach(() => {
+    jest.replaceProperty(process, 'env', {
+      ...process.env,
+      [API_REPLAY_WINDOW_ENV]: String(DAY),
+      [API_REPLAY_RETENTION_ENV]: String(2 * DAY),
+    });
+  });
+  afterEach(() => jest.restoreAllMocks());
 
   afterAll(async () => {
     await app?.close();
@@ -388,5 +403,47 @@ describe('the owner picks the institution type (SV-8, SV-AC9)', () => {
     );
     expect(next.body.meta.nextCursor).toBeNull();
     await server().get(PATH).query({ limit: 101 }).expect(400);
+  });
+
+  it('SV-AC12 refuses an expired factor, accepts the same key once and protects replay', async () => {
+    asOwner(other);
+    const store = new SessionElevationStore(app.get(PrismaService));
+    const elevate = async (now: number) => {
+      await db.sql('SET session_replication_role = replica');
+      try {
+        await store.grant(
+          {
+            tenantId: other.tenantId,
+            userId: other.owner,
+            sessionId: other.sessionId,
+            sessionGeneration: 1,
+          },
+          'TENANT_LIFECYCLE',
+          { id: 'f1', version: 1 },
+          ELEVATION_METHOD,
+          now,
+        );
+      } finally {
+        await db.sql('SET session_replication_role = DEFAULT');
+      }
+    };
+    const intent = body();
+    const send = () => pick(other.schoolId, intent);
+    const before = await rows();
+    await elevate(Date.now() - DAY);
+    expect((await send().expect(403)).body.code).toBe(NOT_GRANTED);
+    expect(await rows()).toEqual(before);
+    await elevate(Date.now());
+    const first = await send().expect(201);
+    expect((await send().expect(201)).body).toEqual(first.body);
+    await elevate(Date.now() - DAY);
+    await send().expect(403);
+    expect((await rows()).filter((row) => row.startsWith(other.schoolId))).toEqual([
+      `${other.schoolId}:1:PRIMARY`,
+    ]);
+    expect(await db.sql(
+      `SELECT user_id FROM public.audit_logs WHERE tenant_id = $1 AND action = 'taxonomy.version.appended'`,
+      [other.tenantId],
+    )).toEqual([{ user_id: other.owner }]);
   });
 });

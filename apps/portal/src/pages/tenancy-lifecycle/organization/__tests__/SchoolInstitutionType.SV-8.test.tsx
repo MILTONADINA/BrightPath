@@ -21,7 +21,8 @@ vi.mock('@/lib/backend-api', () => ({
     post: (...args: unknown[]) => mockPost(...args),
   },
 }));
-vi.mock('@/components/web-session/useStepUp', () => ({ useStepUp: () => ({ requestStepUp: async () => true }) }));
+const requestStepUp = vi.fn();
+vi.mock('@/components/web-session/useStepUp', () => ({ useStepUp: () => ({ requestStepUp }) }));
 vi.mock('@/lib/web-session/session-mode', () => ({ isBffSessionMode: () => true }));
 vi.mock('@/components/layout/RoleBasedLayout', () => ({ RoleBasedLayout: () => <Outlet /> }));
 vi.mock('@/components/RBACRoute', () => ({
@@ -41,6 +42,7 @@ const SCHOOLS = [
 ];
 
 beforeEach(() => {
+  requestStepUp.mockReset().mockResolvedValue(true);
   mockGet.mockReset();
   mockPost.mockReset();
   mockGet.mockResolvedValue(page(SCHOOLS));
@@ -86,6 +88,24 @@ describe('SV-AC10 the owner picks the institution type', () => {
     expect(body).toMatchObject({ institution_type: 'PRIMARY', reason: 'Registered as primary' });
     expect(config.headers['Idempotency-Key']).toBe(body.intent_id);
     expect(screen.queryByRole('button', { name: 'Choose type for Lake College' })).not.toBeInTheDocument();
+  });
+
+  it.each([true, false])('SV-AC12 retries only after confirmation (%s), once with identical input', async (confirmed) => {
+    const user = userEvent.setup();
+    await open();
+    const dialog = await choose(user);
+    requestStepUp.mockClear().mockResolvedValue(confirmed);
+    mockPost.mockRejectedValueOnce(httpError(403, 'LIFECYCLE.OPERATION.NOT_GRANTED')).mockResolvedValue({ data: {} });
+    await user.dblClick(within(dialog).getByRole('button', { name: 'Confirm' }));
+    expect(requestStepUp).toHaveBeenCalledExactlyOnceWith('TENANT_LIFECYCLE');
+    if (confirmed) {
+      expect(await screen.findByText('Hill School is now set to Primary.')).toBeInTheDocument();
+      expect(mockPost).toHaveBeenCalledTimes(2);
+      expect(mockPost.mock.calls[1]).toEqual(mockPost.mock.calls[0]);
+    } else {
+      expect(mockPost).toHaveBeenCalledTimes(1);
+      expect(dialog).toBeInTheDocument();
+    }
   });
 
   it('keeps the dialog and announces a refused pick', async () => {

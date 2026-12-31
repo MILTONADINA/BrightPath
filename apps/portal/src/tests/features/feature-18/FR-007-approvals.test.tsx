@@ -17,6 +17,8 @@ import { IDS, correction, failure, money } from './fr-007-fixtures';
 
 expect.extend(toHaveNoViolations);
 
+import { WithQueries, listedSources } from '@/tests/support/correction-source';
+
 vi.mock('@/lib/api/financial/finance-adjustments/client', () => ({
   recordManualSettlement: vi.fn(),
   getSettlement: vi.fn(),
@@ -272,7 +274,8 @@ describe('FR-007 correction approvals screen', () => {
 
 describe('FR-007 corrections screen links to approvals', () => {
   it('no longer says opening a correction is unavailable and links to the approvals list', () => {
-    render(<CorrectionsPage />);
+    api.getLedgerReport.mockResolvedValue({ ok: true, value: listedSources() });
+    render(<WithQueries><CorrectionsPage /></WithQueries>);
     expect(screen.queryByText(/not available yet/i)).not.toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Corrections waiting for approval' })).toHaveAttribute(
       'href',

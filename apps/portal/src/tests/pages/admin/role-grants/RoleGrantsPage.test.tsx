@@ -74,7 +74,8 @@ it('sends status and person filters and resets pagination', async () => {
   mount(); await screen.findByText('School Administrator');
   fireEvent.change(screen.getByLabelText('Access status'), { target: { value: 'revoked' } });
   await waitFor(() => expect(mocks.get).toHaveBeenCalledWith('/access/role-grants', { params: { page: 1, limit: 25, status: 'revoked' } }));
-  fireEvent.change(screen.getByLabelText('Person principal ID'), { target: { value: grant.principal_id } });
+  await waitFor(() => expect(screen.getByLabelText('Person').querySelector(`option[value="${grant.principal_id}"]`)).not.toBeNull());
+  fireEvent.change(screen.getByLabelText('Person'), { target: { value: grant.principal_id } });
   await waitFor(() => expect(mocks.get).toHaveBeenCalledWith('/access/role-grants', { params: {
     page: 1, limit: 25, status: 'revoked', principalId: grant.principal_id } }));
 });

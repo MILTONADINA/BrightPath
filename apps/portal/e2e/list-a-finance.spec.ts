@@ -340,7 +340,7 @@ declareListAJourney('finance collection and adjustments', ['finance', 'financeAp
     }) => {
       const id = requireSettlement();
       await openFinanceScreen(page, '/finance/adjustments/corrections', /financial corrections/i);
-      await page.getByLabel('Source settlement ID').fill(id);
+      await page.getByLabel('Payment to correct').selectOption(id);
       await page.getByRole('button', { name: 'Load source' }).click();
       const prepare = page.getByRole('form', { name: 'Prepare correction' });
       await expect(prepare).toBeVisible({ timeout: 15_000 });

@@ -9,6 +9,7 @@ import {
   LEAVE_PROBE_NAME,
   renderWithLeaveProbe,
 } from '@/tests/components/unsaved-input/guarded-screen-harness';
+import { WithQueries, chooseSource, listedSources } from '@/tests/support/correction-source';
 
 vi.mock('@/lib/api/financial/finance-adjustments/client', () => ({
   recordManualSettlement: vi.fn(),
@@ -26,8 +27,8 @@ const api = vi.mocked(client);
 /** Loads the source settlement, then types a correction; leaves the form unsent. */
 async function typeCorrection(user: ReturnType<typeof userEvent.setup>) {
   api.getSettlement.mockResolvedValue({ ok: true, value: settlement });
-  await user.type(screen.getByLabelText(/^Source settlement ID/), IDS.settlement);
-  await user.keyboard('{Enter}');
+  await chooseSource();
+  await user.click(screen.getByRole('button', { name: 'Load source' }));
   await screen.findByText('Step 2: Prepare the correction');
   await user.selectOptions(screen.getByLabelText(/^Kind of correction/), 'refund');
   await user.type(screen.getByLabelText(/^Amount \(KES\)/), '200');
@@ -38,11 +39,12 @@ async function typeCorrection(user: ReturnType<typeof userEvent.setup>) {
 describe('G5.8 unsaved input: financial corrections', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    api.getLedgerReport.mockResolvedValue({ ok: true, value: listedSources() });
   });
 
   it('warns on in-app navigation with typed input, and Stay keeps the correction', async () => {
     const user = userEvent.setup();
-    renderWithLeaveProbe(<CorrectionsPage />);
+    renderWithLeaveProbe(<WithQueries><CorrectionsPage /></WithQueries>);
     await typeCorrection(user);
 
     await user.click(screen.getByRole('link', { name: LEAVE_PROBE_NAME }));
@@ -56,7 +58,7 @@ describe('G5.8 unsaved input: financial corrections', () => {
 
   it('Leave discards the typed correction and navigates away', async () => {
     const user = userEvent.setup();
-    renderWithLeaveProbe(<CorrectionsPage />);
+    renderWithLeaveProbe(<WithQueries><CorrectionsPage /></WithQueries>);
     await typeCorrection(user);
 
     await user.click(screen.getByRole('link', { name: LEAVE_PROBE_NAME }));
@@ -71,7 +73,7 @@ describe('G5.8 unsaved input: financial corrections', () => {
       failure: failure('denied', 'FINANCE.CAPABILITY.DENIED'),
     });
     const user = userEvent.setup();
-    renderWithLeaveProbe(<CorrectionsPage />);
+    renderWithLeaveProbe(<WithQueries><CorrectionsPage /></WithQueries>);
     await typeCorrection(user);
     await user.type(screen.getByLabelText(/^Evidence reference/), 'FORM-7');
     await user.click(screen.getByRole('button', { name: 'Send for approval' }));
@@ -87,7 +89,7 @@ describe('G5.8 unsaved input: financial corrections', () => {
   it('a prepared correction does not warn when leaving', async () => {
     api.prepareCorrection.mockResolvedValue({ ok: true, value: correction('pending') });
     const user = userEvent.setup();
-    renderWithLeaveProbe(<CorrectionsPage />);
+    renderWithLeaveProbe(<WithQueries><CorrectionsPage /></WithQueries>);
     await typeCorrection(user);
     await user.type(screen.getByLabelText(/^Evidence reference/), 'FORM-7');
     await user.click(screen.getByRole('button', { name: 'Send for approval' }));

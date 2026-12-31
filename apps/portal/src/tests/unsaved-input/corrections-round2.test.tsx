@@ -4,7 +4,8 @@ import CorrectionsPage from '@/pages/finance/adjustments/CorrectionsPage';
 import CorrectionApprovalsPage from '@/pages/finance/adjustments/CorrectionApprovalsPage';
 import { IDS, correction, failure, settlement, money } from '@/tests/features/feature-18/fr-007-fixtures';
 import { leaveEditor, mountGuarded, unloadPrevented } from './guard-test-helper';
-const api = vi.hoisted(() => ({ getSettlement: vi.fn(), prepareCorrection: vi.fn(), decideCorrection: vi.fn(), listCorrections: vi.fn(), getCorrection: vi.fn() }));
+import { WithQueries, chooseSource, listedSources, sourceField } from '@/tests/support/correction-source';
+const api = vi.hoisted(() => ({ getSettlement: vi.fn(), prepareCorrection: vi.fn(), decideCorrection: vi.fn(), listCorrections: vi.fn(), getCorrection: vi.fn(), getLedgerReport: vi.fn() }));
 vi.mock('@/lib/api/financial/finance-adjustments/client', () => api);
 const detail = {
   ...correction('pending_approval'), reason: 'Test reason', evidence_ref: 'evidence-1', destination_ref: null,
@@ -14,6 +15,7 @@ const detail = {
 beforeEach(() => {
   for (const mock of Object.values(api)) mock.mockReset();
   api.getSettlement.mockResolvedValue({ ok: true, value: settlement });
+  api.getLedgerReport.mockResolvedValue({ ok: true, value: listedSources() });
   api.prepareCorrection.mockResolvedValue({ ok: true, value: correction('pending_approval') });
   api.decideCorrection.mockResolvedValueOnce({ ok: false, failure: failure('error', 'INTERNAL') })
     .mockResolvedValueOnce({ ok: true, value: correction('approved') });
@@ -26,13 +28,13 @@ async function stay() {
 }
 it('source lookup refusal preserves ID and intercepts leave; matching server receipt releases', async () => {
   api.getSettlement.mockReset().mockResolvedValueOnce({ ok: false, failure: failure('error', 'INTERNAL') }).mockResolvedValueOnce({ ok: true, value: settlement });
-  mountGuarded(<CorrectionsPage />);
-  fireEvent.change(screen.getByLabelText(/^Source settlement ID/), { target: { value: IDS.settlement } });
+  mountGuarded(<WithQueries><CorrectionsPage /></WithQueries>);
+  await chooseSource();
   expect(unloadPrevented()).toBe(true);
   fireEvent.click(screen.getByRole('button', { name: 'Load source' }));
   await screen.findByText('Request ID: req-fr007-1');
   await stay();
-  expect(screen.getByLabelText(/^Source settlement ID/)).toHaveValue(IDS.settlement);
+  expect(sourceField()).toHaveValue(IDS.settlement);
   expect(unloadPrevented()).toBe(true);
   fireEvent.click(screen.getByRole('button', { name: 'Load source' }));
   await screen.findByRole('form', { name: 'Prepare correction' });
@@ -41,9 +43,9 @@ it('source lookup refusal preserves ID and intercepts leave; matching server rec
 });
 for (const family of ['preparer decision', 'approvals decision']) {
   it(`${family}: refusal retains note, leave is intercepted, successful decision unmounts and releases`, async () => {
-    mountGuarded(family === 'preparer decision' ? <CorrectionsPage /> : <CorrectionApprovalsPage />);
+    mountGuarded(family === 'preparer decision' ? <WithQueries><CorrectionsPage /></WithQueries> : <CorrectionApprovalsPage />);
     if (family === 'preparer decision') {
-      fireEvent.change(screen.getByLabelText(/^Source settlement ID/), { target: { value: IDS.settlement } });
+      await chooseSource();
       fireEvent.click(screen.getByRole('button', { name: 'Load source' }));
       const kind = await screen.findByLabelText(/^Kind of correction/);
       fireEvent.change(kind, { target: { value: 'refund' } });

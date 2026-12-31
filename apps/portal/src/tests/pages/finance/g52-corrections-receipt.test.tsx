@@ -14,6 +14,8 @@ import { MemoryRouter } from 'react-router-dom';
 import CorrectionsPage from '@/pages/finance/adjustments/CorrectionsPage';
 import { IDS, correction, settlement } from '@/tests/features/feature-18/fr-007-fixtures';
 
+import { WithQueries, chooseSource, listedSources, sourceField } from '@/tests/support/correction-source';
+
 const http = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn(), put: vi.fn(), patch: vi.fn() }));
 vi.mock('@/lib/api/backend-api-client', () => ({ backendApi: http }));
 
@@ -31,12 +33,12 @@ function deferred<T>() {
 
 const keyOf = (call: unknown[]) =>
   (call[2] as { headers: Record<string, string> }).headers['Idempotency-Key'];
-const page = () => render(<CorrectionsPage />, { wrapper: MemoryRouter });
+const page = () => render(<WithQueries><CorrectionsPage /></WithQueries>, { wrapper: MemoryRouter });
 const recordHeading = () => screen.queryByRole('heading', { name: 'Correction' });
 
 async function loadSourceAndPrepare(user: ReturnType<typeof userEvent.setup>) {
+  await chooseSource();
   http.get.mockResolvedValueOnce({ data: settlement });
-  await user.type(screen.getByLabelText(/^Source settlement ID/), IDS.settlement);
   await user.click(screen.getByRole('button', { name: 'Load source' }));
   await screen.findByRole('form', { name: 'Prepare correction' });
   await user.selectOptions(screen.getByLabelText(/^Kind of correction/), 'refund');
@@ -50,6 +52,7 @@ async function loadSourceAndPrepare(user: ReturnType<typeof userEvent.setup>) {
 describe('G5.2 finance correction: recorded only with the server receipt', () => {
   beforeEach(() => {
     Object.values(http).forEach((fn) => fn.mockReset());
+    http.get.mockResolvedValue({ data: listedSources() });
     Object.defineProperty(window.navigator, 'onLine', { configurable: true, get: () => true });
   });
 
@@ -114,7 +117,7 @@ describe('G5.2 finance correction: recorded only with the server receipt', () =>
     page();
     expect(recordHeading()).toBeNull();
     expect(screen.queryByText(/Result unknown/)).toBeNull();
-    expect(screen.getByLabelText(/^Source settlement ID/)).toHaveValue('');
+    expect(sourceField()).toHaveValue('');
     expect(screen.queryByRole('form', { name: 'Prepare correction' })).toBeNull();
   });
 });

@@ -1,5 +1,5 @@
 /**
- * B1229-AC1: the payment to reverse is chosen from the recorded settlements
+ * B1229-AC1: the payment to reverse (and, AC-8, to correct) is chosen from the recorded settlements
  * (GET finance/ledger-reports/settlements, BP-FIN-VIEW-001), never typed. The
  * pages of one visit share the first page's `as_of` cohort. A payment already
  * chosen (from the settlement screen's link) stays chosen when the list does
@@ -35,9 +35,15 @@ async function readPage(cursor: Cursor): Promise<LedgerReport> {
 export function SettlementPicker({
   value,
   onChange,
+  label = 'Payment to reverse',
+  id = 'reversal-settlement',
+  error,
 }: {
   value: string;
   onChange: (settlementId: string) => void;
+  label?: string;
+  id?: string;
+  error?: string;
 }) {
   const query = useInfiniteQuery<
     LedgerReport,
@@ -67,14 +73,15 @@ export function SettlementPicker({
         <PickerFailure kind={failureKind(query.error)} onRetry={() => void query.refetch()} />
       )}
       <TextField
-        id="reversal-settlement"
+        id={id}
         select
         fullWidth
         required
-        label="Payment to reverse"
+        label={label}
+        error={Boolean(error)}
         value={value}
         onChange={(event) => onChange(event.target.value)}
-        helperText={help}
+        helperText={error ?? help}
         slotProps={{ select: { native: true }, inputLabel: { shrink: true } }}
       >
         <option value="">Choose a payment</option>

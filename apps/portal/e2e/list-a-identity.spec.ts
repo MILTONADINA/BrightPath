@@ -35,7 +35,7 @@ async function openGrants(page: Page) {
 
 /** The grant table filtered to the grantee and one status. */
 async function granteeRows(page: Page, status: 'active' | 'revoked' | 'all') {
-  await page.getByLabel('Person principal ID').fill(GRANTEE_ID);
+  await page.getByLabel('Person', { exact: true }).selectOption(GRANTEE_ID);
   await page.getByLabel('Access status').selectOption(status);
   const table = page.getByRole('table', { name: 'School access grants' });
   await expect(table).toBeVisible({ timeout: 15_000 });

@@ -185,7 +185,7 @@ declareListAJourney('invitation acceptance and password recovery through the BFF
         // 6. Read back on the administrator's grant list (the screen BP-GRANT-ISSUE-001 reads back on): the invitee's
         //    principal holds exactly one active teacher grant.
         await admin.goto('/admin/role-grants', { waitUntil: 'domcontentloaded' });
-        await admin.getByLabel('Person principal ID').fill(inviteeId);
+        await admin.getByLabel('Person', { exact: true }).selectOption(inviteeId);
         await admin.getByLabel('Access status').selectOption('active');
         const table = admin.getByRole('table', { name: 'School access grants' });
         await expect(table).toBeVisible({ timeout: 15_000 });

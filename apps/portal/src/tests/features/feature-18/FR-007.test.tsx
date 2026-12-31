@@ -29,6 +29,8 @@ import {
   statementStudents,
 } from './fr-007-fixtures';
 
+import { WithQueries, chooseSource, listedSources } from '@/tests/support/correction-source';
+
 expect.extend(toHaveNoViolations);
 
 vi.mock('@/lib/api/financial/finance-adjustments/client', () => ({
@@ -180,10 +182,14 @@ describe('FR-007 record settlement screen', () => {
 });
 
 describe('FR-007 corrections screen', () => {
+  beforeEach(() => {
+    api.getLedgerReport.mockResolvedValue({ ok: true, value: listedSources() });
+  });
+
   async function prepare(user: ReturnType<typeof userEvent.setup>) {
     api.getSettlement.mockResolvedValue({ ok: true, value: settlement });
-    await user.type(screen.getByLabelText(/^Source settlement ID/), IDS.settlement);
-    await user.keyboard('{Enter}');
+    await chooseSource();
+    await user.click(screen.getByRole('button', { name: 'Load source' }));
     await screen.findByText('Step 2: Prepare the correction');
     await user.selectOptions(screen.getByLabelText(/^Kind of correction/), 'refund');
     await user.type(screen.getByLabelText(/^Amount \(KES\)/), '200');
@@ -197,7 +203,7 @@ describe('FR-007 corrections screen', () => {
     api.prepareCorrection.mockResolvedValue({ ok: true, value: correction('pending_approval') });
     api.decideCorrection.mockResolvedValue({ ok: true, value: correction('approved') });
     const user = userEvent.setup();
-    const { container } = render(<CorrectionsPage />);
+    const { container } = render(<WithQueries><CorrectionsPage /></WithQueries>);
     await expectAccessible(container);
     await prepare(user);
     expect(await screen.findByText('Status: Waiting for approval')).toBeInTheDocument();
@@ -216,7 +222,7 @@ describe('FR-007 corrections screen', () => {
   ])('shows %s as its own state', async (code, label) => {
     api.prepareCorrection.mockResolvedValue({ ok: false, failure: failure('conflict', code) });
     const user = userEvent.setup();
-    const { container } = render(<CorrectionsPage />);
+    const { container } = render(<WithQueries><CorrectionsPage /></WithQueries>);
     await prepare(user);
     expect(await screen.findByText(label)).toBeInTheDocument();
     expect(screen.getByText('Request ID: req-fr007-1')).toBeInTheDocument();

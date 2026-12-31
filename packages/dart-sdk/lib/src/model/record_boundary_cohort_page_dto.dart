@@ -14,17 +14,12 @@ part 'record_boundary_cohort_page_dto.g.dart';
 /// RecordBoundaryCohortPageDto
 ///
 /// Properties:
-/// * [pagination]
 /// * [data]
 /// * [meta]
 @BuiltValue()
 abstract class RecordBoundaryCohortPageDto
     implements
         Built<RecordBoundaryCohortPageDto, RecordBoundaryCohortPageDtoBuilder> {
-  @BuiltValueField(wireName: r'pagination')
-  RecordBoundaryCohortPageDtoPaginationEnum get pagination;
-  // enum paginationEnum {  LIVE_KEYSET,  };
-
   @BuiltValueField(wireName: r'data')
   BuiltList<RecordBoundaryCohortViewDto> get data;
 
@@ -61,11 +56,6 @@ class _$RecordBoundaryCohortPageDtoSerializer
     RecordBoundaryCohortPageDto object, {
     FullType specifiedType = FullType.unspecified,
   }) sync* {
-    yield r'pagination';
-    yield serializers.serialize(
-      object.pagination,
-      specifiedType: const FullType(RecordBoundaryCohortPageDtoPaginationEnum),
-    );
     yield r'data';
     yield serializers.serialize(
       object.data,
@@ -102,14 +92,6 @@ class _$RecordBoundaryCohortPageDtoSerializer
       final key = serializedList[i] as String;
       final value = serializedList[i + 1];
       switch (key) {
-        case r'pagination':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType:
-                const FullType(RecordBoundaryCohortPageDtoPaginationEnum),
-          ) as RecordBoundaryCohortPageDtoPaginationEnum;
-          result.pagination = valueDes;
-          break;
         case r'data':
           final valueDes = serializers.deserialize(
             value,
@@ -152,20 +134,4 @@ class _$RecordBoundaryCohortPageDtoSerializer
     );
     return result.build();
   }
-}
-
-class RecordBoundaryCohortPageDtoPaginationEnum extends EnumClass {
-  @BuiltValueEnumConst(wireName: r'LIVE_KEYSET')
-  static const RecordBoundaryCohortPageDtoPaginationEnum LIVE_KEYSET =
-      _$recordBoundaryCohortPageDtoPaginationEnum_LIVE_KEYSET;
-
-  static Serializer<RecordBoundaryCohortPageDtoPaginationEnum> get serializer =>
-      _$recordBoundaryCohortPageDtoPaginationEnumSerializer;
-
-  const RecordBoundaryCohortPageDtoPaginationEnum._(String name) : super(name);
-
-  static BuiltSet<RecordBoundaryCohortPageDtoPaginationEnum> get values =>
-      _$recordBoundaryCohortPageDtoPaginationEnumValues;
-  static RecordBoundaryCohortPageDtoPaginationEnum valueOf(String name) =>
-      _$recordBoundaryCohortPageDtoPaginationEnumValueOf(name);
 }

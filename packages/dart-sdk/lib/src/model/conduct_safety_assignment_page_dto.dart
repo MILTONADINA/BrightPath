@@ -13,7 +13,6 @@ part 'conduct_safety_assignment_page_dto.g.dart';
 /// ConductSafetyAssignmentPageDto
 ///
 /// Properties:
-/// * [pagination]
 /// * [data]
 /// * [nextCursor]
 @BuiltValue()
@@ -21,10 +20,6 @@ abstract class ConductSafetyAssignmentPageDto
     implements
         Built<ConductSafetyAssignmentPageDto,
             ConductSafetyAssignmentPageDtoBuilder> {
-  @BuiltValueField(wireName: r'pagination')
-  ConductSafetyAssignmentPageDtoPaginationEnum get pagination;
-  // enum paginationEnum {  LIVE_KEYSET,  };
-
   @BuiltValueField(wireName: r'data')
   BuiltList<ConductSafetyAssignmentRowDto> get data;
 
@@ -61,12 +56,6 @@ class _$ConductSafetyAssignmentPageDtoSerializer
     ConductSafetyAssignmentPageDto object, {
     FullType specifiedType = FullType.unspecified,
   }) sync* {
-    yield r'pagination';
-    yield serializers.serialize(
-      object.pagination,
-      specifiedType:
-          const FullType(ConductSafetyAssignmentPageDtoPaginationEnum),
-    );
     yield r'data';
     yield serializers.serialize(
       object.data,
@@ -105,14 +94,6 @@ class _$ConductSafetyAssignmentPageDtoSerializer
       final key = serializedList[i] as String;
       final value = serializedList[i + 1];
       switch (key) {
-        case r'pagination':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType:
-                const FullType(ConductSafetyAssignmentPageDtoPaginationEnum),
-          ) as ConductSafetyAssignmentPageDtoPaginationEnum;
-          result.pagination = valueDes;
-          break;
         case r'data':
           final valueDes = serializers.deserialize(
             value,
@@ -156,22 +137,4 @@ class _$ConductSafetyAssignmentPageDtoSerializer
     );
     return result.build();
   }
-}
-
-class ConductSafetyAssignmentPageDtoPaginationEnum extends EnumClass {
-  @BuiltValueEnumConst(wireName: r'LIVE_KEYSET')
-  static const ConductSafetyAssignmentPageDtoPaginationEnum LIVE_KEYSET =
-      _$conductSafetyAssignmentPageDtoPaginationEnum_LIVE_KEYSET;
-
-  static Serializer<ConductSafetyAssignmentPageDtoPaginationEnum>
-      get serializer =>
-          _$conductSafetyAssignmentPageDtoPaginationEnumSerializer;
-
-  const ConductSafetyAssignmentPageDtoPaginationEnum._(String name)
-      : super(name);
-
-  static BuiltSet<ConductSafetyAssignmentPageDtoPaginationEnum> get values =>
-      _$conductSafetyAssignmentPageDtoPaginationEnumValues;
-  static ConductSafetyAssignmentPageDtoPaginationEnum valueOf(String name) =>
-      _$conductSafetyAssignmentPageDtoPaginationEnumValueOf(name);
 }

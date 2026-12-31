@@ -1,0 +1,74 @@
+{
+  "verdict": "DONE",
+  "item": "120 J046 cohort supersede. The test is green, but point 6 of the bar does not hold: the item is not entered on this proof alone.",
+  "base": "origin/dev 85449e03ae2d8188b3a7b54235bfbed31d832e34",
+  "test_file": "backend/src/academic-versions/FR-005.cohort-supersede-route.repo-contract.test.ts",
+  "cases": [
+    "the grant is the only admission record (one access_grants row, no user_roles row), and GET /me/capabilities emits BP-ACADEMIC-COHORT-001 for the holder and not for the bystander",
+    "POST /api/v1/academic/cohorts/:cohortKey/supersede answers 201 with the next version; GET .../versions returns it published and the previous one superseded",
+    "a signed-in person of the same school tenant without the grant gets 403 on supersede and the history is unchanged"
+  ],
+  "how_the_grant_was_written": "bootstrapFirstPlatformOperator (the helper the install-time CLI runs); the operator's BFF sign-in, TOTP enrolment and PLATFORM_ROLE_GRANT step-up; POST /api/v1/platform/tenants/:tenantId/administrator-invitations; POST /api/v1/identity/invitations/accept. No grant row or role label is seeded.",
+  "guards": "none overridden. Test module overrides: PrismaService (PGlite, whole migration chain) and SearchService. Doubled at fetch: identity provider and mail provider.",
+  "bar_points": {
+    "1_real_route": "holds",
+    "2_stored_holder": "holds",
+    "3_capability_from_me": "holds (the id is asserted in the real answer)",
+    "4_designed_chain": "holds for the grant",
+    "5_way_in": "not tested here; the audit row says yes (menu Classes and Cohorts)",
+    "6_record_producible": "DOES NOT HOLD"
+  },
+  "seeded_rows": [
+    "tenant, billing row, school organization and profile, three accounts (none a grant)",
+    "schools.level = 'primary'",
+    "one grade_levels row, code G4"
+  ],
+  "findings": [
+    "Point 6, beyond the typed id the brief names: the operator provisioning aggregate writes schools.level = null (backend/src/domain-persistence/tenant-provisioning-aggregate.helper.ts, the schools.create call), and the calendar and cohort writes refuse a school with no level (academic-institution-model.helper.ts).",
+    "Point 6: the cohort needs a level of the school. The legacy grade-level routes (classes/grade-levels, academic/grade-levels) are RolesGuard role-label routes with no school grant door. The BP-ACADEMIC-LEVEL-001 level-structure route needs a schema_variant_id, and no mounted route creates a variant (locale-policy-lifecycle.module.ts) and no migration inserts one. Established by reading the code, not by calling those routes.",
+    "Ids: the tenant id and leaf school id that the operator names are the fixture's own, not read from an answer (as in the model test). Calendar year, calendar draft, period, cohort key, version number, factor reference and invitation token all come from real answers. The level code is typed from the seeded fixture.",
+    "The refusal carries the legacy code FORBIDDEN (SchoolCapabilityGuard), which error-contract.registry.ts LEGACY_CODE_ALIASES binds to OPERATION.NOT_PERMITTED. The test pins what the route answers today.",
+    "tenant-platform-lifecycle.controller.ts has no list of tenants with their leaf schools for the operator (its one operator read is by provisioning intent id), and provisioning a tenant through the product would leave schools.level null, so the fixture tenant and school stay."
+  ],
+  "spec_map": [
+    {
+      "criterion": "proof-generic cases",
+      "clause": "BP-ACADEMIC-COHORT-001 (FR-005)",
+      "test": "the three cases above",
+      "red": "none: a test-only proof of existing product code. Failures while writing it were fixture errors in the test (missing education_level, wrong token fragment name, expected error code).",
+      "green": "Tests: 3 passed, 3 total (three runs in a row)",
+      "code": "backend/src/academic-versions/academic-cohort-version.controller.ts (supersede)"
+    }
+  ],
+  "runs": {
+    "new_test_x3": [
+      "3 passed, 3 total",
+      "3 passed, 3 total",
+      "3 passed, 3 total"
+    ],
+    "unit_jest_src_academic_versions": "35 suites passed, 243 tests passed. No base run was made; the new file is not collected by the unit config.",
+    "repo_contract_jest_src_academic_versions": "2 suites passed, 10 tests passed. The pre-existing suite FR-005.cohort-level-reads-both run alone: 7 passed; the new file adds 3.",
+    "backend_tsc": "exit 0, no output. The package tsconfig excludes *.repo-contract.test.ts, so the new file was also type checked on its own with a temporary tsconfig extending it: exit 0.",
+    "section_36": "PASS: 673 Flutter test files, 0 orphans",
+    "section_43": "PASS (applied-schema deps 0/0/0)",
+    "section_44": "PASS (both checkers)",
+    "unbounded_queries": "PASS: 8608 backend files, 1776 findMany calls, zero unbounded",
+    "god_files": "PASS: 8345 source files scanned with four per-tree floors",
+    "fr_020_no_direct_secret_env": "8 passed, 8 total"
+  },
+  "design_choices": [
+    "The operator invites through the HTTP route with its step-up, where the model test calls the helper.",
+    "The school level and grade level are seeded, as the FR-005 repo-contract test in the same folder does, so that the supersede route itself can be proven."
+  ],
+  "changed_assertions": [],
+  "commits": [
+    "29f54bffe933a8a07b51adf9d4b23a287d7c3ffd"
+  ],
+  "owner_must_add": [],
+  "not_done": [
+    "origin/dev moved to 4f073fbfec during the run (alumni spec, a report and two preflight scripts; no academic, auth or identity change). Not merged: the join is a later step.",
+    "Point 6: the screen's typed calendar-version id (a separate build), and the two level gaps in findings."
+  ],
+  "test_commit": "29f54bffe933a8a07b51adf9d4b23a287d7c3ffd",
+  "diff_stat": "git diff --stat origin/dev...HEAD (three-dot, merge base 85449e03ae): the new test file and this report only"
+}

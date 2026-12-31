@@ -81,5 +81,31 @@
       "code": "backend/src/commercial-policies/, backend/src/subscriptions/lifecycle/saas-lifecycle-store.helper.ts",
       "missing": "A bound authority, a register row and catalogue entry"
     }
+  ],
+  "b1231": [
+    {
+      "item": "P8-60",
+      "clause": "INV-AUTHZ-561",
+      "criterion": "The tracked practice seed publishes the price list, region map and trial terms (PROVISIONAL, two synthetic actors, applied by hand), so the practice runtime can open a school; applying it twice changes nothing; without it sign-up refuses",
+      "test": "deploy/selfhost/practice/signup-integration/trial-terms-seed.test.mjs"
+    },
+    {
+      "item": "P8-61",
+      "clause": "clause id needed",
+      "criterion": "The owner of record finds School Plan in the menu and reads the published trial and price verbatim; a person without the grant sees no entry; a failed read is never shown as no offer",
+      "test": "apps/portal/src/pages/signup/SchoolOfferPage.test.tsx"
+    },
+    {
+      "item": "P8-63",
+      "clause": "INV-AUTHZ-555",
+      "criterion": "The portal shows the standing banner from GET practice/school-standing: days left in a trial, read-only and restricted notices, nothing where there is no standing, and Could not load with retry on any other failure; non-release builds only (PROVISIONAL)",
+      "test": "apps/portal/src/components/onboarding/SchoolStandingBanner.test.tsx"
+    },
+    {
+      "item": "P8-64",
+      "clause": "clause id needed",
+      "criterion": "An admitted practice runtime expires abandoned sign-ups on a schedule without a new sign-up; a runtime that does not admit practice sign-up schedules nothing; one failed run does not stop the next",
+      "test": "backend/src/signup-integration/signup-reaper.schedule.spec.ts"
+    }
   ]
 }

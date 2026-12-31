@@ -1180,6 +1180,104 @@ const ATTENDANCE_REGISTER_CORRECTION_CATALOGUE_ENTRIES: readonly CatalogueEntry[
     ),
   ];
 
+/**
+ * The reads of the operator release screens (ledger BM-242, J032/J034), each
+ * under its own PENDING REGISTRATION id. Listing is not enabling.
+ * merge-receipts/verifier-operator-release-192eb45455.json
+ * supervisor ruling 2026-12-23, owner confirms before main
+ */
+function operatorReleaseReadEntries(): CatalogueEntry[] {
+  const shared = {
+    operation_class: 'BUSINESS_HTTP',
+    artifact_member: 'backend',
+    client_versions: [],
+    scope_kind: 'PUBLICATION',
+    authentication_class: 'CONTROL_PLANE',
+    dependencies: [],
+    data_class: 'CONTROL_PLANE',
+    effect_class: 'NONE',
+    idempotency: 'NONE',
+    audit_policy: 'denial-audited-no-payload',
+    signals: ['operation_gate_denied_total'],
+    recovery_path: 'repeat the read after session or roster refresh',
+    resource_scope:
+      'server deployment control-plane records; no learner or school record',
+    effect_time_revalidation: ['RELATIONSHIP', 'PROFILE'],
+    deny_only: true,
+  } as const;
+  return [
+    {
+      ...shared,
+      catalogue_operation_id: 'platform.tenant.choices.read',
+      binding: 'GET /api/v1/platform/tenant-choices',
+      requirement_id: 'BP-OPERATOR-LIST-TENANTS-001',
+      acceptance_ids: ['BP-OPERATOR-LIST-TENANTS-AC-001'],
+      gates: [
+        'supabase-session',
+        'platform-operator-grant',
+        'manifest-admission',
+      ],
+      purpose: 'list tenants for an operator picker',
+      projection: 'one bounded page of tenants',
+      duty_separation: 'live platform operator grant; no support session',
+      semantic_digest: 'sem.v1:platform.tenant.choices.read',
+    },
+    {
+      ...shared,
+      catalogue_operation_id: 'platform.tenant.subscription.read',
+      binding: 'GET /api/v1/platform/tenants/:tenantId/subscription',
+      requirement_id: 'BP-OPERATOR-READ-SUBSCRIPTION-001',
+      acceptance_ids: ['BP-OPERATOR-READ-SUBSCRIPTION-AC-001'],
+      gates: [
+        'supabase-session',
+        'platform-operator-grant',
+        'manifest-admission',
+      ],
+      purpose: 'read the subscription of one tenant for an operator picker',
+      projection: 'the one subscription of the tenant',
+      duty_separation: 'live platform operator grant; no support session',
+      semantic_digest: 'sem.v1:platform.tenant.subscription.read',
+    },
+    {
+      ...shared,
+      catalogue_operation_id: 'saas.suspend.list',
+      binding:
+        'GET /api/v1/platform/tenants/:tenantId/subscriptions/:subscriptionId/suspensions',
+      requirement_id: 'BP-OPERATOR-LIST-SUSPENSIONS-001',
+      acceptance_ids: ['BP-OPERATOR-LIST-SUSPENSIONS-AC-001'],
+      gates: [
+        'supabase-session',
+        'platform-operator-grant',
+        'operator-roster',
+        'manifest-admission',
+      ],
+      purpose: 'list the suspensions in force on one subscription',
+      projection: 'at most 100 suspensions in force',
+      duty_separation:
+        'live saas.suspend operator roster entry; no support session',
+      semantic_digest: 'sem.v1:saas.suspend.list',
+    },
+    {
+      ...shared,
+      catalogue_operation_id: 'saas.trial.offer_list',
+      binding: 'GET /api/v1/platform/tenants/:tenantId/trial-offers',
+      requirement_id: 'BP-OPERATOR-LIST-TRIAL-OFFERS-001',
+      acceptance_ids: ['BP-OPERATOR-LIST-TRIAL-OFFERS-AC-001'],
+      gates: [
+        'supabase-session',
+        'platform-operator-grant',
+        'operator-roster',
+        'manifest-admission',
+      ],
+      purpose: 'list the approved offers a tenant may start a trial on',
+      projection: 'at most 50 approved trial offers',
+      duty_separation:
+        'live saas.trial.start operator roster entry; no support session',
+      semantic_digest: 'sem.v1:saas.trial.offer_list',
+    },
+  ];
+}
+
 export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
   ...HANDOVER_AUTHORITY_ENTRIES,
   // Amendment 6: scheduler.jobs.drain; closed list membership is not admission.
@@ -8315,6 +8413,7 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
   ...waveBEntries(),
   ...hireExistingMemberEntries(),
   ...ATTENDANCE_REGISTER_CORRECTION_CATALOGUE_ENTRIES,
+  ...operatorReleaseReadEntries(),
 ];
 
 /**

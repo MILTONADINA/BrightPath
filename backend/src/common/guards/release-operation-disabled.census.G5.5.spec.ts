@@ -118,6 +118,18 @@ const DENY_ONLY_BINDINGS = [
   // Operator-roster operation (ledger BM-242, order O97); supervisor ruling
   // 2026-12-23, owner confirms before main; no verifier has run.
   'GET /api/v1/platform/commercial-offers',
+  // Operator release screen read (ledger BM-242, J032/J034); supervisor ruling
+  // 2026-12-23, owner confirms before main; no verifier has run.
+  'GET /api/v1/platform/tenant-choices',
+  // Operator release screen read (ledger BM-242, J032/J034); supervisor ruling
+  // 2026-12-23, owner confirms before main; no verifier has run.
+  'GET /api/v1/platform/tenants/:tenantId/subscription',
+  // Operator release screen read (ledger BM-242, J032/J034); supervisor ruling
+  // 2026-12-23, owner confirms before main; no verifier has run.
+  'GET /api/v1/platform/tenants/:tenantId/subscriptions/:subscriptionId/suspensions',
+  // Operator release screen read (ledger BM-242, J032/J034); supervisor ruling
+  // 2026-12-23, owner confirms before main; no verifier has run.
+  'GET /api/v1/platform/tenants/:tenantId/trial-offers',
   // The operator's named-tenant claims read (FR-052), refused in release
   // runtimes like the query form it replaces (uncatalogued); ledger BM-237;
   // supervisor ruling 2026-12-23, owner confirms before main; review

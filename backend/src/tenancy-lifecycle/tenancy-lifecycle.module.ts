@@ -21,6 +21,7 @@ import { CommercialOfferService } from './commercial-offer.service';
 import { TenantOffersController } from './tenant-offers.controller';
 import { TenantSubscriptionTermsController } from './tenant-subscription-terms.controller';
 import { TrialOffersController } from './trial-offers.controller';
+import { TenantChoicesController } from './tenant-choices.controller';
 import { SubscriptionActivationService } from './subscription-activation.service';
 import { SubscriptionCacheService } from '../subscriptions/subscription-cache.service';
 import { ActivationOffersService } from './activation-offers.service';
@@ -77,6 +78,7 @@ import { StaffTransferService } from './staff-transfer.service';
     TenantOffersController,
     TenantSubscriptionTermsController,
     TrialOffersController,
+    TenantChoicesController,
     SchoolRenameController,
     SchoolCreateController,
     SchoolArchiveController,

@@ -70,6 +70,7 @@ import {
 } from './authority-source.ports';
 import { PlatformService } from '../../platform/platform.service';
 import { PlatformSubscriptionsController } from '../../platform/platform-subscriptions.controller';
+import { TenantChoicesController } from '../../tenancy-lifecycle/tenant-choices.controller';
 import { PlatformTenantsController } from '../../platform/platform-tenants.controller';
 import { PlatformTenantsService } from '../../platform/platform-tenants.service';
 import { PlatformTenantPrincipalService } from '../../platform/platform-tenant-principal.service';
@@ -288,6 +289,10 @@ const tables = {
     create: async ({ data }: Data) => ({ ...data, id: AUTHOR }),
   },
   cohort_members: { findMany: async () => [] },
+  tenants: {
+    ...db.tx.tenants,
+    findMany: async () => [{ id: TENANT_A, name: 'School A', domain: null }],
+  },
   control_plane_audit_facts: {
     ...db.tx.control_plane_audit_facts,
     findMany: async () => [],
@@ -374,6 +379,7 @@ beforeAll(async () => {
     controllers: [
       TenantSubscriptionTermsController,
       TrialOffersController,
+      TenantChoicesController,
       PlatformTenantsController,
       PlatformSubscriptionsController,
       EntitlementSuspensionController,
@@ -598,7 +604,7 @@ it('uses the approved trial and the scoped subscription for suspension and lift'
   expect(db.trials).toHaveLength(1);
 });
 it.each([
-  ['/platform/tenants'],
+  ['/platform/tenant-choices'],
   [`/platform/tenants/${TENANT_A}/subscription`],
   [suspend],
   [`/platform/tenants/${TENANT_A}/trial-offers`],

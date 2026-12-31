@@ -5190,6 +5190,11 @@ export const API_OPERATIONS = {
     path: '/api/v1/enrolment-prerequisites',
     tags: ['Enrolment'],
   },
+  EntitlementSuspensionController_inForce: {
+    method: 'GET',
+    path: '/api/v1/platform/tenants/{tenantId}/subscriptions/{subscriptionId}/suspensions',
+    tags: ['Tenancy Lifecycle'],
+  },
   EntitlementSuspensionController_lift: {
     method: 'POST',
     path: '/api/v1/platform/tenants/{tenantId}/subscriptions/{subscriptionId}/suspensions/{suspensionId}/lift',
@@ -15685,6 +15690,11 @@ export const API_OPERATIONS = {
     method: 'GET',
     path: '/api/v1/transport/vehicles/{id}/records',
     tags: ['Transport'],
+  },
+  TrialOffersController_list: {
+    method: 'GET',
+    path: '/api/v1/platform/tenants/{tenantId}/trial-offers',
+    tags: ['Tenancy Lifecycle'],
   },
   TvetAssessmentsController_createAssessment: {
     method: 'POST',

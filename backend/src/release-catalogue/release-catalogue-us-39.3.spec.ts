@@ -73,6 +73,10 @@ describe('US-39.3 only individually declared operations can be executed', () => 
       'ops.signal_inventory.approve',
       // Ledger BM-242, order O97; no verifier has run.
       'ops.signal_inventory.draft',
+      // Operator release screen read (BM-242, J032/J034); no verifier has run.
+      'platform.tenant.choices.read',
+      // Operator release screen read (BM-242, J032/J034); no verifier has run.
+      'platform.tenant.subscription.read',
       // Ledger BM-242, order O97; no verifier has run.
       'profile.budget.record',
       // Ledger BM-242, order O97; no verifier has run.
@@ -108,6 +112,10 @@ describe('US-39.3 only individually declared operations can be executed', () => 
       // supervisor ruling 2026-12-23, owner confirms before main
       'saas.suspend.apply',
       'saas.suspend.lift',
+      // Operator release screen read (BM-242, J032/J034); no verifier has run.
+      'saas.suspend.list',
+      // Operator release screen read (BM-242, J032/J034); no verifier has run.
+      'saas.trial.offer_list',
       'saas.trial.start',
     ]);
     for (const entry of retained) {

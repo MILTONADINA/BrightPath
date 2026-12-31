@@ -444,8 +444,6 @@ GET /api/v1/communications/pages
 GET /api/v1/communications/recipients/:type
 GET /api/v1/consents/check
 GET /api/v1/consents/history
-GET /api/v1/control/cohorts
-GET /api/v1/control/manifests
 GET /api/v1/conversations/:id/messages
 GET /api/v1/conversations/available-teachers
 GET /api/v1/conversations/messages/:messageId/versions
@@ -1037,7 +1035,6 @@ GET /api/v1/platform/audit-logs/security
 GET /api/v1/platform/audit/integrity
 GET /api/v1/platform/changelog
 GET /api/v1/platform/check-admin/:userId
-GET /api/v1/platform/commercial-offers
 GET /api/v1/platform/coverage/census
 GET /api/v1/platform/coverage/families/:familyId
 GET /api/v1/platform/custom-reports
@@ -1085,7 +1082,6 @@ GET /api/v1/platform/tenants/:id/analytics
 GET /api/v1/platform/tenants/:id/principal-user
 GET /api/v1/platform/tenants/:tenantId/deletion-plans/:planId
 GET /api/v1/platform/tenants/:tenantId/lifecycle
-GET /api/v1/platform/tenants/:tenantId/subscription
 GET /api/v1/platform/tenants/analytics-comparison
 GET /api/v1/platform/tenants/counts-by-level
 GET /api/v1/platform/tenants/provision/:intentId
@@ -1992,8 +1988,6 @@ POST /api/v1/consents/revoke
 POST /api/v1/consents/scoped
 POST /api/v1/consents/scoped/:id/withdraw
 POST /api/v1/consents/scoped/check
-POST /api/v1/control/manifests
-POST /api/v1/control/manifests/:id/transitions
 POST /api/v1/conversations
 POST /api/v1/conversations/:id/messages
 POST /api/v1/conversations/:id/participants
@@ -2478,7 +2472,6 @@ POST /api/v1/onboarding/invitation/preview
 POST /api/v1/onboarding/invitations
 POST /api/v1/onboarding/otp/send
 POST /api/v1/onboarding/otp/verify
-POST /api/v1/ops/signal-inventories
 POST /api/v1/organization/:tenantId/config
 POST /api/v1/organization/billing/payment-methods
 POST /api/v1/organization/billing/payment-methods/:id/set-default
@@ -2541,8 +2534,6 @@ POST /api/v1/plan-templates/:id/duplicate
 POST /api/v1/platform/bulk/email
 POST /api/v1/platform/bulk/feature
 POST /api/v1/platform/bulk/plan
-POST /api/v1/platform/commercial-offers
-POST /api/v1/platform/commercial-offers/:offerId/approve
 POST /api/v1/platform/hod-audit/assign
 POST /api/v1/platform/incidents
 POST /api/v1/platform/incidents/:id/grants
@@ -2595,9 +2586,6 @@ POST /api/v1/privacy/rights-cases/:id/erasure-plan/execute
 POST /api/v1/privacy/rights-cases/:id/verify
 POST /api/v1/privacy/rights-cases/:id/work-items/:store/attempts
 POST /api/v1/privacy/rights-exports/redeem
-POST /api/v1/profile/budgets
-POST /api/v1/profile/claims/check
-POST /api/v1/profile/locales/:locale/admission
 POST /api/v1/progression/batches
 POST /api/v1/progression/batches/:id/resume
 POST /api/v1/progression/decisions

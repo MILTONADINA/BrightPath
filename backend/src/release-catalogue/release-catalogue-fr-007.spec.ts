@@ -545,6 +545,13 @@ const PINNED: Record<string, string> = {
     'POST /api/v1/platform/tenants/:tenantId/subscriptions/:subscriptionId/suspensions',
   'saas.suspend.lift':
     'POST /api/v1/platform/tenants/:tenantId/subscriptions/:subscriptionId/suspensions/:suspensionId/lift',
+  'platform.tenant.choices.read': 'GET /api/v1/platform/tenant-choices',
+  'platform.tenant.subscription.read':
+    'GET /api/v1/platform/tenants/:tenantId/subscription',
+  'saas.suspend.list':
+    'GET /api/v1/platform/tenants/:tenantId/subscriptions/:subscriptionId/suspensions',
+  'saas.trial.offer_list':
+    'GET /api/v1/platform/tenants/:tenantId/trial-offers',
 };
 
 describe('FR-007 closed, versioned operation catalogue', () => {

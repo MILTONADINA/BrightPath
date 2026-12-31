@@ -417,6 +417,35 @@ const PENDING_REGISTRATION = [
       'POST /api/v1/platform/tenants/:tenantId/subscriptions/:subscriptionId/suspensions/:suspensionId/lift',
     ledger: 'BM-242',
   },
+  // PENDING REGISTRATION (BM-242, J032/J034): the reads of the operator release
+  // screens. Reason: no registered id names these reads alone.
+  // merge-receipts/verifier-operator-release-192eb45455.json
+  // supervisor ruling 2026-12-23, owner confirms before main
+  {
+    operation: 'platform.tenant.choices.read',
+    requirement: 'BP-OPERATOR-LIST-TENANTS-001',
+    binding: 'GET /api/v1/platform/tenant-choices',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'platform.tenant.subscription.read',
+    requirement: 'BP-OPERATOR-READ-SUBSCRIPTION-001',
+    binding: 'GET /api/v1/platform/tenants/:tenantId/subscription',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'saas.suspend.list',
+    requirement: 'BP-OPERATOR-LIST-SUSPENSIONS-001',
+    binding:
+      'GET /api/v1/platform/tenants/:tenantId/subscriptions/:subscriptionId/suspensions',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'saas.trial.offer_list',
+    requirement: 'BP-OPERATOR-LIST-TRIAL-OFFERS-001',
+    binding: 'GET /api/v1/platform/tenants/:tenantId/trial-offers',
+    ledger: 'BM-242',
+  },
   // Feature 38 FR-015: the producer of handover authorities had no row. Ledger
   // BM-242; no verifier report yet (built-not-verified.tsv,
   // feature/build-campus-services-20261229); supervisor ruling 2026-12-23,

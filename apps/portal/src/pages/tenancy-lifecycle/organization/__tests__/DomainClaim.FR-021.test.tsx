@@ -50,7 +50,7 @@ describe('FR-021 domain claim panel', () => {
     expect(body).toEqual({ domain: 'school.example.org', intent_id: expect.any(String) });
     expect(config.headers['Idempotency-Key']).toBe(body.intent_id);
     expect(await screen.findByText('bp-challenge-abc12345')).toBeTruthy();
-    expect(screen.getByText(/Place this provider challenge in your DNS/)).toBeTruthy();
+    expect(screen.getByText(/add a TXT record named _brightpath-verify\./)).toBeTruthy();
   });
 
   it('verify sends only the outstanding challenge reference', async () => {

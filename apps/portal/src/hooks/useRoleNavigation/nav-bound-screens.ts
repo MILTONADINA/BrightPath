@@ -60,6 +60,7 @@ const BOUND_SCREENS: readonly NavItem[] = [
   { label: "Tenant Provisioning", href: "/platform-admin/tenants/provisioning", icon: AddBusinessIcon },
   { label: "Administrator Invitations", href: "/platform-admin/administrator-invitations", icon: ForwardToInboxIcon },
   { label: "Operator Signals", href: "/platform-admin/signals", icon: MonitorHeartIcon },
+  { label: "Cancellation terms", href: "/platform-admin/cancellation-terms", icon: RuleIcon },
   // FR-009e: the tenant owner's screens, shown only to the live owner of record.
   { label: "School records", href: "/owner/schools/topology", icon: AccountBalanceIcon },
   { label: "Web address", href: "/owner/settings/domain", icon: DomainIcon },

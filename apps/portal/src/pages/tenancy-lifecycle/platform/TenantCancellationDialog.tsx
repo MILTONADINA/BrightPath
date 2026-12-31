@@ -46,7 +46,7 @@ interface TenantCancellationDialogProps {
 
 /** Copy that must never describe cancellation as deletion (FR-018). */
 export const CANCELLATION_CONSEQUENCE =
-  'Cancelling ends the commercial service at the effective time the approved policy allows, after its notice and appeal periods. The school’s data is kept, its retained paths (such as export and support) stay available, and it can be reactivated within the policy window. Nothing is removed.';
+  'Cancelling ends the commercial service at the effective time the approved policy allows, after its notice and appeal periods. The school’s data is kept and nothing is removed; it can be reactivated within the policy window. Export is available until the effective date and is refused after it until retained export is available.';
 
 export default function TenantCancellationDialog({
   open,
@@ -145,7 +145,8 @@ export default function TenantCancellationDialog({
                 {new Date(review.earliest).toLocaleString()} or your requested time, whichever is later.
                 If submitted now, notice ends {new Date(review.noticeEnds).toLocaleString()} and appeals close{' '}
                 {new Date(review.appealEnds).toLocaleString()}. We will show the final times after confirmation.
-                Export what you need before the end date.
+                Export what you need before the effective date, no earlier than{' '}
+                {new Date(review.earliest).toLocaleString()}: from that date export is refused.
                 {review.retained.length > 0 && ` Retained access: ${review.retained.join(', ')}.`}
               </Alert>
             ) : <TextField

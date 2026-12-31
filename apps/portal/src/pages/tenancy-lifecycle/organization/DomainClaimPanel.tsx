@@ -126,7 +126,7 @@ export default function DomainClaimPanel({ tenantId }: { tenantId: string }) {
           {claim.state === 'pending' && claim.challenge_ref !== null && (
             <Box sx={{ p: 2, border: 1, borderColor: 'divider', borderRadius: 1 }}>
               <Typography variant="body2" id="domain-claim-challenge-label">
-                Place this provider challenge in your DNS exactly as shown, then select Verify:
+                In your DNS, add a TXT record named _brightpath-verify.{claim.domain} with exactly this value, then select Verify:
               </Typography>
               <Typography
                 variant="body1"

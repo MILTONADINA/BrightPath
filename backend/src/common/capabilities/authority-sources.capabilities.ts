@@ -145,6 +145,15 @@ export const AUTHORITY_SOURCES: Readonly<
     scope: 'PLATFORM',
     approves: true,
   },
+  'saas.cancellation_terms.draft': {
+    holder: 'PLATFORM_OPERATOR',
+    scope: 'PLATFORM',
+  },
+  'saas.cancellation_terms.publish': {
+    holder: 'PLATFORM_OPERATOR',
+    scope: 'PLATFORM',
+    approves: true,
+  },
 });
 
 export function authoritySourceOf(

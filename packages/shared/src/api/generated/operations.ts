@@ -3495,6 +3495,26 @@ export const API_OPERATIONS = {
     path: '/api/v1/calendar/export/ical',
     tags: ['Calendar'],
   },
+  CancellationTermsController_draft: {
+    method: 'POST',
+    path: '/api/v1/platform/cancellation-terms/{tenantId}/versions',
+    tags: ['Tenancy Lifecycle'],
+  },
+  CancellationTermsController_organizations: {
+    method: 'GET',
+    path: '/api/v1/platform/cancellation-terms/organizations',
+    tags: ['Tenancy Lifecycle'],
+  },
+  CancellationTermsController_publish: {
+    method: 'POST',
+    path: '/api/v1/platform/cancellation-terms/{tenantId}/versions/{versionId}/publications',
+    tags: ['Tenancy Lifecycle'],
+  },
+  CancellationTermsController_versions: {
+    method: 'GET',
+    path: '/api/v1/platform/cancellation-terms/{tenantId}/versions',
+    tags: ['Tenancy Lifecycle'],
+  },
   CapacityPublicationController_list: {
     method: 'GET',
     path: '/api/v1/admissions/schools/{organizationId}/capacity/records',

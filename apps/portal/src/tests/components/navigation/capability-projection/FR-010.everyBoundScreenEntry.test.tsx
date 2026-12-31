@@ -72,6 +72,7 @@ const NOT_IN_RELEASE_BUILD: readonly string[] = [
   '/owner/settings/custom-domain',
   '/owner/settings/lifecycle',
   '/owner/settings/cancellation',
+  '/platform-admin/cancellation-terms',
 ];
 
 /** A `:param` binding is a page about one record: it is reached from a list, not a menu. */

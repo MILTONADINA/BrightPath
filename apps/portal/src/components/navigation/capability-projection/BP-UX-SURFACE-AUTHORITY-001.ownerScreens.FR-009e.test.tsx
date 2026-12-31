@@ -173,7 +173,7 @@ describe('FR-009e the recorded owner reaches the school screens', () => {
       expect(modal.queryByLabelText(/subscription id|policy version/i)).toBeNull();
       expect(modal.getByText(/Under policy 7/)).toHaveTextContent(new Date(review.earliest_effective_at).toLocaleString());
       expect(modal.getByText(/Under policy 7/)).toHaveTextContent(`notice ends ${new Date(review.notice_ends_at).toLocaleString()}`);
-      expect(modal.getByText(/Under policy 7/)).toHaveTextContent('Export what you need before the end date');
+      expect(modal.getByText(/Under policy 7/)).toHaveTextContent('from that date export is refused');
       fireEvent.change(modal.getByLabelText(/Reason/), { target: { value: 'Closing school' } });
       fireEvent.change(modal.getByRole('textbox', { name: /Alpha|confirm/i }), { target: { value: 'Alpha' } });
       fireEvent.click(modal.getByRole('button', { name: 'Cancel service' }));

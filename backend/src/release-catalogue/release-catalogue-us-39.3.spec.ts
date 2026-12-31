@@ -124,6 +124,10 @@ describe('US-39.3 only individually declared operations can be executed', () => 
       // Ledger BM-242, order O97; no verifier has run.
       'release.manifest.transition',
       // Ledger BM-242, order O97; no verifier has run.
+      'saas.cancellation_terms.draft',
+      'saas.cancellation_terms.list',
+      'saas.cancellation_terms.organizations',
+      'saas.cancellation_terms.publish',
       'saas.catalog.offer_approve',
       // Ledger BM-242, order O97; no verifier has run.
       'saas.catalog.offer_draft',

@@ -56,6 +56,14 @@ const PINNED: Record<string, string> = {
   'publication.grade.awaiting.read':
     'GET /api/v1/academic-publication/grades/awaiting-publication',
   // Operator-roster operations (ledger BM-242, order O97).
+  'saas.cancellation_terms.organizations':
+    'GET /api/v1/platform/cancellation-terms/organizations',
+  'saas.cancellation_terms.list':
+    'GET /api/v1/platform/cancellation-terms/:tenantId/versions',
+  'saas.cancellation_terms.draft':
+    'POST /api/v1/platform/cancellation-terms/:tenantId/versions',
+  'saas.cancellation_terms.publish':
+    'POST /api/v1/platform/cancellation-terms/:tenantId/versions/:versionId/publications',
   'saas.catalog.offer_list': 'GET /api/v1/platform/commercial-offers',
   'saas.catalog.offer_draft': 'POST /api/v1/platform/commercial-offers',
   'saas.catalog.offer_approve':

@@ -126,6 +126,10 @@ const DENY_ONLY_BINDINGS = [
   'GET /api/v1/control/manifests',
   // Operator-roster operation (ledger BM-242, order O97); supervisor ruling
   // 2026-12-23, owner confirms before main; no verifier has run.
+  'GET /api/v1/platform/cancellation-terms/organizations',
+  'GET /api/v1/platform/cancellation-terms/:tenantId/versions',
+  'POST /api/v1/platform/cancellation-terms/:tenantId/versions',
+  'POST /api/v1/platform/cancellation-terms/:tenantId/versions/:versionId/publications',
   'GET /api/v1/platform/commercial-offers',
   // Operator price list: no release may run it yet (CTO ruling 2026-12-31,
   // owner confirms before main).

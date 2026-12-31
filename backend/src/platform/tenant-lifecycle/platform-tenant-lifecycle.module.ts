@@ -16,7 +16,6 @@ import { DomainClaimController } from './domain-claim.controller';
 import { DomainClaimService } from './domain-claim.service';
 import {
   TENANT_DOMAIN_PROOF,
-  UnconfiguredDomainProof,
 } from './domain-proof.port';
 import { DeletionPlanController } from './deletion-plan.controller';
 import { DeletionPlanService } from './deletion-plan.service';
@@ -37,6 +36,8 @@ import {
  * needs an elevation of the acting session, no domain-proof provider (O-36-3), no counsel retention row
  * (LB-08-RETENTION), holds unknown, execution not admitted (LB-06-F12).
  */
+import { DnsTxtDomainProof } from './domain-proof.dns';
+
 @Module({
   imports: [SupabaseModule, PrismaModule, CacheModule, RoleGrantsModule],
   controllers: [
@@ -54,7 +55,8 @@ import {
       provide: TENANCY_LIFECYCLE_STEP_UP,
       useClass: SessionElevationTenancyLifecycleStepUp,
     },
-    { provide: TENANT_DOMAIN_PROOF, useClass: UnconfiguredDomainProof },
+    // FR-021a: proof by DNS TXT lookup; it switches no traffic.
+    { provide: TENANT_DOMAIN_PROOF, useFactory: () => new DnsTxtDomainProof() },
     { provide: DELETION_RETENTION_POLICY, useClass: NoCounselRetentionPolicy },
     { provide: DELETION_LEGAL_HOLDS, useClass: UnknownLegalHolds },
     {

@@ -1,6 +1,9 @@
 import type { Request } from 'express';
 import type { PrismaService } from '../prisma/prisma.service';
-import { requestActorId, requestTenantId } from '../common/request-identity';
+import {
+  requestGrantPrincipalId,
+  requestTenantId,
+} from '../common/request-identity';
 import { sessionProven } from './country-profiles-publish.guard';
 import {
   resolveCountryProfilePrincipal,
@@ -15,13 +18,14 @@ export interface CountryProfileCaller {
   readonly secondFactorProven?: boolean;
 }
 
+/** A support session is refused: a school's records answer its own people. */
 export function countryProfileCaller(
   req: Request,
   organizationId?: string,
 ): CountryProfileCaller {
   return {
     tenantId: requestTenantId(req),
-    actorId: requestActorId(req),
+    actorId: requestGrantPrincipalId(req),
     requestedOrganizationId: organizationId,
     secondFactorProven: sessionProven(req),
   };

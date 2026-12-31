@@ -639,6 +639,39 @@ describe('country profile: two operators publish, a school holder selects', () =
       200,
     );
     expect(read.body.data.selection.country_code).toBe('GH');
+    // The two school reads with no capability guard: the school is resolved
+    // from the caller's own stored rows.
+    const check = { kind: 'PHONE', value: '0240000000' };
+    const own = await send(
+      fresh,
+      'post',
+      'settings/locale/validate-contact',
+      check,
+    );
+    expect(own.status).not.toBe(403);
+    // Any staff member of the school reads its selection, holding no duty.
+    await send(nobody, 'get', 'settings/country-profile').expect(200);
+    // A person of the tenant who is staff of no school reads nothing.
+    const stranger = await person(school.tenantId);
+    await send(stranger, 'get', 'settings/country-profile').expect(404);
+    await send(
+      stranger,
+      'post',
+      'settings/locale/validate-contact',
+      check,
+    ).expect(404);
+    const supported = await send(
+      { ...fresh, actorSub: nobody.id },
+      'get',
+      'settings/country-profile',
+    );
+    expect(supported.status).toBe(403);
+    acting = fresh;
+    await http()
+      .get('/api/v1/settings/country-profile')
+      .set('Authorization', `Bearer ${bearer(fresh)}`)
+      .set('x-organization-id', sibling)
+      .expect(404);
     const labels = {
       label_set: 'FAMILY_RELATIONSHIP',
       values: ['Mother', 'Father', 'NOT_RECORDED'],

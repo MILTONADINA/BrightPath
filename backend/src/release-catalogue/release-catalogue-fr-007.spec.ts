@@ -37,6 +37,14 @@ const PINNED: Record<string, string> = {
     'GET /api/v1/platform/redirect-allowlist/versions',
   'platform.redirect_allowlist.in_force.read':
     'GET /api/v1/platform/redirect-allowlist/in-force',
+  'university.research_thesis.submit':
+    'POST /api/v1/university/research/:id/submissions',
+  'university.research_thesis.own_project_list':
+    'GET /api/v1/university/research/own/projects',
+  'university.research_thesis.dvc_list': 'GET /api/v1/university/dvc/thesis',
+  'university.research_thesis.dvc_stats': 'GET /api/v1/university/dvc/stats',
+  'university.research_thesis.dvc_pending_list':
+    'GET /api/v1/university/dvc/pending/thesis',
   // Feature 36 tenant lifecycle rows (J035/J036/J041-J043).
   'platform.tenant.cancel':
     'POST /api/v1/platform/tenants/:tenantId/cancellations',
@@ -543,6 +551,7 @@ const PINNED: Record<string, string> = {
   'learner.record.version.publish':
     'POST /api/v1/learner-records/:family/versions/:versionId/publication',
   'learner.record.version.list': 'GET /api/v1/learner-records/:family/versions',
+  'school.record_choices.read': 'GET /api/v1/school-records/choices',
   // Wiring wave a2: eight immutable bindings, all disabled.
   'university.programme.draft': 'POST /api/v1/university/programmes/drafts',
   'university.programme.publish':

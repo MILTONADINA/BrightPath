@@ -228,7 +228,7 @@ describe('FR-010.a every bound screen is offered to the person who holds its cap
 
   it.each(SCREENS)('$href: a person holding everything but $id does not see the entry', async ({ href, id }) => {
     signIn(href);
-    serves([...EMITTABLE_CAPABILITY_IDS].filter((held) => held !== id && held !== NAV_ALSO_ADMITS[href]));
+    serves([...EMITTABLE_CAPABILITY_IDS].filter((held) => held !== id && ![NAV_ALSO_ADMITS[href] ?? []].flat().includes(held)));
     app();
     await waitFor(() => expect(linked().length).toBeGreaterThan(5));
     expect(linked()).not.toContain(href);

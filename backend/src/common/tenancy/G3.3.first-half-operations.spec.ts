@@ -152,6 +152,7 @@ import {
   proveSecurityLockouts,
   proveSetupCompletion,
 } from './G3.3.other-rows.spec-helper';
+import { proveOwnResearch } from './G3.3.own-research-rows.spec-helper';
 import {
   proveSelfCapabilities,
   proveSelfPasswordStatus,
@@ -188,6 +189,7 @@ import {
   proveReportCardDelivery,
   proveRetainedReportRefusal,
 } from './G3.3.delivery-wave-rows.spec-helper';
+import { proveRecordChoices } from './G3.3.choice-rows.spec-helper';
 
 const reflector = new Reflector();
 const PROVERS = {
@@ -201,11 +203,13 @@ const PROVERS = {
   PROGRESSION_POLICY: proveProgressionPolicy,
   SCHOOL_RECORD: proveSchoolRecord,
   LEARNER_RECORD: proveLearnerRecord,
+  RECORD_CHOICES: proveRecordChoices,
   ASSIGNMENT_APPROVER: proveAssignmentApprover,
   HIRE_EXISTING_MEMBER: proveHireExistingMember,
   SECTION_LINK: proveSectionLink,
   SCHOOL_CAPABILITY_GRANT: proveSchoolCapabilityGrant,
   SCHOOL_GRANT_DOOR: proveSchoolGrantDoor,
+  OWN_RESEARCH: proveOwnResearch,
   BODY_SCHOOL_GRANT: proveBodySchoolGrant,
   RESEARCH_CATALOGUE: proveResearchCatalogue,
   SCHOOL_CAPABILITY_READ: proveSchoolCapabilityRead,
@@ -271,7 +275,15 @@ const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
     'university.research_catalogue.activate',
     'university.research_catalogue.revoke',
   ],
+  // Feature 77 FR-032: the student's own thesis routes.
+  OWN_RESEARCH: [
+    'university.research_thesis.submit',
+    'university.research_thesis.own_project_list',
+  ],
   SCHOOL_GRANT_DOOR: [
+    'university.research_thesis.dvc_list',
+    'university.research_thesis.dvc_stats',
+    'university.research_thesis.dvc_pending_list',
     'transport.handover_authority.issue',
     'transport.handover_authority.revoke',
     'transport.handover_authority.list',
@@ -501,6 +513,8 @@ const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
     'access.named_approver.issue',
     'access.named_approver.withdraw',
   ],
+  // Feature 62 SR-011, feature 03 FR-020: a drafting grant or nomination.
+  RECORD_CHOICES: ['school.record_choices.read'],
   SCHOOL_RECORD: [
     'staffing.department_membership.version.draft',
     'staffing.department_membership.version.publish',

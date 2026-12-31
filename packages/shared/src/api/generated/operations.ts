@@ -12462,6 +12462,11 @@ export const API_OPERATIONS = {
     path: '/api/v1/finance/writeoffs',
     tags: ['Finance'],
   },
+  RecordChoicesController_list: {
+    method: 'GET',
+    path: '/api/v1/school-records/choices',
+    tags: ['Departments'],
+  },
   RecoveryCeremonyController_completeRecovery: {
     method: 'POST',
     path: '/api/v1/auth/web-session/recovery/complete',
@@ -16531,11 +16536,6 @@ export const API_OPERATIONS = {
     path: '/api/v1/university/research',
     tags: ['University'],
   },
-  UniversityDashboardController_getThesisSubmissions: {
-    method: 'GET',
-    path: '/api/v1/university/dvc/thesis',
-    tags: ['University'],
-  },
   UniversityDashboardController_getVCAnnouncements: {
     method: 'GET',
     path: '/api/v1/university/vc/announcements',
@@ -17066,6 +17066,11 @@ export const API_OPERATIONS = {
     path: '/api/v1/university/research/{id}/grants/{grantId}/revoke',
     tags: ['University'],
   },
+  UniversityResearchOwnProjectsController_list: {
+    method: 'GET',
+    path: '/api/v1/university/research/own/projects',
+    tags: ['University'],
+  },
   UniversityResearchProgressController_createCheckIn: {
     method: 'POST',
     path: '/api/v1/university/research/{id}/progress',
@@ -17185,6 +17190,16 @@ export const API_OPERATIONS = {
     method: 'POST',
     path: '/api/v1/tertiary/waitlist/offers',
     tags: ['Tertiary Registration'],
+  },
+  UniversityThesisListController_list: {
+    method: 'GET',
+    path: '/api/v1/university/dvc/thesis',
+    tags: ['University'],
+  },
+  UniversityThesisListController_pending: {
+    method: 'GET',
+    path: '/api/v1/university/dvc/pending/thesis',
+    tags: ['University'],
   },
   UniversityWriteController_createCourseOffering: {
     method: 'POST',

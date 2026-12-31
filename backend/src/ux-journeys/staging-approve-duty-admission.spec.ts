@@ -214,6 +214,7 @@ function database(world: World = {}) {
     ]),
     // Membership is the live staff grant above; no role label row is seeded.
     user_roles: table(),
+    tenant_owner_records: table(),
     tenants: table([{ id: TENANT, status: 'active', is_active: true }]),
     tenant_security_settings: table(),
     public_users: table(),
@@ -332,6 +333,20 @@ describe('FR-009e the pending id of a family is the one its route cites', () => 
 describe('FR-009e the approve duty of a named approver', () => {
   it('FR-009e: the person the school named is answered it at that school', async () => {
     await expect(answered(APPROVER)).resolves.toContain(DUTY);
+  });
+
+  it('feature 77 FR-029: the named research catalogue approver is answered the menu id, at that school only', async () => {
+    const named = {
+      nomination: {
+        operations: ['school.named_approver.university.research_catalogue'],
+      },
+    };
+    const menu = 'BP-BLUEPRINT-0595-001:APPROVE';
+    await expect(answered(APPROVER, named)).resolves.toContain(menu);
+    await expect(
+      answered(APPROVER, { ...named, approverAt: SIBLING }),
+    ).resolves.not.toContain(menu);
+    await expect(answered(ADMIN, named)).resolves.not.toContain(menu);
   });
 
   it.each([

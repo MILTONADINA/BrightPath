@@ -23,6 +23,7 @@
     "BP-ATTENDANCE-PROJECTION-001",
     "BP-ATTENDANCE-SESSION-001",
     "BP-AUDIT-SEARCH-001",
+    "BP-BLUEPRINT-0595-001:APPROVE",
     "BP-EMPLOYMENT-HIRE-001",
     "BP-ENROLMENT-BATCH-001",
     "BP-ENROLMENT-CREATE-001",
@@ -73,7 +74,8 @@
     "tenant.slug.claim"
   ],
   "approver_duties": {
-    "cohort_section_link": "BP-ENROLMENT-SECTION-LINK-001:APPROVE"
+    "cohort_section_link": "BP-ENROLMENT-SECTION-LINK-001:APPROVE",
+    "'university.research_catalogue'": "BP-BLUEPRINT-0595-001:APPROVE"
   },
   "pending_admissions": {
     "hire": {

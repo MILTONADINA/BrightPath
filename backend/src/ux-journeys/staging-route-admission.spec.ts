@@ -138,6 +138,7 @@ function database() {
     ]),
     // No role label row is seeded.
     user_roles: table(),
+    tenant_owner_records: table(),
     tenants: table([{ id: TENANT, status: 'active', is_active: true }]),
     tenant_security_settings: table(),
     public_users: table(),

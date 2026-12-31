@@ -600,6 +600,10 @@ const SINGLE_ACTOR_ENTRIES: readonly string[] = [
   // Wiring wave a2: read-only lists, no second actor.
   'university.programme.draft_list',
   'university.programme.list',
+  // Feature 77 FR-025 to FR-028: one school-named approver; no second actor.
+  'university.research_catalogue.activation_list',
+  'university.research_catalogue.activate',
+  'university.research_catalogue.revoke',
   'analytics.participation_definition.draft_list',
   'analytics.participation_definition.version_list',
   // asset.alert.list is an advisory-only read, with no second-actor duty.

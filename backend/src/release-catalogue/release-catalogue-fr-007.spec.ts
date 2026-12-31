@@ -419,6 +419,12 @@ const PINNED: Record<string, string> = {
     'POST /api/v1/university/programmes/drafts/:draftId/publish',
   'university.programme.draft_list': 'GET /api/v1/university/programmes/drafts',
   'university.programme.list': 'GET /api/v1/university/programmes',
+  'university.research_catalogue.activation_list':
+    'GET /api/v1/university/research-catalogue/:organizationId/activations',
+  'university.research_catalogue.activate':
+    'POST /api/v1/university/research-catalogue/:organizationId/activations',
+  'university.research_catalogue.revoke':
+    'POST /api/v1/university/research-catalogue/:organizationId/activations/:activationId/revoke',
   'analytics.participation_definition.draft':
     'POST /api/v1/analytics/participation/definition-drafts',
   'analytics.participation_definition.publish':

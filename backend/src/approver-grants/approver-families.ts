@@ -20,6 +20,8 @@ export const APPROVER_FAMILIES = [
   'university.research_ethics',
   'university.research_examination',
   'university.research_awards',
+  // Feature 77 FR-025 and FR-029: who owns a school's research catalogue.
+  'university.research_catalogue',
   'university.exam_moderation',
   'university.exam_results',
   'university.exam_progression',

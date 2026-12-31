@@ -51,6 +51,7 @@ describe('feature 77 research catalogue over HTTP', () => {
   let app: INestApplication;
   let db: FakeDb;
   let decision: jest.Mock;
+  let restore: (() => void) | undefined;
 
   async function start(approver: object) {
     const module = await Test.createTestingModule({
@@ -77,10 +78,17 @@ describe('feature 77 research catalogue over HTTP', () => {
     decision = jest.fn().mockResolvedValue('NAMED_APPROVER');
   });
   afterEach(async () => {
+    restore?.();
+    restore = undefined;
     await app?.close();
   });
 
-  it('the shipped module answers the release refusal: no profile admits BP-TERTIARY', async () => {
+  it('the shipped module answers the release refusal in a restricted runtime: no profile admits BP-TERTIARY', async () => {
+    const marker = process.env.NODE_ENV;
+    process.env.NODE_ENV = 'production';
+    restore = () => {
+      process.env.NODE_ENV = marker;
+    };
     const module = await Test.createTestingModule({
       imports: [ResearchCatalogueModule],
     })

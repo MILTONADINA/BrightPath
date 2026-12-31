@@ -159,6 +159,7 @@
 - **FR-026** (BP-BLUEPRINT-0595-001): An activation MUST name a known family, an explicit profile version and a non-blank reason of at most 500 characters. It MUST start at the database clock: no caller-supplied or future start. At most one activation of a family MUST be live per school, and a profile version MUST NOT be used twice for one family and school. The same `intent_id` with the same content MUST return the first result, and with different content MUST be refused.
 - **FR-027** (BP-BLUEPRINT-0595-001): Revocation MUST be by append: a revocation record naming the actor, the reason and the time. Activation and revocation rows MUST NOT be updated or deleted (database-enforced; removal of the whole tenant excepted). An activation MUST be revoked at most once. From the commit of its revocation the activation MUST NOT count, so the family reads inactive unless another activation is live. A row written before this clause with a `revoked_at` stays ended by it.
 - **FR-028** (BP-BLUEPRINT-0595-001): The activation history MUST be readable only by that approver, under tenant and school predicates, newest first and keyset-paged at 100 or fewer. PROVISIONAL (cloud repair J022, 2026-12-23): the page states its paging mode as `pagination: LIVE_KEYSET`, as INV-VERIFY-202 requires of every catalogued list read. Every activation and revocation MUST write its audit row and audit fact in the same transaction as the change.
+- **FR-029** (BP-BLUEPRINT-0595-001; PROVISIONAL, cloud build b1231, 2026-12-31): the school-named approver of FR-025 MUST be answered by the feature 30 school nomination, family `university.research_catalogue`, written through `POST /access/schools/:organizationId/approvers`; no other source admits. `GET /me/capabilities` MUST answer `BP-BLUEPRINT-0595-001:APPROVE` at that school to that person only (the feature 41 FR-009e duty mechanism; the guard still decides every request). The portal MUST offer the screen "Research Families" at `/university/research/families` from the menu to a holder of that id only: the history of the acting school, newest first, loaded one page at a time; activation with the family picked from the closed list, a version and a reason; withdrawal of a live activation picked from the history with a reason. No id is typed or pasted. A failed read MUST show "Could not load. Try again." with a retry and never an empty history; the release refusal MUST show "This is not available in your school's release."; live and withdrawn are words with an icon, never colour alone. Tests: `backend/src/university/research-catalogue/research-catalogue.admission.http.spec.ts`, `research-catalogue.http.spec.ts`, `backend/src/release-catalogue/release-catalogue-fr-007.spec.ts`, `backend/src/common/separation-of-duty.census.spec.ts`, `apps/portal/src/pages/university/research-families/FR-029.test.tsx`.
 
 ### Global acceptance applicability (BP-GLOBAL-AC-013, generated from the register)
 
@@ -493,6 +494,12 @@ Blueprint spans: `BP-SPAN-1009` (`BP-CAND-0595`), `BP-SPAN-1011` (`BP-CAND-0596`
 *   **Then** the request is refused and nothing is written
 *   **And** with no approver binding every one of these requests is refused
 
+#### Scenario: FR-029: the person the school named has a way in
+*   **Given** a school that named a person for its research catalogue through the approvers route
+*   **When** that person signs in
+*   **Then** they are shown the Research Families screen and its routes admit them at that school
+*   **And** another person, the same person at another school and a support session are refused
+
 #### Scenario: FR-026: an activation is explicit, single and replay-safe
 *   **Given** the named approver
 *   **When** they activate a family at a profile version and repeat the same intent
@@ -718,6 +725,7 @@ All rows below are generated from the ac_map of each graph task; D1 rows use the
 | FR-026: an activation is explicit, single and replay-safe | FR-026 | `JEST-CASE backend/src/university/research-catalogue/research-catalogue.spec.ts::refuses a second live activation of the family` |
 | FR-027: revocation appends and nothing is rewritten | FR-027 | `JEST-CASE backend/src/university/research-catalogue/research-catalogue.spec.ts::appends a revocation, rewrites nothing, and the family reads inactive` |
 | FR-027: the database refuses a rewrite | FR-027 | `JEST-CASE backend/src/university/research-catalogue/research-catalogue.pglite.repo-contract.test.ts::research_family_activations refuses update, delete and truncate` |
+| FR-029: the person the school named has a way in | FR-029 | `JEST-CASE backend/src/university/research-catalogue/research-catalogue.admission.http.spec.ts::the person the school named activates, reads and withdraws at that school` |
 | FR-028: history is scoped, paged and audited | FR-028 | `JEST-CASE backend/src/university/research-catalogue/research-catalogue.spec.ts::lists only this tenant and school, newest first, one page at a time` |
 
 ---

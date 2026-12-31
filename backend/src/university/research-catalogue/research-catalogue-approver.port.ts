@@ -9,11 +9,9 @@ export type ResearchCatalogueApproverDecision =
   'NAMED_APPROVER' | 'APPROVER_NOT_NAMED_YET' | 'APPROVER_NOT_NAMED';
 
 /**
- * Feature 77 FR-025. Only the school-named approver answers here; a role name
- * never does. `decision` has the shape of the feature 30 school-named approver
- * adapter (`NamedApproverService.decision`, which is not on this base), so the
- * binding is `useExisting`. A write passes its transaction, so a withdrawal of
- * the nomination is seen or waits.
+ * Feature 77 FR-025 and FR-029. Only the school-named approver answers here; a
+ * role name never does. The module binds `NamedApproverService`; a write passes
+ * its transaction, so a withdrawal of the nomination is seen or waits.
  */
 export abstract class ResearchCatalogueApproverPort {
   abstract decision(

@@ -86,4 +86,10 @@ export const APPROVER_DUTY_FAMILIES = {
     id: 'BP-ENROLMENT-SECTION-LINK-001',
     operation: 'enrolment.cohort_section_link.publish',
   },
+  // Feature 77 FR-029 (PROVISIONAL): the id the catalogue rows already cite,
+  // on no release list. It publishes a menu id only; the service decides.
+  'university.research_catalogue': {
+    id: 'BP-BLUEPRINT-0595-001',
+    operation: 'university.research_catalogue.activate',
+  },
 } as const;

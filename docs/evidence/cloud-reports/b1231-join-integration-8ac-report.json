@@ -1,7 +1,7 @@
 {
  "verdict": "PARTIAL",
- "head": "ea03f3a06d",
- "head_note": "last code commit; this report commit is the one commit after it",
+ "head": "9ceb54a596",
+ "head_note": "last code commit; only report commits follow it (the first report commit, 8dd4edd3d6, precedes it)",
  "base": "origin/feature/q-join-ready-20261230 1f5c7cc3608d3608803f0f1824cf346242ce78d5 (origin/dev is now 7901315941; not merged, per brief)",
  "in": [
   {

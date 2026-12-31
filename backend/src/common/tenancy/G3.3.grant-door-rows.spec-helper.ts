@@ -99,8 +99,7 @@ export const proveSchoolGrantDoor: Prover = async (route) => {
       impersonated: '403',
       // A capability the catalogue declares without a second factor admits.
       noSecondFactor:
-        SCHOOL_CAPABILITIES[capability as keyof typeof SCHOOL_CAPABILITIES]
-          .mfa === 'REQUIRED'
+        SCHOOL_CAPABILITIES[capability].mfa === 'REQUIRED'
           ? '403 SECURITY.STEP_UP.REQUIRED'
           : `ADMIT:${SCHOOL}`,
       afterRevocation: '403',

@@ -325,12 +325,6 @@ const grant = (
   over: Record<string, unknown> = {},
 ) => post(`/access/schools/${school}/capabilities`, body(personId, over));
 
-const withdraw = (school: string, id: string) =>
-  post(`/access/schools/${school}/capabilities/${id}/withdrawals`, {
-    intent_id: randomUUID(),
-    reason: 'Duties changed',
-  });
-
 const server = () => app.getHttpServer();
 const reads = () =>
   Promise.all(

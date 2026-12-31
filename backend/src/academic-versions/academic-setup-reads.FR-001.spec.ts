@@ -234,47 +234,62 @@ describe.each([STAFF])('%s admission', (path) => {
  * A grant-only holder: a stored school_administrator grant at the own school,
  * no role label. It is what the writes beside these lists admit.
  */
-const holds_ = (at: string = SCHOOL): Grant => (world) => {
-  atSchool(world);
-  administrator({ organization_id: at })(world);
-  world.db.academic_calendar_versions = table(
-    [SCHOOL, SIBLING].map((organization_id, n) => ({
-      id: id('9', n + 1),
-      tenant_id: TENANT,
-      organization_id,
-      academic_year_id: id('7', 2),
-      status: 'published',
-      version_no: n + 1,
-    })),
-  );
-};
+const holds_ =
+  (at: string = SCHOOL): Grant =>
+  (world) => {
+    atSchool(world);
+    administrator({ organization_id: at })(world);
+    world.db.academic_calendar_versions = table(
+      [SCHOOL, SIBLING].map((organization_id, n) => ({
+        id: id('9', n + 1),
+        tenant_id: TENANT,
+        organization_id,
+        academic_year_id: id('7', 2),
+        status: 'published',
+        version_no: n + 1,
+      })),
+    );
+  };
 
-describe.each([YEARS, CHOICES, STAFF])('a grant-only holder reads %s', (path) => {
-  it('loads the list of the own school and nothing of another', async () => {
-    const res = await get(path, holds_());
-    expect(res.status).toBe(200);
-    expect(res.body.data.length).toBeGreaterThan(0);
-    expect(JSON.stringify(res.body)).not.toContain('Esi Sibling');
-    expect(JSON.stringify(res.body)).not.toContain(id('9', 2));
-  });
-
-  it('gets nothing of the own school on a grant held at another', async () => {
-    const res = await get(path, holds_(SIBLING));
-    const body = JSON.stringify(res.body);
-    expect(body).not.toContain('Amina Otieno');
-    expect(body).not.toContain(id('9', 1));
-  });
-
-  it.each(refused)('is refused with %s', async (_name, grant) => {
-    const res = await get(path, grant, {}, atSchool);
-    expect(res.status).toBe(403);
-  });
-
-  it('is refused in an impersonated session', async () => {
-    const res = await get(path, holds_(), {
-      impersonationSessionId: id('8', 1),
+describe.each([YEARS, CHOICES, STAFF])(
+  'a grant-only holder reads %s',
+  (path) => {
+    it('loads the list of the own school and nothing of another', async () => {
+      const res = await get(path, holds_());
+      expect(res.status).toBe(200);
+      expect(res.body.data.length).toBeGreaterThan(0);
+      expect(JSON.stringify(res.body)).not.toContain('Esi Sibling');
+      expect(JSON.stringify(res.body)).not.toContain(id('9', 2));
     });
-    expect(res.status).toBe(403);
+
+    it('gets nothing of the own school on a grant held at another', async () => {
+      const res = await get(path, holds_(SIBLING));
+      const body = JSON.stringify(res.body);
+      expect(body).not.toContain('Amina Otieno');
+      expect(body).not.toContain(id('9', 1));
+    });
+
+    it.each(refused)('is refused with %s', async (_name, grant) => {
+      const res = await get(path, grant, {}, atSchool);
+      expect(res.status).toBe(403);
+    });
+
+    it('is refused in an impersonated session', async () => {
+      const res = await get(path, holds_(), {
+        impersonationSessionId: id('8', 1),
+      });
+      expect(res.status).toBe(403);
+    });
+  },
+);
+
+describe('the assignment staff list', () => {
+  it('offers no ended, resigned, contract-ended or removed person', async () => {
+    const res = await get(CHOICES, holds_());
+    const body = JSON.stringify(res.body);
+    for (const name of ['Chao', 'Gina', 'Haki', 'Dalia'])
+      expect(body).not.toContain(name);
+    expect(body).toContain('Imani');
   });
 });
 

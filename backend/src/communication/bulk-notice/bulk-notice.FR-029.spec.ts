@@ -1,0 +1,262 @@
+/**
+ * features/feature-09 FR-029 and FR-030 (J064). The real guard chain over the
+ * bound module: only authentication supplies the session. Author and approver
+ * hold stored grants and no role label.
+ */
+import type { INestApplication } from '@nestjs/common';
+import { randomUUID } from 'node:crypto';
+import request from 'supertest';
+import {
+  grantWorld,
+  moduleOver,
+  OTHER_TENANT,
+  PERSON,
+  SCHOOL,
+  SIBLING,
+  TENANT,
+  type GrantWorld,
+  type Row,
+} from '../../auth/role-grants/named-grant-route.spec-helper';
+import {
+  PROVEN_SESSION,
+  proveSecondFactor,
+} from '../../auth/role-grants/second-factor-session.spec-helper';
+import { ROLE_CAPABILITIES } from '../../auth/role-grants/first-school-role.catalogue';
+import { BulkNoticeModule } from './bulk-notice.module';
+
+jest.setTimeout(120_000);
+
+const SEND = 'communication.message.send';
+const APPROVE = 'communication.dispatch';
+const APPROVER = '30000000-0000-4000-8000-000000000009';
+const CLASS = '50000000-0000-4000-8000-000000000001';
+const SIBLING_CLASS = '50000000-0000-4000-8000-000000000002';
+const PARENT = '60000000-0000-4000-8000-000000000001';
+
+describe('governed bulk notice', () => {
+  let app: INestApplication;
+  let world: GrantWorld;
+  let user: Row;
+
+  function klass(id: string, organization_id: string, tenant_id = TENANT) {
+    return { id, tenant_id, organization_id, name: 'Form 1', is_active: true };
+  }
+
+  async function start(options: { reachable?: boolean } = {}) {
+    const enrolled = (classId: string, studentId: string) => ({
+      id: randomUUID(),
+      tenant_id: TENANT,
+      student_id: studentId,
+      status: 'enrolled',
+      deleted_at: null,
+      class_sections: { class_id: classId, tenant_id: TENANT },
+      students: {
+        tenant_id: TENANT,
+        organization_id: SCHOOL,
+        deleted_at: null,
+      },
+    });
+    world = grantWorld({
+      classes: [klass(CLASS, SCHOOL), klass(SIBLING_CLASS, SIBLING)],
+      student_enrollments: [enrolled(CLASS, 'learner-1')],
+      student_guardians:
+        options.reachable === false
+          ? []
+          : [
+              {
+                id: randomUUID(),
+                tenant_id: TENANT,
+                student_id: 'learner-1',
+                guardians: { user_id: PARENT },
+              },
+            ],
+    });
+    world.rows('profiles').push({
+      id: APPROVER,
+      tenant_id: TENANT,
+      status: 'active',
+      archived_at: null,
+    });
+    proveSecondFactor(world);
+    user = { ...PROVEN_SESSION };
+    app = await moduleOver(world, [BulkNoticeModule], user);
+  }
+
+  const http = () => request(app.getHttpServer());
+  const as = (sub: string) => Object.assign(user, { sub });
+  const body = (over: Row = {}) => ({
+    intent_id: randomUUID(),
+    class_id: CLASS,
+    title: 'Closing day',
+    body: 'School closes on Friday.',
+    ...over,
+  });
+  const author = () => world.named(SEND);
+  /** A staff grant in the store: what makes a person a member of a school. */
+  const staffAt = (organization_id: string) =>
+    world.grant({
+      principal_id: APPROVER,
+      organization_id,
+      role: 'teacher',
+      operations: [...ROLE_CAPABILITIES.teacher],
+    });
+  const approver = (organization_id = SCHOOL) => {
+    staffAt(organization_id);
+    return world.named(APPROVE, { principal_id: APPROVER, organization_id });
+  };
+  const draft = async () => {
+    as(PERSON);
+    const response = await http()
+      .post('/communication/bulk-notices')
+      .send(body())
+      .expect(201);
+    return (response.body as { id: string }).id;
+  };
+  const decide = (id: string, decision: 'approve' | 'reject') =>
+    http()
+      .post(`/communication/bulk-notices/${id}/decision`)
+      .send({ decision });
+
+  afterEach(async () => {
+    await app?.close();
+  });
+
+  it('a stored grant drafts a pending notice that reaches nobody', async () => {
+    await start();
+    author();
+    const audiences = await http()
+      .get('/communication/bulk-notices/audiences')
+      .expect(200);
+    expect(audiences.body).toEqual({
+      items: [{ class_id: CLASS, class_name: 'Form 1' }],
+      next_cursor: null,
+    });
+    await draft();
+    expect(world.rows('bulk_notices')).toEqual([
+      expect.objectContaining({
+        tenant_id: TENANT,
+        organization_id: SCHOOL,
+        class_id: CLASS,
+        requested_by: PERSON,
+        status: 'pending',
+        estimated_count: 1,
+      }),
+    ]);
+    expect(world.rows('bulk_notice_recipients')).toEqual([]);
+    const mine = await http().get('/communication/bulk-notices').expect(200);
+    expect(mine.body).toMatchObject({
+      items: [{ title: 'Closing day', status: 'pending' }],
+      next_cursor: null,
+    });
+  });
+
+  it('replays one intent and refuses it with other content', async () => {
+    await start();
+    author();
+    const first = body();
+    const post = (value: object) =>
+      http().post('/communication/bulk-notices').send(value);
+    const one = await post(first).expect(201);
+    const two = await post(first).expect(201);
+    expect((two.body as Row).id).toBe((one.body as Row).id);
+    await post({ ...first, body: 'Other words.' }).expect(409);
+    expect(world.rows('bulk_notices')).toHaveLength(1);
+  });
+
+  it('finds no class of a sibling school', async () => {
+    await start();
+    author();
+    await http()
+      .post('/communication/bulk-notices')
+      .send(body({ class_id: SIBLING_CLASS }))
+      .expect(404);
+    expect(world.rows('bulk_notices')).toEqual([]);
+  });
+
+  it.each([
+    ['no grant', () => undefined],
+    [
+      'a grant of another tenant',
+      () => world.named(SEND, { tenant_id: OTHER_TENANT }),
+    ],
+    ['a revoked grant', () => world.revoke(world.named(SEND))],
+  ])('refuses %s', async (_name, arrange) => {
+    await start();
+    arrange();
+    await http().post('/communication/bulk-notices').send(body()).expect(403);
+    await http().get('/communication/bulk-notices').expect(403);
+    await http().get('/communication/bulk-notices/audiences').expect(403);
+    await http().get('/communication/bulk-notices/approvals').expect(403);
+    expect(world.rows('bulk_notices')).toEqual([]);
+  });
+
+  it('lets a second person approve, recording test deliveries only', async () => {
+    await start();
+    author();
+    approver();
+    const id = await draft();
+    as(APPROVER);
+    const queue = await http()
+      .get('/communication/bulk-notices/approvals')
+      .expect(200);
+    expect(queue.body).toMatchObject({
+      items: [{ id, requested_by_me: false }],
+    });
+    const approved = await decide(id, 'approve').expect(200);
+    expect(approved.body).toMatchObject({
+      status: 'sent',
+      recipient_count: 1,
+      transport: 'TEST',
+    });
+    expect(world.rows('bulk_notice_recipients')).toEqual([
+      expect.objectContaining({
+        tenant_id: TENANT,
+        organization_id: SCHOOL,
+        bulk_notice_id: id,
+        recipient_user_id: PARENT,
+        transport_ref: expect.stringMatching(/^test:/),
+      }),
+    ]);
+    expect(world.rows('notifications')).toEqual([]);
+    await decide(id, 'approve').expect(200);
+    await decide(id, 'reject').expect(409);
+    expect(world.rows('bulk_notice_recipients')).toHaveLength(1);
+  });
+
+  it('refuses the author as the approver even with both grants', async () => {
+    await start();
+    author();
+    world.named(APPROVE);
+    const id = await draft();
+    const refused = await decide(id, 'approve').expect(403);
+    expect(JSON.stringify(refused.body)).toContain('SECOND_PERSON');
+    expect(world.rows('bulk_notices')[0]).toMatchObject({ status: 'pending' });
+    expect(world.rows('bulk_notice_recipients')).toEqual([]);
+  });
+
+  it('refuses an approver of a sibling school and one without a second factor', async () => {
+    await start();
+    author();
+    approver(SIBLING);
+    const id = await draft();
+    as(APPROVER);
+    await decide(id, 'approve').expect(404);
+    approver();
+    delete user.sessionId;
+    await decide(id, 'approve').expect(403);
+    expect(world.rows('bulk_notices')[0]).toMatchObject({ status: 'pending' });
+  });
+
+  it('rejects without recipients and refuses an unreachable audience', async () => {
+    await start({ reachable: false });
+    author();
+    approver();
+    const id = await draft();
+    as(APPROVER);
+    await decide(id, 'approve').expect(422);
+    expect(world.rows('bulk_notices')[0]).toMatchObject({ status: 'pending' });
+    const rejected = await decide(id, 'reject').expect(200);
+    expect(rejected.body).toMatchObject({ status: 'rejected' });
+    expect(world.rows('bulk_notice_recipients')).toEqual([]);
+  });
+});

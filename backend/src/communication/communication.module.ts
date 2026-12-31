@@ -85,6 +85,7 @@ import { CommDispatchStateController } from './outbox/comm-dispatch-state.contro
 import { CommDispatchAcceptService } from './outbox/comm-dispatch-accept.service';
 import { CommDispatchAcceptController } from './outbox/comm-dispatch-accept.controller';
 import { CommDispatchCapabilityGuard } from './outbox/comm-dispatch-capability.guard';
+import { BulkNoticeModule } from './bulk-notice/bulk-notice.module';
 import { CommProviderCallbackService } from './provider-callback/comm-provider-callback.service';
 import { CommProviderCallbackController } from './provider-callback/comm-provider-callback.controller';
 import {
@@ -98,6 +99,7 @@ import { CommunicationProviderAdmissionService } from './communication-provider-
   imports: [
     NotificationModule,
     PrismaModule,
+    BulkNoticeModule,
     EmailModule,
     PrincipalModule,
     SmsModule,

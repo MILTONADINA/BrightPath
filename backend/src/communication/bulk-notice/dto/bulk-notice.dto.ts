@@ -1,0 +1,102 @@
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { Transform, Type } from 'class-transformer';
+import {
+  IsIn,
+  IsInt,
+  IsNotEmpty,
+  IsOptional,
+  IsString,
+  IsUUID,
+  Max,
+  MaxLength,
+  Min,
+} from 'class-validator';
+
+const trimmed = ({ value }: { value: unknown }) =>
+  typeof value === 'string' ? value.trim() : value;
+
+export const BULK_NOTICE_PAGE_MAX = 100;
+
+export class BulkNoticePageQueryDto {
+  @ApiPropertyOptional({ minimum: 1, maximum: BULK_NOTICE_PAGE_MAX })
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  @Max(BULK_NOTICE_PAGE_MAX)
+  limit?: number;
+
+  @ApiPropertyOptional({ format: 'uuid' })
+  @IsOptional()
+  @IsUUID()
+  cursor?: string;
+}
+
+/** The stored class is the audience; a request never names recipients. */
+export class CreateBulkNoticeDto {
+  @ApiProperty({ format: 'uuid' })
+  @IsUUID()
+  intent_id!: string;
+
+  @ApiProperty({ format: 'uuid' })
+  @IsUUID()
+  class_id!: string;
+
+  @ApiProperty({ maxLength: 120 })
+  @Transform(trimmed)
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(120)
+  title!: string;
+
+  @ApiProperty({ maxLength: 1000 })
+  @Transform(trimmed)
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(1000)
+  body!: string;
+}
+
+export class DecideBulkNoticeDto {
+  @ApiProperty({ enum: ['approve', 'reject'] })
+  @IsIn(['approve', 'reject'])
+  decision!: 'approve' | 'reject';
+}
+
+export class BulkNoticeAudienceDto {
+  @ApiProperty({ format: 'uuid' }) class_id!: string;
+  @ApiProperty() class_name!: string;
+}
+
+export class BulkNoticeAudiencePageDto {
+  @ApiProperty({ type: [BulkNoticeAudienceDto] })
+  items!: BulkNoticeAudienceDto[];
+
+  @ApiProperty({ type: String, format: 'uuid', nullable: true })
+  next_cursor!: string | null;
+}
+
+export class BulkNoticeDto {
+  @ApiProperty({ format: 'uuid' }) id!: string;
+  @ApiProperty() class_name!: string;
+  @ApiProperty() title!: string;
+  @ApiProperty() body!: string;
+  @ApiProperty({ enum: ['pending', 'sent', 'rejected'] }) status!: string;
+  @ApiProperty() estimated_count!: number;
+  @ApiProperty() recipient_count!: number;
+  @ApiProperty() requested_by_me!: boolean;
+  @ApiProperty() created_at!: string;
+  @ApiProperty({
+    enum: ['TEST'],
+    description: 'Nothing leaves the platform',
+  })
+  transport!: 'TEST';
+}
+
+export class BulkNoticePageDto {
+  @ApiProperty({ type: [BulkNoticeDto] })
+  items!: BulkNoticeDto[];
+
+  @ApiProperty({ type: String, format: 'uuid', nullable: true })
+  next_cursor!: string | null;
+}

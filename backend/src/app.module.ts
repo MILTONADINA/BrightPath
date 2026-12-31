@@ -214,6 +214,7 @@ import { PrivacyRightsModule } from './privacy-rights/privacy-rights.module';
 import { WaveA1WiringModule } from './wiring/wave-a1.wiring.module';
 import { BoardingAssignmentsModule } from './boarding/boarding-assignments.module';
 import { HrStaffAssignmentsModule } from './staff/hr-staff-assignments.module';
+import { WaveLWiringModule } from './wiring/wave-l.wiring.module';
 import { WaveA2WiringModule } from './wiring/wave-a2.wiring.module';
 import { EnrolmentPrerequisiteReadsWiringModule } from './wiring/enrolment-prerequisite-reads.wiring.module';
 import { WaveBWiringModule } from './wiring/wave-b.wiring.module';
@@ -441,6 +442,7 @@ import { WaveBWiringModule } from './wiring/wave-b.wiring.module';
     WaveA1WiringModule,
     BoardingAssignmentsModule,
     HrStaffAssignmentsModule,
+    WaveLWiringModule,
     WaveA2WiringModule,
     WaveDWiringModule,
     EnrolmentPrerequisiteReadsWiringModule,

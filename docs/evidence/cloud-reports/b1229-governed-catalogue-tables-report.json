@@ -1,0 +1,105 @@
+{
+  "verdict": "DONE",
+  "head": "add471ba9ac77d616c05a66888a794cae052c04f",
+  "head_note": "Head of the code; the commit that adds this report sits on top of it.",
+  "base": "35f103fa10 (branch point), origin/dev merged twice (first at 111eac2725, last at b067e4d1d7)",
+  "tables": {
+    "platform_for_table_review": {
+      "governed_catalogue_publications": "CONTROL_PLANE, owner platform catalogue publication. One immutable fact per published version of a platform family (plan entitlements, operation maps, provider operation contracts, exchange connections, exchange schema versions, webhook event types): key, version, source reference, author, reviewer, review reference, window, source digest, target. No tenant data.",
+      "governed_catalogue_sources": "CONTROL_PLANE, owner platform catalogue publication. Immutable reviewed-import source versions of the four non-commercial platform families, one typed column per value. No tenant data.",
+      "governed_catalogue_source_decisions": "CONTROL_PLANE, owner platform catalogue publication. Append-only reviewed/revoked decisions on those sources; the actor is never the author. No tenant data."
+    },
+    "school": {
+      "governed_school_catalogue_publications": "SCHOOL. Publication facts for video provider evidence and identifier mappings.",
+      "governed_school_catalogue_sources": "SCHOOL. Typed source versions; identifier mappings hold internal_id and external_id of a student or staff record.",
+      "governed_school_catalogue_source_decisions": "SCHOOL. Append-only decisions on those sources."
+    },
+    "all_six": "RLS, restrictive deny policy, revoke/grant and both append-only triggers; no JSON column; tenant_id and organization_id NOT NULL on the school three and absent from the platform three."
+  },
+  "missing": [
+    "Registry entry (table review): check-domain-persistence-contract reports FR-014 CLOSED_CLASS_CONTRACT_UNREVIEWED and check-migration-rls reports unclassified-no-tenant-id for the three platform tables. No other finding names the six tables.",
+    "scripts/wire-contract-baseline.json: check-wire-contract-roundtrip now lists four new unmapped fields (governed_catalogue_sources.schema_effective_from, .schema_effective_to, governed_school_catalogue_sources.mapping_effective_from, .mapping_effective_to). No route publishes them. A join step adds them or decides otherwise; the inventory also needs --write at the join.",
+    "Migration versions: check-migration-order refuses 20261229214000 and 20261229214100 because the base's newest is 20261229220100. The two names are unchanged from the branch point; rename both at the final join, publications first.",
+    "Platform reviewer path: the port still refuses everyone. The live platform-operator grant and the fresh step-up are not built. A support session is now refused on a platform family before any grant read.",
+    "A caller of exactly one school must still name it: nothing derives a school from the session."
+  ],
+  "questions": [
+    "PROVISIONAL (features/feature-74-provider-data-exchange.md): a school-family command that names no school is refused. Should the only school of a one-school caller be derived, and from which reader?",
+    "clause id needed: features/feature-74-provider-data-exchange.md, for 'the named school is proved by the caller's own grant before any school read or write'."
+  ],
+  "owner_questions": [
+    "Same as the first entry of questions."
+  ],
+  "owner_must_add": [],
+  "spec_map": [
+    {
+      "criterion": "tables",
+      "clause": "clause id needed",
+      "test": "docs/evidence/module-build-platform-integrations-persistence.test.mjs: whole-chain production publication writes, history, denial, rollback and retry",
+      "red": "error: 'column \"source_binding\" does not exist' (old code on the new schema)",
+      "green": "# pass 1 # fail 0",
+      "code": "supabase/migrations/20261229214000_governed_catalogue_publications.sql, 20261229214100_governed_catalogue_sources.sql"
+    },
+    {
+      "criterion": "typed columns and split readers",
+      "clause": "clause id needed",
+      "test": "backend/src/platform/catalogue-publication-source.spec.ts: stages an immutable $family source ...",
+      "red": "Expected: \"governed_school_catalogue_sources\"; Tests: 57 failed, 43 passed, 100 total",
+      "green": "Tests: 100 passed, 100 total",
+      "code": "backend/src/platform/catalogue-source-columns.helper.ts, catalogue-publication-source.helper.ts, catalogue-publication.helper.ts"
+    },
+    {
+      "criterion": "school proved before any read; tenant AND school on every statement",
+      "clause": "clause id needed",
+      "test": "backend/src/wiring/wave-l.publication-binding.spec.ts: names a school for a school family ...; reads nothing at a school the caller is not named for; keeps one source key apart in two schools",
+      "red": "failed in the same red run (57 of 100)",
+      "green": "Tests: 100 passed, 100 total",
+      "code": "backend/src/platform/catalogue-publication-source.helper.ts:211, catalogue-publication.helper.ts:41"
+    },
+    {
+      "criterion": "support session refused on a platform family",
+      "clause": "clause id needed",
+      "test": "catalogue-publication-source.spec.ts: refuses a support session on a platform family before any grant read",
+      "red": "failed in the same red run",
+      "green": "Tests: 100 passed, 100 total",
+      "code": "backend/src/platform/catalogue-publication-actor.helper.ts:28"
+    }
+  ],
+  "changed_assertions": [
+    "wave-l.publication-binding.spec.ts 'refuses a request from another tenant' (publish): CATALOGUE_SOURCE_UNAVAILABLE -> CATALOGUE_NAMED_APPROVER_REQUIRED, because the grant is now asked before the read.",
+    "wave-l.publication-binding.spec.ts 'answers another tenant about an existing source exactly as about a missing one': both answers CATALOGUE_SOURCE_UNAVAILABLE -> both CATALOGUE_NAMED_APPROVER_REQUIRED, and no source read.",
+    "catalogue-publication.spec.ts 'denies $family without its independent reviewer': school families now take the source lock (one execute) before refusing; the source port is not called.",
+    "catalogue-publication.spec.ts 'another tenant' case: isNamedApprover not called -> called once, for the caller only.",
+    "catalogue-publication.spec.ts and -source.spec.ts: scope_key, body and source_binding assertions -> tenant and school binds, typed columns and source_digest; lock count 3 -> 4 with tenant and school in the school key.",
+    "cloud-wave-l-fix1-persistence.test.mjs: another tenant staging the same source key was CATALOGUE_SOURCE_VERSION_CONFLICT -> now succeeds as its own row (the key is scoped), both rows checked; publication counts read the school table.",
+    "module-build-platform-integrations-persistence.test.mjs: stored source_binding -> source_digest; 8 journal rows -> 6 platform and 2 school; guards, RLS and policies checked on all six; malformed body -> the two family CHECKs."
+  ],
+  "design_choices": [
+    "The request gains optional organizationId (no HTTP route or DTO exists for it). It is a claim, proved by isNamedApprover for the caller before any read.",
+    "Stage refuses a source whose uuid values are not lower case, and an invalid window date: typed columns would rewrite the former, so a replay would read as a conflict.",
+    "Staging an exchange schema version now needs its connection publication to exist (the brief's FK): a missing one answers CATALOGUE_PROJECTION_CONFLICT at stage instead of CATALOGUE_CONNECTION_PUBLICATION_REQUIRED at publish.",
+    "Column and table names are literal Prisma.sql fragments; no Prisma.raw, so no allowlist entry.",
+    "Merge conflict in scripts/masterpiece/reachable_files.json (first dev merge) resolved as the sorted union of both sides."
+  ],
+  "checks": {
+    "unbounded-queries": "PASS: 8819 backend files, 1843 findMany calls, zero unbounded",
+    "god-files": "PASS: 8388 source files scanned with four per-tree floors",
+    "gate_36_43_44": "orphan tests PASS (0 orphans); applied-schema deps 0/0/0; behavioural proofs PASS; cross-surface PASS",
+    "tsc": "backend tsc --noEmit: exit 0",
+    "migration_review": "exit 1, output identical before and after (platform pricing tables, not this piece)",
+    "restore_note": "FAIL: restore-note dependencies - 292 notes, 20 problems (identical before and after)",
+    "release_catalogue": "17 unmapped new routes, all platform pricing or otherwise not this piece; no route added here",
+    "jest_folders": "src/platform + src/wiring + src/common: this head 14 suites / 26 tests failed, 11668 passed of 11694; origin/dev b067e4d1d7 14 / 26 failed, 11551 passed of 11577; the failing test names are identical",
+    "repo_contract": "jest.repo-contract.config.js whole run: this head 7 suites / 38 tests failed, 1310 passed of 1348; origin/dev 7 / 38 failed, 1305 passed of 1343; failing names compared identical",
+    "node_persistence_tests": "module-build 1/1, wave-l fix1 9/9"
+  },
+  "commits": [
+    "add471ba9a docs(features): record the provisional rule for naming a school in catalogue publication",
+    "b309b87668 test(catalogue): run publication SQL evidence against the split tables",
+    "45cc9c043a feat(catalogue): read the split tables and prove the named school before any school read",
+    "aefaba3a19 feat(catalogue): split governed publication tables into platform and school tables with typed columns"
+  ],
+  "not_done": [
+    "See missing."
+  ]
+}

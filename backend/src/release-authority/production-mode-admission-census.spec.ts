@@ -422,6 +422,8 @@ function principalFor(entry: CatalogueEntry): Principal {
   if (channels(entry)[0] === 'NONE') return 'NONE';
   const added = ADDED_OPERATIONS.get(entry.catalogue_operation_id);
   if (added) return added.principal;
+  if (PRICING_GAPS.has(entry.catalogue_operation_id))
+    return 'PLATFORM_OPERATOR';
   if (entry.scope_kind === 'CONTROL_PLANE') return 'PLATFORM_OPERATOR';
   return entry.scope_kind === 'TENANT' ? 'TENANT_ADMIN' : 'SCHOOL_LEAF';
 }
@@ -534,7 +536,21 @@ const PENDING_CEREMONY: ReadonlyMap<string, string> = new Map([
 ]);
 const PENDING_SITE =
   'backend/src/common/guards/release-admission.guard.ts (ReleasePendingRegistration)';
+/**
+ * The six platform pricing routes (feature 36 FR-031, FR-032, FR-034; ledger
+ * BM-242) have no execution adapter: GAPs, refused on the BFF session. They are
+ * operator operations, so the census sends the tenantless operator principal.
+ */
+const PRICING_GAPS: ReadonlySet<string> = new Set([
+  'platform.pricing.school_offer.approve',
+  'platform.pricing.school_offer.draft',
+  'platform.pricing.version.approve',
+  'platform.pricing.version.draft',
+  'platform.pricing.version.in_force_read',
+  'platform.pricing.version.list',
+]);
 const GAP_OPERATIONS = new Set([
+  ...PRICING_GAPS,
   'meta.version_policy.check',
   'public.lead.contact_submit',
   'auth.bff.web_session_status',

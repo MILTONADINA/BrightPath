@@ -43,6 +43,8 @@ const IMPORT = '/imports/staff/assign-class-teacher';
   controllers: [MiscStaffClassTeacherController],
   providers: [
     MiscStaffImportWriteService,
+    // No provider client is built: assigning a class teacher sends nothing.
+    { provide: 'SUPABASE_CLIENT', useValue: {} },
     { provide: APP_PIPE, useFactory: () => new BrightPathValidationPipe() },
   ],
 })

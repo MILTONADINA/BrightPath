@@ -138,6 +138,9 @@ function world() {
         if (key === 'then') return undefined;
         if (key === '$transaction')
           return (work: (db: unknown) => unknown) => work(prisma);
+        // The grant guards read grants from the grant store, not the define
+        // path's empty seed table.
+        if (key === 'access_grants') return grants.asPrisma().access_grants;
         return (
           reads[key] ??
           (tx as Where)[key] ??

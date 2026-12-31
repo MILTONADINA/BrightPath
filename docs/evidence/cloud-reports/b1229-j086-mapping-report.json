@@ -1,20 +1,21 @@
 {
   "verdict": "PARTIAL",
-  "head": "6f6b32315f6543419202b9719a87c689a88458ab (last code commit; this report is the commit after it)",
+  "head": "03c0de682f01ffb737e12978bab89ce6ea5ed13b (last code commit; this report is the commit after it)",
   "base": "origin/feature/cloud-b1229-b3-tertiary-routes-screens 563633044c, merged with origin/dev 9f402f1494 (b8b616e8d2). dev has since moved to 7901315941 and was not merged again.",
   "built": [
     "Migration 20261229225700 tertiary_offering_section_mappings (tenant_id and organization_id NOT NULL, typed columns, row security, one mapping in force per offering and class section) and class_sections_id_tenant_key; Prisma model",
-    "Five routes under /tertiary/offering-section-mappings (list, offering picker, class-section picker, create, end): RolesGuard school-grant door with a stored named TERTIARY_OFFERING_CREATE grant, no role list, support sessions refused",
+    "Five routes under /tertiary/offering-section-mappings/schools/:organizationId (list, offerings, class-sections, create, :id/end): RolesGuard school-grant door with a stored named TERTIARY_OFFERING_CREATE grant, no role list, support sessions refused, responses projected onto DTOs",
     "Five disabled catalogue rows on BP-OFFERING-SECTION-MAPPING-001, in PENDING_REGISTRATION and on no release list; openapi.json and operation-catalogue.json regenerated",
     "Portal screen with two pickers and an end action, route, sidebar entry and navigation binding",
-    "Feature 89 FR-021 (PROVISIONAL)"
+    "Feature 89 FR-021 (PROVISIONAL)",
+    "PGlite replay of the migration: supabase/migrations/tests/tertiary_offering_section_mappings.test.mjs (applies twice; refuses another tenant's section, a second in-force pair and a partial end; row security on)"
   ],
   "spec_map": [
     {
       "criterion": "FR-021.2-4, real RolesGuard admit and refuse per route",
       "test": "backend/src/university/FR-021.offering-section-mapping.route.spec.ts",
       "red": "before the code: admit cases 'Expected: 200 Received: 404'",
-      "green": "Tests: 51 passed, 51 total"
+      "green": "Tests: 52 passed, 52 total"
     },
     {
       "criterion": "Menu entry for a holder only; screen maps picked values; failed read not shown as empty",
@@ -28,15 +29,19 @@
     "portal_typecheck": "portal typecheck: 0 errors (baseline 0) ... PASS",
     "unbounded_queries": "PASS: 8844 backend files, 1851 findMany calls, zero unbounded",
     "god_files": "PASS: 8429 source files scanned with four per-tree floors",
-    "backend_folders": "src/university, release-catalogue, release-authority census, auth/role-grants, common/validation and four route censuses: head 33 failed / 4746 passed; merged base 33 failed / 4695 passed; same failing test names. Run before the last operation-catalogue regeneration; release-catalogue, FR-021 and censuses rerun after it: 4 failed / 671 passed, all four red on the base",
-    "portal_folders": "routes, useRoleNavigation, navigation, pages/tertiary, lib/api, tests/pages, tests/components/navigation: head 4 failed / 6119 passed, base 3 failed / 6115 passed. After the pinned-list update one of the three base reds (prototypeModulesAbsent) passes; folder not rerun in full after that test-only change",
+    "backend_folders": "src/university, release-catalogue, release-authority census, auth/role-grants, common/validation: head 28 failed / 4733 passed; merged base 28 failed / 4681 passed; same failing test names. Route ratchet FR-006 unprojected count: head 3159, base 3159 (limit 3151)",
+    "portal_folders": "same folders: head 3 failed / 6120 passed; base 3 failed / 6115 passed. Head reds: FR-010.everyBoundScreenEntry for this entry, programme-versions and the production build",
     "persistence_contract": "15 NEW findings, the same count on dev, none on the new table (platform_* tables)",
     "migration_rls": "FAIL, output identical to dev (platform pricing)",
     "restore_notes": "FAIL: 292 notes, 20 problems, identical to dev",
     "migration_review_73": "FAIL on dev and head (platform_*); nothing on the new table",
     "release_catalogue_script": "failures=17 on dev and head",
     "wire_contract": "FAIL on dev and head: committed wire-contract inventory is stale",
-    "gates_36_43_44": "PASS"
+    "gates_36_43_44": "PASS",
+    "repo_contract": "release-catalogue, university, release-root-selected-ids: head 3 failed / 118 passed; base 3 failed / 113 passed (BM-147, same three names)",
+    "migration_replay": "node --test: 7 pass, 0 fail",
+    "eslint": "new backend and portal files: no findings; portal lint:ci see missing",
+    "cross_surface_source_proofs": "PASS"
   },
   "changed_assertions": [
     "FR-010.prototypeModulesAbsent.test.ts: pinned binding list gains /university/programme-versions, /tertiary/academic-periods (both already bound on the base branch) and /tertiary/offering-section-mappings",
@@ -44,29 +49,40 @@
     "release-list-cites-registered-rows PENDING_REGISTRATION: five rows added; merge conflict with dev resolved by keeping both sides"
   ],
   "missing": [
+    "DEAD END: the offering picker is empty in a real school, so no mapping can be made through the product. createCourseOffering (university-write.service.ts) sets no course_offerings.organization_id ('Course offerings have no school key') and no other writer or migration found sets it. Offering publication requires the same column, so it is blocked the same way (already so on the base). Not widened to tenant-wide offerings: that would admit more",
     "The timetable projection does not read the mapping. A class section carries every subject's slots, so reading it would show a learner more than they registered for",
     "Timetable routes stay deny-all: the school capability catalogue has no timetable capability",
     "FR-010.everyBoundScreenEntry is red for the new entry (as it already is for programme-versions): scripts/generate-portal-capability-ids.mjs does not include SCHOOL_CAPABILITIES although GET /me/capabilities emits them. With the id added to the table by hand (not committed) both cases for this route passed",
     "Release build: the new portal route is on no enabled-screens list, and its catalogue rows are disabled",
-    "No real-PostgreSQL replay of the migration (no Docker); the route tests use the in-memory store, which enforces no unique index, so the P2002 race path is untested",
-    "Join steps: production-mode admission census matrix, wire-contract inventory, portal capability-id table, shared client projection; FR-007 PINNED and the INV-VERIFY-202 paging reds come from the base branch's routes (academic-periods/drafts, competency-rule-publications)",
     "openapi freshness gate cannot run as written (TS2304 'jest' in common/testing/app-module-routes.spec-helper.ts, reached through guardian-routes.census.ts). openapi.json was exported with a scratch copy of the gate that excludes that one file",
+    "The migration is replayed in PGlite over stub parent tables, not on a full PostgreSQL schema (no Docker). The route tests' in-memory store enforces no unique index, so the service's P2002 race path is untested",
+    "Join steps: production-mode admission census matrix (INV-AUTHZ-167), wire-contract inventory, portal capability-id table, portal release-call inventory, shared client projection",
+    "Base reds, not from this branch: FR-007 PINNED, INV-VERIFY-202 (academic-periods/drafts, competency-rule-publications) and the other same-named failures listed by the base run",
+    "portal lint:ci fails with 3 warnings in pages/finance/collection/fee-version-identity.tsx, which this branch does not touch",
     "tertiary_offering_sections (feature 88) has no product writer"
   ],
   "design_choices": [
     "'Section' is the class section (class_sections) the timetable reads, not tertiary_offering_sections: the latter has no product writer, so a mapping keyed on it could never be made",
     "TERTIARY_OFFERING_CREATE admits all five routes (feature 88 US-88.8: publishing an offering with its sections). No new capability id",
-    "The offering foreign key is on course_offerings(id) only; a composite key made two earlier migrations' restore notes stale. Tenant and school of the offering are checked in the backend write"
+    "The offering foreign key is on course_offerings(id) only; a composite key made two earlier migrations' restore notes stale. Tenant and school of the offering are checked in the backend write",
+    "Three things are called a section: class_sections (chosen: the timetable reads it), course_sections (what course_enrollments.section_id names) and tertiary_offering_sections (no product writer)",
+    "A composite offering key can come back at the join at the cost of regenerating two restore notes",
+    "The school is a path parameter, not a DTO field (FR-004 authority-field ratchet)"
   ],
   "owner_questions": [
     "PROVISIONAL: is TERTIARY_OFFERING_CREATE the right holder for this mapping?",
     "Should the personal timetable read the mapping, and if so which of a class section's slots?",
-    "Which timetable capability ids should be catalogued, if any?"
+    "Which timetable capability ids should be catalogued, if any?",
+    "How does a course offering get its school: does createCourseOffering take it, or is it derived from the course's programme?",
+    "Which 'section' did J086 mean: class_sections (built), course_sections or tertiary_offering_sections?"
   ],
   "questions": [
-    "The three under owner_questions"
+    "The five under owner_questions"
   ],
   "commits": [
+    "03c0de682f Project the offering section mapping responses onto their DTOs",
+    "518a3bfade Name the school in the offering section mapping path; replay the migration",
+    "75dd19767a docs(evidence): j086 offering to class-section mapping cloud report",
     "6f6b32315f test(portal): add the reviewed bindings of the three new tertiary screens to the pinned list",
     "2eb3aee5b4 chore: regenerate the operation catalogue for the mapping routes' guard",
     "aa7949d700 refactor(tertiary): admit the mapping routes through RolesGuard's school-grant door",
@@ -78,5 +94,13 @@
   ],
   "owner_must_add": [
     "Register BP-OFFERING-SECTION-MAPPING-001 and its criterion, or name another id"
-  ]
+  ],
+  "six_point_bar": {
+    "1_real_route_and_screen": "holds",
+    "2_stored_holder_admitted": "holds; the grant is seeded in the test store, not issued through a route",
+    "3_capability_in_me": "named school capability ids are emitted per the brief rules; dev's generated portal table lacks them and the screen test does not use emittable()",
+    "4_grant_written_by_product": "not verified here",
+    "5_way_in": "holds (sidebar entry)",
+    "6_records_producible": "FAILS for the offering (no product writer sets its school); class sections have product writers"
+  }
 }

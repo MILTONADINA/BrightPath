@@ -33,6 +33,12 @@ import { TvetPlacementRecordController } from '../../tvet/tvet-placement-record.
 import { AlumniDirectoryDisclosurePolicyController } from '../../alumni/governed-policies/directory-disclosure-policy.controller';
 import { AlumniCostApprovalController } from '../../alumni/governed-policies/cost-approval.controller';
 import { AlumniWirePrerequisitesController } from '../../alumni-outcomes/alumni-wire-prerequisites.controller';
+import { AlumniQuietHoursPolicyController } from '../../alumni/governed-policies/quiet-hours.controller';
+import { AlumniMetricValuesEvidenceController } from '../../alumni-outcomes/alumni-metric-values-evidence.controller';
+import { AlumniGeographyEvidenceController } from '../../alumni-outcomes/alumni-geography-evidence.controller';
+import { AlumniJourneyEvidenceController } from '../../alumni-outcomes/alumni-journey-evidence.controller';
+import { AlumniEventFeedbackGrantController } from '../../alumni/alumni-event-feedback-grant.controller';
+import { RestrictedFundsController } from '../../finance/restricted-funds.controller';
 import { ProgressionPoliciesController } from '../../learner-membership/progression-policies.controller';
 import { BoardingPlacementAssignmentsController } from '../../boarding/boarding-placement-assignments.controller';
 import { BoardingWelfareAssignmentsController } from '../../boarding/boarding-welfare-assignments.controller';
@@ -113,7 +119,14 @@ type Decider =
   // one-school scope and, to publish or observe, the school-named approver.
   | 'ReportCardDeliveryRolesGuard'
   // requireNamedApprover / the publisher's naming grant, in all three methods:
-  | 'AdmissionsNamedApproverHandler';
+  | 'AdmissionsNamedApproverHandler'
+  // Ledger BM-242. publishEvidence -> assertNamedApprover, on the held guard tx:
+  | 'EvidenceNamedApprover'
+  // The alumnus's own identity binding to the registration (requireParticipant);
+  // never a staff role. Self-service stays closed (LB-08).
+  | 'AlumnusOwnBinding'
+  // Stored named fund grant, read by StoredAlumniOecGrantResolver in the service.
+  | 'RestrictedFundStoredGrant';
 
 const REPORT_CARD_DELIVERY_CONTROLLERS: readonly CompiledRoute['controller'][] =
   [
@@ -160,6 +173,16 @@ const NAMED_APPROVER_HANDLERS: ReadonlyArray<
     'publish',
     'WirePrerequisiteNamedApprover',
   ],
+  [AlumniQuietHoursPolicyController, 'publish', 'AlumniPolicyNamedApprover'],
+  [AlumniMetricValuesEvidenceController, 'publish', 'EvidenceNamedApprover'],
+  [AlumniGeographyEvidenceController, 'publish', 'EvidenceNamedApprover'],
+  [AlumniJourneyEvidenceController, 'publish', 'EvidenceNamedApprover'],
+  [AlumniEventFeedbackGrantController, 'choose', 'AlumnusOwnBinding'],
+  [AlumniEventFeedbackGrantController, 'current', 'AlumnusOwnBinding'],
+  [RestrictedFundsController, 'update', 'RestrictedFundStoredGrant'],
+  [RestrictedFundsController, 'approve', 'RestrictedFundStoredGrant'],
+  [RestrictedFundsController, 'close', 'RestrictedFundStoredGrant'],
+  [RestrictedFundsController, 'read', 'RestrictedFundStoredGrant'],
 ];
 
 function namedApproverDeciderOf(r: CompiledRoute): Decider | undefined {

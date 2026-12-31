@@ -25,19 +25,19 @@ import type { INestApplication } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 import { Test } from '@nestjs/testing';
 import request from 'supertest';
-import { mkdtempSync } from '../../test/temp-root';
-import { configureApp } from '../app-setup';
-import { asPrisma } from '../common/testing/prisma-double.spec-helper';
-import { issuePlatformAdministratorInvitation } from '../identity/platform-administrator-invitation.helper';
-import { PrismaService } from '../prisma/prisma.service';
-import { canonicalJson } from '../release-authority/staging-boot-policy.loader';
+import { mkdtempSync } from '../../../test/temp-root';
+import { configureApp } from '../../app-setup';
+import { asPrisma } from '../../common/testing/prisma-double.spec-helper';
+import { issuePlatformAdministratorInvitation } from '../../identity/platform-administrator-invitation.helper';
+import { PrismaService } from '../../prisma/prisma.service';
+import { canonicalJson } from '../../release-authority/staging-boot-policy.loader';
 import {
   startReleaseAuthorityDb,
   type ReleaseAuthorityDb,
-} from '../release-authority/testing/release-authority-pglite.fixtures';
-import { SearchService } from '../search/search.service';
-import { bootstrapFirstPlatformOperator } from '../auth/role-grants/platform-operator-bootstrap.helper';
-import { roleGrantInvitationPorts } from '../auth/role-grants/role-grant-invitation.ports';
+} from '../../release-authority/testing/release-authority-pglite.fixtures';
+import { SearchService } from '../../search/search.service';
+import { bootstrapFirstPlatformOperator } from '../role-grants/platform-operator-bootstrap.helper';
+import { roleGrantInvitationPorts } from '../role-grants/role-grant-invitation.ports';
 
 const configForRoot = ConfigModule.forRoot.bind(ConfigModule);
 jest
@@ -330,7 +330,7 @@ describe('b1229 list-A journey on product-made accounts', () => {
   type Browser = ReturnType<typeof browser>;
 
   beforeAll(async () => {
-    const repo = resolve(__dirname, '../../..');
+    const repo = resolve(__dirname, '../../../..');
     process.env.MIGRATIONS_DIR = resolve(repo, 'supabase/migrations');
     process.env.PGLITE_REPLAY_MODULE = resolve(
       repo,
@@ -444,7 +444,7 @@ describe('b1229 list-A journey on product-made accounts', () => {
     });
 
     const { AppModule } =
-      jest.requireActual<typeof import('../app.module')>('../app.module');
+      jest.requireActual<typeof import('../../app.module')>('../../app.module');
     const module = await Test.createTestingModule({ imports: [AppModule] })
       .overrideProvider(PrismaService)
       .useValue(db.prisma)

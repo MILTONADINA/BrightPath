@@ -17,3 +17,12 @@ Judge the diff against feature 30 FR-092 and FR-056 and try to prove it wrong. T
 9. No private key and no real roster is in the repository (name the files you read; never print key content).
 10. The four red tests in auth/role-grants are the same ones on base 9f402f1494 and on the head.
 Test fixtures with throwaway test keys are allowed in your own uncommitted files; commit none. A case no test covers and that you cannot prove by reading is a finding.
+
+## TWO-PERSON ACTS: WHAT WAS REVIEWED IS WHAT IS APPLIED (CTO, 12-31; builders do it, EVERY verifier checks it)
+Consent sending, price list, commercial offer, J135, J136, J160, moderation, facilities, P5-40, alumni, and any other draft-and-approve pair:
+1. The approve request carries the version the approver reviewed; if the draft changed since, 409, compared under the approval's lock.
+2. The summary shown is built with the same predicate that applies it, cleared and zero values included.
+3. Everyone who edited a draft is an author and cannot approve it.
+4. Existing drafts get their author in the migration.
+Verifier: report each of the four per act, with file:line; a miss is a FIX.
+

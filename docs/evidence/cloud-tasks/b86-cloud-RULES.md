@@ -1,3 +1,11 @@
+## TWO-PERSON ACTS: WHAT WAS REVIEWED IS WHAT IS APPLIED (CTO, 12-31; builders do it, EVERY verifier checks it)
+Consent sending, price list, commercial offer, J135, J136, J160, moderation, facilities, P5-40, alumni, and any other draft-and-approve pair:
+1. The approve request carries the version the approver reviewed; if the draft changed since, 409, compared under the approval's lock.
+2. The summary shown is built with the same predicate that applies it, cleared and zero values included.
+3. Everyone who edited a draft is an author and cannot approve it.
+4. Existing drafts get their author in the migration.
+Verifier: report each of the four per act, with file:line; a miss is a FIX.
+
 ## FIRST PLACE TO LOOK: DEFAULTS (CTO, 12-31)
 Before anything you would ask: `git show origin/chore/b86-cloud-briefs-20261222:docs/evidence/cloud-tasks/defaults-cloud-1231.md`. NO SESSION STOPS TO ASK. No default there: refuse by default in the code, write PROVISIONAL, go on, list it in the report. Never end a turn with a question.
 

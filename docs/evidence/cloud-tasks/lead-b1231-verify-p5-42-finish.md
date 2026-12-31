@@ -9,3 +9,12 @@ Report `verdict` (ACCEPT or FIX), `head`, `criteria` (one line each, file and li
 
 ## CTO (05:25)
 Membership of a school IS a live staff role grant (feature 30 FR-022); the named grant comes on top, never instead. Refusing a named holder with no role grant is correct and is no finding. The spec does not change.
+
+## TWO-PERSON ACTS: WHAT WAS REVIEWED IS WHAT IS APPLIED (CTO, 12-31; builders do it, EVERY verifier checks it)
+Consent sending, price list, commercial offer, J135, J136, J160, moderation, facilities, P5-40, alumni, and any other draft-and-approve pair:
+1. The approve request carries the version the approver reviewed; if the draft changed since, 409, compared under the approval's lock.
+2. The summary shown is built with the same predicate that applies it, cleared and zero values included.
+3. Everyone who edited a draft is an author and cannot approve it.
+4. Existing drafts get their author in the migration.
+Verifier: report each of the four per act, with file:line; a miss is a FIX.
+

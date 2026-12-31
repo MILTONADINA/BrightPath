@@ -6,3 +6,12 @@
 You are an independent, READ-ONLY verifier of money, sign-in, permission and tenant-scope behaviour. Read lead-b1231-8ac-finish.md and lead-b1231-signup-delta.md (same folder, briefs branch) and their reports on the base. Judge the diff `origin/dev...HEAD`, limited to money, sign-up, billing, permission and tenant code (8ac4 hand-merged lines first): no tenant or school boundary can be crossed; no permission or sign-in check is weaker than on dev; money is exact and never charged or recorded twice; admitting cases go over the real route with stored grants; each of INV-AUTHZ-590..593 has a test that would fail without it; renumbered migrations have unchanged contents and no two files with the same name part. Run the spec tests and the type check of each changed package.
 
 Report `verdict` (ACCEPT or FIX), `head`, `criteria` (one line each, file and line), `findings` (HIGH or CRITICAL only: wrong money, boundary crossed, permission or sign-in bypass, a route that refuses every legitimate caller), `follow_ups`, `not_done`. A HIGH finding: commit and push the report at once, then go on. Final message: one line starting with the verdict.
+
+## TWO-PERSON ACTS: WHAT WAS REVIEWED IS WHAT IS APPLIED (CTO, 12-31; builders do it, EVERY verifier checks it)
+Consent sending, price list, commercial offer, J135, J136, J160, moderation, facilities, P5-40, alumni, and any other draft-and-approve pair:
+1. The approve request carries the version the approver reviewed; if the draft changed since, 409, compared under the approval's lock.
+2. The summary shown is built with the same predicate that applies it, cleared and zero values included.
+3. Everyone who edited a draft is an author and cannot approve it.
+4. Existing drafts get their author in the migration.
+Verifier: report each of the four per act, with file:line; a miss is a FIX.
+

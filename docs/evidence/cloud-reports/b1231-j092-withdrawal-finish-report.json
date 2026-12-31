@@ -1,7 +1,7 @@
 {
   "verdict": "DONE",
   "scope_of_verdict": "Verifier findings F1, F2, F3 (HIGH and MEDIUM). F4 is an inventory join step (join_steps). F5 and F6 are LOW, named for the ledger. Self-check gaps are in not_done.",
-  "head_before_report": "552c042746fbf8c13212c5f681e830309cf8b05c",
+  "head_before_report": "60fd9481fba475f9a42c7f706e34bf04d99bcc0c",
   "spec_map": [
     {
       "criterion": "F1 supervision rules",
@@ -63,7 +63,7 @@
       "criterion": "F3 two-actor proofs",
       "clause": "FR-029, FR-031",
       "test": "backend/src/university/research-policy-withdrawal.FR-029.spec.ts :: nobody decides their own policy; backend/src/university/research-governance-endings.FR-031.spec.ts :: nobody records their own %s",
-      "red": "policy self checks disabled by hand: 2 failed (then restored). Governance self-decision tests had no red run.",
+      "red": "policy self checks disabled by hand: 2 failed (then restored). Governance self check disabled by hand: 4 failed, 3 skipped (then restored).",
       "green": "passed",
       "code": "backend/src/common/separation-of-duty.census.spec.ts (six entries repointed)"
     }
@@ -79,7 +79,9 @@
     "3783579eb1 fix(research-governance): a recorded ending stops authority on the next request (FR-031); two-actor proofs",
     "c37ab7915e test(research): capability-route and row-proof fixtures carry the publication in force",
     "bea94c24f9 test(research): lint in the research test helpers",
-    "552c042746 test(research): the approvers hold stored grants only, no role label row"
+    "552c042746 test(research): the approvers hold stored grants only, no role label row",
+    "03735cb846 docs(report): b1231 J092 withdrawal finish",
+    "60fd9481fb test(research): no double cast in the new specs"
   ],
   "design_choices": [
     "Gates filter the policy-table read by the id of the publication in force; no projection row is updated or deleted and no migration was added.",
@@ -102,7 +104,7 @@
     "unbounded_queries": "PASS: 8845 backend files, 1848 findMany calls, zero unbounded",
     "god_files": "PASS: 8423 source files scanned with four per-tree floors",
     "eslint": "changed backend files: no errors. Whole-project lint:ci was killed for memory (exit 137), so it has no result.",
-    "folders": "src/university, common, release-catalogue, release-authority, auth, approver-grants. First head run: 47 failed of 22913; 8 were this round's (fixtures), fixed. The 27 red suites rerun on head and on 4befc0bc7e: 39 failed, 701 passed on both, identical test names. The full folders were not rerun a second time after the fixture fixes.",
+    "folders": "Final code, src/university and src/auth/role-grants: 4 failed, 3790 passed of 3794 (3 of 355 suites: OWNER-GRANT-001 rebinding x3, research catalogue release refusal x1); all four names also fail on 4befc0bc7e. Wider earlier run: the 27 red suites in university, common, release-catalogue, release-authority, auth, approver-grants gave 39 failed, 701 passed on both head and 4befc0bc7e, identical names.",
     "repo_contract": "release-catalogue, university, common: 4 failed, 198 passed on head and on 4befc0bc7e, identical names (wire-contract round trip, surface-repo-conformance)"
   },
   "self_check": {
@@ -111,8 +113,9 @@
     "3_mounted": "/university/governance/research is mounted in routes/index.tsx.",
     "4_stored_grant": "Policy routes: stored grant; publish and withdraw now proved over HTTP with a named approver and no user_roles row. Governance: service-level tests only.",
     "5_catalogue_rows": "Rows exist from the builder round; nothing added or changed here.",
-    "6_guard_chain": "Partial: drafting admits and refuses (no grant, other school); publish and withdraw admit. No support-session case; reads and decision routes not tested over HTTP.",
+    "6_guard_chain": "Partial: drafting admits and refuses (no grant, other school); publish and withdraw admit. No support-session case; reads and decision routes not tested over HTTP. Gaps carried from the builder round; this round added no route or screen.",
     "7_typecheck": "Both pass.",
+    "pins": "The existing specs edited this round are cited by path only (imports, docs, one gate command); no hash pin was found outside src/university.",
     "8_secrets": "No key-like value added; pre-commit secret scan passed on each commit."
   },
   "low_findings_for_ledger": [
@@ -124,6 +127,6 @@
     "F4 inventory (join step)",
     "F5, F6",
     "Self-check 6 gaps above",
-    "No database migration applied; gates tested over the in-memory client only"
+    "No database migration applied. Publish and withdraw go over HTTP; the gates are exercised at service or helper level over the same in-memory rows"
   ]
 }

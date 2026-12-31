@@ -47,6 +47,7 @@ import { buildNavigationItems } from '@/hooks/useRoleNavigation/useRoleNavigatio
 import CohortVersionsPage from '@/pages/academic/versions/CohortVersionsPage';
 import AdministratorInvitationPage from '@/pages/identity/AdministratorInvitationPage';
 import IdentityInvitationsPage from '@/pages/identity/IdentityInvitationsPage';
+import PriceListPage from '@/pages/platform/price-list/PriceListPage';
 import ProvisioningStatusPage from '@/pages/platform/tenant-lifecycle/ProvisioningStatusPage';
 import { EMITTABLE_CAPABILITY_IDS, emittable, stagingFor } from '@/tests/support/capability-stand-in';
 import { __resetProjectionStoreForTests } from '@/components/navigation/capability-projection/capabilityProjectionStore';
@@ -78,6 +79,10 @@ const STAFF_INVITATIONS: Entry = {
 const COHORTS: Entry = {
   href: '/academic/cohort-versions', label: 'Classes and Cohorts',
   id: 'BP-ACADEMIC-COHORT-001', heading: 'Classes and cohorts', page: () => <CohortVersionsPage />,
+};
+const PRICE_LIST: Entry = {
+  href: '/platform-admin/price-list', label: 'Price List',
+  id: 'BP-SAAS-ACTIVATE-001', heading: 'Price list and trial terms', page: () => <PriceListPage />,
 };
 const ENTRIES = [INVITE_ADMINISTRATOR, PROVISIONING, STAFF_INVITATIONS, COHORTS];
 
@@ -119,7 +124,7 @@ function open(start: string) {
           <Route element={<ProtectedRoute />}>
             <Route element={<Shell />}>
               <Route path={start} element={<RBACRoute path={start}><p>start page</p></RBACRoute>} />
-              {ENTRIES.map((entry) => (
+              {[...ENTRIES, PRICE_LIST].map((entry) => (
                 <Route key={entry.href} path={entry.href}
                   element={<RBACRoute path={entry.href}>{entry.page()}</RBACRoute>} />
               ))}
@@ -158,6 +163,23 @@ describe('FR-010.a a bootstrap-provisioned operator, with no role label', () => 
     await follow(PROVISIONING);
     expect(link(STAFF_INVITATIONS)).not.toBeInTheDocument();
     expect(link(COHORTS)).not.toBeInTheDocument();
+  });
+});
+
+// P8-60: routed apart from ENTRIES, whose cases count exactly four.
+describe('the operator price list entry', () => {
+  it('is followed from the menu to the screen by an operator, with no role label', async () => {
+    serves(OPERATOR_GRANTS);
+    open('/platform-admin/signals');
+    await follow(PRICE_LIST);
+  });
+
+  it('is absent for a person who holds everything but its operation', async () => {
+    state.tenant = TENANT;
+    serves([...EMITTABLE_CAPABILITY_IDS].filter((id) => id !== PRICE_LIST.id));
+    menu();
+    expect(await screen.findByRole('link', { name: STAFF_INVITATIONS.label })).toBeInTheDocument();
+    expect(link(PRICE_LIST)).not.toBeInTheDocument();
   });
 });
 

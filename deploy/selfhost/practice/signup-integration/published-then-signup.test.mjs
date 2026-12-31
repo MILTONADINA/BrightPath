@@ -146,7 +146,8 @@ test('what two operators publish over HTTP is what a new school signs up against
     const approve = (who) => http().post(`${base}/${data(drafted).id}/approve`)
       .set('Authorization', who.bearer).send({ intent_id: `approve-${kind}-${who.subject.slice(0, 8)}` });
     // Publishing takes two different operators.
-    assert.equal((await approve(drafter)).status, 409);
+    const own = await approve(drafter);
+    assert.deepEqual([own.status, own.body.error?.details?.reason], [409, 'same_person'], JSON.stringify(own.body));
     const approved = await approve(approver);
     assert.equal(approved.status, 201, JSON.stringify(approved.body));
     published[kind] = data(approved).version_id;
@@ -170,17 +171,24 @@ test('what two operators publish over HTTP is what a new school signs up against
   // Nobody else reaches the publication routes.
   const list = (who, extra = {}) => http().get(`${base}?kind=price_list`)
     .set({ ...(who ? { Authorization: who } : {}), ...extra });
+  const refused = (reply) => [reply.status, reply.body.error?.message];
+  const noGrant = [403, 'Platform operator authority required'];
   assert.equal((await list(drafter.bearer)).status, 200);
   assert.equal((await list(null)).status, 401);
-  // No operator grant: the founder of the new school, an account with a school.
-  assert.equal((await list(`Bearer ${token(school.founder_subject)}`)).status, 403);
+  // No operator grant: the new school's founder, with a second factor, so the
+  // refusal is the grant guard's and not the factor rule's.
+  const session = randomUUID();
+  const factor = randomUUID();
+  await pg.query(`INSERT INTO auth.mfa_factors(id,user_id,factor_type,status) VALUES ($1,$2,'totp','verified')`,
+    [factor, school.founder_subject]);
+  await pg.query('SELECT public.auth_mfa_elevate($1,$2,$3)', [school.founder_subject, session, factor]);
+  assert.deepEqual(refused(await list(`Bearer ${token(school.founder_subject, session)}`)), noGrant);
   // An operator grant on an account that has a school admits nothing.
   const tenanted = await operator(pg, school.result.tenantId);
-  assert.equal((await list(tenanted.bearer)).status, 403);
+  assert.deepEqual(refused(await list(tenanted.bearer)), noGrant);
   // A support session is refused outright (INV-AUTHZ-351).
   const support = await list(drafter.bearer, { 'x-impersonation-token': `impersonation_${randomUUID()}` });
-  assert.ok([401, 403].includes(support.status), `support session answered ${support.status}`);
-  assert.ok(!support.body.data);
+  assert.deepEqual([support.status, support.body.error?.code], [401, 'AUTH.SESSION.REQUIRED']);
   assert.equal((await pg.query('SELECT count(*)::int n FROM user_roles WHERE user_id = ANY($1::uuid[])',
     [[drafter.subject, approver.subject]])).rows[0].n, 0);
 });

@@ -7,7 +7,11 @@ import type { PriceListInForce } from '../platform-pricing/price-list.types';
 import { SignupPersonBffController } from './signup-person-bff.controller';
 import { SIGNUP_PERSON_BFF_RUNTIME } from './signup-person-bff.runtime';
 import { SignupPersonBffService } from './signup-person-bff.service';
-import { bffFixture, origin, sessionRow } from './signup-integration.spec-helper';
+import {
+  bffFixture,
+  origin,
+  sessionRow,
+} from './signup-integration.spec-helper';
 import { challengeId } from '../auth/self-signup/signup.spec-helper';
 
 const price = (currency: 'KES' | 'USD', unit: string) => ({
@@ -128,7 +132,10 @@ describe('the published price on the pre-school sign-up session', () => {
       .set(confirming.browser)
       .send({ code: '000001' })
       .expect(200);
-    expect(confirmed.body).toEqual({ stage: 'school_details', price: expected });
+    expect(confirmed.body).toEqual({
+      stage: 'school_details',
+      price: expected,
+    });
   });
 
   it.each(['register', 'confirm_email'] as const)(

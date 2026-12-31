@@ -1,0 +1,38 @@
+{
+  "verdict": "ACCEPT",
+  "head": "ff318aa6e6c21abd435a32c8c3b2201ad9150864 (feature/q-lane-1-finish-20261231)",
+  "compared_with": "244ee5910b (the head the FIX verdict judged). Product and test changes since then: 6 backend files (release-list fence test, 4 qualification sources, qualification HTTP spec). 012b1416b8, 2b1a9d22df, a432f79de9, fd6f990fd5: the four commits are absent from the complete history of this head.",
+  "criteria": [
+    "H1 closed: backend/src/release-catalogue/release-list-cites-registered-rows.repo-contract.test.ts compiles, 80 passed of 80. PENDING_REGISTRATION (35-599) has 73 operations, none twice; same operation set as at 244ee5910b and no operation of either parent of merges 4c46dcec90, 6230efd824, 5e26ad387a is missing. The diff only deletes lines. The kept prerequisite pair (477-488) has the same requirement, binding and ledger as the removed one.",
+    "H2 closed: both academic_programs reads are school-scoped through department and faculty (qualifications/qualification-scope.helper.ts:50-72, qualification-lookups.service.ts:46; callers qualification-policies.service.ts:42 and qualification-fact-rules.helper.ts:127). No other academic_programs read in university/qualifications. Sibling-school picker, draft and record cases: university-qualification.http.spec.ts:297-355.",
+    "Tenant and school boundary (changes since 244ee5910b): held. Current, drafts and facts lists take a caller programme_id but filter their own rows by the session's tenant and school. Publish and revoke do not re-read the programme; they reach only the school's own stored draft or record.",
+    "Permission and sign-in: no guard, role or route changed. All routes of both qualification controllers call qualificationActor, which refuses a support session (university-qualification-actor.helper.ts).",
+    "Money: no money code changed.",
+    "Real module route with stored grants: admitted for GET facts (all four families) and GET programmes, with no user_roles row (spec:251, 283); refused with no nomination, after revocation and for a sibling-school nomination (spec:259-295); support session refused on programmes and draft (spec:333). Only SupabaseGuard is overridden; app-global guards are not mounted. Prisma is an in-memory double. Its empty answer to the duty-rule reads matches the product: auth/duty-conflicts/duty-rules-in-force.helper.ts:45-78 returns no pairs when no version is published.",
+    "Items claimed DONE: the finish report claims H1 and H2 only. H1 is a test file, no user action. H2: the picker offers only the school's own programmes; writers of academic_programs, departments and faculties exist (institution-rules/academic-programme-publish.helper.ts:100, university-departments-mutations.service.ts:59, university-faculty-create.service.ts:50). Whether a user can do J150-J159 end to end was not shown and is not claimed."
+  ],
+  "findings": [],
+  "follow_ups": [
+    "No qualification HTTP case mounts the app-global guards (release admission, MFA policy), so the full chain is not shown.",
+    "No test sends a qualification draft, publication or record over HTTP to a successful write. The own-school cases stop at 422 after the approver check (spec:340-354). Publish, subjects, current and drafts have no HTTP case.",
+    "The J150 screen (apps/portal/src/pages/university/governance/qualifications) has no screen test that I found by path search.",
+    "Carried from the earlier verdict: the lane admits the correct and withdraw duties to the published grade read (FR-023, PROVISIONAL); it is still not listed under owner_questions.",
+    "The finish report's 24 repo-contract failures were not rerun here."
+  ],
+  "tests": {
+    "release_list_fence": "Tests: 80 passed, 80 total",
+    "university_qualification_specs": "Test Suites: 2 passed, 2 total; Tests: 29 passed, 29 total",
+    "whole_folders_src_university_and_release_catalogue": "Test Suites: 4 failed, 342 passed, 346 total; Tests: 4 failed, 3252 passed, 3256 total. Failing: release-catalogue fr-007, list-paging census, rows15-22, research-catalogue.http. None of these files or the entries they read changed since 244ee5910b.",
+    "backend_tsc": "npx tsc --noEmit -p tsconfig.json --incremental false: exit 0",
+    "portal": "no portal file changed since 244ee5910b; not type-checked",
+    "unbounded_queries": "PASS: 9085 backend files, 1913 findMany calls, zero unbounded",
+    "god_files": "PASS: 8523 source files scanned with four per-tree floors"
+  },
+  "not_done": [
+    "Base failures not rerun on 244ee5910b by me; 'also fail on base' rests on the unchanged files and the finish report.",
+    "No two-school or grant-only run against a real database; the named-approver nomination route was not exercised.",
+    "gitleaks is not installed here; not run.",
+    "No mutation or revert proof that the new tests fail on the old code.",
+    "The lane's wider diff against dev was not reviewed again (scope: the two HIGH and changes since 244ee5910b; governed catalogue tables excluded)."
+  ]
+}

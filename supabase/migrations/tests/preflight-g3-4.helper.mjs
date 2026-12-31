@@ -370,6 +370,9 @@ export async function domainProof(t, domain) {
     // Wave c1 adds its sixteen operations and seven tables on top (measured).
     // Integration 6 on dev 0359a2d4a9: the writer measures 224/379; dev alone measures 374 tables
     // against its recorded 373, so the sides add up to 379 (367 + 374 - 362).
+    // Integration 5 side: 319 = 318 + access_write_fences, counted by the closure since train 10
+    // (dev b1381a0371; not at c898248525). Ledger BM-153: supervisor ruling 2026-12-23, owner
+    // confirms before main. Review file: merge-receipts/verifier-inbox-pins-811e048e38.json.
     assert.equal(census.tables.length, 476);
 
     const rows = census.tables.filter((r) => r.domain === domain);

@@ -35,7 +35,10 @@ export class DraftPlatformExitDto extends PlatformExitIntentDto {
   exit!: (typeof PLATFORM_EXITS)[number];
 
   @ApiPropertyOptional({ format: 'uuid', description: 'Required to apply' })
-  @ValidateIf((dto: DraftPlatformExitDto) => dto.exit === 'apply')
+  @ValidateIf(
+    (dto: DraftPlatformExitDto) =>
+      dto.exit === 'apply' || dto.invoice_id !== undefined,
+  )
   @Transform(lower)
   @IsUUID()
   invoice_id?: string;

@@ -7,7 +7,7 @@
  * recorded gifts, not settlements: the settlement is picked from the server's
  * list of settled donations with an unallocated amount.
  */
-import { useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import AccountBalanceIcon from '@mui/icons-material/AccountBalance';
@@ -23,13 +23,18 @@ function AllocateFundAction() {
   const [open, setOpen] = useState(false);
   // Each opening starts with nothing picked and reads again.
   const [opened, setOpened] = useState(0);
+  // SL-8: an unknown outcome is kept, never re-mounted away.
+  const pending = useRef(false);
+  const onPendingChange = useCallback((value: boolean) => {
+    pending.current = value;
+  }, []);
   return (
     <Box>
       <Button
         variant="outlined"
         startIcon={<AccountBalanceIcon />}
         onClick={() => {
-          setOpened((count) => count + 1);
+          if (!pending.current) setOpened((count) => count + 1);
           setOpen(true);
         }}
         sx={TOUCH_TARGET_SX}
@@ -42,6 +47,7 @@ function AllocateFundAction() {
           open={open}
           onClose={() => setOpen(false)}
           organizationId={organizationId}
+          onPendingChange={onPendingChange}
         />
       ) : (
         <FundAllocationDialog open={open} onClose={() => setOpen(false)} organizationId={null} />

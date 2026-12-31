@@ -29,6 +29,7 @@ export interface FundAllocationTarget {
 }
 
 export const FUND_ALLOCATION_CODE_MESSAGES: Record<string, string> = {
+  'SECURITY.STEP_UP.REQUIRED': 'Confirm your second factor, then send it again. Nothing was saved.',
   'FINANCE.FUND.HEADROOM_EXCEEDED':
     'Another allocation or refund changed the headroom on this settlement. Nothing was saved.',
   'ALUMNI.VERSION.STALE': 'The fund changed after you opened it. Reload the fund and decide again. Nothing was saved.',

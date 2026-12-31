@@ -1,7 +1,7 @@
 // Feature 48 SL-5: the allocation dialog with the settlements and approved
 // funds of this school read from the server. Connected-only, nothing is stored.
 
-import { useState } from 'react';
+import { useCallback, useState } from 'react';
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import {
   listActiveRestrictedFunds,
@@ -15,9 +15,18 @@ interface Props {
   open: boolean;
   onClose: () => void;
   organizationId: string;
+  onPendingChange: (pending: boolean) => void;
 }
 
-export function AllocateFundWithPicker({ open, onClose, organizationId }: Props) {
+export function AllocateFundWithPicker({ open, onClose, organizationId, onPendingChange }: Props) {
+  const [pending, setPending] = useState(false);
+  const report = useCallback(
+    (value: boolean) => {
+      setPending(value);
+      onPendingChange(value);
+    },
+    [onPendingChange],
+  );
   // The picked row is kept, so a re-read cannot take away a recorded outcome.
   const [picked, setPicked] = useState<AllocatableSettlement | null>(null);
   const settlements = useInfiniteQuery({
@@ -40,6 +49,8 @@ export function AllocateFundWithPicker({ open, onClose, organizationId }: Props)
       open={open}
       onClose={onClose}
       organizationId={organizationId}
+      pending={pending}
+      onPendingChange={report}
       settlement={
         picked && picked.settled_minor !== null
           ? {
@@ -67,6 +78,7 @@ export function AllocateFundWithPicker({ open, onClose, organizationId }: Props)
             rows={settlements.data?.pages.flatMap((page) => page.data) ?? []}
             selectedId={picked?.settlement_id ?? ''}
             onPick={setPicked}
+            disabled={pending}
             loading={settlements.isPending}
             error={settlements.error}
             onRetry={() => void settlements.refetch()}

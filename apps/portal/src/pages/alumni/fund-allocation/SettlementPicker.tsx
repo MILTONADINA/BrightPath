@@ -50,9 +50,11 @@ export interface SettlementPickerProps {
   onRetry: () => void;
   hasMore: boolean;
   onMore: () => void;
+  /** SL-8: locked while a request is being sent or its outcome is unknown. */
+  disabled?: boolean;
 }
 
-export function SettlementPicker({ rows, selectedId, onPick, loading, error, onRetry, hasMore, onMore }: SettlementPickerProps) {
+export function SettlementPicker({ rows, selectedId, onPick, loading, error, onRetry, hasMore, onMore, disabled }: SettlementPickerProps) {
   const fieldId = useId();
   if (loading) return <CircularProgress aria-label="Loading settled donations" />;
   if (error) return <ReadFailure error={error} onRetry={onRetry} />;
@@ -66,6 +68,7 @@ export function SettlementPicker({ rows, selectedId, onPick, loading, error, onR
       {rows.length > 0 ? (
         <TextField
           select
+          disabled={disabled}
           id={fieldId}
           label="Settled donation"
           value={selectedId}

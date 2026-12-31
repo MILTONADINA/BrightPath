@@ -1,0 +1,73 @@
+{
+  "verdict": "DONE",
+  "head": "055b64e403 (last code commit; this report is one commit above it)",
+  "base": "feature/q-lane-1-academic-20261231 244ee5910b",
+  "scope": "H1 and H2 only. The verdict has no MEDIUM finding; its unrated follow-ups were not worked. No thesis or feature 77 file touched. No migration, route, catalogue source, OpenAPI, gate, baseline, profile, register or receipt change.",
+  "spec_map": [
+    {
+      "criterion": "H1",
+      "clause": "INV-AUTHZ-566",
+      "test": "backend/src/release-catalogue/release-list-cites-registered-rows.repo-contract.test.ts",
+      "red": "TS1137: Expression or comma expected (:343), TS1128 ... Test suite failed to run",
+      "green": "Tests: 80 passed, 80 total",
+      "code": "backend/src/release-catalogue/release-list-cites-registered-rows.repo-contract.test.ts:340"
+    },
+    {
+      "criterion": "H2",
+      "clause": "verdict H2 (programme owned through academic_departments -> faculties.organization_id)",
+      "test": "backend/src/university/university-qualification.http.spec.ts 'a programme of a sibling school' (picker, policy draft, record) and 'the programme picker'",
+      "red": "Tests: 4 failed, 18 passed, 22 total (sibling programme listed; 'expected 404 \"Not Found\", got 422' on draft and record)",
+      "green": "university-qualification specs: Tests: 29 passed, 29 total",
+      "code": "backend/src/university/qualifications/qualification-scope.helper.ts (liveProgrammes, requireProgramme); qualification-lookups.service.ts programmes()"
+    }
+  ],
+  "changed_assertions": [
+    "No assertion changed or removed. The qualification HTTP spec's in-memory double was repaired: $queryRaw now answers the duty-rule read with no rows (it had answered with a clock row, so every admit case was 500), relation filters are evaluated, and a sibling programme, staff and policy-draft tables were added. Its programme-picker assertion is unchanged and now also proves the sibling programme is absent."
+  ],
+  "commits": [
+    "05ea9d0358",
+    "fd1919ba91",
+    "13f1926873",
+    "055b64e403"
+  ],
+  "tests": {
+    "whole_folders_src_university_and_release_catalogue": {
+      "base": "Test Suites: 5 failed, 341 passed; Tests: 9 failed, 3243 passed, 3252 total",
+      "head": "Test Suites: 4 failed, 342 passed; Tests: 4 failed, 3252 passed, 3256 total",
+      "note": "The 4 head failures also fail on the base."
+    },
+    "repo_contract_files_reading_university_or_release_catalogue (22 files)": {
+      "base": "Test Suites: 3 failed, 19 passed; Tests: 24 failed, 162 passed, 186 total",
+      "head": "Test Suites: 2 failed, 20 passed; Tests: 24 failed, 242 passed, 266 total",
+      "note": "Same 24 failing names on base and head (BM-147 selected ids; P2 gap 2). The third base suite is the file of H1."
+    },
+    "backend_tsc": "npx tsc --noEmit -p tsconfig.json exit 0",
+    "portal_typecheck": "portal typecheck: 0 errors (baseline 0, syntax-class 0)",
+    "unbounded_queries": "PASS: 9085 backend files, 1913 findMany calls, zero unbounded",
+    "god_files": "PASS: 8523 source files scanned with four per-tree floors"
+  },
+  "self_check": {
+    "H1": "Points 1-6: not applicable (a test file only; no screen, route or grant). 7: yes. 8: no key-like value added.",
+    "H2": {
+      "1_menu": "no screen added or changed",
+      "2_picked_from_lists": "the programme picker now offers only the school's own programmes; no screen changed",
+      "3_route_mounted": "existing routes, exercised through the real UniversityModule",
+      "4_stored_grant": "yes in the test: a named-approver access_grants row, no user_roles row. The row is seeded into the double; the product route that writes it was not exercised",
+      "5_catalogue_rows": "no route added; no row added",
+      "6_guard_chain": "admits, refuses with no nomination, after revocation, for a sibling-school nomination and for a support session (SupabaseGuard alone replaced; Prisma is an in-memory double)",
+      "7_type_checks": "both pass",
+      "8_secrets": "none added"
+    }
+  },
+  "design_choices": [
+    "H1: of the duplicated prerequisite pair, the copy that sits where origin/dev has it (after academic.assignment.staff_choices_read) was kept. No row was lost: every operation listed by either parent of the two merges is still listed once.",
+    "H2: a sibling school's programme gets the same 404 QUALIFICATION_PROGRAMME_NOT_FOUND as a missing one, so its existence is not disclosed."
+  ],
+  "owner_questions": [],
+  "owner_must_add": [],
+  "not_done": [
+    "Publishing an already stored draft, and withdrawing (revoking) an existing record, do not re-read the programme. A draft or record citing a sibling programme could only exist if this unfixed lane code had been run against a database.",
+    "The 4 unit and 24 repo-contract failures that the base already has were not touched: FIRST_SCHOOL rows 15-22 contiguity, FR-007 catalogue_operation_id, INV-VERIFY-202 paging mode, feature 77 research catalogue refusal, BM-147, P2 gap 2.",
+    "No two-school run against a real database."
+  ]
+}

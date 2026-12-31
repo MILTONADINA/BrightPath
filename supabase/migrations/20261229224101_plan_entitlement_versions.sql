@@ -1,3 +1,11 @@
+-- Scope classes:
+--   plan_entitlement_drafts CONTROL_PLANE owner: platform plan catalogue
+-- Forward recovery: a later migration, never an edit of this one. Stop the
+-- writers by revoking EXECUTE on plan_entitlement_draft and
+-- plan_entitlement_publish from service_role; restore, only if a reviewed need
+-- remains, the revoked service_role grants on plan_entitlements and the
+-- replaced unique index plan_entitlements_plan_tier_feature_key_key (first
+-- reduce each tier and feature to one row). Drafts and publications are kept.
 -- J091: platform catalogue, not school access. The legacy rows remain unversioned.
 CREATE TABLE public.plan_entitlement_drafts (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -13,6 +21,8 @@ CREATE TABLE public.plan_entitlement_drafts (
   intent_id varchar(128) NOT NULL UNIQUE
 );
 ALTER TABLE public.plan_entitlement_drafts ENABLE ROW LEVEL SECURITY;
+CREATE POLICY plan_entitlement_drafts_deny_direct ON public.plan_entitlement_drafts
+  AS RESTRICTIVE FOR ALL TO anon, authenticated USING (false) WITH CHECK (false);
 ALTER TABLE public.plan_entitlements
   ADD COLUMN draft_id uuid UNIQUE REFERENCES public.plan_entitlement_drafts(id),
   ADD COLUMN published_by uuid,

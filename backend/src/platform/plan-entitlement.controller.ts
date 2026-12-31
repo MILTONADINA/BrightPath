@@ -1,9 +1,22 @@
 import {
-  Body, Controller, Get, Param, ParseUUIDPipe, Post, Query, Req, UseGuards,
+  Body,
+  Controller,
+  Get,
+  Param,
+  ParseUUIDPipe,
+  Post,
+  Query,
+  Req,
+  UseGuards,
 } from '@nestjs/common';
 import {
-  ApiBearerAuth, ApiConflictResponse, ApiForbiddenResponse, ApiOperation,
-  ApiParam, ApiTags, ApiUnauthorizedResponse,
+  ApiBearerAuth,
+  ApiConflictResponse,
+  ApiForbiddenResponse,
+  ApiOperation,
+  ApiParam,
+  ApiTags,
+  ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
 import type { Request } from 'express';
 import { RequireMfaProof } from '../auth/mfa-proof.decorator';
@@ -12,8 +25,12 @@ import { requestGrantPrincipalId } from '../common/request-identity';
 import { ProjectedResponse } from '../common/validation/response-projection';
 import { PriceListApproveDto } from '../platform-pricing/dto/price-list.dto';
 import {
-  PlanEntitlementDraftDto, PlanEntitlementPageDto, PlanEntitlementQueryDto,
-  PlanEntitlementVersionDto, PlanChoicePageDto, PlanChoiceQueryDto,
+  PlanEntitlementDraftDto,
+  PlanEntitlementPageDto,
+  PlanEntitlementQueryDto,
+  PlanEntitlementVersionDto,
+  PlanChoicePageDto,
+  PlanChoiceQueryDto,
 } from './dto/plan-entitlement.dto';
 import { PlatformOperatorGrantGuard } from './platform-operator-grant.guard';
 import { PlanEntitlementService } from './plan-entitlement.service';
@@ -28,7 +45,9 @@ export class PlanEntitlementController {
   constructor(private readonly service: PlanEntitlementService) {}
 
   @Get()
-  @ApiOperation({ summary: 'List entitlement drafts and publications by cursor' })
+  @ApiOperation({
+    summary: 'List entitlement drafts and publications by cursor',
+  })
   @ProjectedResponse(PlanEntitlementPageDto)
   list(@Req() req: Request, @Query() query: PlanEntitlementQueryDto) {
     return this.service.list(requestGrantPrincipalId(req), query);
@@ -52,7 +71,9 @@ export class PlanEntitlementController {
   @Post()
   @RequireMfaProof()
   @ApiOperation({ summary: 'Draft a feature for an existing plan tier' })
-  @ApiConflictResponse({ description: 'Unavailable catalogue or intent conflict' })
+  @ApiConflictResponse({
+    description: 'Unavailable catalogue or intent conflict',
+  })
   @ProjectedResponse(PlanEntitlementVersionDto, { created: true })
   draft(@Req() req: Request, @Body() input: PlanEntitlementDraftDto) {
     return this.service.draft(requestGrantPrincipalId(req), input);
@@ -69,6 +90,10 @@ export class PlanEntitlementController {
     @Param('id', ParseUUIDPipe) id: string,
     @Body() input: PriceListApproveDto,
   ) {
-    return this.service.publish(requestGrantPrincipalId(req), id, input.intent_id);
+    return this.service.publish(
+      requestGrantPrincipalId(req),
+      id,
+      input.intent_id,
+    );
   }
 }

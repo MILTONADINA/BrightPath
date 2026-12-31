@@ -1,13 +1,27 @@
-import { Controller, ForbiddenException, Get, Req, UseGuards } from '@nestjs/common';
 import {
-  ApiBearerAuth, ApiForbiddenResponse, ApiOperation, ApiProperty, ApiTags, ApiUnauthorizedResponse,
+  Controller,
+  ForbiddenException,
+  Get,
+  Req,
+  UseGuards,
+} from '@nestjs/common';
+import {
+  ApiBearerAuth,
+  ApiForbiddenResponse,
+  ApiOperation,
+  ApiProperty,
+  ApiTags,
+  ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
 import type { Request } from 'express';
 import { AuthoritySourceResolver } from '../auth/role-grants/authority-source.resolver';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { elevationRequired } from '../auth/web-ceremonies/ceremony-errors.helper';
 import { SkipSubscription } from '../common/decorators/skip-subscription.decorator';
-import { requestGrantPrincipalId, requestTenantId } from '../common/request-identity';
+import {
+  requestGrantPrincipalId,
+  requestTenantId,
+} from '../common/request-identity';
 import { ProjectedResponse } from '../common/validation/response-projection';
 import { PrismaService } from '../prisma/prisma.service';
 
@@ -28,7 +42,9 @@ class OwnerContractDto {
 @ApiTags('Entitlements')
 @ApiBearerAuth('supabase-jwt')
 @ApiUnauthorizedResponse({ description: 'Unauthorized' })
-@ApiForbiddenResponse({ description: 'Current tenant owner and lifecycle verification required' })
+@ApiForbiddenResponse({
+  description: 'Current tenant owner and lifecycle verification required',
+})
 @Controller('owner/billing')
 @UseGuards(SupabaseGuard)
 export class OwnerContractController {
@@ -39,17 +55,25 @@ export class OwnerContractController {
 
   @Get('contract')
   @SkipSubscription() // The verified owner must also be able to see an ended or absent contract.
-  @ApiOperation({ summary: 'Current or most recent contracted school plan of the acting owner’s tenant' })
+  @ApiOperation({
+    summary:
+      'Current or most recent contracted school plan of the acting owner’s tenant',
+  })
   @ProjectedResponse(OwnerContractDto)
   async read(@Req() request: Request): Promise<OwnerContractDto> {
     const personId = requestGrantPrincipalId(request);
     const tenantId = requestTenantId(request);
     const decision = await this.authority.decide({
-      personId, tenantId, request, capability: 'tenant.lifecycle.read',
+      personId,
+      tenantId,
+      request,
+      capability: 'tenant.lifecycle.read',
     });
     if (!decision.granted) {
       if (decision.reason === 'STEP_UP_REQUIRED') throw elevationRequired();
-      throw new ForbiddenException('Only the current tenant owner can view the contract.');
+      throw new ForbiddenException(
+        'Only the current tenant owner can view the contract.',
+      );
     }
 
     // J108 binds one school at issuance. Read the exact accepted offer version,
@@ -57,7 +81,7 @@ export class OwnerContractController {
     const [contract] = await this.prisma.$queryRaw<SchoolContractDto[]>`
       SELECT s.name AS school, o.plan_code, i.status,
         to_jsonb(i.started_at) AS started_at, to_jsonb(i.expires_at) AS expires_at,
-        (i.status = 'contracted' AND i.started_at <= now() AND now() < i.expires_at) AS in_force
+        (i.started_at <= now() AND now() < i.expires_at) AS in_force
       FROM public.plan_instances i
       JOIN public.schools s ON s.tenant_id = i.tenant_id AND s.id = i.school_id AND s.archived_at IS NULL
       JOIN public.tenant_subscription_terms t ON t.tenant_id = i.tenant_id AND t.id = i.activation_terms_id

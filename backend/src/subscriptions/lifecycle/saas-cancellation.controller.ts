@@ -11,6 +11,7 @@ import { SupabaseGuard } from '../../auth/supabase.guard';
 import { RolesGuard } from '../../auth/roles.guard';
 import { Roles, UserRole } from '../../auth/roles.decorator';
 import { SkipSubscription } from '../../common/decorators/skip-subscription.decorator';
+import { requestGrantPrincipalId } from '../../common/request-identity';
 import { DomainException } from '../../common/errors/domain.exception';
 import { ErrorCode } from '../../common/errors/error-codes';
 import { CatalogueOperation } from '../release/release-operation.decorator';
@@ -52,10 +53,9 @@ export class SaasCancellationController {
         'No tenant context',
       );
     }
-    return this.cancellations.cancel(
-      tenantId,
-      dto,
-      lifecycleActor(req, 'school_admin'),
-    );
+    const actor = lifecycleActor(req, 'school_admin');
+    // A support session must not cancel as the person it impersonates.
+    requestGrantPrincipalId(req);
+    return this.cancellations.cancel(tenantId, dto, actor);
   }
 }

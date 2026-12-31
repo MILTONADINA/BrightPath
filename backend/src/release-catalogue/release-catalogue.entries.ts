@@ -740,10 +740,20 @@ const WAVE_A2_REACH: Readonly<Record<WaveA2Family, string>> = {
 function planEntitlementEntries(): CatalogueEntry[] {
   const operations = [
     ['list', 'GET', '', 'list drafts and publications by cursor'],
-    ['choices', 'GET', '/choices', 'list active tiers or feature keys for drafting'],
+    [
+      'choices',
+      'GET',
+      '/choices',
+      'list active tiers or feature keys for drafting',
+    ],
     ['read', 'GET', '/:id', 'read one draft and publication'],
     ['draft', 'POST', '', 'draft a plan feature under approved pricing'],
-    ['publish', 'POST', '/:id/publish', 'publish a separately drafted plan feature'],
+    [
+      'publish',
+      'POST',
+      '/:id/publish',
+      'publish a separately drafted plan feature',
+    ],
   ] as const;
   return operations.map(([action, method, path, purpose]): CatalogueEntry => {
     const id = `platform.plan_entitlements.${action}`;
@@ -754,22 +764,34 @@ function planEntitlementEntries(): CatalogueEntry[] {
       artifact_member: BACKEND_ARTIFACT_MEMBER,
       binding: `${method} /api/v1/platform/plan-entitlements${path}`,
       client_versions: [],
-      requirement_id: 'BP-SAAS-CATALOG-001',
-      acceptance_ids: ['BP-SAAS-CATALOG-AC-001'],
+      requirement_id: id,
+      acceptance_ids: [id],
       scope_kind: 'PUBLICATION',
       authentication_class: 'CONTROL_PLANE',
       dependencies: [],
       data_class: 'PLAN_ENTITLEMENT_VERSION',
       effect_class: write ? 'ZERO_OR_ONE' : 'NONE',
       idempotency: write ? 'INTENT_ID' : 'NONE',
-      gates: ['supabase-session', 'live-platform-grant', ...(write ? ['aal2'] : []), 'manifest-admission'],
-      audit_policy: write ? 'immutable-draft-or-publication-fact' : 'denial-audited-no-payload',
+      gates: [
+        'supabase-session',
+        'live-platform-grant',
+        ...(write ? ['aal2'] : []),
+        'manifest-admission',
+      ],
+      audit_policy: write
+        ? 'immutable-draft-or-publication-fact'
+        : 'denial-audited-no-payload',
       signals: [DENIAL_SIGNAL],
-      recovery_path: write ? 'retry the same actor and intent' : 'repeat the read',
+      recovery_path: write
+        ? 'retry the same actor and intent'
+        : 'repeat the read',
       purpose,
-      resource_scope: 'deployment catalogue only; no tenant activation or school data',
-      duty_separation: 'a different live platform operator must publish the draft',
-      projection: 'feature version, approval and pricing provenance; no intent keys',
+      resource_scope:
+        'deployment catalogue only; no tenant activation or school data',
+      duty_separation:
+        'a different live platform operator must publish the draft',
+      projection:
+        'feature version, approval and pricing provenance; no intent keys',
       effect_time_revalidation: ['ENTITLEMENT', 'RELATIONSHIP', 'PROFILE'],
       semantic_digest: `sem.v1:${id}`,
     };
@@ -3677,20 +3699,27 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
     artifact_member: BACKEND_ARTIFACT_MEMBER,
     binding: 'GET /api/v1/owner/billing/contract',
     client_versions: [],
-    requirement_id: 'BP-SAAS-ACTIVATE-001',
-    acceptance_ids: ['BP-SAAS-ACTIVATE-AC-001'],
+    requirement_id: 'owner.billing.contract_read',
+    acceptance_ids: ['owner.billing.contract_read'],
     scope_kind: 'TENANT_SCHOOL_RESOURCE',
     authentication_class: 'USER',
     dependencies: [],
     data_class: 'TENANT_SUBSCRIPTION_TERMS',
     effect_class: 'NONE',
     idempotency: 'NONE',
-    gates: ['supabase-session', 'tenant.lifecycle.read', 'tenant-owner-step-up', 'manifest-admission'],
+    gates: [
+      'supabase-session',
+      'tenant.lifecycle.read',
+      'tenant-owner-step-up',
+      'manifest-admission',
+    ],
     audit_policy: 'denial-audited-no-payload',
     signals: [DENIAL_SIGNAL],
     recovery_path: 'repeat the read after verification',
-    purpose: 'show the school plan issued from accepted terms to its tenant owner',
-    resource_scope: 'session tenant and the exact school bound to its approved offer',
+    purpose:
+      'show the school plan issued from accepted terms to its tenant owner',
+    resource_scope:
+      'session tenant and the exact school bound to its approved offer',
     duty_separation: 'read only; no issue, renewal or price decision',
     projection: 'school name, contracted plan code, state and window only',
     effect_time_revalidation: ['ENTITLEMENT', 'RELATIONSHIP', 'PROFILE'],

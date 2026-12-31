@@ -361,19 +361,6 @@ export async function listPlanInstances(
 
   const instances = await prisma.plan_instances.findMany({
     where: { tenant_id: tenantId, ...(status ? { status } : {}) },
-    // The invoice picker never projects school activation or terms identifiers.
-    select: {
-      id: true,
-      tenant_id: true,
-      plan_definition_id: true,
-      status: true,
-      started_at: true,
-      expires_at: true,
-      billing_cycle: true,
-      next_billing_date: true,
-      created_at: true,
-      updated_at: true,
-    },
     orderBy: { created_at: 'desc' },
     take: Math.min(Math.max(1, limit), 100),
   });
@@ -408,9 +395,15 @@ export async function listPlanInstances(
     definitions.map((definition) => [definition.id, definition]),
   );
 
-  return instances.map((instance) => {
-    const definition = instance.plan_definition_id
-      ? definitionsById.get(instance.plan_definition_id)
+  return instances.map((row) => {
+    // The invoice picker never projects school activation or terms identifiers.
+    const instance: Partial<typeof row> = { ...row };
+    delete instance.school_id;
+    delete instance.activation_terms_id;
+    delete instance.price_list_version_id;
+    delete instance.subscription_id;
+    const definition = row.plan_definition_id
+      ? definitionsById.get(row.plan_definition_id)
       : undefined;
     return {
       ...instance,

@@ -1,12 +1,19 @@
 import {
-  ConflictException, ForbiddenException, Injectable, NotFoundException,
+  ConflictException,
+  ForbiddenException,
+  Injectable,
+  NotFoundException,
 } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { OperatorGrantPriceListAuthority } from '../platform-pricing/price-list-authority';
 import { PrismaService } from '../prisma/prisma.service';
 import type {
-  PlanEntitlementDraftDto, PlanEntitlementPageDto, PlanEntitlementQueryDto,
-  PlanEntitlementVersionDto, PlanChoiceDto, PlanChoiceQueryDto,
+  PlanEntitlementDraftDto,
+  PlanEntitlementPageDto,
+  PlanEntitlementQueryDto,
+  PlanEntitlementVersionDto,
+  PlanChoiceDto,
+  PlanChoiceQueryDto,
 } from './dto/plan-entitlement.dto';
 
 // Global control plane. No tenant data or operation grants in this projection.
@@ -25,33 +32,47 @@ export class PlanEntitlementService {
     private readonly authority: OperatorGrantPriceListAuthority,
   ) {}
 
-  async list(actor: string, query: PlanEntitlementQueryDto): Promise<PlanEntitlementPageDto> {
+  async list(
+    actor: string,
+    query: PlanEntitlementQueryDto,
+  ): Promise<PlanEntitlementPageDto> {
     await this.authority.assert(actor, 'saas.catalog.manage');
     const limit = Math.min(query.limit ?? 25, 100);
     const cursor = query.cursor ?? null;
-    const items = await this.prisma.$queryRaw<PlanEntitlementVersionDto[]>(Prisma.sql`
+    const items = await this.prisma.$queryRaw<
+      PlanEntitlementVersionDto[]
+    >(Prisma.sql`
       ${projection} WHERE ${cursor}::uuid IS NULL OR d.id > ${cursor}::uuid
       ORDER BY d.id LIMIT ${limit + 1}`);
     const more = items.length > limit;
     if (more) items.pop();
-    return { operator_id: actor, items, next_cursor: more ? items[limit - 1].id : null };
+    return {
+      operator_id: actor,
+      items,
+      next_cursor: more ? items[limit - 1].id : null,
+      pagination: 'LIVE_KEYSET',
+    };
   }
 
   async choices(actor: string, query: PlanChoiceQueryDto) {
     await this.authority.assert(actor, 'saas.catalog.manage');
     const limit = Math.min(query.limit ?? 25, 100);
     const cursor = query.cursor ?? null;
-    const source = query.kind === 'plan'
-      ? Prisma.sql`SELECT id, name, tier AS value FROM public.plan_definitions
+    const source =
+      query.kind === 'plan'
+        ? Prisma.sql`SELECT id, name, tier AS value FROM public.plan_definitions
           WHERE status = 'active' AND length(tier) <= 100 AND btrim(tier) <> ''`
-      : Prisma.sql`SELECT id, name, key AS value FROM public.plan_feature_catalog
+        : Prisma.sql`SELECT id, name, key AS value FROM public.plan_feature_catalog
           WHERE is_active AND key ~ '^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$'`;
-    const rows = await this.prisma.$queryRaw<(PlanChoiceDto & { id: string })[]>(Prisma.sql`
+    const rows = await this.prisma.$queryRaw<
+      (PlanChoiceDto & { id: string })[]
+    >(Prisma.sql`
       ${source} AND (${cursor}::uuid IS NULL OR id > ${cursor}::uuid)
       ORDER BY id LIMIT ${limit + 1}`);
     return {
       items: rows.slice(0, limit).map(({ name, value }) => ({ name, value })),
       next_cursor: rows.length > limit ? rows[limit - 1].id : null,
+      pagination: 'LIVE_KEYSET' as const,
     };
   }
 
@@ -86,7 +107,10 @@ export class PlanEntitlementService {
     });
   }
 
-  private async load(db: Pick<Prisma.TransactionClient, '$queryRaw'>, id: string) {
+  private async load(
+    db: Pick<Prisma.TransactionClient, '$queryRaw'>,
+    id: string,
+  ) {
     const [row] = await db.$queryRaw<PlanEntitlementVersionDto[]>(Prisma.sql`
       ${projection} WHERE d.id = ${id}::uuid`);
     if (!row) throw new NotFoundException('SAAS.ENTITLEMENT.NOT_FOUND');

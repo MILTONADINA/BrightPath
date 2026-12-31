@@ -69,7 +69,7 @@ export function PlanFeatureDraft({ operator, busy, submit }: Props) {
   return (
     <Card variant="outlined">
       <CardContent>
-        <Stack component="form" spacing={2} onSubmit={send}>
+        <Stack component="form" spacing={2} onSubmit={(event) => void send(event)}>
           <Typography variant="h6" component="h2">Draft a change</Typography>
           <Choice kind="plan" operator={operator} value={plan} choose={setPlan} busy={busy} />
           <Choice kind="feature" operator={operator} value={feature} choose={setFeature} busy={busy} />

@@ -54,7 +54,12 @@ import { PlatformTenantLifecycleModule } from './tenant-lifecycle/platform-tenan
 @Module({
   // SlugClaimService: tenant create reserves + confirms its slug claim (FR-024).
   // The lifecycle module imports nothing from PlatformModule (no cycle).
-  imports: [PrismaModule, SessionCustodyModule, PlatformTenantLifecycleModule, RoleGrantsModule],
+  imports: [
+    PrismaModule,
+    SessionCustodyModule,
+    PlatformTenantLifecycleModule,
+    RoleGrantsModule,
+  ],
   controllers: [
     // Feature 61 coverage reads first so no `platform/:param` route shadows them.
     FullPlatformCoverageController,

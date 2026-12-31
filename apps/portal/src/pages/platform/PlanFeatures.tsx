@@ -110,7 +110,7 @@ function Workspace({ actor }: { actor: string }) {
       ) : (
         <>
           {!page.items.length && <Typography>No changes on this page.</Typography>}
-          {page.items.map(row => <RecordCard key={row.id} row={row} operator={actor} busy={busy} publish={submit} />)}
+          {page.items.map(row => <RecordCard key={row.id} row={row} operator={actor} busy={busy} publish={(id) => void submit(id)} />)}
         </>
       )}
       <Stack direction="row" justifyContent="space-between">

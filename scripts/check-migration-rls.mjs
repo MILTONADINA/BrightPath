@@ -77,8 +77,10 @@ const BASELINE_FILE = 'scripts/migration-rls-baseline.json';
 // no tenant_id, deny-direct, service_role SELECT/INSERT only, update, delete and truncate refused by triggers).
 // Approval: supervisor ruling 2026-12-23, owner confirms before main (ledger BM-024, BM-166); review
 // merge-receipts/verifier-integration-2-d1ca5a48ad.json, both entries SAFE; with wiring wave a2 -> 128.
-export const ALLOWLIST_SIZE = 128;
-export const ALLOWLIST_SHA256 = '061226695ee6153ca5cca59b9c1cd031c46200e9d5e49c430c41b47b2899c6d2';
+// Plan screens: plan_entitlement_drafts (feature 36 J091); review
+// merge-receipts/review-platform-tables-1231.md, provisional until the owner confirms -> 129.
+export const ALLOWLIST_SIZE = 129;
+export const ALLOWLIST_SHA256 = '6d12c2cce7578042fc6885929a8d6ab88f9873e360b590f1eca38e61e6cb65ab';
 const MIN_MIGRATIONS = 150;
 const MIN_PUBLIC_TABLES = 300;
 // The baseline may only shrink: lower this when entries are fixed, never raise.

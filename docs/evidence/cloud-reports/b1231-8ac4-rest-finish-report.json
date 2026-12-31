@@ -1,13 +1,13 @@
 {
  "verdict": "DONE",
- "head": "12dd6f9d5f",
+ "head": "821da3820e",
  "head_note": "last code commit; only report commits follow it",
  "base": "origin/feature/cloud-b1231-signup-delta 05a2200b59; dev not merged. origin/dev is 216d4d59fe at build time, newer than the e2c85bb443 the branch merged.",
  "counts_note": "The brief says 28 and 31 ids; this base measured 21 without a G3.3 row and 19 unclassified in the census. All measured ids are done.",
  "done": [
   {
    "item": 1,
-   "commit": "39d61e71d1, 12dd6f9d5f",
+   "commit": "39d61e71d1, 12dd6f9d5f, 821da3820e",
    "what": "G3.3 rows for 21 ids",
    "rows": {
     "COMM_LIFECYCLE (compiled feature 09 modules; stored dispatch grant drafts, school-named approver publishes or signs, never own draft)": [
@@ -32,7 +32,7 @@
      "conduct.safety_assignment.list"
     ],
     "GRADE_LEVEL_SCHOOL_GRANT (real RolesGuard, school grant)": [
-     "academic.grade_level.create"
+     "academic.grade_level.create (school grant cases, plus role-label cases roleLabelHolder and roleLabelSibling: these are role-label cases, not admission of a stored grant)"
     ],
     "RESEARCH_STAFF_SHIPPED_ADMITS_NOBODY (real RolesGuard; capability unlisted so nobody is admitted; scoping shown with it listed for the row only)": [
      "university.research_qualifications.record",
@@ -44,7 +44,7 @@
    },
    "red": "'G3.3 every catalogue entry has a row' listed the 21 ids",
    "green": "with census: Tests: 358 passed, 358 total",
-   "mutation_proof": "five temporary product edits (author check, own-draft check, safety appointer check, school-grant school match, research school bound): 17 of the 17 ids on new provers failed by name; reverted by hand edit, product diff empty, green again. The 4 publication ids use the existing SCHOOL prover and were not separately mutated.",
+   "mutation_proof": "run on the final code: five temporary product edits (author check, own-draft check, safety appointer check, school-grant school match, research school bound) failed these 17 ids by name: the 10 communication ids, conduct.safety_assignment.list, academic.grade_level.create, the 3 research qualification and 2 research conflict ids. Reverted by the same script, product diff empty, 352 passed. The 4 publication ids use the existing SCHOOL prover and were not separately mutated.",
    "code": "backend/src/common/tenancy/G3.3.comm-lifecycle-rows.spec-helper.ts, G3.3.conduct-and-level-rows.spec-helper.ts, G3.3.research-staff-rows.spec-helper.ts, G3.3.first-half-operations.spec.ts"
   },
   {
@@ -82,7 +82,8 @@
    "commit": "d43508ac3c",
    "what": "the thesis read clause (the newer of the two FR-025) is now FR-035; the research catalogue keeps FR-025. 001..034 were used on some origin ref; 035 was not.",
    "code": "features/feature-77-research-supervision.md; backend/src/university/university-thesis-read*.ts, university-dvc-pending.helper.ts, university.service.spec.ts",
-   "green": "thesis helper and university.service specs: Tests: 102 passed. The thesis postgres integration spec (titles changed) was not run: no database in this session."
+   "green": "thesis helper and university.service specs: Tests: 102 passed. The thesis postgres integration spec (titles changed) was not run: no database in this session.",
+   "integration_spec": "titles, the registerAdmissionCase label and fixture names changed. Readers checked: run-r124 selects the file by path; r122 pins the path, not titles; registerAdmissionCase uses the label only as a describe title. r122 case 25 (migration test floors) fails on base and head and does not read this file."
   },
   {
    "item": 4,
@@ -94,14 +95,46 @@
   "university-thesis-read specs: describe and case titles FR-025 -> FR-035; fixture school names and slugs fr025 -> fr035. No expected value changed."
  ],
  "self_check": {
-  "1_menu_entry": "not applicable: no screen added",
-  "2_picked_from_lists": "not applicable: no screen",
-  "3_route_mounted": "every one of the 21 ids resolves to exactly one compiled handler (the G3.3 spec requires it)",
-  "4_stored_grant": "COMM_LIFECYCLE, SCHOOL and GRADE_LEVEL: stored grant or nomination; SAFETY: school-named nomination; RESEARCH: admits nobody",
-  "5_catalogue_row": "not applicable: no route added; all 21 already have rows",
-  "6_real_guard_chain": "per row: admits (except research, as shipped) and refuses sibling school, foreign tenant, support session, revocation. SupabaseGuard itself is not run: rows start from an authenticated request. No end-to-end HTTP case was added.",
-  "7_typecheck": "backend tsc --noEmit -p tsconfig.json: exit 0; portal typecheck: 0 errors (baseline 0) PASS",
-  "8_no_key_like_values": "yes; gitleaks clean"
+  "item_1": {
+   "1_menu_entry": "not applicable: no screen or route added, no list or picker added",
+   "2_picked_from_lists": "not applicable: no screen or route added, no list or picker added",
+   "3_route_mounted": "all 21 ids resolve to one compiled handler each; all already have catalogue rows",
+   "4_stored_grant": "communication: stored grant or nomination; publication: stored grant; safety: nomination; grade level: school grant (and the older role label); research: admits nobody",
+   "5_catalogue_row": "not applicable: no route added",
+   "6_real_guard_chain": "per row: admits (research as shipped: nobody) and refuses sibling school and foreign tenant; support session and revocation where the row's door has them (role-label cases cover admit and sibling only). Rows start from an authenticated request; SupabaseGuard is not run; no HTTP case added.",
+   "7_typecheck": "backend tsc exit 0; portal typecheck PASS (portal unchanged)",
+   "8_no_key_like_values": "yes; gitleaks clean"
+  },
+  "item_2": {
+   "1_menu_entry": "not applicable: no screen or route added, no list or picker added",
+   "2_picked_from_lists": "not applicable: no screen or route added, no list or picker added",
+   "3_route_mounted": "not applicable: test classification",
+   "4_stored_grant": "not applicable",
+   "5_catalogue_row": "not applicable: no route added",
+   "6_real_guard_chain": "not applicable: the census cites existing specs for the five two-actor ids",
+   "7_typecheck": "backend tsc exit 0; portal typecheck PASS (portal unchanged)",
+   "8_no_key_like_values": "yes; gitleaks clean"
+  },
+  "item_3": {
+   "1_menu_entry": "not applicable: no screen or route added, no list or picker added",
+   "2_picked_from_lists": "not applicable: no screen or route added, no list or picker added",
+   "3_route_mounted": "not applicable: clause number only",
+   "4_stored_grant": "unchanged",
+   "5_catalogue_row": "not applicable: no route added",
+   "6_real_guard_chain": "not applicable",
+   "7_typecheck": "backend tsc exit 0; portal typecheck PASS (portal unchanged)",
+   "8_no_key_like_values": "yes; gitleaks clean"
+  },
+  "item_4": {
+   "1_menu_entry": "not applicable: no screen or route added, no list or picker added",
+   "2_picked_from_lists": "not applicable: no screen or route added, no list or picker added",
+   "3_route_mounted": "not applicable",
+   "4_stored_grant": "not applicable",
+   "5_catalogue_row": "not applicable: no route added",
+   "6_real_guard_chain": "not applicable",
+   "7_typecheck": "backend tsc exit 0; portal typecheck PASS (portal unchanged)",
+   "8_no_key_like_values": "yes; gitleaks clean"
+  }
  },
  "tests": {
   "folders": "backend jest src/common src/university (unit and repo-contract)",
@@ -110,7 +143,7 @@
   "base_repo_contract": "Tests: 5 failed, 103 passed, 108 total",
   "head_repo_contract": "Tests: 5 failed, 103 passed, 108 total",
   "new_failures_on_head": "none (failing test names compared)",
-  "after_the_folder_run": "one lint and scanner edit to the comm spec helper; G3.3 and census rerun: 358 passed",
+  "after_the_folder_run": "two test-helper edits (forwarder, role-label cases); G3.3 rerun: 352 passed; census 6 passed; backend tsc 0; whole folders not rerun after them",
   "unbounded_queries": "PASS: 9170 backend files, 1918 findMany calls, zero unbounded",
   "god_files": "PASS: 8557 source files scanned with four per-tree floors",
   "migrations": "no merge made and no migration touched; git diff --no-renames e2c85bb443 HEAD -- supabase/migrations: 16 added files only. The diff against the newer dev head is for the join."
@@ -119,7 +152,8 @@
   "Gate sections [36], [43], [44] not run (they follow a dev merge, which this brief does not ask for)",
   "Join step: scripts/run-r124-finance-postgres-regression.sh:82 comment still says feature 77 FR-025 for the thesis read proof; now FR-035 (script, outside lane)",
   "No admitting case for research qualifications and conflicts: university.research.supervisor_qualification.manage and ...supervisor_conflict.record are not in the closed catalogue",
-  "Rows do not exercise the second way in: the named approver reading the communication lists, and the role-label door of grade level create"
+  "The thesis postgres integration spec was not run: no database in this session",
+  "The communication list rows do not exercise the named approver's read (same school predicate; the approver check is proven by the publish and sign rows)"
  ],
  "observations": [
   "communication draft routes and candidate list answer a plain 403 when only the second factor is missing: requireCommCapability (communication/outbox/comm-capability-grants.ts) swallows the step-up refusal, so a screen cannot ask for step-up. Not changed.",
@@ -128,5 +162,10 @@
  ],
  "questions": [],
  "owner_must_add": [],
- "migration_numbers_needed": 0
+ "migration_numbers_needed": 0,
+ "design_choices": [
+  "FR-025: the thesis read clause moved to FR-035 (added after the catalogue clause, and it has the smaller set of citations); the list line moved below FR-034.",
+  "Census: communication drafts are two-actor, as security.entry_procedure.draft.create is, because their texts name the second person; publication.policy.draft.create is single-actor because its text names none.",
+  "Research rows: the capability is listed by jest.replaceProperty for the scoping cases only; the shipped-catalogue case is kept and refuses."
+ ]
 }

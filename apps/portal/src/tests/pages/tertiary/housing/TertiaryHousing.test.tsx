@@ -1,0 +1,67 @@
+/** Feature 06 FR-019 (J088, J104): everything is chosen by name, nothing typed. */
+import { render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import TertiaryStays from '@/pages/tertiary/housing/TertiaryStays';
+
+const { get, post } = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn() }));
+vi.mock('@/lib/backend-api', () => ({ backendApi: { get, post } }));
+vi.mock('@/contexts/AuthContext', () => ({
+  useAuth: () => ({ user: { id: 'u' }, profile: { tenant_id: 't' } }),
+}));
+
+const options = {
+  schools: [{ id: 's1', label: 'North College' }],
+  learners: [{ id: 'e1', label: 'Amina Otieno (R1)', school_id: 's1' }],
+  can_draft: true,
+  can_approve: true,
+};
+
+beforeEach(() => {
+  get.mockReset();
+  post.mockReset().mockResolvedValue({ data: {} });
+  get.mockImplementation((url: string) => {
+    if (url.startsWith('/tertiary/accommodation-options')) return Promise.resolve({ data: options });
+    if (url.includes('/rooms')) {
+      return Promise.resolve({ data: { data: [{ id: 'r1', room_number: '7', capacity: 1, is_available: true }] } });
+    }
+    if (url === '/tertiary/hostels') {
+      return Promise.resolve({ data: [{ id: 'h1', organization_id: 's1', hostel_name: 'Baobab' }] });
+    }
+    return Promise.resolve({
+      data: {
+        data: [{ id: 'a1', status: 'allocated', awaiting_approval: true, learner_name: 'Juma Ali', hostel_name: 'Baobab', room_number: '7' }],
+      },
+    });
+  });
+});
+
+describe('FR-019 hostel stays screen', () => {
+  it('records a draft stay from names and approves another', async () => {
+    const user = userEvent.setup();
+    render(<TertiaryStays />);
+    await user.click(await screen.findByRole('button', { name: 'Approve' }));
+    expect(post).toHaveBeenCalledWith('/tertiary/hostel-allocations/a1/approve', {});
+
+    await user.click(screen.getByRole('combobox', { name: /Learner/ }));
+    await user.click(await screen.findByRole('option', { name: 'Amina Otieno (R1)' }));
+    await user.click(screen.getByRole('combobox', { name: /Hostel/ }));
+    await user.click(await screen.findByRole('option', { name: 'Baobab' }));
+    await user.click(screen.getByRole('combobox', { name: /Room/ }));
+    await user.click(await screen.findByRole('option', { name: 'Room 7' }));
+    await user.type(screen.getByLabelText('Bed label'), 'A');
+    await user.type(screen.getByLabelText('First day'), '2027-01-10');
+    await user.type(screen.getByLabelText('Last day'), '2027-03-10');
+    await user.click(screen.getByRole('button', { name: 'Save draft stay' }));
+
+    await waitFor(() =>
+      expect(post).toHaveBeenCalledWith('/tertiary/hostel-allocations', {
+        room_id: 'r1',
+        bed_number: 'A',
+        student_program_enrollment_id: 'e1',
+        stay_starts_on: '2027-01-10',
+        stay_ends_on: '2027-03-10',
+      }),
+    );
+  });
+});

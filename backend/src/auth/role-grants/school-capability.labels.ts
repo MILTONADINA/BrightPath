@@ -510,6 +510,10 @@ const GROUPS: Readonly<Record<string, Readonly<Record<string, string>>>> = {
     'boarding.roll_call.record': 'Take boarding roll calls',
     'boarding.welfare.read': 'View confidential boarding welfare records',
     'boarding.welfare.record': 'Record confidential boarding welfare support',
+    'tertiary.accommodation.approve':
+      'Approve hostels and stays, start and end stays, close hostels',
+    'tertiary.accommodation.read':
+      'See hostels and record draft hostels, rooms and stays',
   },
   Counselling: {
     'counseling.case.read': 'Read counselling cases',

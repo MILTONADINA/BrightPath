@@ -377,6 +377,22 @@ const TWO_ACTOR_ENTRIES: readonly TwoActorRow[] = [
     id: 'admissions.capacity.version.publish',
     proofs: ['src/admissions-publication-http/capacity.http.spec.ts'],
   },
+  {
+    id: 'tertiary.exam_accommodation.draft',
+    proofs: ['src/tertiary-accommodation/exam-accommodations.http.spec.ts'],
+  },
+  {
+    id: 'tertiary.exam_accommodation.approve',
+    proofs: ['src/tertiary-accommodation/exam-accommodations.http.spec.ts'],
+  },
+  {
+    id: 'tertiary.hostel.approve',
+    proofs: ['src/tertiary-accommodation/tertiary-housing.FR-019.spec.ts'],
+  },
+  {
+    id: 'tertiary.hostel_allocation.approve',
+    proofs: ['src/tertiary-accommodation/tertiary-housing.FR-019.spec.ts'],
+  },
 ];
 
 /** Open rules and policy-dependent principal separation. Printed, not failed. */
@@ -725,6 +741,25 @@ const SINGLE_ACTOR_ENTRIES: readonly string[] = [
   'platform.pricing.version.in_force_read',
   'platform.pricing.version.draft',
   'platform.pricing.school_offer.draft',
+  // Tertiary housing and exam arrangement reads and single-actor writes.
+  'tertiary.exam_accommodation.list',
+  'tertiary.exam_accommodation.detail',
+  'tertiary.hostel.create',
+  'tertiary.hostel.amend',
+  'tertiary.hostel.retire',
+  'tertiary.hostel.reopen',
+  'tertiary.hostel_room.list',
+  'tertiary.hostel_room.add',
+  'tertiary.hostel_room.close',
+  'tertiary.hostel_room.reopen',
+  'tertiary.hostel_allocation.list',
+  'tertiary.hostel_allocation.create',
+  'tertiary.hostel_allocation.check_in',
+  'tertiary.hostel_allocation.check_out',
+  'tertiary.hostel_allocation.cancel',
+  'tertiary.hostel_allocation.charge',
+  'tertiary.hostel.list',
+  'tertiary.hostel.options',
 ];
 
 describe('PREFLIGHT G1.6 separation-of-duty census', () => {

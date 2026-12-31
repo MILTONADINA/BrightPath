@@ -83,8 +83,8 @@
 
 | Named school permission | Connected act | Disclosure |
 | --- | --- | --- |
-| `tertiary.accommodation.read` | Pick a registration, record a request, inspect one request | Private reason on detail only |
-| `tertiary.accommodation.approve` | Inspect one request and approve operational adjustments | Private reason on detail only |
+| `exam.arrangements.read` | Pick a registration, record a request, inspect one request | Private reason on detail only |
+| `exam.arrangements.approve` | Inspect one request and approve operational adjustments | Private reason on detail only |
 
 Neither permission is assigned by default; both require a live second factor and an explicit current grant in the learner's active school. Neither grants hostel or financial access. Pending operations are not release admissions. PROVISIONAL: a request is a draft, not a decision. Refuse missing school/learner identity, self-service, stale drafts and ambiguous scope. No reason in lists, exports, logs or operational decisions.
 

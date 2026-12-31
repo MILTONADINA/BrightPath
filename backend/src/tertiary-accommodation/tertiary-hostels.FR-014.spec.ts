@@ -18,12 +18,14 @@ import {
   SIBLING,
   TENANT,
 } from './tertiary-accommodation.spec-helper';
+import { TertiaryApprovalsService } from './tertiary-approvals.service';
 import { TertiaryAllocationsService } from './tertiary-allocations.service';
 import { TertiaryHostelRoomsService } from './tertiary-hostel-rooms.service';
 import { TertiaryHostelsService } from './tertiary-hostels.service';
 import { TertiaryResidencyService } from './tertiary-residency.service';
 
 const actor = { tenantId: TENANT, actorId: ACTOR, schools: [SCHOOL] };
+const second = { ...actor, actorId: '30000000-0000-4000-8000-000000000002' };
 const sibling = { ...actor, schools: [SIBLING] };
 const foreigner = { ...actor, tenantId: OTHER_TENANT };
 const hostel = {
@@ -41,12 +43,15 @@ function setup() {
     rooms: new TertiaryHostelRoomsService(prisma),
     allocations: new TertiaryAllocationsService(prisma),
     residency: new TertiaryResidencyService(prisma),
+    approvals: new TertiaryApprovalsService(prisma),
   };
 }
 
 async function withRoom() {
   const world = setup();
   const created = await world.hostels.create(actor, hostel);
+  // FR-019: a second person approves the hostel before anybody is placed.
+  await world.approvals.hostel(second, created.id);
   const room = await world.rooms.add(actor, created.id, {
     room_number: '101',
     capacity: 2,
@@ -165,6 +170,7 @@ describe('FR-014 hostel lifecycle (J088)', () => {
     const world = await withRoom();
     const { hostels, rooms, allocations, residency, hostelId, roomId } = world;
     const held = await allocations.allocate(actor, house(roomId, 1));
+    await world.approvals.allocation(second, held.id);
 
     await expect(hostels.retire(actor, hostelId)).rejects.toThrow(
       ConflictException,

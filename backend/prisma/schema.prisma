@@ -3798,6 +3798,11 @@ model hostel_allocations {
   student_program_enrollments   student_program_enrollments @relation(fields: [student_program_enrollment_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
   tenants                       tenants                     @relation(fields: [tenant_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
   mess_bills                    mess_bills[]
+  drafted_by                    String?   @db.Uuid
+  approved_by                   String?   @db.Uuid
+  approved_at                   DateTime? @db.Timestamptz(6)
+  stay_starts_on                DateTime? @db.Date
+  stay_ends_on                  DateTime? @db.Date
 
   @@unique([hostel_room_id, bed_number, semester_id])
   @@index([hostel_room_id], map: "idx_hostel_allocations_room")
@@ -8214,6 +8219,9 @@ model university_hostels {
   organizations     organizations  @relation(fields: [organization_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
   tenants           tenants        @relation(fields: [tenant_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
   staff             staff?         @relation(fields: [warden_id], references: [id], onDelete: SetNull, onUpdate: NoAction)
+  drafted_by                    String?   @db.Uuid
+  approved_by                   String?   @db.Uuid
+  approved_at                   DateTime? @db.Timestamptz(6)
 
   @@unique([tenant_id, organization_id, hostel_code])
   @@index([organization_id], map: "idx_university_hostels_org")

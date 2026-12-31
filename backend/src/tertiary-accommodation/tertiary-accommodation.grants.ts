@@ -3,13 +3,14 @@ import type { TertiaryAccommodationCapability } from '../common/capabilities/ter
 
 /**
  * In which leaf schools of the tenant does the principal hold the capability.
- * Only exam grants are connected. No exam permission authorizes a hostel.
+ * `secondFactor` is what the guard read from this request's own session.
  */
 export abstract class TertiaryAccommodationGrants {
   abstract schoolsWith(
     tenantId: string,
     principalId: string,
     capability: TertiaryAccommodationCapability,
+    secondFactor?: boolean,
   ): Promise<string[]>;
 }
 

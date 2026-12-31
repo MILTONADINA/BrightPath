@@ -1,4 +1,5 @@
-import { ApiProperty } from '@nestjs/swagger';
+import { Type } from 'class-transformer';
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 
 export class HostelViewDto {
   @ApiProperty() id!: string;
@@ -11,6 +12,8 @@ export class HostelViewDto {
   @ApiProperty() is_active!: boolean;
   @ApiProperty() total_rooms!: number;
   @ApiProperty() total_capacity!: number;
+  @ApiPropertyOptional()
+  awaiting_approval?: boolean;
 }
 
 export class HostelRoomViewDto {
@@ -51,6 +54,18 @@ export class HostelAllocationViewDto {
   check_in_date!: string | null;
   @ApiProperty({ type: String, nullable: true, format: 'date' })
   check_out_date!: string | null;
+  @ApiPropertyOptional()
+  awaiting_approval?: boolean;
+  @ApiPropertyOptional()
+  stay_starts_on?: string;
+  @ApiPropertyOptional()
+  stay_ends_on?: string;
+  @ApiPropertyOptional()
+  learner_name?: string;
+  @ApiPropertyOptional()
+  hostel_name?: string;
+  @ApiPropertyOptional()
+  room_number?: string;
 }
 
 export class HostelAllocationPageDto {
@@ -70,4 +85,33 @@ export class AccommodationChargeViewDto {
   @ApiProperty({ description: 'Exact decimal string' }) total_amount!: string;
   @ApiProperty({ format: 'date' }) due_date!: string;
   @ApiProperty() status!: string;
+}
+
+export class HousingChoiceDto {
+  @ApiProperty()
+  id!: string;
+
+  @ApiProperty()
+  label!: string;
+}
+
+export class HousingLearnerChoiceDto extends HousingChoiceDto {
+  @ApiProperty()
+  school_id!: string;
+}
+
+export class HousingOptionsDto {
+  @ApiProperty({ type: [HousingChoiceDto] })
+  @Type(() => HousingChoiceDto)
+  schools!: HousingChoiceDto[];
+
+  @ApiProperty({ type: [HousingLearnerChoiceDto] })
+  @Type(() => HousingLearnerChoiceDto)
+  learners!: HousingLearnerChoiceDto[];
+
+  @ApiProperty()
+  can_draft!: boolean;
+
+  @ApiProperty()
+  can_approve!: boolean;
 }

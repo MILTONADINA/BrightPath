@@ -142,9 +142,22 @@ export class TertiaryAllocateBedDto {
   @MaxLength(50)
   bed_number!: string;
 
-  @ApiProperty({ format: 'uuid' })
+  @ApiPropertyOptional()
+  @IsOptional()
   @IsUUID()
-  semester_id!: string;
+  semester_id?: string;
+
+  @ApiPropertyOptional({ format: 'date' })
+  @IsOptional()
+  @Matches(DAY)
+  @IsDateString({ strict: true })
+  stay_starts_on?: string;
+
+  @ApiPropertyOptional({ format: 'date' })
+  @IsOptional()
+  @Matches(DAY)
+  @IsDateString({ strict: true })
+  stay_ends_on?: string;
 
   @ApiProperty({ format: 'uuid' })
   @IsUUID()
@@ -202,4 +215,12 @@ export class AllocationListQueryDto extends AccommodationPageQueryDto {
   @IsOptional()
   @IsIn(ALLOCATION_STATUSES)
   status?: (typeof ALLOCATION_STATUSES)[number];
+}
+
+export class HousingOptionsQueryDto {
+  @ApiPropertyOptional({ maxLength: 80 })
+  @IsOptional()
+  @IsString()
+  @MaxLength(80)
+  search?: string;
 }

@@ -109,6 +109,8 @@ export async function releaseStudentMemberships(
     now,
   );
 
+  await endHostelStays(tx, tenantId, studentId, day);
+
   return {
     bedsReleased: beds.count,
     transportReleased: transport.count,
@@ -118,4 +120,31 @@ export async function releaseStudentMemberships(
     boardingHouseAllocationsReleased: Number(boardingHouses ?? 0),
     tripSeatsReleased: tripSeats,
   };
+}
+
+/**
+ * Feature 06 FR-019: a tertiary hostel stay ends the same day. One not yet
+ * started is cancelled and frees its bed; a resident is checked out. History
+ * stays, and an invoice is finance's to void.
+ */
+async function endHostelStays(
+  tx: Prisma.TransactionClient,
+  tenantId: string,
+  studentId: string,
+  day: Date,
+): Promise<void> {
+  await tx.$queryRaw(Prisma.sql`
+    UPDATE public.hostel_allocations AS a
+    SET status = CASE WHEN a.status = 'checked_in' THEN 'checked_out' ELSE 'cancelled' END,
+        check_out_date = CASE WHEN a.status = 'checked_in' THEN ${day}::date END,
+        bed_number = CASE WHEN a.status = 'checked_in' THEN a.bed_number END,
+        updated_at = now()
+    FROM public.student_program_enrollments AS e
+    WHERE e.id = a.student_program_enrollment_id
+      AND e.student_id = ${studentId}::uuid
+      AND e.tenant_id = ${tenantId}::uuid
+      AND a.tenant_id = ${tenantId}::uuid
+      AND a.status IN ('allocated', 'checked_in')
+    RETURNING a.id
+  `);
 }

@@ -155,6 +155,9 @@ export const NAV_OPERATION_BINDINGS: Readonly<Record<string, string>> = Object.f
   '/owner/settings/custom-domain': TENANT_OWNER_OPERATIONS['tenant.domain.claim'],
   '/owner/settings/lifecycle': TENANT_OWNER_OPERATIONS['tenant.lifecycle.read'],
   '/owner/settings/cancellation': TENANT_OWNER_OPERATIONS['tenant.cancel'],
+  // Feature 06 FR-019: tertiary housing; either housing grant opens both.
+  '/tertiary/hostels': 'tertiary.accommodation.read',
+  '/tertiary/hostel-stays': 'tertiary.accommodation.read',
 });
 
 /**
@@ -165,6 +168,8 @@ export const NAV_OPERATION_BINDINGS: Readonly<Record<string, string>> = Object.f
 export const NAV_ALSO_ADMITS: Readonly<Record<string, string>> = Object.freeze({
   '/finance/collection/reversals': 'BP-PAYMENT-REVERSAL-001:APPROVE',
   '/finance/collection/fee-drafts': 'BP-FEE-POLICY-PUBLISH-001',
+  '/tertiary/hostels': 'tertiary.accommodation.approve',
+  '/tertiary/hostel-stays': 'tertiary.accommodation.approve',
 });
 
 /** Does `admitted` open `route`, whose binding is `bound`? */

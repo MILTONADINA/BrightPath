@@ -1,4 +1,5 @@
 import { Injectable, ServiceUnavailableException } from '@nestjs/common';
+import { schoolsWhereCapabilityHeld } from '../auth/role-grants/school-capability-holding.helper';
 import {
   activeLeafSchools,
   type SchoolCapabilityClient,
@@ -6,6 +7,8 @@ import {
 import {
   EXAM_READ,
   EXAM_APPROVE,
+  HOUSING_APPROVE,
+  HOUSING_READ,
   type TertiaryAccommodationCapability,
 } from '../common/capabilities/tertiary-accommodation.capabilities';
 import { PrismaService } from '../prisma/prisma.service';
@@ -65,7 +68,20 @@ export class StoredExamGrants extends TertiaryAccommodationGrants {
     tenantId: string,
     principalId: string,
     capability: TertiaryAccommodationCapability,
+    secondFactor = false,
   ) {
+    // Housing goes through the one school-capability reader (feature 30
+    // FR-072): staff membership, window, revocation and second factor.
+    if (capability === HOUSING_READ || capability === HOUSING_APPROVE) {
+      return schoolsWhereCapabilityHeld(
+        tenantId,
+        capability,
+        principalId,
+        new Date(),
+        this.db,
+        secondFactor,
+      );
+    }
     return examSchools(this.db, tenantId, principalId, capability);
   }
 }

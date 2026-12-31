@@ -21,14 +21,34 @@ import {
   student,
   TENANT,
 } from './tertiary-accommodation.spec-helper';
+import { TertiaryApprovalsService } from './tertiary-approvals.service';
 import { TertiaryAllocationsService } from './tertiary-allocations.service';
 import { TertiaryHostelRoomsService } from './tertiary-hostel-rooms.service';
 import { TertiaryHostelsService } from './tertiary-hostels.service';
 import { TertiaryResidencyService } from './tertiary-residency.service';
 
 const actor = { tenantId: TENANT, actorId: ACTOR, schools: [SCHOOL] };
+// FR-019: a second person approves every draft before it is used.
+const second = { ...actor, actorId: '30000000-0000-4000-8000-000000000002' };
 const ARRIVED = { check_in_date: '2026-01-10' };
 const LEFT = { check_out_date: '2026-03-01' };
+
+/** Allocations as the screens leave them: drafted, then approved. */
+function approved(
+  drafts: TertiaryAllocationsService,
+  approvals: TertiaryApprovalsService,
+) {
+  return {
+    allocate: async (
+      ...args: Parameters<TertiaryAllocationsService['allocate']>
+    ) => {
+      const made = await drafts.allocate(...args);
+      return approvals.allocation(second, made.id);
+    },
+    list: (...args: Parameters<TertiaryAllocationsService['list']>) =>
+      drafts.list(...args),
+  };
+}
 
 async function setup(capacity = 2) {
   const store = AccommodationStore.seeded();
@@ -40,6 +60,8 @@ async function setup(capacity = 2) {
     hostel_code: 'H1',
     hostel_name: 'Baobab Hall',
   });
+  const approvals = new TertiaryApprovalsService(prisma);
+  await approvals.hostel(second, hostel.id);
   const room = await rooms.add(actor, hostel.id, {
     room_number: '101',
     capacity,
@@ -57,7 +79,7 @@ async function setup(capacity = 2) {
     rooms,
     hostelId: hostel.id,
     roomId: room.id,
-    allocations: new TertiaryAllocationsService(prisma),
+    allocations: approved(new TertiaryAllocationsService(prisma), approvals),
     residency: new TertiaryResidencyService(prisma),
   };
 }

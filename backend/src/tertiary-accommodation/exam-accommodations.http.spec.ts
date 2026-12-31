@@ -14,8 +14,8 @@ import { TertiaryAccommodationModule } from './tertiary-accommodation.module';
 const path = '/tertiary/exam-accommodations';
 const id = '11111111-1111-4111-8111-111111111111';
 const draft = '22222222-2222-4222-8222-222222222222';
-const read = 'tertiary.accommodation.read';
-const approve = 'tertiary.accommodation.approve';
+const read = 'exam.arrangements.read';
+const approve = 'exam.arrangements.approve';
 const payload = { reason: 'private basis', intent_id: id };
 const decision = { request_id: draft, operational_adjustments: ['scribe'] };
 let actor = 'reader',

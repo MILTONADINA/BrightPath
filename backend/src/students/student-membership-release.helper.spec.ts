@@ -95,6 +95,19 @@ describe('releaseStudentMemberships [PENDING MIGRATION — NOT DEPLOYED: transpo
     expect(sql.values).toEqual([STUDENT, TENANT]);
   });
 
+  it('ends a tertiary hostel stay of the learner in this tenant (FR-019)', async () => {
+    const tx = makeTx();
+    await run(tx);
+    const statements = (tx.$queryRaw.mock.calls as unknown[][]).map(
+      (call) => call[0] as Prisma.Sql,
+    );
+    const stay = statements.find((sql) =>
+      sql?.strings?.join('?').includes('public.hostel_allocations'),
+    );
+    expect(stay?.strings.join('?')).toContain('a.tenant_id =');
+    expect(stay?.values).toEqual([DAY, STUDENT, TENANT, TENANT]);
+  });
+
   it('scopes every release to the tenant as well as the student', async () => {
     const tx = makeTx();
     await run(tx);

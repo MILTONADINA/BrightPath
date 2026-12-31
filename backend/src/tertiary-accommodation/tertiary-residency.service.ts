@@ -24,6 +24,7 @@ import {
   assertNotFuture,
   recountOccupancy,
 } from './tertiary-residency.helper';
+import { awaitingApproval } from './tertiary-stay.helper';
 
 type Tx = Prisma.TransactionClient;
 type Allocation = Awaited<ReturnType<typeof findAllocation>>;
@@ -54,6 +55,9 @@ export class TertiaryResidencyService {
       }
       if (allocation.status !== 'allocated') {
         throw new ConflictException('Only an allocated bed can be checked in.');
+      }
+      if (awaitingApproval(allocation)) {
+        throw new ConflictException('The stay is not approved yet.');
       }
       await assertNotFuture(
         tx,

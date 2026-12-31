@@ -1,5 +1,10 @@
 /** INV-TENANCY-099: tertiary accommodation rows (feature 06 FR-017; J088, J104). */
 import { SupabaseGuard } from '../../auth/supabase.guard';
+import { attachSnapshot } from '../../auth-ceremonies/authorization-snapshot.helper';
+import {
+  EXAM_READ,
+  HOUSING_READ,
+} from '../capabilities/tertiary-accommodation.capabilities';
 import {
   LEAF_A1,
   PRINCIPAL_A1,
@@ -47,6 +52,13 @@ export const proveAccommodation: Prover = async (route) => {
     route.controller,
   ]);
   if (!capability) throw new Error(`${route.binding}: undeclared`);
+  // The two "either grant" declarations are asked of the source by name.
+  const granted =
+    capability === 'housing-view'
+      ? HOUSING_READ
+      : capability === 'exam-detail'
+        ? EXAM_READ
+        : capability;
   const held: Held[] = [];
   const granting: TertiaryAccommodationGrants = {
     schoolsWith: (tenant, principal, wanted) =>
@@ -71,16 +83,28 @@ export const proveAccommodation: Prover = async (route) => {
     const req = sessionRequest(route, extra) as ReturnType<
       typeof sessionRequest
     > & { organizationScope?: { organizationIds: string[] } };
+    // A second factor proved in this session: the exam routes ask for one.
+    attachSnapshot(req, {
+      subjectId: req.user.sub,
+      tenantId: req.user.tenant_id,
+      assurance: 'aal2',
+      revoked: false,
+      userActive: true,
+      tenantActive: true,
+    } as never);
     return outcome(
       () => guard.canActivate(routeContext(route, req)),
       () => `ADMIT:${req.organizationScope?.organizationIds.join(',')}`,
     );
   };
-  held.push({ tenant: TENANT_B, capability });
+  held.push({ tenant: TENANT_B, capability: granted });
   const foreignTenant = await decide();
-  held.splice(0, held.length, { tenant: TENANT_A, capability });
+  held.splice(0, held.length, { tenant: TENANT_A, capability: granted });
   const actual: Record<string, string> = {
-    productionGrants: await decide({}, new DenyAllTertiaryAccommodationGrants()),
+    productionGrants: await decide(
+      {},
+      new DenyAllTertiaryAccommodationGrants(),
+    ),
     positive: await decide(),
     foreignTenant,
   };

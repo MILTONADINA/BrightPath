@@ -116,8 +116,8 @@ export const PRINCIPAL_OPERATION_METADATA: Record<
   PrincipalOperationMetadata | undefined
 > = {
   ...PRINCIPAL_CAPABILITY_OPERATIONS,
-  'tertiary.accommodation.read': op('tertiary.accommodation.read'),
-  'tertiary.accommodation.approve': op('tertiary.accommodation.approve'),
+  'exam.arrangements.read': op('exam.arrangements.read'),
+  'exam.arrangements.approve': op('exam.arrangements.approve'),
 };
 
 /**

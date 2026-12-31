@@ -16,6 +16,7 @@ import { LocalePolicyCapabilityGuard } from '../../locale-policy/locale-policy-c
 import { TimetableCapabilityGuard } from '../../timetable/timetable-capability.guard';
 import { AcademicPublicationReadsController } from '../../academic-publication/academic-publication-reads.controller';
 import { FinanceRefundsController } from '../../finance/finance-refunds.controller';
+import { TertiaryAccommodationGuard } from '../../tertiary-accommodation/tertiary-accommodation.guard';
 import { CommDispatchCapabilityGuard } from '../../communication/outbox/comm-dispatch-capability.guard';
 import { AssetJourneyAlertsController } from '../../assets/journeys/asj-alerts.controller';
 import { AssetJourneyAdmissionGuard } from '../../assets/journeys/asj-admission.guard';
@@ -96,6 +97,7 @@ type Decider =
   // Path school guard, then the live school_administrator grant at that school
   // re-read inside the grant transaction (capabilityIssuer).
   | 'CapabilityIssuerAuthority'
+  | 'TertiaryAccommodationGuard' // live stored housing or exam grant
   | 'CommDispatchCapabilityGuard' // exact per-request source, denies all until admitted
   | 'InstitutionRulesCapabilityGuard' // live capability grant; leaf checked by rulesContextOf
   | 'NamedApproverOnWrite' // publish asks the school-named approver on its own transaction
@@ -218,6 +220,8 @@ export function deciderOf(r: CompiledRoute): Decider | 'NONE' {
     return 'AssetCapabilityHandler';
   if (r.controller === FinanceRefundsController)
     return 'LegacyRefundDelegation';
+  if (guards.includes(TertiaryAccommodationGuard))
+    return 'TertiaryAccommodationGuard';
   if (guards.includes(CommDispatchCapabilityGuard))
     return 'CommDispatchCapabilityGuard';
   // The three lists of the named grant screen (FR-095 to FR-097).

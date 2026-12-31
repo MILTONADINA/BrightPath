@@ -72,6 +72,7 @@ export class TertiaryHostelsService {
           total_capacity: 0,
           current_occupancy: 0,
           is_active: true,
+          drafted_by: actor.actorId,
         },
       });
       await recordAccommodationFact(tx, actor, {

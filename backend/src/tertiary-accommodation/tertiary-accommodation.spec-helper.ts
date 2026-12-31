@@ -35,6 +35,9 @@ const UNIQUES: Record<string, string[][]> = {
 };
 
 const TABLES = [
+  // FR-017: no grant row is stored, so the real reader admits nobody.
+  'access_grants',
+  'access_grant_revocations',
   'organizations',
   'university_hostels',
   'hostel_rooms',

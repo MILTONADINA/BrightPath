@@ -500,6 +500,7 @@ interface TertiaryAccommodationSpec {
   purpose: string;
   resourceScope: string;
   projection: string;
+  secondActor?: boolean;
 }
 
 function tertiaryAccommodationEntry(
@@ -539,7 +540,9 @@ function tertiaryAccommodationEntry(
     resource_scope: spec.resourceScope,
     duty_separation: charge
       ? 'finance.invoice.issue in the hostel school; no accommodation capability issues money'
-      : 'exact accommodation capability in the hostel school; issues and settles no money',
+      : spec.secondActor
+        ? 'the approver must differ from the person who recorded the draft'
+        : 'exact accommodation capability in the hostel school; issues and settles no money',
     projection: spec.projection,
     effect_time_revalidation: ['ENTITLEMENT', 'RELATIONSHIP', 'PROFILE'],
     semantic_digest: `sem.v1:${spec.id}`,
@@ -9503,6 +9506,40 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
     },
     true,
   ),
+  tertiaryAccommodationEntry({
+    id: 'tertiary.hostel.list',
+    binding: 'GET /api/v1/tertiary/hostels',
+    effect: 'NONE',
+    purpose: 'read the hostels of the granted schools',
+    resourceScope: 'at most 100 hostels',
+    projection: 'hostel identity, state and totals',
+  }),
+  tertiaryAccommodationEntry({
+    id: 'tertiary.hostel.options',
+    binding: 'GET /api/v1/tertiary/accommodation-options',
+    effect: 'NONE',
+    purpose: 'read the schools and enrolled learners to choose by name',
+    resourceScope: 'granted schools; at most 100 learners',
+    projection: 'names and ids to choose from',
+  }),
+  tertiaryAccommodationEntry({
+    id: 'tertiary.hostel.approve',
+    secondActor: true,
+    binding: 'POST /api/v1/tertiary/hostels/:hostelId/approve',
+    effect: 'ZERO_OR_ONE',
+    purpose: 'approve one draft hostel by a second person',
+    resourceScope: 'one hostel of a granted school',
+    projection: 'hostel identity, state and totals',
+  }),
+  tertiaryAccommodationEntry({
+    id: 'tertiary.hostel_allocation.approve',
+    secondActor: true,
+    binding: 'POST /api/v1/tertiary/hostel-allocations/:id/approve',
+    effect: 'ZERO_OR_ONE',
+    purpose: 'approve one draft stay by a second person',
+    resourceScope: 'one allocation of a granted school',
+    projection: 'allocation ids, bed, state and dates; no money',
+  }),
 ];
 
 /**

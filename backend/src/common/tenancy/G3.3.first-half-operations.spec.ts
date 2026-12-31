@@ -158,6 +158,7 @@ import {
   proveSelfProfile,
   proveSelfRoles,
 } from './G3.3.self-rows.spec-helper';
+import { proveAccommodation } from './G3.3.accommodation-rows.spec-helper';
 import { proveNotificationInbox } from './G3.3.notification-rows.spec-helper';
 import { proveStepUp } from './G3.3.step-up-rows.spec-helper';
 import {
@@ -248,6 +249,7 @@ const PROVERS = {
   RETAINED_REPORT_REFUSAL: proveRetainedReportRefusal,
   ADMISSIONS_POLICY: proveAdmissionsPolicy,
   TENANT_OWNER_LIFECYCLE: proveTenantOwnerLifecycle,
+  ACCOMMODATION: proveAccommodation,
 } satisfies Record<string, Prover>;
 
 /** The kinds proven by the harness of this file rather than by PROVERS. */
@@ -364,9 +366,7 @@ const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
     'release.authority.lookup',
   ],
   PROVISION: ['platform.tenant.provision'],
-  TEACHER_GRANT_READ: [
-    'assessments.assessment.read',
-  ],
+  TEACHER_GRANT_READ: ['assessments.assessment.read'],
   ASSESSMENT_LIST_READ: ['assessments.assessment.list'],
   SCHOOL: [
     'academic.institution_level.set',
@@ -705,6 +705,29 @@ const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
   ],
   BOUNDARY_PUBLICATION_REFUSAL: ['offline.boundary.manifest.publish'],
   RETAINED_REPORT_REFUSAL: ['sync.retained_report.create'],
+  ACCOMMODATION: [
+    'tertiary.exam_accommodation.list',
+    'tertiary.exam_accommodation.detail',
+    'tertiary.exam_accommodation.draft',
+    'tertiary.exam_accommodation.approve',
+    'tertiary.hostel.create',
+    'tertiary.hostel.amend',
+    'tertiary.hostel.retire',
+    'tertiary.hostel.reopen',
+    'tertiary.hostel_room.list',
+    'tertiary.hostel_room.add',
+    'tertiary.hostel_room.close',
+    'tertiary.hostel_room.reopen',
+    'tertiary.hostel_allocation.list',
+    'tertiary.hostel_allocation.create',
+    'tertiary.hostel_allocation.check_in',
+    'tertiary.hostel_allocation.check_out',
+    'tertiary.hostel_allocation.cancel',
+    'tertiary.hostel.list',
+    'tertiary.hostel.options',
+    'tertiary.hostel.approve',
+    'tertiary.hostel_allocation.approve',
+  ],
 };
 
 /** Routes that declare RecentReauthGuard: their step-up is proven too. */

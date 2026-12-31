@@ -12,6 +12,7 @@ import type {
   HostelRoomViewDto,
   HostelViewDto,
 } from './dto/tertiary-accommodation-response.dto';
+import { awaitingApproval } from './tertiary-stay.helper';
 
 /** A `@db.Date` value as YYYY-MM-DD. */
 export const calendarDay = (value: Date | null | undefined): string | null =>
@@ -27,6 +28,7 @@ export function hostelView(row: university_hostels): HostelViewDto {
     location: row.location ?? null,
     mess_attached: row.mess_attached ?? false,
     is_active: row.is_active,
+    awaiting_approval: awaitingApproval(row) || undefined,
     total_rooms: row.total_rooms,
     total_capacity: row.total_capacity,
   };
@@ -59,5 +61,28 @@ export function allocationView(
     status: row.status ?? null,
     check_in_date: calendarDay(row.check_in_date),
     check_out_date: calendarDay(row.check_out_date),
+    stay_starts_on: calendarDay(row.stay_starts_on) ?? undefined,
+    stay_ends_on: calendarDay(row.stay_ends_on) ?? undefined,
+    awaiting_approval: awaitingApproval(row) || undefined,
+  };
+}
+
+/** The names a list shows beside the identifiers. */
+export function allocationNames(row: {
+  hostel_rooms?: {
+    room_number?: string;
+    university_hostels?: { hostel_name?: string } | null;
+  } | null;
+  student_program_enrollments?: {
+    students?: { first_name?: string; last_name?: string } | null;
+  } | null;
+}) {
+  const learner = row.student_program_enrollments?.students;
+  return {
+    learner_name: learner
+      ? `${learner.first_name ?? ''} ${learner.last_name ?? ''}`.trim()
+      : undefined,
+    hostel_name: row.hostel_rooms?.university_hostels?.hostel_name,
+    room_number: row.hostel_rooms?.room_number,
   };
 }

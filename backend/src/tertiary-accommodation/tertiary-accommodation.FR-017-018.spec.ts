@@ -54,31 +54,25 @@ const HOSTEL = {
 };
 
 type Method = 'get' | 'post' | 'patch';
-const ROUTES: Array<[Method, string, object | undefined, string]> = [
-  ['post', '/tertiary/hostels', HOSTEL, 'tertiary.hostel.manage'],
-  ['patch', `/tertiary/hostels/${ID}`, {}, 'tertiary.hostel.manage'],
-  ['post', `/tertiary/hostels/${ID}/retire`, {}, 'tertiary.hostel.manage'],
-  ['post', `/tertiary/hostels/${ID}/reopen`, {}, 'tertiary.hostel.manage'],
-  ['get', `/tertiary/hostels/${ID}/rooms`, undefined, 'tertiary.hostel.view'],
+const READ = ['tertiary.accommodation.read'];
+const APPROVE = ['tertiary.accommodation.approve'];
+// A read admits either grant, so the source is asked for both.
+const VIEW = [...READ, ...APPROVE];
+const ROUTES: Array<[Method, string, object | undefined, string[]]> = [
+  ['post', '/tertiary/hostels', HOSTEL, READ],
+  ['patch', `/tertiary/hostels/${ID}`, {}, READ],
+  ['post', `/tertiary/hostels/${ID}/retire`, {}, APPROVE],
+  ['post', `/tertiary/hostels/${ID}/reopen`, {}, APPROVE],
+  ['get', `/tertiary/hostels/${ID}/rooms`, undefined, VIEW],
   [
     'post',
     `/tertiary/hostels/${ID}/rooms`,
     { room_number: '1', capacity: 1 },
-    'tertiary.hostel.manage',
+    READ,
   ],
-  [
-    'post',
-    `/tertiary/hostels/${ID}/rooms/${ID}/close`,
-    {},
-    'tertiary.hostel.manage',
-  ],
-  [
-    'post',
-    `/tertiary/hostels/${ID}/rooms/${ID}/reopen`,
-    {},
-    'tertiary.hostel.manage',
-  ],
-  ['get', '/tertiary/hostel-allocations', undefined, 'tertiary.hostel.view'],
+  ['post', `/tertiary/hostels/${ID}/rooms/${ID}/close`, {}, APPROVE],
+  ['post', `/tertiary/hostels/${ID}/rooms/${ID}/reopen`, {}, APPROVE],
+  ['get', '/tertiary/hostel-allocations', undefined, VIEW],
   [
     'post',
     '/tertiary/hostel-allocations',
@@ -88,26 +82,25 @@ const ROUTES: Array<[Method, string, object | undefined, string]> = [
       semester_id: ID,
       student_program_enrollment_id: ID,
     },
-    'tertiary.hostel.allocate',
+    READ,
   ],
   [
     'post',
     `/tertiary/hostel-allocations/${ID}/check-in`,
     { check_in_date: '2026-01-10' },
-    'tertiary.hostel.residency',
+    APPROVE,
   ],
   [
     'post',
     `/tertiary/hostel-allocations/${ID}/check-out`,
     { check_out_date: '2026-01-10' },
-    'tertiary.hostel.residency',
+    APPROVE,
   ],
-  [
-    'post',
-    `/tertiary/hostel-allocations/${ID}/cancel`,
-    {},
-    'tertiary.hostel.allocate',
-  ],
+  ['post', `/tertiary/hostel-allocations/${ID}/cancel`, {}, APPROVE],
+  ['get', '/tertiary/hostels', undefined, VIEW],
+  ['get', '/tertiary/accommodation-options', undefined, VIEW],
+  ['post', `/tertiary/hostels/${ID}/approve`, {}, APPROVE],
+  ['post', `/tertiary/hostel-allocations/${ID}/approve`, {}, APPROVE],
 ];
 
 interface Session {
@@ -190,10 +183,8 @@ async function boot(
 }
 
 const EVERY: TertiaryAccommodationCapability[] = [
-  'tertiary.hostel.manage',
-  'tertiary.hostel.view',
-  'tertiary.hostel.allocate',
-  'tertiary.hostel.residency',
+  'tertiary.accommodation.read',
+  'tertiary.accommodation.approve',
 ];
 
 describe('FR-017 authority (J088, J104)', () => {
@@ -220,7 +211,7 @@ describe('FR-017 authority (J088, J104)', () => {
     for (const [method, path, body, capability] of ROUTES) {
       asked.length = 0;
       await send(method, path, body);
-      expect([path, asked]).toEqual([path, [capability]]);
+      expect([path, asked]).toEqual([path, capability]);
     }
     await app.close();
   });
@@ -327,6 +318,7 @@ describe('FR-018 release (J088, J104)', () => {
       'TertiaryHostelRoomsController',
       'TertiaryHostelAllocationsController',
       'TertiaryAccommodationChargeController',
+      'TertiaryHousingController',
     ]);
     const saved = {
       NODE_ENV: process.env.NODE_ENV,
@@ -363,7 +355,7 @@ describe('FR-018 release (J088, J104)', () => {
           refused += 1;
         }
       }
-      expect(refused).toBe(14);
+      expect(refused).toBe(18);
     } finally {
       for (const [key, value] of Object.entries(saved)) {
         if (value === undefined) delete process.env[key];
@@ -372,9 +364,9 @@ describe('FR-018 release (J088, J104)', () => {
     }
   });
 
-  it('lists each of its fourteen routes once, behind manifest admission', () => {
+  it('lists each of its eighteen routes once, behind manifest admission', () => {
     const listed = RELEASE_CATALOGUE_ENTRIES.filter((e) =>
-      e.binding.includes(' /api/v1/tertiary/hostel'),
+      / \/api\/v1\/tertiary\/(hostel|accommodation-options)/.test(e.binding),
     );
     const expected = [
       ...ROUTES.map(([method, path]) =>
@@ -388,7 +380,7 @@ describe('FR-018 release (J088, J104)', () => {
 
     expect(listed.map((e) => e.binding).sort()).toEqual(expected.sort());
     for (const entry of listed) {
-      expect(entry.requirement_id).toBe('BP-BOARDING-PLACE-001');
+      expect(entry.requirement_id).toBe(entry.catalogue_operation_id);
       expect(entry.gates).toContain('manifest-admission');
       expect(entry.boot_rule).toBeUndefined();
     }
@@ -413,7 +405,7 @@ describe('FR-018 release (J088, J104)', () => {
       return { name, keys: dto ? declaredResponseKeys(dto) : [] };
     });
 
-    expect(handlers).toHaveLength(14);
+    expect(handlers).toHaveLength(18);
     expect(declared.filter((d) => d.keys.length === 0)).toEqual([]);
     for (const { keys } of declared) {
       for (const column of [

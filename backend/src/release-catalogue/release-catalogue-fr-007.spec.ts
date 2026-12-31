@@ -634,6 +634,41 @@ const PINNED: Record<string, string> = {
     'GET /api/v1/schools/:organizationId/staff-candidates',
   'employment.existing_member.hire':
     'POST /api/v1/schools/:organizationId/staff-records',
+  // Housing (J088, J104) and private exam arrangements: pending, not admitted.
+  'tertiary.exam_accommodation.list':
+    'GET /api/v1/tertiary/exam-accommodations',
+  'tertiary.exam_accommodation.detail':
+    'GET /api/v1/tertiary/exam-accommodations/:id',
+  'tertiary.exam_accommodation.draft':
+    'POST /api/v1/tertiary/exam-accommodations/:id/draft',
+  'tertiary.exam_accommodation.approve':
+    'POST /api/v1/tertiary/exam-accommodations/:id/approve',
+  'tertiary.hostel.create': 'POST /api/v1/tertiary/hostels',
+  'tertiary.hostel.amend': 'PATCH /api/v1/tertiary/hostels/:hostelId',
+  'tertiary.hostel.retire': 'POST /api/v1/tertiary/hostels/:hostelId/retire',
+  'tertiary.hostel.reopen': 'POST /api/v1/tertiary/hostels/:hostelId/reopen',
+  'tertiary.hostel_room.list': 'GET /api/v1/tertiary/hostels/:hostelId/rooms',
+  'tertiary.hostel_room.add': 'POST /api/v1/tertiary/hostels/:hostelId/rooms',
+  'tertiary.hostel_room.close':
+    'POST /api/v1/tertiary/hostels/:hostelId/rooms/:roomId/close',
+  'tertiary.hostel_room.reopen':
+    'POST /api/v1/tertiary/hostels/:hostelId/rooms/:roomId/reopen',
+  'tertiary.hostel_allocation.list': 'GET /api/v1/tertiary/hostel-allocations',
+  'tertiary.hostel_allocation.create':
+    'POST /api/v1/tertiary/hostel-allocations',
+  'tertiary.hostel_allocation.check_in':
+    'POST /api/v1/tertiary/hostel-allocations/:id/check-in',
+  'tertiary.hostel_allocation.check_out':
+    'POST /api/v1/tertiary/hostel-allocations/:id/check-out',
+  'tertiary.hostel_allocation.cancel':
+    'POST /api/v1/tertiary/hostel-allocations/:id/cancel',
+  'tertiary.hostel_allocation.charge':
+    'POST /api/v1/tertiary/hostel-allocations/:id/charge',
+  'tertiary.hostel.list': 'GET /api/v1/tertiary/hostels',
+  'tertiary.hostel.options': 'GET /api/v1/tertiary/accommodation-options',
+  'tertiary.hostel.approve': 'POST /api/v1/tertiary/hostels/:hostelId/approve',
+  'tertiary.hostel_allocation.approve':
+    'POST /api/v1/tertiary/hostel-allocations/:id/approve',
 };
 
 describe('FR-007 closed, versioned operation catalogue', () => {

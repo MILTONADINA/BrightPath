@@ -631,6 +631,142 @@ const PENDING_REGISTRATION = [
     binding: 'GET /api/v1/academic-publication/grades/review-queue',
     ledger: 'BM-296',
   },
+  // PENDING REGISTRATION: tertiary housing (feature 06 FR-014 to FR-019; J088,
+  // J104) and private exam arrangements (feature 87 FR-019). Reason: the
+  // register has no row for either; a row is the owner's act. Ledger BM-074.
+  // supervisor ruling 2026-12-23, owner confirms before main
+  {
+    operation: 'tertiary.exam_accommodation.list',
+    requirement: 'tertiary.exam_accommodation.list',
+    binding: 'GET /api/v1/tertiary/exam-accommodations',
+    ledger: 'BM-074',
+  },
+  {
+    operation: 'tertiary.exam_accommodation.detail',
+    requirement: 'tertiary.exam_accommodation.detail',
+    binding: 'GET /api/v1/tertiary/exam-accommodations/:id',
+    ledger: 'BM-074',
+  },
+  {
+    operation: 'tertiary.exam_accommodation.draft',
+    requirement: 'tertiary.exam_accommodation.draft',
+    binding: 'POST /api/v1/tertiary/exam-accommodations/:id/draft',
+    ledger: 'BM-074',
+  },
+  {
+    operation: 'tertiary.exam_accommodation.approve',
+    requirement: 'tertiary.exam_accommodation.approve',
+    binding: 'POST /api/v1/tertiary/exam-accommodations/:id/approve',
+    ledger: 'BM-074',
+  },
+  {
+    operation: 'tertiary.hostel.create',
+    requirement: 'tertiary.hostel.create',
+    binding: 'POST /api/v1/tertiary/hostels',
+    ledger: 'BM-074',
+  },
+  {
+    operation: 'tertiary.hostel.amend',
+    requirement: 'tertiary.hostel.amend',
+    binding: 'PATCH /api/v1/tertiary/hostels/:hostelId',
+    ledger: 'BM-074',
+  },
+  {
+    operation: 'tertiary.hostel.retire',
+    requirement: 'tertiary.hostel.retire',
+    binding: 'POST /api/v1/tertiary/hostels/:hostelId/retire',
+    ledger: 'BM-074',
+  },
+  {
+    operation: 'tertiary.hostel.reopen',
+    requirement: 'tertiary.hostel.reopen',
+    binding: 'POST /api/v1/tertiary/hostels/:hostelId/reopen',
+    ledger: 'BM-074',
+  },
+  {
+    operation: 'tertiary.hostel_room.list',
+    requirement: 'tertiary.hostel_room.list',
+    binding: 'GET /api/v1/tertiary/hostels/:hostelId/rooms',
+    ledger: 'BM-074',
+  },
+  {
+    operation: 'tertiary.hostel_room.add',
+    requirement: 'tertiary.hostel_room.add',
+    binding: 'POST /api/v1/tertiary/hostels/:hostelId/rooms',
+    ledger: 'BM-074',
+  },
+  {
+    operation: 'tertiary.hostel_room.close',
+    requirement: 'tertiary.hostel_room.close',
+    binding: 'POST /api/v1/tertiary/hostels/:hostelId/rooms/:roomId/close',
+    ledger: 'BM-074',
+  },
+  {
+    operation: 'tertiary.hostel_room.reopen',
+    requirement: 'tertiary.hostel_room.reopen',
+    binding: 'POST /api/v1/tertiary/hostels/:hostelId/rooms/:roomId/reopen',
+    ledger: 'BM-074',
+  },
+  {
+    operation: 'tertiary.hostel_allocation.list',
+    requirement: 'tertiary.hostel_allocation.list',
+    binding: 'GET /api/v1/tertiary/hostel-allocations',
+    ledger: 'BM-074',
+  },
+  {
+    operation: 'tertiary.hostel_allocation.create',
+    requirement: 'tertiary.hostel_allocation.create',
+    binding: 'POST /api/v1/tertiary/hostel-allocations',
+    ledger: 'BM-074',
+  },
+  {
+    operation: 'tertiary.hostel_allocation.check_in',
+    requirement: 'tertiary.hostel_allocation.check_in',
+    binding: 'POST /api/v1/tertiary/hostel-allocations/:id/check-in',
+    ledger: 'BM-074',
+  },
+  {
+    operation: 'tertiary.hostel_allocation.check_out',
+    requirement: 'tertiary.hostel_allocation.check_out',
+    binding: 'POST /api/v1/tertiary/hostel-allocations/:id/check-out',
+    ledger: 'BM-074',
+  },
+  {
+    operation: 'tertiary.hostel_allocation.cancel',
+    requirement: 'tertiary.hostel_allocation.cancel',
+    binding: 'POST /api/v1/tertiary/hostel-allocations/:id/cancel',
+    ledger: 'BM-074',
+  },
+  {
+    operation: 'tertiary.hostel_allocation.charge',
+    requirement: 'tertiary.hostel_allocation.charge',
+    binding: 'POST /api/v1/tertiary/hostel-allocations/:id/charge',
+    ledger: 'BM-074',
+  },
+  {
+    operation: 'tertiary.hostel.list',
+    requirement: 'tertiary.hostel.list',
+    binding: 'GET /api/v1/tertiary/hostels',
+    ledger: 'BM-074',
+  },
+  {
+    operation: 'tertiary.hostel.options',
+    requirement: 'tertiary.hostel.options',
+    binding: 'GET /api/v1/tertiary/accommodation-options',
+    ledger: 'BM-074',
+  },
+  {
+    operation: 'tertiary.hostel.approve',
+    requirement: 'tertiary.hostel.approve',
+    binding: 'POST /api/v1/tertiary/hostels/:hostelId/approve',
+    ledger: 'BM-074',
+  },
+  {
+    operation: 'tertiary.hostel_allocation.approve',
+    requirement: 'tertiary.hostel_allocation.approve',
+    binding: 'POST /api/v1/tertiary/hostel-allocations/:id/approve',
+    ledger: 'BM-074',
+  },
 ] as const;
 
 const product = (path: string): string =>

@@ -24,6 +24,7 @@ import {
   VERSION,
   YEAR,
 } from './tertiary-accommodation.spec-helper';
+import { TertiaryApprovalsService } from './tertiary-approvals.service';
 import { TertiaryAccommodationChargeService } from './tertiary-accommodation-charge.service';
 import { TertiaryAllocationsService } from './tertiary-allocations.service';
 import { TertiaryHostelRoomsService } from './tertiary-hostel-rooms.service';
@@ -41,6 +42,10 @@ async function setup() {
     hostel_code: 'H1',
     hostel_name: 'Baobab Hall',
   });
+  // FR-019: a second person approves the hostel and the stay.
+  const approvals = new TertiaryApprovalsService(prisma);
+  const second = { ...actor, actorId: '30000000-0000-4000-8000-000000000002' };
+  await approvals.hostel(second, hostel.id);
   const room = await new TertiaryHostelRoomsService(prisma).add(
     actor,
     hostel.id,
@@ -55,6 +60,7 @@ async function setup() {
       student_program_enrollment_id: enrolment(1),
     },
   );
+  await approvals.allocation(second, allocation.id);
   return {
     store,
     allocationId: allocation.id,

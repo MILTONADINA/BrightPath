@@ -32,6 +32,10 @@ import {
   HostelAllocationViewDto,
 } from './dto/tertiary-accommodation-response.dto';
 import {
+  HOUSING_APPROVE,
+  HOUSING_READ,
+} from '../common/capabilities/tertiary-accommodation.capabilities';
+import {
   RequiresAccommodationCapability,
   TertiaryAccommodationGuard,
 } from './tertiary-accommodation.guard';
@@ -50,7 +54,7 @@ export class TertiaryHostelAllocationsController {
   ) {}
 
   @Get()
-  @RequiresAccommodationCapability('tertiary.hostel.view')
+  @RequiresAccommodationCapability('housing-view')
   @ProjectResponseOnto(HostelAllocationPageDto)
   @ApiOperation({ summary: 'List allocations in scope (cursor, max 100)' })
   @ApiResponse({ status: 200, type: HostelAllocationPageDto })
@@ -61,7 +65,7 @@ export class TertiaryHostelAllocationsController {
   @Post()
   @HttpCode(201)
   @Throttle({ medium: { ttl: 10000, limit: 60 } })
-  @RequiresAccommodationCapability('tertiary.hostel.allocate')
+  @RequiresAccommodationCapability(HOUSING_READ)
   @ProjectResponseOnto(HostelAllocationViewDto)
   @ApiOperation({ summary: 'Allocate one bed for one semester' })
   @ApiResponse({ status: 201, type: HostelAllocationViewDto })
@@ -77,7 +81,7 @@ export class TertiaryHostelAllocationsController {
   @Post(':id/check-in')
   @HttpCode(200)
   @Throttle({ medium: { ttl: 10000, limit: 60 } })
-  @RequiresAccommodationCapability('tertiary.hostel.residency')
+  @RequiresAccommodationCapability(HOUSING_APPROVE)
   @ProjectResponseOnto(HostelAllocationViewDto)
   @ApiOperation({ summary: 'Record an observed check-in' })
   @ApiResponse({ status: 200, type: HostelAllocationViewDto })
@@ -93,7 +97,7 @@ export class TertiaryHostelAllocationsController {
   @Post(':id/check-out')
   @HttpCode(200)
   @Throttle({ medium: { ttl: 10000, limit: 60 } })
-  @RequiresAccommodationCapability('tertiary.hostel.residency')
+  @RequiresAccommodationCapability(HOUSING_APPROVE)
   @ProjectResponseOnto(HostelAllocationViewDto)
   @ApiOperation({ summary: 'Record an observed check-out (no money effect)' })
   @ApiResponse({ status: 200, type: HostelAllocationViewDto })
@@ -109,7 +113,7 @@ export class TertiaryHostelAllocationsController {
   @Post(':id/cancel')
   @HttpCode(200)
   @Throttle({ medium: { ttl: 10000, limit: 30 } })
-  @RequiresAccommodationCapability('tertiary.hostel.allocate')
+  @RequiresAccommodationCapability(HOUSING_APPROVE)
   @ProjectResponseOnto(HostelAllocationViewDto)
   @ApiOperation({ summary: 'Cancel an allocation that was not checked in' })
   @ApiResponse({ status: 200, type: HostelAllocationViewDto })

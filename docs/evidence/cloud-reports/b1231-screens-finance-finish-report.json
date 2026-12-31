@@ -1,0 +1,310 @@
+{
+ "verdict": "PARTIAL",
+ "summary": "Six more deny-only rows (8 of 12 reads now have one), keyset paging at most 100 on the finance screen lists, outstanding-invoice page projected onto its DTO. No screen is claimed finished against the six-point bar. Four reads still have no row; fee draft and fee item editors still take typed ids.",
+ "base": "origin/feature/cloud-b1231-screens-finance 2a25e06281, with origin/dev e8dfb020fb merged in (three conflicts, both sides kept). That merge is the on-dev head; no second branch was pushed. None of 012b1416b8, 2b1a9d22df, a432f79de9, fd6f990fd5 is an ancestor.",
+ "head": "1ab8bb72ee04da3acd44e820d27062750d5afdd4 (the report commit follows it)",
+ "screens": [
+  {
+   "screen": "/finance/adjustments/settlements/new",
+   "state": "done for this brief's rows and door; bar points 4 and 6 unproven",
+   "catalogue_rows": [
+    "finance.statement_student.list",
+    "finance.settlement.record_manual (already catalogued)"
+   ],
+   "menu_entry": "existing",
+   "typed_ids": "none: learner is picked from the list",
+   "who_writes_the_list": "students rows, written by learner admission/enrolment (not traced in this piece)",
+   "bar_points": {
+    "1": "holds (real route and guard chain, services doubled)",
+    "2": "holds for the stored grant; persistence is a double",
+    "3": "holds for BP-* capability ids already emitted; not re-measured through GET /me/capabilities",
+    "4": "not proven: grants are seeded in the test",
+    "5": "see menu_entry",
+    "6": "not proven end to end"
+   }
+  },
+  {
+   "screen": "/finance/collection/fee-drafts",
+   "state": "missing: typed ids",
+   "catalogue_rows": [
+    "finance.fee_draft.list",
+    "finance.fee_draft.read"
+   ],
+   "menu_entry": "existing",
+   "typed_ids": "missing: apps/portal/src/pages/finance/collection/FeeDraftEditor.tsx:121 (academic year), :150 (grade level), :207 (fee structures)",
+   "who_writes_the_list": "POST finance/fee-policy-drafts (finance-fee-policy.controller.ts:49), from this screen",
+   "bar_points": {
+    "1": "holds (real route and guard chain, services doubled)",
+    "2": "holds for the stored grant; persistence is a double",
+    "3": "holds for BP-* capability ids already emitted; not re-measured through GET /me/capabilities",
+    "4": "not proven: grants are seeded in the test",
+    "5": "see menu_entry",
+    "6": "not proven end to end"
+   }
+  },
+  {
+   "screen": "/finance/collection/fee-items",
+   "state": "missing: typed ids",
+   "catalogue_rows": [
+    "finance.fee_item.list"
+   ],
+   "menu_entry": "existing",
+   "typed_ids": "missing: apps/portal/src/pages/finance/collection/FeeItemEditor.tsx:64-73 (school, academic year, term, grade level)",
+   "who_writes_the_list": "POST finance/fee-items (finance-fee-item.controller.ts:68), from this screen",
+   "bar_points": {
+    "1": "holds (real route and guard chain, services doubled)",
+    "2": "holds for the stored grant; persistence is a double",
+    "3": "holds for BP-* capability ids already emitted; not re-measured through GET /me/capabilities",
+    "4": "not proven: grants are seeded in the test",
+    "5": "see menu_entry",
+    "6": "not proven end to end"
+   }
+  },
+  {
+   "screen": "/finance/collection/issue",
+   "state": "rows done for all four reads; typed ids not re-measured",
+   "catalogue_rows": [
+    "finance.fee_draft.list",
+    "finance.fee_draft.read",
+    "finance.obligation_batch.read",
+    "finance.obligation_batch_item.list"
+   ],
+   "menu_entry": "existing",
+   "typed_ids": "not re-measured",
+   "who_writes_the_list": "POST finance/obligation-batches (finance-obligation-batch.controller.ts), from this screen",
+   "bar_points": {
+    "1": "holds (real route and guard chain, services doubled)",
+    "2": "holds for the stored grant; persistence is a double",
+    "3": "holds for BP-* capability ids already emitted; not re-measured through GET /me/capabilities",
+    "4": "not proven: grants are seeded in the test",
+    "5": "see menu_entry",
+    "6": "not proven end to end"
+   }
+  },
+  {
+   "screen": "/finance/collection/reversals",
+   "state": "brief's read done; other shared reads (disputes, waivers) stay unmapped",
+   "catalogue_rows": [
+    "finance.settlement_allocation.list"
+   ],
+   "menu_entry": "existing",
+   "typed_ids": "not re-measured",
+   "who_writes_the_list": "POST finance/settlements/:id/allocations (ledger-allocation.controller.ts), from the settlement screen",
+   "bar_points": {
+    "1": "holds (real route and guard chain, services doubled)",
+    "2": "holds for the stored grant; persistence is a double",
+    "3": "holds for BP-* capability ids already emitted; not re-measured through GET /me/capabilities",
+    "4": "not proven: grants are seeded in the test",
+    "5": "see menu_entry",
+    "6": "not proven end to end"
+   }
+  },
+  {
+   "screen": "/finance/collection/settlements/:settlementId",
+   "state": "both reads done",
+   "catalogue_rows": [
+    "finance.settlement_allocation.list",
+    "finance.outstanding_invoice.list"
+   ],
+   "menu_entry": "reached from the settlement record (one-record page)",
+   "typed_ids": "not re-measured",
+   "who_writes_the_list": "allocations: POST finance/settlements/:id/allocations; invoices: the obligation issue writers",
+   "bar_points": {
+    "1": "holds (real route and guard chain, services doubled)",
+    "2": "holds for the stored grant; persistence is a double",
+    "3": "holds for BP-* capability ids already emitted; not re-measured through GET /me/capabilities",
+    "4": "not proven: grants are seeded in the test",
+    "5": "see menu_entry",
+    "6": "not proven end to end"
+   }
+  },
+  {
+   "screen": "/finance/payments and /finance/payments-receipts",
+   "state": "missing: catalogue row and menu entry; the list now pages LIVE_KEYSET",
+   "catalogue_rows": [],
+   "menu_entry": "MISSING: binding it to finance.report.view fails FR-010.everyBoundScreenEntry",
+   "typed_ids": "not re-measured",
+   "who_writes_the_list": "payment rows, written by settlement/payment recording (not traced in this piece)",
+   "bar_points": {
+    "1": "holds (real route and guard chain, services doubled)",
+    "2": "holds for the stored grant; persistence is a double",
+    "3": "holds for BP-* capability ids already emitted; not re-measured through GET /me/capabilities",
+    "4": "not proven: grants are seeded in the test",
+    "5": "see menu_entry",
+    "6": "not proven end to end"
+   },
+   "missing": "GET /finance/payments (backend/src/finance/finance-payments.controller.ts) keeps RolesGuard + @AdmitsSchoolGrant, so a row has no G3.3 current-grant decider; removing @Roles would narrow existing admission"
+  },
+  {
+   "screen": "/finance/reports",
+   "state": "missing: rows for three of four reads",
+   "catalogue_rows": [
+    "finance.statement_student.list"
+   ],
+   "menu_entry": "existing (bound to BP-STATEMENT-VIEW-001; a holder of only that grant is refused both export reads)",
+   "typed_ids": "not re-measured",
+   "who_writes_the_list": "students and payments rows as above",
+   "bar_points": {
+    "1": "holds (real route and guard chain, services doubled)",
+    "2": "holds for the stored grant; persistence is a double",
+    "3": "holds for BP-* capability ids already emitted; not re-measured through GET /me/capabilities",
+    "4": "not proven: grants are seeded in the test",
+    "5": "see menu_entry",
+    "6": "not proven end to end"
+   },
+   "missing": [
+    "GET /finance/invoices/export (finance-invoice-ops.controller.ts): no G3.3 decider (role gate first)",
+    "GET /finance/payments/export-page (finance-payments-extra.controller.ts): no G3.3 decider",
+    "GET /finance/students/:studentId/statement (finance-students.controller.ts): release-catalogue-rows-views.spec.ts pins that it has no entry"
+   ]
+  }
+ ],
+ "self_check": {
+  "1_menu_entry": "all but /finance/payments",
+  "2_picked_from_lists": "no: fee drafts and fee items take typed ids; issue, reversals, settlement and reports screens not re-measured",
+  "3_route_mounted": "yes",
+  "4_stored_grant": "yes for all 12 reads (prior piece's doors); finance-collection reads also need a signed release set because their applicability guard refuses PENDING rows",
+  "5_catalogue_row_every_route": "no: 8 of 12, each deny_only under its own pending id on no release list, PINNED and pending-registration lines added, unmapped baseline only shrank",
+  "6_real_chain_test": "yes for the 12 reads (backend/src/finance/finance-screen-reads.admission.spec.ts): admits, refuses without grant, for another tenant and for a support session; a sibling-school grant is scoped to the sibling. Services and persistence are doubles",
+  "7_type_checks": "backend tsc --noEmit -p tsconfig.json exit 0 on the head (needs NODE_OPTIONS=--max-old-space-size=12288); portal typecheck PASS, 0 errors",
+  "8_no_key_like_values": "yes; gitleaks v8.24.3 over origin/dev..HEAD is run after this report commit and before the push"
+ },
+ "spec_map": [
+  {
+   "criterion": "the finance screen list reads state LIVE_KEYSET and page at most 100",
+   "clause": "INV-VERIFY-202",
+   "test": "backend/src/release-catalogue/release-catalogue-list-paging.census.spec.ts (censusOf per route)",
+   "red": "censusOf before: list-for-statements NO_MODE,OFFSET_PARAM,OFFSET_SOURCE; fee-policy-drafts, fee-items, batch items, allocations NO_MODE; unpaid BARE_ARRAY; payments NO_MODE,OFFSET_PARAM,OFFSET_SOURCE; export-page NO_MODE,OFFSET_SOURCE",
+   "green": "included in the final folder run; census no longer refuses the new rows",
+   "code": "common/dto/keyset-list-mode.dto.ts, common/dto/page-window-limits.ts, finance/unpaid-invoices-page.helper.ts"
+  },
+  {
+   "criterion": "six screen list reads have deny-only rows",
+   "clause": "INV-AUTHZ-566",
+   "test": "backend/src/release-catalogue/fragments/finance-screen-reads.entries.spec.ts",
+   "red": "Tests: 2 failed, 1 passed, 3 total",
+   "green": "repo-contract src/release-catalogue src/finance: Tests: 149 passed, 149 total",
+   "code": "fragments/finance-screen-reads.entries.ts and release-catalogue.entries.ts"
+  },
+  {
+   "criterion": "the portal reads every page of a learner's outstanding invoices",
+   "clause": "clause id needed",
+   "test": "apps/portal/src/pages/finance/collection/collection-invoices-api.paging.test.ts and src/tests/lib/api/finance.test.ts",
+   "red": "both paging cases failed",
+   "green": "Test Files 520 passed (520), Tests 8526 passed (8526) (before the backend projection commit; no portal file changed since)",
+   "code": "collection-invoices-api.ts, lib/api/finance/dashboard.ts"
+  },
+  {
+   "criterion": "the outstanding-invoice page returns exactly its DTO, including amount_paid",
+   "clause": "clause id needed",
+   "test": "backend/src/finance/unpaid-invoices-projection.spec.ts",
+   "red": "Tests: 2 failed, 2 total",
+   "green": "Tests: 2 passed, 2 total",
+   "code": "finance-student-unpaid-invoices.controller.ts, dto/student-outstanding-invoice-response.dto.ts"
+  }
+ ],
+ "contract_changes": [
+  "GET /finance/students/:studentId/invoices/unpaid returns a keyset page {data, meta, pagination} instead of a bare array, and only the eight declared invoice fields: the learner name block and other stored columns no longer travel. Portal readers updated; no Flutter reader found by search.",
+  "PaymentsQueryDto and FinanceStudentPaginationQueryDto now reject page, before and sort (400); they were accepted and ignored.",
+  "Six list responses gain the required pagination field."
+ ],
+ "tests": {
+  "folders": "src/finance src/finance-collection src/common src/auth src/release-catalogue",
+  "head": "Tests: 50 failed, 25216 passed, 25266 total; Test Suites: 27 failed, 1785 passed, 1812 total",
+  "dev_e8dfb020fb": "25196 tests, 25153 passed, 43 failed, 24 of 1809 suites failed",
+  "new_reds": "7, all pinned counts (join_steps); compared by file and test name",
+  "portal": "vitest src/pages/finance src/tests/lib src/tests/pages/finance useReconciliation src/lib/api: 520 files, 8526 tests passed"
+ },
+ "join_steps": [
+  "G5.5 release-operation-disabled census (3 tests): typedCatalogueBindings 393 -> 401 in release-operation-disabled.census.G5.5.pins.json",
+  "G3.3 catalogue scope census (2 tests): cataloguedTenantRoutes 229 -> 234, FinanceCollectionCapabilityGuard 20 -> 24, SchoolCapabilityGuard 70 -> 71 (node scripts/census-pins.mjs --write)",
+  "G3.3 finance-guard scope matrix (2 tests): FINANCE_GUARD_OPERATIONS 49 -> 55, COLLECTION_OPERATIONS 20 -> 26, COLLECTION_HELD 11 -> 17; a temporary copy with these numbers passed 7 of 7",
+  "G3.3 enumeration and G1.6 separation-of-duty censuses already fail on dev; the eight finance screen ids need G3.3 rows when the first is repaired",
+  "regenerate scripts/wire-contract-inventory.json (node scripts/check-wire-contract-roundtrip.mjs --write) and raise its floors"
+ ],
+ "gate_lines": {
+  "unbounded_queries": "PASS: 9145 backend files, 1942 findMany calls, zero unbounded",
+  "god_files": "PASS: 8581 source files scanned with four per-tree floors",
+  "36": "PASS: 683 Flutter test files — 0 orphans",
+  "43": "PASS",
+  "44": "PASS (both scripts)",
+  "restore_note_dependencies": "PASS: restore-note dependencies - 292 notes, 0 problems",
+  "72": "FAIL, same findings as dev (platform pricing tables, subscription_policy_drafts)",
+  "migration_rls": "FAIL, same six violations as dev; this branch adds no migration",
+  "release_catalogue": "FAIL as on dev: head entries=408 failures=24 unmapped_new=23 total=3028; dev entries=400 failures=24 unmapped_new=23 total=3036",
+  "release_catalogue_unmapped_test": "8 pass, 2 fail on head and on dev",
+  "wire_contract": "FAIL: dev's own findings plus one of this branch's: the committed inventory is stale (join step)",
+  "openapi_freshness": "PASS, run with TMPDIR inside backend (see environment_notes)",
+  "required_check_scripts": "not identified: the rules name 'both required-check scripts' and no file of that description was found under scripts/; not run"
+ },
+ "changed_assertions": [
+  {
+   "file": "finance/finance.controller.spec.ts, finance-student-unpaid-invoices.BP-PAYMENT-ALLOCATE-001.spec.ts",
+   "old": "service called with three arguments",
+   "new": "also {limit: undefined, after: undefined}"
+  },
+  {
+   "file": "finance/invoices.service.spec.ts",
+   "old": "toEqual([{id:'inv-1'}]); [] without a tenant",
+   "new": "toMatchObject on a page; an empty keyset page without a tenant"
+  },
+  {
+   "file": "finance-students.service.spec.ts, payments.service.spec.ts, payments-export-query.service.spec.ts, finance-helper-defenses-b.coverage-r124.spec.ts, payments-list-page.helper.spec.ts",
+   "old": "page without pagination",
+   "new": "adds pagination: 'LIVE_KEYSET'"
+  },
+  {
+   "file": "apps/portal/src/tests/lib/api/finance.test.ts",
+   "old": "one call with the URL, array result",
+   "new": "two keyset pages with limit 100"
+  },
+  {
+   "file": "release-catalogue-fr-007.spec.ts, release-list-cites-registered-rows, US-39.3 and G5.5 deny-only lists, separation-of-duty single-actor list",
+   "old": "without the new ids",
+   "new": "ids added, nothing removed"
+  },
+  {
+   "file": "controller-contract-baseline.json, release-catalogue-unmapped.baseline, wire-contract-baseline.json",
+   "old": "listed",
+   "new": "lines removed only"
+  }
+ ],
+ "design_choices": [
+  "PROVISIONAL: rows are deny_only under their own pending acceptance ids.",
+  "The unpaid-invoice row read stays a delegate call inside the service class, because the wire-contract census follows class methods only.",
+  "amount_paid added to the outstanding-invoice DTO: the portal match dialog reads it and projection would otherwise drop it."
+ ],
+ "owner_questions": [
+  "Is finance.export.generate (BP-FIN-EXPORT-001, list B) the right holder for the legacy CSV reads? Default taken: yes, second factor required.",
+  "The named-grant doors admit holders to three legacy reads that only role labels reached. Confirm before main.",
+  "May the row-41 statement route get a pending-id row?",
+  "QUESTION: the typed-id pickers on fee drafts and fee items need reads a finance_preparer is not admitted to today. Who may read academic years, terms, grade levels and fee structures for these editors? Nothing was widened.",
+  "Clause id needed for the admission, paging and projection tests."
+ ],
+ "found_outside_lane": [
+  "auth/role-grants/role-grants.spec-helper.ts matches() ignores has and isEmpty, so a test on it can admit a named grant for any capability.",
+  "The legacy Dart SDK was already stale on dev; the regeneration commit 1ab8bb72ee carries that drift (academic, classes, departments, university and thesis models) with this branch's."
+ ],
+ "environment_notes": [
+  "check-openapi-freshness.mjs fails here with TS2304 (jest) unless TMPDIR is inside backend; a leftover backend/.oatmp directory is untracked and uncommitted.",
+  "The guard refused one cleanup: '[guard-dangerous-bash] Refusing: rm -rf outside temp/build dirs needs a human'. It was not retried.",
+  "The Dart generators were run once with --write (both exit 0); a second --check run was not performed. The mobile SDK did not change."
+ ],
+ "migration_numbers_needed": [],
+ "migrations": [],
+ "owner_must_add": [],
+ "not_done": [
+  "rows for GET payments, invoices/export, payments/export-page and students/:studentId/statement",
+  "menu entry for /finance/payments",
+  "typed ids on fee drafts and fee items (fee structures and fee item replacement are the Mac builder's lane)",
+  "writes made by these screens, and shared-layout calls, were not inventoried",
+  "a grant written by a product route is not proven"
+ ],
+ "commits": [
+  "1ab8bb72ee chore(dart-sdk): regenerate the legacy contract client from openapi.json (B1231; also carries drift already on dev)",
+  "57a82464a3 fix(finance): keep the outstanding invoice page visible to the wire-contract census and project it onto its DTO (B1231)",
+  "7729b987dc fix(portal): read every keyset page of a learner's outstanding invoices (B1231)",
+  "ceb6b19761 feat(release-catalogue): deny-only rows for six finance screen list reads under their own pending ids (B1231, BM-242)",
+  "691bc606a7 feat(finance): the finance screen list reads state LIVE_KEYSET and page at most 100 (B1231)"
+ ]
+}

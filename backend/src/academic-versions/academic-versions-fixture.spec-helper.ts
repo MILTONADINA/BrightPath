@@ -53,6 +53,8 @@ export function prismaDouble(
     academic_resource_versions: model(),
     enrolment_memberships: model(),
     grade_levels: model(),
+    // FR-005.b: cohort answers read whether the version has its derived class.
+    classes: model(),
     // The level check also reads the structure in force, on the school's date.
     academic_level_structures: model(),
     tenants: model(),

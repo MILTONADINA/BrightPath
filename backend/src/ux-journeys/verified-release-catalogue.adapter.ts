@@ -32,6 +32,10 @@ import {
 import type { StagingOperatorRelease } from './staging-operator-publication.helper';
 import { rowOfCapability } from './approve-duty-publication.helper';
 import {
+  approverDutiesOf,
+  approverDutyVocabulary,
+} from './route-admission-publication.helper';
+import {
   openedRouteOperations,
   platformOperatorOperations,
   platformPublished,
@@ -107,6 +111,9 @@ export class VerifiedUxReleaseCatalogue implements UxReleaseCataloguePort {
       const on = surfaces.get(rowOfCapability(duty));
       if (on) surfaces.set(duty, on);
     }
+    // FR-009e: the approve duty of a named-approver family, on its row's surfaces.
+    for (const [row, duty] of approverDutyVocabulary((r) => surfaces.has(r)))
+      surfaces.set(duty, surfaces.get(row)!);
     // FR-009a: a named school capability is published only on the surfaces of
     // the requirement its catalogue row names, when a profile lists it.
     for (const id of Object.keys(NAMED_CAPABILITIES)) {
@@ -232,10 +239,19 @@ export class LiveUxOperationGrants implements UxOperationGrantPort {
       new Date(),
       this.prisma,
     );
-    return visible.filter((id) => {
-      const requirement = releaseRequirementOf(id);
-      return requirement !== undefined && admitted.has(requirement);
-    });
+    const duties = await approverDutiesOf(
+      this.prisma,
+      tenantId,
+      school,
+      actorUserId,
+      (row) => admitted.has(row),
+    ); // FR-009e
+    return visible
+      .filter((id) => {
+        const requirement = releaseRequirementOf(id);
+        return requirement !== undefined && admitted.has(requirement);
+      })
+      .concat(duties);
   }
 
   /**

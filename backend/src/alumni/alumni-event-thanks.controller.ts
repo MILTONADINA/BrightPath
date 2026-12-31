@@ -27,6 +27,7 @@ import { AuditService } from '../audit/audit.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
+import { AdmitsSchoolGrant } from '../auth/role-grants/school-grant-door.helper';
 import type { RoleScopedRequest } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import {
@@ -85,6 +86,7 @@ export class AlumniEventThanksController {
   ) {}
 
   @Post(':id/thanks')
+  @AdmitsSchoolGrant('alumni.event.thanks.author')
   @HttpCode(HttpStatus.CREATED)
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
   @Throttle({ long: { limit: 20, ttl: 60_000 } })
@@ -108,6 +110,7 @@ export class AlumniEventThanksController {
   }
 
   @Post(':id/thanks/:childId/dispatch')
+  @AdmitsSchoolGrant('alumni.event.thanks.dispatch')
   @HttpCode(HttpStatus.OK)
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
   @Throttle({ long: { limit: 20, ttl: 60_000 } })

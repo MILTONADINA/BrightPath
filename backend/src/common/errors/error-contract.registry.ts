@@ -27,6 +27,8 @@
 import { ErrorCode, ERROR_STATUS_MAP } from './error-codes';
 import { APPROVER_LEGACY_ALIASES } from './error-contract-approver-rows';
 import { AUTH_SIBLING_ERROR_ROWS } from './error-contract-auth-sibling-rows';
+import { COHORT_CLASS_ERROR_ROWS } from './error-contract-cohort-class-rows';
+import { WAVE_B_ERROR_ROWS } from './error-contract-wave-b-rows';
 import {
   FIRST_SCHOOL_PORTAL_V1_ERROR_ROWS,
   FIRST_SCHOOL_PORTAL_V1_LEGACY_ALIASES,
@@ -338,12 +340,55 @@ export const ERROR_REGISTRY: readonly ErrorRegistryEntry[] = Object.freeze([
     client_transition: 'retry_later',
     disclosure: 'opaque',
   }),
+  entry({
+    code: ErrorCode.APPROVER_NOMINATION_REQUIRED,
+    status: ERROR_STATUS_MAP[ErrorCode.APPROVER_NOMINATION_REQUIRED],
+    meaning: 'No person the school named for this kind of decision is acting',
+    message_key: 'error.approver.nomination_required',
+    // The screen offers to invite and name an approver from these two.
+    details: ['family', 'next_action'],
+    retryability: 'never',
+    reconciliation: 'none',
+    client_transition: 'unavailable',
+    disclosure: 'safe_fields_only',
+  }),
   ...FIRST_SCHOOL_PORTAL_V1_ERROR_ROWS,
   ...AUTH_SIBLING_ERROR_ROWS,
   ...WAVE_A1_ERROR_ROWS,
+  ...COHORT_CLASS_ERROR_ROWS,
   ...WAVE_A2_ERROR_ROWS,
   ...WAVE_C1_ERROR_ROWS,
+  ...WAVE_B_ERROR_ROWS,
 ]);
+
+const bind = (
+  target: string,
+  codes: readonly string[],
+): Array<[string, string]> => codes.map((code) => [code, target]);
+
+/**
+ * Boarding and HR assignment refusals, emitted under their own names and bound
+ * to a registered class. ASSIGNMENT_VERSION_CONFLICT is not bound here: LMS
+ * emits the same code with a current_version detail that the conflict class
+ * would drop. Kept in this file because the release-authority import closure
+ * measures it and no sibling module.
+ */
+const ASSIGNMENT_AND_CONFIGURATION_ALIASES: Readonly<Record<string, string>> =
+  Object.fromEntries([
+    ...bind(ErrorCode.APPROVER_NOMINATION_REQUIRED, [
+      'ASSIGNMENT_NAMED_APPROVER_REQUIRED',
+    ]),
+    ...bind(ErrorCode.OPERATION_NOT_PERMITTED, [
+      'ASSIGNMENT_SELF_APPROVAL_REFUSED',
+    ]),
+    ...bind(ErrorCode.RESOURCE_NOT_FOUND, [
+      'HR_ASSIGNMENT_TARGET_NOT_AVAILABLE',
+    ]),
+    ...bind(ErrorCode.VALIDATION_FAILED, [
+      'ASSIGNMENT_DECISION_INVALID',
+      'HR_ASSIGNMENT_DATE_REQUIRED',
+    ]),
+  ]);
 
 /**
  * Codes emitted today in legacy form, bound to their registered entry. A
@@ -375,11 +420,44 @@ export const LEGACY_CODE_ALIASES: Readonly<Record<string, string>> =
     FORCE_PASSWORD_CHANGE: ErrorCode.OPERATION_NOT_PERMITTED,
     MFA_POLICY_UNAVAILABLE: ErrorCode.AUTHORITY_GENERATION_UNAVAILABLE,
     PASSWORD_POLICY_UNAVAILABLE: ErrorCode.AUTHORITY_GENERATION_UNAVAILABLE,
+    SECURITY_LIFECYCLE_INVALID: ErrorCode.SECURITY_LIFECYCLE_INVALID,
+    SECURITY_LIFECYCLE_STALE_OR_REUSED:
+      ErrorCode.SECURITY_LIFECYCLE_STALE_OR_REUSED,
+    SECURITY_LIFECYCLE_AUTHORITY_NOT_AVAILABLE:
+      ErrorCode.SECURITY_LIFECYCLE_AUTHORITY_NOT_AVAILABLE,
+    SECURITY_LIFECYCLE_AUTHORITY_REQUIRED:
+      ErrorCode.SECURITY_LIFECYCLE_AUTHORITY_REQUIRED,
+    SECURITY_LIFECYCLE_SELF_DECISION:
+      ErrorCode.SECURITY_LIFECYCLE_SELF_DECISION,
+    SECURITY_LIFECYCLE_APPOINTEE_NOT_NAMED:
+      ErrorCode.SECURITY_LIFECYCLE_APPOINTEE_NOT_NAMED,
+    SECURITY_ROUND_APPROVER_NOT_AVAILABLE:
+      ErrorCode.SECURITY_ROUND_APPROVER_NOT_AVAILABLE,
+    SECURITY_ROUND_APPROVER_REQUIRED:
+      ErrorCode.SECURITY_ROUND_APPROVER_REQUIRED,
+    SECURITY_ROUND_APPROVER_NOT_NAMED:
+      ErrorCode.SECURITY_ROUND_APPROVER_NOT_NAMED,
+    OPERATION_EVIDENCE_PUBLICATION_NOT_AVAILABLE:
+      ErrorCode.OPERATION_EVIDENCE_PUBLICATION_NOT_AVAILABLE,
+    OPERATION_EVIDENCE_COLLECTOR_REQUIRED:
+      ErrorCode.OPERATION_EVIDENCE_COLLECTOR_REQUIRED,
+    OPERATION_EVIDENCE_COLLECTOR_NOT_NAMED:
+      ErrorCode.OPERATION_EVIDENCE_COLLECTOR_NOT_NAMED,
+    OPERATION_EVIDENCE_INVALID: ErrorCode.OPERATION_EVIDENCE_INVALID,
+    OPERATION_EVIDENCE_ARTIFACT_MISMATCH:
+      ErrorCode.OPERATION_EVIDENCE_ARTIFACT_MISMATCH,
+    OPERATION_EVIDENCE_STALE_OR_REUSED:
+      ErrorCode.OPERATION_EVIDENCE_STALE_OR_REUSED,
+    OPERATION_EVIDENCE_RESULT_FAILED:
+      ErrorCode.OPERATION_EVIDENCE_RESULT_FAILED,
+    OPERATION_EVIDENCE_RESULT_INVALID:
+      ErrorCode.OPERATION_EVIDENCE_RESULT_INVALID,
     ...FIRST_SCHOOL_PORTAL_V1_LEGACY_ALIASES,
     ...WAVE_A2_LEGACY_ALIASES,
     ...WAVE_C1_LEGACY_ALIASES,
     ...APPROVER_LEGACY_ALIASES,
     ...WAVE_A1_LEGACY_ALIASES,
+    ...ASSIGNMENT_AND_CONFIGURATION_ALIASES,
     // Feature 17 D17-HIRE-003: a second hire conflicts with the stored record;
     // bound to the registered conflict class without renaming the emitted code.
     [ErrorCode.STAFF_RECORD_ALREADY_EXISTS]: ErrorCode.SYNC_CONFLICT,

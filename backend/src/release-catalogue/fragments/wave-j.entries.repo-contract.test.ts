@@ -9,6 +9,14 @@ import { compiledRoutesOf } from '../../common/testing/app-module-routes.spec-he
 import { isAdmissionsRowAdmitted } from '../../admissions/admissions-release-profile';
 import { WaveJWiringModule } from '../../wiring/wave-j.wiring.module';
 import { PrismaService } from '../../prisma/prisma.service';
+import {
+  buildGateIndex,
+  decideCatalogueGate,
+} from '../release-catalogue-gate.helper';
+import {
+  reachableIds,
+  releaseLists,
+} from '../release-catalogue-excluded-family.helper';
 import { ReleaseCatalogueAdmissionService } from '../release-catalogue-admission.service';
 import { RELEASE_CATALOGUE_DIGEST } from '../release-catalogue.tokens';
 import { RELEASE_CATALOGUE_ENTRIES } from '../release-catalogue.entries';
@@ -90,9 +98,42 @@ it('loads the fragment and finds no defect in any entry', async () => {
   expect(defects(fragment(), await admittedNow())).toEqual([]);
 });
 
-it('is empty, because this wave serves no HTTP route', () => {
-  expect(compiledRoutesOf(WaveJWiringModule)).toEqual([]);
+// FR-026: each policy route carries one catalogue entry that no profile
+// admits; the fragment itself stays empty.
+const POLICY_ROUTES = [
+  'capacity',
+  'evidence-criteria',
+  'expiry-policy',
+  'offer-terms',
+].flatMap((family) => {
+  const base = `/api/v1/admissions/schools/:organizationId/${family}`;
+  return [
+    `GET ${base}/records`,
+    `POST ${base}/publications`,
+    `POST ${base}/records`,
+  ];
+});
+
+it('serves the twelve policy routes, each catalogued once and admitted by nothing', async () => {
+  const served = compiledRoutesOf(WaveJWiringModule).map((r) => r.binding);
+  expect(served.sort()).toEqual([...POLICY_ROUTES].sort());
   expect(fragment()).toEqual([]);
+  const entries = RELEASE_CATALOGUE_ENTRIES.filter((entry) =>
+    POLICY_ROUTES.includes(entry.binding),
+  );
+  expect(entries.map((entry) => entry.binding).sort()).toEqual(
+    [...POLICY_ROUTES].sort(),
+  );
+  const admitted = await admittedNow();
+  expect(defects(entries, admitted)).toEqual([]);
+  const reachable = reachableIds(RELEASE_CATALOGUE_ENTRIES, releaseLists());
+  const index = buildGateIndex(RELEASE_CATALOGUE_ENTRIES);
+  for (const entry of entries) {
+    expect(reachable.has(entry.catalogue_operation_id)).toBe(false);
+    expect(
+      decideCatalogueGate({ binding: entry.binding, index, admitted }),
+    ).toMatchObject({ allow: false, code: 'RELEASE.OPERATION.DISABLED' });
+  }
 });
 
 it('loads with no runtime import, so the catalogue checker could evaluate it', () => {

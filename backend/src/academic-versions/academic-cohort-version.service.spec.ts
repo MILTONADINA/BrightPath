@@ -1,4 +1,5 @@
 import { Prisma } from '@prisma/client';
+import { deriveCohortClass } from './academic-cohort-class-derive.helper';
 import { AcademicCohortVersionService } from './academic-cohort-version.service';
 import { academicIntentDigest } from './academic-version-common.helper';
 import {
@@ -9,6 +10,11 @@ import {
   TENANT,
   prismaDouble,
 } from './academic-versions-fixture.spec-helper';
+
+// FR-005.b has its own real-database proof; here only the call is in scope.
+jest.mock('./academic-cohort-class-derive.helper', () => ({
+  deriveCohortClass: jest.fn(),
+}));
 
 const PERIOD = '99999999-9999-4999-8999-999999999999';
 const KEY = '88888888-8888-4888-8888-888888888888';
@@ -73,6 +79,13 @@ describe('AcademicCohortVersionService.publish', () => {
       intent_digest: academicIntentDigest(dto),
     });
     expect(data.cohort_key).toMatch(/^[0-9a-f-]{36}$/);
+    // FR-005.b: the class is derived in the publishing transaction.
+    expect(deriveCohortClass).toHaveBeenLastCalledWith(
+      expect.anything(),
+      TENANT,
+      SCHOOL,
+      expect.objectContaining({ cohort_key: KEY, name: 'Form 1 East' }),
+    );
     expect(out).not.toHaveProperty('intent_digest');
     expect(out.published_at).toBe('2027-01-01T00:00:00.000Z');
   });

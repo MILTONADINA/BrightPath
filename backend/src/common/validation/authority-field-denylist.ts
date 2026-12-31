@@ -425,7 +425,7 @@ export const AUTHORITY_FIELD_DECLARATION_EXCEPTIONS: Readonly<
     {
       declarationClass: 'SCHOOL_LEAF_SELECTOR',
       check:
-        'alumni/alumni-onboarding-events-contribution.helper.ts resolveStaffActor (scopeCoversOrganization over the RolesGuard-authorized scope, then per-leaf capability grants)',
+        'alumni/alumni-onboarding-events-contribution.helper.ts resolveStaffActor (scopeCoversOrganization over the RolesGuard-authorized scope, role rows or the schools holding the @AdmitsSchoolGrant capability, then per-leaf capability grants)',
     },
   'alumni/dto/alumni-job-moderation-queue.dto.ts::AlumniJobModerationPageQueryDto.organization_id':
     {
@@ -461,13 +461,13 @@ export const AUTHORITY_FIELD_DECLARATION_EXCEPTIONS: Readonly<
     {
       declarationClass: 'SCHOOL_LEAF_SELECTOR',
       check:
-        'alumni/alumni-onboarding-events-contribution.helper.ts resolveStaffActor (scopeCoversOrganization over the RolesGuard-authorized scope)',
+        'alumni/alumni-onboarding-events-contribution.helper.ts resolveStaffActor (scopeCoversOrganization over the RolesGuard-authorized scope, role rows or the schools holding the @AdmitsSchoolGrant capability)',
     },
   'alumni/dto/alumni-service-contribution.dto.ts::AlumniServiceContributionIntentDto.organization_id':
     {
       declarationClass: 'SCHOOL_LEAF_SELECTOR',
       check:
-        'alumni/alumni-onboarding-events-contribution.helper.ts resolveStaffActor (scopeCoversOrganization over the RolesGuard-authorized scope)',
+        'alumni/alumni-onboarding-events-contribution.helper.ts resolveStaffActor (scopeCoversOrganization over the RolesGuard-authorized scope, role rows or the schools holding the @AdmitsSchoolGrant capability)',
     },
   // Wiring wave a2, the participation definition school selector.
   // Ledger BM-158; review merge-receipts/verifier-wave-a2-list-entries.json;

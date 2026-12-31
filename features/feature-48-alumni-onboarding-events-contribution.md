@@ -835,3 +835,10 @@ Owned follow-ups and FIXED-NOT-LIVE rules:
 - Owner actions: supply the fund catalogue and accounting treatment; decide alumni identity ceremony and provider; approve separation-of-duties policy; confirm media consent rules with counsel (LB-08).
 
 **Observation window (cross-spec convention).** For `FIRST_SCHOOL_PORTAL_V1` the controlled-release observation window is 28 days from S3 (the first qualifying teaching day under LB-06-F13, planning 2027-01-11) to S3+28, with paper dual-running and the solo on-call of OWNER-OPS-001-ONCALL; for a row that profile does not enable, PRODUCTION-COMPLETE means the server denial proof stays healthy through that window. A later profile names its own window in its approved profile (planning default 28 days). Platform RPO/RTO follow the OWNER-OPS-001-TARGETS evidence gate (README cross-spec conventions).
+
+## Route doors (P5 41, PROVISIONAL)
+
+Supervisor ruling 2026-12-23; the owner confirms before main.
+
+- **AO-5 Door** A named stored grant admits at its school only: a feature 48 staff route refused by the role gate admits a holder of the exact capability its service checks, scoped to the schools that hold it. A sibling school, a revoked grant and no grant are refused; the release flags still apply.
+- **AO-6 No door** A route whose capability needs a second factor (contribution acceptance and verification, media draft and publication, fund allocation and correction), or has no catalogued capability, gets no door. PROVISIONAL: `alumni.event.publish` and `alumni.invite` took a second factor later (feature 30); their doors stay and ask for the session's second factor, but the service's grant source is handed none (AO-4), so a stored holder is still refused there until the source takes it.

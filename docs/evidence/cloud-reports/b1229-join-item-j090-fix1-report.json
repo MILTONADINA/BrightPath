@@ -1,0 +1,98 @@
+{
+  "verdict": "DONE",
+  "brief": "lead-b1229-join-item-j090-fix1",
+  "branch": "feature/cloud-item-j090-fix1-20261222",
+  "head": "aeba0cbd94",
+  "head_note": "Code head. This report is one commit on top of it.",
+  "started_from": "e4db478bc0",
+  "dev_merged": "bbd700918d (three merges: f42165f7ee in c3fb925899, 58f36fce26 in 3f653e9265, bbd700918d in aeba0cbd94). c3fb925899 also carries the migration rename and its reference edits. dev was not chased after bbd700918d.",
+  "product_files_that_conflicted": [
+    {
+      "file": "backend/src/release-catalogue/release-catalogue.entries.ts",
+      "chose": "Both: the three boarding.diet_limit entries, then dev's ...WAVE_A2_CATALOGUE_ENTRIES."
+    },
+    {
+      "file": "backend/src/release-artifact/FR-003.release-catalogue-route-survival.repo-contract.test.ts",
+      "chose": "Dev's file whole. Dev's amended FR-003 (CTO, 2026-12-23) accepts the diet routes under a stricter rule (disabled, unlisted excluded-family operations), so the branch's unexplainedMissing rule and its second case, which tested only that local function, are dropped. Dev's planted cases take their place."
+    },
+    {
+      "file": "features/feature-13-department-policy.md",
+      "chose": "Dev's file whole. The branch's PROVISIONAL withheld-family row is superseded by dev's amended FR-003. The owner question in docs/evidence/cloud-item-j090-fix1-report.json about that row is moot, and that report's FR-003 entries are historical."
+    },
+    {
+      "file": "backend/operation-catalogue.json",
+      "chose": "Took dev's, then regenerated with scripts/generate-operation-catalogue.mjs, in the first and third merges. It was also regenerated after the second merge, where dev had changed guards without regenerating it."
+    }
+  ],
+  "migration_renamed": {
+    "from": "20261223090000_boarding_guardian_diet_limits.sql",
+    "to": "20261229223900_boarding_guardian_diet_limits.sql",
+    "references_updated": [
+      "backend/src/boarding/boarding-diet-limit-authority.helper.ts",
+      "supabase/migrations/tests/boarding_guardian_diet_limits.test.mjs",
+      "docs/evidence/cloud-item-j090-report.json"
+    ]
+  },
+  "regenerated": [
+    "backend/openapi.json: the merged file matches a fresh export",
+    "backend/operation-catalogue.json",
+    "packages/shared/src/api/generated/operations.ts",
+    "packages/dart-sdk (legacy): Dart 3.14.0, OpenAPI Generator 7.20.0",
+    "packages/dart-sdk/mobile: generator ran, no change",
+    "scripts/masterpiece/reachable_files.json",
+    "docs/security/inventories/production-mode-admission-census.json and .md, and their vendored copies: only the three diet-limit operations added (189 to 192 entries, 368 to 374 requests)",
+    "docs/security/inventories/portal-release-calls.json: catalogue_entry_count 189 to 192",
+    "scripts/wire-contract-inventory.json"
+  ],
+  "pins_remeasured": [
+    "G5.5 census: COMPILED_BINDINGS 3254 to 3257, TYPED_CATALOGUE_BINDINGS 182 to 185",
+    "G3.3 catalogue scope census: CATALOGUED_TENANT_ROUTES 132 to 135",
+    "separation-of-duty census: three ids added to SINGLE_ACTOR_ENTRIES",
+    "release-catalogue-fr-007: three bindings added to PINNED"
+  ],
+  "reviewer_calls": [
+    "G3.3 catalogue scope census: new decider 'GuardianLinkHandler' (count 3) for BoardingDietLimitsController. No guard decides these routes; the guardian link inside the service does.",
+    "G3.3 first-half operations: NOT_PROVEN is closed, so the three ids needed a row kind. New prover backend/src/common/tenancy/G3.3.diet-limit-rows.spec-helper.ts (GUARDIAN_DIET_LIMIT): the real controller over the diet-limit store double, and the real BFF intake and SupabaseGuard matrix for impersonation and session revocation. With the guardian user predicate removed from the authority helper all three rows failed (3 failed, 194 passed); restored, 197 passed.",
+    "production-mode admission census harness: provides SentryService (the auto-mock {} made a boarding 503 refusal a 500) and reads response.body.code ?? response.body.error?.code (boarding envelope).",
+    "backend/src/boarding/boarding-diet-limits.spec-helper.ts: dietDb() now returns its students rows, so the new prover moves a learner without a type cast."
+  ],
+  "changed_assertions": [
+    "FR-003 route survival: the branch's version is replaced by dev's (see product_files_that_conflicted). The branch case 'accepts a missing route only when the build withholds its whole family' no longer exists."
+  ],
+  "checks": {
+    "run_on": "Piece specs and pinned suites: the tree with dev 58f36fce26. After the merge of bbd700918d, rerun: G5.5 (6 passed), G3.3 first half (197 passed), production census (3 passed), diet-limit spec (23 passed), migration test (7 pass, 0 fail), backend and shared type checks (exit 0), gates 36, 43, 44 (exit 0) and both required checks.",
+    "piece_specs": [
+      "boarding-diet-limits.spec.ts: Tests: 23 passed, 23 total",
+      "boarding-diet-limits.http.spec.ts: Tests: 11 passed, 11 total",
+      "boarding-diet-limits.module.spec.ts: Tests: 2 passed, 2 total",
+      "boarding-diet-limit-summary.pglite.spec.ts: Tests: 3 passed, 3 total",
+      "FR-003.release-catalogue-route-survival.repo-contract.test.ts: Tests: 1 passed, 1 total",
+      "portal catering.test.ts: Tests 12 passed (12)",
+      "portal Dashboard.test.tsx: Tests 12 passed (12)",
+      "boarding_guardian_diet_limits.test.mjs: # pass 7, # fail 0"
+    ],
+    "pinned_suites": [
+      "release-operation-disabled.census.G5.5: 6 passed",
+      "G3.3.catalogue-scope-census: 10 passed",
+      "G3.3.first-half-operations: 197 passed",
+      "separation-of-duty.census: 6 passed",
+      "release-catalogue-fr-007: 6 passed",
+      "production-mode-admission-census: 3 passed"
+    ],
+    "type_checks": "backend tsc --noEmit: exit 0. portal typecheck: 0 errors, PASS. packages/shared tsc --noEmit: exit 0. Dart SDK: analyzed by its generator, exit 0. The backend tsconfig leaves out *.spec.ts, so the six edited spec files were also compiled with a temporary tsconfig: the only 6 diagnostics are in production-mode-admission-census.spec.ts, and dev's unedited copy of that file has the same 6.",
+    "gate_36": "PASS: 7318 backend suites, 672 Flutter test files, 0 orphans (exit 0)",
+    "gate_43": "PASS (selftest exit 0)",
+    "gate_44": "PASS, PASS (both checkers and their selftests)",
+    "unbounded_queries": "PASS: 8443 backend files, 1746 findMany calls, zero unbounded",
+    "god_files": "PASS: 8312 source files scanned with four per-tree floors"
+  },
+  "environment": "Dart 3.14.0 was downloaded to the session scratch directory and rsync installed with apt for the two SDK generators. The legacy SDK generation took about 30 minutes here.",
+  "owner_must_add": [
+    "Apply migration 20261229223900. The other owner items in docs/evidence/cloud-item-j090-report.json still stand."
+  ],
+  "not_done": [
+    "Outside this piece, from dev bbd700918d: scripts/check-wire-contract-roundtrip.mjs fails on 'new unmapped field not in baseline: platform_school_offers.amount_minor' and on inventoryFloor 485 below the measured 486. The baseline was not edited.",
+    "The Dart generators were not run a second time or with --check (the legacy run takes about 30 minutes); git diff 28cacf1340 HEAD -- backend/openapi.json was empty before the third merge, and that merge did not change the file. No Dart or Flutter test was run.",
+    "Product gaps the J090 build report lists (no guardian screen yet, and others) are unchanged; this join did not touch them."
+  ]
+}

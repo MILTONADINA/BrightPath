@@ -35,7 +35,10 @@ function buildPrisma(groupBy: GroupByRow[], trendRows: TrendRow[]) {
     attendance_policy_versions: {
       findFirst: jest.fn().mockResolvedValue({ id: 'policy', version_no: 1 }),
     },
-    attendance_entries: { groupBy: jest.fn().mockResolvedValue(groupBy) },
+    attendance_entries: {
+      findMany: jest.fn().mockResolvedValue([]),
+      groupBy: jest.fn().mockResolvedValue(groupBy),
+    },
     $queryRaw: jest.fn().mockResolvedValue(trendRows),
     $transaction: jest.fn((work: (tx: unknown) => Promise<unknown>) =>
       work(prisma),

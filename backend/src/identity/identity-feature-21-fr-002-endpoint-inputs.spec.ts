@@ -302,9 +302,9 @@ describe('feature 21 BP-GLOBAL-AC-002 FR-002 identity endpoint inputs', () => {
       transform: true,
     });
     const controllers = moduleControllers(IdentityModule);
-    expect(controllers.length).toBe(9);
+    expect(controllers.length).toBe(10);
     const { findings, routes, dtos } = await featureDtoFindings(controllers);
-    expect(routes.length).toBe(24);
+    expect(routes.length).toBe(26);
     expect(dtos.size).toBeGreaterThanOrEqual(20);
     // The payer obligation page takes no limit: its size is server-fixed at
     // 100 (proved below by driving it), so the census can only name it.

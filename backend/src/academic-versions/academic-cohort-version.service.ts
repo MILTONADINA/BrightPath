@@ -10,9 +10,9 @@ import {
   versionData,
   write,
 } from './academic-cohort-version-write.helper';
+import type { CohortAnswer } from './academic-cohort-class-state.helper';
 import {
   COHORT_SELECT,
-  CohortView,
   activeCohortMembers,
   cohortHistory,
   listCohorts,
@@ -43,7 +43,7 @@ export class AcademicCohortVersionService {
     tenantId: string,
     roleScope: ActorOrganizationScope,
     dto: RecordBoundaryCohortPublishDto,
-  ): Promise<CohortView> {
+  ): Promise<CohortAnswer> {
     return write(
       this.prisma,
       actorId,
@@ -69,7 +69,7 @@ export class AcademicCohortVersionService {
     roleScope: ActorOrganizationScope,
     cohortKey: string,
     dto: RecordBoundaryCohortSupersedeDto,
-  ): Promise<CohortView> {
+  ): Promise<CohortAnswer> {
     return write(
       this.prisma,
       actorId,

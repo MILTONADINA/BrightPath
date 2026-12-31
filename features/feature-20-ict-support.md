@@ -226,6 +226,8 @@ Portal only, MUI v7, built from the existing support area `apps/portal/src/pages
 | Service dependencies | Owner/status table; read-only references; clear statement that records grant no activation or secret access | same set |
 | Integration change | Propose and review panels, shown only to holders of the separate capability; stale account/environment shown as a refusal reason | same set |
 
+The service picker of the propose panel offers every service record the caller may read: while the list has a further page, a control beside the picker loads it (FR-007, INV-TRUTH-004).
+
 Accessibility: WCAG 2.2 AA, keyboard-complete dialogs with focus return, status conveyed by text not colour alone, 48 x 48 CSS px minimum touch targets (UX_SPEC section 7), reduced-motion respected. Content is plain English for the first profile (OWNER-UX-001) with no layout assumption that blocks later locales.
 
 ---

@@ -105,6 +105,11 @@ export const API_OPERATIONS = {
     path: '/api/v1/academic/calendars/{id}/validation',
     tags: ['Academic versions'],
   },
+  AcademicCalendarYearChoicesController_list: {
+    method: 'GET',
+    path: '/api/v1/academic/calendar-years',
+    tags: ['Academic versions'],
+  },
   AcademicCohortVersionController_history: {
     method: 'GET',
     path: '/api/v1/academic/cohorts/{cohortKey}/versions',
@@ -378,6 +383,11 @@ export const API_OPERATIONS = {
   AcademicResourceVersionController_supersede: {
     method: 'POST',
     path: '/api/v1/academic/resources/{resourceKey}/supersede',
+    tags: ['Academic versions'],
+  },
+  AcademicStaffChoicesController_list: {
+    method: 'GET',
+    path: '/api/v1/academic/assignments/staff-choices',
     tags: ['Academic versions'],
   },
   AcademicStandingAppealController_decide: {
@@ -2620,6 +2630,16 @@ export const API_OPERATIONS = {
     path: '/api/v1/attendance/policies/{id}/publish',
     tags: ['Attendance'],
   },
+  AttendanceRegisterCorrectionController_correct: {
+    method: 'POST',
+    path: '/api/v1/attendance/records/{id}/corrections',
+    tags: ['Attendance'],
+  },
+  AttendanceRegisterCorrectionController_reopen: {
+    method: 'POST',
+    path: '/api/v1/attendance/records/{id}/reopen',
+    tags: ['Attendance'],
+  },
   AttendanceSessionsController_createSession: {
     method: 'POST',
     path: '/api/v1/attendance/sessions',
@@ -3125,6 +3145,21 @@ export const API_OPERATIONS = {
     path: '/api/v1/boarding/dormitories/{id}/dashboard',
     tags: ['Boarding'],
   },
+  BoardingDietLimitsController_declare: {
+    method: 'POST',
+    path: '/api/v1/boarding/diet-limits',
+    tags: ['Boarding'],
+  },
+  BoardingDietLimitsController_list: {
+    method: 'GET',
+    path: '/api/v1/boarding/diet-limits',
+    tags: ['Boarding'],
+  },
+  BoardingDietLimitsController_withdraw: {
+    method: 'POST',
+    path: '/api/v1/boarding/diet-limits/{id}/withdraw',
+    tags: ['Boarding'],
+  },
   BoardingExeatCustodyController_recordDeparture: {
     method: 'POST',
     path: '/api/v1/boarding/departures',
@@ -3223,6 +3258,16 @@ export const API_OPERATIONS = {
   BoardingOccupancyController_record: {
     method: 'POST',
     path: '/api/v1/boarding/occupancy-observations',
+    tags: ['Boarding'],
+  },
+  BoardingPlacementAssignmentsController_decide: {
+    method: 'POST',
+    path: '/api/v1/boarding/schools/{schoolId}/placement-assignments/decisions',
+    tags: ['Boarding'],
+  },
+  BoardingPlacementAssignmentsController_list: {
+    method: 'GET',
+    path: '/api/v1/boarding/schools/{schoolId}/placement-assignments',
     tags: ['Boarding'],
   },
   BoardingPlacementListController_listPlacements: {
@@ -3330,6 +3375,16 @@ export const API_OPERATIONS = {
     path: '/api/v1/boarding/warden/allocations/{id}',
     tags: ['Boarding'],
   },
+  BoardingWelfareAssignmentsController_decide: {
+    method: 'POST',
+    path: '/api/v1/boarding/schools/{schoolId}/welfare-assignments/decisions',
+    tags: ['Boarding'],
+  },
+  BoardingWelfareAssignmentsController_list: {
+    method: 'GET',
+    path: '/api/v1/boarding/schools/{schoolId}/welfare-assignments',
+    tags: ['Boarding'],
+  },
   BoardingWelfareEventController_listWelfareEvents: {
     method: 'GET',
     path: '/api/v1/boarding/welfare-events',
@@ -3429,6 +3484,21 @@ export const API_OPERATIONS = {
     method: 'GET',
     path: '/api/v1/calendar/export/ical',
     tags: ['Calendar'],
+  },
+  CapacityPublicationController_list: {
+    method: 'GET',
+    path: '/api/v1/admissions/schools/{organizationId}/capacity/records',
+    tags: ['Admissions policy set-up'],
+  },
+  CapacityPublicationController_publish: {
+    method: 'POST',
+    path: '/api/v1/admissions/schools/{organizationId}/capacity/publications',
+    tags: ['Admissions policy set-up'],
+  },
+  CapacityPublicationController_record: {
+    method: 'POST',
+    path: '/api/v1/admissions/schools/{organizationId}/capacity/records',
+    tags: ['Admissions policy set-up'],
   },
   ChildConsentPolicyController_getPolicy: {
     method: 'GET',
@@ -3629,6 +3699,26 @@ export const API_OPERATIONS = {
     method: 'POST',
     path: '/api/v1/control/manifests/{id}/transitions',
     tags: ['Release Control'],
+  },
+  CohortSectionLinkController_draft: {
+    method: 'POST',
+    path: '/api/v1/enrolment/schools/{organizationId}/cohort-section-links',
+    tags: ['Enrolment'],
+  },
+  CohortSectionLinkController_list: {
+    method: 'GET',
+    path: '/api/v1/enrolment/schools/{organizationId}/cohort-section-links',
+    tags: ['Enrolment'],
+  },
+  CohortSectionLinkController_publish: {
+    method: 'POST',
+    path: '/api/v1/enrolment/schools/{organizationId}/cohort-section-links/{linkId}/publication',
+    tags: ['Enrolment'],
+  },
+  CohortSectionLinkController_sectionOptions: {
+    method: 'GET',
+    path: '/api/v1/enrolment/schools/{organizationId}/cohort-section-links/section-options',
+    tags: ['Enrolment'],
   },
   CommDispatchAcceptController_accept: {
     method: 'POST',
@@ -5065,6 +5155,11 @@ export const API_OPERATIONS = {
     path: '/api/v1/enrollments/{id}/exit/corrections',
     tags: ['Enrollments'],
   },
+  EnrolmentMembershipListController_list: {
+    method: 'GET',
+    path: '/api/v1/enrolment-memberships',
+    tags: ['Enrolment'],
+  },
   EnrolmentPolicyController_draft: {
     method: 'POST',
     path: '/api/v1/enrolment-prerequisite-policies',
@@ -5075,8 +5170,23 @@ export const API_OPERATIONS = {
     path: '/api/v1/enrolment-prerequisite-policies/{id}/publish',
     tags: ['Enrolment'],
   },
+  EnrolmentPolicyController_published: {
+    method: 'GET',
+    path: '/api/v1/enrolment-prerequisite-policies/published',
+    tags: ['Enrolment'],
+  },
   EnrolmentPrerequisiteController_authorize: {
     method: 'POST',
+    path: '/api/v1/enrolment-prerequisites',
+    tags: ['Enrolment'],
+  },
+  EnrolmentPrerequisiteKindReadsController_published: {
+    method: 'GET',
+    path: '/api/v1/enrolment-prerequisite-policies/published-kinds',
+    tags: ['Enrolment'],
+  },
+  EnrolmentPrerequisiteRecordReadsController_list: {
+    method: 'GET',
     path: '/api/v1/enrolment-prerequisites',
     tags: ['Enrolment'],
   },
@@ -5139,6 +5249,21 @@ export const API_OPERATIONS = {
     method: 'GET',
     path: '/api/v1/events',
     tags: ['Events'],
+  },
+  EvidenceCriteriaPublicationController_list: {
+    method: 'GET',
+    path: '/api/v1/admissions/schools/{organizationId}/evidence-criteria/records',
+    tags: ['Admissions policy set-up'],
+  },
+  EvidenceCriteriaPublicationController_publish: {
+    method: 'POST',
+    path: '/api/v1/admissions/schools/{organizationId}/evidence-criteria/publications',
+    tags: ['Admissions policy set-up'],
+  },
+  EvidenceCriteriaPublicationController_record: {
+    method: 'POST',
+    path: '/api/v1/admissions/schools/{organizationId}/evidence-criteria/records',
+    tags: ['Admissions policy set-up'],
   },
   EvidenceHoldController_place: {
     method: 'POST',
@@ -5285,6 +5410,21 @@ export const API_OPERATIONS = {
     path: '/api/v1/exams/sessions/{id}',
     tags: ['Exams'],
   },
+  ExpiryPolicyPublicationController_list: {
+    method: 'GET',
+    path: '/api/v1/admissions/schools/{organizationId}/expiry-policy/records',
+    tags: ['Admissions policy set-up'],
+  },
+  ExpiryPolicyPublicationController_publish: {
+    method: 'POST',
+    path: '/api/v1/admissions/schools/{organizationId}/expiry-policy/publications',
+    tags: ['Admissions policy set-up'],
+  },
+  ExpiryPolicyPublicationController_record: {
+    method: 'POST',
+    path: '/api/v1/admissions/schools/{organizationId}/expiry-policy/records',
+    tags: ['Admissions policy set-up'],
+  },
   ExportController_getStaffJson: {
     method: 'GET',
     path: '/api/v1/export/staff/json',
@@ -5304,6 +5444,16 @@ export const API_OPERATIONS = {
     method: 'GET',
     path: '/api/v1/export/students/{format}',
     tags: ['Export'],
+  },
+  FacilitySafetyDecisionsController_listSafety: {
+    method: 'GET',
+    path: '/api/v1/security-ops/work-orders/{id}/safety-decisions',
+    tags: ['SecurityOps'],
+  },
+  FacilitySafetyDecisionsController_recordSafety: {
+    method: 'POST',
+    path: '/api/v1/security-ops/work-orders/{id}/safety-decisions',
+    tags: ['SecurityOps'],
   },
   FacilityWorkOrdersController_assign: {
     method: 'POST',
@@ -7160,6 +7310,16 @@ export const API_OPERATIONS = {
     path: '/api/v1/hod/grades/verify',
     tags: ['HOD'],
   },
+  HrStaffAssignmentsController_decide: {
+    method: 'POST',
+    path: '/api/v1/staff/schools/{schoolId}/hr-assignments/decisions',
+    tags: ['Boarding'],
+  },
+  HrStaffAssignmentsController_list: {
+    method: 'GET',
+    path: '/api/v1/staff/schools/{schoolId}/hr-assignments',
+    tags: ['Boarding'],
+  },
   IctIntegrationChangesController_apply: {
     method: 'POST',
     path: '/api/v1/it-support/integration-changes/{id}/apply',
@@ -8094,6 +8254,11 @@ export const API_OPERATIONS = {
     method: 'GET',
     path: '/api/v1/enrollments/batches/options',
     tags: ['Enrollments'],
+  },
+  LearnerBatchListController_list: {
+    method: 'GET',
+    path: '/api/v1/enrollments/batches',
+    tags: ['Learner batches'],
   },
   LearnerBatchSupersedeController_supersede: {
     method: 'POST',
@@ -10140,9 +10305,29 @@ export const API_OPERATIONS = {
     path: '/api/v1/auth/oauth/start',
     tags: ['Auth ceremonies'],
   },
+  OfferTermsPublicationController_list: {
+    method: 'GET',
+    path: '/api/v1/admissions/schools/{organizationId}/offer-terms/records',
+    tags: ['Admissions policy set-up'],
+  },
+  OfferTermsPublicationController_publish: {
+    method: 'POST',
+    path: '/api/v1/admissions/schools/{organizationId}/offer-terms/publications',
+    tags: ['Admissions policy set-up'],
+  },
+  OfferTermsPublicationController_record: {
+    method: 'POST',
+    path: '/api/v1/admissions/schools/{organizationId}/offer-terms/records',
+    tags: ['Admissions policy set-up'],
+  },
   OfflineBoundariesController_manifest: {
     method: 'GET',
     path: '/api/v1/offline/boundaries/{surface}',
+    tags: ['Offline'],
+  },
+  OfflineBoundariesController_publish: {
+    method: 'POST',
+    path: '/api/v1/offline/boundaries',
     tags: ['Offline'],
   },
   OfflineController_create: {
@@ -10229,6 +10414,16 @@ export const API_OPERATIONS = {
     method: 'GET',
     path: '/api/v1/onboarding/validation',
     tags: ['Onboarding'],
+  },
+  OperationEvidencePublicationsController_list: {
+    method: 'GET',
+    path: '/api/v1/audit/operation-evidence/publications',
+    tags: ['Operations evidence'],
+  },
+  OperationEvidencePublicationsController_publish: {
+    method: 'POST',
+    path: '/api/v1/audit/operation-evidence/publications',
+    tags: ['Operations evidence'],
   },
   OperatorDraftsController_draftManifest: {
     method: 'POST',
@@ -11049,6 +11244,16 @@ export const API_OPERATIONS = {
     method: 'PATCH',
     path: '/api/v1/platform/support-tickets/{id}',
     tags: ['Platform Admin'],
+  },
+  PlatformAdministratorInvitationLifecycleController_reissue: {
+    method: 'POST',
+    path: '/api/v1/platform/tenants/{tenantId}/administrator-invitations/{id}/reissue',
+    tags: ['Identity'],
+  },
+  PlatformAdministratorInvitationLifecycleController_revoke: {
+    method: 'POST',
+    path: '/api/v1/platform/tenants/{tenantId}/administrator-invitations/{id}/revoke',
+    tags: ['Identity'],
   },
   PlatformAdministratorInvitationsController_issue: {
     method: 'POST',
@@ -12337,6 +12542,36 @@ export const API_OPERATIONS = {
     path: '/api/v1/platform/release/operations',
     tags: ['Platform Release'],
   },
+  ReportCardDeliveryDraftController_drafts: {
+    method: 'GET',
+    path: '/api/v1/report-cards/deliveries/policy-drafts',
+    tags: ['Report card deliveries'],
+  },
+  ReportCardDeliveryDraftController_prepare: {
+    method: 'POST',
+    path: '/api/v1/report-cards/deliveries/policy-drafts',
+    tags: ['Report card deliveries'],
+  },
+  ReportCardDeliveryObservationController_observations: {
+    method: 'GET',
+    path: '/api/v1/report-cards/deliveries/observations',
+    tags: ['Report card deliveries'],
+  },
+  ReportCardDeliveryObservationController_observe: {
+    method: 'POST',
+    path: '/api/v1/report-cards/deliveries/observations',
+    tags: ['Report card deliveries'],
+  },
+  ReportCardDeliveryPolicyController_publish: {
+    method: 'POST',
+    path: '/api/v1/report-cards/deliveries/policy-versions',
+    tags: ['Report card deliveries'],
+  },
+  ReportCardDeliveryPolicyController_versions: {
+    method: 'GET',
+    path: '/api/v1/report-cards/deliveries/policy-versions',
+    tags: ['Report card deliveries'],
+  },
   ReportCardEmailController_send: {
     method: 'POST',
     path: '/api/v1/notifications/send-report-card',
@@ -12396,6 +12631,21 @@ export const API_OPERATIONS = {
     method: 'POST',
     path: '/api/v1/reports/report-card',
     tags: ['Reports'],
+  },
+  ResearchCatalogueController_activate: {
+    method: 'POST',
+    path: '/api/v1/university/research-catalogue/{organizationId}/activations',
+    tags: ['University'],
+  },
+  ResearchCatalogueController_list: {
+    method: 'GET',
+    path: '/api/v1/university/research-catalogue/{organizationId}/activations',
+    tags: ['University'],
+  },
+  ResearchCatalogueController_revoke: {
+    method: 'POST',
+    path: '/api/v1/university/research-catalogue/{organizationId}/activations/{activationId}/revoke',
+    tags: ['University'],
   },
   ResearchProjectsController_create: {
     method: 'POST',
@@ -12687,6 +12937,21 @@ export const API_OPERATIONS = {
     path: '/api/v1/access/schools/{organizationId}/capabilities/{id}/withdrawals',
     tags: ['Access - School capability grants'],
   },
+  SchoolCapabilityReadsController_catalogue: {
+    method: 'GET',
+    path: '/api/v1/access/schools/{organizationId}/capabilities/catalogue',
+    tags: ['Access - School capability grants'],
+  },
+  SchoolCapabilityReadsController_grants: {
+    method: 'GET',
+    path: '/api/v1/access/schools/{organizationId}/capabilities/grants',
+    tags: ['Access - School capability grants'],
+  },
+  SchoolCapabilityReadsController_people: {
+    method: 'GET',
+    path: '/api/v1/access/schools/{organizationId}/capabilities/people',
+    tags: ['Access - School capability grants'],
+  },
   SchoolCreateController_create: {
     method: 'POST',
     path: '/api/v1/organization/schools',
@@ -12822,6 +13087,31 @@ export const API_OPERATIONS = {
     path: '/api/v1/security/devices/{userId}/trusted',
     tags: ['Security'],
   },
+  SecurityEntryProceduresController_draft: {
+    method: 'POST',
+    path: '/api/v1/security-ops/entry-procedures/drafts',
+    tags: ['SecurityOps'],
+  },
+  SecurityEntryProceduresController_drafts: {
+    method: 'GET',
+    path: '/api/v1/security-ops/entry-procedures/drafts',
+    tags: ['SecurityOps'],
+  },
+  SecurityEntryProceduresController_inForce: {
+    method: 'GET',
+    path: '/api/v1/security-ops/entry-procedures/in-force',
+    tags: ['SecurityOps'],
+  },
+  SecurityEntryProceduresController_publish: {
+    method: 'POST',
+    path: '/api/v1/security-ops/entry-procedures/drafts/{draftId}/publish',
+    tags: ['SecurityOps'],
+  },
+  SecurityEntryProceduresController_versions: {
+    method: 'GET',
+    path: '/api/v1/security-ops/entry-procedures/versions',
+    tags: ['SecurityOps'],
+  },
   SecurityEventsController_getAuditLogs: {
     method: 'GET',
     path: '/api/v1/security/audit-logs',
@@ -12836,6 +13126,16 @@ export const API_OPERATIONS = {
     method: 'POST',
     path: '/api/v1/security/events',
     tags: ['Security'],
+  },
+  SecurityGovernedController_listTypes: {
+    method: 'GET',
+    path: '/api/v1/security-ops/work-order-types',
+    tags: ['SecurityOps'],
+  },
+  SecurityGovernedController_publishType: {
+    method: 'POST',
+    path: '/api/v1/security-ops/work-order-types',
+    tags: ['SecurityOps'],
   },
   SecurityIncidentRecordsController_append: {
     method: 'POST',
@@ -13071,6 +13371,51 @@ export const API_OPERATIONS = {
     method: 'PUT',
     path: '/api/v1/security/user-preferences',
     tags: ['Security'],
+  },
+  SecurityRetentionPoliciesController_draft: {
+    method: 'POST',
+    path: '/api/v1/security-ops/retention-policies/drafts',
+    tags: ['SecurityOps'],
+  },
+  SecurityRetentionPoliciesController_drafts: {
+    method: 'GET',
+    path: '/api/v1/security-ops/retention-policies/drafts',
+    tags: ['SecurityOps'],
+  },
+  SecurityRetentionPoliciesController_inForce: {
+    method: 'GET',
+    path: '/api/v1/security-ops/retention-policies/in-force',
+    tags: ['SecurityOps'],
+  },
+  SecurityRetentionPoliciesController_publish: {
+    method: 'POST',
+    path: '/api/v1/security-ops/retention-policies/drafts/{draftId}/publish',
+    tags: ['SecurityOps'],
+  },
+  SecurityRetentionPoliciesController_versions: {
+    method: 'GET',
+    path: '/api/v1/security-ops/retention-policies/versions',
+    tags: ['SecurityOps'],
+  },
+  SecurityRoundAssignmentsController_issue: {
+    method: 'POST',
+    path: '/api/v1/security-ops/round-appointments',
+    tags: ['SecurityOps'],
+  },
+  SecurityRoundAssignmentsController_list: {
+    method: 'GET',
+    path: '/api/v1/security-ops/round-appointments',
+    tags: ['SecurityOps'],
+  },
+  SecurityRoundAssignmentsController_reassign: {
+    method: 'POST',
+    path: '/api/v1/security-ops/round-appointments/{id}/reassign',
+    tags: ['SecurityOps'],
+  },
+  SecurityRoundAssignmentsController_revoke: {
+    method: 'POST',
+    path: '/api/v1/security-ops/round-appointments/{id}/revoke',
+    tags: ['SecurityOps'],
   },
   SecurityRoundObservationsController_get: {
     method: 'GET',
@@ -13789,6 +14134,11 @@ export const API_OPERATIONS = {
   SyncRepairAdvisoryController_acknowledge: {
     method: 'POST',
     path: '/api/v1/sync/repair-advisories',
+    tags: ['Sync'],
+  },
+  SyncRetainedReportController_create: {
+    method: 'POST',
+    path: '/api/v1/sync/retained-reports',
     tags: ['Sync'],
   },
   SyncRetainedReportController_read: {
@@ -15195,6 +15545,21 @@ export const API_OPERATIONS = {
     method: 'GET',
     path: '/api/v1/transport/fuel-logs',
     tags: ['Transport'],
+  },
+  TransportHandoverAuthoritiesController_issue: {
+    method: 'POST',
+    path: '/api/v1/transport/handover-authorities',
+    tags: ['Transport handover authorities'],
+  },
+  TransportHandoverAuthoritiesController_list: {
+    method: 'GET',
+    path: '/api/v1/transport/handover-authorities',
+    tags: ['Transport handover authorities'],
+  },
+  TransportHandoverAuthoritiesController_revoke: {
+    method: 'POST',
+    path: '/api/v1/transport/handover-authorities/{id}/revocation',
+    tags: ['Transport handover authorities'],
   },
   TransportOfficerStatsController_officerStats: {
     method: 'GET',

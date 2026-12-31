@@ -415,11 +415,12 @@ routes below are a separate, named class. Proof: the session-ceremony idempotenc
 `backend/src/auth/bff-web-session.http.spec.ts`.
 
 One-time-link exemption (owner ruling O10, email off; INV-SEC-218, INV-SEC-220,
-INV-SEC-221). Four authenticated routes return a one-time link to the staff
+INV-SEC-221). Five authenticated routes return a one-time link to the staff
 member who asked for it, in the 201 body, and so carry `@SkipIdempotency()`
 (through `OneTimeLinkResponse`, which also sets `Cache-Control: no-store`):
 `POST /identity/invitations`, `POST /identity/invitations/:id/reissue`,
-`POST /platform/tenants/:tenantId/administrator-invitations` and
+`POST /platform/tenants/:tenantId/administrator-invitations`,
+`POST /platform/tenants/:tenantId/administrator-invitations/:id/reissue` and
 `POST /identity/users/:userId/recovery-link`. The shared cache would store the
 token and replay it to a later caller. Each keeps its own durable replay
 control: an `intent_id` that answers a repeat with `link_shown: false` and no

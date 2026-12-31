@@ -31,6 +31,7 @@ import {
   RequiresAlumniEventCapability,
 } from './alumni-event-capability.guard';
 import { alumniEventContext } from './alumni-event-model.helper';
+import { AdmitsSchoolGrant } from '../auth/role-grants/school-grant-door.helper';
 import { AlumniEventOpsRefusals } from './alumni-event-route-merge.helper';
 import { AlumniEventOpsNoQueryDto } from './dto/alumni-event-operations.dto';
 import { AlumniEventModelService } from './alumni-event-model.service';
@@ -93,6 +94,7 @@ export class AlumniEventModelController {
   }
 
   @Post('events/:id/versions/:version/publish')
+  @AdmitsSchoolGrant('alumni.event.publish')
   @HttpCode(HttpStatus.OK)
   @RequiresAlumniEventCapability('alumni.event.publish')
   @AlumniEventOpsRefusals({ long: { limit: 20, ttl: 60_000 } })

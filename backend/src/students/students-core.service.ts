@@ -12,6 +12,7 @@ import {
 import type { ActorOrganizationScope } from '../common/organization-scope.helper';
 import {
   listReaderOf,
+  narrowToNamedSchool,
   studentListScopeWhere,
   type StudentListCaller,
 } from '../common/student-list-scope.helper';
@@ -32,6 +33,8 @@ export type StudentsReadCaller = StudentListCaller & { tenantId: string };
 
 interface FindAllOptions extends StudentsListFilters, StudentsReadCaller {
   userId: string;
+  /** One school to list, checked against what the caller reads. */
+  schoolId?: string;
 }
 
 @Injectable()
@@ -49,18 +52,19 @@ export class StudentsCoreService {
       organizationScope,
       authorizedRoleRows,
       grantedSchoolIds,
+      schoolId,
       ...filters
     } = options;
     const tenantId = await this.listTenantId(userId, options);
-    const readScope = await studentListScopeWhere(
-      this.prisma,
-      tenantId,
-      listReaderOf(userId, {
-        organizationScope,
-        authorizedRoleRows,
-        grantedSchoolIds,
-      }),
-    );
+    const reader = listReaderOf(userId, {
+      organizationScope,
+      authorizedRoleRows,
+      grantedSchoolIds,
+    });
+    const scope = await studentListScopeWhere(this.prisma, tenantId, reader);
+    const readScope = schoolId
+      ? narrowToNamedSchool(reader, scope, schoolId)
+      : scope;
     return listStudentsPage(this.prisma, tenantId, filters, readScope);
   }
 

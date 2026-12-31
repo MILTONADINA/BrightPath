@@ -40,7 +40,11 @@ describe('operator catalogue and subscription controllers', () => {
     await expect(c.list({ limit: 1 } as any, req)).resolves.toEqual({
       r: 'listForOperator',
     });
-    expect(a.assertGranted).toHaveBeenCalledWith(ACTOR, 'saas.catalog.manage');
+    expect(a.assertGranted).toHaveBeenCalledWith(
+      ACTOR,
+      'saas.catalog.manage',
+      req,
+    );
     await c.create(dto, req);
     expect(a.assert).toHaveBeenCalledWith(ACTOR, 'saas.catalog.manage', req);
     expect(offers.createDraft).toHaveBeenCalledWith(ACTOR, dto);

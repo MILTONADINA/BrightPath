@@ -1,4 +1,8 @@
 import { Injectable } from '@nestjs/common';
+import {
+  correctedMarkShifts,
+  effectiveGroups,
+} from '../attendance/attendance-effective-mark.helper';
 import { PrismaService } from '../prisma/prisma.service';
 import { StatsDashboardService } from './stats-dashboard.service';
 import { AnalyticsAccessContext } from './analytics-access-scope.helper';
@@ -45,30 +49,35 @@ export class AttendanceBreakdownService {
       context?.tenantId ?? (await this.dashboard.getTenantId(userId));
     if (!tenantId) return { total: 0, slices: [] };
 
-    const grouped = await this.prisma.attendance_entries.groupBy({
-      by: ['status'],
-      where: {
-        tenant_id: tenantId,
-        ...(context && !context.organizationScope.tenantWide
-          ? {
-              attendance_records: {
-                classes: {
-                  organization_id: {
-                    in: context.organizationScope.organizationIds,
-                  },
+    const where = {
+      tenant_id: tenantId,
+      ...(context && !context.organizationScope.tenantWide
+        ? {
+            attendance_records: {
+              classes: {
+                organization_id: {
+                  in: context.organizationScope.organizationIds,
                 },
               },
-            }
-          : {}),
-      },
+            },
+          }
+        : {}),
+    };
+    const stored = await this.prisma.attendance_entries.groupBy({
+      by: ['status'],
+      where,
       _count: { _all: true },
     });
+    const grouped = effectiveGroups(
+      stored.map((g) => ({ status: g.status, marks: g._count._all })),
+      await correctedMarkShifts(this.prisma, tenantId, where),
+    );
 
     const counts = new Map<string, number>();
     let total = 0;
     grouped.forEach((g) => {
       const status = (g.status ?? 'unknown').trim().toLowerCase();
-      const n = g._count._all;
+      const n = g.marks;
       counts.set(status, (counts.get(status) ?? 0) + n);
       total += n;
     });

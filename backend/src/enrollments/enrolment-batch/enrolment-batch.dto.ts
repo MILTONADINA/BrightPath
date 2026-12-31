@@ -1,4 +1,4 @@
-import { ApiProperty, PickType } from '@nestjs/swagger';
+import { ApiProperty, PickType, ApiPropertyOptional } from '@nestjs/swagger';
 import { CreateEnrolmentMembershipDto } from '../../enrolment-create/dto/create-enrolment-membership.dto';
 import { Type } from 'class-transformer';
 import {
@@ -11,6 +11,7 @@ import {
   MaxLength,
   MinLength,
   ValidateNested,
+  IsOptional,
 } from 'class-validator';
 
 export class EnrolmentBatchItemDto {
@@ -29,9 +30,14 @@ export class EnrolmentBatchItemDto {
   @Matches(/\S/)
   learner_number!: string;
 
-  @ApiProperty({ format: 'uuid' })
+  @ApiPropertyOptional({
+    format: 'uuid',
+    description:
+      'Omit to authorize the existing learner record at commit; the published policy must list EXISTING_LEARNER_RECORD',
+  })
+  @IsOptional()
   @IsUUID()
-  prerequisite_record_id!: string;
+  prerequisite_record_id?: string;
 }
 
 /** Existing learners only; one cohort determines the academic period. */

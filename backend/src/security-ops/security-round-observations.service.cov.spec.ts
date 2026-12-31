@@ -39,6 +39,9 @@ const stored = (over: object = {}) => ({
 
 function build(over: Record<string, unknown> = {}) {
   const prisma = {
+    security_round_assignment_revocations: {
+      findFirst: jest.fn().mockResolvedValue(null),
+    },
     security_round_observations: {
       findFirst: jest.fn().mockResolvedValue(null),
       findMany: jest.fn().mockResolvedValue([]),

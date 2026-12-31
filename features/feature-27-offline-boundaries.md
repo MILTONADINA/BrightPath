@@ -68,6 +68,7 @@
 - **FR-009** (BP-PWA-OFFLINE-BOUNDARY-001): PWA offline support MUST be supplemental and partitioned by approved journey: each admitted journey declares its own IndexedDB stores, projection and intent types, retention and purge rules, and no store is shared across journeys.
 - **FR-010** (BP-PWA-OFFLINE-BOUNDARY-001): Cache and replay inventories MUST contain only resources and intents belonging to an admitted journey; unrelated routes, private signed file URLs and generic writes MUST never be cached or replayed.
 - **FR-011** (BP-PWA-OFFLINE-BOUNDARY-001): PWA mode MUST be a profile switch that can be turned off; with it off no service worker registers, an already installed worker is unregistered within one visit and all stores are purged.
+- **FR-012** (BP-NATIVE-OFFLINE-BOUNDARY-001, BP-PWA-OFFLINE-BOUNDARY-001): While no approved retention rule and lawful basis exist for a surface-boundary row, publishing one MUST refuse with `RELEASE.OPERATION.DISABLED` (reason `COUNSEL_POLICY_REQUIRED`) before any database access; no caller-supplied retention or lawful-basis value can bypass the refusal, and existing profile-bounded reads are unchanged. The publication route (`POST /offline/boundaries`) takes no value and answers this refusal.
 
 ### Global acceptance applicability (BP-GLOBAL-AC-013, generated from the register)
 

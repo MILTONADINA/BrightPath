@@ -1,6 +1,8 @@
 /** FR-009d: the pending admissions. */
 export function admissionsFrom(admissionsText: string): {
   pending_admissions: Record<string, { id: string; role: string }>;
+  /** FR-009e: the approve duties published for named-approver families. */
+  approver_duties: Record<string, string>;
 };
 /** The closed tenant owner list (feature 41 FR-009d). */
 export function ownerOperationIdsFrom(ownerText: string): string[];

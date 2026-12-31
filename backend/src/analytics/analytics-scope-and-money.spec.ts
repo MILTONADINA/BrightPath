@@ -12,7 +12,11 @@ function baseAnalyticsPrisma() {
     staff: { count: jest.fn() },
     classes: { count: jest.fn() },
     user_invitations_v2: { count: jest.fn() },
-    attendance_entries: { count: jest.fn(), aggregate: jest.fn() },
+    attendance_entries: {
+      findMany: jest.fn().mockResolvedValue([]),
+      count: jest.fn(),
+      aggregate: jest.fn(),
+    },
     invoices: { count: jest.fn(), aggregate: jest.fn() },
     grades: { count: jest.fn(), aggregate: jest.fn() },
   };

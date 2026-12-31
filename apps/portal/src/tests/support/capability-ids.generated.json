@@ -26,6 +26,7 @@
     "BP-EMPLOYMENT-HIRE-001",
     "BP-ENROLMENT-BATCH-001",
     "BP-ENROLMENT-CREATE-001",
+    "BP-ENROLMENT-SECTION-LINK-001:APPROVE",
     "BP-FEE-ITEM-001",
     "BP-FEE-POLICY-DRAFT-001",
     "BP-FEE-POLICY-PUBLISH-001",
@@ -89,6 +90,9 @@
     "tenant.lifecycle.read",
     "tenant.slug.claim"
   ],
+  "approver_duties": {
+    "cohort_section_link": "BP-ENROLMENT-SECTION-LINK-001:APPROVE"
+  },
   "pending_admissions": {
     "hire": {
       "id": "BP-EMPLOYMENT-HIRE-001",

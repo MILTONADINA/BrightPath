@@ -18,8 +18,8 @@ import { useIctCapabilities, useIctServices, useProposeIctIntegrationChange } fr
 import { useOnlineStatus } from '@/hooks/useOnlineStatus';
 import { ICT_CAPABILITIES, ICT_LIMITS } from './ict-types';
 import { useIctIntent } from './ict-intent';
-import { classifyIctWriteError, isIctIndeterminate, type IctErrorInfo } from './ict-errors';
-import { IctErrorAlert } from './IctViewStates';
+import { classifyIctError, classifyIctWriteError, isIctIndeterminate, type IctErrorInfo } from './ict-errors';
+import { IctErrorAlert, IctLoadMore } from './IctViewStates';
 import { ICT_TARGET_SX } from './IctViewStates.helpers';
 import { IntegrationReviewPanel } from './IntegrationReviewPanel';
 
@@ -33,6 +33,13 @@ function refError(value: string, missing: string): string | undefined {
     return 'Use up to 128 letters, digits, dots, colons, dashes or underscores. Never a password, key or link.';
   }
   return undefined;
+}
+
+/** Only a successful read may say there are no records (INV-TRUTH-001). */
+function servicePickerHint(services: ReturnType<typeof useIctServices>): string | undefined {
+  if (services.isLoading) return 'Loading service dependencies';
+  if (services.error) return 'Could not load. Try again.';
+  return services.rows.length === 0 ? 'No service records are available to you.' : undefined;
 }
 
 function ProposePanel() {
@@ -90,9 +97,12 @@ function ProposePanel() {
         Propose a configuration change
       </Typography>
       <TextField select label="Service" required value={draft.service_id} onChange={set('service_id')} disabled={locked}
-        error={!!err('service_id')} helperText={err('service_id') ?? (services.rows.length === 0 ? 'No service records are available to you.' : undefined)}>
+        error={!!err('service_id')} helperText={err('service_id') ?? servicePickerHint(services)}>
         {services.rows.map((s) => <MenuItem key={s.id} value={s.id} sx={{ minHeight: 48 }}>{s.name}</MenuItem>)}
       </TextField>
+      {services.error && <IctErrorAlert info={classifyIctError(services.error)} onRetry={() => void services.refetch()} />}
+      <IctLoadMore hasNextPage={services.hasNextPage} isFetchingNextPage={services.isFetchingNextPage}
+        fetchNextPage={services.fetchNextPage} label="service records" />
       <TextField label="Provider account reference" required value={draft.provider_account_ref} onChange={set('provider_account_ref')}
         disabled={locked} error={!!err('provider_account_ref')}
         helperText={err('provider_account_ref') ?? 'A reference only. Never a password, key or token.'} />

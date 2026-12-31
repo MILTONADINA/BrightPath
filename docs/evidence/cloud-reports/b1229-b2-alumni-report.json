@@ -1,0 +1,164 @@
+{
+  "verdict": "PARTIAL",
+  "base": "dev 598cb9de0c (still the head at the last fetch).",
+  "branch": "feature/cloud-b1229-b2-alumni",
+  "built": [
+    "P5-41 (route doors only)",
+    "J137 (port admission only)",
+    "J174 (port admission only)"
+  ],
+  "already_on_branch": [
+    {
+      "item": "P5-41 stored grant sources",
+      "branch": "dev",
+      "head": "598cb9de0c (feature/cloud-b1229-grants-alumni 1936e5d143 is merged)"
+    },
+    {
+      "item": "J137, J174 writers, routes, catalogue rows, shared client",
+      "branch": "dev",
+      "head": "598cb9de0c"
+    },
+    {
+      "item": "J181, J182 writers, routes, openapi, shared client",
+      "branch": "dev",
+      "head": "598cb9de0c (PUT/DELETE /alumni/me/grants/{purpose} and /alumni/me/visibility/{field})"
+    }
+  ],
+  "spec_map": [
+    {
+      "criterion": "DP-1..DP-3",
+      "clause": "feature-45 Policy holders",
+      "test": "backend/src/alumni/governed-policies/policy-admission.spec.ts (alumni.directory_disclosure)",
+      "code": "backend/src/alumni/governed-policies/governed-policy-approver.binding.ts"
+    },
+    {
+      "criterion": "CO-1..CO-3",
+      "clause": "feature-47 Cost-owner approval holders",
+      "test": "backend/src/alumni/governed-policies/policy-admission.spec.ts (alumni.cost_owner)",
+      "code": "backend/src/alumni/governed-policies/governed-policy-approver.binding.ts"
+    },
+    {
+      "criterion": "AO-5, AO-6",
+      "clause": "feature-48 Route doors",
+      "test": "backend/src/alumni/alumni-48-route-doors.spec.ts (decorator metadata only)",
+      "code": "the @AdmitsSchoolGrant lines in the feature 48 and feature 46 event controllers"
+    }
+  ],
+  "test_note": "Tests were written with the code and not run red first (the brief's box drops failing-test-first). The policy test stubs holdsCapability and the named approver service; neither test goes through HTTP or the real guard chain. A grant needing a second factor is treated as not held (added after review).",
+  "missing": {
+    "P5-41": [
+      "Both release flags (alumni.eventops.enabled, alumni.onboarding.enabled) are off in every runtime and the event-operation ports are unconfigured, so an admitted holder is still refused after the door.",
+      "No door: contribution accept and complete, media draft and publish, restricted fund allocations (second factor, AO-4; draft also has no capability check). alumni.field.publication.review is not catalogued.",
+      "Contribution schedule has a door but needs an acceptance, which no stored holder can make today."
+    ],
+    "J137": [
+      "No portal screen or menu entry.",
+      "No route test with a stored holder."
+    ],
+    "J174": [
+      "No portal screen or menu entry.",
+      "No route test with a stored holder.",
+      "The dispatch worker's policy ports stay refusing (no worker is started)."
+    ],
+    "J181": [
+      "No catalogue row for /alumni/me/* and no criteria-to-test map. Not added: it needs new pending ids in PENDING_REGISTRATION (release-list-cites-registered-rows.repo-contract.test.ts) and a regenerated operation catalogue, and feature 50 consent is marked do-not-touch."
+    ],
+    "J182": [
+      "No catalogue row for /alumni/me/* and no criteria-to-test map. Not added: it needs new pending ids in PENDING_REGISTRATION (release-list-cites-registered-rows.repo-contract.test.ts) and a regenerated operation catalogue, and feature 50 consent is marked do-not-touch."
+    ]
+  },
+  "not_buildable": [
+    {
+      "item": "J181",
+      "reason": "The writer and routes exist. The subject surface switch is closed (OWNER-GRANT-001, ADR-007, LB-08: 'never a code default') and no alumni-login adapter binds a user to an alumnus, so no real person can reach them. Staff may not grant for the alumnus. The planner note says not to touch the switch or ALUMNI_FIELD_GRANTS."
+    },
+    {
+      "item": "J182",
+      "reason": "Same as J181."
+    }
+  ],
+  "misses": {
+    "P5-41": [
+      "1 route test owed",
+      "2 holder not proven over the real guard chain; the test reads decorator metadata only",
+      "3 no screen",
+      "4 grant chain not proven over routes",
+      "5 no way in",
+      "6 no screen; records and ports the acts need are not supplied"
+    ],
+    "J137": [
+      "1 route test owed",
+      "2 holder not proven over the real guard chain (waits for staff admission on dev)",
+      "3 no screen",
+      "4 grant and nomination routes exist but the chain was not run",
+      "5 no screen or menu entry: alumni portal screens are absent from the release build and the planner note assigns the screen to a later brief",
+      "6 no screen"
+    ],
+    "J174": [
+      "1 route test owed",
+      "2 holder not proven over the real guard chain (waits for staff admission on dev)",
+      "3 no screen",
+      "4 grant and nomination routes exist but the chain was not run",
+      "5 same as J137",
+      "6 no screen"
+    ],
+    "J181": [
+      "1-6: not reachable while the subject surface is closed"
+    ],
+    "J182": [
+      "1-6: not reachable while the subject surface is closed"
+    ]
+  },
+  "design_choices": [
+    "admitted() answers true only for alumni.directory_disclosure.* and alumni.cost_owner.* operations, so quiet hours (J173) and the event feedback grants (J176), which share the ports, stay refused.",
+    "The acting school is the one school where the person holds the preparer capability or is the named approver; a named approver need not be a preparer.",
+    "The two preparer ids are catalogued with mfa NONE because the policy ports carry no session (PROVISIONAL)."
+  ],
+  "questions": [
+    "The planner note's running branch feature/cloud-b1229-item-alumni-grants is not on origin."
+  ],
+  "owner_questions": [
+    {
+      "question": "Should the preparer capabilities need a second factor?",
+      "default_taken": "PROVISIONAL: no; publication and approval still need a different named approver."
+    },
+    {
+      "question": "May the policy lifecycles answer in a non-release-restricted runtime?",
+      "default_taken": "PROVISIONAL: yes (supervisor ruling 2026-12-23, owner confirms before main)."
+    },
+    {
+      "question": "When do the alumnus self-service surface and an alumni login open?",
+      "default_taken": "PROVISIONAL: closed."
+    }
+  ],
+  "changed_assertions": [],
+  "migrations": [],
+  "commits": [
+    "b35839cc68 J137 and J174",
+    "a90ee645fe P5 41",
+    "53d6cc033e report",
+    "21df28dea8 second-factor fix",
+    "this report update"
+  ],
+  "owner_must_add": [],
+  "checks": {
+    "typecheck": "backend tsc --noEmit --incremental false: no diagnostic output",
+    "jest": "src/alumni, src/common/validation, src/auth/role-grants, src/school-capability-grants, src/release-catalogue: Tests: 2 failed, 3473 passed, 3475 total (no base run). After the second-factor fix: governed-policies, alumni.module, wiring/wave-c1, and the specs that import the catalogue: Tests: 411 passed, 411 total.",
+    "reds": "role-grant-rebinding.spec.ts and openapi-projected-response.spec.ts fail the same way on origin/dev 598cb9de0c (Tests: 2 failed, 14 passed, 16 total).",
+    "openapi": "PASS: backend/openapi.json exactly matches a fresh deterministic export",
+    "unbounded-queries": "PASS: 8608 backend files, 1777 findMany calls, zero unbounded",
+    "god-files": "PASS: 8345 source files scanned with four per-tree floors",
+    "lint": "eslint on the changed backend files: no finding"
+  },
+  "not_done": [
+    "Portal screens and menu entries.",
+    "Grant-only holder through the real routes: waits for staff admission on dev.",
+    "Repo-contract suite, gate sections 36, 43, 44 and the detector self-tests (the brief's box drops gate and section runs).",
+    "No pull request, as the brief orders."
+  ],
+  "join_steps": [
+    "If /alumni/me grants and visibility rows are wanted: mint one pending requirement id per operation (PUT and DELETE for grants and for visibility), add disabled catalogue rows, regenerate.",
+    "school-capability.catalogue.ts says it is generated from the OWNER-GRANT-001 table; alumni.directory_disclosure.propose and alumni.cost_owner.request were added by hand and that table lacks them.",
+    "Three notes in common/validation/authority-field-denylist.ts were hand-edited for the new doors."
+  ]
+}

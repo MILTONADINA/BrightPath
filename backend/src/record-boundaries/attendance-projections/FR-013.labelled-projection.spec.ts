@@ -115,6 +115,7 @@ describe('FR-013 labelled attendance projection', () => {
           .mockResolvedValue({ id: POLICY.id, version_no: 3 }),
       },
       attendance_entries: {
+        findMany: jest.fn().mockResolvedValue([]),
         groupBy: jest
           .fn()
           .mockResolvedValue([{ status: 'present', _count: { status: 2 } }]),

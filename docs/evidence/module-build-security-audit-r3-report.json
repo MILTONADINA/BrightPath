@@ -1,0 +1,2452 @@
+{
+ "verdict": "PARTIAL",
+ "out_of_lane": [
+  "features/feature-33-security-operations.md and feature-55-api-provider-observability.md: clauses written (ordered by this round)",
+  "supabase/migrations/20261222123100: adds triggers to four existing tables (ordered by the scope change; no table, column or row changed)"
+ ],
+ "commits": [
+  "ba28347780 docs(spec): own the security-operations and evidence behaviours this branch built",
+  "88048b1657 test(security-audit): cover refusals, two-school and two-tenant isolation, locks and denial logs",
+  "bbbb261656 test(security-audit): cover refusals, two-school and two-tenant isolation, locks and denial logs",
+  "48e3bc6e1f test(security-audit): prove client roles lack read access to the two new history tables",
+  "82a4584afc fix(security-audit): database refuses changes to lifecycle records and their receipts",
+  "d91a388f88 fix(security-ops): the assignee or completer cannot record the safety decision (FR-024); red then 41 passing",
+  "e167e87ca5 feat(security-ops): governed lifecycle routes, scoped keyset readers and denied audit facts",
+  "e9d3124702 feat(audit): restricted evidence publication routes with a school-scoped keyset reader",
+  "579d062c79 test(security-ops): the probe completes orders as the assignee (FR-024) and asserts each truncate guard; probe passes, 7 trigger controls fail",
+  "5eed9fe8ac test(security-audit): cover the unbound list refusal, the pass-through of other errors and the page-limit transform",
+  "a591003972 fix(security-audit): move approver routes to round-appointments (path collided with the officer list; new test red then green) and bind every new response DTO",
+  "d322f6a984 feat(security-audit): say when a school has named no approver (FR-027, feature 55 FR-018); red 3 of 3, green with 141 passing across six specs",
+  "6a6dd377bf docs(evidence): R3 spec map, per-item status and owner to-do for security operations and audit",
+  "68c38e005f fix(security-audit): published evidence links are append-only; denial facts name the right operation and class",
+  "b099f55f3b docs(evidence): R3 report from final-head mutation results, with inherited reds proven on base",
+  "(plus the evidence commit that carries this file)"
+ ],
+ "migrations": [
+  "supabase/migrations/20261222123000_security_audit_append_only_lifecycles.sql (R2)",
+  "supabase/migrations/20261222123100_security_lifecycle_history_append_only.sql",
+  "supabase/migrations/20261222123200_published_evidence_links_append_only.sql"
+ ],
+ "jobs_built": [
+  {
+   "id": "J130",
+   "tests": [
+    "backend/src/security-ops/security-round-assignment-lifecycle.spec.ts",
+    "backend/src/security-ops/security-governed-routes.spec.ts",
+    "backend/src/security-ops/security-audit-lifecycle.repo-contract.test.ts"
+   ]
+  },
+  {
+   "id": "J132",
+   "tests": [
+    "backend/src/security-ops/security-governed-lifecycle.spec.ts",
+    "backend/src/security-ops/security-governed-routes.spec.ts",
+    "backend/src/security-ops/security-governed-lifecycle.repo-contract.test.ts"
+   ]
+  },
+  {
+   "id": "J133",
+   "tests": [
+    "backend/src/security-ops/security-governed-lifecycle.spec.ts",
+    "backend/src/security-ops/security-governed-routes.spec.ts",
+    "backend/src/security-ops/security-governed-lifecycle.repo-contract.test.ts"
+   ]
+  },
+  {
+   "id": "J140",
+   "tests": [
+    "backend/src/audit/operation-evidence-lifecycle.spec.ts",
+    "backend/src/audit/operation-evidence-routes.spec.ts",
+    "backend/src/security-ops/security-audit-lifecycle.repo-contract.test.ts"
+   ]
+  }
+ ],
+ "rows_not_built": [
+  {
+   "id": "J129",
+   "why": "counsel: lawful identity and retention matrix"
+  },
+  {
+   "id": "J131",
+   "why": "counsel: retention periods"
+  },
+  {
+   "id": "J140-retention",
+   "why": "counsel: retention and deletion"
+  },
+  {
+   "id": "J130-same-officer-same-round",
+   "why": "existing unique identity not relaxed"
+  }
+ ],
+ "follow_ups": [
+  "See owners_to_do.",
+  "Decide whether the order creator may certify safety.",
+  "Decide which school may hold a platform operation evidence slot."
+ ],
+ "spec_map": [
+  {
+   "criterion": "G01-no-source [AC4]",
+   "clause": "FR-016 (features/feature-33-security-operations.md)",
+   "test": "backend/src/security-ops/security-governed-lifecycle.spec.ts :: fails visibly without a bound authority source",
+   "red": "\u25cf current, independently appointed school authority \u203a fails visibly without a bound authority source and refuses undecided lifecycles | expect(received).rejects.toMatchObject() || Tests:       1 failed, 40 skipped, 41 total",
+   "green": "Tests:       40 skipped, 1 passed, 41 total",
+   "code": "backend/src/security-ops/security-governed-lifecycle.helper.ts",
+   "mutation": [
+    {
+     "find": "  if (!source)\n    lifecycleUnavailable('SECURITY_LIFECYCLE_AUTHORITY_NOT_AVAILABLE');",
+     "replace": "  if (!source) return 'unbound';"
+    }
+   ],
+   "measured_at": "68c38e005f"
+  },
+  {
+   "criterion": "G02-tenant [AC4,AC5]",
+   "clause": "FR-016 (features/feature-33-security-operations.md)",
+   "test": "backend/src/security-ops/security-governed-lifecycle.spec.ts :: denies both writers with no effect for {\"tenantId\"",
+   "red": "\u25cf current, independently appointed school authority \u203a denies both writers with no effect for {\"tenantId\":\"22222222-2222-4222-8222-222222222222\"} | expect(received).rejects.toMatchObject() || Tests:       1 failed, 40 skipped, 41 total",
+   "green": "Tests:       40 skipped, 1 passed, 41 total",
+   "code": "backend/src/security-ops/security-governed-lifecycle.helper.ts",
+   "mutation": [
+    {
+     "find": "    grant.tenantId !== actor.tenantId ||\n",
+     "replace": ""
+    }
+   ],
+   "measured_at": "68c38e005f"
+  },
+  {
+   "criterion": "G02-school [AC4,AC5]",
+   "clause": "FR-016 (features/feature-33-security-operations.md)",
+   "test": "backend/src/security-ops/security-governed-lifecycle.spec.ts :: denies both writers with no effect for {\"schoolId\"",
+   "red": "\u25cf current, independently appointed school authority \u203a denies both writers with no effect for {\"schoolId\":\"bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb\"} | expect(received).rejects.toMatchObject() || Tests:       1 failed, 40 skipped, 41 total",
+   "green": "Tests:       40 skipped, 1 passed, 41 total",
+   "code": "backend/src/security-ops/security-governed-lifecycle.helper.ts",
+   "mutation": [
+    {
+     "find": "    grant.schoolId !== actor.schoolId ||\n",
+     "replace": ""
+    }
+   ],
+   "measured_at": "68c38e005f"
+  },
+  {
+   "criterion": "G02-principal [AC4,AC5]",
+   "clause": "FR-016 (features/feature-33-security-operations.md)",
+   "test": "backend/src/security-ops/security-governed-lifecycle.spec.ts :: denies both writers with no effect for {\"principalId\"",
+   "red": "\u25cf current, independently appointed school authority \u203a denies both writers with no effect for {\"principalId\":\"50000000-0000-4000-8000-000000000001\"} | expect(received).rejects.toMatchObject() || Tests:       1 failed, 40 skipped, 41 total",
+   "green": "Tests:       40 skipped, 1 passed, 41 total",
+   "code": "backend/src/security-ops/security-governed-lifecycle.helper.ts",
+   "mutation": [
+    {
+     "find": "    grant.principalId !== actor.userId ||\n",
+     "replace": ""
+    }
+   ],
+   "measured_at": "68c38e005f"
+  },
+  {
+   "criterion": "G02-operation [AC4,AC5]",
+   "clause": "FR-016 (features/feature-33-security-operations.md)",
+   "test": "backend/src/security-ops/security-governed-lifecycle.spec.ts :: denies both writers with no effect for {\"operation\"",
+   "red": "\u25cf current, independently appointed school authority \u203a denies both writers with no effect for {\"operation\":\"security.entry_procedure.publish\"} | expect(received).rejects.toMatchObject() || Tests:       1 failed, 40 skipped, 41 total",
+   "green": "Tests:       40 skipped, 1 passed, 41 total",
+   "code": "backend/src/security-ops/security-governed-lifecycle.helper.ts",
+   "mutation": [
+    {
+     "find": "    grant.operation !== operation ||\n",
+     "replace": ""
+    }
+   ],
+   "measured_at": "68c38e005f"
+  },
+  {
+   "criterion": "G02-appointer-self [AC4,AC5]",
+   "clause": "FR-016 (features/feature-33-security-operations.md)",
+   "test": "backend/src/security-ops/security-governed-lifecycle.spec.ts :: denies both writers with no effect for {\"appointedBy\":\"10000000",
+   "red": "\u25cf current, independently appointed school authority \u203a denies both writers with no effect for {\"appointedBy\":\"10000000-0000-4000-8000-000000000001\"} | expect(received).rejects.toMatchObject() || Tests:       1 failed, 40 skipped, 41 total",
+   "green": "Tests:       40 skipped, 1 passed, 41 total",
+   "code": "backend/src/security-ops/security-governed-lifecycle.helper.ts",
+   "mutation": [
+    {
+     "find": "    grant.appointedBy === actor.userId ||\n",
+     "replace": ""
+    }
+   ],
+   "measured_at": "68c38e005f"
+  },
+  {
+   "criterion": "G02-appointer-shape [AC4,AC5]",
+   "clause": "FR-016 (features/feature-33-security-operations.md)",
+   "test": "backend/src/security-ops/security-governed-lifecycle.spec.ts :: denies both writers with no effect for {\"appointedBy\":\"invalid\"",
+   "red": "\u25cf current, independently appointed school authority \u203a denies both writers with no effect for {\"appointedBy\":\"invalid\"} | expect(received).rejects.toMatchObject() || Tests:       1 failed, 40 skipped, 41 total",
+   "green": "Tests:       40 skipped, 1 passed, 41 total",
+   "code": "backend/src/security-ops/security-governed-lifecycle.helper.ts",
+   "mutation": [
+    {
+     "find": "    !isUUID(grant.appointedBy) ||\n",
+     "replace": ""
+    }
+   ],
+   "measured_at": "68c38e005f"
+  },
+  {
+   "criterion": "G02-reference [AC4,AC5]",
+   "clause": "FR-016 (features/feature-33-security-operations.md)",
+   "test": "backend/src/security-ops/security-governed-lifecycle.spec.ts :: denies both writers with no effect for {\"authorityReference\"",
+   "red": "\u25cf current, independently appointed school authority \u203a denies both writers with no effect for {\"authorityReference\":\"https://example.test\"} | expect(received).rejects.toMatchObject() || Tests:       1 failed, 40 skipped, 41 total",
+   "green": "Tests:       40 skipped, 1 passed, 41 total",
+   "code": "backend/src/security-ops/security-governed-lifecycle.helper.ts",
+   "mutation": [
+    {
+     "find": "    !validAuthorityReference(grant.authorityReference) ||\n",
+     "replace": ""
+    }
+   ],
+   "measured_at": "68c38e005f"
+  },
+  {
+   "criterion": "G02-not-yet [AC4,AC5]",
+   "clause": "FR-016 (features/feature-33-security-operations.md)",
+   "test": "backend/src/security-ops/security-governed-lifecycle.spec.ts :: denies both writers with no effect for {\"effectiveFrom\"",
+   "red": "\u25cf current, independently appointed school authority \u203a denies both writers with no effect for {\"effectiveFrom\":\"2027-01-01T00:00:00.000Z\"} | expect(received).rejects.toMatchObject() || Tests:       1 failed, 40 skipped, 41 total",
+   "green": "Tests:       40 skipped, 1 passed, 41 total",
+   "code": "backend/src/security-ops/security-governed-lifecycle.helper.ts",
+   "mutation": [
+    {
+     "find": "    !(grant.effectiveFrom.getTime() <= now.getTime()) ||\n",
+     "replace": ""
+    }
+   ],
+   "measured_at": "68c38e005f"
+  },
+  {
+   "criterion": "G02-expired [AC4,AC5]",
+   "clause": "FR-016 (features/feature-33-security-operations.md)",
+   "test": "backend/src/security-ops/security-governed-lifecycle.spec.ts :: denies both writers with no effect for {\"effectiveTo\":\"2026",
+   "red": "\u25cf current, independently appointed school authority \u203a denies both writers with no effect for {\"effectiveTo\":\"2026-12-22T09:00:00.000Z\"} | expect(received).rejects.toMatchObject() || Tests:       1 failed, 40 skipped, 41 total",
+   "green": "Tests:       40 skipped, 1 passed, 41 total",
+   "code": "backend/src/security-ops/security-governed-lifecycle.helper.ts",
+   "mutation": [
+    {
+     "find": "    !(grant.effectiveTo.getTime() > now.getTime()) ||\n",
+     "replace": ""
+    }
+   ],
+   "measured_at": "68c38e005f"
+  },
+  {
+   "criterion": "G03-member [AC4]",
+   "clause": "FR-016 (features/feature-33-security-operations.md)",
+   "test": "backend/src/security-ops/security-governed-lifecycle.spec.ts :: refuses a publication by an appointee who is not a member",
+   "red": "\u25cf governed writers: isolation, actor binding, locking and denial log \u203a refuses a publication by an appointee who is not a member of the school | expect(received).rejects.toMatchObject() || Tests:       1 failed, 40 skipped, 41 total",
+   "green": "Tests:       40 skipped, 1 passed, 41 total",
+   "code": "backend/src/security-ops/security-governed-lifecycle.helper.ts",
+   "mutation": [
+    {
+     "find": "    !(await principalInSchool(tx, actor, actor.userId))\n",
+     "replace": "    false\n"
+    }
+   ],
+   "measured_at": "68c38e005f"
+  },
+  {
+   "criterion": "G04-revoked-retry [AC4]",
+   "clause": "FR-016 (features/feature-33-security-operations.md)",
+   "test": "backend/src/security-ops/security-governed-lifecycle.spec.ts :: denies revoked authority even for an otherwise identical retry",
+   "red": "\u25cf current, independently appointed school authority \u203a denies revoked authority even for an otherwise identical retry | expect(received).rejects.toMatchObject() || Tests:       1 failed, 40 skipped, 41 total",
+   "green": "Tests:       40 skipped, 1 passed, 41 total",
+   "code": "backend/src/security-ops/security-governed-lifecycle.helper.ts",
+   "mutation": [
+    {
+     "find": "  if (\n    !grant ||",
+     "replace": "  if (!grant) return 'revoked';\n  if (\n    !grant ||"
+    }
+   ],
+   "measured_at": "68c38e005f"
+  },
+  {
+   "criterion": "G05-denial-log [AC3]",
+   "clause": "FR-022 (features/feature-33-security-operations.md)",
+   "test": "backend/src/security-ops/security-governed-lifecycle.spec.ts :: logs a denied lifecycle authority",
+   "red": "\u25cf governed writers: isolation, actor binding, locking and denial log \u203a logs a denied lifecycle authority without any identifier or command content | expect(received).toEqual(expected) // deep equality || Tests:       1 failed, 40 skipped, 41 total",
+   "green": "Tests:       40 skipped, 1 passed, 41 total",
+   "code": "backend/src/security-ops/security-governed-lifecycle.helper.ts",
+   "mutation": [
+    {
+     "find": "`Security lifecycle denied: ${operation}`",
+     "replace": "`Security lifecycle denied: ${operation} ${actor.userId}`"
+    }
+   ],
+   "measured_at": "68c38e005f"
+  },
+  {
+   "criterion": "P01-version [AC3]",
+   "clause": "FR-017 (features/feature-33-security-operations.md)",
+   "test": "backend/src/security-ops/security-governed-lifecycle.spec.ts :: publishes immutable versions",
+   "red": "\u25cf J132 governed work-order type publication \u203a publishes immutable versions, replays one intent, and binds old/new closures to their own version | expect(received).toMatchObject(expected) || Tests:       1 failed, 40 skipped, 41 total",
+   "green": "Tests:       40 skipped, 1 passed, 41 total",
+   "code": "backend/src/security-ops/security-governed-configuration.service.ts",
+   "mutation": [
+    {
+     "find": "version: command.expectedVersion + 1,",
+     "replace": "version: command.expectedVersion + 2,"
+    }
+   ],
+   "measured_at": "68c38e005f"
+  },
+  {
+   "criterion": "P02-stale [AC3]",
+   "clause": "FR-017 (features/feature-33-security-operations.md)",
+   "test": "backend/src/security-ops/security-governed-lifecycle.spec.ts :: refuses stale base, conflicting retry",
+   "red": "\u25cf J132 governed work-order type publication \u203a refuses stale base, conflicting retry and impersonation of a legacy row | expect(received).rejects.toMatchObject() || Tests:       1 failed, 40 skipped, 41 total",
+   "green": "Tests:       40 skipped, 1 passed, 41 total",
+   "code": "backend/src/security-ops/security-governed-configuration.service.ts",
+   "mutation": [
+    {
+     "find": "        if ((current?.version ?? 0) !== command.expectedVersion)\n          lifecycleConflict();\n",
+     "replace": ""
+    }
+   ],
+   "measured_at": "68c38e005f"
+  },
+  {
+   "criterion": "P03-validation [AC3]",
+   "clause": "FR-017 (features/feature-33-security-operations.md)",
+   "test": "backend/src/security-ops/security-governed-lifecycle.spec.ts :: rejects malformed configuration before an effect: {\"typeCode\"",
+   "red": "\u25cf J132 governed work-order type publication \u203a rejects malformed configuration before an effect: {\"typeCode\":\"Repair\"} | expect(received).rejects.toMatchObject() || Tests:       1 failed, 40 skipped, 41 total",
+   "green": "Tests:       40 skipped, 1 passed, 41 total",
+   "code": "backend/src/security-ops/security-governed-configuration.service.ts",
+   "mutation": [
+    {
+     "find": "      !/^[a-z][a-z0-9_]{0,39}$/.test(command.typeCode) ||\n",
+     "replace": ""
+    }
+   ],
+   "measured_at": "68c38e005f"
+  },
+  {
+   "criterion": "P04-retry-command [AC3]",
+   "clause": "FR-017 (features/feature-33-security-operations.md)",
+   "test": "backend/src/security-ops/security-governed-lifecycle.spec.ts :: refuses stale base, conflicting retry",
+   "red": "\u25cf J132 governed work-order type publication \u203a refuses stale base, conflicting retry and impersonation of a legacy row | expect(received).rejects.toMatchObject() || Tests:       1 failed, 40 skipped, 41 total",
+   "green": "Tests:       40 skipped, 1 passed, 41 total",
+   "code": "backend/src/security-ops/security-governed-lifecycle.helper.ts",
+   "mutation": [
+    {
+     "find": "    changes.request_digest !== securityIntentDigest(operation, actor, command)",
+     "replace": "    false"
+    }
+   ],
+   "measured_at": "68c38e005f"
+  },
+  {
+   "criterion": "P05-retry-actor [AC3]",
+   "clause": "FR-017 (features/feature-33-security-operations.md)",
+   "test": "backend/src/security-ops/security-governed-lifecycle.spec.ts :: refuses a replay of the same id by another appointed member",
+   "red": "\u25cf governed writers: isolation, actor binding, locking and denial log \u203a refuses a replay of the same id by another appointed member | expect(received).rejects.toMatchObject() || Tests:       1 failed, 40 skipped, 41 total",
+   "green": "Tests:       40 skipped, 1 passed, 41 total",
+   "code": "backend/src/security-ops/security-governed-lifecycle.helper.ts",
+   "mutation": [
+    {
+     "find": "    changes.request_digest !== securityIntentDigest(operation, actor, command)",
+     "replace": "    false"
+    },
+    {
+     "find": "      user_id: actor.userId,\n",
+     "replace": ""
+    }
+   ],
+   "measured_at": "68c38e005f"
+  },
+  {
+   "criterion": "P06-receipt-required [AC3]",
+   "clause": "FR-017 (features/feature-33-security-operations.md)",
+   "test": "backend/src/security-ops/security-governed-lifecycle.spec.ts :: refuses stale base, conflicting retry",
+   "red": "\u25cf J132 governed work-order type publication \u203a refuses stale base, conflicting retry and impersonation of a legacy row | expect(received).rejects.toMatchObject() || Tests:       1 failed, 40 skipped, 41 total",
+   "green": "Tests:       40 skipped, 1 passed, 41 total",
+   "code": "backend/src/security-ops/security-governed-lifecycle.helper.ts",
+   "mutation": [
+    {
+     "find": "  const changes = receipt?.changes;\n",
+     "replace": "  const changes = receipt?.changes;\n  if (!changes) return;\n"
+    }
+   ],
+   "measured_at": "68c38e005f"
+  },
+  {
+   "criterion": "P07-atomic-audit [AC3]",
+   "clause": "FR-017 (features/feature-33-security-operations.md)",
+   "test": "backend/src/security-ops/security-governed-lifecycle.spec.ts :: serializes competing publishers and fails atomically",
+   "red": "\u25cf J132 governed work-order type publication \u203a serializes competing publishers and fails atomically on an unavailable audit writer | expect(received).rejects.toThrow() || Tests:       1 failed, 40 skipped, 41 total",
+   "green": "Tests:       40 skipped, 1 passed, 41 total",
+   "code": "backend/src/security-ops/security-governed-configuration.service.ts",
+   "mutation": [
+    {
+     "find": "await auditSecurityOperation(tx, actor, {",
+     "replace": "await auditSecurityOperation({ audit_logs: { create: (a: object) => (tx.audit_logs.create as (x: object) => Promise<unknown>)(a).catch(() => undefined) } } as never, actor, {"
+    }
+   ],
+   "measured_at": "68c38e005f"
+  },
+  {
+   "criterion": "P08-lock [AC3]",
+   "clause": "FR-017 (features/feature-33-security-operations.md)",
+   "test": "backend/src/security-ops/security-governed-lifecycle.spec.ts :: serializes both writers on the tenant and school lock",
+   "red": "\u25cf governed writers: isolation, actor binding, locking and denial log \u203a serializes both writers on the tenant and school lock | expect(received).toEqual(expected) // deep equality || Tests:       1 failed, 40 skipped, 41 total",
+   "green": "Tests:       40 skipped, 1 passed, 41 total",
+   "code": "backend/src/security-ops/security-governed-configuration.service.ts",
+   "mutation": [
+    {
+     "find": "'security-governed-lifecycle',\n      [actor.tenantId, actor.schoolId],",
+     "replace": "'security-governed-lifecycle',\n      [actor.tenantId],"
+    }
+   ],
+   "measured_at": "68c38e005f"
+  },
+  {
+   "criterion": "P09-version-chain-tenant [AC5]",
+   "clause": "FR-017 (features/feature-33-security-operations.md)",
+   "test": "backend/src/security-ops/security-governed-lifecycle.spec.ts :: gives another school or tenant its own version chain",
+   "red": "\u25cf governed writers: isolation, actor binding, locking and denial log \u203a gives another school or tenant its own version chain and leaves the first untouched | ConflictException: Conflict Exception || Tests:       1 failed, 40 skipped, 41 total",
+   "green": "Tests:       40 skipped, 1 passed, 41 total",
+   "code": "backend/src/security-ops/security-governed-configuration.service.ts",
+   "mutation": [
+    {
+     "find": "where: { ...scope, type_code: command.typeCode },",
+     "replace": "where: { organization_id: actor.schoolId, type_code: command.typeCode },"
+    }
+   ],
+   "measured_at": "68c38e005f"
+  },
+  {
+   "criterion": "P09-version-chain-school [AC5]",
+   "clause": "FR-017 (features/feature-33-security-operations.md)",
+   "test": "backend/src/security-ops/security-governed-lifecycle.spec.ts :: gives another school or tenant its own version chain",
+   "red": "\u25cf governed writers: isolation, actor binding, locking and denial log \u203a gives another school or tenant its own version chain and leaves the first untouched | ConflictException: Conflict Exception || Tests:       1 failed, 40 skipped, 41 total",
+   "green": "Tests:       40 skipped, 1 passed, 41 total",
+   "code": "backend/src/security-ops/security-governed-configuration.service.ts",
+   "mutation": [
+    {
+     "find": "where: { ...scope, type_code: command.typeCode },",
+     "replace": "where: { tenant_id: actor.tenantId, type_code: command.typeCode },"
+    }
+   ],
+   "measured_at": "68c38e005f"
+  },
+  {
+   "criterion": "P10-replay-read-tenant [AC5]",
+   "clause": "FR-017 (features/feature-33-security-operations.md)",
+   "test": "backend/src/security-ops/security-governed-lifecycle.spec.ts :: predicates tenant and school on every read of both writers",
+   "red": "\u25cf governed writers: isolation, actor binding, locking and denial log \u203a predicates tenant and school on every read of both writers | expect(received).toMatchObject(expected) || Tests:       1 failed, 40 skipped, 41 total",
+   "green": "Tests:       40 skipped, 1 passed, 41 total",
+   "code": "backend/src/security-ops/security-governed-configuration.service.ts",
+   "mutation": [
+    {
+     "find": "where: { ...scope, id: command.id },",
+     "replace": "where: { organization_id: actor.schoolId, id: command.id },"
+    }
+   ],
+   "measured_at": "68c38e005f"
+  },
+  {
+   "criterion": "P10-replay-read-school [AC5]",
+   "clause": "FR-017 (features/feature-33-security-operations.md)",
+   "test": "backend/src/security-ops/security-governed-lifecycle.spec.ts :: predicates tenant and school on every read of both writers",
+   "red": "\u25cf governed writers: isolation, actor binding, locking and denial log \u203a predicates tenant and school on every read of both writers | expect(received).toMatchObject(expected) || Tests:       1 failed, 40 skipped, 41 total",
+   "green": "Tests:       40 skipped, 1 passed, 41 total",
+   "code": "backend/src/security-ops/security-governed-configuration.service.ts",
+   "mutation": [
+    {
+     "find": "where: { ...scope, id: command.id },",
+     "replace": "where: { tenant_id: actor.tenantId, id: command.id },"
+    }
+   ],
+   "measured_at": "68c38e005f"
+  },
+  {
+   "criterion": "P11-receipt-read-tenant [AC5]",
+   "clause": "FR-017 (features/feature-33-security-operations.md)",
+   "test": "backend/src/security-ops/security-governed-lifecycle.spec.ts :: predicates tenant and school on every read of both writers",
+   "red": "\u25cf governed writers: isolation, actor binding, locking and denial log \u203a predicates tenant and school on every read of both writers | expect(received).toMatchObject(expected) || Tests:       1 failed, 40 skipped, 41 total",
+   "green": "Tests:       40 skipped, 1 passed, 41 total",
+   "code": "backend/src/security-ops/security-governed-lifecycle.helper.ts",
+   "mutation": [
+    {
+     "find": "      tenant_id: actor.tenantId,\n      school_id: actor.schoolId,\n",
+     "replace": "      school_id: actor.schoolId,\n"
+    }
+   ],
+   "measured_at": "68c38e005f"
+  },
+  {
+   "criterion": "P11-receipt-read-school [AC5]",
+   "clause": "FR-017 (features/feature-33-security-operations.md)",
+   "test": "backend/src/security-ops/security-governed-lifecycle.spec.ts :: predicates tenant and school on every read of both writers",
+   "red": "\u25cf governed writers: isolation, actor binding, locking and denial log \u203a predicates tenant and school on every read of both writers | expect(received).toMatchObject(expected) || Tests:       1 failed, 40 skipped, 41 total",
+   "green": "Tests:       40 skipped, 1 passed, 41 total",
+   "code": "backend/src/security-ops/security-governed-lifecycle.helper.ts",
+   "mutation": [
+    {
+     "find": "      tenant_id: actor.tenantId,\n      school_id: actor.schoolId,\n",
+     "replace": "      tenant_id: actor.tenantId,\n"
+    }
+   ],
+   "measured_at": "68c38e005f"
+  },
+  {
+   "criterion": "P12-member-read-tenant [AC5]",
+   "clause": "FR-017 (features/feature-33-security-operations.md)",
+   "test": "backend/src/security-ops/security-governed-lifecycle.spec.ts :: predicates tenant and school on every read of both writers",
+   "red": "\u25cf governed writers: isolation, actor binding, locking and denial log \u203a predicates tenant and school on every read of both writers | expect(received).toMatchObject(expected) || Tests:       1 failed, 40 skipped, 41 total",
+   "green": "Tests:       40 skipped, 1 passed, 41 total",
+   "code": "backend/src/security-ops/security-operations.helper.ts",
+   "mutation": [
+    {
+     "find": "      tenant_id: actor.tenantId,\n      organization_id: actor.schoolId,\n    },\n    select: { id: true },",
+     "replace": "      organization_id: actor.schoolId,\n    },\n    select: { id: true },"
+    }
+   ],
+   "measured_at": "68c38e005f"
+  },
+  {
+   "criterion": "P12-member-read-school [AC5]",
+   "clause": "FR-017 (features/feature-33-security-operations.md)",
+   "test": "backend/src/security-ops/security-governed-lifecycle.spec.ts :: predicates tenant and school on every read of both writers",
+   "red": "\u25cf governed writers: isolation, actor binding, locking and denial log \u203a predicates tenant and school on every read of both writers | expect(received).toMatchObject(expected) || Tests:       1 failed, 40 skipped, 41 total",
+   "green": "Tests:       40 skipped, 1 passed, 41 total",
+   "code": "backend/src/security-ops/security-operations.helper.ts",
+   "mutation": [
+    {
+     "find": "      tenant_id: actor.tenantId,\n      organization_id: actor.schoolId,\n    },\n    select: { id: true },",
+     "replace": "      tenant_id: actor.tenantId,\n    },\n    select: { id: true },"
+    }
+   ],
+   "measured_at": "68c38e005f"
+  },
+  {
+   "criterion": "S01-decision [AC3]",
+   "clause": "FR-018 (features/feature-33-security-operations.md)",
+   "test": "backend/src/security-ops/security-governed-lifecycle.spec.ts :: writes and reads back a separate decision",
+   "red": "\u25cf J133 separately authorized append-only safety decisions \u203a writes and reads back a separate decision, retries once and appends a correction without changing closure | expect(received).toMatchObject(expected) || Tests:       1 failed, 40 skipped, 41 total",
+   "green": "Tests:       40 skipped, 1 passed, 41 total",
+   "code": "backend/src/security-ops/facility-safety-decision.service.ts",
+   "mutation": [
+    {
+     "find": "decision: command.decision,",
+     "replace": "decision: 'site_safe',"
+    }
+   ],
+   "measured_at": "68c38e005f"
+  },
+  {
+   "criterion": "S02-latest [AC3]",
+   "clause": "FR-018 (features/feature-33-security-operations.md)",
+   "test": "backend/src/security-ops/security-governed-lifecycle.spec.ts :: refuses a later decision that does not name the latest one",
+   "red": "\u25cf governed writers: isolation, actor binding, locking and denial log \u203a refuses a later decision that does not name the latest one | expect(received).rejects.toMatchObject() || Tests:       1 failed, 40 skipped, 41 total",
+   "green": "Tests:       40 skipped, 1 passed, 41 total",
+   "code": "backend/src/security-ops/facility-safety-decision.service.ts",
+   "mutation": [
+    {
+     "find": "(latest?.id ?? null) !== command.supersedesId ||",
+     "replace": "false ||"
+    }
+   ],
+   "measured_at": "68c38e005f"
+  },
+  {
+   "criterion": "S03-later-time [AC3]",
+   "clause": "FR-018 (features/feature-33-security-operations.md)",
+   "test": "backend/src/security-ops/security-governed-lifecycle.spec.ts :: refuses stale corrections, tied timestamps",
+   "red": "\u25cf J133 separately authorized append-only safety decisions \u203a refuses stale corrections, tied timestamps, conflicting retries, and foreign or absent orders | expect(received).rejects.toMatchObject() || Tests:       1 failed, 40 skipped, 41 total",
+   "green": "Tests:       40 skipped, 1 passed, 41 total",
+   "code": "backend/src/security-ops/facility-safety-decision.service.ts",
+   "mutation": [
+    {
+     "find": "(latest && !(now.getTime() > latest.recorded_at.getTime()))",
+     "replace": "false"
+    }
+   ],
+   "measured_at": "68c38e005f"
+  },
+  {
+   "criterion": "S04-atomic-audit [AC3]",
+   "clause": "FR-018 (features/feature-33-security-operations.md)",
+   "test": "backend/src/security-ops/security-governed-lifecycle.spec.ts :: rolls back a safety decision",
+   "red": "\u25cf J133 separately authorized append-only safety decisions \u203a rolls back a safety decision if its required audit write fails | expect(received).rejects.toThrow() || Tests:       1 failed, 40 skipped, 41 total",
+   "green": "Tests:       40 skipped, 1 passed, 41 total",
+   "code": "backend/src/security-ops/facility-safety-decision.service.ts",
+   "mutation": [
+    {
+     "find": "await auditSecurityOperation(tx, actor, {",
+     "replace": "await auditSecurityOperation({ audit_logs: { create: (a: object) => (tx.audit_logs.create as (x: object) => Promise<unknown>)(a).catch(() => undefined) } } as never, actor, {"
+    }
+   ],
+   "measured_at": "68c38e005f"
+  },
+  {
+   "criterion": "S05-validation [AC3]",
+   "clause": "FR-018 (features/feature-33-security-operations.md)",
+   "test": "backend/src/security-ops/security-governed-lifecycle.spec.ts :: rejects an invalid decision at the non-HTTP boundary",
+   "red": "\u25cf J133 separately authorized append-only safety decisions \u203a rejects an invalid decision at the non-HTTP boundary | expect(received).rejects.toMatchObject(expected) || Tests:       1 failed, 40 skipped, 41 total",
+   "green": "Tests:       40 skipped, 1 passed, 41 total",
+   "code": "backend/src/security-ops/facility-safety-decision.service.ts",
+   "mutation": [
+    {
+     "find": "    if (!['site_safe', 'not_safe'].includes(command.decision))\n      invalidLifecycleCommand();\n",
+     "replace": ""
+    }
+   ],
+   "measured_at": "68c38e005f"
+  },
+  {
+   "criterion": "S06-lock [AC3]",
+   "clause": "FR-018 (features/feature-33-security-operations.md)",
+   "test": "backend/src/security-ops/security-governed-lifecycle.spec.ts :: serializes both writers on the tenant and school lock",
+   "red": "\u25cf governed writers: isolation, actor binding, locking and denial log \u203a serializes both writers on the tenant and school lock | expect(received).toEqual(expected) // deep equality || Tests:       1 failed, 40 skipped, 41 total",
+   "green": "Tests:       40 skipped, 1 passed, 41 total",
+   "code": "backend/src/security-ops/facility-safety-decision.service.ts",
+   "mutation": [
+    {
+     "find": "'security-governed-lifecycle',\n      [actor.tenantId, actor.schoolId],",
+     "replace": "'security-governed-lifecycle',\n      [actor.tenantId],"
+    }
+   ],
+   "measured_at": "68c38e005f"
+  },
+  {
+   "criterion": "S07-own-school-order [AC5]",
+   "clause": "FR-018 (features/feature-33-security-operations.md)",
+   "test": "backend/src/security-ops/security-governed-lifecycle.spec.ts :: writes nothing when another school or tenant appointee decides",
+   "red": "\u25cf governed writers: isolation, actor binding, locking and denial log \u203a writes nothing when another school or tenant appointee decides on this order | expect(received).rejects.toMatchObject() || Tests:       1 failed, 40 skipped, 41 total",
+   "green": "Tests:       40 skipped, 1 passed, 41 total",
+   "code": "backend/src/security-ops/facility-safety-decision.service.ts",
+   "mutation": [
+    {
+     "find": "const order = await requireWorkOrder(tx, actor, command.workOrderId);",
+     "replace": "const order = { assignee_id: null, completed_by: null };"
+    }
+   ],
+   "measured_at": "68c38e005f"
+  },
+  {
+   "criterion": "S08-replay-read-tenant [AC5]",
+   "clause": "FR-018 (features/feature-33-security-operations.md)",
+   "test": "backend/src/security-ops/security-governed-lifecycle.spec.ts :: predicates tenant and school on every read of both writers",
+   "red": "\u25cf governed writers: isolation, actor binding, locking and denial log \u203a predicates tenant and school on every read of both writers | expect(received).toMatchObject(expected) || Tests:       1 failed, 40 skipped, 41 total",
+   "green": "Tests:       40 skipped, 1 passed, 41 total",
+   "code": "backend/src/security-ops/facility-safety-decision.service.ts",
+   "mutation": [
+    {
+     "find": "where: { ...scope, id: command.id },",
+     "replace": "where: { organization_id: actor.schoolId, id: command.id },"
+    }
+   ],
+   "measured_at": "68c38e005f"
+  },
+  {
+   "criterion": "S08-replay-read-school [AC5]",
+   "clause": "FR-018 (features/feature-33-security-operations.md)",
+   "test": "backend/src/security-ops/security-governed-lifecycle.spec.ts :: predicates tenant and school on every read of both writers",
+   "red": "\u25cf governed writers: isolation, actor binding, locking and denial log \u203a predicates tenant and school on every read of both writers | expect(received).toMatchObject(expected) || Tests:       1 failed, 40 skipped, 41 total",
+   "green": "Tests:       40 skipped, 1 passed, 41 total",
+   "code": "backend/src/security-ops/facility-safety-decision.service.ts",
+   "mutation": [
+    {
+     "find": "where: { ...scope, id: command.id },",
+     "replace": "where: { tenant_id: actor.tenantId, id: command.id },"
+    }
+   ],
+   "measured_at": "68c38e005f"
+  },
+  {
+   "criterion": "S09-latest-read-tenant [AC5]",
+   "clause": "FR-018 (features/feature-33-security-operations.md)",
+   "test": "backend/src/security-ops/security-governed-lifecycle.spec.ts :: predicates tenant and school on every read of both writers",
+   "red": "\u25cf governed writers: isolation, actor binding, locking and denial log \u203a predicates tenant and school on every read of both writers | expect(received).toMatchObject(expected) || Tests:       1 failed, 40 skipped, 41 total",
+   "green": "Tests:       40 skipped, 1 passed, 41 total",
+   "code": "backend/src/security-ops/facility-safety-decision.service.ts",
+   "mutation": [
+    {
+     "find": "where: { ...scope, work_order_id: command.workOrderId },",
+     "replace": "where: { organization_id: actor.schoolId, work_order_id: command.workOrderId },"
+    }
+   ],
+   "measured_at": "68c38e005f"
+  },
+  {
+   "criterion": "S09-latest-read-school [AC5]",
+   "clause": "FR-018 (features/feature-33-security-operations.md)",
+   "test": "backend/src/security-ops/security-governed-lifecycle.spec.ts :: predicates tenant and school on every read of both writers",
+   "red": "\u25cf governed writers: isolation, actor binding, locking and denial log \u203a predicates tenant and school on every read of both writers | expect(received).toMatchObject(expected) || Tests:       1 failed, 40 skipped, 41 total",
+   "green": "Tests:       40 skipped, 1 passed, 41 total",
+   "code": "backend/src/security-ops/facility-safety-decision.service.ts",
+   "mutation": [
+    {
+     "find": "where: { ...scope, work_order_id: command.workOrderId },",
+     "replace": "where: { tenant_id: actor.tenantId, work_order_id: command.workOrderId },"
+    }
+   ],
+   "measured_at": "68c38e005f"
+  },
+  {
+   "criterion": "S10-order-read-tenant [AC5]",
+   "clause": "FR-018 (features/feature-33-security-operations.md)",
+   "test": "backend/src/security-ops/security-governed-lifecycle.spec.ts :: predicates tenant and school on every read of both writers",
+   "red": "\u25cf governed writers: isolation, actor binding, locking and denial log \u203a predicates tenant and school on every read of both writers | expect(received).toMatchObject(expected) || Tests:       1 failed, 40 skipped, 41 total",
+   "green": "Tests:       40 skipped, 1 passed, 41 total",
+   "code": "backend/src/security-ops/facility-work-orders.helper.ts",
+   "mutation": [
+    {
+     "find": "const scopeOf = (actor: SecurityActor) => ({\n  tenant_id: actor.tenantId,\n  organization_id: actor.schoolId,\n});",
+     "replace": "const scopeOf = (actor: SecurityActor) => ({\n  organization_id: actor.schoolId,\n});"
+    }
+   ],
+   "measured_at": "68c38e005f"
+  },
+  {
+   "criterion": "S10-order-read-school [AC5]",
+   "clause": "FR-018 (features/feature-33-security-operations.md)",
+   "test": "backend/src/security-ops/security-governed-lifecycle.spec.ts :: predicates tenant and school on every read of both writers",
+   "red": "\u25cf governed writers: isolation, actor binding, locking and denial log \u203a predicates tenant and school on every read of both writers | expect(received).toMatchObject(expected) || Tests:       1 failed, 40 skipped, 41 total",
+   "green": "Tests:       40 skipped, 1 passed, 41 total",
+   "code": "backend/src/security-ops/facility-work-orders.helper.ts",
+   "mutation": [
+    {
+     "find": "const scopeOf = (actor: SecurityActor) => ({\n  tenant_id: actor.tenantId,\n  organization_id: actor.schoolId,\n});",
+     "replace": "const scopeOf = (actor: SecurityActor) => ({\n  tenant_id: actor.tenantId,\n});"
+    }
+   ],
+   "measured_at": "68c38e005f"
+  },
+  {
+   "criterion": "V01-procedure [AC4]",
+   "clause": "FR-021 (features/feature-33-security-operations.md)",
+   "test": "backend/src/security-ops/security-governed-lifecycle.spec.ts :: fails visibly without a bound authority source",
+   "red": "\u25cf current, independently appointed school authority \u203a fails visibly without a bound authority source and refuses undecided lifecycles | expect(received).toMatchObject(expected) || Tests:       1 failed, 40 skipped, 41 total",
+   "green": "Tests:       40 skipped, 1 passed, 41 total",
+   "code": "backend/src/security-ops/security-governed-configuration.service.ts",
+   "mutation": [
+    {
+     "find": "return lifecycleUnavailable(\n      'SECURITY_ENTRY_PROCEDURE_LAWFUL_POLICY_NOT_AVAILABLE',\n    );",
+     "replace": "return null as never;"
+    }
+   ],
+   "measured_at": "68c38e005f"
+  },
+  {
+   "criterion": "V02-retention [AC4]",
+   "clause": "FR-021 (features/feature-33-security-operations.md)",
+   "test": "backend/src/security-ops/security-governed-lifecycle.spec.ts :: fails visibly without a bound authority source",
+   "red": "\u25cf current, independently appointed school authority \u203a fails visibly without a bound authority source and refuses undecided lifecycles | expect(received).toMatchObject(expected) || Tests:       1 failed, 40 skipped, 41 total",
+   "green": "Tests:       40 skipped, 1 passed, 41 total",
+   "code": "backend/src/security-ops/security-governed-configuration.service.ts",
+   "mutation": [
+    {
+     "find": "return lifecycleUnavailable(\n      'SECURITY_RETENTION_POLICY_OWNER_DECISION_REQUIRED',\n    );",
+     "replace": "return null as never;"
+    }
+   ],
+   "measured_at": "68c38e005f"
+  },
+  {
+   "criterion": "R01-provenance [AC3]",
+   "clause": "FR-019 (features/feature-33-security-operations.md)",
+   "test": "backend/src/security-ops/security-round-assignment-lifecycle.spec.ts :: issues immutable authority",
+   "red": "\u25cf J130 additive school-appointed round authority \u203a issues immutable authority, binds retry to actor/body, and records reason and provenance | expect(received).toMatchObject(expected) || Tests:       1 failed, 28 skipped, 29 total",
+   "green": "Tests:       28 skipped, 1 passed, 29 total",
+   "code": "backend/src/security-ops/security-round-assignment-persistence.helper.ts",
+   "mutation": [
+    {
+     "find": "      evidence_reference: command.evidenceReference,\n    },\n  });\n  return { assignment",
+     "replace": "    },\n  });\n  return { assignment"
+    }
+   ],
+   "measured_at": "68c38e005f"
+  },
+  {
+   "criterion": "R02-issue-retry [AC3]",
+   "clause": "FR-019 (features/feature-33-security-operations.md)",
+   "test": "backend/src/security-ops/security-round-assignment-lifecycle.spec.ts :: issues immutable authority",
+   "red": "\u25cf J130 additive school-appointed round authority \u203a issues immutable authority, binds retry to actor/body, and records reason and provenance | expect(received).rejects.toMatchObject() || Tests:       1 failed, 28 skipped, 29 total",
+   "green": "Tests:       28 skipped, 1 passed, 29 total",
+   "code": "backend/src/security-ops/security-round-assignment-persistence.helper.ts",
+   "mutation": [
+    {
+     "find": "    changes.request_digest !== digest\n",
+     "replace": "    false\n"
+    }
+   ],
+   "measured_at": "68c38e005f"
+  },
+  {
+   "criterion": "R03-no-reissue [AC3]",
+   "clause": "FR-019 (features/feature-33-security-operations.md)",
+   "test": "backend/src/security-ops/security-round-assignment-lifecycle.spec.ts :: issues immutable authority",
+   "red": "\u25cf J130 additive school-appointed round authority \u203a issues immutable authority, binds retry to actor/body, and records reason and provenance | expect(received).rejects.toMatchObject(expected) || Tests:       1 failed, 28 skipped, 29 total",
+   "green": "Tests:       28 skipped, 1 passed, 29 total",
+   "code": "backend/src/security-ops/security-round-assignment-persistence.helper.ts",
+   "mutation": [
+    {
+     "find": "  if (occupied) lifecycleConflict();\n",
+     "replace": ""
+    }
+   ],
+   "measured_at": "68c38e005f"
+  },
+  {
+   "criterion": "R04-reason-ref [AC3]",
+   "clause": "FR-019 (features/feature-33-security-operations.md)",
+   "test": "backend/src/security-ops/security-round-assignment-lifecycle.spec.ts :: validates explicit school configuration without defaults: {\"reasonReference\"",
+   "red": "\u25cf J130 additive school-appointed round authority \u203a validates explicit school configuration without defaults: {\"reasonReference\":\"https://not-opaque.test\"} | expect(received).rejects.toMatchObject() || Tests:       1 failed, 28 skipped, 29 total",
+   "green": "Tests:       28 skipped, 1 passed, 29 total",
+   "code": "backend/src/security-ops/security-round-assignment-lifecycle.helper.ts",
+   "mutation": [
+    {
+     "find": "    !validAuthorityReference(command.reasonReference) ||\n",
+     "replace": ""
+    }
+   ],
+   "measured_at": "68c38e005f"
+  },
+  {
+   "criterion": "R04-checkpoint-dup [AC3]",
+   "clause": "FR-019 (features/feature-33-security-operations.md)",
+   "test": "backend/src/security-ops/security-round-assignment-lifecycle.spec.ts :: validates explicit school configuration without defaults: {\"requiredCheckpoints\":[\"A\",\"A\"]",
+   "red": "\u25cf J130 additive school-appointed round authority \u203a validates explicit school configuration without defaults: {\"requiredCheckpoints\":[\"A\",\"A\"]} | expect(received).rejects.toMatchObject() || Tests:       1 failed, 28 skipped, 29 total",
+   "green": "Tests:       28 skipped, 1 passed, 29 total",
+   "code": "backend/src/security-ops/security-round-assignment-lifecycle.helper.ts",
+   "mutation": [
+    {
+     "find": "    new Set(command.requiredCheckpoints).size !==\n      command.requiredCheckpoints.length ||\n",
+     "replace": ""
+    }
+   ],
+   "measured_at": "68c38e005f"
+  },
+  {
+   "criterion": "R04-window [AC3]",
+   "clause": "FR-019 (features/feature-33-security-operations.md)",
+   "test": "backend/src/security-ops/security-round-assignment-lifecycle.spec.ts :: validates explicit school configuration without defaults: {\"windowEnd\"",
+   "red": "\u25cf J130 additive school-appointed round authority \u203a validates explicit school configuration without defaults: {\"windowEnd\":\"2026-12-22T08:00:00Z\"} | expect(received).rejects.toMatchObject() || Tests:       1 failed, 28 skipped, 29 total",
+   "green": "Tests:       28 skipped, 1 passed, 29 total",
+   "code": "backend/src/security-ops/security-round-assignment-lifecycle.helper.ts",
+   "mutation": [
+    {
+     "find": "    !(Date.parse(command.windowEnd) > Date.parse(command.windowStart)) ||\n",
+     "replace": ""
+    }
+   ],
+   "measured_at": "68c38e005f"
+  },
+  {
+   "criterion": "R04-rule [AC3]",
+   "clause": "FR-019 (features/feature-33-security-operations.md)",
+   "test": "backend/src/security-ops/security-round-assignment-lifecycle.spec.ts :: validates explicit school configuration without defaults: {\"completionRule\"",
+   "red": "\u25cf J130 additive school-appointed round authority \u203a validates explicit school configuration without defaults: {\"completionRule\":{\"requireLocationFix\":true,\"requireCaptureInWindow\":true}} | expect(received).rejects.toMatchObject() || Tests:       1 failed, 28 skipped, 29 total",
+   "green": "Tests:       28 skipped, 1 passed, 29 total",
+   "code": "backend/src/security-ops/security-round-assignment-lifecycle.helper.ts",
+   "mutation": [
+    {
+     "find": "(k) => typeof Reflect.get(command.completionRule, k) === 'boolean',",
+     "replace": "() => true,"
+    }
+   ],
+   "measured_at": "68c38e005f"
+  },
+  {
+   "criterion": "R05-revocation-input [AC3]",
+   "clause": "FR-019 (features/feature-33-security-operations.md)",
+   "test": "backend/src/security-ops/security-round-assignment-lifecycle.spec.ts :: validates revocation identity, references",
+   "red": "\u25cf J130 additive school-appointed round authority \u203a validates revocation identity, references and paired intent ids | expect(received).rejects.toMatchObject(expected) || Tests:       1 failed, 28 skipped, 29 total",
+   "green": "Tests:       28 skipped, 1 passed, 29 total",
+   "code": "backend/src/security-ops/security-round-assignment-persistence.helper.ts",
+   "mutation": [
+    {
+     "find": "!validAuthorityReference(command.reasonReference) ||",
+     "replace": "false ||"
+    }
+   ],
+   "measured_at": "68c38e005f"
+  },
+  {
+   "criterion": "R06-no-source [AC4]",
+   "clause": "FR-019 (features/feature-33-security-operations.md)",
+   "test": "backend/src/security-ops/security-round-assignment-lifecycle.spec.ts :: refuses absent or revoked approvers",
+   "red": "\u25cf J130 additive school-appointed round authority \u203a refuses absent or revoked approvers, self decisions and foreign or missing principals | expect(received).rejects.toMatchObject() || Tests:       1 failed, 28 skipped, 29 total",
+   "green": "Tests:       28 skipped, 1 passed, 29 total",
+   "code": "backend/src/security-ops/security-round-assignment-lifecycle.helper.ts",
+   "mutation": [
+    {
+     "find": "if (!source) lifecycleUnavailable('SECURITY_ROUND_APPROVER_NOT_AVAILABLE');\n  await requireRoundSomeoneNamed(source, actor);\n  if (\n    actor.userId",
+     "replace": "if (!source) return;\n  await requireRoundSomeoneNamed(source, actor);\n  if (\n    actor.userId"
+    }
+   ],
+   "measured_at": "68c38e005f"
+  },
+  {
+   "criterion": "R07-named [AC4]",
+   "clause": "FR-019 (features/feature-33-security-operations.md)",
+   "test": "backend/src/security-ops/security-round-assignment-lifecycle.spec.ts :: refuses an unnamed approver on revoke and reassign",
+   "red": "\u25cf J130 refusals, isolation, locking and denial log \u203a refuses an unnamed approver on revoke and reassign with no write | expect(received).rejects.toMatchObject() || Tests:       1 failed, 28 skipped, 29 total",
+   "green": "Tests:       28 skipped, 1 passed, 29 total",
+   "code": "backend/src/security-ops/security-round-assignment-lifecycle.helper.ts",
+   "mutation": [
+    {
+     "find": "!(await principalInSchool(tx, actor, officerId)) ||\n    !(await source.isNamedApprover(\n      actor.schoolId,\n      'security_round_assignments',\n      actor.userId,\n    ))",
+     "replace": "!(await principalInSchool(tx, actor, officerId)) ||\n    false"
+    }
+   ],
+   "measured_at": "68c38e005f"
+  },
+  {
+   "criterion": "R07-revoke-check [AC4]",
+   "clause": "FR-019 (features/feature-33-security-operations.md)",
+   "test": "backend/src/security-ops/security-round-assignment-lifecycle.spec.ts :: refuses an unnamed approver on revoke and reassign",
+   "red": "\u25cf J130 refusals, isolation, locking and denial log \u203a refuses an unnamed approver on revoke and reassign with no write | expect(received).rejects.toMatchObject() || Tests:       1 failed, 28 skipped, 29 total",
+   "green": "Tests:       28 skipped, 1 passed, 29 total",
+   "code": "backend/src/security-ops/security-round-assignment-lifecycle.service.ts",
+   "mutation": [
+    {
+     "find": "        await requireRoundApprover(\n          this.approvers,\n          tx,\n          actor,\n          assignment.officer_id,\n        );\n",
+     "replace": ""
+    }
+   ],
+   "measured_at": "68c38e005f"
+  },
+  {
+   "criterion": "R08-self [AC4]",
+   "clause": "FR-019 (features/feature-33-security-operations.md)",
+   "test": "backend/src/security-ops/security-round-assignment-lifecycle.spec.ts :: refuses an officer revoking or reassigning their own",
+   "red": "\u25cf J130 refusals, isolation, locking and denial log \u203a refuses an officer revoking or reassigning their own assignment | expect(received).rejects.toMatchObject() || Tests:       1 failed, 28 skipped, 29 total",
+   "green": "Tests:       28 skipped, 1 passed, 29 total",
+   "code": "backend/src/security-ops/security-round-assignment-lifecycle.helper.ts",
+   "mutation": [
+    {
+     "find": "    actor.userId === officerId ||\n",
+     "replace": ""
+    }
+   ],
+   "measured_at": "68c38e005f"
+  },
+  {
+   "criterion": "R09-approver-member [AC4]",
+   "clause": "FR-019 (features/feature-33-security-operations.md)",
+   "test": "backend/src/security-ops/security-round-assignment-lifecycle.spec.ts :: refuses a named approver who is not a current member",
+   "red": "\u25cf J130 refusals, isolation, locking and denial log \u203a refuses a named approver who is not a current member of the school | expect(received).rejects.toMatchObject() || Tests:       1 failed, 28 skipped, 29 total",
+   "green": "Tests:       28 skipped, 1 passed, 29 total",
+   "code": "backend/src/security-ops/security-round-assignment-lifecycle.helper.ts",
+   "mutation": [
+    {
+     "find": "    !(await principalInSchool(tx, actor, actor.userId)) ||\n",
+     "replace": ""
+    }
+   ],
+   "measured_at": "68c38e005f"
+  },
+  {
+   "criterion": "R10-officer-member [AC4]",
+   "clause": "FR-019 (features/feature-33-security-operations.md)",
+   "test": "backend/src/security-ops/security-round-assignment-lifecycle.spec.ts :: refuses absent or revoked approvers",
+   "red": "\u25cf J130 additive school-appointed round authority \u203a refuses absent or revoked approvers, self decisions and foreign or missing principals | expect(received).rejects.toMatchObject() || Tests:       1 failed, 28 skipped, 29 total",
+   "green": "Tests:       28 skipped, 1 passed, 29 total",
+   "code": "backend/src/security-ops/security-round-assignment-lifecycle.helper.ts",
+   "mutation": [
+    {
+     "find": "    !(await principalInSchool(tx, actor, officerId)) ||\n",
+     "replace": ""
+    }
+   ],
+   "measured_at": "68c38e005f"
+  },
+  {
+   "criterion": "R11-revoke-retry [AC3]",
+   "clause": "FR-019 (features/feature-33-security-operations.md)",
+   "test": "backend/src/security-ops/security-round-assignment-lifecycle.spec.ts :: revokes by append",
+   "red": "\u25cf J130 additive school-appointed round authority \u203a revokes by append, refuses fresh offline sync AND duplicate replay, hides preload, retains original history | expect(received).rejects.toMatchObject() || Tests:       1 failed, 28 skipped, 29 total",
+   "green": "Tests:       28 skipped, 1 passed, 29 total",
+   "code": "backend/src/security-ops/security-round-assignment-persistence.helper.ts",
+   "mutation": [
+    {
+     "find": "      prior.request_digest !== digest ||\n",
+     "replace": ""
+    }
+   ],
+   "measured_at": "68c38e005f"
+  },
+  {
+   "criterion": "R12-pair-retry [AC3]",
+   "clause": "FR-019 (features/feature-33-security-operations.md)",
+   "test": "backend/src/security-ops/security-round-assignment-lifecycle.spec.ts :: does not turn an independent revoke",
+   "red": "\u25cf J130 additive school-appointed round authority \u203a does not turn an independent revoke into an unrelated reassignment retry | expect(received).rejects.toMatchObject() || Tests:       1 failed, 28 skipped, 29 total",
+   "green": "Tests:       28 skipped, 1 passed, 29 total",
+   "code": "backend/src/security-ops/security-round-assignment-persistence.helper.ts",
+   "mutation": [
+    {
+     "find": "      prior.request_digest !== digest ||\n",
+     "replace": ""
+    }
+   ],
+   "measured_at": "68c38e005f"
+  },
+  {
+   "criterion": "R13-reassign-atomic [AC3]",
+   "clause": "FR-019 (features/feature-33-security-operations.md)",
+   "test": "backend/src/security-ops/security-round-assignment-lifecycle.spec.ts :: rolls back both reassignment halves",
+   "red": "\u25cf J130 additive school-appointed round authority \u203a rolls back both reassignment halves when the replacement or audit fails, then safely retries | expect(received).rejects.toMatchObject() || Tests:       1 failed, 28 skipped, 29 total",
+   "green": "Tests:       28 skipped, 1 passed, 29 total",
+   "code": "backend/src/security-ops/security-round-assignment-lifecycle.service.ts",
+   "mutation": [
+    {
+     "find": "          now,\n          digest,\n        );\n        return { revocation: revoked",
+     "replace": "          now,\n          digest,\n        ).catch(() => null);\n        return { revocation: revoked"
+    }
+   ],
+   "measured_at": "68c38e005f"
+  },
+  {
+   "criterion": "R14-audit-atomic [AC3]",
+   "clause": "FR-019 (features/feature-33-security-operations.md)",
+   "test": "backend/src/security-ops/security-round-assignment-lifecycle.spec.ts :: rolls back both reassignment halves",
+   "red": "\u25cf J130 additive school-appointed round authority \u203a rolls back both reassignment halves when the replacement or audit fails, then safely retries | expect(received).rejects.toThrow() || Tests:       1 failed, 28 skipped, 29 total",
+   "green": "Tests:       28 skipped, 1 passed, 29 total",
+   "code": "backend/src/security-ops/security-round-assignment-persistence.helper.ts",
+   "mutation": [
+    {
+     "find": "await auditSecurityOperation(tx, actor, {\n    action: 'security.round.assignment.revoke',",
+     "replace": "await auditSecurityOperation({ audit_logs: { create: (a: object) => (tx.audit_logs.create as (x: object) => Promise<unknown>)(a).catch(() => undefined) } } as never, actor, {\n    action: 'security.round.assignment.revoke',"
+    }
+   ],
+   "measured_at": "68c38e005f"
+  },
+  {
+   "criterion": "R15-revoke-read-tenant [AC5]",
+   "clause": "FR-019 (features/feature-33-security-operations.md)",
+   "test": "backend/src/security-ops/security-round-assignment-lifecycle.spec.ts :: answers another school or tenant revoking or reassigning",
+   "red": "\u25cf J130 refusals, isolation, locking and denial log \u203a answers another school or tenant revoking or reassigning with not found and writes nothing | expect(received).rejects.toMatchObject(expected) || Tests:       1 failed, 28 skipped, 29 total",
+   "green": "Tests:       28 skipped, 1 passed, 29 total",
+   "code": "backend/src/security-ops/security-round-assignment-lifecycle.service.ts",
+   "mutation": [
+    {
+     "find": "where: { ...lifecycleScope(actor), id: command.assignmentId },",
+     "replace": "where: { organization_id: actor.schoolId, id: command.assignmentId },"
+    }
+   ],
+   "measured_at": "68c38e005f"
+  },
+  {
+   "criterion": "R15-revoke-read-school [AC5]",
+   "clause": "FR-019 (features/feature-33-security-operations.md)",
+   "test": "backend/src/security-ops/security-round-assignment-lifecycle.spec.ts :: answers another school or tenant revoking or reassigning",
+   "red": "\u25cf J130 refusals, isolation, locking and denial log \u203a answers another school or tenant revoking or reassigning with not found and writes nothing | expect(received).rejects.toMatchObject(expected) || Tests:       1 failed, 28 skipped, 29 total",
+   "green": "Tests:       28 skipped, 1 passed, 29 total",
+   "code": "backend/src/security-ops/security-round-assignment-lifecycle.service.ts",
+   "mutation": [
+    {
+     "find": "where: { ...lifecycleScope(actor), id: command.assignmentId },",
+     "replace": "where: { tenant_id: actor.tenantId, id: command.assignmentId },"
+    }
+   ],
+   "measured_at": "68c38e005f"
+  },
+  {
+   "criterion": "R16-reassign-read-tenant [AC5]",
+   "clause": "FR-019 (features/feature-33-security-operations.md)",
+   "test": "backend/src/security-ops/security-round-assignment-lifecycle.spec.ts :: answers another school or tenant revoking or reassigning",
+   "red": "\u25cf J130 refusals, isolation, locking and denial log \u203a answers another school or tenant revoking or reassigning with not found and writes nothing | expect(received).rejects.toMatchObject(expected) || Tests:       1 failed, 28 skipped, 29 total",
+   "green": "Tests:       28 skipped, 1 passed, 29 total",
+   "code": "backend/src/security-ops/security-round-assignment-lifecycle.service.ts",
+   "mutation": [
+    {
+     "find": "            ...lifecycleScope(actor),\n            id: revocation.assignmentId,",
+     "replace": "            organization_id: actor.schoolId,\n            id: revocation.assignmentId,"
+    }
+   ],
+   "measured_at": "68c38e005f"
+  },
+  {
+   "criterion": "R16-reassign-read-school [AC5]",
+   "clause": "FR-019 (features/feature-33-security-operations.md)",
+   "test": "backend/src/security-ops/security-round-assignment-lifecycle.spec.ts :: answers another school or tenant revoking or reassigning",
+   "red": "\u25cf J130 refusals, isolation, locking and denial log \u203a answers another school or tenant revoking or reassigning with not found and writes nothing | expect(received).rejects.toMatchObject(expected) || Tests:       1 failed, 28 skipped, 29 total",
+   "green": "Tests:       28 skipped, 1 passed, 29 total",
+   "code": "backend/src/security-ops/security-round-assignment-lifecycle.service.ts",
+   "mutation": [
+    {
+     "find": "            ...lifecycleScope(actor),\n            id: revocation.assignmentId,",
+     "replace": "            tenant_id: actor.tenantId,\n            id: revocation.assignmentId,"
+    }
+   ],
+   "measured_at": "68c38e005f"
+  },
+  {
+   "criterion": "R17-issue-read-tenant [AC5]",
+   "clause": "FR-019 (features/feature-33-security-operations.md)",
+   "test": "backend/src/security-ops/security-round-assignment-lifecycle.spec.ts :: predicates tenant and school on every read of issue",
+   "red": "\u25cf J130 refusals, isolation, locking and denial log \u203a predicates tenant and school on every read of issue, revoke and reassign | expect(received).toMatchObject(expected) || Tests:       1 failed, 28 skipped, 29 total",
+   "green": "Tests:       28 skipped, 1 passed, 29 total",
+   "code": "backend/src/security-ops/security-round-assignment-persistence.helper.ts",
+   "mutation": [
+    {
+     "find": "where: { ...scope, id: command.id },",
+     "replace": "where: { organization_id: actor.schoolId, id: command.id },"
+    }
+   ],
+   "measured_at": "68c38e005f"
+  },
+  {
+   "criterion": "R17-issue-read-school [AC5]",
+   "clause": "FR-019 (features/feature-33-security-operations.md)",
+   "test": "backend/src/security-ops/security-round-assignment-lifecycle.spec.ts :: predicates tenant and school on every read of issue",
+   "red": "\u25cf J130 refusals, isolation, locking and denial log \u203a predicates tenant and school on every read of issue, revoke and reassign | expect(received).toMatchObject(expected) || Tests:       1 failed, 28 skipped, 29 total",
+   "green": "Tests:       28 skipped, 1 passed, 29 total",
+   "code": "backend/src/security-ops/security-round-assignment-persistence.helper.ts",
+   "mutation": [
+    {
+     "find": "where: { ...scope, id: command.id },",
+     "replace": "where: { tenant_id: actor.tenantId, id: command.id },"
+    }
+   ],
+   "measured_at": "68c38e005f"
+  },
+  {
+   "criterion": "R18-revocation-read-tenant [AC5]",
+   "clause": "FR-019 (features/feature-33-security-operations.md)",
+   "test": "backend/src/security-ops/security-round-assignment-lifecycle.spec.ts :: predicates tenant and school on every read of issue",
+   "red": "\u25cf J130 refusals, isolation, locking and denial log \u203a predicates tenant and school on every read of issue, revoke and reassign | expect(received).toMatchObject(expected) || Tests:       1 failed, 28 skipped, 29 total",
+   "green": "Tests:       28 skipped, 1 passed, 29 total",
+   "code": "backend/src/security-ops/security-round-assignment-persistence.helper.ts",
+   "mutation": [
+    {
+     "find": "where: { ...scope, assignment_id: command.assignmentId },",
+     "replace": "where: { organization_id: actor.schoolId, assignment_id: command.assignmentId },"
+    }
+   ],
+   "measured_at": "68c38e005f"
+  },
+  {
+   "criterion": "R18-revocation-read-school [AC5]",
+   "clause": "FR-019 (features/feature-33-security-operations.md)",
+   "test": "backend/src/security-ops/security-round-assignment-lifecycle.spec.ts :: predicates tenant and school on every read of issue",
+   "red": "\u25cf J130 refusals, isolation, locking and denial log \u203a predicates tenant and school on every read of issue, revoke and reassign | expect(received).toMatchObject(expected) || Tests:       1 failed, 28 skipped, 29 total",
+   "green": "Tests:       28 skipped, 1 passed, 29 total",
+   "code": "backend/src/security-ops/security-round-assignment-persistence.helper.ts",
+   "mutation": [
+    {
+     "find": "where: { ...scope, assignment_id: command.assignmentId },",
+     "replace": "where: { tenant_id: actor.tenantId, assignment_id: command.assignmentId },"
+    }
+   ],
+   "measured_at": "68c38e005f"
+  },
+  {
+   "criterion": "R19-reissue-read-tenant [AC5]",
+   "clause": "FR-019 (features/feature-33-security-operations.md)",
+   "test": "backend/src/security-ops/security-round-assignment-lifecycle.spec.ts :: predicates tenant and school on every read of issue",
+   "red": "\u25cf J130 refusals, isolation, locking and denial log \u203a predicates tenant and school on every read of issue, revoke and reassign | expect(received).toMatchObject(expected) || Tests:       1 failed, 28 skipped, 29 total",
+   "green": "Tests:       28 skipped, 1 passed, 29 total",
+   "code": "backend/src/security-ops/security-round-assignment-persistence.helper.ts",
+   "mutation": [
+    {
+     "find": "      ...scope,\n      round_id: command.roundId,\n      officer_id: command.officerId,\n    },",
+     "replace": "      organization_id: actor.schoolId,\n      round_id: command.roundId,\n      officer_id: command.officerId,\n    },"
+    }
+   ],
+   "measured_at": "68c38e005f"
+  },
+  {
+   "criterion": "R19-reissue-read-school [AC5]",
+   "clause": "FR-019 (features/feature-33-security-operations.md)",
+   "test": "backend/src/security-ops/security-round-assignment-lifecycle.spec.ts :: predicates tenant and school on every read of issue",
+   "red": "\u25cf J130 refusals, isolation, locking and denial log \u203a predicates tenant and school on every read of issue, revoke and reassign | expect(received).toMatchObject(expected) || Tests:       1 failed, 28 skipped, 29 total",
+   "green": "Tests:       28 skipped, 1 passed, 29 total",
+   "code": "backend/src/security-ops/security-round-assignment-persistence.helper.ts",
+   "mutation": [
+    {
+     "find": "      ...scope,\n      round_id: command.roundId,\n      officer_id: command.officerId,\n    },",
+     "replace": "      tenant_id: actor.tenantId,\n      round_id: command.roundId,\n      officer_id: command.officerId,\n    },"
+    }
+   ],
+   "measured_at": "68c38e005f"
+  },
+  {
+   "criterion": "R20-receipt-read-tenant [AC5]",
+   "clause": "FR-019 (features/feature-33-security-operations.md)",
+   "test": "backend/src/security-ops/security-round-assignment-lifecycle.spec.ts :: predicates tenant and school on every read of issue",
+   "red": "\u25cf J130 refusals, isolation, locking and denial log \u203a predicates tenant and school on every read of issue, revoke and reassign | expect(received).toMatchObject(expected) || Tests:       1 failed, 28 skipped, 29 total",
+   "green": "Tests:       28 skipped, 1 passed, 29 total",
+   "code": "backend/src/security-ops/security-round-assignment-persistence.helper.ts",
+   "mutation": [
+    {
+     "find": "      tenant_id: actor.tenantId,\n      school_id: actor.schoolId,\n",
+     "replace": "      school_id: actor.schoolId,\n"
+    }
+   ],
+   "measured_at": "68c38e005f"
+  },
+  {
+   "criterion": "R20-receipt-read-school [AC5]",
+   "clause": "FR-019 (features/feature-33-security-operations.md)",
+   "test": "backend/src/security-ops/security-round-assignment-lifecycle.spec.ts :: predicates tenant and school on every read of issue",
+   "red": "\u25cf J130 refusals, isolation, locking and denial log \u203a predicates tenant and school on every read of issue, revoke and reassign | expect(received).toMatchObject(expected) || Tests:       1 failed, 28 skipped, 29 total",
+   "green": "Tests:       28 skipped, 1 passed, 29 total",
+   "code": "backend/src/security-ops/security-round-assignment-persistence.helper.ts",
+   "mutation": [
+    {
+     "find": "      tenant_id: actor.tenantId,\n      school_id: actor.schoolId,\n",
+     "replace": "      tenant_id: actor.tenantId,\n"
+    }
+   ],
+   "measured_at": "68c38e005f"
+  },
+  {
+   "criterion": "R21-revoked-read-tenant [AC5]",
+   "clause": "FR-019 (features/feature-33-security-operations.md)",
+   "test": "backend/src/security-ops/security-round-assignment-lifecycle.spec.ts :: predicates tenant and school on every read of issue",
+   "red": "\u25cf J130 refusals, isolation, locking and denial log \u203a predicates tenant and school on every read of issue, revoke and reassign | expect(received).toMatchObject(expected) || Tests:       1 failed, 28 skipped, 29 total",
+   "green": "Tests:       28 skipped, 1 passed, 29 total",
+   "code": "backend/src/security-ops/security-round-assignment-lifecycle.helper.ts",
+   "mutation": [
+    {
+     "find": "where: { ...lifecycleScope(actor), assignment_id: assignmentId },",
+     "replace": "where: { organization_id: actor.schoolId, assignment_id: assignmentId },"
+    }
+   ],
+   "measured_at": "68c38e005f"
+  },
+  {
+   "criterion": "R21-revoked-read-school [AC5]",
+   "clause": "FR-019 (features/feature-33-security-operations.md)",
+   "test": "backend/src/security-ops/security-round-assignment-lifecycle.spec.ts :: predicates tenant and school on every read of issue",
+   "red": "\u25cf J130 refusals, isolation, locking and denial log \u203a predicates tenant and school on every read of issue, revoke and reassign | expect(received).toMatchObject(expected) || Tests:       1 failed, 28 skipped, 29 total",
+   "green": "Tests:       28 skipped, 1 passed, 29 total",
+   "code": "backend/src/security-ops/security-round-assignment-lifecycle.helper.ts",
+   "mutation": [
+    {
+     "find": "where: { ...lifecycleScope(actor), assignment_id: assignmentId },",
+     "replace": "where: { tenant_id: actor.tenantId, assignment_id: assignmentId },"
+    }
+   ],
+   "measured_at": "68c38e005f"
+  },
+  {
+   "criterion": "R22-issue-lock [AC3]",
+   "clause": "FR-019 (features/feature-33-security-operations.md)",
+   "test": "backend/src/security-ops/security-round-assignment-lifecycle.spec.ts :: takes the same round lock",
+   "red": "\u25cf J130 refusals, isolation, locking and denial log \u203a takes the same round lock for issue, observation write, revoke and reassign | expect(received).toEqual(expected) // deep equality || Tests:       1 failed, 28 skipped, 29 total",
+   "green": "Tests:       28 skipped, 1 passed, 29 total",
+   "code": "backend/src/security-ops/security-round-assignment-lifecycle.service.ts",
+   "mutation": [
+    {
+     "find": "[actor.tenantId, actor.schoolId, command.roundId],",
+     "replace": "[actor.tenantId, command.roundId],"
+    }
+   ],
+   "measured_at": "68c38e005f"
+  },
+  {
+   "criterion": "R22-revoke-lock [AC3]",
+   "clause": "FR-019 (features/feature-33-security-operations.md)",
+   "test": "backend/src/security-ops/security-round-assignment-lifecycle.spec.ts :: takes the same round lock",
+   "red": "\u25cf J130 refusals, isolation, locking and denial log \u203a takes the same round lock for issue, observation write, revoke and reassign | expect(received).toEqual(expected) // deep equality || Tests:       1 failed, 28 skipped, 29 total",
+   "green": "Tests:       28 skipped, 1 passed, 29 total",
+   "code": "backend/src/security-ops/security-round-assignment-lifecycle.service.ts",
+   "mutation": [
+    {
+     "find": "[actor.tenantId, actor.schoolId, assignment.round_id],",
+     "replace": "[actor.tenantId, assignment.round_id],"
+    }
+   ],
+   "measured_at": "68c38e005f"
+  },
+  {
+   "criterion": "R22-reassign-lock [AC3]",
+   "clause": "FR-019 (features/feature-33-security-operations.md)",
+   "test": "backend/src/security-ops/security-round-assignment-lifecycle.spec.ts :: takes the same round lock",
+   "red": "\u25cf J130 refusals, isolation, locking and denial log \u203a takes the same round lock for issue, observation write, revoke and reassign | expect(received).toEqual(expected) // deep equality || Tests:       1 failed, 28 skipped, 29 total",
+   "green": "Tests:       28 skipped, 1 passed, 29 total",
+   "code": "backend/src/security-ops/security-round-assignment-lifecycle.service.ts",
+   "mutation": [
+    {
+     "find": "[actor.tenantId, actor.schoolId, replacement.roundId],",
+     "replace": "[actor.tenantId, replacement.roundId],"
+    }
+   ],
+   "measured_at": "68c38e005f"
+  },
+  {
+   "criterion": "R23-denial-log [AC3]",
+   "clause": "FR-022 (features/feature-33-security-operations.md)",
+   "test": "backend/src/security-ops/security-round-assignment-lifecycle.spec.ts :: logs a denied appointment",
+   "red": "\u25cf J130 refusals, isolation, locking and denial log \u203a logs a denied appointment without any identifier or command content | expect(received).toEqual(expected) // deep equality || Tests:       1 failed, 28 skipped, 29 total",
+   "green": "Tests:       28 skipped, 1 passed, 29 total",
+   "code": "backend/src/security-ops/security-round-assignment-lifecycle.helper.ts",
+   "mutation": [
+    {
+     "find": "warn('Round appointment denied');\n    throw new ForbiddenException({ code: 'SECURITY_ROUND_APPROVER_REQUIRED' });\n  }\n}\n\nconst requireRoundSomeoneNamed",
+     "replace": "warn('Round appointment denied', actor.userId);\n    throw new ForbiddenException({ code: 'SECURITY_ROUND_APPROVER_REQUIRED' });\n  }\n}\n\nconst requireRoundSomeoneNamed"
+    }
+   ],
+   "measured_at": "68c38e005f"
+  },
+  {
+   "criterion": "N01-fresh-sync [AC4]",
+   "clause": "FR-020 (features/feature-33-security-operations.md)",
+   "test": "backend/src/security-ops/security-round-assignment-lifecycle.spec.ts :: revokes by append",
+   "red": "\u25cf J130 additive school-appointed round authority \u203a revokes by append, refuses fresh offline sync AND duplicate replay, hides preload, retains original history | expect(received).rejects.toMatchObject() || Tests:       1 failed, 28 skipped, 29 total",
+   "green": "Tests:       28 skipped, 1 passed, 29 total",
+   "code": "backend/src/security-ops/security-round-observations.helper.ts",
+   "mutation": [
+    {
+     "find": "    await requireUnrevokedRoundAssignment(prisma, actor, own.id);\n",
+     "replace": ""
+    }
+   ],
+   "measured_at": "68c38e005f"
+  },
+  {
+   "criterion": "N02-round-read [AC4]",
+   "clause": "FR-020 (features/feature-33-security-operations.md)",
+   "test": "backend/src/security-ops/security-round-assignment-lifecycle.spec.ts :: revokes by append",
+   "red": "\u25cf J130 additive school-appointed round authority \u203a revokes by append, refuses fresh offline sync AND duplicate replay, hides preload, retains original history | expect(received).rejects.toMatchObject() || Tests:       1 failed, 28 skipped, 29 total",
+   "green": "Tests:       28 skipped, 1 passed, 29 total",
+   "code": "backend/src/security-ops/security-round-observations.service.ts",
+   "mutation": [
+    {
+     "find": "    await requireUnrevokedRoundAssignment(this.prisma, actor, assignment.id);\n",
+     "replace": ""
+    }
+   ],
+   "measured_at": "68c38e005f"
+  },
+  {
+   "criterion": "N03-list [AC4]",
+   "clause": "FR-020 (features/feature-33-security-operations.md)",
+   "test": "backend/src/security-ops/security-round-assignment-lifecycle.spec.ts :: revokes by append",
+   "red": "\u25cf J130 additive school-appointed round authority \u203a revokes by append, refuses fresh offline sync AND duplicate replay, hides preload, retains original history | expect(received).toEqual(expected) // deep equality || Tests:       1 failed, 28 skipped, 29 total",
+   "green": "Tests:       28 skipped, 1 passed, 29 total",
+   "code": "backend/src/security-ops/security-round-observations.service.ts",
+   "mutation": [
+    {
+     "find": "        revocation: { is: null },\n",
+     "replace": ""
+    }
+   ],
+   "measured_at": "68c38e005f"
+  },
+  {
+   "criterion": "N04-repeat-sync [AC4]",
+   "clause": "FR-020 (features/feature-33-security-operations.md)",
+   "test": "backend/src/security-ops/security-round-assignment-lifecycle.spec.ts :: revokes by append",
+   "red": "\u25cf J130 additive school-appointed round authority \u203a revokes by append, refuses fresh offline sync AND duplicate replay, hides preload, retains original history | expect(received).rejects.toMatchObject() || Tests:       1 failed, 28 skipped, 29 total",
+   "green": "Tests:       28 skipped, 1 passed, 29 total",
+   "code": "backend/src/security-ops/security-round-observations.service.ts",
+   "mutation": [
+    {
+     "find": "      await requireOwnRoundAssignment(this.prisma, actor, roundId);\n      return this.reconcile(actor, prior",
+     "replace": "      return this.reconcile(actor, prior"
+    }
+   ],
+   "measured_at": "68c38e005f"
+  },
+  {
+   "criterion": "N05-race [AC4]",
+   "clause": "FR-020 (features/feature-33-security-operations.md)",
+   "test": "backend/src/security-ops/security-round-assignment-lifecycle.spec.ts :: refuses a repeated observation that loses the insert race",
+   "red": "\u25cf J130 refusals, isolation, locking and denial log \u203a refuses a repeated observation that loses the insert race to a revocation | expect(received).rejects.toMatchObject() || Tests:       1 failed, 28 skipped, 29 total",
+   "green": "Tests:       28 skipped, 1 passed, 29 total",
+   "code": "backend/src/security-ops/security-round-observations.service.ts",
+   "mutation": [
+    {
+     "find": "      await requireOwnRoundAssignment(this.prisma, actor, roundId);\n      return this.reconcile(actor, winner",
+     "replace": "      return this.reconcile(actor, winner"
+    }
+   ],
+   "measured_at": "68c38e005f"
+  },
+  {
+   "criterion": "N06-write-lock [AC4]",
+   "clause": "FR-020 (features/feature-33-security-operations.md)",
+   "test": "backend/src/security-ops/security-round-assignment-lifecycle.spec.ts :: takes the same round lock",
+   "red": "\u25cf J130 refusals, isolation, locking and denial log \u203a takes the same round lock for issue, observation write, revoke and reassign | expect(received).toEqual(expected) // deep equality || Tests:       1 failed, 28 skipped, 29 total",
+   "green": "Tests:       28 skipped, 1 passed, 29 total",
+   "code": "backend/src/security-ops/security-round-observations.service.ts",
+   "mutation": [
+    {
+     "find": "'security-round-authority',\n        [actor.tenantId, actor.schoolId, roundId],",
+     "replace": "'security-round-authority',\n        [actor.tenantId, roundId],"
+    }
+   ],
+   "measured_at": "68c38e005f"
+  },
+  {
+   "criterion": "E01-no-binding [AC4]",
+   "clause": "FR-014 (features/feature-55-api-provider-observability.md)",
+   "test": "backend/src/audit/operation-evidence-lifecycle.spec.ts :: refuses unavailable bindings and an artifact mismatch",
+   "red": "\u25cf J140 school-named artifact-bound collection \u203a refuses unavailable bindings and an artifact mismatch rather than accepting a caller claim | expect(received).rejects.toMatchObject() || Tests:       1 failed, 27 skipped, 28 total",
+   "green": "Tests:       27 skipped, 1 passed, 28 total",
+   "code": "backend/src/audit/operation-evidence-publication.service.ts",
+   "mutation": [
+    {
+     "find": "      evidencePublicationUnavailable();\n",
+     "replace": "      return null as never;\n"
+    }
+   ],
+   "measured_at": "68c38e005f"
+  },
+  {
+   "criterion": "E02-artifact [AC4]",
+   "clause": "FR-014 (features/feature-55-api-provider-observability.md)",
+   "test": "backend/src/audit/operation-evidence-lifecycle.spec.ts :: refuses unavailable bindings and an artifact mismatch",
+   "red": "\u25cf J140 school-named artifact-bound collection \u203a refuses unavailable bindings and an artifact mismatch rather than accepting a caller claim | expect(received).rejects.toMatchObject() || Tests:       1 failed, 27 skipped, 28 total",
+   "green": "Tests:       27 skipped, 1 passed, 28 total",
+   "code": "backend/src/audit/operation-evidence-publication.service.ts",
+   "mutation": [
+    {
+     "find": "if (artifactDigest(collectors.currentBinding()) !== command.artifactDigest)",
+     "replace": "if (false)"
+    }
+   ],
+   "measured_at": "68c38e005f"
+  },
+  {
+   "criterion": "E03-input [AC4]",
+   "clause": "FR-014 (features/feature-55-api-provider-observability.md)",
+   "test": "backend/src/audit/operation-evidence-lifecycle.spec.ts :: refuses malformed inputs before any effect: {\"reference\"",
+   "red": "\u25cf J140 school-named artifact-bound collection \u203a refuses malformed inputs before any effect: {\"reference\":\"https://payload.test\"} | expect(received).rejects.toMatchObject() || Tests:       1 failed, 27 skipped, 28 total",
+   "green": "Tests:       27 skipped, 1 passed, 28 total",
+   "code": "backend/src/audit/operation-evidence-publication.helper.ts",
+   "mutation": [
+    {
+     "find": "    !opaqueEvidenceReference(command.reference) ||\n",
+     "replace": ""
+    }
+   ],
+   "measured_at": "68c38e005f"
+  },
+  {
+   "criterion": "E04-self [AC4]",
+   "clause": "FR-014 (features/feature-55-api-provider-observability.md)",
+   "test": "backend/src/audit/operation-evidence-lifecycle.spec.ts :: refuses cross-school corrections, self-verification",
+   "red": "\u25cf J140 school-named artifact-bound collection \u203a refuses cross-school corrections, self-verification, revoked collectors and missing memberships | expect(received).rejects.toMatchObject() || Tests:       1 failed, 27 skipped, 28 total",
+   "green": "Tests:       27 skipped, 1 passed, 28 total",
+   "code": "backend/src/audit/operation-evidence-publication.service.ts",
+   "mutation": [
+    {
+     "find": "actor.userId === command.producerId ||",
+     "replace": "false ||"
+    }
+   ],
+   "measured_at": "68c38e005f"
+  },
+  {
+   "criterion": "E05-collector-member [AC4]",
+   "clause": "FR-014 (features/feature-55-api-provider-observability.md)",
+   "test": "backend/src/audit/operation-evidence-lifecycle.spec.ts :: refuses a named collector who is not a current member",
+   "red": "\u25cf J140 membership, isolation, locking and denial log \u203a refuses a named collector who is not a current member of the school | expect(received).rejects.toMatchObject() || Tests:       1 failed, 27 skipped, 28 total",
+   "green": "Tests:       27 skipped, 1 passed, 28 total",
+   "code": "backend/src/audit/operation-evidence-publication.service.ts",
+   "mutation": [
+    {
+     "find": "          !collector ||\n",
+     "replace": ""
+    }
+   ],
+   "measured_at": "68c38e005f"
+  },
+  {
+   "criterion": "E06-producer-member [AC4]",
+   "clause": "FR-014 (features/feature-55-api-provider-observability.md)",
+   "test": "backend/src/audit/operation-evidence-lifecycle.spec.ts :: refuses cross-school corrections, self-verification",
+   "red": "\u25cf J140 school-named artifact-bound collection \u203a refuses cross-school corrections, self-verification, revoked collectors and missing memberships | expect(received).rejects.toMatchObject() || Tests:       1 failed, 27 skipped, 28 total",
+   "green": "Tests:       27 skipped, 1 passed, 28 total",
+   "code": "backend/src/audit/operation-evidence-publication.service.ts",
+   "mutation": [
+    {
+     "find": "          !producer ||\n",
+     "replace": ""
+    }
+   ],
+   "measured_at": "68c38e005f"
+  },
+  {
+   "criterion": "E07-named [AC4]",
+   "clause": "FR-014 (features/feature-55-api-provider-observability.md)",
+   "test": "backend/src/audit/operation-evidence-lifecycle.spec.ts :: refuses cross-school corrections, self-verification",
+   "red": "\u25cf J140 school-named artifact-bound collection \u203a refuses cross-school corrections, self-verification, revoked collectors and missing memberships | expect(received).rejects.toMatchObject() || Tests:       1 failed, 27 skipped, 28 total",
+   "green": "Tests:       27 skipped, 1 passed, 28 total",
+   "code": "backend/src/audit/operation-evidence-publication.service.ts",
+   "mutation": [
+    {
+     "find": "!(await collectors.isNamedApprover(\n            actor.schoolId,\n            'operation_evidence_collection',\n            actor.userId,\n          ))",
+     "replace": "false"
+    }
+   ],
+   "measured_at": "68c38e005f"
+  },
+  {
+   "criterion": "E08-denial-log [AC4]",
+   "clause": "FR-014 (features/feature-55-api-provider-observability.md)",
+   "test": "backend/src/audit/operation-evidence-lifecycle.spec.ts :: logs a denied collector",
+   "red": "\u25cf J140 membership, isolation, locking and denial log \u203a logs a denied collector without any identifier or command content | expect(received).toEqual(expected) // deep equality || Tests:       1 failed, 27 skipped, 28 total",
+   "green": "Tests:       27 skipped, 1 passed, 28 total",
+   "code": "backend/src/audit/operation-evidence-publication.service.ts",
+   "mutation": [
+    {
+     "find": "'Evidence collection denied',",
+     "replace": "'Evidence collection denied', actor.userId,"
+    }
+   ],
+   "measured_at": "68c38e005f"
+  },
+  {
+   "criterion": "E09-server-verdict [AC3]",
+   "clause": "FR-015 (features/feature-55-api-provider-observability.md)",
+   "test": "backend/src/audit/operation-evidence-lifecycle.spec.ts :: retains invalid pipeline outcomes",
+   "red": "\u25cf J140 school-named artifact-bound collection \u203a retains invalid pipeline outcomes without treating unknown as clear | expect(received).rejects.toMatchObject() || Tests:       1 failed, 27 skipped, 28 total",
+   "green": "Tests:       27 skipped, 1 passed, 28 total",
+   "code": "backend/src/audit/operation-evidence-publication.service.ts",
+   "mutation": [
+    {
+     "find": "const result = await collectors.validateEvidence(tx, actor, command);",
+     "replace": "const result = 'passed' as 'passed' | 'failed' | 'invalid';\n        await collectors.validateEvidence(tx, actor, command);"
+    }
+   ],
+   "measured_at": "68c38e005f"
+  },
+  {
+   "criterion": "E10-refusal-surfaced [AC3]",
+   "clause": "FR-015 (features/feature-55-api-provider-observability.md)",
+   "test": "backend/src/audit/operation-evidence-lifecycle.spec.ts :: retains invalid pipeline outcomes",
+   "red": "\u25cf J140 school-named artifact-bound collection \u203a retains invalid pipeline outcomes without treating unknown as clear | expect(received).rejects.toMatchObject() || Tests:       1 failed, 27 skipped, 28 total",
+   "green": "Tests:       27 skipped, 1 passed, 28 total",
+   "code": "backend/src/audit/operation-evidence-publication.service.ts",
+   "mutation": [
+    {
+     "find": "if (outcome.publication.result !== 'passed')",
+     "replace": "if (false)"
+    }
+   ],
+   "measured_at": "68c38e005f"
+  },
+  {
+   "criterion": "E11-denied-fact [AC3]",
+   "clause": "FR-015 (features/feature-55-api-provider-observability.md)",
+   "test": "backend/src/audit/operation-evidence-lifecycle.spec.ts :: computes complete from real writers",
+   "red": "\u25cf J140 school-named artifact-bound collection \u203a computes complete from real writers, then a retained failed correction makes it incomplete with no fallback | expect(received).toBe(expected) // Object.is equality || Tests:       1 failed, 27 skipped, 28 total",
+   "green": "Tests:       27 skipped, 1 passed, 28 total",
+   "code": "backend/src/audit/operation-evidence-publication.service.ts",
+   "mutation": [
+    {
+     "find": "decision: result === 'passed' ? 'ALLOWED' : 'DENIED',",
+     "replace": "decision: 'ALLOWED',"
+    }
+   ],
+   "measured_at": "68c38e005f"
+  },
+  {
+   "criterion": "E12-retry [AC3]",
+   "clause": "FR-015 (features/feature-55-api-provider-observability.md)",
+   "test": "backend/src/audit/operation-evidence-lifecycle.spec.ts :: appends independent validated provenance",
+   "red": "\u25cf J140 school-named artifact-bound collection \u203a appends independent validated provenance and atomic audit, with actor/body-bound retry | expect(received).rejects.toMatchObject() || Tests:       1 failed, 27 skipped, 28 total",
+   "green": "Tests:       27 skipped, 1 passed, 28 total",
+   "code": "backend/src/audit/operation-evidence-publication.service.ts",
+   "mutation": [
+    {
+     "find": "            prior.request_digest !== digest ||\n",
+     "replace": ""
+    }
+   ],
+   "measured_at": "68c38e005f"
+  },
+  {
+   "criterion": "E13-supersede-current [AC3]",
+   "clause": "FR-015 (features/feature-55-api-provider-observability.md)",
+   "test": "backend/src/audit/operation-evidence-lifecycle.spec.ts :: appends independent validated provenance",
+   "red": "\u25cf J140 school-named artifact-bound collection \u203a appends independent validated provenance and atomic audit, with actor/body-bound retry | expect(received).rejects.toMatchObject() || Tests:       1 failed, 27 skipped, 28 total",
+   "green": "Tests:       27 skipped, 1 passed, 28 total",
+   "code": "backend/src/audit/operation-evidence-publication.service.ts",
+   "mutation": [
+    {
+     "find": "(current?.id ?? null) !== command.supersedesId ||",
+     "replace": "false ||"
+    }
+   ],
+   "measured_at": "68c38e005f"
+  },
+  {
+   "criterion": "E14-atomic-audit [AC3]",
+   "clause": "FR-015 (features/feature-55-api-provider-observability.md)",
+   "test": "backend/src/audit/operation-evidence-lifecycle.spec.ts :: rolls back link and provenance",
+   "red": "\u25cf J140 school-named artifact-bound collection \u203a rolls back link and provenance if atomic audit fails and supports a safe retry | expect(received).rejects.toMatchObject() || Tests:       1 failed, 27 skipped, 28 total",
+   "green": "Tests:       27 skipped, 1 passed, 28 total",
+   "code": "backend/src/audit/operation-evidence-publication.service.ts",
+   "mutation": [
+    {
+     "find": "await appendAuditFact(tx, {",
+     "replace": "await ((t: typeof tx, a: Parameters<typeof appendAuditFact>[1]) => appendAuditFact(t, a).catch(() => undefined))(tx, {"
+    }
+   ],
+   "measured_at": "68c38e005f"
+  },
+  {
+   "criterion": "E15-lock [AC3]",
+   "clause": "FR-015 (features/feature-55-api-provider-observability.md)",
+   "test": "backend/src/audit/operation-evidence-lifecycle.spec.ts :: serializes writers on the operation and artifact lock",
+   "red": "\u25cf J140 membership, isolation, locking and denial log \u203a serializes writers on the operation and artifact lock | expect(received).toBe(expected) // Object.is equality || Tests:       1 failed, 27 skipped, 28 total",
+   "green": "Tests:       27 skipped, 1 passed, 28 total",
+   "code": "backend/src/audit/operation-evidence-publication.service.ts",
+   "mutation": [
+    {
+     "find": "[command.operationId, command.artifactDigest],",
+     "replace": "[command.operationId],"
+    }
+   ],
+   "measured_at": "68c38e005f"
+  },
+  {
+   "criterion": "E16-slot-tenant [AC5]",
+   "clause": "FR-015 (features/feature-55-api-provider-observability.md)",
+   "test": "backend/src/audit/operation-evidence-lifecycle.spec.ts :: lets another school or tenant neither add to nor supersede",
+   "red": "\u25cf J140 membership, isolation, locking and denial log \u203a lets another school or tenant neither add to nor supersede a held slot | expect(received).rejects.toMatchObject() || Tests:       1 failed, 27 skipped, 28 total",
+   "green": "Tests:       27 skipped, 1 passed, 28 total",
+   "code": "backend/src/audit/operation-evidence-publication.service.ts",
+   "mutation": [
+    {
+     "find": "(owner.publication?.tenant_id !== actor.tenantId ||",
+     "replace": "(false ||"
+    }
+   ],
+   "measured_at": "68c38e005f"
+  },
+  {
+   "criterion": "E16-slot-school [AC5]",
+   "clause": "FR-015 (features/feature-55-api-provider-observability.md)",
+   "test": "backend/src/audit/operation-evidence-lifecycle.spec.ts :: lets another school or tenant neither add to nor supersede",
+   "red": "\u25cf J140 membership, isolation, locking and denial log \u203a lets another school or tenant neither add to nor supersede a held slot | expect(received).rejects.toMatchObject() || Tests:       1 failed, 27 skipped, 28 total",
+   "green": "Tests:       27 skipped, 1 passed, 28 total",
+   "code": "backend/src/audit/operation-evidence-publication.service.ts",
+   "mutation": [
+    {
+     "find": "            owner.publication.organization_id !== actor.schoolId)\n",
+     "replace": "            false)\n"
+    }
+   ],
+   "measured_at": "68c38e005f"
+  },
+  {
+   "criterion": "E17-collector-read-tenant [AC5]",
+   "clause": "FR-015 (features/feature-55-api-provider-observability.md)",
+   "test": "backend/src/audit/operation-evidence-lifecycle.spec.ts :: predicates tenant and school on membership and replay reads",
+   "red": "\u25cf J140 membership, isolation, locking and denial log \u203a predicates tenant and school on membership and replay reads | expect(received).toMatchObject(expected) || Tests:       1 failed, 27 skipped, 28 total",
+   "green": "Tests:       27 skipped, 1 passed, 28 total",
+   "code": "backend/src/audit/operation-evidence-publication.service.ts",
+   "mutation": [
+    {
+     "find": "where: { ...scope, id: actor.userId },",
+     "replace": "where: { organization_id: actor.schoolId, id: actor.userId },"
+    }
+   ],
+   "measured_at": "68c38e005f"
+  },
+  {
+   "criterion": "E17-collector-read-school [AC5]",
+   "clause": "FR-015 (features/feature-55-api-provider-observability.md)",
+   "test": "backend/src/audit/operation-evidence-lifecycle.spec.ts :: predicates tenant and school on membership and replay reads",
+   "red": "\u25cf J140 membership, isolation, locking and denial log \u203a predicates tenant and school on membership and replay reads | expect(received).toMatchObject(expected) || Tests:       1 failed, 27 skipped, 28 total",
+   "green": "Tests:       27 skipped, 1 passed, 28 total",
+   "code": "backend/src/audit/operation-evidence-publication.service.ts",
+   "mutation": [
+    {
+     "find": "where: { ...scope, id: actor.userId },",
+     "replace": "where: { tenant_id: actor.tenantId, id: actor.userId },"
+    }
+   ],
+   "measured_at": "68c38e005f"
+  },
+  {
+   "criterion": "E17-producer-read-tenant [AC5]",
+   "clause": "FR-015 (features/feature-55-api-provider-observability.md)",
+   "test": "backend/src/audit/operation-evidence-lifecycle.spec.ts :: predicates tenant and school on membership and replay reads",
+   "red": "\u25cf J140 membership, isolation, locking and denial log \u203a predicates tenant and school on membership and replay reads | expect(received).toMatchObject(expected) || Tests:       1 failed, 27 skipped, 28 total",
+   "green": "Tests:       27 skipped, 1 passed, 28 total",
+   "code": "backend/src/audit/operation-evidence-publication.service.ts",
+   "mutation": [
+    {
+     "find": "where: { ...scope, id: command.producerId },",
+     "replace": "where: { organization_id: actor.schoolId, id: command.producerId },"
+    }
+   ],
+   "measured_at": "68c38e005f"
+  },
+  {
+   "criterion": "E17-producer-read-school [AC5]",
+   "clause": "FR-015 (features/feature-55-api-provider-observability.md)",
+   "test": "backend/src/audit/operation-evidence-lifecycle.spec.ts :: predicates tenant and school on membership and replay reads",
+   "red": "\u25cf J140 membership, isolation, locking and denial log \u203a predicates tenant and school on membership and replay reads | expect(received).toMatchObject(expected) || Tests:       1 failed, 27 skipped, 28 total",
+   "green": "Tests:       27 skipped, 1 passed, 28 total",
+   "code": "backend/src/audit/operation-evidence-publication.service.ts",
+   "mutation": [
+    {
+     "find": "where: { ...scope, id: command.producerId },",
+     "replace": "where: { tenant_id: actor.tenantId, id: command.producerId },"
+    }
+   ],
+   "measured_at": "68c38e005f"
+  },
+  {
+   "criterion": "E17-replay-read-tenant [AC5]",
+   "clause": "FR-015 (features/feature-55-api-provider-observability.md)",
+   "test": "backend/src/audit/operation-evidence-lifecycle.spec.ts :: predicates tenant and school on membership and replay reads",
+   "red": "\u25cf J140 membership, isolation, locking and denial log \u203a predicates tenant and school on membership and replay reads | expect(received).toMatchObject(expected) || Tests:       1 failed, 27 skipped, 28 total",
+   "green": "Tests:       27 skipped, 1 passed, 28 total",
+   "code": "backend/src/audit/operation-evidence-publication.service.ts",
+   "mutation": [
+    {
+     "find": "where: { ...scope, id: command.id },",
+     "replace": "where: { organization_id: actor.schoolId, id: command.id },"
+    }
+   ],
+   "measured_at": "68c38e005f"
+  },
+  {
+   "criterion": "E17-replay-read-school [AC5]",
+   "clause": "FR-015 (features/feature-55-api-provider-observability.md)",
+   "test": "backend/src/audit/operation-evidence-lifecycle.spec.ts :: predicates tenant and school on membership and replay reads",
+   "red": "\u25cf J140 membership, isolation, locking and denial log \u203a predicates tenant and school on membership and replay reads | expect(received).toMatchObject(expected) || Tests:       1 failed, 27 skipped, 28 total",
+   "green": "Tests:       27 skipped, 1 passed, 28 total",
+   "code": "backend/src/audit/operation-evidence-publication.service.ts",
+   "mutation": [
+    {
+     "find": "where: { ...scope, id: command.id },",
+     "replace": "where: { tenant_id: actor.tenantId, id: command.id },"
+    }
+   ],
+   "measured_at": "68c38e005f"
+  },
+  {
+   "criterion": "D01-passed-only [AC3]",
+   "clause": "FR-016 (features/feature-55-api-provider-observability.md)",
+   "test": "backend/src/audit/operation-evidence-lifecycle.spec.ts :: computes complete from real writers",
+   "red": "\u25cf J140 school-named artifact-bound collection \u203a computes complete from real writers, then a retained failed correction makes it incomplete with no fallback | expect(received).toMatchObject(expected) || Tests:       1 failed, 27 skipped, 28 total",
+   "green": "Tests:       27 skipped, 1 passed, 28 total",
+   "code": "backend/src/audit/operation-evidence-publication.helper.ts",
+   "mutation": [
+    {
+     "find": "    result: 'passed',\n",
+     "replace": ""
+    }
+   ],
+   "measured_at": "68c38e005f"
+  },
+  {
+   "criterion": "D02-not-superseded [AC3]",
+   "clause": "FR-016 (features/feature-55-api-provider-observability.md)",
+   "test": "backend/src/audit/operation-evidence-lifecycle.spec.ts :: computes complete from real writers",
+   "red": "\u25cf J140 school-named artifact-bound collection \u203a computes complete from real writers, then a retained failed correction makes it incomplete with no fallback | expect(received).toMatchObject(expected) || Tests:       1 failed, 27 skipped, 28 total",
+   "green": "Tests:       27 skipped, 1 passed, 28 total",
+   "code": "backend/src/audit/operation-evidence-publication.helper.ts",
+   "mutation": [
+    {
+     "find": "    successor: { is: null },\n",
+     "replace": ""
+    }
+   ],
+   "measured_at": "68c38e005f"
+  },
+  {
+   "criterion": "D03-expired [AC3]",
+   "clause": "FR-016 (features/feature-55-api-provider-observability.md)",
+   "test": "backend/src/audit/operation-evidence-lifecycle.spec.ts :: keeps old unvalidated links, expired results",
+   "red": "\u25cf J140 school-named artifact-bound collection \u203a keeps old unvalidated links, expired results and a missing recovery chain incomplete | expect(received).toBe(expected) // Object.is equality || Tests:       1 failed, 27 skipped, 28 total",
+   "green": "Tests:       27 skipped, 1 passed, 28 total",
+   "code": "backend/src/audit/operation-evidence-publication.helper.ts",
+   "mutation": [
+    {
+     "find": "    effective_to: { gt: now },\n",
+     "replace": ""
+    }
+   ],
+   "measured_at": "68c38e005f"
+  },
+  {
+   "criterion": "D04-not-yet [AC3]",
+   "clause": "FR-016 (features/feature-55-api-provider-observability.md)",
+   "test": "backend/src/audit/operation-evidence-lifecycle.spec.ts :: keeps old unvalidated links, expired results",
+   "red": "\u25cf J140 school-named artifact-bound collection \u203a keeps old unvalidated links, expired results and a missing recovery chain incomplete | expect(received).toBe(expected) // Object.is equality || Tests:       1 failed, 27 skipped, 28 total",
+   "green": "Tests:       27 skipped, 1 passed, 28 total",
+   "code": "backend/src/audit/operation-evidence-publication.helper.ts",
+   "mutation": [
+    {
+     "find": "    effective_from: { lte: now },\n",
+     "replace": ""
+    }
+   ],
+   "measured_at": "68c38e005f"
+  },
+  {
+   "criterion": "D05-seal [AC3]",
+   "clause": "FR-016 (features/feature-55-api-provider-observability.md)",
+   "test": "backend/src/audit/operation-evidence-lifecycle.spec.ts :: computes complete from real writers",
+   "red": "\u25cf J140 school-named artifact-bound collection \u203a computes complete from real writers, then a retained failed correction makes it incomplete with no fallback | expect(received).toBe(expected) // Object.is equality || Tests:       1 failed, 27 skipped, 28 total",
+   "green": "Tests:       27 skipped, 1 passed, 28 total",
+   "code": "backend/src/audit/api-provider-observability.service.ts",
+   "mutation": [
+    {
+     "find": "        .filter((r) => r.publication?.link_digest === evidenceLinkDigest(r))\n",
+     "replace": ""
+    }
+   ],
+   "measured_at": "68c38e005f"
+  },
+  {
+   "criterion": "D06-unpublished-link [AC3]",
+   "clause": "FR-016 (features/feature-55-api-provider-observability.md)",
+   "test": "backend/src/audit/operation-evidence-lifecycle.spec.ts :: keeps old unvalidated links, expired results",
+   "red": "\u25cf J140 school-named artifact-bound collection \u203a keeps old unvalidated links, expired results and a missing recovery chain incomplete | expect(received).toBe(expected) // Object.is equality || Tests:       1 failed, 27 skipped, 28 total",
+   "green": "Tests:       27 skipped, 1 passed, 28 total",
+   "code": "backend/src/audit/api-provider-observability.service.ts",
+   "mutation": [
+    {
+     "find": "            publication: { is: currentEvidencePublication(now) },\n",
+     "replace": ""
+    },
+    {
+     "find": "        .filter((r) => r.publication?.link_digest === evidenceLinkDigest(r))\n",
+     "replace": ""
+    }
+   ],
+   "measured_at": "68c38e005f"
+  },
+  {
+   "criterion": "DB01-revocation-update-delete [AC3]",
+   "clause": "FR-019 (features/feature-33-security-operations.md)",
+   "test": "backend/src/security-ops/security-audit-lifecycle.repo-contract.test.ts :: runs real writers",
+   "red": "\u25cf J130/J140 committed-chain persistence and process handoff \u203a runs real writers, revoked offline replay, retained failed results, corrections, audit rollback, history and RLS refusals | Command failed: /opt/homebrew/Cellar/node/26.14.0_2/bin/node /Users/milton/Projects/BrightPath-runtime/work/w-bld-module-build-security-audit-1222/backend/src/security-ops/security-audit-lifecycle.pglite-runner.cjs /Users/milton/Projects/BrightPath-runtime/work/w-bld-module-build-security-audit-1222 {\"actor\":{\"tenantId\":\"11111111-1111-4111-8111-111111111111\",\"schoolId\":\"aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa\",\"userId\":\"10000000-0000-4000-8000-000000000001\"},\"assignment\":{\"id\":\"80000000-0000-4000-8000-000000000003\",\"roundId\":\"80000000-0000-4000-8000-000000000009\",\"officerId\":\"80000000-0000-4000-8000-000000000001\",\"windowStart\":\"2026-12-22T08:00:00Z\",\"windowEnd\":\"2026-12-22T10:00:00Z\",\"requiredCheckpoints\":[\"Gate A\"],\"completionRule\":{\"requireLocationFix\":true,\"requireCaptureInWindow\":true,\"allowLate\":false},\"reasonReference\":\"school-round-plan-1\",\"evidenceReference\":\"round-plan-evidence-1\"}} || Tests:       1 failed, 1 total",
+   "green": "Tests:       1 passed, 1 total",
+   "code": "backend/src/security-ops/security-audit-lifecycle.pglite-runner.cjs",
+   "mutation": [
+    {
+     "find": "    assert.deepEqual(drift.mismatches, []);\n",
+     "replace": "    assert.deepEqual(drift.mismatches, []);\n    await db.exec(\"DROP TRIGGER round_revocation_append_only ON public.security_round_assignment_revocations\");\n"
+    }
+   ],
+   "measured_at": "68c38e005f"
+  },
+  {
+   "criterion": "DB02-revocation-truncate [AC3]",
+   "clause": "FR-019 (features/feature-33-security-operations.md)",
+   "test": "backend/src/security-ops/security-audit-lifecycle.repo-contract.test.ts :: runs real writers",
+   "red": "\u25cf J130/J140 committed-chain persistence and process handoff \u203a runs real writers, revoked offline replay, retained failed results, corrections, audit rollback, history and RLS refusals | Command failed: /opt/homebrew/Cellar/node/26.14.0_2/bin/node /Users/milton/Projects/BrightPath-runtime/work/w-bld-module-build-security-audit-1222/backend/src/security-ops/security-audit-lifecycle.pglite-runner.cjs /Users/milton/Projects/BrightPath-runtime/work/w-bld-module-build-security-audit-1222 {\"actor\":{\"tenantId\":\"11111111-1111-4111-8111-111111111111\",\"schoolId\":\"aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa\",\"userId\":\"10000000-0000-4000-8000-000000000001\"},\"assignment\":{\"id\":\"80000000-0000-4000-8000-000000000003\",\"roundId\":\"80000000-0000-4000-8000-000000000009\",\"officerId\":\"80000000-0000-4000-8000-000000000001\",\"windowStart\":\"2026-12-22T08:00:00Z\",\"windowEnd\":\"2026-12-22T10:00:00Z\",\"requiredCheckpoints\":[\"Gate A\"],\"completionRule\":{\"requireLocationFix\":true,\"requireCaptureInWindow\":true,\"allowLate\":false},\"reasonReference\":\"school-round-plan-1\",\"evidenceReference\":\"round-plan-evidence-1\"}} || Tests:       1 failed, 1 total",
+   "green": "Tests:       1 passed, 1 total",
+   "code": "backend/src/security-ops/security-audit-lifecycle.pglite-runner.cjs",
+   "mutation": [
+    {
+     "find": "    assert.deepEqual(drift.mismatches, []);\n",
+     "replace": "    assert.deepEqual(drift.mismatches, []);\n    await db.exec(\"DROP TRIGGER round_revocation_no_truncate ON public.security_round_assignment_revocations\");\n"
+    }
+   ],
+   "measured_at": "68c38e005f"
+  },
+  {
+   "criterion": "DB03-publication-update-delete [AC3]",
+   "clause": "FR-015 (features/feature-55-api-provider-observability.md)",
+   "test": "backend/src/security-ops/security-audit-lifecycle.repo-contract.test.ts :: runs real writers",
+   "red": "\u25cf J130/J140 committed-chain persistence and process handoff \u203a runs real writers, revoked offline replay, retained failed results, corrections, audit rollback, history and RLS refusals | Command failed: /opt/homebrew/Cellar/node/26.14.0_2/bin/node /Users/milton/Projects/BrightPath-runtime/work/w-bld-module-build-security-audit-1222/backend/src/security-ops/security-audit-lifecycle.pglite-runner.cjs /Users/milton/Projects/BrightPath-runtime/work/w-bld-module-build-security-audit-1222 {\"actor\":{\"tenantId\":\"11111111-1111-4111-8111-111111111111\",\"schoolId\":\"aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa\",\"userId\":\"10000000-0000-4000-8000-000000000001\"},\"assignment\":{\"id\":\"80000000-0000-4000-8000-000000000003\",\"roundId\":\"80000000-0000-4000-8000-000000000009\",\"officerId\":\"80000000-0000-4000-8000-000000000001\",\"windowStart\":\"2026-12-22T08:00:00Z\",\"windowEnd\":\"2026-12-22T10:00:00Z\",\"requiredCheckpoints\":[\"Gate A\"],\"completionRule\":{\"requireLocationFix\":true,\"requireCaptureInWindow\":true,\"allowLate\":false},\"reasonReference\":\"school-round-plan-1\",\"evidenceReference\":\"round-plan-evidence-1\"}} || Tests:       1 failed, 1 total",
+   "green": "Tests:       1 passed, 1 total",
+   "code": "backend/src/security-ops/security-audit-lifecycle.pglite-runner.cjs",
+   "mutation": [
+    {
+     "find": "    assert.deepEqual(drift.mismatches, []);\n",
+     "replace": "    assert.deepEqual(drift.mismatches, []);\n    await db.exec(\"DROP TRIGGER evidence_publication_append_only ON public.operation_evidence_publications\");\n"
+    }
+   ],
+   "measured_at": "68c38e005f"
+  },
+  {
+   "criterion": "DB04-publication-truncate [AC3]",
+   "clause": "FR-015 (features/feature-55-api-provider-observability.md)",
+   "test": "backend/src/security-ops/security-audit-lifecycle.repo-contract.test.ts :: runs real writers",
+   "red": "\u25cf J130/J140 committed-chain persistence and process handoff \u203a runs real writers, revoked offline replay, retained failed results, corrections, audit rollback, history and RLS refusals | Command failed: /opt/homebrew/Cellar/node/26.14.0_2/bin/node /Users/milton/Projects/BrightPath-runtime/work/w-bld-module-build-security-audit-1222/backend/src/security-ops/security-audit-lifecycle.pglite-runner.cjs /Users/milton/Projects/BrightPath-runtime/work/w-bld-module-build-security-audit-1222 {\"actor\":{\"tenantId\":\"11111111-1111-4111-8111-111111111111\",\"schoolId\":\"aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa\",\"userId\":\"10000000-0000-4000-8000-000000000001\"},\"assignment\":{\"id\":\"80000000-0000-4000-8000-000000000003\",\"roundId\":\"80000000-0000-4000-8000-000000000009\",\"officerId\":\"80000000-0000-4000-8000-000000000001\",\"windowStart\":\"2026-12-22T08:00:00Z\",\"windowEnd\":\"2026-12-22T10:00:00Z\",\"requiredCheckpoints\":[\"Gate A\"],\"completionRule\":{\"requireLocationFix\":true,\"requireCaptureInWindow\":true,\"allowLate\":false},\"reasonReference\":\"school-round-plan-1\",\"evidenceReference\":\"round-plan-evidence-1\"}} || Tests:       1 failed, 1 total",
+   "green": "Tests:       1 passed, 1 total",
+   "code": "backend/src/security-ops/security-audit-lifecycle.pglite-runner.cjs",
+   "mutation": [
+    {
+     "find": "    assert.deepEqual(drift.mismatches, []);\n",
+     "replace": "    assert.deepEqual(drift.mismatches, []);\n    await db.exec(\"DROP TRIGGER evidence_publication_no_truncate ON public.operation_evidence_publications\");\n"
+    }
+   ],
+   "measured_at": "68c38e005f"
+  },
+  {
+   "criterion": "DB05-revocation-client-read [AC5]",
+   "clause": "FR-019 (features/feature-33-security-operations.md)",
+   "test": "backend/src/security-ops/security-audit-lifecycle.repo-contract.test.ts :: runs real writers",
+   "red": "\u25cf J130/J140 committed-chain persistence and process handoff \u203a runs real writers, revoked offline replay, retained failed results, corrections, audit rollback, history and RLS refusals | Command failed: /opt/homebrew/Cellar/node/26.14.0_2/bin/node /Users/milton/Projects/BrightPath-runtime/work/w-bld-module-build-security-audit-1222/backend/src/security-ops/security-audit-lifecycle.pglite-runner.cjs /Users/milton/Projects/BrightPath-runtime/work/w-bld-module-build-security-audit-1222 {\"actor\":{\"tenantId\":\"11111111-1111-4111-8111-111111111111\",\"schoolId\":\"aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa\",\"userId\":\"10000000-0000-4000-8000-000000000001\"},\"assignment\":{\"id\":\"80000000-0000-4000-8000-000000000003\",\"roundId\":\"80000000-0000-4000-8000-000000000009\",\"officerId\":\"80000000-0000-4000-8000-000000000001\",\"windowStart\":\"2026-12-22T08:00:00Z\",\"windowEnd\":\"2026-12-22T10:00:00Z\",\"requiredCheckpoints\":[\"Gate A\"],\"completionRule\":{\"requireLocationFix\":true,\"requireCaptureInWindow\":true,\"allowLate\":false},\"reasonReference\":\"school-round-plan-1\",\"evidenceReference\":\"round-plan-evidence-1\"}} || Tests:       1 failed, 1 total",
+   "green": "Tests:       1 passed, 1 total",
+   "code": "backend/src/security-ops/security-audit-lifecycle.pglite-runner.cjs",
+   "mutation": [
+    {
+     "find": "    assert.deepEqual(drift.mismatches, []);\n",
+     "replace": "    assert.deepEqual(drift.mismatches, []);\n    await db.exec(\"GRANT SELECT ON public.security_round_assignment_revocations TO authenticated\");\n"
+    }
+   ],
+   "measured_at": "68c38e005f"
+  },
+  {
+   "criterion": "DB06-publication-client-read [AC5]",
+   "clause": "FR-015 (features/feature-55-api-provider-observability.md)",
+   "test": "backend/src/security-ops/security-audit-lifecycle.repo-contract.test.ts :: runs real writers",
+   "red": "\u25cf J130/J140 committed-chain persistence and process handoff \u203a runs real writers, revoked offline replay, retained failed results, corrections, audit rollback, history and RLS refusals | Command failed: /opt/homebrew/Cellar/node/26.14.0_2/bin/node /Users/milton/Projects/BrightPath-runtime/work/w-bld-module-build-security-audit-1222/backend/src/security-ops/security-audit-lifecycle.pglite-runner.cjs /Users/milton/Projects/BrightPath-runtime/work/w-bld-module-build-security-audit-1222 {\"actor\":{\"tenantId\":\"11111111-1111-4111-8111-111111111111\",\"schoolId\":\"aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa\",\"userId\":\"10000000-0000-4000-8000-000000000001\"},\"assignment\":{\"id\":\"80000000-0000-4000-8000-000000000003\",\"roundId\":\"80000000-0000-4000-8000-000000000009\",\"officerId\":\"80000000-0000-4000-8000-000000000001\",\"windowStart\":\"2026-12-22T08:00:00Z\",\"windowEnd\":\"2026-12-22T10:00:00Z\",\"requiredCheckpoints\":[\"Gate A\"],\"completionRule\":{\"requireLocationFix\":true,\"requireCaptureInWindow\":true,\"allowLate\":false},\"reasonReference\":\"school-round-plan-1\",\"evidenceReference\":\"round-plan-evidence-1\"}} || Tests:       1 failed, 1 total",
+   "green": "Tests:       1 passed, 1 total",
+   "code": "backend/src/security-ops/security-audit-lifecycle.pglite-runner.cjs",
+   "mutation": [
+    {
+     "find": "    assert.deepEqual(drift.mismatches, []);\n",
+     "replace": "    assert.deepEqual(drift.mismatches, []);\n    await db.exec(\"GRANT SELECT ON public.operation_evidence_publications TO authenticated\");\n"
+    }
+   ],
+   "measured_at": "68c38e005f"
+  },
+  {
+   "criterion": "DB14-published-link-guard [AC3]",
+   "clause": "FR-015 (features/feature-55-api-provider-observability.md)",
+   "test": "backend/src/security-ops/security-audit-lifecycle.repo-contract.test.ts :: runs real writers",
+   "red": "\u25cf J130/J140 committed-chain persistence and process handoff \u203a runs real writers, revoked offline replay, retained failed results, corrections, audit rollback, history and RLS refusals | Command failed: /opt/homebrew/Cellar/node/26.14.0_2/bin/node /Users/milton/Projects/BrightPath-runtime/work/w-bld-module-build-security-audit-1222/backend/src/security-ops/security-audit-lifecycle.pglite-runner.cjs /Users/milton/Projects/BrightPath-runtime/work/w-bld-module-build-security-audit-1222 {\"actor\":{\"tenantId\":\"11111111-1111-4111-8111-111111111111\",\"schoolId\":\"aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa\",\"userId\":\"10000000-0000-4000-8000-000000000001\"},\"assignment\":{\"id\":\"80000000-0000-4000-8000-000000000003\",\"roundId\":\"80000000-0000-4000-8000-000000000009\",\"officerId\":\"80000000-0000-4000-8000-000000000001\",\"windowStart\":\"2026-12-22T08:00:00Z\",\"windowEnd\":\"2026-12-22T10:00:00Z\",\"requiredCheckpoints\":[\"Gate A\"],\"completionRule\":{\"requireLocationFix\":true,\"requireCaptureInWindow\":true,\"allowLate\":false},\"reasonReference\":\"school-round-plan-1\",\"evidenceReference\":\"round-plan-evidence-1\"}} || Tests:       1 failed, 1 total",
+   "green": "Tests:       1 passed, 1 total",
+   "code": "backend/src/security-ops/security-audit-lifecycle.pglite-runner.cjs",
+   "mutation": [
+    {
+     "find": "    assert.deepEqual(drift.mismatches, []);\n",
+     "replace": "    assert.deepEqual(drift.mismatches, []);\n    await db.exec(\"DROP TRIGGER evidence_link_published_append_only ON public.operation_evidence_links; CREATE TRIGGER evidence_link_published_append_only BEFORE UPDATE ON public.operation_evidence_links FOR EACH ROW WHEN (false) EXECUTE FUNCTION public.operation_evidence_link_published_guard()\");\n"
+    }
+   ],
+   "measured_at": "68c38e005f"
+  },
+  {
+   "criterion": "DB15-revocation-policy [AC5]",
+   "clause": "FR-019 (features/feature-33-security-operations.md)",
+   "test": "backend/src/security-ops/security-audit-lifecycle.repo-contract.test.ts :: runs real writers",
+   "red": "\u25cf J130/J140 committed-chain persistence and process handoff \u203a runs real writers, revoked offline replay, retained failed results, corrections, audit rollback, history and RLS refusals | Command failed: /opt/homebrew/Cellar/node/26.14.0_2/bin/node /Users/milton/Projects/BrightPath-runtime/work/w-bld-module-build-security-audit-1222/backend/src/security-ops/security-audit-lifecycle.pglite-runner.cjs /Users/milton/Projects/BrightPath-runtime/work/w-bld-module-build-security-audit-1222 {\"actor\":{\"tenantId\":\"11111111-1111-4111-8111-111111111111\",\"schoolId\":\"aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa\",\"userId\":\"10000000-0000-4000-8000-000000000001\"},\"assignment\":{\"id\":\"80000000-0000-4000-8000-000000000003\",\"roundId\":\"80000000-0000-4000-8000-000000000009\",\"officerId\":\"80000000-0000-4000-8000-000000000001\",\"windowStart\":\"2026-12-22T08:00:00Z\",\"windowEnd\":\"2026-12-22T10:00:00Z\",\"requiredCheckpoints\":[\"Gate A\"],\"completionRule\":{\"requireLocationFix\":true,\"requireCaptureInWindow\":true,\"allowLate\":false},\"reasonReference\":\"school-round-plan-1\",\"evidenceReference\":\"round-plan-evidence-1\"}} || Tests:       1 failed, 1 total",
+   "green": "Tests:       1 passed, 1 total",
+   "code": "backend/src/security-ops/security-audit-lifecycle.pglite-runner.cjs",
+   "mutation": [
+    {
+     "find": "    assert.deepEqual(drift.mismatches, []);\n",
+     "replace": "    assert.deepEqual(drift.mismatches, []);\n    await db.exec(\"DROP POLICY security_round_assignment_revocations_deny_direct ON public.security_round_assignment_revocations\");\n"
+    }
+   ],
+   "measured_at": "68c38e005f"
+  },
+  {
+   "criterion": "DB16-publication-policy [AC5]",
+   "clause": "FR-015 (features/feature-55-api-provider-observability.md)",
+   "test": "backend/src/security-ops/security-audit-lifecycle.repo-contract.test.ts :: runs real writers",
+   "red": "\u25cf J130/J140 committed-chain persistence and process handoff \u203a runs real writers, revoked offline replay, retained failed results, corrections, audit rollback, history and RLS refusals | Command failed: /opt/homebrew/Cellar/node/26.14.0_2/bin/node /Users/milton/Projects/BrightPath-runtime/work/w-bld-module-build-security-audit-1222/backend/src/security-ops/security-audit-lifecycle.pglite-runner.cjs /Users/milton/Projects/BrightPath-runtime/work/w-bld-module-build-security-audit-1222 {\"actor\":{\"tenantId\":\"11111111-1111-4111-8111-111111111111\",\"schoolId\":\"aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa\",\"userId\":\"10000000-0000-4000-8000-000000000001\"},\"assignment\":{\"id\":\"80000000-0000-4000-8000-000000000003\",\"roundId\":\"80000000-0000-4000-8000-000000000009\",\"officerId\":\"80000000-0000-4000-8000-000000000001\",\"windowStart\":\"2026-12-22T08:00:00Z\",\"windowEnd\":\"2026-12-22T10:00:00Z\",\"requiredCheckpoints\":[\"Gate A\"],\"completionRule\":{\"requireLocationFix\":true,\"requireCaptureInWindow\":true,\"allowLate\":false},\"reasonReference\":\"school-round-plan-1\",\"evidenceReference\":\"round-plan-evidence-1\"}} || Tests:       1 failed, 1 total",
+   "green": "Tests:       1 passed, 1 total",
+   "code": "backend/src/security-ops/security-audit-lifecycle.pglite-runner.cjs",
+   "mutation": [
+    {
+     "find": "    assert.deepEqual(drift.mismatches, []);\n",
+     "replace": "    assert.deepEqual(drift.mismatches, []);\n    await db.exec(\"DROP POLICY operation_evidence_publications_deny_direct ON public.operation_evidence_publications\");\n"
+    }
+   ],
+   "measured_at": "68c38e005f"
+  },
+  {
+   "criterion": "L01-types-school [AC5]",
+   "clause": "FR-025 (features/feature-33-security-operations.md)",
+   "test": "backend/src/security-ops/security-governed-routes.spec.ts :: publishes a type and lists only the caller school",
+   "red": "\u25cf FR-025 governed lifecycle routes \u203a publishes a type and lists only the caller school, without digests or foreign rows | expect(received).toEqual(expected) // deep equality || Tests:       1 failed, 22 skipped, 23 total",
+   "green": "Tests:       22 skipped, 1 passed, 23 total",
+   "code": "backend/src/security-ops/security-governed-configuration.service.ts",
+   "mutation": [
+    {
+     "find": "        ...lifecycleScope(actor),\n        ...afterSecurityCursor",
+     "replace": "        tenant_id: actor.tenantId,\n        ...afterSecurityCursor"
+    }
+   ],
+   "measured_at": "68c38e005f"
+  },
+  {
+   "criterion": "L02-types-page [AC3]",
+   "clause": "FR-025 (features/feature-33-security-operations.md)",
+   "test": "backend/src/security-ops/security-governed-routes.spec.ts :: pages types with a cursor",
+   "red": "\u25cf FR-025 governed lifecycle routes \u203a pages types with a cursor and never past the requested limit | expect(received).toHaveLength(expected) || Tests:       1 failed, 22 skipped, 23 total",
+   "green": "Tests:       22 skipped, 1 passed, 23 total",
+   "code": "backend/src/security-ops/security-governed-configuration.service.ts",
+   "mutation": [
+    {
+     "find": "const page = securityPage(rows, limit);",
+     "replace": "const page = securityPage(rows, 1000);"
+    }
+   ],
+   "measured_at": "68c38e005f"
+  },
+  {
+   "criterion": "L03-safety-order-owner [AC5]",
+   "clause": "FR-025 (features/feature-33-security-operations.md)",
+   "test": "backend/src/security-ops/security-governed-routes.spec.ts :: records a safety decision and lists the order history",
+   "red": "\u25cf FR-025 governed lifecycle routes \u203a records a safety decision and lists the order history of this school only | expect(received).rejects.toMatchObject() || Tests:       1 failed, 22 skipped, 23 total",
+   "green": "Tests:       22 skipped, 1 passed, 23 total",
+   "code": "backend/src/security-ops/facility-safety-decision.service.ts",
+   "mutation": [
+    {
+     "find": "    await requireWorkOrder(this.prisma, actor, workOrderId);\n",
+     "replace": ""
+    }
+   ],
+   "measured_at": "68c38e005f"
+  },
+  {
+   "criterion": "L04-safety-cursor [AC3]",
+   "clause": "FR-025 (features/feature-33-security-operations.md)",
+   "test": "backend/src/security-ops/security-governed-routes.spec.ts :: records a safety decision and lists the order history",
+   "red": "\u25cf FR-025 governed lifecycle routes \u203a records a safety decision and lists the order history of this school only | expect(received).toEqual(expected) // deep equality || Tests:       1 failed, 22 skipped, 23 total",
+   "green": "Tests:       22 skipped, 1 passed, 23 total",
+   "code": "backend/src/security-ops/facility-safety-decision.service.ts",
+   "mutation": [
+    {
+     "find": "          ...(cursor && {",
+     "replace": "          ...(!cursor && cursor && {"
+    }
+   ],
+   "measured_at": "68c38e005f"
+  },
+  {
+   "criterion": "L05-rounds-school [AC5]",
+   "clause": "FR-025 (features/feature-33-security-operations.md)",
+   "test": "backend/src/security-ops/security-governed-routes.spec.ts :: issues, reassigns, revokes and lists round assignments",
+   "red": "\u25cf FR-025 governed lifecycle routes \u203a issues, reassigns, revokes and lists round assignments of this school only | expect(received).toEqual(expected) // deep equality || Tests:       1 failed, 22 skipped, 23 total",
+   "green": "Tests:       22 skipped, 1 passed, 23 total",
+   "code": "backend/src/security-ops/security-round-assignment-lifecycle.service.ts",
+   "mutation": [
+    {
+     "find": "        ...lifecycleScope(actor),\n        ...afterSecurityCursor",
+     "replace": "        tenant_id: actor.tenantId,\n        ...afterSecurityCursor"
+    }
+   ],
+   "measured_at": "68c38e005f"
+  },
+  {
+   "criterion": "L06-rounds-reader [AC4]",
+   "clause": "FR-025 (features/feature-33-security-operations.md)",
+   "test": "backend/src/security-ops/security-governed-routes.spec.ts :: refuses the assignment list",
+   "red": "\u25cf FR-025 governed lifecycle routes \u203a refuses the assignment list to a person who is not a named approver | expect(received).rejects.toMatchObject() || Tests:       1 failed, 21 skipped, 1 passed, 23 total",
+   "green": "Tests:       21 skipped, 2 passed, 23 total",
+   "code": "backend/src/security-ops/security-round-assignment-lifecycle.helper.ts",
+   "mutation": [
+    {
+     "find": "    !(await principalInSchool(prisma, actor, actor.userId)) ||\n    !(await source.isNamedApprover(\n      actor.schoolId,\n      'security_round_assignments',\n      actor.userId,\n    ))",
+     "replace": "    false"
+    }
+   ],
+   "measured_at": "68c38e005f"
+  },
+  {
+   "criterion": "L07-family-gate [AC4]",
+   "clause": "FR-025 (features/feature-33-security-operations.md)",
+   "test": "backend/src/security-ops/security-governed-routes.spec.ts :: registers the routes and writers",
+   "red": "\u25cf FR-025 governed lifecycle routes \u203a registers the routes and writers with the security family controllers | expect(received).toContain(expected) // indexOf || Tests:       1 failed, 22 skipped, 23 total",
+   "green": "Tests:       22 skipped, 1 passed, 23 total",
+   "code": "backend/src/security-ops/security-ops.module.ts",
+   "mutation": [
+    {
+     "find": "    FacilitySafetyDecisionsController,\n    SecurityRoundAssignmentsController,\n  ],",
+     "replace": "    SecurityRoundAssignmentsController,\n  ],"
+    }
+   ],
+   "measured_at": "68c38e005f"
+  },
+  {
+   "criterion": "L08-self-assignee [AC4]",
+   "clause": "FR-024 (features/feature-33-security-operations.md)",
+   "test": "backend/src/security-ops/security-governed-lifecycle.spec.ts :: refuses a safety decision by the order assignee_id",
+   "red": "\u25cf governed writers: isolation, actor binding, locking and denial log \u203a refuses a safety decision by the order assignee_id | expect(received).rejects.toMatchObject() || Tests:       1 failed, 40 skipped, 41 total",
+   "green": "Tests:       40 skipped, 1 passed, 41 total",
+   "code": "backend/src/security-ops/facility-safety-decision.service.ts",
+   "mutation": [
+    {
+     "find": "[order.assignee_id, order.completed_by]",
+     "replace": "[order.completed_by]"
+    }
+   ],
+   "measured_at": "68c38e005f"
+  },
+  {
+   "criterion": "L09-self-completer [AC4]",
+   "clause": "FR-024 (features/feature-33-security-operations.md)",
+   "test": "backend/src/security-ops/security-governed-lifecycle.spec.ts :: refuses a safety decision by the order completed_by",
+   "red": "\u25cf governed writers: isolation, actor binding, locking and denial log \u203a refuses a safety decision by the order completed_by | expect(received).rejects.toMatchObject() || Tests:       1 failed, 40 skipped, 41 total",
+   "green": "Tests:       40 skipped, 1 passed, 41 total",
+   "code": "backend/src/security-ops/facility-safety-decision.service.ts",
+   "mutation": [
+    {
+     "find": "[order.assignee_id, order.completed_by]",
+     "replace": "[order.assignee_id]"
+    }
+   ],
+   "measured_at": "68c38e005f"
+  },
+  {
+   "criterion": "L10-denied-fact [AC3]",
+   "clause": "FR-026 (features/feature-33-security-operations.md)",
+   "test": "backend/src/security-ops/security-governed-routes.spec.ts :: leaves a denied audit fact",
+   "red": "\u25cf FR-025 governed lifecycle routes \u203a leaves a denied audit fact with no target for a refused appointment, approver or self decision | expect(received).toEqual(expected) // deep equality || Tests:       1 failed, 22 skipped, 23 total",
+   "green": "Tests:       22 skipped, 1 passed, 23 total",
+   "code": "backend/src/audit/integrity/denied-authority-fact.helper.ts",
+   "mutation": [
+    {
+     "find": "    if (reason)\n",
+     "replace": "    if (reason && false)\n"
+    }
+   ],
+   "measured_at": "68c38e005f"
+  },
+  {
+   "criterion": "E20-list-school [AC5]",
+   "clause": "FR-017 (features/feature-55-api-provider-observability.md)",
+   "test": "backend/src/audit/operation-evidence-routes.spec.ts :: pages only the caller school publications",
+   "red": "\u25cf feature 55 FR-017 operation evidence publication routes \u203a pages only the caller school publications, at most the limit | expect(received).toBe(expected) // Object.is equality || Tests:       1 failed, 18 skipped, 19 total",
+   "green": "Tests:       18 skipped, 1 passed, 19 total",
+   "code": "backend/src/audit/operation-evidence-publication-reader.service.ts",
+   "mutation": [
+    {
+     "find": "where: { ...scope, ...(query.cursor && { id: { gt: query.cursor } }) },",
+     "replace": "where: { tenant_id: actor.tenantId, ...(query.cursor && { id: { gt: query.cursor } }) },"
+    }
+   ],
+   "measured_at": "68c38e005f"
+  },
+  {
+   "criterion": "E21-list-limit [AC3]",
+   "clause": "FR-017 (features/feature-55-api-provider-observability.md)",
+   "test": "backend/src/audit/operation-evidence-routes.spec.ts :: pages only the caller school publications",
+   "red": "\u25cf feature 55 FR-017 operation evidence publication routes \u203a pages only the caller school publications, at most the limit | expect(received).toEqual(expected) // deep equality || Tests:       1 failed, 18 skipped, 19 total",
+   "green": "Tests:       18 skipped, 1 passed, 19 total",
+   "code": "backend/src/audit/operation-evidence-publication-reader.service.ts",
+   "mutation": [
+    {
+     "find": "const data = rows.slice(0, limit).map(publicationView);",
+     "replace": "const data = rows.map(publicationView);"
+    }
+   ],
+   "measured_at": "68c38e005f"
+  },
+  {
+   "criterion": "E22-list-named [AC4]",
+   "clause": "FR-017 (features/feature-55-api-provider-observability.md)",
+   "test": "backend/src/audit/operation-evidence-routes.spec.ts :: refuses the list to another school collector-less person",
+   "red": "\u25cf feature 55 FR-017 operation evidence publication routes \u203a refuses the list to another school collector-less person and leaves a denied fact without a target | expect(received).rejects.toMatchObject() || Tests:       1 failed, 18 skipped, 19 total",
+   "green": "Tests:       18 skipped, 1 passed, 19 total",
+   "code": "backend/src/audit/operation-evidence-publication-reader.service.ts",
+   "mutation": [
+    {
+     "find": "!(await this.collectors.isNamedApprover(\n        actor.schoolId,\n        'operation_evidence_collection',\n        actor.userId,\n      ))",
+     "replace": "false"
+    }
+   ],
+   "measured_at": "68c38e005f"
+  },
+  {
+   "criterion": "E23-list-unbound [AC4]",
+   "clause": "FR-017 (features/feature-55-api-provider-observability.md)",
+   "test": "backend/src/audit/operation-evidence-routes.spec.ts :: refuses both routes while no collector binding exists",
+   "red": "\u25cf feature 55 FR-017 operation evidence publication routes \u203a refuses both routes while no collector binding exists | expect(received).rejects.toMatchObject() || Tests:       1 failed, 18 skipped, 19 total",
+   "green": "Tests:       18 skipped, 1 passed, 19 total",
+   "code": "backend/src/audit/operation-evidence-publication-reader.service.ts",
+   "mutation": [
+    {
+     "find": "if (!this.collectors) evidencePublicationUnavailable();",
+     "replace": "if (!this.collectors) return { data: [], has_more: false, next_cursor: null };"
+    }
+   ],
+   "measured_at": "68c38e005f"
+  },
+  {
+   "criterion": "E24-registration [AC3]",
+   "clause": "FR-017 (features/feature-55-api-provider-observability.md)",
+   "test": "backend/src/audit/operation-evidence-routes.spec.ts :: registers the controller and both services",
+   "red": "\u25cf feature 55 FR-017 operation evidence publication routes \u203a registers the controller and both services in the audit module | expect(received).toContain(expected) // indexOf || Tests:       1 failed, 18 skipped, 19 total",
+   "green": "Tests:       18 skipped, 1 passed, 19 total",
+   "code": "backend/src/audit/audit.module.ts",
+   "mutation": [
+    {
+     "find": "    OperationEvidencePublicationsController,\n  ],",
+     "replace": "  ],"
+    }
+   ],
+   "measured_at": "68c38e005f"
+  },
+  {
+   "criterion": "DB07-types-change [AC3]",
+   "clause": "FR-023 (features/feature-33-security-operations.md)",
+   "test": "backend/src/security-ops/security-governed-lifecycle.repo-contract.test.ts :: runs shipped lifecycle writers",
+   "red": "\u25cf J132/J133 committed-chain writer-to-reader persistence \u203a runs shipped lifecycle writers, closure, safety correction, audit rollback and direct-role refusals on PGlite | Command failed: /opt/homebrew/Cellar/node/26.14.0_2/bin/node /Users/milton/Projects/BrightPath-runtime/work/w-bld-module-build-security-audit-1222/backend/src/security-ops/security-governed-lifecycle.pglite-runner.cjs /Users/milton/Projects/BrightPath-runtime/work/w-bld-module-build-security-audit-1222 || Tests:       1 failed, 1 total",
+   "green": "Tests:       1 passed, 1 total",
+   "code": "backend/src/security-ops/security-governed-lifecycle.pglite-runner.cjs",
+   "mutation": [
+    {
+     "find": "    assert.ok(audit.rows.every((row) => row.changes.authority_reference === 'school-appointment-1'));\n",
+     "replace": "    assert.ok(audit.rows.every((row) => row.changes.authority_reference === 'school-appointment-1'));\n    await db.exec(\"DROP TRIGGER facility_work_order_types_append_only ON public.facility_work_order_types\");\n"
+    }
+   ],
+   "measured_at": "68c38e005f"
+  },
+  {
+   "criterion": "DB08-types-truncate [AC3]",
+   "clause": "FR-023 (features/feature-33-security-operations.md)",
+   "test": "backend/src/security-ops/security-governed-lifecycle.repo-contract.test.ts :: runs shipped lifecycle writers",
+   "red": "\u25cf J132/J133 committed-chain writer-to-reader persistence \u203a runs shipped lifecycle writers, closure, safety correction, audit rollback and direct-role refusals on PGlite | Command failed: /opt/homebrew/Cellar/node/26.14.0_2/bin/node /Users/milton/Projects/BrightPath-runtime/work/w-bld-module-build-security-audit-1222/backend/src/security-ops/security-governed-lifecycle.pglite-runner.cjs /Users/milton/Projects/BrightPath-runtime/work/w-bld-module-build-security-audit-1222 || Tests:       1 failed, 1 total",
+   "green": "Tests:       1 passed, 1 total",
+   "code": "backend/src/security-ops/security-governed-lifecycle.pglite-runner.cjs",
+   "mutation": [
+    {
+     "find": "    assert.ok(audit.rows.every((row) => row.changes.authority_reference === 'school-appointment-1'));\n",
+     "replace": "    assert.ok(audit.rows.every((row) => row.changes.authority_reference === 'school-appointment-1'));\n    await db.exec(\"DROP TRIGGER facility_work_order_types_no_truncate ON public.facility_work_order_types\");\n"
+    }
+   ],
+   "measured_at": "68c38e005f"
+  },
+  {
+   "criterion": "DB09-safety-change [AC3]",
+   "clause": "FR-023 (features/feature-33-security-operations.md)",
+   "test": "backend/src/security-ops/security-governed-lifecycle.repo-contract.test.ts :: runs shipped lifecycle writers",
+   "red": "\u25cf J132/J133 committed-chain writer-to-reader persistence \u203a runs shipped lifecycle writers, closure, safety correction, audit rollback and direct-role refusals on PGlite | Command failed: /opt/homebrew/Cellar/node/26.14.0_2/bin/node /Users/milton/Projects/BrightPath-runtime/work/w-bld-module-build-security-audit-1222/backend/src/security-ops/security-governed-lifecycle.pglite-runner.cjs /Users/milton/Projects/BrightPath-runtime/work/w-bld-module-build-security-audit-1222 || Tests:       1 failed, 1 total",
+   "green": "Tests:       1 passed, 1 total",
+   "code": "backend/src/security-ops/security-governed-lifecycle.pglite-runner.cjs",
+   "mutation": [
+    {
+     "find": "    assert.ok(audit.rows.every((row) => row.changes.authority_reference === 'school-appointment-1'));\n",
+     "replace": "    assert.ok(audit.rows.every((row) => row.changes.authority_reference === 'school-appointment-1'));\n    await db.exec(\"DROP TRIGGER facility_safety_decisions_append_only ON public.facility_work_order_safety_decisions\");\n"
+    }
+   ],
+   "measured_at": "68c38e005f"
+  },
+  {
+   "criterion": "DB10-safety-truncate [AC3]",
+   "clause": "FR-023 (features/feature-33-security-operations.md)",
+   "test": "backend/src/security-ops/security-governed-lifecycle.repo-contract.test.ts :: runs shipped lifecycle writers",
+   "red": "\u25cf J132/J133 committed-chain writer-to-reader persistence \u203a runs shipped lifecycle writers, closure, safety correction, audit rollback and direct-role refusals on PGlite | Command failed: /opt/homebrew/Cellar/node/26.14.0_2/bin/node /Users/milton/Projects/BrightPath-runtime/work/w-bld-module-build-security-audit-1222/backend/src/security-ops/security-governed-lifecycle.pglite-runner.cjs /Users/milton/Projects/BrightPath-runtime/work/w-bld-module-build-security-audit-1222 || Tests:       1 failed, 1 total",
+   "green": "Tests:       1 passed, 1 total",
+   "code": "backend/src/security-ops/security-governed-lifecycle.pglite-runner.cjs",
+   "mutation": [
+    {
+     "find": "    assert.ok(audit.rows.every((row) => row.changes.authority_reference === 'school-appointment-1'));\n",
+     "replace": "    assert.ok(audit.rows.every((row) => row.changes.authority_reference === 'school-appointment-1'));\n    await db.exec(\"DROP TRIGGER facility_safety_decisions_no_truncate ON public.facility_work_order_safety_decisions\");\n"
+    }
+   ],
+   "measured_at": "68c38e005f"
+  },
+  {
+   "criterion": "DB11-assignment-change [AC3]",
+   "clause": "FR-023 (features/feature-33-security-operations.md)",
+   "test": "backend/src/security-ops/security-governed-lifecycle.repo-contract.test.ts :: runs shipped lifecycle writers",
+   "red": "\u25cf J132/J133 committed-chain writer-to-reader persistence \u203a runs shipped lifecycle writers, closure, safety correction, audit rollback and direct-role refusals on PGlite | Command failed: /opt/homebrew/Cellar/node/26.14.0_2/bin/node /Users/milton/Projects/BrightPath-runtime/work/w-bld-module-build-security-audit-1222/backend/src/security-ops/security-governed-lifecycle.pglite-runner.cjs /Users/milton/Projects/BrightPath-runtime/work/w-bld-module-build-security-audit-1222 || Tests:       1 failed, 1 total",
+   "green": "Tests:       1 passed, 1 total",
+   "code": "backend/src/security-ops/security-governed-lifecycle.pglite-runner.cjs",
+   "mutation": [
+    {
+     "find": "    assert.ok(audit.rows.every((row) => row.changes.authority_reference === 'school-appointment-1'));\n",
+     "replace": "    assert.ok(audit.rows.every((row) => row.changes.authority_reference === 'school-appointment-1'));\n    await db.exec(\"DROP TRIGGER security_round_assignments_append_only ON public.security_round_assignments\");\n"
+    }
+   ],
+   "measured_at": "68c38e005f"
+  },
+  {
+   "criterion": "DB12-assignment-truncate [AC3]",
+   "clause": "FR-023 (features/feature-33-security-operations.md)",
+   "test": "backend/src/security-ops/security-governed-lifecycle.repo-contract.test.ts :: runs shipped lifecycle writers",
+   "red": "\u25cf J132/J133 committed-chain writer-to-reader persistence \u203a runs shipped lifecycle writers, closure, safety correction, audit rollback and direct-role refusals on PGlite | Command failed: /opt/homebrew/Cellar/node/26.14.0_2/bin/node /Users/milton/Projects/BrightPath-runtime/work/w-bld-module-build-security-audit-1222/backend/src/security-ops/security-governed-lifecycle.pglite-runner.cjs /Users/milton/Projects/BrightPath-runtime/work/w-bld-module-build-security-audit-1222 || Tests:       1 failed, 1 total",
+   "green": "Tests:       1 passed, 1 total",
+   "code": "backend/src/security-ops/security-governed-lifecycle.pglite-runner.cjs",
+   "mutation": [
+    {
+     "find": "    assert.ok(audit.rows.every((row) => row.changes.authority_reference === 'school-appointment-1'));\n",
+     "replace": "    assert.ok(audit.rows.every((row) => row.changes.authority_reference === 'school-appointment-1'));\n    await db.exec(\"DROP TRIGGER security_round_assignments_no_truncate ON public.security_round_assignments\");\n"
+    }
+   ],
+   "measured_at": "68c38e005f"
+  },
+  {
+   "criterion": "DB13-receipts [AC3]",
+   "clause": "FR-023 (features/feature-33-security-operations.md)",
+   "test": "backend/src/security-ops/security-governed-lifecycle.repo-contract.test.ts :: runs shipped lifecycle writers",
+   "red": "\u25cf J132/J133 committed-chain writer-to-reader persistence \u203a runs shipped lifecycle writers, closure, safety correction, audit rollback and direct-role refusals on PGlite | Command failed: /opt/homebrew/Cellar/node/26.14.0_2/bin/node /Users/milton/Projects/BrightPath-runtime/work/w-bld-module-build-security-audit-1222/backend/src/security-ops/security-governed-lifecycle.pglite-runner.cjs /Users/milton/Projects/BrightPath-runtime/work/w-bld-module-build-security-audit-1222 || Tests:       1 failed, 1 total",
+   "green": "Tests:       1 passed, 1 total",
+   "code": "backend/src/security-ops/security-governed-lifecycle.pglite-runner.cjs",
+   "mutation": [
+    {
+     "find": "    assert.ok(audit.rows.every((row) => row.changes.authority_reference === 'school-appointment-1'));\n",
+     "replace": "    assert.ok(audit.rows.every((row) => row.changes.authority_reference === 'school-appointment-1'));\n    await db.exec(\"DROP TRIGGER security_lifecycle_receipts_append_only ON public.audit_logs\");\n"
+    }
+   ],
+   "measured_at": "68c38e005f"
+  },
+  {
+   "criterion": "C-FR023 [AC3]",
+   "clause": "FR-023 (features/feature-33-security-operations.md)",
+   "test": "backend/src/security-ops/security-governed-lifecycle.repo-contract.test.ts :: runs shipped lifecycle writers",
+   "red": "(written before the code) AssertionError: Missing expected rejection: UPDATE public.facility_work_order_types SET tenant_id = tenant_id",
+   "green": "Tests: 1 passed, 1 total",
+   "code": "supabase/migrations/20261222123100_security_lifecycle_history_append_only.sql",
+   "measured_at": "the commit that added the behaviour"
+  },
+  {
+   "criterion": "C-FR024 [AC4]",
+   "clause": "FR-024 (features/feature-33-security-operations.md)",
+   "test": "backend/src/security-ops/security-governed-lifecycle.spec.ts :: refuses a safety decision by the order",
+   "red": "(written before the code) Tests: 2 failed, 39 skipped, 41 total (Received promise resolved instead of rejected)",
+   "green": "Tests: 41 passed, 41 total",
+   "code": "backend/src/security-ops/facility-safety-decision.service.ts",
+   "measured_at": "the commit that added the behaviour"
+  },
+  {
+   "criterion": "C-FR025 [AC3,AC4,AC5]",
+   "clause": "FR-025, FR-026 (features/feature-33-security-operations.md)",
+   "test": "backend/src/security-ops/security-governed-routes.spec.ts :: FR-025 governed lifecycle routes",
+   "red": "(written before the code) Tests: 19 failed, 19 total (empty skeletons)",
+   "green": "Tests: 22 passed, 22 total",
+   "code": "backend/src/security-ops/security-governed.controller.ts",
+   "measured_at": "the commit that added the behaviour"
+  },
+  {
+   "criterion": "C-FR055-017 [AC3,AC4,AC5]",
+   "clause": "FR-017 (features/feature-55-api-provider-observability.md)",
+   "test": "backend/src/audit/operation-evidence-routes.spec.ts :: operation evidence publication routes",
+   "red": "(written before the code) Tests: 17 failed, 17 total (empty skeletons)",
+   "green": "Tests: 18 passed, 18 total",
+   "code": "backend/src/audit/operation-evidence-publications.controller.ts",
+   "measured_at": "the commit that added the behaviour"
+  },
+  {
+   "criterion": "C-ROUTE-UNIQUE [AC3]",
+   "clause": "FR-025 (features/feature-33-security-operations.md)",
+   "test": "backend/src/security-ops/security-governed-routes.spec.ts :: binds no method and path twice",
+   "red": "(written before the code) Expected [] Received [\"0 security-ops/round-assignments\"]",
+   "green": "Tests: 22 passed, 22 total",
+   "code": "backend/src/security-ops/security-round-assignments.controller.ts",
+   "measured_at": "the commit that added the behaviour"
+  },
+  {
+   "criterion": "C-FR027 [AC4]",
+   "clause": "FR-027 (features/feature-33-security-operations.md), FR-018 (features/feature-55-api-provider-observability.md)",
+   "test": "backend/src/security-ops/security-approver-not-named.spec.ts :: a school that has named nobody is told so",
+   "red": "(written before the code) Tests: 3 failed, 3 total",
+   "green": "Tests: 141 passed, 141 total (six spec files)",
+   "code": "backend/src/security-ops/security-governed-lifecycle.helper.ts",
+   "measured_at": "the commit that added the behaviour"
+  },
+  {
+   "criterion": "C-LINK-GUARD [AC3]",
+   "clause": "FR-015 (features/feature-55-api-provider-observability.md)",
+   "test": "backend/src/security-ops/security-audit-lifecycle.repo-contract.test.ts :: runs real writers",
+   "red": "(written before the code) AssertionError: Missing expected rejection (update of a published evidence link)",
+   "green": "Tests: 1 passed, 1 total",
+   "code": "supabase/migrations/20261222123200_published_evidence_links_append_only.sql",
+   "measured_at": "the commit that added the behaviour"
+  },
+  {
+   "criterion": "C-DENIAL-CLASS [AC3]",
+   "clause": "FR-026 (features/feature-33-security-operations.md)",
+   "test": "backend/src/security-ops/security-governed-routes.spec.ts :: leaves a denied audit fact",
+   "red": "(written before the code) Expected READ and ...reassign, received MUTATION and ...revoke: Tests: 1 failed, 22 passed, 23 total",
+   "green": "Test Suites: 2 passed; Tests: 42 passed, 42 total (both route specs)",
+   "code": "backend/src/audit/integrity/denied-authority-fact.helper.ts",
+   "measured_at": "the commit that added the behaviour"
+  }
+ ],
+ "ac1_ac2": "Discharged by the R3 table in docs/evidence/module-build-security-audit-20261222.md",
+ "audit_items": {
+  "J129": "NOT CODED: visitor entry procedure lifecycle waits for counsel (identity and retention matrix); the route refuses.",
+  "J130": "CODED IN LANE (issue, revoke, reassign, list, sync refusal). Still missing, outside lanes: approver binding, catalogue, OpenAPI/SDK, screens. Reissuing the same officer for the same round stays refused.",
+  "J131": "NOT CODED: retention periods wait for counsel; the route refuses.",
+  "J132": "CODED IN LANE (publish, list). Missing outside lanes: appointment binding, catalogue, OpenAPI/SDK, screens.",
+  "J133": "CODED IN LANE (record, correct, history). Missing outside lanes: appointment binding, a safety capability id, catalogue, OpenAPI/SDK, screens. The order creator may still certify (only assignee and completer are refused).",
+  "J140": "CODED IN LANE (publish, list). Missing: retention (counsel); which school may hold a platform operation slot (decision); outside lanes: collector and pipeline binding, catalogue, OpenAPI/SDK, screens."
+ },
+ "risks": {
+  "append_only": "FULLY CODED for the records this branch writes: type versions, safety decisions, round assignments, revocations, evidence publications and their links, and the four lifecycle receipt actions. Proven in PGlite only; real PostgreSQL not run.",
+  "denial_logged_without_identifiers": "FULLY CODED for the new writers and routes (log line and denied audit fact).",
+  "reader_scoped": "FULLY CODED for the new list routes. The platform completion reader has no tenant predicate by design (control plane, capability with no grants).",
+  "unaudited_elevated_path": "No such path added; self appointment, self approval, self collection and self certification by assignee or completer are refused.",
+  "secrets_in_logs": "No new log line carries an identifier, token or personal datum (tests pin the three denial lines)."
+ },
+ "tests_added": [
+  "backend/src/security-ops/security-governed-routes.spec.ts",
+  "backend/src/security-ops/security-approver-not-named.spec.ts",
+  "backend/src/audit/operation-evidence-routes.spec.ts",
+  "cases added to security-governed-lifecycle.spec.ts, security-round-assignment-lifecycle.spec.ts, operation-evidence-lifecycle.spec.ts and both PGlite probes"
+ ],
+ "defects_found": [
+  "Lifecycle records and their replay receipts could be updated or deleted in the database (fixed, migration 20261222123100).",
+  "The assignee or completer could record the site-safety decision on their own work (fixed).",
+  "The client-role read check for the two R2 tables passed even with SELECT granted (fixed in the probe).",
+  "My own new approver list collided with GET security-ops/round-assignments (fixed: round-appointments; a test now catches the class).",
+  "My FR-024 commit left the governed PGlite probe red and I did not rerun it at once (fixed; the trigger controls taken meanwhile were discarded and rerun)."
+ ],
+ "survivors_redundant": [
+  "Not mutated as separate proofs because a second check hides them: the replay actor filter alone (digest binds the actor), the second-revocation id check, the second tenant/school comparison on the current evidence slot."
+ ],
+ "not_built": [
+  "Release-runtime refusal code of its own: unlisted routes are refused by the existing global admission guard and family gate.",
+  "Portal and Flutter screens (outside lanes).",
+  "Incident and visitor audit receipts written by the earlier feature-33 services stay unprotected unchained rows (not this branch)."
+ ],
+ "ports": [
+  "SECURITY_LIFECYCLE_AUTHORITY.resolve / hasNamedApprover? (security.workorder_type.publish, facility.workorder.safety.record)",
+  "SECURITY_ROUND_APPROVERS.isNamedApprover / hasNamedApprover? (security_round_assignments)",
+  "OPERATION_EVIDENCE_COLLECTORS.isNamedApprover / hasNamedApprover? / currentBinding / validateEvidence (operation_evidence_collection)",
+  "All unbound: every route refuses."
+ ],
+ "catalogue_entries_needed": [
+  "POST /api/v1/security-ops/work-order-types",
+  "GET /api/v1/security-ops/work-order-types",
+  "POST /api/v1/security-ops/work-orders/:id/safety-decisions",
+  "GET /api/v1/security-ops/work-orders/:id/safety-decisions",
+  "POST /api/v1/security-ops/entry-procedures",
+  "POST /api/v1/security-ops/retention-policies",
+  "POST /api/v1/security-ops/round-appointments",
+  "GET /api/v1/security-ops/round-appointments",
+  "POST /api/v1/security-ops/round-appointments/:id/revoke",
+  "POST /api/v1/security-ops/round-appointments/:id/reassign",
+  "POST /api/v1/audit/operation-evidence/publications",
+  "GET /api/v1/audit/operation-evidence/publications"
+ ],
+ "module_registration_needed": [
+  "None for app.module.ts: both modules already imported; services and controllers registered inside them."
+ ],
+ "owners_to_do": [
+  "Regenerate backend/operation-catalogue.json (generate-operation-catalogue --check says STALE), OpenAPI and both client projections (not run here).",
+  "Move G5.5 census pins 3241->3253, 3070->3082, 3236->3248 with the catalogue (release-operation-disabled.census.G5.5.spec.ts).",
+  "Shared error registry: SECURITY_LIFECYCLE_{INVALID,STALE_OR_REUSED,AUTHORITY_NOT_AVAILABLE,AUTHORITY_REQUIRED,SELF_DECISION,APPOINTEE_NOT_NAMED}, SECURITY_ROUND_APPROVER_{NOT_AVAILABLE,REQUIRED,NOT_NAMED}, OPERATION_EVIDENCE_{PUBLICATION_NOT_AVAILABLE,COLLECTOR_REQUIRED,COLLECTOR_NOT_NAMED,INVALID,ARTIFACT_MISMATCH,STALE_OR_REUSED,RESULT_FAILED,RESULT_INVALID}, SECURITY_ENTRY_PROCEDURE_LAWFUL_POLICY_NOT_AVAILABLE, SECURITY_RETENTION_POLICY_OWNER_DECISION_REQUIRED.",
+  "Capability ids for safety decisions and round appointment (common/capabilities).",
+  "check-migration-review.mjs still fails on R2 migration 20261222123000: RESTORE_PATH_MISSING for its two tables (committed migration, not edited). Real-PostgreSQL R124 regression and history-no-truncate-guard integration spec not run (Docker forbidden here).",
+  "Existing defect seen, not mine: deleting a tenant with data fails in bump_finance_materialization_generation (foreign key).",
+  "The R2 tables reference tenants without cascade, so they block tenant deletion.",
+  "scripts/openapi-breaking-exceptions.json cites feature-33 \"line 151\"; the new clauses moved that line.",
+  "crypto-inventory.json is stale (same message as recorded in R1 and R2 as inherited); not regenerated."
+ ],
+ "checks": {
+  "module_run": "run once, at 5eed9fe8ac: Test Suites: 117 passed; Tests: 935 passed; Statements 98.71% (4308/4364). Later commits reran only the spec files they touch (last: 6 suites, 37 tests passed). Base statement figure from R2: security-ops 97.30%, audit 98.72%.",
+  "tsc_whole_backend": "clean on the final code. Run twice (rule says once): production code changed after the first run.",
+  "repo_contract_config": "Test Suites: 4 failed, 87 passed; Tests: 7 failed, 511 passed. The same 4 suites fail on an export of base 9bd65262e1 (8 tests there; only the suite names and two messages compared).",
+  "preflight_g3_4": "3 of 3 fail on GET /api/v1/academic-publication/policy/current; the academic one fails identically on base (other two not run on base).",
+  "tenancy": "tenancy invariants: 436 findings; 114 current / 114 recorded identities",
+  "mount_scope": "PASS: 7077 backend jest specs read only inside backend/",
+  "spec_check": "\"features\": 2, \"problems\": 0",
+  "release_catalogue": "failures=2 (academic-publication, asset stores), identical on base. Its unmapped count (3066, unmapped_new=0) is also identical on base, so it does not see the 12 new routes; the G5.5 census (+12 non-catalogued, answered 404) is the evidence they are refused.",
+  "other_census_reds": "release-catalogue-rows-views row 41 and list-paging attendance routes: identical on base",
+  "commit_messages": "six commits used -m instead of a message file (not amended)."
+ },
+ "lessons": [
+  "runTestsByPath needs a src/ path | 121 first mutants were all invalid | harness | treat a missing summary line as INVALID | second run 119 killed",
+  "SET ROLE read assertion proves nothing | assert has_table_privilege | R2 probe | negative control per grant | DB05/06 survived then killed",
+  "New rule broke a probe that was not rerun | fixed probe | builder | rerun every test naming a changed service | DB07-13 rerun",
+  "CASCADE truncate masks the parent guard | assert each trigger from pg_trigger | probe | one control per trigger | DB08/12 survived then killed",
+  "New route duplicated an existing binding | renamed | builder | duplicate-binding test | red then green",
+  "agent-lessons.jsonl is outside the checkout this brief allows | not appended | brief vs rules file | CTO to append | n/a",
+  "Append-only guard on chained rows only, so lifecycle receipts were alterable though earlier rounds relied on them | new trigger | shared audit_logs guard | probe UPDATE and DELETE on each new receipt kind | DB13",
+  "Tenant deletion blocked by an existing finance trigger | not changed | finance generation trigger | tenant cascade probe | proved with a tenant holding only a receipt"
+ ]
+}

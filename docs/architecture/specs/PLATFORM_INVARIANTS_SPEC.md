@@ -3822,7 +3822,7 @@ Purpose step-up MUST persist its purpose-bound grant and applicable control-plan
 
 ### INV-SEC-218 — A staff-delivered one-time invitation link MUST appear only in the issuing response
 
-**Applies to:** every operation that returns an invitation link to its authenticated issuer instead of sending it (`POST /identity/invitations`, `POST /platform/tenants/:tenantId/administrator-invitations`), and the portal surfaces that show it.
+**Applies to:** every operation that returns an invitation link to its authenticated issuer instead of sending it (`POST /identity/invitations`, `POST /platform/tenants/:tenantId/administrator-invitations`, `POST /platform/tenants/:tenantId/administrator-invitations/:id/reissue`), and the portal surfaces that show it.
 
 The component-state-only rule includes active React Query mutation data AND
 variables, not just unused query entries. A link-bearing API response MUST NOT
@@ -10493,8 +10493,8 @@ pending activation and session continuity proved by
 
 ### INV-SEC-268 — Invitation-bound step-up MUST NOT authorize unrelated role grants
 
-**Applies to:** BFF platform administrator invitation issuance and purpose-only
-platform role-grant verification (SEC-128).
+**Applies to:** BFF platform administrator invitation issuance, revocation and
+re-issue, and purpose-only platform role-grant verification (SEC-128).
 
 **Normative:** A PLATFORM_ROLE_GRANT elevation carrying an operation binding
 MUST NOT satisfy a purpose-only verifier. Invitation issuance MUST verify the
@@ -10505,6 +10505,12 @@ atomically consume and revoke that proof; substitution, concurrent reuse and
 replay MUST refuse. A later handler refusal does not restore the proof.
 The digest encoding MUST match the practice driver's operation/intent array
 and ordered invitation input; clients cannot choose the invited role.
+The operator's revoke and re-issue MUST spend a proof of the same kind, bound to
+`[operation, intent_id]` and to the ordered input `{operation, tenant_id,
+invitation_id, intent_id, expected_version}` with operation
+`identity.platform_administrator.invitation_revoke` or `..._reissue`; a
+purpose-only elevation MUST NOT satisfy either, and an intent replay needs its
+own fresh ceremony.
 
 The elevate route remains AUTHENTICATION_BFF / TENANT_SCHOOL / USER under
 INV-SEC-265 and INV-SEC-269. SCHOOL ceremonies require their enabled SCHOOL
@@ -20904,6 +20910,42 @@ started inside a running test silently runs no file when it inherits `NODE_TEST_
 
 **Enforced by:** `scripts/lib/node-test-count.test.mjs` (gate [41]; parser, single-summary, floor,
 real-run, CLI and census cases with planted hand parsers of every listed shape).
+
+### INV-AUTHZ-352 — The operator's revoke and re-issue of an administrator invitation MUST rest on the live grant and reach only administrator invitations of the named tenant
+
+**Applies to:** `POST /platform/tenants/:tenantId/administrator-invitations/:id/revoke`
+and `.../:id/reissue`.
+
+**Normative:** Authority MUST be a live PLATFORM `platform_operator` grant read from
+the grant store in the same request, with a verified second factor, a single-use
+`PLATFORM_ROLE_GRANT` step-up bound to that exact request (INV-SEC-268) and no
+impersonation; no role label is read. The
+target MUST be predicated on the named tenant AND the `school_administrator` ceiling;
+anything else MUST be answered as not found, before any write. Revocation MUST be a
+compare-and-set on the invitation version, idempotent by intent and audited in the
+same transaction, and MUST stay possible for a restricted or suspended tenant.
+Re-issue MUST additionally require that the tenant can take a new administrator and
+that the school is still a leaf school of it, and MUST revoke and issue in one
+transaction under INV-SEC-218. Every refusal of the operator check MUST leave a
+redacted control-plane audit fact. Both routes MUST be admitted only by a
+requirement outside list A (`BP-INVITATION-REISSUE-001`), and MUST carry no typed
+release-catalogue entry, until the owner places the operator revoke in a release;
+admitting the list A invitation requirements alone MUST NOT enable them, and a
+release-restricted runtime MUST refuse them.
+
+**Falsified by:** a label without a grant, a revoked operator or a school
+administrator changing a row; an invitation of another tenant or a staff
+invitation being revoked or replaced through this path; a replay revoking a second
+invitation or showing a link again; a restricted tenant receiving a new link.
+
+**Why:** feature 96 FR-007 gives administrator invitations to the platform
+operator, and the only path that answered it admitted a role label filed inside a
+school. Closing that label (INV-AUTHZ-350) left the operator no way to withdraw a
+wrongly addressed administrator invitation.
+
+**Enforced by:**
+`backend/src/identity/platform-administrator-invitation-lifecycle.INV-AUTHZ-352.spec.ts`,
+discovered by backend Jest.
 
 ### INV-AUTHZ-353 — A `vendor` role MUST reach platform-wide aggregates only, and a vendor row filed under a tenant or school MUST create no authority
 

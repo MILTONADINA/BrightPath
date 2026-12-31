@@ -44,3 +44,38 @@ export class EnrolmentPrerequisiteRecordView {
   @ApiProperty({ type: String, format: 'date-time' }) authorized_at!: string;
   @ApiProperty({ type: Boolean }) consumed!: boolean;
 }
+
+/** GET /enrolment-prerequisite-policies/published: `policy` is null until one is published. */
+export class PublishedEnrolmentPolicyView {
+  @ApiProperty({ type: EnrolmentPolicyVersionView, nullable: true })
+  policy!: EnrolmentPolicyVersionView | null;
+}
+
+/** One row of `GET /enrolment-memberships`; a removed learner has no name. */
+export class EnrolmentMembershipListItem {
+  @ApiProperty({ type: String, format: 'uuid' }) id!: string;
+  @ApiProperty({ type: String, format: 'uuid' }) learner_id!: string;
+  @ApiProperty({ type: String, format: 'uuid' }) cohort_version_id!: string;
+  @ApiProperty({ type: String, nullable: true }) first_name!: string | null;
+  @ApiProperty({ type: String, nullable: true }) last_name!: string | null;
+  @ApiProperty({ type: String, nullable: true })
+  admission_number!: string | null;
+  @ApiProperty({ type: String, format: 'date' }) effective_from!: string;
+  @ApiProperty({ type: String, format: 'date', nullable: true })
+  ended_on!: string | null;
+}
+
+export class EnrolmentMembershipPageMeta {
+  @ApiProperty({ type: 'integer' }) limit!: number;
+  @ApiProperty({ type: Boolean }) hasMore!: boolean;
+  @ApiProperty({ type: String, format: 'uuid', nullable: true })
+  nextCursor!: string | null;
+}
+
+export class EnrolmentMembershipPageView {
+  @ApiProperty({ type: [EnrolmentMembershipListItem] })
+  data!: EnrolmentMembershipListItem[];
+  @ApiProperty({ type: EnrolmentMembershipPageMeta })
+  meta!: EnrolmentMembershipPageMeta;
+  @ApiProperty({ enum: ['LIVE_KEYSET'] }) pagination!: 'LIVE_KEYSET';
+}

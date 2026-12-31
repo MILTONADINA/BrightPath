@@ -23,7 +23,7 @@ export const ROSTER_BATCH_STRINGS = {
   optionsTruncated: 'Some choices are not shown. Please contact support.',
   pasteLabel: 'Paste rows',
   pasteHelp:
-    'One learner per line: learner number, first name, last name, class (optional, not saved in this step), status. Separate columns with a tab or comma.',
+    'One learner per line: learner number, first name, last name, status. A class column from a spreadsheet may sit before the status; it is not saved. Separate columns with a tab or comma.',
   pasteAction: 'Add pasted rows',
   addRow: 'Add a row',
   removeRow: 'Remove row {row}',

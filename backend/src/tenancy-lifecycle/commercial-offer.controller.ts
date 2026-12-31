@@ -66,6 +66,7 @@ export class CommercialOfferController {
     await this.authority.assertGranted(
       requestGrantPrincipalId(req),
       'saas.catalog.manage',
+      req,
     );
     return this.offers.listForOperator(query);
   }

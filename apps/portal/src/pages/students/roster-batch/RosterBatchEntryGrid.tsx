@@ -24,7 +24,7 @@ import Typography from '@mui/material/Typography';
 import DeleteOutline from '@mui/icons-material/DeleteOutline';
 import AddOutlined from '@mui/icons-material/AddOutlined';
 import { LEARNER_BATCH_MAX_ITEMS, LEARNER_BATCH_PAGE_SIZES, type RosterCohortOption } from '@/lib/api/learner-batches';
-import { cohortLabel, newRosterRow, parseRosterPaste, type RosterDraftRow, type RosterFinding } from './roster-batch-model';
+import { newRosterRow, parseRosterPaste, type RosterDraftRow, type RosterFinding } from './roster-batch-model';
 import { RosterBatchFindings } from './RosterBatchFindings';
 import type { RosterBatchT } from './roster-batch.strings';
 
@@ -108,7 +108,6 @@ export function RosterBatchEntryGrid({ rows, onRowsChange, cohorts, disabled, t,
                   <TableCell scope="col">{t('colLearnerNumber')}</TableCell>
                   <TableCell scope="col">{t('colFirstName')}</TableCell>
                   <TableCell scope="col">{t('colLastName')}</TableCell>
-                  <TableCell scope="col">{t('colCohort')}</TableCell>
                   <TableCell scope="col">{t('colStatus')}</TableCell>
                   <TableCell scope="col">{t('colActions')}</TableCell>
                 </TableRow>
@@ -148,23 +147,6 @@ export function RosterBatchEntryGrid({ rows, onRowsChange, cohorts, disabled, t,
                           inputProps={{ 'aria-label': `${t('colLastName')} ${n}`, maxLength: 100 }}
                           sx={cellInputSx}
                         />
-                      </TableCell>
-                      <TableCell>
-                        <TextField
-                          select
-                          size="small"
-                          value={row.cohort_id}
-                          onChange={(e) => update(row.key, { cohort_id: e.target.value, cohort_text: '' })}
-                          disabled={disabled}
-                          inputProps={{ 'aria-label': `${t('colCohort')} ${n}` }}
-                          sx={{ ...cellInputSx, minInlineSize: 160 }}
-                        >
-                          {cohorts.map((c) => (
-                            <MenuItem key={c.id} value={c.id}>
-                              {cohortLabel(c)}
-                            </MenuItem>
-                          ))}
-                        </TextField>
                       </TableCell>
                       <TableCell>
                         <TextField

@@ -7,6 +7,9 @@ import {
 } from '../teacher/teacher-effective-assignment.helper';
 import { PrismaService } from '../prisma/prisma.service';
 import type { AcademicActor } from './academic-publication-actor.helper';
+import { membershipRoster } from '../enrolment-read/membership-roster.helper';
+import type { MembershipReader } from '../enrolment-read/membership-store';
+import { excludingSuperseded } from '../enrolment-read/superseded.helper';
 
 type Db = Prisma.TransactionClient;
 
@@ -115,6 +118,29 @@ export function rosterWhere(
   };
 }
 
+/**
+ * FR-016: the members placed in the assessment's section or class, and the
+ * legacy learner-years the membership store owns.
+ */
+export function membershipGradeRoster(
+  db: MembershipReader,
+  actor: AcademicActor,
+  assessment: GradeAssessmentTarget,
+  learnerIds?: readonly string[],
+) {
+  return membershipRoster(
+    db,
+    {
+      tenantId: actor.tenantId,
+      organizationId: actor.organizationId,
+      ...(learnerIds ? { learnerIds } : {}),
+    },
+    (m) =>
+      m.classSectionId === assessment.classReferenceId ||
+      m.classId === assessment.classReferenceId,
+  );
+}
+
 /** Refuse a learner who is not on the assessment's current roster. */
 export async function assertLearnerOnRoster(
   db: Db,
@@ -122,8 +148,15 @@ export async function assertLearnerOnRoster(
   assessment: GradeAssessmentTarget,
   learnerId: string,
 ): Promise<void> {
+  const members = await membershipGradeRoster(db, actor, assessment, [
+    learnerId,
+  ]);
+  if (members.placed.length > 0) return;
   const enrolment = await db.student_enrollments.findFirst({
-    where: { ...rosterWhere(actor, assessment), student_id: learnerId },
+    where: excludingSuperseded(
+      { ...rosterWhere(actor, assessment), student_id: learnerId },
+      members.superseded,
+    ),
     select: { id: true },
   });
   if (!enrolment) {
@@ -140,20 +173,30 @@ export async function loadRosterLearnerIds(
   actor: AcademicActor,
   assessment: GradeAssessmentTarget,
 ): Promise<string[]> {
+  const members = await membershipGradeRoster(db, actor, assessment);
   const rows = await db.student_enrollments.findMany({
-    where: rosterWhere(actor, assessment),
+    where: excludingSuperseded(
+      rosterWhere(actor, assessment),
+      members.superseded,
+    ),
     select: { student_id: true },
     distinct: ['student_id'],
     orderBy: { student_id: 'asc' },
     take: COHORT_READ_CAP + 1,
   });
-  if (rows.length > COHORT_READ_CAP) {
+  const legacy = rows.map((row) => row.student_id);
+  const ids = members.placed.length
+    ? [
+        ...new Set([...legacy, ...members.placed.map((m) => m.learnerId)]),
+      ].sort()
+    : legacy;
+  if (ids.length > COHORT_READ_CAP) {
     throw new DomainException(
       ErrorCode.GRADE_SUBMISSION_INCOMPLETE,
       'The cohort exceeds the supported size; completeness cannot be proved',
     );
   }
-  return rows.map((row) => row.student_id);
+  return ids;
 }
 
 /**

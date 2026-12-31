@@ -253,6 +253,8 @@ const SITES: Array<[string, number, number]> = [
   ['domain-persistence/tenant-provisioning-elevation.helper.ts', 1, 0],
   ['domain-persistence/tenant-provisioning.service.ts', 1, 0],
   ['identity/platform-administrator-invitation.helper.ts', 1, 0],
+  ['identity/platform-administrator-invitation-lifecycle.helper.ts', 1, 0],
+  ['auth/role-grants/operator-grant-admission.helper.ts', 1, 0],
   ['auth/role-grants/role-grant-rules.helper.ts', 1, 0],
   ['auth/role-grants/role-grant-issue.helper.ts', 1, 0],
   ['auth/role-grants/role-grant-revoke.helper.ts', 1, 0],

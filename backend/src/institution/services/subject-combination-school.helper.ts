@@ -3,10 +3,14 @@
  * no school is a tenant-wide definition and stays visible to every school.
  */
 import { NotFoundException } from '@nestjs/common';
-import { organizationRecordScopeWhere } from '../../common/organization-scope.helper';
+import {
+  type ActorOrganizationScope,
+  organizationRecordScopeWhere,
+} from '../../common/organization-scope.helper';
 import type { PrismaService } from '../../prisma/prisma.service';
 import type { CreateSubjectCombinationDto } from '../dto/institution.dto';
 import {
+  INSTITUTION_STAFF_ROLES,
   soleSchoolOf,
   staffSchoolScope,
 } from './institution-learner-scope.helper';
@@ -15,13 +19,20 @@ export async function listSubjectCombinations(
   prisma: PrismaService,
   tenantId: string,
   userId: string,
+  granted?: ActorOrganizationScope,
 ) {
   // The portal's "Total Students" tile and per-card count read
   // `student_count`, which is neither a column on subject_combinations nor
   // anything this method used to return — so both rendered 0 for every
   // school. The number exists as a relation; count it here rather than
   // printing a zero that looks like a real enrolment figure.
-  const scope = await staffSchoolScope(prisma, tenantId, userId);
+  const scope = await staffSchoolScope(
+    prisma,
+    tenantId,
+    userId,
+    INSTITUTION_STAFF_ROLES,
+    granted,
+  );
   const rows = await prisma.subject_combinations.findMany({
     where: { tenant_id: tenantId, ...organizationRecordScopeWhere(scope) },
     orderBy: { combination_name: 'asc' },

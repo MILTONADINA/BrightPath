@@ -71,7 +71,7 @@ import {
 // The school capability grant issue and withdraw routes: 3244 -> 3246 (measured).
 // Wiring wave a2 adds eight routes on top: 3246 -> 3254 (measured).
 // Wave c1 adds its sixteen on top: 3254 -> 3270 (measured).
-
+// INV-AUTHZ-352 adds the administrator-invitation revoke and reissue (pin written at the join).
 // asset.alert.list adds one typed read binding, not a compiled route or admission.
 // Amendment 6: drain, payment-cleanup, subscription-lifecycle, event-feed-retention,
 // comm-outbox, principal-exit-fence, cohort-export-generate, comm-evidence-expiry,

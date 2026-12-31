@@ -71,6 +71,10 @@ describe('ADR-007 2a / INV-AUTHZ-045 staging capability projection', () => {
       // Ledger BM-126, BM-139. Review file: merge-receipts/verifier-projection-follow-ups-645b28868a.json
       // supervisor ruling 2026-12-23, owner confirms before main
       'BP-EMPLOYMENT-HIRE-001',
+      // Reason: FR-009e publishes the pending duty beside its route's catalogue row.
+      // Ledger BM-147. Review file: merge-receipts/verifier-section-link-pending-id-b3695919f9.json
+      // supervisor ruling 2026-12-23, owner confirms before main
+      'BP-ENROLMENT-SECTION-LINK-001:APPROVE',
       'BP-GRADE-PUBLISH-001',
       'BP-NAMED-CAPABILITY-001',
       ...Object.keys(SCHOOL_CAPABILITIES),

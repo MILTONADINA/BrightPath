@@ -22,6 +22,12 @@ const HOLDER_ROW = 'school_capability_holder';
 export const AdmitsSchoolGrant = (capability: string) =>
   SetMetadata(SCHOOL_GRANT_DOOR_KEY, capability);
 
+/** True only when the grant door, not a role row, admitted the request. */
+export function isAdmittedBySchoolGrant(request: RoleScopedRequest): boolean {
+  const rows = request.authorizedRoleRows ?? [];
+  return rows.length > 0 && rows.every((row) => row.role === HOLDER_ROW);
+}
+
 /**
  * False when no school holds the capability. Throws the step-up refusal when
  * only the second factor is missing, and not-found for a named school outside

@@ -8223,7 +8223,7 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
       'intent-idempotency',
       'manifest-admission',
     ],
-    audit_policy: 'append-only-versioned-record',
+    audit_policy: 'denial-audited-no-payload',
     recovery_path: 'draft and publish a new link',
     purpose: 'end one published link of a cohort to a class section',
     resource_scope:

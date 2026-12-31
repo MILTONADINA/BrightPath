@@ -629,6 +629,7 @@ const SINGLE_ACTOR_ENTRIES: readonly string[] = [
   'enrolment.membership.create',
   // A draft is published by another person (the publish row); a read.
   'enrolment.cohort_section_link.draft',
+  'enrolment.cohort_section_link.end',
   'enrolment.cohort_section_link.list',
   'enrolment.cohort_section_link.section_options',
   'enrolment.existing_batch.validate',

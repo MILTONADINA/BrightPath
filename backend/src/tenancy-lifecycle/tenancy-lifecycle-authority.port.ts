@@ -2,6 +2,7 @@ import { Inject, Injectable } from '@nestjs/common';
 import type { Request } from 'express';
 import type { TenancyLifecycleCapability } from '../common/capabilities/tenancy-lifecycle.capabilities';
 import { DomainException } from '../common/errors/domain.exception';
+import { StepUpRefusal } from '../common/errors/step-up-refusal.exception';
 import { ErrorCode } from '../common/errors/error-codes';
 
 /**
@@ -109,7 +110,7 @@ export class TenancyLifecycleAuthority {
     if (
       !(await this.stepUp.hasFreshElevation(actorUserId, capability, request))
     ) {
-      throw new DomainException(
+      throw new StepUpRefusal(
         ErrorCode.LIFECYCLE_STEP_UP_REQUIRED,
         'A fresh step-up for this operation is required',
         { capability },
@@ -134,7 +135,8 @@ export class TenancyLifecycleAuthority {
     acting: LifecycleActing,
   ): Promise<void> {
     if (!(await this.grants.isGranted(actorUserId, capability, acting))) {
-      throw new DomainException(
+      // Raised before any write; the owner's grant also lapses with the step-up.
+      throw new StepUpRefusal(
         ErrorCode.LIFECYCLE_OPERATION_NOT_GRANTED,
         'This lifecycle operation is not granted',
         { capability },

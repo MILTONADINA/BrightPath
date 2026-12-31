@@ -37,6 +37,7 @@ import { SchoolCapabilityGrantsController } from '../school-capability-grants/sc
 import { SchoolCapabilityGrantsService } from '../school-capability-grants/school-capability-grants.service';
 import { heldTertiaryAttendance } from './tertiary-attendance-held.helper';
 import { TertiaryAttendanceModule } from './tertiary-attendance.module';
+import { TertiaryAttendanceAdmissionGuard } from './tertiary-attendance-admission.guard';
 import { DisabledTertiaryAttendanceStore } from './tertiary-attendance-store.port';
 
 const READ = 'tertiary.attendance.roster.read';
@@ -136,7 +137,9 @@ beforeAll(async () => {
         principalTenantId: TENANT,
         profile: { found: true, status: 'active', tenantId: TENANT },
         tenantState: null,
-        roleRows: [],
+        roleRows: req.headers['x-label']
+          ? [{ role: 'teacher', organization_id: SCHOOL }]
+          : [],
         sessionRevoked: false,
         mfa: {
           requireMfa: false,
@@ -253,6 +256,8 @@ it('admits the named holder from an empty school, and nobody else', async () => 
     });
   expect([staff.status, staff.body]).toEqual([201, expect.anything()]);
   expect((await list(PERSON)).status).toBe(403);
+  // The staff label passes RolesGuard and still admits nothing.
+  expect((await list(PERSON, SCHOOL, { 'x-label': '1' })).status).toBe(403);
   expect(store).not.toHaveBeenCalled();
   await grant(READ);
 
@@ -265,7 +270,8 @@ it('admits the named holder from an empty school, and nobody else', async () => 
 
   store.mockClear();
   // Another school, a support session, and a person without the grant.
-  expect((await list(PERSON, SIBLING)).status).toBeGreaterThanOrEqual(403);
+  // A school outside the grant is the opaque not-found.
+  expect((await list(PERSON, SIBLING)).status).toBe(404);
   expect((await list(PERSON, SCHOOL, { 'x-support': '1' })).status).toBe(403);
   expect((await list(ADMIN)).status).toBe(403);
   expect(store).not.toHaveBeenCalled();
@@ -282,12 +288,68 @@ it('admits the named holder from an empty school, and nobody else', async () => 
   const proven = await correct(PERSON);
   expect(proven.body.code).not.toBe('SECURITY.STEP_UP.REQUIRED');
   expect(proven.status).not.toBe(403);
+});
 
-  // The stored grant admits, not the role label: the label goes, the grant stays.
-  w.db.user_roles.rows.splice(0);
-  store.mockClear();
-  await list(PERSON);
-  expect(store).toHaveBeenCalledTimes(1);
+it('AC1: with no role label the grants alone open every grantable route', async () => {
+  for (const capability of [
+    'tertiary.attendance.session.publish',
+    'tertiary.attendance.signal.submit',
+    'tertiary.attendance.record.commit',
+    'tertiary.attendance.record.correct',
+    'tertiary.attendance.remark.write',
+  ])
+    await grant(capability);
+  const guard = jest.spyOn(
+    TertiaryAttendanceAdmissionGuard.prototype,
+    'canActivate',
+  );
+  const session = `sessions/${RECORD}`;
+  const routes: ['get' | 'post' | 'put', string][] = [
+    ['post', 'session-batches'],
+    ['post', `session-batches/${RECORD}/publish`],
+    ['get', 'sessions'],
+    ['get', `${session}/roster`],
+    ['post', `${session}/corrections`],
+    ['post', `${session}/signals`],
+    ['post', `${session}/records`],
+    ['post', `records/${RECORD}/corrections`],
+    ['put', `records/${RECORD}/remark`],
+  ];
+  const admitted: unknown[] = [];
+  for (const [method, path] of routes) {
+    guard.mockClear();
+    await request(app.getHttpServer())
+      [method](`/tertiary/attendance/${path}`)
+      .set({ 'x-actor': PERSON, 'idempotency-key': randomUUID() })
+      .query({ organization_id: SCHOOL, offering_id: OFFERING })
+      .send(
+        method === 'get'
+          ? undefined
+          : { intent_id: randomUUID(), organization_id: SCHOOL },
+      );
+    // RolesGuard runs first: the admission guard is reached only past it.
+    admitted.push([path, await guard.mock.results[0]?.value]);
+  }
+  expect(admitted).toEqual(routes.map(([, path]) => [path, true]));
+  guard.mockRestore();
+  // AC2: publish and record correction also ask the second factor.
+  for (const path of [
+    `session-batches/${RECORD}/publish`,
+    `records/${RECORD}/corrections`,
+  ]) {
+    const stale = await request(app.getHttpServer())
+      .post(`/tertiary/attendance/${path}`)
+      .set({
+        'x-actor': PERSON,
+        'x-no-factor': '1',
+        'idempotency-key': randomUUID(),
+      })
+      .send({ intent_id: randomUUID(), organization_id: SCHOOL });
+    expect([stale.status, stale.body.code]).toEqual([
+      403,
+      'SECURITY.STEP_UP.REQUIRED',
+    ]);
+  }
 });
 
 it('AC1: a release-restricted runtime stays off even for a holder', async () => {
@@ -295,7 +357,10 @@ it('AC1: a release-restricted runtime stays off even for a holder', async () => 
   process.env.VERCEL_ENV = 'production';
   try {
     const refused = await list(PERSON);
-    expect(refused.status).toBeGreaterThanOrEqual(403);
+    expect([refused.status, refused.body.code]).toEqual([
+      403,
+      'TERTIARY_ATTENDANCE_DISABLED',
+    ]);
     expect(store).not.toHaveBeenCalled();
   } finally {
     if (saved === undefined) delete process.env.VERCEL_ENV;

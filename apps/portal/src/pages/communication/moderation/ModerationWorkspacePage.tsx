@@ -23,6 +23,7 @@ import {
   DeniedState,
   EmptyState,
   ErrorStateBox,
+  GrantReadFailure,
   LoadingState,
   OfflineBanner,
 } from '@/components/communication-safety/SafetyStates';
@@ -48,7 +49,14 @@ export default function ModerationWorkspacePage() {
     retry: false,
   });
 
-  if (caps.isLoading) return <LoadingState label="Checking your access…" />;
+  if (caps.named === 'loading') return <LoadingState label="Checking your access…" />;
+  if (caps.named !== 'ready') {
+    return (
+      <Box sx={{ p: 3 }}>
+        <GrantReadFailure status={caps.named} onRetry={caps.retryNamed} />
+      </Box>
+    );
+  }
   if (!canView) {
     return (
       <Box sx={{ p: 3 }}>

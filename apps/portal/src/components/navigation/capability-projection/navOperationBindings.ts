@@ -178,6 +178,11 @@ export const NAV_OPERATION_BINDINGS: Readonly<Record<string, string>> = Object.f
   '/platform-admin/admit-locale': 'profile.locale.admit',
   '/platform-admin/draft-inventory': 'ops.signal_inventory.draft',
   '/platform-admin/approve-inventory': 'ops.signal_inventory.approve',
+  // Feature 09 FR-024.a: named school grants. ModerationWorkspacePage gates on
+  // view; EmergencyConsolePage opens for any emergency duty, and initiate and
+  // confirm are never held together (NAV_ALSO_ADMITS). Appended last.
+  '/communication/moderation': 'communication.moderation.view',
+  '/communication/emergency': 'communication.emergency.initiate',
 });
 
 /**
@@ -201,6 +206,7 @@ export const NAV_ALSO_ADMITS: Readonly<Record<string, string | readonly string[]
     'staffing.subject_assignment.version.list',
     'institution.milestone_definition.version.list',
   ],
+  '/communication/emergency': 'communication.emergency.confirm',
 });
 
 /** Does `admitted` open `route`, whose binding is `bound`? */

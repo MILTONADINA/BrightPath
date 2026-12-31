@@ -196,6 +196,11 @@ describe('FR-010 prototype modules stay absent', () => {
       ['/platform-admin/admit-locale', 'profile.locale.admit'],
       ['/platform-admin/draft-inventory', 'ops.signal_inventory.draft'],
       ['/platform-admin/approve-inventory', 'ops.signal_inventory.approve'],
+      // Reviewed (feature 09 FR-024.a): ModerationWorkspacePage gates on view and
+      // EmergencyConsolePage opens for an emergency duty; both are named school
+      // grants the backend checks again on every call (StoredCommCapabilityGrants).
+      ['/communication/moderation', 'communication.moderation.view'],
+      ['/communication/emergency', 'communication.emergency.initiate'],
     ]);
     for (const item of prototypeItems) {
       expect(Object.keys(NAV_OPERATION_BINDINGS)).not.toContain(item.href);

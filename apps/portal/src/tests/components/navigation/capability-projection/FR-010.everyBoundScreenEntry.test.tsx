@@ -80,6 +80,9 @@ const NOT_IN_RELEASE_BUILD: readonly string[] = [
   '/platform-admin/admit-locale',
   '/platform-admin/draft-inventory',
   '/platform-admin/approve-inventory',
+  // Feature 09 FR-024.a: the communication screens are on no release list.
+  '/communication/moderation',
+  '/communication/emergency',
 ];
 
 /** A `:param` binding is a page about one record: it is reached from a list, not a menu. */

@@ -537,6 +537,8 @@ describe('FR-025 a department with course versions', () => {
         where: { id: school.department, tenant_id: tenant },
       }),
     ).rejects.toThrow();
+    // Drop the closed connection so the next case opens a fresh one.
+    await prisma.$disconnect();
   });
 });
 

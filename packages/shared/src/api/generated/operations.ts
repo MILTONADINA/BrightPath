@@ -16496,6 +16496,11 @@ export const API_OPERATIONS = {
     path: '/api/v1/university/course-catalogue/drafts',
     tags: ['University course catalogue'],
   },
+  UniversityCourseCatalogueController_discard: {
+    method: 'POST',
+    path: '/api/v1/university/course-catalogue/drafts/{draftId}/discard',
+    tags: ['University course catalogue'],
+  },
   UniversityCourseCatalogueController_editDraft: {
     method: 'PUT',
     path: '/api/v1/university/course-catalogue/drafts/{draftId}',

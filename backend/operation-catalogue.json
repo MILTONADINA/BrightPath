@@ -1,7 +1,7 @@
 {
   "schema": "brightpath.operation-catalogue.v1",
-  "digest": "sha256:2a7de8e54ab63898ec92226d92422754b48568e621e6204f5bd8e21ab89f85e8",
-  "count": 3527,
+  "digest": "sha256:cef27a0844ca0e157996e55ee63e04784aef8a28796db96c24f11e67b00430fc",
+  "count": 3530,
   "unclassified_count": 67,
   "operations": [
     {
@@ -16043,6 +16043,20 @@
       ],
       "public_marker": false,
       "source": "backend/src/platform/platform-hod-audit.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/platform/feature-catalogue",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/platform/feature-catalogue",
+      "owning_module": "tenancy-lifecycle",
+      "auth_class": "supabase-session",
+      "guards": [
+        "RolesGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/tenancy-lifecycle/feature-catalogue.controller.ts"
     },
     {
       "id": "backend:GET /api/v1/platform/hod-audit/orphaned",
@@ -40104,6 +40118,34 @@
       ],
       "public_marker": false,
       "source": "backend/src/tenancy-lifecycle/commercial-offer.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/platform/feature-catalogue",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/platform/feature-catalogue",
+      "owning_module": "tenancy-lifecycle",
+      "auth_class": "supabase-session",
+      "guards": [
+        "RolesGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/tenancy-lifecycle/feature-catalogue.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/platform/feature-catalogue/:id/publications",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/platform/feature-catalogue/:id/publications",
+      "owning_module": "tenancy-lifecycle",
+      "auth_class": "supabase-session",
+      "guards": [
+        "RolesGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/tenancy-lifecycle/feature-catalogue.controller.ts"
     },
     {
       "id": "backend:POST /api/v1/platform/hod-audit/assign",

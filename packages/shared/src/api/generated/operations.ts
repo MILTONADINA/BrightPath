@@ -5590,6 +5590,21 @@ export const API_OPERATIONS = {
     path: '/api/v1/security-ops/work-orders',
     tags: ['SecurityOps'],
   },
+  FeatureCatalogueController_draft: {
+    method: 'POST',
+    path: '/api/v1/platform/feature-catalogue',
+    tags: ['Tenancy Lifecycle'],
+  },
+  FeatureCatalogueController_list: {
+    method: 'GET',
+    path: '/api/v1/platform/feature-catalogue',
+    tags: ['Tenancy Lifecycle'],
+  },
+  FeatureCatalogueController_publish: {
+    method: 'POST',
+    path: '/api/v1/platform/feature-catalogue/{id}/publications',
+    tags: ['Tenancy Lifecycle'],
+  },
   FeatureFlagsController_createFlag: {
     method: 'POST',
     path: '/api/v1/feature-flags',

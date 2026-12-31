@@ -19,7 +19,7 @@
   ],
   "note": "Line numbers and per-kind counts are as of generation and are not compared; an entry is one file x category x operation x algorithm kind, and each weak-shape finding is its own entry.",
   "totals": {
-    "files": 705,
+    "files": 707,
     "uses_by_category": {
       "cipher": 13,
       "compare": 38,
@@ -27,7 +27,7 @@
       "kdf": 9,
       "key-storage": 3,
       "mac": 27,
-      "random": 519,
+      "random": 521,
       "signature": 17,
       "webcrypto": 50
     },
@@ -9885,6 +9885,22 @@
       "key_sources": []
     },
     {
+      "file": "apps/portal/src/lib/api/feature-catalogue.ts",
+      "surface": "portal",
+      "uses": [
+        {
+          "category": "random",
+          "operation": "csprng-uuid",
+          "algorithm": null,
+          "count": 1,
+          "lines": [
+            38
+          ]
+        }
+      ],
+      "key_sources": []
+    },
+    {
       "file": "apps/portal/src/lib/api/financial/finance-adjustments/intent.ts",
       "surface": "portal",
       "uses": [
@@ -11351,6 +11367,22 @@
           "count": 1,
           "lines": [
             78
+          ]
+        }
+      ],
+      "key_sources": []
+    },
+    {
+      "file": "apps/portal/src/pages/platform/FeatureCatalogue.tsx",
+      "surface": "portal",
+      "uses": [
+        {
+          "category": "random",
+          "operation": "csprng-uuid",
+          "algorithm": null,
+          "count": 1,
+          "lines": [
+            32
           ]
         }
       ],

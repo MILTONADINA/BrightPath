@@ -11,7 +11,7 @@
     "docs/security/inventories/portal-release-calls.allow.json"
   ],
   "enabled_requirement_count": 55,
-  "catalogue_entry_count": 408,
+  "catalogue_entry_count": 411,
   "counts": {
     "OK": 109,
     "UNCATALOGUED": 3943,
@@ -34285,7 +34285,7 @@
       "requirement_id": "BP-ATTENDANCE-MARKABLE-CLASS-LIST-001",
       "enabled_in_profile": false,
       "verdict": "NOT-ENABLED",
-      "location": "apps/portal/src/lib/api/attendance-configured.ts:270",
+      "location": "apps/portal/src/lib/api/attendance-configured.ts:267",
       "column": 28,
       "source_path": "/attendance/markable-classes",
       "expression": "backendApi.get<CursorPage<MarkableCohort> | MarkableCohort[]>(",
@@ -34293,7 +34293,7 @@
         "apps/portal/src/routes/shared.routes.imports.ts:88",
         "apps/portal/src/pages/attendance/ConfiguredSessionMark.tsx:41",
         "apps/portal/src/pages/attendance/ConfiguredSessionMark.tsx:36",
-        "apps/portal/src/lib/api/attendance-configured.ts:266"
+        "apps/portal/src/lib/api/attendance-configured.ts:263"
       ],
       "allowlist_reason": null
     },
@@ -35745,7 +35745,7 @@
         "apps/portal/src/pages/MarkAttendance.tsx:261",
         "apps/portal/src/pages/MarkAttendance.tsx:27",
         "apps/portal/src/pages/useConfiguredAttendanceSession.ts:42",
-        "apps/portal/src/lib/api/attendance-configured.ts:301",
+        "apps/portal/src/lib/api/attendance-configured.ts:298",
         "apps/portal/src/lib/api/attendance-configured.ts:210"
       ],
       "allowlist_reason": null
@@ -35768,7 +35768,7 @@
         "apps/portal/src/pages/MarkAttendance.tsx:261",
         "apps/portal/src/pages/MarkAttendance.tsx:27",
         "apps/portal/src/pages/useConfiguredAttendanceSession.ts:42",
-        "apps/portal/src/lib/api/attendance-configured.ts:302",
+        "apps/portal/src/lib/api/attendance-configured.ts:299",
         "apps/portal/src/lib/api/attendance-configured.ts:225"
       ],
       "allowlist_reason": null
@@ -35804,7 +35804,7 @@
       "requirement_id": "BP-ATTENDANCE-POLICY-001",
       "enabled_in_profile": true,
       "verdict": "OK",
-      "location": "apps/portal/src/lib/api/attendance-configured.ts:297",
+      "location": "apps/portal/src/lib/api/attendance-configured.ts:294",
       "column": 26,
       "source_path": "/attendance/policies/current",
       "expression": "backendApi.get<ConfiguredAttendancePolicy>('/attendance/policies/current')",
@@ -35813,7 +35813,7 @@
         "apps/portal/src/pages/MarkAttendance.tsx:261",
         "apps/portal/src/pages/MarkAttendance.tsx:27",
         "apps/portal/src/pages/useConfiguredAttendanceSession.ts:42",
-        "apps/portal/src/lib/api/attendance-configured.ts:296"
+        "apps/portal/src/lib/api/attendance-configured.ts:293"
       ],
       "allowlist_reason": null
     },
@@ -104341,7 +104341,7 @@
       "requirement_id": "BP-ATTENDANCE-MARKABLE-CLASS-LIST-001",
       "enabled_in_profile": false,
       "verdict": "NOT-ENABLED",
-      "location": "apps/portal/src/lib/api/attendance-configured.ts:270",
+      "location": "apps/portal/src/lib/api/attendance-configured.ts:267",
       "column": 28,
       "source_path": "/attendance/markable-classes",
       "expression": "backendApi.get<CursorPage<MarkableCohort> | MarkableCohort[]>(",
@@ -104349,7 +104349,7 @@
         "apps/portal/src/routes/shared.routes.imports.ts:88",
         "apps/portal/src/pages/attendance/ConfiguredSessionMark.tsx:41",
         "apps/portal/src/pages/attendance/ConfiguredSessionMark.tsx:36",
-        "apps/portal/src/lib/api/attendance-configured.ts:266"
+        "apps/portal/src/lib/api/attendance-configured.ts:263"
       ],
       "allowlist_reason": null
     },

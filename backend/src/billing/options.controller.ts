@@ -1,0 +1,84 @@
+import {
+  Body,
+  Controller,
+  Get,
+  Post,
+  Query,
+  Req,
+  UseGuards,
+} from '@nestjs/common';
+import { ApiTags, ApiBearerAuth, ApiOperation } from '@nestjs/swagger';
+import { SupabaseGuard } from '../auth/supabase.guard';
+import {
+  SchoolCapability,
+  SchoolCapabilityGuard,
+  type SchoolCapabilityRequest,
+} from '../auth/role-grants/school-capability.guard';
+import { OptionsService } from './options.service';
+import {
+  DraftOption,
+  OptionsQuery,
+  OptionRef,
+  SelectOption,
+  PublishOption,
+} from './options.dto';
+
+@ApiTags('Subject options')
+@ApiBearerAuth('supabase-jwt')
+@Controller('subject-options')
+@UseGuards(SupabaseGuard)
+export class OptionsController {
+  constructor(private readonly options: OptionsService) {}
+  @Get()
+  @UseGuards(SchoolCapabilityGuard)
+  @SchoolCapability('BP-ENROLMENT-CREATE-001', 'BP-ACADEMIC-SUBJECT-001')
+  @ApiOperation({ summary: 'Browse school options and named pickers' })
+  list(@Req() req: SchoolCapabilityRequest, @Query() q: OptionsQuery) {
+    return this.options.list(req, q);
+  }
+  @Post('draft')
+  @UseGuards(SchoolCapabilityGuard)
+  @SchoolCapability('BP-ACADEMIC-SUBJECT-001')
+  @ApiOperation({ summary: 'Record an option group draft' })
+  draft(@Req() req: SchoolCapabilityRequest, @Body() d: DraftOption) {
+    return this.options.draft(req, d);
+  }
+  @Post('publish')
+  @UseGuards(SchoolCapabilityGuard)
+  @SchoolCapability('BP-ACADEMIC-SUBJECT-001')
+  @ApiOperation({ summary: 'Publish a reviewed option group' })
+  publish(@Req() req: SchoolCapabilityRequest, @Body() d: PublishOption) {
+    return this.options.publish(req, d);
+  }
+  @Post('select')
+  @UseGuards(SchoolCapabilityGuard)
+  @SchoolCapability('BP-ENROLMENT-CREATE-001')
+  @ApiOperation({ summary: 'Register confirmed subject choices' })
+  select(@Req() req: SchoolCapabilityRequest, @Body() d: SelectOption) {
+    return this.options.select(req, d, false);
+  }
+  @Post('confirm')
+  @UseGuards(SchoolCapabilityGuard)
+  @SchoolCapability('BP-ENROLMENT-CREATE-001')
+  @ApiOperation({ summary: 'Confirm learner proposal' })
+  confirm(@Req() req: SchoolCapabilityRequest, @Body() d: OptionRef) {
+    return this.options.transition(req, d, false);
+  }
+  @Post('withdraw')
+  @UseGuards(SchoolCapabilityGuard)
+  @SchoolCapability('BP-ENROLMENT-CREATE-001')
+  @ApiOperation({ summary: 'Withdraw a selection and its enrolments' })
+  withdraw(@Req() req: SchoolCapabilityRequest, @Body() d: OptionRef) {
+    return this.options.transition(req, d, true);
+  }
+  @Get('mine')
+  @ApiOperation({ summary: 'Browse published options for the linked learner' })
+  mine(@Req() req: SchoolCapabilityRequest, @Query() q: OptionsQuery) {
+    return this.options.list(req, q, true);
+  }
+  @Post('propose')
+  @ApiOperation({ summary: 'Propose choices for the linked learner' })
+  propose(@Req() req: SchoolCapabilityRequest, @Body() d: SelectOption) {
+    return this.options.select(req, d, true);
+  }
+}

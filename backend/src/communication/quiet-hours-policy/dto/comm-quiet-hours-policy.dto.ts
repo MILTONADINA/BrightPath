@@ -11,7 +11,10 @@ import {
   MaxLength,
   Min,
 } from 'class-validator';
-import { OffsetPaginationQueryDto } from '../../../common/dto/pagination.dto';
+import {
+  CommKeysetPageDto,
+  CommKeysetQueryDto,
+} from '../../audiences/comm-keyset.helper';
 import { MINUTES_PER_DAY } from '../../cross-cutting/comm-quiet-hours.helper';
 
 export const COMM_QUIET_HOURS_CHANNELS = [
@@ -91,7 +94,7 @@ export class SignCommQuietHoursDto {
   reason!: string;
 }
 
-export class CommQuietHoursListQueryDto extends OffsetPaginationQueryDto {
+export class CommQuietHoursListQueryDto extends CommKeysetQueryDto {
   @ApiProperty({ format: 'uuid' })
   @IsUUID()
   organization_id!: string;
@@ -125,18 +128,12 @@ export class CommQuietHoursPolicyResponseDto extends CommQuietHoursValuesDto {
   in_force!: boolean;
 }
 
-export class CommQuietHoursDraftPageDto {
+export class CommQuietHoursDraftPageDto extends CommKeysetPageDto {
   @ApiProperty({ type: [CommQuietHoursDraftResponseDto] })
   items!: CommQuietHoursDraftResponseDto[];
-  @ApiProperty() total!: number;
-  @ApiProperty() page!: number;
-  @ApiProperty() limit!: number;
 }
 
-export class CommQuietHoursPolicyPageDto {
+export class CommQuietHoursPolicyPageDto extends CommKeysetPageDto {
   @ApiProperty({ type: [CommQuietHoursPolicyResponseDto] })
   items!: CommQuietHoursPolicyResponseDto[];
-  @ApiProperty() total!: number;
-  @ApiProperty() page!: number;
-  @ApiProperty() limit!: number;
 }

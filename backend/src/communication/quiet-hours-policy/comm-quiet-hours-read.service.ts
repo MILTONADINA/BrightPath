@@ -15,6 +15,7 @@ import {
   type CommCapabilityGrantSource,
 } from '../outbox/comm-capability-grants';
 import { quietHoursPolicyViews } from './comm-quiet-hours-view.helper';
+import { afterCursor, commPage } from '../audiences/comm-keyset.helper';
 import type {
   CommQuietHoursDraftPageDto,
   CommQuietHoursListQueryDto,
@@ -47,13 +48,10 @@ export class CommQuietHoursReadService {
     if (!approver) {
       await requireCommAuthor(this.grants, actor, organizationId);
     }
-    const limit = query.limit ?? 25;
-    const page = query.page ?? 1;
     return {
       where: { tenant_id: actor.tenantId, organization_id: organizationId },
-      page,
-      limit,
-      skip: (page - 1) * limit,
+      limit: query.limit ?? 25,
+      cursor: query.cursor,
     };
   }
 
@@ -61,34 +59,39 @@ export class CommQuietHoursReadService {
     actor: CommLifecycleActor,
     query: CommQuietHoursListQueryDto,
   ): Promise<CommQuietHoursDraftPageDto> {
-    const { where, page, limit, skip } = await this.scope(actor, query);
+    const { where, limit, cursor } = await this.scope(actor, query);
     const [items, total] = await Promise.all([
       this.prisma.comm_quiet_hours_policy_drafts.findMany({
         where,
-        orderBy: { created_at: 'desc' },
-        skip,
-        take: limit,
+        orderBy: [{ created_at: 'desc' }, { id: 'desc' }],
+        ...afterCursor(cursor),
+        take: limit + 1,
       }),
       this.prisma.comm_quiet_hours_policy_drafts.count({ where }),
     ]);
-    return { items, total, page, limit };
+    return commPage(items, total, limit, (row) => row.id);
   }
 
   async listSigned(
     actor: CommLifecycleActor,
     query: CommQuietHoursListQueryDto,
   ): Promise<CommQuietHoursPolicyPageDto> {
-    const { where, page, limit, skip } = await this.scope(actor, query);
+    const { where, limit, cursor } = await this.scope(actor, query);
     const [rows, total] = await Promise.all([
       this.prisma.comm_quiet_hours_policies.findMany({
         where,
-        orderBy: { version: 'desc' },
-        skip,
-        take: limit,
+        orderBy: [{ version: 'desc' }, { id: 'desc' }],
+        ...afterCursor(cursor),
+        take: limit + 1,
       }),
       this.prisma.comm_quiet_hours_policies.count({ where }),
     ]);
-    const items = await quietHoursPolicyViews(this.prisma, rows, new Date());
-    return { items, total, page, limit };
+    const page = commPage(rows, total, limit, (row) => row.id);
+    const items = await quietHoursPolicyViews(
+      this.prisma,
+      page.items,
+      new Date(),
+    );
+    return { ...page, items };
   }
 }

@@ -340,11 +340,16 @@ describe('AC5 and AC6 quiet-hours reads', () => {
     foreign(w.rows.comm_quiet_hours_policy_drafts);
     foreign(w.rows.comm_quiet_hours_policies);
     const query = { organization_id: IDS.school };
-    await expect(
-      w.reads.listDrafts(DRAFTER, { ...query, limit: 1, page: 2 }),
-    ).resolves.toMatchObject({ total: 2, page: 2, limit: 1 });
+    const first = await w.reads.listDrafts(DRAFTER, { ...query, limit: 1 });
+    const second = await w.reads.listDrafts(DRAFTER, {
+      ...query,
+      limit: 1,
+      cursor: first.next_cursor as string,
+    });
+    expect(second).toMatchObject({ total: 2, limit: 1, next_cursor: null });
+    expect(second.items[0].id).not.toBe(first.items[0].id);
     const signed = await w.reads.listSigned(APPROVER, query);
-    expect(signed).toMatchObject({ total: 2, page: 1, limit: 25 });
+    expect(signed).toMatchObject({ total: 2, limit: 25, next_cursor: null });
     expect(signed.items.map((p) => [p.version, p.in_force])).toEqual([
       [2, true],
       [1, false],

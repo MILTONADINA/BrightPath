@@ -264,6 +264,17 @@ describe('FR-019 immutable programme draft versions (BP-TERTIARY-PROGRAMME-VERSI
     expect(state.programmes).toHaveLength(0);
   });
 
+  it('FR-019 refuses a replay from a caller outside the school scope, naming no stored version', async () => {
+    const { state, controller, asRegistrar, draft } = await setup();
+    await controller.createVersion(draft({}), asRegistrar(SCHOOL));
+    const error = await controller
+      .createVersion(draft({}), asRegistrar(OTHER_SCHOOL))
+      .catch((e: unknown) => e);
+    expect(error).toBeInstanceOf(ForbiddenException);
+    expect(codeOf(error)).toBe('PROGRAMME_DRAFT_SCHOOL_SCOPE_REFUSED');
+    expect(state.programmes).toHaveLength(1);
+  });
+
   it('FR-019 accepts a tenant-wide administrator in any school of the tenant', async () => {
     const { controller, asTenantWide, draft } = await setup();
     const result = await controller.createVersion(

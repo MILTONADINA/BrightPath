@@ -32,7 +32,7 @@ export interface ProgrammeDraftWriteResult {
 /**
  * UniversityProgrammeDraftService — FR-019 / BP-TERTIARY-PROGRAMME-VERSION-001.
  * Creates or supersedes one immutable same-leaf programme draft version in one
- * Serializable transaction: replay by intent, school scope, the programme record
+ * Serializable transaction: school scope, replay by intent, the programme record
  * (STRUCT-PROG-004), component existence, the pure validation (same-leaf components, rule provenance, ordered interval,
  * stale base) and then the row plus its audit row. Prior versions are never changed.
  */
@@ -70,6 +70,15 @@ export class UniversityProgrammeDraftService {
     dto: CreateProgrammeDraftVersionDto,
   ): Promise<ProgrammeDraftWriteResult> {
     const tenantId = context.tenantId;
+    // Before the replay: an answer about a stored version is school-scoped.
+    if (
+      !scopeCoversOrganization(context.organizationScope, dto.organization_id)
+    ) {
+      throw new ForbiddenException({
+        code: 'PROGRAMME_DRAFT_SCHOOL_SCOPE_REFUSED',
+        message: 'Your role is not scoped to this school',
+      });
+    }
     const prior = await tx.tertiary_programme_versions.findFirst({
       where: { tenant_id: tenantId, intent_id: dto.intent_id },
     });
@@ -87,14 +96,6 @@ export class UniversityProgrammeDraftService {
         });
       }
       return this.resultOf(prior, 'replayed');
-    }
-    if (
-      !scopeCoversOrganization(context.organizationScope, dto.organization_id)
-    ) {
-      throw new ForbiddenException({
-        code: 'PROGRAMME_DRAFT_SCHOOL_SCOPE_REFUSED',
-        message: 'Your role is not scoped to this school',
-      });
     }
     const school = await tx.organizations.findFirst({
       where: { id: dto.organization_id, tenant_id: tenantId },

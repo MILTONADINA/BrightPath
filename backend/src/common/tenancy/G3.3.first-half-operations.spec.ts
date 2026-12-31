@@ -657,8 +657,6 @@ const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
   RETAINED_REPORT_REFUSAL: ['sync.retained_report.create'],
   PLATFORM_DOOR: [
     'platform.operator.tenant.read',
-    'platform.operator.tenant.create',
-    'platform.operator.tenant.update',
     'platform.operator.subscription.summary',
     'platform.operator.dashboard.tenants',
     'platform.operator.dashboard.payment_issues',

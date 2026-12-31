@@ -443,18 +443,6 @@ const PENDING_REGISTRATION = [
     ledger: 'BM-242',
   },
   {
-    operation: 'platform.operator.tenant.create',
-    requirement: 'BP-PLATFORM-TENANT-CREATE-001',
-    binding: 'POST /api/v1/platform/tenants',
-    ledger: 'BM-242',
-  },
-  {
-    operation: 'platform.operator.tenant.update',
-    requirement: 'BP-PLATFORM-TENANT-UPDATE-001',
-    binding: 'PATCH /api/v1/platform/tenants/:id',
-    ledger: 'BM-242',
-  },
-  {
     operation: 'platform.operator.subscription.summary',
     requirement: 'BP-PLATFORM-SUBSCRIPTION-SUMMARY-001',
     binding: 'GET /api/v1/platform/subscriptions/summary',

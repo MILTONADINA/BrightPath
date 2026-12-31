@@ -576,8 +576,6 @@ const SINGLE_ACTOR_ENTRIES: readonly string[] = [
   'academic.subject.in_force',
   // b1231 platform screens: one live platform operator, no second actor.
   'platform.operator.tenant.read',
-  'platform.operator.tenant.create',
-  'platform.operator.tenant.update',
   'platform.operator.subscription.summary',
   'platform.operator.dashboard.tenants',
   'platform.operator.dashboard.payment_issues',

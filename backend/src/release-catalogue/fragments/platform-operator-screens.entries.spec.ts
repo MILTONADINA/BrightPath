@@ -19,8 +19,6 @@ import { PLATFORM_OPERATOR_SCREEN_CATALOGUE_ENTRIES as ROWS } from './platform-o
 
 const HANDLERS: [Type<unknown>, string][] = [
   [PlatformTenantsController, 'getTenantById'],
-  [PlatformTenantsController, 'createTenant'],
-  [PlatformTenantsController, 'updateTenant'],
   [PlatformTenantsController, 'getSubscriptionSummary'],
   [PlatformRevenueController, 'getDashboardTenants'],
   [PlatformRevenueController, 'getPaymentIssues'],

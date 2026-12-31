@@ -1599,6 +1599,7 @@ PATCH /api/v1/plan-templates/:id
 PATCH /api/v1/platform/policies/:id
 PATCH /api/v1/platform/scheduled-jobs/:id
 PATCH /api/v1/platform/support-tickets/:id
+PATCH /api/v1/platform/tenants/:id
 PATCH /api/v1/recruitment/requisitions/:id
 PATCH /api/v1/relationships/:id
 PATCH /api/v1/reports/templates/:id
@@ -2547,6 +2548,7 @@ POST /api/v1/platform/subscriptions/:id/past-due
 POST /api/v1/platform/subscriptions/:id/past-due/clear
 POST /api/v1/platform/subscriptions/:id/reactivation
 POST /api/v1/platform/subscriptions/:id/renewals
+POST /api/v1/platform/tenants
 POST /api/v1/platform/tenants/:id/archive
 POST /api/v1/platform/tenants/:id/restore
 POST /api/v1/platform/tenants/:tenantId/cancellations

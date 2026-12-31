@@ -573,8 +573,6 @@ const PINNED: Record<string, string> = {
     'POST /api/v1/schools/:organizationId/staff-records',
   // b1231 platform screens (ledger BM-242): pinned as new ids.
   'platform.operator.tenant.read': 'GET /api/v1/platform/tenants/:id',
-  'platform.operator.tenant.create': 'POST /api/v1/platform/tenants',
-  'platform.operator.tenant.update': 'PATCH /api/v1/platform/tenants/:id',
   'platform.operator.subscription.summary': 'GET /api/v1/platform/subscriptions/summary',
   'platform.operator.dashboard.tenants': 'GET /api/v1/platform/dashboard/tenants',
   'platform.operator.dashboard.payment_issues': 'GET /api/v1/platform/dashboard/payment-issues',

@@ -16,9 +16,10 @@ import {
   seedOperator,
   TENANT_A,
 } from '../auth/role-grants/role-grants.spec-helper';
+import { RoleGrantResolver } from '../auth/role-grants/role-grant.resolver';
+import { RoleGrantTenancyLifecycleGrants } from '../auth/role-grants/role-grant-module-adapters';
 import { TenancyLifecycleAuthority } from '../tenancy-lifecycle/tenancy-lifecycle-authority.port';
 import { TenantRestrictionController } from '../tenancy-lifecycle/tenant-restriction.controller';
-import { CommercialOfferController } from '../tenancy-lifecycle/commercial-offer.controller';
 import { EntitlementSuspensionController } from '../tenancy-lifecycle/entitlement-suspension.controller';
 import { TenantSubscriptionTermsController } from '../tenancy-lifecycle/tenant-subscription-terms.controller';
 import { PlatformController } from './platform.controller';
@@ -45,7 +46,6 @@ const ROUTES: Route[] = [
   ['get', '/platform/dashboard/payment-issues', PlatformRevenueController],
   ['get', '/platform/quota-breaches', PlatformController],
   ['get', '/platform/system/health', PlatformSystemController],
-  ['get', '/platform/commercial-offers', CommercialOfferController],
   [
     'post',
     `/platform/tenants/${ID}/subscriptions/${ID}/suspensions`,
@@ -121,8 +121,15 @@ describe('PS platform operator doors (real guard chain)', () => {
       providers: [{ provide: PrismaService, useValue: prisma }],
     })
       .useMocker((token) =>
+        // The REAL lifecycle authority over the same grant store: only the
+        // step-up is answered here (it has its own specs).
         token === TenancyLifecycleAuthority
-          ? { assert: jest.fn(), assertGranted: jest.fn() }
+          ? new TenancyLifecycleAuthority(
+              new RoleGrantTenancyLifecycleGrants(
+                new RoleGrantResolver(prisma as PrismaService),
+              ),
+              { hasFreshElevation: () => Promise.resolve(true) },
+            )
           : new Proxy(
               {},
               {

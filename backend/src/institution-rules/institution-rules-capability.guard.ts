@@ -111,20 +111,25 @@ export class InstitutionRulesCapabilityGuard implements CanActivate {
       typeof organizationId !== 'string'
     )
       return false;
-    const named = await new NamedApproverService(
-      this.prisma,
-      request as ConstructorParameters<typeof NamedApproverService>[1],
-    ).isNamedApprover(
-      organizationId,
-      ACADEMIC_PROGRAMME_APPROVER_FAMILY,
-      actorId,
-    );
-    if (named)
-      request.institutionRulesScope = {
-        tenantId,
-        organizationIds: [organizationId],
-      };
-    return named;
+    try {
+      const named = await new NamedApproverService(this.prisma, {
+        user: request.user,
+      }).isNamedApprover(
+        organizationId,
+        ACADEMIC_PROGRAMME_APPROVER_FAMILY,
+        actorId,
+      );
+      if (named)
+        request.institutionRulesScope = {
+          tenantId,
+          organizationIds: [organizationId],
+        };
+      return named;
+    } catch {
+      // A check that cannot answer admits nobody: the capability refusal stands.
+      this.logger.warn('Programme approver check could not be read');
+      return false;
+    }
   }
 }
 

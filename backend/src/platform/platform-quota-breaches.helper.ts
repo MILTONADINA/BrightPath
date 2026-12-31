@@ -61,7 +61,7 @@ export async function fetchQuotaBreaches(
         JOIN tenant_subscription ts ON ts.tenant_id = qc.tenant_id
         JOIN plan_catalog pc ON ts.plan_id = pc.id
         JOIN plan_definitions pd ON pd.name = pc.name
-        JOIN plan_entitlements pe ON pe.plan_tier = pd.tier AND pe.feature_key = qc.counter_key
+        JOIN current_plan_entitlements pe ON pe.plan_tier = pd.tier AND pe.feature_key = qc.counter_key
         WHERE qc.current_value > pe.limit_value
           AND pe.limit_value > 0
           AND qc.period_start <= NOW()

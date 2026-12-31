@@ -12,6 +12,13 @@ import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
 import { IS_PUBLIC_KEY } from '../auth/public.decorator';
 import { RELEASE_AUTHORITY_PROBE_KEY } from '../common/decorators/release-authority-probe.decorator';
+import { isMappableOperation } from '../platform/entitlement-operation-map-choices.helper';
+import { ReleaseCatalogueGateService } from '../release-catalogue/release-catalogue-gate.service';
+import { writeLifecycleAudit } from './tenancy-lifecycle-intent.helper';
+import {
+  PLAN_EXCLUDES_MESSAGE,
+  planExcludesOperation,
+} from './plan-operation-map.helper';
 import {
   auditBoundaryDecision,
   type BoundaryPrincipalRequest,
@@ -86,6 +93,9 @@ const BOUNDARY_MESSAGES = {
  *   restriction, effective cancellation) every route is dependent unless it is
  *   marked with a retained class; an unmarked route is denied (deny by default).
  * - An entitlement suspension stops only its mapped catalogue operations.
+ * - INV-AUTHZ-594: a published operation map stops a mappable operation for a
+ *   school whose plan holds none of its features. The operation id comes from
+ *   the compiled release catalogue binding of the request.
  * - A retained class is admitted only when RETAINED_PATH_POLICY and the
  *   separate RETAINED_PATH_GRANTS both authorize it; both default to deny.
  *   Every retained use and every denial is audited without payload.
@@ -102,6 +112,7 @@ export class LifecycleBoundaryGuard implements CanActivate {
     private readonly prisma: PrismaService,
     @Optional() @Inject(RETAINED_PATH_POLICY) policy?: RetainedPathPolicyPort,
     @Optional() @Inject(RETAINED_PATH_GRANTS) grants?: RetainedPathGrantPort,
+    @Optional() private readonly catalogue?: ReleaseCatalogueGateService,
   ) {
     this.policy = policy ?? new NoRetainedPathPolicy();
     this.grants = grants ?? new DenyAllRetainedPathGrants();
@@ -147,14 +158,28 @@ export class LifecycleBoundaryGuard implements CanActivate {
     const now = new Date();
     const state = await loadLifecycleBoundaryState(this.prisma, tenantId);
     state.tenantLifecycle = principal.lifecycle;
-    const operationId = meta?.operationId ?? UNCLASSIFIED_OPERATION_ID;
+    const catalogued = this.catalogue?.operationIdOf(context) ?? undefined;
+    const mappable =
+      catalogued && isMappableOperation(catalogued) ? catalogued : undefined;
+    const marked = meta?.operationId ?? mappable;
+    const operationId = marked ?? UNCLASSIFIED_OPERATION_ID;
     const verdict = evaluateLifecycleBoundary(
       state,
-      { operationId: meta?.operationId, retained: meta?.retained },
+      { operationId: marked, retained: meta?.retained },
       now,
       tenantId,
     );
-    if (verdict.verdict === 'allow') return true;
+    if (verdict.verdict === 'allow') {
+      if (mappable && !meta?.retained) {
+        await this.assertPlanIncludes(
+          tenantId,
+          principal.userId,
+          mappable,
+          now,
+        );
+      }
+      return true;
+    }
 
     if (verdict.verdict === 'allow_retained' && meta?.retained) {
       const admitted = await retainedUseAuthorized(
@@ -193,6 +218,32 @@ export class LifecycleBoundaryGuard implements CanActivate {
     throw new DomainException(code, BOUNDARY_MESSAGES[verdict.boundary], {
       boundary: verdict.boundary,
     });
+  }
+
+  private async assertPlanIncludes(
+    tenantId: string,
+    actorUserId: string,
+    operationId: string,
+    now: Date,
+  ): Promise<void> {
+    if (
+      !(await planExcludesOperation(this.prisma, tenantId, operationId, now))
+    ) {
+      return;
+    }
+    await writeLifecycleAudit(this.prisma, {
+      tenantId,
+      actorUserId,
+      action: 'LIFECYCLE_BOUNDARY_DENIED',
+      resourceType: 'plan',
+      resourceId: tenantId,
+      changes: { operation_id: operationId },
+    });
+    throw new DomainException(
+      ErrorCode.ENTITLEMENT_OPERATION_SUSPENDED,
+      PLAN_EXCLUDES_MESSAGE,
+      { boundary: 'plan' },
+    );
   }
 }
 

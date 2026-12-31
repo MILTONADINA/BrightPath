@@ -165,6 +165,15 @@ const WAVE_C1_TWO_ACTOR_ENTRIES: readonly TwoActorRow[] = [
 
 /** Entries whose duty-separation text names two distinct actors, with proofs. */
 const TWO_ACTOR_ENTRIES: readonly TwoActorRow[] = [
+  // Feature 36 J135: one operator drafts an operation map, another publishes.
+  {
+    id: 'platform.entitlement_maps.draft',
+    proofs: ['src/platform/entitlement-operation-maps.spec.ts'],
+  },
+  {
+    id: 'platform.entitlement_maps.publish',
+    proofs: ['src/platform/entitlement-operation-maps.spec.ts'],
+  },
   {
     id: 'identity.platform_administrator.invitation_issue',
     proofs: [
@@ -477,6 +486,10 @@ const FINDINGS: readonly FindingRow[] = [
 
 /** Entries whose duty-separation text does not name two distinct actors. */
 const SINGLE_ACTOR_ENTRIES: readonly string[] = [
+  // Feature 36 J135: reads of the operation maps.
+  'platform.entitlement_maps.list',
+  'platform.entitlement_maps.choices',
+  'platform.entitlement_maps.read',
   // Feature 30 FR-096/FR-097 school set-up and feature 38's assignment list:
   // one actor writes or reads; the routes name no second actor.
   'academic.grade_level.create',

@@ -397,6 +397,86 @@ const ADDED_OPERATIONS: ReadonlyMap<string, AddedOperation> = new Map([
       bearerRefusal: PLATFORM_BFF_ONLY,
     },
   ],
+  [
+    'platform.entitlement_maps.list',
+    {
+      principal: 'PLATFORM_OPERATOR',
+      firstRelease: false,
+      bearerRefusal: PLATFORM_BFF_ONLY,
+    },
+  ],
+  [
+    'platform.entitlement_maps.choices',
+    {
+      principal: 'PLATFORM_OPERATOR',
+      firstRelease: false,
+      bearerRefusal: PLATFORM_BFF_ONLY,
+    },
+  ],
+  [
+    'platform.entitlement_maps.read',
+    {
+      principal: 'PLATFORM_OPERATOR',
+      firstRelease: false,
+      bearerRefusal: PLATFORM_BFF_ONLY,
+    },
+  ],
+  [
+    'platform.entitlement_maps.draft',
+    {
+      principal: 'PLATFORM_OPERATOR',
+      firstRelease: false,
+      bearerRefusal: PLATFORM_BFF_ONLY,
+    },
+  ],
+  [
+    'platform.entitlement_maps.publish',
+    {
+      principal: 'PLATFORM_OPERATOR',
+      firstRelease: false,
+      bearerRefusal: PLATFORM_BFF_ONLY,
+    },
+  ],
+  [
+    'platform.plan_entitlements.list',
+    {
+      principal: 'PLATFORM_OPERATOR',
+      firstRelease: false,
+      bearerRefusal: PLATFORM_BFF_ONLY,
+    },
+  ],
+  [
+    'platform.plan_entitlements.choices',
+    {
+      principal: 'PLATFORM_OPERATOR',
+      firstRelease: false,
+      bearerRefusal: PLATFORM_BFF_ONLY,
+    },
+  ],
+  [
+    'platform.plan_entitlements.read',
+    {
+      principal: 'PLATFORM_OPERATOR',
+      firstRelease: false,
+      bearerRefusal: PLATFORM_BFF_ONLY,
+    },
+  ],
+  [
+    'platform.plan_entitlements.draft',
+    {
+      principal: 'PLATFORM_OPERATOR',
+      firstRelease: false,
+      bearerRefusal: PLATFORM_BFF_ONLY,
+    },
+  ],
+  [
+    'platform.plan_entitlements.publish',
+    {
+      principal: 'PLATFORM_OPERATOR',
+      firstRelease: false,
+      bearerRefusal: PLATFORM_BFF_ONLY,
+    },
+  ],
 ]);
 const reflector = new Reflector();
 const entries = [...RELEASE_CATALOGUE_ENTRIES].sort((a, b) =>

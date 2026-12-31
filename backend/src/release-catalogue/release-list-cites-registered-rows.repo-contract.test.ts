@@ -33,6 +33,80 @@ import { RELEASE_CATALOGUE_ENTRIES } from './release-catalogue.entries';
  * leaves this list in the change that registers its requirement.
  */
 const PENDING_REGISTRATION = [
+  // PENDING REGISTRATION: operation maps (feature 36 J135). Ledger BM-242.
+  // Reason: no registered row names these operations; each is on no release
+  // list. Supervisor ruling 2026-12-23, owner confirms before main. No
+  // verifier report file exists yet.
+  {
+    operation: 'platform.entitlement_maps.list',
+    requirement: 'platform.entitlement_maps.list',
+    binding: 'GET /api/v1/platform/entitlement-operation-maps',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'platform.entitlement_maps.choices',
+    requirement: 'platform.entitlement_maps.choices',
+    binding: 'GET /api/v1/platform/entitlement-operation-maps/choices',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'platform.entitlement_maps.read',
+    requirement: 'platform.entitlement_maps.read',
+    binding: 'GET /api/v1/platform/entitlement-operation-maps/:version',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'platform.entitlement_maps.draft',
+    requirement: 'platform.entitlement_maps.draft',
+    binding: 'POST /api/v1/platform/entitlement-operation-maps',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'platform.entitlement_maps.publish',
+    requirement: 'platform.entitlement_maps.publish',
+    binding:
+      'POST /api/v1/platform/entitlement-operation-maps/:version/publish',
+    ledger: 'BM-242',
+  },
+  // PENDING REGISTRATION: plan features (feature 36 J091) and the owner's
+  // contracted plan (J108). Ledger BM-041. Reason: no registered row names
+  // these operations; each is on no release list.
+  {
+    operation: 'platform.plan_entitlements.list',
+    requirement: 'platform.plan_entitlements.list',
+    binding: 'GET /api/v1/platform/plan-entitlements',
+    ledger: 'BM-041',
+  },
+  {
+    operation: 'platform.plan_entitlements.choices',
+    requirement: 'platform.plan_entitlements.choices',
+    binding: 'GET /api/v1/platform/plan-entitlements/choices',
+    ledger: 'BM-041',
+  },
+  {
+    operation: 'platform.plan_entitlements.read',
+    requirement: 'platform.plan_entitlements.read',
+    binding: 'GET /api/v1/platform/plan-entitlements/:id',
+    ledger: 'BM-041',
+  },
+  {
+    operation: 'platform.plan_entitlements.draft',
+    requirement: 'platform.plan_entitlements.draft',
+    binding: 'POST /api/v1/platform/plan-entitlements',
+    ledger: 'BM-041',
+  },
+  {
+    operation: 'platform.plan_entitlements.publish',
+    requirement: 'platform.plan_entitlements.publish',
+    binding: 'POST /api/v1/platform/plan-entitlements/:id/publish',
+    ledger: 'BM-041',
+  },
+  {
+    operation: 'owner.billing.contract_read',
+    requirement: 'owner.billing.contract_read',
+    binding: 'GET /api/v1/owner/billing/contract',
+    ledger: 'BM-041',
+  },
   // PENDING REGISTRATION: the publisher's list of approved, unpublished grades
   // (feature 01 FR-022). Ledger BM-242. Reason: no registered id covers a read
   // of unpublished versions; the publish row is on list A and would grow it.

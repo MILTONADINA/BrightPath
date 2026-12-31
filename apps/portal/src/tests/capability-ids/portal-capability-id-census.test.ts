@@ -28,6 +28,8 @@ const PASSED_THROUGH: Record<string, string> = {
   'components/navigation/capability-projection/useCapabilityProjection.ts operationId': 'useIsOperationAdmitted calls',
   "components/navigation/capability-projection/navOperationBindings.ts TENANT_OWNER_OPERATIONS['school.rename']":
     'generated owner list (@brightpath/shared/capabilities), checked below',
+  "components/navigation/capability-projection/navOperationBindings.ts TENANT_OWNER_OPERATIONS['tenant.lifecycle.read']":
+    'generated owner list (@brightpath/shared/capabilities), checked below',
   "components/navigation/capability-projection/navOperationBindings.ts TENANT_OWNER_OPERATIONS['tenant.slug.claim']":
     'generated owner list (@brightpath/shared/capabilities), checked below',
   'pages/academic/versions/VersionTransitionAction.tsx props.operation': 'VersionTransitionAction props',

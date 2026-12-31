@@ -149,6 +149,20 @@ export const PLATFORM_OPERATOR_AUTHORITY_CONTRACTS: readonly ReviewedClosedCatal
     },
   ];
 
+/** Feature 36 J091: platform drafts of plan-tier entitlements. */
+export const PLAN_ENTITLEMENT_CONTRACTS: readonly ReviewedClosedCatalogueContract[] =
+  [
+    {
+      table: 'plan_entitlement_drafts',
+      scopeClass: 'CONTROL_PLANE',
+      contract:
+        'features/feature-36-tenancy-lifecycle.md#closed-catalogue-class-control_plane-plan_entitlement_drafts',
+      reviewedBy:
+        'merge-receipts/review-platform-tables-1231.md; PROVISIONAL, owner confirms before main',
+      reviewedOn: '2026-12-31',
+    },
+  ];
+
 /**
  * Feature 24 schema-variant lifecycle (wiring wave a2): the drafts and publication record of the global variant
  * catalogue, and its platform-wide intent table. An independent reviewer that wrote none of the code judged class,
@@ -319,6 +333,7 @@ export function reviewModelScope(
       ...RELEASE_CONTROL_PENDING_ELEVATION_CONTRACTS,
       ...PLATFORM_OPERATOR_AUTHORITY_CONTRACTS,
       ...LOCALE_SCHEMA_VARIANT_CONTRACTS,
+      ...PLAN_ENTITLEMENT_CONTRACTS,
       ...SECURITY_CONTENT_VERSION_CONTRACTS,
       ...PLATFORM_RULE_AND_CELL_CONTRACTS,
     ].find(

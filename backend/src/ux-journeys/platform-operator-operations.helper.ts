@@ -98,6 +98,10 @@ export const PLATFORM_ROUTE_OPERATION_IDS: readonly string[] = Object.freeze([
   'profile.locale.admit',
   'ops.signal_inventory.draft',
   'ops.signal_inventory.approve',
+  // Feature 36 J091: the menu entry of /platform-admin/plan-features.
+  'platform.plan_entitlements.list',
+  // Feature 36 J135: the menu entry of /platform-admin/entitlement-maps.
+  'platform.entitlement_maps.list',
 ]);
 
 /**

@@ -1084,10 +1084,14 @@ BP-TENANT-CANCEL-001, INV-AUTHZ-564, INV-AUTHZ-565. The release rows cite the
 pending id BP-TENANT-CANCEL-POLICY-001 (criterion BP-TENANT-CANCEL-POLICY-AC-001),
 which is on no release list.
 
-- A policy is drafted by a live platform operator whose grant holds
-  `saas.catalog.manage` and published by a different person whose live operator
-  grant holds `saas.catalog.approve`. Reading tenants and drafts needs either.
-  A school user, a person without the operation and a support session are refused.
+- A policy is drafted by a platform operator holding `saas.catalog.manage` and
+  published by a different one holding `saas.catalog.approve`. "Holding" is the
+  feature 30 rule (FR-091, FR-094): the signed operator roster names the person
+  for that capability and the person has a live stored PLATFORM operator grant.
+  Drafting and publishing also need the FR-049 platform step-up. Reading tenants
+  and drafts needs either capability and no step-up; a read admits only the
+  recorded roster mark (FR-056). A school user, an operator the roster does not
+  name, an operator with no live grant and a support session are refused.
 - The operator chooses the tenant from a server list. A draft names it in the
   path and the server resolves the stored tenant; publication takes the tenant
   from the stored draft. No body or query field names a tenant.
@@ -1097,15 +1101,33 @@ which is on no release list.
   it, and its review is a launch check.
 - The draft and publication tables hold cancellation policies only and every row
   names a tenant. The subscription family (J201) has no store or route here.
-- The portal page has a route that no role label opens. It has no menu entry:
-  the backend does not yet publish an operation id for it, so no one reaches it.
+- The portal page has a route that no role label opens. Its menu entry is bound
+  to the published operation id
+  `platform.commercial_policy.cancellation.tenants_read`, answered only to a
+  person the page would admit: a live stored grant and a roster entry for
+  `saas.catalog.manage` or `saas.catalog.approve` (FR-094, AS-R10-AC2).
+
+A published policy takes effect on the school's cancellation (FR-018):
+
+- The recorded effective time is never earlier than the requested time, the end
+  of the notice period, the end of the appeal period, or the end of the paid
+  period (`tenant_subscription.current_period_end`).
+- `export` is always among the recorded retained paths, whatever the policy
+  says, and after the effective time the school's marked data exports
+  (INV-AUTHZ-558) are still admitted to the people who could run them before:
+  no retention policy row or retained-path grant is needed, and every use is
+  audited. No other route is admitted, and a restriction or suspension of the
+  tenant keeps its own rule.
 
 | Criterion | What must hold | Test |
 |-----------|----------------|------|
 | AC1 | Draft, publish and both reads over the real routes and guard chain; drafter-as-approver, no operation, school user and support session refused | `backend/src/commercial-policies/commercial-policy.route.spec.ts` |
 | AC2 | Typed columns, NOT NULL tenant, append-only, two-person CHECK; terms published exactly as drafted | `backend/src/commercial-policies/commercial-policy.spec.ts` |
 | AC3 | One DISABLED catalogue row per route, on no release list, refused in a release runtime | `backend/src/release-catalogue/fragments/commercial-policy.entries.spec.ts` |
-| AC4 | On the page the tenant and draft are chosen from lists, a failed read is distinct from empty, and the drafter is offered no publish control | `apps/portal/src/pages/platform/cancellation-policies/CancellationPoliciesPage.test.tsx` |
+| AC4 | On the page the tenant and draft are chosen from lists, a failed read is distinct from empty, the drafter is offered no publish control and each write asks for the platform step-up | `apps/portal/src/pages/platform/cancellation-policies/CancellationPoliciesPage.test.tsx` |
+| AC5 | The menu entry is answered only to a rostered operator with a live grant | `backend/src/ux-journeys/staging-operator-projection.INV-AUTHZ-045.spec.ts`, `apps/portal/src/tests/components/navigation/capability-projection/FR-010.everyBoundScreenEntry.test.tsx` |
+| AC6 | Over the real routes: A drafts, B publishes, the school cancels and gets that version's notice, an end no earlier than the paid period and `export` retained; another school's owner and a support session are refused | `backend/src/commercial-policies/commercial-policy.takes-effect.repo-contract.test.ts` |
+| AC7 | After the effective time a marked data export is admitted and audited, an unmarked route stays refused, and a lapsed subscription does not refuse the export | `backend/src/tenancy-lifecycle/cancellation-export.FR-018.spec.ts` |
 
 Existing specs changed with this section: `commercial-policy.spec.ts`,
 `signup-release-refusal.spec.ts`, `signup.entries.spec.ts`,

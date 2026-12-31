@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import type { Request } from 'express';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
 
@@ -9,9 +10,14 @@ export const COMMERCIAL_POLICY_AUTHORITY = Symbol(
 export type CommercialPolicyStep = 'draft' | 'publish' | 'read';
 
 /** Draft needs the manage operation, publish the approve operation, read
- * either. Both are platform control-plane authority. */
+ * either. Both are platform control-plane authority; `request` is the acting
+ * HTTP request a write reads its step-up from. */
 export interface CommercialPolicyAuthority {
-  assert(actorId: string, step: CommercialPolicyStep): Promise<void>;
+  assert(
+    actorId: string,
+    step: CommercialPolicyStep,
+    request?: Request,
+  ): Promise<void>;
 }
 
 export const authorityRequired = (reason: string, capability?: string) =>

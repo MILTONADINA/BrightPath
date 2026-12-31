@@ -1,8 +1,9 @@
 /**
  * INV-TENANCY-099: the platform cancellation-policy routes. The real route
  * guard and the real commercial-policy authority decide, over the grant-store
- * double: a LIVE platform-operator grant that itself holds the step's
- * capability (manage drafts, approve publishes, either one reads).
+ * double and a signed operator roster: a roster entry for the step's capability
+ * (manage drafts, approve publishes, either one reads) and a LIVE stored
+ * platform grant. Stand-in: the step-up answers yes.
  */
 import {
   grantStoreFake,
@@ -10,11 +11,16 @@ import {
   seedGrant,
   seedOperator,
 } from '../../auth/role-grants/role-grants.spec-helper';
+import { AuthoritySourceResolver } from '../../auth/role-grants/authority-source.resolver';
+import { RoleGrantTenancyLifecycleGrants } from '../../auth/role-grants/role-grant-module-adapters';
+import { RoleGrantResolver } from '../../auth/role-grants/role-grant.resolver';
 import { SupabaseGuard } from '../../auth/supabase.guard';
-import { OperatorGrantCommercialPolicyAuthority } from '../../commercial-policies/commercial-policy-authority';
+import { RosterCommercialPolicyAuthority } from '../../commercial-policies/commercial-policy-authority';
+import { liveRoster } from '../../commercial-policies/commercial-policy-roster.spec-helper';
 import { CommercialPolicyController } from '../../commercial-policies/commercial-policy.controller';
 import type { CommercialPolicyStep } from '../../commercial-policies/commercial-policy.port';
 import { PlatformOperatorGrantGuard } from '../../platform/platform-operator-grant.guard';
+import { TenancyLifecycleAuthority } from '../../tenancy-lifecycle/tenancy-lifecycle-authority.port';
 import { requestGrantPrincipalId } from '../request-identity';
 import { asPrisma } from '../testing/prisma-double.spec-helper';
 import { ErrorCode } from '../errors/error-codes';
@@ -49,7 +55,7 @@ export const proveCommercialPolicy: Prover = async (route) => {
   const other = needed === APPROVE ? MANAGE : APPROVE;
 
   const db = grantStoreFake();
-  const grant = seedOperator(db, { operations: [needed] });
+  const grant = seedOperator(db);
   db.profiles.rows.push({
     id: BOUND,
     tenant_id: 'a-tenant',
@@ -62,10 +68,29 @@ export const proveCommercialPolicy: Prover = async (route) => {
     organization_id: null,
     scope_kind: 'PLATFORM',
     role: 'platform_operator',
-    operations: [needed],
   });
+  const roster = liveRoster();
+  const naming = (capability: string) =>
+    roster.install({ [OPERATOR]: [capability], [BOUND]: [capability] });
+  await naming(needed);
   const guard = await fromModule(PlatformOperatorGrantGuard, asPrisma(db));
-  const authority = new OperatorGrantCommercialPolicyAuthority(asPrisma(db));
+  const prisma = asPrisma(db);
+  const authority = new RosterCommercialPolicyAuthority(
+    new TenancyLifecycleAuthority(
+      new RoleGrantTenancyLifecycleGrants(
+        new RoleGrantResolver(prisma),
+        new AuthoritySourceResolver(
+          prisma,
+          undefined,
+          undefined,
+          undefined,
+          roster.source,
+          roster.mark,
+        ),
+      ),
+      { hasFreshElevation: () => Promise.resolve(true) },
+    ),
+  );
   const decide = (
     user: { sub: string; actorSub?: string } = { sub: OPERATOR },
   ) =>
@@ -83,9 +108,9 @@ export const proveCommercialPolicy: Prover = async (route) => {
     schoolAccount: await decide({ sub: BOUND }),
     impersonated: await decide({ sub: OPERATOR, actorSub: BOUND }),
   };
-  grant.operations = [other];
+  await naming(other);
   actual.otherCapabilityOnly = await decide();
-  grant.operations = [needed];
+  await naming(needed);
   actual.beforeRevocation = await decide();
   grant.status = 'REVOKED';
   actual.afterRevocation = await decide();
@@ -97,7 +122,9 @@ export const proveCommercialPolicy: Prover = async (route) => {
       impersonated: '403',
       // Either capability reads; drafting and publishing each need their own.
       otherCapabilityOnly:
-        step === 'read' ? 'ADMIT' : `403 ${ErrorCode.CAPABILITY_REQUIRED}`,
+        step === 'read'
+          ? 'ADMIT'
+          : `403 ${ErrorCode.LIFECYCLE_OPERATION_NOT_GRANTED}`,
       beforeRevocation: 'ADMIT',
       afterRevocation: '403',
     },

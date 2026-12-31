@@ -309,7 +309,7 @@ describe('INV-AUTHZ-564 commercial policy route input', () => {
 
   it('passes exactly the entered terms, the path tenant and the verified actor', async () => {
     await request(app.getHttpServer()).post(drafts).send(body).expect(201);
-    expect(calls).toEqual([[DRAFTER, A, body]]);
+    expect(calls).toEqual([[DRAFTER, A, body, expect.anything()]]);
   });
 
   it.each([
@@ -343,7 +343,7 @@ describe('INV-AUTHZ-564 commercial policy route input', () => {
       .post(publication)
       .send({ intent_id: 'p-1' })
       .expect(201);
-    expect(calls).toEqual([[DRAFTER, B, 'p-1']]);
+    expect(calls).toEqual([[DRAFTER, B, 'p-1', expect.anything()]]);
   });
 
   it.each([

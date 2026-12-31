@@ -36,11 +36,15 @@ import {
 import { CommercialPolicyService } from './commercial-policy.service';
 
 /** INV-AUTHZ-564. A live platform-operator grant gates the door; the authority
- * port decides each step. The actor is refused while impersonating. */
+ * port (roster entry, grant and, for a write, platform step-up) decides each
+ * step. The actor is refused while impersonating. */
 @ApiTags('Commercial policies')
 @ApiBearerAuth('supabase-jwt')
 @ApiUnauthorizedResponse({ description: 'Unauthorized' })
-@ApiForbiddenResponse({ description: 'AUTH.CAPABILITY.REQUIRED' })
+@ApiForbiddenResponse({
+  description:
+    'AUTH.CAPABILITY.REQUIRED, LIFECYCLE.OPERATION.NOT_GRANTED or LIFECYCLE.STEP_UP.REQUIRED',
+})
 @Controller('platform/commercial-policies/cancellation')
 @UseGuards(SupabaseGuard, PlatformOperatorGrantGuard)
 export class CommercialPolicyController {
@@ -73,7 +77,12 @@ export class CommercialPolicyController {
     @Param('tenantId', ParseUUIDPipe) tenantId: string,
     @Body() body: CancellationPolicyDraftDto,
   ) {
-    return this.policies.draft(requestGrantPrincipalId(req), tenantId, body);
+    return this.policies.draft(
+      requestGrantPrincipalId(req),
+      tenantId,
+      body,
+      req,
+    );
   }
 
   @Post('drafts/:draftId/publication')
@@ -89,6 +98,7 @@ export class CommercialPolicyController {
       requestGrantPrincipalId(req),
       draftId,
       body.intent_id,
+      req,
     );
   }
 }

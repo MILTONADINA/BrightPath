@@ -11,7 +11,7 @@ import request from 'supertest';
 import { configureApp } from '../app-setup';
 import { CommercialPolicyController } from '../commercial-policies/commercial-policy.controller';
 import { COMMERCIAL_POLICY_AUTHORITY } from '../commercial-policies/commercial-policy.port';
-import { OperatorGrantCommercialPolicyAuthority } from '../commercial-policies/commercial-policy-authority';
+import { RosterCommercialPolicyAuthority } from '../commercial-policies/commercial-policy-authority';
 import { PrismaService } from '../prisma/prisma.service';
 import { discoverReleaseControllers } from '../release-catalogue/adr007-release-inventory.helper';
 import { handlerBindings } from '../release-catalogue/release-catalogue-binding.helper';
@@ -143,7 +143,7 @@ describe('the sign-up modules in the booted application', () => {
     expect(held(SIGNUP_TRIAL_TERMS)).toHaveProperty('read');
     expect(held(SIGNUP_PERSON_BFF_RUNTIME)).toBeNull();
     expect(held(COMMERCIAL_POLICY_AUTHORITY)).toBeInstanceOf(
-      OperatorGrantCommercialPolicyAuthority,
+      RosterCommercialPolicyAuthority,
     );
   });
 

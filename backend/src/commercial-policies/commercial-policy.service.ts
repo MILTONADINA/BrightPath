@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto';
+import type { Request } from 'express';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
 import type {
@@ -53,8 +54,13 @@ export class CommercialPolicyService {
     return page(rows, limit);
   }
 
-  async draft(actorId: string, tenantId: string, input: DraftInput) {
-    await this.authority.assert(actorId, 'draft');
+  async draft(
+    actorId: string,
+    tenantId: string,
+    input: DraftInput,
+    request?: Request,
+  ) {
+    await this.authority.assert(actorId, 'draft', request);
     await this.requireTenant(tenantId);
     const content = {
       tenant_id: tenantId,
@@ -87,8 +93,13 @@ export class CommercialPolicyService {
     return draftView(replay);
   }
 
-  async publish(actorId: string, draftId: string, intentId: string) {
-    await this.authority.assert(actorId, 'publish');
+  async publish(
+    actorId: string,
+    draftId: string,
+    intentId: string,
+    request?: Request,
+  ) {
+    await this.authority.assert(actorId, 'publish', request);
     return this.db.transaction(async (tx) => {
       const draft = await store.findDraftById(tx, draftId);
       if (!draft) throw notFound('Draft');

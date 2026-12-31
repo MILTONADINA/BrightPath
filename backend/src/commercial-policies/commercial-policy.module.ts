@@ -2,8 +2,9 @@ import { Module } from '@nestjs/common';
 import { AuthModule } from '../auth/auth.module';
 import { PrismaModule } from '../prisma/prisma.module';
 import { PrismaService } from '../prisma/prisma.service';
+import { TenancyLifecycleModule } from '../tenancy-lifecycle/tenancy-lifecycle.module';
 import { PrismaTrialDatabase } from '../tenancy-lifecycle/trial-lifecycle-sql.helper';
-import { OperatorGrantCommercialPolicyAuthority } from './commercial-policy-authority';
+import { RosterCommercialPolicyAuthority } from './commercial-policy-authority';
 import { CommercialPolicyController } from './commercial-policy.controller';
 import {
   COMMERCIAL_POLICY_AUTHORITY,
@@ -12,12 +13,12 @@ import {
 import { CommercialPolicyService } from './commercial-policy.service';
 
 @Module({
-  imports: [AuthModule, PrismaModule],
+  imports: [AuthModule, PrismaModule, TenancyLifecycleModule],
   controllers: [CommercialPolicyController],
   providers: [
     {
       provide: COMMERCIAL_POLICY_AUTHORITY,
-      useClass: OperatorGrantCommercialPolicyAuthority,
+      useClass: RosterCommercialPolicyAuthority,
     },
     {
       provide: CommercialPolicyService,

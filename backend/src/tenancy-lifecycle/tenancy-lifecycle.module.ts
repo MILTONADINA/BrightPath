@@ -127,6 +127,8 @@ import { StaffTransferService } from './staff-transfer.service';
     StaffTransferService,
   ],
   exports: [
+    // INV-AUTHZ-564: the commercial-policy routes ask the same authority.
+    TenancyLifecycleAuthority,
     QuotaReservationService,
     AuthorityGenerationService,
     AuthorityGenerationGuard,

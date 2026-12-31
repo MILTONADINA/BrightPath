@@ -3,13 +3,12 @@
  * the real routes and the whole AppModule guard chain.
  *
  * Real: AppModule, every global and route guard (SupabaseGuard included), the
- * DTO pipe, the service, the authority, the operator bootstrap and the SQL (an
- * in-memory PostgreSQL running both commercial-policy migrations). Doubled: the
- * identity and grant store (the predicate-evaluating in-memory store).
- *
- * The operator grants hold `saas.catalog.*` because the test adds it to the
- * rows: no product route writes those operations into a grant yet, so this is
- * not proof of that half of the chain.
+ * DTO pipe, the service, the authority and the authority-source resolver, the
+ * operator bootstrap and the SQL (an in-memory PostgreSQL running both
+ * commercial-policy migrations). Doubled: the identity and grant store (the
+ * predicate-evaluating in-memory store), the installed roster (signed with a
+ * throwaway key), its order mark and the step-up port. The takes-effect test
+ * runs the real step-up.
  */
 import 'reflect-metadata';
 import { randomUUID } from 'node:crypto';
@@ -35,8 +34,14 @@ import { ErrorCode } from '../common/errors/error-codes';
 import { resetPurposeKeysForTest } from '../common/purpose-keys.helper';
 import { asPrisma } from '../common/testing/prisma-double.spec-helper';
 import { PrismaService } from '../prisma/prisma.service';
+import {
+  OPERATOR_ROSTER_MARK,
+  OPERATOR_ROSTER_SOURCE,
+} from '../auth/role-grants/authority-source.ports';
+import { TENANCY_LIFECYCLE_STEP_UP } from '../tenancy-lifecycle/tenancy-lifecycle-authority.port';
 import { SearchService } from '../search/search.service';
 import { pgliteSql } from './commercial-policy-pglite.spec-helper';
+import { liveRoster } from './commercial-policy-roster.spec-helper';
 
 jest.setTimeout(180_000);
 
@@ -154,6 +159,8 @@ function world(pg: ReturnType<typeof pgliteSql>) {
 describe('J136 cancellation policy routes over the real guard chain', () => {
   const pg = pgliteSql();
   const { base, store, tables } = world(pg);
+  const roster = liveRoster();
+  const steppedUp = new Set<string>();
   let app: INestApplication;
 
   beforeAll(async () => {
@@ -198,6 +205,15 @@ describe('J136 cancellation policy routes over the real guard chain', () => {
       .useValue(store)
       .overrideProvider(SearchService)
       .useValue({})
+      .overrideProvider(OPERATOR_ROSTER_SOURCE)
+      .useValue(roster.source)
+      .overrideProvider(OPERATOR_ROSTER_MARK)
+      .useValue(roster.mark)
+      .overrideProvider(TENANCY_LIFECYCLE_STEP_UP)
+      .useValue({
+        hasFreshElevation: (actor: string) =>
+          Promise.resolve(steppedUp.has(actor)),
+      })
       .compile();
     app = moduleRef.createNestApplication({ rawBody: true, logger: false });
     configureApp(app, { skipCors: true });
@@ -208,7 +224,7 @@ describe('J136 cancellation policy routes over the real guard chain', () => {
         reason: 'j136 first operator',
       }),
     ).resolves.toMatchObject({ ok: true });
-    seedOperator(base, { principal_id: APPROVER, operations: [] });
+    seedOperator(base, { principal_id: APPROVER });
   }, 180_000);
 
   afterAll(async () => {
@@ -222,12 +238,15 @@ describe('J136 cancellation policy routes over the real guard chain', () => {
 
   const grantOf = (principal: string) =>
     tables.access_grants.rows.find((row) => row.principal_id === principal)!;
-  const holding = (principal: string, ...operations: string[]) => {
-    grantOf(principal).operations = operations;
-  };
-  beforeEach(() => {
-    holding(OPERATOR, MANAGE);
-    holding(APPROVER, APPROVE);
+  /** What the signed roster names each operator for. */
+  const naming = (operator: string[], approver: string[]) =>
+    roster.install({ [OPERATOR]: operator, [APPROVER]: approver });
+  beforeEach(async () => {
+    steppedUp.clear();
+    steppedUp.add(OPERATOR).add(APPROVER);
+    grantOf(OPERATOR).status = 'ACTIVE';
+    grantOf(APPROVER).status = 'ACTIVE';
+    await naming([MANAGE], [APPROVE]);
   });
 
   const call = (
@@ -313,7 +332,7 @@ describe('J136 cancellation policy routes over the real guard chain', () => {
   });
 
   it('refuses the drafter as approver, even holding both operations', async () => {
-    holding(OPERATOR, MANAGE, APPROVE);
+    await naming([MANAGE, APPROVE], [APPROVE]);
     const drafted = await call(OPERATOR, 'post', draftPath, {
       ...terms,
       intent_id: 'self',
@@ -331,24 +350,64 @@ describe('J136 cancellation policy routes over the real guard chain', () => {
     expect(await count('commercial_policy_publications')).toBe(before);
   });
 
-  it('refuses an operator without the operation, naming it', async () => {
-    holding(OPERATOR);
-    holding(APPROVER);
+  const refusedEverywhere = async (code: ErrorCode) => {
     const before = await count('commercial_policy_drafts');
-    for (const [method, path, body, operation] of [
+    for (const [method, path, body, capability] of [
       ['post', draftPath, { ...terms, intent_id: 'none' }, MANAGE],
       ['post', publication(randomUUID()), { intent_id: 'none' }, APPROVE],
       ['get', reads[0], undefined, APPROVE],
       ['get', reads[1], undefined, APPROVE],
     ] as const) {
-      const refused = await call(OPERATOR, method, path, body);
+      const principal = capability === MANAGE ? OPERATOR : APPROVER;
+      const refused = await call(principal, method, path, body);
       expect(refused.status).toBe(403);
-      expect(refused.body.error.details).toEqual({
-        reason: 'capability_not_held',
-        capability: operation,
-      });
+      expect(refused.body.error.code).toBe(code);
     }
     expect(await count('commercial_policy_drafts')).toBe(before);
+  };
+
+  it('refuses an operator the roster does not name for the step', async () => {
+    await naming([], []);
+    await refusedEverywhere(ErrorCode.LIFECYCLE_OPERATION_NOT_GRANTED);
+  });
+
+  it('refuses a rostered operator whose stored grant is not live', async () => {
+    grantOf(OPERATOR).status = 'REVOKED';
+    grantOf(APPROVER).status = 'REVOKED';
+    for (const [method, path] of [
+      ['get', reads[0]],
+      ['get', reads[1]],
+    ] as const)
+      expect((await call(OPERATOR, method, path)).status).toBe(403);
+    expect(
+      (await call(OPERATOR, 'post', draftPath, { ...terms, intent_id: 'dead' }))
+        .status,
+    ).toBe(403);
+  });
+
+  it('needs a platform step-up to draft and to publish, never to read', async () => {
+    steppedUp.clear();
+    for (const [principal, path, body] of [
+      [OPERATOR, draftPath, { ...terms, intent_id: 'cold' }],
+      [APPROVER, publication(randomUUID()), { intent_id: 'cold' }],
+    ] as const) {
+      const refused = await call(principal, 'post', path, body);
+      expect(refused.status).toBe(403);
+      expect(refused.body.error.code).toBe(
+        ErrorCode.LIFECYCLE_STEP_UP_REQUIRED,
+      );
+    }
+    expect((await call(OPERATOR, 'get', reads[0])).status).toBe(200);
+  });
+
+  it('refuses a read until a write has recorded the roster order', async () => {
+    await roster.install({ [OPERATOR]: [MANAGE] }, false);
+    expect((await call(OPERATOR, 'get', reads[0])).status).toBe(403);
+    expect(
+      (await call(OPERATOR, 'post', draftPath, { ...terms, intent_id: 'mark' }))
+        .status,
+    ).toBe(201);
+    expect((await call(OPERATOR, 'get', reads[0])).status).toBe(200);
   });
 
   it('keeps each operation to its own step', async () => {
@@ -357,6 +416,9 @@ describe('J136 cancellation policy routes over the real guard chain', () => {
       intent_id: 'approver-drafts',
     });
     expect(drafted.body.error.details).toMatchObject({ capability: MANAGE });
+    expect(drafted.body.error.code).toBe(
+      ErrorCode.LIFECYCLE_OPERATION_NOT_GRANTED,
+    );
     const published = await call(OPERATOR, 'post', publication(randomUUID()), {
       intent_id: 'manager-publishes',
     });
@@ -437,7 +499,7 @@ describe('J136 cancellation policy routes over the real guard chain', () => {
   ] as const)(
     'a release-restricted runtime refuses %s %s',
     async (method, path, body) => {
-      holding(OPERATOR, MANAGE, APPROVE);
+      await naming([MANAGE, APPROVE], [APPROVE]);
       process.env.NODE_ENV = 'production';
       try {
         const refused = await call(OPERATOR, method, path, body);

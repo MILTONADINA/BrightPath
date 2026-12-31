@@ -1,0 +1,182 @@
+{
+  "verdict": "PARTIAL",
+  "base": "dev 598cb9de0c (dev had moved to 78531b332b by the end; not merged again, per the rules)",
+  "branch": "feature/cloud-b1229-item-integrations",
+  "items": {
+    "J138": "built: source routes for provider_operation_contracts over the wave l publication mechanism; catalogue entries disabled and on no release list; published rows are stored enabled=false",
+    "J139": "already on branch origin/feature/cloud-fold-wave-f-20261222 at 1c18d91a79 when read (branch head was 199bad164c at report time, the files are still there; not on dev) (controller, service, module, spec, catalogue, openapi, docs/evidence/b86-wave-f-criteria-map.json). Not merged and not rebuilt. Its platform operator authority is unbound there and owned by the held operator-binding brief",
+    "J192": "built: source routes for lms_video_provider_profiles over the same mechanism; catalogue entries disabled and on no release list"
+  },
+  "continued_from": "origin/feature/cloud-routes-wave-l-20261222 at e57d6aa57f (publication mechanism and migrations 20261222192000 and 20261222192001), plain merge 4b664cb60b",
+  "spec_map": [
+    {
+      "criterion": "CS-AC-1",
+      "clause": "features/feature-55-api-provider-observability.md, BP-CALLBACK-CONTRACT-DRAFT-001",
+      "test": "backend/src/integrations/governed-catalogue-sources.http.spec.ts 'CS-AC-1..3: two operators publish a contract that is stored disabled'",
+      "red": "expected 201, got 404",
+      "green": "16 passed",
+      "code": "backend/src/integrations/provider-contract-sources.controller.ts:50"
+    },
+    {
+      "criterion": "CS-AC-2",
+      "clause": "feature 55, BP-CALLBACK-CONTRACT-REVIEW-001",
+      "test": "same file 'CS-AC-2: the author cannot review their own source'",
+      "red": "expected 201, got 404",
+      "green": "16 passed",
+      "code": "backend/src/integrations/provider-contract-sources.controller.ts:85"
+    },
+    {
+      "criterion": "CS-AC-3",
+      "clause": "feature 55, BP-CALLBACK-CONTRACT-PUBLISH-001",
+      "test": "same file, the two 'CS-AC-3' tests",
+      "red": "expected 201/409, got 404",
+      "green": "16 passed",
+      "code": "backend/src/integrations/provider-contract-sources.controller.ts:111"
+    },
+    {
+      "criterion": "CS-AC-4",
+      "clause": "feature 55, BP-CALLBACK-CONTRACT-READ-001",
+      "test": "same file 'CS-AC-4: a second operator reads the exact version and its decision'",
+      "red": "expected 201, got 404",
+      "green": "16 passed",
+      "code": "backend/src/integrations/provider-contract-sources.controller.ts:64"
+    },
+    {
+      "criterion": "VE-AC-1",
+      "clause": "features/feature-72-lms-video-provider.md, BP-VIDEO-EVIDENCE-DRAFT-001",
+      "test": "same file 'VE-AC-1..4' and 'VE-AC-1: a person not named for this family is refused'",
+      "red": "expected 201/403, got 404",
+      "green": "16 passed",
+      "code": "backend/src/integrations/video-evidence-sources.controller.ts:54"
+    },
+    {
+      "criterion": "VE-AC-2",
+      "clause": "feature 72, BP-VIDEO-EVIDENCE-REVIEW-001",
+      "test": "same file 'VE-AC-2: the author cannot review their own source'",
+      "red": "expected 201, got 404",
+      "green": "16 passed",
+      "code": "backend/src/integrations/video-evidence-sources.controller.ts:98"
+    },
+    {
+      "criterion": "VE-AC-3",
+      "clause": "feature 72, BP-VIDEO-EVIDENCE-PUBLISH-001",
+      "test": "same file 'VE-AC-3: a withdrawn reviewer nomination stops publication'",
+      "red": "expected 201, got 404",
+      "green": "16 passed",
+      "code": "backend/src/integrations/video-evidence-sources.controller.ts:126"
+    },
+    {
+      "criterion": "VE-AC-4",
+      "clause": "feature 72, BP-VIDEO-EVIDENCE-READ-001",
+      "test": "same file 'VE-AC-4: a sibling school path does not reach this school source'",
+      "red": "expected 201, got 404",
+      "green": "16 passed",
+      "code": "backend/src/integrations/video-evidence-sources.controller.ts:75"
+    },
+    {
+      "criterion": "BM-242 restricted refusal",
+      "clause": "rules file, catalogue row ruling",
+      "test": "backend/src/release-catalogue/fragments/b1229-integrations.entries.spec.ts",
+      "red": "not recorded",
+      "green": "3 passed",
+      "code": "backend/src/release-catalogue/fragments/b1229-integrations.entries.ts"
+    }
+  ],
+  "changed_assertions": [
+    "wiring/wave-l.publication-binding.spec.ts: provider_operation_contracts left the list of families with no reviewer (old: refused CATALOGUE_REVIEWER_REQUIRED; new: a live platform operator reviews, proved in the http spec)",
+    "wiring/wave-l.routes.spec.ts: old 'no controller reaches the publication classes' (empty list); new: exactly the two source controllers reach them",
+    "platform/catalogue-publication*.spec.ts: port method isNamedApprover renamed isSchoolPublicationApprover",
+    "censuses: G3.3 rows and decider PublicationNamedApprover, census pins (by scripts/census-pins.mjs), separation-of-duty rows, FR-007 binding map, production-mode admission census (by its -u writer, then scripts/vendor-backend-jest-inputs.mjs --write)"
+  ],
+  "commits": [
+    "4b664cb60b",
+    "5969af7550",
+    "ef7a4e20b6",
+    "ff8092db16",
+    "98219c1498",
+    "82892f0406",
+    "c887618876",
+    "809d7ab79d",
+    "test: clear the lint warnings (last code commit)"
+  ],
+  "tests": {
+    "folders": "integrations platform release-catalogue wiring approver-grants common release-authority",
+    "jest_head": "15564 passed, 2 failed of 15566 (final head; common/SEC-F18 timing and common/validation/openapi-projected-response, the same two as base)",
+    "jest_base": "15420 passed, 2 failed of 15422 (common/SEC-F18 timing, common/validation/openapi-projected-response); the same two remain on head",
+    "repo_contract_head": "383 passed, 1 failed (common/surface-repo-conformance, dart tree digest). The test also fails on base, but the digest observed here is this branch's regenerated tree. The Dart commit also carries drift dev already had (communication_api, sync_api, approver DTOs)",
+    "backend_tsc": "clean",
+    "portal_typecheck": "PASS",
+    "shared": "25 passed",
+    "also_red_on_dev_and_untouched": [
+      "auth/supabase-token-call-sites",
+      "auth/role-grants/role-grant-rebinding"
+    ],
+    "eslint": "changed backend files, --max-warnings=0: clean (full lint:ci not run)",
+    "openapi_freshness": "PASS: backend/openapi.json exactly matches a fresh deterministic export"
+  },
+  "gate_lines": {
+    "36": "PASS: 7450 backend suites \u2014 0 orphans",
+    "43": "applied-schema deps: 0 RPC / 0 table / 0 column unapplied; PASS",
+    "44": "PASS (behavioural proofs and cross-surface source proofs)",
+    "72": "red. Dev's platform pricing tables, plus 6 findings on governed_catalogue_* tables (nullable tenant_id and organization_id for platform scope) carried from wave l",
+    "migration_rls": "red on dev's platform pricing tables only",
+    "restore_notes": "FAIL: 292 notes, 9 problems, all from migrations 20261222192000/192001 (dev: 0)",
+    "release_catalogue": "failures=6, the same six platform pricing routes as dev",
+    "wire_contract": "red: inventory floor, platform_school_offers.amount_minor and stale scripts/wire-contract-inventory.json. Base not measured (the base run read this branch's generated Prisma client)",
+    "operation_catalogue_check": "count=3383 unclassified=67 check",
+    "unbounded_queries": "PASS: 8634 backend files, 1776 findMany calls, zero unbounded",
+    "god_files": "PASS: 8348 source files scanned with four per-tree floors"
+  },
+  "the_bar": {
+    "J138": "1 yes. 2 controller guards in the feature module only (SupabaseGuard stubbed; PlatformOperatorGrantGuard real); the global app guards, MfaPolicyGuard included, are not in the test chain. 3 no screen. 4 written by product routes (stage, review, publish); not proven on PostgreSQL. 5 no screen. 6 operator grants through existing operator issue routes",
+    "J192": "1 yes. 2 not met through the whole app: the path school guard and the in-transaction named-approver check admit a grant-only teacher in the feature module; global app guards are not in the chain and admission of a grant-only holder waits for staff admission. 3 no screen. 4 written by product routes; not proven on PostgreSQL. 5 no screen. 6 nomination through the named-approver routes"
+  },
+  "design_choices": [
+    "A second live platform operator reviews a contract source; a school-named approver family lms.video_provider_evidence reviews video evidence",
+    "Video read and writes are decided inside the publication transaction; the path guard only narrows",
+    "Published contract rows stay enabled=false; no route enables them",
+    "The review port's school question was renamed so the approver-family census counts only the real approver ask"
+  ],
+  "owner_questions": [
+    "PROVISIONAL: a platform operator reviews provider contracts (feature 55 said contracts change by migration or review)",
+    "PROVISIONAL: new approver family lms.video_provider_evidence",
+    "PROVISIONAL: the video profile table is insert-only, so a second version for one school and operation is refused. Who may supersede evidence?",
+    "Who enables a published provider contract row, and by what ceremony?"
+  ],
+  "questions": [
+    "QUESTION: 2 migration version numbers are needed for the two wave l migrations carried here with provisional versions (20261222192000, 20261222192001)",
+    "QUESTION: who rules on the six persistence-contract [72] findings for governed_catalogue_* (nullable tenant_id and organization_id for platform scope; the baseline is shrink-only)?",
+    "QUESTION: may the join write the restore-note declarations for migrations 20261222192000/192001 (9 problems)?",
+    "QUESTION: may the join rewrite scripts/wire-contract-inventory.json and its floor?",
+    "QUESTION: who records the reviewed Dart tree digest for surface-repo-conformance?"
+  ],
+  "migration_numbers_needed": 2,
+  "owner_must_add": [
+    "Register the eight pending requirement ids before main (release-list-cites-registered-rows PENDING_REGISTRATION)"
+  ],
+  "not_done": [
+    "waits for staff admission on dev",
+    "Join step: restore-note declarations for the two wave l migrations (scripts/check-restore-note-dependencies.mjs --write, then add-migration-review-declarations.mjs)",
+    "Join step: persistence contract findings on governed_catalogue_* and scripts/wire-contract-inventory.json",
+    "No platform execution adapter names the four contract routes: a release profile that listed them would resolve no identity (recorded as GAP in the admission census)",
+    "No real PostgreSQL proof of the publication SQL (no Docker here)",
+    "No verifier report yet for the pending requirement ids",
+    "No screens",
+    "The new G3.3 rows were not mutation-tested by removing the guard",
+    "J139 operator binding (other brief)",
+    "Join: dev moved on from 598cb9de0c; pins, censuses and generated files must be rewritten there by their writers, not merged by hand"
+  ],
+  "files_outside_lane": [
+    "backend/src/platform/**",
+    "backend/src/approver-grants/approver-families.ts",
+    "backend/src/app.module.ts",
+    "backend/prisma/schema.prisma (wave l merge)",
+    "backend/src/release-catalogue/**",
+    "backend/src/wiring/**",
+    "backend/src/common/**/*census*, G3.3.*",
+    "backend/src/release-authority/production-mode-admission-census.spec.ts",
+    "docs/security/inventories/production-mode-admission-census.* and its vendored copy",
+    "packages/shared, packages/dart-sdk (generators)",
+    "features/feature-55, feature-72"
+  ]
+}

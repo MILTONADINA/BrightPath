@@ -7,6 +7,7 @@ import { RoleGrantsController } from '../../auth/role-grants/role-grants.control
 import { ApproverNominationsController } from '../../approver-grants/approver-nominations.controller';
 import { SchoolCapabilityReadsController } from '../../school-capability-grants/school-capability-reads.controller';
 import { ApproverPathSchoolGuard } from '../../approver-grants/approver-path-school.guard';
+import { VideoEvidenceSourcesController } from '../../integrations/video-evidence-sources.controller';
 import { HiringAdministratorGuard } from '../../staff/hire/hire-existing-member.authority';
 import { CohortSectionLinkController } from '../../enrolment-read/cohort-section-link.controller';
 import { SchoolCapabilityGrantsController } from '../../school-capability-grants/school-capability-grants.controller';
@@ -113,7 +114,10 @@ type Decider =
   // one-school scope and, to publish or observe, the school-named approver.
   | 'ReportCardDeliveryRolesGuard'
   // requireNamedApprover / the publisher's naming grant, in all three methods:
-  | 'AdmissionsNamedApproverHandler';
+  | 'AdmissionsNamedApproverHandler'
+  // Path school guard, then the publication asks the school-named approver on
+  // its own transaction (J192).
+  | 'PublicationNamedApprover';
 
 const REPORT_CARD_DELIVERY_CONTROLLERS: readonly CompiledRoute['controller'][] =
   [
@@ -207,6 +211,11 @@ export function deciderOf(r: CompiledRoute): Decider | 'NONE' {
     guards.includes(ApproverPathSchoolGuard)
   )
     return 'CapabilityIssuerAuthority';
+  if (
+    r.controller === VideoEvidenceSourcesController &&
+    guards.includes(ApproverPathSchoolGuard)
+  )
+    return 'PublicationNamedApprover';
   if (r.controller === AcademicPublicationReadsController)
     return 'AcademicHandlerAdmission';
   if (

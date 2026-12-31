@@ -600,3 +600,30 @@ Guiding question: if this spec is followed strictly, does it produce the PRODUCT
 - **FIXED-NOT-LIVE until then, with named owner actions:** (a) the owner signs the profile receipts and approves a later profile that lists these rows; (b) the school names the actors and policy values it owns (LB-04, LB-07); (c) counsel approves the privacy, consent and retention values (LB-08); (d) where a file or provider is involved, the owner decisions OWNER-FILE-001 / OWNER-PROVIDER-001 are reopened for that profile. Nothing here is called deployed or closed before those actions.
 
 **Observation window (cross-spec convention).** For `FIRST_SCHOOL_PORTAL_V1` the controlled-release observation window is 28 days from S3 (the first qualifying teaching day under LB-06-F13, planning 2027-01-11) to S3+28, with paper dual-running and the solo on-call of OWNER-OPS-001-ONCALL; for a row that profile does not enable, PRODUCTION-COMPLETE means the server denial proof stays healthy through that window. A later profile names its own window in its approved profile (planning default 28 days). Platform RPO/RTO follow the OWNER-OPS-001-TARGETS evidence gate (README cross-spec conventions).
+
+### PROVISIONAL: video provider evidence publication routes (J192, b1229)
+
+Owner of the record: the school. Creation ceremony (PROVISIONAL, dev): the school
+names two people for the approver family `lms.video_provider_evidence` through
+the named-approver routes (feature-30 FR-030); one stages an immutable evidence
+source, the other reviews it, and the author publishes it. A role label names
+nobody. Retention: sources, decisions and publications are append-only. A
+published row is evidence only and enables no video operation (FR-001, ADR-007).
+Routes under `/api/v1/integrations/video/schools/:organizationId/evidence-sources`:
+stage, read one version, decide, publish. The school is the path school and the
+tenant is the session's. Catalogue rows are disabled and cite pending requirement
+ids (BM-242). Insert-only: a second version for a school and operation that
+already has a profile row is refused (owner question). The owner or CTO may
+change this default.
+
+- **VE-AC-1** (BP-VIDEO-EVIDENCE-DRAFT-001 / -AC-001): a named approver of the
+  path school stages a source over HTTP; anyone else, including a person named at
+  a sibling school or in another tenant, is refused and nothing is stored.
+- **VE-AC-2** (BP-VIDEO-EVIDENCE-REVIEW-001 / -AC-001): a second named approver
+  reviews or revokes; the author cannot review their own source.
+- **VE-AC-3** (BP-VIDEO-EVIDENCE-PUBLISH-001 / -AC-001): the author publishes the
+  reviewed version once, with tenant and school on the stored row; a withdrawn
+  nomination or a revoked source is refused.
+- **VE-AC-4** (BP-VIDEO-EVIDENCE-READ-001 / -AC-001): a named approver of the path
+  school reads the exact version; another school's version is not found.
+

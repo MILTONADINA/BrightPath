@@ -100,6 +100,22 @@ const PINNED: Record<string, string> = {
   'enrolment.existing_batch.cancel':
     'POST /api/v1/enrolment-batches/:batchId/cancel',
   'meta.health.liveness': 'GET /api/v1/health',
+  'platform.provider_contract.source.stage':
+    'POST /api/v1/platform/provider-contracts/sources',
+  'platform.provider_contract.source.read':
+    'GET /api/v1/platform/provider-contracts/sources/:sourceRef/versions/:sourceVersion',
+  'platform.provider_contract.source.decide':
+    'POST /api/v1/platform/provider-contracts/sources/:sourceRef/versions/:sourceVersion/decisions',
+  'platform.provider_contract.source.publish':
+    'POST /api/v1/platform/provider-contracts/sources/:sourceRef/versions/:sourceVersion/publications',
+  'lms.video_evidence.source.stage':
+    'POST /api/v1/integrations/video/schools/:organizationId/evidence-sources',
+  'lms.video_evidence.source.read':
+    'GET /api/v1/integrations/video/schools/:organizationId/evidence-sources/:sourceRef/versions/:sourceVersion',
+  'lms.video_evidence.source.decide':
+    'POST /api/v1/integrations/video/schools/:organizationId/evidence-sources/:sourceRef/versions/:sourceVersion/decisions',
+  'lms.video_evidence.source.publish':
+    'POST /api/v1/integrations/video/schools/:organizationId/evidence-sources/:sourceRef/versions/:sourceVersion/publications',
   'meta.health.readiness': 'GET /api/v1/health/detailed',
   'meta.version_policy.check': 'GET /api/v1/app/version-check',
   'public.lead.contact_submit': 'POST /api/v1/contact',

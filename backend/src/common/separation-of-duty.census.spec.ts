@@ -123,6 +123,8 @@ const COST_APPROVAL_PROOF =
 const ALUMNI_APPROVERS_PROOF = 'src/alumni/alumni.module.approvers.spec.ts';
 const WIRE_PREREQUISITE_PROOF =
   'src/alumni-outcomes/alumni-wire-prerequisites.spec.ts';
+const CATALOGUE_SOURCE_PROOF =
+  'src/integrations/governed-catalogue-sources.http.spec.ts';
 const WAVE_C1_TWO_ACTOR_ENTRIES: readonly TwoActorRow[] = [
   {
     id: 'tvet.assessor_qualification_request.create',
@@ -165,6 +167,31 @@ const WAVE_C1_TWO_ACTOR_ENTRIES: readonly TwoActorRow[] = [
 
 /** Entries whose duty-separation text names two distinct actors, with proofs. */
 const TWO_ACTOR_ENTRIES: readonly TwoActorRow[] = [
+  // J138/J192: the author of a source never reviews it.
+  {
+    id: 'platform.provider_contract.source.stage',
+    proofs: [CATALOGUE_SOURCE_PROOF],
+  },
+  {
+    id: 'platform.provider_contract.source.decide',
+    proofs: [CATALOGUE_SOURCE_PROOF],
+  },
+  {
+    id: 'platform.provider_contract.source.publish',
+    proofs: [CATALOGUE_SOURCE_PROOF],
+  },
+  {
+    id: 'lms.video_evidence.source.stage',
+    proofs: [CATALOGUE_SOURCE_PROOF],
+  },
+  {
+    id: 'lms.video_evidence.source.decide',
+    proofs: [CATALOGUE_SOURCE_PROOF],
+  },
+  {
+    id: 'lms.video_evidence.source.publish',
+    proofs: [CATALOGUE_SOURCE_PROOF],
+  },
   {
     id: 'identity.platform_administrator.invitation_issue',
     proofs: [
@@ -648,6 +675,9 @@ const SINGLE_ACTOR_ENTRIES: readonly string[] = [
   'reportcard.delivery.observation.read',
   'offline.boundary.manifest.publish',
   'sync.retained_report.create',
+  // J138/J192: reading one source version has no second actor.
+  'platform.provider_contract.source.read',
+  'lms.video_evidence.source.read',
   // A hire grants nothing and names no second actor (feature 17 D17-HIRE-005).
   // Ledger BM-070. Review file: merge-receipts/verifier-projection-follow-ups-645b28868a.json
   // supervisor ruling 2026-12-23, owner confirms before main

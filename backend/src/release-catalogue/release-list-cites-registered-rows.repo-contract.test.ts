@@ -316,6 +316,82 @@ const PENDING_REGISTRATION = [
     binding: 'GET /api/v1/learner-records/:family/versions',
     ledger: 'BM-236',
   },
+  // PENDING REGISTRATION: the J138 and J192 source routes (feature 55 CS-AC,
+  // feature 72 VE-AC). Ledger BM-242. Reason: no register row names these acts
+  // and no registered id is borrowed; every route stays disabled.
+  // Review: no verifier report yet.
+  // supervisor ruling 2026-12-23, owner confirms before main
+  {
+    operation: 'platform.provider_contract.source.stage',
+    requirement: 'BP-CALLBACK-CONTRACT-DRAFT-001',
+    binding: 'POST /api/v1/platform/provider-contracts/sources',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'platform.provider_contract.source.read',
+    requirement: 'BP-CALLBACK-CONTRACT-READ-001',
+    binding:
+      'GET /api/v1/platform/provider-contracts/sources/:sourceRef/versions/:sourceVersion',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'platform.provider_contract.source.decide',
+    requirement: 'BP-CALLBACK-CONTRACT-REVIEW-001',
+    binding:
+      'POST /api/v1/platform/provider-contracts/sources/:sourceRef/versions/:sourceVersion/decisions',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'platform.provider_contract.source.publish',
+    requirement: 'BP-CALLBACK-CONTRACT-PUBLISH-001',
+    binding:
+      'POST /api/v1/platform/provider-contracts/sources/:sourceRef/versions/:sourceVersion/publications',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'lms.video_evidence.source.stage',
+    requirement: 'BP-VIDEO-EVIDENCE-DRAFT-001',
+    binding:
+      'POST /api/v1/integrations/video/schools/:organizationId/evidence-sources',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'lms.video_evidence.source.read',
+    requirement: 'BP-VIDEO-EVIDENCE-READ-001',
+    binding:
+      'GET /api/v1/integrations/video/schools/:organizationId/evidence-sources/:sourceRef/versions/:sourceVersion',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'lms.video_evidence.source.decide',
+    requirement: 'BP-VIDEO-EVIDENCE-REVIEW-001',
+    binding:
+      'POST /api/v1/integrations/video/schools/:organizationId/evidence-sources/:sourceRef/versions/:sourceVersion/decisions',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'lms.video_evidence.source.publish',
+    requirement: 'BP-VIDEO-EVIDENCE-PUBLISH-001',
+    binding:
+      'POST /api/v1/integrations/video/schools/:organizationId/evidence-sources/:sourceRef/versions/:sourceVersion/publications',
+    ledger: 'BM-242',
+  },
+  // PENDING REGISTRATION, PROVISIONAL (feature 31 FR-021): the two enrolment
+  // prerequisite reads. BP-ENROLMENT-CREATE-001 is on list A and would enable
+  // them in every list-A selector with no one choosing them. Owner confirms
+  // the id and the ledger row before main.
+  {
+    operation: 'enrolment.prerequisite.list',
+    requirement: 'BP-ENROLMENT-PREREQUISITE-READ-001',
+    binding: 'GET /api/v1/enrolment-prerequisites',
+    ledger: 'BM-041',
+  },
+  {
+    operation: 'enrolment.prerequisite-policy.published-kinds',
+    requirement: 'BP-ENROLMENT-PREREQUISITE-READ-001',
+    binding: 'GET /api/v1/enrolment-prerequisite-policies/published-kinds',
+    ledger: 'BM-041',
+  },
   // Feature 38 FR-015: the producer of handover authorities had no row. Ledger
   // BM-242; no verifier report yet (built-not-verified.tsv,
   // feature/build-campus-services-20261229); supervisor ruling 2026-12-23,
@@ -354,22 +430,6 @@ const PENDING_REGISTRATION = [
     requirement: 'BP-ACADEMIC-STAFF-CHOICES-001',
     binding: 'GET /api/v1/academic/assignments/staff-choices',
     ledger: 'BM-242',
-  },
-  // PENDING REGISTRATION, PROVISIONAL (feature 31 FR-021): the two enrolment
-  // prerequisite reads. BP-ENROLMENT-CREATE-001 is on list A and would enable
-  // them in every list-A selector with no one choosing them. Owner confirms
-  // the id and the ledger row before main.
-  {
-    operation: 'enrolment.prerequisite.list',
-    requirement: 'BP-ENROLMENT-PREREQUISITE-READ-001',
-    binding: 'GET /api/v1/enrolment-prerequisites',
-    ledger: 'BM-041',
-  },
-  {
-    operation: 'enrolment.prerequisite-policy.published-kinds',
-    requirement: 'BP-ENROLMENT-PREREQUISITE-READ-001',
-    binding: 'GET /api/v1/enrolment-prerequisite-policies/published-kinds',
-    ledger: 'BM-041',
   },
   // PENDING REGISTRATION: correct and reopen a submitted register (feature 31).
   // Reason: the two routes are not the operations row 27 admits

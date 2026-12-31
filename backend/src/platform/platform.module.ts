@@ -45,11 +45,17 @@ import { PlatformHodAuditService } from './platform-hod-audit.service';
 import { PrismaModule } from '../prisma/prisma.module';
 import { SessionCustodyModule } from '../common/session-custody/session-custody.module';
 import { PlatformTenantLifecycleModule } from './tenant-lifecycle/platform-tenant-lifecycle.module';
+import { CataloguePublicationModule } from './catalogue-publication.module';
 
 @Module({
   // SlugClaimService: tenant create reserves + confirms its slug claim (FR-024).
   // The lifecycle module imports nothing from PlatformModule (no cycle).
-  imports: [PrismaModule, SessionCustodyModule, PlatformTenantLifecycleModule],
+  imports: [
+    PrismaModule,
+    SessionCustodyModule,
+    PlatformTenantLifecycleModule,
+    CataloguePublicationModule,
+  ],
   controllers: [
     // Feature 61 coverage reads first so no `platform/:param` route shadows them.
     FullPlatformCoverageController,
@@ -100,6 +106,6 @@ import { PlatformTenantLifecycleModule } from './tenant-lifecycle/platform-tenan
     ACTIVE_RELEASE_PROFILE_PROVIDER,
     PlatformReleaseReadinessReader,
   ],
-  exports: [PlatformService],
+  exports: [PlatformService, CataloguePublicationModule],
 })
 export class PlatformModule {}

@@ -116,6 +116,7 @@ import {
   proveTimetable,
 } from './G3.3.school-rows.spec-helper';
 import { proveApproverNomination } from './G3.3.approver-rows.spec-helper';
+import { proveCatalogueSource } from './G3.3.publication-rows.spec-helper';
 import { proveProgressionPolicy } from './G3.3.progression-rows.spec-helper';
 import { proveOperatorClaimsRead } from './G3.3.operator-claims-rows.spec-helper';
 import { proveOperatorDraft } from './G3.3.operator-draft-rows.spec-helper';
@@ -181,6 +182,7 @@ import {
 
 const reflector = new Reflector();
 const PROVERS = {
+  CATALOGUE_SOURCE: proveCatalogueSource,
   SCHOOL: proveSchoolCapability,
   LOCALE: proveLocalePolicy,
   TIMETABLE: proveTimetable,
@@ -248,6 +250,16 @@ type GuardKind = HarnessKind | keyof typeof PROVERS;
 
 /** One id per line: a wave adds its own lines. See "HOW TO ADD A ROW". */
 const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
+  CATALOGUE_SOURCE: [
+    'platform.provider_contract.source.stage',
+    'platform.provider_contract.source.read',
+    'platform.provider_contract.source.decide',
+    'platform.provider_contract.source.publish',
+    'lms.video_evidence.source.stage',
+    'lms.video_evidence.source.read',
+    'lms.video_evidence.source.decide',
+    'lms.video_evidence.source.publish',
+  ],
   // Feature 38 FR-015: no role; the stored named grant alone admits.
   SCHOOL_GRANT_DOOR: [
     'transport.handover_authority.issue',
@@ -657,6 +669,12 @@ const MFA_PROOF: readonly string[] = [
   'platform.pricing.school_offer.approve',
   'platform.subscription_policy.draft.create',
   'platform.subscription_policy.draft.publish',
+  'platform.provider_contract.source.stage',
+  'platform.provider_contract.source.decide',
+  'platform.provider_contract.source.publish',
+  'lms.video_evidence.source.stage',
+  'lms.video_evidence.source.decide',
+  'lms.video_evidence.source.publish',
 ];
 
 /** The only ids NOT_PROVEN may hold. Entries leave; none is ever added. */

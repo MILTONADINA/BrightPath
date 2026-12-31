@@ -1,0 +1,69 @@
+{
+  "verdict": "ACCEPT",
+  "head": "36fe8f0f0c",
+  "delta": "git diff origin/dev...36fe8f0f0c; merge-base 2fd083dc0f; origin/dev at check time 9f402f1494",
+  "verdict_scope": "The four questions of the brief. No HIGH. ACCEPT is not 'joinable' and not 'finished under the six-point bar': see findings F1, F2 and F6.",
+  "answers": {
+    "1": "Yes, with the limits in F2 and F3. Both transfer handlers run SupabaseGuard + RolesGuard, then requestGrantPrincipalId, then the staff.school.transfer grant (backend/src/tenancy-lifecycle/staff-transfer.controller.ts:54-56, :72-73, :100-101). The real module binds the grant port to RoleGrantTenancyLifecycleGrants (tenancy-lifecycle.module.ts:90-91) and the owner step-up to SessionElevationTenantOwnerStepUp (auth/role-grants/role-grants.module.ts). Admitting case: the invitation owner with a stored grant and owner record and no user_roles row (auth/role-grants/testing/tenant-owner-routes.repo-contract.test.ts:716 and the AS-R8-AC1 cases). The founder() case at :703 is a ROLE-LABEL case. Refused: non-owner administrator, ended record (:727 onwards), impersonated session (:777), another tenant's school or staff, answered like an unknown id (:785). A support session of a label-holding owner is refused by requestGrantPrincipalId (common/request-identity.ts:35-40); by reading, no test pins that case on the new route. 'Another school': a sibling school of the SAME tenant is admitted by design (the owner is tenant-wide).",
+    "2": "Yes. Tenant predicate and tenant-checked school lookup (staff-transfer-candidates.helper.ts:25, :38), school-scope predicate (:42), keyset page with take+1 and a DTO cap of 100 (:58, dto/staff-transfer.dto.ts:97), selects only id, staff_number and profiles.full_name (:52-55). See F4 and F5.",
+    "3": "Yes. The transfer logic is not changed by the delta (only the candidates method and a comment in the service). Both schools and the staff row are read under the session tenant, the two schools must be siblings (staff-transfer.service.ts:96), work is serialized per staff member (:75), the intent replays (:80) and the staff row is compare-and-set (:111). staff-transfer.FR-017.spec.ts passed 13 of 13, including the replay case (:366) and a concurrent case (:347); the transfer spec runs on test doubles as far as this check looked, not re-proved on a database.",
+    "4": "Yes. None of the seven new ids is selected by a release root or the hosted allowlist: release-root-selected-ids differs from its pins only by enrolment.membership.list and enrolment.prerequisite-policy.read, the same on the merge-base. release-list-cites-registered-rows passed 55 of 55, including the restricted-runtime refusal of each pending row. Test edits add cases only (REFUSED 4 to 8 statuses, PINNED +7, G3.3 +7 rows); the unmapped baseline shrank by six; the G5.5 pin counts rose and G5.5 passes. No test removed or loosened. The ADMITTED census rows come from the census harness's own all-operations manifest (release-authority/production-mode-admission-census.spec.ts:241-247), not from a release list."
+  },
+  "findings": [
+    {
+      "id": "F1",
+      "severity": "LOW",
+      "title": "The seven catalogue rows do not follow the written form for a new row (BM-242 ruling): requirement_id and acceptance id are the operation id itself, not a new BP-style pending id; the ledger is BM-074, not BM-242; no verifier report file is named. The safety property holds (on no release list, refused when restricted). Change at the join unless the CTO accepts this form. These 7 are the only dotted ids in PENDING_REGISTRATION.",
+      "file": "backend/src/release-catalogue/release-catalogue.entries.ts:7493; backend/src/release-catalogue/release-list-cites-registered-rows.repo-contract.test.ts:48-51"
+    },
+    {
+      "id": "F2",
+      "severity": "MEDIUM",
+      "title": "Predates the delta. Six-point bar #6 does not hold on the operator chain: a transfer needs two sibling schools under a group and, per the test fixture's own comment, no product path makes a group for a provisioned tenant; the form hides itself with fewer than two schools. Staff in the route tests are seeded through Prisma.",
+      "file": "backend/src/auth/role-grants/testing/tenant-owner-routes.repo-contract.test.ts:562; apps/portal/src/pages/tenancy-lifecycle/StaffTransferForm.tsx:115"
+    },
+    {
+      "id": "F3",
+      "severity": "LOW",
+      "title": "Predates the delta. The menu entry is gated on 'school.rename' (not a BP-* id, bar point 3) and /owner/schools/topology is listed as not in the release build, so the way in from the menu holds only outside that build. The delta also rewrites feature 36's School-scope row to PROVISIONAL tenant-wide owner authority (no leaf-scoped principal); that is for the owner to confirm.",
+      "file": "apps/portal/src/components/navigation/capability-projection/navOperationBindings.ts:151; apps/portal/src/tests/components/navigation/capability-projection/FR-010.everyBoundScreenEntry.test.tsx:68; features/feature-36-tenancy-lifecycle.md:211"
+    },
+    {
+      "id": "F4",
+      "severity": "LOW",
+      "title": "The picker label still reads row.designation, which the new route does not return, so people with the same name cannot be told apart. staff_number is returned but shown only when there is no name.",
+      "file": "apps/portal/src/pages/tenancy-lifecycle/StaffTransferForm.tsx:36-39"
+    },
+    {
+      "id": "F5",
+      "severity": "LOW",
+      "title": "The screen ignores next_cursor: only the first 25 people by random id are offered and nothing says there are more (search still reaches them). No test pins the 100 cap, the returned field set or the search on the new route.",
+      "file": "apps/portal/src/pages/tenancy-lifecycle/StaffTransferForm.tsx:70"
+    },
+    {
+      "id": "F6",
+      "severity": "MEDIUM",
+      "title": "Join step: a trial merge with origin/dev 9f402f1494 (git merge-tree, nothing merged) conflicts in operation-catalogue.json, the G5.5 pins, release-catalogue.entries.ts, PROFILE-R2-PER-ID-TRACEABILITY.md and wire-contract-inventory.json. Regenerate the generated ones and rerun the pins after the join.",
+      "file": "backend/src/release-catalogue/release-catalogue.entries.ts"
+    }
+  ],
+  "tests_run": [
+    "backend auth/role-grants/testing/tenant-owner-routes.repo-contract.test.ts: 21 passed (one 'Postgres idle client error' line; no suite failed)",
+    "backend release-catalogue/fragments/tenant-owner-lifecycle.entries.spec.ts: 3 passed",
+    "backend release-catalogue/release-list-cites-registered-rows.repo-contract.test.ts: 55 passed",
+    "backend common/tenancy/G3.3.first-half-operations.spec.ts: head 8 failed, 244 passed of 252; merge-base 8 failed, 237 passed of 245; same failing names (7 alumni rows and the enumeration of two enrolment ids); the 7 new rows pass",
+    "backend release-catalogue/release-catalogue-fr-007.spec.ts: head 1 failed, 5 passed; merge-base 1 failed, 5 passed; the difference is the two enrolment ids",
+    "backend release-authority/release-root-selected-ids.repo-contract.test.ts: head 3 failed, 1 passed; merge-base 3 failed, 1 passed",
+    "backend release-authority/production-mode-admission-census.spec.ts: 3 passed; common/guards/release-operation-disabled.census.G5.5.spec.ts: 6 passed",
+    "backend tenancy-lifecycle staff-transfer.FR-017: 13 passed; school-topology.US-36.4: 7 passed; tenancy-lifecycle-controllers.cov: 13 passed",
+    "portal FR-017a.StaffTransferForm.test.tsx: 1 passed (backendApi mocked); FR-009e ownerScreens: 5 passed",
+    "tsc backend: exit 0; portal typecheck: 0 errors (baseline 0), PASS",
+    "code-quality-subgates unbounded-queries: PASS: 8805 backend files, 1844 findMany calls, zero unbounded",
+    "code-quality-subgates god-files: PASS: 8387 source files scanned with four per-tree floors"
+  ],
+  "not_done": [
+    "Generator freshness (openapi, shared, operation catalogue, inventories, receipt) not rerun; generated output not reviewed line by line.",
+    "Whether origin/dev has since cleared the three red suites was not checked.",
+    "No probes or mutation runs written: spec and branch tests only."
+  ]
+}

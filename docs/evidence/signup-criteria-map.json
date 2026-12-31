@@ -23,7 +23,7 @@
       "criterion": "Trial terms of a new school are read on the server from the approved, published price list version (ApprovedPriceReader.require()); nothing comes from the request; with none published sign-up answers SCHOOL_TRIAL_OFFER_UNAVAILABLE and creates nothing. The school's owner of record reads that school's offer: its stored trial terms and the approved price of its country's region; no identifier is accepted and another school's offer is never returned. PROVISIONAL: the price shown is the version in force at read time, verbatim, with no computed amount",
       "test": "deploy/selfhost/practice/signup-integration/served-journey.test.mjs :: 'F1 AC1 with no approved published version the route refuses before the provider', 'F1 AC2 a new school gets the terms of the published version', 'F1 AC3 the owner of record reads only their own school offer', 'F1 AC3 booted application: the founder reads the school offer through every global guard'",
       "code": "backend/src/signup-integration/signup-price-list-terms.helper.ts, signup-school-offer.service.ts, signup-school-offer.controller.ts",
-      "missing": "A mounted operator route to publish the price list in a running application (the pricing module is not registered); a portal screen for the offer; admission in a release runtime"
+      "missing": "An operator screen to publish the price list; the school plan screen and offer in a release runtime; a price shown before the school exists"
     },
     {
       "item": "P8-62",
@@ -47,7 +47,7 @@
       "criterion": "Rate limits, duplicate schools and abandoned sign-ups are bounded",
       "test": "backend/src/signup-safeguards/signup-budgets-progress.spec.ts :: 'interleaves independent instances without overspending a global reservation'; backend/src/school-signup/school-signup.spec.ts :: 'refuses the same school submitted again by the same founder or owner email with its own code'; backend/src/signup-safeguards/signup-continuation-reaper.spec.ts :: 'bounded dry-run previews every action, live reaper audits both expiry kinds exactly once and never deletes'",
       "code": "backend/src/signup-safeguards/",
-      "missing": "A scheduled job that runs the reaper; an automated-client challenge beyond the budgets"
+      "missing": "An automated-client challenge beyond the budgets; the schedule in a release runtime, where sign-up is not admitted"
     },
     {
       "item": "P8-65",

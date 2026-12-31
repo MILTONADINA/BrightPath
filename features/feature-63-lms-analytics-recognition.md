@@ -673,6 +673,7 @@ PROVISIONAL (owner decides before main). Nothing here enables an operation in a 
 
 - **FR-021** (way in): The navigation projection MUST answer `analytics.participation_definition.version_list` to a person the acting school named as approver for the family `analytics.participation_definition`, and to nobody for a role, a label or a support session. FR-013 already requires that nomination to draft and to publish.
 - **FR-022** (screen): `/records/participation-indicators` shows drafts and approved versions of the acting school, drafting, correction and publication by a second named approver, and the server's typed refusal.
+- **Known limit:** a person whose school grants or role rows name more than one school has no single acting school (`backend/src/auth/leaf-school-resolution.helper.ts`), so the menu entry is not answered to them (FR-021).
 
 Acceptance:
 

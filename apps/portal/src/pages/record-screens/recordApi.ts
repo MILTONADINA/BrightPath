@@ -1,12 +1,36 @@
 /**
  * Same-origin BFF calls for the record screens. Paths come from the generated
  * API_OPERATIONS; path values are encoded and always come from a server answer.
+ * Each operation is named one by one: a lookup by key in the whole generated
+ * table keeps every operation path, excluded families too, in the bundle.
  */
 import { API_OPERATIONS } from '@brightpath/shared/api';
 import { backendApi } from '@/lib/backend-api';
 import { unwrapEnvelope } from '@/lib/api/academic-versions';
 
-export type OperationKey = keyof typeof API_OPERATIONS;
+const RECORD_OPERATIONS = {
+  DepartmentMembershipController_draft: API_OPERATIONS.DepartmentMembershipController_draft,
+  DepartmentMembershipController_list: API_OPERATIONS.DepartmentMembershipController_list,
+  DepartmentMembershipController_publish: API_OPERATIONS.DepartmentMembershipController_publish,
+  LearnerRecordController_draftAchievement: API_OPERATIONS.LearnerRecordController_draftAchievement,
+  LearnerRecordController_draftCertificate: API_OPERATIONS.LearnerRecordController_draftCertificate,
+  LearnerRecordController_draftMembership: API_OPERATIONS.LearnerRecordController_draftMembership,
+  LearnerRecordController_list: API_OPERATIONS.LearnerRecordController_list,
+  LearnerRecordController_publish: API_OPERATIONS.LearnerRecordController_publish,
+  MilestoneDefinitionController_draft: API_OPERATIONS.MilestoneDefinitionController_draft,
+  MilestoneDefinitionController_list: API_OPERATIONS.MilestoneDefinitionController_list,
+  MilestoneDefinitionController_publish: API_OPERATIONS.MilestoneDefinitionController_publish,
+  ParticipationDefinitionController_draft: API_OPERATIONS.ParticipationDefinitionController_draft,
+  ParticipationDefinitionController_listDrafts: API_OPERATIONS.ParticipationDefinitionController_listDrafts,
+  ParticipationDefinitionController_listVersions: API_OPERATIONS.ParticipationDefinitionController_listVersions,
+  ParticipationDefinitionController_publish: API_OPERATIONS.ParticipationDefinitionController_publish,
+  RecordChoicesController_list: API_OPERATIONS.RecordChoicesController_list,
+  SubjectAssignmentController_draft: API_OPERATIONS.SubjectAssignmentController_draft,
+  SubjectAssignmentController_list: API_OPERATIONS.SubjectAssignmentController_list,
+  SubjectAssignmentController_publish: API_OPERATIONS.SubjectAssignmentController_publish,
+};
+
+export type OperationKey = keyof typeof RECORD_OPERATIONS;
 
 export interface CallOptions {
   path?: Record<string, string>;
@@ -16,7 +40,7 @@ export interface CallOptions {
 }
 
 export async function callOperation<T>(key: OperationKey, options: CallOptions = {}): Promise<T> {
-  const operation = API_OPERATIONS[key];
+  const operation = RECORD_OPERATIONS[key];
   const url = operation.path
     .replace('/api/v1', '')
     .replace(/\{(\w+)\}/g, (_match, name: string) => encodeURIComponent(options.path?.[name] ?? ''));

@@ -67,7 +67,8 @@ const matches = (row: Row, where: Row = {}): boolean =>
     return entries.every(([name, bound]) => {
       if (name === 'in') return (bound as unknown[]).includes(value);
       const list = (value ?? []) as unknown[];
-      if (name === 'gt') return value !== null && (value as Date) > (bound as Date);
+      if (name === 'gt')
+        return value !== null && (value as Date) > (bound as Date);
       if (name === 'lte')
         return value !== null && (value as Date) <= (bound as Date);
       if (name === 'has') return list.includes(bound);
@@ -165,8 +166,7 @@ function database(grants: Row[], actingAt: string[]) {
     },
     tenants: {
       ...none,
-      findUnique: () =>
-        Promise.resolve({ status: 'active', is_active: true }),
+      findUnique: () => Promise.resolve({ status: 'active', is_active: true }),
     },
     tenant_security_settings: none,
     public_users: none,
@@ -361,8 +361,10 @@ describe('the acting-school drafting sources', () => {
       PERSON,
     ),
     drafters: await (
-      actingSchoolDrafters('T', 'institution.milestone_definition.version.draft')
-        .useFactory as (a: ActingSchoolCapabilities) => {
+      actingSchoolDrafters(
+        'T',
+        'institution.milestone_definition.version.draft',
+      ).useFactory as (a: ActingSchoolCapabilities) => {
         draftingSchools(t: string, p: string): Promise<readonly string[]>;
       }
     )(service).draftingSchools(TENANT, PERSON),
@@ -390,7 +392,10 @@ describe('the acting-school drafting sources', () => {
     ['no grant', () => acting([])],
     ['a grant at another school', () => acting([ALL], SIBLING)],
     ['a support session', () => acting([ALL], SCHOOL, { actorSub: 'x' })],
-    ['another tenant in the request', () => acting([ALL], SCHOOL, { tenant_id: FOREIGN })],
+    [
+      'another tenant in the request',
+      () => acting([ALL], SCHOOL, { tenant_id: FOREIGN }),
+    ],
   ])('SR-AC9 LR-AC-6 answer nothing with %s', async (_case, service) => {
     await expect(held(service())).resolves.toEqual(NONE);
   });
@@ -417,16 +422,22 @@ describe('the menu entries of a school-named approver', () => {
     ['student-achievement', 'learner.record.version.list'],
     ['staff_department', 'staffing.department_membership.version.list'],
     ['staff_subject_assignment', 'staffing.subject_assignment.version.list'],
-    ['developmental_milestone', 'institution.milestone_definition.version.list'],
+    [
+      'developmental_milestone',
+      'institution.milestone_definition.version.list',
+    ],
     [
       'analytics.participation_definition',
       'analytics.participation_definition.version_list',
     ],
-  ])('LR-AC-7 SR-AC10 the approver of %s is answered %s', async (family, list) => {
-    await expect(menu({ grants: [nomination(family)] })).resolves.toContain(
-      list,
-    );
-  });
+  ])(
+    'LR-AC-7 SR-AC10 the approver of %s is answered %s',
+    async (family, list) => {
+      await expect(menu({ grants: [nomination(family)] })).resolves.toContain(
+        list,
+      );
+    },
+  );
 
   it.each<[string, Caller]>([
     ['no nomination', {}],

@@ -26,6 +26,8 @@ const PASSED_THROUGH: Record<string, string> = {
   // supervisor ruling 2026-12-23, owner confirms before main
   'components/navigation/capability-projection/navOperationBindings.ts id': 'the two tables and entry ids',
   'components/navigation/capability-projection/useCapabilityProjection.ts operationId': 'useIsOperationAdmitted calls',
+  "components/navigation/capability-projection/navOperationBindings.ts TENANT_OWNER_OPERATIONS['school.create']":
+    'generated owner list (@brightpath/shared/capabilities), checked below',
   "components/navigation/capability-projection/navOperationBindings.ts TENANT_OWNER_OPERATIONS['school.rename']":
     'generated owner list (@brightpath/shared/capabilities), checked below',
   "components/navigation/capability-projection/navOperationBindings.ts TENANT_OWNER_OPERATIONS['tenant.slug.claim']":

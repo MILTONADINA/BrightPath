@@ -17,12 +17,18 @@ interface ErrorLike {
   };
 }
 
+export const STEP_UP_MESSAGE =
+  'Confirm your second factor under Security, then try again.';
+
 export function institutionErrorState(error: unknown): InstitutionErrorState {
   const res = (error as ErrorLike)?.response;
   const code = res?.data?.code;
   const raw = res?.data?.message;
   const message = Array.isArray(raw) ? raw.join('; ') : (raw ?? 'Something went wrong. Try again.');
   switch (code) {
+    // Refused before any write, so the same action is safe to repeat.
+    case 'SECURITY.STEP_UP.REQUIRED':
+      return { kind: 'error', message: STEP_UP_MESSAGE };
     case 'RELEASE.OPERATION.DISABLED':
     case 'RELEASE_AUTHORITY_UNAVAILABLE':
       return { kind: 'disabled' };

@@ -1,0 +1,135 @@
+{
+ "brief": "lead-b1231-founder-grade-levels-rows (defaults 19 and 22)",
+ "verdict": "PARTIAL",
+ "verdict_reason": "The item is built and its tests pass on this branch. Self-check 5 is not met for one route (POST /security/events), and the merged head carries failing gates and specs that belong to the base lane or need a join step. The founder path does not exist on dev.",
+ "head": "the commit that adds this report, on top of be1d7cecf2 (merge of origin/dev fbcd9cab08)",
+ "hand_written_lines": 735,
+ "spec_map": [
+  {
+   "criterion": "AS-GL1",
+   "clause": "clause id needed (feature 30, PROVISIONAL)",
+   "test": "backend/src/release-catalogue/release-catalogue-grade-levels.AS-GL.spec.ts",
+   "red": "5 failed, 5 passed before the rows",
+   "green": "11 of 11",
+   "code": "backend/src/release-catalogue/release-catalogue.entries.ts (gradeLevelScreenEntries)"
+  },
+  {
+   "criterion": "AS-GL2",
+   "clause": "clause id needed",
+   "test": "backend/src/academic/grade-level-reads.AS-GL.spec.ts",
+   "red": "2 failed, 9 passed with the decorators removed",
+   "green": "11 of 11",
+   "code": "backend/src/classes/classes-grade-levels.controller.ts:55"
+  },
+  {
+   "criterion": "AS-GL3",
+   "clause": "clause id needed",
+   "test": "backend/src/academic/grade-level-reads.AS-GL.spec.ts",
+   "red": "same run as AS-GL2",
+   "green": "11 of 11",
+   "code": "backend/src/academic.controller.ts:80"
+  },
+  {
+   "criterion": "AS-GL4",
+   "clause": "clause id needed",
+   "test": "apps/portal/src/tests/pages/admin/AS-GL4.grade-level-from-menu.test.tsx",
+   "red": "passed on first run (behaviour already in the base lane); mutation proof: menu binding removed, 1 failed",
+   "green": "1 of 1",
+   "code": "apps/portal/src/components/navigation/capability-projection/navOperationBindings.ts ('/admin/grade-levels'); apps/portal/src/routes/admin.routes.tsx:199"
+  }
+ ],
+ "changed_assertions": [
+  "release-catalogue-rows15-22.spec.ts: the legacy POST /academic/grade-levels left UNCATALOGUED (it has a row now)",
+  "classes.controller.spec.ts: the class grade-level delegate is now called with ('u1', undefined)",
+  "platform-pricing.entries.spec.ts (base lane): rows refuse even when a manifest admits the id, after marking them deny_only to match dev's ruling",
+  "founder-setup-grants.AS-FS.spec.ts: also expects pagination LIVE_KEYSET",
+  "grade-level-create-named-grant.AS-YG2.spec.ts and communication-nav-publication.route.spec.ts: the $queryRaw stub answers the duty-rule read with no published rows (fixture only)",
+  "Merge only: capability-id-list-freshness.test.ts, portal-capability-id-census.test.ts, FR-010.everyBoundScreenEntry.test.tsx and separation-of-duty.census.spec.ts keep both sides' entries; G3.3 pins file lost its duplicate keys in favour of dev's values"
+ ],
+ "behaviour_changes": [
+  "GET /academic/grade-levels takes limit and after only (page, sort, before are refused), defaults to 100 (was 25) and states pagination LIVE_KEYSET. No portal caller sends the removed parameters."
+ ],
+ "label_admin_add_button": "GradeLevelManagement still shows Add Grade Level to anyone who reaches /admin/grade-levels (no capability check on the button). POST /academic/grade-levels admits only the named grant, so a label admin gets 403, the hook toasts 'Failed to create grade level', the dialog stays open and nothing is written (refusal covered by AS-YG3).",
+ "self_check": {
+  "1_menu_entry": "Met: 'Grade Levels' (AS-GL4). The two reads are not screens.",
+  "2_picked_from_lists": "Met: the Add dialog types a new level's name, code and number; no existing id is typed or pasted.",
+  "3_route_mounted": "Met: admin.routes.tsx:199.",
+  "4_admitted_by_stored_grant": "Met for create and the two reads (BP-ACADEMIC-LEVEL-001). The list also admits the grant in the base lane.",
+  "5_row_for_every_route": "NOT MET for one call: after a create the hook calls logAuditEvent (apps/portal/src/hooks/useGradeLevels.ts:74, apps/portal/src/lib/audit/auditLogger.ts:60), POST /api/v1/security/events, which has no row (backend/release-catalogue-unmapped.baseline:2604 before this merge). Not added: the brief says nothing else. The five grade-level routes have rows.",
+  "6_real_guard_chain": "Met for AS-GL2 and AS-GL3: admits; refuses no grant, withdrawn, another tenant's grant, support session. 'Another school' is shown by AS-GL2 answering only the granted school's levels; a year names no school.",
+  "7_type_checks": "Met on the final head: backend tsc exit 0; portal typecheck 0 errors.",
+  "8_no_keylike_values": "Met; gitleaks over origin/dev..HEAD exits 0."
+ },
+ "who_writes_the_list": {
+  "grade_levels": "POST /academic/grade-levels (Grade Levels screen) and POST /classes/grade-levels, both by a named grant holder; level-structure publication also writes levels.",
+  "academic_years": "Read only here; written by the academic calendar year creation routes."
+ },
+ "tests": {
+  "note": "Counts are per head. Folders: academic, classes, release-catalogue, school-signup, common/guards, tenancy, separation-of-duty, validation, domain-persistence-contract, school-capability-grants, auth/role-grants, ux-journeys, root specs, academic-*.",
+  "head_b203862f02": "47 failed of 7218",
+  "dev_e8dfb020fb": "26 failed of 7029",
+  "head_only_failures": [
+   "grade-chain-route-admission.spec.ts FR-021 (dev spec vs base-lane route): the policy draft needs a UUID Idempotency-Key and the spec sends 'chain-<uuid>'; with a UUID it then gets 403 ACADEMIC.POLICY.SELF_SIGN_FORBIDDEN because the drafter signs",
+   "openapi-dto-name-collision: CommKeysetQueryDto and SubscriptionPolicyDraftDto (also fails on the base lane)",
+   "G3.3 census: cataloguedTenantRoutes 242 vs pin 229; SchoolGrantDoor 11 vs 3",
+   "G3.3 academic.grade_level.create [BODY_SCHOOL_GRANT]: the dev prover reads AdmitsBySchoolGrant metadata; the base lane's route uses AdmitsSchoolGrant",
+   "G5.5: 4 failures until re-pinned",
+   "school-capability.labels (12): institution-model.* and tvet.competency.* read ids have no labels (base lane)"
+  ],
+  "release_catalogue_grade_level_and_AS_FS_on_9791d1942c": "78 suites, 866 passed",
+  "portal_vitest_admin_capability_navigation": "622 passed, 2 failed of 624 on 9791d1942c; the same two tests (FR-010 exact binding list, capability-id census passed-through list) fail on dev e8dfb020fb",
+  "not_rerun_after_last_merge": "Whole folders, full portal vitest folders and the gates [36], [43], [72], migration-rls, restore-note and wire-contract were not re-run after merging dev fbcd9cab08.",
+  "final_head": "release-catalogue, grade-level, AS-FS, classes.controller, communication nav and G5.5: 907 passed, 4 failed (G5.5 pins) of 911. AS-GL4 1 of 1. unbounded-queries: 'PASS: 9294 backend files, 1960 findMany calls, zero unbounded'. god-files: 'PASS: 8664 source files scanned with four per-tree floors'. cross-surface proofs: PASS. release catalogue check names no grade-level route."
+ },
+ "gates_before_last_merge": {
+  "[36] orphan tests": "PASS",
+  "[43] applied schema": "PASS",
+  "[44] behavioural and cross-surface proofs": "PASS",
+  "unbounded-queries": "PASS: 9287 backend files, 1954 findMany calls, zero unbounded",
+  "god-files": "PASS: 8658 source files scanned with four per-tree floors",
+  "[72] persistence contract": "FAIL: base-lane sign-up and billing tables (one subscription_policy_drafts line is also on dev)",
+  "check-migration-rls": "FAIL: 12 base-lane sign-up tables unclassified and the allowlist pin is 139 vs 140 (dev fails too, on another table)",
+  "check-restore-note-dependencies": "FAIL: 292 notes, 10 problems from base-lane migrations (dev passes)",
+  "check-release-catalogue": "FAIL: unmapped_new=34 on the head, 23 on dev; the extra routes are base-lane platform plan and billing routes. No grade-level route is unmapped or stale",
+  "check-release-catalogue-unmapped": "crashes on the head and on dev",
+  "check-wire-contract-roundtrip": "FAIL: platform_school_offers.amount_minor and school_trial_payments.amount unmapped (base lane); inventory stale"
+ },
+ "join_steps_owner_must_add": [
+  "Re-pin G5.5: the final head measures compiledBindings 3472 and typedCatalogueBindings 434 (dev fbcd9cab08 pins 3442 and 405); 4 G5.5 tests fail until then",
+  "Re-pin G3.3 and give academic.grade_level.create the prover for AdmitsSchoolGrant; add G3.3 enumeration rows for the five new ids (that test already fails on dev)",
+  "Regenerate the Dart SDK (no dart here), crypto inventory and scripts/masterpiece/reachable_files.json",
+  "The base lane's ALLOWLIST_SIZE and TRIAGE_SIZE pins in check-migration-rls.mjs and check-tenancy-invariants.mjs were dropped for dev's bytes in the merge; re-pin after review",
+  "Restore notes, persistence-contract review and wire-contract inventory for the sign-up and billing migrations",
+  "Fix the FR-021 route spec (UUID key and a second signer)",
+  "Verifier report for the five BM-242 rows; an INV clause id for AS-GL1 to AS-GL4"
+ ],
+ "provisional": [
+  "'The stored grant' for both reads means BP-ACADEMIC-LEVEL-001. BP-ACADEMIC-CALENDAR-001 is stored by sign-up but is not in the school capability catalogue.",
+  "The list request shape and default page size above",
+  "platform pricing rows marked deny_only to match dev"
+ ],
+ "owner_questions": [
+  "Should the Add button be hidden from a person without the grant?",
+  "Should POST /security/events get a catalogue row, and in which piece?"
+ ],
+ "design_choices": [
+  "From-the-menu test replaces the transport and profile only; AS-FS1 is its server half.",
+  "A second branch ...-on-dev carries what stands on dev (the brief orders the lift; sibling briefs pushed -on-dev)."
+ ],
+ "on_dev_branch": {
+  "name": "feature/cloud-b1231-founder-grade-levels-rows-on-dev",
+  "carries": "AS-GL1 rows and the LIVE_KEYSET list",
+  "not_done": "AS-GL2, AS-GL3 and AS-GL4: dev has no school sign-up or founder grants, no portal menu bindings, POST /academic/grade-levels is ADMIN-label only there, and dev uses a different grant decorator"
+ },
+ "migration_numbers_needed": [],
+ "commits": [
+  "c3d29d62fa merge",
+  "c4beb774e4 item",
+  "6b2e76308b generated",
+  "8f33ff485a specs",
+  "86a57058e1 merge",
+  "b203862f02 generated",
+  "9791d1942c AS-GL4 and baseline",
+  "be1d7cecf2 merge"
+ ]
+}

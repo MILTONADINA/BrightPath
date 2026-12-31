@@ -1416,7 +1416,7 @@ function recruitmentStaffEntries(): CatalogueEntry[] {
     ],
     [
       'staff_option.list',
-      'GET staff-options',
+      'GET schools/:organizationId/staff-options',
       'recruitment.requisition.publish',
       true,
       'list the staff of one school to choose reviewers from',

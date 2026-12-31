@@ -589,7 +589,7 @@ const PENDING_REGISTRATION = [
   {
     operation: 'recruitment.staff.staff_option.list',
     requirement: 'BP-RECRUITMENT-STAFF-OPTION-LIST-001',
-    binding: 'GET /api/v1/recruitment/staff-options',
+    binding: 'GET /api/v1/recruitment/schools/:organizationId/staff-options',
     ledger: 'BM-242',
   },
   {

@@ -1,6 +1,6 @@
 {
   "schema": "brightpath.operation-catalogue.v1",
-  "digest": "sha256:c3ebb122bacd3e07a18fe021ed5a417d4dc3aa2b2f1c4c0d6c342708adbec5c0",
+  "digest": "sha256:bf4c1f6e9aebeff2617c637514bec0ae29282c4ef297e8ad2c449abfc98e7cc4",
   "count": 3521,
   "unclassified_count": 67,
   "operations": [
@@ -17425,10 +17425,10 @@
       "source": "backend/src/recruitment/recruitment-requisition-review.controller.ts"
     },
     {
-      "id": "backend:GET /api/v1/recruitment/staff-options",
+      "id": "backend:GET /api/v1/recruitment/schools/:organizationId/staff-options",
       "surface": "backend-http",
       "method": "GET",
-      "path": "/api/v1/recruitment/staff-options",
+      "path": "/api/v1/recruitment/schools/:organizationId/staff-options",
       "owning_module": "recruitment",
       "auth_class": "supabase-session",
       "guards": [

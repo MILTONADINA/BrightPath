@@ -33,7 +33,7 @@ function mockReads(policies: unknown[] = []) {
     if (url === '/recruitment/policies') return Promise.resolve(page(policies));
     if (url === '/recruitment/requisitions') return Promise.resolve(page([REQUISITION]));
     if (url === '/recruitment/requisitions/req-1/applications') return Promise.resolve(page([]));
-    if (url === '/recruitment/staff-options') {
+    if (url === '/recruitment/schools/school-a/staff-options') {
       return Promise.resolve(page([{ user_id: 'u-9', name: 'Grace Wanjiru', designation: 'Head of Maths', department: 'Sciences' }]));
     }
     return Promise.reject(new Error(`unexpected GET ${url}`));
@@ -102,7 +102,7 @@ describe('FR-020 reviewers by name', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Save draft' }));
     await waitFor(() => expect(post).toHaveBeenCalledTimes(1));
     expect(post.mock.calls[0][1]).toMatchObject({ reviewer_ids: ['u-9'], conflict_declarations: [] });
-    expect(get).toHaveBeenCalledWith('/recruitment/staff-options', { params: { organization_id: 'school-a', limit: 100 } });
+    expect(get).toHaveBeenCalledWith('/recruitment/schools/school-a/staff-options', { params: { limit: 100 } });
   });
 });
 

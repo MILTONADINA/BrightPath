@@ -110597,10 +110597,19 @@
         ]
       }
     },
-    "/api/v1/recruitment/staff-options": {
+    "/api/v1/recruitment/schools/{organizationId}/staff-options": {
       "get": {
         "operationId": "RecruitmentStaffOptionsController_list",
         "parameters": [
+          {
+            "name": "organizationId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
           {
             "name": "after",
             "required": false,
@@ -110620,16 +110629,6 @@
               "maximum": 100,
               "default": 100,
               "type": "number"
-            }
-          },
-          {
-            "name": "organization_id",
-            "required": true,
-            "in": "query",
-            "description": "The leaf school.",
-            "schema": {
-              "format": "uuid",
-              "type": "string"
             }
           }
         ],

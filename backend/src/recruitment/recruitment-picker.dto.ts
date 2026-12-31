@@ -18,12 +18,6 @@ export class RecruitmentPickerQueryDto {
   limit?: number;
 }
 
-export class RecruitmentStaffOptionsQueryDto extends RecruitmentPickerQueryDto {
-  @ApiProperty({ format: 'uuid', description: 'The leaf school.' })
-  @IsUUID()
-  organization_id!: string;
-}
-
 export class RecruitmentStaffOptionDto {
   @ApiProperty({ format: 'uuid' }) user_id!: string;
   @ApiProperty() name!: string;

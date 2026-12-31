@@ -12689,7 +12689,7 @@ export const API_OPERATIONS = {
   },
   RecruitmentStaffOptionsController_list: {
     method: 'GET',
-    path: '/api/v1/recruitment/staff-options',
+    path: '/api/v1/recruitment/schools/{organizationId}/staff-options',
     tags: ['Recruitment'],
   },
   ReleaseActivationController_getProfile: {

@@ -1,10 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { callerCursorArgs } from '../common/keyset-pagination.helper';
 import { PrismaService } from '../prisma/prisma.service';
-import type {
-  RecruitmentPickerQueryDto,
-  RecruitmentStaffOptionsQueryDto,
-} from './recruitment-picker.dto';
+import type { RecruitmentPickerQueryDto } from './recruitment-picker.dto';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
 import { scopeCoversOrganization } from '../common/organization-scope.helper';
@@ -36,14 +33,15 @@ export class RecruitmentPickerService {
   /** FR-020: current staff of one school the actor's grant covers. */
   async staffOptions(
     actor: RequisitionActor,
-    query: RecruitmentStaffOptionsQueryDto,
+    organizationId: string,
+    query: RecruitmentPickerQueryDto,
   ) {
-    assertSchoolInScope(actor, query.organization_id);
+    assertSchoolInScope(actor, organizationId);
     const limit = Math.min(query.limit ?? MAX_PAGE, MAX_PAGE);
     const rows = await this.prisma.staff.findMany({
       where: {
         tenant_id: actor.tenantId,
-        organization_id: query.organization_id,
+        organization_id: organizationId,
         deleted_at: null,
         employment_status: { not: 'terminated' },
       },

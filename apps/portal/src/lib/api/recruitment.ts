@@ -283,7 +283,7 @@ export interface StaffOption {
   department: string | null;
 }
 export const listStaffOptions = (organizationId: string) =>
-  read<RecruitmentPage<StaffOption>>(`${R}/staff-options`, { organization_id: organizationId, limit: 100 });
+  read<RecruitmentPage<StaffOption>>(`${R}/schools/${organizationId}/staff-options`, { limit: 100 });
 export const submitApplication = (requisitionId: string, fields: Record<string, string>, intentId: string) =>
   mutate<{ id: string }>('post', `${R}/requisitions/${requisitionId}/applications`, intentId, { fields });
 export const listDecisions = (applicationId: string, params: { after?: string; limit?: number } = {}) =>

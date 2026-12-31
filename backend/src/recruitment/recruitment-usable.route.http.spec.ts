@@ -239,7 +239,7 @@ describe('recruitment is usable and stays inside one school', () => {
   });
 
   describe('FR-020 staff options', () => {
-    const path = `/recruitment/staff-options?organization_id=${SCHOOL}`;
+    const path = `/recruitment/schools/${SCHOOL}/staff-options`;
     const tables = () => ({
       staff: [
         staffRow(70, OTHER),

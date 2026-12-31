@@ -1,9 +1,18 @@
-import { Controller, Get, Query, Req, UseGuards } from '@nestjs/common';
+import {
+  Controller,
+  Get,
+  Param,
+  ParseUUIDPipe,
+  Query,
+  Req,
+  UseGuards,
+} from '@nestjs/common';
 import {
   ApiBearerAuth,
   ApiForbiddenResponse,
   ApiOkResponse,
   ApiOperation,
+  ApiParam,
   ApiTags,
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
@@ -19,7 +28,7 @@ import {
 } from './recruitment-capability.guard';
 import {
   RecruitmentStaffOptionPageDto,
-  RecruitmentStaffOptionsQueryDto,
+  RecruitmentPickerQueryDto,
 } from './recruitment-picker.dto';
 import { RecruitmentPickerService } from './recruitment-picker.service';
 
@@ -28,7 +37,7 @@ import { RecruitmentPickerService } from './recruitment-picker.service';
 @ApiBearerAuth('supabase-jwt')
 @ApiUnauthorizedResponse({ description: 'Unauthorized' })
 @ApiForbiddenResponse({ description: 'Forbidden' })
-@Controller('recruitment/staff-options')
+@Controller('recruitment/schools/:organizationId/staff-options')
 @UseGuards(SupabaseGuard, RolesGuard, RecruitmentCapabilityGuard)
 @RequireRecruitmentCapability('recruitment.requisition.publish')
 @AdmitsSchoolGrant('recruitment.requisition.publish')
@@ -40,11 +49,17 @@ export class RecruitmentStaffOptionsController {
   @ApiOperation({
     summary: 'List the current staff of one school by name (keyset, 100 max)',
   })
+  @ApiParam({ name: 'organizationId', format: 'uuid' })
   @ApiOkResponse({ type: RecruitmentStaffOptionPageDto })
   list(
-    @Query() query: RecruitmentStaffOptionsQueryDto,
+    @Param('organizationId', ParseUUIDPipe) organizationId: string,
+    @Query() query: RecruitmentPickerQueryDto,
     @Req() req: RoleScopedRequest,
   ): Promise<RecruitmentStaffOptionPageDto> {
-    return this.service.staffOptions(recruitmentActorOf(req), query);
+    return this.service.staffOptions(
+      recruitmentActorOf(req),
+      organizationId,
+      query,
+    );
   }
 }

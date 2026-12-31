@@ -714,7 +714,7 @@ const PINNED: Record<string, string> = {
     'GET /api/v1/recruitment/decisions/:id/appeals',
   'recruitment.staff.offer.list': 'GET /api/v1/recruitment/offers',
   'recruitment.staff.staff_option.list':
-    'GET /api/v1/recruitment/staff-options',
+    'GET /api/v1/recruitment/schools/:organizationId/staff-options',
   'recruitment.staff.decision.list':
     'GET /api/v1/recruitment/applications/:id/decisions',
   // Lanes 4 join: feature 82 duty rules, release evidence, feature 08 lifecycles, communications.

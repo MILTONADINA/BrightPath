@@ -175,9 +175,9 @@ export async function applyAccountStatusTransition(
       // The actor's CURRENT authority is checked before a replay is answered.
       const authority = await assertActorMayChangeStatus(
         tx,
-        tenantId,
-        actorId,
+        { ...caller, actorId },
         subjectId,
+        removesAccess(to),
       );
       const replay = await replayedAnswer(tx, tenantId, intentId, digest);
       if (replay) return replay;

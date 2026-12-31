@@ -1,11 +1,17 @@
 import {
   Controller,
   Get,
+  Inject,
   Injectable,
   Logger,
+  Optional,
   SetMetadata,
   UseGuards,
 } from '@nestjs/common';
+import {
+  SCHOOL_STANDING,
+  type SchoolStanding,
+} from '../../school-standing/school-standing.service';
 import { ApiExcludeController } from '@nestjs/swagger';
 import { PrismaService } from '../../prisma/prisma.service';
 import { CronSecretGuard } from '../../common/guards/cron-secret.guard';
@@ -64,6 +70,9 @@ export class AssetJourneyAdvisoriesJob {
   constructor(
     private readonly prisma: PrismaService,
     private readonly advisories: AssetJourneyAdvisoriesService,
+    @Optional()
+    @Inject(SCHOOL_STANDING)
+    private readonly standing?: SchoolStanding,
   ) {}
 
   async run(): Promise<AdvisoryJobResult> {
@@ -76,9 +85,12 @@ export class AssetJourneyAdvisoriesJob {
     let scopes = 0;
     let created = 0;
     let after: AdvisoryJobScope | null = null;
+    // INV-AUTHZ-563: no new scheduled school work for a held school.
+    const held = new Set(await this.standing?.writeBlockedTenants());
     while (scopes < ADVISORY_JOB_MAX_SCOPES) {
       const page = await this.scopePage(after);
       for (const scope of page) {
+        if (held.has(scope.tenant_id)) continue;
         if (Date.now() - started > ADVISORY_JOB_BUDGET_MS)
           return this.finish(scopes, created, true);
         created += await this.evaluateScope(scope);

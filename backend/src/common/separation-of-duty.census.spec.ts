@@ -561,6 +561,10 @@ const SINGLE_ACTOR_ENTRIES: readonly string[] = [
   'enrolment.prerequisite-policy.draft',
   'enrolment.prerequisite-policy.publish',
   'enrolment.prerequisite.authorize',
+  // Reads the caller's own school standing; changes nothing.
+  'signup.school-standing.read',
+  // Reads the owner of record's own school offer; changes nothing.
+  'signup.school-offer.read',
   'enrolment.membership.create',
   // A draft is published by another person (the publish row); a read.
   'enrolment.cohort_section_link.draft',
@@ -656,6 +660,28 @@ const SINGLE_ACTOR_ENTRIES: readonly string[] = [
   'platform.pricing.version.in_force_read',
   'platform.pricing.version.draft',
   'platform.pricing.school_offer.draft',
+  // Self sign-up.
+  // Tenant bootstrap (CTO ruling, the supervisor may overrule): a new school
+  // has no second person. Proven by the BOOTSTRAP cases of
+  // deploy/selfhost/practice/signup-integration/served-journey.test.mjs:
+  // (1) the founder grant only for the tenant and school of this transaction;
+  // (2) role and scope fixed by the sign-up policy version, no request field;
+  // (3) no request field sets an offer value (commercial_offers_second_person
+  //     keeps author and approver apart); country only selects published terms,
+  //     with no default and no later change by a sign-up route; grace 14 days
+  //     and reminders 7, 3, 1 are the constants SIGNUP_TRIAL_GRACE_DAYS and
+  //     SIGNUP_TRIAL_REMINDER_DAYS in
+  //     signup-integration/signup-published-trial-offer.helper.ts;
+  // (4) no second grant or trial for one identity without a recorded decision;
+  // (5) the entry is disabled and on no release list (signup.entries.spec.ts).
+  'signup.school.open',
+  // Creates empty custody for one new sign-up; no person or school exists.
+  'signup.intent.bootstrap',
+  // Reads the stage of the caller's own sign-up; changes nothing.
+  'signup.intent.resume',
+  // A person registers and confirms only their own identity.
+  'signup.person.register',
+  'signup.person.confirm',
 ];
 
 describe('PREFLIGHT G1.6 separation-of-duty census', () => {

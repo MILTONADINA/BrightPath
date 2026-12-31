@@ -89,6 +89,11 @@
       "reason": "Web-session BFF per-user epoch counter keyed by user_id (ADR-005); service-role only."
     },
     {
+      "table": "billing_term_calendars",
+      "class": "PLATFORM_CONTROL_PLANE",
+      "reason": "Feature 93 published term boundaries per country used to price billing periods; no tenant_id: a calendar belongs to a country; no tenant data and no money; published by reviewed migration only, seeded empty, no route writes it; append-only and no truncate, deny-direct, PUBLIC/anon/authenticated revoked, service_role SELECT only. Review: merge-receipts/review-platform-tables-1231.md. PROVISIONAL, owner confirms before main."
+    },
+    {
       "table": "control_plane_audit_facts",
       "class": "PLATFORM_CONTROL_PLANE",
       "reason": "Feature 08 append-only audit facts for platform control-plane actions (action, resource, outcome, actor); tenant audit stays in audit_logs; service_role only, deny-direct."

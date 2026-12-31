@@ -178,17 +178,17 @@ export const NAV_OPERATION_BINDINGS: Readonly<Record<string, string>> = Object.f
   '/platform-admin/admit-locale': 'profile.locale.admit',
   '/platform-admin/draft-inventory': 'ops.signal_inventory.draft',
   '/platform-admin/approve-inventory': 'ops.signal_inventory.approve',
-  // Feature 09 FR-024.a: named school grants. ModerationWorkspacePage gates on
-  // view; EmergencyConsolePage opens for any emergency duty, and initiate and
-  // confirm are never held together (NAV_ALSO_ADMITS). Appended last.
-  '/communication/moderation': 'communication.moderation.view',
+  // Feature 09 FR-024.a: named school grants. The moderation case list is opened
+  // by triage (a view-only holder is in NAV_OPENS_BY_LINK); EmergencyConsolePage
+  // opens for any emergency duty (NAV_ALSO_ADMITS). Appended last.
+  '/communication/moderation': 'communication.moderation.triage',
   '/communication/emergency': 'communication.emergency.initiate',
 });
 
 /**
- * Pages a second duty also opens. The preparer's binding stays the page's entry;
- * the approving or publishing duty reads the same page (FinanceReversals
- * approval, FeePolicyDraftReadAuthority) and holds no preparer grant.
+ * Pages other duties also open. The binding stays the page's first id; each duty
+ * here reads the same page without holding it (FinanceReversals approval,
+ * FeePolicyDraftReadAuthority, any emergency duty of feature 09 FR-024.a).
  */
 export const NAV_ALSO_ADMITS: Readonly<Record<string, string | readonly string[]>> = Object.freeze({
   '/finance/collection/reversals': 'BP-PAYMENT-REVERSAL-001:APPROVE',
@@ -206,7 +206,21 @@ export const NAV_ALSO_ADMITS: Readonly<Record<string, string | readonly string[]
     'staffing.subject_assignment.version.list',
     'institution.milestone_definition.version.list',
   ],
-  '/communication/emergency': 'communication.emergency.confirm',
+  '/communication/emergency': [
+    'communication.emergency.confirm',
+    'communication.emergency.exception',
+    'communication.emergency.escalate',
+    'communication.emergency.cancel',
+    'communication.emergency.close',
+  ],
+});
+
+/**
+ * Pages a duty may open only from a link it was sent: the route guard admits it,
+ * and no menu entry or landing page is offered for it (feature 09 FR-024.a).
+ */
+export const NAV_OPENS_BY_LINK: Readonly<Record<string, string>> = Object.freeze({
+  '/communication/moderation': 'communication.moderation.view',
 });
 
 /** Does `admitted` open `route`, whose binding is `bound`? */

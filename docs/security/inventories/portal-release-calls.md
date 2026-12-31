@@ -6,7 +6,7 @@ Proposed list A requirement membership only; NOT signed operation admission. The
 
 Declaration-level import graph, named/barrel re-exports, lazy imports, runtime module effects and shared shell. All branches and object members of reached declarations are included conservatively; these are potential calls, not observed network requests. Dynamic path segments expand against generated method/path operations; unresolved paths remain findings, including generic transport forwarding sites. Third-party implementation internals are excluded. The explicit scope mapping is a reviewed static analysis input, not an automatically inferred activation manifest.
 
-Counts: OK=109 UNCATALOGUED=3955 NOT-ENABLED=715; unsuppressed failures=4670. Counts are screen/call-site/generated-operation rows, not unique operations.
+Counts: OK=109 UNCATALOGUED=3955 NOT-ENABLED=740; unsuppressed failures=4695. Counts are screen/call-site/generated-operation rows, not unique operations.
 
 Shared shell rows apply to every screened route. Scope mappings and reasons are retained in portal-release-calls.scope.json. No route mapping enables a backend operation.
 
@@ -195,6 +195,7 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | RoleBasedLayout / (shared protected layout) | UsersPreferencesController_getLocalePreference | GET /api/v1/users/:id/locale-preference | — | no | UNCATALOGUED | apps/portal/src/lib/api/tenant/locale-preferences.ts:51 |
 | RoleBasedLayout / (shared protected layout) | UsersPreferencesController_updateLocalePreference | PATCH /api/v1/users/:id/locale-preference | — | no | UNCATALOGUED | apps/portal/src/lib/api/tenant/locale-preferences.ts:67 |
 | RoleBasedLayout / (shared protected layout) | OrganizationConfigController_saveTenantConfig | POST /api/v1/organization/:tenantId/config | — | no | UNCATALOGUED | apps/portal/src/lib/api/tenant/plans.ts:102 |
+| RoleBasedLayout / (shared protected layout) | SchoolInstitutionTypeController_pick | POST /api/v1/organization/school-institution-types/:id | school.institution_type.pick | no | NOT-ENABLED | apps/portal/src/lib/api/tenant/plans.ts:102 |
 | RoleBasedLayout / (shared protected layout) | FeatureFlagsController_getAllFlags | GET /api/v1/feature-flags | — | no | UNCATALOGUED | apps/portal/src/lib/api/tenant/plans.ts:119 |
 | RoleBasedLayout / (shared protected layout) | OrganizationFeatureFlagsController_setOverrideByKey | PATCH /api/v1/organization/feature-flags/:key | — | no | UNCATALOGUED | apps/portal/src/lib/api/tenant/plans.ts:128 |
 | RoleBasedLayout / (shared protected layout) | FeatureFlagsController_getAllFlags | GET /api/v1/feature-flags | — | no | UNCATALOGUED | apps/portal/src/lib/api/tenant/plans.ts:145 |
@@ -534,6 +535,7 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | WithdrawLearnerPage / /academic/enrollments/:enrolmentId/withdraw | UsersPreferencesController_getLocalePreference | GET /api/v1/users/:id/locale-preference | — | no | UNCATALOGUED | apps/portal/src/lib/api/tenant/locale-preferences.ts:51 |
 | WithdrawLearnerPage / /academic/enrollments/:enrolmentId/withdraw | UsersPreferencesController_updateLocalePreference | PATCH /api/v1/users/:id/locale-preference | — | no | UNCATALOGUED | apps/portal/src/lib/api/tenant/locale-preferences.ts:67 |
 | WithdrawLearnerPage / /academic/enrollments/:enrolmentId/withdraw | OrganizationConfigController_saveTenantConfig | POST /api/v1/organization/:tenantId/config | — | no | UNCATALOGUED | apps/portal/src/lib/api/tenant/plans.ts:102 |
+| WithdrawLearnerPage / /academic/enrollments/:enrolmentId/withdraw | SchoolInstitutionTypeController_pick | POST /api/v1/organization/school-institution-types/:id | school.institution_type.pick | no | NOT-ENABLED | apps/portal/src/lib/api/tenant/plans.ts:102 |
 | WithdrawLearnerPage / /academic/enrollments/:enrolmentId/withdraw | FeatureFlagsController_getAllFlags | GET /api/v1/feature-flags | — | no | UNCATALOGUED | apps/portal/src/lib/api/tenant/plans.ts:119 |
 | WithdrawLearnerPage / /academic/enrollments/:enrolmentId/withdraw | OrganizationFeatureFlagsController_setOverrideByKey | PATCH /api/v1/organization/feature-flags/:key | — | no | UNCATALOGUED | apps/portal/src/lib/api/tenant/plans.ts:128 |
 | WithdrawLearnerPage / /academic/enrollments/:enrolmentId/withdraw | FeatureFlagsController_getAllFlags | GET /api/v1/feature-flags | — | no | UNCATALOGUED | apps/portal/src/lib/api/tenant/plans.ts:145 |
@@ -726,6 +728,7 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | AcademicStructure / /admin/academic-structure | UsersPreferencesController_getLocalePreference | GET /api/v1/users/:id/locale-preference | — | no | UNCATALOGUED | apps/portal/src/lib/api/tenant/locale-preferences.ts:51 |
 | AcademicStructure / /admin/academic-structure | UsersPreferencesController_updateLocalePreference | PATCH /api/v1/users/:id/locale-preference | — | no | UNCATALOGUED | apps/portal/src/lib/api/tenant/locale-preferences.ts:67 |
 | AcademicStructure / /admin/academic-structure | OrganizationConfigController_saveTenantConfig | POST /api/v1/organization/:tenantId/config | — | no | UNCATALOGUED | apps/portal/src/lib/api/tenant/plans.ts:102 |
+| AcademicStructure / /admin/academic-structure | SchoolInstitutionTypeController_pick | POST /api/v1/organization/school-institution-types/:id | school.institution_type.pick | no | NOT-ENABLED | apps/portal/src/lib/api/tenant/plans.ts:102 |
 | AcademicStructure / /admin/academic-structure | FeatureFlagsController_getAllFlags | GET /api/v1/feature-flags | — | no | UNCATALOGUED | apps/portal/src/lib/api/tenant/plans.ts:119 |
 | AcademicStructure / /admin/academic-structure | OrganizationFeatureFlagsController_setOverrideByKey | PATCH /api/v1/organization/feature-flags/:key | — | no | UNCATALOGUED | apps/portal/src/lib/api/tenant/plans.ts:128 |
 | AcademicStructure / /admin/academic-structure | FeatureFlagsController_getAllFlags | GET /api/v1/feature-flags | — | no | UNCATALOGUED | apps/portal/src/lib/api/tenant/plans.ts:145 |
@@ -1181,6 +1184,7 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | Enrollment / /admin/enrollment | UsersPreferencesController_getLocalePreference | GET /api/v1/users/:id/locale-preference | — | no | UNCATALOGUED | apps/portal/src/lib/api/tenant/locale-preferences.ts:51 |
 | Enrollment / /admin/enrollment | UsersPreferencesController_updateLocalePreference | PATCH /api/v1/users/:id/locale-preference | — | no | UNCATALOGUED | apps/portal/src/lib/api/tenant/locale-preferences.ts:67 |
 | Enrollment / /admin/enrollment | OrganizationConfigController_saveTenantConfig | POST /api/v1/organization/:tenantId/config | — | no | UNCATALOGUED | apps/portal/src/lib/api/tenant/plans.ts:102 |
+| Enrollment / /admin/enrollment | SchoolInstitutionTypeController_pick | POST /api/v1/organization/school-institution-types/:id | school.institution_type.pick | no | NOT-ENABLED | apps/portal/src/lib/api/tenant/plans.ts:102 |
 | Enrollment / /admin/enrollment | FeatureFlagsController_getAllFlags | GET /api/v1/feature-flags | — | no | UNCATALOGUED | apps/portal/src/lib/api/tenant/plans.ts:119 |
 | Enrollment / /admin/enrollment | OrganizationFeatureFlagsController_setOverrideByKey | PATCH /api/v1/organization/feature-flags/:key | — | no | UNCATALOGUED | apps/portal/src/lib/api/tenant/plans.ts:128 |
 | Enrollment / /admin/enrollment | FeatureFlagsController_getAllFlags | GET /api/v1/feature-flags | — | no | UNCATALOGUED | apps/portal/src/lib/api/tenant/plans.ts:145 |
@@ -1330,6 +1334,7 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | SchoolSettings / /admin/school-settings | CommunicationSettingsController_saveSettings | POST /api/v1/communication/settings | — | no | UNCATALOGUED | apps/portal/src/lib/api/admin/school-settings.ts:120 |
 | SchoolSettings / /admin/school-settings | OrganizationConfigController_getTenantConfig | GET /api/v1/organization/:tenantId/config | — | no | UNCATALOGUED | apps/portal/src/lib/api/admin/school-settings.ts:130 |
 | SchoolSettings / /admin/school-settings | OrganizationConfigController_saveTenantConfig | POST /api/v1/organization/:tenantId/config | — | no | UNCATALOGUED | apps/portal/src/lib/api/admin/school-settings.ts:141 |
+| SchoolSettings / /admin/school-settings | SchoolInstitutionTypeController_pick | POST /api/v1/organization/school-institution-types/:id | school.institution_type.pick | no | NOT-ENABLED | apps/portal/src/lib/api/admin/school-settings.ts:141 |
 | SchoolSettings / /admin/school-settings | OrganizationController_getSchoolBasic | GET /api/v1/organization/schools/:id/basic | — | no | UNCATALOGUED | apps/portal/src/lib/api/admin/school-settings.ts:71 |
 | SchoolSettings / /admin/school-settings | OrganizationSchoolController_updateSchool | PATCH /api/v1/organization/schools/:id | — | no | UNCATALOGUED | apps/portal/src/lib/api/admin/school-settings.ts:79 |
 | SchoolSettings / /admin/school-settings | (no generated operation) | {*} :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/auth/bff-mfa-http.ts:33 |
@@ -1403,6 +1408,7 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | ConfiguredSessionMark / /attendance/configured/mark | MessagePrefsController_upsertOptIn | POST /api/v1/messages/opt-ins/:userId | — | no | UNCATALOGUED | apps/portal/src/components/corrections/correctionClient.ts:75 |
 | ConfiguredSessionMark / /attendance/configured/mark | ProviderCallbackController_receive | POST /api/v1/integrations/callbacks/:providerOperation | — | no | UNCATALOGUED | apps/portal/src/components/corrections/correctionClient.ts:75 |
 | ConfiguredSessionMark / /attendance/configured/mark | ResultMappingController_mapResult | POST /api/v1/grades/result-mappings/:gradeId | — | no | UNCATALOGUED | apps/portal/src/components/corrections/correctionClient.ts:75 |
+| ConfiguredSessionMark / /attendance/configured/mark | SchoolInstitutionTypeController_pick | POST /api/v1/organization/school-institution-types/:id | school.institution_type.pick | no | NOT-ENABLED | apps/portal/src/components/corrections/correctionClient.ts:75 |
 | ConfiguredSessionMark / /attendance/configured/mark | SyncRecordController_syncRecordCreate | POST /api/v1/sync/record/:table | legacy.sync.record_create | no | NOT-ENABLED | apps/portal/src/components/corrections/correctionClient.ts:75 |
 | ConfiguredSessionMark / /attendance/configured/mark | (no generated operation) | POST :dynamic | — | no | UNCATALOGUED | apps/portal/src/components/corrections/CorrectWithReason.tsx:75 |
 | ConfiguredSessionMark / /attendance/configured/mark | UxJourneysCapabilitiesController_project | GET /api/v1/me/capabilities | identity.self.capabilities.read | no | NOT-ENABLED | apps/portal/src/components/navigation/capability-projection/capabilityProjectionClient.ts:81 |
@@ -1440,6 +1446,7 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | ConfiguredSessionMark / /attendance/configured/mark | UsersPreferencesController_getLocalePreference | GET /api/v1/users/:id/locale-preference | — | no | UNCATALOGUED | apps/portal/src/lib/api/tenant/locale-preferences.ts:51 |
 | ConfiguredSessionMark / /attendance/configured/mark | UsersPreferencesController_updateLocalePreference | PATCH /api/v1/users/:id/locale-preference | — | no | UNCATALOGUED | apps/portal/src/lib/api/tenant/locale-preferences.ts:67 |
 | ConfiguredSessionMark / /attendance/configured/mark | OrganizationConfigController_saveTenantConfig | POST /api/v1/organization/:tenantId/config | — | no | UNCATALOGUED | apps/portal/src/lib/api/tenant/plans.ts:102 |
+| ConfiguredSessionMark / /attendance/configured/mark | SchoolInstitutionTypeController_pick | POST /api/v1/organization/school-institution-types/:id | school.institution_type.pick | no | NOT-ENABLED | apps/portal/src/lib/api/tenant/plans.ts:102 |
 | ConfiguredSessionMark / /attendance/configured/mark | FeatureFlagsController_getAllFlags | GET /api/v1/feature-flags | — | no | UNCATALOGUED | apps/portal/src/lib/api/tenant/plans.ts:119 |
 | ConfiguredSessionMark / /attendance/configured/mark | OrganizationFeatureFlagsController_setOverrideByKey | PATCH /api/v1/organization/feature-flags/:key | — | no | UNCATALOGUED | apps/portal/src/lib/api/tenant/plans.ts:128 |
 | ConfiguredSessionMark / /attendance/configured/mark | FeatureFlagsController_getAllFlags | GET /api/v1/feature-flags | — | no | UNCATALOGUED | apps/portal/src/lib/api/tenant/plans.ts:145 |
@@ -1560,6 +1567,7 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | MarkAttendance / /attendance/mark/:classId | UsersPreferencesController_getLocalePreference | GET /api/v1/users/:id/locale-preference | — | no | UNCATALOGUED | apps/portal/src/lib/api/tenant/locale-preferences.ts:51 |
 | MarkAttendance / /attendance/mark/:classId | UsersPreferencesController_updateLocalePreference | PATCH /api/v1/users/:id/locale-preference | — | no | UNCATALOGUED | apps/portal/src/lib/api/tenant/locale-preferences.ts:67 |
 | MarkAttendance / /attendance/mark/:classId | OrganizationConfigController_saveTenantConfig | POST /api/v1/organization/:tenantId/config | — | no | UNCATALOGUED | apps/portal/src/lib/api/tenant/plans.ts:102 |
+| MarkAttendance / /attendance/mark/:classId | SchoolInstitutionTypeController_pick | POST /api/v1/organization/school-institution-types/:id | school.institution_type.pick | no | NOT-ENABLED | apps/portal/src/lib/api/tenant/plans.ts:102 |
 | MarkAttendance / /attendance/mark/:classId | FeatureFlagsController_getAllFlags | GET /api/v1/feature-flags | — | no | UNCATALOGUED | apps/portal/src/lib/api/tenant/plans.ts:119 |
 | MarkAttendance / /attendance/mark/:classId | OrganizationFeatureFlagsController_setOverrideByKey | PATCH /api/v1/organization/feature-flags/:key | — | no | UNCATALOGUED | apps/portal/src/lib/api/tenant/plans.ts:128 |
 | MarkAttendance / /attendance/mark/:classId | FeatureFlagsController_getAllFlags | GET /api/v1/feature-flags | — | no | UNCATALOGUED | apps/portal/src/lib/api/tenant/plans.ts:145 |
@@ -1624,6 +1632,7 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | AttendanceSessionDetail / /attendance/session/:id | MessagePrefsController_upsertOptIn | POST /api/v1/messages/opt-ins/:userId | — | no | UNCATALOGUED | apps/portal/src/components/corrections/correctionClient.ts:75 |
 | AttendanceSessionDetail / /attendance/session/:id | ProviderCallbackController_receive | POST /api/v1/integrations/callbacks/:providerOperation | — | no | UNCATALOGUED | apps/portal/src/components/corrections/correctionClient.ts:75 |
 | AttendanceSessionDetail / /attendance/session/:id | ResultMappingController_mapResult | POST /api/v1/grades/result-mappings/:gradeId | — | no | UNCATALOGUED | apps/portal/src/components/corrections/correctionClient.ts:75 |
+| AttendanceSessionDetail / /attendance/session/:id | SchoolInstitutionTypeController_pick | POST /api/v1/organization/school-institution-types/:id | school.institution_type.pick | no | NOT-ENABLED | apps/portal/src/components/corrections/correctionClient.ts:75 |
 | AttendanceSessionDetail / /attendance/session/:id | SyncRecordController_syncRecordCreate | POST /api/v1/sync/record/:table | legacy.sync.record_create | no | NOT-ENABLED | apps/portal/src/components/corrections/correctionClient.ts:75 |
 | AttendanceSessionDetail / /attendance/session/:id | (no generated operation) | POST :dynamic | — | no | UNCATALOGUED | apps/portal/src/components/corrections/CorrectWithReason.tsx:75 |
 | AttendanceSessionDetail / /attendance/session/:id | UxJourneysCapabilitiesController_project | GET /api/v1/me/capabilities | identity.self.capabilities.read | no | NOT-ENABLED | apps/portal/src/components/navigation/capability-projection/capabilityProjectionClient.ts:81 |
@@ -2060,6 +2069,7 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | FinanceDashboard / /finance/dashboard | UsersPreferencesController_getLocalePreference | GET /api/v1/users/:id/locale-preference | — | no | UNCATALOGUED | apps/portal/src/lib/api/tenant/locale-preferences.ts:51 |
 | FinanceDashboard / /finance/dashboard | UsersPreferencesController_updateLocalePreference | PATCH /api/v1/users/:id/locale-preference | — | no | UNCATALOGUED | apps/portal/src/lib/api/tenant/locale-preferences.ts:67 |
 | FinanceDashboard / /finance/dashboard | OrganizationConfigController_saveTenantConfig | POST /api/v1/organization/:tenantId/config | — | no | UNCATALOGUED | apps/portal/src/lib/api/tenant/plans.ts:102 |
+| FinanceDashboard / /finance/dashboard | SchoolInstitutionTypeController_pick | POST /api/v1/organization/school-institution-types/:id | school.institution_type.pick | no | NOT-ENABLED | apps/portal/src/lib/api/tenant/plans.ts:102 |
 | FinanceDashboard / /finance/dashboard | FeatureFlagsController_getAllFlags | GET /api/v1/feature-flags | — | no | UNCATALOGUED | apps/portal/src/lib/api/tenant/plans.ts:119 |
 | FinanceDashboard / /finance/dashboard | OrganizationFeatureFlagsController_setOverrideByKey | PATCH /api/v1/organization/feature-flags/:key | — | no | UNCATALOGUED | apps/portal/src/lib/api/tenant/plans.ts:128 |
 | FinanceDashboard / /finance/dashboard | FeatureFlagsController_getAllFlags | GET /api/v1/feature-flags | — | no | UNCATALOGUED | apps/portal/src/lib/api/tenant/plans.ts:145 |
@@ -2255,6 +2265,7 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | InvoicesPage / /finance/invoices | UsersPreferencesController_getLocalePreference | GET /api/v1/users/:id/locale-preference | — | no | UNCATALOGUED | apps/portal/src/lib/api/tenant/locale-preferences.ts:51 |
 | InvoicesPage / /finance/invoices | UsersPreferencesController_updateLocalePreference | PATCH /api/v1/users/:id/locale-preference | — | no | UNCATALOGUED | apps/portal/src/lib/api/tenant/locale-preferences.ts:67 |
 | InvoicesPage / /finance/invoices | OrganizationConfigController_saveTenantConfig | POST /api/v1/organization/:tenantId/config | — | no | UNCATALOGUED | apps/portal/src/lib/api/tenant/plans.ts:102 |
+| InvoicesPage / /finance/invoices | SchoolInstitutionTypeController_pick | POST /api/v1/organization/school-institution-types/:id | school.institution_type.pick | no | NOT-ENABLED | apps/portal/src/lib/api/tenant/plans.ts:102 |
 | InvoicesPage / /finance/invoices | FeatureFlagsController_getAllFlags | GET /api/v1/feature-flags | — | no | UNCATALOGUED | apps/portal/src/lib/api/tenant/plans.ts:119 |
 | InvoicesPage / /finance/invoices | OrganizationFeatureFlagsController_setOverrideByKey | PATCH /api/v1/organization/feature-flags/:key | — | no | UNCATALOGUED | apps/portal/src/lib/api/tenant/plans.ts:128 |
 | InvoicesPage / /finance/invoices | FeatureFlagsController_getAllFlags | GET /api/v1/feature-flags | — | no | UNCATALOGUED | apps/portal/src/lib/api/tenant/plans.ts:145 |
@@ -2544,6 +2555,7 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | AssessmentDetail / /grades/assessment/:id | UsersPreferencesController_getLocalePreference | GET /api/v1/users/:id/locale-preference | — | no | UNCATALOGUED | apps/portal/src/lib/api/tenant/locale-preferences.ts:51 |
 | AssessmentDetail / /grades/assessment/:id | UsersPreferencesController_updateLocalePreference | PATCH /api/v1/users/:id/locale-preference | — | no | UNCATALOGUED | apps/portal/src/lib/api/tenant/locale-preferences.ts:67 |
 | AssessmentDetail / /grades/assessment/:id | OrganizationConfigController_saveTenantConfig | POST /api/v1/organization/:tenantId/config | — | no | UNCATALOGUED | apps/portal/src/lib/api/tenant/plans.ts:102 |
+| AssessmentDetail / /grades/assessment/:id | SchoolInstitutionTypeController_pick | POST /api/v1/organization/school-institution-types/:id | school.institution_type.pick | no | NOT-ENABLED | apps/portal/src/lib/api/tenant/plans.ts:102 |
 | AssessmentDetail / /grades/assessment/:id | FeatureFlagsController_getAllFlags | GET /api/v1/feature-flags | — | no | UNCATALOGUED | apps/portal/src/lib/api/tenant/plans.ts:119 |
 | AssessmentDetail / /grades/assessment/:id | OrganizationFeatureFlagsController_setOverrideByKey | PATCH /api/v1/organization/feature-flags/:key | — | no | UNCATALOGUED | apps/portal/src/lib/api/tenant/plans.ts:128 |
 | AssessmentDetail / /grades/assessment/:id | FeatureFlagsController_getAllFlags | GET /api/v1/feature-flags | — | no | UNCATALOGUED | apps/portal/src/lib/api/tenant/plans.ts:145 |
@@ -2840,6 +2852,7 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | IdentityInvitationsPage / /identity/invitations | UsersPreferencesController_getLocalePreference | GET /api/v1/users/:id/locale-preference | — | no | UNCATALOGUED | apps/portal/src/lib/api/tenant/locale-preferences.ts:51 |
 | IdentityInvitationsPage / /identity/invitations | UsersPreferencesController_updateLocalePreference | PATCH /api/v1/users/:id/locale-preference | — | no | UNCATALOGUED | apps/portal/src/lib/api/tenant/locale-preferences.ts:67 |
 | IdentityInvitationsPage / /identity/invitations | OrganizationConfigController_saveTenantConfig | POST /api/v1/organization/:tenantId/config | — | no | UNCATALOGUED | apps/portal/src/lib/api/tenant/plans.ts:102 |
+| IdentityInvitationsPage / /identity/invitations | SchoolInstitutionTypeController_pick | POST /api/v1/organization/school-institution-types/:id | school.institution_type.pick | no | NOT-ENABLED | apps/portal/src/lib/api/tenant/plans.ts:102 |
 | IdentityInvitationsPage / /identity/invitations | FeatureFlagsController_getAllFlags | GET /api/v1/feature-flags | — | no | UNCATALOGUED | apps/portal/src/lib/api/tenant/plans.ts:119 |
 | IdentityInvitationsPage / /identity/invitations | OrganizationFeatureFlagsController_setOverrideByKey | PATCH /api/v1/organization/feature-flags/:key | — | no | UNCATALOGUED | apps/portal/src/lib/api/tenant/plans.ts:128 |
 | IdentityInvitationsPage / /identity/invitations | FeatureFlagsController_getAllFlags | GET /api/v1/feature-flags | — | no | UNCATALOGUED | apps/portal/src/lib/api/tenant/plans.ts:145 |
@@ -3067,6 +3080,7 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | InvoiceDetail / /invoice/:id | UsersPreferencesController_getLocalePreference | GET /api/v1/users/:id/locale-preference | — | no | UNCATALOGUED | apps/portal/src/lib/api/tenant/locale-preferences.ts:51 |
 | InvoiceDetail / /invoice/:id | UsersPreferencesController_updateLocalePreference | PATCH /api/v1/users/:id/locale-preference | — | no | UNCATALOGUED | apps/portal/src/lib/api/tenant/locale-preferences.ts:67 |
 | InvoiceDetail / /invoice/:id | OrganizationConfigController_saveTenantConfig | POST /api/v1/organization/:tenantId/config | — | no | UNCATALOGUED | apps/portal/src/lib/api/tenant/plans.ts:102 |
+| InvoiceDetail / /invoice/:id | SchoolInstitutionTypeController_pick | POST /api/v1/organization/school-institution-types/:id | school.institution_type.pick | no | NOT-ENABLED | apps/portal/src/lib/api/tenant/plans.ts:102 |
 | InvoiceDetail / /invoice/:id | FeatureFlagsController_getAllFlags | GET /api/v1/feature-flags | — | no | UNCATALOGUED | apps/portal/src/lib/api/tenant/plans.ts:119 |
 | InvoiceDetail / /invoice/:id | OrganizationFeatureFlagsController_setOverrideByKey | PATCH /api/v1/organization/feature-flags/:key | — | no | UNCATALOGUED | apps/portal/src/lib/api/tenant/plans.ts:128 |
 | InvoiceDetail / /invoice/:id | FeatureFlagsController_getAllFlags | GET /api/v1/feature-flags | — | no | UNCATALOGUED | apps/portal/src/lib/api/tenant/plans.ts:145 |
@@ -3322,6 +3336,7 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | TenantProvisioningStatus / /platform-admin/tenants/provisioning | UsersPreferencesController_getLocalePreference | GET /api/v1/users/:id/locale-preference | — | no | UNCATALOGUED | apps/portal/src/lib/api/tenant/locale-preferences.ts:51 |
 | TenantProvisioningStatus / /platform-admin/tenants/provisioning | UsersPreferencesController_updateLocalePreference | PATCH /api/v1/users/:id/locale-preference | — | no | UNCATALOGUED | apps/portal/src/lib/api/tenant/locale-preferences.ts:67 |
 | TenantProvisioningStatus / /platform-admin/tenants/provisioning | OrganizationConfigController_saveTenantConfig | POST /api/v1/organization/:tenantId/config | — | no | UNCATALOGUED | apps/portal/src/lib/api/tenant/plans.ts:102 |
+| TenantProvisioningStatus / /platform-admin/tenants/provisioning | SchoolInstitutionTypeController_pick | POST /api/v1/organization/school-institution-types/:id | school.institution_type.pick | no | NOT-ENABLED | apps/portal/src/lib/api/tenant/plans.ts:102 |
 | TenantProvisioningStatus / /platform-admin/tenants/provisioning | FeatureFlagsController_getAllFlags | GET /api/v1/feature-flags | — | no | UNCATALOGUED | apps/portal/src/lib/api/tenant/plans.ts:119 |
 | TenantProvisioningStatus / /platform-admin/tenants/provisioning | OrganizationFeatureFlagsController_setOverrideByKey | PATCH /api/v1/organization/feature-flags/:key | — | no | UNCATALOGUED | apps/portal/src/lib/api/tenant/plans.ts:128 |
 | TenantProvisioningStatus / /platform-admin/tenants/provisioning | FeatureFlagsController_getAllFlags | GET /api/v1/feature-flags | — | no | UNCATALOGUED | apps/portal/src/lib/api/tenant/plans.ts:145 |
@@ -3581,6 +3596,7 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | PrincipalDashboard / /principal/dashboard | UsersPreferencesController_getLocalePreference | GET /api/v1/users/:id/locale-preference | — | no | UNCATALOGUED | apps/portal/src/lib/api/tenant/locale-preferences.ts:51 |
 | PrincipalDashboard / /principal/dashboard | UsersPreferencesController_updateLocalePreference | PATCH /api/v1/users/:id/locale-preference | — | no | UNCATALOGUED | apps/portal/src/lib/api/tenant/locale-preferences.ts:67 |
 | PrincipalDashboard / /principal/dashboard | OrganizationConfigController_saveTenantConfig | POST /api/v1/organization/:tenantId/config | — | no | UNCATALOGUED | apps/portal/src/lib/api/tenant/plans.ts:102 |
+| PrincipalDashboard / /principal/dashboard | SchoolInstitutionTypeController_pick | POST /api/v1/organization/school-institution-types/:id | school.institution_type.pick | no | NOT-ENABLED | apps/portal/src/lib/api/tenant/plans.ts:102 |
 | PrincipalDashboard / /principal/dashboard | FeatureFlagsController_getAllFlags | GET /api/v1/feature-flags | — | no | UNCATALOGUED | apps/portal/src/lib/api/tenant/plans.ts:119 |
 | PrincipalDashboard / /principal/dashboard | OrganizationFeatureFlagsController_setOverrideByKey | PATCH /api/v1/organization/feature-flags/:key | — | no | UNCATALOGUED | apps/portal/src/lib/api/tenant/plans.ts:128 |
 | PrincipalDashboard / /principal/dashboard | FeatureFlagsController_getAllFlags | GET /api/v1/feature-flags | — | no | UNCATALOGUED | apps/portal/src/lib/api/tenant/plans.ts:145 |
@@ -3656,6 +3672,7 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | GradeRelease / /principal/grade-release | UsersPreferencesController_getLocalePreference | GET /api/v1/users/:id/locale-preference | — | no | UNCATALOGUED | apps/portal/src/lib/api/tenant/locale-preferences.ts:51 |
 | GradeRelease / /principal/grade-release | UsersPreferencesController_updateLocalePreference | PATCH /api/v1/users/:id/locale-preference | — | no | UNCATALOGUED | apps/portal/src/lib/api/tenant/locale-preferences.ts:67 |
 | GradeRelease / /principal/grade-release | OrganizationConfigController_saveTenantConfig | POST /api/v1/organization/:tenantId/config | — | no | UNCATALOGUED | apps/portal/src/lib/api/tenant/plans.ts:102 |
+| GradeRelease / /principal/grade-release | SchoolInstitutionTypeController_pick | POST /api/v1/organization/school-institution-types/:id | school.institution_type.pick | no | NOT-ENABLED | apps/portal/src/lib/api/tenant/plans.ts:102 |
 | GradeRelease / /principal/grade-release | FeatureFlagsController_getAllFlags | GET /api/v1/feature-flags | — | no | UNCATALOGUED | apps/portal/src/lib/api/tenant/plans.ts:119 |
 | GradeRelease / /principal/grade-release | OrganizationFeatureFlagsController_setOverrideByKey | PATCH /api/v1/organization/feature-flags/:key | — | no | UNCATALOGUED | apps/portal/src/lib/api/tenant/plans.ts:128 |
 | GradeRelease / /principal/grade-release | FeatureFlagsController_getAllFlags | GET /api/v1/feature-flags | — | no | UNCATALOGUED | apps/portal/src/lib/api/tenant/plans.ts:145 |
@@ -3789,6 +3806,7 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | Reports / /reports | UsersPreferencesController_getLocalePreference | GET /api/v1/users/:id/locale-preference | — | no | UNCATALOGUED | apps/portal/src/lib/api/tenant/locale-preferences.ts:51 |
 | Reports / /reports | UsersPreferencesController_updateLocalePreference | PATCH /api/v1/users/:id/locale-preference | — | no | UNCATALOGUED | apps/portal/src/lib/api/tenant/locale-preferences.ts:67 |
 | Reports / /reports | OrganizationConfigController_saveTenantConfig | POST /api/v1/organization/:tenantId/config | — | no | UNCATALOGUED | apps/portal/src/lib/api/tenant/plans.ts:102 |
+| Reports / /reports | SchoolInstitutionTypeController_pick | POST /api/v1/organization/school-institution-types/:id | school.institution_type.pick | no | NOT-ENABLED | apps/portal/src/lib/api/tenant/plans.ts:102 |
 | Reports / /reports | FeatureFlagsController_getAllFlags | GET /api/v1/feature-flags | — | no | UNCATALOGUED | apps/portal/src/lib/api/tenant/plans.ts:119 |
 | Reports / /reports | OrganizationFeatureFlagsController_setOverrideByKey | PATCH /api/v1/organization/feature-flags/:key | — | no | UNCATALOGUED | apps/portal/src/lib/api/tenant/plans.ts:128 |
 | Reports / /reports | FeatureFlagsController_getAllFlags | GET /api/v1/feature-flags | — | no | UNCATALOGUED | apps/portal/src/lib/api/tenant/plans.ts:145 |
@@ -4170,6 +4188,7 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | Students / /students | UsersPreferencesController_getLocalePreference | GET /api/v1/users/:id/locale-preference | — | no | UNCATALOGUED | apps/portal/src/lib/api/tenant/locale-preferences.ts:51 |
 | Students / /students | UsersPreferencesController_updateLocalePreference | PATCH /api/v1/users/:id/locale-preference | — | no | UNCATALOGUED | apps/portal/src/lib/api/tenant/locale-preferences.ts:67 |
 | Students / /students | OrganizationConfigController_saveTenantConfig | POST /api/v1/organization/:tenantId/config | — | no | UNCATALOGUED | apps/portal/src/lib/api/tenant/plans.ts:102 |
+| Students / /students | SchoolInstitutionTypeController_pick | POST /api/v1/organization/school-institution-types/:id | school.institution_type.pick | no | NOT-ENABLED | apps/portal/src/lib/api/tenant/plans.ts:102 |
 | Students / /students | FeatureFlagsController_getAllFlags | GET /api/v1/feature-flags | — | no | UNCATALOGUED | apps/portal/src/lib/api/tenant/plans.ts:119 |
 | Students / /students | OrganizationFeatureFlagsController_setOverrideByKey | PATCH /api/v1/organization/feature-flags/:key | — | no | UNCATALOGUED | apps/portal/src/lib/api/tenant/plans.ts:128 |
 | Students / /students | FeatureFlagsController_getAllFlags | GET /api/v1/feature-flags | — | no | UNCATALOGUED | apps/portal/src/lib/api/tenant/plans.ts:145 |
@@ -4298,6 +4317,7 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | TeacherAssessments / /teacher/assessments | UsersPreferencesController_getLocalePreference | GET /api/v1/users/:id/locale-preference | — | no | UNCATALOGUED | apps/portal/src/lib/api/tenant/locale-preferences.ts:51 |
 | TeacherAssessments / /teacher/assessments | UsersPreferencesController_updateLocalePreference | PATCH /api/v1/users/:id/locale-preference | — | no | UNCATALOGUED | apps/portal/src/lib/api/tenant/locale-preferences.ts:67 |
 | TeacherAssessments / /teacher/assessments | OrganizationConfigController_saveTenantConfig | POST /api/v1/organization/:tenantId/config | — | no | UNCATALOGUED | apps/portal/src/lib/api/tenant/plans.ts:102 |
+| TeacherAssessments / /teacher/assessments | SchoolInstitutionTypeController_pick | POST /api/v1/organization/school-institution-types/:id | school.institution_type.pick | no | NOT-ENABLED | apps/portal/src/lib/api/tenant/plans.ts:102 |
 | TeacherAssessments / /teacher/assessments | FeatureFlagsController_getAllFlags | GET /api/v1/feature-flags | — | no | UNCATALOGUED | apps/portal/src/lib/api/tenant/plans.ts:119 |
 | TeacherAssessments / /teacher/assessments | OrganizationFeatureFlagsController_setOverrideByKey | PATCH /api/v1/organization/feature-flags/:key | — | no | UNCATALOGUED | apps/portal/src/lib/api/tenant/plans.ts:128 |
 | TeacherAssessments / /teacher/assessments | FeatureFlagsController_getAllFlags | GET /api/v1/feature-flags | — | no | UNCATALOGUED | apps/portal/src/lib/api/tenant/plans.ts:145 |
@@ -4365,6 +4385,7 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | TeacherAttendance / /teacher/attendance | UsersPreferencesController_getLocalePreference | GET /api/v1/users/:id/locale-preference | — | no | UNCATALOGUED | apps/portal/src/lib/api/tenant/locale-preferences.ts:51 |
 | TeacherAttendance / /teacher/attendance | UsersPreferencesController_updateLocalePreference | PATCH /api/v1/users/:id/locale-preference | — | no | UNCATALOGUED | apps/portal/src/lib/api/tenant/locale-preferences.ts:67 |
 | TeacherAttendance / /teacher/attendance | OrganizationConfigController_saveTenantConfig | POST /api/v1/organization/:tenantId/config | — | no | UNCATALOGUED | apps/portal/src/lib/api/tenant/plans.ts:102 |
+| TeacherAttendance / /teacher/attendance | SchoolInstitutionTypeController_pick | POST /api/v1/organization/school-institution-types/:id | school.institution_type.pick | no | NOT-ENABLED | apps/portal/src/lib/api/tenant/plans.ts:102 |
 | TeacherAttendance / /teacher/attendance | FeatureFlagsController_getAllFlags | GET /api/v1/feature-flags | — | no | UNCATALOGUED | apps/portal/src/lib/api/tenant/plans.ts:119 |
 | TeacherAttendance / /teacher/attendance | OrganizationFeatureFlagsController_setOverrideByKey | PATCH /api/v1/organization/feature-flags/:key | — | no | UNCATALOGUED | apps/portal/src/lib/api/tenant/plans.ts:128 |
 | TeacherAttendance / /teacher/attendance | FeatureFlagsController_getAllFlags | GET /api/v1/feature-flags | — | no | UNCATALOGUED | apps/portal/src/lib/api/tenant/plans.ts:145 |
@@ -4428,6 +4449,7 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | ConfiguredSessionMark / /teacher/attendance/configured | MessagePrefsController_upsertOptIn | POST /api/v1/messages/opt-ins/:userId | — | no | UNCATALOGUED | apps/portal/src/components/corrections/correctionClient.ts:75 |
 | ConfiguredSessionMark / /teacher/attendance/configured | ProviderCallbackController_receive | POST /api/v1/integrations/callbacks/:providerOperation | — | no | UNCATALOGUED | apps/portal/src/components/corrections/correctionClient.ts:75 |
 | ConfiguredSessionMark / /teacher/attendance/configured | ResultMappingController_mapResult | POST /api/v1/grades/result-mappings/:gradeId | — | no | UNCATALOGUED | apps/portal/src/components/corrections/correctionClient.ts:75 |
+| ConfiguredSessionMark / /teacher/attendance/configured | SchoolInstitutionTypeController_pick | POST /api/v1/organization/school-institution-types/:id | school.institution_type.pick | no | NOT-ENABLED | apps/portal/src/components/corrections/correctionClient.ts:75 |
 | ConfiguredSessionMark / /teacher/attendance/configured | SyncRecordController_syncRecordCreate | POST /api/v1/sync/record/:table | legacy.sync.record_create | no | NOT-ENABLED | apps/portal/src/components/corrections/correctionClient.ts:75 |
 | ConfiguredSessionMark / /teacher/attendance/configured | (no generated operation) | POST :dynamic | — | no | UNCATALOGUED | apps/portal/src/components/corrections/CorrectWithReason.tsx:75 |
 | ConfiguredSessionMark / /teacher/attendance/configured | UxJourneysCapabilitiesController_project | GET /api/v1/me/capabilities | identity.self.capabilities.read | no | NOT-ENABLED | apps/portal/src/components/navigation/capability-projection/capabilityProjectionClient.ts:81 |
@@ -4465,6 +4487,7 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | ConfiguredSessionMark / /teacher/attendance/configured | UsersPreferencesController_getLocalePreference | GET /api/v1/users/:id/locale-preference | — | no | UNCATALOGUED | apps/portal/src/lib/api/tenant/locale-preferences.ts:51 |
 | ConfiguredSessionMark / /teacher/attendance/configured | UsersPreferencesController_updateLocalePreference | PATCH /api/v1/users/:id/locale-preference | — | no | UNCATALOGUED | apps/portal/src/lib/api/tenant/locale-preferences.ts:67 |
 | ConfiguredSessionMark / /teacher/attendance/configured | OrganizationConfigController_saveTenantConfig | POST /api/v1/organization/:tenantId/config | — | no | UNCATALOGUED | apps/portal/src/lib/api/tenant/plans.ts:102 |
+| ConfiguredSessionMark / /teacher/attendance/configured | SchoolInstitutionTypeController_pick | POST /api/v1/organization/school-institution-types/:id | school.institution_type.pick | no | NOT-ENABLED | apps/portal/src/lib/api/tenant/plans.ts:102 |
 | ConfiguredSessionMark / /teacher/attendance/configured | FeatureFlagsController_getAllFlags | GET /api/v1/feature-flags | — | no | UNCATALOGUED | apps/portal/src/lib/api/tenant/plans.ts:119 |
 | ConfiguredSessionMark / /teacher/attendance/configured | OrganizationFeatureFlagsController_setOverrideByKey | PATCH /api/v1/organization/feature-flags/:key | — | no | UNCATALOGUED | apps/portal/src/lib/api/tenant/plans.ts:128 |
 | ConfiguredSessionMark / /teacher/attendance/configured | FeatureFlagsController_getAllFlags | GET /api/v1/feature-flags | — | no | UNCATALOGUED | apps/portal/src/lib/api/tenant/plans.ts:145 |
@@ -4550,6 +4573,7 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | TeacherHome / /teacher/dashboard | UsersPreferencesController_getLocalePreference | GET /api/v1/users/:id/locale-preference | — | no | UNCATALOGUED | apps/portal/src/lib/api/tenant/locale-preferences.ts:51 |
 | TeacherHome / /teacher/dashboard | UsersPreferencesController_updateLocalePreference | PATCH /api/v1/users/:id/locale-preference | — | no | UNCATALOGUED | apps/portal/src/lib/api/tenant/locale-preferences.ts:67 |
 | TeacherHome / /teacher/dashboard | OrganizationConfigController_saveTenantConfig | POST /api/v1/organization/:tenantId/config | — | no | UNCATALOGUED | apps/portal/src/lib/api/tenant/plans.ts:102 |
+| TeacherHome / /teacher/dashboard | SchoolInstitutionTypeController_pick | POST /api/v1/organization/school-institution-types/:id | school.institution_type.pick | no | NOT-ENABLED | apps/portal/src/lib/api/tenant/plans.ts:102 |
 | TeacherHome / /teacher/dashboard | FeatureFlagsController_getAllFlags | GET /api/v1/feature-flags | — | no | UNCATALOGUED | apps/portal/src/lib/api/tenant/plans.ts:119 |
 | TeacherHome / /teacher/dashboard | OrganizationFeatureFlagsController_setOverrideByKey | PATCH /api/v1/organization/feature-flags/:key | — | no | UNCATALOGUED | apps/portal/src/lib/api/tenant/plans.ts:128 |
 | TeacherHome / /teacher/dashboard | FeatureFlagsController_getAllFlags | GET /api/v1/feature-flags | — | no | UNCATALOGUED | apps/portal/src/lib/api/tenant/plans.ts:145 |
@@ -4738,6 +4762,7 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | TeacherHome / /teacher/home | UsersPreferencesController_getLocalePreference | GET /api/v1/users/:id/locale-preference | — | no | UNCATALOGUED | apps/portal/src/lib/api/tenant/locale-preferences.ts:51 |
 | TeacherHome / /teacher/home | UsersPreferencesController_updateLocalePreference | PATCH /api/v1/users/:id/locale-preference | — | no | UNCATALOGUED | apps/portal/src/lib/api/tenant/locale-preferences.ts:67 |
 | TeacherHome / /teacher/home | OrganizationConfigController_saveTenantConfig | POST /api/v1/organization/:tenantId/config | — | no | UNCATALOGUED | apps/portal/src/lib/api/tenant/plans.ts:102 |
+| TeacherHome / /teacher/home | SchoolInstitutionTypeController_pick | POST /api/v1/organization/school-institution-types/:id | school.institution_type.pick | no | NOT-ENABLED | apps/portal/src/lib/api/tenant/plans.ts:102 |
 | TeacherHome / /teacher/home | FeatureFlagsController_getAllFlags | GET /api/v1/feature-flags | — | no | UNCATALOGUED | apps/portal/src/lib/api/tenant/plans.ts:119 |
 | TeacherHome / /teacher/home | OrganizationFeatureFlagsController_setOverrideByKey | PATCH /api/v1/organization/feature-flags/:key | — | no | UNCATALOGUED | apps/portal/src/lib/api/tenant/plans.ts:128 |
 | TeacherHome / /teacher/home | FeatureFlagsController_getAllFlags | GET /api/v1/feature-flags | — | no | UNCATALOGUED | apps/portal/src/lib/api/tenant/plans.ts:145 |

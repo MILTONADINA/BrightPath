@@ -56,13 +56,17 @@ export class TertiaryProgrammeDraftController {
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   @ApiResponse({ status: 403, description: 'Forbidden' })
   @ApiResponse({
+    status: 404,
+    description: 'The programme record is not one of this school',
+  })
+  @ApiResponse({
     status: 409,
     description: 'Stale base or reused intent',
   })
   @ApiResponse({
     status: 422,
     description:
-      'Unknown or cross-school component, missing rule provenance or invalid interval',
+      'Programme not published or not offered, unknown or cross-school component, missing rule provenance or invalid interval',
   })
   createVersion(
     @Body() dto: CreateProgrammeDraftVersionDto,

@@ -1,0 +1,55 @@
+{
+  "verdict": "PARTIAL",
+  "head": "41fc74d9b2 (last code commit; this report is committed after it)",
+  "base": "origin/feature/build-rest-programmes-20261229 at 3308968fa4, with origin/dev b067e4d1d7 merged (231b02407f). dev moved after the merge and was not merged again.",
+  "built": [
+    "Verifier finding 1 (MEDIUM): the programme draft writer double now awaits programmeDb. Red before: 3 suites, 27 of 33 tests failed (with finding 2). Green after: tertiary-programme-draft suites 26 of 26, draft database contract test 1 of 1, backend tsc exit 0 (it also needed an explicit return type, TS4058).",
+    "Verifier finding 2 (MEDIUM): AC5 no longer applies. Since 4bc326ed68 (FR-025) the DVC thesis list names no programme and its programme link is public.programs. Removed university-programme-in-force.helper.ts and university-dvc-dashboard.helper.spec.ts (7 AC5 tests; the list is covered by university-thesis-read.helper.spec.ts), restored university-dvc-dashboard.helper.ts to dev, corrected the AC5 entry in docs/evidence/programme-writer-report.json.",
+    "Verifier finding 3 (MEDIUM): CatalogueAuthoringPage.test.tsx. Red before: 5 of 9 failed (no QueryClient). Green after: 9 of 9.",
+    "Merge conflict in navOperationBindings.ts: kept both sides, record screens before dev's two owner screens.",
+    "Found by the whole portal run, not in the verifier report: the record screens pulled the whole API_OPERATIONS catalogue into the production build, so counselling paths shipped (counseling-artifact.FR-009.test.ts, 2 failures, green on b067e4d1d7). recordApi.ts now names each operation; 5 of 5 pass."
+  ],
+  "changed_assertions": [
+    "CatalogueAuthoringPage.test.tsx: renders inside a QueryClientProvider, mocks programmeChoices, the stale-base case picks a programme and now also asserts academic_program_id is sent.",
+    "university-dvc-dashboard.helper.spec.ts removed with the unused helper it tested."
+  ],
+  "tests": {
+    "backend release-catalogue + production-mode-admission-census + university": {
+      "head": "Test Suites: 2 failed, 331 passed, 333 total; Tests: 2 failed, 3143 passed, 3145 total",
+      "base_dev_b067e4d1d7": "Test Suites: 2 failed, 331 passed, 333 total; Tests: 2 failed, 3129 passed, 3131 total",
+      "failures": "Same two names on both: FR-007 catalogue_operation_id values are immutable; rows 15-22 entries form one contiguous block. The branch changes nothing in release-catalogue.",
+      "note": "Base run is b067e4d1d7. origin/dev a562202298 changes release-catalogue files after it; whether that clears the two failures was not run."
+    },
+    "portal navigation, useRoleNavigation, tests/pages/tertiary, pages/tertiary, routes, lib/api": {
+      "head": "Test Files 63 passed (63); Tests 356 passed (356)",
+      "base_dev_b067e4d1d7": "Test Files 63 passed (63); Tests 356 passed (356)"
+    },
+    "backend repo-contract (university, release-catalogue, tenant-owner-routes, release-artifact absence)": "Test Suites: 9 passed, 9 total; Tests: 108 passed, 108 total",
+    "whole portal suite (at 68fb00f14e)": {
+      "head": "Test Files 6 failed | 3431 passed (3437); Tests 17 failed | 30135 passed (30152)",
+      "of_the_17": "10 are inherited: the same names fail on b067e4d1d7 (ManageRolesDialog pending-save 1, g52-receipt-census 2, no-api-service-worker-cache 1, portal-version-actions 6). 7 are this branch's and are still open: portal-capability-id-census 2, FR-010.everyBoundScreenEntry 5.",
+      "after_it": "41fc74d9b2 withdraws the four FR-010 list entries, so FR-010.prototypeModulesAbsent is red again (1 failed, 6 passed). Open total for this branch: 8."
+    }
+  },
+  "checks": {
+    "unbounded-queries": "PASS: 8803 backend files, 1843 findMany calls, zero unbounded",
+    "god-files": "PASS: 8402 source files scanned with four per-tree floors",
+    "gate_36_43_44": "Each with --selftest where the script has one; every run ends PASS (673 Flutter test files, 0 orphans; 34 cross-surface selftest cases).",
+    "portal_typecheck": "0 errors (baseline 0)",
+    "check-domain-persistence-contract": "exit 1. Findings shown are on platform_* pricing tables. The branch adds no file under supabase/, so none is on a table that is not on origin/dev.",
+    "check-migration-rls": "exit 1, same platform_* tables, same reason.",
+    "new_operation_ids": "none"
+  },
+  "missing": [
+    "HIGH, found here: the four record screens cannot be reached. The capability projection cannot emit activity.result.record, activity.participation.record, department.manage, analytics.participation_definition.version_list or university.curriculum_rule.read, so their sidebar entries never show (bar points 3 and 5). Fails portal-capability-id-census (2) and FR-010.everyBoundScreenEntry (5). The fix needs the server to publish ids for these screens (catalogue and projection work plus the generated capability list), which admits people and was not done here.",
+    "FR-010.prototypeModulesAbsent stays red (1): its list admits a binding only when page and guard name an id the server can answer. Add the entries with the fix above.",
+    "LOW 4: the replay branch of university-programme-draft.service.ts answers before the school-scope check (predates this branch). A caller outside the school who knows the intent id, school, programme key and programme id gets the stored version number.",
+    "LOW 5: the four record screens have no screen test.",
+    "Grant-only admitting case: waits for staff admission on dev.",
+    "Generated files were not regenerated or re-checked for freshness. No Docker run."
+  ],
+  "questions": [
+    "AC5 (STRUCT-PROG-003 on the DVC thesis list): default taken is that FR-025 supersedes it and the helper is removed. Should the thesis list show a programme name at all?",
+    "Record screens: which capability ids should the server publish for them (new pending ids, as BM-242 describes)? Default taken: publish nothing, so the screens stay hidden."
+  ]
+}

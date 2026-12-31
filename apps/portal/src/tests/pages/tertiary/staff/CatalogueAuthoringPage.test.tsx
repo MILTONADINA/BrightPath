@@ -4,7 +4,8 @@
  * Staff portal screen: apps/portal/src/pages/tertiary/staff/CatalogueAuthoringPage.tsx
  */
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor, within } from '@testing-library/react';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { AxiosError, AxiosHeaders } from 'axios';
 
 const auth = vi.hoisted(() => ({ roles: ['admin'] as string[], org: 'org-1' as string | null }));
@@ -18,6 +19,9 @@ vi.mock('@/contexts/AuthContext', () => ({
   }),
 }));
 vi.mock('@/hooks/useOnlineStatus', () => ({ useOnlineStatus: () => online.value }));
+vi.mock('@/pages/record-screens/programmeApi', () => ({
+  programmeChoices: vi.fn(async () => [{ value: 'prog-1', label: 'Computer Science · BSC-CS' }]),
+}));
 vi.mock('@/lib/api/tertiary-staff', async () => {
   const actual = await vi.importActual<typeof import('@/lib/api/tertiary-staff')>('@/lib/api/tertiary-staff');
   return {
@@ -50,6 +54,19 @@ function apiError(status: number, code: string) {
   });
 }
 
+const renderPage = () =>
+  render(
+    <QueryClientProvider client={new QueryClient()}>
+      <CatalogueAuthoringPage />
+    </QueryClientProvider>,
+  );
+
+async function chooseProgramme() {
+  fireEvent.mouseDown(screen.getByRole('combobox', { name: /Academic programme/ }));
+  const list = within(await screen.findByRole('listbox'));
+  fireEvent.click(await list.findByRole('option', { name: 'Computer Science · BSC-CS' }));
+}
+
 const publishButton = () => screen.getByRole('button', { name: 'Publish catalogue' });
 
 describe('US-88.9 catalogue is authored as immutable versions and published as a reviewed closure', () => {
@@ -62,13 +79,13 @@ describe('US-88.9 catalogue is authored as immutable versions and published as a
 
   it('US-88.9 denies a viewer with neither editor nor publisher authority without disclosing anything', () => {
     auth.roles = ['lecturer'];
-    render(<CatalogueAuthoringPage />);
+    renderPage();
     expect(screen.getByTestId('denied-state')).toBeInTheDocument();
   });
 
   it('US-88.9 draft-edit authority alone cannot publish: publish is disabled for an editor without the publisher capability', () => {
     auth.roles = ['registrar'];
-    render(<CatalogueAuthoringPage />);
+    renderPage();
     expect(screen.getByRole('form', { name: 'Course draft version' })).toBeInTheDocument();
     expect(screen.getByTestId('publisher-required')).toBeInTheDocument();
     expect(publishButton()).toBeDisabled();
@@ -78,7 +95,7 @@ describe('US-88.9 catalogue is authored as immutable versions and published as a
     vi.mocked(api.createCourseDraftVersion).mockResolvedValue({
       status: 'applied', course_key: 'CS101', organization_id: ORG, version: 1,
     });
-    render(<CatalogueAuthoringPage />);
+    renderPage();
     set('course-key', 'CS101');
     set('course-corequisites', 'CS100L');
     set('course-load-units', 'credits=3\ncontact_hours=45');
@@ -97,21 +114,23 @@ describe('US-88.9 catalogue is authored as immutable versions and published as a
 
   it('US-88.9 a stale base refuses with a typed, plain-language message and the reference id', async () => {
     vi.mocked(api.createProgrammeDraftVersion).mockRejectedValue(apiError(409, 'STALE_PROGRAMME_BASE'));
-    render(<CatalogueAuthoringPage />);
+    renderPage();
     set('programme-key', 'BSC-CS');
     set('programme-components', 'CS101');
     set('programme-effective-from', '2027-01-01');
+    await chooseProgramme();
     fireEvent.submit(screen.getByRole('form', { name: 'Programme draft version' }));
     const alert = await screen.findByTestId('staff-error');
     expect(alert).toHaveTextContent('A newer version of this programme exists');
     expect(alert).toHaveTextContent('req-cat');
+    expect(vi.mocked(api.createProgrammeDraftVersion).mock.calls[0][0]).toMatchObject({ academic_program_id: 'prog-1' });
   });
 
   it('US-88.9 publishes only a fully reviewed, closed manifest and sends it as one atomic request', async () => {
     vi.mocked(api.publishCatalogueClosure).mockResolvedValue({
       status: 'published', organization_id: ORG, publication_version: 1, item_count: 2,
     });
-    render(<CatalogueAuthoringPage />);
+    renderPage();
     set('manifest-key', 'CS101');
     fireEvent.submit(screen.getByRole('form', { name: 'Add manifest item' }));
     set('manifest-key', 'BSC-CS');
@@ -136,7 +155,7 @@ describe('US-88.9 catalogue is authored as immutable versions and published as a
 
   it('US-88.9 offline shows "needs a connection" and keeps publish disabled', () => {
     online.value = false;
-    render(<CatalogueAuthoringPage />);
+    renderPage();
     expect(screen.getByTestId('needs-connection')).toBeInTheDocument();
     expect(publishButton()).toBeDisabled();
   });

@@ -103,6 +103,8 @@ export interface SectionAllocationResult {
 
 export interface ProgrammeDraftVersionInput {
   organization_id: string;
+  /** STRUCT-PROG-004: the school's published academic-programmes record. */
+  academic_program_id: string;
   programme_key: string;
   base_version: number;
   components?: string[];

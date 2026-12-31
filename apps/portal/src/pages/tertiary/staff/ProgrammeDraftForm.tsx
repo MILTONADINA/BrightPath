@@ -7,6 +7,8 @@
 import { useState, type FormEvent } from 'react';
 import { Alert, Box, Button, Stack, TextField } from '@mui/material';
 import { createProgrammeDraftVersion, type ProgrammeDraftVersionInput } from '@/lib/api/tertiary-staff';
+import { ChoiceField, useChoices } from '@/pages/record-screens/RecordStates';
+import { programmeChoices } from '@/pages/record-screens/programmeApi';
 import { ISO_DATE_PATTERN, KEY_PATTERN, parseKeyList, parseWhole } from './staff-intent';
 import { LiveResult, StaffErrorAlert } from './StaffStates';
 import { useStaffAction } from './useStaffAction';
@@ -24,7 +26,7 @@ interface Props {
   onAuthored: (draft: AuthoredDraft) => void;
 }
 
-const EMPTY = { programme_key: '', base_version: '0', components: '', rule_provenance: '', effective_from: '', effective_to: '' };
+const EMPTY = { academic_program_id: '', programme_key: '', base_version: '0', components: '', rule_provenance: '', effective_from: '', effective_to: '' };
 
 export function ProgrammeDraftForm({ organizationId, online, onAuthored }: Props) {
   const [v, setV] = useState(EMPTY);
@@ -34,7 +36,9 @@ export function ProgrammeDraftForm({ organizationId, online, onAuthored }: Props
   const provenanceText = v.rule_provenance.replace(/\s+$/, '');
   const provenance = provenanceText ? provenanceText.split('\n').map((line) => line.trim()) : [];
   const base = parseWhole(v.base_version);
+  const programmes = useChoices(`programmes:${organizationId}`, () => programmeChoices(organizationId));
   const errors = {
+    academic_program_id: v.academic_program_id === '',
     programme_key: !KEY_PATTERN.test(v.programme_key.trim()) || v.programme_key.trim().length > 64,
     base_version: base === undefined,
     components: components.length > 100 || components.some((c) => !KEY_PATTERN.test(c)),
@@ -53,6 +57,7 @@ export function ProgrammeDraftForm({ organizationId, online, onAuthored }: Props
     if (!valid || !online || base === undefined) return;
     const input: ProgrammeDraftVersionInput = {
       organization_id: organizationId,
+      academic_program_id: v.academic_program_id,
       programme_key: v.programme_key.trim(),
       base_version: base,
       components,
@@ -72,6 +77,8 @@ export function ProgrammeDraftForm({ organizationId, online, onAuthored }: Props
   return (
     <Box component="form" noValidate onSubmit={(ev) => { void submit(ev); }} aria-label="Programme draft version">
       <Stack spacing={2}>
+        <ChoiceField label="Academic programme" value={v.academic_program_id} query={programmes}
+          onChange={(id) => setV((p) => ({ ...p, academic_program_id: id }))} />
         <Stack direction={{ xs: 'column', md: 'row' }} spacing={2}>
           <TextField id="programme-key" label="Programme key" value={v.programme_key} onChange={set('programme_key')}
             error={Boolean(v.programme_key) && errors.programme_key} size="small" fullWidth />

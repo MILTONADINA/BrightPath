@@ -5,6 +5,7 @@ import { RolesGuard, type RoleScopedRequest } from '../auth/roles.guard';
 import { asPrisma, matches, type Row } from '../common/testing/in-memory-where';
 import { requestSnapshotPrisma } from '../common/testing/request-snapshot-prisma.spec-helper';
 import { FinanceStudentRecordGuard } from './finance-student-record.guard';
+import { findPaymentsByInvoiceIds } from './payments-scoped-read.helper';
 import { resolveAccessibleStudentIds } from './payments-scope.util';
 
 /**
@@ -37,7 +38,7 @@ const reflector = {
   ),
 } as never;
 
-function build(row: Row) {
+function build(row: Row, role: string = APP_ROLES.STUDENT) {
   const pick = async (args: { where?: Row }) =>
     matches(row, args.where ?? {}) ? row : null;
   return {
@@ -45,7 +46,7 @@ function build(row: Row) {
       user_roles: {
         findMany: async () => [
           {
-            role: APP_ROLES.STUDENT,
+            role,
             tenant_id: TENANT,
             organization_id: SCHOOL,
           },
@@ -65,8 +66,8 @@ function build(row: Row) {
   };
 }
 
-async function read(row: Row) {
-  const prisma = build(row);
+async function read(row: Row, role?: string) {
+  const prisma = build(row, role);
   const request = {
     user: { sub: USER, tenant_id: TENANT },
     headers: {},
@@ -92,6 +93,27 @@ const ownPaymentIds = (row: Row) =>
     { liveSelfOnly: true },
   );
 
+/** The by-invoice read itself; `true` when it asked for any payment. */
+async function askedForPayments(row: Row) {
+  const findMany = jest.fn(async () => []);
+  const tx = {
+    ...build(row),
+    $queryRaw: async () => [],
+    payments: { findMany },
+  };
+  const prisma = {
+    profiles: { findUnique: async () => ({ tenant_id: TENANT }) },
+    $transaction: async (run: (client: unknown) => unknown) => run(tx),
+  };
+  await findPaymentsByInvoiceIds(
+    asPrisma(prisma),
+    USER,
+    ['77777777-7777-4777-8777-777777777777'],
+    [APP_ROLES.STUDENT],
+  );
+  return findMany.mock.calls.length > 0;
+}
+
 const NOT_LIVE: [string, Row][] = [
   ['withdrawn', { current_status: 'withdrawn' }],
   ['soft-deleted', { deleted_at: new Date('2026-11-01T00:00:00Z') }],
@@ -115,6 +137,22 @@ describe('FR-098 a learner reads own fee records', () => {
       await expect(ownPaymentIds(learner(over))).resolves.toEqual([]);
     },
   );
+
+  it.each(NOT_LIVE)(
+    'refuses a %s learner who also holds the parent label',
+    async (_name, over) => {
+      await expect(
+        read(learner(over), APP_ROLES.PARENT),
+      ).rejects.toBeInstanceOf(ForbiddenException);
+    },
+  );
+
+  it('the by-invoice read asks for the payments of a live learner only', async () => {
+    await expect(askedForPayments(learner())).resolves.toBe(true);
+    await expect(
+      askedForPayments(learner({ current_status: 'withdrawn' })),
+    ).resolves.toBe(false);
+  });
 
   it('refuses a learner row of another tenant', async () => {
     const foreign = learner({

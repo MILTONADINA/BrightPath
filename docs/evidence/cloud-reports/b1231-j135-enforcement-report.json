@@ -1,0 +1,66 @@
+{
+  "verdict": "PARTIAL",
+  "head": "3311ba2423 (code); the commit adding this report sits on top",
+  "base": "origin/feature/cloud-b1231-j135-entitlement-maps a1d9567f38. Nothing merged. origin/dev moved to 216d4d59fe during the session; this head still holds e2c85bb443 (verdict first: no re-merge). No bad head is an ancestor. gitleaks 8.21.2 over origin/dev..HEAD: no leaks.",
+  "done": [
+    "A published map stops the mapped request: backend/src/tenancy-lifecycle/lifecycle-boundary.guard.ts and plan-operation-map.helper.ts (INV-AUTHZ-594)",
+    "The operation id comes from the compiled release catalogue binding: backend/src/release-catalogue/release-catalogue-gate.service.ts operationIdOf; no route needs a marker",
+    "Entitlement suspensions now stop the mapped catalogue operations they recorded (same guard)",
+    "Never-mappable rule, refused at the draft and ignored at enforcement: backend/src/platform/entitlement-operation-map-choices.helper.ts",
+    "A school whose billing period began before publication is refused from its next period; no migration was needed",
+    "Clause INV-AUTHZ-594 (also covers the five platform.entitlement_maps.* execution tuples) and the FR-010 J135 row",
+    "Operator grants in the new test are written by the product writers (bootstrapFirstPlatformOperator, then RoleGrantsService.issuePlatform), not seeded rows"
+  ],
+  "missing": [
+    "No grant was written through a product ROUTE: POST /access/role-grants/platform needs the browser step-up ceremony, which the test does not run (backend/src/auth/recent-reauth.guard.ts:66)",
+    "The school administrator grant, the plans and the subscriptions in the new test are seeded rows (plan-operation-map.INV-AUTHZ-594.spec.ts)",
+    "The admitting school case holds a stored grant only; whether dev admits it on other routes waits for staff admission",
+    "Only routes with a release catalogue row can be mapped or stopped; background jobs and machine callers are not covered"
+  ],
+  "self_check": {
+    "1_menu_entry": "no new screen; the J135 screen keeps its entry",
+    "2_picked_from_lists": "no new input",
+    "3_route_mounted": "no new route; the guard is the existing APP_GUARD (backend/src/app.module.ts)",
+    "4_stored_grant": "yes, with the limits under missing",
+    "5_catalogue_rows": "no new route; no catalogue change; unmapped baseline untouched",
+    "6_real_guard_chain": "admits; refuses without grant, for another tenant's administrator, and for a support session (only SupabaseGuard stubbed)",
+    "7_type_checks": "backend tsc --noEmit -p tsconfig.json exit 0; portal typecheck 0 errors (no portal file changed)",
+    "8_no_token_like_values": "yes: 'x'.repeat(40)"
+  },
+  "spec_map": [
+    { "criterion": "before publication admitted; after, refused without the feature and admitted with it", "clause": "INV-AUTHZ-594", "test": "plan-operation-map.INV-AUTHZ-594.spec.ts 'keeps a running period, then refuses the plan without the feature'", "red": "Tests: 7 failed, 4 passed, 11 total", "green": "Tests: 11 passed, 11 total", "code": "backend/src/tenancy-lifecycle/plan-operation-map.helper.ts" },
+    { "criterion": "protected operations never mappable", "clause": "INV-AUTHZ-594", "test": "same file, 'refuses a map that names a protected operation' and 'never offers a read, ...'", "red": "Expected pattern: not /^(GET|HEAD) / Received: GET /api/v1/academic/assignments/staff-choices", "green": "Tests: 11 passed, 11 total", "code": "backend/src/platform/entitlement-operation-map-choices.helper.ts" },
+    { "criterion": "a suspension stops its mapped operations", "clause": "INV-AUTHZ-594", "test": "same file, 'stops the operations an entitlement suspension recorded'", "red": "failed before the code", "green": "Tests: 11 passed, 11 total", "code": "backend/src/tenancy-lifecycle/lifecycle-boundary.guard.ts" }
+  ],
+  "tests": {
+    "new_and_J135_route_spec": "Tests: 16 passed, 16 total",
+    "folders_tenancy-lifecycle_release-catalogue_platform": "base: Suites 201 passed, Tests 1833 passed; head: Suites 202 passed, Tests 1844 passed",
+    "those_folders_plus_importers_and_app.module": "Tests: 5 failed, 2519 passed, 2524 total",
+    "the_5_failures_on_untouched_base": "same 5 test names fail on a1d9567f38: release-operation-disabled.census.G5.5 (3), production-mode-admission-census (1), FR-021.enrolment-prerequisite-reads.http (1)"
+  },
+  "checks": {
+    "unbounded_queries": "PASS: 9010 backend files, 1897 findMany calls, zero unbounded",
+    "god_files": "PASS: 8485 source files scanned with four per-tree floors",
+    "ratchet_36": "PASS (classifier selftest)",
+    "ratchet_43": "FAIL, inherited from the base: current_plan_entitlements view read in platform-quota-breaches.helper.ts:64",
+    "ratchet_44": "PASS, PASS",
+    "release_catalogue": "failures=30 unmapped_new=29, the same counts the base report records"
+  },
+  "changed_assertions": [],
+  "design_choices": [
+    "The map in force is the highest approved version; an operation a later version drops is released",
+    "An operation mapped to several features is admitted by any one of them",
+    "A period whose end has passed counts as the next period",
+    "Refusal reuses ENTITLEMENT.OPERATION.SUSPENDED (403) with details.boundary 'plan'; no new error code",
+    "Plan bridge is the existing one: tenant_subscription, plan_catalog by name, plan_definitions.tier, current plan_entitlements"
+  ],
+  "owner_questions": [
+    "PROVISIONAL, check before publishing any map: a school with no resolvable plan (no subscription row or no plan_id) holds no feature and is refused mapped operations. Activation from offer terms leaves plan_id as it was (subscription-entitlement.helper.ts), so such schools would be refused.",
+    "PROVISIONAL: every school whose period began before publication is treated as already using the feature; a school with no recorded period start is stopped at once.",
+    "PROVISIONAL: the protected list is matched by words in the operation id and binding (for example revoke, withdraw, provider, welfare), so it keeps some ordinary operations out of maps.",
+    "PROVISIONAL: all reads are unmappable, so a plan cannot stop viewing a feature, only acting in it."
+  ],
+  "migration_numbers_needed": 0,
+  "join_steps": ["The join steps of the base report still apply"],
+  "commits": ["7cc8014218", "3311ba2423"]
+}

@@ -175,6 +175,7 @@ import {
 } from './G3.3.tvet-rows.spec-helper';
 import { proveTenantOwnerLifecycle } from './G3.3.tenant-owner-rows.spec-helper';
 import { proveWirePrerequisite } from './G3.3.wire-rows.spec-helper';
+import { proveTertiaryAttendance } from './G3.3.tertiary-attendance-rows.spec-helper';
 import { proveAdmissionsPolicy } from './G3.3.admissions-policy-rows.spec-helper';
 import { proveDietLimit } from './G3.3.diet-limit-rows.spec-helper';
 import {
@@ -239,6 +240,7 @@ const PROVERS = {
   TVET_REVIEW_LABEL_GATED: proveTvetReview,
   ALUMNI_POLICY: proveAlumniPolicy,
   WIRE_PREREQUISITE_ADMITS_NOBODY: proveWirePrerequisite,
+  TERTIARY_ATTENDANCE: proveTertiaryAttendance,
   GUARDIAN_DIET_LIMIT: proveDietLimit,
   // Wiring wave b.
   NAMED_APPROVER: proveNamedApprover,
@@ -366,9 +368,7 @@ const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
     'release.authority.lookup',
   ],
   PROVISION: ['platform.tenant.provision'],
-  TEACHER_GRANT_READ: [
-    'assessments.assessment.read',
-  ],
+  TEACHER_GRANT_READ: ['assessments.assessment.read'],
   ASSESSMENT_LIST_READ: ['assessments.assessment.list'],
   SCHOOL: [
     'academic.institution_level.set',
@@ -637,6 +637,23 @@ const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
   TVET_REVIEW_LABEL_GATED: [
     'tvet.assessor_qualification_request.review',
     'tvet.placement_record_request.review',
+  ],
+  TERTIARY_ATTENDANCE: [
+    'tertiary.attendance.session.draft',
+    'tertiary.attendance.session.publish',
+    'tertiary.attendance.session.list',
+    'tertiary.attendance.session.correct',
+    'tertiary.attendance.roster.read',
+    'tertiary.attendance.signal.submit',
+    'tertiary.attendance.record.commit',
+    'tertiary.attendance.record.correct',
+    'tertiary.attendance.remark.write',
+    'tertiary.attendance.qr.issue',
+    'tertiary.attendance.qr.respond',
+    'tertiary.attendance.nfc.batch',
+    'tertiary.attendance.nfc.card.revoke',
+    'tertiary.attendance.biometric.enrol',
+    'tertiary.attendance.biometric.match',
   ],
   ALUMNI_POLICY: [
     'alumni.directory_disclosure_policy.draft',

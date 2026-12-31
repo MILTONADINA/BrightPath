@@ -26,7 +26,8 @@ describe('the generated capability id list', () => {
       staging: Record<string, string[]>;
     };
     const owner = read('backend/src/auth/role-grants/tenant-owner-operations.catalogue.ts');
-    expect(listed.capability_ids).toEqual(capabilityIdsFrom(catalogue, routes, admissions, owner));
+    const school = read('backend/src/auth/role-grants/school-capability.catalogue.ts');
+    expect(listed.capability_ids).toEqual(capabilityIdsFrom(catalogue, routes, admissions, owner, school));
     expect(listed.roles).toEqual(roleIdsFrom(catalogue));
     expect(listed.staging).toEqual(stagingIdsFrom(read));
   });

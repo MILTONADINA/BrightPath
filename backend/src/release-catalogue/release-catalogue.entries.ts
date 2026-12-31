@@ -7456,6 +7456,16 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
   ...ATTENDANCE_REGISTER_CORRECTION_CATALOGUE_ENTRIES,
   // Feature 76 FR-014: PENDING REGISTRATION, on no release list.
   webhookEventTypeEntry('list', 'GET', '', 'NONE'),
+  webhookEventTypeEntry(
+    'withdraw_request',
+    'POST',
+    '/withdrawal-requests',
+    'ZERO_OR_ONE',
+  ),
+  webhookEventTypeEntry('withdraw', 'POST', '/withdrawals', 'ZERO_OR_ONE'),
+  providerDecisionEntry('list', 'GET', ''),
+  providerDecisionEntry('draft', 'POST', ''),
+  providerDecisionEntry('publish', 'POST', '/publications'),
   webhookEventTypeEntry('source_list', 'GET', '/sources', 'NONE'),
   webhookEventTypeEntry('source_stage', 'POST', '/sources', 'ZERO_OR_ONE'),
   webhookEventTypeEntry(
@@ -7718,6 +7728,49 @@ function researchCatalogueEntry(spec: ResearchCatalogueSpec): CatalogueEntry {
   };
 }
 
+function providerDecisionEntry(
+  action: string,
+  method: 'GET' | 'POST',
+  path: string,
+): CatalogueEntry {
+  const id = `finance.governance.provider.${action}`;
+  const write = method === 'POST';
+  return {
+    catalogue_operation_id: id,
+    operation_class: 'BUSINESS_HTTP',
+    artifact_member: BACKEND_ARTIFACT_MEMBER,
+    binding: `${method} /api/v1/finance/provider-decisions${path}`,
+    client_versions: [],
+    requirement_id: 'BP-PROVIDER-DECISION-001',
+    acceptance_ids: ['BP-PROVIDER-DECISION-AC-001'],
+    scope_kind: 'TENANT_SCHOOL_RESOURCE',
+    authentication_class: 'USER',
+    dependencies: [],
+    data_class: 'FINANCE_POLICY',
+    effect_class: write ? 'ZERO_OR_ONE' : 'NONE',
+    idempotency: write ? 'INTENT_ID' : 'NONE',
+    gates: [
+      'bff-session-csrf',
+      'school-capability',
+      'aal2',
+      'manifest-admission',
+    ],
+    audit_policy: write
+      ? 'immutable-decision-facts'
+      : 'redacted-authorization-denial',
+    signals: [DENIAL_SIGNAL],
+    recovery_path:
+      'refresh the scoped list; replay the same intent or publication',
+    purpose:
+      'record permitted provider operations without routing or payment effects',
+    resource_scope: 'one leaf school in the authenticated tenant',
+    duty_separation: 'named publisher must differ from draft author',
+    projection: 'decision metadata without actor or account identifiers',
+    effect_time_revalidation: ['ENTITLEMENT', 'RELATIONSHIP', 'PROFILE'],
+    semantic_digest: `sem.v1:${id}`,
+  };
+}
+
 /** One platform event-type catalogue operation (feature 76 FR-014). */
 function webhookEventTypeEntry(
   action: string,
@@ -7726,6 +7779,7 @@ function webhookEventTypeEntry(
   effect: 'NONE' | 'ZERO_OR_ONE',
 ): CatalogueEntry {
   const id = `integrations.webhook_event_type.${action}`;
+  const withdrawal = action.startsWith('withdraw');
   const write = effect !== 'NONE';
   return {
     catalogue_operation_id: id,
@@ -7733,8 +7787,14 @@ function webhookEventTypeEntry(
     artifact_member: BACKEND_ARTIFACT_MEMBER,
     binding: `${method} /api/v1/platform/webhook-event-types${path}`,
     client_versions: [],
-    requirement_id: 'BP-WEBHOOKCATALOGUE-PUBLISH-001',
-    acceptance_ids: ['BP-WEBHOOKCATALOGUE-PUBLISH-AC-001'],
+    requirement_id: withdrawal
+      ? 'BP-WEBHOOK-WITHDRAW-001'
+      : 'BP-WEBHOOKCATALOGUE-PUBLISH-001',
+    acceptance_ids: [
+      withdrawal
+        ? 'BP-WEBHOOK-WITHDRAW-AC-001'
+        : 'BP-WEBHOOKCATALOGUE-PUBLISH-AC-001',
+    ],
     scope_kind: 'PUBLICATION',
     authentication_class: 'CONTROL_PLANE',
     dependencies: [],

@@ -16,6 +16,18 @@ import { catalogueDigest } from './release-catalogue.tokens';
 
 /** Pinned id -> binding map: renaming or re-pointing an id must fail here. */
 const PINNED: Record<string, string> = {
+  // BM-242: freeze J196 decision and J197 withdrawal bindings before release.
+  // Review: merge-receipts/verifier-connectors-e49ec4efa2.json
+  // supervisor ruling 2026-12-23, owner confirms before main
+  'finance.governance.provider.list': 'GET /api/v1/finance/provider-decisions',
+  'finance.governance.provider.draft':
+    'POST /api/v1/finance/provider-decisions',
+  'finance.governance.provider.publish':
+    'POST /api/v1/finance/provider-decisions/publications',
+  'integrations.webhook_event_type.withdraw_request':
+    'POST /api/v1/platform/webhook-event-types/withdrawal-requests',
+  'integrations.webhook_event_type.withdraw':
+    'POST /api/v1/platform/webhook-event-types/withdrawals',
   'publication.grade.awaiting.read':
     'GET /api/v1/academic-publication/grades/awaiting-publication',
   'publication.policy.current.read':

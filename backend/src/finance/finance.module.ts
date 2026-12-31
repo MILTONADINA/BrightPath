@@ -10,6 +10,8 @@ import { PaymentsPlansService } from './payments-plans.service';
 import { PaymentInstallmentsService } from './payment-installments.service';
 import { PaymentsWriteService } from './payments-write.service';
 import { PaymentsExportQueryService } from './payments-export-query.service';
+import { ProviderDecisionsController } from './provider-decisions.controller';
+import { ProviderDecisionsService } from './provider-decisions.service';
 import { FinanceStudentsService } from './finance-students.service';
 import { FinanceController } from '../finance.controller';
 import { BillingController } from './billing.controller';
@@ -171,6 +173,7 @@ import { ALUMNI_OEC_PROVIDERS } from '../alumni/alumni-oec.providers';
     FinancePayerPaymentsController,
     FinanceParentReceiptsController,
     FinanceStudentsController,
+    ProviderDecisionsController,
     FinanceAnalyticsController,
     FinanceHouseholdsController,
     FinanceBankAccountsController,
@@ -217,6 +220,7 @@ import { ALUMNI_OEC_PROVIDERS } from '../alumni/alumni-oec.providers';
     PaymentsWriteService,
     PaymentsExportQueryService,
     FinanceStudentsService,
+    ProviderDecisionsService,
     FinancePaymentsExtraService,
     FinanceAnalyticsService,
     FinanceHouseholdsService,

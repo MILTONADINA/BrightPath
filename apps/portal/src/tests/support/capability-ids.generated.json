@@ -6,7 +6,8 @@
     "backend/src/auth/role-grants/tenant-owner-operations.catalogue.ts",
     "backend/src/ux-journeys/staging-operator-publication.helper.ts",
     "backend/src/ux-journeys/approve-duty-publication.helper.ts",
-    "backend/src/auth/role-grants/pending-route-admissions.ts"
+    "backend/src/auth/role-grants/pending-route-admissions.ts",
+    "backend/src/auth/role-grants/school-capability.catalogue.ts"
   ],
   "capability_ids": [
     "BP-ACADEMIC-ASSIGNMENT-001",
@@ -61,7 +62,16 @@
     "BP-STATEMENT-VIEW-001",
     "BP-TENANT-PROVISION-001",
     "BP-TENANT-RESTRICT-001",
+    "finance.governance.provider.draft",
+    "finance.governance.provider.publish",
     "identity.platform_administrator.invitation_issue",
+    "institution_model.message_consent.record",
+    "institution_model.outcome_access.read",
+    "institution_model.outcome_approval.record",
+    "institution_model.source_claim.record",
+    "institution_model.source_claim.replay",
+    "institution_model.thank_you.dispatch",
+    "institution_model.thank_you.queue",
     "integrations.webhook_event_type.source_list",
     "school.archive",
     "school.create",

@@ -49,7 +49,11 @@ export class WebhookOutboxService {
     }
     const now = input.now ?? new Date();
     const type = await tx.webhook_event_types.findFirst({
-      where: { event_type: input.eventType, approved_at: { not: null } },
+      where: {
+        event_type: input.eventType,
+        approved_at: { not: null },
+        withdrawn_at: null,
+      },
     });
     if (!type || type.max_payload_bytes === null) {
       throw new DomainException(

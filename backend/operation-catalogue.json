@@ -1,7 +1,7 @@
 {
   "schema": "brightpath.operation-catalogue.v1",
-  "digest": "sha256:f8b44e8a7efd290c65fddc27ce8c3e5a563645b9422aaa04573ee9e3fd987adb",
-  "count": 3418,
+  "digest": "sha256:e9c440f8e05a149da8c18467f58fb68ed2712aaf50a150fcaed9e3e094aa8774",
+  "count": 3423,
   "unclassified_count": 67,
   "operations": [
     {
@@ -9333,6 +9333,20 @@
       ],
       "public_marker": false,
       "source": "backend/src/finance/finance-procurement.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/finance/provider-decisions",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/finance/provider-decisions",
+      "owning_module": "finance",
+      "auth_class": "supabase-session",
+      "guards": [
+        "ProviderDecisionGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/finance/provider-decisions.controller.ts"
     },
     {
       "id": "backend:GET /api/v1/finance/reconciliation/history",
@@ -33114,6 +33128,34 @@
       "source": "backend/src/assets/journeys/asj-acquisition.controller.ts"
     },
     {
+      "id": "backend:POST /api/v1/finance/provider-decisions",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/finance/provider-decisions",
+      "owning_module": "finance",
+      "auth_class": "supabase-session",
+      "guards": [
+        "ProviderDecisionGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/finance/provider-decisions.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/finance/provider-decisions/publications",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/finance/provider-decisions/publications",
+      "owning_module": "finance",
+      "auth_class": "supabase-session",
+      "guards": [
+        "ProviderDecisionGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/finance/provider-decisions.controller.ts"
+    },
+    {
       "id": "backend:POST /api/v1/finance/receipts/email",
       "surface": "backend-http",
       "method": "POST",
@@ -39574,6 +39616,34 @@
       "surface": "backend-http",
       "method": "POST",
       "path": "/api/v1/platform/webhook-event-types/sources/publications",
+      "owning_module": "integrations",
+      "auth_class": "supabase-session",
+      "guards": [
+        "PlatformOperatorGrantGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/integrations/webhook-event-types/webhook-event-type-catalogue.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/platform/webhook-event-types/withdrawal-requests",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/platform/webhook-event-types/withdrawal-requests",
+      "owning_module": "integrations",
+      "auth_class": "supabase-session",
+      "guards": [
+        "PlatformOperatorGrantGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/integrations/webhook-event-types/webhook-event-type-catalogue.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/platform/webhook-event-types/withdrawals",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/platform/webhook-event-types/withdrawals",
       "owning_module": "integrations",
       "auth_class": "supabase-session",
       "guards": [

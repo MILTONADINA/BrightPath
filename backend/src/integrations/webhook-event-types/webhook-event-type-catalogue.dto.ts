@@ -23,13 +23,27 @@ const EVENT_TYPE = /^[a-z][a-z0-9_]*(\.[a-z0-9_]+)+$/;
 const NOT_BLANK = /\S/;
 const SOURCE_CURSOR = /^[a-z0-9_.]{1,100}~\d{1,10}$/;
 
-export class WebhookEventTypeKeyDto {
+export class WithdrawalKeyDto {
   @ApiProperty({ maxLength: 100, pattern: EVENT_TYPE.source })
   @IsString()
   @Length(1, 100)
   @Matches(EVENT_TYPE)
   event_type!: string;
+}
 
+export class WithdrawalRequestDto extends WithdrawalKeyDto {
+  @ApiProperty()
+  @IsString()
+  @Matches(NOT_BLANK)
+  @MaxLength(500)
+  reason!: string;
+}
+
+export class WithdrawalReceiptDto {
+  @ApiProperty() state!: string;
+}
+
+export class WebhookEventTypeKeyDto extends WithdrawalKeyDto {
   @ApiProperty({ minimum: 1 })
   @IsInt()
   @Min(1)
@@ -162,6 +176,11 @@ export class WebhookEventTypeItemDto {
   @ApiProperty() payload_contract_ref!: string;
   @ApiProperty({ type: [String] }) data_classes!: string[];
   @ApiProperty() approved!: boolean;
+  @ApiProperty() state!: string;
+  @ApiProperty() version!: number;
+  @ApiProperty() requested_by_me!: boolean;
+  @ApiProperty({ type: String, nullable: true }) withdrawal_reason!:
+    string | null;
 }
 
 export class WebhookEventTypePageDto {

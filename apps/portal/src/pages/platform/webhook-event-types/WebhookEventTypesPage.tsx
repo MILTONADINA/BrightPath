@@ -7,11 +7,14 @@ import { useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import Alert from '@mui/material/Alert';
 import Box from '@mui/material/Box';
+import Button from '@mui/material/Button';
 import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
 import { DashboardLayout } from '@/components/DashboardLayout';
 import {
   draftEventType,
+  requestWithdrawal,
+  confirmWithdrawal,
   eventTypeError,
   fetchEventTypes,
   fetchEventTypeSources,
@@ -26,6 +29,7 @@ export default function WebhookEventTypesPage() {
   const client = useQueryClient();
   const [reviewRef, setReviewRef] = useState('');
   const [reason, setReason] = useState('');
+  const [withdrawal, setWithdrawal] = useState('');
   const act = useMutation({
     mutationFn: (send: () => Promise<unknown>) => send(),
     retry: false,
@@ -46,6 +50,8 @@ export default function WebhookEventTypesPage() {
         {act.isSuccess && <Alert severity="success">Saved.</Alert>}
 
         <Typography component="h2" variant="h6">Published</Typography>
+        <Typography>Withdrawal stops new events after another operator confirms. Existing deliveries stay unchanged.</Typography>
+        <TextField label="Withdrawal reason" value={withdrawal} onChange={e => setWithdrawal(e.target.value)} />
         <PagedList<EventType>
           queryKey="webhook-event-types"
           label="Published event types"
@@ -54,6 +60,13 @@ export default function WebhookEventTypesPage() {
           row={(type) => (
             <Box component="li" key={type.event_type} sx={{ py: 1 }}>
               {type.event_type} (schema {type.schema_version}), data classes: {type.data_classes.join(', ')}
+              <Typography>Version {type.version}: {type.state} {type.withdrawal_reason}</Typography>
+              {type.state === 'published' && <Button disabled={!withdrawal.trim() || act.isPending}
+                onClick={() => act.mutate(() => requestWithdrawal(type.event_type, withdrawal.trim()), { onSuccess: () => setWithdrawal('') })}>
+                Request withdrawal
+              </Button>}
+              {type.state === 'requested' && (type.requested_by_me ? 'Waiting for a different operator' :
+                <Button disabled={act.isPending} onClick={() => act.mutate(() => confirmWithdrawal(type.event_type))}>Confirm withdrawal</Button>)}
             </Box>
           )}
         />

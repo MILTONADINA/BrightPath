@@ -42,6 +42,8 @@ export function matches(row: Row, where: Where | undefined): boolean {
         : value === cond;
     }
     const c = cond as Record<string, unknown>;
+    if ('has' in c && (!Array.isArray(value) || !value.includes(c.has)))
+      return false;
     if ('in' in c && !(c.in as unknown[]).includes(value)) return false;
     if ('not' in c && value === c.not) return false;
     if ('lte' in c && !(value instanceof Date && value <= (c.lte as Date)))

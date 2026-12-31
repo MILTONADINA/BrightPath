@@ -27,6 +27,7 @@ import { fileURLToPath } from 'node:url';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const ROLE_CATALOGUE = 'backend/src/auth/role-grants/first-school-role.catalogue.ts';
+const SCHOOL_CATALOGUE = 'backend/src/auth/role-grants/school-capability.catalogue.ts';
 const PLATFORM_ROUTES = 'backend/src/ux-journeys/platform-operator-operations.helper.ts';
 const OWNER_OPERATIONS = 'backend/src/auth/role-grants/tenant-owner-operations.catalogue.ts';
 const STAGING_OPERATOR = 'backend/src/ux-journeys/staging-operator-publication.helper.ts';
@@ -187,7 +188,7 @@ export function ownerModuleFrom(ownerText) {
 }
 
 /** The sorted ids the source texts declare. */
-export function capabilityIdsFrom(catalogueText, routesText, admissionsText, ownerText) {
+export function capabilityIdsFrom(catalogueText, routesText, admissionsText, ownerText, schoolText) {
   const roles = declared(ROLE_CATALOGUE, catalogueText, 'ROLE_CAPABILITIES');
   if (!ts.isObjectLiteralExpression(roles)) throw new Error('ROLE_CAPABILITIES: expected an object literal');
   const ids = roles.properties.flatMap((property) => {
@@ -200,6 +201,15 @@ export function capabilityIdsFrom(catalogueText, routesText, admissionsText, own
   ids.push(...Object.values(admissions.pending_admissions).map((row) => row.id));
   ids.push(...ownerOperationIdsFrom(ownerText));
   ids.push(...Object.values(admissions.approver_duties));
+  // FR-009a: named school grants can be projected independently of a role.
+  const school = declared(SCHOOL_CATALOGUE, schoolText, 'SCHOOL_CAPABILITIES');
+  if (!ts.isObjectLiteralExpression(school)) throw new Error('Expected named school capabilities');
+  for (const row of school.properties) {
+    if (!ts.isPropertyAssignment(row) || !(ts.isStringLiteral(row.name) || ts.isIdentifier(row.name))) {
+      throw new Error('Expected a literal school capability');
+    }
+    if (entries(unwrap(row.initializer), row.name.text).some(([name]) => name === 'requirement')) ids.push(row.name.text);
+  }
   if (ids.length === 0) throw new Error('no capability id found');
   return [...new Set(ids)].sort();
 }
@@ -210,8 +220,8 @@ function main(mode) {
   const text = `${JSON.stringify(
     {
       generated_by: 'scripts/generate-portal-capability-ids.mjs',
-      sources: [ROLE_CATALOGUE, PLATFORM_ROUTES, OWNER_OPERATIONS, STAGING_OPERATOR, APPROVE_DUTIES, ADMISSIONS],
-      capability_ids: capabilityIdsFrom(read(ROLE_CATALOGUE), read(PLATFORM_ROUTES), read(ADMISSIONS), read(OWNER_OPERATIONS)),
+      sources: [ROLE_CATALOGUE, PLATFORM_ROUTES, OWNER_OPERATIONS, STAGING_OPERATOR, APPROVE_DUTIES, ADMISSIONS, SCHOOL_CATALOGUE],
+      capability_ids: capabilityIdsFrom(read(ROLE_CATALOGUE), read(PLATFORM_ROUTES), read(ADMISSIONS), read(OWNER_OPERATIONS), read(SCHOOL_CATALOGUE)),
       ...admissionsFrom(read(ADMISSIONS)),
       roles: roleIdsFrom(read(ROLE_CATALOGUE)),
       staging: stagingIdsFrom(read),

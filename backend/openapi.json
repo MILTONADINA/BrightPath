@@ -35989,6 +35989,212 @@
         ]
       }
     },
+    "/api/v1/finance/provider-decisions": {
+      "get": {
+        "operationId": "ProviderDecisionsController_list",
+        "parameters": [
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "number"
+            }
+          },
+          {
+            "name": "after",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/ProviderPageDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "tags": [
+          "Provider decisions"
+        ]
+      },
+      "post": {
+        "operationId": "ProviderDecisionsController_draft",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProviderDraftDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/ProviderReceiptDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "tags": [
+          "Provider decisions"
+        ]
+      }
+    },
+    "/api/v1/finance/provider-decisions/publications": {
+      "post": {
+        "operationId": "ProviderDecisionsController_publish",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProviderPublishDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/ProviderReceiptDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "tags": [
+          "Provider decisions"
+        ]
+      }
+    },
     "/api/v1/finance/analytics/monthly-revenue": {
       "get": {
         "operationId": "FinanceAnalyticsController_monthlyRevenue",
@@ -216308,6 +216514,140 @@
         ]
       }
     },
+    "/api/v1/platform/webhook-event-types/withdrawal-requests": {
+      "post": {
+        "operationId": "WebhookEventTypeCatalogueController_requestWithdrawal",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WithdrawalRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/WithdrawalReceiptDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "No live platform operator grant"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "tags": [
+          "Platform webhook event types"
+        ]
+      }
+    },
+    "/api/v1/platform/webhook-event-types/withdrawals": {
+      "post": {
+        "operationId": "WebhookEventTypeCatalogueController_confirmWithdrawal",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WithdrawalKeyDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/WithdrawalReceiptDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "No live platform operator grant"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "tags": [
+          "Platform webhook event types"
+        ]
+      }
+    },
     "/api/v1/platform/webhook-event-types/sources": {
       "get": {
         "operationId": "WebhookEventTypeCatalogueController_sources",
@@ -220429,6 +220769,12 @@
             "description": "Destination host only"
           },
           "events": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "withdrawn_events": {
             "type": "array",
             "items": {
               "type": "string"
@@ -243390,6 +243736,212 @@
         "required": [
           "data",
           "meta"
+        ]
+      },
+      "ProviderItemDto": {
+        "type": "object",
+        "properties": {
+          "operation": {
+            "type": "string",
+            "enum": [
+              "COLLECTION",
+              "REFUND",
+              "PAYOUT",
+              "MANDATE",
+              "TOKENIZE",
+              "PROMPT"
+            ]
+          },
+          "provider": {
+            "type": "string"
+          },
+          "product_version": {
+            "type": "string"
+          },
+          "country": {
+            "type": "string"
+          },
+          "currency": {
+            "type": "string"
+          },
+          "environment": {
+            "type": "string",
+            "enum": [
+              "sandbox",
+              "live"
+            ]
+          },
+          "evidence": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "allowed": {
+            "type": "boolean"
+          },
+          "valid_from": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "valid_until": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "id": {
+            "type": "string"
+          },
+          "version": {
+            "type": "number"
+          },
+          "state": {
+            "type": "string"
+          },
+          "drafted_by_me": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "operation",
+          "provider",
+          "product_version",
+          "country",
+          "currency",
+          "environment",
+          "evidence",
+          "reason",
+          "allowed",
+          "valid_from",
+          "valid_until",
+          "id",
+          "version",
+          "state",
+          "drafted_by_me"
+        ]
+      },
+      "ProviderPageDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProviderItemDto"
+            }
+          },
+          "next_cursor": {
+            "type": "string",
+            "nullable": true
+          },
+          "can_draft": {
+            "type": "boolean"
+          },
+          "can_publish": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "items",
+          "next_cursor",
+          "can_draft",
+          "can_publish"
+        ]
+      },
+      "ProviderDraftDto": {
+        "type": "object",
+        "properties": {
+          "intent_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "operation": {
+            "type": "string",
+            "enum": [
+              "COLLECTION",
+              "REFUND",
+              "PAYOUT",
+              "MANDATE",
+              "TOKENIZE",
+              "PROMPT"
+            ]
+          },
+          "provider": {
+            "type": "string"
+          },
+          "product_version": {
+            "type": "string"
+          },
+          "country": {
+            "type": "string"
+          },
+          "currency": {
+            "type": "string"
+          },
+          "environment": {
+            "type": "string",
+            "enum": [
+              "sandbox",
+              "live"
+            ]
+          },
+          "evidence": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "allowed": {
+            "type": "boolean"
+          },
+          "valid_from": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "valid_until": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "intent_id",
+          "operation",
+          "provider",
+          "product_version",
+          "country",
+          "currency",
+          "environment",
+          "evidence",
+          "reason",
+          "allowed",
+          "valid_from",
+          "valid_until"
+        ]
+      },
+      "ProviderReceiptDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "version": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "id",
+          "version"
+        ]
+      },
+      "ProviderPublishDto": {
+        "type": "object",
+        "properties": {
+          "draft_id": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "draft_id"
         ]
       },
       "MonthlyRevenueResponseDto": {
@@ -368205,6 +368757,19 @@
           },
           "approved": {
             "type": "boolean"
+          },
+          "state": {
+            "type": "string"
+          },
+          "version": {
+            "type": "number"
+          },
+          "requested_by_me": {
+            "type": "boolean"
+          },
+          "withdrawal_reason": {
+            "type": "string",
+            "nullable": true
           }
         },
         "required": [
@@ -368212,7 +368777,11 @@
           "schema_version",
           "payload_contract_ref",
           "data_classes",
-          "approved"
+          "approved",
+          "state",
+          "version",
+          "requested_by_me",
+          "withdrawal_reason"
         ]
       },
       "WebhookEventTypePageDto": {
@@ -368239,6 +368808,47 @@
           "pagination",
           "items",
           "next_cursor"
+        ]
+      },
+      "WithdrawalRequestDto": {
+        "type": "object",
+        "properties": {
+          "event_type": {
+            "type": "string",
+            "maxLength": 100,
+            "pattern": "^[a-z][a-z0-9_]*(\\.[a-z0-9_]+)+$"
+          },
+          "reason": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "event_type",
+          "reason"
+        ]
+      },
+      "WithdrawalReceiptDto": {
+        "type": "object",
+        "properties": {
+          "state": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "state"
+        ]
+      },
+      "WithdrawalKeyDto": {
+        "type": "object",
+        "properties": {
+          "event_type": {
+            "type": "string",
+            "maxLength": 100,
+            "pattern": "^[a-z][a-z0-9_]*(\\.[a-z0-9_]+)+$"
+          }
+        },
+        "required": [
+          "event_type"
         ]
       },
       "WebhookEventTypeSourceItemDto": {

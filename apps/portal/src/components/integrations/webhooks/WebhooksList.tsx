@@ -59,7 +59,7 @@ export function WebhooksList({ webhooks, offline, busyId, onAction }: WebhooksLi
                 <TableCell>
                   <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.5 }}>
                     {webhook.events.map((event) => (
-                      <Chip key={event} size="small" variant="outlined" label={event} />
+                      <Chip key={event} size="small" variant="outlined" label={webhook.withdrawn_events?.includes(event) ? `${event} — withdrawn, no new events` : event} />
                     ))}
                   </Box>
                 </TableCell>

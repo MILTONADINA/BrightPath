@@ -11852,10 +11852,25 @@ export const API_OPERATIONS = {
     path: '/api/v1/exchange/submissions',
     tags: ['Provider data exchange'],
   },
+  ProviderDecisionsController_draft: {
+    method: 'POST',
+    path: '/api/v1/finance/provider-decisions',
+    tags: ['Provider decisions'],
+  },
+  ProviderDecisionsController_list: {
+    method: 'GET',
+    path: '/api/v1/finance/provider-decisions',
+    tags: ['Provider decisions'],
+  },
   ProviderDecisionsController_listDecisions: {
     method: 'GET',
     path: '/api/v1/integrations/decisions',
     tags: ['Integrations'],
+  },
+  ProviderDecisionsController_publish: {
+    method: 'POST',
+    path: '/api/v1/finance/provider-decisions/publications',
+    tags: ['Provider decisions'],
   },
   ProviderIntentController_initiate: {
     method: 'POST',
@@ -16882,6 +16897,11 @@ export const API_OPERATIONS = {
     path: '/api/v1/auth/web-session/mfa/verify',
     tags: ['Auth'],
   },
+  WebhookEventTypeCatalogueController_confirmWithdrawal: {
+    method: 'POST',
+    path: '/api/v1/platform/webhook-event-types/withdrawals',
+    tags: ['Platform webhook event types'],
+  },
   WebhookEventTypeCatalogueController_decide: {
     method: 'POST',
     path: '/api/v1/platform/webhook-event-types/sources/decisions',
@@ -16895,6 +16915,11 @@ export const API_OPERATIONS = {
   WebhookEventTypeCatalogueController_publish: {
     method: 'POST',
     path: '/api/v1/platform/webhook-event-types/sources/publications',
+    tags: ['Platform webhook event types'],
+  },
+  WebhookEventTypeCatalogueController_requestWithdrawal: {
+    method: 'POST',
+    path: '/api/v1/platform/webhook-event-types/withdrawal-requests',
     tags: ['Platform webhook event types'],
   },
   WebhookEventTypeCatalogueController_sources: {

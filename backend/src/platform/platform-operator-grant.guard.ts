@@ -7,6 +7,7 @@ import {
 import type { AuthenticatedRequest } from '../auth/authenticated-request.interface';
 import { holdsLivePlatformOperator } from '../auth/role-grants/role-grant.resolver';
 import { PrismaService } from '../prisma/prisma.service';
+import { isImpersonatedRequest } from '../common/request-identity';
 
 /**
  * INV-AUTHZ-044: a platform control-plane route (tenant lifecycle) is
@@ -21,6 +22,8 @@ export class PlatformOperatorGrantGuard implements CanActivate {
   async canActivate(context: ExecutionContext): Promise<boolean> {
     const req = context.switchToHttp().getRequest<AuthenticatedRequest>();
     const principalId = req.user?.sub;
+    if (isImpersonatedRequest(req) || req.user?.tenant_id)
+      throw new ForbiddenException('Platform session required');
     if (!(await holdsLivePlatformOperator(this.prisma, principalId ?? '')))
       throw new ForbiddenException('Platform operator authority required');
     return true;

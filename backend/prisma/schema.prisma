@@ -27250,6 +27250,11 @@ model payouts {
 /// may be subscribed. Closed class (no tenant_id): rows are platform-reviewed;
 /// a type without approved_at (data-class decision, LB-08) cannot be subscribed.
 model webhook_event_types {
+  withdrawal_requested_by String? @db.Uuid
+  withdrawal_requested_at DateTime? @db.Timestamptz(6)
+  withdrawal_reason String? @db.VarChar(500)
+  withdrawn_by String? @db.Uuid
+  withdrawn_at DateTime? @db.Timestamptz(6)
   event_type           String    @id @db.VarChar(100)
   schema_version       String    @db.VarChar(20)
   payload_contract_ref String    @db.VarChar(200)
@@ -27259,6 +27264,43 @@ model webhook_event_types {
   approved_by          String?   @db.Uuid
   approved_at          DateTime? @db.Timestamptz(6)
   created_at           DateTime  @default(now()) @db.Timestamptz(6)
+
+  @@schema("public")
+}
+
+model provider_decision_drafts {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id String @db.Uuid
+  organization_id String @db.Uuid
+  author_id String @db.Uuid
+  intent_id String @db.Uuid
+  operation String
+  version Int
+  provider String
+  product_version String
+  country String
+  currency String
+  environment String
+  evidence String
+  reason String
+  allowed Boolean
+  valid_from DateTime @db.Timestamptz(6)
+  valid_until DateTime @db.Timestamptz(6)
+  created_at DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, organization_id, intent_id])
+  @@unique([tenant_id, organization_id, operation, version])
+  @@unique([tenant_id, organization_id, id, author_id])
+  @@schema("public")
+}
+
+model provider_decision_publications {
+  draft_id String @id @db.Uuid
+  tenant_id String @db.Uuid
+  organization_id String @db.Uuid
+  author_id String @db.Uuid
+  publisher_id String @db.Uuid
+  published_at DateTime @default(now()) @db.Timestamptz(6)
 
   @@schema("public")
 }

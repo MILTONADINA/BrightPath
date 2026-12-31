@@ -1,6 +1,10 @@
 /** feature 76 FR-014: the caller of the governed publication service for
  * `webhook_event_types`, and the two platform lists. */
-import { Injectable } from '@nestjs/common';
+import {
+  ConflictException,
+  ForbiddenException,
+  Injectable,
+} from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { CataloguePublicationService } from '../../platform/catalogue-publication.service';
 import type { WebhookEventProjection } from '../../platform/catalogue-publication.types';
@@ -115,7 +119,46 @@ export class WebhookEventTypeCatalogueService {
     return { pagination: 'LIVE_KEYSET' as const, items, next_cursor };
   }
 
-  async eventTypes(limit = 25, after?: string) {
+  async withdraw(actor: string, event_type: string, reason?: string) {
+    const types = this.prisma.webhook_event_types;
+    const where = { event_type, approved_at: { not: null } };
+    const row = await types.findFirst({ where });
+    if (!row) throw new ConflictException('Not published');
+    if (reason !== undefined) {
+      if (
+        row.withdrawal_requested_by === actor &&
+        row.withdrawal_reason === reason
+      )
+        return { state: row.withdrawn_at ? 'withdrawn' : 'requested' };
+      const result = await types.updateMany({
+        where: { ...where, withdrawal_requested_by: null, withdrawn_at: null },
+        data: {
+          withdrawal_requested_by: actor,
+          withdrawal_requested_at: new Date(),
+          withdrawal_reason: reason,
+        },
+      });
+      if (!result.count) throw new ConflictException('Already requested');
+      return { state: 'requested' };
+    }
+    if (!row.withdrawal_requested_by)
+      throw new ConflictException('Request required');
+    if (row.withdrawal_requested_by === actor)
+      throw new ForbiddenException('Independent operator required');
+    if (row.withdrawn_by === actor) return { state: 'withdrawn' };
+    const result = await types.updateMany({
+      where: {
+        ...where,
+        withdrawal_requested_by: row.withdrawal_requested_by,
+        withdrawn_at: null,
+      },
+      data: { withdrawn_by: actor, withdrawn_at: new Date() },
+    });
+    if (!result.count) throw new ConflictException('Already withdrawn');
+    return { state: 'withdrawn' };
+  }
+
+  async eventTypes(actor: string, limit = 25, after?: string) {
     const found = await this.prisma.webhook_event_types.findMany({
       where: after ? { event_type: { gt: after } } : {},
       orderBy: { event_type: 'asc' },
@@ -127,7 +170,17 @@ export class WebhookEventTypeCatalogueService {
       schema_version: row.schema_version,
       payload_contract_ref: row.payload_contract_ref,
       data_classes: row.data_classes,
-      approved: row.approved_at !== null,
+      approved: row.approved_at !== null && !row.withdrawn_at,
+      version: row.withdrawn_at ? 2 : 1,
+      state: row.withdrawn_at
+        ? 'withdrawn'
+        : row.withdrawal_requested_by
+          ? 'requested'
+          : row.approved_at
+            ? 'published'
+            : 'unapproved',
+      withdrawal_reason: row.withdrawal_reason,
+      requested_by_me: row.withdrawal_requested_by === actor,
     }));
     const next_cursor =
       found.length > limit ? (rows.at(-1)?.event_type ?? null) : null;

@@ -33,6 +33,9 @@ import {
   WebhookEventTypeSourcePageDto,
   WebhookEventTypeSourceQueryDto,
   WebhookEventTypeStateDto,
+  WithdrawalKeyDto,
+  WithdrawalRequestDto,
+  WithdrawalReceiptDto,
 } from './webhook-event-type-catalogue.dto';
 import { WebhookEventTypeCatalogueService } from './webhook-event-type-catalogue.service';
 
@@ -66,8 +69,35 @@ export class WebhookEventTypeCatalogueController {
     @Req() req: AuthenticatedRequest,
     @Query() query: WebhookEventTypeQueryDto,
   ): Promise<WebhookEventTypePageDto> {
-    operatorActor(req);
-    return this.catalogue.eventTypes(query.limit, query.after);
+    return this.catalogue.eventTypes(
+      operatorActor(req),
+      query.limit,
+      query.after,
+    );
+  }
+
+  @Post('withdrawal-requests')
+  @RequireMfaProof()
+  @ProjectedResponse(WithdrawalReceiptDto, { created: true })
+  requestWithdrawal(
+    @Req() req: AuthenticatedRequest,
+    @Body() dto: WithdrawalRequestDto,
+  ) {
+    return this.catalogue.withdraw(
+      operatorActor(req),
+      dto.event_type,
+      dto.reason,
+    );
+  }
+
+  @Post('withdrawals')
+  @RequireMfaProof()
+  @ProjectedResponse(WithdrawalReceiptDto, { created: true })
+  confirmWithdrawal(
+    @Req() req: AuthenticatedRequest,
+    @Body() dto: WithdrawalKeyDto,
+  ) {
+    return this.catalogue.withdraw(operatorActor(req), dto.event_type);
   }
 
   @Get('sources')

@@ -117,6 +117,7 @@ export class WebhookSubscriptionViewDto {
   @ApiProperty({ description: 'Destination host only' })
   destination_host!: string;
   @ApiProperty({ type: [String] }) events!: string[];
+  @ApiPropertyOptional({ type: [String] }) withdrawn_events?: string[];
   @ApiProperty({
     enum: ['PENDING_VERIFICATION', 'ACTIVE', 'DISABLED', 'REVOKED'],
   })

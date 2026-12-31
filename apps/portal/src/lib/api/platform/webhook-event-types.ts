@@ -22,7 +22,17 @@ export interface EventType {
   payload_contract_ref: string;
   data_classes: string[];
   approved: boolean;
+  state: 'withdrawn' | 'requested' | 'published' | 'unapproved';
+  requested_by_me: boolean;
+  withdrawal_reason: string | null;
+  version: number;
 }
+
+export const requestWithdrawal = (event_type: string, reason: string) =>
+  backendApi.post(`${ROOT}/withdrawal-requests`, { event_type, reason });
+
+export const confirmWithdrawal = (event_type: string) =>
+  backendApi.post(`${ROOT}/withdrawals`, { event_type });
 
 export interface KeysetPage<T> {
   items: T[];

@@ -33,6 +33,41 @@ import { RELEASE_CATALOGUE_ENTRIES } from './release-catalogue.entries';
  * leaves this list in the change that registers its requirement.
  */
 const PENDING_REGISTRATION = [
+  // BM-242: J196 decisions and J197 withdrawal have no registered requirement.
+  // Review: merge-receipts/verifier-connectors-e49ec4efa2.json
+  // supervisor ruling 2026-12-23, owner confirms before main
+  ...[
+    [
+      'finance.governance.provider.list',
+      'GET /api/v1/finance/provider-decisions',
+      'BP-PROVIDER-DECISION-001',
+    ],
+    [
+      'finance.governance.provider.draft',
+      'POST /api/v1/finance/provider-decisions',
+      'BP-PROVIDER-DECISION-001',
+    ],
+    [
+      'finance.governance.provider.publish',
+      'POST /api/v1/finance/provider-decisions/publications',
+      'BP-PROVIDER-DECISION-001',
+    ],
+    [
+      'integrations.webhook_event_type.withdraw_request',
+      'POST /api/v1/platform/webhook-event-types/withdrawal-requests',
+      'BP-WEBHOOK-WITHDRAW-001',
+    ],
+    [
+      'integrations.webhook_event_type.withdraw',
+      'POST /api/v1/platform/webhook-event-types/withdrawals',
+      'BP-WEBHOOK-WITHDRAW-001',
+    ],
+  ].map(([operation, binding, requirement]) => ({
+    operation,
+    binding,
+    requirement,
+    ledger: 'BM-242',
+  })),
   // PENDING REGISTRATION: the platform webhook event-type catalogue (feature 76
   // FR-014). Ledger BM-242. Reason: no registered id covers its authoring,
   // review or reads. Review: verifier report to be named at the join (this

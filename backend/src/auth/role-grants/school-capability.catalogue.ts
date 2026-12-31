@@ -10,6 +10,7 @@
  */
 
 export interface SchoolCapabilityEntry {
+  readonly label?: string;
   /** `NN:line` of features/feature-NN-*.md, or `30:FR-087` (no line at all). */
   readonly spec: string;
   /** REQUIRED: the reader answers yes only after a proven second factor. */
@@ -197,8 +198,18 @@ export const SCHOOL_CAPABILITIES: Readonly<
     spec: '30:FR-087',
     mfa: 'REQUIRED',
   },
-  'finance.governance.provider.draft': { spec: '30:FR-087', mfa: 'REQUIRED' },
-  'finance.governance.provider.publish': { spec: '30:FR-087', mfa: 'REQUIRED' },
+  'finance.governance.provider.draft': {
+    spec: '75:335',
+    mfa: 'REQUIRED',
+    label: 'Draft payment provider decisions',
+    requirement: 'BP-PROVIDER-DECISION-001',
+  },
+  'finance.governance.provider.publish': {
+    spec: '75:335',
+    mfa: 'REQUIRED',
+    label: 'Publish payment provider decisions',
+    requirement: 'BP-PROVIDER-DECISION-001',
+  },
   'finance.governance.provider_policy.draft': {
     spec: '30:FR-087',
     mfa: 'REQUIRED',

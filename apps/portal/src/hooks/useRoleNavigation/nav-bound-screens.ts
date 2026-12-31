@@ -61,6 +61,7 @@ const BOUND_SCREENS: readonly NavItem[] = [
   { label: "Administrator Invitations", href: "/platform-admin/administrator-invitations", icon: ForwardToInboxIcon },
   { label: "Operator Signals", href: "/platform-admin/signals", icon: MonitorHeartIcon },
   { label: "Webhook Event Types", href: "/platform-admin/webhook-event-types", icon: ListAltIcon },
+  { label: "Payment Provider Decisions", href: "/finance/provider-decisions", icon: AccountBalanceIcon },
   // FR-009e: the tenant owner's screens, shown only to the live owner of record.
   { label: "School records", href: "/owner/schools/topology", icon: AccountBalanceIcon },
   { label: "Web address and domain", href: "/owner/settings/domain", icon: DomainIcon },

@@ -70,6 +70,9 @@ const NOT_IN_RELEASE_BUILD: readonly string[] = [
   '/owner/settings/domain',
   // Feature 76 FR-014: pending registration, so off the release list.
   '/platform-admin/webhook-event-types',
+  // BM-242: J196 pending registration. Review: merge-receipts/verifier-connectors-e49ec4efa2.json
+  // supervisor ruling 2026-12-23, owner confirms before main
+  '/finance/provider-decisions',
 ];
 
 /** A `:param` binding is a page about one record: it is reached from a list, not a menu. */

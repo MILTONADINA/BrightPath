@@ -161,6 +161,9 @@ describe('FR-010 prototype modules stay absent', () => {
       // Review: merge-receipts/verifier-portal-finance-approvals-843446f789.json.
       // supervisor ruling 2026-12-23, owner confirms before main
       ['/finance/reports', 'BP-STATEMENT-VIEW-001'],
+      // BM-242: J196 named decision holders. Review: merge-receipts/verifier-connectors-e49ec4efa2.json
+      // supervisor ruling 2026-12-23, owner confirms before main
+      ['/finance/provider-decisions', 'finance.governance.provider.draft'],
       // Reviewed FR-009e (CTO ruling 2026-12-23): the tenant owner's screens.
       // SchoolTopologySettingsPage reads /organization/school-topology and calls the
       // school routes; TenantClaimsPage calls the slug and domain claim routes. Each

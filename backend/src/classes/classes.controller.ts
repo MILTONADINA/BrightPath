@@ -18,6 +18,11 @@ import { ListClassesQueryDto } from './dto/list-classes-query.dto';
 import { CLASSES_READ_ROLES, CLASSES_WRITE_ROLES } from './classes-policy.roles';
 import { requireActorId } from '../common/require-actor-id';
 import { requireTenantId } from '../common/require-tenant-id';
+import {
+  AdmitsCohortHolder,
+  heldSchools,
+} from '../common/school-holder-list-door';
+
 const tenantOf = (req: RoleScopedRequest) =>
   requireTenantId(req.user?.tenant_id);
 const requestScope = (req: RoleScopedRequest) =>
@@ -66,6 +71,7 @@ export class ClassesController {
   }
   @Get(':id')
   @Roles(...CLASSES_READ_ROLES)
+  @AdmitsCohortHolder()
   @ApiOperation({ summary: 'Get a single class by ID' })
   @ApiResponse({ status: 200, description: 'Class returned successfully' })
   @ApiResponse({ status: 404, description: 'Class not found' })
@@ -73,6 +79,8 @@ export class ClassesController {
     @Param('id', ParseUUIDPipe) id: string,
     @Req() req: RoleScopedRequest,
   ) {
+    const held = heldSchools(req);
+    if (held) return this.classesService.findHeld(id, tenantOf(req), held);
     return this.classesService.findOne(id, tenantOf(req), requestScope(req));
   }
 
@@ -89,12 +97,8 @@ export class ClassesController {
     @Body() data: UpdateClassDto,
     @Req() req: RoleScopedRequest,
   ) {
-    return this.classesService.update(
-      id,
-      tenantOf(req),
-      data,
-      requestScope(req),
-    ); // DTO→Prisma type bridge
+    // prettier-ignore
+    return this.classesService.update(id, tenantOf(req), data, requestScope(req));
   }
 
   @Get(':id/student-count')
@@ -110,11 +114,8 @@ export class ClassesController {
     @Param('id', ParseUUIDPipe) id: string,
     @Req() req: RoleScopedRequest,
   ) {
-    return this.classesService.getStudentCount(
-      id,
-      tenantOf(req),
-      requestScope(req),
-    );
+    // prettier-ignore
+    return this.classesService.getStudentCount(id, tenantOf(req), requestScope(req));
   }
 
   @Get(':id/timetable')
@@ -127,11 +128,8 @@ export class ClassesController {
     @Param('id', ParseUUIDPipe) id: string,
     @Req() req: RoleScopedRequest,
   ) {
-    return this.classesService.getTimetable(
-      id,
-      tenantOf(req),
-      requestScope(req),
-    );
+    // prettier-ignore
+    return this.classesService.getTimetable(id, tenantOf(req), requestScope(req));
   }
 
   @Delete(':id')

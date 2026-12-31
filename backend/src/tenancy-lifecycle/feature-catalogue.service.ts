@@ -6,6 +6,8 @@ import {
 } from '@nestjs/common';
 import { AuthoritySourceResolver } from '../auth/role-grants/authority-source.resolver';
 import { Prisma } from '@prisma/client';
+import { beforeAnyWrite } from '../common/errors/no-effect.helper';
+import { toMinorUnits } from '../finance-adjustments/finance-adjustments-money.helper';
 import { PrismaService } from '../prisma/prisma.service';
 import type {
   FeatureDraftDto,
@@ -13,6 +15,11 @@ import type {
   FeatureVersionDto,
   FeatureVersionPageDto,
 } from './dto/feature-catalogue.dto';
+
+export const FEATURE_CATALOGUE_DUTIES = [
+  'saas.feature_catalog.draft',
+  'saas.feature_catalog.publish',
+] as const;
 
 /** One row per draft, with its publication when a second operator made one. */
 const versions = Prisma.sql`
@@ -38,6 +45,7 @@ export class FeatureCatalogueService {
     actor: string,
     query: FeatureQueryDto,
   ): Promise<FeatureVersionPageDto> {
+    await this.requireReader(actor);
     const limit = Math.min(query.limit ?? 25, 100);
     const cursor = query.cursor ?? null;
     const items = await this.prisma.$queryRaw<FeatureVersionDto[]>(Prisma.sql`
@@ -53,7 +61,22 @@ export class FeatureCatalogueService {
     };
   }
 
+  /**
+   * Either signed duty reads: the publisher must see the draft. A publisher's
+   * first act is this read, so it is judged as their write would be; an older
+   * or altered roster is still refused.
+   */
+  private async requireReader(actor: string) {
+    for (const duty of FEATURE_CATALOGUE_DUTIES)
+      if (await this.sources.holdsAsOperator(actor, duty, this.prisma, true))
+        return;
+    throw new ForbiddenException('LIFECYCLE.OPERATION.NOT_GRANTED');
+  }
+
   async draft(actor: string, input: FeatureDraftDto) {
+    // A price its currency cannot carry would break every later sum.
+    if (input.base_price != null && input.currency)
+      toMinorUnits(input.base_price, input.currency);
     return this.write(
       actor,
       Prisma.sql`SELECT public.plan_feature_draft(
@@ -66,13 +89,17 @@ export class FeatureCatalogueService {
   async publish(actor: string, draftId: string, intent: string) {
     const draft = await this.load(this.prisma, draftId);
     if (draft.drafted_by === actor.toLowerCase()) {
-      throw new ForbiddenException('SAAS.FEATURE.SECOND_OPERATOR_REQUIRED');
+      throw beforeAnyWrite(
+        new ForbiddenException('SAAS.FEATURE.SECOND_OPERATOR_REQUIRED'),
+      );
     }
     if (
       draft.action === 'OFFER' &&
       (draft.base_price == null || !draft.currency)
     ) {
-      throw new ConflictException(`SAAS.FEATURE.PRICE_REQUIRED: ${draft.name}`);
+      throw beforeAnyWrite(
+        new ConflictException(`SAAS.FEATURE.PRICE_REQUIRED: ${draft.name}`),
+      );
     }
     return this.write(
       actor,
@@ -96,7 +123,9 @@ export class FeatureCatalogueService {
         records: false,
       });
       if (!decision.granted)
-        throw new ForbiddenException('LIFECYCLE.OPERATION.NOT_GRANTED');
+        throw beforeAnyWrite(
+          new ForbiddenException('LIFECYCLE.OPERATION.NOT_GRANTED'),
+        );
       const [result] = await tx.$queryRaw<{ id: string | null }[]>(statement);
       if (!result?.id) throw new ConflictException('SAAS.FEATURE.CONFLICT');
       return this.load(tx, draftId ?? result.id);

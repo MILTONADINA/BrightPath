@@ -42,13 +42,13 @@ import { compareExactMoney, normalizeExactMoney } from '@/lib/exact-money';
 
 const ISO_CURRENCY = /^[A-Z]{3}$/;
 
-function monthlyPriceLabel(pricing: Record<string, unknown>): string {
+function monthlyPriceLabel({ pricing, currency: column }: Pick<PlanTemplateRow, "pricing" | "currency">): string {
   const amount = normalizeExactMoney(pricing.base_monthly);
   if (amount === null) return "Price unavailable";
   if (compareExactMoney(amount, '0.00') === 0) return "Free";
-  const currency = typeof pricing.currency === "string"
-    ? pricing.currency.trim().toUpperCase()
-    : "";
+  // The column is derived from the chosen features; older rows have only the text.
+  const stored = column ?? pricing.currency;
+  const currency = typeof stored === "string" ? stored.trim().toUpperCase() : "";
   return ISO_CURRENCY.test(currency)
     ? formatCurrency(amount, currency)
     : "Currency unavailable";
@@ -174,7 +174,7 @@ export function PlanTemplatesTab() {
                 </TableCell>
                 <TableCell>{getStatusBadge(template.status)}</TableCell>
                 <TableCell>
-                  {monthlyPriceLabel(template.pricing)}
+                  {monthlyPriceLabel(template)}
                 </TableCell>
                 <TableCell>
                   <Box sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>

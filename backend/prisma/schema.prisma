@@ -5207,6 +5207,7 @@ model plan_templates {
   features   Json?    @default("{}")
   parameters Json?    @default("{}")
   pricing    Json?    @default("{\"currency\": \"KES\", \"base_yearly\": 0, \"base_monthly\": 0}")
+  currency String?
   metadata   Json?    @default("{}")
   created_at DateTime @default(now()) @db.Timestamptz(6)
   updated_at DateTime @default(now()) @db.Timestamptz(6)
@@ -10118,6 +10119,7 @@ model plan_feature_catalog {
   description String?
   category    String?
   base_price  Decimal? @db.Decimal(15, 2)
+  currency String?
   is_active   Boolean  @default(true)
   created_at  DateTime @default(now()) @db.Timestamptz(6)
 
@@ -10130,6 +10132,7 @@ model plan_parameter_catalog {
   name          String
   unit          String?
   pricing_tiers Json     @default("[]")
+  currency String?
   is_active     Boolean  @default(true)
   created_at    DateTime @default(now()) @db.Timestamptz(6)
 
@@ -10142,6 +10145,7 @@ model plan_addon_catalog {
   name        String
   description String?
   price       Decimal  @db.Decimal(15, 2)
+  currency String?
   is_active   Boolean  @default(true)
   created_at  DateTime @default(now()) @db.Timestamptz(6)
 
@@ -11693,6 +11697,7 @@ model academic_publication_policies {
   bulk_attendance_enabled  Boolean   @default(false)
   bulk_grade_draft_enabled Boolean   @default(false)
   policy_document_ref      String?
+  drafted_by               String?   @db.Uuid
   signed_by                String?   @db.Uuid
   signed_at                DateTime? @db.Timestamptz(6)
   superseded_at            DateTime? @db.Timestamptz(6)

@@ -6,9 +6,9 @@
  * the caller refuses either way.
  */
 import { Injectable } from '@nestjs/common';
+import type { RoleGrantClient } from './role-grant.resolver';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
-import type { RoleGrantClient } from './role-grant.resolver';
 import type {
   OperatorRosterMarkStore,
   RosterMark,
@@ -32,13 +32,12 @@ export class PrismaOperatorRosterMark implements OperatorRosterMarkStore {
   constructor(private readonly prisma: PrismaService) {}
 
   async read(
-    tx?: RoleGrantClient &
-      Partial<Pick<Prisma.TransactionClient, 'platform_operator_roster_marks'>>,
+    tx: RoleGrantClient &
+      Partial<
+        Pick<Prisma.TransactionClient, 'platform_operator_roster_marks'>
+      > = this.prisma,
   ): Promise<RosterMark | null> {
-    const marks =
-      tx?.platform_operator_roster_marks ??
-      this.prisma.platform_operator_roster_marks;
-    const row = await marks.findFirst(HIGHEST);
+    const row = await tx.platform_operator_roster_marks?.findFirst(HIGHEST);
     return row ? asMark(row) : null;
   }
 

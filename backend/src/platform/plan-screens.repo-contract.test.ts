@@ -22,8 +22,7 @@ import { MfaPolicyGuard } from '../auth/mfa-policy.guard';
 import { MFA_PROOF_MODE_KEY } from '../auth/mfa-proof.decorator';
 import { rosterFixture } from '../auth/role-grants/authority-source.spec-helper';
 import { PrismaOperatorRosterMark } from '../auth/role-grants/operator-roster-mark.store';
-import { RoleGrantTenancyLifecycleGrants } from '../auth/role-grants/role-grant-module-adapters';
-import { RoleGrantResolver } from '../auth/role-grants/role-grant.resolver';
+import { planScreensGrants } from './plan-screens-grants.spec-helper';
 import {
   OPERATOR_ROSTER_MARK,
   OPERATOR_ROSTER_SOURCE,
@@ -46,10 +45,18 @@ import { PrismaService } from '../prisma/prisma.service';
 import { SaasCancellationController } from '../subscriptions/lifecycle/saas-cancellation.controller';
 import { SaasCancellationService } from '../subscriptions/lifecycle/saas-cancellation.service';
 import { SubscriptionActivationService } from '../tenancy-lifecycle/subscription-activation.service';
+import { RolesGuard } from '../auth/roles.guard';
+import { BillingCatalogController } from '../billing/billing-catalog.controller';
+import { BillingCatalogService } from '../billing/billing-catalog.service';
+import { PlanTemplatesService } from '../entitlements/plan-templates.service';
+import { ActivationOffersService } from '../tenancy-lifecycle/activation-offers.service';
+import { CommercialOfferService } from '../tenancy-lifecycle/commercial-offer.service';
+import { offerTermsDigest } from '../tenancy-lifecycle/commercial-offer-terms.helper';
+import { requireOfferAsTerms } from '../tenancy-lifecycle/offer-verdict.helper';
+import { PlanEntitlementWriteGuard } from './plan-entitlement-write.guard';
 import { FeatureCatalogueController } from '../tenancy-lifecycle/feature-catalogue.controller';
 import { FeatureCatalogueService } from '../tenancy-lifecycle/feature-catalogue.service';
 import {
-  TENANCY_LIFECYCLE_GRANTS,
   TENANCY_LIFECYCLE_STEP_UP,
   TenancyLifecycleAuthority,
 } from '../tenancy-lifecycle/tenancy-lifecycle-authority.port';
@@ -101,6 +108,9 @@ describe('feature-36 J091 and J108 plan screens on the migration chain', () => {
   let checker: string;
   let nobody: string;
   let rosterAvailable = true;
+  /** People whose signed entry lost both catalogue duties. */
+  const dutyless = new Set<string>();
+  let reissueRoster: (sequence: number) => void = () => undefined;
   let proof = 'fresh';
 
   const http = () => request(app.getHttpServer());
@@ -345,20 +355,25 @@ describe('feature-36 J091 and J108 plan screens on the migration chain', () => {
       Prisma.sql`UPDATE public.plan_feature_catalog SET currency = 'KES' WHERE key = 'screens.reports'`,
     );
     // J111: the signed roster names the two duties; `nobody` is not on it.
-    const roster = rosterFixture({
-      issuedAt: new Date(Date.now() - DAY / 2),
-      expiresAt: new Date(Date.now() + DAY / 2),
-      rawEntries: [maker, checker].map((person_id) => ({
-        person_id,
-        capabilities: [
-          'saas.feature_catalog.draft',
-          'saas.feature_catalog.publish',
-        ],
-        effective_from: new Date(Date.now() - DAY / 2).toISOString(),
-        expires_at: new Date(Date.now() + DAY / 2).toISOString(),
-        revoked: false,
-      })),
-    }).current();
+    const issue = (sequence: number) =>
+      rosterFixture({
+        sequence,
+        issuedAt: new Date(Date.now() - DAY / 2),
+        expiresAt: new Date(Date.now() + DAY / 2),
+        rawEntries: [maker, checker].map((person_id) => ({
+          person_id,
+          capabilities: dutyless.has(person_id)
+            ? ['saas.trial.start']
+            : ['saas.feature_catalog.draft', 'saas.feature_catalog.publish'],
+          effective_from: new Date(Date.now() - DAY / 2).toISOString(),
+          expires_at: new Date(Date.now() + DAY / 2).toISOString(),
+          revoked: false,
+        })),
+      }).current();
+    let roster = issue(1);
+    reissueRoster = (sequence) => {
+      roster = issue(sequence);
+    };
 
     const module = await Test.createTestingModule({
       controllers: [
@@ -366,6 +381,7 @@ describe('feature-36 J091 and J108 plan screens on the migration chain', () => {
         FeatureCatalogueController,
         OwnerContractController,
         SaasCancellationController,
+        BillingCatalogController,
       ],
       providers: [
         {
@@ -400,16 +416,11 @@ describe('feature-36 J091 and J108 plan screens on the migration chain', () => {
         IdempotencyInterceptor,
         PlanEntitlementService,
         FeatureCatalogueService,
+        PlanEntitlementWriteGuard,
+        BillingCatalogService,
+        RolesGuard,
         TenancyLifecycleAuthority,
-        RoleGrantResolver,
-        {
-          provide: TENANCY_LIFECYCLE_GRANTS,
-          useFactory: (
-            grants: RoleGrantResolver,
-            sources: AuthoritySourceResolver,
-          ) => new RoleGrantTenancyLifecycleGrants(grants, sources),
-          inject: [RoleGrantResolver, AuthoritySourceResolver],
-        },
+        ...planScreensGrants,
         {
           provide: TENANCY_LIFECYCLE_STEP_UP,
           useClass: SessionElevationTenancyLifecycleStepUp,
@@ -832,6 +843,261 @@ describe('feature-36 J091 and J108 plan screens on the migration chain', () => {
       as(maker, null, { sessionId: 'plain' });
       await post(feature()).expect(403);
       expect(await count()).toBe(before);
+    });
+
+    const reads = () => http().get('/platform/feature-catalogue');
+
+    it('shows the catalogue only to a live holder of a signed duty, on every read', async () => {
+      as(nobody);
+      await reads().expect(403);
+      as(await operator()); // a live grant, never on the roster
+      await reads().expect(403);
+      as(maker, null, { actorSub: nobody });
+      await reads().expect(403);
+      as(maker);
+      await reads().expect(200);
+      rosterAvailable = false;
+      await reads().expect(403);
+      rosterAvailable = true;
+      await reads().expect(200);
+      dutyless.add(maker);
+      reissueRoster(2);
+      await reads().expect(403);
+      as(checker);
+      await reads().expect(200);
+      dutyless.clear();
+      reissueRoster(3);
+      as(maker);
+      await post({ ...feature(), key: 'marks.three' }).expect(201);
+      reissueRoster(2); // an older signed roster never reads again
+      await reads().expect(403);
+      reissueRoster(3); // the same number with other bytes neither
+      await reads().expect(403);
+      reissueRoster(4);
+      await reads().expect(200);
+      await endGrant(maker);
+      await reads().expect(403);
+      await prisma.access_grants.updateMany({
+        where: { principal_id: maker },
+        data: { effective_to: null },
+      });
+      await reads().expect(200);
+    });
+
+    /** One feature published through the two operators. */
+    const publishFeature = async (key: string, price: string, code: string) => {
+      as(maker);
+      const { body } = await post({
+        ...feature(),
+        key,
+        name: key,
+        base_price: price,
+        currency: code,
+      }).expect(201);
+      as(checker);
+      await publish(body.id as string).expect(201);
+    };
+
+    it('answers the builder key, name, minor units and currency, by ownership', async () => {
+      await publishFeature('kes.labs', '1500.50', 'KES');
+      const { owner, tenant } = await contracted();
+      const list = () => http().get('/feature-catalog');
+      as(owner, tenant);
+      const { body } = await list().expect(200);
+      expect(
+        (body as { key: string }[]).find((row) => row.key === 'kes.labs'),
+      ).toEqual({
+        key: 'kes.labs',
+        name: 'kes.labs',
+        price_minor: '150050',
+        currency: 'KES',
+      });
+      as(owner, tenant, { actorSub: nobody });
+      await list().expect(403);
+      const colleague = await seedUser(prisma, tenant);
+      await profile(colleague, tenant);
+      as(colleague, tenant, { role: 'owner' });
+      await list().expect(403);
+      await prisma.tenant_owner_records.updateMany({
+        where: { tenant_id: tenant },
+        data: { ended_at: new Date() },
+      });
+      as(owner, tenant);
+      await list().expect(403);
+    });
+
+    const mixed = { 'kes.labs': true, 'usd.maps': true };
+
+    it('refuses a template of two currencies and names the one of a single-currency one', async () => {
+      await publishFeature('usd.maps', '20.00', 'USD');
+      const templates = new PlanTemplatesService(prisma);
+      await expect(
+        templates.create({ name: 'Mixed', features: mixed }),
+      ).rejects.toThrow();
+      const made = await templates.create({
+        name: 'Kenya',
+        features: { 'kes.labs': true, 'usd.maps': false },
+      });
+      expect(made).toMatchObject({ currency: 'KES' });
+      await expect(
+        templates.update(made.id, { features: mixed }),
+      ).rejects.toThrow();
+    });
+
+    const offerOf = (
+      tenant: string,
+      entitlements: Record<string, unknown>,
+    ) => ({
+      offer_key: `one-${randomUUID().slice(0, 8)}`,
+      plan_code: 'screens',
+      eligible_tenant_id: tenant,
+      country_code: 'KE',
+      currency: 'KES',
+      price_amount: '100.00',
+      billing_period: 'term',
+      tax_code: 'TEST',
+      tax_rate: '0.0000',
+      entitlements,
+      terms_ref: 'TEST-TERMS',
+      valid_from: after(-DAY),
+      valid_to: after(30 * DAY),
+      entitlement_ends_at: after(120 * DAY),
+      intent_id: randomUUID(),
+    });
+
+    it('refuses an offer of two currencies at the draft, the approval and the acceptance', async () => {
+      const offers = new CommercialOfferService(prisma);
+      const tenant = await seedTenant(prisma);
+      await prisma.tenants.update({
+        where: { id: tenant },
+        data: { currency: 'KES', country_code: 'KE' },
+      });
+      const refusal = { details: { reason: 'CURRENCY_MIXED' } };
+      await expect(
+        offers.createDraft(maker, offerOf(tenant, mixed) as never),
+      ).rejects.toMatchObject(refusal);
+      // A feature that is not published yet has no currency to disagree with.
+      const draft = await offers.createDraft(
+        maker,
+        offerOf(tenant, { 'kes.labs': true, 'usd.later': true }) as never,
+      );
+      const early = await offers.createDraft(
+        maker,
+        offerOf(tenant, { 'usd.later': true }) as never,
+      );
+      const approved = await offers.approve(checker, early.id);
+      await publishFeature('usd.later', '5.00', 'USD');
+      await expect(offers.approve(checker, draft.id)).rejects.toMatchObject(
+        refusal,
+      );
+      await expect(
+        prisma.commercial_offers.updateMany({
+          where: { id: draft.id },
+          data: { state: 'approved', approved_by: checker },
+        }),
+      ).rejects.toThrow(/CURRENCY_MIXED/);
+      const presented = {
+        offer_id: approved.id,
+        offer_version: approved.version,
+        terms_digest: offerTermsDigest(approved),
+      };
+      await expect(
+        prisma.$transaction((tx) =>
+          requireOfferAsTerms(tx, tenant, presented, new Date()),
+        ),
+      ).rejects.toMatchObject({ details: { reason: 'mixed_currency' } });
+      await expect(
+        new ActivationOffersService(prisma).listForActivation(tenant),
+      ).resolves.toMatchObject({ items: [] });
+    });
+
+    it('refuses a price its currency cannot carry', async () => {
+      as(maker);
+      await post({
+        ...feature(),
+        key: 'ugx.half',
+        base_price: '10.50',
+        currency: 'UGX',
+      }).expect((res) => expect(res.status).toBeGreaterThanOrEqual(400));
+    });
+
+    it('frees the request of a refusal that wrote nothing, and refuses a replay once the price is gone', async () => {
+      const keyed = (path: string, body: { intent_id: string }) =>
+        http().post(path).set('Idempotency-Key', body.intent_id).send(body);
+      const priced = (value: number | null) =>
+        prisma.$executeRaw(
+          Prisma.sql`UPDATE public.plan_feature_catalog SET base_price = ${value}::numeric WHERE key = 'kes.labs'`,
+        );
+      const url = '/platform/plan-entitlements';
+      const body = {
+        feature_key: 'kes.labs',
+        plan_tier: 'screens',
+        is_enabled: true,
+        effective_at: after(3 * DAY),
+        reason: 'Labs for this tier',
+        intent_id: randomUUID(),
+      };
+      as(maker);
+      await priced(null);
+      await keyed(url, body).expect(409);
+      await priced(1500.5);
+      const drafted = await keyed(url, body).expect(201);
+      expect((await keyed(url, body).expect(201)).body).toEqual(drafted.body);
+      await priced(null);
+      await keyed(url, body).expect(409);
+      as(checker);
+      const path = `${url}/${drafted.body.id as string}/publish`;
+      const approval = { intent_id: randomUUID() };
+      await keyed(path, approval).expect(409);
+      await priced(1500.5);
+      const published = await keyed(path, approval).expect(201);
+      expect((await keyed(path, approval).expect(201)).body).toEqual(
+        published.body,
+      );
+      await priced(null);
+      await keyed(path, approval).expect(409);
+      await priced(1500.5);
+    });
+
+    it('frees a feature request the authority refused inside the transaction', async () => {
+      const service = app.get(FeatureCatalogueService);
+      const sources = app.get(AuthoritySourceResolver);
+      const spy = jest
+        .spyOn(sources, 'decide')
+        .mockResolvedValue({ granted: false, reason: 'NOT_ON_ROSTER' });
+      await expect(
+        service.draft(maker, { ...feature(), key: 'freed' } as never),
+      ).rejects.toMatchObject({ provenNoEffect: true });
+      spy.mockRestore();
+    });
+
+    it('lists every true switch of the accepted offer, the old ones too, page by page', async () => {
+      const many = Object.fromEntries(
+        Array.from({ length: 130 }, (_, n) => [
+          `switch.${String(n).padStart(3, '0')}`,
+          true,
+        ]),
+      );
+      const { owner, tenant } = await contracted(undefined, checker, {
+        ...many,
+        'Old switch (2019)': true,
+        off: false,
+      });
+      as(owner, tenant);
+      const read = async (after?: string) =>
+        (
+          await http()
+            .get('/owner/billing/contract')
+            .query(after ? { features_after: after } : {})
+            .expect(200)
+        ).body.contract as { features: string[]; features_next: string | null };
+      const first = await read();
+      expect(first.features).toHaveLength(100);
+      const second = await read(first.features_next!);
+      expect(second.features_next).toBeNull();
+      expect([...first.features, ...second.features].sort()).toEqual(
+        ['Old switch (2019)', ...Object.keys(many)].sort(),
+      );
     });
 
     it('retires with a reason by two operators', async () => {

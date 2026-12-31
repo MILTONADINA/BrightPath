@@ -2,6 +2,7 @@ import {
   Controller,
   ForbiddenException,
   Get,
+  Query,
   Req,
   UseGuards,
 } from '@nestjs/common';
@@ -10,9 +11,11 @@ import {
   ApiForbiddenResponse,
   ApiOperation,
   ApiProperty,
+  ApiPropertyOptional,
   ApiTags,
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
+import { IsOptional, IsString, MaxLength } from 'class-validator';
 import type { Request } from 'express';
 import { AuthoritySourceResolver } from '../auth/role-grants/authority-source.resolver';
 import { SupabaseGuard } from '../auth/supabase.guard';
@@ -25,9 +28,25 @@ import {
 import { ProjectedResponse } from '../common/validation/response-projection';
 import { PrismaService } from '../prisma/prisma.service';
 
+const FEATURE_PAGE = 100;
+
+export class OwnerContractQueryDto {
+  @ApiPropertyOptional({ maxLength: 500 })
+  @IsOptional()
+  @IsString()
+  @MaxLength(500)
+  features_after?: string;
+}
+
 class SchoolContractDto {
   @ApiProperty() school!: string;
-  @ApiProperty({ type: [String] }) features!: string[];
+  @ApiProperty({ type: [String], maxItems: 100 }) features!: string[];
+  @ApiProperty({
+    type: String,
+    nullable: true,
+    description: 'Send as features_after for the rest',
+  })
+  features_next!: string | null;
   @ApiProperty() plan_code!: string;
   @ApiProperty() status!: string;
   @ApiProperty({ format: 'date-time' }) started_at!: string;
@@ -61,7 +80,11 @@ export class OwnerContractController {
       'Current or most recent contracted school plan of the acting owner’s tenant',
   })
   @ProjectedResponse(OwnerContractDto)
-  async read(@Req() request: Request): Promise<OwnerContractDto> {
+  async read(
+    @Req() request: Request,
+    @Query() query: OwnerContractQueryDto,
+  ): Promise<OwnerContractDto> {
+    const after = query.features_after ?? null;
     const personId = requestGrantPrincipalId(request);
     const tenantId = requestTenantId(request);
     const decision = await this.authority.decide({
@@ -82,7 +105,8 @@ export class OwnerContractController {
     const [contract] = await this.prisma.$queryRaw<SchoolContractDto[]>`
       SELECT s.name AS school, o.plan_code, i.status,
         ARRAY(SELECT key FROM jsonb_each(o.entitlements) WHERE value = 'true'::jsonb
-          AND key ~ '^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$' ORDER BY key LIMIT 100) AS features,
+          AND (${after}::text IS NULL OR key COLLATE "C" > ${after}::text)
+          ORDER BY key COLLATE "C" LIMIT ${FEATURE_PAGE + 1}::integer) AS features,
         to_jsonb(i.started_at) AS started_at, to_jsonb(i.expires_at) AS expires_at,
         (i.started_at <= now() AND now() < i.expires_at) AS in_force
       FROM public.plan_instances i
@@ -93,6 +117,15 @@ export class OwnerContractController {
         AND l.offer_id = o.id AND l.price_list_version_id = i.price_list_version_id
       WHERE i.tenant_id = ${tenantId}::uuid AND i.subscription_id IS NOT NULL
       ORDER BY in_force DESC, i.started_at DESC, i.id DESC LIMIT 1`;
-    return { contract: contract ?? null };
+    if (!contract) return { contract: null };
+    const more = contract.features.length > FEATURE_PAGE;
+    const features = contract.features.slice(0, FEATURE_PAGE);
+    return {
+      contract: {
+        ...contract,
+        features,
+        features_next: more ? features[FEATURE_PAGE - 1] : null,
+      },
+    };
   }
 }

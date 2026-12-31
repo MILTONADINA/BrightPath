@@ -20,7 +20,7 @@ abstract class WebCeremonyElevationDto
     implements Built<WebCeremonyElevationDto, WebCeremonyElevationDtoBuilder> {
   @BuiltValueField(wireName: r'purpose')
   WebCeremonyElevationDtoPurposeEnum get purpose;
-  // enum purposeEnum {  ROLE_GRANT,  FACTOR_CHANGE,  TENANT_LIFECYCLE,  PLATFORM_ROLE_GRANT,  PLATFORM_TENANT_LIFECYCLE,  PLATFORM_RELEASE_CONTROL,  };
+  // enum purposeEnum {  ROLE_GRANT,  FACTOR_CHANGE,  TENANT_LIFECYCLE,  SCHOOL_DUTY,  PLATFORM_ROLE_GRANT,  PLATFORM_TENANT_LIFECYCLE,  PLATFORM_RELEASE_CONTROL,  };
 
   /// End of the 15-minute window.
   @BuiltValueField(wireName: r'expires_at')
@@ -162,6 +162,9 @@ class WebCeremonyElevationDtoPurposeEnum extends EnumClass {
   @BuiltValueEnumConst(wireName: r'TENANT_LIFECYCLE')
   static const WebCeremonyElevationDtoPurposeEnum TENANT_LIFECYCLE =
       _$webCeremonyElevationDtoPurposeEnum_TENANT_LIFECYCLE;
+  @BuiltValueEnumConst(wireName: r'SCHOOL_DUTY')
+  static const WebCeremonyElevationDtoPurposeEnum SCHOOL_DUTY =
+      _$webCeremonyElevationDtoPurposeEnum_SCHOOL_DUTY;
   @BuiltValueEnumConst(wireName: r'PLATFORM_ROLE_GRANT')
   static const WebCeremonyElevationDtoPurposeEnum PLATFORM_ROLE_GRANT =
       _$webCeremonyElevationDtoPurposeEnum_PLATFORM_ROLE_GRANT;

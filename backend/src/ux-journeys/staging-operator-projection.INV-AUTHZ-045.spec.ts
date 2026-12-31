@@ -39,6 +39,8 @@ import { buildProjectionAdmission } from '../release-authority/staging-projectio
 import { PrincipalSessionRevokeController } from '../security/principal-session-revoke.controller';
 import { TenancyLifecycleAuthority } from '../tenancy-lifecycle/tenancy-lifecycle-authority.port';
 import { TenantRestrictionController } from '../tenancy-lifecycle/tenant-restriction.controller';
+import { FeatureCatalogueService } from '../tenancy-lifecycle/feature-catalogue.service';
+import { PlatformOperatorGrantGuard } from '../platform/platform-operator-grant.guard';
 import { StagingUxReleaseCatalogue } from './staging-release-catalogue.adapter';
 import { UxJourneysModule } from './ux-journeys.module';
 
@@ -55,6 +57,8 @@ import {
   OPERATOR_ROSTER_SOURCE,
 } from '../auth/role-grants/authority-source.ports';
 import type { CohortProfileCapability } from '../common/capabilities/cohort-profiles.capabilities';
+import { RosterCohortProfileLifecycleAuthority } from '../cohort-profiles/cohort-membership-roster.authority';
+import { requireReader } from '../cohort-profiles/cohort-profile-lifecycle.helper';
 import { OPERATOR_SCREEN_CAPABILITIES } from './operator-screen-admission';
 const TENANT = '10000000-0000-4000-8000-000000000001';
 const SCHOOL = '20000000-0000-4000-8000-000000000001';
@@ -104,11 +108,14 @@ const BOOTSTRAP_OPERATOR = [
   // operator claims and signals: J023–J027, rostered operator with a live grant.
   'ops.signal_inventory.approve',
   'ops.signal_inventory.draft',
+  // J111: rostered for either catalogue duty, with a live grant.
+  'platform.feature_catalogue.list',
   'profile.budget.record',
   'profile.claims.check',
   'profile.claims.tenant_read',
   'profile.locale.admit',
   'profile.locale.evidence_submit',
+  'release.cohort_membership.draft_list',
 ];
 
 type Row = Record<string, unknown>;
@@ -350,7 +357,12 @@ describe('INV-AUTHZ-045 FR-009b the staging projection for the platform operator
     marks = memoryRosterMark();
     try {
       await expect(answered(operator)).resolves.toEqual(
-        BOOTSTRAP_OPERATOR.filter((id) => id !== 'profile.claims.tenant_read'),
+        BOOTSTRAP_OPERATOR.filter(
+          (id) =>
+            id !== 'profile.claims.tenant_read' &&
+            // Its duties admit only the recorded roster, like the read screen.
+            id !== 'release.cohort_membership.draft_list',
+        ),
       );
       await expect(marks.read({} as never)).resolves.toBeNull();
     } finally {
@@ -503,6 +515,46 @@ describe('INV-AUTHZ-045 FR-009b the staging projection for the platform operator
         screen(capability as CohortProfileCapability),
       ]),
     ),
+    // J111: the list's own check, the live grant and either signed duty.
+    'platform.feature_catalogue.list': (who, world) =>
+      admits(async () => {
+        await new PlatformOperatorGrantGuard(prisma(world)).canActivate(
+          context(who),
+        );
+        await new FeatureCatalogueService(
+          Object.assign(prisma(world), {
+            $queryRaw: () => Promise.resolve([]),
+          }) as never,
+          new AuthoritySourceResolver(
+            prisma(world),
+            undefined,
+            undefined,
+            undefined,
+            { current: () => Promise.resolve(roster) },
+            marks,
+          ),
+        ).list(who.sub, {});
+      }),
+    // FR-011: this screen's own check, the roster drafter or approver.
+    'release.cohort_membership.draft_list': (who, world) =>
+      admits(() =>
+        requireReader(
+          new RosterCohortProfileLifecycleAuthority(
+            new AuthoritySourceResolver(
+              prisma(world),
+              undefined,
+              undefined,
+              undefined,
+              { current: () => Promise.resolve(roster) },
+              marks,
+            ),
+            prisma(world),
+            {} as never,
+          ),
+          'release.cohort_membership',
+          who.sub,
+        ),
+      ),
     'BP-TENANT-PROVISION-001': (who, world) =>
       admits(() =>
         new TenantProvisioningOperatorGuard(prisma(world)).canActivate(

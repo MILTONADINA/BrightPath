@@ -5,6 +5,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
+import { beforeAnyWrite } from '../common/errors/no-effect.helper';
 import { OperatorGrantPriceListAuthority } from '../platform-pricing/price-list-authority';
 import { PrismaService } from '../prisma/prisma.service';
 import type {
@@ -96,7 +97,9 @@ export class PlanEntitlementService {
     await this.authority.assert(actor, 'saas.catalog.approve');
     const draft = await this.load(this.prisma, id);
     if (draft.drafted_by === actor.toLowerCase()) {
-      throw new ForbiddenException('SAAS.ENTITLEMENT.SECOND_OPERATOR_REQUIRED');
+      throw beforeAnyWrite(
+        new ForbiddenException('SAAS.ENTITLEMENT.SECOND_OPERATOR_REQUIRED'),
+      );
     }
     return this.write(
       draft.feature_key,
@@ -105,18 +108,44 @@ export class PlanEntitlementService {
     );
   }
 
+  /**
+   * Asked before a stored answer too: a replay after the price was withdrawn is
+   * refused like a fresh request (J111).
+   */
+  async requireWritable(
+    actor: string,
+    target: { featureKey?: string; draftId?: string },
+  ) {
+    await this.authority.assert(
+      actor,
+      target.draftId ? 'saas.catalog.approve' : 'saas.catalog.manage',
+    );
+    const key = target.draftId
+      ? (await this.load(this.prisma, target.draftId)).feature_key
+      : target.featureKey;
+    if (key) await this.requirePriced(this.prisma, key);
+  }
+
+  private async requirePriced(
+    db: Pick<Prisma.TransactionClient, '$queryRaw'>,
+    key: string,
+  ) {
+    const [feature] = await db.$queryRaw<
+      { name: string; available: boolean }[]
+    >(Prisma.sql`
+      SELECT name, is_active AND base_price IS NOT NULL AND currency IS NOT NULL AS available
+      FROM public.plan_feature_catalog WHERE key = ${key}`);
+    if (feature?.available) return;
+    throw beforeAnyWrite(
+      new ConflictException(
+        `SAAS.FEATURE.PRICE_REQUIRED: ${feature?.name ?? key}`,
+      ),
+    );
+  }
+
   private write(key: string, statement: Prisma.Sql) {
     return this.prisma.$transaction(async (tx) => {
-      const [feature] = await tx.$queryRaw<
-        { name: string; available: boolean }[]
-      >(Prisma.sql`
-        SELECT name, is_active AND base_price IS NOT NULL AND currency IS NOT NULL AS available
-        FROM public.plan_feature_catalog WHERE key = ${key}`);
-      if (!feature?.available) {
-        throw new ConflictException(
-          `SAAS.FEATURE.PRICE_REQUIRED: ${feature?.name ?? key}`,
-        );
-      }
+      await this.requirePriced(tx, key);
       const [result] = await tx.$queryRaw<{ id: string | null }[]>(statement);
       if (!result?.id) throw new ConflictException('SAAS.ENTITLEMENT.CONFLICT');
       return this.load(tx, result.id);

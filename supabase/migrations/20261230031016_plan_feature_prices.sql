@@ -7,6 +7,13 @@ ALTER TABLE public.plan_feature_versions
     (base_price IS NOT NULL AND base_price >= 0 AND base_price < 'Infinity'::numeric
       AND currency IS NOT NULL AND currency ~ '^[A-Z]{3}$'));
 ALTER TABLE public.plan_feature_catalog ADD COLUMN currency text;
+-- The parts a plan is priced from say their currency too. The rows that exist
+-- were published as USD (portal PLAN_CATALOG_CURRENCY); a new row names its own.
+ALTER TABLE public.plan_addon_catalog ADD COLUMN currency text CHECK (currency ~ '^[A-Z]{3}$');
+ALTER TABLE public.plan_parameter_catalog ADD COLUMN currency text CHECK (currency ~ '^[A-Z]{3}$');
+UPDATE public.plan_addon_catalog SET currency = 'USD';
+UPDATE public.plan_parameter_catalog SET currency = 'USD';
+ALTER TABLE public.plan_templates ADD COLUMN currency text CHECK (currency ~ '^[A-Z]{3}$');
 REVOKE EXECUTE ON FUNCTION public.plan_feature_draft(uuid,text,text,text,text,text,text,text) FROM service_role;
 
 CREATE FUNCTION public.plan_feature_draft(p_actor uuid, p_intent text, p_action text, p_key text,
@@ -86,6 +93,10 @@ BEGIN
   IF TG_TABLE_NAME = 'plan_templates' THEN
     SELECT array_agg(key ORDER BY key) INTO selected FROM jsonb_each(NEW.features)
       WHERE value <> 'false'::jsonb;
+    -- One template, one currency: the column is derived, never sent.
+    IF (SELECT count(DISTINCT currency) FROM public.plan_feature_catalog WHERE key = ANY (selected)) > 1
+      THEN RAISE EXCEPTION 'SAAS.FEATURE.CURRENCY_MIXED' USING ERRCODE = '23514'; END IF;
+    NEW.currency := (SELECT min(currency) FROM public.plan_feature_catalog WHERE key = ANY (selected));
   ELSE
     selected := ARRAY[NEW.feature_key];
   END IF;
@@ -103,3 +114,19 @@ CREATE TRIGGER priced_plan_publication BEFORE INSERT ON public.plan_entitlements
   FOR EACH ROW WHEN (NEW.draft_id IS NOT NULL) EXECUTE FUNCTION public.plan_require_priced_feature();
 CREATE TRIGGER priced_plan_template BEFORE INSERT OR UPDATE OF features, status ON public.plan_templates
   FOR EACH ROW EXECUTE FUNCTION public.plan_require_priced_feature();
+
+-- One offer, one currency: a feature priced in another currency is refused at
+-- the draft and at the approval, whoever writes the row.
+CREATE FUNCTION public.commercial_offer_one_currency() RETURNS trigger
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog AS $$
+BEGIN
+  IF jsonb_typeof(NEW.entitlements) = 'object' AND EXISTS (
+    SELECT FROM jsonb_each(NEW.entitlements) e
+    JOIN public.plan_feature_catalog f ON f.key = e.key
+    WHERE e.value <> 'false'::jsonb AND f.currency IS NOT NULL AND f.currency <> NEW.currency)
+  THEN RAISE EXCEPTION 'SAAS.FEATURE.CURRENCY_MIXED' USING ERRCODE = '23514'; END IF;
+  RETURN NEW;
+END $$;
+REVOKE ALL ON FUNCTION public.commercial_offer_one_currency() FROM PUBLIC, anon, authenticated, service_role;
+CREATE TRIGGER one_currency_offer BEFORE INSERT OR UPDATE OF state, currency, entitlements ON public.commercial_offers
+  FOR EACH ROW EXECUTE FUNCTION public.commercial_offer_one_currency();

@@ -1,6 +1,14 @@
+import { Prisma } from '@prisma/client';
 import { Test, TestingModule } from '@nestjs/testing';
 import { BillingCatalogService } from './billing-catalog.service';
 import { PrismaService } from '../prisma/prisma.service';
+
+const feature = (key: string, price: string, currency: string) => ({
+  key,
+  name: key.toUpperCase(),
+  base_price: new Prisma.Decimal(price),
+  currency,
+});
 
 describe('BillingCatalogService', () => {
   let service: BillingCatalogService;
@@ -14,7 +22,12 @@ describe('BillingCatalogService', () => {
   beforeEach(async () => {
     prisma = {
       plan_feature_catalog: {
-        findMany: jest.fn().mockResolvedValue([{ key: 'f' }]),
+        findMany: jest
+          .fn()
+          .mockResolvedValue([
+            feature('f', '1500.50', 'KES'),
+            feature('g', '5000.00', 'UGX'),
+          ]),
       },
       plan_parameter_catalog: {
         findMany: jest.fn().mockResolvedValue([{ key: 'p' }]),
@@ -37,13 +50,17 @@ describe('BillingCatalogService', () => {
 
   afterEach(() => jest.clearAllMocks());
 
-  it('lists only active features', async () => {
+  it('lists only active priced features, in minor units of their currency', async () => {
     const res = await service.listFeatures();
-    expect(res).toEqual([{ key: 'f' }]);
+    expect(res).toEqual([
+      { key: 'f', name: 'F', price_minor: '150050', currency: 'KES' },
+      { key: 'g', name: 'G', price_minor: '5000', currency: 'UGX' },
+    ]);
     expect(prisma.plan_feature_catalog.findMany.mock.calls[0][0].where).toEqual(
       {
         is_active: true,
         base_price: { not: null },
+        currency: { not: null },
       },
     );
   });

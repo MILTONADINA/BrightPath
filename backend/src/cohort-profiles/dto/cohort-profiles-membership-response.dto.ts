@@ -1,3 +1,4 @@
+import { Type } from 'class-transformer';
 import { ApiProperty } from '@nestjs/swagger';
 
 export class CohortMembershipDraftView {
@@ -43,4 +44,16 @@ export class CohortMembershipVersionPageView {
   next_cursor!: string | null;
   @ApiProperty({ enum: ['LIVE_KEYSET'] })
   pagination!: 'LIVE_KEYSET';
+}
+
+export class CohortMembershipSignedChangeView {
+  @ApiProperty({ format: 'uuid' }) effect_id!: string;
+  @ApiProperty({ type: String, format: 'date-time' }) committed_at!: Date;
+  @ApiProperty({ type: [String] }) signer_roles!: string[];
+}
+
+export class CohortMembershipSignedChangeListView {
+  @ApiProperty({ type: [CohortMembershipSignedChangeView] })
+  @Type(() => CohortMembershipSignedChangeView)
+  items!: CohortMembershipSignedChangeView[];
 }

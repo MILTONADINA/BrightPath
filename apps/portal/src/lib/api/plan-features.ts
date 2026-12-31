@@ -20,7 +20,7 @@ const choices = z.object({
 });
 const owner = z.object({ contract: z.object({
   school: z.string(), plan_code: z.string().min(1), status: z.string(),
-  features: z.array(z.string()),
+  features: z.array(z.string()), features_next: cursor,
   started_at: instant, expires_at: instant, in_force: z.boolean(),
 }).nullable() });
 
@@ -32,8 +32,10 @@ function payload(body: unknown) {
   return body && typeof body === 'object' && 'success' in body && 'data' in body ? body.data : body;
 }
 
-export async function readContract() {
-  const { data } = await backendApi.get(path(ops.OwnerContractController_read));
+export async function readContract(after?: string) {
+  const { data } = await backendApi.get(path(ops.OwnerContractController_read), {
+    params: { features_after: after },
+  });
   return owner.parse(payload(data)).contract;
 }
 

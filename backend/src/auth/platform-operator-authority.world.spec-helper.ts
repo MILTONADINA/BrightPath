@@ -112,6 +112,8 @@ export function platformAuthorityWorld() {
     user_sessions: table([], []),
     organizations: table([], []),
     schools: table([], []),
+    // Nobody here is the recorded owner of a tenant.
+    tenant_owner_records: table([], []),
     // No provider elevation and no verified factor.
     $queryRaw: jest.fn(() => Promise.resolve([])),
   };

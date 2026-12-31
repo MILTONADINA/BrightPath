@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { backendApi } from "@/lib/backend-api";
-import { Box } from "@mui/material";
+import { Alert, Box } from "@mui/material";
 import { useToast } from "@/hooks/useToast";
 import {
   OwnerPlanConfigPanel,
@@ -13,7 +13,9 @@ import {
 } from "./OwnerPlanConfigPanel";
 import { OwnerPlanPricingSummary } from "./OwnerPlanPricingSummary";
 import { ErrorState } from "@/components/shared/ErrorState";
+import { catalogPrice, inCurrencyUnit } from "./plan-money";
 import {
+  compareExactMoney,
   discountExactMoneyByPercent,
   multiplyExactMoneyByDecimal,
   multiplyExactMoneyByInteger,
@@ -72,14 +74,18 @@ export function CustomPlanBuilder() {
     return <Box role="status" sx={{ p: 3, textAlign: "center" }}>Loading plan pricing…</Box>;
   }
 
+  /** One plan, one currency: choices in two are never added together. */
   const calculatePrice = () => {
     let basePrice = "0.00";
+    const currencies = new Set<string>();
 
     Object.entries(config.features).forEach(([key, enabled]) => {
       if (enabled) {
         const feature = features?.find((f) => f.key === key);
-        if (feature?.base_price !== null && feature?.base_price !== undefined) {
-          basePrice = sumExactMoney([basePrice, feature.base_price], "feature catalog price");
+        const price = feature && catalogPrice(feature.price_minor, feature.currency);
+        if (feature && price) {
+          currencies.add(feature.currency);
+          basePrice = sumExactMoney([basePrice, price], "feature catalog price");
         }
       }
     });
@@ -97,14 +103,22 @@ export function CustomPlanBuilder() {
           config.parameters.max_seats,
         );
         if (tierCost === null) throw new Error("Invalid seat pricing tier");
+        if (compareExactMoney(tierCost, "0.00") === 1) currencies.add(seatParam.currency ?? "an unknown currency");
         basePrice = sumExactMoney([basePrice, tierCost], "seat pricing total");
       }
     }
 
     config.addons.forEach((addonKey) => {
       const addon = addons?.find((a) => a.key === addonKey);
-      if (addon?.price) basePrice = sumExactMoney([basePrice, addon.price], "addon price");
+      if (addon?.price) {
+        currencies.add(addon.currency ?? "an unknown currency");
+        basePrice = sumExactMoney([basePrice, addon.price], "addon price");
+      }
     });
+
+    const priced = [...currencies].sort();
+    const [currency] = priced;
+    if (priced.length !== 1 || !currency) return { priced };
 
     interface InstitutionMultipliers { [key: string]: number; }
     const institutionRule = pricingRules?.find((r) => r.rule_type === "institution_multiplier");
@@ -133,6 +147,7 @@ export function CustomPlanBuilder() {
       }
     }
 
+    basePrice = inCurrencyUnit(basePrice, currency);
     const monthlyPrice = basePrice;
     let annualPrice = multiplyExactMoneyByInteger(basePrice, 12);
     if (annualPrice === null) throw new Error("Invalid annual plan price");
@@ -147,21 +162,25 @@ export function CustomPlanBuilder() {
           annualConfig.discount_pct,
         );
         if (discounted === null) throw new Error("Invalid annual prepay discount");
-        annualPrice = discounted;
+        annualPrice = inCurrencyUnit(discounted, currency);
       }
     }
 
-    return { monthly: monthlyPrice, annual: annualPrice };
+    return { priced, currency, monthly: monthlyPrice, annual: annualPrice };
   };
 
-  const unavailable = Object.keys(config.features).find(key => config.features[key] &&
-    features?.find(feature => feature.key === key)?.base_price == null);
+  const unavailable = Object.keys(config.features).find(key => {
+    if (!config.features[key]) return false;
+    const feature = features?.find(item => item.key === key);
+    return !feature || catalogPrice(feature.price_minor, feature.currency) === null;
+  });
   if (unavailable) return <ErrorState title="No price yet"
     message={`${features?.find(feature => feature.key === unavailable)?.name ?? unavailable} cannot be included in a plan.`}
     retry={() => setConfig({ ...config, features: { ...config.features, [unavailable]: false } })} />;
   const pricing = calculatePrice();
 
   const handleSaveTemplate = async () => {
+    if (!pricing.currency) return;
     try {
       await backendApi.post('/plan-templates', {
         name: planName,
@@ -192,13 +211,20 @@ export function CustomPlanBuilder() {
         addons={addons}
         pricingRules={pricingRules}
       />
-      <OwnerPlanPricingSummary
+      {pricing.currency ? <OwnerPlanPricingSummary
         pricing={pricing}
+        currency={pricing.currency}
         cadence={config.cadence}
         planName={planName}
         setPlanName={setPlanName}
         onSaveTemplate={() => { void handleSaveTemplate(); /* handleSaveTemplate catches its own errors */ }}
-      />
+      /> : (
+        <Alert severity={pricing.priced.length ? "warning" : "info"} sx={{ alignSelf: 'start' }}>
+          {pricing.priced.length
+            ? `These choices are priced in ${pricing.priced.join(" and ")}. A plan has one currency, so they have no total and cannot be saved together.`
+            : "Choose a priced feature to see a total."}
+        </Alert>
+      )}
     </Box>
   );
 }

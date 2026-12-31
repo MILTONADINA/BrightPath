@@ -33,6 +33,7 @@ import {
   PlanChoiceQueryDto,
 } from './dto/plan-entitlement.dto';
 import { PlatformOperatorGrantGuard } from './platform-operator-grant.guard';
+import { PlanEntitlementWriteGuard } from './plan-entitlement-write.guard';
 import { PlanEntitlementService } from './plan-entitlement.service';
 
 @ApiTags('Platform Pricing')
@@ -70,6 +71,7 @@ export class PlanEntitlementController {
 
   @Post()
   @RequireMfaProof()
+  @UseGuards(PlanEntitlementWriteGuard)
   @ApiOperation({ summary: 'Draft a feature for an existing plan tier' })
   @ApiConflictResponse({
     description: 'Unavailable catalogue or intent conflict',
@@ -81,6 +83,7 @@ export class PlanEntitlementController {
 
   @Post(':id/publish')
   @RequireMfaProof()
+  @UseGuards(PlanEntitlementWriteGuard)
   @ApiOperation({ summary: 'Publish another operator’s entitlement draft' })
   @ApiParam({ name: 'id', format: 'uuid' })
   @ApiConflictResponse({ description: 'Stale draft or intent conflict' })

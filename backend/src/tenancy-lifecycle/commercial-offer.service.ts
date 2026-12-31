@@ -17,6 +17,7 @@ import {
   lifecycleRequestDigest,
   replayOrRefuse,
 } from './tenancy-lifecycle-intent.helper';
+import { requireOneCurrency } from './offer-currency.helper';
 import { callerCursorArgs } from '../common/keyset-pagination.helper';
 
 export type TenantOfferView =
@@ -72,6 +73,7 @@ export class CommercialOfferService {
     );
     if (replay) return replay;
     return this.prisma.$transaction(async (tx) => {
+      await requireOneCurrency(tx, terms);
       const latest = await tx.commercial_offers.findFirst({
         where: { offer_key: dto.offer_key },
         orderBy: { version: 'desc' },
@@ -125,6 +127,7 @@ export class CommercialOfferService {
         'The approver must differ from the author',
       );
     }
+    await requireOneCurrency(this.prisma, offer);
     const won = await this.prisma.commercial_offers.updateMany({
       where: { id: offerId, state: 'draft', authored_by: { not: actorUserId } },
       data: { state: 'approved', approved_by: actorUserId, approved_at: now },

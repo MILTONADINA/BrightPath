@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import { mixesCurrencies } from './offer-currency.helper';
 import { PrismaService } from '../prisma/prisma.service';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
@@ -67,7 +68,7 @@ export class ActivationOffersService {
       take: take + 1,
     });
     const page = rows.slice(0, take);
-    const items = page
+    const live = page
       .filter((o, i) => i === 0 || page[i - 1].offer_key !== o.offer_key)
       .filter(
         (o) =>
@@ -82,8 +83,11 @@ export class ActivationOffersService {
               terms_digest: offerTermsDigest(o),
             },
           }).ok && activationEntitlementEnd(o, now).ok,
-      )
-      .map(choice);
+      );
+    const items: ReturnType<typeof choice>[] = [];
+    for (const offer of live)
+      if (!(await mixesCurrencies(this.prisma, offer)))
+        items.push(choice(offer));
     return {
       items,
       pagination: 'STATIC_BOUNDED' as const,

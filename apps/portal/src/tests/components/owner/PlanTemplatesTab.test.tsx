@@ -97,6 +97,13 @@ describe('PlanTemplatesTab', () => {
     expect(screen.queryByText(/KES/)).toBeNull();
   });
 
+  it("shows the currency the server derived, before any text in the row (J111)", async () => {
+    fetchPlanTemplates.mockResolvedValue([{ ...sampleTemplate, currency: 'KES' }]);
+    wrap(<PlanTemplatesTab />);
+    expect(await screen.findByText('KSh 1,000')).toBeTruthy();
+    expect(screen.queryByText('$ 1,000')).toBeNull();
+  });
+
   it('opens the edit dialog when Edit is clicked', async () => {
     wrap(<PlanTemplatesTab />);
     fireEvent.click(await screen.findByLabelText('Edit plan Basic'));

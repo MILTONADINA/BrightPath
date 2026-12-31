@@ -107,6 +107,8 @@ export async function saveTaxConfig(config: TaxConfig): Promise<TaxConfig> {
 // ============================================================================
 
 export interface PlanTemplateRow {
+  /** Derived by the server from the chosen features; null on older rows. */
+  currency?: string | null;
   id: string;
   name: string;
   status: string;

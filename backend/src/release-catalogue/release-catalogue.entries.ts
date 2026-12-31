@@ -20,6 +20,41 @@
  */
 import type { CatalogueEntry } from '../common/release-operation-catalogue.helper';
 
+function operatorChoiceRead(
+  id: string,
+  path: string,
+  purpose: string,
+  projection: string,
+): CatalogueEntry {
+  return {
+    catalogue_operation_id: id,
+    operation_class: 'BUSINESS_HTTP',
+    artifact_member: 'backend',
+    binding: `GET /api/v1/profile/operator-choices/${path}`,
+    client_versions: [],
+    requirement_id: id,
+    acceptance_ids: [id],
+    scope_kind: 'PUBLICATION',
+    authentication_class: 'CONTROL_PLANE',
+    dependencies: [],
+    data_class: 'CONTROL_PLANE',
+    effect_class: 'NONE',
+    idempotency: 'NONE',
+    gates: ['supabase-session', 'operator-roster', 'manifest-admission'],
+    audit_policy: 'denial-audited-no-payload',
+    signals: ['operation_gate_denied_total'],
+    recovery_path: 'repeat the read after session or roster refresh',
+    purpose,
+    resource_scope: 'platform control-plane list; no learner or money record',
+    duty_separation:
+      'live roster entry and stored grant of the screen capability',
+    projection,
+    effect_time_revalidation: ['RELATIONSHIP', 'PROFILE'],
+    deny_only: true,
+    semantic_digest: `sem.v1:${id}`,
+  };
+}
+
 /** The only artifact member this backend build can bind (ADR-007-A2). */
 export const BACKEND_ARTIFACT_MEMBER = 'backend';
 
@@ -1488,7 +1523,175 @@ const NOTIFICATION_INBOX_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
   ),
 ];
 
+// PENDING REGISTRATION (ledger BM-296, PROVISIONAL): each row cites its own
+// id, is on no release list, and so is refused by every release runtime. An
+// effect row may declare only INTENT_ID; its recovery_path says what replays.
+const ACADEMIC_SCREEN_ROWS: ReadonlyArray<readonly string[]> = [
+  [
+    'publication.policy.template.read',
+    'GET /api/v1/academic-publication/policy/template',
+    'TENANT_ACADEMIC_RECORD',
+    'NONE',
+    'read the unsigned prefill of a school publication policy',
+    'one school of the caller current school grant inside the session tenant',
+    'read-only; nothing is stored or signed',
+    'the fixed template values, never a school policy',
+    'stateless read; no effect to replay',
+  ],
+  [
+    'publication.policy.draft.read',
+    'GET /api/v1/academic-publication/policy/drafts/open',
+    'TENANT_ACADEMIC_RECORD',
+    'NONE',
+    'open the unsigned publication policy draft a second person signs',
+    'one school of the caller current school grant inside the session tenant',
+    'read-only; the signer is another person than the drafter',
+    'the newest unsigned policy version or null',
+    'stateless read; no effect to replay',
+  ],
+  [
+    'publication.policy.draft.create',
+    'POST /api/v1/academic-publication/policy/drafts',
+    'TENANT_ACADEMIC_RECORD',
+    'ZERO_OR_ONE',
+    'record an unsigned publication policy version of one school',
+    'one school of the caller current school grant inside the session tenant',
+    'one grant holder records a draft; another person signs it',
+    'the new unsigned policy version',
+    'no intent id is replayed yet: a repeat appends one more unsigned version',
+  ],
+  [
+    'publication.policy.sign',
+    'POST /api/v1/academic-publication/policy/drafts/:id/sign',
+    'TENANT_ACADEMIC_RECORD',
+    'ZERO_OR_ONE',
+    'sign one policy draft and supersede the prior signed version',
+    'one school of the caller current school grant inside the session tenant',
+    'the signer is another person than the drafter',
+    'the signed policy version',
+    'no intent id is replayed yet: signing a signed or superseded version is refused as a conflict',
+  ],
+  [
+    'classes.class.read',
+    'GET /api/v1/classes/:id',
+    'TENANT_ACADEMIC_RECORD',
+    'NONE',
+    'read one class',
+    'schools of the caller role row or current cohort grant inside the session tenant',
+    'read-only; no second actor',
+    'one class of a caller school',
+    'stateless read; no effect to replay',
+  ],
+  [
+    'identity.session.principal.revoke_all',
+    'POST /api/v1/security/sessions/:userId/revoke-all',
+    'TENANT_IDENTITY_RECORD',
+    'ZERO_OR_ONE',
+    'end every active session of one person at a school of the caller grant',
+    'a person at a school of the caller current grant inside the session tenant',
+    'one grant holder revokes; no second actor is named',
+    'the count of ended sessions',
+    'no intent id is replayed yet: a repeat finds no active session to end',
+  ],
+];
+
+const ACADEMIC_SCREEN_CATALOGUE_ENTRIES: readonly CatalogueEntry[] =
+  ACADEMIC_SCREEN_ROWS.map(
+    ([
+      id,
+      binding,
+      dataClass,
+      effect,
+      purpose,
+      scope,
+      duty,
+      projection,
+      recovery,
+    ]) => ({
+      catalogue_operation_id: id,
+      operation_class: 'BUSINESS_HTTP',
+      artifact_member: BACKEND_ARTIFACT_MEMBER,
+      binding,
+      client_versions: [],
+      requirement_id: id,
+      acceptance_ids: [id],
+      scope_kind: 'TENANT_SCHOOL',
+      authentication_class: 'USER',
+      dependencies: [],
+      data_class: dataClass,
+      effect_class: effect as CatalogueEntry['effect_class'],
+      idempotency: effect === 'NONE' ? 'NONE' : 'INTENT_ID',
+      gates: [
+        'supabase-session',
+        'school-capability',
+        'tenant-school-predicate',
+        'manifest-admission',
+      ],
+      audit_policy:
+        effect === 'NONE'
+          ? 'denial-audited-no-payload'
+          : 'mutation-and-denial-audited',
+      signals: [DENIAL_SIGNAL],
+      recovery_path: recovery,
+      purpose,
+      resource_scope: scope,
+      duty_separation: duty,
+      projection,
+      effect_time_revalidation: ['ENTITLEMENT', 'RELATIONSHIP', 'PROFILE'],
+      semantic_digest: `sem.v1:${id}`,
+    }),
+  );
+
 export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
+  ...[
+    'list',
+    'draft',
+    'publish',
+    'select',
+    'confirm',
+    'withdraw',
+    'mine',
+    'propose',
+  ].map((act): CatalogueEntry => {
+    const read = act === 'list' || act === 'mine';
+    const id = `academic.options.${act}`;
+    const requirement = `BP-SUBJECT-OPTIONS-${act.toUpperCase()}`;
+    return {
+      catalogue_operation_id: id,
+      operation_class: 'BUSINESS_HTTP',
+      artifact_member: BACKEND_ARTIFACT_MEMBER,
+      binding: `${read ? 'GET' : 'POST'} /api/v1/subject-options${act === 'list' ? '' : `/${act}`}`,
+      client_versions: [],
+      requirement_id: `${requirement}-001`,
+      acceptance_ids: [`${requirement}-AC-001`],
+      scope_kind: 'TENANT_SCHOOL_RESOURCE',
+      authentication_class: 'USER',
+      dependencies: [],
+      data_class: 'TENANT_LEARNER_RECORD',
+      effect_class: read ? 'NONE' : 'ZERO_OR_ONE',
+      idempotency: read ? 'NONE' : 'INTENT_ID',
+      gates: [
+        'supabase-session',
+        'tenant-school-predicate',
+        'manifest-admission',
+      ],
+      audit_policy: 'denial-audited-no-payload',
+      signals: [DENIAL_SIGNAL],
+      recovery_path: read
+        ? 'stateless read; no effect to replay'
+        : 'reconcile by immutable draft or selection id before retry',
+      purpose: `school subject options: ${act}`,
+      resource_scope:
+        'one granted leaf school or the linked learner in the session tenant',
+      duty_separation:
+        'named publisher differs from author; staff confirm learner proposals',
+      projection: read
+        ? 'at most fifty school option picker rows'
+        : 'draft or selection reference only',
+      effect_time_revalidation: ['RELATIONSHIP', 'PROFILE'],
+      semantic_digest: `sem.v1:${id}`,
+    };
+  }),
   ...HANDOVER_AUTHORITY_ENTRIES,
   // Amendment 6: scheduler.jobs.drain; closed list membership is not admission.
   {
@@ -8455,11 +8658,9 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
     artifact_member: BACKEND_ARTIFACT_MEMBER,
     binding: 'GET /api/v1/academic/cohorts',
     client_versions: [],
-    requirement_id: 'BP-ACADEMIC-COHORT-001',
-    acceptance_ids: [
-      'BP-ACADEMIC-COHORT-AC-001',
-      'BP-BLUEPRINT-0050-R02-AC-001',
-    ],
+    // B1231-AC1, BM-296: the supporting read cannot inherit the write root.
+    requirement_id: 'BP-ACADEMIC-COHORT-LIST-001',
+    acceptance_ids: ['BP-ACADEMIC-COHORT-LIST-AC-001'],
     scope_kind: 'TENANT_SCHOOL_RESOURCE',
     authentication_class: 'USER',
     dependencies: [],
@@ -9342,9 +9543,29 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
       'resume the same intent_id and content; revocation is appended once and never rewritten',
   }),
   ...ENROLMENT_PREREQUISITE_READ_CATALOGUE_ENTRIES,
+  ...ACADEMIC_SCREEN_CATALOGUE_ENTRIES,
   ...waveBEntries(),
   ...NOTIFICATION_INBOX_CATALOGUE_ENTRIES,
   ...waveDEntries(),
+  // Feature 08 FR-013: list reads of the operator screens; on no release list.
+  operatorChoiceRead(
+    'profile.operator_choices.cohorts',
+    'cohorts',
+    'choose a cohort on the membership screen',
+    'cohort key',
+  ),
+  operatorChoiceRead(
+    'profile.operator_choices.schools',
+    'schools',
+    'choose a school by name on the tenant claims screen',
+    'school id, name and cohort',
+  ),
+  operatorChoiceRead(
+    'profile.operator_choices.profiles',
+    'profiles',
+    'choose a release profile on the claim check and budget screens',
+    'profile name and version',
+  ),
   ...hireExistingMemberEntries(),
   // Order O97 (cloud b1229-b2): operator-roster operations (feature 30 FR-091).
   // Each cites its own pending requirement (ledger BM-242). Listing is not enabling.
@@ -10226,6 +10447,18 @@ function waveDEntries(): CatalogueEntry[] {
       'read cohort membership versions',
       'named-platform-drafter-or-approver',
     ),
+    // Own pending id (ledger BM-296): the signed change picker of FR-013 AC5.
+    {
+      ...row(
+        cohortMembership,
+        'release.cohort_membership.signed_change_list',
+        `GET /api/v1/${memberships}/drafts/:draftId/signed-changes`,
+        'choose the signed change that publishes a membership draft',
+        'named-platform-drafter-or-approver',
+      ),
+      requirement_id: 'release.cohort_membership.signed_change_list',
+      acceptance_ids: ['release.cohort_membership.signed_change_list'],
+    },
     row(
       communication,
       'communication.audience.draft',

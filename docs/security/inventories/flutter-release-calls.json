@@ -1832,6 +1832,16 @@
       "verdict": "REFUSED_NO_NATIVE_PURPOSE_PROOF"
     },
     {
+      "handler": "CohortMembershipsController.draft",
+      "purpose": "PLATFORM_TENANT_LIFECYCLE",
+      "verdict": "REFUSED_NO_NATIVE_PURPOSE_PROOF"
+    },
+    {
+      "handler": "CohortMembershipsController.publish",
+      "purpose": "PLATFORM_TENANT_LIFECYCLE",
+      "verdict": "REFUSED_NO_NATIVE_PURPOSE_PROOF"
+    },
+    {
       "handler": "TenantPlatformLifecycleController.provision",
       "purpose": "PLATFORM_TENANT_LIFECYCLE",
       "verdict": "REFUSED_NO_NATIVE_PURPOSE_PROOF"

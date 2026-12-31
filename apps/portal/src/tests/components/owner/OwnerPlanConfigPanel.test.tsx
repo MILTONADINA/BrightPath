@@ -83,17 +83,17 @@ const defaultConfig: PlanConfig = {
 };
 
 const sampleFeatures = [
-  { id: 'f1', key: 'attendance', name: 'Attendance Tracking', description: 'Track daily attendance', base_price: null },
-  { id: 'f2', key: 'grades', name: 'Grade Management', description: 'Manage student grades', base_price: '5000.00', dependencies: ['attendance'] },
+  { key: 'attendance', name: 'Attendance Tracking', price_minor: '0', currency: 'KES' },
+  { key: 'grades', name: 'Grade Management', price_minor: '500050', currency: 'KES' },
 ];
 
 const sampleParameters = [
-  { id: 'p1', key: 'max_students', name: 'Max Students', description: 'Maximum students allowed', unit: 'students' },
-  { id: 'p2', key: 'max_staff', name: 'Max Staff', description: 'Maximum staff members allowed', unit: 'staff' },
+  { id: 'p1', key: 'max_students', name: 'Max Students', description: 'Maximum students allowed', unit: 'students', currency: null },
+  { id: 'p2', key: 'max_staff', name: 'Max Staff', description: 'Maximum staff members allowed', unit: 'staff', currency: 'USD', pricing_tiers: [] },
 ];
 
 const sampleAddons = [
-  { id: 'a1', key: 'sms_gateway', name: 'SMS Gateway', description: 'Send SMS notifications', price: '2000.00' },
+  { id: 'a1', key: 'sms_gateway', name: 'SMS Gateway', description: 'Send SMS notifications', price: '2000.00', currency: 'KES' },
 ];
 
 describe('OwnerPlanConfigPanel', () => {
@@ -111,19 +111,30 @@ describe('OwnerPlanConfigPanel', () => {
       />
     );
     expect(screen.getByText('SMS Gateway')).toBeTruthy();
-    expect(screen.getByText('+2,000')).toBeTruthy();
+    expect(screen.getByText('+KSh 2,000')).toBeTruthy();
     fireEvent.click(screen.getByTestId('checkbox-sms_gateway'));
     expect(setConfig).toHaveBeenCalledTimes(1);
     expect(setConfig).toHaveBeenCalledWith({ ...defaultConfig, addons: ['sms_gateway'] });
   });
 
-  it('distinguishes a missing price from an explicit zero', () => {
-    wrap(<OwnerPlanConfigPanel config={defaultConfig} setConfig={vi.fn()}
-      features={[sampleFeatures[0], { ...sampleFeatures[1], base_price: '0.00' }]}
-      parameters={sampleParameters} addons={sampleAddons} />);
-    expect(screen.getByText('No price yet')).toBeTruthy();
-    expect(screen.getByTestId('checkbox-attendance')).toBeDisabled();
-    expect(screen.getByTestId('checkbox-grades')).toBeEnabled();
+  it('reads each price by its own currency exponent and never guesses one', () => {
+    const feature = (key: string, price_minor: string, currency: string) => ({ key, name: key, price_minor, currency });
+    wrap(<OwnerPlanConfigPanel config={defaultConfig} setConfig={vi.fn()} parameters={sampleParameters} addons={[{ ...sampleAddons[0], currency: null }]}
+      features={[
+        feature('kes', '150050', 'KES'), feature('ugx', '5000', 'UGX'), feature('mga', '700000', 'MGA'),
+        feature('tnd', '1500500', 'TND'), feature('free', '0', 'KES'), feature('unknown', '100', 'QQQ'),
+      ]} />);
+    const label = (key: string) => screen.getAllByTestId('label').find((item) => item.getAttribute('for') === key)?.textContent?.replace(/\s/g, ' ');
+    expect(label('kes')).toBe('kes+KSh 1,500.5');
+    expect(label('ugx')).toBe('ugx+USh 5,000');
+    expect(label('mga')).toMatch(/7,000$/);
+    expect(label('tnd')).toMatch(/1,500\.5$/);
+    expect(label('free')).toBe('free');
+    expect(label('unknown')).toBe('unknownNo price yet');
+    expect((screen.getByTestId('checkbox-unknown') as HTMLInputElement).disabled).toBe(true);
+    // An add-on without a currency cannot be sold.
+    expect((screen.getByTestId('checkbox-sms_gateway') as HTMLInputElement).disabled).toBe(true);
+    expect(screen.getByText(/priced in USD/)).toBeTruthy();
   });
 
   it('shows Features section title', () => {
@@ -205,7 +216,7 @@ describe('OwnerPlanConfigPanel', () => {
     expect(screen.getByText('Grade Management')).toBeTruthy();
   });
 
-  it('shows feature price badge when base_price > 0', () => {
+  it('shows the price badge of a priced feature', () => {
     wrap(
       <OwnerPlanConfigPanel
         config={defaultConfig}
@@ -215,7 +226,7 @@ describe('OwnerPlanConfigPanel', () => {
         addons={sampleAddons}
       />
     );
-    expect(screen.getByText('+5,000')).toBeTruthy();
+    expect(screen.getByText('+KSh 5,000.5')).toBeTruthy();
   });
 
   it('renders parameter inputs', () => {
@@ -242,19 +253,6 @@ describe('OwnerPlanConfigPanel', () => {
       />
     );
     expect(screen.getByTestId('checkbox-sms_gateway')).toBeTruthy();
-  });
-
-  it('shows dependency warning when feature has dependencies', () => {
-    wrap(
-      <OwnerPlanConfigPanel
-        config={defaultConfig}
-        setConfig={vi.fn()}
-        features={sampleFeatures}
-        parameters={sampleParameters}
-        addons={sampleAddons}
-      />
-    );
-    expect(screen.getByText(/Requires: attendance/)).toBeTruthy();
   });
 
   it('calls setConfig when feature checkbox is toggled', () => {

@@ -10,7 +10,8 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
 import { compareExactMoney } from "@/lib/exact-money";
-import { formatExactMoneyForDisplay } from "@/lib/exact-money-display";
+import { formatCurrency } from "@/lib/utils";
+import { catalogPrice } from "./plan-money";
 
 export type PlanConfig = {
   features: Record<string, boolean>;
@@ -21,9 +22,9 @@ export type PlanConfig = {
   numSchools: number;
 };
 
-export interface FeatureCatalogItem { id: string; key: string; name: string; description: string; base_price: string | null; dependencies?: string[] }
-export interface ParameterCatalogItem { id: string; key: string; name: string; description: string; unit: string; pricing_tiers?: unknown }
-export interface AddonCatalogItem { id: string; key: string; name: string; description: string; price: string }
+export interface FeatureCatalogItem { key: string; name: string; price_minor: string; currency: string }
+export interface ParameterCatalogItem { id: string; key: string; name: string; description: string; unit: string; currency: string | null; pricing_tiers?: unknown }
+export interface AddonCatalogItem { id: string; key: string; name: string; description: string; price: string; currency: string | null }
 export interface PricingRule { rule_type: string; config?: Record<string, unknown> }
 
 interface OwnerPlanConfigPanelProps {
@@ -78,11 +79,13 @@ export function OwnerPlanConfigPanel({ config, setConfig, features, parameters, 
           <CardDescription sx={{ fontSize: { xs: '0.875rem', sm: '0.75rem' } }}>Select capabilities for this plan</CardDescription>
         </CardHeader>
         <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: { xs: 2, sm: 1.5, md: 1 } }}>
-          {features?.map((feature) => (
-            <Box key={feature.id} sx={{ display: 'flex', alignItems: 'flex-start', gap: 1.5 }}>
+          {features?.map((feature) => {
+            const price = catalogPrice(feature.price_minor, feature.currency);
+            return (
+            <Box key={feature.key} sx={{ display: 'flex', alignItems: 'flex-start', gap: 1.5 }}>
               <Checkbox
                 id={feature.key}
-                disabled={feature.base_price == null}
+                disabled={price === null}
                 checked={config.features[feature.key] || false}
                 onCheckedChange={() => toggleFeature(feature.key)}
               />
@@ -92,24 +95,17 @@ export function OwnerPlanConfigPanel({ config, setConfig, features, parameters, 
                   sx={{ fontSize: '0.875rem', fontWeight: 500, cursor: 'pointer' }}
                 >
                   {feature.name}
-                  {feature.base_price == null && <Badge>No price yet</Badge>}
-                  {feature.base_price !== null && feature.base_price !== undefined && compareExactMoney(feature.base_price, "0.00") === 1 && (
+                  {price === null && <Badge>No price yet</Badge>}
+                  {price !== null && compareExactMoney(price, "0.00") === 1 && (
                     <Badge variant="outline" sx={{ ml: 1 }}>
-                      +{formatExactMoneyForDisplay(feature.base_price) ?? "Amount unavailable"}
+                      +{formatCurrency(price, feature.currency)}
                     </Badge>
                   )}
                 </Label>
-                <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
-                  {feature.description}
-                </Box>
-                {feature.dependencies && feature.dependencies.length > 0 && (
-                  <Box component="p" sx={{ fontSize: '0.75rem', color: 'warning.dark', mt: 0.5 }}>
-                    Requires: {feature.dependencies.join(", ")}
-                  </Box>
-                )}
               </Box>
             </Box>
-          ))}
+            );
+          })}
         </CardContent>
       </Card>
 
@@ -123,7 +119,7 @@ export function OwnerPlanConfigPanel({ config, setConfig, features, parameters, 
           {parameters?.map((param) => (
             <Box key={param.id} sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
               <Label htmlFor={param.key}>
-                {param.name} ({param.unit})
+                {param.name} ({param.unit}{param.pricing_tiers && param.currency ? `, priced in ${param.currency}` : ""})
               </Label>
               <Input
                 id={param.key}
@@ -158,6 +154,7 @@ export function OwnerPlanConfigPanel({ config, setConfig, features, parameters, 
             <Box key={addon.id} sx={{ display: 'flex', alignItems: 'flex-start', gap: 1.5 }}>
               <Checkbox
                 id={addon.key}
+                disabled={!addon.currency}
                 checked={config.addons.includes(addon.key)}
                 onCheckedChange={() => toggleAddon(addon.key)}
               />
@@ -168,7 +165,7 @@ export function OwnerPlanConfigPanel({ config, setConfig, features, parameters, 
                 >
                   {addon.name}
                   <Badge variant="outline" sx={{ ml: 1 }}>
-                    +{formatExactMoneyForDisplay(addon.price) ?? "Amount unavailable"}
+                    {addon.currency ? `+${formatCurrency(addon.price, addon.currency)}` : "No price yet"}
                   </Badge>
                 </Label>
                 <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>

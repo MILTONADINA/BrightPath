@@ -10,6 +10,7 @@ import type { PublishedOperation } from '../common/graph-ux-journeys-policy-help
 import { RELEASE_CATALOGUE_ENTRIES } from '../release-catalogue/release-catalogue.entries';
 import {
   NO_OPERATOR_SCREENS,
+  OPERATOR_SCREEN_ALSO,
   OPERATOR_SCREEN_CAPABILITIES,
   type OperatorScreenAdmission,
 } from './operator-screen-admission';
@@ -47,15 +48,16 @@ export async function platformScopeOperations(
   const held = await heldWithLiveGrant<string>(client, input, [
     ...ROLE_CAPABILITIES.platform_operator,
     ...PLATFORM_ROUTE_OPERATION_IDS,
-    FEATURE_CATALOGUE_READ,
   ]);
   // FR-094: an operator screen needs its roster entry besides the grant.
   const answered = new Set<string>();
   for (const id of held) {
     const capability = OPERATOR_SCREEN_CAPABILITIES[id];
+    const also = OPERATOR_SCREEN_ALSO[id];
     if (
       !capability ||
-      (await screens.wouldAdmit(input.principalId, capability))
+      (await screens.wouldAdmit(input.principalId, capability)) ||
+      (also && (await screens.wouldAdmit(input.principalId, also)))
     )
       answered.add(id);
   }
@@ -101,10 +103,11 @@ export const PLATFORM_ROUTE_OPERATION_IDS: readonly string[] = Object.freeze([
   'profile.locale.admit',
   'ops.signal_inventory.draft',
   'ops.signal_inventory.approve',
+  // feature 08 FR-011: the cohort membership screen.
+  'release.cohort_membership.draft_list',
+  // Feature 36 J111: the feature catalogue, answered per person by its duty.
+  'platform.feature_catalogue.list',
 ]);
-
-// J111 is grant-only for reads, staging only. Never ask a release to open it.
-export const FEATURE_CATALOGUE_READ = 'platform.feature_catalogue.list';
 
 /**
  * The route operations the release opens, asked one exact execution binding at

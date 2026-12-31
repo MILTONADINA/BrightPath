@@ -4,6 +4,7 @@ import { OwnerContractController } from './owner-contract.controller';
 import { PlatformController } from './platform.controller';
 import { OperatorGrantPriceListAuthority } from '../platform-pricing/price-list-authority';
 import { PlanEntitlementController } from './plan-entitlement.controller';
+import { PlanEntitlementWriteGuard } from './plan-entitlement-write.guard';
 import { PlanEntitlementService } from './plan-entitlement.service';
 import { FullPlatformCoverageController } from './full-platform-coverage.controller';
 import {
@@ -81,6 +82,7 @@ import { PlatformTenantLifecycleModule } from './tenant-lifecycle/platform-tenan
   providers: [
     OperatorGrantPriceListAuthority,
     PlanEntitlementService,
+    PlanEntitlementWriteGuard,
     PlatformService,
     PlatformStatsService,
     PlatformInsightsService,

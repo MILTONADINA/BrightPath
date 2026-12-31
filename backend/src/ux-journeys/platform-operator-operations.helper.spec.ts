@@ -215,16 +215,23 @@ describe('the Plan features menu entry (feature 36 J091)', () => {
     ).resolves.toEqual([]);
   });
 
-  it('J111 reads with the live grant alone before any roster mark', async () => {
+  it('J111 the feature catalogue needs a live grant and either signed duty', async () => {
     const id = 'platform.feature_catalogue.list';
-    const query = () =>
-      platformScopeOperations(asRoot(db), {
-        principalId: OPERATOR,
-        published: new Set([id]),
-      });
-    await expect(query()).resolves.toEqual(new Set());
+    const query = (duty?: string) =>
+      platformScopeOperations(
+        asRoot(db),
+        { principalId: OPERATOR, published: new Set([id]) },
+        { wouldAdmit: (_person, asked) => Promise.resolve(asked === duty) },
+      );
+    const none = new Set<string>();
+    await expect(query('saas.feature_catalog.draft')).resolves.toEqual(none);
     seedOperator(db, { principal_id: OPERATOR });
-    await expect(query()).resolves.toEqual(new Set([id]));
+    await expect(query()).resolves.toEqual(none);
+    await expect(query('saas.trial.start')).resolves.toEqual(none);
+    for (const duty of ['draft', 'publish'])
+      await expect(query(`saas.feature_catalog.${duty}`)).resolves.toEqual(
+        new Set([id]),
+      );
   });
 
   it('J091 is answered to a live platform operator and to nobody else', async () => {

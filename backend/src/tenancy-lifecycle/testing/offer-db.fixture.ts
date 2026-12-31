@@ -106,6 +106,8 @@ export function makeOfferDb(
         return Promise.resolve(row);
       }),
     },
+    // J111: no feature of these offers is published in the catalogue.
+    plan_feature_catalog: { findFirst: jest.fn().mockResolvedValue(null) },
     commercial_offers: {
       findUnique: jest.fn(({ where }: ByWhere) =>
         Promise.resolve(

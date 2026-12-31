@@ -52,12 +52,13 @@ afterEach(() => {
 describe('PB-16 database size on the performance screen', () => {
   it('PB-16 shows the served size from the published operation', async () => {
     answerSize(async () => served('42 MB'));
-    mount();
+    const { container } = mount();
     expect(await screen.findByText('42 MB')).toBeInTheDocument();
     expect(get).toHaveBeenCalledWith('/analytics/performance/metrics', {
       params: { tenantId: undefined },
     });
     expect(screen.getByText('No requests recorded in the last 24 hours.')).toBeInTheDocument();
+    expect((await axe(container)).violations).toEqual([]);
   });
 
   it('PB-16 shows loading and no size while the read is pending', async () => {

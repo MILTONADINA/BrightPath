@@ -53,6 +53,8 @@ let app: INestApplication;
 let w: ReturnType<typeof world>;
 let signedIn = ADMIN;
 let actorSub: string | undefined;
+/** Whether the signed-in session has a proven second factor. */
+let elevated = false;
 
 /** The ledger and projection tables the lifecycle writes. */
 function ledger() {
@@ -106,6 +108,7 @@ afterAll(() => jest.restoreAllMocks());
 beforeEach(async () => {
   signedIn = ADMIN;
   actorSub = undefined;
+  elevated = false;
   w = world();
   w.db.user_roles.rows.splice(0);
   for (const row of w.db.profiles.rows) row.organization_id = SCHOOL;
@@ -114,6 +117,19 @@ beforeEach(async () => {
     tenantId: TENANT,
     organizationId: SCHOOL,
   });
+  // The snapshot's provider elevation read; other raw reads are the world's.
+  const stepUp = requestSnapshotReads({
+    elevations: [
+      { factor_id: 'factor-1', elevated_at: new Date(), principal_epoch: 1 },
+    ],
+    verifiedFactor: true,
+  });
+  const raw = w.db.$queryRaw.getMockImplementation();
+  w.db.$queryRaw.mockImplementation((query) =>
+    elevated && JSON.stringify(query).includes('auth_mfa_elevations')
+      ? stepUp.$queryRaw()
+      : raw!(query),
+  );
   Object.assign(w.db, {
     ...auditFactsFake(),
     tenants: reads.tenants,
@@ -200,8 +216,8 @@ const as = (person: string) => {
   return request(app.getHttpServer());
 };
 
-/** The school administrator gives staff grants and nominations by route. */
-async function nominate(person: string, school: string = SCHOOL) {
+/** A staff grant from the school administrator, through its route. */
+async function hire(person: string, school: string = SCHOOL) {
   await as(ADMIN)
     .post('/access/role-grants')
     .send({
@@ -212,6 +228,11 @@ async function nominate(person: string, school: string = SCHOOL) {
     })
     .expect(201);
   tick();
+}
+
+/** The administrator names a staff member for the family, by route. */
+async function nominate(person: string, school: string = SCHOOL) {
+  await hire(person, school);
   await as(ADMIN)
     .post(`/access/schools/${school}/approvers`)
     .set('Idempotency-Key', randomUUID())
@@ -231,12 +252,15 @@ async function nominate(person: string, school: string = SCHOOL) {
  * (feature 30 FR-086). Seeded: that route admits a browser session with a
  * step-up only, and its own specs cover it.
  */
-const permit = (person: string) =>
+const permit = (person: string, school: string = SCHOOL) =>
   w.seed({
+    organization_id: school,
     role: null,
     principal_id: person,
     operations: [ENTRY],
     mfa_condition: 'REQUIRED',
+    granted_by: ADMIN,
+    effective_to: END,
   });
 
 const record = () => ({
@@ -307,5 +331,53 @@ describe('registration policy way in, over the real routes', () => {
     await publish(OTHER, idOf(made)).expect(403);
     actorSub = undefined;
     await publish(OTHER, idOf(made)).expect(200);
+  });
+
+  it('lists the six policy families to the administrator to name', async () => {
+    const listed = await as(ADMIN)
+      .get(`/access/schools/${SCHOOL}/approvers`)
+      .expect(200);
+    expect((listed.body as { families: string[] }).families).toEqual(
+      expect.arrayContaining(
+        [
+          'workload',
+          'section',
+          'browse',
+          'waitlist',
+          'registration',
+          'late_transition',
+        ].map((name) => `tertiary.policy.${name}`),
+      ),
+    );
+  });
+});
+
+describe('a holder of the named permission who is not nominated', () => {
+  const drafts = () => as(OTHER).get(`${BASE}/drafts`);
+
+  it('drafts and lists drafts with a second factor, and cannot publish', async () => {
+    await nominate(PERSON);
+    await hire(OTHER);
+    permit(OTHER);
+    elevated = true;
+    const made = await draft(OTHER).expect(200);
+    await drafts().expect(200);
+    await publish(OTHER, idOf(made)).expect(403);
+    await expect(menu(OTHER)).resolves.toContain(ENTRY);
+  });
+
+  it('is refused without a second factor', async () => {
+    await hire(OTHER);
+    permit(OTHER);
+    await draft(OTHER).expect(403);
+    await drafts().expect(403);
+  });
+
+  it('is refused when the permission is for another school', async () => {
+    await hire(OTHER);
+    permit(OTHER, SIBLING);
+    elevated = true;
+    await draft(OTHER).expect(403);
+    await drafts().expect(403);
   });
 });

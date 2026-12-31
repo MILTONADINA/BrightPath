@@ -1,58 +1,60 @@
 {
-  "verdict": "PARTIAL",
-  "head": "84dc5fde97 (last code commit; this report is the commit after it)",
-  "base": "0b8faaab06 plus merges of f52c2315db (MENU-READY) and 08d38363fa (joined head). origin/dev was not merged. 'Base' counts below are 08d38363fa.",
-  "done": [
-    "1. Both merges. One conflict, in release-catalogue.entries.ts: both sides kept.",
-    "2. The seven tertiary.registration_policy.* rows and their PENDING_REGISTRATION entries (ledger BM-242, reason, ruling words) were already on the branch; on no release list. Seven PINNED lines added: backend/src/release-catalogue/release-catalogue-fr-007.spec.ts. Named grants: the existing school capability tertiary.policy.publish (draft, read) and the existing approver families tertiary.policy.* (publish, withdraw). No new capability id.",
-    "3. Menu: /university/governance/registration is bound to tertiary.policy.publish (navOperationBindings.ts); the nav-bound-screens.ts entry was already there. The one-off backend/src/ux-journeys/registration-policy-publication.helper.ts is removed. FR-010.everyBoundScreenEntry covers holder sees / non-holder does not.",
-    "4. The publisher is named on the existing School access, Approvers panel from the server's family list. No screen change was needed; a routed test proves it.",
-    "5. Migration is 20261230000500_tertiary_policy_lifecycle.sql."
-  ],
-  "missing": [
-    "A person only NAMED to publish (no tertiary.policy.publish) is admitted by the route but offered no menu entry: apps/portal/src/components/navigation/capability-projection/navOperationBindings.ts, the /university/governance/registration line. The school must also give them the named permission. An approver-duty id ('<id>:APPROVE') as a second binding was tried and rejected: tests/capability-ids/portal-capability-id-census.test.ts:84 cannot see a duty held by nomination, and adding an exception there is a baseline growth.",
-    "backend/operation-catalogue.json is not regenerated (generated file). Until it is: check-release-catalogue shows 7 UNRECOGNIZED_BINDING and INV-VERIFY-202 (release-catalogue-list-paging.census) fails with NO_SOURCE on the two list reads. Tried in a throwaway worktree: regenerating makes both pass (failures 17, as base).",
-    "Pin censuses for the seven rows are red and not edited: common/guards/release-operation-disabled.census.G5.5 (3), common/tenancy/G3.3.* (3 failing, 1 of them also on base), release-authority/production-mode-admission-census (3, all on the one new-rows cause or the stale catalogue; base fails 0). Join step, after regeneration.",
-    "The admitting case names the drafter and publisher through the real role-grant and approver routes. The named permission row is seeded in the shape POST /access/schools/:id/capabilities stores (that route needs a browser session with step-up). The administrator's own grant is seeded, as the operator issues it.",
-    "Verifier findings F2 (withdrawing a scheduled publication ends the policy in force), F4 (publish without second factor) and F5 (withdrawal timing) are still open; not in this brief."
-  ],
-  "tests": {
-    "university-registration-policies.http.spec.ts (new; real routes; no user_roles row)": "Tests: 4 passed, 4 total",
-    "release-catalogue-fr-007": "red on base and here; the seven tertiary lines no longer appear in the diff",
-    "policy-persistence.repo-contract (migration replay)": "PASS whole-chain replay: 810 migrations, zero failures; Tests: 1 passed",
-    "repo-contract, src/release-catalogue": "Tests: 92 passed, 92 total",
-    "repo-contract, src/university src/ux-journeys src/approver-grants": "Tests: 19 passed, 19 total",
-    "backend folders release-catalogue approver-grants ux-journeys university auth/role-grants": "head: 11 failed, 5255 passed, 5266 total. base: 18 failed, 5218 passed, 5236 total. Only new failure against base: INV-VERIFY-202 (stale catalogue, above).",
-    "portal navigation, capability-ids, role-grants, useRoleNavigation": "head: 1 failed | 290 passed (291). base: 1 failed | 284 passed (285). Same case on both (useListAdmission.ts not in PASSED_THROUGH).",
-    "menu case red with the old binding": "FR-073.approvers-panel 'is offered the screen in the menu': Unable to find role=\"link\" and name \"Registration Policies\"; green: Tests 7 passed (7)",
-    "backend tsc (whole project)": "exit 0",
-    "portal typecheck": "portal typecheck: 0 errors (baseline 0, syntax-class 0)",
-    "unbounded-queries": "PASS: 8980 backend files, 1888 findMany calls, zero unbounded",
-    "god-files": "PASS: 8470 source files scanned with four per-tree floors"
-  },
-  "join_check_lines": {
-    "gate_72_persistence_contract": "exit 1, output identical to base (platform_region_map_versions, platform_trial_term_versions)",
-    "check_migration_rls": "exit 1, identical to base (same two tables)",
-    "check_restore_note_dependencies": "FAIL: restore-note dependencies - 292 notes, 29 problems (base prints the same line)",
-    "check_release_catalogue": "release-catalogue: entries=310 failures=24 catalogue_unmapped_binding_total=3080 unmapped_new=17 (base: entries=303 failures=17)",
-    "check_wire_contract": "FAIL: committed scripts/wire-contract-inventory.json is stale (the stale line is not on base)"
-  },
-  "join_steps": [
-    "node scripts/generate-operation-catalogue.mjs, then the G3.3, G5.5 and production admission census pins",
-    "node scripts/check-wire-contract-roundtrip.mjs --write",
-    "Migration review declarations and restore notes; Dart client"
-  ],
-  "changed_assertions": [
-    "FR-010.prototypeModulesAbsent.test.ts: binding was BP-TERTIARY-REGPOLICY-DRAFTLIST-001, now tertiary.policy.publish",
-    "staging-release-catalogue.adapter.spec.ts: the expected published list no longer carries BP-TERTIARY-REGPOLICY-DRAFTLIST-001",
-    "staging-approve-duty-admission.spec.ts: the fake gained an empty tenant_owner_records table (8 cases answered 500 on base); no assertion changed",
-    "approver-grants.spec-helper.ts: the double models 'has' and 'isEmpty'"
-  ],
-  "design_choices": [
-    "Menu id is the school capability tertiary.policy.publish, as the brief says; who any route admits is unchanged."
-  ],
-  "questions": [
-    "QUESTION (PROVISIONAL): should a named publisher see the entry without also holding tertiary.policy.publish? It needs the capability-id generator to list approver duties as a holder group.",
-    "QUESTION (PROVISIONAL): the brief's 'named grants for tertiary.registration_policy.*' was read as the existing stored grants; new capability ids would either admit nobody or widen who is admitted."
-  ]
+ "verdict": "PARTIAL",
+ "head": "the commit that adds the last test cases; this report is in it",
+ "base": "0b8faaab06 plus merges of f52c2315db (MENU-READY) and 08d38363fa (joined head). origin/dev was not merged. 'Base' counts below are 08d38363fa.",
+ "done": [
+  "1. Both merges. One conflict, in release-catalogue.entries.ts: both sides kept.",
+  "2. The seven tertiary.registration_policy.* rows and their PENDING_REGISTRATION entries (ledger BM-242, reason, ruling words) were already on the branch; on no release list. Seven PINNED lines added: backend/src/release-catalogue/release-catalogue-fr-007.spec.ts. Named grants: the existing school capability tertiary.policy.publish (draft, read) and the existing approver families tertiary.policy.* (publish, withdraw). No new capability id.",
+  "3. Menu: /university/governance/registration is bound to tertiary.policy.publish (navOperationBindings.ts); the nav-bound-screens.ts entry was already there. The one-off backend/src/ux-journeys/registration-policy-publication.helper.ts is removed. FR-010.everyBoundScreenEntry covers holder sees / non-holder does not.",
+  "4. The publisher is named on the existing School access, Approvers panel from the server's family list. No screen change was needed; a routed test proves it.",
+  "5. Migration is 20261230000500_tertiary_policy_lifecycle.sql."
+ ],
+ "missing": [
+  "A person only NAMED to publish (no tertiary.policy.publish) is admitted by the route but offered no menu entry: apps/portal/src/components/navigation/capability-projection/navOperationBindings.ts, line 156. Before this session the deleted registration-policy-publication.helper.ts (see 0b8faaab06) answered such a person BP-TERTIARY-REGPOLICY-DRAFTLIST-001; restore from there if the joiner prefers it. The school must also give them the named permission. An approver-duty id ('<id>:APPROVE') as a second binding was tried and rejected: tests/capability-ids/portal-capability-id-census.test.ts:84 cannot see a duty held by nomination, and adding an exception there is a baseline growth.",
+  "backend/operation-catalogue.json is not regenerated (generated file). Until it is: check-release-catalogue shows 7 UNRECOGNIZED_BINDING and INV-VERIFY-202 (release-catalogue-list-paging.census) fails with NO_SOURCE on the two list reads. Tried in a throwaway worktree: regenerating makes both pass (failures 17, as base).",
+  "Pin censuses for the seven rows are red and not edited: common/guards/release-operation-disabled.census.G5.5 (3), common/tenancy/G3.3.* (3 failing, 1 of them also on base), release-authority/production-mode-admission-census (3, all on the one new-rows cause or the stale catalogue; base fails 0). Join step, after regeneration.",
+  "The drafter and publisher are named through the real role-grant and approver routes. The named permission row is seeded (granted by the administrator, with an end date), not written through POST /access/schools/:id/capabilities (backend/src/school-capability-grants/school-capability-grants.controller.ts:40, browser session with step-up). The administrator's own grant is seeded, as the operator issues it. backend/src/university/university-registration-policies.http.spec.ts, permit().",
+  "Verifier findings F2 (withdrawing a scheduled publication ends the policy in force), F4 (publish without second factor) and F5 (withdrawal timing) are still open; not in this brief."
+ ],
+ "tests": {
+  "university-registration-policies.http.spec.ts (new; real routes; no user_roles row)": "Tests: 8 passed, 8 total (nominated pair; capability-only holder drafts and lists with a second factor and cannot publish; refused without one and at another school; approvers route lists the six families)",
+  "release-catalogue-fr-007": "red on base and here; the seven tertiary lines no longer appear in the diff",
+  "policy-persistence.repo-contract (migration replay)": "PASS whole-chain replay: 810 migrations, zero failures; Tests: 1 passed",
+  "repo-contract, src/release-catalogue": "Tests: 92 passed, 92 total",
+  "repo-contract, src/university src/ux-journeys src/approver-grants": "Tests: 19 passed, 19 total",
+  "backend folders release-catalogue approver-grants ux-journeys university auth/role-grants": "head: 11 failed, 5255 passed, 5266 total. base: 18 failed, 5218 passed, 5236 total. Only new failure against base: INV-VERIFY-202 (stale catalogue, above).",
+  "portal navigation, capability-ids, role-grants, useRoleNavigation": "head: 1 failed | 290 passed (291). base: 1 failed | 284 passed (285). Same case on both (useListAdmission.ts not in PASSED_THROUGH).",
+  "menu case red with the old binding": "FR-073.approvers-panel 'is offered the screen in the menu': Unable to find role=\"link\" and name \"Registration Policies\"; green: Tests 7 passed (7)",
+  "backend tsc (whole project)": "exit 0",
+  "portal typecheck": "portal typecheck: 0 errors (baseline 0, syntax-class 0)",
+  "unbounded-queries": "PASS: 8980 backend files, 1888 findMany calls, zero unbounded",
+  "god-files": "PASS: 8470 source files scanned with four per-tree floors",
+  "other folders importing approver-grants.spec-helper.ts": "head: 15 failed, 16543 passed, 16558 total. base: 13 failed, 16545 passed. The two extra cases are the G3.3 catalogue scope census (pin census, above)."
+ },
+ "join_check_lines": {
+  "gate_72_persistence_contract": "exit 1, output identical to base (platform_region_map_versions, platform_trial_term_versions)",
+  "check_migration_rls": "exit 1, identical to base (same two tables)",
+  "check_restore_note_dependencies": "FAIL: restore-note dependencies - 292 notes, 29 problems (base prints the same line)",
+  "check_release_catalogue": "release-catalogue: entries=310 failures=24 catalogue_unmapped_binding_total=3080 unmapped_new=17 (base: entries=303 failures=17)",
+  "check_wire_contract": "FAIL: committed scripts/wire-contract-inventory.json is stale (the stale line is not on base)"
+ },
+ "join_steps": [
+  "node scripts/generate-operation-catalogue.mjs, then the G3.3, G5.5 and production admission census pins",
+  "node scripts/check-wire-contract-roundtrip.mjs --write",
+  "Migration review declarations and restore notes; Dart client"
+ ],
+ "changed_assertions": [
+  "FR-010.prototypeModulesAbsent.test.ts: binding was BP-TERTIARY-REGPOLICY-DRAFTLIST-001, now tertiary.policy.publish",
+  "staging-release-catalogue.adapter.spec.ts: the expected published list no longer carries BP-TERTIARY-REGPOLICY-DRAFTLIST-001",
+  "staging-approve-duty-admission.spec.ts: the fake gained an empty tenant_owner_records table (8 cases answered 500 on base); no assertion changed",
+  "approver-grants.spec-helper.ts: the double models 'has' and 'isEmpty'",
+  "capability-ids.generated.json regenerated by scripts/generate-portal-capability-ids.mjs --write (not edited by hand)"
+ ],
+ "design_choices": [
+  "Menu id is the school capability tertiary.policy.publish, as the brief says; who any route admits is unchanged."
+ ],
+ "questions": [
+  "QUESTION (PROVISIONAL): should a named publisher see the entry without also holding tertiary.policy.publish? It needs the capability-id generator to list approver duties as a holder group.",
+  "QUESTION (PROVISIONAL): the brief's 'named grants for tertiary.registration_policy.*' was read as the existing stored grants; new capability ids would either admit nobody or widen who is admitted."
+ ]
 }

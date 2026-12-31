@@ -1,7 +1,7 @@
 {
   "schema": "brightpath.operation-catalogue.v1",
-  "digest": "sha256:910aab404172f057733e7a4f6c3bf730f2730fd208b7b9ab65ca0f66bc8fe756",
-  "count": 3437,
+  "digest": "sha256:615165f97b7edcdcc2ed1d267db1f2d867fff3b81fa37cc380c551dc412929a2",
+  "count": 3438,
   "unclassified_count": 67,
   "operations": [
     {
@@ -8765,6 +8765,21 @@
       ],
       "public_marker": false,
       "source": "backend/src/finance/finance-fee-structures.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/finance/fund-allocations/settlements",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/finance/fund-allocations/settlements",
+      "owning_module": "finance",
+      "auth_class": "supabase-session",
+      "guards": [
+        "AlumniOecReleaseGuard",
+        "RolesGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/finance/restricted-fund-settlements.controller.ts"
     },
     {
       "id": "backend:GET /api/v1/finance/households",

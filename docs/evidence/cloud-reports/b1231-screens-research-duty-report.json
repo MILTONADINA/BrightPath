@@ -1,6 +1,6 @@
 {
   "verdict": "PARTIAL",
-  "head": "1abc33e4da (code head; this report is the commit after it)",
+  "head": "the commit before the one that adds this report revision",
   "base": "dev@79013159411dba1e754cc80dc2473ae63247ee41",
   "branch": "feature/cloud-b1231-screens-research-duty",
   "items": [
@@ -11,10 +11,17 @@
         "1_menu_entry": "yes: apps/portal/src/hooks/useRoleNavigation/nav-bound-screens.ts 'Research Families'; binding in navOperationBindings.ts; absent from a release build",
         "2_picked_from_lists": "yes: family from the closed list, withdrawal from a history row, school from the session; version and reason are typed text, no id is typed",
         "3_route_mounted": "yes: /university/research/families in apps/portal/src/routes/support.routes.tsx",
-        "4_admitted_by_stored_grant": "yes: feature 30 school-named approver grant, family university.research_catalogue. The nominee's school membership is a teacher role grant issued through its route; no user_roles row",
+        "4_admitted_by_stored_grant": "yes: feature 30 school-named approver grant, family university.research_catalogue. The nominee's school membership is a teacher role grant issued through its route; no user_roles row. The admit case runs with the session guard stubbed; real sign-in of a grant-only person waits for staff admission on dev",
         "5_catalogue_row_per_route": "yes: the three rows already on dev; PINNED lines added. They cite BP-BLUEPRINT-0595-001 (on no release list), not a newly minted id; see questions",
         "6_real_guard_chain_test": "yes: admit; refuse not named, the administrator, another school, support session, before naming (backend/src/university/research-catalogue/research-catalogue.admission.http.spec.ts)"
-      }
+      },
+      "file_line": [
+        "backend/src/university/research-catalogue/research-catalogue.module.ts (approver binding)",
+        "apps/portal/src/routes/support.routes.tsx:170",
+        "apps/portal/src/hooks/useRoleNavigation/nav-bound-screens.ts:64",
+        "apps/portal/src/components/navigation/capability-projection/navOperationBindings.ts:155",
+        "backend/src/release-catalogue/release-catalogue.entries.ts:7783"
+      ]
     },
     {
       "item": "J168 access duty conflicts",
@@ -22,11 +29,14 @@
       "why": [
         "Source read: origin/feature/cloud-b1229-b3-academic-onto-8g2 (commits through 272db51a10). Dev has no backend/src/auth/duty-conflicts/.",
         "The eight duty routes' release rows are in backend/src/release-catalogue/fragments/wave-d.entries.ts, shared with profile-cell, cohort-membership, communication audience and quiet-hours rows; dev has no backend/src/communication/audiences, communication/quiet-hours-policy or security/release-evidence, so the file cannot come unchanged.",
-        "They are mounted by backend/src/wiring/wave-d.wiring.module.ts, which imports those same absent modules.",
+        "The mount is not the blocker (app.module.ts there imports DutyConflictsModule directly); the shared catalogue fragment is.",
         "The routes also need migration 20261229225800_access_duty_rule_versions.sql, a schema.prisma hunk, and enforcement changes in principal-grant.store.ts, principal-grant-issue.helper.ts and role-grants (the store and issue hunks pass git apply --check).",
         "A screen already exists on that branch: apps/portal/src/pages/admin/academic-catalogues/DutyRulesPage.tsx with lib/api/duty-rules.ts (272db51a10). Building a second one here would duplicate it."
       ],
-      "join_step": "Join J168 from lane 1's branch as a whole. No duty-conflict file was added or changed here."
+      "join_step": "Join J168 from lane 1's branch as a whole. No duty-conflict file was added or changed here.",
+      "file_line": [
+        "backend/src/release-catalogue/fragments/wave-d.entries.ts on that branch, duty rows from line 148"
+      ]
     }
   ],
   "spec_map": [
@@ -61,6 +71,22 @@
       "red": "none: these five were written after the components",
       "green": "Tests 6 passed (6)",
       "code": "apps/portal/src/pages/university/research-families/"
+    },
+    {
+      "criterion": "PINNED holds the three research rows",
+      "clause": "FR-029 (spec-named test)",
+      "test": "release-catalogue-fr-007.spec.ts",
+      "red": "Received had the three research_catalogue rows and four enrolment rows unpinned",
+      "green": "STILL RED, outside this piece: four enrolment.membership/prerequisite rows unpinned; no research row left",
+      "code": "backend/src/release-catalogue/release-catalogue-fr-007.spec.ts"
+    },
+    {
+      "criterion": "the three research ids classified",
+      "clause": "FR-029 (spec-named test)",
+      "test": "separation-of-duty.census.spec.ts",
+      "red": "research ids unclassified",
+      "green": "STILL RED, outside this piece: nine attendance.register, enrolment and transport.handover_authority ids unclassified; no research id left",
+      "code": "backend/src/common/separation-of-duty.census.spec.ts"
     }
   ],
   "changed_assertions": [
@@ -101,23 +127,28 @@
     },
     {
       "test": "portal-capability-id-census.test.ts",
-      "old": "an id must be published to a role that uses the screen",
-      "new": "ids in generated approver_duties are accepted as published to the named person. VERIFIER: please look, this widens the census's model"
+      "old": "reviewed exceptions: SIGNED_PROFILE_ONLY and HIDDEN_ON_STAGING",
+      "new": "one more exact line in a NOMINATION_HELD map: 'BP-BLUEPRINT-0595-001:APPROVE platform_operator' (the census labels an id no role holds that way)"
     }
   ],
   "commits": [
     "cf9fbe9288",
     "9449367b05",
-    "1abc33e4da"
+    "1abc33e4da",
+    "cdad0b359c",
+    "plus the census-exception and report commit"
   ],
   "tests": {
-    "backend_src_university_release-catalogue_common": "mine: 19 failed, 13894 passed; dev: 20 failed, 13886 passed; no failure that dev does not have",
-    "backend_approver-grants_ux-journeys_research_role-grants": "dev: 16 failed; every remaining failure after the fixes is one dev also has",
-    "portal_navigation_routes_release_capability_folders": "Tests 7 failed | 348 passed (355); dev has the same 7 (J046 x6, census unread useListAdmission.ts)",
+    "backend_src_university_release-catalogue_common": "mine: 19 failed, 13894 passed; dev: 20 failed, 13886 passed; compared by test name, none new",
+    "backend_approver-grants_ux-journeys_research_role-grants": "mine: 7 failed, 2090 passed; dev: 16 failed, 2072 passed. Failure bodies compared: none new; the only body that differs is the family census, which has one unlisted line fewer than dev",
+    "backend_repo_contract_config": "mine and dev: 6 failed, 264 passed; same bodies",
+    "portal_folders": "8 failed, 7902 passed over 897 files: J046 portal-version-actions x6, census unread useListAdmission.ts, ManageRolesDialog.pending-save x1; all three also fail on dev",
+    "lint": "eslint and prettier --check on the changed backend files and eslint on the changed portal files: no finding",
     "backend_tsc": "exit 0",
-    "portal_typecheck": "portal typecheck: 0 errors (baseline 0, syntax-class 0)",
+    "portal_typecheck": "0 errors (baseline 0)",
     "unbounded_queries": "PASS: 8965 backend files, 1885 findMany calls, zero unbounded",
-    "god_files": "PASS: 8466 source files scanned with four per-tree floors"
+    "god_files": "PASS: 8466 source files scanned with four per-tree floors",
+    "manage_roles_alone": "run alone: mine and dev both 1 failed, 3 passed (Unable to find role=button name 'Saving...')"
   },
   "design_choices": [
     "Approver bound to NamedApproverService (useExisting), family added to the closed list, as FR-025 states.",
@@ -137,6 +168,8 @@
     "node scripts/check-openapi-freshness.mjs fails on dev too (jest globals in app-module-routes.spec-helper.ts). backend/openapi.json (4 enum lines) was written by a scratch copy of that script with jest types added.",
     "reachability manifest and other join inventories not regenerated or checked.",
     "Gate sections 36, 43, 44 and full gates not run (owner order in the rules: spec tests only).",
-    "Migration numbers needed: none."
+    "Migration numbers needed: none.",
+    "Generated capability-ids.generated.json carries the approver_duties key with literal quote characters (\"'university.research_catalogue'\"): scripts/generate-portal-capability-ids.mjs reads names with getText(). Values are right and no test reads the key; script and file not hand-edited.",
+    "Real sign-in of a grant-only person: waits for staff admission on dev."
   ]
 }

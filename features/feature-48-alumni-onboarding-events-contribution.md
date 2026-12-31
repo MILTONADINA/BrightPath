@@ -231,6 +231,18 @@ PROVISIONAL (owner confirms before main). A `finance.fund.allocate` holder draft
 
 **Money (FR-005, FR-006).** The finance ledger's currency exponent table (feature 18 FR-009) decides the minor digits of a fund allocation, of the settlement, refunds and reversals it is measured against, and of what the screen shows, never `Intl` or a fixed two. A fund is drafted or edited only in a currency the table lists. A settlement whose currency the table does not list, or whose amount does not fit that minor unit, is refused as not authentic.
 
+### Picking the settlement to allocate (b1231)
+
+PROVISIONAL (owner confirms before main). Requirement id `BP-FUND-ALLOCATION-SETTLEMENT-LIST-001` (pending registration, on no release list). The staff entry offers settled donations to pick from; no id is typed or pasted. `GET /finance/fund-allocations/settlements` answers them, behind the same guard chain, flag and stored `finance.fund.allocate` grant as `POST /finance/fund-allocations`; it adds no holder and no role. `finance.fund.correct` alone is refused.
+
+- **SL-1 What is listed.** A `finance` contribution in state `RECEIVED_SETTLED` of the asked school, whose payment is of that tenant and school, completed or paid, not deleted, with a positive unallocated remainder. The remainder is the headroom of FR-006 (settled minus refunds, applied reversals and net allocations), by the same facts the write uses.
+- **SL-2 Scope and pages.** Tenant and school are predicated on the server. Another school is not found; a support (impersonated) session is refused. Keyset pages of at most 100. A page may hold no row and still carry a next cursor.
+- **SL-3 Write time.** The allocation reads the remainder under the settlement row lock and the fund under a row share lock. An amount above the remainder is refused whole (`FINANCE.FUND.HEADROOM_EXCEEDED`), also when two requests race.
+- **SL-4 Three decimals.** Stored settlements hold two decimals, so an allocation or correction in TND or LYD is refused (`FINANCE.AMOUNT.NOT_REPRESENTABLE`) until the schema holds three. The list marks such a settlement and states no amount for it. Nothing is rounded.
+- **SL-5 Screen.** The entry offers the listed settlements and the approved (`ACTIVE`) funds. A failed read says "Could not load. Try again." with a retry and is never shown as "none"; a disabled release says "This is not available in your school's release."
+
+Tests: `backend/src/finance/restricted-fund-settlement-list.http.spec.ts` (SL-1 to SL-4), `apps/portal/src/tests/pages/alumni/US-48.3.settlement-pick.test.tsx` (SL-5), `release-catalogue-fr-007.spec.ts`, `release-list-cites-registered-rows.repo-contract.test.ts` and `release-root-selected-ids.repo-contract.test.ts` (catalogue row).
+
 ### Who holds an alumni staff capability
 
 PROVISIONAL (owner confirms before main, OWNER-GRANT-001). This section adds no register row, admits no operation and enables nothing: the routes stay refused by their release admission and flags.

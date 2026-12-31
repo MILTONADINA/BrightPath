@@ -21,6 +21,7 @@ import { GrantIssueDialog } from './GrantIssueDialog';
 import { GrantRevokeDialog } from './GrantRevokeDialog';
 import { GrantRequestStatus } from './GrantRequestStatus';
 import { PrincipalSessionRevokePanel } from './PrincipalSessionRevokePanel';
+import { SchoolAccessTabs } from './SchoolAccessTabs';
 import { sessionRevokeAdmitted } from './session-revoke-api';
 import { useGuardedLeave, useUnsavedInputGuard } from '@/hooks/useUnsavedInputGuard';
 import { EMPTY_GRANT_ISSUE, hasGrantIssueInput } from './grant-issue-draft';
@@ -53,12 +54,9 @@ export default function RoleGrantsPage() {
   }
   // Context changes unmount all in-memory staff, grants and retry details.
   return (
-    <GrantWorkspace
-      key={`${profile?.id}:${profile?.tenant_id}:${school}`}
-      school={school}
-      access={access}
-      sessionRevoke={sessionRevokeAdmitted(projection)}
-    />
+    <SchoolAccessTabs key={`${profile?.id}:${profile?.tenant_id}:${school}`} school={school} access={access}>
+      <GrantWorkspace school={school} access={access} sessionRevoke={sessionRevokeAdmitted(projection)} />
+    </SchoolAccessTabs>
   );
 }
 

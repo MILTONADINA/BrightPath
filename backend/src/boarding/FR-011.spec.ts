@@ -384,6 +384,7 @@ const OPERATIONS: Operation[] = [
         TENANT,
         new Date('2026-03-05'),
         SCHOOL_A_SCOPE,
+        ACTOR,
       ),
   },
   {

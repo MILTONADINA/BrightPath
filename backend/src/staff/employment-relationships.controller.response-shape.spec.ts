@@ -6,7 +6,7 @@ import {
   employmentWorld,
   shapeEncryption,
 } from './employment-relationships-shape.spec-helper';
-import { ACTOR, ORG, TENANT } from './staff-memory-prisma.spec-helper';
+import { ACTOR, ORG, TENANT, rowId } from './staff-memory-prisma.spec-helper';
 
 /** INV-CONTRACT-023: writes return stored rows; reads return the minimized projection. */
 describe('INV-CONTRACT-023 employment relationship responses match their published DTOs', () => {
@@ -105,6 +105,55 @@ describe('INV-CONTRACT-023 employment relationship responses match their publish
       roles,
     );
     expect(one.assignments).toHaveLength(2);
+    expect(
+      routeResponseMismatches(
+        EmploymentRelationshipsController,
+        'findOne',
+        one,
+      ),
+    ).toEqual([]);
+  });
+
+  it('findOne: each assignment carries its earliest ending, so a revoked one never reads as open-ended', async () => {
+    const { db, create, newIntent } = employmentWorld();
+    const { employment } = await create(newIntent());
+    const here = { tenant_id: TENANT, organization_id: ORG };
+    const [revoked, open] = [1, 2].map(() =>
+      db.seed('hr_staff_assignments', {
+        ...here,
+        employment_id: employment.id,
+      }),
+    );
+    const revoker = rowId();
+    for (const [day, actor] of [
+      ['2026-09-01', rowId()],
+      ['2026-05-01', revoker],
+    ]) {
+      db.seed('hr_staff_assignment_endings', {
+        ...here,
+        assignment_id: revoked.id,
+        effective_at: new Date(`${day}T00:00:00Z`),
+        actor_id: actor,
+        created_at: new Date('2026-04-30T09:00:00Z'),
+      });
+    }
+    const reads = new EmploymentRelationshipsReadService(
+      db.client(),
+      shapeEncryption(),
+    );
+    const one = await reads.findOne(TENANT, SCOPE, employment.id as string, []);
+    const byId = new Map(
+      (one.assignments as { id: string; ending?: object }[]).map((a) => [
+        a.id,
+        a,
+      ]),
+    );
+    expect(byId.get(revoked.id as string)?.ending).toEqual({
+      effective_at: new Date('2026-05-01T00:00:00Z'),
+      recorded_by: revoker,
+      recorded_at: new Date('2026-04-30T09:00:00Z'),
+    });
+    expect(byId.get(open.id as string)).not.toHaveProperty('ending');
     expect(
       routeResponseMismatches(
         EmploymentRelationshipsController,

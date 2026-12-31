@@ -1,0 +1,179 @@
+{
+  "verdict": "PARTIAL",
+  "verdict_reason": "FR-014 DL-1..DL-7 are built and their tests pass, and the operation catalogue check passes. The branch is not mergeable as it stands: 9 tests in 6 pinned census suites are red, and the reachability manifest and shared TypeScript projection are stale. Each needs a file this brief may not edit (see waits_on).",
+  "items": [
+    "J090"
+  ],
+  "base": "44978dfb4c4b83b59349aa9ee7ee3e0e8043f573",
+  "operation_catalogue_check": "sha256:885c7d012a5f0b00c8b85992b2b7199f13a8b68d788a3ba8801dc9574ea6dccb count=3329 unclassified=67 check",
+  "spec_map": [
+    {
+      "criterion": "DL-1",
+      "clause": "features/feature-06-boarding.md FR-014 DL-1",
+      "test": "backend/src/boarding/boarding-diet-limits.spec.ts 'FR-014 DL-1 declare' (8 cases); boarding-diet-limits.http.spec.ts 'gives an administrator who is not a guardian nothing'",
+      "red": "Expected: [NotFoundException: Learner not found] Received: [Error: not implemented]",
+      "green": "Tests: 38 passed, 38 total (four boarding-diet-limit* suites)",
+      "code": "backend/src/boarding/boarding-diet-limit-authority.helper.ts:34, backend/src/boarding/boarding-diet-limit.helper.ts:88"
+    },
+    {
+      "criterion": "DL-2",
+      "clause": "features/feature-06-boarding.md FR-014 DL-2",
+      "test": "backend/src/boarding/boarding-diet-limits.spec.ts 'FR-014 DL-2 replay and bounds' (5 cases)",
+      "red": "Received: [Error: not implemented]",
+      "green": "Tests: 38 passed, 38 total (four boarding-diet-limit* suites)",
+      "code": "backend/src/boarding/boarding-diet-limit.helper.ts:88"
+    },
+    {
+      "criterion": "DL-3",
+      "clause": "features/feature-06-boarding.md FR-014 DL-3",
+      "test": "backend/src/boarding/boarding-diet-limits.spec.ts 'FR-014 DL-3 withdraw' (8 cases)",
+      "red": "Received: [Error: not implemented]; for the withdrawal intent: Received promise resolved instead of rejected",
+      "green": "Tests: 38 passed, 38 total (four boarding-diet-limit* suites)",
+      "code": "backend/src/boarding/boarding-diet-limit.helper.ts:210"
+    },
+    {
+      "criterion": "DL-4",
+      "clause": "features/feature-06-boarding.md FR-014 DL-4",
+      "test": "backend/src/boarding/boarding-diet-limits.spec.ts 'FR-014 DL-4 guardian read' (2 cases); boarding-diet-limits.http.spec.ts",
+      "red": "Received: [Error: not implemented]; for the paging mode: Expected: \"LIVE_KEYSET\" Received: undefined",
+      "green": "Tests: 38 passed, 38 total (four boarding-diet-limit* suites)",
+      "code": "backend/src/boarding/boarding-diet-limit.helper.ts:166"
+    },
+    {
+      "criterion": "DL-5",
+      "clause": "features/feature-06-boarding.md FR-014 DL-5",
+      "test": "boarding-diet-limit-summary.pglite.spec.ts (2 cases); apps/portal Dashboard.test.tsx (2 new cases) and catering.test.ts 'rejects when the read fails'",
+      "red": "received [\"clinical only\", 2] instead of [\"no pork\", 2]; Unable to find an element with the text: Diet limits declared by guardians; promise resolved \"[]\" instead of rejecting",
+      "green": "Tests: 38 passed, 38 total (four boarding-diet-limit* suites); Dashboard.test.tsx Tests 12 passed (12); catering.test.ts Tests 12 passed (12)",
+      "code": "backend/src/boarding/boarding-diet-limit-summary.helper.ts:13, boarding-catering.service.ts:170, apps/portal/src/pages/support/catering/Dashboard.tsx:263, apps/portal/src/lib/api/catering.ts:161"
+    },
+    {
+      "criterion": "DL-6",
+      "clause": "features/feature-06-boarding.md FR-014 DL-6",
+      "test": "supabase/migrations/tests/boarding_guardian_diet_limits.test.mjs (7 cases)",
+      "red": "relation \"public.boarding_diet_limits\" does not exist; # pass 0 # fail 7",
+      "green": "# tests 7 # pass 7 # fail 0",
+      "code": "supabase/migrations/20261229223900_boarding_guardian_diet_limits.sql:21"
+    },
+    {
+      "criterion": "DL-7",
+      "clause": "features/feature-06-boarding.md FR-014 DL-7",
+      "test": "boarding-diet-limits.module.spec.ts (2 cases)",
+      "red": "Expected value: \"BoardingDietLimitsController\" Received array: []",
+      "green": "Tests: 38 passed, 38 total (four boarding-diet-limit* suites)",
+      "code": "backend/src/boarding/boarding-diet-limits.module.ts:7, backend/src/app.module.ts:307"
+    }
+  ],
+  "changed_assertions": [],
+  "own_test_corrections": [
+    "Flag test used IDENTITY_RELATIONSHIPS; the code reads BP_FLAG_IDENTITY_RELATIONSHIPS. Corrected after the code existed, then re-proved by mutation (relationship check removed: Received promise resolved instead of rejected).",
+    "HTTP test read body.message; the boarding error envelope puts it at body.error.message.",
+    "No assertion in a pre-existing test changed. Dashboard.test.tsx: the hook mock now reads a hoisted variable so the empty view can be tested."
+  ],
+  "lane": [
+    "apps/portal/src/lib/api/catering.ts",
+    "apps/portal/src/pages/support/catering/Dashboard.tsx",
+    "apps/portal/src/pages/support/catering/dietary-emoji.ts",
+    "apps/portal/src/tests/lib/api/catering.test.ts",
+    "apps/portal/src/tests/pages/support/catering/Dashboard.test.tsx",
+    "backend/openapi.json",
+    "backend/operation-catalogue.json",
+    "backend/prisma/schema.prisma",
+    "backend/src/app.module.ts",
+    "backend/src/boarding/boarding-catering.controller.ts",
+    "backend/src/boarding/boarding-catering.service.ts",
+    "backend/src/boarding/boarding-diet-limit-authority.helper.ts",
+    "backend/src/boarding/boarding-diet-limit-summary.helper.ts",
+    "backend/src/boarding/boarding-diet-limit-summary.pglite.spec.ts",
+    "backend/src/boarding/boarding-diet-limit.helper.ts",
+    "backend/src/boarding/boarding-diet-limits.controller.ts",
+    "backend/src/boarding/boarding-diet-limits.http.spec.ts",
+    "backend/src/boarding/boarding-diet-limits.module.spec.ts",
+    "backend/src/boarding/boarding-diet-limits.module.ts",
+    "backend/src/boarding/boarding-diet-limits.pglite-runner.mjs",
+    "backend/src/boarding/boarding-diet-limits.spec-helper.ts",
+    "backend/src/boarding/boarding-diet-limits.spec.ts",
+    "backend/src/boarding/dto/boarding-diet-limit.dto.ts",
+    "backend/src/release-catalogue/release-catalogue.entries.ts",
+    "features/feature-06-boarding.md",
+    "supabase/migrations/20261229223900_boarding_guardian_diet_limits.sql",
+    "supabase/migrations/tests/boarding_guardian_diet_limits.test.mjs"
+  ],
+  "migrations": [
+    "20261229223900_boarding_guardian_diet_limits.sql (additive, new table, no existing row read or written)"
+  ],
+  "commits": [
+    "b67ef94d docs(boarding): FR-014, Boarding sees only guardian-declared diet limits (J090, O81)",
+    "08a78298 test(boarding): failing tests for guardian-declared diet limits (J090, FR-014)",
+    "e7830a45 docs(boarding): FR-014 withdraw refusal is 403 and name the stored column",
+    "afb9bdc7 feat(boarding): guardian-declared diet limits; catering view stops reading clinical records (J090, O81)",
+    "9cc71e01 chore(contracts): regenerate OpenAPI and operation catalogue for diet-limit routes",
+    "9bb7d23c test(portal): failing tests for the declared-diet-limit card and failed dietary read (J090, FR-014)",
+    "b609009d fix(portal): dietary card names guardian declarations and a failed diet read rejects (J090, FR-014)",
+    "37b92472 docs(boarding): FR-014 withdrawal carries an intent and the guardian read states its paging mode",
+    "62a213c0 test(boarding): failing tests for the withdrawal intent and the stated paging mode (J090, FR-014)",
+    "d2498ef4 fix(boarding): withdrawal takes an intent id and the guardian read states LIVE_KEYSET (J090, FR-014)",
+    "7f275583 chore(contracts): regenerate OpenAPI for the diet-limit withdrawal intent and page shape"
+  ],
+  "design_choices": [
+    "Cut from dev 44978dfb: origin/feature/b86-wave-c2-20261222 has no diet-declaration lifecycle, so nothing is waited on from wave c2.",
+    "Authority is the guardian link to a live learner (plus a live guardian relationship when identity.relationships is on). No role list. Any link of the caller for that learner recording custody none refuses.",
+    "A declaration stays in force until withdrawn, even if the link is later removed (fail-safe for diet). Another current guardian may withdraw it only once the declarer is no longer one.",
+    "Declarations are scoped to the school the learner was in (ADR-006); after a transfer they must be declared again.",
+    "Free text of at most 100 characters rather than an invented closed list. At most 10 current limits per guardian per learner, as an abuse bound.",
+    "The boarding view is the existing catering aggregate (same path, shape and role list) re-sourced. No new capability and no per-learner staff view.",
+    "Withdrawal takes its own intent_id and the guardian read publishes pagination LIVE_KEYSET, because the release catalogue requires intent idempotency on effectful entries and a paging mode on catalogued list reads.",
+    "Catalogue entries borrow requirement BP-BOARDING-CUSTODY-001 / BP-BOARDING-CUSTODY-AC-001; no register row covers diet limits."
+  ],
+  "waits_on": {
+    "note": "Joiner changes to pinned censuses. Items 1 to 5 were applied temporarily (5 suites, 119 tests, one still red until the second value of item 3; that file then passed 91/91) and reverted. Item 6 (a) and (b) were applied temporarily with the matrix written to a scratch directory (3/3 passed, 179 entries, 348 requests) and reverted.",
+    "changes": [
+      "1. backend/src/common/guards/release-operation-disabled.census.G5.5.spec.ts: COMPILED_BINDINGS 3241 -> 3244; TYPED_CATALOGUE_BINDINGS 169 -> 172.",
+      "2. backend/src/common/tenancy/G3.3.catalogue-scope-census.spec.ts: CATALOGUED_TENANT_ROUTES 119 -> 122; add decider 'GuardianRelationshipHandler' (type, DECIDER_COUNTS 3, deciderOf returns it for bindings containing /boarding/diet-limits). These routes are decided by the guardian link inside the service, not by a guard; accepting that decider is a reviewer's call.",
+      "3. backend/src/common/tenancy/G3.3.first-half-operations.spec.ts: GUARD_IDS.length 73 -> 74; FIRST_HALF_IDS.at(-1) 'finance.refund.request' -> 'finance.due_policy.record'.",
+      "4. backend/src/common/separation-of-duty.census.spec.ts: add boarding.diet_limit.declare, .list and .withdraw to SINGLE_ACTOR_ENTRIES.",
+      "5. backend/src/release-catalogue/release-catalogue-fr-007.spec.ts: pin boarding.diet_limit.declare = POST /api/v1/boarding/diet-limits, .list = GET /api/v1/boarding/diet-limits, .withdraw = POST /api/v1/boarding/diet-limits/:id/withdraw.",
+      "6. backend/src/release-authority/production-mode-admission-census.spec.ts: (a) provide SentryService as { captureException: () => undefined }: the harness auto-mocks it as {}, so the boarding filter turns a 503 refusal into a 500; (b) read response.body.code ?? response.body.error?.code; (c) then regenerate with PRODUCTION_CENSUS_OUTPUT=<repo>/docs/security/inventories/production-mode-admission-census and --updateSnapshot, and run node scripts/vendor-backend-jest-inputs.mjs --write.",
+      "7. python3 scripts/masterpiece/reachability.py --write (6 new paths missing from the manifest).",
+      "8. node scripts/shared-ts-projection.mjs --write (3 new operations). Run the two Dart SDK generators where dart is installed; their --check could not run here."
+    ]
+  },
+  "checks": {
+    "pass": [
+      "tsc --noEmit (backend)",
+      "portal typecheck (0 errors)",
+      "eslint on changed files",
+      "generate-operation-catalogue --check",
+      "check-openapi-freshness",
+      "check-openapi-breaking",
+      "check-openapi-response-schemas",
+      "check-release-catalogue (unmapped_new=0)",
+      "check-portal-orphan-tests [36]",
+      "check-applied-schema-deps [43]",
+      "check-behavioural-proofs and check-cross-surface-source-proofs [44]",
+      "check-migration-rls",
+      "check-migration-review",
+      "check-domain-persistence-contract",
+      "check-dto-column-bounds",
+      "DTO binding checks",
+      "vendor-backend-jest-inputs --check"
+    ],
+    "related_specs": "jest --findRelatedTests over the changed backend files: Test Suites: 6 failed, 2441 passed, 2447 total; Tests: 9 failed, 29928 passed, 29937 total (the 6 are those in waits_on)",
+    "not_run": [
+      "semgrep ratchet (semgrep not installed)",
+      "Dart SDK freshness (dart not installed)",
+      "migration replay and canonical backend verification (need Docker, which the rules forbid)"
+    ]
+  },
+  "owner_must_add": [
+    "A requirement register row for guardian-declared diet limits.",
+    "Apply migration 20261229223900. Until then the diet-limit routes and the catering dietary view answer 503 naming it.",
+    "Tell schools: the catering dietary counts no longer come from medical records, so they are empty until guardians declare. Nothing was backfilled."
+  ],
+  "not_done": [
+    "No guardian screen: neither the portal nor the Flutter app can declare a limit yet, so the dietary view stays empty until one is built.",
+    "The boarding family is absent from a release-restricted runtime; nothing here is admitted or enabled.",
+    "The catering view keeps its existing LIMIT 100 on distinct limit texts and does not say when it truncates.",
+    "Other catering readers in apps/portal/src/lib/api/catering.ts still fall back to empty on a failed read; outside this item."
+  ]
+}

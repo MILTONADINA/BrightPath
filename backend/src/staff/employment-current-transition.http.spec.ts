@@ -42,6 +42,7 @@ function world(): GrantWorld {
     ...over,
   });
   const built = grantWorld({
+    tenants: [{ id: TENANT, timezone: 'Africa/Nairobi' }],
     staff: [
       member(STAFF, SCHOOL),
       member(QUIET, SCHOOL),
@@ -112,6 +113,24 @@ describe('J082 GET /staff/:id/employment-transitions/current', () => {
         effective_date: '2022-06-30',
       },
     });
+  });
+
+  it("counts a transition from the school's own day, not the UTC day", async () => {
+    // 22:30 UTC on 29 June is already 30 June in Nairobi.
+    jest.useFakeTimers({
+      now: new Date('2022-06-29T22:30:00Z'),
+      doNotFake: ['nextTick', 'setImmediate', 'setTimeout', 'setInterval'],
+    });
+    try {
+      const built = world();
+      built.named(CAPABILITY);
+      const response = await read(built, STAFF);
+      expect(response.body).toMatchObject({
+        current: { transition_type: 'retirement' },
+      });
+    } finally {
+      jest.useRealTimers();
+    }
   });
 
   it('says there is none for a member of the school with no transition', async () => {

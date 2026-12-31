@@ -1,10 +1,15 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
+import {
+  resolveTenantTimezone,
+  tenantCalendarDate,
+} from '../common/tenant-timezone.util';
 import { PrismaService } from '../prisma/prisma.service';
 import type { CurrentEmploymentTransitionResponseDto } from './dto/employment-current-transition.dto';
 
 /**
  * PROVISIONAL (J082): "current" is the transition with the latest effective
- * date that is not after today (UTC); a future-dated one is not yet current.
+ * date that is not after today in the tenant's timezone (INV-TIME-001); a
+ * future-dated one is not yet current.
  */
 @Injectable()
 export class EmploymentCurrentTransitionService {
@@ -26,7 +31,8 @@ export class EmploymentCurrentTransitionService {
       select: { id: true },
     });
     if (!member) throw new NotFoundException('Staff member not found');
-    const today = new Date(new Date().toISOString().slice(0, 10));
+    const timezone = await resolveTenantTimezone(this.prisma, tenantId);
+    const today = new Date(tenantCalendarDate(timezone));
     const rows = await this.prisma.employment_transitions.findMany({
       where: {
         tenant_id: tenantId,

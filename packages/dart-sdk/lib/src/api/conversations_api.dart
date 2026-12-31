@@ -11,9 +11,9 @@ import 'package:dio/dio.dart';
 import 'package:brightpath_api/src/api_util.dart';
 import 'package:brightpath_api/src/model/add_participants_dto.dart';
 import 'package:brightpath_api/src/model/conversation_message_versions_controller_list_versions200_response.dart';
+import 'package:brightpath_api/src/model/conversations_parent_teacher_controller_unread_count200_response.dart';
 import 'package:brightpath_api/src/model/create_conversation_dto.dart';
 import 'package:brightpath_api/src/model/edit_conversation_message_dto.dart';
-import 'package:brightpath_api/src/model/notification_controller_get_unread_count200_response.dart';
 import 'package:brightpath_api/src/model/send_conversation_message_dto.dart';
 
 class ConversationsApi {
@@ -908,9 +908,9 @@ class ConversationsApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future] containing a [Response] with a [NotificationControllerGetUnreadCount200Response] as data
+  /// Returns a [Future] containing a [Response] with a [ConversationsParentTeacherControllerUnreadCount200Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<NotificationControllerGetUnreadCount200Response>>
+  Future<Response<ConversationsParentTeacherControllerUnreadCount200Response>>
       conversationsParentTeacherControllerUnreadCount({
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -946,7 +946,7 @@ class ConversationsApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    NotificationControllerGetUnreadCount200Response? _responseData;
+    ConversationsParentTeacherControllerUnreadCount200Response? _responseData;
 
     try {
       final rawResponse = _response.data;
@@ -955,8 +955,8 @@ class ConversationsApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                  NotificationControllerGetUnreadCount200Response),
-            ) as NotificationControllerGetUnreadCount200Response;
+                  ConversationsParentTeacherControllerUnreadCount200Response),
+            ) as ConversationsParentTeacherControllerUnreadCount200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -967,7 +967,7 @@ class ConversationsApi {
       );
     }
 
-    return Response<NotificationControllerGetUnreadCount200Response>(
+    return Response<ConversationsParentTeacherControllerUnreadCount200Response>(
       data: _responseData,
       headers: _response.headers,
       isRedirect: _response.isRedirect,

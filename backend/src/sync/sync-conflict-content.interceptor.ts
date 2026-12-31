@@ -7,6 +7,7 @@ import {
 import { ModuleRef } from '@nestjs/core';
 import { catchError, from, mergeMap, Observable, throwError } from 'rxjs';
 import type { RoleScopedRequest } from '../auth/roles.guard';
+import { requireTenantId } from '../common/require-tenant-id';
 import { PrismaService } from '../prisma/prisma.service';
 import { isSyncOperationId } from './dto/sync-operation-batch-item.dto';
 import {
@@ -31,7 +32,7 @@ export class SyncConflictContentInterceptor implements NestInterceptor {
     // Resolved only when an answer carries a record.
     const reader = () => ({
       prisma: this.moduleRef.get(PrismaService, { strict: false }),
-      tenantId: req.user.tenant_id ?? '',
+      tenantId: requireTenantId(req.user.tenant_id),
       userId: req.user.sub,
     });
     const source = { reader, table: () => conflictTable(req, reader) };

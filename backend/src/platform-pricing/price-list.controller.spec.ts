@@ -2,8 +2,8 @@ import 'reflect-metadata';
 import {
   ExecutionContext,
   INestApplication,
-  Logger,
   RequestMethod,
+  ServiceUnavailableException,
 } from '@nestjs/common';
 import { GUARDS_METADATA, METHOD_METADATA } from '@nestjs/common/constants';
 import { Reflector } from '@nestjs/core';
@@ -13,17 +13,16 @@ import request from 'supertest';
 import type { App } from 'supertest/types';
 import { MFA_PROOF_MODE_KEY } from '../auth/mfa-proof.decorator';
 import { SupabaseGuard } from '../auth/supabase.guard';
-import { DomainException } from '../common/errors/domain.exception';
-import { ErrorCode } from '../common/errors/error-codes';
-import { ReleaseOperationGuard } from '../common/guards/release-operation.guard';
+import { ReleaseAdmissionGuard } from '../common/guards/release-admission.guard';
 import { ResponseInterceptor } from '../common/interceptors/response.interceptor';
 import { routeContext } from '../common/testing/app-module-routes.spec-helper';
 import { BrightPathValidationPipe } from '../common/validation/brightpath-validation.pipe';
 import { RESPONSE_DTO_KEY } from '../common/validation/response-projection';
 import { PlatformOperatorGrantGuard } from '../platform/platform-operator-grant.guard';
-import type { ReleaseDisableStateService } from '../release-control/release-disable-state.service';
-import type { ReleaseCatalogueAdmissionService } from '../release-catalogue/release-catalogue-admission.service';
-import { ReleaseCatalogueGateService } from '../release-catalogue/release-catalogue-gate.service';
+import {
+  buildGateIndex,
+  decideCatalogueGate,
+} from '../release-catalogue/release-catalogue-gate.helper';
 import { RELEASE_CATALOGUE_ENTRIES } from '../release-catalogue/release-catalogue.entries';
 import { PriceListController } from './price-list.controller';
 import { PriceListService } from './price-list.service';
@@ -432,51 +431,37 @@ describe('price list routes (FR-031, FR-032)', () => {
   });
 
   it.each(ROUTES.map((r) => [r[2], r[3], r[0], r[1]] as const))(
-    'a release-restricted runtime refuses %s %s until it is catalogued',
-    async (method, path, controller, name) => {
-      const warn = jest
-        .spyOn(Logger.prototype, 'warn')
-        .mockImplementation(() => undefined);
-      const env = process.env.NODE_ENV;
-      process.env.NODE_ENV = 'production';
+    'a release-restricted runtime refuses %s %s: its row is admitted by nothing',
+    (method, path, controller, name) => {
+      const binding = `${method} /api/v1${path}`;
+      const rows = RELEASE_CATALOGUE_ENTRIES.filter(
+        (entry) => entry.binding === binding,
+      );
+      expect(rows.map((row) => row.operation_class)).toEqual(['BUSINESS_HTTP']);
+      expect(
+        decideCatalogueGate({
+          binding,
+          index: buildGateIndex(RELEASE_CATALOGUE_ENTRIES),
+          admitted: new Set(),
+        }),
+      ).toMatchObject({ allow: false, code: 'RELEASE.OPERATION.DISABLED' });
+      const production = jest.replaceProperty(
+        process.env,
+        'NODE_ENV',
+        'production',
+      );
       try {
-        const guardOver = (entries: typeof RELEASE_CATALOGUE_ENTRIES) =>
-          new ReleaseOperationGuard(
-            new Reflector(),
-            {
-              isDisabled: () => Promise.resolve(false),
-              isDisabledFresh: () => Promise.resolve(false),
-            } as Partial<ReleaseDisableStateService> as ReleaseDisableStateService,
-            new ReleaseCatalogueGateService(
-              entries,
-              {} as ReleaseCatalogueAdmissionService,
-            ),
-          );
-        const binding = `${method} /api/v1${path}`;
-        const context = () =>
-          routeContext({
-            binding,
-            controller,
-            handler: handlerOf(controller, name),
-          });
-        const caught: unknown = await guardOver(RELEASE_CATALOGUE_ENTRIES)
-          .canActivate(context())
-          .catch((e: unknown) => e);
-        expect(caught).toBeInstanceOf(DomainException);
-        expect((caught as DomainException).code).toBe(
-          ErrorCode.RELEASE_OPERATION_DISABLED,
-        );
-        // Control: a typed entry for exactly this binding is what admits it,
-        // so the binding listed for the catalogue owner is the served one.
-        const typed = RELEASE_CATALOGUE_ENTRIES.find(
-          (e) => e.deny_only !== true && e.operation_class !== 'GENERIC_SYNC',
-        );
-        await expect(
-          guardOver([{ ...typed!, binding }]).canActivate(context()),
-        ).resolves.toBe(true);
+        expect(() =>
+          new ReleaseAdmissionGuard(new Reflector()).canActivate(
+            routeContext({
+              binding,
+              controller,
+              handler: handlerOf(controller, name),
+            }),
+          ),
+        ).toThrow(ServiceUnavailableException);
       } finally {
-        process.env.NODE_ENV = env;
-        warn.mockRestore();
+        production.restore();
       }
     },
   );

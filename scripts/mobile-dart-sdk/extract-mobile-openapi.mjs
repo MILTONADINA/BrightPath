@@ -37,6 +37,34 @@ const nativeSessionRoutes = {
     bearer: false,
   },
 };
+// Feature 09 phone notification inbox. List and unread count are enveloped;
+// the read receipt carries its own `success`, so it is published bare.
+const notificationRoutes = {
+  list: {
+    route: '/api/v1/notifications',
+    method: 'get',
+    operationId: 'NotificationController_getNotifications',
+    response: 'NotificationInboxPageDto',
+    status: '200',
+    enveloped: true,
+  },
+  unreadCount: {
+    route: '/api/v1/notifications/unread-count',
+    method: 'get',
+    operationId: 'NotificationController_getUnreadCount',
+    response: 'NotificationUnreadCountDto',
+    status: '200',
+    enveloped: true,
+  },
+  markRead: {
+    route: '/api/v1/notifications/{id}/read',
+    method: 'post',
+    operationId: 'NotificationController_markAsRead',
+    response: 'NotificationReadReceiptDto',
+    status: '200',
+    enveloped: false,
+  },
+};
 // Component schemas the mobile client needs without an operation referencing
 // them. Each entry must exist in the canonical spec (checked below).
 const MOBILE_SCHEMA_ROOTS = { AppRole: 'AppRole' };
@@ -145,6 +173,24 @@ function validateNativeSessionOperation(source, spec) {
   return operation;
 }
 
+function validateNotificationOperation(source, spec) {
+  const label = `${spec.method.toUpperCase()} ${spec.route}`;
+  const operation = operationAt(source, spec.route, spec.method, spec.operationId);
+  const schema = operation.responses?.[spec.status]?.content?.['application/json']?.schema;
+  const ref = spec.enveloped ? schema?.properties?.data?.$ref : schema?.$ref;
+  if (ref !== `#/components/schemas/${spec.response}`) {
+    throw new Error(`${label} must return ${spec.response}`);
+  }
+  const limit = (operation.parameters ?? []).find(
+    (parameter) => parameter.name === 'limit',
+  );
+  if (limit && limit.schema?.maximum !== 100) {
+    throw new Error(`${label} page bound changed`);
+  }
+  assertBearer(source, operation, label);
+  return operation;
+}
+
 function schemaNameFromRef(ref) {
   const prefix = '#/components/schemas/';
   if (!ref.startsWith(prefix)) {
@@ -196,7 +242,20 @@ export function extractMobileOpenApi(source) {
       validateNativeSessionOperation(source, spec),
     ]),
   );
-  const operations = [grade, events, attendance, commitRead, ...Object.values(native)];
+  const inbox = Object.fromEntries(
+    Object.entries(notificationRoutes).map(([name, spec]) => [
+      name,
+      validateNotificationOperation(source, spec),
+    ]),
+  );
+  const operations = [
+    grade,
+    events,
+    attendance,
+    commitRead,
+    ...Object.values(native),
+    ...Object.values(inbox),
+  ];
   // Operations are published verbatim, so an inline numeric enum there would
   // reach the generator un-normalised; refuse it instead.
   JSON.stringify(operations, (key, value) => {
@@ -266,6 +325,12 @@ export function extractMobileOpenApi(source) {
         Object.entries(nativeSessionRoutes).map(([name, spec]) => [
           clientRoute(spec.route),
           { post: native[name] },
+        ]),
+      ),
+      ...Object.fromEntries(
+        Object.entries(notificationRoutes).map(([name, spec]) => [
+          clientRoute(spec.route),
+          { [spec.method]: inbox[name] },
         ]),
       ),
     },

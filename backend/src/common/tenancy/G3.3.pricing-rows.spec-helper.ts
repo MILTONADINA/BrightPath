@@ -1,0 +1,101 @@
+/**
+ * INV-TENANCY-099: the platform pricing routes. The real route guard and the
+ * real price list authority decide, over the grant-store double: a LIVE
+ * platform-operator grant that itself holds the route's capability.
+ */
+import {
+  grantStoreFake,
+  OPERATOR,
+  seedGrant,
+  seedOperator,
+} from '../../auth/role-grants/role-grants.spec-helper';
+import { SupabaseGuard } from '../../auth/supabase.guard';
+import { PlatformOperatorGrantGuard } from '../../platform/platform-operator-grant.guard';
+import { OperatorGrantPriceListAuthority } from '../../platform-pricing/price-list-authority';
+import { PriceListController } from '../../platform-pricing/price-list.controller';
+import { SchoolOfferController } from '../../platform-pricing/school-offer.controller';
+import { requestGrantPrincipalId } from '../request-identity';
+import { asPrisma } from '../testing/prisma-double.spec-helper';
+import { ErrorCode } from '../errors/error-codes';
+import {
+  fromModule,
+  outcome,
+  requireGuard,
+  requireHandler,
+  type Prover,
+} from './G3.3.row-kit.spec-helper';
+
+const MANAGE = 'saas.catalog.manage';
+const APPROVE = 'saas.catalog.approve';
+/** A school account holding the same live PLATFORM grant. */
+const BOUND = '3b000000-0000-4000-8000-00000000003b';
+
+export const provePlatformPricing: Prover = async (route) => {
+  requireGuard(route, SupabaseGuard);
+  requireGuard(route, PlatformOperatorGrantGuard);
+  if (route.controller === PriceListController)
+    requireHandler(
+      route,
+      PriceListController,
+      'list',
+      'inForce',
+      'draft',
+      'approve',
+    );
+  else requireHandler(route, SchoolOfferController, 'draft', 'approve');
+  const capability = route.handler.name === 'approve' ? APPROVE : MANAGE;
+  const other = capability === APPROVE ? MANAGE : APPROVE;
+
+  const db = grantStoreFake();
+  const grant = seedOperator(db, { operations: [capability] });
+  db.profiles.rows.push({
+    id: BOUND,
+    tenant_id: 'a-tenant',
+    status: 'active',
+    archived_at: null,
+  });
+  seedGrant(db, {
+    principal_id: BOUND,
+    tenant_id: null,
+    organization_id: null,
+    scope_kind: 'PLATFORM',
+    role: 'platform_operator',
+    operations: [capability],
+  });
+  const guard = await fromModule(PlatformOperatorGrantGuard, asPrisma(db));
+  const authority = new OperatorGrantPriceListAuthority(asPrisma(db));
+  const decide = (
+    user: { sub: string; actorSub?: string } = { sub: OPERATOR },
+  ) =>
+    outcome(async () => {
+      const req = { user };
+      const context = {
+        switchToHttp: () => ({ getRequest: () => req }),
+      };
+      await guard.canActivate(context as never);
+      await authority.assert(requestGrantPrincipalId(req), capability);
+    });
+
+  const actual: Record<string, string> = {
+    positive: await decide(),
+    schoolAccount: await decide({ sub: BOUND }),
+    impersonated: await decide({ sub: OPERATOR, actorSub: BOUND }),
+  };
+  grant.operations = [other];
+  actual.otherCapabilityOnly = await decide();
+  grant.operations = [capability];
+  actual.beforeRevocation = await decide();
+  grant.status = 'REVOKED';
+  actual.afterRevocation = await decide();
+  return {
+    actual,
+    expected: {
+      positive: 'ADMIT',
+      schoolAccount: '403',
+      impersonated: '403',
+      otherCapabilityOnly: `403 ${ErrorCode.LIFECYCLE_OPERATION_NOT_GRANTED}`,
+      beforeRevocation: 'ADMIT',
+      afterRevocation: '403',
+    },
+  };
+};

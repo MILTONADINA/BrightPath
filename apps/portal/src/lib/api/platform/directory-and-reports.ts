@@ -177,16 +177,14 @@ export async function fetchCustomReports(): Promise<ReportDefinition[]> {
   return data;
 }
 
-export async function saveCustomReport(report: ReportDefinition): Promise<ReportDefinition> {
-  const { data } = await backendApi.post<ReportDefinition>('/platform/custom-reports', report);
-  return data;
+export async function saveCustomReport(_report: ReportDefinition): Promise<ReportDefinition> {
+  throw new Error('Custom report authoring is not available. No approved definition or persistence contract exists.');
 }
 
 export async function deleteCustomReport(_reportId: string): Promise<void> {
-  // No custom_reports table exists: GET /platform/custom-reports intentionally
-  // returns []. A DELETE would 404, so this is a no-op until a custom_reports
-  // table + CRUD endpoints are introduced (BLOCKED migration in the
-  // org_billing API-drift sweep).
+  // No custom_reports table or DELETE operation exists; resolving would report
+  // a deletion that did not happen.
+  throw new Error('Deleting a custom report is not available. No published operation deletes a definition.');
 }
 
 // ============================================================================
@@ -201,12 +199,8 @@ export interface CustomReportResult {
 }
 
 export async function runCustomReport(
-  reportId: string,
-  parameters?: Record<string, unknown>
+  _reportId: string,
+  _parameters?: Record<string, unknown>
 ): Promise<CustomReportResult> {
-  const { data } = await backendApi.post<CustomReportResult>(
-    `/platform/custom-reports/${reportId}/run`,
-    { parameters }
-  );
-  return data;
+  throw new Error('Running a custom report is not available. No published operation executes a report definition.');
 }

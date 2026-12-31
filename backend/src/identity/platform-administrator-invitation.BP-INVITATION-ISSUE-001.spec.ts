@@ -1,5 +1,9 @@
 import { plainToInstance } from 'class-transformer';
 import { validate } from 'class-validator';
+import {
+  isDutyRuleRead,
+  pairWithin,
+} from '../auth/duty-conflicts/duty-reads.spec-helper';
 import { ErrorCode } from '../common/errors/error-codes';
 import { issueRoleGrant } from '../auth/role-grants/role-grant-issue.helper';
 import { roleGrantInvitationPorts } from '../auth/role-grants/role-grant-invitation.ports';
@@ -136,7 +140,9 @@ function world() {
     { id: OPERATOR, email: OPERATOR_EMAIL, email_confirmed_at: NOW },
   ];
   const confirmedAddressRead = jest.fn(
-    (sql: { sql: string; values: unknown[] }) => {
+    (sql: { sql: string; values: unknown[] }, ...bound: unknown[]) => {
+      // The published duty-rule reads (FR-017) are the grant store's to answer.
+      if (isDutyRuleRead(sql)) return db.$queryRaw(sql, ...bound);
       const confirmedOnly = /email_confirmed_at\s+IS\s+NOT\s+NULL/i.test(
         sql.sql,
       );
@@ -458,6 +464,20 @@ describe('BP-INVITATION-ISSUE-001 FR-020 operator issues the first school admini
     expect(
       w.db.access_grants.rows.filter((g) => g.principal_id === NEW_ADMIN),
     ).toHaveLength(0);
+  });
+
+  it('BP-INVITATION-ACCEPT-001 FR-019 (feature 82): a published duty rule still refuses the first administrator grant and the invitation stays pending', async () => {
+    const w = world();
+    await w.issue();
+    w.db.dutyRules.platform = [pairWithin('school_administrator')];
+    // A refused grant rule rolls the acceptance back with this answer.
+    await expect(w.accept(w.tokens[0])).rejects.toMatchObject({
+      response: { code: ErrorCode.RELEASE_OPERATION_DISABLED },
+    });
+    expect(
+      w.db.access_grants.rows.filter((g) => g.principal_id === NEW_ADMIN),
+    ).toHaveLength(0);
+    expect(w.invitations.rows[0].state).toBe('pending');
   });
 
   it('BP-TENANT-RESTRICT-001 FR-022 / BP-INVITATION-ACCEPT-001 FR-019: a tenant restricted after issue refuses acceptance inside the transaction and creates no grant', async () => {

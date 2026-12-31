@@ -100,6 +100,8 @@
 - **FR-025** (`BP-COMMS-MESSAGE-LIFECYCLE-001`, `BP-FILE-ATTACH-001`): Rich content MUST pass an allowlisted versioned sanitizer; attachments MUST use the file lifecycle of [Feature 15](feature-15-durable-process.md), never a public or provider URL.
 - **FR-026** (all 21 rows; `BP-GLOBAL-AC-013`): Register applicability differs per row and MUST be honoured: the six atomic rows `BP-COMMS-BLOCK-001`, `BP-COMMS-EMERGENCY-001`, `BP-COMMS-PREFERENCE-001`, `BP-COMMS-PROVIDER-CHANNEL-001`, `BP-COMMS-READ-ACK-001` and `BP-COMMS-REPORT-001` have `BP_GLOBAL_AC_005` (offline/degraded states) and `BP_GLOBAL_AC_006` (school timezone, exact money for channel cost) `PENDING` and every other cell `APPLIES`; the remaining fifteen rows have `BP_GLOBAL_AC_001` to `012` `PENDING` and `013` `APPLIES`. A `PENDING` cell blocks activation of its row; the implementation MUST still meet AC-001 to AC-012 (notably AC-004 one `intent_id` per send/dispatch/moderation step, AC-006 quiet hours evaluated in the school timezone and cost as exact minor units with currency, AC-007 minimised previews, AC-011 signals with owner, threshold and runbook, AC-012 mutation proof) so the LB-06 review can mark them `APPLIES` or `N/A:<decision-receipt-ref>` without rework.
 - **FR-027** (communication safety capability projection, roadmap item J063; applies FR-024 to one read): `GET /communication/capabilities` MUST tell the signed-in caller which of the sixteen communication safety capabilities the server would currently grant that caller (`communication.block`, `communication.report`, `communication.preference.set`, `communication.outbox.read`, `communication.moderation.view`, `.triage`, `.decide`, `.appeal.resolve`, `.restrict`, `.restore`, `communication.emergency.initiate`, `.confirm`, `.exception`, `.escalate`, `.cancel`, `.close`) as two lists, `{capabilities, undetermined}`. A capability MUST be in `capabilities` only when the caller-level authority its operation asks passes for that caller in the session's tenant and at the same scope the operation asks it: tenant-wide for block, report, preference and moderation; the named leaf school (`organization_id`) for outbox read and emergency; emergency MUST also pass that operation's release admission first. A role name or rank MUST NOT create a capability. A capability whose authority source errors, and a school-scoped capability when no school is named or the school cannot be checked, MUST be listed in `undetermined` and never in `capabilities`; only two empty lists mean "none". A named school that is not one of the tenant's schools MUST be refused with `RESOURCE.NOT_FOUND`, unknown and other-tenant ids alike. The projection is not authority: every operation decides again, including its participation, conflict and own-record checks and the global request gates, none of which the projection reflects. The response names no person, school or tenant, is not cached, is limited to 60 reads per minute, and the read stays refused in a release runtime until the release catalogue admits it.
+- **FR-028** (`BP-COMMS-PROVIDER-CHANNEL-001`): Until a message composed in the browser has an approved governed server dispatch (SMS waits for the owner; FR-029), the portal composer MUST say that sending from it is not available before any send is attempted, MUST NOT claim that no send operation is published, and MUST NOT read recipients, reserve or record quota, or call a provider. *Verified by:* `apps/portal/src/tests/bindings-1/`.
+- **FR-029** (`BP-COMMS-PROVIDER-CHANNEL-001`): The browser MUST NOT create recipient notification rows: no published operation accepts a browser-built recipient list, so the portal MUST refuse that action as not available, send no request and report no recipient as notified; a send goes only through the governed server dispatch. *Verified by:* `apps/portal/src/tests/bindings-1/`.
 
 ### Global acceptance applicability (BP-GLOBAL-AC-013, generated from the register)
 
@@ -238,6 +240,29 @@ Portal under `/portal/communication/*` (React 18 + MUI v7). Native (Material 3) 
 - **Emergency console**: separate route, distinct visual identity, two-person confirmation, cancel and fallback list; accessible, localized templates; no ordinary compose path leads here.
 - **Accessibility**: WCAG 2.2 AA; status by text and icon; live-region announcements for new messages; RTL mirroring tested; focus management in dialogs; touch targets >= 48 x 48 CSS px on web and 48 dp on native (UX_SPEC section 7; the WCAG 2.2 24 x 24 px floor only as a recorded exception); screen-reader labels for all icon buttons; error messages in plain language.
 - **Performance**: thread lists virtualized beyond 100 rows; no content in the service worker; images/files only through the file lifecycle.
+
+### Phone notification inbox
+
+The caller's own in-app notification records, read on the native app. A notification is not a message: FR-014 (`BP-COMMS-READ-ACK-001`) owns the message read acknowledgement and its separation from push and provider delivery, and the same separation applies here (a push wake or a provider acceptance never marks a notification read). This section adds no register row, admits no operation and enables nothing: the three routes are listed DISABLED in the release catalogue under `BP-COMMS-READ-ACK-001`, which no profile enables, so a release runtime refuses them.
+
+Served contract, caller and tenant taken from the verified session only:
+
+| Method | Path | Request | Result |
+|--------|------|---------|--------|
+| `GET` | `/notifications` | `limit`, `after` (opaque cursor), `unreadOnly`; `before` and `sort` are published and not applied | `data[]` of `{id, title, message, type, channels[], read, createdAt, data {route?, type?, category?, id?}}`, `meta {total, limit, hasMore, nextCursor}` and `pagination: LIVE_KEYSET` |
+| `GET` | `/notifications/unread-count` | none | `{count}` |
+| `POST` | `/notifications/{id}/read` | none | `{success, read}` |
+
+- **NI-1 Typed, minimal responses**: each of the three routes declares a response DTO and serves no field that DTO does not name. An item carries no tenant id, no recipient id and no stored metadata map: `data` holds only the four route fields, each only when it is well formed.
+- **NI-2 Caller and tenant scope**: another user, or the same user in another tenant, never sees, counts or marks a notification. Every read and write carries both the recipient and the tenant predicate.
+- **NI-3 Paging**: a page holds at most 100 rows. The cursor returns the following rows with none repeated and none skipped, including rows created in the same instant. Paging is by cursor only (INV-VERIFY-202): the response states `LIVE_KEYSET` and a page number is refused.
+- **NI-4 Truthful receipt**: `read` is `true` only when the caller's own notification is now recorded as read. A missing id and another person's id answer identically with `read: false`.
+- **NI-5 Session binding**: the screen's port is bound to the generated mobile operations only while a user is signed in with a tenant, one instance per user, tenant and school. A token refresh keeps the instance: while it re-hydrates the session, the same user and tenant still count as signed in. Sign-out or a change of user, tenant or school replaces it. With no such session the port is unavailable: the screen says notifications are not available on this phone and makes no request.
+- **NI-6 Screen states**: loading; empty only after an authoritative empty answer; list with each row's read state in text; offline ("Connect to load notifications") when nothing reached the server, a rejected certificate included, but not a timeout after sending; refused (no records stay on screen, no retry of a refusal); error with retry; next page. A failed load is never shown as empty. The phone turns an unread row to read only on a `read: true` receipt; there is no queued or offline mark-read and no local copy.
+- **NI-7 Session change**: an answer that arrives for an earlier feed or an earlier load is discarded.
+- **NI-8 Destinations and accessibility**: a row opens a screen only through the native `NotificationRouter`; an unknown or malformed destination is not navigable. Rows and actions carry semantics labels and the screen holds at 200 percent text scale.
+- **NI-9 Opening marks read** (decided 2026-12-23): opening an unread row records its read receipt, and the "Mark as read" button stays. The screen opens without waiting for the receipt and whatever its outcome; if the mark fails the row stays unread and says so. Opening a read row records nothing, and a row that cannot be opened is marked only by the button.
+- **NI-10 Route**: the app serves the inbox at `/notifications` behind the same session redirect and capability admission as its sibling screens. A signed-out session is sent to sign in; a session whose admitted projection does not name `BP-COMMS-READ-ACK-001` for its own user and tenant reaches no inbox and sends no request.
 
 ---
 
@@ -450,7 +475,8 @@ boundary now accepts `message_ref` and `audience_ref` as the API table requires.
 An immutable backend-held `comm_dispatch_audiences` definition binds its sender,
 tenant, leaf school, conversation, purpose and reviewed locale;
 `comm_dispatch_audience_members` names stored purpose-specific relationships.
-No public definition writer or automatic prototype import is introduced.
+No automatic prototype import is introduced; the only definition writer is the
+two-person publication of "Audience and quiet-hours policy lifecycles" below.
 Acceptance reads the canonical `conversation_messages` source, checks current
 sender/recipient participation, derives current recipients and commits its
 sanitized `comm_messages` snapshot, recipient operations, audit and outbox in one
@@ -516,6 +542,72 @@ separate-process worker-death cases in
 doubles and isolated migration fixture are not canonical backend, live-provider,
 graph-convergence or release evidence. Whole-feature FR-022/FR-024 coverage is
 not claimed by this bounded FR-023 change.
+
+### Audience and quiet-hours policy lifecycles (FR-023, FR-024, FR-026 AC-006)
+
+Both records are versioned and append-only: a correction is a new version that
+supersedes. A draft, a published audience and a signed policy are never updated or
+deleted, and no window or audience is seeded or imported. Drafts are held apart
+from the records the readers use, so no reader can take a draft. Every list is
+paginated (100 at most), every write carries `intent_id` (a replay returns the
+first result; the same `intent_id` with another body is refused
+`COMM_INTENT_REUSED`), and every route stays refused in a release runtime until
+the catalogue admits it. An impersonation session can neither draft nor approve.
+Role names grant nothing.
+
+Acceptance criteria of this section:
+
+1. An audience is drafted for one purpose and published by a different,
+   school-named person; a published version is superseded, never edited.
+2. A quiet-hours version is drafted and signed by a different, school-named
+   person; the worker applies only the signed version in force and otherwise
+   suppresses.
+3. Dispatch uses only the published audience version in force, never one
+   published for another purpose, and otherwise refuses.
+4. No record, member or policy of another tenant or school is returned or
+   accepted.
+5. Routes are validated and paginated, a replay is applied once, every operation
+   is refused in a release runtime, and the database keeps both records
+   append-only and closed to client roles.
+
+**Audience.**
+
+- Draft: a staff member who holds `communication.dispatch` for the school drafts
+  one audience for exactly one purpose, one conversation they are a current
+  participant of, one reviewed locale, and its members. The drafter is the only
+  person who may later dispatch with it (`sender_principal_id`).
+- Member: a recipient relationship the drafter can already see under the FR-015
+  recipient-link read rule (a school role scope that covers the learner's school),
+  of the same tenant and purpose, current and dispatchable, of a learner of that
+  school, naming a guardian of that tenant. Anything else is refused
+  `COMM_AUDIENCE_MEMBER_NOT_AVAILABLE` with one answer for every reason.
+- Publish: a person the school named for family `communication.audience`, never
+  the drafter. Members are checked again. With no such person named the publish
+  step only is refused `COMM_APPROVER_REQUIRED_INVITE_AND_NAME`; the drafter is
+  refused `COMM_SELF_APPROVAL_REFUSED`.
+- Supersede: a new draft names the published audience it replaces; it keeps that
+  series and purpose and takes the next version. Only the version in force can be
+  superseded (`COMM_AUDIENCE_NOT_IN_FORCE`), and a version has one successor.
+- Dispatch reads only the published version in force: an unpublished or superseded
+  `audience_ref` is refused with the same uniform `OPERATION_NOT_PERMITTED` as an
+  unknown one. A message takes its purpose from the audience; only relationships
+  of that purpose receive it. A dispatch accepted under version N stays on N.
+
+**Quiet-hours policy.**
+
+- Draft: a staff member who holds `communication.dispatch` for the school enters
+  channel, window (`none`, or `daily` start and end minute), IANA time zone,
+  effective interval and reason. All values are the school's data.
+- Sign: a person the school named for family `communication.quiet_hours`, never
+  the drafter, with the same two refusal codes as above. A draft whose version is
+  not newer than the latest signed one is refused `COMM_QUIET_HOURS_STALE_VERSION`.
+- The worker reads only the signed version in force: the highest signed version
+  whose `effective_from` has passed. When that version has ended, an older
+  superseded version does not come back and the worker suppresses
+  (`QUIET_HOURS_POLICY_NOT_SIGNED`), as it does when none was ever signed.
+
+The grant of the two approver families is not issued here: the port's default
+refuses until the school-named approver grant binds it.
 
 ## Testing Strategy & Quality Gates
 

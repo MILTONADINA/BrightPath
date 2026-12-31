@@ -64,10 +64,10 @@ export default function StaffTransferForm({ nodes }: StaffTransferFormProps) {
     queryKey: ['tenancy-lifecycle', 'transfer-staff', source, search],
     enabled: source !== '',
     queryFn: async () => {
-      const response = await backendApi.get<{ data?: StaffRow[] }>('/staff', {
-        params: { organizationId: source, search: search.trim() || undefined, page: 1, limit: 25 },
+      const response = await backendApi.get<{ items?: StaffRow[] }>('/organization/staff-transfers/candidates', {
+        params: { organizationId: source, search: search.trim() || undefined },
       });
-      return response.data?.data ?? [];
+      return response.data?.items ?? [];
     },
   });
 

@@ -1,0 +1,187 @@
+{
+  "verdict": "PARTIAL",
+  "first_line": "DECISION NEEDED: the merged report-card delivery DTOs take school_id from the caller (dto-invariants red). SPEC EDITS BEYOND THE MERGES: feature 33's second FR-016..FR-021 block is now FR-028..FR-033, FR-021 (first block) is marked superseded, the family is spelled security.entry_procedures, and the clause count reads 33.",
+  "head": "eeb9adb2de (code head; the commit that adds this report follows it)",
+  "branches": [
+    {
+      "branch": "bld-approver-grants",
+      "merged_commit": "97bfc55314 (merge fafa97f895, then 71e1d71304)",
+      "conflicts": "none; it changed docs/security/inventories/crypto-inventory.json (forbidden), which 71e1d71304 restores to the batch bytes. That merge commit was made with -m instead of a message file.",
+      "modules_registered": "none needed",
+      "ports_bound": [],
+      "error_codes_added": [],
+      "casts_removed": "none added by this wiring",
+      "note": "adapter files unchanged"
+    },
+    {
+      "branch": "bld-nb-security-ops",
+      "merged_commit": "b3f745e3dd (merge 988d37476c)",
+      "conflicts": "no textual conflict. Feature 33 then held FR-016..FR-021 twice (this branch and the next): this branch's block renumbered FR-016->028, 017->029, 018->030, 019->031, 020->032, 021->033, with its test titles and code comments. Its migration comments and merged evidence files keep the old numbers.",
+      "modules_registered": "registered by the branch in SecurityGovernanceModule, SecurityProfileLifecycleModule, RedirectAllowlistLifecycleModule. Added here: ApproverGrantsModule import and the approver factory in SecurityGovernanceModule. The three app.module imports are the owner's.",
+      "ports_bound": [{ "port": "SECURITY_SCHOOL_APPROVERS", "family": "security.entry_procedures", "transaction": "passed: checked before, and again on the publishing transaction" }],
+      "ports_left": ["security.retention_policy (no family in the closed list)", "SECURITY_PLATFORM_OPERATORS", "SECURITY_CAPABILITY_GRANTS"],
+      "error_codes_added": ["SECURITY.VERSION.APPROVER_REQUIRED", "SECURITY.VERSION.SELF_APPROVAL", "SECURITY.VERSION.OPERATOR_REQUIRED", "SECURITY.VERSION.STALE", "SECURITY.VERSION.ALREADY_PUBLISHED", "SECURITY.VERSION.INVALID", "SECURITY.VERSION.WEAKENING_UNACKNOWLEDGED"],
+      "casts_removed": "as never doubles in governed-fake-db.spec-helper.ts and the redirect, profile, entry and retention service specs",
+      "note": "NOT DONE: SECURITY_CAPABILITY_GRANTS could not be bound inside SecurityGovernanceModule, because no provider of it exists: git grep 'provide: SECURITY_CAPABILITY_GRANTS' over backend/src finds only the test double in security-governance.http.spec.ts. Drafting stays refused."
+    },
+    {
+      "branch": "bld-module-build-security-audit",
+      "merged_commit": "9e338dcbc3 (merge 8a25e12f58)",
+      "conflicts": "no textual conflict; see the clause ids above",
+      "modules_registered": "registered by the branch in SecurityOpsModule and AuditModule (both already imported). Added here: ApproverGrantsModule import and the approver factory in SecurityOpsModule.",
+      "ports_bound": [{ "port": "SECURITY_ROUND_APPROVERS", "family": "security.round_assignments (was security_round_assignments)", "transaction": "passed on issue, revoke and reassign; the list read has none" }],
+      "ports_left": ["SECURITY_LIFECYCLE_AUTHORITY", "OPERATION_EVIDENCE_COLLECTORS (no family operation_evidence_collection)"],
+      "error_codes_added": ["SECURITY.LIFECYCLE.{INVALID,STALE_OR_REUSED,AUTHORITY_NOT_AVAILABLE,AUTHORITY_REQUIRED,SELF_DECISION,APPOINTEE_NOT_NAMED}", "SECURITY.ROUND_APPROVER.{NOT_AVAILABLE,REQUIRED,NOT_NAMED}", "OPERATION_EVIDENCE.{PUBLICATION.NOT_AVAILABLE,COLLECTOR.REQUIRED,COLLECTOR.NOT_NAMED,PUBLICATION.INVALID,ARTIFACT.MISMATCH,PUBLICATION.STALE_OR_REUSED,RESULT.FAILED,RESULT.INVALID}"],
+      "casts_removed": "as never doubles in operation-evidence-lifecycle, operation-evidence-routes, security-approver-not-named, security-governed-lifecycle (spec and helper), security-governed-routes and security-round-assignment-lifecycle",
+      "note": "DONE: the two refusing routes, their service methods, NotAvailableView and their assertions are removed; the lifecycle serves both paths."
+    },
+    {
+      "branch": "bld-module-build-sync-offline",
+      "merged_commit": "a4692a8616 (merge 2c6cbc0ffa)",
+      "conflicts": "backend/prisma/schema.prisma: both sides added models at the end of the file; all models kept",
+      "modules_registered": "registered by the branch: ReportCardDeliveryModule, imported by the already imported report-card issues module",
+      "ports_bound": [],
+      "ports_left": ["REPORT_CARD_DELIVERY_APPROVERS (no family report_card_delivery). The delivery service runs serializable transactions, which the adapter refuses: a future binding must not pass that transaction."],
+      "error_codes_added": ["REPORT_CARD.DELIVERY.{EVIDENCE_REQUIRED,SELF_APPROVAL,APPROVER_REQUIRED,POLICY_INVALID,CONFIRMATION_NOT_AVAILABLE,OBSERVATION_INVALID,CLOCK_INVALID,INTENT_CONFLICT,POLICY_CHANGED,POLICY_NOT_AVAILABLE,ISSUE_NOT_CURRENT,CHANNEL_NOT_APPROVED,OBSERVATION_SUPERSEDED,RETRY}"],
+      "casts_removed": "none found",
+      "note": "open findings listed below, not fixed"
+    }
+  ],
+  "spec_map": [
+    {
+      "criterion": "AC1",
+      "clause": "brief SPEC line (features/README.md); no behaviour clause",
+      "test": "git diff 7a0113f30a HEAD over the forbidden paths, and over \"*baseline*\" and \"*census*\"",
+      "red": "after merge 1: docs/security/inventories/crypto-inventory.json differed (\"files\": 685 -> 686)",
+      "green": "both diffs print nothing",
+      "code": "docs/security/inventories/crypto-inventory.json"
+    },
+    {
+      "criterion": "AC2",
+      "clause": "FR-016..FR-032 features/feature-33; FR-014..FR-017 features/feature-55; FR-039..FR-046 features/feature-31",
+      "test": "backend/src/security-ops/wave-b-module-wiring.spec.ts",
+      "red": "mutant (retention controller dropped from the module): 'Nest could not find SecurityRetentionPoliciesController element'; Tests: 1 failed, 13 skipped",
+      "green": "Tests: 14 passed, 14 total",
+      "code": "the six feature modules; new routes all answer 503 RELEASE_AUTHORITY_UNAVAILABLE in production mode"
+    },
+    {
+      "criterion": "AC2 (one mechanism)",
+      "clause": "FR-029, FR-030 features/feature-33",
+      "test": "backend/src/security-ops/security-superseded-routes.spec.ts",
+      "red": "+   \"POST security-ops/entry-procedures\", (and the same for retention-policies)",
+      "green": "passed in src/security-ops: Tests: 423 passed, 423 total",
+      "code": "security-governed.controller.ts"
+    },
+    {
+      "criterion": "AC3",
+      "clause": "FR-019, FR-027, FR-029 features/feature-33; FR-025..FR-028 features/feature-30",
+      "test": "backend/src/security-ops/security-approver-binding.spec.ts",
+      "red": "before the binding: 'Rejected to value: [HttpException: Only a person the school named for this record may publish it]' and received SECURITY_ROUND_APPROVER_NOT_AVAILABLE. Mutant without authorize(tx): 'Received promise resolved instead of rejected' on the revoked-between case.",
+      "green": "passed in src/security-ops: Tests: 423 passed, 423 total",
+      "code": "security-approver-bindings.helper.ts, security-governance.module.ts, security-ops.module.ts, security-entry-procedure-publish.helper.ts"
+    },
+    {
+      "criterion": "AC4",
+      "clause": "BP-ERROR-CONTRACT-001",
+      "test": "backend/src/common/errors/error-contract-wave-b.spec.ts, error-contract-unregistered.ratchet.spec.ts, error-contract-rows.spec.ts",
+      "red": "'Received has value: null' (unregistered codes); ratchet 'Expected: <= 1095 Received: 1096' with one row missing",
+      "green": "none of these is among the three failing suites of src/common (678 passed)",
+      "code": "error-codes.ts, error-contract-wave-b-rows.ts, error-contract.registry.ts"
+    },
+    {
+      "criterion": "AC5",
+      "clause": "brief AC5",
+      "test": "grep over added lines of git diff 71e1d71304 -- backend/src: '[ )}]as (never|any|unknown)|eslint-disable|@ts-ignore|@ts-expect-error|@ts-nocheck'",
+      "red": "as never hits, for example security-governed-lifecycle.spec-helper.ts 'new FacilitySafetyDecisionService(db as never, authority)'",
+      "green": "no output",
+      "code": "the spec files above. Still present: narrowing assertions such as 'as { id: string }' and 'as Row'; and the request double Object.create(express.request, ...) in two specs, which TypeScript types as any."
+    },
+    {
+      "criterion": "AC6",
+      "clause": "brief AC6",
+      "test": "module runs, whole-backend tsc, tenancy check",
+      "red": "see reds_left",
+      "green": "tsc --noEmit --incremental false exit 0; tenancy '114 current / 114 recorded identities'",
+      "code": "whole tree"
+    },
+    {
+      "criterion": "AC7",
+      "clause": "brief AC7",
+      "test": "docs/evidence/b86-wave-b-owner-list.json (documentation criterion, no executable test)",
+      "red": "not applicable: the file did not exist",
+      "green": "not applicable: document",
+      "code": "docs/evidence/b86-wave-b-owner-list.json"
+    }
+  ],
+  "audit_items": {
+    "note": "No item is FULLY CODED IN THE WAVE. Every one also needs catalogue entries, regenerated clients and screens.",
+    "J129": "lifecycle served (the security-audit report called it NOT CODED); blocked by app.module import, the capability grant source, and no route that names an approver",
+    "J131": "lifecycle served; blocked as J129, and by the missing retention approver family; periods are the school's and counsel's",
+    "J134": "blocked by app.module import, platform operator port, persistence registration",
+    "J199": "blocked by app.module import, platform operator port, persistence registration",
+    "J105": "no work, per the security-operations report",
+    "J130": "approver bound; blocked by no route that names an approver; same officer, same round is not reissued",
+    "J132": "blocked by the appointment authority binding",
+    "J133": "blocked by the appointment authority binding and a safety capability id; the order creator can still certify",
+    "J140": "blocked by the collector and pipeline binding and the missing family; retention waits for counsel",
+    "J166": "positive boundary publication waits for counsel and a release-profile producer",
+    "J169": "blocked by the missing approver family, no provider dispatch or SENT clause, the school_id decision",
+    "J203": "creating a retained report waits for counsel"
+  },
+  "tests": [
+    { "module": "security-ops", "command": "jest src/security-ops --maxWorkers=2", "last_line": "Test Suites: 46 passed; Tests: 423 passed; Statements 92.27%" },
+    { "module": "audit", "command": "jest src/audit --maxWorkers=2", "last_line": "Test Suites: 76 passed; Tests: 591 passed; Statements 98.69%" },
+    { "module": "common", "command": "jest src/common --maxWorkers=2", "last_line": "Test Suites: 3 failed, 678 passed; Tests: 5 failed, 9037 passed; Statements 93.94%" },
+    { "module": "record-boundaries", "command": "jest src/record-boundaries --maxWorkers=2", "last_line": "Test Suites: 81 passed; Tests: 707 passed; Statements 96.65%" },
+    { "module": "sync", "command": "jest src/sync --maxWorkers=2", "last_line": "Test Suites: 99 passed; Tests: 999 passed; Statements 92.7%" },
+    { "module": "offline", "command": "jest src/offline --maxWorkers=2", "last_line": "Test Suites: 31 passed; Tests: 202 passed; Statements 97.91%" },
+    { "module": "approver-grants", "command": "jest src/approver-grants --maxWorkers=2", "last_line": "Test Suites: 6 passed; Tests: 108 passed" },
+    { "module": "repo-contract (whole; run once, outside the brief's list)", "command": "jest -c jest.repo-contract.config.js --maxWorkers=2", "last_line": "Test Suites: 92 passed, 92 total; Tests: 543 passed, 543 total" },
+    { "module": "sync-offline PGlite probes", "command": "node docs/evidence/module-build-sync-offline-persistence-20261222.mjs; node docs/evidence/module-build-sync-offline-r3-guards.mjs", "last_line": "PGLITE_DRAFT_PASS ...; PGLITE_GUARD_MUTATIONS_PASS: 6 guards" },
+    { "module": "types and lint", "command": "tsc --noEmit --incremental false (16 GB); eslint --max-warnings=0 on the changed .ts files", "last_line": "both exit 0" },
+    { "module": "checks", "command": "check-release-catalogue; check-spec-traceability; check-backend-jest-mount-scope; script-tests-registered; features/test_check_specs.py", "last_line": "failures=0 unmapped_new=0; PASS; PASS; tests 15 pass 15; Ran 8 tests OK" }
+  ],
+  "reds_left": [
+    { "check": "release-operation-disabled.census.G5.5.spec.ts (3 tests)", "cause": "compiled counts 3259, 3088, 3254 against pins 3241, 3070, 3236: 18 routes, matching 10 security-audit and 8 sync-offline routes", "red_on_batch_head": "not run on the head; the difference equals the wave's routes. Owner pin." },
+    { "check": "dto-invariants.spec.ts FR-004", "cause": "DeliveryDecisionBodyDto.school_id and DeliveryPageQueryDto.school_id", "red_on_batch_head": "no: the DTO file is added by this wave. Owner decision." },
+    { "check": "openapi-projected-response.spec.ts FR-008", "cause": "openapi.json holds no report-card delivery schema (the spec does not name the missing one)", "red_on_batch_head": "not run on the head. Owner regeneration." },
+    { "check": "generate-operation-catalogue --check", "cause": "STALE: new routes", "red_on_batch_head": "not determined" },
+    { "check": "security-inventories --check", "cause": "crypto-inventory.json stale; the restored approver-grants regeneration is at least one cause", "red_on_batch_head": "not determined" },
+    { "check": "check-migration-rls", "cause": "4 control-plane tables added by migrations 20261223002002 and 002003", "red_on_batch_head": "no: tables are the wave's" },
+    { "check": "check-domain-persistence-contract", "cause": "4 unreviewed closed classes and 1 unregistered JSON column, all the wave's tables", "red_on_batch_head": "no for these five NEW entries" },
+    { "check": "check-migration-review", "cause": "RESTORE_PATH_MISSING on 20261222123000, 125000, 125100 (4 tables); no migration was edited", "red_on_batch_head": "no: migrations are the wave's" }
+  ],
+  "changed_merged_tests": [
+    "family string security.entry_procedure -> security.entry_procedures (entry service and governance http specs); security_round_assignments -> security.round_assignments (round lifecycle and not-named specs, PGlite runner)",
+    "extra arguments now asserted: a transaction on round writes; undefined person and transaction on lifecycle hasNamedApprover",
+    "governance boot test: now proves an unnamed request refuses, not that the default binding refuses",
+    "removed: the refusing-route test in security-governed-routes.spec.ts, and the two refusal assertions inside 'fails visibly without a bound authority source' (the test stays)"
+  ],
+  "fixed_on_the_way": [
+    "fr-001-route-inventory DTO bounds was red from the security-audit branch (OperationEvidencePublishDto.declared_evidence_kinds had no size bound): added @ArrayMaxSize(EVIDENCE_KINDS.length); OpenAPI changes with it",
+    "features/check_specs.py now refuses a requirement id defined twice in one spec"
+  ],
+  "open_findings_not_fixed": [
+    "a work-order creator can still certify the order",
+    "report_card_issue_deliveries is keyed by id alone",
+    "delivery observe reads the issue before checking the approver",
+    "three delivery lists page by offset",
+    "by reading http-exception.filter.ts: only provenNoEffect exceptions pass details, and the *_NOT_NAMED refusals put prompt and family at the top level of a plain ForbiddenException, so a screen receives the code without them",
+    "no route issues a nomination and the APPROVER_* codes are not in the shared registry (approver-grants owner)"
+  ],
+  "owner_list_file": "docs/evidence/b86-wave-b-owner-list.json",
+  "not_done": [
+    "app.module imports, catalogue entries, pins, allowlists, persistence registrations, client regeneration",
+    "the bound approver paths are proven on in-memory doubles only; real-PostgreSQL regression: merge path",
+    "preflight G3.4 not run",
+    "coverage figures count unexecuted .test.ts files as source and have no base-commit comparison",
+    "no screens",
+    "agent-lessons.jsonl not appended: it is outside the only checkout this job may change"
+  ],
+  "lessons": [
+    "two branches defined the same clause ids and merged cleanly | renumbered | features/check_specs.py had no duplicate-id check | added | planted duplicate reports 'FR-027 is defined twice'; whole tree stays at its 19 earlier problems",
+    "builders spelled approver families differently from the closed list, which throws on an unknown family | constants renamed, missing families listed | ports typed family as string (approver-families.ts exports ApproverFamily; type each port with it) | binding spec through the real adapter | red before binding, green after",
+    "the default jest config skips *.repo-contract.test.ts, while coverage output still names them | ran them with jest.repo-contract.config.js | backend/package.json jest testRegex | look for a test-result \"name\" entry, not a file name | 92 suites passed",
+    "a merge brought a forbidden generated file | restored in a follow-up commit | merge brief had no pre-merge list of forbidden paths | git diff --name-only <head>...<tip> before each merge | later merges brought none"
+  ]
+}

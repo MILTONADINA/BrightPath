@@ -197,6 +197,34 @@ export const LOCALE_SCHEMA_VARIANT_CONTRACTS: readonly ReviewedClosedCatalogueCo
     },
   ];
 
+/**
+ * Feature 33 FR-031 / FR-032 security profile and redirect allowlist versions. An independent reviewer agent that
+ * wrote none of the code read the writers, readers, server-derived scope and grants at ed5f5cb057; recorded in
+ * docs/evidence/review-wave-b-closed-classes-ed5f5cb057.md. REVIEWED-OK on one condition, carried by every entry.
+ */
+const SECURITY_CONTENT_REVIEW =
+  'independent reviewer agent, not the author (docs/evidence/review-wave-b-closed-classes-ed5f5cb057.md); condition: holds while the platform operator check in front of the writers keeps refusing everyone; when a real operator check is added, this table is reviewed again';
+
+export const SECURITY_CONTENT_VERSION_CONTRACTS: readonly ReviewedClosedCatalogueContract[] =
+  (
+    [
+      ['security_profile_version_drafts', 'FR-031'],
+      ['security_profile_version_publications', 'FR-031'],
+      ['redirect_allowlist_version_drafts', 'FR-032'],
+      ['redirect_allowlist_version_publications', 'FR-032'],
+    ] as const
+  ).map(([table, clause]) => ({
+    table,
+    scopeClass: 'CONTROL_PLANE',
+    contract: `features/feature-33-security-operations.md (${clause})`,
+    // The drafts columns changed after the first review; the same reviewer read them again.
+    reviewedBy:
+      table === 'security_profile_version_drafts'
+        ? `${SECURITY_CONTENT_REVIEW}; re-reviewed with typed columns at e940a3cfce (docs/evidence/review-wave-b-security-profile-drafts-e940a3cfce.md)`
+        : SECURITY_CONTENT_REVIEW,
+    reviewedOn: '2026-12-23',
+  }));
+
 /** Only application tables are in scope; Supabase-owned `auth` tables are not. */
 export const SCOPE_CHECKED_SCHEMAS: readonly string[] = ['public'];
 
@@ -260,6 +288,7 @@ export function reviewModelScope(
       ...RELEASE_CONTROL_PENDING_ELEVATION_CONTRACTS,
       ...PLATFORM_OPERATOR_AUTHORITY_CONTRACTS,
       ...LOCALE_SCHEMA_VARIANT_CONTRACTS,
+      ...SECURITY_CONTENT_VERSION_CONTRACTS,
       ...PLAN_ENTITLEMENT_CONTRACTS,
     ].find(
       (entry) =>

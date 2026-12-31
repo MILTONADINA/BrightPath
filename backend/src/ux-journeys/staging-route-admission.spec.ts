@@ -129,6 +129,8 @@ function database() {
     access_grant_revocations: table(),
     platform_grant_revocations: table(),
     organizations: table([school(SCHOOL), school(SIBLING)]),
+    // FR-074: no tenant owner is recorded here.
+    tenant_owner_records: table([]),
     profiles: table([
       profile(ADMIN, SCHOOL),
       profile(TEACHER, SCHOOL),

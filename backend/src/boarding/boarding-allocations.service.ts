@@ -27,6 +27,11 @@ import {
   listBedAllocations,
 } from './boarding-operational-list.helper';
 
+import {
+  endOccupiedAllocation,
+  requirePlacerOfAllocation,
+} from './boarding-placement-end.helper';
+
 @Injectable()
 export class BoardingAllocationsService {
   constructor(private prisma: PrismaService) {}
@@ -130,48 +135,25 @@ export class BoardingAllocationsService {
     return updated;
   }
 
+  // Every caller names the actor, who must hold BOARDING_PLACE. The soft-delete
+  // cascade releases beds on its own path (student-membership-release.helper).
   async endBedAllocation(
     allocationId: string,
     tenantId: string,
     endDate: Date,
-    scope: ActorOrganizationScope = TENANT_WIDE_BOARDING_SCOPE,
+    scope: ActorOrganizationScope,
+    actorId: string,
   ) {
-    const { count } = await this.prisma.bed_allocations.updateMany({
-      where: {
-        id: allocationId,
-        status: 'occupied',
-        deallocation_date: null,
-        allocation_date: { lte: endDate },
-        ...boardingBedAllocationWhere(tenantId, scope),
-      },
-      data: {
-        deallocation_date: endDate,
-        status: 'vacated',
-        updated_at: new Date(),
-      },
-    });
-    if (count === 1) {
-      return this.prisma.bed_allocations.findFirst({
-        where: {
-          id: allocationId,
-          ...boardingBedAllocationWhere(tenantId, scope),
-        },
-      });
-    }
-    const allocation = await this.prisma.bed_allocations.findFirst({
-      where: {
-        id: allocationId,
-        ...boardingBedAllocationWhere(tenantId, scope),
-      },
-      select: { allocation_date: true, status: true },
-    });
-    if (!allocation) throw new NotFoundException('Allocation not found');
-    if (endDate < allocation.allocation_date) {
-      throw new BadRequestException(
-        'Allocation end date cannot be before its start date',
+    return this.prisma.$transaction(async (tx) => {
+      await requirePlacerOfAllocation(
+        tx,
+        allocationId,
+        tenantId,
+        actorId,
+        scope,
       );
-    }
-    throw new ConflictException('Allocation is no longer occupied');
+      return endOccupiedAllocation(tx, allocationId, tenantId, endDate, scope);
+    });
   }
 
   async findBedAllocations(

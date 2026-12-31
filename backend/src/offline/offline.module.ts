@@ -15,6 +15,8 @@ import {
 import { OfflineBoundariesController } from './offline-boundaries.controller';
 import { OfflineBoundariesHelper } from './offline-boundaries.helper';
 import { OfflineEnvelopeAdmissionHelper } from './offline-envelope-admission.helper';
+import { OfflineBoundaryAdminController } from './offline-boundary-admin.controller';
+import { OfflineBoundaryAdminService } from './offline-boundary-admin.service';
 
 /**
  * Legacy offline routes. Imports LmsOfflineExperienceModule for the feature-69
@@ -29,6 +31,7 @@ import { OfflineEnvelopeAdmissionHelper } from './offline-envelope-admission.hel
     OfflineController,
     OfflineRecoveryController,
     OfflineBoundariesController,
+    OfflineBoundaryAdminController,
     OfflinePreloadDatasetController,
   ],
   providers: [
@@ -46,6 +49,7 @@ import { OfflineEnvelopeAdmissionHelper } from './offline-envelope-admission.hel
       inject: [PrismaService],
     },
     OfflineBoundariesHelper,
+    OfflineBoundaryAdminService,
     // Feature 39 FR-001: admitted offline-envelope registry (empty under LB-18).
     OfflineEnvelopeAdmissionHelper,
   ],

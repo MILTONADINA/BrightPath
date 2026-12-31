@@ -106,6 +106,12 @@ describe('US-06.2 / FR-002 BOARDING_PLACE capability (BP-BOARDING-PLACE-001)', (
           staff_user_id: ACTOR,
           capability: 'BOARDING_PLACE',
           revoked_at: null,
+          granted_at: { lte: expect.any(Date) },
+          OR: [
+            { effective_to: null },
+            { effective_to: { gt: expect.any(Date) } },
+          ],
+          endings: { none: { effective_at: { lte: expect.any(Date) } } },
         },
       }),
     );

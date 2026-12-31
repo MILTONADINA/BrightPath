@@ -12,9 +12,19 @@ import { axe, toHaveNoViolations } from 'jest-axe';
 
 const mockGet = vi.fn();
 const mockPost = vi.fn();
+const choices = vi.hoisted(() => {
+  const page = (row: object) => ({ data: { success: true, data: { data: [row], meta: { limit: 25, hasMore: false, nextCursor: null } } } });
+  return {
+    '/academic/calendar-years': page({
+      id: '7b000000-0000-4000-8000-000000000001', name: '2027', start_date: '2027-01-01', end_date: '2027-12-31',
+      published_calendar: { id: '7a000000-0000-4000-8000-000000000001', version_no: 1 },
+    }),
+  } as Record<string, unknown>;
+});
 vi.mock('@/lib/backend-api', () => ({
   backendApi: {
-    get: (...args: unknown[]) => mockGet(...args),
+    // The choice lists (feature 31 FR-005.b) answer apart from the page's own reads.
+    get: (url: string, ...rest: unknown[]) => (url in choices ? Promise.resolve(choices[url]) : mockGet(url, ...rest)),
     post: (...args: unknown[]) => mockPost(...args),
   },
 }));
@@ -52,7 +62,8 @@ function renderPage() {
 }
 
 async function fillForm(user: ReturnType<typeof userEvent.setup>, capacity = '30') {
-  await user.type(screen.getByLabelText('Published calendar version (UUID)'), CALENDAR);
+  await user.click(await screen.findByRole('combobox', { name: 'Published calendar version' }));
+  await user.click(await screen.findByRole('option', { name: '2027, calendar version 1' }));
   await user.type(screen.getByLabelText('Cohort name'), 'Grade 7 East');
   await user.type(screen.getByLabelText('Grade level code'), 'G7');
   await user.type(screen.getByLabelText('Capacity'), capacity);

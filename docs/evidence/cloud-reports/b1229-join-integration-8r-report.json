@@ -1,0 +1,49 @@
+{
+  "verdict": "DONE",
+  "head": "b86d84586e2a46386ba5d2b4c5c871a1ad3da28b",
+  "base": "origin/dev f047b916528af9f69d30276c3e693a2e251bed14 (contains q-integration-7 714f011b3f and 1fafd7060c, so no separate dev merge)",
+  "in": [
+    {
+      "piece": "platform build b8b70876ca, without its J203 retained-report lifecycle",
+      "commit": "553499c993423960b07d4a5b0f3c8ac3fd1f7dc2"
+    },
+    {
+      "piece": "j063 capabilities mount 301431d3a5",
+      "commit": "b86d84586e2a46386ba5d2b4c5c871a1ad3da28b"
+    }
+  ],
+  "out": [
+    {
+      "piece": "J203 retained-report lifecycle from the platform build (create, list and revoke, its DTO, and FR-033 in features/feature-57-api-sync.md)",
+      "reason": "Brief: lane 8l wave b version stays (CTO). That version is not on this branch, so no retained-report writer is here until lane 8l merges."
+    }
+  ],
+  "hand_lines": [
+    "backend/prisma/schema.prisma:30443 and :30465 conflict: dev's models kept, the platform build's two draft models appended",
+    "backend/src/common/tenancy/G3.3.first-half-operations.spec.ts:291 conflict: dev's file kept, communication.capability.self.read added to the SESSION list",
+    "scripts/release-artifact-http-census.test.mjs:149 conflict: dev's value plus one, typed 212 -> 213 (NOT measured, no writer)",
+    "backend/src/common/surface-repo-conformance.baseline.json:49 Dart tree digest, computed with readProjectionIdentity (no --write tool)",
+    "features/feature-57-api-sync.md and backend/src/sync/sync.module.ts put back to dev's bytes (the J203 drop)",
+    "scripts/release-artifact-http-census.test.mjs:145 NON_CATALOGUED_BINDINGS 2748 left as it was, KNOWN STALE: census-pins measured compiled 3292 -> 3305 with typed 223 -> 224, so the platform piece mounts 12 bindings with no release-catalogue row; not measured on the built artifact, the fix is a repair and waits",
+    "G3.3.first-half-operations.spec.ts: j063's controlGuardKind wrapper and its SESSION assertion for communication.capability.self.read are replaced by membership in dev's SESSION list"
+  ],
+  "migrations": {
+    "count": 1,
+    "order": [
+      "supabase/migrations/20261229213500_policy_and_provider_decision_drafts.sql"
+    ],
+    "note": "name and bytes unchanged; CTO renumbers at merge"
+  },
+  "checks": {
+    "backend_tsc": "exit 0 at each merge",
+    "unbounded_queries": "PASS: 8713 backend files, 1803 findMany calls, zero unbounded",
+    "god_files": "PASS: 8358 source files scanned with four per-tree floors"
+  },
+  "notes": [
+    "No tests or gate sections ran (brief rule 1), except the production-mode admission census spec, run with -u as its pin writer (3 passed, 231 entries).",
+    "Census pin files were written by census-pins.mjs and preflight-g3-4-census.mjs in the j063 commit; they include the platform build's routes, so the platform commit alone has stale pins.",
+    "scripts/check-portal-release-calls.mjs --write reports the inventory CURRENT and still exits 1 (findings=5099); not compared with dev.",
+    "j063's dto-invariants red on its query field is ledger BM-276; no exception entry added.",
+    "Tooling: Dart 3.14.0 fetched from the Dart archive and rsync apt-installed for the two Dart writers; backend/openapi.json written by a scratch copy of the freshness script's export."
+  ]
+}

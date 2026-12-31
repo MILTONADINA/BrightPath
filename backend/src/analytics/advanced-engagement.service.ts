@@ -1,3 +1,7 @@
+import {
+  correctedMarkShifts,
+  effectiveCount,
+} from '../attendance/attendance-effective-mark.helper';
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { scanAtRiskStudents } from './advanced-engagement-risk.helper';
@@ -112,12 +116,14 @@ export class AdvancedEngagementService {
       tenant_id: user.tenant_id,
       students: activeStudentFilter,
     };
-    const [presentCount, totalAttendance] = await Promise.all([
+    const [storedPresent, totalAttendance, shifts] = await Promise.all([
       this.prisma.attendance_entries.count({
         where: { ...attendanceWhere, status: 'present' },
       }),
       this.prisma.attendance_entries.count({ where: attendanceWhere }),
+      correctedMarkShifts(this.prisma, user.tenant_id, attendanceWhere),
     ]);
+    const presentCount = effectiveCount(storedPresent, shifts, 'present');
     const attendanceScore =
       totalAttendance > 0 ? (presentCount / totalAttendance) * 100 : null;
 

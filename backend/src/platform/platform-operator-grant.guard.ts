@@ -21,7 +21,10 @@ export class PlatformOperatorGrantGuard implements CanActivate {
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
     const req = context.switchToHttp().getRequest<AuthenticatedRequest>();
-    const principalId = requestGrantPrincipalId(req);
+    // No actor is a refusal of authority (403), as for any caller without a grant.
+    if (!req.user?.sub)
+      throw new ForbiddenException('Platform operator authority required');
+    const principalId = requestGrantPrincipalId(req); // refuses support sessions
     if (!(await holdsLivePlatformOperator(this.prisma, principalId)))
       throw new ForbiddenException('Platform operator authority required');
     return true;

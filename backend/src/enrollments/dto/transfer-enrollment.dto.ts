@@ -1,3 +1,4 @@
+import { CanonicalUuid } from '../../common/validation/canonical-uuid';
 import { IsOptional, IsUUID } from 'class-validator';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 
@@ -8,6 +9,7 @@ export class EnrollmentsTransferEnrollmentDto {
     description: 'Target class section identifier',
     format: 'uuid',
   })
+  @CanonicalUuid()
   @IsUUID()
   newClassSectionId!: string;
 
@@ -16,6 +18,7 @@ export class EnrollmentsTransferEnrollmentDto {
     format: 'uuid',
   })
   @IsOptional()
+  @CanonicalUuid()
   @IsUUID()
   newGradeLevelId?: string;
 }

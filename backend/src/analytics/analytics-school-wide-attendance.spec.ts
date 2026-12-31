@@ -87,6 +87,7 @@ describe('dashboard stats attendanceRate — school-leadership figure', () => {
     classes: { count: jest.fn().mockResolvedValue(0) },
     user_invitations_v2: { count: jest.fn().mockResolvedValue(0) },
     attendance_entries: {
+      findMany: jest.fn().mockResolvedValue([]),
       aggregate: jest.fn().mockResolvedValue({ _count: { id: 4 } }),
       count: jest.fn().mockResolvedValue(3),
     },

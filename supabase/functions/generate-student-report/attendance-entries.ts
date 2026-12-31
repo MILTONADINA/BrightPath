@@ -1,9 +1,16 @@
 import { EDGE_MATERIALIZATION_MAX_ROWS } from "../_shared/materialization-limit.ts";
 import { fetchAllStableKeysetRows } from "../_shared/paginated-read.ts";
+import {
+  CORRECTIONS_TENANT,
+  type CorrectionVersion,
+  withEffectiveMark,
+} from "../_shared/attendance-effective-mark.ts";
 
 export interface StudentAttendanceEntry {
   id: string;
   status: string;
+  organization_id?: string | null;
+  attendance_entry_corrections?: CorrectionVersion[] | null;
   // supabase-js infers embedded relations as arrays when generated relation
   // metadata is unavailable; runtime PostgREST returns the many-to-one record.
   // The report only needs the entry status, so accept either representation.
@@ -101,6 +108,7 @@ export function studentAttendancePage(
       .eq("student_id", scope.studentId)
       .eq("tenant_id", scope.tenantId)
       .eq("attendance_record.tenant_id", scope.tenantId)
+      .eq(CORRECTIONS_TENANT, scope.tenantId)
       .lte("created_at", createdAtCutoff);
     if (scope.bounds.start) {
       query = query.gte("attendance_record.date", scope.bounds.start);
@@ -115,14 +123,18 @@ export function studentAttendancePage(
 
 const PAGE_SIZE = 100;
 
-/** Read every canonical entry in stable, bounded PostgREST pages. */
-export function fetchAllAttendanceEntries(
+/**
+ * Read every canonical entry in stable, bounded PostgREST pages, each with the
+ * mark in force (a correction replaces the stored status).
+ */
+export async function fetchAllAttendanceEntries(
   fetchPage: FetchAttendancePage,
   limit: number = EDGE_MATERIALIZATION_MAX_ROWS,
 ): Promise<StudentAttendanceEntry[]> {
-  return fetchAllStableKeysetRows(fetchPage, {
+  const rows = await fetchAllStableKeysetRows(fetchPage, {
     pageSize: PAGE_SIZE,
     context: "Student-report attendance history",
     limit,
   });
+  return rows.map((row) => withEffectiveMark(row));
 }

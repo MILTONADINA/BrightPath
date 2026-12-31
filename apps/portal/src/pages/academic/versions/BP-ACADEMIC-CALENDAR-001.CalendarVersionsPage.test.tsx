@@ -12,9 +12,18 @@ import { axe, toHaveNoViolations } from 'jest-axe';
 
 const mockGet = vi.fn();
 const mockPost = vi.fn();
+const choices = vi.hoisted(() => {
+  const page = (row: object) => ({ data: { success: true, data: { data: [row], meta: { limit: 25, hasMore: false, nextCursor: null } } } });
+  return {
+    '/academic/calendar-years': page({
+      id: '5e1f0003-0000-4000-8000-000000000001', name: '2027', start_date: '2027-01-01', end_date: '2027-12-31', published_calendar: null,
+    }),
+  } as Record<string, unknown>;
+});
 vi.mock('@/lib/backend-api', () => ({
   backendApi: {
-    get: (...args: unknown[]) => mockGet(...args),
+    // The choice lists (feature 31 FR-005.b) answer apart from the page's own reads.
+    get: (url: string, ...rest: unknown[]) => (url in choices ? Promise.resolve(choices[url]) : mockGet(url, ...rest)),
     post: (...args: unknown[]) => mockPost(...args),
   },
 }));
@@ -48,8 +57,8 @@ function renderPage() {
 }
 
 async function openYear(user: ReturnType<typeof userEvent.setup>) {
-  await user.type(screen.getByLabelText('Academic year (UUID)'), YEAR);
-  await user.click(screen.getByRole('button', { name: 'Show versions' }));
+  await user.click(await screen.findByRole('combobox', { name: 'Academic year' }));
+  await user.click(await screen.findByRole('option', { name: /^2027/ }));
 }
 
 describe('BP-ACADEMIC-CALENDAR-001 school calendar versions screen', () => {

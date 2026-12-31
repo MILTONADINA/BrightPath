@@ -3,7 +3,7 @@ import { ForbiddenException, NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { AttendanceService } from './attendance.service';
 import { AttendanceRecordsService } from './attendance-records.service';
-import { ATTENDANCE_ENTRIES_INCLUDE } from './attendance-entries-include';
+import { attendanceEntriesInclude } from './attendance-entries-include';
 import { AttendanceBulkService } from './attendance-bulk.service';
 import { AttendanceMarkService } from './attendance-mark.service';
 import { AttendanceStatsService } from './attendance-stats.service';
@@ -1438,7 +1438,7 @@ describe('AttendanceService', () => {
         mockPrismaService.attendance_records.findFirst,
       ).toHaveBeenCalledWith({
         where: { id: 'rec-1', tenant_id: 'tenant-1' },
-        include: { attendance_entries: ATTENDANCE_ENTRIES_INCLUDE },
+        include: { attendance_entries: attendanceEntriesInclude('tenant-1') },
       });
     });
 

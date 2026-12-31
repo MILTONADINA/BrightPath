@@ -1,4 +1,5 @@
 import type { PrismaService } from '../prisma/prisma.service';
+import { requireUnrevokedRoundAssignment } from './security-round-assignment-lifecycle.helper';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
 import {
@@ -51,7 +52,10 @@ export type RoundObservationRow = {
  * outside the school, or none at all, is the non-disclosing 404.
  */
 export async function requireOwnRoundAssignment(
-  prisma: Pick<PrismaService, 'security_round_assignments'>,
+  prisma: Pick<
+    PrismaService,
+    'security_round_assignments' | 'security_round_assignment_revocations'
+  >,
   actor: SecurityActor,
   roundId: string,
 ): Promise<RoundAssignmentRow> {
@@ -59,7 +63,10 @@ export async function requireOwnRoundAssignment(
   const own = await prisma.security_round_assignments.findFirst({
     where: { ...scope, round_id: roundId, officer_id: actor.userId },
   });
-  if (own) return own;
+  if (own) {
+    await requireUnrevokedRoundAssignment(prisma, actor, own.id);
+    return own;
+  }
   const other = await prisma.security_round_assignments.findFirst({
     where: { ...scope, round_id: roundId },
     select: { id: true },
@@ -68,18 +75,32 @@ export async function requireOwnRoundAssignment(
   throw securityRecordNotFound();
 }
 
+/**
+ * Marks a refusal as proven no-effect, so IdempotencyInterceptor releases the
+ * key (feature 33, effect contract for round observation refusals). Only for a
+ * refusal raised while this request has written nothing: a caller that has
+ * already committed a write must not use the two factories below.
+ */
+function beforeAnyWrite(refusal: DomainException): DomainException {
+  return Object.assign(refusal, { provenNoEffect: true as const });
+}
+
 export function roundNotAssigned(): DomainException {
-  return new DomainException(
-    ErrorCode.SECURITY_ROUND_NOT_ASSIGNED,
-    'This round is not assigned to you',
+  return beforeAnyWrite(
+    new DomainException(
+      ErrorCode.SECURITY_ROUND_NOT_ASSIGNED,
+      'This round is not assigned to you',
+    ),
   );
 }
 
 export function roundTimeAhead(serverNow: Date): DomainException {
-  return new DomainException(
-    ErrorCode.SYNC_ROUND_TIME_AHEAD,
-    'captured_at cannot be more than 5 minutes in the future',
-    { corrected_captured_at: serverNow.toISOString() },
+  return beforeAnyWrite(
+    new DomainException(
+      ErrorCode.SYNC_ROUND_TIME_AHEAD,
+      'captured_at cannot be more than 5 minutes in the future',
+      { corrected_captured_at: serverNow.toISOString() },
+    ),
   );
 }
 

@@ -1,3 +1,4 @@
+import { CanonicalUuid } from '../../common/validation/canonical-uuid';
 import { ApiProperty } from '@nestjs/swagger';
 import {
   IsUUID,
@@ -11,6 +12,7 @@ import { IsReasonableDate } from './is-reasonable-date.validator';
 
 export class BulkMarkAttendanceDto {
   @ApiProperty({ description: 'Class ID', format: 'uuid' })
+  @CanonicalUuid()
   @IsUUID()
   classId!: string;
 
@@ -34,6 +36,7 @@ export class BulkMarkAttendanceDto {
   @IsArray()
   @ArrayMinSize(1)
   @ArrayMaxSize(100)
+  @CanonicalUuid()
   @IsUUID('4', { each: true })
   studentIds!: string[];
 

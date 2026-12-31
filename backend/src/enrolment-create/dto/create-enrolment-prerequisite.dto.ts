@@ -1,3 +1,4 @@
+import { CanonicalUuid } from '../../common/validation/canonical-uuid';
 import { ApiProperty } from '@nestjs/swagger';
 import { IsUUID, Matches } from 'class-validator';
 
@@ -12,10 +13,12 @@ export class CreateEnrolmentPrerequisiteDto {
     description: 'School (organization) the prerequisite is authorized for',
     format: 'uuid',
   })
+  @CanonicalUuid()
   @IsUUID()
   organization_id!: string;
 
   @ApiProperty({ description: 'Learner (student) id', format: 'uuid' })
+  @CanonicalUuid()
   @IsUUID()
   learner_id!: string;
 
@@ -32,6 +35,7 @@ export class CreateEnrolmentPrerequisiteDto {
       'Client intent id. A retry with the same intent returns the same record with no second authorization.',
     format: 'uuid',
   })
+  @CanonicalUuid()
   @IsUUID()
   intent_id!: string;
 }

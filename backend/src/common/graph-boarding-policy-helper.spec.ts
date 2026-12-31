@@ -628,6 +628,12 @@ describe('BPA-BOARDING D2', () => {
         staff_user_id: ACTOR,
         capability: 'BOARDING_PLACE',
         revoked_at: null,
+        granted_at: { lte: expect.any(Date) as Date },
+        OR: [
+          { effective_to: null },
+          { effective_to: { gt: expect.any(Date) as Date } },
+        ],
+        endings: { none: { effective_at: { lte: expect.any(Date) as Date } } },
       },
       select: { id: true },
     });
@@ -899,6 +905,14 @@ describe('BPA-BOARDING D2', () => {
           staff_user_id: ACTOR,
           capability: 'WELFARE_READ',
           revoked_at: null,
+          granted_at: { lte: expect.any(Date) as Date },
+          OR: [
+            { effective_to: null },
+            { effective_to: { gt: expect.any(Date) as Date } },
+          ],
+          endings: {
+            none: { effective_at: { lte: expect.any(Date) as Date } },
+          },
           organization_id: { in: [SCHOOL] },
         },
         select: { id: true },

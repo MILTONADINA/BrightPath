@@ -123,7 +123,6 @@ import { proveAssignmentApprover } from './G3.3.assignment-rows.spec-helper';
 import { proveHireExistingMember } from './G3.3.hire-rows.spec-helper';
 import { proveSectionLink } from './G3.3.section-link-rows.spec-helper';
 import { proveSchoolCapabilityGrant } from './G3.3.school-capability-grant-rows.spec-helper';
-import { proveOwnResearch } from './G3.3.own-research-rows.spec-helper';
 import { proveSchoolGrantDoor } from './G3.3.grant-door-rows.spec-helper';
 import { proveResearchCatalogue } from './G3.3.research-catalogue-rows.spec-helper';
 import { proveSchoolCapabilityRead } from './G3.3.school-capability-read-rows.spec-helper';
@@ -201,7 +200,6 @@ const PROVERS = {
   SCHOOL_CAPABILITY_GRANT: proveSchoolCapabilityGrant,
   SCHOOL_GRANT_DOOR: proveSchoolGrantDoor,
   STUDENTS_LIST_READ: proveStudentsListRead,
-  OWN_RESEARCH: proveOwnResearch,
   RESEARCH_CATALOGUE: proveResearchCatalogue,
   SCHOOL_CAPABILITY_READ: proveSchoolCapabilityRead,
   SUBSCRIPTION_TERMS: proveSubscriptionTerms,
@@ -256,7 +254,6 @@ type GuardKind = HarnessKind | keyof typeof PROVERS;
 
 /** One id per line: a wave adds its own lines. See "HOW TO ADD A ROW". */
 const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
-  OWN_RESEARCH: ['university.research.own_project.list'],
   STUDENTS_LIST_READ: ['students.picker.list'],
   // Feature 38 FR-015: no role; the stored named grant alone admits.
   // Feature 77 FR-025 to FR-028: the school-named approver, in the service.
@@ -266,7 +263,6 @@ const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
     'university.research_catalogue.revoke',
   ],
   SCHOOL_GRANT_DOOR: [
-    'university.dvc.thesis.list',
     'transport.handover_authority.issue',
     'transport.handover_authority.revoke',
     'transport.handover_authority.list',

@@ -432,24 +432,6 @@ const PENDING_REGISTRATION = [
   // no id of its own is registered, and citing the duty's list-A row would put
   // the read in a release root that only the owner's signed profile may widen.
   {
-    operation: 'university.dvc.thesis.list',
-    requirement: 'BP-DVC-THESIS-LIST-001',
-    binding: 'GET /api/v1/university/dvc/thesis',
-    ledger: 'BM-296',
-  },
-  // PENDING REGISTRATION: a screen's supporting read (ledger BM-296). Reason:
-  // no id of its own is registered, and citing the duty's list-A row would put
-  // the read in a release root that only the owner's signed profile may widen.
-  {
-    operation: 'university.research.own_project.list',
-    requirement: 'BP-RESEARCH-OWN-PROJECT-LIST-001',
-    binding: 'GET /api/v1/university/research/mine',
-    ledger: 'BM-296',
-  },
-  // PENDING REGISTRATION: a screen's supporting read (ledger BM-296). Reason:
-  // no id of its own is registered, and citing the duty's list-A row would put
-  // the read in a release root that only the owner's signed profile may widen.
-  {
     operation: 'academic.cohort.list',
     requirement: 'BP-ACADEMIC-COHORT-LIST-001',
     binding: 'GET /api/v1/academic/cohorts',

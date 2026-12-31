@@ -1,6 +1,6 @@
 {
  "verdict": "PARTIAL",
- "head": "b2ffc882d1073a7d81696c283e820c4edf47afbb",
+ "head": "50023291394495cfef706720e749cb4bd5f0606b",
  "step1": [
   {
    "screen": "/student/home",
@@ -121,6 +121,21 @@
    "screen": "alumni MyConsentPanel (feature/q-lane-3-* only)",
    "item": "none",
    "portal": "alumni, not learner or family; subject surface closed"
+  },
+  {
+   "screen": "/parent/child-assignments (listed in hooks/useCapabilities/roles-academic.ts, no route mounted)",
+   "item": "none",
+   "portal": "no atomic requirement"
+  },
+  {
+   "screen": "pages/student/StudentLibrary.tsx (not mounted)",
+   "item": "S-04",
+   "portal": "no route"
+  },
+  {
+   "screen": "pages/parent/ChildAssignments.tsx, ParentFees.tsx, ParentGrades.tsx (not mounted; /parent/child-fees and child-grades mount ChildFees and ChildGrades)",
+   "item": "none",
+   "portal": "no route"
   }
  ],
  "summary": "No learner or family menu entry was added. Done: step 1 list, a PROVISIONAL feature 30 row and a narrowing fix so a departed learner no longer reads own fee records.",
@@ -130,14 +145,14 @@
    "clause": "feature 30 FR-098 (PROVISIONAL)",
    "test": "backend/src/finance/FR-098.learner-own-record.spec.ts",
    "red": "Tests: 4 failed, 2 passed, 6 total",
-   "green": "Tests: 6 passed, 6 total",
+   "green": "Tests: 9 passed, 9 total",
    "code": [
-    "backend/src/common/guards/live-learner.ts:6",
-    "backend/src/finance/finance-student-record.guard.ts",
-    "backend/src/finance/payments-scope.util.ts",
-    "backend/src/finance/payments-scoped-read.helper.ts"
+    "backend/src/common/guards/live-learner.ts:6-14",
+    "backend/src/finance/finance-student-record.guard.ts (self branch; guards GET summary at finance-student-finance.controller.ts:57 and invoices at :75, no other route)",
+    "backend/src/finance/payments-scope.util.ts resolveAccessibleStudentIds liveSelfOnly",
+    "backend/src/finance/payments-scoped-read.helper.ts findPaymentsByInvoiceIds"
    ],
-   "level": "real RolesGuard and FinanceStudentRecordGuard in process (no HTTP); by-invoices is tested at resolveAccessibleStudentIds. ROLE-LABEL CASE."
+   "level": "real RolesGuard and FinanceStudentRecordGuard in process (no HTTP); by-invoices is tested at resolveAccessibleStudentIds. ROLE-LABEL CASE. The by-invoice call site has its own case (red with the option removed: 1 failed, 8 passed). The parent-label and call-site cases were added after the code."
   }
  ],
  "changed_assertions": [
@@ -145,12 +160,13 @@
   "student-self-read-S-01-S-02.spec.ts: own-learner fixture gains current_status 'active'; assertion unchanged"
  ],
  "not_done": [
-  "Menu entry and server publication for any learner screen. Missing: a pending requirement id; a publisher in backend/src/ux-journeys/staging-release-catalogue.adapter.ts:102; catalogue rows for GET /students/by-profile/:profileId/with-enrollments, /finance/students/:studentId/invoices, /finance/payments/by-invoices in backend/src/release-catalogue/release-catalogue.entries.ts with PENDING_REGISTRATION and PINNED lines (staging-route-admission.spec.ts refuses a published id that no row cites); regenerated operation catalogue and apps/portal/src/tests/support/capability-ids.generated.json; one line in navOperationBindings.ts and nav-bound-screens.ts. Not attempted: it needs generated files the rules file bars, and it is not verified that the three role-gated handlers meet the catalogue's one-school rule (release-catalogue.entries.ts near line 7255).",
+  "Menu entry and server publication for any learner screen. BLOCK: an id the portal may ask for must come from the five sources read by scripts/generate-portal-capability-ids.mjs:227-240 (role catalogue, platform routes, pending-route-admissions, owner operations, school capability list). None holds a relationship-held id, and the portal census test refuses any other id. Listing it in pending-route-admissions.ts would publish it from a role, which the brief forbids. Exact change needed: a sixth, relationship-held source in that generator (scripts are barred to this builder), then a publisher beside staging-release-catalogue.adapter.ts:102, three catalogue rows with PENDING_REGISTRATION and PINNED lines, the regenerated lists, navOperationBindings.ts and nav-bound-screens.ts. Catalogue rows were not added: with no publication nothing cites them. Whether the three handlers meet the catalogue's one-school rule was not checked.",
   "Guardian entries: the only routes that admit on a live link without the PARENT label are attendance records and timetable (auth/role-grants/guardian-routes.census.ts), both native. Every other family route asks the label first.",
   "Held link (P3-34): nothing of that name is on dev; learner-relationship.rules.ts treats a disputed relationship as the hold. No held/ended tests written because no family route was published or changed.",
   "Staff and other-school menu tests, support-session test: no publication to test.",
   "Still answer a departed learner: ParentChildGuard self branch (attendance, library), decideRelationshipRead self branch (fee documents, payment history, receipts), GET /students/by-profile/:profileId/with-enrollments, payment initiation and status through resolveAccessibleStudentIds without liveSelfOnly (left so no money rule changes).",
-  "Production: every /student/* and /parent/* route is ABSENT in release-profile-routes.ts, so no entry can appear there until the owner admits the family."
+  "Production: every /student/* and /parent/* route is ABSENT in release-profile-routes.ts, so no entry can appear there until the owner admits the family.",
+  "Guardian refusal cases already on dev: auth/role-grants/guardian-route.FR-018.spec.ts 'refuses without a live relationship' (line 399) and 'refuses while identity relationships are off'; ended and disputed links are not named there and no new case was added."
  ],
  "owner_questions": [
   "Should a graduated or suspended learner still read own fees? Default taken: no, only current_status 'active'.",
@@ -158,7 +174,7 @@
   "Which requirement id and release row should the learner fee screen have?"
  ],
  "writers": {
-  "students.profile_id and the student label": "POST /students/provisioned-account (@Roles ADMIN, PRINCIPAL); portal caller not checked",
+  "students.profile_id and the student label": "POST /students/provisioned-account (@Roles ADMIN, PRINCIPAL); NO portal caller (nothing under apps/portal/src calls it), so this writer has no screen",
   "guardians.user_id and the parent label": "guardians/guardian-import.helper.ts and guardian-import.service.ts; portal screen not checked"
  },
  "self_check": {
@@ -172,8 +188,10 @@
   "8 key-like values": "none added"
  },
  "tests": [
-  "jest src/finance src/common/guards: Test Suites 1 failed, 588 passed; Tests 1 failed, 7696 passed (FR-004.attendance-journey-denied, also red on base)",
-  "jest src/common src/release-catalogue: 16 failed suites, 32 failed tests on head, identical suite list and counts on origin/dev df4e8c8304"
+  "jest src/finance: 548 suites, 6835 tests passed (after the last commit); src/common/guards earlier: only FR-004.attendance-journey-denied red, also red on base",
+  "jest src/common src/release-catalogue: 16 failed suites, 32 failed tests on head, identical suite list and counts on origin/dev df4e8c8304",
+  "jest -c jest.repo-contract.config.js school-capability-grants and staff-exit-grants: 2 suites, 76 tests passed",
+  "no pin file under scripts or backend/src names the two existing spec files edited"
  ],
  "checks": [
   "unbounded-queries: PASS: 9116 backend files, 1931 findMany calls, zero unbounded",
@@ -182,8 +200,12 @@
   "gitleaks detect --log-opts=origin/dev..HEAD: no leaks found (run before the second push; it was not installed at the first push, which carried only the step 1 report)"
  ],
  "commits": [
+  "5002329139 test(finance): FR-098 by-invoice call site and parent-label cases",
+  "2915c57fd8 docs(evidence): b1231 report, PARTIAL",
   "b2ffc882d1 fix(finance): a learner's own fee reads ask for a live learner identity (feature 30 FR-098, PROVISIONAL)",
   "f07e100e48 docs(evidence): b1231 step 1 list of learner and family screens"
  ],
- "owner_must_add": []
+ "owner_must_add": [],
+ "head_note": "head is the last code commit; the report commit follows it",
+ "step1_method": "student.routes.tsx, parent.routes.tsx, roles-academic.ts, pages/student, pages/parent and the two named lane families; other route files searched by path name only"
 }

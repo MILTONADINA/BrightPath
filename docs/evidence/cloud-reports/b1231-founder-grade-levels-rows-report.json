@@ -2,7 +2,7 @@
  "brief": "lead-b1231-founder-grade-levels-rows (defaults 19 and 22)",
  "verdict": "PARTIAL",
  "verdict_reason": "The item is built and its tests pass on this branch. Self-check 5 is not met for one route (POST /security/events), and the merged head carries failing gates and specs that belong to the base lane or need a join step. The founder path does not exist on dev.",
- "head": "the commit that adds this report, on top of be1d7cecf2 (merge of origin/dev fbcd9cab08)",
+ "head": "feature/cloud-b1231-founder-grade-levels-rows: the commit holding this report revision (code head 8cf05b7951). On dev: 1627031c54.",
  "hand_written_lines": 735,
  "spec_map": [
   {
@@ -119,7 +119,11 @@
  "on_dev_branch": {
   "name": "feature/cloud-b1231-founder-grade-levels-rows-on-dev",
   "carries": "AS-GL1 rows and the LIVE_KEYSET list",
-  "not_done": "AS-GL2, AS-GL3 and AS-GL4: dev has no school sign-up or founder grants, no portal menu bindings, POST /academic/grade-levels is ADMIN-label only there, and dev uses a different grant decorator"
+  "not_done": "AS-GL2, AS-GL3 and AS-GL4: dev has no school sign-up or founder grants, no portal menu bindings, POST /academic/grade-levels is ADMIN-label only there, and dev uses a different grant decorator",
+  "head": "1627031c54bd04c958f9a5929d7394341fbb6b2d",
+  "base": "dev fbcd9cab08",
+  "tests": "release-catalogue, grade-level, classes and G5.5: 1065 passed, 3 failed (G5.5 pins) of 1068; backend tsc exit 0; god-files and unbounded-queries PASS; release catalogue check unmapped_new=23, the same as dev; its one grade-level line (STALE POST /api/v1/classes/grade-levels) is dev's",
+  "g55_repin": "typedCatalogueBindings 410 (dev 405), compiledBindings unchanged at 3442"
  },
  "migration_numbers_needed": [],
  "commits": [
@@ -130,6 +134,7 @@
   "86a57058e1 merge",
   "b203862f02 generated",
   "9791d1942c AS-GL4 and baseline",
-  "be1d7cecf2 merge"
+  "be1d7cecf2 merge",
+  "8cf05b7951 generated and report"
  ]
 }

@@ -73,14 +73,20 @@ export default function PerformanceMetricsDashboard() {
 
   // Error state
   if (error) {
+    const status = (error as { response?: { status?: number } }).response?.status;
     return (
       <DashboardLayout>
         <ErrorState
           error={error}
           title="Failed to load"
-          message="Please try again or contact support."
+          message={
+            status === 503
+              ? "This is not available in your school's release."
+              : "Could not load. Try again."
+          }
           retry={() => void refetch()}
         />
+        <DatabaseSizeCard />
       </DashboardLayout>
     );
   }
@@ -107,6 +113,11 @@ export default function PerformanceMetricsDashboard() {
             Monitor API latency, page load times, and error rates
           </Box>
         </div>
+
+        {data.totalRequests === 0 && (
+          <Box role="status">No requests recorded in the last 24 hours.</Box>
+        )}
+        <DatabaseSizeCard />
 
         {/* Key Metrics */}
         <Box sx={{ gridTemplateColumns: { md: 'repeat(4, 1fr)' } ,  display: 'grid', gap: 2 }}>
@@ -207,11 +218,11 @@ export default function PerformanceMetricsDashboard() {
                     <TableCell sx={{ color: getLatencyColor(endpoint.avg_latency_ms) }}>
                       {endpoint.avg_latency_ms}ms
                     </TableCell>
-                    <TableCell sx={{ color: getLatencyColor(endpoint.p95_latency_ms) }}>
-                      {endpoint.p95_latency_ms}ms
+                    <TableCell sx={{ color: endpoint.p95_latency_ms == null ? "text.secondary" : getLatencyColor(endpoint.p95_latency_ms) }}>
+                      {endpoint.p95_latency_ms == null ? "N/A" : `${endpoint.p95_latency_ms}ms`}
                     </TableCell>
-                    <TableCell sx={{ color: getLatencyColor(endpoint.p99_latency_ms) }}>
-                      {endpoint.p99_latency_ms}ms
+                    <TableCell sx={{ color: endpoint.p99_latency_ms == null ? "text.secondary" : getLatencyColor(endpoint.p99_latency_ms) }}>
+                      {endpoint.p99_latency_ms == null ? "N/A" : `${endpoint.p99_latency_ms}ms`}
                     </TableCell>
                     <TableCell>{endpoint.request_count.toLocaleString()}</TableCell>
                     <TableCell>

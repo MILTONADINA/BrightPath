@@ -8,7 +8,6 @@ const catalogue: { operations: Array<{ method: string; path: string; source: str
   JSON.parse(readFileSync(resolve(root, 'backend/operation-catalogue.json'), 'utf8'));
 const normalize = (path: string) => path.replace(/\{[^}]+\}|:[^/]+/g, ':param');
 const bindings = [
-  ['J056', 'GET', '/platform/performance'],
   ['J058', 'GET', '/tvet/students/:param/units/:param/attempts'],
   ['J060', 'GET', '/tvet/students/:param/awards/decisions'],
   ['J062', 'GET', '/analytics/risk/scores/:param'],
@@ -29,6 +28,12 @@ describe('predecessor verification: method-aware compiled catalogue and generate
     expect(catalogue.operations.filter((op) => op.method === method && normalize(op.path) === fullPath)).toEqual([]);
     expect(Object.values(API_OPERATIONS).filter((op) => op.method === method && normalize(op.path) === fullPath)).toEqual([]);
     console.info(`${id}: ${method} ${fullPath} absent from compiled catalogue and generated vocabulary`);
+  });
+
+  it('J056 the stored platform request figures are published', () => {
+    const route = { method: 'GET', path: '/api/v1/platform/performance' };
+    expect(catalogue.operations).toContainEqual(expect.objectContaining(route));
+    expect(Object.values(API_OPERATIONS)).toContainEqual(expect.objectContaining(route));
   });
 
   it('J075 canonical flags route exists in both projections with its controller source', () => {

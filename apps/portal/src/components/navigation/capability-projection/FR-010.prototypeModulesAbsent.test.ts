@@ -122,6 +122,8 @@ describe('FR-010 prototype modules stay absent', () => {
       ['/platform-admin/tenants/:id/restriction', 'BP-TENANT-RESTRICT-001'],
       ['/platform-admin/tenants/:id/lifecycle', 'BP-SAAS-ACTIVATE-001'],
       ['/platform-admin/signals', 'BP-OPS-SIGNAL-001'],
+      // Reviewed J056: PerformanceMetricsDashboard, platform operator grant route.
+      ['/platform-admin/performance', 'BP-OPS-SIGNAL-001'],
       // Reviewed (list A academic setup, school_administrator): each screen calls only
       // its operation's routes — /academic/calendars, /academic/level-structures (+ the
       // locale-policy read of the same requirement), /academic/subject-versions,

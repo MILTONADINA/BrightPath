@@ -7454,6 +7454,22 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
   ...ENROLMENT_PREREQUISITE_READ_CATALOGUE_ENTRIES,
   ...hireExistingMemberEntries(),
   ...ATTENDANCE_REGISTER_CORRECTION_CATALOGUE_ENTRIES,
+  // Feature 76 FR-014: PENDING REGISTRATION, on no release list.
+  webhookEventTypeEntry('list', 'GET', '', 'NONE'),
+  webhookEventTypeEntry('source_list', 'GET', '/sources', 'NONE'),
+  webhookEventTypeEntry('source_stage', 'POST', '/sources', 'ZERO_OR_ONE'),
+  webhookEventTypeEntry(
+    'source_decide',
+    'POST',
+    '/sources/decisions',
+    'ZERO_OR_ONE',
+  ),
+  webhookEventTypeEntry(
+    'source_publish',
+    'POST',
+    '/sources/publications',
+    'ZERO_OR_ONE',
+  ),
 ];
 
 /**
@@ -7699,5 +7715,51 @@ function researchCatalogueEntry(spec: ResearchCatalogueSpec): CatalogueEntry {
     projection: spec.projection,
     effect_time_revalidation: ['ENTITLEMENT', 'RELATIONSHIP', 'PROFILE'],
     semantic_digest: `sem.v1:${spec.id}`,
+  };
+}
+
+/** One platform event-type catalogue operation (feature 76 FR-014). */
+function webhookEventTypeEntry(
+  action: string,
+  method: 'GET' | 'POST',
+  path: string,
+  effect: 'NONE' | 'ZERO_OR_ONE',
+): CatalogueEntry {
+  const id = `integrations.webhook_event_type.${action}`;
+  const write = effect !== 'NONE';
+  return {
+    catalogue_operation_id: id,
+    operation_class: 'BUSINESS_HTTP',
+    artifact_member: BACKEND_ARTIFACT_MEMBER,
+    binding: `${method} /api/v1/platform/webhook-event-types${path}`,
+    client_versions: [],
+    requirement_id: 'BP-WEBHOOKCATALOGUE-PUBLISH-001',
+    acceptance_ids: ['BP-WEBHOOKCATALOGUE-PUBLISH-AC-001'],
+    scope_kind: 'PUBLICATION',
+    authentication_class: 'CONTROL_PLANE',
+    dependencies: [],
+    data_class: 'PLATFORM_CATALOGUE_RECORD',
+    effect_class: effect,
+    idempotency: write ? 'INTENT_ID' : 'NONE',
+    gates: [
+      'bff-session-csrf',
+      'live-platform-grant',
+      ...(write ? ['aal2'] : []),
+      'manifest-admission',
+    ],
+    audit_policy: write
+      ? 'append-only-source-and-decision-facts'
+      : 'redacted-authorization-denial',
+    signals: [DENIAL_SIGNAL],
+    recovery_path: write
+      ? 'the same source key and content replays; a changed body is refused'
+      : 'repeat the bounded read',
+    purpose: 'govern which webhook event types a school may subscribe to',
+    resource_scope: 'the platform event-type catalogue; no tenant row',
+    duty_separation:
+      'live platform_operator grant; the drafter never approves their own source',
+    projection: 'catalogue metadata only, never a payload or a secret',
+    effect_time_revalidation: ['ENTITLEMENT', 'RELATIONSHIP', 'PROFILE'],
+    semantic_digest: `sem.v1:${id}`,
   };
 }

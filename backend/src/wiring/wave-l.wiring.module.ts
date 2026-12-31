@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { ApproverGrantsModule } from '../approver-grants/approver-grants.module';
+import { WebhookEventTypeCatalogueModule } from '../integrations/webhook-event-types/webhook-event-type-catalogue.module';
 import { PlatformModule } from '../platform/platform.module';
 
 /** Wave l composition root: platform catalogue and integration publications.
@@ -8,7 +9,11 @@ import { PlatformModule } from '../platform/platform.module';
  * it admits, enables and activates nothing.
  */
 @Module({
-  imports: [PlatformModule, ApproverGrantsModule],
+  imports: [
+    PlatformModule,
+    ApproverGrantsModule,
+    WebhookEventTypeCatalogueModule,
+  ],
   exports: [PlatformModule, ApproverGrantsModule],
 })
 export class WaveLWiringModule {}

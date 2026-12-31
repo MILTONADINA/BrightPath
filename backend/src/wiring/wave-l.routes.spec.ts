@@ -128,7 +128,7 @@ describe('wave l publication has no controller', () => {
   ]);
 
   // Imported inside the test: AppModule validates its settings when loaded.
-  it('no controller AppModule serves can reach the publication classes', async () => {
+  it('only the event-type catalogue controller reaches the publication classes', async () => {
     const restore = withPlaceholders(APP_BOOT_PLACEHOLDERS);
     try {
       const { AppModule } = await import('../app.module');
@@ -136,7 +136,7 @@ describe('wave l publication has no controller', () => {
       expect(controllers).toEqual(expect.arrayContaining([controller]));
       expect(
         controllers.filter((c) => reaches(c, PUBLICATION)).map((c) => c.name),
-      ).toEqual([]);
+      ).toEqual(['WebhookEventTypeCatalogueController']);
     } finally {
       restore();
     }

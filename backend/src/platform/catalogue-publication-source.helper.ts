@@ -201,6 +201,19 @@ export async function decideCatalogueSource<Tx extends PublicationTx>(
     (!previous && r.decision === 'revoked')
   )
     refusePublication('CATALOGUE_SOURCE_DECISION_CONFLICT');
+  // A published event type stays subscribable: a revocation would record a
+  // withdrawal that nothing carries out. The source lock serializes publish.
+  if (r.decision === 'revoked' && r.family === 'webhook_event_types') {
+    const published = await tx.$queryRaw<
+      { published_source: string }[]
+    >(Prisma.sql`
+      SELECT id AS published_source FROM public.governed_catalogue_publications
+      WHERE family = ${r.family} AND source_ref = ${r.sourceRef}
+        AND source_version = ${r.sourceVersion} AND scope_key = ${scopeKey}
+      LIMIT 1`);
+    if (published.length)
+      refusePublication('CATALOGUE_PUBLISHED_SOURCE_NOT_REVOCABLE');
+  }
   if (r.decision === 'reviewed') {
     const s = publication(body, {
       decision_version: 1,

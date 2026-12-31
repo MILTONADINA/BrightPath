@@ -33,6 +33,29 @@ import { RELEASE_CATALOGUE_ENTRIES } from './release-catalogue.entries';
  * leaves this list in the change that registers its requirement.
  */
 const PENDING_REGISTRATION = [
+  // PENDING REGISTRATION: the platform webhook event-type catalogue (feature 76
+  // FR-014). Ledger BM-242. Reason: no registered id covers its authoring,
+  // review or reads. Review: verifier report to be named at the join (this
+  // cloud build: docs/evidence/cloud-reports/b1229-b3-connectors-report.json)
+  // supervisor ruling 2026-12-23, owner confirms before main
+  ...[
+    ['list', 'GET /api/v1/platform/webhook-event-types'],
+    ['source_list', 'GET /api/v1/platform/webhook-event-types/sources'],
+    ['source_stage', 'POST /api/v1/platform/webhook-event-types/sources'],
+    [
+      'source_decide',
+      'POST /api/v1/platform/webhook-event-types/sources/decisions',
+    ],
+    [
+      'source_publish',
+      'POST /api/v1/platform/webhook-event-types/sources/publications',
+    ],
+  ].map(([action, binding]) => ({
+    operation: `integrations.webhook_event_type.${action}`,
+    requirement: 'BP-WEBHOOKCATALOGUE-PUBLISH-001',
+    binding,
+    ledger: 'BM-242',
+  })),
   // PENDING REGISTRATION: the publisher's list of approved, unpublished grades
   // (feature 01 FR-022). Ledger BM-242. Reason: no registered id covers a read
   // of unpublished versions; the publish row is on list A and would grow it.

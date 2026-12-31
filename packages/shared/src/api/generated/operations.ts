@@ -5120,6 +5120,16 @@ export const API_OPERATIONS = {
     path: '/api/v1/enrolment-prerequisites',
     tags: ['Enrolment'],
   },
+  EnrolmentPrerequisiteKindReadsController_published: {
+    method: 'GET',
+    path: '/api/v1/enrolment-prerequisite-policies/published-kinds',
+    tags: ['Enrolment'],
+  },
+  EnrolmentPrerequisiteRecordReadsController_list: {
+    method: 'GET',
+    path: '/api/v1/enrolment-prerequisites',
+    tags: ['Enrolment'],
+  },
   EntitlementSuspensionController_lift: {
     method: 'POST',
     path: '/api/v1/platform/tenants/{tenantId}/subscriptions/{subscriptionId}/suspensions/{suspensionId}/lift',
@@ -12437,6 +12447,21 @@ export const API_OPERATIONS = {
     path: '/api/v1/reports/report-card',
     tags: ['Reports'],
   },
+  ResearchCatalogueController_activate: {
+    method: 'POST',
+    path: '/api/v1/university/research-catalogue/{organizationId}/activations',
+    tags: ['University'],
+  },
+  ResearchCatalogueController_list: {
+    method: 'GET',
+    path: '/api/v1/university/research-catalogue/{organizationId}/activations',
+    tags: ['University'],
+  },
+  ResearchCatalogueController_revoke: {
+    method: 'POST',
+    path: '/api/v1/university/research-catalogue/{organizationId}/activations/{activationId}/revoke',
+    tags: ['University'],
+  },
   ResearchProjectsController_create: {
     method: 'POST',
     path: '/api/v1/academic/research-projects',
@@ -16856,6 +16881,31 @@ export const API_OPERATIONS = {
     method: 'POST',
     path: '/api/v1/auth/web-session/mfa/verify',
     tags: ['Auth'],
+  },
+  WebhookEventTypeCatalogueController_decide: {
+    method: 'POST',
+    path: '/api/v1/platform/webhook-event-types/sources/decisions',
+    tags: ['Platform webhook event types'],
+  },
+  WebhookEventTypeCatalogueController_list: {
+    method: 'GET',
+    path: '/api/v1/platform/webhook-event-types',
+    tags: ['Platform webhook event types'],
+  },
+  WebhookEventTypeCatalogueController_publish: {
+    method: 'POST',
+    path: '/api/v1/platform/webhook-event-types/sources/publications',
+    tags: ['Platform webhook event types'],
+  },
+  WebhookEventTypeCatalogueController_sources: {
+    method: 'GET',
+    path: '/api/v1/platform/webhook-event-types/sources',
+    tags: ['Platform webhook event types'],
+  },
+  WebhookEventTypeCatalogueController_stage: {
+    method: 'POST',
+    path: '/api/v1/platform/webhook-event-types/sources',
+    tags: ['Platform webhook event types'],
   },
   WelfareRecordsController_create: {
     method: 'POST',

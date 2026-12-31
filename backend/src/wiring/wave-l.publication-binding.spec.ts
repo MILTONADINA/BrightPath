@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import * as grants from '../auth/role-grants/role-grant.resolver';
 import { ContextIdFactory } from '@nestjs/core';
 import { Test } from '@nestjs/testing';
 import { Prisma } from '@prisma/client';
@@ -671,8 +672,10 @@ describe('wave l publication through the built module', () => {
     'exchange_schema_versions',
     'webhook_event_types',
   ] as const)(
-    'refuses the platform-reviewer family %s: no reviewer source exists',
+    'refuses the platform-reviewer family %s to a person without a reviewer source',
     async (family) => {
+      // webhook_event_types has one (a live operator grant); this person holds none.
+      jest.spyOn(grants, 'holdsLivePlatformOperator').mockResolvedValue(false);
       const draft = draftOf(fixture(family));
       const author = await t.signedIn(AUTHOR_PERSON);
       await expect(author.stageSource(AUTHOR_PERSON, draft)).rejects.toEqual(

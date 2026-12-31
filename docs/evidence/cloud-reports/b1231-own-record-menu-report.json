@@ -1,30 +1,189 @@
 {
-  "verdict": "PARTIAL",
-  "head": "step 1 only",
-  "step1": [
-    {"screen": "/student/home", "item": "S-02 (no J)", "portal": "no atomic requirement; learner access open (Q-07)"},
-    {"screen": "/student/grades", "item": "S-02", "portal": "native (grades); blocked by R17/Q-06"},
-    {"screen": "/student/attendance", "item": "S-02", "portal": "native"},
-    {"screen": "/student/timetable", "item": "S-02", "portal": "native"},
-    {"screen": "/student/materials", "item": "none", "portal": "no atomic requirement"},
-    {"screen": "/student/fees", "item": "S-02", "portal": "no atomic requirement; not in the native list"},
-    {"screen": "/student/announcements", "item": "none", "portal": "no atomic requirement"},
-    {"screen": "/student/counseling", "item": "none", "portal": "development and test only"},
-    {"screen": "/student/stats", "item": "none", "portal": "no atomic requirement"},
-    {"screen": "/student/guardians", "item": "none", "portal": "no atomic requirement"},
-    {"screen": "/student/disciplinary", "item": "none", "portal": "no atomic requirement"},
-    {"screen": "/student/services", "item": "none", "portal": "disabled learner family (FR-009)"},
-    {"screen": "/student/assignments, /student/assignments/:assignmentId", "item": "S-03", "portal": "LMS journey, release fenced"},
-    {"screen": "/student/lms/quizzes/:quizId, /student/lms/materials/:materialId/transcript", "item": "feature 69 (no J)", "portal": "no row in the first profile"},
-    {"screen": "/student/thesis (feature/q-lane-1-* only, not on dev)", "item": "J101", "portal": "yes on the lane; not on dev, not taken"},
-    {"screen": "/parent/home, /parent/dashboard", "item": "G-04", "portal": "R1: no guardian logins in the first release"},
-    {"screen": "/parent/child-grades", "item": "G-07", "portal": "native; blocked by R17/Q-06"},
-    {"screen": "/parent/child-attendance", "item": "G-06", "portal": "native"},
-    {"screen": "/parent/child-fees", "item": "P-02", "portal": "no first-release requirement"},
-    {"screen": "/parent/messages", "item": "G-08", "portal": "native"},
-    {"screen": "/parent/profile", "item": "none", "portal": "no atomic requirement"},
-    {"screen": "/parent/consent", "item": "G-09", "portal": "blocked: age basis and counsel matrix"},
-    {"screen": "/parent/links", "item": "G-03/G-04", "portal": "no atomic requirement"},
-    {"screen": "alumni MyConsentPanel (feature/q-lane-3-* only)", "item": "none", "portal": "alumni, not learner or family; subject surface closed"}
-  ]
+ "verdict": "PARTIAL",
+ "head": "b2ffc882d1073a7d81696c283e820c4edf47afbb",
+ "step1": [
+  {
+   "screen": "/student/home",
+   "item": "S-02 (no J)",
+   "portal": "no atomic requirement; learner access open (Q-07)"
+  },
+  {
+   "screen": "/student/grades",
+   "item": "S-02",
+   "portal": "native (grades); blocked by R17/Q-06"
+  },
+  {
+   "screen": "/student/attendance",
+   "item": "S-02",
+   "portal": "native"
+  },
+  {
+   "screen": "/student/timetable",
+   "item": "S-02",
+   "portal": "native"
+  },
+  {
+   "screen": "/student/materials",
+   "item": "none",
+   "portal": "no atomic requirement"
+  },
+  {
+   "screen": "/student/fees",
+   "item": "S-02",
+   "portal": "no atomic requirement; not in the native list"
+  },
+  {
+   "screen": "/student/announcements",
+   "item": "none",
+   "portal": "no atomic requirement"
+  },
+  {
+   "screen": "/student/counseling",
+   "item": "none",
+   "portal": "development and test only"
+  },
+  {
+   "screen": "/student/stats",
+   "item": "none",
+   "portal": "no atomic requirement"
+  },
+  {
+   "screen": "/student/guardians",
+   "item": "none",
+   "portal": "no atomic requirement"
+  },
+  {
+   "screen": "/student/disciplinary",
+   "item": "none",
+   "portal": "no atomic requirement"
+  },
+  {
+   "screen": "/student/services",
+   "item": "none",
+   "portal": "disabled learner family (FR-009)"
+  },
+  {
+   "screen": "/student/assignments, /student/assignments/:assignmentId",
+   "item": "S-03",
+   "portal": "LMS journey, release fenced"
+  },
+  {
+   "screen": "/student/lms/quizzes/:quizId, /student/lms/materials/:materialId/transcript",
+   "item": "feature 69 (no J)",
+   "portal": "no row in the first profile"
+  },
+  {
+   "screen": "/student/thesis (feature/q-lane-1-* only, not on dev)",
+   "item": "J101",
+   "portal": "yes on the lane; not on dev, not taken"
+  },
+  {
+   "screen": "/parent/home, /parent/dashboard",
+   "item": "G-04",
+   "portal": "R1: no guardian logins in the first release"
+  },
+  {
+   "screen": "/parent/child-grades",
+   "item": "G-07",
+   "portal": "native; blocked by R17/Q-06"
+  },
+  {
+   "screen": "/parent/child-attendance",
+   "item": "G-06",
+   "portal": "native"
+  },
+  {
+   "screen": "/parent/child-fees",
+   "item": "P-02",
+   "portal": "no first-release requirement"
+  },
+  {
+   "screen": "/parent/messages",
+   "item": "G-08",
+   "portal": "native"
+  },
+  {
+   "screen": "/parent/profile",
+   "item": "none",
+   "portal": "no atomic requirement"
+  },
+  {
+   "screen": "/parent/consent",
+   "item": "G-09",
+   "portal": "blocked: age basis and counsel matrix"
+  },
+  {
+   "screen": "/parent/links",
+   "item": "G-03/G-04",
+   "portal": "no atomic requirement"
+  },
+  {
+   "screen": "alumni MyConsentPanel (feature/q-lane-3-* only)",
+   "item": "none",
+   "portal": "alumni, not learner or family; subject surface closed"
+  }
+ ],
+ "summary": "No learner or family menu entry was added. Done: step 1 list, a PROVISIONAL feature 30 row and a narrowing fix so a departed learner no longer reads own fee records.",
+ "spec_map": [
+  {
+   "criterion": "departed learner refused on own fee reads",
+   "clause": "feature 30 FR-098 (PROVISIONAL)",
+   "test": "backend/src/finance/FR-098.learner-own-record.spec.ts",
+   "red": "Tests: 4 failed, 2 passed, 6 total",
+   "green": "Tests: 6 passed, 6 total",
+   "code": [
+    "backend/src/common/guards/live-learner.ts:6",
+    "backend/src/finance/finance-student-record.guard.ts",
+    "backend/src/finance/payments-scope.util.ts",
+    "backend/src/finance/payments-scoped-read.helper.ts"
+   ],
+   "level": "real RolesGuard and FinanceStudentRecordGuard in process (no HTTP); by-invoices is tested at resolveAccessibleStudentIds. ROLE-LABEL CASE."
+  }
+ ],
+ "changed_assertions": [
+  "finance-student-record.guard.spec.ts 'allows STUDENT@B only...': fixture gains current_status 'active'; assertion unchanged",
+  "student-self-read-S-01-S-02.spec.ts: own-learner fixture gains current_status 'active'; assertion unchanged"
+ ],
+ "not_done": [
+  "Menu entry and server publication for any learner screen. Missing: a pending requirement id; a publisher in backend/src/ux-journeys/staging-release-catalogue.adapter.ts:102; catalogue rows for GET /students/by-profile/:profileId/with-enrollments, /finance/students/:studentId/invoices, /finance/payments/by-invoices in backend/src/release-catalogue/release-catalogue.entries.ts with PENDING_REGISTRATION and PINNED lines (staging-route-admission.spec.ts refuses a published id that no row cites); regenerated operation catalogue and apps/portal/src/tests/support/capability-ids.generated.json; one line in navOperationBindings.ts and nav-bound-screens.ts. Not attempted: it needs generated files the rules file bars, and it is not verified that the three role-gated handlers meet the catalogue's one-school rule (release-catalogue.entries.ts near line 7255).",
+  "Guardian entries: the only routes that admit on a live link without the PARENT label are attendance records and timetable (auth/role-grants/guardian-routes.census.ts), both native. Every other family route asks the label first.",
+  "Held link (P3-34): nothing of that name is on dev; learner-relationship.rules.ts treats a disputed relationship as the hold. No held/ended tests written because no family route was published or changed.",
+  "Staff and other-school menu tests, support-session test: no publication to test.",
+  "Still answer a departed learner: ParentChildGuard self branch (attendance, library), decideRelationshipRead self branch (fee documents, payment history, receipts), GET /students/by-profile/:profileId/with-enrollments, payment initiation and status through resolveAccessibleStudentIds without liveSelfOnly (left so no money rule changes).",
+  "Production: every /student/* and /parent/* route is ABSENT in release-profile-routes.ts, so no entry can appear there until the owner admits the family."
+ ],
+ "owner_questions": [
+  "Should a graduated or suspended learner still read own fees? Default taken: no, only current_status 'active'.",
+  "QUESTION: own-record routes admit on the student or parent role label first. Should they admit on the relationship alone? Default: no new admission.",
+  "Which requirement id and release row should the learner fee screen have?"
+ ],
+ "writers": {
+  "students.profile_id and the student label": "POST /students/provisioned-account (@Roles ADMIN, PRINCIPAL); portal caller not checked",
+  "guardians.user_id and the parent label": "guardians/guardian-import.helper.ts and guardian-import.service.ts; portal screen not checked"
+ },
+ "self_check": {
+  "1 menu": "no",
+  "2 lists": "no screen changed",
+  "3 mounted": "/student/fees is mounted in development and test builds only",
+  "4 stored grant": "no; role label",
+  "5 catalogue rows": "no",
+  "6 real guard chain": "admit and departed and other tenant: yes; other school and support session: no",
+  "7 type checks": "backend tsc --noEmit exit 0; portal unchanged, not run",
+  "8 key-like values": "none added"
+ },
+ "tests": [
+  "jest src/finance src/common/guards: Test Suites 1 failed, 588 passed; Tests 1 failed, 7696 passed (FR-004.attendance-journey-denied, also red on base)",
+  "jest src/common src/release-catalogue: 16 failed suites, 32 failed tests on head, identical suite list and counts on origin/dev df4e8c8304"
+ ],
+ "checks": [
+  "unbounded-queries: PASS: 9116 backend files, 1931 findMany calls, zero unbounded",
+  "god-files: PASS: 8547 source files scanned with four per-tree floors",
+  "gates [36] [43] [44] commands: PASS",
+  "gitleaks detect --log-opts=origin/dev..HEAD: no leaks found (run before the second push; it was not installed at the first push, which carried only the step 1 report)"
+ ],
+ "commits": [
+  "b2ffc882d1 fix(finance): a learner's own fee reads ask for a live learner identity (feature 30 FR-098, PROVISIONAL)",
+  "f07e100e48 docs(evidence): b1231 step 1 list of learner and family screens"
+ ],
+ "owner_must_add": []
 }

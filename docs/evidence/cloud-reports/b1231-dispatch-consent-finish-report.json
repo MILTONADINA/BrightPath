@@ -1,0 +1,63 @@
+{
+  "verdict": "DONE",
+  "head": "b51f57a21b947b47ea41d21b2fc7af31085bd320 (last code commit; this report is the commit after it)",
+  "base": "origin/feature/cloud-b1229-b3-unavailable-dispatch-consent 5fec9ddcc5",
+  "spec_map": [
+    {
+      "criterion": "F1 (HIGH): approval drops opted-out, blocked and consent-withdrawn guardians and records the excluded count",
+      "clause": "Feature 09 FR-030 (amended) with FR-012",
+      "test": "backend/src/communication/bulk-notice/bulk-notice.FR-029.spec.ts: 'drops an opted-out guardian at approval and records the count' and 'withholds a guardian with ...' (6 cases)",
+      "red": "Expected: 422 Received: 200 (opt-in off, preference, block, channel switch, revoked relationship, ledger)",
+      "green": "Tests: 21 passed, 21 total",
+      "code": "backend/src/communication/bulk-notice/bulk-notice-consent.helper.ts (dropWithheldGuardians); bulk-notice-decide.helper.ts; bulk-notice-audience.helper.ts"
+    }
+  ],
+  "done": [
+    "Drop runs in the deciding transaction. Reuses findBlockedRecipientIds, findCurrentPreference and the dispatch SMS opt-in and current-relationship rules.",
+    "Excluded guardian-account count recorded in the decision's audit_logs.changes.excluded. No migration, DTO or route change.",
+    "Added a support-session refusal through the real route (draft and approvals list)."
+  ],
+  "design_choices": [
+    "Preference purpose is guardian_messaging, channel sms (the only channel preferences have).",
+    "Ledger consent is read with its own query (uuid casts) instead of calling dropExplicitSmsOptOuts, which swallows a failed read; a failed statement would leave the deciding transaction aborted.",
+    "A guardian with no stored recipient relationship stays (FR-029 resolves from guardian links); one whose stored guardian_messaging relationships for that learner are all lapsed is dropped.",
+    "Excluded count is not returned to the screen: that needs a generated contract change."
+  ],
+  "changed_assertions": [
+    "bulk-notice.FR-029.spec.ts fixture gained a second, opted-out guardian: draft estimated_count assertion 1 -> 2 (estimate is taken at draft, before consent filtering). No other existing assertion changed."
+  ],
+  "tests": [
+    "jest src/communication/bulk-notice: Tests: 21 passed, 21 total",
+    "disclosure-minimisation, restricted-message-preview, restricted-message-readers, bulk-notice, release-catalogue-fr-007: Tests: 1 failed, 86 passed, 87 total (run before the support-session case). Failure: FR-007 'catalogue_operation_id values are immutable'; extra ids are enrolment reads.",
+    "separation-of-duty.census and release-list-cites-registered-rows with bulk-notice: Tests: 1 failed, 39 passed, 40 total. Failure: 'classifies every catalogue entry exactly once' (attendance and enrolment ids).",
+    "Both failures: not run on the base; this branch changes no release-catalogue or census file.",
+    "backend tsc --noEmit -p tsconfig.json: exit 0; eslint on bulk-notice: exit 0",
+    "portal typecheck: PASS (0 errors); no portal file changed",
+    "unbounded-queries: PASS: 8849 backend files, 1856 findMany calls, zero unbounded",
+    "god-files: PASS: 8452 source files scanned with four per-tree floors",
+    "gitleaks 8.24.3 git --log-opts=origin/dev..HEAD: exit 0, no leaks (needs diff.renameLimit raised in the environment, else it stops on a git warning)",
+    "git diff --no-renames 5fec9ddcc5 HEAD -- supabase/migrations: empty"
+  ],
+  "self_check": [
+    "1 menu entry: no new screen.",
+    "2 lists, no typed id: no screen change.",
+    "3 route mounted: BulkNoticeModule imported in communication.module.ts.",
+    "4 stored grant: approve needs communication.dispatch with second factor, plus a staff grant; author communication.message.send.",
+    "5 catalogue rows: no new route; the b1229 rows are unchanged.",
+    "6 real guard chain: admits, refuses no grant, other tenant, revoked, sibling school, support session.",
+    "7 type checks: both pass.",
+    "8 no key-like values added."
+  ],
+  "questions": [
+    "PROVISIONAL: no mandatory or emergency basis for bulk notices. Should an owner ruling name one?",
+    "PROVISIONAL: should an SMS opt-out apply once a non-SMS transport is bound? Today every opt-out above withholds."
+  ],
+  "owner_must_add": [],
+  "not_done": [
+    "backend/src/communication/sms/sms-consent.helper.ts, dropExplicitSmsOptOuts: its raw query compares uuid columns to uncast text parameters; on Postgres that probably errors and withholds every linked recipient. Not verified on a database; outside this lane.",
+    "New ledger query not run against a real database (the spec stubs $queryRaw).",
+    "Report follow-ups unchanged: J074 reads membership from user_roles (consents/consent-batch-scope.helper.ts:66-72); a real transport would be called inside the transaction (bulk-notice-decide.helper.ts).",
+    "Join: origin/dev is now a609c822ae and is not merged; ratchet sections [36], [43], [44] not run (join step)."
+  ],
+  "commits": ["c99f0ec4edbe057a9742e6720be8dc890e25c804", "b51f57a21b947b47ea41d21b2fc7af31085bd320"]
+}

@@ -216,6 +216,51 @@ describe('FR-024.b the case decides the school', () => {
     expect(page.body.data).toHaveLength(1);
   });
 
+  it('the earliest member-add record decides, not a later one', async () => {
+    grantAll(SIBLING);
+    const id = world.report({ conversationSchool: SCHOOL });
+    const [first] = world.rows('audit_logs');
+    world.rows('audit_logs').push({
+      ...first,
+      id: randomUUID(),
+      school_id: SIBLING,
+      created_at: new Date(),
+    });
+    expect((await open(id)).status).toBe(404);
+  });
+
+  it('admits a stored holder to restrict on the global chain', async () => {
+    world.named('communication.moderation.restrict');
+    world.stepUp();
+    const id = world.report({ conversationSchool: SCHOOL });
+    const decision = randomUUID();
+    world.rows('comm_moderation_steps').push({
+      id: decision,
+      tenant_id: world.tenant,
+      report_id: id,
+      seq: 1,
+      kind: 'DECISION',
+      outcome: 'violation',
+      actor_id: OTHER_PERSON,
+      reasons: 'x',
+      created_at: new Date(),
+    });
+    const done = await (
+      await withGlobalChain()
+    )
+      .post(`/communication/moderation/decisions/${decision}/restrictions`)
+      .set('Idempotency-Key', randomUUID())
+      .send({
+        intent_id: randomUUID(),
+        reasons: 'seen',
+        scope: 'conversation_send',
+        duration_hours: 1,
+        conditions: 'x',
+        notice: 'x',
+      });
+    expect(done.status).toBe(201);
+  });
+
   // The appeal itself is the affected person's act and asks no grant.
   const acts: [string, (c: string, d: string) => [string, Row]][] = [
     ['decision', (c) => [`${LIST}/${c}/decision`, { outcome: 'violation' }]],

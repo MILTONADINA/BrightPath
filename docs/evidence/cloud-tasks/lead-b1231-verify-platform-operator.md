@@ -20,3 +20,6 @@ Verifier: report each of the four per act, with file:line; a miss is a FIX.
 ## NOT FINAL ON AN EMPTY GRANT MAP (CTO, 12-31)
 A piece is never FINAL while its route hangs on an empty grant map (backend/src/common/capabilities). The verifier NAMES the door that admits a real holder (file:line); none = FIX.
 
+## STORED GRANTS WITH mfa REQUIRED (CTO, 12-31)
+A school capability with mfa REQUIRED refuses for ever when its stored-grant reader does not pass the session's proven factor. The shared readers (placement, counselling, communication, alumni, LMS keys, assignment publish) are fixed on the Mac (feature/build-lms-second-factor-20261231): DO NOT edit them. A new reader of your own passes the factor and tests both sides (without: step-up refusal; with: admitted). Verifier: check it for every door.
+

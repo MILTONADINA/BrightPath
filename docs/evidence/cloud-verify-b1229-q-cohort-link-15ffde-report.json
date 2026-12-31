@@ -1,0 +1,80 @@
+{
+  "verdict": "FIX",
+  "head": "15ffde51d1e7d020d2c0a1c2a8442671bd2865e8",
+  "answers": {
+    "1": "NOT MET. The portal Enrollments screen offers delete on every listed row, including membership rows. Delete and by-id lookups read stored enrolment rows only, so a membership row answers 'not found', and no field says what the row is. Other consumers of these lists are unaffected: admin Enrollment Manager and Enrollments Dashboard offer no row action; Bulk Operations loads by a class id, not a section id, so it gets no membership row (that empty list predates this branch); attendance, grade and report-card screens act on the learner id; batch withdraw and the promote-students dialog are not reachable from a mounted screen. No Flutter screen calls these list routes.",
+    "2": "MET for the named reads. A withdrawn membership beats an old 'enrolled' row in GET /enrollments, the by-class read, the attendance roster and the grade cohort (enrolment-journey.repo-contract.test.ts, 4 of 4). No stored row is changed. The by-student list shows nothing for that year (finding F3).",
+    "3": "MET for list paging and totals. A walk at limit=1 over GET /enrollments (with and without a section), both by-class reads and by-student returned every row once, in the same order as limit=100, on a small fixture. Limit is clamped to 100 (enrollments-lists.service.ts:46). Stored-row queries carry tenant and the reader's school scope; membership facts carry tenant and school. The tenant-wide school lookup carries tenant only, by design (finding F4). The stats cards are not merged (finding F2).",
+    "4": "MET. The server refuses the drafter: cohort-section-link.service.ts:107 and the database check in 20261229215800_cohort_section_link_versions.sql:35. cohort-section-link.routes.repo-contract.test.ts:234-277 asserts refusal without a grant, from another school, in a support session and for the drafter even when named approver (10 of 10 passed). This code was already on dev."
+  },
+  "findings": [
+    {
+      "id": "F1",
+      "severity": "HIGH",
+      "title": "A membership row is listed with an action that answers 'not found'. The row's id is the membership id and nothing marks it as a membership. The screen's delete first reads the row by id, which finds stored enrolment rows only. The screen's route is mounted; no in-app link passing a section id to it was found. Fix: mark the row's source and offer only actions that work for it.",
+      "file": [
+        "apps/portal/src/pages/academic/EnrollmentsManager.tsx:117",
+        "backend/src/enrollments/enrollments-lists-membership.helper.ts:108",
+        "backend/src/enrollments/enrollments-query.service.ts:30-57",
+        "backend/src/enrollments/enrollments-mutations.service.ts:115-116"
+      ]
+    },
+    {
+      "id": "F2",
+      "severity": "LOW",
+      "title": "The class stats cards count stored rows only, so they can disagree with the merged list on the same screen (members not counted; a withdrawn learner's old row still counted as active). FR-016.b states that the counts are outside the rule; the owner should know the screen shows both.",
+      "file": [
+        "backend/src/enrollments/enrollment-class-counts.helper.ts:41",
+        "apps/portal/src/pages/academic/EnrollmentsManager.tsx:57-59",
+        "apps/portal/src/pages/admin/EnrollmentManager.tsx:66-73"
+      ]
+    },
+    {
+      "id": "F3",
+      "severity": "LOW",
+      "title": "For a withdrawn learner whose only stored row still says enrolled, GET /enrollments/student/:id returns no row for that year, neither enrolled nor withdrawn. Nothing is deleted and the cohort members panel still shows the ended membership. No portal screen calls the by-student list today.",
+      "file": [
+        "backend/src/enrollments/enrollments-lists-membership.helper.ts:152-184",
+        "apps/portal/src/pages/academic/enrolment/CohortMembers.tsx:69-80"
+      ]
+    },
+    {
+      "id": "F4",
+      "severity": "LOW",
+      "title": "For a tenant-wide GET /enrollments the school lookup has no take and relies on distinct; without a native distinct setting Prisma may read every membership row before reducing it, so the 'one row per school' note may not hold at the database. By reading only, not measured. Every such page also loads all memberships of each school.",
+      "file": ["backend/src/enrollments/enrollments-lists-membership.helper.ts:49-55"]
+    }
+  ],
+  "tests": {
+    "branch_backend": {
+      "enrolment-journey.repo-contract.test.ts": "4 passed",
+      "b1229-academic-choices.admission.spec.ts": "5 passed",
+      "release-list-cites-registered-rows.repo-contract.test.ts": "50 passed",
+      "separation-of-duty.census.spec.ts": "1 failed, 5 passed (same on 2fd083dc0f)",
+      "release-catalogue-fr-007.spec.ts": "1 failed, 5 passed (same on 2fd083dc0f)",
+      "G3.3.first-half-operations.spec.ts": "8 failed, 237 passed (same failing titles on 2fd083dc0f)"
+    },
+    "cohort_link_backend": {
+      "cohort-section-link.routes.repo-contract.test.ts": "10 passed",
+      "cohort-section-link.service.spec.ts": "5 passed",
+      "cohort-section-link.repo-contract.test.ts": "8 passed"
+    },
+    "branch_portal": {
+      "FR-013b.cohort-link-section.test.tsx": "4 passed",
+      "B1229.server-choices.test.tsx": "9 passed",
+      "StaffAssignmentsPage.test.tsx": "5 passed",
+      "CalendarVersionsPage.test.tsx": "6 passed",
+      "CohortVersionsPage.test.tsx": "4 passed"
+    },
+    "portal_typecheck": "portal typecheck: 0 errors (baseline 0, syntax-class 0) ... PASS",
+    "unbounded_queries": "PASS: 8809 backend files, 1851 findMany calls, zero unbounded",
+    "god_files": "PASS: 8397 source files scanned with four per-tree floors"
+  },
+  "not_done": [
+    "The three red census specs were not repaired (read-only). Their failures are also on the merged dev head 2fd083dc0f, outside this delta.",
+    "origin/dev has moved past 2fd083dc0f; it was not merged or judged.",
+    "The F1 refusal was established from the handlers' code, not by driving the portal screen or the delete route.",
+    "Paging was walked on a small fixture only; the large-roster ceiling and query cost were not measured.",
+    "No browser, Docker, hosted database or Flutter run."
+  ]
+}

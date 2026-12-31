@@ -291,6 +291,9 @@ const PINNED: Record<string, string> = {
   'enrolment.membership.create': 'POST /api/v1/enrolment-memberships',
   'progression.enrolment.withdraw': 'POST /api/v1/enrollments/:id/withdraw',
   // Attendance (FIRST_SCHOOL_PORTAL_V1 rows 23, 24, 26, 27).
+  'attendance.register.mark.correct':
+    'POST /api/v1/attendance/records/:id/corrections',
+  'attendance.register.reopen': 'POST /api/v1/attendance/records/:id/reopen',
   'attendance.policy.draft': 'POST /api/v1/attendance/policies',
   'attendance.policy.publish': 'POST /api/v1/attendance/policies/:id/publish',
   'attendance.session.open': 'POST /api/v1/attendance/configured-sessions',

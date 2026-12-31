@@ -44,7 +44,7 @@ describe('InsightsService', () => {
     },
     attendance_entries: {
       count: jest.fn(),
-      findMany: jest.fn(),
+      findMany: jest.fn().mockResolvedValue([]),
       groupBy: jest.fn(),
     },
     invoices: {
@@ -97,7 +97,7 @@ describe('InsightsService', () => {
               : (o.absent ?? 0),
           ),
         ),
-      findMany: jest.fn(),
+      findMany: jest.fn().mockResolvedValue([]),
       groupBy: jest.fn(),
     };
     mockPrismaService.grades = {

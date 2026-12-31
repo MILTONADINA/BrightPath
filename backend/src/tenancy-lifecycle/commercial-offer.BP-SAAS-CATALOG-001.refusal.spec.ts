@@ -222,19 +222,19 @@ describe(`${REQ} GET /platform/commercial-offers refusal (feature 36 FR-009, Lis
     expect(offers.listForOperator).not.toHaveBeenCalled();
   });
 
-  it(`${REQ} (b): a school administrator (no platform role) is refused by RolesGuard with 403 before any grant read`, async () => {
+  it(`${REQ} (b): a school administrator (no platform role) is refused by the live platform grant guard with 403 before any grant read`, async () => {
     app = await build(true);
     const res = await request(app.getHttpServer())
       .get(ROUTE)
       .set('x-test-subject', ADMIN);
     expect(res.status).toBe(403);
     expect(res.body.success).toBe(false);
-    // INV-AUTHZ-048: a RolesGuard role refusal carries the registered
+    // INV-AUTHZ-048: the grant guard's refusal carries the registered
     // capability-refusal code, never the unregistered FORBIDDEN fallback.
     expect(res.body.error).toEqual({
       ...envelopeIds(res.body.error),
       code: 'OPERATION.NOT_PERMITTED',
-      message: 'Insufficient permissions. Required: platform_admin',
+      message: 'Platform operator authority required',
       message_key: 'error.operation.not_permitted',
       next_action: 'REQUEST_ACCESS',
       user_key: 'errors.operation.not_permitted',
@@ -249,17 +249,17 @@ describe(`${REQ} GET /platform/commercial-offers refusal (feature 36 FR-009, Lis
     expect(offers.listForOperator).not.toHaveBeenCalled();
   });
 
-  it(`${REQ} (b2): a tenant user with no role row at all is refused by RolesGuard with 403 before any grant read`, async () => {
+  it(`${REQ} (b2): a tenant user with no role row at all is refused by the live platform grant guard with 403 before any grant read`, async () => {
     app = await build(true);
     const res = await request(app.getHttpServer())
       .get(ROUTE)
       .set('x-test-subject', NO_ROLE);
     expect(res.status).toBe(403);
-    // Same registered code as (b), with RolesGuard's own message.
+    // Same registered code and message as (b).
     expect(res.body.error).toEqual({
       ...envelopeIds(res.body.error),
       code: 'OPERATION.NOT_PERMITTED',
-      message: 'No roles assigned to this user',
+      message: 'Platform operator authority required',
       message_key: 'error.operation.not_permitted',
       next_action: 'REQUEST_ACCESS',
       user_key: 'errors.operation.not_permitted',

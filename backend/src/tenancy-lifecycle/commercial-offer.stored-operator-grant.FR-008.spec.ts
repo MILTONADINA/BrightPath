@@ -1,7 +1,8 @@
 /**
- * Feature 36 FR-008.a (PROVISIONAL): a holder of only the STORED
- * platform-operator grant, with no role row, drafts, approves and lists offers
- * on the real routes. RolesGuard, the grant reads, the authority, the step-up
+ * Feature 36 FR-008.a (PROVISIONAL): a holder of the STORED platform-operator
+ * grant who is also on the signed operator roster, with no role row, drafts,
+ * approves and lists offers on the real routes. The grant guard, the roster
+ * check, the grant reads, the authority, the step-up
  * adapter, the elevation verifier and the service are real, bound as the two
  * modules bind them. Only the data store, SupabaseGuard (who is signed in) and
  * the session facts are stand-ins.
@@ -11,6 +12,15 @@ import { Test } from '@nestjs/testing';
 import { randomUUID } from 'node:crypto';
 import type { NextFunction, Request, Response } from 'express';
 import request from 'supertest';
+import { verifyOperatorRoster } from '../auth/role-grants/authority-operator-roster.helper';
+import {
+  OPERATOR_ROSTER_MARK,
+  OPERATOR_ROSTER_SOURCE,
+} from '../auth/role-grants/authority-source.ports';
+import {
+  memoryRosterMark,
+  rosterFixture,
+} from '../auth/role-grants/authority-source.spec-helper';
 import { holdsLivePlatformOperator } from '../auth/role-grants/role-grant.resolver';
 import {
   ADMIN,
@@ -24,6 +34,7 @@ import {
 } from '../auth/role-grants/role-grants.spec-helper';
 import { RoleGrantsModule } from '../auth/role-grants/role-grants.module';
 import { RoleGrantsService } from '../auth/role-grants/role-grants.service';
+import { decideMfaPolicy } from '../auth/mfa-policy.guard';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { PurposeElevationVerifier } from '../auth/web-credentials/purpose-elevation.helper';
 import { SessionElevationStore } from '../auth/web-credentials/session-elevation.store';
@@ -63,6 +74,25 @@ const EXPIRED = '31000000-0000-4000-8000-000000000003';
 const NOBODY = '31000000-0000-4000-8000-000000000004';
 
 type Row = Record<string, unknown>;
+
+/**
+ * Everyone who tries the routes is rostered, so each refusal below is the
+ * grant's (or the session's) doing and not a missing roster entry.
+ */
+const now = Date.now();
+const roster = rosterFixture({
+  issuedAt: new Date(now - 60_000),
+  expiresAt: new Date(now + 3_600_000),
+  rawEntries: [OPERATOR, SECOND, LABEL_ONLY, REVOKED, EXPIRED, ADMIN].map(
+    (person_id) => ({
+      person_id,
+      capabilities: ['saas.catalog.manage', 'saas.catalog.approve'],
+      effective_from: new Date(now - 60_000).toISOString(),
+      expires_at: new Date(now + 3_600_000).toISOString(),
+      revoked: false,
+    }),
+  ),
+}).current();
 
 /** commercial_offers with exactly the calls the service makes. */
 function offerTable() {
@@ -212,6 +242,10 @@ beforeEach(async () => {
       now: () => Date.now() + 1,
     }),
   };
+  const marks = memoryRosterMark();
+  const verified = verifyOperatorRoster(roster, new Date());
+  if (!verified) throw new Error('the fixture roster must verify');
+  await marks.raise(verified, {} as never);
   const module = await Test.createTestingModule({
     controllers: [CommercialOfferController],
     providers: [
@@ -220,6 +254,10 @@ beforeEach(async () => {
       { provide: WEB_CEREMONIES_RUNTIME, useValue: runtime },
     ],
   })
+    .overrideProvider(OPERATOR_ROSTER_SOURCE)
+    .useValue({ current: () => Promise.resolve(roster) })
+    .overrideProvider(OPERATOR_ROSTER_MARK)
+    .useValue(marks)
     .overrideGuard(SupabaseGuard)
     .useValue({ canActivate: () => true })
     .compile();
@@ -351,7 +389,6 @@ describe('FR-008.a a grant-only platform operator on the offer routes', () => {
     ['an ended grant', { as: EXPIRED }],
     ['a person with no grant and no label', { as: NOBODY }],
     ['a school administrator', { as: ADMIN }],
-    ['no second factor', { aal: 'aal1' }],
     ['a support session', { support: 'support-person' }],
   ])('refuses %s on all three routes', async (_name, who) => {
     await stepUp(who.as ?? OPERATOR);
@@ -359,6 +396,39 @@ describe('FR-008.a a grant-only platform operator on the offer routes', () => {
     expect((await draft(who)).status).toBe(403);
     expect((await approve(randomUUID(), who)).status).toBe(403);
     expect(offers()).toHaveLength(0);
+  });
+
+  it('J031: a live grant with no roster entry is refused on all three routes', async () => {
+    seedOperator(db, { principal_id: NOBODY });
+    const who = { as: NOBODY };
+    await stepUp(NOBODY);
+    expect((await list(who)).status).toBe(403);
+    expect((await draft(who)).status).toBe(403);
+    expect((await approve(randomUUID(), who)).status).toBe(403);
+    expect(offers()).toHaveLength(0);
+  });
+
+  // The routes' own checks no longer read the second factor: the global
+  // MfaPolicyGuard (not mounted here) requires it of every grant holder.
+  it('requires a second factor of a grant holder on every route, globally', () => {
+    expect(
+      decideMfaPolicy(
+        {
+          subjectId: OPERATOR,
+          principalTenantId: null,
+          roleRows: [],
+          mfa: {
+            grantRequiresMfa: true,
+            sessionProven: false,
+            factor: null,
+            hasVerifiedFactor: false,
+            requireMfa: false,
+          },
+        } as never,
+        undefined,
+        undefined,
+      ),
+    ).toBe('deny');
   });
 
   it('validates the body and bounds the page', async () => {

@@ -123,7 +123,6 @@ const LIST_A_LABEL_GATED_ALLOWLIST = [
   'onboarding/invitation-reissue.controller.ts',
   'onboarding/invitation-revoke.controller.ts',
   'tenancy-lifecycle/tenant-restriction.controller.ts',
-  'tenancy-lifecycle/tenant-subscription-terms.controller.ts',
 ];
 
 /**

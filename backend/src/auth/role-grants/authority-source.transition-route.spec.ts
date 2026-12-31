@@ -107,7 +107,9 @@ describe('AS-R3-AC3 manifest transition route', () => {
   it('refuses an operator the roster does not name', async () => {
     const { call, transition, world } = await setup('op-2');
     world.state.roster = null;
-    await expect(call('ACTIVE')).rejects.toMatchObject(NOT_GRANTED);
+    await expect(call('ACTIVE')).rejects.toMatchObject({
+      response: { code: 'OPERATOR_ROSTER_UNVERIFIED' },
+    });
     expect(transition).not.toHaveBeenCalled();
   });
 });

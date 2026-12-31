@@ -3,6 +3,7 @@ import { PlatformSubscriptionsController } from './platform-subscriptions.contro
 import { PlatformService } from './platform.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
+import { PrismaService } from '../prisma/prisma.service';
 
 // These three cases moved verbatim from platform-tenants.controller.spec.ts
 // when R101 split the subscription endpoints out of PlatformTenantsController
@@ -26,7 +27,11 @@ describe('PlatformSubscriptionsController', () => {
     };
     const module: TestingModule = await Test.createTestingModule({
       controllers: [PlatformSubscriptionsController],
-      providers: [{ provide: PlatformService, useValue: platform }],
+      providers: [
+        { provide: PlatformService, useValue: platform },
+        // The operator picker read's live grant guard is constructed with it.
+        { provide: PrismaService, useValue: {} },
+      ],
     })
       .overrideGuard(SupabaseGuard)
       .useValue({ canActivate: () => true })

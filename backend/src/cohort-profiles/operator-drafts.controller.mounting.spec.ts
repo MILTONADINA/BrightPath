@@ -6,7 +6,9 @@ import type { CanActivate, ExecutionContext } from '@nestjs/common';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { Test } from '@nestjs/testing';
 import request from 'supertest';
+import { operatorGrantTables } from '../auth/role-grants/authority-source.operator-grant.spec-helper';
 import { SupabaseGuard } from '../auth/supabase.guard';
+import { PrismaService } from '../prisma/prisma.service';
 import {
   compiledRoutesOf,
   loadAppModule,
@@ -15,10 +17,12 @@ import { CohortProfilesAccessService } from './cohort-profiles-access.service';
 import { OperatorDraftsController } from './operator-drafts.controller';
 import { OperatorDraftsService } from './operator-drafts.service';
 
+const OPERATOR = '11111111-1111-4111-8111-111111111111';
+
 const signedIn: CanActivate = {
   canActivate(context: ExecutionContext) {
     context.switchToHttp().getRequest<{ user: object }>().user = {
-      sub: '11111111-1111-4111-8111-111111111111',
+      sub: OPERATOR,
     };
     return true;
   },
@@ -32,6 +36,11 @@ describe('operator draft routes mounted', () => {
     const moduleRef = await Test.createTestingModule({
       controllers: [OperatorDraftsController],
       providers: [
+        // The live platform grant guard is real; the caller holds the grant.
+        {
+          provide: PrismaService,
+          useValue: operatorGrantTables(() => [OPERATOR]),
+        },
         {
           provide: CohortProfilesAccessService,
           useValue: { requireOperatorWrite: () => Promise.resolve() },

@@ -560,6 +560,7 @@ const PINNED: Record<string, string> = {
   'learner.record.version.publish':
     'POST /api/v1/learner-records/:family/versions/:versionId/publication',
   'learner.record.version.list': 'GET /api/v1/learner-records/:family/versions',
+  'school.record_choices.read': 'GET /api/v1/school-records/choices',
   // Wiring wave a2: eight immutable bindings, all disabled.
   'university.programme.draft': 'POST /api/v1/university/programmes/drafts',
   'university.programme.publish':

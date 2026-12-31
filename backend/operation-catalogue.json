@@ -1,7 +1,7 @@
 {
   "schema": "brightpath.operation-catalogue.v1",
-  "digest": "sha256:49b8ccef9ec4f0ee4e0ff6d65769bc299c1a9fe3f7e119eef053c10b8e4ea550",
-  "count": 3515,
+  "digest": "sha256:c1ec2d0fbbadf28c64a8a38419494f90ca892f5299fd9d32bbd68aa5754909b8",
+  "count": 3516,
   "unclassified_count": 67,
   "operations": [
     {
@@ -17637,6 +17637,19 @@
       ],
       "public_marker": false,
       "source": "backend/src/grades/rubrics-scoring.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/school-records/choices",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/school-records/choices",
+      "owning_module": "departments",
+      "auth_class": "supabase-session",
+      "guards": [
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/departments/school-records/record-choices.controller.ts"
     },
     {
       "id": "backend:GET /api/v1/schools/:organizationId/staff-candidates",
@@ -47293,8 +47306,6 @@
       "owning_module": "university",
       "auth_class": "supabase-session",
       "guards": [
-        "ResearchDataGrantSchoolGuard",
-        "ResearchSchoolScopeGuard",
         "RolesGuard",
         "SupabaseGuard"
       ],
@@ -47309,8 +47320,6 @@
       "owning_module": "university",
       "auth_class": "supabase-session",
       "guards": [
-        "ResearchDataGrantSchoolGuard",
-        "ResearchSchoolScopeGuard",
         "RolesGuard",
         "SupabaseGuard"
       ],

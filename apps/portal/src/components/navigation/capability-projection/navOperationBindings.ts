@@ -150,10 +150,11 @@ export const NAV_OPERATION_BINDINGS: Readonly<Record<string, string>> = Object.f
   // the projection answers for the recorded owner (FR-009d). Appended last.
   '/owner/schools/topology': TENANT_OWNER_OPERATIONS['school.rename'],
   '/owner/settings/domain': TENANT_OWNER_OPERATIONS['tenant.slug.claim'],
-  // Feature 09 (J009, J010). Pending registration: admitted to no one until a
-  // release profile publishes these ids.
-  '/communication/audiences': 'BP-COMMS-AUDIENCE-DRAFT-001',
-  '/communication/quiet-hours': 'BP-COMMS-QUIET-HOURS-DRAFT-001',
+  // Feature 09 (J009, J010): the draft and list routes admit this stored school
+  // grant (requireCommAuthor, communication/audiences/comm-lifecycle.helper.ts).
+  // The school-named approver's way in is in NAV_ALSO_ADMITS.
+  '/communication/audiences': 'communication.dispatch',
+  '/communication/quiet-hours': 'communication.dispatch',
 });
 
 /**

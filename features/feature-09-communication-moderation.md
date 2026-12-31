@@ -491,6 +491,12 @@ the stored `communication.dispatch` grant at the acting school, and
 `BP-COMMS-AUDIENCE-PUBLISH-001` or `BP-COMMS-QUIET-HOURS-SIGN-001` to the named
 approver of that family (PROVISIONAL b1229; presentation only).
 
+- **AC-MENU (J009, J010; PROVISIONAL)** "School Audiences" and "Quiet Hours"
+  are bound to the stored `communication.dispatch` grant: its holder is offered
+  both in the menu and can open them; the school-named approver of a family is
+  still offered its screen; a person with neither is offered no entry, and a
+  release build offers none.
+
 **FR-023 effect-time gate meaning (2026-12-23).** For the `restriction` and
 `budget` gates of FR-023:
 

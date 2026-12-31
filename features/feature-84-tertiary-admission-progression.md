@@ -618,6 +618,11 @@ Anchors named in the Test Coverage Map are `JEST-CASE <file>::<describe> <it>` s
 
 ### US-84.6 — Stable non-secret admission identifiers
 
+#### Scenario: BM-348-AC1 — Programme enrolments (PROVISIONAL)
+*   **Given** a stored school `tertiary.enrolment.create` grant and proven second factor, never a support session, list that school's accepted unenrolled cases and committed enrolments by page.
+*   **When** the applicant and offering references are the exact learner and academic programme ids in that school, show their names and commit once; refuse missing, mismatched, self or ambiguous identities.
+*   **Then** create the active student programme membership at commitment, preserving the academic programme id in the legacy programme relation. Allocate the admission identifier only afterwards; a pending number is retryable. A discontinuation closes the unique active membership in the same transaction; ambiguity refuses the decision.
+
 #### Scenario: Concurrent admission numbers stay unique and encode no mutable attribute (BP-BLUEPRINT-0547-AC-001 / BP-BLUEPRINT-0547-001)
 *   **Given** concurrent enrolments needing admission numbers
 *   **And** a learner whose nationality and department change later

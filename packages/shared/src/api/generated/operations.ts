@@ -11045,6 +11045,11 @@ export const API_OPERATIONS = {
     path: '/api/v1/owner/principal-transfer-requests',
     tags: ['Owner'],
   },
+  OwnerContractController_read: {
+    method: 'GET',
+    path: '/api/v1/owner/billing/contract',
+    tags: ['Entitlements'],
+  },
   OwnerController_findOrganization: {
     method: 'GET',
     path: '/api/v1/owner/organizations/{id}',
@@ -11419,6 +11424,31 @@ export const API_OPERATIONS = {
     method: 'GET',
     path: '/api/v1/payroll/runs',
     tags: ['Payroll'],
+  },
+  PlanEntitlementController_choices: {
+    method: 'GET',
+    path: '/api/v1/platform/plan-entitlements/choices',
+    tags: ['Platform Pricing'],
+  },
+  PlanEntitlementController_draft: {
+    method: 'POST',
+    path: '/api/v1/platform/plan-entitlements',
+    tags: ['Platform Pricing'],
+  },
+  PlanEntitlementController_list: {
+    method: 'GET',
+    path: '/api/v1/platform/plan-entitlements',
+    tags: ['Platform Pricing'],
+  },
+  PlanEntitlementController_publish: {
+    method: 'POST',
+    path: '/api/v1/platform/plan-entitlements/{id}/publish',
+    tags: ['Platform Pricing'],
+  },
+  PlanEntitlementController_read: {
+    method: 'GET',
+    path: '/api/v1/platform/plan-entitlements/{id}',
+    tags: ['Platform Pricing'],
   },
   PlanTemplatesController_create: {
     method: 'POST',
@@ -12044,6 +12074,16 @@ export const API_OPERATIONS = {
     method: 'GET',
     path: '/api/v1/academic/program-pages',
     tags: ['Academic'],
+  },
+  ProgrammeEnrolmentReadController_list: {
+    method: 'GET',
+    path: '/api/v1/tertiary/enrolments',
+    tags: ['Tertiary'],
+  },
+  ProgrammeEnrolmentReadController_offers: {
+    method: 'GET',
+    path: '/api/v1/tertiary/enrolments/offers',
+    tags: ['Tertiary'],
   },
   ProgressionBatchesController_create: {
     method: 'POST',
@@ -14207,6 +14247,11 @@ export const API_OPERATIONS = {
     path: '/api/v1/students/{id}/class-section',
     tags: ['Students'],
   },
+  StudentsPickerController_list: {
+    method: 'GET',
+    path: '/api/v1/students/picker',
+    tags: ['Students'],
+  },
   StudentsProfileController_bulkImportStudents: {
     method: 'POST',
     path: '/api/v1/students/bulk-import',
@@ -14814,6 +14859,16 @@ export const API_OPERATIONS = {
   TertiaryAcademicPeriodController_createVersion: {
     method: 'POST',
     path: '/api/v1/tertiary/academic-periods/versions',
+    tags: ['Tertiary Academic Periods'],
+  },
+  TertiaryAcademicPeriodController_draft: {
+    method: 'POST',
+    path: '/api/v1/tertiary/academic-periods/drafts',
+    tags: ['Tertiary Academic Periods'],
+  },
+  TertiaryAcademicPeriodController_drafts: {
+    method: 'GET',
+    path: '/api/v1/tertiary/academic-periods/drafts',
     tags: ['Tertiary Academic Periods'],
   },
   TertiaryAcademicPeriodController_effectiveOn: {

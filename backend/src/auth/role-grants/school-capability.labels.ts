@@ -456,6 +456,8 @@ const GROUPS: Readonly<Record<string, Readonly<Record<string, string>>>> = {
     'tertiary.clearance.record': 'Record graduation clearance',
     'tertiary.clearance.restrict': 'Restrict graduation clearance',
     'tertiary.deferral.decide': 'Decide study deferrals',
+    'tertiary.academic_period.draft': 'Draft academic periods',
+    'tertiary.academic_period.publish': 'Publish academic periods',
     'tertiary.enrolment.create': 'Enrol tertiary students',
     'tertiary.equivalency.evaluate': 'Evaluate credential equivalency',
     'tertiary.office.appointment.end': 'End academic office appointments',

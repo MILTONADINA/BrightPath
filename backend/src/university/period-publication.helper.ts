@@ -1,0 +1,174 @@
+import { publishCalendarDate } from '../academic/tertiary-registration.helper';
+import { tenantCalendarDate } from '../common/tenant-timezone.util';
+import type { AcademicPeriodWriteResult } from './university-academic-period.service';
+import { ConflictException, ForbiddenException } from '@nestjs/common';
+import type { Prisma, tertiary_academic_period_versions } from '@prisma/client';
+import { isDeepStrictEqual } from 'node:util';
+import type { RoleScopedRequest } from '../auth/roles.guard';
+import {
+  requestActorId,
+  requestRoleScope,
+  requestTenantId,
+} from '../common/request-identity';
+import { scopeCoversOrganization } from '../common/organization-scope.helper';
+import type { UniversityAuthorizationContext } from './university-authorization-context.helper';
+import type { CreateAcademicPeriodVersionDto } from './dto/tertiary-academic-period.dto';
+
+export function periodContext(
+  req: RoleScopedRequest,
+): UniversityAuthorizationContext {
+  return {
+    tenantId: requestTenantId(req),
+    userId: requestActorId(req),
+    roleRows: [],
+    organizationScope: requestRoleScope(req),
+  };
+}
+
+export function school(
+  ctx: UniversityAuthorizationContext,
+  organization_id: string,
+) {
+  if (!scopeCoversOrganization(ctx.organizationScope, organization_id))
+    throw new ForbiddenException();
+  return { tenant_id: ctx.tenantId, organization_id };
+}
+
+export async function checkDraft(
+  tx: Prisma.TransactionClient,
+  ctx: UniversityAuthorizationContext,
+  dto: CreateAcademicPeriodVersionDto,
+) {
+  const where = {
+    ...school(ctx, dto.organization_id),
+    intent_id: dto.intent_id,
+  };
+  const draft = await tx.tertiary_period_drafts.findFirst({ where });
+  if (!draft || draft.author_id === ctx.userId)
+    throw new ForbiddenException('A different person must publish the draft.');
+  if (
+    !isDeepStrictEqual(
+      JSON.parse(draft.payload),
+      JSON.parse(JSON.stringify(dto)),
+    )
+  )
+    throw new ConflictException('Review the saved draft before publishing.');
+  await tx.tertiary_period_drafts.updateMany({
+    where: { ...where, published: false },
+    data: { published: true },
+  });
+}
+
+/** Serializable alongside the version append: competing ranges and numbers cannot both commit. */
+export async function projectSemester(
+  tx: Prisma.TransactionClient,
+  row: tertiary_academic_period_versions,
+) {
+  const {
+    tenant_id,
+    organization_id,
+    period_key,
+    start_date,
+    end_date,
+    registration_start,
+    registration_end,
+  } = row;
+  const scope = { tenant_id, organization_id };
+  const overlap = await tx.tertiary_semester_links.findFirst({
+    where: {
+      ...scope,
+      period_model: row.model,
+      period_key: { not: period_key },
+      start_date: { lte: end_date },
+      end_date: { gte: start_date },
+    },
+    select: { semester_id: true },
+  });
+  if (overlap)
+    throw new ConflictException(
+      'Another period of this kind overlaps these dates.',
+    );
+  const years = await tx.academic_years.findMany({
+    where: {
+      tenant_id,
+      start_date: { lte: start_date },
+      end_date: { gte: end_date },
+    },
+    select: { id: true },
+    take: 2,
+  });
+  if (years.length !== 1)
+    throw new ConflictException(
+      'Exactly one academic year must cover the period.',
+    );
+  const academic_year_id = years[0].id;
+  const where = { ...scope, period_key };
+  const link = await tx.tertiary_semester_links.findFirst({ where });
+  const previous = link
+    ? await tx.semesters.findFirst({
+        where: { tenant_id, id: link.semester_id },
+      })
+    : null;
+  if (link && !previous)
+    throw new ConflictException('Semester reference is not valid.');
+  const last = await tx.semesters.findFirst({
+    where: { tenant_id, academic_year_id },
+    orderBy: { semester_number: 'desc' },
+    select: { semester_number: true },
+  });
+  const today = new Date(tenantCalendarDate(row.timezone));
+  const data = {
+    is_current: start_date <= today && today <= end_date,
+    academic_year_id,
+    semester_name: period_key,
+    start_date,
+    end_date,
+    registration_start,
+    registration_end,
+    add_drop_deadline: row.add_drop_end,
+    semester_number:
+      previous?.academic_year_id === academic_year_id
+        ? previous.semester_number
+        : (last?.semester_number ?? 0) + 1,
+    updated_at: new Date(),
+  };
+  const projection = {
+    period_model: row.model,
+    period_version: row.version,
+    start_date,
+    end_date,
+  };
+  if (previous) {
+    await tx.semesters.updateMany({
+      where: { tenant_id, id: previous.id },
+      data,
+    });
+    await tx.tertiary_semester_links.updateMany({
+      where: { ...where, semester_id: previous.id },
+      data: projection,
+    });
+  } else {
+    const created = await tx.semesters.create({ data: { tenant_id, ...data } });
+    await tx.tertiary_semester_links.create({
+      data: { ...where, ...projection, semester_id: created.id },
+    });
+  }
+}
+export function resultOf(
+  row: {
+    period_key: string;
+    organization_id: string;
+    version: number;
+    model: string;
+  },
+  status: 'applied' | 'replayed',
+): AcademicPeriodWriteResult {
+  return {
+    status,
+    period_key: row.period_key,
+    organization_id: row.organization_id,
+    version: row.version,
+    model: row.model,
+    calendar: publishCalendarDate(),
+  };
+}

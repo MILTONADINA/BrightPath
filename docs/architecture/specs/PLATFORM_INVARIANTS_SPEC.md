@@ -20461,6 +20461,27 @@ tenant's offers.
 **Enforced by:** `backend/src/release-authority/first-school-entitlement-registry.spec.ts`
 and `backend/src/release-authority/first-school-entitlement.http.spec.ts`.
 
+### INV-AUTHZ-567 — Operator plan-entitlement execution MUST be exact and manifest-gated
+
+**Applies to:** the installed execution registry for feature 36 J091.
+
+**Normative:** The operator platform adapter MUST match a plan-entitlement operation by catalogue
+operation id, HTTP method and binding, operation class, scope kind and authentication class. Only the
+five `platform.plan_entitlements.*` tuples (list, choices, read, draft, publish) may use it for J091.
+It MUST resolve only a live, tenantless, school-less BFF principal that is not a support session,
+against the installed deployment-target publication. Installing it MUST NOT enable an operation: the
+verified signed manifest must publish it. The handlers' live platform grant and second-factor proof
+stay independent checks.
+
+**Falsified by:** tuple drift still installing a definition; a Bearer, tenant, school or support
+session principal resolving; an operation the manifest omits reaching its handler.
+
+**Why:** Without an installed definition a signed manifest naming these routes would refuse the
+operator, so the screen could never be released; a wider match would admit a route nobody reviewed.
+
+**Enforced by:**
+`backend/src/release-authority/first-school-platform-execution.spec.ts`.
+
 ### INV-AUTHZ-190 — A manifest-enabled operation MUST NOT be refused by a second, hard-coded admission list
 
 **Applies to:** every controller-, guard- or helper-level release check that

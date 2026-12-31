@@ -120,7 +120,12 @@ const AlumniInternationalTransfers = lazyWithRetry(() => import("@/pages/alumni/
 
 export { nurseRoutes, counselorRoutes };
 
+const ProgrammeEnrolmentsPage = lazyWithRetry(() => import("@/pages/tertiary/ProgrammeEnrolmentsPage"), "ProgrammeEnrolmentsPage");
+const AcademicPeriodsPage = lazyWithRetry(() => import("@/pages/tertiary/academic-periods/AcademicPeriodsPage"), "AcademicPeriodsPage");
+
 export const supportRoutes: RouteObject[] = [
+  rbacRoute("/tertiary/academic-periods", AcademicPeriodsPage),
+  rbacRoute("/tertiary/enrolments", ProgrammeEnrolmentsPage),
   // TVET Routes
   rbacRoute("/tvet/dashboard", TVETDashboard),
   rbacRoute("/tvet/units", CompetencyUnits),

@@ -1,3 +1,8 @@
+import {
+  learnerId,
+  seedLearner,
+  seedProgramme,
+} from './programme-enrolment.spec-helper';
 // INV-VERIFY-024-CLASS: Enumerates every tertiary controller and asserts none accepts an admission number as a route input.
 import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
@@ -37,7 +42,7 @@ function setup(
 ) {
   const w = makeWorld();
   w.seedPolicies(policies);
-  const offering = w.seedOffering();
+  const offering = seedProgramme(w);
   const identifiers = new TertiaryIdentifierService(w.prisma, w.audit as never);
   const enrolments = new TertiaryEnrolmentService(
     w.prisma,
@@ -53,7 +58,7 @@ function setup(
       tenant_id: TENANT,
       organization_id: SCHOOL,
       offering_id: offering.id,
-      applicant_ref: `applicant-${n}`,
+      applicant_ref: seedLearner(w, n),
       applicant_user_id: null,
       declared_conflict_user_ids: [],
       status,
@@ -74,7 +79,7 @@ function setup(
     enrolments.enrol(who, {
       organization_id: SCHOOL,
       case_id: caseId,
-      learner_ref: `learner-${n}`,
+      learner_ref: learnerId(n),
       intent_id: `intent-enrol-${n}`,
     });
   return { w, offering, identifiers, enrolments, seedCase, enrol };
@@ -161,6 +166,13 @@ describe('FR-007 / US-84.6 BP-BLUEPRINT-0547-001: server-allocated, non-secret a
       replayed: false,
     });
     const replay = await s.enrol(caseId, 1);
+    expect(s.w.db.rows('student_program_enrollments')).toMatchObject([
+      {
+        student_id: learnerId(1),
+        status: 'active',
+        tertiary_enrolment_id: first.id,
+      },
+    ]);
     expect(replay).toMatchObject({
       id: first.id,
       admission_number: 'ABC/2026/000001',

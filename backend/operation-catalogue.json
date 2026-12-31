@@ -1,6 +1,6 @@
 {
   "schema": "brightpath.operation-catalogue.v1",
-  "digest": "sha256:07fdb142a709bfb8c791def7a50524d5946139605f2132172b4f99ad51207e05",
+  "digest": "sha256:62aba7e554107f42f9255fe633c642fd56387ac800c2f05c5ec040f56cd8b4b1",
   "count": 3534,
   "unclassified_count": 67,
   "operations": [
@@ -8933,17 +8933,6 @@
       "source": "backend/src/finance-adjustments/finance-ledger-reports.controller.ts"
     },
     {
-      "id": "backend:GET /api/v1/finance/fee-additions",
-      "surface": "backend-http",
-      "method": "GET",
-      "path": "/api/v1/finance/fee-additions",
-      "owning_module": "finance",
-      "auth_class": "none-declared",
-      "guards": [],
-      "public_marker": false,
-      "source": "backend/src/finance/finance-fee-additions.controller.ts"
-    },
-    {
       "id": "backend:GET /api/v1/finance/fee-items",
       "surface": "backend-http",
       "method": "GET",
@@ -8958,17 +8947,6 @@
       ],
       "public_marker": false,
       "source": "backend/src/finance-collection/fee-policy/finance-fee-item.controller.ts"
-    },
-    {
-      "id": "backend:GET /api/v1/finance/fee-policy-choices",
-      "surface": "backend-http",
-      "method": "GET",
-      "path": "/api/v1/finance/fee-policy-choices",
-      "owning_module": "finance",
-      "auth_class": "none-declared",
-      "guards": [],
-      "public_marker": false,
-      "source": "backend/src/finance/finance-fee-policy-choices.controller.ts"
     },
     {
       "id": "backend:GET /api/v1/finance/fee-policy-drafts",
@@ -9033,17 +9011,6 @@
       ],
       "public_marker": false,
       "source": "backend/src/finance/finance-fee-reminders.controller.ts"
-    },
-    {
-      "id": "backend:GET /api/v1/finance/fee-replacements/refusals",
-      "surface": "backend-http",
-      "method": "GET",
-      "path": "/api/v1/finance/fee-replacements/refusals",
-      "owning_module": "finance",
-      "auth_class": "none-declared",
-      "guards": [],
-      "public_marker": false,
-      "source": "backend/src/finance/finance-fee-replacements.controller.ts"
     },
     {
       "id": "backend:GET /api/v1/finance/fee-structures",
@@ -15145,6 +15112,19 @@
       "source": "backend/src/owner/owner-analytics.controller.ts"
     },
     {
+      "id": "backend:GET /api/v1/owner/billing/contract",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/owner/billing/contract",
+      "owning_module": "platform",
+      "auth_class": "supabase-session",
+      "guards": [
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/platform/owner-contract.controller.ts"
+    },
+    {
       "id": "backend:GET /api/v1/owner/context",
       "surface": "backend-http",
       "method": "GET",
@@ -16241,6 +16221,48 @@
       ],
       "public_marker": false,
       "source": "backend/src/platform/platform.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/platform/plan-entitlements",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/platform/plan-entitlements",
+      "owning_module": "platform",
+      "auth_class": "supabase-session",
+      "guards": [
+        "PlatformOperatorGrantGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/platform/plan-entitlement.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/platform/plan-entitlements/:id",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/platform/plan-entitlements/:id",
+      "owning_module": "platform",
+      "auth_class": "supabase-session",
+      "guards": [
+        "PlatformOperatorGrantGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/platform/plan-entitlement.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/platform/plan-entitlements/choices",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/platform/plan-entitlements/choices",
+      "owning_module": "platform",
+      "auth_class": "supabase-session",
+      "guards": [
+        "PlatformOperatorGrantGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/platform/plan-entitlement.controller.ts"
     },
     {
       "id": "backend:GET /api/v1/platform/plans",
@@ -19474,6 +19496,19 @@
       ],
       "public_marker": false,
       "source": "backend/src/students/students.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/students/picker",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/students/picker",
+      "owning_module": "students",
+      "auth_class": "supabase-session",
+      "guards": [
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/students/students-picker.controller.ts"
     },
     {
       "id": "backend:GET /api/v1/students/stats",
@@ -33519,39 +33554,6 @@
       "source": "backend/src/finance-adjustments/finance-ledger-reports.controller.ts"
     },
     {
-      "id": "backend:POST /api/v1/finance/fee-additions",
-      "surface": "backend-http",
-      "method": "POST",
-      "path": "/api/v1/finance/fee-additions",
-      "owning_module": "finance",
-      "auth_class": "none-declared",
-      "guards": [],
-      "public_marker": false,
-      "source": "backend/src/finance/finance-fee-additions.controller.ts"
-    },
-    {
-      "id": "backend:POST /api/v1/finance/fee-additions/:id/approve",
-      "surface": "backend-http",
-      "method": "POST",
-      "path": "/api/v1/finance/fee-additions/:id/approve",
-      "owning_module": "finance",
-      "auth_class": "none-declared",
-      "guards": [],
-      "public_marker": false,
-      "source": "backend/src/finance/finance-fee-additions.controller.ts"
-    },
-    {
-      "id": "backend:POST /api/v1/finance/fee-additions/:id/withdraw",
-      "surface": "backend-http",
-      "method": "POST",
-      "path": "/api/v1/finance/fee-additions/:id/withdraw",
-      "owning_module": "finance",
-      "auth_class": "none-declared",
-      "guards": [],
-      "public_marker": false,
-      "source": "backend/src/finance/finance-fee-additions.controller.ts"
-    },
-    {
       "id": "backend:POST /api/v1/finance/fee-items",
       "surface": "backend-http",
       "method": "POST",
@@ -33660,17 +33662,6 @@
       ],
       "public_marker": false,
       "source": "backend/src/finance/finance-fee-reminder-trigger.controller.ts"
-    },
-    {
-      "id": "backend:POST /api/v1/finance/fee-replacements",
-      "surface": "backend-http",
-      "method": "POST",
-      "path": "/api/v1/finance/fee-replacements",
-      "owning_module": "finance",
-      "auth_class": "none-declared",
-      "guards": [],
-      "public_marker": false,
-      "source": "backend/src/finance/finance-fee-replacements.controller.ts"
     },
     {
       "id": "backend:POST /api/v1/finance/fee-structures",
@@ -40377,6 +40368,34 @@
       ],
       "public_marker": false,
       "source": "backend/src/offline/offline-boundary-admin.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/platform/plan-entitlements",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/platform/plan-entitlements",
+      "owning_module": "platform",
+      "auth_class": "supabase-session",
+      "guards": [
+        "PlatformOperatorGrantGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/platform/plan-entitlement.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/platform/plan-entitlements/:id/publish",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/platform/plan-entitlements/:id/publish",
+      "owning_module": "platform",
+      "auth_class": "supabase-session",
+      "guards": [
+        "PlatformOperatorGrantGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/platform/plan-entitlement.controller.ts"
     },
     {
       "id": "backend:POST /api/v1/platform/policies",

@@ -1,3 +1,7 @@
+import { keysetPage } from '../tertiary/tertiary-page.helper';
+import type { TertiaryPageQueryDto } from '../tertiary/dto/tertiary-base.dto';
+import { draftView } from './period-draft.helper';
+import { school } from './period-publication.helper';
 import { resolveTenantLocalDate } from '../common/tenant-timezone.util';
 import { ForbiddenException, Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
@@ -23,7 +27,29 @@ import {
 export class UniversityAcademicPeriodReadService {
   constructor(private readonly prisma: PrismaService) {}
 
-  /** Up to 100 versions of one period for one school, oldest first. */
+  async drafts(
+    ctx: UniversityAuthorizationContext,
+    query: TertiaryPageQueryDto,
+  ) {
+    const where = { ...school(ctx, query.organization_id), published: false };
+    const page = await keysetPage(
+      (p) =>
+        this.prisma.tertiary_period_drafts.findMany({
+          ...p,
+          where,
+          take: p.take,
+        }),
+      query.limit,
+      query.after,
+    );
+    return {
+      pagination: 'LIVE_KEYSET',
+      items: page.data.map(draftView),
+      next_cursor: page.next_cursor,
+    };
+  }
+
+  /** Latest 100 versions of one period for one school, oldest first. */
   async listVersions(
     context: UniversityAuthorizationContext,
     periodKey: string,
@@ -36,10 +62,10 @@ export class UniversityAcademicPeriodReadService {
         organization_id: query.organization_id,
         period_key: periodKey,
       },
-      orderBy: { version: 'asc' },
+      orderBy: { version: 'desc' },
       take: 100,
     });
-    return rows.map((row) => toPeriodVersion(row));
+    return rows.reverse().map((row) => toPeriodVersion(row));
   }
 
   /** The version that governs one calendar date. Past dates keep their model. */

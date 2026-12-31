@@ -371,6 +371,17 @@ const PENDING_REGISTRATION = [
     binding: 'POST /api/v1/attendance/records/:id/reopen',
     ledger: 'BM-224',
   },
+  // PENDING REGISTRATION: the school list of published schema choices (feature
+  // 24 SV-5). No register row names it. Ledger BM-242; no verifier report yet
+  // (this cloud build:
+  // docs/evidence/cloud-reports/b1229-schema-variant-screens-report.json);
+  // supervisor ruling 2026-12-23, owner confirms before main
+  {
+    operation: 'locale.schema_variant.in_force_list',
+    requirement: 'BP-SCHEMA-VARIANT-LIST-001',
+    binding: 'GET /api/v1/academic/institution-schema-variants/in-force',
+    ledger: 'BM-242',
+  },
 ] as const;
 
 const product = (path: string): string =>

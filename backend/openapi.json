@@ -243945,6 +243945,42 @@
           "current_included"
         ]
       },
+      "SignupBffPriceDto": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "published",
+              "unpublished",
+              "unreadable"
+            ]
+          },
+          "trial_days": {
+            "type": "number",
+            "minimum": 1
+          },
+          "price_list_version_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "region_map_version_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "countries": {
+            "type": "object",
+            "description": "Country code to KENYA, AFRICA or WORLD"
+          },
+          "regions": {
+            "type": "object",
+            "description": "Region to currency, period, unit_minor and minimum_minor"
+          }
+        },
+        "required": [
+          "status"
+        ]
+      },
       "SignupBffProgressDto": {
         "type": "object",
         "properties": {
@@ -243955,6 +243991,9 @@
               "confirm_email",
               "school_details"
             ]
+          },
+          "price": {
+            "$ref": "#/components/schemas/SignupBffPriceDto"
           }
         },
         "required": [

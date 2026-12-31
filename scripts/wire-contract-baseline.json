@@ -1,6 +1,6 @@
 {
-  "inventoryFloor": 489,
-  "mappedFloor": 39,
+  "inventoryFloor": 494,
+  "mappedFloor": 46,
   "unmapped": [
     "academic_assignment_versions.effective_from",
     "academic_assignment_versions.effective_to",
@@ -172,8 +172,6 @@
     "hr_employment_versions.proof_date",
     "hr_employments.effective_from",
     "hr_employments.effective_to",
-    "hr_staff_assignments.effective_from",
-    "hr_staff_assignments.effective_to",
     "identifier_mappings.effective_from",
     "identifier_mappings.effective_to",
     "immunization_records.administration_date",
@@ -298,7 +296,6 @@
     "placement_assessment_schema_components.scale_max",
     "placement_assessment_schema_components.scale_min",
     "placement_assessment_schema_components.weight_percent",
-    "plan_addon_catalog.price",
     "plan_definitions.monthly_price",
     "plan_definitions.yearly_price",
     "plan_feature_catalog.base_price",

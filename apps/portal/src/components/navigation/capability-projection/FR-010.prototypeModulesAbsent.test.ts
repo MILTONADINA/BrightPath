@@ -170,6 +170,13 @@ describe('FR-010 prototype modules stay absent', () => {
       // Reviewed (feature 38 FR-015.b): TransportHandoverAuthorities calls only
       // /transport/handover-authorities routes, each @AdmitsSchoolGrant of this named grant.
       ['/transport/handover-authorities', 'transport.handover_authority.manage'],
+      // J172: CaptureSettingsManagePage calls only /staff/capture-settings, admitted
+      // by this named school grant (work-leave-capture-settings.controller.ts).
+      ['/hr/work-leave/capture-settings', 'employment.capture.configure'],
+      // Feature 09 (J009, J010): the draft and list routes admit this stored school
+      // grant (requireCommAuthor, communication/audiences/comm-lifecycle.helper.ts).
+      ['/communication/audiences', 'communication.dispatch'],
+      ['/communication/quiet-hours', 'communication.dispatch'],
       // P8-61 (PROVISIONAL): pages/signup/SchoolOfferPage.tsx reads GET
       // /practice/school-offer, which admits only the sign-up founder's live
       // grant; the entry uses an operation that grant holds. Not in a release build.

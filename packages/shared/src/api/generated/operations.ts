@@ -315,6 +315,11 @@ export const API_OPERATIONS = {
     path: '/api/v1/academic-publication/policy/drafts',
     tags: ['Academic Publication'],
   },
+  AcademicPublicationPolicyController_pending: {
+    method: 'GET',
+    path: '/api/v1/academic-publication/policy/drafts/pending',
+    tags: ['Academic Publication'],
+  },
   AcademicPublicationPolicyController_sign: {
     method: 'POST',
     path: '/api/v1/academic-publication/policy/drafts/{id}/sign',
@@ -3720,6 +3725,36 @@ export const API_OPERATIONS = {
     path: '/api/v1/enrolment/schools/{organizationId}/cohort-section-links/section-options',
     tags: ['Enrolment'],
   },
+  CommAudienceController_draft: {
+    method: 'POST',
+    path: '/api/v1/communication/audiences/drafts',
+    tags: ['Communication'],
+  },
+  CommAudienceController_listCandidates: {
+    method: 'GET',
+    path: '/api/v1/communication/audiences/member-candidates',
+    tags: ['Communication'],
+  },
+  CommAudienceController_listDraftMembers: {
+    method: 'GET',
+    path: '/api/v1/communication/audiences/drafts/{id}/members',
+    tags: ['Communication'],
+  },
+  CommAudienceController_listDrafts: {
+    method: 'GET',
+    path: '/api/v1/communication/audiences/drafts',
+    tags: ['Communication'],
+  },
+  CommAudienceController_listPublished: {
+    method: 'GET',
+    path: '/api/v1/communication/audiences',
+    tags: ['Communication'],
+  },
+  CommAudienceController_publish: {
+    method: 'POST',
+    path: '/api/v1/communication/audiences/drafts/{id}/publish',
+    tags: ['Communication'],
+  },
   CommDispatchAcceptController_accept: {
     method: 'POST',
     path: '/api/v1/communication/dispatches',
@@ -3823,6 +3858,26 @@ export const API_OPERATIONS = {
   CommPreferenceController_set: {
     method: 'POST',
     path: '/api/v1/communication/preferences',
+    tags: ['Communication'],
+  },
+  CommQuietHoursPolicyController_draft: {
+    method: 'POST',
+    path: '/api/v1/communication/quiet-hours-policies/drafts',
+    tags: ['Communication'],
+  },
+  CommQuietHoursPolicyController_listDrafts: {
+    method: 'GET',
+    path: '/api/v1/communication/quiet-hours-policies/drafts',
+    tags: ['Communication'],
+  },
+  CommQuietHoursPolicyController_listSigned: {
+    method: 'GET',
+    path: '/api/v1/communication/quiet-hours-policies',
+    tags: ['Communication'],
+  },
+  CommQuietHoursPolicyController_sign: {
+    method: 'POST',
+    path: '/api/v1/communication/quiet-hours-policies/drafts/{id}/sign',
     tags: ['Communication'],
   },
   CommSafetyCapabilitiesController_read: {
@@ -11235,6 +11290,56 @@ export const API_OPERATIONS = {
     path: '/api/v1/payroll/runs',
     tags: ['Payroll'],
   },
+  PlanCatalogueController_addon: {
+    method: 'POST',
+    path: '/api/v1/platform/plan-catalogue/addons',
+    tags: ['Platform Plan Catalogue'],
+  },
+  PlanCatalogueController_feature: {
+    method: 'POST',
+    path: '/api/v1/platform/plan-catalogue/features',
+    tags: ['Platform Plan Catalogue'],
+  },
+  PlanCatalogueController_parameter: {
+    method: 'POST',
+    path: '/api/v1/platform/plan-catalogue/parameters',
+    tags: ['Platform Plan Catalogue'],
+  },
+  PlanCatalogueController_pricingRule: {
+    method: 'POST',
+    path: '/api/v1/platform/plan-catalogue/pricing-rules',
+    tags: ['Platform Plan Catalogue'],
+  },
+  PlanCatalogueStateController_activate: {
+    method: 'POST',
+    path: '/api/v1/platform/plan-catalogue/{kind}/{id}/activate',
+    tags: ['Platform Plan Catalogue'],
+  },
+  PlanCatalogueStateController_list: {
+    method: 'GET',
+    path: '/api/v1/platform/plan-catalogue/{kind}',
+    tags: ['Platform Plan Catalogue'],
+  },
+  PlanCatalogueStateController_retire: {
+    method: 'POST',
+    path: '/api/v1/platform/plan-catalogue/{kind}/{id}/retire',
+    tags: ['Platform Plan Catalogue'],
+  },
+  PlanInstanceController_cancel: {
+    method: 'POST',
+    path: '/api/v1/platform/tenants/{tenantId}/plan-instances/{id}/cancel',
+    tags: ['Platform Plan Instances'],
+  },
+  PlanInstanceController_create: {
+    method: 'POST',
+    path: '/api/v1/platform/tenants/{tenantId}/plan-instances',
+    tags: ['Platform Plan Instances'],
+  },
+  PlanInstanceController_list: {
+    method: 'GET',
+    path: '/api/v1/platform/tenants/{tenantId}/plan-instances',
+    tags: ['Platform Plan Instances'],
+  },
   PlanTemplatesController_create: {
     method: 'POST',
     path: '/api/v1/plan-templates',
@@ -11299,6 +11404,11 @@ export const API_OPERATIONS = {
     method: 'POST',
     path: '/api/v1/platform/tenants/{tenantId}/administrator-invitations',
     tags: ['Identity'],
+  },
+  PlatformBillingPeriodsController_list: {
+    method: 'GET',
+    path: '/api/v1/platform/tenants/{tenantId}/schools/{schoolId}/billing-periods',
+    tags: ['Platform Billing'],
   },
   PlatformBulkController_rolloutFeature: {
     method: 'POST',
@@ -11599,6 +11709,26 @@ export const API_OPERATIONS = {
     method: 'POST',
     path: '/api/v1/preprimary/students/{studentId}/daily-report/send',
     tags: ['Institution'],
+  },
+  PriceListController_approve: {
+    method: 'POST',
+    path: '/api/v1/platform/pricing/versions/{draftId}/approve',
+    tags: ['Platform Pricing'],
+  },
+  PriceListController_draft: {
+    method: 'POST',
+    path: '/api/v1/platform/pricing/versions',
+    tags: ['Platform Pricing'],
+  },
+  PriceListController_inForce: {
+    method: 'GET',
+    path: '/api/v1/platform/pricing/versions/in-force',
+    tags: ['Platform Pricing'],
+  },
+  PriceListController_list: {
+    method: 'GET',
+    path: '/api/v1/platform/pricing/versions',
+    tags: ['Platform Pricing'],
   },
   PrincipalAccessController_check: {
     method: 'POST',
@@ -13007,10 +13137,25 @@ export const API_OPERATIONS = {
     path: '/api/v1/organization/school-topology',
     tags: ['Organization'],
   },
+  SchoolOfferController_approve: {
+    method: 'POST',
+    path: '/api/v1/platform/pricing/school-offers/{offerId}/approve',
+    tags: ['Platform Pricing'],
+  },
+  SchoolOfferController_draft: {
+    method: 'POST',
+    path: '/api/v1/platform/pricing/schools/{schoolId}/offers',
+    tags: ['Platform Pricing'],
+  },
   SchoolRenameController_rename: {
     method: 'POST',
     path: '/api/v1/organization/schools/{id}/name-versions',
     tags: ['Organization'],
+  },
+  SchoolStandingController_read: {
+    method: 'GET',
+    path: '/api/v1/practice/school-standing',
+    tags: ['Practice signup'],
   },
   SearchController_getStats: {
     method: 'GET',
@@ -13676,6 +13821,36 @@ export const API_OPERATIONS = {
     method: 'POST',
     path: '/api/v1/auth/signup-intents/send-resume',
     tags: ['Auth'],
+  },
+  SignupPersonBffController_bootstrap: {
+    method: 'POST',
+    path: '/api/v1/practice/signup/bootstrap',
+    tags: ['Practice signup'],
+  },
+  SignupPersonBffController_confirm: {
+    method: 'POST',
+    path: '/api/v1/practice/signup/confirm',
+    tags: ['Practice signup'],
+  },
+  SignupPersonBffController_register: {
+    method: 'POST',
+    path: '/api/v1/practice/signup/register',
+    tags: ['Practice signup'],
+  },
+  SignupPersonBffController_resume: {
+    method: 'GET',
+    path: '/api/v1/practice/signup/resume',
+    tags: ['Practice signup'],
+  },
+  SignupPersonBffController_school: {
+    method: 'POST',
+    path: '/api/v1/practice/signup/school',
+    tags: ['Practice signup'],
+  },
+  SignupSchoolOfferController_read: {
+    method: 'GET',
+    path: '/api/v1/practice/school-offer',
+    tags: ['Practice signup'],
   },
   SlugClaimController_confirm: {
     method: 'POST',
@@ -15611,6 +15786,11 @@ export const API_OPERATIONS = {
     path: '/api/v1/transport/handover-authorities',
     tags: ['Transport handover authorities'],
   },
+  TransportHandoverAuthoritiesController_learners: {
+    method: 'GET',
+    path: '/api/v1/transport/handover-authorities/learners',
+    tags: ['Transport handover authorities'],
+  },
   TransportHandoverAuthoritiesController_list: {
     method: 'GET',
     path: '/api/v1/transport/handover-authorities',
@@ -15864,6 +16044,21 @@ export const API_OPERATIONS = {
   TvetCompetencyProgrammesController_createReference: {
     method: 'POST',
     path: '/api/v1/tvet/programs/{programId}/unit-references',
+    tags: ['TVET'],
+  },
+  TvetCompetencyReadsController_attempts: {
+    method: 'GET',
+    path: '/api/v1/tvet/students/{studentId}/units/{unitKey}/attempts',
+    tags: ['TVET'],
+  },
+  TvetCompetencyReadsController_awardDecisions: {
+    method: 'GET',
+    path: '/api/v1/tvet/students/{studentId}/awards/decisions',
+    tags: ['TVET'],
+  },
+  TvetCompetencyReadsController_ruleVersion: {
+    method: 'GET',
+    path: '/api/v1/tvet/competency-rule-versions/{ruleVersionId}',
     tags: ['TVET'],
   },
   TvetCompetencyUnitsController_createVersion: {
@@ -16811,6 +17006,16 @@ export const API_OPERATIONS = {
     path: '/api/v1/university/research/{id}/capstone',
     tags: ['University'],
   },
+  UniversityResearchConflictsController_list: {
+    method: 'GET',
+    path: '/api/v1/university/research/staff/{staffId}/conflicts',
+    tags: ['University'],
+  },
+  UniversityResearchConflictsController_record: {
+    method: 'POST',
+    path: '/api/v1/university/research/staff/{staffId}/conflicts',
+    tags: ['University'],
+  },
   UniversityResearchCorrectionController_resubmit: {
     method: 'POST',
     path: '/api/v1/university/research/{id}/corrections',
@@ -16899,6 +17104,21 @@ export const API_OPERATIONS = {
   UniversityResearchPublicationController_createPublication: {
     method: 'POST',
     path: '/api/v1/university/research/{id}/publications',
+    tags: ['University'],
+  },
+  UniversityResearchQualificationsController_end: {
+    method: 'POST',
+    path: '/api/v1/university/research/staff/{staffId}/qualifications/{qualificationId}/end',
+    tags: ['University'],
+  },
+  UniversityResearchQualificationsController_list: {
+    method: 'GET',
+    path: '/api/v1/university/research/staff/{staffId}/qualifications',
+    tags: ['University'],
+  },
+  UniversityResearchQualificationsController_record: {
+    method: 'POST',
+    path: '/api/v1/university/research/staff/{staffId}/qualifications',
     tags: ['University'],
   },
   UniversityResearchReminderController_createRule: {
@@ -17265,6 +17485,16 @@ export const API_OPERATIONS = {
   WorkLeaveAssessmentController_respond: {
     method: 'POST',
     path: '/api/v1/staff/assessments/{id}/responses',
+    tags: ['Staff Work and Leave'],
+  },
+  WorkLeaveCaptureSettingsController_change: {
+    method: 'PUT',
+    path: '/api/v1/staff/capture-settings/{organizationId}/{channel}',
+    tags: ['Staff Work and Leave'],
+  },
+  WorkLeaveCaptureSettingsController_read: {
+    method: 'GET',
+    path: '/api/v1/staff/capture-settings/{organizationId}',
     tags: ['Staff Work and Leave'],
   },
   WorkLeaveLeaveAdminController_accrue: {

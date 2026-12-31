@@ -30,6 +30,8 @@ const ABSENT_FROM_BUILD = new Set([
   'auth/auth-impersonation.controller.ts',
   // SEC-039: browser-safe support elevation, deliberately not registered in AuthModule (O-05-2).
   'auth/browser-support-elevation.controller.ts',
+  // Deliberately not registered in CommercialPolicyModule (no register row yet).
+  'commercial-policies/commercial-policy.controller.ts',
 ]);
 
 /** The exported class name behind a local alias (`import { A as B }`). */
@@ -70,6 +72,13 @@ describe('FR-008 openapi.json publishes every projected response schema', () => 
       'utf8',
     );
     expect(authModule).not.toMatch(/^\s*AuthImpersonationController,/m);
+    const policyModule = readFileSync(
+      join(SRC_ROOT, 'commercial-policies', 'commercial-policy.module.ts'),
+      'utf8',
+    );
+    expect(policyModule).not.toMatch(
+      /^\s*(controllers:|import .*\.controller')/m,
+    );
   });
 
   it('BP-BLUEPRINT-0387-001 FR-008 finds at least one projected route (the scan cannot read as clean)', () => {

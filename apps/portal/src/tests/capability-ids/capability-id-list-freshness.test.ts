@@ -56,6 +56,7 @@ describe('the generated capability id list', () => {
         source('backend/src/auth/role-grants/pending-route-admissions.ts'),
         source('backend/src/auth/role-grants/tenant-owner-operations.catalogue.ts'),
         source(school),
+        source('backend/src/ux-journeys/communication-nav-publication.helper.ts'),
       );
     expect(holderIdsFrom(read).school_grant_holder).toContain(retired);
     expect(ids(read)).toContain(retired);

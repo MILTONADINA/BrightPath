@@ -33,6 +33,14 @@ import { RELEASE_CATALOGUE_ENTRIES } from './release-catalogue.entries';
  * leaves this list in the change that registers its requirement.
  */
 const PENDING_REGISTRATION = [
+  // PENDING REGISTRATION: the one read behind the fee screens (FR-015), under
+  // the draft read authority. PROVISIONAL 12-30, owner confirms before main.
+  {
+    operation: 'finance.fee_policy_choices.read',
+    requirement: 'finance.fee_policy_choices.read',
+    binding: 'GET /api/v1/finance/fee-policy-choices',
+    ledger: 'BM-041',
+  },
   // PENDING REGISTRATION: the publisher's list of approved, unpublished grades
   // (feature 01 FR-022). Ledger BM-242. Reason: no registered id covers a read
   // of unpublished versions; the publish row is on list A and would grow it.

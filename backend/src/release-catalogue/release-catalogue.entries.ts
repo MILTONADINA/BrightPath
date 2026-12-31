@@ -140,6 +140,7 @@ const FINANCE_ACCEPTANCE_BY_REQUIREMENT: Readonly<
     'BP-BLUEPRINT-0251-R01-AC-001',
   ],
   'BP-FEE-POLICY-DRAFT-001': ['BP-FEE-POLICY-DRAFT-AC-001'],
+  'finance.fee_policy_choices.read': ['finance.fee_policy_choices.read'],
   'BP-FEE-POLICY-PUBLISH-001': ['BP-FEE-POLICY-PUBLISH-AC-001'],
   'BP-INVOICE-ISSUE-001': [
     'BP-INVOICE-ISSUE-AC-001',
@@ -3105,6 +3106,22 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
     recovery:
       'intent replay returns the same draft; a concurrent create fails the compare-and-set',
     signal: 'finance_fee_policy_draft_created_total',
+  }),
+  // PENDING REGISTRATION: the one read behind the fee screens (FR-015).
+  financeOperation({
+    id: 'finance.fee_policy_choices.read',
+    binding: 'GET /api/v1/finance/fee-policy-choices',
+    requirement: 'finance.fee_policy_choices.read',
+    effect: 'NONE',
+    gates: F18_READ_GATES,
+    purpose: "list the choices of the fee screens for the caller's school",
+    resourceScope:
+      'one school where the caller holds a stored draft or publish grant',
+    dutySeparation: 'a read; it changes nothing',
+    projection:
+      'school names and currency, years, terms, grade levels and fee structure names',
+    recovery: 'a failed read is retried; nothing was changed',
+    signal: 'finance_fee_policy_choices_read_total',
   }),
   financeOperation({
     id: 'finance.fee_policy_draft.revise',

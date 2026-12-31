@@ -1,3 +1,5 @@
+import { feePolicyChoices } from './fee-policy-choices.helper';
+import type { FeePolicyChoicesQueryDto } from './dto/fee-policy-choices.dto';
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { randomUUID } from 'crypto';
 import type { ActorOrganizationScope } from '../common/organization-scope.helper';
@@ -38,6 +40,15 @@ import {
 @Injectable()
 export class FeePolicyService {
   constructor(private readonly prisma: PrismaService) {}
+
+  choices(
+    query: FeePolicyChoicesQueryDto,
+    scope: ActorOrganizationScope,
+    tenantId: string,
+    drafts: boolean,
+  ) {
+    return feePolicyChoices(this.prisma, tenantId, scope, query, drafts);
+  }
 
   async create(
     userId: string,

@@ -1735,3 +1735,62 @@ it('FR-019 BP-INVOICE-ISSUE-001 the version read offers the year terms only when
     await termNeed((await policyOf([structure])).first as Version),
   ).toEqual([false, []]);
 });
+
+const choices = (principal: string, query: object) =>
+  request(server())
+    .get('/api/v1/finance/fee-policy-choices')
+    .query(query)
+    .set('Authorization', bearer(principal));
+
+type Choices = Record<
+  'schools' | 'academic_years' | 'terms' | 'grade_levels' | 'fee_structures',
+  Array<{ id: string; currency?: string | null }>
+>;
+
+it('FR-015 the fee screens read their choices under the stored grant: school-scoped, no terms for a publisher, refused otherwise', async () => {
+  const ask = { organization_id: school, academic_year_id: year };
+  const drafter = await choices(preparer, ask).expect(200);
+  const seen = data<Choices>(drafter);
+  const ids = (rows: Array<{ id: string }>) => rows.map((row) => row.id);
+  expect(ids(seen.schools)).toEqual([school]);
+  expect(ids(seen.academic_years)).toContain(year);
+  expect(ids(seen.terms)).toEqual(expect.arrayContaining([term1, term2]));
+  expect(ids(seen.grade_levels)).toContain(grade1);
+  expect(ids(seen.grade_levels)).not.toContain(siblingGrade);
+  expect(ids(seen.fee_structures)).toContain(structure);
+  const publisher = data<Choices>(await choices(approver, ask).expect(200));
+  expect(publisher.terms).toEqual([]);
+  await choices(labelBursar, ask).expect(403);
+  await choices(preparer, { organization_id: sibling }).expect(403);
+  await choices(preparer, { limit: 101 }).expect(400);
+});
+
+it('FR-019.a recording the replacement on the real route leaves the refused learner billed exactly once', async () => {
+  const issuer = periodIssuers[10];
+  const old = await ownStructure('Exam levy', 'annual');
+  const { working, first } = await structurePolicy(old);
+  await moveToTerm(term1);
+  await issue(first, undefined, issuer).expect(201);
+  const corrected = await ownStructure('Exam levy revised', 'annual');
+  const latest = await republish(working, { fee_structure_ids: [corrected] });
+  await moveToTerm(term2);
+  const refused = await issue(latest, term2, issuer);
+  expect(await result(refused, learner3)).toEqual(
+    refusedAs('unrecorded_fee_replacement', 'Exam levy revised'),
+  );
+  await request(server())
+    .patch(`/api/v1/finance/fee-structures/${corrected}`)
+    .set('Authorization', bearer(labelBursar))
+    .set('Idempotency-Key', randomUUID())
+    .send({ replaces_fee_structure_id: old })
+    .expect(200);
+  await issue(latest, term2, issuer).expect(201);
+  const lines = await store.invoice_items.findMany({
+    where: {
+      tenant_id: tenant,
+      fee_structure_id: { in: [old, corrected] },
+      invoices: { student_id: learner3 },
+    },
+  });
+  expect(lines).toHaveLength(1);
+});

@@ -97,6 +97,8 @@ function recordingTx(kind = 'ACCEPTED_OFFER') {
                   }
                   return { count: 1 };
                 }
+                if (method === 'findMany') return [];
+                if (method === 'count') return 0;
                 if (delegate === 'enrolment_memberships') {
                   return stored;
                 }

@@ -1,6 +1,7 @@
 import { Inject, Injectable, Scope } from '@nestjs/common';
 import { REQUEST } from '@nestjs/core';
 import type { LmsQuizCapability } from '../common/capabilities/lms-quiz-model.capabilities';
+import { secondFactorProven } from '../auth/role-grants/stored-school-capability.guard';
 import {
   holdsForRequestActor,
   type SignedRequest,
@@ -10,8 +11,8 @@ import type { LmsQuizCapabilityGrantPort } from './lms-quiz-model-ports';
 
 /**
  * Feature 71 FR-003: a quiz authoring or key capability is a named grant at the
- * school of the anchor or quiz. The port carries no session factor, so the key
- * capabilities, which need one, refuse with step-up.
+ * school of the anchor or quiz. The key capabilities need this session's own
+ * proven second factor and refuse with step-up without it.
  */
 @Injectable({ scope: Scope.REQUEST })
 export class NamedLmsQuizModelGrants implements LmsQuizCapabilityGrantPort {
@@ -30,6 +31,7 @@ export class NamedLmsQuizModelGrants implements LmsQuizCapabilityGrantPort {
       organizationId: scope.organizationId,
       actorId: actorUserId,
       capability,
+      secondFactorVerified: secondFactorProven(this.request),
     });
   }
 }

@@ -16,6 +16,12 @@
  * with no role row before any source is asked. Their source is proved at the
  * provider level only.
  */
+import * as snapshots from '../auth/request-authorization-snapshot.helper';
+import { resolveStaffActor } from './alumni-onboarding-events-contribution.helper';
+import {
+  ALUMNI_EVENT_GRANT_SOURCE,
+  type AlumniEventGrantSource,
+} from './alumni-event-capability.guard';
 import { ExecutionContext, INestApplication } from '@nestjs/common';
 import { MODULE_METADATA } from '@nestjs/common/constants';
 import { Test } from '@nestjs/testing';
@@ -481,5 +487,57 @@ describe('feature 48 staff actor', () => {
       resolveStaffActor(req as never, SCHOOL, { capabilitiesFor }),
     ).rejects.toMatchObject({ status: 403 });
     expect(capabilitiesFor).not.toHaveBeenCalled();
+  });
+});
+
+// AO-6: the two doors that take a second factor, with this request's proof and
+// without it. The proof is read from the request's authorization snapshot.
+describe('feature 48 second-factor doors: invite and publish', () => {
+  const grants = [
+    staff(),
+    named('alumni.invite'),
+    named('alumni.event.publish'),
+    named('finance.fund.allocate'),
+  ];
+
+  async function asked(sessionProven: boolean) {
+    jest
+      .spyOn(snapshots, 'requireRequestSnapshot')
+      .mockReturnValue({ subjectId: PERSON, mfa: { sessionProven } } as never);
+    const built = await appOver({ grants });
+    try {
+      const request = {
+        user: { sub: PERSON, tenant_id: TENANT },
+        organizationScope: { tenantWide: false, organizationIds: [SCHOOL] },
+      };
+      const actor = await resolveStaffActor(
+        request as never,
+        SCHOOL,
+        built.moduleRef.get<AlumniOecGrantResolver>(ALUMNI_OEC_GRANT_RESOLVER),
+      );
+      const publish = await built.moduleRef
+        .get<AlumniEventGrantSource>(ALUMNI_EVENT_GRANT_SOURCE)
+        .schoolsHolding({
+          tenantId: TENANT,
+          principalId: PERSON,
+          capability: 'alumni.event.publish',
+          secondFactorVerified: sessionProven,
+        });
+      return { held: [...actor.capabilities].sort(), publish };
+    } finally {
+      await built.app.close();
+      jest.restoreAllMocks();
+    }
+  }
+
+  it('admits a stored holder after the second factor, to these two only', async () => {
+    await expect(asked(true)).resolves.toEqual({
+      held: ['alumni.event.publish', 'alumni.invite'],
+      publish: [SCHOOL],
+    });
+  });
+
+  it('refuses the same holder without the proof', async () => {
+    await expect(asked(false)).resolves.toEqual({ held: [], publish: [] });
   });
 });

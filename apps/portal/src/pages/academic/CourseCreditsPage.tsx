@@ -15,8 +15,9 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { useStudentEnrollments, useStudentGPA, useTranscriptRequests } from "@/hooks/useCourseCredits";
-import type { TranscriptRequest } from "@/hooks/useCourseCredits";
+import { useStudentEnrollments, useStudentGPA } from "@/hooks/useCourseCredits";
+import Alert from "@mui/material/Alert";
+import AlertTitle from "@mui/material/AlertTitle";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/contexts/AuthContext";
 
@@ -29,19 +30,18 @@ export default function CourseCreditsPage() {
   const { user } = useAuth();
   const { data: enrollments, isLoading: enrLoading, error: enrError, hasNextPage: enrHasNext, isFetchingNextPage: enrFetchingNext, fetchNextPage: enrFetchNext, total: enrTotal, complete: enrComplete } = useStudentEnrollments(user?.id);
   const { data: gpaRecords, isLoading: gpaLoading, error: gpaError } = useStudentGPA(user?.id);
-  const { data: transcripts, isLoading: transcriptLoading, error: transcriptError } = useTranscriptRequests(user?.id);
 
-  const isLoading = enrLoading || gpaLoading || transcriptLoading;
+  const isLoading = enrLoading || gpaLoading;
 
   if (isLoading) {
     return <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}><CircularProgress size={32} sx={{ color: 'primary.main' }} /></Box>;
   }
 
   // Error state
-  if (enrError || gpaError || transcriptError) {
+  if (enrError || gpaError) {
     return (
       <ErrorState
-        error={enrError || gpaError || transcriptError}
+        error={enrError || gpaError}
         title="Failed to load"
         message="Please try again or contact support."
       />
@@ -49,13 +49,11 @@ export default function CourseCreditsPage() {
   }
   const typedEnrollments = (enrollments || []) as CourseEnrollment[];
   const typedGPA = (gpaRecords || []) as GPARecord[];
-  const typedTranscripts: TranscriptRequest[] = transcripts || [];
   const completed = typedEnrollments.filter(e => e.enrollment_status === "completed");
   const totalCredits = completed.reduce((s, e) => s + (e.course?.credit_hours || 0), 0);
   const cumulativeGPA = typedGPA.find(g => g.gpa_type === "cumulative");
 
   const statusColors: Record<string, "default" | "secondary" | "destructive" | "outline" | "success" | "warning"> = { enrolled: "secondary", completed: "success", failed: "destructive", dropped: "outline", withdrawn: "warning" };
-  const transcriptStatusColors: Record<string, "default" | "secondary" | "destructive" | "outline" | "success" | "warning"> = { pending: "warning", processing: "secondary", ready: "success", delivered: "outline" };
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
@@ -64,31 +62,31 @@ export default function CourseCreditsPage() {
       <Box sx={{ gridTemplateColumns: { md: 'repeat(4, 1fr)' } ,  display: 'grid', gap: 2 }}>
         <Card>
           <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
-            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Enrollments</CardTitle>
+            <CardTitle aria-level={2} sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Enrollments</CardTitle>
             <SchoolIcon sx={{ height: 16, width: 16, color: 'primary.main' }} />
           </CardHeader>
           <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{typedEnrollments.length}</Box></CardContent>
         </Card>
         <Card>
           <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
-            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Credits Earned</CardTitle>
+            <CardTitle aria-level={2} sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Credits Earned</CardTitle>
             <GradeIcon sx={{ height: 16, width: 16, color: 'success.main' }} />
           </CardHeader>
           <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'green.600' }}>{enrComplete === false ? '—' : totalCredits}</Box></CardContent>
         </Card>
         <Card>
           <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
-            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Cumulative GPA</CardTitle>
+            <CardTitle aria-level={2} sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Cumulative GPA</CardTitle>
             <TrendingUpIcon sx={{ height: 16, width: 16, color: 'secondary.main' }} />
           </CardHeader>
           <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'purple.600' }}>{cumulativeGPA?.gpa?.toFixed(2) || "-"}</Box></CardContent>
         </Card>
         <Card>
           <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
-            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Transcripts</CardTitle>
+            <CardTitle aria-level={2} sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Transcripts</CardTitle>
             <DescriptionIcon sx={{ height: 16, width: 16, color: 'warning.main' }} />
           </CardHeader>
-          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'orange.600' }}>{typedTranscripts.length}</Box></CardContent>
+          <CardContent><Box data-testid="transcript-count" sx={{ color: 'text.secondary' }}>Not available</Box></CardContent>
         </Card>
       </Box>
 
@@ -97,7 +95,7 @@ export default function CourseCreditsPage() {
 
         <TabsContent value="enrollments">
           <Card>
-            <CardHeader><CardTitle>Course Enrollments</CardTitle><CardDescription>{enrTotal ?? typedEnrollments.length} courses</CardDescription></CardHeader>
+            <CardHeader><CardTitle aria-level={2}>Course Enrollments</CardTitle><CardDescription>{enrTotal ?? typedEnrollments.length} courses</CardDescription></CardHeader>
             <CardContent>
               {typedEnrollments.length > 0 ? (
                 <Table>
@@ -132,7 +130,7 @@ export default function CourseCreditsPage() {
 
         <TabsContent value="gpa">
           <Card>
-            <CardHeader><CardTitle>GPA Records</CardTitle></CardHeader>
+            <CardHeader><CardTitle aria-level={2}>GPA Records</CardTitle></CardHeader>
             <CardContent>
               {typedGPA.length > 0 ? (
                 <Table>
@@ -161,30 +159,13 @@ export default function CourseCreditsPage() {
 
         <TabsContent value="transcripts">
           <Card>
-            <CardHeader><CardTitle>Transcript Requests</CardTitle></CardHeader>
+            <CardHeader><CardTitle aria-level={2}>Transcript Requests</CardTitle></CardHeader>
             <CardContent>
-              {typedTranscripts.length > 0 ? (
-                <Table>
-                  {/* INV-MONEY-001/INV-VERIFY-013: the real TranscriptRequest
-                      contract carries neither copies nor a fee/currency. The
-                      old columns manufactured one copy and a literal $0. */}
-                  <TableHeader><TableRow><TableHead>Type</TableHead><TableHead sx={{ textAlign: 'center' }}>Status</TableHead></TableRow></TableHeader>
-                  <TableBody>
-                    {typedTranscripts.map((t) => (
-                      <TableRow key={t.id}>
-                        <TableCell sx={{ fontWeight: 500, textTransform: 'capitalize' }}>{t.transcript_type || "-"}</TableCell>
-                        <TableCell sx={{ textAlign: 'center' }}><Badge variant={transcriptStatusColors[t.status || ""]}>{t.status || "-"}</Badge></TableCell>
-                      </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
-              ) : (
-                <EmptyState
-                  icon={DescriptionIcon}
-                  title="No transcripts"
-                  description="No transcript requests have been made."
-                />
-              )}
+              {/* PG-90-2: no learner transcript-request read is published. */}
+              <Alert severity="info">
+                <AlertTitle>Transcript requests are not available</AlertTitle>
+                This page cannot show or take transcript requests.
+              </Alert>
             </CardContent>
           </Card>
         </TabsContent>

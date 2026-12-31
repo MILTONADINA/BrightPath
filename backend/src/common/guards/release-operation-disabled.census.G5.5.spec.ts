@@ -93,10 +93,19 @@ import {
 // Catalogue owner pass 1: two school-own reads and three manifest-gated
 // operator bindings; no new controller or boot exemption.
 // Integration round 4 types only that school-own, effect-free read (measured).
+// Feature 09 inbox types three existing bindings (notification.inbox.*), listed
+// DISABLED: 169 -> 172, compiled total unchanged (measured). Not enabling.
 // Approver naming types its three routes, none admitted: 169 -> 172 (measured).
+// Joined, the two together: 175 (measured on the joined tree).
 // School capability grant issue and withdraw, neither admitted: 172 -> 174 (measured).
 // Wiring wave a2 types its eight bindings, all disabled: 174 -> 182 (measured).
 // Wave c1 types its sixteen, none admitted: 182 -> 198 (measured).
+// FR-047 types the markable-classes read, not admitted: 174 -> 175 (measured).
+// Ledger BM-128; review merge-receipts/verifier-class-list-b1381a0371.json;
+// supervisor ruling 2026-12-23, owner confirms before main.
+// Inbox joined on top of both: 177 (measured on the joined tree).
+// Feature 24 LG-6 and LG-7 type five effect-free locale reads on top of them:
+// 174 -> 179 (measured).
 const PINS = readCensusPins<ReleaseDisabledCensus>(
   join(__dirname, 'release-operation-disabled.census.G5.5.pins.json'),
 );
@@ -109,15 +118,103 @@ const PINS = readCensusPins<ReleaseDisabledCensus>(
  * merge-receipts/verifier-integration-2-d1ca5a48ad.json.
  */
 const DENY_ONLY_BINDINGS = [
+  // Control-plane row without an execution definition: refused in release
+  // runtimes (access.duty_rules.platform.draft_list).
+  'GET /api/v1/access/duty-rules/platform/drafts',
+  // Control-plane row without an execution definition: refused in release
+  // runtimes (release.cohort_membership.draft_list).
+  'GET /api/v1/control/cohort-memberships/drafts',
+  // Control-plane row without an execution definition: refused in release
+  // runtimes (release.cohort_membership.version_list).
+  'GET /api/v1/control/cohort-memberships/versions',
+  // Operator-roster operation (ledger BM-242, order O97); supervisor ruling
+  // 2026-12-23, owner confirms before main; no verifier has run.
+  'GET /api/v1/control/cohorts',
+  // Operator-roster operation (ledger BM-242, order O97); supervisor ruling
+  // 2026-12-23, owner confirms before main; no verifier has run.
+  'GET /api/v1/control/manifests',
+  // Operator-roster operation (ledger BM-242, order O97); supervisor ruling
+  // 2026-12-23, owner confirms before main; no verifier has run.
+  'GET /api/v1/platform/commercial-offers',
+  // Operator price list: no release may run it yet (CTO ruling 2026-12-31,
+  // owner confirms before main).
+  'GET /api/v1/platform/pricing/versions',
+  'GET /api/v1/platform/pricing/versions/in-force',
+  // Feature 36 tenant lifecycle rows (J035/J036/J041-J043): deny-only.
+  'GET /api/v1/platform/tenants/:tenantId/lifecycle',
+  // Control-plane row without an execution definition: refused in release
+  // runtimes (profile.cells.draft_list).
+  'GET /api/v1/profile/cells/drafts',
+  // Control-plane row without an execution definition: refused in release
+  // runtimes (profile.cells.publication_list).
+  'GET /api/v1/profile/cells/publications',
   // The operator's named-tenant claims read (FR-052), refused in release
   // runtimes like the query form it replaces (uncatalogued); ledger BM-237;
   // supervisor ruling 2026-12-23, owner confirms before main; review
   // merge-receipts/verifier-983-reds-fix.json.
   'GET /api/v1/profile/claims/tenants/:tenantId',
   'GET /api/v1/release-control/receipts',
+  // Control-plane row without an execution definition: refused in release
+  // runtimes (access.duty_rules.platform.draft).
+  'POST /api/v1/access/duty-rules/platform/drafts',
+  // Control-plane row without an execution definition: refused in release
+  // runtimes (access.duty_rules.platform.approve).
+  'POST /api/v1/access/duty-rules/platform/drafts/:id/approvals',
+  // Control-plane row without an execution definition: refused in release
+  // runtimes (access.duty_rules.platform.publish).
+  'POST /api/v1/access/duty-rules/platform/drafts/:id/publications',
+  // Control-plane row without an execution definition: refused in release
+  // runtimes (release.cohort_membership.draft).
+  'POST /api/v1/control/cohort-memberships/drafts',
+  // Control-plane row without an execution definition: refused in release
+  // runtimes (release.cohort_membership.publish).
+  'POST /api/v1/control/cohort-memberships/drafts/:draftId/publication',
   // Draft of a release manifest for another operator to admit; supervisor
   // ruling 2026-12-23, owner confirms before main; verifier-integration-2.
   'POST /api/v1/control/manifest-drafts',
+  // Operator-roster operation (ledger BM-242, order O97); supervisor ruling
+  // 2026-12-23, owner confirms before main; no verifier has run.
+  'POST /api/v1/control/manifests',
+  // Operator-roster operation (ledger BM-242, order O97); supervisor ruling
+  // 2026-12-23, owner confirms before main; no verifier has run.
+  'POST /api/v1/control/manifests/:id/transitions',
+  // Operator-roster operation (ledger BM-242, order O97); supervisor ruling
+  // 2026-12-23, owner confirms before main; no verifier has run.
+  'POST /api/v1/ops/signal-inventories',
+  // Operator-roster operation (ledger BM-242, order O97); supervisor ruling
+  // 2026-12-23, owner confirms before main; no verifier has run.
+  'POST /api/v1/ops/signal-inventory-drafts',
+  // Operator-roster operation (ledger BM-242, order O97); supervisor ruling
+  // 2026-12-23, owner confirms before main; no verifier has run.
+  'POST /api/v1/platform/commercial-offers',
+  // Operator-roster operation (ledger BM-242, order O97); supervisor ruling
+  // 2026-12-23, owner confirms before main; no verifier has run.
+  'POST /api/v1/platform/commercial-offers/:offerId/approve',
+  // Operator price list: no release may run it yet (CTO ruling 2026-12-31,
+  // owner confirms before main).
+  'POST /api/v1/platform/pricing/school-offers/:offerId/approve',
+  'POST /api/v1/platform/pricing/schools/:schoolId/offers',
+  'POST /api/v1/platform/pricing/versions',
+  'POST /api/v1/platform/pricing/versions/:draftId/approve',
+  'POST /api/v1/platform/tenants/:tenantId/cancellations',
+  'POST /api/v1/platform/tenants/:tenantId/deletion-plans',
+  'POST /api/v1/platform/tenants/:tenantId/domain-claims',
+  'POST /api/v1/platform/tenants/:tenantId/slug-claims',
+  // Operator-roster operation (ledger BM-242, order O97); supervisor ruling
+  // 2026-12-23, owner confirms before main; no verifier has run.
+  'POST /api/v1/profile/budgets',
+  // Control-plane row without an execution definition: refused in release
+  // runtimes (profile.cells.draft).
+  'POST /api/v1/profile/cells/drafts',
+  // Control-plane row without an execution definition: refused in release
+  // runtimes (profile.cells.publish).
+  'POST /api/v1/profile/cells/drafts/:draftId/publication',
+  // Operator-roster operation (ledger BM-242, order O97); supervisor ruling
+  // 2026-12-23, owner confirms before main; no verifier has run.
+  'POST /api/v1/profile/claims/check',
+  // Operator-roster operation (ledger BM-242, order O97); supervisor ruling
+  // 2026-12-23, owner confirms before main; no verifier has run.
+  'POST /api/v1/profile/locales/:locale/admission',
   // Locale evidence for another operator to admit; supervisor ruling
   // 2026-12-23, owner confirms before main; verifier-integration-2.
   'POST /api/v1/profile/locales/:locale/evidence-submissions',
@@ -125,6 +222,9 @@ const DENY_ONLY_BINDINGS = [
   'POST /api/v1/release-control/admissions',
   'POST /api/v1/release-control/emergency-disable',
   'POST /api/v1/release-control/rollbacks',
+  // Control-plane row without an execution definition: refused in release
+  // runtimes (security.release_evidence.record).
+  'POST /api/v1/security/release-evidence',
 ];
 const PROBE_BINDINGS = 2;
 /** Bindings the emergency disable exempts (probes, release control, reconciliation). */

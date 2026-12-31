@@ -40,6 +40,8 @@ const GROUPS: Readonly<Record<string, Readonly<Record<string, string>>>> = {
       'Publish new university curriculum rule versions',
   },
   'Academic setup': {
+    'institution.milestone_definition.version.draft':
+      'Draft developmental milestones',
     'academic.assessment_assignment.list_holders':
       'See who holds each assessment assignment',
     'academic.assessment_assignment.list_school':
@@ -69,6 +71,8 @@ const GROUPS: Readonly<Record<string, Readonly<Record<string, string>>>> = {
     'academic_structure.policy.supersede': 'Replace academic structure policy',
   },
   Activities: {
+    'learner.certificate_record.version.draft':
+      'Draft learner certificate records',
     'activity.event.schedule': 'Schedule activity events',
     'activity.media.publish': 'Publish activity photos and media',
     'activity.media.withdraw': 'Withdraw published activity media',
@@ -192,6 +196,8 @@ const GROUPS: Readonly<Record<string, Readonly<Record<string, string>>>> = {
     'file.attach': 'Attach files',
   },
   'Staff and employment': {
+    'staffing.subject_assignment.version.draft':
+      'Draft which staff teach which subjects',
     'employment.assessment.record': 'Record staff assessments',
     'employment.clock.manual': 'Enter staff work times by hand',
     'employment.leave.decide': 'Approve or refuse staff leave',
@@ -387,6 +393,20 @@ const GROUPS: Readonly<Record<string, Readonly<Record<string, string>>>> = {
     'progression.repeat': 'Record that a learner repeats a level',
     'transfer.in.admit': 'Admit learners transferring in',
     'transfer.out.issue': 'Issue transfers out',
+  },
+  'Institution claims and messages': {
+    'institution_model.message_consent.record':
+      'Record who has agreed to receive messages',
+    'institution_model.outcome_access.read':
+      'Check access to an institution outcome',
+    'institution_model.outcome_approval.record':
+      'Approve or revoke an institution outcome',
+    'institution_model.source_claim.record':
+      'Record claims about the institution and their source',
+    'institution_model.source_claim.replay':
+      'Recheck stored institution claims',
+    'institution_model.thank_you.dispatch': 'Send queued thank-you messages',
+    'institution_model.thank_you.queue': 'Prepare thank-you messages',
   },
   'Security and support': {
     'security.incident.record': 'Record security incidents',

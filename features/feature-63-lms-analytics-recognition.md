@@ -70,6 +70,7 @@
 - **FR-018** (BP-BLUEPRINT-0669-001; answer A2): Where the school has named no approver for the family, every operation of the ceremony MUST answer `403 INDICATOR.DEFINITION.APPROVER_NOT_NAMED`, so a screen can prompt for one; where approvers exist and the caller is not one, `403 INDICATOR.DEFINITION.APPROVER_REQUIRED`. With no grant source bound the school counts as having named none.
 - **FR-019** (BP-BLUEPRINT-0669-001): A tenant insight (`GET /analytics/insights`) MUST state its source: `AI`, `RULES` (the rule-based fallback) or `UNAVAILABLE`; the source is set by the server, never taken from a model reply. A rate with no records behind it (attendance, average score, fee collection) is unmeasured, not zero: it raises no finding and is not stated as a figure, and "on track" MUST NOT be said unless all three were measured. A count is named for what was counted: grade records below 50% are not stated as a number of learners.
 - **FR-020** (BP-BLUEPRINT-0669-001; FR-011, FR-016): The database itself MUST refuse a definition draft whose correction base, and a definition publication whose definition, belongs to another school or tenant. It MUST refuse any update, delete or truncate of an approved definition (one with `approved_by`): a correction is a higher version. Removal of a whole tenant is the one exception to the delete refusal.
+- **FR-021** (BP-BLUEPRINT-0670-001): While no published operation reads individual risk scores, a risk-score list or risk dashboard totals, the portal MUST report each as not available, MUST send no request for it, and MUST NOT substitute an empty list, a zero total or a browser-computed figure. *Verified by:* `apps/portal/src/tests/bindings-1/`.
 
 ### Global acceptance applicability (BP-GLOBAL-AC-013, generated from the register)
 
@@ -666,3 +667,15 @@ Guiding question: if this spec is followed strictly, does it produce the PRODUCT
 **Observation window (cross-spec convention).** For `FIRST_SCHOOL_PORTAL_V1` the controlled-release observation window is 28 days from S3 (the first qualifying teaching day under LB-06-F13, planning 2027-01-11) to S3+28, with paper dual-running and the solo on-call of OWNER-OPS-001-ONCALL; for a row that profile does not enable, PRODUCTION-COMPLETE means the server denial proof stays healthy through that window. A later profile names its own window in its approved profile (planning default 28 days). Platform RPO/RTO follow the OWNER-OPS-001-TARGETS evidence gate (README cross-spec conventions).
 
 ---
+
+## Addendum 2026-12-29: the way in to the participation indicator definitions screen
+
+PROVISIONAL (owner decides before main). Nothing here enables an operation in a release runtime.
+
+- **FR-021** (way in): The navigation projection MUST answer `analytics.participation_definition.version_list` to a person the acting school named as approver for the family `analytics.participation_definition`, and to nobody for a role, a label or a support session. FR-013 already requires that nomination to draft and to publish.
+- **FR-022** (screen): `/records/participation-indicators` shows drafts and approved versions of the acting school, drafting, correction and publication by a second named approver, and the server's typed refusal.
+- **Known limit:** a person whose school grants or role rows name more than one school has no single acting school (`backend/src/auth/leaf-school-resolution.helper.ts`), so the menu entry is not answered to them (FR-021).
+
+Acceptance:
+
+- A named approver at the acting school sees the menu entry; a person without the nomination does not, and each operation refuses them as FR-018 states.

@@ -1,5 +1,9 @@
 import { lockingTx } from '../auth/role-grants/platform-account-lock.spec-helper';
 import { Test } from '@nestjs/testing';
+import {
+  isDutyRuleRead,
+  pairWithin,
+} from '../auth/duty-conflicts/duty-reads.spec-helper';
 import { ErrorCode } from '../common/errors/error-codes';
 import { roleGrantInvitationPorts } from '../auth/role-grants/role-grant-invitation.ports';
 import {
@@ -41,6 +45,7 @@ const INVITEE = 'invitee@example.org';
 const OTHER = 'someone-else@example.org';
 
 type Row = Record<string, unknown>;
+type RawSql = { sql: string; values: unknown[] };
 interface AuthUser {
   id: string;
   email: string;
@@ -103,7 +108,9 @@ function setup(authUser: AuthUser | null, tenantId: string | null = TENANT_A) {
     $executeRaw: store.$executeRaw,
     // auth.users read: the double honours the confirmed-at filter the query
     // text must carry (asserted below), so an unconfirmed row is invisible.
-    $queryRaw: jest.fn((sql: { sql: string; values: unknown[] }) => {
+    // The published duty-rule reads (FR-017) are the grant store's to answer.
+    $queryRaw: jest.fn((sql: RawSql, ...bound: unknown[]) => {
+      if (isDutyRuleRead(sql)) return store.$queryRaw(sql, ...bound);
       queries.push(sql.sql);
       values.push(sql.values);
       const wantsConfirmed = /email_confirmed_at\s+IS\s+NOT\s+NULL/i.test(
@@ -254,6 +261,21 @@ describe('AUTH-004 invitation acceptance needs the provider-confirmed address', 
     await expect(run(h, 'invitee@example.org')).resolves.toEqual(
       expect.objectContaining({ invitation_id: 'inv-1' }),
     );
+  });
+
+  it('FR-019: a published duty rule still refuses the grant of a confirmed invitee', async () => {
+    const h = setup({
+      id: STAFF,
+      email: INVITEE,
+      email_confirmed_at: new Date(NOW.getTime() - 1000),
+    });
+    h.store.dutyRules.platform = [pairWithin('teacher')];
+    h.found.mockResolvedValue(invitation());
+    // A refused grant rule rolls the acceptance back with this answer.
+    await expect(run(h, INVITEE)).rejects.toMatchObject({
+      response: { code: ErrorCode.RELEASE_OPERATION_DISABLED },
+    });
+    expect(h.staffGrants()).toEqual([]);
   });
 
   it('refuses a confirmed address that differs from the invitation contact even when the token claim matches', async () => {

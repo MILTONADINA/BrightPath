@@ -150,6 +150,15 @@ describe('G3.6 release catalogue route census', () => {
         // qualification_id to a withdrawal, the others to a grant.
         const branch: Record<string, object> = {
           WebCeremonyLinkCompleteDto: { token: 'a'.repeat(64) },
+          // Each pricing payload applies to one kind only.
+          PriceListDraftDto: {
+            kind:
+              prop === 'prices'
+                ? 'price_list'
+                : prop === 'terms'
+                  ? 'trial_terms'
+                  : 'region_map',
+          },
           TvetAssessorQualificationRequestDto: {
             action: prop === 'qualification_id' ? 'withdraw' : 'grant',
           },

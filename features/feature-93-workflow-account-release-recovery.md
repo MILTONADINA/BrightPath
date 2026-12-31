@@ -104,6 +104,7 @@
 - **FR-012** (`BP-SAAS-CANCEL-001`): A pending provider effect at cancellation MUST remain reconcilable to its own outcome; cancellation never erases or re-attributes it, and any refund is a separate approved row (`BP-PAYMENT-REFUND-001` disabled in release 1).
 - **FR-013** (`BP-SAAS-REACTIVATE-001`): Reactivation MUST re-evaluate eligibility at request time and refuse, with an itemized blocker list and no state change, when: the prior profile is stale; any indeterminate effect is outstanding; legal/provider evidence is expired; quota (students, staff, storage) is exceeded under the new terms; or retained artifacts/data are incompatible with the target release.
 - **FR-014** (`BP-SAAS-REACTIVATE-001`): A successful reactivation MUST run under newly approved terms as a new term/version and MUST append, never rewrite, the subscription, financial and audit history; it is idempotent by `intent_id`.
+- **FR-015** (`BP-BLUEPRINT-0488-001`): The portal MUST read release control flags only through the published `GET /api/v1/feature-flags` operation, carrying no caller-selected tenant or school; a refusal (401, 403, 404, 429, 500 or 503) MUST stay a refusal, shown as unavailable and never as an empty inventory, with no fallback route and no flag treated as enabled. *Verified by:* `apps/portal/src/tests/bindings-1/`.
 
 ### Global acceptance applicability (BP-GLOBAL-AC-013, generated from the register)
 
@@ -665,3 +666,7 @@ Trace per requirement (approved outcome -> reviewed requirement -> acceptance cr
 - Decide the exit/data-return mechanism for past-due and cancellation (LB-06-F12 increment) - owner: owner + counsel.
 
 **Observation window (cross-spec convention).** For `FIRST_SCHOOL_PORTAL_V1` the controlled-release observation window is 28 days from S3 (the first qualifying teaching day under LB-06-F13, planning 2027-01-11) to S3+28, with paper dual-running and the solo on-call of OWNER-OPS-001-ONCALL; for a row that profile does not enable, PRODUCTION-COMPLETE means the server denial proof stays healthy through that window. A later profile names its own window in its approved profile (planning default 28 days). Platform RPO/RTO follow the OWNER-OPS-001-TARGETS evidence gate (README cross-spec conventions).
+
+## PROVISIONAL 2026-12-29: subscription policy writer (J201)
+
+- **FR-015** (PROVISIONAL, refines FR-009): A platform operator with second factor MAY draft a subscription policy (platform default or one tenant); a second operator publishes it as the next version, effective after the latest one. Versions are never edited; a change or an end is a superseding version. Lists hold 100 at most.

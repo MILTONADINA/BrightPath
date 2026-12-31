@@ -135,12 +135,22 @@ function familyOf(
     : undefined;
 }
 
+/** Asked of the platform's own lifecycle authority (feature 08 FR-010, FR-011),
+ * never of a school nomination: APPROVER_FAMILIES stays without them. */
+const PLATFORM_AUTHORITY_FAMILIES = [
+  'release.profile_cells',
+  'release.cohort_membership',
+];
+
 /** One line for each ask whose family is unlisted or cannot be resolved. */
 export function censusFamilies(
   root: string,
   sources: ReadonlyMap<string, string>,
 ): { asks: number; failures: string[] } {
-  const listed: ReadonlySet<string> = new Set(APPROVER_FAMILIES);
+  const listed: ReadonlySet<string> = new Set([
+    ...APPROVER_FAMILIES,
+    ...PLATFORM_AUTHORITY_FAMILIES,
+  ]);
   const { built, roots } = program(sources);
   const checker = built.getTypeChecker();
   let asks = 0;

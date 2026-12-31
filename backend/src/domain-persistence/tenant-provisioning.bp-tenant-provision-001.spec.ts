@@ -1,5 +1,9 @@
 import { Prisma } from '@prisma/client';
 import { lockingTx } from '../auth/role-grants/platform-account-lock.spec-helper';
+import {
+  isDutyRuleRead,
+  pairWithin,
+} from '../auth/duty-conflicts/duty-reads.spec-helper';
 import { ErrorCode } from '../common/errors/error-codes';
 import { roleGrantInvitationPorts } from '../auth/role-grants/role-grant-invitation.ports';
 import {
@@ -64,6 +68,7 @@ const dto: DomainPersistenceProvisionTenantDto = {
 
 type Row = Record<string, unknown>;
 type Where = Record<string, unknown>;
+type RawSql = { sql: string; values: unknown[] };
 
 /** The writes of one provisioning, in order; each can be made to fail. */
 const WRITES = [
@@ -149,7 +154,9 @@ function world(opts: { inApp?: boolean } = {}) {
     mfa_factor_bindings: elevation.mfa_factor_bindings,
     session_elevations: elevation.session_elevations,
     // The legitimate bootstrap invitee has confirmed this provider address.
-    $queryRaw: jest.fn((sql: { sql: string; values: unknown[] }) => {
+    // The published duty-rule reads (FR-017) are the grant store's to answer.
+    $queryRaw: jest.fn((sql: RawSql, ...bound: unknown[]) => {
+      if (isDutyRuleRead(sql)) return db.$queryRaw(sql, ...bound);
       expect(sql.sql).toMatch(/email_confirmed_at\s+IS\s+NOT\s+NULL/i);
       return Promise.resolve(
         sql.values.includes(OWNER) ? [{ email: OWNER_EMAIL }] : [],
@@ -526,6 +533,21 @@ describe('BP-TENANT-PROVISION-001 provisioning with a pending bootstrap-owner in
     await expect(
       w.service.status({ catalogueClasses: ['PROVISIONING'] }, INTENT),
     ).resolves.toMatchObject({ owner_state: 'ACCEPTED' });
+  });
+
+  it('BP-TENANT-PROVISION-001 BP-INVITATION-ACCEPT-001 (feature 82 FR-019): a published duty rule still refuses the bootstrap owner grant and binds nothing', async () => {
+    const w = world();
+    const result = await w.service.provision(OPERATOR, dto);
+    w.db.dutyRules.platform = [pairWithin('school_administrator')];
+    // A refused grant rule rolls the acceptance back with this answer.
+    await expect(w.accept(w.tokens[0])).rejects.toMatchObject({
+      response: { code: ErrorCode.RELEASE_OPERATION_DISABLED },
+    });
+    expect(w.principals(result.tenant_id as string)).toEqual({
+      profiles: 0,
+      grants: 0,
+    });
+    expect(w.rows('identity_invitations')[0].state).toBe('pending');
   });
 
   it('BP-TENANT-PROVISION-001 BP-INVITATION-ACCEPT-001: an expired or a reused owner invitation binds nothing', async () => {

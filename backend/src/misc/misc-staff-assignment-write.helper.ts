@@ -1,5 +1,5 @@
+import type { Prisma } from '@prisma/client';
 import type { ActorOrganizationScope } from '../common/organization-scope.helper';
-import { classSectionOrganizationWhere } from '../timetable/timetable-organization-scope.helper';
 import {
   departmentInOrganizationWhere,
   organizationOrLegacySchoolWhere,
@@ -14,48 +14,64 @@ import {
   StaffImportAssignHodDto,
 } from './dto/misc-staff-import.dto';
 import { resolveStaffImportTenant } from './misc-staff-import-tenant.helper';
+import {
+  classTeacherNotFound,
+  writeClassTeacher,
+} from '../academic-versions/class-teacher-write.helper';
+
+/** Sections of the granted schools, through their class or programme. */
+function grantedSections(
+  tenantId: string,
+  scope: ActorOrganizationScope,
+): Prisma.class_sectionsWhereInput {
+  if (scope.tenantWide) return {};
+  const school = {
+    tenant_id: tenantId,
+    organization_id: { in: [...scope.organizationIds] },
+  };
+  return {
+    OR: [{ classes: { is: school } }, { programs: { is: school } }],
+  };
+}
 
 /**
- * Grant-rewire review F4: the caller's scope is the granted leaf schools
- * (SchoolCapabilityGuard, BP-ACADEMIC-ASSIGNMENT-001). Both the teacher and
- * the class section must belong to one of them; a school-scoped grant never
- * reaches a sibling school's section or staff.
+ * Grant-rewire review F4 and feature 31 FR-001.c: the caller's scope is the
+ * granted leaf schools (SchoolCapabilityGuard, BP-ACADEMIC-ASSIGNMENT-001).
+ * The section must be in one of them and the teacher must be eligible staff of
+ * the section's own school.
  */
 export async function assignExactClassTeacher(
   prisma: PrismaService,
   tenantId: string,
   scope: ActorOrganizationScope,
   dto: StaffImportAssignClassTeacherDto,
-): Promise<{ id: string } | null> {
+  actorId: string,
+): Promise<{ id: string }> {
   if (!scope.tenantWide && scope.organizationIds.length === 0) {
-    throw new NotFoundException('Teacher not found in tenant');
+    throw classTeacherNotFound();
   }
-  const teacher = await prisma.staff.findFirst({
-    where: {
-      tenant_id: tenantId,
-      user_id: dto.teacherId,
-      deleted_at: null,
-      ...(scope.tenantWide
-        ? {}
-        : { organization_id: { in: [...scope.organizationIds] } }),
-    },
-    select: { id: true },
-  });
-  if (!teacher) throw new NotFoundException('Teacher not found in tenant');
   const section = await prisma.class_sections.findFirst({
     where: {
       id: dto.classSectionId,
       tenant_id: tenantId,
       is_active: true,
-      ...classSectionOrganizationWhere(scope),
+      ...grantedSections(tenantId, scope),
     },
-    select: { id: true },
+    select: {
+      id: true,
+      classes: { select: { organization_id: true } },
+      programs: { select: { organization_id: true } },
+    },
   });
-  if (!section) return null;
-  await prisma.class_sections.update({
-    where: { id: section.id },
-    data: { class_teacher_id: teacher.id },
-  });
+  const organizationId =
+    section?.classes?.organization_id ?? section?.programs?.organization_id;
+  if (!section || !organizationId) throw classTeacherNotFound();
+  await writeClassTeacher(
+    prisma,
+    { tenantId, organizationId, actorId },
+    section.id,
+    { user_id: dto.teacherId },
+  );
   return { id: section.id };
 }
 

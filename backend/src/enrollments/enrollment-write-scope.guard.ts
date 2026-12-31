@@ -1,3 +1,4 @@
+import { canonicalId } from '../common/validation/canonical-uuid';
 import {
   BadRequestException,
   CanActivate,
@@ -32,7 +33,9 @@ type WriteRequest = RoleScopedRequest & {
 
 /** The UUID-shaped string `value` is; anything else (incl. an array) is left to DTO validation. */
 function uuid(value: unknown): string[] {
-  return typeof value === 'string' && UUID.test(value) ? [value] : [];
+  return typeof value === 'string' && UUID.test(value)
+    ? [canonicalId(value)]
+    : [];
 }
 
 /**

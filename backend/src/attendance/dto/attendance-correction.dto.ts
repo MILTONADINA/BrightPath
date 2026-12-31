@@ -1,3 +1,4 @@
+import { CanonicalUuid } from '../../common/validation/canonical-uuid';
 import {
   IsIn,
   IsInt,
@@ -25,6 +26,7 @@ export class CorrectAttendanceMarkDto {
   intent_id!: string;
 
   @ApiProperty({ format: 'uuid' })
+  @CanonicalUuid()
   @IsUUID()
   learner_id!: string;
 

@@ -102,6 +102,9 @@ const GROUPS: Readonly<Record<string, Readonly<Record<string, string>>>> = {
     'aid.policy.publish': 'Publish financial aid policy',
   },
   'Alumni and mentorship': {
+    'alumni.cost_owner.request': 'Ask for a cost owner to be approved',
+    'alumni.directory_disclosure.propose':
+      'Propose who the alumni directory may show',
     'alumni.chapters.create': 'Create alumni chapters',
     'alumni.comms.emergency': 'Send emergency alumni messages',
     'alumni.community.link': 'Publish alumni community links',
@@ -392,6 +395,10 @@ const GROUPS: Readonly<Record<string, Readonly<Record<string, string>>>> = {
     'webhook.verify': 'Verify webhook endpoints',
   },
   'Institution outcomes and supporters': {
+    'institution.junior_secondary.read': 'View junior secondary information',
+    'institution.pre_primary.read': 'View pre-primary information',
+    'institution.primary.read': 'View primary school information',
+    'institution.secondary.read': 'View secondary school information',
     'institution_model.message_consent.record':
       'Record consent for supporter messages',
     'institution_model.outcome_access.read': 'View who may see an outcome',
@@ -448,6 +455,10 @@ const GROUPS: Readonly<Record<string, Readonly<Record<string, string>>>> = {
     'tertiary.structure.faculty_version.read':
       'View faculty structure versions',
     'tertiary.waitlist.manage': 'Manage admission waiting lists',
+  },
+  Transport: {
+    'transport.handover_authority.manage':
+      'Manage who may collect a learner from transport',
   },
 };
 

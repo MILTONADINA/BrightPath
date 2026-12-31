@@ -73,11 +73,6 @@ describe('US-39.3 only individually declared operations can be executed', () => 
       'ops.signal_inventory.approve',
       // Ledger BM-242, order O97; no verifier has run.
       'ops.signal_inventory.draft',
-      // Ledger BM-242, J201: no platform execution identity exists.
-      'platform.subscription_policy.draft.create',
-      'platform.subscription_policy.draft.list',
-      'platform.subscription_policy.draft.publish',
-      'platform.subscription_policy.version.list',
       // Ledger BM-242, order O97; no verifier has run.
       'profile.budget.record',
       // Ledger BM-242, order O97; no verifier has run.

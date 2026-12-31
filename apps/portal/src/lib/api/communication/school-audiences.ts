@@ -38,27 +38,51 @@ export interface AudienceDraftValues {
 
 const BASE = '/communication/audiences';
 
-export async function fetchAudiences(kind: 'drafts' | 'published', organizationId: string, after?: string) {
+export async function fetchAudiences(
+  kind: 'drafts' | 'published',
+  organizationId: string,
+  after?: string
+) {
   const { data } = await backendApi.get<SchoolPage<AudienceVersion>>(
     kind === 'drafts' ? `${BASE}/drafts` : BASE,
-    { params: { organization_id: organizationId, cursor: after, limit: 25 } },
+    { params: { organization_id: organizationId, cursor: after, limit: 25 } }
   );
   return data;
 }
 
-export async function fetchAudienceCandidates(organizationId: string, purpose: AudiencePurpose, after?: string) {
-  const { data } = await backendApi.get<SchoolPage<AudienceCandidate>>(`${BASE}/member-candidates`,
-    { params: { organization_id: organizationId, purpose, cursor: after, limit: 50 } });
+export async function fetchAudienceCandidates(
+  organizationId: string,
+  purpose: AudiencePurpose,
+  after?: string
+) {
+  const { data } = await backendApi.get<SchoolPage<AudienceCandidate>>(
+    `${BASE}/member-candidates`,
+    { params: { organization_id: organizationId, purpose, cursor: after, limit: 50 } }
+  );
   return data;
 }
 
-export async function draftAudience(organizationId: string, values: AudienceDraftValues, intentId: string) {
-  await backendApi.post(`${BASE}/drafts`, { ...values, organization_id: organizationId, intent_id: intentId },
-    { headers: { 'Idempotency-Key': intentId } });
+export async function draftAudience(
+  organizationId: string,
+  values: AudienceDraftValues,
+  intentId: string
+) {
+  await backendApi.post(
+    `${BASE}/drafts`,
+    { ...values, organization_id: organizationId, intent_id: intentId },
+    { headers: { 'Idempotency-Key': intentId } }
+  );
 }
 
-export async function publishAudience(organizationId: string, draftId: string, reason: string, intentId: string) {
-  await backendApi.post(`${BASE}/drafts/${encodeURIComponent(draftId)}/publish`,
+export async function publishAudience(
+  organizationId: string,
+  draftId: string,
+  reason: string,
+  intentId: string
+) {
+  await backendApi.post(
+    `${BASE}/drafts/${encodeURIComponent(draftId)}/publish`,
     { organization_id: organizationId, reason, intent_id: intentId },
-    { headers: { 'Idempotency-Key': intentId } });
+    { headers: { 'Idempotency-Key': intentId } }
+  );
 }

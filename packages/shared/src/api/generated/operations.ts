@@ -3770,6 +3770,11 @@ export const API_OPERATIONS = {
     path: '/api/v1/communication/audiences/drafts',
     tags: ['Communication'],
   },
+  CommAudienceController_listCandidates: {
+    method: 'GET',
+    path: '/api/v1/communication/audiences/member-candidates',
+    tags: ['Communication'],
+  },
   CommAudienceController_listDraftMembers: {
     method: 'GET',
     path: '/api/v1/communication/audiences/drafts/{id}/members',
@@ -12301,6 +12306,16 @@ export const API_OPERATIONS = {
     method: 'POST',
     path: '/api/v1/messages',
     tags: ['Real-Time Messages'],
+  },
+  RecipientLinkCandidatesController_guardians: {
+    method: 'GET',
+    path: '/api/v1/communication/recipient-links/guardian-candidates',
+    tags: ['Communication'],
+  },
+  RecipientLinkCandidatesController_learners: {
+    method: 'GET',
+    path: '/api/v1/communication/recipient-links/learner-candidates',
+    tags: ['Communication'],
   },
   RecipientLinkController_change: {
     method: 'PATCH',

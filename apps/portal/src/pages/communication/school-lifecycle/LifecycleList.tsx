@@ -14,24 +14,58 @@ interface Props<T extends { id: string }> {
   render: (item: T) => ReactNode;
 }
 
-export function LifecycleList<T extends { id: string }>({ title, empty, queryKey, load, render }: Props<T>) {
+export function LifecycleList<T extends { id: string }>({
+  title,
+  empty,
+  queryKey,
+  load,
+  render,
+}: Props<T>) {
   const pages = useCursorPages();
-  const query = useQuery({ queryKey: [...queryKey, pages.after ?? 'first'], queryFn: () => load(pages.after), retry: false });
+  const query = useQuery({
+    queryKey: [...queryKey, pages.after ?? 'first'],
+    queryFn: () => load(pages.after),
+    retry: false,
+  });
   return (
     <Stack spacing={1} component="section" aria-label={title}>
-      <Typography variant="h6" component="h2">{title}</Typography>
+      <Typography variant="h6" component="h2">
+        {title}
+      </Typography>
       {query.isPending && <Typography role="status">Loading…</Typography>}
       {query.isError && (
-        <Alert severity="error" role="alert" action={<Button sx={{ minHeight: 48 }} onClick={() => void query.refetch()}>Retry</Button>}>
-          {isReleaseDisabled(query.error) ? 'This is not available in your school’s release.' : 'Could not load. Try again.'}
+        <Alert
+          severity="error"
+          role="alert"
+          action={
+            <Button sx={{ minHeight: 48 }} onClick={() => void query.refetch()}>
+              Retry
+            </Button>
+          }
+        >
+          {isReleaseDisabled(query.error)
+            ? 'This is not available in your school’s release.'
+            : 'Could not load. Try again.'}
         </Alert>
       )}
       {query.data && !query.isError && (
         <>
           {pages.atStart && query.data.items.length === 0 && <Typography>{empty}</Typography>}
-          <List>{query.data.items.map((item) => <ListItem key={item.id} disableGutters divider>{render(item)}</ListItem>)}</List>
-          <KeysetPager previousLabel="Previous" nextLabel="Next" atStart={pages.atStart}
-            nextCursor={query.data.next_cursor} onPrevious={pages.previous} onNext={pages.next} />
+          <List>
+            {query.data.items.map((item) => (
+              <ListItem key={item.id} disableGutters divider>
+                {render(item)}
+              </ListItem>
+            ))}
+          </List>
+          <KeysetPager
+            previousLabel="Previous"
+            nextLabel="Next"
+            atStart={pages.atStart}
+            nextCursor={query.data.next_cursor}
+            onPrevious={pages.previous}
+            onNext={pages.next}
+          />
         </>
       )}
     </Stack>

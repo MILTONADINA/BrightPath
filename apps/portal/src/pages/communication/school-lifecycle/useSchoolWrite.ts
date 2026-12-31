@@ -32,6 +32,8 @@ export function useSchoolWrite(queryKey: readonly unknown[]) {
   }
 
   /** A changed form is a new request. */
-  const changed = () => { intent.current = null; };
+  const changed = () => {
+    intent.current = null;
+  };
   return { busy, message, run, changed };
 }

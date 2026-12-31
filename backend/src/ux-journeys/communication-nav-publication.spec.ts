@@ -25,6 +25,10 @@ jest.mock('../approver-grants/named-approver.service', () => ({
   },
 }));
 jest.mock('../auth/role-grants/pending-route-admissions', () => ({
+  NAMED_SIGNER_SCREENS: {
+    'communication.audience': { id: 'BP-COMMS-AUDIENCE-PUBLISH-001' },
+    'communication.quiet_hours': { id: 'BP-COMMS-QUIET-HOURS-SIGN-001' },
+  },
   APPROVER_DUTY_FAMILIES: {},
   PENDING_SCHOOL_ADMISSIONS: {},
   holdsSchoolRole: () => Promise.resolve(false),

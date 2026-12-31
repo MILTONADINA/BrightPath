@@ -823,6 +823,13 @@ const SINGLE_ACTOR_ENTRIES: readonly string[] = [
   'release.cohort_membership.version_list',
   'communication.audience.draft',
   'communication.audience.draft_list',
+  // J009 (BM-242): one actor each; no second person is named in the text.
+  'communication.audience.candidates.list',
+  'communication.recipient_link.establish',
+  'communication.recipient_link.change',
+  'communication.recipient_link.check',
+  'communication.recipient_link.learner_candidates',
+  'communication.recipient_link.guardian_candidates',
   'communication.audience.draft_member_list',
   'communication.audience.list',
   'communication.quiet_hours.draft',

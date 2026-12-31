@@ -20,7 +20,11 @@ import {
 const request = (over: Record<string, unknown> = {}) =>
   requestOf({ sub: IDS.drafter, tenant_id: IDS.tenant, ...over });
 
-const ACTOR = { tenantId: IDS.tenant, actorId: IDS.drafter };
+const ACTOR = {
+  tenantId: IDS.tenant,
+  actorId: IDS.drafter,
+  secondFactorVerified: false,
+};
 
 async function controller() {
   const services = {

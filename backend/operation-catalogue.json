@@ -1,7 +1,7 @@
 {
   "schema": "brightpath.operation-catalogue.v1",
-  "digest": "sha256:88b08da44344bfaab6672c03e38ac01bfc950557ca6d39bbd1bf22452ed7f9bd",
-  "count": 3515,
+  "digest": "sha256:a4204000b9e1f26cfe5a1844238e2e904b17969087b906bf7c99c70a1f53270e",
+  "count": 3518,
   "unclassified_count": 67,
   "operations": [
     {
@@ -6469,6 +6469,19 @@
       "source": "backend/src/communication/audiences/comm-audience.controller.ts"
     },
     {
+      "id": "backend:GET /api/v1/communication/audiences/member-candidates",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/communication/audiences/member-candidates",
+      "owning_module": "communication",
+      "auth_class": "supabase-session",
+      "guards": [
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/communication/audiences/comm-audience.controller.ts"
+    },
+    {
       "id": "backend:GET /api/v1/communication/broadcast/recipient-counts",
       "surface": "backend-http",
       "method": "GET",
@@ -6794,6 +6807,34 @@
       ],
       "public_marker": false,
       "source": "backend/src/communication/recipient-link.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/communication/recipient-links/guardian-candidates",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/communication/recipient-links/guardian-candidates",
+      "owning_module": "communication",
+      "auth_class": "supabase-session",
+      "guards": [
+        "RolesGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/communication/recipient-link-candidates.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/communication/recipient-links/learner-candidates",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/communication/recipient-links/learner-candidates",
+      "owning_module": "communication",
+      "auth_class": "supabase-session",
+      "guards": [
+        "RolesGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/communication/recipient-link-candidates.controller.ts"
     },
     {
       "id": "backend:GET /api/v1/communication/settings",

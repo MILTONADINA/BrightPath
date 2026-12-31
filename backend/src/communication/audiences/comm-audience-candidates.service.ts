@@ -68,7 +68,7 @@ export class CommAudienceCandidatesService {
          AND r.state IN (${Prisma.join(ACTIVE_STATES)})
          AND r.effective_from <= ${now}
          AND (r.effective_to IS NULL OR r.effective_to > ${now})`;
-    const [rows, [{ total }]] = await Promise.all([
+    const [rows, [counted]] = await Promise.all([
       this.prisma.$queryRaw<CandidateRow[]>(Prisma.sql`
       SELECT r.id AS relationship_id,
              concat_ws(' ', g.first_name, g.last_name) AS guardian_name,
@@ -81,6 +81,11 @@ export class CommAudienceCandidatesService {
         Prisma.sql`SELECT count(*) AS total ${members}`,
       ),
     ]);
-    return commPage(rows, Number(total), limit, (row) => row.relationship_id);
+    return commPage(
+      rows,
+      Number(counted?.total ?? 0),
+      limit,
+      (row) => row.relationship_id,
+    );
   }
 }

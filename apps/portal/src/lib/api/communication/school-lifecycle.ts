@@ -8,7 +8,10 @@ export interface SchoolPage<T> {
 }
 
 interface Refusal {
-  response?: { status?: number; data?: { error?: { code?: string; message?: string }; message?: string } };
+  response?: {
+    status?: number;
+    data?: { error?: { code?: string; message?: string }; message?: string };
+  };
 }
 
 /** What to tell the person after a write that did not return success. */
@@ -19,7 +22,8 @@ export function writeFailureText(error: unknown): string {
     return 'The outcome is not known: the change may have been saved. Reload the lists before trying again.';
   }
   const code = response?.data?.error?.code;
-  if (code === 'RELEASE.OPERATION.DISABLED') return 'This is not available in your school’s release.';
+  if (code === 'RELEASE.OPERATION.DISABLED')
+    return 'This is not available in your school’s release.';
   return `Refused: ${response?.data?.error?.message ?? response?.data?.message ?? code ?? status}. No change was made.`;
 }
 

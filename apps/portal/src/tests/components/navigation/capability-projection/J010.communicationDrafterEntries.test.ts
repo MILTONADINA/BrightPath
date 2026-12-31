@@ -8,13 +8,17 @@ import { filterNavigation } from '@/components/navigation/capability-projection/
 import { buildNavigationItems } from '@/hooks/useRoleNavigation/useRoleNavigation';
 import { emittable } from '@/tests/support/capability-stand-in';
 
-const SCREENS = ['/communication/audiences', '/communication/quiet-hours', '/communication/recipient-links'];
+const SCREENS = [
+  '/communication/audiences',
+  '/communication/quiet-hours',
+  '/communication/recipient-links',
+];
 
 const offered = (grants: string[], mode: string) =>
   filterNavigation(
     buildNavigationItems(() => true, mode),
     { status: 'ready', admitted: emittable(grants), fetchedAtMs: Date.now() },
-    { mode },
+    { mode }
   ).items.map((item) => item.href);
 
 describe('J010 communication drafter menu entries', () => {
@@ -23,7 +27,8 @@ describe('J010 communication drafter menu entries', () => {
   });
 
   it('offers none without the grant', () => {
-    for (const href of SCREENS) expect(offered(['recruitment.offer.issue'], 'test')).not.toContain(href);
+    for (const href of SCREENS)
+      expect(offered(['recruitment.offer.issue'], 'test')).not.toContain(href);
   });
 });
 

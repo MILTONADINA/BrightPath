@@ -23,21 +23,39 @@ export interface QuietHoursVersion extends QuietHoursValues {
 
 const BASE = '/communication/quiet-hours-policies';
 
-export async function fetchQuietHours(kind: 'drafts' | 'signed', organizationId: string, after?: string) {
+export async function fetchQuietHours(
+  kind: 'drafts' | 'signed',
+  organizationId: string,
+  after?: string
+) {
   const { data } = await backendApi.get<SchoolPage<QuietHoursVersion>>(
     kind === 'drafts' ? `${BASE}/drafts` : BASE,
-    { params: { organization_id: organizationId, cursor: after, limit: 25 } },
+    { params: { organization_id: organizationId, cursor: after, limit: 25 } }
   );
   return data;
 }
 
-export async function draftQuietHours(organizationId: string, values: QuietHoursValues & { reason: string }, intentId: string) {
-  await backendApi.post(`${BASE}/drafts`, { ...values, organization_id: organizationId, intent_id: intentId },
-    { headers: { 'Idempotency-Key': intentId } });
+export async function draftQuietHours(
+  organizationId: string,
+  values: QuietHoursValues & { reason: string },
+  intentId: string
+) {
+  await backendApi.post(
+    `${BASE}/drafts`,
+    { ...values, organization_id: organizationId, intent_id: intentId },
+    { headers: { 'Idempotency-Key': intentId } }
+  );
 }
 
-export async function signQuietHours(organizationId: string, draftId: string, reason: string, intentId: string) {
-  await backendApi.post(`${BASE}/drafts/${encodeURIComponent(draftId)}/sign`,
+export async function signQuietHours(
+  organizationId: string,
+  draftId: string,
+  reason: string,
+  intentId: string
+) {
+  await backendApi.post(
+    `${BASE}/drafts/${encodeURIComponent(draftId)}/sign`,
     { organization_id: organizationId, reason, intent_id: intentId },
-    { headers: { 'Idempotency-Key': intentId } });
+    { headers: { 'Idempotency-Key': intentId } }
+  );
 }

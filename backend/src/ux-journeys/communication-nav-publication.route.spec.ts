@@ -143,8 +143,13 @@ function database() {
     ]),
     profiles: table([DRAFTER, SIGNER, TEACHER].map(profile)),
     tenants: table([{ id: TENANT, status: 'active', is_active: true }]),
-    $queryRaw: () =>
-      Promise.resolve([{ epoch_ms: Date.now(), isolation: 'read committed' }]),
+    // No duty rule has been published: that read answers no row.
+    $queryRaw: (strings: TemplateStringsArray) =>
+      Promise.resolve(
+        String(strings.raw ?? '').includes('access_duty_')
+          ? []
+          : [{ epoch_ms: Date.now(), isolation: 'read committed' }],
+      ),
   };
   // Every other table the route reads is empty.
   return new Proxy(tables, {

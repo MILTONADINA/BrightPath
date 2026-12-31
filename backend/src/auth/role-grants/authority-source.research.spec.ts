@@ -41,7 +41,10 @@ async function service(sources?: unknown, rows: unknown[] = []) {
       UniversityResearchCapabilityService,
       {
         provide: PrismaService,
-        useValue: { research_capability_grants: { findMany } },
+        useValue: {
+          research_capability_grants: { findMany },
+          research_governance_decisions: { findFirst: jest.fn() },
+        },
       },
       ...(sources
         ? [{ provide: AuthoritySourceResolver, useValue: sources }]

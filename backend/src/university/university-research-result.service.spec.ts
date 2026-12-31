@@ -67,6 +67,7 @@ describe('FR-016 / US-77.9 research result (UniversityResearchResultService)', (
   let service: UniversityResearchResultService;
 
   const mockTx = {
+    research_policy_events: { findFirst: jest.fn(), count: jest.fn() },
     $queryRaw: jest.fn(),
     research_results: { findFirst: jest.fn(), create: jest.fn() },
     research_proposal_versions: { findFirst: jest.fn(), count: jest.fn() },
@@ -81,6 +82,7 @@ describe('FR-016 / US-77.9 research result (UniversityResearchResultService)', (
 
   const mockPrisma = {
     research_projects: { findFirst: jest.fn() },
+    research_governance_decisions: { findFirst: jest.fn() },
     research_capability_grants: { findMany: jest.fn() },
     research_results: { findFirst: jest.fn() },
     ...auditFactsFake(),
@@ -90,6 +92,11 @@ describe('FR-016 / US-77.9 research result (UniversityResearchResultService)', (
 
   beforeEach(async () => {
     jest.clearAllMocks();
+    mockTx.research_policy_events.findFirst.mockResolvedValue({
+      id: 'publication',
+      transition: 'publish',
+      valid_to: null,
+    });
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         UniversityResearchResultService,

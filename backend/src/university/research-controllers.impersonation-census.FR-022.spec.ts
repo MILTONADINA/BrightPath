@@ -58,6 +58,20 @@ const REFUSING = [
   'POST :id/grants/:grantId/revoke',
   'GET :id/participant-data/access',
   'GET :id/drafts/:draftId/capability',
+  // FR-029..FR-031: governed policy and decision routes.
+  'POST :family/drafts',
+  'POST :family/publications',
+  'POST :family/withdrawals',
+  'GET programmes',
+  'GET :family/drafts',
+  'GET :family/current',
+  'GET :family/versions/:id',
+  'POST appointments',
+  'POST endings',
+  'POST capability-issues',
+  'POST capability-revocations',
+  'GET current',
+  'GET versions/:id',
 ].sort();
 
 const RANK_3_OPEN = [

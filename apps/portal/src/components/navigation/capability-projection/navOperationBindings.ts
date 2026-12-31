@@ -163,6 +163,8 @@ export const NAV_OPERATION_BINDINGS: Readonly<Record<string, string>> = Object.f
   '/platform-admin/admit-locale': 'profile.locale.admit',
   '/platform-admin/draft-inventory': 'ops.signal_inventory.draft',
   '/platform-admin/approve-inventory': 'ops.signal_inventory.approve',
+  // Feature 77 FR-030: the policies screen reads only under the stored read grant.
+  '/university/governance/research': 'university.research_policy.read',
 });
 
 /**

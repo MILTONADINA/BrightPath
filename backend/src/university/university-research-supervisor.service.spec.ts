@@ -66,6 +66,7 @@ describe('FR-004 / FR-018 / US-77.2 supervisor assignment (UniversityResearchSup
   let service: UniversityResearchSupervisorService;
 
   const mockTx = {
+    research_policy_events: { findFirst: jest.fn(), count: jest.fn() },
     $queryRaw: jest.fn(),
     staff: { findFirst: jest.fn() },
     supervision_rules: { findFirst: jest.fn() },
@@ -79,6 +80,7 @@ describe('FR-004 / FR-018 / US-77.2 supervisor assignment (UniversityResearchSup
 
   const mockPrisma = {
     research_projects: { findFirst: jest.fn() },
+    research_governance_decisions: { findFirst: jest.fn() },
     research_capability_grants: { findMany: jest.fn() },
     supervisor_assignments: { findFirst: jest.fn() },
     ...auditFactsFake(),
@@ -88,6 +90,11 @@ describe('FR-004 / FR-018 / US-77.2 supervisor assignment (UniversityResearchSup
 
   beforeEach(async () => {
     jest.clearAllMocks();
+    mockTx.research_policy_events.findFirst.mockResolvedValue({
+      id: 'publication',
+      transition: 'publish',
+      valid_to: null,
+    });
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         UniversityResearchSupervisorService,

@@ -60,6 +60,7 @@ describe('FR-012 / FR-013 examiner appointment (UniversityResearchExaminerServic
   let service: UniversityResearchExaminerService;
 
   const mockTx = {
+    research_policy_events: { findFirst: jest.fn(), count: jest.fn() },
     $queryRaw: jest.fn(),
     staff: { findFirst: jest.fn() },
     examiner_rules: { findFirst: jest.fn() },
@@ -71,6 +72,7 @@ describe('FR-012 / FR-013 examiner appointment (UniversityResearchExaminerServic
 
   const mockPrisma = {
     research_projects: { findFirst: jest.fn() },
+    research_governance_decisions: { findFirst: jest.fn() },
     research_capability_grants: { findMany: jest.fn() },
     examiner_appointments: { findFirst: jest.fn() },
     ...auditFactsFake(),
@@ -80,6 +82,11 @@ describe('FR-012 / FR-013 examiner appointment (UniversityResearchExaminerServic
 
   beforeEach(async () => {
     jest.clearAllMocks();
+    mockTx.research_policy_events.findFirst.mockResolvedValue({
+      id: 'publication',
+      transition: 'publish',
+      valid_to: null,
+    });
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         UniversityResearchExaminerService,

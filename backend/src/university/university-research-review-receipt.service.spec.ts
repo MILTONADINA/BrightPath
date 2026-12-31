@@ -72,7 +72,9 @@ describe('FR-013 / US-77.6 review receipts (UniversityResearchReviewReceiptServi
     audit_logs: { create: jest.fn() },
   };
   const mockPrisma = {
+    research_policy_events: { findFirst: jest.fn(), count: jest.fn() },
     research_projects: { findFirst: jest.fn() },
+    research_governance_decisions: { findFirst: jest.fn() },
     research_capability_grants: { findMany: jest.fn() },
     examiner_appointments: { findFirst: jest.fn() },
     examiner_rules: { findFirst: jest.fn() },
@@ -84,6 +86,11 @@ describe('FR-013 / US-77.6 review receipts (UniversityResearchReviewReceiptServi
 
   beforeEach(async () => {
     jest.clearAllMocks();
+    mockPrisma.research_policy_events.findFirst.mockResolvedValue({
+      id: 'publication',
+      transition: 'publish',
+      valid_to: null,
+    });
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         UniversityResearchReviewReceiptService,

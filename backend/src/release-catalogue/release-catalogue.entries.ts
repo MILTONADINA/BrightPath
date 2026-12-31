@@ -1258,8 +1258,160 @@ const NOTIFICATION_INBOX_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
   ),
 ];
 
+/*
+ * Feature 77 FR-029..FR-031: research policy lifecycles and research governance
+ * decisions. PENDING REGISTRATION (ledger BM-242): each cites its own
+ * unregistered id, on no release list, so a release-restricted runtime refuses
+ * it. A repeat of a write is matched on its intent_id.
+ */
+type ResearchGovernanceRow = readonly [
+  id: string,
+  method: 'GET' | 'POST',
+  path: string,
+  requirement: string,
+  purpose: string,
+];
+
+function researchGovernanceEntry(row: ResearchGovernanceRow): CatalogueEntry {
+  const [id, method, path, requirement, purpose] = row;
+  const read = method === 'GET';
+  return {
+    catalogue_operation_id: id,
+    operation_class: 'BUSINESS_HTTP',
+    artifact_member: BACKEND_ARTIFACT_MEMBER,
+    binding: `${method} /api/v1/university/governance/${path}`,
+    client_versions: [],
+    requirement_id: `BP-${requirement}-001`,
+    acceptance_ids: [`BP-${requirement}-AC-001`],
+    scope_kind: 'TENANT_SCHOOL_RESOURCE',
+    authentication_class: 'USER',
+    dependencies: [],
+    data_class: 'TENANT_RECORD',
+    effect_class: read ? 'NONE' : 'ZERO_OR_ONE',
+    idempotency: read ? 'NONE' : 'INTENT_ID',
+    gates: [
+      'supabase-session',
+      'school-capability',
+      'tenant-school-predicate',
+      'manifest-admission',
+    ],
+    audit_policy: read
+      ? 'denial-audited-no-payload'
+      : 'mutation-and-denial-audited',
+    signals: [DENIAL_SIGNAL],
+    recovery_path: read
+      ? 'repeat the read'
+      : 'repeat the same request; the stored event is returned',
+    purpose,
+    resource_scope: 'one programme or decision of the granted school',
+    duty_separation: read
+      ? 'one actor; no second approver'
+      : 'nobody decides their own draft or appointment',
+    projection: 'the recorded event without tenant or request content',
+    effect_time_revalidation: ['RELATIONSHIP', 'PROFILE'],
+    semantic_digest: `sem.v1:${id}`,
+  };
+}
+
+const RESEARCH_GOVERNANCE_ROWS: readonly ResearchGovernanceRow[] = [
+  [
+    'university.research_policy.draft',
+    'POST',
+    'research-policies/:family/drafts',
+    'RESEARCH-POLICY-DRAFT',
+    'draft one research policy of a programme',
+  ],
+  [
+    'university.research_policy.publish',
+    'POST',
+    'research-policies/:family/publications',
+    'RESEARCH-POLICY-PUBLISH',
+    'publish a research policy drafted by another person',
+  ],
+  [
+    'university.research_policy.withdraw',
+    'POST',
+    'research-policies/:family/withdrawals',
+    'RESEARCH-POLICY-WITHDRAW',
+    'withdraw a published research policy',
+  ],
+  [
+    'university.research_policy.read',
+    'GET',
+    'research-policies/programmes',
+    'RESEARCH-POLICY-PROGRAMME-READ',
+    'list the programmes of one school for research policy',
+  ],
+  [
+    'university.research_policy.list_drafts',
+    'GET',
+    'research-policies/:family/drafts',
+    'RESEARCH-POLICY-DRAFT-READ',
+    'list the drafts of one programme and policy family',
+  ],
+  [
+    'university.research_policy.current',
+    'GET',
+    'research-policies/:family/current',
+    'RESEARCH-POLICY-CURRENT-READ',
+    'read the research policy in force',
+  ],
+  [
+    'university.research_policy.version',
+    'GET',
+    'research-policies/:family/versions/:id',
+    'RESEARCH-POLICY-VERSION-READ',
+    'read one exact research policy publication',
+  ],
+  [
+    'university.research_decision.record',
+    'POST',
+    'research-decisions/appointments',
+    'RESEARCH-PANEL-APPOINT',
+    'record a research panel appointment',
+  ],
+  [
+    'university.research_decision.end',
+    'POST',
+    'research-decisions/endings',
+    'RESEARCH-PANEL-END',
+    'record the ending of a panel appointment',
+  ],
+  [
+    'university.research_decision.issue',
+    'POST',
+    'research-decisions/capability-issues',
+    'RESEARCH-CAPABILITY-ISSUE',
+    'issue one research capability',
+  ],
+  [
+    'university.research_decision.revoke',
+    'POST',
+    'research-decisions/capability-revocations',
+    'RESEARCH-CAPABILITY-REVOKE',
+    'revoke one research capability',
+  ],
+  [
+    'university.research_decision.read',
+    'GET',
+    'research-decisions/current',
+    'RESEARCH-DECISION-CURRENT-READ',
+    'read the research decision in force',
+  ],
+  [
+    'university.research_decision.version',
+    'GET',
+    'research-decisions/versions/:id',
+    'RESEARCH-DECISION-VERSION-READ',
+    'read one recorded research decision',
+  ],
+];
+const RESEARCH_GOVERNANCE_ENTRIES: readonly CatalogueEntry[] =
+  RESEARCH_GOVERNANCE_ROWS.map(researchGovernanceEntry);
+
 export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
   ...HANDOVER_AUTHORITY_ENTRIES,
+  ...RESEARCH_GOVERNANCE_ENTRIES,
   // Amendment 6: scheduler.jobs.drain; closed list membership is not admission.
   {
     catalogue_operation_id: 'scheduler.jobs.drain',

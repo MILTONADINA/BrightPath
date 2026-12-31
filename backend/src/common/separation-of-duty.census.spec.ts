@@ -59,6 +59,10 @@ const POLICY_PROOF =
 const PLAN_PROOF =
   'src/finance-adjustments/finance-plan-agreements.service.spec.ts';
 const F18_6_PROOF = 'src/finance-adjustments/f18-row-proofs-us18.6.spec.ts';
+const RESEARCH_POLICY_PROOF =
+  'src/university/research-policy-withdrawal.FR-029.spec.ts';
+const GOVERNANCE_PROOF =
+  'src/university/research-governance-endings.FR-031.spec.ts';
 const FEE_PUBLISH = 'src/finance/fee-policy-publish.service.spec.ts';
 const GRADE_APPROVAL_PROOF =
   'src/academic-publication/fr-008.grade-approval.spec.ts';
@@ -317,6 +321,16 @@ const TWO_ACTOR_ENTRIES: readonly TwoActorRow[] = [
       'src/record-boundaries/report-cards/report-card-delivery-lifecycle.spec.ts',
     ],
   },
+  // Feature 77 FR-029 / FR-031: nobody decides their own draft or appointment.
+  { id: 'university.research_policy.publish', proofs: [RESEARCH_POLICY_PROOF] },
+  {
+    id: 'university.research_policy.withdraw',
+    proofs: [RESEARCH_POLICY_PROOF],
+  },
+  { id: 'university.research_decision.record', proofs: [GOVERNANCE_PROOF] },
+  { id: 'university.research_decision.end', proofs: [GOVERNANCE_PROOF] },
+  { id: 'university.research_decision.issue', proofs: [GOVERNANCE_PROOF] },
+  { id: 'university.research_decision.revoke', proofs: [GOVERNANCE_PROOF] },
   // Feature 30 FR-021: nobody names, or withdraws, their own nomination
   // (APPROVER_SELF_NAMING in the proof, for both).
   { id: 'access.named_approver.issue', proofs: [APPROVER_PROOF] },
@@ -838,6 +852,14 @@ const SINGLE_ACTOR_ENTRIES: readonly string[] = [
   'tenant.slug.claim',
   'tenant.domain.claim',
   'platform.tenant.delete',
+  // Feature 77 FR-029..FR-031: drafting and reading name no second actor.
+  'university.research_policy.draft',
+  'university.research_policy.read',
+  'university.research_policy.list_drafts',
+  'university.research_policy.current',
+  'university.research_policy.version',
+  'university.research_decision.read',
+  'university.research_decision.version',
 ];
 
 describe('PREFLIGHT G1.6 separation-of-duty census', () => {

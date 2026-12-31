@@ -631,6 +631,99 @@ const PENDING_REGISTRATION = [
     binding: 'GET /api/v1/academic-publication/grades/review-queue',
     ledger: 'BM-296',
   },
+  // PENDING REGISTRATION: research policy lifecycles and governance decisions
+  // (feature 77 FR-029..FR-031). Ledger BM-242. Reason: no registered id covers
+  // these writers and reads; the routes stay disabled.
+  // Review: b1229-b3-a1-research-exam-policies-report.json
+  // supervisor ruling 2026-12-23, owner confirms before main
+  {
+    operation: 'university.research_policy.draft',
+    requirement: 'BP-RESEARCH-POLICY-DRAFT-001',
+    binding:
+      'POST /api/v1/university/governance/research-policies/:family/drafts',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'university.research_policy.publish',
+    requirement: 'BP-RESEARCH-POLICY-PUBLISH-001',
+    binding:
+      'POST /api/v1/university/governance/research-policies/:family/publications',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'university.research_policy.withdraw',
+    requirement: 'BP-RESEARCH-POLICY-WITHDRAW-001',
+    binding:
+      'POST /api/v1/university/governance/research-policies/:family/withdrawals',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'university.research_policy.read',
+    requirement: 'BP-RESEARCH-POLICY-PROGRAMME-READ-001',
+    binding: 'GET /api/v1/university/governance/research-policies/programmes',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'university.research_policy.list_drafts',
+    requirement: 'BP-RESEARCH-POLICY-DRAFT-READ-001',
+    binding:
+      'GET /api/v1/university/governance/research-policies/:family/drafts',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'university.research_policy.current',
+    requirement: 'BP-RESEARCH-POLICY-CURRENT-READ-001',
+    binding:
+      'GET /api/v1/university/governance/research-policies/:family/current',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'university.research_policy.version',
+    requirement: 'BP-RESEARCH-POLICY-VERSION-READ-001',
+    binding:
+      'GET /api/v1/university/governance/research-policies/:family/versions/:id',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'university.research_decision.record',
+    requirement: 'BP-RESEARCH-PANEL-APPOINT-001',
+    binding:
+      'POST /api/v1/university/governance/research-decisions/appointments',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'university.research_decision.end',
+    requirement: 'BP-RESEARCH-PANEL-END-001',
+    binding: 'POST /api/v1/university/governance/research-decisions/endings',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'university.research_decision.issue',
+    requirement: 'BP-RESEARCH-CAPABILITY-ISSUE-001',
+    binding:
+      'POST /api/v1/university/governance/research-decisions/capability-issues',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'university.research_decision.revoke',
+    requirement: 'BP-RESEARCH-CAPABILITY-REVOKE-001',
+    binding:
+      'POST /api/v1/university/governance/research-decisions/capability-revocations',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'university.research_decision.read',
+    requirement: 'BP-RESEARCH-DECISION-CURRENT-READ-001',
+    binding: 'GET /api/v1/university/governance/research-decisions/current',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'university.research_decision.version',
+    requirement: 'BP-RESEARCH-DECISION-VERSION-READ-001',
+    binding:
+      'GET /api/v1/university/governance/research-decisions/versions/:id',
+    ledger: 'BM-242',
+  },
 ] as const;
 
 const product = (path: string): string =>

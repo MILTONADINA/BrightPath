@@ -12,6 +12,7 @@ import {
   isCapabilityGrantCurrent,
   type ResearchCapability,
 } from './research-capability.helper';
+import { governanceResourceEnded } from './panels/research-governance-read.helper';
 
 /**
  * UniversityResearchCapabilityService - FR-001 / FR-007. Denies, before any
@@ -50,10 +51,19 @@ export class UniversityResearchCapabilityService {
       take: 100,
     });
     const nowMs = Date.now();
-    const recorded = grants.some((grant) =>
-      isCapabilityGrantCurrent(grant, organizationId, nowMs),
-    );
-    if (recorded) return true;
+    // FR-031: a recorded revocation is terminal for the grant row it names.
+    for (const grant of grants) {
+      if (
+        isCapabilityGrantCurrent(grant, organizationId, nowMs) &&
+        !(await governanceResourceEnded(
+          this.prisma,
+          tenantId,
+          organizationId,
+          grant.id,
+        ))
+      )
+        return true;
+    }
     const named = await this.sources?.holdsResearchCapability(
       context,
       capability,

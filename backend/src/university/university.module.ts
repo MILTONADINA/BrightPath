@@ -91,6 +91,13 @@ import { UniversityResearchReminderRuleService } from './university-research-rem
 import { UniversityResearchAccessService } from './university-research-access.service';
 import { UniversityResearchAccessController } from './university-research-access.controller';
 import { UniversityResearchCalendarService } from './university-research-calendar.service';
+import { ExaminationPoliciesService } from './examination-policies/examination-policies.service';
+import { ExaminationPolicyReadsService } from './examination-policies/policy-reads.service';
+import { ResearchGovernanceService } from './panels/research-governance.service';
+import { ResearchGovernanceQueryService } from './panels/research-governance-query.service';
+import { UniversityResearchPoliciesController } from './university-research-policies.controller';
+import { UniversityResearchPolicyReadsController } from './university-research-policy-reads.controller';
+import { UniversityResearchDecisionsController } from './university-research-decisions.controller';
 import { UniversityResearchCalendarController } from './university-research-calendar.controller';
 import { UniversityResearchTimePolicyService } from './university-research-time-policy.service';
 import { UniversityResearchProposalVersionService } from './university-research-proposal-version.service';
@@ -153,6 +160,9 @@ const UNIVERSITY_CONTROLLERS = [
   UniversityResearchReminderController,
   UniversityResearchAccessController,
   UniversityResearchCalendarController,
+  UniversityResearchPoliciesController,
+  UniversityResearchPolicyReadsController,
+  UniversityResearchDecisionsController,
   UniversityResearchProposalVersionController,
   UniversityResearchEthicsController,
   UniversityResearchSupervisorController,
@@ -209,6 +219,10 @@ const UNIVERSITY_CONTROLLERS = [
     UniversityResearchReminderRuleService,
     UniversityResearchAccessService,
     UniversityResearchCalendarService,
+    ExaminationPoliciesService,
+    ExaminationPolicyReadsService,
+    ResearchGovernanceService,
+    ResearchGovernanceQueryService,
     UniversityResearchTimePolicyService,
     UniversityResearchProposalVersionService,
     UniversityResearchEthicsService,

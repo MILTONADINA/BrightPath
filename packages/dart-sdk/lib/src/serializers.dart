@@ -3323,6 +3323,18 @@ import 'package:brightpath_api/src/model/preload_dataset_policy_view.dart';
 import 'package:brightpath_api/src/model/prepare_delivery_policy_draft_dto.dart';
 import 'package:brightpath_api/src/model/preview_assessment_dto.dart';
 import 'package:brightpath_api/src/model/preview_check_result_dto.dart';
+import 'package:brightpath_api/src/model/price_list_approve_dto.dart';
+import 'package:brightpath_api/src/model/price_list_controller_draft201_response.dart';
+import 'package:brightpath_api/src/model/price_list_controller_in_force200_response.dart';
+import 'package:brightpath_api/src/model/price_list_controller_list200_response.dart';
+import 'package:brightpath_api/src/model/price_list_draft_dto.dart';
+import 'package:brightpath_api/src/model/price_list_in_force_dto.dart';
+import 'package:brightpath_api/src/model/price_list_page_dto.dart';
+import 'package:brightpath_api/src/model/price_list_region_price_dto.dart';
+import 'package:brightpath_api/src/model/price_list_regions_dto.dart';
+import 'package:brightpath_api/src/model/price_list_trial_terms_dto.dart';
+import 'package:brightpath_api/src/model/price_list_version_approve_dto.dart';
+import 'package:brightpath_api/src/model/price_list_version_dto.dart';
 import 'package:brightpath_api/src/model/principal_access_controller_check200_response.dart';
 import 'package:brightpath_api/src/model/principal_access_controller_compose201_response.dart';
 import 'package:brightpath_api/src/model/principal_access_controller_composer_options200_response.dart';
@@ -3996,6 +4008,9 @@ import 'package:brightpath_api/src/model/school_create_controller_create201_resp
 import 'package:brightpath_api/src/model/school_move_controller_move201_response.dart';
 import 'package:brightpath_api/src/model/school_move_controller_topology200_response.dart';
 import 'package:brightpath_api/src/model/school_name_version_view.dart';
+import 'package:brightpath_api/src/model/school_offer_controller_draft201_response.dart';
+import 'package:brightpath_api/src/model/school_offer_draft_dto.dart';
+import 'package:brightpath_api/src/model/school_offer_view_dto.dart';
 import 'package:brightpath_api/src/model/school_preferences_dto.dart';
 import 'package:brightpath_api/src/model/school_record_page_dto.dart';
 import 'package:brightpath_api/src/model/school_record_page_meta_dto.dart';
@@ -8797,6 +8812,18 @@ part 'serializers.g.dart';
   PrepareDeliveryPolicyDraftDto,
   PreviewAssessmentDto,
   PreviewCheckResultDto,
+  PriceListApproveDto,
+  PriceListControllerDraft201Response,
+  PriceListControllerInForce200Response,
+  PriceListControllerList200Response,
+  PriceListDraftDto,
+  PriceListInForceDto,
+  PriceListPageDto,
+  PriceListRegionPriceDto,
+  PriceListRegionsDto,
+  PriceListTrialTermsDto,
+  PriceListVersionApproveDto,
+  PriceListVersionDto,
   PrincipalAccessControllerCheck200Response,
   PrincipalAccessControllerCompose201Response,
   PrincipalAccessControllerComposerOptions200Response,
@@ -9470,6 +9497,9 @@ part 'serializers.g.dart';
   SchoolMoveControllerMove201Response,
   SchoolMoveControllerTopology200Response,
   SchoolNameVersionView,
+  SchoolOfferControllerDraft201Response,
+  SchoolOfferDraftDto,
+  SchoolOfferViewDto,
   SchoolPreferencesDto,
   SchoolRecordPageDto,
   SchoolRecordPageMetaDto,

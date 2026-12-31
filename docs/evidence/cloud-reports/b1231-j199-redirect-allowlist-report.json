@@ -1,7 +1,7 @@
 {
   "brief": "b1231 J199 redirect allowlist operator binding",
   "verdict": "PARTIAL",
-  "head": "the commit that adds this file; code head 0f1c23dd2d",
+  "head": "the commit that adds this update; code head cca64751ae",
   "base": "origin/dev 216d4d59fe",
   "base_note": "origin/dev moved to d66c5ee934 during the session and was not merged again. The clone is shallow; GitHub compare of 012b1416b8, 2b1a9d22df, a432f79de9 and fd6f990fd5 against the base says 'diverged' for each, so the base contains none of them.",
   "spec_map": [
@@ -111,7 +111,7 @@
       "join": "Owner decides on an exact-binding adapter (release-authority-execution-registry.helper.ts near 328-330 and 364-383), then ADDED_OPERATIONS in production-mode-admission-census.spec.ts:336 and a re-measure of docs/security/inventories/production-mode-admission-census.{json,md} with the vendored copy. No precedent: every admitted platform PUBLICATION row has its own exact adapter."
     },
     {
-      "what": "G5.5 pins red on this head (3 tests): compiledBindings 3396 -> 3401, typedCatalogueBindings 313 -> 318",
+      "what": "G5.5 pins red on this head (3 tests): this branch adds +5 compiled bindings and +5 typed catalogue bindings (dev has since rewritten the absolute pins)",
       "join": "node scripts/census-pins.mjs --write compiledBindings typedCatalogueBindings"
     },
     {
@@ -121,6 +121,10 @@
     {
       "what": "openapi freshness script fails on base and head (TS2304 jest in common/testing/app-module-routes.spec-helper.ts); openapi.json was exported with the script's placeholder environment",
       "join": "not this lane"
+    },
+    {
+      "what": "INV-AUTHZ-350 (auth/platform-operator-authority.INV-AUTHZ-350.spec.ts) is red on base for 11 platform routes; this branch adds its 5 to that list. The routes admit by PlatformOperatorGrantGuard, not RolesGuard.",
+      "join": "a group in PLATFORM_ROUTES_OUTSIDE_ROLES_GUARD (platform-routes-outside-roles-guard.spec-helper.ts) with {guard: PlatformOperatorGrantGuard} for the 5 bindings; each group cites a review file and a supervisor ruling, which this lane does not have, so none was added"
     }
   ],
   "owner_must_add": [
@@ -155,10 +159,12 @@
     "portal affected folders": "head 2 files / 3 tests failed, 606 passed (609); base 2 / 3 failed, 592 passed (595); same three failures",
     "backend folders common/security-content release-catalogue security-ops auth/web-credentials release-authority ux-journeys": "head 13 failed, 4760 passed (4773); base 12 failed, 4730 passed (4742); the one new failure is the production-mode admission census (not_done[0]). Repo-contract: head 3 failed, 361 passed (364); base 4 failed, 355 passed",
     "backend src/common whole": "head run: 20 failed, 10739 passed (10759); base: 16 failed, 10745 passed (10761). The extra four were G3.3 STEP_UP (fixed after the run) and three G5.5 pin tests (not_done). Two suites were killed for memory on head and were rerun green (controller-contract-invariants, credential-channel.refusal.http). G3.3 enumeration rerun: 1 failed, 327 passed; the failure names only academic.grade_level.create and conduct.safety_assignment.list, which are unclassified on base. Repo-contract: head and base both 5 failed, 85 passed",
-    "separation-of-duty census": "6 passed, 6 total"
+    "separation-of-duty census": "6 passed, 6 total",
+    "census sweep outside the folders already run": "40 specs and repo-contract tests that read the catalogue or the compiled routes, one worker: unit 3 failed, 818 passed (821), the same three test names fail on base (INV-AUTHZ-350 gains this branch's 5 routes; G2.5 census and enrolment FR-021 AC3 do not name them); repo-contract 13 passed",
+    "G3.3 redirect rows": "5 passed; with PlatformOperatorGrantGuard removed from the controller by hand all 5 failed by name; restored"
   },
   "gates": {
-    "[36]": "PASS: 675 Flutter test files — 0 orphans",
+    "[36]": "PASS: 675 Flutter test files — 0 orphans (final code head)",
     "[43]": "PASS (0/0/0 unapplied)",
     "[44]": "behavioural-proofs PASS; cross-surface-source-proofs PASS",
     "unbounded-queries": "PASS: 9024 backend files, 1905 findMany calls, zero unbounded (final code head)",
@@ -171,7 +177,8 @@
     "backend tsc": "rc 0, no output",
     "portal typecheck": "0 errors (baseline 0), PASS",
     "portal lint:ci": "3 warnings, all in pages/finance/collection/fee-version-identity.tsx, untouched by this branch and reported the same by eslint on base; the branch's own portal files lint with 0 warnings",
-    "gitleaks": "run on origin/dev..HEAD including this report before the push; the branch is pushed only on exit 0"
+    "gitleaks": "run on origin/dev..HEAD including this report before the push; the branch is pushed only on exit 0",
+    "merge_note": "[36] [43] [44] ran without merging origin/dev d66c5ee934 (rules: do not merge again just to be current; this report is PARTIAL and does not claim a joined head)"
   },
   "commits": [
     "c07495843d test(redirect-allowlist): FR-032 operator binding criteria and failing route spec",
@@ -180,6 +187,9 @@
     "b1578c8322 feat(portal): redirect allowlist operator screen with menu entry and receipt suite (J199)",
     "ad5cbf61d1 chore(generated): wire contract inventory counts the five redirect allowlist handlers",
     "f9de6cf224 test(redirect-allowlist): classify the five operations in the separation-of-duty census",
-    "0f1c23dd2d test(redirect-allowlist): authority rows and step-up entries in the G3.3 enumeration"
+    "0f1c23dd2d test(redirect-allowlist): authority rows and step-up entries in the G3.3 enumeration",
+    "41494ad662 docs(evidence): b1231 J199 redirect allowlist report",
+    "5c89cb3da6 docs(evidence): record the final gate lines",
+    "cca64751ae test(redirect-allowlist): G3.3 row answers a support session and a stored revocation"
   ]
 }

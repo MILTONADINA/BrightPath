@@ -254,4 +254,12 @@ export function addAdminNavItems(addItem: AddItemFn, canAccessRoute: CanAccessRo
     }
     addItem({ label: "Reports", href: "/finance/reports", icon: BarChartIcon });
   }
+  // FR-021: the grade chain starts at these two screens. A grant-only
+  // administrator has no dashboard, so each is offered on its own admission.
+  if (canAccessRoute("/academic/assessment-policies")) {
+    addItem({ label: "Grading Policy", href: "/academic/assessment-policies", icon: MenuBookIcon });
+  }
+  if (canAccessRoute("/academic/assessment-definitions")) {
+    addItem({ label: "Assessment Definitions", href: "/academic/assessment-definitions", icon: AssignmentTurnedInIcon });
+  }
 }

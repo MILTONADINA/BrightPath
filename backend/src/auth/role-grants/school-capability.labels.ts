@@ -388,6 +388,20 @@ const GROUPS: Readonly<Record<string, Readonly<Record<string, string>>>> = {
     'transfer.in.admit': 'Admit learners transferring in',
     'transfer.out.issue': 'Issue transfers out',
   },
+  'Institution claims and messages': {
+    'institution_model.message_consent.record':
+      'Record who has agreed to receive messages',
+    'institution_model.outcome_access.read':
+      'Check access to an institution outcome',
+    'institution_model.outcome_approval.record':
+      'Approve or revoke an institution outcome',
+    'institution_model.source_claim.record':
+      'Record claims about the institution and their source',
+    'institution_model.source_claim.replay':
+      'Recheck stored institution claims',
+    'institution_model.thank_you.dispatch': 'Send queued thank-you messages',
+    'institution_model.thank_you.queue': 'Prepare thank-you messages',
+  },
   'Security and support': {
     'security.incident.record': 'Record security incidents',
     'security.incident.review': 'Review security incidents',

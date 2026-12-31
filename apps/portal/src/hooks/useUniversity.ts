@@ -5,7 +5,7 @@
  * Wraps API functions from lib/api/university.ts
  */
 
-import { useQuery } from '@tanstack/react-query';
+import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import {
   // VC Dashboard
   fetchVCStats,
@@ -27,6 +27,7 @@ import {
   fetchDVCFaculties,
   fetchResearchProjects,
   fetchThesisSubmissions,
+  fetchPendingTheses,
   fetchDVCPending,
   // Department Chair Dashboard
   fetchDeptChairStats,
@@ -44,7 +45,6 @@ export type {
   Student,
   TranscriptRequest,
   ResearchProject,
-  ThesisSubmission,
   StaffMember,
   Course,
   DeanStats,
@@ -189,14 +189,26 @@ export function useResearchProjects(tenantId: string | undefined) {
 }
 
 export function useThesisSubmissions(tenantId: string | undefined) {
-  return useQuery({
+  return useInfiniteQuery({
     queryKey: ['dvc-thesis-submissions', tenantId],
-    queryFn: () => fetchThesisSubmissions(tenantId!),
+    queryFn: ({ pageParam }) => fetchThesisSubmissions(tenantId!, pageParam),
+    initialPageParam: undefined as string | undefined,
+    getNextPageParam: (last) => last.next_cursor ?? undefined,
     enabled: !!tenantId,
   });
 }
 
-export function useDVCPending(tenantId: string | undefined, kind: 'research' | 'thesis', page: number, enabled = true) {
+export function usePendingTheses(tenantId: string | undefined) {
+  return useInfiniteQuery({
+    queryKey: ['dvc-pending-theses', tenantId],
+    queryFn: ({ pageParam }) => fetchPendingTheses(pageParam),
+    initialPageParam: undefined as string | undefined,
+    getNextPageParam: (last) => last.next_cursor ?? undefined,
+    enabled: !!tenantId,
+  });
+}
+
+export function useDVCPending(tenantId: string | undefined, kind: 'research', page: number, enabled = true) {
   return useQuery({
     queryKey: ['dvc-pending', tenantId, kind, page],
     queryFn: () => fetchDVCPending(kind, page),

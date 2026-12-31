@@ -1,0 +1,78 @@
+{
+  "verdict": "PARTIAL",
+  "piece": "wave c2 slice: boarding and HR staff assignments (J122, J123, J164)",
+  "tested_head": "the commit that carries this report, on dev b1381a0371 and staff admission 143e8b0e42",
+  "status": "PROVISIONAL, ledger BM-152; titles pair BP-BOARDING-WELFARE-001 FR-019, BP-BOARDING-PLACE-001 FR-020 and BP-EMPLOYMENT-TERMS-001 FR-018; the three items wait for the join and the auditor",
+  "rows": [
+    "features/feature-06-boarding.md FR-019, FR-020, AS-BA-AC1..AC9",
+    "features/feature-17-employment-relationships.md FR-018, AS-HA-AC1..AC9",
+    "features/feature-06-boarding.md placement route admission, AS-PR-AC1..AC5 (FR-002 is only partly proven, so no title pairs it)"
+  ],
+  "numbering": "FR-019/FR-020 (feature-06) and FR-018 (feature-17) are kept here; the two FR-014s on unmerged branches are settled at their joins, the second to land renumbers",
+  "tests": [
+    {
+      "file": "backend/src/boarding/assignment-routes.repo-contract.test.ts",
+      "grant_only": "27 passed, 27 total on the staff admission delta (before it: 24 failed, 3 passed)",
+      "control_with_role_rows": "27 passed, 27 total",
+      "mutation": "self check removed: the 3 AC9 cases fail; admission declaration removed from the welfare controller: its 8 fail; from the placement and HR controllers: their 16 fail"
+    },
+    {
+      "file": "backend/src/boarding/placement-route-scope.repo-contract.test.ts",
+      "result": "5 passed (before the route guard: 5 failed)",
+      "mutation": "staff check removed: AS-PR-AC2 fails"
+    },
+    {
+      "file": "backend/src/boarding/assignment-approver.repo-contract.test.ts",
+      "result": "1 passed with access_grants rows only; it calls the service, not the route"
+    },
+    {
+      "step": "related and catalogue specs, 207 files",
+      "result": "200 passed, 7 failed; see reds_left"
+    },
+    {
+      "step": "backend/src/common/errors",
+      "result": "88 passed, 88 total (app.module, common/errors and the census file were left out of the related step: it selected 5324 specs with them)"
+    },
+    {
+      "step": "specs related to the placement guard, 43 files",
+      "result": "the three that stub the route's guards now stub this one too (9 passed); the other reds are those listed in reds_left"
+    }
+  ],
+  "reds_left": [
+    {
+      "check": "G3.6 release route census",
+      "cause": "the six assignment routes have no OpenAPI operation until openapi.json is exported (integration)"
+    },
+    {
+      "check": "G3.3 first half, G2-6 effect fence, INV-AUTHZ-350, INV-AUTHZ-353, staging release catalogue adapter",
+      "cause": "red on the staff admission head 143e8b0e42 alone"
+    },
+    {
+      "check": "production-mode admission census",
+      "cause": "red on 143e8b0e42 alone; this slice adds its own six operations without matrix rows"
+    },
+    {
+      "check": "push-checks: migration order, persistence contract [72]",
+      "cause": "the admission branch's migrations 20261223230300 and 20261223230400 and tables platform_operator_roster_marks and platform_operator_drafts"
+    }
+  ],
+  "read_not_run": {
+    "claim": "six university research routes likely answer 403 to every caller: @SkipRoles leaves authorizedRoleRows unset and universityAuthorizationContext throws without it",
+    "outside_this_release_count_path": true,
+    "routes": [
+      "university-research-authority.controller.ts GET :id/authority-status",
+      "university-research-capstone.controller.ts GET :id/capstone",
+      "university-research-correction.controller.ts POST :id/corrections",
+      "university-research-defence.controller.ts POST :id/decisions",
+      "university-research-submission.controller.ts POST :id/submissions",
+      "university-research-supervision-read.controller.ts GET supervision/assigned"
+    ]
+  },
+  "not_done": [
+    "eight boarding capabilities named by feature-06 have no catalogue id; the request goes to the catalogue's owner",
+    "assignment-http.spec.ts stubs RolesGuard and the G3.3 assignment rows seed role rows and call the service; neither is an admitting case",
+    "the app-wide guards (release, BFF intake, throttle) are not mounted in the route proof",
+    "dev 69ac3027d6 not merged: merge-tree conflicts in the ux-journeys adapter and capability files and the portal capability-id files, none from this slice"
+  ],
+  "role_gate": "the six routes now list school roles only; with every app role listed, a tenant-less vendor passed RolesGuard on them"
+}

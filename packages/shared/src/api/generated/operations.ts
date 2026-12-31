@@ -12947,6 +12947,41 @@ export const API_OPERATIONS = {
     path: '/api/v1/finance/fund-allocations/{id}/corrections',
     tags: ['Finance restricted funds'],
   },
+  RestrictedFundSettlementsController_list: {
+    method: 'GET',
+    path: '/api/v1/finance/fund-allocations/settlements',
+    tags: ['Finance restricted funds'],
+  },
+  RestrictedFundsController_approve: {
+    method: 'POST',
+    path: '/api/v1/finance/restricted-funds/{id}/approve',
+    tags: ['Finance restricted funds'],
+  },
+  RestrictedFundsController_close: {
+    method: 'POST',
+    path: '/api/v1/finance/restricted-funds/{id}/close',
+    tags: ['Finance restricted funds'],
+  },
+  RestrictedFundsController_draft: {
+    method: 'POST',
+    path: '/api/v1/finance/restricted-funds',
+    tags: ['Finance restricted funds'],
+  },
+  RestrictedFundsController_list: {
+    method: 'GET',
+    path: '/api/v1/finance/restricted-funds',
+    tags: ['Finance restricted funds'],
+  },
+  RestrictedFundsController_read: {
+    method: 'GET',
+    path: '/api/v1/finance/restricted-funds/{id}',
+    tags: ['Finance restricted funds'],
+  },
+  RestrictedFundsController_update: {
+    method: 'PATCH',
+    path: '/api/v1/finance/restricted-funds/{id}',
+    tags: ['Finance restricted funds'],
+  },
   ResultMappingController_listMappings: {
     method: 'GET',
     path: '/api/v1/grades/result-mappings/{gradeId}',

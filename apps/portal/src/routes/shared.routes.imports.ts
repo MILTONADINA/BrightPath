@@ -140,6 +140,7 @@ export const ReportTemplatesManager = lazyWithRetry(() => import("@/pages/report
 
 // Alumni
 export const AlumniDonations = lazyWithRetry(() => import("@/pages/alumni/AlumniDonations"), "AlumniDonations");
+export const AlumniFunds = lazyWithRetry(() => import("@/pages/alumni/AlumniFunds"), "AlumniFunds");
 export const AlumniManager = lazyWithRetry(() => import("@/pages/alumni/AlumniManager"), "AlumniManager");
 
 // LMS

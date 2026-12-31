@@ -1,3 +1,4 @@
+import { checkFundWrite } from './restricted-fund-write.helper';
 import { Prisma } from '@prisma/client';
 import { ErrorCode } from '../common/errors/error-codes';
 import {
@@ -17,7 +18,11 @@ import {
   replayOrConflict,
   requestDigest,
 } from '../alumni/alumni-onboarding-events-contribution.helper';
-import { minorUnitsFromMoney } from './exact-decimal.helper';
+import {
+  NON_RESERVING_REFUND_STATES,
+  settlementFacts,
+  storableCurrency,
+} from './restricted-fund-settlement.helper';
 
 /**
  * Feature 48 FR-005 / FR-006 / US-48.3: allocate an exact settled
@@ -31,9 +36,6 @@ import { minorUnitsFromMoney } from './exact-decimal.helper';
  */
 
 type Tx = Prisma.TransactionClient;
-const NON_RESERVING_REFUND_STATES = ['rejected', 'failed', 'cancelled'];
-const AUTHENTIC_PAYMENT_STATES = ['completed', 'paid'];
-
 interface LockedSettlement {
   facts: SettlementFacts;
   netAllocatedMinor: bigint;
@@ -68,6 +70,7 @@ async function lockSettlement(
         leaf_organization_id: actor.organizationId,
         id: contributionFamilyId,
         family: 'finance',
+        state: 'RECEIVED_SETTLED',
         finance_settlement_id: settlementId,
       },
       select: { id: true },
@@ -81,12 +84,12 @@ async function lockSettlement(
         status: { notIn: NON_RESERVING_REFUND_STATES },
       },
       select: { amount: true, currency: true },
-      take: 1000,
+      take: 1001,
     }),
     tx.payment_reversals.findMany({
       where: { ...scope, payment_id: settlementId, status: 'applied' },
       select: { amount: true, currency: true },
-      take: 1000,
+      take: 1001,
     }),
     tx.alumni_fund_allocations.aggregate({
       where: { ...scope, settlement_id: settlementId },
@@ -94,28 +97,30 @@ async function lockSettlement(
     }),
   ]);
   if (!payment) return null;
-  const settledMinor = minorUnitsFromMoney(payment.amount);
-  const currency = payment.currency ?? '';
-  const outflows = [...refunds, ...reversals];
-  const outflowMinor = outflows.map((row) => minorUnitsFromMoney(row.amount));
-  const authentic =
-    !!family &&
-    settledMinor !== null &&
-    AUTHENTIC_PAYMENT_STATES.includes(payment.status) &&
-    outflows.every((row) => row.currency === currency) &&
-    outflowMinor.every((value) => value !== null);
+  // Never compute a spendable balance from a truncated ledger.
+  if (refunds.length > 1000 || reversals.length > 1000)
+    throw domainError(ErrorCode.FINANCE_SETTLEMENT_NOT_AUTHENTIC);
   return {
-    facts: {
-      authentic,
-      currency,
-      settledMinor: settledMinor ?? 0n,
-      refundedMinor: outflowMinor.reduce<bigint>(
-        (sum, value) => sum + (value ?? 0n),
-        0n,
-      ),
-    },
+    facts: settlementFacts(payment, !!family, [...refunds, ...reversals]),
     netAllocatedMinor: allocated._sum.amount_minor ?? 0n,
   };
+}
+
+/** SL-3: a close or edit of the fund waits until this decision commits. */
+async function lockFund(tx: Tx, actor: AlumniOecActor, fundId: string) {
+  await tx.$queryRaw`
+    SELECT id FROM restricted_funds
+    WHERE id = ${fundId}::uuid
+      AND tenant_id = ${actor.tenantId}::uuid
+      AND organization_id = ${actor.organizationId}::uuid
+    FOR SHARE`;
+  return tx.restricted_funds.findFirst({
+    where: {
+      tenant_id: actor.tenantId,
+      organization_id: actor.organizationId,
+      id: fundId,
+    },
+  });
 }
 
 function project(row: {
@@ -169,9 +174,14 @@ export async function allocateToRestrictedFund(
   });
   const replay = replayOrConflict(
     prior,
-    (row) => row.request_digest === digest,
+    (row) => row.created_by === actor.userId && row.request_digest === digest,
   );
   if (replay) return project(replay);
+  if (!storableCurrency(body.currency)) {
+    await refuse(deps, actor, 'fund.allocate', {
+      code: ErrorCode.FINANCE_AMOUNT_NOT_REPRESENTABLE,
+    });
+  }
 
   const amountMinor = BigInt(body.amount_minor);
   const outcome = await deps.prisma.$transaction(async (tx) => {
@@ -182,9 +192,7 @@ export async function allocateToRestrictedFund(
       body.contribution_family_id,
     );
     if (!settlement) return { refused: ErrorCode.RESOURCE_NOT_FOUND } as const;
-    const fund = await tx.restricted_funds.findFirst({
-      where: { ...scope, id: body.fund_id },
-    });
+    const fund = await lockFund(tx, actor, body.fund_id);
     const verdict = allocationVerdict({
       settlement: settlement.facts,
       fund: fund
@@ -204,6 +212,7 @@ export async function allocateToRestrictedFund(
       },
     });
     if (!verdict.ok) return { refused: verdict.code } as const;
+    await checkFundWrite(tx, actor, 'finance.fund.allocate');
     const row = await tx.alumni_fund_allocations.create({
       data: {
         ...scope,
@@ -270,9 +279,14 @@ export async function correctFundAllocation(
   });
   const replay = replayOrConflict(
     prior,
-    (row) => row.request_digest === digest,
+    (row) => row.created_by === actor.userId && row.request_digest === digest,
   );
   if (replay) return project(replay);
+  if (!storableCurrency(original.currency)) {
+    await refuse(deps, actor, 'fund.correct', {
+      code: ErrorCode.FINANCE_AMOUNT_NOT_REPRESENTABLE,
+    });
+  }
 
   const deltaMinor = BigInt(body.delta_minor);
   const outcome = await deps.prisma.$transaction(async (tx) => {
@@ -284,6 +298,12 @@ export async function correctFundAllocation(
     );
     if (!settlement || !settlement.facts.authentic)
       return { refused: ErrorCode.FINANCE_SETTLEMENT_NOT_AUTHENTIC } as const;
+    // SL-6: money is added only to an ACTIVE fund; reductions stay allowed.
+    if (deltaMinor > 0n) {
+      const fund = await lockFund(tx, actor, original.fund_id);
+      if (fund?.status !== 'ACTIVE')
+        return { refused: ErrorCode.FINANCE_FUND_MISMATCH } as const;
+    }
     const corrections = await tx.alumni_fund_allocations.aggregate({
       where: { ...scope, corrects_id: original.id },
       _sum: { amount_minor: true },
@@ -302,6 +322,7 @@ export async function correctFundAllocation(
       ),
     });
     if (!verdict.ok) return { refused: verdict.code } as const;
+    await checkFundWrite(tx, actor, 'finance.fund.correct');
     const row = await tx.alumni_fund_allocations.create({
       data: {
         ...scope,
@@ -355,8 +376,10 @@ export async function settlementLedger(
       settlement_id: settlementId,
     },
     orderBy: { created_at: 'asc' },
-    take: 1000,
+    take: 1001,
   });
+  if (rows.length > 1000)
+    throw domainError(ErrorCode.FINANCE_SETTLEMENT_NOT_AUTHENTIC);
   const totals = ledgerProjection(
     rows.map((r) => ({
       id: r.id,

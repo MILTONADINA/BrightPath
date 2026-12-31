@@ -1,3 +1,7 @@
+// Unit boundary: transaction admission is exercised by the HTTP specs.
+jest.mock('./restricted-fund-write.helper', () => ({
+  checkFundWrite: jest.fn(),
+}));
 import { Prisma } from '@prisma/client';
 import { routeResponseMismatches } from '../common/testing/response-shape.spec-helper';
 import { requestDigest } from '../alumni/alumni-onboarding-events-contribution.helper';
@@ -82,6 +86,7 @@ describe('INV-CONTRACT-023 restricted-fund allocation responses match their publ
         settlement_id: SETTLEMENT,
         fund_id: FUND,
         amount_minor: 600000n,
+        created_by: actor.userId,
         request_digest: requestDigest(body),
       }),
     );
@@ -123,6 +128,7 @@ describe('INV-CONTRACT-023 restricted-fund allocation responses match their publ
           amount_minor: -1000n,
           corrects_id: uuid(8),
           reason: body.reason,
+          created_by: actor.userId,
           request_digest: requestDigest({ allocationId: uuid(8), ...body }),
         }),
       );

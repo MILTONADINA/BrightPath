@@ -137,12 +137,16 @@ export class StoredAlumniOecGrantResolver implements AlumniOecGrantResolver {
         query.secondFactorVerified === true,
       ),
     );
-    // The proof opens the two second-factor doors and no other such id.
+    // The fund grants are visible only to the AO-7 request path.
     return new Set(
       ALUMNI_OEC_CAPABILITIES.filter(
         (id) =>
           held.has(id) &&
           (ALUMNI_SECOND_FACTOR_DOOR_IDS.has(id) ||
+            (query.restrictedFunds &&
+              query.secondFactorVerified &&
+              (id === 'finance.fund.allocate' ||
+                id === 'finance.fund.correct')) ||
             SCHOOL_CAPABILITIES[id]?.mfa !== 'REQUIRED'),
       ),
     );

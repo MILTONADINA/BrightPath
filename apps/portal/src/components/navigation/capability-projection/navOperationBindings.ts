@@ -159,6 +159,8 @@ export const NAV_OPERATION_BINDINGS: Readonly<Record<string, string>> = Object.f
   // Feature 62 StaffRecordsPage calls /staffing/schools/:organizationId/... and
   // the milestone definitions; the other families are in NAV_ALSO_ADMITS.
   '/records/staff': 'department.manage',
+  '/alumni/donations': 'finance.fund.allocate',
+  '/alumni/funds': 'finance.fund.allocate',
   // Feature 63 ParticipationDefinitionsPage calls
   // /analytics/participation/definition-drafts and definition-versions. The
   // catalogue operation; who publishes is the school-named approver.
@@ -197,6 +199,7 @@ export const NAV_OPERATION_BINDINGS: Readonly<Record<string, string>> = Object.f
  * approval, FeePolicyDraftReadAuthority) and holds no preparer grant.
  */
 export const NAV_ALSO_ADMITS: Readonly<Record<string, string | readonly string[]>> = Object.freeze({
+  '/alumni/funds': 'finance.fund.correct',
   '/finance/collection/reversals': 'BP-PAYMENT-REVERSAL-001:APPROVE',
   '/finance/collection/fee-drafts': 'BP-FEE-POLICY-PUBLISH-001',
   // The other drafting grants, and the named approvers (FR-019, SR-010).

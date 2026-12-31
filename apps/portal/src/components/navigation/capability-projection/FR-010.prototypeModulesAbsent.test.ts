@@ -169,6 +169,11 @@ describe('FR-010 prototype modules stay absent', () => {
       // choices; no role admits, each route asks the grant or nomination.
       ['/records/learners', 'activity.result.record'],
       ['/records/staff', 'department.manage'],
+      // BM-242: grant-only fund entry points in non-release builds.
+      // merge-receipts/verifier-alumni-funds-7e919396be.json
+      // supervisor ruling 2026-12-23, owner confirms before main
+      ['/alumni/donations', 'finance.fund.allocate'],
+      ['/alumni/funds', 'finance.fund.allocate'],
       ['/records/participation-indicators', 'analytics.participation_definition.version_list'],
       // Reviewed FR-009e (CTO ruling 2026-12-23): the tenant owner's screens.
       // SchoolTopologySettingsPage reads /organization/school-topology and calls the

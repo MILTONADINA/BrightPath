@@ -35,6 +35,8 @@ import UndoIcon from "@mui/icons-material/Undo";
 import type { AddItemFn, CanAccessRouteFn, NavItem } from "./types";
 
 const BOUND_SCREENS: readonly NavItem[] = [
+  { label: "Funds", href: "/alumni/funds", icon: AccountBalanceIcon },
+  { label: "Donations", href: "/alumni/donations", icon: ReceiptLongIcon },
   { label: "Academic Calendar", href: "/academic/calendar-versions", icon: CalendarMonthIcon },
   { label: "Class Levels", href: "/settings/locale-policy/level-structures", icon: LayersIcon },
   { label: "Subject Versions", href: "/settings/locale-policy/subjects", icon: MenuBookIcon },

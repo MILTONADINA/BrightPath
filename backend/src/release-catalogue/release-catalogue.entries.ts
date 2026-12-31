@@ -1434,7 +1434,114 @@ const NOTIFICATION_INBOX_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
   ),
 ];
 
+// J175 / BM-242: PROVISIONAL, no release membership.
+const RESTRICTED_FUND_OPERATIONS: readonly {
+  id: string;
+  binding: string;
+  scope: 'TENANT_SCHOOL' | 'TENANT_SCHOOL_RESOURCE';
+  write: boolean;
+  purpose: string;
+}[] = [
+  {
+    id: 'finance.restricted_fund.draft',
+    binding: 'POST /api/v1/finance/restricted-funds',
+    scope: 'TENANT_SCHOOL',
+    write: true,
+    purpose: 'draft a restricted fund',
+  },
+  {
+    id: 'finance.restricted_fund.update',
+    binding: 'PATCH /api/v1/finance/restricted-funds/:id',
+    scope: 'TENANT_SCHOOL_RESOURCE',
+    write: true,
+    purpose: 'edit my own draft fund',
+  },
+  {
+    id: 'finance.restricted_fund.approve',
+    binding: 'POST /api/v1/finance/restricted-funds/:id/approve',
+    scope: 'TENANT_SCHOOL_RESOURCE',
+    write: true,
+    purpose: 'approve another person’s draft fund',
+  },
+  {
+    id: 'finance.restricted_fund.close',
+    binding: 'POST /api/v1/finance/restricted-funds/:id/close',
+    scope: 'TENANT_SCHOOL_RESOURCE',
+    write: true,
+    purpose: 'close a fund to new allocations',
+  },
+  {
+    id: 'finance.restricted_fund.list',
+    binding: 'GET /api/v1/finance/restricted-funds',
+    scope: 'TENANT_SCHOOL',
+    write: false,
+    purpose: 'list restricted funds',
+  },
+  {
+    id: 'finance.restricted_fund.read',
+    binding: 'GET /api/v1/finance/restricted-funds/:id',
+    scope: 'TENANT_SCHOOL_RESOURCE',
+    write: false,
+    purpose: 'read one restricted fund',
+  },
+  {
+    id: 'finance.fund_allocation.settlement.list',
+    binding: 'GET /api/v1/finance/fund-allocations/settlements',
+    scope: 'TENANT_SCHOOL',
+    write: false,
+    purpose: 'list settlements with an unallocated amount',
+  },
+  {
+    id: 'finance.fund_allocation.create',
+    binding: 'POST /api/v1/finance/fund-allocations',
+    scope: 'TENANT_SCHOOL',
+    write: true,
+    purpose: 'allocate a settled amount to a restricted fund',
+  },
+  {
+    id: 'finance.fund_allocation.correct',
+    binding: 'POST /api/v1/finance/fund-allocations/:id/corrections',
+    scope: 'TENANT_SCHOOL_RESOURCE',
+    write: true,
+    purpose: 'append a linked correction to a fund allocation',
+  },
+];
+
+const RESTRICTED_FUND_CATALOGUE_ENTRIES: readonly CatalogueEntry[] =
+  RESTRICTED_FUND_OPERATIONS.map((op) => ({
+    catalogue_operation_id: op.id,
+    operation_class: 'BUSINESS_HTTP',
+    artifact_member: 'backend',
+    binding: op.binding,
+    client_versions: [],
+    requirement_id: 'BP-BLUEPRINT-0710-FUND-ALLOCATE-001',
+    acceptance_ids: ['BP-BLUEPRINT-0710-FUND-ALLOCATE-AC-001'],
+    scope_kind: op.scope,
+    authentication_class: 'USER',
+    dependencies: [],
+    data_class: 'TENANT_RECORD',
+    effect_class: op.write ? 'ZERO_OR_ONE' : 'NONE',
+    idempotency: op.write ? 'INTENT_ID' : 'NONE',
+    gates: op.write
+      ? ['supabase-session', 'intent-idempotency', 'manifest-admission']
+      : ['supabase-session', 'manifest-admission'],
+    audit_policy: op.write
+      ? 'mutation-and-denial-audited'
+      : 'denial-audited-no-payload',
+    signals: ['operation_gate_denied_total'],
+    recovery_path: op.write
+      ? 'read the record, then repeat only if it did not change'
+      : 'repeat the read',
+    purpose: op.purpose,
+    resource_scope: 'the caller tenant and leaf school',
+    duty_separation: 'the author never approves their own record',
+    projection: 'the stored record only; lists at most 100',
+    effect_time_revalidation: ['RELATIONSHIP', 'PROFILE'],
+    semantic_digest: `sem.v1:${op.id}`,
+  }));
+
 export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
+  ...RESTRICTED_FUND_CATALOGUE_ENTRIES,
   ...HANDOVER_AUTHORITY_ENTRIES,
   // Amendment 6: scheduler.jobs.drain; closed list membership is not admission.
   {
@@ -9308,7 +9415,12 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
     data_class: 'CONTROL_PLANE',
     effect_class: 'NONE',
     idempotency: 'NONE',
-    gates: ['supabase-session', 'platform-admin-role', 'operator-roster', 'manifest-admission'],
+    gates: [
+      'supabase-session',
+      'platform-admin-role',
+      'operator-roster',
+      'manifest-admission',
+    ],
     audit_policy: 'denial-audited-no-payload',
     signals: [DENIAL_SIGNAL],
     recovery_path: 'repeat the read after session or roster refresh',
@@ -9336,7 +9448,12 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
     data_class: 'CONTROL_PLANE',
     effect_class: 'NONE',
     idempotency: 'NONE',
-    gates: ['supabase-session', 'platform-admin-role', 'operator-roster', 'manifest-admission'],
+    gates: [
+      'supabase-session',
+      'platform-admin-role',
+      'operator-roster',
+      'manifest-admission',
+    ],
     audit_policy: 'denial-audited-no-payload',
     signals: [DENIAL_SIGNAL],
     recovery_path: 'repeat the read after session or roster refresh',
@@ -9364,7 +9481,14 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
     data_class: 'CONTROL_PLANE',
     effect_class: 'ZERO_OR_ONE',
     idempotency: 'INTENT_ID',
-    gates: ['bff-intake', 'platform-admin-role', 'operator-roster', 'platform-step-up', 'intent-idempotency', 'manifest-admission'],
+    gates: [
+      'bff-intake',
+      'platform-admin-role',
+      'operator-roster',
+      'platform-step-up',
+      'intent-idempotency',
+      'manifest-admission',
+    ],
     audit_policy: 'atomic-operator-effect-and-control-audit',
     signals: [DENIAL_SIGNAL],
     recovery_path: 'repeat the same request after session or roster refresh',
@@ -9382,7 +9506,8 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
     catalogue_operation_id: 'saas.cancellation_terms.publish',
     operation_class: 'BUSINESS_HTTP',
     artifact_member: BACKEND_ARTIFACT_MEMBER,
-    binding: 'POST /api/v1/platform/cancellation-terms/:tenantId/versions/:versionId/publications',
+    binding:
+      'POST /api/v1/platform/cancellation-terms/:tenantId/versions/:versionId/publications',
     client_versions: [],
     requirement_id: 'BP-SAAS-CANCELLATION-TERMS-PUBLISH-001',
     acceptance_ids: ['BP-SAAS-CANCELLATION-TERMS-PUBLISH-AC-001'],
@@ -9392,7 +9517,14 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
     data_class: 'CONTROL_PLANE',
     effect_class: 'ZERO_OR_ONE',
     idempotency: 'INTENT_ID',
-    gates: ['bff-intake', 'platform-admin-role', 'operator-roster', 'platform-step-up', 'intent-idempotency', 'manifest-admission'],
+    gates: [
+      'bff-intake',
+      'platform-admin-role',
+      'operator-roster',
+      'platform-step-up',
+      'intent-idempotency',
+      'manifest-admission',
+    ],
     audit_policy: 'atomic-operator-effect-and-control-audit',
     signals: [DENIAL_SIGNAL],
     recovery_path: 'repeat the same request after session or roster refresh',

@@ -1,7 +1,7 @@
 // FR-005 / FR-006: allocate an exact settled amount to an approved restricted
 // fund. Exact decimal text in, minor-unit text on the wire; one currency only.
 
-import { useId, useMemo, useState } from 'react';
+import { useEffect, useId, useMemo, useState } from 'react';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import MenuItem from '@mui/material/MenuItem';
@@ -34,9 +34,10 @@ export interface AllocateFundPanelProps {
   funds: FundAllocationFundOption[];
   onAllocated?: (allocation: RestrictedFundAllocation) => void;
   onCorrect?: (allocation: RestrictedFundAllocation) => void;
+  onPendingChange?: (pending: boolean) => void;
 }
 
-export function AllocateFundPanel({ organizationId, settlement, funds, onAllocated, onCorrect }: AllocateFundPanelProps) {
+export function AllocateFundPanel({ organizationId, settlement, funds, onAllocated, onCorrect, onPendingChange }: AllocateFundPanelProps) {
   const fieldId = useId();
   const [fundId, setFundId] = useState('');
   const [amount, setAmount] = useState('');
@@ -66,6 +67,7 @@ export function AllocateFundPanel({ organizationId, settlement, funds, onAllocat
     ? `Enter an exact positive amount in ${settlement.currency}, for example 4000.00.`
     : '';
   const locked = state.phase === 'sending' || (state.phase === 'failed' && state.outcome.kind === 'indeterminate');
+  useEffect(() => onPendingChange?.(locked), [locked, onPendingChange]);
   // Denied means absent: a disabled operation or missing capability removes the action.
   const absent = state.phase === 'failed' && isAbsentOutcome(state.outcome);
   const canSubmit = !!fund && amountMinor !== null && !locked && state.phase !== 'done';
@@ -99,7 +101,10 @@ export function AllocateFundPanel({ organizationId, settlement, funds, onAllocat
         <Typography variant="body2" color="text.secondary">Settled amount</Typography>
         <Typography variant="h6" component="p">{formatAllocationMoney(settlement.settledMinor, settlement.currency)}</Typography>
         <Typography variant="body2" color="text.secondary">
-          Headroom left is checked by the server when you allocate; this release does not show it in advance.
+          {settlement.remainingMinor
+            ? `${formatAllocationMoney(settlement.remainingMinor, settlement.currency)} was unallocated when listed. `
+            : ''}
+          The server checks what is left when you allocate.
         </Typography>
       </Box>
       <TextField

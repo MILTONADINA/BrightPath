@@ -24,9 +24,7 @@ import { Throttle } from '@nestjs/throttler';
 import { AuditService } from '../audit/audit.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
-import { RolesGuard } from '../auth/roles.guard';
 import type { RoleScopedRequest } from '../auth/roles.guard';
-import { Roles, UserRole } from '../auth/roles.decorator';
 import {
   ALUMNI_OEC_GRANT_RESOLVER,
   type AlumniOecGrantResolver,
@@ -35,7 +33,11 @@ import {
   AlumniOecFlagGate,
   AlumniOecReleaseGuard,
 } from '../alumni/alumni-oec-release.guard';
-import { resolveStaffActor } from '../alumni/alumni-onboarding-events-contribution.helper';
+import {
+  RequiresFundGrant,
+  resolveFundActor,
+  RestrictedFundStepUpGuard,
+} from './restricted-fund-access.helper';
 import {
   allocateToRestrictedFund,
   correctFundAllocation,
@@ -66,7 +68,7 @@ import { RestrictedFundAllocationView } from './dto/restricted-fund-allocation-r
   description: 'Wrong fund, purpose, currency or settlement',
 })
 @Controller('finance/fund-allocations')
-@UseGuards(SupabaseGuard, RolesGuard, AlumniOecReleaseGuard)
+@UseGuards(SupabaseGuard, AlumniOecReleaseGuard, RestrictedFundStepUpGuard)
 @AlumniOecFlagGate('alumni.fundalloc.enabled')
 export class RestrictedFundAllocationsController {
   constructor(
@@ -77,8 +79,8 @@ export class RestrictedFundAllocationsController {
   ) {}
 
   @Post()
+  @RequiresFundGrant('finance.fund.allocate')
   @HttpCode(HttpStatus.CREATED)
-  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.BURSAR, UserRole.FINANCE)
   @Throttle({ long: { limit: 20, ttl: 60_000 } })
   @ApiOperation({
     summary:
@@ -93,7 +95,7 @@ export class RestrictedFundAllocationsController {
     @Body() body: RestrictedFundAllocationCreateDto,
     @Req() req: RoleScopedRequest,
   ) {
-    const actor = await resolveStaffActor(
+    const actor = await resolveFundActor(
       req,
       body.organization_id,
       this.grants,
@@ -106,8 +108,8 @@ export class RestrictedFundAllocationsController {
   }
 
   @Post(':id/corrections')
+  @RequiresFundGrant('finance.fund.correct')
   @HttpCode(HttpStatus.CREATED)
-  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.BURSAR, UserRole.FINANCE)
   @Throttle({ long: { limit: 20, ttl: 60_000 } })
   @ApiOperation({
     summary:
@@ -123,7 +125,7 @@ export class RestrictedFundAllocationsController {
     @Body() body: RestrictedFundAllocationCorrectionDto,
     @Req() req: RoleScopedRequest,
   ) {
-    const actor = await resolveStaffActor(
+    const actor = await resolveFundActor(
       req,
       body.organization_id,
       this.grants,

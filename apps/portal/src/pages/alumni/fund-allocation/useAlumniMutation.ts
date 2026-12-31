@@ -38,6 +38,7 @@ export function useAlumniMutation<P, R>(
   const [state, setState] = useState<AlumniMutationState<R>>({ phase: 'idle' });
   const [lastPayload, setLastPayload] = useState<P | null>(null);
   const identityRef = useRef<AlumniMutationIdentity | null>(null);
+  const stepRetry = useRef<{ payload: P; identity: AlumniMutationIdentity } | null>(null);
   const payloadRef = useRef<P | null>(null);
   const inFlight = useRef(false);
 
@@ -66,6 +67,9 @@ export function useAlumniMutation<P, R>(
         // An offline failure after a request may already have been sent once
         // is still an unknown outcome, never a fresh "nothing happened".
         if (!fresh && outcome.kind === 'offline') outcome = { kind: 'indeterminate' };
+        if (outcome.kind === 'rejected' && outcome.code === 'SECURITY.STEP_UP.REQUIRED') {
+          stepRetry.current = { payload, identity };
+        }
         // Keep the identity only while the server outcome is unknown.
         if (outcome.kind !== 'indeterminate') identityRef.current = null;
         setState({ phase: 'failed', outcome });
@@ -79,7 +83,11 @@ export function useAlumniMutation<P, R>(
   const submit = useCallback(
     async (payload: P) => {
       if (identityRef.current) return; // an unknown outcome must be reconciled first
-      const identity = newAlumniMutationIdentity();
+      // Step-up is pre-effect. Only an unchanged decision reuses its key.
+      const retry = stepRetry.current;
+      stepRetry.current = null;
+      const identity = retry && JSON.stringify(retry.payload) === JSON.stringify(payload)
+        ? retry.identity : newAlumniMutationIdentity();
       identityRef.current = identity;
       payloadRef.current = payload;
       setLastPayload(payload);
@@ -97,6 +105,7 @@ export function useAlumniMutation<P, R>(
 
   const reset = useCallback(() => {
     if (identityRef.current) return; // never drop an unknown outcome silently
+    stepRetry.current = null;
     payloadRef.current = null;
     setLastPayload(null);
     setState({ phase: 'idle' });

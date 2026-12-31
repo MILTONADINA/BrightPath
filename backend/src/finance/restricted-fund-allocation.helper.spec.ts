@@ -1,3 +1,7 @@
+// Unit boundary: transaction admission is exercised by the HTTP specs.
+jest.mock('./restricted-fund-write.helper', () => ({
+  checkFundWrite: jest.fn(),
+}));
 import { Prisma } from '@prisma/client';
 import { ErrorCode } from '../common/errors/error-codes';
 import type { AlumniOecCapability } from '../common/capabilities/alumni-onboarding-events-contribution.capabilities';

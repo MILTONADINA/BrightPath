@@ -18,7 +18,8 @@ import {
 } from '../auth/role-grants/named-grant-route.spec-helper';
 import { UniversityModule } from './university.module';
 
-const CAPABILITY = 'TERTIARY_OFFERING_CREATE';
+const CAPABILITY = 'academic.timetable.manage';
+const SESSION = { sessionId: '40000000-0000-4000-8000-000000000077' };
 // SCHOOL is declared by the shared world; every route names it in the path.
 const BASE = `/tertiary/offering-section-mappings/schools/${SCHOOL}`;
 const id = (n: number) =>
@@ -70,7 +71,7 @@ const mapping = (extra: Row = {}): Row => ({
 });
 
 function world(mappings: Row[] = []): GrantWorld {
-  return grantWorld({
+  const w = grantWorld({
     course_offerings: [
       offering(OFFERING),
       offering(OFFERING_SIBLING, { organization_id: SIBLING }),
@@ -88,6 +89,17 @@ function world(mappings: Row[] = []): GrantWorld {
     ],
     tertiary_offering_section_mappings: mappings,
   });
+  // The named grant needs a second factor: the provider session holds one.
+  w.db.$queryRaw = () =>
+    Promise.resolve([
+      {
+        factor_id: id(78),
+        elevated_at: new Date(),
+        principal_epoch: 0,
+        has_verified_factor: true,
+      },
+    ]);
+  return w;
 }
 
 type Method = 'get' | 'post';
@@ -123,7 +135,7 @@ describe('FR-021 offering to class-section mapping routes', () => {
     body?: Row,
     user: Row = {},
   ) => {
-    app = await moduleOver(w, [UniversityModule], user);
+    app = await moduleOver(w, [UniversityModule], { ...SESSION, ...user });
     const sent = request(app.getHttpServer())[method](url);
     const res = await (body ? sent.send(body) : sent);
     await app.close();
@@ -155,6 +167,16 @@ describe('FR-021 offering to class-section mapping routes', () => {
       expect(w.rows('tertiary_offering_section_mappings')).toEqual([mapping()]);
     });
   });
+
+  it.each(['TERTIARY_OFFERING_CREATE', 'timetable.draft'])(
+    'FR-022-AC3 a grant of %s does not reach the mapping',
+    async (other) => {
+      const w = world([mapping()]);
+      w.named(other);
+      const res = await call(w, 'get', BASE);
+      expect(res.status).toBe(403);
+    },
+  );
 
   const holder = (mappings: Row[] = []) => {
     const w = world(mappings);

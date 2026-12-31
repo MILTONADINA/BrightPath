@@ -57,7 +57,7 @@ const actorOf = (req: RoleScopedRequest) => ({
 @ApiResponse({ status: 404, description: 'Not found in this school' })
 @Controller('tertiary/offering-section-mappings/schools/:organizationId')
 @UseGuards(SupabaseGuard, RolesGuard)
-@AdmitsSchoolGrant('TERTIARY_OFFERING_CREATE')
+@AdmitsSchoolGrant('academic.timetable.manage')
 export class TertiaryOfferingSectionMappingController {
   constructor(
     private readonly service: UniversityOfferingSectionMappingService,

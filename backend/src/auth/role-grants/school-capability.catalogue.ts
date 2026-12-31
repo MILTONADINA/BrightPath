@@ -87,6 +87,8 @@ export const SCHOOL_CAPABILITIES: Readonly<
   'academic.level.write': { spec: '24:169', mfa: 'NONE' },
   'academic.subject.read': { spec: '24:171', mfa: 'NONE' },
   'academic.subject.write': { spec: '24:171', mfa: 'NONE' },
+  // feature 89 FR-022.4 (PROVISIONAL): named-only; CTO ruling 2026-12-31, owner confirms before main.
+  'academic.timetable.manage': { spec: '89:141', mfa: 'REQUIRED' },
   'academic_structure.definition.change': { spec: '02:27', mfa: 'NONE' },
   'academic_structure.definition.define': { spec: '02:27', mfa: 'NONE' },
   'academic_structure.definition.preview': { spec: '02:27', mfa: 'NONE' },

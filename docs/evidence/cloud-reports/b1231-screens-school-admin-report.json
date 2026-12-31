@@ -1,0 +1,145 @@
+{
+  "verdict": "PARTIAL",
+  "brief": "lead-b1231-screens-school-admin",
+  "base": "origin/dev df4e8c83041ab739d7cc1f084fce4cd8a7e59a1a",
+  "head": "the commit that adds this report; its parent bb50375c14 holds the last product change",
+  "commits": ["bfdcc87595", "bb50375c14"],
+  "screens": [
+    {
+      "route": "/principal/reports/projections/:projection",
+      "state": "done for the two measured calls",
+      "calls": {
+        "GET /api/v1/reports/:projection": "row already on dev (cites its own BP-REPORT-VIEW-001, unchanged); SchoolCapability door; admitted and refused in backend/src/auth/role-grants/school-access-screen.admission.spec.ts",
+        "GET /api/v1/reports/templates": "removed: it was reachable only by the hand-typed projection name 'templates', now refused in apps/portal/src/lib/api/tenant-isolation-reports.ts:101"
+      },
+      "menu_entry": "already on dev: apps/portal/src/hooks/useRoleNavigation/nav-academic.ts:68"
+    },
+    {
+      "route": "/admin/role-grants",
+      "state": "missing two calls",
+      "done": [
+        "POST /api/v1/security/sessions/:userId/revoke-all: pending row access.person_session.end_all (BP-PERSON-SESSION-END-001), PINNED line, unmapped baseline one line smaller, real guard chain test",
+        "the portal sends one Idempotency-Key with the sign-out, as the row declares",
+        "the person filter of the grant list is picked from a row; the typed 'Person principal ID' field is gone",
+        "menu entry already on dev: apps/portal/src/hooks/useRoleNavigation/nav-admin.ts:37"
+      ],
+      "missing": [
+        "GET /api/v1/access/role-grants: no row. Door and chain test exist. A catalogued list read may not page by offset or omit its pagination mode (release-catalogue-list-paging.census.spec.ts, INV-VERIFY-202): backend/src/auth/role-grants/role-grant-list-helper.ts must move to keyset paging with a 'pagination' field, which regenerates backend/openapi.json (not allowed to a cloud builder)",
+        "GET /api/v1/access/role-grants/candidates: same, backend/src/auth/role-grants/role-grant-candidates-helper.ts",
+        "once catalogued, release-catalogue-rows10-14.spec.ts OPEN-2 (lines 166-176) also needs a decision: it asserts that these two handlers stay undeclared in the execution registry"
+      ]
+    },
+    {
+      "route": "/principal/access/grants",
+      "state": "not done",
+      "why": "no product route found that writes a person's FIRST access_grants row naming access.grant.* (PrincipalCapabilityGuard reads them; role grants write only BP-* ids; SCHOOL_CAPABILITIES holds no access.* id). Without a writer a seeded-grant test is not admission. Also shows raw person ids (apps/portal/src/pages/principal/AccessGrants.tsx:80,99) and has no menu binding",
+      "calls": ["GET access/grants", "GET access/grants/delegable", "POST access/grants", "POST access/grants/:id/narrowings", "POST access/grants/:id/revocations", "POST access/permissions/check"]
+    },
+    {
+      "route": "/principal/access/exits/:exitId",
+      "state": "not done",
+      "why": "same missing writer for access.exit.*; typed 'Person leaving (user id)' at apps/portal/src/pages/principal/ExitChecklist.tsx:125",
+      "calls": ["GET access/exits/:id", "POST access/exits", "POST access/permissions/check"]
+    },
+    {
+      "route": "/admin/subjects and /curriculum/subjects",
+      "state": "not done",
+      "why": "no catalogue rows; academic/subjects is admitted by role labels (backend/src/academic/subjects.controller.ts:43). POST security/events and auth/permissions/check are shared imports"
+    },
+    {
+      "route": "/admin/users-roles",
+      "state": "not done",
+      "why": "no catalogue rows; user-roles is admitted by role labels (backend/src/users/user-roles.controller.ts:46)"
+    },
+    {
+      "route": "/admin/academic-years and /academic/data",
+      "state": "not done",
+      "why": "no catalogue rows; the academic term and course reads are admitted by role labels (backend/src/academic-terms.controller.ts:40, academic-courses.controller.ts:45). POST security/events is a shared import (lib/audit/auditLogger.ts:60)"
+    },
+    {
+      "route": "/principal/dashboard",
+      "state": "not looked at",
+      "why": "mostly shared finance and tenant imports; its grade and attendance calls are the Mac builders'"
+    },
+    {
+      "route": "/principal/grade-release",
+      "state": "not yours (Mac builders)"
+    }
+  ],
+  "roadmap_items": {
+    "note": "roadmap/ is not in the repository at this base; the brief's gap list was used as the unfinished set",
+    "J049": "the role-held list read (locale-policy-capability.guard.ts, LOCALE_LEVEL_STRUCTURE_READ) and the catalogue row academic.level_structure.list are already on this base; nothing changed",
+    "J050": "the role-held subject list read and the row academic.subject.list are already on this base; the AC-005/AC-006 disposition is an owner act",
+    "J115": "not done: subject core designation is off dev",
+    "P1-13": "not done: needs Docker journeys",
+    "P7-48": "not done: needs Docker and a device run"
+  },
+  "self_check": {
+    "menu_entry": "both touched screens have one already",
+    "picked_from_lists": "role-grants: yes after this change; reports: no id input",
+    "route_mounted": "yes, both (unchanged)",
+    "stored_grant": "yes: school_administrator role grant",
+    "catalogue_row_for_every_route": "reports yes; role-grants NO (two list reads, see missing)",
+    "real_chain_test": "admits; refuses no grant, another tenant's school, sibling school, support session",
+    "typecheck": "backend tsc -p tsconfig.json exit 0; portal typecheck PASS",
+    "made_up_secrets": "none"
+  },
+  "spec_map": [
+    {
+      "criterion": "sign-out call has a truthful pending row",
+      "test": "release-catalogue/fragments/school-access-screen.entries.spec.ts",
+      "red": "binds each row to the route its controller mounts: Expected - 5 Received + 1 (empty fragment, when it still listed three rows)",
+      "green": "included in the backend folder run below"
+    },
+    {
+      "criterion": "stored grant admits and everyone else is refused",
+      "test": "auth/role-grants/school-access-screen.admission.spec.ts",
+      "red": "none: the doors were already on dev; this records them",
+      "green": "Tests: 5 passed, 5 total"
+    },
+    {
+      "criterion": "person picked from the list; intent key on sign-out",
+      "test": "RoleGrantsPage.test.tsx, PrincipalSessionRevokePanel.test.tsx, principal-session-round2.test.tsx",
+      "red": "Tests 3 failed | 33 passed (36)",
+      "green": "Tests 76 passed (76)"
+    },
+    {
+      "criterion": "projection screen never reads report templates",
+      "test": "us-37-4-report-projection-view.test.tsx B1231",
+      "red": "expected \"vi.fn()\" to not be called at all, but actually been called 1 times",
+      "green": "Tests 39 passed (39)"
+    }
+  ],
+  "changed_assertions": [
+    "RoleGrantsPage.test.tsx: was typing into 'Person principal ID'; now clicks 'Show only Maria Teacher' and asserts no id textbox",
+    "PrincipalSessionRevokePanel.test.tsx and principal-session-round2.test.tsx: post(url) became post(url, undefined, {headers: {'Idempotency-Key'}})"
+  ],
+  "test_runs": {
+    "backend folders (release-catalogue, auth/role-grants, release-root-selected-ids, principal-session-revoke, reports)": "head: 6 failed, 2284 passed, 2290; base: 6 failed, 2276 passed, 2282; same six failing names",
+    "portal folders (tests/pages/admin, tenant-isolation, unsaved-input, tests/lib/api, lib/api, capability-ids)": "head: 1 failed, 4117 passed; the one failure (portal-capability-id-census) also fails on base",
+    "check-release-catalogue.mjs": "failures=24 on head and base; only entries 384->385 and unmapped total 3047->3046 differ",
+    "unbounded-queries": "PASS: 9116 backend files, 1931 findMany calls, zero unbounded",
+    "god-files": "PASS: 8547 source files scanned with four per-tree floors",
+    "gate 36": "PASS (check-portal-orphan-tests)",
+    "gate 43": "PASS (applied-schema deps 0/0/0)",
+    "gate 44": "PASS (check-behavioural-proofs)",
+    "check-restore-note-dependencies": "PASS",
+    "check-wire-contract-roundtrip": "FAILS on base and head (platform_school_offers.amount_minor, hr_staff_assignments)",
+    "check-migration-rls": "FAILS on base and head (platform_trial_term_versions)",
+    "gate 72": "not run: no migration, route or money column added"
+  },
+  "design_choices": [
+    "picker: pick the person from a row of the grant list, so no new read and no new authority",
+    "sign-out row is ZERO_OR_ONE with INTENT_ID because it has an effect, so the portal sends the key"
+  ],
+  "missing_bindings": ["a designed first grant of access.grant.* and access.exit.*"],
+  "migration_numbers_needed": 0,
+  "owner_questions": [
+    "Who issues the first access.grant.* / access.exit.* grant of a school? Default taken: nobody; the two access screens were left as they are."
+  ],
+  "owner_must_add": ["register or replace BP-PERSON-SESSION-END-001 before main"],
+  "notes": [
+    "commit bfdcc87595 carries Co-Authored-By and Claude-Session lines, against the no-attribution rule; not amended because amend is forbidden"
+  ],
+  "not_done": ["see screens with a state other than done, and roadmap_items"]
+}

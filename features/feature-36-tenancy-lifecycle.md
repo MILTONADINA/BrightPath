@@ -1076,3 +1076,38 @@ Guiding question: if this spec is followed strictly, does it produce the PRODUCT
    - Nothing here may be reported FIXED-NOT-LIVE without a named owner action; the owner-action items are listed in Release Status and in Dependencies, Risks & Open Questions.
 
 **Observation window (cross-spec convention).** For `FIRST_SCHOOL_PORTAL_V1` the controlled-release observation window is 28 days from S3 (the first qualifying teaching day under LB-06-F13, planning 2027-01-11) to S3+28, with paper dual-running and the solo on-call of OWNER-OPS-001-ONCALL; for a row that profile does not enable, PRODUCTION-COMPLETE means the server denial proof stays healthy through that window. A later profile names its own window in its approved profile (planning default 28 days). Platform RPO/RTO follow the OWNER-OPS-001-TARGETS evidence gate (README cross-spec conventions).
+
+## J136: cancellation policies, two-person publication (PROVISIONAL)
+
+PROVISIONAL (CTO ruling on J136; the owner confirms before main). Parent rows:
+BP-TENANT-CANCEL-001, INV-AUTHZ-564, INV-AUTHZ-565. The release rows cite the
+pending id BP-TENANT-CANCEL-POLICY-001 (criterion BP-TENANT-CANCEL-POLICY-AC-001),
+which is on no release list.
+
+- A policy is drafted by a live platform operator whose grant holds
+  `saas.catalog.manage` and published by a different person whose live operator
+  grant holds `saas.catalog.approve`. Reading tenants and drafts needs either.
+  A school user, a person without the operation and a support session are refused.
+- The operator chooses the tenant from a server list. A draft names it in the
+  path and the server resolves the stored tenant; publication takes the tenant
+  from the stored draft. No body or query field names a tenant.
+- Every term is a typed column: notice, appeal and reactivation periods in days,
+  retained paths, the source reference, the reason and the window. No term is
+  defaulted and no legal wording is supplied by the product: the operator types
+  it, and its review is a launch check.
+- The draft and publication tables hold cancellation policies only and every row
+  names a tenant. The subscription family (J201) has no store or route here.
+- The portal page is offered only when GET /me/capabilities answers
+  `platform.commercial_policy.cancellation.read`.
+
+| Criterion | What must hold | Test |
+|-----------|----------------|------|
+| AC1 | Draft, publish and both reads over the real routes and guard chain; drafter-as-approver, no operation, school user and support session refused | `backend/src/commercial-policies/commercial-policy.route.spec.ts` |
+| AC2 | Typed columns, NOT NULL tenant, append-only, two-person CHECK; terms published exactly as drafted | `backend/src/commercial-policies/commercial-policy.spec.ts` |
+| AC3 | One DISABLED catalogue row per route, on no release list, refused in a release runtime | `backend/src/release-catalogue/fragments/commercial-policy.entries.spec.ts` |
+| AC4 | The page is chosen from lists, keeps a failed read distinct from empty, and its menu entry shows only when the projection admits it | `apps/portal/src/pages/platform/cancellation-policies/CancellationPoliciesPage.test.tsx` |
+
+Existing specs changed with this section: `commercial-policy.spec.ts`,
+`signup-release-refusal.spec.ts`, `signup.entries.spec.ts`,
+`signup-json-extensions.spec.ts`, `release-catalogue-fr-007.spec.ts`,
+`release-list-cites-registered-rows.repo-contract.test.ts`.

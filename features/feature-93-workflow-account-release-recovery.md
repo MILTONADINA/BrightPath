@@ -134,6 +134,8 @@ The routes are mounted and every one is catalogued DISABLED, so a release runtim
 - **R-8** Self sign-up reads payment evidence through `reserved(scope)` and `reconcile(scope, provider)`.
 - **R-9** A callback whose payment reads paid but is still `unsettled` MUST answer 503, so the provider redelivers and settlement is tried again (S-2). The journalled observation stays.
 - **R-10** (PROVISIONAL) The sandbox providers are bound only when `PLATFORM_PAYMENT_SANDBOX` is exactly `true` in a runtime that is not release-restricted; otherwise none is bound. Sandbox keys only; a live key or a missing part refuses on use.
+- **R-11** (PROVISIONAL) The school's payable bills are a server list: open invoices of the signed-in tenant, paired with each school the caller may pay for whose country uses the invoice currency, with the amount due in exact minor units. Publishing a quote takes only the picked school and invoice; the school is checked against the caller's schools (404 otherwise) and the server reserves the payment and takes amount, currency and country from stored rows. A repeat answers with the same payment. The list holds at most 100 bills.
+- **R-12** (PROVISIONAL) A scheduled re-drive offers every journalled-paid, still unsettled payment to settlement again (S-2), a bounded batch at a time. It calls no provider and changes nothing settlement would not.
 - **FR-015** (PROVISIONAL, ledger BM-242, supervisor ruling 2026-12-23, owner confirms before main) The school routes admit the school's owner, or a person holding the stored school grant `platform.payment.school_start` at the quote's school with a proven second factor. No other role label admits.
 
 Acceptance criteria:
@@ -149,6 +151,10 @@ Acceptance criteria:
 - **PPR-AC9** (R-8) `reserved` answers the provider and merchant or null; `reconcile` answers the stored expected terms.
 - **PPR-AC10** (R-2, FR-015) Through the real guard chain a person with only the stored grant is admitted for their school; a person without it, a holder at another school, a finance role label and a support session are refused.
 - **PPR-AC11** (R-9) A verified callback whose settlement fails answers 503; its redelivery settles once and answers 200.
+- **PPR-AC12** (R-11) A stored-grant holder lists the school's bills and publishes a quote that then answers `not_started`; a repeat returns the same payment id; a person without the grant, another school's holder and a support session are refused and nothing is written.
+- **PPR-AC13** (H-1..H-7) Over the real database: a draft by one operator and approval by another applies or records return owed with its audit row; the same operator, a second decision, a wrong invoice and an unheld payment are refused and change nothing.
+- **PPR-AC14** (H-1) Through the real guard chain the three exit routes admit a live operator grant and refuse the label alone and every school person.
+- **PPR-AC15** (R-12) A paid, unsettled row is offered to settlement by the re-drive; a settled, unpaid or held one is not.
 
 ### Held platform payment (PROVISIONAL, CTO ruling 2026-12-31; the owner confirms before main)
 
@@ -158,7 +164,9 @@ A held payment (one carrying a review reason, a contradiction or a late success)
 - **H-2** *Apply*: to ONE open invoice of the SAME tenant, with the SAME currency and EXACTLY the same amount in minor units. No partial application, no change of amount or currency, no other tenant.
 - **H-3** *Return owed*: it settles nothing and stays visible in the review list; a person returns the money at the provider and the provider's return reference is recorded when done.
 - **H-4** Everything else is refused.
-- **H-5** Until a durable store for drafts and decisions exists (one migration, number not yet issued), no route offers either exit and the rule refuses every decision.
+- **H-5** The draft, the approval and the recorded return are append-only rows of one store; operator ids are compared as ids, not as text. A payment is decided once. The database refuses an approval by the drafter, of a draft that is not the newest, or of a payment that is not held.
+- **H-6** A payment is held when money was reported for it and it can never settle by itself: it is quarantined, needs reconciliation, or its row reads `refund_required`. *Apply* is offered only when the report was a success for exactly the quoted amount and currency (over what was due, after release, or `refund_required`); a mismatched amount or currency, a contradicted event or an unclear M-Pesa report allows *return owed* only. A row another path completed is refused.
+- **H-7** *Apply* adds one completed payment of the held amount to the chosen invoice, marks that invoice paid and closes a still pending held row as `failed`, in the approval's transaction. *Return owed* marks a still pending held row `refund_required`; it stays listed, also after the return reference is recorded.
 
 ### Global acceptance applicability (BP-GLOBAL-AC-013, generated from the register)
 

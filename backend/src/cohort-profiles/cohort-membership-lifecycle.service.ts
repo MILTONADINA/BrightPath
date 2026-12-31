@@ -1,7 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common';
 import type { Request } from 'express';
-import { DomainException } from '../common/errors/domain.exception';
-import { ErrorCode } from '../common/errors/error-codes';
 import { requireAppliedSchema } from '../common/pending-schema.helper';
 import { PrismaService } from '../prisma/prisma.service';
 import {
@@ -37,7 +35,10 @@ import {
   COHORT_MEMBERSHIP_PUBLISH_DUTY,
 } from './cohort-membership-duties';
 import { COHORT_PROFILE_STEP_UP } from './cohort-profiles-capability.port';
-import type { ElevatedCapability } from '../tenancy-lifecycle/session-elevation-step-up.adapter';
+import {
+  requireStepUp,
+  type DutyStepUp,
+} from './cohort-membership-step-up.helper';
 import { writeControlAudit } from './control-plane-audit.helper';
 import type {
   CohortProfilesMembershipDraftDto,
@@ -47,17 +48,7 @@ import type {
 
 export const COHORT_MEMBERSHIP_LIFECYCLE_MIGRATION =
   '20261230012900_08_cohort_membership_lifecycle.sql';
-const FEATURE = 'Cohort membership lifecycle';
 const FAMILY = 'release.cohort_membership';
-
-/** The session step-up, asked for one of the two membership duties. */
-export interface DutyStepUp {
-  hasFreshElevation(
-    actorUserId: string,
-    capability: ElevatedCapability,
-    request?: Request,
-  ): Promise<boolean>;
-}
 
 /**
  * Cohort membership (FR-011): a named drafter proposes, a different named
@@ -74,26 +65,18 @@ export class CohortMembershipLifecycleService {
     private readonly stepUp: DutyStepUp,
   ) {}
 
-  /** A write also needs a fresh step-up of the acting session. */
-  private async requireStepUp(
-    actorId: string,
-    duty: ElevatedCapability,
-    request: Request | undefined,
-  ): Promise<void> {
-    if (await this.stepUp.hasFreshElevation(actorId, duty, request)) return;
-    throw new DomainException(
-      ErrorCode.LIFECYCLE_STEP_UP_REQUIRED,
-      'Confirm your identity again to do this.',
-    );
-  }
-
   async draft(
     actorId: string,
     dto: CohortProfilesMembershipDraftDto,
     request?: Request,
   ) {
     await requireDrafter(this.authority, FAMILY, actorId);
-    await this.requireStepUp(actorId, COHORT_MEMBERSHIP_DRAFT_DUTY, request);
+    await requireStepUp(
+      this.stepUp,
+      actorId,
+      COHORT_MEMBERSHIP_DRAFT_DUTY,
+      request,
+    );
     return this.applied(async () => {
       const digest = requestDigest('cohort.membership.draft', {
         ...dto,
@@ -154,7 +137,12 @@ export class CohortMembershipLifecycleService {
     request?: Request,
   ) {
     await requireApprover(this.authority, FAMILY, actorId);
-    await this.requireStepUp(actorId, COHORT_MEMBERSHIP_PUBLISH_DUTY, request);
+    await requireStepUp(
+      this.stepUp,
+      actorId,
+      COHORT_MEMBERSHIP_PUBLISH_DUTY,
+      request,
+    );
     return this.applied(() =>
       publishMembershipDraft(
         this.prisma,
@@ -204,7 +192,7 @@ export class CohortMembershipLifecycleService {
 
   private applied<T>(run: () => Promise<T>): Promise<T> {
     return requireAppliedSchema(
-      FEATURE,
+      'Cohort membership lifecycle',
       COHORT_MEMBERSHIP_LIFECYCLE_MIGRATION,
       run,
     );

@@ -55,15 +55,15 @@ export function rosteredGrants(
       undefined,
       { current: () => Promise.resolve(install().current()) },
       {
-        read: async () => {
+        read: async (tx) => {
           const verified = verifyOperatorRoster(
             install().current(),
             new Date(),
           );
-          if (verified) await mark.raise(verified);
-          return mark.read();
+          if (verified) await mark.raise(verified, tx);
+          return mark.read(tx);
         },
-        raise: (verified) => mark.raise(verified),
+        raise: (verified, tx) => mark.raise(verified, tx),
       },
     ),
   );

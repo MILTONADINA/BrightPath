@@ -155,11 +155,15 @@ describe('AlumniModule wiring (feature 45, feature 47 FR-007)', () => {
     const { module, ports } = await compiled(w);
     const bound = await ports();
     await expect(bound.admitted(actor(PERSON), 'op')).resolves.toBe(false);
+    // J173 has no preparer capability: the named approver prepares, nobody else.
     await expect(
       bound.canPreparePolicy(actor(PERSON), 'alumni.quiet_hours'),
+    ).resolves.toBe(true);
+    await expect(
+      bound.canPreparePolicy(actor(OTHER), 'alumni.quiet_hours'),
     ).resolves.toBe(false);
     await expect(
-      bound.actingOrganizationId(TENANT, PERSON, 'alumni.quiet_hours'),
+      bound.actingOrganizationId(TENANT, OTHER, 'alumni.quiet_hours'),
     ).resolves.toBeNull();
     await module.close();
   });

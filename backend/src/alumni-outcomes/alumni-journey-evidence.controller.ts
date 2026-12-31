@@ -9,7 +9,12 @@ import {
   Req,
   UseGuards,
 } from '@nestjs/common';
-import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
+import {
+  ApiBearerAuth,
+  ApiOperation,
+  ApiResponse,
+  ApiTags,
+} from '@nestjs/swagger';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import type { RoleScopedRequest } from '../auth/roles.guard';
@@ -23,6 +28,10 @@ import { resolveAlumniOutcomesContext } from './alumni-outcomes-scope.helper';
 import { GovernedAlumniEvidenceService } from './governed-evidence/governed-alumni-evidence.service';
 import {
   AlumniEvidenceListQueryDto,
+  AlumniEvidencePageView,
+  AlumniEvidencePublishedView,
+  AlumniEvidenceSubmittedView,
+  AlumniEvidenceVersionView,
   AlumniEvidenceSchoolDto,
   AlumniEvidenceSubmitDto,
 } from './dto/alumni-outcomes-evidence.dto';
@@ -47,6 +56,7 @@ export class AlumniJourneyEvidenceController {
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
   @AlumniOutcomesOperation({ row: ROW, capability: CAP.METRIC_ACTIVATE })
   @ApiOperation({ summary: 'Submit a verified receipt for review' })
+  @ApiResponse({ status: 201, type: AlumniEvidenceSubmittedView })
   submit(@Body() dto: AlumniEvidenceSubmitDto, @Req() req: RoleScopedRequest) {
     const ctx = resolveAlumniOutcomesContext(req, dto.organization_id);
     return this.evidence.submit(ctx, FAMILY, dto.receipt_id);
@@ -56,6 +66,7 @@ export class AlumniJourneyEvidenceController {
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
   @AlumniOutcomesOperation({ row: ROW, capability: CAP.METRIC_ACTIVATE })
   @ApiOperation({ summary: 'A different named approver publishes it' })
+  @ApiResponse({ status: 201, type: AlumniEvidencePublishedView })
   publish(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: AlumniEvidenceSchoolDto,
@@ -69,6 +80,7 @@ export class AlumniJourneyEvidenceController {
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
   @AlumniOutcomesOperation({ row: ROW, capability: CAP.JOURNEY_EVIDENCE_READ })
   @ApiOperation({ summary: 'Versions in force (keyset, <=100)' })
+  @ApiResponse({ status: 200, type: AlumniEvidencePageView })
   list(
     @Query() query: AlumniEvidenceListQueryDto,
     @Req() req: RoleScopedRequest,
@@ -81,6 +93,7 @@ export class AlumniJourneyEvidenceController {
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
   @AlumniOutcomesOperation({ row: ROW, capability: CAP.JOURNEY_EVIDENCE_READ })
   @ApiOperation({ summary: 'The version in force for one subject' })
+  @ApiResponse({ status: 200, type: AlumniEvidenceVersionView })
   read(
     @Param('subjectKey') subjectKey: string,
     @Query() query: AlumniEvidenceSchoolDto,

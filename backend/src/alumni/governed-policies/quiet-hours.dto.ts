@@ -71,3 +71,16 @@ export class QuietHoursListQueryDto extends PolicyListQueryDto {
   @IsUUID()
   organizationId!: string;
 }
+
+/** The quiet-hours policy in force. */
+export class QuietHoursCurrentView {
+  @ApiProperty({ format: 'uuid' }) policyId!: string;
+  @ApiProperty() version!: number;
+  @ApiProperty({ format: 'uuid' }) receiptId!: string;
+  @ApiProperty() timezone!: string;
+  @ApiProperty() startMinute!: number;
+  @ApiProperty() endMinute!: number;
+  @ApiProperty({ format: 'date-time' }) effectiveFrom!: string;
+  @ApiProperty({ type: String, format: 'date-time', nullable: true })
+  effectiveUntil!: string | null;
+}

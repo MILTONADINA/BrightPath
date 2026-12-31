@@ -13,7 +13,12 @@ import {
   UnauthorizedException,
   UseGuards,
 } from '@nestjs/common';
-import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
+import {
+  ApiBearerAuth,
+  ApiOperation,
+  ApiResponse,
+  ApiTags,
+} from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
 import { PrismaService } from '../../prisma/prisma.service';
 import { SupabaseGuard } from '../../auth/supabase.guard';
@@ -41,6 +46,7 @@ import {
   type PolicyRequest,
 } from './governed-policy-http.helper';
 import {
+  QuietHoursCurrentView,
   QuietHoursDraftDto,
   QuietHoursListQueryDto,
   QuietHoursPublishDto,
@@ -126,6 +132,7 @@ export class AlumniQuietHoursPolicyController {
 
   @Get('current')
   @ApiOperation({ summary: 'The quiet-hours policy in force' })
+  @ApiResponse({ status: 200, type: QuietHoursCurrentView })
   async current(
     @Req() req: PolicyRequest,
     @Query() { organizationId }: QuietHoursSchoolQueryDto,

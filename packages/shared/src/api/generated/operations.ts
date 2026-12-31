@@ -16871,6 +16871,16 @@ export const API_OPERATIONS = {
     path: '/api/v1/university/research/{id}/capstone',
     tags: ['University'],
   },
+  UniversityResearchConflictsController_list: {
+    method: 'GET',
+    path: '/api/v1/university/research/staff/{staffId}/conflicts',
+    tags: ['University'],
+  },
+  UniversityResearchConflictsController_record: {
+    method: 'POST',
+    path: '/api/v1/university/research/staff/{staffId}/conflicts',
+    tags: ['University'],
+  },
   UniversityResearchCorrectionController_resubmit: {
     method: 'POST',
     path: '/api/v1/university/research/{id}/corrections',
@@ -16959,6 +16969,21 @@ export const API_OPERATIONS = {
   UniversityResearchPublicationController_createPublication: {
     method: 'POST',
     path: '/api/v1/university/research/{id}/publications',
+    tags: ['University'],
+  },
+  UniversityResearchQualificationsController_end: {
+    method: 'POST',
+    path: '/api/v1/university/research/staff/{staffId}/qualifications/{qualificationId}/end',
+    tags: ['University'],
+  },
+  UniversityResearchQualificationsController_list: {
+    method: 'GET',
+    path: '/api/v1/university/research/staff/{staffId}/qualifications',
+    tags: ['University'],
+  },
+  UniversityResearchQualificationsController_record: {
+    method: 'POST',
+    path: '/api/v1/university/research/staff/{staffId}/qualifications',
     tags: ['University'],
   },
   UniversityResearchReminderController_createRule: {

@@ -20,11 +20,15 @@ import { formatDbDate } from "@/lib/db-calendar-date";
 import Box from "@mui/material/Box";
 import { formatStoredFeeMoney } from "@/lib/fee-currency";
 import type { AlumniOverview } from "@/hooks/useAlumni";
-import { useState } from "react";
+import { lazy, Suspense, useState } from "react";
 import { AlumniJobsPanel } from "@/pages/alumni/jobs";
 import { AlumniCommunityTab, AlumniNewsletterTab } from "@/pages/alumni/community";
 import { CommunicationPreferencesPanel } from "@/pages/alumni/preferences";
 import AlumniOutcomeSection from "./AlumniOutcomeSection";
+
+const MyConsentPanel = lazy(() => import("./self/MyConsentPanel"));
+const RestrictedFundsPanel = lazy(() => import("./funds/RestrictedFundsPanel"));
+const EvidencePanel = lazy(() => import("./evidence/EvidencePanel"));
 
 interface Event { id: string; title: string; event_date: string; location?: string; }
 
@@ -130,6 +134,9 @@ export default function AlumniManager() {
           <TabsTrigger value="newsletter">Newsletter</TabsTrigger>
           <TabsTrigger value="community">Community</TabsTrigger>
           <TabsTrigger value="preferences">Preferences</TabsTrigger>
+          <TabsTrigger value="consent">My consent</TabsTrigger>
+          <TabsTrigger value="funds">Restricted funds</TabsTrigger>
+          <TabsTrigger value="evidence">Evidence</TabsTrigger>
         </TabsList>
 
         {/* Feature 45 (FR-001..FR-004): the grant-bound directory replaces the
@@ -169,6 +176,11 @@ export default function AlumniManager() {
         <TabsContent value="newsletter">{tab === "newsletter" && <AlumniNewsletterTab />}</TabsContent>
         <TabsContent value="community">{tab === "community" && <AlumniCommunityTab />}</TabsContent>
         <TabsContent value="preferences">{tab === "preferences" && <CommunicationPreferencesPanel />}</TabsContent>
+        <Suspense fallback={<Box role="status">Loading…</Box>}>
+          <TabsContent value="consent">{tab === "consent" && <MyConsentPanel />}</TabsContent>
+          <TabsContent value="funds">{tab === "funds" && <RestrictedFundsPanel />}</TabsContent>
+          <TabsContent value="evidence">{tab === "evidence" && <EvidencePanel />}</TabsContent>
+        </Suspense>
       </Tabs>
     </Box>
   );

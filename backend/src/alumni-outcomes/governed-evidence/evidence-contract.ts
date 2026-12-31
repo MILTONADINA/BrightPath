@@ -92,7 +92,28 @@ export interface JourneyReceipt extends ReceiptBasis {
 export type VerifiedEvidence =
   MetricReceipt | GeographyReceipt | JourneyReceipt;
 
+/** What a picker needs of one verified receipt: no member, total or value. */
+export interface VerifiedReceiptSummary {
+  id: string;
+  snapshotAt: Date;
+  expiresAt: Date;
+  policyVersionRef: string;
+  reason: string;
+}
+
 export interface EvidenceReceiptReader {
+  /**
+   * The verified receipts of the caller's school and family, ascending by id,
+   * after the given id. Optional: a reader that cannot list is answered as
+   * unavailable, never as an empty list.
+   */
+  listVerified?(
+    db: Prisma.TransactionClient,
+    ctx: AlumniOutcomesContext,
+    family: EvidenceFamily,
+    page: { after?: string; take: number },
+  ): Promise<VerifiedReceiptSummary[]>;
+
   /**
    * Authenticate original receipts and resolve immutable published policy,
    * exact source inventory/predicate, profile admission and live grants inside

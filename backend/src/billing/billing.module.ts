@@ -20,6 +20,7 @@ import { BillingSubjectEnrollmentController } from './billing-subject-enrollment
 import { BillingSubjectEnrollmentService } from './billing-subject-enrollment.service';
 import { SUBJECT_CATALOGUE_APPROVERS } from './subject-catalogue.ports';
 import { SubjectCatalogueService } from './subject-catalogue.service';
+import { SubjectCatalogueController } from './subject-catalogue.controller';
 
 /**
  * Billing subsystem: plan-builder catalogs, plan-upgrade requests, usage
@@ -37,6 +38,7 @@ import { SubjectCatalogueService } from './subject-catalogue.service';
     BillingBankTransfersController,
     BillingCurrencyRatesController,
     BillingSubjectEnrollmentController,
+    SubjectCatalogueController,
   ],
   providers: [
     BillingCatalogService,

@@ -367,6 +367,14 @@ const PINNED: Record<string, string> = {
   'academic.level_structure.read': 'GET /api/v1/academic/level-structures/:id',
   'academic.subject.list': 'GET /api/v1/academic/subject-versions',
   'academic.subject.read': 'GET /api/v1/academic/subject-versions/:id',
+  // J115, BM-242: pin the three new core designation bindings, not release admission.
+  // Review: merge-receipts/verifier-old-academic-1fb8975992.json
+  // supervisor ruling 2026-12-23, owner confirms before main
+  'academic.subject_catalogue.draft': 'POST /api/v1/subject-catalogue/drafts',
+  'academic.subject_catalogue.draft_list':
+    'GET /api/v1/subject-catalogue/drafts',
+  'academic.subject_catalogue.publish':
+    'POST /api/v1/subject-catalogue/drafts/:draftId/publish',
   'academic.locale_policy.read': 'GET /api/v1/settings/locale-policy',
   'academic.cohort.publish': 'POST /api/v1/academic/cohorts',
   'academic.cohort.supersede':

@@ -145,8 +145,20 @@ export class SubjectCatalogueService {
       take: data.length,
     });
     const published = new Map(versions.map((v) => [v.draft_id, v.version_no]));
+    // STRUCT-SUBJ-005: the old /academic/subjects picker requires role labels.
+    // Only the tenant's active codes are valid inputs to draft().
+    const choices = query.cursor
+      ? []
+      : await this.prisma.subjects.findMany({
+          where: { tenant_id: tenantId, is_active: true },
+          select: { code: true, name: true },
+          orderBy: { code: 'asc' },
+          take: 101,
+        });
     return {
       pagination: 'LIVE_KEYSET' as const,
+      subjects: choices.length > 100 ? [] : choices,
+      subjectsOverflow: choices.length > 100,
       data: data.map((row) => ({
         ...row,
         published_version: published.get(row.id) ?? null,

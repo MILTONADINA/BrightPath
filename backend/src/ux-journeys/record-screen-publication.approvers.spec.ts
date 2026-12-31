@@ -18,57 +18,20 @@ import {
   world,
 } from '../approver-grants/approver-grants.spec-helper';
 import { SupabaseGuard } from '../auth/supabase.guard';
+import { attachSnapshot } from '../auth-ceremonies/authorization-snapshot.helper';
+import { policySnapshotFor } from '../learner-membership/testing/progression-policy-world';
 import { PrismaService } from '../prisma/prisma.service';
 import { RELEASE_ADMISSION_SET } from '../release-authority/release-admission-set.provider';
 import { ReleaseAuthorityProfileReader } from '../release-authority/release-authority-profile-read.service';
 import { RECORD_SCREEN_APPROVER_LISTS } from './record-screen-publication.helper';
 import { UxJourneysModule } from './ux-journeys.module';
+import { listed } from './grant-rows.spec-helper';
+import { buildProgressionPolicyWorld } from '../learner-membership/testing/progression-policy-world';
+import { recordScreensPublishedTo } from './record-screen-publication.helper';
 
 jest.setTimeout(300_000);
 
 type Row = Record<string, unknown>;
-
-/** The grant reads ask with operators the approver double does not model. */
-const matches = (row: Row, where: Row = {}): boolean =>
-  Object.entries(where).every(([key, condition]) => {
-    if (condition === undefined) return true;
-    if (key === 'AND')
-      return (condition as Row[]).every((part) => matches(row, part));
-    if (key === 'OR')
-      return (condition as Row[]).some((part) => matches(row, part));
-    const value = row[key] ?? null;
-    if (condition === null || typeof condition !== 'object')
-      return value === condition;
-    return Object.entries(condition as Row).every(([name, bound]) => {
-      const list = (value ?? []) as unknown[];
-      if (name === 'in') return (bound as unknown[]).includes(value);
-      if (name === 'gt')
-        return value !== null && (value as Date) > (bound as Date);
-      if (name === 'lte')
-        return value !== null && (value as Date) <= (bound as Date);
-      if (name === 'has') return list.includes(bound);
-      if (name === 'hasSome')
-        return (bound as unknown[]).some((item) => list.includes(item));
-      if (name === 'isEmpty') return (list.length === 0) === bound;
-      if (name === 'equals')
-        return JSON.stringify(value) === JSON.stringify(bound);
-      return matches(value as Row, { [name]: bound });
-    });
-  });
-
-const listed = (rows: Row[]) => {
-  const read = ({ where, take }: { where?: Row; take?: number } = {}) =>
-    rows
-      .filter((row) => matches(row, where))
-      .sort((a, b) => (String(a.id) < String(b.id) ? -1 : 1))
-      .slice(0, take);
-  return {
-    findMany: (args?: { where?: Row; take?: number }) =>
-      Promise.resolve(read(args)),
-    findFirst: (args?: { where?: Row }) =>
-      Promise.resolve(read(args)[0] ?? null),
-  };
-};
 
 interface Caller {
   grants?: Row[];
@@ -96,13 +59,7 @@ function database({ grants = [], revoked, actingAt = SCHOOL }: Caller) {
     organization_id: actingAt,
     operations: [],
   });
-  seeded.db.user_roles.rows.splice(0, seeded.db.user_roles.rows.length, {
-    id: 'role',
-    user_id: PERSON,
-    tenant_id: TENANT,
-    organization_id: actingAt,
-    role: 'teacher',
-  });
+  seeded.db.user_roles.rows.splice(0);
   const none = {
     findMany: () => Promise.resolve([]),
     findFirst: () => Promise.resolve(null),
@@ -139,6 +96,14 @@ async function menu(caller: Caller): Promise<string[]> {
     .overrideGuard(SupabaseGuard)
     .useValue({
       canActivate: (context: ExecutionContext) => {
+        attachSnapshot(
+          context.switchToHttp().getRequest<object>(),
+          policySnapshotFor({
+            id: PERSON,
+            tenantId: TENANT,
+            schoolId: caller.actingAt ?? SCHOOL,
+          }),
+        );
         context.switchToHttp().getRequest<{ user: object }>().user = {
           sub: PERSON,
           userId: PERSON,
@@ -184,6 +149,8 @@ const TABLE = Object.entries({
   'security.retention_policy': 'security.retention_policy.draft.read',
   'security.round_assignments': 'security.round.assignment.read',
   'institution.programme': 'university.programme.draft_list',
+  'progression.policy': 'progression.policy.versions.list',
+  'academic.subject_catalogue': 'academic.subject_catalogue.draft_list',
 });
 
 beforeAll(() => {
@@ -192,6 +159,35 @@ beforeAll(() => {
 afterAll(() => jest.restoreAllMocks());
 
 describe('FR-009f the screens of a school-named approver', () => {
+  it('J165 publishes the list for an issued drafting grant but not a bare operation', async () => {
+    const p = buildProgressionPolicyWorld({ grantOnly: true });
+    const { prisma, ids } = p.world;
+    const writer = p.person();
+    const other = p.person();
+    p.grantDrafting(writer);
+    p.grantRow(other, ids.school, {
+      operations: ['progression.policy.approve'],
+    });
+    Object.assign(prisma, {
+      access_grants: listed(prisma.rows('access_grants')),
+    });
+    const container = await Test.createTestingModule({
+      providers: [{ provide: PrismaService, useValue: prisma }],
+    }).compile();
+    const screens = (id: string) =>
+      recordScreensPublishedTo(
+        container.get(PrismaService),
+        ids.tenant,
+        ids.school,
+        id,
+      );
+    await expect(screens(writer.id)).resolves.toContain(
+      'progression.policy.versions.list',
+    );
+    await expect(screens(other.id)).resolves.not.toContain(
+      'progression.policy.versions.list',
+    );
+  });
   it('holds exactly the families that have a screen', () => {
     expect(RECORD_SCREEN_APPROVER_LISTS).toEqual(Object.fromEntries(TABLE));
   });

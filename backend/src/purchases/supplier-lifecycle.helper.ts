@@ -117,6 +117,13 @@ export async function changeSupplier(
       prior.tax_id !== fields.tax_id
     )
       throw new ConflictException('Intent already used');
+    if (action === 'APPROVE')
+      await named.requireNamedApprover(
+        scope.organization_id,
+        'FINANCE_SUPPLIER',
+        principal,
+        tx,
+      );
     return { id: prior.supplier_id, revision };
   }
   const current = dto.supplier_id

@@ -3,6 +3,8 @@ import { Test } from '@nestjs/testing';
 import request from 'supertest';
 import { Prisma } from '@prisma/client';
 import { SupabaseGuard } from '../auth/supabase.guard';
+import { attachSnapshot } from '../auth-ceremonies/authorization-snapshot.helper';
+import { DomainException } from '../common/errors/domain.exception';
 import {
   grantStoreFake,
   seedGrant,
@@ -52,6 +54,7 @@ const draft = { intent_id, currency: 'KES', lines: [line] };
 const decision = {
   intent_id,
   request_id,
+  reviewed_lines: 1,
   action: 'APPROVE',
   reason: 'Quote checked',
 };
@@ -152,11 +155,20 @@ describe('J109/J110', () => {
       findFirst: jest.fn().mockResolvedValue(null),
     },
   };
+  let proven = false;
   let user = { sub: STAFF, tenant_id: TENANT_A, actorSub: '' };
   beforeAll(async () => {
     for (const principal_id of [STAFF, ADMIN])
-      seedGrant(grants, { principal_id, role: 'finance_preparer' });
-    seedGrant(grants, { principal_id: STAFF_2, role: 'finance_approver' });
+      seedGrant(grants, {
+        principal_id,
+        role: 'finance_preparer',
+        mfa_condition: 'NONE',
+      });
+    seedGrant(grants, {
+      principal_id: STAFF_2,
+      role: 'finance_approver',
+      mfa_condition: 'NONE',
+    });
     const moduleRef = await Test.createTestingModule({
       imports: [PurchasesModule],
       controllers: [FinanceProcurementController],
@@ -167,7 +179,20 @@ describe('J109/J110', () => {
       .overrideGuard(SupabaseGuard)
       .useValue({
         canActivate(ctx: ExecutionContext) {
-          ctx.switchToHttp().getRequest<{ user: typeof user }>().user = user;
+          const req = ctx.switchToHttp().getRequest<{ user: typeof user }>();
+          req.user = user;
+          attachSnapshot(req, {
+            subjectId: user.sub,
+            tenantId: user.tenant_id,
+            leafSchoolId: SCHOOL_A,
+            userActive: true,
+            tenantActive: true,
+            subscriptionActive: true,
+            assurance: proven ? 'aal2' : 'aal1',
+            revoked: false,
+            capabilities: new Set<string>(),
+            takenAt: new Date().toISOString(),
+          });
           return true;
         },
       })
@@ -216,6 +241,13 @@ describe('J109/J110', () => {
   ] as const)('AC2 %s %j', async (path, body) => {
     user.sub = OUTSIDER;
     await send(path, body).expect(403);
+    db.user_roles.findFirst.mockResolvedValue({ role: 'finance_approver' });
+    try {
+      await send(path, body).expect(403);
+      expect(db.user_roles.findFirst).not.toHaveBeenCalled();
+    } finally {
+      db.user_roles.findFirst.mockResolvedValue(null);
+    }
     user.sub = STAFF;
     user.tenant_id = TENANT_B;
     await send(path, body).expect(403);
@@ -281,6 +313,64 @@ describe('J109/J110', () => {
     await send('', draft).expect(404);
     expect(create).not.toHaveBeenCalled();
   });
+  it('AC-B refuses conditional grants before writes and rechecks proof on replay', async () => {
+    const grant = grants.access_grants.rows.find(
+      (g) => g.principal_id === STAFF,
+    )!;
+    const refusal = jest.spyOn(DomainException.prototype, 'getResponse');
+    grant.mfa_condition = 'REQUIRED';
+    try {
+      find.mockResolvedValue(null);
+      await send('', draft).expect(403);
+      expect(refusal.mock.contexts).toContainEqual(
+        expect.objectContaining({ provenNoEffect: true }),
+      );
+      expect(find).not.toHaveBeenCalled();
+      expect(create).not.toHaveBeenCalled();
+      proven = true;
+      await send('', draft).expect(201);
+      find.mockResolvedValue(stored);
+      await send('', draft).expect(201);
+      proven = false;
+      await send('', draft).expect(403);
+      expect(create).toHaveBeenCalledTimes(1);
+    } finally {
+      proven = false;
+      grant.mfa_condition = 'NONE';
+      refusal.mockRestore();
+    }
+  });
+  it('AC-B refuses supplier and currency replay without a current nomination', async () => {
+    user.sub = STAFF_2;
+    const review = {
+      supplier_id,
+      revision: 1,
+      action: 'APPROVE',
+      intent_id,
+      reason: 'Checked',
+    };
+    db.procurement_supplier_events.findFirst.mockResolvedValueOnce({
+      ...review,
+      revision: 2,
+      actor_id: STAFF_2,
+      name: null,
+      payment_terms: null,
+      tax_id: null,
+    });
+    await send('/suppliers', review).expect(403);
+    const publish = {
+      action: 'PUBLISH',
+      proposal_id: request_id,
+      intent_id,
+      reason: 'Checked',
+    };
+    db.procurement_currencies.findFirst.mockResolvedValueOnce({
+      ...publish,
+      actor_id: STAFF_2,
+      id: supplier_id,
+    });
+    await send('/currencies', publish).expect(403);
+  });
   it('AC3 requires nomination, then permits a separate receiver only', async () => {
     user.sub = STAFF_2;
     await send('/decisions', decision).expect(403);
@@ -326,6 +416,23 @@ describe('J109/J110', () => {
     expect(record).toHaveBeenCalledTimes(2);
   });
 
+  it('AC-A rejects lines appended since review under the line insertion lock', async () => {
+    user.sub = STAFF_2;
+    const page = await send('').expect(200);
+    expect(page.body.requests[0].reviewed_lines).toBe(1);
+    find.mockResolvedValueOnce({
+      ...stored,
+      lines: [...stored.lines, ...stored.lines],
+    });
+    await send('/decisions', decision).expect(409);
+    const lock = db.$executeRaw.mock.calls.findIndex(([sql]) =>
+      String(sql).includes('procurement:'),
+    );
+    expect(db.$executeRaw.mock.invocationCallOrder[lock]).toBeLessThan(
+      find.mock.invocationCallOrder[0],
+    );
+    expect(record).not.toHaveBeenCalled();
+  });
   it('AC3 replays only the identical decision, never a different actor, reason, action or target', async () => {
     user.sub = STAFF_2;
     const prior = { ...decision, actor_id: STAFF_2, order_id: null };
@@ -353,8 +460,16 @@ describe('J109/J110', () => {
     await send('/decisions', { ...decision, action: 'WITHDRAW' }).expect(404);
     user.sub = STAFF_2;
     await send('', draft).expect(403);
-    seedGrant(grants, { principal_id: OUTSIDER, role: 'finance_preparer' });
-    seedGrant(grants, { principal_id: OUTSIDER, role: 'finance_approver' });
+    seedGrant(grants, {
+      principal_id: OUTSIDER,
+      role: 'finance_preparer',
+      mfa_condition: 'NONE',
+    });
+    seedGrant(grants, {
+      principal_id: OUTSIDER,
+      role: 'finance_approver',
+      mfa_condition: 'NONE',
+    });
     user.sub = OUTSIDER;
     await send('').expect(200);
     await send('', draft).expect(403);

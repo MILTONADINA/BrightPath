@@ -20,7 +20,7 @@ import { RolesGuard } from '../auth/roles.guard';
 import { SkipRoles } from '../auth/skip-roles.decorator';
 import type { RoleScopedRequest } from '../auth/roles.guard';
 import { SubmitThesisDto } from './dto/university-research-submission.dto';
-import { universityAuthorizationContext } from './university-authorization-context.helper';
+import { researchAuthorityContext } from './research-impersonation.helper';
 import { ResearchSchoolScopeGuard } from './research-school-scope.guard';
 import { UniversityResearchThesisSubmissionView } from './dto/university-research-examination-response.dto';
 
@@ -61,6 +61,6 @@ export class UniversityResearchSubmissionController {
     @Body() dto: SubmitThesisDto,
     @Req() req: RoleScopedRequest,
   ) {
-    return this.service.submit(universityAuthorizationContext(req), id, dto);
+    return this.service.submit(researchAuthorityContext(req), id, dto);
   }
 }

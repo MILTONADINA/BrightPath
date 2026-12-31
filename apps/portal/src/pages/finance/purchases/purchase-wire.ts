@@ -23,6 +23,7 @@ export interface Board {
   policyCursor: string | null;
   requests: {
     request_id: string;
+    reviewed_lines: number;
     order_id?: string;
     number?: number;
     actions: (keyof typeof actionNames)[];
@@ -39,7 +40,7 @@ export interface Supplier extends Details {
 }
 export interface Suppliers { preparer: boolean; suppliers: Supplier[]; next_cursor: string | null }
 export type PurchaseInput = { currency: string; lines: PurchaseLine[] } |
-  { request_id: string; order_id?: string; action: keyof typeof actionNames; reason: string } |
+  { request_id: string; reviewed_lines: number; order_id?: string; action: keyof typeof actionNames; reason: string } |
   { action: 'PROPOSE'; currency: string; reason: string } |
   { action: 'PUBLISH'; proposal_id: string; reason: string };
 export type SupplierInput = ({ action: 'CREATE'; reason: string } & Details) |

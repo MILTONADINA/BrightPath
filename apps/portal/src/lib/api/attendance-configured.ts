@@ -8,8 +8,15 @@
  * retry after a lost response therefore reaches the same aggregate and returns
  * the same server-issued effect_id. Nothing here writes to Supabase directly.
  */
-import { isAxiosError } from 'axios';
 import { backendApi } from './backendApi';
+import { readAttendanceRefusal } from './attendance-refusal';
+
+export {
+  ATTENDANCE_VERSION_CONFLICT_CODES,
+  isIndeterminate,
+  readAttendanceRefusal,
+} from './attendance-refusal';
+export type { AttendanceApiRefusal } from './attendance-refusal';
 
 export type PolicyStatus = 'PRESENT' | 'ABSENT' | 'EXCUSED';
 /** UNMARKED is a roster state, never a committable mark (FR-012). */
@@ -77,47 +84,6 @@ export interface ConfiguredCommit {
   committed_at: string;
 }
 
-/** The coded refusal the backend returns, or null when the error is not one. */
-export interface AttendanceApiRefusal {
-  status: number | null;
-  code: string;
-  message: string;
-  details: Record<string, unknown> | null;
-}
-
-/** Codes that mean "your local marks were taken against an old version". */
-export const ATTENDANCE_VERSION_CONFLICT_CODES = [
-  'ATTENDANCE_ROSTER_CONFLICT',
-  'ATTENDANCE_POLICY_CONFLICT',
-] as const;
-
-/** Read the backend error envelope ({ error: { code, message, details } }). */
-export function readAttendanceRefusal(error: unknown): AttendanceApiRefusal | null {
-  if (!isAxiosError(error) || !error.response) return null;
-  const body = error.response.data as
-    | { error?: { code?: unknown; message?: unknown; details?: unknown }; code?: unknown; message?: unknown }
-    | undefined;
-  const envelope = body?.error ?? body;
-  if (!envelope || typeof envelope.code !== 'string') return null;
-  const details =
-    'details' in envelope && envelope.details && typeof envelope.details === 'object'
-      ? (envelope.details as Record<string, unknown>)
-      : null;
-  return {
-    status: error.response.status ?? null,
-    code: envelope.code,
-    message: typeof envelope.message === 'string' ? envelope.message : envelope.code,
-    details,
-  };
-}
-
-/** True when the request may have reached the server (no answer or a 5xx). */
-export function isIndeterminate(error: unknown): boolean {
-  if (!isAxiosError(error)) return false;
-  const status = error.response?.status;
-  return !error.response || (status !== undefined && status >= 500);
-}
-
 /** A fresh intent id; callers store it and reuse it for every retry. */
 export function newIntentId(): string {
   return crypto.randomUUID();
@@ -129,24 +95,24 @@ const intentHeaders = (intentId: string) => ({ headers: { 'Idempotency-Key': int
 
 export async function createPolicyDraft(
   intentId: string,
-  configuration: AttendancePolicyConfiguration,
+  configuration: AttendancePolicyConfiguration
 ): Promise<AttendancePolicyVersion> {
   const { data } = await backendApi.post<AttendancePolicyVersion>(
     '/attendance/policies',
     { intent_id: intentId, configuration },
-    intentHeaders(intentId),
+    intentHeaders(intentId)
   );
   return data;
 }
 
 export async function publishPolicy(
   versionId: string,
-  intentId: string,
+  intentId: string
 ): Promise<AttendancePolicyVersion> {
   const { data } = await backendApi.post<AttendancePolicyVersion>(
     `/attendance/policies/${encodeURIComponent(versionId)}/publish`,
     { intent_id: intentId },
-    intentHeaders(intentId),
+    intentHeaders(intentId)
   );
   return data;
 }
@@ -163,13 +129,20 @@ export async function getCurrentPolicy(): Promise<AttendancePolicyVersion | null
   }
 }
 
-export async function listPolicies(params: {
-  limit?: number;
-  before_version_no?: number;
-} = {}): Promise<CursorPage<AttendancePolicyVersion>> {
+export async function listPolicies(
+  params: {
+    limit?: number;
+    before_version_no?: number;
+  } = {}
+): Promise<CursorPage<AttendancePolicyVersion>> {
   const { data } = await backendApi.get<CursorPage<AttendancePolicyVersion>>(
     '/attendance/policies',
-    { params: { limit: Math.min(params.limit ?? 20, 100), before_version_no: params.before_version_no } },
+    {
+      params: {
+        limit: Math.min(params.limit ?? 20, 100),
+        before_version_no: params.before_version_no,
+      },
+    }
   );
   return data;
 }
@@ -185,12 +158,12 @@ export interface OpenConfiguredSessionInput {
 }
 
 export async function openConfiguredSession(
-  input: OpenConfiguredSessionInput,
+  input: OpenConfiguredSessionInput
 ): Promise<ConfiguredSession> {
   const { data } = await backendApi.post<ConfiguredSession>(
     '/attendance/configured-sessions',
     input,
-    intentHeaders(input.intent_id),
+    intentHeaders(input.intent_id)
   );
   return data;
 }
@@ -202,14 +175,14 @@ export async function listConfiguredSessions(params: {
 }): Promise<CursorPage<ConfiguredSession>> {
   const { data } = await backendApi.get<CursorPage<ConfiguredSession>>(
     '/attendance/configured-sessions',
-    { params: { ...params, limit: Math.min(params.limit ?? 20, 100) } },
+    { params: { ...params, limit: Math.min(params.limit ?? 20, 100) } }
   );
   return data;
 }
 
 export async function getConfiguredSession(sessionId: string): Promise<ConfiguredSession> {
   const { data } = await backendApi.get<ConfiguredSession>(
-    `/attendance/configured-sessions/${encodeURIComponent(sessionId)}`,
+    `/attendance/configured-sessions/${encodeURIComponent(sessionId)}`
   );
   return data;
 }
@@ -228,7 +201,7 @@ export async function getFullConfiguredRoster(sessionId: string): Promise<Config
   for (let page = 0; page < MAX_ROSTER_PAGES; page += 1) {
     const { data } = await backendApi.get<CursorPage<ConfiguredRosterEntry>>(
       `/attendance/configured-sessions/${encodeURIComponent(sessionId)}/roster`,
-      { params: { limit: 100, ...(after ? { after } : {}) } },
+      { params: { limit: 100, ...(after ? { after } : {}) } }
     );
     entries.push(...data.data);
     if (!data.meta.hasMore || !data.meta.nextCursor) return entries;
@@ -239,12 +212,12 @@ export async function getFullConfiguredRoster(sessionId: string): Promise<Config
 
 export async function commitConfiguredSession(
   sessionId: string,
-  input: ConfiguredCommitInput,
+  input: ConfiguredCommitInput
 ): Promise<ConfiguredCommit> {
   const { data } = await backendApi.post<ConfiguredCommit>(
     `/attendance/configured-sessions/${encodeURIComponent(sessionId)}/commits`,
     input,
-    intentHeaders(input.intent_id),
+    intentHeaders(input.intent_id)
   );
   return data;
 }
@@ -252,26 +225,32 @@ export async function commitConfiguredSession(
 /** Upper bound on markable-class pages read (100 ids per page). */
 export const MAX_MARKABLE_PAGES = 50;
 
+export type MarkableCohort = { id: string; name?: string };
+
 /**
- * Cohorts the caller may mark (ids only; the backend owns the authorization).
+ * Cohorts the caller may mark, with their names (the backend owns the authorization).
  * Follows the cursor to the end: stopping at page one would hide every later
  * class as unmarkable. A feed longer than the page bound fails rather than
  * silently truncating.
  */
-export async function listMarkableCohortIds(): Promise<string[]> {
-  const ids: string[] = [];
+export async function listMarkableCohorts(): Promise<MarkableCohort[]> {
+  const rows: MarkableCohort[] = [];
   let cursor: string | undefined;
   for (let page = 0; page < MAX_MARKABLE_PAGES; page += 1) {
-    const { data } = await backendApi.get<CursorPage<{ id: string }> | { id: string }[]>(
+    const { data } = await backendApi.get<CursorPage<MarkableCohort> | MarkableCohort[]>(
       '/attendance/markable-classes',
-      { params: { limit: 100, ...(cursor ? { cursor } : {}) } },
+      { params: { limit: 100, ...(cursor ? { cursor } : {}) } }
     );
-    if (Array.isArray(data)) return data.map((row) => row.id);
-    ids.push(...data.data.map((row) => row.id));
-    if (!data.meta.hasMore || !data.meta.nextCursor) return ids;
+    if (Array.isArray(data)) return data;
+    rows.push(...data.data);
+    if (!data.meta.hasMore || !data.meta.nextCursor) return rows;
     cursor = data.meta.nextCursor;
   }
   throw new Error('The markable class list is larger than this page can load safely');
+}
+
+export async function listMarkableCohortIds(): Promise<string[]> {
+  return (await listMarkableCohorts()).map((row) => row.id);
 }
 
 // Compatibility names for the feature 01 MarkAttendance configured flow

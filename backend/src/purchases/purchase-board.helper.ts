@@ -84,6 +84,7 @@ export async function purchaseBoard(
       const digits = currencyMinorUnits(row.currency);
       return {
         request_id: row.id,
+        reviewed_lines: items.length,
         currency: row.currency,
         status,
         actions,

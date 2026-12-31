@@ -19,17 +19,17 @@
   ],
   "note": "Line numbers and per-kind counts are as of generation and are not compared; an entry is one file x category x operation x algorithm kind, and each weak-shape finding is its own entry.",
   "totals": {
-    "files": 702,
+    "files": 708,
     "uses_by_category": {
       "cipher": 13,
       "compare": 38,
-      "hash": 274,
+      "hash": 275,
       "kdf": 9,
       "key-storage": 3,
       "mac": 27,
-      "random": 517,
+      "random": 524,
       "signature": 17,
-      "webcrypto": 49
+      "webcrypto": 50
     },
     "findings": 35,
     "unreviewed_findings": 0
@@ -1558,7 +1558,7 @@
           "algorithm": "SHA256",
           "count": 1,
           "lines": [
-            36
+            40
           ]
         }
       ],
@@ -6050,6 +6050,31 @@
       "key_sources": []
     },
     {
+      "file": "backend/src/platform/tenant-lifecycle/domain-proof.dns.ts",
+      "surface": "backend",
+      "uses": [
+        {
+          "category": "hash",
+          "operation": "createHash",
+          "algorithm": "SHA256",
+          "count": 1,
+          "lines": [
+            96
+          ]
+        },
+        {
+          "category": "random",
+          "operation": "csprng-bytes",
+          "algorithm": null,
+          "count": 1,
+          "lines": [
+            73
+          ]
+        }
+      ],
+      "key_sources": []
+    },
+    {
       "file": "backend/src/privacy-rights/rights-case-export-helper.ts",
       "surface": "backend",
       "uses": [
@@ -7171,7 +7196,7 @@
           "algorithm": null,
           "count": 1,
           "lines": [
-            105
+            110
           ]
         }
       ],
@@ -8455,7 +8480,7 @@
           "algorithm": null,
           "count": 1,
           "lines": [
-            119
+            120
           ]
         }
       ],
@@ -9074,8 +9099,8 @@
           "algorithm": null,
           "count": 2,
           "lines": [
-            77,
-            79
+            92,
+            94
           ]
         }
       ],
@@ -9724,7 +9749,7 @@
           "algorithm": null,
           "count": 1,
           "lines": [
-            123
+            89
           ]
         }
       ],
@@ -9814,6 +9839,22 @@
           "count": 1,
           "lines": [
             26
+          ]
+        }
+      ],
+      "key_sources": []
+    },
+    {
+      "file": "apps/portal/src/lib/api/classes-create.ts",
+      "surface": "portal",
+      "uses": [
+        {
+          "category": "random",
+          "operation": "csprng-uuid",
+          "algorithm": null,
+          "count": 1,
+          "lines": [
+            12
           ]
         }
       ],
@@ -10192,6 +10233,22 @@
       "key_sources": []
     },
     {
+      "file": "apps/portal/src/lib/api/plan-features.ts",
+      "surface": "portal",
+      "uses": [
+        {
+          "category": "random",
+          "operation": "csprng-uuid",
+          "algorithm": null,
+          "count": 1,
+          "lines": [
+            62
+          ]
+        }
+      ],
+      "key_sources": []
+    },
+    {
       "file": "apps/portal/src/lib/api/realtime.ts",
       "surface": "portal",
       "uses": [
@@ -10447,6 +10504,22 @@
             159,
             163,
             167
+          ]
+        }
+      ],
+      "key_sources": []
+    },
+    {
+      "file": "apps/portal/src/lib/api/university/thesis-submission.ts",
+      "surface": "portal",
+      "uses": [
+        {
+          "category": "webcrypto",
+          "operation": "subtle",
+          "algorithm": "SHA-256",
+          "count": 1,
+          "lines": [
+            35
           ]
         }
       ],
@@ -11189,7 +11262,7 @@
           "algorithm": null,
           "count": 1,
           "lines": [
-            11
+            26
           ]
         }
       ],
@@ -11319,6 +11392,22 @@
           "count": 1,
           "lines": [
             78
+          ]
+        }
+      ],
+      "key_sources": []
+    },
+    {
+      "file": "apps/portal/src/pages/platform/PlanFeatures.tsx",
+      "surface": "portal",
+      "uses": [
+        {
+          "category": "random",
+          "operation": "csprng-uuid",
+          "algorithm": null,
+          "count": 1,
+          "lines": [
+            62
           ]
         }
       ],
@@ -11660,6 +11749,24 @@
           "count": 1,
           "lines": [
             94
+          ]
+        }
+      ],
+      "key_sources": []
+    },
+    {
+      "file": "apps/portal/src/pages/tenancy-lifecycle/platform/CancellationTermsDraftForm.tsx",
+      "surface": "portal",
+      "uses": [
+        {
+          "category": "random",
+          "operation": "csprng-uuid",
+          "algorithm": null,
+          "count": 3,
+          "lines": [
+            30,
+            47,
+            57
           ]
         }
       ],

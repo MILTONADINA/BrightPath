@@ -73,6 +73,13 @@ export async function changeCurrency(
       (!publish && prior.currency !== dto.currency)
     )
       throw new ConflictException('Intent already used');
+    if (publish)
+      await named.requireNamedApprover(
+        scope.organization_id,
+        'FINANCE_PURCHASE_ORDER',
+        principal,
+        tx,
+      );
     return { id: prior.id };
   }
   let currency = dto.currency;

@@ -65,15 +65,19 @@ const NO_ENTRY: Record<string, string> = {
  * Bound screens that are not in a production build: no release requirement names
  * a tenant owner capability (feature 41 FR-009d/e), so the release runtime refuses
  * their routes. Enabling one fails the check below and takes it off this list.
+ * Plan features (feature 36 J091) is the same: its operation is not registered.
  */
 const NOT_IN_RELEASE_BUILD: readonly string[] = [
   // FR-031.a, BM-061: pending registration, not in a release (no completion receipt yet).
   '/finance/purchases', '/finance/suppliers',
+  '/owner/billing',
   '/owner/schools/topology',
-  '/owner/settings/domain',
-  '/owner/settings/custom-domain',
-  '/owner/settings/lifecycle',
   '/owner/settings/cancellation',
+  '/owner/settings/custom-domain',
+  '/owner/settings/domain',
+  '/owner/settings/lifecycle',
+  '/platform-admin/plan-features',
+  '/settings/billing/standing',
   // Operator claims and signals (J023-J027): no release requirement names them.
   '/platform-admin/tenant-claims',
   '/platform-admin/check-claims',
@@ -82,6 +86,7 @@ const NOT_IN_RELEASE_BUILD: readonly string[] = [
   '/platform-admin/admit-locale',
   '/platform-admin/draft-inventory',
   '/platform-admin/approve-inventory',
+  '/platform-admin/cancellation-terms',
 ];
 
 /** A `:param` binding is a page about one record: it is reached from a list, not a menu. */

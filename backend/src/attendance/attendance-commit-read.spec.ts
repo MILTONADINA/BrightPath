@@ -50,7 +50,14 @@ function matches(row: Row, where: Row): boolean {
     if (key === 'OR') return (cond as Row[]).some((or) => matches(row, or));
     const value = row[key];
     if (cond && typeof cond === 'object' && !(cond instanceof Date)) {
-      const c = cond as { in?: unknown[]; gt?: string | Date; lte?: Date };
+      const c = cond as {
+        in?: unknown[];
+        gt?: string | Date;
+        lte?: Date;
+        not?: null;
+      };
+      // `not: null` is IS NOT NULL.
+      if (c.not === null) return value !== null && value !== undefined;
       if (c.in) return c.in.includes(value);
       if (c.gt instanceof Date) return value instanceof Date && value > c.gt;
       if (c.gt !== undefined) return String(value) > c.gt;
@@ -88,6 +95,8 @@ function grant(over: Row = {}): Row {
     principal_id: COMMITTER,
     tenant_id: TENANT_A,
     status: 'ACTIVE',
+    // A role grant: membership. A named grant has no role (AS-CG5).
+    role: 'teacher',
     effective_from: new Date('2020-01-01T00:00:00.000Z'),
     effective_to: null,
     created_at: new Date('2020-01-01T00:00:00.000Z'),
@@ -567,6 +576,14 @@ describe('committed register read: who committed (J045)', () => {
         access_grants: table([grant()]),
       }),
     ).resolves.toBe('Amina Otieno');
+  });
+  it('names nobody whose only grant is a named grant (feature 30 AS-CG5)', async () => {
+    await expect(
+      committedBy({
+        user_roles: table([]),
+        access_grants: table([grant({ role: null })]),
+      }),
+    ).resolves.toBeNull();
   });
 
   it.each([

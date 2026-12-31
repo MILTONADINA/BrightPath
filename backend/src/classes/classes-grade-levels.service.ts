@@ -28,18 +28,21 @@ import { updateScopedClassGradeLevel } from './classes-grade-level-update.helper
 export class ClassesGradeLevelsService {
   constructor(private readonly prisma: PrismaService) {}
 
-  async findAllGradeLevels(userId: string) {
+  async findAllGradeLevels(userId: string, grantedSchools?: string[]) {
     const user = await this.prisma.profiles.findUnique({
       where: { id: userId },
       select: { tenant_id: true },
     });
     if (!user?.tenant_id) throw new ForbiddenException('Tenant not found');
-    const scope = await resolveActorCapabilityOrganizationScope(
-      this.prisma,
-      user.tenant_id,
-      userId,
-      CLASSES_READ_ROLES,
-    );
+    // A grant holder has no role row to resolve a scope from.
+    const scope = grantedSchools
+      ? { tenantWide: false, organizationIds: grantedSchools }
+      : await resolveActorCapabilityOrganizationScope(
+          this.prisma,
+          user.tenant_id,
+          userId,
+          CLASSES_READ_ROLES,
+        );
 
     return this.prisma.grade_levels.findMany({
       // prisma-scan-allow-unbounded: a tenant's grade-level reference list (on

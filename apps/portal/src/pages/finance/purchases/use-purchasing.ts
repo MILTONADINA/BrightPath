@@ -1,8 +1,23 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { useStepUp } from '@/components/web-session/useStepUp';
 import { classifyCollectionFailure } from '../collection/collection-online-only';
 import { readPage, sendAct } from './purchase-wire';
 
+function useSchoolFactor() {
+  const { requestStepUp } = useStepUp();
+  return useCallback(async function verified<T>(run: () => Promise<T>, mutation: boolean) {
+    try {
+      return await run();
+    } catch (cause) {
+      const failure = classifyCollectionFailure(cause, { mutation });
+      if (failure.code !== 'SECURITY.STEP_UP.REQUIRED' || !(await requestStepUp('ROLE_GRANT'))) throw cause;
+      return run();
+    }
+  }, [requestStepUp]);
+}
+
 export function usePurchasingWrite<T extends object>(afterSave: (input: T) => void) {
+  const verified = useSchoolFactor();
   const [error, setError] = useState('');
   const [saved, setSaved] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -15,7 +30,7 @@ export function usePurchasingWrite<T extends object>(afterSave: (input: T) => vo
     setError('');
     setSaved(false);
     try {
-      await sendAct(path, input, intent);
+      await verified(() => sendAct(path, input, intent), true);
       setSaved(true);
       setRetry(undefined);
       afterSave(input);
@@ -34,6 +49,7 @@ export function usePurchasingWrite<T extends object>(afterSave: (input: T) => vo
 }
 
 export function usePurchasingPage<T>(path: string, cursor?: string, supplierCursor?: string, policyCursor?: string) {
+  const verified = useSchoolFactor();
   const [data, setData] = useState<T>();
   const [error, setError] = useState('');
   const [reload, setReload] = useState(0);
@@ -41,7 +57,7 @@ export function usePurchasingPage<T>(path: string, cursor?: string, supplierCurs
     let current = true;
     setData(undefined);
     setError('');
-    readPage<T>(path, { cursor, supplierCursor, policyCursor }).then(page => {
+    verified(() => readPage<T>(path, { cursor, supplierCursor, policyCursor }), false).then(page => {
       if (current) setData(page);
     }, cause => {
       const failure = classifyCollectionFailure(cause, { mutation: false });
@@ -49,7 +65,7 @@ export function usePurchasingPage<T>(path: string, cursor?: string, supplierCurs
         : ['denied', 'offline'].includes(failure.kind) ? failure.message : 'Could not load. Try again.');
     });
     return () => { current = false; };
-  }, [path, cursor, supplierCursor, policyCursor, reload]);
+  }, [path, cursor, supplierCursor, policyCursor, reload, verified]);
   return { data, error, refresh: () => setReload(n => n + 1) };
 }
 

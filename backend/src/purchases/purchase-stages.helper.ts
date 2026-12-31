@@ -145,6 +145,8 @@ export async function decidePurchase(
   const { intent_id, request_id, action, reason } = dto;
   const approval = ['APPROVE', 'REJECT', 'CANCEL'].includes(action);
   await authorize(tx, actor, 'purchase', approval);
+  // Same lock as procurement_stage_check, before the read's statement snapshot.
+  await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended('procurement:' || ${scope.organization_id}::uuid::text, 0))`;
   const row = await tx.procurement_requests.findFirst({
     where: { ...scope, id: request_id },
     include: {
@@ -154,6 +156,9 @@ export async function decidePurchase(
     },
   });
   if (!row) throw new NotFoundException();
+  // Both header and lines are insert-only. An append advances the version.
+  if (row.lines.length !== dto.reviewed_lines)
+    throw new ConflictException('Purchase lines changed');
   const proposal = row.decisions.find((d) => d.action === 'CANCEL_REQUEST');
   if (approval)
     await named.requireNamedApproverForWork(

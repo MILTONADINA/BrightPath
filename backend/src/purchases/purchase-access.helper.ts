@@ -1,5 +1,8 @@
 import { BadRequestException, ForbiddenException } from '@nestjs/common';
 import type { Prisma } from '@prisma/client';
+import { readSnapshot } from '../auth-ceremonies/authorization-snapshot.helper';
+import { DomainException } from '../common/errors/domain.exception';
+import { ErrorCode } from '../common/errors/error-codes';
 import { lockApproverSchool } from '../approver-grants/approver-grants-clock.helper';
 import {
   requestGrantPrincipalId,
@@ -15,14 +18,38 @@ import {
   encodeListCursor,
 } from '../common/bound-list-cursor.helper';
 
+function requireFactor(required: boolean, proven: boolean) {
+  if (!required || proven) return;
+  throw Object.assign(
+    new DomainException(
+      ErrorCode.SECURITY_STEP_UP_REQUIRED,
+      'A second factor is required for this action',
+    ),
+    { provenNoEffect: true },
+  );
+}
+
 export function actor(req: SchoolCapabilityRequest) {
   const grants = req.schoolCapabilityGrants ?? [];
   const schools = grantSchools(grants);
   if (schools.length !== 1) throw new ForbiddenException('One school required');
   const duties = new Set(grants.map((g) => g.role));
+  const snapshot = readSnapshot(req);
+  const principal = requestGrantPrincipalId(req).toLowerCase();
+  const tenant_id = requestTenantId(req);
+  const proven =
+    snapshot?.assurance === 'aal2' &&
+    !snapshot.revoked &&
+    snapshot.subjectId === principal &&
+    snapshot.tenantId === tenant_id;
+  requireFactor(
+    grants.some((g) => g.requiresFactor),
+    proven,
+  );
   return {
-    scope: { tenant_id: requestTenantId(req), organization_id: schools[0] },
-    principal: requestGrantPrincipalId(req).toLowerCase(),
+    scope: { tenant_id, organization_id: schools[0] },
+    principal,
+    proven,
     preparer: duties.size === 1 && duties.has('finance_preparer'),
     approver: duties.size === 1 && duties.has('finance_approver'),
   };
@@ -37,7 +64,7 @@ export function checkIntent(key: string, intent: string) {
 // Resolve the named duty again under the same lock as school grant changes.
 export async function authorize(
   tx: Prisma.TransactionClient,
-  { scope, principal }: PurchaseActor,
+  { scope, principal, proven }: PurchaseActor,
   family: 'purchase' | 'supplier' | 'purchase_currency',
   approval: boolean,
 ) {
@@ -54,6 +81,10 @@ export async function authorize(
     grants.some((g) => g.organizationId !== school || g.capability !== expected)
   )
     throw new ForbiddenException('School purchasing duty required');
+  requireFactor(
+    grants.some((g) => g.requiresFactor),
+    proven,
+  );
 }
 
 export function keyset(

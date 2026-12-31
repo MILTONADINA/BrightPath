@@ -107,6 +107,12 @@ export class PurchaseDecisionDto {
   @IsUUID()
   request_id!: string;
 
+  @ApiProperty({ type: 'integer', minimum: 1, maximum: 50 })
+  @IsInt()
+  @Min(1)
+  @Max(50)
+  reviewed_lines!: number;
+
   @ApiPropertyOptional({ format: 'uuid' })
   @IsOptional()
   @IsUUID()
@@ -149,6 +155,8 @@ export class PurchaseDecisionResultDto extends PurchaseResultDto {
 }
 
 export class PurchaseViewDto extends PurchaseResultDto {
+  @ApiProperty({ type: 'integer', minimum: 1, maximum: 50 })
+  reviewed_lines!: number;
   @ApiProperty({ type: [PurchaseLineViewDto] }) lines!: PurchaseLineViewDto[];
   @ApiProperty() currency!: string;
   @ApiProperty({ type: String }) total!: string;

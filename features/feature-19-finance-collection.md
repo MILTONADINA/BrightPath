@@ -170,6 +170,8 @@ Pending BP-PROCUREMENT-REQUEST-001 (not a release root). Feature 58 FR-001 and I
 
 AC2 review safety: request and currency proposal IDs identify immutable versions. Under the school lock, refuse a stale supplier approval revision with 409 and exclude every author since the last approved supplier revision, not just the last editor. A pre-write step-up refusal proves no effect and permits the same intent after verification.
 
+AC-A/B: Bind a decision to the request ID and reviewed line count. Lines are insert-only; check the count under the same transaction lock as line insertion before deciding or replaying (409 on change). Respect the stored school grant's second-factor condition on reads, writes and retries. Refuse missing or expired proof before effects; after verification retry the unchanged intent once.
+
 AC1 wire evidence: on issue and identical replay, return the numbered order snapshot, including its supplier, line prices and total at currency scale, from the committed order records. Refuse an incomplete copy. Verify the request and order money projections in the wire-contract inventory; do not add unmapped fields.
 
 | Criterion | Contract (pending registration; no release list) |

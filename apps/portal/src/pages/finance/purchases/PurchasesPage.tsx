@@ -117,7 +117,8 @@ export default function PurchasesPage() {
           <TextField label="Reason and evidence" disabled={locked} value={reasons[row.request_id] ?? ''} slotProps={{ htmlInput: { maxLength: 500 } }}
             onChange={e => setReasons({ ...reasons, [row.request_id]: e.target.value })} />
           {row.actions.map(action => <Button key={action} disabled={locked || !reasons[row.request_id]?.trim()} onClick={() => void write.save(`${purchasePath}/decisions`, {
-            request_id: row.request_id, ...(row.order_id && { order_id: row.order_id }), action, reason: reasons[row.request_id],
+            request_id: row.request_id, reviewed_lines: row.reviewed_lines,
+            ...(row.order_id && { order_id: row.order_id }), action, reason: reasons[row.request_id],
           })}>{actionNames[action]}</Button>)}
         </>}
       </Stack></CardContent></Card>)}

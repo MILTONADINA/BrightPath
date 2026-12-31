@@ -19,7 +19,7 @@
 --   20261118160000_op_rls_close_classification, 20261118160001_commercial_offers_tenant_id,
 --   20261129120300_commercial_offers_entitlement_term, 20261223232000_platform_school_offers,
 --   20261223232200_platform_school_offer_repairs,
---   20261223232400_platform_school_offer_school_scope).
+--   20261223232400_platform_school_offer_school_scope, 20261230030900_subscription_plan_instances).
 --   Rows written to these tables since apply are lost by the removal, so export them first if they
 --   must be kept.
 -- End of review declarations.

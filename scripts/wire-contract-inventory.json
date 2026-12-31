@@ -1,12 +1,12 @@
 {
   "totals": {
-    "fields": 493,
-    "decimal": 201,
+    "fields": 496,
+    "decimal": 204,
     "date": 292,
-    "mappedFields": 45,
-    "mappings": 50,
+    "mappedFields": 48,
+    "mappings": 53,
     "unmapped": 448,
-    "handlersWithResponseDto": 1017
+    "handlersWithResponseDto": 1042
   },
   "mapped": [
     {
@@ -361,6 +361,39 @@
       "projected": false,
       "handler": "backend/src/finance/payments-gateway.controller.ts:60",
       "decimalScale": 2
+    },
+    {
+      "model": "procurement_lines",
+      "field": "amount",
+      "kind": "Decimal",
+      "dto": "PurchaseLineViewDto",
+      "property": "amount",
+      "dtoFile": "backend/src/purchases/purchases.dto.ts",
+      "projected": true,
+      "handler": "backend/src/purchases/purchases.controller.ts:52",
+      "decimalScale": 4
+    },
+    {
+      "model": "procurement_order_lines",
+      "field": "amount",
+      "kind": "Decimal",
+      "dto": "PurchaseLineViewDto",
+      "property": "amount",
+      "dtoFile": "backend/src/purchases/purchases.dto.ts",
+      "projected": true,
+      "handler": "backend/src/purchases/purchases.controller.ts:79",
+      "decimalScale": 4
+    },
+    {
+      "model": "procurement_orders",
+      "field": "total",
+      "kind": "Decimal",
+      "dto": "IssuedPurchaseDto",
+      "property": "total",
+      "dtoFile": "backend/src/purchases/purchases.dto.ts",
+      "projected": true,
+      "handler": "backend/src/purchases/purchases.controller.ts:79",
+      "decimalScale": 4
     },
     {
       "model": "progression_policy_intents",
@@ -1575,14 +1608,14 @@
       "table": "grade_versions",
       "field": "max_value",
       "kind": "Decimal",
-      "serializer": "backend/src/academic-publication/grade-awaiting-publication.service.ts:47"
+      "serializer": "backend/src/academic-publication/grade-awaiting-publication.service.ts:50"
     },
     {
       "model": "grade_versions",
       "table": "grade_versions",
       "field": "value",
       "kind": "Decimal",
-      "serializer": "backend/src/academic-publication/grade-awaiting-publication.service.ts:47"
+      "serializer": "backend/src/academic-publication/grade-awaiting-publication.service.ts:50"
     },
     {
       "model": "grades",
@@ -3157,28 +3190,28 @@
       "table": "students",
       "field": "date_of_birth",
       "kind": "Date",
-      "serializer": "backend/src/academic-publication/grade-draft-cohort.helper.ts:57"
+      "serializer": "backend/src/academic-publication/grade-awaiting-publication-names.helper.ts:69"
     },
     {
       "model": "students",
       "table": "students",
       "field": "enrollment_date",
       "kind": "Date",
-      "serializer": "backend/src/academic-publication/grade-draft-cohort.helper.ts:57"
+      "serializer": "backend/src/academic-publication/grade-awaiting-publication-names.helper.ts:69"
     },
     {
       "model": "students",
       "table": "students",
       "field": "graduation_date",
       "kind": "Date",
-      "serializer": "backend/src/academic-publication/grade-draft-cohort.helper.ts:57"
+      "serializer": "backend/src/academic-publication/grade-awaiting-publication-names.helper.ts:69"
     },
     {
       "model": "students",
       "table": "students",
       "field": "withdrawal_date",
       "kind": "Date",
-      "serializer": "backend/src/academic-publication/grade-draft-cohort.helper.ts:57"
+      "serializer": "backend/src/academic-publication/grade-awaiting-publication-names.helper.ts:69"
     },
     {
       "model": "subject_catalog",

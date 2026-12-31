@@ -5,7 +5,7 @@
  */
 import { Module, ValidationPipe } from '@nestjs/common';
 import { APP_PIPE } from '@nestjs/core';
-import request = require('supertest');
+import request from 'supertest';
 import {
   grantWorld,
   moduleOver,
@@ -97,7 +97,7 @@ export function approverWorld(families: string[]): GrantWorld {
   const { findFirst } = events;
   events.findFirst = async (query) => {
     if (!query?.orderBy) return findFirst(query);
-    const hit = await events.findMany({ where: query.where });
+    const hit = await events.findMany({ where: query.where, take: 100 });
     return (
       [...hit].sort((a, b) => Number(b.revision) - Number(a.revision))[0] ??
       null

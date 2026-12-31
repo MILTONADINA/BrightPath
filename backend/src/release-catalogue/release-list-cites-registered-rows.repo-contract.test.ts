@@ -546,6 +546,7 @@ const PENDING_REGISTRATION = [
     operation: 'platform.pricing.school_offer.approve',
     requirement: 'BP-SCHOOL-OFFER-APPROVE-001',
     binding: 'POST /api/v1/platform/pricing/school-offers/:offerId/approve',
+    ledger: 'BM-242',
   },
   // PENDING REGISTRATION: the feature-91 portal reads (J057, J058, J060).
   // Ledger BM-242. Reason: the registered competency rows cover the acts, not
@@ -569,6 +570,7 @@ const PENDING_REGISTRATION = [
     operation: 'tvet.competency.award.decision.list',
     requirement: 'BP-TVET-AWARD-DECISION-LIST-001',
     binding: 'GET /api/v1/tvet/students/:studentId/awards/decisions',
+    ledger: 'BM-242',
   },
   // PENDING REGISTRATION: the staff-id bank file (J167, feature 29 AC-J167-8).
   // Reason: the registered bank-export requirement is not borrowed for a row,

@@ -1337,6 +1337,9 @@ GET /api/v1/timetables/class/:classSectionId/schedule
 GET /api/v1/timetables/entries
 GET /api/v1/timetables/entries/:id
 GET /api/v1/timetables/entries/all
+GET /api/v1/timetables/options/classes
+GET /api/v1/timetables/options/subjects
+GET /api/v1/timetables/options/teachers
 GET /api/v1/timetables/stats
 GET /api/v1/timetables/student/:studentId
 GET /api/v1/timetables/teacher/:teacherId/schedule

@@ -183,6 +183,21 @@ const PINNED: Record<string, string> = {
   // Learner batch input reference read (feature 96, INV-AUTHZ-046):
   // supporting read of the BP-LEARNER-ONBOARD-BATCH-001 create duty.
   'enrolment.batch.options.read': 'GET /api/v1/enrollments/batches/options',
+  // Feature 09 FR-024.b: the moderation routes, DISABLED.
+  'communication.moderation.case.read':
+    'GET /api/v1/communication/moderation/cases/:reportId',
+  'communication.moderation.case.triage':
+    'POST /api/v1/communication/moderation/cases/:reportId/triage',
+  'communication.moderation.case.decision':
+    'POST /api/v1/communication/moderation/cases/:reportId/decision',
+  'communication.moderation.case.appeal':
+    'POST /api/v1/communication/moderation/cases/:reportId/appeal',
+  'communication.moderation.case.appeal_outcome':
+    'POST /api/v1/communication/moderation/cases/:reportId/appeal-outcome',
+  'communication.moderation.decision.restrict':
+    'POST /api/v1/communication/moderation/decisions/:decisionId/restrictions',
+  'communication.moderation.decision.restore':
+    'POST /api/v1/communication/moderation/decisions/:decisionId/restorations',
   // Feature 96 FR-013: the cohort-to-section link routes, DISABLED.
   'enrolment.cohort_section_link.draft':
     'POST /api/v1/enrolment/schools/:organizationId/cohort-section-links',

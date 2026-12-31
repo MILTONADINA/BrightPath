@@ -371,6 +371,57 @@ const PENDING_REGISTRATION = [
     binding: 'POST /api/v1/attendance/records/:id/reopen',
     ledger: 'BM-224',
   },
+  // PENDING REGISTRATION: the moderation routes (feature 09 FR-024.b). Reason:
+  // the registered moderation ids name duties of an unadmitted communication
+  // profile, and citing a list A row would enable the routes. Ledger BM-242.
+  // Review: verifier report to be named at the join (this cloud build:
+  // docs/evidence/cloud-reports/b1231-moderation-school-finish-report.json)
+  // supervisor ruling 2026-12-23, owner confirms before main
+  {
+    operation: 'communication.moderation.case.read',
+    requirement: 'BP-COMMS-MODERATION-ACCESS-001',
+    binding: 'GET /api/v1/communication/moderation/cases/:reportId',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'communication.moderation.case.triage',
+    requirement: 'BP-COMMS-MODERATION-ACCESS-001',
+    binding: 'POST /api/v1/communication/moderation/cases/:reportId/triage',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'communication.moderation.case.decision',
+    requirement: 'BP-COMMS-MODERATION-ACCESS-001',
+    binding: 'POST /api/v1/communication/moderation/cases/:reportId/decision',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'communication.moderation.case.appeal',
+    requirement: 'BP-COMMS-MODERATION-ACCESS-001',
+    binding: 'POST /api/v1/communication/moderation/cases/:reportId/appeal',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'communication.moderation.case.appeal_outcome',
+    requirement: 'BP-COMMS-MODERATION-ACCESS-001',
+    binding:
+      'POST /api/v1/communication/moderation/cases/:reportId/appeal-outcome',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'communication.moderation.decision.restrict',
+    requirement: 'BP-COMMS-MODERATION-ACCESS-001',
+    binding:
+      'POST /api/v1/communication/moderation/decisions/:decisionId/restrictions',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'communication.moderation.decision.restore',
+    requirement: 'BP-COMMS-MODERATION-ACCESS-001',
+    binding:
+      'POST /api/v1/communication/moderation/decisions/:decisionId/restorations',
+    ledger: 'BM-242',
+  },
 ] as const;
 
 const product = (path: string): string =>

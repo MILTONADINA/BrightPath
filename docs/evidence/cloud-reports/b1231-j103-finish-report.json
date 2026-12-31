@@ -1,0 +1,108 @@
+{
+  "verdict": "PARTIAL",
+  "head": "code head 06dc1c9fb4d78a046b5824da269d53729412591d; the branch head is the commit that adds this file",
+  "base": "origin/dev 7901315941 merged, with 813493518a. dev was 216d4d59fe at the end and was not merged again (verdict first).",
+  "why_partial": "The four brief steps are done. Bar point 6 is not proven: the chain test inserts faculty and department directly (see not_done).",
+  "done": [
+    "1 merges of 813493518a and origin/dev; one conflict in school-capability.catalogue.ts (kept all three pairs); migration renamed supabase/migrations/20261230003500_university_course_writer.sql",
+    "2 operation catalogue, openapi.json, shared projection, portal capability ids, wire-contract inventory, G5.5 and G3.3 pins (scripts/census-pins.mjs --write), production admission census (spec -u, then vendor-backend-jest-inputs --write). Dart clients not touched.",
+    "3 backend/src/university/university-course-catalogue.release.spec.ts",
+    "4 backend/src/university/university-course-chain.FR-025.repo-contract.test.ts",
+    "found by comparing failure CONTENT with dev, then fixed: paging mode on the three list reads (university-course-catalogue-read.service.ts, dto/university-course-catalogue-response.dto.ts); labels for the two grants (auth/role-grants/school-capability.labels.ts); ProjectedResponse on the seven routes; BrightPathValidationPipe in the earlier FR-025 test; seven G3.3 scenario rows (common/tenancy/G3.3.university-course-rows.spec-helper.ts); portal showed a 5xx as a definite answer (pages/university/course-catalogue/CatalogueFailure.tsx), now unknown outcome, with receipt suite and receipt-census entry"
+  ],
+  "checklist": {
+    "1_menu_entry": "yes: apps/portal/src/hooks/useRoleNavigation/nav-bound-screens.ts:60; bindings in components/navigation/capability-projection/navOperationBindings.ts:155,166; FR-025.courseCatalogue.test.tsx",
+    "2_picked_from_lists": "yes: department is a select (CourseForm.tsx:61); courses and drafts are chosen from tables; no typed id",
+    "3_route_mounted": "yes: apps/portal/src/routes/support.routes.tsx:168; backend UniversityModule",
+    "4_admitted_by_stored_grant": "yes: backend/src/university/university-course-chain.FR-025.repo-contract.test.ts; both course grants are issued by POST access/schools/:id/capabilities",
+    "5_catalogue_row_for_every_route": "yes: seven pending rows (list, draft_list, department_list, draft, draft_edit, publish, retire), PINNED lines; on no release list; check-release-catalogue shows the same 17 unmapped routes as dev; unmapped baseline unchanged",
+    "6_real_guard_chain_admit_and_refuse": "yes for the route's own guards: admit, no grant, other school, support session in backend/src/university/university-course-chain.FR-025.repo-contract.test.ts. AppModule's global guards are not in that test app."
+  },
+  "tests": {
+    "release spec + 43 cases": "Tests: 43 passed, 43 total",
+    "chain": "Tests: 1 passed, 1 total (first runs failed on the test's own raw-query stub; fixed by writing real elevation rows)",
+    "receipt suite before the fix": "Tests 3 failed | 1 passed (4)",
+    "portal feature-88 + receipts after": "Tests 2 failed | 52 passed (54); both are g52 census failures dev also has",
+    "touched backend folders, full run at e44f2e0da3": "unit 43 failed, 18416 passed (dev 36 failed, 18364 passed; 7 of the extra were the G3.3 rows, fixed after); repo-contract 9 failed, 548 passed (dev 10 failed)",
+    "on the code head, narrower set (separation, G3.3, G5.5, production census, university, role-grants/school-capability*)": "Tests: 3 failed, 3458 passed, 3461 total; all three fail on dev (G1.6, G3.3 enumeration, research catalogue) and none lists a course operation",
+    "university repo-contract on the code head": "Tests: 26 passed, 26 total",
+    "backend suites outside the touched folders that read the catalogue, openapi, schema or migrations": "unit 2237 passed, 5 failed; repo-contract 514 passed, 28 failed; the same names fail on dev 7901315941",
+    "portal whole suite (before the receipt fix)": "Tests 13 failed | 30253 passed (30266); dev fails the same 13 test names; this branch's two extra census entries were inside two of them and are fixed"
+  },
+  "checks": {
+    "backend tsc --noEmit": "exit 0",
+    "portal typecheck": "0 errors (baseline 0)",
+    "unbounded-queries": "PASS: 8978 backend files, 1888 findMany calls, zero unbounded",
+    "god-files": "PASS: 8471 source files scanned with four per-tree floors",
+    "[36]": "PASS",
+    "[43]": "PASS",
+    "[44]": "PASS",
+    "[72] persistence, check-migration-rls, check-restore-note-dependencies, migration review": "exit 1 on branch and dev with identical output",
+    "openapi": "exported with SWAGGER_EXPORT=true and the placeholder env of check-openapi-freshness.mjs. That gate itself fails on dev too: TS2304 Cannot find name 'jest' in src/common/testing/app-module-routes.spec-helper.ts, so the bytes are not confirmed by it",
+    "wire-contract": "inventory written; remaining floor and baseline failures are dev's"
+  },
+  "changed_assertions": [
+    "university.service.spec.ts, university-chair-page.helper.spec.ts, university-chair-sections.service.spec.ts, university-coverage-gaps.spec.ts, university-leader-dashboard.helper.spec.ts: expected where clauses now carry retired_at: null",
+    "apps/portal FR-010.everyBoundScreenEntry.test.tsx: /university/course-catalogue added to NOT_IN_RELEASE_BUILD",
+    "apps/portal FR-010.prototypeModulesAbsent.test.ts: the new binding added to the reviewed snapshot with reason and ledger BM-242 (NOT a list A operation; needs a reviewer to accept it)",
+    "release-catalogue-fr-007.spec.ts: 7 PINNED lines; release-list-cites-registered-rows: 7 pending rows",
+    "G5.5 pins 3376->3383 and 296->303; G3.3 pins 206->213 plus UniversityCourseCatalogueGuard 7",
+    "G1.6 census: draft, draft_edit, publish as two-actor, retire as FINDING, three reads single-actor",
+    "FR-025 writer test: ValidationPipe replaced by BrightPathValidationPipe",
+    "production admission census rows, intentless-writers.json (+lib/api/university/course-catalogue.ts), receipt-census.json (+CourseCataloguePage.tsx with its suite; residue unchanged)"
+  ],
+  "design_choices": [
+    "own guard admits only the stored grant; reads accept either duty, writes one; MFA required for both",
+    "university_courses holds the current published version; drafts and history are in university_course_versions; a course keeps its department",
+    "tenant-wide unique code index dropped; the writer enforces one code per school among live courses in a Serializable transaction",
+    "retiring removes an open draft of that course; chair course lists and new sections exclude retired courses",
+    "deleting a department removes its drafts",
+    "from feature/cloud-item-j103-20261222 only the school-scoped shared count idea was taken; its count from catalogue publications is replaced by the brief ruling; id FR-025 avoids its number",
+    "the course guard does not read x-tenant-id: the scope is the session tenant's grants, so a supplied header neither widens nor moves it (G3.3 row pins ADMIT of own school)",
+    "retire is listed as a G1.6 finding: it is refused without the publish grant but not compared with the drafter",
+    "edit, publish and retire send no intent: edit and publish carry expected_revision, retire is repeat-safe"
+  ],
+  "owner_questions": [
+    {
+      "question": "Course drafting and publishing need a second factor?",
+      "default_taken": "university.course.draft and .publish require MFA",
+      "owner_decisions_row": "| J103 FR-025 | Course drafting and publishing need a second factor | PROVISIONAL default: university.course.draft and .publish require MFA | open | owner confirms before main |",
+      "ledger_line": "BM-242 b1231-J103: PROVISIONAL, course drafting and publishing need a second factor: university.course.draft and .publish require MFA; supervisor ruling 2026-12-23, owner confirms before main."
+    },
+    {
+      "question": "A publisher cannot publish a draft they wrote or edited?",
+      "default_taken": "refused as COURSE_PUBLISHER_IS_DRAFTER, on top of the capability pair",
+      "owner_decisions_row": "| J103 FR-025 | A publisher cannot publish a draft they wrote or edited | PROVISIONAL default: refused as COURSE_PUBLISHER_IS_DRAFTER, on top of the capability pair | open | owner confirms before main |",
+      "ledger_line": "BM-242 b1231-J103: PROVISIONAL, a publisher cannot publish a draft they wrote or edited: refused as COURSE_PUBLISHER_IS_DRAFTER, on top of the capability pair; supervisor ruling 2026-12-23, owner confirms before main."
+    },
+    {
+      "question": "Sections follow the current course version?",
+      "default_taken": "a new version updates name and credits seen by existing sections and enrolments; earlier versions are kept",
+      "owner_decisions_row": "| J103 FR-025 | Sections follow the current course version | PROVISIONAL default: a new version updates name and credits seen by existing sections and enrolments; earlier versions are kept | open | owner confirms before main |",
+      "ledger_line": "BM-242 b1231-J103: PROVISIONAL, sections follow the current course version: a new version updates name and credits seen by existing sections and enrolments; earlier versions are kept; supervisor ruling 2026-12-23, owner confirms before main."
+    },
+    {
+      "question": "Course codes are unique per school, not per tenant?",
+      "default_taken": "a retired code can be used again; the tenant-wide unique index is dropped",
+      "owner_decisions_row": "| J103 FR-025 | Course codes are unique per school, not per tenant | PROVISIONAL default: a retired code can be used again; the tenant-wide unique index is dropped | open | owner confirms before main |",
+      "ledger_line": "BM-242 b1231-J103: PROVISIONAL, course codes are unique per school, not per tenant: a retired code can be used again; the tenant-wide unique index is dropped; supervisor ruling 2026-12-23, owner confirms before main."
+    },
+    {
+      "question": "Retiring a course removes its open draft?",
+      "default_taken": "the audit row records the number removed",
+      "owner_decisions_row": "| J103 FR-025 | Retiring a course removes its open draft | PROVISIONAL default: the audit row records the number removed | open | owner confirms before main |",
+      "ledger_line": "BM-242 b1231-J103: PROVISIONAL, retiring a course removes its open draft: the audit row records the number removed; supervisor ruling 2026-12-23, owner confirms before main."
+    }
+  ],
+  "migration_version": "20261230003500",
+  "not_done": [
+    "bar 6: faculty, department, school administrator and membership rows are inserted by the chain test. Product writers exist (university/university-faculty-create.service.ts:50, university-departments-mutations.service.ts:59); that a person on the operator chain is admitted to them was not checked",
+    "grant-only admission through AppModule's full global guard chain waits for staff admission on dev",
+    "bar 3: GET /me/capabilities was not called for real; the portal tests answer it",
+    "release spec proves release refusal only: it opens SupabaseGuard and the course guard",
+    "Dart clients (packages/dart-sdk and /mobile) are stale against openapi.json: join step",
+    "requirement registration for BP-UNIVERSITY-COURSE-{LIST,DRAFTLIST,DEPARTMENT,DRAFT,EDIT,PUBLISH,RETIRE}-001",
+    "portal files are not prettier-formatted (eslint clean); no browser run",
+    "eslint on src/university reports one pre-existing parse error for research-catalogue.pglite-runner.mjs"
+  ]
+}

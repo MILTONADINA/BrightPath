@@ -1,0 +1,149 @@
+{
+ "brief": "lead-b1231-map-tertiary-attendance (J147, J148, P5-43)",
+ "verdict": "PARTIAL",
+ "branch": "feature/cloud-b1231-map-tertiary-attendance",
+ "head": "aec71a0e43236aeafc86462d91fd276e0e123728",
+ "head_note": "code head; the commit that adds this report follows it",
+ "merged_dev": "2315b5d90a",
+ "hand_written_lines": 1142,
+ "done": [
+  "The empty role map is gone: nine named school capabilities admit, from the stored grant only (backend/src/common/capabilities/tertiary-attendance.capabilities.ts, backend/src/tertiary-attendance/tertiary-attendance-admission.guard.ts, backend/src/tertiary-attendance/tertiary-attendance-held.helper.ts)",
+  "qr.respond asks the caller's own live student record, not a grant (held helper); it still answers refused, see PROVISIONAL",
+  "Second lock: the activation flag is on only where the runtime is not release-restricted (backend/src/tertiary-attendance/tertiary-attendance-admission.service.ts)",
+  "Fifteen catalogue rows, pending BP-TERTIARY-* ids, deny_only, PENDING_REGISTRATION and PINNED lines; G3.3 decider and 15 prover rows"
+ ],
+ "spec_map": [
+  {
+   "criterion": "AC1 stored grant only, from an empty school",
+   "clause": "features/feature-85 b1231 subsection",
+   "test": "backend/src/tertiary-attendance/tertiary-attendance-stored-grant.http.spec.ts 'admits the named holder...' and 'AC1...'",
+   "red": "capability must be one of the following values: ... (400, roster.read not in the catalogue)",
+   "green": "5/5; admission reaches the store",
+   "code": "admission.guard.ts, held.helper.ts, school-capability.catalogue.ts"
+  },
+  {
+   "criterion": "AC2 second factor on publish and both corrections",
+   "clause": "same",
+   "test": "backend/src/tertiary-attendance/tertiary-attendance-stored-grant.http.spec.ts (session.correct, both sides); publish and record.correct have no own test",
+   "red": "not recorded separately",
+   "green": "passes",
+   "code": "school-capability.catalogue.ts (REQUIRED)"
+  },
+  {
+   "criterion": "AC3 biometric, QR, NFC stay refused",
+   "clause": "same; feature 85 FR-009, FR-010",
+   "test": "backend/src/tertiary-attendance/tertiary-attendance-stored-grant.http.spec.ts 'AC3, AC5...'; G3.3 rows",
+   "red": "not recorded separately",
+   "green": "passes",
+   "code": "admission.service.ts"
+  },
+  {
+   "criterion": "AC4 qr.respond by the learner's record",
+   "clause": "same",
+   "test": "backend/src/tertiary-attendance/tertiary-attendance-stored-grant.http.spec.ts describe AC4 (helper level, not HTTP)",
+   "red": "not recorded separately",
+   "green": "passes",
+   "code": "held.helper.ts"
+  },
+  {
+   "criterion": "AC5 card revocation stays refused",
+   "clause": "same",
+   "test": "backend/src/tertiary-attendance/tertiary-attendance-stored-grant.http.spec.ts 'AC3, AC5...'",
+   "red": "not recorded separately",
+   "green": "passes",
+   "code": "no capability exists for it"
+  }
+ ],
+ "changed_assertions": [
+  "tertiary-attendance-admission.service.spec.ts: guard tests rewritten (guard is async, asks the stored grant; role list 'lecturer' no longer admits)",
+  "tertiary-attendance-sessions-wiring.spec.ts: guard refusal is now a rejected promise",
+  "tertiary-attendance-capture-wiring.spec.ts, -evidence-wiring.spec.ts: guard import path",
+  "tertiary-attendance-evidence-flow.helper.spec.ts: the actor's ids come from the held rows, not request.authorizedRoles",
+  "release-catalogue-fr-007, -us-39.3, G5.5 spec, release-list-cites-registered-rows: the fifteen lines added",
+  "G3.3 first-half spec and catalogue-scope-census spec-helper: a prover kind, its 15 rows and one decider"
+ ],
+ "regenerated_by_writer": [
+  "apps/portal/src/tests/support/capability-ids.generated.json",
+  "docs/security/inventories/production-mode-admission-census.{json,md} and its vendored copy",
+  "backend/release-catalogue-unmapped.baseline: 15 lines removed (shrink only)"
+ ],
+ "commits": [
+  "c744e58103 Spec: stored school grants and runtime activation for tertiary attendance (feature 85)",
+  "b22733bddb Test: tertiary attendance admitted by stored grant from an empty school (red before the admission change)",
+  "228caec605 Replace the empty tertiary attendance role map with stored school capabilities and activate the flag outside release-restricted runtimes",
+  "ab71e5bf5c Catalogue the fifteen tertiary attendance routes as pending deny-only rows",
+  "54632aab4c Regenerate the portal capability ids and the admission census with their writers",
+  "063395d942 Test: G3.3 decider and rows for the tertiary attendance routes",
+  "92d02049bf Pass the held capability ids to the evidence flow from the held rows (type check)",
+  "3418c57c54 Lint: drop an unnecessary assertion",
+  "47760e0602 Merge remote-tracking branch 'origin/dev' into feature/cloud-b1231-map-tertiary-attendance",
+  "aec71a0e43 Drop formatting-only changes to three delegation specs"
+ ],
+ "not_done": [
+  "Persistence: the store ports are still refusing (tertiary-attendance-store.port.ts:299 DisabledTertiaryAttendanceStore; tertiary-attendance-evidence-flow.helper.ts:252 DisabledTertiaryAttendanceEvidenceStore). An admitted caller gets TERTIARY_ATTENDANCE_DISABLED. The store is in flight on lane 5 (ef3a8228a6, not lifted); it needs migrations and no numbers were given. No list has a writer: sessions, rosters and records cannot be written, so no item is finished.",
+  "Screens: no portal screen calls these 15 routes, so no menu entry and no picker was added.",
+  "INV-VERIFY-202 is red from the new rows: GET /api/v1/tertiary/attendance/sessions and /sessions/:id/roster state no pagination mode. It needs a response DTO field and a regenerated openapi.json (lane 5 has it for the sessions page DTO). Not edited here.",
+  "J148 policy rows and J147 grant table as governed records: not built (decisions controller is feature 86 and outside this map)."
+ ],
+ "join_steps": [
+  "G5.5 pins (release-operation-disabled.census.G5.5.pins.json): typedCatalogueBindings 383 -> 398 measured, compiledBindings 3433 unchanged",
+  "G3.3 pins (G3.3.catalogue-scope-census.pins.json): cataloguedTenantRoutes 221 -> 236; deciderCounts add TertiaryAttendanceAdmissionGuard 15",
+  "Lane 5 (91bdc199d4) catalogues the same 15 ids and bindings without deny_only: keep one set, or FR-007 unique binding fails"
+ ],
+ "migration_numbers_needed": 8,
+ "migration_numbers_note": "count of the tertiary attendance store migrations on lane 5; no migration is added by this piece",
+ "PROVISIONAL": [
+  "Activation flag on only outside release-restricted runtimes; no release profile lists course attendance",
+  "Second factor: the session's proven factor, not a fresh step-up; the publisher-differs-from-drafter rule belongs to the unbuilt store",
+  "qr.issue, qr.respond, nfc.batch refused: no FR-010 method approval record exists",
+  "nfc.card.revoke refused: no capability for it",
+  "qr.respond still needs the 'student' label at RolesGuard besides the student record",
+  "Rows are deny_only (default 19) though no platform operator row is among them",
+  "session.list asks roster.read, so a learner cannot list sessions"
+ ],
+ "owner_questions": [
+  "Which capability revokes a lost or shared NFC card?",
+  "Who approves the QR and NFC capture methods (FR-010), and by which signed act?",
+  "Should a learner read their own course session list without a grant?"
+ ],
+ "design_choices": [
+  "One guard decides all 15 routes from the stored grant and narrows organizationScope to the held schools",
+  "Capability ids reach the services in authorizedRoleRows; authorizedRoles is no longer overwritten"
+ ],
+ "self_check": {
+  "1_menu_entry": "no screen exists for these routes: not applicable, none added",
+  "2_picked_from_lists": "no screen added",
+  "3_route_mounted": "yes, TertiaryAttendanceModule; G5.5 sees the compiled routes",
+  "4_admitted_by_stored_grant": "yes for 9 operations, a holder with no role label is admitted (tested); qr.respond by relationship; 6 operations admit nobody",
+  "5_catalogue_row_each_route": "yes, 15 rows, pending ids, deny_only",
+  "6_real_guard_chain_test": "over HTTP for session.list and session.correct (admit, no grant, sibling school, support session); the other operations by the G3.3 rows, which run the admission guard alone",
+  "7_type_checks": "backend tsc -p tsconfig.json exit 0; portal typecheck 0 errors (baseline 0)",
+  "8_no_key_like_values": "yes",
+  "who_writes_the_list": "access_grants: POST /access/role-grants and POST /access/schools/:id/capabilities (existing permissions panel). Attendance sessions, rosters, records: no writer yet (NOT FINISHED)"
+ },
+ "tests": {
+  "tertiary folders": "Tests: 732 passed, 732 total",
+  "eleven touched folders, head": "Test Suites: 19 failed, 842 passed, 861 total; Tests: 26 failed, 13530 passed, 13556 total",
+  "same folders, base b4c62eb839 (before dev moved)": "Test Suites: 16 failed, 843 passed, 859 total; Tests: 20 failed, 13476 passed, 13496 total",
+  "new reds against that base, by test name": "6: G3.3 routes count, G3.3 partition counts, G5.5 x3 (pins), INV-VERIFY-202 (not_done)",
+  "src/university, head": "1 failed, 2580 passed (research-catalogue.http release refusal; also red on the old base)",
+  "admission census": "Tests: 3 passed, 3 total (rewritten by its writer)"
+ },
+ "checks": {
+  "gate 36": "PASS: 683 Flutter test files - 0 orphans (last line)",
+  "gate 43": "applied-schema deps: 0 RPC / 0 table / 0 column unapplied (baseline 0/0/0); PASS",
+  "gate 44": "PASS (both scripts)",
+  "required-check scripts": "not run: could not tell which two scripts the rules mean",
+  "gate 72": "FAIL: NEW FR-014 NULLABLE_TENANT_ID subscription_policy_drafts (dev's tables; same on the base)",
+  "check-migration-rls": "new violation platform_trial_term_versions: unclassified-no-tenant-id (dev's; this piece adds no migration)",
+  "restore notes": "PASS: restore-note dependencies - 292 notes, 0 problems",
+  "release catalogue": "entries=405 failures=24 unmapped_new=23 (the old base also had failures=24 unmapped_new=23)",
+  "wire contract": "FAIL: baseline lists hr_staff_assignments.effective_to as unmapped but it is mapped or gone (similar on the base)",
+  "openapi freshness": "NOT VERIFIED: the check's own build fails on TS2304 'jest' in app-module-routes.spec-helper.ts, identically on the base; npm run build passes",
+  "unbounded-queries": "PASS: 9135 backend files, 1942 findMany calls, zero unbounded",
+  "god-files": "PASS: 8576 source files scanned with four per-tree floors"
+ },
+ "guard_refusals": [
+  "PreToolUse guard-dangerous-bash: 'Refusing: git checkout/restore overwrites uncommitted work - needs a human', on a compound command that would have moved the scratch base worktree to the new origin/dev. Not retried in another spelling; the base comparison therefore uses b4c62eb839."
+ ]
+}

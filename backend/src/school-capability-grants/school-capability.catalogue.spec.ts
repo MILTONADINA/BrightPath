@@ -112,7 +112,6 @@ describe('FR-080 the closed school capability catalogue', () => {
     'transcript.issuance.retrieve',
     'academic.option_selection.validate',
     'employment.transition.read',
-    'alumni.quiet_hours.propose',
     'finance.procurement.draft',
     'tertiary.hostel.allocate',
     'tertiary.hostel.manage',

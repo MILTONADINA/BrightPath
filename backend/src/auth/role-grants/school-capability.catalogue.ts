@@ -162,10 +162,6 @@ export const SCHOOL_CAPABILITIES: Readonly<
   'alumni.job.post': { spec: '47:139', mfa: 'NONE' },
   'alumni.newsletter.approve': { spec: '47:173', mfa: 'REQUIRED' },
   'alumni.newsletter.compose': { spec: '47:173', mfa: 'NONE' },
-  'alumni.outcomes.employment.read': { spec: '49:27', mfa: 'NONE' },
-  'alumni.outcomes.geography.read': { spec: '49:27', mfa: 'NONE' },
-  'alumni.outcomes.regulator.correct': { spec: '49:54', mfa: 'REQUIRED' },
-  'alumni.outcomes.regulator.submit': { spec: '49:54', mfa: 'REQUIRED' },
   'alumni.quiet_hours.propose': { spec: '47:683', mfa: 'NONE' },
   'alumni.profile_consent.award.link': { spec: '50:54', mfa: 'NONE' },
   'alumni.profile_consent.directory.administer': {

@@ -130,11 +130,6 @@ const GROUPS: Readonly<Record<string, Readonly<Record<string, string>>>> = {
     'alumni.job.post': 'Post jobs for alumni',
     'alumni.newsletter.approve': 'Approve alumni newsletters',
     'alumni.newsletter.compose': 'Write alumni newsletters',
-    'alumni.outcomes.employment.read': 'View graduate employment outcomes',
-    'alumni.outcomes.geography.read': 'View where graduates are',
-    'alumni.outcomes.regulator.correct':
-      'Correct outcomes sent to the regulator',
-    'alumni.outcomes.regulator.submit': 'Send outcomes to the regulator',
     'alumni.quiet_hours.propose': 'Draft alumni quiet-hours rules',
     'alumni.profile_consent.award.link': "Link awards to an alumnus's profile",
     'alumni.profile_consent.directory.administer':

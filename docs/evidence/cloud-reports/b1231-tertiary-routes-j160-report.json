@@ -1,0 +1,147 @@
+{
+  "verdict": "PARTIAL",
+  "base": "origin/feature/q-join-ready-20261230 @08d38363fa",
+  "head": "3de19a0070c5958c9cb91a5b3c948c6bc68cb786 (last code commit; this report is committed on top of it)",
+  "items": {
+    "J160 competency rule versions": {
+      "verdict": "PARTIAL",
+      "done": [
+        "menu entry 'Competency rules': apps/portal/src/components/navigation/capability-projection/navOperationBindings.ts:154, apps/portal/src/hooks/useRoleNavigation/nav-bound-screens.ts:67, apps/portal/src/routes/support.routes.tsx:126",
+        "certification rule version chosen from a list: backend/src/tvet/tvet-producer-choices.controller.ts:42",
+        "school-named approver admitted through the real guard chain; refused unnamed, wrong family, other school, release-restricted, support session: backend/src/tvet/competency/tvet-producer-named.guard.ts:69; backend/src/tvet/tvet-producer-named-approver.http.spec.ts:195-262",
+        "catalogue row tvet.competency_rule_request.choices, pending, on no release list: backend/src/release-catalogue/release-catalogue.entries.ts:7460"
+      ],
+      "missing": [
+        "Verifier LOW F4 on 20aa0bc2a5 (not fixed): accreditor vocabulary and regulator authority capabilities are not in the school catalogue, so certification rule versions cannot be produced through the product on the operator chain; the list can be empty for a real school",
+        "Dart clients (packages/dart-sdk) not regenerated: no Dart toolchain here"
+      ]
+    },
+    "J162 outcome invalidations": {
+      "verdict": "PARTIAL",
+      "done": [
+        "same page and menu entry, second tab; second duty id: navOperationBindings.ts:166",
+        "learner and outcome chosen from lists: backend/src/tvet/tvet-producer-choices.controller.ts:60",
+        "admit and refusals as above on the /tvet/outcome-invalidation routes: backend/src/tvet/tvet-outcome-invalidation.controller.ts:70-137",
+        "catalogue row tvet.outcome_invalidation_request.choices: backend/src/release-catalogue/release-catalogue.entries.ts:7485"
+      ],
+      "missing": [
+        "Dart clients",
+        "the invalidation reviewer card shows no learner identity (screen as inherited)"
+      ]
+    },
+    "J161": {
+      "verdict": "NOT BUILT",
+      "why": "its screen and way in belong to another lane (lead-b1229-b3-alumni-tvet-screen-access/finish; branch cloud-b1229-b3-alumni-tvet-access-finish a1c1812584)"
+    },
+    "verifier cloud-verify-b1229-q-tertiary-build-20aa0b": {
+      "MEDIUM F1": "fixed by the merged finish branch (62ed634be1); academic period specs pass",
+      "HIGH": "none reported",
+      "LOW F2-F5": "not addressed"
+    }
+  },
+  "spec_map": [
+    {
+      "criterion": "AC1 named approver with no role label admitted; all others refused",
+      "clause": "features/feature-91-tvet-competency.md:126 J160-J162-SCREENS",
+      "test": "backend/src/tvet/tvet-producer-named-approver.http.spec.ts",
+      "red": "before code: 28 failed, 38 passed (66)",
+      "green": "66 passed (69 with the AC3 cases added later)",
+      "code": "backend/src/tvet/competency/tvet-producer-named.guard.ts:69"
+    },
+    {
+      "criterion": "AC2 form lists: admitted only by nomination, at most 100 rows, own certification versions only, not-invalidated outcomes only",
+      "clause": "J160-J162-SCREENS",
+      "test": "backend/src/tvet/competency/tvet-producer-choices.pglite.spec.ts; backend/src/tvet/tvet-producer-named-approver.http.spec.ts",
+      "red": "NO red line for the pglite file: written after the helper",
+      "green": "6 passed",
+      "code": "backend/src/tvet/competency/tvet-producer-choices.helper.ts"
+    },
+    {
+      "criterion": "AC3 approve duty published and the sidebar follows it",
+      "clause": "J160-J162-SCREENS",
+      "test": "apps/portal/src/pages/tvet/rule-publication/RulePublication.J160-J162.test.tsx; backend/src/tvet/tvet-producer-named-approver.http.spec.ts:264",
+      "red": "portal, with the pre-change screen: 3 failed, 1 passed (4)",
+      "green": "4 passed; AC3 backend cases call approverDutiesOf, not GET /me/capabilities (that spec is red on base)",
+      "code": "backend/src/auth/role-grants/pending-route-admissions.ts:92"
+    }
+  ],
+  "tests": {
+    "backend touched folders (role-grants, capabilities, institution-rules, release-catalogue, tvet, university)": "head: Test Suites: 6 failed, 564 passed, 570 total / Tests: 8 failed, 7228 passed, 7236 total. base: 6 failed, 562 passed, 568 / 8 failed, 7145 passed, 7153. Same failing names. After the last two lint-only commits: institution-rules 15 suites, 144 passed.",
+    "backend repo-contract (jest.repo-contract.config.js)": "head: 8 suites failed, 173 passed (181); 39 tests failed, 1494 passed. The base run did not finish inside 590s, so it gives no totals; 36 of the head failing names also appear in it, two more (wave-j and wave-m criteria maps: stale conduct migration names) fail on base when run alone, and boot-baseline-v2 'owner show' fails here only because backend/dist is not built in this tree.",
+    "release-list-cites-registered-rows": "67 passed, 67 total",
+    "portal": "whole suite before the last fixes: 7 files / 15 tests failed, 30243 passed. Two of the 15 were mine and are fixed; the 7 files re-run on head and base give the same 13 failing names. No base run of the whole suite.",
+    "portal typecheck": "PASS, 0 errors",
+    "backend tsc": "clean",
+    "eslint on touched backend files": "clean"
+  },
+  "checks_final_lines": {
+    "unbounded-queries": "PASS: 8976 backend files, 1885 findMany calls, zero unbounded",
+    "god-files": "PASS: 8471 source files scanned with four per-tree floors",
+    "[36] portal orphan tests": "PASS",
+    "[43] applied schema deps": "PASS",
+    "[44] behavioural proofs and cross-surface proofs": "PASS",
+    "both required-check scripts": "NOT RUN: no script by that name found",
+    "[72] persistence contract": "red on base and head alike (15 NEW on both)",
+    "check-migration-rls": "6 new violations on base and head alike (platform pricing tables)",
+    "check-restore-note-dependencies": "FAIL: 292 notes, 29 problems (base and head alike)",
+    "release catalogue check": "failures=17 unmapped_new=17, identical set on base and head",
+    "wire-contract check": "base-red; head adds one line: scripts/wire-contract-inventory.json is stale (join step)",
+    "check:openapi-freshness": "fails on base (TS2304 'jest' in common/testing/app-module-routes.spec-helper.ts); openapi.json was exported with a temporary type shim in a scratch tree",
+    "gitleaks origin/dev..HEAD": "15 commits scanned, no leaks found (re-run before the final push)"
+  },
+  "changed_assertions": [
+    "release-catalogue-fr-007.spec.ts PINNED: 13 lines added",
+    "release-list-cites-registered-rows.repo-contract.test.ts: pending entries added (both merge sides plus 2)",
+    "FR-010.prototypeModulesAbsent.test.ts: one reviewed binding added",
+    "FR-010.everyBoundScreenEntry.test.tsx: route added to NOT_IN_RELEASE_BUILD (the test asserts it is absent from a production build)",
+    "portal-capability-id-census.test.ts: two approve duty ids added to HIDDEN_ON_STAGING; they are published to named approvers, not hidden - owner to confirm this is the right list",
+    "tertiary-academic-period.spec.ts: draft list now {items, pagination} instead of a bare array",
+    "staff-grant-routes.census.spec.ts: one test added for nomination-checked routes"
+  ],
+  "also_changed": [
+    "merged origin/feature/cloud-b1229-b3-tertiary-finish (62ed634be1) and cherry-picked the screen commits 765d09a1d9 and ac7e89b22a",
+    "two merged list reads failed INV-VERIFY-202: GET tertiary/academic-periods/drafts now returns {items, pagination: STATIC_BOUNDED}; competency-rule-publications adds pagination: LIVE_KEYSET",
+    "two lint errors carried in from the finish branch cleared"
+  ],
+  "commits": [
+    "7d8032d41b Merge remote-tracking branch 'origin/feature/cloud-b1229-b3-tertiary-finish' into feature/cloud-b1231-tertiary-routes-j160",
+    "f4e4c37bed feat(portal): competency rule and outcome invalidation screen (J160, J162)",
+    "6aa9be6043 fix(portal): wrap the unit screen test in a router; drop an unused envelope fallback (J160, J162)",
+    "c6659c4c1e feat(tertiary,tvet): a school-named approver is admitted to the rule and invalidation routes, with form lists (J160, J162)",
+    "01c95e7853 feat(portal): menu entry and list choices for the competency rule and invalidation screen (J160, J162)",
+    "6012ae295a fix(tertiary): the two merged list reads state their paging mode; record the new nav binding",
+    "7a2d65a99d test(portal): account for the competency rule screen's two approve-duty asks and its unreleased address",
+    "6447b3abd5 fix(tertiary): export the paging modes to the contract and its one list assertion",
+    "b2eb62e414 style: clear two lint errors carried in from the tertiary finish branch",
+    "3de19a0070 style: drop the import the lint fix left unused"
+  ],
+  "migration_numbers_needed": 0,
+  "migration_note": "20261229213900_tertiary_academic_period_drafts.sql is carried from the tertiary branch, not written here; renumber at join if main requires",
+  "join_steps": [
+    "regenerate Dart projections",
+    "node scripts/check-wire-contract-roundtrip.mjs --write",
+    "generate-portal-capability-ids.mjs writes quoted approver_duties keys for quoted family names",
+    "reconcile route-admission and navOperationBindings edits with cloud-b1229-b3-alumni-tvet-access-finish"
+  ],
+  "guard_refusals": [
+    "PreToolUse:Bash hook error: [command hook 3]: [guard-dangerous-bash] Refusing: rm -rf outside temp/build dirs needs a human  (rm -rf dist in a scratch worktree; not retried, the build was run without removing anything)",
+    "PreToolUse:Bash hook error: [command hook 3]: [guard-dangerous-bash] Refusing: git checkout/restore overwrites uncommitted work \u2014 needs a human  (moving a scratch worktree to the base; then committed the scratch tree and used git switch, as the rules describe)"
+  ],
+  "secret_ancestry": "012b1416b8, 2b1a9d22df, a432f79de9, fd6f990fd5 are not objects in this clone, so no fetched head contains them",
+  "not_done": [
+    "J161",
+    "Dart clients",
+    "F4 and other LOW findings",
+    "whole portal and complete repo-contract base runs",
+    "required-check scripts"
+  ],
+  "owner_must_add": [
+    "confirm the two pending requirement ids BP-TVET-RULE-CHOICES-001 and BP-TVET-INVALIDATION-CHOICES-001 and the two approve duties before main",
+    "the screen is on no release list, so a release-restricted build does not show it"
+  ],
+  "questions": [
+    "PROVISIONAL: may any current staff draft, or is a separate drafter capability wanted? Default: with no role label only a school-named approver of the family; the role-label door is unchanged.",
+    "PROVISIONAL: named approvers see learner names, outcomes and their own certification versions through the new choice reads. Acceptable?",
+    "An author never decides their own request, so publishing needs a second named approver. Role-label holders who are not named lose the pickers. Both intended?"
+  ]
+}

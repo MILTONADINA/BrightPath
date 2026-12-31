@@ -1,0 +1,77 @@
+{
+  "verdict": "PARTIAL",
+  "head": "e498e1551b (code head; this report is the one commit after it)",
+  "base": "origin/feature/cloud-b1229-b3-research-approver-j015 978b94f2a3 (c07f5d847d plus three commits). Merged origin/feature/cloud-b1231-exam-writers 1db2ed44e4 (cfefaec36a) and origin/dev a609c822ae (6d8d54ff21). origin/dev later moved to d66c5ee934; not merged (verdict-first rule). 163dc950c7 was not joined by itself.",
+  "items": {
+    "1 merges": "done. Operation catalogue, census pins, admission census and its vendored copy were rewritten by their writers. schema.prisma and the pending-registration list kept both sides. Migrations against origin/dev a609c822ae: three added files, no file of dev changed.",
+    "2 rows for the three screen routes": "NOT DONE. GET university/research/supervision/assigned, GET university/research/:id/proposal-versions and GET university/chair/staff/page (backend/release-catalogue-unmapped.baseline:1466, 1464, 1416). All three fail INV-VERIFY-202 NO_MODE (release-catalogue-list-paging.census.spec.ts:155): each needs a response contract change and regeneration of openapi.json and the clients; proposal-versions also needs offset paging changed to keyset; chair/staff/page also needs a G3.3 decider and prover.",
+    "3 J012 menu entry": "done: navOperationBindings.ts and nav-bound-screens.ts, shown to the person the school named (approve duty, feature 41 FR-009e). SCREEN NOT WHOLE: ResearchSupervisionPage.tsx lists only projects the caller supervises, so a named assigner who supervises nobody sees an empty list and cannot reach AssignSupervisorDialog.",
+    "3 J013 menu entry": "done. SCREEN NOT WHOLE: typed project id (ExaminationPage.tsx:97) and typed record ids in the panels.",
+    "3 J014 menu entry": "done. SCREEN NOT WHOLE: typed project id and examiner staff id (ExaminerAppointmentPanel.tsx:75).",
+    "3 J011 ethics approvals screen": "NOT DONE. No screen. No read route lists research projects for the named approver or lists a project's ethics approvals, so a picker needs new routes first. No menu entry and no duty published.",
+    "3 J015 grants screen": "NOT DONE, same reason (no route lists projects for the holder or lists a project's data grants)."
+  },
+  "spec_map": [
+    {
+      "criterion": "the named holder of each of the three research families is answered its duty by GET /me/capabilities, and nobody else (no nomination, sibling school, support session)",
+      "clause": "FR-009e (feature 41)",
+      "test": "staging-approve-duty-admission.spec.ts :: FR-009e the research approver families",
+      "red": "Tests: 3 failed, 18 passed, 21 total",
+      "green": "Tests: 24 passed, 24 total",
+      "code": "backend/src/auth/role-grants/pending-route-admissions.ts APPROVER_DUTY_FAMILIES"
+    },
+    {
+      "criterion": "a holder is offered the screen's menu entry; a person without the duty is offered neither",
+      "clause": "FR-010.a",
+      "test": "apps/portal/src/tests/components/navigation/capability-projection/FR-010.researchApproverEntries.test.ts",
+      "red": "Tests 3 failed | 1 passed (4)",
+      "green": "Tests 4 passed (4)",
+      "code": "navOperationBindings.ts, nav-bound-screens.ts"
+    }
+  ],
+  "self_check": {
+    "1 menu entry": "J012 J013 J014 yes; J011 J015 no screen.",
+    "2 picked from lists": "no: J012 supervisor is picked but the project list is the supervisor's own; J013 J014 have typed ids.",
+    "3 route mounted": "J012 to J014 yes (support.routes.tsx); J011 J015 no.",
+    "4 admitted by a stored grant": "the duty is answered from the stored nomination; the write routes are unchanged from the base.",
+    "5 release row for every screen route": "no: the three routes of item 2.",
+    "6 real guard chain": "GET /me/capabilities only for the new duty (SupabaseGuard stubbed). No new write route; no new admit case for the screens' routes.",
+    "7 type checks": "backend tsc -p tsconfig.json: exit 0; portal typecheck: 0 errors.",
+    "8 made-up secrets": "none added."
+  },
+  "changed_assertions": [
+    "FR-010.prototypeModulesAbsent.test.ts: two reviewed bindings added.",
+    "FR-010.everyBoundScreenEntry.test.tsx: PENDING_IDS now also holds the named-approver duties (they rest on pending ids), so they are checked as absent from a production build and not as listed.",
+    "staging-release-catalogue.adapter.spec.ts: three duty ids added to the published list.",
+    "separation-of-duty.census, G3.3, fr-007 PINNED, pending-registration list, feature 30: the screen route id university.research_decision.issue is now university.research_project_decision.issue, because feature 77 (exam writers) uses the old id for POST governance/research-decisions/capability-issues."
+  ],
+  "other_fixes_from_the_merge": [
+    "school-capability.labels.ts: words for the five university research capabilities the exam writers added without labels.",
+    "research-governance-world.spec-helper.ts: uses BrightPathValidationPipe (FR-005 loose pipe finding)."
+  ],
+  "tests": {
+    "jest_release-catalogue_common_auth_ux-journeys_approver-grants": "before the fixes: head 32 failed of 18610, dev 32 failed of 18578; the new names (labels, loose pipe, published list) were fixed and their files rerun.",
+    "jest_university": "head 1 failed (with labels, fr-005 and adapter specs: 3132 tests); dev 1 failed of 2558; same name.",
+    "jest_release-authority": "2 failed of 2685 before the census rewrite, dev 1 of 2648; the census spec then passed: 3 passed, 3 total.",
+    "repo_contract_and_their_folders": "head 108 failed of 15998, dev 116 failed of 15773; no failing test name is new. The command also collected non-test files, which fail as empty suites on both sides.",
+    "portal": "navigation and research pages 219 passed after the last change to them (research page suites passed in the earlier 303); hooks and layout 3630 passed.",
+    "unbounded_queries": "PASS: 9054 backend files, 1916 findMany calls, zero unbounded",
+    "god_files": "PASS: 8508 source files scanned with four per-tree floors",
+    "sections_36_43_44": "all PASS",
+    "check_release_catalogue": "head entries=353 failures=30 unmapped_new=29; dev entries=316 failures=30 unmapped_new=29; no line differs but the summary",
+    "gitleaks": "origin/dev..HEAD, no leaks found, exit 0"
+  },
+  "not_done": [
+    "Item 2 (three catalogue rows); J011 and J015 screens; list pickers for J012 to J014.",
+    "The research pages' own routes still admit as on the base: a grant-only person is not yet shown to complete J012 to J014 end to end.",
+    "Join step: check-openapi-freshness fails on dev and here (app-module-routes.spec-helper.ts: Cannot find name 'jest'); no route or DTO was changed by this piece.",
+    "Join step: PROFILE-R2-PER-ID-TRACEABILITY.md is byte-equal to dev a609c822ae and its --check reports drift; not written.",
+    "Join step: check-migration-rls still reports platform_region_map_versions and platform_trial_term_versions (dev tables)."
+  ],
+  "owner_must_add": ["Register row for university.research_project_decision.issue (replaces the earlier ask for university.research_decision.issue on that screen route)."],
+  "owner_questions": [
+    "PROVISIONAL (BM-306): publishing approve duties for the three research families. Confirm.",
+    "Who may list research projects for a named ethics, grant, supervisor, result or examiner holder? Default taken: nobody new (no list route added)."
+  ],
+  "migration_numbers_needed": 0
+}

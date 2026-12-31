@@ -2115,8 +2115,6 @@ POST /api/v1/finance/fee-reminders/rules
 POST /api/v1/finance/fee-reminders/rules/:id/toggle
 POST /api/v1/finance/fee-reminders/trigger
 POST /api/v1/finance/fee-structures
-POST /api/v1/finance/fund-allocations
-POST /api/v1/finance/fund-allocations/:id/corrections
 POST /api/v1/finance/households
 POST /api/v1/finance/households/:householdId/students
 POST /api/v1/finance/idempotency/check

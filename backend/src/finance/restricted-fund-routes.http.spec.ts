@@ -301,7 +301,9 @@ describe('AO-7 step-up before any write, then the same intent runs once', () => 
       const replay = await app.call(method, path, body, 'key-step-up-1');
       expect(replay.status).toBe(done);
       expect(replay.body).toEqual(first.body);
-      expect(app.allocations.length).toBeLessThanOrEqual(before + 1);
+      // Done exactly once: one appended row, or one version step for close.
+      expect(app.allocations).toHaveLength(before + (done === 201 ? 1 : 0));
+      expect(app.funds[0].version).toBe(done === 201 ? 1 : 2);
     });
   });
 });

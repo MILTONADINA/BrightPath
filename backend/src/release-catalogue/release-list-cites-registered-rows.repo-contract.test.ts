@@ -476,6 +476,24 @@ const PENDING_REGISTRATION = [
     binding: 'GET /api/v1/finance/fund-allocations/settlements',
     ledger: 'BM-242',
   },
+  // PENDING REGISTRATION, PROVISIONAL (feature 48 FR-005 / FR-006): the two
+  // allocation writes. Reason: no registered id covers them, and a list-A id
+  // would admit them with no one choosing it. Ledger BM-242. Review: verifier
+  // report to be named at the join (this cloud build:
+  // docs/evidence/cloud-reports/b1231-alumni-allocation-finish-report.json)
+  // supervisor ruling 2026-12-23, owner confirms before main
+  {
+    operation: 'finance.fund_allocation.create',
+    requirement: 'BP-FUND-ALLOCATION-CREATE-001',
+    binding: 'POST /api/v1/finance/fund-allocations',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'finance.fund_allocation.correct',
+    requirement: 'BP-FUND-ALLOCATION-CORRECT-001',
+    binding: 'POST /api/v1/finance/fund-allocations/:id/corrections',
+    ledger: 'BM-242',
+  },
   // PENDING REGISTRATION, PROVISIONAL (feature 31 FR-021): the two enrolment
   // prerequisite reads. BP-ENROLMENT-CREATE-001 is on list A and would enable
   // them in every list-A selector with no one choosing them. Owner confirms

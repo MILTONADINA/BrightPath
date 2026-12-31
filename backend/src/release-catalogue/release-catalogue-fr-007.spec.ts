@@ -419,6 +419,66 @@ const PINNED: Record<string, string> = {
   // Feature 48 SL-1 (PENDING REGISTRATION): listed, not admitted.
   'finance.fund_allocation.settlement.list':
     'GET /api/v1/finance/fund-allocations/settlements',
+  'finance.fund_allocation.create': 'POST /api/v1/finance/fund-allocations',
+  'finance.fund_allocation.correct':
+    'POST /api/v1/finance/fund-allocations/:id/corrections',
+  // Feature 48 and alumni rows of this branch (b1231): listed, not admitted.
+  'alumni.event_feedback_grant.choose':
+    'POST /api/v1/alumni/events/:id/feedback-grant',
+  'alumni.event_feedback_grant.read':
+    'GET /api/v1/alumni/events/:id/feedback-grant',
+  'alumni.geography_evidence.list':
+    'GET /api/v1/alumni/outcomes/evidence/geography',
+  'alumni.geography_evidence.publish':
+    'POST /api/v1/alumni/outcomes/evidence/geography/:id/publish',
+  'alumni.geography_evidence.read':
+    'GET /api/v1/alumni/outcomes/evidence/geography/:subjectKey',
+  'alumni.geography_evidence.submit':
+    'POST /api/v1/alumni/outcomes/evidence/geography',
+  'alumni.journey_evidence.list':
+    'GET /api/v1/alumni/outcomes/evidence/journeys',
+  'alumni.journey_evidence.publish':
+    'POST /api/v1/alumni/outcomes/evidence/journeys/:id/publish',
+  'alumni.journey_evidence.read':
+    'GET /api/v1/alumni/outcomes/evidence/journeys/:subjectKey',
+  'alumni.journey_evidence.submit':
+    'POST /api/v1/alumni/outcomes/evidence/journeys',
+  'alumni.metric_values_evidence.list':
+    'GET /api/v1/alumni/outcomes/evidence/metric-values',
+  'alumni.metric_values_evidence.publish':
+    'POST /api/v1/alumni/outcomes/evidence/metric-values/:id/publish',
+  'alumni.metric_values_evidence.read':
+    'GET /api/v1/alumni/outcomes/evidence/metric-values/:subjectKey',
+  'alumni.metric_values_evidence.submit':
+    'POST /api/v1/alumni/outcomes/evidence/metric-values',
+  'alumni.quiet_hours_policy.current':
+    'GET /api/v1/alumni/quiet-hours-policies/current',
+  'alumni.quiet_hours_policy.draft': 'POST /api/v1/alumni/quiet-hours-policies',
+  'alumni.quiet_hours_policy.list': 'GET /api/v1/alumni/quiet-hours-policies',
+  'alumni.quiet_hours_policy.publish':
+    'POST /api/v1/alumni/quiet-hours-policies/:id/publish',
+  'finance.restricted_fund.approve':
+    'POST /api/v1/finance/restricted-funds/:id/approve',
+  'finance.restricted_fund.close':
+    'POST /api/v1/finance/restricted-funds/:id/close',
+  'finance.restricted_fund.draft': 'POST /api/v1/finance/restricted-funds',
+  'finance.restricted_fund.list': 'GET /api/v1/finance/restricted-funds',
+  'finance.restricted_fund.read': 'GET /api/v1/finance/restricted-funds/:id',
+  'finance.restricted_fund.update':
+    'PATCH /api/v1/finance/restricted-funds/:id',
+  // Already pinned on current dev; at the join keep dev's lines, once.
+  'enrolment.membership.list': 'GET /api/v1/enrolment-memberships',
+  'enrolment.prerequisite-policy.published-kinds':
+    'GET /api/v1/enrolment-prerequisite-policies/published-kinds',
+  'enrolment.prerequisite-policy.read':
+    'GET /api/v1/enrolment-prerequisite-policies/published',
+  'enrolment.prerequisite.list': 'GET /api/v1/enrolment-prerequisites',
+  'university.research_catalogue.activate':
+    'POST /api/v1/university/research-catalogue/:organizationId/activations',
+  'university.research_catalogue.activation_list':
+    'GET /api/v1/university/research-catalogue/:organizationId/activations',
+  'university.research_catalogue.revoke':
+    'POST /api/v1/university/research-catalogue/:organizationId/activations/:activationId/revoke',
 };
 
 describe('FR-007 closed, versioned operation catalogue', () => {

@@ -1090,6 +1090,24 @@ const BUILD_ALUMNI_OPERATIONS: readonly {
     write: false,
     purpose: 'list settlements with an unallocated amount',
   },
+  // PENDING REGISTRATION, PROVISIONAL (feature 48 FR-005 / FR-006, ledger
+  // BM-242): the allocation and its correction. Own ids, on no list.
+  {
+    id: 'finance.fund_allocation.create',
+    binding: 'POST /api/v1/finance/fund-allocations',
+    requirement: 'BP-FUND-ALLOCATION-CREATE-001',
+    scope: 'TENANT_SCHOOL',
+    write: true,
+    purpose: 'allocate a settled amount to a restricted fund',
+  },
+  {
+    id: 'finance.fund_allocation.correct',
+    binding: 'POST /api/v1/finance/fund-allocations/:id/corrections',
+    requirement: 'BP-FUND-ALLOCATION-CORRECT-001',
+    scope: 'TENANT_SCHOOL_RESOURCE',
+    write: true,
+    purpose: 'append a linked correction to a fund allocation',
+  },
 ];
 
 const BUILD_ALUMNI_CATALOGUE_ENTRIES: readonly CatalogueEntry[] =

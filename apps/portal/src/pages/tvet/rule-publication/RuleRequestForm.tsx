@@ -7,10 +7,8 @@ import MenuItem from '@mui/material/MenuItem';
 import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
 import { ReadFailure, WriteFailure } from '@/components/tertiary/request-feedback';
-import { fetchAllAcademicPrograms } from '@/lib/api/academic-program-pages';
-import { listRulePublications, submitRule } from '@/lib/api/tvet/rule-publication';
+import { listRulePublications, readRuleChoices, submitRule } from '@/lib/api/tvet/rule-publication';
 import { useIntentId } from '@/pages/tertiary/staff/staff-intent';
-import { fetchCertificationRuleVersions } from '@/pages/tvet/authority-rules/authorityRulesApi';
 import { formField, instant, type Form } from './fields';
 
 function parseDefinition(text: string): Record<string, unknown> {
@@ -26,14 +24,9 @@ export function RuleRequestForm({ organizationId }: { organizationId: string }) 
   const [form, setForm] = useState<Form>({});
   const programmeId = form.programme_id ?? '';
   const ruleKey = form.rule_key ?? '';
-  const programmes = useQuery({
-    queryKey: ['tvet-rule-publication', 'programmes', organizationId],
-    queryFn: () => fetchAllAcademicPrograms(organizationId),
-  });
-  const certifications = useQuery({
-    queryKey: ['tvet-rule-publication', 'certification', organizationId, programmeId],
-    enabled: programmeId !== '',
-    queryFn: () => fetchCertificationRuleVersions(programmeId, { organizationId }),
+  const choices = useQuery({
+    queryKey: ['tvet-rule-publication', 'rule-choices', organizationId, programmeId],
+    queryFn: () => readRuleChoices(organizationId, programmeId),
   });
   const history = useQuery({
     queryKey: ['tvet-rule-publication', 'history', organizationId, programmeId, ruleKey],
@@ -87,15 +80,12 @@ export function RuleRequestForm({ organizationId }: { organizationId: string }) 
 
   return (
     <Box component="form" onSubmit={submit} sx={{ display: 'grid', gap: 2 }}>
-      {programmes.isError && <ReadFailure error={programmes.error} onRetry={() => void programmes.refetch()} />}
-      {certifications.isError && (
-        <ReadFailure error={certifications.error} onRetry={() => void certifications.refetch()} />
-      )}
+      {choices.isError && <ReadFailure error={choices.error} onRetry={() => void choices.refetch()} />}
       {history.isError && <ReadFailure error={history.error} onRetry={() => void history.refetch()} />}
       {select(
         'programme_id',
         'Programme',
-        (programmes.data ?? []).map((p) => ({ id: p.id, label: p.program_name ?? p.name ?? 'Unnamed programme' })),
+        (choices.data?.programmes ?? []).map((p) => ({ id: p.id, label: p.name })),
       )}
       {formField(form, setForm, 'rule_key', 'Rule name')}
       {history.data && (
@@ -108,9 +98,9 @@ export function RuleRequestForm({ organizationId }: { organizationId: string }) 
       {select(
         'certification_rule_version_id',
         'Certification rule version',
-        (certifications.data?.items ?? []).map((row) => ({
+        (choices.data?.certification_rule_versions ?? []).map((row) => ({
           id: row.id,
-          label: `Version ${row.version_no}: ${row.source_document_ref}`,
+          label: `Version ${row.version_no}: ${row.source}`,
         })),
       )}
       {formField(form, setForm, 'accreditor_ref', 'Accreditor reference')}

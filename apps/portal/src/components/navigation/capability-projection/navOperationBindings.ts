@@ -150,6 +150,8 @@ export const NAV_OPERATION_BINDINGS: Readonly<Record<string, string>> = Object.f
   // the projection answers for the recorded owner (FR-009d). Appended last.
   '/owner/schools/topology': TENANT_OWNER_OPERATIONS['school.rename'],
   '/owner/settings/domain': TENANT_OWNER_OPERATIONS['tenant.slug.claim'],
+  // J160/J162: RulePublicationPage, for the person the school named (FR-009e).
+  '/tvet/units/rule-publication': 'BP-TVET-RULE-PUBLICATION-001:APPROVE',
 });
 
 /**
@@ -160,6 +162,8 @@ export const NAV_OPERATION_BINDINGS: Readonly<Record<string, string>> = Object.f
 export const NAV_ALSO_ADMITS: Readonly<Record<string, string>> = Object.freeze({
   '/finance/collection/reversals': 'BP-PAYMENT-REVERSAL-001:APPROVE',
   '/finance/collection/fee-drafts': 'BP-FEE-POLICY-PUBLISH-001',
+  // J162: a person named for invalidations only opens the same page.
+  '/tvet/units/rule-publication': 'BP-TVET-EVIDENCE-INVALIDATION-001:APPROVE',
 });
 
 /** Does `admitted` open `route`, whose binding is `bound`? */

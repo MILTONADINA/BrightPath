@@ -6,34 +6,23 @@ import Button from '@mui/material/Button';
 import MenuItem from '@mui/material/MenuItem';
 import TextField from '@mui/material/TextField';
 import { ReadFailure, WriteFailure } from '@/components/tertiary/request-feedback';
-import { useCompetencyProgress } from '@/hooks/useTvet/competencyProgress';
-import { fetchAllAcademicPrograms } from '@/lib/api/academic-program-pages';
-import { fetchStudents } from '@/lib/api/students/list';
-import { submitInvalidation } from '@/lib/api/tvet/rule-publication';
+import { readInvalidationChoices, submitInvalidation } from '@/lib/api/tvet/rule-publication';
 import { useIntentId } from '@/pages/tertiary/staff/staff-intent';
 import { formField, instant, type Form } from './fields';
 
 export function InvalidationRequestForm({ organizationId }: { organizationId: string }) {
   const client = useQueryClient();
   const [form, setForm] = useState<Form>({});
-  const programId = form.program_id ?? '';
   const studentId = form.student_id ?? '';
-  const programmes = useQuery({
-    queryKey: ['tvet-rule-publication', 'programmes', organizationId],
-    queryFn: () => fetchAllAcademicPrograms(organizationId),
+  const choices = useQuery({
+    queryKey: ['tvet-rule-publication', 'invalidation-choices', organizationId, form.search ?? '', studentId],
+    queryFn: () => readInvalidationChoices(organizationId, form.search ?? '', studentId),
   });
-  const students = useQuery({
-    queryKey: ['tvet-rule-publication', 'students', form.search ?? ''],
-    queryFn: () => fetchStudents({ search: form.search || undefined, limit: 25 }),
-  });
-  const progress = useCompetencyProgress({ organizationId, studentId, programId });
-  const outcomes = (progress.data?.units ?? []).flatMap((unit) =>
-    unit.componentOutcomeIds.map((id, index) => ({
-      id,
-      ruleVersionId: unit.ruleVersionId,
-      label: `${unit.unitKey}, outcome ${index + 1}`,
-    })),
-  );
+  const outcomes = (choices.data?.outcomes ?? []).map((o) => ({
+    id: o.id,
+    ruleVersionId: o.rule_version_id,
+    label: `${o.component_key}: ${o.value} (${new Date(o.recorded_at).toLocaleDateString()})`,
+  }));
   const { intentId, renew } = useIntentId(JSON.stringify([organizationId, form]));
   const save = useMutation({
     mutationFn: () => {
@@ -75,22 +64,12 @@ export function InvalidationRequestForm({ organizationId }: { organizationId: st
 
   return (
     <Box component="form" onSubmit={submit} sx={{ display: 'grid', gap: 2 }}>
-      {programmes.isError && <ReadFailure error={programmes.error} onRetry={() => void programmes.refetch()} />}
-      {students.isError && <ReadFailure error={students.error} onRetry={() => void students.refetch()} />}
-      {progress.isError && <ReadFailure error={progress.error} onRetry={() => void progress.refetch()} />}
-      {select(
-        'program_id',
-        'Programme',
-        (programmes.data ?? []).map((p) => ({ id: p.id, label: p.program_name ?? p.name ?? 'Unnamed programme' })),
-      )}
+      {choices.isError && <ReadFailure error={choices.error} onRetry={() => void choices.refetch()} />}
       {formField(form, setForm, 'search', 'Search learner', { optional: true })}
       {select(
         'student_id',
         'Learner',
-        (students.data?.students ?? []).map((s) => ({
-          id: s.id,
-          label: `${s.admission_number} - ${s.first_name} ${s.last_name}`,
-        })),
+        choices.data?.learners ?? [],
       )}
       {select('outcome_id', 'Outcome to invalidate', outcomes)}
       {formField(form, setForm, 'effective_from', 'Effective from', { type: 'datetime-local' })}

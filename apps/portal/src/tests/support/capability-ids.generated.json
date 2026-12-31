@@ -61,6 +61,8 @@
     "BP-STATEMENT-VIEW-001",
     "BP-TENANT-PROVISION-001",
     "BP-TENANT-RESTRICT-001",
+    "BP-TVET-EVIDENCE-INVALIDATION-001:APPROVE",
+    "BP-TVET-RULE-PUBLICATION-001:APPROVE",
     "identity.platform_administrator.invitation_issue",
     "school.archive",
     "school.create",
@@ -73,7 +75,9 @@
     "tenant.slug.claim"
   ],
   "approver_duties": {
-    "cohort_section_link": "BP-ENROLMENT-SECTION-LINK-001:APPROVE"
+    "cohort_section_link": "BP-ENROLMENT-SECTION-LINK-001:APPROVE",
+    "'tvet.competency_rules'": "BP-TVET-RULE-PUBLICATION-001:APPROVE",
+    "'tvet.evidence_invalidation'": "BP-TVET-EVIDENCE-INVALIDATION-001:APPROVE"
   },
   "pending_admissions": {
     "hire": {

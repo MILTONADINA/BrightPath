@@ -129614,6 +129614,175 @@
         ]
       }
     },
+    "/api/v1/tvet/competency-rule-choices": {
+      "get": {
+        "operationId": "TvetProducerChoicesController_rules",
+        "parameters": [
+          {
+            "name": "organization_id",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "programme_id",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/TvetRuleChoicesView"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Refused with a stable code"
+          },
+          "404": {
+            "description": "Not found in this tenant and school"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Lists for drafting a competency rule version",
+        "tags": [
+          "TVET"
+        ]
+      }
+    },
+    "/api/v1/tvet/outcome-invalidation-choices": {
+      "get": {
+        "operationId": "TvetProducerChoicesController_invalidations",
+        "parameters": [
+          {
+            "name": "organization_id",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "search",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "maxLength": 100,
+              "type": "string"
+            }
+          },
+          {
+            "name": "student_id",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/TvetInvalidationChoicesView"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Refused with a stable code"
+          },
+          "404": {
+            "description": "Not found in this tenant and school"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Lists for drafting an outcome invalidation",
+        "tags": [
+          "TVET"
+        ]
+      }
+    },
     "/api/v1/activities/events": {
       "get": {
         "operationId": "ActivitiesListsController_events",
@@ -315370,6 +315539,130 @@
         "required": [
           "id",
           "invalidation_id"
+        ]
+      },
+      "TvetProgrammeChoiceView": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ]
+      },
+      "TvetCertificationChoiceView": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "version_no": {
+            "type": "number"
+          },
+          "source": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "version_no",
+          "source"
+        ]
+      },
+      "TvetRuleChoicesView": {
+        "type": "object",
+        "properties": {
+          "programmes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TvetProgrammeChoiceView"
+            }
+          },
+          "certification_rule_versions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TvetCertificationChoiceView"
+            }
+          }
+        },
+        "required": [
+          "programmes",
+          "certification_rule_versions"
+        ]
+      },
+      "TvetLearnerChoiceView": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "label": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "label"
+        ]
+      },
+      "TvetOutcomeChoiceView": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "rule_version_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "component_key": {
+            "type": "string"
+          },
+          "value": {
+            "type": "string"
+          },
+          "recorded_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "rule_version_id",
+          "component_key",
+          "value",
+          "recorded_at"
+        ]
+      },
+      "TvetInvalidationChoicesView": {
+        "type": "object",
+        "properties": {
+          "learners": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TvetLearnerChoiceView"
+            }
+          },
+          "outcomes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TvetOutcomeChoiceView"
+            }
+          }
+        },
+        "required": [
+          "learners",
+          "outcomes"
         ]
       },
       "ActivityEventListItemDto": {

@@ -14441,9 +14441,19 @@ export const API_OPERATIONS = {
     path: '/api/v1/tertiary/academic-periods/versions',
     tags: ['Tertiary Academic Periods'],
   },
+  TertiaryAcademicPeriodController_draft: {
+    method: 'POST',
+    path: '/api/v1/tertiary/academic-periods/drafts',
+    tags: ['Tertiary Academic Periods'],
+  },
   TertiaryAcademicPeriodController_effectiveOn: {
     method: 'GET',
     path: '/api/v1/tertiary/academic-periods/{periodKey}/effective',
+    tags: ['Tertiary Academic Periods'],
+  },
+  TertiaryAcademicPeriodController_listDrafts: {
+    method: 'GET',
+    path: '/api/v1/tertiary/academic-periods/drafts',
     tags: ['Tertiary Academic Periods'],
   },
   TertiaryAcademicPeriodController_listVersions: {
@@ -15791,6 +15801,26 @@ export const API_OPERATIONS = {
     path: '/api/v1/tvet/programs/{programId}/unit-references',
     tags: ['TVET'],
   },
+  TvetCompetencyRuleController_list: {
+    method: 'GET',
+    path: '/api/v1/tvet/competency-rule-requests',
+    tags: ['TVET'],
+  },
+  TvetCompetencyRuleController_publications: {
+    method: 'GET',
+    path: '/api/v1/tvet/competency-rule-publications',
+    tags: ['TVET'],
+  },
+  TvetCompetencyRuleController_review: {
+    method: 'POST',
+    path: '/api/v1/tvet/competency-rule-requests/{requestId}/review',
+    tags: ['TVET'],
+  },
+  TvetCompetencyRuleController_submit: {
+    method: 'POST',
+    path: '/api/v1/tvet/competency-rule-requests',
+    tags: ['TVET'],
+  },
   TvetCompetencyUnitsController_createVersion: {
     method: 'POST',
     path: '/api/v1/tvet/competency-units/{unitKey}/versions',
@@ -15966,6 +15996,31 @@ export const API_OPERATIONS = {
     path: '/api/v1/tvet/attachments/{attachmentId}/log-sync',
     tags: ['TVET'],
   },
+  TvetOutcomeInvalidationController_list: {
+    method: 'GET',
+    path: '/api/v1/tvet/outcome-invalidation-requests',
+    tags: ['TVET'],
+  },
+  TvetOutcomeInvalidationController_read: {
+    method: 'GET',
+    path: '/api/v1/tvet/outcome-invalidations/{invalidationId}',
+    tags: ['TVET'],
+  },
+  TvetOutcomeInvalidationController_recordReview: {
+    method: 'POST',
+    path: '/api/v1/tvet/outcome-invalidations/{invalidationId}/reviews',
+    tags: ['TVET'],
+  },
+  TvetOutcomeInvalidationController_review: {
+    method: 'POST',
+    path: '/api/v1/tvet/outcome-invalidation-requests/{requestId}/review',
+    tags: ['TVET'],
+  },
+  TvetOutcomeInvalidationController_submit: {
+    method: 'POST',
+    path: '/api/v1/tvet/outcome-invalidation-requests',
+    tags: ['TVET'],
+  },
   TvetPlacementAssessmentController_record: {
     method: 'POST',
     path: '/api/v1/tvet/attachments/{id}/assessments',
@@ -16114,6 +16169,16 @@ export const API_OPERATIONS = {
   TvetPlacementSupervisionController_resolveDispute: {
     method: 'POST',
     path: '/api/v1/tvet/logbook-disputes/{disputeId}/resolve',
+    tags: ['TVET'],
+  },
+  TvetProducerChoicesController_invalidations: {
+    method: 'GET',
+    path: '/api/v1/tvet/outcome-invalidation-choices',
+    tags: ['TVET'],
+  },
+  TvetProducerChoicesController_rules: {
+    method: 'GET',
+    path: '/api/v1/tvet/competency-rule-choices',
     tags: ['TVET'],
   },
   TvetStatsController_getHodStats: {

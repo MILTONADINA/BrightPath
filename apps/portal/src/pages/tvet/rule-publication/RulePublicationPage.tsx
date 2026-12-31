@@ -4,30 +4,51 @@
  * who may do either.
  */
 import { useState } from 'react';
+import Alert from '@mui/material/Alert';
 import Box from '@mui/material/Box';
 import Tab from '@mui/material/Tab';
 import Tabs from '@mui/material/Tabs';
 import Typography from '@mui/material/Typography';
+import { useCapabilityProjection } from '@/components/navigation/capability-projection/useCapabilityProjection';
 import { useAuth } from '@/contexts/AuthContext';
 import { InvalidationRequestForm } from './InvalidationRequestForm';
 import { RequestList } from './RequestList';
 import { RuleRequestForm } from './RuleRequestForm';
 
+const DUTIES = {
+  rules: 'BP-TVET-RULE-PUBLICATION-001:APPROVE',
+  invalidations: 'BP-TVET-EVIDENCE-INVALIDATION-001:APPROVE',
+} as const;
+type Section = keyof typeof DUTIES;
+
 export default function RulePublicationPage() {
   const { getCurrentOrganizationId } = useAuth();
   const organizationId = getCurrentOrganizationId();
-  const [tab, setTab] = useState<'rules' | 'invalidations'>('rules');
+  const projection = useCapabilityProjection();
+  const [chosen, setChosen] = useState<Section>('rules');
+  const sections = (Object.keys(DUTIES) as Section[]).filter(
+    (section) => projection.status === 'ready' && projection.admitted.has(DUTIES[section]),
+  );
+  const tab = sections.includes(chosen) ? chosen : sections[0];
 
   return (
     <Box sx={{ p: { xs: 2, md: 3 }, display: 'grid', gap: 3, maxWidth: 900 }}>
       <Typography variant="h4" component="h1">Competency rules and invalidations</Typography>
       {!organizationId ? (
         <Typography role="alert">Choose a school first.</Typography>
+      ) : projection.status === 'loading' ? (
+        <Typography role="status">Loading</Typography>
+      ) : projection.status === 'unavailable' ? (
+        <Alert severity="error" role="alert">Could not load. Try again.</Alert>
+      ) : !tab ? (
+        <Alert severity="info">Your school has not named you for competency rules or invalidations.</Alert>
       ) : (
         <>
-          <Tabs value={tab} onChange={(_, value: 'rules' | 'invalidations') => setTab(value)}>
-            <Tab value="rules" label="Rule versions" sx={{ minHeight: 48 }} />
-            <Tab value="invalidations" label="Outcome invalidations" sx={{ minHeight: 48 }} />
+          <Tabs value={tab} onChange={(_, value: Section) => setChosen(value)}>
+            {sections.includes('rules') && <Tab value="rules" label="Rule versions" sx={{ minHeight: 48 }} />}
+            {sections.includes('invalidations') && (
+              <Tab value="invalidations" label="Outcome invalidations" sx={{ minHeight: 48 }} />
+            )}
           </Tabs>
           {tab === 'rules' ? (
             <>

@@ -102,3 +102,44 @@ export async function recordFollowUp(
 ): Promise<void> {
   await backendApi.post(`/tvet/outcome-invalidations/${encodeURIComponent(id)}/reviews`, body);
 }
+
+export interface RuleChoices {
+  programmes: { id: string; name: string }[];
+  certification_rule_versions: { id: string; version_no: number; source: string }[];
+}
+
+export interface InvalidationChoices {
+  learners: { id: string; label: string }[];
+  outcomes: {
+    id: string;
+    rule_version_id: string;
+    component_key: string;
+    value: string;
+    recorded_at: string;
+  }[];
+}
+
+export async function readRuleChoices(
+  organizationId: string,
+  programmeId: string,
+): Promise<RuleChoices> {
+  const { data } = await backendApi.get('/tvet/competency-rule-choices', {
+    params: { organization_id: organizationId, programme_id: programmeId || undefined },
+  });
+  return data;
+}
+
+export async function readInvalidationChoices(
+  organizationId: string,
+  search: string,
+  studentId: string,
+): Promise<InvalidationChoices> {
+  const { data } = await backendApi.get('/tvet/outcome-invalidation-choices', {
+    params: {
+      organization_id: organizationId,
+      search: search || undefined,
+      student_id: studentId || undefined,
+    },
+  });
+  return data;
+}

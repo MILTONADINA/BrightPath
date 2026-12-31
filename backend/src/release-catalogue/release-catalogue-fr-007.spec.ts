@@ -16,6 +16,18 @@ import { catalogueDigest } from './release-catalogue.tokens';
 
 /** Pinned id -> binding map: renaming or re-pointing an id must fail here. */
 const PINNED: Record<string, string> = {
+  'university.course.list': 'GET /api/v1/university/course-catalogue/courses',
+  'university.course.draft_list':
+    'GET /api/v1/university/course-catalogue/drafts',
+  'university.course.department_list':
+    'GET /api/v1/university/course-catalogue/departments',
+  'university.course.draft': 'POST /api/v1/university/course-catalogue/drafts',
+  'university.course.draft_edit':
+    'PUT /api/v1/university/course-catalogue/drafts/:draftId',
+  'university.course.publish':
+    'POST /api/v1/university/course-catalogue/drafts/:draftId/publish',
+  'university.course.retire':
+    'POST /api/v1/university/course-catalogue/courses/:courseId/retire',
   'publication.grade.awaiting.read':
     'GET /api/v1/academic-publication/grades/awaiting-publication',
   'publication.policy.current.read':

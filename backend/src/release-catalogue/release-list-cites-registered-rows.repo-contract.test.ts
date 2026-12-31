@@ -33,6 +33,55 @@ import { RELEASE_CATALOGUE_ENTRIES } from './release-catalogue.entries';
  * leaves this list in the change that registers its requirement.
  */
 const PENDING_REGISTRATION = [
+  // PENDING REGISTRATION: the university course writer (feature 88 FR-025,
+  // J103). Ledger BM-242. Reason: no registered id covers a course written by
+  // a named person, and a list-A id would grow a release list. Verifier report
+  // to be named at the join (this cloud build:
+  // docs/evidence/cloud-reports/b1231-j103-university-courses-report.json)
+  // supervisor ruling 2026-12-23, owner confirms before main
+  {
+    operation: 'university.course.list',
+    requirement: 'BP-UNIVERSITY-COURSE-LIST-001',
+    binding: 'GET /api/v1/university/course-catalogue/courses',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'university.course.draft_list',
+    requirement: 'BP-UNIVERSITY-COURSE-DRAFTLIST-001',
+    binding: 'GET /api/v1/university/course-catalogue/drafts',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'university.course.department_list',
+    requirement: 'BP-UNIVERSITY-COURSE-DEPARTMENT-001',
+    binding: 'GET /api/v1/university/course-catalogue/departments',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'university.course.draft',
+    requirement: 'BP-UNIVERSITY-COURSE-DRAFT-001',
+    binding: 'POST /api/v1/university/course-catalogue/drafts',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'university.course.draft_edit',
+    requirement: 'BP-UNIVERSITY-COURSE-EDIT-001',
+    binding: 'PUT /api/v1/university/course-catalogue/drafts/:draftId',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'university.course.publish',
+    requirement: 'BP-UNIVERSITY-COURSE-PUBLISH-001',
+    binding: 'POST /api/v1/university/course-catalogue/drafts/:draftId/publish',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'university.course.retire',
+    requirement: 'BP-UNIVERSITY-COURSE-RETIRE-001',
+    binding:
+      'POST /api/v1/university/course-catalogue/courses/:courseId/retire',
+    ledger: 'BM-242',
+  },
   // PENDING REGISTRATION: the publisher's list of approved, unpublished grades
   // (feature 01 FR-022). Ledger BM-242. Reason: no registered id covers a read
   // of unpublished versions; the publish row is on list A and would grow it.

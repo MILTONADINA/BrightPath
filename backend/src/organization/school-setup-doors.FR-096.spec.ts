@@ -42,6 +42,31 @@ const grant = (over: Partial<Grant> = {}): Grant => ({
   effective_to: null,
   ...over,
 });
+/** The founder's stored set-up grant: no role, one operation, not delegable. */
+const levelGrant = (over: Partial<Grant> = {}): Grant =>
+  grant({
+    id: 'grant-named',
+    role: null,
+    delegable: false,
+    operations: ['BP-ACADEMIC-LEVEL-001'],
+    ...over,
+  });
+
+/** The school reader's role-or-named-grant clause, as the store applies it. */
+function holds(where: Row, row: Grant): boolean {
+  type Clause = { role?: unknown; operations?: { has: string } };
+  const either = ((where.AND ?? []) as Array<{ OR?: Clause[] }>)
+    .map((clause) => clause.OR)
+    .find((clauses) => clauses?.some((c) => c.operations));
+  if (!either) return true;
+  return either.some((c) =>
+    c.operations
+      ? row.role === null &&
+        row.delegable === false &&
+        (row.operations as string[]).includes(c.operations.has)
+      : oneOf(c.role, row.role),
+  );
+}
 
 let grants: Grant[];
 let revoked: string[];
@@ -84,10 +109,15 @@ function database() {
         Promise.resolve(
           grants.filter(
             (g) =>
-              ['tenant_id', 'principal_id', 'scope_kind', 'status'].every(
-                (key) => oneOf(where[key], g[key]),
-              ) &&
+              [
+                'tenant_id',
+                'organization_id',
+                'principal_id',
+                'scope_kind',
+                'status',
+              ].every((key) => oneOf(where[key], g[key])) &&
               oneOf(where.role, g.role) &&
+              holds(where, g) &&
               g.effective_from <= new Date() &&
               (g.effective_to === null || g.effective_to > new Date()),
           ),
@@ -99,8 +129,24 @@ function database() {
         Promise.resolve(revoked.map((grant_id) => ({ grant_id }))),
       ),
     },
+    profiles: {
+      ...requestSnapshotReads({ tenantId: TENANT }).profiles,
+      findFirst: jest.fn().mockResolvedValue({
+        status: 'active',
+        archived_at: null,
+      }),
+    },
     organizations: {
-      findFirst: find(() => orgs),
+      // The operational-school predicate is the reader's own test; here a
+      // school is its id and tenant.
+      findFirst: jest.fn(({ where }: { where: Row }) => {
+        const wanted = ((where.AND ?? [where]) as Row[])[0];
+        return Promise.resolve(
+          orgs.find(
+            (org) => org.tenant_id === wanted.tenant_id && org.id === wanted.id,
+          ) ?? null,
+        );
+      }),
       findMany: jest.fn(({ where }: { where: Row }) =>
         Promise.resolve(orgs.filter((row) => matches(row, where))),
       ),
@@ -171,7 +217,7 @@ describe('FR-096 / FR-097 school set-up doors on a school grant', () => {
   afterAll(async () => app.close());
 
   beforeEach(() => {
-    grants = [grant()];
+    grants = [grant(), levelGrant()];
     revoked = [];
     labels = [];
     impersonated = false;
@@ -237,7 +283,7 @@ describe('FR-096 / FR-097 school set-up doors on a school grant', () => {
     ).resolves.toBeUndefined();
   });
 
-  it('AS-SD2 the administrator creates a grade level; the cohort check accepts it', async () => {
+  it('AS-SD2 a holder of the named grant creates a grade level; the cohort check accepts it', async () => {
     const response = await createLevel(SCHOOL);
     expect(response.status).toBe(201);
     expect(gradeLevels).toEqual([
@@ -257,33 +303,45 @@ describe('FR-096 / FR-097 school set-up doors on a school grant', () => {
     ['no grant', () => (grants = []), SCHOOL],
     [
       'an ended grant',
-      () => (grants = [grant({ effective_to: new Date('2026-02-01') })]),
+      () => {
+        const ended = { effective_to: new Date('2026-02-01') };
+        grants = [grant(ended), levelGrant(ended)];
+      },
       SCHOOL,
     ],
     [
       'a scheduled grant',
-      () => (grants = [grant({ effective_from: new Date('2999-01-01') })]),
+      () => {
+        const later = { effective_from: new Date('2999-01-01') };
+        grants = [grant(later), levelGrant(later)];
+      },
       SCHOOL,
     ],
-    ['a revoked grant', () => (revoked = ['grant-1']), SCHOOL],
+    ['a revoked grant', () => (revoked = ['grant-1', 'grant-named']), SCHOOL],
     ['a sibling school', () => undefined, SIBLING],
     ["another tenant's school", () => undefined, FOREIGN],
     ['an impersonated session', () => (impersonated = true), SCHOOL],
-    ['no school', () => undefined, undefined],
   ];
   it.each(refused)(
     'AS-SD3 refuses %s on both routes and writes nothing',
     async (_, arrange, school) => {
       arrange();
-      // A missing school is a validation refusal once the holder is admitted.
-      const levelStatus = school === undefined ? [400] : [403, 404];
-      expect(levelStatus).toContain((await setLevel(school)).status);
-      expect((await createLevel(school)).status).toBe(403);
+      // A school the caller does not hold answers as forbidden or not found.
+      expect([403, 404]).toContain((await setLevel(school)).status);
+      expect([403, 404]).toContain((await createLevel(school)).status);
       expect(schools.every((s) => s.level === null)).toBe(true);
       expect(gradeLevels).toEqual([]);
       expect(audits).toEqual([]);
     },
   );
+
+  it('AS-SD3 no school: the level route refuses; the grade level lands at the one held school', async () => {
+    expect((await setLevel(undefined)).status).toBe(400);
+    expect((await createLevel(undefined)).status).toBe(201);
+    expect(gradeLevels).toEqual([
+      expect.objectContaining({ organization_id: SCHOOL }),
+    ]);
+  });
 
   it('AS-SD3 a role label alone does not set the level', async () => {
     grants = [];
@@ -309,14 +367,20 @@ describe('FR-096 / FR-097 school set-up doors on a school grant', () => {
     expect(levelOf(SCHOOL)).toBeNull();
   });
 
-  it('FR-097 the label path keeps its answers and no other grade route opens', async () => {
+  it('FR-097 the administrator role grant alone creates no grade level', async () => {
+    grants = [grant()];
+    expect((await createLevel(SCHOOL)).status).toBe(403);
+    expect(gradeLevels).toEqual([]);
+  });
+
+  it('FR-097 a role label creates no grade level and no other grade route opens', async () => {
     const other = await request(app.getHttpServer()).delete(
       `/classes/grade-levels/${SCHOOL}`,
     );
     expect(other.status).toBe(403);
     grants = [];
     labels = [{ role: 'admin', tenant_id: TENANT, organization_id: SCHOOL }];
-    expect((await createLevel(SCHOOL)).status).toBe(201);
+    expect((await createLevel(SCHOOL)).status).toBe(403);
     labels = [{ role: 'teacher', tenant_id: TENANT, organization_id: SCHOOL }];
     expect((await createLevel(SCHOOL)).status).toBe(403);
   });

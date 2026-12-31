@@ -842,3 +842,21 @@ Owned follow-ups and FIXED-NOT-LIVE rules:
 ## PROVISIONAL 2026-12-23: no writer for capture settings (J172)
 
 Safest default, pending the owner: O-43-1 stands and no operation writes `capture_capabilities`; a missing row stays off. The provisional grant table (branch `docs/owner-grant-001-provisional-20261223` at `a43d35e025`, line 885) proposes `employment.capture.configure` as a named grant, MFA required, but O-43-1 still says capture is not built, the id is not in `backend/src` and the work-and-leave grant source refuses everyone. Details: `docs/evidence/cloud-screens-people-report.json`.
+
+## PROVISIONAL 2026-12-30: capture-settings writer (J172)
+
+Replaces the "no writer" default of 2026-12-23 under the CTO build order for J172. O-43-1(c) is unchanged. Pending requirement `BP-EMPLOYMENT-CAPTURE-SETTING-001` (criterion `BP-EMPLOYMENT-CAPTURE-SETTING-AC-001`), ledger BM-242, on no release list; supervisor ruling 2026-12-23, owner confirms before main.
+
+| Method | Path | Purpose | Authorization predicate |
+|--------|------|---------|-------------------------|
+| `GET` | `/staff/capture-settings/{organizationId}` | Effective settings of one school | tenant + school + named grant `employment.capture.configure`, second factor |
+| `PUT` | `/staff/capture-settings/{organizationId}/{channel}` | Switch one channel (`QR`, `CARD`, `LOCATION`, `BIOMETRIC`) | the same |
+
+- **AC1** A stored holder switches QR or card capture on and off. The row carries tenant, school and actor, and the change and its audit fact commit together. Switching on needs the version the holder read (`expected_updated_at`); a stale version changes nothing. Switching off needs none. Asking for the current state writes nothing.
+- **AC2** Everyone else is refused and nothing is written: no grant, an administrator without the named grant, a sibling school, another tenant, an ended or revoked grant, no second factor.
+- **AC3** Switching `LOCATION` or `BIOMETRIC` on is refused and writes nothing, for every caller: no accepted impact assessment or accessible alternative exists (LB-08), and the request carries no field for either id. `MANUAL` is not a setting.
+- **AC4** In a release-restricted runtime both routes answer the not-enabled refusal.
+- **AC5** The portal screen offers a switch only for QR and card, only to a holder, for the school the session acts in, with a menu entry.
+
+This admits no capture event: the capture routes keep the deny-all work-and-leave grant source.
+- **AC6** (menu) A person holding only the stored grant `employment.capture.configure` is offered "Capture Settings" (`/hr/work-leave/capture-settings`) in the sidebar and can open it; a person without the grant is offered no entry, and a release build offers none.

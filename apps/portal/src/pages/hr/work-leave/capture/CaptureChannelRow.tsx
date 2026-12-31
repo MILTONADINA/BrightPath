@@ -1,7 +1,6 @@
 /**
  * One capture channel and its current state (FR-008, FR-009, US-43.5).
- * The switch is always disabled: the backend exposes no capability-write
- * operation, so this screen is read-only (deny by default). The reason is
+ * Without `onChange` the switch is read-only (deny by default). The reason is
  * visible text linked by aria-describedby, because a disabled control cannot
  * take focus to reveal a tooltip.
  */
@@ -23,11 +22,19 @@ function isHighRiskChannel(channel: string): boolean {
   return (WORK_LEAVE_HIGH_RISK_CHANNELS as readonly string[]).includes(channel as WorkLeaveCaptureChannel);
 }
 
-export default function CaptureChannelRow({ setting }: { setting: WorkLeaveCaptureChannelSetting }) {
+interface CaptureChannelRowProps {
+  setting: WorkLeaveCaptureChannelSetting;
+  /** With `onChange`, whether the switch is closed just now. */
+  locked?: boolean;
+  onChange?: (enabled: boolean) => void;
+}
+
+export default function CaptureChannelRow({ setting, locked = false, onChange }: CaptureChannelRowProps) {
   const label = channelLabel(setting.channel);
   const reasonId = `capture-reason-${setting.channel}`;
   const highRisk = isHighRiskChannel(setting.channel);
-  const reason = highRisk ? HIGH_RISK_REASON : 'Changes are made by the approval process.';
+  const openCopy = onChange ? 'Switching off is always allowed.' : 'Changes are made by the approval process.';
+  const reason = highRisk ? HIGH_RISK_REASON : openCopy;
   return (
     <Box
       component="li"
@@ -40,8 +47,9 @@ export default function CaptureChannelRow({ setting }: { setting: WorkLeaveCaptu
           control={
             <Switch
               checked={setting.enabled === true}
-              disabled
-              readOnly
+              disabled={!onChange || locked}
+              readOnly={!onChange}
+              onChange={(event) => onChange?.(event.target.checked)}
               slotProps={{ input: { 'aria-describedby': reasonId } }}
             />
           }

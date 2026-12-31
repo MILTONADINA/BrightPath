@@ -75,7 +75,9 @@
     "backend tsc": "0 errors",
     "portal typecheck": "portal typecheck: 0 errors (baseline 0, syntax-class 0) PASS",
     "portal FR-010.everyBoundScreenEntry": "Tests 3 failed | 69 passed (72)",
-    "full portal vitest": "PENDING"
+    "portal vitest src/pages/university src/tests/components/navigation src/tests/pages/ResearchDecisionsPage": "Test Files 1 failed, 42 passed (43). Tests 3 failed, 310 passed (313): the three FR-010.everyBoundScreenEntry cases",
+    "portal vitest src/components src/hooks src/routes (before the database clock commit, which is backend only)": "Test Files 144 passed (144). Tests 832 passed (832)",
+    "full portal suite": "not completed: stopped after more than 10 minutes; no result claimed"
   },
   "check_lines": {
     "unbounded-queries": "PASS: 8866 backend files, 1857 findMany calls, zero unbounded",

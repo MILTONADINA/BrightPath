@@ -3,7 +3,7 @@ import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import * as client from '@/lib/api/financial/finance-adjustments/client';
 import CorrectionsPage from '@/pages/finance/adjustments/CorrectionsPage';
-import { IDS, correction, failure, settlement } from '@/tests/features/feature-18/fr-007-fixtures';
+import { correction, failure, settlement } from '@/tests/features/feature-18/fr-007-fixtures';
 import {
   ELSEWHERE_TEXT,
   LEAVE_PROBE_NAME,

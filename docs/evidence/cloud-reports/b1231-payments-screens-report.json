@@ -1,14 +1,14 @@
 {
  "verdict": "PARTIAL",
  "brief": "lead-b1231-payments-screens",
- "head": "db9e2fc2c78a610bb171dbd8f60df1b894a97310",
+ "head": "d796e9ec9d",
  "head_note": "code head the checks ran on; the commit adding this report sits on top",
  "branch": "feature/cloud-b1231-payments-screens",
  "base": "feature/cloud-b1231-platform-payments-mount at 2693995bcb. It is past the pinned 924033c8b8: cf7d85feda (sandbox binding, product code the verify report never judged), 201fe86452 and 2693995bcb.",
  "verify_report_read": "1bc3f6031e. HIGH 1 (held payment has no exit): built. HIGH 2 (no school can pay): publication, bill list, screen, menu entry and scheduled re-drive built; the sign-up join is not. No MEDIUM findings.",
  "items": {
   "1_school_pay_screen": {
-   "state": "done, with the limits in not_done",
+   "state": "partial: an owner without the stored grant is admitted by the route but is shown no menu entry",
    "done": [
     "apps/portal/src/pages/finance/platform-payments/PlatformPaymentsPage.tsx",
     "apps/portal/src/pages/finance/platform-payments/PlatformPaymentPanel.tsx",
@@ -66,7 +66,7 @@
     "3_mounted": "yes",
     "4_admitted_by": "live platform-operator grant AND the platform_admin role label (the mount's R-7 design, not widened). This is not a stored grant alone",
     "5_catalogue_rows": "yes, the three exit routes and the review list; new ids are on no release list",
-    "6_real_guard_chain": "PPR-AC14: admits a live operator grant with the label; refuses the label alone, a school grant holder, the owner and a bursar. No support-session case on the exit routes",
+    "6_real_guard_chain": "PPR-AC14: admits a live operator grant that also holds the platform_admin label (named role-label case); refuses the label alone, a grant without the label, a support session, a school grant holder, the owner and a bursar. A school does not apply to these routes",
     "7_typecheck": "backend tsc --noEmit -p tsconfig.json exit 0; portal typecheck ratchet 0 errors",
     "8_no_key_like_values": "yes; gitleaks origin/dev..HEAD: no leaks found"
    }
@@ -124,7 +124,7 @@
    "criterion": "PPR-AC15",
    "clause": "93 R-12 (PROVISIONAL)",
    "test": "backend/src/platform-payment-api/platform-payment-api.pglite-runner.mjs:542; backend/src/finance/payment-cleanup-cron.controller.spec.ts",
-   "red": "before the code the runner failed to load (not a proper red). Mutation proof: offering any observation fails the re-drive section (1 failed, 9 passed); removing the cron call fails the cron test (1 failed, 1 passed)",
+   "red": "before the code the runner failed to load (not a proper red). Mutation proof: offering any observation fails the re-drive section (1 failed, 9 passed); removing the cron call fails the cron test (1 failed, 1 passed). Module wiring: removing @Global fails the cron reach test in platform-payment-api.http.spec.ts (1 failed, 29 passed)",
    "green": "10 passed; cron 2 passed",
    "code": "backend/src/platform-payment-api/platform-payment-redrive.ts"
   },
@@ -145,14 +145,16 @@
   "197 further spec files that read the schema, migrations, openapi or catalogue": "head: 40 failed of 2795; the five failing files fail on base with 40 failed of 97, same test names",
   "portal vitest navigation, hooks, routes, pages/finance, pages/platform": "Test Files 70 passed (70); Tests 466 passed (466)",
   "eslint": "changed backend and portal files clean; whole-project portal lint:ci was killed for memory and did not complete",
-  "not_completed": "the whole repo-contract suite (156 files) did not finish inside the background time limit; the whole backend and portal suites were not run"
+  "not_completed": "the whole repo-contract suite (156 files) did not finish inside the background time limit; the whole backend and portal suites were not run",
+  "final head, jest src/platform-payment-api src/platform-payments src/finance": "Test Suites: 565 passed, 565 total; Tests: 7309 passed, 7309 total",
+  "final head, repo-contract platform-payment release-list-cites": "Test Suites: 6 passed, 6 total; Tests: 154 passed, 154 total"
  },
  "checks_last_lines": {
   "unbounded-queries": "PASS: 8817 backend files, 1812 findMany calls, zero unbounded",
   "god-files": "PASS: 8383 source files scanned with four per-tree floors",
-  "gate36": "PASS: 673 Flutter test files — 0 orphans",
-  "gate43": "PASS",
-  "gate44": "PASS (both scripts)",
+  "gate36": "PASS with --selftest and without",
+  "gate43": "PASS with --selftest and without",
+  "gate44": "PASS, both scripts with --selftest and without",
   "check-migration-rls": "FAIL, output identical to base",
   "check-restore-note-dependencies": "FAIL: restore-note dependencies - 292 notes, 19 problems (identical to base)",
   "gate72 check-domain-persistence-contract": "FAIL, output identical to base (nothing new for platform_payment_held_exits)",
@@ -178,13 +180,15 @@
   "2006a46cf8",
   "c9bb44c140",
   "0d8b6c2440",
-  "db9e2fc2c7"
+  "db9e2fc2c7",
+  "d796e9ec9d"
  ],
  "design_choices": [
   "The re-drive runs inside the existing payment-cleanup cron, so no new cron route enters the closed release-authority list; its failure is logged and does not fail the fee cleanup. 50 rows a run in random order, so failing rows do not starve the rest. PlatformPaymentApiModule is @Global for this.",
   "The held-exit SQL functions take tenant and school so every read names both (the existing trigger-scope test); the application resolves them from the stored row.",
   "review_list is published to an operator only with the label and the grant, matching the route guards.",
-  "School screen and publication use the invoice's own amount; the payer names no amount, currency or provider."
+  "School screen and publication use the invoice's own amount; the payer names no amount, currency or provider.",
+  "The re-drive also skips released attempts and survives one failing row. No test tells the released exclusion apart: the late-success case in the section passes with or without it."
  ],
  "owner_questions": [
   "OWNER-PLATFORM-HELD-PAYMENT-001 (PROVISIONAL): confirm the two exits before main.",
@@ -203,11 +207,18 @@
   "Dart SDK not regenerated (rule)."
  ],
  "join_steps": [
-  "all five red checks above already fail on the base",
+  "Censuses that were already red on the base and now ALSO list this branch's new items (their pins are not mine to edit): G3.3 catalogue enumeration and catalogue scope census, INV-AUTHZ-167 production-mode matrix (platform.payment.bill_list, quote_publish, held_draft, held_approve, held_return and the two bill routes); FR-004 authority-field census (PlatformBillParamDto.schoolId, a path parameter the school grant door needs). Run each after the pins are added: a base-red census can hide a further miss.",
+  "The five red script checks above already fail on the base",
   "restore-note, persistence-contract independent review and release-catalogue baselines are untouched",
   "the verify report lists 9 merge conflicts with origin/dev; dev was not merged"
  ],
  "owner_must_add": [
   "sandbox PLATFORM_* values on a practice host before any sandbox payment"
+ ],
+ "follow_ups": [
+  "After an 'apply' exit the held row is 'failed' with a paid journal, the state the verifier describes: a redelivered callback for it keeps answering 503 (not tested)."
+ ],
+ "notes": [
+  "A prettier run over ux-journeys reformatted two files outside the change; only that formatting was reversed with 'git apply -R' before commit. No guard refused anything."
  ]
 }

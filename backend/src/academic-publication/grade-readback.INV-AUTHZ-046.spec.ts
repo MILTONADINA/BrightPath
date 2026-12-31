@@ -132,10 +132,12 @@ const reads = (db: FakeAcademicDb) =>
   new GradePublishedReadService(db.asPrisma());
 
 describe('INV-AUTHZ-046 administrator grade read-backs: binding', () => {
-  it('INV-AUTHZ-046 BP-BLUEPRINT-0183-001 the published read-back is bound to BP-GRADE-PUBLISH-001 alone', () => {
-    expect(ACADEMIC_PUBLICATION_LIST_A[OPS.GRADE_PUBLISHED_READ]).toBe(
+  it('INV-AUTHZ-046 BP-BLUEPRINT-0183-001 FR-023 the published read-back is bound to PUBLISH, CORRECT or WITHDRAW', () => {
+    expect(ACADEMIC_PUBLICATION_LIST_A[OPS.GRADE_PUBLISHED_READ]).toEqual([
       'BP-GRADE-PUBLISH-001',
-    );
+      'BP-GRADE-CORRECT-001',
+      'BP-GRADE-WITHDRAW-001',
+    ]);
   });
 
   it('INV-AUTHZ-046 BP-BLUEPRINT-0183-001 the history read-back is bound to APPROVE, CORRECT or WITHDRAW and never to the draft', () => {

@@ -154,7 +154,10 @@ import {
   proveSelfRoles,
 } from './G3.3.self-rows.spec-helper';
 import { proveStepUp } from './G3.3.step-up-rows.spec-helper';
-import { proveTeacherGrantRead } from './G3.3.teacher-grant-rows.spec-helper';
+import {
+  proveAssessmentListRead,
+  proveTeacherGrantRead,
+} from './G3.3.teacher-grant-rows.spec-helper';
 import {
   proveWaveDefinition,
   proveWaveProgramme,
@@ -164,6 +167,7 @@ import {
   proveTvetRequest,
   proveTvetReview,
 } from './G3.3.tvet-rows.spec-helper';
+import { proveGradeConfigRead } from './G3.3.grade-config-rows.spec-helper';
 import { proveWirePrerequisite } from './G3.3.wire-rows.spec-helper';
 import { proveDietLimit } from './G3.3.diet-limit-rows.spec-helper';
 import {
@@ -215,11 +219,13 @@ const PROVERS = {
   SETUP_COMPLETION: proveSetupCompletion,
   DISABLED_CEREMONY: proveDisabledCeremony,
   TEACHER_GRANT_READ: proveTeacherGrantRead,
+  ASSESSMENT_LIST_READ: proveAssessmentListRead,
   ACADEMIC_PROGRAMME: proveWaveProgramme,
   PARTICIPATION_DEFINITION: proveWaveDefinition,
   TVET_REQUEST_LABEL_GATED: proveTvetRequest,
   TVET_REVIEW_LABEL_GATED: proveTvetReview,
   ALUMNI_POLICY: proveAlumniPolicy,
+  GRADE_CONFIG_READ: proveGradeConfigRead,
   WIRE_PREREQUISITE_ADMITS_NOBODY: proveWirePrerequisite,
   GUARDIAN_DIET_LIMIT: proveDietLimit,
   // Wiring wave b.
@@ -337,8 +343,15 @@ const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
     'release.authority.lookup',
   ],
   PROVISION: ['platform.tenant.provision'],
-  TEACHER_GRANT_READ: ['assessments.assessment.read'],
+  TEACHER_GRANT_READ: [
+    'attendance.class.markable_list','assessments.assessment.read'],
+  ASSESSMENT_LIST_READ: ['assessments.assessment.list'],
   SCHOOL: [
+    'academic.assessment_assignment.list_mine',
+    'academic.assignment.list',
+    'academic.assessment_assignment.list_school',
+    'academic.assessment_definition.list',
+    'publication.grade.review_queue.read',
     'publication.grade.awaiting.read',
     'publication.grade.draft.cohort.read',
     'enrolment.batch.options.read',
@@ -395,6 +408,9 @@ const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
     'enrolment.existing_batch.cancel',
   ],
   LOCALE: [
+    'locale.policy.read',
+    'academic.subject.list',
+    'academic.level_structure.list',
     'academic.level_structure.in_force',
     'academic.subject.in_force',
     'academic.level_structure.create',
@@ -518,6 +534,11 @@ const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
   ASSET_ALERTS: ['asset.alert.list'],
   ASSET_LOT: ['asset.stock.lot.quarantine_expired'],
   SECURITY_LOCKOUTS: ['security.lockouts.read'],
+  // Feature 90 FR-029: school role labels only; tenant-wide configuration.
+  GRADE_CONFIG_READ: [
+    'grading.scale_version.current.read',
+    'grading.gpa_rule.current.read',
+  ],
   SELF_ROLES: ['identity.self.roles.read'],
   SELF_PASSWORD: ['identity.self.password_status.read'],
   SELF_PROFILE: ['identity.self.profile.read'],

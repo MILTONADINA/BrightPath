@@ -2,6 +2,10 @@ import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import type { AcademicActor } from './academic-publication-actor.helper';
 import { loadScopedAssessment } from './grade-target.helper';
+import {
+  loadClassName,
+  loadLearnerNames,
+} from './grade-awaiting-publication-names.helper';
 import { toGradeVersionView } from './grade-version-view.helper';
 import { versionScope } from './grade-version-store.helper';
 import {
@@ -26,7 +30,11 @@ export class GradePublishedReadService {
     actor: AcademicActor,
     query: AcademicPublicationPublishedQueryDto,
   ) {
-    await loadScopedAssessment(this.prisma, actor, query.assessment_id);
+    const target = await loadScopedAssessment(
+      this.prisma,
+      actor,
+      query.assessment_id,
+    );
     const limit = query.limit ?? DEFAULT_LIMIT;
     const projections = await this.prisma.grade_current_projections.findMany({
       where: {
@@ -53,6 +61,17 @@ export class GradePublishedReadService {
       take: limit,
     });
     const byId = new Map(versions.map((v) => [v.id, v]));
+    // FR-024: names only for rows this caller is shown, in their school.
+    const names = await loadLearnerNames(
+      this.prisma,
+      actor,
+      [...byId.values()].map((v) => v.learner_id),
+    );
+    const className = await loadClassName(
+      this.prisma,
+      actor,
+      target.classReferenceId,
+    );
     const items = page.flatMap((projection) => {
       const version = byId.get(projection.current_version_id);
       if (!version) return [];
@@ -60,6 +79,8 @@ export class GradePublishedReadService {
       return [
         {
           learner_id: view.learner_id,
+          learner_name: names.get(view.learner_id) ?? null,
+          class_name: className,
           assessment_id: view.assessment_id,
           grade_version_id: view.id,
           version: view.version,

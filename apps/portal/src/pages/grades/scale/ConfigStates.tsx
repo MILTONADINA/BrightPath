@@ -39,6 +39,11 @@ interface ConfigErrorAlertProps {
 }
 
 export function ConfigErrorAlert({ error, notConfiguredText, onRetry, onReload }: ConfigErrorAlertProps) {
+  if (error.code === 'RELEASE.OPERATION.DISABLED') {
+    return (
+      <Alert severity="info" role="status">This is not available in your school&apos;s release.</Alert>
+    );
+  }
   switch (error.kind) {
     case 'not_configured':
       return (

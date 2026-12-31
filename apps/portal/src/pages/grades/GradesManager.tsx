@@ -16,6 +16,7 @@ import Divider from "@mui/material/Divider";
 import { GradingScaleEditor } from "./scale/GradingScaleEditor";
 import { GpaRuleEditor } from "./gpa/GpaRuleEditor";
 import { GpaProjectionViewer } from "./gpa/GpaProjectionViewer";
+import { GRADE_CONFIG_WRITES_OFFERED } from "./grade-screen-offers";
 
 import GradeIcon from "@mui/icons-material/Grade";
 import { ErrorState } from "@/components/shared/ErrorState";
@@ -63,19 +64,23 @@ export default function GradesManager() {
         {listAdmitted && <Tab value="awaiting" label="Awaiting publication" id="grades-tab-awaiting" aria-controls="grades-panel-awaiting" />}
         {listAdmitted && <Tab value="published" label="Published grades" id="grades-tab-published" aria-controls="grades-panel-published" />}
         <Tab value="scale" label="Grading scale" id="grades-tab-scale" aria-controls="grades-panel-scale" />
-        <Tab value="gpa" label="GPA rule and projections" id="grades-tab-gpa" aria-controls="grades-panel-gpa" />
+        <Tab value="gpa" label={GRADE_CONFIG_WRITES_OFFERED ? "GPA rule and projections" : "GPA rule"} id="grades-tab-gpa" aria-controls="grades-panel-gpa" />
       </Tabs>
       <Box role="tabpanel" id={`grades-panel-${tab}`} aria-labelledby={`grades-tab-${tab}`}>
         {tab === "assessments" && <AssessmentsOverview />}
         {tab === "submitted" && <SubmittedGradesPanel />}
         {tab === "awaiting" && <AwaitingPublicationPanel />}
         {tab === "published" && <GradesTable searchQuery="" />}
-        {tab === "scale" && <GradingScaleEditor />}
+        {tab === "scale" && <GradingScaleEditor writesOffered={GRADE_CONFIG_WRITES_OFFERED} />}
         {tab === "gpa" && (
           <Box sx={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-            <GpaRuleEditor />
-            <Divider />
-            <GpaProjectionViewer />
+            <GpaRuleEditor writesOffered={GRADE_CONFIG_WRITES_OFFERED} />
+            {GRADE_CONFIG_WRITES_OFFERED && (
+              <>
+                <Divider />
+                <GpaProjectionViewer />
+              </>
+            )}
           </Box>
         )}
       </Box>
@@ -87,6 +92,12 @@ function AssessmentsOverview() {
   const { data: grades, isLoading, error: gradesError } = useGrades();
   const [lifecycleAssessmentId, setLifecycleAssessmentId] = useState<string | null>(null);
   const leave = useGuardedLeave();
+  // FR-023: each act is offered on its own admitted operation.
+  const held = {
+    publish: useIsOperationAdmitted("BP-GRADE-PUBLISH-001"),
+    correct: useIsOperationAdmitted("BP-GRADE-CORRECT-001"),
+    withdraw: useIsOperationAdmitted("BP-GRADE-WITHDRAW-001"),
+  };
   // Deny by default: the Appeals tab exists only on an explicit server signal.
   const appealStageEnabled = isAppealStageEnabled(CURRENT_APPEAL_STAGE_SIGNAL);
 
@@ -183,7 +194,7 @@ function AssessmentsOverview() {
             <CardDescription>Published grades are visible to this school&apos;s authorized staff only.</CardDescription>
           </CardHeader>
           <CardContent>
-            <GradeLifecycleWorkspace key={lifecycleAssessment.id} assessmentId={lifecycleAssessment.id} appealStageEnabled={appealStageEnabled} />
+            <GradeLifecycleWorkspace key={lifecycleAssessment.id} assessmentId={lifecycleAssessment.id} appealStageEnabled={appealStageEnabled} held={held} />
           </CardContent>
         </Card>
       )}

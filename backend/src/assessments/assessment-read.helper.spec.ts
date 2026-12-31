@@ -312,6 +312,7 @@ describe('assessment-read.helper — tenant-wide roles', () => {
     );
 
     expect(page).toEqual({
+      pagination: 'LIVE_KEYSET',
       success: true,
       data: [],
       meta: { total: 0, limit: 5, hasMore: false, nextCursor: null },

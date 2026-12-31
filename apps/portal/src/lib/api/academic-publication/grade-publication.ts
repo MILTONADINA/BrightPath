@@ -74,6 +74,9 @@ export interface GradeVersionView {
 /** One row of the current published projection (one current state per learner). */
 export interface PublishedGradeRow {
   learner_id: string;
+  /** FR-024: null when the school has no name for the learner. */
+  learner_name?: string | null;
+  class_name?: string | null;
   assessment_id: string;
   grade_version_id: string;
   version: number;

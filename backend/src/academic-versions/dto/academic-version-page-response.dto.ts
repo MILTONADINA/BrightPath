@@ -21,6 +21,8 @@ export class AcademicVersionPageMetaDto {
 
 /** `listAssignments` (academic-assignment-version.helper.ts). */
 export class RecordBoundaryAssignmentPageDto {
+  @ApiProperty({ enum: ['LIVE_KEYSET'] })
+  pagination!: 'LIVE_KEYSET';
   @ApiProperty({ type: [RecordBoundaryAssignmentViewDto] })
   data!: RecordBoundaryAssignmentViewDto[];
   @ApiProperty({ type: AcademicVersionPageMetaDto })

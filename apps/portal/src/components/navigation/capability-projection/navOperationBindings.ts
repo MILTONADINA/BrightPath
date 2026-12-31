@@ -178,16 +178,18 @@ export const NAV_OPERATION_BINDINGS: Readonly<Record<string, string>> = Object.f
  * the approving or publishing duty reads the same page (FinanceReversals
  * approval, FeePolicyDraftReadAuthority) and holds no preparer grant.
  */
-export const NAV_ALSO_ADMITS: Readonly<Record<string, string>> = Object.freeze({
-  '/finance/collection/reversals': 'BP-PAYMENT-REVERSAL-001:APPROVE',
-  '/finance/collection/fee-drafts': 'BP-FEE-POLICY-PUBLISH-001',
-  '/records/learners': 'activity.participation.record',
-  '/admin/core-subjects': 'BP-SUBJECT-DESIGNATION-001:APPROVE',
-  '/admin/duty-rules': 'BP-BLUEPRINT-0420-001:APPROVE',
+export const NAV_ALSO_ADMITS: Readonly<Record<string, readonly string[]>> = Object.freeze({
+  '/finance/collection/reversals': ['BP-PAYMENT-REVERSAL-001:APPROVE'],
+  '/finance/collection/fee-drafts': ['BP-FEE-POLICY-PUBLISH-001'],
+  '/records/learners': ['activity.participation.record'],
+  '/admin/core-subjects': ['BP-SUBJECT-DESIGNATION-001:APPROVE'],
+  '/admin/duty-rules': ['BP-BLUEPRINT-0420-001:APPROVE'],
+  // Feature 01 FR-023: the corrector and the withdrawer work on the same page.
+  '/grades/manager': ['BP-GRADE-CORRECT-001', 'BP-GRADE-WITHDRAW-001'],
 });
 
 /** Does `admitted` open `route`, whose binding is `bound`? */
 export function opensRoute(route: string, bound: string, admitted: ReadonlySet<string>): boolean {
-  const also = Object.prototype.hasOwnProperty.call(NAV_ALSO_ADMITS, route) ? NAV_ALSO_ADMITS[route] : undefined;
-  return [bound, also].some((id) => id !== undefined && admitted.has(id));
+  const also = Object.prototype.hasOwnProperty.call(NAV_ALSO_ADMITS, route) ? NAV_ALSO_ADMITS[route] : [];
+  return [bound, ...also].some((id) => admitted.has(id));
 }

@@ -21,6 +21,7 @@ import { DashboardLayout } from "@/components/DashboardLayout";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { GradeLifecycleReviewPanel } from "@/components/grades/lifecycle-review/GradeLifecycleReviewPanel";
+import { GRADE_MODERATION_OFFERED } from "./grade-screen-offers";
 import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
 import { formatDbDate } from "@/lib/db-calendar-date";
 import Box from "@mui/material/Box";
@@ -227,7 +228,7 @@ export default function AssessmentDetail() {
             </CardDescription>
           </CardHeader>
           <CardContent>
-            <GradeLifecycleReviewPanel assessmentId={String(assessment.id)} />
+            <GradeLifecycleReviewPanel assessmentId={String(assessment.id)} moderationOffered={GRADE_MODERATION_OFFERED} />
           </CardContent>
         </Card>
       </Box>

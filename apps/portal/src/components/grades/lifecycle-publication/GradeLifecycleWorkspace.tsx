@@ -9,21 +9,17 @@ import { useGuardedLeave } from '@/hooks/useUnsavedInputGuard';
 import { useQueryClient } from '@tanstack/react-query';
 import Alert from '@mui/material/Alert';
 import Box from '@mui/material/Box';
-import Button from '@mui/material/Button';
-import Stack from '@mui/material/Stack';
 import Tab from '@mui/material/Tab';
 import Tabs from '@mui/material/Tabs';
-import TextField from '@mui/material/TextField';
 import type {
   GradeVersionView,
   PublishedGradeRow,
 } from '@/lib/api/academic-publication/grade-publication';
 import { AppealsPanel } from './AppealsPanel';
-import { GradeHistoryPanel } from './GradeHistoryPanel';
+import { GradeHistoryPanel, type HeldGradeActs } from './GradeHistoryPanel';
 import { PublishedGradesTable } from './PublishedGradesTable';
 import { publishedGradesKey } from './PublishedGradesTable.helpers';
-
-const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+import { PublishedLearnerPicker } from './PublishedLearnerPicker';
 
 type TabKey = 'published' | 'history' | 'appeals';
 
@@ -32,12 +28,13 @@ interface Props {
   /** Server-derived; true only when the signed policy has an appeal stage. */
   appealStageEnabled: boolean;
   learnerLabel?: (learnerId: string) => string;
+  /** FR-023: the acts the person holds (every act when not given). */
+  held?: HeldGradeActs;
 }
 
-export function GradeLifecycleWorkspace({ assessmentId, appealStageEnabled, learnerLabel }: Props) {
+export function GradeLifecycleWorkspace({ assessmentId, appealStageEnabled, learnerLabel, held }: Props) {
   const queryClient = useQueryClient();
   const [tab, setTab] = useState<TabKey>('published');
-  const [learnerInput, setLearnerInput] = useState('');
   const [learnerId, setLearnerId] = useState<string | null>(null);
   const [appealTarget, setAppealTarget] = useState<GradeVersionView | null>(null);
   const leave = useGuardedLeave();
@@ -51,11 +48,9 @@ export function GradeLifecycleWorkspace({ assessmentId, appealStageEnabled, lear
 
   const openHistory = (row: PublishedGradeRow) => {
     setLearnerId(row.learner_id);
-    setLearnerInput(row.learner_id);
     setTab('history');
   };
 
-  const lookupValid = UUID_PATTERN.test(learnerInput.trim());
   // The Appeals tab is ABSENT (not disabled) without a signed appeal stage.
   const activeTab: TabKey = tab === 'appeals' && !appealStageEnabled ? 'published' : tab;
 
@@ -82,28 +77,17 @@ export function GradeLifecycleWorkspace({ assessmentId, appealStageEnabled, lear
 
       {activeTab === 'history' && (
         <Box>
-          <Stack direction="row" spacing={1} sx={{ mb: 2 }} alignItems="flex-start">
-            <TextField
-              size="small"
-              label="Learner id"
-              value={learnerInput}
-              onChange={(e) => setLearnerInput(e.target.value)}
-              error={learnerInput.length > 0 && !lookupValid}
-              helperText={learnerInput.length > 0 && !lookupValid ? 'Enter a valid learner id' : ' '}
-            />
-            <Button
-              variant="outlined"
-              disabled={!lookupValid}
-              onClick={() => { void leave(async () => setLearnerId(learnerInput.trim())); }}
-            >
-              Show history
-            </Button>
-          </Stack>
+          <PublishedLearnerPicker
+            assessmentId={assessmentId}
+            learnerId={learnerId}
+            onChoose={(chosen) => { void leave(async () => setLearnerId(chosen)); }}
+          />
           {learnerId ? (
             <GradeHistoryPanel
               key={learnerId}
               assessmentId={assessmentId}
               learnerId={learnerId}
+              held={held}
               onLifecycleChange={invalidatePublished}
               onAppeal={
                 appealStageEnabled
@@ -116,8 +100,8 @@ export function GradeLifecycleWorkspace({ assessmentId, appealStageEnabled, lear
             />
           ) : (
             <Alert severity="info">
-              Choose a learner from the Published tab to see the version history. Approved grades
-              that are not published yet are listed under Awaiting publication.
+              Choose a learner to see the version history. Grades that were never published are
+              listed under Awaiting publication.
             </Alert>
           )}
         </Box>

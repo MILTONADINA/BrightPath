@@ -111,7 +111,7 @@ export async function listMyAssignments(
       },
     ];
   });
-  return { ...page, items };
+  return { pagination: 'LIVE_KEYSET' as const, ...page, items };
 }
 
 export async function listAssignmentHolders(

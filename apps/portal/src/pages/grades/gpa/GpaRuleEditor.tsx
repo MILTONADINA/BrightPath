@@ -40,7 +40,12 @@ import {
   valueLabel,
 } from './gpaRuleTreatments';
 
-export function GpaRuleEditor() {
+interface Props {
+  /** FR-025: false shows the rule in force only. */
+  writesOffered?: boolean;
+}
+
+export function GpaRuleEditor({ writesOffered = true }: Props) {
   const online = useOnlineStatus();
   const current = useCurrentGpaRule();
   const activate = useActivateGpaRule();
@@ -84,7 +89,7 @@ export function GpaRuleEditor() {
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
       {!online && <OnlineOnlyNotice />}
       {inForce && (
-        <Alert severity="info" action={<Button color="inherit" size="small" onClick={() => { void leave(async () => replaceTreatments(() => ({ ...inForce.treatments }))); }}>Start from this version</Button>}>
+        <Alert severity="info" action={writesOffered && <Button color="inherit" size="small" onClick={() => { void leave(async () => replaceTreatments(() => ({ ...inForce.treatments }))); }}>Start from this version</Button>}>
           GPA rule version {inForce.version_no} is in force. Versions are append-only; saving creates the next version.
         </Alert>
       )}
@@ -101,46 +106,66 @@ export function GpaRuleEditor() {
         </Alert>
       )}
 
-      <Box component="section" aria-labelledby="gpa-rule-checklist" sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-        <Typography id="gpa-rule-checklist" variant="h6" component="h3">Treatment checklist</Typography>
-        {GPA_RULE_ELEMENTS.map((element) => {
-          const unstated = missing.includes(element);
-          const labelId = `gpa-rule-${element}`;
-          return (
-            <FormControl key={element} required error={unstated} component="fieldset">
-              <FormLabel id={labelId} component="legend" sx={{ textTransform: 'capitalize' }}>{ELEMENT_LABELS[element]}</FormLabel>
-              <RadioGroup row aria-labelledby={labelId} value={treatments[element] ?? ''}
-                onChange={(e) => choose(element, e.target.value)}>
-                {optionsFor(element).map((value) => (
-                  <FormControlLabel key={value} value={value} control={<Radio />} label={valueLabel(value)} />
-                ))}
-              </RadioGroup>
-              <FormHelperText>{unstated ? 'Required: choose a treatment' : 'Stated'}</FormHelperText>
-            </FormControl>
-          );
-        })}
-      </Box>
+      {!writesOffered ? (
+        <>
+          <Alert severity="info" role="status">Changing the GPA rule is not available in your school&apos;s release.</Alert>
+          {inForce && (
+            <Box component="ul" aria-label="GPA rule in force">
+              {GPA_RULE_ELEMENTS.map((element) => {
+                const value = inForce.treatments[element];
+                return (
+                  <li key={element}>
+                    {ELEMENT_LABELS[element]}: {value ? valueLabel(value) : 'not stated'}
+                  </li>
+                );
+              })}
+            </Box>
+          )}
+        </>
+      ) : (
+        <>
+          <Box component="section" aria-labelledby="gpa-rule-checklist" sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+            <Typography id="gpa-rule-checklist" variant="h6" component="h3">Treatment checklist</Typography>
+            {GPA_RULE_ELEMENTS.map((element) => {
+              const unstated = missing.includes(element);
+              const labelId = `gpa-rule-${element}`;
+              return (
+                <FormControl key={element} required error={unstated} component="fieldset">
+                  <FormLabel id={labelId} component="legend" sx={{ textTransform: 'capitalize' }}>{ELEMENT_LABELS[element]}</FormLabel>
+                  <RadioGroup row aria-labelledby={labelId} value={treatments[element] ?? ''}
+                    onChange={(e) => choose(element, e.target.value)}>
+                    {optionsFor(element).map((value) => (
+                      <FormControlLabel key={value} value={value} control={<Radio />} label={valueLabel(value)} />
+                    ))}
+                  </RadioGroup>
+                  <FormHelperText>{unstated ? 'Required: choose a treatment' : 'Stated'}</FormHelperText>
+                </FormControl>
+              );
+            })}
+          </Box>
 
-      <Box aria-live="polite">
-        {missing.length > 0 ? (
-          <Alert severity="warning">{refusalMessage(missing)}</Alert>
-        ) : (
-          <Alert severity="success">Every treatment is stated. The rule can be activated.</Alert>
-        )}
-      </Box>
-      {activateError && (
-        serverMissing.length > 0 ? (
-          <Alert severity="error" role="alert"><AlertTitle>Refused</AlertTitle>{refusalMessage(serverMissing)}</Alert>
-        ) : (
-          <ConfigErrorAlert error={activateError} onReload={() => { activate.reset(); void current.refetch(); }} onRetry={submit} />
-        )
+          <Box aria-live="polite">
+            {missing.length > 0 ? (
+              <Alert severity="warning">{refusalMessage(missing)}</Alert>
+            ) : (
+              <Alert severity="success">Every treatment is stated. The rule can be activated.</Alert>
+            )}
+          </Box>
+          {activateError && (
+            serverMissing.length > 0 ? (
+              <Alert severity="error" role="alert"><AlertTitle>Refused</AlertTitle>{refusalMessage(serverMissing)}</Alert>
+            ) : (
+              <ConfigErrorAlert error={activateError} onReload={() => { activate.reset(); void current.refetch(); }} onRetry={submit} />
+            )
+          )}
+          {activate.isSuccess && <Alert severity="success" role="status">GPA rule version {activate.data.version_no} activated.</Alert>}
+          <Box>
+            <Button variant="contained" onClick={submit} disabled={!canActivate}>
+              {activate.isPending ? 'Activating...' : 'Activate GPA rule version'}
+            </Button>
+          </Box>
+        </>
       )}
-      {activate.isSuccess && <Alert severity="success" role="status">GPA rule version {activate.data.version_no} activated.</Alert>}
-      <Box>
-        <Button variant="contained" onClick={submit} disabled={!canActivate}>
-          {activate.isPending ? 'Activating...' : 'Activate GPA rule version'}
-        </Button>
-      </Box>
     </Box>
   );
 }

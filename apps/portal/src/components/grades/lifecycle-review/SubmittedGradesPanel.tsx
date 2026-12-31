@@ -11,6 +11,7 @@ import TextField from '@mui/material/TextField';
 import { ReadFailure, Unanswered } from '@/components/assessments/GradesTable';
 import { useGuardedLeave } from '@/hooks/useUnsavedInputGuard';
 import { GradeLifecycleReviewPanel } from './GradeLifecycleReviewPanel';
+import { GRADE_MODERATION_OFFERED } from '@/pages/grades/grade-screen-offers';
 import { useSubmittedGradeChoices } from './submitted-grade-choices';
 
 export function SubmittedGradesPanel() {
@@ -62,7 +63,7 @@ export function SubmittedGradesPanel() {
         ))}
       </TextField>
       {chosen ? (
-        <GradeLifecycleReviewPanel key={chosen} assessmentId={chosen} />
+        <GradeLifecycleReviewPanel key={chosen} assessmentId={chosen} moderationOffered={GRADE_MODERATION_OFFERED} />
       ) : (
         answered && (
           <Alert severity="info" role="status">

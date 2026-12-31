@@ -29,6 +29,7 @@ import {
 } from './assessments-read-route.decorator';
 import { readCaller } from './assessment-teacher-grant-read.helper';
 import type { AssessmentListReadRequest } from './assessments-list-read.guard';
+import { ApiAssessmentListPage } from './assessments-list-docs.decorator';
 import { ApiAssessmentUnavailable } from './assessment-delete-responses.decorator';
 
 @ApiTags('Assessments')
@@ -43,10 +44,7 @@ export class AssessmentsReadController {
   @Get()
   @AssessmentListRead()
   @ApiOperation({ summary: 'List all assessments with optional filters' })
-  @ApiResponse({
-    status: 200,
-    description: 'Assessments returned successfully',
-  })
+  @ApiAssessmentListPage()
   @ApiResponse({
     status: 400,
     description: 'Malformed classId/termId/subjectId UUID, limit or cursor',

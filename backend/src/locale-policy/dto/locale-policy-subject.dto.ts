@@ -146,6 +146,8 @@ export class LocalePolicySubjectDto {
 }
 
 export class LocalePolicySubjectPageDto {
+  @ApiProperty({ enum: ['LIVE_KEYSET'] })
+  pagination!: 'LIVE_KEYSET';
   @ApiProperty({ type: [LocalePolicySubjectDto] })
   data!: LocalePolicySubjectDto[];
   @ApiProperty({ type: LocalePolicyPageMetaDto })

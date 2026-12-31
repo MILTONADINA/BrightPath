@@ -248,6 +248,18 @@ const PINNED: Record<string, string> = {
   'progression.policy.versions.list': 'GET /api/v1/progression/policy-versions',
   'progression.policy.version.read':
     'GET /api/v1/progression/policy-versions/:id',
+  'assessments.assessment.list': 'GET /api/v1/assessments',
+  'publication.grade.review_queue.read': 'GET /api/v1/academic-publication/grades/review-queue',
+  'academic.assessment_definition.list': 'GET /api/v1/academic/assessments',
+  'academic.assessment_assignment.list_school': 'GET /api/v1/academic/assessment-assignments/school',
+  'academic.assignment.list': 'GET /api/v1/academic/assignments',
+  'academic.level_structure.list': 'GET /api/v1/academic/level-structures',
+  'academic.subject.list': 'GET /api/v1/academic/subject-versions',
+  'locale.policy.read': 'GET /api/v1/settings/locale-policy',
+  'grading.scale_version.current.read': 'GET /api/v1/grades/scale-versions/current',
+  'grading.gpa_rule.current.read': 'GET /api/v1/grades/gpa-rules/current',
+  'academic.assessment_assignment.list_mine': 'GET /api/v1/academic/assessment-assignments',
+  'attendance.class.markable_list': 'GET /api/v1/attendance/markable-classes',
   'access.named_approver.read':
     'GET /api/v1/access/schools/:organizationId/approvers',
   'access.named_approver.issue':

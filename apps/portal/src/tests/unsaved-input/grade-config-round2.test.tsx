@@ -8,6 +8,8 @@ const api = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn() }));
 vi.mock('@/lib/api/backendApi', () => ({ backendApi: api }));
 vi.mock('@/hooks/useGrades', () => ({ useGrades: () => ({ data: [], isLoading: false, error: null }) }));
 vi.mock('@/pages/grades/gpa/GpaProjectionViewer', () => ({ GpaProjectionViewer: () => null }));
+// The editors are under test, so their writes are on (the screen keeps them off: FR-025).
+vi.mock('@/pages/grades/grade-screen-offers', () => ({ GRADE_CONFIG_WRITES_OFFERED: true, GRADE_MODERATION_OFFERED: true }));
 // The published-grades tab (FR-019) is not under test here: not admitted.
 vi.mock('@/components/navigation/capability-projection/useCapabilityProjection', () => ({ useIsOperationAdmitted: () => false }));
 const scale = { version_no: 1, spec: { input_unit: 'marks', resolution_places: 0, domain_min: '0', domain_max: '100', rounding: null,

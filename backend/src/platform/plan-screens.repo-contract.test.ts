@@ -140,7 +140,7 @@ describe('feature-36 J091 and J108 plan screens on the migration chain', () => {
   }
 
   /** One tenant, one school, its owner and a paid, approved school offer. */
-  async function contracted(pendingBy?: string) {
+  async function contracted(pendingBy?: string, activator = checker) {
     const tenant = await seedTenant(prisma);
     await prisma.tenants.update({
       where: { id: tenant },
@@ -191,7 +191,7 @@ describe('feature-36 J091 and J108 plan screens on the migration chain', () => {
           effect_id: effect,
           intent_id: randomUUID(),
           request_digest: 'a'.repeat(64),
-          activated_by: pendingBy ?? checker,
+          activated_by: pendingBy ?? activator,
           activated_at: pendingBy ? null : now,
         },
       });
@@ -570,33 +570,18 @@ describe('feature-36 J091 and J108 plan screens on the migration chain', () => {
         where: { id: a.offer },
         data: { state: 'retired' },
       });
-      await expect(paid(a.tenant, a.effect)).rejects.toThrow();
+      await expect(paid(a.tenant, a.effect)).rejects.toThrow(
+        'SAAS.PLAN.APPROVED_TERMS_REQUIRED',
+      );
       expect(await instances(a.tenant)).toBe(0);
     });
 
     it('an immediate activation by an operator without a grant is refused', async () => {
       const gone = await operator();
       await endGrant(gone);
-      const a = await contracted(gone);
-      await expect(
-        prisma.$transaction(async (tx) => {
-          const terms = await tx.tenant_subscription_terms.findFirstOrThrow({
-            where: { tenant_id: a.tenant },
-          });
-          await tx.tenant_subscription_terms.create({
-            data: {
-              ...terms,
-              id: randomUUID(),
-              tenant_id: a.tenant,
-              state: 'active',
-              intent_id: randomUUID(),
-              effect_id: randomUUID(),
-              activated_at: new Date(),
-            },
-          });
-        }),
-      ).rejects.toThrow();
-      expect(await instances(a.tenant)).toBe(0);
+      await expect(contracted(undefined, gone)).rejects.toThrow(
+        'SAAS.PLAN.ACTIVATION_NOT_GRANTED',
+      );
     });
 
     it('the owner, not an admin, can cancel when the school is archived', async () => {

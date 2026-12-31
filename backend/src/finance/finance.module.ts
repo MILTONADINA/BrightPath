@@ -133,7 +133,12 @@ import {
 } from './legacy-refund-delegation.service';
 
 import { RestrictedFundsController } from './restricted-funds.controller';
+import { PrismaService } from '../prisma/prisma.service';
 import { RestrictedFundsService } from './restricted-funds.service';
+import {
+  ALUMNI_POLICY_AUDIT,
+  canonicalPolicyAudit,
+} from '../alumni/governed-policies/governed-policy-audit';
 import { RestrictedFundAllocationsController } from './restricted-fund-allocations.controller';
 import { ALUMNI_OEC_PROVIDERS } from '../alumni/alumni-oec.providers';
 
@@ -207,6 +212,12 @@ import { ALUMNI_OEC_PROVIDERS } from '../alumni/alumni-oec.providers';
   ],
   providers: [
     RestrictedFundsService,
+    // INV-VERIFY-202: the fund list imports no AuditService (offset search).
+    {
+      provide: ALUMNI_POLICY_AUDIT,
+      useFactory: canonicalPolicyAudit,
+      inject: [PrismaService],
+    },
     ...ALUMNI_OEC_PROVIDERS,
     FeeStructuresService,
     FeePolicyService,

@@ -109,3 +109,25 @@ describe.each(READS)('EV-1 %s', (path) => {
     });
   });
 });
+
+describe.each(['metric-values', 'geography', 'journeys'])(
+  'EV-1 the read grant opens no write: %s',
+  (family) => {
+    it.each([`${BASE}/${family}`, `${BASE}/${family}/x/publish`])(
+      'refuses POST %s to a holder of the read grant only',
+      async (path) => {
+        const world = grantWorld();
+        world.named(CAPABILITY);
+        const app = await moduleOver(world, [AlumniOutcomesModule]);
+        try {
+          const answer = await request(app.getHttpServer() as never)
+            .post(path)
+            .send({ organization_id: SCHOOL });
+          expect(answer.status).toBe(403);
+        } finally {
+          await app.close();
+        }
+      },
+    );
+  },
+);

@@ -1,5 +1,5 @@
 import { domainError, requestDigest } from './alumni-domain-error.helper';
-import type { AuditService } from '../audit/audit.service';
+import type { PolicyAuditWriter } from './governed-policies/governed-policy-audit';
 import type { PrismaService } from '../prisma/prisma.service';
 import type { RoleScopedRequest } from '../auth/roles.guard';
 import { DomainException } from '../common/errors/domain.exception';
@@ -24,7 +24,7 @@ import type {
 
 export interface AlumniOecDeps {
   prisma: PrismaService;
-  audit: AuditService;
+  audit: PolicyAuditWriter;
 }
 
 /** Who a refusal is attributed to; userId is null only for server jobs. */

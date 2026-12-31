@@ -1,6 +1,9 @@
-import { Injectable } from '@nestjs/common';
+import { Inject, Injectable } from '@nestjs/common';
 import { Prisma, type restricted_funds } from '@prisma/client';
-import { AuditService } from '../audit/audit.service';
+import {
+  ALUMNI_POLICY_AUDIT,
+  type PolicyAuditWriter,
+} from '../alumni/governed-policies/governed-policy-audit';
 import { PrismaService } from '../prisma/prisma.service';
 import { ErrorCode } from '../common/errors/error-codes';
 import {
@@ -41,7 +44,7 @@ const view = (row: restricted_funds): RestrictedFundView => ({
 export class RestrictedFundsService {
   constructor(
     private readonly prisma: PrismaService,
-    private readonly audit: AuditService,
+    @Inject(ALUMNI_POLICY_AUDIT) private readonly audit: PolicyAuditWriter,
   ) {}
 
   async draft(actor: AlumniOecActor, body: RestrictedFundDraftDto) {

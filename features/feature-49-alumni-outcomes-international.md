@@ -105,7 +105,7 @@ Every owned row carries the per-row cells of `docs/product/PRODUCT_REQUIREMENT_R
 
 ### Evidence routes (J177, J178, J179)
 
-PROVISIONAL (owner confirms before main; pending requirements BP-ALUMNI-METRIC-EVIDENCE-001, BP-ALUMNI-GEOGRAPHY-EVIDENCE-001, BP-ALUMNI-JOURNEY-EVIDENCE-001). A creator submits a verified receipt; a different school-named approver publishes it. Submit and publish of all three families use `alumni.outcomes.metric.activate`; reads use the family's read capability. A correction supersedes; a version ends when it expires; there is no withdraw route. The receipt reader and release admission still refuse.
+PROVISIONAL (owner confirms before main; pending requirements BP-ALUMNI-METRIC-EVIDENCE-001, BP-ALUMNI-GEOGRAPHY-EVIDENCE-001, BP-ALUMNI-JOURNEY-EVIDENCE-001). A creator submits a verified receipt; a different school-named approver publishes it. Submit and publish of all three families use `alumni.outcomes.metric.activate`; reads use the named school grant of EV-1 (ledger BM-242, below). A correction supersedes; a version ends when it expires; there is no withdraw route. The receipt reader and release admission still refuse.
 
 ## Assumptions
 

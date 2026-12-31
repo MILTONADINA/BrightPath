@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Box, Tab, Tabs, Typography } from '@mui/material';
 import { useCapabilityProjection } from '@/components/navigation/capability-projection/useCapabilityProjection';
+import { projectionAdmits } from '@/pages/admin/role-grants/grant-access';
 import { CostOwnerTab } from './CostOwnerTab';
 import { DisclosureTab } from './DisclosureTab';
 import { QuietHoursTab } from './QuietHoursTab';
@@ -8,7 +9,8 @@ import { QuietHoursTab } from './QuietHoursTab';
 /** J137, J173 and J174. The J137 and J174 draft buttons follow the server's capability answer; the server decides every act. */
 export default function AlumniPoliciesPage() {
   const projection = useCapabilityProjection();
-  const admitted = (id: string) => projection.status === 'ready' && projection.admitted.has(id);
+  const mayDraft = projectionAdmits(projection, 'alumni.directory_disclosure.propose');
+  const mayRequest = projectionAdmits(projection, 'alumni.cost_owner.request');
   const [tab, setTab] = useState(0);
   return (
     <Box sx={{ p: 2 }}>
@@ -18,8 +20,8 @@ export default function AlumniPoliciesPage() {
         <Tab label="Cost owner" />
         <Tab label="Quiet hours" />
       </Tabs>
-      {tab === 0 && <DisclosureTab mayDraft={admitted('alumni.directory_disclosure.propose')} />}
-      {tab === 1 && <CostOwnerTab mayRequest={admitted('alumni.cost_owner.request')} />}
+      {tab === 0 && <DisclosureTab mayDraft={mayDraft} />}
+      {tab === 1 && <CostOwnerTab mayRequest={mayRequest} />}
       {tab === 2 && <QuietHoursTab />}
     </Box>
   );

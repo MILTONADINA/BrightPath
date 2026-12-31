@@ -152,8 +152,11 @@ const world = (): GrantWorld =>
     ],
   });
 
-/** TERTIARY_WORKLOAD_ASSIGN is second-factor in the closed catalogue. */
-const stepped = (door: Door) => door.capability === 'TERTIARY_WORKLOAD_ASSIGN';
+/** The doors of the second-factor ids in the closed catalogue. */
+const stepped = (door: Door) =>
+  ['TERTIARY_OFFERING_CREATE', 'TERTIARY_WORKLOAD_ASSIGN'].includes(
+    door.capability,
+  );
 
 /** The provider's elevation of this session, the one row its read answers. */
 function elevate(built: GrantWorld) {

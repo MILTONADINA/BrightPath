@@ -193,6 +193,11 @@ const GROUPS: Readonly<Record<string, Readonly<Record<string, string>>>> = {
     'file.attach': 'Attach files',
   },
   'Staff and employment': {
+    'institution-model.staff-assignment.create':
+      'Assign staff across schools of the network',
+    'institution-model.staff-assignment.read': 'View network staff assignments',
+    'institution-model.staff-assignment.revoke':
+      'End network staff assignments',
     'employment.assessment.record': 'Record staff assessments',
     'employment.clock.manual': 'Enter staff work times by hand',
     'employment.leave.decide': 'Approve or refuse staff leave',
@@ -230,6 +235,15 @@ const GROUPS: Readonly<Record<string, Readonly<Record<string, string>>>> = {
     'payroll.recovery': 'Recover payroll after a failed run or payment',
   },
   Finance: {
+    'institution-model.merchant-binding.propose':
+      'Propose a school payment merchant',
+    'institution-model.merchant-binding.approve':
+      'Approve a school payment merchant',
+    'institution-model.merchant-binding.read': 'View school payment merchants',
+    'institution-model.merchant-binding.revoke':
+      'End a school payment merchant',
+    'institution-model.network-report.read':
+      'View reports across the school network',
     'finance.correction.append': 'Propose finance corrections',
     'finance.correction.approve': 'Approve finance corrections',
     'finance.export.generate': 'Create finance export files',

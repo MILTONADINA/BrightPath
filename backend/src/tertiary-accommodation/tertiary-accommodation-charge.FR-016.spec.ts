@@ -27,6 +27,7 @@ import {
   YEAR,
   seen,
 } from './tertiary-accommodation.spec-helper';
+import * as ledger from '../finance-collection/obligations/finance-obligation-charge.helper';
 import { splitAlreadyBilled } from '../finance-collection/obligations/finance-obligation-billed.helper';
 import { TertiaryApprovalsService } from './tertiary-approvals.service';
 import { TertiaryAccommodationChargeService } from './tertiary-accommodation-charge.service';
@@ -416,6 +417,46 @@ describe('FR-016 only an approved, live stay is billed (J104)', () => {
 });
 
 describe('FR-016 one obligation identity with the fee batch (J104)', () => {
+  afterEach(() => {
+    jest.restoreAllMocks();
+  });
+
+  it('checks and writes once through finance on replay', async () => {
+    const check = jest.spyOn(ledger, 'checkCharges');
+    const write = jest.spyOn(ledger, 'writeCharge');
+    const { charges, allocationId } = await setup();
+    const first = await charges.charge(actor, allocationId, bill);
+    expect(await charges.charge(actor, allocationId, bill)).toEqual(first);
+    expect(check).toHaveBeenCalledTimes(1);
+    expect(write).toHaveBeenCalledTimes(1);
+    expect(write.mock.calls[0][2].invoiceNumber).toBe(first.invoice_number);
+  });
+
+  it('does not write again after finance voids and housing cancels', async () => {
+    const write = jest.spyOn(ledger, 'writeCharge');
+    const { charges, residency, store, allocationId } = await setup();
+    await charges.charge(actor, allocationId, bill);
+    store.rows.invoices[0].status = 'void';
+    await residency.cancel(actor, allocationId);
+    await expect(charges.charge(actor, allocationId, bill)).rejects.toThrow(
+      'cancelled allocation',
+    );
+    expect(write).toHaveBeenCalledTimes(1);
+    expect(store.rows.invoices).toHaveLength(1);
+    expect(store.rows.invoices[0].status).toBe('void');
+  });
+
+  it('checks the moved stay but writes only the original charge', async () => {
+    const check = jest.spyOn(ledger, 'checkCharges');
+    const write = jest.spyOn(ledger, 'writeCharge');
+    const { charges, moved } = await vacateAndTakeAnother();
+    await expect(charges.charge(actor, moved, bill)).rejects.toThrow(
+      'billed under invoice ACC-',
+    );
+    expect(check).toHaveBeenCalledTimes(2);
+    expect(write).toHaveBeenCalledTimes(1);
+  });
+
   const second = { ...actor, actorId: '30000000-0000-4000-8000-000000000002' };
 
   async function vacateAndTakeAnother() {
@@ -479,6 +520,18 @@ describe('FR-016 one obligation identity with the fee batch (J104)', () => {
 
   it('refuses after a batch billed the fee for the term', async () => {
     const { store, charges, allocationId } = await setup();
+    store.rows.invoices.push({
+      id: 'unrelated',
+      tenant_id: TENANT,
+      organization_id: SCHOOL,
+      student_id: student(1),
+      academic_year_id: YEAR,
+      term_id: TERM,
+      invoice_number: 'A-1',
+      status: 'pending',
+      deleted_at: null,
+      fee_policy_version_id: null,
+    });
     store.rows.invoices.push({
       id: 'batch-1',
       tenant_id: TENANT,

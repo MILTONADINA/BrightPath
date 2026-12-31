@@ -17,9 +17,11 @@ export interface LearnerPolicyYear {
   tenantId: string;
   organizationId: string;
   studentId: string;
-  policyId: string;
+  policyId: string | null;
   academicYearId: string;
   termId: string | null;
+  /** A draft now being issued: it is not a bill against itself. */
+  draftId?: string;
 }
 
 /** A frozen line as the version stores it. */
@@ -37,8 +39,13 @@ interface StoredLine {
 function billedPerTerm(row: {
   fee_structure_id: string | null;
   source_fee_item_id: string | null;
-  invoices: { fee_policy_versions?: { lines: unknown } | null } | null;
+  invoices: {
+    term_id?: string | null;
+    fee_policy_versions?: { lines: unknown } | null;
+  } | null;
 }): boolean {
+  // A charge without a version is of the term it names, if it names one.
+  if (!row.invoices?.fee_policy_versions) return !!row.invoices?.term_id;
   const lines = row.invoices?.fee_policy_versions?.lines;
   const line = Array.isArray(lines)
     ? (lines as unknown as StoredLine[]).find((frozen) =>
@@ -52,6 +59,13 @@ function billedPerTerm(row: {
     billingPeriod(line.billing_frequency) === 'TERM'
   );
 }
+
+/**
+ * The numbers of charges written without a fee-policy version: the default of
+ * `writeCharge`, and the hostel's per-allocation number. A bill numbered so is
+ * read as billed like a versioned one.
+ */
+export const CHARGE_NUMBER_PREFIXES = ['OB-', 'ACC-'] as const;
 
 /** The fee lines this learner was billed this year, by any policy of the school. */
 function billedRows(tx: Tx, who: LearnerPolicyYear) {
@@ -67,13 +81,19 @@ function billedRows(tx: Tx, who: LearnerPolicyYear) {
           ],
           invoices: {
             is: {
+              ...(who.draftId ? { id: { not: who.draftId } } : {}),
               tenant_id: who.tenantId,
               organization_id: who.organizationId,
               student_id: who.studentId,
               academic_year_id: who.academicYearId,
               deleted_at: null,
               status: { notIn: TERMINAL_CREDIT_STATUSES },
-              fee_policy_version_id: { not: null },
+              OR: [
+                { fee_policy_version_id: { not: null } },
+                ...CHARGE_NUMBER_PREFIXES.map((prefix) => ({
+                  invoice_number: { startsWith: prefix },
+                })),
+              ],
             },
           },
         },
@@ -83,6 +103,7 @@ function billedRows(tx: Tx, who: LearnerPolicyYear) {
           source_fee_item_id: true,
           invoices: {
             select: {
+              invoice_number: true,
               term_id: true,
               fee_policy_versions: {
                 select: { lines: true, name: true, policy_id: true },
@@ -98,12 +119,17 @@ function billedRows(tx: Tx, who: LearnerPolicyYear) {
   );
 }
 
+/** FR-019.a: what a person does about two policies' fees of one category. */
+const WAYS_OUT =
+  '; give one fee another category, link the two fees, or approve this one as an additional fee';
+
 /** The line's name, saying under which other fee or policy it was billed. */
 function named(
   line: FrozenFeeLine,
   perTerm: boolean,
   row: Awaited<ReturnType<typeof billedRows>>[number],
-  policyId: string,
+  policyId: string | null,
+  ownPolicy?: string,
 ): FrozenFeeLine {
   const version = row.invoices?.fee_policy_versions;
   const stored = (version?.lines ?? []) as unknown as Array<
@@ -115,8 +141,11 @@ function named(
       : frozen.fee_structure_id === row.fee_structure_id,
   )?.name;
   const parts = [
-    ...(old && old !== line.name
-      ? [`as ${old}${perTerm && !billedPerTerm(row) ? ' for the year' : ''}`]
+    ...(ownPolicy ? [`under policy ${ownPolicy}, but`] : []),
+    ...(old && (ownPolicy || old !== line.name)
+      ? [
+          `${ownPolicy ? 'already billed ' : ''}as ${old}${perTerm && !billedPerTerm(row) ? ' for the year' : ''}`,
+        ]
       : []),
     ...(version && version.policy_id !== policyId
       ? [`by policy ${version.name}`]
@@ -124,7 +153,10 @@ function named(
   ];
   return parts.length === 0
     ? line
-    : { ...line, name: `${line.name} (already billed ${parts.join(' ')})` };
+    : {
+        ...line,
+        name: `${line.name} (${ownPolicy ? '' : 'already billed '}${parts.join(' ')}${ownPolicy ? WAYS_OUT : ''})`,
+      };
 }
 
 /**
@@ -144,11 +176,16 @@ export async function splitAlreadyBilled(
   due: FrozenFeeLine[];
   billed: FrozenFeeLine[];
   unrecorded: FrozenFeeLine[];
+  invoiceNumber?: string;
 }> {
   // Every line that is neither term-bound nor an explicit per-term line in a
   // term batch, whatever it says, is held to once a year.
   const held = await billedRows(tx, who);
   const billedBy: Array<number | undefined> = [];
+  const isOther = (row?: (typeof held)[number]) =>
+    !!row &&
+    who.policyId !== null &&
+    row.invoices?.fee_policy_versions?.policy_id !== who.policyId;
   const termly = (line: FrozenFeeLine) =>
     !!line.term_id || (line.period === 'TERM' && who.termId !== null);
   const verdicts = await judgeFees(
@@ -164,8 +201,7 @@ export async function splitAlreadyBilled(
       itemId: row.source_fee_item_id,
       termId: row.invoices?.term_id ?? null,
       perTerm: billedPerTerm(row),
-      otherPolicy:
-        row.invoices?.fee_policy_versions?.policy_id !== who.policyId,
+      otherPolicy: isOther(row),
     })),
     who.termId,
     billedBy,
@@ -177,5 +213,37 @@ export async function splitAlreadyBilled(
     const row = held[billedBy[at] ?? -1];
     return [row ? named(line, termly(line), row, who.policyId) : line];
   });
-  return { due: of('due'), billed, unrecorded: of('unrecorded') };
+  // A doubt raised by another policy's bill names both fees and policies.
+  const crossed = lines.some(
+    (_, at) =>
+      verdicts[at] === 'unrecorded' && isOther(held[billedBy[at] ?? -1]),
+  );
+  const own = crossed
+    ? await tx.fee_policy_versions.findFirst({
+        where: {
+          tenant_id: who.tenantId,
+          organization_id: who.organizationId,
+          policy_id: who.policyId!,
+        },
+        orderBy: { version_no: 'desc' },
+        select: { name: true },
+      })
+    : null;
+  const unrecorded = lines.flatMap((line, at) => {
+    if (verdicts[at] !== 'unrecorded') return [];
+    const row = held[billedBy[at] ?? -1];
+    return [
+      own && isOther(row)
+        ? named(line, termly(line), row, who.policyId, own.name)
+        : line,
+    ];
+  });
+  const blocked = verdicts.indexOf(unrecorded.length ? 'unrecorded' : 'billed');
+  const invoiceNumber = held[billedBy[blocked] ?? -1]?.invoices?.invoice_number;
+  return {
+    due: of('due'),
+    billed,
+    unrecorded,
+    ...(invoiceNumber ? { invoiceNumber } : {}),
+  };
 }

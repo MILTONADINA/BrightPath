@@ -16,9 +16,7 @@ describe('FR-019.b BP-FEE-POLICY-DRAFT-001 fee replacement routes', () => {
       switchToHttp: () => ({ getRequest: () => ({ user }) }),
     }) as unknown as ExecutionContext;
   const handlers = [
-    // eslint-disable-next-line @typescript-eslint/unbound-method
     FinanceFeeReplacementsController.prototype.record,
-    // eslint-disable-next-line @typescript-eslint/unbound-method
     FinanceFeeReplacementsController.prototype.refusals,
   ];
   const user = { sub: 'person', tenant_id: 'tenant' };

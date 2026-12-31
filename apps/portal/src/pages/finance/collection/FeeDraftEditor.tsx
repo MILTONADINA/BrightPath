@@ -28,8 +28,8 @@ import { useCollectionAction } from './use-collection-action';
 import { useGuardedLeave } from '@/hooks/useUnsavedInputGuard';
 import { useVersionedCollectionEditor } from './use-versioned-collection-editor';
 import { FeeChoice } from './FeeChoice';
-import { listed, useFeeChoices, useFeeSession } from './use-fee-choices';
-import { FeeStructurePicker, useFeeItems, useFeeStructures } from './FeeStructurePicker';
+import { listed, useFeeChoices, useFeeSession, useFeeItems, useFeeStructures } from './use-fee-choices';
+import { FeeStructurePicker } from './FeeStructurePicker';
 
 const DUE_RULES: { value: FeePolicyDueRule; label: string }[] = [
   { value: 'day_of_month', label: 'Day of the month (1-31)' },

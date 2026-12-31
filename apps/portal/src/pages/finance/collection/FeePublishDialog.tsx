@@ -41,7 +41,7 @@ export function FeePublishDialog({
     if (!open || blocked) return undefined;
     let live = true;
     const read = async () => (await getFeePolicy(draft.id)).billing_notes ?? [];
-    read()
+    void read()
       .catch(() => ['Who would be billed could not be read. Check before publishing.'])
       .then((found) => {
         if (live) setNotes(found);

@@ -12,7 +12,6 @@ import {
 import { PrismaService } from '../prisma/prisma.service';
 import type {
   HostelChangePageDto,
-  HostelChangeViewDto,
   ProposeHostelChangeDto,
 } from './dto/tertiary-hostel-change.dto';
 import type { AccommodationActor } from './tertiary-accommodation.actor';

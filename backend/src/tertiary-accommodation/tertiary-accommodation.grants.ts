@@ -1,4 +1,3 @@
-import { Injectable } from '@nestjs/common';
 import type { TertiaryAccommodationCapability } from '../common/capabilities/tertiary-accommodation.capabilities';
 
 /**

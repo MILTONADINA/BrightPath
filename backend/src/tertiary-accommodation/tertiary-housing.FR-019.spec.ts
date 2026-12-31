@@ -4,8 +4,17 @@
  * dropped tenant, school or window predicate lets a foreign row through.
  */
 import { randomUUID } from 'node:crypto';
+import { ExecutionContext, ValidationPipe } from '@nestjs/common';
+import { Test } from '@nestjs/testing';
+import request from 'supertest';
+import type { App } from 'supertest/types';
+import { SupabaseGuard } from '../auth/supabase.guard';
+import { attachSnapshot } from '../auth-ceremonies/authorization-snapshot.helper';
+import { PrismaService } from '../prisma/prisma.service';
+import { TertiaryAccommodationModule } from './tertiary-accommodation.module';
 import {
   HOUSING_APPROVE,
+  HOUSING_DRAFT,
   HOUSING_READ,
 } from '../common/capabilities/tertiary-accommodation.capabilities';
 import { StoredExamGrants } from './stored-exam-grants';
@@ -99,7 +108,7 @@ describe('FR-019 two people and dated stays (J088, J104)', () => {
   });
 
   it('refuses an overlapping stay, a full room and a closed hostel', async () => {
-    const { approvals, hostels, hostel, stay, store } = await world();
+    const { approvals, hostel, stay, store } = await world();
     await approvals.hostel(approver, hostel.id, seen(store, hostel.id));
     await stay(1, '2026-01-10', '2026-02-10');
     await expect(stay(1, '2026-02-10', '2026-03-10', 'B9')).rejects.toThrow(
@@ -177,7 +186,7 @@ describe('FR-017 the live stored grant opens housing (J088, J104)', () => {
   });
   const staff = grant({ role: 'teacher', operations: [] });
 
-  function reader(rows: Row[], revoked: string[] = []) {
+  function grantStore(rows: Row[], revoked: string[] = []) {
     const find = (table: Row[]) => (args: { where: Row; take?: number }) =>
       Promise.resolve(table.filter((r) => granted(r, args.where)));
     const orgs = [SCHOOL, SIBLING].map((id) => ({
@@ -204,8 +213,114 @@ describe('FR-017 the live stored grant opens housing (J088, J104)', () => {
           Promise.resolve({ status: 'active', archived_at: null }),
       },
     };
+    return db;
+  }
+
+  function reader(rows: Row[], revoked: string[] = []) {
+    const db = grantStore(rows, revoked);
     return new StoredExamGrants(db as never);
   }
+
+  async function allocationRoute() {
+    const { store, room, approvals, hostel } = await world();
+    await approvals.hostel(approver, hostel.id, seen(store, hostel.id));
+    const rows: Row[] = [];
+    const session = { elevated: true, support: false, label: false };
+    const moduleRef = await Test.createTestingModule({
+      imports: [TertiaryAccommodationModule],
+    })
+      .overrideProvider(PrismaService)
+      .useValue({ ...store.client, ...grantStore(rows) })
+      .overrideGuard(SupabaseGuard)
+      .useValue({
+        canActivate(context: ExecutionContext) {
+          const req = context.switchToHttp().getRequest<{ user: object }>();
+          req.user = {
+            sub: ACTOR,
+            tenant_id: TENANT,
+            role: session.label ? 'teacher' : undefined,
+            impersonationSessionId: session.support ? 'support' : undefined,
+          };
+          attachSnapshot(req, {
+            subjectId: ACTOR,
+            tenantId: TENANT,
+            assurance: session.elevated ? 'aal2' : 'aal1',
+            leafSchoolId: null,
+            userActive: true,
+            tenantActive: true,
+            subscriptionActive: true,
+            revoked: false,
+            capabilities: new Set(),
+            takenAt: new Date().toISOString(),
+          });
+          return true;
+        },
+      })
+      .compile();
+    const app = moduleRef.createNestApplication();
+    app.useGlobalPipes(
+      new ValidationPipe({ whitelist: true, transform: true }),
+    );
+    await app.init();
+    const server: App = app.getHttpServer();
+    const path = '/tertiary/hostel-allocations';
+    const allocate = () =>
+      request(server)
+        .post(path)
+        .send({
+          room_id: room.id,
+          bed_number: 'B1',
+          student_program_enrollment_id: enrolment(1),
+          stay_starts_on: '2026-01-10',
+          stay_ends_on: '2026-02-10',
+        });
+    return { app, server, path, allocate, rows, session, store };
+  }
+
+  const draft = grant({ operations: [HOUSING_DRAFT] });
+  it.each<[string, Row[]]>([
+    ['no grant', []],
+    ['role label', []],
+    ['staff membership only', [staff]],
+    ['another tenant', [staff, { ...draft, tenant_id: OTHER_TENANT }]],
+    ['another school', [staff, { ...draft, organization_id: SIBLING }]],
+    ['support', [staff, draft]],
+  ])('refuses HTTP allocation: %s', async (reason, grants) => {
+    const { app, rows, session, allocate, store } = await allocationRoute();
+    try {
+      rows.push(...grants);
+      session.support = reason === 'support';
+      session.label = reason === 'role label';
+      await allocate().expect(403);
+      expect(store.rows.hostel_allocations).toHaveLength(0);
+    } finally {
+      await app.close();
+    }
+  });
+
+  it('retries HTTP allocation after step-up once and refuses self-approval', async () => {
+    const { app, rows, session, allocate, store, server, path } =
+      await allocationRoute();
+    try {
+      rows.push(staff, draft);
+      session.elevated = false;
+      await allocate().expect(403);
+      expect(store.rows.hostel_allocations).toHaveLength(0);
+      session.elevated = true;
+      await allocate().expect(201);
+      await allocate().expect(201);
+      expect(store.rows.hostel_allocations).toHaveLength(1);
+      rows.push(grant({ operations: [HOUSING_APPROVE] }));
+      const id = String(store.rows.hostel_allocations[0].id);
+      await request(server)
+        .post(`${path}/${id}/approve`)
+        .send({ version: 0 })
+        .expect(403);
+      expect(store.rows.hostel_allocations[0].approved_by).toBeFalsy();
+    } finally {
+      await app.close();
+    }
+  });
   const ask = (rows: Row[], revoked?: string[], tenant = TENANT) =>
     reader(rows, revoked).schoolsWith(tenant, ACTOR, HOUSING_READ, true);
 

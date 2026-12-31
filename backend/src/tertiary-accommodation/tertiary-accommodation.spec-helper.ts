@@ -96,6 +96,16 @@ function compare(a: unknown, b: unknown): number {
  * which throws rather than ignoring it.
  */
 function accommodationMatches(view: Row, where: Row): boolean {
+  // A retry constructs fresh Date objects; SQL compares their values.
+  for (const field of ['stay_starts_on', 'stay_ends_on']) {
+    const expected = where[field];
+    if (!(expected instanceof Date)) continue;
+    const stored = view[field];
+    if (!(stored instanceof Date) || compare(stored, expected) !== 0) {
+      return false;
+    }
+    return accommodationMatches(view, { ...where, [field]: undefined });
+  }
   // `notIn` on an invoice status, at the top or behind `invoices.is`.
   const nested = (where.invoices as { is?: Row } | undefined)?.is;
   const status = where.status as { notIn?: unknown[] } | undefined;
@@ -114,7 +124,8 @@ function accommodationMatches(view: Row, where: Row): boolean {
   if (NOT !== undefined) {
     const [[field, filter]] = Object.entries(NOT as Row);
     const { startsWith } = filter as { startsWith: string };
-    if (String(view[field] ?? '').startsWith(startsWith)) return false;
+    const value = view[field];
+    if (typeof value === 'string' && value.startsWith(startsWith)) return false;
   }
   const insensitive = bed as { equals?: string; mode?: string } | null;
   if (insensitive?.mode !== 'insensitive') {
@@ -124,8 +135,10 @@ function accommodationMatches(view: Row, where: Row): boolean {
   const literal = String(insensitive.equals);
   if (/(?<!\\)[%_]/.test(literal)) throw new Error('Unescaped ILIKE wildcard');
   return (
-    String(view.bed_number ?? '').toLowerCase() ===
-      literal.replace(/\\(.)/g, '$1').toLowerCase() && matches(view, rest)
+    typeof view.bed_number === 'string' &&
+    view.bed_number.toLowerCase() ===
+      literal.replace(/\\(.)/g, '$1').toLowerCase() &&
+    matches(view, rest)
   );
 }
 

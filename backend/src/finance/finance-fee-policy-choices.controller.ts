@@ -28,7 +28,9 @@ export class FinanceFeePolicyChoicesController {
   ) {}
 
   @Get('fee-policy-choices')
-  @ApiOperation({ summary: "Choices of the fee screens for the caller's school" })
+  @ApiOperation({
+    summary: "Choices of the fee screens for the caller's school",
+  })
   @ApiOkResponse({ type: FeePolicyChoicesResponseDto })
   @FeePolicyDraftReadAuthority()
   async choices(
@@ -38,7 +40,7 @@ export class FinanceFeePolicyChoicesController {
     const tenantId = requireTenantId(req.user.tenant_id);
     const drafting = await this.capability.organizationsWith(
       tenantId,
-      requestGrantPrincipalId(req as never),
+      requestGrantPrincipalId(req),
       FEE_POLICY_DRAFT_CAPABILITY,
     );
     return feePolicyChoices(

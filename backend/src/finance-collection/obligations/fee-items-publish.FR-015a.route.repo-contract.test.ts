@@ -2445,7 +2445,7 @@ it('FR-019.j BP-INVOICE-ISSUE-001 an additional fee is billed only after a secon
   const issuer = periodIssuers[20];
   const old = await ownStructure('Added old', 'annual');
   const next = await ownStructure('Added new', 'annual');
-  const third = await ownStructure('Added third', 'annual');
+  await ownStructure('Added third', 'annual');
   const { working, first } = await structurePolicy(old);
   await moveToTerm(term1);
   await issue(first, undefined, issuer).expect(201);

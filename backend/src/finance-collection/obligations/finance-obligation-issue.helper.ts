@@ -1,7 +1,6 @@
 import { ConflictException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { lockFinanceTenantWriter } from '../../finance/finance-exact-relation-guard.helper';
-import { TERMINAL_CREDIT_STATUSES } from '../../finance/invoice-status';
 import { ENROLLED_STATUSES } from '../../students/enrollment-status';
 import { writeFinanceCollectionAudit } from '../fee-policy/finance-collection-audit.helper';
 import {
@@ -11,7 +10,11 @@ import {
   type FrozenFeeLine,
   type PublishedVersion,
 } from './finance-obligation-capture.helper';
-import { splitAlreadyBilled } from './finance-obligation-billed.helper';
+import {
+  checkCharges,
+  writeCharge,
+  type ChargePlace,
+} from './finance-obligation-charge.helper';
 import type { FinanceObligationRefusalReason } from './finance-obligation-batch.dto';
 import {
   feeRoster,
@@ -126,20 +129,7 @@ async function refusalFor(
   });
   if (!student) return 'student_out_of_scope';
   const enrolment = await enrolmentRefusal(tx, ctx, item);
-  if (enrolment) return enrolment;
-  const existing = await tx.invoices.findFirst({
-    where: {
-      tenant_id: ctx.tenantId,
-      organization_id: ctx.batch.organization_id,
-      student_id: item.student_id,
-      fee_policy_versions: { is: { policy_id: ctx.version.policyId } },
-      term_id: ctx.batch.term_id,
-      deleted_at: null,
-      status: { notIn: TERMINAL_CREDIT_STATUSES },
-    },
-    select: { id: true },
-  });
-  return existing ? 'existing_obligation' : null;
+  return enrolment || null;
 }
 
 /**
@@ -149,25 +139,23 @@ async function refusalFor(
  */
 async function chargeFor(tx: Tx, ctx: IssueContext, item: PendingItem) {
   const lines = applicableLines(ctx.version.lines, item.source_fee_item_ids);
-  const { due, billed, unrecorded } = await splitAlreadyBilled(
-    tx,
-    {
-      tenantId: ctx.tenantId,
-      organizationId: ctx.batch.organization_id,
-      studentId: item.student_id,
-      policyId: ctx.version.policyId,
-      academicYearId: ctx.batch.academic_year_id,
-      termId: ctx.batch.term_id,
-    },
-    lines,
-  );
-  let refusal: FinanceObligationRefusalReason | null = null;
-  if (lines.length === 0) refusal = 'no_applicable_fee';
+  const check = await checkCharges(tx, placeOf(ctx, item), lines);
+  if (check.openPolicyBill) return { ...check, refusal: check.refusal };
   // The learner is refused whole until a person records the replacement.
-  else if (unrecorded.length > 0) refusal = 'unrecorded_fee_replacement';
-  else if (due.length === 0) refusal = 'existing_obligation';
-  const named = unrecorded.length > 0 ? unrecorded : billed;
-  return { due, billed: named.map((line) => line.name), refusal };
+  const refusal: FinanceObligationRefusalReason | null =
+    lines.length === 0 ? 'no_applicable_fee' : check.refusal;
+  return { ...check, refusal };
+}
+
+function placeOf(ctx: IssueContext, item: { student_id: string }): ChargePlace {
+  return {
+    tenantId: ctx.tenantId,
+    organizationId: ctx.batch.organization_id,
+    studentId: item.student_id,
+    academicYearId: ctx.batch.academic_year_id,
+    termId: ctx.batch.term_id,
+    policyId: ctx.version.policyId,
+  };
 }
 
 /**
@@ -223,40 +211,15 @@ export async function decideBatchItem(
   const currency = ctx.batch.currency as string;
   const lines: FrozenFeeLine[] = charge.due;
   const total = linesTotal(lines);
-  const invoice = await tx.invoices.create({
-    data: {
-      id: item.item_intent_id,
-      tenant_id: ctx.tenantId,
-      organization_id: ctx.batch.organization_id,
-      invoice_number: `OB-${item.item_intent_id}`,
-      student_id: item.student_id,
-      academic_year_id: ctx.batch.academic_year_id,
-      term_id: ctx.batch.term_id,
-      issue_date: ctx.batch.issue_date,
-      issued_date: ctx.batch.issue_date,
-      due_date: ctx.batch.due_date,
-      subtotal: total,
-      discount_amount: new Prisma.Decimal(0),
-      total_amount: total,
-      amount_paid: new Prisma.Decimal(0),
-      balance: total,
-      status: 'pending',
-      currency,
-      fee_policy_version_id: ctx.version.id,
-      created_by: ctx.actorId,
-      invoiceItems: {
-        create: lines.map((line) => ({
-          tenant_id: ctx.tenantId,
-          description: line.name,
-          fee_structure_id: line.fee_structure_id,
-          source_fee_item_id: line.fee_item_id,
-          quantity: 1,
-          unit_price: new Prisma.Decimal(line.amount),
-          amount: new Prisma.Decimal(line.amount),
-        })),
-      },
-    },
-    select: { id: true },
+  const invoice = await writeCharge(tx, placeOf(ctx, item), {
+    intentId: item.item_intent_id,
+    lines,
+    total,
+    currency,
+    issueDate: ctx.batch.issue_date,
+    dueDate: ctx.batch.due_date,
+    versionId: ctx.version.id,
+    actorId: ctx.actorId,
   });
   await claim(tx, scopeWhere, {
     outcome: 'issued',

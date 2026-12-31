@@ -27,10 +27,13 @@ export function assertFieldsOfKind(dto: ProposeHostelChangeDto): void {
 }
 
 /** The same predicate as apply: present means applied, empty clears. */
-function said(label: string, value: unknown): string | false {
+function said(
+  label: string,
+  value: string | number | boolean | null | undefined,
+): string | false {
   if (value === null || value === undefined) return false;
   if (typeof value === 'boolean') return `${label}: ${value ? 'yes' : 'no'}`;
-  return `${label}: ${value === '' ? 'cleared' : String(value as number)}`;
+  return `${label}: ${value === '' ? 'cleared' : String(value)}`;
 }
 
 export function changeView(

@@ -24,16 +24,18 @@ import {
   accommodationInvoices,
 } from './tertiary-accommodation-invoice.helper';
 import { allocationStudent } from './tertiary-allocation-learner.helper';
-import { assertPeriodUnbilled } from './tertiary-accommodation-billed.helper';
+import { randomUUID } from 'node:crypto';
+import {
+  checkCharges,
+  writeCharge,
+} from '../finance-collection/obligations/finance-obligation-charge.helper';
 import { accommodationVersion } from './tertiary-accommodation-version.helper';
 import { calendarDay } from './tertiary-accommodation.view';
 import { asDate } from './tertiary-residency.helper';
 
-type Tx = Prisma.TransactionClient;
-
 function chargeView(
   allocationId: string,
-  invoice: Prisma.invoicesGetPayload<object>,
+  invoice: Awaited<ReturnType<typeof writeCharge>>,
 ): AccommodationChargeViewDto {
   return {
     allocation_id: allocationId,
@@ -98,56 +100,36 @@ export class TertiaryAccommodationChargeService {
         dto.fee_policy_version_id,
         allocation.semester_id,
       );
-      await assertPeriodUnbilled(
-        tx,
-        {
-          tenantId: actor.tenantId,
-          organizationId: schoolId,
-          studentId,
-          policyId: version.policyId,
-          academicYearId: version.academicYearId,
-          termId: version.termId,
-        },
-        version.lines,
-      );
+      const place = {
+        tenantId: actor.tenantId,
+        organizationId: schoolId,
+        studentId,
+        policyId: version.policyId,
+        academicYearId: version.academicYearId,
+        termId: version.termId,
+      };
+      const check = await checkCharges(tx, place, version.lines);
+      // A stay is one charge, never a subset of the published lines.
+      if (check.refusal || check.billed.length) {
+        throw new ConflictException(
+          check.invoiceNumber
+            ? `This period is already billed under invoice ${check.invoiceNumber}; a difference in price is a matter for finance.`
+            : 'Finance must resolve the fee overlap before charging this stay.',
+        );
+      }
       const issueDay = await resolveTenantLocalDate(tx, actor.tenantId);
-      const total = linesTotal(version.lines);
-      // Numbers are single per tenant, so a row this allocation cannot see
-      // still holds its number.
-      const creating = tx.invoices.create({
-        data: {
-          tenant_id: actor.tenantId,
-          organization_id: schoolId,
-          invoice_number: accommodationInvoiceNumber(allocation.id, issued + 1),
-          student_id: studentId,
-          academic_year_id: version.academicYearId,
-          term_id: version.termId,
-          issue_date: asDate(issueDay),
-          issued_date: asDate(issueDay),
-          due_date: asDate(
-            computeDueDate(issueDay, version.dueRule, version.dueOffset),
-          ),
-          subtotal: total,
-          discount_amount: new Prisma.Decimal(0),
-          total_amount: total,
-          amount_paid: new Prisma.Decimal(0),
-          balance: total,
-          status: 'pending',
-          currency: version.currency,
-          fee_policy_version_id: version.id,
-          created_by: actor.actorId,
-          invoiceItems: {
-            create: version.lines.map((line) => ({
-              tenant_id: actor.tenantId,
-              description: line.name,
-              fee_structure_id: line.fee_structure_id,
-              source_fee_item_id: line.fee_item_id,
-              quantity: 1,
-              unit_price: new Prisma.Decimal(line.amount),
-              amount: new Prisma.Decimal(line.amount),
-            })),
-          },
-        },
+      const creating = writeCharge(tx, place, {
+        intentId: randomUUID(),
+        invoiceNumber: accommodationInvoiceNumber(allocation.id, issued + 1),
+        lines: check.due,
+        total: linesTotal(check.due),
+        currency: version.currency,
+        issueDate: asDate(issueDay),
+        dueDate: asDate(
+          computeDueDate(issueDay, version.dueRule, version.dueOffset),
+        ),
+        versionId: version.id,
+        actorId: actor.actorId,
       });
       const invoice = await creating.catch((error: unknown) => {
         if (!isUniqueViolation(error)) throw error;

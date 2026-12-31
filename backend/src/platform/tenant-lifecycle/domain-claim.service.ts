@@ -3,6 +3,7 @@ import { PrismaService } from '../../prisma/prisma.service';
 import { lifecycleRequestDigest } from '../../tenancy-lifecycle/tenancy-lifecycle-intent.helper';
 import { TENANT_DOMAIN_PROOF, type DomainProofPort } from './domain-proof.port';
 import {
+  expiredBefore,
   domainOperationDisabled,
   domainProofInvalid,
   projectDomainClaim,
@@ -30,9 +31,8 @@ import type {
  * the exact outstanding provider challenge; stale or replayed proof, a swapped
  * tenant or claim and conflicting ownership are refused with one code.
  * Provider calls run outside the transaction; the bind re-reads under the
- * domain lock. Verification writes the claim only (no tenant, session,
- * membership or routing authority). Removal is the audited loss/recovery path
- * and works even with no provider configured.
+ * domain lock. It writes the claim only (no tenant, session, membership or
+ * routing authority). Removal is the audited loss path, provider or not.
  */
 @Injectable()
 export class DomainClaimService {
@@ -40,6 +40,26 @@ export class DomainClaimService {
     private readonly prisma: PrismaService,
     @Inject(TENANT_DOMAIN_PROOF) private readonly proof: DomainProofPort,
   ) {}
+
+  async list(tenantId: string, cursor?: string) {
+    const rows = await this.prisma.tenant_domain_claims.findMany({
+      where: {
+        tenant_id: tenantId,
+        ...(cursor ? { id: { gt: cursor } } : {}),
+        OR: [
+          { state: 'verified' },
+          { state: 'pending', created_at: { gt: expiredBefore() } },
+        ],
+      },
+      orderBy: { id: 'asc' },
+      take: 21, // 20 claims and one lookahead, never silently truncate.
+    });
+    return {
+      pagination: 'LIVE_KEYSET' as const,
+      items: rows.slice(0, 20).map(projectDomainClaim),
+      next_cursor: rows.length > 20 ? rows[19].id : null,
+    };
+  }
 
   private assertConfigured(): void {
     if (!this.proof.isConfigured()) throw domainOperationDisabled();

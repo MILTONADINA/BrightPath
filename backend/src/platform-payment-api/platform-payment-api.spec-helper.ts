@@ -7,6 +7,7 @@ import {
   type INestApplication,
   Module,
   UnauthorizedException,
+  type Type,
 } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import { Test } from '@nestjs/testing';
@@ -298,7 +299,10 @@ export class MemoryPlatformStores implements PlatformPaymentStores {
         }),
       );
     },
-    unsettledPaid: () => Promise.resolve([]),
+    unsettledPaid: () => {
+      this.touches.push('reads.unsettledPaid');
+      return Promise.resolve([]);
+    },
     journals: (rows: readonly PlatformPaymentAttention[]) =>
       Promise.resolve(
         new Map(
@@ -502,6 +506,7 @@ export interface TestPlatformApp {
 export async function platformApp(
   binding: PlatformPaymentProviderBinding = UNBOUND_PLATFORM_PAYMENT_PROVIDERS,
   real?: { prisma: object; session: CanActivate },
+  siblings: Type[] = [],
 ): Promise<TestPlatformApp> {
   const stores = new MemoryPlatformStores();
   stores.publish(expected);
@@ -512,7 +517,7 @@ export async function platformApp(
   const settled: PlatformPaymentScope[] = [];
   const settlement: TestPlatformApp['settlement'] = { state: 'settled' };
   const builder = Test.createTestingModule({
-    imports: [TestGlobals, PlatformPaymentApiModule],
+    imports: [TestGlobals, PlatformPaymentApiModule, ...siblings],
   })
     .overrideProvider(PLATFORM_PAYMENT_STORES)
     .useValue(stores)

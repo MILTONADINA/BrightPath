@@ -1,3 +1,6 @@
+import { Module } from '@nestjs/common';
+import { PaymentCleanupCoreService } from '../finance/payment-cleanup-core.service';
+import { PaymentCleanupCronController } from '../finance/payment-cleanup-cron.controller';
 import 'reflect-metadata';
 import { GUARDS_METADATA } from '@nestjs/common/constants';
 import request from 'supertest';
@@ -526,5 +529,25 @@ describe('platform payment routes', () => {
         expected: { quoteId: 'quote-1', amountMinor: '10000' },
       });
     });
+  });
+});
+
+describe('PPR-AC15 the payment-cleanup cron reaches the re-drive', () => {
+  @Module({
+    controllers: [PaymentCleanupCronController],
+    providers: [
+      {
+        provide: PaymentCleanupCoreService,
+        useValue: { handleStalePendingPayments: () => Promise.resolve() },
+      },
+    ],
+  })
+  class FinanceSibling {}
+
+  it('resolves it in a module that imports no platform module', async () => {
+    const built = await platformApp(undefined, undefined, [FinanceSibling]);
+    await built.app.get(PaymentCleanupCronController).run();
+    expect(built.stores.touches).toContain('reads.unsettledPaid');
+    await built.app.close();
   });
 });

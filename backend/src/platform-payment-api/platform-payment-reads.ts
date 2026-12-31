@@ -98,7 +98,8 @@ export class PostgresPlatformPaymentReads implements PlatformPaymentReads {
              AND j.payment_id=q.payment_id AND j.observation_status='paid')
          AND NOT EXISTS (SELECT 1 FROM public.platform_payment_journal c
            WHERE c.tenant_id=q.tenant_id AND c.school_id=q.school_id
-             AND c.payment_id=q.payment_id AND c.kind='contradicted')
+             AND c.payment_id=q.payment_id
+             AND c.kind IN ('contradicted','released'))
        ORDER BY random()
        LIMIT $1`,
       [limit],

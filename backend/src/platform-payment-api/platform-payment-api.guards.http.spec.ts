@@ -40,6 +40,7 @@ const BURSAR = '10000000-0000-4000-8000-000000000004';
 const OWNER = '10000000-0000-4000-8000-000000000005';
 const OPERATOR = '10000000-0000-4000-8000-000000000006';
 const LABEL_ONLY = '10000000-0000-4000-8000-000000000007';
+const GRANT_ONLY = '10000000-0000-4000-8000-000000000008';
 
 const store = grantStoreFake();
 store.organizations.rows.push(
@@ -54,6 +55,7 @@ for (const [id, tenant_id] of [
   [OWNER, TENANT],
   [OPERATOR, null],
   [LABEL_ONLY, null],
+  [GRANT_ONLY, null],
 ] as const)
   store.profiles.rows.push({ id, tenant_id, status: 'active' });
 
@@ -78,7 +80,8 @@ pays(HOLDER, ORG_A);
 member(ELSEWHERE, ORG_B);
 pays(ELSEWHERE, ORG_B);
 member(STAFF, ORG_A);
-seedOperator(store, { principal_id: OPERATOR, purposes: [], operations: [] });
+for (const principal_id of [OPERATOR, GRANT_ONLY])
+  seedOperator(store, { principal_id, purposes: [], operations: [] });
 
 /** ROLE-LABEL CASES: the labels only a self-signed-up school has. */
 const labels = table(
@@ -135,7 +138,9 @@ const session: CanActivate = {
     if (!sub) throw new UnauthorizedException();
     req.user = {
       sub,
-      tenant_id: sub === OPERATOR || sub === LABEL_ONLY ? null : TENANT,
+      tenant_id: [OPERATOR, LABEL_ONLY, GRANT_ONLY].includes(String(sub))
+        ? null
+        : TENANT,
       sessionId: 'session-1',
       ...(req.headers['x-support'] ? { actorSub: OPERATOR } : {}),
     };
@@ -290,7 +295,17 @@ describe('PPR-AC14 the held-exit routes admit a live operator grant only', () =>
     expect(stores.touches).toEqual([]);
   });
 
-  it('admits a live operator grant on all three', async () => {
+  it('refuses a live grant without the label, and a support session', async () => {
+    stores.touches = [];
+    for (const [url, body] of calls) {
+      expect((await post(GRANT_ONLY, url, body)).status).toBe(403);
+      const support = await post(OPERATOR, url, body).set('x-support', '1');
+      expect(support.status).toBe(403);
+    }
+    expect(stores.touches).toEqual([]);
+  });
+
+  it('admits a live operator grant with the platform_admin label on all three', async () => {
     await new PlatformPaymentJournalLedger(stores.journal, runtime).reserve(
       expected,
       'stripe',

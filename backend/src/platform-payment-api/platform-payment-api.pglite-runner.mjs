@@ -551,6 +551,15 @@ await h.section('the re-drive offers paid unsettled rows only', async () => {
   const done = await h.seed('GH');
   for (const scope of [paid, unpaid, done])
     await school.start(reachOf(scope), scope.paymentId);
+  const late = await h.seed('GH');
+  await school.start(reachOf(late), late.paymentId);
+  // A terminal failure releases the attempt; the paid report is a late success.
+  await composition.ledger.append(late, {
+    status: 'failed',
+    eventId: `evt-fail-${late.paymentId}`,
+    fingerprint: 'a'.repeat(64),
+  });
+  await report(late);
   await report(paid);
   await report(done);
   await h.db.query(
@@ -561,7 +570,7 @@ await h.section('the re-drive offers paid unsettled rows only', async () => {
   offered.length = 0;
   await new PlatformPaymentRedrive(composition).run();
   assert.ok(offered.includes(paid.paymentId));
-  for (const other of [unpaid, done, kept])
+  for (const other of [unpaid, done, kept, late])
     assert.ok(!offered.includes(other.paymentId));
 });
 

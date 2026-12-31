@@ -7,6 +7,7 @@ import {
   PORTAL_ENABLED_DEPARTMENT_FAMILIES,
   navigationEntryInBuild,
 } from "@/routes/release-profile-families";
+import { portalRouteInBuild } from "@/routes/release-profile-routes";
 
 /**
  * Feature 13 FR-003 (BP-BLUEPRINT-0160-001, LB-06-F15): a department-family
@@ -40,13 +41,17 @@ describe("FR-003 department-family navigation in the release build", () => {
     expect(release).toEqual(testBuild.filter((href) => !FAMILY_SHAPED.test(href)));
   });
 
-  it("FR-003: only the profile's enabled set admits a family entry, and no operation binding opens one", () => {
+  it("FR-003: only the profile's enabled set admits a family entry, and no operation binding opens one in a release build", () => {
     expect(navigationEntryInBuild("/library", "production")).toBe(false);
     expect(navigationEntryInBuild("/library", "")).toBe(false);
     expect(navigationEntryInBuild("/library", "development")).toBe(true);
     expect(navigationEntryInBuild("/library", "production", new Set(["BP-DEPT-LIBRARY-001"]))).toBe(true);
     expect(navigationEntryInBuild("/students", "production")).toBe(true);
     expect(navigationEntryInBuild("toString", "production")).toBe(true);
-    expect(Object.keys(NAV_OPERATION_BINDINGS).filter((href) => FAMILY_SHAPED.test(href))).toEqual([]);
+    // A named-grant family page (feature 38 FR-015.b) is bound for test builds only:
+    // the release route filter must drop every bound family path.
+    const bound = Object.keys(NAV_OPERATION_BINDINGS).filter((href) => FAMILY_SHAPED.test(href));
+    expect(bound.filter((href) => portalRouteInBuild(href, "production"))).toEqual([]);
+    expect(bound.filter((href) => navigationEntryInBuild(href, "production"))).toEqual([]);
   });
 });

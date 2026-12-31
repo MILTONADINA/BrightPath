@@ -1,0 +1,172 @@
+{
+ "verdict": "PARTIAL",
+ "partial_because": "Both items of default 7 are built and tested. Not done: the -on-dev lift (dev lacks lane-2 files this work needs) and Dart client regeneration. Several required repository checks are red, identically on the baseline without this work.",
+ "head": "11e8823516 (code head; this report is the next commit)",
+ "branch": "feature/cloud-b1231-lane-2-defaults",
+ "hand_written_lines": 1175,
+ "items": {
+  "one live grant: that school": {
+   "state": "done before this session",
+   "code": [
+    "backend/src/security-ops/security-grant-school.helper.ts securityGrantSchool",
+    "backend/src/security-ops/security-actor.service.ts:21-22"
+   ],
+   "test": "backend/src/security-ops/security-invited-staff-school.http.spec.ts"
+  },
+  "several grants: pick from exactly those schools": {
+   "state": "done",
+   "code": [
+    "backend/src/security-ops/security-grant-school.helper.ts:88 securitySchools, :108 securityGrantSchool",
+    "backend/src/security-ops/security-schools.controller.ts GET security-ops/my-schools",
+    "backend/src/security-ops/security-school-selection.guard.ts:27,55,74",
+    "apps/portal/src/pages/support/security-ops/SecuritySchoolPicker.tsx",
+    "apps/portal/src/pages/support/security-ops/securitySchool.ts"
+   ]
+  },
+  "a nomination gives only the school it names": {
+   "state": "done",
+   "code": [
+    "backend/src/security-ops/security-grant-school.helper.ts nominationSchools"
+   ]
+  },
+  "specialist screen bound to its own list operation, published by the stored grant": {
+   "state": "done, PROVISIONAL reading (see design_choices)",
+   "code": [
+    "backend/src/ux-journeys/record-screen-publication.helper.ts HOLDER_LISTS, recordScreensOfHolder",
+    "backend/src/ux-journeys/staging-release-catalogue.adapter.ts grantedOperations",
+    "apps/portal/src/components/navigation/capability-projection/navOperationBindings.ts",
+    "apps/portal/src/hooks/useRoleNavigation/nav-bound-screens.ts",
+    "apps/portal/src/routes/release-profile-families.ts"
+   ]
+  }
+ },
+ "spec_map": [
+  {
+   "criterion": "AC-SCHOOL-LIST",
+   "clause": "features/feature-33-security-operations.md:658",
+   "test": "backend/src/security-ops/security-school-selection.http.spec.ts:121-151",
+   "red": "12 tests run before the code: \"Tests: 12 failed, 12 total\"",
+   "green": "\"Tests: 12 passed, 12 total\"",
+   "code": "backend/src/security-ops/security-schools.controller.ts"
+  },
+  {
+   "criterion": "AC-SCHOOL-PICK",
+   "clause": "features/feature-33-security-operations.md:659",
+   "test": "backend/src/security-ops/security-school-selection.http.spec.ts:152-205",
+   "red": "12 tests run before the code: \"Tests: 12 failed, 12 total\"",
+   "green": "\"Tests: 12 passed, 12 total\"",
+   "code": "backend/src/security-ops/security-school-selection.guard.ts; backend/src/security-ops/security-grant-school.helper.ts:108"
+  },
+  {
+   "criterion": "AC-SCHOOL-NOMINATION",
+   "clause": "features/feature-33-security-operations.md:662",
+   "test": "backend/src/security-ops/security-school-selection.http.spec.ts:206-230",
+   "red": "12 tests run before the code: \"Tests: 12 failed, 12 total\"",
+   "green": "\"Tests: 12 passed, 12 total\"",
+   "code": "backend/src/security-ops/security-grant-school.helper.ts nominationSchools"
+  },
+  {
+   "criterion": "AC-SCHOOL-MENU (server)",
+   "clause": "features/feature-33-security-operations.md:663",
+   "test": "backend/src/ux-journeys/record-screen-publication.approvers.spec.ts AC-SCHOOL-MENU",
+   "red": "\"Tests: 3 failed, 24 skipped, 1 passed, 28 total\" (the refusal case passes before the code by design)",
+   "green": "\"Tests: 36 passed, 36 total\" (publication and staging adapter specs)",
+   "code": "backend/src/ux-journeys/record-screen-publication.helper.ts"
+  },
+  {
+   "criterion": "AC-SCHOOL-MENU (portal)",
+   "clause": "features/feature-33-security-operations.md:663",
+   "test": "apps/portal/src/tests/components/navigation/capability-projection/AC-SCHOOL-MENU.securityScreens.test.ts",
+   "red": "\"Tests 3 failed (3)\"",
+   "green": "passes in the navigation folder run",
+   "code": "apps/portal/src/components/navigation/capability-projection/navOperationBindings.ts"
+  },
+  {
+   "criterion": "picker behaviour",
+   "clause": "AC-SCHOOL-PICK",
+   "test": "apps/portal/src/pages/support/security-ops/SecuritySchoolPicker.test.tsx",
+   "red": "NOT captured: these 4 tests were written after the portal code",
+   "green": "\"Test Files 10 passed (10), Tests 73 passed (73)\"",
+   "code": "apps/portal/src/pages/support/security-ops/SecuritySchoolPicker.tsx"
+  }
+ ],
+ "who_writes_the_lists": {
+  "school picker": "access_grants (stored capability grants from the School access screen, nominations from the Approvers tab, both signed acts of a school administrator or the recorded owner); organizations (school creation / operator provisioning) supplies the label"
+ },
+ "self_check": {
+  "1 menu entry": "Visitor Entry Procedures, Security Retention Policies, Security Round Appointments added (development/test builds only; a release build offers none). The picker sits inside the existing security screens.",
+  "2 picked from lists": "yes, the school is picked from my-schools; no id is typed",
+  "3 route mounted": "GET security-ops/my-schools is in SECURITY_OPS_CONTROLLERS; the three portal routes were already in support.routes.tsx:188-190",
+  "4 stored grant": "yes: stored grant or nomination; no role label is read",
+  "5 catalogue row": "my-schools has a row (security.school.own_list, pending id BP-SECURITY-SCHOOL-SELECT-READ-001, on no release list, PINNED line added). Unmapped baseline not grown. Other security-ops routes (visitor-entries, rounds, incidents, work-orders, round-assignments) were already on the unmapped baseline and were not touched.",
+  "6 real guard chain": "the selection spec admits and refuses without grant, for another school and for a support session through the real guards; authentication and database are doubles",
+  "7 type checks": "backend tsc --noEmit exit 0; portal typecheck ratchet 0 errors, PASS (both on the code head)",
+  "8 no key-like values": "none added; gitleaks origin/dev..HEAD exit 0"
+ },
+ "tests": {
+  "backend folders security-ops release-catalogue ux-journeys approver-grants common/tenancy common/validation common/security-content": {
+   "head": "Test Suites: 19 failed, 196 passed, 215 total; Tests: 31 failed, 3119 passed, 3150 total",
+   "base_without_this_work": "Test Suites: 19 failed, 194 passed, 213 total; Tests: 31 failed, 3098 passed, 3129 total",
+   "new_failing_names": 0
+  },
+  "backend repo-contract (release-catalogue, security-ops, ux-journeys)": {
+   "head": "Tests: 208 passed, 208 total",
+   "base": "Tests: 207 passed, 207 total"
+  },
+  "portal security-ops, release, navigation, capability-ids, hooks": {
+   "head": "Test Files 2 failed | 57 passed (59); Tests 4 failed | 456 passed (460)",
+   "base": "the same 4 names fail (FR-010 reviewed list A bindings; 3 capability-id census)",
+   "new_failing_names": 0
+  }
+ },
+ "checks": {
+  "unbounded-queries": "PASS: 9162 backend files, 1947 findMany calls, zero unbounded",
+  "god-files": "PASS: 8612 source files scanned with four per-tree floors",
+  "[36]": "PASS: 683 Flutter test files — 0 orphans",
+  "[43]": "PASS",
+  "[44]": "PASS (behavioural proofs and cross-surface)",
+  "restore-note": "PASS: restore-note dependencies - 292 notes, 0 problems",
+  "migration-rls": "RED, identical on base: platform_trial_term_versions unclassified-no-tenant-id",
+  "persistence-contract [72]": "RED, identical on base (last line: subscription_policy_drafts nullable tenant_id)",
+  "wire-contract": "RED, identical on base: committed inventory stale",
+  "release-catalogue": "RED, identical on base: failures=25, unmapped_new=23; only difference is entries 440 -> 441",
+  "migrations vs origin/dev": "no migration added or changed by this work",
+  "gitleaks": "exit 0"
+ },
+ "changed_assertions": [
+  "backend/src/security-ops/security-governed-routes.spec.ts: school_id removed from the fields a governed body must reject; added that a UUID school_id is accepted and 'all' is rejected (AC-SCHOOL-PICK)",
+  "apps/portal/src/components/navigation/capability-projection/FR-010.prototypeModulesAbsent.test.ts: three security bindings added to the reviewed list",
+  "PINNED (release-catalogue-fr-007), PENDING_REGISTRATION, separation-of-duty single-actor list, authority-field-denylist exception, G3.3 row: one entry each for security.school.own_list / SecuritySchoolSelectionDto.school_id"
+ ],
+ "commits": [
+  "be95a57034 merge origin/dev",
+  "f316c29f58",
+  "a88020ec66",
+  "62cea070a6",
+  "18fb8178c3 merge origin/dev",
+  "eee5c24385",
+  "11e8823516 merge origin/dev"
+ ],
+ "design_choices": [
+  "PROVISIONAL: 'the specialist screen' is read as the three security specialist screens that had no menu binding (entry procedures, retention policies, round appointments).",
+  "PROVISIONAL: entry-procedure drafts are published to security.visitor.record holders; retention drafts to holders of security.visitor.record, security.incident.review or security.round.record (what the list routes admit).",
+  "PROVISIONAL: a person whose profile names school A and whose only grant is at B is refused until they name B.",
+  "PROVISIONAL: amendment of FR-025/FR-019: school_id is a selector honoured only inside the caller's own list; it grants nothing.",
+  "school_id is validated and stripped before the handlers, so existing services and request digests do not see it."
+ ],
+ "owner_questions": [
+  "Confirm the reading of 'specialist screen' and the four PROVISIONAL points."
+ ],
+ "guard_refusals": [
+  "One compound command containing `git checkout origin/dev -- backend/operation-catalogue.json` was refused: '[guard-dangerous-bash] Refusing: git checkout/restore overwrites uncommitted work — needs a human'. No other spelling was tried; the file was produced by its generator."
+ ],
+ "owner_must_add": [],
+ "migration_numbers_needed": 0,
+ "not_done": [
+  "-on-dev lift: origin/dev has no security-grant-school.helper.ts, stored-security-capability-grants.ts or security-round-options.controller.ts (lane-2 files), so this work cannot type-check on dev alone. It must join after or with feature/q-lane-2-finish-20261231.",
+  "Dart clients not regenerated for the new route and the school_id field (backend/openapi.json, the shared TypeScript projection and the operation catalogue are regenerated).",
+  "Rounds and incidents GET/POST on the role-guarded security-ops controller take no school_id.",
+  "origin/dev was merged up to the last merge commit above; it moves often and was not merged again after that.",
+  "Join warning: origin/feature/cloud-b1231-security-appointments (another session) also changes security-operations.helper.ts and stored-grant code; expect conflicts."
+ ]
+}

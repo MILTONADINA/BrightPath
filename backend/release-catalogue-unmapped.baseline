@@ -106,20 +106,11 @@ DELETE /api/v1/university/departments/:id
 DELETE /api/v1/university/faculties/:id
 DELETE /api/v1/users/:id
 GET /api/v1
-GET /api/v1/academic-publication/grades/review-queue
-GET /api/v1/academic-publication/policy/template
-GET /api/v1/academic/assessment-assignments
 GET /api/v1/academic/assessment-assignments/holders
-GET /api/v1/academic/assessment-assignments/school
 GET /api/v1/academic/assessment-policies
 GET /api/v1/academic/assessment-policies/:id
-GET /api/v1/academic/assessments
 GET /api/v1/academic/assessments/:id/versions
-GET /api/v1/academic/assignments
 GET /api/v1/academic/assignments/:assignmentKey/versions
-GET /api/v1/academic/calendars
-GET /api/v1/academic/calendars/:id/validation
-GET /api/v1/academic/cohorts
 GET /api/v1/academic/cohorts/:cohortKey/versions
 GET /api/v1/academic/courses
 GET /api/v1/academic/courses/:id
@@ -128,8 +119,6 @@ GET /api/v1/academic/enrollment/history/class/:classId
 GET /api/v1/academic/enrollment/history/student/:studentId
 GET /api/v1/academic/grade-levels
 GET /api/v1/academic/grade-levels/:id
-GET /api/v1/academic/level-structures
-GET /api/v1/academic/level-structures/:id
 GET /api/v1/academic/materials
 GET /api/v1/academic/materials/by-courses
 GET /api/v1/academic/program-enrollments
@@ -140,8 +129,6 @@ GET /api/v1/academic/programs/enrollment-counts
 GET /api/v1/academic/research-projects
 GET /api/v1/academic/resources
 GET /api/v1/academic/resources/:resourceKey/versions
-GET /api/v1/academic/subject-versions
-GET /api/v1/academic/subject-versions/:id
 GET /api/v1/academic/subjects
 GET /api/v1/academic/subjects/:id
 GET /api/v1/academic/subjects/enrollments/student/:studentId
@@ -272,7 +259,6 @@ GET /api/v1/analytics/validation-rules
 GET /api/v1/announcements/:id/versions
 GET /api/v1/api-replay/effects/indeterminate
 GET /api/v1/api-replay/intents/:intentId
-GET /api/v1/assessments
 GET /api/v1/assessments/:id/grades
 GET /api/v1/assessments/:id/statistics
 GET /api/v1/assets
@@ -323,7 +309,6 @@ GET /api/v1/assignments/submissions/:attemptId/results
 GET /api/v1/assignments/submissions/:id
 GET /api/v1/assignments/submissions/student/:studentId
 GET /api/v1/attendance/exports/:id
-GET /api/v1/attendance/markable-classes
 GET /api/v1/attendance/projections/cohorts/:cohortId/learners
 GET /api/v1/attendance/projections/learners/:studentId/courses
 GET /api/v1/attendance/records
@@ -394,11 +379,9 @@ GET /api/v1/calendar/events/upcoming
 GET /api/v1/calendar/export/ical
 GET /api/v1/calendar/settings
 GET /api/v1/classes
-GET /api/v1/classes/:id
 GET /api/v1/classes/:id/student-count
 GET /api/v1/classes/:id/subjects
 GET /api/v1/classes/:id/timetable
-GET /api/v1/classes/grade-levels
 GET /api/v1/classes/sections
 GET /api/v1/clinic-visits
 GET /api/v1/clinic-visits/statistics
@@ -444,8 +427,6 @@ GET /api/v1/communications/pages
 GET /api/v1/communications/recipients/:type
 GET /api/v1/consents/check
 GET /api/v1/consents/history
-GET /api/v1/control/cohorts
-GET /api/v1/control/manifests
 GET /api/v1/conversations/:id/messages
 GET /api/v1/conversations/available-teachers
 GET /api/v1/conversations/messages/:messageId/versions
@@ -494,8 +475,6 @@ GET /api/v1/enrollments
 GET /api/v1/enrollments/:id
 GET /api/v1/enrollments/:id/exit
 GET /api/v1/enrollments/batch-operations
-GET /api/v1/enrollments/batches/:batchId
-GET /api/v1/enrollments/batches/:batchId/items
 GET /api/v1/enrollments/check
 GET /api/v1/enrollments/class/:classSectionId
 GET /api/v1/enrollments/class/:classSectionId/count
@@ -927,12 +906,10 @@ GET /api/v1/messages/conversations/unread-count
 GET /api/v1/messages/opt-ins/:userId
 GET /api/v1/messages/search
 GET /api/v1/messages/unread-count
-GET /api/v1/notifications
 GET /api/v1/notifications/preferences
 GET /api/v1/notifications/sent
 GET /api/v1/notifications/system
 GET /api/v1/notifications/templates
-GET /api/v1/notifications/unread-count
 GET /api/v1/offline/boundaries/:surface
 GET /api/v1/offline/preload
 GET /api/v1/offline/preload/datasets/:datasetId
@@ -966,7 +943,6 @@ GET /api/v1/organization/network/reports
 GET /api/v1/organization/onboarding-state
 GET /api/v1/organization/onboarding-status
 GET /api/v1/organization/school
-GET /api/v1/organization/school-topology
 GET /api/v1/organization/schools-with-counts
 GET /api/v1/organization/schools/:id/basic
 GET /api/v1/organization/schools/:schoolId/parents
@@ -1037,7 +1013,6 @@ GET /api/v1/platform/audit-logs/security
 GET /api/v1/platform/audit/integrity
 GET /api/v1/platform/changelog
 GET /api/v1/platform/check-admin/:userId
-GET /api/v1/platform/commercial-offers
 GET /api/v1/platform/coverage/census
 GET /api/v1/platform/coverage/families/:familyId
 GET /api/v1/platform/custom-reports
@@ -1084,7 +1059,6 @@ GET /api/v1/platform/tenants/:id
 GET /api/v1/platform/tenants/:id/analytics
 GET /api/v1/platform/tenants/:id/principal-user
 GET /api/v1/platform/tenants/:tenantId/deletion-plans/:planId
-GET /api/v1/platform/tenants/:tenantId/lifecycle
 GET /api/v1/platform/tenants/:tenantId/subscription
 GET /api/v1/platform/tenants/analytics-comparison
 GET /api/v1/platform/tenants/counts-by-level
@@ -1196,7 +1170,6 @@ GET /api/v1/settings/integrations/email
 GET /api/v1/settings/integrations/sms
 GET /api/v1/settings/integrations/sso
 GET /api/v1/settings/integrations/whatsapp
-GET /api/v1/settings/locale-policy
 GET /api/v1/settings/role-descriptions
 GET /api/v1/settings/security-logs
 GET /api/v1/settings/system/:key
@@ -1429,8 +1402,6 @@ GET /api/v1/university/departments/:id
 GET /api/v1/university/departments/:id/versions
 GET /api/v1/university/dvc/faculties
 GET /api/v1/university/dvc/pending/:kind
-GET /api/v1/university/dvc/stats
-GET /api/v1/university/dvc/thesis
 GET /api/v1/university/exams/clock
 GET /api/v1/university/exams/components
 GET /api/v1/university/exams/invigilators
@@ -1650,8 +1621,6 @@ POST /api/v1/academic-publication/grades/:versionId/moderation
 POST /api/v1/academic-publication/grades/appeals/:appealId/resolution
 POST /api/v1/academic-publication/grades/drafts/:assessmentId/bulk-transform
 POST /api/v1/academic-publication/grades/drafts/:assessmentId/bulk-transform/preview
-POST /api/v1/academic-publication/policy/drafts
-POST /api/v1/academic-publication/policy/drafts/:id/sign
 POST /api/v1/academic-years
 POST /api/v1/academic/assessment-policies
 POST /api/v1/academic/assessment-policies/:id/supersede
@@ -1936,7 +1905,6 @@ POST /api/v1/calendar/academic-year
 POST /api/v1/calendar/conflicts/check
 POST /api/v1/calendar/events
 POST /api/v1/calendar/events/:eventId/attendees
-POST /api/v1/classes
 POST /api/v1/classes/grade-levels
 POST /api/v1/clinic-visits
 POST /api/v1/clinical/consent-policies
@@ -1992,8 +1960,6 @@ POST /api/v1/consents/revoke
 POST /api/v1/consents/scoped
 POST /api/v1/consents/scoped/:id/withdraw
 POST /api/v1/consents/scoped/check
-POST /api/v1/control/manifests
-POST /api/v1/control/manifests/:id/transitions
 POST /api/v1/conversations
 POST /api/v1/conversations/:id/messages
 POST /api/v1/conversations/:id/participants
@@ -2065,10 +2031,6 @@ POST /api/v1/enrollments/:id/transfer
 POST /api/v1/enrollments/batch-operations/:operationId/cancel
 POST /api/v1/enrollments/batch-promote
 POST /api/v1/enrollments/batch-withdraw
-POST /api/v1/enrollments/batches
-POST /api/v1/enrollments/batches/:batchId/cancel
-POST /api/v1/enrollments/batches/:batchId/commit
-POST /api/v1/enrollments/batches/:batchId/items/:itemIndex/supersede
 POST /api/v1/enrollments/bulk
 POST /api/v1/enrollments/bulk-students
 POST /api/v1/enrollments/promote
@@ -2460,7 +2422,6 @@ POST /api/v1/messages/direct
 POST /api/v1/messages/group
 POST /api/v1/messages/opt-ins/:userId
 POST /api/v1/notifications
-POST /api/v1/notifications/:id/read
 POST /api/v1/notifications/bulk
 POST /api/v1/notifications/device-token
 POST /api/v1/notifications/grade-release
@@ -2478,7 +2439,6 @@ POST /api/v1/onboarding/invitation/preview
 POST /api/v1/onboarding/invitations
 POST /api/v1/onboarding/otp/send
 POST /api/v1/onboarding/otp/verify
-POST /api/v1/ops/signal-inventories
 POST /api/v1/organization/:tenantId/config
 POST /api/v1/organization/billing/payment-methods
 POST /api/v1/organization/billing/payment-methods/:id/set-default
@@ -2496,13 +2456,8 @@ POST /api/v1/organization/onboarding-event
 POST /api/v1/organization/plan/cancel
 POST /api/v1/organization/plan/downgrade
 POST /api/v1/organization/plan/upgrade
-POST /api/v1/organization/schools
-POST /api/v1/organization/schools/:id/archive
-POST /api/v1/organization/schools/:id/move
-POST /api/v1/organization/schools/:id/name-versions
 POST /api/v1/organization/staff-assignments
 POST /api/v1/organization/staff-assignments/:id/revocation
-POST /api/v1/organization/staff-transfers
 POST /api/v1/organization/tax-config
 POST /api/v1/organization/transfer-requests/:id/cancel
 POST /api/v1/organization/transfer-requests/:id/decide
@@ -2541,8 +2496,6 @@ POST /api/v1/plan-templates/:id/duplicate
 POST /api/v1/platform/bulk/email
 POST /api/v1/platform/bulk/feature
 POST /api/v1/platform/bulk/plan
-POST /api/v1/platform/commercial-offers
-POST /api/v1/platform/commercial-offers/:offerId/approve
 POST /api/v1/platform/hod-audit/assign
 POST /api/v1/platform/incidents
 POST /api/v1/platform/incidents/:id/grants
@@ -2562,16 +2515,7 @@ POST /api/v1/platform/subscriptions/:id/renewals
 POST /api/v1/platform/tenants
 POST /api/v1/platform/tenants/:id/archive
 POST /api/v1/platform/tenants/:id/restore
-POST /api/v1/platform/tenants/:tenantId/cancellations
-POST /api/v1/platform/tenants/:tenantId/deletion-plans
 POST /api/v1/platform/tenants/:tenantId/deletion-plans/:planId/execute
-POST /api/v1/platform/tenants/:tenantId/domain-claims
-POST /api/v1/platform/tenants/:tenantId/domain-claims/:claimId/remove
-POST /api/v1/platform/tenants/:tenantId/domain-claims/:claimId/rotate
-POST /api/v1/platform/tenants/:tenantId/domain-claims/:claimId/verify
-POST /api/v1/platform/tenants/:tenantId/slug-claims
-POST /api/v1/platform/tenants/:tenantId/slug-claims/:claimId/confirm
-POST /api/v1/platform/tenants/:tenantId/slug-claims/:claimId/release
 POST /api/v1/platform/tenants/:tenantId/subscription
 POST /api/v1/platform/tenants/:tenantId/subscriptions/:subscriptionId/suspensions
 POST /api/v1/platform/tenants/:tenantId/subscriptions/:subscriptionId/suspensions/:suspensionId/lift
@@ -2598,9 +2542,6 @@ POST /api/v1/privacy/rights-cases/:id/erasure-plan/execute
 POST /api/v1/privacy/rights-cases/:id/verify
 POST /api/v1/privacy/rights-cases/:id/work-items/:store/attempts
 POST /api/v1/privacy/rights-exports/redeem
-POST /api/v1/profile/budgets
-POST /api/v1/profile/claims/check
-POST /api/v1/profile/locales/:locale/admission
 POST /api/v1/progression/batches
 POST /api/v1/progression/batches/:id/resume
 POST /api/v1/progression/decisions
@@ -2675,7 +2616,6 @@ POST /api/v1/security/mfa/methods/:mfaId/verify
 POST /api/v1/security/sensitive-action-log
 POST /api/v1/security/sessions/:sessionId/activity
 POST /api/v1/security/sessions/:userId/delete
-POST /api/v1/security/sessions/:userId/revoke-all
 POST /api/v1/security/sessions/:userId/sign-out-all
 POST /api/v1/security/sessions/:userId/terminate-others
 POST /api/v1/security/sessions/me/terminate-all
@@ -3003,7 +2943,6 @@ POST /api/v1/university/research/:id/reminders
 POST /api/v1/university/research/:id/results
 POST /api/v1/university/research/:id/reviews
 POST /api/v1/university/research/:id/reviews/:reviewId/corrections
-POST /api/v1/university/research/:id/submissions
 POST /api/v1/university/research/:id/supervisors
 POST /api/v1/university/research/progress-rules
 POST /api/v1/university/research/reminder-consents

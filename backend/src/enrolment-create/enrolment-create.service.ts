@@ -1,10 +1,14 @@
-import { Injectable } from '@nestjs/common';
+import { ConflictException, Injectable } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
-import { withNaturalKeyLock } from '../common/natural-key-lock.helper';
+import { runEnrollmentSerializableTransaction } from '../enrollments/enrollment-serializable-transaction';
 import { assertScopeCoversOrganization } from '../common/organization-scope.helper';
 import { enrolmentGrantScope } from './enrolment-grant-scope.helper';
 import { CreateEnrolmentMembershipDto } from './dto/create-enrolment-membership.dto';
-import { createEnrolmentInTransaction } from './enrolment-create-transaction.helper';
+import {
+  createEnrolmentInTransaction,
+  replayedMembership,
+} from './enrolment-create-transaction.helper';
 export { mapConcurrentWriteError } from './enrolment-create-transaction.helper';
 
 /**
@@ -33,20 +37,41 @@ export class EnrolmentCreateService {
       'the enrolment school',
     );
 
-    return withNaturalKeyLock(
-      this.prisma,
-      'enrolment-membership-create',
-      [tenantId, dto.intent_id],
-      async (tx) => {
-        // The replay read stays in this class: the membership's wire fields are
-        // traced from the service that returns them (INV-VERIFY-078).
-        const replay = await tx.enrolment_memberships.findFirst({
-          where: { tenant_id: tenantId, intent_id: dto.intent_id },
-        });
-        return createEnrolmentInTransaction(tx, tenantId, actorId, dto, {
-          replay,
-        });
-      },
-    );
+    try {
+      // FR-023: SERIALIZABLE, so a racing legacy write is aborted and retried.
+      return await runEnrollmentSerializableTransaction(
+        this.prisma,
+        async (tx) => {
+          const intent = `enrolment-membership-create:${JSON.stringify([tenantId, dto.intent_id])}`;
+          await tx.$executeRaw(
+            Prisma.sql`SELECT pg_advisory_xact_lock(hashtextextended(${intent}, 0))`,
+          );
+          // The replay read stays in this class: the membership's wire fields are
+          // traced from the service that returns them (INV-VERIFY-078).
+          const replay = await tx.enrolment_memberships.findFirst({
+            where: {
+              tenant_id: tenantId,
+              organization_id: dto.organization_id,
+              intent_id: dto.intent_id,
+            },
+          });
+          return createEnrolmentInTransaction(tx, tenantId, actorId, dto, {
+            replay,
+          });
+        },
+      );
+    } catch (error) {
+      if (!(error instanceof ConflictException)) throw error;
+      // A lost race may be this very intent: the winner's result is returned.
+      const winner = await this.prisma.enrolment_memberships.findFirst({
+        where: {
+          tenant_id: tenantId,
+          organization_id: dto.organization_id,
+          intent_id: dto.intent_id,
+        },
+      });
+      if (!winner) throw error;
+      return replayedMembership(winner, dto);
+    }
   }
 }

@@ -27,8 +27,10 @@ import {
   AssessmentListRead,
   AssessmentReadRoles,
 } from './assessments-read-route.decorator';
+import { AssessmentListQueryPipe } from './assessment-list-query.pipe';
 import { readCaller } from './assessment-teacher-grant-read.helper';
 import type { AssessmentListReadRequest } from './assessments-list-read.guard';
+import { ApiAssessmentListPage } from './assessments-list-docs.decorator';
 import { ApiAssessmentUnavailable } from './assessment-delete-responses.decorator';
 
 @ApiTags('Assessments')
@@ -43,10 +45,7 @@ export class AssessmentsReadController {
   @Get()
   @AssessmentListRead()
   @ApiOperation({ summary: 'List all assessments with optional filters' })
-  @ApiResponse({
-    status: 200,
-    description: 'Assessments returned successfully',
-  })
+  @ApiAssessmentListPage()
   @ApiResponse({
     status: 400,
     description: 'Malformed classId/termId/subjectId UUID, limit or cursor',
@@ -55,17 +54,17 @@ export class AssessmentsReadController {
   findAll(
     // classId/termId/subjectId map to uuid filter columns (class_section_id/
     // term_id/subject_id); optional UUID pipes 400 a malformed value instead of
-    // 500ing in Prisma. status is a free enum string, left unvalidated here.
+    // 500ing in Prisma. status is a free enum string, bounded in length only.
     @Query('classId', new ParseUUIDPipe({ optional: true })) classId: string,
     @Query('termId', new ParseUUIDPipe({ optional: true })) termId: string,
     @Query('subjectId', new ParseUUIDPipe({ optional: true }))
     subjectId: string,
-    @Query('status') status: string,
+    @Query('status', AssessmentListQueryPipe) status: string,
     // Free-form assessment category (exam/quiz/homework…); the AssessmentsManager
     // Type dropdown forwards this and it filters assessments.type server-side.
-    @Query('type') type: string,
+    @Query('type', AssessmentListQueryPipe) type: string,
     @Query('limit', new DefaultValuePipe(100), ParseIntPipe) limit: number,
-    @Query('after') after: string,
+    @Query('after', AssessmentListQueryPipe) after: string,
     @Req() req: AssessmentListReadRequest,
   ) {
     const tenantId = requireTenantId(req.user.tenant_id);

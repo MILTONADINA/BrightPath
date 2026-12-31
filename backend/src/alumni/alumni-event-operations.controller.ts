@@ -23,6 +23,7 @@ import {
   ApiUnauthorizedResponse,
   ApiResponse,
 } from '@nestjs/swagger';
+import { AdmitsSchoolGrant } from '../auth/role-grants/school-grant-door.helper';
 import { AlumniEventOpsRefusals } from './alumni-event-route-merge.helper';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import type { RoleScopedRequest } from '../auth/roles.guard';
@@ -59,6 +60,7 @@ export class AlumniEventOperationsController {
   constructor(private readonly model: AlumniEventModelService) {}
 
   @Post('events/:id/check-ins')
+  @AdmitsSchoolGrant('alumni.event.operate')
   @HttpCode(HttpStatus.CREATED)
   @AlumniEventOpsRefusals({
     medium: { limit: 30, ttl: 10000 },
@@ -90,6 +92,7 @@ export class AlumniEventOperationsController {
   }
 
   @Post('events/:id/attendance-decisions')
+  @AdmitsSchoolGrant('alumni.event.attendance')
   @HttpCode(HttpStatus.CREATED)
   @AlumniEventOpsRefusals({ long: { limit: 60, ttl: 60_000 } })
   @RequiresAlumniEventCapability('alumni.event.attendance')

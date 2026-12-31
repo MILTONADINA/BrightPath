@@ -9,6 +9,7 @@ import {
 import { listClassesForActor } from './classes-list-query.helper';
 import type { ActorOrganizationScope } from '../common/organization-scope.helper';
 import {
+  findHeldClass,
   findScopedClass,
   getScopedClassStudentCount,
   getScopedClassSubjects,
@@ -74,6 +75,10 @@ export class ClassesService {
     return findScopedClass(this.prisma, id, tenantId, organizationScope);
   }
 
+  findHeld(id: string, tenantId: string, held: string[]) {
+    return findHeldClass(this.prisma, id, tenantId, held);
+  }
+
   async update(
     id: string,
     tenantId: string,
@@ -135,8 +140,13 @@ export class ClassesService {
   createGradeLevel(
     userId: string,
     data: Prisma.grade_levelsUncheckedCreateInput,
+    grantedSchool?: string,
   ) {
-    return this.gradeLevelsService.createGradeLevel(userId, data);
+    return this.gradeLevelsService.createGradeLevel(
+      userId,
+      data,
+      grantedSchool,
+    );
   }
 
   updateGradeLevel(

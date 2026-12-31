@@ -5,6 +5,7 @@ import {
 } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import request from 'supertest';
+import { academicSession } from '../academic-publication/academic-factor.spec-helper';
 import { AuditService } from '../audit/audit.service';
 import type { AuthenticatedRequest } from '../auth/authenticated-request.interface';
 import { SchoolCapabilityGuard } from '../auth/role-grants/school-capability.guard';
@@ -118,6 +119,11 @@ describe('BP-ENROLMENT-CREATE-AC-001 existing-roster HTTP/controller boundary', 
     // The real resolver expands this legitimate school-administrator grant.
     const prisma = {
       $transaction: transaction,
+      // A refused create re-reads its intent outside the transaction (FR-023).
+      enrolment_memberships: {
+        findFirst: (args: { where?: Row }) =>
+          store.tx.enrolment_memberships.findFirst(args),
+      },
       access_grants: {
         findMany: jest.fn(({ where }: { where: Row }) => {
           expect(where).toMatchObject({
@@ -179,6 +185,7 @@ describe('BP-ENROLMENT-CREATE-AC-001 existing-roster HTTP/controller boundary', 
           if (req.headers?.authorization !== AUTHORIZATION) {
             throw new UnauthorizedException();
           }
+          academicSession(req, ACTOR, TENANT);
           req.user = { sub: ACTOR, tenant_id: TENANT };
           return true;
         },

@@ -1,3 +1,7 @@
+import {
+  effectiveEntry,
+  type StoredMark,
+} from './attendance-effective-mark.helper';
 import type { AttendanceSessionView } from './attendance-sessions.service';
 
 /** Shape a single attendance_records row into the portal session view. */
@@ -6,7 +10,8 @@ export function mapAttendanceSessionView(
     id: string;
     date: Date;
     created_at: Date;
-    attendance_entries: { status: string }[];
+    organization_id: string | null;
+    attendance_entries: StoredMark[];
   },
   section: { id: string; name: string } | null,
   markerName: string | null,
@@ -20,7 +25,7 @@ export function mapAttendanceSessionView(
     courses: null,
     profiles: { full_name: markerName },
     attendance_records: row.attendance_entries.map((e) => ({
-      status: e.status,
+      status: effectiveEntry(e, row.organization_id).status,
     })),
   };
 }

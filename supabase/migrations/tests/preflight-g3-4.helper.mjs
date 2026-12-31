@@ -345,14 +345,17 @@ export async function domainProof(t, domain) {
     // 170 + two own-session reads, tenant restrict/lift and journey signal read.
     // Integration round 4: 176 measured by b84-integration-repairs-r4-measure-20261222.mjs,
     // adding only publication.policy.current.read; table pins await canonical inventory refresh.
+    // 179 = 176 + the three DISABLED notification.inbox.* routes (measured by
+    // scripts/lib/preflight-g3-4-census.mjs; the reached table count is unchanged).
+    // Joined with the three approver naming routes: 182 (measured on the joined tree).
+    // Capability grant issue and withdraw (pull request 1003): 184 (measured on the joined tree).
     // 189 = 179 (approver naming) + the school capability grant routes' two + wiring wave a2's eight, all disabled;
-    // 203 = 189 + wiring wave a1's fourteen; 345 tables measured by preflight-g3-4-census.mjs --write.
+    // 333 tables measured by preflight-g3-4-census.mjs --write.
     // Wave c1 adds its sixteen operations and seven tables on top (measured).
     // 190 (written by the same generator) = 189 + timetable.assignable_teacher.list.
-    // 191 = 189 + the two "hire an existing member" operations (BM-070).
-    // 333 tables measured by preflight-g3-4-census.mjs --write.
     // Integration 3 with pull request 983: 198 operations and 338 tables, both measured by --write.
-    assert.equal(census.operations.length, 242);
+    // dev's 385 + eight FR-017b owner rows + four FR-018b terms rows.
+    assert.equal(census.operations.length, 438);
     // asset.alert.list adds stock_movements to the conservative import-closure census.
     // 302 = 238 + the tables reached by the ten scheduler.* entries' import closure (INV-AUTHZ-156).
     // 303 = 302 + control_plane_pending_elevations (PR #911, ADR-007 A4 sections 6-7): its Prisma model makes the
@@ -368,7 +371,10 @@ export async function domainProof(t, domain) {
     // Wave c1 adds its sixteen operations and seven tables on top (measured).
     // Integration 6 on dev 0359a2d4a9: the writer measures 224/379; dev alone measures 374 tables
     // against its recorded 373, so the sides add up to 379 (367 + 374 - 362).
-    assert.equal(census.tables.length, 384);
+    // Integration 5 side: 319 = 318 + access_write_fences, counted by the closure since train 10
+    // (dev b1381a0371; not at c898248525). Ledger BM-153: supervisor ruling 2026-12-23, owner
+    // confirms before main. Review file: merge-receipts/verifier-inbox-pins-811e048e38.json.
+    assert.equal(census.tables.length, 492);
 
     const rows = census.tables.filter((r) => r.domain === domain);
     assert.ok(rows.length > 0);

@@ -69,16 +69,90 @@ describe('US-39.3 only individually declared operations can be executed', () => 
     // The two drafts and the named-tenant claims read stay disabled until they
     // have execution definitions.
     expect(retained.map((e) => e.catalogue_operation_id).sort()).toEqual([
+      // Wave d platform rows: no execution definition; CTO ruling 2026-12-30,
+      // owner confirms before main.
+      'access.duty_rules.platform.approve',
+      'access.duty_rules.platform.draft',
+      'access.duty_rules.platform.draft_list',
+      'access.duty_rules.platform.publish',
+      // Ledger BM-242, order O97; no verifier has run.
+      'ops.signal_inventory.approve',
+      // Ledger BM-242, order O97; no verifier has run.
+      'ops.signal_inventory.draft',
+      // Operator price list: no release may run it yet (CTO ruling 2026-12-31,
+      // owner confirms before main).
+      'platform.pricing.school_offer.approve',
+      'platform.pricing.school_offer.draft',
+      'platform.pricing.version.approve',
+      'platform.pricing.version.draft',
+      'platform.pricing.version.in_force_read',
+      'platform.pricing.version.list',
+      // Feature 36 tenant lifecycle rows (J035/J036/J041-J043): described,
+      // never enabled by a restricted runtime.
+      'platform.tenant.cancel',
+      'platform.tenant.delete',
+      // Ledger BM-242, order O97; no verifier has run.
+      'profile.budget.record',
+      'profile.cells.draft',
+      'profile.cells.draft_list',
+      'profile.cells.publication_list',
+      'profile.cells.publish',
+      // Ledger BM-242, order O97; no verifier has run.
+      'profile.claims.check',
       // Feature 30 FR-052, ledger BM-237; supervisor ruling 2026-12-23, owner
       // confirms before main; merge-receipts/verifier-983-reds-fix.json.
       'profile.claims.tenant_read',
+      // Ledger BM-242, order O97; no verifier has run.
+      'profile.locale.admit',
       'profile.locale.evidence_submit',
+      // Feature 08 FR-013 operator screen lists: no execution definition.
+      'profile.operator_choices.cohorts',
+      'profile.operator_choices.profiles',
+      'profile.operator_choices.schools',
+      // Ledger BM-242, order O97; no verifier has run.
+      'release.cohort.read',
+      'release.cohort_membership.draft',
+      'release.cohort_membership.draft_list',
+      'release.cohort_membership.publish',
+      'release.cohort_membership.signed_change_list',
+      'release.cohort_membership.version_list',
       'release.control.activate_manifest',
       'release.control.admit_manifest',
       'release.control.emergency_disable',
       'release.control.list_receipts',
       'release.control.rollback_manifest',
+      // Ledger BM-242, order O97; no verifier has run.
+      'release.manifest.admit',
       'release.manifest.draft',
+      // Ledger BM-242, order O97; no verifier has run.
+      'release.manifest.read',
+      // Ledger BM-242, order O97; no verifier has run.
+      'release.manifest.transition',
+      // Ledger BM-242, order O97; no verifier has run.
+      'saas.cancellation_terms.draft',
+      'saas.cancellation_terms.list',
+      'saas.cancellation_terms.organizations',
+      'saas.cancellation_terms.publish',
+      'saas.catalog.offer_approve',
+      // Ledger BM-242, order O97; no verifier has run.
+      'saas.catalog.offer_draft',
+      // Ledger BM-242, order O97; no verifier has run.
+      'saas.catalog.offer_list',
+      'security.release_evidence.record',
+      // J035/J041/J042: owner actions pending registration, not release-enabled.
+      // merge-receipts/verifier-owner-claims-ee215018e4.json
+      // supervisor ruling 2026-12-23, owner confirms before main
+      'tenant.cancellation.read',
+      'tenant.domain.claim',
+      'tenant.domain.read',
+      'tenant.domain.remove',
+      'tenant.domain.rotate',
+      'tenant.domain.verify',
+      'tenant.lifecycle.read',
+      'tenant.slug.claim',
+      'tenant.slug.confirm',
+      'tenant.slug.read',
+      'tenant.slug.release',
     ]);
     for (const entry of retained) {
       expect(

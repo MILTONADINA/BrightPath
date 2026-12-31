@@ -1,3 +1,5 @@
+import { RosterCohortProfileLifecycleAuthority } from './cohort-membership-roster.authority';
+import { CohortMembershipSignedChangeService } from './cohort-membership-signed-change.service';
 import { Module } from '@nestjs/common';
 import { RELEASE_OPERATION_ADMITTER } from '../common/decorators/release-operation.decorator';
 import { ReleaseOperationAdmissionGuard } from '../common/guards/release-operation-admission.guard';
@@ -18,6 +20,17 @@ import { RoleGrantCohortProfilesGrants } from '../auth/role-grants/role-grant-mo
 import { OpsSignalEmitterService } from './ops-signal-emitter.service';
 import { OpsSignalsController } from './ops-signals.controller';
 import { OpsSignalsService } from './ops-signals.service';
+import {
+  COHORT_PROFILE_LIFECYCLE_AUTHORITY,
+  PROFILE_CELL_OPERATOR_AUTHORITY,
+} from './cohort-profile-lifecycle.port';
+import { RefusingDutyRuleAuthority } from '../auth/duty-conflicts/duty-rule-authority.port';
+import { ProfileCellLifecycleService } from './profile-cell-lifecycle.service';
+import { ProfileCellsController } from './profile-cells.controller';
+import { CohortMembershipLifecycleService } from './cohort-membership-lifecycle.service';
+import { CohortMembershipsController } from './cohort-memberships.controller';
+import { OperatorChoicesController } from './operator-choices.controller';
+import { OperatorChoicesService } from './operator-choices.service';
 import { ProfileBudgetsService } from './profile-budgets.service';
 import { ProfileClaimsController } from './profile-claims.controller';
 import { ProfileClaimsService } from './profile-claims.service';
@@ -49,15 +62,33 @@ import { RELEASE_PROVENANCE_VERIFIER } from './release-provenance.port';
     OpsSignalsController,
     CohortProfileReleaseControlController,
     OperatorDraftsController,
+    ProfileCellsController,
+    CohortMembershipsController,
+    OperatorChoicesController,
   ],
   providers: [
     CohortProfilesAccessService,
+    OperatorChoicesService,
+    RosterCohortProfileLifecycleAuthority,
+    CohortMembershipSignedChangeService,
     // Feature 30 FR-062: the drafter records an approval compares against.
     OperatorDraftsService,
     // FR-061: admits only a platform elevation of the acting session.
     {
       provide: COHORT_PROFILE_STEP_UP,
       useClass: SessionElevationTenancyLifecycleStepUp,
+    },
+    CohortMembershipLifecycleService,
+    ProfileCellLifecycleService,
+    {
+      // FR-010, FR-011: nobody is named until an owner act binds this.
+      provide: COHORT_PROFILE_LIFECYCLE_AUTHORITY,
+      useExisting: RosterCohortProfileLifecycleAuthority,
+    },
+    {
+      // No platform standing or step-up source is bound: both refuse.
+      provide: PROFILE_CELL_OPERATOR_AUTHORITY,
+      useClass: RefusingDutyRuleAuthority,
     },
     ProfileClaimsService,
     ProfileBudgetsService,

@@ -3,6 +3,17 @@ import { CohortProfilesModule } from './cohort-profiles.module';
 import { COHORT_PROFILE_STEP_UP } from './cohort-profiles-capability.port';
 import { OperatorDraftsService } from './operator-drafts.service';
 import { SessionElevationTenancyLifecycleStepUp } from '../tenancy-lifecycle/session-elevation-step-up.adapter';
+import {
+  COHORT_PROFILE_LIFECYCLE_AUTHORITY,
+  type CohortProfileLifecycleAuthorityPort,
+} from './cohort-profile-lifecycle.port';
+import { Test } from '@nestjs/testing';
+import { PrismaModule } from '../prisma/prisma.module';
+import { PrismaService } from '../prisma/prisma.service';
+import { CohortMembershipsController } from './cohort-memberships.controller';
+import { RosterCohortProfileLifecycleAuthority } from './cohort-membership-roster.authority';
+import { OperatorChoicesController } from './operator-choices.controller';
+import { ProfileCellsController } from './profile-cells.controller';
 import { RELEASE_PROVENANCE_VERIFIER } from './release-provenance.port';
 import { AncestryReleaseProvenance } from './release-ancestry.helper';
 import { RELEASE_OPERATION_ADMITTER } from '../common/decorators/release-operation.decorator';
@@ -50,7 +61,39 @@ describe('CohortProfilesModule', () => {
     );
   });
 
-  it('exports the admission seams and registers five controllers', () => {
+  it('wave d: compiles with its real providers and resolves the lifecycle controllers', async () => {
+    const moduleRef = await Test.createTestingModule({
+      imports: [PrismaModule, CohortProfilesModule],
+    })
+      .overrideProvider(PrismaService)
+      .useValue({})
+      .compile();
+    expect(moduleRef.get(ProfileCellsController)).toBeInstanceOf(
+      ProfileCellsController,
+    );
+    expect(moduleRef.get(CohortMembershipsController)).toBeInstanceOf(
+      CohortMembershipsController,
+    );
+    expect(moduleRef.get(OperatorChoicesController)).toBeInstanceOf(
+      OperatorChoicesController,
+    );
+    await expect(
+      moduleRef
+        .get<CohortProfileLifecycleAuthorityPort>(
+          COHORT_PROFILE_LIFECYCLE_AUTHORITY,
+        )
+        .isNamedApprover('platform', 'release.profile_cells', 'person'),
+    ).resolves.toBe(false);
+    await moduleRef.close();
+  });
+
+  it('binds the lifecycle authority to the operator roster (FR-011)', () => {
+    expect(byToken(COHORT_PROFILE_LIFECYCLE_AUTHORITY)).toMatchObject({
+      useExisting: RosterCohortProfileLifecycleAuthority,
+    });
+  });
+
+  it('exports the admission seams and registers eight controllers', () => {
     const exports = Reflect.getMetadata(
       'exports',
       CohortProfilesModule,
@@ -59,6 +102,6 @@ describe('CohortProfilesModule', () => {
     expect(exports).toContain(ReleaseOperationAdmissionGuard);
     expect(
       Reflect.getMetadata('controllers', CohortProfilesModule),
-    ).toHaveLength(5);
+    ).toHaveLength(8);
   });
 });

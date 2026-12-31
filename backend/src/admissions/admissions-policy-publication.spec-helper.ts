@@ -1,7 +1,7 @@
 import { ContextIdFactory } from '@nestjs/core';
 import { Test } from '@nestjs/testing';
 import { PrismaService } from '../prisma/prisma.service';
-import { AuditService } from '../audit/audit.service';
+import { ADMISSIONS_AUDIT_WRITER } from './admissions-audit-writer.port';
 import { NamedApproverService } from '../approver-grants/named-approver.service';
 import { AdmissionsPolicyPublicationService } from './admissions-policy-publication.service';
 import {
@@ -126,6 +126,8 @@ export async function harness() {
     $queryRaw: jest.fn((query: unknown) => {
       if (!Array.isArray(query))
         return [{ epoch_ms: Date.now(), isolation: 'read committed' }];
+      // A published duty-rule read: none is published here.
+      if (query.join('').includes('access_duty_')) return [];
       return controls.school ? [{ id: SCHOOL }] : [];
     }),
     organizations: {
@@ -239,7 +241,7 @@ export async function harness() {
       AdmissionsPolicyPublicationService,
       NamedApproverService,
       { provide: PrismaService, useValue: prisma },
-      { provide: AuditService, useValue: audit },
+      { provide: ADMISSIONS_AUDIT_WRITER, useValue: audit },
     ],
   }).compile();
   const context = ContextIdFactory.create();

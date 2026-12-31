@@ -8,6 +8,12 @@ import type { TenantOwnerRecordSource } from '../auth/role-grants/authority-sour
 import { TENANT_OWNER_OPERATION_IDS } from '../auth/role-grants/tenant-owner-operations.catalogue';
 import { capabilitiesVisibleAt } from '../auth/role-grants/school-capability-holding.helper';
 import { SCHOOL_CAPABILITIES } from '../auth/role-grants/school-capability.catalogue';
+import type { PrismaService } from '../prisma/prisma.service';
+import {
+  recordScreensPublishedTo,
+  ownOptionScreen,
+  recordScreenVocabulary,
+} from './record-screen-publication.helper';
 import {
   pendingPublishedTo,
   pendingVocabulary,
@@ -15,6 +21,10 @@ import {
   stagingDutyVocabulary,
 } from './route-admission-publication.helper';
 import { platformScopeOperations } from './platform-operator-operations.helper';
+import {
+  NO_OPERATOR_SCREENS,
+  type OperatorScreenAdmission,
+} from './operator-screen-admission';
 import { withApprovalDuties } from './approve-duty-publication.helper';
 import {
   NO_TENANT_OWNER,
@@ -55,6 +65,7 @@ export class StagingUxReleaseCatalogue implements UxReleaseCataloguePort {
       ...withApprovalDuties(this.projection),
       ...Object.keys(SCHOOL_CAPABILITIES),
       ...pendingVocabulary(), // FR-009d
+      ...recordScreenVocabulary(),
       ...TENANT_OWNER_OPERATION_IDS,
       ...stagingDutyVocabulary(), // FR-009e
     ]);
@@ -92,6 +103,7 @@ export class StagingUxOperationGrants implements UxOperationGrantPort {
     private readonly prisma: SchoolCapabilityClient,
     private readonly projection: ReadonlySet<RoleCapability>,
     private readonly owners: TenantOwnerRecordSource = NO_TENANT_OWNER,
+    private readonly screens: OperatorScreenAdmission = NO_OPERATOR_SCREENS,
   ) {}
 
   async grantedOperations(
@@ -128,7 +140,21 @@ export class StagingUxOperationGrants implements UxOperationGrantPort {
       actingSchoolId,
       actorUserId,
     ); // FR-009d
-        const owned = ownSession
+    const records = await recordScreensPublishedTo(
+      this.prisma as PrismaService,
+      tenantId,
+      actingSchoolId,
+      actorUserId,
+    );
+    const linked = ownSession
+      ? await ownOptionScreen(
+          this.prisma as PrismaService,
+          tenantId,
+          actingSchoolId,
+          actorUserId,
+        )
+      : [];
+    const owned = ownSession
       ? await tenantOwnerOperations(this.owners, this.prisma, {
           tenantId,
           personId: actorUserId,
@@ -141,10 +167,12 @@ export class StagingUxOperationGrants implements UxOperationGrantPort {
       actingSchoolId,
       actorUserId,
     ); // FR-009e
-        return new Set<string>([
+    return new Set<string>([
       ...admitted,
       ...named,
       ...pending,
+      ...records,
+      ...linked,
       ...owned,
       ...duties,
     ]);
@@ -164,10 +192,11 @@ export class StagingUxOperationGrants implements UxOperationGrantPort {
     roleRows: SnapshotRoleRows = [],
   ): Promise<ReadonlySet<string>> {
     if (surface !== 'portal') return new Set<string>();
-    const held = await platformScopeOperations(this.prisma, {
-      principalId: actorUserId,
-      published,
-    });
+    const held = await platformScopeOperations(
+      this.prisma,
+      { principalId: actorUserId, published },
+      this.screens,
+    );
     return withoutRoleRefused(held, roleRows);
   }
 }

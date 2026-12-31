@@ -1,0 +1,163 @@
+{
+  "verdict": "DONE",
+  "base": "897a851405dde1ed51924da2549cdcd9dc429136",
+  "branch": "feature/cloud-round-observation-no-effect-20261222",
+  "head_of_code": "25c6a8a31f19c5112fdc9b80e2db506f35b3512f",
+  "spec_test": {
+    "command": "pnpm --filter backend exec jest src/security-ops/security-round-observations.idempotency.spec.ts --maxWorkers=2",
+    "before_code": "Tests:       5 failed, 2 passed, 7 total",
+    "after_code": "Tests:       7 passed, 7 total"
+  },
+  "spec_map": [
+    {
+      "criterion": "AC1: ROUND_NOT_ASSIGNED releases the key; a re-send with the same key reaches the handler",
+      "clause": "features/feature-33-security-operations.md, Effect contract: round observation refusals before any write",
+      "test": "backend/src/security-ops/security-round-observations.idempotency.spec.ts, AC1",
+      "red": "expect(store.has(STORAGE_KEY)).toBe(false) -> Expected: false, Received: true",
+      "green": "Tests:       7 passed, 7 total",
+      "code": "backend/src/security-ops/security-round-observations.helper.ts:77-87"
+    },
+    {
+      "criterion": "AC2: ROUND_TIME_AHEAD releases the key; the same request, or the corrected time, reaches the handler",
+      "clause": "same",
+      "test": "same file, both AC2 cases",
+      "red": "Expected: false, Received: true; corrected time: ConflictException: This idempotency key is already bound to different request content.",
+      "green": "Tests:       7 passed, 7 total",
+      "code": "backend/src/security-ops/security-round-observations.helper.ts:90"
+    },
+    {
+      "criterion": "AC3: the other two callers of roundNotAssigned (stored observation of another officer; after a rolled-back unique violation) release the key",
+      "clause": "same",
+      "test": "same file, both AC3 cases",
+      "red": "Expected: false, Received: true",
+      "green": "Tests:       7 passed, 7 total",
+      "code": "backend/src/security-ops/security-round-observations.helper.ts:81 (called from security-round-observations.service.ts reconcile)"
+    },
+    {
+      "criterion": "AC4: an unknown failure or an unmarked refusal after the observation write keeps the key claimed",
+      "clause": "same",
+      "test": "same file, both AC4 cases",
+      "red": "none: these two passed on the base. They guard behaviour that must not change.",
+      "green": "Tests:       7 passed, 7 total",
+      "code": "no code change"
+    }
+  ],
+  "callers_checked": {
+    "roundNotAssigned": [
+      "security-round-observations.helper.ts requireOwnRoundAssignment: reads only; its one caller is SecurityRoundObservationsService.record, before the transaction",
+      "security-round-observations.service.ts reconcile from the replay lookup: reads only",
+      "security-round-observations.service.ts reconcile after a unique violation: this request's transaction rolled back"
+    ],
+    "roundTimeAhead": [
+      "security-round-observations.service.ts record: first statement that can refuse, before any database call"
+    ],
+    "before_both": "SecurityActorService.resolve (security-actor.service.ts) reads profiles only; guards run before the interceptor"
+  },
+  "design_choices": [
+    "The marker is set on the two factories, so all raising paths carry it. A comment on the helper forbids using them after a write.",
+    "A two-line local helper instead of importing provenNoEffect from learner-membership, to avoid a cross-module dependency.",
+    "The clause is a subsection, not a new FR number, so the feature file's FR-001..FR-015 count is unchanged.",
+    "No response change: http-exception.filter.ts handles DomainException in its first branch, which already passes details."
+  ],
+  "sweep": {
+    "scope": "backend/src/security-ops only (the lane). The rest of the backend was not listed.",
+    "method": "Read by hand. LISTED, NOT FIXED. File names are relative to backend/src/security-ops unless shown otherwise.",
+    "all_routes": [
+      "Repository-wide, the largest item: pipes run inside the handler the interceptor wraps (read in @nestjs/core router/router-execution-context.js; not tested here), so a 400 from the global BrightPathValidationPipe (backend/src/app-setup.ts:155) leaves the key claimed on every idempotent route, including the observation route fixed here",
+      "ParseUUIDPipe, same reason: security-round-observations.controller.ts:105; facility-work-orders.controller.ts:122,143; security-incident-records.controller.ts:94,118; security-operations.controller.ts:92,111; security-operations-incidents.controller.ts:88,101,114,127",
+      "Actor resolution on every security-ops route that calls actors.resolve: security-operations.helper.ts:29,36,38 (SECURITY.SCHOOL_SCOPE.REQUIRED)"
+    ],
+    "POST security-ops/rounds/:roundId/observations": [
+      "security-round-observations.helper.ts:68 (record not found)",
+      "security-round-observations.service.ts:100 (record not found, after rollback)",
+      "security-operations.helper.ts:98 via security-round-observations.service.ts:161 (same intent id, different request)"
+    ],
+    "POST security-ops/rounds": [
+      "security-rounds.service.ts:35 (tenant not found)",
+      "security-record-scope.helper.ts:32 and backend/src/common/organization-scope.helper.ts:207 via security-rounds.service.ts:47,63 (campus scope)",
+      "security-round-ownership.guard.ts:41 via security-rounds.service.ts:69 (not your round)"
+    ],
+    "POST security-ops/incidents": [
+      "security-incident-evidence.helper.ts:66 via security-incident-evidence.service.ts:36 (inference forbidden)",
+      "security-incident-evidence.service.ts:52 (retention unconfigured)",
+      "security-incident-evidence.helper.ts:103 via security-incident-evidence.service.ts:120 (not found, after rollback)"
+    ],
+    "POST security-ops/incidents/:id/evidence-versions": [
+      "security-incident-evidence.helper.ts:66 via security-incident-evidence-append.helper.ts:27",
+      "security-incident-evidence.helper.ts:103 via security-incident-evidence-append.helper.ts:28",
+      "security-incident-evidence-append.helper.ts:41 (not found)",
+      "security-operations.helper.ts:98 via security-incident-evidence-append.helper.ts:42",
+      "security-incident-evidence-append.helper.ts:81 (SYNC conflict, after rollback)"
+    ],
+    "POST security-ops/incidents/:id/actors": [
+      "security-incident-evidence.helper.ts:103 via security-incident-actors.service.ts:40",
+      "security-incident-actors.service.ts:42 (principal not in school)",
+      "security-operations.helper.ts:98 via security-incident-actors.service.ts:64",
+      "security-incident-actors.service.ts:106 (no active actor to end)"
+    ],
+    "POST security-ops/visitor-entries": [
+      "security-operations.helper.ts:98 via security-visitor-entries-write.helper.ts:51,120",
+      "security-visitor-entries-write.helper.ts:56 (procedure unconfigured), :63 (identity), :119 (not found, after rollback)"
+    ],
+    "POST security-ops/visitor-entries/:id/corrections": [
+      "security-visitor-entries-write.helper.ts:135 (not found), :150 (field not permitted)",
+      "security-operations.helper.ts:98 via security-visitor-entries-write.helper.ts:144"
+    ],
+    "POST security-ops/visitor-entries/:id/exit (CONDITIONAL: not safe to mark as they stand)": [
+      "security-visitor-entries.service.ts:66,69: expireDueVisitorEntries at :64 can write before either refusal, so this request may already have had an effect"
+    ],
+    "POST security-ops/work-orders": [
+      "security-operations.helper.ts:98 via facility-work-orders-write.helper.ts:41,86",
+      "facility-work-orders-write.helper.ts:45 (type unconfigured)",
+      "facility-work-orders.helper.ts:68 via facility-work-orders-write.helper.ts:85 (not found, after rollback)"
+    ],
+    "POST security-ops/work-orders/:id/assign": [
+      "facility-work-orders.helper.ts:68 via facility-work-orders.service.ts:59 (not found)",
+      "facility-work-orders.helper.ts:121,122 via facility-work-orders.service.ts:65 (intent reused)",
+      "facility-work-orders.service.ts:74 (state invalid), :76 (assignee not in school)",
+      "facility-work-orders-write.helper.ts:185 (lost compare-and-set, rolled back)"
+    ],
+    "POST security-ops/work-orders/:id/complete": [
+      "facility-work-orders.helper.ts:68 via facility-work-orders-write.helper.ts:99",
+      "facility-work-orders.helper.ts:121,122 via facility-work-orders-write.helper.ts:104",
+      "facility-work-orders-write.helper.ts:112 (state), :122 (type unconfigured), :123 (evidence required), :185 (lost compare-and-set)"
+    ],
+    "POST platform/incidents and its :id routes": [
+      "security-operations-incidents.helper.ts:108 (only for a blank or over-long key; a missing key claims nothing)",
+      "security-operations-incidents.helper.ts:211 (capability), :339 (intent reused), :381 (key reused with another body)",
+      "security-operations-incidents.helper.ts:267 (not found: no write only when the incident does not exist)",
+      "security-operations-incidents.helper.ts:431 (stale version, rolled back)",
+      "security-operations-incidents.helper.ts:661,676,697 (grant: not found, content scope, invalid)"
+    ],
+    "excluded_because_a_write_comes_first": [
+      "security-incident-evidence.helper.ts:156,157: the denial is audited first",
+      "security-operations-incidents.helper.ts:408, and :267 when the incident exists: the refusal event is written first",
+      "security-visitor-entries.service.ts:98 and security-incident-actors.service.ts:129: after a committed transaction"
+    ]
+  },
+  "lane": [
+    "backend/src/security-ops/security-round-observations.helper.ts",
+    "backend/src/security-ops/security-round-observations.idempotency.spec.ts",
+    "features/feature-33-security-operations.md",
+    "docs/evidence/cloud-round-observation-no-effect-report.json"
+  ],
+  "changed_assertions": [],
+  "checks": {
+    "tsc": "pnpm --filter backend exec tsc --noEmit --incremental false: exit 0",
+    "unbounded_queries": "PASS: 8317 backend files, 1712 findMany calls, zero unbounded",
+    "god_files": "PASS: 8282 source files scanned with four per-tree floors",
+    "operation_catalogue_check": "sha256:568e342b3bf2c315744c7f01008bffdcc7402529a86aea9c360c402321dff1bf count=3329 unclassified=67 check (exit 0; no route changed, nothing regenerated)"
+  },
+  "commits": [
+    "6865c7818d7b286f3d8b76e81bafe407ddb654ba spec(feature-33): effect contract for round observation refusals before any write",
+    "25c6a8a31f19c5112fdc9b80e2db506f35b3512f fix(security-ops): release the idempotency key on round observation refusals raised before any write",
+    "this report (the branch head)"
+  ],
+  "owner_must_add": [],
+  "owner_questions": [],
+  "not_done": [
+    "Gate sections [36], [43], [44] and the other sections the brief names were not run: the owner order of 05:45 CST 2026-12-23 in the rules file forbids gate sections and wins over older brief text.",
+    "No other existing spec was run (same order), including the other security-round-observations specs. No lint, no Docker verification.",
+    "The sweep covers backend/src/security-ops only, because of the same order (no same-shape-elsewhere sweeps). Refusals in the rest of the backend are not listed."
+  ]
+}

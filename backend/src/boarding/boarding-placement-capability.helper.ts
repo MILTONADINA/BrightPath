@@ -1,5 +1,6 @@
 import { ForbiddenException } from '@nestjs/common';
 import type { Prisma } from '@prisma/client';
+import { liveBoardingAssignmentWhere } from './assignment-lifecycle.helper';
 import type { ActorOrganizationScope } from '../common/organization-scope.helper';
 
 type PlacementCapabilityReader = Pick<
@@ -32,7 +33,7 @@ export async function hasPlacementCapability(
       organization_id: organizationId,
       staff_user_id: actorId,
       capability: 'BOARDING_PLACE',
-      revoked_at: null,
+      ...liveBoardingAssignmentWhere(),
     },
     select: { id: true },
   });

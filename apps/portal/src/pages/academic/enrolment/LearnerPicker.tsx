@@ -1,17 +1,15 @@
 /**
- * Picks one learner from a single bounded page of GET /students (feature 31
- * FR-039). Searching narrows the page; the list is never walked to its end. A
- * failed read is shown as failed, never as an empty list.
+ * Picks one learner from GET /students/picker (feature 31 FR-048). Searching
+ * narrows the list; a further page is read only on request. A failed read is shown as failed, never as an empty list.
  */
 import { useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
-import { Alert, Button, CircularProgress, Stack, TextField, Typography } from '@mui/material';
-import { fetchStudents } from '@/lib/api/students/list';
+import { useInfiniteQuery } from '@tanstack/react-query';
+import { Alert, Button, CircularProgress, Stack, TextField } from '@mui/material';
+import { fetchLearnerPickerPage } from '@/lib/api/students/picker';
 import { readProblem } from './enrolment-acts.strings';
 
 export type PickedLearner = { id: string; first_name: string; last_name: string; admission_number: string };
 
-const PAGE_SIZE = 50;
 const targetSx = { minBlockSize: 48 } as const;
 
 export function LearnerPicker({
@@ -27,12 +25,14 @@ export function LearnerPicker({
 }) {
   const [typed, setTyped] = useState('');
   const [search, setSearch] = useState('');
-  const page = useQuery({
+  const page = useInfiniteQuery({
     queryKey: ['enrol-learners', organizationId, search],
-    queryFn: () => fetchStudents({ limit: PAGE_SIZE, offset: 0, search: search || undefined }),
+    queryFn: ({ pageParam }) => fetchLearnerPickerPage(search, pageParam),
+    initialPageParam: null as string | null,
+    getNextPageParam: (last) => last.next_cursor,
     retry: false,
   });
-  const learners = page.data?.students ?? [];
+  const learners = page.data?.pages.flatMap((part) => part.items) ?? [];
   const runSearch = () => {
     onPick(null);
     setSearch(typed.trim());
@@ -91,10 +91,10 @@ export function LearnerPicker({
           ))}
         </TextField>
       )}
-      {page.isSuccess && page.data.total > learners.length && (
-        <Typography variant="body2" role="status">
-          Showing {learners.length} of {page.data.total} learners. Search to narrow the list.
-        </Typography>
+      {page.hasNextPage && (
+        <Button onClick={() => void page.fetchNextPage()} disabled={disabled} sx={targetSx}>
+          Show more matching learners
+        </Button>
       )}
     </Stack>
   );

@@ -26,7 +26,10 @@ describe('scanAtRiskStudents', () => {
   const prisma = {
     students: { findMany: jest.fn() },
     grades: { groupBy: jest.fn() },
-    attendance_entries: { groupBy: jest.fn() },
+    attendance_entries: {
+      findMany: jest.fn().mockResolvedValue([]),
+      groupBy: jest.fn(),
+    },
   };
   const asPrisma = () => prisma as unknown as PrismaService;
 
@@ -305,6 +308,7 @@ it('BP-BLUEPRINT-0670-001 BP-BLUEPRINT-0670-AC-001: Incomplete activity yields a
       groupBy: jest.fn().mockResolvedValue([]),
     },
     attendance_entries: {
+      findMany: jest.fn().mockResolvedValue([]),
       groupBy: jest.fn().mockResolvedValue([
         { student_id: incomplete.id, status: 'present', _count: { _all: 3 } },
         { student_id: incomplete.id, status: 'absent', _count: { _all: 7 } },

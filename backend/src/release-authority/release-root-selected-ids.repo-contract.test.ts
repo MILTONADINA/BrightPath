@@ -188,6 +188,42 @@ const SELECTED = [
   'timetable.assignable_teacher.list',
 ];
 
+// Integration 4: rows of judged members that cite list-A requirements, so both
+// selectors take them. Nothing here is signed or enabled by this pin.
+
+// Reads serving listed requirements (9).
+// Reason: the pickers and lists the screens of those requirements need, from
+// members reads 2b (87a23b6c71: year, staff, calendar, cohort and assignment
+// reads; the year list left for the joined head's year choices), class teacher (edb1da921a: its list), J002 (4bab44a138: the two
+// enrolment reads) and grade chain (76c8b93981: the draft assessments list;
+// its awaiting list left with its route at the join).
+// Ledger BM-172, BM-176.
+// Review file: merge-receipts/verifier-integration4-744e86ccf6.json.
+// supervisor ruling 2026-12-23, owner confirms before main
+const INTEGRATION_4_READS = [
+  'academic.assignment.list',
+  'academic.assignment.staff_choices',
+  'academic.calendar.list',
+  'academic.calendar.validation',
+  'academic.class_teacher.list',
+  'academic.cohort.list',
+  'enrolment.membership.list',
+  'enrolment.prerequisite-policy.read',
+  'publication.grade.draft.assessments.read',
+];
+
+// Writes ruled under a listed requirement, owner confirms (2).
+// Reason: member class teacher (edb1da921a); both cite
+// BP-ACADEMIC-ASSIGNMENT-001 (ruling BM-105). The owner confirms them or moves
+// them to a pending id before main.
+// Ledger BM-172, BM-176.
+// Review file: merge-receipts/verifier-integration4-744e86ccf6.json.
+// supervisor ruling 2026-12-23, owner confirms before main
+const INTEGRATION_4_WRITES = [
+  'academic.class_teacher.assign',
+  'academic.class_teacher.clear',
+];
+
 const PROBES = ['meta.health.liveness', 'meta.health.readiness'];
 const sorted = (ids: Iterable<string>) => [...ids].sort();
 
@@ -253,7 +289,12 @@ const TYPELESS_CATALOGUE_NOTICE =
   /^\(node:\d+\) \[MODULE_TYPELESS_PACKAGE_JSON\] Warning: Module type of file:[^\n]+\/auth\/role-grants\/first-school-role\.catalogue\.ts is not specified and it doesn't parse as CommonJS\.\nReparsing as ES module because module syntax was detected\. This incurs a performance overhead\.\nTo eliminate this warning, add "type": "module" to [^\n]+package\.json\.\n(?:\(Use `node --trace-warnings \.\.\.` to show where the warning was created\)\n)?/m;
 
 describe('BM-147 the operation ids a release root would take', () => {
-  const practiceAllow = sorted([...SELECTED, ...COMMENTED_DISABLED]);
+  const practiceAllow = sorted([
+    ...SELECTED,
+    ...INTEGRATION_4_READS,
+    ...INTEGRATION_4_WRITES,
+    ...COMMENTED_DISABLED,
+  ]);
 
   it('the practice builder takes exactly the pinned ids', () => {
     const root = generatePractice(

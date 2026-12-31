@@ -11,6 +11,7 @@
  * one first-release entry's class in memory; no catalogue source is edited.
  */
 import { mkdtempSync } from '../../test/temp-root';
+import { SentryService } from '../common/monitoring/sentry.service';
 import {
   chmodSync,
   readFileSync,
@@ -32,6 +33,7 @@ import {
 import { APP_GUARD, APP_INTERCEPTOR, Reflector } from '@nestjs/core';
 import { BffResponseFenceInterceptor } from './release-response-scope.interceptor';
 import { Test } from '@nestjs/testing';
+import { PATH_METADATA } from '@nestjs/common/constants';
 import { of } from 'rxjs';
 import request = require('supertest');
 import type { Request } from 'express';
@@ -47,6 +49,7 @@ import {
   isReleaseRestrictedRuntime,
 } from '../common/guards/release-admission.guard';
 import { ReleaseOperationGuard } from '../common/guards/release-operation.guard';
+import { SentryService } from '../common/monitoring/sentry.service';
 import { RELEASE_AUTHORITY_PROBE_KEY } from '../common/decorators/release-authority-probe.decorator';
 import type { CatalogueEntry } from '../common/release-operation-catalogue.helper';
 import {
@@ -391,6 +394,46 @@ const ADDED_OPERATIONS: ReadonlyMap<string, AddedOperation> = new Map([
     {
       principal: 'PLATFORM_OPERATOR',
       firstRelease: true,
+      bearerRefusal: PLATFORM_BFF_ONLY,
+    },
+  ],
+  [
+    'platform.plan_entitlements.list',
+    {
+      principal: 'PLATFORM_OPERATOR',
+      firstRelease: false,
+      bearerRefusal: PLATFORM_BFF_ONLY,
+    },
+  ],
+  [
+    'platform.plan_entitlements.choices',
+    {
+      principal: 'PLATFORM_OPERATOR',
+      firstRelease: false,
+      bearerRefusal: PLATFORM_BFF_ONLY,
+    },
+  ],
+  [
+    'platform.plan_entitlements.read',
+    {
+      principal: 'PLATFORM_OPERATOR',
+      firstRelease: false,
+      bearerRefusal: PLATFORM_BFF_ONLY,
+    },
+  ],
+  [
+    'platform.plan_entitlements.draft',
+    {
+      principal: 'PLATFORM_OPERATOR',
+      firstRelease: false,
+      bearerRefusal: PLATFORM_BFF_ONLY,
+    },
+  ],
+  [
+    'platform.plan_entitlements.publish',
+    {
+      principal: 'PLATFORM_OPERATOR',
+      firstRelease: false,
       bearerRefusal: PLATFORM_BFF_ONLY,
     },
   ],
@@ -851,9 +894,16 @@ describe('INV-AUTHZ-167 production-mode admission census', () => {
           .filter((route) => route.controller === controller)
           .map((route) => (route.binding.match(/:/g) ?? []).length),
       );
+    // Among equals the longer fixed path goes first: sync/retained-reports has
+    // its own parameter route, yet must register before POST sync/:table.
+    const fixedDepth = (controller: CompiledRoute['controller']) =>
+      String(reflector.get(PATH_METADATA, controller)).split('/').length;
     const controllers = [
       ...new Set(routes.map((route) => route.controller)),
-    ].sort((a, b) => specificity(a) - specificity(b));
+    ].sort(
+      (a, b) =>
+        specificity(a) - specificity(b) || fixedDepth(b) - fixedDepth(a),
+    );
     const bootLogs = jest.spyOn(Logger.prototype, 'log');
     const builder = Test.createTestingModule({
       imports: [ReleaseAuthorityModule],
@@ -874,13 +924,23 @@ describe('INV-AUTHZ-167 production-mode admission census', () => {
           useValue: RELEASE_CATALOGUE_ENTRIES,
         },
         { provide: ReleaseCatalogueAdmissionService, useValue: {} },
+        // Controller filters that report 5xx (boarding) take this from DI; the
+        // auto-mock is `{}`, which turns a 503 refusal into a 500.
+        {
+          provide: SentryService,
+          useValue: { captureException: () => undefined },
+        },
         {
           provide: ReleaseDisableStateService,
           useValue: { isDisabledFresh: async () => false },
         },
       ],
     })
-      .useMocker(() => ({}))
+      // A boarding route's filter reports a 5xx refusal; without this member
+      // the census would read its 503 as a 500.
+      .useMocker((token) =>
+        token === SentryService ? { captureException: () => undefined } : {},
+      )
       .overrideProvider(PrismaService)
       .useValue(fakePrisma)
       .overrideProvider(ReleaseAuthorityStore)
@@ -1093,7 +1153,12 @@ describe('INV-AUTHZ-167 production-mode admission census', () => {
         ]);
         expect(seenChannel).toBe(channel === 'NONE' ? null : channel);
         const observed = reached ? 'ADMITTED' : 'REFUSED';
-        const responseCode: unknown = response.body.code;
+        // The boarding envelope, and a route with its own filter, nest the code under `error`.
+        const body = response.body as {
+          code?: unknown;
+          error?: { code?: unknown };
+        };
+        const responseCode = body.code ?? body.error?.code;
         const code = typeof responseCode === 'string' ? responseCode : null;
         const reason =
           observed === 'ADMITTED'

@@ -1,3 +1,4 @@
+import { AcademicDutyGuard } from '../auth/role-grants/academic-duty.guard';
 import { Body, Controller, Post, Req, UseGuards } from '@nestjs/common';
 import {
   ApiBearerAuth,
@@ -37,6 +38,7 @@ export class EnrolmentPrerequisiteController {
   constructor(private readonly service: EnrolmentPrerequisiteService) {}
 
   @Post()
+  @UseGuards(AcademicDutyGuard)
   @ApiOperation({
     summary:
       'Authorize one prerequisite record for a learner at a school, against its published policy (idempotent by intent_id)',

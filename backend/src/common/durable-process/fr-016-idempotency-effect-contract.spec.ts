@@ -42,6 +42,11 @@ import {
   DURABLE_PROCESS_EXTERNAL_EFFECTS,
 } from './durable-process-contract';
 
+import { EvidenceCriteriaPublicationController } from '../../admissions-publication-http/evidence-criteria-publication.controller';
+import { OfferTermsPublicationController } from '../../admissions-publication-http/offer-terms-publication.controller';
+import { ExpiryPolicyPublicationController } from '../../admissions-publication-http/expiry-policy-publication.controller';
+import { CapacityPublicationController } from '../../admissions-publication-http/capacity-publication.controller';
+
 type Ctor = { name: string; prototype: Record<string, unknown> };
 const IN_SCOPE: Ctor[] = [
   FileLifecycleController,
@@ -49,6 +54,10 @@ const IN_SCOPE: Ctor[] = [
   AnnouncementVersionsController,
   MessageVersionsController,
   ReleaseActivationController,
+  EvidenceCriteriaPublicationController,
+  OfferTermsPublicationController,
+  ExpiryPolicyPublicationController,
+  CapacityPublicationController,
 ] as unknown as Ctor[];
 const EFFECTFUL = new Set<RequestMethod>([
   RequestMethod.POST,

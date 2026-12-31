@@ -16,6 +16,12 @@
  * with no role row before any source is asked. Their source is proved at the
  * provider level only.
  */
+import * as snapshots from '../auth/request-authorization-snapshot.helper';
+import { resolveStaffActor } from './alumni-onboarding-events-contribution.helper';
+import {
+  ALUMNI_EVENT_GRANT_SOURCE,
+  type AlumniEventGrantSource,
+} from './alumni-event-capability.guard';
 import { ExecutionContext, INestApplication } from '@nestjs/common';
 import { MODULE_METADATA } from '@nestjs/common/constants';
 import { Test } from '@nestjs/testing';
@@ -342,7 +348,10 @@ describe('feature 46: POST /alumni/events', () => {
     async (_case, world) => {
       expect(await createEvent(world)).toEqual({
         status: 403,
-        code: ErrorCode.ALUMNI_EVENT_CAPABILITY_REQUIRED,
+        code:
+          _case === 'a grant that needs a second factor'
+            ? ErrorCode.SECURITY_STEP_UP_REQUIRED
+            : ErrorCode.ALUMNI_EVENT_CAPABILITY_REQUIRED,
         touched: false,
       });
     },
@@ -377,7 +386,10 @@ describe('feature 45: GET /alumni/directory', () => {
     async (_case, world) => {
       expect(await searchDirectory(world)).toEqual({
         status: 403,
-        code: ErrorCode.ALUMNI_DM_CAPABILITY_NOT_GRANTED,
+        code:
+          _case === 'a grant that needs a second factor'
+            ? ErrorCode.SECURITY_STEP_UP_REQUIRED
+            : ErrorCode.ALUMNI_DM_CAPABILITY_NOT_GRANTED,
         schools: [],
       });
     },
@@ -416,7 +428,11 @@ describe('feature 47: GET /alumni/jobs/moderation-queue', () => {
     'AJ-1, AJ-2 refuses %s',
     async (name, world) => {
       expect(await moderationQueue(world)).toEqual(
-        name === 'an impersonated request' ? { status: 403 } : denied,
+        name === 'an impersonated request'
+          ? { status: 403 }
+          : name === 'a grant that needs a second factor'
+            ? { status: 403, code: ErrorCode.SECURITY_STEP_UP_REQUIRED }
+            : denied,
       );
     },
   );
@@ -448,11 +464,13 @@ describe('feature 48 source (provider level; no route admits it yet)', () => {
     named('alumni.chapters.create'),
   ];
 
+  // Every grant here now takes a second factor (feature 30: invite and publish
+  // since the ruled rows), and this source is handed none.
   it('AO-1, AO-4 answers the stored grants that need no second factor', async () => {
-    expect(await held({ grants })).toEqual([
-      'alumni.event.publish',
-      'alumni.invite',
-    ]);
+    expect(await held({ grants })).toEqual([]);
+    expect(
+      await held({ grants: [staff(), named('alumni.event.operate')] }),
+    ).toEqual(['alumni.event.operate']);
   });
 
   it.each<[string, World, string]>([
@@ -479,5 +497,59 @@ describe('feature 48 staff actor', () => {
       resolveStaffActor(req as never, SCHOOL, { capabilitiesFor }),
     ).rejects.toMatchObject({ status: 403 });
     expect(capabilitiesFor).not.toHaveBeenCalled();
+  });
+});
+
+// AO-6: the two doors that take a second factor, with this request's proof and
+// without it. The proof is read from the request's authorization snapshot.
+describe('feature 48 second-factor doors: invite and publish', () => {
+  const grants = [
+    staff(),
+    named('alumni.invite'),
+    named('alumni.event.publish'),
+    named('finance.fund.allocate'),
+  ];
+
+  async function asked(sessionProven: boolean) {
+    jest
+      .spyOn(snapshots, 'requireRequestSnapshot')
+      .mockReturnValue({ subjectId: PERSON, mfa: { sessionProven } } as never);
+    const built = await appOver({ grants });
+    try {
+      const request = {
+        user: { sub: PERSON, tenant_id: TENANT },
+        organizationScope: { tenantWide: false, organizationIds: [SCHOOL] },
+      };
+      const actor = await resolveStaffActor(
+        request as never,
+        SCHOOL,
+        built.moduleRef.get<AlumniOecGrantResolver>(ALUMNI_OEC_GRANT_RESOLVER),
+      );
+      const publish = await built.moduleRef
+        .get<AlumniEventGrantSource>(ALUMNI_EVENT_GRANT_SOURCE)
+        .schoolsHolding({
+          tenantId: TENANT,
+          principalId: PERSON,
+          capability: 'alumni.event.publish',
+          secondFactorVerified: sessionProven,
+        });
+      return { held: [...actor.capabilities].sort(), publish };
+    } finally {
+      await built.app.close();
+      jest.restoreAllMocks();
+    }
+  }
+
+  it('admits a stored holder after the second factor', async () => {
+    await expect(asked(true)).resolves.toEqual({
+      held: ['alumni.event.publish', 'alumni.invite', 'finance.fund.allocate'],
+      publish: [SCHOOL],
+    });
+  });
+
+  it('asks the same holder for the second factor without the proof', async () => {
+    await expect(asked(false)).rejects.toMatchObject({
+      code: ErrorCode.SECURITY_STEP_UP_REQUIRED,
+    });
   });
 });

@@ -74,6 +74,8 @@ function studentRouteTable(): RouteObject[] {
     'TranscriptViewerPage'
   );
 
+  const StudentThesis = lazyWithRetry(() => import('@/pages/student/StudentThesis'), 'StudentThesis');
+
   return routesInBuild([
     rbacRoute('/student/home', StudentHome),
     rbacRoute('/student/grades', StudentGrades),
@@ -82,6 +84,7 @@ function studentRouteTable(): RouteObject[] {
     rbacRoute('/student/materials', StudentMaterials),
     rbacRoute('/student/fees', StudentFees),
     rbacRoute('/student/announcements', StudentAnnouncements),
+    rbacRoute('/student/thesis', StudentThesis),
     // FR-009: a runtime routesInBuild filter removes the route but still emits
     // its lazy chunk and SDK. Keep the import inside a statically folded branch.
     ...(import.meta.env.MODE === 'development' || import.meta.env.MODE === 'test'
@@ -95,6 +98,9 @@ function studentRouteTable(): RouteObject[] {
           ),
         ]
       : []),
+    rbacRoute('/student/subject-options', lazyWithRetry(
+      () => import('@/pages/academic/options/SubjectOptions'), 'SubjectOptions'
+    )),
     rbacRoute('/student/stats', StudentStatsDashboard),
     rbacRoute('/student/guardians', GuardiansManager),
     rbacRoute('/student/disciplinary', DisciplinaryManager),

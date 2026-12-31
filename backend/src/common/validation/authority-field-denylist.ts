@@ -115,6 +115,84 @@ export const AUTHORITY_FIELD_DECLARATION_EXCEPTIONS: Readonly<
     check:
       'role-grant-revoke.helper.ts authorize (grant read with this tenant predicate; an administrator must equal the JWT tenant, else operator only)',
   },
+  'cohort-profiles/dto/cohort-profiles-membership.dto.ts::CohortProfilesMembershipDraftDto.tenant_id':
+    {
+      declarationClass: 'PLATFORM_OPERATOR_TARGET',
+      check:
+        'cohort-profiles/cohort-profile-lifecycle.helper.ts requireDrafter (line 20: a drafter named at platform scope, before any read; the port default refuses everyone); the draft is written for exactly this tenant (tested: cohort-membership-lifecycle.spec.ts FR-004)',
+    },
+  'cohort-profiles/dto/cohort-profiles-membership.dto.ts::CohortProfilesMembershipPublishDto.tenant_id':
+    {
+      declarationClass: 'PLATFORM_OPERATOR_TARGET',
+      check:
+        'cohort-profiles/cohort-profile-lifecycle.helper.ts requireApprover (line 30: an approver named at platform scope); the draft is read by id and this tenant, so another tenant finds none (tested: cohort-membership-lifecycle.spec.ts FR-004 and "finds no draft of another tenant")',
+    },
+  'cohort-profiles/dto/cohort-profiles-membership.dto.ts::CohortProfilesMembershipListQueryDto.tenant_id':
+    {
+      declarationClass: 'PLATFORM_OPERATOR_TARGET',
+      check:
+        'cohort-profiles/cohort-profile-lifecycle.helper.ts requireReader (line 41: a drafter or approver named at platform scope); both lists are predicated on this tenant (tested: cohort-membership-lifecycle.spec.ts FR-004)',
+    },
+  'communication/audiences/dto/comm-audience.dto.ts::DraftCommAudienceDto.organization_id':
+    {
+      declarationClass: 'SCHOOL_LEAF_SELECTOR',
+      check:
+        'communication/audiences/comm-lifecycle.helper.ts requireCommSchool (line 40: school of the session tenant) + requireCommAuthor (line 54: communication.dispatch at exactly this school; deny-all default) (tested: comm-audience.service.spec.ts FR-004)',
+    },
+  'communication/audiences/dto/comm-audience.dto.ts::PublishCommAudienceDto.organization_id':
+    {
+      declarationClass: 'SCHOOL_LEAF_SELECTOR',
+      check:
+        'communication/audiences/comm-lifecycle.helper.ts requireCommSchool (line 40) + comm-approver.port.ts requireNamedCommApprover (line 51: named approver at exactly this school); the draft is read at session tenant + this school (tested: comm-audience.service.spec.ts FR-004)',
+    },
+  'communication/audiences/dto/comm-audience.dto.ts::CommAudienceListQueryDto.organization_id':
+    {
+      declarationClass: 'SCHOOL_LEAF_SELECTOR',
+      check:
+        'communication/audiences/comm-lifecycle.helper.ts requireCommSchool (line 40), then the named approver or requireCommAuthor (line 54) at exactly this school; every read is predicated on tenant + school (tested: comm-audience.service.spec.ts FR-004)',
+    },
+  'communication/quiet-hours-policy/dto/comm-quiet-hours-policy.dto.ts::DraftCommQuietHoursDto.organization_id':
+    {
+      declarationClass: 'SCHOOL_LEAF_SELECTOR',
+      check:
+        'communication/audiences/comm-lifecycle.helper.ts requireCommSchool (line 40) + requireCommAuthor (line 54: communication.dispatch at exactly this school; deny-all default) (tested: comm-quiet-hours-policy.service.spec.ts FR-004)',
+    },
+  'communication/quiet-hours-policy/dto/comm-quiet-hours-policy.dto.ts::SignCommQuietHoursDto.organization_id':
+    {
+      declarationClass: 'SCHOOL_LEAF_SELECTOR',
+      check:
+        'communication/audiences/comm-lifecycle.helper.ts requireCommSchool (line 40) + comm-approver.port.ts requireNamedCommApprover (line 51: named approver at exactly this school); the draft is read at session tenant + this school (tested: comm-quiet-hours-policy.service.spec.ts FR-004)',
+    },
+  'communication/quiet-hours-policy/dto/comm-quiet-hours-policy.dto.ts::CommQuietHoursListQueryDto.organization_id':
+    {
+      declarationClass: 'SCHOOL_LEAF_SELECTOR',
+      check:
+        'communication/audiences/comm-lifecycle.helper.ts requireCommSchool (line 40), then the named approver or requireCommAuthor (line 54) at exactly this school; every read is predicated on tenant + school (tested: comm-quiet-hours-policy.service.spec.ts FR-004)',
+    },
+  'auth/duty-conflicts/dto/duty-rules.dto.ts::SchoolDutyRuleDraftDto.organization_id':
+    {
+      declarationClass: 'ADMIN_GRANT_TARGET',
+      check:
+        'duty-rules-access.helper.ts assertMayActOnDutyRules (school row under the session tenant, then drafting authority at exactly this school; port default refuses)',
+    },
+  'auth/duty-conflicts/dto/duty-rules.dto.ts::SchoolDutyRuleDecisionDto.organization_id':
+    {
+      declarationClass: 'ADMIN_GRANT_TARGET',
+      check:
+        'duty-rules-access.helper.ts assertMayActOnDutyRules (school row under the session tenant, then named approver at exactly this school; port default refuses)',
+    },
+  'auth/duty-conflicts/dto/duty-rules.dto.ts::SchoolDutyRulePublishDto.organization_id':
+    {
+      declarationClass: 'ADMIN_GRANT_TARGET',
+      check:
+        'duty-rules-access.helper.ts assertMayActOnDutyRules (school row under the session tenant, then named approver at exactly this school; port default refuses)',
+    },
+  'auth/duty-conflicts/dto/duty-rules.dto.ts::SchoolDutyRuleListQueryDto.organization_id':
+    {
+      declarationClass: 'ADMIN_GRANT_TARGET',
+      check:
+        'duty-rules-access.helper.ts assertMayActOnDutyRules (school row under the session tenant, then drafting authority or named approver at exactly this school; port default refuses)',
+    },
   'auth/dto/role-context.dto.ts::CreateRoleContextDto.role': {
     declarationClass: 'ADMIN_GRANT_TARGET',
     check:
@@ -425,7 +503,7 @@ export const AUTHORITY_FIELD_DECLARATION_EXCEPTIONS: Readonly<
     {
       declarationClass: 'SCHOOL_LEAF_SELECTOR',
       check:
-        'alumni/alumni-onboarding-events-contribution.helper.ts resolveStaffActor (scopeCoversOrganization over the RolesGuard-authorized scope, then per-leaf capability grants)',
+        'alumni/alumni-onboarding-events-contribution.helper.ts resolveStaffActor (scopeCoversOrganization over the RolesGuard-authorized scope, role rows or the schools holding the @AdmitsSchoolGrant capability, then per-leaf capability grants)',
     },
   'alumni/dto/alumni-job-moderation-queue.dto.ts::AlumniJobModerationPageQueryDto.organization_id':
     {
@@ -461,13 +539,13 @@ export const AUTHORITY_FIELD_DECLARATION_EXCEPTIONS: Readonly<
     {
       declarationClass: 'SCHOOL_LEAF_SELECTOR',
       check:
-        'alumni/alumni-onboarding-events-contribution.helper.ts resolveStaffActor (scopeCoversOrganization over the RolesGuard-authorized scope)',
+        'alumni/alumni-onboarding-events-contribution.helper.ts resolveStaffActor (scopeCoversOrganization over the RolesGuard-authorized scope, role rows or the schools holding the @AdmitsSchoolGrant capability)',
     },
   'alumni/dto/alumni-service-contribution.dto.ts::AlumniServiceContributionIntentDto.organization_id':
     {
       declarationClass: 'SCHOOL_LEAF_SELECTOR',
       check:
-        'alumni/alumni-onboarding-events-contribution.helper.ts resolveStaffActor (scopeCoversOrganization over the RolesGuard-authorized scope)',
+        'alumni/alumni-onboarding-events-contribution.helper.ts resolveStaffActor (scopeCoversOrganization over the RolesGuard-authorized scope, role rows or the schools holding the @AdmitsSchoolGrant capability)',
     },
   // Wiring wave a2, the participation definition school selector.
   // Ledger BM-158; review merge-receipts/verifier-wave-a2-list-entries.json;

@@ -28,6 +28,7 @@ import { ErrorCode, ERROR_STATUS_MAP } from './error-codes';
 import { APPROVER_LEGACY_ALIASES } from './error-contract-approver-rows';
 import { AUTH_SIBLING_ERROR_ROWS } from './error-contract-auth-sibling-rows';
 import { COHORT_CLASS_ERROR_ROWS } from './error-contract-cohort-class-rows';
+import { WAVE_B_ERROR_ROWS } from './error-contract-wave-b-rows';
 import {
   FIRST_SCHOOL_PORTAL_V1_ERROR_ROWS,
   FIRST_SCHOOL_PORTAL_V1_LEGACY_ALIASES,
@@ -101,6 +102,130 @@ export interface ErrorRegistryEntry {
 }
 
 const entry = (e: ErrorRegistryEntry): ErrorRegistryEntry => Object.freeze(e);
+
+/*
+ * Audience and quiet-hours lifecycle refusals (feature 09). WORKING LABEL code
+ * names until feature 53 registers them with the operations' admission.
+ */
+type Handling = Pick<
+  ErrorRegistryEntry,
+  'retryability' | 'reconciliation' | 'client_transition' | 'disclosure'
+>;
+const COMM_FORBIDDEN: Handling = {
+  retryability: 'after_user_action',
+  reconciliation: 'none',
+  client_transition: 'access_removed',
+  disclosure: 'opaque',
+};
+const COMM_CONFLICT: Handling = {
+  retryability: 'after_user_action',
+  reconciliation: 'resolve_conflict',
+  client_transition: 'review_conflict',
+  disclosure: 'opaque',
+};
+const COMM_MISSING: Handling = {
+  retryability: 'never',
+  reconciliation: 'none',
+  client_transition: 'unavailable',
+  disclosure: 'non_disclosing',
+};
+const COMM_INPUT: Handling = {
+  retryability: 'after_user_action',
+  reconciliation: 'none',
+  client_transition: 'show_field_errors',
+  disclosure: 'safe_fields_only',
+};
+const commRow = (
+  code: ErrorCode,
+  handling: Handling,
+  meaning: string,
+): ErrorRegistryEntry =>
+  entry({
+    code,
+    status: ERROR_STATUS_MAP[code],
+    meaning,
+    message_key: `error.${code.toLowerCase()}`,
+    details: [],
+    ...handling,
+  });
+
+const COMM_LIFECYCLE_ERROR_ROWS: readonly ErrorRegistryEntry[] = [
+  commRow(
+    ErrorCode.COMM_APPROVAL_APPROVER_REQUIRED,
+    COMM_FORBIDDEN,
+    'No person the school named may approve this; invite a person and name them as an approver',
+  ),
+  commRow(
+    ErrorCode.COMM_APPROVAL_SELF_REFUSED,
+    COMM_FORBIDDEN,
+    'The drafter may not approve their own draft; another named approver must',
+  ),
+  commRow(
+    ErrorCode.COMM_LIFECYCLE_INTENT_REUSED,
+    COMM_CONFLICT,
+    'This intent is already bound to different request content',
+  ),
+  commRow(
+    ErrorCode.COMM_LIFECYCLE_VERSION_CONFLICT,
+    COMM_CONFLICT,
+    'Another version was written first; read the current one and draft again',
+  ),
+  commRow(
+    ErrorCode.COMM_LIFECYCLE_SCHOOL_NOT_AVAILABLE,
+    COMM_MISSING,
+    'The school is not available to this caller',
+  ),
+  commRow(
+    ErrorCode.COMM_AUDIENCE_MEMBER_NOT_AVAILABLE,
+    COMM_INPUT,
+    'An audience member is not a current recipient for this school and purpose',
+  ),
+  commRow(
+    ErrorCode.COMM_AUDIENCE_CONVERSATION_NOT_AVAILABLE,
+    COMM_INPUT,
+    'The conversation is not available for this audience',
+  ),
+  commRow(
+    ErrorCode.COMM_AUDIENCE_LOCALE_NOT_ACTIVATED,
+    COMM_INPUT,
+    'The language is not activated for this school',
+  ),
+  commRow(
+    ErrorCode.COMM_AUDIENCE_NOT_IN_FORCE,
+    COMM_CONFLICT,
+    'The audience version to supersede is no longer in force',
+  ),
+  commRow(
+    ErrorCode.COMM_AUDIENCE_DRAFT_NOT_FOUND,
+    COMM_MISSING,
+    'No such audience draft for this school',
+  ),
+  commRow(
+    ErrorCode.COMM_AUDIENCE_ALREADY_PUBLISHED,
+    COMM_CONFLICT,
+    'This draft is already published',
+  ),
+  commRow(
+    ErrorCode.COMM_QUIET_HOURS_INVALID,
+    COMM_INPUT,
+    'The quiet-hours window or its effective period is not valid',
+  ),
+  commRow(
+    ErrorCode.COMM_QUIET_HOURS_DRAFT_NOT_FOUND,
+    COMM_MISSING,
+    'No such quiet-hours draft for this school',
+  ),
+  commRow(
+    ErrorCode.COMM_QUIET_HOURS_ALREADY_SIGNED,
+    COMM_CONFLICT,
+    'This draft is already signed',
+  ),
+  commRow(
+    ErrorCode.COMM_QUIET_HOURS_STALE_VERSION,
+    COMM_CONFLICT,
+    'A newer quiet-hours version is already signed',
+  ),
+];
 
 export const ERROR_REGISTRY: readonly ErrorRegistryEntry[] = Object.freeze([
   entry({
@@ -339,13 +464,56 @@ export const ERROR_REGISTRY: readonly ErrorRegistryEntry[] = Object.freeze([
     client_transition: 'retry_later',
     disclosure: 'opaque',
   }),
+  entry({
+    code: ErrorCode.APPROVER_NOMINATION_REQUIRED,
+    status: ERROR_STATUS_MAP[ErrorCode.APPROVER_NOMINATION_REQUIRED],
+    meaning: 'No person the school named for this kind of decision is acting',
+    message_key: 'error.approver.nomination_required',
+    // The screen offers to invite and name an approver from these two.
+    details: ['family', 'next_action'],
+    retryability: 'never',
+    reconciliation: 'none',
+    client_transition: 'unavailable',
+    disclosure: 'safe_fields_only',
+  }),
   ...FIRST_SCHOOL_PORTAL_V1_ERROR_ROWS,
   ...AUTH_SIBLING_ERROR_ROWS,
   ...WAVE_A1_ERROR_ROWS,
   ...COHORT_CLASS_ERROR_ROWS,
   ...WAVE_A2_ERROR_ROWS,
   ...WAVE_C1_ERROR_ROWS,
+  ...WAVE_B_ERROR_ROWS,
+  ...COMM_LIFECYCLE_ERROR_ROWS,
 ]);
+
+const bind = (
+  target: string,
+  codes: readonly string[],
+): Array<[string, string]> => codes.map((code) => [code, target]);
+
+/**
+ * Boarding and HR assignment refusals, emitted under their own names and bound
+ * to a registered class. ASSIGNMENT_VERSION_CONFLICT is not bound here: LMS
+ * emits the same code with a current_version detail that the conflict class
+ * would drop. Kept in this file because the release-authority import closure
+ * measures it and no sibling module.
+ */
+const ASSIGNMENT_AND_CONFIGURATION_ALIASES: Readonly<Record<string, string>> =
+  Object.fromEntries([
+    ...bind(ErrorCode.APPROVER_NOMINATION_REQUIRED, [
+      'ASSIGNMENT_NAMED_APPROVER_REQUIRED',
+    ]),
+    ...bind(ErrorCode.OPERATION_NOT_PERMITTED, [
+      'ASSIGNMENT_SELF_APPROVAL_REFUSED',
+    ]),
+    ...bind(ErrorCode.RESOURCE_NOT_FOUND, [
+      'HR_ASSIGNMENT_TARGET_NOT_AVAILABLE',
+    ]),
+    ...bind(ErrorCode.VALIDATION_FAILED, [
+      'ASSIGNMENT_DECISION_INVALID',
+      'HR_ASSIGNMENT_DATE_REQUIRED',
+    ]),
+  ]);
 
 /**
  * Codes emitted today in legacy form, bound to their registered entry. A
@@ -377,11 +545,44 @@ export const LEGACY_CODE_ALIASES: Readonly<Record<string, string>> =
     FORCE_PASSWORD_CHANGE: ErrorCode.OPERATION_NOT_PERMITTED,
     MFA_POLICY_UNAVAILABLE: ErrorCode.AUTHORITY_GENERATION_UNAVAILABLE,
     PASSWORD_POLICY_UNAVAILABLE: ErrorCode.AUTHORITY_GENERATION_UNAVAILABLE,
+    SECURITY_LIFECYCLE_INVALID: ErrorCode.SECURITY_LIFECYCLE_INVALID,
+    SECURITY_LIFECYCLE_STALE_OR_REUSED:
+      ErrorCode.SECURITY_LIFECYCLE_STALE_OR_REUSED,
+    SECURITY_LIFECYCLE_AUTHORITY_NOT_AVAILABLE:
+      ErrorCode.SECURITY_LIFECYCLE_AUTHORITY_NOT_AVAILABLE,
+    SECURITY_LIFECYCLE_AUTHORITY_REQUIRED:
+      ErrorCode.SECURITY_LIFECYCLE_AUTHORITY_REQUIRED,
+    SECURITY_LIFECYCLE_SELF_DECISION:
+      ErrorCode.SECURITY_LIFECYCLE_SELF_DECISION,
+    SECURITY_LIFECYCLE_APPOINTEE_NOT_NAMED:
+      ErrorCode.SECURITY_LIFECYCLE_APPOINTEE_NOT_NAMED,
+    SECURITY_ROUND_APPROVER_NOT_AVAILABLE:
+      ErrorCode.SECURITY_ROUND_APPROVER_NOT_AVAILABLE,
+    SECURITY_ROUND_APPROVER_REQUIRED:
+      ErrorCode.SECURITY_ROUND_APPROVER_REQUIRED,
+    SECURITY_ROUND_APPROVER_NOT_NAMED:
+      ErrorCode.SECURITY_ROUND_APPROVER_NOT_NAMED,
+    OPERATION_EVIDENCE_PUBLICATION_NOT_AVAILABLE:
+      ErrorCode.OPERATION_EVIDENCE_PUBLICATION_NOT_AVAILABLE,
+    OPERATION_EVIDENCE_COLLECTOR_REQUIRED:
+      ErrorCode.OPERATION_EVIDENCE_COLLECTOR_REQUIRED,
+    OPERATION_EVIDENCE_COLLECTOR_NOT_NAMED:
+      ErrorCode.OPERATION_EVIDENCE_COLLECTOR_NOT_NAMED,
+    OPERATION_EVIDENCE_INVALID: ErrorCode.OPERATION_EVIDENCE_INVALID,
+    OPERATION_EVIDENCE_ARTIFACT_MISMATCH:
+      ErrorCode.OPERATION_EVIDENCE_ARTIFACT_MISMATCH,
+    OPERATION_EVIDENCE_STALE_OR_REUSED:
+      ErrorCode.OPERATION_EVIDENCE_STALE_OR_REUSED,
+    OPERATION_EVIDENCE_RESULT_FAILED:
+      ErrorCode.OPERATION_EVIDENCE_RESULT_FAILED,
+    OPERATION_EVIDENCE_RESULT_INVALID:
+      ErrorCode.OPERATION_EVIDENCE_RESULT_INVALID,
     ...FIRST_SCHOOL_PORTAL_V1_LEGACY_ALIASES,
     ...WAVE_A2_LEGACY_ALIASES,
     ...WAVE_C1_LEGACY_ALIASES,
     ...APPROVER_LEGACY_ALIASES,
     ...WAVE_A1_LEGACY_ALIASES,
+    ...ASSIGNMENT_AND_CONFIGURATION_ALIASES,
     // Feature 17 D17-HIRE-003: a second hire conflicts with the stored record;
     // bound to the registered conflict class without renaming the emitted code.
     [ErrorCode.STAFF_RECORD_ALREADY_EXISTS]: ErrorCode.SYNC_CONFLICT,

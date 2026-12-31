@@ -5,6 +5,7 @@ import type {
   LmsCapabilityQuery,
 } from '../common/capabilities/lms-assignment-model.capabilities';
 import { PrismaService } from '../prisma/prisma.service';
+import { secondFactorProven } from '../auth/role-grants/stored-school-capability.guard';
 import {
   holdsForRequestActor,
   type SignedRequest,
@@ -24,6 +25,7 @@ export class NamedLmsAssignmentGrants implements LmsCapabilityGrantSource {
       organizationId: query.organizationId,
       actorId: query.userId,
       capability: query.capability,
+      secondFactorVerified: secondFactorProven(this.request),
     });
   }
 }

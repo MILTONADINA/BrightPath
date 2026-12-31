@@ -188,7 +188,7 @@ State-changing operations are never `GET` (the BFF CSRF contract of ADR-005 cove
 PROVISIONAL (owner confirms before main, OWNER-GRANT-001). This section adds no register row, admits no operation and enables nothing: the routes stay refused by their release admission and flags.
 
 - **AJ-1 Stored named grant** PROVISIONAL: a person holds one of this feature's capabilities in a school only while the one shared reader (feature 30 FR-072) answers yes for that school. A role label gives nothing, and a sibling school, another tenant, an ended or revoked grant and no grant are refused.
-- **AJ-2 Actor and factor** PROVISIONAL: an impersonated request is refused before any grant is read. No second factor is passed, so `alumni.newsletter.approve` and `alumni.comms.emergency` are not held.
+- **AJ-2 Actor and factor** PROVISIONAL: an impersonated request is refused before any grant is read. The session's proven second factor is passed (INV-AUTHZ-610); a holder without it is refused with the step-up code.
 
 ### Cross-spec API conventions (features/README.md, items 1 to 7)
 
@@ -667,3 +667,11 @@ Owned follow-ups and FIXED-NOT-LIVE rules:
 - Owner actions: ratify the external hand-off choice, amend OWNER-PROVIDER-001 if newsletters or SMS are wanted, name the moderator, decide the moderated forum service.
 
 **Observation window (cross-spec convention).** For `FIRST_SCHOOL_PORTAL_V1` the controlled-release observation window is 28 days from S3 (the first qualifying teaching day under LB-06-F13, planning 2027-01-11) to S3+28, with paper dual-running and the solo on-call of OWNER-OPS-001-ONCALL; for a row that profile does not enable, PRODUCTION-COMPLETE means the server denial proof stays healthy through that window. A later profile names its own window in its approved profile (planning default 28 days). Platform RPO/RTO follow the OWNER-OPS-001-TARGETS evidence gate (README cross-spec conventions).
+
+## Cost-owner approval holders (J174, PROVISIONAL)
+
+Supervisor ruling 2026-12-23; the owner confirms before main.
+
+- **CO-1 Preparer** A person holds `alumni.cost_owner.request` in a school only through a stored named grant there, answered by the one school-capability reader (feature 30 FR-072). No role label and no default role gives it. The grant needs no second factor (PROVISIONAL: the policy ports carry no session). Listing it moves no money: only a named approver other than the requester approves.
+- **CO-2 Acting school** The request's school is the one school where the person holds that capability or is the named approver for `alumni.cost_owner`. None, or more than one, is refused. An impersonated request is refused.
+- **CO-3 Release** The lifecycle answers only when the runtime is literally not release-restricted. A release-restricted runtime refuses. The dispatch worker's ports stay refusing.

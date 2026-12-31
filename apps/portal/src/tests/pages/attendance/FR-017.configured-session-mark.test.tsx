@@ -12,13 +12,17 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const api = vi.hoisted(() => ({
   getCurrentPolicy: vi.fn(),
-  listMarkableCohortIds: vi.fn(),
+  listMarkableCohorts: vi.fn(),
   openConfiguredSession: vi.fn(),
   getConfiguredSession: vi.fn(),
   getFullConfiguredRoster: vi.fn(),
   commitConfiguredSession: vi.fn(),
 }));
 
+vi.mock('@/components/navigation/capability-projection/useCapabilityProjection', () => ({
+  useIsOperationAdmitted: () => false,
+  useCapabilityProjection: () => ({ status: 'ready', admitted: new Set<string>(), fetchedAtMs: 0 }),
+}));
 vi.mock('@/lib/api/attendance-configured', async () => {
   const actual = await vi.importActual<typeof import('@/lib/api/attendance-configured')>(
     '@/lib/api/attendance-configured',
@@ -96,7 +100,7 @@ describe('FR-017 configured session marking', () => {
     vi.clearAllMocks();
     window.sessionStorage.clear();
     api.getCurrentPolicy.mockResolvedValue(policy);
-    api.listMarkableCohortIds.mockResolvedValue([COHORT]);
+    api.listMarkableCohorts.mockResolvedValue([{ id: COHORT, name: 'Grade 4 Blue' }]);
     api.openConfiguredSession.mockResolvedValue(session());
     api.getConfiguredSession.mockResolvedValue(session());
     api.getFullConfiguredRoster.mockResolvedValue([

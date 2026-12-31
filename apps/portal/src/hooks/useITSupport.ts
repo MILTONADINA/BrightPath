@@ -82,7 +82,12 @@ export function useIctCapabilities() {
   });
   // Any failure, or no answer yet, means no capability is shown.
   const granted = new Set(query.isSuccess ? query.data : []);
-  return { has: (capability: string) => granted.has(capability), isLoading: query.isLoading };
+  return {
+    has: (capability: string) => granted.has(capability),
+    isLoading: query.isLoading,
+    error: query.error,
+    refetch: query.refetch,
+  };
 }
 
 // ── Reads ──────────────────────────────────────────────────────────────────

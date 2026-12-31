@@ -9,6 +9,26 @@
   ],
   "entries": [
     {
+      "table": "access_duty_platform_rule_approvals",
+      "class": "PLATFORM_CONTROL_PLANE",
+      "reason": "Feature 82 FR-015..FR-017 second-person approval of a platform-wide duty-conflict rule draft (operator ids, intent id, digest); no tenant data; platform operator with step-up only (the authority port refuses everyone today); append-only by trigger, deny-direct, anon/authenticated revoked; backend service_role. Review: merge-receipts/review-platform-tables-35d2598f5e.md. PROVISIONAL, owner confirms before main."
+    },
+    {
+      "table": "access_duty_platform_rule_draft_pairs",
+      "class": "PLATFORM_CONTROL_PLANE",
+      "reason": "Feature 82 FR-015..FR-017 numbered operation-id pairs of a platform-wide duty-conflict rule draft, read by every school's grant check once published; no tenant_id and no tenant data; bound to its draft and pair count by foreign key; platform operator with step-up only (refused to everyone today); append-only and no truncate, deny-direct, PUBLIC/anon/authenticated revoked, service_role SELECT and INSERT only. Review: merge-receipts/review-platform-tables-1230b.md. PROVISIONAL, owner confirms before main."
+    },
+    {
+      "table": "access_duty_platform_rule_drafts",
+      "class": "PLATFORM_CONTROL_PLANE",
+      "reason": "Feature 82 FR-015..FR-017 drafts of platform-wide duty-conflict rules (base version, pair count, reason, drafter id); pairs held in typed child rows; no tenant_id and no tenant data; platform operator with step-up only (the authority port refuses everyone today); approver differs from drafter (CHECK); append-only and no truncate, deny-direct, PUBLIC/anon/authenticated revoked, service_role SELECT and INSERT only. Review: merge-receipts/review-platform-tables-1230b.md. PROVISIONAL, owner confirms before main."
+    },
+    {
+      "table": "access_duty_platform_rule_publications",
+      "class": "PLATFORM_CONTROL_PLANE",
+      "reason": "Feature 82 FR-015..FR-017 publication and effective instant of a platform-wide duty-conflict rule version, read by every school's grant check; no tenant data; publisher differs from approver; platform operator with step-up only (refused to everyone today); append-only, deny-direct, anon/authenticated revoked; backend service_role. Review: merge-receipts/review-platform-tables-35d2598f5e.md. PROVISIONAL, owner confirms before main."
+    },
+    {
       "table": "analytics_monthly_metrics",
       "class": "PLATFORM_CONTROL_PLANE",
       "reason": "Platform-wide monthly rollup (total_tenants, total_revenue_cents) across all tenants; read only by platform operators."
@@ -291,6 +311,11 @@
       "reason": "Billing plan definitions shared by all tenants."
     },
     {
+      "table": "plan_entitlement_drafts",
+      "class": "PLATFORM_CONTROL_PLANE",
+      "reason": "J091 drafts of plan tier entitlements (tier, feature key, typed limit, approved price-list version, effective instant, drafter id); no tenant_id and no tenant or school data; live platform-operator grant, second-factor proof, support sessions refused; a different operator publishes (database function); written only by that function, no update, delete or truncate, deny-direct, PUBLIC/anon/authenticated revoked, service_role SELECT only. Review: merge-receipts/review-platform-tables-1231.md. PROVISIONAL, owner confirms before main."
+    },
+    {
       "table": "plan_entitlements",
       "class": "GLOBAL_REFERENCE",
       "reason": "Per-plan-tier entitlement catalogue keyed by plan_tier, shared by all tenants."
@@ -374,6 +399,21 @@
       "table": "privacy_incidents",
       "class": "PLATFORM_CONTROL_PLANE",
       "reason": "Feature 81 privacy/security incident register; one incident may touch several tenants so tenant scope lives in privacy_incident_scopes (tenant_id); all operations disabled in release 1; service_role only (20261110124443 header)."
+    },
+    {
+      "table": "profile_cell_draft_cells",
+      "class": "PLATFORM_CONTROL_PLANE",
+      "reason": "Feature 08 FR-010 numbered proposed cells of a release profile cell draft (dimension, subject, label, status, evidence reference, owner label); no tenant_id and no tenant data; bound to its draft and cell count by foreign key; copied to profile_cells only on publication by a second person; append-only and no truncate, deny-direct, PUBLIC/anon/authenticated revoked, service_role SELECT and INSERT only. Review: merge-receipts/review-platform-tables-1230b.md. PROVISIONAL, owner confirms before main."
+    },
+    {
+      "table": "profile_cell_drafts",
+      "class": "PLATFORM_CONTROL_PLANE",
+      "reason": "Feature 08 FR-010 drafts of release profile cell sets (profile key, base version, cell count, reason, drafter id); cells held in typed child rows; no tenant_id and no tenant data; named drafter plus live operator grant and step-up, support sessions refused (all refused to everyone today); publisher differs from drafter (CHECK); append-only and no truncate, deny-direct, PUBLIC/anon/authenticated revoked, service_role SELECT and INSERT only. Review: merge-receipts/review-platform-tables-1230b.md. PROVISIONAL, owner confirms before main."
+    },
+    {
+      "table": "profile_cell_publications",
+      "class": "PLATFORM_CONTROL_PLANE",
+      "reason": "Feature 08 FR-010 publication record of a release profile cell version (profile key, version, superseded version, effective instant, drafter and approver ids); no tenant_id and no tenant data; second person enforced by CHECK; named platform authority only (denying binding today; live operator grant and second factor required before it is replaced); append-only and no truncate, deny-direct, PUBLIC/anon/authenticated revoked; backend service_role. Review: merge-receipts/review-platform-tables-1230b.md. PROVISIONAL, owner confirms before main."
     },
     {
       "table": "profile_cells",
@@ -649,6 +689,26 @@
       "table": "webhook_retention_policies",
       "class": "PLATFORM_CONTROL_PLANE",
       "reason": "Feature 76 platform-reviewed webhook delivery retention policies; no tenant data; service_role read only (20261110124433 header)."
+    },
+    {
+      "table": "security_profile_version_drafts",
+      "class": "PLATFORM_CONTROL_PLANE",
+      "reason": "Feature 33 FR-031 unpublished drafts of platform security profile versions (typed, bounded columns; 20261229215600); no tenant_id and no tenant or school reference by design; no route at this head and the platform operator port refuses everyone, so review again before a real port is bound; drafter differs from approver (code and CHECK); append-only by trigger, deny-direct, PUBLIC/anon/authenticated revoked; backend service_role. Review: merge-receipts/review-wave-b-tables-0f70f800a9.md. PROVISIONAL, owner confirms before main."
+    },
+    {
+      "table": "security_profile_version_publications",
+      "class": "PLATFORM_CONTROL_PLANE",
+      "reason": "Feature 33 FR-031 approval and publication record of a platform security profile version (20261229215600); no tenant_id and no tenant or school reference by design; no route at this head and the platform operator port refuses everyone, so review again before a real port is bound; drafter differs from approver (code and CHECK); append-only by trigger, deny-direct, PUBLIC/anon/authenticated revoked; backend service_role. Review: merge-receipts/review-wave-b-tables-0f70f800a9.md. PROVISIONAL, owner confirms before main."
+    },
+    {
+      "table": "redirect_allowlist_version_drafts",
+      "class": "PLATFORM_CONTROL_PLANE",
+      "reason": "Feature 33 FR-032 drafts of the platform redirect allowlist, exact origins per surface; a published draft is read by the live return-target check for every school (20261229215700); no tenant_id and no tenant or school reference by design; no route at this head and the platform operator port refuses everyone, so review again before a real port is bound; drafter differs from approver (code and CHECK); append-only by trigger, deny-direct, PUBLIC/anon/authenticated revoked; backend service_role. Review: merge-receipts/review-wave-b-tables-0f70f800a9.md. PROVISIONAL, owner confirms before main."
+    },
+    {
+      "table": "redirect_allowlist_version_publications",
+      "class": "PLATFORM_CONTROL_PLANE",
+      "reason": "Feature 33 FR-032 approval and publication record that puts a redirect allowlist version in force for every school (20261229215700); no tenant_id and no tenant or school reference by design; no route at this head and the platform operator port refuses everyone, so review again before a real port is bound; drafter differs from approver (code and CHECK); append-only by trigger, deny-direct, PUBLIC/anon/authenticated revoked; backend service_role. Review: merge-receipts/review-wave-b-tables-0f70f800a9.md. PROVISIONAL, owner confirms before main."
     }
   ]
 }

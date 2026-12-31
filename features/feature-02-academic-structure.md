@@ -62,7 +62,6 @@
 - **FR-005** (INV-CONC-019, INV-CONC-008): A change to roster, assignment, assessment or policy between draft and commit MUST be rejected by compare-and-set on a version, retaining both the authored intent and the current authorized version; `Idempotency-Key` and `intent_id` MUST bind the effect-defining digest.
 - **FR-006** (INV-TRUTH-026, CLAUDE.md money/decimal rule): Weights, scores, maxima and contributions MUST be exact decimals (`@db.Decimal`, JSON strings on the wire) with a named rounding boundary; `max_marks` as a database integer and client-side float arithmetic MUST NOT remain authoritative.
 - **FR-007** (BP-RELEASE-AC-001): Operations enabled by FIRST_SCHOOL_PORTAL_V1 (list A rows 20 and 29) MUST be reachable only through their catalogue operation ids; the school-supplied written assessment policy (LB-07-ACADEMIC) is configuration data, never a platform default, and no scale, weight, rounding rule, pass mark or quorum is invented.
-
 ### Global acceptance applicability (BP-GLOBAL-AC-013, generated from the register)
 
 Every owned row carries the per-row cells of `docs/product/PRODUCT_REQUIREMENT_REGISTER.csv` columns `BP_GLOBAL_AC_001..013`. Under BP-GLOBAL-AC-013 and PRODUCT_SPEC section 6 an `APPLIES` cell is discharged by this spec's FRs, Gherkin scenarios and Definition of Done (security/isolation in Data Ownership & Isolation and Security, Privacy & Offline; accessibility in UX Content; offline in Security, Privacy & Offline; operations in Observability & Operations; release in Release Status), and a `PENDING` cell is an open owner/reviewer disposition that blocks approval and activation of the row; it is never read as satisfied.
@@ -481,6 +480,8 @@ BLUEPRINT.md spans behind this feature are section 2.4 (L435-442, versioned acad
 
 ## Acceptance Criteria (Gherkin)
 
+**AC-OWN-ASSIGNMENTS-CATALOGUE (own-assignment read, PROVISIONAL, ledger BM-296; owner confirms before main)**: `GET /academic/assessment-assignments` is the catalogued operation `academic.assessment_assignment.list_mine`. A release-restricted runtime MUST refuse it until an active manifest admits that exact id. It cites `BP-ASSESSMENT-ASSIGNMENT-MINE-LIST-001`, pending registration, so it is on no release list, and it states its keyset paging mode (INV-VERIFY-202). *Verified by:* `backend/src/release-catalogue/release-catalogue-last-piece-reads.spec.ts`.
+
 ### US-02.1 — Publish or supersede a grading and assessment rule version
 
 #### Scenario: Assessment policy: invalid weights, float error, changed scale and in-use supersession keep the exact prior interpretation (`BP-ASSESSMENT-POLICY-AC-001`, `BP-ASSESSMENT-POLICY-001`)
@@ -651,6 +652,12 @@ School data (`tenant_id` plus the school `organization_id`). The canonical subje
 - **STRUCT-SUBJ-002 (publish and supersede)**: Only a person the school named for the family `subject_catalogue` publishes, never the drafter. The naming port refuses by default. The drafter answers `403 SUBJECT_CATALOGUE_SELF_PUBLISH_REFUSED`; a person nobody named answers `403 SUBJECT_CATALOGUE_APPROVER_REQUIRED` with the prompt to invite and name an approver, so a one-person school is refused on this step only. A draft based on a version that is no longer current answers `409 SUBJECT_CATALOGUE_STALE_BASE`; a draft already published under another key answers `409 SUBJECT_CATALOGUE_ALREADY_PUBLISHED`. A later publication of the same code supersedes by a higher version. The database refuses any update or delete of a draft or a publication (removal of a whole tenant excepted), and refuses a publication whose publisher is its drafter.
 - **STRUCT-SUBJ-003 (reader)**: Core-subject auto-enrolment reads, for the learner's tenant and school, the highest published version of each subject code. A code with no published version for that school keeps the designation it has today (`subject_catalog`). A draft is never read.
 - **STRUCT-SUBJ-004 (routes)**: Every input is a validated DTO; the draft list is keyset paginated at 100 rows at most; a replayed write is applied once.
+
+### PROVISIONAL J081 — subject options (feature 24 AC1–AC4)
+
+School data, never the legacy optional group pointer. The subject configuration grant drafts; publication also requires a separate named `academic.subject_catalogue` approver. A name within one school, year and grade or programme identifies a series. Record author, publisher, reason and publication time; a new version supersedes for future choices only. PROVISIONAL: use active, open academic subject versions and their live school-derived subject rows, not the separate catalogue. Inclusion by the named publisher makes the subject optional in this group. Display the school name of the subject alongside its code. Prerequisites require an active subject enrolment, not an inferred passing grade. Unknown membership or evidence refuses. Use the school enrolment creation grant for registration. Own-record proposals via the linked learner profile have no enrolment effect until independently confirmed. Confirm only the current version, once per intent, and refuse conflicting active subject ownership. Withdraw before renewing; preserve history and never withdraw locked or unrelated memberships.
+
+J081-AC5: All five staff writes require fresh SCHOOL_DUTY before replay. Only live grade memberships in a canonical active status qualify at proposal, selection and confirmation. Serialize the newest draft check and publication per series at read committed. The linked learner menu and route are development/test only.
 
 ### Academic period used by course enrolment (J094)
 

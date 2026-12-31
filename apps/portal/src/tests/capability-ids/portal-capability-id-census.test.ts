@@ -13,7 +13,7 @@ import { describe, expect, it } from 'vitest';
 import { census, endpointReaders } from '../../../../../scripts/portal-capability-id-census.mjs';
 import { NAV_OPERATION_BINDINGS } from '@/components/navigation/capability-projection/navOperationBindings';
 import generated from '../support/capability-ids.generated.json';
-import { EMITTABLE_CAPABILITY_IDS, stagingFor } from '../support/capability-stand-in';
+import { EMITTABLE_CAPABILITY_IDS, NAMED_ONLY_CAPABILITY_IDS, stagingFor } from '../support/capability-stand-in';
 
 const SRC = path.resolve(__dirname, '../..');
 
@@ -27,6 +27,8 @@ const PASSED_THROUGH: Record<string, string> = {
   'components/navigation/capability-projection/navOperationBindings.ts id': 'the two tables and entry ids',
   'components/navigation/capability-projection/useCapabilityProjection.ts operationId': 'useIsOperationAdmitted calls',
   "components/navigation/capability-projection/navOperationBindings.ts TENANT_OWNER_OPERATIONS['school.rename']":
+    'generated owner list (@brightpath/shared/capabilities), checked below',
+  "components/navigation/capability-projection/navOperationBindings.ts TENANT_OWNER_OPERATIONS['tenant.lifecycle.read']":
     'generated owner list (@brightpath/shared/capabilities), checked below',
   "components/navigation/capability-projection/navOperationBindings.ts TENANT_OWNER_OPERATIONS['tenant.slug.claim']":
     'generated owner list (@brightpath/shared/capabilities), checked below',
@@ -108,5 +110,16 @@ describe('capability ids the portal asks the projection for', () => {
     });
     expect(planted.ids).toEqual([{ id: 'academic.cohort.supersede', at: 'page.tsx:2' }]);
     expect(planted.unread).toEqual(['page.tsx:3 buildId()']);
+  });
+
+  it('feature 41 BP-UX-SURFACE-AUTHORITY-001 FR-009a: a bound id in neither list stays refused, and a named id is no role\'s', () => {
+    const planted = census({
+      'page.tsx': "useIsOperationAdmitted('invented.school.act');\nuseIsOperationAdmitted('academic.cohort.supersede');",
+    });
+    expect(planted.ids.map(({ id }) => id).filter((id) => !EMITTABLE_CAPABILITY_IDS.has(id)))
+      .toEqual(['invented.school.act', 'academic.cohort.supersede']);
+    expect(NAMED_ONLY_CAPABILITY_IDS.size).toBeGreaterThan(0);
+    const roles = (Object.keys(generated.staging) as Role[]).filter((role) => !['school_grant_holder', 'school_named_approver'].includes(role));
+    expect(roles.flatMap((role) => [...stagingFor(role)]).filter((id) => NAMED_ONLY_CAPABILITY_IDS.has(id))).toEqual([]);
   });
 });

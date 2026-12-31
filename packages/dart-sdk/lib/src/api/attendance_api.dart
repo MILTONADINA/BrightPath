@@ -17,18 +17,22 @@ import 'package:brightpath_api/src/model/attendance_configured_session_controlle
 import 'package:brightpath_api/src/model/attendance_controller_remove_record200_response.dart';
 import 'package:brightpath_api/src/model/attendance_controller_update_record200_response.dart';
 import 'package:brightpath_api/src/model/attendance_correction_controller_correct201_response.dart';
+import 'package:brightpath_api/src/model/attendance_markable_classes_controller_find_markable_classes200_response.dart';
 import 'package:brightpath_api/src/model/attendance_policy_controller_create_draft201_response.dart';
 import 'package:brightpath_api/src/model/attendance_policy_controller_list200_response.dart';
+import 'package:brightpath_api/src/model/attendance_register_correction_controller_correct201_response.dart';
+import 'package:brightpath_api/src/model/attendance_register_correction_controller_reopen201_response.dart';
 import 'package:brightpath_api/src/model/attendance_sessions_controller_list_sessions200_response.dart';
 import 'package:brightpath_api/src/model/bulk_mark_attendance_dto.dart';
 import 'package:brightpath_api/src/model/commit_configured_session_dto.dart';
 import 'package:brightpath_api/src/model/correct_attendance_mark_dto.dart';
+import 'package:brightpath_api/src/model/correct_register_mark_dto.dart';
 import 'package:brightpath_api/src/model/create_attendance_record_dto.dart';
 import 'package:brightpath_api/src/model/create_attendance_session_dto.dart';
 import 'package:brightpath_api/src/model/create_policy_draft_dto.dart';
-import 'package:brightpath_api/src/model/markable_attendance_classes_response_dto.dart';
 import 'package:brightpath_api/src/model/open_configured_session_dto.dart';
 import 'package:brightpath_api/src/model/publish_policy_dto.dart';
+import 'package:brightpath_api/src/model/reopen_register_dto.dart';
 import 'package:brightpath_api/src/model/update_attendance_record_dto.dart';
 import 'package:brightpath_api/src/model/upsert_attendance_entry_dto.dart';
 import 'package:built_collection/built_collection.dart';
@@ -1208,9 +1212,8 @@ class AttendanceApi {
   ///
   ///
   /// Parameters:
-  /// * [page]
   /// * [limit]
-  /// * [cursor] - Opaque cursor: the `meta.nextCursor` of the previous page. When given, `page` is ignored.
+  /// * [cursor] - Opaque integrity-bound cursor: the next_cursor of the previous page of the same endpoint, filters and scope
   /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
   /// * [headers] - Can be used to add additional headers to the request
   /// * [extras] - Can be used to add flags to the request
@@ -1218,11 +1221,12 @@ class AttendanceApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future] containing a [Response] with a [MarkableAttendanceClassesResponseDto] as data
+  /// Returns a [Future] containing a [Response] with a [AttendanceMarkableClassesControllerFindMarkableClasses200Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<MarkableAttendanceClassesResponseDto>>
+  Future<
+          Response<
+              AttendanceMarkableClassesControllerFindMarkableClasses200Response>>
       attendanceMarkableClassesControllerFindMarkableClasses({
-    JsonObject? page,
     JsonObject? limit,
     String? cursor,
     CancelToken? cancelToken,
@@ -1252,9 +1256,6 @@ class AttendanceApi {
     );
 
     final _queryParameters = <String, dynamic>{
-      if (page != null)
-        r'page': encodeQueryParameter(
-            _serializers, page, const FullType(JsonObject)),
       if (limit != null)
         r'limit': encodeQueryParameter(
             _serializers, limit, const FullType(JsonObject)),
@@ -1272,7 +1273,8 @@ class AttendanceApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    MarkableAttendanceClassesResponseDto? _responseData;
+    AttendanceMarkableClassesControllerFindMarkableClasses200Response?
+        _responseData;
 
     try {
       final rawResponse = _response.data;
@@ -1280,9 +1282,9 @@ class AttendanceApi {
           ? null
           : _serializers.deserialize(
               rawResponse,
-              specifiedType:
-                  const FullType(MarkableAttendanceClassesResponseDto),
-            ) as MarkableAttendanceClassesResponseDto;
+              specifiedType: const FullType(
+                  AttendanceMarkableClassesControllerFindMarkableClasses200Response),
+            ) as AttendanceMarkableClassesControllerFindMarkableClasses200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -1293,7 +1295,8 @@ class AttendanceApi {
       );
     }
 
-    return Response<MarkableAttendanceClassesResponseDto>(
+    return Response<
+        AttendanceMarkableClassesControllerFindMarkableClasses200Response>(
       data: _responseData,
       headers: _response.headers,
       isRedirect: _response.isRedirect,
@@ -1685,6 +1688,224 @@ class AttendanceApi {
     }
 
     return Response<AttendancePolicyControllerCreateDraft201Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
+  }
+
+  /// Append a reasoned correction of one mark of a submitted or completed register (idempotent by intent_id; never overwrites)
+  ///
+  ///
+  /// Parameters:
+  /// * [id]
+  /// * [correctRegisterMarkDto]
+  /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
+  /// * [headers] - Can be used to add additional headers to the request
+  /// * [extras] - Can be used to add flags to the request
+  /// * [validateStatus] - A [ValidateStatus] callback that can be used to determine request success based on the HTTP status of the response
+  /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
+  /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
+  ///
+  /// Returns a [Future] containing a [Response] with a [AttendanceRegisterCorrectionControllerCorrect201Response] as data
+  /// Throws [DioException] if API call or serialization fails
+  Future<Response<AttendanceRegisterCorrectionControllerCorrect201Response>>
+      attendanceRegisterCorrectionControllerCorrect({
+    required String id,
+    required CorrectRegisterMarkDto correctRegisterMarkDto,
+    CancelToken? cancelToken,
+    Map<String, dynamic>? headers,
+    Map<String, dynamic>? extra,
+    ValidateStatus? validateStatus,
+    ProgressCallback? onSendProgress,
+    ProgressCallback? onReceiveProgress,
+  }) async {
+    final _path = r'/api/v1/attendance/records/{id}/corrections'.replaceAll(
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
+    final _options = Options(
+      method: r'POST',
+      headers: <String, dynamic>{
+        ...?headers,
+      },
+      extra: <String, dynamic>{
+        'secure': <Map<String, String>>[
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
+        ],
+        ...?extra,
+      },
+      contentType: 'application/json',
+      validateStatus: validateStatus,
+    );
+
+    dynamic _bodyData;
+
+    try {
+      const _type = FullType(CorrectRegisterMarkDto);
+      _bodyData =
+          _serializers.serialize(correctRegisterMarkDto, specifiedType: _type);
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    final _response = await _dio.request<Object>(
+      _path,
+      data: _bodyData,
+      options: _options,
+      cancelToken: cancelToken,
+      onSendProgress: onSendProgress,
+      onReceiveProgress: onReceiveProgress,
+    );
+
+    AttendanceRegisterCorrectionControllerCorrect201Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                  AttendanceRegisterCorrectionControllerCorrect201Response),
+            ) as AttendanceRegisterCorrectionControllerCorrect201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<AttendanceRegisterCorrectionControllerCorrect201Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
+  }
+
+  /// Return an approved register to submitted, with a reason (idempotent by intent_id)
+  ///
+  ///
+  /// Parameters:
+  /// * [id]
+  /// * [reopenRegisterDto]
+  /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
+  /// * [headers] - Can be used to add additional headers to the request
+  /// * [extras] - Can be used to add flags to the request
+  /// * [validateStatus] - A [ValidateStatus] callback that can be used to determine request success based on the HTTP status of the response
+  /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
+  /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
+  ///
+  /// Returns a [Future] containing a [Response] with a [AttendanceRegisterCorrectionControllerReopen201Response] as data
+  /// Throws [DioException] if API call or serialization fails
+  Future<Response<AttendanceRegisterCorrectionControllerReopen201Response>>
+      attendanceRegisterCorrectionControllerReopen({
+    required String id,
+    required ReopenRegisterDto reopenRegisterDto,
+    CancelToken? cancelToken,
+    Map<String, dynamic>? headers,
+    Map<String, dynamic>? extra,
+    ValidateStatus? validateStatus,
+    ProgressCallback? onSendProgress,
+    ProgressCallback? onReceiveProgress,
+  }) async {
+    final _path = r'/api/v1/attendance/records/{id}/reopen'.replaceAll(
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
+    final _options = Options(
+      method: r'POST',
+      headers: <String, dynamic>{
+        ...?headers,
+      },
+      extra: <String, dynamic>{
+        'secure': <Map<String, String>>[
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
+        ],
+        ...?extra,
+      },
+      contentType: 'application/json',
+      validateStatus: validateStatus,
+    );
+
+    dynamic _bodyData;
+
+    try {
+      const _type = FullType(ReopenRegisterDto);
+      _bodyData =
+          _serializers.serialize(reopenRegisterDto, specifiedType: _type);
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    final _response = await _dio.request<Object>(
+      _path,
+      data: _bodyData,
+      options: _options,
+      cancelToken: cancelToken,
+      onSendProgress: onSendProgress,
+      onReceiveProgress: onReceiveProgress,
+    );
+
+    AttendanceRegisterCorrectionControllerReopen201Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                  AttendanceRegisterCorrectionControllerReopen201Response),
+            ) as AttendanceRegisterCorrectionControllerReopen201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<AttendanceRegisterCorrectionControllerReopen201Response>(
       data: _responseData,
       headers: _response.headers,
       isRedirect: _response.isRedirect,

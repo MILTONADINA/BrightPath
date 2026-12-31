@@ -1,17 +1,8 @@
-import type { PrismaService } from '../prisma/prisma.service';
+import { ConflictException } from '@nestjs/common';
+import { asPrisma } from '../common/testing/in-memory-where';
 import { EnrolmentCreateService } from './enrolment-create.service';
 import * as transaction from './enrolment-create-transaction.helper';
 
-jest.mock('../common/natural-key-lock.helper', () => ({
-  withNaturalKeyLock: jest.fn(
-    (
-      _client: unknown,
-      _namespace: string,
-      _keys: string[],
-      run: (tx: object) => unknown,
-    ) => run(tx),
-  ),
-}));
 jest.mock('../auth/role-grants/school-capability-grants.helper', () => ({
   ...jest.requireActual('../auth/role-grants/school-capability-grants.helper'),
   schoolCapabilityGrants: jest
@@ -20,7 +11,14 @@ jest.mock('../auth/role-grants/school-capability-grants.helper', () => ({
 }));
 
 const findReplay = jest.fn();
-const tx = { enrolment_memberships: { findFirst: findReplay } };
+const tx = {
+  $executeRaw: () => Promise.resolve(0),
+  enrolment_memberships: { findFirst: findReplay },
+};
+const prisma = asPrisma({
+  enrolment_memberships: tx.enrolment_memberships,
+  $transaction: (run: (client: object) => unknown) => run(tx),
+});
 const dto = {
   organization_id: 'school',
   learner_id: 'learner',
@@ -56,11 +54,7 @@ describe('BP-ENROLMENT-CREATE-001 shared transaction boundary for row 55', () =>
       .spyOn(transaction, 'createEnrolmentInTransaction')
       .mockResolvedValue(view);
     try {
-      await new EnrolmentCreateService({} as PrismaService).create(
-        'tenant',
-        'actor',
-        dto,
-      );
+      await new EnrolmentCreateService(prisma).create('tenant', 'actor', dto);
       expect(create).toHaveBeenCalledWith(tx, 'tenant', 'actor', dto, {
         replay: stored,
       });
@@ -74,13 +68,19 @@ describe('BP-ENROLMENT-CREATE-001 shared transaction boundary for row 55', () =>
       .spyOn(transaction, 'createEnrolmentInTransaction')
       .mockResolvedValue(view);
     try {
-      const result = await new EnrolmentCreateService(
-        {} as PrismaService,
-      ).create('tenant', 'actor', dto);
+      const result = await new EnrolmentCreateService(prisma).create(
+        'tenant',
+        'actor',
+        dto,
+      );
       expect(create).toHaveBeenCalledTimes(1);
-      // The replay read is the service's own, tenant-scoped, and its result is handed on.
+      // Every attempt scopes the replay before comparing the request digest.
       expect(findReplay).toHaveBeenCalledWith({
-        where: { tenant_id: 'tenant', intent_id: 'intent' },
+        where: {
+          tenant_id: 'tenant',
+          organization_id: 'school',
+          intent_id: 'intent',
+        },
       });
       expect(create).toHaveBeenCalledWith(tx, 'tenant', 'actor', dto, {
         replay: null,
@@ -88,6 +88,28 @@ describe('BP-ENROLMENT-CREATE-001 shared transaction boundary for row 55', () =>
       expect(result.id).toBe('membership');
     } finally {
       create.mockRestore();
+    }
+  });
+
+  it('keeps the school predicate on the race winner and the batch replay', async () => {
+    const conflict = new ConflictException();
+    findReplay.mockRejectedValueOnce(conflict);
+    await expect(
+      new EnrolmentCreateService(prisma).create('tenant', 'actor', dto),
+    ).rejects.toBe(conflict);
+    findReplay.mockRejectedValueOnce(conflict);
+    await expect(
+      transaction.createEnrolmentInTransaction(prisma, 'tenant', 'actor', dto),
+    ).rejects.toBe(conflict);
+    expect(findReplay).toHaveBeenCalledTimes(3);
+    for (const [query] of findReplay.mock.calls) {
+      expect(query).toEqual({
+        where: {
+          tenant_id: 'tenant',
+          organization_id: 'school',
+          intent_id: 'intent',
+        },
+      });
     }
   });
 });

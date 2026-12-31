@@ -228,7 +228,7 @@ PROVISIONAL (owner confirms before main, OWNER-GRANT-001). This section adds no 
 - **AO-1 Stored named grant** PROVISIONAL: a staff member holds one of this feature's capabilities in a school only while the one shared reader (feature 30 FR-072) answers yes for that school. A role label gives nothing.
 - **AO-2 Grantable only** PROVISIONAL: `alumni.field.publication.review` is not in the closed school-capability catalogue, so nobody holds it.
 - **AO-3 Actor** PROVISIONAL: the actor is the real signed-in person; an impersonated request is refused before any grant is read.
-- **AO-4 Second factor** PROVISIONAL: the grant source receives no session, so it passes no second factor: a capability that needs one is not held (fund allocation and correction, contribution acceptance and verification, media publication).
+- **AO-4 Second factor** PROVISIONAL: The session's proven second factor is passed (INV-AUTHZ-610): a capability that needs one is held only with it (fund allocation and correction, contribution acceptance and verification, media publication).
 
 ### Cross-spec API conventions (features/README.md, items 1 to 7)
 
@@ -835,3 +835,10 @@ Owned follow-ups and FIXED-NOT-LIVE rules:
 - Owner actions: supply the fund catalogue and accounting treatment; decide alumni identity ceremony and provider; approve separation-of-duties policy; confirm media consent rules with counsel (LB-08).
 
 **Observation window (cross-spec convention).** For `FIRST_SCHOOL_PORTAL_V1` the controlled-release observation window is 28 days from S3 (the first qualifying teaching day under LB-06-F13, planning 2027-01-11) to S3+28, with paper dual-running and the solo on-call of OWNER-OPS-001-ONCALL; for a row that profile does not enable, PRODUCTION-COMPLETE means the server denial proof stays healthy through that window. A later profile names its own window in its approved profile (planning default 28 days). Platform RPO/RTO follow the OWNER-OPS-001-TARGETS evidence gate (README cross-spec conventions).
+
+## Route doors (P5 41, PROVISIONAL)
+
+Supervisor ruling 2026-12-23; the owner confirms before main.
+
+- **AO-5 Door** A named stored grant admits at its school only: a feature 48 staff route refused by the role gate admits a holder of the exact capability its service checks, scoped to the schools that hold it. A sibling school, a revoked grant and no grant are refused; the release flags still apply.
+- **AO-6 No door** A route whose capability needs a second factor (contribution acceptance and verification, media draft and publication, fund allocation and correction), or has no catalogued capability, gets no door. PROVISIONAL: `alumni.event.publish` and `alumni.invite` took a second factor later (feature 30); their doors stay and refuse a holder without the session's second factor with the step-up code (INV-AUTHZ-610).

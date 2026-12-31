@@ -2,23 +2,27 @@
 import { Body, Controller, Delete, Get, Param, ParseUUIDPipe, Patch, Post, Query, Req, UseGuards } from '@nestjs/common';
 // prettier-ignore
 import { ApiBearerAuth, ApiOperation, ApiResponse, ApiTags,
-  ApiUnauthorizedResponse,
-  ApiForbiddenResponse,
-} from '@nestjs/swagger';
+  ApiUnauthorizedResponse, ApiForbiddenResponse } from '@nestjs/swagger';
 import { Request } from 'express';
 import { ClassesService } from './classes.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard, type RoleScopedRequest } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
-import { CreateClassDto } from './dto/create-class.dto';
+import { AdmitsBySchoolGrant } from '../auth/role-grants/school-grant-route';
+// prettier-ignore
+import { classFields, CreateClassRequestDto } from './dto/create-class-request.dto';
+import { DurableMutation } from '../common/durable-process/durable-mutation.decorator';
 import { UpdateClassDto } from './dto/update-class.dto';
 import { ListClassesQueryDto } from './dto/list-classes-query.dto';
-import {
-  CLASSES_READ_ROLES,
-  CLASSES_WRITE_ROLES,
-} from './classes-policy.roles';
+// prettier-ignore
+import { CLASSES_READ_ROLES, CLASSES_WRITE_ROLES } from './classes-policy.roles';
 import { requireActorId } from '../common/require-actor-id';
 import { requireTenantId } from '../common/require-tenant-id';
+import {
+  AdmitsCohortHolder,
+  heldSchools,
+} from '../common/school-holder-list-door';
+
 const tenantOf = (req: RoleScopedRequest) =>
   requireTenantId(req.user?.tenant_id);
 const requestScope = (req: RoleScopedRequest) =>
@@ -32,13 +36,15 @@ const requestScope = (req: RoleScopedRequest) =>
 export class ClassesController {
   constructor(private readonly classesService: ClassesService) {}
   @Post()
+  @DurableMutation('classes.class.create')
   @Roles(...CLASSES_WRITE_ROLES)
+  @AdmitsBySchoolGrant('BP-ACADEMIC-COHORT-001')
   @ApiOperation({ summary: 'Create a new class' })
   @ApiResponse({ status: 201, description: 'Class created successfully' })
   @ApiResponse({ status: 400, description: 'Bad request - invalid data' })
-  create(@Req() req: RoleScopedRequest, @Body() data: CreateClassDto) {
+  create(@Req() req: RoleScopedRequest, @Body() data: CreateClassRequestDto) {
     return this.classesService.create(
-      { ...data, tenant_id: requireTenantId(req.user.tenant_id) },
+      { ...classFields(data), tenant_id: tenantOf(req) },
       requestScope(req),
     );
   }
@@ -63,9 +69,9 @@ export class ClassesController {
     // grade-entry class pickers use a single-level unwrap and else get [].
     return { success: true, data: result.data, meta: result.meta };
   }
-
   @Get(':id')
   @Roles(...CLASSES_READ_ROLES)
+  @AdmitsCohortHolder()
   @ApiOperation({ summary: 'Get a single class by ID' })
   @ApiResponse({ status: 200, description: 'Class returned successfully' })
   @ApiResponse({ status: 404, description: 'Class not found' })
@@ -73,6 +79,8 @@ export class ClassesController {
     @Param('id', ParseUUIDPipe) id: string,
     @Req() req: RoleScopedRequest,
   ) {
+    const held = heldSchools(req);
+    if (held) return this.classesService.findHeld(id, tenantOf(req), held);
     return this.classesService.findOne(id, tenantOf(req), requestScope(req));
   }
 
@@ -89,12 +97,8 @@ export class ClassesController {
     @Body() data: UpdateClassDto,
     @Req() req: RoleScopedRequest,
   ) {
-    return this.classesService.update(
-      id,
-      tenantOf(req),
-      data,
-      requestScope(req),
-    ); // DTO→Prisma type bridge
+    // prettier-ignore
+    return this.classesService.update(id, tenantOf(req), data, requestScope(req));
   }
 
   @Get(':id/student-count')
@@ -110,11 +114,8 @@ export class ClassesController {
     @Param('id', ParseUUIDPipe) id: string,
     @Req() req: RoleScopedRequest,
   ) {
-    return this.classesService.getStudentCount(
-      id,
-      tenantOf(req),
-      requestScope(req),
-    );
+    // prettier-ignore
+    return this.classesService.getStudentCount(id, tenantOf(req), requestScope(req));
   }
 
   @Get(':id/timetable')
@@ -127,11 +128,8 @@ export class ClassesController {
     @Param('id', ParseUUIDPipe) id: string,
     @Req() req: RoleScopedRequest,
   ) {
-    return this.classesService.getTimetable(
-      id,
-      tenantOf(req),
-      requestScope(req),
-    );
+    // prettier-ignore
+    return this.classesService.getTimetable(id, tenantOf(req), requestScope(req));
   }
 
   @Delete(':id')

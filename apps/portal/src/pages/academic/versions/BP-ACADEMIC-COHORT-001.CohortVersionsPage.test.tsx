@@ -9,18 +9,28 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { axe, toHaveNoViolations } from 'jest-axe';
+import { emittable } from '@/tests/support/capability-stand-in';
 
 const mockGet = vi.fn();
 const mockPost = vi.fn();
 vi.mock('@/lib/backend-api', () => ({
   backendApi: {
-    get: (...args: unknown[]) => mockGet(...args),
+    get: (url: string, ...args: unknown[]) => url === '/academic/calendar-years'
+      ? Promise.resolve(envelope({ data: [{ id: YEAR, name: '2027', start_date: '2027-01-04', end_date: '2027-11-26', published_calendar: { id: CALENDAR, version_no: 1 } }], meta: { limit: 100, hasMore: false } }))
+      : url === '/academic/level-structures/in-force'
+      ? Promise.resolve(envelope({ on_date: '2027-01-04', version: { levels: [{ code: 'G7', name: 'Grade 7', ordinal: 1 }] } }))
+      : mockGet(url, ...args),
     post: (...args: unknown[]) => mockPost(...args),
   },
 }));
-
-// The enrolment section (FR-039) shows nothing until a projection admits it.
+vi.mock('@/contexts/AuthContext', () => ({
+  useAuth: () => ({ getCurrentOrganizationId: () => '50000000-0000-4000-8000-000000000001' }),
+}));
+// The pickers ask for a list only while the projection admits its capability.
+// The enrolment section (FR-048) shows nothing until a projection admits it.
 vi.mock('@/components/navigation/capability-projection/useCapabilityProjection', () => ({
+  useIsOperationAdmitted: (operation: string) =>
+    emittable(['BP-ACADEMIC-CALENDAR-001', 'BP-ACADEMIC-COHORT-001', 'BP-ACADEMIC-LEVEL-001']).has(operation),
   useCapabilityProjection: () => ({ status: 'loading' }),
 }));
 
@@ -29,6 +39,7 @@ import CohortVersionsPage from './CohortVersionsPage';
 expect.extend(toHaveNoViolations);
 
 const CALENDAR = '7a000000-0000-4000-8000-000000000001';
+const YEAR = '5e1f0003-0000-4000-8000-000000000001';
 const envelope = <T,>(data: T) => ({ data: { success: true, data } });
 const cohort = {
   id: '7c000000-0000-4000-8000-000000000001',
@@ -52,9 +63,11 @@ function renderPage() {
 }
 
 async function fillForm(user: ReturnType<typeof userEvent.setup>, capacity = '30') {
-  await user.type(screen.getByLabelText('Published calendar version (UUID)'), CALENDAR);
+  await user.click(await screen.findByRole('combobox', { name: 'Published calendar version' }));
+  await user.click(await screen.findByRole('option', { name: '2027, calendar version 1' }));
   await user.type(screen.getByLabelText('Cohort name'), 'Grade 7 East');
-  await user.type(screen.getByLabelText('Grade level code'), 'G7');
+  await user.click(await screen.findByRole('combobox', { name: 'Grade level' }));
+  await user.click(await screen.findByRole('option', { name: /^Grade 7/ }));
   await user.type(screen.getByLabelText('Capacity'), capacity);
   await user.click(screen.getByRole('button', { name: 'Publish cohort' }));
 }

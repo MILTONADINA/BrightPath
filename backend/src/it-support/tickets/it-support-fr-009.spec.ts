@@ -16,7 +16,7 @@ import {
 } from '../../common/capabilities/ict-support.capabilities';
 import { requireIctActor } from './ict-ticket-access.helper';
 
-describe('FR-009 ICT capability set is closed and separate', () => {
+describe('feature 20 BP-ICT-SUPPORT-AUTHORITY-001 FR-009 ICT capability set is closed and separate', () => {
   it('contains exactly the helpdesk operations', () => {
     expect([...ICT_SUPPORT_CAPABILITIES].sort()).toEqual([
       'ict.inventory.read',

@@ -89,8 +89,10 @@ export class BoardingCateringController {
 
   @Get('catering/dietary-requirements')
   @Roles(...CATERING_READ_ROLES)
-  @ApiOperation({ summary: 'Aggregate per-student dietary requirements' })
-  @ApiResponse({ status: 200, description: 'Dietary requirement counts' })
+  @ApiOperation({
+    summary: 'Count learners per diet limit declared by guardians',
+  })
+  @ApiResponse({ status: 200, description: 'Declared diet limit counts' })
   listDietaryRequirements(@Req() req: BoardingRequest) {
     return this.service.listDietaryRequirements(
       requireTenantId(req.user?.tenant_id),

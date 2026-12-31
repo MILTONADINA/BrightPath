@@ -17,6 +17,7 @@ import { LocalePolicyLevelStructureController } from '../locale-policy/locale-po
 import { LocalePolicySubjectController } from '../locale-policy/locale-policy-subject.controller';
 import { MiscEnrollmentHistoryController } from '../misc/misc-enrollment-history.controller';
 import { MiscStaffClassTeacherController } from '../misc/misc-staff-class-teacher.controller';
+import { ClassTeacherController } from '../academic-versions/class-teacher.controller';
 import { TimetableTeacherAssignmentController } from '../timetable/timetable-teacher-assignment.controller';
 import {
   buildExecutionRegistry,
@@ -26,6 +27,10 @@ import {
   BACKEND_ARTIFACT_MEMBER,
   RELEASE_CATALOGUE_ENTRIES,
 } from './release-catalogue.entries';
+import {
+  reachableIds,
+  releaseLists,
+} from './release-catalogue-excluded-family.helper';
 import {
   handlerBindings,
   type DiscoveredController,
@@ -56,6 +61,7 @@ const policies = AcademicAssessmentPolicyController.prototype;
 const publicationPolicies = AcademicPublicationPolicyController.prototype;
 const legacyLevels = AcademicGradeLevelsController.prototype;
 const classTeacher = MiscStaffClassTeacherController.prototype;
+const classTeachers = ClassTeacherController.prototype;
 const timetableTeacher = TimetableTeacherAssignmentController.prototype;
 const prerequisites = EnrolmentPrerequisiteController.prototype;
 const prerequisitePolicies = EnrolmentPolicyController.prototype;
@@ -187,6 +193,28 @@ const ENTRIES = [
     handler: assignments.end,
     dependencies: ['academic.assignment.assign'],
   },
+  // Reason: the two class teacher write rows of member class teacher
+  // (edb1da921a). Ledger BM-172.
+  // Review file: merge-receipts/verifier-integration4-744e86ccf6.json.
+  // supervisor ruling 2026-12-23, owner confirms before main
+  {
+    row: 19,
+    requirement: ASSIGNMENT,
+    id: 'academic.class_teacher.assign',
+    binding: 'PUT /api/v1/academic/class-teachers/:sectionId',
+    controller: ClassTeacherController,
+    handler: classTeachers.assign,
+    dependencies: [],
+  },
+  {
+    row: 19,
+    requirement: ASSIGNMENT,
+    id: 'academic.class_teacher.clear',
+    binding: 'DELETE /api/v1/academic/class-teachers/:sectionId',
+    controller: ClassTeacherController,
+    handler: classTeachers.clear,
+    dependencies: [],
+  },
   {
     row: 21,
     requirement: 'BP-ENROLMENT-CREATE-001',
@@ -248,16 +276,24 @@ const ROW_20 = {
       controller: AcademicAssessmentPolicyController,
       handler: policies.supersede,
     },
-    {
-      controller: AcademicPublicationPolicyController,
-      handler: publicationPolicies.draft,
-    },
-    {
-      controller: AcademicPublicationPolicyController,
-      handler: publicationPolicies.sign,
-    },
   ],
 } as const;
+
+/**
+ * CTO ruling 2026-12-31 (J004, PROVISIONAL): the grade workflow reads
+ * academic_publication_policies (loadSignedAcademicPolicy), so the publication
+ * policy's draft and sign are the writes that count. Each is listed once under
+ * its own pending id, on no release list, with no registry handler. They are
+ * not rows of BP-ASSESSMENT-POLICY-001, which still has no write row, and the
+ * other store's publish and supersede stay uncatalogued.
+ */
+const PENDING_POLICY_WRITES = [
+  {
+    id: 'publication.policy.draft.create',
+    handler: publicationPolicies.draft,
+  },
+  { id: 'publication.policy.sign', handler: publicationPolicies.sign },
+] as const;
 
 /** Writes near these rows that are not part of any row's catalogued effect. */
 const UNCATALOGUED = [
@@ -412,6 +448,29 @@ describe('FIRST_SCHOOL_PORTAL_V1 rows 15-22 release-catalogue entries', () => {
       expect(registry.definitions.has(handler)).toBe(false);
     }
   });
+
+  it.each(PENDING_POLICY_WRITES)(
+    'J004 $id is one pending row on no release list with no registry handler',
+    ({ id, handler }) => {
+      const [binding] = handlerBindings(
+        AcademicPublicationPolicyController,
+        handler,
+      );
+      const rows = RELEASE_CATALOGUE_ENTRIES.filter(
+        (e) => e.binding === binding,
+      );
+      expect(rows).toHaveLength(1);
+      expect(rows[0]).toMatchObject({
+        catalogue_operation_id: id,
+        requirement_id: id,
+        acceptance_ids: [id],
+      });
+      expect(
+        reachableIds(RELEASE_CATALOGUE_ENTRIES, releaseLists()).has(id),
+      ).toBe(false);
+      expect(registry.definitions.has(handler)).toBe(false);
+    },
+  );
 
   it('row 20 lists only the effect-free own-school current policy read', () => {
     const entries = RELEASE_CATALOGUE_ENTRIES.filter(

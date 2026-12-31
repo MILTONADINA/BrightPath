@@ -3,7 +3,6 @@ import {
   Controller,
   Get,
   Param,
-  ParseUUIDPipe,
   Post,
   Req,
   UseGuards,
@@ -20,7 +19,10 @@ import {
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
 import type { AuthenticatedRequest } from '../auth/authenticated-request.interface';
+import { CanonicalParseUUIDPipe } from '../common/validation/canonical-uuid';
+import { AcademicDutyGuard } from '../auth/role-grants/academic-duty.guard';
 import { SupabaseGuard } from '../auth/supabase.guard';
+import { ProjectResponseOnto } from '../common/validation/response-projection';
 import {
   SchoolCapability,
   SchoolCapabilityGuard,
@@ -67,9 +69,8 @@ export class EnrolmentPolicyController {
     description:
       'Coded refusal: ENROLMENT_SCHOOL_NOT_SINGLE when the grants name several schools.',
   })
-  published(
-    @Req() req: AuthenticatedRequest & SchoolCapabilityRequest,
-  ) {
+  @ProjectResponseOnto(PublishedEnrolmentPolicyView)
+  published(@Req() req: AuthenticatedRequest & SchoolCapabilityRequest) {
     return this.service.published(
       requireTenantId(req.user?.tenant_id),
       guardedSchools(req.organizationScope),
@@ -77,6 +78,7 @@ export class EnrolmentPolicyController {
   }
 
   @Post()
+  @UseGuards(AcademicDutyGuard)
   @ApiOperation({
     summary:
       'Draft a new enrolment-prerequisite policy version for a school (idempotent by intent_id)',
@@ -102,6 +104,7 @@ export class EnrolmentPolicyController {
   }
 
   @Post(':id/publish')
+  @UseGuards(AcademicDutyGuard)
   @ApiOperation({
     summary:
       'Publish a draft enrolment-prerequisite policy; supersedes the previous published version (idempotent by intent_id)',
@@ -119,7 +122,7 @@ export class EnrolmentPolicyController {
     description: 'Policy version not found at this school',
   })
   publish(
-    @Param('id', new ParseUUIDPipe()) id: string,
+    @Param('id', CanonicalParseUUIDPipe) id: string,
     @Body() dto: PublishEnrolmentPolicyDto,
     @Req() req: AuthenticatedRequest,
   ) {

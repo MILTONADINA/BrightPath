@@ -5,7 +5,7 @@ import { CostOwnerTab } from './CostOwnerTab';
 import { DisclosureTab } from './DisclosureTab';
 import { QuietHoursTab } from './QuietHoursTab';
 
-/** J137, J173 and J174. Draft buttons follow the server's capability answer; the server decides every act. */
+/** J137, J173 and J174. The J137 and J174 draft buttons follow the server's capability answer; the server decides every act. */
 export default function AlumniPoliciesPage() {
   const projection = useCapabilityProjection();
   const admitted = (id: string) => projection.status === 'ready' && projection.admitted.has(id);
@@ -20,7 +20,7 @@ export default function AlumniPoliciesPage() {
       </Tabs>
       {tab === 0 && <DisclosureTab mayDraft={admitted('alumni.directory_disclosure.propose')} />}
       {tab === 1 && <CostOwnerTab mayRequest={admitted('alumni.cost_owner.request')} />}
-      {tab === 2 && <QuietHoursTab mayDraft={admitted('alumni.quiet_hours.propose')} />}
+      {tab === 2 && <QuietHoursTab />}
     </Box>
   );
 }

@@ -20,8 +20,12 @@ const clock = (value: unknown) => {
   return `${String(Math.floor(total / 60)).padStart(2, '0')}:${String(total % 60).padStart(2, '0')}`;
 };
 
-/** J173: draft, publish by a second person, history. */
-export function QuietHoursTab({ mayDraft }: { mayDraft: boolean }) {
+/**
+ * J173: draft, publish by a second person, history. No capability id covers
+ * preparing quiet hours (only a school-named approver does), so the draft action
+ * is always offered here and the server refuses everyone else.
+ */
+export function QuietHoursTab() {
   const organizationId = useAuth().getCurrentOrganizationId();
   const [drafting, setDrafting] = useState(false);
   const [publishing, setPublishing] = useState<{ id: string; expectedVersion: number } | null>(null);
@@ -29,7 +33,7 @@ export function QuietHoursTab({ mayDraft }: { mayDraft: boolean }) {
   const key = ['alumni-policy', 'quiet-hours', organizationId];
   return (
     <Box>
-      {mayDraft && <Button variant="contained" sx={{ mb: 2 }} onClick={() => setDrafting(true)}>Draft a version</Button>}
+      <Button variant="contained" sx={{ mb: 2, minHeight: 48 }} onClick={() => setDrafting(true)}>Draft a version</Button>
       <GovernedPager
         queryKey={key}
         load={async (cursor) => {

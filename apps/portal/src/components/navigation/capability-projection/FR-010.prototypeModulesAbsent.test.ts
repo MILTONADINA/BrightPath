@@ -171,6 +171,10 @@ describe('FR-010 prototype modules stay absent', () => {
       // /practice/school-offer, which admits only the sign-up founder's live
       // grant; the entry uses an operation that grant holds. Not in a release build.
       ['/school-plan', 'BP-INVITATION-ISSUE-001'],
+      // P8-60 (PROVISIONAL): pages/platform/price-list/PriceListPage.tsx calls only the
+      // /platform/pricing/versions routes, which admit a live platform-operator grant;
+      // the entry uses an operation that grant holds. Not in a release build.
+      ['/platform-admin/price-list', 'BP-SAAS-ACTIVATE-001'],
     ]);
     for (const item of prototypeItems) {
       expect(Object.keys(NAV_OPERATION_BINDINGS)).not.toContain(item.href);

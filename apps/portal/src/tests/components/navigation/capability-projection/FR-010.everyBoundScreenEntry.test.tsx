@@ -66,7 +66,9 @@ const NO_ENTRY: Record<string, string> = {
  */
 const NOT_IN_RELEASE_BUILD: readonly string[] = ['/owner/schools/topology', '/owner/settings/domain',
   // P8-61: practice sign-up only; no release requirement admits the offer read.
-  '/school-plan'];
+  '/school-plan',
+  // P8-60: no release requirement admits the price list screen.
+  '/platform-admin/price-list'];
 
 /** A `:param` binding is a page about one record: it is reached from a list, not a menu. */
 const SCREENS = Object.entries(NAV_OPERATION_BINDINGS)

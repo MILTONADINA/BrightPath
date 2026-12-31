@@ -154,6 +154,10 @@ export const NAV_OPERATION_BINDINGS: Readonly<Record<string, string>> = Object.f
   // /practice/school-offer, which admits only the sign-up founder; the entry
   // uses an operation that founder's grant holds. Appended last: no grant home moves.
   '/school-plan': 'BP-INVITATION-ISSUE-001',
+  // P8-60 (PROVISIONAL): the operator price list. Its four routes admit a live
+  // platform-operator grant; the entry uses an operation that grant holds.
+  // Appended last: no grant home moves.
+  '/platform-admin/price-list': 'BP-SAAS-ACTIVATE-001',
 });
 
 /**

@@ -1,4 +1,5 @@
 import { backendApi } from '@/lib/api/backendApi';
+import { fetchAllRows } from '@/lib/api/pagination';
 import type { FieldValues } from '@/components/governed/FieldsDialog';
 
 const ROOT = '/university/governance/research-policies';
@@ -48,19 +49,17 @@ export const decision = (v: FieldValues, intentId: string) => ({
 });
 
 /** Every programme of the school, one bounded page after another. */
-export async function loadProgrammes(organizationId: string): Promise<Programme[]> {
-  const items: Programme[] = [];
-  let cursor: string | null = null;
-  do {
-    const page: { data: { items: Programme[]; next_cursor: string | null } } = await backendApi.get(
+export const loadProgrammes = (organizationId: string) =>
+  fetchAllRows<Programme>(async (cursor) => {
+    const { data } = await backendApi.get<{ items: Programme[]; next_cursor: string | null }>(
       `${ROOT}/programmes`,
       { params: { organization_id: organizationId, ...(cursor ? { cursor } : {}) } }
     );
-    items.push(...page.data.items);
-    cursor = page.data.next_cursor;
-  } while (cursor);
-  return items;
-}
+    return {
+      data: data.items,
+      meta: { hasMore: !!data.next_cursor, nextCursor: data.next_cursor },
+    };
+  });
 
 export const policyPath = (family: string) => `${ROOT}/${family}`;
 

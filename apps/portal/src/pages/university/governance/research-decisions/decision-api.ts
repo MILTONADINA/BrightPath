@@ -1,5 +1,6 @@
 import { withStepUp } from '@/lib/web-session/step-up-broker';
 import { backendApi } from '@/lib/api/backendApi';
+import { fetchAllRows } from '@/lib/api/pagination';
 import type { FieldValues } from '@/components/governed/FieldsDialog';
 import { toIso } from '@/components/governed/inputs';
 
@@ -23,19 +24,17 @@ export interface Choice {
   label: string;
 }
 
-/** Every item, one bounded keyset page after another. */
-async function allPages<T>(path: string, params: Record<string, string>): Promise<T[]> {
-  const items: T[] = [];
-  let cursor: string | null = null;
-  do {
-    const page: { data: { items: T[]; next_cursor: string | null } } = await backendApi.get(path, {
+/** Every item, one bounded keyset page after another; above the ceiling it fails, never truncates. */
+const allPages = <T>(path: string, params: Record<string, string>) =>
+  fetchAllRows<T>(async (cursor) => {
+    const { data } = await backendApi.get<{ items: T[]; next_cursor: string | null }>(path, {
       params: { ...params, ...(cursor ? { cursor } : {}) },
     });
-    items.push(...page.data.items);
-    cursor = page.data.next_cursor;
-  } while (cursor);
-  return items;
-}
+    return {
+      data: data.items,
+      meta: { hasMore: !!data.next_cursor, nextCursor: data.next_cursor },
+    };
+  });
 
 export const loadDecisions = (organizationId: string) =>
   allPages<Decision>(ROOT, { organization_id: organizationId });

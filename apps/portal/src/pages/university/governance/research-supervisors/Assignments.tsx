@@ -2,24 +2,23 @@ import { useState } from 'react';
 import { Alert, Button, LinearProgress, Stack, TextField, Typography } from '@mui/material';
 import { useQuery, useMutation } from '@tanstack/react-query';
 import { backendApi } from '@/lib/api/backendApi';
+import { fetchAllRows } from '@/lib/api/pagination';
 import { useStepUp } from '@/components/web-session/useStepUp';
 
 const root = '/university/research/supervisor-projects';
 type Project = { id: string; label: string; version: number };
 type Assignment = { id: string; role: string };
-async function readProjects(school: string) {
-  const projects: Project[] = [];
-  let cursor: string | null = null;
-  do {
-    const page: { data: { projects: Project[]; next_cursor: string | null } } =
-      await backendApi.get(root, {
-        params: { organization_id: school, ...(cursor ? { cursor } : {}) },
-      });
-    projects.push(...page.data.projects);
-    cursor = page.data.next_cursor;
-  } while (cursor);
-  return projects;
-}
+const readProjects = (school: string) =>
+  fetchAllRows<Project>(async (cursor) => {
+    const { data } = await backendApi.get<{ projects: Project[]; next_cursor: string | null }>(
+      root,
+      { params: { organization_id: school, ...(cursor ? { cursor } : {}) } }
+    );
+    return {
+      data: data.projects,
+      meta: { hasMore: !!data.next_cursor, nextCursor: data.next_cursor },
+    };
+  });
 export function Assignments({ school, staff }: { school: string; staff: string }) {
   const [id, select] = useState('');
   const projects = useQuery({

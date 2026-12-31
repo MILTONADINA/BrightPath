@@ -8,18 +8,23 @@ import {
   Length,
   Matches,
 } from 'class-validator';
-import {
-  CohortProfilesIntentDto,
-  SLUG_PATTERN,
-} from './cohort-profiles-common.dto';
+import { CohortProfilesIntentDto } from './cohort-profiles-common.dto';
+import { IDENTIFIER } from '../../release-authority/release-authority-canonical.helper';
 import { CohortProfilesControlPageQueryDto } from './cohort-profiles-release.dto';
 
+// PROVISIONAL: both immutable membership tables still use varchar(64).
+// Reject rather than truncate a signed id until the widening is authorized.
+export const MEMBERSHIP_KEY_LIMIT = 64;
 export const MEMBERSHIP_STATUSES = ['ACTIVE', 'REMOVED'] as const;
 
 export class CohortProfilesMembershipDraftDto extends CohortProfilesIntentDto {
   @ApiProperty({ format: 'uuid' }) @IsUUID() tenant_id!: string;
 
-  @ApiProperty() @IsString() @Matches(SLUG_PATTERN) cohort_key!: string;
+  @ApiProperty()
+  @IsString()
+  @Matches(IDENTIFIER)
+  @Length(1, MEMBERSHIP_KEY_LIMIT)
+  cohort_key!: string;
 
   @ApiProperty({ enum: MEMBERSHIP_STATUSES })
   @IsIn(MEMBERSHIP_STATUSES)
@@ -62,6 +67,11 @@ export class CohortProfilesMembershipListQueryDto extends CohortProfilesControlP
   @ApiPropertyOptional()
   @IsOptional()
   @IsString()
-  @Matches(SLUG_PATTERN)
+  @Matches(IDENTIFIER)
+  @Length(1, MEMBERSHIP_KEY_LIMIT)
   cohort_key?: string;
+}
+
+export class CohortProfilesMembershipTenantQueryDto {
+  @ApiProperty({ format: 'uuid' }) @IsUUID() tenant_id!: string;
 }

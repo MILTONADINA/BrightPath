@@ -32,6 +32,8 @@ import { AcademicPublicationDraftAssessmentsController } from './academic-public
 import { AcademicPublicationGradesController } from './academic-publication-grades.controller';
 import { AcademicPublicationPolicyController } from './academic-publication-policy.controller';
 import { AcademicPublicationPolicyService } from './academic-publication-policy.service';
+import { academicSession } from './academic-factor.spec-helper';
+import { NamedApproverService } from '../approver-grants/named-approver.service';
 import { AcademicPublicationPublicationController } from './academic-publication-publication.controller';
 import { AcademicPublicationAwaitingController } from './academic-publication-awaiting.controller';
 import { GradeAwaitingPublicationService } from './grade-awaiting-publication.service';
@@ -60,6 +62,25 @@ const SIBLING: Record<string, string> = {
   [ADMIN]: SIBLING_ADMIN,
 };
 
+// FR-025: a second school administrator signs what the first drafted.
+const SECOND_ADMIN = '40000000-0000-4000-8000-0000000000ae';
+SIBLING[SECOND_ADMIN] = SIBLING_ADMIN;
+
+function seedSecondAdmin(store: Store): void {
+  for (const [table, key] of [
+    ['profiles', 'id'],
+    ['access_grants', 'principal_id'],
+  ]) {
+    const rows = store.db.rows(table);
+    const first = rows.find((row) => row[key] === ADMIN)!;
+    rows.push({
+      ...first,
+      ...(table === 'access_grants' ? { id: SECOND_ADMIN } : {}),
+      [key]: SECOND_ADMIN,
+    });
+  }
+}
+
 async function boot(store: Store): Promise<INestApplication> {
   const prisma = store.prisma;
   const module = await Test.createTestingModule({
@@ -83,6 +104,13 @@ async function boot(store: Store): Promise<INestApplication> {
       AssessmentPolicyVersionsService,
       AssessmentAssignmentsService,
       AcademicPublicationPolicyService,
+      {
+        provide: NamedApproverService,
+        useValue: {
+          requireNamedApprover: jest.fn(),
+          requireNamedApproverInTransaction: jest.fn(),
+        },
+      },
       GradeDraftService,
       GradeSubmissionService,
       GradeReviewService,
@@ -110,6 +138,8 @@ async function boot(store: Store): Promise<INestApplication> {
           headers: Record<string, string>;
           user?: object;
         }>();
+        if (context.getClass() === AcademicPublicationPolicyController)
+          academicSession(req, req.headers['x-who'], TENANT);
         req.user = {
           sub: req.headers['x-who'],
           tenant_id: TENANT,
@@ -146,6 +176,7 @@ const storedRows = (store: Store) =>
 describe('BP-ASSESSMENT-POLICY-001 BP-ASSESSMENT-DEFINE-001 BP-GRADE-DRAFT-001 BP-GRADE-SUBMIT-001 BP-GRADE-APPROVE-001 BP-GRADE-PUBLISH-001 BP-GRADE-CORRECT-001 BP-GRADE-WITHDRAW-001 FR-021 the declared guard chain of every grade route', () => {
   it('BP-GRADE-PUBLISH-001 FR-021 admits a grant-only holder on every route and refuses a sibling school and an impersonated session', async () => {
     const store = world();
+    seedSecondAdmin(store);
     const app = await boot(store);
     const table: string[] = [];
     /** Ids and names that belong to this school's chain. */
@@ -230,7 +261,7 @@ describe('BP-ASSESSMENT-POLICY-001 BP-ASSESSMENT-DEFINE-001 BP-GRADE-DRAFT-001 B
     ).toEqual([ORG, SIBLING_ORG].sort());
     await route(
       'publication policy sign',
-      ADMIN,
+      SECOND_ADMIN,
       'post',
       `/academic-publication/policy/drafts/${draftPolicy.id}/sign`,
     );

@@ -117,6 +117,37 @@ describe('research supervisor records', () => {
       )
     );
   });
+  it('goes past a page without a choice to the next one', async () => {
+    const page = (staff: object[], next: string | null) => ({
+      data: { staff, learners: [], codes: [], next_cursor: next },
+    });
+    api.get.mockImplementation(
+      async (_path: string, { params }: { params: { cursor?: string } }) =>
+        params.cursor === 'b'
+          ? page([{ id: 'last', label: 'Zola' }], null)
+          : page(
+              params.cursor === 'a' ? [] : [{ id: 'first', label: 'Amina' }],
+              params.cursor ? 'b' : 'a'
+            )
+    );
+    show();
+    const picker = await screen.findByLabelText('Supervisor');
+    expect([...picker.querySelectorAll('option')].map((row) => row.textContent)).toEqual([
+      'Choose…',
+      'Amina',
+      'Zola',
+    ]);
+  });
+
+  it('shows a failure, never a short list, when the pages do not end', async () => {
+    api.get.mockResolvedValue({
+      data: { staff: [{ id: 'a', label: 'A' }], learners: [], codes: [], next_cursor: 'same' },
+    });
+    show();
+    expect(await screen.findByText(/Could not load records/)).toBeTruthy();
+    expect(screen.queryByLabelText('Supervisor')).toBeNull();
+  });
+
   it('distinguishes a failed read from an empty school', async () => {
     api.get.mockRejectedValueOnce(new Error());
     show();

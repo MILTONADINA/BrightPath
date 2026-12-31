@@ -5,6 +5,7 @@ import {
 } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import request from 'supertest';
+import { academicSession } from '../academic-publication/academic-factor.spec-helper';
 import { AuditService } from '../audit/audit.service';
 import type { AuthenticatedRequest } from '../auth/authenticated-request.interface';
 import { SchoolCapabilityGuard } from '../auth/role-grants/school-capability.guard';
@@ -184,6 +185,7 @@ describe('BP-ENROLMENT-CREATE-AC-001 existing-roster HTTP/controller boundary', 
           if (req.headers?.authorization !== AUTHORIZATION) {
             throw new UnauthorizedException();
           }
+          academicSession(req, ACTOR, TENANT);
           req.user = { sub: ACTOR, tenant_id: TENANT };
           return true;
         },

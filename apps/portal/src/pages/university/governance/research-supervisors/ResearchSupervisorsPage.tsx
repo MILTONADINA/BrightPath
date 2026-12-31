@@ -5,6 +5,7 @@ import { Alert, Button, LinearProgress, Stack, TextField, Typography } from '@mu
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { useAuth } from '@/contexts/AuthContext';
 import { backendApi } from '@/lib/api/backendApi';
+import { fetchAllRows } from '@/lib/api/pagination';
 
 const ROOT = '/university/research';
 type Person = { id: string; label: string };
@@ -18,21 +19,24 @@ type Qualification = {
 };
 type Conflict = { id: string; person_id: string };
 
-async function choices(school: string) {
-  const result: Choices = { staff: [], learners: [], codes: [] };
-  let cursor: string | null = null;
-  do {
-    const page: { data: Choices & { next_cursor: string | null } } = await backendApi.get(
-      `${ROOT}/supervisor-choices`,
-      { params: { organization_id: school, ...(cursor ? { cursor } : {}) } }
-    );
-    result.staff.push(...page.data.staff);
-    result.learners.push(...page.data.learners);
-    result.codes.push(...page.data.codes);
-    cursor = page.data.next_cursor;
-  } while (cursor);
-  result.codes = [...new Set(result.codes)].sort();
-  return result;
+type ChoicePage = Choices & { next_cursor: string | null };
+
+/** A page may hold no choice and still have a next one, so pages are counted, at most 100. */
+async function choices(school: string): Promise<Choices> {
+  const pages = await fetchAllRows<ChoicePage>(
+    async (cursor) => {
+      const { data } = await backendApi.get<ChoicePage>(`${ROOT}/supervisor-choices`, {
+        params: { organization_id: school, ...(cursor ? { cursor } : {}) },
+      });
+      return { data: [data], meta: { hasMore: !!data.next_cursor, nextCursor: data.next_cursor } };
+    },
+    { maxRows: 100, resource: 'Supervisor choices' }
+  );
+  return {
+    staff: pages.flatMap((page) => page.staff),
+    learners: pages.flatMap((page) => page.learners),
+    codes: [...new Set(pages.flatMap((page) => page.codes))].sort(),
+  };
 }
 
 function Picker({

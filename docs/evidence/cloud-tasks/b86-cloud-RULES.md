@@ -1,3 +1,6 @@
+## NEVER TOUCHED (CTO, 12-31; no brief may ask it, whatever its wording)
+apps/portal/src/release/enabled-screens.ts, a release profile, the requirement register, docs/product/receipts.
+
 ## NOT FINAL ON AN EMPTY GRANT MAP (CTO, 12-31)
 A piece is never FINAL while its route hangs on an empty grant map (backend/src/common/capabilities). The verifier NAMES the door that admits a real holder (file:line); none = FIX.
 

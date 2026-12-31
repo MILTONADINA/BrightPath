@@ -1,4 +1,6 @@
-# b1231 P1-56 teaching screens in a release build
+# b1231 P1-56 teaching screens
+
+> CTO 12-31: do NOT change apps/portal/src/release/enabled-screens.ts (nor a release profile, the requirement register or receipts). Whether the screens show in a release build is the owner's; you make the routes use the gate and give every call its pending row. Report which screens stay hidden.
 
 > CLOUD FORM. Rules: `git show origin/chore/b86-cloud-briefs-20261222:docs/evidence/cloud-tasks/b86-cloud-RULES.md`; THIS BRIEF WINS.
 > Base `origin/dev`. Deliver ONE new branch `feature/cloud-b1231-p1-56-teaching-screens`; if it is on origin, continue it. No push to dev or main, no pull request, no amend, rebase, force-push, stash, restore or reset. The repository is PUBLIC.

@@ -13,7 +13,7 @@ Never widen who is admitted beyond the spec: safest default, marked PROVISIONAL,
 none given, so report `migration_numbers_needed`. No edit to gates, workflows, baselines (except shrinking), release profile, register or receipts.
 First search the pushed heads on origin for the item ids and reuse what exists.
 
-- J002: the enrolment screen is on `origin/feature/cloud-b1229-enrolment-screen` (2b6ec3f942, unverified PARTIAL): merge it, add the release-build entry.
+- J002: the enrolment screen is on `origin/feature/cloud-b1229-enrolment-screen` (2b6ec3f942, unverified PARTIAL): merge it. (CORRECTED, CTO 12-31: do NOT add a release-build entry; enabled-screens.ts is not to be changed.)
 - J003: its learner picker reads GET /students and its cohort list GET /academic/cohorts, both uncatalogued.
 - J006, J051: no catalogue rows for GET /api/v1/assessments, GET /api/v1/academic/assessments and GET .../grades/review-queue; the picker also reads
   assessment assignments. J006: one row next to assessments.assessment.read. Grade verbs J052-J054 belong to another lane: do not touch them.

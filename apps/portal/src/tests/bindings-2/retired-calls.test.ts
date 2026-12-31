@@ -26,15 +26,15 @@ const RETIRED = [
   'POST /api/v1/grades/mean-scores/compute',
   'POST /api/v1/consents/bulk-check',
   'GET /api/v1/storage/list',
-  'GET /api/v1/payments/status/{}',
   'GET /api/v1/reports/invoice-data/{}',
-  'GET /api/v1/staff/{}/employment-transitions/current',
 ];
 const BOUND = [
   'GET /api/v1/hod/department',
   'GET /api/v1/hod/department/{}/analytics/coverage',
   'GET /api/v1/hod/department/{}/courses/list',
   'POST /api/v1/consents/batch-check',
+  'GET /api/v1/payments/status/{}',
+  'GET /api/v1/staff/{}/employment-transitions/current',
 ];
 
 describe('calls this branch retired', () => {

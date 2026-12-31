@@ -224,6 +224,8 @@ export const SCHOOL_CAPABILITIES: Readonly<
   'employment.assessment.record': { spec: '43:216', mfa: 'NONE' },
   'employment.capture.configure': { spec: '43:45', mfa: 'REQUIRED' },
   'employment.clock.manual': { spec: '43:207', mfa: 'NONE' },
+  // J082, PROVISIONAL: the current transition of one staff member.
+  'employment.exit.read': { spec: '16:255', mfa: 'NONE' },
   'employment.leave.decide': { spec: '43:212', mfa: 'NONE' },
   'employment.leave.read': { spec: '43:215', mfa: 'NONE' },
   'employment.relationship.record': { spec: '43:18', mfa: 'REQUIRED' },
@@ -236,6 +238,8 @@ export const SCHOOL_CAPABILITIES: Readonly<
   'facility.workorder.complete': { spec: '33:167', mfa: 'NONE' },
   'facility.workorder.manage': { spec: '33:167', mfa: 'NONE' },
   'file.attach': { spec: '54:27', mfa: 'NONE' },
+  // J076, PROVISIONAL: stored payment status; moves and settles no money.
+  'finance.payment_status.read': { spec: '19:FR-013', mfa: 'NONE' },
   'finance.correction.append': { spec: '18:246', mfa: 'REQUIRED' },
   'finance.correction.approve': {
     spec: '18:246',

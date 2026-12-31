@@ -27,9 +27,12 @@ describe('bindings-2 truthful unavailable contracts', () => {
     expect(transport.get).not.toHaveBeenCalled();
   });
 
-  it('J082 refuses current employment reads, not a false no-transition answer', async () => {
-    await expect(getCurrentTransition('staff-1')).rejects.toThrow('Current employment transition is not available.');
-    expect(transport.get).not.toHaveBeenCalled();
+  it('J082 reads the published route and keeps "none" apart from a failed read', async () => {
+    transport.get.mockResolvedValueOnce({ data: { current: null } });
+    await expect(getCurrentTransition('staff-1')).resolves.toBeNull();
+    expect(transport.get).toHaveBeenCalledWith('/staff/staff-1/employment-transitions/current');
+    transport.get.mockRejectedValueOnce(new Error('down'));
+    await expect(getCurrentTransition('staff-1')).rejects.toThrow('down');
   });
 
   const providers = [
@@ -38,12 +41,22 @@ describe('bindings-2 truthful unavailable contracts', () => {
     new MTNMoMoProvider({ apiKey: 'key-1', apiUser: 'user-1', subscriptionKey: 'key-2' }),
   ];
   for (const provider of providers) {
-    it(`J076 ${provider.name} leaves status unknown with no guessed lookup or failed payment`, async () => {
-      await expect(provider.getStatus('transaction-1')).rejects.toMatchObject({
+    it(`J076 ${provider.name} reads the stored status by the initiation identity`, async () => {
+      transport.get.mockResolvedValueOnce({ data: { status: 'pending' } });
+      await expect(provider.getStatus('ref-1')).resolves.toEqual({ status: 'pending', transactionId: 'ref-1' });
+      expect(transport.get).toHaveBeenCalledWith('/payments/status/ref-1');
+      expect(transport.post).not.toHaveBeenCalled();
+    });
+
+    it(`J076 ${provider.name} leaves a failed or unrecognised read unknown, never failed or paid`, async () => {
+      const unknown = {
         name: 'VerificationError', provider: provider.name, code: 'PAYMENT_STATUS_NOT_AVAILABLE',
         message: expect.stringContaining('outcome is unknown; do not initiate another charge'),
-      });
-      expect(transport.get).not.toHaveBeenCalled();
+      };
+      transport.get.mockRejectedValueOnce(new Error('down'));
+      await expect(provider.getStatus('ref-1')).rejects.toMatchObject(unknown);
+      transport.get.mockResolvedValueOnce({ data: { status: 'refunded' } });
+      await expect(provider.getStatus('ref-1')).rejects.toMatchObject(unknown);
       expect(transport.post).not.toHaveBeenCalled();
     });
   }

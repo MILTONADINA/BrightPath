@@ -196,6 +196,9 @@ describe('FR-010 prototype modules stay absent', () => {
       ['/platform-admin/admit-locale', 'profile.locale.admit'],
       ['/platform-admin/draft-inventory', 'ops.signal_inventory.draft'],
       ['/platform-admin/approve-inventory', 'ops.signal_inventory.approve'],
+      // Reviewed J076: PaymentStatusPage reads stored payment status,
+      // payment-status.controller.ts @AdmitsSchoolGrant('finance.payment_status.read').
+      ['/finance/payment-status', 'finance.payment_status.read'],
     ]);
     for (const item of prototypeItems) {
       expect(Object.keys(NAV_OPERATION_BINDINGS)).not.toContain(item.href);

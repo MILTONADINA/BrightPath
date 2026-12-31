@@ -69,6 +69,36 @@ const PENDING_REGISTRATION = [
     binding: 'GET /api/v1/university/dvc/pending/thesis',
     ledger: 'BM-242',
   },
+  // PENDING REGISTRATION: the initiation list; no registered id covers it.
+  // Ledger BM-242. Review: verifier report to be named at the join (this cloud
+  // build: docs/evidence/cloud-reports/b1229-unavailable-status-reads-report.json)
+  // supervisor ruling 2026-12-23, owner confirms before main
+  {
+    operation: 'finance.payment_status.list',
+    requirement: 'BP-PAYMENT-STATUSLIST-001',
+    binding: 'GET /api/v1/payments/initiations',
+    ledger: 'BM-242',
+  },
+  // PENDING REGISTRATION: the stored payment status; no registered id covers it.
+  // Ledger BM-242. Review: verifier report to be named at the join (this cloud
+  // build: docs/evidence/cloud-reports/b1229-unavailable-status-reads-report.json)
+  // supervisor ruling 2026-12-23, owner confirms before main
+  {
+    operation: 'finance.payment_status.read',
+    requirement: 'BP-PAYMENT-STATUSREAD-001',
+    binding: 'GET /api/v1/payments/status/:reference',
+    ledger: 'BM-242',
+  },
+  // PENDING REGISTRATION: the current transition read; no registered id covers it.
+  // Ledger BM-242. Review: verifier report to be named at the join (this cloud
+  // build: docs/evidence/cloud-reports/b1229-unavailable-status-reads-report.json)
+  // supervisor ruling 2026-12-23, owner confirms before main
+  {
+    operation: 'employment.transition.current_read',
+    requirement: 'BP-EMPLOYMENT-CURRENTREAD-001',
+    binding: 'GET /api/v1/staff/:id/employment-transitions/current',
+    ledger: 'BM-242',
+  },
   // PENDING REGISTRATION: the publisher's list of approved, unpublished grades
   // (feature 01 FR-022). Ledger BM-242. Reason: no registered id covers a read
   // of unpublished versions; the publish row is on list A and would grow it.

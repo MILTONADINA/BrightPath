@@ -178,6 +178,9 @@ export const NAV_OPERATION_BINDINGS: Readonly<Record<string, string>> = Object.f
   '/platform-admin/admit-locale': 'profile.locale.admit',
   '/platform-admin/draft-inventory': 'ops.signal_inventory.draft',
   '/platform-admin/approve-inventory': 'ops.signal_inventory.approve',
+  // Feature 19 (J076): PaymentStatusPage reads GET /payments/initiations and
+  // /payments/status/:reference, @AdmitsSchoolGrant('finance.payment_status.read').
+  '/finance/payment-status': 'finance.payment_status.read',
 });
 
 /**

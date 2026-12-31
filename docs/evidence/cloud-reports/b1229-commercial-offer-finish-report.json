@@ -1,6 +1,6 @@
 {
   "verdict": "PARTIAL",
-  "head": "874dc853275f6ccb1d620a8a274d9d6fb55864c2",
+  "head": "da2c117bc4ed081795b3e49519178104e5eb02e4",
   "base": {
     "branch": "origin/feature/cloud-b1229-b3-commercial-offer-admission 76dc261086",
     "dev_merged": "7901315941 (dev moved on by 131 commits during the session; not merged again)"
@@ -12,14 +12,59 @@
     "F3 (MEDIUM): G5.5 pins written by scripts/census-pins.mjs, 3376/296 to 3379/308; spec 6/6 (ae8ad06263)",
     "F4 (MEDIUM): both new callers of the operator read listed in the INV-AUTHZ-355 SITES list (b6b4c3fb60)",
     "Real-route spec for the three offer routes with a grant-only holder, 13 tests: draft, second operator approves, paged list, author refused, step-up, revocation, seven refused callers on all three routes, DTO bounds (594ac29191, 35ccacb954)",
-    "Feature 36 FR-008.a, PROVISIONAL (owner confirms before main)"
+    "Feature 36 FR-008.a, PROVISIONAL (owner confirms before main)",
+    "Found after the first report, caused by this branch: the G3.6 nested-shape census was red on TenancyLifecycleCreateOfferDto.entitlements; values are now one level of boolean, number or string (feature 36 FR-008.b, PROVISIONAL)",
+    "Found after the first report, caused by this branch: 12 operator operations were unclassified in the separation-of-duty census; classified as two-actor with proof paths or single-actor"
   ],
   "spec_map": [
-    { "criterion": "F1", "clause": "INV-AUTHZ-350", "test": "platform-operator-authority.INV-AUTHZ-350.spec.ts, the two revoke and reissue admission cases", "red": "closes over every route: received .../administrator-invitations/:id/reissue and /revoke", "green": "both cases passed", "code": "backend/src/auth/platform-routes-outside-roles-guard.spec-helper.ts" },
-    { "criterion": "F2", "clause": "INV-AUTHZ-167", "test": "production-mode-admission-census.spec.ts", "red": "ops.signal_inventory.approve row: undefined", "green": "Tests: 3 passed", "code": "docs/security/inventories/production-mode-admission-census.json" },
-    { "criterion": "F3", "clause": "PREFLIGHT G5.5", "test": "release-operation-disabled.census.G5.5.spec.ts", "red": "compiledBindings 3376 expected, 3379 received", "green": "Tests: 6 passed", "code": "backend/src/common/guards/release-operation-disabled.census.G5.5.pins.json" },
-    { "criterion": "F4", "clause": "INV-AUTHZ-355", "test": "platform-authority-sites.INV-AUTHZ-355.spec.ts SITES", "red": "none: a missing row does not fail this spec (finding was by reading)", "green": "both rows pass", "code": "backend/src/auth/role-grants/platform-authority-sites.INV-AUTHZ-355.spec.ts" },
-    { "criterion": "grant-only admission", "clause": "feature 36 FR-008.a, INV-AUTHZ-044, INV-AUTHZ-350", "test": "commercial-offer.stored-operator-grant.FR-008.spec.ts", "red": "none: the code predates the test", "green": "Tests: 13 passed", "code": "backend/src/auth/role-grants/operator-grant-admission.helper.ts:37" }
+    {
+      "criterion": "F1",
+      "clause": "INV-AUTHZ-350",
+      "test": "platform-operator-authority.INV-AUTHZ-350.spec.ts, the two revoke and reissue admission cases",
+      "red": "closes over every route: received .../administrator-invitations/:id/reissue and /revoke",
+      "green": "both cases passed",
+      "code": "backend/src/auth/platform-routes-outside-roles-guard.spec-helper.ts"
+    },
+    {
+      "criterion": "F2",
+      "clause": "INV-AUTHZ-167",
+      "test": "production-mode-admission-census.spec.ts",
+      "red": "ops.signal_inventory.approve row: undefined",
+      "green": "Tests: 3 passed",
+      "code": "docs/security/inventories/production-mode-admission-census.json"
+    },
+    {
+      "criterion": "F3",
+      "clause": "PREFLIGHT G5.5",
+      "test": "release-operation-disabled.census.G5.5.spec.ts",
+      "red": "compiledBindings 3376 expected, 3379 received",
+      "green": "Tests: 6 passed",
+      "code": "backend/src/common/guards/release-operation-disabled.census.G5.5.pins.json"
+    },
+    {
+      "criterion": "F4",
+      "clause": "INV-AUTHZ-355",
+      "test": "platform-authority-sites.INV-AUTHZ-355.spec.ts SITES",
+      "red": "none: a missing row does not fail this spec (finding was by reading)",
+      "green": "both rows pass",
+      "code": "backend/src/auth/role-grants/platform-authority-sites.INV-AUTHZ-355.spec.ts"
+    },
+    {
+      "criterion": "grant-only admission",
+      "clause": "feature 36 FR-008.a, INV-AUTHZ-044, INV-AUTHZ-350",
+      "test": "commercial-offer.stored-operator-grant.FR-008.spec.ts",
+      "red": "on dev 7901315941 with only this spec copied in (no ruling code): 5 failed, 8 passed; 'drafts, a second operator approves, and the list is paged' Expected: 201 Received: 403",
+      "green": "Tests: 13 passed",
+      "code": "backend/src/auth/role-grants/operator-grant-admission.helper.ts:37"
+    },
+    {
+      "criterion": "offer entitlement shape",
+      "clause": "feature 36 FR-008.b",
+      "test": "G3.6.release-route-validation-census.spec.ts, hostile nested shape",
+      "red": "received + POST /api/v1/platform/commercial-offers TenancyLifecycleCreateOfferDto.entitlements",
+      "green": "src/common/validation/G3.6 and src/tenancy-lifecycle: 474 passed",
+      "code": "backend/src/tenancy-lifecycle/dto/commercial-offer.dto.ts"
+    }
   ],
   "test_limits": [
     "SupabaseGuard and the two session-fact readers (request snapshot second factor, validated intake) are stand-ins, the same pattern as verifier L5; RolesGuard, the grant reads, authority, step-up verifier and service are real",
@@ -28,15 +73,24 @@
     "The release-restricted refusal of the three offer routes is pinned by the production-mode admission census, not by this spec"
   ],
   "changed_assertions": [
-    { "file": "backend/src/tenancy-lifecycle/tenancy-lifecycle-controllers.cov.spec.ts", "old": "assertGranted toHaveBeenCalledWith(ACTOR, 'saas.catalog.manage')", "new": "assertGranted toHaveBeenCalledWith(ACTOR, 'saas.catalog.manage', req)", "why": "the branch passes the request so the grant door can read the second factor; the branch had left this spec red" }
+    {
+      "file": "backend/src/tenancy-lifecycle/tenancy-lifecycle-controllers.cov.spec.ts",
+      "old": "assertGranted toHaveBeenCalledWith(ACTOR, 'saas.catalog.manage')",
+      "new": "assertGranted toHaveBeenCalledWith(ACTOR, 'saas.catalog.manage', req)",
+      "why": "the branch passes the request so the grant door can read the second factor; the branch had left this spec red"
+    }
   ],
   "commits": [
     "6fd8766bb8 merge current dev",
     "b6b4c3fb60 F1, F4",
-    "ae8ad06263 F2, F3 (pins and inventory written by their writers on a brief-wins reading; the rules file's no-pin line points the other way, so a joiner may drop this commit and redo the writes)",
+    "ae8ad06263 F2, F3",
     "594ac29191 spec and FR-008.a",
     "35ccacb954 spec tidy",
-    "874dc85327 stale assertion"
+    "874dc85327 stale assertion",
+    "62b607573e first report",
+    "f801354c5e offer entitlement shape",
+    "413e70db6c separation-of-duty census",
+    "da2c117bc4 lint"
   ],
   "checks": {
     "tsc": "backend tsc --noEmit --incremental false: exit 0",
@@ -46,16 +100,28 @@
     "openapi": "the stock check-openapi-freshness.mjs fails to build on 'Cannot find name jest' (app-module-routes.spec-helper.ts); a scratch copy with jest types added reports backend/openapi.json matches a fresh export",
     "unbounded-queries": "PASS: 8970 backend files, 1885 findMany calls, zero unbounded",
     "god-files": "PASS: 8462 source files scanned with four per-tree floors",
-    "ratchets_36_43_44": "all four commands PASS, head and base",
-    "persistence_contract": "exit 1, output identical to dev (platform_price_list tables, on dev)",
-    "migration_rls": "exit 1, output identical to dev",
-    "restore_note_dependencies": "exit 1, output identical to dev",
-    "wire_contract": "exit 1; dev's lines plus one from this branch: scripts/wire-contract-inventory.json is stale",
-    "release_catalogue": "check-release-catalogue.mjs: head 30 failures, dev 17. The 13 added: 11 STALE_UNMAPPED_BASELINE (routes this branch catalogued) and 2 UNMAPPED_ROUTE (operator revoke and re-issue)"
+    "ratchets_36_43_44": [
+      "PASS: classifier selftest — 45 shapes classified correctly",
+      "PASS: 674 Flutter test files — 0 orphans",
+      "PASS: 29 selftest cases",
+      "PASS",
+      "PASS: behavioural-proof selftest — 32 shapes classified correctly",
+      "PASS",
+      "PASS: 34 cross-surface source-proof selftest cases",
+      "PASS"
+    ],
+    "persistence_contract": "NEW   FR-014 MISSING_TENANT_WITHOUT_CLOSED_CLASS platform_trial_term_versions - no tenant_id and no closed catalogue class declared in a migration header (whole output identical to dev)",
+    "migration_rls": "new violation platform_trial_term_versions: unclassified-no-tenant-id (identical to dev)",
+    "restore_note_dependencies": "FAIL: restore-note dependencies - 292 notes, 29 problems (identical to dev)",
+    "wire_contract": "FAIL: committed scripts/wire-contract-inventory.json is stale: run node scripts/check-wire-contract-roundtrip.mjs --write (this line is the branch's; the other lines are dev's)",
+    "release_catalogue": "release-catalogue: entries=315 failures=30 catalogue_unmapped_binding_total=3071 unmapped_new=19. dev: 17 failures. Added: 11 STALE_UNMAPPED_BASELINE and 2 UNMAPPED_ROUTE (operator revoke and re-issue)",
+    "jest_release_catalogue_folder": "55 suites, 621 tests, 2 failed, both failing on dev too: release-catalogue-fr-007 'immutable and one per binding', release-catalogue-rows15-22 'contiguous block'. No new operation id was added by this session, so the three-segment check of the verifier stands",
+    "jest_wider": "src/common plus 114 other spec files that read the catalogue, routes or openapi. Default config: head 13308 tests, 66 failed; dev 13296, 65 failed; one head-only failure (G3.6, fixed after that run). controller-contract-invariants.spec.ts ran out of worker memory on both. Contract config: 200 tests, 8 failed on both, the same names (includes release-root-selected-ids, red on dev)"
   },
   "dev_reds_seen": [
     "INV-AUTHZ-350 closed list: four /platform/institution-schema-variants routes are unlisted (attributed to dev: same failure on the base run)",
-    "INV-AUTHZ-355 profile writers: src/boarding/assignment-approver.runner.mjs is unlisted (same on base)"
+    "INV-AUTHZ-355 profile writers: src/boarding/assignment-approver.runner.mjs is unlisted (same on base)",
+    "Other censuses red on dev and on head alike, not fixed here: separation-of-duty (12 ids remain, all dev's), G3.3 enumeration, G3.6 none remaining, dto-invariants FR-003/FR-004, staging-approve-duty-admission, sync-conflict-content-read"
   ],
   "join_steps": [
     "node scripts/check-wire-contract-roundtrip.mjs --write",
@@ -63,6 +129,7 @@
     "Carried from the earlier reports and not checked here: Dart SDK regeneration, environment-variable inventory, role-grant-rebinding spec (red on dev too)"
   ],
   "missing": [
+    "G3.3 authority census (src/common/tenancy/G3.3.first-half-operations.spec.ts): this branch's 12 operations have no scenario row (ops.signal_inventory.approve and draft, profile.budget.record, profile.claims.check, profile.locale.admit, release.cohort.read, release.manifest.admit, read and transition, saas.catalog.offer_list, offer_draft and offer_approve). The census is already red on dev for other ids; each row needs a real prover and NOT_PROVEN may not grow. Not written",
     "Menu entry for /platform-admin/commercial-offers, and the screen itself for a grant-only operator: no binding in navOperationBindings.ts, so ProtectedRoute.tsx:185-187 with grantRouting.ts:84 does not admit a person without the platform_admin label; the route is not in release/enabled-screens.ts; no capability id is emitted for saas.catalog.*. Needs the requirement registration and admission (BP-SAAS-CATALOG-001 stays off)",
     "Portal revoke and re-issue controls: GET /me/capabilities emits no id for them to a tenant-less operator (platform-operator-operations.helper.ts:47-55 and :86-88; BP-INVITATION-REISSUE-001 is a school_administrator operation, first-school-role.catalogue.ts:186-201), and both routes are refused in a release runtime until the owner places them in one",
     "Catalogue rows of the three offer routes still describe a roster entry only and an audit the service does not write (verifier L3); not on lines this branch needed to change"
@@ -72,9 +139,20 @@
     "Verifier LOW findings L1 to L5 left open"
   ],
   "questions": [
+    "Pins and production-mode inventory (ae8ad06263) were written by their repo writers because the brief says to fix F2 and F3; the rules file says no pin changes. Default taken: keep. A joiner can drop the commit and redo the writes",
     "The release-catalogue check reports the operator revoke and re-issue routes as new unmapped routes, while INV-AUTHZ-352 says they MUST carry no typed release-catalogue entry. PROVISIONAL default taken: no entry (admits nobody). Should they get a disabled row with their own pending id, and the clause be amended?",
     "Carried: any live platform_operator grant answers exactly saas.catalog.manage and saas.catalog.approve, so one operator drafts and another approves. Should the grant instead name the capability? (PROVISIONAL default kept)",
     "Carried: the second factor is required on the offer list read too (PROVISIONAL)",
-    "Feature 96 now has two FR-013 entries from this branch and dev (dev already has two of its own); renumbering left to whoever owns the file"
-  ]
+    "Feature 96 now has two FR-013 entries from this branch and dev (dev already has two of its own); renumbering left to whoever owns the file",
+    "Offer entitlements have no specified shape. PROVISIONAL default taken: flat scalar values only, which refuses more than before. Do real terms need nested values?"
+  ],
+  "six_points_offer_admission": {
+    "1_real_route": "holds: the three routes are driven over HTTP",
+    "2_stored_holder_real_wiring": "holds for the guard, grant reads and module bindings; data store in memory, SupabaseGuard and session facts stood in",
+    "3_emitted_BP_capability_id": "does not hold: GET /me/capabilities emits no id for saas.catalog.*",
+    "4_grant_written_by_product_chain": "writer exists (POST /api/v1/access/role-grants/platform writes role platform_operator, platform-grant-issue.helper.ts:171); the chain is not driven by a test",
+    "5_way_in": "does not hold: no menu entry; a tenant-less person without the platform_admin label is sent to /setup-required (ProtectedRoute.tsx:185-187 and :208-215)",
+    "6_producible_record": "an offer is drafted and approved through these routes by two grant holders; not exercised against a database"
+  },
+  "six_points_invitation_revoke_reissue": "1 and 2 hold by the branch's INV-AUTHZ-352 spec (session facts stood in); 3 and 5 do not (no emitted id, no screen); 4 and 6 not exercised"
 }

@@ -29,14 +29,11 @@ interface School {
 }
 
 /**
- * FR-019.j: `new|old` component pairs a second person approved as additional
- * for this school and year.
+ * FR-019.j: `new|old` fee keys a second person approved as additional for this
+ * school and year. An approval is for those two fees only, never for what
+ * counts as the same fee as either: a link recorded later must not stretch it.
  */
-async function approvedAdditions(
-  tx: Tx,
-  school: School,
-  find: (key: string) => string,
-): Promise<Set<string>> {
+async function approvedAdditions(tx: Tx, school: School): Promise<Set<string>> {
   const rows = await tx.finance_fee_additions.findMany({
     where: {
       tenant_id: school.tenantId,
@@ -48,9 +45,7 @@ async function approvedAdditions(
     select: { new_fee_key: true, old_fee_key: true },
     take: 1_000,
   });
-  return new Set(
-    rows.map((row) => `${find(row.new_fee_key)}|${find(row.old_fee_key)}`),
-  );
+  return new Set(rows.map((row) => `${row.new_fee_key}|${row.old_fee_key}`));
 }
 
 /**
@@ -80,7 +75,7 @@ export async function judgeFees(
   const inVersion = new Set(lines.map(keyOf));
   const heldKeys = (rows: readonly HeldFee[]) => new Set(rows.map(keyOf));
   const additional = held.length
-    ? await approvedAdditions(tx, school, find)
+    ? await approvedAdditions(tx, school)
     : new Set<string>();
   const taken = new Set<string>();
   return lines.map((line): FeeVerdict => {
@@ -99,7 +94,8 @@ export async function judgeFees(
       // An unreadable fee is treated as the same kind: refuse, never rebill.
       return (
         !inVersion.has(keyOf(row)) &&
-        !additional.has(`${key}|${keyOf(row)}`) &&
+        // An unreadable fee matches no approval.
+        !(ref && billed && additional.has(`${ref.key}|${billed.key}`)) &&
         (!ref || !billed || mayBeSameFee(ref, billed))
       );
     });

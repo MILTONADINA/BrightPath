@@ -135,3 +135,43 @@ describe('splitAlreadyBilled', () => {
     ).toEqual(['due', 'unrecorded']);
   });
 });
+
+describe('FR-019.j an approval counts only for its two recorded fees', () => {
+  // C was linked to A and D to B after a second person approved A beside B.
+  const fees = [
+    ['a', null],
+    ['b', null],
+    ['c', 'a'],
+    ['d', 'b'],
+  ].map(([id, lineage_id]) => ({
+    id,
+    lineage_id,
+    category: 'levy',
+    grade_level_id: null,
+  }));
+  const tx = {
+    finance_fee_items: { findMany: jest.fn().mockResolvedValue([]) },
+    finance_fee_additions: {
+      findMany: jest
+        .fn()
+        .mockResolvedValue([{ new_fee_key: 'a', old_fee_key: 'b' }]),
+    },
+    fee_structures: { findMany: jest.fn().mockResolvedValue(fees) },
+  } as never;
+
+  it.each([
+    ['a', 'b', 'due'],
+    ['c', 'b', 'unrecorded'],
+    ['a', 'd', 'unrecorded'],
+  ])('%s beside billed %s is %s', async (line, billed, verdict) => {
+    expect(
+      await judgeFees(
+        tx,
+        { tenantId: 't', organizationId: 'o', academicYearId: 'y' },
+        [{ ...use(line), perTerm: false }],
+        [{ ...use(billed), perTerm: false, termId: null }],
+        null,
+      ),
+    ).toEqual([verdict]);
+  });
+});

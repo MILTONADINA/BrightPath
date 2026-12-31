@@ -47,6 +47,9 @@ describe('LmsReadsService', () => {
         findMany: jest.fn().mockResolvedValue([]),
       },
       lms_capability_profile: { findMany: jest.fn().mockResolvedValue([]) },
+      lms_guardian_grant_decisions: {
+        findMany: jest.fn().mockResolvedValue([]),
+      },
       lms_material_guardian_grants: {
         findMany: jest.fn().mockResolvedValue([]),
       },

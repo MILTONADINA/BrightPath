@@ -70,6 +70,9 @@ describe('lms material audiences satisfy INV-TRUTH-004', () => {
     prisma.student_guardians.findMany.mockImplementation((query: any) =>
       cap(links, query),
     );
+    prisma.lms_guardian_grant_decisions = {
+      findMany: jest.fn().mockResolvedValue([]),
+    };
     prisma.lms_material_guardian_grants = {
       findMany: jest.fn().mockResolvedValue([
         {

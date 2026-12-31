@@ -151,6 +151,8 @@ export interface LmsUnlockOverrideInput {
   moduleId: string;
   learnerId?: string;
   correctedVersion: number;
+  /** Completion only: the latest evidence version the author saw. */
+  seenEvidenceVersion?: number;
   reason: string;
   intentId: string;
 }
@@ -166,6 +168,7 @@ export async function recordLmsUnlockOverride(input: LmsUnlockOverrideInput): Pr
     reason: input.reason,
   };
   if (input.kind === 'completion' && input.learnerId) body.learner_id = input.learnerId;
+  if (input.kind === 'completion') body.seen_evidence_version = input.seenEvidenceVersion;
   const { data } = await backendApi.post<LmsUnlockOverrideResult>(
     `/lms/courses/${encodeURIComponent(input.courseId)}/overrides`,
     body,

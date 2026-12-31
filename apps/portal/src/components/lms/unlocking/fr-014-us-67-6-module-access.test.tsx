@@ -143,6 +143,26 @@ describe('FR-014 / US-67.6 module access section', () => {
     expect(post).not.toHaveBeenCalled();
   });
 
+  it('FR-014.a sends the latest completion-evidence version its author saw', async () => {
+    serve(['lms.unlocking.override']);
+    post.mockResolvedValue({ data: { override_id: 'o-3', supersedes_id: null } });
+    withClient(<ModuleAccessSection courses={COURSES} organizationId={SCHOOL} />);
+    chooseCourse();
+    fireEvent.click((await screen.findAllByRole('button', { name: /correct unlocking/i }))[0]);
+    const dialog = await screen.findByRole('dialog');
+    fireEvent.click(within(dialog).getByRole('radio', { name: /completion-evidence version/i }));
+    const type = (label: RegExp, value: string) => fireEvent.change(within(dialog).getByRole('textbox', { name: label }), { target: { value } });
+    fireEvent.change(within(dialog).getByRole('spinbutton', { name: /corrected completion-evidence version/i }), { target: { value: '1' } });
+    type(/learner profile id/i, A);
+    type(/reason/i, 'Marked in error');
+    const record = within(dialog).getByRole('button', { name: /record override/i });
+    expect(record).toBeDisabled();
+    fireEvent.change(within(dialog).getByRole('spinbutton', { name: /latest version you have seen/i }), { target: { value: '2' } });
+    fireEvent.click(record);
+    await waitFor(() => expect(post).toHaveBeenCalledTimes(1));
+    expect(post.mock.calls[0][1]).toMatchObject({ kind: 'completion', corrected_version: 1, seen_evidence_version: 2 });
+  });
+
   it('asks for a school instead of reading when the account has none', () => {
     serve(['lms.unlocking.override']);
     withClient(<ModuleAccessSection courses={COURSES} organizationId={null} />);

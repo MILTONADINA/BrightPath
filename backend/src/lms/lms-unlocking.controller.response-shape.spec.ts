@@ -7,6 +7,7 @@ import {
   SCHOOL,
   TENANT,
   actorOf,
+  holdsCapability,
   uuid,
 } from './lms-discussion.spec-helper';
 
@@ -35,7 +36,10 @@ describe('INV-CONTRACT-023 unlocking responses match their published DTOs', () =
 
   it('saveGraph and override: a saved graph, its replay, a first and a superseding override', async () => {
     const graphs = new LmsUnlockingGraphService(db.prisma());
-    const overrides = new LmsUnlockingOverrideService(db.prisma());
+    const overrides = new LmsUnlockingOverrideService(
+      db.prisma(),
+      holdsCapability,
+    );
     const graphBody = {
       intent_id: uuid(),
       organization_id: SCHOOL,
@@ -65,6 +69,7 @@ describe('INV-CONTRACT-023 unlocking responses match their published DTOs', () =
         module_id: B,
         learner_id: learner,
         corrected_version,
+        seen_evidence_version: 1,
         reason: 'revocation was an error',
       });
     const first = await override(1);

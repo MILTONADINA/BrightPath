@@ -41,9 +41,9 @@ export type DispatchAudienceClient = Pick<
 >;
 
 /**
- * A version that a later publication of this school supersedes is refused exactly
- * like an unknown audience. A row written before publication facts existed keeps
- * its earlier treatment.
+ * Only the published version in force may be dispatched to: a row that was never
+ * published, or that a later publication of this school supersedes, is refused
+ * exactly like an unknown audience.
  */
 async function assertAudienceInForce(
   tx: DispatchAudienceClient,
@@ -51,6 +51,7 @@ async function assertAudienceInForce(
   organizationId: string,
   definition: DispatchContext['audience'],
 ): Promise<void> {
+  if (definition.published_by === null) refuseDispatch();
   const successor = await tx.comm_dispatch_audiences.findFirst({
     where: {
       tenant_id: tenantId,

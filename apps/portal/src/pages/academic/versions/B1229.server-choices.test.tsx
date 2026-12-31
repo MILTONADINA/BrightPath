@@ -11,7 +11,9 @@ import { axe, toHaveNoViolations } from 'jest-axe';
 
 const api = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn(), request: vi.fn() }));
 vi.mock('@/lib/backend-api', () => ({ backendApi: api }));
-vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({}) }));
+vi.mock('@/contexts/AuthContext', () => ({
+  useAuth: () => ({ getCurrentOrganizationId: () => '5e1f0000-0000-4000-8000-000000000009' }),
+}));
 vi.mock('@/components/navigation/capability-projection/useCapabilityProjection', () => ({
   useIsOperationAdmitted: () => true,
   // The page also mounts the enrolment section, which stays hidden while the projection loads.
@@ -69,7 +71,11 @@ beforeEach(() => {
     '/academic/assignments/staff-choices': always(page([{ id: STAFF, staff_number: 'S-1', name: 'Amina Otieno' }])),
     '/academic/cohorts': always(page([cohort(COHORT, 'Grade 7 East'), cohort(NEXT_COHORT, 'Grade 7 West')])),
     '/academic/assignments': always(page([])),
+    '/academic/class-teachers': always(page([])),
     '/academic/calendars': always(page([])),
+    '/academic/level-structures/in-force': always({
+      data: { success: true, data: { on_date: '2027-01-04', version: { levels: [{ code: 'G7', name: 'Grade 7', ordinal: 1 }] } } },
+    }),
   };
   api.get.mockImplementation((url: string, config?: { params?: { cursor?: string } }) =>
     answers[url](config?.params?.cursor));
@@ -108,7 +114,7 @@ describe('B1229-AC4 cohort screen', () => {
     expect(await screen.findAllByRole('option')).toHaveLength(1);
     await user.click(screen.getByRole('option', { name: '2027, calendar version 2' }));
     await user.type(screen.getByLabelText('Cohort name'), 'Grade 7 East');
-    await user.type(screen.getByLabelText('Grade level code'), 'G7');
+    await choose(user, 'Grade level', /^Grade 7/);
     await user.type(screen.getByLabelText('Capacity'), '30');
     await user.click(screen.getByRole('button', { name: 'Publish cohort' }));
     await screen.findByText('Cohort Grade 7 East published as version 1.');

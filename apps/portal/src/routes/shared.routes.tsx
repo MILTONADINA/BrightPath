@@ -15,6 +15,7 @@ import { payrollRoutes } from "@/pages/staff/payroll/payroll.routes";
 import { routesInBuild } from "./release-profile-routes";
 import { RosterBatchRoutePage } from "@/pages/students/roster-batch/RosterBatchRoute";
 import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
+import { TeacherEntryGate } from "@/components/navigation/capability-projection/TeacherEntryGate";
 
 // All lazy-loaded page imports are centralized in shared.routes.imports.ts
 import {
@@ -65,9 +66,11 @@ export const sharedRoutes: RouteObject[] = [
       {
         index: true,
         element: (
-          <Suspense fallback={<LoadingSpinner />}>
-            <DashboardPage />
-          </Suspense>
+          <TeacherEntryGate href="/dashboard">
+            <Suspense fallback={<LoadingSpinner />}>
+              <DashboardPage />
+            </Suspense>
+          </TeacherEntryGate>
         ),
       },
     ],
@@ -92,7 +95,7 @@ export const sharedRoutes: RouteObject[] = [
     path: "/students",
     element: <RoleBasedLayout />,
     children: [
-      { index: true, element: createRBACRoute("/students", Students) },
+      { index: true, element: createRBACRoute("/students", Students, "/students") },
       {
         path: ":id/details",
         element: createRBACRoute("/students/:id/details", StudentDetails),
@@ -114,7 +117,7 @@ export const sharedRoutes: RouteObject[] = [
   rbacRoute("/classes", ClassesManagement),
   // FR-003 / O-13-1: absent from the release build (release-profile-routes.ts).
   ...routesInBuild([rbacRoute("/departments", Departments)]),
-  rbacRoute("/settings", Settings),
+  rbacRoute("/settings", Settings, "/settings"),
   rbacRoute("/reports", Reports),
   rbacRoute("/analytics", Analytics),
   {
@@ -123,7 +126,7 @@ export const sharedRoutes: RouteObject[] = [
     children: [
       {
         index: true,
-        element: createRBACRoute("/communication", Communication),
+        element: createRBACRoute("/communication", Communication, "/communication"),
       },
       {
         path: "hub",
@@ -132,7 +135,7 @@ export const sharedRoutes: RouteObject[] = [
     ],
   },
   rbacRoute("/households", HouseholdsPage),
-  rbacRoute("/calendar", Calendar),
+  rbacRoute("/calendar", Calendar, "/calendar"),
 
   // Library
   rbacRoute("/library", LibraryPage),
@@ -213,10 +216,10 @@ export const sharedRoutes: RouteObject[] = [
 
   // Grades
   rbacRoute("/grades/report-card-generator", ReportCardGenerator),
-  rbacRoute("/grades/class-entry", ClassGradeEntry),
+  rbacRoute("/grades/class-entry", ClassGradeEntry, "/grades/class-entry"),
   rbacRoute("/grades/rubrics", RubricsManager),
   rbacRoute("/grades/report-cards", ReportCardsGenerator),
-  rbacRoute("/grades/manager", GradesManager),
+  rbacRoute("/grades/manager", GradesManager, "/grades/manager"),
   rbacRoute("/grades/assessment/:id", AssessmentDetail),
 
   // Grading
@@ -225,15 +228,15 @@ export const sharedRoutes: RouteObject[] = [
   rbacRoute("/grading/scale", GradeScaleSnapshotPage),
 
   // Attendance
-  rbacRoute("/attendance/tracker", AttendanceTracker),
+  rbacRoute("/attendance/tracker", AttendanceTracker, "/attendance/tracker"),
   rbacRoute("/attendance/mark/:classId", MarkAttendance),
   rbacRoute("/attendance/stats", AttendanceStatsDashboard),
   // F-010: single attendance-session view ("View session" button)
   rbacRoute("/attendance/session/:id", AttendanceSessionDetail),
   // Feature 31: policy (admin capability routes) and configured-session marking (admin + teacher)
   rbacRoute("/attendance/policy", AttendancePolicyAdmin),
-  rbacRoute("/attendance/configured/mark", ConfiguredSessionMark),
-  rbacRoute("/teacher/attendance/configured", ConfiguredSessionMark),
+  rbacRoute("/attendance/configured/mark", ConfiguredSessionMark, "/teacher/attendance/configured"),
+  rbacRoute("/teacher/attendance/configured", ConfiguredSessionMark, "/teacher/attendance/configured"),
 
   // Academic
   rbacRoute("/academic/grade-levels", GradeLevelsManager),
@@ -244,7 +247,7 @@ export const sharedRoutes: RouteObject[] = [
   rbacRoute("/academic/enrollments/:classId?", EnrollmentsManager),
   // BP-ASSESSMENT-POLICY-001 (publish/supersede) and BP-ASSESSMENT-DEFINE-001 (define)
   rbacRoute("/academic/assessment-policies", AssessmentPolicyManager),
-  rbacRoute("/academic/assessment-definitions", AssessmentDefinitionsPage),
+  rbacRoute("/academic/assessment-definitions", AssessmentDefinitionsPage, "/academic/assessment-definitions"),
 
   // Settings
   rbacRoute("/settings/sessions", SessionManagement),

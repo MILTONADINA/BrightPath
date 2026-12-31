@@ -29,7 +29,8 @@
 --   users.password_hash and users.two_factor_secret and sets a quarantine description for both
 --   columns.
 --   Revert first the later migrations that mention these objects
---   (20261127020000_gate73_history_no_truncate_guards,
+--   (20261229225300_security_profile_version_lifecycle,
+--   20261127020000_gate73_history_no_truncate_guards,
 --   20261110124536_34_session_custody_audit_events).
 --   Reversal is a new migration that removes, in this order, the tables custody_evidence_receipts,
 --   security_profile_versions, then the function bpa_session_custody_reject_change().

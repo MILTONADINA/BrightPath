@@ -42,6 +42,7 @@ export const DEPARTMENT_FAMILY_NAVIGATION: Readonly<Record<string, DepartmentFam
     "/library": "BP-DEPT-LIBRARY-001",
     "/librarian/dashboard": "BP-DEPT-LIBRARY-001",
     "/security/dashboard": "BP-DEPT-SECURITY-001",
+    "/security/incidents": "BP-DEPT-SECURITY-001",
     "/admin/transport": "BP-DEPT-TRANSPORT-001",
     "/transport/dashboard": "BP-DEPT-TRANSPORT-001",
     "/transport/handover-authorities": "BP-DEPT-TRANSPORT-001",

@@ -92,6 +92,7 @@
 - **FR-015** (BP-SCHOOL-MOVE-001): Moving a leaf school MUST require current source and destination authorization within the permitted tenant topology; a cross-tenant move or source-only grant is refused; history and one-school-per-leaf predicates remain attributable; partial reparenting MUST never be exposed as complete.
 - **FR-016** (BP-SCHOOL-RENAME-001): Renaming MUST append a display-name version without changing tenant, group or school identity or any academic/financial reference; duplicate replay returns the same version; a label MUST NOT grant access.
 - **FR-017** (BP-STAFF-SCHOOL-TRANSFER-001): Transferring staff between sibling schools MUST require both source and destination authority (source-only or destination-only is refused), yield one attributable transition under concurrency, keep prior assignment history, and `school_id` editing MUST NOT broaden resource access.
+- **FR-017a** (BP-STAFF-SCHOOL-TRANSFER-001, PROVISIONAL, ledger BM-074; owner confirms before main): The transfer screen MUST offer the source school's staff as a list read from `GET /api/v1/organization/staff-transfers/candidates`, admitted as the transfer itself is (`staff.school.transfer`: the live recorded owner with its `TENANT_LIFECYCLE` step-up, without a role label). It reads one school of the caller's own tenant and school scope, answers the minimized staff directory fields with at most 100 rows, and a school of another tenant answers like one that does not exist. A support session is refused. `GET /api/v1/staff` is not widened.
 - **FR-018** (BP-TENANT-CANCEL-001): Cancellation of commercial service MUST be distinct from deletion: notice and appeal, effective time, billing and provider stop, retained access and reactivation eligibility follow the approved policy under replay and partial failure; cancelling MUST NOT cascade-delete data and a single flag MUST NOT erase pending recovery or audit.
 - **FR-019** (BP-TENANT-DELETE-001): Deletion MUST be an identity-verified, resumable, data-class and jurisdiction-specific plan: legal holds and immutable-history exceptions win; Auth, database, storage, search, event, job, cache, device, provider and backup outcomes are inventoried; partial failure resumes idempotently; irreversible omissions are disclosed; hold, provider or backup failure keeps explicit partial outcomes until reconciled.
 - **FR-020** (BP-TENANT-DELETE-001): In FIRST_SCHOOL_PORTAL_V1 the operation is not enabled (LB-06-F12): deletion and data return arrive only through a later same-profile increment; until then the fallback is retain-and-restrict.
@@ -208,7 +209,7 @@ Tenant is the subscription, isolation and network boundary; a group tenant has o
 | Rule | Requirement |
 |------|-------------|
 | **Lifecycle authority** | Restrict, lift, activate, suspend, cancel and delete are platform-operator control-plane operations (closed catalogue class, server-derived tenant selection); a tenant administrator may request cancellation only where policy allows, never delete. |
-| **School scope** | School operations require the authorized group/tenant owner for create and move (source and destination), the leaf scope for rename and archive, and both school scopes for staff transfer. |
+| **School scope** | School operations require the authorized group/tenant owner for create and move (source and destination), the leaf scope for rename and archive, and both school scopes for staff transfer. PROVISIONAL (ledger BM-074; owner confirms before main): the only authority built for create, rename, move, archive, transfer and their reads is the recorded tenant owner, so their release catalogue rows have scope `TENANT`; each still predicates the tenant and the named school. No leaf-scoped principal is admitted. |
 | **Read/write scope** | Every tenant/school/resource query predicates `tenant_id` and the applicable leaf `organization_id`; a null organization is never a wildcard. |
 | **Cross-tenant** | Foreign tenant or school ids return 404; slug or domain collisions reveal nothing about the other tenant. |
 | **Delegation ceiling** | An administrator cannot grant lifecycle capabilities above their own; operators cannot act on school content (LB-06-F09). |
@@ -730,6 +731,13 @@ BLUEPRINT.md spans: section 3 (3.1 tenant and leaf-school topology, 3.4 atomic p
 *   **Then** the one-sided transfers are refused
 *   **And** one attributable transition results and prior assignment history persists
 *   **And** editing school_id does not broaden resource access
+
+#### Scenario: AS-FR-017a-1 — the person to transfer is chosen from a list
+*Requirement FR-017a. Tests: `FR-017a` cases in `backend/src/auth/role-grants/testing/tenant-owner-routes.repo-contract.test.ts` and `apps/portal/src/pages/tenancy-lifecycle/FR-017a.StaffTransferForm.test.tsx`.*
+*   **Given** the recorded tenant owner, stepped up, on the transfer screen
+*   **When** the source school is chosen
+*   **Then** only that school's staff are offered, and the chosen person is transferred
+*   **And** without the owner record, after it ended, in a support session, or for another tenant's school, nothing is listed
 
 ---
 

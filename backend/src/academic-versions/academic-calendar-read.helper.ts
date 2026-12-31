@@ -118,6 +118,7 @@ export async function listCalendarViews(
   organizationId: string,
   query: RecordBoundaryCalendarListQueryDto,
 ): Promise<{
+  pagination: 'LIVE_KEYSET';
   data: CalendarView[];
   meta: { limit: number; hasMore: boolean };
 }> {
@@ -144,6 +145,7 @@ export async function listCalendarViews(
     page.map((r) => r.id),
   );
   return {
+    pagination: 'LIVE_KEYSET' as const,
     data: page.map((r) => toCalendarView(r, terms.get(r.id) ?? [])),
     meta: { limit, hasMore },
   };

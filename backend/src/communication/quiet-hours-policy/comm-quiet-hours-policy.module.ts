@@ -3,16 +3,18 @@ import { ApproverGrantsModule } from '../../approver-grants/approver-grants.modu
 import { NamedApproverService } from '../../approver-grants/named-approver.service';
 import { PrismaModule } from '../../prisma/prisma.module';
 import { COMM_SCHOOL_APPROVERS } from '../audiences/comm-approver.port';
-import { COMM_CAPABILITY_GRANTS } from '../outbox/comm-capability-grants';
-import { StoredCommCapabilityGrants } from '../outbox/comm-stored-grants';
+import {
+  COMM_CAPABILITY_GRANTS,
+  DenyAllCommCapabilityGrants,
+} from '../outbox/comm-capability-grants';
 import { CommQuietHoursDraftService } from './comm-quiet-hours-draft.service';
 import { CommQuietHoursPolicyController } from './comm-quiet-hours-policy.controller';
 import { CommQuietHoursReadService } from './comm-quiet-hours-read.service';
 import { CommQuietHoursSignService } from './comm-quiet-hours-sign.service';
 
 /**
- * The signer is a school-named approver (approver grants); drafting needs the
- * stored communication.dispatch school grant (feature 30 FR-073).
+ * The signer is the approver-grants adapter; it refuses until its closed list
+ * carries `communication.quiet_hours`. The capability port still refuses.
  */
 @Module({
   imports: [PrismaModule, ApproverGrantsModule],
@@ -21,7 +23,7 @@ import { CommQuietHoursSignService } from './comm-quiet-hours-sign.service';
     CommQuietHoursDraftService,
     CommQuietHoursSignService,
     CommQuietHoursReadService,
-    { provide: COMM_CAPABILITY_GRANTS, useClass: StoredCommCapabilityGrants },
+    { provide: COMM_CAPABILITY_GRANTS, useClass: DenyAllCommCapabilityGrants },
     { provide: COMM_SCHOOL_APPROVERS, useExisting: NamedApproverService },
   ],
 })

@@ -1,12 +1,12 @@
 {
   "totals": {
-    "fields": 494,
-    "decimal": 202,
+    "fields": 493,
+    "decimal": 201,
     "date": 292,
-    "mappedFields": 46,
-    "mappings": 49,
+    "mappedFields": 45,
+    "mappings": 50,
     "unmapped": 448,
-    "handlersWithResponseDto": 1033
+    "handlersWithResponseDto": 1020
   },
   "mapped": [
     {
@@ -17,7 +17,7 @@
       "property": "duration_years",
       "dtoFile": "backend/src/institution-rules/dto/academic-programme-response.dto.ts",
       "projected": true,
-      "handler": "backend/src/institution-rules/academic-programme.controller.ts:76",
+      "handler": "backend/src/institution-rules/academic-programme.controller.ts:77",
       "decimalScale": 1
     },
     {
@@ -162,8 +162,28 @@
       "dto": "EnrolmentExitView",
       "property": "ended_on",
       "dtoFile": "backend/src/enrollments/dto/enrolment-exit-response.dto.ts",
-      "projected": false,
-      "handler": "backend/src/enrollments/enrolment-exit.controller.ts:56"
+      "projected": true,
+      "handler": "backend/src/enrollments/enrolment-exit.controller.ts:57"
+    },
+    {
+      "model": "enrolment_membership_ends",
+      "field": "ended_on",
+      "kind": "Date",
+      "dto": "EnrolmentMembershipListItem",
+      "property": "ended_on",
+      "dtoFile": "backend/src/enrolment-create/dto/enrolment-response.dto.ts",
+      "projected": true,
+      "handler": "backend/src/enrolment-create/enrolment-membership-list.controller.ts:40"
+    },
+    {
+      "model": "enrolment_memberships",
+      "field": "effective_from",
+      "kind": "Date",
+      "dto": "EnrolmentMembershipListItem",
+      "property": "effective_from",
+      "dtoFile": "backend/src/enrolment-create/dto/enrolment-response.dto.ts",
+      "projected": true,
+      "handler": "backend/src/enrolment-create/enrolment-membership-list.controller.ts:40"
     },
     {
       "model": "enrolment_memberships",
@@ -340,17 +360,6 @@
       "dtoFile": "backend/src/finance/dto/payment-by-reference-response.dto.ts",
       "projected": false,
       "handler": "backend/src/finance/payments-gateway.controller.ts:60",
-      "decimalScale": 2
-    },
-    {
-      "model": "plan_addon_catalog",
-      "field": "price",
-      "kind": "Decimal",
-      "dto": "PlanCatalogueEntryDto",
-      "property": "price",
-      "dtoFile": "backend/src/plan-catalogue/dto/plan-catalogue.dto.ts",
-      "projected": false,
-      "handler": "backend/src/plan-catalogue/plan-catalogue.controller.ts:53",
       "decimalScale": 2
     },
     {
@@ -2577,6 +2586,13 @@
       "serializer": "backend/src/tvet/tvet-placement-assessment-schema.helper.ts:239"
     },
     {
+      "model": "plan_addon_catalog",
+      "table": "plan_addon_catalog",
+      "field": "price",
+      "kind": "Decimal",
+      "serializer": "backend/src/billing/billing-catalog.service.ts:34"
+    },
+    {
       "model": "plan_definitions",
       "table": "plan_definitions",
       "field": "monthly_price",
@@ -2876,13 +2892,6 @@
       "field": "points",
       "kind": "Decimal",
       "serializer": "backend/src/grades/rubrics-scoring-write.helper.ts:91"
-    },
-    {
-      "model": "school_trial_payments",
-      "table": "school_trial_payments",
-      "field": "amount",
-      "kind": "Decimal",
-      "serializer": "NONE"
     },
     {
       "model": "semesters",

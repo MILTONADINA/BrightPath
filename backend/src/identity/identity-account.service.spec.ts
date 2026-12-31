@@ -1,7 +1,10 @@
 import { ForbiddenException } from '@nestjs/common';
 import { IdentityAccountService } from './identity-account.service';
 import { assertRequirementAdmitted } from './identity-requirement-gate';
-import { assertIdentityCapability } from '../common/capabilities/identity.capabilities';
+import {
+  assertIdentityCapability,
+  rolesGrantIdentityCapability,
+} from '../common/capabilities/identity.capabilities';
 import { resolveActorRoleRows } from '../common/organization-scope.helper';
 import { selectBoundContext } from './identity-context-selection.helper';
 import { isAllowedStatusEdge } from './identity-account-status.rules';
@@ -16,8 +19,12 @@ jest.mock('./identity-requirement-gate', () => ({
 }));
 jest.mock('../common/capabilities/identity.capabilities', () => ({
   assertIdentityCapability: jest.fn(),
+  rolesGrantIdentityCapability: jest.fn(),
 }));
 jest.mock('../common/organization-scope.helper', () => ({
+  ...jest.requireActual<typeof import('../common/organization-scope.helper')>(
+    '../common/organization-scope.helper',
+  ),
   resolveActorRoleRows: jest.fn(),
 }));
 jest.mock('./identity-context-selection.helper', () => ({
@@ -52,6 +59,9 @@ function build() {
 beforeEach(() => {
   jest.resetAllMocks();
   edge.mockReturnValue(false);
+  // A tenant-wide administrator who holds the capability.
+  jest.mocked(rolesGrantIdentityCapability).mockReturnValue(true);
+  rowsFor.mockResolvedValue([{ role: 'admin', organization_id: null }]);
 });
 
 describe('IdentityAccountService disabled operations', () => {

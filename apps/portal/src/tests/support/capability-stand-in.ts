@@ -15,6 +15,7 @@ export const EMITTABLE_CAPABILITY_IDS: ReadonlySet<string> = new Set(generated.c
  */
 export const NAMED_ONLY_CAPABILITY_IDS: ReadonlySet<string> = new Set([
   ...generated.staging.school_grant_holder,
+  ...generated.staging.school_named_approver,
   ...generated.staging.comm_named_approver,
 ]);
 

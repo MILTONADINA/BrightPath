@@ -23,6 +23,8 @@ export interface Enrollment {
   grade_level_id: string; academic_year_id: string; term_id?: string; enrollment_date: string;
   status: 'pending' | 'active' | 'completed' | 'withdrawn' | 'transferred' | 'enrolled';
   withdrawal_date?: string; withdrawal_reason?: string; created_at: string; updated_at: string;
+  /** What the row is (FR-016.b); `id` serves only that kind's own actions. */
+  record_kind?: 'membership' | 'enrolment';
   students?: EnrollmentStudentRef;
   class_sections?: { id: string; name: string; grade_level?: { id: string; name: string } };
 }

@@ -188,12 +188,12 @@ describe('AC2 audience draft', () => {
     );
   });
 
-  it('asks no role row: the stored grant of the school decides', async () => {
+  it('refuses a drafter whose role scope does not cover the school', async () => {
     const w = await world();
-    w.rows.user_roles.length = 0;
-    await expect(w.drafts.draft(DRAFTER, draftDto())).resolves.toMatchObject({
-      drafted_by: IDS.drafter,
-    });
+    w.rows.user_roles[0].organization_id = IDS.otherSchool;
+    await expect(w.drafts.draft(DRAFTER, draftDto())).rejects.toThrow(
+      'not scoped to that school',
+    );
   });
 
   it('refuses a school of another tenant', async () => {
@@ -272,6 +272,10 @@ describe('AC2 audience draft', () => {
     await expect(
       w.drafts.draft(DRAFTER, draftDto({ reason: 'Another reason' })),
     ).rejects.toThrow('COMM_INTENT_REUSED');
+    w.rows.user_roles.push({
+      ...w.rows.user_roles[0],
+      user_id: IDS.approver,
+    });
     await expect(w.drafts.draft(APPROVER, draftDto())).rejects.toThrow(
       'COMM_INTENT_REUSED',
     );
@@ -498,20 +502,22 @@ describe('AC5 and AC6 audience reads', () => {
     foreign(w.rows.comm_audience_draft_members);
     const query = { organization_id: IDS.school, limit: 1 };
     const drafts = await w.reads.listDrafts(DRAFTER, query);
-    expect(drafts).toMatchObject({
-      pagination: 'LIVE_KEYSET',
-      has_more: false,
-    });
+    expect(drafts).toMatchObject({ total: 1, limit: 1, next_cursor: null });
     expect(drafts.items).toHaveLength(1);
     await expect(
       w.reads.listPublished(APPROVER, { organization_id: IDS.school }),
-    ).resolves.toMatchObject({ has_more: false, next_cursor: null });
+    ).resolves.toMatchObject({ total: 1, limit: 25 });
+    const first = await w.reads.listDraftMembers(
+      APPROVER,
+      audience.draft_id as string,
+      query,
+    );
     const members = await w.reads.listDraftMembers(
       APPROVER,
       audience.draft_id as string,
-      { organization_id: IDS.school, limit: 1, after: IDS.link },
+      { ...query, cursor: first.next_cursor as string },
     );
-    expect(members).toMatchObject({ has_more: false, next_cursor: null });
+    expect(members).toMatchObject({ total: 2, next_cursor: null });
     expect(members.items.map((m) => m.recipient_relationship_id)).toEqual([
       IDS.secondLink,
     ]);
@@ -563,6 +569,7 @@ describe('FR-004 the audience school named in a request is checked', () => {
 
   it('draft: refuses another tenant school and a sibling school, writing nothing', async () => {
     const w = await world();
+    w.rows.user_roles[0].organization_id = null;
     await expect(w.drafts.draft(DRAFTER, draftDto(sibling))).rejects.toThrow(
       'COMM_CAPABILITY_NOT_GRANTED',
     );

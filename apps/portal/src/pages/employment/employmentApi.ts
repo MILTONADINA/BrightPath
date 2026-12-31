@@ -216,12 +216,9 @@ export async function completeCustodyItem(itemId: string, idempotencyKey: string
 
 /**
  * Current employment transition for the read-only staff status field.
- * OPEN QUESTION (notes.md Q1): no backend read route exists yet; until the
- * integrator wires one, this answers 404 and the field shows "Not available".
+ * A5: the disclosure contract is not built. Reject locally so the field shows
+ * "Not available", never "No exit or change recorded" or a speculative read.
  */
-export async function getCurrentTransition(staffId: string): Promise<CurrentTransition | null> {
-  const { data } = await backendApi.get<CurrentTransition | null>(
-    `/staff/${encodeURIComponent(staffId)}/employment-transitions/current`,
-  );
-  return data ?? null;
+export async function getCurrentTransition(_staffId: string): Promise<CurrentTransition | null> {
+  throw new Error('Current employment transition is not available.');
 }

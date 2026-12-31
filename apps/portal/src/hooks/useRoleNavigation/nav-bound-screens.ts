@@ -63,16 +63,31 @@ const BOUND_SCREENS: readonly NavItem[] = [
   { label: "Quiet Hours", href: "/communication/quiet-hours", icon: BedtimeIcon },
   { label: "School Plan", href: "/school-plan", icon: ReceiptLongIcon },
   { label: "Audit Search", href: "/admin/audit-search", icon: ManageSearchIcon },
+  { label: "Learner Records", href: "/records/learners", icon: AssignmentTurnedInIcon },
+  { label: "Staff Records", href: "/records/staff", icon: GroupsIcon },
+  { label: "Participation Indicators", href: "/records/participation-indicators", icon: AssessmentIcon },
   { label: "Tenant Provisioning", href: "/platform-admin/tenants/provisioning", icon: AddBusinessIcon },
   { label: "Administrator Invitations", href: "/platform-admin/administrator-invitations", icon: ForwardToInboxIcon },
   { label: "Operator Signals", href: "/platform-admin/signals", icon: MonitorHeartIcon },
+  { label: "Incident Review", href: "/security/incidents", icon: FactCheckIcon },
+  // operator claims and signals
+  { label: "Tenant claims", href: "/platform-admin/tenant-claims", icon: ManageSearchIcon },
+  { label: "Check claims", href: "/platform-admin/check-claims", icon: FactCheckIcon },
+  { label: "Record budget", href: "/platform-admin/record-budget", icon: AssessmentIcon },
+  { label: "Submit locale", href: "/platform-admin/submit-locale", icon: EditNoteIcon },
+  { label: "Admit locale", href: "/platform-admin/admit-locale", icon: FactCheckIcon },
+  { label: "Draft inventory", href: "/platform-admin/draft-inventory", icon: EditNoteIcon },
+  { label: "Approve inventory", href: "/platform-admin/approve-inventory", icon: FactCheckIcon },
   // Feature 38 FR-015.b: the named handover-authority grant.
   { label: "Handover Authorities", href: "/transport/handover-authorities", icon: EscalatorWarningIcon },
   { label: "Capture Settings", href: "/hr/work-leave/capture-settings", icon: RuleIcon },
   { label: "Price List", href: "/platform-admin/price-list", icon: ReceiptLongIcon },
   // FR-009e: the tenant owner's screens, shown only to the live owner of record.
   { label: "School records", href: "/owner/schools/topology", icon: AccountBalanceIcon },
-  { label: "Web address and domain", href: "/owner/settings/domain", icon: DomainIcon },
+  { label: "Web address", href: "/owner/settings/domain", icon: DomainIcon },
+  { label: "Custom domain", href: "/owner/settings/custom-domain", icon: DomainIcon },
+  { label: "Service history", href: "/owner/settings/lifecycle", icon: ListAltIcon },
+  { label: "Cancel service", href: "/owner/settings/cancellation", icon: UndoIcon },
 ];
 
 export function addBoundScreenNavItems(addItem: AddItemFn, canAccessRoute: CanAccessRouteFn): void {

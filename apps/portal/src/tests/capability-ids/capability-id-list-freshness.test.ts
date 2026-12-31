@@ -16,7 +16,7 @@ const repository = path.resolve(__dirname, '../../../../..');
 const read = (file: string) => readFileSync(path.join(repository, file), 'utf8');
 
 describe('the generated capability id list', () => {
-  it('feature 41 BP-UX-SURFACE-AUTHORITY-001 FR-009: lists exactly the ids the role catalogue, the platform routes, the owner list and the school capability list declare', () => {
+  it('feature 41 BP-UX-SURFACE-AUTHORITY-001 FR-009: lists exactly the ids the role catalogue, the platform routes, the owner list, the school capability list and the approver table declare', () => {
     const catalogue = read('backend/src/auth/role-grants/first-school-role.catalogue.ts');
     const routes = read('backend/src/ux-journeys/platform-operator-operations.helper.ts');
     const admissions = read('backend/src/auth/role-grants/pending-route-admissions.ts');
@@ -27,7 +27,9 @@ describe('the generated capability id list', () => {
     };
     const owner = read('backend/src/auth/role-grants/tenant-owner-operations.catalogue.ts');
     const school = read('backend/src/auth/role-grants/school-capability.catalogue.ts');
-    expect(listed.capability_ids).toEqual(capabilityIdsFrom(catalogue, routes, admissions, owner, school, read('backend/src/ux-journeys/communication-nav-publication.helper.ts')));
+    const approvers = read('backend/src/ux-journeys/record-screen-publication.helper.ts');
+    const comm = read('backend/src/ux-journeys/communication-nav-publication.helper.ts');
+    expect(listed.capability_ids).toEqual(capabilityIdsFrom(catalogue, routes, admissions, owner, school, approvers, comm));
     expect(listed.roles).toEqual({ ...roleIdsFrom(catalogue), ...holderIdsFrom(read) });
     expect(listed.staging).toEqual({ ...stagingIdsFrom(read), ...holderIdsFrom(read) });
   });
@@ -56,6 +58,7 @@ describe('the generated capability id list', () => {
         source('backend/src/auth/role-grants/pending-route-admissions.ts'),
         source('backend/src/auth/role-grants/tenant-owner-operations.catalogue.ts'),
         source(school),
+        source('backend/src/ux-journeys/record-screen-publication.helper.ts'),
         source('backend/src/ux-journeys/communication-nav-publication.helper.ts'),
       );
     expect(holderIdsFrom(read).school_grant_holder).toContain(retired);

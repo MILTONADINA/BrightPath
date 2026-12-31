@@ -153,6 +153,8 @@ describe('API-PAGE-AC-002: the seven reachable list routes', () => {
         notifications: fakeTable(rows.notifications),
         students: fakeTable(rows.students),
         assessments: fakeTable(rows.assessments),
+        // FR-021: the list also reads definitions; this school has none.
+        assessment_definitions: none(),
         onboarding_state: fakeTable(rows.onboarding),
         academic_years: none(),
         class_sections: fakeTable(rows.sections),

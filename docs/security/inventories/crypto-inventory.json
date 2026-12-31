@@ -19,17 +19,17 @@
   ],
   "note": "Line numbers and per-kind counts are as of generation and are not compared; an entry is one file x category x operation x algorithm kind, and each weak-shape finding is its own entry.",
   "totals": {
-    "files": 707,
+    "files": 702,
     "uses_by_category": {
       "cipher": 13,
-      "compare": 39,
-      "hash": 275,
+      "compare": 38,
+      "hash": 274,
       "kdf": 9,
       "key-storage": 3,
-      "mac": 29,
-      "random": 523,
+      "mac": 27,
+      "random": 516,
       "signature": 17,
-      "webcrypto": 49
+      "webcrypto": 50
     },
     "findings": 35,
     "unreviewed_findings": 0
@@ -1549,6 +1549,22 @@
       "key_sources": []
     },
     {
+      "file": "backend/src/auth/duty-conflicts/duty-rules.rules.helper.ts",
+      "surface": "backend",
+      "uses": [
+        {
+          "category": "hash",
+          "operation": "createHash",
+          "algorithm": "SHA256",
+          "count": 1,
+          "lines": [
+            40
+          ]
+        }
+      ],
+      "key_sources": []
+    },
+    {
       "file": "backend/src/auth/native-capability-helper.ts",
       "surface": "backend",
       "uses": [
@@ -1706,7 +1722,7 @@
           "algorithm": "SHA256",
           "count": 1,
           "lines": [
-            111
+            117
           ]
         }
       ],
@@ -1754,50 +1770,7 @@
           "algorithm": "SHA256",
           "count": 1,
           "lines": [
-            52
-          ]
-        }
-      ],
-      "key_sources": []
-    },
-    {
-      "file": "backend/src/auth/self-signup/signup-crypto.helper.ts",
-      "surface": "backend",
-      "uses": [
-        {
-          "category": "compare",
-          "operation": "timing-safe-equal",
-          "algorithm": null,
-          "count": 1,
-          "lines": [
-            44
-          ]
-        },
-        {
-          "category": "mac",
-          "operation": "createHmac",
-          "algorithm": "SHA256",
-          "count": 1,
-          "lines": [
-            61
-          ]
-        },
-        {
-          "category": "random",
-          "operation": "csprng-int",
-          "algorithm": null,
-          "count": 1,
-          "lines": [
-            21
-          ]
-        },
-        {
-          "category": "random",
-          "operation": "csprng-uuid",
-          "algorithm": null,
-          "count": 1,
-          "lines": [
-            17
+            54
           ]
         }
       ],
@@ -2251,7 +2224,7 @@
           "algorithm": "SHA256",
           "count": 1,
           "lines": [
-            45
+            67
           ]
         }
       ],
@@ -2284,22 +2257,6 @@
           "count": 1,
           "lines": [
             123
-          ]
-        }
-      ],
-      "key_sources": []
-    },
-    {
-      "file": "backend/src/commercial-policies/commercial-policy.service.ts",
-      "surface": "backend",
-      "uses": [
-        {
-          "category": "hash",
-          "operation": "createHash",
-          "algorithm": "SHA256",
-          "count": 1,
-          "lines": [
-            58
           ]
         }
       ],
@@ -2379,8 +2336,8 @@
           "algorithm": "SHA256",
           "count": 2,
           "lines": [
-            185,
-            304
+            196,
+            349
           ]
         }
       ],
@@ -3730,7 +3687,7 @@
           "algorithm": "SHA256",
           "count": 1,
           "lines": [
-            44
+            45
           ]
         }
       ],
@@ -4279,8 +4236,8 @@
           "algorithm": "SHA256",
           "count": 2,
           "lines": [
-            255,
-            262
+            260,
+            267
           ]
         }
       ],
@@ -5924,15 +5881,14 @@
           "category": "random",
           "operation": "csprng-uuid",
           "algorithm": null,
-          "count": 7,
+          "count": 6,
           "lines": [
+            120,
             131,
-            142,
-            263,
-            297,
-            337,
-            344,
-            346
+            220,
+            230,
+            237,
+            239
           ]
         }
       ],
@@ -6178,7 +6134,7 @@
           "algorithm": null,
           "count": 1,
           "lines": [
-            81
+            74
           ]
         }
       ],
@@ -6717,93 +6673,6 @@
       "key_sources": []
     },
     {
-      "file": "backend/src/signup-integration/signup-person-bff.runtime.ts",
-      "surface": "backend",
-      "uses": [
-        {
-          "category": "random",
-          "operation": "csprng-uuid",
-          "algorithm": null,
-          "count": 1,
-          "lines": [
-            71
-          ]
-        }
-      ],
-      "key_sources": [
-        "SELF_SIGNUP_HASH_KEY",
-        "SUPABASE_ANON_KEY",
-        "SUPABASE_SERVICE_ROLE_KEY"
-      ]
-    },
-    {
-      "file": "backend/src/signup-integration/signup-pre-school.store.ts",
-      "surface": "backend",
-      "uses": [
-        {
-          "category": "random",
-          "operation": "csprng-uuid",
-          "algorithm": null,
-          "count": 1,
-          "lines": [
-            30
-          ]
-        }
-      ],
-      "key_sources": []
-    },
-    {
-      "file": "backend/src/signup-integration/signup-published-trial-offer.helper.ts",
-      "surface": "backend",
-      "uses": [
-        {
-          "category": "hash",
-          "operation": "createHash",
-          "algorithm": "SHA256",
-          "count": 1,
-          "lines": [
-            41
-          ]
-        },
-        {
-          "category": "random",
-          "operation": "csprng-uuid",
-          "algorithm": null,
-          "count": 1,
-          "lines": [
-            50
-          ]
-        }
-      ],
-      "key_sources": []
-    },
-    {
-      "file": "backend/src/signup-integration/signup-safeguards.composition.ts",
-      "surface": "backend",
-      "uses": [
-        {
-          "category": "mac",
-          "operation": "createHmac",
-          "algorithm": "SHA256",
-          "count": 1,
-          "lines": [
-            55
-          ]
-        },
-        {
-          "category": "random",
-          "operation": "csprng-uuid",
-          "algorithm": null,
-          "count": 2,
-          "lines": [
-            138,
-            165
-          ]
-        }
-      ],
-      "key_sources": []
-    },
-    {
       "file": "backend/src/staff/hire/hire-existing-member.service.ts",
       "surface": "backend",
       "uses": [
@@ -7111,7 +6980,7 @@
           "algorithm": null,
           "count": 1,
           "lines": [
-            159
+            149
           ]
         }
       ],
@@ -8674,22 +8543,6 @@
       "key_sources": []
     },
     {
-      "file": "apps/portal/src/components/communication/useMessageSend.ts",
-      "surface": "portal",
-      "uses": [
-        {
-          "category": "random",
-          "operation": "csprng-uuid",
-          "algorithm": null,
-          "count": 1,
-          "lines": [
-            126
-          ]
-        }
-      ],
-      "key_sources": []
-    },
-    {
       "file": "apps/portal/src/components/corrections/correctionClient.ts",
       "surface": "portal",
       "uses": [
@@ -9598,7 +9451,7 @@
           "algorithm": null,
           "count": 1,
           "lines": [
-            33
+            27
           ]
         }
       ],
@@ -10600,6 +10453,22 @@
       "key_sources": []
     },
     {
+      "file": "apps/portal/src/lib/api/university/thesis-submission.ts",
+      "surface": "portal",
+      "uses": [
+        {
+          "category": "webcrypto",
+          "operation": "subtle",
+          "algorithm": "SHA-256",
+          "count": 1,
+          "lines": [
+            35
+          ]
+        }
+      ],
+      "key_sources": []
+    },
+    {
       "file": "apps/portal/src/lib/api/work-leave/leave.ts",
       "surface": "portal",
       "uses": [
@@ -11199,22 +11068,6 @@
       "key_sources": []
     },
     {
-      "file": "apps/portal/src/pages/communication/school-lifecycle/useSchoolWrite.ts",
-      "surface": "portal",
-      "uses": [
-        {
-          "category": "random",
-          "operation": "csprng-uuid",
-          "algorithm": null,
-          "count": 1,
-          "lines": [
-            16
-          ]
-        }
-      ],
-      "key_sources": []
-    },
-    {
       "file": "apps/portal/src/pages/communication/versions/versionsApi.ts",
       "surface": "portal",
       "uses": [
@@ -11472,6 +11325,24 @@
       "key_sources": []
     },
     {
+      "file": "apps/portal/src/pages/platform/cohort-profiles/OperatorEvidence.tsx",
+      "surface": "portal",
+      "uses": [
+        {
+          "category": "random",
+          "operation": "csprng-uuid",
+          "algorithm": null,
+          "count": 3,
+          "lines": [
+            33,
+            39,
+            43
+          ]
+        }
+      ],
+      "key_sources": []
+    },
+    {
       "file": "apps/portal/src/pages/platform/job-schedules/jobSchedulesApi.ts",
       "surface": "portal",
       "uses": [
@@ -11641,22 +11512,6 @@
           "count": 1,
           "lines": [
             15
-          ]
-        }
-      ],
-      "key_sources": []
-    },
-    {
-      "file": "apps/portal/src/pages/signup/PracticeSchoolForm.tsx",
-      "surface": "portal",
-      "uses": [
-        {
-          "category": "random",
-          "operation": "csprng-uuid",
-          "algorithm": null,
-          "count": 1,
-          "lines": [
-            11
           ]
         }
       ],
@@ -11970,7 +11825,7 @@
           "algorithm": null,
           "count": 1,
           "lines": [
-            189
+            181
           ]
         }
       ],
@@ -12524,6 +12379,22 @@
           "count": 1,
           "lines": [
             10
+          ]
+        }
+      ],
+      "key_sources": []
+    },
+    {
+      "file": "apps/flutter/lib/features/notifications/data/generated_notification_feed.dart",
+      "surface": "flutter",
+      "uses": [
+        {
+          "category": "random",
+          "operation": "uuid-v4",
+          "algorithm": "UUIDV4",
+          "count": 1,
+          "lines": [
+            65
           ]
         }
       ],

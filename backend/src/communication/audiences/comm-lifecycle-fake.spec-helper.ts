@@ -41,7 +41,7 @@ export function matches(row: Row, where: Row = {}): boolean {
 interface Query {
   where?: Row;
   orderBy?: Record<string, 'asc' | 'desc'> | Record<string, 'asc' | 'desc'>[];
-  cursor?: { id: string };
+  cursor?: { id: unknown };
   skip?: number;
   take?: number;
 }
@@ -50,8 +50,10 @@ export function table(rows: Row[], prefix = 'row') {
   let seq = 0;
   const select = (query: Query = {}) => {
     const found = rows.filter((row) => matches(row, query.where));
-    const [first] = [query.orderBy ?? {}].flat();
-    const [key, direction] = Object.entries(first ?? {})[0] ?? [];
+    const primary = Array.isArray(query.orderBy)
+      ? query.orderBy[0]
+      : query.orderBy;
+    const [key, direction] = Object.entries(primary ?? {})[0] ?? [];
     if (key) {
       found.sort((a, b) =>
         direction === 'desc'
@@ -59,9 +61,7 @@ export function table(rows: Row[], prefix = 'row') {
           : Number(a[key]) - Number(b[key]),
       );
     }
-    if (!query.cursor) return found;
-    const at = found.findIndex((row) => row.id === query.cursor!.id);
-    return at < 0 ? [] : found.slice(at);
+    return found;
   };
   const insert = (data: Row): Row => {
     seq += 1;
@@ -78,7 +78,11 @@ export function table(rows: Row[], prefix = 'row') {
       Promise.resolve(select(query)[0] ?? null),
     ),
     findMany: jest.fn((query: Query) => {
-      const from = query.skip ?? 0;
+      // A cursor read starts at the cursor row; `skip: 1` then passes it.
+      const at = query.cursor
+        ? select(query).findIndex((row) => row.id === query.cursor?.id)
+        : 0;
+      const from = at + (query.skip ?? 0);
       return Promise.resolve(
         select(query).slice(from, from + (query.take ?? rows.length)),
       );

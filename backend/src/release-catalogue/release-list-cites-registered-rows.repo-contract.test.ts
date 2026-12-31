@@ -33,6 +33,40 @@ import { RELEASE_CATALOGUE_ENTRIES } from './release-catalogue.entries';
  * leaves this list in the change that registers its requirement.
  */
 const PENDING_REGISTRATION = [
+  // PENDING REGISTRATION: the thesis submission surface (feature 77 FR-032).
+  // Ledger BM-242. Reason: no registered id covers these routes; the research
+  // blueprint rows are control prerequisites and must not grow a release list.
+  // Review: verifier report to be named at the join (this cloud build:
+  // docs/evidence/cloud-reports/b1229-thesis-draft-field-report.json)
+  // supervisor ruling 2026-12-23, owner confirms before main
+  {
+    operation: 'university.research_thesis.submit',
+    requirement: 'BP-THESIS-SUBMIT-001',
+    binding: 'POST /api/v1/university/research/:id/submissions',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'university.research_thesis.own_project_list',
+    requirement: 'BP-THESIS-OWN-PROJECT-LIST-001',
+    binding: 'GET /api/v1/university/research/own/projects',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'university.research_thesis.dvc_list',
+    requirement: 'BP-THESIS-DVC-LIST-001',
+    binding: 'GET /api/v1/university/dvc/thesis',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'university.research_thesis.dvc_stats',
+    requirement: 'BP-THESIS-DVC-STATS-001',
+    binding: 'GET /api/v1/university/dvc/stats',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'university.research_thesis.dvc_pending_list',
+    requirement: 'BP-THESIS-DVC-PENDING-LIST-001',
+    binding: 'GET /api/v1/university/dvc/pending/thesis',
   // PENDING REGISTRATION: the staff time capture settings read and writer
   // (feature 43, J172). Reason: no register row names changing these settings.
   // Ledger BM-242. Review: verifier report to be named at the join (this cloud
@@ -61,6 +95,52 @@ const PENDING_REGISTRATION = [
     requirement: 'BP-GRADE-PUBLICATION-LIST-001',
     binding: 'GET /api/v1/academic-publication/grades/awaiting-publication',
     ledger: 'BM-242',
+  },
+  // PENDING REGISTRATION: the tenant owner's schools and staff transfer screen
+  // (feature 36 FR-013 to FR-017a). Reason: each row cites its own operation
+  // id; the register rows are the owner's act. Ledger BM-074 (the owner
+  // routes, FR-075a). supervisor ruling 2026-12-23, owner confirms before main
+  {
+    operation: 'organization.school.create',
+    requirement: 'organization.school.create',
+    binding: 'POST /api/v1/organization/schools',
+    ledger: 'BM-074',
+  },
+  {
+    operation: 'organization.school.rename',
+    requirement: 'organization.school.rename',
+    binding: 'POST /api/v1/organization/schools/:id/name-versions',
+    ledger: 'BM-074',
+  },
+  {
+    operation: 'organization.school.archive',
+    requirement: 'organization.school.archive',
+    binding: 'POST /api/v1/organization/schools/:id/archive',
+    ledger: 'BM-074',
+  },
+  {
+    operation: 'organization.school.move',
+    requirement: 'organization.school.move',
+    binding: 'POST /api/v1/organization/schools/:id/move',
+    ledger: 'BM-074',
+  },
+  {
+    operation: 'organization.school.topology_read',
+    requirement: 'organization.school.topology_read',
+    binding: 'GET /api/v1/organization/school-topology',
+    ledger: 'BM-074',
+  },
+  {
+    operation: 'organization.staff.transfer',
+    requirement: 'organization.staff.transfer',
+    binding: 'POST /api/v1/organization/staff-transfers',
+    ledger: 'BM-074',
+  },
+  {
+    operation: 'organization.staff.transfer_candidates_read',
+    requirement: 'organization.staff.transfer_candidates_read',
+    binding: 'GET /api/v1/organization/staff-transfers/candidates',
+    ledger: 'BM-074',
   },
   {
     operation: 'identity.invitation.reissue',
@@ -327,6 +407,12 @@ const PENDING_REGISTRATION = [
     ledger: 'BM-236',
   },
   {
+    operation: 'school.record_choices.read',
+    requirement: 'school.record_choices.read',
+    binding: 'GET /api/v1/school-records/choices',
+    ledger: 'BM-236',
+  },
+  {
     operation: 'learner.record.version.publish',
     requirement: 'FR-011',
     binding:
@@ -339,6 +425,82 @@ const PENDING_REGISTRATION = [
     binding: 'GET /api/v1/learner-records/:family/versions',
     ledger: 'BM-236',
   },
+  // PENDING REGISTRATION (ledger BM-242, order O97): operator-roster operations
+  // of feature 30 FR-091 and FR-093. Reason: no registered id names these acts
+  // alone and a list-A id would widen a release list. Review: cloud report
+  // docs/evidence/cloud-reports/b1229-b2-operator-and-release-authority-report.json;
+  // verifier (FIX at 15a8b56ab5): docs/evidence/cloud-verify-b1229-q-operator-release-15a8b5-report.json
+  // on branch feature/cloud-verify-b1229-q-operator-release-15a8b5. supervisor ruling 2026-12-23, owner confirms before main
+  {
+    operation: 'saas.catalog.offer_list',
+    requirement: 'BP-SAAS-OFFER-LIST-001',
+    binding: 'GET /api/v1/platform/commercial-offers',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'saas.catalog.offer_draft',
+    requirement: 'BP-SAAS-OFFER-DRAFT-001',
+    binding: 'POST /api/v1/platform/commercial-offers',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'saas.catalog.offer_approve',
+    requirement: 'BP-SAAS-OFFER-APPROVE-001',
+    binding: 'POST /api/v1/platform/commercial-offers/:offerId/approve',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'profile.claims.check',
+    requirement: 'BP-PROFILE-CLAIMS-CHECK-001',
+    binding: 'POST /api/v1/profile/claims/check',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'profile.budget.record',
+    requirement: 'BP-PROFILE-BUDGET-RECORD-001',
+    binding: 'POST /api/v1/profile/budgets',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'profile.locale.admit',
+    requirement: 'BP-PROFILE-LOCALE-ADMIT-001',
+    binding: 'POST /api/v1/profile/locales/:locale/admission',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'ops.signal_inventory.approve',
+    requirement: 'BP-OPS-INVENTORY-APPROVE-001',
+    binding: 'POST /api/v1/ops/signal-inventories',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'ops.signal_inventory.draft',
+    requirement: 'BP-OPS-INVENTORY-DRAFT-001',
+    binding: 'POST /api/v1/ops/signal-inventory-drafts',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'release.manifest.admit',
+    requirement: 'BP-RELEASE-MANIFEST-ADMIT-001',
+    binding: 'POST /api/v1/control/manifests',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'release.manifest.transition',
+    requirement: 'BP-RELEASE-MANIFEST-TRANSITION-001',
+    binding: 'POST /api/v1/control/manifests/:id/transitions',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'release.manifest.read',
+    requirement: 'BP-RELEASE-MANIFEST-READ-001',
+    binding: 'GET /api/v1/control/manifests',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'release.cohort.read',
+    requirement: 'BP-RELEASE-COHORT-READ-001',
+    binding: 'GET /api/v1/control/cohorts',
   // PENDING REGISTRATION: school publication policy template, draft and sign
   // (J004). Ledger BM-242. Reason: the only register row for these acts is on
   // list A, and citing it would grow the practice release root.
@@ -676,6 +838,39 @@ const PENDING_REGISTRATION = [
     requirement: 'BP-SCHOOL-GRADE-CREATE-001',
     binding: 'POST /api/v1/classes/grade-levels',
     ledger: 'BM-242',
+  },
+  {
+    operation: 'classes.class.create',
+    requirement: 'BP-SCHOOL-CLASS-CREATE-001',
+    binding: 'POST /api/v1/classes',
+    ledger: 'BM-296',
+  },
+  // PENDING REGISTRATION: a screen's supporting read (ledger BM-296). Reason:
+  // no id of its own is registered, and citing the duty's list-A row would put
+  // the read in a release root that only the owner's signed profile may widen.
+  {
+    operation: 'assessments.assessment.list',
+    requirement: 'BP-ASSESSMENT-LIST-READ-001',
+    binding: 'GET /api/v1/assessments',
+    ledger: 'BM-296',
+  },
+  // PENDING REGISTRATION: a screen's supporting read (ledger BM-296). Reason:
+  // no id of its own is registered, and citing the duty's list-A row would put
+  // the read in a release root that only the owner's signed profile may widen.
+  {
+    operation: 'attendance.class.markable_list',
+    requirement: 'BP-ATTENDANCE-MARKABLE-CLASS-LIST-001',
+    binding: 'GET /api/v1/attendance/markable-classes',
+    ledger: 'BM-296',
+  },
+  // PENDING REGISTRATION: a screen's supporting read (ledger BM-296). Reason:
+  // no id of its own is registered, and citing the duty's list-A row would put
+  // the read in a release root that only the owner's signed profile may widen.
+  {
+    operation: 'publication.grade.review_queue.read',
+    requirement: 'BP-GRADE-REVIEW-QUEUE-READ-001',
+    binding: 'GET /api/v1/academic-publication/grades/review-queue',
+    ledger: 'BM-296',
   },
 ] as const;
 

@@ -39,6 +39,7 @@ import {
   DraftErrorList,
 } from './AcademicVersionStates';
 import { useYearChoices } from './academic-choice-hooks';
+import { CreateAcademicYear } from './CreateAcademicYear';
 import { ServerChoiceField } from './ServerChoiceField';
 import { parseTerms, useOnline } from './academic-version-helpers';
 
@@ -132,6 +133,7 @@ export default function CalendarVersionsPage() {
           list={{ ...years, choices: yearChoices }}
           emptyText="No academic years yet."
         />
+        <CreateAcademicYear online={online} onCreated={chooseYear} />
       </Box>
       {message && (
         <Alert severity="success" role="status" sx={{ mb: 2 }} onClose={() => setMessage(null)}>

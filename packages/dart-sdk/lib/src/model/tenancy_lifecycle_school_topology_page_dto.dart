@@ -15,6 +15,7 @@ part 'tenancy_lifecycle_school_topology_page_dto.g.dart';
 /// Properties:
 /// * [items]
 /// * [nextCursor]
+/// * [pagination]
 @BuiltValue()
 abstract class TenancyLifecycleSchoolTopologyPageDto
     implements
@@ -25,6 +26,10 @@ abstract class TenancyLifecycleSchoolTopologyPageDto
 
   @BuiltValueField(wireName: r'next_cursor')
   String? get nextCursor;
+
+  @BuiltValueField(wireName: r'pagination')
+  TenancyLifecycleSchoolTopologyPageDtoPaginationEnum get pagination;
+  // enum paginationEnum {  LIVE_KEYSET,  };
 
   TenancyLifecycleSchoolTopologyPageDto._();
 
@@ -69,6 +74,12 @@ class _$TenancyLifecycleSchoolTopologyPageDtoSerializer
             object.nextCursor,
             specifiedType: const FullType.nullable(String),
           );
+    yield r'pagination';
+    yield serializers.serialize(
+      object.pagination,
+      specifiedType:
+          const FullType(TenancyLifecycleSchoolTopologyPageDtoPaginationEnum),
+    );
   }
 
   @override
@@ -110,6 +121,14 @@ class _$TenancyLifecycleSchoolTopologyPageDtoSerializer
           if (valueDes == null) continue;
           result.nextCursor = valueDes;
           break;
+        case r'pagination':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(
+                TenancyLifecycleSchoolTopologyPageDtoPaginationEnum),
+          ) as TenancyLifecycleSchoolTopologyPageDtoPaginationEnum;
+          result.pagination = valueDes;
+          break;
         default:
           unhandled.add(key);
           unhandled.add(value);
@@ -137,4 +156,23 @@ class _$TenancyLifecycleSchoolTopologyPageDtoSerializer
     );
     return result.build();
   }
+}
+
+class TenancyLifecycleSchoolTopologyPageDtoPaginationEnum extends EnumClass {
+  @BuiltValueEnumConst(wireName: r'LIVE_KEYSET')
+  static const TenancyLifecycleSchoolTopologyPageDtoPaginationEnum LIVE_KEYSET =
+      _$tenancyLifecycleSchoolTopologyPageDtoPaginationEnum_LIVE_KEYSET;
+
+  static Serializer<TenancyLifecycleSchoolTopologyPageDtoPaginationEnum>
+      get serializer =>
+          _$tenancyLifecycleSchoolTopologyPageDtoPaginationEnumSerializer;
+
+  const TenancyLifecycleSchoolTopologyPageDtoPaginationEnum._(String name)
+      : super(name);
+
+  static BuiltSet<TenancyLifecycleSchoolTopologyPageDtoPaginationEnum>
+      get values => _$tenancyLifecycleSchoolTopologyPageDtoPaginationEnumValues;
+  static TenancyLifecycleSchoolTopologyPageDtoPaginationEnum valueOf(
+          String name) =>
+      _$tenancyLifecycleSchoolTopologyPageDtoPaginationEnumValueOf(name);
 }

@@ -1,0 +1,88 @@
+{
+  "fr_010_on_batch_head": "RED on 7a0113f30a before any merge: 6 passed, 1 failed ('ships exactly the reviewed list A bindings'; extra /platform-admin/administrator-invitations)",
+  "verdict": "PARTIAL",
+  "out_of_lane": "OUT-OF-LANE: attendance (d0df64bb0f) is not merged; it conflicts in 16 files under backend/, scripts/ and supabase/ and carries two migrations. See the owner list.",
+  "head": "the commit that last changes this report; the last code commit is 51e8818db6",
+  "effect_of_merging": "In a release build the gate withholds every teaching route from EVERY role, not only teachers. Enabled screens (enabled-screens.ts) that now show 'Not available': for everyone /teacher/home, /teacher/dashboard, /teacher/attendance, /teacher/attendance/configured, /teacher/assessments, /teacher/grade-entry, /teacher/grade-entry/:assessmentId, /grades/class-entry; for a teacher-only account also /dashboard, /students, /attendance/tracker, /academic/assessment-definitions, /grades/manager. /attendance/configured/mark is enabled, mounts the same screen as /teacher/attendance/configured and is NOT gated. To overrule (navigation report): gate only on the operation that opens each screen.",
+  "clauses_by_branch": {
+    "portal bindings 2": "INV-TRUTH-001, INV-TRUTH-003, INV-TRUTH-015; FR-008, FR-009, FR-011 feature-35; FR-003, FR-013 feature-19; FR-024 feature-09; FR-003, FR-008 feature-54",
+    "portal bindings 1": "FR-017 feature-91; FR-028 feature-09; FR-020, FR-021 feature-52",
+    "first dashboard": "FR-005, FR-006, FR-009, FR-010, FR-014, FR-015 feature-41",
+    "portal grades": "PG-90-1, PG-90-2, PG-90-3 feature-90; PG-01-1 feature-01 (PG-01-2 and PG-01-3 not met, as that branch reports)",
+    "portal navigation": "wrote none; proposed FR-010 text in its report is unwritten",
+    "attendance": "not merged"
+  },
+  "branches": [
+    {"branch": "portal bindings 2", "tip": "5b8d8a6ae3", "merge_commit": "98f3ce7c2d", "conflicts": "none", "did": "merged"},
+    {"branch": "portal bindings 1", "tip": "d97b2ce62a", "merge_commit": "d5e1e84cf3", "conflicts": "none", "did": "merged; rewrote the five superseded tests; MessageComposer not-available state and named selects; FeatureFlagsManager heading order"},
+    {"branch": "first dashboard", "tip": "249a2d90db", "merge_commit": "74766cc042", "conflicts": "none", "did": "merged; /admin/dashboard opens the new page in development and test builds only, through pages/AdminDashboardRoute.tsx; a release build keeps the released page"},
+    {"branch": "portal grades", "tip": "546dae52be", "merge_commit": "89902ebd52", "conflicts": [
+      "pages/hod/MeanScoresDashboard.tsx: one page with both answers (not available, not a measured zero, link back to the department dashboard)",
+      "tests/pages/hod/MeanScoresDashboard.test.tsx: every assertion of both sides kept; the real PageHeader is wrapped in a test id"
+    ], "did": "merged"},
+    {"branch": "portal navigation", "tip": "2b664e151c", "merge_commit": "798f69d1e1", "conflicts": "none", "did": "merged; every listed route wrapped in TeacherEntryGate; the gate mounts nothing while roles load; declarations regenerated; screen reader follows the /api/v1 strip"},
+    {"branch": "attendance", "tip": "d0df64bb0f", "merge_commit": null, "conflicts": "16 outside the lanes and 5 portal tests (list in the owner list)", "did": "not merged"}
+  ],
+  "spec_map": [
+    {"criterion": "AC1", "clause": "brief AC1 (history)", "test": "git log --first-parent 7a0113f30a..HEAD", "red": "attendance: merge-tree shows CONFLICT in backend/operation-catalogue.json and 15 other files outside the lanes (NOT MET for this branch)", "green": "five --no-ff merges: 98f3ce7c2d, d5e1e84cf3, 74766cc042, 89902ebd52, 798f69d1e1", "code": "merge commits"},
+    {"criterion": "AC2", "clause": "FR-028 feature-09; FR-020 feature-52; FR-017 feature-91", "test": "useMessageSend, usePDFGeneration, BulkReportGenerator, ReportDependencyErrors, us-91.7", "red": "before: 7/7, 9/10, 5/5, 5/15 and 3/4 failed; after the rewrite with four mutants applied: 20 failed", "green": "Test Files 5 passed (5); Tests 36 passed (36)", "code": "tests only"},
+    {"criterion": "AC3", "clause": "FR-028 feature-09 (composer). Heading order: brief AC3, no feature clause", "test": "tests/wave-e/message-composer.unavailable.test.tsx; tests/wave-e/feature-flags.headings.test.tsx", "red": "Unable to find an accessible element with the role \"alert\" (4 failed); expected [ 1, 3, 3 ] to deeply equal [ 1, 2, 2 ]", "green": "composer set 4 files, 27 passed; flag screen set 5 files, 15 passed", "code": "components/communication/MessageComposer.tsx, useMessageSend.ts; pages/platform/FeatureFlagsManager.tsx"},
+    {"criterion": "AC4", "clause": "FR-010 and FR-009 feature-41 (navigation admission; neither states 'opened by URL mounts nothing', and the proposed clause in the navigation report is still unwritten); dashboard: FR-015 and FR-010 feature-41, dashboard branch B03 and B07", "test": "tests/wave-e/teacher-routes.release.test.tsx; admin-dashboard.route.test.tsx; mounted-sidebar.release.test.tsx", "red": "routes: 31 failed of 60 before wiring, then 8 failed for roles still loading; dashboard: 2 failed of 3; mounted sidebar with the teacher-only filter removed: ['/academic/assessment-definitions','/students']", "green": "routes 60 passed; dashboard 3 passed; sidebar 2 passed", "code": "routes/route-utils.tsx, route-builders.ts, teacher.routes.tsx, shared.routes.tsx, admin.routes.tsx; pages/AdminDashboardRoute.tsx; TeacherEntryGate.tsx"},
+    {"criterion": "AC5", "clause": "INV-AUTHZ-169", "test": "scripts/check-portal-release-calls.test.mjs", "red": "STALE_INVENTORY docs/security/inventories/portal-release-calls.json", "green": "tests 21, pass 21, fail 0; --check-fresh exit 0", "code": "docs/security/inventories/portal-release-calls.{json,md}"},
+    {"criterion": "AC6", "clause": "brief AC6", "test": "all changed portal test files; eslint; typecheck", "red": "typecheck: error count rose 0 -> 3", "green": "Test Files 98 passed (98), Tests 1297 passed (1297); eslint src/components src/hooks src/lib src/pages src/routes src/tests: no output; portal typecheck: 0 errors ... PASS", "code": "three test files"},
+    {"criterion": "AC7", "clause": "brief AC7", "test": "docs/evidence/b86-wave-e-owner-list.json", "red": "file absent before this round", "green": "file committed in 523d281f1e", "code": "docs/evidence/b86-wave-e-owner-list.json"}
+  ],
+  "changed_expectations": [
+    "useMessageSend.test: SMS and 'all' sends now return false with no quota, recipient or provider call; 'class' added",
+    "usePDFGeneration.test: each generate call says 'Export not available' and builds, reads and downloads nothing",
+    "BulkReportGenerator.test and ReportDependencyErrors.test (Bulk tab): no selector, outage, empty or generate state; the not-available alert only. The other three tabs are unchanged",
+    "us-91.7.test: history reads 'not available' and is never fetched; the correction case supersedes a decision recorded in this session",
+    "MeanScoresDashboard.test: union of both sides",
+    "Dashboard.test: the redirect case is a release build; new first-school case; the welcome text became the terminal 'No dashboard destination' text",
+    "OwnerOnboarding.test: runs as a release build",
+    "US-16.3 test: current transition reads 'Not available' and is not requested",
+    "usePlatformPerformance.test: no route is called; series empty, aggregates null. The data-shape cases are removed with the data",
+    "env-projection.test: the flag read goes through backendApi.request to /feature-flags",
+    "consent-transport.test and consentService.test: added timeout (type error)"
+  ],
+  "tests": [
+    "changed portal test files, sequential: Test Files 98 passed (98), Tests 1297 passed (1297)",
+    "route and navigation set (before the last fixes): 104 of 107 files passed; the three red files were Dashboard and US-16.3 (fixed) and FR-010 (inherited)",
+    "vitest related on changed sources (before the last fixes): 621 of 626 files passed; of the five red files three were fixed and two are listed in reds_left",
+    "scripts/check-portal-release-calls.test.mjs: tests 21, pass 21, fail 0",
+    "portal typecheck: PASS, 0 errors",
+    "tests that read source from disk (receipts, security, e2e contracts, web-session, auth and others): Test Files 1 failed | 327 passed (328); Tests 4 failed | 3229 passed (3233); the 4 are the emergency console cases in reds_left"
+  ],
+  "census": {
+    "after_merges_before_wiring": "OK=87 UNCATALOGUED=4411 NOT-ENABLED=621 failures=5032 (inventory stale)",
+    "final": "OK=87 UNCATALOGUED=4425 NOT-ENABLED=621 failures=5046",
+    "cause_of_the_rise": "the static census attributes the first-school page's reads to the enabled /admin/dashboard screen because AdminDashboardRoute imports both pages; nothing is admitted",
+    "path_note": "the inventory is docs/security/inventories/portal-release-calls.{json,md}, not the scripts/ path in the brief's lane line"
+  },
+  "reds_left": [
+    {"test": "FR-010.prototypeModulesAbsent.test.ts, list A bindings snapshot", "red_on_batch_head": true, "proof": "run on 7a0113f30a; same diff after the navigation merge. The wave adds only an export line and a blank line to navOperationBindings.ts. Reviewed snapshot not updated"},
+    {"test": "tests/pages/grantOnlyLanding.test.tsx 'grants with no bound screen are explained'", "red_on_batch_head": "not run on 7a0113f30a", "proof": "same failure with the wave's two declaredEntryInRelease conditions removed from grantRouting.ts (1 failed, 9 passed), then restored; test, SetupRequired and useCapabilities have no diff, and '/grades/class-entry' is bound to BP-GRADE-DRAFT-001 on the batch head"},
+    {"test": "tests/pages/communication/AnnouncementsPage.test.tsx row dates", "red_on_batch_head": "depends on the timezone", "proof": "page and test have no diff; red in local time (America/Chicago), 2 of 2 pass with TZ=UTC"},
+    {"test": "tests/pages/communication/us-09.3-emergency-console.test.tsx, 4 cases", "red_on_batch_head": "not run; the cause is in unchanged files", "proof": "lib/api/comm-safety.ts fetchCommCapabilities returns an empty set, so the page always denies; comm-safety, the page, its hooks and the test have no diff from 7a0113f30a"},
+    {"test": "features/check_specs.py, 19 problems (anchor files outside write paths, all backend)", "red_on_batch_head": "not run; its failing inputs are unchanged", "proof": "features/anchors and docs/product have no diff from 7a0113f30a, and every listed problem names a backend anchor path"}
+  ],
+  "findings": [
+    "A teacher with no legacy role rows (grant only), or a session released by the 8 second auth safety timeout, is not recognised as teacher-only, so shared screens mount; the server still authorizes",
+    "In a release build a teacher-only account now gets 'Not available' on /dashboard, its landing page, until the operations are catalogued",
+    "MessageComposer is mounted by no page or route"
+  ],
+  "owner_list_file": "docs/evidence/b86-wave-e-owner-list.json",
+  "not_done": [
+    "attendance merge (d0df64bb0f)",
+    "feature 41 clause for the route gate",
+    "enrolment screen: out of this wave, unrouted",
+    "real-PostgreSQL regression: merge path (no database change by this wave's own commits)"
+  ],
+  "LESSONS": [
+    "Old tests red that no branch report named | updated | superseded tests listed by hand | run vitest related on changed sources | 35 failures found, then only reds_left",
+    "Prefix strip read as UNPUBLISHED | screen reader resolves it | check-portal-release-calls.mjs value() cannot follow replace() | declarations test | red then 53 passed",
+    "Branch from another integration line in the brief | not merged, reported | tip diff not compared with lanes | merge-tree plus diff-vs-lanes preview at launch | 16 out-of-lane conflicts",
+    "Type errors arrived inside an accepted branch (two consent tests lacked timeout) | added it | the branch was accepted without the portal type check | run the portal typecheck before a branch is accepted | 0 -> 3 errors, then PASS",
+    "A date assertion depends on the machine timezone (AnnouncementsPage test) | not changed, listed | no TZ pinned in the vitest config | pin TZ=UTC in the test config (owner of the config) | red in local time, 2 of 2 under TZ=UTC"
+  ]
+}

@@ -1,0 +1,58 @@
+{
+  "verdict": "PARTIAL",
+  "base_commit": "eb848801f1b85812449239381c71feb38fbc7eb6",
+  "commits": [],
+  "commit_note": "The single round-4 commit is identified in the final response; no self-referential commit hash is embedded here.",
+  "scope": "PREDECESSOR-ANSWERED: repair DepartmentAnalytics only; preserve both predecessor commits and all prior proven rows. No invoice screens, readers or usePDFGeneration edits.",
+  "jobs": [
+    {
+      "id": "J066",
+      "outcome": "not available",
+      "screen_complete": true,
+      "verification": "backend/src/hod/hod-analytics.controller.ts:26 declares hod; :66 declares GET department/:id/analytics/coverage, not mean-scores. The local OpenAPI and operation catalogue contain no mean-scores operation. apps/portal/src/lib/api/hod/analytics.ts:105-109 already refuses locally; preserved unchanged.",
+      "change": "apps/portal/src/components/department-head/DepartmentAnalytics.tsx:1-20 replaces four queries, fabricated zero metrics, invented severity thresholds and empty charts with the same explicit unavailable state and keyboard dashboard return as pages/hod/MeanScoresDashboard.tsx:1-20.",
+      "states": "Known missing producer is synchronously unavailable, not loading, no department assigned, empty data or a retryable transport error. No hooks are instantiated, so pending/error/empty/stale query results cannot produce fake metrics or disclose cached school data. No backend API was added or enabled.",
+      "tests": ["src/tests/bindings-2/department-analytics-unavailable.test.tsx:74-100: real component, axe on fresh and cached state, no data requests, no fabricated scores/severity/charts, Tab and Enter navigation"],
+      "remaining": "Legacy test outside the lane still assumes the retired success contract and has no router fixture. It fails on the current change, not an inherited-red waiver. Its owner must reconcile it before integration."
+    }
+  ],
+  "predecessor_jobs": "The other original rows and backend needs remain recorded in docs/evidence/portal-bindings-2-r2-report.json; this round does not re-run or claim their historic results as new evidence.",
+  "backend_operations_needed": [
+    {
+      "job": "J066",
+      "operation": "Approved department mean-score producer/cohort projection if later commissioned",
+      "requirement_rows": [],
+      "reason": "No current backend operation; producer remains deferred. Empty audit requirement rows are not replaced with invented mappings. No new backend code is authorized here."
+    }
+  ],
+  "routes_needed": [],
+  "enabled_screens_needed": [],
+  "standing_answers": "A6 applied: no release catalogue/profile edits or activation. A5 invoice boundaries retained with the invoice/PDF owner. A1-A4 introduce no policy values, grants, persisted decisions or re-evaluation in this UI-only continuation.",
+  "references": [
+    "BLUEPRINT.md:4055-4060 describes candidate HOD capability, not release approval",
+    "docs/architecture/specs/UX_SPEC.md:73: initial/unknown must not infer empty, authorized or connected",
+    "docs/architecture/specs/UX_SPEC.md:87: name unavailable dependency outcome",
+    "apps/portal/src/pages/hod/MeanScoresDashboard.tsx:6-18 is the predecessor screen pattern",
+    "apps/portal/src/routes/hod.routes.tsx:20 verifies the existing dashboard return target"
+  ],
+  "verification": {
+    "install": {"command": "CI=true timeout 300 pnpm install --frozen-lockfile --prefer-offline", "evidence_log_line": "Already up to date"},
+    "mutated_zero": {"command": "nice -n 10 pnpm --filter @brightpath/portal exec vitest run src/tests/bindings-2/department-analytics-unavailable.test.tsx --no-coverage --maxWorkers=3", "kind": "mutation", "evidence_log_line": "      Tests  3 failed (3)", "detail": "Temporary AlertTitle 0.0% and wrong return target; expected refusal assertion failures. Title then restored."},
+    "mutated_navigation": {"command": "nice -n 10 pnpm --filter @brightpath/portal exec vitest run src/tests/bindings-2/department-analytics-unavailable.test.tsx --no-coverage --maxWorkers=3", "kind": "mutation", "evidence_log_line": "      Tests  1 failed | 2 passed (3)", "detail": "Title restored, return link still points to /analytics; keyboard case detects wrong href. Link then restored."},
+    "restored_pass": {"command": "nice -n 10 pnpm --filter @brightpath/portal exec vitest run src/tests/bindings-2/department-analytics-unavailable.test.tsx --no-coverage --maxWorkers=3", "evidence_log_line": "      Tests  3 passed (3)", "detail": "One complete passing run of the changed test file after mutation restoration; includes both axe probes and keyboard activation."},
+    "lint": {"command": "pnpm --filter @brightpath/portal exec eslint src/components/department-head/DepartmentAnalytics.tsx src/tests/bindings-2/department-analytics-unavailable.test.tsx --no-warn-ignored --max-warnings=0", "evidence_log_line": "PORTAL ESLINT PASS: both changed TypeScript files"},
+    "mount_scope": {"command": "node scripts/check-backend-jest-mount-scope.mjs", "evidence_log_line": "PASS: 7071 backend jest specs read only inside backend/ (INV-VERIFY-097)"},
+    "registration": {"command": "node --test scripts/script-tests-registered.test.mjs", "evidence_log_line": "ℹ pass 15", "fail_line": "ℹ fail 0"},
+    "source_receipt": {"command": "python3 apps/portal/src/tests/bindings-2/verify-r4.py", "evidence_log_line": "J066 SCREEN: explicit unavailable state; no analytics/auth hooks, fabricated metrics, charts or dead retry; dashboard return retained"},
+    "legacy_failure": {"command": "nice -n 10 pnpm --filter @brightpath/portal exec vitest run src/tests/components/department-head/DepartmentAnalytics.test.tsx --no-coverage --maxWorkers=3", "evidence_log_line": "      Tests  2 failed (2)", "error": "TypeError: Cannot destructure property 'basename' of 'React10.useContext(...)' as it is null.", "classification": "Current-change test reconciliation required outside the lane; NOT inherited red and NOT a passing full integration claim."},
+    "not_run": "Whole-project typecheck, build, full suite and preflight forbidden by brief. No backend module changed, so backend coverage comparison is not applicable."
+  },
+  "follow_ups": [
+    {"path": "apps/portal/src/tests/components/department-head/DepartmentAnalytics.test.tsx", "need": "Out-of-lane: add router fixture and replace two obsolete no-department/working-score expectations with refusal/no-read coverage without deleting assertion strength. Current test run fails twice."},
+    {"path": "apps/portal/src/hooks/usePDFGeneration.ts", "need": "Explicitly outside this continuation. Prior invoice unavailable-message/screen follow-up remains with PDF owner; no re-verification claim."}
+  ],
+  "LESSONS": [
+    "Unknown analytics rendered as zero and invented severity | removed queries and unreachable metrics/charts | component at base DepartmentAnalytics.tsx:72-78 and :106-122 conflated no producer with measured data | real-component refusal/no-read, cached-school, axe and keyboard assertions | zero mutation fails 3; navigation-only mutation fails 1; restored changed suite passes 3",
+    "Legacy component fixture lacks router and canonizes unavailable score success | new in-lane fixture uses MemoryRouter and asserts truthful unavailable state | out-of-lane legacy test :23-25 omits router, :59-67 expects retired metrics/requests | source receipt reports the exact outside-lane repair and actual legacy run prevents a false all-green claim | legacy suite fails 2; requires its owner's patch before integration"
+  ]
+}

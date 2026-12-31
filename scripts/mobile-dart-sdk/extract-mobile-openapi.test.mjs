@@ -18,6 +18,9 @@ test('mobile slice contains bounded authenticated grades and event contracts', (
     '/auth/native/session/revoke',
     '/events',
     '/grades/bulk-upsert',
+    '/notifications',
+    '/notifications/unread-count',
+    '/notifications/{id}/read',
   ]);
   const events = mobile.paths['/events'].get;
   assert.equal(events.operationId, 'EventsController_list');
@@ -41,6 +44,9 @@ test('mobile slice adds no operation for the AppRole schema root', () => {
     '/auth/native/session/revoke',
     '/events',
     '/grades/bulk-upsert',
+    '/notifications',
+    '/notifications/unread-count',
+    '/notifications/{id}/read',
   ]);
 });
 
@@ -222,4 +228,54 @@ test('INV-VERIFY-013 an inline numeric enum on a mobile operation fails closed',
     name: 'v', in: 'query', schema: { type: 'number', enum: [1] },
   });
   assert.throws(() => extractMobileOpenApi(mutated), /inline numeric enum/);
+});
+
+const inbox = {
+  list: ['/api/v1/notifications', 'get'],
+  unreadCount: ['/api/v1/notifications/unread-count', 'get'],
+  markRead: ['/api/v1/notifications/{id}/read', 'post'],
+};
+
+test('mobile slice carries the three authenticated inbox operations', () => {
+  const mobile = extractMobileOpenApi(canonical);
+  assert.deepEqual(
+    [
+      mobile.paths['/notifications'].get.operationId,
+      mobile.paths['/notifications/unread-count'].get.operationId,
+      mobile.paths['/notifications/{id}/read'].post.operationId,
+    ],
+    [
+      'NotificationController_getNotifications',
+      'NotificationController_getUnreadCount',
+      'NotificationController_markAsRead',
+    ],
+  );
+  const item = mobile.components.schemas.NotificationInboxItemDto.properties;
+  assert.deepEqual(Object.keys(item).sort(), [
+    'channels', 'createdAt', 'data', 'id', 'message', 'read', 'title', 'type',
+  ]);
+});
+
+for (const [name, [route, method]] of Object.entries(inbox)) {
+  test(`mobile slice rejects an unauthenticated inbox ${name}`, () => {
+    const mutated = structuredClone(canonical);
+    mutated.paths[route][method].security = [];
+    assert.throws(() => extractMobileOpenApi(mutated), /no longer protected by supabase-jwt/);
+  });
+
+  test(`mobile slice rejects an inbox ${name} with another response shape`, () => {
+    const mutated = structuredClone(canonical);
+    mutated.paths[route][method].responses['200'].content['application/json'].schema = {
+      type: 'object',
+    };
+    assert.throws(() => extractMobileOpenApi(mutated), /must return/);
+  });
+}
+
+test('mobile slice rejects an inbox list without the 100 row cap', () => {
+  const mutated = structuredClone(canonical);
+  mutated.paths['/api/v1/notifications'].get.parameters.find(
+    (parameter) => parameter.name === 'limit',
+  ).schema.maximum = 1000;
+  assert.throws(() => extractMobileOpenApi(mutated), /page bound changed/);
 });

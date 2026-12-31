@@ -11,7 +11,10 @@ import {
   MaxLength,
   Min,
 } from 'class-validator';
-import { CommKeysetQueryDto } from '../../audiences/comm-keyset';
+import {
+  CommKeysetPageDto,
+  CommKeysetQueryDto,
+} from '../../audiences/comm-keyset.helper';
 import { MINUTES_PER_DAY } from '../../cross-cutting/comm-quiet-hours.helper';
 
 export const COMM_QUIET_HOURS_CHANNELS = [
@@ -125,20 +128,12 @@ export class CommQuietHoursPolicyResponseDto extends CommQuietHoursValuesDto {
   in_force!: boolean;
 }
 
-export class CommQuietHoursDraftPageDto {
+export class CommQuietHoursDraftPageDto extends CommKeysetPageDto {
   @ApiProperty({ type: [CommQuietHoursDraftResponseDto] })
   items!: CommQuietHoursDraftResponseDto[];
-  @ApiProperty({ enum: ['LIVE_KEYSET'] })
-  pagination!: 'LIVE_KEYSET';
-  @ApiProperty() has_more!: boolean;
-  @ApiProperty({ nullable: true, type: String }) next_cursor!: string | null;
 }
 
-export class CommQuietHoursPolicyPageDto {
+export class CommQuietHoursPolicyPageDto extends CommKeysetPageDto {
   @ApiProperty({ type: [CommQuietHoursPolicyResponseDto] })
   items!: CommQuietHoursPolicyResponseDto[];
-  @ApiProperty({ enum: ['LIVE_KEYSET'] })
-  pagination!: 'LIVE_KEYSET';
-  @ApiProperty() has_more!: boolean;
-  @ApiProperty({ nullable: true, type: String }) next_cursor!: string | null;
 }

@@ -751,7 +751,7 @@ export const TRIAGE_CLASSES = Object.freeze([
 // hash re-measured from the merged triage file.
 // SEC-089: the erasure consent write now carries tenant and consent category, so its by-id
 // allowance row is removed (298 rows); every other identity, class and rationale is unchanged.
-export const TRIAGE_SIZE = 297;
+export const TRIAGE_SIZE = 299;
 // AUTH-004 (SEC-003): two invitation-acceptance citations move line numbers only; identities unchanged.
 // SEC-059: snapshot provider-liveness precheck moves one query citation only;
 // the combined 299 identities, classifications and scope rationales remain pinned.
@@ -762,9 +762,6 @@ export const TRIAGE_SIZE = 297;
 // the same 298 debt identities and classes remain, with no new allowance.
 // Statement grants (rows 41/43, integration round 4): one finance-students citation moves from line 30 to 35
 // when the statement-grant helper imports join; the same 298 identities, classes and rationales remain.
-// Sign-up standing (INV-AUTHZ-563): the admissions outbox relay and the tertiary notice dispatch now
-// spread a filter that leaves out read-only schools. The probe reads a spread as unreadable, so both
-// rows went stale and are removed (298 to 296 rows). Both queries still sweep every other tenant.
 // BM-148 learner routes: six institution citations move line numbers only (same
 // 298 identities, classes and rationales). Review: merge-receipts/
 // verifier-learner-routes-a5358cfff1.json; supervisor ruling 2026-12-23, owner confirms before main.
@@ -781,7 +778,16 @@ export const TRIAGE_SIZE = 297;
 // same 298 identities, classes and rationales.
 // Integration 6 second join: three citations follow their calls (invitation-setup :273 -> :283,
 // organization-init-authz :82 -> :86 and :46 -> :50); same identities, classes and rationales.
-export const TRIAGE_SHA256 = '3ead662922bce8a5b7628f9837aba6c019f14f9febfdc68b6c7f6fc2255d6f25';
+// Ledger BM-239: three citations move to the line that holds the same query now
+// (invitation-setup profiles.upsert, organization-init-authz profiles.findUnique and
+// user_roles.findFirst; line numbers only, moved by pull request 1092; the upsert
+// moved again when this repair removed the profile read above it).
+// Review: docs/evidence/cloud-verify-b1229-devred-checkers-report.json (on branch
+// feature/cloud-verify-b1229-devred-checkers);
+// supervisor ruling 2026-12-23, owner confirms before main.
+// Integration 8c join: the invitation-setup upsert citation follows its call (:278); digest from
+// parseBlindspotTriage.
+export const TRIAGE_SHA256 = 'f09f41de10be377ad43a3b164c83888cc6a37a70aaf11d04e0ddfa7644257276';
 const MIN_TRIAGE_REASON = 60;
 const TRIAGE_ROW = /^(TENANCY-00[123]\|[^|\n]+\|[^|\n]+\|[^|\n]+) \| ([A-Z_]+) \| (.+)$/;
 const TRIAGE_CITATION = /\b[\w./-]+\.(?:ts|tsx|dart|mjs):\d+\b/;

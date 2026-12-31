@@ -2,6 +2,7 @@ import type { RoleCapability } from '../auth/role-grants/first-school-role.catal
 import { SCHOOL_CAPABILITIES } from '../auth/role-grants/school-capability.catalogue';
 import type { SchoolCapabilityClient } from '../auth/role-grants/school-capability-grants.helper';
 import type { ReleaseAuthorityProfileReader } from '../release-authority/release-authority-profile-read.service';
+import { recordScreenVocabulary } from './record-screen-publication.helper';
 import { EMPTY_RELEASE_ADMISSION } from '../release-authority/staging-boot-policy.loader';
 import {
   DenyAllUxOperationGrants,
@@ -83,6 +84,7 @@ describe('ADR-007 2a / INV-AUTHZ-045 staging capability projection', () => {
       'BP-GRADE-PUBLISH-001',
       'BP-NAMED-CAPABILITY-001',
       ...Object.keys(SCHOOL_CAPABILITIES),
+      ...recordScreenVocabulary(),
       ...TENANT_OWNER_OPERATION_IDS,
     ].sort();
     await expect(catalogue.current('t1')).resolves.toEqual({
@@ -124,8 +126,50 @@ describe('ADR-007 2a / INV-AUTHZ-045 staging capability projection', () => {
         'BP-SAAS-ACTIVATE-001',
         'BP-TENANT-PROVISION-001',
         'BP-TENANT-RESTRICT-001',
+        // Operator screens (J023-J027): vocabulary; answered per person only.
+        'profile.claims.tenant_read',
+        'profile.claims.check',
+        'profile.budget.record',
+        'profile.locale.evidence_submit',
+        'profile.locale.admit',
+        'ops.signal_inventory.draft',
+        'ops.signal_inventory.approve',
       ].map((operationId) => ({ operationId, surfaces: ['portal'] })),
     );
+  });
+
+  it('INV-AUTHZ-045 FR-094: a live grant alone answers no operator screen; with a roster admission it answers that one', async () => {
+    const client = {
+      profiles: {
+        findUnique: () => Promise.resolve({ tenant_id: null }),
+        findMany: () =>
+          Promise.resolve([{ id: 'u1', status: 'active', archived_at: null }]),
+      },
+      access_grants: {
+        findMany: () =>
+          Promise.resolve([
+            { id: 'g1', principal_id: 'u1', effective_from: new Date(0) },
+          ]),
+      },
+      platform_grant_revocations: { findMany: () => Promise.resolve([]) },
+    } as unknown as SchoolCapabilityClient;
+    const published = new Set(['profile.claims.check', 'profile.locale.admit']);
+    const alone = new StagingUxOperationGrants(client, projection);
+    await expect(
+      alone.grantedPlatformOperations('u1', 'portal', published),
+    ).resolves.toEqual(new Set());
+    const rostered = new StagingUxOperationGrants(
+      client,
+      projection,
+      undefined,
+      {
+        wouldAdmit: (_person, capability) =>
+          Promise.resolve(capability === 'profile.claims.check'),
+      },
+    );
+    await expect(
+      rostered.grantedPlatformOperations('u1', 'portal', published),
+    ).resolves.toEqual(new Set(['profile.claims.check']));
   });
 
   it('INV-AUTHZ-045 the staging platform grants answer nothing its projection does not publish', async () => {

@@ -19,7 +19,6 @@ import {
   type CompetencyComponentOutcome,
   type CompetencyRuleVersionView,
   type CompetencyUnitVersionView,
-  type KeysetPage,
   type Paged,
 } from '@/pages/tvet/competency-attempts/competency-contract';
 
@@ -47,25 +46,29 @@ export function useCompetencyUnitVersionOptions(organizationId: string | null) {
 }
 
 /**
- * GET /tvet/competency-rule-versions/:ruleVersionId. While it is refused (no
- * stored grant, or not in the school's release) outcome entry stays disabled:
- * the portal never invents a vocabulary or a component list.
+ * No operation publishes this read, so nothing is requested. The error carries
+ * the "not found" status the screens already classify as an unavailable read
+ * (competencyReadUnavailable), which keeps dependent entry disabled.
  */
+function readNotAvailable(what: string): Error {
+  return Object.assign(new Error(`${what} is not available. No published operation reads it.`), {
+    response: { status: 404 },
+  });
+}
+
+/** FR-017: the rule read is unpublished; no vocabulary or component list is invented. */
 export function useCompetencyRuleVersion(organizationId: string | null, ruleVersionId: string | null) {
   return useQuery({
     queryKey: COMPETENCY_ATTEMPT_KEYS.rule(organizationId, ruleVersionId),
     enabled: Boolean(organizationId && ruleVersionId),
     retry: false,
-    queryFn: async () => {
-      const res = await backendApi.get(`/tvet/competency-rule-versions/${ruleVersionId}`, {
-        params: { organization_id: organizationId },
-      });
-      return unwrapCompetency<CompetencyRuleVersionView>(res.data);
+    queryFn: async (): Promise<CompetencyRuleVersionView> => {
+      throw readNotAvailable('The competency rule version');
     },
   });
 }
 
-/** GET /tvet/students/:studentId/units/:unitKey/attempts, newest first. */
+/** A5: history disclosure is not available until its reader contract is approved. */
 export function useCompetencyAttempts(
   organizationId: string | null,
   studentId: string,
@@ -76,17 +79,13 @@ export function useCompetencyAttempts(
     queryKey: COMPETENCY_ATTEMPT_KEYS.attempts(organizationId, studentId, unitKey),
     enabled: Boolean(organizationId && studentId && unitKey && unitVersionId),
     retry: false,
-    queryFn: async () => {
-      const res = await backendApi.get(
-        `/tvet/students/${studentId}/units/${encodeURIComponent(unitKey)}/attempts`,
-        { params: { organization_id: organizationId, unit_version_id: unitVersionId, limit: 100 } },
-      );
-      return unwrapCompetency<KeysetPage<CompetencyAttempt>>(res.data);
+    queryFn: async (): Promise<Paged<CompetencyAttempt>> => {
+      throw new Error('Competency attempt history is not available. Its authorized reader contract has not been approved.');
     },
   });
 }
 
-/** Proposed read (wiring.md): approval records for one learner and unit version. */
+/** FR-017: approval records have no published read; only this session's are shown. */
 export function useCompetencyAccommodations(
   organizationId: string | null,
   studentId: string,
@@ -96,16 +95,8 @@ export function useCompetencyAccommodations(
     queryKey: COMPETENCY_ATTEMPT_KEYS.accommodations(organizationId, studentId, unitVersionId),
     enabled: Boolean(organizationId && studentId && unitVersionId),
     retry: false,
-    queryFn: async () => {
-      const res = await backendApi.get('/tvet/accommodations', {
-        params: {
-          organization_id: organizationId,
-          student_id: studentId,
-          unit_version_id: unitVersionId,
-          limit: 100,
-        },
-      });
-      return unwrapCompetency<Paged<CompetencyAccommodation>>(res.data);
+    queryFn: async (): Promise<Paged<CompetencyAccommodation>> => {
+      throw readNotAvailable('The list of approved accommodations');
     },
   });
 }

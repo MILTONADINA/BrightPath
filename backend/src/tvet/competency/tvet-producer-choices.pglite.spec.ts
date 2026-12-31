@@ -76,6 +76,14 @@ describe('J160-J162-SCREENS AC2: the form lists against a real database', () => 
     await expect(outcomes()).resolves.toMatchObject({ outcomes: [] });
   });
 
+  it('J160-INVALIDATION-CHOICES offers only outcomes the caller recorded as assessor', async () => {
+    const other = { ...HOME, actorId: uuid(77) };
+    await expect(outcomes(other)).resolves.toEqual({
+      learners: [],
+      outcomes: [],
+    });
+  });
+
   it('treats a wildcard in the search as text', async () => {
     await expect(outcomes(author, '%')).resolves.toMatchObject({
       learners: [],

@@ -20428,6 +20428,22 @@ a profile with a school, but nothing stopped the order being reversed.
 discovered by backend Jest. It commits a grant while the join waits for its
 lock; no test uses two database connections.
 
+### INV-AUTHZ-600 — Rule data copied from a regulator's or accreditor's document MUST take effect only through two people, and a request list MUST offer only what can be approved
+
+**Status:** PROVISIONAL (CTO default 24 under the owner's delegation, 2026-12-31; the owner confirms before main).
+
+**Applies to:** regulator authority versions, accreditor vocabulary versions (feature 91 J160-AUTHORITY-DATA) and the record choices of a two-person request form (J160-INVALIDATION-CHOICES).
+
+**Normative:** A version MUST be drafted by one person holding the stored school capability with a proven second factor, and published by a different person holding the same. The draft MUST carry the source document's reference and date and MUST never change; the publication MUST name the draft the publisher reviewed and MUST refuse if the latest published version is no longer the draft's base. No route MUST publish such a version on one person's act. A screen that shows one MUST say it is recorded by the school and MUST NOT say it is verified by the issuer. A choice list MUST NOT offer a record whose request could never be approved.
+
+**Falsified by:** one person both drafting and publishing a version; a publication of a draft other than the one reviewed; a version without a document reference or date; a choice list offering an outcome another assessor recorded.
+
+**Why:** the platform cannot check a regulator's document, so the only control on a mistyped or invented rule is that a second person of the school reads it against the document.
+
+**Enforced by:**
+`backend/src/institution-rules/institution-rules-authority-drafts.repo-contract.test.ts` and
+`backend/src/tvet/competency/tvet-producer-choices.pglite.spec.ts`, discovered by backend Jest.
+
 ### INV-AUTHZ-175 — Operator activation execution MUST be exact and manifest-gated
 
 **Applies to:** the installed execution registry for BP-SAAS-ACTIVATE-001.

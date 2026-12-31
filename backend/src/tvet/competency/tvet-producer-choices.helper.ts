@@ -53,6 +53,14 @@ export function outcomeInvalidationChoices<Tx extends ProducerTx>(
   query: { search?: string; studentId?: string },
 ) {
   const search = query.search?.trim() ? contains(query.search.trim()) : null;
+  // J160-INVALIDATION-CHOICES: approval requires the drafter to be the
+  // outcome's recording assessor (tvet-outcome-invalidation.helper.ts), and
+  // one outcome is voided once. Nothing else is offered.
+  const approvable = Prisma.sql`EXISTS(SELECT 1 FROM public.staff st
+      WHERE st.id=o.assessor_staff_id AND st.tenant_id=o.tenant_id
+        AND st.organization_id=o.organization_id AND st.user_id=${ctx.actorId}::uuid)
+    AND NOT EXISTS(SELECT 1 FROM public.competency_outcome_invalidations i
+      WHERE i.tenant_id=o.tenant_id AND i.outcome_id=o.id)`;
   return store.$transaction(async (tx) => {
     const learners = await tx.$queryRaw<
       Array<{ id: string; label: string }>
@@ -62,7 +70,7 @@ export function outcomeInvalidationChoices<Tx extends ProducerTx>(
       WHERE l.tenant_id=${ctx.tenantId}::uuid AND l.organization_id=${ctx.organizationId}::uuid
         AND l.deleted_at IS NULL
         AND EXISTS(SELECT 1 FROM public.competency_component_outcomes o WHERE o.tenant_id=l.tenant_id
-          AND o.organization_id=l.organization_id AND o.student_id=l.id)
+          AND o.organization_id=l.organization_id AND o.student_id=l.id AND ${approvable})
         AND (${search}::text IS NULL
           OR concat(l.admission_number, ' ', l.first_name, ' ', l.last_name) ILIKE ${search}::text)
       ORDER BY l.admission_number, l.id LIMIT 25`);
@@ -80,8 +88,7 @@ export function outcomeInvalidationChoices<Tx extends ProducerTx>(
           FROM public.competency_component_outcomes o
           WHERE o.tenant_id=${ctx.tenantId}::uuid AND o.organization_id=${ctx.organizationId}::uuid
             AND o.student_id=${query.studentId}::uuid
-            AND NOT EXISTS(SELECT 1 FROM public.competency_outcome_invalidations i
-              WHERE i.tenant_id=o.tenant_id AND i.outcome_id=o.id)
+            AND ${approvable}
           ORDER BY o.recorded_at DESC, o.id LIMIT ${LIMIT}`)
       : [];
     return { learners, outcomes };

@@ -9,6 +9,7 @@
  * both-competent assumption are gone (FR-006). Online-only.
  */
 import { useMemo, useState } from 'react';
+import { Link as RouterLink } from 'react-router-dom';
 import Alert from '@mui/material/Alert';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
@@ -223,7 +224,7 @@ export function CompetencyAssessmentDialog({ open, onOpenChange }: CompetencyAss
         <DialogActions sx={{ flexWrap: 'wrap', gap: 1 }}>
           <Button onClick={close}>Close</Button>
           {/* FR-023: an accommodation is requested and approved by two people. */}
-          <Button href="/tvet/accommodations" sx={{ minHeight: 48 }}>
+          <Button component={RouterLink} to="/tvet/accommodations" sx={{ minHeight: 48 }}>
             Accommodation requests
           </Button>
           <Button disabled={!online || !selected} onClick={() => setStep('outcome')}>

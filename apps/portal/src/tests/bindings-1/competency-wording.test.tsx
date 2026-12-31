@@ -1,4 +1,5 @@
 /** Feature 91 FR-017: unread histories and accommodations are worded "not available" on screen. */
+import { MemoryRouter } from 'react-router-dom';
 import { type ReactNode } from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { cleanup, render, screen } from '@testing-library/react';
@@ -39,7 +40,11 @@ const clients: QueryClient[] = [];
 function mount(ui: ReactNode) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: 0 } } });
   clients.push(client);
-  return render(<QueryClientProvider client={client}>{ui}</QueryClientProvider>);
+  return render(
+    <MemoryRouter>
+      <QueryClientProvider client={client}>{ui}</QueryClientProvider>
+    </MemoryRouter>,
+  );
 }
 
 async function chooseLearnerAndUnit() {

@@ -5741,6 +5741,10 @@ class assigned to the recorder. A person who recorded any outcome for a learner 
 that learner's award. An act that needs two people and has no built two-person path (direct unit
 version creation, direct accommodation approval) MUST stay refused.
 
+**Falsified by:** a caller without the live school grant acting on one of these routes, an outcome
+recorded for a learner outside the recorder's classes, or an award decided by someone who
+recorded an outcome for that learner.
+
 **Why:** the role-to-operation map was empty, so nobody could act; opening it to stored grants
 must not let one person both produce and approve a learner's competence record.
 

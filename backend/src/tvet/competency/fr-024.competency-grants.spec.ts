@@ -102,6 +102,7 @@ describe('INV-AUTHZ-599 competency routes follow the stored grant', () => {
   let assigned: boolean;
   let outcomes: Row[];
   const writes: string[] = [];
+  const reads: { name: string; where: Row }[] = [];
 
   const rows: Record<string, () => Row | null> = {
     profiles: () => ({ status: null, archived_at: null }),
@@ -124,14 +125,19 @@ describe('INV-AUTHZ-599 competency routes follow the stored grant', () => {
     competency_component_outcomes: () => outcomes[0] ?? null,
   };
   const model = (name: string) => ({
-    findFirst: ({ where }: { where: { user_id?: string } & Row }) =>
-      Promise.resolve(
+    findFirst: ({ where }: { where: { user_id?: string } & Row }) => {
+      reads.push({ name, where });
+      return Promise.resolve(
         name === 'staff'
           ? { id: staffIdOf(String(where.user_id)) }
           : name === 'competency_component_outcomes' && where.intent_id
             ? null
-            : (rows[name]?.() ?? null),
-      ),
+            : name === 'competency_component_outcomes' &&
+                outcomes[0]?.assessor_staff_id !== where.assessor_staff_id
+              ? null
+              : (rows[name]?.() ?? null),
+      );
+    },
     findMany: ({ where }: { where: Row }) =>
       Promise.resolve(
         name === 'access_grants'
@@ -214,6 +220,7 @@ describe('INV-AUTHZ-599 competency routes follow the stored grant', () => {
     assigned = true;
     outcomes = [];
     writes.length = 0;
+    reads.length = 0;
   });
 
   const outcome = (
@@ -271,13 +278,38 @@ describe('INV-AUTHZ-599 competency routes follow the stored grant', () => {
   });
 
   it("whoever recorded an outcome does not decide that learner's award", async () => {
-    outcomes = [{ id: id(61) }];
+    outcomes = [{ id: id(61), assessor_staff_id: staffIdOf(ASSESSOR) }];
     const res = await decide(ASSESSOR).expect(403);
     expect(res.body.message).toContain('assessor of this learner');
     expect(writes).toEqual([]);
+    expect(
+      reads.find((read) => read.name === 'competency_component_outcomes'),
+    ).toMatchObject({
+      where: {
+        tenant_id: TENANT,
+        organization_id: SCHOOL,
+        student_id: LEARNER,
+        assessor_staff_id: staffIdOf(ASSESSOR),
+      },
+    });
+  });
+
+  it('the assigned-class read is scoped to the school and the recorder', async () => {
+    await outcome(ASSESSOR).expect(201);
+    const where = reads.find((read) => read.name === 'student_enrollments')
+      ?.where as { class_sections: { classes: { OR: unknown[] } & Row } };
+    expect(where).toMatchObject({ tenant_id: TENANT, student_id: LEARNER });
+    expect(where.class_sections.classes).toMatchObject({
+      tenant_id: TENANT,
+      organization_id: SCHOOL,
+    });
+    expect(where.class_sections.classes.OR[0]).toEqual({
+      class_teacher_id: staffIdOf(ASSESSOR),
+    });
   });
 
   it('another holder reaches the award rule (none is in force)', async () => {
+    outcomes = [{ id: id(61), assessor_staff_id: staffIdOf(ASSESSOR) }];
     const res = await decide(DECIDER);
     expect(res.body.code).toBe('COMPETENCY.AWARD_NO_RULE');
   });

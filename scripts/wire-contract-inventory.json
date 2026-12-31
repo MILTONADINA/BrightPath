@@ -3,9 +3,9 @@
     "fields": 493,
     "decimal": 201,
     "date": 292,
-    "mappedFields": 42,
-    "mappings": 45,
-    "unmapped": 451,
+    "mappedFields": 45,
+    "mappings": 48,
+    "unmapped": 448,
     "handlersWithResponseDto": 1008
   },
   "mapped": [
@@ -207,6 +207,36 @@
       "projected": false,
       "handler": "backend/src/grades/gpa-projection.controller.ts:66",
       "decimalScale": 2
+    },
+    {
+      "model": "hr_staff_assignment_endings",
+      "field": "effective_at",
+      "kind": "Date",
+      "dto": "HrAssignmentReceiptDto",
+      "property": "effective_at",
+      "dtoFile": "backend/src/boarding/dto/assignment-response.dto.ts",
+      "projected": true,
+      "handler": "backend/src/staff/hr-staff-assignments.controller.ts:60"
+    },
+    {
+      "model": "hr_staff_assignments",
+      "field": "effective_from",
+      "kind": "Date",
+      "dto": "AssignmentListItemDto",
+      "property": "effective_from",
+      "dtoFile": "backend/src/boarding/dto/assignment-response.dto.ts",
+      "projected": true,
+      "handler": "backend/src/boarding/boarding-placement-assignments.controller.ts:90"
+    },
+    {
+      "model": "hr_staff_assignments",
+      "field": "effective_to",
+      "kind": "Date",
+      "dto": "AssignmentListItemDto",
+      "property": "effective_to",
+      "dtoFile": "backend/src/boarding/dto/assignment-response.dto.ts",
+      "projected": true,
+      "handler": "backend/src/boarding/boarding-placement-assignments.controller.ts:90"
     },
     {
       "model": "invoices",
@@ -1666,27 +1696,6 @@
       "field": "effective_to",
       "kind": "Date",
       "serializer": "backend/src/attendance/attendance-commit-actor/staff-exit-instant.helper.ts:25"
-    },
-    {
-      "model": "hr_staff_assignment_endings",
-      "table": "hr_staff_assignment_endings",
-      "field": "effective_at",
-      "kind": "Date",
-      "serializer": "backend/src/boarding/assignment-cancellation.helper.ts:151"
-    },
-    {
-      "model": "hr_staff_assignments",
-      "table": "hr_staff_assignments",
-      "field": "effective_from",
-      "kind": "Date",
-      "serializer": "backend/src/boarding/assignment-cancellation.helper.ts:145"
-    },
-    {
-      "model": "hr_staff_assignments",
-      "table": "hr_staff_assignments",
-      "field": "effective_to",
-      "kind": "Date",
-      "serializer": "backend/src/boarding/assignment-cancellation.helper.ts:145"
     },
     {
       "model": "identifier_mappings",

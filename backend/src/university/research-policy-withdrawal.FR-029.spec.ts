@@ -15,10 +15,14 @@ import { PrismaService } from '../prisma/prisma.service';
 import {
   approverWorld,
   atDay,
+  post,
+  sent,
+  SECOND,
   PROGRAMME,
   publish,
   withdraw,
 } from './research-policy-world.spec-helper';
+import { values } from './examination-policies/policy-test.spec-helper';
 import { supervisionVerdict } from './research-supervisor-facts.helper';
 import {
   capstoneAwardFor,
@@ -300,5 +304,46 @@ describe('what a newer publication leaves behind does not apply', () => {
     expect(
       await capstonePresentationGate(db(built), project, new Date()),
     ).toEqual({ ok: true });
+  });
+});
+
+describe('nobody decides their own policy', () => {
+  const family = 'examiner_rules';
+
+  it('the drafter cannot publish the draft, holding every grant for it', async () => {
+    const built = world(family);
+    built.named('university.research_policy.draft');
+    built.named('university.research_policy.publish');
+    const draft = await post(
+      built,
+      `${family}/drafts`,
+      { ...sent('2030-01-02'), values: values[family] },
+      PERSON,
+    );
+
+    await expect(
+      post(
+        built,
+        `${family}/publications`,
+        { ...sent('2030-01-02'), draft_id: draft.id },
+        PERSON,
+      ),
+    ).rejects.toThrow('RESEARCH.POLICY.SELF_APPROVAL');
+    expect(built.rows('research_policy_events')).toHaveLength(1);
+  });
+
+  it('the publisher cannot withdraw their own publication', async () => {
+    const built = world(family);
+    const published = await publish(built, family, '2030-01-02');
+
+    await expect(
+      post(
+        built,
+        `${family}/withdrawals`,
+        { ...sent('2030-01-04'), expected_head_id: published.id },
+        SECOND,
+      ),
+    ).rejects.toThrow('RESEARCH.POLICY.SELF_APPROVAL');
+    expect(built.rows('research_policy_events')).toHaveLength(2);
   });
 });

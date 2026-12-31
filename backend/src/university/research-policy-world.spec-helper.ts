@@ -128,7 +128,7 @@ export function approverWorld(families: string[]): GrantWorld {
   return built;
 }
 
-async function post(
+export async function post(
   built: GrantWorld,
   path: string,
   sent: object,
@@ -151,7 +151,7 @@ async function post(
 }
 
 let intent = 0;
-const sent = (from: string, to?: string) => ({
+export const sent = (from: string, to?: string) => ({
   organization_id: SCHOOL,
   programme_id: PROGRAMME,
   intent_id: `60000000-0000-4000-8000-${String(++intent).padStart(12, '0')}`,

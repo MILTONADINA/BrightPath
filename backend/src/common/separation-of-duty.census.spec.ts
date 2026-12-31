@@ -59,6 +59,10 @@ const POLICY_PROOF =
 const PLAN_PROOF =
   'src/finance-adjustments/finance-plan-agreements.service.spec.ts';
 const F18_6_PROOF = 'src/finance-adjustments/f18-row-proofs-us18.6.spec.ts';
+const RESEARCH_POLICY_PROOF =
+  'src/university/research-policy-withdrawal.FR-029.spec.ts';
+const GOVERNANCE_PROOF =
+  'src/university/research-governance-endings.FR-031.spec.ts';
 const FEE_PUBLISH = 'src/finance/fee-policy-publish.service.spec.ts';
 const GRADE_APPROVAL_PROOF =
   'src/academic-publication/fr-008.grade-approval.spec.ts';
@@ -237,30 +241,15 @@ const TWO_ACTOR_ENTRIES: readonly TwoActorRow[] = [
   },
   ...WAVE_C1_TWO_ACTOR_ENTRIES,
   // Feature 77 FR-029 / FR-031: nobody decides their own draft or appointment.
-  {
-    id: 'university.research_policy.publish',
-    proofs: ['src/university/examination-policies/policy-validation.spec.ts'],
-  },
+  { id: 'university.research_policy.publish', proofs: [RESEARCH_POLICY_PROOF] },
   {
     id: 'university.research_policy.withdraw',
-    proofs: ['src/university/examination-policies/policy-validation.spec.ts'],
+    proofs: [RESEARCH_POLICY_PROOF],
   },
-  {
-    id: 'university.research_decision.record',
-    proofs: ['src/university/examination-policies/policy-validation.spec.ts'],
-  },
-  {
-    id: 'university.research_decision.end',
-    proofs: ['src/university/examination-policies/policy-validation.spec.ts'],
-  },
-  {
-    id: 'university.research_decision.issue',
-    proofs: ['src/university/examination-policies/policy-validation.spec.ts'],
-  },
-  {
-    id: 'university.research_decision.revoke',
-    proofs: ['src/university/examination-policies/policy-validation.spec.ts'],
-  },
+  { id: 'university.research_decision.record', proofs: [GOVERNANCE_PROOF] },
+  { id: 'university.research_decision.end', proofs: [GOVERNANCE_PROOF] },
+  { id: 'university.research_decision.issue', proofs: [GOVERNANCE_PROOF] },
+  { id: 'university.research_decision.revoke', proofs: [GOVERNANCE_PROOF] },
   // Feature 30 FR-021: nobody names, or withdraws, their own nomination
   // (APPROVER_SELF_NAMING in the proof, for both).
   { id: 'access.named_approver.issue', proofs: [APPROVER_PROOF] },

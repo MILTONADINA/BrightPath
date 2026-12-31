@@ -122,7 +122,6 @@ export async function findLivePanelRow(
       tenantId,
       organizationId,
       row.id,
-      now,
     );
     if (!ended) return row;
     after = row.id;

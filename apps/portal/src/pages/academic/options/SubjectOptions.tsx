@@ -1,8 +1,9 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useLocation } from 'react-router-dom';
 import { Alert, Box, Button, Checkbox, FormControlLabel, Stack, Typography } from '@mui/material';
 import { submitOption } from './submit-option';
 import { OptionPicker, Description, Rules, type Action, type Item } from './OptionPicker';
+import { subjectLabel } from './subject-label';
 import { OptionGroups } from './OptionGroups';
 
 function Selections({
@@ -29,7 +30,7 @@ function Selections({
         render={(row) => (
           <>
             <Typography>
-              {row.name} · v{row.version}: {row.subjects?.join(', ')} ·{' '}
+              {row.name} · v{row.version}: {row.subjects?.map(code => subjectLabel(row, code)).join(', ')} ·{' '}
               {row.confirmed ? 'Confirmed' : 'Waiting for confirmation'}
             </Typography>
             {!own && (
@@ -67,7 +68,7 @@ function Selections({
           {group.subjects?.map((code) => (
             <FormControlLabel
               key={code}
-              label={code}
+              label={subjectLabel(group, code)}
               control={
                 <Checkbox
                   checked={subjects.includes(code)}
@@ -98,9 +99,12 @@ function Selections({
 function Workspace({ school, own, groups }: { school: string; own: boolean; groups: boolean }) {
   const [learner, choose] = useState<Item>();
   const [busy, wait] = useState(false);
+  const sending = useRef(false);
   const [error, fail] = useState('');
   const [revision, refresh] = useState(0);
   const submit = async (path: string, body: Record<string, unknown>) => {
+    if (sending.current) return;
+    sending.current = true;
     wait(true);
     fail('');
     try {
@@ -115,6 +119,7 @@ function Workspace({ school, own, groups }: { school: string; own: boolean; grou
           : message
       );
     } finally {
+      sending.current = false;
       wait(false);
     }
   };

@@ -1,4 +1,5 @@
 import { ConflictException, ForbiddenException } from '@nestjs/common';
+import { ACTIVE_ENROLLMENT_STATUSES } from '../students/enrollment-status';
 import { Prisma } from '@prisma/client';
 import { loadGroup, type Scope, type Tx } from './options-read.helper';
 import { validateCatalogue } from './option-draft.helper';
@@ -22,7 +23,7 @@ export async function checkSelection(tx: Tx, s: Scope, d: SelectOption) {
     throw new ForbiddenException('LEARNER_SCOPE');
   const group = await loadGroup(tx, s, d.groupId);
   const eligible = group.grade_id
-    ? Prisma.sql`select e.id from student_enrollments e join grade_levels g on g.id=e.grade_level_id and g.tenant_id=e.tenant_id where g.organization_id=${school}::uuid and g.is_active and e.tenant_id=${tenant}::uuid and e.student_id=${d.studentId}::uuid and e.status='enrolled' and e.grade_level_id=${group.grade_id}::uuid and e.academic_year_id=${group.year_id}::uuid`
+    ? Prisma.sql`select e.id from student_enrollments e join grade_levels g on g.id=e.grade_level_id and g.tenant_id=e.tenant_id where g.organization_id=${school}::uuid and g.is_active and e.tenant_id=${tenant}::uuid and e.student_id=${d.studentId}::uuid and e.deleted_at is null and e.status in (${Prisma.join([...ACTIVE_ENROLLMENT_STATUSES])}) and e.grade_level_id=${group.grade_id}::uuid and e.academic_year_id=${group.year_id}::uuid`
     : Prisma.sql`select e.id from student_program_enrollments e join programs p on p.id=e.program_id and p.tenant_id=e.tenant_id join academic_years y on y.tenant_id=e.tenant_id and y.id=${group.year_id}::uuid where p.organization_id=${school}::uuid and p.is_active and e.tenant_id=${tenant}::uuid and e.student_id=${d.studentId}::uuid and e.status='active' and e.program_id=${group.program_id}::uuid and extract(year from y.start_date) between e.admission_year and e.expected_completion_year`;
   check(
     (await tx.$queryRaw<object[]>`${eligible} limit 1`).length,

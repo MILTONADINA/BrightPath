@@ -16,7 +16,9 @@ import {
   type SchoolCapabilityRequest,
 } from '../auth/role-grants/school-capability.guard';
 import { ProjectedResponse } from '../common/validation/response-projection';
-import { OptionPageDto } from './options-page.dto';
+import { OptionDutyGuard, OptionPublisherGuard } from './option-duty.guard';
+import { OptionLearnerGuard } from './option-learner.guard';
+import { OptionPageDto, OptionAnswerDto } from './options-page.dto';
 import { OptionsService } from './options.service';
 import {
   DraftOption,
@@ -41,52 +43,60 @@ export class OptionsController {
     return this.options.list(req, q);
   }
   @Post('draft')
+  @ProjectedResponse(OptionAnswerDto, { created: true })
   @DurableMutation('academic.options.draft')
-  @UseGuards(SchoolCapabilityGuard)
+  @UseGuards(SchoolCapabilityGuard, OptionDutyGuard)
   @SchoolCapability('BP-ACADEMIC-SUBJECT-001')
   @ApiOperation({ summary: 'Record an option group draft' })
   draft(@Req() req: SchoolCapabilityRequest, @Body() d: DraftOption) {
     return this.options.draft(req, d);
   }
   @Post('publish')
+  @ProjectedResponse(OptionAnswerDto, { created: true })
   @DurableMutation('academic.options.publish')
-  @UseGuards(SchoolCapabilityGuard)
+  @UseGuards(SchoolCapabilityGuard, OptionDutyGuard, OptionPublisherGuard)
   @SchoolCapability('BP-ACADEMIC-SUBJECT-001')
   @ApiOperation({ summary: 'Publish a reviewed option group' })
   publish(@Req() req: SchoolCapabilityRequest, @Body() d: PublishOption) {
     return this.options.publish(req, d);
   }
   @Post('select')
+  @ProjectedResponse(OptionAnswerDto, { created: true })
   @DurableMutation('academic.options.select')
-  @UseGuards(SchoolCapabilityGuard)
+  @UseGuards(SchoolCapabilityGuard, OptionDutyGuard)
   @SchoolCapability('BP-ENROLMENT-CREATE-001')
   @ApiOperation({ summary: 'Register confirmed subject choices' })
   select(@Req() req: SchoolCapabilityRequest, @Body() d: SelectOption) {
     return this.options.select(req, d, false);
   }
   @Post('confirm')
+  @ProjectedResponse(OptionAnswerDto, { created: true })
   @DurableMutation('academic.options.confirm')
-  @UseGuards(SchoolCapabilityGuard)
+  @UseGuards(SchoolCapabilityGuard, OptionDutyGuard)
   @SchoolCapability('BP-ENROLMENT-CREATE-001')
   @ApiOperation({ summary: 'Confirm learner proposal' })
   confirm(@Req() req: SchoolCapabilityRequest, @Body() d: OptionRef) {
     return this.options.transition(req, d, false);
   }
   @Post('withdraw')
+  @ProjectedResponse(OptionAnswerDto, { created: true })
   @DurableMutation('academic.options.withdraw')
-  @UseGuards(SchoolCapabilityGuard)
+  @UseGuards(SchoolCapabilityGuard, OptionDutyGuard)
   @SchoolCapability('BP-ENROLMENT-CREATE-001')
   @ApiOperation({ summary: 'Withdraw a selection and its enrolments' })
   withdraw(@Req() req: SchoolCapabilityRequest, @Body() d: OptionRef) {
     return this.options.transition(req, d, true);
   }
   @Get('mine')
+  @UseGuards(OptionLearnerGuard)
   @ApiOperation({ summary: 'Browse published options for the linked learner' })
   @ProjectedResponse(OptionPageDto)
   mine(@Req() req: SchoolCapabilityRequest, @Query() q: OptionsQuery) {
     return this.options.list(req, q, true);
   }
   @Post('propose')
+  @UseGuards(OptionLearnerGuard)
+  @ProjectedResponse(OptionAnswerDto, { created: true })
   @DurableMutation('academic.options.propose')
   @ApiOperation({ summary: 'Propose choices for the linked learner' })
   propose(@Req() req: SchoolCapabilityRequest, @Body() d: SelectOption) {

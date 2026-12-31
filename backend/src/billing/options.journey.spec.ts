@@ -1,9 +1,22 @@
 /**
  * J081 over the whole way: real capability guard, real durable-mutation guard,
- * real replay interceptor. Only the sign-in, the database and the named
- * approver are stand-ins; the database answers by the statement it is sent.
+ * real replay interceptor and named approver. Sign-in and storage are fixtures.
  */
-import type { ExecutionContext, INestApplication } from '@nestjs/common';
+import type { INestApplication } from '@nestjs/common';
+import { intake } from './options-session.spec-helper';
+import {
+  tenant,
+  school,
+  grade,
+  year,
+  group,
+  studentId,
+  drafter,
+  publisher,
+  registrar,
+  learner,
+  world,
+} from './options-world.spec-helper';
 import { APP_INTERCEPTOR } from '@nestjs/core';
 import { Test } from '@nestjs/testing';
 import { randomUUID } from 'node:crypto';
@@ -16,172 +29,27 @@ import { PrismaService } from '../prisma/prisma.service';
 import { OptionsController } from './options.controller';
 import { OptionsService } from './options.service';
 
-const [tenant, school, grade, year, group, studentId] = Array.from(
-  { length: 6 },
-  () => randomUUID(),
-);
-const [drafter, publisher, registrar, learner] = Array.from({ length: 4 }, () =>
-  randomUUID(),
-);
-const staff = [drafter, publisher, registrar];
-
-function keyStore() {
-  type Stored = Record<string, unknown>;
-  type Where = { key: string; response?: { equals: unknown } };
-  const rows = new Map<string, Stored>();
-  const hit = ({ key, response }: Where) => {
-    const row = rows.get(key);
-    if (!row || !response) return row;
-    return JSON.stringify(row.response) === JSON.stringify(response.equals)
-      ? row
-      : undefined;
-  };
-  return {
-    create: ({ data }: { data: Stored }) => {
-      const key = data.key as string;
-      if (rows.has(key))
-        return Promise.reject(
-          Object.assign(new Error('dup'), { code: 'P2002' }),
-        );
-      rows.set(key, { ...data });
-      return Promise.resolve(data);
-    },
-    findFirst: ({ where }: { where: Where }) =>
-      Promise.resolve(rows.get(where.key) ?? null),
-    update: ({ where, data }: { where: Where; data: Stored }) =>
-      Promise.resolve(Object.assign(rows.get(where.key) as Stored, data)),
-    updateMany: ({ where, data }: { where: Where; data: Stored }) => {
-      const row = hit(where);
-      if (row) Object.assign(row, data);
-      return Promise.resolve({ count: row ? 1 : 0 });
-    },
-    deleteMany: ({ where }: { where: Where }) => {
-      const row = hit(where);
-      if (row) rows.delete(where.key);
-      return Promise.resolve({ count: row ? 1 : 0 });
-    },
-  };
-}
-
-/** The rows the journey changes. */
-function world() {
-  const state = {
-    submittedBy: learner,
-    confirmedAt: null as Date | null,
-    enrolled: new Set<string>(),
-  };
-  const answer = (strings: TemplateStringsArray): object[] => {
-    const sql = strings.join('?');
-    if (sql.includes('for update'))
-      return [
-        {
-          student_id: studentId,
-          draft_id: group,
-          confirmed_at: state.confirmedAt,
-          submitted_by: state.submittedBy,
-          withdrawn_at: null,
-        },
-      ];
-    if (sql.includes('coalesce(max(base_version')) return [{ version: 0 }];
-    if (sql.includes('d.drafted_by,d.year_id'))
-      return [
-        {
-          id: group,
-          drafted_by: drafter,
-          year_id: year,
-          grade_id: grade,
-          program_id: null,
-          name: 'Arts',
-          base_version: 0,
-          minimum: 1,
-          maximum: 1,
-          subjects: ['Art'],
-          exclusions: [],
-          prerequisites: [],
-        },
-      ];
-    if (sql.includes('select code,is_core'))
-      return [{ code: 'Art', is_core: false }];
-    if (sql.includes('select subject_code from school_option_choices'))
-      return [{ subject_code: 'Art' }];
-    if (sql.includes('select a.id from school_option_selections')) return [];
-    return [{ id: year }];
-  };
-  const db = {
-    idempotency_keys: keyStore(),
-    students: {
-      findFirst: jest.fn().mockResolvedValue({ profile_id: learner }),
-    },
-    student_subject_enrollments: {
-      findMany: jest.fn().mockResolvedValue([]),
-      // The active-enrolment unique index: a second insert returns nothing.
-      createManyAndReturn: jest.fn(
-        async ({ data }: { data: { subject_code: string }[] }) =>
-          data
-            .filter((row) => !state.enrolled.has(row.subject_code))
-            .map(({ subject_code }) => {
-              state.enrolled.add(subject_code);
-              return { id: randomUUID(), subject_code };
-            }),
-      ),
-    },
-    $executeRaw: jest.fn(async () => 1),
-    $queryRaw: jest.fn(async (strings: TemplateStringsArray) =>
-      answer(strings),
-    ),
-    $transaction: async (work: (tx: object) => Promise<object>) => work(db),
-    access_grants: {
-      findMany: async ({ where }: { where: { principal_id: string } }) =>
-        staff.includes(where.principal_id)
-          ? [
-              {
-                id: school,
-                organization_id: school,
-                role: 'school_administrator',
-              },
-            ]
-          : [],
-    },
-    access_grant_revocations: { findMany: async () => [] },
-    schools: { findMany: async () => [] },
-    organizations: {
-      findMany: async () => [
-        { id: school, type: 'school', is_active: true, archived_at: null },
-      ],
-    },
-  };
-  return { db, state };
-}
-
 let app: INestApplication;
 let now: ReturnType<typeof world>;
+let identity: ReturnType<typeof intake>['identity'];
 beforeEach(async () => {
   now = world();
+  const session = intake(tenant, drafter, () => now.state.proof);
+  identity = session.identity;
   const module = await Test.createTestingModule({
     controllers: [OptionsController],
     providers: [
       OptionsService,
       { provide: PrismaService, useValue: now.db },
       { provide: APP_INTERCEPTOR, useClass: IdempotencyInterceptor },
-      {
-        provide: NamedApproverService,
-        useValue: {
-          isNamedApprover: async (_s: string, _f: string, person: string) =>
-            person === publisher,
-        },
-      },
+      NamedApproverService,
+      session.provider,
     ],
   })
     .overrideGuard(SupabaseGuard)
-    .useValue({
-      canActivate(context: ExecutionContext) {
-        const req = context.switchToHttp().getRequest();
-        req.user = { sub: req.headers['x-as'], tenant_id: tenant };
-        return true;
-      },
-    })
+    .useValue(session.guard)
     .compile();
-  app = module.createNestApplication({ logger: false });
+  app = module.createNestApplication({ logger: ['error'] });
   app.useGlobalPipes(new BrightPathValidationPipe());
   await app.init();
 });
@@ -222,6 +90,92 @@ const WHO = {
   withdraw: registrar,
 };
 
+const writes = ['draft', 'publish', 'select', 'confirm', 'withdraw'] as const;
+it.each(writes)(
+  '%s refuses missing, label-only, sibling, foreign and support authority',
+  async (act) => {
+    await send(learner, act, BODIES[act]).expect(403);
+    identity.role = 'school_administrator';
+    await send(learner, act, BODIES[act]).expect(403);
+    delete identity.role;
+    await send(WHO[act], act, {
+      ...BODIES[act],
+      organizationId: randomUUID(),
+    }).expect(404);
+    identity.tenant_id = randomUUID();
+    await send(WHO[act], act, BODIES[act]).expect(403);
+    delete identity.tenant_id;
+    identity.impersonationSessionId = 'support';
+    await send(WHO[act], act, BODIES[act]).expect(403);
+    expect(now.db.$executeRaw).not.toHaveBeenCalled();
+  },
+);
+it('refuses confirmation by the proposer even with a staff grant', async () => {
+  now.state.submittedBy = registrar;
+  await send(registrar, 'confirm', BODIES.confirm).expect(403);
+  expect(now.state.enrolled.size).toBe(0);
+});
+it('withholds the proposal receipt once the learner link ends', async () => {
+  const intent = randomUUID();
+  await send(learner, 'propose', BODIES.propose, intent).expect(201);
+  now.db.students.findFirst.mockResolvedValue(null);
+  await send(learner, 'propose', BODIES.propose, intent).expect(403);
+});
+it.each(writes)(
+  '%s requires current school duty even on replay',
+  async (act) => {
+    const intent = randomUUID();
+    const submit = () => send(WHO[act], act, BODIES[act], intent);
+    for (const proof of ['missing', 'expired']) {
+      now.state.proof = proof;
+      await submit()
+        .expect(403)
+        .expect(({ body }) =>
+          expect(body.code).toBe('SECURITY.STEP_UP.REQUIRED'),
+        );
+      expect(now.db.$executeRaw).not.toHaveBeenCalled();
+    }
+    now.state.proof = 'fresh';
+    await submit().expect(201);
+    const effects = now.db.$executeRaw.mock.calls.length;
+    await submit().expect(201);
+    now.state.proof = 'expired';
+    await submit().expect(403);
+    now.state.proof = 'fresh';
+    now.state.revoked = true;
+    await submit().expect(403);
+    expect(now.db.$executeRaw).toHaveBeenCalledTimes(effects);
+  },
+);
+it.each(['select', 'propose', 'confirm'] as const)(
+  '%s requires live grade membership',
+  async (act) => {
+    now.state.deleted = true;
+    await send(WHO[act], act, BODIES[act]).expect(422);
+    now.state.deleted = false;
+    now.state.status = 'withdrawn';
+    await send(WHO[act], act, BODIES[act]).expect(422);
+    expect(now.state.enrolled.size).toBe(0);
+    now.state.status = 'active';
+    await send(WHO[act], act, BODIES[act]).expect(201);
+  },
+);
+it('refuses publication replay after the nomination ends', async () => {
+  const intent = randomUUID();
+  await send(publisher, 'publish', BODIES.publish, intent).expect(201);
+  now.state.nominated = false;
+  await send(publisher, 'publish', BODIES.publish, intent).expect(403);
+});
+it('real named publisher locks series before checking version', async () => {
+  await send(publisher, 'publish', BODIES.publish).expect(201);
+  const lock = now.state.trace.findIndex((q) =>
+    q.includes('school-option-series'),
+  );
+  expect(lock).toBeGreaterThanOrEqual(0);
+  expect(
+    now.state.trace.findIndex((q) => q.includes('coalesce(max(base_version')),
+  ).toBeGreaterThan(lock);
+});
 it('runs from draft to a confirmed enrolment, and two confirmations at once enrol once', async () => {
   await send(drafter, 'draft', BODIES.draft).expect(201);
   await send(drafter, 'publish', BODIES.publish).expect(403);

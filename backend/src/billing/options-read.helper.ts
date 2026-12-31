@@ -17,9 +17,8 @@ export function scope(
 ) {
   const tenant = requestTenantId(req),
     actor = requestGrantPrincipalId(req);
-  const capability = config
-    ? 'BP-ACADEMIC-SUBJECT-001'
-    : 'BP-ENROLMENT-CREATE-001';
+  const capability: 'BP-ACADEMIC-SUBJECT-001' | 'BP-ENROLMENT-CREATE-001' =
+    config ? 'BP-ACADEMIC-SUBJECT-001' : 'BP-ENROLMENT-CREATE-001';
   if (
     !school ||
     (!own &&
@@ -30,6 +29,7 @@ export function scope(
     throw new ForbiddenException();
   return {
     tenant,
+    capability,
     actor,
     school,
     own,
@@ -45,7 +45,22 @@ const fields = Prisma.sql`d.id,d.name,d.minimum,d.maximum,d.base_version+1 as ve
 export const published = Prisma.sql`school_option_drafts d join school_option_publications p on (p.tenant_id,p.organization_id,p.draft_id)=(d.tenant_id,d.organization_id,d.id)`;
 export const latest = Prisma.sql`not exists(select 1 from school_option_drafts n join school_option_publications v on v.draft_id=n.id and v.organization_id=n.organization_id and v.tenant_id=n.tenant_id where (n.tenant_id,n.organization_id,n.year_id,n.name)=(d.tenant_id,d.organization_id,d.year_id,d.name) and coalesce(n.grade_id,n.program_id)=coalesce(d.grade_id,d.program_id) and (n.grade_id is null)=(d.grade_id is null) and n.base_version>d.base_version)`;
 export function catalogue(s: Scope) {
-  return Prisma.sql`select distinct on (subject_code) subject_code,is_core from subject_catalogue_versions where ${s.where} order by subject_code, version_no desc`;
+  return Prisma.sql`select v.code,v.name from academic_subject_versions v
+    join subjects t on (t.tenant_id,t.source_organization_id,t.source_subject_key,t.code)=
+      (v.tenant_id,v.organization_id,v.subject_key,v.code)
+    where v.tenant_id=${s.tenant}::uuid and v.organization_id=${s.school}::uuid
+      and v.status='active' and v.effective_to is null and t.is_active`;
+}
+export const newestDraft = Prisma.sql`not exists (
+  select 1 from school_option_drafts n where
+    (n.tenant_id,n.organization_id,n.year_id,n.name)=(d.tenant_id,d.organization_id,d.year_id,d.name)
+    and n.grade_id is not distinct from d.grade_id and n.program_id is not distinct from d.program_id
+    and (n.drafted_at,n.id)>(d.drafted_at,d.id))`;
+function names(s: Scope, selection = false) {
+  const source = selection
+    ? Prisma.sql`school_option_choices m where (m.tenant_id,m.organization_id,m.selection_id)=(a.tenant_id,a.organization_id,a.id)`
+    : Prisma.sql`school_option_members m where (m.tenant_id,m.organization_id,m.draft_id)=(d.tenant_id,d.organization_id,d.id)`;
+  return Prisma.sql`array(select coalesce((select name from (${catalogue(s)}) v where v.code=m.subject_code),m.subject_code) from ${source} order by m.subject_code) as "subjectNames"`;
 }
 export async function loadGroup(tx: Tx, s: Scope, id: string, draft = false) {
   const [row] = await tx.$queryRaw<
@@ -127,16 +142,14 @@ export async function browse(
         Prisma.sql`select id,program_name name from programs where ${s.where} and is_active`,
       );
     case 'subjects':
-      return page(
-        Prisma.sql`select code id,name,is_core from subjects join (${catalogue(s)}) c on c.subject_code=code where tenant_id=${tenant}::uuid and is_active`,
-      );
+      return page(Prisma.sql`select code id,name from (${catalogue(s)}) c`);
     case 'selections':
       return page(
-        Prisma.sql`select a.id,d.name,d.base_version+1 as version,a.confirmed_at is not null as confirmed,array(select subject_code from school_option_choices c where (c.tenant_id,c.organization_id,c.selection_id)=(a.tenant_id,a.organization_id,a.id)) subjects from school_option_selections a join school_option_drafts d on (d.tenant_id,d.organization_id,d.id)=(a.tenant_id,a.organization_id,a.draft_id) where a.tenant_id=${tenant}::uuid and a.organization_id=${s.school}::uuid and a.student_id=${q.studentId ?? null}::uuid and a.student_id in (select id ${learners}) and a.withdrawn_at is null`,
+        Prisma.sql`select a.id,d.name,d.base_version+1 as version,a.confirmed_at is not null as confirmed,${names(s, true)},array(select subject_code from school_option_choices c where (c.tenant_id,c.organization_id,c.selection_id)=(a.tenant_id,a.organization_id,a.id) order by subject_code) subjects from school_option_selections a join school_option_drafts d on (d.tenant_id,d.organization_id,d.id)=(a.tenant_id,a.organization_id,a.draft_id) where a.tenant_id=${tenant}::uuid and a.organization_id=${s.school}::uuid and a.student_id=${q.studentId ?? null}::uuid and a.student_id in (select id ${learners}) and a.withdrawn_at is null`,
       );
     default:
       return page(
-        Prisma.sql`select ${fields},y.name as year,coalesce(g.name,b.program_name) as cohort from school_option_drafts d join academic_years y on y.id=d.year_id and y.tenant_id=d.tenant_id left join grade_levels g on (g.id,g.organization_id,g.tenant_id)=(d.grade_id,d.organization_id,d.tenant_id) left join programs b on (b.id,b.organization_id,b.tenant_id)=(d.program_id,d.organization_id,d.tenant_id) left join school_option_publications p on (p.tenant_id,p.organization_id,p.draft_id)=(d.tenant_id,d.organization_id,d.id) where d.tenant_id=${tenant}::uuid and d.organization_id=${s.school}::uuid and ${q.kind === 'drafts' ? Prisma.sql`p.draft_id is null` : Prisma.sql`p.draft_id is not null and ${latest}`}`,
+        Prisma.sql`select ${fields},${names(s)},y.name as year,coalesce(g.name,b.program_name) as cohort from school_option_drafts d join academic_years y on y.id=d.year_id and y.tenant_id=d.tenant_id left join grade_levels g on (g.id,g.organization_id,g.tenant_id)=(d.grade_id,d.organization_id,d.tenant_id) left join programs b on (b.id,b.organization_id,b.tenant_id)=(d.program_id,d.organization_id,d.tenant_id) left join school_option_publications p on (p.tenant_id,p.organization_id,p.draft_id)=(d.tenant_id,d.organization_id,d.id) where d.tenant_id=${tenant}::uuid and d.organization_id=${s.school}::uuid and ${q.kind === 'drafts' ? Prisma.sql`p.draft_id is null and ${newestDraft} and ${latest}` : Prisma.sql`p.draft_id is not null and ${latest}`}`,
       );
   }
 }

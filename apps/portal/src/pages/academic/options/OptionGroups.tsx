@@ -12,12 +12,14 @@ import { OptionPicker, Description, Rules, type Action, type Item, type Pair } f
 
 function RuleEditor({
   label,
+  display,
   subjects,
   others,
   pairs,
   set,
 }: {
   label: string;
+  display: (code: string) => string;
   subjects: string[];
   others: string[];
   pairs: Pair[];
@@ -36,7 +38,7 @@ function RuleEditor({
       >
         {subjects.map((code) => (
           <MenuItem key={code} value={code}>
-            {code}
+            {display(code)}
           </MenuItem>
         ))}
       </TextField>
@@ -48,7 +50,7 @@ function RuleEditor({
       >
         {others.map((code) => (
           <MenuItem key={code} value={code}>
-            {code}
+            {display(code)}
           </MenuItem>
         ))}
       </TextField>
@@ -65,7 +67,7 @@ function RuleEditor({
       </Button>
       {pairs.map((r) => (
         <Button key={`${r.subject}:${r.other}`} onClick={() => set(pairs.filter((p) => p !== r))}>
-          Remove {r.subject} {label} {r.other}
+          Remove {display(r.subject)} {label} {display(r.other)}
         </Button>
       ))}
     </Stack>
@@ -92,6 +94,8 @@ export function OptionGroups({ school, act }: { school: string; act: Action }) {
   const [min, minimum] = useState('');
   const [max, maximum] = useState('');
   const [subjects, set] = useState<string[]>([]);
+  const [names, remember] = useState<Record<string, string>>({});
+  const display = (code: string) => Object.prototype.hasOwnProperty.call(names, code) ? `${names[code]} (${code})` : code;
   const [pool, include] = useState<string[]>([]);
   const [exclusions, exclude] = useState<Pair[]>([]);
   const [prerequisites, requirePairs] = useState<Pair[]>([]);
@@ -155,23 +159,30 @@ export function OptionGroups({ school, act }: { school: string; act: Action }) {
                 <Checkbox
                   disabled={is_core}
                   checked={subjects.includes(id)}
-                  onChange={(_, on) => set(on ? [...subjects, id] : subjects.filter((c) => c !== id))}
+                  onChange={(_, on) => {
+                    remember({ ...names, [id]: name });
+                    set(on ? [...subjects, id] : subjects.filter((c) => c !== id));
+                  }}
                 />
               }
             />
-            <Button onClick={() => include([...new Set([...pool, id])])}>
-              Use {name} as a prerequisite
+            <Button onClick={() => {
+              remember({ ...names, [id]: name });
+              include([...new Set([...pool, id])]);
+            }}>
+              Use {name} ({id}) as a prerequisite
             </Button>
           </>
         )}
       />
-      <Typography>Selected: {subjects.join(', ')}</Typography>
+      <Typography>Selected: {subjects.map(display).join(', ')}</Typography>
       <TextField type="number" label="Minimum" value={min} onChange={(e) => minimum(e.target.value)} />
       <TextField type="number" label="Maximum" value={max} onChange={(e) => maximum(e.target.value)} />
       {!!subjects.length && (
         <>
           <RuleEditor
             label="excludes"
+            display={display}
             subjects={subjects}
             others={subjects}
             pairs={exclusions}
@@ -179,6 +190,7 @@ export function OptionGroups({ school, act }: { school: string; act: Action }) {
           />
           <RuleEditor
             label="requires"
+            display={display}
             subjects={subjects}
             others={[...new Set([...pool, ...subjects])]}
             pairs={prerequisites}

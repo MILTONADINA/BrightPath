@@ -1,5 +1,9 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 
+export class OptionAnswerDto {
+  @ApiProperty({ format: 'uuid' }) id!: string;
+}
+
 export class OptionPairDto {
   @ApiProperty() subject!: string;
   @ApiProperty() other!: string;
@@ -15,6 +19,7 @@ export class OptionRowDto {
   @ApiPropertyOptional() version?: number;
   @ApiPropertyOptional() confirmed?: boolean;
   @ApiPropertyOptional({ type: [String] }) subjects?: string[];
+  @ApiPropertyOptional({ type: [String] }) subjectNames?: string[];
   @ApiPropertyOptional() minimum?: number;
   @ApiPropertyOptional() maximum?: number;
   @ApiPropertyOptional({ type: [OptionPairDto] }) exclusions?: OptionPairDto[];

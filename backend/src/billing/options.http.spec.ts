@@ -1,3 +1,4 @@
+import { intake } from './options-session.spec-helper';
 import { Test } from '@nestjs/testing';
 import {
   ExecutionContext,
@@ -54,10 +55,12 @@ const db = {
 };
 let app: INestApplication;
 beforeAll(async () => {
+  const session = intake(tenant, actor, () => 'fresh');
   const mod = await Test.createTestingModule({
     controllers: [OptionsController],
     providers: [
       OptionsService,
+      session.provider,
       { provide: PrismaService, useValue: db },
       {
         provide: NamedApproverService,
@@ -67,8 +70,9 @@ beforeAll(async () => {
   })
     .overrideGuard(SupabaseGuard)
     .useValue({
-      canActivate(ctx: ExecutionContext) {
-        ctx.switchToHttp().getRequest().user = user;
+      async canActivate(ctx: ExecutionContext) {
+        await session.guard.canActivate(ctx);
+        Object.assign(ctx.switchToHttp().getRequest().user, user);
         return true;
       },
     })
@@ -96,6 +100,19 @@ it('AC1 lists named learners with only a school grant', async () => {
     pagination: 'LIVE_KEYSET',
     meta: { limit: 50, hasMore: false, nextCursor: null },
   });
+});
+it('AC2 picker takes current school version names from the academic publication', async () => {
+  query.mockResolvedValueOnce([{ id: 'FR', name: 'French' }]);
+  const result = await request(app.getHttpServer())
+    .get('/subject-options')
+    .query({ organizationId: school, kind: 'subjects' })
+    .expect(200);
+  expect(result.body.data).toEqual([{ id: 'FR', name: 'French' }]);
+  const [strings, inner] = query.mock.calls.at(-1);
+  expect(strings.join('')).toContain('limit');
+  expect(inner.sql).toContain('academic_subject_versions');
+  expect(inner.sql).toContain('effective_to is null');
+  expect(inner.values).toEqual(expect.arrayContaining([school, tenant]));
 });
 it('AC2 refuses missing, foreign, sibling and support authority before reads', async () => {
   query.mockClear();

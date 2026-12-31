@@ -37,7 +37,6 @@ const SubjectOptions = lazyWithRetry(
 export const academicVersionRoutes: RouteObject[] = [
   rbacRoute("/academic/options", SubjectOptions),
   rbacRoute("/academic/selections", SubjectOptions),
-  rbacRoute("/student/subject-options", SubjectOptions),
   rbacRoute(ACADEMIC_VERSION_PATHS.calendars, CalendarVersionsPage),
   rbacRoute(ACADEMIC_VERSION_PATHS.cohorts, CohortVersionsPage),
   rbacRoute(ACADEMIC_VERSION_PATHS.assignments, StaffAssignmentsPage),

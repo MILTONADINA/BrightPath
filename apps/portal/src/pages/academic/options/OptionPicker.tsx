@@ -1,6 +1,7 @@
 import { useState, useEffect, type ReactNode } from 'react';
 import { Alert, Button, Stack, Typography } from '@mui/material';
 import { backendApi } from '@/lib/api/backendApi';
+import { subjectLabel } from './subject-label';
 
 export type Pair = { subject: string; other: string };
 export type Item = {
@@ -12,6 +13,7 @@ export type Item = {
   version?: number;
   confirmed?: boolean;
   subjects?: string[];
+  subjectNames?: string[];
   minimum?: number;
   maximum?: number;
   exclusions?: Pair[];
@@ -96,16 +98,16 @@ export function Rules({ row }: { row: Item }) {
   return (
     <Stack>
       <Typography>
-        Choose {row.minimum} to {row.maximum}: {row.subjects?.join(', ')}
+        Choose {row.minimum} to {row.maximum}: {row.subjects?.map(code => subjectLabel(row, code)).join(', ')}
       </Typography>
       {row.exclusions?.map((pair) => (
         <Typography key={pair.subject + ':' + pair.other}>
-          {pair.subject} excludes {pair.other}
+          {subjectLabel(row, pair.subject)} excludes {subjectLabel(row, pair.other)}
         </Typography>
       ))}
       {row.prerequisites?.map((pair) => (
         <Typography key={pair.subject + ':' + pair.other}>
-          {pair.subject} requires {pair.other}
+          {subjectLabel(row, pair.subject)} requires {subjectLabel(row, pair.other)}
         </Typography>
       ))}
     </Stack>

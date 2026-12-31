@@ -3,6 +3,7 @@ import { Prisma } from '@prisma/client';
 import {
   catalogue,
   published,
+  newestDraft,
   type Scope,
   type Tx,
 } from './options-read.helper';
@@ -29,11 +30,10 @@ export async function validateCatalogue(tx: Tx, s: Scope, d: Rules) {
     );
   for (const pair of d.prerequisites) needed.add(pair.other);
   const rows = await tx.$queryRaw<
-    { code: string; is_core: boolean }[]
-  >`select code,is_core from subjects join (${catalogue(s)}) c on c.subject_code=code where tenant_id=${s.tenant}::uuid and is_active and code in (${Prisma.join([...needed])})`;
+    { code: string }[]
+  >`select code from (${catalogue(s)}) c where code in (${Prisma.join([...needed])})`;
   check(
-    rows.length === needed.size &&
-      rows.every((r) => !r.is_core || !d.subjects.includes(r.code)),
+    rows.length === needed.size && rows.every((r) => needed.delete(r.code)),
     'SCHOOL_SUBJECT_REQUIRED',
   );
 }
@@ -44,10 +44,26 @@ export async function base(
   year: string,
   grade: string | null,
   program: string | null,
+  draft?: string,
 ) {
+  // The first publication has no row to lock. Read the version in a separate
+  // statement so READ COMMITTED sees a publisher that finished while waiting.
+  const series = JSON.stringify([
+    s.tenant,
+    s.school,
+    year.toLowerCase(),
+    grade?.toLowerCase(),
+    program?.toLowerCase(),
+    name,
+  ]);
+  await tx.$executeRaw`select pg_advisory_xact_lock(hashtextextended('school-option-series:' || ${series}::text,0))`;
+  const current = draft
+    ? Prisma.sql`having exists (select 1 from school_option_drafts d where d.id=${draft}::uuid and d.tenant_id=${s.tenant}::uuid and d.organization_id=${s.school}::uuid and ${newestDraft})`
+    : Prisma.empty;
   const [row] = await tx.$queryRaw<
     { version: number }[]
-  >`select coalesce(max(base_version+1),0) as version from ${published} where d.tenant_id=${s.tenant}::uuid and d.organization_id=${s.school}::uuid and d.name=${name} and d.year_id=${year}::uuid and d.grade_id is not distinct from ${grade}::uuid and d.program_id is not distinct from ${program}::uuid`;
+  >`select coalesce(max(base_version+1),0) as version from ${published} where d.tenant_id=${s.tenant}::uuid and d.organization_id=${s.school}::uuid and d.name=${name} and d.year_id=${year}::uuid and d.grade_id is not distinct from ${grade}::uuid and d.program_id is not distinct from ${program}::uuid ${current}`;
+  if (!row) throw new ConflictException('STALE_DRAFT');
   return row.version;
 }
 export async function writeDraft(tx: Tx, s: Scope, d: DraftOption) {

@@ -165,6 +165,15 @@ const WAVE_C1_TWO_ACTOR_ENTRIES: readonly TwoActorRow[] = [
 
 /** Entries whose duty-separation text names two distinct actors, with proofs. */
 const TWO_ACTOR_ENTRIES: readonly TwoActorRow[] = [
+  ...['draft', 'publish', 'propose', 'confirm', 'select', 'withdraw'].map(
+    (act) => ({
+      id: `academic.options.${act}`,
+      proofs: [
+        'src/billing/options.journey.spec.ts',
+        'src/billing/options.http.spec.ts',
+      ],
+    }),
+  ),
   {
     id: 'identity.platform_administrator.invitation_issue',
     proofs: [
@@ -490,6 +499,8 @@ const FINDINGS: readonly FindingRow[] = [
 
 /** Entries whose duty-separation text does not name two distinct actors. */
 const SINGLE_ACTOR_ENTRIES: readonly string[] = [
+  'academic.options.list',
+  'academic.options.mine',
   // Feature 36 FR-018b reads.
   'saas.cancellation_terms.organizations',
   'saas.cancellation_terms.list',

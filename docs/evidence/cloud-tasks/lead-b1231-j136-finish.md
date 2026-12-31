@@ -10,6 +10,7 @@
 - Drafter and publisher are two different platform operators, with saas.catalog.manage and saas.catalog.approve.
 - The policy takes effect: a school that cancels gets the published policy's notice and end date, at least until the end of the paid period, and can always export its data. Real-chain test.
 - Read docs/evidence/cloud-reports/b1231-j136-cancellation-policies-report.json and close its not_done list.
+Also fix the HIGH and MEDIUM findings of docs/evidence/cloud-reports/b1231-verify-j136-report.json on origin/feature/cloud-verify-b1231-j136, if it is there.
 Migrations: you pick no number; 20261230000300 is unused by the base branch; for any other, ask in the report. No edit to gates, workflows, baselines (except shrinking), release profile, requirement register, enabled-screens list or receipts.
 
 ## SELF-CHECK BEFORE YOU REPORT DONE (CTO; answer every point, per item, in the report)

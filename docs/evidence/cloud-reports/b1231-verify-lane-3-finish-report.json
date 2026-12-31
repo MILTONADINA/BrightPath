@@ -7,16 +7,20 @@
       "id": "F1",
       "severity": "HIGH",
       "what": "An administrator of another school can cancel the tenant's contracted subscription (403 became 201), and an accepted cancellation leaves the contracted plan 'contracted'. The finish merge 0e8d23a0d1 joined 7847's cancellation with PBR-4: current_period_end is no longer written when one exists, but the trigger end_contracted_plan acts only when current_period_end = effective_at. For an earlier effective time it matches no row, so its authority check never runs.",
-      "where": "backend/src/subscriptions/lifecycle/saas-cancellation.service.ts:122-126; supabase/migrations/20261230003900_contracted_plan_cancel_authority.sql (loop condition s.current_period_end = NEW.effective_at)",
+      "where": "backend/src/subscriptions/lifecycle/saas-cancellation.service.ts:122-126; supabase/migrations/20261230003900_contracted_plan_cancel_authority.sql (loop condition s.current_period_end = NEW.effective_at); the protection exists on 7847f83e2a, not on dev (dev has no contracted plan)",
       "evidence": "jest -c jest.repo-contract.config.js src/platform/plan-screens.repo-contract.test.ts: head 5 failed, 9 passed (:616 expected 403, received 201; :553 expected cancelled, received contracted); parent 7847f83e2a 14 passed.",
-      "fix": "Keep PBR-4, but make the trigger run its authority check and close the instance for every cancellation of the subscription, whatever current_period_end holds (that migration is not on dev). Keep the five tests as they are."
+      "fix": "Run the trigger's authority check for every cancellation, whatever current_period_end holds. Owner question (refusing default meanwhile): the accepted test at :526-539 ends the plan at the effective time, while PBR-4 keeps the subscription's paid end; say which the plan window follows. Do not weaken the five tests."
     }
   ],
   "required_fixes": [
     "R1 red ratchet, head only: [43] check-applied-schema-deps.mjs fails on TABLE current_plan_entitlements (backend/src/platform/platform-quota-breaches.helper.ts:64); dev e2c85bb443 passes. The view is created in 20261230003700, so the checker does not see it; the gate script is not a builder file, so this needs a join step or a code change. [36] and [44] pass.",
-    "R2 no menu entry for two lane screens, head only: '/admin/alumni-policies' and '/tvet/governed-records'. FR-010.everyBoundScreenEntry 3 failed and portal-capability-id-census: 2 more head-only failures (dev has 1 of that file's). The builder's 'no head-only failing name' is measured against the lane's own parents, not dev.",
+    "R2 head only: FR-010.everyBoundScreenEntry 3 failed and portal-capability-id-census 2 more than dev. Cause read in the output: the portal stand-in does not know 'alumni.policies.open' and 'tvet.governed_records.open' (scripts/generate-portal-capability-ids.mjs does not read PENDING_SCREEN_ENTRIES). The server code does publish them (ux-journeys/route-admission-publication.helper.ts screenEntries), so this is a join step on the generator, not a proven missing menu entry; the aggregate 'production build' failure is taken to share that cause (not isolated). The census also no longer accounts for the passed-in id in AlumniPoliciesPage.tsx and TvetGovernedPage.tsx. The builder's 'no head-only failing name' is against the lane's parents, not dev.",
     "R3 release-catalogue-fr-007.spec.ts 'immutable and one per binding' fails on head (33 new ids not in the map) and passes on dev. No duplicate id or binding in release-catalogue.entries.ts.",
-    "R4 17 new platform operator rows (11 plan catalogue, plan instance and billing period; 6 price list and school offer) are recorded as GAP in backend/src/release-authority/production-mode-admission-census.spec.ts (GAP_OPERATIONS) instead of carrying deny_only: true. The rules and default 19 require deny_only. They stay refused in production mode."
+    "R4 17 new platform operator rows (11 plan catalogue, plan instance and billing period; 6 price list and school offer) are recorded as GAP in backend/src/release-authority/production-mode-admission-census.spec.ts (GAP_OPERATIONS) instead of carrying deny_only: true. The rules and default 19 require deny_only. They stay refused in production mode.",
+    "R5 roster duty: price list, school offer, plan entitlement and plan catalogue admit on the live operator grant alone (platform-pricing/price-list-authority.ts:40-55; platform/platform-operator-grant.guard.ts; auth/role-grants/role-grant.resolver.ts:305-333 reads no roster). Default 3 and feature 30 FR-049 treat saas.catalog.manage/approve as rostered, stepped-up duties; feature 36 FR-032 names the live grant. Lane 3 (54107365d5) is what mounts PlatformPricingModule (app.module.ts:393; not mounted on dev), so these price and offer doors are new against dev. Not rated HIGH: FR-032 is met, each act needs a second operator and second-factor proof, and production mode refuses the routes. Owner to settle; the refusing default is the roster check. The brief's statement that plan screens publish on roster AND grant is not what the code does.",
+    "R6 fund step-up: draft, approve and close need a second factor; without it the answer is ALUMNI_CAPABILITY_MISSING, not a step-up refusal, and no test covers both sides over the real route (finance/restricted-fund-actor.helper.ts; alumni/alumni-stored-grant.sources.ts:146). Fails the CTO rule for stored grants with mfa REQUIRED.",
+    "R7 shared alumni reader edited against 'DO NOT edit': alumni/alumni-stored-grant.sources.ts is also changed on feature/build-lms-second-factor-20261231, so the join will collide.",
+    "R8 plan catalogue: one operator creates and activates a price or pricing rule with no second-factor proof and no second person (plan-catalogue/plan-catalogue.controller.ts, plan-catalogue-state.controller.ts); apps/portal/src/components/owner/CustomPlanBuilder.tsx reads pricing rules. Feature 93 PLC-1 allows the grant alone; defaults (b) and 22 give two people and step-up."
   ],
   "criteria": [
     "Tenant and school boundary: FAILS on F1.",
@@ -31,7 +35,8 @@
     "Item 4 J176-J182, J085, J161: not started, as claimed. ALUMNI_OUTCOMES_GRANTS routes still hang on an empty map, so not final.",
     "Money exact and once: restricted fund and plan list code use exact decimals or integer cents; no double charge seen in the finish diff. F1 is the money-state defect.",
     "Restricted funds door: finance/restricted-funds.controller.ts role gate PLUS stored grant; a grant-only holder is not admitted, so J175 is not usable.",
-    "Grant-only, other-school and support-session cases: plan-catalogue route specs pass (catalogue is global); cancellation other-school case FAILS (F1)."
+    "Grant-only, other-school and support-session cases: plan-catalogue route specs pass (catalogue is global); cancellation other-school case FAILS (F1).",
+    "Pinned release-root selected ids: unchanged against dev. deny_only rows: the same 8 as dev."
   ],
   "two_person_acts": {
     "restricted fund approve (finance/restricted-funds.service.ts)": "1 version compared in the CAS :167 HOLDS; 2 row shows purpose and currency HOLDS; 3 only the creator edits :89 and cannot approve :97,:112 HOLDS; 4 created_by already stored, HOLDS.",
@@ -40,16 +45,17 @@
     "school offer approve (dev SQL, 20261223232000:167)": "3 drafter and author refused; 1, 2, 4 not re-judged.",
     "alumni quiet hours publish (alumni/governed-policies/quiet-hours.service.ts:56-72)": "1 immutable proposal plus expectedVersion; 3 author refused (governed-policy-helper.ts:103) HOLDS; 2, 4 not judged.",
     "alumni evidence publish (alumni-outcomes/governed-evidence/evidence-steps.ts)": "1 receipt digest and superseded id compared; 3 submitter refused :116 HOLDS; 2, 4 not judged.",
-    "TVET producer review (tvet/competency/tvet-producer-submission.helper.ts:116-145, dev code)": "1 acts on the stored immutable request; 3 author passed to requireProducerApprover HOLDS; 2, 4 not judged. Draft capabilities are mfa NONE."
+    "TVET producer review (tvet/competency/tvet-producer-submission.helper.ts:116-145, dev code)": "1 acts on the stored immutable request; 3 author passed to requireProducerApprover HOLDS; 2, 4 not judged. Draft capabilities are mfa NONE.",
+    "plan catalogue create and activate": "No draft-and-approve pair: one operator does both (R8)."
   },
   "follow_ups": [
-    "Step-up: fund draft, approve, close need a second factor; without it the answer is ALUMNI_CAPABILITY_MISSING, not a step-up refusal, and no real-route test covers both sides (finance/restricted-fund-actor.helper.ts; alumni/alumni-stored-grant.sources.ts:146).",
-    "The finish edited the shared alumni reader (alumni-onboarding-events-contribution.helper.ts resolveStaffActor), which the rules say is fixed on the Mac: expect a join conflict.",
-    "Plan catalogue add-on and pricing-rule create and activate need one operator and no second-factor proof. Feature 93 PLC-1 allows the grant alone, but apps/portal/src/components/owner/CustomPlanBuilder.tsx reads pricing rules. Default 22 (two people for a published rule) is worth an owner decision.",
     "SubscriptionPlansManager.tsx shows an unlimited user cap for every plan because the route returns no max_users (INV-TRUTH-001).",
     "school-capability.sole-writer.spec.ts fails on dev and head; head adds platform-pricing.pglite-server.mjs to the list.",
     "persistence [72], migration RLS, restore notes and wire contract are reported red by the builder; only migration RLS was rerun here (red; the same unclassified platform_* pricing tables as on dev).",
-    "Join: five 20261229233x00 migrations sort before files dev has (builder asks for 5 numbers)."
+    "Join: five 20261229233x00 migrations sort before files dev has (builder asks for 5 numbers).",
+    "Already-red FR-009e 'every published id is cited': head lists one more uncited id than dev, alumni.quiet_hours.propose.",
+    "platform.plan_entitlements.* are admitted in production mode through an adapter in release-authority/first-school-platform-execution.helper.ts, which default 19 forbids; it arrived with 7847f83e2a, named accepted by the brief, so it is not counted here.",
+    "The migration RLS allowlist grew 132 to 133 and the R2 traceability receipt changed against dev; both arrived with the lane base or 7847f83e2a."
   ],
   "tests": {
     "backend_folders_head": "release-catalogue, release-authority, plan-catalogue, platform, platform-billing, platform-pricing, ux-journeys, school-capability-grants, finance(+collection), subscriptions, alumni: 13 failed, 13683 passed; one worker was killed for memory (mobile-money-settlement.queries, passes alone).",
@@ -68,6 +74,8 @@
     "gitleaks is not installed here.",
     "Docker battery, e2e, browser, restore notes, persistence [72] and wire-contract scripts not run.",
     "Whole portal suite not run.",
-    "Unchanged-since-first-verdict billing write path, plan-catalogue and pricing SQL were not reread line by line."
+    "Unchanged-since-first-verdict billing write path, plan-catalogue and pricing SQL were not reread line by line.",
+    "backend src/common and src/auth folders not run, so the first verdict's G3.3, G5.5, FR-006 and INV-AUTHZ-350 reds are not rechecked.",
+    "Two-person points not judged: price list 2 and 4; school offer 1, 2, 4; quiet hours 2, 4; alumni evidence 2, 4; TVET review 2, 4; cost owner approval not judged."
   ]
 }

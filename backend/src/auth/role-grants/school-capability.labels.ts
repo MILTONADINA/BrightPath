@@ -449,6 +449,35 @@ const GROUPS: Readonly<Record<string, Readonly<Record<string, string>>>> = {
       'View faculty structure versions',
     'tertiary.waitlist.manage': 'Manage admission waiting lists',
   },
+  'Payments and providers': {
+    'finance.mandate.create': 'Set up recurring payment mandates',
+    'finance.mandate.revoke': 'Cancel recurring payment mandates',
+    'finance.operation.read': 'View payment provider operations',
+    'finance.operation.reconcile': 'Reconcile payment provider operations',
+    'finance.payout.approve': 'Approve payouts',
+    'finance.payout.create': 'Create payouts',
+    'finance.prompt.send': 'Send payment prompts',
+    'finance.tokenize.start': 'Start saving a payment method',
+  },
+  'Data exports': {
+    'export.administrative_report.request':
+      'Ask for an administrative report export',
+    'export.administrative_report.read': 'View administrative report exports',
+    'export.administrative_report.cancel':
+      'Cancel administrative report exports',
+    'export.administrative_report.revoke':
+      'Withdraw issued administrative report exports',
+    'export.administrative_report.retrieve':
+      'Download administrative report exports',
+    'export.data_subject_portability.request':
+      "Ask for a copy of a person's data",
+    'export.data_subject_portability.read': 'View personal data copy requests',
+    'export.data_subject_portability.cancel':
+      'Cancel personal data copy requests',
+    'export.data_subject_portability.revoke':
+      'Withdraw issued personal data copies',
+    'export.data_subject_portability.retrieve': 'Download personal data copies',
+  },
 };
 
 export const SCHOOL_CAPABILITY_LABELS: Readonly<

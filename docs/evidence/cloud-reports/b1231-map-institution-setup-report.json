@@ -1,0 +1,137 @@
+{
+  "verdict": "PARTIAL",
+  "base": "1fb897599202370f03358fc45695be86b6fd38e4 (origin/dev at start; dev has moved since and was not merged, per 'verdict first')",
+  "head": "d8553dbd095a7fa9c6aae5e390969147fa4ed379",
+  "head_note": "head of the product code; this report is the one commit after it",
+  "hand_written_lines": {
+    "added": 2042,
+    "removed": 669,
+    "excludes": "generated capability id list and census pin files"
+  },
+  "commits": [
+    "8d842b6f51 feat(P5-44): institution set-up by stored school grants and recorded owner",
+    "855dd3bfa6 feat(P5-44): country profiles by named school capability and operator roster",
+    "d6fe1e9f20 feat(P5-44): catalogue rows for the institution and country routes",
+    "aa6aac9898 refactor(P5-44): keep the country controller and service under their caps",
+    "67f9ed1836 feat(P5-44): menu entries and screen fixes for institution and country set-up",
+    "d8553dbd09 chore(P5-44): lint fixes in the census helper and the set-up actor"
+  ],
+  "spec_map": [
+    {
+      "criterion": "P5-44 institution set-up: school duties are stored school capabilities",
+      "clause": "features/feature-62-institution-model.md:1100 'Who holds the institution set-up duties (P5-44)'",
+      "test": "backend/src/organization/P5-44.institution-country-setup.repo-contract.test.ts :: admits only a holder, at that school, after the second factor, once",
+      "red": "before the code: 'Tests: 3 failed' (403 on PUT policy after step-up; owner create refused; 503 on platform country PUT)",
+      "green": "Tests: 3 passed, 3 total",
+      "code": "backend/src/organization/organization-institutions-authority.ts; organization-institutions.controller.ts:64,86,112,126"
+    },
+    {
+      "criterion": "P5-44 only the recorded tenant owner creates an institution, after step-up",
+      "clause": "features/feature-62-institution-model.md:1100 'Who holds the institution set-up duties (P5-44)'",
+      "test": "backend/src/organization/P5-44.institution-country-setup.repo-contract.test.ts :: lets only the recorded tenant owner create an institution, after step-up",
+      "red": "before the code: 'Tests: 3 failed' (403 on PUT policy after step-up; owner create refused; 503 on platform country PUT)",
+      "green": "Tests: 3 passed, 3 total",
+      "code": "backend/src/organization/organization-institution-create.guard.ts"
+    },
+    {
+      "criterion": "P5-44 country profile: school selects and labels; platform publishes with two operators",
+      "clause": "features/feature-11-country-profiles.md:800 'Who holds the country-profile duties (P5-44)'",
+      "test": "backend/src/organization/P5-44.institution-country-setup.repo-contract.test.ts :: publishes with two operators and admits a school holder",
+      "red": "before the code: 'Tests: 3 failed' (403 on PUT policy after step-up; owner create refused; 503 on platform country PUT)",
+      "green": "Tests: 3 passed, 3 total",
+      "code": "backend/src/settings/country-profiles.controller.ts; country-profiles-publish.guard.ts; country-profiles.helper.ts"
+    },
+    {
+      "criterion": "menu entry per screen, holder sees it and others do not",
+      "clause": "cloud rules, MENU ENTRIES",
+      "test": "apps/portal/src/components/navigation/capability-projection/P5-44.institution-country-menu.test.tsx",
+      "red": "not recorded (written with the code)",
+      "green": "passes in src/components/navigation",
+      "code": "navOperationBindings.ts; nav-bound-screens.ts"
+    }
+  ],
+  "self_check": {
+    "1_menu_entry": "Institutions, Country Settings, Locale Settings: yes. Platform publishing of a country profile has NO screen.",
+    "2_picked_from_lists": "Type, level and profile are picked from lists; no field takes an id. The group of a new school comes only from the ?parent= address (no group picker).",
+    "3_route_mounted": "routes/owner.routes.tsx:57; routes/shared.routes.tsx:255,257",
+    "4_admitted_by_stored_grant": "school duties: named school capability; creation: recorded owner; publishing: signed roster entry + live platform_operator grant + proven second factor",
+    "5_catalogue_row_every_route": "NOT MET: 11 of 14 routes have a deny_only row. Missing: GET organization/institutions/:id/taxonomy-versions, GET organization/institutions/:id/policy/history, GET settings/country-profiles (no paging mode in their responses, INV-VERIFY-202). The screens also reach routes outside this piece (role-grants list, tenant settings, cohort claims) which were not checked.",
+    "6_real_guard_chain": "Admits and refuses without grant, at another school and in a support session for policy, selection and labels. Not driven: GET operations/:operation/access, the catalogue reads, the two locale checks. Stand-ins beyond SupabaseGuard: BFF intake check (jest.mock) and a browser-session step-up runtime, because school.create reads only a BFF session; grants are issued through the product writer grantCapability because the panel route answers only BFF sessions.",
+    "7_type_checks": "backend npx tsc --noEmit: exit 0; portal typecheck: PASS, 0 errors (last portal change before the final backend-only lint commit)",
+    "8_no_secret_like_values": "test secrets are 'x'.repeat(40); gitleaks git --log-opts=origin/dev..HEAD: 'no leaks found'"
+  },
+  "who_writes_the_list": {
+    "country_profile_versions (profile picker, and label set keys)": "PUT platform/country-profiles/:code only. NO PORTAL SCREEN writes it: not finished.",
+    "tenant_country_profile_selections": "Country Settings selector",
+    "tenant_label_sets": "Locale Settings label editor (needs a published profile first)",
+    "institution_taxonomy_versions": "institution create wizard (first version); append route has no screen",
+    "institution_policy_versions": "policy editor. No product code reads a published policy yet.",
+    "access_grants": "existing school permissions panel; the new capabilities carry labels under 'Institution and country set-up'"
+  },
+  "not_done": [
+    "Portal screen for platform publishing of a country profile (/platform-admin/country-profiles). Without it the school's profile picker stays empty.",
+    "Catalogue rows for the three list reads: add a 'pagination' mode to their response DTOs, regenerate backend/openapi.json, then add rows, ids, pins.",
+    "A school made by sign-up has no taxonomy version and no route creates its first one (backend append DTO requires base_version_no >= 1).",
+    "src/common/tenancy/G3.3.first-half-operations.spec.ts 'every catalogue entry has a row' already failed on base; the 11 new ids are added to its missing list and have no driven rows.",
+    "No portal test drives a step-up refusal then retry. The server code SECURITY.STEP_UP.REQUIRED does not open the global step-up dialog; the screens show an instruction instead. Institution create has its own tenant step-up and no portal ceremony was built for it.",
+    "No portal test for the institutions page acting in the caller's own school.",
+    "Not checked: check-openapi-freshness cannot run (nest build fails on base too: jest is not defined in common/testing/app-module-routes.spec-helper.ts:64), so openapi.json drift from the guard changes is unverified."
+  ],
+  "checks": {
+    "jest_folders (auth tenancy-lifecycle institution ux-journeys settings organization common release-catalogue)": "Tests: 50 failed, 21712 passed, 21762 total; no failing test name that base lacks (base measured 50 failed). After it, one census helper and one helper cast were lint-fixed; G3.3, G5.5, organization and settings rerun: 1 failed (the enumeration above), 1753 passed",
+    "repo_contract (same areas except institution and ux-journeys)": "head Tests: 6 failed, 418 passed; base 5 failed, 405 passed. The extra name (staff-grant-admission quiz list, 429 throttle) fails the same way on base run alone.",
+    "portal": "navigation, capability-ids, receipts, hooks, organization, country-profiles, settings, routes, bindings-1: 9 failed, 577 passed; base 8 failed. The extra one (list A binding snapshot) was then updated and passes. The full portal suite was NOT run (it exceeds the 30 minute command limit).",
+    "eslint": "changed backend and portal files: 0 errors",
+    "unbounded-queries": "PASS: 9128 backend files, 1940 findMany calls, zero unbounded",
+    "god-files": "PASS: 8568 source files scanned with four per-tree floors",
+    "census-pins --check": "PASS: compiledBindings=3431 typedCatalogueBindings=389 cataloguedTenantRoutes=228",
+    "gate [36] [43] [44]": "PASS",
+    "gate [72], wire contract, migration RLS, release catalogue": "each exits 1 on head and on base with the same findings (release catalogue: 24 failures, unmapped_new=23 on both; unmapped total 3047 -> 3036)",
+    "restore-note dependencies": "PASS: 292 notes, 0 problems"
+  },
+  "changed_assertions": [
+    "organization/organization-institutions-fr-021.spec.ts: default empty grant table refuses everyone -> a principal with no grant is refused; new cases for set-up outside a release profile",
+    "organization/organization-institutions-spec-fixture.ts: grant table -> injected test authority",
+    "institution-policy.service.spec, taxonomy.service.spec, institutions.service.cov.spec: mocked authorizeSetup -> injected authority.assert",
+    "institution/portal-route-role-alignment.spec.ts: controller ROLES_KEY equals F62_ROUTE_ROLES -> undefined",
+    "common/capabilities/capability-grant-helpers.spec.ts: rolesGrantedFor -> TENANT_LEVEL_SETUP_CAPABILITIES equals [CREATE]",
+    "common/capabilities/country-profiles.capabilities.spec.ts: grant table semantics -> school capability or platform source",
+    "settings specs (controller, FR-005, FR-008, FR-010, US-11.2, helper, helper.cov, service.cov, settings-system controller and service) and common/graph-country-profiles-acceptance: release refusal is asserted in a restricted runtime (NODE_ENV=production); role-grant-table assertions -> stored grant and roster; service takes the authority resolver; PUT platform with a role label now refuses CAPABILITY_REQUIRED outside a restricted runtime",
+    "auth/platform-operator-authority-readers.INV-AUTHZ-350.spec.ts: publisher 'once a grant names the platform role' -> reads no role row, admits nobody without roster",
+    "auth/role-grants/authority-source.capabilities.spec.ts: added platform.country_profile.publish row",
+    "release-catalogue (US-39.3 deny-only list, FR-007 PINNED, pending registration), G5.5 DENY_ONLY_BINDINGS, G3.3 decider helper (two new deciders), unmapped baseline (shrinks by 11), census pin files (scripts/census-pins.mjs), capability-ids.generated.json (scripts/generate-portal-capability-ids.mjs)",
+    "portal FR-010.prototypeModulesAbsent: three reviewed bindings added; portal-capability-id-census: PASSED_THROUGH gains school.create"
+  ],
+  "design_choices": [
+    "Policy publication is single-person: no draft table exists and no reader consumes a published policy.",
+    "Institution creation stays with the recorded tenant owner, with step-up.",
+    "Country publication needs two operators: a proposal, then an exact restatement by one who never edited it.",
+    "Second factor: required for select, policy publish and taxonomy append; not for reads or labels.",
+    "Set-up operations are open only outside a release-restricted runtime; inside one the profile remains the second lock."
+  ],
+  "provisional_points": [
+    "the two spec sections dated 2026-12-31 under CTO default 21",
+    "BP-INSTITUTION-SETUP-001 and BP-COUNTRY-PROFILE-SCREEN-001 are pending ids, not in the register"
+  ],
+  "owner_questions": [
+    {
+      "question": "Should publishing an institution policy need a second person (default 22: it publishes a rule)?",
+      "default_taken": "one person; a two-person flow needs a draft table (1 migration)"
+    },
+    {
+      "question": "How does a school made by sign-up get its first classification?",
+      "default_taken": "no change"
+    },
+    {
+      "question": "Are the second-factor levels right?",
+      "default_taken": "as in design_choices"
+    }
+  ],
+  "owner_must_add": [
+    "register rows for BP-INSTITUTION-SETUP-001 and BP-COUNTRY-PROFILE-SCREEN-001 before main"
+  ],
+  "migration_numbers_needed": 0,
+  "missing_bindings": [
+    "the three list reads in self_check 5"
+  ]
+}

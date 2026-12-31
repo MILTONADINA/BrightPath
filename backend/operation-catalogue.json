@@ -1,6 +1,6 @@
 {
   "schema": "brightpath.operation-catalogue.v1",
-  "digest": "sha256:e11f54cb7b0e8ed357ac3c6cc68c41b825a7bbc42a452e9f31c19e274c1d5962",
+  "digest": "sha256:7bd2e9713319a03372d118fad4f45ab94a9872a142795ff9ad116ff083228c8b",
   "count": 3429,
   "unclassified_count": 67,
   "operations": [
@@ -19863,7 +19863,7 @@
       "owning_module": "university",
       "auth_class": "supabase-session",
       "guards": [
-        "OfferingSectionMappingGuard",
+        "RolesGuard",
         "SupabaseGuard"
       ],
       "public_marker": false,
@@ -19877,7 +19877,7 @@
       "owning_module": "university",
       "auth_class": "supabase-session",
       "guards": [
-        "OfferingSectionMappingGuard",
+        "RolesGuard",
         "SupabaseGuard"
       ],
       "public_marker": false,
@@ -19891,7 +19891,7 @@
       "owning_module": "university",
       "auth_class": "supabase-session",
       "guards": [
-        "OfferingSectionMappingGuard",
+        "RolesGuard",
         "SupabaseGuard"
       ],
       "public_marker": false,
@@ -43439,7 +43439,7 @@
       "owning_module": "university",
       "auth_class": "supabase-session",
       "guards": [
-        "OfferingSectionMappingGuard",
+        "RolesGuard",
         "SupabaseGuard"
       ],
       "public_marker": false,
@@ -43453,7 +43453,7 @@
       "owning_module": "university",
       "auth_class": "supabase-session",
       "guards": [
-        "OfferingSectionMappingGuard",
+        "RolesGuard",
         "SupabaseGuard"
       ],
       "public_marker": false,

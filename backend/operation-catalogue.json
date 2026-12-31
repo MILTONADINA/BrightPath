@@ -1,7 +1,7 @@
 {
   "schema": "brightpath.operation-catalogue.v1",
-  "digest": "sha256:dea7a10259eb5606aa7c8e218ad3be98b756ae52b4aaba1247f2f57a6f8958e7",
-  "count": 3527,
+  "digest": "sha256:7f1b0d82cba2cbfb8b88cddb0faa3222c3321973b1e9979f325664dfd7dee9aa",
+  "count": 3531,
   "unclassified_count": 67,
   "operations": [
     {
@@ -6996,6 +6996,19 @@
       "surface": "backend-http",
       "method": "GET",
       "path": "/api/v1/control/cohort-memberships/drafts",
+      "owning_module": "cohort-profiles",
+      "auth_class": "supabase-session",
+      "guards": [
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/cohort-profiles/cohort-memberships.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/control/cohort-memberships/drafts/:draftId/signed-changes",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/control/cohort-memberships/drafts/:draftId/signed-changes",
       "owning_module": "cohort-profiles",
       "auth_class": "supabase-session",
       "guards": [
@@ -17163,6 +17176,45 @@
       ],
       "public_marker": false,
       "source": "backend/src/cohort-profiles/profile-claims.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/profile/operator-choices/cohorts",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/profile/operator-choices/cohorts",
+      "owning_module": "cohort-profiles",
+      "auth_class": "supabase-session",
+      "guards": [
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/cohort-profiles/operator-choices.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/profile/operator-choices/profiles",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/profile/operator-choices/profiles",
+      "owning_module": "cohort-profiles",
+      "auth_class": "supabase-session",
+      "guards": [
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/cohort-profiles/operator-choices.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/profile/operator-choices/schools",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/profile/operator-choices/schools",
+      "owning_module": "cohort-profiles",
+      "auth_class": "supabase-session",
+      "guards": [
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/cohort-profiles/operator-choices.controller.ts"
     },
     {
       "id": "backend:GET /api/v1/progression/batches",
@@ -31378,6 +31430,7 @@
       "owning_module": "cohort-profiles",
       "auth_class": "supabase-session",
       "guards": [
+        "CohortMembershipWriteGuard",
         "SupabaseGuard"
       ],
       "public_marker": false,
@@ -31391,6 +31444,7 @@
       "owning_module": "cohort-profiles",
       "auth_class": "supabase-session",
       "guards": [
+        "CohortMembershipWriteGuard",
         "SupabaseGuard"
       ],
       "public_marker": false,

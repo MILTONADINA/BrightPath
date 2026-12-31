@@ -1,3 +1,4 @@
+import { CohortMembershipWriteGuard } from './cohort-membership-write.guard';
 import { requestGrantPrincipalId } from '../common/request-identity';
 import {
   Body,
@@ -77,6 +78,7 @@ export class CohortMembershipsController {
   }
 
   @Post('drafts')
+  @UseGuards(CohortMembershipWriteGuard)
   @Throttle({ long: { limit: 5, ttl: 60_000 } })
   @ApiOperation({
     summary: 'Draft a cohort membership change (idempotent by intent_id)',
@@ -96,6 +98,7 @@ export class CohortMembershipsController {
   }
 
   @Post('drafts/:draftId/publication')
+  @UseGuards(CohortMembershipWriteGuard)
   @Throttle({ long: { limit: 5, ttl: 60_000 } })
   @ApiOperation({
     summary: 'Publish a membership change; never by its drafter',

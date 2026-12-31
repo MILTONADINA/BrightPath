@@ -4,6 +4,7 @@
  * that duty, with a live stored grant. The receipt is a signed cohort change
  * release authority already stored. Profile cells stay refused.
  */
+import type { Prisma } from '@prisma/client';
 import { Injectable } from '@nestjs/common';
 import { ModuleRef } from '@nestjs/core';
 import { AuthoritySourceResolver } from '../auth/role-grants/authority-source.resolver';
@@ -40,16 +41,18 @@ export class RosterCohortProfileLifecycleAuthority implements CohortProfileLifec
     _scope: 'platform',
     family: CohortProfileLifecycleFamily,
     personId: string,
+    tx?: Prisma.TransactionClient,
   ): Promise<boolean> {
-    return this.holds(family, personId, COHORT_MEMBERSHIP_DRAFT_DUTY);
+    return this.holds(family, personId, COHORT_MEMBERSHIP_DRAFT_DUTY, tx);
   }
 
   isNamedApprover(
     _scope: 'platform',
     family: CohortProfileLifecycleFamily,
     personId: string,
+    tx?: Prisma.TransactionClient,
   ): Promise<boolean> {
-    return this.holds(family, personId, COHORT_MEMBERSHIP_PUBLISH_DUTY);
+    return this.holds(family, personId, COHORT_MEMBERSHIP_PUBLISH_DUTY, tx);
   }
 
   async verifyChangeReceipt(
@@ -79,8 +82,9 @@ export class RosterCohortProfileLifecycleAuthority implements CohortProfileLifec
     family: CohortProfileLifecycleFamily,
     personId: string,
     duty: string,
+    tx?: Prisma.TransactionClient,
   ): Promise<boolean> {
     if (family !== 'release.cohort_membership') return Promise.resolve(false);
-    return this.sources.holdsAsOperator(personId, duty);
+    return this.sources.holdsAsOperator(personId, duty, tx);
   }
 }

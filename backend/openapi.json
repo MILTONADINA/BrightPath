@@ -134731,7 +134731,7 @@
             "required": false,
             "in": "query",
             "schema": {
-              "maxLength": 80,
+              "maxLength": 160,
               "type": "string"
             }
           },
@@ -134809,7 +134809,7 @@
             "required": false,
             "in": "query",
             "schema": {
-              "maxLength": 80,
+              "maxLength": 160,
               "type": "string"
             }
           },
@@ -323735,8 +323735,7 @@
         },
         "required": [
           "id",
-          "name",
-          "cohort_key"
+          "name"
         ]
       },
       "SchoolChoicePageView": {

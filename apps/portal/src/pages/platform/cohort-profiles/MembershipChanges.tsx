@@ -26,6 +26,7 @@ function useList<T>(path: string, params: Record<string, string>, version = 0) {
   useEffect(() => {
     let current = true;
     setError('');
+    if (!cursor) { setItems(undefined); setNext(null); }
     void backendApi.get<{ items: T[]; next_cursor?: string | null }>(path, {
       params: { ...JSON.parse(key), ...(cursor ? { cursor } : {}) },
     }).then(({ data }) => {
@@ -95,7 +96,8 @@ function SchoolMembership({ school }: { school: Choice }) {
     {done && <Alert severity="success">Drafted. A second operator publishes it.</Alert>}
     <Typography component="h2" variant="h6">Drafts for this school</Typography>
     {drafts.error ? <Alert severity="error">{drafts.error}</Alert>
-      : drafts.items?.map(draft => <DraftRow key={draft.id} draft={draft} tenant={school.value} />)}
+      : drafts.items?.filter((draft, index, rows) => rows.findIndex(row => row.cohort_key === draft.cohort_key) === index)
+        .map(draft => <DraftRow key={draft.id} draft={draft} tenant={school.value} />)}
     {drafts.more}
   </Stack>;
 }
@@ -116,7 +118,7 @@ export default function MembershipChanges() {
         <Typography sx={{ overflowWrap: 'anywhere' }}>{school.title}</Typography>
         <Button onClick={() => setSchool(undefined)}>Change selection</Button>
         <SchoolMembership key={school.value} school={school} />
-      </> : <OperatorChoices schools pick={setSchool} />}
+      </> : <OperatorChoices schools tenants pick={setSchool} />}
     </Stack>
   </Paper>;
 }

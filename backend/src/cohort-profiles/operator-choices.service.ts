@@ -16,7 +16,9 @@ import type {
   CohortProfilesProfileChoicesQueryDto,
   CohortProfilesSchoolChoicesQueryDto,
 } from './dto/cohort-profiles-choices.dto';
+import { MEMBERSHIP_KEY_LIMIT } from './dto/cohort-profiles-membership.dto';
 import { findActiveCohortKey } from './release-control-read.helper';
+import { RosterCohortProfileLifecycleAuthority } from './cohort-membership-roster.authority';
 import { releaseEnvironment } from './release-environment';
 
 const DEFAULT_PAGE = 25;
@@ -30,21 +32,29 @@ export class OperatorChoicesService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly sources: AuthoritySourceResolver,
+    private readonly authority: RosterCohortProfileLifecycleAuthority,
   ) {}
 
-  /** Every live school of the platform: cross-tenant, id, name and cohort only. */
+  /** Release subjects are tenants. Only claims readers receive cohort data. */
   async schools(actorId: string, query: CohortProfilesSchoolChoicesQueryDto) {
-    await this.require(actorId, [
+    const claims = await this.sources.holdsAsOperator(
+      actorId,
       'profile.claims.read',
-      COHORT_MEMBERSHIP_DRAFT_DUTY,
-      COHORT_MEMBERSHIP_PUBLISH_DUTY,
-    ]);
+    );
+    if (!claims)
+      await this.require(actorId, [
+        COHORT_MEMBERSHIP_DRAFT_DUTY,
+        COHORT_MEMBERSHIP_PUBLISH_DUTY,
+      ]);
     const take = query.limit ?? DEFAULT_PAGE;
     return this.applied(async () => {
       const rows = await this.prisma.tenants.findMany({
         where: {
           AND: [
-            { OR: [{ is_active: true }, { is_active: null }] },
+            {
+              is_active: true,
+              status: { in: ['active', 'trial'], mode: 'insensitive' },
+            },
             query.search
               ? { name: { contains: query.search, mode: 'insensitive' } }
               : {},
@@ -60,7 +70,9 @@ export class OperatorChoicesService {
         page.map(async (row) => ({
           id: row.id,
           name: row.name,
-          cohort_key: await findActiveCohortKey(this.prisma, row.id),
+          ...(claims
+            ? { cohort_key: await findActiveCohortKey(this.prisma, row.id) }
+            : {}),
         })),
       );
       return {
@@ -119,21 +131,27 @@ export class OperatorChoicesService {
     ]);
     const take = query.limit ?? DEFAULT_PAGE;
     return this.applied(async () => {
+      const target = this.authority.target();
+      if (!target) return { items: [], next_cursor: null };
       const rows =
         await this.prisma.release_authority_cohort_revisions.findMany({
-          where: query.cursor ? { cohort_id: { gt: query.cursor } } : {},
+          where: {
+            target_key: target.targetKey,
+            ...(query.cursor ? { cohort_id: { gt: query.cursor } } : {}),
+          },
           select: { cohort_id: true },
           distinct: ['cohort_id'],
           orderBy: { cohort_id: 'asc' },
           take: take + 1,
         });
-      const items = rows
-        .slice(0, take)
+      const page = rows.slice(0, take);
+      const items = page
+        .filter((row) => row.cohort_id.length <= MEMBERSHIP_KEY_LIMIT)
         .map((row) => ({ cohort_key: row.cohort_id }));
       return {
         items,
         next_cursor:
-          rows.length > take ? items[items.length - 1].cohort_key : null,
+          rows.length > take ? page[page.length - 1].cohort_id : null,
       };
     });
   }

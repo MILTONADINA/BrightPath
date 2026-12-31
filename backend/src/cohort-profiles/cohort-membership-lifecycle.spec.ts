@@ -6,16 +6,20 @@ import { Reflector } from '@nestjs/core';
 import { ExecutionContextHost } from '@nestjs/core/helpers/execution-context-host';
 import { Prisma } from '@prisma/client';
 import {
-  builtController,
+  built,
   injectedPrisma,
 } from '../auth/duty-conflicts/injected-double.spec-helper';
-import { SupabaseGuard } from '../auth/supabase.guard';
 import { ReleaseAdmissionGuard } from '../common/guards/release-admission.guard';
 import { BrightPathValidationPipe } from '../common/validation/brightpath-validation.pipe';
 import { CohortMembershipSignedChangeService } from './cohort-membership-signed-change.service';
 import { CohortMembershipLifecycleService } from './cohort-membership-lifecycle.service';
 import { CohortMembershipsController } from './cohort-memberships.controller';
-import { DenyingCohortProfileLifecycleAuthority } from './cohort-profile-lifecycle.port';
+import {
+  COHORT_PROFILE_LIFECYCLE_AUTHORITY,
+  DenyingCohortProfileLifecycleAuthority,
+} from './cohort-profile-lifecycle.port';
+import { COHORT_PROFILE_STEP_UP } from './cohort-profiles-capability.port';
+import { PrismaService } from '../prisma/prisma.service';
 import { requestDigest } from './cohort-profiles-schema';
 import {
   CohortProfilesMembershipDraftDto,
@@ -69,9 +73,14 @@ async function harness(authority = named) {
   const prisma = cohortProfilesPrismaDouble();
   // Found by id and tenant (the publish path); not by intent id (no replay).
   prisma.cohort_membership_drafts.findFirst.mockImplementation(
-    (args: { where: { id?: string; tenant_id: string } }) =>
+    (args: {
+      where: { id?: string; cohort_key?: string; tenant_id: string };
+    }) =>
       Promise.resolve(
-        args.where.id && args.where.tenant_id === TENANT ? draftRow : null,
+        (args.where.id || args.where.cohort_key) &&
+          args.where.tenant_id === TENANT
+          ? draftRow
+          : null,
       ),
   );
   const service = new CohortMembershipLifecycleService(
@@ -489,11 +498,14 @@ describe('FR-011 routes, DTOs and release refusal', () => {
       listDrafts: jest.fn(),
       listVersions: jest.fn(),
     };
-    const controller = await builtController(
+    // Argument forwarding only. The HTTP roster contract exercises the guards.
+    const controller = await built(
       CohortMembershipsController,
-      SupabaseGuard,
       [CohortMembershipLifecycleService, service],
       [CohortMembershipSignedChangeService, {}],
+      [COHORT_PROFILE_LIFECYCLE_AUTHORITY, named],
+      [COHORT_PROFILE_STEP_UP, {}],
+      [PrismaService, {}],
     );
     const req = { user: { sub: APPROVER } };
     await controller.draft(req, draftDto);

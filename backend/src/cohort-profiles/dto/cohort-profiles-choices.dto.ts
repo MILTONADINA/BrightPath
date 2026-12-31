@@ -32,10 +32,10 @@ export class CohortProfilesSchoolChoicesQueryDto {
 }
 
 export class CohortProfilesProfileChoicesQueryDto {
-  @ApiPropertyOptional({ maxLength: 80 })
+  @ApiPropertyOptional({ maxLength: 160 })
   @IsOptional()
   @IsString()
-  @MaxLength(80)
+  @MaxLength(160)
   cursor?: string;
 
   @ApiPropertyOptional({ minimum: 1, maximum: 100 })
@@ -54,8 +54,8 @@ export class SchoolChoiceView {
   @ApiProperty()
   name!: string;
 
-  @ApiProperty({ type: String, nullable: true })
-  cohort_key!: string | null;
+  @ApiPropertyOptional({ type: String, nullable: true })
+  cohort_key?: string | null;
 }
 
 export class SchoolChoicePageView {

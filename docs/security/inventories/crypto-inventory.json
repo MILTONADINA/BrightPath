@@ -19,7 +19,7 @@
   ],
   "note": "Line numbers and per-kind counts are as of generation and are not compared; an entry is one file x category x operation x algorithm kind, and each weak-shape finding is its own entry.",
   "totals": {
-    "files": 705,
+    "files": 706,
     "uses_by_category": {
       "cipher": 13,
       "compare": 38,
@@ -27,7 +27,7 @@
       "kdf": 9,
       "key-storage": 3,
       "mac": 27,
-      "random": 521,
+      "random": 522,
       "signature": 17,
       "webcrypto": 50
     },
@@ -11375,9 +11375,25 @@
           "algorithm": null,
           "count": 3,
           "lines": [
-            33,
-            39,
-            43
+            35,
+            41,
+            45
+          ]
+        }
+      ],
+      "key_sources": []
+    },
+    {
+      "file": "apps/portal/src/pages/platform/cohort-profiles/useSteppedUpPost.ts",
+      "surface": "portal",
+      "uses": [
+        {
+          "category": "random",
+          "operation": "csprng-uuid",
+          "algorithm": null,
+          "count": 1,
+          "lines": [
+            22
           ]
         }
       ],

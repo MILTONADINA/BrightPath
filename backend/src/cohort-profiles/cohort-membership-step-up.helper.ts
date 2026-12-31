@@ -1,3 +1,4 @@
+import type { Prisma } from '@prisma/client';
 import type { Request } from 'express';
 import { ErrorCode } from '../common/errors/error-codes';
 import { StepUpRefusal } from '../common/errors/step-up-refusal.exception';
@@ -9,6 +10,7 @@ export interface DutyStepUp {
     actorUserId: string,
     capability: ElevatedCapability,
     request?: Request,
+    tx?: Prisma.TransactionClient,
   ): Promise<boolean>;
 }
 
@@ -18,8 +20,9 @@ export async function requireStepUp(
   actorId: string,
   duty: ElevatedCapability,
   request: Request | undefined,
+  tx?: Prisma.TransactionClient,
 ): Promise<void> {
-  if (await stepUp.hasFreshElevation(actorId, duty, request)) return;
+  if (await stepUp.hasFreshElevation(actorId, duty, request, tx)) return;
   throw new StepUpRefusal(
     ErrorCode.LIFECYCLE_STEP_UP_REQUIRED,
     'Confirm your identity again to do this.',

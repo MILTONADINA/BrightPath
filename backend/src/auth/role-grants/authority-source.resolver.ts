@@ -103,6 +103,7 @@ export class AuthoritySourceResolver {
   async holdsAsOperator(
     personId: string,
     capability: string,
+    tx: RoleGrantClient = this.prisma,
   ): Promise<boolean> {
     try {
       const refusal = await operatorRefusal(
@@ -111,7 +112,7 @@ export class AuthoritySourceResolver {
           personId,
           capability,
           now: new Date(),
-          tx: this.prisma,
+          tx,
           records: false,
         },
       );

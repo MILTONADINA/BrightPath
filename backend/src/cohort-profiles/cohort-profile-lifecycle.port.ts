@@ -41,11 +41,13 @@ export interface CohortProfileLifecycleAuthorityPort {
     scope: 'platform',
     family: CohortProfileLifecycleFamily,
     personId: string,
+    tx?: Prisma.TransactionClient,
   ): Promise<boolean>;
   isNamedApprover(
     scope: 'platform',
     family: CohortProfileLifecycleFamily,
     personId: string,
+    tx?: Prisma.TransactionClient,
   ): Promise<boolean>;
   /** The release-approver / emergency-disable signature binding point. */
   verifyChangeReceipt(

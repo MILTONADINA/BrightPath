@@ -74,6 +74,9 @@ describe('CohortProfilesModule', () => {
     expect(moduleRef.get(CohortMembershipsController)).toBeInstanceOf(
       CohortMembershipsController,
     );
+    expect(moduleRef.get(OperatorChoicesController)).toBeInstanceOf(
+      OperatorChoicesController,
+    );
     await expect(
       moduleRef
         .get<CohortProfileLifecycleAuthorityPort>(

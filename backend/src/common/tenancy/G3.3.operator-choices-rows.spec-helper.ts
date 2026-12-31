@@ -5,6 +5,8 @@
  */
 import { OperatorChoicesController } from '../../cohort-profiles/operator-choices.controller';
 import { OperatorChoicesService } from '../../cohort-profiles/operator-choices.service';
+import { COHORT_PROFILE_LIFECYCLE_AUTHORITY } from '../../cohort-profiles/cohort-profile-lifecycle.port';
+import { COHORT_PROFILE_STEP_UP } from '../../cohort-profiles/cohort-profiles-capability.port';
 import { CohortMembershipLifecycleService } from '../../cohort-profiles/cohort-membership-lifecycle.service';
 import { RosterCohortProfileLifecycleAuthority } from '../../cohort-profiles/cohort-membership-roster.authority';
 import { CohortMembershipSignedChangeService } from '../../cohort-profiles/cohort-membership-signed-change.service';
@@ -66,6 +68,8 @@ const proveSignedChanges: Prover = async (route) => {
     ],
   );
   const controller = await fromModule(CohortMembershipsController, {}, [
+    { provide: COHORT_PROFILE_LIFECYCLE_AUTHORITY, useValue: {} },
+    { provide: COHORT_PROFILE_STEP_UP, useValue: {} },
     { provide: CohortMembershipLifecycleService, useValue: {} },
     { provide: CohortMembershipSignedChangeService, useValue: service },
   ]);
@@ -124,6 +128,10 @@ export const proveOperatorChoices: Prover = async (route) => {
       release_authority_cohort_revisions: { findMany: rows },
     },
     [
+      {
+        provide: RosterCohortProfileLifecycleAuthority,
+        useValue: { target: () => ({ targetKey: 'test' }) },
+      },
       {
         provide: AuthoritySourceResolver,
         useValue: {

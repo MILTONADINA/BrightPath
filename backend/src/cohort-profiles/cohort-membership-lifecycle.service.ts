@@ -21,8 +21,6 @@ import {
   keysetArgs,
   keysetPage,
   keysetTake,
-  requireApprover,
-  requireDrafter,
   requireReader,
   tenantNotFound,
 } from './cohort-profile-lifecycle.helper';
@@ -30,15 +28,9 @@ import {
   COHORT_PROFILE_LIFECYCLE_AUTHORITY,
   type CohortProfileLifecycleAuthorityPort,
 } from './cohort-profile-lifecycle.port';
-import {
-  COHORT_MEMBERSHIP_DRAFT_DUTY,
-  COHORT_MEMBERSHIP_PUBLISH_DUTY,
-} from './cohort-membership-duties';
+import { membershipCheck } from './cohort-membership-preflight.helper';
 import { COHORT_PROFILE_STEP_UP } from './cohort-profiles-capability.port';
-import {
-  requireStepUp,
-  type DutyStepUp,
-} from './cohort-membership-step-up.helper';
+import type { DutyStepUp } from './cohort-membership-step-up.helper';
 import { writeControlAudit } from './control-plane-audit.helper';
 import type {
   CohortProfilesMembershipDraftDto,
@@ -70,13 +62,14 @@ export class CohortMembershipLifecycleService {
     dto: CohortProfilesMembershipDraftDto,
     request?: Request,
   ) {
-    await requireDrafter(this.authority, FAMILY, actorId);
-    await requireStepUp(
+    const check = membershipCheck(
+      this.authority,
       this.stepUp,
       actorId,
-      COHORT_MEMBERSHIP_DRAFT_DUTY,
       request,
+      'draft',
     );
+    await check();
     return this.applied(async () => {
       const digest = requestDigest('cohort.membership.draft', {
         ...dto,
@@ -90,34 +83,38 @@ export class CohortMembershipLifecycleService {
       const replay = replayOrConflict(await find(), digest);
       if (replay) return replay;
       try {
-        return await this.prisma.$transaction(async (tx) => {
-          const row = await tx.cohort_membership_drafts.create({
-            data: {
-              tenant_id: dto.tenant_id,
-              cohort_key: dto.cohort_key,
-              status: dto.status,
-              base_version: await latestMembershipVersion(
-                tx,
-                dto.tenant_id,
-                dto.cohort_key,
-              ),
-              reason: dto.reason,
-              intent_id: dto.intent_id,
-              request_digest: digest,
-              drafted_by: actorId,
-            },
-            select: MEMBERSHIP_DRAFT_SELECT,
-          });
-          await writeControlAudit(tx, {
-            action: 'cohort.membership.drafted',
-            resource_type: 'cohort_membership_draft',
-            resource_id: row.id,
-            outcome_code: 'DRAFTED',
-            actor_id: actorId,
-            details: { status: dto.status },
-          });
-          return row;
-        });
+        return await this.prisma.$transaction(
+          async (tx) => {
+            await check(tx);
+            const row = await tx.cohort_membership_drafts.create({
+              data: {
+                tenant_id: dto.tenant_id,
+                cohort_key: dto.cohort_key,
+                status: dto.status,
+                base_version: await latestMembershipVersion(
+                  tx,
+                  dto.tenant_id,
+                  dto.cohort_key,
+                ),
+                reason: dto.reason,
+                intent_id: dto.intent_id,
+                request_digest: digest,
+                drafted_by: actorId,
+              },
+              select: MEMBERSHIP_DRAFT_SELECT,
+            });
+            await writeControlAudit(tx, {
+              action: 'cohort.membership.drafted',
+              resource_type: 'cohort_membership_draft',
+              resource_id: row.id,
+              outcome_code: 'DRAFTED',
+              actor_id: actorId,
+              details: { status: dto.status },
+            });
+            return row;
+          },
+          { isolationLevel: 'Serializable' },
+        );
       } catch (error) {
         // The only foreign key of a draft is its tenant.
         if (isForeignKeyViolation(error)) throw tenantNotFound();
@@ -136,13 +133,14 @@ export class CohortMembershipLifecycleService {
     dto: CohortProfilesMembershipPublishDto,
     request?: Request,
   ) {
-    await requireApprover(this.authority, FAMILY, actorId);
-    await requireStepUp(
+    const check = membershipCheck(
+      this.authority,
       this.stepUp,
       actorId,
-      COHORT_MEMBERSHIP_PUBLISH_DUTY,
       request,
+      'publish',
     );
+    await check();
     return this.applied(() =>
       publishMembershipDraft(
         this.prisma,
@@ -150,6 +148,7 @@ export class CohortMembershipLifecycleService {
         actorId,
         draftId,
         dto,
+        check,
       ),
     );
   }

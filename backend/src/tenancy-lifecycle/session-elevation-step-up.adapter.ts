@@ -1,4 +1,5 @@
 import { Inject, Injectable, Optional } from '@nestjs/common';
+import type { Prisma } from '@prisma/client';
 import type { Request } from 'express';
 import type { CohortProfileCapability } from '../common/capabilities/cohort-profiles.capabilities';
 import type { TenancyLifecycleCapability } from '../common/capabilities/tenancy-lifecycle.capabilities';
@@ -91,6 +92,7 @@ export class SessionElevationTenancyLifecycleStepUp implements TenancyLifecycleS
     actorUserId: string,
     capability: ElevatedCapability,
     request?: Request,
+    tx?: Prisma.TransactionClient,
   ): Promise<boolean> {
     const purpose = lifecycleElevationPurpose(capability);
     if (!purpose || !request || !this.runtime) return false;
@@ -101,6 +103,8 @@ export class SessionElevationTenancyLifecycleStepUp implements TenancyLifecycleS
       return false;
     }
     if (ctx.userId !== actorUserId) return false;
-    return this.runtime.purposeElevation.isElevated(ctx, purpose);
+    return tx
+      ? this.runtime.purposeElevation.isElevated(ctx, purpose, tx)
+      : this.runtime.purposeElevation.isElevated(ctx, purpose);
   }
 }

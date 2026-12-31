@@ -3,6 +3,7 @@ import { requireAppliedSchema } from '../common/pending-schema.helper';
 import { PrismaService } from '../prisma/prisma.service';
 import { COHORT_MEMBERSHIP_LIFECYCLE_MIGRATION } from './cohort-membership-lifecycle.service';
 import { RosterCohortProfileLifecycleAuthority } from './cohort-membership-roster.authority';
+import { newestMembershipDraft } from './cohort-membership-preflight.helper';
 import { signedChangesFor } from './cohort-membership-signed-change.helper';
 import {
   draftNotFound,
@@ -37,14 +38,14 @@ export class CohortMembershipSignedChangeService {
         });
         if (!draft) throw draftNotFound();
         const target = this.authority.target();
-        const items = target
-          ? await signedChangesFor(
-              this.prisma,
-              target,
-              { ...draft, draft_id: draft.id },
-              new Date(),
-            )
-          : [];
+        if (!target || !(await newestMembershipDraft(this.prisma, draft)))
+          return { items: [] };
+        const items = await signedChangesFor(
+          this.prisma,
+          target,
+          { ...draft, draft_id: draft.id },
+          new Date(),
+        );
         return { items };
       },
     );

@@ -4,8 +4,8 @@
   "judged": "origin/dev...HEAD, origin/dev df4e8c8304, merge base a562202298. The base branch is at its pinned head; dev has moved and was not merged.",
   "why_fix": "F1, F2 and F3 are closed and no HIGH or CRITICAL defect was found. The brief's proof requirement is not met: the six governance decision routes and the four policy read routes have no test over the real route, so nothing shows a stored holder is admitted or that a person without the grant or of another school is refused.",
   "earlier_findings": {
-    "F1": "CLOSED. All seven gate reads of the four policy tables filter by the publication in force. The other reads are the projection version lookups and the capstone existence count.",
-    "F2": "CLOSED. A recorded ending or revocation stops the seat and the grant whatever effective time it states.",
+    "F1": "CLOSED. All seven gate reads of the four policy tables filter by the publication in force. The other reads are the projection version lookups and the capstone existence count. No relation filter or include on these tables found in non-spec backend code.",
+    "F2": "CLOSED. A recorded ending or revocation stops the seat and the grant whatever effective time it states. All panel reads go through findLivePanelRow; the only grant authority read is the capability service.",
     "F3": "CLOSED. The six census entries point at specs that assert the self-decision refusals.",
     "F4": "OPEN, join step. production-mode-admission-census is red on this head for the new operations.",
     "F5_F6": "OPEN, LOW. F5 unchanged. F6: a named-grant menu id is allowed by the menu-entry rule; the missing portal screen and menu spec remains."
@@ -15,19 +15,25 @@
     "MET no check weaker than dev (source read): all 13 routes carry SupabaseGuard and RolesGuard with a stored-grant door and no role (university-research-policies.controller.ts:36, -policy-reads.controller.ts:29, -decisions.controller.ts:42); gates and seat/grant reads only narrow. The one new open path is a published non_capstone classification (university-research-capstone.helper.ts:165), as FR-029 states.",
     "MET two actors: policy-lifecycle.helper.ts:59,71; research-governance-authority.helper.ts:24; database checks in 20261222151000 and 20261222152000.",
     "MET money: none read or written.",
-    "MET support session, at handler level: all 13 routes call researchAuthorityContext and are listed in research-controllers.impersonation-census.FR-022.spec.ts:61-74 (79 passed). It calls handlers directly, not over HTTP. The builder report's 'no support-session case' is out of date on this point.",
+    "PARTLY MET support session: all 13 routes call researchAuthorityContext and are listed in research-controllers.impersonation-census.FR-022.spec.ts:61-74 (79 passed), which calls handlers directly, not over HTTP. The builder report's 'no support-session case' is out of date on this point.",
     "PARTLY MET real route, drafting: admits and refuses (no grant, administrator without the named grant, sibling school, other tenant, ended, revoked); university-research-policies.grant.route.spec.ts:77-106.",
     "PARTLY MET real route, publish and withdraw: admit over HTTP (research-policy-world.spec-helper.ts:158-197); refusals cover drafter grant only, unnamed holder and self, not another school.",
     "NOT MET real route, reads: programmes, list drafts, current, version (university-research-policy-reads.controller.ts) have no HTTP test.",
-    "NOT MET real route, decisions: appoint, end, issue, revoke, current, version (university-research-decisions.controller.ts) have no HTTP test; FR-031 spec calls the services."
+    "NOT MET real route, decisions: appoint, end, issue, revoke, current, version (university-research-decisions.controller.ts) have no HTTP test; FR-031 spec calls the services.",
+    "SIX POINTS, policy drafting, publication and withdrawal (1 test through the real route, 2 stored holder admitted, 3 ids emitted by /me/capabilities, 4 record written by product routes, 5 way in, 6 needed records producible): 1 and 2 hold; 3 holds by source read (named school grant ids); 4 and 6 hold through the API only; 5 holds by source read for the policy screen.",
+    "SIX POINTS, governance endings and revocations: 1 and 2 do not hold (no HTTP test); 3 holds by source read; 4 and 6 hold through the API only; 5 does not hold (no screen)."
   ],
   "findings": [],
   "follow_ups": [
-    "MEDIUM: while a future-dated publication is the head, the rule in force now can be neither withdrawn nor replaced before that date. The head lookup ignores valid_from (examination-policies.service.ts:96-99) and a new decision may not start before the head (policy-lifecycle.helper.ts:41-44). Owner question: should the current rule be endable.",
-    "Usability: the portal calls no route to name an approver (access/schools/:organizationId/approvers) or to issue a school capability (access/schools/:organizationId/capabilities), found by search of apps/portal/src. A school can do both only through the API. Governance decisions have no screen.",
+    "REQUIRED FOR ACCEPT: an HTTP case for each of the four policy read routes: admits a stored holder, refuses without the grant and for another school.",
+    "REQUIRED FOR ACCEPT: an HTTP case for each of the six decision routes: admits a stored holder, refuses without the grant and for another school.",
+    "REQUIRED FOR ACCEPT: publish and withdraw refuse a holder of another school over HTTP.",
+    "MEDIUM: a publication or withdrawal may be dated any distance ahead and nothing can supersede it earlier. While it is the head, the rule in force now can be neither withdrawn nor replaced before that date: the head lookup ignores valid_from (examination-policies.service.ts:96-99) and a new decision may not start before the head (policy-lifecycle.helper.ts:41-44). Owner question: should the current rule be endable.",
+    "Usability: no portal caller of the approver routes (access/schools/{organizationId}/approvers) or the school capability routes (access/schools/{organizationId}/capabilities): none found by path or generated operation name in apps/portal/src. A school can do both only through the API. Governance decisions have no screen.",
     "Usability: Withdraw takes a minute-precision time that must not be in the past, so the current minute is refused and a withdrawal is always scheduled ahead.",
     "Owner question already recorded by the builder: a defence recorded under one vocabulary cannot be decided once another supersedes it.",
-    "Join: regenerate the production-mode admission census and its fixture copy; merge current dev (1040 commits ahead of this head by git rev-list); renumber the three migrations."
+    "Join: regenerate the production-mode admission census and its fixture copy; merge current dev (1040 commits ahead of this head by git rev-list); renumber the three migrations.",
+    "LOW: the five new capability rows cite spec '77:158' to '77:160' (school-capability.catalogue.ts:475-479); on this head FR-029 to FR-031 are at lines 162-164 of feature-77."
   ],
   "can_a_user_do_it": {
     "gates_after_withdrawal": "Yes for the behaviour (FR-029 spec). Publishing and withdrawing need an approver named and grants issued through the API.",
@@ -56,6 +62,8 @@
     "No database migration applied; gates and triggers judged over the in-memory client and by reading SQL",
     "No portal test run (the branch has none); no browser run",
     "Existing specs changed only to add publication stubs were not rerun",
-    "Whole folders and ratchets [36], [43], [44] not run (read-only verification)"
+    "Whole folders and ratchets [36], [43], [44] not run (read-only verification)",
+    "backend/openapi.json, backend/operation-catalogue.json, the generated shared operations and the Prisma schema diff were not reviewed",
+    "The migration RLS lint failure was not compared with dev"
   ]
 }

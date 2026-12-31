@@ -6,7 +6,7 @@
   },
   "activation": "OWNER_SIGNED_ADR012_A2_REQUIRED; inventory is not release approval",
   "operation_count": 89,
-  "catalogued_count": 15,
+  "catalogued_count": 16,
   "operations": [
     {
       "binding": "DELETE /api/v1/notifications/device-token",
@@ -127,14 +127,14 @@
     {
       "binding": "GET /api/v1/attendance/markable-classes",
       "operation": "backend:GET /api/v1/attendance/markable-classes",
-      "catalogue_operation_id": null,
-      "catalogued": false,
-      "operation_class": null,
-      "verdict": "REFUSED_UNCATALOGUED",
+      "catalogue_operation_id": "attendance.class.markable_list",
+      "catalogued": true,
+      "operation_class": "BUSINESS_HTTP",
+      "verdict": "REFUSED_NOT_INSTALLED_NATIVE",
       "sources": [
         {
           "file": "apps/flutter/lib/core/offline/attendance_class_scope.dart",
-          "line": 58,
+          "line": 59,
           "feature": "core/offline",
           "transport": "RAW_OR_DELEGATED",
           "operation": null

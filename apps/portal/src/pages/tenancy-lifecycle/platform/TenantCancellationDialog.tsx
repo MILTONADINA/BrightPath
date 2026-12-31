@@ -39,7 +39,7 @@ interface TenantCancellationDialogProps {
   tenantId: string;
   tenantName: string;
   subscriptionId?: string;
-  review?: { version: number; earliest: string; retained: string[] };
+  review?: { version: number; earliest: string; noticeEnds: string; appealEnds: string; retained: string[] };
   onClose: () => void;
   onDone: (result: CancellationResult) => void;
 }
@@ -143,7 +143,9 @@ export default function TenantCancellationDialog({
               <Alert severity="info">
                 Under policy {review.version}, commercial service ends no earlier than{' '}
                 {new Date(review.earliest).toLocaleString()} or your requested time, whichever is later.
-                The notice and appeal periods start at submission. We will show the final time after confirmation.
+                If submitted now, notice ends {new Date(review.noticeEnds).toLocaleString()} and appeals close{' '}
+                {new Date(review.appealEnds).toLocaleString()}. We will show the final times after confirmation.
+                Export what you need before the end date.
                 {review.retained.length > 0 && ` Retained access: ${review.retained.join(', ')}.`}
               </Alert>
             ) : <TextField

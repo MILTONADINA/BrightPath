@@ -9,6 +9,7 @@ import {
 } from '@nestjs/common';
 import {
   ApiBearerAuth,
+  ApiNotFoundResponse,
   ApiOkResponse,
   ApiOperation,
   ApiTags,
@@ -19,7 +20,11 @@ import {
   SchoolCapabilityGuard,
   type SchoolCapabilityRequest,
 } from '../auth/role-grants/school-capability.guard';
-import { requestRoleScope, requestTenantId } from '../common/request-identity';
+import {
+  requestActorId,
+  requestRoleScope,
+  requestTenantId,
+} from '../common/request-identity';
 import { MiscStaffImportWriteService } from './misc-staff-import-write.service';
 import { StaffImportAssignClassTeacherDto } from './dto/misc-staff-import.dto';
 
@@ -45,9 +50,10 @@ export class MiscStaffClassTeacherController {
     // INV-CONTRACT-032: keep the released operationId (generated clients name methods from it)
     operationId: 'MiscStaffImportController_assignClassTeacher',
   })
-  @ApiOkResponse({
+  @ApiOkResponse({ description: 'The class section id' })
+  @ApiNotFoundResponse({
     description:
-      'The class section id, or null when no such active section is in scope',
+      'No such active section in scope, or no eligible staff member of its school',
   })
   assignClassTeacher(
     @Body() dto: StaffImportAssignClassTeacherDto,
@@ -57,6 +63,7 @@ export class MiscStaffClassTeacherController {
       requestTenantId(req),
       requestRoleScope(req),
       dto,
+      requestActorId(req),
     );
   }
 }

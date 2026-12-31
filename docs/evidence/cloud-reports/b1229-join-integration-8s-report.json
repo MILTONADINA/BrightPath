@@ -1,0 +1,16 @@
+{
+  "verdict": "PARTIAL",
+  "head": "c9a0ac1da48afbfe83826ba58bd77f0fa6bcb8ce",
+  "in": ["school set-up doors 2 6a7e92d723 (merge c9a0ac1da4)"],
+  "out": [],
+  "pending": ["research J020 J021 cb8fc07918 (next head)"],
+  "migrations_added": 0,
+  "tsc": "backend tsc --noEmit: exit 0",
+  "hand_lines": [
+    "backend/src/release-catalogue/release-catalogue.entries.ts:6517-6719 kept both: the integration rows (waveC2Entries to progressionPolicyEntries), then the two set-up door rows",
+    "backend/src/auth/roles.guard.ts:49 both sides import admitOnRoleRefusal at different positions; one import kept",
+    "features/feature-30-principal-capabilities.md:201 kept both: the integration text, then the FR-096/FR-097 section",
+    "NOT DONE backend/release-catalogue-unmapped.baseline: the stale entry 'POST /api/v1/classes/grade-levels' stays; check-release-catalogue --tighten refuses while 6 platform/pricing routes are unmapped and not in the baseline, and the file is not edited by hand. check-release-catalogue ends failures=7 unmapped_new=6 (the 6 pricing routes and that stale entry)",
+    "BP-GRANT-REBIND ratchet red is left under BM-280; nothing added to the allowlist and the ratchet was not run"
+  ]
+}

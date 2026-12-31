@@ -22,6 +22,8 @@ export async function cancellationReview(
       subscription_id: null,
       policy_version: null,
       earliest_effective_at: null,
+      notice_ends_at: null,
+      appeal_ends_at: null,
       retained_paths: [],
     };
   await assertSubscriptionCancellable(tx, tenantId, sub.id);
@@ -54,6 +56,8 @@ export async function cancellationReview(
     subscription_id: sub.id,
     policy_version: terms.policyVersion,
     earliest_effective_at: terms.effectiveAt.toISOString(),
+    notice_ends_at: terms.noticeEndsAt.toISOString(),
+    appeal_ends_at: terms.appealEndsAt.toISOString(),
     retained_paths: terms.retainedPaths,
   };
 }

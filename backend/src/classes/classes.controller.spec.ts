@@ -199,7 +199,7 @@ describe('ClassesController', () => {
       );
       expect(r).toEqual({ id: 'gl1' });
       // The actor is the authenticated subject, never a body field.
-      expect(createGradeLevel).toHaveBeenCalledWith('u1', {});
+      expect(createGradeLevel).toHaveBeenCalledWith('u1', {}, undefined);
     });
   });
   describe('updateGradeLevel', () => {

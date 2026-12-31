@@ -28,6 +28,7 @@ import 'package:brightpath_api/src/api/activities_api.dart';
 import 'package:brightpath_api/src/api/admin_api.dart';
 import 'package:brightpath_api/src/api/admin_db_browser_api.dart';
 import 'package:brightpath_api/src/api/admissions_api.dart';
+import 'package:brightpath_api/src/api/admissions_policy_set_up_api.dart';
 import 'package:brightpath_api/src/api/advanced_analytics_api.dart';
 import 'package:brightpath_api/src/api/aid_api.dart';
 import 'package:brightpath_api/src/api/alumni_api.dart';
@@ -124,6 +125,7 @@ import 'package:brightpath_api/src/api/lms_unlocking_api.dart';
 import 'package:brightpath_api/src/api/lms_video_api.dart';
 import 'package:brightpath_api/src/api/lms_video_recording_api.dart';
 import 'package:brightpath_api/src/api/lab_api.dart';
+import 'package:brightpath_api/src/api/learner_batches_api.dart';
 import 'package:brightpath_api/src/api/learner_membership_api.dart';
 import 'package:brightpath_api/src/api/learner_records_api.dart';
 import 'package:brightpath_api/src/api/library_api.dart';
@@ -135,6 +137,7 @@ import 'package:brightpath_api/src/api/message_preferences_api.dart';
 import 'package:brightpath_api/src/api/messages_api.dart';
 import 'package:brightpath_api/src/api/notifications_api.dart';
 import 'package:brightpath_api/src/api/offline_api.dart';
+import 'package:brightpath_api/src/api/offline_boundaries_api.dart';
 import 'package:brightpath_api/src/api/onboarding_api.dart';
 import 'package:brightpath_api/src/api/operations_evidence_api.dart';
 import 'package:brightpath_api/src/api/organization_api.dart';
@@ -158,6 +161,7 @@ import 'package:brightpath_api/src/api/principal_api.dart';
 import 'package:brightpath_api/src/api/privacy_api.dart';
 import 'package:brightpath_api/src/api/provider_callbacks_api.dart';
 import 'package:brightpath_api/src/api/provider_data_exchange_api.dart';
+import 'package:brightpath_api/src/api/provider_operation_decisions_api.dart';
 import 'package:brightpath_api/src/api/queues_api.dart';
 import 'package:brightpath_api/src/api/real_time_messages_api.dart';
 import 'package:brightpath_api/src/api/recognition_api.dart';
@@ -186,6 +190,7 @@ import 'package:brightpath_api/src/api/storage_api.dart';
 import 'package:brightpath_api/src/api/students_api.dart';
 import 'package:brightpath_api/src/api/subjects_api.dart';
 import 'package:brightpath_api/src/api/subscription_api.dart';
+import 'package:brightpath_api/src/api/subscription_policies_api.dart';
 import 'package:brightpath_api/src/api/support_api.dart';
 import 'package:brightpath_api/src/api/sync_api.dart';
 import 'package:brightpath_api/src/api/tvet_api.dart';
@@ -387,6 +392,12 @@ class BrightpathApi {
   /// by doing that all interceptors will not be executed
   AdmissionsApi getAdmissionsApi() {
     return AdmissionsApi(dio, serializers);
+  }
+
+  /// Get AdmissionsPolicySetUpApi instance, base route and serializer can be overridden by a given but be careful,
+  /// by doing that all interceptors will not be executed
+  AdmissionsPolicySetUpApi getAdmissionsPolicySetUpApi() {
+    return AdmissionsPolicySetUpApi(dio, serializers);
   }
 
   /// Get AdvancedAnalyticsApi instance, base route and serializer can be overridden by a given but be careful,
@@ -965,6 +976,12 @@ class BrightpathApi {
     return LabApi(dio, serializers);
   }
 
+  /// Get LearnerBatchesApi instance, base route and serializer can be overridden by a given but be careful,
+  /// by doing that all interceptors will not be executed
+  LearnerBatchesApi getLearnerBatchesApi() {
+    return LearnerBatchesApi(dio, serializers);
+  }
+
   /// Get LearnerMembershipApi instance, base route and serializer can be overridden by a given but be careful,
   /// by doing that all interceptors will not be executed
   LearnerMembershipApi getLearnerMembershipApi() {
@@ -1029,6 +1046,12 @@ class BrightpathApi {
   /// by doing that all interceptors will not be executed
   OfflineApi getOfflineApi() {
     return OfflineApi(dio, serializers);
+  }
+
+  /// Get OfflineBoundariesApi instance, base route and serializer can be overridden by a given but be careful,
+  /// by doing that all interceptors will not be executed
+  OfflineBoundariesApi getOfflineBoundariesApi() {
+    return OfflineBoundariesApi(dio, serializers);
   }
 
   /// Get OnboardingApi instance, base route and serializer can be overridden by a given but be careful,
@@ -1167,6 +1190,12 @@ class BrightpathApi {
   /// by doing that all interceptors will not be executed
   ProviderDataExchangeApi getProviderDataExchangeApi() {
     return ProviderDataExchangeApi(dio, serializers);
+  }
+
+  /// Get ProviderOperationDecisionsApi instance, base route and serializer can be overridden by a given but be careful,
+  /// by doing that all interceptors will not be executed
+  ProviderOperationDecisionsApi getProviderOperationDecisionsApi() {
+    return ProviderOperationDecisionsApi(dio, serializers);
   }
 
   /// Get QueuesApi instance, base route and serializer can be overridden by a given but be careful,
@@ -1335,6 +1364,12 @@ class BrightpathApi {
   /// by doing that all interceptors will not be executed
   SubscriptionApi getSubscriptionApi() {
     return SubscriptionApi(dio, serializers);
+  }
+
+  /// Get SubscriptionPoliciesApi instance, base route and serializer can be overridden by a given but be careful,
+  /// by doing that all interceptors will not be executed
+  SubscriptionPoliciesApi getSubscriptionPoliciesApi() {
+    return SubscriptionPoliciesApi(dio, serializers);
   }
 
   /// Get SupportApi instance, base route and serializer can be overridden by a given but be careful,

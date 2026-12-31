@@ -1,3 +1,4 @@
+import { CanonicalUuid } from '../../common/validation/canonical-uuid';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import {
   ArrayMaxSize,
@@ -125,6 +126,7 @@ export class CompleteWorkOrderDto {
     format: 'uuid',
     description: 'Authorized performer (profile id)',
   })
+  @CanonicalUuid()
   @IsUUID()
   performerRef!: string;
 

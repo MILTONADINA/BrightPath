@@ -37,7 +37,7 @@ import type {
 } from './dto/cohort-profiles-membership.dto';
 
 export const COHORT_MEMBERSHIP_LIFECYCLE_MIGRATION =
-  '20261229230100_08_cohort_membership_lifecycle.sql';
+  '20261230012900_08_cohort_membership_lifecycle.sql';
 const FEATURE = 'Cohort membership lifecycle';
 const FAMILY = 'release.cohort_membership';
 

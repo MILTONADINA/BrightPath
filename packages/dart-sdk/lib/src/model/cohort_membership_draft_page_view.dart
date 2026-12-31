@@ -15,6 +15,7 @@ part 'cohort_membership_draft_page_view.g.dart';
 /// Properties:
 /// * [items]
 /// * [nextCursor]
+/// * [pagination]
 @BuiltValue()
 abstract class CohortMembershipDraftPageView
     implements
@@ -25,6 +26,10 @@ abstract class CohortMembershipDraftPageView
 
   @BuiltValueField(wireName: r'next_cursor')
   String? get nextCursor;
+
+  @BuiltValueField(wireName: r'pagination')
+  CohortMembershipDraftPageViewPaginationEnum get pagination;
+  // enum paginationEnum {  LIVE_KEYSET,  };
 
   CohortMembershipDraftPageView._();
 
@@ -69,6 +74,12 @@ class _$CohortMembershipDraftPageViewSerializer
             object.nextCursor,
             specifiedType: const FullType.nullable(String),
           );
+    yield r'pagination';
+    yield serializers.serialize(
+      object.pagination,
+      specifiedType:
+          const FullType(CohortMembershipDraftPageViewPaginationEnum),
+    );
   }
 
   @override
@@ -110,6 +121,14 @@ class _$CohortMembershipDraftPageViewSerializer
           if (valueDes == null) continue;
           result.nextCursor = valueDes;
           break;
+        case r'pagination':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType:
+                const FullType(CohortMembershipDraftPageViewPaginationEnum),
+          ) as CohortMembershipDraftPageViewPaginationEnum;
+          result.pagination = valueDes;
+          break;
         default:
           unhandled.add(key);
           unhandled.add(value);
@@ -137,4 +156,21 @@ class _$CohortMembershipDraftPageViewSerializer
     );
     return result.build();
   }
+}
+
+class CohortMembershipDraftPageViewPaginationEnum extends EnumClass {
+  @BuiltValueEnumConst(wireName: r'LIVE_KEYSET')
+  static const CohortMembershipDraftPageViewPaginationEnum LIVE_KEYSET =
+      _$cohortMembershipDraftPageViewPaginationEnum_LIVE_KEYSET;
+
+  static Serializer<CohortMembershipDraftPageViewPaginationEnum>
+      get serializer => _$cohortMembershipDraftPageViewPaginationEnumSerializer;
+
+  const CohortMembershipDraftPageViewPaginationEnum._(String name)
+      : super(name);
+
+  static BuiltSet<CohortMembershipDraftPageViewPaginationEnum> get values =>
+      _$cohortMembershipDraftPageViewPaginationEnumValues;
+  static CohortMembershipDraftPageViewPaginationEnum valueOf(String name) =>
+      _$cohortMembershipDraftPageViewPaginationEnumValueOf(name);
 }

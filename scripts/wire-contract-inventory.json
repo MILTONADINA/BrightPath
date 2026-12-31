@@ -4,9 +4,9 @@
     "decimal": 201,
     "date": 292,
     "mappedFields": 45,
-    "mappings": 48,
+    "mappings": 50,
     "unmapped": 448,
-    "handlersWithResponseDto": 1008
+    "handlersWithResponseDto": 1019
   },
   "mapped": [
     {
@@ -162,8 +162,28 @@
       "dto": "EnrolmentExitView",
       "property": "ended_on",
       "dtoFile": "backend/src/enrollments/dto/enrolment-exit-response.dto.ts",
-      "projected": false,
-      "handler": "backend/src/enrollments/enrolment-exit.controller.ts:56"
+      "projected": true,
+      "handler": "backend/src/enrollments/enrolment-exit.controller.ts:57"
+    },
+    {
+      "model": "enrolment_membership_ends",
+      "field": "ended_on",
+      "kind": "Date",
+      "dto": "EnrolmentMembershipListItem",
+      "property": "ended_on",
+      "dtoFile": "backend/src/enrolment-create/dto/enrolment-response.dto.ts",
+      "projected": true,
+      "handler": "backend/src/enrolment-create/enrolment-membership-list.controller.ts:40"
+    },
+    {
+      "model": "enrolment_memberships",
+      "field": "effective_from",
+      "kind": "Date",
+      "dto": "EnrolmentMembershipListItem",
+      "property": "effective_from",
+      "dtoFile": "backend/src/enrolment-create/dto/enrolment-response.dto.ts",
+      "projected": true,
+      "handler": "backend/src/enrolment-create/enrolment-membership-list.controller.ts:40"
     },
     {
       "model": "enrolment_memberships",
@@ -729,21 +749,21 @@
       "table": "assessment_definition_versions",
       "field": "assessment_date",
       "kind": "Date",
-      "serializer": "backend/src/academic-publication/grade-target.helper.ts:46"
+      "serializer": "backend/src/academic-publication/grade-target.helper.ts:47"
     },
     {
       "model": "assessment_definition_versions",
       "table": "assessment_definition_versions",
       "field": "max_score",
       "kind": "Decimal",
-      "serializer": "backend/src/academic-publication/grade-target.helper.ts:46"
+      "serializer": "backend/src/academic-publication/grade-target.helper.ts:47"
     },
     {
       "model": "assessment_definition_versions",
       "table": "assessment_definition_versions",
       "field": "weight",
       "kind": "Decimal",
-      "serializer": "backend/src/academic-publication/grade-target.helper.ts:46"
+      "serializer": "backend/src/academic-publication/grade-target.helper.ts:47"
     },
     {
       "model": "assessments",

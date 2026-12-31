@@ -5,7 +5,7 @@ import { MarkableAttendanceClassesQueryDto } from './markable-attendance-classes
 
 // C24: limit must go through the shared queryInt transform, so a repeated key
 // or a partly numeric value is rejected instead of silently truncated. The list
-// is a keyset page (feature 31 FR-039): it takes no page number.
+// is a keyset page (feature 31 FR-047): it takes no page number.
 describe('MarkableAttendanceClassesQueryDto query coercion', () => {
   it('rejects a repeated limit key instead of reading its first value', async () => {
     const dto = plainToInstance(MarkableAttendanceClassesQueryDto, {

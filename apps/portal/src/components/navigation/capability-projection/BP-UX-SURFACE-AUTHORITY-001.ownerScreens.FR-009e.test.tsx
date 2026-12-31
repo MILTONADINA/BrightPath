@@ -61,6 +61,7 @@ const sub = '11111111-1111-4111-8111-111111111111';
 const review = {
   tenant_id: 'tenant-1', tenant_name: 'Alpha', subscription_id: sub, policy_version: 7,
   earliest_effective_at: '2031-01-01T00:00:00.000Z', retained_paths: [],
+  notice_ends_at: '2030-12-02T00:00:00.000Z', appeal_ends_at: '2030-11-16T00:00:00.000Z',
 };
 const TOPOLOGY = '/owner/schools/topology';
 const OWNER_IDS = ['school.archive', 'school.rename', 'tenant.slug.claim'];
@@ -171,6 +172,8 @@ describe('FR-009e the recorded owner reaches the school screens', () => {
       const modal = within(await screen.findByRole('dialog'));
       expect(modal.queryByLabelText(/subscription id|policy version/i)).toBeNull();
       expect(modal.getByText(/Under policy 7/)).toHaveTextContent(new Date(review.earliest_effective_at).toLocaleString());
+      expect(modal.getByText(/Under policy 7/)).toHaveTextContent(`notice ends ${new Date(review.notice_ends_at).toLocaleString()}`);
+      expect(modal.getByText(/Under policy 7/)).toHaveTextContent('Export what you need before the end date');
       fireEvent.change(modal.getByLabelText(/Reason/), { target: { value: 'Closing school' } });
       fireEvent.change(modal.getByRole('textbox', { name: /Alpha|confirm/i }), { target: { value: 'Alpha' } });
       fireEvent.click(modal.getByRole('button', { name: 'Cancel service' }));

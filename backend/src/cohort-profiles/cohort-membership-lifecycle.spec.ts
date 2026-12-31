@@ -415,7 +415,11 @@ describe('FR-011 readers', () => {
     const reader = await injectedPrisma(prisma);
     await expect(
       listCohortMembers(reader, { limit: 1, cursor: DRAFT }),
-    ).resolves.toEqual({ items: [{ id: 'a' }], next_cursor: 'a' });
+    ).resolves.toEqual({
+      items: [{ id: 'a' }],
+      next_cursor: 'a',
+      pagination: 'LIVE_KEYSET',
+    });
     expect(prisma.cohort_members.findMany).not.toHaveBeenCalled();
   });
 });

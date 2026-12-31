@@ -32,6 +32,8 @@ export class CohortMembershipDraftPageView {
   items!: CohortMembershipDraftView[];
   @ApiProperty({ type: String, format: 'uuid', nullable: true })
   next_cursor!: string | null;
+  @ApiProperty({ enum: ['LIVE_KEYSET'] })
+  pagination!: 'LIVE_KEYSET';
 }
 
 export class CohortMembershipVersionPageView {
@@ -39,4 +41,6 @@ export class CohortMembershipVersionPageView {
   items!: CohortMembershipVersionView[];
   @ApiProperty({ type: String, format: 'uuid', nullable: true })
   next_cursor!: string | null;
+  @ApiProperty({ enum: ['LIVE_KEYSET'] })
+  pagination!: 'LIVE_KEYSET';
 }

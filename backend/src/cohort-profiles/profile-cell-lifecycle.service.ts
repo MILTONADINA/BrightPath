@@ -41,7 +41,7 @@ import {
 import type { DutyRuleActor } from '../auth/duty-conflicts/duty-rules.types';
 
 export const PROFILE_CELL_LIFECYCLE_MIGRATION =
-  '20261229230000_08_profile_cell_lifecycle.sql';
+  '20261230012800_08_profile_cell_lifecycle.sql';
 const FEATURE = 'Profile cell lifecycle';
 const FAMILY = 'release.profile_cells';
 

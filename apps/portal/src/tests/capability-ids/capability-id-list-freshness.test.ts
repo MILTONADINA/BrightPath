@@ -9,14 +9,14 @@ import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { capabilityIdsFrom, roleIdsFrom, stagingIdsFrom } from '../../../../../scripts/generate-portal-capability-ids.mjs';
+import { capabilityIdsFrom, holderIdsFrom, roleIdsFrom, stagingIdsFrom } from '../../../../../scripts/generate-portal-capability-ids.mjs';
 import { EMITTABLE_CAPABILITY_IDS, emittable } from '../support/capability-stand-in';
 
 const repository = path.resolve(__dirname, '../../../../..');
 const read = (file: string) => readFileSync(path.join(repository, file), 'utf8');
 
 describe('the generated capability id list', () => {
-  it('feature 41 BP-UX-SURFACE-AUTHORITY-001 FR-009: lists exactly the ids the role catalogue, the platform routes and the owner list declare', () => {
+  it('feature 41 BP-UX-SURFACE-AUTHORITY-001 FR-009: lists exactly the ids the role catalogue, the platform routes, the owner list and the school capability list declare', () => {
     const catalogue = read('backend/src/auth/role-grants/first-school-role.catalogue.ts');
     const routes = read('backend/src/ux-journeys/platform-operator-operations.helper.ts');
     const admissions = read('backend/src/auth/role-grants/pending-route-admissions.ts');
@@ -26,9 +26,10 @@ describe('the generated capability id list', () => {
       staging: Record<string, string[]>;
     };
     const owner = read('backend/src/auth/role-grants/tenant-owner-operations.catalogue.ts');
-    expect(listed.capability_ids).toEqual(capabilityIdsFrom(catalogue, routes, admissions, owner));
-    expect(listed.roles).toEqual(roleIdsFrom(catalogue));
-    expect(listed.staging).toEqual(stagingIdsFrom(read));
+    const school = read('backend/src/auth/role-grants/school-capability.catalogue.ts');
+    expect(listed.capability_ids).toEqual(capabilityIdsFrom(catalogue, routes, admissions, owner, school));
+    expect(listed.roles).toEqual({ ...roleIdsFrom(catalogue), ...holderIdsFrom(read) });
+    expect(listed.staging).toEqual({ ...stagingIdsFrom(read), ...holderIdsFrom(read) });
   });
 
   it('feature 41 BP-UX-SURFACE-AUTHORITY-001 FR-009: the committed file is what the generator writes', () => {
@@ -41,5 +42,24 @@ describe('the generated capability id list', () => {
     expect([...emittable(['BP-ACADEMIC-COHORT-001', 'academic.cohort.supersede'])]).toEqual([
       'BP-ACADEMIC-COHORT-001',
     ]);
+  });
+
+  it('feature 41 BP-UX-SURFACE-AUTHORITY-001 FR-009a: a school capability retired from the catalogue leaves the generated list', () => {
+    const school = 'backend/src/auth/role-grants/school-capability.catalogue.ts';
+    const retired = 'employment.clock.manual';
+    const after = read(school).replace(new RegExp(`\\n\\s*'${retired}':[^\\n]*`), '');
+    const readAfter = (file: string) => (file === school ? after : read(file));
+    const ids = (source: (file: string) => string) =>
+      capabilityIdsFrom(
+        source('backend/src/auth/role-grants/first-school-role.catalogue.ts'),
+        source('backend/src/ux-journeys/platform-operator-operations.helper.ts'),
+        source('backend/src/auth/role-grants/pending-route-admissions.ts'),
+        source('backend/src/auth/role-grants/tenant-owner-operations.catalogue.ts'),
+        source(school),
+      );
+    expect(holderIdsFrom(read).school_grant_holder).toContain(retired);
+    expect(ids(read)).toContain(retired);
+    expect(holderIdsFrom(readAfter).school_grant_holder).not.toContain(retired);
+    expect(ids(readAfter)).not.toContain(retired);
   });
 });

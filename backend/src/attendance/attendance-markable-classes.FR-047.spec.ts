@@ -1,11 +1,12 @@
 /**
- * Feature 31 FR-039 (BP-ATTENDANCE-COMMIT-001): the class list is decided by the
+ * Feature 31 FR-047 (BP-ATTENDANCE-COMMIT-001): the class list is decided by the
  * stored grant and the staff assignment. Every case asks the mounted route: the
  * capability guard is the real one, the production validation pipe and response
  * interceptor run, and no controller is called directly. Sign-in is real (the
  * provider token is verified) except where a case must supply a session.
  * The doubles apply the where the backend sends (service_role bypasses RLS).
  */
+import { rolesHolding } from '../auth/role-grants/first-school-role.catalogue';
 import { generateKeyPairSync } from 'node:crypto';
 import type { ExecutionContext } from '@nestjs/common';
 import { APP_INTERCEPTOR } from '@nestjs/core';
@@ -302,7 +303,7 @@ afterAll(() => {
   jest.restoreAllMocks();
 });
 
-describe('FR-039 markable classes follow the stored grant', () => {
+describe('FR-047 markable classes follow the stored grant', () => {
   it('declares the guard and capability of the commit route, and no role list', () => {
     const handler =
       AttendanceMarkableClassesController.prototype.findMarkableClasses;
@@ -320,7 +321,12 @@ describe('FR-039 markable classes follow the stored grant', () => {
     expect(Reflect.getMetadata('roles', handler)).toBeUndefined();
   });
 
-  it('BP-ATTENDANCE-COMMIT-001 FR-039: lists homeroom, section and subject classes for a teacher with grant rows only', async () => {
+  it('BP-ATTENDANCE-COMMIT-001 FR-047: every role that may capture may commit, so a capture holder is offered the list', () => {
+    expect(rolesHolding('BP-ATTENDANCE-CAPTURE-001')).toEqual(['teacher']);
+    expect(rolesHolding('BP-ATTENDANCE-COMMIT-001')).toEqual(['teacher']);
+  });
+
+  it('BP-ATTENDANCE-COMMIT-001 FR-047: lists homeroom, section and subject classes for a teacher with grant rows only', async () => {
     const data = world();
     const response = await ask(data);
     expect(response.status).toBe(200);
@@ -331,7 +337,7 @@ describe('FR-039 markable classes follow the stored grant', () => {
     ).toEqual([]);
   });
 
-  it('BP-ATTENDANCE-COMMIT-001 FR-039: pages by keyset, states the mode, and never offsets', async () => {
+  it('BP-ATTENDANCE-COMMIT-001 FR-047: pages by keyset, states the mode, and never offsets', async () => {
     const data = world();
     const first = await ask(data, { limit: 2 });
     expect(first.body.data.pagination).toBe('LIVE_KEYSET');
@@ -356,7 +362,7 @@ describe('FR-039 markable classes follow the stored grant', () => {
     }
   });
 
-  it('BP-ATTENDANCE-COMMIT-001 FR-039: takes limit and cursor only, at most 100', async () => {
+  it('BP-ATTENDANCE-COMMIT-001 FR-047: takes limit and cursor only, at most 100', async () => {
     expect((await ask(world(), { page: 2 })).status).toBe(400);
     expect((await ask(world(), { limit: 101 })).status).toBe(400);
   });
@@ -366,7 +372,7 @@ describe('FR-039 markable classes follow the stored grant', () => {
     ['outside the scope', SIBLING_CLASS],
     ['of no class', '50000000-0000-4000-8000-000000000999'],
   ])(
-    'BP-ATTENDANCE-COMMIT-001 FR-039: refuses a bare cursor %s alike, before any class is read',
+    'BP-ATTENDANCE-COMMIT-001 FR-047: refuses a bare cursor %s alike, before any class is read',
     async (_name, cursor) => {
       const data = world();
       const response = await ask(data, { cursor });
@@ -376,7 +382,7 @@ describe('FR-039 markable classes follow the stored grant', () => {
     },
   );
 
-  it('BP-ATTENDANCE-COMMIT-001 FR-039: refuses a cursor minted for another person or another school scope', async () => {
+  it('BP-ATTENDANCE-COMMIT-001 FR-047: refuses a cursor minted for another person or another school scope', async () => {
     const cursor = (await ask(world(), { limit: 2 })).body.data.meta.nextCursor;
     const colleague = world([
       grant(),
@@ -390,7 +396,7 @@ describe('FR-039 markable classes follow the stored grant', () => {
     expect(elsewhere.body.code).toBe(ErrorCode.PAGE_CURSOR_INVALID);
   });
 
-  it('BP-ATTENDANCE-COMMIT-001 FR-039: never reaches a sibling school, where the same teacher is homeroom', async () => {
+  it('BP-ATTENDANCE-COMMIT-001 FR-047: never reaches a sibling school, where the same teacher is homeroom', async () => {
     const response = await ask(world([grant({ organization_id: SIBLING })]));
     expect(ids(response)).toEqual([SIBLING_CLASS]);
   });
@@ -407,7 +413,7 @@ describe('FR-039 markable classes follow the stored grant', () => {
     expect(ids(await ask(world()))).not.toContain(OTHERS);
   });
 
-  it('BP-ATTENDANCE-COMMIT-001 FR-039: refuses a person who holds only the label row', async () => {
+  it('BP-ATTENDANCE-COMMIT-001 FR-047: refuses a person who holds only the label row', async () => {
     const data = world();
     expect((await ask(data, {}, { sub: OTHER })).status).toBe(403);
     expect(data.classes.findMany).not.toHaveBeenCalled();
@@ -420,7 +426,7 @@ describe('FR-039 markable classes follow the stored grant', () => {
     expect((await ask(world(grants, revocations))).status).toBe(403);
   });
 
-  it('BP-ATTENDANCE-COMMIT-001 FR-039: refuses an impersonated session', async () => {
+  it('BP-ATTENDANCE-COMMIT-001 FR-047: refuses an impersonated session', async () => {
     const data = world();
     const session = {
       sub: TEACHER,

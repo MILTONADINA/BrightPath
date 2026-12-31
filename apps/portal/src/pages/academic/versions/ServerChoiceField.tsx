@@ -23,6 +23,7 @@ interface Props {
 export function ServerChoiceField({ label, value, onChange, list, emptyText, disabled }: Props) {
   const empty = list.loaded && !list.error && !list.hasMore && list.choices.length === 0;
   const notOffered = list.error !== null && academicFailure(list.error).kind === 'disabled';
+  if (list.blocked) return <Alert severity="info" role="note">{list.blocked}</Alert>;
   return (
     <Stack spacing={1} sx={{ minWidth: 0, flex: 1 }}>
       <TextField

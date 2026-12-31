@@ -88,6 +88,8 @@ export interface RoleScopedRequest extends AuthenticatedRequest {
   namedGrantAdmitted?: boolean;
   /** The schools the route-authorizing rows grant authority in. */
   organizationScope?: ActorOrganizationScope;
+  /** FR-095/096: set only when a school grant, not a role label, admitted. */
+  schoolGrantSchool?: string;
   /**
    * Feature 21 FR-021 (P3 matrix P-02): what admitted a purpose-bound finance
    * read (`guardian`, `payer` or the learner's own `self` record). Absent on
@@ -261,7 +263,7 @@ export class RolesGuard implements CanActivate {
     // client-supplied value.
     const tenantId = jwtTenantId;
 
-    // Asked only where the role gate would refuse (feature 30 FR-075a); every
+    // Asked only where the role gate would refuse (feature 30 FR-075a, FR-095); every
     // check above still applies.
     const admittedOtherwise = () =>
       admitOnRoleRefusal(

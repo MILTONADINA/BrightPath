@@ -37,6 +37,7 @@ import {
   ProfileCellPublicationView,
 } from './dto/cohort-profiles-cells-response.dto';
 import { ProfileCellLifecycleService } from './profile-cell-lifecycle.service';
+import { statingMode } from './stating-mode.helper';
 
 /** The impersonation refusal, then the actor the authority path judges. */
 function actorOf(req: AuthenticatedRequest) {
@@ -103,7 +104,7 @@ export class ProfileCellsController {
     @Req() req: AuthenticatedRequest,
     @Query() query: CohortProfilesCellListQueryDto,
   ) {
-    return this.cells.listDrafts(actorOf(req), query);
+    return statingMode(this.cells.listDrafts(actorOf(req), query));
   }
 
   @Get('publications')
@@ -115,6 +116,6 @@ export class ProfileCellsController {
     @Req() req: AuthenticatedRequest,
     @Query() query: CohortProfilesCellListQueryDto,
   ) {
-    return this.cells.listPublications(actorOf(req), query);
+    return statingMode(this.cells.listPublications(actorOf(req), query));
   }
 }

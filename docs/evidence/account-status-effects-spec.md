@@ -70,6 +70,13 @@ finding of `cloud-verify-auto-account-status-effects-report.json`.
 - AC17. A stored retry record that cannot be read is refused, never answered.
 - AC18. The reason code is one of a closed, reviewed list bound like the edge table. The list is empty
   until the owner decides it, so no free text reaches the audit row.
+- AC19. A live platform operator (a principal with no tenant and a live `platform_operator` grant,
+  read in the same transaction) may contain an account: an applied change that removes access, on a
+  school administrator or, PROVISIONAL, a tenant owner. The last school administrator and the final
+  owner stay protected by their own refusals. It gives nothing while impersonating, nothing from an
+  operator grant on a tenant's account or from a tenant-filed label, no restoring of access, nothing
+  over another account, nothing on another operator, and nothing on the routed refusal. PROVISIONAL:
+  no route calls this yet; how a route derives the tenant for a tenant-less operator is undecided.
 
 ## Changed by repair round 2 (finding F4)
 

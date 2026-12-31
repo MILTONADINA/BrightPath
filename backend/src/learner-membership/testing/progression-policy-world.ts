@@ -59,8 +59,14 @@ export function buildProgressionPolicyWorld(
           ) ?? null,
         ),
     },
-    $queryRaw: () =>
-      Promise.resolve([{ epoch_ms: Date.now(), isolation: 'read committed' }]),
+    // A tagged template naming access_duty_ is a published duty-rule read:
+    // none is published here.
+    $queryRaw: (query?: unknown) =>
+      Promise.resolve(
+        Array.isArray(query) && query.join('').includes('access_duty_')
+          ? []
+          : [{ epoch_ms: Date.now(), isolation: 'read committed' }],
+      ),
     // Nest probes every provider for lifecycle hooks; the fake has none.
     onModuleInit: undefined,
     onModuleDestroy: undefined,

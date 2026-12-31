@@ -163,7 +163,7 @@ Every owned row carries the per-row cells of `docs/product/PRODUCT_REQUIREMENT_R
 
 ### Closed catalogue class CONTROL_PLANE: platform duty-rule tables
 
-Migration `20261229225800_access_duty_rule_versions.sql`. `access_duty_platform_rule_drafts`,
+Migration `20261230012600_access_duty_rule_versions.sql`. `access_duty_platform_rule_drafts`,
 `access_duty_platform_rule_draft_pairs`, `access_duty_platform_rule_approvals` and
 `access_duty_platform_rule_publications` have no `tenant_id`: they are the closed catalogue class
 `CONTROL_PLANE`. Owner: platform operations (FR-015 to FR-017). Writers: the platform duty-rule

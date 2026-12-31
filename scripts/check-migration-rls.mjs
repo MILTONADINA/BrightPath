@@ -81,8 +81,8 @@ const BASELINE_FILE = 'scripts/migration-rls-baseline.json';
 // redirect_allowlist_version_{drafts,publications} (20261229225300, 20261229225400; feature 33 FR-031, FR-032);
 // review merge-receipts/review-wave-b-tables-0f70f800a9.md -> 132.
 // 2026-12-30: +3 PLATFORM_CONTROL_PLANE entries access_duty_platform_rule_approvals and _publications
-// (20261229225800_access_duty_rule_versions.sql) and profile_cell_publications
-// (20261229230000_08_profile_cell_lifecycle.sql); no tenant data, deny-direct, anon/authenticated revoked.
+// (20261230012600_access_duty_rule_versions.sql) and profile_cell_publications
+// (20261230012800_08_profile_cell_lifecycle.sql); no tenant data, deny-direct, anon/authenticated revoked.
 // Review merge-receipts/review-platform-tables-35d2598f5e.md, those three ENTRY OK; PROVISIONAL, owner
 // confirms before main -> 131. The profile_cell_publications reason is the one in review-platform-tables-1230b.md.
 // 2026-12-30: +4 PLATFORM_CONTROL_PLANE entries for the draft tables of the same two migrations

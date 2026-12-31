@@ -36,7 +36,7 @@ describe('feature 82 FR-017: an unreadable rule source refuses', () => {
     await expect(read).rejects.toBeInstanceOf(PendingMigrationException);
     await expect(read).rejects.toMatchObject({
       status: 503,
-      migration: '20261229225800_access_duty_rule_versions.sql',
+      migration: '20261230012600_access_duty_rule_versions.sql',
     });
   });
 

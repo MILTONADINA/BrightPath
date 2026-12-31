@@ -62,13 +62,16 @@ function OwnerCancellation({ tenantId, online }: { tenantId: string; online: boo
       const { data } = await backendApi.get<{
         tenant_id: string; tenant_name: string; subscription_id: string | null;
         policy_version: number | null; earliest_effective_at: string | null; retained_paths: string[];
+        notice_ends_at: string | null; appeal_ends_at: string | null;
       }>(`/platform/tenants/${tenantId}/cancellations`);
       if (data.tenant_id !== tenantId) return null;
       if (data.subscription_id === null) return { subscriptionId: null };
       if (!UUID_PATTERN.test(data.subscription_id) || !data.tenant_name.trim() || !data.policy_version ||
-          !data.earliest_effective_at || !Number.isFinite(Date.parse(data.earliest_effective_at))) return null;
+          ![data.earliest_effective_at, data.notice_ends_at, data.appeal_ends_at]
+            .every((at) => Number.isFinite(Date.parse(at ?? '')))) return null;
       return { name: data.tenant_name, subscriptionId: data.subscription_id, version: data.policy_version,
-        earliest: data.earliest_effective_at, retained: data.retained_paths };
+        earliest: data.earliest_effective_at as string, noticeEnds: data.notice_ends_at as string,
+        appealEnds: data.appeal_ends_at as string, retained: data.retained_paths };
     },
   });
 
@@ -87,7 +90,7 @@ function OwnerCancellation({ tenantId, online }: { tenantId: string; online: boo
       : platformRefusalMessage(details.error)}
   </Alert>;
   if (!details.data) return <Alert severity="info">{DENIED_COPY}</Alert>;
-  const { name, subscriptionId, version, earliest, retained } = details.data;
+  const { name, subscriptionId, version, earliest, noticeEnds, appealEnds, retained } = details.data;
   if (!subscriptionId) return <Alert severity="info">There is no subscription to cancel.</Alert>;
   return (
     <Stack spacing={2} alignItems="flex-start">
@@ -100,7 +103,7 @@ function OwnerCancellation({ tenantId, online }: { tenantId: string; online: boo
           tenantId={tenantId}
           tenantName={name}
           subscriptionId={subscriptionId}
-          review={{ version, earliest, retained }}
+          review={{ version, earliest, noticeEnds, appealEnds, retained }}
           onClose={() => setOpen(false)}
           onDone={(recorded) => {
             setOpen(false);

@@ -26,6 +26,12 @@ export class OwnerCancellationReviewDto {
   @ApiProperty({ type: String, format: 'date-time', nullable: true })
   earliest_effective_at!: string | null;
 
+  @ApiProperty({ type: String, format: 'date-time', nullable: true })
+  notice_ends_at!: string | null;
+
+  @ApiProperty({ type: String, format: 'date-time', nullable: true })
+  appeal_ends_at!: string | null;
+
   @ApiProperty({ type: [String] })
   retained_paths!: string[];
 }

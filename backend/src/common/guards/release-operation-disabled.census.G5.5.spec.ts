@@ -100,7 +100,7 @@ import {
 // School capability grant issue and withdraw, neither admitted: 172 -> 174 (measured).
 // Wiring wave a2 types its eight bindings, all disabled: 174 -> 182 (measured).
 // Wave c1 types its sixteen, none admitted: 182 -> 198 (measured).
-// FR-039 types the markable-classes read, not admitted: 174 -> 175 (measured).
+// FR-047 types the markable-classes read, not admitted: 174 -> 175 (measured).
 // Ledger BM-128; review merge-receipts/verifier-class-list-b1381a0371.json;
 // supervisor ruling 2026-12-23, owner confirms before main.
 // Inbox joined on top of both: 177 (measured on the joined tree).
@@ -127,6 +127,10 @@ const DENY_ONLY_BINDINGS = [
   // Operator-roster operation (ledger BM-242, order O97); supervisor ruling
   // 2026-12-23, owner confirms before main; no verifier has run.
   'GET /api/v1/platform/commercial-offers',
+  // Operator price list: no release may run it yet (CTO ruling 2026-12-31,
+  // owner confirms before main).
+  'GET /api/v1/platform/pricing/versions',
+  'GET /api/v1/platform/pricing/versions/in-force',
   // Feature 36 tenant lifecycle rows (J035/J036/J041-J043): deny-only.
   'GET /api/v1/platform/tenants/:tenantId/lifecycle',
   // The operator's named-tenant claims read (FR-052), refused in release
@@ -156,10 +160,25 @@ const DENY_ONLY_BINDINGS = [
   // Operator-roster operation (ledger BM-242, order O97); supervisor ruling
   // 2026-12-23, owner confirms before main; no verifier has run.
   'POST /api/v1/platform/commercial-offers/:offerId/approve',
+  // Operator price list: no release may run it yet (CTO ruling 2026-12-31,
+  // owner confirms before main).
+  'POST /api/v1/platform/pricing/school-offers/:offerId/approve',
+  'POST /api/v1/platform/pricing/schools/:schoolId/offers',
+  'POST /api/v1/platform/pricing/versions',
+  'POST /api/v1/platform/pricing/versions/:draftId/approve',
   'POST /api/v1/platform/tenants/:tenantId/cancellations',
   'POST /api/v1/platform/tenants/:tenantId/deletion-plans',
   'POST /api/v1/platform/tenants/:tenantId/domain-claims',
   'POST /api/v1/platform/tenants/:tenantId/slug-claims',
+  // J035/J041/J042 owner acts (feature 36 FR-017b): deny-only, no release identity.
+  'GET /api/v1/platform/tenants/:tenantId/cancellations',
+  'GET /api/v1/platform/tenants/:tenantId/slug-claims',
+  'GET /api/v1/platform/tenants/:tenantId/domain-claims',
+  'POST /api/v1/platform/tenants/:tenantId/slug-claims/:claimId/confirm',
+  'POST /api/v1/platform/tenants/:tenantId/slug-claims/:claimId/release',
+  'POST /api/v1/platform/tenants/:tenantId/domain-claims/:claimId/verify',
+  'POST /api/v1/platform/tenants/:tenantId/domain-claims/:claimId/rotate',
+  'POST /api/v1/platform/tenants/:tenantId/domain-claims/:claimId/remove',
   // Operator-roster operation (ledger BM-242, order O97); supervisor ruling
   // 2026-12-23, owner confirms before main; no verifier has run.
   'POST /api/v1/profile/budgets',

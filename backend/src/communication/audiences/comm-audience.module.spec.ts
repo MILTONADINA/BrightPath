@@ -33,10 +33,10 @@ describe('AC6 audience module', () => {
       contextId,
       { strict: false },
     );
-    // The family is not in the approver-grants closed list: the adapter refuses.
+    // The family is in the closed list; nobody was named, so the answer is no.
     await expect(
       approvers.isNamedApprover(SCHOOL, 'communication.audience', PERSON),
-    ).rejects.toMatchObject({ response: { code: 'APPROVER_FAMILY_UNKNOWN' } });
+    ).resolves.toBe(false);
     await moduleRef.close();
   });
 });

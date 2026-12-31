@@ -115,6 +115,8 @@ const grantRows = (data: World, where: Row) => {
   return data.access_grants.filter(
     (r) =>
       matches({ status: 'ACTIVE', scope_kind: 'SCHOOL', ...r }, judged) &&
+      // The `OR` above is the window's end: an ended grant is not read.
+      !(r.effective_to instanceof Date && r.effective_to <= new Date()) &&
       !(
         startedBy instanceof Date &&
         r.effective_from instanceof Date &&
@@ -184,6 +186,16 @@ function pageOf(rows: Row[], { where, take, orderBy }: PageArgs): Row[] {
   return found.slice(0, take);
 }
 
+/**
+ * AC19: ACTOR as a platform operator really is stored: no tenant, no role row,
+ * one live platform grant. The caller tenant still comes from the request.
+ */
+export function makeActorOperator(data: World): void {
+  for (const p of data.profiles) if (p.id === ACTOR) p.tenant_id = null;
+  data.user_roles = data.user_roles.filter((r) => r.user_id !== ACTOR);
+  data.access_grants.push(grant(ACTOR, 'platform_operator', null, null));
+}
+
 export function statusWorld(data: World = baseWorld()) {
   const facts = auditFactsFake();
   const project = (row: Row | undefined, select?: Row) =>
@@ -191,6 +203,14 @@ export function statusWorld(data: World = baseWorld()) {
       ? Object.fromEntries(Object.keys(select).map((k) => [k, row[k] ?? null]))
       : (row ?? null);
   const table = (rows: () => Row[]) => ({
+    findUnique: jest.fn((a: { where: Row; select?: Row }) =>
+      Promise.resolve(
+        project(
+          rows().find((r) => matches(r, a.where)),
+          a.select,
+        ),
+      ),
+    ),
     findFirst: jest.fn((a: { where: Row; select?: Row }) =>
       Promise.resolve(
         project(

@@ -1,10 +1,10 @@
+import { CanonicalParseUUIDPipe } from '../../common/validation/canonical-uuid';
 import {
   Body,
   Controller,
   Get,
   HttpCode,
   Param,
-  ParseUUIDPipe,
   Post,
   Query,
   Req,
@@ -71,7 +71,7 @@ export class EnrolmentBatchController {
   @ProjectResponseOnto(EnrolmentBatchSummaryDto)
   commit(
     @Req() req: Request,
-    @Param('batchId', ParseUUIDPipe) batchId: string,
+    @Param('batchId', CanonicalParseUUIDPipe) batchId: string,
     @Body() dto: Feature96LearnerBatchCommitDto,
   ) {
     return this.batches.commit(
@@ -85,7 +85,10 @@ export class EnrolmentBatchController {
   @ApiOperation({ summary: 'Read an independently authorized enrolment batch' })
   @ApiOkResponse({ type: EnrolmentBatchSummaryDto })
   @ProjectResponseOnto(EnrolmentBatchSummaryDto)
-  get(@Req() req: Request, @Param('batchId', ParseUUIDPipe) batchId: string) {
+  get(
+    @Req() req: Request,
+    @Param('batchId', CanonicalParseUUIDPipe) batchId: string,
+  ) {
     return this.batches.get(learnerBatchActorOf(req), batchId);
   }
 
@@ -97,7 +100,7 @@ export class EnrolmentBatchController {
   @ProjectResponseOnto(Feature96LearnerBatchItemPageDto)
   items(
     @Req() req: Request,
-    @Param('batchId', ParseUUIDPipe) batchId: string,
+    @Param('batchId', CanonicalParseUUIDPipe) batchId: string,
     @Query() query: Feature96LearnerBatchItemsQueryDto,
   ) {
     return this.batches.items(learnerBatchActorOf(req), batchId, query);
@@ -112,7 +115,7 @@ export class EnrolmentBatchController {
   @ProjectResponseOnto(EnrolmentBatchSummaryDto)
   cancel(
     @Req() req: Request,
-    @Param('batchId', ParseUUIDPipe) batchId: string,
+    @Param('batchId', CanonicalParseUUIDPipe) batchId: string,
     @Body() dto: Feature96LearnerBatchCancelDto,
   ) {
     return this.batches.cancel(

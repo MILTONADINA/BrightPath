@@ -33,7 +33,7 @@ import {
  * owner-signed; docs/audit/DELEGATED_CATALOGUE_DECISIONS_20261211.md) row 27
  * also owns the committed-register read and row 28 owns the three
  * configured-session reads. Row 26 also owns the list of classes the caller
- * may commit for (feature 31 FR-039). Row 25 (capture) has no entry: capture is
+ * may commit for (feature 31 FR-047). Row 25 (capture) has no entry: capture is
  * part of the row 26 commit. The two record-boundaries projection reads stay
  * out.
  */
@@ -116,12 +116,12 @@ const ROWS = [
     handler: commits.commit,
     effect: 'write',
   },
-  // The class list behind the row 26 commit (feature 31 FR-039). Ledger BM-128;
+  // The class list behind the row 26 commit (feature 31 FR-047). Ledger BM-128;
   // review merge-receipts/verifier-class-list-b1381a0371.json; supervisor
   // ruling 2026-12-23, owner confirms before main.
   {
     row: 26,
-    requirement: 'BP-ATTENDANCE-COMMIT-001',
+    requirement: 'BP-ATTENDANCE-MARKABLE-CLASS-LIST-001',
     id: 'attendance.class.markable_list',
     binding: 'GET /api/v1/attendance/markable-classes',
     controller: AttendanceMarkableClassesController,

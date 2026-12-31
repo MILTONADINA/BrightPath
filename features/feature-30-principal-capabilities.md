@@ -225,6 +225,44 @@ PROVISIONAL: build default under brief b1229 (2026-12-29); the owner confirms be
 - **AS-SC11**: A re-point to another school's class is refused and the owning school still publishes; one grade of another school refuses the release to both; a stored school that disagrees with its class is published by neither.
 - **Limits, known** (PROVISIONAL): the old school's reviewer capability list does not name a department that moved, so no picker offers it; a department with no school shows no assessment coverage; a subject shared by several schools has each mark reviewed by the mark's own school, not the department's.
 
+### Class section creation on a school grant (FR-095)
+
+PROVISIONAL: build default under brief b1229 (2026-12-29); the owner confirms before main.
+
+- **FR-095 (class create admission)**: Where the role gate would refuse `POST /classes`, a live school_administrator grant holding `BP-ACADEMIC-COHORT-001` at the active leaf school named by `organization_id` MUST admit, and the request school scope MUST be exactly that school. No role label row is needed. Membership alone (a teacher or finance grant), a grant at another school, an ended, scheduled or revoked grant, an impersonated session and a missing or malformed school MUST be refused as before. The role-label path MUST be unchanged, and no other route admits by this declaration.
+
+- **AS-CC1**: A person with no role label and a live administrator grant at school A creates a class at A; its default section is one the learner batch options of A offer.
+- **AS-CC2**: Each of these is refused and writes nothing: a teacher grant at A; no grant; an ended, scheduled or revoked grant; school B; an unknown school; no school; an impersonated session.
+- **AS-CC3**: The label path keeps its answers (`classes.controller.spec.ts`, `roles.guard.spec.ts`): a label administrator creates, a label teacher is refused.
+
+### Staff creation on a school grant (FR-096)
+
+PROVISIONAL: build default under brief b1229 (2026-12-29); the owner confirms before main.
+
+- **FR-096 (staff create admission)**: Where the role gate would refuse `POST /staff`, a live school_administrator grant holding `BP-INVITATION-ISSUE-001` (the create invites an account) at the active leaf school named by `organizationId` MUST admit, and the school written MUST be exactly that school. No role label row is needed and no label lookup may answer for the caller on this path. A grant-admitted caller may name only the staff role `teacher`. Membership alone (a teacher or finance grant), a grant at another school or tenant, an ended, scheduled or revoked grant, an impersonated session and a missing or malformed school MUST be refused. Every other rule of the create (data class, hire date, seat, identity custody) is unchanged. The role-label path MUST be unchanged.
+- **Re-authentication (PROVISIONAL, open)**: the grant path asks for no recent re-authentication, like the label path on `POST /staff`. The invitation issue route does ask for it with the same capability (`RecentReauthGuard`). This is not the stricter option; the owner settles it before a create can succeed on current wiring.
+- **Staff import**: `POST /import/bulk/*` is NOT admitted by any grant; it stays with the role label `admin` until its job routes can name a school (open).
+
+- **AS-SG1**: A person with no role label and a live administrator grant at school A passes admission on the real route; under the current release posture (no signed staff data-class profile) the create is then refused by the hire-date rule and writes nothing.
+- **AS-SG2**: With a profile admitting `employment_terms`, the same person creates a teacher's staff row at A.
+- **AS-SG3**: Each of these is refused and writes nothing: a teacher grant; no grant; an ended, scheduled or revoked grant; a grant in another tenant; school B; an unknown school; a school of another tenant; no school; two different schools in one request; a staff role other than teacher; an impersonated session.
+- **AS-SG4**: The label path keeps its answers: a label administrator creates, a label teacher is refused.
+
+### School set-up doors on a school grant (FR-096, FR-097)
+
+PROVISIONAL: build default under brief b1229 doors 2 (BM-263, BM-264, 2026-12-30); the owner confirms before main.
+
+Who may act: the school administrator of the school, through a live grant holding `BP-ACADEMIC-LEVEL-001`.
+
+- **FR-096 (set the institution level)**: `PUT /organization/institution-level` MUST set `schools.level` of the school named by `organization_id`, admitted only by a live grant holding `BP-ACADEMIC-LEVEL-001` at that school; a role label admits nobody. The value MUST be one of the closed institution levels. The write sets an unset level once, under the tenant and school predicates, with one audit row in the same transaction; the same value again answers the same result and writes nothing; a different value MUST be refused as a conflict and change nothing.
+- **FR-097 (create a grade level)**: Where the role gate would refuse `POST /classes/grade-levels`, a live grant holding `BP-ACADEMIC-LEVEL-001` at the active leaf school named by `organization_id` MUST admit, and the grade level MUST be written to exactly that school and tenant. The role-label path MUST be unchanged, and no other grade-level route admits by this declaration.
+
+- **AS-SD1**: A person with no role label and a live administrator grant at school A sets A's level to `primary`; the calendar draft institution check of A then passes.
+- **AS-SD2**: The same person creates grade level `G4` at A; the cohort publish level check of A then accepts `G4`.
+- **AS-SD3**: Each of these is refused on both routes and writes nothing: a teacher grant; no grant; an ended, scheduled or revoked grant; a sibling school; another tenant's school; an impersonated session; a missing school.
+- **AS-SD4**: A second, different level for A is refused as a conflict and the stored level is unchanged.
+- **AS-SD5**: A release-restricted runtime refuses both routes with nothing admitted.
+
 ### Global acceptance applicability (BP-GLOBAL-AC-013, generated from the register)
 
 Every owned row carries the per-row cells of `docs/product/PRODUCT_REQUIREMENT_REGISTER.csv` columns `BP_GLOBAL_AC_001..013`. Under BP-GLOBAL-AC-013 and PRODUCT_SPEC section 6 an `APPLIES` cell is discharged by this spec's FRs, Gherkin scenarios and Definition of Done (security/isolation in Data Ownership & Isolation and Security, Privacy & Offline; accessibility in UX Content; offline in Security, Privacy & Offline; operations in Observability & Operations; release in Release Status), and a `PENDING` cell is an open owner/reviewer disposition that blocks approval and activation of the row; it is never read as satisfied.
@@ -427,6 +465,14 @@ PROVISIONAL (order O97, 2026-12-30; ledger BM-242). It replaces the sentence of 
 
 - **AS-R9-AC1**: In a release-restricted runtime the route is refused and nothing is stored.
 - **AS-R9-AC2**: A rostered drafter stores a draft; another rostered operator approves exactly that content; the drafter's own approval and an unrostered operator are refused.
+
+### Stored operator grant on every rostered decision (FR-094)
+
+PROVISIONAL (builder order, 2026-12-31). A rostered operator whose stored grant was revoked, ended or not yet valid could still read the claims of any tenant, the cohorts and the manifests, because only the write step-up read the grant.
+
+- **FR-094 (roster and stored grant)**: A PLATFORM_OPERATOR capability passes only when, besides FR-091, the person holds a live stored PLATFORM `platform_operator` grant at the moment of the request (status, window, revocation and profile liveness as the grant reader answers them). It applies to every read and every write, is checked on the server per request and nothing is cached; a support or impersonated session stays refused. Not covered: `ops.signal.read`, which the first-school list admits by the stored grant alone and which therefore does not yet ask for a roster entry.
+
+- **AS-R10-AC1**: On the real routes a rostered operator whose stored grant is revoked, ended, not yet valid or absent is refused with 403 on the tenant claims, cohort and manifest reads and on a write; with a live grant each is admitted; the same operator in an impersonated session is refused.
 
 ## Success Criteria
 
@@ -1246,6 +1292,7 @@ These rows are NOT in `features/anchors/BPA-PRINCIPAL-CAPABILITIES.json` and are
 | AS-R8-AC2: a signed roster admits the named operator on a real route and refuses another | FR-092 | owed |
 | AS-R9-AC1: a release-restricted runtime refuses the draft route | FR-093 | `JEST-CASE backend/src/common/guards/release-operation-disabled.census.G5.5.spec.ts` (red until its pins file is updated) |
 | AS-R9-AC2: a rostered drafter stores, another operator approves, the drafter is refused | FR-093 | owed on the mounted route; `backend/src/auth/role-grants/authority-source.operator-drafts.repo-contract.test.ts` covers the drafter records |
+| AS-R10-AC1: each read and a write refused without a live stored grant, admitted with it | FR-094 | `JEST-CASE backend/src/cohort-profiles/operator-reads-grant.repo-contract.test.ts` |
 
 ## Agent implementation request
 

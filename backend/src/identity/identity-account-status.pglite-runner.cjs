@@ -518,47 +518,6 @@ async function main() {
     },
   );
 
-  await scenario('the final tenant owner cannot be suspended', async () => {
-    const settled = await state(SOLE_OWNER);
-    // Only a platform admin's ceiling reaches an owner; the guard then holds.
-    await db.query(
-      `INSERT INTO public.user_roles (user_id, tenant_id, role) VALUES ($1, $2, 'platform_admin')`,
-      [ADMIN, TENANT],
-    );
-    await assert.rejects(
-      apply(SOLE_OWNER, 'suspended'),
-      (e) => e.getStatus() === 409,
-    );
-    assert.deepEqual(await state(SOLE_OWNER), settled);
-  });
-
-  await scenario(
-    'an owner who cannot act does not count as a remaining owner',
-    async () => {
-      await db.query(
-        `INSERT INTO public.user_roles (user_id, tenant_id, role) VALUES ($1, $2, 'owner')`,
-        [SECOND, TENANT],
-      );
-      await db.query(
-        `UPDATE public.profiles SET status = 'suspended' WHERE id = $1`,
-        [SECOND],
-      );
-      const settled = await state(SOLE_OWNER);
-      await assert.rejects(
-        apply(SOLE_OWNER, 'suspended', { intent: id(70) }),
-        (e) => e.getStatus() === 409,
-      );
-      assert.deepEqual(await state(SOLE_OWNER), settled);
-      await db.query(
-        `UPDATE public.profiles SET status = 'active' WHERE id = $1`,
-        [SECOND],
-      );
-      await apply(SOLE_OWNER, 'suspended', { intent: id(70) });
-      assert.equal((await state(SOLE_OWNER)).status, 'suspended');
-    },
-  );
-
-  // ---- repair round 1: the verifier's findings, on fresh accounts ----
   let serial = 1000;
   const next = () => id(serial++);
   const person = async ({
@@ -618,6 +577,59 @@ async function main() {
     );
     return row.id;
   };
+  // AC19: a platform operator as stored: no tenant, one live platform grant.
+  let platformOperator;
+  const operatorActor = async () => {
+    if (!platformOperator) {
+      platformOperator = await person({ tenant: null });
+      await grant(platformOperator, 'platform_operator');
+    }
+    return platformOperator;
+  };
+
+  await scenario('the final tenant owner cannot be suspended', async () => {
+    const settled = await state(SOLE_OWNER);
+    // Only the platform ceiling reaches an owner; the guard then holds.
+    await assert.rejects(
+      apply(SOLE_OWNER, 'suspended', { actor: await operatorActor() }),
+      (e) => e.getStatus() === 409,
+    );
+    assert.deepEqual(await state(SOLE_OWNER), settled);
+  });
+
+  await scenario(
+    'an owner who cannot act does not count as a remaining owner',
+    async () => {
+      await db.query(
+        `INSERT INTO public.user_roles (user_id, tenant_id, role) VALUES ($1, $2, 'owner')`,
+        [SECOND, TENANT],
+      );
+      await db.query(
+        `UPDATE public.profiles SET status = 'suspended' WHERE id = $1`,
+        [SECOND],
+      );
+      const settled = await state(SOLE_OWNER);
+      await assert.rejects(
+        apply(SOLE_OWNER, 'suspended', {
+          intent: id(70),
+          actor: await operatorActor(),
+        }),
+        (e) => e.getStatus() === 409,
+      );
+      assert.deepEqual(await state(SOLE_OWNER), settled);
+      await db.query(
+        `UPDATE public.profiles SET status = 'active' WHERE id = $1`,
+        [SECOND],
+      );
+      await apply(SOLE_OWNER, 'suspended', {
+        intent: id(70),
+        actor: await operatorActor(),
+      });
+      assert.equal((await state(SOLE_OWNER)).status, 'suspended');
+    },
+  );
+
+  // ---- repair round 1: the verifier's findings, on fresh accounts ----
   const statusOf = async (user) =>
     (await rows(`SELECT status FROM public.profiles WHERE id = $1`, [user]))[0]
       .status;
@@ -717,8 +729,7 @@ async function main() {
     },
   );
 
-  const operator = await person({ role: 'admin' });
-  await grant(operator, 'platform_operator');
+  const operator = await operatorActor();
 
   await scenario(
     'the last active school administrator cannot be suspended',

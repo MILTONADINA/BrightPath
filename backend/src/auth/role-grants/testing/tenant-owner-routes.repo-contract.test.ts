@@ -641,6 +641,8 @@ describe('FR-017b owner service and address recovery', () => {
       policy_version: 7,
       tenant_name: expect.any(String),
       earliest_effective_at: expect.any(String),
+      notice_ends_at: expect.any(String),
+      appeal_ends_at: expect.any(String),
     });
     const result = await ok(path, {
       ...intent(),
@@ -712,7 +714,11 @@ describe('FR-017b owner service and address recovery', () => {
     const other = await invited();
     const who = await invited();
     await refused(other, true);
-    acting = { ...acting, actorSub: randomUUID() };
+    // A new session of the same owner holds no step-up.
+    const signedIn = acting;
+    acting = { ...acting, sessionId: randomUUID() };
+    await refused(who);
+    acting = { ...signedIn, actorSub: randomUUID() };
     await refused(who);
   });
 });

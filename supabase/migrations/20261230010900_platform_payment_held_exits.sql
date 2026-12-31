@@ -46,7 +46,8 @@ CREATE TRIGGER platform_payment_held_exits_no_truncate BEFORE TRUNCATE ON public
 
 -- What a payment may be given: 'apply' (either exit), 'return_only', or NULL
 -- when it is not held. H-6.
-CREATE FUNCTION public.platform_payment_exit_offer(p_payment uuid)
+CREATE FUNCTION public.platform_payment_exit_offer(
+  p_tenant uuid, p_school uuid, p_payment uuid)
 RETURNS text LANGUAGE sql STABLE SET search_path = pg_catalog, public AS $$
   SELECT CASE
     WHEN p.status = 'completed' THEN NULL
@@ -58,6 +59,7 @@ RETURNS text LANGUAGE sql STABLE SET search_path = pg_catalog, public AS $$
     ELSE 'return_only' END
   FROM public.platform_payment_quotes q
   JOIN public.subscription_payments p ON p.id = q.payment_id AND p.tenant_id = q.tenant_id
+    AND q.tenant_id = p_tenant AND q.school_id = p_school
   CROSS JOIN LATERAL (
     SELECT
       COALESCE(bool_or(j.observation_status = 'paid' OR j.reported_status = 'paid'), false) AS paid,
@@ -68,24 +70,27 @@ RETURNS text LANGUAGE sql STABLE SET search_path = pg_catalog, public AS $$
       COALESCE(bool_or(j.mismatch IN ('amount_mismatch','currency_mismatch')
         OR j.mpesa_reason IS NOT NULL), false) AS unequal
     FROM public.platform_payment_journal j
-    WHERE j.tenant_id = q.tenant_id AND j.school_id = q.school_id AND j.payment_id = q.payment_id
+    WHERE j.tenant_id = p_tenant AND j.school_id = p_school AND j.payment_id = p_payment
   ) f
   WHERE q.payment_id = p_payment
 $$;
 
 -- One open invoice of the same tenant, currency and exact amount due. H-2.
-CREATE FUNCTION public.platform_payment_exit_invoices(p_payment uuid)
-RETURNS TABLE (invoice_id uuid, invoice_number text, outstanding_minor text)
+CREATE FUNCTION public.platform_payment_exit_invoices(
+  p_tenant uuid, p_school uuid, p_payment uuid)
+RETURNS TABLE (tenant_id uuid, school_id uuid, invoice_id uuid, invoice_number text,
+  outstanding_minor text)
 LANGUAGE sql STABLE SET search_path = pg_catalog, public AS $$
-  SELECT i.id, i.invoice_number::text, ((i.total_amount - c.paid) * 100)::numeric(64,0)::text
+  SELECT q.tenant_id, q.school_id, i.id, i.invoice_number::text, ((i.total_amount - c.paid) * 100)::numeric(64,0)::text
   FROM public.platform_payment_quotes q
   JOIN public.subscription_invoices i ON i.tenant_id = q.tenant_id AND i.currency = q.currency
+    AND q.tenant_id = p_tenant AND q.school_id = p_school AND i.tenant_id = p_tenant
     AND i.status IN ('pending','partial','overdue')
   CROSS JOIN LATERAL (
     SELECT COALESCE(sum(s.amount), 0) AS paid,
       COALESCE(bool_and(s.currency IS NOT DISTINCT FROM i.currency), true) AS one_currency
     FROM public.subscription_payments s
-    WHERE s.tenant_id = i.tenant_id AND s.invoice_id = i.id AND s.status = 'completed'
+    WHERE s.tenant_id = p_tenant AND s.invoice_id = i.id AND s.status = 'completed'
   ) c
   WHERE q.payment_id = p_payment AND c.one_currency
     AND (i.total_amount - c.paid) * 100 = q.amount_minor
@@ -100,32 +105,37 @@ BEGIN
   -- The finance writers' tenant lock: one decision per payment, in order.
   PERFORM pg_advisory_xact_lock(hashtextextended('brightpath:finance:' || NEW.tenant_id::text, 0));
   IF NEW.kind <> 'returned' AND EXISTS (SELECT 1 FROM public.platform_payment_held_exits
-    WHERE payment_id = NEW.payment_id AND kind = 'approved')
+    WHERE tenant_id = NEW.tenant_id AND school_id = NEW.school_id
+      AND payment_id = NEW.payment_id AND kind = 'approved')
   THEN RAISE EXCEPTION 'PLATFORM_PAYMENT_EXIT_REFUSED'; END IF;
   IF NEW.kind = 'drafted' THEN
-    IF NOT COALESCE(public.platform_payment_exit_offer(NEW.payment_id) = 'apply'
+    IF NOT COALESCE(public.platform_payment_exit_offer(NEW.tenant_id, NEW.school_id, NEW.payment_id) = 'apply'
         OR (NEW.exit = 'return_owed'
-          AND public.platform_payment_exit_offer(NEW.payment_id) = 'return_only'), false)
+          AND public.platform_payment_exit_offer(NEW.tenant_id, NEW.school_id, NEW.payment_id) = 'return_only'), false)
       OR (NEW.exit = 'apply' AND NOT EXISTS (
-        SELECT 1 FROM public.platform_payment_exit_invoices(NEW.payment_id) i
-        WHERE i.invoice_id = NEW.invoice_id))
+        SELECT 1 FROM public.platform_payment_exit_invoices(NEW.tenant_id, NEW.school_id, NEW.payment_id) i
+        WHERE i.tenant_id = NEW.tenant_id AND i.school_id = NEW.school_id
+          AND i.invoice_id = NEW.invoice_id))
     THEN RAISE EXCEPTION 'PLATFORM_PAYMENT_EXIT_REFUSED'; END IF;
     RETURN NEW;
   END IF;
   SELECT * INTO draft FROM public.platform_payment_held_exits
-    WHERE exit_id = NEW.exit_id AND kind = 'drafted' AND payment_id = NEW.payment_id;
+    WHERE tenant_id = NEW.tenant_id AND school_id = NEW.school_id
+      AND exit_id = NEW.exit_id AND kind = 'drafted' AND payment_id = NEW.payment_id;
   IF draft.seq IS NULL OR draft.exit <> NEW.exit OR draft.invoice_id IS DISTINCT FROM NEW.invoice_id
   THEN RAISE EXCEPTION 'PLATFORM_PAYMENT_EXIT_REFUSED'; END IF;
   IF NEW.kind = 'approved' THEN
     SELECT max(seq) INTO newest FROM public.platform_payment_held_exits
-      WHERE payment_id = NEW.payment_id AND kind = 'drafted';
+      WHERE tenant_id = NEW.tenant_id AND school_id = NEW.school_id
+        AND payment_id = NEW.payment_id AND kind = 'drafted';
     IF draft.actor_id = NEW.actor_id OR draft.seq <> newest
-      OR NOT COALESCE(public.platform_payment_exit_offer(NEW.payment_id) = 'apply'
+      OR NOT COALESCE(public.platform_payment_exit_offer(NEW.tenant_id, NEW.school_id, NEW.payment_id) = 'apply'
         OR (NEW.exit = 'return_owed'
-          AND public.platform_payment_exit_offer(NEW.payment_id) = 'return_only'), false)
+          AND public.platform_payment_exit_offer(NEW.tenant_id, NEW.school_id, NEW.payment_id) = 'return_only'), false)
     THEN RAISE EXCEPTION 'PLATFORM_PAYMENT_EXIT_REFUSED'; END IF;
   ELSIF NOT EXISTS (SELECT 1 FROM public.platform_payment_held_exits
-    WHERE exit_id = NEW.exit_id AND kind = 'approved')
+    WHERE tenant_id = NEW.tenant_id AND school_id = NEW.school_id
+      AND exit_id = NEW.exit_id AND kind = 'approved')
   THEN RAISE EXCEPTION 'PLATFORM_PAYMENT_EXIT_REFUSED'; END IF;
   RETURN NEW;
 END $$;
@@ -133,11 +143,12 @@ CREATE TRIGGER platform_payment_held_exits_binding BEFORE INSERT ON public.platf
   FOR EACH ROW EXECUTE FUNCTION public.platform_payment_held_exit_guard();
 
 CREATE FUNCTION public.platform_payment_exit_draft(
-  p_payment uuid, p_exit text, p_invoice uuid, p_reason text, p_actor uuid)
+  p_tenant uuid, p_school uuid, p_payment uuid, p_exit text, p_invoice uuid, p_reason text, p_actor uuid)
 RETURNS uuid LANGUAGE plpgsql SET search_path = pg_catalog, public AS $$
 DECLARE q public.platform_payment_quotes; new_exit uuid := gen_random_uuid();
 BEGIN
-  SELECT * INTO q FROM public.platform_payment_quotes WHERE payment_id = p_payment;
+  SELECT * INTO q FROM public.platform_payment_quotes
+    WHERE tenant_id = p_tenant AND school_id = p_school AND payment_id = p_payment;
   IF q.payment_id IS NULL THEN RAISE EXCEPTION 'PLATFORM_PAYMENT_NOT_FOUND'; END IF;
   INSERT INTO public.platform_payment_held_exits
     (exit_id, tenant_id, school_id, payment_id, kind, exit, invoice_id, actor_id, reason)
@@ -149,21 +160,23 @@ BEGIN
 END $$;
 
 -- H-7: the money effect of the approval.
-CREATE FUNCTION public.platform_payment_exit_approve(p_exit uuid, p_actor uuid)
+CREATE FUNCTION public.platform_payment_exit_approve(
+  p_tenant uuid, p_school uuid, p_exit uuid, p_actor uuid)
 RETURNS uuid LANGUAGE plpgsql SET search_path = pg_catalog, public AS $$
 DECLARE draft public.platform_payment_held_exits; held public.subscription_payments;
 BEGIN
   SELECT * INTO draft FROM public.platform_payment_held_exits
-    WHERE exit_id = p_exit AND kind = 'drafted';
+    WHERE tenant_id = p_tenant AND school_id = p_school AND exit_id = p_exit AND kind = 'drafted';
   IF draft.seq IS NULL THEN RAISE EXCEPTION 'PLATFORM_PAYMENT_NOT_FOUND'; END IF;
-  PERFORM pg_advisory_xact_lock(hashtextextended('brightpath:finance:' || draft.tenant_id::text, 0));
+  PERFORM pg_advisory_xact_lock(hashtextextended('brightpath:finance:' || p_tenant::text, 0));
   SELECT * INTO held FROM public.subscription_payments
-    WHERE tenant_id = draft.tenant_id AND id = draft.payment_id FOR UPDATE;
+    WHERE tenant_id = p_tenant AND id = draft.payment_id FOR UPDATE;
   IF draft.exit = 'apply' THEN
     PERFORM 1 FROM public.subscription_invoices
-      WHERE tenant_id = draft.tenant_id AND id = draft.invoice_id FOR UPDATE;
-    IF NOT EXISTS (SELECT 1 FROM public.platform_payment_exit_invoices(draft.payment_id) i
-      WHERE i.invoice_id = draft.invoice_id)
+      WHERE tenant_id = p_tenant AND id = draft.invoice_id FOR UPDATE;
+    IF NOT EXISTS (SELECT 1 FROM public.platform_payment_exit_invoices(p_tenant, p_school, draft.payment_id) i
+      WHERE i.tenant_id = p_tenant AND i.school_id = p_school
+        AND i.invoice_id = draft.invoice_id)
     THEN RAISE EXCEPTION 'PLATFORM_PAYMENT_EXIT_REFUSED'; END IF;
   END IF;
   INSERT INTO public.platform_payment_held_exits
@@ -172,16 +185,16 @@ BEGIN
     draft.exit, draft.invoice_id, p_actor, draft.reason);
   IF draft.exit = 'apply' THEN
     UPDATE public.subscription_payments SET status = 'failed', processed_at = now(), updated_at = now()
-      WHERE tenant_id = draft.tenant_id AND id = draft.payment_id AND status IN ('pending','refund_required');
+      WHERE tenant_id = p_tenant AND id = draft.payment_id AND status IN ('pending','refund_required');
     INSERT INTO public.subscription_payments
       (tenant_id, invoice_id, amount, currency, payment_method, payment_reference, status, processed_at, created_at)
     VALUES (draft.tenant_id, draft.invoice_id, held.amount, held.currency, held.payment_method,
       'platform-held-exit:' || p_exit::text, 'completed', now(), now());
     UPDATE public.subscription_invoices SET status = 'paid', paid_at = now(), updated_at = now()
-      WHERE tenant_id = draft.tenant_id AND id = draft.invoice_id;
+      WHERE tenant_id = p_tenant AND id = draft.invoice_id;
   ELSE
     UPDATE public.subscription_payments SET status = 'refund_required', processed_at = now(), updated_at = now()
-      WHERE tenant_id = draft.tenant_id AND id = draft.payment_id AND status = 'pending';
+      WHERE tenant_id = p_tenant AND id = draft.payment_id AND status = 'pending';
   END IF;
   INSERT INTO public.audit_logs(tenant_id, user_id, action, resource_type, resource_id, changes, status)
   VALUES (draft.tenant_id, p_actor, 'platform.payment.held_exit.approve', 'platform_payment', draft.payment_id,
@@ -190,16 +203,18 @@ BEGIN
   RETURN draft.tenant_id;
 END $$;
 
-CREATE FUNCTION public.platform_payment_exit_return(p_exit uuid, p_ref text, p_actor uuid)
+CREATE FUNCTION public.platform_payment_exit_return(
+  p_tenant uuid, p_school uuid, p_exit uuid, p_ref text, p_actor uuid)
 RETURNS void LANGUAGE plpgsql SET search_path = pg_catalog, public AS $$
 DECLARE decision public.platform_payment_held_exits;
 BEGIN
   SELECT * INTO decision FROM public.platform_payment_held_exits
-    WHERE exit_id = p_exit AND kind = 'approved';
+    WHERE tenant_id = p_tenant AND school_id = p_school AND exit_id = p_exit AND kind = 'approved';
   IF decision.seq IS NULL OR decision.exit <> 'return_owed'
   THEN RAISE EXCEPTION 'PLATFORM_PAYMENT_EXIT_REFUSED'; END IF;
-  PERFORM pg_advisory_xact_lock(hashtextextended('brightpath:finance:' || decision.tenant_id::text, 0));
-  IF EXISTS (SELECT 1 FROM public.platform_payment_held_exits WHERE exit_id = p_exit AND kind = 'returned')
+  PERFORM pg_advisory_xact_lock(hashtextextended('brightpath:finance:' || p_tenant::text, 0));
+  IF EXISTS (SELECT 1 FROM public.platform_payment_held_exits
+    WHERE tenant_id = p_tenant AND school_id = p_school AND exit_id = p_exit AND kind = 'returned')
   THEN RAISE EXCEPTION 'PLATFORM_PAYMENT_EXIT_REFUSED'; END IF;
   INSERT INTO public.platform_payment_held_exits
     (exit_id, tenant_id, school_id, payment_id, kind, exit, actor_id, provider_return_ref)
@@ -219,15 +234,15 @@ CREATE POLICY platform_payment_held_exits_deny_client ON public.platform_payment
   AS RESTRICTIVE FOR ALL TO anon, authenticated USING (false) WITH CHECK (false);
 REVOKE ALL ON public.platform_payment_held_exits FROM PUBLIC, anon, authenticated, service_role;
 GRANT SELECT, INSERT ON public.platform_payment_held_exits TO service_role;
-REVOKE ALL ON FUNCTION public.platform_payment_exit_offer(uuid),
-  public.platform_payment_exit_invoices(uuid), public.platform_payment_held_exit_guard(),
-  public.platform_payment_exit_draft(uuid, text, uuid, text, uuid),
-  public.platform_payment_exit_approve(uuid, uuid),
-  public.platform_payment_exit_return(uuid, text, uuid) FROM PUBLIC, anon, authenticated;
-GRANT EXECUTE ON FUNCTION public.platform_payment_exit_offer(uuid),
-  public.platform_payment_exit_invoices(uuid),
-  public.platform_payment_exit_draft(uuid, text, uuid, text, uuid),
-  public.platform_payment_exit_approve(uuid, uuid),
-  public.platform_payment_exit_return(uuid, text, uuid) TO service_role;
+REVOKE ALL ON FUNCTION public.platform_payment_exit_offer(uuid, uuid, uuid),
+  public.platform_payment_exit_invoices(uuid, uuid, uuid), public.platform_payment_held_exit_guard(),
+  public.platform_payment_exit_draft(uuid, uuid, uuid, text, uuid, text, uuid),
+  public.platform_payment_exit_approve(uuid, uuid, uuid, uuid),
+  public.platform_payment_exit_return(uuid, uuid, uuid, text, uuid) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.platform_payment_exit_offer(uuid, uuid, uuid),
+  public.platform_payment_exit_invoices(uuid, uuid, uuid),
+  public.platform_payment_exit_draft(uuid, uuid, uuid, text, uuid, text, uuid),
+  public.platform_payment_exit_approve(uuid, uuid, uuid, uuid),
+  public.platform_payment_exit_return(uuid, uuid, uuid, text, uuid) TO service_role;
 COMMENT ON TABLE public.platform_payment_held_exits IS 'TENANT transactional append-only draft, decision and return facts of a held platform payment';
 COMMIT;

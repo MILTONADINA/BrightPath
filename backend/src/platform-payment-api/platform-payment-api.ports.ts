@@ -55,6 +55,8 @@ export interface PlatformPaymentReads {
     after: string | undefined,
     limit: number,
   ): Promise<PlatformPaymentAttention[]>;
+  /** CONTROL_PLANE: paid in the journal and still pending on its marker. */
+  unsettledPaid(limit: number): Promise<PlatformPaymentAttention[]>;
   /** The journal of exactly these payments; fails loudly past its ceiling. */
   journals(
     rows: readonly PlatformPaymentAttention[],

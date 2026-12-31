@@ -16,6 +16,7 @@ const SECTIONS = [
   'a held payment is applied by two operators once',
   'return owed settles nothing and stays listed',
   'an unheld or unequal payment is not applied',
+  'the re-drive offers paid unsettled rows only',
 ];
 
 /** Host-only repository contract: the routes' services on the replayed chain. */
@@ -48,7 +49,7 @@ describe('platform payment API on the replayed schema', () => {
   });
 
   it.each(SECTIONS)(
-    'PPR-AC2 PPR-AC5 PPR-AC7 PPR-AC9 PPR-AC12 PPR-AC13: %s',
+    'PPR-AC2 PPR-AC5 PPR-AC7 PPR-AC9 PPR-AC12 PPR-AC13 PPR-AC15: %s',
     (name) => {
       expect(report.sections[name]).toBe('ok');
     },

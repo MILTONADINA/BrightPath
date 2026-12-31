@@ -84,6 +84,32 @@ export class PostgresPlatformPaymentReads implements PlatformPaymentReads {
     }));
   }
 
+  /** Random order, so rows that keep failing never starve the others. */
+  async unsettledPaid(limit: number): Promise<PlatformPaymentAttention[]> {
+    const result = await this.sql.query(
+      `SELECT q.payment_id, q.tenant_id, q.school_id
+       FROM public.platform_payment_quotes q
+       JOIN public.subscription_payments p
+         ON p.id=q.payment_id AND p.tenant_id=q.tenant_id
+       WHERE p.status='pending'
+         AND p.payment_reference='platform-dispatched:' || p.id::text
+         AND EXISTS (SELECT 1 FROM public.platform_payment_journal j
+           WHERE j.tenant_id=q.tenant_id AND j.school_id=q.school_id
+             AND j.payment_id=q.payment_id AND j.observation_status='paid')
+         AND NOT EXISTS (SELECT 1 FROM public.platform_payment_journal c
+           WHERE c.tenant_id=q.tenant_id AND c.school_id=q.school_id
+             AND c.payment_id=q.payment_id AND c.kind='contradicted')
+       ORDER BY random()
+       LIMIT $1`,
+      [limit],
+    );
+    return result.rows.map((row) => ({
+      paymentId: String(row.payment_id),
+      tenantId: String(row.tenant_id),
+      schoolId: String(row.school_id),
+    }));
+  }
+
   async journals(rows: readonly PlatformPaymentAttention[]) {
     const ceiling = rows.length * JOURNAL_ENTRIES_PER_PAYMENT;
     const result = await this.sql.query(

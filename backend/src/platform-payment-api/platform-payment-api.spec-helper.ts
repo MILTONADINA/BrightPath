@@ -298,6 +298,7 @@ export class MemoryPlatformStores implements PlatformPaymentStores {
         }),
       );
     },
+    unsettledPaid: () => Promise.resolve([]),
     journals: (rows: readonly PlatformPaymentAttention[]) =>
       Promise.resolve(
         new Map(

@@ -12,6 +12,7 @@ process.env.ENCRYPTION_KEY = 'platform-payment-api-proof-encryption-key';
 
 const require = createRequire(import.meta.url);
 const assert = require('node:assert/strict');
+require('@nestjs/common').Logger.overrideLogger(false);
 const {
   postgresPlatformPaymentStores,
 } = require('./platform-payment-stores.ts');
@@ -124,11 +125,18 @@ const pool = {
 const composition = new PlatformPaymentComposition(
   postgresPlatformPaymentStores(pool),
   binding,
-  { settle: () => Promise.resolve('unsettled') },
+  {
+    settle: (scope) => {
+      offered.push(scope.paymentId);
+      return Promise.resolve('unsettled');
+    },
+  },
 );
+const offered = [];
 const school = new PlatformPaymentSchoolService(composition);
 const review = new PlatformPaymentReviewService(composition);
 const evidence = new PlatformPaymentEvidence(composition);
+const { PlatformPaymentRedrive } = require('./platform-payment-redrive.ts');
 const dropped = [];
 const exits = new PlatformPaymentExitService(composition, {
   invalidateTenantCache: async (tenantId) => dropped.push(tenantId),
@@ -344,7 +352,8 @@ const FIRST = '10000000-0000-4000-8000-0000000000a1';
 const SECOND = '10000000-0000-4000-8000-0000000000a2';
 for (const id of [FIRST, SECOND])
   await h.db.query(
-    `INSERT INTO public.users (id, email) VALUES ($1, $2) ON CONFLICT DO NOTHING`,
+    `INSERT INTO public.users (id, email, first_name, last_name)
+     VALUES ($1, $2, 'Op', 'Test') ON CONFLICT DO NOTHING`,
     [id, `${id}@example.test`],
   );
 const openInvoice = async (scope, total = 100) =>
@@ -528,6 +537,32 @@ await h.section('an unheld or unequal payment is not applied', async () => {
     ),
     'PLATFORM_PAYMENT_NOT_FOUND',
   );
+});
+
+await h.section('the re-drive offers paid unsettled rows only', async () => {
+  const report = (scope) =>
+    composition.ledger.append(scope, {
+      status: 'paid',
+      eventId: `evt-redrive-${scope.paymentId}`,
+      fingerprint: 'b'.repeat(64),
+    });
+  const paid = await h.seed('GH');
+  const unpaid = await h.seed('GH');
+  const done = await h.seed('GH');
+  for (const scope of [paid, unpaid, done])
+    await school.start(reachOf(scope), scope.paymentId);
+  await report(paid);
+  await report(done);
+  await h.db.query(
+    `UPDATE public.subscription_payments SET status='completed' WHERE id=$1`,
+    [done.paymentId],
+  );
+  const kept = await held();
+  offered.length = 0;
+  await new PlatformPaymentRedrive(composition).run();
+  assert.ok(offered.includes(paid.paymentId));
+  for (const other of [unpaid, done, kept])
+    assert.ok(!offered.includes(other.paymentId));
 });
 
 process.stdout.write(JSON.stringify(h.report));

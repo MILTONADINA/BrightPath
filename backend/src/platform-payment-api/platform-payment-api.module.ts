@@ -1,4 +1,4 @@
-import { Module } from '@nestjs/common';
+import { Global, Module } from '@nestjs/common';
 import { PlatformPaymentSettlementBinding } from '../platform-payment-settlement/platform-payment-settlement.binding';
 import { PlatformOperatorGrantGuard } from '../platform/platform-operator-grant.guard';
 import { SubscriptionCacheService } from '../subscriptions/subscription-cache.service';
@@ -13,6 +13,7 @@ import { PlatformPaymentComposition } from './platform-payment-composition';
 import { PlatformPaymentExitController } from './platform-payment-exit.controller';
 import { PlatformPaymentExitService } from './platform-payment-exit.service';
 import { PlatformPaymentEvidence } from './platform-payment-evidence';
+import { PlatformPaymentRedrive } from './platform-payment-redrive';
 import { PlatformPaymentReviewController } from './platform-payment-review.controller';
 import { PlatformPaymentReviewService } from './platform-payment-review.service';
 import { platformPaymentSandboxBinding } from './platform-payment-sandbox.binding';
@@ -26,7 +27,11 @@ import { PlatformPaymentController } from './platform-payment.controller';
 /**
  * Platform payment routes, all catalogued DISABLED. A provider is bound only in
  * a practice runtime that asks for the sandbox (R-10).
+ *
+ * Global so the payment-cleanup cron can re-drive unsettled rows (R-12)
+ * without school-fee modules importing the platform path.
  */
+@Global()
 @Module({
   controllers: [
     PlatformPaymentBillController,
@@ -54,8 +59,13 @@ import { PlatformPaymentController } from './platform-payment.controller';
     PlatformPaymentCallbackService,
     PlatformPaymentReviewService,
     PlatformPaymentExitService,
+    PlatformPaymentRedrive,
     PlatformPaymentEvidence,
   ],
-  exports: [PlatformPaymentEvidence, PLATFORM_PAYMENT_STORES],
+  exports: [
+    PlatformPaymentEvidence,
+    PlatformPaymentRedrive,
+    PLATFORM_PAYMENT_STORES,
+  ],
 })
 export class PlatformPaymentApiModule {}

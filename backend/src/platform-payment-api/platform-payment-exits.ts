@@ -59,10 +59,16 @@ export class PostgresPlatformPaymentExits implements PlatformPaymentExits {
   async facts(rows: readonly PlatformPaymentAttention[]) {
     const ids = rows.map((row) => row.paymentId);
     const offers = await this.sql.query(
-      `SELECT ids.id AS payment_id,
-         public.platform_payment_exit_offer(ids.id) AS offer
-       FROM unnest($1::uuid[]) AS ids(id) LIMIT $2`,
-      [ids, ids.length],
+      `SELECT s.payment_id, public.platform_payment_exit_offer(
+         s.tenant_id, s.school_id, s.payment_id) AS offer
+       FROM unnest($1::uuid[], $2::uuid[], $3::uuid[])
+         AS s(tenant_id, school_id, payment_id) LIMIT $4`,
+      [
+        rows.map((row) => row.tenantId),
+        rows.map((row) => row.schoolId),
+        ids,
+        ids.length,
+      ],
     );
     const exits = await this.sql.query(
       `${EXITS} AND d.payment_id = ANY($1::uuid[])
@@ -74,12 +80,13 @@ export class PostgresPlatformPaymentExits implements PlatformPaymentExits {
     const facts = new Map<string, PlatformHeldFacts>();
     for (const row of offers.rows) {
       const id = String(row.payment_id);
+      const scope = rows.find((one) => one.paymentId === id);
       const offer = text(row.offer) as PlatformHeldFacts['offer'];
       const found = exits.rows.find((exit) => exit.payment_id === id);
       facts.set(id, {
         offer,
         exit: found ? this.view(storedExit(found)) : null,
-        invoices: offer === 'apply' ? await this.invoices(id) : [],
+        invoices: offer === 'apply' && scope ? await this.invoices(scope) : [],
       });
     }
     return facts;
@@ -97,10 +104,12 @@ export class PostgresPlatformPaymentExits implements PlatformPaymentExits {
     };
   }
 
-  private async invoices(paymentId: string): Promise<PlatformExitInvoice[]> {
+  private async invoices(
+    scope: PlatformPaymentAttention,
+  ): Promise<PlatformExitInvoice[]> {
     const result = await this.sql.query(
-      'SELECT * FROM public.platform_payment_exit_invoices($1::uuid)',
-      [paymentId],
+      'SELECT * FROM public.platform_payment_exit_invoices($1::uuid,$2::uuid,$3::uuid)',
+      [scope.tenantId, scope.schoolId, scope.paymentId],
     );
     return result.rows.map((row) => ({
       invoice_id: String(row.invoice_id),
@@ -124,23 +133,34 @@ export class PostgresPlatformPaymentExits implements PlatformPaymentExits {
     actorId: string,
   ) {
     const result = await this.guarded(
-      'SELECT public.platform_payment_exit_draft($1::uuid,$2,$3::uuid,$4,$5::uuid) AS id',
+      `SELECT public.platform_payment_exit_draft(q.tenant_id, q.school_id,
+         q.payment_id, $2, $3::uuid, $4, $5::uuid) AS id
+       FROM public.platform_payment_quotes q WHERE q.payment_id=$1::uuid`,
       [paymentId, exit, invoiceId, reason, actorId],
     );
+    if (!result.rows[0]) return refuse('PLATFORM_PAYMENT_NOT_FOUND');
     return String(result.rows[0].id);
   }
 
   async approve(exitId: string, actorId: string) {
-    await this.guarded(
-      'SELECT public.platform_payment_exit_approve($1::uuid,$2::uuid)',
+    const result = await this.guarded(
+      `SELECT public.platform_payment_exit_approve(d.tenant_id, d.school_id,
+         d.exit_id, $2::uuid)
+       FROM public.platform_payment_held_exits d
+       WHERE d.exit_id=$1::uuid AND d.kind='drafted'`,
       [exitId, actorId],
     );
+    if (!result.rows[0]) refuse('PLATFORM_PAYMENT_NOT_FOUND');
   }
 
   async recordReturn(exitId: string, ref: string, actorId: string) {
-    await this.guarded(
-      'SELECT public.platform_payment_exit_return($1::uuid,$2,$3::uuid)',
+    const result = await this.guarded(
+      `SELECT public.platform_payment_exit_return(d.tenant_id, d.school_id,
+         d.exit_id, $2, $3::uuid)
+       FROM public.platform_payment_held_exits d
+       WHERE d.exit_id=$1::uuid AND d.kind='drafted'`,
       [exitId, ref, actorId],
     );
+    if (!result.rows[0]) refuse('PLATFORM_PAYMENT_EXIT_REFUSED');
   }
 }

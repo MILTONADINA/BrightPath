@@ -1,3 +1,4 @@
+import { HttpException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import {
@@ -14,33 +15,52 @@ export async function createScopedClass(
   data: Prisma.classesUncheckedCreateInput,
   scope: ActorOrganizationScope,
 ) {
-  assertScopeCoversOrganization(
-    scope,
-    data.organization_id,
-    'the class school',
-  );
-  await assertClassFksInTenant(
-    prisma,
-    data.tenant_id,
-    data.organization_id,
-    data,
-  );
-  return prisma.$transaction(async (tx) => {
-    const newClass = await tx.classes.create({ data });
-    await tx.class_sections.create({
-      data: {
-        tenant_id: data.tenant_id,
-        name: `${newClass.name} - Stream A`,
-        code: data.code ? `${data.code}-A` : undefined,
-        class_id: newClass.id,
-        academic_year_id: data.academic_year_id,
-        grade_level_id: data.grade_level_id,
-        capacity: data.capacity,
-        room_number: data.room_number,
-      },
+  try {
+    assertScopeCoversOrganization(
+      scope,
+      data.organization_id,
+      'the class school',
+    );
+    await assertClassFksInTenant(
+      prisma,
+      data.tenant_id,
+      data.organization_id,
+      data,
+    );
+    return await prisma.$transaction(async (tx) => {
+      const newClass = await tx.classes.create({ data });
+      await tx.class_sections.create({
+        data: {
+          tenant_id: data.tenant_id,
+          name: `${newClass.name} - Stream A`,
+          code: data.code ? `${data.code}-A` : undefined,
+          class_id: newClass.id,
+          academic_year_id: data.academic_year_id,
+          grade_level_id: data.grade_level_id,
+          capacity: data.capacity,
+          room_number: data.room_number,
+        },
+      });
+      return newClass;
     });
-    return newClass;
-  });
+  } catch (error) {
+    throw releaseIfNothingWritten(error);
+  }
+}
+
+/**
+ * FR-016: a refusal before the write, or a constraint the database refused
+ * (the transaction rolled back), left nothing behind, so the Idempotency-Key is
+ * released and the corrected form can be sent. Anything else stays
+ * indeterminate.
+ */
+function releaseIfNothingWritten(error: unknown): unknown {
+  if (
+    error instanceof HttpException ||
+    error instanceof Prisma.PrismaClientKnownRequestError
+  )
+    Object.assign(error, { provenNoEffect: true });
+  return error;
 }
 
 export async function updateScopedClass(

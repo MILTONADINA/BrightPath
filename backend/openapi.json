@@ -31277,7 +31277,7 @@
                       ]
                     },
                     "data": {
-                      "$ref": "#/components/schemas/AssessmentDefinitionVersionPageDto"
+                      "$ref": "#/components/schemas/AssessmentDefinitionListPageDto"
                     },
                     "message": {
                       "type": "string"
@@ -54035,6 +54035,144 @@
         ]
       }
     },
+    "/api/v1/classes/form/classes": {
+      "get": {
+        "operationId": "ClassFormChoicesController_classes",
+        "parameters": [
+          {
+            "name": "cursor",
+            "required": false,
+            "in": "query",
+            "description": "Next page cursor",
+            "schema": {
+              "maxLength": 512,
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 100,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/ClassFormClassPageDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Classes of the granted school (max 100 per page)",
+        "tags": [
+          "Classes"
+        ]
+      }
+    },
+    "/api/v1/classes/form/grade-levels": {
+      "get": {
+        "operationId": "ClassFormChoicesController_gradeLevels",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/ClassFormGradeLevelDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Grade levels of the granted school",
+        "tags": [
+          "Classes"
+        ]
+      }
+    },
     "/api/v1/classes/grade-levels": {
       "get": {
         "operationId": "ClassesGradeLevelsController_findAllGradeLevels",
@@ -54283,13 +54421,23 @@
     "/api/v1/classes": {
       "post": {
         "operationId": "ClassesController_create",
-        "parameters": [],
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Bound to this operation, caller and body (FR-016)",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
         "requestBody": {
           "required": true,
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/CreateClassDto"
+                "$ref": "#/components/schemas/CreateClassRequestDto"
               }
             }
           }
@@ -158775,35 +158923,6 @@
         ]
       }
     },
-    "/api/v1/university/dvc/thesis": {
-      "get": {
-        "operationId": "UniversityDashboardController_getThesisSubmissions",
-        "parameters": [],
-        "responses": {
-          "200": {
-            "description": "Thesis submissions returned successfully"
-          },
-          "401": {
-            "description": "Unauthorized"
-          },
-          "403": {
-            "description": "Forbidden"
-          },
-          "503": {
-            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
-          }
-        },
-        "security": [
-          {
-            "supabase-jwt": []
-          }
-        ],
-        "summary": "Get thesis submissions",
-        "tags": [
-          "University"
-        ]
-      }
-    },
     "/api/v1/university/research": {
       "get": {
         "operationId": "UniversityDashboardController_getResearchProjects",
@@ -158833,6 +158952,164 @@
         ]
       }
     },
+    "/api/v1/university/dvc/thesis": {
+      "get": {
+        "operationId": "UniversityThesisListController_list",
+        "parameters": [
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 25,
+              "type": "number"
+            }
+          },
+          {
+            "name": "cursor",
+            "required": false,
+            "in": "query",
+            "description": "Opaque integrity-bound cursor: the next_cursor of the previous page of the same endpoint, filters and scope",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/UniversityThesisPageDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "No school grant"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Thesis submissions of the granted schools",
+        "tags": [
+          "University"
+        ]
+      }
+    },
+    "/api/v1/university/dvc/pending/thesis": {
+      "get": {
+        "operationId": "UniversityThesisListController_pending",
+        "parameters": [
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 25,
+              "type": "number"
+            }
+          },
+          {
+            "name": "cursor",
+            "required": false,
+            "in": "query",
+            "description": "Opaque integrity-bound cursor: the next_cursor of the previous page of the same endpoint, filters and scope",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/UniversityThesisPageDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "No school grant"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Theses of the granted schools with no result",
+        "tags": [
+          "University"
+        ]
+      }
+    },
     "/api/v1/university/dvc/pending/{kind}": {
       "get": {
         "operationId": "UniversityDVCPendingController_getPending",
@@ -158843,8 +159120,7 @@
             "in": "path",
             "schema": {
               "enum": [
-                "research",
-                "thesis"
+                "research"
               ],
               "type": "string"
             }
@@ -162074,6 +162350,89 @@
           }
         ],
         "summary": "Submit one idempotent exact-bytes thesis version (enrolled student)",
+        "tags": [
+          "University"
+        ]
+      }
+    },
+    "/api/v1/university/research/own/projects": {
+      "get": {
+        "operationId": "UniversityResearchOwnProjectsController_list",
+        "parameters": [
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 25,
+              "type": "number"
+            }
+          },
+          {
+            "name": "cursor",
+            "required": false,
+            "in": "query",
+            "description": "next_cursor from the previous page (a project id)",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/UniversityResearchOwnProjectPageDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation failed"
+          },
+          "401": {
+            "description": "Not authenticated"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "The caller's own research projects (student), keyset paged",
         "tags": [
           "University"
         ]
@@ -221806,6 +222165,117 @@
         ]
       }
     },
+    "/api/v1/school-records/choices": {
+      "get": {
+        "operationId": "RecordChoicesController_list",
+        "parameters": [
+          {
+            "name": "kind",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "staff",
+                "learner",
+                "department",
+                "subject",
+                "team"
+              ]
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 100,
+              "type": "number"
+            }
+          },
+          {
+            "name": "cursor",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "q",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "maxLength": 100,
+              "type": "string"
+            }
+          },
+          {
+            "name": "ids",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/RecordChoicePageDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "No drafting grant or nomination"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "People and names a record screen may choose",
+        "tags": [
+          "Departments"
+        ]
+      }
+    },
     "/api/v1/staffing/schools/{organizationId}/subject-assignments/versions": {
       "post": {
         "operationId": "SubjectAssignmentController_draft",
@@ -234717,6 +235187,20 @@
           }
         }
       },
+      "LearnerRecordInForceDto": {
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "integer"
+          },
+          "content": {
+            "$ref": "#/components/schemas/LearnerRecordContentDto"
+          }
+        },
+        "required": [
+          "version"
+        ]
+      },
       "LearnerRecordListItemDto": {
         "type": "object",
         "properties": {
@@ -234765,6 +235249,12 @@
           },
           "content": {
             "$ref": "#/components/schemas/LearnerRecordContentDto"
+          },
+          "drafted_by_name": {
+            "type": "string"
+          },
+          "in_force": {
+            "$ref": "#/components/schemas/LearnerRecordInForceDto"
           }
         },
         "required": [
@@ -249063,6 +249553,37 @@
           "responsible_actor_ids"
         ]
       },
+      "AssessmentDefinitionListPageDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AssessmentDefinitionVersionDto"
+            }
+          },
+          "has_more": {
+            "type": "boolean"
+          },
+          "next_cursor": {
+            "type": "string",
+            "nullable": true,
+            "description": "Definition id (list) or version number (history) of the last item; null on the last page"
+          },
+          "pagination": {
+            "type": "string",
+            "enum": [
+              "LIVE_KEYSET"
+            ]
+          }
+        },
+        "required": [
+          "items",
+          "has_more",
+          "next_cursor",
+          "pagination"
+        ]
+      },
       "AssessmentDefinitionVersionPageDto": {
         "type": "object",
         "properties": {
@@ -249424,6 +249945,12 @@
       "AcademicStructureAssignmentPageDto": {
         "type": "object",
         "properties": {
+          "pagination": {
+            "type": "string",
+            "enum": [
+              "LIVE_KEYSET"
+            ]
+          },
           "items": {
             "type": "array",
             "items": {
@@ -249440,6 +249967,7 @@
           }
         },
         "required": [
+          "pagination",
           "items",
           "has_more",
           "next_cursor"
@@ -249493,6 +250021,12 @@
       "AcademicStructureSchoolAssignmentPageDto": {
         "type": "object",
         "properties": {
+          "pagination": {
+            "type": "string",
+            "enum": [
+              "LIVE_KEYSET"
+            ]
+          },
           "items": {
             "type": "array",
             "items": {
@@ -249509,6 +250043,7 @@
           }
         },
         "required": [
+          "pagination",
           "items",
           "has_more",
           "next_cursor"
@@ -262496,6 +263031,236 @@
           "accessGranted"
         ]
       },
+      "ClassFormGradeLevelRefDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "level": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "level"
+        ]
+      },
+      "ClassFormYearRefDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ]
+      },
+      "ClassFormTeacherProfileDto": {
+        "type": "object",
+        "properties": {
+          "full_name": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "full_name"
+        ]
+      },
+      "ClassFormTeacherDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "profiles": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ClassFormTeacherProfileDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "profiles"
+        ]
+      },
+      "ClassFormCountDto": {
+        "type": "object",
+        "properties": {
+          "student_enrollments": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "student_enrollments"
+        ]
+      },
+      "ClassFormClassDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "organization_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "grade_level_id": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "academic_year_id": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "class_teacher_id": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "capacity": {
+            "type": "number",
+            "nullable": true
+          },
+          "room_number": {
+            "type": "string",
+            "nullable": true
+          },
+          "grade_levels": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ClassFormGradeLevelRefDto"
+              }
+            ]
+          },
+          "academic_years": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ClassFormYearRefDto"
+              }
+            ]
+          },
+          "staff": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ClassFormTeacherDto"
+              }
+            ]
+          },
+          "_count": {
+            "$ref": "#/components/schemas/ClassFormCountDto"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "organization_id",
+          "grade_level_id",
+          "academic_year_id",
+          "class_teacher_id",
+          "capacity",
+          "room_number",
+          "grade_levels",
+          "academic_years",
+          "staff",
+          "_count"
+        ]
+      },
+      "ClassFormPageMetaDto": {
+        "type": "object",
+        "properties": {
+          "limit": {
+            "type": "number"
+          },
+          "hasMore": {
+            "type": "boolean"
+          },
+          "nextCursor": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "limit",
+          "hasMore",
+          "nextCursor"
+        ]
+      },
+      "ClassFormClassPageDto": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "maxItems": 100,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ClassFormClassDto"
+            }
+          },
+          "pagination": {
+            "type": "string",
+            "enum": [
+              "LIVE_KEYSET"
+            ]
+          },
+          "meta": {
+            "$ref": "#/components/schemas/ClassFormPageMetaDto"
+          }
+        },
+        "required": [
+          "data",
+          "pagination",
+          "meta"
+        ]
+      },
+      "ClassFormGradeLevelDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "level": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "level"
+        ]
+      },
       "CreateGradeLevelDto": {
         "type": "object",
         "properties": {
@@ -262560,7 +263325,7 @@
           }
         }
       },
-      "CreateClassDto": {
+      "CreateClassRequestDto": {
         "type": "object",
         "properties": {
           "name": {
@@ -262601,13 +263366,19 @@
           "room_number": {
             "type": "string",
             "description": "Room number"
+          },
+          "intent_id": {
+            "type": "string",
+            "description": "One per filled form; a retry keeps it",
+            "format": "uuid"
           }
         },
         "required": [
           "name",
           "organization_id",
           "academic_year_id",
-          "grade_level_id"
+          "grade_level_id",
+          "intent_id"
         ]
       },
       "UpdateClassDto": {
@@ -263064,10 +263835,15 @@
           "id": {
             "type": "string",
             "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "description": "The class name, for the chooser"
           }
         },
         "required": [
-          "id"
+          "id",
+          "name"
         ]
       },
       "MarkableAttendanceClassesMetaDto": {
@@ -336878,6 +337654,82 @@
           }
         }
       },
+      "UniversityThesisStudentDto": {
+        "type": "object",
+        "properties": {
+          "first_name": {
+            "type": "string"
+          },
+          "last_name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "first_name",
+          "last_name"
+        ]
+      },
+      "UniversityThesisListItemDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "title": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "submitted",
+              "under_review",
+              "result_issued"
+            ]
+          },
+          "submission_date": {
+            "type": "string"
+          },
+          "students": {
+            "$ref": "#/components/schemas/UniversityThesisStudentDto"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "status",
+          "submission_date",
+          "students"
+        ]
+      },
+      "UniversityThesisPageDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "maxItems": 100,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/UniversityThesisListItemDto"
+            }
+          },
+          "pagination": {
+            "type": "string",
+            "enum": [
+              "LIVE_KEYSET"
+            ]
+          },
+          "next_cursor": {
+            "type": "string",
+            "nullable": true,
+            "description": "Opaque cursor for the next page, bound to this endpoint, filters, tenant and school scope; null on the last page"
+          }
+        },
+        "required": [
+          "items",
+          "pagination",
+          "next_cursor"
+        ]
+      },
       "CreateChairSectionDto": {
         "type": "object",
         "properties": {
@@ -339341,6 +340193,56 @@
           "version",
           "receipt_id",
           "created_at"
+        ]
+      },
+      "UniversityResearchOwnProjectViewDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "title": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "title"
+        ]
+      },
+      "UniversityResearchOwnProjectPageDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/UniversityResearchOwnProjectViewDto"
+            }
+          },
+          "limit": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 100
+          },
+          "next_cursor": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "Pass as cursor for the next page; NULL on the last page"
+          },
+          "pagination": {
+            "type": "string",
+            "enum": [
+              "LIVE_KEYSET"
+            ]
+          }
+        },
+        "required": [
+          "items",
+          "limit",
+          "next_cursor",
+          "pagination"
         ]
       },
       "ResubmitCorrectionDto": {
@@ -380517,6 +381419,92 @@
           "intent_id"
         ]
       },
+      "SchoolRecordInForceDto": {
+        "type": "object",
+        "properties": {
+          "version_no": {
+            "type": "number"
+          },
+          "payload": {
+            "type": "object",
+            "additionalProperties": true
+          },
+          "ends": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "version_no",
+          "payload",
+          "ends"
+        ]
+      },
+      "SchoolRecordListItemDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "school_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "record_key": {
+            "type": "string"
+          },
+          "version_no": {
+            "type": "number"
+          },
+          "payload": {
+            "type": "object",
+            "additionalProperties": true
+          },
+          "ends": {
+            "type": "boolean"
+          },
+          "effective_from": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "drafted_by": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "published_by": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "published_at": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "drafted_by_name": {
+            "type": "string"
+          },
+          "in_force": {
+            "$ref": "#/components/schemas/SchoolRecordInForceDto"
+          }
+        },
+        "required": [
+          "id",
+          "school_id",
+          "record_key",
+          "version_no",
+          "payload",
+          "ends",
+          "effective_from",
+          "reason",
+          "drafted_by",
+          "published_by",
+          "published_at"
+        ]
+      },
       "SchoolRecordPageMetaDto": {
         "type": "object",
         "properties": {
@@ -380540,11 +381528,69 @@
           "data": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/SchoolRecordVersionDto"
+              "$ref": "#/components/schemas/SchoolRecordListItemDto"
             }
           },
           "meta": {
             "$ref": "#/components/schemas/SchoolRecordPageMetaDto"
+          },
+          "pagination": {
+            "type": "string",
+            "enum": [
+              "LIVE_KEYSET"
+            ]
+          }
+        },
+        "required": [
+          "data",
+          "meta",
+          "pagination"
+        ]
+      },
+      "RecordChoiceDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "display_name": {
+            "type": "string"
+          },
+          "position": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "display_name",
+          "position"
+        ]
+      },
+      "RecordChoicePageMetaDto": {
+        "type": "object",
+        "properties": {
+          "nextCursor": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "nextCursor"
+        ]
+      },
+      "RecordChoicePageDto": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RecordChoiceDto"
+            }
+          },
+          "meta": {
+            "$ref": "#/components/schemas/RecordChoicePageMetaDto"
           },
           "pagination": {
             "type": "string",

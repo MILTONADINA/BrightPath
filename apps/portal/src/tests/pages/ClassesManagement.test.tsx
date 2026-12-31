@@ -4,6 +4,10 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen } from '@testing-library/react';
 
+// The page reads which routes it may use from the capability projection.
+vi.mock('@/hooks/useClassFormAccess', () => ({
+  useClassFormAccess: () => ({ granted: false, ready: true }),
+}));
 vi.mock('react-router-dom', () => ({
   useNavigate: () => vi.fn(),
   Link: (p: any) => <a {...p} />,

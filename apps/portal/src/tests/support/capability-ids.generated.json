@@ -7,7 +7,8 @@
     "backend/src/ux-journeys/staging-operator-publication.helper.ts",
     "backend/src/ux-journeys/approve-duty-publication.helper.ts",
     "backend/src/auth/role-grants/pending-route-admissions.ts",
-    "backend/src/auth/role-grants/school-capability.catalogue.ts"
+    "backend/src/auth/role-grants/school-capability.catalogue.ts",
+    "backend/src/ux-journeys/record-screen-publication.helper.ts"
   ],
   "capability_ids": [
     "BP-ACADEMIC-ASSIGNMENT-001",
@@ -182,6 +183,7 @@
     "analytics.participation.collection_policy.manage",
     "analytics.participation.contest.review",
     "analytics.participation.indicators.read",
+    "analytics.participation_definition.version_list",
     "analytics.support_cue.generate",
     "analytics.support_cue.review",
     "assignment.extend",
@@ -281,6 +283,8 @@
     "institution-model.communication.compose",
     "institution-model.communication.dispatch",
     "institution.junior_secondary.read",
+    "institution.milestone_definition.version.draft",
+    "institution.milestone_definition.version.list",
     "institution.pre_primary.read",
     "institution.primary.read",
     "institution.secondary.read",
@@ -291,6 +295,8 @@
     "institution_model.source_claim.replay",
     "institution_model.thank_you.dispatch",
     "institution_model.thank_you.queue",
+    "learner.certificate_record.version.draft",
+    "learner.record.version.list",
     "library.catalogue.write",
     "library.copy.write",
     "library.fine.assess",
@@ -414,12 +420,18 @@
     "school.create",
     "school.move",
     "school.rename",
+    "security.entry_procedure.draft.read",
     "security.incident.record",
     "security.incident.review",
+    "security.retention_policy.draft.read",
+    "security.round.assignment.read",
     "security.round.record",
     "security.visitor.record",
     "staff.directory.read",
     "staff.school.transfer",
+    "staffing.department_membership.version.list",
+    "staffing.subject_assignment.version.draft",
+    "staffing.subject_assignment.version.list",
     "support.handoff.create",
     "support.handoff.read",
     "support.handoff.reconcile",
@@ -476,6 +488,8 @@
     "tvet.certification_rule.version",
     "university.curriculum_rule.read",
     "university.curriculum_rule.version",
+    "university.programme.draft_list",
+    "university.research.thesis.read",
     "webhook.configure",
     "webhook.history.read",
     "webhook.replay",
@@ -788,6 +802,7 @@
       "institution-model.communication.compose",
       "institution-model.communication.dispatch",
       "institution.junior_secondary.read",
+      "institution.milestone_definition.version.draft",
       "institution.pre_primary.read",
       "institution.primary.read",
       "institution.secondary.read",
@@ -798,6 +813,7 @@
       "institution_model.source_claim.replay",
       "institution_model.thank_you.dispatch",
       "institution_model.thank_you.queue",
+      "learner.certificate_record.version.draft",
       "library.catalogue.write",
       "library.copy.write",
       "library.fine.assess",
@@ -915,6 +931,7 @@
       "security.round.record",
       "security.visitor.record",
       "staff.directory.read",
+      "staffing.subject_assignment.version.draft",
       "support.handoff.create",
       "support.handoff.read",
       "support.handoff.reconcile",
@@ -967,6 +984,7 @@
       "tvet.certification_rule.version",
       "university.curriculum_rule.read",
       "university.curriculum_rule.version",
+      "university.research.thesis.read",
       "webhook.configure",
       "webhook.history.read",
       "webhook.replay",
@@ -977,6 +995,17 @@
     "school_named_signer": [
       "BP-COMMS-AUDIENCE-PUBLISH-001",
       "BP-COMMS-QUIET-HOURS-SIGN-001"
+    ],
+    "school_named_approver": [
+      "analytics.participation_definition.version_list",
+      "institution.milestone_definition.version.list",
+      "learner.record.version.list",
+      "security.entry_procedure.draft.read",
+      "security.retention_policy.draft.read",
+      "security.round.assignment.read",
+      "staffing.department_membership.version.list",
+      "staffing.subject_assignment.version.list",
+      "university.programme.draft_list"
     ]
   },
   "staging": {
@@ -1271,6 +1300,7 @@
       "institution-model.communication.compose",
       "institution-model.communication.dispatch",
       "institution.junior_secondary.read",
+      "institution.milestone_definition.version.draft",
       "institution.pre_primary.read",
       "institution.primary.read",
       "institution.secondary.read",
@@ -1281,6 +1311,7 @@
       "institution_model.source_claim.replay",
       "institution_model.thank_you.dispatch",
       "institution_model.thank_you.queue",
+      "learner.certificate_record.version.draft",
       "library.catalogue.write",
       "library.copy.write",
       "library.fine.assess",
@@ -1398,6 +1429,7 @@
       "security.round.record",
       "security.visitor.record",
       "staff.directory.read",
+      "staffing.subject_assignment.version.draft",
       "support.handoff.create",
       "support.handoff.read",
       "support.handoff.reconcile",
@@ -1450,6 +1482,7 @@
       "tvet.certification_rule.version",
       "university.curriculum_rule.read",
       "university.curriculum_rule.version",
+      "university.research.thesis.read",
       "webhook.configure",
       "webhook.history.read",
       "webhook.replay",
@@ -1460,6 +1493,17 @@
     "school_named_signer": [
       "BP-COMMS-AUDIENCE-PUBLISH-001",
       "BP-COMMS-QUIET-HOURS-SIGN-001"
+    ],
+    "school_named_approver": [
+      "analytics.participation_definition.version_list",
+      "institution.milestone_definition.version.list",
+      "learner.record.version.list",
+      "security.entry_procedure.draft.read",
+      "security.retention_policy.draft.read",
+      "security.round.assignment.read",
+      "staffing.department_membership.version.list",
+      "staffing.subject_assignment.version.list",
+      "university.programme.draft_list"
     ]
   }
 }

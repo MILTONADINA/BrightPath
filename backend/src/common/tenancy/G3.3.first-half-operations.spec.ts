@@ -152,12 +152,14 @@ import {
   proveSecurityLockouts,
   proveSetupCompletion,
 } from './G3.3.other-rows.spec-helper';
+import { proveOwnResearch } from './G3.3.own-research-rows.spec-helper';
 import {
   proveSelfCapabilities,
   proveSelfPasswordStatus,
   proveSelfProfile,
   proveSelfRoles,
 } from './G3.3.self-rows.spec-helper';
+import { proveNamedSafetyRead } from './G3.3.named-read-rows.spec-helper';
 import { proveNotificationInbox } from './G3.3.notification-rows.spec-helper';
 import { proveStepUp } from './G3.3.step-up-rows.spec-helper';
 import {
@@ -188,6 +190,7 @@ import {
   proveReportCardDelivery,
   proveRetainedReportRefusal,
 } from './G3.3.delivery-wave-rows.spec-helper';
+import { proveRecordChoices } from './G3.3.choice-rows.spec-helper';
 
 const reflector = new Reflector();
 const PROVERS = {
@@ -201,12 +204,15 @@ const PROVERS = {
   PROGRESSION_POLICY: proveProgressionPolicy,
   SCHOOL_RECORD: proveSchoolRecord,
   LEARNER_RECORD: proveLearnerRecord,
+  RECORD_CHOICES: proveRecordChoices,
   ASSIGNMENT_APPROVER: proveAssignmentApprover,
   HIRE_EXISTING_MEMBER: proveHireExistingMember,
   SECTION_LINK: proveSectionLink,
   SCHOOL_CAPABILITY_GRANT: proveSchoolCapabilityGrant,
   SCHOOL_GRANT_DOOR: proveSchoolGrantDoor,
+  OWN_RESEARCH: proveOwnResearch,
   BODY_SCHOOL_GRANT: proveBodySchoolGrant,
+  NAMED_SAFETY_READ: proveNamedSafetyRead,
   RESEARCH_CATALOGUE: proveResearchCatalogue,
   SCHOOL_CAPABILITY_READ: proveSchoolCapabilityRead,
   SUBSCRIPTION_TERMS: proveSubscriptionTerms,
@@ -271,12 +277,20 @@ const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
     'university.research_catalogue.activate',
     'university.research_catalogue.revoke',
   ],
+  // Feature 77 FR-032: the student's own thesis routes.
+  OWN_RESEARCH: [
+    'university.research_thesis.submit',
+    'university.research_thesis.own_project_list',
+  ],
   SCHOOL_GRANT_DOOR: [
+    'university.research_thesis.dvc_list',
+    'university.research_thesis.dvc_stats',
+    'university.research_thesis.dvc_pending_list',
     'transport.handover_authority.issue',
     'transport.handover_authority.revoke',
     'transport.handover_authority.list',
   ],
-  BODY_SCHOOL_GRANT: ['classes.class.create'],
+  BODY_SCHOOL_GRANT: ['classes.class.create', 'academic.grade_level.create'],
   COLLECTION: [
     'finance.fee_item.create',
     'finance.fee_item.supersede',
@@ -370,6 +384,16 @@ const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
   ASSESSMENT_LIST_READ: ['assessments.assessment.list'],
   SCHOOL: [
     'academic.institution_level.set',
+    'academic.assessment_definition.list',
+    'academic.assessment_assignment.list_mine',
+    'classes.class_form.class_list',
+    'classes.class_form.grade_level_list',
+    'enrolment.batch.create',
+    'enrolment.batch.commit',
+    'enrolment.batch.cancel',
+    'enrolment.batch.item.supersede',
+    'enrolment.batch.read',
+    'enrolment.batch.item.list',
     'publication.grade.review_queue.read',
     'publication.grade.awaiting.read',
     'publication.grade.draft.cohort.read',
@@ -503,6 +527,9 @@ const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
     'access.named_approver.issue',
     'access.named_approver.withdraw',
   ],
+  NAMED_SAFETY_READ: ['conduct.safety_assignment.list'],
+  // Feature 62 SR-011, feature 03 FR-020: a drafting grant or nomination.
+  RECORD_CHOICES: ['school.record_choices.read'],
   SCHOOL_RECORD: [
     'staffing.department_membership.version.draft',
     'staffing.department_membership.version.publish',

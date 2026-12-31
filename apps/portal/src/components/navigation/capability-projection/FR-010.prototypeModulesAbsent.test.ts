@@ -160,6 +160,12 @@ describe('FR-010 prototype modules stay absent', () => {
       // Review: merge-receipts/verifier-portal-finance-approvals-843446f789.json.
       // supervisor ruling 2026-12-23, owner confirms before main
       ['/finance/reports', 'BP-STATEMENT-VIEW-001'],
+      // Reviewed (feature 03 FR-022, feature 62 SR-012, feature 63 FR-022): the
+      // three record screens call only their record routes and the record
+      // choices; no role admits, each route asks the grant or nomination.
+      ['/records/learners', 'activity.result.record'],
+      ['/records/staff', 'department.manage'],
+      ['/records/participation-indicators', 'analytics.participation_definition.version_list'],
       // Reviewed FR-009e (CTO ruling 2026-12-23): the tenant owner's screens.
       // SchoolTopologySettingsPage reads /organization/school-topology and calls the
       // school routes; TenantClaimsPage calls the slug and domain claim routes. The
@@ -168,6 +174,9 @@ describe('FR-010 prototype modules stay absent', () => {
       // published only by a non-restricted runtime, to the live owner of record (FR-009d).
       ['/owner/schools/topology', 'school.rename'],
       ['/owner/settings/domain', 'tenant.slug.claim'],
+      // Reviewed (feature 33 AC-MENU-IR): SecurityIncidentReview lists through
+      // GET /security-ops/incidents, @RequireSecurityCapability('security.incident.review').
+      ['/security/incidents', 'security.incident.review'],
       // Feature 09 J009/J010, PROVISIONAL (owner confirms): the audience and
       // quiet-hours screens, bound to the drafter's stored named school grant.
       ['/communication/audiences', 'communication.dispatch'],

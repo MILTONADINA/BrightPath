@@ -2,6 +2,7 @@ import type { RoleCapability } from '../auth/role-grants/first-school-role.catal
 import { SCHOOL_CAPABILITIES } from '../auth/role-grants/school-capability.catalogue';
 import type { SchoolCapabilityClient } from '../auth/role-grants/school-capability-grants.helper';
 import type { ReleaseAuthorityProfileReader } from '../release-authority/release-authority-profile-read.service';
+import { recordScreenVocabulary } from './record-screen-publication.helper';
 import { EMPTY_RELEASE_ADMISSION } from '../release-authority/staging-boot-policy.loader';
 import {
   DenyAllUxOperationGrants,
@@ -83,6 +84,7 @@ describe('ADR-007 2a / INV-AUTHZ-045 staging capability projection', () => {
       'BP-GRADE-PUBLISH-001',
       'BP-NAMED-CAPABILITY-001',
       ...Object.keys(SCHOOL_CAPABILITIES),
+      ...recordScreenVocabulary(),
       ...TENANT_OWNER_OPERATION_IDS,
     ].sort();
     await expect(catalogue.current('t1')).resolves.toEqual({

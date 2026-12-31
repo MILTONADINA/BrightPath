@@ -19,6 +19,7 @@
  */
 
 import { backendApi } from './backendApi';
+import { postClass } from './classes-create';
 import { getUser } from '@/lib/auth/authService';
 import { fetchAllNumberedRows, fetchAllRows } from './pagination';
 import { fetchAcademicYearRows } from './academic-list-pages';
@@ -204,7 +205,7 @@ export interface CreateClassSectionInput {
 export async function createClassSection(
   input: CreateClassSectionInput
 ): Promise<void> {
-  await backendApi.post('/classes', {
+  await postClass({
     name: input.name,
     organization_id: input.organization_id,
     academic_year_id: input.academic_year_id,

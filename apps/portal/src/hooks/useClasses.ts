@@ -1,7 +1,9 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { backendApi } from '@/lib/backend-api';
+import { postClass } from '@/lib/api/classes-create';
 import { toast } from 'sonner';
 import { useAuth } from '@/contexts/AuthContext';
+import type { ClassFormAccess } from '@/hooks/useClassFormAccess';
 import { requirePermission } from '@/lib/authorization/checkPermissions';
 import { logAuditEvent } from '@/lib/audit/auditLogger';
 import { fetchAllNumberedRows } from '@/lib/api/pagination';
@@ -56,6 +58,21 @@ interface ClassesPageMeta {
     hasMore: boolean;
 }
 
+/** The stored-grant read: follow the bound cursor to the end, then order by name. */
+async function fetchFormClasses(): Promise<Class[]> {
+    const rows: Class[] = [];
+    let cursor: string | null = null;
+    for (let page = 0; page < 50; page += 1) {
+        const response: { data: { data: Class[]; meta: { hasMore: boolean; nextCursor: string | null } } } =
+            await backendApi.get('/classes/form/classes', { params: { limit: 100, ...(cursor ? { cursor } : {}) } });
+        const { data, meta } = response.data;
+        rows.push(...data);
+        if (!meta.hasMore || !meta.nextCursor) return rows.sort((a, b) => a.name.localeCompare(b.name));
+        cursor = meta.nextCursor;
+    }
+    throw new Error('The class list is larger than this page can load safely');
+}
+
 async function fetchAllClasses(): Promise<Class[]> {
     return fetchAllNumberedRows<Class>(async (page) => {
         const response = await backendApi.get<Class[] | { data?: Class[]; meta?: ClassesPageMeta }>(
@@ -75,15 +92,17 @@ async function fetchAllClasses(): Promise<Class[]> {
     }, { resource: 'Class selector' });
 }
 
-export function useClasses() {
+export function useClasses(form?: ClassFormAccess) {
     const queryClient = useQueryClient();
     const { profile } = useAuth();
 
+    const granted = form?.granted ?? false;
     const query = useQuery({
-        queryKey: ['classes'],
+        queryKey: granted ? ['classes', 'form'] : ['classes'],
+        enabled: form?.ready ?? true,
         // Shared selectors require the complete tenant class list. The backend
         // caps each request, so follow its explicit hasMore metadata.
-        queryFn: fetchAllClasses,
+        queryFn: () => (granted ? fetchFormClasses() : fetchAllClasses()),
     });
 
     const useClass = (id: string) => {
@@ -101,9 +120,10 @@ export function useClasses() {
         mutationFn: async (data: CreateClassInput) => {
             if (!profile?.id || !profile?.tenant_id) throw new Error("Not authenticated");
 
-            await requirePermission(profile.id, "create", "classes");
+            // A grant holder has no role permission to ask for; the server decides.
+            if (!granted) await requirePermission(profile.id, "create", "classes");
 
-            const response = await backendApi.post<Class>('/classes', data);
+            const response = await postClass<Class>(data);
 
             await logAuditEvent({
                 userId: profile.id,

@@ -53,8 +53,7 @@
    "red": "Tests: 1 failed, 2 passed (admission census missing the new rows)",
    "green": "admission census: Tests: 3 passed, 3 total; G5.5: Tests: 6 passed, 6 total; pins --write PASS",
    "code": "scripts/census-pins.mjs writes (compiledBindings 3434, typedCatalogueBindings 392, cataloguedTenantRoutes 230, ModerationCaseSchoolAuthority 9); docs/security/inventories/production-mode-admission-census.{json,md} (+18 rows, all REFUSED, none first release)",
-   "state": "done",
-   "note": "The brief's '6 red tests' were not identified by name; the statement here is that no jest or vitest failure found in the run differs from base."
+   "state": "done"
   },
   {
    "criterion": "5 header without_school_count",
@@ -75,14 +74,56 @@
   }
  ],
  "self_check": {
-  "1_menu": "No new screen. /communication/moderation entry comes from the lifted FR-024.a binding (navOperationBindings.ts:184, triage; view-only by link :223). The picker is inside that screen.",
-  "2_picked_not_typed": "Item 3: 'Applies to' is a list; the Reference field is removed. Items 2,4,5: no input.",
-  "3_route_mounted": "apps/portal/src/routes/shared.routes.tsx:178; CommModerationRemedyTargetsController registered in communication.module.ts.",
-  "4_stored_grant": "remedy-targets admits the stored restore grant at the case's school with proven second factor (service.ts:61-67), refuses a party (:75) and requires a successful appeal (:78). List uses the lifted case-school admission.",
-  "5_catalogue_rows": "List: communication.moderation.case.list (BP-COMMS-MODERATION-CASE-LIST-001). Picker read: communication.moderation.decision.remedy_targets (BP-COMMS-MODERATION-REMEDY-LIST-001). Both pending, on no release list, PINNED lines added, all 9 moderation rows deny_only. IMPORTANT: deny_only rows are refused as UNLISTED_BINDING by the release-restricted gate (release-catalogue-gate.helper.ts:69), so a stored holder is admitted only where that gate does not restrict, until the rows are released.",
-  "6_real_guard_chain": "backend/src/communication/moderation/fr-024c-remedy-targets.spec.ts:136 admits; :203 refuses no grant, other school (404) and support session; :229 step-up then 200. Appeal-outcome still has no admit case on the real chain.",
-  "7_types": "backend npx tsc --noEmit -p tsconfig.json exit 0 on the final commit; portal typecheck 0 errors (PASS), run on the last portal change.",
-  "8_no_secret_like_values": "pre-commit secret scan passed on every commit; gitleaks run before push (see checks)."
+  "item_1_lift": {
+   "1_menu": "lifted entry: apps/portal/src/components/navigation/capability-projection/navOperationBindings.ts:184",
+   "2_picked": "no new input in the lift's screens beyond item 3",
+   "3_mounted": "apps/portal/src/routes/shared.routes.tsx:178",
+   "4_stored_grant": "stored school grants (lane, FR-024.b)",
+   "5_catalogue_row": "rows for all nine moderation routes (release-catalogue.entries.ts:1348 onwards)",
+   "6_real_chain": "backend/src/communication/moderation/fr-024b-case-school.spec.ts:103 (admit), :114 (no grant), :122 (other school), :184 (support)",
+   "7_types": "backend npx tsc --noEmit -p tsconfig.json exit 0 and portal typecheck 0 errors on the final product head",
+   "8_no_secrets": "no key-, token- or secret-like value added; pre-commit scan and gitleaks pass"
+  },
+  "item_2_list_row": {
+   "1_menu": "same screen and menu entry as item 1",
+   "2_picked": "n/a: no input",
+   "3_mounted": "existing lifted route GET /communication/moderation/cases",
+   "4_stored_grant": "lifted case-school admission",
+   "5_catalogue_row": "communication.moderation.case.list, release-catalogue.entries.ts:1348",
+   "6_real_chain": "backend/src/communication/moderation/fr-024b-case-school.spec.ts:103 admits the list; :114, :122, :184 refuse (no grant, other school, support session)",
+   "7_types": "backend npx tsc --noEmit -p tsconfig.json exit 0 and portal typecheck 0 errors on the final product head",
+   "8_no_secrets": "no key-, token- or secret-like value added; pre-commit scan and gitleaks pass"
+  },
+  "item_3_restore_picker": {
+   "1_menu": "inside /communication/moderation",
+   "2_picked": "yes, 'Applies to' list; no typed id",
+   "3_mounted": "CommModerationRemedyTargetsController in communication.module.ts",
+   "4_stored_grant": "restore grant at the case's school, proven second factor",
+   "5_catalogue_row": "communication.moderation.decision.remedy_targets",
+   "6_real_chain": "backend/src/communication/moderation/fr-024c-remedy-targets.spec.ts:136 admits; :203 refuses no grant, other school, support; :212 party; :229 step-up",
+   "7_types": "backend npx tsc --noEmit -p tsconfig.json exit 0 and portal typecheck 0 errors on the final product head",
+   "8_no_secrets": "no key-, token- or secret-like value added; pre-commit scan and gitleaks pass"
+  },
+  "item_4_censuses": {
+   "1_menu": "n/a",
+   "2_picked": "n/a",
+   "3_mounted": "n/a",
+   "4_stored_grant": "n/a",
+   "5_catalogue_row": "n/a",
+   "6_real_chain": "n/a: census item",
+   "7_types": "backend npx tsc --noEmit -p tsconfig.json exit 0 and portal typecheck 0 errors on the final product head",
+   "8_no_secrets": "no key-, token- or secret-like value added; pre-commit scan and gitleaks pass"
+  },
+  "item_5_header_count": {
+   "1_menu": "inside /communication/moderation",
+   "2_picked": "n/a: display only",
+   "3_mounted": "same list route as item 2",
+   "4_stored_grant": "count given only to a grant approver (fr-024b-case-school.spec.ts:208)",
+   "5_catalogue_row": "row of item 2",
+   "6_real_chain": "backend/src/communication/moderation/fr-024b-case-school.spec.ts:208",
+   "7_types": "backend npx tsc --noEmit -p tsconfig.json exit 0 and portal typecheck 0 errors on the final product head",
+   "8_no_secrets": "no key-, token- or secret-like value added; pre-commit scan and gitleaks pass"
+  }
  },
  "who_writes_the_picker_tables": {
   "comm_message_reports (the case)": "POST message report, message-report.controller.ts:53 -> message-report.service.ts:130",
@@ -101,11 +142,11 @@
   "record_producible": "a restore needs a restriction and a successful appeal, both written by the moderation routes"
  },
  "two_person_acts": {
-  "note": "This run adds no new act. The new read applies the same predicate as restore.",
-  "approve_carries_reviewed_version": "not re-audited in this run",
-  "summary_same_predicate": "remedy-targets uses isConflictedActor (rules.helper.ts:108), as step.helper.ts:179 and view.helper.ts:37 do",
-  "editors_are_authors": "not re-audited",
-  "existing_drafts_get_author": "not applicable: no drafts in this piece"
+  "acts": "appeal outcome (not the decision actor); restriction (not the triage actor)",
+  "1_reviewed_version_409": "NOT met as written: no request field carries the reviewed version. A changed state refuses with 409 (comm-moderation-step.helper.ts:170) and a concurrent step with 409 on the unique sequence (:158).",
+  "2_summary_same_predicate": "parties are excluded in the list scan and by isConflictedActor (rules.helper.ts:108; view.helper.ts:37; step.helper.ts:179); the decision-actor and triage-actor terms (step.helper.ts:182,185) are applied at the act only.",
+  "3_editors_are_authors": "no editable draft: steps are append-only and each records its actor",
+  "4_existing_drafts": "not applicable: every step row already has actor_id"
  },
  "checks": {
   "unbounded_queries": "PASS: 9143 backend files, 1949 findMany calls, zero unbounded (exit 0)",
@@ -123,7 +164,9 @@
   "lint_edited_files": "backend and portal eslint exit 0",
   "openapi_freshness": "scripts/check-openapi-freshness.mjs cannot build on dev or here (app-module-routes.spec-helper.ts:69 needs jest types). openapi.json was exported with a scratch copy of the script that adds those types; the script itself is unchanged.",
   "dart_sdk_check": "regenerate_contract_apis.sh --check exit 0 on the final tree",
-  "migrations": "git diff origin/dev HEAD -- supabase/migrations is empty"
+  "migrations": "git diff --no-renames origin/dev HEAD -- supabase/migrations was empty against 2315b5d90a (origin/dev as lifted)",
+  "census_named_reds": "The lane's six (school-finish report: admission census 1, G3.3 pins 2, G5.5 3): node scripts/census-pins.mjs --check PASS (compiledBindings=3434 typedCatalogueBindings=392 cataloguedTenantRoutes=230); admission census and G5.5 together Tests: 9 passed, 9 total; red before: admission 1 failed, 2 passed.",
+  "g33_and_more": "jest G3.3 + keyset-cursor-raw-sql: Test Suites: 1 failed, 6 passed; Tests: 1 failed, 394 passed (same names on base). vitest communication-safety, useRoleNavigation, lib/api: 8 files, 34 tests passed."
  },
  "changed_assertions": [
   "comm-safety-capabilities.service.spec.ts and parity.spec.ts: moderation capabilities are asked at any held school with the proven second factor and never in a support session; the second-school refusal expectation for moderation is gone (FR-027 as amended).",
@@ -176,9 +219,22 @@
   "Verifier report file for the pending rows (ledger BM-242); release of the rows, without which the release-restricted runtime refuses all nine."
  ],
  "not_done": [
+  "backend/src/common/tenancy/G3.3.first-half-operations.spec.ts:1324 (red on dev with 45 ids) lists 54 here: the nine extra are communication.moderation.case.{list,read,triage,decision,appeal,appeal_outcome} and decision.{remedy_targets,restrict,restore}. They need a hand-written prover and ROWS entries; this is not one of the lane's six and is outside the closed list.",
   "No admit test for appeal-outcome over the real guard chain.",
   "Decide, restrict and restore dialogs show a message for SECURITY.STEP_UP.REQUIRED; they do not run the step-up ceremony.",
-  "Two-person points for the moderation acts were not re-audited."
+  "Two-person points for the moderation acts were not re-audited.",
+  "Two-person point 1: appeal outcome and restriction carry no reviewed version."
  ],
- "migration_numbers_needed": 0
+ "migration_numbers_needed": 0,
+ "screen_routes_and_rows": {
+  "rows exist": [
+   "GET cases",
+   "GET cases/:reportId",
+   "POST triage, decision, appeal, appeal-outcome",
+   "POST decisions/:decisionId/restrictions and restorations",
+   "GET decisions/:decisionId/remedy-targets",
+   "GET /me/capabilities"
+  ],
+  "note": "The moderation screen imports only error helpers from lib/api/comm-safety; it does not call message-reports or user-blocks."
+ }
 }

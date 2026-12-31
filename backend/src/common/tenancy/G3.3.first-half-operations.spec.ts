@@ -653,6 +653,12 @@ const STEP_UP: readonly string[] = [
   'access.named_approver.withdraw',
   'access.school_capability.issue',
   'access.school_capability.withdraw',
+  // Feature 74 FR-011/FR-012: platform catalogue writes.
+  'exchange.connection_source.stage',
+  'exchange.schema_source.stage',
+  'exchange.catalogue_source.decide',
+  'exchange.catalogue_source.publish',
+  'exchange.schema_version.activate',
 ];
 
 /** Routes that declare @RequireMfaProof; the global MfaPolicyGuard enforces it. */

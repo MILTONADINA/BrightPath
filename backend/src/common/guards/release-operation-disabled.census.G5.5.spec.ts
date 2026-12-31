@@ -110,6 +110,9 @@ const PINS = readCensusPins<ReleaseDisabledCensus>(
  * merge-receipts/verifier-integration-2-d1ca5a48ad.json.
  */
 const DENY_ONLY_BINDINGS = [
+  // Feature 74 FR-011/FR-012/FR-014: platform-operator exchange rows with no
+  // execution definition yet; ledger BM-242; PROVISIONAL.
+  'GET /api/v1/exchange/catalogue/sources/:family/:sourceRef/:sourceVersion',
   // The operator's named-tenant claims read (FR-052), refused in release
   // runtimes like the query form it replaces (uncatalogued); ledger BM-237;
   // supervisor ruling 2026-12-23, owner confirms before main; review
@@ -119,6 +122,12 @@ const DENY_ONLY_BINDINGS = [
   // Draft of a release manifest for another operator to admit; supervisor
   // ruling 2026-12-23, owner confirms before main; verifier-integration-2.
   'POST /api/v1/control/manifest-drafts',
+  // Exchange platform writes (feature 74), as the read above; BM-242.
+  'POST /api/v1/exchange/catalogue/connections',
+  'POST /api/v1/exchange/catalogue/schema-versions',
+  'POST /api/v1/exchange/catalogue/schema-versions/activations',
+  'POST /api/v1/exchange/catalogue/sources/decisions',
+  'POST /api/v1/exchange/catalogue/sources/publications',
   // Locale evidence for another operator to admit; supervisor ruling
   // 2026-12-23, owner confirms before main; verifier-integration-2.
   'POST /api/v1/profile/locales/:locale/evidence-submissions',

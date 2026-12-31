@@ -247,7 +247,6 @@ class LMSAccessApi {
   /// * [projection]
   /// * [publicationVersion]
   /// * [releaseProfileVersion]
-  /// * [schoolId]
   /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
   /// * [headers] - Can be used to add additional headers to the request
   /// * [extras] - Can be used to add flags to the request
@@ -266,7 +265,6 @@ class LMSAccessApi {
     required String projection,
     required num publicationVersion,
     required String releaseProfileVersion,
-    required String schoolId,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -308,8 +306,6 @@ class LMSAccessApi {
           _serializers, publicationVersion, const FullType(num)),
       r'releaseProfileVersion': encodeQueryParameter(
           _serializers, releaseProfileVersion, const FullType(String)),
-      r'schoolId':
-          encodeQueryParameter(_serializers, schoolId, const FullType(String)),
     };
 
     final _response = await _dio.request<Object>(

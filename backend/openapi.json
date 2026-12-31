@@ -199102,6 +199102,7 @@
             "in": "query",
             "schema": {
               "minimum": 1,
+              "maximum": 2147483647,
               "type": "number"
             }
           },
@@ -199110,15 +199111,6 @@
             "required": true,
             "in": "query",
             "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "schoolId",
-            "required": true,
-            "in": "query",
-            "schema": {
-              "format": "uuid",
               "type": "string"
             }
           }
@@ -367200,7 +367192,8 @@
           },
           "baseVersion": {
             "type": "number",
-            "minimum": 0
+            "minimum": 0,
+            "maximum": 2147483647
           },
           "sourceRef": {
             "type": "string",
@@ -367338,7 +367331,8 @@
           },
           "baseVersion": {
             "type": "number",
-            "minimum": 0
+            "minimum": 0,
+            "maximum": 2147483647
           },
           "requestedBy": {
             "type": "string",
@@ -367428,7 +367422,8 @@
           },
           "publicationVersion": {
             "type": "number",
-            "minimum": 1
+            "minimum": 1,
+            "maximum": 2147483647
           },
           "releaseProfileVersion": {
             "type": "string"
@@ -367463,7 +367458,8 @@
           },
           "baseVersion": {
             "type": "number",
-            "minimum": 0
+            "minimum": 0,
+            "maximum": 2147483647
           },
           "requestedBy": {
             "type": "string",
@@ -367558,7 +367554,8 @@
           },
           "baseVersion": {
             "type": "number",
-            "minimum": 0
+            "minimum": 0,
+            "maximum": 2147483647
           },
           "requestedBy": {
             "type": "string",
@@ -367797,7 +367794,8 @@
           },
           "baseVersion": {
             "type": "number",
-            "minimum": 0
+            "minimum": 0,
+            "maximum": 2147483647
           },
           "preparedBy": {
             "type": "string",
@@ -367861,7 +367859,8 @@
           },
           "baseVersion": {
             "type": "number",
-            "minimum": 0
+            "minimum": 0,
+            "maximum": 2147483647
           },
           "preparedBy": {
             "type": "string",
@@ -367923,7 +367922,8 @@
           },
           "baseVersion": {
             "type": "number",
-            "minimum": 0
+            "minimum": 0,
+            "maximum": 2147483647
           },
           "preparedBy": {
             "type": "string",
@@ -368134,7 +368134,8 @@
           },
           "baseVersion": {
             "type": "number",
-            "minimum": 0
+            "minimum": 0,
+            "maximum": 2147483647
           },
           "reason": {
             "type": "string"
@@ -368282,7 +368283,8 @@
           },
           "baseVersion": {
             "type": "number",
-            "minimum": 0
+            "minimum": 0,
+            "maximum": 2147483647
           },
           "reason": {
             "type": "string"
@@ -368335,7 +368337,8 @@
           },
           "baseVersion": {
             "type": "number",
-            "minimum": 0
+            "minimum": 0,
+            "maximum": 2147483647
           },
           "reason": {
             "type": "string"

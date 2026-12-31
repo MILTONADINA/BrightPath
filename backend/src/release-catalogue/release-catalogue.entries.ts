@@ -4734,7 +4734,7 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
     effect_time_revalidation: ['ENTITLEMENT', 'RELATIONSHIP', 'PROFILE'],
     semantic_digest: 'sem.v1:academic.calendar.validation_read',
   },
-  // PENDING REGISTRATION (ledger BM-296): its own id, on no release list, so no
+  // PENDING REGISTRATION (B1231, ledger BM-242): its own id, on no release list, so no
   // root selects the read. Listing is not enabling.
   {
     catalogue_operation_id: 'academic.cohort.list',
@@ -4766,7 +4766,7 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
     effect_time_revalidation: ['ENTITLEMENT', 'RELATIONSHIP', 'PROFILE'],
     semantic_digest: 'sem.v1:academic.cohort.list',
   },
-  // PENDING REGISTRATION (ledger BM-296): its own id, on no release list, so no
+  // PENDING REGISTRATION (B1231, ledger BM-242): its own id, on no release list, so no
   // root selects the read. Listing is not enabling.
   {
     catalogue_operation_id: 'academic.assignment.list',

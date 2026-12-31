@@ -453,7 +453,6 @@ describe('BP-ACADEMIC-COHORT-001 (FR-005, J046): cohort supersede over the whole
         'BP-INVITATION-ACCEPT-001',
         'BP-ACADEMIC-CALENDAR-001',
         'BP-ACADEMIC-COHORT-001',
-        'BP-GRANT-ISSUE-001',
         'BP-ACADEMIC-ASSIGNMENT-001',
       ],
       cells: { 'BP-INVITATION-ACCEPT-001': { '005': 'APPLIES' } },
@@ -784,7 +783,7 @@ describe('BP-ACADEMIC-COHORT-001 (FR-005, J046): cohort supersede over the whole
     const shown = [
       'BP-ACADEMIC-CALENDAR-001',
       'BP-ACADEMIC-ASSIGNMENT-001',
-      'BP-GRANT-ISSUE-001',
+      'BP-EMPLOYMENT-HIRE-001',
     ];
     expect(await capabilities(adminBrowser)).toEqual(
       expect.arrayContaining(shown),
@@ -901,6 +900,46 @@ describe('BP-ACADEMIC-COHORT-001 (FR-005, J046): cohort supersede over the whole
     const before = await stored();
     const named = (path: string) =>
       `${path}${path.includes('?') ? '&' : '?'}organization_id=${SIBLING}`;
+
+    // The hire entry's two routes: the school is in the path.
+    const hire = (school: string) => ({
+      read: `schools/${school}/staff-candidates`,
+      write: `schools/${school}/staff-records`,
+    });
+    const act = () => ({
+      body: { userId: TEACHER.id },
+      headers: { 'Idempotency-Key': randomUUID() },
+    });
+    const hired = async () =>
+      db.prisma.staff.count({ where: { tenant_id: TENANT } });
+    const staffBefore = await hired();
+    const hireRefusals: [string, request.Response][] = [
+      ['read, no grant', await bystanderBrowser.get(hire(SCHOOL).read)],
+      ['read, sibling school', await adminBrowser.get(hire(SIBLING).read)],
+      ['read, support', await adminBrowser.get(hire(SCHOOL).read, support)],
+    ];
+    for (const [name, who, school, extra] of [
+      ['write, no grant', bystanderBrowser, SCHOOL, {}],
+      ['write, sibling school', adminBrowser, SIBLING, {}],
+      ['write, support', adminBrowser, SCHOOL, support],
+    ] as const) {
+      const { body, headers } = act();
+      hireRefusals.push([
+        name,
+        await who.post(hire(school).write, body, { ...headers, ...extra }),
+      ]);
+    }
+    for (const [name, response] of hireRefusals)
+      expect([name, response.status]).toEqual([name, 403]);
+    expect(await hired()).toBe(staffBefore);
+    // The support header is refused for what it is, not as an unknown token.
+    for (const response of [
+      await adminBrowser.get('academic/cohorts', support),
+      await adminBrowser.post('academic/cohorts', {}, support),
+    ])
+      expect(response.body).toMatchObject({
+        error: { message: 'Browser support credentials are not accepted' },
+      });
 
     const answers: Record<string, number[]> = {};
     for (const path of reads)

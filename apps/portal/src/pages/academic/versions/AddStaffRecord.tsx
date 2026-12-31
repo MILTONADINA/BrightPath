@@ -2,7 +2,7 @@
  * Feature 31 B1231-AC3: the way to the hire act (feature 17 D17-HIRE) from the
  * assignment screen. An assignment needs a staff record, and the school
  * administrator records one for a member who already holds a staff role. The
- * role-grant operation only shows the button; the server decides who may hire.
+ * hire operation only shows the button; the server decides who may hire.
  */
 import { useState } from 'react';
 import Button from '@mui/material/Button';
@@ -21,7 +21,7 @@ export function AddStaffRecord({ online }: { online: boolean }) {
 }
 
 function AdmittedHireEntry({ online }: { online: boolean }) {
-  return useIsOperationAdmitted('BP-GRANT-ISSUE-001') ? <HireEntry online={online} /> : null;
+  return useIsOperationAdmitted('BP-EMPLOYMENT-HIRE-001') ? <HireEntry online={online} /> : null;
 }
 
 function HireEntry({ online }: { online: boolean }) {

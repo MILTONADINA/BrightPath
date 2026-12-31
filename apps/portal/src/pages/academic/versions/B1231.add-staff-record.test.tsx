@@ -2,7 +2,7 @@
  * B1231-AC3 (feature 31 FR-005.b): the assignment screen offers the school
  * administrator the existing hire act (feature 17 D17-HIRE), so the staff
  * member to assign can be recorded through the product and then chosen. No id
- * is typed. A person without the role-grant operation is offered nothing.
+ * is typed. A person without the hire operation is offered nothing.
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { render, screen, waitFor } from '@testing-library/react';
@@ -55,7 +55,7 @@ beforeEach(() => {
 
 describe('B1231-AC3 staff record from the assignment screen', () => {
   it('B1231-AC3: hires a chosen member at the granted school, then offers that staff record', async () => {
-    admitted.add('BP-GRANT-ISSUE-001');
+    admitted.add('BP-EMPLOYMENT-HIRE-001');
     const user = userEvent.setup();
     mount();
     await user.click(await screen.findByRole('button', { name: 'Add a staff record' }));
@@ -67,14 +67,14 @@ describe('B1231-AC3 staff record from the assignment screen', () => {
     expect(await screen.findByRole('option', { name: 'Amina Otieno (S-1)' })).toBeInTheDocument();
   });
 
-  it('B1231-AC3: offers nothing without the role-grant operation', async () => {
+  it('B1231-AC3: offers nothing without the hire operation', async () => {
     mount();
     await screen.findByText('No current assignments yet.');
     expect(screen.queryByRole('button', { name: 'Add a staff record' })).not.toBeInTheDocument();
   });
 
   it('B1231-AC3: without one current school it says why and offers no act', async () => {
-    admitted.add('BP-GRANT-ISSUE-001');
+    admitted.add('BP-EMPLOYMENT-HIRE-001');
     school.current = null;
     mount();
     expect(await screen.findByText(/does not name exactly one/)).toBeInTheDocument();

@@ -3577,6 +3577,7 @@
 "apps/portal/src/pages/finance/SubscriptionAnalyticsDashboard.tsx",
 "apps/portal/src/pages/finance/SubscriptionBillingPage.tsx",
 "apps/portal/src/pages/finance/UnmatchedPaymentsPanel.tsx",
+"apps/portal/src/pages/finance/accountNumberText.ts",
 "apps/portal/src/pages/finance/adjustments/AidDisabledPage.tsx",
 "apps/portal/src/pages/finance/adjustments/CollectionDisabledPage.tsx",
 "apps/portal/src/pages/finance/adjustments/CorrectionApprovalsPage.tsx",

@@ -12,6 +12,7 @@ import {
   Stack,
   TextField,
 } from '@mui/material';
+import { backendApi } from '@/lib/api/backendApi';
 import { RefusalNotice } from './refusal';
 
 export interface Field {
@@ -27,23 +28,35 @@ export interface Field {
 
 export type FieldValues = Record<string, string>;
 
+/** What one act sends; the dialog adds the intent id and sends it. */
+export interface GovernedWrite {
+  url: string;
+  body: object;
+}
+
 interface Props {
   title: string;
   submitLabel: string;
   fields: readonly Field[];
   onClose: () => void;
-  /** `intentId` stays the same for retries of one open dialog. */
-  onSubmit: (values: FieldValues, intentId: string) => Promise<unknown>;
+  request: (values: FieldValues) => GovernedWrite;
+  onSaved?: () => void;
   invalidate: readonly unknown[];
 }
 
-export function FieldsDialog({ title, submitLabel, fields, onClose, onSubmit, invalidate }: Props) {
+export function FieldsDialog(props: Props) {
+  const { title, submitLabel, fields, onClose, request, onSaved, invalidate } = props;
   const client = useQueryClient();
+  // One intent per open dialog: a retry after any failure repeats it.
   const [intentId] = useState(() => crypto.randomUUID());
   const [values, setValues] = useState<FieldValues>({});
   const save = useMutation({
-    mutationFn: () => onSubmit(values, intentId),
+    mutationFn: () => {
+      const { url, body } = request(values);
+      return backendApi.post(url, { ...body, intent_id: intentId });
+    },
     onSuccess: async () => {
+      onSaved?.();
       await client.invalidateQueries({ queryKey: invalidate });
       onClose();
     },

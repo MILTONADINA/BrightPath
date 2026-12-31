@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQuery } from '@tanstack/react-query';
 import { Box, Button, CircularProgress } from '@mui/material';
 import { backendApi } from '@/lib/api/backendApi';
 import { LifecyclePanel, type LifecycleRecord } from '@/components/governed/LifecyclePanel';
@@ -10,7 +10,6 @@ import { FAMILIES } from './families';
 
 /** One family of one programme: in force, draft, publish and withdraw. */
 export function PolicyFamilyPanel({ family, scope }: { family: string; scope: PolicyScope }) {
-  const client = useQueryClient();
   const [before, setBefore] = useState<number | null>(null);
   const base = ['research-policy', family, scope.organization_id, scope.programme_id] as const;
   const drafts = useQuery({
@@ -26,7 +25,6 @@ export function PolicyFamilyPanel({ family, scope }: { family: string; scope: Po
     return <LoadFailure error={drafts.error} onRetry={() => void drafts.refetch()} />;
   const head = drafts.data.head_id;
   const older = drafts.data.next_before_revision;
-  const refresh = () => client.invalidateQueries({ queryKey: base });
   return (
     <Box>
       <LifecyclePanel
@@ -43,17 +41,17 @@ export function PolicyFamilyPanel({ family, scope }: { family: string; scope: Po
               { name: 'valid_to', label: 'Valid to', type: 'datetime', optional: true },
               ...EVIDENCE_FIELDS,
             ],
-            send: async (v, intentId) => {
-              await backendApi.post(`${path}/drafts`, {
+            request: (v) => ({
+              url: `${path}/drafts`,
+              body: {
                 ...scope,
-                ...decision(v, intentId),
+                ...decision(v),
                 expected_head_id: head,
                 values: chosen.values(v),
                 valid_from: toIso(v.valid_from),
                 valid_to: toIso(v.valid_to),
-              });
-              await refresh();
-            },
+              },
+            }),
           },
           {
             label: 'Withdraw',
@@ -62,15 +60,15 @@ export function PolicyFamilyPanel({ family, scope }: { family: string; scope: Po
               { name: 'valid_from', label: 'Withdraw from (not in the past)', type: 'datetime' },
               ...EVIDENCE_FIELDS,
             ],
-            send: async (v, intentId) => {
-              await backendApi.post(`${path}/withdrawals`, {
+            request: (v) => ({
+              url: `${path}/withdrawals`,
+              body: {
                 ...scope,
-                ...decision(v, intentId),
+                ...decision(v),
                 expected_head_id: head,
                 valid_from: toIso(v.valid_from),
-              });
-              await refresh();
-            },
+              },
+            }),
           },
         ]}
       />

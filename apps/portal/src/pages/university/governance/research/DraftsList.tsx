@@ -9,7 +9,6 @@ import {
   Stack,
   Typography,
 } from '@mui/material';
-import { backendApi } from '@/lib/api/backendApi';
 import { FieldsDialog } from '@/components/governed/FieldsDialog';
 import { RefusalNotice } from '@/components/governed/refusal';
 import {
@@ -88,17 +87,18 @@ export function DraftsList({ family, scope, drafts, queryKey }: Props) {
           fields={EVIDENCE_FIELDS}
           invalidate={queryKey}
           onClose={() => setChosen(null)}
-          onSubmit={async (values, intentId) => {
-            await backendApi.post(`${policyPath(family)}/publications`, {
+          request={(values) => ({
+            url: `${policyPath(family)}/publications`,
+            body: {
               ...scope,
-              ...decision(values, intentId),
+              ...decision(values),
               draft_id: chosen.id,
               expected_head_id: chosen.expected_head_id,
               valid_from: chosen.valid_from,
               valid_to: chosen.valid_to,
-            });
-            setDone(true);
-          }}
+            },
+          })}
+          onSaved={() => setDone(true)}
         />
       )}
       {drafts.length > 0 && !drafts.some((d) => d.publishable) && (

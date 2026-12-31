@@ -12,7 +12,7 @@ import {
   Typography,
 } from '@mui/material';
 import { errorCode } from '@/lib/api/comm-safety';
-import { FieldsDialog, type Field, type FieldValues } from './FieldsDialog';
+import { FieldsDialog, type Field, type FieldValues, type GovernedWrite } from './FieldsDialog';
 import { RefusalNotice } from './refusal';
 
 export interface LifecycleRecord {
@@ -25,7 +25,7 @@ export interface LifecycleRecord {
 export interface LifecycleAction {
   label: string;
   fields: readonly Field[];
-  send: (values: FieldValues, intentId: string) => Promise<unknown>;
+  request: (values: FieldValues) => GovernedWrite;
   /** Offered only when a version is in force. */
   needsCurrent?: boolean;
 }
@@ -105,10 +105,8 @@ export function LifecyclePanel({ queryKey, loadCurrent, actions }: Props) {
           fields={open.fields}
           invalidate={queryKey}
           onClose={() => setOpen(null)}
-          onSubmit={async (values, intentId) => {
-            await open.send(values, intentId);
-            setDone(`${open.label}: saved.`);
-          }}
+          request={open.request}
+          onSaved={() => setDone(`${open.label}: saved.`)}
         />
       )}
     </Box>

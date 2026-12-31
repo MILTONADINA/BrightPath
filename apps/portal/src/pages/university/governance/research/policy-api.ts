@@ -38,8 +38,7 @@ export const EVIDENCE_FIELDS = [
   { name: 'provenance', label: 'Evidence provenance' },
 ] as const;
 
-export const decision = (v: FieldValues, intentId: string) => ({
-  intent_id: intentId,
+export const decision = (v: FieldValues) => ({
   reason: v.reason,
   evidence: [{ reference: v.reference, provenance: v.provenance }],
 });

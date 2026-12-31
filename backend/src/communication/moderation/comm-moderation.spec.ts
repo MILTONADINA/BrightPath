@@ -10,6 +10,10 @@ import {
   type CommCapabilityGrantSource,
   type CommCapabilityRequest,
 } from '../outbox/comm-capability-grants';
+import {
+  atCaseSchool,
+  withCaseSchool,
+} from './comm-moderation-school.spec-helper';
 
 /**
  * features/feature-09 FR-011 (BP-COMMS-MODERATION-TRIAGE-AC-001), FR-007
@@ -47,6 +51,7 @@ function harness(
     evidence_digest: 'd'.repeat(64),
     reporter_id: REPORTER,
     message_id: MESSAGE,
+    conversation_id: 'conversation-1',
     status: 'open',
   };
   let raceOnCreate = false;
@@ -116,7 +121,10 @@ function harness(
     race: () => {
       raceOnCreate = true;
     },
-    service: new CommModerationService(prisma as never, grants),
+    service: new CommModerationService(
+      withCaseSchool(prisma) as never,
+      atCaseSchool(grants),
+    ),
   };
 }
 
@@ -438,10 +446,13 @@ describe('FR-008 an appeal is resolved by an independent reviewer and keeps the 
   it('needs the appeal-resolve capability and refuses a second outcome', async () => {
     const h = await decided();
     await h.service.appeal(TENANT, SENDER, REPORT, reasoned(2) as never);
-    const noResolve = new CommModerationService(h.prisma as never, {
-      isGranted: async (r) =>
-        r.capability !== 'communication.moderation.appeal.resolve',
-    });
+    const noResolve = new CommModerationService(
+      h.prisma as never,
+      atCaseSchool({
+        isGranted: async (r) =>
+          r.capability !== 'communication.moderation.appeal.resolve',
+      }),
+    );
     await expect(
       noResolve.resolveAppeal(
         TENANT,

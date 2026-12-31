@@ -19,10 +19,18 @@ export interface CommCapabilityRequest {
   resourceRef?: string;
   purpose?: string;
   channel?: string;
+  /** Proven by this request's session; never a client value. */
+  secondFactorVerified?: boolean;
 }
 
 export interface CommCapabilityGrantSource {
   isGranted(request: CommCapabilityRequest): Promise<boolean>;
+  /** Every school where the actor holds it; absent means none. */
+  schoolsGranted?(
+    request: Omit<CommCapabilityRequest, 'organizationId'>,
+  ): Promise<string[]>;
+  /** FR-024.b: whether the actor issues the tenant's named grants. */
+  isGrantApprover?(tenantId: string, actorId: string): Promise<boolean>;
 }
 
 export class DenyAllCommCapabilityGrants implements CommCapabilityGrantSource {

@@ -1,13 +1,7 @@
-import {
-  ForbiddenException,
-  Inject,
-  Injectable,
-  NotFoundException,
-} from '@nestjs/common';
+import { Inject, Injectable } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
 import {
   COMM_CAPABILITY_GRANTS,
-  requireCommCapability,
   type CommCapabilityGrantSource,
 } from '../outbox/comm-capability-grants';
 import type {
@@ -22,14 +16,8 @@ import type {
   CommModerationStepResponseDto,
   CommModerationTriageDto,
 } from '../dto/comm-moderation.dto';
-import {
-  MODERATION_ACTOR_CONFLICTED,
-  MODERATION_CASE_UNAVAILABLE,
-  deriveModerationState,
-  isConflictedActor,
-  toStepResponse,
-} from './comm-moderation-rules.helper';
-import { loadModerationCase } from './comm-moderation-case.helper';
+import { viewModerationCase } from './comm-moderation-view.helper';
+import { requireModerationAuthority } from './comm-moderation-decision.helper';
 import {
   appendModerationStep,
   type ModerationStepRequest,
@@ -57,8 +45,10 @@ export class CommModerationService {
     actor: string,
     reportId: string,
     dto: CommModerationTriageDto,
+    proven?: boolean,
   ) {
     return this.step(t, actor, reportId, {
+      secondFactorVerified: proven,
       kind: 'TRIAGE',
       outcome: dto.outcome,
       reasons: dto.reasons,
@@ -72,8 +62,10 @@ export class CommModerationService {
     actor: string,
     reportId: string,
     dto: CommModerationDecisionDto,
+    proven?: boolean,
   ) {
     return this.step(t, actor, reportId, {
+      secondFactorVerified: proven,
       kind: 'DECISION',
       outcome: dto.outcome,
       reasons: dto.reasons,
@@ -102,8 +94,10 @@ export class CommModerationService {
     actor: string,
     reportId: string,
     dto: CommModerationAppealOutcomeDto,
+    proven?: boolean,
   ) {
     return this.step(t, actor, reportId, {
+      secondFactorVerified: proven,
       kind: 'OUTCOME',
       outcome: dto.outcome,
       reasons: dto.reasons,
@@ -119,6 +113,7 @@ export class CommModerationService {
     actor: string,
     decisionId: string,
     dto: CommModerationRestrictDto,
+    proven?: boolean,
   ): Promise<CommModerationRestrictionResponseDto> {
     return applyModerationRestriction(
       this.prisma,
@@ -127,6 +122,7 @@ export class CommModerationService {
       actor,
       decisionId,
       dto,
+      proven,
     );
   }
 
@@ -136,6 +132,7 @@ export class CommModerationService {
     actor: string,
     decisionId: string,
     dto: CommModerationRestoreDto,
+    proven?: boolean,
   ): Promise<CommModerationRestorationResponseDto> {
     return applyModerationRestoration(
       this.prisma,
@@ -144,52 +141,45 @@ export class CommModerationService {
       actor,
       decisionId,
       dto,
+      proven,
     );
   }
 
   /** The minimum evidence view. A conflicted actor is refused. */
-  async view(
+  view(
     tenantId: string,
     actorId: string,
     reportId: string,
   ): Promise<CommModerationCaseResponseDto> {
-    await this.admit(tenantId, actorId, 'communication.moderation.view');
-    const found = await loadModerationCase(this.prisma, tenantId, reportId);
-    if (!found) throw new NotFoundException(MODERATION_CASE_UNAVAILABLE);
-    if (isConflictedActor(actorId, found.parties)) {
-      throw new ForbiddenException(MODERATION_ACTOR_CONFLICTED);
-    }
-    const { report, steps } = found;
-    return {
-      report_id: report.id,
-      state: deriveModerationState(steps),
-      purpose: report.purpose,
-      reason_code: report.reason_code,
-      evidence_digest: report.evidence_digest,
-      steps: steps.map(toStepResponse),
-    };
+    return viewModerationCase(
+      this.prisma,
+      this.grants,
+      tenantId,
+      actorId,
+      reportId,
+    );
   }
 
   private async step(
     tenantId: string,
     actorId: string,
     reportId: string,
-    req: ModerationStepRequest,
+    req: ModerationStepRequest & { secondFactorVerified?: boolean },
   ): Promise<CommModerationStepResponseDto> {
-    if (req.capability) await this.admit(tenantId, actorId, req.capability);
-    return appendModerationStep(this.prisma, tenantId, actorId, reportId, req);
-  }
-
-  private admit(
-    tenantId: string,
-    actorId: string,
-    capability: NonNullable<ModerationStepRequest['capability']>,
-  ): Promise<void> {
-    return requireCommCapability(this.grants, {
-      tenantId,
-      organizationId: null,
-      actorId,
-      capability,
-    });
+    const { secondFactorVerified, ...step } = req;
+    if (step.capability) {
+      await requireModerationAuthority(
+        this.prisma,
+        this.grants,
+        {
+          tenantId,
+          actorId,
+          capability: step.capability,
+          secondFactorVerified,
+        },
+        reportId,
+      );
+    }
+    return appendModerationStep(this.prisma, tenantId, actorId, reportId, step);
   }
 }

@@ -5,6 +5,10 @@ import {
   DenyAllCommCapabilityGrants,
   type CommCapabilityRequest,
 } from '../outbox/comm-capability-grants';
+import {
+  atCaseSchool,
+  withCaseSchool,
+} from './comm-moderation-school.spec-helper';
 
 /**
  * features/feature-09 FR-010 (BP-COMMS-MODERATION-RESTRICT-AC-001), FR-009
@@ -182,7 +186,10 @@ function harness(
       return grantTo(req);
     }),
   };
-  const service = new CommModerationService(prisma as never, grants);
+  const service = new CommModerationService(
+    withCaseSchool(prisma) as never,
+    atCaseSchool(grants),
+  );
   return {
     prisma,
     report,

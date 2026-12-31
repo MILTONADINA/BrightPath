@@ -11,18 +11,18 @@ import {
   appendModerationStep,
   type ModerationStepEffect,
 } from './comm-moderation-step.helper';
+import { heldModerationSchools } from './comm-moderation-authority.helper';
 import {
   requireModerationAuthority,
   resolveDecisionCase,
+  type ModerationAuthorityClient,
 } from './comm-moderation-decision.helper';
 
 export const RESTRICT_CAPABILITY = 'communication.moderation.restrict' as const;
 const HOUR_MS = 3_600_000;
 
-type RestrictClient = Pick<
-  PrismaService,
-  '$transaction' | 'comm_moderation_steps'
->;
+type RestrictClient = Pick<PrismaService, '$transaction'> &
+  ModerationAuthorityClient;
 
 /**
  * features/feature-09 FR-010 (BP-COMMS-MODERATION-RESTRICT-001,
@@ -42,15 +42,18 @@ export async function applyModerationRestriction(
   actorId: string,
   decisionId: string,
   dto: CommModerationRestrictDto,
+  secondFactorVerified = false,
 ): Promise<CommModerationRestrictionResponseDto> {
-  // Admission: the capability must be held before any case read.
-  await requireModerationAuthority(
-    grants,
+  const ask = {
     tenantId,
     actorId,
-    RESTRICT_CAPABILITY,
-  );
+    capability: RESTRICT_CAPABILITY,
+    secondFactorVerified,
+  };
+  // Admission: the capability must be held before any case read.
+  await heldModerationSchools(grants, ask);
   const reportId = await resolveDecisionCase(prisma, tenantId, decisionId);
+  await requireModerationAuthority(prisma, grants, ask, reportId);
   const terms = {
     scope: dto.scope,
     duration_hours: dto.duration_hours,
@@ -58,13 +61,7 @@ export async function applyModerationRestriction(
     notice: dto.notice,
   };
   const hooks: ModerationStepEffect<CommModerationRestrictionResponseDto> = {
-    atEffect: () =>
-      requireModerationAuthority(
-        grants,
-        tenantId,
-        actorId,
-        RESTRICT_CAPABILITY,
-      ),
+    atEffect: (tx) => requireModerationAuthority(tx, grants, ask, reportId),
     effect: async (tx, step, found) => {
       const startsAt = new Date();
       const row = await tx.comm_moderation_restrictions.create({

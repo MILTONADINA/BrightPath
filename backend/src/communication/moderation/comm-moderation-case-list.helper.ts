@@ -1,13 +1,16 @@
-import { Prisma } from '@prisma/client';
 import type { PrismaService } from '../../prisma/prisma.service';
 import {
   decodeCreatedAtCursor,
   encodeCreatedAtCursor,
 } from '../../common/keyset-pagination.helper';
+import type { CommCapabilityGrantSource } from '../outbox/comm-capability-grants';
+import { heldModerationSchools } from './comm-moderation-authority.helper';
 import {
-  requireCommCapability,
-  type CommCapabilityGrantSource,
-} from '../outbox/comm-capability-grants';
+  countCasesWithoutSchool,
+  scanModerationCases,
+  type CaseScanClient,
+  type ScannedCase,
+} from './comm-moderation-case-scan.helper';
 import { deriveModerationState } from './comm-moderation-rules.helper';
 import {
   COMM_MODERATION_CASE_PAGE_DEFAULT,
@@ -24,26 +27,19 @@ import {
  * actor reported it or wrote the reported message) is excluded inside the query, before
  * the page cap, so the page never reveals that such a case exists. The projection is the
  * minimum: digest, purpose, reason, derived state and report time; no content and no
- * actor id. Tenant-predicated (conversations carry no school id, so cases are
- * tenant-scoped, as on the case view). Keyset page on (created_at desc, id desc).
+ * actor id. Tenant-predicated, and filtered to the schools where the caller holds
+ * the grant (FR-024.b). Keyset page on (created_at desc, id desc).
  */
 export const LIST_CAPABILITY = 'communication.moderation.triage' as const;
 
 /** At most this many steps per case exist (one per kind); used to bound the read. */
 const MAX_STEPS_PER_CASE = 10;
 
-type CaseListClient = Pick<
-  PrismaService,
-  '$queryRaw' | 'comm_moderation_steps'
->;
+type CaseListClient = CaseScanClient &
+  Pick<PrismaService, 'comm_moderation_steps'>;
 
-interface CaseRow {
-  id: string;
-  purpose: string;
-  reason_code: string;
-  evidence_digest: string;
-  created_at: Date;
-}
+/** A page is filled from at most this many batches; the cursor goes on. */
+const MAX_BATCHES = 20;
 
 export async function listModerationCases(
   prisma: CaseListClient,
@@ -52,41 +48,48 @@ export async function listModerationCases(
   actorId: string,
   query: CommModerationCaseListQueryDto,
 ): Promise<CommModerationCaseListResponseDto> {
-  await requireCommCapability(grants, {
-    tenantId,
-    organizationId: null,
-    actorId,
-    capability: LIST_CAPABILITY,
-  });
+  const held = new Set(
+    await heldModerationSchools(grants, {
+      tenantId,
+      actorId,
+      capability: LIST_CAPABILITY,
+    }),
+  );
   const limit = Math.min(
     Math.max(query.limit ?? COMM_MODERATION_CASE_PAGE_DEFAULT, 1),
     COMM_MODERATION_CASE_PAGE_MAX,
   );
   const cursor = decodeCreatedAtCursor(query.after);
-  const after = cursor
-    ? Prisma.sql`AND (r.created_at, r.id) < (
-        SELECT b.created_at, b.id FROM comm_message_reports b
-          JOIN conversation_messages bm
-            ON bm.id = b.message_id AND bm.tenant_id = b.tenant_id
-         WHERE b.id = ${cursor.id}::uuid AND b.tenant_id = ${tenantId}::uuid
-           AND b.reporter_id <> ${actorId}::uuid
-           AND bm.sender_id <> ${actorId}::uuid)`
-    : Prisma.empty;
-  const rows = await prisma.$queryRaw<CaseRow[]>`
-    SELECT r.id, r.purpose, r.reason_code, r.evidence_digest, r.created_at
-    FROM comm_message_reports r
-    JOIN conversation_messages m
-      ON m.id = r.message_id
-     AND m.tenant_id = r.tenant_id
-    WHERE r.tenant_id = ${tenantId}::uuid
-      AND r.reporter_id <> ${actorId}::uuid
-      AND m.sender_id <> ${actorId}::uuid
-      ${after}
-    ORDER BY r.created_at DESC, r.id DESC
-    LIMIT ${limit + 1}
-  `;
-  const hasMore = rows.length > limit;
-  const page = hasMore ? rows.slice(0, limit) : rows;
+  const found: ScannedCase[] = [];
+  let after = cursor?.id ?? null;
+  let more = true;
+  for (let batch = 0; more && batch < MAX_BATCHES; batch += 1) {
+    const scan = await scanModerationCases(
+      prisma,
+      tenantId,
+      actorId,
+      after,
+      limit + 1,
+    );
+    found.push(...scan.cases.filter((c) => c.school && held.has(c.school)));
+    after = scan.lastId;
+    more = scan.more;
+    if (found.length > limit) break;
+  }
+  const page = found.slice(0, limit);
+  const last = page[page.length - 1];
+  // A full page resumes after its last case; an unfinished scan after its last row.
+  const resume = found.length > limit ? last.id : more && after ? after : null;
+  const withoutSchool =
+    !query.after && (await grants.isGrantApprover?.(tenantId, actorId))
+      ? {
+          without_school_count: await countCasesWithoutSchool(
+            prisma,
+            tenantId,
+            actorId,
+          ),
+        }
+      : {};
   const steps = page.length
     ? await prisma.comm_moderation_steps.findMany({
         where: {
@@ -103,7 +106,6 @@ export async function listModerationCases(
     list.push(step);
     byCase.set(step.report_id, list);
   }
-  const last = page[page.length - 1];
   return {
     data: page.map((row) => ({
       report_id: row.id,
@@ -115,11 +117,15 @@ export async function listModerationCases(
     })),
     meta: {
       limit,
-      hasMore,
+      hasMore: resume !== null,
       nextCursor:
-        hasMore && last
-          ? encodeCreatedAtCursor({ id: last.id, created_at: last.created_at })
+        resume !== null
+          ? encodeCreatedAtCursor({
+              id: resume,
+              created_at: last?.created_at ?? new Date(),
+            })
           : null,
+      ...withoutSchool,
     },
   };
 }

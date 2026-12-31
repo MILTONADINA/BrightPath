@@ -18,8 +18,6 @@ import {
 } from '@nestjs/swagger';
 import { AuthenticatedRequest } from '../../auth/authenticated-request.interface';
 import { SupabaseGuard } from '../../auth/supabase.guard';
-import { requireActorId } from '../../common/require-actor-id';
-import { requireTenantId } from '../../common/require-tenant-id';
 import {
   CommModerationAppealDto,
   CommModerationAppealOutcomeDto,
@@ -29,12 +27,13 @@ import {
   CommModerationTriageDto,
 } from '../dto/comm-moderation.dto';
 import { CommModerationService } from './comm-moderation.service';
+import { moderationCaller } from './comm-moderation-caller.helper';
 
 /**
  * features/feature-09 FR-007, FR-008, FR-011. Moderation steps on a reported message.
  * Reviewer routes need a distinct communication capability (FR-024) and refuse a
- * conflicted actor; no grant source exists yet, so they refuse with
- * COMM_CAPABILITY_NOT_GRANTED. Filing an appeal is the affected author's own act.
+ * conflicted actor; the grant is the stored named one at the case's school
+ * (FR-024.b). Filing an appeal is the affected author's own act.
  */
 @ApiTags('Communication')
 @ApiBearerAuth('supabase-jwt')
@@ -54,7 +53,8 @@ export class CommModerationController {
     @Param('reportId', ParseUUIDPipe) reportId: string,
     @Req() req: AuthenticatedRequest,
   ) {
-    return this.moderation.view(ctx(req).tenantId, ctx(req).actorId, reportId);
+    const { tenantId, actorId } = moderationCaller(req);
+    return this.moderation.view(tenantId, actorId, reportId);
   }
 
   @Post('triage')
@@ -65,12 +65,8 @@ export class CommModerationController {
     @Body() dto: CommModerationTriageDto,
     @Req() req: AuthenticatedRequest,
   ) {
-    return this.moderation.triage(
-      ctx(req).tenantId,
-      ctx(req).actorId,
-      reportId,
-      dto,
-    );
+    const { tenantId, actorId, proof } = moderationCaller(req);
+    return this.moderation.triage(tenantId, actorId, reportId, dto, ...proof);
   }
 
   @Post('decision')
@@ -81,12 +77,8 @@ export class CommModerationController {
     @Body() dto: CommModerationDecisionDto,
     @Req() req: AuthenticatedRequest,
   ) {
-    return this.moderation.decide(
-      ctx(req).tenantId,
-      ctx(req).actorId,
-      reportId,
-      dto,
-    );
+    const { tenantId, actorId, proof } = moderationCaller(req);
+    return this.moderation.decide(tenantId, actorId, reportId, dto, ...proof);
   }
 
   @Post('appeal')
@@ -99,12 +91,8 @@ export class CommModerationController {
     @Body() dto: CommModerationAppealDto,
     @Req() req: AuthenticatedRequest,
   ) {
-    return this.moderation.appeal(
-      ctx(req).tenantId,
-      ctx(req).actorId,
-      reportId,
-      dto,
-    );
+    const { tenantId, actorId } = moderationCaller(req);
+    return this.moderation.appeal(tenantId, actorId, reportId, dto);
   }
 
   @Post('appeal-outcome')
@@ -115,18 +103,13 @@ export class CommModerationController {
     @Body() dto: CommModerationAppealOutcomeDto,
     @Req() req: AuthenticatedRequest,
   ) {
+    const { tenantId, actorId, proof } = moderationCaller(req);
     return this.moderation.resolveAppeal(
-      ctx(req).tenantId,
-      ctx(req).actorId,
+      tenantId,
+      actorId,
       reportId,
       dto,
+      ...proof,
     );
   }
-}
-
-function ctx(req: AuthenticatedRequest) {
-  return {
-    tenantId: requireTenantId(req.user?.tenant_id),
-    actorId: requireActorId(req.user?.sub),
-  };
 }

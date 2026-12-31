@@ -16181,6 +16181,11 @@ export const API_OPERATIONS = {
     path: '/api/v1/tvet/competency-rule-choices',
     tags: ['TVET'],
   },
+  TvetProducerChoicesController_voidedResults: {
+    method: 'GET',
+    path: '/api/v1/tvet/outcome-invalidation-requests/{requestId}/voided-results',
+    tags: ['TVET'],
+  },
   TvetStatsController_getHodStats: {
     method: 'GET',
     path: '/api/v1/tvet/stats/hod',

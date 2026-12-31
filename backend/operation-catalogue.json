@@ -1,7 +1,7 @@
 {
   "schema": "brightpath.operation-catalogue.v1",
-  "digest": "sha256:cee8eb233db01dc58726ecabb388fcb0396d11b3e52143cf9c8d5b017ba9e878",
-  "count": 3480,
+  "digest": "sha256:2c543fba1d163d8f538433bd903dd6dfebc5bd1db59a34d3e5335f62428057f4",
+  "count": 3481,
   "unclassified_count": 67,
   "operations": [
     {
@@ -21283,6 +21283,21 @@
       ],
       "public_marker": false,
       "source": "backend/src/tvet/tvet-outcome-invalidation.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/tvet/outcome-invalidation-requests/:requestId/voided-results",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/tvet/outcome-invalidation-requests/:requestId/voided-results",
+      "owning_module": "tvet",
+      "auth_class": "supabase-session",
+      "guards": [
+        "RolesGuard",
+        "SupabaseGuard",
+        "TvetProducerNamedGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/tvet/tvet-producer-choices.controller.ts"
     },
     {
       "id": "backend:GET /api/v1/tvet/outcome-invalidations/:invalidationId",

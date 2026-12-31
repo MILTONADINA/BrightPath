@@ -2620,6 +2620,16 @@ export const API_OPERATIONS = {
     path: '/api/v1/attendance/policies/{id}/publish',
     tags: ['Attendance'],
   },
+  AttendanceRegisterCorrectionController_correct: {
+    method: 'POST',
+    path: '/api/v1/attendance/records/{id}/corrections',
+    tags: ['Attendance'],
+  },
+  AttendanceRegisterCorrectionController_reopen: {
+    method: 'POST',
+    path: '/api/v1/attendance/records/{id}/reopen',
+    tags: ['Attendance'],
+  },
   AttendanceSessionsController_createSession: {
     method: 'POST',
     path: '/api/v1/attendance/sessions',

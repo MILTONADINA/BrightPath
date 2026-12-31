@@ -6,7 +6,7 @@
     "mappedFields": 42,
     "mappings": 45,
     "unmapped": 450,
-    "handlersWithResponseDto": 933
+    "handlersWithResponseDto": 932
   },
   "mapped": [
     {
@@ -930,7 +930,7 @@
       "table": "attendance_records",
       "field": "date",
       "kind": "Date",
-      "serializer": "backend/src/analytics/stats-trends.service.ts:40"
+      "serializer": "backend/src/analytics/stats-trends.service.ts:47"
     },
     {
       "model": "attendance_sessions",
@@ -1525,35 +1525,35 @@
       "table": "grade_versions",
       "field": "max_value",
       "kind": "Decimal",
-      "serializer": "backend/src/academic-publication/grade-awaiting-publication.service.ts:50"
+      "serializer": "backend/src/academic-publication/grade-awaiting-publication.service.ts:47"
     },
     {
       "model": "grade_versions",
       "table": "grade_versions",
       "field": "value",
       "kind": "Decimal",
-      "serializer": "backend/src/academic-publication/grade-awaiting-publication.service.ts:50"
+      "serializer": "backend/src/academic-publication/grade-awaiting-publication.service.ts:47"
     },
     {
       "model": "grades",
       "table": "grades",
       "field": "marks_obtained",
       "kind": "Decimal",
-      "serializer": "backend/src/academic/report-cards/report-card-complete-read.helper.ts:101"
+      "serializer": "backend/src/academic/report-cards/report-card-complete-read.helper.ts:107"
     },
     {
       "model": "grades",
       "table": "grades",
       "field": "max_marks_exact",
       "kind": "Decimal",
-      "serializer": "backend/src/academic/report-cards/report-card-complete-read.helper.ts:101"
+      "serializer": "backend/src/academic/report-cards/report-card-complete-read.helper.ts:107"
     },
     {
       "model": "grades",
       "table": "grades",
       "field": "percentage",
       "kind": "Decimal",
-      "serializer": "backend/src/academic/report-cards/report-card-complete-read.helper.ts:101"
+      "serializer": "backend/src/academic/report-cards/report-card-complete-read.helper.ts:107"
     },
     {
       "model": "grading_rubrics",
@@ -3121,28 +3121,28 @@
       "table": "students",
       "field": "date_of_birth",
       "kind": "Date",
-      "serializer": "backend/src/academic-publication/grade-awaiting-publication-names.helper.ts:69"
+      "serializer": "backend/src/academic-publication/grade-draft-cohort.helper.ts:57"
     },
     {
       "model": "students",
       "table": "students",
       "field": "enrollment_date",
       "kind": "Date",
-      "serializer": "backend/src/academic-publication/grade-awaiting-publication-names.helper.ts:69"
+      "serializer": "backend/src/academic-publication/grade-draft-cohort.helper.ts:57"
     },
     {
       "model": "students",
       "table": "students",
       "field": "graduation_date",
       "kind": "Date",
-      "serializer": "backend/src/academic-publication/grade-awaiting-publication-names.helper.ts:69"
+      "serializer": "backend/src/academic-publication/grade-draft-cohort.helper.ts:57"
     },
     {
       "model": "students",
       "table": "students",
       "field": "withdrawal_date",
       "kind": "Date",
-      "serializer": "backend/src/academic-publication/grade-awaiting-publication-names.helper.ts:69"
+      "serializer": "backend/src/academic-publication/grade-draft-cohort.helper.ts:57"
     },
     {
       "model": "subject_catalog",

@@ -1,6 +1,6 @@
 {
   "schema": "brightpath.operation-catalogue.v1",
-  "digest": "sha256:801ba222ac84eb5d83deaa82f28dd860358964bb4bf602110fc32a93a40d1a70",
+  "digest": "sha256:e5f5f5220bb6420fa30ecc4643642f046cbf189c019d58b4bc5c2e90edf876de",
   "count": 3413,
   "unclassified_count": 67,
   "operations": [
@@ -18667,19 +18667,6 @@
       "source": "backend/src/students/students.controller.ts"
     },
     {
-      "id": "backend:GET /api/v1/students/picker",
-      "surface": "backend-http",
-      "method": "GET",
-      "path": "/api/v1/students/picker",
-      "owning_module": "students",
-      "auth_class": "supabase-session",
-      "guards": [
-        "SupabaseGuard"
-      ],
-      "public_marker": false,
-      "source": "backend/src/students/students-picker.controller.ts"
-    },
-    {
       "id": "backend:GET /api/v1/students/stats",
       "surface": "backend-http",
       "method": "GET",
@@ -21398,7 +21385,7 @@
         "SupabaseGuard"
       ],
       "public_marker": false,
-      "source": "backend/src/university/university-thesis-list.controller.ts"
+      "source": "backend/src/university/university-dashboard.controller.ts"
     },
     {
       "id": "backend:GET /api/v1/university/exams/clock",
@@ -22019,21 +22006,6 @@
       ],
       "public_marker": false,
       "source": "backend/src/university/university-research-supervision-read.controller.ts"
-    },
-    {
-      "id": "backend:GET /api/v1/university/research/mine",
-      "surface": "backend-http",
-      "method": "GET",
-      "path": "/api/v1/university/research/mine",
-      "owning_module": "university",
-      "auth_class": "supabase-session",
-      "guards": [
-        "ResearchSchoolScopeGuard",
-        "RolesGuard",
-        "SupabaseGuard"
-      ],
-      "public_marker": false,
-      "source": "backend/src/university/university-research-mine.controller.ts"
     },
     {
       "id": "backend:GET /api/v1/university/research/supervision/assigned",
@@ -28174,6 +28146,35 @@
       ],
       "public_marker": false,
       "source": "backend/src/attendance/attendance-write.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/attendance/records/:id/corrections",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/attendance/records/:id/corrections",
+      "owning_module": "attendance",
+      "auth_class": "supabase-session",
+      "guards": [
+        "SchoolCapabilityGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/attendance/attendance-register-correction.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/attendance/records/:id/reopen",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/attendance/records/:id/reopen",
+      "owning_module": "attendance",
+      "auth_class": "supabase-session",
+      "guards": [
+        "RolesGuard",
+        "SchoolCapabilityGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/attendance/attendance-register-correction.controller.ts"
     },
     {
       "id": "backend:POST /api/v1/attendance/records/bulk",

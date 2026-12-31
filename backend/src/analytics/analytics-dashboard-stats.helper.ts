@@ -1,3 +1,7 @@
+import {
+  correctedMarkShifts,
+  effectiveCount,
+} from '../attendance/attendance-effective-mark.helper';
 import { PrismaService } from '../prisma/prisma.service';
 import {
   dashboardAttendanceOrganizationWhere,
@@ -99,7 +103,7 @@ export async function getScopedDashboardStats(
         ? dashboardRoleScopeAttendanceWhere(scopeFromRoleRows(attendanceRows))
         : dashboardAttendanceOrganizationWhere(organizationId)),
     };
-    const [attendanceStats, presentStats] = await Promise.all([
+    const [attendanceStats, storedPresent, shifts] = await Promise.all([
       prisma.attendance_entries.aggregate({
         where: attendanceWhere,
         _count: { id: true },
@@ -107,7 +111,9 @@ export async function getScopedDashboardStats(
       prisma.attendance_entries.count({
         where: { ...attendanceWhere, status: 'present' },
       }),
+      correctedMarkShifts(prisma, tenantId, attendanceWhere),
     ]);
+    const presentStats = effectiveCount(storedPresent, shifts, 'present');
     attendanceRate =
       attendanceStats._count.id > 0
         ? Math.round((presentStats / attendanceStats._count.id) * 100)

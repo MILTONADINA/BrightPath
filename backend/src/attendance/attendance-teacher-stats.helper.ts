@@ -1,6 +1,11 @@
 import { Prisma } from '@prisma/client';
+import { requireAppliedSchema } from '../common/pending-schema.helper';
 import { resolveTenantLocalDate } from '../common/tenant-timezone.util';
 import { PrismaService } from '../prisma/prisma.service';
+import {
+  effectiveMarkSql,
+  REGISTER_CORRECTIONS,
+} from './attendance-effective-mark.helper';
 import { ATTENDANCE_RECORD_STATUS } from './attendance-record-status';
 
 /**
@@ -32,14 +37,7 @@ export async function computeAttendanceTeacherStats(
           AND c.organization_id = ANY(${organizationIds}::uuid[])
       )`
     : Prisma.sql`AND ar.organization_id IS NOT NULL`;
-  const [stats] = await prisma.$queryRaw<
-    Array<{
-      total_sessions: bigint | number;
-      marked_sessions: bigint | number;
-      present_entries: bigint | number;
-      total_entries: bigint | number;
-    }>
-  >(Prisma.sql`
+  const query = Prisma.sql`
     WITH teacher_records AS (
       SELECT ar.id, ar.status, ar.class_id, ar.date, ar.organization_id
       FROM public.attendance_records ar
@@ -76,12 +74,22 @@ export async function computeAttendanceTeacherStats(
               WHERE ae.tenant_id = ${tenantId}::uuid
                 AND ae.organization_id = sc.organization_id
                 AND ae.attendance_record_id = sc.id
-                AND ae.status = 'present') ELSE 0 END), 0) AS present_entries,
+                AND ${effectiveMarkSql('ae')} = 'present') ELSE 0 END), 0) AS present_entries,
       COALESCE(SUM(CASE WHEN sc.status = ${ATTENDANCE_RECORD_STATUS.COMPLETED}
         AND sc.required_count > 0 AND sc.entry_count = sc.required_count
         THEN sc.entry_count ELSE 0 END), 0) AS total_entries
     FROM session_counts sc
-  `);
+  `;
+  const [stats] = await requireAppliedSchema(...REGISTER_CORRECTIONS, () =>
+    prisma.$queryRaw<
+      Array<{
+        total_sessions: bigint | number;
+        marked_sessions: bigint | number;
+        present_entries: bigint | number;
+        total_entries: bigint | number;
+      }>
+    >(query),
+  );
   const totalSessions = Number(stats?.total_sessions ?? 0);
   const markedSessions = Number(stats?.marked_sessions ?? 0);
   const presentCount = Number(stats?.present_entries ?? 0);

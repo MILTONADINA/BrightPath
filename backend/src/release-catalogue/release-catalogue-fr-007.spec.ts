@@ -516,6 +516,11 @@ const PINNED: Record<string, string> = {
     'GET /api/v1/schools/:organizationId/staff-candidates',
   'employment.existing_member.hire':
     'POST /api/v1/schools/:organizationId/staff-records',
+  // Feature 36 first-school reads (ledger BM-242): pinned as new ids.
+  'platform.tenant.activation_subject_read':
+    'GET /api/v1/platform/tenants/:tenantId/activation-subject',
+  'identity.platform_grant.candidate_list':
+    'GET /api/v1/access/role-grants/platform/candidates',
 };
 
 describe('FR-007 closed, versioned operation catalogue', () => {

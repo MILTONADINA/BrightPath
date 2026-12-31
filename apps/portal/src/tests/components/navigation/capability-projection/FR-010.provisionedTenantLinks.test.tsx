@@ -153,7 +153,7 @@ describe('FR-010.a the lifecycle page offers restriction only when its binding a
     serves(grants);
     const projection = state.get.getMockImplementation() as (url: string) => Promise<unknown>;
     state.get.mockImplementation(async (url: string) => {
-      if (url === `/platform/tenants/${TENANT}`) return { data: { id: TENANT, name: 'Synthetic school' } };
+      if (url === `/platform/tenants/${TENANT}/activation-subject`) return { data: { id: TENANT, name: 'Synthetic school' } };
       // The timeline admits a role label only: it is refused and the page renders around it.
       if (url === `/platform/tenants/${TENANT}/lifecycle`) {
         throw Object.assign(new Error('403'), { response: { status: 403, data: {} } });

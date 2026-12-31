@@ -24,6 +24,7 @@ import { Request } from 'express';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
+import { AdmitsStoredPlatformOperator } from '../auth/role-grants/operator-grant-admission.helper';
 import {
   TenancyLifecycleApproveOfferDto,
   TenancyLifecycleCreateOfferDto,
@@ -46,6 +47,7 @@ import {
 @Controller('platform/commercial-offers')
 @UseGuards(SupabaseGuard, RolesGuard)
 @Roles(UserRole.PLATFORM_ADMIN)
+@AdmitsStoredPlatformOperator()
 export class CommercialOfferController {
   constructor(
     private readonly authority: TenancyLifecycleAuthority,
@@ -68,6 +70,7 @@ export class CommercialOfferController {
     await this.authority.assertGranted(
       requestGrantPrincipalId(req),
       'saas.catalog.manage',
+      req,
     );
     return this.offers.listForOperator(query);
   }

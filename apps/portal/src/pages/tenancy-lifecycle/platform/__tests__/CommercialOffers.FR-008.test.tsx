@@ -9,6 +9,9 @@ import { fireEvent, screen, waitFor } from '@testing-library/react';
 
 const mockGet = vi.fn();
 const mockPost = vi.fn();
+vi.mock('@/components/web-session/useStepUp', () => ({
+  useStepUp: () => ({ runWithStepUp: <T,>(_purpose: string, action: () => Promise<T>) => action() }),
+}));
 vi.mock('@/lib/backend-api', () => ({
   backendApi: { get: (...a: unknown[]) => mockGet(...a), post: (...a: unknown[]) => mockPost(...a) },
 }));

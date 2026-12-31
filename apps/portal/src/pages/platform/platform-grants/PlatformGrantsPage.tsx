@@ -6,8 +6,8 @@
  * Both need a fresh PLATFORM_ROLE_GRANT step-up (password + TOTP) and an MFA
  * proof; the backend decides authority. The portal gate is presentation only.
  *
- * The recipient is entered by profile id: no platform-scope people lookup
- * exists. One intent is frozen per request, so a retry can never apply twice.
+ * The recipient is chosen from the server's eligible people; the profile id
+ * stays typeable when that read is unavailable. One intent is frozen per request, so a retry can never apply twice.
  */
 import { useRef, useState } from 'react';
 import { useUnsavedDraft } from '@/components/unsaved-input/useUnsavedDraft';
@@ -17,11 +17,12 @@ import { useCapabilityProjection } from '@/components/navigation/capability-proj
 import { useStepUp } from '@/components/web-session/useStepUp';
 import { newIntentId } from '@/lib/domain-persistence/intent-id';
 import { grantError, isDefiniteGrantRefusal } from '@/pages/admin/role-grants/grants-api';
+import EligibleRecipientField from './EligibleRecipientField';
 import { platformGrantAdmission, sendPlatformGrantRequest, type PlatformGrantRequest } from './platform-grants-api';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-export default function PlatformGrantsPage() {
+export default function PlatformGrantsPage({ embedded = false }: { embedded?: boolean }) {
   const projection = useCapabilityProjection();
   const access = platformGrantAdmission(projection);
   const { runWithStepUp } = useStepUp();
@@ -63,9 +64,9 @@ export default function PlatformGrantsPage() {
     setNotice(''); setLast(request); mutation.mutate(request);
   };
   const cancelled = mutation.error instanceof Error && mutation.error.message === 'VERIFICATION_CANCELLED';
-  return <Box component="main" sx={{ p: { xs: 2, md: 3 }, maxWidth: 900, mx: 'auto' }}>
+  return <Box component={embedded ? 'section' : 'main'} sx={embedded ? undefined : { p: { xs: 2, md: 3 }, maxWidth: 900, mx: 'auto' }}>
     <Stack spacing={2}>
-      <Typography variant="h4" component="h1">Platform access</Typography>
+      <Typography variant={embedded ? 'h6' : 'h4'} component={embedded ? 'h2' : 'h1'}>Platform access</Typography>
       <Typography>Grant or remove the platform operator role of another person. You cannot grant yourself. Password and TOTP verification is required for each change.</Typography>
       <Box aria-live="polite">
         {notice && <Alert severity="success">{notice}</Alert>}
@@ -81,6 +82,7 @@ export default function PlatformGrantsPage() {
         submit({ kind: 'issue', body: { intent_id: newIntentId(), principal_id: principal.trim(), ...(issueReason ? { reason: issueReason } : {}) } });
       }}><Stack spacing={2}>
         <Typography variant="h5" component="h2">Grant platform access</Typography>
+        <EligibleRecipientField value={principal} disabled={pending} onChoose={setPrincipal} />
         <TextField label="Recipient profile ID" value={principal} disabled={pending} required
           error={principal !== '' && !UUID.test(principal.trim())} onChange={(e) => setPrincipal(e.target.value)} />
         <TextField label="Grant reason (optional)" value={issueReason} disabled={pending}

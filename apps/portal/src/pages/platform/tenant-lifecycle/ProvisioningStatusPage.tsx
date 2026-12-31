@@ -4,14 +4,17 @@
  * .git/p5-stage/portal-operator-tenant-screens/wiring.md). The route guard is
  * presentation only; the backend `tenant.provision` capability decides.
  */
+import { useState } from 'react';
 import Box from '@mui/material/Box';
 import Typography from '@mui/material/Typography';
 import { DashboardLayout } from '@/components/DashboardLayout';
 import { COPY } from './tenant-lifecycle-copy';
+import { OperatorSetupSections } from './OperatorSetupSections';
 import { ProvisionedTenantLinks } from './ProvisionedTenantLinks';
 import { ProvisioningStatusPanel } from './ProvisioningStatusPanel';
 
 export default function ProvisioningStatusPage() {
+  const [draftFor, setDraftFor] = useState<{ tenantId: string }>();
   return (
     <DashboardLayout>
       <Box sx={{ display: 'grid', gap: 2, p: { xs: 2, md: 3 }, maxWidth: 960 }}>
@@ -25,9 +28,14 @@ export default function ProvisioningStatusPage() {
         </Box>
         <ProvisioningStatusPanel
           committedLinks={(tenantId, schoolIds) => (
-            <ProvisionedTenantLinks tenantId={tenantId} schoolIds={schoolIds} />
+            <ProvisionedTenantLinks
+              tenantId={tenantId}
+              schoolIds={schoolIds}
+              onDraftOffer={(id) => setDraftFor({ tenantId: id })}
+            />
           )}
         />
+        <OperatorSetupSections draftFor={draftFor} />
       </Box>
     </DashboardLayout>
   );

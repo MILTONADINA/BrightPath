@@ -12,7 +12,13 @@ import { tenantLifecyclePath, tenantRestrictionPath } from '@/pages/platform/ten
 
 const INVITATIONS = '/platform-admin/administrator-invitations';
 
-export function ProvisionedTenantLinks({ tenantId, schoolIds }: { tenantId: string; schoolIds: string[] }) {
+interface ProvisionedTenantLinksProps {
+  tenantId: string;
+  schoolIds: string[];
+  onDraftOffer?: (tenantId: string) => void;
+}
+
+export function ProvisionedTenantLinks({ tenantId, schoolIds, onDraftOffer }: ProvisionedTenantLinksProps) {
   const mayInvite = useIsOperationAdmitted(NAV_OPERATION_BINDINGS['/platform-admin/administrator-invitations']);
   const mayActivate = useIsOperationAdmitted(NAV_OPERATION_BINDINGS['/platform-admin/tenants/:id/lifecycle']);
   const mayRestrict = useIsOperationAdmitted(NAV_OPERATION_BINDINGS['/platform-admin/tenants/:id/restriction']);
@@ -26,6 +32,11 @@ export function ProvisionedTenantLinks({ tenantId, schoolIds }: { tenantId: stri
           {schoolIds.length > 1 ? `Invite the first administrator (school ${index + 1})` : 'Invite the first administrator'}
         </Button>
       ))}
+      {mayActivate && onDraftOffer && (
+        <Button onClick={() => onDraftOffer(tenantId)} variant="outlined" sx={{ minHeight: 48 }}>
+          Draft an offer
+        </Button>
+      )}
       {mayActivate && (
         <Button component={RouterLink} to={tenantLifecyclePath(tenantId)} variant="outlined" sx={{ minHeight: 48 }}>
           Subscription and lifecycle

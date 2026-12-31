@@ -427,6 +427,9 @@ const SINGLE_ACTOR_ENTRIES: readonly string[] = [
   // First-school activation: one saas.activate platform operator with AAL2 step-up;
   // offer authoring/approval are separate operations, no second principal here.
   'platform.tenant.activation_offers_read',
+  // Feature 36 first-school reads: they write nothing and name no second actor.
+  'platform.tenant.activation_subject_read',
+  'identity.platform_grant.candidate_list',
   'platform.tenant.subscription_activate',
   // Feature 30 FR-052: a read; it writes nothing and names no second actor.
   'profile.claims.tenant_read',

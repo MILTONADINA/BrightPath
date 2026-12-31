@@ -1,0 +1,54 @@
+{
+  "verdict": "PARTIAL",
+  "head": "8932c9e7e10b011a55f9fe7d856a8cb834be1fae (the last code commit; this report is the commit after it)",
+  "base": "origin/feature/cloud-b1229-b2-first-school-activation 30bc49a5ac, plain merge of origin/dev b067e4d1d7 (4e06175a22)",
+  "read_first": [
+    "The brief's rules forbid editing generated files, but the two new routes changed backend/openapi.json, backend/operation-catalogue.json and packages/shared/src/api/generated/operations.ts (commits cda27263ce, 8932c9e7e1). Produced by the generators only, not by hand. b2 had not changed these files against origin/dev. Regenerate with: export backend/openapi.json as scripts/check-openapi-freshness.mjs does, node scripts/generate-operation-catalogue.mjs, node scripts/shared-ts-projection.mjs --write.",
+    "Also edited outside product code: fr-007 pins and PENDING_REGISTRATION in release-catalogue specs, the separation-of-duty no-second-actor list, G3.3 rows, and the platform-routes-outside-RolesGuard list.",
+    "Two censuses are red because of the two new routes (join steps under missing)."
+  ],
+  "built": [
+    "Verifier finding 1 (MEDIUM): the offer routes keep the RolesGuard door and also admit a caller holding a live stored platform_operator grant with a second factor (@AdmitsStoredPlatformOperator; cherry-pick -x of 40d2cdfd28). The route admits a grant-only operator in the admission spec.",
+    "GET /api/v1/platform/tenants/:tenantId/activation-subject: tenant id and name only; operator grant guard, saas.activate authority, second factor.",
+    "GET /api/v1/access/role-grants/platform/candidates: eligible second operators (id, display name), keyset paginated, limit <= 100, excludes the caller and current operators.",
+    "Portal: the lifecycle page reads the narrow name; Platform access picks the recipient from the list.",
+    "Two release catalogue rows, on no release list, pending BP-ACTIVATION-SUBJECT-READ-001 and BP-PLATFORM-CANDIDATE-LIST-001. BP-SAAS-CATALOG-001 stays off.",
+    "Verifier LOW 3 closed (dev's refusal spec restored)."
+  ],
+  "missing": [
+    "JOIN: INV-AUTHZ-167 matrix: 'UNCLASSIFIED REFUSAL identity.platform_grant.candidate_list BFF_SESSION EXECUTION_IDENTITY_UNRESOLVED'. Classify it (GAP_OPERATIONS) or add execution adapters for the two bindings, then regenerate docs/security/inventories/production-mode-admission-census.{json,md}.",
+    "JOIN: G5.5 pins, three tests: compiledBindings 3315->3317, typedCatalogueBindings 235->237, deferred 227->229, refused 3310->3312 (scripts/census-pins.mjs --write).",
+    "JOIN: platform-routes-outside-roles-guard review names merge-receipts/verifier-to-be-named-first-school-reads.json, which does not exist. Name the real verifier receipt.",
+    "JOIN: Dart client not regenerated, so contract freshness will be behind.",
+    "JOIN: commercial-offer routes have no catalogue rows on this branch (they are on other branches), so a release-restricted runtime refuses them. It also refuses the two new reads until release authority admits them.",
+    "GET /platform/tenants is still role-label gated, so the offer dialog still needs a typed tenant id for earlier tenants. Trial start and other lifecycle writes still sit behind RolesGuard.",
+    "Not checked: whether the portal's own route guard opens the lifecycle screen for a grant-only holder. No browser run.",
+    "Verifier LOW 2, 4, 5, 6 not fixed."
+  ],
+  "questions": [
+    "Generated openapi, operation catalogue and shared operations are committed here. Keep, or regenerate at join? Safe default: the joiner regenerates.",
+    "The candidate list is every non-archived, active profile with no tenant and no operator grant. If that includes signed-up people not yet bound to a tenant, operators see their names. Is that population right? Safe default: the read stays off every release list until confirmed.",
+    "PROVISIONAL: any live platform_operator grant answers saas.catalog.manage and saas.catalog.approve on the offer routes. Confirm before main.",
+    "PROVISIONAL: the second factor is the current session elevation, and the two reads need MFA but no recent re-authentication. Confirm."
+  ],
+  "changed_assertions": [
+    "tenancy-lifecycle-controllers.cov.spec.ts: offer list assertGranted now receives the request.",
+    "Three portal specs mock .../activation-subject instead of /platform/tenants/:id (US-36.3, operatorJourney, FR-010).",
+    "commercial-offer refusal spec: restored to dev's version, header comment changed."
+  ],
+  "spec_tests": {
+    "commercial-offer.stored-operator.admission.spec.ts": "red first 2 failed; 8/8 pass",
+    "first-school-reads.admission.spec.ts": "red first 8 failed (404); 9/9 pass"
+  },
+  "checks": {
+    "jest src/common auth platform release-authority tenancy-lifecycle release-catalogue": "35 failed, 21212 passed, 21247. The 22 failing suites on 4e06175a22: 32 failed, 633 passed, 665. New here: the INV-AUTHZ-167 matrix and three G5.5. Fixed here: INV-AUTHZ-350 '144 assessed routes' (red on b2).",
+    "vitest apps/portal (whole)": "10 failed, 30137 passed; the same 10 fail on 4e06175a22 (dev reds: receipt census, service-worker grammar, version actions, ManageRolesDialog)",
+    "packages/shared tests": "25 passed",
+    "backend tsc --noEmit / portal typecheck": "pass",
+    "unbounded-queries": "PASS: 8809 backend files, 1844 findMany calls, zero unbounded",
+    "god-files": "PASS: 8391 source files scanned with four per-tree floors",
+    "check-domain-persistence-contract": "exit 1: platform_pricing_publications, platform_region_map_versions, platform_trial_term_versions. git diff origin/dev...HEAD -- supabase backend/prisma is empty, so these are dev's.",
+    "check-migration-rls": "exit 1: the same three dev tables",
+    "other dev reds": "check-restore-note-dependencies, check-release-catalogue (no entry of mine), check-wire-contract; the openapi freshness build fails on dev (jest types in app-module-routes.spec-helper.ts), so the export used a temporary tsconfig"
+  }
+}

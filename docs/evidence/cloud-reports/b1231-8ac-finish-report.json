@@ -1,0 +1,122 @@
+{
+ "verdict": "PARTIAL",
+ "head": "b8f876c601",
+ "head_note": "last code commit; only the report commit follows it",
+ "base": "origin/feature/q-integration-8ac3-20261231 d06e85d2846c42356b1d54f50b22ee67e83a1637; dev (e2c85bb443) and lanes4 not merged, per brief",
+ "done": [
+  {
+   "item": 1,
+   "commit": "333c16025b",
+   "what": "the six platform pricing routes are census GAPs (no execution adapter; refused on BFF_SESSION, Bearer DESIGNED) measured with the tenantless operator principal; inventories written by the census spec (PRODUCTION_CENSUS_OUTPUT) and vendored with scripts/vendor-backend-jest-inputs.mjs --write; the regeneration also absorbed join drift (303 to 343 entries, 596 to 671 requests)",
+   "code": "backend/src/release-authority/production-mode-admission-census.spec.ts (PRICING_GAPS, principalFor)",
+   "red": "UNCLASSIFIED REFUSAL platform.pricing.school_offer.approve BFF_SESSION EXECUTION_IDENTITY_UNRESOLVED",
+   "green": "Tests: 9 passed, 9 total"
+  },
+  {
+   "item": 2,
+   "commit": "1400c20bc1",
+   "what": "new prover and row kind PAYROLL_SHIPPED_ADMITS_NOBODY for payroll.bank_export.generate and .retrieve: the real PayrollCapabilityGuard over the grant source StaffModule binds (DenyAll); it claims no admission; payroll stays switched off",
+   "code": "backend/src/common/tenancy/G3.3.payroll-rows.spec-helper.ts; backend/src/common/tenancy/G3.3.first-half-operations.spec.ts",
+   "red": "both ids in 'every catalogue entry has a row' missing list",
+   "green": "both payroll rows pass; file 319 passed, 1 failed (28 other ids, see missing)"
+  },
+  {
+   "item": 3,
+   "commit": "b8f876c601",
+   "what": "incoming FR-026 (supervisor qualification) is now FR-033 and incoming FR-027 (conflict declaration) is now FR-034; test titles and citations moved with them; 029 to 032 were skipped because unmerged research branches already use them",
+   "code": "features/feature-77-research-supervision.md:162-163 and 11 backend files",
+   "green": "university-research-supervisor-records.http and impersonation census suites pass"
+  },
+  {
+   "item": 4,
+   "commit": "40cdd6097d",
+   "what": "pricing fragment rows are now a copy of the six kept rows; fragment spec asserts the six own pending requirement ids; the built-app test seed grants operators saas.catalog.manage and saas.catalog.approve (the kept authority) instead of 8d's BP-SAAS-ACTIVATE-001",
+   "red": "fragment spec 2 failed; app repo-contract 4 failed (403)",
+   "green": "fragment spec 8 passed; app and release-list repo-contract 96 passed"
+  }
+ ],
+ "changed_assertions": [
+  "platform-pricing.entries.spec.ts: requirement ids were Set{BP-SAAS-CATALOG-001}, not in list A; now the six per-route pending ids in order, none in list A",
+  "production-mode-admission-census.spec.ts: the six pricing ids added to GAP_OPERATIONS with principal PLATFORM_OPERATOR"
+ ],
+ "hand_lines": [
+  "permission: platform-pricing.pglite-server.mjs operator grant operations (test seed only)",
+  "permission: production-mode-admission-census.spec.ts PRICING_GAPS (classification only; no guard, route, role or catalogue row changed)",
+  "permission: G3.3.payroll-rows.spec-helper.ts (test only)",
+  "money and tenant: no production line changed"
+ ],
+ "tests": {
+  "folders": "backend jest src/release-authority src/common src/release-catalogue src/platform-pricing src/university",
+  "base_unit": "Tests: 27 failed, 16786 passed, 16813 total (23 suites failed of 1156)",
+  "head_unit": "Tests: 24 failed, 16791 passed, 16815 total (21 suites failed of 1156)",
+  "base_repo_contract": "Tests: 13 failed, 433 passed, 446 total (6 suites failed of 53)",
+  "head_repo_contract": "Tests: 9 failed, 437 passed, 446 total (5 suites failed of 53)",
+  "new_failures_on_head": "none",
+  "still_failing_suites_on_head_and_base": [
+   "src/common/SEC-F18.run-anchored-pattern.spec.ts",
+   "src/common/build-excluded-imports.spec.ts",
+   "src/common/domain-persistence-contract/feature-14-contract-rows.spec.ts",
+   "src/common/fr-020-no-direct-secret-env.spec.ts",
+   "src/common/guards/FR-004.attendance-journey-denied.spec.ts",
+   "src/common/provider-key-census.spec.ts",
+   "src/common/raw-sql-identifier-guards.spec.ts",
+   "src/common/security-content/feature-79-row-proofs.spec.ts",
+   "src/common/security-content/fr-001-route-inventory.spec.ts",
+   "src/common/security-content/fr-014-list-pagination-caps.spec.ts",
+   "src/common/separation-of-duty.census.spec.ts",
+   "src/common/tenancy/G3.3.first-half-operations.spec.ts",
+   "src/common/validation/G3.6.release-route-validation-census.spec.ts",
+   "src/common/validation/api-dto-errors-fr-002.spec.ts",
+   "src/common/validation/dto-invariants.spec.ts",
+   "src/common/validation/openapi-projected-response.spec.ts",
+   "src/common/validation/response-projection-route-wide.spec.ts",
+   "src/release-authority/tcb-import-closure.spec.ts",
+   "src/release-catalogue/release-catalogue-fr-007.spec.ts",
+   "src/release-catalogue/release-catalogue-rows15-22.spec.ts",
+   "src/university/research-catalogue/research-catalogue.http.spec.ts",
+   "src/common/invariants/time-tenant-calendar-day.repo-contract.test.ts",
+   "src/common/surface-repo-conformance.repo-contract.test.ts",
+   "src/common/validation/wire-contract-roundtrip.repo-contract.test.ts",
+   "src/release-authority/boot-baseline-v2.repo-contract.test.ts",
+   "src/release-authority/release-root-selected-ids.repo-contract.test.ts"
+  ],
+  "backend_tsc": "npx-equivalent pnpm --filter backend exec tsc --noEmit -p tsconfig.json: exit 0",
+  "portal_typecheck": "portal typecheck: 0 errors (baseline 0); PASS",
+  "unbounded_queries": "PASS: 9129 backend files, 1907 findMany calls, zero unbounded",
+  "god_files": "PASS: 8534 source files scanned with four per-tree floors"
+ },
+ "gitleaks": "gitleaks 8.28.0 git --log-opts=origin/dev..HEAD: no leaks found (exit 0); rerun on the report commit before the push",
+ "missing": [
+  {
+   "what": "28 catalogue ids still have no G3.3 first-half row (enrolment prerequisite and membership, research catalogue, qualifications and conflicts, publication policy, communication audience and quiet hours, attendance register); not in this brief",
+   "at": "backend/src/common/tenancy/G3.3.first-half-operations.spec.ts:1250"
+  },
+  {
+   "what": "separation-of-duty census leaves 31 catalogue ids unclassified; same on base",
+   "at": "backend/src/common/separation-of-duty.census.spec.ts"
+  },
+  {
+   "what": "feature 77 FR-025 also names two different clauses (thesis reads and research catalogue); the brief named only 026 and 027",
+   "at": "features/feature-77-research-supervision.md:157-158"
+  },
+  {
+   "what": "JOIN STEP: scripts/profile-r2-per-id-traceability.mjs --check is OK on base and DRIFT on head; receipt not written because the brief bars receipt edits; run --write",
+   "at": "docs/product/receipts/PROFILE-R2-PER-ID-TRACEABILITY.md"
+  },
+  {
+   "what": "the other items the 8ac report lists as open (G3.4 pins, persistence findings, RLS class entries, J172 admission matrix) were not touched",
+   "at": "docs/evidence/cloud-reports/b1231-join-integration-8ac-report.json"
+  },
+  {
+   "what": "no new migration; no controller, DTO shape or generated contract changed",
+   "at": "n/a"
+  }
+ ],
+ "observations": [
+  "PayrollCapabilityGuard reads only sub and tenant_id and has no impersonation check of its own (backend/src/staff/payroll/payroll-capability.guard.ts canActivate). Harmless while the shipped source grants nothing; check before any real grant source is bound. Whether another layer refuses impersonation on payroll routes was not verified.",
+  "Not verified: that any product route writes saas.catalog.manage or saas.catalog.approve into access_grants.operations (bar point 4 for platform pricing)."
+ ],
+ "questions": [],
+ "owner_must_add": [],
+ "migration_numbers_needed": 0
+}

@@ -179,6 +179,10 @@ const TWO_ACTOR_ENTRIES: readonly TwoActorRow[] = [
     id: 'platform.pricing.school_offer.approve',
     proofs: ['src/platform-pricing/price-list.service.spec.ts'],
   },
+  {
+    id: 'platform.plan_entitlements.publish',
+    proofs: ['src/platform/plan-entitlement.service.spec.ts'],
+  },
   { id: 'finance.settlement.record_manual', proofs: [FR_011, REVERSAL_PROOF] },
   { id: 'finance.correction.prepare', proofs: [FR_011] },
   { id: 'finance.correction.approve', proofs: [FR_011] },
@@ -377,6 +381,92 @@ const TWO_ACTOR_ENTRIES: readonly TwoActorRow[] = [
     id: 'admissions.capacity.version.publish',
     proofs: ['src/admissions-publication-http/capacity.http.spec.ts'],
   },
+  // Lanes 4 join: each entry's text names a second actor who must differ.
+  {
+    id: 'access.duty_rules.platform.approve',
+    proofs: ['src/auth/duty-conflicts/duty-rules.service.spec.ts'],
+  },
+  {
+    id: 'access.duty_rules.platform.publish',
+    proofs: ['src/auth/duty-conflicts/duty-rules.service.spec.ts'],
+  },
+  {
+    id: 'access.duty_rules.school.approve',
+    proofs: [
+      'src/auth/duty-conflicts/duty-rules.service.spec.ts',
+      'src/auth/duty-conflicts/duty-rules.approver-binding.spec.ts',
+    ],
+  },
+  {
+    id: 'access.duty_rules.school.publish',
+    proofs: [
+      'src/auth/duty-conflicts/duty-rules.service.spec.ts',
+      'src/auth/duty-conflicts/duty-rules.approver-binding.spec.ts',
+    ],
+  },
+  {
+    id: 'profile.cells.publish',
+    proofs: ['src/cohort-profiles/profile-cell-lifecycle.spec.ts'],
+  },
+  {
+    id: 'release.cohort_membership.publish',
+    proofs: ['src/cohort-profiles/cohort-membership-lifecycle.spec.ts'],
+  },
+  {
+    id: 'communication.audience.publish',
+    proofs: ['src/communication/audiences/comm-approver.binding.spec.ts'],
+  },
+  {
+    id: 'communication.quiet_hours.sign',
+    proofs: ['src/communication/audiences/comm-approver.binding.spec.ts'],
+  },
+  // Feature 36 FR-018b: the author never publishes.
+  {
+    id: 'saas.cancellation_terms.draft',
+    proofs: ['src/tenancy-lifecycle/cancellation-terms.FR-018b.spec.ts'],
+  },
+  {
+    id: 'saas.cancellation_terms.publish',
+    proofs: ['src/tenancy-lifecycle/cancellation-terms.FR-018b.spec.ts'],
+  },
+  {
+    id: 'saas.catalog.offer_draft',
+    proofs: ['src/tenancy-lifecycle/commercial-offer.FR-008.spec.ts'],
+  },
+  {
+    id: 'saas.catalog.offer_approve',
+    proofs: ['src/tenancy-lifecycle/commercial-offer.FR-008.spec.ts'],
+  },
+  {
+    id: 'profile.locale.admit',
+    proofs: [
+      'src/auth/role-grants/authority-source.operator-drafts.repo-contract.test.ts',
+    ],
+  },
+  {
+    id: 'ops.signal_inventory.approve',
+    proofs: [
+      'src/auth/role-grants/authority-source.operator-drafts.repo-contract.test.ts',
+    ],
+  },
+  {
+    id: 'ops.signal_inventory.draft',
+    proofs: [
+      'src/auth/role-grants/authority-source.operator-drafts.repo-contract.test.ts',
+    ],
+  },
+  {
+    id: 'release.manifest.admit',
+    proofs: [
+      'src/auth/role-grants/authority-source.operator-drafts.repo-contract.test.ts',
+    ],
+  },
+  {
+    id: 'release.manifest.transition',
+    proofs: [
+      'src/auth/role-grants/authority-source.operator-drafts.repo-contract.test.ts',
+    ],
+  },
 ];
 
 /** Open rules and policy-dependent principal separation. Printed, not failed. */
@@ -403,6 +493,16 @@ const SINGLE_ACTOR_ENTRIES: readonly string[] = [
   // Feature 24 SV-8: the recorded owner alone reads and sets; no second actor.
   'school.institution_type.list',
   'school.institution_type.pick',
+  // Feature 36 FR-018b reads.
+  'saas.cancellation_terms.organizations',
+  'saas.cancellation_terms.list',
+  // Feature 77 FR-032: the enrolled student alone; no second actor.
+  'university.research_thesis.submit',
+  // Supporting reads of the thesis screens: read-only; no second actor.
+  'university.research_thesis.own_project_list',
+  'university.research_thesis.dvc_list',
+  'university.research_thesis.dvc_stats',
+  'university.research_thesis.dvc_pending_list',
   // Feature 30 FR-096/FR-097 school set-up and feature 38's assignment list:
   // one actor writes or reads; the routes name no second actor.
   'academic.grade_level.create',
@@ -471,9 +571,33 @@ const SINGLE_ACTOR_ENTRIES: readonly string[] = [
   'notification.inbox.unread-count',
   'notification.inbox.mark-read',
   // Supporting read of a screen: read-only; no second actor.
+  // Class form supporting reads: read-only; no second actor.
+  'classes.class_form.class_list',
+  'classes.class_form.grade_level_list',
+  // Learner batches: one school administrator's own intake run.
+  'enrolment.batch.create',
+  'enrolment.batch.commit',
+  'enrolment.batch.cancel',
+  'enrolment.batch.item.supersede',
+  'enrolment.batch.read',
+  'enrolment.batch.item.list',
+  // Supporting reads of screens: read-only; no second actor.
+  'academic.assessment_definition.list',
+  'academic.assessment_assignment.list_mine',
   'assessments.assessment.list',
   // Supporting read of a screen: read-only; no second actor.
   'publication.grade.review_queue.read',
+  // Supporting read of a screen: read-only; no second actor.
+  // Supporting read of a screen: read-only; no second actor.
+  'academic.assessment_assignment.list_school',
+  // Supporting read of a screen: read-only; no second actor.
+  'academic.level_structure.list',
+  // Supporting read of a screen: read-only; no second actor.
+  'academic.subject.list',
+  // Supporting read of a screen: read-only; no second actor.
+  // Supporting read of a screen: read-only; no second actor.
+  // Supporting read of a screen: read-only; no second actor.
+  'students.picker.list',
   'meta.health.liveness',
   'meta.health.readiness',
   'meta.version_policy.check',
@@ -596,9 +720,7 @@ const SINGLE_ACTOR_ENTRIES: readonly string[] = [
   'academic.subject.archive',
   'academic.subject.in_force',
   // Feature 24 LG-6 and LG-7: effect-free reads, no second actor.
-  'academic.level_structure.list',
   'academic.level_structure.read',
-  'academic.subject.list',
   'academic.subject.read',
   'academic.locale_policy.read',
   // Feature 24 SV-4: the school list of published schema choices; a read.
@@ -730,6 +852,58 @@ const SINGLE_ACTOR_ENTRIES: readonly string[] = [
   'platform.pricing.version.in_force_read',
   'platform.pricing.version.draft',
   'platform.pricing.school_offer.draft',
+  // Plan features: one operator drafts or reads; publishing is above.
+  'platform.plan_entitlements.list',
+  'platform.plan_entitlements.choices',
+  'platform.plan_entitlements.read',
+  'platform.plan_entitlements.draft',
+  // The owner's read of the own contract.
+  'owner.billing.contract_read',
+  // Lanes 4 join: one actor. Owner-only, one roster entry or one named capability; no second actor in the text.
+  'organization.school.create',
+  'organization.school.rename',
+  'organization.school.archive',
+  'organization.school.move',
+  'organization.school.topology_read',
+  'organization.staff.transfer',
+  'organization.staff.transfer_candidates_read',
+  'access.duty_rules.platform.draft_list',
+  'access.duty_rules.platform.draft',
+  'access.duty_rules.school.draft_list',
+  'access.duty_rules.school.draft',
+  'security.release_evidence.record',
+  'profile.cells.draft',
+  'profile.cells.draft_list',
+  'profile.cells.publication_list',
+  'release.cohort_membership.draft',
+  'release.cohort_membership.draft_list',
+  'release.cohort_membership.version_list',
+  'communication.audience.draft',
+  'communication.audience.draft_list',
+  'communication.audience.draft_member_list',
+  'communication.audience.list',
+  'communication.quiet_hours.draft',
+  'communication.quiet_hours.draft_list',
+  'communication.quiet_hours.list',
+  'saas.catalog.offer_list',
+  'profile.claims.check',
+  'profile.budget.record',
+  'release.manifest.read',
+  'release.cohort.read',
+  'platform.tenant.cancel',
+  'tenant.lifecycle.read',
+  'tenant.slug.claim',
+  'tenant.domain.claim',
+  'platform.tenant.delete',
+  // Feature 36 FR-017b AC3: single-owner acts, not approvals.
+  'tenant.cancellation.read',
+  'tenant.slug.read',
+  'tenant.domain.read',
+  'tenant.slug.confirm',
+  'tenant.slug.release',
+  'tenant.domain.verify',
+  'tenant.domain.rotate',
+  'tenant.domain.remove',
 ];
 
 describe('PREFLIGHT G1.6 separation-of-duty census', () => {

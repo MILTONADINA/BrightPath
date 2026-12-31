@@ -104,11 +104,16 @@ export const NAV_OPERATION_BINDINGS: Readonly<Record<string, string>> = Object.f
   // /platform/tenants/:tenantId/subscriptions (saas.activate -> BP-SAAS-ACTIVATE-001);
   // SignalDashboard GET /ops/signals/:journey (ops.signal.read -> BP-OPS-SIGNAL-001).
   '/platform-admin/tenants/provisioning': 'BP-TENANT-PROVISION-001',
+  // Platform route operations bind the exact catalogue id, not a requirement or role.
+  '/platform-admin/plan-features': 'platform.plan_entitlements.list',
   '/platform-admin/tenants/:id/restriction': 'BP-TENANT-RESTRICT-001',
   '/platform-admin/tenants/:id/lifecycle': 'BP-SAAS-ACTIVATE-001',
   '/platform-admin/signals': 'BP-OPS-SIGNAL-001',
   // SV-4: the acting school's named grant, not a role label.
   '/settings/locale-policy/schema-variants': 'academic.level.read',
+  // FR-018b: shown to the operator who holds tenant activation; the server
+  // decides the drafting and publishing duties.
+  '/platform-admin/cancellation-terms': 'BP-SAAS-ACTIVATE-001',
   // List A academic setup (school_administrator in first-school-role.catalogue.ts).
   // Each screen calls only its operation's routes: CalendarVersionsPage the
   // /academic/calendars routes (academic-calendar-version.controller.ts,
@@ -150,15 +155,44 @@ export const NAV_OPERATION_BINDINGS: Readonly<Record<string, string>> = Object.f
   // /finance/students/list-for-statements and /finance/students/:id/statement,
   // both @SchoolCapability('BP-STATEMENT-VIEW-001').
   '/finance/reports': 'BP-STATEMENT-VIEW-001',
+  // Feature 03 LearnerRecordsPage calls /learner-records; drafting is the
+  // activity result, participation or certificate grant (FR-018).
+  '/records/learners': 'activity.result.record',
+  // Feature 62 StaffRecordsPage calls /staffing/schools/:organizationId/... and
+  // the milestone definitions; the other families are in NAV_ALSO_ADMITS.
+  '/records/staff': 'department.manage',
+  // Feature 63 ParticipationDefinitionsPage calls
+  // /analytics/participation/definition-drafts and definition-versions. The
+  // catalogue operation; who publishes is the school-named approver.
+  '/records/participation-indicators': 'analytics.participation_definition.version_list',
   // Feature 41 FR-009e: the tenant owner's screens, admitted by the operations
   // the projection answers for the recorded owner (FR-009d). Appended last.
   '/owner/schools/topology': TENANT_OWNER_OPERATIONS['school.rename'],
+  '/owner/billing': TENANT_OWNER_OPERATIONS['tenant.lifecycle.read'],
+  // Feature 36 J108: the owner's way to the cancel control.
+  '/settings/billing/standing': TENANT_OWNER_OPERATIONS['tenant.lifecycle.read'],
   '/owner/settings/domain': TENANT_OWNER_OPERATIONS['tenant.slug.claim'],
+  // Feature 33 AC-MENU-IR: SecurityIncidentReview lists incidents through
+  // GET /security-ops/incidents, @RequireSecurityCapability('security.incident.review').
+  '/security/incidents': 'security.incident.review',
   '/owner/settings/custom-domain': TENANT_OWNER_OPERATIONS['tenant.domain.claim'],
   '/owner/settings/lifecycle': TENANT_OWNER_OPERATIONS['tenant.lifecycle.read'],
   '/owner/settings/cancellation': TENANT_OWNER_OPERATIONS['tenant.cancel'],
   // Feature 24 SV-8: the routes ask the owner's school-record authority.
   '/owner/schools/institution-type': TENANT_OWNER_OPERATIONS['school.rename'],
+  // Feature 77 FR-025-AC-THESIS-SCREEN: the stored school grant.
+  '/university/dvc/dashboard': 'university.research.thesis.read',
+  // operator claims and signals
+  '/platform-admin/tenant-claims': 'profile.claims.tenant_read',
+  '/platform-admin/check-claims': 'profile.claims.check',
+  '/platform-admin/record-budget': 'profile.budget.record',
+  '/platform-admin/submit-locale': 'profile.locale.evidence_submit',
+  '/platform-admin/admit-locale': 'profile.locale.admit',
+  '/platform-admin/draft-inventory': 'ops.signal_inventory.draft',
+  '/platform-admin/approve-inventory': 'ops.signal_inventory.approve',
+  // P1-3: ClassesManagement reads /classes/form/* and posts /classes, both under
+  // the BP-ACADEMIC-COHORT-001 school grant. Appended last: no grant home moves.
+  '/admin/classes': 'BP-ACADEMIC-COHORT-001',
 });
 
 /**
@@ -166,13 +200,26 @@ export const NAV_OPERATION_BINDINGS: Readonly<Record<string, string>> = Object.f
  * the approving or publishing duty reads the same page (FinanceReversals
  * approval, FeePolicyDraftReadAuthority) and holds no preparer grant.
  */
-export const NAV_ALSO_ADMITS: Readonly<Record<string, string>> = Object.freeze({
+export const NAV_ALSO_ADMITS: Readonly<Record<string, string | readonly string[]>> = Object.freeze({
   '/finance/collection/reversals': 'BP-PAYMENT-REVERSAL-001:APPROVE',
   '/finance/collection/fee-drafts': 'BP-FEE-POLICY-PUBLISH-001',
+  // The other drafting grants, and the named approvers (FR-019, SR-010).
+  '/records/learners': [
+    'activity.participation.record',
+    'learner.certificate_record.version.draft',
+    'learner.record.version.list',
+  ],
+  '/records/staff': [
+    'staffing.subject_assignment.version.draft',
+    'institution.milestone_definition.version.draft',
+    'staffing.department_membership.version.list',
+    'staffing.subject_assignment.version.list',
+    'institution.milestone_definition.version.list',
+  ],
 });
 
 /** Does `admitted` open `route`, whose binding is `bound`? */
 export function opensRoute(route: string, bound: string, admitted: ReadonlySet<string>): boolean {
   const also = Object.prototype.hasOwnProperty.call(NAV_ALSO_ADMITS, route) ? NAV_ALSO_ADMITS[route] : undefined;
-  return [bound, also].some((id) => id !== undefined && admitted.has(id));
+  return [bound, also ?? []].flat().some((id) => admitted.has(id));
 }

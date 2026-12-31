@@ -1,4 +1,5 @@
 import { PrismaService } from '../prisma/prisma.service';
+import type { Prisma } from '@prisma/client';
 import { requireAppliedSchema } from '../common/pending-schema.helper';
 import { INSTITUTION_SETUP_CAPABILITIES as CAP } from '../common/capabilities/institution-model-setup.capabilities';
 import { INSTITUTION_SETUP_SCHEMA } from './organization-institutions-taxonomy.constants';
@@ -36,8 +37,12 @@ export async function appendTaxonomyVersion(
     'intent_id' | 'institution_type' | 'local_label'
   > & { base_version_no: number | null },
   idempotencyKey: string,
-  reason?: string,
+  ownerPick?: {
+    reason: string;
+    assertOwner: (tx: Prisma.TransactionClient) => Promise<void>;
+  },
 ) {
+  const reason = ownerPick?.reason;
   const digest = semanticDigest(CAP.TAXONOMY_APPEND, {
     organization_id: organizationId,
     base_version_no: dto.base_version_no,
@@ -65,6 +70,7 @@ export async function appendTaxonomyVersion(
     }
     try {
       return await prisma.$transaction(async (tx) => {
+        await ownerPick?.assertOwner(tx);
         const row = await tx.institution_taxonomy_versions.create({
           data: {
             ...scope,

@@ -96,8 +96,13 @@ describe('school schema variant list (SV-4, SV-AC5)', () => {
             grant_key: randomUUID().replace(/-/g, '').padEnd(64, '0'),
           },
         });
-      await grant('teacher', ['BP-ATTENDANCE-MARK-001']);
-      if (named.length) await grant(null, named);
+      if (named.length) {
+        // FR-072 requires live staff membership, not a user_roles label.
+        await grant('teacher', ['BP-ATTENDANCE-MARK-001']);
+        await grant(null, named);
+      } else {
+        await grant('school_administrator', ['BP-ACADEMIC-LEVEL-001']);
+      }
     });
     return id;
   }
@@ -231,6 +236,20 @@ describe('school schema variant list (SV-4, SV-AC5)', () => {
 
   it('refuses a staff member with no named grant', async () => {
     await read(staffOnly, home.organizationId).expect(403);
+  });
+
+  it('refuses a person without grants, including a role label alone', async () => {
+    const id = randomUUID();
+    await db.seedPeople([id]);
+    await read(id, home.organizationId).expect(403);
+    await replica(async () => {
+      await db.sql(
+        `INSERT INTO public.user_roles (id, user_id, tenant_id, role)
+         VALUES ($1, $2, $3, 'admin')`,
+        [randomUUID(), id, home.tenantId],
+      );
+    });
+    await read(id, home.organizationId).expect(403);
   });
 
   it('gives no data for a sibling school or a school of another tenant', async () => {

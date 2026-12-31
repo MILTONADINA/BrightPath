@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
+import { StepUpRefusal } from '../common/errors/step-up-refusal.exception';
 import { appendTaxonomyVersion } from '../organization/organization-institutions-taxonomy-append.helper';
 import { PrismaService } from '../prisma/prisma.service';
 import type {
@@ -99,7 +100,26 @@ export class SchoolInstitutionTypeService {
         institution_type: dto.institution_type,
       },
       idempotencyKey,
-      dto.reason,
+      {
+        reason: dto.reason,
+        assertOwner: async (tx) => {
+          const owner = await tx.tenant_owner_records.findFirst({
+            where: {
+              tenant_id: actor.tenantId,
+              owner_person_id: actor.userId,
+              recorded_at: { lte: new Date() },
+              ended_at: null,
+            },
+            select: { owner_person_id: true },
+          });
+          if (!owner) {
+            throw new StepUpRefusal(
+              ErrorCode.LIFECYCLE_OPERATION_NOT_GRANTED,
+              'This lifecycle operation is not granted',
+            );
+          }
+        },
+      },
     );
     return {
       organization_id: row.organization_id,

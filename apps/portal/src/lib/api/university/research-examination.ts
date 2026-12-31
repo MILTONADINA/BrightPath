@@ -262,3 +262,31 @@ export async function fetchResearchDeadlineState(
   );
   return response.data;
 }
+
+// ---------------------------------------------------------------- FR-011 / FR-032 thesis submission
+
+export interface ResearchThesisSubmissionBody {
+  projectId: string;
+  content_digest: string;
+}
+
+/** submissionView: the version-bound receipt. */
+export interface ResearchThesisReceipt {
+  id: string;
+  project_id: string;
+  version: number;
+  receipt_id: string;
+  created_at: string;
+}
+
+export async function submitThesis(
+  intentId: string,
+  body: ResearchThesisSubmissionBody,
+): Promise<ResearchThesisReceipt> {
+  const response = await backendApi.post<ResearchThesisReceipt>(
+    projectPath(body.projectId, 'submissions'),
+    { intent_id: intentId, content_digest: body.content_digest },
+    intentHeaders(intentId),
+  );
+  return response.data;
+}

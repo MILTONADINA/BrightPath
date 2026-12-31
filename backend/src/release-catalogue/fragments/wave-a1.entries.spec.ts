@@ -1,6 +1,7 @@
 import type { Type } from '@nestjs/common';
 import { validateCatalogue } from '../../common/release-operation-catalogue.helper';
 import { DepartmentMembershipController } from '../../departments/school-records/department-membership.controller';
+import { RecordChoicesController } from '../../departments/school-records/record-choices.controller';
 import { SubjectAssignmentController } from '../../hod/subject-assignments/subject-assignment.controller';
 import { MilestoneDefinitionController } from '../../institution/services/milestone-definitions/milestone-definition.controller';
 import { LearnerRecordController } from '../../students/learner-records/learner-record.controller';
@@ -9,6 +10,7 @@ import { WAVE_A1_CATALOGUE_ENTRIES } from './wave-a1.entries';
 
 const CONTROLLERS: Type[] = [
   DepartmentMembershipController,
+  RecordChoicesController,
   SubjectAssignmentController,
   MilestoneDefinitionController,
   LearnerRecordController,
@@ -26,7 +28,7 @@ const compiled = compiledBindingsOf(
 
 describe('wave a1 release catalogue fragment', () => {
   it('passes the catalogue checks, one complete entry for every route of the wave', () => {
-    expect(compiled).toHaveLength(14);
+    expect(compiled).toHaveLength(15);
     expect(
       validateCatalogue(WAVE_A1_CATALOGUE_ENTRIES, compiled, ['backend'])
         .findings,

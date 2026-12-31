@@ -2,6 +2,8 @@ import { requestGrantPrincipalId } from '../../common/request-identity';
 import {
   Body,
   Controller,
+  Get,
+  Query,
   Param,
   ParseUUIDPipe,
   Post,
@@ -15,6 +17,7 @@ import {
   ApiForbiddenResponse,
   ApiNotFoundResponse,
   ApiOperation,
+  ApiOkResponse,
   ApiParam,
   ApiTags,
   ApiUnauthorizedResponse,
@@ -34,15 +37,13 @@ import {
   TenancyLifecycleSlugTransitionDto,
 } from './dto/slug-claim.dto';
 import { AdmitsRecordedTenantOwner } from '../../auth/role-grants/recorded-owner-route.helper';
+import {
+  OwnerClaimsQueryDto,
+  OwnerSlugClaimsDto,
+} from './dto/owner-claims.dto';
 
-/**
- * BP-TENANT-SLUG-CLAIM-001 (feature 36 FR-024). `/platform` is a namespace
- * here, not operator authority: the predicate is the caller's own tenant
- * (server-derived from the verified principal), never the path id alone.
- * The capability is deny-by-default (OWNER-GRANT-001); O-36-3 makes slugs
- * platform-assigned, so the tenant route stays refused until a grant exists.
- */
 @ApiTags('Tenancy Lifecycle')
+@ApiParam({ name: 'tenantId', format: 'uuid' })
 @ApiBearerAuth('supabase-jwt')
 @ApiUnauthorizedResponse({ description: 'Unauthorized' })
 @ApiForbiddenResponse({ description: 'LIFECYCLE.OPERATION.NOT_GRANTED' })
@@ -66,9 +67,20 @@ export class SlugClaimController {
     return actor;
   }
 
+  @Get()
+  @ApiOperation({ summary: 'Resume active slug claims of the recorded owner' })
+  @ApiOkResponse({ type: OwnerSlugClaimsDto })
+  async list(
+    @Param('tenantId', ParseUUIDPipe) tenantId: string,
+    @Query() query: OwnerClaimsQueryDto,
+    @Req() req: RoleScopedRequest & Request,
+  ): Promise<OwnerSlugClaimsDto> {
+    await this.caller(req, tenantId);
+    return this.slugs.list(tenantId, query.cursor);
+  }
+
   @Post()
   @ApiOperation({ summary: 'Reserve a tenant slug (TENANT_SLUG_RESERVE)' })
-  @ApiParam({ name: 'tenantId', format: 'uuid' })
   @ApiCreatedResponse({
     type: TenancyLifecycleSlugClaimResponseDto,
     description:
@@ -88,7 +100,6 @@ export class SlugClaimController {
 
   @Post(':claimId/confirm')
   @ApiOperation({ summary: 'Confirm a reserved slug (TENANT_SLUG_CONFIRM)' })
-  @ApiParam({ name: 'tenantId', format: 'uuid' })
   @ApiParam({ name: 'claimId', format: 'uuid' })
   @ApiCreatedResponse({ type: TenancyLifecycleSlugClaimResponseDto })
   @ApiConflictResponse({
@@ -106,7 +117,6 @@ export class SlugClaimController {
 
   @Post(':claimId/release')
   @ApiOperation({ summary: 'Release a slug claim (TENANT_SLUG_RELEASE)' })
-  @ApiParam({ name: 'tenantId', format: 'uuid' })
   @ApiParam({ name: 'claimId', format: 'uuid' })
   @ApiCreatedResponse({ type: TenancyLifecycleSlugClaimResponseDto })
   @ApiConflictResponse({

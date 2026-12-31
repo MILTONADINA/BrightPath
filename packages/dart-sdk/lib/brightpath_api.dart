@@ -4000,6 +4000,10 @@ export 'package:brightpath_api/src/model/record_boundary_year_choice_page_dto.da
 export 'package:brightpath_api/src/model/record_calendar_interval_dto.dart';
 export 'package:brightpath_api/src/model/record_capacity_dto.dart';
 export 'package:brightpath_api/src/model/record_career_interest_dto.dart';
+export 'package:brightpath_api/src/model/record_choice_dto.dart';
+export 'package:brightpath_api/src/model/record_choice_page_dto.dart';
+export 'package:brightpath_api/src/model/record_choice_page_meta_dto.dart';
+export 'package:brightpath_api/src/model/record_choices_controller_list200_response.dart';
 export 'package:brightpath_api/src/model/record_conflict_check_dto.dart';
 export 'package:brightpath_api/src/model/record_custody_gap_dto.dart';
 export 'package:brightpath_api/src/model/record_decision_dto.dart';

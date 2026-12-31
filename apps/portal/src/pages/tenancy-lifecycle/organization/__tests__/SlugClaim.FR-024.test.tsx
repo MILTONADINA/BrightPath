@@ -37,13 +37,14 @@ const claim = (over: Record<string, unknown> = {}) => ({
 });
 
 async function reserve(slug = 'hillside') {
-  await userEvent.type(screen.getByLabelText(/Organization address/), slug);
+  await userEvent.type(await screen.findByLabelText(/Organization address/), slug);
   await userEvent.click(screen.getByRole('button', { name: 'Reserve' }));
 }
 
 describe('FR-024 slug claim panel', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    api.backendApi.get.mockResolvedValue({ data: { items: [], next_cursor: null } });
     Object.defineProperty(navigator, 'onLine', { value: true, configurable: true });
   });
 

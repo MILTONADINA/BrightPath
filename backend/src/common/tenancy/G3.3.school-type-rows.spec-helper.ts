@@ -18,7 +18,10 @@ import { table } from '../../auth/role-grants/role-grants.spec-helper';
 import { PrismaTenantOwnerRecords } from '../../auth/role-grants/tenant-owner-records.store';
 import { RolesGuard } from '../../auth/roles.guard';
 import { PrismaService } from '../../prisma/prisma.service';
-import { SchoolInstitutionTypeController } from '../../tenancy-lifecycle/school-institution-type.controller';
+import {
+  SchoolInstitutionTypeController,
+  SchoolTypeOwnerGuard,
+} from '../../tenancy-lifecycle/school-institution-type.controller';
 import { SchoolInstitutionTypeService } from '../../tenancy-lifecycle/school-institution-type.service';
 import {
   TENANCY_LIFECYCLE_GRANTS,
@@ -51,6 +54,7 @@ const NOT_GRANTED = `403 ${ErrorCode.LIFECYCLE_OPERATION_NOT_GRANTED}`;
 
 export const proveSchoolTypeOwner: Prover = async (route) => {
   requireGuard(route, RolesGuard);
+  requireGuard(route, SchoolTypeOwnerGuard);
   requireHandler(route, SchoolInstitutionTypeController, 'list', 'pick');
   const lists = route.handler.name === 'list';
   const records: Record<string, unknown>[] = [];
@@ -156,6 +160,9 @@ export const proveSchoolTypeOwner: Prover = async (route) => {
     return outcome(
       async () => {
         await roles.canActivate(routeContext(route, req));
+        await new SchoolTypeOwnerGuard(authority).canActivate(
+          routeContext(route, req),
+        );
         return lists
           ? controller.list({}, req)
           : controller.pick(LEAF_A1, {} as never, req, 'key-1');

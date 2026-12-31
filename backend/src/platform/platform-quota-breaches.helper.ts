@@ -42,6 +42,9 @@ type QuotaBreachRow = Omit<QuotaBreach, 'current_value'> & {
  * `tier`, so we bridge tenant_subscription -> plan_catalog (by name) ->
  * plan_definitions.tier -> plan_entitlements.plan_tier.
  *
+ * The entitlement in force is picked by the rule of the database view
+ * current_plan_entitlements: the highest version already effective.
+ *
  * A query failure PROPAGATES. Returning [] on error is the same lie as the
  * phantom-table [] was: the tile renders its `QueryUnavailable` branch on a
  * rejected query, and "we could not check" must never be shown as "0 breaches".
@@ -61,7 +64,13 @@ export async function fetchQuotaBreaches(
         JOIN tenant_subscription ts ON ts.tenant_id = qc.tenant_id
         JOIN plan_catalog pc ON ts.plan_id = pc.id
         JOIN plan_definitions pd ON pd.name = pc.name
-        JOIN plan_entitlements pe ON pe.plan_tier = pd.tier AND pe.feature_key = qc.counter_key
+        JOIN (
+          SELECT DISTINCT ON (e.plan_tier, e.feature_key)
+            e.plan_tier, e.feature_key, e.limit_value
+          FROM plan_entitlements e
+          WHERE e.draft_id IS NULL OR e.effective_at <= NOW()
+          ORDER BY e.plan_tier, e.feature_key, e.version DESC NULLS LAST
+        ) pe ON pe.plan_tier = pd.tier AND pe.feature_key = qc.counter_key
         WHERE qc.current_value > pe.limit_value
           AND pe.limit_value > 0
           AND qc.period_start <= NOW()

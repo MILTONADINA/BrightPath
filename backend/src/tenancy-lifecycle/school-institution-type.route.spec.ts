@@ -243,7 +243,9 @@ describe('the owner picks the institution type (SV-8, SV-AC9)', () => {
       })
       .compile();
     app = module.createNestApplication();
-    app.useGlobalInterceptors(new IdempotencyInterceptor(module.get(PrismaService)));
+    app.useGlobalInterceptors(
+      new IdempotencyInterceptor(module.get(PrismaService)),
+    );
     app.useGlobalPipes(new BrightPathValidationPipe());
     await app.init();
   });
@@ -255,7 +257,9 @@ describe('the owner picks the institution type (SV-8, SV-AC9)', () => {
       [API_REPLAY_RETENTION_ENV]: String(2 * DAY),
     });
   });
-  afterEach(() => jest.restoreAllMocks());
+  afterEach(() => {
+    jest.restoreAllMocks();
+  });
 
   afterAll(async () => {
     await app?.close();
@@ -438,12 +442,14 @@ describe('the owner picks the institution type (SV-8, SV-AC9)', () => {
     expect((await send().expect(201)).body).toEqual(first.body);
     await elevate(Date.now() - DAY);
     await send().expect(403);
-    expect((await rows()).filter((row) => row.startsWith(other.schoolId))).toEqual([
-      `${other.schoolId}:1:PRIMARY`,
-    ]);
-    expect(await db.sql(
-      `SELECT user_id FROM public.audit_logs WHERE tenant_id = $1 AND action = 'taxonomy.version.appended'`,
-      [other.tenantId],
-    )).toEqual([{ user_id: other.owner }]);
+    expect(
+      (await rows()).filter((row) => row.startsWith(other.schoolId)),
+    ).toEqual([`${other.schoolId}:1:PRIMARY`]);
+    expect(
+      await db.sql(
+        `SELECT user_id FROM public.audit_logs WHERE tenant_id = $1 AND action = 'taxonomy.version.appended'`,
+        [other.tenantId],
+      ),
+    ).toEqual([{ user_id: other.owner }]);
   });
 });

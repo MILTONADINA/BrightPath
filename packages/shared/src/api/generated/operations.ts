@@ -3495,6 +3495,26 @@ export const API_OPERATIONS = {
     path: '/api/v1/calendar/export/ical',
     tags: ['Calendar'],
   },
+  CancellationTermsController_draft: {
+    method: 'POST',
+    path: '/api/v1/platform/cancellation-terms/{tenantId}/versions',
+    tags: ['Tenancy Lifecycle'],
+  },
+  CancellationTermsController_organizations: {
+    method: 'GET',
+    path: '/api/v1/platform/cancellation-terms/organizations',
+    tags: ['Tenancy Lifecycle'],
+  },
+  CancellationTermsController_publish: {
+    method: 'POST',
+    path: '/api/v1/platform/cancellation-terms/{tenantId}/versions/{versionId}/publications',
+    tags: ['Tenancy Lifecycle'],
+  },
+  CancellationTermsController_versions: {
+    method: 'GET',
+    path: '/api/v1/platform/cancellation-terms/{tenantId}/versions',
+    tags: ['Tenancy Lifecycle'],
+  },
   CapacityPublicationController_list: {
     method: 'GET',
     path: '/api/v1/admissions/schools/{organizationId}/capacity/records',
@@ -3519,6 +3539,16 @@ export const API_OPERATIONS = {
     method: 'PUT',
     path: '/api/v1/students/child-consent-policy',
     tags: ['Students'],
+  },
+  ClassFormChoicesController_classes: {
+    method: 'GET',
+    path: '/api/v1/classes/form/classes',
+    tags: ['Classes'],
+  },
+  ClassFormChoicesController_gradeLevels: {
+    method: 'GET',
+    path: '/api/v1/classes/form/grade-levels',
+    tags: ['Classes'],
   },
   ClassTeacherController_assign: {
     method: 'PUT',
@@ -4889,6 +4919,11 @@ export const API_OPERATIONS = {
     method: 'POST',
     path: '/api/v1/documents/upload-file',
     tags: ['Documents'],
+  },
+  DomainClaimController_list: {
+    method: 'GET',
+    path: '/api/v1/platform/tenants/{tenantId}/domain-claims',
+    tags: ['Tenancy Lifecycle'],
   },
   DomainClaimController_remove: {
     method: 'POST',
@@ -10960,6 +10995,11 @@ export const API_OPERATIONS = {
     path: '/api/v1/owner/principal-transfer-requests',
     tags: ['Owner'],
   },
+  OwnerContractController_read: {
+    method: 'GET',
+    path: '/api/v1/owner/billing/contract',
+    tags: ['Entitlements'],
+  },
   OwnerController_findOrganization: {
     method: 'GET',
     path: '/api/v1/owner/organizations/{id}',
@@ -11334,6 +11374,31 @@ export const API_OPERATIONS = {
     method: 'GET',
     path: '/api/v1/payroll/runs',
     tags: ['Payroll'],
+  },
+  PlanEntitlementController_choices: {
+    method: 'GET',
+    path: '/api/v1/platform/plan-entitlements/choices',
+    tags: ['Platform Pricing'],
+  },
+  PlanEntitlementController_draft: {
+    method: 'POST',
+    path: '/api/v1/platform/plan-entitlements',
+    tags: ['Platform Pricing'],
+  },
+  PlanEntitlementController_list: {
+    method: 'GET',
+    path: '/api/v1/platform/plan-entitlements',
+    tags: ['Platform Pricing'],
+  },
+  PlanEntitlementController_publish: {
+    method: 'POST',
+    path: '/api/v1/platform/plan-entitlements/{id}/publish',
+    tags: ['Platform Pricing'],
+  },
+  PlanEntitlementController_read: {
+    method: 'GET',
+    path: '/api/v1/platform/plan-entitlements/{id}',
+    tags: ['Platform Pricing'],
   },
   PlanTemplatesController_create: {
     method: 'POST',
@@ -12466,6 +12531,11 @@ export const API_OPERATIONS = {
     method: 'POST',
     path: '/api/v1/finance/writeoffs',
     tags: ['Finance'],
+  },
+  RecordChoicesController_list: {
+    method: 'GET',
+    path: '/api/v1/school-records/choices',
+    tags: ['Departments'],
   },
   RecoveryCeremonyController_completeRecovery: {
     method: 'POST',
@@ -13887,6 +13957,11 @@ export const API_OPERATIONS = {
     path: '/api/v1/platform/tenants/{tenantId}/slug-claims/{claimId}/confirm',
     tags: ['Tenancy Lifecycle'],
   },
+  SlugClaimController_list: {
+    method: 'GET',
+    path: '/api/v1/platform/tenants/{tenantId}/slug-claims',
+    tags: ['Tenancy Lifecycle'],
+  },
   SlugClaimController_release: {
     method: 'POST',
     path: '/api/v1/platform/tenants/{tenantId}/slug-claims/{claimId}/release',
@@ -14120,6 +14195,11 @@ export const API_OPERATIONS = {
   StudentsPagesController_classSection: {
     method: 'GET',
     path: '/api/v1/students/{id}/class-section',
+    tags: ['Students'],
+  },
+  StudentsPickerController_list: {
+    method: 'GET',
+    path: '/api/v1/students/picker',
     tags: ['Students'],
   },
   StudentsProfileController_bulkImportStudents: {
@@ -14658,6 +14738,11 @@ export const API_OPERATIONS = {
   },
   TenantCancellationController_cancel: {
     method: 'POST',
+    path: '/api/v1/platform/tenants/{tenantId}/cancellations',
+    tags: ['Tenancy Lifecycle'],
+  },
+  TenantCancellationController_review: {
+    method: 'GET',
     path: '/api/v1/platform/tenants/{tenantId}/cancellations',
     tags: ['Tenancy Lifecycle'],
   },
@@ -16546,11 +16631,6 @@ export const API_OPERATIONS = {
     path: '/api/v1/university/research',
     tags: ['University'],
   },
-  UniversityDashboardController_getThesisSubmissions: {
-    method: 'GET',
-    path: '/api/v1/university/dvc/thesis',
-    tags: ['University'],
-  },
   UniversityDashboardController_getVCAnnouncements: {
     method: 'GET',
     path: '/api/v1/university/vc/announcements',
@@ -17081,6 +17161,11 @@ export const API_OPERATIONS = {
     path: '/api/v1/university/research/{id}/grants/{grantId}/revoke',
     tags: ['University'],
   },
+  UniversityResearchOwnProjectsController_list: {
+    method: 'GET',
+    path: '/api/v1/university/research/own/projects',
+    tags: ['University'],
+  },
   UniversityResearchProgressController_createCheckIn: {
     method: 'POST',
     path: '/api/v1/university/research/{id}/progress',
@@ -17200,6 +17285,16 @@ export const API_OPERATIONS = {
     method: 'POST',
     path: '/api/v1/tertiary/waitlist/offers',
     tags: ['Tertiary Registration'],
+  },
+  UniversityThesisListController_list: {
+    method: 'GET',
+    path: '/api/v1/university/dvc/thesis',
+    tags: ['University'],
+  },
+  UniversityThesisListController_pending: {
+    method: 'GET',
+    path: '/api/v1/university/dvc/pending/thesis',
+    tags: ['University'],
   },
   UniversityWriteController_createCourseOffering: {
     method: 'POST',

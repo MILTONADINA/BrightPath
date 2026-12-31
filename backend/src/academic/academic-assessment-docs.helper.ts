@@ -2,6 +2,7 @@ import { applyDecorators } from '@nestjs/common';
 import { ApiOkResponse } from '@nestjs/swagger';
 import {
   AssessmentDefinitionVersionPageDto,
+  AssessmentDefinitionListPageDto,
   AssessmentPolicyVersionPageDto,
 } from './dto/academic-assessment-page-response.dto';
 
@@ -22,7 +23,7 @@ export function ApiAssessmentPolicyPageOk() {
 export function ApiAssessmentDefinitionListOk() {
   return applyDecorators(
     ApiOkResponse({
-      type: AssessmentDefinitionVersionPageDto,
+      type: AssessmentDefinitionListPageDto,
       description:
         'Keyset page of AssessmentDefinitionVersionDto (latest version each)',
     }),

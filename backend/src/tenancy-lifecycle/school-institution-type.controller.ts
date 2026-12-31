@@ -1,8 +1,11 @@
 import {
   Body,
+  type CanActivate,
   Controller,
+  type ExecutionContext,
   Get,
   Headers,
+  Injectable,
   Param,
   ParseUUIDPipe,
   Post,
@@ -41,6 +44,26 @@ import { TenancyLifecycleAuthority } from './tenancy-lifecycle-authority.port';
 
 type OwnerRequest = RoleScopedRequest & Request;
 
+function ownerIdentity(req: OwnerRequest) {
+  return {
+    userId: requestGrantPrincipalId(req),
+    tenantId: requireTenantId(req.user?.tenant_id),
+  };
+}
+
+/** Check the live owner and this session's elevation before even a cache hit. */
+@Injectable()
+export class SchoolTypeOwnerGuard implements CanActivate {
+  constructor(private readonly authority: TenancyLifecycleAuthority) {}
+
+  async canActivate(context: ExecutionContext) {
+    const req = context.switchToHttp().getRequest<OwnerRequest>();
+    const { userId } = ownerIdentity(req);
+    await this.authority.assertGranted(userId, 'school.rename', req);
+    return true;
+  }
+}
+
 /**
  * Feature 24 SV-8: the recorded owner classifies their schools. Both routes ask
  * the owner's school-record authority (`school.rename`: live owner record plus
@@ -51,21 +74,11 @@ type OwnerRequest = RoleScopedRequest & Request;
 @ApiUnauthorizedResponse({ description: 'Unauthorized' })
 @ApiForbiddenResponse({ description: 'LIFECYCLE.OPERATION.NOT_GRANTED' })
 @Controller('organization/school-institution-types')
-@UseGuards(SupabaseGuard, RolesGuard)
+@UseGuards(SupabaseGuard, RolesGuard, SchoolTypeOwnerGuard)
 @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.OWNER, UserRole.ORG_ADMIN)
 @AdmitsRecordedTenantOwner()
 export class SchoolInstitutionTypeController {
-  constructor(
-    private readonly authority: TenancyLifecycleAuthority,
-    private readonly types: SchoolInstitutionTypeService,
-  ) {}
-
-  private async owner(req: OwnerRequest) {
-    const userId = requestGrantPrincipalId(req);
-    const tenantId = requireTenantId(req.user?.tenant_id);
-    await this.authority.assertGranted(userId, 'school.rename', req);
-    return { userId, tenantId };
-  }
+  constructor(private readonly types: SchoolInstitutionTypeService) {}
 
   @Get()
   @ApiOperation({
@@ -76,7 +89,7 @@ export class SchoolInstitutionTypeController {
     @Query() query: SchoolInstitutionTypeQueryDto,
     @Req() req: OwnerRequest,
   ): Promise<SchoolInstitutionTypePageDto> {
-    const { tenantId } = await this.owner(req);
+    const { tenantId } = ownerIdentity(req);
     return this.types.list(tenantId, query);
   }
 
@@ -97,7 +110,7 @@ export class SchoolInstitutionTypeController {
     @Req() req: OwnerRequest,
     @Headers('idempotency-key') key?: string,
   ): Promise<SchoolInstitutionTypeViewDto> {
-    const actor = await this.owner(req);
+    const actor = ownerIdentity(req);
     return this.types.pick(actor, id, dto, requireIdempotencyKey(key));
   }
 }

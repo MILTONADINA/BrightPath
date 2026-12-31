@@ -104,7 +104,7 @@ function VariantEditor({ editor, close, saved }: {
   }
 
   return <Dialog open fullWidth aria-labelledby="variant-editor-title">
-    <form onSubmit={submit}>
+    <form onSubmit={event => { void submit(event); }}>
       <DialogTitle id="variant-editor-title">{publish ? 'Review and publish' : 'Draft a version'}</DialogTitle>
       <DialogContent dividers>
         <Stack spacing={2} sx={{ overflowWrap: 'anywhere', pt: 1 }}>

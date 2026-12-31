@@ -4,7 +4,7 @@
  * confirmed in a second step. Only the transport and the shells are stubbed.
  */
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, within } from '@testing-library/react';
+import { act, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter, Outlet, useRoutes } from 'react-router-dom';
@@ -94,10 +94,13 @@ describe('SV-AC10 the owner picks the institution type', () => {
     const user = userEvent.setup();
     await open();
     const dialog = await choose(user);
-    requestStepUp.mockClear().mockResolvedValue(confirmed);
+    let finish!: (answer: boolean) => void;
+    requestStepUp.mockClear().mockReturnValue(new Promise<boolean>((resolve) => { finish = resolve; }));
     mockPost.mockRejectedValueOnce(httpError(403, 'LIFECYCLE.OPERATION.NOT_GRANTED')).mockResolvedValue({ data: {} });
     await user.dblClick(within(dialog).getByRole('button', { name: 'Confirm' }));
     expect(requestStepUp).toHaveBeenCalledExactlyOnceWith('TENANT_LIFECYCLE');
+    expect(mockPost).toHaveBeenCalledTimes(1);
+    await act(async () => finish(confirmed));
     if (confirmed) {
       expect(await screen.findByText('Hill School is now set to Primary.')).toBeInTheDocument();
       expect(mockPost).toHaveBeenCalledTimes(2);

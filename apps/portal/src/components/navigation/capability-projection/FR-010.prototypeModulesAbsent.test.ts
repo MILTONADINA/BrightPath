@@ -119,10 +119,14 @@ describe('FR-010 prototype modules stay absent', () => {
       // activation dialog POST /platform/tenants/:tenantId/subscriptions (saas.activate);
       // SignalDashboard GET /ops/signals/:journey (ops.signal.read).
       ['/platform-admin/tenants/provisioning', 'BP-TENANT-PROVISION-001'],
+      // Feature 36 J091: pages/platform/PlanFeatures.tsx; every route it calls is
+      // behind PlatformOperatorGrantGuard (a live platform grant).
+      ['/platform-admin/plan-features', 'platform.plan_entitlements.list'],
       ['/platform-admin/tenants/:id/restriction', 'BP-TENANT-RESTRICT-001'],
       ['/platform-admin/tenants/:id/lifecycle', 'BP-SAAS-ACTIVATE-001'],
       ['/platform-admin/signals', 'BP-OPS-SIGNAL-001'],
       ['/settings/locale-policy/schema-variants', 'academic.level.read'],
+      ['/platform-admin/cancellation-terms', 'BP-SAAS-ACTIVATE-001'],
       // Reviewed (list A academic setup, school_administrator): each screen calls only
       // its operation's routes — /academic/calendars, /academic/level-structures (+ the
       // locale-policy read of the same requirement), /academic/subject-versions,
@@ -161,6 +165,12 @@ describe('FR-010 prototype modules stay absent', () => {
       // Review: merge-receipts/verifier-portal-finance-approvals-843446f789.json.
       // supervisor ruling 2026-12-23, owner confirms before main
       ['/finance/reports', 'BP-STATEMENT-VIEW-001'],
+      // Reviewed (feature 03 FR-022, feature 62 SR-012, feature 63 FR-022): the
+      // three record screens call only their record routes and the record
+      // choices; no role admits, each route asks the grant or nomination.
+      ['/records/learners', 'activity.result.record'],
+      ['/records/staff', 'department.manage'],
+      ['/records/participation-indicators', 'analytics.participation_definition.version_list'],
       // Reviewed FR-009e (CTO ruling 2026-12-23): the tenant owner's screens.
       // SchoolTopologySettingsPage reads /organization/school-topology and calls the
       // school routes; TenantClaimsPage calls the slug and domain claim routes. The
@@ -168,7 +178,16 @@ describe('FR-010 prototype modules stay absent', () => {
       // the claim routes assert the grant (assertGranted). The ids are
       // published only by a non-restricted runtime, to the live owner of record (FR-009d).
       ['/owner/schools/topology', 'school.rename'],
+      // Feature 36 J108: OrganizationBilling shows the contract through GET
+      // /owner/billing/contract, decided by tenant.lifecycle.read for the owner.
+      ['/owner/billing', 'tenant.lifecycle.read'],
+      // Feature 36 J108: the standing page holds the cancel control; its routes
+      // decide again on the server.
+      ['/settings/billing/standing', 'tenant.lifecycle.read'],
       ['/owner/settings/domain', 'tenant.slug.claim'],
+      // Reviewed (feature 33 AC-MENU-IR): SecurityIncidentReview lists through
+      // GET /security-ops/incidents, @RequireSecurityCapability('security.incident.review').
+      ['/security/incidents', 'security.incident.review'],
       // Reviewed J041-J043 (tenant owner menu). DomainPage calls only the
       // /platform/tenants/:tenantId/domain-claims routes, which assert the
       // tenant.domain.claim grant (domain-claim.controller.ts).
@@ -182,6 +201,14 @@ describe('FR-010 prototype modules stay absent', () => {
       ['/owner/settings/cancellation', 'tenant.cancel'],
       // Feature 24 SV-8: the school type pick asks the owner's school-record authority.
       ['/owner/schools/institution-type', 'school.rename'],
+      // operator claims and signals: J023–J027 exact operator routes, not school grants.
+      ['/platform-admin/tenant-claims', 'profile.claims.tenant_read'],
+      ['/platform-admin/check-claims', 'profile.claims.check'],
+      ['/platform-admin/record-budget', 'profile.budget.record'],
+      ['/platform-admin/submit-locale', 'profile.locale.evidence_submit'],
+      ['/platform-admin/admit-locale', 'profile.locale.admit'],
+      ['/platform-admin/draft-inventory', 'ops.signal_inventory.draft'],
+      ['/platform-admin/approve-inventory', 'ops.signal_inventory.approve'],
     ]);
     for (const item of prototypeItems) {
       expect(Object.keys(NAV_OPERATION_BINDINGS)).not.toContain(item.href);

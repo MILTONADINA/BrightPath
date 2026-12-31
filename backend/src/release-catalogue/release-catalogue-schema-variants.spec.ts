@@ -19,16 +19,8 @@ const ROUTES = [
     LocalePolicySchoolVariantsController,
     'list',
   ],
-  [
-    'school.institution_type.list',
-    SchoolInstitutionTypeController,
-    'list',
-  ],
-  [
-    'school.institution_type.pick',
-    SchoolInstitutionTypeController,
-    'pick',
-  ],
+  ['school.institution_type.list', SchoolInstitutionTypeController, 'list'],
+  ['school.institution_type.pick', SchoolInstitutionTypeController, 'pick'],
 ] as const;
 
 function bindingOf(

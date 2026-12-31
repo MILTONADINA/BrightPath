@@ -138,7 +138,10 @@ const subjectsInForceDriver: ListDriver = async (total, limit, cursor) => {
 
 const schoolVariants: ListDriver = async (total, limit, cursor) => {
   const table = keysetTable(
-    Array.from({ length: total }, (_, i) => ({ id: seededId(i), effective_from: at })),
+    Array.from({ length: total }, (_, i) => ({
+      id: seededId(i),
+      effective_from: at,
+    })),
     'id',
   );
   const db = await prismaStub({

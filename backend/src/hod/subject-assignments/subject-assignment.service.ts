@@ -40,10 +40,11 @@ export const SUBJECT_ASSIGNMENT_RULES: SchoolRecordRules<
         where: { ...inSchool, id: input.staff_id, deleted_at: null },
         select: { user_id: true },
       }),
-      // Subjects and academic years are tenant data: no school column.
+      // Academic years are tenant data. A subject is too, unless a school's
+      // own subject version wrote it (SR-015).
       prisma.subjects.findFirst({
         where: { ...inTenant, id: input.subject_id },
-        select: { id: true },
+        select: { id: true, source_organization_id: true },
       }),
       input.class_id
         ? prisma.classes.findFirst({
@@ -58,7 +59,11 @@ export const SUBJECT_ASSIGNMENT_RULES: SchoolRecordRules<
           })
         : true,
     ]);
-    if (!staff || !subject || !schoolClass || !year) throw refuse('NOT_FOUND');
+    const elsewhere =
+      subject?.source_organization_id &&
+      subject.source_organization_id !== scope.schoolId;
+    if (!staff || !subject || elsewhere || !schoolClass || !year)
+      throw refuse('NOT_FOUND');
     return {
       subjectUserId: staff.user_id,
       fields: {

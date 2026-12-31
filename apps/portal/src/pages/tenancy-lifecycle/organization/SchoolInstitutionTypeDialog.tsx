@@ -2,7 +2,9 @@
  * Feature 24 SV-8: choose a type with a reason, then confirm. The pick is made
  * once; a retry of the same entries reuses the same intent.
  */
-import { useState } from 'react';
+import { useRef, useState } from 'react';
+import { useStepUp } from '@/components/web-session/useStepUp';
+import { isBffSessionMode } from '@/lib/web-session/session-mode';
 import Alert from '@mui/material/Alert';
 import Button from '@mui/material/Button';
 import Dialog from '@mui/material/Dialog';
@@ -41,6 +43,8 @@ export default function SchoolInstitutionTypeDialog({ school, online, onClose, o
   const [confirming, setConfirming] = useState(false);
   const [intentId, setIntentId] = useState(newIntentId);
   const [saving, setSaving] = useState(false);
+  const pending = useRef(false);
+  const { requestStepUp } = useStepUp();
   const [error, setError] = useState<string | null>(null);
 
   // Other entries are another request, so they take another intent.
@@ -50,15 +54,25 @@ export default function SchoolInstitutionTypeDialog({ school, online, onClose, o
   };
 
   const save = async () => {
-    if (!type) return;
+    if (!type || pending.current || !online) return;
+    pending.current = true;
+    const input = { organizationId: school.organization_id, institutionType: type, reason: reason.trim(), intentId };
     setSaving(true);
     setError(null);
     try {
-      await pickSchoolType({ organizationId: school.organization_id, institutionType: type, reason: reason.trim(), intentId });
+      try {
+        await pickSchoolType(input);
+      } catch (failure) {
+        // FR-009e: owner elevation lapses as NOT_GRANTED. Never loop on a revoked grant.
+        if (refusalCode(failure) !== 'LIFECYCLE.OPERATION.NOT_GRANTED' || !isBffSessionMode()) throw failure;
+        if (!(await requestStepUp('TENANT_LIFECYCLE'))) return;
+        await pickSchoolType(input);
+      }
       onPicked(type);
     } catch (failure) {
       setError(saveFailureMessage(failure, describeRefusal));
     } finally {
+      pending.current = false;
       setSaving(false);
     }
   };

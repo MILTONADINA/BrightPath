@@ -5348,6 +5348,7 @@
 "backend/src/alumni/alumni-reservation-transition.helper.ts",
 "backend/src/alumni/alumni-route-scope.helper.ts",
 "backend/src/alumni/alumni-routes.helper.ts",
+"backend/src/alumni/alumni-second-factor.helper.ts",
 "backend/src/alumni/alumni-self-consent.controller.ts",
 "backend/src/alumni/alumni-self-consent.service.ts",
 "backend/src/alumni/alumni-self-profile.controller.ts",

@@ -310,13 +310,23 @@ it('lock wait sentinel clock: takes the evaluation time from the database after 
   const clock = (iso: string) => [
     { epoch_ms: Date.parse(iso), isolation: 'read committed' },
   ];
-  waiting.w.db.$queryRaw
-    .mockResolvedValueOnce(clock(new Date().toISOString()))
-    .mockResolvedValue(clock('2100-01-01T00:00:00Z'));
+  // A tagged template is a published-rule read: none is published here.
+  const instants = [new Date().toISOString()];
+  waiting.w.db.$queryRaw.mockImplementation((query) =>
+    Promise.resolve(
+      Array.isArray(query)
+        ? []
+        : clock(instants.shift() ?? '2100-01-01T00:00:00Z'),
+    ),
+  );
   await expect(waiting.run()).rejects.toMatchObject(refusal);
-  expect(waiting.w.db.$queryRaw).toHaveBeenCalledTimes(2);
+  const { calls, invocationCallOrder } = waiting.w.db.$queryRaw.mock;
+  const clockReads = invocationCallOrder.filter(
+    (_order, index) => !Array.isArray(calls[index][0]),
+  );
+  expect(clockReads).toHaveLength(2);
   expect(waiting.w.db.$executeRaw.mock.invocationCallOrder[0]).toBeLessThan(
-    waiting.w.db.$queryRaw.mock.invocationCallOrder[1],
+    clockReads[1],
   );
 });
 

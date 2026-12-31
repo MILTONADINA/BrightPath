@@ -144,7 +144,7 @@ const yearIssuers = [randomUUID(), randomUUID(), randomUUID()];
 /** Enrolled in grade 3 by the two-term case, for term 1 and then term 2. */
 const termLearner = randomUUID();
 /** Issuers for the billing period cases, for the same batch limit. */
-const periodIssuers = Array.from({ length: 16 }, () => randomUUID());
+const periodIssuers = Array.from({ length: 20 }, () => randomUUID());
 /** One structure per declared billing frequency. */
 const [termFee, yearFee, monthFee] = [randomUUID(), randomUUID(), randomUUID()];
 /** One structure per policy of the legacy bulk cases. */
@@ -1922,4 +1922,72 @@ it('FR-019.a a recorded target that was never billed lifts nothing', async () =>
   expect(await run()).toEqual(
     refusedAs('unrecorded_fee_replacement', 'Target levy next'),
   );
+});
+
+it('FR-019.a a year-wide fee billed on a term-1 invoice still counts in term 2, though its replacement is per term', async () => {
+  const issuer = periodIssuers[15];
+  const old = await ownStructure('Year then term', 'annual');
+  const { working, first } = await structurePolicy(old);
+  await moveToTerm(term1);
+  await issue(first, term1, issuer).expect(201);
+  const next = await ownStructure('Year then term revised', 'per_term');
+  await patchStructure(next, { replaces_fee_structure_id: old }).expect(200);
+  const latest = await republish(working, { fee_structure_ids: [next] });
+  await moveToTerm(term2);
+  expect(await result(await issue(latest, term2, issuer), learner3)).toEqual(
+    refusedAs('existing_obligation', 'Year then term revised'),
+  );
+});
+
+it('FR-019.a an item recorded before its target was itself linked still follows the chain to the billed fee', async () => {
+  const issuer = periodIssuers[16];
+  const a = await ownStructure('Late link A', 'annual');
+  const b = await ownStructure('Late link B', 'annual');
+  const via = await gradeItem('Late link item', {
+    replaces_fee_structure_id: b,
+  });
+  await patchStructure(b, { replaces_fee_structure_id: a }).expect(200);
+  const run = await billedThenSwapped(
+    issuer,
+    { fee_structure_ids: [a] },
+    { fee_item_ids: [via] },
+  );
+  expect(await run()).toEqual(
+    refusedAs('existing_obligation', 'Late link item'),
+  );
+});
+
+it('FR-019.a a retry with the same intent and another replaced fee is not the same request', async () => {
+  const [a, b] = [
+    await ownStructure('Intent levy A', 'annual'),
+    await ownStructure('Intent levy B', 'annual'),
+  ];
+  const body = {
+    intent_id: randomUUID(),
+    organization_id: school,
+    academic_year_id: year,
+    cohort_grade_level_id: grade3,
+    currency: 'KES',
+    name: 'Intent item',
+    category: 'levy',
+    amount: '30.00',
+    due_rule: 'days_after_issue',
+    due_offset: 14,
+    replaces_fee_structure_id: a,
+  };
+  await post(preparer, 'fee-items', body).expect(201);
+  await post(preparer, 'fee-items', body).expect(201);
+  await post(preparer, 'fee-items', {
+    ...body,
+    replaces_fee_structure_id: b,
+  }).expect(409);
+});
+
+it('FR-019.a two fees of one published version cannot be recorded as replacing each other', async () => {
+  const [a, b] = [
+    await ownStructure('Together A', 'annual'),
+    await ownStructure('Together B', 'annual'),
+  ];
+  await structureOrItemPolicy({ fee_structure_ids: [a, b] });
+  await patchStructure(b, { replaces_fee_structure_id: a }).expect(409);
 });

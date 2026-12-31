@@ -241055,6 +241055,11 @@
             "type": "string",
             "description": "Records, once, the fee structure this one replaces (FR-019.a), so it is not billed again",
             "format": "uuid"
+          },
+          "replaces_fee_item_id": {
+            "type": "string",
+            "description": "Records, once, the fee item this one replaces (FR-019.a); name it or a structure, not both",
+            "format": "uuid"
           }
         },
         "required": [
@@ -241116,6 +241121,11 @@
           "replaces_fee_structure_id": {
             "type": "string",
             "description": "Records, once, the fee structure this one replaces (FR-019.a), so it is not billed again",
+            "format": "uuid"
+          },
+          "replaces_fee_item_id": {
+            "type": "string",
+            "description": "Records, once, the fee item this one replaces (FR-019.a); name it or a structure, not both",
             "format": "uuid"
           }
         }
@@ -241808,6 +241818,12 @@
       "FeePolicyChoicesResponseDto": {
         "type": "object",
         "properties": {
+          "pagination": {
+            "type": "string",
+            "enum": [
+              "STATIC_BOUNDED"
+            ]
+          },
           "schools": {
             "type": "array",
             "items": {
@@ -241840,6 +241856,7 @@
           }
         },
         "required": [
+          "pagination",
           "schools",
           "academic_years",
           "terms",
@@ -246633,6 +246650,16 @@
             "type": "string",
             "example": "KES",
             "pattern": "^[A-Z]{3}$"
+          },
+          "replaces_fee_structure_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The fee structure this item replaces (FR-019.a)"
+          },
+          "replaces_fee_item_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The fee item this item replaces (FR-019.a)"
           }
         },
         "required": [

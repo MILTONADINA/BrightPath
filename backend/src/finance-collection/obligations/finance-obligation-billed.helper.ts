@@ -2,6 +2,7 @@ import { Prisma } from '@prisma/client';
 import { readCompleteSet } from '../../common/complete-read.helper';
 import { TERMINAL_CREDIT_STATUSES } from '../../finance/invoice-status';
 import type { FrozenFeeLine } from './finance-obligation-capture.helper';
+import { billingPeriod } from '../../finance/fee-billing-period.helper';
 import {
   judgeFees,
   type FeeVerdict,
@@ -19,6 +20,37 @@ export interface LearnerPolicyYear {
   policyId: string;
   academicYearId: string;
   termId: string | null;
+}
+
+/** A frozen line as the version stores it. */
+interface StoredLine {
+  fee_structure_id?: string | null;
+  fee_item_id?: string | null;
+  billing_frequency?: string | null;
+}
+
+/**
+ * Whether the billed structure line was a per-term one, as its own frozen
+ * version says; a term-bound item is read from the item.
+ * A line that cannot be read counts for the whole year: refuse, never rebill.
+ */
+function billedPerTerm(row: {
+  fee_structure_id: string | null;
+  source_fee_item_id: string | null;
+  invoices: { fee_policy_versions?: { lines: unknown } | null } | null;
+}): boolean {
+  const lines = row.invoices?.fee_policy_versions?.lines;
+  const line = Array.isArray(lines)
+    ? (lines as unknown as StoredLine[]).find((frozen) =>
+        row.source_fee_item_id
+          ? frozen.fee_item_id === row.source_fee_item_id
+          : frozen.fee_structure_id === row.fee_structure_id,
+      )
+    : undefined;
+  return (
+    !!line?.billing_frequency &&
+    billingPeriod(line.billing_frequency) === 'TERM'
+  );
 }
 
 /** The fee lines this learner was billed from this policy this year. */
@@ -49,7 +81,12 @@ function billedRows(tx: Tx, who: LearnerPolicyYear) {
           id: true,
           fee_structure_id: true,
           source_fee_item_id: true,
-          invoices: { select: { term_id: true } },
+          invoices: {
+            select: {
+              term_id: true,
+              fee_policy_versions: { select: { lines: true } },
+            },
+          },
         },
         orderBy: { id: 'asc' },
         take,
@@ -93,6 +130,7 @@ export async function splitAlreadyBilled(
       structureId: row.source_fee_item_id ? null : row.fee_structure_id,
       itemId: row.source_fee_item_id,
       termId: row.invoices?.term_id ?? null,
+      perTerm: billedPerTerm(row),
     })),
     who.termId,
   );

@@ -48,6 +48,9 @@ export class FeeChoiceStructureDto extends FeeChoiceDto {
 
 /** FR-015: what the fee screens choose from, for one school the caller holds. */
 export class FeePolicyChoicesResponseDto {
+  /** Every list is whole: a longer one is refused, never cut. */
+  @ApiProperty({ enum: ['STATIC_BOUNDED'] }) pagination!: 'STATIC_BOUNDED';
+
   @ApiProperty({ type: [FeeChoiceSchoolDto] }) schools!: FeeChoiceSchoolDto[];
   @ApiProperty({ type: [FeeChoiceDto] }) academic_years!: FeeChoiceDto[];
   @ApiProperty({ type: [FeeChoiceTermDto] }) terms!: FeeChoiceTermDto[];

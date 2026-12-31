@@ -1812,14 +1812,14 @@
       "table": "invoice_items",
       "field": "amount",
       "kind": "Decimal",
-      "serializer": "backend/src/finance-collection/obligations/finance-obligation-billed.helper.ts:60"
+      "serializer": "backend/src/finance-collection/obligations/finance-obligation-billed.helper.ts:61"
     },
     {
       "model": "invoice_items",
       "table": "invoice_items",
       "field": "unit_price",
       "kind": "Decimal",
-      "serializer": "backend/src/finance-collection/obligations/finance-obligation-billed.helper.ts:60"
+      "serializer": "backend/src/finance-collection/obligations/finance-obligation-billed.helper.ts:61"
     },
     {
       "model": "invoices",

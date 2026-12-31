@@ -1,3 +1,4 @@
+import { UnprocessableEntityException } from '@nestjs/common';
 import { financeForbidden } from './finance-refusal';
 import type { ActorOrganizationScope } from '../common/organization-scope.helper';
 import type { PrismaService } from '../prisma/prisma.service';
@@ -9,7 +10,8 @@ import type {
 /**
  * FR-015: the choices of the fee screens, for one school in the caller's
  * grant scope. Without a school choice, a caller holding several schools gets
- * only the schools and the years. Terms serve drafting only.
+ * only the schools and the years. Terms and fee structures are read for a
+ * chosen year; terms serve drafting only.
  */
 export async function feePolicyChoices(
   db: PrismaService,
@@ -20,10 +22,13 @@ export async function feePolicyChoices(
 ): Promise<FeePolicyChoicesResponseDto> {
   const held = scope.organizationIds;
   if (query.organization_id && !held.includes(query.organization_id)) {
-    throw financeForbidden('The finance capability for this school is required.');
+    throw financeForbidden(
+      'The finance capability for this school is required.',
+    );
   }
   const school = query.organization_id ?? (held.length === 1 ? held[0] : null);
-  const take = query.limit ?? 100;
+  const limit = query.limit ?? 100;
+  const take = limit + 1;
   const year = query.academic_year_id
     ? { academic_year_id: query.academic_year_id }
     : {};
@@ -46,7 +51,7 @@ export async function feePolicyChoices(
         orderBy: { start_date: 'desc' },
         take,
       }),
-      school && drafts
+      school && drafts && query.academic_year_id
         ? db.terms.findMany({
             where: {
               tenant_id: tenantId,
@@ -70,7 +75,7 @@ export async function feePolicyChoices(
             take,
           })
         : [],
-      school
+      school && query.academic_year_id
         ? db.fee_structures.findMany({
             where: { tenant_id: tenantId, ...year, deleted_at: null, OR: own },
             select: {
@@ -87,7 +92,14 @@ export async function feePolicyChoices(
           })
         : [],
     ]);
+  const lists = [schools, academicYears, terms, grades, structures];
+  if (lists.some((list) => list.length > limit)) {
+    throw new UnprocessableEntityException(
+      'There are more choices than one read holds',
+    );
+  }
   return {
+    pagination: 'STATIC_BOUNDED',
     schools: schools.map((s) => ({ ...s, currency: tenant?.currency ?? null })),
     academic_years: academicYears,
     terms,

@@ -71,7 +71,7 @@ const judge = (
     } as never,
     { tenantId: 't', organizationId: 'o' },
     lines.map((row) => ({ ...use(row.structureId), perTerm: row.perTerm })),
-    [{ ...use(heldId), termId: heldTerm }],
+    [{ ...use(heldId), termId: heldTerm, perTerm: true }],
     termId,
   );
 
@@ -102,5 +102,30 @@ describe('splitAlreadyBilled', () => {
     }));
     expect(await judge(both, 'fs', null, null)).toEqual(['billed', 'due']);
     expect(await judge([both[1]], 'fs', null, null)).toEqual(['unrecorded']);
+  });
+
+  it('two lines of one lineage are never both due, even with nothing billed', async () => {
+    const tx = {
+      fee_structures: {
+        findMany: jest.fn().mockResolvedValue(
+          ['fs', 'other'].map((id) => ({
+            id,
+            lineage_id: id === 'other' ? 'fs' : null,
+            category: 'levy',
+            grade_level_id: null,
+          })),
+        ),
+      },
+    } as never;
+    const lines = ['fs', 'other'].map((id) => ({ ...use(id), perTerm: false }));
+    expect(
+      await judgeFees(
+        tx,
+        { tenantId: 't', organizationId: 'o' },
+        lines,
+        [],
+        null,
+      ),
+    ).toEqual(['due', 'unrecorded']);
   });
 });

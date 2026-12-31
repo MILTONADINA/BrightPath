@@ -49,6 +49,13 @@ export function createDigest(dto: FinanceFeeItemCreateDto): string {
     currency: dto.currency,
     due_rule: dto.due_rule,
     due_offset: String(dto.due_offset),
+    // Present only when named, so a stored digest without them stays valid.
+    ...(dto.replaces_fee_structure_id
+      ? { replaces_fee_structure_id: dto.replaces_fee_structure_id }
+      : {}),
+    ...(dto.replaces_fee_item_id
+      ? { replaces_fee_item_id: dto.replaces_fee_item_id }
+      : {}),
   });
 }
 

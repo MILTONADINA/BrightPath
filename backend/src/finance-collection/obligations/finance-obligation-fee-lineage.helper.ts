@@ -11,6 +11,8 @@ export interface DueFee extends FeeUse {
   perTerm: boolean;
 }
 export interface HeldFee extends FeeUse {
+  /** The billed line's own period, not the invoice's: year-wide is false. */
+  perTerm: boolean;
   /** The term of the invoice that billed it; null for an invoice without one. */
   termId: string | null;
 }
@@ -29,6 +31,8 @@ interface Ref {
   key: string;
   category: string;
   grade: string | null;
+  /** An item bound to a term is a per-term fee. */
+  termBound: boolean;
 }
 
 const kindOf = (category: string) => category.trim().toLowerCase();
@@ -102,6 +106,7 @@ async function loadFees(
         key: row.id,
         category: kindOf(row.category),
         grade: row.grade_level_id,
+        termBound: false,
       });
       if (row.lineage_id) {
         join(row.id, row.lineage_id);
@@ -117,6 +122,7 @@ async function loadFees(
             lineage_id: true,
             category: true,
             cohort_grade_level_id: true,
+            term_id: true,
           },
           take: CHAIN_ROWS + 1,
         })
@@ -129,6 +135,7 @@ async function loadFees(
         key: row.item_key,
         category: kindOf(row.category),
         grade: row.cohort_grade_level_id,
+        termBound: !!row.term_id,
       });
       if (row.lineage_id) {
         join(row.item_key, row.lineage_id);
@@ -156,11 +163,8 @@ export async function judgeFees(
   held: readonly HeldFee[],
   termId: string | null,
 ): Promise<FeeVerdict[]> {
-  // Nothing billed, and structures alone are kept one per lineage by
-  // publication: there is nothing to compare.
-  if (held.length === 0 && lines.every((line) => !line.itemId)) {
-    return lines.map(() => 'due');
-  }
+  // One line and nothing billed: there is nothing to compare it with.
+  if (held.length === 0 && lines.length < 2) return lines.map(() => 'due');
   const uses = [...lines, ...held];
   const { refs, find } = await loadFees(
     tx,
@@ -176,7 +180,11 @@ export async function judgeFees(
   const taken = new Set<string>();
   return lines.map((line): FeeVerdict => {
     const counted = held.filter(
-      (row) => !line.perTerm || row.termId === null || row.termId === termId,
+      (row) =>
+        !line.perTerm ||
+        !(row.perTerm || refOf(row)?.termBound) ||
+        row.termId === null ||
+        row.termId === termId,
     );
     const key = keyOf(line);
     if (heldKeys(counted).has(key)) return 'billed';

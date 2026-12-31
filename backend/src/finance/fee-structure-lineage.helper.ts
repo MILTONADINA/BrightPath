@@ -62,6 +62,46 @@ export async function replacementLineage(
   return replaced.lineage_id ?? replaced.id;
 }
 
+/** Two fees one published version holds are two fees, not a replacement. */
+async function assertNeverPublishedTogether(
+  tx: Prisma.TransactionClient,
+  tenantId: string,
+  id: string,
+  dto: Replaces,
+): Promise<void> {
+  const replaced = dto.replaces_fee_item_id
+    ? await tx.finance_fee_items.findFirst({
+        where: { id: dto.replaces_fee_item_id, tenant_id: tenantId },
+        select: { item_key: true },
+      })
+    : null;
+  const items = replaced
+    ? await tx.finance_fee_items.findMany({
+        where: { item_key: replaced.item_key, tenant_id: tenantId },
+        select: { id: true },
+        take: 1_000,
+      })
+    : [];
+  const together = await tx.fee_policy_versions.findFirst({
+    where: {
+      tenant_id: tenantId,
+      status: { not: 'draft' },
+      fee_structure_ids: {
+        hasEvery: [id, ...[dto.replaces_fee_structure_id ?? []].flat()],
+      },
+      ...(dto.replaces_fee_item_id
+        ? { fee_item_ids: { hasSome: items.map((row) => row.id) } }
+        : {}),
+    },
+    select: { id: true },
+  });
+  if (together) {
+    throw new ConflictException(
+      'A published fee version holds both fees, so one cannot replace the other',
+    );
+  }
+}
+
 /**
  * Records the relation on an existing structure, once. Structures already
  * recorded as replacing this one follow it into the older chain.
@@ -92,6 +132,7 @@ export async function recordReplacement(
       'What this fee replaces is recorded once and cannot go in a circle',
     );
   }
+  await assertNeverPublishedTogether(tx, tenantId, current.id, dto);
   await tx.fee_structures.updateMany({
     where: { tenant_id: tenantId, lineage_id: current.id },
     data: { lineage_id: lineage },

@@ -7,6 +7,7 @@ import {
   type ExecutionContext,
   INestApplication,
   Logger,
+  Module,
   Provider,
 } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
@@ -16,6 +17,9 @@ import { join } from 'node:path';
 import request from 'supertest';
 import { CohortProfilesAccessService } from '../../cohort-profiles/cohort-profiles-access.service';
 import { COHORT_PROFILE_CAPABILITY_GRANTS } from '../../cohort-profiles/cohort-profiles-capability.port';
+import { ProfileBudgetsService } from '../../cohort-profiles/profile-budgets.service';
+import { ProfileEvidenceController } from '../../cohort-profiles/profile-evidence.controller';
+import { ProfileLocaleAdmissionService } from '../../cohort-profiles/profile-locale-admission.service';
 import { CohortProfileReleaseControlController } from '../../cohort-profiles/release-control.controller';
 import { ReleaseControlReadService } from '../../cohort-profiles/release-control-read.service';
 import { ReleaseManifestAdmissionService } from '../../cohort-profiles/release-manifest-admission.service';
@@ -35,7 +39,6 @@ import {
 import { SupabaseGuard } from '../supabase.guard';
 import { OPERATOR_ROSTER_SCHEMA } from './authority-operator-roster.helper';
 import { OPERATOR_ROSTER_SOURCE } from './authority-source.ports';
-import { AuthoritySourceResolver } from './authority-source.resolver';
 import { FileOperatorRosterSource } from './operator-roster-file.source';
 import { RoleGrantCohortProfilesGrants } from './role-grant-module-adapters';
 import { RoleGrantsModule } from './role-grants.module';
@@ -45,6 +48,7 @@ const OPERATOR = '33333333-3333-4333-8333-333333333333';
 const STRANGER = '55555555-5555-4555-8555-555555555555';
 const MEMBER = '22222222-2222-4222-8222-222222222222';
 const READ = 'release.manifest.read';
+const WRITE = 'profile.budget.record';
 const VARIABLE = 'BRIGHTPATH_OPERATOR_ROSTER_FILE';
 
 const owner = testSigner('owner-1');
@@ -74,7 +78,7 @@ function roster(signer = owner, expiresIn = 3_600_000, person = OPERATOR) {
       expires_at: at(expiresIn),
       entries: [person, MEMBER].map((person_id) => ({
         person_id,
-        capabilities: [READ],
+        capabilities: [READ, WRITE],
         effective_from: at(-60_000),
         expires_at: at(3_600_000),
         revoked: false,
@@ -93,6 +97,21 @@ const source: Record<string, unknown> = { ...installed };
 let app: INestApplication;
 let marks: Array<{ sequence: bigint; digest: string }>;
 const manifests = jest.fn(() => Promise.resolve({ items: [] }));
+const recordBudget = jest.fn();
+
+/**
+ * As in the app: the boot source comes from an async factory in another module
+ * that does not export it.
+ */
+@Module({
+  providers: [
+    {
+      provide: RELEASE_AUTHORITY_BOOT,
+      useFactory: () => Promise.resolve(source),
+    },
+  ],
+})
+class BootModule {}
 
 function prisma() {
   const profiles = [
@@ -129,7 +148,11 @@ beforeAll(async () => {
     Reflect.getMetadata('providers', RoleGrantsModule) as Provider[]
   ).filter((p) => p !== RoleGrantsService);
   const module = await Test.createTestingModule({
-    controllers: [CohortProfileReleaseControlController],
+    imports: [BootModule],
+    controllers: [
+      CohortProfileReleaseControlController,
+      ProfileEvidenceController,
+    ],
     providers: [
       ...providers,
       CohortProfilesAccessService,
@@ -138,7 +161,8 @@ beforeAll(async () => {
         useExisting: RoleGrantCohortProfilesGrants,
       },
       { provide: PrismaService, useValue: prisma() },
-      { provide: RELEASE_AUTHORITY_BOOT, useValue: source },
+      { provide: ProfileBudgetsService, useValue: { recordBudget } },
+      { provide: ProfileLocaleAdmissionService, useValue: {} },
       { provide: ReleaseControlReadService, useValue: { manifests } },
       { provide: ReleaseManifestAdmissionService, useValue: {} },
       { provide: ReleaseManifestTransitionService, useValue: {} },
@@ -174,16 +198,26 @@ beforeEach(() => {
 
 const loader = () =>
   app.get<{ current(tx: unknown): Promise<unknown> }>(OPERATOR_ROSTER_SOURCE);
-const record = (person = OPERATOR) =>
-  app
-    .get(AuthoritySourceResolver)
-    .holdsForCaller(person, READ, { records: true });
+/**
+ * The product write route. It records the roster order at the grant check and
+ * then asks for a step-up, which no one here has, so it has no other effect.
+ */
+const record = async () => {
+  const response = await request(app.getHttpServer())
+    .post('/profile/budgets')
+    .send({})
+    .expect(403);
+  expect(response.body).toMatchObject({ code: 'LIFECYCLE.STEP_UP.REQUIRED' });
+  expect(recordBudget).not.toHaveBeenCalled();
+};
 const read = () => request(app.getHttpServer()).get('/control/manifests');
 
 describe('AS-J005-AC1 the installed roster admits its operator', () => {
   it('admits the rostered operator after a write path recorded the mark', async () => {
     await read().expect(403);
-    await expect(record()).resolves.toBe(true);
+    expect(marks).toHaveLength(0);
+    await record();
+    expect(marks).toHaveLength(1);
     await read().expect(200);
     expect(manifests).toHaveBeenCalledTimes(1);
   });
@@ -235,8 +269,9 @@ describe('AS-J005-AC3 who is refused under a good roster', () => {
     ['a support session', { sub: OPERATOR, actorSub: STRANGER }],
   ])('%s', async (_name, user) => {
     await record();
+    await read().expect(200);
     session = user;
     await read().expect(403);
-    expect(manifests).not.toHaveBeenCalled();
+    expect(manifests).toHaveBeenCalledTimes(1);
   });
 });

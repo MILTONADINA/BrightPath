@@ -9,6 +9,7 @@ Read docs/evidence/cloud-reports/b1231-verify-lane-1-report.json on origin/featu
 H1. backend/src/release-catalogue/release-list-cites-registered-rows.repo-contract.test.ts does not compile (stray braces about lines 343 and 615, from merge 4c46dcec90): remove them and the duplicated pair of pending rows; run the suite; fix what it then reports without weakening it.
 H2. Qualification records ignore the school that owns a programme (backend/src/university/qualifications/qualification-lookups.service.ts about 44, qualification-scope.helper.ts about 53): add the school predicate (academic_departments: departmentInSchool(scope)) to both reads, with a sibling-school refusal test.
 Fix any MEDIUM of the report too.
+TOUCH NO thesis file and NOT feature 77 (J101 is being built on the Mac on 244ee5910b).
 NOT yours (built on the Mac): the rest of J101 (DVC dashboard, dvc/thesis, dvc/stats, dvc/pending/thesis) and the record screens J087 J095 J096 J098 J099 J107 J117.
 No migration unless unavoidable (report it). No edit to gates, workflows, baselines (except shrinking), release profile, requirement register or receipts.
 

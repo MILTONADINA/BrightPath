@@ -7775,7 +7775,11 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
     data_class: 'TENANT_LEARNER_RECORD',
     effect_class: 'NONE',
     idempotency: 'NONE',
-    gates: ['supabase-session', 'tenant-school-predicate', 'manifest-admission'],
+    gates: [
+      'supabase-session',
+      'tenant-school-predicate',
+      'manifest-admission',
+    ],
     audit_policy: 'denial-audited-no-payload',
     signals: [DENIAL_SIGNAL],
     recovery_path: 'stateless read; no effect to replay',

@@ -599,6 +599,12 @@ const PINNED: Record<string, string> = {
     'POST /api/v1/security-ops/work-order-types',
   // J133 picker (PENDING REGISTRATION, ledger BM-242): listed, not admitted.
   'facility.workorder.read': 'GET /api/v1/security-ops/work-orders',
+  'facility.workorder_type.draft.create':
+    'POST /api/v1/security-ops/work-order-types/drafts',
+  'facility.workorder_type.draft.read':
+    'GET /api/v1/security-ops/work-order-types/drafts',
+  'facility.workorder_type.draft.publish':
+    'POST /api/v1/security-ops/work-order-types/drafts/:draftId/publish',
   'facility.workorder_type.read': 'GET /api/v1/security-ops/work-order-types',
   'facility.workorder.safety.record':
     'POST /api/v1/security-ops/work-orders/:id/safety-decisions',

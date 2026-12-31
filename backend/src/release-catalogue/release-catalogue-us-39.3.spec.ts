@@ -75,6 +75,10 @@ describe('US-39.3 only individually declared operations can be executed', () => 
       'access.duty_rules.platform.draft',
       'access.duty_rules.platform.draft_list',
       'access.duty_rules.platform.publish',
+      // Work-order type drafts (feature 33 FR-017): on no release list yet.
+      'facility.workorder_type.draft.create',
+      'facility.workorder_type.draft.publish',
+      'facility.workorder_type.draft.read',
       // Ledger BM-242, order O97; no verifier has run.
       'ops.signal_inventory.approve',
       // Ledger BM-242, order O97; no verifier has run.

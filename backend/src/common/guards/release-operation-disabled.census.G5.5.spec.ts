@@ -154,6 +154,8 @@ const DENY_ONLY_BINDINGS = [
   // merge-receipts/verifier-983-reds-fix.json.
   'GET /api/v1/profile/claims/tenants/:tenantId',
   'GET /api/v1/release-control/receipts',
+  // Work-order type drafts (feature 33 FR-017): on no release list yet.
+  'GET /api/v1/security-ops/work-order-types/drafts',
   // Control-plane row without an execution definition: refused in release
   // runtimes (access.duty_rules.platform.draft).
   'POST /api/v1/access/duty-rules/platform/drafts',
@@ -222,6 +224,10 @@ const DENY_ONLY_BINDINGS = [
   'POST /api/v1/release-control/admissions',
   'POST /api/v1/release-control/emergency-disable',
   'POST /api/v1/release-control/rollbacks',
+  // Work-order type drafts (feature 33 FR-017): on no release list yet.
+  'POST /api/v1/security-ops/work-order-types/drafts',
+  // Work-order type drafts (feature 33 FR-017): on no release list yet.
+  'POST /api/v1/security-ops/work-order-types/drafts/:draftId/publish',
   // Control-plane row without an execution definition: refused in release
   // runtimes (security.release_evidence.record).
   'POST /api/v1/security/release-evidence',

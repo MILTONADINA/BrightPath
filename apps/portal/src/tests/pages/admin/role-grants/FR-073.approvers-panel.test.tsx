@@ -328,3 +328,38 @@ describe('the school approvers panel', () => {
     );
   });
 });
+
+describe('registration policy publisher (feature 88 registration policy way in)', () => {
+  const PERMISSION = 'tertiary.policy.publish';
+
+  it('is named on the approvers panel from the server family list, typing no id', async () => {
+    mocks.families = ['tertiary.policy.section'];
+    mocks.post.mockResolvedValueOnce({ data: nomination({ family: 'tertiary.policy.section' }) });
+    mount('/admin/role-grants');
+    await openApprovers();
+    fireEvent.click(await screen.findByRole('button', { name: 'Name an approver for Tertiary · policy · section' }));
+    const dialog = await screen.findByRole('dialog', { name: /Name an approver/ });
+    await within(dialog).findByRole('option', { name: 'Pat Nominee' });
+    fireEvent.change(within(dialog).getByLabelText(/^Person/), { target: { value: PERSON } });
+    fireEvent.change(within(dialog).getByLabelText(/^Until/), { target: { value: '2027-12-01' } });
+    fireEvent.change(within(dialog).getByLabelText(/^Reason/), { target: { value: 'Board appointment' } });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Name approver' }));
+    await waitFor(() => expect(mocks.post).toHaveBeenCalled());
+    expect(mocks.post.mock.calls[0]?.[0]).toBe(APPROVERS);
+    expect(mocks.post.mock.calls[0]?.[1]).toMatchObject({ family: 'tertiary.policy.section', person_id: PERSON });
+  });
+
+  it('is offered the screen in the menu, and a person without the permission is not', async () => {
+    mocks.admitted = [PERMISSION];
+    mount('/');
+    expect(await screen.findByRole('link', { name: 'Registration Policies' })).toHaveAttribute(
+      'href',
+      '/university/governance/registration'
+    );
+    cleanup();
+    mocks.admitted = ['BP-GRANT-ISSUE-001', 'BP-GRANT-REVOKE-001'];
+    mount('/');
+    await screen.findByRole('link', { name: 'School access' });
+    expect(screen.queryByRole('link', { name: 'Registration Policies' })).toBeNull();
+  });
+});

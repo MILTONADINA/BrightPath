@@ -169,7 +169,7 @@ describe('FR-010 prototype modules stay absent', () => {
       ['/owner/settings/domain', 'tenant.slug.claim'],
       // Reviewed: RegistrationPoliciesPage; each route asks the stored grant itself
       // (BM-242, pending registration).
-      ['/university/governance/registration', 'BP-TERTIARY-REGPOLICY-DRAFTLIST-001'],
+      ['/university/governance/registration', 'tertiary.policy.publish'],
     ]);
     for (const item of prototypeItems) {
       expect(Object.keys(NAV_OPERATION_BINDINGS)).not.toContain(item.href);

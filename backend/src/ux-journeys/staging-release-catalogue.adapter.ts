@@ -14,10 +14,6 @@ import {
   stagingDutiesOf,
   stagingDutyVocabulary,
 } from './route-admission-publication.helper';
-import {
-  registrationPolicyPublishedTo,
-  registrationPolicyVocabulary,
-} from './registration-policy-publication.helper';
 import { platformScopeOperations } from './platform-operator-operations.helper';
 import { withApprovalDuties } from './approve-duty-publication.helper';
 import {
@@ -59,7 +55,6 @@ export class StagingUxReleaseCatalogue implements UxReleaseCataloguePort {
       ...withApprovalDuties(this.projection),
       ...Object.keys(SCHOOL_CAPABILITIES),
       ...pendingVocabulary(), // FR-009d
-      ...registrationPolicyVocabulary(),
       ...TENANT_OWNER_OPERATION_IDS,
       ...stagingDutyVocabulary(), // FR-009e
     ]);
@@ -133,13 +128,6 @@ export class StagingUxOperationGrants implements UxOperationGrantPort {
       actingSchoolId,
       actorUserId,
     ); // FR-009d
-    const policies = await registrationPolicyPublishedTo(
-      this.prisma,
-      tenantId,
-      actingSchoolId,
-      actorUserId,
-      named,
-    );
     const owned = ownSession
       ? await tenantOwnerOperations(this.owners, this.prisma, {
           tenantId,
@@ -157,7 +145,6 @@ export class StagingUxOperationGrants implements UxOperationGrantPort {
       ...admitted,
       ...named,
       ...pending,
-      ...policies,
       ...owned,
       ...duties,
     ]);

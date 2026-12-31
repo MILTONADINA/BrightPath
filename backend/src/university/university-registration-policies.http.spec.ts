@@ -43,7 +43,8 @@ import { UniversityModule } from './university.module';
 jest.setTimeout(300_000);
 
 type Row = Record<string, unknown>;
-const DUTY = 'BP-TERTIARY-REGPOLICY-PUBLISH-001:APPROVE';
+/** The school capability the menu entry is bound to. */
+const ENTRY = 'tertiary.policy.publish';
 const FAMILY = 'tertiary.policy.workload';
 const BASE = '/university/governance/registration-policies/workload';
 const MANIFEST = ['BP-GRANT-ISSUE-001', 'BP-ENROLMENT-CREATE-001'];
@@ -59,7 +60,8 @@ function ledger() {
   const found = (where: Row) =>
     rows.filter((row) =>
       Object.entries(where).every(([key, value]) => {
-        if (value === null || typeof value !== 'object') return row[key] === value;
+        if (value === null || typeof value !== 'object')
+          return row[key] === value;
         if (value instanceof Date) return row[key] === value;
         const bound = value as { lte?: Date; gt?: Date; in?: unknown[] };
         if ('not' in value) return row[key] !== value.not;
@@ -74,14 +76,12 @@ function ledger() {
     findMany: jest.fn(({ where }: { where: Row }) =>
       Promise.resolve(found(where)),
     ),
-    findFirst: jest.fn(
-      ({ where, orderBy }: { where: Row; orderBy?: Row }) => {
-        const hits = found(where);
-        const column = orderBy ? Object.keys(orderBy)[0] : undefined;
-        if (column) hits.sort((a, b) => Number(b[column]) - Number(a[column]));
-        return Promise.resolve(hits[0] ?? null);
-      },
-    ),
+    findFirst: jest.fn(({ where, orderBy }: { where: Row; orderBy?: Row }) => {
+      const hits = found(where);
+      const column = orderBy ? Object.keys(orderBy)[0] : undefined;
+      if (column) hits.sort((a, b) => Number(b[column]) - Number(a[column]));
+      return Promise.resolve(hits[0] ?? null);
+    }),
     create: jest.fn(({ data }: { data: Row }) => {
       const row = {
         id: randomUUID(),
@@ -110,7 +110,10 @@ beforeEach(async () => {
   w.db.user_roles.rows.splice(0);
   for (const row of w.db.profiles.rows) row.organization_id = SCHOOL;
   w.seed({ organization_id: SIBLING });
-  const reads = requestSnapshotReads({ tenantId: TENANT, organizationId: SCHOOL });
+  const reads = requestSnapshotReads({
+    tenantId: TENANT,
+    organizationId: SCHOOL,
+  });
   Object.assign(w.db, {
     ...auditFactsFake(),
     tenants: reads.tenants,
@@ -223,6 +226,19 @@ async function nominate(person: string, school: string = SCHOOL) {
   tick();
 }
 
+/**
+ * The named permission as POST /access/schools/:id/capabilities stores it
+ * (feature 30 FR-086). Seeded: that route admits a browser session with a
+ * step-up only, and its own specs cover it.
+ */
+const permit = (person: string) =>
+  w.seed({
+    role: null,
+    principal_id: person,
+    operations: [ENTRY],
+    mfa_condition: 'REQUIRED',
+  });
+
 const record = () => ({
   intent_id: randomUUID(),
   reason: 'Institution review',
@@ -261,7 +277,10 @@ describe('registration policy way in, over the real routes', () => {
     const published = await publish(OTHER, idOf(made)).expect(200);
     expect(published.body).toMatchObject({ state: 'published' });
     expect(w.db.user_roles.rows).toHaveLength(0);
-    await expect(menu(OTHER)).resolves.toContain(DUTY);
+    // A nomination alone shows no entry; the named permission does.
+    await expect(menu(OTHER)).resolves.not.toContain(ENTRY);
+    permit(OTHER);
+    await expect(menu(OTHER)).resolves.toContain(ENTRY);
   });
 
   it('refuses a person with no grant and offers them no entry', async () => {
@@ -269,7 +288,7 @@ describe('registration policy way in, over the real routes', () => {
     const made = await draft(PERSON).expect(200);
     await draft(OTHER).expect(403);
     await publish(OTHER, idOf(made)).expect(403);
-    await expect(menu(OTHER)).resolves.not.toContain(DUTY);
+    await expect(menu(OTHER)).resolves.not.toContain(ENTRY);
   });
 
   it('refuses a person named at another school only', async () => {
@@ -277,7 +296,7 @@ describe('registration policy way in, over the real routes', () => {
     await nominate(OTHER, SIBLING);
     const made = await draft(PERSON).expect(200);
     await publish(OTHER, idOf(made)).expect(403);
-    await expect(menu(OTHER)).resolves.not.toContain(DUTY);
+    await expect(menu(OTHER)).resolves.not.toContain(ENTRY);
   });
 
   it('refuses a support session of the named publisher', async () => {
@@ -286,7 +305,6 @@ describe('registration policy way in, over the real routes', () => {
     const made = await draft(PERSON).expect(200);
     actorSub = ADMIN;
     await publish(OTHER, idOf(made)).expect(403);
-    await expect(menu(OTHER)).resolves.not.toContain(DUTY);
     actorSub = undefined;
     await publish(OTHER, idOf(made)).expect(200);
   });

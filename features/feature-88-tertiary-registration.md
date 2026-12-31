@@ -140,10 +140,10 @@ No new requirement or invariant id is minted here; it states how the screens of 
 
 | Act | Stored grant that admits it | How the school gives it | Menu entry answered by GET /me/capabilities |
 | --- | --- | --- | --- |
-| Draft and read | school capability `tertiary.policy.publish` (second factor), or a live nomination in a family `tertiary.policy.*` | School access, Named permissions or Approvers | `tertiary.policy.publish`, or `BP-TERTIARY-REGPOLICY-PUBLISH-001:APPROVE` |
-| Publish and withdraw | a live nomination in that family; never the drafter of the record | School access, Approvers, the server's family list | `BP-TERTIARY-REGPOLICY-PUBLISH-001:APPROVE` |
+| Draft and read | school capability `tertiary.policy.publish` (second factor), or a live nomination in a family `tertiary.policy.*` | School access, Named permissions or Approvers | `tertiary.policy.publish` |
+| Publish and withdraw | a live nomination in that family; never the drafter of the record | School access, Approvers, the server's family list | only with `tertiary.policy.publish` too (Named permissions); a nomination alone shows no entry (owner question) |
 
-A person with neither grant, a grant at another school only, or a support session is refused by the route and offered no entry. A release-restricted runtime offers none. The seven operations `tertiary.registration_policy.*` are on no release list (each cites a pending id, ledger BM-242).
+A person with neither grant, or a grant at another school only, is refused by the route and offered no entry; a support session is refused by the route. A release-restricted runtime offers none. The seven operations `tertiary.registration_policy.*` are on no release list (each cites a pending id, ledger BM-242).
 
 ### Global acceptance applicability (BP-GLOBAL-AC-013, generated from the register)
 

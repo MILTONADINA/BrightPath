@@ -72,6 +72,10 @@ function matches(row: Row, where: Row = {}): boolean {
           Array.isArray(value) && value.some((item) => bound.includes(item))
         );
       if (operator === 'not') return value !== bound;
+      if (operator === 'has')
+        return Array.isArray(value) && value.includes(bound);
+      if (operator === 'isEmpty' && Array.isArray(value))
+        return (value.length === 0) === bound;
       // A to-one relation filter: the related record rides on the row.
       if (operator === 'is' && object(bound))
         return object(value) && matches(value, bound);

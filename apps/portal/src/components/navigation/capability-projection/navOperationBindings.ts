@@ -153,7 +153,7 @@ export const NAV_OPERATION_BINDINGS: Readonly<Record<string, string>> = Object.f
   // RegistrationPoliciesPage calls the registration-policies routes; the server
   // emits this id (pending registration, BM-242) to a stored drafter or named
   // publisher only, and not in a release-restricted runtime.
-  '/university/governance/registration': 'BP-TERTIARY-REGPOLICY-DRAFTLIST-001',
+  '/university/governance/registration': 'tertiary.policy.publish',
 });
 
 /**

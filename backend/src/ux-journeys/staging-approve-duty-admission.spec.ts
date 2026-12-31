@@ -219,6 +219,7 @@ function database(world: World = {}) {
     public_users: table(),
     user_sessions: table(),
     user_mfa: table(),
+    tenant_owner_records: table(),
     $queryRaw: () =>
       Promise.resolve([{ epoch_ms: Date.now(), isolation: 'read committed' }]),
   };

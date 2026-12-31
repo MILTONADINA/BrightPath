@@ -359,6 +359,7 @@ export async function findReadableAssessments(
         limit,
         legacyPage,
       )),
+      pagination: 'LIVE_KEYSET' as const,
     };
   }
   return {

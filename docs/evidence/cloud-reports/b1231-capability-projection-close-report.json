@@ -1,15 +1,15 @@
 {
   "verdict": "PARTIAL",
-  "head": "0eb88f2682 (code head; only this report follows it). Continues e60de5f4d4; merge of f52c2315db is 1159671e10. origin/dev was not merged again.",
+  "head": "135789c982 (code head; only report commits follow it). Continues e60de5f4d4; merge of f52c2315db is 1159671e10. origin/dev was not merged again.",
   "done": [
     "Merge of f52c2315db: the 4 red tests of the b1229 report are green; both outputs of generate-portal-capability-ids.mjs --write are unchanged. The feature/build-menu-named-ids-20261230 branch has since moved past f52c2315db; the sha in the brief was used.",
-    "Ruling, moderation: list and menu entry by communication.moderation.triage (navOperationBindings.ts:156, ModerationWorkspacePage.tsx:45,60). A view-only holder has no list and no entry and opens only the case in /communication/moderation?case=<report id> (ModerationWorkspacePage.tsx:49; NAV_OPENS_BY_LINK used by grantRouting.ts routeAdmittedByGrant only). No new route.",
-    "Ruling, emergency: entry and console for any of the six emergency grants (NAV_ALSO_ADMITS, navOperationBindings.ts:165, now a list per route).",
+    "Ruling, moderation: list and menu entry by communication.moderation.triage (navOperationBindings.ts:156, ModerationWorkspacePage.tsx:45,60). A view-only holder has no list and no entry and opens only the case in /communication/moderation?case=<report id> (ModerationWorkspacePage.tsx:49; the '#link' key of NAV_ALSO_ADMITS, read by opensByLink for the route guard only). No new route.",
+    "Ruling, emergency: entry and console for any of the six emergency grants (NAV_ALSO_ADMITS in navOperationBindings.ts, one key per further duty so the id census reads each).",
     "Ruling, outbox: communication.outbox.read stays closed; the dispatch status screen was not touched.",
     "Rulings recorded as PROVISIONAL in features/feature-09-communication-moderation.md (FR-024.a, edited in place)."
   ],
   "missing": [
-    "BLOCKS USE, moderation (read from code, not run): every moderation permission check names no school, and StoredCommCapabilityGrants refuses a request without one (backend/src/communication/outbox/comm-stored-grants.ts, isGranted). Sites: comm-moderation-case-list.helper.ts:57, comm-moderation.service.ts:190, comm-moderation-decision.helper.ts:42. A stored holder sees the entry and the screen, and the list and case calls answer COMM_CAPABILITY_NOT_GRANTED. Not changed: choosing a school for a tenant-scoped case changes who is admitted.",
+    "BLOCKS USE, moderation (read from code, not run): every moderation permission check names no school, and StoredCommCapabilityGrants refuses a request without one (backend/src/communication/outbox/comm-stored-grants.ts:19). Sites: comm-moderation-case-list.helper.ts:57, comm-moderation.service.ts:190, comm-moderation-decision.helper.ts:42. A stored holder sees the entry and the screen, and the list and case calls answer COMM_CAPABILITY_NOT_GRANTED. Not changed: choosing a school for a tenant-scoped case changes who is admitted.",
     "BLOCKS USE, emergency: communication.module.ts:146-147 provides EmergencyWorkflowNotAdmitted, so every console step answers 404 RELEASE.OPERATION.DISABLED.",
     "No product route sends a view-only holder a case link.",
     "moderation.view is still asked to open one case (comm-moderation.service.ts:156): a triage holder without view sees the list, is denied the case, and so cannot reach the triage form.",
@@ -43,19 +43,22 @@
   "tests": {
     "command": "pnpm --filter @brightpath/portal exec vitest run src/tests/pages/communication src/tests/pages/messaging src/tests/components/navigation src/components/navigation src/tests/capability-ids src/release src/tests/release src/tests/routes/alumni-release-absent.test.tsx src/tests/receipts/admin-invitation.g52.test.tsx --no-coverage --maxWorkers=2",
     "base": "merge commit 1159671e10, before this round: Test Files 1 failed | 62 passed (63); Tests 1 failed | 459 passed (460)",
-    "head": "0eb88f2682: Test Files 1 failed | 62 passed (63); Tests 1 failed | 467 passed (468)",
-    "remaining_red": "portal-capability-id-census 'every ask is read': pages/academic/enrolment-memberships/useListAdmission.ts capability. The b1229 report records it red on origin/dev too. Outside this piece.",
+    "head": "135789c982: Test Files 1 failed | 62 passed (63); Tests 1 failed | 467 passed (468)",
+    "remaining_red": "portal-capability-id-census 'every ask is read': the only difference from the expected list is pages/academic/enrolment-memberships/useListAdmission.ts capability, as on the base. The b1229 report records it red on origin/dev too.",
     "fr_024a_red_before_code": "Test Files 1 failed (1); Tests 10 failed | 11 passed (21)",
     "fr_024a_green": "Test Files 1 passed (1); Tests 21 passed (21)"
   },
   "checks": {
     "portal_typecheck": "portal typecheck: 0 errors (baseline 0, syntax-class 0); PASS",
     "backend_tsc_whole_project": "exit 0",
-    "eslint_changed_portal_files": "no output",
-    "gate36_43_44": "every script and selftest exit 0",
+    "eslint_changed_portal_files": "exit 0",
     "unbounded-queries": "PASS: 8832 backend files, 1846 findMany calls, zero unbounded",
     "god-files": "PASS: 8407 source files scanned with four per-tree floors",
-    "gitleaks": "git --log-opts=origin/dev..HEAD on the merge commit: no leaks found (rerun before the final push)"
+    "gitleaks": "git --log-opts=origin/dev..HEAD: no leaks found, exit 0, on the pushed head",
+    "gate36": "PASS: 673 Flutter test files — 0 orphans",
+    "gate43": "PASS",
+    "gate44_behavioural": "PASS",
+    "gate44_cross_surface": "PASS"
   },
   "changed_assertions": [
     "fr-024a: the no-school case and the failed-read retry case serve moderation.triage instead of moderation.view",
@@ -69,9 +72,24 @@
   "questions": [
     "Moderation cases carry no school and stored grants are per school. Which school's grant should admit a moderator? Until this is decided no one can use the screen.",
     "Should opening one case accept triage as well as view, or must a triage holder also be granted view?",
-    "What should send a view-only holder to a case (notification, assignment)?"
+    "What should send a view-only holder to a case (notification, assignment)?",
+    "A person whose only grant is moderation.view has no landing page: sign-in sends them to /setup-required (useAuthRedirect.ts), because a view grant offers no home. Where should they land?"
   ],
-  "commits": ["1159671e10", "7ebacc2cc4", "0eb88f2682"],
+  "commits": [
+    "1159671e10",
+    "7ebacc2cc4",
+    "0eb88f2682",
+    "135789c982"
+  ],
   "owner_must_add": [],
-  "not_done": "see missing"
+  "not_done": [
+    "BLOCKS USE, moderation (read from code, not run): every moderation permission check names no school, and StoredCommCapabilityGrants refuses a request without one (backend/src/communication/outbox/comm-stored-grants.ts:19). Sites: comm-moderation-case-list.helper.ts:57, comm-moderation.service.ts:190, comm-moderation-decision.helper.ts:42. A stored holder sees the entry and the screen, and the list and case calls answer COMM_CAPABILITY_NOT_GRANTED. Not changed: choosing a school for a tenant-scoped case changes who is admitted.",
+    "BLOCKS USE, emergency: communication.module.ts:146-147 provides EmergencyWorkflowNotAdmitted, so every console step answers 404 RELEASE.OPERATION.DISABLED.",
+    "No product route sends a view-only holder a case link.",
+    "moderation.view is still asked to open one case (comm-moderation.service.ts:156): a triage holder without view sees the list, is denied the case, and so cannot reach the triage form.",
+    "Typed ids remain: emergency incident reference (EmergencyConsolePage.tsx:150-161), recipient ids (EmergencyIncidentPanel.tsx:131), restore target reference (ModerationRestoreForm.tsx:155-158). The emergency controller has no list route to pick an incident from. A holder of only confirm, exception, escalate, cancel or close needs the typed reference.",
+    "No release catalogue row for any moderation or emergency route. They are all in backend/release-catalogue-unmapped.baseline (lines 428-429, 1966-1971, 2054-2060).",
+    "No backend test through the real guard chain (admit; refuse without grant, other school, support session). Admission cannot pass today for the two reasons above; grant-only admission also waits for staff admission on dev.",
+    "Neither screen is on the release list, so a production build offers no entry and no route."
+  ]
 }

@@ -2,6 +2,7 @@
  * Feature 96 FR-016: the student list's class column and class filter. With no
  * membership in play, rows and predicates are returned unchanged.
  */
+import { canonicalId } from '../common/validation/canonical-uuid';
 import type { Prisma } from '@prisma/client';
 import { loadMembershipFacts } from './membership-facts.helper';
 import { membershipRoster, schoolOfClass } from './membership-roster.helper';
@@ -24,7 +25,7 @@ export async function classFilter(
     ? await membershipRoster(
         db,
         { tenantId, organizationId },
-        (m) => m.classId === classId,
+        (m) => m.classId === canonicalId(classId),
       )
     : { superseded: [], placed: [] };
   if (members.superseded.length === 0) {

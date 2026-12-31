@@ -93,6 +93,8 @@ import {
 } from './provider-callback/comm-provider-status-verifier';
 import { CommSignalsController } from './cross-cutting/comm-signals.controller';
 import { CommunicationProviderAdmissionService } from './communication-provider-admission.service';
+import { CommSafetyCapabilitiesController } from './safety-capabilities/comm-safety-capabilities.controller';
+import { CommSafetyCapabilitiesService } from './safety-capabilities/comm-safety-capabilities.service';
 
 @Module({
   imports: [
@@ -166,6 +168,8 @@ import { CommunicationProviderAdmissionService } from './communication-provider-
     },
     // FR-015: provider-operation admission for every channel dispatcher.
     CommunicationProviderAdmissionService,
+    // FR-027: reads the same grant and admission providers the operations use.
+    CommSafetyCapabilitiesService,
   ],
   controllers: [
     MessagesController,
@@ -201,6 +205,7 @@ import { CommunicationProviderAdmissionService } from './communication-provider-
     CommDispatchAcceptController,
     CommProviderCallbackController,
     CommSignalsController,
+    CommSafetyCapabilitiesController,
   ],
   exports: [
     CommunicationService,

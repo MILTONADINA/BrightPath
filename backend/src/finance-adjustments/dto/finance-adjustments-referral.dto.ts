@@ -1,3 +1,4 @@
+import { CanonicalUuid } from '../../common/validation/canonical-uuid';
 import { ApiProperty } from '@nestjs/swagger';
 import { IsIn, IsUUID } from 'class-validator';
 
@@ -23,6 +24,7 @@ export class FinanceAdjustmentsCreateReferralDto {
     format: 'uuid',
     description: 'The one actor who may read the minimum referral fields',
   })
+  @CanonicalUuid()
   @IsUUID('4')
   recipient_id!: string;
 }

@@ -1,3 +1,4 @@
+import { canonicalId } from '../common/validation/canonical-uuid';
 import { Prisma } from '@prisma/client';
 import { DomainException, ErrorCode } from '../common/errors';
 import {
@@ -136,8 +137,8 @@ export function membershipGradeRoster(
       ...(learnerIds ? { learnerIds } : {}),
     },
     (m) =>
-      m.classSectionId === assessment.classReferenceId ||
-      m.classId === assessment.classReferenceId,
+      m.classSectionId === canonicalId(assessment.classReferenceId) ||
+      m.classId === canonicalId(assessment.classReferenceId),
   );
 }
 

@@ -1,10 +1,14 @@
 import { openPeriodReads } from './enrolment-period.spec-helper';
 const tx = {
   ...openPeriodReads(),
+  $executeRaw: jest.fn().mockResolvedValue(0),
   enrolment_memberships: {
     findFirst: jest.fn().mockResolvedValue(null),
+    findMany: jest.fn().mockResolvedValue([]),
     create: jest.fn(),
   },
+  enrolment_membership_ends: { findMany: jest.fn().mockResolvedValue([]) },
+  student_enrollments: { count: jest.fn().mockResolvedValue(0) },
   students: {
     findFirst: jest.fn().mockResolvedValue({ current_status: 'active' }),
   },
@@ -12,12 +16,6 @@ const tx = {
     updateMany: jest.fn().mockResolvedValue({ count: 0 }),
   },
 };
-jest.mock('../common/natural-key-lock.helper', () => ({
-  withNaturalKeyLock: jest.fn(
-    (_p: unknown, _n: unknown, _k: unknown, fn: (t: typeof tx) => unknown) =>
-      fn(tx),
-  ),
-}));
 jest.mock('../auth/role-grants/school-capability-grants.helper', () => ({
   ...jest.requireActual('../auth/role-grants/school-capability-grants.helper'),
   schoolCapabilityGrants: jest
@@ -52,7 +50,10 @@ const dto = {
 };
 
 describe('enrolment create races', () => {
-  const svc = new EnrolmentCreateService({} as never);
+  const svc = new EnrolmentCreateService({
+    $transaction: (work: (t: typeof tx) => unknown) => work(tx),
+    enrolment_memberships: tx.enrolment_memberships,
+  } as never);
 
   it('refuses when the prerequisite was consumed concurrently', async () => {
     tx.enrolment_memberships.create.mockResolvedValue({ id: 'mem' });

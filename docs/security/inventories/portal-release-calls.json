@@ -11,11 +11,11 @@
     "docs/security/inventories/portal-release-calls.allow.json"
   ],
   "enabled_requirement_count": 55,
-  "catalogue_entry_count": 347,
+  "catalogue_entry_count": 359,
   "counts": {
     "OK": 93,
-    "UNCATALOGUED": 3994,
-    "NOT-ENABLED": 671
+    "UNCATALOGUED": 3993,
+    "NOT-ENABLED": 672
   },
   "failures": 4665,
   "screens": [
@@ -75720,10 +75720,10 @@
       "route": "/platform-admin/tenants/:id/lifecycle",
       "operation": "CommercialOfferController_list",
       "binding": "GET /api/v1/platform/commercial-offers",
-      "catalogue_id": null,
-      "requirement_id": null,
+      "catalogue_id": "saas.catalog.offer_list",
+      "requirement_id": "BP-SAAS-OFFER-LIST-001",
       "enabled_in_profile": false,
-      "verdict": "UNCATALOGUED",
+      "verdict": "NOT-ENABLED",
       "location": "apps/portal/src/pages/tenancy-lifecycle/platform/platform-lifecycle-shared.ts:229",
       "column": 28,
       "source_path": "/platform/commercial-offers",

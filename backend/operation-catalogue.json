@@ -1,7 +1,7 @@
 {
   "schema": "brightpath.operation-catalogue.v1",
-  "digest": "sha256:e89a3ddc4f09d21db34d6b24b8d866200340ad5754686ed775443aa1e7300ff9",
-  "count": 3522,
+  "digest": "sha256:69341238c9e6743af367bcdd959a230445f7284270c7f7206cb73bf3a41426d6",
+  "count": 3523,
   "unclassified_count": 67,
   "operations": [
     {
@@ -38940,6 +38940,19 @@
       ],
       "public_marker": false,
       "source": "backend/src/cohort-profiles/ops-signals.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/ops/signal-inventory-drafts",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/ops/signal-inventory-drafts",
+      "owning_module": "cohort-profiles",
+      "auth_class": "supabase-session",
+      "guards": [
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/cohort-profiles/operator-drafts.controller.ts"
     },
     {
       "id": "backend:POST /api/v1/organization/:tenantId/config",

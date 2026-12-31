@@ -1,6 +1,6 @@
 /**
- * Feature 30 FR-062: the signal inventory draft route is not mounted. A request
- * for it answers 404, while the two sibling draft routes answer.
+ * Feature 30 FR-062 and FR-093: the draft routes are mounted. Release refusal
+ * of the deny-only rows is held by the disabled-operation census.
  */
 import type { CanActivate, ExecutionContext } from '@nestjs/common';
 import type { NestExpressApplication } from '@nestjs/platform-express';
@@ -64,21 +64,20 @@ describe('operator draft routes mounted', () => {
     await app.close();
   });
 
-  it('answers 404 for a signal inventory draft and stores nothing', async () => {
+  it('mounts the signal inventory draft route beside its sibling', async () => {
     await request(app.getHttpServer())
       .post('/api/v1/ops/signal-inventory-drafts')
       .send({ intent_id: 'intent-0001' })
-      .expect(404);
-    expect(stored).toBe(0);
-    // The same application serves a sibling, so the 404 is this route's.
+      .expect(201);
+    expect(stored).toBe(1);
     await request(app.getHttpServer())
       .post('/api/v1/control/manifest-drafts')
       .send({ intent_id: 'intent-0001', manifest: '{}' })
       .expect(201);
-    expect(stored).toBe(1);
+    expect(stored).toBe(2);
   });
 
-  it('is in no compiled route of the application', () => {
+  it('is in the compiled routes of the application', () => {
     const bindings = compiledRoutesOf(loadAppModule({ fullSurface: true })).map(
       (route) => route.binding,
     );
@@ -86,6 +85,6 @@ describe('operator draft routes mounted', () => {
     expect(bindings).toContain(
       'POST /api/v1/profile/locales/:locale/evidence-submissions',
     );
-    expect(bindings).not.toContain('POST /api/v1/ops/signal-inventory-drafts');
+    expect(bindings).toContain('POST /api/v1/ops/signal-inventory-drafts');
   });
 });

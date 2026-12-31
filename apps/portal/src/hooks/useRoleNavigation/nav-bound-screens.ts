@@ -69,6 +69,14 @@ const BOUND_SCREENS: readonly NavItem[] = [
   { label: "Handover Authorities", href: "/transport/handover-authorities", icon: EscalatorWarningIcon },
   { label: "Capture Settings", href: "/hr/work-leave/capture-settings", icon: RuleIcon },
   { label: "Price List", href: "/platform-admin/price-list", icon: ReceiptLongIcon },
+  // operator claims and signals
+  { label: "Tenant claims", href: "/platform-admin/tenant-claims", icon: ManageSearchIcon },
+  { label: "Check claims", href: "/platform-admin/check-claims", icon: FactCheckIcon },
+  { label: "Record budget", href: "/platform-admin/record-budget", icon: AssessmentIcon },
+  { label: "Submit locale", href: "/platform-admin/submit-locale", icon: EditNoteIcon },
+  { label: "Admit locale", href: "/platform-admin/admit-locale", icon: FactCheckIcon },
+  { label: "Draft inventory", href: "/platform-admin/draft-inventory", icon: EditNoteIcon },
+  { label: "Approve inventory", href: "/platform-admin/approve-inventory", icon: FactCheckIcon },
   // FR-009e: the tenant owner's screens, shown only to the live owner of record.
   { label: "School records", href: "/owner/schools/topology", icon: AccountBalanceIcon },
   { label: "Web address and domain", href: "/owner/settings/domain", icon: DomainIcon },

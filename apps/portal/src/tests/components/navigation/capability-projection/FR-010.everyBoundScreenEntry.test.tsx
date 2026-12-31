@@ -69,7 +69,16 @@ const NOT_IN_RELEASE_BUILD: readonly string[] = ['/owner/schools/topology', '/ow
   // P8-61: practice sign-up only; no release requirement admits the offer read.
   '/school-plan',
   // P8-60: no release requirement admits the price list screen.
-  '/platform-admin/price-list'];
+  '/platform-admin/price-list',
+  // Operator claims and signals (J023-J027): no release requirement names them.
+  '/platform-admin/tenant-claims',
+  '/platform-admin/check-claims',
+  '/platform-admin/record-budget',
+  '/platform-admin/submit-locale',
+  '/platform-admin/admit-locale',
+  '/platform-admin/draft-inventory',
+  '/platform-admin/approve-inventory',
+];
 
 /** A `:param` binding is a page about one record: it is reached from a list, not a menu. */
 const SCREENS = Object.entries(NAV_OPERATION_BINDINGS)

@@ -111,6 +111,15 @@ Ending, narrowing pickup or custody, or deleting a linked guardian by one person
 refused with a sentence that names Guardian reviews. The held guardian is told only
 that access is paused. No inferred age, global suspension or automatic
 restoration; adult conversion stays unavailable until LB-08.
+The person is recognised when the check runs, by the party of the case and the
+account it has then or had at the hold, or by a verified e-mail or phone of that
+account on a new record. While held or ended: the guardian record cannot be
+deleted, no link, account link, relationship or pickup authority can be created or
+reopened for the pair, and another held or ended case of the same person and
+learner blocks a lift. A new person added to the learner after the hold, whom the
+system cannot recognise, is flagged on the case. Decisions and writers lock the
+learner first.
+
 Boundaries (PROVISIONAL): data already synced to a device and messages already
 queued for sending are not recalled.
 
@@ -125,6 +134,9 @@ queued for sending are not recalled.
 5. AC5: Legacy links can be held, ended and lifted.
 6. AC6: No route ends or narrows a guardian link by one person.
 7. AC7: The held guardian sees "access paused" without reason or evidence.
+8. AC8: A guardian named by a case or held copy cannot be deleted; a later account,
+   a second record, a verified contact or a pickup authority does not get the
+   person back in; a stranger added afterwards is flagged.
 
 ### US-21.8: Establish, narrow, dispute and end guardian relationships per learner and purpose
 **As a** school administrator  

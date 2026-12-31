@@ -23,6 +23,7 @@ export interface CaseRow {
   overdue: boolean;
   reason: string | null;
   evidence: string | null;
+  new_person_added: boolean;
 }
 
 export interface PairRow {
@@ -57,6 +58,18 @@ const PARTY_JOINS = Prisma.sql`
   LEFT JOIN public.guardians g ON x.party_type='guardian' AND g.tenant_id=x.tenant_id AND g.id=x.party_id
   LEFT JOIN public.profiles p ON x.party_type='principal' AND p.tenant_id=x.tenant_id AND p.id=x.party_id`;
 
+/**
+ * A link, relationship or pickup authority added for the learner after the hold.
+ * The system cannot always tell that it is the same person, so the case says so.
+ */
+const NEW_PERSON = Prisma.sql`coalesce(x.held_at < greatest(
+  (SELECT max(n.created_at) FROM public.student_guardians n
+    WHERE n.tenant_id=x.tenant_id AND n.student_id=x.learner_id),
+  (SELECT max(n.created_at) FROM public.learner_relationships n
+    WHERE n.tenant_id=x.tenant_id AND n.learner_id=x.learner_id),
+  (SELECT max(n.created_at) FROM public.transport_handover_authorities n
+    WHERE n.tenant_id=x.tenant_id AND n.student_id=x.learner_id)), false)`;
+
 /** A party of the link never sees its case: the filter is in the query. */
 export function caseRows(
   tx: Prisma.TransactionClient,
@@ -65,7 +78,7 @@ export function caseRows(
 ) {
   return tx.$queryRaw<CaseRow[]>(Prisma.sql`
     SELECT * FROM (
-      SELECT x.id, x.version, x.state, x.learner_id, x.party_type, x.party_id, x.user_id,
+      SELECT x.id, ${NEW_PERSON} AS new_person_added, x.version, x.state, x.learner_id, x.party_type, x.party_id, x.user_id,
         x.held_by, x.held_at, x.proposed_by, e.reason, e.evidence,
         coalesce(x.state='held' AND x.held_at < clock_timestamp() - interval '7 days', false) AS overdue,
         ${identified(actor)}
@@ -75,7 +88,8 @@ export function caseRows(
         WHERE ev.tenant_id=x.tenant_id AND ev.case_id=x.id AND ev.reason IS NOT NULL
         ORDER BY ev.version DESC LIMIT 1) e ON true
       WHERE x.tenant_id=${tenant}::uuid AND x.organization_id=${school}::uuid
-        AND x.state IN ('proposed','held') AND x.user_id IS DISTINCT FROM ${actor}::uuid
+        AND (x.state IN ('proposed','held') OR (x.state='ended' AND ${NEW_PERSON}))
+        AND x.user_id IS DISTINCT FROM ${actor}::uuid
     ) c WHERE NOT c.is_party
       ${filter.id ? Prisma.sql`AND c.id=${filter.id}::uuid` : Prisma.empty}
       ${filter.after ? Prisma.sql`AND c.id > ${filter.after}::uuid` : Prisma.empty}

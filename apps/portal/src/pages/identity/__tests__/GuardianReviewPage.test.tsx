@@ -13,37 +13,43 @@ vi.mock("@/contexts/AuthContext", () => ({
   }),
 }));
 
-it("AC1 confirms the selected proposal without typing an id", async () => {
-  api.get
-    .mockResolvedValueOnce({
-      data: {
-        items: [
-          {
-            id: "link",
-            version: 3,
-            guardian: "Guardian A",
-            learner: "Learner B",
-            proposal_id: "proposal",
-            reason: "withdrawal",
-            evidence: "Signed withdrawal",
-            can_confirm: true,
-          },
-        ],
-      },
+it("AC1 holds a pair picked by name, without typing an id", async () => {
+  api.get.mockImplementation((_path: string, config: { params: { view: string } }) =>
+    Promise.resolve({
+      data:
+        config.params.view === "links"
+          ? {
+              items: [
+                {
+                  learner_id: "learner",
+                  party_type: "guardian",
+                  party_id: "party",
+                  learner: "Learner B",
+                  guardian: "Guardian A",
+                },
+              ],
+              next_cursor: null,
+            }
+          : { items: [], next_cursor: null },
     })
-    .mockResolvedValue({ data: { items: [] } });
-  api.post.mockResolvedValue({ data: { outcome: "revoked" } });
+  );
+  api.post.mockResolvedValue({ data: { outcome: "held" } });
   render(<GuardianReviewPage />);
-  fireEvent.click(await screen.findByRole("button", { name: /confirm withdrawal/i }));
-  expect(await screen.findByText(/relationship ended/i)).toBeTruthy();
+  fireEvent.click(await screen.findByRole("button", { name: /review this link/i }));
+  fireEvent.change(screen.getByLabelText(/evidence and source/i), {
+    target: { value: "Court letter" },
+  });
+  fireEvent.click(screen.getByRole("button", { name: /put on hold now/i }));
+  expect(await screen.findByText(/access is on hold/i)).toBeTruthy();
   expect(api.post).toHaveBeenCalledWith(
     "/identity/schools/school/guardian-reviews",
     {
-      relationship_id: "link",
-      expected_version: 3,
-      proposal_id: "proposal",
-      reason: "withdrawal",
-      evidence: "Signed withdrawal",
+      action: "hold",
+      learner_id: "learner",
+      party_type: "guardian",
+      party_id: "party",
+      reason: "custody_dispute",
+      evidence: "Court letter",
       intent_id: expect.any(String),
     },
     expect.objectContaining({ headers: expect.objectContaining({ "Idempotency-Key": expect.any(String) }) })

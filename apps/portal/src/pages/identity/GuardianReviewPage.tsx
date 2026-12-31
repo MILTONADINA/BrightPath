@@ -1,203 +1,119 @@
 import { useEffect, useState } from "react";
-import { Alert, Button, MenuItem, Paper, Stack, TextField, Typography } from "@mui/material";
+import { Alert, Button, Stack, TextField, Typography } from "@mui/material";
 import { useAuth } from "@/contexts/AuthContext";
 import { currentSchoolOf } from "@/lib/auth/current-school";
-import { backendApi } from "@/lib/api/backendApi";
-import { identityCall, newIdentityIntentId } from "@/lib/api/identity/identity-api";
+import {
+  decideReview,
+  readReviews,
+  type CaseItem,
+  type LinkItem,
+  type Page,
+} from "@/components/identity/guardian-review-api";
+import { CaseCard, LinkCard } from "@/components/identity/GuardianReviewCards";
 
-const reasons = {
-  age_dispute: "Age dispute",
-  custody_dispute: "Custody dispute",
-  account_restriction: "Account restriction",
-  withdrawal: "Withdrawal",
+const messages: Record<string, string> = {
+  held: "Guardian access is on hold.",
+  proposed: "Proposal recorded. Another named reviewer must confirm it.",
+  ended: "Relationship ended.",
+  lifted: "Hold lifted. Access is as it was before.",
+  closed: "Proposal closed.",
 };
-type Reason = keyof typeof reasons;
-function isReason(value: string): value is Reason {
-  return Object.prototype.hasOwnProperty.call(reasons, value);
-}
-type Pair = {
-  id: string;
-  version: number;
-  learner: string;
-  guardian: string;
-  state: string;
-  can_confirm: boolean;
-  proposal_id?: string;
-  reason?: Reason;
-  evidence?: string;
-};
-type Page = { items: Pair[]; next?: string };
-const messages = {
-  pending: "Proposal recorded. Another named reviewer must confirm it.",
-  disputed: "Guardian access is on hold.",
-  revoked: "Relationship ended.",
-};
-type Result = { outcome: keyof typeof messages };
-
-function ReviewCard({
-  pair,
-  busy,
-  send,
-}: {
-  pair: Pair;
-  busy: boolean;
-  send: (pair: Pair, reason: Reason, evidence: string) => void;
-}) {
-  const [choice, setChoice] = useState<Reason>(pair.state === "disputed" ? "withdrawal" : "age_dispute");
-  const [notes, setNotes] = useState("");
-  const reason = pair.reason ?? choice;
-  const evidence = pair.evidence ?? notes.trim();
-  if (pair.proposal_id && (!pair.reason || !isReason(pair.reason) || !pair.evidence)) {
-    return <Alert severity="error">Incomplete proposal. Reload before reviewing.</Alert>;
-  }
-  return (
-    <Paper variant="outlined" sx={{ p: 2 }}>
-      <Stack spacing={2}>
-        <Typography component="h2" variant="h6">
-          {pair.learner} — {pair.guardian}
-        </Typography>
-        <Typography>Guardian relationship: {pair.state}</Typography>
-        {pair.proposal_id ? (
-          <Typography>
-            {reasons[reason]}: {pair.evidence}
-          </Typography>
-        ) : (
-          <>
-            <TextField
-              select
-              label="Reason"
-              value={choice}
-              onChange={(e) => {
-                if (isReason(e.target.value)) setChoice(e.target.value);
-              }}
-            >
-              {Object.entries(reasons)
-                .filter(([key]) => pair.state !== "disputed" || key === "withdrawal")
-                .map(([key, label]) => (
-                  <MenuItem key={key} value={key}>
-                    {label}
-                  </MenuItem>
-                ))}
-            </TextField>
-            <TextField
-              label="Evidence and source"
-              helperText="Describe the reviewed record without including personal details."
-              value={notes}
-              onChange={(e) => setNotes(e.target.value)}
-              slotProps={{ htmlInput: { maxLength: 240 } }}
-            />
-          </>
-        )}
-        <Typography>
-          {reason === "withdrawal"
-            ? "Confirmation ends guardian access immediately."
-            : "Confirmation places guardian access on hold."}
-        </Typography>
-        {pair.proposal_id && !pair.can_confirm ? (
-          <Alert severity="info">Waiting for another named reviewer.</Alert>
-        ) : (
-          <Button
-            variant="contained"
-            disabled={busy || !evidence}
-            onClick={() => {
-              send(pair, reason, evidence);
-            }}
-          >
-            {pair.proposal_id ? `Confirm ${reasons[reason]}` : "Submit for review"}
-          </Button>
-        )}
-      </Stack>
-    </Paper>
-  );
-}
 
 function ReviewList({ school }: { school: string }) {
-  const path = `/identity/schools/${encodeURIComponent(school)}/guardian-reviews`;
   const [after, setAfter] = useState("");
+  const [linksAfter, setLinksAfter] = useState("");
+  const [search, setSearch] = useState("");
   const [revision, refresh] = useState(0);
-  const [page, setPage] = useState<Page>();
+  const [cases, setCases] = useState<Page<CaseItem>>();
+  const [links, setLinks] = useState<Page<LinkItem>>();
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
+
   useEffect(() => {
     let current = true;
-    setPage(undefined);
     setError("");
-    void identityCall((headers) => backendApi.get<Page>(path, { headers, params: after ? { after } : {} }))
-      .then((data) => {
-        if (current) setPage(data);
+    void Promise.all([
+      readReviews<CaseItem>(school, { view: "cases", ...(after ? { after } : {}) }),
+      readReviews<LinkItem>(school, {
+        view: "links",
+        ...(linksAfter ? { after: linksAfter } : {}),
+        ...(search ? { search } : {}),
+      }),
+    ])
+      .then(([caseData, linkData]) => {
+        if (!current) return;
+        setCases(caseData);
+        setLinks(linkData);
       })
       .catch(() => {
         if (current)
           setError(
-            "Reviews unavailable. Check your connection and school. Ask the school to invite and name a guardian reviewer if needed."
+            "Reviews unavailable. Check your connection and school. Ask the school to name a guardian reviewer if needed."
           );
       });
     return () => {
       current = false;
     };
-  }, [path, after, revision]);
+  }, [school, after, linksAfter, search, revision]);
 
-  async function send(pair: Pair, reason: Reason, evidence: string) {
+  async function send(body: Record<string, unknown>) {
     setBusy(true);
     setMessage("");
-    const intent_id = newIdentityIntentId();
-    const body = {
-      relationship_id: pair.id,
-      expected_version: pair.version,
-      intent_id,
-      reason,
-      evidence,
-      ...(pair.proposal_id ? { proposal_id: pair.proposal_id } : {}),
-    };
     try {
-      const result = await identityCall(
-        (headers) => backendApi.post<Result>(path, body, { headers }),
-        intent_id
-      );
-      setMessage(messages[result.outcome]);
+      const result = await decideReview(school, body);
+      setMessage(messages[result.outcome] ?? "Recorded.");
       refresh((n) => n + 1);
     } catch {
-      setPage(undefined);
-      setError(
-        "Decision not confirmed. Reload to check the current outcome and your authority before trying again."
-      );
+      setError("Decision not confirmed. Reload to check the current outcome before trying again.");
     } finally {
       setBusy(false);
     }
   }
+  const onSend = (body: Record<string, unknown>) => {
+    void send(body);
+  };
+
+  if (error) {
+    return (
+      <Alert severity="error" action={<Button onClick={() => refresh((n) => n + 1)}>Reload</Button>}>
+        {error}
+      </Alert>
+    );
+  }
+  if (!cases || !links) return <Typography role="status">Loading reviews…</Typography>;
   return (
     <Stack spacing={2} aria-busy={busy}>
       {message && <Alert severity="success">{message}</Alert>}
-      {error ? (
-        <Alert severity="error" action={<Button onClick={() => refresh((n) => n + 1)}>Reload</Button>}>
-          {error}
-        </Alert>
-      ) : !page ? (
-        <Typography role="status">Loading reviews…</Typography>
-      ) : (
-        page.items.length === 0 && <Typography role="status">No current guardian relationships.</Typography>
-      )}
-      {page?.items.map((pair) => (
-        <ReviewCard
-          key={`${pair.id}:${pair.version}`}
-          pair={pair}
-          busy={busy}
-          send={(item, reason, evidence) => {
-            void send(item, reason, evidence);
-          }}
-        />
+      <Typography variant="h6" component="h2">
+        Held and waiting
+      </Typography>
+      {cases.items.length === 0 && <Typography>Nothing is held or waiting.</Typography>}
+      {cases.items.map((item) => (
+        <CaseCard key={`${item.case_id}:${item.version}`} item={item} busy={busy} send={onSend} />
       ))}
-      {page?.next && (
-        <Button disabled={busy} onClick={() => setAfter(page.next ?? "")}>
-          Next page
-        </Button>
+      {cases.next_cursor && <Button onClick={() => setAfter(cases.next_cursor ?? "")}>Next page</Button>}
+      {after && <Button onClick={() => setAfter("")}>First page</Button>}
+      <Typography variant="h6" component="h2">
+        Guardian links
+      </Typography>
+      <TextField
+        label="Find by learner or guardian name"
+        value={search}
+        onChange={(e) => {
+          setLinksAfter("");
+          setSearch(e.target.value);
+        }}
+        slotProps={{ htmlInput: { maxLength: 80 } }}
+      />
+      {links.items.length === 0 && <Typography>No guardian links to review.</Typography>}
+      {links.items.map((link) => (
+        <LinkCard key={`${link.learner_id}:${link.party_id}`} link={link} busy={busy} send={onSend} />
+      ))}
+      {links.next_cursor && (
+        <Button onClick={() => setLinksAfter(links.next_cursor ?? "")}>More links</Button>
       )}
-      {after && (
-        <Button disabled={busy} onClick={() => setAfter("")}>
-          First page
-        </Button>
-      )}
+      {linksAfter && <Button onClick={() => setLinksAfter("")}>First links</Button>}
     </Stack>
   );
 }
@@ -211,7 +127,7 @@ export default function GuardianReviewPage() {
         Guardian reviews
       </Typography>
       <Typography>
-        Adult conversion is unavailable until jurisdiction and notice rules are approved.
+        A hold stops a guardian&apos;s access at once. A second named reviewer lifts it or ends the link.
       </Typography>
       {school ? (
         <ReviewList key={`${auth.getCurrentTenantId()}:${auth.user?.id}:${school}`} school={school} />

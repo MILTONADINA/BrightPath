@@ -84,45 +84,103 @@ CREATE TRIGGER guardian_link_held_rows_append_only
   BEFORE UPDATE OR DELETE OR TRUNCATE ON public.guardian_link_held_rows
   FOR EACH STATEMENT EXECUTE FUNCTION public.bp_learner_relationship_append_only_guard();
 
+-- The person is resolved when the check runs, through the party of the case and
+-- its account then: an account linked or changed later is still held.
 CREATE FUNCTION public.bp_guardian_hold_fence() RETURNS trigger
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog AS $$
 DECLARE
-  v_row jsonb := to_jsonb(NEW);
+  v_row jsonb;
   v_learner uuid;
   v_party uuid;
   v_user uuid;
+  v_email text;
+  v_phone text;
 BEGIN
+  IF TG_TABLE_NAME = 'guardians' AND TG_OP = 'DELETE' THEN
+    -- A tenant removal cascades here after the tenant row is gone.
+    IF NOT EXISTS (SELECT 1 FROM public.tenants t WHERE t.id = OLD.tenant_id) THEN
+      RETURN OLD;
+    END IF;
+    IF EXISTS (
+      SELECT 1 FROM public.guardian_link_cases c
+      WHERE c.tenant_id = OLD.tenant_id AND c.state IN ('proposed','held','ended')
+        AND (c.party_id = OLD.id OR c.user_id = OLD.user_id)
+    ) OR EXISTS (
+      SELECT 1 FROM public.guardian_link_held_rows h
+      WHERE h.tenant_id = OLD.tenant_id AND h.guardian_id = OLD.id
+    ) THEN
+      RAISE EXCEPTION 'GUARDIAN_LINK_HELD' USING ERRCODE = '23514';
+    END IF;
+    RETURN OLD;
+  END IF;
   IF TG_TABLE_NAME = 'guardians' THEN
     IF NEW.user_id IS NOT NULL AND EXISTS (
-      SELECT 1 FROM public.student_guardians sg
-      JOIN public.guardian_link_cases c ON c.tenant_id = sg.tenant_id AND c.learner_id = sg.student_id
-      WHERE sg.guardian_id = NEW.id AND c.tenant_id = NEW.tenant_id
-        AND c.user_id = NEW.user_id AND c.state IN ('held','ended')
+      SELECT 1 FROM public.guardian_link_cases c
+      LEFT JOIN public.guardians g ON c.party_type = 'guardian' AND g.tenant_id = c.tenant_id AND g.id = c.party_id
+      WHERE c.tenant_id = NEW.tenant_id AND c.state IN ('held','ended')
+        AND (
+          -- another record of a held person that links the learner
+          (c.party_id <> NEW.id AND (c.user_id = NEW.user_id OR g.user_id = NEW.user_id)
+            AND EXISTS (SELECT 1 FROM public.student_guardians sg
+              WHERE sg.tenant_id = c.tenant_id AND sg.guardian_id = NEW.id AND sg.student_id = c.learner_id))
+          -- or the held record taking an account that reaches the learner itself
+          OR (c.party_id = NEW.id AND (
+            EXISTS (SELECT 1 FROM public.parent_student_links l
+              WHERE l.tenant_id = c.tenant_id AND l.parent_id = NEW.user_id AND l.student_id = c.learner_id)
+            OR EXISTS (SELECT 1 FROM public.learner_relationships r
+              WHERE r.tenant_id = c.tenant_id AND r.learner_id = c.learner_id AND r.party_type = 'principal'
+                AND r.party_id = NEW.user_id AND r.state IN ('active','narrowed'))))
+        )
     ) THEN
       RAISE EXCEPTION 'GUARDIAN_LINK_HELD' USING ERRCODE = '23514';
     END IF;
     RETURN NEW;
   END IF;
+
+  v_row := to_jsonb(NEW);
   IF TG_TABLE_NAME = 'student_guardians' THEN
     v_learner := (v_row->>'student_id')::uuid;
     v_party := (v_row->>'guardian_id')::uuid;
-    SELECT g.user_id INTO v_user FROM public.guardians g WHERE g.id = v_party;
   ELSIF TG_TABLE_NAME = 'parent_student_links' THEN
     v_learner := (v_row->>'student_id')::uuid;
     v_user := (v_row->>'parent_id')::uuid;
+  ELSIF TG_TABLE_NAME = 'transport_handover_authorities' THEN
+    v_learner := (v_row->>'student_id')::uuid;
+    IF v_row->>'recipient_ref' ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$' THEN
+      v_party := (v_row->>'recipient_ref')::uuid;
+    END IF;
   ELSE
+    IF TG_OP = 'UPDATE' AND v_row->>'state' NOT IN ('active','narrowed') THEN
+      RETURN NEW;
+    END IF;
     v_learner := (v_row->>'learner_id')::uuid;
     v_party := (v_row->>'party_id')::uuid;
     IF v_row->>'party_type' = 'principal' THEN
       v_user := v_party;
-    ELSE
-      SELECT g.user_id INTO v_user FROM public.guardians g WHERE g.id = v_party;
     END IF;
+  END IF;
+  -- The same lock, in the same order, as a decision: learner first.
+  PERFORM 1 FROM public.students s
+    WHERE s.tenant_id = NEW.tenant_id AND s.id = v_learner FOR NO KEY UPDATE;
+  IF v_party IS NOT NULL THEN
+    SELECT coalesce(g.user_id, v_user), lower(g.email), g.phone_primary
+      INTO v_user, v_email, v_phone
+      FROM public.guardians g WHERE g.tenant_id = NEW.tenant_id AND g.id = v_party;
   END IF;
   IF EXISTS (
     SELECT 1 FROM public.guardian_link_cases c
-    WHERE c.tenant_id = NEW.tenant_id AND c.learner_id = v_learner
-      AND c.state IN ('held','ended') AND (c.party_id = v_party OR c.user_id = v_user)
+    LEFT JOIN public.guardians g ON c.party_type = 'guardian' AND g.tenant_id = c.tenant_id AND g.id = c.party_id
+    WHERE c.tenant_id = NEW.tenant_id AND c.learner_id = v_learner AND c.state IN ('held','ended')
+      AND (
+        c.party_id = v_party
+        OR c.user_id = v_user OR g.user_id = v_user
+        OR (c.party_type = 'principal' AND c.party_id = v_user)
+        -- a new record carrying a contact the held account has proved is theirs
+        OR EXISTS (SELECT 1 FROM public.users u
+          WHERE u.id IN (c.user_id, g.user_id)
+            AND ((u.email_verified_at IS NOT NULL AND lower(u.email) = v_email)
+              OR (u.phone_verified_at IS NOT NULL AND u.phone = v_phone)))
+      )
   ) THEN
     RAISE EXCEPTION 'GUARDIAN_LINK_HELD' USING ERRCODE = '23514';
   END IF;
@@ -134,8 +192,10 @@ CREATE TRIGGER guardian_hold_fence BEFORE INSERT OR UPDATE OF student_id, guardi
   ON public.student_guardians FOR EACH ROW EXECUTE FUNCTION public.bp_guardian_hold_fence();
 CREATE TRIGGER guardian_hold_fence BEFORE INSERT OR UPDATE OF student_id, parent_id
   ON public.parent_student_links FOR EACH ROW EXECUTE FUNCTION public.bp_guardian_hold_fence();
-CREATE TRIGGER guardian_hold_fence BEFORE INSERT
+CREATE TRIGGER guardian_hold_fence BEFORE INSERT OR UPDATE OF state
   ON public.learner_relationships FOR EACH ROW EXECUTE FUNCTION public.bp_guardian_hold_fence();
-CREATE TRIGGER guardian_hold_fence BEFORE UPDATE OF user_id
+CREATE TRIGGER guardian_hold_fence BEFORE INSERT OR UPDATE OF student_id, recipient_ref
+  ON public.transport_handover_authorities FOR EACH ROW EXECUTE FUNCTION public.bp_guardian_hold_fence();
+CREATE TRIGGER guardian_hold_fence BEFORE DELETE OR UPDATE OF user_id
   ON public.guardians FOR EACH ROW EXECUTE FUNCTION public.bp_guardian_hold_fence();
 COMMIT;

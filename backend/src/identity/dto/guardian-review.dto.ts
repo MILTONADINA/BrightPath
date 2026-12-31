@@ -111,6 +111,7 @@ export class GuardianReviewItemDto {
   @ApiPropertyOptional() @IsOptional() @IsUUID() party_id?: string;
   @ApiPropertyOptional() @IsOptional() @IsBoolean() overdue?: boolean;
   @ApiPropertyOptional() @IsOptional() @IsBoolean() waiting?: boolean;
+  @ApiPropertyOptional() @IsOptional() @IsBoolean() new_person_added?: boolean;
   @ApiPropertyOptional() @IsOptional() @IsString() reason?: string;
   @ApiPropertyOptional() @IsOptional() @IsString() evidence?: string;
   @ApiPropertyOptional() @IsOptional() @IsBoolean() can_hold?: boolean;

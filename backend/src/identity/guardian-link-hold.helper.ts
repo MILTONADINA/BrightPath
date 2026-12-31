@@ -15,10 +15,16 @@ export interface HeldPair {
   user: string | null;
 }
 
+/** The person's accounts: the one at the hold and the one the record has now. */
+function accounts(p: HeldPair) {
+  return Prisma.sql`SELECT ${p.user}::uuid UNION SELECT a.user_id FROM public.guardians a
+    WHERE a.tenant_id=${p.tenant}::uuid AND a.id=${p.party}::uuid`;
+}
+
 /** Every guardian record of the same person: one account may own several. */
 function guardianIds(p: HeldPair) {
   return Prisma.sql`SELECT g.id FROM public.guardians g WHERE g.tenant_id=${p.tenant}::uuid
-    AND (g.id=${p.party}::uuid OR g.user_id=${p.user}::uuid)`;
+    AND (g.id=${p.party}::uuid OR g.user_id IN (${accounts(p)}))`;
 }
 
 function relationshipRows(
@@ -33,7 +39,7 @@ function relationshipRows(
     WHERE r.tenant_id=${p.tenant}::uuid AND r.organization_id=${p.school}::uuid
       AND r.learner_id=${p.learner}::uuid AND r.state IN (${Prisma.join(states)})
       AND ((r.party_type='guardian' AND r.party_id IN (${guardianIds(p)}))
-        OR (r.party_type='principal' AND r.party_id=${p.user}::uuid))
+        OR (r.party_type='principal' AND r.party_id IN (${accounts(p)})))
     ORDER BY r.id FOR UPDATE`);
 }
 
@@ -63,13 +69,15 @@ async function transition(
 }
 
 async function bump(tx: Prisma.TransactionClient, p: HeldPair) {
-  if (!p.user) return;
-  await bumpPrincipalAuthority(tx, {
-    tenantId: p.tenant,
-    principalId: p.user,
-    reason: 'LEARNER_RELATIONSHIP',
-    actorUserId: p.actor,
-  });
+  const rows = await tx.$queryRaw<{ id: string }[]>(Prisma.sql`
+    SELECT x.id FROM (${accounts(p)}) x(id) WHERE x.id IS NOT NULL`);
+  for (const { id } of rows)
+    await bumpPrincipalAuthority(tx, {
+      tenantId: p.tenant,
+      principalId: id,
+      reason: 'LEARNER_RELATIONSHIP',
+      actorUserId: p.actor,
+    });
 }
 
 /** Copy every row that gives this person access to the learner, then remove it. */
@@ -88,9 +96,9 @@ export async function takeAccessAway(
   await tx.$executeRaw(
     Prisma.sql`DELETE FROM public.student_guardians WHERE ${links}`,
   );
-  if (p.user) {
+  {
     const account = Prisma.sql`tenant_id=${p.tenant}::uuid AND student_id=${p.learner}::uuid
-      AND parent_id=${p.user}::uuid`;
+      AND parent_id IN (${accounts(p)})`;
     await tx.$executeRaw(Prisma.sql`
       INSERT INTO public.guardian_link_held_rows (tenant_id,organization_id,case_id,source,row_id,
         relationship,is_primary_contact,is_emergency_contact,can_pickup,receives_reports,receives_financial,row_created_at)

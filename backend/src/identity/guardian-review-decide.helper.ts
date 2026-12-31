@@ -29,6 +29,11 @@ async function target(
   body: GuardianReviewDto,
 ): Promise<{ row: CaseRow; fresh: boolean }> {
   if (body.case_id) {
+    // One order everywhere: the learner, then the case, then read again.
+    await tx.$queryRaw(Prisma.sql`SELECT s.id FROM public.students s
+      WHERE s.tenant_id=${scope.tenant}::uuid AND s.id=(SELECT learner_id
+        FROM public.guardian_link_cases WHERE tenant_id=${scope.tenant}::uuid
+        AND id=${body.case_id}::uuid) FOR UPDATE`);
     await tx.$queryRaw(Prisma.sql`SELECT id FROM public.guardian_link_cases
       WHERE tenant_id=${scope.tenant}::uuid AND id=${body.case_id}::uuid FOR UPDATE`);
     const [row] = await caseRows(tx, scope, { id: body.case_id });
@@ -66,6 +71,7 @@ async function target(
       held_at: null,
       proposed_by: null,
       overdue: false,
+      new_person_added: false,
       reason: null,
       evidence: null,
     },
@@ -80,6 +86,8 @@ function next(row: CaseRow, body: GuardianReviewDto, actor: string) {
     holder,
     proposer,
   };
+  // An ended case is listed only to report a new person; nothing changes it.
+  if (state === 'ended') throw stale();
   switch (body.action) {
     case 'hold':
       if (state !== 'new' && state !== 'proposed') throw stale();
@@ -113,6 +121,27 @@ function next(row: CaseRow, body: GuardianReviewDto, actor: string) {
   }
 }
 
+/** Another held or ended case of the same person and learner blocks a lift. */
+async function heldElsewhere(
+  tx: Prisma.TransactionClient,
+  { tenant }: ReviewScope,
+  row: CaseRow,
+) {
+  const [other] = await tx.$queryRaw<{ other?: boolean }[]>(Prisma.sql`
+    WITH people AS (
+      SELECT c.id, c.party_id, a.account
+      FROM public.guardian_link_cases c
+      LEFT JOIN public.guardians g ON c.party_type='guardian' AND g.tenant_id=c.tenant_id AND g.id=c.party_id
+      CROSS JOIN LATERAL (VALUES (c.user_id), (g.user_id)) a(account)
+      WHERE c.tenant_id=${tenant}::uuid AND c.learner_id=${row.learner_id}::uuid
+        AND (c.id=${row.id}::uuid OR c.state IN ('held','ended'))
+    )
+    SELECT true AS other FROM people mine JOIN people theirs
+      ON theirs.id<>mine.id AND (theirs.party_id=mine.party_id OR theirs.account=mine.account)
+    WHERE mine.id=${row.id}::uuid LIMIT 1`);
+  return other?.other === true;
+}
+
 export async function decideCase(
   tx: Prisma.TransactionClient,
   scope: ReviewScope,
@@ -122,6 +151,8 @@ export async function decideCase(
   const { tenant, school, actor } = scope;
   const { row, fresh } = await target(tx, scope, body);
   const after = next(row, body, actor);
+  if (body.action === 'lift' && (await heldElsewhere(tx, scope, row)))
+    denyReview();
   const version = row.version + 1;
   const heldAt =
     body.action === 'hold' ? Prisma.sql`clock_timestamp()` : Prisma.sql`held_at`;

@@ -22,6 +22,7 @@ import { relationshipRequestDigest } from './learner-relationship-write.helper';
 /** What this reviewer may do with the case; the write path decides again. */
 function caseItem(row: CaseRow, actor: string) {
   const held = row.state === 'held';
+  const ended = row.state === 'ended';
   const proposer = row.proposed_by;
   const otherThanHolder = row.held_by !== actor;
   return {
@@ -34,8 +35,9 @@ function caseItem(row: CaseRow, actor: string) {
     waiting: Boolean(proposer),
     reason: row.reason ?? undefined,
     evidence: row.evidence ?? undefined,
-    can_hold: !held,
-    can_propose: !proposer,
+    new_person_added: row.new_person_added,
+    can_hold: !held && !ended,
+    can_propose: !proposer && !ended,
     can_withdraw: proposer === actor,
     can_reject: Boolean(proposer) && proposer !== actor,
     can_confirm: Boolean(proposer) && proposer !== actor && otherThanHolder,
@@ -146,7 +148,10 @@ export class GuardianReviewService {
       SELECT c.id, concat_ws(' ',s.first_name,s.last_name) AS learner
       FROM public.guardian_link_cases c
       JOIN public.students s ON s.tenant_id=c.tenant_id AND s.id=c.learner_id
-      WHERE c.tenant_id=${tenant}::uuid AND c.user_id=${actor}::uuid AND c.state='held'
+      WHERE c.tenant_id=${tenant}::uuid AND c.state='held'
+        AND (c.user_id=${actor}::uuid OR EXISTS (SELECT 1 FROM public.guardians g
+          WHERE c.party_type='guardian' AND g.tenant_id=c.tenant_id AND g.id=c.party_id
+            AND g.user_id=${actor}::uuid))
         ${query.after ? Prisma.sql`AND c.id > ${query.after}::uuid` : Prisma.empty}
       ORDER BY c.id LIMIT ${pageSize(query.limit) + 1}`);
     return page(

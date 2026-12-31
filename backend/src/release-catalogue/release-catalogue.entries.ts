@@ -1131,8 +1131,9 @@ function subscriptionPolicyEntries(): CatalogueEntry[] {
       gates: [
         'supabase-session',
         'live-platform-grant',
+        'operator-roster-capability',
         // The platform reads carry no second-factor proof on their handlers.
-        ...(write ? ['aal2'] : []),
+        ...(write ? ['aal2', 'purpose-elevation'] : []),
         write ? 'intent-idempotency' : 'read-only',
         'manifest-admission',
       ],

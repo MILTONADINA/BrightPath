@@ -116,3 +116,22 @@ export function policyTerms(row: {
     reason: row.reason,
   };
 }
+
+/** Control-plane audit fact, written in the transaction of the effect. */
+export async function recordPolicyFact(
+  db: Pick<Prisma.TransactionClient, 'control_plane_audit_facts'>,
+  actorId: string,
+  step: 'drafted' | 'published',
+  draftId: string,
+): Promise<void> {
+  await db.control_plane_audit_facts.create({
+    data: {
+      action: `subscription_policy.${step}`,
+      resource_type: 'subscription_policy_draft',
+      resource_id: draftId,
+      outcome_code: 'succeeded',
+      actor_id: actorId,
+      details: {},
+    },
+  });
+}

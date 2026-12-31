@@ -14,6 +14,7 @@ import type {
 import {
   createDraft,
   findDraft,
+  recordPolicyFact,
   listDrafts,
   markPublished,
   page,
@@ -35,8 +36,9 @@ export class SubscriptionPolicyService {
 
   async draft(actorId: string, dto: SubscriptionPolicyDraftDto) {
     const { intent_id, tenant_id, ...payload } = dto;
-    const prior = await findDraft(this.prisma, { intent_id });
-    if (prior) {
+    const replay = async () => {
+      const prior = await findDraft(this.prisma, { intent_id });
+      if (!prior) return null;
       if (
         prior.drafted_by !== actorId ||
         prior.tenant_id !== (tenant_id ?? null) ||
@@ -46,7 +48,9 @@ export class SubscriptionPolicyService {
         throw conflict('LIFECYCLE.INTENT.CONFLICT', 'intent_id already used');
       }
       return prior;
-    }
+    };
+    const prior = await replay();
+    if (prior) return prior;
     if (tenant_id) {
       const tenant = await this.prisma.tenants.findUnique({
         where: { id: tenant_id },
@@ -54,11 +58,30 @@ export class SubscriptionPolicyService {
       });
       if (!tenant) throw new NotFoundException('Record not found');
     }
-    return createDraft(this.prisma, tenant_id ?? null, {
-      intent_id,
-      drafted_by: actorId,
-      ...policyTerms(payload),
-    });
+    try {
+      return await this.prisma.$transaction(async (tx) => {
+        const row = await createDraft(tx, tenant_id ?? null, {
+          intent_id,
+          drafted_by: actorId,
+          ...policyTerms(payload),
+        });
+        await recordPolicyFact(tx, actorId, 'drafted', row.id);
+        return row;
+      });
+    } catch (error) {
+      // A concurrent repeat lost the unique race: answer it from the winner.
+      if ((error as { code?: unknown }).code !== 'P2002') throw error;
+      const winner = await replay();
+      if (winner) return winner;
+      throw error;
+    }
+  }
+
+  /** Who drafted the item a publication approves. */
+  async drafterOf(draftId: string): Promise<string> {
+    const draft = await findDraft(this.prisma, { id: draftId });
+    if (!draft) throw new NotFoundException('Record not found');
+    return draft.drafted_by;
   }
 
   async publish(actorId: string, draftId: string) {
@@ -102,6 +125,7 @@ export class SubscriptionPolicyService {
         if (marked.count !== 1) {
           throw conflict('SAAS.POLICY.ALREADY_PUBLISHED', 'Already published');
         }
+        await recordPolicyFact(tx, actorId, 'published', draft.id);
         return policy;
       },
       { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },

@@ -1,0 +1,184 @@
+{
+ "brief": "lead-b1231-moderation-close",
+ "verdict": "PARTIAL",
+ "verdict_reason": "All five defaults are built. Not DONE because: the wire-contract check is stale on the final head (inventory is a file the rules forbid editing), the reviewed Dart SDK tree digest moved, and appeal-outcome has no admit test over the real guard chain.",
+ "head": "05d7e8602bc3005bb8521c9448fd0658539d6fe8 (last product/test commit; only report commits follow it)",
+ "base": "origin/dev 2315b5d90a; origin/dev moved later (fbcd9cab08) and was not merged, as the rules say",
+ "branch": "feature/cloud-b1231-moderation-close",
+ "hand_written_lines": {
+  "added_vs_base_excluding_generated": 3025,
+  "removed_vs_base_excluding_generated": 340,
+  "added_by_this_run_after_the_lift": 1009,
+  "removed_by_this_run_after_the_lift": 83,
+  "measured_before": "the last one-line test typing commit"
+ },
+ "lift": "20 non-merge commits of f52c2315db..origin/feature/cloud-b1231-moderation-school cherry-picked, minus 135789c982, which was skipped (dev already reads array values in NAV_ALSO_ADMITS). Its purpose (by-link id readable by the capability census) is kept by opensByLink() in navOperationBindings.ts. Conflicts kept dev's bytes and re-added lane lines.",
+ "spec_map": [
+  {
+   "criterion": "1 lift onto newest dev",
+   "clause": "FR-024.a/b (lifted)",
+   "test": "backend/src/communication/moderation/fr-024b-case-school.spec.ts",
+   "green": "fr-024b: Tests: 22 passed after the lift; no fr-024b failure in the final folder run",
+   "code": "see lift",
+   "state": "done"
+  },
+  {
+   "criterion": "2 catalogue row for the case LIST route, paging mode stated",
+   "clause": "FR-024.c",
+   "test": "backend/src/release-catalogue/comm-moderation-rows.spec.ts; release-catalogue-fr-007.spec.ts; release-list-cites-registered-rows.repo-contract.test.ts",
+   "red": "not captured as a separate run",
+   "green": "Test Suites: 293 passed of 295; the 2 failures also fail on base",
+   "code": "backend/src/release-catalogue/release-catalogue.entries.ts:1348-1362; backend/src/communication/moderation/comm-moderation-case-list.dto.ts (pagination enum LIVE_KEYSET); backend/release-catalogue-unmapped.baseline (line dropped)",
+   "state": "done"
+  },
+  {
+   "criterion": "3 restore target picked from the case, no typed id",
+   "clause": "FR-024.c",
+   "test": "backend/src/communication/moderation/fr-024c-remedy-targets.spec.ts:136-229; apps/portal/src/tests/pages/communication/fr-024c-restore-targets.test.tsx:56-117",
+   "red": [
+    "Tests: 6 failed, 6 total (404, backend)",
+    "Tests 6 failed | 1 passed (portal)"
+   ],
+   "green": [
+    "Tests: 7 passed, 7 total (backend)",
+    "Tests 7 passed (portal)"
+   ],
+   "code": "backend/src/communication/moderation/comm-moderation-remedy-targets.controller.ts:39-45; comm-moderation-remedy-targets.service.ts:61-130; apps/portal/src/pages/communication/moderation/ModerationRestoreForm.tsx:78,131,179",
+   "state": "done"
+  },
+  {
+   "criterion": "4 census pins and admission census by their own writers",
+   "clause": "INV-AUTHZ-167",
+   "test": "production-mode-admission-census.spec.ts; G3.3 and G5.5 censuses",
+   "red": "Tests: 1 failed, 2 passed (admission census missing the new rows)",
+   "green": "admission census: Tests: 3 passed, 3 total; G5.5: Tests: 6 passed, 6 total; pins --write PASS",
+   "code": "scripts/census-pins.mjs writes (compiledBindings 3434, typedCatalogueBindings 392, cataloguedTenantRoutes 230, ModerationCaseSchoolAuthority 9); docs/security/inventories/production-mode-admission-census.{json,md} (+18 rows, all REFUSED, none first release)",
+   "state": "done",
+   "note": "The brief's '6 red tests' were not identified by name; the statement here is that no jest or vitest failure found in the run differs from base."
+  },
+  {
+   "criterion": "5 header without_school_count",
+   "clause": "FR-024.c",
+   "test": "apps/portal/src/tests/pages/communication/fr-024c-restore-targets.test.tsx:107-117",
+   "green": "included in Tests 7 passed",
+   "code": "apps/portal/src/pages/communication/moderation/ModerationWorkspacePage.tsx:99,108-110",
+   "state": "done (one field of the list read)"
+  },
+  {
+   "criterion": "extra: capability projection (found by the parity spec failing on the lifted head, passing on dev)",
+   "clause": "FR-027, FR-024.b",
+   "test": "safety-capabilities parity and service specs",
+   "red": "Tests: 24 failed, 78 passed, 102 total",
+   "green": "Test Suites: 3 passed; Tests: 102 passed, 102 total",
+   "code": "backend/src/communication/safety-capabilities/comm-safety-capabilities.service.ts and comm-safety-capability-answer.helper.ts",
+   "state": "done"
+  }
+ ],
+ "self_check": {
+  "1_menu": "No new screen. /communication/moderation entry comes from the lifted FR-024.a binding (navOperationBindings.ts:184, triage; view-only by link :223). The picker is inside that screen.",
+  "2_picked_not_typed": "Item 3: 'Applies to' is a list; the Reference field is removed. Items 2,4,5: no input.",
+  "3_route_mounted": "apps/portal/src/routes/shared.routes.tsx:178; CommModerationRemedyTargetsController registered in communication.module.ts.",
+  "4_stored_grant": "remedy-targets admits the stored restore grant at the case's school with proven second factor (service.ts:61-67), refuses a party (:75) and requires a successful appeal (:78). List uses the lifted case-school admission.",
+  "5_catalogue_rows": "List: communication.moderation.case.list (BP-COMMS-MODERATION-CASE-LIST-001). Picker read: communication.moderation.decision.remedy_targets (BP-COMMS-MODERATION-REMEDY-LIST-001). Both pending, on no release list, PINNED lines added, all 9 moderation rows deny_only. IMPORTANT: deny_only rows are refused as UNLISTED_BINDING by the release-restricted gate (release-catalogue-gate.helper.ts:69), so a stored holder is admitted only where that gate does not restrict, until the rows are released.",
+  "6_real_guard_chain": "backend/src/communication/moderation/fr-024c-remedy-targets.spec.ts:136 admits; :203 refuses no grant, other school (404) and support session; :229 step-up then 200. Appeal-outcome still has no admit case on the real chain.",
+  "7_types": "backend npx tsc --noEmit -p tsconfig.json exit 0 on the final commit; portal typecheck 0 errors (PASS), run on the last portal change.",
+  "8_no_secret_like_values": "pre-commit secret scan passed on every commit; gitleaks run before push (see checks)."
+ },
+ "who_writes_the_picker_tables": {
+  "comm_message_reports (the case)": "POST message report, message-report.controller.ts:53 -> message-report.service.ts:130",
+  "conversation_messages (author, attachments)": "messaging send, messages/messages-send.service.ts:101",
+  "conversation_participants": "conversation create / add participant routes, messages/conversation-write-concurrency.helper.ts:36",
+  "guardians": "POST guardians (guardians.service.ts:45) and student create (students-create-helpers.service.ts:57)",
+  "comm_recipient_relationships": "POST recipient link, recipient-link.controller.ts:56 -> recipient-link-establish.helper.ts:58",
+  "comm_moderation_steps (appeal outcome that unlocks the list)": "moderation case routes, comm-moderation-step.helper.ts:120"
+ },
+ "six_point_bar": {
+  "real_route": "yes (supertest over the global chain; routed screen for the form)",
+  "stored_holder_admitted": "yes outside the release-restricted gate; see self_check 5",
+  "capability_ids_from_me_capabilities": "yes, projection specs",
+  "record_written_by_product_routes": "yes, see who_writes",
+  "a_way_in": "menu entry above",
+  "record_producible": "a restore needs a restriction and a successful appeal, both written by the moderation routes"
+ },
+ "two_person_acts": {
+  "note": "This run adds no new act. The new read applies the same predicate as restore.",
+  "approve_carries_reviewed_version": "not re-audited in this run",
+  "summary_same_predicate": "remedy-targets uses isConflictedActor (rules.helper.ts:108), as step.helper.ts:179 and view.helper.ts:37 do",
+  "editors_are_authors": "not re-audited",
+  "existing_drafts_get_author": "not applicable: no drafts in this piece"
+ },
+ "checks": {
+  "unbounded_queries": "PASS: 9143 backend files, 1949 findMany calls, zero unbounded (exit 0)",
+  "god_files": "PASS: 8578 source files scanned with four per-tree floors (exit 0)",
+  "ratchets_36_43_44": "PASS (orphans 0; applied-schema deps 0/0/0; behavioural proofs PASS)",
+  "restore_note_dependencies": "PASS: 292 notes, 0 problems",
+  "migration_rls": "exit 1, output identical to base",
+  "gate_72_persistence_contract": "exit 1, output identical to base",
+  "release_catalogue_check": "exit 1; same 24 failures as base (only the totals improved: entries 390->399, unmapped total 3044->3036)",
+  "wire_contract_check": "exit 1. Same as base EXCEPT one new line: committed scripts/wire-contract-inventory.json is stale (new DTO fields). Not written: the rules forbid inventory edits.",
+  "repo_contract_jest": "head 12 suites/63 tests failed, base 11/62. The one extra name (staff-grant-admission FR-003, 429 instead of 403) also fails on base when run alone, twice.",
+  "repo_contract_dart_digest": "surface-repo-conformance FR-011 Dart tree digest fails on base too, with another value; this branch's regeneration changes the observed digest.",
+  "jest_folders": "src/communication, release-catalogue, release guard, G3.3: Test Suites 2 failed, 293 passed; Tests 7 failed, 3360 passed. communication-approvals.controller and sec019-future-clock fail on base too.",
+  "vitest": "capability-ids, navigation, communication: Test Files 2 failed, 38 passed; Tests 2 failed, 395 passed. Both failures (capability id census passed-through list, FR-010 list A /university/dvc/dashboard) reproduce on base.",
+  "lint_edited_files": "backend and portal eslint exit 0",
+  "openapi_freshness": "scripts/check-openapi-freshness.mjs cannot build on dev or here (app-module-routes.spec-helper.ts:69 needs jest types). openapi.json was exported with a scratch copy of the script that adds those types; the script itself is unchanged.",
+  "dart_sdk_check": "regenerate_contract_apis.sh --check exit 0 on the final tree",
+  "migrations": "git diff origin/dev HEAD -- supabase/migrations is empty"
+ },
+ "changed_assertions": [
+  "comm-safety-capabilities.service.spec.ts and parity.spec.ts: moderation capabilities are asked at any held school with the proven second factor and never in a support session; the second-school refusal expectation for moderation is gone (FR-027 as amended).",
+  "us-09.2 moderation workspace, fr-011 case list, G3.3 helper, G5.5 and US-39.3 exact lists: extended for the list paging field, the new controller and the nine rows.",
+  "Lifted lane assertions are as in its own report."
+ ],
+ "commits": [
+  "e00f47d335 spec(feature-09): FR-024.a named-grant communication screens are reachable by their holder",
+  "78d5947087 test(portal): FR-024.a moderation and emergency screens for a stored-grant holder",
+  "0fda052bed fix(portal): read moderation and emergency grants from the capability projection and add their menu entries",
+  "a8b56eefe3 test(portal): FR-024.a drop the source-only catalogue assertion (gate 44)",
+  "ce13ac60d2 docs(evidence): b1229 capability projection read report",
+  "2e5a1614bc fix(portal): a named grant opens nothing without a current school",
+  "532a0bceaa docs(evidence): b1229 capability projection read report, base counts and school guard",
+  "8a99653ede test(portal): FR-024.a triage opens the case list, any emergency grant opens the console",
+  "67a8319827 fix(portal): admit moderation by triage, a sent case by view, emergency by any duty",
+  "ebe002ca2a docs(evidence): b1231 capability projection close report",
+  "84da9fbb40 docs(evidence): b1231 report on the final code head",
+  "d20667b2a9 spec(09): FR-024.b the moderation case decides the school",
+  "4716f49efa feat(09): the moderation case decides the school (FR-024.b)",
+  "cf4c7903c1 feat(release-catalogue): pending rows for the moderation case routes (BM-242)",
+  "ba19c0bca2 test(G3.3): name the decider of the moderation case routes",
+  "5ad5e31227 test(09): every moderator act refuses another school and a support session (FR-024.b)",
+  "cc105f997c docs(evidence): b1231 moderation school finish report",
+  "3fd6ebb847 test(09): earliest member-add record decides; restrict admits on the global chain",
+  "9a15e450b0 docs(evidence): update b1231 moderation school finish report",
+  "b40641414f spec(09): FR-024.c restore targets are picked from the case",
+  "21b0c8049a feat(09): restore targets are picked from the case; list states its paging mode and the header counts schoolless cases (FR-024.c)",
+  "719f88dcb8 feat(release-catalogue): rows for the moderation case list and restore-target list; census pins and matrix by their writers",
+  "36b055da8d fix(09): the capability projection asks moderation the way its operations do (FR-027, FR-024.b)",
+  "0342283cac fix(portal): keep the by-link capability id readable by the capability census",
+  "c0c57ea79d chore(dart-sdk): regenerate contract APIs for the restore-target list and list paging mode",
+  "103d3c17f8 test(release-authority): admission census by its own writer for the nine moderation rows",
+  "05d7e8602b test(09): type the case-school harness without a double cast"
+ ],
+ "dart_sdk": "packages/dart-sdk regenerated by regenerate_contract_apis.sh --write; the output also contains models for dev routes (university thesis, records) that dev's openapi already had and its committed SDK did not. mobile-dart-sdk.sh --write changed nothing.",
+ "design_choices": [
+  "Targets carry positional labels (Recipient N, Attachment N, Relationship N) and no names, to disclose nothing beyond what the restore needs. PROVISIONAL.",
+  "Each source is bounded at 100; a longer one returns complete=false and the screen says so.",
+  "The list is served only for a case with a successful appeal, as restore requires."
+ ],
+ "owner_questions": [
+  "PROVISIONAL: are positional labels enough, or should a restore holder see names?",
+  "PROVISIONAL: target_ref for a participant is the user id; accept, or issue opaque refs?",
+  "PROVISIONAL: the capability projection change (a school grant holder now sees moderation actions at any held school) - confirm."
+ ],
+ "owner_must_add": [
+  "Join step: node scripts/check-wire-contract-roundtrip.mjs --write, and review the Dart tree digest.",
+  "Join step: comm-stored-grants.ts carries the lane's edit to a reader reserved for Mac's branch.",
+  "Verifier report file for the pending rows (ledger BM-242); release of the rows, without which the release-restricted runtime refuses all nine."
+ ],
+ "not_done": [
+  "No admit test for appeal-outcome over the real guard chain.",
+  "Decide, restrict and restore dialogs show a message for SECURITY.STEP_UP.REQUIRED; they do not run the step-up ceremony.",
+  "Two-person points for the moderation acts were not re-audited."
+ ],
+ "migration_numbers_needed": 0
+}

@@ -1,10 +1,10 @@
 {
   "verdict": "PARTIAL",
-  "head": "3a68bfcef86a7025dc56c7523bea1255405fa3ac",
-  "head_note": "Head of the product commits; this report is the commit after it.",
+  "head": "3a5d65d9b0c79b0fee4e13fb049f5c0ee921edad",
+  "head_note": "Head of the product and test commits; report commits follow it.",
   "base": "origin/dev 1fb897599202370f03358fc45695be86b6fd38e4, newest at start. origin/dev has since moved to fbcd9cab08; not merged (rule: verdict first).",
   "hand_written_lines": {
-    "added": 1388,
+    "added": 1394,
     "removed": 146,
     "method": "git diff --numstat origin/dev...HEAD without packages, openapi, operation catalogue, inventories, fixtures, scripts, pins"
   },
@@ -138,6 +138,16 @@
       "file": "release-catalogue fr-007 and us-39.3 specs, G5.5 spec, release-list-cites test, G3.3 STEP_UP list",
       "old": "lists without these routes",
       "new": "11 rows, 11 deny-only ids and bindings, employment.record.exit_schedule in STEP_UP"
+    },
+    {
+      "file": "apps/portal FR-010.prototypeModulesAbsent.test.ts (reviewed list A bindings)",
+      "old": "list without /hr/employment-records",
+      "new": "adds ['/hr/employment-records','hr.employment.read'], marked not yet reviewed by a verifier"
+    },
+    {
+      "file": "apps/portal/src/pages/employment/hrRouteContainment.ts (read by FR-001.hr-route-containment test)",
+      "old": "two uncontained /hr routes",
+      "new": "adds /hr/employment-records"
     }
   ],
   "generated_or_pinned_files_changed": [
@@ -150,8 +160,10 @@
   "tests": {
     "backend_folders_first_run": "src/auth src/common src/release-catalogue src/staff src/release-authority src/school-capability-grants. Branch before the last fixes: 1631 suites, 28 failed; 23204 tests, 48 failed. origin/dev: 1630 suites, 26 failed; 23164 tests, 44 failed. 4 failures were this branch's and were fixed.",
     "backend_affected_rerun": "503 suites, 4 failed; 7111 tests, 4 failed. All 4 also fail on origin/dev (release-auth-envelope-e2e, tcb-import-closure, FR-004.attendance-journey-denied, G3.3 first-half every-entry-has-a-row).",
-    "portal": "486 files: 483 passed, 3 failed; 8499 tests: 8495 passed, 4 failed. The same 4 fail on origin/dev (capability-id census passed list, two g52 receipt census, ManageRolesDialog pending save). A wider earlier run of 1393 files showed no other failure except two this branch then fixed.",
-    "not_run": "Repo-contract tests outside those folders; gate [72] maintenance test; full ci-local-gates."
+    "portal": "486 files: 483 passed, 3 failed; 8499 tests: 8495 passed, 4 failed. The same 4 fail on origin/dev (capability-id census passed list, two g52 receipt census, ManageRolesDialog pending save). A wider earlier run of 1393 files showed no other failure except two this branch then fixed. Final: navigation, hooks, routes, capability-ids, release, wave-e, pages/hr, pages/employment: 417 files; the only failure left is the capability-id census case that fails on origin/dev.",
+    "not_run": "Repo-contract tests outside those folders; gate [72] maintenance test; full ci-local-gates.",
+    "backend_last_runs": "On the final product code: src/ux-journeys, auth, school-capability-grants, release-catalogue, release-authority, staff, common/guards, common/tenancy, common/capabilities: 1015 suites; every failure also fails on origin/dev (base), except two caused by a trial edit that was then dropped (school-capability.catalogue.spec).",
+    "other": "scripts/check-release-catalogue-unmapped.test.mjs: 8 pass, 2 fail, the same count on origin/dev."
   },
   "ratchets": {
     "[36]": "PASS: 683 Flutter test files - 0 orphans",
@@ -175,7 +187,9 @@
     "709d2c1a77 spec(17): name the staff choices route as built",
     "44295e935f feat(17): catalogue the employment record routes as pending deny-only rows and re-measure the censuses",
     "1e8f98161c chore(17): regenerate the contract projections for the employment record routes",
-    "3a68bfcef8 feat(17): add the employment records screen and its menu entry"
+    "3a68bfcef8 feat(17): add the employment records screen and its menu entry",
+    "c3ee83736e docs: report the b1231 employment map piece",
+    "3a5d65d9b0 test(17): review the new binding in the FR-010 list and retry one refused exit intent"
   ],
   "owner_must_add": [
     "Release list entry and approved requirement for BP-EMPLOYMENT-RECORDS-001",
@@ -190,6 +204,19 @@
     "Possible-duplicate lines show raw staff ids; no paging on the linkage lists in the portal.",
     "The other mount of the employment tabs (staff details) still passes no held partitions, and now hides the link form there too.",
     "No portal test of step-up retry on the screen; the app-wide StepUpProvider handles the prompt, and the retry is proved at the route only.",
-    "Join with newer dev: a trial merge conflicts in operation-catalogue.json, the census inventories and vendored copies, both census pin files, the G5.5 spec and release-list-cites test. Regenerate, do not hand-merge the generated ones."
-  ]
+    "Join with newer dev: a trial merge conflicts in operation-catalogue.json, the census inventories and vendored copies, both census pin files, the G5.5 spec and release-list-cites test. Regenerate, do not hand-merge the generated ones.",
+    "ux-journeys staging-route-admission FR-009e: red on origin/dev; this branch adds the 14 hr.* capability ids to its uncited list. A catalogue requirement on the capability needs a registered requirement (owner), and publication-uncited is shrink-only.",
+    "ux-journeys staging-approve-duty-admission and FR-021 http spec fail on origin/dev and on this branch alike.",
+    "eslint: one prettier error at G3.3.first-half-operations.spec.ts:369, present on origin/dev.",
+    "G3.3 first-half: newest origin/dev has added some of the rows missing on this base, so at the join these 11 may be more visible there."
+  ],
+  "two_person_acts": {
+    "linkage": "Withheld: no act is possible, so none of the four points is built.",
+    "exit_schedule": {
+      "1_reviewed_version": "NOT MET: the schedule body carries no reviewed version (it is one person acting on a record another wrote, not a stored draft).",
+      "2_summary_predicate": "No separate approval summary exists.",
+      "3_editors_cannot_approve": "Met: backend/src/staff/employment-relationships-exit.helper.ts:101 (creator and every version actor).",
+      "4_existing_drafts": "Not applicable: no draft table and no migration."
+    }
+  }
 }

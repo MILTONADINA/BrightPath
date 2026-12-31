@@ -326,6 +326,11 @@
       "reason": "Billing feature catalogue shared by all tenants."
     },
     {
+      "table": "plan_feature_versions",
+      "class": "PLATFORM_CONTROL_PLANE",
+      "reason": "J111 versions of the plan feature catalogue (feature key, name, description, kind, reason, drafter and publisher ids), one row per state DRAFT or PUBLISHED; no tenant_id and no tenant or school data; live platform-operator grant; publisher differs from drafter by constraint and function; written only by two database functions, no update, delete or truncate, row security forced, deny-direct, PUBLIC/anon/authenticated revoked, service_role SELECT only. Review: merge-receipts/table-review-plan-feature-versions.json. PROVISIONAL, owner confirms before main."
+    },
+    {
       "table": "plan_features",
       "class": "GLOBAL_REFERENCE",
       "reason": "Per-plan feature catalogue keyed by plan_id, shared by all tenants."

@@ -14,6 +14,7 @@ import { AuthModule } from './auth/auth.module';
 import { PrincipalCapabilitiesModule } from './auth/principal-capabilities.module';
 import { RoleGrantsModule } from './auth/role-grants/role-grants.module';
 import { ApproverGrantsHttpModule } from './approver-grants/approver-grants-http.module';
+import { DutyConflictsModule } from './auth/duty-conflicts/duty-conflicts.module';
 import { SchoolCapabilityGrantsModule } from './school-capability-grants/school-capability-grants.module';
 import { SchoolCapabilityReadsModule } from './school-capability-grants/school-capability-reads.module';
 import { UsersModule } from './users/users.module';
@@ -106,6 +107,7 @@ import { TvetModule } from './tvet/tvet.module';
 import { WaveC1WiringModule } from './wiring/wave-c1.wiring.module';
 import { ActivitiesModule } from './activities/activities.module';
 import { CohortProfilesModule } from './cohort-profiles/cohort-profiles.module';
+import { WaveDWiringModule } from './wiring/wave-d.wiring.module';
 import { AssetsModule } from './assets/assets.module';
 import { CommonModule } from './common/common.module';
 import { SecurityContentModule } from './common/security-content/security-content.module';
@@ -253,6 +255,7 @@ import { WaveBWiringModule } from './wiring/wave-b.wiring.module';
     PrincipalCapabilitiesModule,
     RoleGrantsModule,
     ApproverGrantsHttpModule,
+    DutyConflictsModule,
     SchoolCapabilityGrantsModule,
     SchoolCapabilityReadsModule,
     UsersModule,
@@ -439,6 +442,7 @@ import { WaveBWiringModule } from './wiring/wave-b.wiring.module';
     BoardingAssignmentsModule,
     HrStaffAssignmentsModule,
     WaveA2WiringModule,
+    WaveDWiringModule,
     EnrolmentPrerequisiteReadsWiringModule,
     WaveBWiringModule,
   ],

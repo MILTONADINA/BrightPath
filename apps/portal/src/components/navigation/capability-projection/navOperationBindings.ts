@@ -166,6 +166,11 @@ export const NAV_OPERATION_BINDINGS: Readonly<Record<string, string>> = Object.f
   // the projection answers for the recorded owner (FR-009d). Appended last.
   '/owner/schools/topology': TENANT_OWNER_OPERATIONS['school.rename'],
   '/owner/settings/domain': TENANT_OWNER_OPERATIONS['tenant.slug.claim'],
+  // J115, J165, J168 (PROVISIONAL). Named school grants and school-named
+  // approvers, never a role label. Appended last: no grant home moves.
+  '/admin/core-subjects': 'academic.subject.write',
+  '/admin/progression-policy': 'BP-PROGRESSION-POLICY-001:APPROVE',
+  '/admin/duty-rules': 'duty_rules.school.draft',
 });
 
 /**
@@ -177,6 +182,8 @@ export const NAV_ALSO_ADMITS: Readonly<Record<string, string>> = Object.freeze({
   '/finance/collection/reversals': 'BP-PAYMENT-REVERSAL-001:APPROVE',
   '/finance/collection/fee-drafts': 'BP-FEE-POLICY-PUBLISH-001',
   '/records/learners': 'activity.participation.record',
+  '/admin/core-subjects': 'BP-SUBJECT-DESIGNATION-001:APPROVE',
+  '/admin/duty-rules': 'BP-BLUEPRINT-0420-001:APPROVE',
 });
 
 /** Does `admitted` open `route`, whose binding is `bound`? */

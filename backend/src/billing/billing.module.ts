@@ -18,6 +18,7 @@ import { BillingCurrencyRatesController } from './billing-currency-rates.control
 import { BillingCurrencyRatesService } from './billing-currency-rates.service';
 import { BillingSubjectEnrollmentController } from './billing-subject-enrollment.controller';
 import { BillingSubjectEnrollmentService } from './billing-subject-enrollment.service';
+import { SubjectCatalogueController } from './subject-catalogue.controller';
 import { SUBJECT_CATALOGUE_APPROVERS } from './subject-catalogue.ports';
 import { SubjectCatalogueService } from './subject-catalogue.service';
 
@@ -37,6 +38,7 @@ import { SubjectCatalogueService } from './subject-catalogue.service';
     BillingBankTransfersController,
     BillingCurrencyRatesController,
     BillingSubjectEnrollmentController,
+    SubjectCatalogueController,
   ],
   providers: [
     BillingCatalogService,

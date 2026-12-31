@@ -1,0 +1,42 @@
+J168 AC1 trace: every reference to the duty-conflict table at base 6224309197 (2026-12-22)
+
+Command (roadmap/ excluded):
+  git grep -niE "access_duty_conflicts|accessDutyConflict|AccessDutyConflict|duty_conflict|dutyConflict" -- . ":!roadmap"
+
+References to the TABLE (model name and mapped table name are the same: access_duty_conflicts)
+
+  READ (the only statement that touches a row)
+    backend/src/auth/principal-grant.store.ts:203-211   client.access_duty_conflicts.findMany
+
+  SCHEMA / DDL (no DML)
+    supabase/migrations/20261110124426_30_principal_capabilities_grants.sql:15       header comment
+    supabase/migrations/20261110124426_30_principal_capabilities_grants.sql:121-132  CREATE TABLE, index
+    supabase/migrations/20261110124426_30_principal_capabilities_grants.sql:212-218  RLS, deny policy, REVOKE
+    backend/prisma/schema.prisma:21730-21742                                         Prisma model
+    apps/portal/src/integrations/supabase/types.ts:710-729                           generated types
+
+  MENTIONS (docs, evidence, baselines, review records; no code path)
+    features/feature-30-principal-capabilities.md:219
+    docs/evidence/gate73-migration-review-debt-20261126.md:846
+    docs/evidence/preflight-g3-4-rls-nonbypass-20261202-outside-census.txt:12
+    scripts/domain-persistence-contract-baseline.json:334
+    scripts/migration-review-declarations.json:2236
+
+  TEST DOUBLES (not production)
+    backend/src/auth/principal-grant.store.spec.ts:18,135-141
+    backend/src/auth/principal-capabilities.spec-helper.ts:189 and specs that use it
+
+References to the READ METHOD (GrantStore.dutyConflicts)
+    backend/src/auth/principal-grant.store.ts:99          interface
+    backend/src/auth/principal-grant-issue.helper.ts:74   the only production caller (grant issue)
+
+Raw SQL, seeds, triggers, edge functions
+    No match under supabase/functions/, deploy/, supabase/seed*, or any migration other than the one above.
+    The migration has no INSERT, UPDATE, DELETE, COPY or trigger on the table.
+    deploy/selfhost/seed/e2e-principals.mjs:144 is a comment about ROLE_DUTY_CONFLICTS (below), not a writer.
+
+Not a writer, a separate mechanism
+    backend/src/auth/role-grants/first-school-role.catalogue.ts:324 ROLE_DUTY_CONFLICTS and
+    role-grant-rules.helper.ts:136 assertNoDuplicateOrDutyConflict use a constant list and never touch the table.
+
+Conclusion: no production writer exists. The gap in J168 is confirmed; the job is not NO-WORK.

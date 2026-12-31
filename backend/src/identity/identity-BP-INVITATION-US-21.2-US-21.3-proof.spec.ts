@@ -1,6 +1,10 @@
 import { auditFactsTableFake } from '../audit/integrity/testing/audit-facts.spec-helper';
 import { Prisma } from '@prisma/client';
 import { confirmedEmailQuery } from './identity-confirmed-email.spec-helper';
+import {
+  confirmedEmailAndDutyReads,
+  pairWithin,
+} from '../auth/duty-conflicts/duty-reads.spec-helper';
 import { ErrorCode } from '../common/errors/error-codes';
 import { issueIdentityInvitation } from './identity-invitation-issue.helper';
 import { acceptIdentityInvitation } from './identity-invitation-accept.helper';
@@ -131,6 +135,7 @@ function harness() {
     access_grant_revocations: store.access_grant_revocations,
     access_grant_events: store.access_grant_events,
     access_duty_conflicts: store.access_duty_conflicts,
+    $queryRaw: confirmedEmailAndDutyReads(store, INVITEE_EMAIL),
     organizations: store.organizations,
     $executeRaw: store.$executeRaw,
   };
@@ -411,6 +416,21 @@ describe('BP-INVITATION-ACCEPT-001 US-21.3 accept once, atomically', () => {
       (c) => c[0].data.action === 'identity.invitation.accepted',
     );
     expect(accepted?.[0].data.user_id).toBe('s-1');
+  });
+
+  it('BP-INVITATION-ACCEPT-001 US-21.3 (feature 82 FR-019): a duty pair recorded for the school still refuses the invited grant', async () => {
+    const h = harness();
+    h.store.access_duty_conflicts.rows.push({
+      ...pairWithin('teacher'),
+      tenant_id: TENANT_A,
+      organization_id: SCHOOL_A,
+    });
+    const out = await accept(h, pending());
+    // A refused grant rule rolls the acceptance back with this answer.
+    expect(out).toContain(ErrorCode.RELEASE_OPERATION_DISABLED);
+    expect(
+      h.store.access_grants.rows.filter((r) => r.principal_id === 's-1'),
+    ).toEqual([]);
   });
 
   it('BP-INVITATION-ACCEPT-001 US-21.3: an e-mail already held by another identity is never merged; the acceptance still succeeds with a null audit actor', async () => {

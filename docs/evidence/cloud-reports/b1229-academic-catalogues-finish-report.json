@@ -1,0 +1,21 @@
+{
+  "verdict": "DONE",
+  "head": "78b956887b4c6d239db10a571cfebf68d04d9296",
+  "built": [
+    "Base e336190be9 merged with origin/dev 78531b332b (merge db61ca0e7e). Conflicts: release-catalogue.entries.ts keeps all three spreads (dutyRuleEntries, subjectDesignationEntries, hireExistingMemberEntries); operation-catalogue.json was regenerated with scripts/generate-operation-catalogue.mjs (count=3407, --check passes). scripts/shared-ts-projection.mjs --check passes.",
+    "F1: duty-rules.pglite-runner.cjs $executeRaw accepts a Prisma.sql object as well as a tagged template. Before: 'TypeError: parts.reduce is not a function', 'Tests: 6 failed, 6 total'. After: 'Tests: 6 passed, 6 total'. No product code and no assertion changed.",
+    "F2: added backend/src/cohort-profiles/testing/cohort-lifecycle-db.spec-helper.ts, from c4a516cd29 (the self-contained first version), then changed only as 5d40376257 did: the unsafe raw query call is now a tagged template. Before: \"Cannot find module '../../cohort-profiles/testing/cohort-lifecycle-db.spec-helper'\", 'Tests: 0 total'. After: 'Tests: 1 passed, 1 total' (it also logs one 'Postgres idle client error', from the dropped test connection the spec reconnects after).",
+    "Type check: backend tsc --noEmit --incremental false exit 0.",
+    "unbounded-queries: 'PASS: 8781 backend files, 1812 findMany calls, zero unbounded'. god-files: 'PASS: 8376 source files scanned with four per-tree floors'.",
+    "Final head, the verifier's two commands: repo-contract 'Test Suites: 3 passed, 3 total; Tests: 59 passed, 59 total' (run before the helper's one-line template change; src/auth/duty-conflicts rerun after it: 'Test Suites: 2 passed, 2 total; Tests: 7 passed, 7 total'); default config 'Test Suites: 9 passed, 9 total; Tests: 112 passed, 112 total'. tsc exit 0 and both subgates PASS again."
+  ],
+  "missing": [
+    "Not run, because the brief limits tests to the specs named in the findings (plus the verifier's two commands): whole folders, repo-contract tests of other folders, gate sections [36] [43] [44] [72], check-migration-rls, check-restore-note-dependencies, the release catalogue check, the wire-contract check and check-openapi-freshness. The merged tree is therefore unproven beyond the items in 'built'.",
+    "LOW findings F3, F4 and F5 are not addressed (brief: MEDIUM only). F3 still applies to the join: apply the duty-rule migration before this backend.",
+    "The verifier's other not_done items stand, including the admitting case with a grant-only holder."
+  ],
+  "questions": [
+    "Join step: longer versions of cohort-lifecycle-db.spec-helper.ts exist on other branches (for example origin/feature/q-integration-8g-20261229), so expect an add/add conflict there. Default: keep the longer version, then rerun duty-rules-pending-migration.repo-contract.test.ts.",
+    "'head' is the fix commit; this report is committed on top of it as a docs-only commit."
+  ]
+}

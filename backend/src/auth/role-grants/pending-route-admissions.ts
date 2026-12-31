@@ -86,4 +86,19 @@ export const APPROVER_DUTY_FAMILIES = {
     id: 'BP-ENROLMENT-SECTION-LINK-001',
     operation: 'enrolment.cohort_section_link.publish',
   },
+  // J115, J165 and J168 (PROVISIONAL): the menu entry of each school-named
+  // approver. Publication only; the routes still decide. Ledger BM-242,
+  // supervisor ruling 2026-12-23, owner confirms before main.
+  'academic.subject_catalogue': {
+    id: 'BP-SUBJECT-DESIGNATION-001',
+    operation: 'academic.subject_catalogue.publish',
+  },
+  'progression.policy': {
+    id: 'BP-PROGRESSION-POLICY-001',
+    operation: 'progression.policy.version.approve',
+  },
+  'access.duty_conflicts': {
+    id: 'BP-BLUEPRINT-0420-001',
+    operation: 'access.duty_rules.school.approve',
+  },
 } as const;

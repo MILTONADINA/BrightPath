@@ -172,6 +172,13 @@ describe('FR-010 prototype modules stay absent', () => {
       // published only by a non-restricted runtime, to the live owner of record (FR-009d).
       ['/owner/schools/topology', 'school.rename'],
       ['/owner/settings/domain', 'tenant.slug.claim'],
+      // PROVISIONAL (J115, J165, J168), owner confirms before main: named school
+      // grants and school-named approvers. SubjectDesignationPage calls the subject
+      // catalogue draft and publish routes; ProgressionPolicyPage the progression
+      // policy routes; DutyRulesPage /access/duty-rules/school/drafts.
+      ['/admin/core-subjects', 'academic.subject.write'],
+      ['/admin/progression-policy', 'BP-PROGRESSION-POLICY-001:APPROVE'],
+      ['/admin/duty-rules', 'duty_rules.school.draft'],
     ]);
     for (const item of prototypeItems) {
       expect(Object.keys(NAV_OPERATION_BINDINGS)).not.toContain(item.href);

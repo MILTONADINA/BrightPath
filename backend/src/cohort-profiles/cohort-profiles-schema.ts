@@ -1,10 +1,32 @@
 import { Prisma } from '@prisma/client';
 import { createHash } from 'crypto';
+import { isMissingSchemaError } from '../common/pending-schema.helper';
 
 /** Feature label and the migration every feature-08 table depends on. */
 export const COHORT_PROFILES_FEATURE = 'Cohort profile evidence';
 export const COHORT_PROFILES_MIGRATION =
   '20261110124414_08_cohort_profiles.sql';
+
+/** A lifecycle table that is not applied yet holds no record. */
+export async function whenApplied<T>(
+  read: () => Promise<T>,
+  none: T,
+): Promise<T> {
+  try {
+    return await read();
+  } catch (error) {
+    if (!isMissingSchemaError(error)) throw error;
+    return none;
+  }
+}
+
+/** Postgres foreign_key_violation surfaced by Prisma as P2003. */
+export function isForeignKeyViolation(error: unknown): boolean {
+  return (
+    error instanceof Prisma.PrismaClientKnownRequestError &&
+    error.code === 'P2003'
+  );
+}
 
 /** Postgres unique_violation surfaced by Prisma as P2002. */
 export function isUniqueViolation(error: unknown): boolean {

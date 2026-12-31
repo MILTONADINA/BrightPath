@@ -23,6 +23,7 @@
     "BP-ATTENDANCE-PROJECTION-001",
     "BP-ATTENDANCE-SESSION-001",
     "BP-AUDIT-SEARCH-001",
+    "BP-BLUEPRINT-0420-001:APPROVE",
     "BP-EMPLOYMENT-HIRE-001",
     "BP-ENROLMENT-BATCH-001",
     "BP-ENROLMENT-CREATE-001",
@@ -54,11 +55,13 @@
     "BP-PAYMENT-ALLOCATE-001",
     "BP-PAYMENT-REVERSAL-001",
     "BP-PAYMENT-REVERSAL-001:APPROVE",
+    "BP-PROGRESSION-POLICY-001:APPROVE",
     "BP-PROGRESSION-WITHDRAW-001",
     "BP-REPORT-VIEW-001",
     "BP-SAAS-ACTIVATE-001",
     "BP-SESSION-REVOKE-001",
     "BP-STATEMENT-VIEW-001",
+    "BP-SUBJECT-DESIGNATION-001:APPROVE",
     "BP-TENANT-PROVISION-001",
     "BP-TENANT-RESTRICT-001",
     "identity.platform_administrator.invitation_issue",
@@ -73,7 +76,10 @@
     "tenant.slug.claim"
   ],
   "approver_duties": {
-    "cohort_section_link": "BP-ENROLMENT-SECTION-LINK-001:APPROVE"
+    "cohort_section_link": "BP-ENROLMENT-SECTION-LINK-001:APPROVE",
+    "'academic.subject_catalogue'": "BP-SUBJECT-DESIGNATION-001:APPROVE",
+    "'progression.policy'": "BP-PROGRESSION-POLICY-001:APPROVE",
+    "'access.duty_conflicts'": "BP-BLUEPRINT-0420-001:APPROVE"
   },
   "pending_admissions": {
     "hire": {

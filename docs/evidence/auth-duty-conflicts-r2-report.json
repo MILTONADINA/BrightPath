@@ -1,0 +1,135 @@
+{
+  "verdict": "PARTIAL",
+  "out_of_lane_first": [
+    "OUT-OF-LANE: backend/src/common/validation/authority-field-denylist.ts (after line 117) - add four ADMIN_GRANT_TARGET declarations for auth/duty-conflicts/dto/duty-rules.dto.ts::{SchoolDutyRuleDraftDto,SchoolDutyRuleDecisionDto,SchoolDutyRulePublishDto,SchoolDutyRuleListQueryDto}.organization_id, check: 'duty-rules-access.helper.ts assertMayActOnDutyRules (school row under the session tenant, then drafting authority or named approver at exactly this school; port default refuses)'. RED until then: src/auth/api-dto-errors-fr-004.spec.ts and src/common/validation/dto-invariants.spec.ts FR-004 (from round 1; not added by me because it is an exception list)",
+    "OUT-OF-LANE: backend/src/auth/role-grants - the role path still uses only its constant list (exact change under other_owners)",
+    "DEPLOY ORDER: apply supabase/migrations/20261222234500 BEFORE this backend serves; every grant issue and reinstatement reads the new tables",
+    "OUT-OF-LANE: register DutyConflictsModule and export openapi.json (src/common/validation/openapi-projected-response.spec.ts is red until then); 8 catalogue entries; 3 control-plane table registrations; G3.4 pins"
+  ],
+  "items": {
+    "J168": "NOT FULLY CODED. Issue and reinstatement are checked in both orders (in lane). Still blocking: backend/src/common/validation/authority-field-denylist.ts (four declarations; two suites red on this branch without them), backend/src/auth/role-grants/role-grant-issue.helper.ts (role path not checked against published rules), backend/src/app.module.ts (module unregistered), release catalogue, control-plane registries, authority ports unbound, no portal screen."
+  },
+  "spec_map": [
+    {
+      "criterion": "AC1",
+      "clause": "FR-019, features/feature-82-security-principal-threat.md",
+      "test": "backend/src/auth/duty-conflicts/duty-held.issue.spec.ts :: J168 r2 AC1 *; duty-rules.pglite.repo-contract.test.ts :: J168 r2 AC1",
+      "red": "on round-1 code: 'refuses school first, then tenant-wide' Received promise resolved instead of rejected (5 failed, 5 passed)",
+      "green": "Tests: 10 passed, 10 total; persistence: 6 passed, 6 total",
+      "code": "duty-conflicts/duty-grant-check.helper.ts, duty-held-grants.helper.ts, principal-grant-issue.helper.ts, principal-grant.store.ts"
+    },
+    {
+      "criterion": "AC2",
+      "clause": "FR-019",
+      "test": "duty-held.reinstate.spec.ts :: J168 r2 AC2 *",
+      "red": "before the store check: 'refuses to reinstate a school grant against a tenant-wide one' Received promise resolved instead of rejected (3 failed, 3 passed)",
+      "green": "Tests: 7 passed, 7 total",
+      "code": "principal-grant.store.ts transitionGrant (REVOKED to ACTIVE), duty-grant-check.helper.ts assertReinstatementKeepsDutiesApart"
+    },
+    {
+      "criterion": "AC3",
+      "clause": "FR-019",
+      "test": "duty-held.role-path.spec.ts :: J168 r2 AC3 *",
+      "red": "mutant (held duties dropped): 'refuses a published pair the constant list allows' resolved instead of rejected; mutant (revocation filter dropped): 'allows the second role after the first is revoked' rejected instead of resolved",
+      "green": "Tests: 4 passed, 4 total (includes each ROLE_DUTY_CONFLICTS pair, published, ops derived from ROLE_CAPABILITIES)",
+      "code": "duty-conflicts/duty-grant-check.helper.ts assertGrantKeepsDutiesApart"
+    },
+    {
+      "criterion": "AC4",
+      "clause": "FR-019",
+      "test": "duty-held.scope.spec.ts :: J168 r2 AC4 *; duty-held.issue.spec.ts :: first page, lock",
+      "red": "one mutant each, each failed: tenant_id (1 failed), principal_id (4), school in the SCHOOL scope (1), revocation tenant_id (1), per-school pairing (1), school-only rule filter (1), paging (1), advisory lock on PGlite (Expected 1, Received 0)",
+      "green": "Tests: 7 passed, 7 total",
+      "code": "duty-held-grants.helper.ts, duty-grant-check.helper.ts"
+    },
+    {
+      "criterion": "AC5",
+      "clause": "FR-018",
+      "test": "this report",
+      "red": "not applicable (no behaviour)",
+      "green": "not applicable",
+      "code": "docs/evidence/auth-duty-conflicts-r2-report.json"
+    }
+  ],
+  "commits": [
+    "1424958aef spec FR-019",
+    "17ebd3e216 AC1",
+    "790d8ad863 AC2",
+    "3781b1c7e5 AC3",
+    "d64f68bcef AC4",
+    "9c843d5e9d base_version bound and coverage",
+    "6b2ff6f920 cast removed from the role-path spec",
+    "c1cb0a8813 first report",
+    "6e26a97679 remaining double casts removed; constant role pairs tested",
+    "(this corrected report)"
+  ],
+  "proposed_invariant_clause": "Every write that gives a person a duty (issue, reinstatement, role grant) MUST apply the duty rules in force to everything that person holds where the duty will apply, in either order of issue, with checks for one person serialised.",
+  "other_owners": {
+    "role_grants_owner": [
+      "role-grant-rules.helper.ts:34-38: add 'access_duty_conflicts' and '$queryRaw' to the RoleGrantTx Pick",
+      "role-grant-issue.helper.ts, inside writeRoleGrant after line 94 (also covers invitation acceptance, role-grant-invitation.ports.ts:72): await assertGrantKeepsDutiesApart(createPrismaGrantStore(tx as GrantClient), { tenantId: w.tenantId, principalId: w.principalId, organizationId: w.organizationId, operations: ROLE_CAPABILITIES[w.role], at: w.now });",
+      "role-path test doubles will need access_duty_conflicts, $queryRaw and $executeRaw",
+      "rules naming BP-* capability ids apply to role grants; the check takes the school lock then the person lock, the principal path only the person lock, so no lock cycle",
+      "release-owner-grant.helper.ts:117 and :280 also create access_grants rows without a duty check; decide whether they must call the same check"
+    ],
+    "writers_with_no_check_needed": [
+      "principal-grant-transition.helper.ts:227 (narrowing: a subset of the same duties)",
+      "gdpr/gdpr-canonical-membership.helper.ts:55 (removes access)",
+      "role-grants/platform-grant-issue.helper.ts:169 and platform-operator-bootstrap.helper.ts:125 (platform grants, not tenant scope; not examined further)"
+    ],
+    "catalogue_entries_needed": [
+      "GET /access/duty-rules/platform/drafts",
+      "POST /access/duty-rules/platform/drafts",
+      "POST /access/duty-rules/platform/drafts/:id/approvals",
+      "POST /access/duty-rules/platform/drafts/:id/publications",
+      "GET /access/duty-rules/school/drafts",
+      "POST /access/duty-rules/school/drafts",
+      "POST /access/duty-rules/school/drafts/:id/approvals",
+      "POST /access/duty-rules/school/drafts/:id/publications"
+    ],
+    "control_plane_table_registrations": [
+      "scripts/migration-rls-control-plane-allowlist.json: access_duty_platform_rule_drafts, _approvals, _publications (with pins)",
+      "backend/src/common/domain-persistence-contract/scope-class.helper.ts: reviewed CONTROL_PLANE contract for the same three",
+      "FR-008 JSON extension registration for access_duty_platform_rule_drafts.pairs and access_duty_school_rule_drafts.pairs"
+    ],
+    "module_registration_needed": [
+      "DutyConflictsModule in backend/src/app.module.ts, then swagger export, client regeneration, operation catalogue",
+      "ELEVATION_PURPOSE_ROUTES entries for SchoolDutyRulesController draft, approve, publish"
+    ]
+  },
+  "pins_to_move": {
+    "preflight-g3-4 census.tables.length": "pinned 316; NOT MEASURED: node --test preflight_g3_4_identity_platform stops at 'unclassified access_duty_platform_rule_drafts' (scripts/lib/preflight-g3-4-census.mjs:116) until the registrations exist. Round 1's 320 was a prediction and this round may change what the import closure reaches",
+    "preflight-g3-4 census.operations.length": "176 pinned; this round adds no operation (not re-measured for the same reason)"
+  },
+  "migrations": [],
+  "ports": "unchanged from round 1",
+  "answers_applied": ["A2", "A3", "A6"],
+  "picks_for_the_owner": [
+    "A school's rule binds a pair only when one duty is held by a grant at that school; it does not bind two tenant-wide duties.",
+    "Scheduled grants count as held, even when the earlier one ends before the later one starts (the role path already counts scheduled grants).",
+    "Reinstatement is enforced in the grant store's REVOKED to ACTIVE write, so no caller can skip it.",
+    "Checks for one person are serialised with a transaction advisory lock."
+  ],
+  "rows_not_built": ["existing conflicting grants are not found or changed (A5)"],
+  "checks": {
+    "backend tsc (whole project)": "exit 0 at 6e26a97679 (last code commit); also exit 0 earlier at 9c843d5e9d",
+    "after the cast removal": "duty-held role-path 4, scope 7, issue 10, reinstate 7 and duty-rules.controller 25 passed, one file per command",
+    "folder-wide jest runs": "ran before the last three spec-only commits; not repeated",
+    "jest src/auth src/common/graph-principal": "Test Suites: 1 failed, 445 passed, 446 total; Tests: 1 failed, 5239 passed, 5240 total (the FR-004 authority spec)",
+    "jest src/common/validation": "red: dto-invariants FR-004 authority and openapi-projected-response; the base_version bound red is fixed",
+    "coverage of changed source (same run)": "store, issue helper, held-grants 100%; grant check 96.42% lines (line 92), then covered by the added role-path test. Module coverage against the base was not compared",
+    "duty-rules.controller.spec after the DTO change": "Tests: 25 passed, 25 total",
+    "tenancy invariants": "114 current / 114 recorded identities",
+    "security inventories": "current",
+    "jest mount scope": "PASS: 7079 backend jest specs",
+    "eslint on changed TypeScript files": "no errors",
+    "not run": "scripts/run-r124-finance-postgres-regression.sh (needs Docker, forbidden); the advisory lock is proven on PGlite only, not under two real concurrent connections; no independent verifier"
+  },
+  "refused": "A git grep naming supabase/migrations and supabase/functions was refused by guard-dangerous-bash (hosted Supabase rule). Not retried there; only backend/src was searched for access_grants writers.",
+  "lessons": [
+    "git grep -E with \\b matched nothing and missed five access_grants.create sites | reran without it | git grep on macOS | a sweep pattern must first find a known hit | role-grant-issue.helper.ts:95 absent with \\b, listed without",
+    "a read-only grep naming supabase/ paths was refused as hosted access | searched backend/src only | .claude/hooks/guard-dangerous-bash.mjs hosted-Supabase rule | hook test with a local git grep over supabase/migrations (hooks owner) | the denial text",
+    "round-1 DTOs red in api-dto-errors-fr-004 and dto-invariants | base_version bounded, declarations reported | brief's DTO suite list omits src/common/validation and the FR-004 spec | add both to the list | 3 reds before, authority and openapi reds after",
+    "two predicate mutants survived the first scope tests | fixtures strengthened | fixtures never reached the guarded branch | one mutant per predicate before commit | both mutants fail now"
+  ]
+}

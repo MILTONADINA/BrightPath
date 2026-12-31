@@ -14,6 +14,11 @@ import {
   type ProfileCellRow,
   type ProfileClaimCell,
 } from './profile-claims.helper';
+import {
+  cellVersionInForce,
+  isVersionPending,
+} from './profile-cell-versions.helper';
+import { findActiveCohortKey } from './release-control-read.helper';
 import { releaseEnvironment } from './release-environment';
 import type { CohortProfilesCheckClaimsDto } from './dto/cohort-profiles-claims.dto';
 
@@ -48,15 +53,11 @@ export class ProfileClaimsService {
       COHORT_PROFILES_FEATURE,
       COHORT_PROFILES_MIGRATION,
       async () => {
-        const member = await this.prisma.cohort_members.findFirst({
-          where: { tenant_id: tenantId, status: 'ACTIVE' },
-          select: { cohort_key: true },
-          orderBy: { created_at: 'desc' },
-        });
-        if (!member) return { profile: null, cells: projectClaims([]) };
+        const cohortKey = await findActiveCohortKey(this.prisma, tenantId);
+        if (!cohortKey) return { profile: null, cells: projectClaims([]) };
         const manifest = await this.prisma.release_manifests.findFirst({
           where: {
-            cohort_key: member.cohort_key,
+            cohort_key: cohortKey,
             environment: releaseEnvironment(),
             state: 'ACTIVE',
           },
@@ -64,10 +65,15 @@ export class ProfileClaimsService {
           orderBy: { sequence: 'desc' },
         });
         if (!manifest) return { profile: null, cells: projectClaims([]) };
-        const rows = await this.cells(
+        const pending = await isVersionPending(
+          this.prisma,
           manifest.profile_key,
           manifest.profile_version,
+          new Date(),
         );
+        const rows = pending
+          ? []
+          : await this.cells(manifest.profile_key, manifest.profile_version);
         return {
           profile: {
             profile_key: manifest.profile_key,
@@ -84,14 +90,13 @@ export class ProfileClaimsService {
       COHORT_PROFILES_FEATURE,
       COHORT_PROFILES_MIGRATION,
       async () => {
-        const latest = await this.prisma.profile_cells.findFirst({
-          where: { profile_key: dto.profile_key },
-          select: { profile_version: true },
-          orderBy: { profile_version: 'desc' },
-        });
-        const rows = latest
-          ? await this.cells(dto.profile_key, latest.profile_version)
-          : [];
+        const version = await cellVersionInForce(
+          this.prisma,
+          dto.profile_key,
+          new Date(),
+        );
+        const rows =
+          version === null ? [] : await this.cells(dto.profile_key, version);
         const unsupported = findUnsupportedClaims(
           dto.blocks.map((b) => b.text),
           rows,

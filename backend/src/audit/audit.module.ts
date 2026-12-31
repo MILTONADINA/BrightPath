@@ -32,10 +32,9 @@ import {
   unavailableAuditCheckpointMirror,
   unavailableAuditCheckpointSigner,
 } from './audit-checkpoint.port';
-import {
-  SECURITY_AUDIT_CAPABILITY_SOURCE,
-  deniedByDefaultSecurityAuditCapabilities,
-} from '../common/capabilities/security-audit.capabilities';
+import { SECURITY_AUDIT_CAPABILITY_SOURCE } from '../common/capabilities/security-audit.capabilities';
+import { PrismaService } from '../prisma/prisma.service';
+import { storedSecurityAuditCapabilities } from './security-audit-actor.helper';
 
 @Global()
 @Module({
@@ -73,7 +72,8 @@ import {
     AuditAccessGrantService,
     AuditIntegrityAlertService,
     AuditDisclosureGuard,
-    // Feature 78: custody and capability grants fail closed until provisioned.
+    // Feature 78: custody fails closed until provisioned; no role holds an
+    // audit capability, and only export is admitted by a stored grant.
     {
       provide: AUDIT_CHECKPOINT_SIGNER,
       useValue: unavailableAuditCheckpointSigner,
@@ -84,7 +84,8 @@ import {
     },
     {
       provide: SECURITY_AUDIT_CAPABILITY_SOURCE,
-      useValue: deniedByDefaultSecurityAuditCapabilities,
+      useFactory: storedSecurityAuditCapabilities,
+      inject: [PrismaService],
     },
   ],
   exports: [

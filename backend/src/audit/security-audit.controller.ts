@@ -26,8 +26,10 @@ import type { Response } from 'express';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles } from '../auth/roles.decorator';
+import { AdmitsSchoolGrant } from '../auth/role-grants/school-grant-door.helper';
 import { PrismaService } from '../prisma/prisma.service';
 import {
+  SECURITY_AUDIT_CAPABILITIES,
   SECURITY_AUDIT_CAPABILITY_SOURCE,
   type SecurityAuditCapabilitySource,
 } from '../common/capabilities/security-audit.capabilities';
@@ -48,6 +50,8 @@ import { ReleaseOperationDisabled } from '../common/decorators/release-operation
 @ApiResponse(docs.EXPORT_FORBIDDEN)
 @Controller('audit-logs/exports')
 @UseGuards(SupabaseGuard, RolesGuard)
+// Feature 30 FR-072c: a holder of only the stored grant passes the role door.
+@AdmitsSchoolGrant(SECURITY_AUDIT_CAPABILITIES.EXPORT)
 export class SecurityAuditController {
   constructor(
     private readonly exports: AuditExportService,

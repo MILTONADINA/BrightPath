@@ -142,6 +142,12 @@ export const SCHOOL_CAPABILITIES: Readonly<
   'assignment.grade': { spec: '64:131', mfa: 'NONE' },
   'assignment.lateness.review': { spec: '64:132', mfa: 'NONE' },
   'assignment.publish': { spec: '64:129', mfa: 'NONE' },
+  // feature 78 FR-001 (PROVISIONAL): named-only; supervisor ruling 2026-12-23, owner confirms before main (ledger BM-033).
+  'audit.export': {
+    spec: '78:41',
+    mfa: 'REQUIRED',
+    requirement: 'BP-AUDIT-EXPORT-001',
+  },
   'communication.dispatch': { spec: '09:215', mfa: 'REQUIRED' },
   'communication.emergency.cancel': { spec: '09:38', mfa: 'REQUIRED' },
   'communication.emergency.close': { spec: '09:38', mfa: 'REQUIRED' },

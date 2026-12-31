@@ -32,6 +32,7 @@ export const RECORD_SCREEN_APPROVER_LISTS: Readonly<
   'security.retention_policy': 'security.retention_policy.draft.read',
   'security.round_assignments': 'security.round.assignment.read',
   'institution.programme': 'university.programme.draft_list',
+  'university.research_catalogue': 'university.research_catalogue.activation_list',
 });
 
 const restricted = () => isReleaseRestrictedRuntime(process.env);

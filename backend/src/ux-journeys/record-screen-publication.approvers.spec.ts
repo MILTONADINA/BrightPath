@@ -96,13 +96,7 @@ function database({ grants = [], revoked, actingAt = SCHOOL }: Caller) {
     organization_id: actingAt,
     operations: [],
   });
-  seeded.db.user_roles.rows.splice(0, seeded.db.user_roles.rows.length, {
-    id: 'role',
-    user_id: PERSON,
-    tenant_id: TENANT,
-    organization_id: actingAt,
-    role: 'teacher',
-  });
+  seeded.db.user_roles.rows.splice(0);
   const none = {
     findMany: () => Promise.resolve([]),
     findFirst: () => Promise.resolve(null),
@@ -184,6 +178,7 @@ const TABLE = Object.entries({
   'security.retention_policy': 'security.retention_policy.draft.read',
   'security.round_assignments': 'security.round.assignment.read',
   'institution.programme': 'university.programme.draft_list',
+  'university.research_catalogue': 'university.research_catalogue.activation_list',
 });
 
 beforeAll(() => {

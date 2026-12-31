@@ -1,0 +1,83 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { Link, MemoryRouter, Route, Routes } from 'react-router-dom';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { filterNavigation } from '@/components/navigation/capability-projection/filterNavigation';
+import { buildNavigationItems } from '@/hooks/useRoleNavigation/useRoleNavigation';
+import { emittable } from '@/tests/support/capability-stand-in';
+import { supportRoutes } from '@/routes/support.routes';
+import ResearchCatalogue from './ResearchCatalogue';
+
+const { get, post } = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn() }));
+vi.mock('@/lib/api/backend-api-client', () => ({
+  backendApi: { get, post, interceptors: { response: { use: vi.fn() } } },
+}));
+vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({
+  profile: { id: 'person', tenant_id: 'tenant' }, getCurrentOrganizationId: () => 'school',
+}) }));
+const url = '/university/research-catalogue/school/activations';
+const href = '/university/research-catalogue';
+const ids = ['university.research_catalogue.activation_list'];
+const menu = (held: string[], mode = 'development') => filterNavigation(
+  buildNavigationItems(() => true, mode),
+  { status: 'ready', admitted: emittable(held), fetchedAtMs: Date.now() }, { mode },
+).items.filter(item => item.href === href);
+const row = { id: 'a', family: 'BP-RESEARCH-001', profile_version: 'v2', live: true,
+  activated_at: '2026-01-01T00:00:00Z', reason: 'Earlier resolution' };
+const result = (items: object[], next_cursor: string | null = null) => ({ data: { items, next_cursor } });
+
+async function open() {
+  render(<QueryClientProvider client={new QueryClient()}><MemoryRouter>
+    {menu(ids).map(item => <Link key={item.href} to={item.href}>{item.label}</Link>)}
+    <Routes><Route path={href} element={<ResearchCatalogue />} /></Routes>
+  </MemoryRouter></QueryClientProvider>);
+  await userEvent.click(screen.getByRole('link', { name: 'Research catalogue' }));
+}
+
+beforeEach(() => { get.mockReset(); post.mockReset(); });
+
+describe('J022 FR-025–028', () => {
+  it('offers the route only to the projected holder outside release', () => {
+    expect(menu([])).toHaveLength(0);
+    expect(menu(ids, 'production')).toHaveLength(0);
+    expect(menu(ids)).toHaveLength(1);
+    expect(supportRoutes.map(route => route.path)).toContain(href);
+  });
+
+  it('opens from the menu, finds live rows on older pages, activates once and revokes', async () => {
+    get.mockResolvedValueOnce(result([{ ...row, id: 'b', live: false, profile_version: 'v3', reason: 'Newest' }], 'b'))
+      .mockResolvedValueOnce(result([row])).mockResolvedValue(result([row]));
+    post.mockResolvedValue({ data: row });
+    await open();
+    await screen.findByText('Newest');
+    expect(get).toHaveBeenLastCalledWith(url, { params: { limit: 100, cursor: 'b' } });
+    await userEvent.click(screen.getByRole('button', { name: 'Older' }));
+    expect(screen.getByText('Earlier resolution')).toBeVisible();
+    await userEvent.selectOptions(screen.getByLabelText('Family'), 'BP-TVET-COMPETENCY-001');
+    await userEvent.selectOptions(screen.getByLabelText('Profile version'), 'v2');
+    const reason = screen.getByLabelText('Activation reason');
+    expect(reason).toHaveAttribute('maxlength', '500');
+    await userEvent.type(reason, 'Approved');
+    await userEvent.dblClick(screen.getByRole('button', { name: 'Activate' }));
+    expect(post).toHaveBeenCalledTimes(1);
+    const first = post.mock.calls[0][1].intent_id;
+    expect(first).toBeTruthy();
+    expect(post).toHaveBeenCalledWith(url, { family: 'BP-TVET-COMPETENCY-001', profile_version: 'v2', reason: 'Approved', intent_id: first }, { headers: { 'Idempotency-Key': first } });
+    await userEvent.type(await screen.findByLabelText('Revocation reason'), 'Withdrawn');
+    await userEvent.click(screen.getByRole('button', { name: 'Revoke' }));
+    await waitFor(() => expect(post).toHaveBeenCalledTimes(2));
+    const second = post.mock.calls[1][1].intent_id;
+    expect(second).not.toBe(first);
+    expect(post).toHaveBeenLastCalledWith(`${url}/a/revoke`, { reason: 'Withdrawn', intent_id: second }, { headers: { 'Idempotency-Key': second } });
+  });
+
+  it('never presents a partial read as empty and retries a refused page', async () => {
+    get.mockResolvedValueOnce(result([row], 'a')).mockRejectedValueOnce({ response: { status: 403 } }).mockResolvedValue(result([]));
+    await open();
+    expect(await screen.findByRole('alert')).toHaveTextContent(/named approver/i);
+    expect(screen.queryByText('Activate')).toBeNull();
+    await userEvent.click(screen.getByRole('button', { name: 'Retry' }));
+    expect(await screen.findByText('No activations yet.')).toBeVisible();
+  });
+});

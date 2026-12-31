@@ -1,8 +1,11 @@
 import {
   Body,
+  CanActivate,
   Controller,
+  ExecutionContext,
   ForbiddenException,
   Get,
+  Injectable,
   Param,
   ParseUUIDPipe,
   Post,
@@ -22,7 +25,11 @@ import { SkipRoles } from '../../auth/skip-roles.decorator';
 import { SupabaseGuard } from '../../auth/supabase.guard';
 import { ProjectedResponse } from '../../common/validation/response-projection';
 import { refuseResearchImpersonation } from '../research-impersonation.helper';
-import type { CatalogueActor } from './research-catalogue.helper';
+import { ResearchCatalogueApproverPort } from './research-catalogue-approver.port';
+import {
+  requireCatalogueApprover,
+  type CatalogueActor,
+} from './research-catalogue.helper';
 import { ResearchCatalogueService } from './research-catalogue.service';
 import {
   ResearchCatalogueActivateDto,
@@ -44,6 +51,23 @@ function catalogueActor(req: RoleScopedRequest): CatalogueActor {
     throw new ForbiddenException('University authorization context is missing');
   }
   return { tenantId, userId };
+}
+
+/** A cached POST bypasses the handler, but never this nomination check. */
+@Injectable()
+export class CatalogueWriteGuard implements CanActivate {
+  constructor(private readonly approver: ResearchCatalogueApproverPort) {}
+
+  async canActivate(context: ExecutionContext) {
+    const req = context.switchToHttp().getRequest<RoleScopedRequest>();
+    const actor = catalogueActor(req);
+    const organizationId = await new ParseUUIDPipe().transform(
+      req.params?.organizationId ?? '',
+      { type: 'param' },
+    );
+    await requireCatalogueApprover(this.approver, { ...actor, organizationId });
+    return true;
+  }
 }
 
 /**
@@ -74,6 +98,7 @@ export class ResearchCatalogueController {
   }
 
   @Post()
+  @UseGuards(CatalogueWriteGuard)
   @SkipRoles()
   @ApiOperation({ summary: 'Activate a research family for a school' })
   @ApiParam({ name: 'organizationId', format: 'uuid' })
@@ -93,6 +118,7 @@ export class ResearchCatalogueController {
   }
 
   @Post(':activationId/revoke')
+  @UseGuards(CatalogueWriteGuard)
   @SkipRoles()
   @ApiOperation({ summary: 'Revoke an activation by appending a revocation' })
   @ApiParam({ name: 'organizationId', format: 'uuid' })

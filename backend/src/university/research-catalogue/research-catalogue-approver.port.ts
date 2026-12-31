@@ -11,7 +11,7 @@ export type ResearchCatalogueApproverDecision =
 /**
  * Feature 77 FR-025. Only the school-named approver answers here; a role name
  * never does. `decision` has the shape of the feature 30 school-named approver
- * adapter (`NamedApproverService.decision`, which is not on this base), so the
+ * adapter (`NamedApproverService.decision`), so the
  * binding is `useExisting`. A write passes its transaction, so a withdrawal of
  * the nomination is seen or waits.
  */

@@ -77,10 +77,15 @@ describe('feature 77 research catalogue over HTTP', () => {
     decision = jest.fn().mockResolvedValue('NAMED_APPROVER');
   });
   afterEach(async () => {
+    jest.restoreAllMocks();
     await app?.close();
   });
 
   it('the shipped module answers the release refusal: no profile admits BP-TERTIARY', async () => {
+    jest.replaceProperty(process, 'env', {
+      ...process.env,
+      NODE_ENV: 'production',
+    });
     const module = await Test.createTestingModule({
       imports: [ResearchCatalogueModule],
     })

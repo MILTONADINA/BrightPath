@@ -282,6 +282,10 @@ Route paths in this file are relative to the global `/api/v1` prefix (`backend/s
 
 Portal (MUI v7) for university staff and students; the native app is not the surface for this admin-heavy workflow in the first tertiary profile.
 
+### [View: Research catalogue (FR-025 to FR-028)]
+* AC1 (J022): Only a current school-named catalogue approver sees the menu entry outside release builds. Recheck before replay and inside each write. No nomination, an ended nomination, another school or tenant, a role alone and support sessions confer nothing. Naming oneself is forbidden (feature 30). Withdrawal ends authority; it is not approval of a proposal or of the activator's work.
+* AC1-screen: Show live families across the entire history, newest-first pages, activation from the FR-001 choices and withdrawal, each with a reason (1–500 trimmed characters). No start field. PROVISIONAL: offer versions known from this school's catalogue that are unused for the selected family. The contract supplies no published-version directory; allow explicit entry for a new version, never infer a default. Incomplete history must not be shown as empty.
+
 ### [View: My research (student)]
 Timeline of proposal versions, review decisions and reasons, supervisor, ethics scope and its status, drafts with safety state, submission receipt, examination status, corrections and results. **Loading** skeleton; **empty** "You have not started a research proposal"; **error** alert with correlation id; **denied** page; **offline** banner with submit disabled (online-only). Pending-because-authority-missing is shown explicitly ("Waiting for ethics approval").
 

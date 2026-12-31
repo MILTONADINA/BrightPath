@@ -37,20 +37,26 @@ export async function requireCatalogueApprover(
   scope: CatalogueScope,
   tx?: Prisma.TransactionClient,
 ): Promise<void> {
-  const decision = await approver.decision(
-    scope.organizationId,
-    RESEARCH_CATALOGUE_APPROVER_FAMILY,
-    scope.userId,
-    tx,
-  );
+  let decision;
+  try {
+    decision = await approver.decision(
+      scope.organizationId,
+      RESEARCH_CATALOGUE_APPROVER_FAMILY,
+      scope.userId,
+      tx,
+    );
+  } catch {
+    decision = 'LOOKUP_FAILED';
+  }
   if (decision === 'NAMED_APPROVER') return;
   logger.warn(`research_catalogue_denied_total{reason=${decision}}`);
-  throw new DomainException(
+  const denial = new DomainException(
     ErrorCode.RESEARCH_AUTHORITY_MISSING,
     decision === 'APPROVER_NOT_NAMED_YET'
       ? 'No approver named yet. Invite a person and name them as the research catalogue approver.'
       : 'Only the named research catalogue approver can do this',
   );
+  throw Object.assign(denial, { provenNoEffect: true });
 }
 
 export const catalogueConflict = (message: string) =>

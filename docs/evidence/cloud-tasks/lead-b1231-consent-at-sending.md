@@ -19,3 +19,6 @@ No migration unless unavoidable: report `migration_numbers_needed`. No edit to g
 7. Whole-project `npx tsc --noEmit -p tsconfig.json` (backend) and the portal type check pass on the final commit.
 8. No made-up value that looks like a key, token or secret: write `'x'.repeat(40)`.
 Prefer finishing WHOLE items over touching many.
+
+## CTO (added 04:55)
+Refused or withdrawn Communication consent for a child means that guardian gets no class notice about that child, at approval AND at sending; with several children in the class only the refused child's link drops out.

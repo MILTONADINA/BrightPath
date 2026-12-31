@@ -1,3 +1,6 @@
+## WHO WRITES THE LIST
+For every list and picker, name WHO writes the table it reads and by which screen or signed act. No writer means not finished. Builders put it in the report; verifiers check it.
+
 ## NO ROUTE TWICE
 After a merge of dev, no route and no catalogue_operation_id may stand twice in release-catalogue.entries.ts and the files it imports; keep dev's row.
 

@@ -254124,6 +254124,9 @@
               "withdrawn"
             ]
           },
+          "school_name": {
+            "type": "string"
+          },
           "new_fee_name": {
             "type": "string"
           },
@@ -254141,6 +254144,7 @@
         "required": [
           "id",
           "status",
+          "school_name",
           "new_fee_name",
           "old_fee_name",
           "reason",
@@ -259359,6 +259363,9 @@
       "FinanceObligationBatchResponseDto": {
         "type": "object",
         "properties": {
+          "school_name": {
+            "type": "string"
+          },
           "id": {
             "type": "string",
             "format": "uuid"
@@ -259412,6 +259419,7 @@
           }
         },
         "required": [
+          "school_name",
           "id",
           "organization_id",
           "fee_policy_version_id",

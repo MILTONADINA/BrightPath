@@ -1,0 +1,56 @@
+{
+  "verdict": "DONE",
+  "brief": "lead-b1229-join-integration-8c",
+  "base": "feature/q-integration-6-20261229 at f3bef3c2b7 (not merged into origin/dev when the join started)",
+  "branch": "feature/q-integration-8c-20261229",
+  "head": "340a235d35 (the merged tree; this report is committed on top of it)",
+  "commits": [
+    "fec1383d7c merge: integration 5 (362f6cdadd)",
+    "340a235d35 merge: BM-239 checker reds (7d936808ec)"
+  ],
+  "in": ["integration 5 at 362f6cdadd", "BM-239b checker reds at 7d936808ec"],
+  "out": [],
+  "hand_lines": [
+    "backend/src/attendance/attendance-markable-classes.controller.ts:37 integration 5 class list design taken whole; integration 6's TeacherGrantReadGuard, @Roles and capture-capability path is gone from this route only (the guard and its other users stay). A role-labelled caller with no stored grant is now refused here",
+    "backend/src/attendance/attendance-markable-classes.service.ts:23 integration 5 findPage taken; integration 6's findAssignedPage and toPage removed (loadTeacherAssignedCohortIds stays, the event feed uses it)",
+    "backend/src/attendance/attendance-markable-classes.service.spec.ts: integration 5's version taken",
+    "backend/src/release-catalogue/release-catalogue.entries.ts:7237 both sides' entries kept",
+    "backend/src/common/separation-of-duty.census.spec.ts:303 both sides kept",
+    "backend/src/release-authority/release-auth-envelope-e2e.spec.ts:582 both sides kept",
+    "backend/src/common/guards/release-operation-disabled.census.G5.5.spec.ts and tenancy/G3.3.catalogue-scope-census.spec.ts: integration 6's pin-file form kept, integration 5's comments added; its literal counts dropped, pins written by scripts/census-pins.mjs",
+    "apps/portal/src/tests/components/navigation/capability-projection/FR-010.everyBoundScreenEntry.test.tsx:53 integration 6's moved path, plus integration 5's teacherEntries import",
+    "features/feature-41-ux-journeys.md:100 FR-010.c added",
+    "features/feature-91-tvet-competency.md:119 and :126 both kept",
+    "supabase/migrations/tests/preflight-g3-4.helper.mjs: integration 5's BM-153 comment added; counts written by scripts/lib/preflight-g3-4-census.mjs",
+    "scripts/tenancy-blindspot-triage.md:176 citation line 283 to 278 (no writer exists)",
+    "scripts/check-tenancy-invariants.mjs:787 TRIAGE_SHA256 recomputed with parseBlindspotTriage",
+    "backend/src/common/surface-repo-conformance.baseline.json:49 dart digest measured with readProjectionIdentity (no writer exists)"
+  ],
+  "checks": {
+    "tsc_backend": "exit 0",
+    "typecheck_portal": "PASS, 0 diagnostics",
+    "generators_check": "openapi freshness, operation catalogue, shared projection, legacy Dart SDK, mobile Dart SDK, census pins, preflight G3.4 census, flutter release calls, portal release calls (--check-fresh), per-id traceability, vendored jest inputs: all exit 0",
+    "migration_order": "check-migration-order: PASS (777 migrations at HEAD); no migration added over the base",
+    "section_36": "PASS (selftest, and 0 orphans)",
+    "section_43": "applied-schema deps: 0 RPC / 0 table / 0 column unapplied; PASS",
+    "section_44": "behavioural proofs PASS; cross-surface source proofs PASS",
+    "tenancy_invariants": "exit 0",
+    "unbounded_queries": "PASS: 8662 backend files, 1791 findMany calls, zero unbounded",
+    "god_files": "PASS: 8385 source files scanned with four per-tree floors",
+    "red_wire_contract": "FAIL: new unmapped field not in baseline: platform_school_offers.amount_minor (not named in the brief's check list). The field is in the base, integration 5 and dev; not introduced by this join",
+    "red_release_catalogue": "failures=6 unmapped_new=6, the six /api/v1/platform/pricing routes (not named in the brief's check list). The pricing commit eae432d4ae is in the base, both pieces and dev; not introduced by this join"
+  },
+  "design_choices": [
+    "The brief says integration 5's class list design wins, so integration 6's competing grant-only listing path was not combined with it"
+  ],
+  "not_done": [
+    "No test suite was run (brief). The one jest spec run was production-mode-admission-census, with -u, as that inventory's writer (3 passed)",
+    "backend/src/attendance/attendance-markable-classes.teacher-grant.spec.ts (from integration 6) is kept unchanged and was not run. It exercises the replaced path (page parameter, TeacherGrantReadGuard, role-row answer), so expect it red; it needs a ruling: update to the FR-039 design or retire with a replacement",
+    "features/feature-91-tvet-competency.md now holds two clauses numbered FR-017 (BP-BLUEPRINT-0612-001 and BP-BLUEPRINT-0614-001), one from each side; no id was renumbered"
+  ],
+  "notes": [
+    "Guard refusal, verbatim: 'PreToolUse:Bash hook error: [command hook 3]: [guard-dangerous-bash] Refusing: git checkout/restore overwrites uncommitted work'. The command was git checkout --theirs on one conflicted file. It was not retried; conflicts were resolved by editing the conflict hunks",
+    "Generated files in conflict were set to one side and then rewritten by their generators",
+    "Tools added in the container only: Dart 3.14.0 (official archive, sha256 matched) and rsync"
+  ]
+}

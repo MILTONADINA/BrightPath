@@ -8,13 +8,16 @@ import CircularProgress from "@mui/material/CircularProgress";
 import FlagIcon from "@mui/icons-material/Flag";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { featureFlags } from "@/lib/featureFlags";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardDescription, CardHeader } from "@/components/ui/card";
+import Typography from "@mui/material/Typography";
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/useToast";
 import { Badge } from "@/components/ui/badge";
 import Box from "@mui/material/Box";
 import { ErrorState } from "@/components/shared/ErrorState";
+
+const SECTION_TITLE = { fontWeight: 600, lineHeight: 1.4, m: 0 } as const;
 
 export default function FeatureFlagsManager() {
   const { toast } = useToast();
@@ -83,7 +86,7 @@ export default function FeatureFlagsManager() {
 
       <Card>
         <CardHeader>
-          <CardTitle>All Feature Flags</CardTitle>
+          <Typography variant="h6" component="h2" sx={SECTION_TITLE}>All Feature Flags</Typography>
           <CardDescription>
             Toggle features on or off across the platform. Changes take effect immediately.
           </CardDescription>
@@ -129,10 +132,10 @@ export default function FeatureFlagsManager() {
 
       <Card>
         <CardHeader>
-          <CardTitle>
-            <FlagIcon sx={{ display: 'inline', height: 20, width: 20, mr: 1 }} />
+          <Typography variant="h6" component="h2" sx={SECTION_TITLE}>
+            <FlagIcon aria-hidden sx={{ display: 'inline', height: 20, width: 20, mr: 1 }} />
             About Feature Flags
-          </CardTitle>
+          </Typography>
         </CardHeader>
         <CardContent sx={{ fontSize: '0.875rem', color: 'text.secondary', display: 'flex', flexDirection: 'column', gap: 1 }}>
           <p>

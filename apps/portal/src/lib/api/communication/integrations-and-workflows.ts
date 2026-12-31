@@ -45,14 +45,15 @@ export async function checkWhatsappConfigured(): Promise<boolean> {
   return data.is_configured;
 }
 
+/** GET /integrations/provider/{provider} answers null when the provider is not configured. */
 export async function checkAirtelConfigured(): Promise<boolean> {
-  const { data } = await backendApi.get<{ is_active: boolean }>('/integrations/provider/airtel');
-  return data.is_active;
+  const { data } = await backendApi.get<{ is_active: boolean | null } | null>('/integrations/provider/airtel');
+  return data?.is_active === true;
 }
 
 export async function checkMtnConfigured(): Promise<boolean> {
-  const { data } = await backendApi.get<{ is_active: boolean }>('/integrations/provider/mtn');
-  return data.is_active;
+  const { data } = await backendApi.get<{ is_active: boolean | null } | null>('/integrations/provider/mtn');
+  return data?.is_active === true;
 }
 
 // ============================================================================
@@ -175,13 +176,11 @@ export async function fetchProfilePhoneNumbers(
 }
 
 export async function createBulkNotificationRecords(
-  notifications: Array<Record<string, unknown>>
+  _notifications: Array<Record<string, unknown>>
 ): Promise<Array<{ id: string }>> {
-  const { data } = await backendApi.post<Array<{ id: string }>>(
-    '/communication/notifications/bulk',
-    { notifications }
-  );
-  return data;
+  // Recipient records and send authority belong to the durable server dispatch.
+  // The legacy browser payload cannot be translated into a dispatch intent.
+  throw new Error('Bulk notification creation is not available. Use an authorized server dispatch workflow.');
 }
 
 // ============================================================================

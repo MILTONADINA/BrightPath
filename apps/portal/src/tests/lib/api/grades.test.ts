@@ -880,57 +880,16 @@ describe('grades API', () => {
   // TRANSCRIPTS
   // ============================
 
-  describe('fetchTranscriptRequests', () => {
-    it('should GET /grades/transcripts/requests with optional studentId', async () => {
-      mockGet.mockResolvedValue({ data: [] });
+  describe('transcript requests (PG-90-1)', () => {
+    it('refuses read, create and update without sending a request', async () => {
+      const refused = { code: 'GRADES.OPERATION_NOT_PUBLISHED' };
 
-      await fetchTranscriptRequests('s1');
-      expect(mockGet).toHaveBeenCalledWith('/grades/transcripts/requests', {
-        params: { studentId: 's1' },
-      });
-    });
-
-    it('should GET without studentId', async () => {
-      mockGet.mockResolvedValue({ data: [] });
-
-      await fetchTranscriptRequests();
-      expect(mockGet).toHaveBeenCalledWith('/grades/transcripts/requests', {
-        params: undefined,
-      });
-    });
-  });
-
-  describe('createTranscriptRequest', () => {
-    it('should POST to /grades/transcripts/requests', async () => {
-      mockPost.mockResolvedValue({ data: { id: 'tr1', status: 'pending' } });
-
-      const request = {
-        student_id: 's1',
-        transcript_type: 'official' as const,
-        delivery_method: 'email' as const,
-      };
-      const result = await createTranscriptRequest(request);
-      expect(mockPost).toHaveBeenCalledWith(
-        '/grades/transcripts/requests',
-        request,
-      );
-      expect(result.status).toBe('pending');
-    });
-  });
-
-  describe('updateTranscriptStatus', () => {
-    it('should PATCH /grades/transcripts/requests/:id', async () => {
-      mockPatch.mockResolvedValue({ data: { id: 'tr1', status: 'ready' } });
-
-      const result = await updateTranscriptStatus('tr1', {
-        status: 'ready',
-        fee_paid: true,
-      });
-      expect(mockPatch).toHaveBeenCalledWith(
-        '/grades/transcripts/requests/tr1',
-        { status: 'ready', fee_paid: true },
-      );
-      expect(result.status).toBe('ready');
+      await expect(fetchTranscriptRequests('s1')).rejects.toMatchObject(refused);
+      await expect(createTranscriptRequest({ student_id: 's1', transcript_type: 'official' })).rejects.toMatchObject(refused);
+      await expect(updateTranscriptStatus('tr1', { status: 'ready' })).rejects.toMatchObject(refused);
+      expect(mockGet).not.toHaveBeenCalled();
+      expect(mockPost).not.toHaveBeenCalled();
+      expect(mockPatch).not.toHaveBeenCalled();
     });
   });
 
@@ -1035,26 +994,14 @@ describe('grades API', () => {
   // MEAN SCORES
   // ============================
 
-  describe('fetchMeanScores', () => {
-    it('should GET /grades/mean-scores with params', async () => {
-      mockGet.mockResolvedValue({ data: [] });
+  describe('mean scores (PG-90-1)', () => {
+    it('refuses read and compute without sending a request', async () => {
+      const refused = { code: 'GRADES.OPERATION_NOT_PUBLISHED' };
 
-      await fetchMeanScores('c1', 't1');
-      expect(mockGet).toHaveBeenCalledWith('/grades/mean-scores', {
-        params: { classId: 'c1', termId: 't1' },
-      });
-    });
-  });
-
-  describe('computeMeanScoresRPC', () => {
-    it('should POST to /grades/mean-scores/compute', async () => {
-      mockPost.mockResolvedValue({ data: [] });
-
-      await computeMeanScoresRPC('c1', 't1');
-      expect(mockPost).toHaveBeenCalledWith('/grades/mean-scores/compute', {
-        classId: 'c1',
-        termId: 't1',
-      });
+      await expect(fetchMeanScores('c1', 't1')).rejects.toMatchObject(refused);
+      await expect(computeMeanScoresRPC('c1', 't1')).rejects.toMatchObject(refused);
+      expect(mockGet).not.toHaveBeenCalled();
+      expect(mockPost).not.toHaveBeenCalled();
     });
   });
 

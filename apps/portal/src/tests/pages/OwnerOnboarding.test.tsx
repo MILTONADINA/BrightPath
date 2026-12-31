@@ -28,6 +28,13 @@ vi.mock('@/lib/api/backendApi', () => ({
   },
 }));
 
+// The guided wizard is what a release build keeps. A development or test build
+// shows the first-school checklist instead (tests/pages/first-run).
+vi.mock('@/routes/release-profile-routes', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/routes/release-profile-routes')>()),
+  isNonReleaseBuildMode: () => false,
+}));
+
 // Mock production logger
 vi.mock('@/lib/production-logger', () => ({
   prodConsole: {

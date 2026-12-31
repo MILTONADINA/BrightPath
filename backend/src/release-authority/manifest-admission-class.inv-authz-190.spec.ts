@@ -47,6 +47,8 @@ jest.setTimeout(120_000);
 const CELL_BLOCKED = [
   'POST /api/v1/academic/assessments',
   'PUT /api/v1/academic/assessments/:id',
+  'GET /api/v1/academic/subject-versions',
+  'GET /api/v1/academic/subject-versions/:id',
   'GET /api/v1/academic/subject-versions/in-force',
   'GET /api/v1/finance/corrections',
   'GET /api/v1/finance/corrections/:id',
@@ -245,7 +247,7 @@ describe('INV-AUTHZ-190 manifest-enabled operations pass every route-level gate'
       'FinanceAdjustmentsAdmissionGuard:RELEASE.OPERATION.DISABLED': 7,
       'InvitationIssueGate:RELEASE.OPERATION.DISABLED': 1,
       'InvitationRevokeGate:RELEASE.OPERATION.DISABLED': 1,
-      'LocalePolicyAdmissionGuard:RELEASE.OPERATION.DISABLED': 7,
+      'LocalePolicyAdmissionGuard:RELEASE.OPERATION.DISABLED': 12,
       'PlatformInvitationGate:RELEASE.OPERATION.DISABLED': 1,
     });
   });

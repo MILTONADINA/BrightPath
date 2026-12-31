@@ -68,6 +68,9 @@ describe('FR-001 server-derived scope and explicit predicates', () => {
       TENANT,
       'a',
       'academic.level.read',
+      false,
+      // feature 24 LG-6: the read is held by the role that writes the record.
+      'BP-ACADEMIC-LEVEL-001',
     );
     expect(req.organizationScope).toEqual({
       tenantWide: false,

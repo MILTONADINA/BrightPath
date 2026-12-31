@@ -5,7 +5,7 @@ This source census includes generated mobile operations actually referenced by F
 It is a candidate v1 native operation set, not an enabled profile or custody evidence. Merge/activation waits for the owner-signed ADR-012 A2 (INV-SEC-077).
 Uncatalogued calls remain refused (503); this change adds no catalogue entry. Adapter sites are recorded in JSON.
 
-Operations: 89; catalogued: 15; uncatalogued: 74.
+Operations: 92; catalogued: 19; uncatalogued: 73.
 
 | Screen/feature (source) | Operation | Binding | Catalogued? | Verdict |
 | --- | --- | --- | --- | --- |
@@ -15,7 +15,7 @@ Operations: 89; catalogued: 15; uncatalogued: 74.
 | core/update (apps/flutter/lib/core/update/update_checker.dart:45) | backend:GET /api/v1/app/version-check | GET /api/v1/app/version-check | yes | REFUSED_UNMODELLED_CLASS |
 | core/api (apps/flutter/lib/core/api/api_client.dart:107) | attendanceCommitReadControllerCommitted | GET /api/v1/attendance/configured-sessions/:id/commit | yes | PROFILE_REQUIRED |
 | attendance (apps/flutter/lib/features/attendance/data/attendance_configured_roster.dart:165)<br>attendance (apps/flutter/lib/features/attendance/data/attendance_configured_session.dart:143) | backend:GET /api/v1/attendance/configured-sessions/:id/roster | GET /api/v1/attendance/configured-sessions/:id/roster | yes | PROFILE_REQUIRED |
-| core/offline (apps/flutter/lib/core/offline/attendance_class_scope.dart:58) | backend:GET /api/v1/attendance/markable-classes | GET /api/v1/attendance/markable-classes | no | REFUSED_UNCATALOGUED |
+| core/offline (apps/flutter/lib/core/offline/attendance_class_scope.dart:59) | backend:GET /api/v1/attendance/markable-classes | GET /api/v1/attendance/markable-classes | yes | REFUSED_NOT_INSTALLED_NATIVE |
 | attendance (apps/flutter/lib/features/attendance/data/attendance_configured_roster.dart:115)<br>attendance (apps/flutter/lib/features/attendance/data/attendance_configured_session.dart:94)<br>attendance (apps/flutter/lib/features/attendance/screens/attendance_session_gate.dart:32) | backend:GET /api/v1/attendance/policies/current | GET /api/v1/attendance/policies/current | yes | PROFILE_REQUIRED |
 | core/offline (apps/flutter/lib/core/offline/sync_create_preflight.dart:72)<br>attendance (apps/flutter/lib/features/attendance/screens/attendance_base_version.dart:16) | backend:GET /api/v1/attendance/records | GET /api/v1/attendance/records | no | REFUSED_UNCATALOGUED |
 | core/offline (apps/flutter/lib/core/offline/sync_create_preflight.dart:38) | backend:GET /api/v1/attendance/records/:id | GET /api/v1/attendance/records/:id | no | REFUSED_UNCATALOGUED |
@@ -37,6 +37,8 @@ Operations: 89; catalogued: 15; uncatalogued: 74.
 | messaging (apps/flutter/lib/features/messaging/repositories/messages_repository.dart:61) | backend:GET /api/v1/messages | GET /api/v1/messages | no | REFUSED_UNCATALOGUED |
 | messaging (apps/flutter/lib/features/messaging/repositories/messages_repository.dart:88) | backend:GET /api/v1/messages/conversations | GET /api/v1/messages/conversations | no | REFUSED_UNCATALOGUED |
 | messaging (apps/flutter/lib/features/messaging/repositories/messages_repository.dart:171) | backend:GET /api/v1/messages/conversations/:id | GET /api/v1/messages/conversations/:id | no | REFUSED_UNCATALOGUED |
+| notifications (apps/flutter/lib/features/notifications/data/generated_notification_feed.dart:28) | notificationControllerGetNotifications | GET /api/v1/notifications | yes | REFUSED_NOT_INSTALLED_NATIVE |
+| notifications (apps/flutter/lib/features/notifications/data/generated_notification_feed.dart:52) | notificationControllerGetUnreadCount | GET /api/v1/notifications/unread-count | yes | REFUSED_NOT_INSTALLED_NATIVE |
 | core/auth (apps/flutter/lib/core/auth/auth_identity_fetcher.dart:48) | backend:GET /api/v1/organization/config | GET /api/v1/organization/config | no | REFUSED_UNCATALOGUED |
 | core/api (apps/flutter/lib/core/api/self_scope.dart:65) | backend:GET /api/v1/parents/:parentId/linked-students | GET /api/v1/parents/:parentId/linked-students | no | REFUSED_UNCATALOGUED |
 | reports (apps/flutter/lib/features/reports/report_download_service.dart:47) | backend:GET /api/v1/report-cards/student/:studentId | GET /api/v1/report-cards/student/:studentId | no | REFUSED_UNCATALOGUED |
@@ -81,6 +83,7 @@ Operations: 89; catalogued: 15; uncatalogued: 74.
 | payments (apps/flutter/lib/features/payments/data/payment_api.dart:75) | backend:POST /api/v1/finance/mpesa/initiate | POST /api/v1/finance/mpesa/initiate | no | REFUSED_UNCATALOGUED |
 | core/api (apps/flutter/lib/core/api/api_client.dart:76)<br>grades (apps/flutter/lib/features/grades/providers/grade_save_service.dart:129) | gradesControllerBulkUpsert | POST /api/v1/grades/bulk-upsert | no | REFUSED_UNCATALOGUED |
 | core/services (apps/flutter/lib/core/services/file_upload_reconciler.dart:66)<br>messaging (apps/flutter/lib/features/messaging/repositories/messages_repository.dart:30) | backend:POST /api/v1/messages | POST /api/v1/messages | no | REFUSED_UNCATALOGUED |
+| notifications (apps/flutter/lib/features/notifications/data/generated_notification_feed.dart:63) | notificationControllerMarkAsRead | POST /api/v1/notifications/:id/read | yes | REFUSED_NOT_INSTALLED_NATIVE |
 | core/notifications (apps/flutter/lib/core/notifications/device_token_registration.dart:21) | backend:POST /api/v1/notifications/device-token | POST /api/v1/notifications/device-token | no | REFUSED_UNCATALOGUED |
 | security (apps/flutter/lib/features/security/data/security_api.dart:99) | backend:POST /api/v1/security-ops/incidents | POST /api/v1/security-ops/incidents | no | REFUSED_UNCATALOGUED |
 | security (apps/flutter/lib/features/security/data/round_observation_api.dart:53) | backend:POST /api/v1/security-ops/rounds/:roundId/observations | POST /api/v1/security-ops/rounds/:roundId/observations | no | REFUSED_UNCATALOGUED |

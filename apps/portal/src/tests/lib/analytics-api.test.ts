@@ -758,26 +758,19 @@ describe('Analytics API', () => {
   // =========================================================================
 
   describe('fetchStudentRiskScores', () => {
-    it('should fetch risk scores with filters', async () => {
+    it('refuses the unpublished score list with filters, without a request', async () => {
       mockGet.mockResolvedValue({ data: [{ student_id: 's1', risk_score: 75 }] } as never);
-      const result = await fetchStudentRiskScores({ classId: 'c1' });
-      expect(mockGet).toHaveBeenCalledWith('/analytics/risk/scores', { params: { classId: 'c1' } });
-      expect(result).toHaveLength(1);
+      await expect(fetchStudentRiskScores({ classId: 'c1' })).rejects.toThrow('The risk score list is not available');
+      expect(mockGet).not.toHaveBeenCalled();
     });
   });
 
   describe('fetchStudentRiskScore', () => {
-    it('should fetch single student risk score', async () => {
-      mockGet.mockResolvedValue({ data: { student_id: 's1', risk_score: 30 } } as never);
-      const result = await fetchStudentRiskScore('s1');
-      expect(mockGet).toHaveBeenCalledWith('/analytics/risk/scores/s1');
-      expect(result).toEqual({ student_id: 's1', risk_score: 30 });
-    });
-
-    it('should return null on error', async () => {
-      mockGet.mockRejectedValue(new Error('Not found'));
-      const result = await fetchStudentRiskScore('s1');
-      expect(result).toBeNull();
+    it.each(['response', 'outage'])('refuses without probing a score route despite a configured %s', async (scenario) => {
+      if (scenario === 'response') mockGet.mockResolvedValue({ data: { student_id: 's1', risk_score: 30 } });
+      else mockGet.mockRejectedValue(new Error('Not found'));
+      await expect(fetchStudentRiskScore('s1')).rejects.toThrow('Individual predictive risk scores are not available');
+      expect(mockGet).not.toHaveBeenCalled();
     });
   });
 
@@ -886,19 +879,10 @@ describe('Analytics API', () => {
   });
 
   describe('fetchRiskDashboardStats', () => {
-    it('should fetch risk dashboard stats', async () => {
-      const stats = {
-        total_students: 100,
-        at_risk_count: 10,
-        high_risk_count: 3,
-        critical_risk_count: 1,
-        avg_risk_score: 25,
-        pending_alerts: 5,
-      };
-      mockGet.mockResolvedValue({ data: stats } as never);
-      const result = await fetchRiskDashboardStats();
-      expect(mockGet).toHaveBeenCalledWith('/analytics/risk/dashboard-stats');
-      expect(result).toEqual(stats);
+    it('refuses the unpublished dashboard totals instead of answering zeros', async () => {
+      mockGet.mockRejectedValue(new Error('Not found'));
+      await expect(fetchRiskDashboardStats()).rejects.toThrow('Risk dashboard totals are not available');
+      expect(mockGet).not.toHaveBeenCalled();
     });
   });
 

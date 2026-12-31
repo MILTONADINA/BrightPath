@@ -1,0 +1,550 @@
+{
+  "verdict": "READY TO JOIN",
+  "out_of_lane_needs": [
+    "With the real release catalogue only /grades/class-entry and /dashboard can mount in a release build. /students, /attendance/tracker, /academic/assessment-definitions and /grades/manager were open to administrators before this change and are now closed until their opening reads are catalogued (backend/src/release-catalogue/release-catalogue.entries.ts). So is /attendance/configured/mark (attendance marking, the screen that carries J045): it had no gate, so it was open to every role its route guard admits, and it is now closed until the markable-classes read is catalogued. /teacher/dashboard is the second address of /teacher/home and stays closed with it, as before.",
+    "End-to-end journeys that open these screens (for example apps/portal/e2e/list-a-learners.spec.ts:109, list-a-grades.spec.ts:52, list-a-attendance.spec.ts:82) are expected to fail against a production-mode portal build (not run here). The default Playwright server is the development server (playwright.config.ts), which the gate does not restrict."
+  ],
+  "head": "14dcc206e2702548153893e6df76f572c66b8ec8 (last code commit; this report is committed on top)",
+  "branch": "feature/cloud-wave-e-portal-r2-20261222",
+  "base": "5e08f5f155474f8aa6866c7ab13fd80b908b471b",
+  "items": {
+    "J045": "FULLY CODED on the portal. The committer name appears once the backend publishes committed_by; until then every record says \"not provided by this record\".",
+    "gate": "FULLY CODED. See screens_still_withheld for what stays dark."
+  },
+  "spec_map": [
+    {
+      "criterion": "AC1",
+      "clause": "features/feature-41-ux-journeys.md FR-010 \"Route gate (release builds)\"",
+      "test": "src/tests/wave-e/opening-operations.test.ts",
+      "red": "declares no opening list: expected undefined to be defined",
+      "green": "Tests  23 passed (23)",
+      "code": [
+        "apps/portal/src/components/navigation/capability-projection/teacherDeclarations.{teaching,shared,records,settings,detail}.ts",
+        "apps/portal/src/components/navigation/capability-projection/teacherEntries.types.ts",
+        "apps/portal/src/tests/portal-navigation/generate-declarations.mjs"
+      ]
+    },
+    {
+      "criterion": "AC2",
+      "clause": "features/feature-41-ux-journeys.md FR-010 \"Route gate (release builds)\"",
+      "test": "src/tests/wave-e/route-gate.release.test.tsx",
+      "red": "before the code: Tests 37 failed | 20 passed (57); \"Unable to find an element with the text: screen ClassGradeEntry\"",
+      "mutation_red_for_cases_that_passed_before_the_code": {
+        "any one opener suffices": "8 failed (the \"one opening operation is missing\" cases)",
+        "gate never mounts": "29 failed (every \"mounts\" case)",
+        "non-release exemption removed": "1 failed (non-release case)"
+      },
+      "green": "Tests  134 passed (134)",
+      "code": [
+        "apps/portal/src/components/navigation/capability-projection/TeacherEntryGate.tsx",
+        "apps/portal/src/components/navigation/capability-projection/teacherEntries.ts",
+        "apps/portal/src/components/navigation/capability-projection/grantRouting.ts"
+      ]
+    },
+    {
+      "criterion": "AC2 (any role, through the app guard chain)",
+      "clause": "features/feature-41-ux-journeys.md FR-010 \"Route gate (release builds)\" (role-ownership check steps aside)",
+      "test": [
+        "src/tests/wave-e/route-gate.release.test.tsx (ProtectedRoute cases)",
+        "src/tests/wave-e/route-gate.requests.release.test.tsx",
+        "src/tests/wave-e/route-gate.walk.test.ts"
+      ],
+      "red": "against a stub that never defers: Tests 71 failed | 63 passed (134); walk 1 failed | 3 passed",
+      "mutation_red": {
+        "no deferral": "2 failed | 7 passed (real screens)",
+        "release screen list ignored": "1 failed (my-classes case)",
+        "non-release too": "2 failed (one per file)",
+        "prefix match": "1 failed (walk)"
+      },
+      "green": [
+        "Tests  134 passed (134)",
+        "Tests  9 passed (9)",
+        "Tests  4 passed (4)"
+      ],
+      "code": [
+        "apps/portal/src/components/ProtectedRoute.tsx",
+        "apps/portal/src/components/RBACRoute.tsx",
+        "apps/portal/src/components/navigation/capability-projection/teacherEntries.ts gateDecidesAccess"
+      ]
+    },
+    {
+      "criterion": "AC3",
+      "clause": "features/feature-41-ux-journeys.md FR-010 \"Route gate (release builds)\"",
+      "test": [
+        "src/tests/wave-e/route-gate.release.test.tsx",
+        "src/tests/wave-e/route-gate.requests.release.test.tsx"
+      ],
+      "red": "Unable to find role=\"alert\"",
+      "mutation_red": {
+        "mount while loading": "24 failed, both \"projection is loading\" cases included",
+        "gate and RBACRoute ignore roles loading": "2 failed (both \"roles are loading\" cases)",
+        "gate always mounts": "5 failed | 2 passed in the real-screen request test (the 2 are the positive controls)"
+      },
+      "green": [
+        "Tests  134 passed (134)",
+        "Tests  9 passed (9)"
+      ],
+      "code": [
+        "apps/portal/src/components/navigation/capability-projection/TeacherEntryGate.tsx"
+      ]
+    },
+    {
+      "criterion": "AC4",
+      "clause": "features/feature-41-ux-journeys.md FR-010 \"Route gate (release builds)\"",
+      "test": [
+        "src/tests/wave-e/route-gate.walk.test.ts",
+        "src/release/*.test.ts(x)"
+      ],
+      "red": "expected [ '/attendance/configured/mark', …(1) ] to deeply equal []",
+      "green": [
+        "Tests  4 passed (4)",
+        "src/release/enabled-screens-capabilities.test.ts: Tests  3 passed (3)",
+        "src/release/enabled-screens-census.test.ts: Tests  3 passed (3)",
+        "src/release/enabled-screens-router.test.tsx: Tests  1 passed (1)",
+        "src/release/enabled-screens.test.ts: Tests  7 passed (7)"
+      ],
+      "code": [
+        "apps/portal/src/routes/shared.routes.tsx (/attendance/configured/mark)",
+        "apps/portal/src/routes/platform.routes.tsx (/platform-admin/settings)",
+        "apps/portal/src/routes/teacher.routes.tsx (grade entry detail has its own declaration)"
+      ]
+    },
+    {
+      "criterion": "AC5",
+      "clause": "features/feature-31-record-boundaries.md Screen Requirements, \"Committed record (J045)\"",
+      "test": "src/pages/attendance/configured/J045.committed-record.test.tsx",
+      "red": "15 failed (15) against stub modules; Unable to find an accessible element with the role \"region\" and name \"Committed record\"",
+      "green": "Tests  15 passed (15)",
+      "code": [
+        "apps/portal/src/lib/api/attendance-configured-register.ts",
+        "apps/portal/src/pages/attendance/configured/CommittedRegister.tsx",
+        "apps/portal/src/pages/attendance/configured/CommittedRecordSection.tsx",
+        "apps/portal/src/pages/attendance/ConfiguredSessionMark.tsx",
+        "apps/portal/src/pages/attendance/correction/AttendanceCommittedMarks.tsx"
+      ]
+    },
+    {
+      "criterion": "AC6",
+      "clause": "features/feature-31-record-boundaries.md Screen Requirements, \"Committed record (J045)\"",
+      "test": "src/pages/attendance/configured/J045.committed-record.test.tsx \"J045 who committed the record\" (3 cases)",
+      "red": "all 3 failed against the stub",
+      "mutation_red": "printing the person id or 'Unknown' when there is no name fails the null-name and absent-field cases",
+      "green": "Tests  15 passed (15)",
+      "code": [
+        "apps/portal/src/pages/attendance/configured/CommittedRecordSection.tsx"
+      ]
+    },
+    {
+      "criterion": "AC7",
+      "clause": "features/feature-31-record-boundaries.md Screen Requirements, \"Committed record (J045)\" (published read only)",
+      "test": "src/tests/wave-e/attendance-wrappers.openapi.test.ts",
+      "red": "the wrapper made no call: expected 0 to be greater than 0",
+      "mutation_red": "sending cohort_version_id: expected [ 'body.cohort_version_id' ] to deeply equal []",
+      "green": "Tests  13 passed (13)",
+      "code": [
+        "docs/evidence/b86-wave-e-attendance-backend.json"
+      ]
+    },
+    {
+      "criterion": "AC8",
+      "clause": "no new clause (test-only causes)",
+      "test": [
+        "src/tests/pages/grantOnlyLanding.test.tsx",
+        "src/tests/pages/communication/AnnouncementsPage.test.tsx",
+        "src/tests/pages/communication/us-09.3-emergency-console.test.tsx"
+      ],
+      "red": [
+        "grantOnly: Unable to find an element with the text: No Portal Screen for Your Access Yet",
+        "Announcements under TZ=America/Chicago: Unable to find an element with the text: Jan 1, 2026",
+        "emergency console on batch head c15cdd9c82 (the brief names 584e3b74ee; the cloud box says c15cdd9c82): Tests 4 failed | 5 passed (9)"
+      ],
+      "causes": [
+        "the test teacher grant now has two bound screens, so the page rightly sends the teacher there; the \"explained\" case now uses a grant with no bound screen",
+        "a date-only fixture is UTC midnight and was formatted in the machine zone; TZ pinned in the test",
+        "no communication capability operation is published; fetchCommCapabilities returns an empty set on purpose"
+      ],
+      "green": [
+        "Tests  11 passed (11)",
+        "Tests  2 passed (2)",
+        "emergency console still red: Tests  4 failed | 5 passed (9)"
+      ],
+      "code": "tests only"
+    },
+    {
+      "criterion": "AC9",
+      "clause": "brief AC9",
+      "test": "scripts/check-portal-release-calls.test.mjs; scripts/portal-typecheck-ratchet.sh",
+      "red": "inventory STALE; ratchet \"FAIL: error count rose 0 -> 2\" (two errors in this wave's own tests, fixed)",
+      "green": "node --test: pass 21, fail 0; --check-fresh exit 0; portal typecheck: 0 errors (baseline 0) PASS",
+      "findings": "5046 before and 5046 after (no rise). OK rows 87 -> 89: the committed read, on both configured-session routes.",
+      "code": [
+        "docs/security/inventories/portal-release-calls.json",
+        "docs/security/inventories/portal-release-calls.md"
+      ]
+    }
+  ],
+  "changed_expectations": [
+    "src/pages/attendance/configured/J045.committed-record.test.tsx: session fixture cohort_version_id -> cohort_id",
+    "src/pages/attendance/configured/J045.committed-record.test.tsx: the stub for /attendance/teacher-cohort-versions -> stubs for /attendance/markable-classes and /classes",
+    "src/pages/attendance/configured/J045.committed-record.test.tsx: added expect(alert).toHaveTextContent('Could not load. Try again.')",
+    "src/pages/attendance/configured/J045.committed-record.test.tsx: added describe 'J045 who committed the record' (3 cases); no behaviour assertion removed"
+  ],
+  "changed_assertions": [
+    {
+      "file": "tests/portal-navigation/teacherEntries.release.test.tsx",
+      "changes": [
+        "'offers an entry only when each declared operation...' -> each OPENING operation; the fixtures gain opens; added: a null non-opener does not withhold",
+        "shown('/grades/class-entry', false): false -> true",
+        "grant-only case: both teaching paths refused and no home -> configured refused, class-entry admitted and the home; with BP-ATTENDANCE-SESSION-001 only: refused, no home",
+        "filterNavigation: [] -> [class-entry] (configured still dropped)",
+        "'every teacher entry held back, each with a null operation' -> offered is exactly class-entry and dashboard; each hidden entry has a null OPENER",
+        "opened-by-URL cases: every entry -> the hidden ones, now with a ready projection admitting every catalogued requirement",
+        "useRoleNavigation release: [] -> ['/grades/class-entry']",
+        "sidebar and icon sidebar: [] -> ['/dashboard']; BottomNav and BottomNavigation: [] -> ['Home']"
+      ]
+    },
+    {
+      "file": "tests/wave-e/mounted-sidebar.release.test.tsx",
+      "changes": [
+        "offered teacher entries: [] -> ['/grades/class-entry']"
+      ]
+    },
+    {
+      "file": "tests/wave-e/teacher-routes.release.test.tsx",
+      "changes": [
+        "auth mock gains a profile; projection mock that admits nothing",
+        "/dashboard: withheld from a teacher -> mounts for teacher and admin on a ready projection (no read opens it)",
+        "'shared entries stay open to an administrator' (mounted) -> withheld without admission; the admitted side is proven by route-gate.release 'mounts for the admin role'"
+      ]
+    },
+    {
+      "file": "tests/pages/grantOnlyLanding.test.tsx",
+      "changes": [
+        "'grants with no bound screen are explained' uses a grant with no bound screen (same assertions); added: the teacher grant lands on /teacher/attendance/configured"
+      ]
+    },
+    {
+      "file": "tests/pages/attendance/{FR-017,g52,g58}",
+      "changes": [
+        "one vi.mock of useIsOperationAdmitted added (as on the attendance branch); no assertion changed"
+      ]
+    },
+    {
+      "file": "tests/pages/communication/AnnouncementsPage.test.tsx",
+      "changes": [
+        "TZ pinned to UTC; no assertion changed"
+      ]
+    }
+  ],
+  "tests": [
+    "src/pages/attendance/configured/J045.committed-record.test.tsx: Tests  15 passed (15)",
+    "src/tests/pages/attendance/FR-017.configured-session-mark.test.tsx: Tests  7 passed (7)",
+    "src/tests/pages/attendance/g52-commit-receipt.test.tsx: Tests  4 passed (4)",
+    "src/tests/pages/attendance/g58-configured-session-unsaved-input.test.tsx: Tests  7 passed (7)",
+    "src/tests/pages/communication/AnnouncementsPage.test.tsx: Tests  2 passed (2)",
+    "src/tests/pages/grantOnlyLanding.test.tsx: Tests  11 passed (11)",
+    "src/tests/portal-navigation/teacherEntries.release.test.tsx: Tests  28 passed (28)",
+    "src/tests/wave-e/attendance-wrappers.openapi.test.ts: Tests  13 passed (13)",
+    "src/tests/wave-e/mounted-sidebar.release.test.tsx: Tests  2 passed (2)",
+    "src/tests/wave-e/opening-operations.test.ts: Tests  23 passed (23)",
+    "src/tests/wave-e/route-gate.release.test.tsx: Tests  134 passed (134)",
+    "src/tests/wave-e/route-gate.requests.release.test.tsx: Tests  9 passed (9)",
+    "src/tests/wave-e/route-gate.walk.test.ts: Tests  4 passed (4)",
+    "src/tests/wave-e/teacher-routes.release.test.tsx: Tests  59 passed (59)",
+    "src/components/navigation/capability-projection/A3.teacherNavigation.test.ts: Tests  8 passed (8)",
+    "src/components/navigation/capability-projection/BP-UX-WORKFLOW-SURFACE-001.grantRouting.test.ts: Tests  30 passed (30)",
+    "src/components/navigation/capability-projection/BP-RELEASE-AC-001.FR-005.feature-24-navigation.test.ts: Tests  3 passed (3)",
+    "src/components/navigation/capability-projection/FR-010.prototypeModulesAbsent.test.ts: Tests  1 failed | 6 passed (7) (exit 1)",
+    "src/tests/portal-navigation/teacherEntries.declarations.test.ts: Tests  22 passed (22)",
+    "src/release/enabled-screens-capabilities.test.ts: Tests  3 passed (3)",
+    "src/release/enabled-screens-census.test.ts: Tests  3 passed (3)",
+    "src/release/enabled-screens-router.test.tsx: Tests  1 passed (1)",
+    "src/release/enabled-screens.test.ts: Tests  7 passed (7)",
+    "src/tests/wave-e/admin-dashboard.route.test.tsx: Tests  3 passed (3)",
+    "src/tests/lib/e2e-admin-principal-landing.test.ts: Tests  10 passed (10)",
+    "src/tests/pages/first-run/first-run-landing.test.tsx: Tests  14 passed (14)",
+    "src/tests/release/FR-003.department-family-navigation-hook.test.ts: Tests  1 passed (1)",
+    "src/tests/routes/g45-upload-components-unreachable.test.tsx: Tests  10 passed (10)",
+    "src/routes/__tests__/finance-payment-plans.route.test.tsx: Tests  3 passed (3)",
+    "src/routes/__tests__/timetable-authoring.route.test.tsx: Tests  11 passed (11)",
+    "src/pages/attendance/configured/CommittedMarksCorrection.test.tsx: Tests  3 passed (3)",
+    "src/pages/attendance/correction/FR-008.attendanceCorrection.test.tsx: Tests  6 passed (6)",
+    "src/pages/attendance/correction/US-41.4.attendanceCorrectionVersion.test.tsx: Tests  3 passed (3)",
+    "src/tests/a11y/g56-configured-session-mark.a11y.test.tsx: Tests  5 passed (5)",
+    "src/tests/pages/attendance/G5.4.roster-drift.test.tsx: Tests  1 passed (1)",
+    "src/tests/pages/communication/us-09.3-emergency-console.test.tsx: Tests  4 failed | 5 passed (9) (exit 1)",
+    "src/components/ict-support/__tests__/FR-005-route.test.tsx: Tests  11 passed (11)",
+    "src/tests/components/ProtectedRoute.session-refresh.test.tsx: Tests  2 passed (2)",
+    "src/tests/components/RBACRoute.test.tsx: Tests  5 passed (5)",
+    "src/tests/components/ProtectedRoute.test.tsx: Tests  8 passed (8)",
+    "src/tests/pages/clinical/US-07.1.test.tsx: Tests  7 passed (7)",
+    "src/tests/routes/universal-routes.test.tsx: Tests  4 passed (4)",
+    "src/tests/routes/shared.routes.test.tsx: Tests  3 passed (3)",
+    "src/pages/employment/__tests__/FR-001.hr-route-containment.test.tsx: Tests  7 passed (7)",
+    "src/routes/LocalePolicyRoutes.FR-007.test.tsx: Tests  9 passed (9)",
+    "src/routes/LocalePolicyRoutes.FR-005.test.tsx: Tests  5 passed (5)",
+    "src/hooks/useCapabilities/capability-route-params.test.ts: Tests  3 passed (3)",
+    "src/hooks/useCapabilities/list-a-route-ownership.test.ts: Tests  12 passed (12)",
+    "src/hooks/useCapabilities/p7-route-access.test.ts: Tests  6 passed (6)",
+    "src/hooks/useCapabilities/tertiary-route-access.test.ts: Tests  2 passed (2)",
+    "eslint on the changed files: exit 0",
+    "portal typecheck ratchet: 0 errors (baseline 0) PASS",
+    "node --test scripts/check-portal-release-calls.test.mjs: pass 21, fail 0",
+    "check-portal-release-calls --check-fresh: exit 0",
+    "features/check_specs.py .: exit 1, output identical to the base",
+    "semgrep ratchet: not evaluated (semgrep not installed here)"
+  ],
+  "reds_left": [
+    {
+      "test": "src/tests/pages/communication/us-09.3-emergency-console.test.tsx (4 cases)",
+      "why": "red on batch head c15cdd9c82 too; needs a published communication capability operation"
+    },
+    {
+      "test": "FR-010.prototypeModulesAbsent.test.ts list A snapshot",
+      "why": "red on the untouched base (lacks /platform-admin/administrator-invitations); the brief assigns it to another agent"
+    },
+    {
+      "test": "features/check_specs.py",
+      "why": "19 problems, output identical to the untouched base; not one of this brief's reds and not re-run on the batch head"
+    }
+  ],
+  "attendance_backend_file": "docs/evidence/b86-wave-e-attendance-backend.json",
+  "screens_still_withheld": [
+    {
+      "screen": "/teacher/home",
+      "uncatalogued_opening_operations": [
+        "StaffByUserController_findByUserId",
+        "TeacherClassesController_getTeacherClasses",
+        "TimetableEntriesController_getTeacherSchedule"
+      ],
+      "on_release_screen_list": true
+    },
+    {
+      "screen": "/teacher/my-classes",
+      "uncatalogued_opening_operations": [
+        "StaffByUserController_findByUserId",
+        "TeacherClassesController_getTeacherClasses"
+      ],
+      "on_release_screen_list": false
+    },
+    {
+      "screen": "/teacher/attendance",
+      "uncatalogued_opening_operations": [
+        "TimetableEntriesController_getTeacherSchedule"
+      ],
+      "on_release_screen_list": true
+    },
+    {
+      "screen": "/teacher/attendance/configured",
+      "uncatalogued_opening_operations": [
+        "AttendanceMarkableClassesController_findMarkableClasses"
+      ],
+      "on_release_screen_list": true
+    },
+    {
+      "screen": "/teacher/assessments",
+      "uncatalogued_opening_operations": [
+        "AssessmentsReadController_findAll"
+      ],
+      "on_release_screen_list": true
+    },
+    {
+      "screen": "/teacher/grade-entry",
+      "uncatalogued_opening_operations": [
+        "AssessmentsReadController_findAll",
+        "TimetableEntriesController_getTeacherSchedule"
+      ],
+      "on_release_screen_list": true
+    },
+    {
+      "screen": "/teacher/materials",
+      "uncatalogued_opening_operations": [
+        "TeacherAnalyticsController_getTeacherMaterials",
+        "TeacherController_getStaffRecord"
+      ],
+      "on_release_screen_list": false
+    },
+    {
+      "screen": "/teacher/timetable",
+      "uncatalogued_opening_operations": [
+        "TimetableEntriesController_getTeacherSchedule"
+      ],
+      "on_release_screen_list": false
+    },
+    {
+      "screen": "/teacher/messages",
+      "uncatalogued_opening_operations": [
+        "CommunicationMessagesReadController_getMessages"
+      ],
+      "on_release_screen_list": false
+    },
+    {
+      "screen": "/teacher/analytics",
+      "uncatalogued_opening_operations": [
+        "TeacherAnalyticsController_getAnalyticsClasses"
+      ],
+      "on_release_screen_list": false
+    },
+    {
+      "screen": "/academic/assessment-definitions",
+      "uncatalogued_opening_operations": [
+        "AcademicAssessmentAssignmentsController_school"
+      ],
+      "on_release_screen_list": true
+    },
+    {
+      "screen": "/attendance/tracker",
+      "uncatalogued_opening_operations": [
+        "AttendanceController_findAllRecords"
+      ],
+      "on_release_screen_list": true
+    },
+    {
+      "screen": "/grades/manager",
+      "uncatalogued_opening_operations": [
+        "AssessmentsReadController_findAll"
+      ],
+      "on_release_screen_list": true
+    },
+    {
+      "screen": "/calendar",
+      "uncatalogued_opening_operations": [
+        "CalendarEventsReadController_getEvents",
+        "CalendarSettingsController_getSettings"
+      ],
+      "on_release_screen_list": false
+    },
+    {
+      "screen": "/communication",
+      "uncatalogued_opening_operations": [
+        "CommunicationsPagesController_findPage"
+      ],
+      "on_release_screen_list": false
+    },
+    {
+      "screen": "/students",
+      "uncatalogued_opening_operations": [
+        "StudentsController_findAll",
+        "StudentsController_getStats"
+      ],
+      "on_release_screen_list": true
+    },
+    {
+      "screen": "/settings",
+      "uncatalogued_opening_operations": [
+        "BillingPlansController_getActivePlan"
+      ],
+      "on_release_screen_list": false
+    },
+    {
+      "screen": "/teacher/grade-entry/:assessmentId",
+      "uncatalogued_opening_operations": [
+        "AssessmentsReadController_findOne",
+        "TeacherAssessmentsController_getAssessmentRoster"
+      ],
+      "on_release_screen_list": true
+    }
+  ],
+  "picks_for_the_owner": [
+    "READ FIRST (verifier too): in a release build, admission of the opening operations is now the only client gate at the gated addresses. Any role that holds it mounts the screen, so when the uncatalogued reads are catalogued, give each a requirement that only the intended people hold. The server still authorizes every call.",
+    "At those addresses a person without the admission now reads \"Not available\" instead of being redirected, and the client no longer calls logUnauthorizedAccess for them (the held-back screen makes no call, so the server records nothing either). Keep, or log the gate refusal.",
+    "Behind ProtectedRoute a signed-in session with no profile (the 8-second timeout case) is sent to /setup-required before the gate, as before this work: nothing mounts, and the gate Retry is not the thing the person sees. The AC3 timeout test drives the route table without ProtectedRoute.",
+    "Dark screens: catalogue the opening reads (screens_still_withheld), or accept that only class entry and the dashboard open in release.",
+    "A stale or failed projection refresh now unmounts an open screen, so unsaved marks on it are lost on a bad network. This follows AC3 (nothing mounted while admission is unknown); keeping a mounted screen through a refresh failure would need a changed criterion.",
+    "Menus now ask for the opening operations only (before: every declared operation). Non-teacher menus still list screens that open \"Not available\"; role guards still refuse a non-owning role at every address that is not gated.",
+    "CommittedMarksCorrection.tsx is no longer mounted (the committed record replaces it, as on the attendance branch). It and its tests are kept; delete or keep.",
+    "A person without BP-ATTENDANCE-CORRECT-001 sees \"The committed record is not available to you.\", not the release wording: the projection cannot tell a missing grant from a function outside the release.",
+    "The openers are a reading of each screen (cited in generate-declarations.mjs). /dashboard declares none, so it needs only a ready projection."
+  ],
+  "owner_must_add": [
+    "Release-catalogue requirements for the opening operations listed in screens_still_withheld (backend).",
+    "committed_by on GET /attendance/configured-sessions/{id}/commit (backend, d4f9fa5898).",
+    "A published communication capability read for the emergency console (backend).",
+    "The attendance cohort-version backend change before the remaining attendance portal files can join (see attendance_backend_file)."
+  ],
+  "not_done": [
+    "No Docker, staging, device, RAG index, mem-guard.py or outside tool (cloud box item 8).",
+    "No end-to-end or real-browser run; the e2e specs are outside this lane.",
+    "No whole portal suite result (the brief forbids a whole suite).",
+    "backend, packages, scripts and supabase untouched; nothing admitted, enabled or activated; no pull request."
+  ],
+  "commits": [
+    "68671c6d docs(spec): feature 41 route gate admits a screen by its opening operations",
+    "11b8443e test(portal): failing route gate tests for opening operations, release mode",
+    "d2a08463 feat(portal): gate teaching screens by the admission of their opening operations",
+    "0ca60b13 test(portal): make the loading-state gate cases able to fail",
+    "abac9b6d test(portal): a screen the route gate holds back makes no request",
+    "6a6a03a3 docs(spec): feature 31 committed record on the session screen, with who committed",
+    "5c88217d test(portal): failing committed-record and attendance contract tests",
+    "d2a88390 feat(portal): show the committed record and who committed it (J045)",
+    "cb0966a1 docs(evidence): backend changes the attendance branch still needs, and portal files left out",
+    "5a758f7e test(portal): the unexplained-grant case uses a grant with no bound screen",
+    "265e0baf test(portal): pin the time zone for the announcement row date",
+    "dbecbe01 chore(portal): literal committed-read path, release-call inventory, type fixes",
+    "f808711a fix(portal): the configured marking screen declares the committed-record read",
+    "147ced10 docs(spec): feature 41 role checks step aside where the route gate decides",
+    "e58c63b5 test(portal): a role neither opens nor closes a gated route, through ProtectedRoute",
+    "2f3570f0 fix(portal): let the route gate decide gated release addresses, not the role",
+    "9e1b29b3 chore(portal): refresh release-call inventory line references",
+    "5d7b7b11 docs(evidence): wave E portal round 2 report",
+    "14dcc206 docs(portal): say that admission replaces the role check at a gated address"
+  ],
+  "LESSONS": [
+    {
+      "anomaly": "I started a whole portal suite run, which the brief forbids",
+      "instance_fix": "stopped it before any result and used per-file runs",
+      "tool_cause": "the instruction was lost when the session context was summarised",
+      "class_check": "re-read the brief before the final verification",
+      "proof": "tests lists one process per file. Earlier development runs also covered several files per command."
+    },
+    {
+      "anomaly": "\"no request\" cases passed with the gate disabled",
+      "instance_fix": "preload the lazy screens; assert the negative with the same waitFor window as the positive control",
+      "tool_cause": "first compile of a lazy screen outlasted a fixed wait",
+      "class_check": "a negative case needs a mutation that makes it fail",
+      "proof": "gate-always-mounts mutation: 5 failed | 2 passed"
+    },
+    {
+      "anomaly": "loading-state cases could not fail",
+      "instance_fix": "grant full admission and wait for the lazy screen",
+      "tool_cause": "no admission meant nothing could mount anyway",
+      "class_check": "same mutation rule",
+      "proof": "loading mutations now fail both paths"
+    },
+    {
+      "anomaly": "two new inventory findings from the brought wrapper",
+      "instance_fix": "literal path",
+      "tool_cause": "the scan cannot resolve a path computed from API_OPERATIONS",
+      "class_check": "compare finding counts before and after",
+      "proof": "5048 -> 5046"
+    },
+    {
+      "anomaly": "a wrapper test called createPolicyDraft with one argument and passed",
+      "instance_fix": "pass both",
+      "tool_cause": "vitest does not type-check",
+      "class_check": "portal typecheck ratchet",
+      "proof": "ratchet FAIL 2 -> PASS 0"
+    },
+    {
+      "anomaly": "AC2 looked met while ProtectedRoute and RBACRoute still refused every non-owning role",
+      "instance_fix": "guards defer to the gate at exactly the gated addresses",
+      "tool_cause": "the AC2 tests used only the role that owns each address and rendered the route table without ProtectedRoute",
+      "class_check": "walk test holds the exempt set equal to the gated set both ways; it found /teacher/dashboard",
+      "proof": "AC2 guard-chain entry in spec_map"
+    },
+    {
+      "anomaly": "the declaration check was red after the attendance work",
+      "instance_fix": "regenerated the declarations",
+      "tool_cause": "a screen gained a call after its declaration was generated; earlier directory runs predated it",
+      "class_check": "run generate-declarations.mjs after any screen call changes, and re-run every covering test on the final code",
+      "proof": "teacherEntries.declarations.test.ts: 1 failed -> passed (see tests)"
+    },
+    {
+      "anomaly": "git stash refused by the repository guard hook during a pre-code re-run",
+      "instance_fix": "used one-line mutations restored from backups",
+      "tool_cause": "guard-dangerous-bash denies stash",
+      "class_check": "none needed",
+      "proof": "working tree clean after each mutation"
+    }
+  ]
+}

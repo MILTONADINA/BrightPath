@@ -133,9 +133,13 @@ const nativeCapabilityRules = <CapabilityRouteRule>[
     operationId: 'BP-TIMETABLE-VIEW-001',
     firstBackendBindings: ['GET /api/v1/timetables/current'],
   ),
+  // Approvals has no registered native screen yet.
   CapabilityRouteRule(routePrefix: '/approvals', operationId: null),
-  // Neither approvals nor notifications has a registered native screen yet.
-  CapabilityRouteRule(routePrefix: '/notifications', operationId: null),
+  CapabilityRouteRule(
+    routePrefix: '/notifications',
+    operationId: 'BP-COMMS-READ-ACK-001',
+    firstBackendBindings: ['GET /api/v1/notifications'],
+  ),
   // Prototype modules: unavailable at every boundary unless admitted.
   CapabilityRouteRule(
     routePrefix: '/payments',

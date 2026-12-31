@@ -7,6 +7,8 @@ import { TENANT_OWNER_OPERATIONS } from '@brightpath/shared/capabilities';
  * School access opens on revoke admission so containment remains reachable
  * when issue is unavailable. The page gates both mutations independently.
  */
+export { TEACHER_NAV_DECLARATIONS } from './teacherEntries';
+
 export const NAV_OPERATION_BINDINGS: Readonly<Record<string, string>> = Object.freeze({
   '/admin/role-grants': 'BP-GRANT-REVOKE-001',
   // BP-UX-WORKFLOW-SURFACE-001: bound because the page header and the backend

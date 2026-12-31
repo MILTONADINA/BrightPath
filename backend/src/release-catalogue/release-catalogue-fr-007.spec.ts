@@ -100,6 +100,10 @@ const PINNED: Record<string, string> = {
     'GET /api/v1/internal/cron/tertiary-notice-dispatch',
   // SEC-090/092: immutable binding for the tenant-only, identifier-free read.
   'security.lockouts.read': 'GET /api/v1/security/lockouts',
+  // Feature 09 inbox: listed DISABLED; the caller's own rows only.
+  'notification.inbox.list': 'GET /api/v1/notifications',
+  'notification.inbox.unread-count': 'GET /api/v1/notifications/unread-count',
+  'notification.inbox.mark-read': 'POST /api/v1/notifications/:id/read',
   'communication.dispatch.accept': 'POST /api/v1/communication/dispatches',
   'enrolment.existing_batch.validate': 'POST /api/v1/enrolment-batches',
   'enrolment.existing_batch.commit':
@@ -330,6 +334,12 @@ const PINNED: Record<string, string> = {
   'academic.level_structure.in_force':
     'GET /api/v1/academic/level-structures/in-force',
   'academic.subject.in_force': 'GET /api/v1/academic/subject-versions/in-force',
+  // Feature 24 LG-6 and LG-7: the reads the locale forms need.
+  'academic.level_structure.list': 'GET /api/v1/academic/level-structures',
+  'academic.level_structure.read': 'GET /api/v1/academic/level-structures/:id',
+  'academic.subject.list': 'GET /api/v1/academic/subject-versions',
+  'academic.subject.read': 'GET /api/v1/academic/subject-versions/:id',
+  'academic.locale_policy.read': 'GET /api/v1/settings/locale-policy',
   'academic.cohort.publish': 'POST /api/v1/academic/cohorts',
   'academic.cohort.supersede':
     'POST /api/v1/academic/cohorts/:cohortKey/supersede',
@@ -462,6 +472,10 @@ const PINNED: Record<string, string> = {
     'GET /api/v1/analytics/participation/definition-drafts',
   'analytics.participation_definition.version_list':
     'GET /api/v1/analytics/participation/definition-versions',
+  // FR-039 catalogues the class list the marking screen reads first. Ledger
+  // BM-128; review merge-receipts/verifier-class-list-b1381a0371.json;
+  // supervisor ruling 2026-12-23, owner confirms before main.
+  'attendance.class.markable_list': 'GET /api/v1/attendance/markable-classes',
   // Views (FIRST_SCHOOL_PORTAL_V1 rows 41, 43, 44, 45, 50-54): all NOT_MAPPED,
   // so no id is pinned; release-catalogue-rows-views.spec.ts pins the absence.
   // Wave c1: sixteen governed TVET and alumni bindings, none admitted.

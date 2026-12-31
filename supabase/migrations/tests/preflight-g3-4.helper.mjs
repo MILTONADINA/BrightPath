@@ -345,6 +345,10 @@ export async function domainProof(t, domain) {
     // 170 + two own-session reads, tenant restrict/lift and journey signal read.
     // Integration round 4: 176 measured by b84-integration-repairs-r4-measure-20261222.mjs,
     // adding only publication.policy.current.read; table pins await canonical inventory refresh.
+    // 179 = 176 + the three DISABLED notification.inbox.* routes (measured by
+    // scripts/lib/preflight-g3-4-census.mjs; the reached table count is unchanged).
+    // Joined with the three approver naming routes: 182 (measured on the joined tree).
+    // Capability grant issue and withdraw (pull request 1003): 184 (measured on the joined tree).
     // 189 = 179 (approver naming) + the school capability grant routes' two + wiring wave a2's eight, all disabled;
     // 333 tables measured by preflight-g3-4-census.mjs --write.
     // Wave c1 adds its sixteen operations and seven tables on top (measured).

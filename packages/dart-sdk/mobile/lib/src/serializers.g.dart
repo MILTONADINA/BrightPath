@@ -45,6 +45,15 @@ Serializers _$serializers = (Serializers().toBuilder()
       ..add(NativeRevocationResponseDtoStatusEnum.serializer)
       ..add(NativeSessionControllerBind200Response.serializer)
       ..add(NativeSessionControllerLogout200Response.serializer)
+      ..add(NotificationControllerGetNotifications200Response.serializer)
+      ..add(NotificationControllerGetUnreadCount200Response.serializer)
+      ..add(NotificationInboxItemDto.serializer)
+      ..add(NotificationInboxMetaDto.serializer)
+      ..add(NotificationInboxPageDto.serializer)
+      ..add(NotificationInboxPageDtoPaginationEnum.serializer)
+      ..add(NotificationReadReceiptDto.serializer)
+      ..add(NotificationRouteDto.serializer)
+      ..add(NotificationUnreadCountDto.serializer)
       ..add(PageMetaDto.serializer)
       ..addBuilderFactory(
           const FullType(BuiltList, const [const FullType(CommitMarkDto)]),
@@ -60,6 +69,13 @@ Serializers _$serializers = (Serializers().toBuilder()
       ..addBuilderFactory(
           const FullType(BuiltList, const [const FullType(EventFeedItemDto)]),
           () => ListBuilder<EventFeedItemDto>())
+      ..addBuilderFactory(
+          const FullType(
+              BuiltList, const [const FullType(NotificationInboxItemDto)]),
+          () => ListBuilder<NotificationInboxItemDto>())
+      ..addBuilderFactory(
+          const FullType(BuiltList, const [const FullType(String)]),
+          () => ListBuilder<String>())
       ..addBuilderFactory(
           const FullType(BuiltMap, const [
             const FullType(String),

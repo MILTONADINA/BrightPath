@@ -7,6 +7,7 @@ import 'package:cupertino_ui/cupertino_ui.dart'
 import 'i18n/locale_activation_gate.dart';
 import 'core/database/local_store_key.dart' show LocalStoreRecoveryInterrupted;
 import 'l10n/app_localizations_generated/l10n/app_localizations.dart';
+import 'l10n/app_localizations_generated/l10n/app_localizations_notifications.dart';
 import 'l10n/sync/sync_l10n.dart';
 
 /// The business application cannot open until critical initialization succeeds.
@@ -78,6 +79,7 @@ class _StartupRecoveryState extends State<StartupRecovery> {
         localizationsDelegates: const [
           AppLocalizations.delegate,
           SyncLocalizations.delegate,
+          NotificationsLocalizations.delegate,
           GlobalMaterialLocalizations.delegate,
           GlobalWidgetsLocalizations.delegate,
           GlobalCupertinoLocalizations.delegate,

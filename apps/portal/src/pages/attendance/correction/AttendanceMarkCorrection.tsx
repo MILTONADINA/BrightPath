@@ -7,7 +7,7 @@
  * Deny by default: renders nothing unless an operation id is bound AND the
  * caller's capability projection admits it (checked inside CorrectWithReason).
  */
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { MenuItem, TextField } from '@mui/material';
 import { CorrectWithReason, type CorrectionHttp, type CorrectionSubmitResult } from '@/components/corrections';
 import {
@@ -35,8 +35,11 @@ export interface AttendanceMarkCorrectionProps {
 
 export function AttendanceMarkCorrection(props: AttendanceMarkCorrectionProps) {
   const operationId = props.operationId === undefined ? ATTENDANCE_MARK_CORRECTION_OPERATION_ID : props.operationId;
-  const [current, setCurrent] = useState<CorrectableAttendanceMark>(props.mark);
+  const [saved, setCurrent] = useState<CorrectableAttendanceMark>(props.mark);
+  // A later read of the register can be ahead of what this dialog last saved.
+  const current = props.mark.versionNo > saved.versionNo ? props.mark : saved;
   const [status, setStatus] = useState<AttendanceCorrectionStatus>(props.mark.status);
+  useEffect(() => setStatus(current.status), [current.versionNo, current.status]);
   const { onCorrected } = props;
 
   const buildPayload = useCallback(() => attendanceCorrectionPayload(current, status), [current, status]);

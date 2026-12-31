@@ -63,6 +63,8 @@ export async function namesOperatorGrant(
   const row = await db.access_grants.findFirst({
     where: {
       principal_id: userId,
+      // A PLATFORM row has no tenant by table constraint.
+      tenant_id: null,
       scope_kind: 'PLATFORM',
       role: 'platform_operator',
     },

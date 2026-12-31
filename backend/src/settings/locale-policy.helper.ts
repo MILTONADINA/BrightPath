@@ -5,6 +5,7 @@ import type {
 } from './dto/locale-policy.dto';
 import { withheldProfileIds } from '../locale-policy/locale-policy-jurisdiction-lifecycle.helper';
 import { withheldVariantIds } from '../locale-policy/locale-policy-variant-lifecycle.helper';
+import { isWithheldVariant } from '../locale-policy/provisional-schema-variants';
 
 type Db = Pick<
   Prisma.TransactionClient,
@@ -93,7 +94,11 @@ export async function variantsForInstitution(
     orderBy: { id: 'asc' },
     take: VARIANT_VIEW_LIMIT + 1,
   });
-  const variants = rows.slice(0, VARIANT_VIEW_LIMIT).map((r) => ({
+  // VR-1: a withheld provisional variant is not offered.
+  const shown = rows
+    .slice(0, VARIANT_VIEW_LIMIT)
+    .filter((r) => !isWithheldVariant(r));
+  const variants = shown.map((r) => ({
     id: r.id,
     kind: r.kind,
     code: r.code,

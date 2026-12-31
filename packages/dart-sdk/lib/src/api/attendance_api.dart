@@ -17,6 +17,7 @@ import 'package:brightpath_api/src/model/attendance_configured_session_controlle
 import 'package:brightpath_api/src/model/attendance_controller_remove_record200_response.dart';
 import 'package:brightpath_api/src/model/attendance_controller_update_record200_response.dart';
 import 'package:brightpath_api/src/model/attendance_correction_controller_correct201_response.dart';
+import 'package:brightpath_api/src/model/attendance_markable_classes_controller_find_markable_classes200_response.dart';
 import 'package:brightpath_api/src/model/attendance_policy_controller_create_draft201_response.dart';
 import 'package:brightpath_api/src/model/attendance_policy_controller_list200_response.dart';
 import 'package:brightpath_api/src/model/attendance_register_correction_controller_correct201_response.dart';
@@ -29,7 +30,6 @@ import 'package:brightpath_api/src/model/correct_register_mark_dto.dart';
 import 'package:brightpath_api/src/model/create_attendance_record_dto.dart';
 import 'package:brightpath_api/src/model/create_attendance_session_dto.dart';
 import 'package:brightpath_api/src/model/create_policy_draft_dto.dart';
-import 'package:brightpath_api/src/model/markable_attendance_classes_response_dto.dart';
 import 'package:brightpath_api/src/model/open_configured_session_dto.dart';
 import 'package:brightpath_api/src/model/publish_policy_dto.dart';
 import 'package:brightpath_api/src/model/reopen_register_dto.dart';
@@ -1212,9 +1212,8 @@ class AttendanceApi {
   ///
   ///
   /// Parameters:
-  /// * [page]
   /// * [limit]
-  /// * [cursor] - Opaque cursor: the `meta.nextCursor` of the previous page. When given, `page` is ignored.
+  /// * [cursor] - Opaque integrity-bound cursor: the next_cursor of the previous page of the same endpoint, filters and scope
   /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
   /// * [headers] - Can be used to add additional headers to the request
   /// * [extras] - Can be used to add flags to the request
@@ -1222,11 +1221,12 @@ class AttendanceApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future] containing a [Response] with a [MarkableAttendanceClassesResponseDto] as data
+  /// Returns a [Future] containing a [Response] with a [AttendanceMarkableClassesControllerFindMarkableClasses200Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<MarkableAttendanceClassesResponseDto>>
+  Future<
+          Response<
+              AttendanceMarkableClassesControllerFindMarkableClasses200Response>>
       attendanceMarkableClassesControllerFindMarkableClasses({
-    JsonObject? page,
     JsonObject? limit,
     String? cursor,
     CancelToken? cancelToken,
@@ -1256,9 +1256,6 @@ class AttendanceApi {
     );
 
     final _queryParameters = <String, dynamic>{
-      if (page != null)
-        r'page': encodeQueryParameter(
-            _serializers, page, const FullType(JsonObject)),
       if (limit != null)
         r'limit': encodeQueryParameter(
             _serializers, limit, const FullType(JsonObject)),
@@ -1276,7 +1273,8 @@ class AttendanceApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    MarkableAttendanceClassesResponseDto? _responseData;
+    AttendanceMarkableClassesControllerFindMarkableClasses200Response?
+        _responseData;
 
     try {
       final rawResponse = _response.data;
@@ -1284,9 +1282,9 @@ class AttendanceApi {
           ? null
           : _serializers.deserialize(
               rawResponse,
-              specifiedType:
-                  const FullType(MarkableAttendanceClassesResponseDto),
-            ) as MarkableAttendanceClassesResponseDto;
+              specifiedType: const FullType(
+                  AttendanceMarkableClassesControllerFindMarkableClasses200Response),
+            ) as AttendanceMarkableClassesControllerFindMarkableClasses200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -1297,7 +1295,8 @@ class AttendanceApi {
       );
     }
 
-    return Response<MarkableAttendanceClassesResponseDto>(
+    return Response<
+        AttendanceMarkableClassesControllerFindMarkableClasses200Response>(
       data: _responseData,
       headers: _response.headers,
       isRedirect: _response.isRedirect,

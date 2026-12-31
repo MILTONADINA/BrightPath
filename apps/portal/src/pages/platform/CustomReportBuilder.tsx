@@ -11,86 +11,75 @@ import CircularProgress from "@mui/material/CircularProgress";
 import AddIcon from "@mui/icons-material/Add";
 import PlayArrowIcon from "@mui/icons-material/PlayArrow";
 import DownloadIcon from "@mui/icons-material/Download";
-import DeleteIcon from "@mui/icons-material/Delete";
-import { IconButton, Tooltip } from "@mui/material";
 import Alert from "@mui/material/Alert";
 import AlertTitle from "@mui/material/AlertTitle";
-import { runCustomReport } from "@/lib/api/platform";
+import { useQuery } from "@tanstack/react-query";
+import { runCustomReport, type CustomReportResult } from "@/lib/api/platform/custom-reports";
+import { fetchTenantsForDirectory } from "@/lib/api/platform/directory-and-reports";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { useToast } from "@/hooks/useToast";
 import { DashboardLayout } from "@/components/DashboardLayout";
-import { format } from "date-fns";
 import { useCustomReports, useCustomReportMutations } from "@/hooks/usePlatform";
-import { fromReportDefinition, toReportDefinition, toRunParameters, type BuilderReport } from "./custom-report-model";
+import { fromReportDefinition, toReportDefinition, type BuilderReport } from "./custom-report-model";
 import { ReportBuilderDialog } from "./ReportBuilderDialog";
 
 import Box from "@mui/material/Box";
 
+// The closed control-plane sources the server reads (FR-022).
 const DATA_SOURCES = [
-  { id: "tenants", name: "Tenants", columns: ["id", "name", "status", "institution_level", "country_code", "created_at"] },
-  { id: "students", name: "Students", columns: ["id", "first_name", "last_name", "grade_level", "tenant_id", "created_at"] },
-  { id: "staff", name: "Staff", columns: ["id", "first_name", "last_name", "role", "department", "tenant_id", "created_at"] },
-  { id: "subscription_invoices", name: "Invoices", columns: ["id", "tenant_id", "amount", "status", "due_date", "paid_at"] },
-  { id: "plan_instances", name: "Subscriptions", columns: ["id", "tenant_id", "status", "start_date", "end_date"] },
+  { id: "tenants", name: "School registry", columns: ["name", "type", "status", "country_code", "created_at"] },
+  { id: "subscription_invoices", name: "Subscription invoices", columns: ["invoice_number", "total_amount", "currency", "status", "due_date", "paid_at"] },
+  { id: "plan_instances", name: "Subscriptions", columns: ["status", "billing_cycle", "started_at", "expires_at", "next_billing_date"] },
 ];
 
 export default function CustomReportBuilder() {
-
-  const { toast, } = useToast();
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editing, setEditing] = useState<BuilderReport | null>(null);
-  const [previewData, setPreviewData] = useState<Record<string, unknown>[] | null>(null);
+  const [preview, setPreview] = useState<(CustomReportResult & { reportId: string }) | null>(null);
   const [previewLoading, setPreviewLoading] = useState(false);
+  const [runFailed, setRunFailed] = useState(false);
+  const previewData = preview?.rows ?? null;
 
-  // The custom_reports table + its save/run/delete endpoints are not built yet
-  // (the backing migration is owner-gated/BLOCKED). GET /platform/custom-reports
-  // intentionally returns []; the write/run routes would 404. Guard the Save +
-  // Run + Delete controls so they cannot fire those 404s, mirroring the
-  // LMS-forums coming-soon pattern.
-  const reportsUnavailable = true;
-
-  // Use hook instead of inline query
   const { data: reports, isLoading, error, refetch } = useCustomReports();
-  const { saveReport, deleteReport } = useCustomReportMutations();
+  const { saveReport } = useCustomReportMutations();
+  const schools = useQuery({
+    queryKey: ['platform-custom-report-schools'],
+    queryFn: fetchTenantsForDirectory,
+    enabled: dialogOpen,
+  });
 
-  // Save report
-  const saveMutation = saveReport;
-
-  // Delete report
-  const deleteMutation = deleteReport;
-
-  // Run report
-  const runReport = async (report: BuilderReport) => {
+  const runReport = async (reportId: string, cursor?: string) => {
     setPreviewLoading(true);
+    setRunFailed(false);
     try {
-      const result = await runCustomReport(report.id, toRunParameters(report));
-      setPreviewData(result?.rows ?? []);
-
-      // Update last_run_at
-      const updated = { ...report, last_run_at: new Date().toISOString() };
-      saveMutation.mutate(toReportDefinition(updated));
+      setPreview({ ...(await runCustomReport(reportId, cursor)), reportId });
     } catch {
-      toast({ title: "Error running report", variant: "destructive" });
+      setPreview(null);
+      setRunFailed(true);
     } finally {
       setPreviewLoading(false);
     }
   };
 
   const handleNew = () => {
+    saveReport.reset();
     setEditing({
       id: `report-${Date.now()}`,
       name: "",
       description: "",
       data_source: "tenants",
+      intent_id: crypto.randomUUID(),
       columns: [],
       filters: [],
       created_at: new Date().toISOString(),
     });
     setDialogOpen(true);
   };
+
+  // A changed draft is a new intent: the server refuses one key with two contents.
+  const changeDraft = (next: BuilderReport) => setEditing({ ...next, intent_id: crypto.randomUUID() });
 
   const exportPreview = () => {
     if (!previewData || previewData.length === 0) return;
@@ -144,17 +133,13 @@ export default function CustomReportBuilder() {
               Build and run custom reports
             </Box>
           </div>
-          <Button onClick={handleNew} disabled={reportsUnavailable}>
+          <Button onClick={handleNew}>
             <AddIcon sx={{ height: 16, width: 16, mr: 1 }} />
             New Report
           </Button>
         </Box>
 
-        <Alert severity="info">
-          <AlertTitle>Coming soon</AlertTitle>
-          Custom report building is not yet available. Creating, running, and
-          deleting reports will be enabled in an upcoming release.
-        </Alert>
+        {runFailed && <Alert severity="error">Could not run the report. Try again.</Alert>}
 
         {/* Saved Reports */}
         <Card>
@@ -168,7 +153,6 @@ export default function CustomReportBuilder() {
                   <TableHead>Name</TableHead>
                   <TableHead>Data Source</TableHead>
                   <TableHead>Columns</TableHead>
-                  <TableHead>Last Run</TableHead>
                   <TableHead sx={{ textAlign: 'right' }}>Actions</TableHead>
                 </TableRow>
               </TableHeader>
@@ -185,29 +169,10 @@ export default function CustomReportBuilder() {
                       <Badge variant="outline">{report.data_source}</Badge>
                     </TableCell>
                     <TableCell sx={{ fontSize: '0.875rem' }}>{report.columns.length} columns</TableCell>
-                    <TableCell sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
-                      {report.last_run_at ? format(new Date(report.last_run_at), "MMM d, yyyy") : "Never"}
-                    </TableCell>
                     <TableCell sx={{ textAlign: 'right' }}>
-                      <Box sx={{ display: 'flex', justifyContent: 'flex-end', gap: 1 }}>
-                        <Button size="sm" onClick={() => { void runReport(report); /* runReport catches its own errors */ }} disabled={reportsUnavailable}>
-                          <PlayArrowIcon sx={{ height: 16, width: 16, mr: 0.5 }} /> Run
-                        </Button>
-                        <Button size="sm" variant="outline" onClick={() => { setEditing(report); setDialogOpen(true); }} disabled={reportsUnavailable}>
-                          Edit
-                        </Button>
-                        <Tooltip title="Delete Report">
-                          <IconButton
-                            aria-label="Delete"
-                            size="small"
-                            onClick={() => deleteMutation.mutate(report.id)}
-                            disabled={reportsUnavailable}
-                            sx={{ color: 'error.main' }}
-                          >
-                            <DeleteIcon fontSize="small" />
-                          </IconButton>
-                        </Tooltip>
-                      </Box>
+                      <Button size="sm" disabled={previewLoading} sx={{ minHeight: 48 }} onClick={() => { void runReport(report.id); /* runReport catches its own errors */ }}>
+                        <PlayArrowIcon sx={{ height: 16, width: 16, mr: 0.5 }} /> Run
+                      </Button>
                     </TableCell>
                   </TableRow>
                 ))}
@@ -217,17 +182,22 @@ export default function CustomReportBuilder() {
         </Card>
 
         {/* Preview Results */}
-        {previewData && (
+        {preview && previewData && (
           <Card>
             <CardHeader>
               <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                <CardTitle>Report Results ({previewData.length} rows)</CardTitle>
+                <CardTitle>Report Results ({previewData.length} rows on this page)</CardTitle>
                 <Button size="sm" onClick={exportPreview}>
                   <DownloadIcon sx={{ height: 16, width: 16, mr: 0.5 }} /> Export CSV
                 </Button>
               </Box>
             </CardHeader>
             <CardContent>
+              {preview.next_cursor && (
+                <Button size="sm" disabled={previewLoading} sx={{ minHeight: 48 }} onClick={() => { void runReport(preview.reportId, preview.next_cursor ?? undefined); }}>
+                  Next page
+                </Button>
+              )}
               {previewLoading ? (
                 <Box sx={{ display: 'flex', justifyContent: 'center', p: 4 }}><CircularProgress /></Box>
               ) : previewData.length > 0 ? (
@@ -235,21 +205,19 @@ export default function CustomReportBuilder() {
                   <Table>
                     <TableHeader>
                       <TableRow>
-                        {Object.keys(previewData[0]).map((col) => (
+                        {preview.columns.map((col) => (
                           <TableHead key={col}>{col}</TableHead>
                         ))}
                       </TableRow>
                     </TableHeader>
                     <TableBody>
-                        {previewData.slice(0, 20).map((row, i) => (
-                          <TableRow key={String(row['id'] || i)}>
-                          {Object.values(row).map((val, j) => (
-                            <TableCell key={j} sx={{ fontSize: '0.875rem' }}>
-                              {typeof val === "object" ? JSON.stringify(val) : String(val ?? "")}
-                            </TableCell>
-                          ))}
-                        </TableRow>
-                      ))}
+                        {previewData.map((row, i) => (
+                          <TableRow key={i}>
+                            {preview.columns.map((col) => (
+                              <TableCell key={col} sx={{ fontSize: '0.875rem' }}>{row[col] ?? ""}</TableCell>
+                            ))}
+                          </TableRow>
+                        ))}
                     </TableBody>
                   </Table>
                 </Box>
@@ -265,9 +233,15 @@ export default function CustomReportBuilder() {
           open={dialogOpen}
           onOpenChange={setDialogOpen}
           editing={editing}
-          onEditingChange={setEditing}
-          onSave={(report) => saveMutation.mutate(toReportDefinition(report))}
+          onEditingChange={changeDraft}
+          onSave={(report) => saveReport.mutate(toReportDefinition(report), { onSuccess: () => setDialogOpen(false) })}
           dataSources={DATA_SOURCES}
+          schools={schools.data}
+          saving={saveReport.isPending}
+          problem={
+            saveReport.isError ? "Could not save the report. Try again."
+              : schools.isError ? "Could not load the schools. Try again." : null
+          }
         />
       </Box>
     </DashboardLayout>

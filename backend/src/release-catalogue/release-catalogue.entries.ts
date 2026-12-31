@@ -1169,6 +1169,77 @@ const ATTENDANCE_REGISTER_CORRECTION_CATALOGUE_ENTRIES: readonly CatalogueEntry[
     ),
   ];
 
+// Feature 52 FR-022 to FR-024, pending registration (ledger BM-242): listed,
+// never enabled.
+function platformReportEntry(
+  id: string,
+  binding: string,
+  writes: boolean,
+  purpose: string,
+  projection: string,
+): CatalogueEntry {
+  return {
+    catalogue_operation_id: id,
+    operation_class: 'BUSINESS_HTTP',
+    artifact_member: BACKEND_ARTIFACT_MEMBER,
+    binding,
+    client_versions: [],
+    requirement_id: 'BP-PLATFORM-REPORT-001',
+    acceptance_ids: ['BP-PLATFORM-REPORT-AC-001'],
+    scope_kind: 'PUBLICATION',
+    authentication_class: 'CONTROL_PLANE',
+    dependencies: [],
+    data_class: 'PLATFORM_TENANT_LIFECYCLE_METADATA',
+    effect_class: writes ? 'ZERO_OR_ONE' : 'NONE',
+    idempotency: writes ? 'INTENT_ID' : 'NONE',
+    gates: [
+      'bff-session-csrf',
+      'live-platform-grant',
+      ...(writes ? ['intent-idempotency'] : []),
+      'manifest-admission',
+    ],
+    audit_policy: writes
+      ? 'append-only-definition-with-actor'
+      : 'denial-audited-no-payload',
+    signals: [DENIAL_SIGNAL],
+    recovery_path: writes
+      ? 'repeat the same intent; definitions are never rewritten'
+      : 'repeat the read',
+    purpose,
+    resource_scope:
+      'server deployment publication; the school is a stored resource of the definition',
+    duty_separation:
+      'live platform-operator grant; control-plane rows only, no school content',
+    projection,
+    effect_time_revalidation: ['RELATIONSHIP', 'PROFILE'],
+    semantic_digest: `sem.v1:${id}`,
+  };
+}
+
+const PLATFORM_REPORT_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
+  platformReportEntry(
+    'platform.custom_report.list',
+    'GET /api/v1/platform/custom-reports',
+    false,
+    'list custom report definitions',
+    'at most 100 definitions, keyset-paged',
+  ),
+  platformReportEntry(
+    'platform.custom_report.create',
+    'POST /api/v1/platform/custom-reports',
+    true,
+    'record one custom report definition about one school',
+    'the one definition',
+  ),
+  platformReportEntry(
+    'platform.custom_report.run',
+    'POST /api/v1/platform/custom-reports/:id/run',
+    false,
+    'read one page of the rows a definition names',
+    'only the defined columns, at most 100 rows of one school',
+  ),
+];
+
 export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
   ...HANDOVER_AUTHORITY_ENTRIES,
   // Amendment 6: scheduler.jobs.drain; closed list membership is not admission.
@@ -7763,6 +7834,7 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
   ...ENROLMENT_PREREQUISITE_READ_CATALOGUE_ENTRIES,
   ...hireExistingMemberEntries(),
   ...ATTENDANCE_REGISTER_CORRECTION_CATALOGUE_ENTRIES,
+  ...PLATFORM_REPORT_CATALOGUE_ENTRIES,
 ];
 
 /**

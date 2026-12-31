@@ -33,6 +33,29 @@ import { RELEASE_CATALOGUE_ENTRIES } from './release-catalogue.entries';
  * leaves this list in the change that registers its requirement.
  */
 const PENDING_REGISTRATION = [
+  // PENDING REGISTRATION: platform operator custom reports (feature 52 FR-022 to
+  // FR-025). Ledger BM-242. Reason: no registered id covers an operator report
+  // definition or its run; no list-A requirement is cited.
+  // Review: docs/evidence/cloud-reports/b1229-unavailable-reports-report.json
+  // supervisor ruling 2026-12-23, owner confirms before main
+  {
+    operation: 'platform.custom_report.list',
+    requirement: 'BP-PLATFORM-REPORT-001',
+    binding: 'GET /api/v1/platform/custom-reports',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'platform.custom_report.create',
+    requirement: 'BP-PLATFORM-REPORT-001',
+    binding: 'POST /api/v1/platform/custom-reports',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'platform.custom_report.run',
+    requirement: 'BP-PLATFORM-REPORT-001',
+    binding: 'POST /api/v1/platform/custom-reports/:id/run',
+    ledger: 'BM-242',
+  },
   // PENDING REGISTRATION: the publisher's list of approved, unpublished grades
   // (feature 01 FR-022). Ledger BM-242. Reason: no registered id covers a read
   // of unpublished versions; the publish row is on list A and would grow it.

@@ -417,8 +417,5 @@ describe('PlatformInsightsService', () => {
     it('getOnboardingStatus returns []', () => {
       expect(service.getOnboardingStatus()).toEqual([]);
     });
-    it('getCustomReports returns []', () => {
-      expect(service.getCustomReports()).toEqual([]);
-    });
   });
 });

@@ -23,7 +23,6 @@ import {
   fetchRiskDashboardStats,
   fetchStudentRiskScores,
 } from '@/lib/api/analytics/risk-and-advanced';
-import { runCustomReport } from '@/lib/api/platform/directory-and-reports';
 import { updateCourseGrade } from '@/lib/api/tertiary';
 import { competencyReadUnavailable } from '@/pages/tvet/competency-attempts/competency-contract';
 
@@ -72,7 +71,6 @@ describe('reads and writes with no published operation refuse without transport'
       () => fetchStudentRiskScores({ classId: 'class-1' }),
     ],
     ['PB-04 risk totals are not zeros', () => fetchRiskDashboardStats()],
-    ['PB-06 custom report run returns no result set', () => runCustomReport('report-1', {})],
     [
       'PB-08 course grade write is refused',
       () => updateCourseGrade('registration-1', { marks: 1, grade: 'A', grade_points: 4 }),

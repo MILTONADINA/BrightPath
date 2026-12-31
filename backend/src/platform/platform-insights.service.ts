@@ -14,8 +14,8 @@ import { exactDecimal, fixedMoney, pct } from './revenue-math.util';
 /**
  * Read-only platform analytics surface backing the portal platform-admin pages:
  * dashboard metrics, audit-log search, MRR, plus changelog / onboarding /
- * custom-report listings. Where no backing table exists (changelog,
- * onboarding-status, custom-reports) a well-formed empty list is returned so
+ * listings. Where no backing table exists (changelog,
+ * onboarding-status) a well-formed empty list is returned so
  * the page renders without error rather than 404-ing.
  */
 @Injectable()
@@ -141,14 +141,6 @@ export class PlatformInsightsService {
    * [] so the onboarding overview renders empty rather than 404-ing.
    */
   getOnboardingStatus(): unknown[] {
-    return [];
-  }
-
-  /**
-   * GET /platform/custom-reports — no custom_reports table exists; return []
-   * so the custom-reports page renders empty rather than 404-ing.
-   */
-  getCustomReports(): unknown[] {
     return [];
   }
 }

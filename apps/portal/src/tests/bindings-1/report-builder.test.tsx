@@ -47,7 +47,7 @@ describe('AC5 custom report builder load states', () => {
 
   it('AC5 retries a failed load from the keyboard', async () => {
     const user = userEvent.setup();
-    api.get.mockRejectedValueOnce(failure(500)).mockResolvedValue({ data: [] });
+    api.get.mockRejectedValueOnce(failure(500)).mockResolvedValue({ data: { items: [], next_cursor: null } });
     const { container } = mount();
     expect(await screen.findByRole('alert')).toHaveTextContent('Failed to load');
     expect((await axe(container)).violations).toEqual([]);
@@ -56,7 +56,7 @@ describe('AC5 custom report builder load states', () => {
     await user.keyboard('{Enter}');
     expect(await screen.findByText('Saved Reports')).toBeVisible();
     await waitFor(() => expect(api.get).toHaveBeenCalledTimes(2));
-    expect(api.get).toHaveBeenLastCalledWith('/platform/custom-reports');
+    expect(api.get).toHaveBeenLastCalledWith('/platform/custom-reports', { params: { limit: 100 } });
   });
 
   it.each([

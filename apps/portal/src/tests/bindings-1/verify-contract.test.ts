@@ -13,7 +13,6 @@ const bindings = [
   ['J060', 'GET', '/tvet/students/:param/awards/decisions'],
   ['J062', 'GET', '/analytics/risk/scores/:param'],
   ['J064', 'POST', '/communication/notifications/bulk'],
-  ['J067', 'POST', '/platform/custom-reports'],
   ['J069', 'POST', '/security/login-attempts'],
   ['J071', 'POST', '/university/course-registrations'],
   ['J073', 'GET', '/university/transcripts/:param'],

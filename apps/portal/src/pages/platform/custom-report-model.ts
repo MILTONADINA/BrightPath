@@ -19,6 +19,10 @@ export interface BuilderReport {
   name: string;
   description: string;
   data_source: string;
+  /** The school reported on. */
+  tenant_id?: string;
+  /** The retry key of this draft's save. */
+  intent_id?: string;
   columns: string[];
   filters: ReportFilter[];
   sort_by?: string;
@@ -51,6 +55,8 @@ export function fromReportDefinition(def: ReportDefinition): BuilderReport {
     name: def.name,
     description: def.description ?? "",
     data_source: def.query_type,
+    tenant_id: asString(p.tenant_id),
+    intent_id: asString(p.intent_id),
     columns: Array.isArray(p.columns) ? p.columns.filter((c): c is string => typeof c === "string") : [],
     filters: readFilters(p.filters),
     sort_by: asString(p.sort_by),
@@ -61,24 +67,17 @@ export function fromReportDefinition(def: ReportDefinition): BuilderReport {
   };
 }
 
-/** The run-time parameters sent to POST /platform/custom-reports/:id/run. */
-export function toRunParameters(report: BuilderReport): Record<string, unknown> {
-  return {
-    data_source: report.data_source,
-    columns: report.columns,
-    filters: report.filters,
-    sort_by: report.sort_by,
-    sort_order: report.sort_order,
-  };
-}
-
 export function toReportDefinition(report: BuilderReport): ReportDefinition {
   return {
     id: report.id,
     name: report.name,
     description: report.description,
     query_type: report.data_source,
-    parameters: { ...toRunParameters(report), last_run_at: report.last_run_at },
+    parameters: {
+      tenant_id: report.tenant_id,
+      intent_id: report.intent_id,
+      columns: report.columns,
+    },
     created_at: report.created_at,
     updated_at: report.updated_at ?? new Date().toISOString(),
   };

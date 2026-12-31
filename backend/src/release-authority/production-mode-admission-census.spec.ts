@@ -394,6 +394,30 @@ const ADDED_OPERATIONS: ReadonlyMap<string, AddedOperation> = new Map([
       bearerRefusal: PLATFORM_BFF_ONLY,
     },
   ],
+  [
+    'platform.custom_report.list',
+    {
+      principal: 'PLATFORM_OPERATOR',
+      firstRelease: false,
+      bearerRefusal: PLATFORM_BFF_ONLY,
+    },
+  ],
+  [
+    'platform.custom_report.create',
+    {
+      principal: 'PLATFORM_OPERATOR',
+      firstRelease: false,
+      bearerRefusal: PLATFORM_BFF_ONLY,
+    },
+  ],
+  [
+    'platform.custom_report.run',
+    {
+      principal: 'PLATFORM_OPERATOR',
+      firstRelease: false,
+      bearerRefusal: PLATFORM_BFF_ONLY,
+    },
+  ],
 ]);
 const reflector = new Reflector();
 const entries = [...RELEASE_CATALOGUE_ENTRIES].sort((a, b) =>

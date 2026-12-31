@@ -987,10 +987,22 @@ export const PLATFORM_OPERATOR_ROUTE_DECISIONS: readonly OperatorRouteDecision[]
       'tenant provisioning status',
     ),
     kept(
-      'PlatformInsightsController',
+      'PlatformCustomReportsController',
       'getCustomReports',
       'GET /platform/custom-reports',
-      'returns an empty list, reads nothing',
+      'operator report definitions only',
+    ),
+    kept(
+      'PlatformCustomReportsController',
+      'createCustomReport',
+      'POST /platform/custom-reports',
+      'writes one definition about one school',
+    ),
+    kept(
+      'PlatformCustomReportsController',
+      'runCustomReport',
+      'POST /platform/custom-reports/:id/run',
+      'tenant registry, plan and subscription invoice rows only',
     ),
     kept(
       'PlatformInsightsController',

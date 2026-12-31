@@ -11,6 +11,11 @@ const BINDINGS: Readonly<Record<string, string>> = Object.freeze({
   'platform.tenant.restriction_lift':
     'POST /api/v1/platform/tenants/:tenantId/restrictions/:restrictionId/lift',
   'operations.signal.journey.read': 'GET /api/v1/ops/signals/:journey',
+  // Feature 52 FR-023, pending registration (ledger BM-242): an identity to
+  // judge the request by. No profile names these, so none is admitted.
+  'platform.custom_report.list': 'GET /api/v1/platform/custom-reports',
+  'platform.custom_report.create': 'POST /api/v1/platform/custom-reports',
+  'platform.custom_report.run': 'POST /api/v1/platform/custom-reports/:id/run',
 });
 
 export function firstSchoolPlatformEntry(entry: CatalogueEntry): boolean {

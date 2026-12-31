@@ -724,19 +724,19 @@ describe('Platform API', () => {
 
   describe('fetchCustomReports', () => {
     it('should get custom reports', async () => {
-      mockGet.mockResolvedValue({ data: [] });
+      mockGet.mockResolvedValue({ data: { items: [], next_cursor: null } });
       const res = await fetchCustomReports();
-      expect(mockGet).toHaveBeenCalledWith('/platform/custom-reports');
+      expect(mockGet).toHaveBeenCalledWith('/platform/custom-reports', { params: { limit: 100 } });
       expect(res).toEqual([]);
     });
   });
 
   describe('saveCustomReport', () => {
-    it('refuses unavailable authoring without pretending to persist', async () => {
-      const report = { id: 'r1', name: 'Test', query_type: 'sql', parameters: {}, created_at: '', updated_at: '' };
-      mockPost.mockResolvedValue({ data: report });
-      await expect(saveCustomReport(report)).rejects.toThrow('Custom report authoring is not available');
-      expect(mockPost).not.toHaveBeenCalled();
+    it('sends the school, source, columns and retry key', async () => {
+      const report = { id: 'r1', name: 'Test', query_type: 'tenants', parameters: { tenant_id: 't1', columns: ['name'], intent_id: 'i1' }, created_at: '', updated_at: '' };
+      mockPost.mockResolvedValue({ data: { id: 'r2', tenant_id: 't1', name: 'Test', description: '', data_source: 'tenants', columns: ['name'], created_at: 'c' } });
+      await expect(saveCustomReport(report)).resolves.toMatchObject({ id: 'r2', query_type: 'tenants' });
+      expect(mockPost).toHaveBeenCalledWith('/platform/custom-reports', { tenant_id: 't1', name: 'Test', description: '', data_source: 'tenants', columns: ['name'], intent_id: 'i1' });
     });
   });
 
@@ -807,10 +807,11 @@ describe('Platform API', () => {
   });
 
   describe('runCustomReport', () => {
-    it('refuses to run: no result set and no request', async () => {
-      mockPost.mockResolvedValue({ data: { columns: ['id'], rows: [], total_rows: 0, execution_time_ms: 50 } });
-      await expect(runCustomReport('r1', { filter: 'active' })).rejects.toThrow('Running a custom report is not available');
-      expect(mockPost).not.toHaveBeenCalled();
+    it('reads one page of the stored definition', async () => {
+      const page = { columns: ['name'], rows: [{ name: 'Hill' }], next_cursor: null };
+      mockPost.mockResolvedValue({ data: page });
+      await expect(runCustomReport('r1')).resolves.toEqual(page);
+      expect(mockPost).toHaveBeenCalledWith('/platform/custom-reports/r1/run', undefined, { params: {} });
     });
   });
 

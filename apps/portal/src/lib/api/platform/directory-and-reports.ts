@@ -1,5 +1,5 @@
 /**
- * Platform API — Tenant Directory, Audit Logs, Onboarding, Custom Reports
+ * Platform API — Tenant Directory, Audit Logs, Onboarding
  */
 
 import { backendApi } from '../backend-api-client';
@@ -156,51 +156,4 @@ export async function fetchAuditLogActions(): Promise<string[]> {
 export async function fetchAuditLogEntityTypes(): Promise<string[]> {
   const { data } = await backendApi.get<string[]>('/platform/audit-logs/entity-types');
   return data;
-}
-
-// ============================================================================
-// CUSTOM REPORTS
-// ============================================================================
-
-export interface ReportDefinition {
-  id: string;
-  name: string;
-  description?: string;
-  query_type: string;
-  parameters: Record<string, unknown>;
-  created_at: string;
-  updated_at: string;
-}
-
-export async function fetchCustomReports(): Promise<ReportDefinition[]> {
-  const { data } = await backendApi.get<ReportDefinition[]>('/platform/custom-reports');
-  return data;
-}
-
-export async function saveCustomReport(_report: ReportDefinition): Promise<ReportDefinition> {
-  throw new Error('Custom report authoring is not available. No approved definition or persistence contract exists.');
-}
-
-export async function deleteCustomReport(_reportId: string): Promise<void> {
-  // No custom_reports table or DELETE operation exists; resolving would report
-  // a deletion that did not happen.
-  throw new Error('Deleting a custom report is not available. No published operation deletes a definition.');
-}
-
-// ============================================================================
-// CUSTOM REPORT EXECUTION
-// ============================================================================
-
-export interface CustomReportResult {
-  columns: string[];
-  rows: Record<string, unknown>[];
-  total_rows: number;
-  execution_time_ms: number;
-}
-
-export async function runCustomReport(
-  _reportId: string,
-  _parameters?: Record<string, unknown>
-): Promise<CustomReportResult> {
-  throw new Error('Running a custom report is not available. No published operation executes a report definition.');
 }

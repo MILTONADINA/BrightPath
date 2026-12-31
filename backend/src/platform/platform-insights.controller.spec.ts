@@ -15,7 +15,6 @@ describe('PlatformInsightsController', () => {
       searchAuditLogs: jest.fn(),
       getChangelog: jest.fn(),
       getOnboardingStatus: jest.fn(),
-      getCustomReports: jest.fn(),
       getMrr: jest.fn(),
     };
 
@@ -61,12 +60,6 @@ describe('PlatformInsightsController', () => {
     insights.getOnboardingStatus.mockReturnValue([]);
     expect(controller.getOnboardingStatus()).toEqual([]);
     expect(insights.getOnboardingStatus).toHaveBeenCalled();
-  });
-
-  it('getCustomReports delegates', () => {
-    insights.getCustomReports.mockReturnValue([]);
-    expect(controller.getCustomReports()).toEqual([]);
-    expect(insights.getCustomReports).toHaveBeenCalled();
   });
 
   it('getMrr delegates', () => {

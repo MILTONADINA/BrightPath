@@ -22,7 +22,6 @@ missing = {
     'J061': ('GET', '/api/v1/analytics/risk/scores'),
     'J063': ('GET', '/api/v1/communication/capabilities'),
     'J066': ('GET', '/api/v1/hod/department/:param/analytics/mean-scores'),
-    'J068': ('POST', '/api/v1/platform/custom-reports/:param/run'),
     'J070': ('GET', '/api/v1/storage/list'),
     'J072': ('PATCH', '/api/v1/university/course-registrations/:param/grade'),
     'J074': ('POST', '/api/v1/consents/bulk-check'),

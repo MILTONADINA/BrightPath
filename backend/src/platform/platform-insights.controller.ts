@@ -60,14 +60,6 @@ export class PlatformInsightsController {
     return this.insights.getOnboardingStatus();
   }
 
-  @Get('custom-reports')
-  @ApiOperation({ summary: 'List custom report definitions' })
-  @ApiResponse({ status: 200, description: 'Custom report definitions' })
-  @Roles(UserRole.PLATFORM_ADMIN)
-  getCustomReports() {
-    return this.insights.getCustomReports();
-  }
-
   @Get('revenue/mrr')
   @ApiOperation({ summary: 'Get platform monthly recurring revenue' })
   @PlatformDocs.ApiPlatformMrrResponse()

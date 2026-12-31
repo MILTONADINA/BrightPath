@@ -34,6 +34,7 @@ const loaders = import.meta.glob<object>([
   '@/hooks/useTvet/competencyAwards.ts',
   '@/lib/api/analytics/risk-and-advanced.ts',
   '@/lib/api/communication/integrations-and-workflows.ts',
+  '@/lib/api/platform/custom-reports.ts',
   '@/lib/api/platform/directory-and-reports.ts',
   '@/lib/api/sessions/mfa-and-devices.ts',
   '@/lib/api/tertiary.ts',
@@ -70,8 +71,7 @@ const SENDS_NOTHING = [
   ...['createBulkNotificationRecords', 'fetchAllRecipients', 'fetchClassEnrollmentIds', 'fetchDepartmentStaffIds',
     'fetchProfilePhoneNumbers', 'fetchSandboxSettings', 'updateSandboxMode']
     .map((name) => `lib/api/communication/integrations-and-workflows.${name}`),
-  ...['deleteCustomReport', 'runCustomReport', 'saveCustomReport']
-    .map((name) => `lib/api/platform/directory-and-reports.${name}`),
+  'lib/api/platform/custom-reports.deleteCustomReport',
   ...['generateTranscript', 'registerStudentForCourse', 'updateCourseGrade'].map((name) => `lib/api/tertiary.${name}`),
   ...['generateReportCard', 'generateTimetable', 'generateTranscript']
     .map((name) => `lib/pdf/pdf-generator/academic.${name}`),

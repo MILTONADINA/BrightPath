@@ -11,6 +11,8 @@ import { PlatformTenantsController } from './platform-tenants.controller';
 import { PlatformSubscriptionsController } from './platform-subscriptions.controller';
 import { PlatformAdminController } from './platform-admin.controller';
 import { PlatformSystemController } from './platform-system.controller';
+import { PlatformCustomReportsController } from './custom-reports/platform-custom-reports.controller';
+import { PlatformCustomReportsService } from './custom-reports/platform-custom-reports.service';
 import { PlatformInsightsController } from './platform-insights.controller';
 import { PlatformRevenueController } from './platform-revenue.controller';
 import { PlatformBulkController } from './platform-bulk.controller';
@@ -61,6 +63,7 @@ import { PlatformTenantLifecycleModule } from './tenant-lifecycle/platform-tenan
     PlatformAdminController,
     PlatformSystemController,
     PlatformInsightsController,
+    PlatformCustomReportsController,
     PlatformRevenueController,
     PlatformBulkController,
     PlatformHodAuditController,
@@ -70,6 +73,7 @@ import { PlatformTenantLifecycleModule } from './tenant-lifecycle/platform-tenan
     PlatformService,
     PlatformStatsService,
     PlatformInsightsService,
+    PlatformCustomReportsService,
     PlatformRevenueService,
     PlatformRevenueSeriesService,
     PlatformRevenueBillingService,

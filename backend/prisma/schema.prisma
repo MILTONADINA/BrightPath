@@ -30665,3 +30665,34 @@ model school_record_versions {
   @@unique([tenant_id, organization_id, id], map: "school_record_versions_scope_key")
   @@schema("public")
 }
+
+/// Feature 52 FR-022: an operator report definition about one school. Append-only.
+model platform_custom_reports {
+  id          String                           @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id   String                           @db.Uuid
+  name        String                           @db.VarChar(200)
+  description String                           @default("") @db.VarChar(2000)
+  data_source String                           @db.VarChar(40)
+  created_by  String                           @db.Uuid
+  intent_id   String                           @unique(map: "platform_custom_reports_intent_key") @db.Uuid
+  created_at  DateTime                         @default(now()) @db.Timestamptz(6)
+  columns     platform_custom_report_columns[]
+
+  @@unique([id, tenant_id], map: "platform_custom_reports_id_tenant_key")
+  @@index([tenant_id], map: "idx_platform_custom_reports_tenant")
+  @@schema("public")
+}
+
+model platform_custom_report_columns {
+  id          String                  @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id   String                  @db.Uuid
+  report_id   String                  @db.Uuid
+  position    Int
+  column_name String                  @db.VarChar(60)
+  report      platform_custom_reports @relation(fields: [report_id, tenant_id], references: [id, tenant_id], onDelete: Cascade, onUpdate: NoAction, map: "platform_custom_report_columns_report_fkey")
+
+  @@unique([report_id, position], map: "platform_custom_report_columns_position_key")
+  @@unique([report_id, column_name], map: "platform_custom_report_columns_name_key")
+  @@index([tenant_id], map: "idx_platform_custom_report_columns_tenant")
+  @@schema("public")
+}

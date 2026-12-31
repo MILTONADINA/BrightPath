@@ -17,7 +17,7 @@ vi.mock('@/hooks/useToast', () => ({ useToast: () => ({ toast: vi.fn() }) }));
 
 vi.mock('@/hooks/usePlatform', () => ({
   useCustomReports: () => ({ data: [], isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() }),
-  useCustomReportMutations: () => ({ data: [], isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() })
+  useCustomReportMutations: () => ({ saveReport: { mutate: vi.fn(), reset: vi.fn(), isPending: false, isError: false } })
 }));
 
 vi.mock('@/lib/api/platform', () => ({
@@ -77,12 +77,10 @@ describe('CustomReportBuilder', () => {
     expect(getAllByTestId('tablerow')).toHaveLength(1);
   });
 
-  it('guards the unbuilt feature with a Coming soon notice and disables New Report', () => {
-    const { getByText } = wrap(<CustomReportBuilder />);
-    // The save/run/delete routes 404 (custom_reports migration is owner-gated),
-    // so the controls are guarded behind a coming-soon Alert.
-    expect(getByText('Coming soon')).toBeTruthy();
+  it('offers New Report and no longer says the feature is coming', () => {
+    const { getByText, queryByText } = wrap(<CustomReportBuilder />);
+    expect(queryByText('Coming soon')).toBeNull();
     const newReportBtn = getByText('New Report').closest('[data-testid="button"]');
-    expect(newReportBtn?.getAttribute('disabled')).not.toBeNull();
+    expect(newReportBtn?.getAttribute('disabled')).toBeNull();
   });
 });

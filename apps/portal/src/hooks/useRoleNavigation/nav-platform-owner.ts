@@ -2,6 +2,7 @@
  * Navigation items for platform-admin, vendor, and owner roles
  */
 
+import AssessmentIcon from "@mui/icons-material/Assessment";
 import AttachMoneyIcon from "@mui/icons-material/AttachMoney";
 import BusinessIcon from "@mui/icons-material/Business";
 import DashboardIcon from "@mui/icons-material/Dashboard";
@@ -50,6 +51,11 @@ export function addPlatformOwnerNavItems(addItem: AddItemFn, canAccessRoute: Can
       label: "Feature Flags",
       href: "/platform-admin/feature-flags",
       icon: ToggleOnIcon,
+    });
+    addItem({
+      label: "Custom Reports",
+      href: "/platform-admin/reports",
+      icon: AssessmentIcon,
     });
     addItem({
       label: "Audit Logs",

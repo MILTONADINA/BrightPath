@@ -14,7 +14,7 @@ import { AuditSearchSnapshotController } from '../../audit/audit-search-snapshot
 import { asPrisma } from '../../common/testing/prisma-double.spec-helper';
 import { assertProvisioningOperator } from '../../domain-persistence/tenant-provisioning-operator.helper';
 import { PlatformOperatorGrantGuard } from '../../platform/platform-operator-grant.guard';
-import { OperatorGrantPriceListAuthority } from '../../platform-pricing/price-list-authority';
+import { TenancyLifecycleAuthority } from '../../tenancy-lifecycle/tenancy-lifecycle-authority.port';
 import { platformOperatorOperations } from '../../ux-journeys/platform-operator-operations.helper';
 import { withoutUnprovenPlatformLabels } from '../platform-operator-authority.helper';
 import {
@@ -22,6 +22,12 @@ import {
   assertMayEndAdministrator,
 } from '../principal-exit-role-grants.helper';
 import { ROLE_CAPABILITIES } from './first-school-role.catalogue';
+import { AuthoritySourceResolver } from './authority-source.resolver';
+import {
+  memoryRosterMark,
+  rosterFixture,
+} from './authority-source.spec-helper';
+import { RoleGrantTenancyLifecycleGrants } from './role-grant-module-adapters';
 import { roleGrantInvitationPorts } from './role-grant-invitation.ports';
 import { grantorAuthorized } from './role-grant-rules.helper';
 import { GrantListPostgresFixture } from './role-grants-list.spec-helper';
@@ -59,7 +65,6 @@ const ROWLESS = '3d000000-0000-4000-8000-00000000003d';
 function world() {
   const store = grantStoreFake();
   const since = { effective_from: new Date('2020-01-01T00:00:00.000Z') };
-  // FR-032: the price list authority also needs the capability on the grant.
   seedOperator(store, { ...since, operations: ['saas.catalog.manage'] });
   store.profiles.rows.push({
     id: BOUND,
@@ -97,6 +102,43 @@ const INERT_ROWS = `SELECT count(*) AS inert_grants, count(DISTINCT g.principal_
    AND NOT EXISTS (SELECT 1 FROM public.platform_grant_revocations r
                     WHERE r.grant_id = g.id)`;
 
+/**
+ * FR-032: the lifecycle authority the price list binds. The signed roster names
+ * the asked person, so only the grant and the tenant-less profile decide.
+ */
+function priceListAuthority(id: string, db: ReturnType<typeof world>) {
+  // The authority reads the real clock, so the roster is dated by it.
+  const from = new Date(Date.now() - 60_000);
+  const to = new Date(Date.now() + 3_600_000);
+  const roster = rosterFixture({
+    issuedAt: from,
+    expiresAt: to,
+    rawEntries: [
+      {
+        person_id: id,
+        capabilities: ['saas.catalog.manage'],
+        effective_from: from.toISOString(),
+        expires_at: to.toISOString(),
+        revoked: false,
+      },
+    ],
+  }).current();
+  return new TenancyLifecycleAuthority(
+    new RoleGrantTenancyLifecycleGrants(
+      new RoleGrantResolver(asPrisma(db)),
+      new AuthoritySourceResolver(
+        asPrisma(db),
+        undefined,
+        undefined,
+        undefined,
+        { current: () => Promise.resolve(roster) },
+        memoryRosterMark(),
+      ),
+    ),
+    { hasFreshElevation: () => Promise.resolve(true) },
+  );
+}
+
 const passes = (decision: Promise<unknown>) =>
   decision.then(
     () => true,
@@ -126,12 +168,7 @@ const DECISIONS: Array<
   [
     'the price list authority',
     (id, db) =>
-      passes(
-        new OperatorGrantPriceListAuthority(asPrisma(db)).assert(
-          id,
-          'saas.catalog.manage',
-        ),
-      ),
+      passes(priceListAuthority(id, db).assert(id, 'saas.catalog.manage')),
   ],
   [
     'holdsOnPlatform',
@@ -244,7 +281,8 @@ const OWN =
 /** [file, calls that reach the one function, direct platform-grant reads]. */
 const SITES: Array<[string, number, number]> = [
   ['platform/platform-operator-grant.guard.ts', 1, 0],
-  ['platform-pricing/price-list-authority.ts', 1, 0],
+  // FR-032: the price list asks through the rostered operator rule.
+  ['auth/role-grants/authority-source.operator.helper.ts', 1, 0],
   ['auth/platform-operator-authority.helper.ts', 1, 0],
   ['finance/credit-note-apply.helper.ts', 1, 0],
   ['platform/platform-hod-audit.service.ts', 1, 0],

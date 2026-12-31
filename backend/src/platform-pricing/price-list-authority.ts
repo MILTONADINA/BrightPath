@@ -1,8 +1,7 @@
 import { Injectable } from '@nestjs/common';
-import { platformOperatorAuthorityRead } from '../auth/role-grants/role-grant.resolver';
+import type { Request } from 'express';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
-import { PrismaService } from '../prisma/prisma.service';
 
 /** The existing catalogue capability names: draft is manage, approve is approve. */
 export type PriceListCapability =
@@ -11,12 +10,24 @@ export type PriceListCapability =
 export const PRICE_LIST_AUTHORITY = Symbol('PRICE_LIST_AUTHORITY');
 
 /**
- * FR-032: who may draft and who may approve. The approver-differs-from-drafter
- * rule needs the stored draft, so it is enforced where the draft is read (the
- * database functions), not here.
+ * FR-032: who may draft and who may approve. The module binds the lifecycle
+ * authority of the commercial offer (TenancyLifecycleAuthority) itself, so
+ * both are admitted by one rule: signed roster entry and live operator grant.
+ * The approver-differs-from-drafter rule needs the stored draft, so it is
+ * enforced where the draft is read (the database functions), not here.
  */
 export interface PriceListAuthorityPort {
-  assert(actorId: string, capability: PriceListCapability): Promise<void>;
+  /** A write: roster, grant and a fresh step-up of the acting session. */
+  assert(
+    actorId: string,
+    capability: PriceListCapability,
+    request?: Request,
+  ): Promise<void>;
+  /** A read: roster and grant. */
+  assertGranted(
+    actorId: string,
+    capability: PriceListCapability,
+  ): Promise<void>;
 }
 
 const refused = (capability: PriceListCapability) =>
@@ -32,36 +43,11 @@ export class DenyAllPriceListAuthority implements PriceListAuthorityPort {
   assert(_actorId: string, capability: PriceListCapability): Promise<void> {
     return Promise.reject(refused(capability));
   }
-}
 
-/**
- * INV-AUTHZ-044 / FR-032: a LIVE platform-operator grant in the grant store
- * that itself holds the capability among its operations, read on every
- * request. A role label alone never admits, nor does a grant held by an
- * account with a tenant (INV-AUTHZ-355).
- */
-@Injectable()
-export class OperatorGrantPriceListAuthority implements PriceListAuthorityPort {
-  constructor(private readonly prisma: PrismaService) {}
-
-  async assert(
-    actorId: string,
+  assertGranted(
+    _actorId: string,
     capability: PriceListCapability,
   ): Promise<void> {
-    const live = await platformOperatorAuthorityRead(this.prisma, {
-      principalId: actorId,
-      now: new Date(),
-    });
-    if (live.rows.length === 0) throw refused(capability);
-    // Only among the grants that are live: a revoked or ended row never counts.
-    const holding = await this.prisma.access_grants.findFirst({
-      where: {
-        id: { in: live.rows.map((grant) => grant.id) },
-        tenant_id: null,
-        operations: { has: capability },
-      },
-      select: { id: true },
-    });
-    if (!holding) throw refused(capability);
+    return Promise.reject(refused(capability));
   }
 }

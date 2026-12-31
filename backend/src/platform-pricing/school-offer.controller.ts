@@ -50,7 +50,7 @@ export class SchoolOfferController {
     @Body() dto: SchoolOfferDraftDto,
     @Req() req: Request,
   ) {
-    return this.offers.draft(requestGrantPrincipalId(req), schoolId, dto);
+    return this.offers.draft(requestGrantPrincipalId(req), schoolId, dto, req);
   }
 
   @Post('school-offers/:offerId/approve')
@@ -68,6 +68,7 @@ export class SchoolOfferController {
       requestGrantPrincipalId(req),
       offerId,
       dto.intent_id,
+      req,
     );
   }
 }

@@ -64,7 +64,7 @@ export class PriceListController {
   @ProjectedResponse(PriceListVersionDto, { created: true })
   @ApiConflictResponse({ description: 'LIFECYCLE.INTENT.CONFLICT' })
   draft(@Body() dto: PriceListDraftDto, @Req() req: Request) {
-    return this.lists.draft(requestGrantPrincipalId(req), dto);
+    return this.lists.draft(requestGrantPrincipalId(req), dto, req);
   }
 
   @Post(':draftId/approve')
@@ -83,6 +83,7 @@ export class PriceListController {
       draftId,
       dto.intent_id,
       dto.supersedes_version_ids,
+      req,
     );
   }
 }

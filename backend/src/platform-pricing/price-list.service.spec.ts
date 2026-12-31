@@ -19,6 +19,7 @@ function setup(document: unknown = { ok: true, document: { id: 'row-1' } }) {
   } as Partial<PrismaService> as PrismaService;
   const authority: jest.Mocked<PriceListAuthorityPort> = {
     assert: jest.fn().mockResolvedValue(undefined),
+    assertGranted: jest.fn().mockResolvedValue(undefined),
   };
   const reader = new ApprovedPriceReader(prisma);
   return {
@@ -64,6 +65,7 @@ describe('price list services (FR-031..FR-034)', () => {
     expect(authority.assert).toHaveBeenCalledWith(
       'actor-1',
       'saas.catalog.manage',
+      undefined,
     );
     expect(sent[0].text).toContain('public.platform_price_draft(');
     expect(sent[0].values).toEqual([
@@ -86,8 +88,8 @@ describe('price list services (FR-031..FR-034)', () => {
     await list.approve('actor-2', 'draft-1', 'intent-3');
     await offers.approve('actor-2', 'offer-1', 'intent-4');
     expect(authority.assert.mock.calls).toEqual([
-      ['actor-2', 'saas.catalog.approve'],
-      ['actor-2', 'saas.catalog.approve'],
+      ['actor-2', 'saas.catalog.approve', undefined],
+      ['actor-2', 'saas.catalog.approve', undefined],
     ]);
     expect(sent.map((s) => s.values)).toEqual([
       ['draft-1', 'actor-2', 'intent-3', '[]'],
@@ -114,6 +116,7 @@ describe('price list services (FR-031..FR-034)', () => {
   it('a refusing authority stops every operation before the database', async () => {
     const { list, offers, sent, authority } = setup();
     authority.assert.mockRejectedValue(new Error('refused'));
+    authority.assertGranted.mockRejectedValue(new Error('refused'));
     const work = [
       () =>
         list.draft('a', {

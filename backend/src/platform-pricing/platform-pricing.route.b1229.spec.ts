@@ -7,9 +7,9 @@
  * Doubled: the database (a predicate-evaluating in-memory store whose pricing
  * functions answer a fixed document).
  *
- * The operator grant is written by bootstrapFirstPlatformOperator. No product
- * route writes `saas.catalog.*` into a grant's operations yet, so the admitting
- * cases add it to that row by hand; that half is not proof of a product chain.
+ * The operator grant is written by bootstrapFirstPlatformOperator. No signed
+ * roster is installed here, so every route refuses (FR-032); the admitting
+ * cases are in price-list.authority.repo-contract.test.ts.
  */
 import 'reflect-metadata';
 import { randomUUID } from 'node:crypto';
@@ -293,7 +293,7 @@ describe('b1229 platform pricing over the real routes and guard chain', () => {
   }
 
   it.each(ROUTES)(
-    '%s: the bootstrapped operator grant, which holds no saas capability, is refused',
+    '%s: the bootstrapped operator grant alone, with no roster, is refused',
     async (...route) => {
       expect(issued.filter((id) => id.startsWith('saas.'))).toEqual([]);
       await lacking(route);
@@ -301,20 +301,10 @@ describe('b1229 platform pricing over the real routes and guard chain', () => {
   );
 
   it.each(ROUTES)(
-    '%s: a grant holding only the other capability is refused',
+    '%s: a grant storing the capability is still refused without a roster',
     async (...route) => {
-      holding(route[4] === MANAGE ? APPROVE : MANAGE);
+      holding(MANAGE, APPROVE);
       await lacking(route);
-    },
-  );
-
-  it.each(ROUTES)(
-    '%s: a grant holding the capability is admitted outside a release',
-    async (...route) => {
-      holding(route[4]);
-      const answer = await call(route);
-      expect(answer.status).toBe(route[1] === 'post' ? 201 : 200);
-      expect(pricingCalls).toHaveLength(1);
     },
   );
 

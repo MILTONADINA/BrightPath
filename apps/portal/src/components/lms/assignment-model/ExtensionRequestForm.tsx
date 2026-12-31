@@ -4,6 +4,7 @@
  * version (compare-and-set). The reason is 1..500 characters. An extension may only move
  * the due time later; any other change is a correction.
  */
+import { useSingleFlightMutation } from "@/hooks/useSingleFlightMutation";
 import { useEffect, useState } from "react";
 import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
@@ -37,6 +38,7 @@ function extensionFormProblems(reason: string, dueLocal: string): string[] {
 
 export function ExtensionRequestForm({ assignment, current, onRecorded }: Props) {
   const extend = useRequestLmsExtension();
+  const send = useSingleFlightMutation(extend.mutate);
   const [intentId, renewIntent] = useLmsIntent();
   const [kind, setKind] = useState<"extension" | "correction">("extension");
   const [reason, setReason] = useState("");
@@ -50,7 +52,7 @@ export function ExtensionRequestForm({ assignment, current, onRecorded }: Props)
 
   const submit = () => {
     if (problems.length > 0) return;
-    extend.mutate(
+    send(
       {
         id: assignment.id,
         input: {
@@ -77,14 +79,14 @@ export function ExtensionRequestForm({ assignment, current, onRecorded }: Props)
         Request extension/correction
       </Typography>
       <LmsErrorSummary error={extend.error ?? null} title="The extension or correction was refused" />
-      <Box component="fieldset" sx={{ border: 0, p: 0, m: 0 }}>
+      <Box component="fieldset" disabled={extend.isPending} sx={{ border: 0, p: 0, m: 0 }}>
         <FormLabel component="legend">Kind</FormLabel>
         <RadioGroup row value={kind} onChange={(e) => setKind(e.target.value as "extension" | "correction")} name="lms-extension-kind">
           <FormControlLabel value="extension" control={<Radio sx={TOUCH_TARGET_SX} />} label="Extension (later due time)" />
           <FormControlLabel value="correction" control={<Radio sx={TOUCH_TARGET_SX} />} label="Correction" />
         </RadioGroup>
       </Box>
-      <TextField
+      <TextField disabled={extend.isPending}
         label="New due (school local time)"
         required
         type="datetime-local"
@@ -93,7 +95,7 @@ export function ExtensionRequestForm({ assignment, current, onRecorded }: Props)
         InputLabelProps={{ shrink: true }}
         sx={{ maxWidth: 320 }}
       />
-      <TextField
+      <TextField disabled={extend.isPending}
         label="Reason"
         required
         multiline

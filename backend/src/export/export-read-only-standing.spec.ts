@@ -136,6 +136,8 @@ const prisma = {
     return Promise.resolve(known ? [row] : []);
   },
   tenant_subscription: { findUnique: jest.fn().mockResolvedValue(null) },
+  // J136: these schools have not cancelled, so no export is exempt from payment.
+  tenant_cancellations: { findFirst: jest.fn().mockResolvedValue(null) },
   ...founderReads(() => holder),
 };
 const entitlements = {

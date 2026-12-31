@@ -315,7 +315,7 @@ const daysFromNow = (value: string) =>
 
 /** The two global guards, on the given handler, for the signed-in owner. */
 async function throughGuards(
-  handler: () => unknown,
+  handler: (...args: never[]) => unknown,
   who: { founder: string; tenantId: string },
 ): Promise<boolean> {
   const guards = await Test.createTestingModule({

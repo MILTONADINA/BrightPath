@@ -65,7 +65,7 @@ function world({ cancelled = true, restricted, status = 'active' }: World) {
 }
 
 /** Both guards as the container builds them, over one set of facts. */
-async function guards(w: World, handler: () => unknown) {
+async function guards(w: World, handler: (...args: never[]) => unknown) {
   const { prisma, audits } = world(w);
   const module = await Test.createTestingModule({
     providers: [

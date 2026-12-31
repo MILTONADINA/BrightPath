@@ -1114,7 +1114,9 @@ A published policy takes effect on the school's cancellation (FR-018):
   period (`tenant_subscription.current_period_end`).
 - `export` is always among the recorded retained paths, whatever the policy
   says, and after the effective time the school's marked data exports
-  (INV-AUTHZ-558) are still admitted to the people who could run them before:
+  (INV-AUTHZ-558) are still admitted. PROVISIONAL (clause id needed): payment
+  is not asked for those exports from the moment a cancellation is scheduled.
+  The exports are admitted to the people who could run them before:
   no retention policy row or retained-path grant is needed, and every use is
   audited. No other route is admitted, and a restriction or suspension of the
   tenant keeps its own rule.

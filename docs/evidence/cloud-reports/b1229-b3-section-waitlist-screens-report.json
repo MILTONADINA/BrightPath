@@ -1,0 +1,70 @@
+{
+ "verdict": "PARTIAL",
+ "head": "07c90a7fb4 (last code commit; this report is the commit after it)",
+ "base": "origin/dev 9f402f1494; it had not moved at the last fetch, so the closing merge had nothing to merge",
+ "built": [
+  "Plain merge of origin/feature/cloud-b1229-b3-a2-registration-progression (acb02271b7); 3 conflicts in append-only shared files, both sides kept",
+  "Persistence bar: tertiary_policy_facts keeps rule values in typed columns; the values and request JSON columns are gone; a repeated intent is compared on the typed columns (migration 20261222153000 edited in place, it is not on dev)",
+  "Verifier F1, builder part: the drafts and programme-keys reads state pagination LIVE_KEYSET; openapi.json and the shared projection regenerated"
+ ],
+ "already_on_branch": [
+  "J153 section policy: lifecycle, routes, pending catalogue rows and screen tab (a2)",
+  "J154 browse policy: the same (a2)",
+  "J157 waitlist policy: the same (a2)",
+  "J158 registration policy: the same, with Publish offered from the drafts list and no typed id (a2)",
+  "J152 and J159 came with the merge; they are not this session's items",
+  "Verifier F3: dev's release-list-cites-registered-rows test already pins the release-restricted refusal for every pending row, the 7 new ones included (folder run: 90 passed)",
+  "Row branch 47d18b0f7c: nothing taken from it directly. Left there: examination, qualification, research, approver, billing and assignment-lifecycle work"
+ ],
+ "missing": [
+  "Menu (not ready to hand in): FR-010.everyBoundScreenEntry (2 cases) and portal-capability-id-census (2 new cases) are red on apps/portal/src/components/navigation/capability-projection/navOperationBindings.ts:156 (BP-TERTIARY-REGPOLICY-DRAFTLIST-001, emitted only by backend/src/ux-journeys/registration-policy-publication.helper.ts). scripts/generate-portal-capability-ids.mjs (capabilityIdsFrom) reads no such source. Dev has no mechanism that emits one id to both kinds of holder: backend/src/auth/role-grants/pending-route-admissions.ts:30 PENDING_SCHOOL_ADMISSIONS admits by role grant, and :106 APPROVER_DUTY_FAMILIES publishes '<id>:APPROVE' to named approvers only. Binding tertiary.policy.publish would hide the entry from a named publisher",
+  "Operation catalogue not regenerated: check-release-catalogue shows 7 UNRECOGNIZED_BINDING for tertiary.registration_policy.* (failures 24, dev 17); list-paging census NO_SOURCE on the 2 list reads; production-mode-admission-census 3 cases 'missing build operation'",
+  "FR-007 pinned id map lacks the 7 new ids (the same case is red on dev for other ids)",
+  "No grant-only admitting case through a real route: waits for staff admission on dev",
+  "No routed screen test; dev has no screen to name approvers, so a publisher is named through the API"
+ ],
+ "verifier_findings_open": [
+  "F2 MEDIUM: withdrawing a scheduled publication ends the policy now in force (registration-policies/policy-change.helper.ts, the withdrawn branch; policy-read.helper.ts publicationInForce; PolicyPanel.tsx shows 'Withdraw latest publication')",
+  "F5 MEDIUM: a withdrawal takes effect at its instant, but offering browse and publication read at the start of the tenant day, so they keep the withdrawn policy until the next day",
+  "F4 LOW: a named approver publishes and withdraws with no second factor"
+ ],
+ "join_steps": [
+  "node scripts/generate-operation-catalogue.mjs, then the pins that read it (FR-007 map, production admission census, G5.5, G3.3)",
+  "node scripts/check-wire-contract-roundtrip.mjs --write (inventory stale from the new DTOs; the other 3 FAIL lines are the same on dev)",
+  "Capability-id source for the stored-grant screen id, then the two portal tests",
+  "Migration review declarations and restore notes; Dart client not regenerated",
+  "feature/build-menu-named-ids-20261230 (c1f90f3b63) is not on origin/dev and was not merged; it lets the menu censuses see named school grants, which does not by itself cover this screen's id"
+ ],
+ "changed_assertions": [
+  "policy-lifecycle.spec.ts: was expect(published.fact.values).toEqual(values[family]); now expect(storedValues(family, published.fact)).toEqual(values[family]). Added: a repeated draft intent for each family",
+  "approver-family-census.spec.ts, planted case: template 'tertiary.policy.${kind}' became 'unlisted.policy.${kind}' with the two expected lines, because the merge lists the tertiary.policy families"
+ ],
+ "checks": {
+  "backend_tsc": "exit 0, no output",
+  "portal_typecheck": "portal typecheck: 0 errors",
+  "policy_lifecycle_spec": "Tests: 25 passed, 25 total",
+  "policy_persistence_replay": "PASS persistence: 12 immutable lifecycle facts and 12 atomic audit facts; authenticated access refused",
+  "gate_72_persistence_contract": "red on dev and here; on the final head the sorted output is identical to dev. Summary line: domain persistence contract: 569 findings (FR-001=21, FR-006=5, FR-008=311, FR-014=232); 554 recorded debt",
+  "check_migration_rls": "on the final head identical to dev. Last line: new violation platform_trial_term_versions: unclassified-no-tenant-id",
+  "restore_note_dependencies": "FAIL: restore-note dependencies - 292 notes, 20 problems (dev prints the same line)",
+  "release_catalogue_check": "release-catalogue: entries=256 failures=24 catalogue_unmapped_binding_total=3080 unmapped_new=17 (dev: entries=249 failures=17)",
+  "wire_contract_check": "FAIL: committed scripts/wire-contract-inventory.json is stale (not on dev)",
+  "openapi_freshness": "the script's own build stops on TS2304 'jest' in common/testing/app-module-routes.spec-helper.ts, a file not changed here; openapi.json was exported from the built backend with the script's placeholder environment",
+  "release_catalogue_and_census_folders": "Tests: 6 failed, 609 passed, 615 total (dev: 2 failed, 613 passed: FR-007 and rows 15-22)",
+  "university_approver_ux_errors_folders": "before the census fixture fix: 15 failed, 4265 passed (dev: 14 failed, 4235 passed); the one extra was that fixture, which now passes; the other 14 are dev's own",
+  "portal_navigation_and_capability_folders": "Tests 5 failed | 212 passed (dev: 1 failed | 214 passed)",
+  "unbounded_queries": "PASS: 8848 backend files, 1851 findMany calls, zero unbounded",
+  "god_files": "PASS: 8417 source files scanned with four per-tree floors"
+ },
+ "questions": [
+  "QUESTION: migration numbers needed: 1. 20261222153000 is older than dev's newest (20261229224000); its name is kept",
+  "QUESTION (PROVISIONAL, from a2): readers now resolve only policies with a publication ledger fact. Any existing row in the policy tables without one stops being read; no stored row is changed. Is that intended?",
+  "QUESTION (PROVISIONAL, from a2): is tertiary.policy.publish the right drafter grant, and should publishing need step-up?",
+  "QUESTION: should the screen be bound to a named school capability, and if so which one covers a named publisher?"
+ ],
+ "design_choices": [
+  "Ledger layout: one append-only table, one typed column per rule value, set according to family (CHECK per family); registration load limits are the parallel arrays load_kinds and load_maximums, so no child table and no second set of row-security rules",
+  "A repeated intent is compared on the declared command fields only, rebuilt from the typed columns; extra fields on a command object are ignored",
+  "openapi.json and the shared projection were regenerated because the list-paging census reads openapi.json"
+ ]
+}

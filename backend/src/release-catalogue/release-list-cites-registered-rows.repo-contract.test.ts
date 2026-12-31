@@ -470,6 +470,42 @@ const PENDING_REGISTRATION = [
   // prerequisite reads. BP-ENROLMENT-CREATE-001 is on list A and would enable
   // them in every list-A selector with no one choosing them. Owner confirms
   // the id and the ledger row before main.
+  {
+    operation: 'recruitment.staff.policy.list',
+    requirement: 'BP-RECRUITMENT-STAFF-OPERATE-001',
+    binding: 'GET /api/v1/recruitment/policies',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'recruitment.staff.requisition.list',
+    requirement: 'BP-RECRUITMENT-STAFF-OPERATE-001',
+    binding: 'GET /api/v1/recruitment/requisitions',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'recruitment.staff.application.inbox',
+    requirement: 'BP-RECRUITMENT-STAFF-OPERATE-001',
+    binding: 'GET /api/v1/recruitment/requisitions/:id/applications',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'recruitment.staff.check.list',
+    requirement: 'BP-RECRUITMENT-STAFF-OPERATE-001',
+    binding: 'GET /api/v1/recruitment/applications/:id/checks',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'recruitment.staff.appeal.list',
+    requirement: 'BP-RECRUITMENT-STAFF-OPERATE-001',
+    binding: 'GET /api/v1/recruitment/decisions/:id/appeals',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'recruitment.staff.offer.list',
+    requirement: 'BP-RECRUITMENT-STAFF-OPERATE-001',
+    binding: 'GET /api/v1/recruitment/offers',
+    ledger: 'BM-242',
+  },
   // PENDING REGISTRATION: correct and reopen a submitted register (feature 31).
   // Reason: the two routes are not the operations row 27 admits
   // (BP-ATTENDANCE-CORRECT-001, list A), so citing it would let a release root
@@ -673,6 +709,42 @@ const PENDING_REGISTRATION = [
     operation: 'recruitment.staff.conversion.abandon',
     requirement: 'BP-RECRUITMENT-STAFF-OPERATE-001',
     binding: 'POST /api/v1/recruitment/offers/:id/conversion/abandon',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'recruitment.staff.policy.list',
+    requirement: 'BP-RECRUITMENT-STAFF-OPERATE-001',
+    binding: 'GET /api/v1/recruitment/policies',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'recruitment.staff.requisition.list',
+    requirement: 'BP-RECRUITMENT-STAFF-OPERATE-001',
+    binding: 'GET /api/v1/recruitment/requisitions',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'recruitment.staff.application.inbox',
+    requirement: 'BP-RECRUITMENT-STAFF-OPERATE-001',
+    binding: 'GET /api/v1/recruitment/requisitions/:id/applications',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'recruitment.staff.check.list',
+    requirement: 'BP-RECRUITMENT-STAFF-OPERATE-001',
+    binding: 'GET /api/v1/recruitment/applications/:id/checks',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'recruitment.staff.appeal.list',
+    requirement: 'BP-RECRUITMENT-STAFF-OPERATE-001',
+    binding: 'GET /api/v1/recruitment/decisions/:id/appeals',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'recruitment.staff.offer.list',
+    requirement: 'BP-RECRUITMENT-STAFF-OPERATE-001',
+    binding: 'GET /api/v1/recruitment/offers',
     ledger: 'BM-242',
   },
   // PENDING REGISTRATION: correct and reopen a submitted register (feature 31).

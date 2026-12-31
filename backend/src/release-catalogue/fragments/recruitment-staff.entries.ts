@@ -6,10 +6,6 @@
  * has no row. release-catalogue.entries.ts carries the same function, because
  * the build checks evaluate that file alone; the spec beside this file keeps the
  * two equal. Literal data only.
- *
- * The six paged list reads have no row yet: their 200 bodies state no paging
- * mode, which INV-VERIFY-202 requires of every catalogued list read. They stay
- * unmapped, so a release-restricted runtime refuses them all the same.
  */
 import type { CatalogueEntry } from '../../common/release-operation-catalogue.helper';
 
@@ -213,6 +209,48 @@ function recruitmentStaffEntries(): CatalogueEntry[] {
       'recruitment.conversion.complete',
       true,
       'abandon a conversion',
+    ],
+    [
+      'policy.list',
+      'GET policies',
+      'recruitment.policy.manage',
+      true,
+      'list recruitment policy versions',
+    ],
+    [
+      'requisition.list',
+      'GET requisitions',
+      'recruitment.application.review',
+      false,
+      'list requisition versions',
+    ],
+    [
+      'application.inbox',
+      'GET requisitions/:id/applications',
+      'recruitment.application.review',
+      false,
+      'list the applications of one requisition',
+    ],
+    [
+      'check.list',
+      'GET applications/:id/checks',
+      'recruitment.check.manage',
+      false,
+      'list the checks of one application',
+    ],
+    [
+      'appeal.list',
+      'GET decisions/:id/appeals',
+      'recruitment.application.review',
+      false,
+      'list the appeals of one decision',
+    ],
+    [
+      'offer.list',
+      'GET offers',
+      'recruitment.offer.issue',
+      true,
+      'list offer versions',
     ],
   ];
   return routes.map(([name, route, capability, secondFactor, purpose]) => {

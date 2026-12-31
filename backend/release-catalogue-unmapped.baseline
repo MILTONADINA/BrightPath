@@ -1117,13 +1117,7 @@ GET /api/v1/queues/jobs/:jobId/result
 GET /api/v1/queues/provider-sandbox/records
 GET /api/v1/queues/status
 GET /api/v1/recognition/students/:studentId
-GET /api/v1/recruitment/applications/:id/checks
-GET /api/v1/recruitment/decisions/:id/appeals
-GET /api/v1/recruitment/offers
-GET /api/v1/recruitment/policies
 GET /api/v1/recruitment/public/requisitions
-GET /api/v1/recruitment/requisitions
-GET /api/v1/recruitment/requisitions/:id/applications
 GET /api/v1/relationships/me/learners
 GET /api/v1/relationships/me/obligations
 GET /api/v1/release/lms-claims

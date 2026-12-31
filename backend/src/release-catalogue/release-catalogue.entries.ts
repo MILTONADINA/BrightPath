@@ -1337,6 +1337,48 @@ function recruitmentStaffEntries(): CatalogueEntry[] {
       true,
       'abandon a conversion',
     ],
+    [
+      'policy.list',
+      'GET policies',
+      'recruitment.policy.manage',
+      true,
+      'list recruitment policy versions',
+    ],
+    [
+      'requisition.list',
+      'GET requisitions',
+      'recruitment.application.review',
+      false,
+      'list requisition versions',
+    ],
+    [
+      'application.inbox',
+      'GET requisitions/:id/applications',
+      'recruitment.application.review',
+      false,
+      'list the applications of one requisition',
+    ],
+    [
+      'check.list',
+      'GET applications/:id/checks',
+      'recruitment.check.manage',
+      false,
+      'list the checks of one application',
+    ],
+    [
+      'appeal.list',
+      'GET decisions/:id/appeals',
+      'recruitment.application.review',
+      false,
+      'list the appeals of one decision',
+    ],
+    [
+      'offer.list',
+      'GET offers',
+      'recruitment.offer.issue',
+      true,
+      'list offer versions',
+    ],
   ];
   return routes.map(([name, route, capability, secondFactor, purpose]) => {
     const [method, path] = route.split(' ');

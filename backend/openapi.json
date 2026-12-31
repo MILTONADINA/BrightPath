@@ -299080,6 +299080,12 @@
       "RecruitmentPolicyPageDto": {
         "type": "object",
         "properties": {
+          "pagination": {
+            "type": "string",
+            "enum": [
+              "LIVE_KEYSET"
+            ]
+          },
           "data": {
             "type": "array",
             "items": {
@@ -299091,6 +299097,7 @@
           }
         },
         "required": [
+          "pagination",
           "data",
           "meta"
         ]
@@ -299638,6 +299645,12 @@
       "RecruitmentRequisitionPageDto": {
         "type": "object",
         "properties": {
+          "pagination": {
+            "type": "string",
+            "enum": [
+              "LIVE_KEYSET"
+            ]
+          },
           "data": {
             "type": "array",
             "items": {
@@ -299654,6 +299667,7 @@
           }
         },
         "required": [
+          "pagination",
           "data",
           "has_more"
         ]
@@ -299840,6 +299854,12 @@
       "RecruitmentApplicationInboxPageDto": {
         "type": "object",
         "properties": {
+          "pagination": {
+            "type": "string",
+            "enum": [
+              "LIVE_KEYSET"
+            ]
+          },
           "requisition_id": {
             "type": "string",
             "format": "uuid"
@@ -299864,6 +299884,7 @@
           }
         },
         "required": [
+          "pagination",
           "requisition_id",
           "requisition_revision",
           "data",
@@ -300161,6 +300182,12 @@
       "RecruitmentCheckPageDto": {
         "type": "object",
         "properties": {
+          "pagination": {
+            "type": "string",
+            "enum": [
+              "LIVE_KEYSET"
+            ]
+          },
           "data": {
             "type": "array",
             "items": {
@@ -300177,6 +300204,7 @@
           }
         },
         "required": [
+          "pagination",
           "data",
           "has_more",
           "next_after"
@@ -300300,6 +300328,12 @@
       "RecruitmentAppealPageDto": {
         "type": "object",
         "properties": {
+          "pagination": {
+            "type": "string",
+            "enum": [
+              "LIVE_KEYSET"
+            ]
+          },
           "data": {
             "type": "array",
             "items": {
@@ -300316,6 +300350,7 @@
           }
         },
         "required": [
+          "pagination",
           "data",
           "has_more",
           "next_after"
@@ -300724,6 +300759,12 @@
       "RecruitmentOfferPageDto": {
         "type": "object",
         "properties": {
+          "pagination": {
+            "type": "string",
+            "enum": [
+              "LIVE_KEYSET"
+            ]
+          },
           "data": {
             "type": "array",
             "items": {
@@ -300740,6 +300781,7 @@
           }
         },
         "required": [
+          "pagination",
           "data",
           "has_more",
           "next_after"

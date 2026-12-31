@@ -40,19 +40,6 @@ import { RECRUITMENT_STAFF_CATALOGUE_ENTRIES as ROWS } from './recruitment-staff
 jest.setTimeout(120_000);
 
 /**
- * The paged list reads: their 200 bodies state no paging mode yet, which
- * INV-VERIFY-202 requires of a catalogued list read, so they have no row.
- */
-const HELD_LIST_READS = [
-  'GET /api/v1/recruitment/applications/:id/checks',
-  'GET /api/v1/recruitment/decisions/:id/appeals',
-  'GET /api/v1/recruitment/offers',
-  'GET /api/v1/recruitment/policies',
-  'GET /api/v1/recruitment/requisitions',
-  'GET /api/v1/recruitment/requisitions/:id/applications',
-];
-
-/**
  * Every staff recruitment route the API publishes. Read from the OpenAPI file,
  * not the unmapped baseline: a catalogued route leaves that baseline.
  */
@@ -71,18 +58,14 @@ const staffRoutes = Object.entries(openApiPaths)
     ),
   )
   .sort();
-const catalogued = staffRoutes.filter(
-  (binding) => !HELD_LIST_READS.includes(binding),
-);
-
 const ID = '40000000-0000-4000-8000-000000000001';
 
 describe('the recruitment staff catalogue rows (PENDING REGISTRATION)', () => {
-  it('holds one valid row per catalogued staff route, equal to the shared file, each disabled', () => {
+  it('holds one valid row per staff route, equal to the shared file, each disabled', () => {
     expect(staffRoutes).toHaveLength(34);
-    expect(ROWS.map((row) => row.binding).sort()).toEqual(catalogued);
+    expect(ROWS.map((row) => row.binding).sort()).toEqual(staffRoutes);
     expect(new Set(ROWS.map((row) => row.catalogue_operation_id)).size).toBe(
-      28,
+      34,
     );
     const index = buildGateIndex(RELEASE_CATALOGUE_ENTRIES);
     for (const row of ROWS) {

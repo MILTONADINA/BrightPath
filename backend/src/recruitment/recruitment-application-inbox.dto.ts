@@ -94,6 +94,9 @@ export class RecruitmentApplicationInboxItemDto {
 
 /** One keyset page of the inbox; `has_more` declares completeness of the list. */
 export class RecruitmentApplicationInboxPageDto {
+  @ApiProperty({ enum: ['LIVE_KEYSET'] })
+  pagination!: 'LIVE_KEYSET';
+
   @ApiProperty({ format: 'uuid' })
   requisition_id!: string;
 

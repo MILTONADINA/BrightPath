@@ -324,6 +324,39 @@ const TWO_ACTOR_ENTRIES: readonly TwoActorRow[] = [
       'src/university/university-research-supervisor-records.http.spec.ts',
     ],
   },
+  // Feature 09: the publisher or signer is a school-named approver and never
+  // the drafter; the drafts' own texts name that second person.
+  {
+    id: 'communication.audience.draft',
+    proofs: ['src/communication/audiences/comm-audience.service.spec.ts'],
+  },
+  {
+    id: 'communication.audience.publish',
+    proofs: [
+      'src/communication/audiences/comm-audience.service.spec.ts',
+      'src/communication/audiences/comm-approver.binding.spec.ts',
+    ],
+  },
+  {
+    id: 'communication.quiet_hours.draft',
+    proofs: [
+      'src/communication/quiet-hours-policy/comm-quiet-hours-policy.service.spec.ts',
+    ],
+  },
+  {
+    id: 'communication.quiet_hours.sign',
+    proofs: [
+      'src/communication/quiet-hours-policy/comm-quiet-hours-policy.service.spec.ts',
+      'src/communication/audiences/comm-approver.binding.spec.ts',
+    ],
+  },
+  // The drafter of a publication policy is refused as its signer.
+  {
+    id: 'publication.policy.sign',
+    proofs: [
+      'src/academic-publication/academic-publication-policy-second-person.spec.ts',
+    ],
+  },
   // Feature 30 FR-021: nobody names, or withdraws, their own nomination
   // (APPROVER_SELF_NAMING in the proof, for both).
   { id: 'access.named_approver.issue', proofs: [APPROVER_PROOF] },
@@ -720,6 +753,26 @@ const SINGLE_ACTOR_ENTRIES: readonly string[] = [
   // A person registers and confirms only their own identity.
   'signup.person.register',
   'signup.person.confirm',
+  // Feature 09 audience and quiet-hours reads: their texts name no second actor.
+  'communication.audience.drafts.list',
+  'communication.audience.draft.members.list',
+  'communication.audience.versions.list',
+  'communication.audience.candidates.list',
+  'communication.quiet_hours.drafts.list',
+  'communication.quiet_hours.versions.list',
+  // Publication policy: two reads that store nothing, and a draft by one holder
+  // that is not in force until another signs it (the sign row above).
+  'publication.policy.template.read',
+  'publication.policy.pending.read',
+  'publication.policy.draft.create',
+  // Feature 43 J172: holders of the named grant with a second factor alone.
+  'employment.capture_setting.read',
+  'employment.capture_setting.change',
+  // Feature 29 AC-J167-8: one stored holder exports and reads; export pays nothing.
+  'payroll.bank_export.generate',
+  'payroll.bank_export.retrieve',
+  // Feature 38 FR-015.a: the learner list of the handover page; one holder reads.
+  'transport.handover_authority.learner.list',
   // Feature 77 FR-033 / FR-034: ending, declaring and reading name no second actor.
   'university.research_qualifications.end',
   'university.research_qualifications.list',

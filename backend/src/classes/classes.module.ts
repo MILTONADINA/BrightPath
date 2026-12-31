@@ -9,7 +9,10 @@ import { ClassFormChoicesController } from './class-form-choices.controller';
 
 @Module({
   providers: [
-    ClassFormClassesService,ClassesService, ClassesGradeLevelsService],
+    ClassesService,
+    ClassesGradeLevelsService,
+    ClassFormClassesService,
+  ],
   // ORDER MATTERS: NestJS registers routes in controller-array order and
   // Express matches first-registered-first. ClassesGradeLevelsController owns
   // the LITERAL routes GET /classes/grade-levels and /classes/sections — it

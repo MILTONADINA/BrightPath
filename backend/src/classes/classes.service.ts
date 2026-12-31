@@ -128,8 +128,8 @@ export class ClassesService {
     );
   }
 
-  findAllGradeLevels(userId: string, grantedSchools?: string[]) {
-    return this.gradeLevelsService.findAllGradeLevels(userId, grantedSchools);
+  findAllGradeLevels(userId: string) {
+    return this.gradeLevelsService.findAllGradeLevels(userId);
   }
 
   createGradeLevel(

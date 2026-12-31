@@ -15,12 +15,11 @@ import {
 } from '../auth/role-grants/named-grant-route.spec-helper';
 import { PrismaService } from '../prisma/prisma.service';
 import { ClassFormChoicesController } from './class-form-choices.controller';
-import { ClassesService } from './classes.service';
 import { ClassFormClassesService } from './class-form-classes.service';
 import { ClassesGradeLevelsService } from './classes-grade-levels.service';
 import { classesListWhere } from './classes-list-scope.helper';
 
-const classes = {
+const gradeLevels = {
   findAllGradeLevels: jest.fn().mockResolvedValue([]),
 };
 const formClasses = {
@@ -33,7 +32,7 @@ const route = {
   controllers: [ClassFormChoicesController],
   providers: [
     { provide: PrismaService, useValue: {} },
-    { provide: ClassesService, useValue: classes },
+    { provide: ClassesGradeLevelsService, useValue: gradeLevels },
     { provide: ClassFormClassesService, useValue: formClasses },
   ],
 };
@@ -64,7 +63,7 @@ describe.each([
   ['/classes/form/classes', () => formClasses.findPage.mock.calls[0][2]],
   [
     '/classes/form/grade-levels',
-    () => classes.findAllGradeLevels.mock.calls[0][1],
+    () => gradeLevels.findAllGradeLevels.mock.calls[0][1],
   ],
 ])('GET %s for the class form', (path, grantedSchools) => {
   beforeEach(() => jest.clearAllMocks());
@@ -83,7 +82,7 @@ describe.each([
   ])('refuses %s', async (_name, seed) => {
     expect((await get(path, seed)).status).toBe(403);
     expect(formClasses.findPage).not.toHaveBeenCalled();
-    expect(classes.findAllGradeLevels).not.toHaveBeenCalled();
+    expect(gradeLevels.findAllGradeLevels).not.toHaveBeenCalled();
   });
 });
 

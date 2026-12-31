@@ -18,7 +18,7 @@ import {
   requestGrantPrincipalId,
   requestRoleScope,
 } from '../common/request-identity';
-import { ClassesService } from './classes.service';
+import { ClassesGradeLevelsService } from './classes-grade-levels.service';
 import { ClassFormClassesService } from './class-form-classes.service';
 import {
   ClassFormClassesQueryDto,
@@ -40,7 +40,7 @@ import {
 @SchoolCapability('BP-ACADEMIC-COHORT-001')
 export class ClassFormChoicesController {
   constructor(
-    private readonly classesService: ClassesService,
+    private readonly gradeLevelRows: ClassesGradeLevelsService,
     private readonly formClasses: ClassFormClassesService,
   ) {}
 
@@ -64,7 +64,7 @@ export class ClassFormChoicesController {
   @ApiOperation({ summary: 'Grade levels of the granted school' })
   @ProjectedResponse(ClassFormGradeLevelDto)
   gradeLevels(@Req() req: SchoolCapabilityRequest) {
-    return this.classesService.findAllGradeLevels(
+    return this.gradeLevelRows.findAllGradeLevels(
       requestGrantPrincipalId(req),
       requestRoleScope(req).organizationIds,
     );

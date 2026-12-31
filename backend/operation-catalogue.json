@@ -1,7 +1,7 @@
 {
   "schema": "brightpath.operation-catalogue.v1",
-  "digest": "sha256:1458ec301628d6844257b9f74560ad223b87fb30f91000bd1ff11581e246b5ec",
-  "count": 3517,
+  "digest": "sha256:c1ec2d0fbbadf28c64a8a38419494f90ca892f5299fd9d32bbd68aa5754909b8",
+  "count": 3516,
   "unclassified_count": 67,
   "operations": [
     {
@@ -6246,34 +6246,6 @@
       ],
       "public_marker": false,
       "source": "backend/src/classes/classes.controller.ts"
-    },
-    {
-      "id": "backend:GET /api/v1/classes/form/classes",
-      "surface": "backend-http",
-      "method": "GET",
-      "path": "/api/v1/classes/form/classes",
-      "owning_module": "classes",
-      "auth_class": "supabase-session",
-      "guards": [
-        "SchoolCapabilityGuard",
-        "SupabaseGuard"
-      ],
-      "public_marker": false,
-      "source": "backend/src/classes/class-form-choices.controller.ts"
-    },
-    {
-      "id": "backend:GET /api/v1/classes/form/grade-levels",
-      "surface": "backend-http",
-      "method": "GET",
-      "path": "/api/v1/classes/form/grade-levels",
-      "owning_module": "classes",
-      "auth_class": "supabase-session",
-      "guards": [
-        "SchoolCapabilityGuard",
-        "SupabaseGuard"
-      ],
-      "public_marker": false,
-      "source": "backend/src/classes/class-form-choices.controller.ts"
     },
     {
       "id": "backend:GET /api/v1/classes/grade-levels",
@@ -17665,6 +17637,19 @@
       ],
       "public_marker": false,
       "source": "backend/src/grades/rubrics-scoring.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/school-records/choices",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/school-records/choices",
+      "owning_module": "departments",
+      "auth_class": "supabase-session",
+      "guards": [
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/departments/school-records/record-choices.controller.ts"
     },
     {
       "id": "backend:GET /api/v1/schools/:organizationId/staff-candidates",

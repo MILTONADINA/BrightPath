@@ -15,9 +15,9 @@ const version = (id: string, n: number, inForce = true) => ({
   id, version: n, purpose: 'payer_notices', locale: 'sw', in_force: inForce, created_at: '2026-12-01T08:00:00Z',
 });
 const page = (items: unknown[], next: string | null = null) => ({
-  data: { items, pagination: 'LIVE_KEYSET', has_more: next !== null, next_cursor: next },
+  data: { items, pagination: 'LIVE_KEYSET', total: items.length, limit: 25, next_cursor: next },
 });
-type Params = { after?: string };
+type Params = { cursor?: string };
 let published: (params: Params) => unknown;
 let candidates: (params: Params) => unknown;
 
@@ -42,20 +42,20 @@ const publishedList = () => screen.getByRole('region', { name: 'Published versio
 
 describe('school audiences', () => {
   it('walks the published list by cursor, forwards and back', async () => {
-    published = ({ after }) => (after ? page([version('aud-9', 9)]) : page([version('aud-2', 2)], 'aud-2'));
+    published = ({ cursor: after }) => (after ? page([version('aud-9', 9)]) : page([version('aud-2', 2)], 'aud-2'));
     mount();
     await within(publishedList()).findByText(/version 2/);
     fireEvent.click(within(publishedList()).getByRole('button', { name: 'Next' }));
     await within(publishedList()).findByText(/version 9/);
     expect(transport.get).toHaveBeenCalledWith('/communication/audiences',
-      { params: { organization_id: 'school-1', after: 'aud-2', limit: 25 } });
+      { params: { organization_id: 'school-1', cursor: 'aud-2', limit: 25 } });
     expect(within(publishedList()).getByRole('button', { name: 'Next' })).toBeDisabled();
     fireEvent.click(within(publishedList()).getByRole('button', { name: 'Previous' }));
     await within(publishedList()).findByText(/version 2/);
   });
 
   it('walks the member candidates by cursor', async () => {
-    candidates = ({ after }) => page(
+    candidates = ({ cursor: after }) => page(
       [{ relationship_id: after ? 'rel-2' : 'rel-1', guardian_name: after ? 'Guardian Two' : 'Guardian One', learner_name: 'L' }],
       after ? null : 'rel-1',
     );

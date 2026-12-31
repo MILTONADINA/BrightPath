@@ -2,9 +2,10 @@
 import { useState, type FormEvent } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Alert, Button, Container, MenuItem, Stack, TextField, Typography } from '@mui/material';
-import { RECIPIENT_LINK_PURPOSES, establishRecipientLink, type RecipientLinkPurpose } from '@/lib/api/communication/recipient-links';
-import { fetchGuardiansByStudent } from '@/lib/api/guardians/core';
-import { fetchStudents } from '@/lib/api/students/list';
+import {
+  RECIPIENT_LINK_PURPOSES, establishRecipientLink, fetchRecipientGuardians, fetchRecipientLearners, type RecipientLinkPurpose,
+} from '@/lib/api/communication/recipient-links';
+import { isReleaseDisabled } from '@/lib/api/communication/school-lifecycle';
 import { useSchoolWrite } from './useSchoolWrite';
 
 export default function RecipientLinksPage() {
@@ -16,12 +17,12 @@ export default function RecipientLinksPage() {
   const write = useSchoolWrite(['recipient-links']);
   const learners = useQuery({
     queryKey: ['recipient-link-learners', search],
-    queryFn: () => fetchStudents({ limit: 100, ...(search.trim() ? { search: search.trim() } : {}) }),
+    queryFn: () => fetchRecipientLearners(search.trim()),
     retry: false,
   });
   const guardians = useQuery({
     queryKey: ['recipient-link-guardians', learner],
-    queryFn: () => fetchGuardiansByStudent(learner), enabled: Boolean(learner), retry: false,
+    queryFn: () => fetchRecipientGuardians(learner), enabled: Boolean(learner), retry: false,
   });
   const failed = learners.isError || guardians.isError;
   const complete = Boolean(learner && guardian && from);
@@ -44,27 +45,27 @@ export default function RecipientLinksPage() {
         {failed && (
           <Alert severity="error" role="alert" action={
             <Button sx={{ minHeight: 48 }} onClick={() => { void learners.refetch(); if (learner) void guardians.refetch(); }}>Retry</Button>}>
-            Could not load. Try again.
+            {isReleaseDisabled(learners.error ?? guardians.error) ? 'This is not available in your school’s release.' : 'Could not load. Try again.'}
           </Alert>
         )}
         <TextField label="Search learners" value={search}
           onChange={(event) => { write.changed(); setSearch(event.target.value); setLearner(''); setGuardian(''); }} />
         {learners.isPending && <Typography role="status">Loading…</Typography>}
-        {learners.data && !learners.data.students.length && <Typography>No learner matches.</Typography>}
-        {learners.data && learners.data.total > learners.data.students.length && (
-          <Typography>Showing {learners.data.students.length} of {learners.data.total} learners. Search to narrow the list.</Typography>
+        {learners.data && !learners.data.items.length && <Typography>No learner matches.</Typography>}
+        {learners.data && learners.data.total > learners.data.items.length && (
+          <Typography>Showing {learners.data.items.length} of {learners.data.total} learners. Search to narrow the list.</Typography>
         )}
         <TextField select required label="Learner" value={learner}
           onChange={(event) => { write.changed(); setLearner(event.target.value); setGuardian(''); }}>
-          {(learners.data?.students ?? []).map((item) => (
-            <MenuItem key={item.id} value={item.id}>{`${item.first_name} ${item.last_name} (${item.admission_number})`}</MenuItem>
+          {(learners.data?.items ?? []).map((item) => (
+            <MenuItem key={item.id} value={item.id}>{`${item.name} (${item.admission_number})`}</MenuItem>
           ))}
         </TextField>
         {guardians.data && !guardians.data.length && <Typography>This learner has no guardian on record.</Typography>}
         <TextField select required label="Guardian or payer" value={guardian} disabled={!guardians.data?.length}
           onChange={(event) => { write.changed(); setGuardian(event.target.value); }}>
           {(guardians.data ?? []).map((item) => (
-            <MenuItem key={item.id} value={item.id}>{`${item.first_name} ${item.last_name}`}</MenuItem>
+            <MenuItem key={item.id} value={item.id}>{item.name}</MenuItem>
           ))}
         </TextField>
         <TextField select label="Purpose" value={purpose}

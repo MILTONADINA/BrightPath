@@ -165,6 +165,7 @@ export const NAV_OPERATION_BINDINGS: Readonly<Record<string, string>> = Object.f
   // hours holds the stored grant; the named signer's entry is NAV_ALSO_ADMITS.
   '/communication/audiences': 'communication.dispatch',
   '/communication/quiet-hours': 'communication.dispatch',
+  '/communication/recipient-links': 'communication.dispatch',
   '/owner/settings/custom-domain': TENANT_OWNER_OPERATIONS['tenant.domain.claim'],
   '/owner/settings/lifecycle': TENANT_OWNER_OPERATIONS['tenant.lifecycle.read'],
   '/owner/settings/cancellation': TENANT_OWNER_OPERATIONS['tenant.cancel'],

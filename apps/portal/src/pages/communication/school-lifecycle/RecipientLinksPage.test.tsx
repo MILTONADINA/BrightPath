@@ -4,20 +4,15 @@ import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/re
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import RecipientLinksPage from './RecipientLinksPage';
 
-const transport = vi.hoisted(() => ({ post: vi.fn() }));
-const students = vi.hoisted(() => vi.fn());
-const guardians = vi.hoisted(() => vi.fn());
+const transport = vi.hoisted(() => ({ post: vi.fn(), get: vi.fn() }));
 vi.mock('@/lib/api/backendApi', () => ({ backendApi: transport }));
-vi.mock('@/lib/api/students/list', () => ({ fetchStudents: students }));
-vi.mock('@/lib/api/guardians/core', () => ({ fetchGuardiansByStudent: guardians }));
 
 beforeEach(() => {
   vi.clearAllMocks();
   transport.post.mockResolvedValue({ data: {} });
-  students.mockResolvedValue({
-    students: [{ id: 'learner-1', first_name: 'Learner', last_name: 'One', admission_number: 'A1' }], total: 1,
-  });
-  guardians.mockResolvedValue([{ id: 'guardian-1', first_name: 'Guardian', last_name: 'One' }]);
+  transport.get.mockImplementation((url: string) => Promise.resolve({ data: url.endsWith('/learner-candidates')
+    ? { items: [{ id: 'learner-1', name: 'Learner One', admission_number: 'A1' }], total: 1 }
+    : { items: [{ id: 'guardian-1', name: 'Guardian One' }] } }));
 });
 afterEach(cleanup);
 
@@ -36,7 +31,8 @@ describe('recipient links', () => {
   it('establishes a link from picked records; no id is typed', async () => {
     mount();
     await pick(/Learner/, 'Learner One (A1)');
-    await waitFor(() => expect(guardians).toHaveBeenCalledWith('learner-1'));
+    await waitFor(() => expect(transport.get).toHaveBeenCalledWith(
+      '/communication/recipient-links/guardian-candidates', { params: { learner_ref: 'learner-1' } }));
     await pick(/Guardian or payer/, 'Guardian One');
     await pick(/Purpose/, 'Payer notices');
     fireEvent.change(screen.getByLabelText(/In effect from/), { target: { value: '2027-01-05T08:00' } });
@@ -53,7 +49,7 @@ describe('recipient links', () => {
   });
 
   it('shows a failed learner read as failed with a retry', async () => {
-    students.mockRejectedValue({ response: { status: 503 } });
+    transport.get.mockRejectedValue({ response: { status: 503 } });
     mount();
     expect(await screen.findByText('Could not load. Try again.')).toBeInTheDocument();
     expect(screen.queryByText('No learner matches.')).not.toBeInTheDocument();

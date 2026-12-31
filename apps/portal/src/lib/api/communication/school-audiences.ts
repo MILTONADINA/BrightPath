@@ -41,14 +41,14 @@ const BASE = '/communication/audiences';
 export async function fetchAudiences(kind: 'drafts' | 'published', organizationId: string, after?: string) {
   const { data } = await backendApi.get<SchoolPage<AudienceVersion>>(
     kind === 'drafts' ? `${BASE}/drafts` : BASE,
-    { params: { organization_id: organizationId, after, limit: 25 } },
+    { params: { organization_id: organizationId, cursor: after, limit: 25 } },
   );
   return data;
 }
 
 export async function fetchAudienceCandidates(organizationId: string, purpose: AudiencePurpose, after?: string) {
   const { data } = await backendApi.get<SchoolPage<AudienceCandidate>>(`${BASE}/member-candidates`,
-    { params: { organization_id: organizationId, purpose, after, limit: 50 } });
+    { params: { organization_id: organizationId, purpose, cursor: after, limit: 50 } });
   return data;
 }
 

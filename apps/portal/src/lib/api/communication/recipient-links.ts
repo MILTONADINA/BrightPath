@@ -21,3 +21,22 @@ export async function establishRecipientLink(values: RecipientLinkValues) {
   await backendApi.post('/communication/recipient-links', values,
     { headers: { 'Idempotency-Key': values.intent_id } });
 }
+
+export interface LearnerCandidate {
+  id: string;
+  name: string;
+  admission_number: string;
+}
+
+export async function fetchRecipientLearners(search: string) {
+  const { data } = await backendApi.get<{ items: LearnerCandidate[]; total: number }>(
+    '/communication/recipient-links/learner-candidates',
+    { params: { limit: 100, ...(search ? { search } : {}) } });
+  return data;
+}
+
+export async function fetchRecipientGuardians(learnerId: string) {
+  const { data } = await backendApi.get<{ items: { id: string; name: string }[] }>(
+    '/communication/recipient-links/guardian-candidates', { params: { learner_ref: learnerId } });
+  return data.items;
+}

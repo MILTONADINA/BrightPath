@@ -2,7 +2,8 @@
 export interface SchoolPage<T> {
   items: T[];
   pagination: 'LIVE_KEYSET';
-  has_more: boolean;
+  total: number;
+  limit: number;
   next_cursor: string | null;
 }
 

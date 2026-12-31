@@ -6,7 +6,7 @@ import { RolesGuard } from '../roles.guard';
 import {
   declaredGuardianRoutes,
   GUARDIAN_ROUTES,
-} from './guardian-routes.census';
+} from './guardian-routes.census.spec-helper';
 
 const guardsOf = (route: CompiledRoute): unknown[] =>
   [route.controller, route.handler].flatMap(

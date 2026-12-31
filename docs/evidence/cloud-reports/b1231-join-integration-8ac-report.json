@@ -1,7 +1,7 @@
 {
  "verdict": "PARTIAL",
- "head": "9ceb54a596",
- "head_note": "last code commit; only report commits follow it (the first report commit, 8dd4edd3d6, precedes it)",
+ "head": "80bd5c06e9",
+ "head_note": "last code commit; report commits precede and follow it",
  "base": "origin/feature/q-join-ready-20261230 1f5c7cc3608d3608803f0f1824cf346242ce78d5 (origin/dev is now 7901315941; not merged, per brief)",
  "in": [
   {
@@ -113,7 +113,8 @@
   "step9 navOperationBindings.ts:153-158 then 153-163 both; nav-bound-screens.ts:64-66 both; G3.3.first-half-operations.spec.ts:264-267 both",
   "step9 school-capability.catalogue.ts:224-225 employment.capture.configure from J172 (43:853, replaces 43:45)",
   "step9 release-catalogue.entries.ts:1448-1504,1506 capture-setting block and spread added; error-contract.registry.ts:485-486 both",
-  "step9 release-list-cites test:342-436 incoming rows added without its repeat of the two enrolment prerequisite rows"
+  "step9 release-list-cites test:342-436 incoming rows added without its repeat of the two enrolment prerequisite rows",
+  "80bd5c06e9 release-list-cites-registered-rows test:549,573 two ledger 'BM-242' lines lost in the step 5 and 6 resolutions restored"
  ],
  "migrations": {
   "added_by_this_lane": 16,
@@ -137,7 +138,8 @@
   "security inventories",
   "wire-contract inventory",
   "reachability",
-  "ALLOWLIST_SIZE 133 and its digest"
+  "ALLOWLIST_SIZE 133 and its digest",
+  "portal capability ids (generate-portal-capability-ids.mjs)"
  ],
  "writers_not_completed": [
   "G3.4 census pins: 'unclassified platform_pricing_publications'",
@@ -150,7 +152,7 @@
   "portal_typecheck": "0 errors, PASS",
   "domain_persistence": "exit 1: 589 findings, 554 recorded debt; 35 NEW, 15 on tables already on origin/dev (platform pricing), 20 on tables not on origin/dev",
   "migration_rls": "exit 1: 1 dynamic EXECUTE (platform_pricing) and 18 unclassified-no-tenant-id tables; the allowlist pin passes",
-  "other": "one admission census jest run as its writer (1 failed, 8 passed). check-tenancy-invariants was also run while looking at its pin and reports stale blind-spot triage citations (not compared with the base). No other tests, sections or subgates."
+  "other": "one admission census jest run as its writer (1 failed, 8 passed). check-tenancy-invariants was also run while looking at its pin and reports stale blind-spot triage citations (not compared with the base). No other tests, sections or subgates. After the first push: portal capability ids and flutter release-call check (current)."
  },
  "persistence_findings_on_tables_not_on_dev": [
   "FR-006 platform_billing_quote_charges.unique(provider_ref): no tenant_id; not scoped to merchant account",

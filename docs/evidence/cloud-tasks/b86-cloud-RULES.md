@@ -1,3 +1,6 @@
+## BRANCH FROM NEWEST DEV, ONE ITEM (all new sessions and finishes)
+Your branch starts from the newest origin/dev (d66c5ee934 or later) and contains only the item's own files. If your brief's base is an old lane branch, your LAST step is to lift your item onto newest dev (cherry-pick or copy of its own files), with migration numbers only as given in your brief, exact lists and the admission census green there, pushed as `<your deliver branch>-on-dev`. The verdict is given on THAT head; name it in your report. This wins over the base and deliver lines of a brief.
+
 ## STEP-UP AND IDEMPOTENCY (builders and verifiers)
 A step-up refusal thrown inside a handler makes the global IdempotencyInterceptor mark the Idempotency-Key INDETERMINATE; the retry with the same intent after the step-up then answers 409 and the act never happens. Right: check the elevation BEFORE every write and throw a refusal carrying provenNoEffect (only where nothing was written); the dialog also understands MFA_REQUIRED. One test per screen with a step-up, over the real interceptor and the real global guards: stale elevation refused, step up, retry, done exactly once. Verifiers check this on every act with a step-up.
 

@@ -1,11 +1,11 @@
 {
   "schema": "brightpath.production-mode-admission-census.v1",
   "runtime": "production",
-  "catalogue_entries": 384,
-  "request_count": 758,
+  "catalogue_entries": 385,
+  "request_count": 760,
   "summary": {
-    "ADMITTED/OK": 313,
-    "REFUSED/EXECUTION_IDENTITY_UNRESOLVED": 313,
+    "ADMITTED/OK": 314,
+    "REFUSED/EXECUTION_IDENTITY_UNRESOLVED": 314,
     "REFUSED/RELEASE.OPERATION.DISABLED": 118,
     "REFUSED/NOT_ENABLED": 14
   },
@@ -11529,6 +11529,42 @@
       "classification": "DESIGNED",
       "citation": "docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md:17901-17914 (INV-AUTHZ-156)",
       "refusal_site": "backend/src/release-authority/release-authority-gate.service.ts:65; backend/src/release-authority/scheduled-control-plane-admission.helper.ts:72-88"
+    },
+    {
+      "operation": "school.record_choices.read",
+      "operation_class": "BUSINESS_HTTP",
+      "scope": "TENANT_SCHOOL",
+      "binding": "GET /api/v1/school-records/choices",
+      "requirement": "school.record_choices.read",
+      "first_release": false,
+      "channel": "BFF_SESSION",
+      "principal": "SCHOOL_LEAF",
+      "observed": "ADMITTED",
+      "status": 200,
+      "response_code": null,
+      "reason": null,
+      "expected": "ADMITTED",
+      "classification": "CONFORMANT",
+      "citation": null,
+      "refusal_site": null
+    },
+    {
+      "operation": "school.record_choices.read",
+      "operation_class": "BUSINESS_HTTP",
+      "scope": "TENANT_SCHOOL",
+      "binding": "GET /api/v1/school-records/choices",
+      "requirement": "school.record_choices.read",
+      "first_release": false,
+      "channel": "BEARER",
+      "principal": "SCHOOL_LEAF",
+      "observed": "REFUSED",
+      "status": 503,
+      "response_code": "RELEASE_AUTHORITY_UNAVAILABLE",
+      "reason": "EXECUTION_IDENTITY_UNRESOLVED",
+      "expected": "REFUSED",
+      "classification": "DESIGNED",
+      "citation": "docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md:9550-9552 (INV-SEC-077)",
+      "refusal_site": "backend/src/release-authority/release-authority-gate.service.ts:105-109; backend/src/release-authority/release-authority-execution-registry.helper.ts:233-235; backend/src/release-authority/release-authority-execution-registry.helper.ts:161-163"
     },
     {
       "operation": "security.entry_procedure.draft.create",

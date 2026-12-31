@@ -2,6 +2,7 @@ import { InternalServerErrorException, Logger } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { AuditService, type AuditLogParams } from './audit.service';
 import { PrismaService } from '../prisma/prisma.service';
+import { pageAuditLogs } from './audit-log-page.helper';
 import { randomUUID } from 'crypto';
 import { Prisma } from '@prisma/client';
 import { asPrisma, asTx } from '../common/testing/prisma-double.spec-helper';
@@ -350,10 +351,10 @@ describe('AuditService', () => {
   });
 
   // =========================================================================
-  // findAll
+  // pageAuditLogs
   // =========================================================================
 
-  describe('findAll', () => {
+  describe('pageAuditLogs', () => {
     it('should return paginated audit logs', async () => {
       const logs = [
         {
@@ -372,7 +373,7 @@ describe('AuditService', () => {
       mockPrismaService.audit_logs.findMany.mockResolvedValue(logs);
       mockPrismaService.audit_logs.count.mockResolvedValue(15);
 
-      const result = await service.findAll({
+      const result = await pageAuditLogs(asPrisma(mockPrismaService), {
         tenantId: 'tenant-1',
         page: 1,
         limit: 10,
@@ -386,7 +387,9 @@ describe('AuditService', () => {
       mockPrismaService.audit_logs.findMany.mockResolvedValue([]);
       mockPrismaService.audit_logs.count.mockResolvedValue(0);
 
-      const result = await service.findAll({ tenantId: 'tenant-1' });
+      const result = await pageAuditLogs(asPrisma(mockPrismaService), {
+        tenantId: 'tenant-1',
+      });
 
       expect(result.meta.page).toBe(1);
       expect(result.meta.limit).toBe(50);
@@ -402,7 +405,7 @@ describe('AuditService', () => {
       mockPrismaService.audit_logs.findMany.mockResolvedValue([]);
       mockPrismaService.audit_logs.count.mockResolvedValue(0);
 
-      const result = await service.findAll({
+      const result = await pageAuditLogs(asPrisma(mockPrismaService), {
         tenantId: 'tenant-1',
         limit: 500,
       });
@@ -417,7 +420,10 @@ describe('AuditService', () => {
       mockPrismaService.audit_logs.findMany.mockResolvedValue([]);
       mockPrismaService.audit_logs.count.mockResolvedValue(0);
 
-      await service.findAll({ tenantId: 'tenant-1', resourceType: 'student' });
+      await pageAuditLogs(asPrisma(mockPrismaService), {
+        tenantId: 'tenant-1',
+        resourceType: 'student',
+      });
 
       expect(mockPrismaService.audit_logs.findMany).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -433,7 +439,7 @@ describe('AuditService', () => {
       mockPrismaService.audit_logs.findMany.mockResolvedValue([]);
       mockPrismaService.audit_logs.count.mockResolvedValue(0);
 
-      await service.findAll({
+      await pageAuditLogs(asPrisma(mockPrismaService), {
         tenantId: 'tenant-1',
         resourceType: 'student',
         resourceId: 'student-1',
@@ -452,7 +458,10 @@ describe('AuditService', () => {
       mockPrismaService.audit_logs.findMany.mockResolvedValue([]);
       mockPrismaService.audit_logs.count.mockResolvedValue(0);
 
-      await service.findAll({ tenantId: 'tenant-1', userId: 'user-1' });
+      await pageAuditLogs(asPrisma(mockPrismaService), {
+        tenantId: 'tenant-1',
+        userId: 'user-1',
+      });
 
       expect(mockPrismaService.audit_logs.findMany).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -467,7 +476,9 @@ describe('AuditService', () => {
       mockPrismaService.audit_logs.findMany.mockResolvedValue([]);
       mockPrismaService.audit_logs.count.mockResolvedValue(0);
 
-      await service.findAll({ tenantId: 'tenant-1' });
+      await pageAuditLogs(asPrisma(mockPrismaService), {
+        tenantId: 'tenant-1',
+      });
 
       expect(mockPrismaService.audit_logs.findMany).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -480,7 +491,11 @@ describe('AuditService', () => {
       mockPrismaService.audit_logs.findMany.mockResolvedValue([]);
       mockPrismaService.audit_logs.count.mockResolvedValue(0);
 
-      await service.findAll({ tenantId: 'tenant-1', page: 3, limit: 20 });
+      await pageAuditLogs(asPrisma(mockPrismaService), {
+        tenantId: 'tenant-1',
+        page: 3,
+        limit: 20,
+      });
 
       expect(mockPrismaService.audit_logs.findMany).toHaveBeenCalledWith(
         expect.objectContaining({

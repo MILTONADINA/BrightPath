@@ -48,12 +48,12 @@ async function post(seed: (world: GrantWorld) => unknown, user: Row = {}) {
   }
 }
 
-const administrator =
+const holder =
   (overrides: Row = {}) =>
   (world: GrantWorld) =>
     world.grant({
-      role: 'school_administrator',
-      operations: [...ROLE_CAPABILITIES.school_administrator],
+      role: 'teacher',
+      operations: [...ROLE_CAPABILITIES.teacher],
       ...overrides,
     });
 
@@ -72,10 +72,7 @@ describe('POST attendance/commits/:id/corrections', () => {
     ['no grant', () => undefined],
     ['a grant of another tenant', holder({ tenant_id: OTHER_TENANT })],
     ['an ended grant', holder({ effective_to: PAST })],
-    [
-      'a revoked grant',
-      (world: GrantWorld) => world.revoke(holder()(world)),
-    ],
+    ['a revoked grant', (world: GrantWorld) => world.revoke(holder()(world))],
   ])('refuses %s', async (_name, seed) => {
     const response = await post(seed);
     expect(response.status).toBe(403);

@@ -128,10 +128,11 @@ export async function resolveStaffActor(
     tenantId,
     organizationId,
     userId,
-    ...(secondFactorVerified === true
-      ? { secondFactorVerified: true, routeSecondFactor: true }
-      : alumniSecondFactorProven(req, userId) && {
-          secondFactorVerified: true,
+    ...(secondFactorVerified === undefined
+      ? alumniSecondFactorProven(req, userId) && { secondFactorVerified: true }
+      : {
+          secondFactorVerified,
+          ...(secondFactorVerified && { routeSecondFactor: true }),
         }),
   });
   return { tenantId, organizationId, userId, capabilities };

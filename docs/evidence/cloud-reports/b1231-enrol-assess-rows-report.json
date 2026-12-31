@@ -2,10 +2,12 @@
   "verdict": "PARTIAL",
   "base": "feature/q-join-ready-20261230 at 08d38363fa; dev was not merged (verdict-first).",
   "branch": "feature/cloud-b1231-enrol-assess-rows",
-  "head": "code head 238443c97b; the branch head is the commit that adds this file",
+  "head": "code head aa988cdece; the branch head is the commit that updates this file",
   "why_partial": [
-    "The generated files were not regenerated (cloud rule: no change to generated files). Until the join_steps run, 9 backend census cases are red on this head and the portal calls GET /students/picker, which backend/openapi.json does not publish. Do not ship the screen before the join.",
-    "J002: an enrolment-only holder cannot list learners, and a holder whose profile names no school reads an uncatalogued route (see owner_questions and not_done)."
+    "BUILD FAILS on this head: 'pnpm --filter backend run build' stops at verify-build-catalogue (GET /api/v1/students/picker is not in backend/operation-catalogue.json). Generated files were not regenerated (cloud rule). Do not deploy or merge before the join_steps.",
+    "Until the join, backend census cases are red, and the portal calls GET /students/picker, which backend/openapi.json does not publish.",
+    "J002: an enrolment-only holder cannot list learners, and a holder whose profile names no school reads an uncatalogued route.",
+    "No item holds all six points of the bar (see six_points)."
   ],
   "items": {
     "J002": {
@@ -19,6 +21,12 @@
       "missing": [
         "no catalogue row for GET /api/v1/access/role-grants (apps/portal/src/pages/students/enrol/EnrolLearnerPage.tsx reads it when the profile names no school); not in the brief's list",
         "portal release-calls inventory not regenerated (join step)"
+      ],
+      "file_lines": [
+        "apps/portal/src/release/enabled-screens.ts:56",
+        "docs/security/inventories/portal-release-calls.scope.json:546",
+        "apps/portal/src/pages/students/enrol/EnrolLearnerPage.tsx:159",
+        "backend/src/enrolment-create/BP-ENROLMENT-CREATE-001.enrol-screen.admission.http.spec.ts:158"
       ]
     },
     "J003": {
@@ -30,6 +38,11 @@
       "missing": [
         "GET /students itself has no row: it pages by offset, so a row would fail INV-VERIFY-202",
         "regeneration (join steps)"
+      ],
+      "file_lines": [
+        "backend/src/students/students-picker.controller.ts:23",
+        "backend/src/release-catalogue/release-catalogue.entries.ts:7240 (academic.cohort.list)",
+        "backend/src/release-catalogue/release-catalogue.entries.ts:7274 (students.picker.list)"
       ]
     },
     "J006": {
@@ -37,7 +50,12 @@
         "pending row assessments.assessment.list beside assessments.assessment.read; keyset paging mode stated",
         "status, type and after are now bounded at the boundary (backend/src/assessments/bounded-query-text.pipe.ts)"
       ],
-      "missing": ["regeneration (join steps)"]
+      "missing": [
+        "regeneration (join steps)"
+      ],
+      "file_lines": [
+        "backend/src/release-catalogue/release-catalogue.entries.ts:7124"
+      ]
     },
     "J051": {
       "done": [
@@ -46,6 +64,11 @@
       "missing": [
         "academic.assessment_assignment.list_school was not ported: the brief's screens do not need it (it is on feature/build-last-pieces-2-20261230)",
         "regeneration (join steps)"
+      ],
+      "file_lines": [
+        "backend/src/release-catalogue/release-catalogue.entries.ts:7156",
+        "backend/src/release-catalogue/release-catalogue.entries.ts:7172",
+        "backend/src/release-catalogue/release-catalogue.entries.ts:7206"
       ]
     }
   },
@@ -87,7 +110,7 @@
       "clause": "FR-021-AC-004, BP-GRADE-DRAFT-001",
       "test": "existing: academic-publication/fr-021.approver-way-in.route.spec.ts, academic/BP-GRADE-DRAFT-001.assigned-assessments.http.spec.ts; other school, other tenant and impersonation per binding in common/tenancy/G3.3.first-half-operations.spec.ts",
       "red": "not applicable (no admission changed)",
-      "green": "in the backend folder run below",
+      "green": "backend folder run; fr-021 route spec is in src/academic-publication, run separately: Test Suites: 59 passed / Tests: 263 passed (before aa988cdece, which touches nothing there)",
       "code": "unchanged"
     },
     {
@@ -97,6 +120,22 @@
       "red": "not run before the edit; the b1229 report records it failing without the entry",
       "green": "passed in the portal folder run",
       "code": "apps/portal/src/release/enabled-screens.ts"
+    },
+    {
+      "criterion": "FR-019-AC-007 (query bound)",
+      "clause": "features/feature-01",
+      "test": "backend/src/assessments/bounded-query-text.pipe.spec.ts",
+      "red": "Tests: 1 failed, 1 passed, 2 total (length bound removed; written after the code)",
+      "green": "Tests: 2 passed, 2 total",
+      "code": "backend/src/assessments/bounded-query-text.pipe.ts"
+    },
+    {
+      "criterion": "B1229-ENR-AC7 publish offers kinds at once",
+      "clause": "features/feature-31",
+      "test": "EnrolLearnerPage.b1229.test.tsx",
+      "red": "Tests 1 failed | 11 passed (12) (onPublished removed)",
+      "green": "Test Files 9 passed (9) / Tests 78 passed (78) (tests/pages/students and tests/pages/academic/enrolment folders)",
+      "code": "apps/portal/src/pages/students/enrol/EnrolLearnerPage.tsx:159"
     }
   ],
   "folder_runs": {
@@ -104,7 +143,9 @@
       "folders": "src/common src/release-catalogue src/enrolment-create src/students src/academic/ src/academic-versions src/assessments src/audit src/grades",
       "head": "Test Suites: 25 failed, 1333 passed, 1358 total / Tests: 34 failed, 16808 passed, 16842 total",
       "base": "Test Suites: 21 failed, 1334 passed, 1355 total / Tests: 26 failed, 16798 passed, 16824 total",
-      "new_on_head": "INV-VERIFY-202 (1 case), G3.6 resolves-every-binding (1), G3.3 catalogue scope census (2), G5.5 (5). With the operation catalogue and openapi.json regenerated locally (not committed), INV-VERIFY-202 17/17 passed and G3.6 no longer failed; only the G3.3 and G5.5 count pins remained new."
+      "new_on_head": "INV-VERIFY-202 (1 case), G3.6 resolves-every-binding (1), G3.3 catalogue scope census (2), G5.5 (5). With the operation catalogue and openapi.json regenerated locally (not committed), INV-VERIFY-202 17/17 passed and G3.6 no longer failed; only the G3.3 and G5.5 count pins remained new.",
+      "run_at": "238443c97b",
+      "also_red_on_both": "Failure bodies compared: FR-006 unprojected count was one higher on head (fixed in aa988cdece, back to base 3159); SEC-F18 differs only in timing."
     },
     "backend_repo_contract": {
       "head": "Test Suites: 3 failed, 39 passed, 42 total / Tests: 5 failed, 272 passed, 277 total",
@@ -115,18 +156,25 @@
       "head": "Test Files 2 failed | 455 passed (457) / Tests 4 failed | 4316 passed (4320)",
       "base": "Test Files 2 failed | 452 passed (454) / Tests 4 failed | 4298 passed (4302)",
       "note": "both on base: cohort-enrol-journey (two Retry cases) and g52-receipt-census (two cases naming role-grants and place-learners files)"
-    }
+    },
+    "backend_after_fix": {
+      "folders": "src/students src/assessments src/common/validation src/enrolment-create at aa988cdece",
+      "head": "Test Suites: 7 failed, 187 passed, 194 total / Tests: 8 failed, 1885 passed, 1893 total",
+      "names_not_on_base": "G3.6 resolves-every-binding only (generated catalogue)",
+      "note": "FR-008 is red on base too; on this head StudentPickerPageDto is also unpublished until the export."
+    },
+    "backend_academic_publication": "Test Suites: 59 passed, 59 total / Tests: 263 passed, 263 total"
   },
   "checks": {
     "backend_tsc": "exit 0",
     "portal_typecheck": "portal typecheck: 0 errors (baseline 0) / PASS",
-    "gate_36": "PASS",
+    "gate_36": "node scripts/check-portal-orphan-tests.mjs apps/portal/src: last line 'PASS: 674 Flutter test files — 0 orphans' (all five lines PASS)",
     "gate_43": "PASS",
     "gate_44": "PASS (both scripts)",
     "gate_72": "FAIL on head and base: NEW FR-014 MISSING_TENANT_WITHOUT_CLOSED_CLASS platform_trial_term_versions (and platform_region_map_versions)",
     "check_migration_rls": "fails on head and base: platform_trial_term_versions unclassified-no-tenant-id (no migration in this piece)",
     "restore_note_dependencies": "FAIL: restore-note dependencies - 292 notes, 29 problems (head and base)",
-    "release_catalogue": "committed head: unmapped count not rechecked without regeneration. With regenerated files: entries=309 failures=17 unmapped_total=3075 unmapped_new=17; base: entries=303 failures=17 total=3080 unmapped_new=17",
+    "release_catalogue": "committed head: entries=309 failures=18 unmapped_total=3075 unmapped_new=17, including UNRECOGNIZED_BINDING students.picker.list. With regenerated files (measured at 238443c97b): failures=17, the same count as base (entries=303 total=3080 unmapped_new=17)",
     "wire_contract": "base failures plus one new: scripts/wire-contract-inventory.json is stale (join step)",
     "unbounded_queries": "PASS: 8972 backend files, 1886 findMany calls, zero unbounded",
     "god_files": "PASS: 8470 source files scanned with four per-tree floors"
@@ -174,6 +222,21 @@
     "cd44de92a8",
     "6ffc09275f",
     "99463bf3f0",
-    "238443c97b"
+    "238443c97b",
+    "c72179d563 (first report)",
+    "aa988cdece"
+  ],
+  "six_points": {
+    "key": "1 real route/screen test; 2 stored holder admitted in real wiring; 3 screen ids are BP-* ids emitted by GET /me/capabilities; 4 admitting record written through product routes; 5 way in; 6 needed records producible through the product",
+    "J002": "1 yes; 2 yes (real guards, only SupabaseGuard stubbed; controllers in a test module, not AppModule); 3 not checked (menu test mocks the projection); 4 no (test seeds the grant); 5 yes (menu entry, tested); 6 not checked",
+    "J003": "1 yes; 2 yes, for a learner-onboarding grant holder; 3 not checked; 4 no (seeded); 5 through the two existing screens; 6 not checked",
+    "J006": "1 and 2 by the existing route specs, unchanged; 3 to 6 not re-checked",
+    "J051": "1 and 2 by the existing route specs, unchanged; 3 to 6 not re-checked"
+  },
+  "design_choices": [
+    "A new GET /students/picker (keyset) instead of a row on GET /students, which pages by offset.",
+    "A new BoundedQueryTextPipe for status, type and after (300 characters, one string): G3.6 flagged them once the list was catalogued. Spec FR-019-AC-007.",
+    "The picker response is projected onto its DTO (@ProjectedResponse), so it adds nothing to the unprojected-route count.",
+    "Kept the base EnrolmentPolicyPanel; the screen takes only onPublished from it."
   ]
 }

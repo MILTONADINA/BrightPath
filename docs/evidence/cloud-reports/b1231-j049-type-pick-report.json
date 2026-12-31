@@ -1,30 +1,40 @@
 {
   "verdict": "PARTIAL",
-  "verdict_note": "Both steps are built. PARTIAL because of the open points under not_done, not because a step is missing.",
-  "head": "4ed84d4801",
+  "verdict_note": "Step 1 is built. Step 2 removes the locale-policy read, but after the dev merge the screen needs two grants; see missing.",
+  "head": "911aa56182",
   "head_note": "last code commit; the commit that adds this report follows it",
   "branch": "feature/cloud-b1229-b3-schema-variant-screens",
-  "base_note": "The brief names head eb9f74e081; the branch was at f0d3325942 (two later commits) and was continued from there. origin/dev was merged twice: e2c85bb443 (8edcf3b71b), then d66c5ee934 (0f4570177a, derived files regenerated). The clone is shallow; none of the four flagged shas is an ancestor of the head.",
+  "base_note": "The brief names head eb9f74e081; the branch was at f0d3325942 (two later commits) and was continued from there. origin/dev was merged twice: e2c85bb443 (8edcf3b71b), then d66c5ee934 (0f4570177a, derived files regenerated). The clone is shallow; GitHub compare answers diverged for each of the four flagged shas, so none is an ancestor of the branch.",
   "done": [
     {
       "item": "1. The owner picks the institution type",
       "code": [
-        "backend/src/tenancy-lifecycle/school-institution-type.controller.ts",
-        "backend/src/tenancy-lifecycle/school-institution-type.service.ts",
-        "backend/src/organization/organization-institutions-taxonomy-append.helper.ts (optional reason in digest and audit)",
-        "apps/portal/src/pages/tenancy-lifecycle/organization/SchoolInstitutionTypePage.tsx",
-        "apps/portal/src/pages/tenancy-lifecycle/organization/SchoolInstitutionTypeDialog.tsx"
+        "backend/src/tenancy-lifecycle/school-institution-type.controller.ts:70,83",
+        "backend/src/tenancy-lifecycle/school-institution-type.service.ts:31,75",
+        "apps/portal/src/routes/owner.routes.tsx:42",
+        "apps/portal/src/hooks/useRoleNavigation/nav-bound-screens.ts:66",
+        "backend/src/release-catalogue/release-catalogue.entries.ts:1013,1042"
       ]
     },
     {
       "item": "2. The level-structure screen reads no GET /settings/locale-policy",
       "code": [
-        "apps/portal/src/pages/settings/locale-policy/LevelStructuresPage.tsx",
-        "backend/src/locale-policy/locale-policy-school-variants.controller.ts (answers institution_type; an unclassified school is 200 with no rows, not 404)"
+        "apps/portal/src/pages/settings/locale-policy/LevelStructuresPage.tsx:66,137",
+        "backend/src/locale-policy/locale-policy-school-variants.controller.ts:98,104",
+        "apps/portal/src/pages/settings/locale-policy/LevelStructures.variant-picker.test.tsx:139,145"
       ]
     }
   ],
-  "missing": [],
+  "missing": [
+    {
+      "item": "2. One stored grant that serves the whole screen",
+      "detail": "The level-structure list and create are role-held (school administrator, BP-ACADEMIC-LEVEL-001); the school variant list asks the named academic.level.read grant alone. Only a person holding both gets the list and the picker. SV-6's statement that this grant already admits the screen's version list is false since LG-6.",
+      "where": [
+        "backend/src/locale-policy/locale-policy-capability.guard.ts:32,71",
+        "backend/src/locale-policy/locale-policy-school-variants.controller.ts:53"
+      ]
+    }
+  ],
   "design_choices": [
     "Owner = the live recorded tenant owner (feature 30 FR-074), asked through the existing school.rename owner authority with its TENANT_LIFECYCLE step-up: no new holder, role or capability id.",
     "First classification only: a classified school answers INSTITUTION.VERSION.CONFLICT.",
@@ -52,7 +62,10 @@
       "check-restore-note-dependencies": "PASS: 292 notes, 0 problems",
       "check-release-catalogue": "failures=24, unmapped_new=23, same on dev (entries 384 -> 387)",
       "check-wire-contract-roundtrip": "FAIL, same last lines on dev"
-    }
+    },
+    "shared_package": "Tests 25 passed (25)",
+    "portal_release_call_census": "20 of 21 on 0495cac116 (inventory stale, caused by this branch); 21 of 21 after 911aa56182. NOT-ENABLED rows 715 -> 740: the static matcher pairs /organization/${tenantId}/config with the new POST route; no runtime collision.",
+    "census_pins": "PASS: census pins compiledBindings=3433 typedCatalogueBindings=380 cataloguedTenantRoutes=222 mode=--check"
   },
   "changed_assertions": [
     {
@@ -97,22 +110,31 @@
     }
   ],
   "self_check": {
-    "1_menu_entry": "holds: 'School types', nav-bound-screens.ts, gated on school.rename; the level screen keeps its entry",
-    "2_picked_from_list": "holds: school from the owner's list, type from the taxonomy; no typed id",
-    "3_route_mounted": "holds: owner.routes.tsx and TenancyLifecycleModule",
-    "4_admitted_by_recorded_owner": "holds: tenant_owner_records plus step-up; a role label admits nobody. The record is seeded in the test, so the product chain that writes it (FR-075) is not exercised here",
-    "5_catalogue_rows": "holds for both new routes: school.institution_type.list/pick, pending BP-SCHOOL-TYPE-LIST-001 / -PICK-001, on no release list, PINNED lines added. The level screen's own routes are unchanged",
-    "6_real_guard_chain": "holds: school-institution-type.route.spec.ts admits the owner; refuses an administrator, an ended record, no step-up, a support session and another tenant's school; nothing written",
-    "7_type_checks": "holds on af2524e91a: whole-project backend tsc PASS; portal typecheck 0 errors, PASS. 4ed84d4801 adds Dart files only.",
-    "8_no_made_up_secrets": "holds"
+    "item_1": {
+      "1_menu_entry": "holds: 'School types', nav-bound-screens.ts, gated on school.rename; the level screen keeps its entry",
+      "2_picked_from_list": "holds: school from the owner's list, type from the taxonomy; no typed id",
+      "3_route_mounted": "holds: owner.routes.tsx and TenancyLifecycleModule",
+      "4_admitted_by_recorded_owner": "holds: tenant_owner_records plus step-up; a role label admits nobody. The record is seeded in the test, so the product chain that writes it (FR-075) is not exercised here",
+      "5_catalogue_rows": "holds for both new routes: school.institution_type.list/pick, pending BP-SCHOOL-TYPE-LIST-001 / -PICK-001, on no release list, PINNED lines added. The level screen's own routes are unchanged",
+      "6_real_guard_chain": "holds: school-institution-type.route.spec.ts admits the owner; refuses an administrator, an ended record, no step-up, a support session and another tenant's school; nothing written",
+      "7_type_checks": "holds on af2524e91a: whole-project backend tsc PASS; portal typecheck 0 errors, PASS. 4ed84d4801 adds Dart files only.",
+      "8_no_made_up_secrets": "holds"
+    },
+    "item_2": {
+      "1_menu_entry": "holds: the existing Class Levels entry",
+      "2_picked_from_list": "holds: variants come from the school list",
+      "3_route_mounted": "holds",
+      "4_admitted_by_stored_grant": "fails for a role-only administrator (see missing)",
+      "5_catalogue_rows": "school variant list has its pending row (SV-5); the other level routes are dev rows",
+      "6_real_guard_chain": "holds for the school list (locale-policy-school-variants.route.spec.ts); no test drives one person through both reads",
+      "7_type_checks": "holds",
+      "8_no_made_up_secrets": "holds"
+    }
   },
   "red_on_base": [
-    "scripts/check-openapi-freshness.mjs cannot compile on dev: backend/src/auth/role-grants/guardian-routes.census.ts (not excluded by tsconfig.build.json) imports a spec helper that uses jest. openapi.json was exported with a scratch copy of that script that only adds jest types.",
-    "G3.3 enumeration: academic.grade_level.create and conduct.safety_assignment.list have no row.",
-    "portal-capability-id-census: useListAdmission.ts is not in PASSED_THROUGH.",
-    "check-wire-contract-roundtrip: floors below measured, platform_school_offers.amount_minor not in baseline, two stale hr_staff_assignments entries.",
-    "VR-1 route spec: 11 tests",
-    "API-PAGE-AC-002 and the other backend censuses listed in the run"
+    "Measured against d66c5ee934: backend censuses and VR-1 (see tests); 3 wire-contract repo tests; portal-capability-id-census (useListAdmission.ts).",
+    "check-openapi-freshness.mjs on 4ed84d4801 cannot compile: common/testing/app-module-routes.spec-helper.ts uses jest and is in the build. openapi.json was exported with a scratch copy that adds jest types.",
+    "check-domain-persistence-contract, check-migration-rls, check-wire-contract-roundtrip, check-release-catalogue and 2 tests of check-release-catalogue-unmapped.test.mjs fail on dev too."
   ],
   "not_done": [
     "The activation gate of feature 62 FR-021 is not consulted by the two new routes; it admits nothing anywhere today. Release is closed by the disabled rows (PROVISIONAL, SV-8).",
@@ -120,7 +142,9 @@
     "School subject list and subject writes stay held.",
     "Waits for the join: wire-contract baseline, register rows.",
     "'gitleaks git --log-opts=origin/dev..HEAD' was built from source in this session and reported no leaks before each push.",
-    "Dart contract APIs regenerated with Dart 3.14.0; the mobile SDK generation changed nothing. No Flutter tests were run."
+    "Dart contract APIs regenerated with Dart 3.14.0; the mobile SDK generation changed nothing. No Flutter tests were run.",
+    "origin/dev is 108 commits past the merged d66c5ee934; not merged again.",
+    "No test was run after the last dev drift."
   ],
   "owner_questions": [
     "QUESTION: dev now admits the role-holding school administrator to the level-structure list and create routes, but SV-4's school list asks the named academic.level.read grant. An administrator without that grant gets no picker and no type banner. Should SV-4 follow LG-6? That widens who is admitted, so it was not done.",
@@ -135,7 +159,8 @@
     "81081534d8 pin and census",
     "0f4570177a merge dev",
     "af2524e91a named grant kept, VR-1 fixture",
-    "4ed84d4801 Dart contract APIs"
+    "4ed84d4801 Dart contract APIs",
+    "911aa56182 portal release-call inventory"
   ],
   "spec_map": [
     {

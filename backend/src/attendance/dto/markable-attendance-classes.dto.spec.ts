@@ -3,14 +3,17 @@ import { plainToInstance } from 'class-transformer';
 import { validate } from 'class-validator';
 import { MarkableAttendanceClassesQueryDto } from './markable-attendance-classes.dto';
 
-// C24: page/limit must go through the shared queryInt transform, so a repeated
+// C24: limit must go through the shared queryInt transform, so a repeated
 // key or a partly numeric value is rejected instead of silently truncated.
 describe('MarkableAttendanceClassesQueryDto query coercion', () => {
-  it('rejects a repeated page key instead of reading its first value', async () => {
+  it('takes no offset page: the parameter is refused (INV-VERIFY-202)', async () => {
     const dto = plainToInstance(MarkableAttendanceClassesQueryDto, {
-      page: ['1', '2'],
+      page: '2',
     });
-    const errors = await validate(dto);
+    const errors = await validate(dto, {
+      whitelist: true,
+      forbidNonWhitelisted: true,
+    });
     expect(errors.map((e) => e.property)).toContain('page');
   });
 
@@ -24,11 +27,9 @@ describe('MarkableAttendanceClassesQueryDto query coercion', () => {
 
   it('still accepts plain digit strings', async () => {
     const dto = plainToInstance(MarkableAttendanceClassesQueryDto, {
-      page: '3',
       limit: '25',
     });
     expect(await validate(dto)).toHaveLength(0);
-    expect(dto.page).toBe(3);
     expect(dto.limit).toBe(25);
   });
 });

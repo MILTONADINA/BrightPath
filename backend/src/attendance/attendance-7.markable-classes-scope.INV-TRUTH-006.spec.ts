@@ -51,7 +51,7 @@ describe('attendance-7: markable-classes feed is scoped, never tenant-wide', () 
     for (const classes of [[], [{ id: 'c-1' }]]) {
       const { prisma, service } = build([], classes);
       const error = await service
-        .findPage('teacher-a', 'tenant-a', ['teacher'], 1, 100)
+        .findPage('teacher-a', 'tenant-a', ['teacher'], 100)
         .catch((e: unknown) => e);
       expect(error).toBeInstanceOf(ForbiddenException);
       expect((error as ForbiddenException).message).toBe(
@@ -66,7 +66,7 @@ describe('attendance-7: markable-classes feed is scoped, never tenant-wide', () 
       [{ organizationId: 'school-a' }, { organizationId: 'school-c' }],
       [{ id: 'c-1' }],
     );
-    await service.findPage('teacher-a', 'tenant-a', ['teacher'], 1, 100);
+    await service.findPage('teacher-a', 'tenant-a', ['teacher'], 100);
     const where = prisma.classes.findMany.mock.calls[0][0].where as Record<
       string,
       unknown
@@ -87,12 +87,10 @@ describe('attendance-7: markable-classes feed is scoped, never tenant-wide', () 
       'teacher-a',
       'tenant-a',
       ['teacher'],
-      1,
       2,
     );
     expect(first.data).toEqual([{ id: 'c-0' }, { id: 'c-1' }]);
     expect(first.meta).toEqual({
-      page: 1,
       limit: 2,
       hasMore: true,
       nextCursor: 'c-1',
@@ -102,7 +100,6 @@ describe('attendance-7: markable-classes feed is scoped, never tenant-wide', () 
       'teacher-a',
       'tenant-a',
       ['teacher'],
-      1,
       2,
       first.meta.nextCursor ?? undefined,
     );
@@ -113,13 +110,11 @@ describe('attendance-7: markable-classes feed is scoped, never tenant-wide', () 
       'teacher-a',
       'tenant-a',
       ['teacher'],
-      1,
       2,
       second.meta.nextCursor ?? undefined,
     );
     expect(last.data).toEqual([{ id: 'c-4' }]);
     expect(last.meta).toEqual({
-      page: 1,
       limit: 2,
       hasMore: false,
       nextCursor: null,

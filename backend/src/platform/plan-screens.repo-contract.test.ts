@@ -199,6 +199,7 @@ describe('feature-36 J091 and J108 plan screens on the migration chain', () => {
         tenant,
         accepted.entitlement_ends_at!,
         now,
+        accepted.plan_code,
       );
     });
     return { tenant, school, owner };

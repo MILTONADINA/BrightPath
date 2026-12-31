@@ -1,0 +1,189 @@
+{
+  "verdict": "PARTIAL",
+  "item": "b1231 J140 and P5-47: observability and replay duties",
+  "branch": "feature/cloud-b1231-map-observability-replay",
+  "base": "origin/dev 1fb897599202370f03358fc45695be86b6fd38e4",
+  "head": "31bbd0f034010bcbab834cbfa2cdd5ec03ddc8e7 (code head; this report is one commit on top)",
+  "hand_written_lines": {
+    "added": 820,
+    "removed": 418,
+    "excludes": "admission census inventories and vendored copies, pins, unmapped baseline; includes specs"
+  },
+  "spec_map": [
+    {
+      "criterion": "api-provider-observability, platform duty (ops.evidence.read, ops.signals.read): signed roster entry plus live platform_operator grant",
+      "clause": "clause id needed (features/feature-55-api-provider-observability.md, appended PROVISIONAL section)",
+      "test": "backend/src/audit/observability-replay-doors.app.repo-contract.test.ts:224",
+      "red": "run before the code change: all 3 door tests failed, each 403 where the holder expected 200 or 404",
+      "green": "Tests: 3 passed, 3 total",
+      "code": "backend/src/audit/api-provider-observability-capability.guard.ts; routes api-provider-observability.controller.ts:55,71"
+    },
+    {
+      "criterion": "api-provider-observability, receipt read and reconcile: named school capability, own school only",
+      "clause": "clause id needed (same section)",
+      "test": "backend/src/audit/observability-replay-doors.app.repo-contract.test.ts:238",
+      "red": "run before the code change: all 3 door tests failed, each 403 where the holder expected 200 or 404",
+      "green": "Tests: 3 passed, 3 total",
+      "code": "backend/src/integrations/provider-callback-receipts.controller.ts:60,79; auth/role-grants/school-capability.catalogue.ts"
+    },
+    {
+      "criterion": "api-replay: status reads and reconcile are named school capabilities api.replay.status.read and api.replay.effect.reconcile",
+      "clause": "clause id needed (features/feature-56-api-replay.md, appended PROVISIONAL section)",
+      "test": "backend/src/audit/observability-replay-doors.app.repo-contract.test.ts:287",
+      "red": "run before the code change: all 3 door tests failed, each 403 where the holder expected 200 or 404",
+      "green": "Tests: 3 passed, 3 total",
+      "code": "backend/src/common/api-replay/api-replay-reconciliation.controller.ts:73,87,98"
+    },
+    {
+      "criterion": "workflow-contract map, only if it admits P5-47",
+      "clause": "none",
+      "test": "existing deny tests in common/capabilities/capability-grant-helpers.spec.ts",
+      "red": "n/a",
+      "green": "unchanged",
+      "code": "left refusing: common/capabilities/workflow-contract.capabilities.ts:28"
+    },
+    {
+      "criterion": "J140: release evidence is recorded with security.release_evidence.record",
+      "clause": "defaults-cloud-1231 item 9",
+      "test": "no new test; already on dev",
+      "red": "n/a",
+      "green": "n/a",
+      "code": "backend/src/release-catalogue/release-catalogue.entries.ts:9575-9580; backend/src/security/release-evidence/release-evidence-record.service.ts"
+    },
+    {
+      "criterion": "provider callback receipt screen is in the menu",
+      "clause": "clause id needed",
+      "test": "apps/portal/src/pages/admin/provider-callbacks/ProviderCallbackReceipts.menu.test.tsx",
+      "red": "expected [] to include '/admin/integrations/callbacks' (1 failed, 1 passed)",
+      "green": "12 files, 78 tests passed",
+      "code": "navOperationBindings.ts, nav-bound-screens.ts"
+    }
+  ],
+  "changed_assertions": [
+    {
+      "file": "common/api-replay/api-replay-reconciliation.spec.ts",
+      "old": "service denies while no role is granted; tests grant roles by replacing the grant map; caller carries roles",
+      "new": "service denies only a tenantless caller; controller handlers declare the stored school capability; no roles on the caller"
+    },
+    {
+      "file": "common/api-replay/api-replay-fr-010.spec.ts",
+      "old": "every replay grant list is empty and admin/super_admin hold nothing; status read refused while ungranted",
+      "new": "both ids are closed school capabilities; status read refuses a tenantless caller"
+    },
+    {
+      "file": "common/api-replay/api-replay-us-56.5.spec.ts",
+      "old": "jest.mock grants status read to admin",
+      "new": "mock and roles removed"
+    },
+    {
+      "file": "audit/audit-controllers-guards.cov.spec.ts",
+      "old": "guard admits tenant roles that hold the capability; undeclared route counted as reconcile surface",
+      "new": "guard asks the operator door for the declared capability; undeclared, no actor and impersonation refused; denial counted as control_plane"
+    },
+    {
+      "file": "common/capabilities/capability-grant-checks.spec.ts",
+      "old": "observability grant lists are empty",
+      "new": "the module exports only its vocabulary; no role grant table exists"
+    },
+    {
+      "file": "common/capabilities/capability-grant-helpers.spec.ts",
+      "old": "observability helpers deny empty and junk role sets",
+      "new": "observability entries removed with the helpers; the door tests and guard spec carry the refusal"
+    },
+    {
+      "file": "integrations/provider-callback-receipts.controller.cov.spec.ts",
+      "old": "service called with tenant, actor, id",
+      "new": "read called with tenant, admitted school scope, id; reconcile also passes the scope"
+    },
+    {
+      "file": "integrations/provider-callback-reconciliation.service.spec.ts",
+      "old": "service resolves the scope from role grants and denies when no role is granted",
+      "new": "service takes the admitted scope; an empty school set reaches nothing"
+    },
+    {
+      "file": "integrations/provider-callback-history-guard.postgres.integration.spec.ts",
+      "old": "mocks a grant of reconcile to admin",
+      "new": "passes a tenant-wide scope; NOT RUN here (needs the runner-owned database), type check passes"
+    },
+    {
+      "file": "common/separation-of-duty.census.spec.ts, release-catalogue lists, G5.5, portal FR-010 list",
+      "old": "without the five new rows / menu entry",
+      "new": "rows added to the exact lists"
+    }
+  ],
+  "tests": {
+    "touched_backend_folders": {
+      "base": "Tests: 54 failed, 22903 passed, 22957 total (29 suites failed)",
+      "branch": "Tests: 54 failed, 22913 passed, 22967 total (29 suites failed); no newly failing test"
+    },
+    "repo_contract_same_folders": {
+      "base": "30 failed, 649 passed, 679 total",
+      "branch_before_vendoring": "32 failed, 655 passed, 687 total; the two extra: canonical-mount copy (fixed by vendor --write, then passed) and staff-grant-admission FR-003 (failed under load, 8/8 alone on branch and base)"
+    },
+    "door_test": "Tests: 3 passed, 3 total",
+    "portal": "12 files, 78 tests passed (base 11 files, 76 tests)",
+    "admission_census": "Tests: 3 passed, 3 total"
+  },
+  "checks": {
+    "backend_tsc": "npx tsc --noEmit -p tsconfig.json exit 0",
+    "portal_typecheck": "PASS, 0 errors",
+    "eslint": "changed files exit 0 in both packages. Full backend lint:ci was killed for memory (137). Full portal lint:ci fails on warnings in two untouched files (fee-version-identity.tsx, DraftReview.tsx)",
+    "unbounded_queries": "PASS: 9124 backend files, 1940 findMany calls, zero unbounded",
+    "god_files": "PASS: 8568 source files scanned with four per-tree floors",
+    "section_36": "PASS (0 orphans)",
+    "section_43": "PASS, 0 unapplied",
+    "section_44": "PASS; cross-surface PASS",
+    "census_pins": "PASS compiledBindings=3431 typedCatalogueBindings=383 cataloguedTenantRoutes=225",
+    "release_catalogue": "entries=390 failures=24 unmapped_new=23; base entries=385 with the same 24 and 23",
+    "openapi_freshness": "NOT VERIFIED: fails on the untouched base too (TS2304 'jest' in common/testing/app-module-routes.spec-helper.ts); swagger:export also fails here. openapi.json is unchanged and no DTO or response type changed",
+    "semgrep": "SKIP: semgrep not installed",
+    "spec_traceability": "PASS",
+    "gitleaks": "gitleaks v8.24.3 git --log-opts=origin/dev..HEAD: 4 commits, no leaks found, exit 0",
+    "migrations": "none; git diff --no-renames origin/dev HEAD -- supabase/migrations is empty"
+  },
+  "self_check": {
+    "1_menu": "receipts screen: yes. Operation evidence screen (/platform-admin/operation-evidence): NO menu entry. ops/signals and replay: no screen.",
+    "2_picked_from_lists": "NO for receipts: the receipt id is typed (no list route exists).",
+    "3_route_mounted": "yes (admin.routes.tsx:157, platform.routes.tsx:140)",
+    "4_stored_grant": "yes for all admitted routes (door test)",
+    "5_catalogue_rows": "receipt read and reconcile, ops/signals, replay intent read and reconcile: deny_only rows. GET /audit/operation-evidence and GET /api-replay/effects/indeterminate: NO row (the paging census needs a pagination field, which changes the DTO and openapi.json)",
+    "6_real_guard_chain": "admits, refuses without grant and for another school in all three tests (platform duty: refuses without grant). Support session: covered by the guard unit spec for the operator door, not by the door test for every school route.",
+    "7_typecheck": "both pass",
+    "8_secrets": "test values are 'x'.repeat(40)"
+  },
+  "writers": {
+    "access grants for the four school capabilities": "the school administrator's role-grant screen (/admin/role-grants) over the closed catalogue; the door test seeds the rows directly rather than through that route",
+    "platform_operator grant and signed roster": "the existing operator roster and grant chain",
+    "provider_callback_receipts": "callback intake, integrations/provider-callback-receipt-store.helper.ts:105; V1 has no provider callbacks, so no rows are expected there",
+    "api_replay_external_effects": "common/api-replay/api-replay-effect-boundary.service.ts:66; new effects are denied while api-replay.module.ts:39 uses NoSignedReleaseProfile, so the replay reads have no live writer"
+  },
+  "PROVISIONAL": [
+    "Receipt read and reconcile are school duties (feature 55 'scoped to the owning tenant'), although the brief groups API observability under platform duties.",
+    "The four school capabilities carry mfa NONE (default b asks step-up for publish, approve and end only).",
+    "workflow-contract stays refusing: P5-47 is defined nowhere in the repository.",
+    "No requirement field on the four capabilities: a registered requirement is required and the register is out of bounds."
+  ],
+  "design_choices": [
+    "Capability ids are api.replay.* (were api_replay.*, never granted or stored): the catalogue id format refuses an underscore in the first segment, and each published capability must be cited by a catalogue row."
+  ],
+  "owner_questions": [
+    "What is P5-47, and who holds the workflow-contract capabilities? Default taken: nobody.",
+    "Should receipt reconciliation also have a platform-operator containment door (feature 55:133)? Default taken: no."
+  ],
+  "owner_must_add": [
+    "Register BP-OPS-SIGNALS-SNAPSHOT-001, BP-CALLBACK-RECEIPT-READ-001, BP-CALLBACK-RECEIPT-RECONCILE-001, BP-REPLAY-INTENT-READ-001, BP-REPLAY-EFFECT-RECONCILE-001 (pending, deny-only) before any release may run these routes."
+  ],
+  "not_done": [
+    "No catalogue row for GET /audit/operation-evidence or GET /api-replay/effects/indeterminate.",
+    "No menu entry for the operation evidence screen (operator-screen-admission.ts does not emit ops.evidence.read).",
+    "No receipt list or picker.",
+    "G3.3 first-half 'every catalogue entry has a row' is red on base and now also lists ops.signals.read, provider.callback.receipt.read, provider.callback.reconcile, api.replay.status.read, api.replay.effect.reconcile: no prover rows written.",
+    "Postgres integration spec for callback history not run."
+  ],
+  "commits": [
+    "a786b3b567",
+    "852c3bf745",
+    "89fc507be7",
+    "31bbd0f034"
+  ]
+}

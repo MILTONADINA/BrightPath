@@ -30,6 +30,15 @@ const PINNED: Record<string, string> = {
     'POST /api/v1/platform/tenants/:tenantId/restrictions/:restrictionId/lift',
   'operations.signal.journey.read': 'GET /api/v1/ops/signals/:journey',
   // Feature 93 R-1..R-8: platform payment routes, listed DISABLED.
+  'platform.payment.bill_list': 'GET /api/v1/platform-payment-bills',
+  'platform.payment.quote_publish':
+    'POST /api/v1/platform-payment-bills/:invoiceId/schools/:schoolId/quote',
+  'platform.payment.held_draft':
+    'POST /api/v1/platform/payments/:paymentId/held-exits',
+  'platform.payment.held_approve':
+    'POST /api/v1/platform/payments/held-exits/:exitId/approval',
+  'platform.payment.held_return':
+    'POST /api/v1/platform/payments/held-exits/:exitId/return',
   'platform.payment.school_start':
     'POST /api/v1/platform-payments/:paymentId/start',
   'platform.payment.school_status': 'GET /api/v1/platform-payments/:paymentId',

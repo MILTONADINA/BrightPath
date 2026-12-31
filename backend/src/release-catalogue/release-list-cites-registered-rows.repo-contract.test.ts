@@ -323,6 +323,41 @@ const PENDING_REGISTRATION = [
     binding: 'GET /api/v1/platform/payments/review',
     ledger: 'BM-242',
   },
+  // PENDING REGISTRATION: bill list, quote publication and the held-payment
+  // exits (feature 93 R-11, H-1..H-7). Reason: no registered id covers them.
+  // Ledger BM-242. Review: verifier report to be named at the join (this cloud
+  // build: docs/evidence/cloud-reports/b1231-payments-screens-report.json)
+  // supervisor ruling 2026-12-23, owner confirms before main
+  {
+    operation: 'platform.payment.bill_list',
+    requirement: 'BP-PLATFORM-BILL-LIST-001',
+    binding: 'GET /api/v1/platform-payment-bills',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'platform.payment.quote_publish',
+    requirement: 'BP-PLATFORM-QUOTE-PUBLISH-001',
+    binding: 'POST /api/v1/platform-payment-bills/:invoiceId/schools/:schoolId/quote',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'platform.payment.held_draft',
+    requirement: 'BP-PLATFORM-HELD-DRAFT-001',
+    binding: 'POST /api/v1/platform/payments/:paymentId/held-exits',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'platform.payment.held_approve',
+    requirement: 'BP-PLATFORM-HELD-APPROVE-001',
+    binding: 'POST /api/v1/platform/payments/held-exits/:exitId/approval',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'platform.payment.held_return',
+    requirement: 'BP-PLATFORM-HELD-RETURN-001',
+    binding: 'POST /api/v1/platform/payments/held-exits/:exitId/return',
+    ledger: 'BM-242',
+  },
 ] as const;
 
 const product = (path: string): string =>

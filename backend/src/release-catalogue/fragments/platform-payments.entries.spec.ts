@@ -13,6 +13,8 @@ import {
   validateCatalogue,
   validateCatalogueEntry,
 } from '../../common/release-operation-catalogue.helper';
+import { PlatformPaymentBillController } from '../../platform-payment-api/platform-payment-bill.controller';
+import { PlatformPaymentExitController } from '../../platform-payment-api/platform-payment-exit.controller';
 import { PlatformPaymentCallbackController } from '../../platform-payment-api/platform-payment-callback.controller';
 import { PlatformPaymentReviewController } from '../../platform-payment-api/platform-payment-review.controller';
 import { PlatformPaymentController } from '../../platform-payment-api/platform-payment.controller';
@@ -29,10 +31,19 @@ import {
 } from './platform-payments.entries';
 
 const entries = PLATFORM_PAYMENT_CATALOGUE_ENTRIES;
+const OWN_IDS = [
+  'BP-PLATFORM-BILL-LIST-001',
+  'BP-PLATFORM-QUOTE-PUBLISH-001',
+  'BP-PLATFORM-HELD-DRAFT-001',
+  'BP-PLATFORM-HELD-APPROVE-001',
+  'BP-PLATFORM-HELD-RETURN-001',
+];
 const mounted = discoverReleaseControllers([
   PlatformPaymentCallbackController,
   PlatformPaymentController,
   PlatformPaymentReviewController,
+  PlatformPaymentBillController,
+  PlatformPaymentExitController,
 ])
   .flatMap((controller) =>
     controller.handlers.flatMap((handler) =>
@@ -44,12 +55,17 @@ const mounted = discoverReleaseControllers([
 describe('platform payment release-catalogue entries', () => {
   it('holds exactly one entry for each mounted route', () => {
     expect(mounted).toEqual([
+      'GET /api/v1/platform-payment-bills',
       'GET /api/v1/platform-payments/:paymentId',
       'GET /api/v1/platform-payments/:paymentId/card-checkout',
       'GET /api/v1/platform/payments/review',
+      'POST /api/v1/platform-payment-bills/:invoiceId/schools/:schoolId/quote',
       'POST /api/v1/platform-payments/:paymentId/start',
       'POST /api/v1/platform-payments/callbacks/mpesa',
       'POST /api/v1/platform-payments/callbacks/stripe',
+      'POST /api/v1/platform/payments/:paymentId/held-exits',
+      'POST /api/v1/platform/payments/held-exits/:exitId/approval',
+      'POST /api/v1/platform/payments/held-exits/:exitId/return',
     ]);
     expect(entries.map((entry) => entry.binding).sort()).toEqual(mounted);
   });
@@ -74,9 +90,14 @@ describe('platform payment release-catalogue entries', () => {
     const own = RELEASE_CATALOGUE_ENTRIES.filter((entry) =>
       entry.catalogue_operation_id.startsWith('platform.payment.'),
     );
-    expect(own).toHaveLength(6);
+    expect(own).toHaveLength(11);
+    expect(
+      own
+        .map((entry) => entry.requirement_id)
+        .filter((id) => id !== PLATFORM_PAYMENT_REQUIREMENT),
+    ).toEqual(OWN_IDS);
     for (const entry of own) {
-      expect(entry.requirement_id).toBe(PLATFORM_PAYMENT_REQUIREMENT);
+      expect(listA.has(entry.requirement_id)).toBe(false);
       expect(entry.control_plane).toBeUndefined();
       expect(entry.scheduled_control_plane).toBeUndefined();
       expect(entry.boot_rule === 'PROVIDER_AUTHENTICATED').toBe(
@@ -89,7 +110,7 @@ describe('platform payment release-catalogue entries', () => {
   });
 
   it('is copied literally into the shared catalogue', () => {
-    expect(entries).toHaveLength(6);
+    expect(entries).toHaveLength(11);
     for (const entry of entries)
       expect(
         RELEASE_CATALOGUE_ENTRIES.filter(
@@ -102,7 +123,7 @@ describe('platform payment release-catalogue entries', () => {
 
   it('leaves every route unadmitted', () => {
     const index = buildGateIndex(RELEASE_CATALOGUE_ENTRIES);
-    expect(mounted).toHaveLength(6);
+    expect(mounted).toHaveLength(11);
     for (const binding of mounted)
       expect([
         binding,

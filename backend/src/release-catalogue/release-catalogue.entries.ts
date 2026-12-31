@@ -889,6 +889,8 @@ interface PlatformPaymentOperationSpec {
   readonly projection: string;
   readonly recovery: string;
   readonly kind: 'school' | 'callback' | 'operator';
+  /** Own pending id (ledger BM-242); the first six share the collect id. */
+  readonly own?: string;
 }
 
 function platformPaymentOperation(
@@ -924,8 +926,10 @@ function platformPaymentOperation(
     artifact_member: BACKEND_ARTIFACT_MEMBER,
     binding: spec.binding,
     client_versions: [],
-    requirement_id: PLATFORM_PAYMENT_REQUIREMENT,
-    acceptance_ids: ['BP-PLATFORM-PAYMENT-COLLECT-AC-001'],
+    requirement_id: spec.own
+      ? `BP-PLATFORM-${spec.own}-001`
+      : PLATFORM_PAYMENT_REQUIREMENT,
+    acceptance_ids: [`BP-PLATFORM-${spec.own ?? 'PAYMENT-COLLECT'}-AC-001`],
     scope_kind: operator ? 'PUBLICATION' : 'TENANT_SCHOOL_RESOURCE',
     authentication_class: callback
       ? 'PROVIDER_CALLBACK'
@@ -1033,6 +1037,69 @@ export const PLATFORM_PAYMENT_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
     dutySeparation: 'read-only; resolving a held payment is another operation',
     projection: 'payment, tenant and school ids, amount, status and hold flags',
     recovery: 'repeat the bounded read',
+  }),
+  platformPaymentOperation({
+    id: 'platform.payment.bill_list',
+    own: 'BILL-LIST',
+    binding: 'GET /api/v1/platform-payment-bills',
+    effect: 'NONE',
+    kind: 'school',
+    purpose: "show a school's open platform invoices",
+    resourceScope:
+      'invoices of the session tenant, paired with the schools of the paying role',
+    dutySeparation: 'read-only; amounts come from stored rows',
+    projection: 'school, invoice number, due date, currency and amount due',
+    recovery: 'repeat the bounded read',
+  }),
+  platformPaymentOperation({
+    id: 'platform.payment.quote_publish',
+    own: 'QUOTE-PUBLISH',
+    binding:
+      'POST /api/v1/platform-payment-bills/:invoiceId/schools/:schoolId/quote',
+    effect: 'ZERO_OR_ONE',
+    kind: 'school',
+    purpose: 'reserve one payment and publish its immutable server quote',
+    resourceScope:
+      'one open invoice of the session tenant and one school of the paying role',
+    dutySeparation: 'the payer names no amount, currency or provider',
+    projection: 'payment id, status, provider, currency and minor amount',
+    recovery: 'a repeat answers the payment already published',
+  }),
+  platformPaymentOperation({
+    id: 'platform.payment.held_draft',
+    own: 'HELD-DRAFT',
+    binding: 'POST /api/v1/platform/payments/:paymentId/held-exits',
+    effect: 'ZERO_OR_ONE',
+    kind: 'operator',
+    purpose: 'draft the exit of one held platform payment',
+    resourceScope: 'one held payment, behind a live platform grant',
+    dutySeparation: 'a draft changes no money; another operator approves',
+    projection: 'exit id',
+    recovery: 'a later draft supersedes an earlier one',
+  }),
+  platformPaymentOperation({
+    id: 'platform.payment.held_approve',
+    own: 'HELD-APPROVE',
+    binding: 'POST /api/v1/platform/payments/held-exits/:exitId/approval',
+    effect: 'ZERO_OR_ONE',
+    kind: 'operator',
+    purpose: 'apply a held payment to an invoice or record it as owed back',
+    resourceScope: 'the drafted payment, behind a live platform grant',
+    dutySeparation: 'the drafter cannot approve; one decision per payment',
+    projection: 'exit id',
+    recovery: 'the database refuses a second decision',
+  }),
+  platformPaymentOperation({
+    id: 'platform.payment.held_return',
+    own: 'HELD-RETURN',
+    binding: 'POST /api/v1/platform/payments/held-exits/:exitId/return',
+    effect: 'ZERO_OR_ONE',
+    kind: 'operator',
+    purpose: "record the provider's return reference of owed money",
+    resourceScope: 'one approved return, behind a live platform grant',
+    dutySeparation: 'it moves no money; a person returned it at the provider',
+    projection: 'exit id',
+    recovery: 'the database refuses a second record',
   }),
 ];
 // ------------------------------------------------------------ end copied block

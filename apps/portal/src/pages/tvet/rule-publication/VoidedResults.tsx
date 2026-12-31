@@ -10,9 +10,15 @@ export function VoidedResultList({ results }: { results: ReturnType<typeof useVo
     return <ReadFailure error={results.error} onRetry={() => void results.refetch()} />;
   if (results.isPending) return <Typography role="status">Loading what this voids</Typography>;
   const [first] = results.data.pages;
+  const citing = first.total - 1;
   return (
     <Box>
-      <Typography variant="subtitle2">{`Approving voids ${first.total} ${first.total === 1 ? 'result' : 'results'}.`}</Typography>
+      <Typography variant="subtitle2">Approving voids 1 result.</Typography>
+      <Typography variant="body2">
+        {citing === 0
+          ? 'No award decision cites it.'
+          : `${citing} award ${citing === 1 ? 'decision cites' : 'decisions cite'} it. Approving does not change ${citing === 1 ? 'it' : 'them'}; a follow-up review is needed.`}
+      </Typography>
       {first.requested_by && (
         <Typography variant="body2">{`Asked by ${first.requested_by}`}</Typography>
       )}
@@ -21,7 +27,7 @@ export function VoidedResultList({ results }: { results: ReturnType<typeof useVo
           .flatMap((page) => page.data)
           .map((row) => (
             <Typography key={row.id} component="li" variant="body2">
-              {`${row.learner}: ${row.name}, ${row.result} (recorded by ${row.recorded_by ?? 'an unnamed account'})`}
+              {`${row.kind === 'award_decision' ? 'Cites it, not changed' : 'Voided'}: ${row.learner}: ${row.name}, ${row.result} (recorded by ${row.recorded_by ?? 'an unnamed account'})`}
             </Typography>
           ))}
       </Box>

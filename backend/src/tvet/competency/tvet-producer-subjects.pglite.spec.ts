@@ -109,6 +109,24 @@ describe('J160-J162-SCREENS AC5: what the approver is shown, on a real database'
     expect(second.data.map((row) => row.id)).toEqual([uuid(30)]);
   });
 
+  it('lists the voided outcome first, whatever the ids sort like', async () => {
+    await db.insert('competency_award_decisions', {
+      id: uuid(1),
+      ...db.at(HOME),
+      student_id: IDS.student,
+      program_id: IDS.programme,
+      decision: 'award',
+      evidence_set: JSON.stringify([IDS.outcome]),
+      decided_by: AUTHOR,
+    });
+    const first = await read({ limit: 1 });
+    expect(first.data.map((row) => row.id)).toEqual([IDS.outcome]);
+    const second = await read({ limit: 1, afterId: IDS.outcome });
+    expect(second.data.map((row) => row.id)).toEqual([uuid(1)]);
+    const third = await read({ limit: 1, afterId: uuid(1) });
+    expect(third.data.map((row) => row.id)).toEqual([uuid(30)]);
+  });
+
   it('refuses a person the school has not named', async () => {
     await expect(read({}, HOME, nobody)).rejects.toMatchObject({
       response: { code: 'PRODUCER.NAMED_APPROVER.REQUIRED' },

@@ -1,8 +1,9 @@
 /**
  * J160 and J162 (feature 91 J160-J162-SCREENS AC5): what a named approver is
- * shown before deciding. An invalidation voids its component outcome and every
- * award decision still in force whose evidence set cites that outcome. Every
- * read carries the tenant and school predicates.
+ * shown before deciding. An invalidation voids one component outcome. The award
+ * decisions still in force that cite it are listed after it: FR-020 and FR-021
+ * leave them unchanged for a follow-up review. Every read carries the tenant
+ * and school predicates.
  */
 import { NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
@@ -77,8 +78,9 @@ export async function invalidationVoidedResults<Tx extends ProducerTx>(
       JOIN public.students l ON l.id=v.student_id AND l.tenant_id=${ctx.tenantId}::uuid
         AND l.organization_id=${ctx.organizationId}::uuid
       LEFT JOIN public.profiles p ON p.id=v.recorded_by AND p.tenant_id=${ctx.tenantId}::uuid
-      WHERE (${after}::uuid IS NULL OR v.id>${after}::uuid)
-      ORDER BY v.id LIMIT ${limit + 1}`);
+      WHERE ${after}::uuid IS NULL OR (v.kind='award_decision'
+        AND (${after}::uuid=${found.outcome_id}::uuid OR v.id>${after}::uuid))
+      ORDER BY (v.kind='award_decision'), v.id LIMIT ${limit + 1}`);
     const data = rows.slice(0, limit);
     return {
       requested_by: found.requested_by,

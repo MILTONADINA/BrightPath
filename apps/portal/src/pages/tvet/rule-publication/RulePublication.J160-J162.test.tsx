@@ -94,7 +94,11 @@ function backend(ids: string[]) {
         data: {
           requested_by: 'Dee Drafter',
           total: 2,
-          data: [next ? voided('r-2', 'Welding', 'award') : voided('r-1', 'theory', 'competent')],
+          data: [
+            next
+              ? voided('r-2', 'Welding', 'award')
+              : { ...voided('r-1', 'theory', 'competent'), kind: 'component_outcome' },
+          ],
           next_cursor: next ? null : 'r-1',
         },
       };
@@ -191,13 +195,14 @@ describe('J160-J162-SCREENS AC5: the approver sees what is voided', () => {
     invalidationRequests = pending('someone-else', invalidationPayload);
     backend([EVIDENCE]);
     open(PAGE);
-    expect(await screen.findByText('Approving voids 2 results.')).toBeInTheDocument();
-    expect(screen.getByText('A-1 - Lee Ray: theory, competent (recorded by Ann Assessor)')).toBeInTheDocument();
+    expect(await screen.findByText('Approving voids 1 result.')).toBeInTheDocument();
+    expect(screen.getByText(/1 award decision cites it. Approving does not change it/)).toBeInTheDocument();
+    expect(screen.getByText('Voided: A-1 - Lee Ray: theory, competent (recorded by Ann Assessor)')).toBeInTheDocument();
     expect(screen.getByText('Asked by Dee Drafter')).toBeInTheDocument();
     expect(screen.getByText('Reason: Wrong learner assessed')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Show more results' }));
     expect(
-      await screen.findByText('A-1 - Lee Ray: Welding, award (recorded by Ann Assessor)'),
+      await screen.findByText('Cites it, not changed: A-1 - Lee Ray: Welding, award (recorded by Ann Assessor)'),
     ).toBeInTheDocument();
     fill();
     expect(approve()).toBeEnabled();

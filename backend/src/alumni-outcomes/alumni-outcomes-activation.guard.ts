@@ -12,6 +12,7 @@ import {
   rolesHoldAlumniOutcomesCapability,
 } from '../common/capabilities/alumni-outcomes.capabilities';
 import type { RoleScopedRequest } from '../auth/roles.guard';
+import { isAdmittedBySchoolGrant } from '../auth/role-grants/school-grant-door.helper';
 import {
   AlumniOutcomesRowId,
   rowActivationBlockers,
@@ -59,6 +60,9 @@ export class AlumniOutcomesActivationGuard implements CanActivate {
       );
     }
     const request = context.switchToHttp().getRequest<RoleScopedRequest>();
+    // A stored named grant already admitted this request at its own school
+    // (RolesGuard's grant door); no role label is asked for (BM-242 EV-1).
+    if (isAdmittedBySchoolGrant(request)) return true;
     const roles = (request.authorizedRoles ?? []).map(String);
     if (!rolesHoldAlumniOutcomesCapability(roles, operation.capability)) {
       recordAlumniOutcomesSignal(

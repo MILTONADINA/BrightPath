@@ -850,3 +850,9 @@ Supervisor ruling 2026-12-23; the owner confirms before main.
 
 - **AO-5 Door** A named stored grant admits at its school only: a feature 48 staff route refused by the role gate admits a holder of the exact capability its service checks, scoped to the schools that hold it. A sibling school, a revoked grant and no grant are refused; the release flags still apply.
 - **AO-6 No door** A route whose capability needs a second factor (contribution acceptance and verification, media draft and publication, fund allocation and correction), or has no catalogued capability, gets no door. PROVISIONAL: `alumni.event.publish` and `alumni.invite` took a second factor later (feature 30); their doors stay and ask for the session's second factor, but the service's grant source is handed none (AO-4), so a stored holder is still refused there until the source takes it.
+
+### Ledger BM-242: restricted funds and alumnus feedback (b1231, CTO ruling, PROVISIONAL, owner confirms before main)
+
+- **RF-1** PROVISIONAL, NOT BUILT (needs a migration): an update or a close of a restricted fund is drafted by a holder of the fund grant and takes effect only when a different, named approver approves it; approving is that approver's act.
+- **RF-2** PROVISIONAL, NOT BUILT: a restricted fund is read by a fund-grant holder or the named approver. Amounts are decimal, in the fund's currency; a closed fund takes no new allocation; nothing already allocated changes.
+- **FB-1** PROVISIONAL: the feedback grant is given only by the alumnus for their own record; alumni self-service stays closed (LB-08), so both routes keep refusing.

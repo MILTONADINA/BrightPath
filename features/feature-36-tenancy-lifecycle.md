@@ -1075,3 +1075,7 @@ Guiding question: if this spec is followed strictly, does it produce the PRODUCT
    - Nothing here may be reported FIXED-NOT-LIVE without a named owner action; the owner-action items are listed in Release Status and in Dependencies, Risks & Open Questions.
 
 **Observation window (cross-spec convention).** For `FIRST_SCHOOL_PORTAL_V1` the controlled-release observation window is 28 days from S3 (the first qualifying teaching day under LB-06-F13, planning 2027-01-11) to S3+28, with paper dual-running and the solo on-call of OWNER-OPS-001-ONCALL; for a row that profile does not enable, PRODUCTION-COMPLETE means the server denial proof stays healthy through that window. A later profile names its own window in its approved profile (planning default 28 days). Platform RPO/RTO follow the OWNER-OPS-001-TARGETS evidence gate (README cross-spec conventions).
+
+## Ledger BM-242: retained-path and custody exception grants (b1231, CTO ruling, PROVISIONAL, owner confirms before main)
+
+- **RE-1** PROVISIONAL, NOT BUILT (needs a migration): an exception is drafted by a holder of `institution.retention_exception.draft` and approved by a different holder of `institution.retention_exception.approve`, both named by the institution's owner. It carries a reason, a scope and a required end date, ends by itself, never shortens a legal retention and never deletes. Both holders read it. A platform operator can neither grant nor approve it. Until the record exists, the retained-path and custody-exception sources keep refusing everyone.

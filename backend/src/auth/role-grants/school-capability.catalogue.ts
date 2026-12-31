@@ -162,6 +162,7 @@ export const SCHOOL_CAPABILITIES: Readonly<
   'alumni.job.post': { spec: '47:139', mfa: 'NONE' },
   'alumni.newsletter.approve': { spec: '47:173', mfa: 'REQUIRED' },
   'alumni.newsletter.compose': { spec: '47:173', mfa: 'NONE' },
+  'alumni.outcome_evidence.read': { spec: '49:750', mfa: 'NONE' },
   'alumni.profile_consent.award.link': { spec: '50:54', mfa: 'NONE' },
   'alumni.profile_consent.directory.administer': {
     spec: '50:36',

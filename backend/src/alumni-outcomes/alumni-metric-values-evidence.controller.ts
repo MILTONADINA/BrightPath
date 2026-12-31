@@ -24,6 +24,7 @@ import {
   AlumniOutcomesActivationGuard,
   AlumniOutcomesOperation,
 } from './alumni-outcomes-activation.guard';
+import { AdmitsSchoolGrant } from '../auth/role-grants/school-grant-door.helper';
 import { resolveAlumniOutcomesContext } from './alumni-outcomes-scope.helper';
 import { GovernedAlumniEvidenceService } from './governed-evidence/governed-alumni-evidence.service';
 import {
@@ -36,23 +37,26 @@ import {
   AlumniEvidenceSubmitDto,
 } from './dto/alumni-outcomes-evidence.dto';
 
+/** BM-242 EV-1: the named grant that reads evidence. */
+const EVIDENCE_READ = 'alumni.outcome_evidence.read';
 const ROW = 'BP-BLUEPRINT-0726-001';
 const FAMILY = 'METRIC_VALUES';
 
 /**
  * J177: metric values evidence. Submit (creator), publish (a different school-named approver),
- * and read. A correction is a newer receipt that supersedes the one in force; a
+ * and read (a named school grant). A correction is a newer receipt that supersedes the one in force; a
  * version ends when it expires. PROVISIONAL: submit and publish use the metric
  * activation capability, which nobody holds yet.
  */
 @ApiTags('Alumni Outcomes')
 @ApiBearerAuth('supabase-jwt')
 @Controller('alumni/outcomes/evidence/metric-values')
-@UseGuards(SupabaseGuard, RolesGuard, AlumniOutcomesActivationGuard)
+@UseGuards(SupabaseGuard)
 export class AlumniMetricValuesEvidenceController {
   constructor(private readonly evidence: GovernedAlumniEvidenceService) {}
 
   @Post()
+  @UseGuards(RolesGuard, AlumniOutcomesActivationGuard)
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
   @AlumniOutcomesOperation({ row: ROW, capability: CAP.METRIC_ACTIVATE })
   @ApiOperation({ summary: 'Submit a verified receipt for review' })
@@ -63,6 +67,7 @@ export class AlumniMetricValuesEvidenceController {
   }
 
   @Post(':id/publish')
+  @UseGuards(RolesGuard, AlumniOutcomesActivationGuard)
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
   @AlumniOutcomesOperation({ row: ROW, capability: CAP.METRIC_ACTIVATE })
   @ApiOperation({ summary: 'A different named approver publishes it' })
@@ -77,7 +82,8 @@ export class AlumniMetricValuesEvidenceController {
   }
 
   @Get()
-  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
+  @UseGuards(RolesGuard, AlumniOutcomesActivationGuard)
+  @AdmitsSchoolGrant(EVIDENCE_READ)
   @AlumniOutcomesOperation({ row: ROW, capability: CAP.METRIC_READ })
   @ApiOperation({ summary: 'Versions in force (keyset, <=100)' })
   @ApiResponse({ status: 200, type: AlumniEvidencePageView })
@@ -90,7 +96,8 @@ export class AlumniMetricValuesEvidenceController {
   }
 
   @Get(':subjectKey')
-  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
+  @UseGuards(RolesGuard, AlumniOutcomesActivationGuard)
+  @AdmitsSchoolGrant(EVIDENCE_READ)
   @AlumniOutcomesOperation({ row: ROW, capability: CAP.METRIC_READ })
   @ApiOperation({ summary: 'The version in force for one subject' })
   @ApiResponse({ status: 200, type: AlumniEvidenceVersionView })

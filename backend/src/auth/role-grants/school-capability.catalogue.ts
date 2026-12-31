@@ -182,8 +182,6 @@ export const SCHOOL_CAPABILITIES: Readonly<
   'assignment.grade': { spec: '64:131', mfa: 'NONE' },
   'assignment.lateness.review': { spec: '64:132', mfa: 'NONE' },
   'assignment.publish': { spec: '64:129', mfa: 'REQUIRED' },
-  // feature 78 FR-001 (PROVISIONAL): named-only; supervisor ruling 2026-12-23, owner confirms before main (ledger BM-033).
-  'audit.export': { spec: '78:41', mfa: 'REQUIRED' },
   'boarding.departure.record': { spec: '06:114', mfa: 'NONE' },
   'boarding.handover.record': { spec: '06:116', mfa: 'NONE' },
   'boarding.leave.approve': { spec: '06:112', mfa: 'NONE' },
@@ -580,6 +578,8 @@ export const SCHOOL_CAPABILITIES: Readonly<
   'webhook.revoke': { spec: '76:18', mfa: 'REQUIRED' },
   'webhook.rotate': { spec: '76:18', mfa: 'REQUIRED' },
   'webhook.verify': { spec: '76:18', mfa: 'REQUIRED' },
+  // feature 78 FR-001 (PROVISIONAL): named-only; supervisor ruling 2026-12-23, owner confirms before main (ledger BM-033).
+  'audit.export': { spec: '78:41', mfa: 'REQUIRED' },
 });
 
 /** Never held by one person at one school, in either order (FR-084). */

@@ -1,3 +1,4 @@
+import { Logger } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import {
   resolveActorRoleRows,
@@ -27,6 +28,8 @@ import {
   assertAuditExportScope,
   type AuditExportActor,
 } from './audit-export.helper';
+
+const logger = new Logger('AuditDisclosure');
 
 export type SecurityAuditRequest = AuditRequestLike & {
   organizationScope?: ActorOrganizationScope;
@@ -94,7 +97,9 @@ export async function resolveSecurityAuditActor(
         route: input.route,
         purpose: input.purpose ?? null,
         correlationId: auditCorrelationId(req),
-      }).catch(() => undefined);
+      }).catch(() =>
+        logger.error('audit.disclosure.denied receipt not persisted'),
+      );
     }
     throw auditDisclosureDenied();
   }

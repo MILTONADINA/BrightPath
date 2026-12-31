@@ -14,13 +14,14 @@ import {
   type Row,
 } from '../auth/role-grants/named-grant-route.spec-helper';
 import { ReleaseAdmissionGuard } from '../common/guards/release-admission.guard';
-import { SECURITY_AUDIT_CAPABILITIES } from '../common/capabilities/security-audit.capabilities';
-import type { PrismaService } from '../prisma/prisma.service';
-import { AuditModule } from './audit.module';
 import {
-  resolveSecurityAuditActor,
-  storedSecurityAuditCapabilities,
-} from './security-audit-actor.helper';
+  SECURITY_AUDIT_CAPABILITIES,
+  SECURITY_AUDIT_CAPABILITY_SOURCE,
+  type SecurityAuditCapabilitySource,
+} from '../common/capabilities/security-audit.capabilities';
+import { PrismaService } from '../prisma/prisma.service';
+import { AuditModule } from './audit.module';
+import { resolveSecurityAuditActor } from './security-audit-actor.helper';
 
 /**
  * Feature 78 FR-001 (BP-AUDIT-EXPORT-001): the export is admitted by the stored
@@ -151,10 +152,11 @@ describe('feature 78 FR-001 audit export admitted by a stored grant', () => {
   it('stops a long download at the next boundary once the grant is revoked', async () => {
     const made = world();
     const grant = made.named(CAPABILITY);
-    const prisma = made.db as unknown as PrismaService;
+    await serve(made);
+    const prisma = app!.get(PrismaService);
     const actor = await resolveSecurityAuditActor(
       prisma,
-      storedSecurityAuditCapabilities(prisma),
+      app!.get<SecurityAuditCapabilitySource>(SECURITY_AUDIT_CAPABILITY_SOURCE),
       { user: { sub: PERSON, tenant_id: TENANT }, headers: {} },
       {
         operation: 'EXPORT',

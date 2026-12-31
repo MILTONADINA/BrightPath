@@ -4,8 +4,8 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Alert, Button, Checkbox, Dialog, DialogActions, DialogContent, DialogTitle,
   FormControlLabel, Stack, Typography } from '@mui/material';
 import {
-  draftPublicationPolicy, fetchCurrentPublicationPolicy, fetchPublicationPolicyTemplate,
-  newIntentId, policyFailure, signPublicationPolicy,
+  draftPublicationPolicy, fetchCurrentPublicationPolicy, fetchOpenPublicationPolicyDraft,
+  fetchPublicationPolicyTemplate, newIntentId, policyBody, policyFailure, signPublicationPolicy,
   type PublicationPolicy, type PublicationPolicyBody,
 } from '@/lib/api/academic-publication/policy';
 
@@ -13,6 +13,7 @@ export function PublicationPolicySection({ organizationId }: { organizationId: s
   const cache = useQueryClient();
   const queryKey = ['publication-policy', organizationId];
   const current = useQuery({ queryKey, queryFn: fetchCurrentPublicationPolicy, retry: false });
+  const unsigned = useQuery({ queryKey: [...queryKey, 'open-draft'], queryFn: fetchOpenPublicationPolicyDraft, retry: false });
   const [body, setBody] = useState<PublicationPolicyBody | null>(null);
   const [draft, setDraft] = useState<PublicationPolicy | null>(null);
   const [busy, setBusy] = useState(false);
@@ -95,6 +96,15 @@ export function PublicationPolicySection({ organizationId }: { organizationId: s
       {!navigator.onLine && <Alert severity="warning">Online only. Nothing is saved locally.</Alert>}
       {message && <Alert severity={uncertain || refused ? 'warning' : 'info'} role="status">{message}</Alert>}
       {uncertain && <Typography>Unresolved attempt: draft {draft?.id ?? 'id not received'}; draft request {intentId}; sign request {signIntentId}. Keep these references for reconciliation. Creating or signing another draft here is blocked.</Typography>}
+      {!draft && unsigned.data?.policy && (
+        <Button disabled={blocked} onClick={() => {
+          const found = unsigned.data?.policy;
+          if (found) { setDraft(found); setBody(policyBody(found)); }
+        }}>
+          Open unsigned draft version {unsigned.data.policy.version}
+        </Button>
+      )}
+      {draft && <Alert severity="info">Another person signs this draft. The person who saved it is refused.</Alert>}
       <Button disabled={blocked || Boolean(draft)} onClick={() => void perform('template')}>Load template as prefill</Button>
       {body && (
         <Stack spacing={1}>

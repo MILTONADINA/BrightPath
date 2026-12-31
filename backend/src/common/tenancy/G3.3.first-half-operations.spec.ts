@@ -394,6 +394,7 @@ const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
   SCHOOL: [
     'academic.cohort.list',
     'publication.policy.template.read',
+            'publication.policy.draft.read',
             'publication.policy.draft.create',
     'publication.policy.sign',
     'identity.session.principal.revoke_all',

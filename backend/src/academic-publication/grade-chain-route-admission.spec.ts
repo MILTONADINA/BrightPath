@@ -60,6 +60,25 @@ const SIBLING: Record<string, string> = {
   [ADMIN]: SIBLING_ADMIN,
 };
 
+// FR-025: a second school administrator signs what the first drafted.
+const SECOND_ADMIN = '40000000-0000-4000-8000-0000000000ae';
+SIBLING[SECOND_ADMIN] = SIBLING_ADMIN;
+
+function seedSecondAdmin(store: Store): void {
+  for (const [table, key] of [
+    ['profiles', 'id'],
+    ['access_grants', 'principal_id'],
+  ]) {
+    const rows = store.db.rows(table);
+    const first = rows.find((row) => row[key] === ADMIN)!;
+    rows.push({
+      ...first,
+      ...(table === 'access_grants' ? { id: SECOND_ADMIN } : {}),
+      [key]: SECOND_ADMIN,
+    });
+  }
+}
+
 async function boot(store: Store): Promise<INestApplication> {
   const prisma = store.prisma;
   const module = await Test.createTestingModule({
@@ -146,6 +165,7 @@ const storedRows = (store: Store) =>
 describe('BP-ASSESSMENT-POLICY-001 BP-ASSESSMENT-DEFINE-001 BP-GRADE-DRAFT-001 BP-GRADE-SUBMIT-001 BP-GRADE-APPROVE-001 BP-GRADE-PUBLISH-001 BP-GRADE-CORRECT-001 BP-GRADE-WITHDRAW-001 FR-021 the declared guard chain of every grade route', () => {
   it('BP-GRADE-PUBLISH-001 FR-021 admits a grant-only holder on every route and refuses a sibling school and an impersonated session', async () => {
     const store = world();
+    seedSecondAdmin(store);
     const app = await boot(store);
     const table: string[] = [];
     /** Ids and names that belong to this school's chain. */
@@ -230,7 +250,7 @@ describe('BP-ASSESSMENT-POLICY-001 BP-ASSESSMENT-DEFINE-001 BP-GRADE-DRAFT-001 B
     ).toEqual([ORG, SIBLING_ORG].sort());
     await route(
       'publication policy sign',
-      ADMIN,
+      SECOND_ADMIN,
       'post',
       `/academic-publication/policy/drafts/${draftPolicy.id}/sign`,
     );

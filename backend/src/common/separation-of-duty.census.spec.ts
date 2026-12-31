@@ -586,6 +586,7 @@ const SINGLE_ACTOR_ENTRIES: readonly string[] = [
   // Calls of the academic set-up and role-grant screens: each names one actor
   // (PROVISIONAL: a policy signer may be its drafter; no spec asks for two).
   'publication.policy.template.read',
+  'publication.policy.draft.read',
   'publication.policy.draft.create',
   'publication.policy.sign',
   'classes.class.read',

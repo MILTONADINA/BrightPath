@@ -88,7 +88,9 @@ async function boot(grantTenant = TENANT_A) {
     supersede: jest.fn().mockResolvedValue({}),
     end: jest.fn().mockResolvedValue({}),
   };
-  const cohorts = { supersede: jest.fn().mockResolvedValue({}) };
+  const cohorts = {
+    supersede: jest.fn().mockResolvedValue({}),
+  };
   const module = await Test.createTestingModule({
     controllers: [
       AcademicPublicationPolicyController,
@@ -160,6 +162,33 @@ describe('J004 J046 J047 J048 admission of the academic screen writes', () => {
     await expect(
       loadSignedAcademicPolicy(db as never, actor),
     ).resolves.toMatchObject({ bulkGradeDraftEnabled: false });
+    await app.close();
+  });
+
+  it('FR-025 the drafter is refused as signer and a second holder reopens that exact draft', async () => {
+    const { app, policies } = await boot();
+    const server = app.getHttpServer();
+    const open = () =>
+      request(server)
+        .get('/academic-publication/policy/drafts/open')
+        .set('x-who', ADMIN)
+        .expect(200);
+    expect((await open()).body).toEqual({ policy: null });
+    const draft = await request(server)
+      .post(WRITES[0])
+      .set('x-who', STAFF)
+      .send(DRAFT)
+      .expect(201);
+    const id = (draft.body as { id: string }).id;
+    const sign = (who: string) =>
+      request(server)
+        .post(`/academic-publication/policy/drafts/${id}/sign`)
+        .set('x-who', who);
+    await sign(STAFF).expect(409);
+    expect(policies[0].signed_at).toBeNull();
+    expect((await open()).body).toMatchObject({ policy: { id } });
+    await sign(ADMIN).expect(201);
+    expect((await open()).body).toEqual({ policy: null });
     await app.close();
   });
 

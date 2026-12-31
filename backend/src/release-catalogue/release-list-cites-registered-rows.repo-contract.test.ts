@@ -619,6 +619,12 @@ const PENDING_REGISTRATION = [
     ledger: 'BM-296',
   },
   {
+    operation: 'publication.policy.draft.read',
+    requirement: 'publication.policy.draft.read',
+    binding: 'GET /api/v1/academic-publication/policy/drafts/open',
+    ledger: 'BM-296',
+  },
+  {
     operation: 'publication.policy.draft.create',
     requirement: 'publication.policy.draft.create',
     binding: 'POST /api/v1/academic-publication/policy/drafts',

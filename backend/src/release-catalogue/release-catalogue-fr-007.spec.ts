@@ -314,6 +314,8 @@ const PINNED: Record<string, string> = {
   'students.picker.list': 'GET /api/v1/students/picker',
   'publication.policy.template.read':
     'GET /api/v1/academic-publication/policy/template',
+  'publication.policy.draft.read':
+    'GET /api/v1/academic-publication/policy/drafts/open',
   'publication.policy.draft.create':
     'POST /api/v1/academic-publication/policy/drafts',
   'publication.policy.sign':

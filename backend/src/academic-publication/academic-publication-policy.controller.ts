@@ -65,6 +65,16 @@ export class AcademicPublicationPolicyController {
     return this.policies.current(await admitAcademicPolicy(this.prisma, req));
   }
 
+  @Get('drafts/open')
+  @ApiOperation({
+    summary:
+      'Read the newest unsigned policy draft for a second person to sign, or null',
+  })
+  @ProjectedResponse(AcademicPublicationPolicyCurrentDto)
+  async openDraft(@Req() req: AcademicPublicationRequest) {
+    return this.policies.openDraft(await admitAcademicPolicy(this.prisma, req));
+  }
+
   @Get('template')
   @ApiOperation({
     summary: 'Read v1 prefill only; never stores or signs policy (D3/LB-07)',

@@ -56,6 +56,8 @@ beforeEach(() => {
 describe('B1231-AC3 staff record from the assignment screen', () => {
   it('B1231-AC3: hires a chosen member at the granted school, then offers that staff record', async () => {
     admitted.add('BP-GRANT-ISSUE-001');
+    // The staff list is read by a holder of the assignment operation.
+    admitted.add('BP-ACADEMIC-ASSIGNMENT-001');
     const user = userEvent.setup();
     mount();
     await user.click(await screen.findByRole('button', { name: 'Add a staff record' }));

@@ -21,6 +21,8 @@ import {
 } from '../auth/role-grants/role-grants.spec-helper';
 
 const actor = actorFor(TEACHER);
+// FR-025: the signer is another person than the drafter.
+const signer = { ...actor, actorId: uuid() };
 const values: AcademicPublicationPolicyDraftDto = {
   moderation_required: false,
   appeal_enabled: false,
@@ -73,7 +75,7 @@ it('BP-ASSESSMENT-POLICY-001 draft then sign enables only that school and audits
   await expect(
     loadSignedAcademicPolicy(db.asPrisma(), actor),
   ).rejects.toMatchObject({ code: 'ACADEMIC.POLICY.NOT_SIGNED' });
-  await service.sign(actor, row.id);
+  await service.sign(signer, row.id);
   await expect(
     loadSignedAcademicPolicy(db.asPrisma(), actor),
   ).resolves.toMatchObject({
@@ -106,7 +108,7 @@ it('BP-ASSESSMENT-POLICY-001 draft then sign enables only that school and audits
 it('BP-ASSESSMENT-POLICY-001 draft and sign each append one chained MUTATION fact', async () => {
   const { db, service } = setup();
   const row = await service.draft(actor, values);
-  await service.sign(actor, row.id);
+  await service.sign(signer, row.id);
   expect(
     db.rows('audit_facts').map((r) => [r.catalogue_operation_id, r.target_ref]),
   ).toEqual([
@@ -117,7 +119,7 @@ it('BP-ASSESSMENT-POLICY-001 draft and sign each append one chained MUTATION fac
     tenant_id: actor.tenantId,
     organization_id: actor.organizationId,
     fact_class: 'MUTATION',
-    principal_id: actor.actorId,
+    principal_id: signer.actorId,
     decision: 'ALLOWED',
   });
 });
@@ -137,14 +139,14 @@ it('BP-ASSESSMENT-POLICY-001 a failed chained fact write rolls the draft back', 
 it('BP-ASSESSMENT-POLICY-001 re-sign and superseded signing conflict; newer signed version supersedes prior', async () => {
   const { db, service } = setup();
   const first = await service.draft(actor, values);
-  await service.sign(actor, first.id);
-  await expect(service.sign(actor, first.id)).rejects.toMatchObject({
+  await service.sign(signer, first.id);
+  await expect(service.sign(signer, first.id)).rejects.toMatchObject({
     code: 'ACADEMIC.POLICY.CONFLICT',
   });
   const second = await service.draft(actor, values);
   expect(second.version).toBe(2);
-  await service.sign(actor, second.id);
-  await expect(service.sign(actor, first.id)).rejects.toMatchObject({
+  await service.sign(signer, second.id);
+  await expect(service.sign(signer, first.id)).rejects.toMatchObject({
     code: 'ACADEMIC.POLICY.CONFLICT',
   });
   expect(
@@ -155,12 +157,25 @@ it('BP-ASSESSMENT-POLICY-001 re-sign and superseded signing conflict; newer sign
   ).resolves.toMatchObject({ id: second.id });
 });
 
+it('BP-ASSESSMENT-POLICY-001 FR-025 refuses the drafter, and a draft with no recorded drafter, as signer', async () => {
+  const { db, service } = setup();
+  const row = await service.draft(actor, values);
+  await expect(service.sign(actor, row.id)).rejects.toMatchObject({
+    code: 'ACADEMIC.POLICY.CONFLICT',
+  });
+  db.rows('academic_publication_policies')[0].drafted_by = null;
+  await expect(service.sign(signer, row.id)).rejects.toMatchObject({
+    code: 'ACADEMIC.POLICY.CONFLICT',
+  });
+  expect(db.rows('academic_publication_policies')[0].signed_at).toBeNull();
+});
+
 it('BP-ASSESSMENT-POLICY-001 older unsigned drafts cannot replace a newer signed version', async () => {
   const { service } = setup();
   const first = await service.draft(actor, values);
   const second = await service.draft(actor, values);
-  await service.sign(actor, second.id);
-  await expect(service.sign(actor, first.id)).rejects.toMatchObject({
+  await service.sign(signer, second.id);
+  await expect(service.sign(signer, first.id)).rejects.toMatchObject({
     code: 'ACADEMIC.POLICY.CONFLICT',
   });
 });
@@ -175,7 +190,7 @@ it.each(['moderation_required', 'appeal_enabled'] as const)(
     expect(db.tables).toEqual({});
     const row = await service.draft(actor, values);
     db.rows('academic_publication_policies')[0][stage] = true;
-    await expect(service.sign(actor, row.id)).rejects.toMatchObject({
+    await expect(service.sign(signer, row.id)).rejects.toMatchObject({
       code: 'ACADEMIC.POLICY.STAGE_UNAVAILABLE_V1',
     });
     expect(db.rows('audit_logs')).toHaveLength(1);
@@ -202,8 +217,8 @@ it('BP-ASSESSMENT-POLICY-001 two concurrent draft signs have exactly one winner 
   const first = await service.draft(actor, values);
   const second = await service.draft(actor, values);
   const results = await Promise.allSettled([
-    service.sign(actor, first.id),
-    service.sign(actor, second.id),
+    service.sign(signer, first.id),
+    service.sign(signer, second.id),
   ]);
   expect(results.filter((r) => r.status === 'fulfilled')).toHaveLength(1);
   expect(results.filter((r) => r.status === 'rejected')).toEqual([

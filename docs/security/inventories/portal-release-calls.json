@@ -11,13 +11,13 @@
     "docs/security/inventories/portal-release-calls.allow.json"
   ],
   "enabled_requirement_count": 55,
-  "catalogue_entry_count": 413,
+  "catalogue_entry_count": 414,
   "counts": {
     "OK": 109,
-    "UNCATALOGUED": 3931,
+    "UNCATALOGUED": 3932,
     "NOT-ENABLED": 764
   },
-  "failures": 4695,
+  "failures": 4696,
   "screens": [
     {
       "route": "/teacher/home",
@@ -792,7 +792,7 @@
         "BP-GRADE-WITHDRAW-001"
       ],
       "reason": "List A rows 20,29-35: staff academic publication; no learner audience, appeals or report-card generation implied.",
-      "call_sites": 22
+      "call_sites": 23
     },
     {
       "route": "/academic/assessment-definitions",
@@ -8219,15 +8219,15 @@
       "requirement_id": null,
       "enabled_in_profile": false,
       "verdict": "UNCATALOGUED",
-      "location": "apps/portal/src/lib/api/academic-publication/policy.ts:36",
+      "location": "apps/portal/src/lib/api/academic-publication/policy.ts:37",
       "column": 26,
       "source_path": "{*}",
-      "expression": "backendApi.get<PublicationPolicyBody>(",
+      "expression": "backendApi.get<CurrentPublicationPolicy>(",
       "import_chain": [
         "apps/portal/src/routes/shared.routes.imports.ts:98",
         "apps/portal/src/pages/academic/AssessmentPolicyManager.tsx:290",
         "apps/portal/src/components/academic-publication-policy/PublicationPolicySection.tsx:12",
-        "apps/portal/src/lib/api/academic-publication/policy.ts:35"
+        "apps/portal/src/lib/api/academic-publication/policy.ts:36"
       ],
       "allowlist_reason": null
     },
@@ -8235,20 +8235,20 @@
       "screen": "AssessmentPolicyManager",
       "route": "/academic/assessment-policies",
       "operation": "(no generated operation)",
-      "binding": "POST :dynamic",
+      "binding": "GET :dynamic",
       "catalogue_id": null,
       "requirement_id": null,
       "enabled_in_profile": false,
       "verdict": "UNCATALOGUED",
-      "location": "apps/portal/src/lib/api/academic-publication/policy.ts:51",
+      "location": "apps/portal/src/lib/api/academic-publication/policy.ts:43",
       "column": 26,
       "source_path": "{*}",
-      "expression": "backendApi.post<PublicationPolicy>(",
+      "expression": "backendApi.get<PublicationPolicyBody>(",
       "import_chain": [
         "apps/portal/src/routes/shared.routes.imports.ts:98",
         "apps/portal/src/pages/academic/AssessmentPolicyManager.tsx:290",
         "apps/portal/src/components/academic-publication-policy/PublicationPolicySection.tsx:12",
-        "apps/portal/src/lib/api/academic-publication/policy.ts:50"
+        "apps/portal/src/lib/api/academic-publication/policy.ts:42"
       ],
       "allowlist_reason": null
     },
@@ -8270,6 +8270,27 @@
         "apps/portal/src/pages/academic/AssessmentPolicyManager.tsx:290",
         "apps/portal/src/components/academic-publication-policy/PublicationPolicySection.tsx:12",
         "apps/portal/src/lib/api/academic-publication/policy.ts:57"
+      ],
+      "allowlist_reason": null
+    },
+    {
+      "screen": "AssessmentPolicyManager",
+      "route": "/academic/assessment-policies",
+      "operation": "(no generated operation)",
+      "binding": "POST :dynamic",
+      "catalogue_id": null,
+      "requirement_id": null,
+      "enabled_in_profile": false,
+      "verdict": "UNCATALOGUED",
+      "location": "apps/portal/src/lib/api/academic-publication/policy.ts:65",
+      "column": 26,
+      "source_path": "{*}",
+      "expression": "backendApi.post<PublicationPolicy>(",
+      "import_chain": [
+        "apps/portal/src/routes/shared.routes.imports.ts:98",
+        "apps/portal/src/pages/academic/AssessmentPolicyManager.tsx:290",
+        "apps/portal/src/components/academic-publication-policy/PublicationPolicySection.tsx:12",
+        "apps/portal/src/lib/api/academic-publication/policy.ts:64"
       ],
       "allowlist_reason": null
     },
@@ -34229,14 +34250,14 @@
       "requirement_id": "BP-ATTENDANCE-POLICY-001",
       "enabled_in_profile": true,
       "verdict": "OK",
-      "location": "apps/portal/src/lib/api/attendance-configured.ts:157",
+      "location": "apps/portal/src/lib/api/attendance-configured.ts:123",
       "column": 28,
       "source_path": "/attendance/policies/current",
       "expression": "backendApi.get<AttendancePolicyVersion>('/attendance/policies/current')",
       "import_chain": [
         "apps/portal/src/routes/shared.routes.imports.ts:88",
         "apps/portal/src/pages/attendance/ConfiguredSessionMark.tsx:41",
-        "apps/portal/src/lib/api/attendance-configured.ts:155"
+        "apps/portal/src/lib/api/attendance-configured.ts:121"
       ],
       "allowlist_reason": null
     },
@@ -34249,7 +34270,7 @@
       "requirement_id": "BP-ATTENDANCE-SESSION-001",
       "enabled_in_profile": true,
       "verdict": "OK",
-      "location": "apps/portal/src/lib/api/attendance-configured.ts:190",
+      "location": "apps/portal/src/lib/api/attendance-configured.ts:163",
       "column": 26,
       "source_path": "/attendance/configured-sessions",
       "expression": "backendApi.post<ConfiguredSession>(",
@@ -34257,7 +34278,7 @@
         "apps/portal/src/routes/shared.routes.imports.ts:88",
         "apps/portal/src/pages/attendance/ConfiguredSessionMark.tsx:41",
         "apps/portal/src/pages/attendance/configured/useConfiguredMarking.ts:94",
-        "apps/portal/src/lib/api/attendance-configured.ts:187"
+        "apps/portal/src/lib/api/attendance-configured.ts:160"
       ],
       "allowlist_reason": null
     },
@@ -34270,7 +34291,7 @@
       "requirement_id": "BP-ATTENDANCE-PROJECTION-001",
       "enabled_in_profile": true,
       "verdict": "OK",
-      "location": "apps/portal/src/lib/api/attendance-configured.ts:211",
+      "location": "apps/portal/src/lib/api/attendance-configured.ts:184",
       "column": 26,
       "source_path": "/attendance/configured-sessions/{*}",
       "expression": "backendApi.get<ConfiguredSession>(",
@@ -34278,7 +34299,7 @@
         "apps/portal/src/routes/shared.routes.imports.ts:88",
         "apps/portal/src/pages/attendance/ConfiguredSessionMark.tsx:41",
         "apps/portal/src/pages/attendance/configured/useConfiguredMarking.ts:94",
-        "apps/portal/src/lib/api/attendance-configured.ts:210"
+        "apps/portal/src/lib/api/attendance-configured.ts:183"
       ],
       "allowlist_reason": null
     },
@@ -34291,7 +34312,7 @@
       "requirement_id": "BP-ATTENDANCE-PROJECTION-001",
       "enabled_in_profile": true,
       "verdict": "OK",
-      "location": "apps/portal/src/lib/api/attendance-configured.ts:229",
+      "location": "apps/portal/src/lib/api/attendance-configured.ts:202",
       "column": 28,
       "source_path": "/attendance/configured-sessions/{*}/roster",
       "expression": "backendApi.get<CursorPage<ConfiguredRosterEntry>>(",
@@ -34299,7 +34320,7 @@
         "apps/portal/src/routes/shared.routes.imports.ts:88",
         "apps/portal/src/pages/attendance/ConfiguredSessionMark.tsx:41",
         "apps/portal/src/pages/attendance/configured/useConfiguredMarking.ts:94",
-        "apps/portal/src/lib/api/attendance-configured.ts:225"
+        "apps/portal/src/lib/api/attendance-configured.ts:198"
       ],
       "allowlist_reason": null
     },
@@ -34312,7 +34333,7 @@
       "requirement_id": "BP-ATTENDANCE-COMMIT-001",
       "enabled_in_profile": true,
       "verdict": "OK",
-      "location": "apps/portal/src/lib/api/attendance-configured.ts:244",
+      "location": "apps/portal/src/lib/api/attendance-configured.ts:217",
       "column": 26,
       "source_path": "/attendance/configured-sessions/{*}/commits",
       "expression": "backendApi.post<ConfiguredCommit>(",
@@ -34320,7 +34341,7 @@
         "apps/portal/src/routes/shared.routes.imports.ts:88",
         "apps/portal/src/pages/attendance/ConfiguredSessionMark.tsx:41",
         "apps/portal/src/pages/attendance/configured/useConfiguredMarking.ts:94",
-        "apps/portal/src/lib/api/attendance-configured.ts:240"
+        "apps/portal/src/lib/api/attendance-configured.ts:213"
       ],
       "allowlist_reason": null
     },
@@ -34333,7 +34354,7 @@
       "requirement_id": "BP-ATTENDANCE-MARKABLE-CLASS-LIST-001",
       "enabled_in_profile": false,
       "verdict": "NOT-ENABLED",
-      "location": "apps/portal/src/lib/api/attendance-configured.ts:270",
+      "location": "apps/portal/src/lib/api/attendance-configured.ts:243",
       "column": 28,
       "source_path": "/attendance/markable-classes",
       "expression": "backendApi.get<CursorPage<MarkableCohort> | MarkableCohort[]>(",
@@ -34341,7 +34362,7 @@
         "apps/portal/src/routes/shared.routes.imports.ts:88",
         "apps/portal/src/pages/attendance/ConfiguredSessionMark.tsx:41",
         "apps/portal/src/pages/attendance/ConfiguredSessionMark.tsx:36",
-        "apps/portal/src/lib/api/attendance-configured.ts:266"
+        "apps/portal/src/lib/api/attendance-configured.ts:239"
       ],
       "allowlist_reason": null
     },
@@ -35762,7 +35783,7 @@
       "requirement_id": "BP-ATTENDANCE-SESSION-001",
       "enabled_in_profile": true,
       "verdict": "OK",
-      "location": "apps/portal/src/lib/api/attendance-configured.ts:190",
+      "location": "apps/portal/src/lib/api/attendance-configured.ts:163",
       "column": 26,
       "source_path": "/attendance/configured-sessions",
       "expression": "backendApi.post<ConfiguredSession>(",
@@ -35771,7 +35792,7 @@
         "apps/portal/src/pages/MarkAttendance.tsx:261",
         "apps/portal/src/pages/MarkAttendance.tsx:27",
         "apps/portal/src/pages/useConfiguredAttendanceSession.ts:42",
-        "apps/portal/src/lib/api/attendance-configured.ts:187"
+        "apps/portal/src/lib/api/attendance-configured.ts:160"
       ],
       "allowlist_reason": null
     },
@@ -35784,7 +35805,7 @@
       "requirement_id": "BP-ATTENDANCE-PROJECTION-001",
       "enabled_in_profile": true,
       "verdict": "OK",
-      "location": "apps/portal/src/lib/api/attendance-configured.ts:211",
+      "location": "apps/portal/src/lib/api/attendance-configured.ts:184",
       "column": 26,
       "source_path": "/attendance/configured-sessions/{*}",
       "expression": "backendApi.get<ConfiguredSession>(",
@@ -35793,8 +35814,8 @@
         "apps/portal/src/pages/MarkAttendance.tsx:261",
         "apps/portal/src/pages/MarkAttendance.tsx:27",
         "apps/portal/src/pages/useConfiguredAttendanceSession.ts:42",
-        "apps/portal/src/lib/api/attendance-configured.ts:301",
-        "apps/portal/src/lib/api/attendance-configured.ts:210"
+        "apps/portal/src/lib/api/attendance-configured.ts:274",
+        "apps/portal/src/lib/api/attendance-configured.ts:183"
       ],
       "allowlist_reason": null
     },
@@ -35807,7 +35828,7 @@
       "requirement_id": "BP-ATTENDANCE-PROJECTION-001",
       "enabled_in_profile": true,
       "verdict": "OK",
-      "location": "apps/portal/src/lib/api/attendance-configured.ts:229",
+      "location": "apps/portal/src/lib/api/attendance-configured.ts:202",
       "column": 28,
       "source_path": "/attendance/configured-sessions/{*}/roster",
       "expression": "backendApi.get<CursorPage<ConfiguredRosterEntry>>(",
@@ -35816,8 +35837,8 @@
         "apps/portal/src/pages/MarkAttendance.tsx:261",
         "apps/portal/src/pages/MarkAttendance.tsx:27",
         "apps/portal/src/pages/useConfiguredAttendanceSession.ts:42",
-        "apps/portal/src/lib/api/attendance-configured.ts:302",
-        "apps/portal/src/lib/api/attendance-configured.ts:225"
+        "apps/portal/src/lib/api/attendance-configured.ts:275",
+        "apps/portal/src/lib/api/attendance-configured.ts:198"
       ],
       "allowlist_reason": null
     },
@@ -35830,7 +35851,7 @@
       "requirement_id": "BP-ATTENDANCE-COMMIT-001",
       "enabled_in_profile": true,
       "verdict": "OK",
-      "location": "apps/portal/src/lib/api/attendance-configured.ts:244",
+      "location": "apps/portal/src/lib/api/attendance-configured.ts:217",
       "column": 26,
       "source_path": "/attendance/configured-sessions/{*}/commits",
       "expression": "backendApi.post<ConfiguredCommit>(",
@@ -35839,7 +35860,7 @@
         "apps/portal/src/pages/MarkAttendance.tsx:261",
         "apps/portal/src/pages/MarkAttendance.tsx:27",
         "apps/portal/src/pages/useConfiguredAttendanceSession.ts:42",
-        "apps/portal/src/lib/api/attendance-configured.ts:240"
+        "apps/portal/src/lib/api/attendance-configured.ts:213"
       ],
       "allowlist_reason": null
     },
@@ -35852,7 +35873,7 @@
       "requirement_id": "BP-ATTENDANCE-POLICY-001",
       "enabled_in_profile": true,
       "verdict": "OK",
-      "location": "apps/portal/src/lib/api/attendance-configured.ts:297",
+      "location": "apps/portal/src/lib/api/attendance-configured.ts:270",
       "column": 26,
       "source_path": "/attendance/policies/current",
       "expression": "backendApi.get<ConfiguredAttendancePolicy>('/attendance/policies/current')",
@@ -35861,7 +35882,7 @@
         "apps/portal/src/pages/MarkAttendance.tsx:261",
         "apps/portal/src/pages/MarkAttendance.tsx:27",
         "apps/portal/src/pages/useConfiguredAttendanceSession.ts:42",
-        "apps/portal/src/lib/api/attendance-configured.ts:296"
+        "apps/portal/src/lib/api/attendance-configured.ts:269"
       ],
       "allowlist_reason": null
     },
@@ -38466,14 +38487,14 @@
       "requirement_id": "BP-ATTENDANCE-POLICY-001",
       "enabled_in_profile": true,
       "verdict": "OK",
-      "location": "apps/portal/src/lib/api/attendance-configured.ts:134",
+      "location": "apps/portal/src/lib/api/attendance-configured.ts:100",
       "column": 26,
       "source_path": "/attendance/policies",
       "expression": "backendApi.post<AttendancePolicyVersion>(",
       "import_chain": [
         "apps/portal/src/routes/shared.routes.imports.ts:87",
         "apps/portal/src/pages/attendance/AttendancePolicyAdmin.tsx:33",
-        "apps/portal/src/lib/api/attendance-configured.ts:130"
+        "apps/portal/src/lib/api/attendance-configured.ts:96"
       ],
       "allowlist_reason": null
     },
@@ -38486,14 +38507,14 @@
       "requirement_id": "BP-ATTENDANCE-POLICY-001",
       "enabled_in_profile": true,
       "verdict": "OK",
-      "location": "apps/portal/src/lib/api/attendance-configured.ts:146",
+      "location": "apps/portal/src/lib/api/attendance-configured.ts:112",
       "column": 26,
       "source_path": "/attendance/policies/{*}/publish",
       "expression": "backendApi.post<AttendancePolicyVersion>(",
       "import_chain": [
         "apps/portal/src/routes/shared.routes.imports.ts:87",
         "apps/portal/src/pages/attendance/AttendancePolicyAdmin.tsx:33",
-        "apps/portal/src/lib/api/attendance-configured.ts:142"
+        "apps/portal/src/lib/api/attendance-configured.ts:108"
       ],
       "allowlist_reason": null
     },
@@ -38506,14 +38527,14 @@
       "requirement_id": "BP-ATTENDANCE-POLICY-001",
       "enabled_in_profile": true,
       "verdict": "OK",
-      "location": "apps/portal/src/lib/api/attendance-configured.ts:157",
+      "location": "apps/portal/src/lib/api/attendance-configured.ts:123",
       "column": 28,
       "source_path": "/attendance/policies/current",
       "expression": "backendApi.get<AttendancePolicyVersion>('/attendance/policies/current')",
       "import_chain": [
         "apps/portal/src/routes/shared.routes.imports.ts:87",
         "apps/portal/src/pages/attendance/AttendancePolicyAdmin.tsx:33",
-        "apps/portal/src/lib/api/attendance-configured.ts:155"
+        "apps/portal/src/lib/api/attendance-configured.ts:121"
       ],
       "allowlist_reason": null
     },
@@ -38526,14 +38547,14 @@
       "requirement_id": "BP-ATTENDANCE-POLICY-001",
       "enabled_in_profile": true,
       "verdict": "OK",
-      "location": "apps/portal/src/lib/api/attendance-configured.ts:170",
+      "location": "apps/portal/src/lib/api/attendance-configured.ts:138",
       "column": 26,
       "source_path": "/attendance/policies",
       "expression": "backendApi.get<CursorPage<AttendancePolicyVersion>>(",
       "import_chain": [
         "apps/portal/src/routes/shared.routes.imports.ts:87",
         "apps/portal/src/pages/attendance/AttendancePolicyAdmin.tsx:33",
-        "apps/portal/src/lib/api/attendance-configured.ts:166"
+        "apps/portal/src/lib/api/attendance-configured.ts:132"
       ],
       "allowlist_reason": null
     },
@@ -104285,14 +104306,14 @@
       "requirement_id": "BP-ATTENDANCE-POLICY-001",
       "enabled_in_profile": true,
       "verdict": "OK",
-      "location": "apps/portal/src/lib/api/attendance-configured.ts:157",
+      "location": "apps/portal/src/lib/api/attendance-configured.ts:123",
       "column": 28,
       "source_path": "/attendance/policies/current",
       "expression": "backendApi.get<AttendancePolicyVersion>('/attendance/policies/current')",
       "import_chain": [
         "apps/portal/src/routes/shared.routes.imports.ts:88",
         "apps/portal/src/pages/attendance/ConfiguredSessionMark.tsx:41",
-        "apps/portal/src/lib/api/attendance-configured.ts:155"
+        "apps/portal/src/lib/api/attendance-configured.ts:121"
       ],
       "allowlist_reason": null
     },
@@ -104305,7 +104326,7 @@
       "requirement_id": "BP-ATTENDANCE-SESSION-001",
       "enabled_in_profile": true,
       "verdict": "OK",
-      "location": "apps/portal/src/lib/api/attendance-configured.ts:190",
+      "location": "apps/portal/src/lib/api/attendance-configured.ts:163",
       "column": 26,
       "source_path": "/attendance/configured-sessions",
       "expression": "backendApi.post<ConfiguredSession>(",
@@ -104313,7 +104334,7 @@
         "apps/portal/src/routes/shared.routes.imports.ts:88",
         "apps/portal/src/pages/attendance/ConfiguredSessionMark.tsx:41",
         "apps/portal/src/pages/attendance/configured/useConfiguredMarking.ts:94",
-        "apps/portal/src/lib/api/attendance-configured.ts:187"
+        "apps/portal/src/lib/api/attendance-configured.ts:160"
       ],
       "allowlist_reason": null
     },
@@ -104326,7 +104347,7 @@
       "requirement_id": "BP-ATTENDANCE-PROJECTION-001",
       "enabled_in_profile": true,
       "verdict": "OK",
-      "location": "apps/portal/src/lib/api/attendance-configured.ts:211",
+      "location": "apps/portal/src/lib/api/attendance-configured.ts:184",
       "column": 26,
       "source_path": "/attendance/configured-sessions/{*}",
       "expression": "backendApi.get<ConfiguredSession>(",
@@ -104334,7 +104355,7 @@
         "apps/portal/src/routes/shared.routes.imports.ts:88",
         "apps/portal/src/pages/attendance/ConfiguredSessionMark.tsx:41",
         "apps/portal/src/pages/attendance/configured/useConfiguredMarking.ts:94",
-        "apps/portal/src/lib/api/attendance-configured.ts:210"
+        "apps/portal/src/lib/api/attendance-configured.ts:183"
       ],
       "allowlist_reason": null
     },
@@ -104347,7 +104368,7 @@
       "requirement_id": "BP-ATTENDANCE-PROJECTION-001",
       "enabled_in_profile": true,
       "verdict": "OK",
-      "location": "apps/portal/src/lib/api/attendance-configured.ts:229",
+      "location": "apps/portal/src/lib/api/attendance-configured.ts:202",
       "column": 28,
       "source_path": "/attendance/configured-sessions/{*}/roster",
       "expression": "backendApi.get<CursorPage<ConfiguredRosterEntry>>(",
@@ -104355,7 +104376,7 @@
         "apps/portal/src/routes/shared.routes.imports.ts:88",
         "apps/portal/src/pages/attendance/ConfiguredSessionMark.tsx:41",
         "apps/portal/src/pages/attendance/configured/useConfiguredMarking.ts:94",
-        "apps/portal/src/lib/api/attendance-configured.ts:225"
+        "apps/portal/src/lib/api/attendance-configured.ts:198"
       ],
       "allowlist_reason": null
     },
@@ -104368,7 +104389,7 @@
       "requirement_id": "BP-ATTENDANCE-COMMIT-001",
       "enabled_in_profile": true,
       "verdict": "OK",
-      "location": "apps/portal/src/lib/api/attendance-configured.ts:244",
+      "location": "apps/portal/src/lib/api/attendance-configured.ts:217",
       "column": 26,
       "source_path": "/attendance/configured-sessions/{*}/commits",
       "expression": "backendApi.post<ConfiguredCommit>(",
@@ -104376,7 +104397,7 @@
         "apps/portal/src/routes/shared.routes.imports.ts:88",
         "apps/portal/src/pages/attendance/ConfiguredSessionMark.tsx:41",
         "apps/portal/src/pages/attendance/configured/useConfiguredMarking.ts:94",
-        "apps/portal/src/lib/api/attendance-configured.ts:240"
+        "apps/portal/src/lib/api/attendance-configured.ts:213"
       ],
       "allowlist_reason": null
     },
@@ -104389,7 +104410,7 @@
       "requirement_id": "BP-ATTENDANCE-MARKABLE-CLASS-LIST-001",
       "enabled_in_profile": false,
       "verdict": "NOT-ENABLED",
-      "location": "apps/portal/src/lib/api/attendance-configured.ts:270",
+      "location": "apps/portal/src/lib/api/attendance-configured.ts:243",
       "column": 28,
       "source_path": "/attendance/markable-classes",
       "expression": "backendApi.get<CursorPage<MarkableCohort> | MarkableCohort[]>(",
@@ -104397,7 +104418,7 @@
         "apps/portal/src/routes/shared.routes.imports.ts:88",
         "apps/portal/src/pages/attendance/ConfiguredSessionMark.tsx:41",
         "apps/portal/src/pages/attendance/ConfiguredSessionMark.tsx:36",
-        "apps/portal/src/lib/api/attendance-configured.ts:266"
+        "apps/portal/src/lib/api/attendance-configured.ts:239"
       ],
       "allowlist_reason": null
     },

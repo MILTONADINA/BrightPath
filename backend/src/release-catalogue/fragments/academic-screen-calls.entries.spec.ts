@@ -17,7 +17,7 @@ import { ACADEMIC_SCREEN_CATALOGUE_ENTRIES as entries } from './academic-screen-
 
 describe('academic screen calls release-catalogue entries', () => {
   it('passes the entry and authentication-class rules under its own id', () => {
-    expect(entries).toHaveLength(5);
+    expect(entries).toHaveLength(6);
     expect(entries.flatMap(validateCatalogueEntry)).toEqual([]);
     expect(authenticationClassFindings(entries)).toEqual([]);
     for (const entry of entries) {

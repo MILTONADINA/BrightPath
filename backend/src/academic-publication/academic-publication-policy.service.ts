@@ -83,6 +83,16 @@ export class AcademicPublicationPolicyService {
     return { policy };
   }
 
+  /** The newest version when it is still an unsigned draft, else null. */
+  async openDraft(actor: AcademicPolicyActor) {
+    const latest = await this.prisma.academic_publication_policies.findFirst({
+      where: scope(actor),
+      orderBy: { version: 'desc' },
+    });
+    const open = latest && !latest.signed_at && !latest.superseded_at;
+    return { policy: open ? latest : null };
+  }
+
   /** D3/LB-07: prefill only. Never persists or signs a school policy. */
   template() {
     return {
@@ -116,6 +126,7 @@ export class AcademicPublicationPolicyService {
           appeal_evidence_minimum: values.appeal_evidence_minimum,
           bulk_attendance_enabled: values.bulk_attendance_enabled,
           bulk_grade_draft_enabled: values.bulk_grade_draft_enabled,
+          drafted_by: actor.actorId,
           signed_at: null,
           signed_by: null,
           superseded_at: null,
@@ -137,6 +148,13 @@ export class AcademicPublicationPolicyService {
           'Policy draft not found',
         );
       if (row.signed_at || row.superseded_at) throw conflict();
+      // FR-025: a second person signs; a draft with no recorded drafter cannot
+      // prove that and is saved again.
+      if (!row.drafted_by || row.drafted_by === actor.actorId)
+        throw new DomainException(
+          ErrorCode.ACADEMIC_POLICY_CONFLICT,
+          'Another person than the one who saved this draft must sign it',
+        );
       assertV1(row);
       // Serializable predicate reads fence concurrent signs, including the
       // first policy (where there is no existing current row to lock).

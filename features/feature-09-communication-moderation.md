@@ -472,6 +472,31 @@ The portal component remains unmounted under ROUTE_CLASSIFICATION's APP
 composition families. Its contradictory generic portal screen paragraph above
 does not widen that boundary. No grant source, provider or profile is enabled.
 
+**School audience and quiet-hours lifecycle (J009, J010; PROVISIONAL b1229).**
+Drafting an audience and listing its member candidates are admitted by the
+stored `communication.dispatch` school grant alone, on a session that proved the
+second factor the capability requires. No role row is read: the grant of that
+school is the recipient-link sight for the names the draft may carry (the owner
+confirms this before main). Publishing stays with a school-named approver who did
+not draft. The list reads are keyset paged (`LIVE_KEYSET`, `limit` <= 100,
+`after` = the `next_cursor` of the page before). A screen may draft a successor
+of a published version in force (`supersedes_audience_id`); the old version stays
+in force until the successor is published. Establishing a recipient link keeps
+the FR-015 role rule unchanged. A screen at `/communication/recipient-links`
+establishes a link from a picked learner and guardian; it has no menu entry,
+because no projected capability id opens it. The staging capability projection,
+and no release-restricted runtime, answers
+`BP-COMMS-AUDIENCE-DRAFT-001` and `BP-COMMS-QUIET-HOURS-DRAFT-001` to a holder of
+the stored `communication.dispatch` grant at the acting school, and
+`BP-COMMS-AUDIENCE-PUBLISH-001` or `BP-COMMS-QUIET-HOURS-SIGN-001` to the named
+approver of that family (PROVISIONAL b1229; presentation only).
+
+- **AC-MENU (J009, J010; PROVISIONAL)** "School Audiences" and "Quiet Hours"
+  are bound to the stored `communication.dispatch` grant: its holder is offered
+  both in the menu and can open them; the school-named approver of a family is
+  still offered its screen; a person with neither is offered no entry, and a
+  release build offers none.
+
 **FR-023 effect-time gate meaning (2026-12-23).** For the `restriction` and
 `budget` gates of FR-023:
 

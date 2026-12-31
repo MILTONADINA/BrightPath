@@ -396,7 +396,7 @@ describe('FIRST_SCHOOL_PORTAL_V1 rows 15-22 release-catalogue entries', () => {
     },
   );
 
-  it('row 20 BP-ASSESSMENT-POLICY-001 writes stay uncatalogued and the registry declares none of its write handlers', () => {
+  it('row 20 BP-ASSESSMENT-POLICY-001 cites no write and the registry declares none of its write handlers', () => {
     expect(
       RELEASE_CATALOGUE_ENTRIES.filter(
         (e) =>
@@ -406,10 +406,25 @@ describe('FIRST_SCHOOL_PORTAL_V1 rows 15-22 release-catalogue entries', () => {
     for (const { controller, handler } of ROW_20.handlers) {
       const [binding] = handlerBindings(controller, handler);
       expect(binding).toMatch(/^POST \/api\/v1\//);
-      expect(RELEASE_CATALOGUE_ENTRIES.some((e) => e.binding === binding)).toBe(
-        false,
+      // J004: draft and sign are listed DISABLED under their own pending ids.
+      expect(
+        RELEASE_CATALOGUE_ENTRIES.filter((e) => e.binding === binding).map(
+          (e) => e.requirement_id,
+        ),
+      ).toEqual(
+        controller === AcademicPublicationPolicyController
+          ? [
+              handler === publicationPolicies.draft
+                ? 'BP-ASSESSMENT-POLICY-DRAFT-001'
+                : 'BP-ASSESSMENT-POLICY-SIGN-001',
+            ]
+          : [],
       );
-      expect(registry.definitions.has(handler)).toBe(false);
+      // A listed write is declared by the execution registry; listed is not
+      // enabled.
+      expect(registry.definitions.has(handler)).toBe(
+        controller === AcademicPublicationPolicyController,
+      );
     }
   });
 

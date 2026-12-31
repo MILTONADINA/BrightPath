@@ -38,6 +38,7 @@ const STAGING_OPERATOR = 'backend/src/ux-journeys/staging-operator-publication.h
 const APPROVE_DUTIES = 'backend/src/ux-journeys/approve-duty-publication.helper.ts';
 const ADMISSIONS = 'backend/src/auth/role-grants/pending-route-admissions.ts';
 const SCHOOL_CATALOGUE = 'backend/src/auth/role-grants/school-capability.catalogue.ts';
+const COMM_NAV = 'backend/src/ux-journeys/communication-nav-publication.helper.ts';
 const OUTPUT = 'apps/portal/src/tests/support/capability-ids.generated.json';
 const OWNER_OUTPUT = 'packages/shared/src/capabilities/tenant-owner-operations.generated.ts';
 
@@ -204,6 +205,16 @@ function schoolCapabilityIdsFrom(schoolText) {
   });
 }
 
+/** The ids a school-named communication approver is answered (feature 09 J010). */
+function commSignerIdsFrom(commText) {
+  const rows = declared(COMM_NAV, commText, 'SIGNER_IDS');
+  if (!ts.isArrayLiteralExpression(rows)) throw new Error('SIGNER_IDS: expected an array literal');
+  return rows.elements.map((row) => {
+    const id = Object.fromEntries(entries(row, 'SIGNER_IDS')).id;
+    return literal(id, 'SIGNER_IDS');
+  });
+}
+
 /** The holder groups of the ids no role, route, admission or owner list declares. */
 export function holderIdsFrom(read) {
   const admissions = admissionsFrom(read(ADMISSIONS));
@@ -220,11 +231,12 @@ export function holderIdsFrom(read) {
   const only = (ids) => [...new Set(ids)].filter((id) => !declaredElsewhere.has(id)).sort();
   return {
     school_grant_holder: only(schoolCapabilityIdsFrom(read(SCHOOL_CATALOGUE))),
+    comm_named_approver: only(commSignerIdsFrom(read(COMM_NAV))),
   };
 }
 
 /** The sorted ids the source texts declare. */
-export function capabilityIdsFrom(catalogueText, routesText, admissionsText, ownerText, schoolText) {
+export function capabilityIdsFrom(catalogueText, routesText, admissionsText, ownerText, schoolText, commText) {
   const roles = declared(ROLE_CATALOGUE, catalogueText, 'ROLE_CAPABILITIES');
   if (!ts.isObjectLiteralExpression(roles)) throw new Error('ROLE_CAPABILITIES: expected an object literal');
   const ids = roles.properties.flatMap((property) => {
@@ -237,7 +249,7 @@ export function capabilityIdsFrom(catalogueText, routesText, admissionsText, own
   ids.push(...Object.values(admissions.pending_admissions).map((row) => row.id));
   ids.push(...ownerOperationIdsFrom(ownerText));
   ids.push(...Object.values(admissions.approver_duties));
-  ids.push(...schoolCapabilityIdsFrom(schoolText));
+  ids.push(...schoolCapabilityIdsFrom(schoolText), ...commSignerIdsFrom(commText));
   if (ids.length === 0) throw new Error('no capability id found');
   return [...new Set(ids)].sort();
 }
@@ -248,10 +260,10 @@ function main(mode) {
   const text = `${JSON.stringify(
     {
       generated_by: 'scripts/generate-portal-capability-ids.mjs',
-      sources: [ROLE_CATALOGUE, PLATFORM_ROUTES, OWNER_OPERATIONS, STAGING_OPERATOR, APPROVE_DUTIES, ADMISSIONS, SCHOOL_CATALOGUE],
+      sources: [ROLE_CATALOGUE, PLATFORM_ROUTES, OWNER_OPERATIONS, STAGING_OPERATOR, APPROVE_DUTIES, ADMISSIONS, SCHOOL_CATALOGUE, COMM_NAV],
       capability_ids: capabilityIdsFrom(
         read(ROLE_CATALOGUE), read(PLATFORM_ROUTES), read(ADMISSIONS), read(OWNER_OPERATIONS),
-        read(SCHOOL_CATALOGUE),
+        read(SCHOOL_CATALOGUE), read(COMM_NAV),
       ),
       ...admissionsFrom(read(ADMISSIONS)),
       roles: { ...roleIdsFrom(read(ROLE_CATALOGUE)), ...holderIdsFrom(read) },

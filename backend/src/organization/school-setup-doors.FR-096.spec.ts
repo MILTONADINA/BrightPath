@@ -298,9 +298,14 @@ describe('FR-096 / FR-097 school set-up doors on a school grant', () => {
     ).resolves.toBe(true);
   });
 
-  const refused: Array<[string, () => void, string | undefined]> = [
-    ['a teacher grant', () => (grants = [grant({ role: 'teacher' })]), SCHOOL],
-    ['no grant', () => (grants = []), SCHOOL],
+  const refused: Array<[string, () => void, string, number]> = [
+    [
+      'a teacher grant',
+      () => (grants = [grant({ role: 'teacher' })]),
+      SCHOOL,
+      403,
+    ],
+    ['no grant', () => (grants = []), SCHOOL, 403],
     [
       'an ended grant',
       () => {
@@ -308,6 +313,7 @@ describe('FR-096 / FR-097 school set-up doors on a school grant', () => {
         grants = [grant(ended), levelGrant(ended)];
       },
       SCHOOL,
+      403,
     ],
     [
       'a scheduled grant',
@@ -316,19 +322,25 @@ describe('FR-096 / FR-097 school set-up doors on a school grant', () => {
         grants = [grant(later), levelGrant(later)];
       },
       SCHOOL,
+      403,
     ],
-    ['a revoked grant', () => (revoked = ['grant-1', 'grant-named']), SCHOOL],
-    ['a sibling school', () => undefined, SIBLING],
-    ["another tenant's school", () => undefined, FOREIGN],
-    ['an impersonated session', () => (impersonated = true), SCHOOL],
+    [
+      'a revoked grant',
+      () => (revoked = ['grant-1', 'grant-named']),
+      SCHOOL,
+      403,
+    ],
+    ['a sibling school', () => undefined, SIBLING, 404],
+    ["another tenant's school", () => undefined, FOREIGN, 404],
+    ['an impersonated session', () => (impersonated = true), SCHOOL, 403],
   ];
   it.each(refused)(
     'AS-SD3 refuses %s on both routes and writes nothing',
-    async (_, arrange, school) => {
+    async (_, arrange, school, createStatus) => {
       arrange();
-      // A school the caller does not hold answers as forbidden or not found.
+      // The grade-level door answers not-found for a school outside the held ones.
       expect([403, 404]).toContain((await setLevel(school)).status);
-      expect([403, 404]).toContain((await createLevel(school)).status);
+      expect((await createLevel(school)).status).toBe(createStatus);
       expect(schools.every((s) => s.level === null)).toBe(true);
       expect(gradeLevels).toEqual([]);
       expect(audits).toEqual([]);

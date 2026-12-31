@@ -16,6 +16,7 @@ import {
   type GrantWorld,
   type Row,
 } from '../auth/role-grants/named-grant-route.spec-helper';
+import { isSchoolCapability } from '../auth/role-grants/school-capability.catalogue';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { ClassesGradeLevelsController } from '../classes/classes-grade-levels.controller';
 import { ClassesGradeLevelsService } from '../classes/classes-grade-levels.service';
@@ -26,6 +27,7 @@ import { RELEASE_ADMISSION_SET } from '../release-authority/release-admission-se
 import { ReleaseAuthorityProfileReader } from '../release-authority/release-authority-profile-read.service';
 import { UxJourneysModule } from '../ux-journeys/ux-journeys.module';
 import { PolicySignupFounderIssuer } from './school-signup-policy-issuer.helper';
+import { FOUNDER_SETUP_CAPABILITIES } from './school-signup-setup-grants.helper';
 
 // Real controllers, guards, validation, services and grant readers over the
 // grants the production sign-up issuer writes. Only the session (SupabaseGuard)
@@ -217,6 +219,14 @@ describe.each(ROUTES)('AS-FS2 refusals on POST %s', (route) => {
 });
 
 describe('AS-FS3 the named set-up grants admit no publication', () => {
+  // The calendar and cohort acts include publishing. Their ids are stored only:
+  // a reader for one must exclude publication before it joins the catalogue.
+  it('only the grade-level id of the list has a school-grant reader', () => {
+    expect(FOUNDER_SETUP_CAPABILITIES.filter(isSchoolCapability)).toEqual([
+      LEVEL_ID,
+    ]);
+  });
+
   // A staff member who holds only copies of the founder's named rows.
   beforeEach(() => {
     const rows = named().map((g) => ({

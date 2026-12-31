@@ -62,7 +62,7 @@ export class ClassesGradeLevelsController {
   findAllGradeLevels(@Req() req: RoleScopedRequest) {
     return this.classesService.findAllGradeLevels(
       requireActorId(req.user?.sub),
-      grantedGrade.list(req),
+      grantedGrade.list(req)?.organizationIds,
     );
   }
 

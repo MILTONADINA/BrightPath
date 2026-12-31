@@ -35,6 +35,12 @@ function redirectToMfa(): void {
     }
 }
 
+/** Only the BFF step-up dialog can take over from the two-step sign-in page. */
+function staysForSecondFactor(error: unknown): boolean {
+    const config = (error as { config?: { ownSecondFactorStep?: boolean } } | null)?.config;
+    return config?.ownSecondFactorStep === true && isBffSessionMode();
+}
+
 function hasCanonicalMfaError(error: unknown): boolean {
     if (typeof error !== 'object' || error === null) return false;
     const response = (error as { response?: { status?: number; data?: unknown } }).response;
@@ -79,6 +85,8 @@ declare module 'axios' {
     interface AxiosRequestConfig {
         /** The screen states a 5xx outcome itself (INV-VERIFY-191): no generic toast. */
         ownOutcomeNotice?: boolean;
+        /** The screen asks for the second factor itself and sends again: no redirect. */
+        ownSecondFactorStep?: boolean;
     }
 }
 
@@ -122,8 +130,8 @@ export const backendApi = createAuthenticatedApiClient({
         refreshError: (error) => {
             prodConsole.error('[BackendAPI] Failed to refresh session:', error);
         },
-        mfaRequired: () => {
-            redirectToMfa();
+        mfaRequired: (error) => {
+            if (!staysForSecondFactor(error)) redirectToMfa();
         },
         serverError: (error) => {
             const { method, url, ownOutcomeNotice } = error.config || {};
@@ -188,7 +196,7 @@ backendApi.interceptors.response.use(
             emitSupportElevationExpired(expiry);
             return Promise.reject(error);
         }
-        if (hasCanonicalMfaError(error)) redirectToMfa();
+        if (hasCanonicalMfaError(error) && !staysForSecondFactor(error)) redirectToMfa();
         if (isSubscriptionInactive(error)) redirectToSubscriptionRequired();
         return Promise.reject(error);
     },

@@ -41,6 +41,8 @@ const BOUND_SCREENS: readonly NavItem[] = [
   { label: "Class Levels", href: "/settings/locale-policy/level-structures", icon: LayersIcon },
   { label: "Grade Levels", href: "/admin/grade-levels", icon: LayersIcon },
   { label: "Subject Versions", href: "/settings/locale-policy/subjects", icon: MenuBookIcon },
+  // Listed once: an administrator's dashboard block adds "Classes" first.
+  { label: "Classes", href: "/admin/classes", icon: GroupsIcon },
   { label: "Classes and Cohorts", href: "/academic/cohort-versions", icon: GroupsIcon },
   { label: "Teaching Assignments", href: "/academic/staff-assignments", icon: AssignmentIndIcon },
   { label: "Students", href: "/students", icon: PeopleIcon },

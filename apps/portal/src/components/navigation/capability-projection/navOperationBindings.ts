@@ -201,6 +201,9 @@ export const NAV_OPERATION_BINDINGS: Readonly<Record<string, string>> = Object.f
   // /academic/grade-levels, which admit a named grant of this id (the POST
   // admits nothing else). Appended last: no grant home moves.
   '/admin/grade-levels': 'BP-ACADEMIC-LEVEL-001',
+  // P1-3: ClassesManagement reads /classes/form/* and posts /classes, both under
+  // the BP-ACADEMIC-COHORT-001 school grant. Appended last: no grant home moves.
+  '/admin/classes': 'BP-ACADEMIC-COHORT-001',
 });
 
 /**

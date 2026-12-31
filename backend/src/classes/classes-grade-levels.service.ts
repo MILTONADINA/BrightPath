@@ -10,7 +10,6 @@ import {
   assertActorScopedToOrganization,
   organizationRecordScopeWhere,
   resolveActorCapabilityOrganizationScope,
-  type ActorOrganizationScope,
 } from '../common/organization-scope.helper';
 import {
   CLASSES_READ_ROLES,
@@ -26,21 +25,21 @@ import { updateScopedClassGradeLevel } from './classes-grade-level-update.helper
 export class ClassesGradeLevelsService {
   constructor(private readonly prisma: PrismaService) {}
 
-  /** `grantScope` is set when a named grant, not a label, admitted the read. */
-  async findAllGradeLevels(userId: string, grantScope?: ActorOrganizationScope) {
+  async findAllGradeLevels(userId: string, grantedSchools?: string[]) {
     const user = await this.prisma.profiles.findUnique({
       where: { id: userId },
       select: { tenant_id: true },
     });
     if (!user?.tenant_id) throw new ForbiddenException('Tenant not found');
-    const scope =
-      grantScope ??
-      (await resolveActorCapabilityOrganizationScope(
-        this.prisma,
-        user.tenant_id,
-        userId,
-        CLASSES_READ_ROLES,
-      ));
+    // A grant holder has no role row to resolve a scope from.
+    const scope = grantedSchools
+      ? { tenantWide: false, organizationIds: grantedSchools }
+      : await resolveActorCapabilityOrganizationScope(
+          this.prisma,
+          user.tenant_id,
+          userId,
+          CLASSES_READ_ROLES,
+        );
 
     return this.prisma.grade_levels.findMany({
       // prisma-scan-allow-unbounded: a tenant's grade-level reference list (on

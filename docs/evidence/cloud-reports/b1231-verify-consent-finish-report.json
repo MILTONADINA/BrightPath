@@ -5,13 +5,13 @@
   "criteria": [
     "Approval drops SMS opt-in off, current guardian_messaging preference opted_out, block either way, channel switch off, ledger withdrawal and lapsed recipient relationship: PASS. backend/src/communication/bulk-notice/bulk-notice-consent.helper.ts:126-157, called in the deciding transaction from bulk-notice-decide.helper.ts.",
     "Again at sending: PASS for what is bound today. Filter and transport.deliver run in one transaction in bulk-notice-decide.helper.ts and only TestBulkNoticeTransport is bound (bulk-notice.module.ts). There is no separate send step.",
-    "Parental consent withdrawal: FAIL (F2).",
     "Approver sees how many are left out and why, counts per reason: FAIL (F1). No single person's reason leaves the server: PASS (bulk-notice-view.helper.ts).",
     "Tenant and school boundary: PASS. Consent, preference, block and relationship reads carry tenant_id (bulk-notice-consent.helper.ts); the notice and audience stay school-bound (bulk-notice-decide.helper.ts, bulk-notice-audience.helper.ts).",
     "Permission and sign-in: PASS. The piece changes no guard, controller, module or catalogue file.",
     "Money: not applicable, none moved or recorded. A repeated decision returns the stored result and delivers nothing again (bulk-notice-decide.helper.ts, status check before delivery).",
     "Admitting cases over the real route with stored grants: PASS. bulk-notice.FR-029.spec.ts admits (line 214) and refuses no grant and other tenant (line 197), sibling school and no second factor (line 258), support session (line 271). Grants are seeded, not issued through the product route.",
-    "Can a user really do F1 of the earlier report (opted-out guardian left out): yes through the API, per the route spec over an in-memory store; in a release build the routes are not enabled (earlier verify report), and nothing is sent anywhere."
+    "Can a user really do F1 of the earlier report (opted-out guardian left out): yes through the API, per the route spec over an in-memory store; in a release build the routes are not enabled (earlier verify report), and nothing is sent anywhere.",
+    "Six points for the piece: 1 holds (real route); 2 holds (stored grants, real guard chain); 3 not proven here (no GET /me/capabilities test run); 4 not exercised (grants and staff role grant are seeded, not issued through a product route); 5 menu entry exists, none in a release build (earlier verify report); 6 not verified (grants, enrolments, guardian accounts and consent rows through product routes)."
   ],
   "findings": [
     {
@@ -22,23 +22,16 @@
       "detail": "The brief's CTO rule requires the approver to see how many are left out and why, as counts per reason. No count reaches the response or the screen, and no per-reason count is computed or stored. Before approval the screen shows the unfiltered estimate as the number of guardians. When every guardian is withheld the answer is BULK_NOTICE_NO_RECIPIENTS with no counts and no stored record. The builder report says DONE while its own design_choices says the count is not returned.",
       "limits": "Counts only; who receives is not affected. Only the TEST transport is bound.",
       "fix": "Count per reason in dropWithheldGuardians, return the counts to the approver (before deciding, and on the decision), regenerate the contract and show them on the screen, with no person identified."
-    },
-    {
-      "id": "F2",
-      "severity": "HIGH",
-      "title": "A parent who refused Communication consent for a child still receives the class notice",
-      "where": "backend/src/communication/bulk-notice/bulk-notice-consent.helper.ts:13-39 (reads data_processing_consents and message_opt_ins only); written by backend/src/parents/parents-consents.service.ts (parental_consents); offered at apps/portal/src/pages/parent/ParentalConsentPage.tsx:32",
-      "detail": "The parent page offers 'Communication Preferences: Allow the school to send SMS, email, and WhatsApp messages about your child's progress'. A refusal is stored as parental_consents (parent_id = the parent's user id, student_id, consent_type 'communication', granted false). Nothing under backend/src/communication reads that table, so the guardian is still recorded as a recipient through that learner.",
-      "limits": "Judged from code; no case was run. Only the TEST transport is bound. FR-030 names only the ledger and the channel switch as withdrawn consent, and the dispatch rules the builder was told to reuse do not read parental_consents either.",
-      "fix": "At approval (and in the dispatch rules) withhold the guardian and learner pair whose stored parental 'communication' consent is granted false, with a route test; or record an owner ruling in FR-030 that class notices do not depend on it."
     }
   ],
   "follow_ups": [
+    "Parental consent (outside FR-030, which names only the ledger and the channel switch): the parent page (apps/portal/src/pages/parent/ParentalConsentPage.tsx:32) offers consent for SMS, email and WhatsApp messages about a child, and a refusal is stored as parental_consents type communication, granted false (backend/src/parents/parents-consents.service.ts). Neither the bulk notice approval nor the outbox dispatch rules read it, so such a parent is still recorded as a recipient. That route is admitted by role label (PARENT or ADMIN) with no grant door. Judged from code, no case run.",
     "deliver() takes user ids only and runs inside the database transaction: before a real transport is bound, sending needs its own consent check after commit, or a queued send that rechecks as the outbox does.",
     "The excluded count does not include guardians removed earlier by relationship-path narrowing or guardians with no user account (bulk-notice-audience.helper.ts).",
     "The ledger consent type 'sms' has no portal control that was found; the privacy toggles write marketing, analytics and third_party_sharing.",
     "backend/src/communication/sms/sms-consent.helper.ts compares uuid columns with uncast text parameters (builder's own not_done); used by the outbox recheck, not by this piece; not verified on a database.",
-    "Owner question: may a class notice rest on a mandatory basis that ignores a parent's refusal? Safest default: no."
+    "Owner question: may a class notice rest on a mandatory basis that ignores a parent's refusal? Safest default: no.",
+    "The builder report says DONE with two red suites it did not run on the base: release-catalogue-fr-007 (catalogue_operation_id values are immutable) and the separation-of-duty census (classifies every catalogue entry exactly once). The piece changes no release-catalogue or census file; not rerun here."
   ],
   "tests": [
     "jest src/communication/bulk-notice: Tests: 21 passed, 21 total",
